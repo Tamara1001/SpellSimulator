@@ -372,8 +372,7 @@ namespace SpellSimulator.EditorTools
                 float Flat(Vector3 p) => new Vector2(p.x - towerC.x, p.z - towerC.z).magnitude;
                 var towerPortal = Portal.Find("tower-study");
                 bool portalOut = towerPortal != null && Flat(towerPortal.transform.position) > SpellSimulator.EditorTools.Map.TowerBuilder.BaseRadius + 2f;
-                bool noClutter = GameObject.Find("AlchemyTable") == null && GameObject.Find("WindTable") == null && GameObject.Find("WaterBasin") == null
-                    && GameObject.Find("WallBoard_Library") == null && GameObject.Find("DraftingTable") == null;
+                bool noClutter = GameObject.Find("AlchemyTable") == null && GameObject.Find("WallBoard_Library") == null && GameObject.Find("DraftingTable") == null;
                 bool hugging = true;
                 string loose = "";
                 foreach (string n in new[] { "Chest_Library_A", "Crate_Library_A", "Bookshelf" })
@@ -394,7 +393,23 @@ namespace SpellSimulator.EditorTools
                 var gold = GameObject.Find("ImpactGold_S");
                 bool goldOut = gold == null || Flat(gold.transform.position) > SpellSimulator.EditorTools.Map.TowerBuilder.BaseRadius + 2f;
                 Check(farCards.Length == 0 && goldOut, $"torre v2: carteles pegados al muro (lejos: {farCards}) y runa de oro fuera de la torre ({goldOut})");
-                Check(portalOut && noClutter && hugging, $"torre v2: portal fuera de la torre, sin estaciones ni alquimia y muebles pegados al muro (portal fuera {portalOut}, limpio {noClutter}, sueltos: {loose})");
+                Check(portalOut && noClutter && hugging, $"torre v2: portal fuera de la torre, sin alquimia y muebles pegados al muro (portal fuera {portalOut}, limpio {noClutter}, sueltos: {loose})");
+                // Planta baja rehecha: mesa de trabajo con solo 4 lapices, goma y trapo (ni sellos ni tintas), y los dos extras (viento y agua).
+                int pens = 0, bannedOnBench = 0, stampsInTower = 0;
+                var benchAt = towerC + SpellSimulator.EditorTools.Map.TowerProps.LibraryBench;
+                foreach (var benchT in Object.FindObjectsByType<Transform>(FindObjectsSortMode.None))
+                {
+                    if (benchT.parent != null) continue;
+                    var benchD = benchT.position - benchAt;
+                    bool onBench = new Vector2(benchD.x, benchD.z).magnitude < 1.2f && benchD.y > 0.5f && benchD.y < 1.4f;
+                    if (onBench && benchT.name.StartsWith("Pen_")) pens++;
+                    else if (onBench && (benchT.name.StartsWith("Inkwell") || benchT.name.StartsWith("Brush") || benchT.name.StartsWith("Stamp_"))) bannedOnBench++;
+                    if (benchT.name.StartsWith("Stamp_") && Flat(benchT.position) < SpellSimulator.EditorTools.Map.TowerBuilder.InnerRadius) stampsInTower++;
+                }
+                bool groundExtras = GameObject.Find("WindTable") != null && GameObject.Find("WaterBasin") != null
+                    && GameObject.Find("WallBoard_Wind") != null && GameObject.Find("WallBoard_Water") != null;
+                Check(pens == 4 && bannedOnBench == 0 && stampsInTower == 0 && groundExtras,
+                    $"planta baja: mesa con 4 lapices y sin tintas/sellos, extras de viento y agua (lapices {pens}, prohibidos {bannedOnBench}, sellos en la torre {stampsInTower}, extras {groundExtras})");
             }
 
             var columns = new System.Collections.Generic.List<SpellSimulator.Compiler.SignReading>

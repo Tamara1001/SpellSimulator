@@ -45,10 +45,10 @@ namespace SpellSimulator.EditorTools
                 names = list.ToArray();
                 start = new Vector3[names.Length];
                 for (int i = 0; i < names.Length; i++) start[i] = GameObject.Find(names[i]).transform.position;
-                var board = GameObject.Find("WallBoard_Library");
+                var board = GameObject.Find("WallBoard_Wind");
                 var canvas = board != null ? board.GetComponent<SpellSimulator.Canvas.DrawingCanvas>() : null;
-                if (canvas == null) { Finish("FAIL sin pizarra WallBoard_Library"); return; }
-                var spell = HarnessSeals.Cast("WallBoard_Library", "wind-directs-air", ("column", 270f), ("column", 90f));
+                if (canvas == null) { Finish("FAIL sin pizarra WallBoard_Wind"); return; }
+                var spell = HarnessSeals.Cast("WallBoard_Wind", "wind-directs-air", ("column", 270f), ("column", 90f));
                 castInfo = $"hechizo valido={spell.valid} elemento={spell.element} direccion={spell.direction}";
                 castTime = Time.time;
                 SessionState.SetInt(FlagKey, 2);

@@ -302,8 +302,8 @@ namespace SpellSimulator.EditorTools.Map
 
         // ---------------------------------------------------------------- estampas
 
-        /// <summary>Estampas S/M/L en una mesa del campo de practica y una M en el escritorio de la biblioteca.</summary>
-        public static void Stamps(Transform map, Material material, Vector3 fieldTable, Vector3 libraryDesk)
+        /// <summary>Estampas S/M/L (y una M de repuesto) en la mesa del campo de practica: los sellos ya no estan en la torre.</summary>
+        public static void Stamps(Transform map, Material material, Vector3 fieldTable)
         {
             var caster = Object.FindFirstObjectByType<Casting.SpellCaster>();
             var dictionary = AssetDatabase.LoadAssetAtPath<Glyphs.GlyphDictionaryAsset>("Assets/_Project/Data/GlyphDictionary.asset");
@@ -315,7 +315,7 @@ namespace SpellSimulator.EditorTools.Map
                 ("L", 0.34f, fieldTable + TrainingLayout.Offset(new Vector3(0.42f, 0.86f, 0f))),
                 ("XL", 0.7f, fieldTable + TrainingLayout.Offset(new Vector3(1.0f, 0.86f, 0f))),
                 ("XXL", 1.4f, fieldTable + TrainingLayout.Offset(new Vector3(2.4f, 0.3f, 0.9f))),
-                ("M", 0.2f, libraryDesk),
+                ("M", 0.2f, fieldTable + TrainingLayout.Offset(new Vector3(-0.95f, 0.86f, 0f))),   // la M de la biblioteca se mudo aca
             };
             int i = 0;
             foreach (var (name, diameter, at) in sizes)

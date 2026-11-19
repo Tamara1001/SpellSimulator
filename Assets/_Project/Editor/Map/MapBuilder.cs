@@ -57,7 +57,7 @@ namespace SpellSimulator.EditorTools.Map
             RelocateGameplay();
             MapDetails.Papers(TowerOrigin(), lit, map);
             Vector3 stampTable = TrainingGround(TrainingLayout.StampTable);
-            MapDetails.Stamps(map, lit, stampTable, TowerOrigin() + new Vector3(0.5f, 0.9f, 0.3f));
+            MapDetails.Stamps(map, lit, stampTable);
             MapContraptions.Build(map, lit, TrainingGround(TrainingLayout.Contraptions));
             // Laboratorio v2 en su sitio de MapStructures (pradera sureste), de cara a la pista.
             if (MapStructures.TryGetSite("Laboratory", out Vector2 labSite, out Vector2 labFront)) MapLab.Build(map, lit, labSite, labFront);
@@ -501,15 +501,21 @@ namespace SpellSimulator.EditorTools.Map
         /// </summary>
         private static void FieldPortableInkwell()
         {
-            const string name = "InkwellPortable_Field";
+            // Las tintas especiales ya no estan en la torre (planta baja): la Normal y la Potente van juntas en la mesa del campo.
+            PortableInkwellAt("InkwellPortable_Field", Core.InkKind.Normal, new Vector3(0.62f, 0.85f, -0.24f));
+            PortableInkwellAt("InkwellPortablePowerful_Field", Core.InkKind.Powerful, new Vector3(0.3f, 0.85f, -0.24f));
+        }
+
+        private static void PortableInkwellAt(string name, Core.InkKind kind, Vector3 tableOffset)
+        {
             var old = GameObject.Find(name);
             if (old != null) Object.DestroyImmediate(old);
             var source = GameObject.Find("Inkwell");
             if (source == null) return;
             var clone = Object.Instantiate(source);
             clone.name = name;
-            clone.transform.SetPositionAndRotation(fieldToolTable + TrainingLayout.Offset(new Vector3(0.62f, 0.85f, -0.24f)), Quaternion.Euler(0f, 200f + TrainingLayout.YawDegrees, 0f));
-            ToolModels.MakeInkwell(clone, lit, Core.InkKind.Normal, true);
+            clone.transform.SetPositionAndRotation(fieldToolTable + TrainingLayout.Offset(tableOffset), Quaternion.Euler(0f, 200f + TrainingLayout.YawDegrees, 0f));
+            ToolModels.MakeInkwell(clone, lit, kind, true);
             var respawn = clone.GetComponent<World.Respawnable>();
             if (respawn != null) Object.DestroyImmediate(respawn);
             clone.AddComponent<World.Respawnable>();

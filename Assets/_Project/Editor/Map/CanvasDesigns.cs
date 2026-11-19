@@ -57,6 +57,19 @@ namespace SpellSimulator.EditorTools.Map
                 if (stale != null) Object.DestroyImmediate(stale);
             }
 
+            // Pizarras de pared de las estaciones extra de la planta baja (viento y agua, ver TowerProps): cuelgan del muro, a 1,7 m,
+            // y emiten hacia el centro (barren la mesa del viento / echan el chorro sobre la pila). Se rehacen por nombre.
+            foreach (var (boardName, boardAngle) in new[] { ("WallBoard_Wind", TowerProps.WindAngle), ("WallBoard_Water", TowerProps.WaterAngle) })
+            {
+                var staleBoard = GameObject.Find(boardName);
+                if (staleBoard != null) Object.DestroyImmediate(staleBoard);
+                float rad = boardAngle * Mathf.Deg2Rad;
+                Vector3 outward = new Vector3(Mathf.Cos(rad), 0f, Mathf.Sin(rad));
+                Vector3 boardAt = towerOrigin + outward * (TowerBuilder.InnerRadius - 0.1f) + Vector3.up * 1.7f;
+                var board = Fixed(template, material, boardName, boardAt, Quaternion.LookRotation(outward), 1.5f, 1.0f, Dressing.Framed);
+                SetInkSide(board);
+            }
+
             // Lienzo gigante de pie en el entrenamiento, con dos soportes de madera detras para que no se caiga ni flote.
             // La cara mira a la mesa de estampas (fieldOrigin). El papel enorme queda en el piso, como antes.
             // Posiciones relativas al atril (TrainingLayout): el entrenamiento ya no esta en el campo viejo.

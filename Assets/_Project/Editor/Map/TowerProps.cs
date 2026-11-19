@@ -9,13 +9,13 @@ namespace SpellSimulator.EditorTools.Map
     /// <summary>
     /// Cosas dentro de la torre para experimentar. Planta baja (E5): los primeros experimentos del jugador son aca, y el
     /// recorrido invita a probar primero VIENTO y despues AGUA:
-    /// - Estacion de viento (sureste, a la derecha de la entrada): pizarra de pared (WallBoard_Library, ver CanvasDesigns),
+    /// - (Extra) Estacion de viento (sur-sureste, a la derecha de la entrada): pizarra de pared (WallBoard_Wind, ver CanvasDesigns),
     ///   mesa fija con papeles, plumas y velas apagadas, y una guirnalda de banderines con bisagra que se mueven con el viento.
-    /// - Estacion de agua (oeste, bajo la ventana): pila de piedra con agua de verdad (WaterVolume), un barquito que flota,
-    ///   un balde y el lienzo grande enmarcado (BigCanvas_Library) al lado.
+    /// - (Extra) Estacion de agua (oeste, bajo la ventana): pila de piedra con agua de verdad (WaterVolume), un barquito que flota,
+    ///   un balde y la pizarra de pared (WallBoard_Water) al lado.
     /// Cada estacion tiene un cartel en tablilla con el glifo a dibujar. El fuego queda para la terraza y el exterior.
-    /// Ademas: mesas de trabajo con herramientas (plumas, pinceles, gomas, trapos, tinteros FIJOS y PORTATILES de las tres
-    /// clases de tinta) en la biblioteca y el estudio,
+    /// Ademas: la mesa de trabajo de la planta baja (4 lapices de distintos tamanos, goma y trapo; sin tinteros ni sellos) y la
+    /// del estudio con herramientas (plumas, pinceles, gomas, trapos, tinteros FIJOS y PORTATILES de las tres clases de tinta),
     /// el taller de alquimia del segundo piso y cajas movibles. Las herramientas se clonan de las del campo.
     /// </summary>
     public static class TowerProps
@@ -33,7 +33,7 @@ namespace SpellSimulator.EditorTools.Map
         private const string PaperPath = "Assets/_Project/Data/Materials/Papel.asset";
 
         /// <summary>Angulos (grados, 0 = este) de las estaciones de la planta baja: las usa tambien CanvasDesigns.</summary>
-        public const float WindAngle = 324f, WaterAngle = 180f;
+        public const float WindAngle = 350f, WaterAngle = 180f;
 
         /// <summary>Mesa de trabajo de la biblioteca (centro local, yaw, ancho, fondo): al norte del escritorio, fuera del pasillo.</summary>
         public static readonly Vector3 LibraryBench = new Vector3(-0.1f, 0f, 2.15f);
@@ -67,12 +67,11 @@ namespace SpellSimulator.EditorTools.Map
             foreach (var t in Object.FindObjectsByType<Transform>(FindObjectsInactive.Include, FindObjectsSortMode.None))
                 if (t != null && staleTool.IsMatch(t.name)) Object.DestroyImmediate(t.gameObject);
 
-            // Mesa de trabajo de la biblioteca: herramientas a la derecha (los cuadernos van a la izquierda, ver CanvasDesigns).
+            // Mesa de trabajo de la planta baja: SOLO cuatro lapices de distinto tamano y una goma y un trapo (los cuadernos, dos, van a la
+            // izquierda, ver CanvasDesigns). Sin tinteros, pinceles ni sellos: los sellos y las tintas especiales viven en el campo de entrenamiento.
             var library = new Desk(LibraryBench, 0f, LibraryBenchWidth, LibraryBenchDepth);
             TowerBuilder.Table(tower.transform, material, "Workbench_Library", library.Center, library.Yaw, library.Width, library.Depth);
-            // Los dos tinteros de la biblioteca son FIJOS (clones de la plantilla del campo); al final, dos PORTATILES.
-            Tools(origin, library, new[] { "Pen", "Pen", "Brush", "Brush", "Eraser", "Rag", "Inkwell", "Inkwell",
-                PortablePrefix + nameof(InkKind.Powerful), PortablePrefix + nameof(InkKind.Normal) }, 0.25f, 0.4f, material);
+            Tools(origin, library, new[] { "Pen", "Pen", "Pen", "Pen", "Eraser", "Rag" }, 0.25f, 0.4f, material, new[] { 0.7f, 1f, 0.85f, 1.25f, 1f, 1f });
 
             // Estudio (primer piso): la mesa del CENTRO (StudyTable) lleva la pluma, los tinteros y el libro del viento; el cinturon y el
             // libro van a los costados (MapBelt, MapDetails.LibraryBooks). Una segunda mesa chica tiene cuadernos y hojas (CanvasDesigns).
@@ -81,9 +80,13 @@ namespace SpellSimulator.EditorTools.Map
                 PortablePrefix + nameof(InkKind.Normal), PortablePrefix + nameof(InkKind.Resistant) }, 0.3f, 0f, material);
             TowerBuilder.Table(tower.transform, material, NotebookTableName, NotebookTableCenter, NotebookTableYaw, 1.5f, 0.8f);
 
-            // Las estaciones de viento y agua (WindStation/WaterStation) y el taller de alquimia (Alchemy) ya no se arman en la torre:
-            // la planta baja enseña UNA sola solucion (Docs/Torre/carteles.md) y el cinturon vive en la mesa del estudio. Las funciones
-            // quedan para reusarlas en el campo de entrenamiento.
+            // Extras de la planta baja (despues de las trabas de la puerta, que son lo principal): el viejo tutorial de viento (pizarra de
+            // pared + mesa de papeles que salen volando + guirnalda) en el arco sur y el de agua (pila, barquito y balde) al oeste. Las
+            // pizarras de pared las crea CanvasDesigns (WallBoard_Wind / WallBoard_Water). El taller de alquimia (Alchemy) sigue sin armarse.
+            var stations = new GameObject("TowerStations").transform;
+            stations.SetParent(map, false);
+            WindStation(map, stations, material, origin);
+            WaterStation(map, stations, material, origin);
 
             // Cajas y baules de la planta baja: PEGADOS al muro, en caras libres (ni ventana, ni puerta, ni estante).
             CrateAtWall(map, material, "Chest_Library_A", origin, 126f, 0f, new Vector3(0.7f, 0.4f, 0.45f));
@@ -117,7 +120,7 @@ namespace SpellSimulator.EditorTools.Map
         /// +-(ancho/2 - 0.1); en Z, +-(fondo/2 - 0.08). Plumas y pinceles van echados; los tinteros, parados. Los clones de "Inkwell" son FIJOS
         /// (como la plantilla); los <see cref="PortablePrefix"/> se reconfiguran como portatiles de su clase.
         /// </summary>
-        private static void Tools(Vector3 origin, Desk desk, string[] templates, float spacing, float shiftX, Material material)
+        private static void Tools(Vector3 origin, Desk desk, string[] templates, float spacing, float shiftX, Material material, float[] scales = null)
         {
             Vector3 deskAt = origin + desk.Center;
             float halfX = desk.Width / 2f - 0.1f;
@@ -150,6 +153,7 @@ namespace SpellSimulator.EditorTools.Map
                     deskAt + deskRotation * new Vector3(x, 0f, z) + new Vector3(0f, template == "Inkwell" ? 0.82f : 0.84f + (upright ? 0.01f : 0.04f), 0f),
                     Quaternion.Euler(0f, desk.Yaw + 90f + index * 15f, upright ? 0f : 90f));
                 if (portable) ToolModels.MakeInkwell(clone, material, inkKind, true);
+                if (scales != null && index < scales.Length) clone.transform.localScale *= scales[index];
                 var respawn = clone.GetComponent<Respawnable>();
                 if (respawn != null) Object.DestroyImmediate(respawn);
                 clone.AddComponent<Respawnable>();
@@ -196,8 +200,8 @@ namespace SpellSimulator.EditorTools.Map
             }
 
             Bunting(stations, material, origin, a);
-            Sign(stations, material, "Sign_WindStation", origin + TowerBuilder.Polar(3.7f, 306f, 0.05f), origin + new Vector3(0f, 0f, -1.5f),
-                "1 · Estación de viento", "Dibujá el sigilo <b>Viento</b>\nen la pizarra y mirá volar\npapeles, plumas y banderines.");
+            Sign(stations, material, "Sign_WindStation", origin + TowerBuilder.Polar(3.7f, 334f, 0.05f), origin + new Vector3(0f, 0f, -1.5f),
+                "Extra · Estación de viento", "Dibujá el sigilo <b>Viento</b>\nen la pizarra y mirá volar\npapeles, plumas y banderines.");
         }
 
         /// <summary>Guirnalda sobre la pizarra: soga entre dos ganchos y cinco banderines con bisagra (reaccionan al viento).</summary>
@@ -420,7 +424,7 @@ namespace SpellSimulator.EditorTools.Map
             WaterContainerSetup.Configure(bucketGo);
 
             Sign(stations, material, "Sign_WaterStation", origin + TowerBuilder.Polar(3.45f, 160f, 0.05f), origin + new Vector3(0f, 0f, -1.5f),
-                "2 · Estación de agua", "Dibujá el sigilo <b>Agua</b>\nen la pizarra del muro: el chorro\ncae sobre la pila y mueve el barquito.\n<size=75%>Ojo: el agua borra la tinta.</size>");
+                "Extra · Estación de agua", "Dibujá el sigilo <b>Agua</b>\nen la pizarra del muro: el chorro\ncae sobre la pila y mueve el barquito.\n<size=75%>Ojo: el agua borra la tinta.</size>");
         }
 
         // ---------------------------------------------------------------- carteles

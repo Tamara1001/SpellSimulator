@@ -5,6 +5,14 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-11-19 — Planta baja (viento): mesa de trabajo mínima y extras de viento y agua
+
+- **Mesa de trabajo (`Workbench_Library`):** solo 2 cuadernos, 4 lápices (`Pen`, escalas 0,7 / 0,85 / 1 / 1,25), una goma y un trapo. Fuera pinceles, tinteros y tintas portátiles.
+- **Sellos y tintas especiales, al campo:** la estampa M de la biblioteca pasó a la mesa de estampas del campo (`MapDetails.Stamps` ya no recibe el escritorio) y la tinta portátil Potente se suma a la Normal en la `ToolTable` del campo (`MapBuilder.PortableInkwellAt`). No se borró nada, solo se reubicó. La mesa del estudio (piso 1) no se tocó.
+- **Extras (se recupera el viejo tutorial):** estación de viento (mesa con hojas, plumas y velas que salen volando + guirnalda de banderines + pizarra `WallBoard_Wind`) en 350° y estación de agua (pila con agua, barquito, balde + pizarra `WallBoard_Water`) en 180°, en el arco sur libre de la rampa. Las pizarras las crea `CanvasDesigns.Build`. El cartel de la puerta (`Note_Tutorial_Door`) pasó de 342° a 300° para no chocar con la mesa de viento. No se tocó el flujo (entrada, atril en 324°, `Easel_Door`, puerta ni las trabas) ni los faroles.
+- Harness: `HarnessWindProbe` y `HarnessCanvasMatrix` usan `WallBoard_Wind`; `HarnessPlaySmoke` +1 chequeo (4 lápices, sin tintas/sellos en la mesa ni en la torre, extras presentes).
+- Sin compilar ni regenerar el mapa (el worktree no tiene `Library/`): verificar con `MapBuilder.Build()` y el smoke.
+
 ## 2026-11-19 — Tutorial: piso 1 de tierra, piso 2 con pedestales y arreglo de las rampas
 
 - **Piso 1 ahora es de tierra.** El caballete (`Easel_Earth`) trae la plantilla fantasma de `thrown_rock` en marrón (`TutorialPaperGuide.ghostColor`), la roca lanzada empuja la puerta (misma `TutorialCloth` con bisagra) y el cartel dice «Calcá la tierra marrón». Libro nuevo `earth-primer` («Tomo II: la tierra») sobre la mesa del piso 1; el `wind-primer` pasó al atril de la planta baja y el de «los cuatro elementos» ya no se coloca (queda en el JSON).
