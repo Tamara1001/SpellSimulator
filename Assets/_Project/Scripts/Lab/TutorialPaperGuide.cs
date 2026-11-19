@@ -14,6 +14,12 @@ namespace SpellSimulator.Lab
     public class TutorialPaperGuide : MonoBehaviour
     {
         [SerializeField] private string recipeId = "gust";
+        [SerializeField, Tooltip("Si no esta vacio, la plantilla es este glifo suelto del diccionario (o «ring» = un circulo) en vez de una receta, centrado en el papel.")]
+        private string glyphId = "";
+        [SerializeField, Tooltip("Rayo que muestra hacia donde sale el hechizo. Apagado en los calcos sueltos del pedestal.")]
+        private bool showAim = true;
+        [SerializeField, Range(0.2f, 1f), Tooltip("Lado de la plantilla de un glifo suelto, como fraccion del papel.")]
+        private float glyphSize = 0.62f;
         [SerializeField] private float aimLength = 3f;
 
         [SerializeField, Tooltip("Color de la plantilla fantasma (azul para el viento, marron para la tierra).")]
@@ -43,9 +49,31 @@ namespace SpellSimulator.Lab
             Shader shader = Shader.Find("Sprites/Default");
             if (shader == null) return;
             lineMaterial = new Material(shader);
-            BuildAim();
+            if (showAim) BuildAim();
             BuildGhost();
         }
+
+        /// <summary>Plantilla de un calco suelto: glifo del diccionario o circulo, ajustada al centro del papel (cuadrado unidad). Null si no hay.</summary>
+        public static List<List<Vector2>> GlyphStrokes(string id, float size)
+        {
+            if (string.IsNullOrEmpty(id)) return null;
+            List<List<Vector2>> raw;
+            if (id == RingId) raw = TutorialTraceRules.Circle();
+            else
+            {
+                var bench = FindFirstObjectByType<LabSealBench>();
+                raw = bench != null ? bench.GlyphTemplate(id) : null;
+            }
+            if (raw == null || raw.Count == 0) return null;
+            var ro = new List<IReadOnlyList<Vector2>>(raw.Count);
+            foreach (var s in raw) ro.Add(s);
+            return TutorialTraceRules.FitToSquare(ro, size);
+        }
+
+        /// <summary>Id especial de plantilla: un circulo (el anillo del sello).</summary>
+        public const string RingId = "ring";
+        public string GlyphId => glyphId;
+        public float GlyphSize => glyphSize;
 
         private void OnDestroy()
         {
@@ -71,7 +99,7 @@ namespace SpellSimulator.Lab
         private void BuildGhost()
         {
             var bench = FindFirstObjectByType<LabSealBench>();
-            List<List<Vector2>> strokes = bench != null ? bench.RecipeStrokes(recipeId) : null;
+            List<List<Vector2>> strokes = !string.IsNullOrEmpty(glyphId) ? GlyphStrokes(glyphId, glyphSize) : bench != null ? bench.RecipeStrokes(recipeId) : null;
             if (strokes == null || canvas == null) return;
             var root = new GameObject("GhostTemplate").transform;
             root.SetParent(transform, false);
