@@ -46,6 +46,8 @@ namespace SpellSimulator.EditorTools.Map
         /// </summary>
         public const float ClothAngle = 195f, ClothHeight = 2.85f, ClothLift = 0.1f;
         public const string ClothName = "TutorialCloth";
+        /// <summary>Hueco entre la bisagra y la pared: con menos, la esquina de la hoja roza el muro y la puerta no gira (medido en Play).</summary>
+        private const float HingeGap = 0.26f;
 
         /// <summary>
         /// Planta baja: la puerta empieza trabada y se destraba de tres formas, en el muro al este de la puerta (270): un pestillo que el viento
@@ -458,6 +460,9 @@ namespace SpellSimulator.EditorTools.Map
             Vector3 foot = parent.position + TowerBuilder.Polar(StationR, angle, y);
             float yaw = TowerBuilder.TangentYaw(angle);
             Pedestal(parent, material, name, foot, yaw);
+            // El papel se lee desde el centro del piso: su arriba apunta hacia afuera (la baranda), no hacia el costado.
+            Vector3 outward = TowerBuilder.Polar(1f, angle, 0f);
+            float paperYaw = Mathf.Atan2(outward.x, outward.z) * Mathf.Rad2Deg;
 
             var exerciseGo = new GameObject(name);
             exerciseGo.transform.SetParent(parent, false);
@@ -468,7 +473,7 @@ namespace SpellSimulator.EditorTools.Map
 
             if (template != null)
             {
-                var sheet = CanvasDesigns.SheetAt(template, name + "_Paper", foot + Vector3.up * (PedestalTop + 0.015f), Quaternion.Euler(90f, yaw, 0f), PaperSize, false);
+                var sheet = CanvasDesigns.SheetAt(template, name + "_Paper", foot + Vector3.up * (PedestalTop + 0.015f), Quaternion.Euler(90f, paperYaw, 0f), PaperSize, false);
                 sheet.transform.SetParent(props, true);
                 var guide = sheet.AddComponent<TutorialPaperGuide>();
                 var gso = new SerializedObject(guide);
@@ -515,7 +520,7 @@ namespace SpellSimulator.EditorTools.Map
         // ---------------------------------------------------------------- nivel 3: objetos magicos
 
         /// <summary>Caballete del tutorial de la tierra (piso 1) y del viento (planta baja): posicion (angulo/radio) y a donde apunta.</summary>
-        public const float EaselEarthAngle = 215f, EaselEarthR = 3.5f, EaselDoorAngle = 250f, EaselDoorR = 3.8f;
+        public const float EaselEarthAngle = 250f, EaselEarthR = 3.5f, EaselDoorAngle = 250f, EaselDoorR = 3.8f;
         public const string EaselEarthName = "Easel_Earth", EaselDoorName = "Easel_Door";
 
         private static void MagicFloor(Transform parent, Transform props, Material material)
@@ -526,7 +531,7 @@ namespace SpellSimulator.EditorTools.Map
             HoleRail(rails, parent, material, "Tutorial_Rail_1", y, o);
 
             // La puerta: una hoja de pared a baranda (hueco de 4 cm a cada lado) que gira sobre una bisagra fisica del lado de la pared. Cuerpo fisico con HingeJoint.
-            float inner = TowerBuilder.RampInner + 0.07f, outer = TowerBuilder.InnerRadius - 0.06f, width = outer - inner;
+            float inner = TowerBuilder.RampInner + 0.07f, outer = TowerBuilder.InnerRadius - HingeGap, width = outer - inner;
             float mid = (inner + outer) * 0.5f;
             var cloth = new LowPolyMesh();
             Color sack = new Color(0.58f, 0.37f, 0.22f), sackDark = new Color(0.47f, 0.29f, 0.17f); // tablones de una puerta pesada
@@ -570,7 +575,7 @@ namespace SpellSimulator.EditorTools.Map
                 if (stale != null) Object.DestroyImmediate(stale);
             }
             Vector3 easelGround = o + TowerBuilder.Polar(EaselEarthR, EaselEarthAngle, y);
-            MakeEasel(material, EaselEarthName, easelGround, center, true, "thrown_rock", EarthGhost);
+            MakeEasel(material, EaselEarthName, easelGround, center, true, "", EarthGhost, "earth");
 
             // Mesas del centro (TowerProps): la mesa grande lleva dos plumas, una goma, un tintero normal y el libro de la tierra; la chica, dos
             // plumas. Cada una tiene UN lienzo acostado (a la izquierda, lejos de las herramientas). Lo que sobraba se mudo al campo (MapBuilder).
@@ -597,14 +602,14 @@ namespace SpellSimulator.EditorTools.Map
             // Carteles 11-13 (carteles.md): pegados al muro, en caras sin ventana y en el orden del recorrido (llegada al este, luego el sur).
             WallCard(parent, material, "Note_Tutorial_Ink", 342f, y, "<b>E</b> · Tomá la pluma", "<b>R</b> · Recargar tinta");
             WallCard(parent, material, "Note_Tutorial_Book", 306f, y, "<b>E</b> · Leé el Tomo II", "En la mesa: es la tierra");
-            WallCard(parent, material, "Note_Tutorial_Cloth", 234f, y, "Calcá la tierra marrón", "<b>E</b> y apuntá a la puerta");
+            WallCard(parent, material, "Note_Tutorial_Cloth", 234f, y, "Dibujá la tierra y cerrá el anillo", "Agarrá la roca (<b>E</b>) y tirala (<b>Q</b>)");
         }
 
         /// <summary>
         /// Caballete con lienzo fijo de cara al jugador que apunta a <paramref name="target"/>. El lienzo emite por detras (lado opuesto
         /// a quien mira), asi que el caballete se gira con la cara visible hacia el lado contrario al objetivo.
         /// </summary>
-        private static void MakeEasel(Material material, string name, Vector3 ground, Vector3 target, bool guide, string recipe, Color ghost)
+        private static void MakeEasel(Material material, string name, Vector3 ground, Vector3 target, bool guide, string recipe, Color ghost, string glyph = "")
         {
             var template = GameObject.Find("PaperCanvas");
             if (template == null) { Debug.LogWarning("[Mapa] sin PaperCanvas: no se arma el caballete " + name); return; }
@@ -627,6 +632,13 @@ namespace SpellSimulator.EditorTools.Map
                 if (paperGuide == null) paperGuide = canvas.AddComponent<SpellSimulator.Lab.TutorialPaperGuide>();
                 var gso = new SerializedObject(paperGuide);
                 gso.FindProperty("recipeId").stringValue = recipe;
+                // Con glifo: sigilo + anillo (sin signos), mas chico que el anillo para que se lea como sello.
+                if (!string.IsNullOrEmpty(glyph))
+                {
+                    gso.FindProperty("glyphId").stringValue = glyph;
+                    gso.FindProperty("withRing").boolValue = true;
+                    gso.FindProperty("glyphSize").floatValue = 0.3f;
+                }
                 gso.FindProperty("ghostColor").colorValue = ghost;
                 gso.ApplyModifiedProperties();
             }

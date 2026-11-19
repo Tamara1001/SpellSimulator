@@ -5,6 +5,13 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-11-19 — Piso de tinta, ronda 2: calcos bien orientados, puerta toda fisica
+
+- **Calcos:** los papeles de los 3 pedestales estaban girados 180° (arriba hacia el costado): ahora el arriba del papel apunta hacia la baranda. `TutorialTraceStation` es `ISealGate` (`SealBlocked`): dibujar el circulo ya no intenta lanzar un hechizo ni muestra el cartel rojo; solo compara con la plantilla. La firma de cambios incluye los puntos del trazo (el trazo se agrega al empezar y sigue creciendo: antes solo se media al empezar y fallaba el reconocimiento). Cobertura mas permisiva (la columna es una T: alcanza el palo).
+- **Caballete de tierra:** la plantilla es sigilo de tierra + anillo (sin signos), lanza UNA roca (sin las dos columnas). Se movio a 250° para no estorbar el giro de la puerta. El cartel pide agarrar la roca (E) y tirarla (Q) contra la puerta.
+- **Puerta:** sigue chocando con el jugador al abrirse (fisica pura, ya no se la atraviesa) y al soltarse recibe un giro (`OpenSwingSpeed`) para quedar abierta. Medido en Play: con la bisagra pegada al muro (hueco 6 cm) la esquina rozaba la pared y quedaba trabada a ±3°; con `HingeGap = 0.26` abre a -75° y libera el paso.
+- **Libro de la tierra:** sin «Levitacion» (`glifos.json`: circulo, tierra, columna).
+
 ## 2026-11-19 — Piso de tinta rehecho: mesas sobrias, bug del caballete y tres calcos con pedestal
 
 - **Bug del caballete de tierra (medido en Play):** el caballete del viento de la version anterior (`Easel_Wind` + `Easel_Wind_Canvas`) cuelga de la raiz de la escena, sobrevivia a `MapBuilder.Build()` y quedaba en la MISMA pose que `Easel_Earth_Canvas`: dos lienzos coincidentes (z-fighting: no se veia lo dibujado) y dos plantillas fantasma superpuestas (`gust` azul + `thrown_rock` marron). `MagicFloor` ahora borra esos dos objetos antes de armar el caballete. Verificado con captura: una sola plantilla marron y el trazo visible.

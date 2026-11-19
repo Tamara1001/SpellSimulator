@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using SpellSimulator.Canvas;
 using SpellSimulator.Core;
+using SpellSimulator.Interfaces;
 using SpellSimulator.World;
 
 namespace SpellSimulator.Lab
@@ -13,7 +14,7 @@ namespace SpellSimulator.Lab
     /// Al reiniciar el tutorial (el ejercicio vuelve a «no hecho») borra el lienzo.
     /// </summary>
     [RequireComponent(typeof(DrawingCanvas))]
-    public class TutorialTraceStation : MonoBehaviour
+    public class TutorialTraceStation : MonoBehaviour, ISealGate
     {
         [SerializeField, Tooltip("Ejercicio (farolito) que se completa al calcar bien.")] private TutorialExercise exercise;
 
@@ -22,11 +23,14 @@ namespace SpellSimulator.Lab
         private DrawingCanvas canvas;
         private TutorialPaperGuide guide;
         private List<IReadOnlyList<Vector2>> template;
-        private int checkedRevision = -1;
+        private int checkedSignature = -1;
         private float timer;
         private bool matched;
 
         public void Configure(TutorialExercise target) => exercise = target;
+
+        /// <summary>Estos papeles solo se comparan con la plantilla: el sello nunca se lanza (ni sale el cartel rojo de «hechizo invalido»).</summary>
+        public bool SealBlocked => true;
 
         /// <summary>Ultimo error medio medido (para diagnostico; float.MaxValue si aun no se midio).</summary>
         public float LastError { get; private set; } = float.MaxValue;
@@ -44,7 +48,7 @@ namespace SpellSimulator.Lab
             if (matched && !exercise.Done)
             {
                 matched = false;
-                checkedRevision = -1;
+                checkedSignature = -1;
                 canvas.Clear();
                 return;
             }
@@ -52,9 +56,11 @@ namespace SpellSimulator.Lab
             timer += Time.deltaTime;
             if (timer < CheckPeriod) return;
             timer = 0f;
-            int revision = canvas.Session.Revision;
-            if (revision == checkedRevision) return;
-            checkedRevision = revision;
+            // El trazo se agrega al empezar y sigue creciendo: la firma incluye los puntos para volver a medir cuando se termina.
+            int signature = canvas.Session.Revision * 7919;
+            foreach (Stroke stroke in canvas.Session.Strokes) signature += stroke.Points.Count;
+            if (signature == checkedSignature) return;
+            checkedSignature = signature;
             if (Check()) { matched = true; exercise.Complete(); }
         }
 
@@ -64,7 +70,7 @@ namespace SpellSimulator.Lab
             if (canvas == null || guide == null || canvas.Session.IsEmpty) return false;
             if (template == null)
             {
-                List<List<Vector2>> strokes = TutorialPaperGuide.GlyphStrokes(guide.GlyphId, guide.GlyphSize);
+                List<List<Vector2>> strokes = TutorialPaperGuide.GlyphStrokes(guide.GlyphId, guide.GlyphSize, guide.WithRing);
                 if (strokes == null) return false;
                 template = new List<IReadOnlyList<Vector2>>(strokes.Count);
                 foreach (var s in strokes) template.Add(s);

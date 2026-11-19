@@ -83,10 +83,10 @@ namespace SpellSimulator.Tests
         }
 
         [Test]
-        public void Sigilo_AlQueLeFaltaUnTrazo_NoCoincide()
+        public void Sigilo_AlQueLeFaltaCasiTodo_NoCoincide()
         {
             var template = Toy();
-            var drawn = new List<List<Vector2>> { template[0] };
+            var drawn = new List<List<Vector2>> { template[1] };
             Assert.IsFalse(TutorialTraceRules.Matches(Ro(drawn), Ro(template), out _));
         }
 

@@ -17,7 +17,7 @@ namespace SpellSimulator.World
         /// <summary>Error medio maximo (fraccion del lado mayor) para dar por buena la copia. Una mano temblorosa pasa; otra forma no.</summary>
         public const float MaxError = 0.14f;
         /// <summary>Un punto de la plantilla queda «sin cubrir» si lo dibujado pasa a mas de esto (fraccion del lado mayor); y no puede haber mas de <see cref="MaxUncovered"/> de ellos (falta un trazo).</summary>
-        public const float CoverTolerance = 0.13f, MaxUncovered = 0.15f;
+        public const float CoverTolerance = 0.14f, MaxUncovered = 0.3f;
         /// <summary>Lado mayor minimo (en espacio isotropico del lienzo, el lado mayor del papel = 1) para que un garabato diminuto no cuente.</summary>
         public const float MinExtent = 0.18f;
 
