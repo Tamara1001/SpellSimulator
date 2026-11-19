@@ -881,6 +881,19 @@ namespace SpellSimulator.EditorTools
                 spawn.Begin(false);
                 foreach (var ex in exercises) rearmedEx &= !ex.Done;
                 Check(threeKinds && noneDone && allDone && rearmedEx, $"tutorial piso 2: ejercicios opcionales (3 ejercicios {threeKinds}, apagados {noneDone}, se cumplen {allDone}, rearme {rearmedEx})");
+                // Faroles de nivel: el del piso 1 y el de la planta baja solo se encienden al agarrar una pluma en su sala (no al llegar).
+                {
+                    Vector3 at = tutorial != null ? tutorial.transform.position : Vector3.zero;
+                    float fh = SpellSimulator.EditorTools.Map.TowerBuilder.FloorHeight;
+                    bool offAtStart = tutorial != null && !tutorial.LevelLampLit(1) && !tutorial.LevelLampLit(2);
+                    bool outsideNo = tutorial != null && !tutorial.ToolPickedUpAt(at + new Vector3(9f, 0.9f, 0f));
+                    bool lit1 = tutorial != null && tutorial.ToolPickedUpAt(at + new Vector3(1f, fh + 0.9f, 0f)) && tutorial.LevelLampLit(1) && !tutorial.LevelLampLit(2);
+                    bool lit2 = tutorial != null && tutorial.ToolPickedUpAt(at + new Vector3(1f, 0.9f, 0f)) && tutorial.LevelLampLit(2);
+                    spawn.Begin(false);
+                    bool relit = tutorial != null && !tutorial.LevelLampLit(1) && !tutorial.LevelLampLit(2);
+                    bool glowComp = tutorial != null && tutorial.GetComponentInChildren<SpellSimulator.World.TutorialLampGlow>(true) != null;
+                    Check(offAtStart && outsideNo && lit1 && lit2 && relit && glowComp, $"tutorial faroles: se encienden al agarrar una pluma en su sala y el rearme los apaga (apagados {offAtStart}, afuera no {outsideNo}, piso 1 {lit1}, planta baja {lit2}, rearme {relit}, pulso {glowComp})");
+                }
                 // Piso 1 (T3): la tela pesada tapa la bajada (un rayo tangente la toca), el libro del viento esta, y al soltarla el paso queda libre y se rearma.
                 var cloth = pileRoot != null ? pileRoot.GetComponentInChildren<SpellSimulator.World.TutorialCloth>(true) : null;
                 float floor1 = SpellSimulator.EditorTools.Map.TowerBuilder.FloorHeight;

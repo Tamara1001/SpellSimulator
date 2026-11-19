@@ -63,6 +63,8 @@ namespace SpellSimulator.EditorTools.Map
         private static readonly Color Iron = new Color(0.2f, 0.2f, 0.23f);
         private static readonly Color GlassOff = new Color(0.28f, 0.26f, 0.24f);
         private static readonly Color Magic = new Color(1.5f, 0.7f, 2.6f);
+        /// <summary>Llama de los faroles encendidos: HDR mas fuerte que el farol comun de la torre (el emisivo la hace brillar sin luz real).</summary>
+        private static readonly Color LampLit = new Color(3.8f, 2.6f, 1.1f);
         private static readonly Color LeverRed = new Color(0.72f, 0.16f, 0.12f);
 
         public static TowerTutorial Build(Transform map, Material material, Vector3 origin)
@@ -204,19 +206,27 @@ namespace SpellSimulator.EditorTools.Map
         }
 
         /// <summary>Farolito apagado con su luz como hijo (se enciende al cumplir la accion). Devuelve la luz.</summary>
-        private static GameObject CheckLamp(Transform parent, Material material, string name, Vector3 local)
+        private static GameObject CheckLamp(Transform parent, Material material, string name, Vector3 local, float pole = 0f)
         {
             var body = new LowPolyMesh();
             body.Box(Matrix4x4.Translate(new Vector3(0f, 0.12f, 0f)), new Vector3(0.2f, 0.03f, 0.2f), Iron);
+            body.Box(Matrix4x4.Translate(new Vector3(0f, 0.16f, 0f)), new Vector3(0.1f, 0.05f, 0.1f), Iron);
             body.Box(Matrix4x4.Translate(new Vector3(0f, -0.12f, 0f)), new Vector3(0.2f, 0.03f, 0.2f), Iron);
             body.Box(Matrix4x4.identity, new Vector3(0.14f, 0.21f, 0.14f), GlassOff);
+            // Poste de hierro hasta el piso: el farol queda alto y se ve desde lejos.
+            if (pole > 0.2f)
+            {
+                body.Box(Matrix4x4.Translate(new Vector3(0f, -0.12f - (pole - 0.12f) * 0.5f, 0f)), new Vector3(0.05f, pole - 0.12f, 0.05f), Iron);
+                body.Box(Matrix4x4.Translate(new Vector3(0f, -pole + 0.03f, 0f)), new Vector3(0.24f, 0.06f, 0.24f), Iron);
+            }
             var glow = new LowPolyMesh();
-            glow.Box(Matrix4x4.identity, new Vector3(0.17f, 0.22f, 0.17f), TowerBuilder.LanternGlow);
+            glow.Box(Matrix4x4.identity, new Vector3(0.18f, 0.24f, 0.18f), LampLit);
             Vector3 at = parent.position + local;
             var lamp = MapBuilder.Place(name, parent, MapBuilder.SaveMesh(body.Build("Tutorial_" + name)), material, at, Quaternion.identity);
             lamp.isStatic = false;
             var lit = MapBuilder.Place("Glow", lamp.transform, MapBuilder.SaveMesh(glow.Build("Tutorial_" + name + "Glow")), material, at, Quaternion.identity);
             lit.isStatic = false;
+            lit.AddComponent<TutorialLampGlow>();
             lit.SetActive(false);
             return lit;
         }
@@ -231,19 +241,22 @@ namespace SpellSimulator.EditorTools.Map
             // Uno por nivel, en el muro, donde se llega al pasarlo: pie de cada rampa y, el ultimo, sobre la puerta.
             (float angle, float y)[] spots =
             {
-                (TowerBuilder.RampStart[2] - 14f, TowerBuilder.FloorHeight * 2f + 2.3f),
-                (TowerBuilder.RampStart[1] - 14f, TowerBuilder.FloorHeight + 2.3f),
-                (TowerBuilder.RampStart[0] - 14f, 2.3f),
+                (TowerBuilder.RampStart[2] - 14f, TowerBuilder.FloorHeight * 2f + 3.1f),
+                (TowerBuilder.RampStart[1] - 14f, TowerBuilder.FloorHeight + 3.1f),
+                (TowerBuilder.RampStart[0] - 14f, 3.1f),
                 (TutorialRules.DoorAngle, TowerBuilder.DoorHeight + 0.45f),
             };
             var body = new LowPolyMesh();
-            body.Box(Matrix4x4.Translate(new Vector3(0f, 0.17f, 0f)), new Vector3(0.2f, 0.04f, 0.2f), Iron);
-            body.Box(Matrix4x4.Translate(new Vector3(0f, -0.17f, 0f)), new Vector3(0.2f, 0.04f, 0.2f), Iron);
-            body.Box(Matrix4x4.Translate(new Vector3(0f, 0f, 0.14f)), new Vector3(0.05f, 0.05f, 0.2f), Iron);
-            body.Box(Matrix4x4.identity, new Vector3(0.13f, 0.3f, 0.13f), GlassOff);
+            // Farol de pared grande (1,5x): brazo largo al muro, tapa con remate y base; se ve desde el otro lado del piso.
+            body.Box(Matrix4x4.Translate(new Vector3(0f, 0.26f, 0f)), new Vector3(0.3f, 0.06f, 0.3f), Iron);
+            body.Box(Matrix4x4.Translate(new Vector3(0f, 0.32f, 0f)), new Vector3(0.14f, 0.07f, 0.14f), Iron);
+            body.Box(Matrix4x4.Translate(new Vector3(0f, -0.26f, 0f)), new Vector3(0.3f, 0.06f, 0.3f), Iron);
+            body.Box(Matrix4x4.Translate(new Vector3(0f, 0f, 0.2f)), new Vector3(0.07f, 0.07f, 0.34f), Iron);
+            body.Box(Matrix4x4.Translate(new Vector3(0f, -0.1f, 0.3f)), new Vector3(0.05f, 0.36f, 0.05f), Iron);
+            body.Box(Matrix4x4.identity, new Vector3(0.2f, 0.46f, 0.2f), GlassOff);
             Mesh bodyMesh = MapBuilder.SaveMesh(body.Build("Tutorial_Lamp"));
             var glow = new LowPolyMesh();
-            glow.Box(Matrix4x4.identity, new Vector3(0.16f, 0.31f, 0.16f), TowerBuilder.LanternGlow);
+            glow.Box(Matrix4x4.identity, new Vector3(0.24f, 0.47f, 0.24f), LampLit);
             Mesh glowMesh = MapBuilder.SaveMesh(glow.Build("Tutorial_LampGlow"));
 
             var glows = new GameObject[spots.Length];
@@ -255,6 +268,7 @@ namespace SpellSimulator.EditorTools.Map
                 var lamp = MapBuilder.Place($"TutorialLamp_{i + 1}", parent, bodyMesh, material, at, Quaternion.LookRotation(outward.normalized));
                 var lit = MapBuilder.Place("Glow", lamp.transform, glowMesh, material, at, lamp.transform.rotation);
                 lit.isStatic = false;
+                lit.AddComponent<TutorialLampGlow>();
                 lit.SetActive(false);
                 glows[i] = lit;
             }
@@ -371,26 +385,14 @@ namespace SpellSimulator.EditorTools.Map
         {
             Vector3 At(float r, float angle, float dy = 0.02f) => o + TowerBuilder.Polar(r, angle, y + dy);
 
-            // Objetos sueltos: una pila de cajas chicas, barriles, bancos, una silla, un banco largo y una caja grande (sin mesa en el camino).
-            var K = MovablesSetup.Kind.SmallBox;
-            MovablesSetup.Prop(props, material, "Practice_Box_A", K, At(0.9f, 160f), 8f);
-            MovablesSetup.Prop(props, material, "Practice_Box_B", K, At(1.4f, 175f), -10f);
-            MovablesSetup.Prop(props, material, "Practice_Box_C", K, At(1.12f, 167f, 0.42f), 25f);
-            MovablesSetup.Prop(props, material, "Practice_BigBox", MovablesSetup.Kind.BigBox, At(1.3f, 100f), 15f);
-            MovablesSetup.Prop(props, material, "Practice_Barrel_A", MovablesSetup.Kind.Barrel, At(2.0f, 195f), 0f);
-            MovablesSetup.Prop(props, material, "Practice_Barrel_B", MovablesSetup.Kind.Barrel, At(2.3f, 55f), 0f);
-            MovablesSetup.Prop(props, material, "Practice_Stool_A", MovablesSetup.Kind.Stool, At(2.0f, 232f), 20f);
-            MovablesSetup.Prop(props, material, "Practice_Stool_B", MovablesSetup.Kind.Stool, At(1.5f, 20f), -30f);
-            MovablesSetup.Prop(props, material, "Practice_Chair", MovablesSetup.Kind.Chair, At(1.3f, 215f), TowerBuilder.TangentYaw(215f) + 180f);
-            MovablesSetup.Prop(props, material, "Practice_Bench", MovablesSetup.Kind.Bench, At(2.9f, 22f), TowerBuilder.TangentYaw(22f));
+            // Lo minimo para practicar agarrar y apilar, en el lado sudeste (el pasillo y el centro quedan libres): una caja grande con una chica
+            // encima, otra chica suelta y un barril.
+            MovablesSetup.Prop(props, material, "Practice_BigBox", MovablesSetup.Kind.BigBox, At(2.7f, 28f), 15f);
+            MovablesSetup.Prop(props, material, "Practice_Box_A", MovablesSetup.Kind.SmallBox, At(2.7f, 28f, 0.84f), -10f);
+            MovablesSetup.Prop(props, material, "Practice_Box_B", MovablesSetup.Kind.SmallBox, At(2.3f, 48f), 8f);
+            MovablesSetup.Prop(props, material, "Practice_Barrel_A", MovablesSetup.Kind.Barrel, At(2.8f, 6f), 0f);
 
             var template = GameObject.Find("PaperCanvas");
-            if (template != null)
-            {
-                // Dos lienzos flotando en el aire, para probar sin agacharse.
-                CanvasDesigns.SheetAt(template, "Practice_Float_A", At(1.0f, 270f, 1.5f), Quaternion.Euler(0f, TowerBuilder.TangentYaw(270f), 0f), 0.5f, true).transform.SetParent(props, true);
-                CanvasDesigns.SheetAt(template, "Practice_Float_B", At(1.7f, 60f, 1.3f), Quaternion.Euler(0f, TowerBuilder.TangentYaw(60f), 0f), 0.5f, true).transform.SetParent(props, true);
-            }
 
             PaperStation(parent, material, props, template, "Exercise_Float", FloatAngle, y, TutorialExercise.Kind.Float, "Note_Tutorial_Float",
                 "<b>1</b> · Lienzo en el aire", "Llevalo al papel fantasma");
@@ -433,7 +435,7 @@ namespace SpellSimulator.EditorTools.Map
             var spot = new GameObject(name);
             spot.transform.SetParent(parent, false);
             spot.transform.position = foot + Vector3.up * GhostHeight;
-            var glow = CheckLamp(parent, material, name + "_Lamp", TowerBuilder.Polar(StationR + 0.55f, angle, y + PedestalTop + 0.2f));
+            var glow = CheckLamp(parent, material, name + "_Lamp", TowerBuilder.Polar(StationR + 0.55f, angle, y + 1.75f), 1.75f);
             var exercise = spot.AddComponent<TutorialExercise>();
             exercise.Configure(kind, glow);
             exercise.ConfigurePaper(paper, PaperSize, yaw);
@@ -445,14 +447,27 @@ namespace SpellSimulator.EditorTools.Map
         {
             Vector3 at = parent.position + TowerBuilder.Polar(TargetR, angle, y + 1.3f);
             Quaternion rot = Quaternion.LookRotation(-TowerBuilder.Polar(1f, angle, 0f));   // la cara mira al centro
+            // Diana redonda: tablero de madera, anillos rojo / blanco / rojo / blanco y un centro dorado en relieve (+Z mira al centro del piso);
+            // dos postes detras la apoyan en el piso (el eje Y de los frustums se gira a +Z con Rx(90)).
             var b = new LowPolyMesh();
-            b.Box(Matrix4x4.identity, new Vector3(0.9f, 0.9f, 0.1f), WoodDark);
-            b.Box(Matrix4x4.Translate(new Vector3(0f, 0f, -0.06f)), new Vector3(0.6f, 0.6f, 0.04f), new Color(0.85f, 0.25f, 0.2f));
-            b.Box(Matrix4x4.Translate(new Vector3(0f, 0f, -0.08f)), new Vector3(0.25f, 0.25f, 0.04f), new Color(0.97f, 0.93f, 0.8f));
+            Matrix4x4 R = Matrix4x4.Rotate(Quaternion.Euler(90f, 0f, 0f));
+            Color red = new Color(0.82f, 0.18f, 0.14f), white = new Color(0.95f, 0.91f, 0.8f), gold = new Color(1.4f, 1.0f, 0.3f);
+            b.Frustum(R, 0.52f, 0.52f, -0.06f, 0.04f, 20, WoodDark, true, true);
+            (float r, float z0, float z1, Color c)[] rings =
+            {
+                (0.46f, 0.04f, 0.055f, red), (0.37f, 0.055f, 0.07f, white), (0.28f, 0.07f, 0.085f, red), (0.19f, 0.085f, 0.1f, white),
+            };
+            foreach (var ring in rings) b.Frustum(R, ring.r, ring.r, ring.z0, ring.z1, 20, ring.c, true, false);
+            b.Frustum(R, 0.1f, 0.03f, 0.1f, 0.2f, 12, gold, true, false);
+            b.Box(Matrix4x4.Translate(new Vector3(-0.3f, -0.65f, -0.14f)), new Vector3(0.08f, 1.3f, 0.08f), WoodDark);
+            b.Box(Matrix4x4.Translate(new Vector3(0.3f, -0.65f, -0.14f)), new Vector3(0.08f, 1.3f, 0.08f), WoodDark);
+            b.Box(Matrix4x4.Translate(new Vector3(0f, -0.3f, -0.14f)), new Vector3(0.68f, 0.07f, 0.07f), WoodDark);
             var plate = MapBuilder.Place("Exercise_Target", parent, MapBuilder.SaveMesh(b.Build("Tutorial_Target")), material, at, rot);
             plate.isStatic = true;
-            plate.AddComponent<BoxCollider>().size = new Vector3(0.9f, 0.9f, 0.1f);
-            var glow = CheckLamp(parent, material, "Exercise_Target_Lamp", TowerBuilder.Polar(TargetR - 0.1f, angle, y + 2.0f));
+            var targetCol = plate.AddComponent<BoxCollider>();
+            targetCol.center = new Vector3(0f, 0f, 0.02f);
+            targetCol.size = new Vector3(1.04f, 1.04f, 0.2f);
+            var glow = CheckLamp(parent, material, "Exercise_Target_Lamp", TowerBuilder.Polar(TargetR - 0.1f, angle, y + 2.0f), 2.0f);
             plate.AddComponent<TutorialExercise>().Configure(TutorialExercise.Kind.Hit, glow);
             MovablesSetup.Prop(props, material, "TutorialBox_C", MovablesSetup.Kind.SmallBox, parent.position + TowerBuilder.Polar(2.5f, angle - 8f, y + 0.02f), 0f);
             Note(parent, material, "Note_Tutorial_Target", parent.position + TowerBuilder.Polar(TargetR - 0.15f, angle, y + 2.55f), parent.position + new Vector3(0f, y + 2.55f, 0f),

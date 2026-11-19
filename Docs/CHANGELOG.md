@@ -5,6 +5,12 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-11-19 — Tutorial: piso 2 más limpio, diana redonda y faroles expresivos
+- Piso 2: en el disco solo quedan una caja grande con una chica encima, otra chica y un barril (lado sudeste); se quitaron los lienzos flotantes `Practice_Float_A/B`. La diana es redonda (anillos rojo/blanco, centro dorado en relieve, postes de apoyo) y su cara ahora mira al centro; la mecánica (Kind.Hit) no cambia.
+- Faroles de todos los pisos: llama HDR más fuerte, pulso corto de escala y campanilla (`seal_prepared`) al encenderse (`TutorialLampGlow`, sin luces reales); los de nivel son más grandes y más altos, los de las estaciones van sobre un poste.
+- Farolas de nivel del piso 1 y de la planta baja: se encienden al agarrar una pluma en su sala (`TutorialRules.ToolLamp`, `TutorialProgress.ToolPickedUp`, evento `PhysicalTool.PickedUp`), ya no al llegar; `Begin` las rearma. Tests en `TutorialRulesTests`, chequeo nuevo en `HarnessPlaySmoke`.
+- Sin verificar a mano: escena sin regenerar (otras sesiones tocan el mismo mapa), smoke sin correr.
+
 ## 2026-11-19 — Tutorial: piso 1 de tierra, piso 2 con pedestales y arreglo de las rampas
 
 - **Piso 1 ahora es de tierra.** El caballete (`Easel_Earth`) trae la plantilla fantasma de `thrown_rock` en marrón (`TutorialPaperGuide.ghostColor`), la roca lanzada empuja la puerta (misma `TutorialCloth` con bisagra) y el cartel dice «Calcá la tierra marrón». Libro nuevo `earth-primer` («Tomo II: la tierra») sobre la mesa del piso 1; el `wind-primer` pasó al atril de la planta baja y el de «los cuatro elementos» ya no se coloca (queda en el JSON).
