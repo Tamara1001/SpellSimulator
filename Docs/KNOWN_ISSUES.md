@@ -8,6 +8,16 @@ Al resolver uno, no lo borres: marcalo resuelto y explicá cómo.
 
 ## Abiertos
 
+### KI-150
+🔴 `abierto` — **Ejercicios de los carteles que no salen** (medido con `HarnessTutorials`, 2026-11-28; la variante «anillo con hueco» no cuenta: por canon no se lanza). De 10 variantes:
+tierra roca 6, muro 7, lanzar 4, levitar 0, romper muro 0; lago columna 0, dispersión 0; fuego anillo 7, columna 5, dispersión 6; viento (los 5) 0; torre tela 6, pestillo 4, contrapeso 8, piedra 7.
+- **Viento no mueve las cajas** (0,0 m/s aun con la caja en el eje a 1,3 m): el arrastre (`MagicField.WindDrag`, `WindMath`) da ~1–3 m/s² a una caja de 6 kg y el rozamiento pide ~6. Las «cajas livianas» del campo de viento pesan 6 kg (`MovablesSetup.Kind.SmallBox`). El aro está a 1,6 m de alto: una caja empujada por el piso no pasa nunca.
+- **Lago:** la pizarra es fija y el chorro (12,9 m) pasa a 1,5 m de costado de las cajas; no hay forma de apuntar. El cartel dice «dibujá de espaldas al agua», pero la magia sale hacia el lago solo si se dibuja mirando al lago. Decisión de Ale: caballetes siempre orientables y lienzos movibles/acoplables.
+- **Tierra:** «levitación» no deja ninguna roca flotando; «crush» frente al muro del taller no rompe nada (en la puerta de la torre sí).
+- **Reconocimiento:** con temblor leve (`tremor` 0,02) tierra sale INVÁLIDO y fuego se lee como **viento** (KI-124); torcer o correr el papel 15°/30 cm ya hace fallar la mitad. Falta comparar el temblor sintético con sellos reales (`Tests/Fixtures`) antes de tocar umbrales.
+- **Error real:** al romper la piedra de la puerta, `Breakable.Cut` arma una malla de colisión degenerada (`Tutorial_DoorStone_Corte`) y Unity tira error.
+- Los arreglos de posiciones/lienzos van en `Editor/Map/*` (coordinar con el agente del mapa).
+
 ### KI-145
 🟠 `abierto` — **Lote del 2026-11-23 sin probar a mano ni en Quest:** presupuesto de partículas (`ParticleBudget`), viñeta/post-proceso en VR, `Binarize.shader` en HLSL, atenuación del quemado en muros, culling de ondas de agua, menú (hover/foco), grimorio empujable y su control en VR, lector de libros en VR. Además, `VrUiPanel` toma el primer `UIDocument`: confirmar que el lector comparta el `PanelSettings` del menú; si no, no se ve en VR.
 

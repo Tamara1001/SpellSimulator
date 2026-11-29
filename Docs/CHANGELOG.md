@@ -5,6 +5,12 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-11-28 — Prueba en masa de los ejercicios de tutoriales (`HarnessTutorials`)
+
+- `World/Map/TutorialChallenges.cs` (data pura + `TutorialChallengesTests`): 15 ejercicios de los carteles de tierra, lago, fuego y viento (sello pedido, dónde va el papel o qué lienzo fijo, dónde se para el jugador, objetivo y blancos) y 11 variantes «torpes» (temblor, glifos chicos, anillo abierto, papel girado/inclinado/corrido, más lejos, combinada).
+- `Editor/HarnessTutorials.cs`: los juega en Play (más los 4 de la torre), lanza con `SpellCaster.Cast`, mide el entorno y escribe `Logs/harness-tutorials.txt` con % por ejercicio y capturas. Uso en HARNESS.
+- Línea de base: ningún ejercicio es «sencillo» todavía; hallazgos en KI-150 (no se tocó el mapa: hay otro agente trabajando ahí). EditMode 718/718.
+
 ## 2026-11-28 — Duelo en red: kit en la arena, caída al vacío, pitch y abandono del anfitrión (PVP-05/06/11/13)
 
 - PVP-06: en cada ronda sale una pluma (el pincel común del restocker, `CanvasRestocker.DefaultPenTemplate`, registrada en `NetTemplates`) junto a los tres papeles de cada lado.

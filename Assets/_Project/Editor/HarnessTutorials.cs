@@ -1,0 +1,597 @@
+using System.Collections;
+using System.Collections.Generic;
+using System.IO;
+using System.Reflection;
+using System.Text;
+using UnityEditor;
+using UnityEngine;
+using SpellSimulator.Canvas;
+using SpellSimulator.Casting;
+using SpellSimulator.Compiler;
+using SpellSimulator.Core;
+using SpellSimulator.Lab;
+using SpellSimulator.Reactions;
+using SpellSimulator.World;
+using SpellSimulator.World.Map;
+using SpellSimulator.EditorTools.Map;
+
+namespace SpellSimulator.EditorTools
+{
+    /// <summary>
+    /// Prueba en masa de los ejercicios de los carteles (Data: <see cref="TutorialChallenges"/>) y de la torre-tutorial: en Play, para cada
+    /// ejercicio y cada variante (pulso tembloroso, glifos chicos, anillo abierto, papel girado/inclinado/corrido) para al jugador donde se
+    /// pararia, pone el lienzo (el papel del banco del laboratorio o el lienzo fijo del sitio), dibuja el sello con LabSealSynth, lanza con
+    /// SpellCaster.Cast y mide el entorno (cajas movidas, en el lago, blancos encendidos, muro roto...). Informe en Logs/harness-tutorials.txt
+    /// con el % de exito por ejercicio; «sencillo» = TutorialChallenges.PassRate. Tambien lista que sitios no ofrecen lienzo.
+    /// Uso: HarnessTutorials.Run("filtro", quick) y leer el archivo hasta que no diga RUNNING. Filtro = prefijo de id ("water", "tower"...).
+    /// </summary>
+    public static class HarnessTutorials
+    {
+        private const string FlagKey = "HarnessTutorials.Running", FilterKey = "HarnessTutorials.Filter", QuickKey = "HarnessTutorials.Quick";
+        private static readonly string ResultPath = Path.GetFullPath(Path.Combine(Application.dataPath, "..", "Logs", "harness-tutorials.txt"));
+        private static IEnumerator routine;
+        private static readonly StringBuilder report = new StringBuilder();
+        private static int startFrame = -1;
+
+        [MenuItem("SpellSimulator/Harness/Run Tutorial Challenges")]
+        public static void RunAll() => Run("", false);
+
+        [MenuItem("SpellSimulator/Harness/Run Tutorial Challenges (rapido)")]
+        public static void RunQuick() => Run("", true);
+
+        public static void Run(string filter, bool quick)
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(ResultPath));
+            UnityEditor.SceneManagement.EditorSceneManager.SaveOpenScenes();
+            File.WriteAllText(ResultPath, "RUNNING");
+            SessionState.SetBool(FlagKey, true);
+            SessionState.SetString(FilterKey, filter ?? "");
+            SessionState.SetBool(QuickKey, quick);
+            startFrame = -1;
+            EditorApplication.isPlaying = true;
+        }
+
+        [InitializeOnLoadMethod]
+        private static void Hook() => EditorApplication.update += Tick;
+
+        private static void Tick()
+        {
+            if (routine != null)
+            {
+                if (EditorApplication.isPaused) EditorApplication.isPaused = false;   // un error con «Error Pause» no frena la corrida
+                bool more;
+                try { more = routine.MoveNext(); }
+                catch (System.Exception e) { report.AppendLine("EXCEPCION " + e); more = false; }
+                if (!more)
+                {
+                    routine = null;
+                    MeshBreaker.Broke -= OnBroke;
+                    File.WriteAllText(ResultPath, "DONE\n" + report);
+                    EditorApplication.isPlaying = false;
+                }
+                else File.WriteAllText(ResultPath, "RUNNING\n" + report);
+                return;
+            }
+            if (!SessionState.GetBool(FlagKey, false) || !EditorApplication.isPlaying) return;
+            if (startFrame < 0) { startFrame = Time.frameCount; return; }
+            if (Time.frameCount - startFrame < 90) return;
+            SessionState.SetBool(FlagKey, false);
+            report.Clear();
+            MeshBreaker.Broke += OnBroke;
+            routine = Main(SessionState.GetString(FilterKey, ""), SessionState.GetBool(QuickKey, false));
+        }
+
+        // ---------------------------------------------------------------- escenario resuelto en el mundo
+
+        /// <summary>Un ejercicio ya ubicado en el mundo (los del catalogo se resuelven desde su sitio; los de la torre, desde su geometria).</summary>
+        private sealed class Setup
+        {
+            public string Id, Sign, Sigil, SignId;
+            public int SignCount;
+            public float SignAngle;
+            public DrawingCanvas FixedCanvas;
+            public bool Flat;
+            public Vector3 CanvasAt, Aim, StandAt;
+            public ChallengeGoal Goal;
+            public System.Func<bool> Custom;   // objetivo propio (torre): si no es null manda sobre Goal
+            public string CustomLabel;
+            public List<Transform> Targets = new List<Transform>();
+            public List<string> Missing = new List<string>();
+            public Vector3 RingCenter, RingNormal;
+            public float Wait;
+            public System.Action Before;
+        }
+
+        private static bool broke;
+        private static Vector3 brokeAt;
+        private static void OnBroke(Vector3 at, float radius) { broke = true; brokeAt = at; }
+
+        private static IEnumerator Main(string filter, bool quick)
+        {
+            var bench = Object.FindFirstObjectByType<LabSealBench>();
+            var caster = Object.FindFirstObjectByType<SpellCaster>();
+            var world = Object.FindFirstObjectByType<MagicWorld>();
+            var player = GameObject.Find("Player");
+            if (bench == null || caster == null || player == null) { report.AppendLine("falta el banco del laboratorio, el SpellCaster o el Player"); yield break; }
+            typeof(LabSealBench).GetMethod("EnsureReady", BindingFlags.NonPublic | BindingFlags.Instance)?.Invoke(bench, null);
+            var variants = TutorialChallenges.Variants(quick);
+            report.AppendLine($"Ejercicios de tutoriales ({System.DateTime.Now:yyyy-MM-dd HH:mm}) — {variants.Count} variantes por ejercicio, sencillo = {TutorialChallenges.PassRate:P0}");
+            report.AppendLine();
+
+            var setups = new List<Setup>();
+            foreach (var c in TutorialChallenges.All) setups.Add(Resolve(c));
+            setups.AddRange(TowerSetups());
+            // Pose inicial de todos los blancos, para devolverlos entre corrida y corrida.
+            var home = new Dictionary<Rigidbody, (Vector3, Quaternion)>();
+            foreach (var s in setups) foreach (var tr in s.Targets) { var rb = tr != null ? tr.GetComponent<Rigidbody>() : null; if (rb != null) home[rb] = (rb.position, rb.rotation); }
+
+            var summary = new StringBuilder();
+            foreach (var s in setups)
+            {
+                if (!string.IsNullOrEmpty(filter) && !s.Id.StartsWith(filter)) continue;
+                report.AppendLine($"== {s.Id}  ({s.Sign}: {s.Sigil}{(s.SignId != null ? $" + {s.SignCount}x {s.SignId}" : "")}, {(s.FixedCanvas != null ? "lienzo fijo " + s.FixedCanvas.name : s.Flat ? "papel acostado" : "papel parado")})");
+                if (s.Missing.Count > 0) report.AppendLine("   FALTA en la escena: " + string.Join(", ", s.Missing));
+                if (bench.GlyphTemplate(s.Sigil) == null || (s.SignId != null && bench.GlyphTemplate(s.SignId) == null))
+                {
+                    report.AppendLine("   glifo desconocido: no se puede dibujar");
+                    summary.AppendLine($"{s.Id,-18} --   glifo desconocido");
+                    continue;
+                }
+                int passed = 0, counted = 0;
+                bool idealOk = false;
+                foreach (var v in variants)
+                {
+                    bool ok = false;
+                    string detail = "";
+                    foreach (var step in Attempt(s, v, bench, caster, world, player, home, r => { ok = r.ok; detail = r.detail; })) yield return step;
+                    if (!v.Informative) { counted++; if (ok) passed++; }
+                    if (v.Label == "ideal") idealOk = ok;
+                    report.AppendLine($"   {(ok ? "OK  " : "MAL ")} {v.Label,-20} {(v.Informative ? "(informativa) " : "")}{detail}");
+                }
+                bool easy = TutorialChallenges.Easy(passed, counted, idealOk);
+                string line = $"{s.Id,-18} {passed,2}/{counted}  {(easy ? "sencillo" : idealOk ? "DIFICIL" : "NO SALE")}";
+                report.AppendLine("   => " + line);
+                summary.AppendLine(line);
+            }
+            report.AppendLine();
+            report.AppendLine("== Lienzos por sitio (radio 9 m: fijos, papeles sueltos, bandejas)");
+            foreach (string site in new[] { TutorialChallenges.EarthSite, TutorialChallenges.WaterSite, TutorialChallenges.FireSite, TutorialChallenges.WindSite, "Struct_Archive" })
+                report.AppendLine("   " + CanvasCensus(site));
+            report.AppendLine();
+            report.AppendLine("== Resumen");
+            report.Append(summary);
+            world?.ResetWorld();
+        }
+
+        // ---------------------------------------------------------------- una corrida
+
+        private static IEnumerable Attempt(Setup s, ChallengeVariant v, LabSealBench bench, SpellCaster caster, MagicWorld world, GameObject player,
+            Dictionary<Rigidbody, (Vector3, Quaternion)> home, System.Action<(bool ok, string detail)> done)
+        {
+            world?.ResetWorld();
+            foreach (var r in ElementReactive.All) if (r != null) r.ResetState();
+            foreach (var pair in home) Restore(pair.Key, pair.Value.Item1, pair.Value.Item2);
+            s.Before?.Invoke();
+            foreach (var w in Wait(0.6f)) yield return w;
+
+            // Lienzo: el fijo del sitio o el papel del banco, puesto con el desvio de la variante.
+            DrawingCanvas canvas = s.FixedCanvas != null ? s.FixedCanvas : bench.Canvas;
+            Vector3 aim = s.Aim.normalized;
+            Vector3 standAt = s.StandAt;
+            if (s.FixedCanvas == null)
+            {
+                Quaternion frame = Quaternion.LookRotation(aim, Mathf.Abs(aim.y) > 0.9f ? Vector3.forward : Vector3.up);
+                Quaternion tilt = Quaternion.AngleAxis(v.YawDeg, Vector3.up) * Quaternion.AngleAxis(v.PitchDeg, frame * Vector3.right);
+                Vector3 offset = frame * v.Offset;
+                Vector3 center = s.CanvasAt + offset;
+                Vector3 normal = tilt * aim;
+                var rb = canvas.GetComponent<Rigidbody>();
+                if (rb != null) { if (!rb.isKinematic) { rb.linearVelocity = Vector3.zero; rb.angularVelocity = Vector3.zero; } rb.isKinematic = true; }
+                Transform t = canvas.transform;
+                t.rotation = Quaternion.FromToRotation(canvas.FaceNormal, -normal) * t.rotation;   // tinta hacia quien dibuja
+                t.position = center - t.rotation * canvas.CenterOffsetLocalScaled;
+                standAt += offset;
+            }
+            else
+            {
+                // Lienzo fijo: el que se corre es el jugador (un paso al costado o atras).
+                standAt += Quaternion.LookRotation(Flat(aim)) * new Vector3(v.Offset.x, 0f, v.Offset.z);
+            }
+            PlacePlayer(player, standAt, canvas.transform.position);
+            Physics.SyncTransforms();
+            yield return null;
+
+            // Para un papel con tinta por su cara (no AwayFromViewer), el jugador lo da vuelta (F) si sale para su lado.
+            Transform head = PlayerRegistry.Local != null ? PlayerRegistry.Local.Head : null;
+            PlaceHead(head, standAt, canvas.transform.position);
+            Vector3 viewer = head != null ? head.position : standAt + Vector3.up * 1.6f;
+            canvas.SetInkSign(1);
+            if (s.FixedCanvas == null && Vector3.Dot(canvas.EmissionNormal(viewer), aim) < 0f) canvas.SetInkSign(-1);
+            Vector3 emission = canvas.EmissionNormal(viewer);
+
+            Draw(canvas, s, v, bench);
+            int bodiesBefore = Object.FindObjectsByType<ExpiringBody>(FindObjectsSortMode.None).Length;
+            int grassBefore = GrassFire.Current != null ? GrassFire.Current.BurningCells : 0;
+            var start = new List<Vector3>();
+            foreach (var tr in s.Targets) start.Add(Pos(tr));
+            broke = false;
+
+            PlaceHead(head, standAt, canvas.transform.position);
+            float headOff = head != null ? Vector3.Distance(Flat2(head.position), Flat2(standAt)) : -1f;
+            SpellIR spell = caster.Cast(canvas);
+            string cast = spell.valid ? $"{spell.element}{(spell.active ? "" : " (inactivo)")}" : "INVALIDO";
+
+            bool hit = false, through = false, burning = false;
+            float maxLift = 0f, maxSpeed = 0f;
+            string shot = null, field = null;
+            var last = new List<Vector3>(start);
+            float t0 = Time.time;
+            while (Time.time - t0 < s.Wait)
+            {
+                for (int i = 0; i < s.Targets.Count; i++)
+                {
+                    var tr = s.Targets[i];
+                    if (tr == null) continue;
+                    Vector3 p = Pos(tr);
+                    maxLift = Mathf.Max(maxLift, p.y - start[i].y);
+                    if (tr.TryGetComponent(out Rigidbody trb)) maxSpeed = Mathf.Max(maxSpeed, trb.linearVelocity.magnitude);
+                    if (s.Goal == ChallengeGoal.TargetThroughRing && CrossesRing(last[i], p, s.RingCenter, s.RingNormal)) through = true;
+                    var reactive = tr.GetComponentInChildren<ElementReactive>();
+                    if (reactive != null && reactive.State.Burning) burning = true;
+                    last[i] = p;
+                }
+                if (s.Custom != null && s.Custom()) hit = true;
+                if (shot == null && v.Label == "ideal" && Time.time - t0 > 1.2f) shot = Snap(s, standAt, canvas.transform.position, aim);
+                if (field == null && Time.time - t0 > 0.9f)
+                {
+                    field = "sin campo";
+                    foreach (var f in Output.MagicField.Active)
+                        if (f != null)
+                        {
+                            field = $"campo desde {Vector3.Distance(f.Frame.Origin, canvas.transform.position):0.0} m del lienzo, dir a {Vector3.Angle(f.MainDirection, aim):0}° del blanco, largo {f.ConeLength:0.0} m";
+                            float bestOff = float.MaxValue, bestAlong = 0f;
+                            foreach (var tr in s.Targets)
+                            {
+                                if (tr == null) continue;
+                                Vector3 o = Pos(tr) - f.Frame.Origin;
+                                float along = Vector3.Dot(o, f.MainDirection), off = (o - f.MainDirection * along).magnitude;
+                                if (off < bestOff) { bestOff = off; bestAlong = along; }
+                            }
+                            if (s.Targets.Count > 0) field += $", blanco mas cerca del eje: a {bestAlong:0.0} m por el eje y {bestOff:0.0} m de costado";
+                            break;
+                        }
+                }
+                yield return null;
+            }
+
+            bool ok;
+            string what;
+            if (s.Custom != null) { ok = hit; what = hit ? s.CustomLabel : "NO: " + s.CustomLabel; }
+            else switch (s.Goal)
+            {
+                case ChallengeGoal.EarthBody:
+                    int now = Object.FindObjectsByType<ExpiringBody>(FindObjectsSortMode.None).Length;
+                    ok = now > bodiesBefore; what = $"cuerpos de tierra {bodiesBefore}->{now}"; break;
+                case ChallengeGoal.RockFloats:
+                    ok = RockFloating(out what); break;
+                case ChallengeGoal.TargetsMoved:
+                    float moved = MaxMoved(s.Targets, start);
+                    ok = moved >= TutorialChallenges.MoveThreshold; what = $"blanco mas movido {moved:0.00} m"; break;
+                case ChallengeGoal.TargetsInWater:
+                    int wet = InWater(s.Targets);
+                    ok = wet > 0; what = $"{wet} blanco(s) en el agua, el mas movido {MaxMoved(s.Targets, start):0.00} m"; break;
+                case ChallengeGoal.TargetsBurning:
+                    ok = burning; what = burning ? "un blanco se prendio" : "ningun blanco se prendio"; break;
+                case ChallengeGoal.FireNear:
+                    int grass = GrassFire.Current != null ? GrassFire.Current.BurningCells : 0;
+                    bool near = BurningNear(canvas.transform.position, 6f);
+                    ok = grass > grassBefore || near; what = $"pasto ardiendo {grassBefore}->{grass}, objetos cerca {(near ? "si" : "no")}"; break;
+                case ChallengeGoal.TargetsLifted:
+                    ok = maxLift >= TutorialChallenges.LiftThreshold; what = $"elevacion maxima {maxLift:0.00} m"; break;
+                case ChallengeGoal.TargetThroughRing:
+                    ok = through; what = through ? "una caja paso por el aro" : $"ninguna paso (la mas movida {MaxMoved(s.Targets, start):0.00} m, subio {maxLift:0.00} m)"; break;
+                case ChallengeGoal.WallBroken:
+                    ok = broke; what = broke ? $"rompio a {Vector3.Distance(brokeAt, s.CanvasAt):0.0} m del papel" : "no rompio nada"; break;
+                default: ok = false; what = "?"; break;
+            }
+            float aimErr = Vector3.Angle(emission, aim);
+            done((ok && spell.valid, $"[{cast}, emision a {aimErr:0}° del blanco, cabeza a {headOff:0.0} m del puesto; {field}] {what}{(s.Targets.Count > 0 ? $", vel. max {maxSpeed:0.0} m/s" : "")}{(shot != null ? "  captura: " + shot : "")}"));
+        }
+
+        // ---------------------------------------------------------------- dibujo
+
+        /// <summary>Dibuja el sello del ejercicio en el lienzo con las torpezas de la variante (LabSealSynth, como el banco).</summary>
+        private static void Draw(DrawingCanvas canvas, Setup s, ChallengeVariant v, LabSealBench bench)
+        {
+            LabSealSpec spec = LabSealSpec.Default();
+            spec.recipeId = null;
+            spec.sigilId = s.Sigil;
+            spec.signId = s.SignId;
+            spec.signCount = s.SignId != null ? s.SignCount : 0;
+            spec.baseAngleDeg = s.SignAngle;
+            spec.tremor = v.Tremor;
+            spec.sigilScale = v.SigilScale;
+            spec.signLength = v.SignLength;
+            spec.ringGapDeg = v.RingGapDeg;
+            spec.seed = v.Seed;
+            List<List<Vector2>> strokes = LabSealSynth.Build(spec, bench.GlyphTemplate);
+            canvas.Clear();
+            Vector2 iso = canvas.UvToIsotropic;
+            foreach (var points in strokes)
+            {
+                for (int i = 0; i < points.Count; i++) points[i] = LabSealBenchMath.SquareToCanvasUv(points[i], iso);
+                canvas.Session.AddStroke(new Stroke(points));
+            }
+            canvas.Redraw();
+        }
+
+        // ---------------------------------------------------------------- resolver ejercicios
+
+        private static Setup Resolve(TutorialChallenge c)
+        {
+            var s = new Setup
+            {
+                Id = c.Id, Sign = c.Sign, Sigil = c.Sigil, SignId = c.SignId, SignCount = c.SignCount, SignAngle = c.SignAngle,
+                Flat = c.Canvas == ChallengeCanvas.PaperFlat, Goal = c.Goal, Wait = c.Wait,
+            };
+            var site = GameObject.Find(c.Site);
+            if (site == null) { s.Missing.Add(c.Site); return s; }
+            Transform t = site.transform;
+            Vector3 At(Vector3 local) { Vector3 p = t.TransformPoint(new Vector3(local.x, 0f, local.z)); p.y = GroundY(p) + local.y; return p; }
+            s.CanvasAt = At(c.CanvasAt);
+            s.StandAt = At(c.StandAt);
+            s.Aim = c.Aim == Vector3.up ? Vector3.up : t.TransformDirection(c.Aim).normalized;
+            if (c.Canvas == ChallengeCanvas.Fixed)
+            {
+                var go = GameObject.Find(c.FixedCanvas);
+                s.FixedCanvas = go != null ? go.GetComponentInChildren<DrawingCanvas>() : null;
+                if (s.FixedCanvas == null) s.Missing.Add(c.FixedCanvas);
+                else
+                {
+                    s.CanvasAt = s.FixedCanvas.transform.position;
+                    s.Aim = t.forward;
+                }
+            }
+            foreach (string name in c.Targets)
+            {
+                var go = GameObject.Find(name);
+                if (go == null) s.Missing.Add(name); else s.Targets.Add(go.transform);
+            }
+            if (c.Goal == ChallengeGoal.TargetThroughRing)
+            {
+                // Aro del campo de viento: z 9 local, centro a 1,6 m del suelo de las patas (MapStructures.WindField.WfRing*).
+                Vector3 g = t.TransformPoint(new Vector3(0f, 0f, 9f));
+                g.y = Mathf.Max(GroundY(t.TransformPoint(new Vector3(-1.4f, 0f, 9f))), GroundY(t.TransformPoint(new Vector3(1.4f, 0f, 9f)))) + 1.6f;
+                s.RingCenter = g;
+                s.RingNormal = t.forward;
+                if (c.Canvas != ChallengeCanvas.Fixed) s.Aim = (g - s.CanvasAt).normalized;   // el papel apunta al aro
+            }
+            else if (c.Canvas == ChallengeCanvas.PaperUpright && c.Aim == Vector3.forward && s.Targets.Count > 0)
+            {
+                // Quien dibuja apunta el papel al blanco mas cercano (no al horizonte: el viento a la altura del pecho pasa por encima de una caja).
+                Vector3 best = Pos(s.Targets[0]);
+                foreach (var tr in s.Targets) if ((Pos(tr) - s.CanvasAt).sqrMagnitude < (best - s.CanvasAt).sqrMagnitude) best = Pos(tr);
+                s.Aim = (best - s.CanvasAt).normalized;
+            }
+            return s;
+        }
+
+        /// <summary>La torre: tela del piso 2 (viento), pestillo y contrapeso de la puerta (viento), piedra de la puerta (tierra + crush).</summary>
+        private static IEnumerable<Setup> TowerSetups()
+        {
+            var tutorial = TowerTutorial.Instance;
+            if (tutorial == null) yield break;
+            Vector3 o = tutorial.transform.position;
+            Vector3 Polar(float r, float a, float y) => o + new Vector3(r * Mathf.Cos(a * Mathf.Deg2Rad), y, r * Mathf.Sin(a * Mathf.Deg2Rad));
+            var props = tutorial.transform.Find(MapTutorial.PropsName);
+            if (props == null) yield break;
+            var cloth = props.Find(MapTutorial.ClothName)?.GetComponent<TutorialCloth>();
+            var latches = props.Find(MapTutorial.DoorLatchesName);
+            var bar = latches?.Find("DoorLatch_Bar")?.GetComponent<TutorialCloth>();
+            var weight = latches?.Find("DoorLatch_Weight")?.GetComponent<TutorialCloth>();
+            var stone = GameObject.Find(MapTutorial.DoorStoneName)?.GetComponent<Breakable>();
+            const float dist = 1.3f;
+
+            float y1 = TowerBuilder.FloorHeight;
+            float clothR = (TowerBuilder.RampInner + TowerBuilder.InnerRadius) * 0.5f;
+            Vector3 clothC = Polar(clothR, MapTutorial.ClothAngle, y1 + 1.6f);
+            Vector3 clothDir = Polar(clothR, MapTutorial.ClothAngle - 30f, 0f) - Polar(clothR, MapTutorial.ClothAngle + 30f, 0f);
+            clothDir.y = 0f; clothDir.Normalize();
+            if (cloth != null)
+                yield return Tower("tower.cloth", "piso 2: tela", "wind-directs-air", "column", 2, 0f, clothC, clothDir, dist, () => cloth.IsOpen, "la tela se abre", tutorial);
+
+            Vector3 barC = Polar(TowerBuilder.WallRadius(MapTutorial.LatchAngle, 0.12f) - MapTutorial.LatchGap, MapTutorial.LatchAngle, 1.5f);
+            Vector3 barIn = barC - o; barIn.y = 0f; barIn.Normalize();
+            if (bar != null)
+                yield return Tower("tower.latch", "puerta: pestillo", "wind-directs-air", "column", 2, 0f, barC, barIn, dist, () => bar.IsOpen, "el pestillo cede", tutorial);
+
+            Vector3 weightC = Polar(TowerBuilder.WallRadius(MapTutorial.WeightAngle, 0.36f), MapTutorial.WeightAngle, 1.0f);
+            if (weight != null)
+                yield return Tower("tower.weight", "puerta: contrapeso", "wind-directs-air", "levitation", 1, 270f, weightC, Vector3.up, 0.8f, () => weight.IsOpen, "el contrapeso sube", tutorial);
+
+            Vector3 stoneC = Polar(TowerBuilder.WallRadius(MapTutorial.StoneAngle, 0.5f), MapTutorial.StoneAngle, 0.5f);
+            Vector3 stoneIn = stoneC - o; stoneIn.y = 0f; stoneIn.Normalize();
+            if (stone != null)
+                yield return Tower("tower.stone", "puerta: piedra", "earth", "crush", 1, 270f, stoneC, stoneIn, dist, () => stone.IsBroken, "la piedra se rompe", tutorial);
+        }
+
+        private static Setup Tower(string id, string sign, string sigil, string signId, int count, float angle, Vector3 target, Vector3 dir, float dist,
+            System.Func<bool> done, string label, TowerTutorial tutorial)
+        {
+            Vector3 canvasAt = target - dir * dist;
+            Vector3 stand = canvasAt - Flat(dir) * 1.0f;
+            stand.y = GroundY(stand + Vector3.up * 0.5f);
+            return new Setup
+            {
+                Id = id, Sign = sign, Sigil = sigil, SignId = signId, SignCount = count, SignAngle = angle,
+                CanvasAt = canvasAt, Aim = dir, StandAt = stand, Custom = done, CustomLabel = label, Wait = 4f,
+                Before = () => tutorial.Begin(),
+            };
+        }
+
+        // ---------------------------------------------------------------- medidas
+
+        private static float MaxMoved(List<Transform> targets, List<Vector3> start)
+        {
+            float max = 0f;
+            for (int i = 0; i < targets.Count; i++)
+                if (targets[i] != null) max = Mathf.Max(max, Vector3.Distance(Pos(targets[i]), start[i]));
+            return max;
+        }
+
+        private static int InWater(List<Transform> targets)
+        {
+            int n = 0;
+            foreach (var tr in targets)
+            {
+                if (tr == null) continue;
+                Vector3 p = Pos(tr);
+                bool wet = p.y < ValleyShape.WaterLevel;
+                foreach (var w in WaterVolume.All) if (w != null && w.Contains(p)) wet = true;
+                if (wet) n++;
+            }
+            return n;
+        }
+
+        private static bool BurningNear(Vector3 p, float radius)
+        {
+            foreach (var r in ElementReactive.All)
+                if (r != null && r.State.Burning && (r.transform.position - p).sqrMagnitude <= radius * radius) return true;
+            return false;
+        }
+
+        private static bool RockFloating(out string what)
+        {
+            foreach (var body in Object.FindObjectsByType<ExpiringBody>(FindObjectsSortMode.None))
+            {
+                var rb = body.GetComponent<Rigidbody>();
+                if (rb == null) continue;
+                float above = rb.position.y - GroundY(rb.position + Vector3.up * 0.2f);
+                if (above > 0.5f && rb.linearVelocity.magnitude < 1f) { what = $"roca flotando a {above:0.0} m"; return true; }
+            }
+            what = "ninguna roca flotando";
+            return false;
+        }
+
+        private static bool CrossesRing(Vector3 a, Vector3 b, Vector3 center, Vector3 normal)
+        {
+            float da = Vector3.Dot(a - center, normal), db = Vector3.Dot(b - center, normal);
+            if (da > 0f == db > 0f || Mathf.Approximately(da, db)) return false;
+            Vector3 p = Vector3.Lerp(a, b, da / (da - db));
+            return (p - center).magnitude <= 0.9f;
+        }
+
+        private static string CanvasCensus(string siteName)
+        {
+            var site = GameObject.Find(siteName);
+            if (site == null) return $"{siteName}: no esta en la escena";
+            Vector3 c = site.transform.position;
+            int fixedCount = 0, loose = 0;
+            foreach (var canvas in Object.FindObjectsByType<DrawingCanvas>(FindObjectsSortMode.None))
+            {
+                if ((canvas.transform.position - c).sqrMagnitude > 81f) continue;
+                if (canvas.GetComponentInParent<Rigidbody>() != null && !canvas.GetComponentInParent<Rigidbody>().isKinematic) loose++; else fixedCount++;
+            }
+            int trays = 0;
+            foreach (var supply in Object.FindObjectsByType<SupplyPoint>(FindObjectsSortMode.None))
+                if ((supply.transform.position - c).sqrMagnitude <= 81f) trays++;
+            return $"{siteName,-22} fijos {fixedCount}, papeles sueltos {loose}, puntos de reposicion {trays}{(fixedCount + loose + trays == 0 ? "  <- SIN LIENZO" : "")}";
+        }
+
+        // ---------------------------------------------------------------- utilidades
+
+        /// <summary>Centro de un blanco: el de masa si es un cuerpo, el de sus renderers si es estatico.</summary>
+        private static Vector3 Pos(Transform t)
+        {
+            var rb = t.GetComponent<Rigidbody>();
+            if (rb != null) return rb.worldCenterOfMass;
+            var r = t.GetComponentInChildren<Renderer>();
+            return r != null ? r.bounds.center : t.position;
+        }
+
+        /// <summary>Captura desde atras y arriba del jugador mirando hacia el blanco (Logs/tutorials/&lt;id&gt;.png).</summary>
+        private static string Snap(Setup s, Vector3 stand, Vector3 canvasAt, Vector3 aim)
+        {
+            Vector3 fwd = Flat(aim.y > 0.9f ? canvasAt - stand : aim);
+            Vector3 eye = stand - fwd * 2.5f + Vector3.up * 3.2f;
+            string path = Path.GetFullPath(Path.Combine(Application.dataPath, "..", "Logs", "tutorials", s.Id + ".png"));
+            Directory.CreateDirectory(Path.GetDirectoryName(path));
+            try { HarnessCapture.Capture(path, eye, canvasAt + fwd * 3f); } catch (System.Exception e) { return "error " + e.Message; }
+            return "Logs/tutorials/" + s.Id + ".png";
+        }
+
+        private static void Restore(Rigidbody rb, Vector3 position, Quaternion rotation)
+        {
+            if (rb == null) return;
+            bool kin = rb.isKinematic;
+            rb.isKinematic = true;
+            rb.position = position;
+            rb.rotation = rotation;
+            rb.transform.SetPositionAndRotation(position, rotation);
+            if (!kin) { rb.isKinematic = false; rb.linearVelocity = Vector3.zero; rb.angularVelocity = Vector3.zero; }
+        }
+
+        /// <summary>Para al jugador local en el puesto (pies), mirando al lienzo. Su cuerpo queda quieto: la cabeza decide hacia donde sale un papel.</summary>
+        private static void PlacePlayer(GameObject fallback, Vector3 feet, Vector3 lookAt)
+        {
+            var ctx = PlayerRegistry.Local;
+            Transform root = ctx != null && ctx.Root != null ? ctx.Root : fallback.transform;
+            var cc = root.GetComponent<CharacterController>();
+            if (cc != null) cc.enabled = false;
+            Vector3 look = Flat(lookAt - feet);
+            Quaternion rot = Quaternion.LookRotation(look.sqrMagnitude > 1e-4f ? look : Vector3.forward);
+            Vector3 at = feet + Vector3.up * 0.05f;
+            if (root.TryGetComponent(out Rigidbody rb))
+            {
+                if (!rb.isKinematic) { rb.linearVelocity = Vector3.zero; rb.angularVelocity = Vector3.zero; }
+                rb.position = at;
+                rb.rotation = rot;
+            }
+            root.SetPositionAndRotation(at, rot);
+            if (cc != null) cc.enabled = true;
+            Physics.SyncTransforms();
+        }
+
+        /// <summary>
+        /// La camara del PC no es hija del cuerpo (lo sigue aparte): al teletransportar queda lejos. Se la pone a la altura de los ojos (1,6 m)
+        /// mirando al lienzo, que es donde la tendria quien dibuja; es la que decide hacia donde sale un papel (EmissionSide.AwayFromViewer).
+        /// </summary>
+        private static void PlaceHead(Transform head, Vector3 feet, Vector3 lookAt)
+        {
+            if (head == null) return;
+            Vector3 eye = feet + Vector3.up * EyeHeight;
+            head.SetPositionAndRotation(eye, Quaternion.LookRotation((lookAt - eye).sqrMagnitude > 1e-4f ? lookAt - eye : Vector3.forward));
+        }
+
+        private const float EyeHeight = 1.6f;
+
+        private static Vector2 Flat2(Vector3 v) => new Vector2(v.x, v.z);
+
+        private static Vector3 Flat(Vector3 v)
+        {
+            v.y = 0f;
+            return v.sqrMagnitude > 1e-6f ? v.normalized : Vector3.forward;
+        }
+
+        /// <summary>Altura del piso firme (colliders estaticos, sin triggers) bajo un punto; el del terreno si no hay nada.</summary>
+        private static float GroundY(Vector3 p)
+        {
+            float best = float.NegativeInfinity;
+            foreach (var hit in Physics.RaycastAll(p + Vector3.up * 3f, Vector3.down, 12f, ~0, QueryTriggerInteraction.Ignore))
+            {
+                if (hit.rigidbody != null && !hit.rigidbody.isKinematic) continue;
+                if (hit.collider.GetComponentInParent<CharacterController>() != null) continue;
+                if (hit.point.y > best) best = hit.point.y;
+            }
+            if (!float.IsNegativeInfinity(best)) return best;
+            var terrain = Terrain.activeTerrain;
+            return terrain != null ? terrain.SampleHeight(p) + terrain.transform.position.y : p.y;
+        }
+
+        private static IEnumerable Wait(float seconds)
+        {
+            float end = Time.time + seconds;
+            while (Time.time < end) yield return null;
+        }
+    }
+}

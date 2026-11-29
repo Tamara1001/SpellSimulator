@@ -107,6 +107,22 @@ Current Scene` (o `AudioSetup.SetupCurrentScene()` por MCP) rehace `Data/AudioLi
 signos (id, ángulo en el anillo; orientados hacia adentro) y anillo con las plantillas del diccionario, y lanza. Sirve
 para probar reacciones: fuego → blancos ardiendo; agua → apagado; tierra → fractura; `MagicWorld.ResetWorld()`.
 
+## Ejercicios de tutoriales en masa (`HarnessTutorials`)
+Juega los ejercicios de los carteles como lo haría una persona. Catálogo (data pura, con test EditMode): `World/Map/TutorialChallenges.cs`
+(sitio, cartel, sello pedido, dónde va el papel o qué lienzo fijo, dónde se para el jugador, qué tiene que pasar y con qué blancos). La torre
+(tela, pestillo, contrapeso, piedra) la arma el harness con la geometría de `MapTutorial`.
+- Uso: `SpellSimulator.EditorTools.HarnessTutorials.Run("water", false)` (filtro = prefijo de id; `""` = todos; `true` = rápido: solo
+  «ideal» y «torpe»). Menú `SpellSimulator/Harness/Run Tutorial Challenges`. Llamarlo directo en un `RunCommand` (un `delayCall` justo
+  después de salir de Play o de un refresh se pierde en la recarga). Leer `Logs/harness-tutorials.txt` hasta que empiece con `DONE`
+  (completo ≈ 20 min). Capturas del intento ideal en `Logs/tutorials/<id>.png`.
+- Por variante: pulso tembloroso (`LabSealSpec.tremor`), glifos chicos, anillo con hueco, papel girado/inclinado/corrido, más lejos y una
+  combinada. «Sencillo» = sale la ideal y ≥ 80 % (`TutorialChallenges.PassRate`).
+- Cada línea dice el elemento leído, el ángulo entre la emisión y el blanco, dónde quedó la cabeza, el campo mágico (origen, dirección, largo,
+  a qué distancia del eje queda el blanco) y la velocidad máxima de los blancos: sirve para separar «no lo reconoce», «apunta mal» y «no le
+  alcanza la fuerza».
+- **Ojo:** la cámara del PC (`CameraPC`) no es hija del cuerpo del jugador; al teletransportar hay que moverla también (la cabeza decide hacia
+  dónde sale un papel `AwayFromViewer`). El harness despausa solo si un error activa «Error Pause».
+
 ## Captura visual
 `SpellSimulator.EditorTools.HarnessCapture.Capture(ruta, posición, objetivo)` renderiza a PNG con una cámara temporal (la
 cámara del jugador usa Cinemachine y `Unity_Camera_Capture` falla). Para ver un hechizo en pleno cuerpo:
