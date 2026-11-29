@@ -18,6 +18,8 @@ namespace SpellSimulator.Net
     {
         private const string MState = "du.state", MTp = "du.tp";
         private const float SpawnHalfGap = 16f, StateInterval = 0.1f, EndLinger = 8f;
+        /// <summary>Por debajo de la plataforma (centro − esto) el duelista cayo al vacio (PVP-05).</summary>
+        public const float FallDepth = 10f;
 
         /// <summary>El menu lo pone en verdad antes de hospedar: la sala es un Duelo y arranca cuando entra el rival.</summary>
         public static bool WantDuel;
@@ -112,12 +114,28 @@ namespace SpellSimulator.Net
                 if (match.Phase != DuelPhase.Round) health[i].ResetHealth(); // nadie pierde vida fuera de la ronda
                 life[i] = health[i].Fraction;
             }
+            CheckFalls();
             for (int i = 0; i < 2; i++) { if (match.Phase == DuelPhase.Round) ledger[i].Tick(dt); inkShown[i] = ledger[i].Fraction; }
             match.Tick(dt, life[0], life[1]);
             if (match.Over) { finished = true; lingerTimer = 0f; }
 
             sendTimer += dt;
             if (sendTimer >= StateInterval || finished) { sendTimer = 0f; BroadcastState(); }
+        }
+
+        /// <summary>
+        /// Anfitrion: un duelista que cayo de la plataforma pierde la ronda (vida a 0); fuera de la ronda solo reaparece en su lado.
+        /// La posicion del cliente llega por su NetworkTransform.
+        /// </summary>
+        private void CheckFalls()
+        {
+            for (int i = 0; i < 2; i++)
+            {
+                Health h = health[i];
+                if (h == null || !DuelRulesMath.FellOff(h.transform.position.y, center.y, FallDepth)) continue;
+                if (match.Phase == DuelPhase.Round && !h.IsDead) { h.Damage(h.Max * 10f); Debug.Log("[Duelo] el jugador " + i + " cayo al vacio"); }
+                Respawn(i);
+            }
         }
 
         private bool ConnectedRival(out ulong clientId)
@@ -184,17 +202,31 @@ namespace SpellSimulator.Net
             papers.Clear();
         }
 
-        /// <summary>Papeles limpios en cada lado de la arena (no hay mesas ahi): se renuevan en cada ronda y los clientes los ven como clones replicados.</summary>
+        /// <summary>
+        /// Kit de cada lado de la arena (PVP-06; no hay mesas ahi): tres papeles limpios y una pluma, delante del punto de reaparicion. Se renueva en
+        /// cada ronda y los clientes lo ven como clones replicados. La tinta del duelo es la del anfitrion (InkLedger), no la de la pluma.
+        /// </summary>
         private void SpawnPapers()
         {
             ClearPapers();
             NetWorld world = NetWorld.Active;
             GameObject template = SpellSimulator.World.SupplyPoint.FindTemplate("PaperTemplate");
-            if (world == null || template == null) return;
+            GameObject pen = SpellSimulator.World.CanvasRestocker.DefaultPenTemplate;
+            if (world == null) return;
             for (int side = 0; side < 2; side++)
             {
                 Vector3 s = SpawnPoint(side, out float yaw);
                 float inward = side == 0 ? 1.5f : -1.5f;
+                if (pen != null)
+                {
+                    Vector3 at = s + new Vector3(inward * 0.7f, 0.9f, 0f);
+                    GameObject tool = Object.Instantiate(pen, at, Quaternion.Euler(0f, yaw, 90f));
+                    tool.name = pen.name;
+                    tool.SetActive(true);
+                    world.RegisterClone(tool, pen, 0);
+                    papers.Add(tool);
+                }
+                if (template == null) continue;
                 for (int k = -1; k <= 1; k++)
                 {
                     Vector3 pos = s + new Vector3(inward, 0.6f + 0.15f * (k + 1), k * 1.1f);
@@ -334,6 +366,7 @@ namespace SpellSimulator.Net
                 body.rotation = rotation;
             }
             root.SetPositionAndRotation(position, rotation);
+            if (root.TryGetComponent(out SpellSimulator.Player.PlayerLook look)) look.ResetPitch(); // PVP-13: llega mirando al horizonte
             Physics.SyncTransforms();
         }
 

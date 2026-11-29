@@ -288,16 +288,20 @@ namespace SpellSimulator.Net
 
         private void DropConnection(string reason)
         {
+            // PVP-11: si el anfitrion se va con el duelo en marcha, el cliente que lo jugaba gana por abandono.
+            NetDuel duel = NetDuel.Active;
+            bool running = duel != null && !duel.IsServer && duel.Match != null && !duel.Match.Over;
+            string shown = SpellSimulator.Combat.DuelRulesMath.HostLeftMessage(reason, running, running && duel.IsSpectator);
             if (session != null) { UnhookSession(session); session = null; }
             var nm = NetworkManager.Singleton;
             if (nm != null && nm.IsListening) nm.Shutdown();
-            LastError = reason;
+            LastError = shown;
             CanReconnect = State == NetState.Joined && !string.IsNullOrEmpty(LastJoinCode) && reason != RoomClosedReason;
             JoinCode = "";
             State = NetState.Failed;
             pendingChanged = false;
             Changed?.Invoke();
-            Disconnected?.Invoke(reason);
+            Disconnected?.Invoke(shown);
         }
 
         private void OnDisconnected(ulong clientId)

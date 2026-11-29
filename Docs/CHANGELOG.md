@@ -5,6 +5,14 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-11-28 — Duelo en red: kit en la arena, caída al vacío, pitch y abandono del anfitrión (PVP-05/06/11/13)
+
+- PVP-06: en cada ronda sale una pluma (el pincel común del restocker, `CanvasRestocker.DefaultPenTemplate`, registrada en `NetTemplates`) junto a los tres papeles de cada lado.
+- PVP-05: el anfitrión revisa si un duelista quedó 10 m por debajo de la plataforma (`DuelRulesMath.FellOff`); en la ronda la pierde, y siempre reaparece en su lado.
+- PVP-13: `PlayerLook.ResetPitch` al teletransportar: se llega mirando al horizonte.
+- PVP-11: si el anfitrión se va con el duelo en marcha, el cliente ve «¡ganaste el duelo por abandono!» (`DuelRulesMath.HostLeftMessage`).
+- Tests: `DuelRulesMathTests` (712 EditMode); bots de duelo con dos chequeos nuevos (pluma por lado, caída) 18/18; build de bots regenerado. Smoke de Play verde.
+
 ## 2026-11-27 — Docs finales del rework del mapa (paso 12, parte de docs)
 
 - `PRUEBA_MANUAL_MAPA.md` nuevo: lista para recorrer en PC y Quest lo hecho en el rework (torre, Nexo, Archivo, campos, vida, circuito).

@@ -49,6 +49,21 @@ namespace SpellSimulator.World
             this.brushReadout = brushReadout;
         }
 
+        private static CanvasRestocker first;
+
+        /// <summary>Plantilla del pincel comun (la primera del catalogo): el Duelo la clona en la arena (PVP-06). Null si no hay restocker.</summary>
+        public static GameObject DefaultPenTemplate =>
+            first != null && first.penTemplates != null && first.penTemplates.Length > 0 && first.penTemplates[0] != null ? first.penTemplates[0].gameObject : null;
+
+        private void OnEnable()
+        {
+            if (first == null) first = this;
+            // En red los clientes clonan la plantilla que el anfitrion les indica (plumas del Duelo).
+            if (penTemplates != null) foreach (var pen in penTemplates) if (pen != null) NetTemplates.Register(pen.gameObject);
+        }
+
+        private void OnDisable() { if (first == this) first = null; }
+
         private void Start() => RefreshReadouts();
 
         public void Press(RestockerAction action, int argument)

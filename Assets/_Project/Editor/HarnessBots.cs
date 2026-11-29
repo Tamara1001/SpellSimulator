@@ -731,11 +731,26 @@ namespace SpellSimulator.EditorTools
                 Check(m.Phase == DuelPhase.Round && m.RoundNumber == round, "empieza la ronda " + round);
                 if (m.Phase != DuelPhase.Round) yield break;
                 yield return 1f;
+                if (round == 1)
+                {
+                    // PVP-06: una pluma de cada lado de la arena, junto a los papeles.
+                    int pens = 0;
+                    foreach (var tool in Object.FindObjectsByType<PhysicalTool>(FindObjectsSortMode.None))
+                        if (tool.Kind == PhysicalTool.ToolKind.Pen && Mathf.Abs(tool.transform.position.y - hostCenter.y) < 5f && Mathf.Abs(tool.transform.position.x - hostCenter.x) < 20f) pens++;
+                    Check(pens == 2, "hay una pluma de cada lado de la arena (" + pens + ")");
+                }
                 Health victim = duel.PlayerHealth(kill[round - 1]);
-                if (victim != null) victim.Damage(1000f);
+                if (round == 2 && victim != null && PlayerRegistry.Local != null)
+                {
+                    // PVP-05: el anfitrion cae al vacio y pierde la ronda; despues reaparece en su lado.
+                    NetDuel.TeleportLocal(hostCenter + new Vector3(30f, -20f, 0f), 0f);
+                }
+                else if (victim != null) victim.Damage(1000f);
                 deadline = Time.realtimeSinceStartup + 10f;
                 while (Time.realtimeSinceStartup < deadline && m.Phase == DuelPhase.Round) yield return 0.1f;
                 Check(m.Phase != DuelPhase.Round && m.RoundWinner == 1 - kill[round - 1], "ronda " + round + ": gana " + (1 - kill[round - 1]) + " (ganador real " + m.RoundWinner + ")");
+                if (round == 2 && PlayerRegistry.Local != null)
+                    Check(PlayerRegistry.Local.Root.position.y > hostCenter.y - 2f, "tras caer al vacio el anfitrion vuelve a la plataforma (y=" + PlayerRegistry.Local.Root.position.y.ToString("F1") + ")");
             }
             deadline = Time.realtimeSinceStartup + 15f;
             while (Time.realtimeSinceStartup < deadline && !m.Over) yield return 0.25f;

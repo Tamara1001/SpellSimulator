@@ -80,6 +80,13 @@ namespace SpellSimulator.Player
             cameraTransform.localRotation = Quaternion.Euler(pitch, 0f, 0f);
         }
 
+        /// <summary>Vuelve a mirar al horizonte (lo usa el teletransporte del Duelo, PVP-13).</summary>
+        public void ResetPitch()
+        {
+            pitch = 0f;
+            if (cameraTransform != null && !PlatformDetector.IsVR) cameraTransform.localRotation = Quaternion.identity;
+        }
+
         /// <summary>
         /// VR: golpe del stick derecho a un costado = giro a saltos alrededor de la cabeza (cómodo, sin marear). Si la mano lleva algo
         /// con paginas, ese mismo golpe pasa la pagina (lo hace el interactor).
