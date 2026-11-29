@@ -16,6 +16,7 @@ tierra roca 6, muro 7, lanzar 4, levitar 0, romper muro 0; lago columna 0, dispe
 - **Tierra:** «levitación» no deja ninguna roca flotando; «crush» frente al muro del taller no rompe nada (en la puerta de la torre sí).
 - **Reconocimiento:** con temblor leve (`tremor` 0,02) tierra sale INVÁLIDO y fuego se lee como **viento** (KI-124); torcer o correr el papel 15°/30 cm ya hace fallar la mitad. Falta comparar el temblor sintético con sellos reales (`Tests/Fixtures`) antes de tocar umbrales.
 - **Error real:** al romper la piedra de la puerta, `Breakable.Cut` arma una malla de colisión degenerada (`Tutorial_DoorStone_Corte`) y Unity tira error.
+- **2026-11-29 (primera tanda):** lago con caballete invertido y cajas en línea → columna sale en la ideal (4/10: fallan temblor→viento, glifos chicos, giro de 15°); meter una caja al lago 3/10; dispersión 1/10 (el abanico casi no empuja). Viento con cajas de 0,5 kg: dos columnas mueven la caja; el sello solo (`Burst`, ~1 m) y la levitación (`Hold`, agarra a ~20 cm del papel) casi no hacen nada; el aro todavía no (la caja C apenas se corre 0,2 m).
 - Los arreglos de posiciones/lienzos van en `Editor/Map/*` (coordinar con el agente del mapa).
 
 ### KI-145

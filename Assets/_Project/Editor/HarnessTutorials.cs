@@ -90,6 +90,7 @@ namespace SpellSimulator.EditorTools
             public int SignCount;
             public float SignAngle;
             public DrawingCanvas FixedCanvas;
+            public Rigidbody Easel;
             public bool Flat;
             public Vector3 CanvasAt, Aim, StandAt;
             public ChallengeGoal Goal;
@@ -101,6 +102,8 @@ namespace SpellSimulator.EditorTools
             public float Wait;
             public System.Action Before;
         }
+
+        private static readonly FieldInfo PlanField = typeof(Output.MagicField).GetField("plan", BindingFlags.NonPublic | BindingFlags.Instance);
 
         private static bool broke;
         private static Vector3 brokeAt;
@@ -123,7 +126,11 @@ namespace SpellSimulator.EditorTools
             setups.AddRange(TowerSetups());
             // Pose inicial de todos los blancos, para devolverlos entre corrida y corrida.
             var home = new Dictionary<Rigidbody, (Vector3, Quaternion)>();
-            foreach (var s in setups) foreach (var tr in s.Targets) { var rb = tr != null ? tr.GetComponent<Rigidbody>() : null; if (rb != null) home[rb] = (rb.position, rb.rotation); }
+            foreach (var s in setups)
+            {
+                foreach (var tr in s.Targets) { var rb = tr != null ? tr.GetComponent<Rigidbody>() : null; if (rb != null) home[rb] = (rb.position, rb.rotation); }
+                if (s.Easel != null) home[s.Easel] = (s.Easel.position, s.Easel.rotation);
+            }
 
             var summary = new StringBuilder();
             foreach (var s in setups)
@@ -192,6 +199,27 @@ namespace SpellSimulator.EditorTools
                 t.position = center - t.rotation * canvas.CenterOffsetLocalScaled;
                 standAt += offset;
             }
+            else if (s.Easel != null)
+            {
+                // Caballete movible: quien dibuja lo gira hacia el blanco mas cercano (con el desvio de la variante) y se para detras del lienzo.
+                Vector3 c0 = canvas.transform.position;
+                Vector3 goal = s.Targets.Count > 0 ? Nearest(s.Targets, c0) : c0 + aim;
+                Vector3 want = Quaternion.AngleAxis(v.YawDeg, Vector3.up) * Flat(goal - c0);
+                Vector3 now = Flat(canvas.EmissionNormal(canvas.transform.position - Flat(-s.Easel.transform.forward)));   // hacia donde dispara hoy
+                Quaternion turn = Quaternion.FromToRotation(now, want);
+                Vector3 pivot = s.Easel.position;
+                Quaternion rot = turn * s.Easel.rotation;
+                s.Easel.isKinematic = true;
+                s.Easel.position = pivot; s.Easel.rotation = rot;
+                s.Easel.transform.SetPositionAndRotation(pivot, rot);
+                Physics.SyncTransforms();
+                yield return null;   // un cuadro: el lienzo acoplado sigue al caballete
+                s.Easel.isKinematic = false;
+                aim = want;
+                Vector3 c1 = canvas.transform.position;
+                standAt = c1 - want * 1.0f + Quaternion.LookRotation(want) * new Vector3(v.Offset.x, 0f, v.Offset.z);
+                standAt.y = GroundY(standAt + Vector3.up * 0.5f);
+            }
             else
             {
                 // Lienzo fijo: el que se corre es el jugador (un paso al costado o atras).
@@ -205,8 +233,12 @@ namespace SpellSimulator.EditorTools
             Transform head = PlayerRegistry.Local != null ? PlayerRegistry.Local.Head : null;
             PlaceHead(head, standAt, canvas.transform.position);
             Vector3 viewer = head != null ? head.position : standAt + Vector3.up * 1.6f;
-            canvas.SetInkSign(1);
-            if (s.FixedCanvas == null && Vector3.Dot(canvas.EmissionNormal(viewer), aim) < 0f) canvas.SetInkSign(-1);
+            // Un lienzo fijo o de caballete se deja como esta (su sentido lo decide el juego o su boton de invertir).
+            if (s.FixedCanvas == null)
+            {
+                canvas.SetInkSign(1);
+                if (Vector3.Dot(canvas.EmissionNormal(viewer), aim) < 0f) canvas.SetInkSign(-1);
+            }
             Vector3 emission = canvas.EmissionNormal(viewer);
 
             Draw(canvas, s, v, bench);
@@ -248,7 +280,9 @@ namespace SpellSimulator.EditorTools
                     foreach (var f in Output.MagicField.Active)
                         if (f != null)
                         {
-                            field = $"campo desde {Vector3.Distance(f.Frame.Origin, canvas.transform.position):0.0} m del lienzo, dir a {Vector3.Angle(f.MainDirection, aim):0}° del blanco, largo {f.ConeLength:0.0} m";
+                            var plan = PlanField?.GetValue(f) as SpellPlan;
+                            string planText = plan != null ? $"plan {plan.Primitives}/{plan.Mode}, " : "";
+                            field = $"{planText}campo desde {Vector3.Distance(f.Frame.Origin, canvas.transform.position):0.0} m del lienzo, dir a {Vector3.Angle(f.MainDirection, aim):0}° del blanco, largo {f.ConeLength:0.0} m";
                             float bestOff = float.MaxValue, bestAlong = 0f;
                             foreach (var tr in s.Targets)
                             {
@@ -350,6 +384,12 @@ namespace SpellSimulator.EditorTools
                 {
                     s.CanvasAt = s.FixedCanvas.transform.position;
                     s.Aim = t.forward;
+                    if (!string.IsNullOrEmpty(c.Easel))
+                    {
+                        var easel = GameObject.Find(c.Easel);
+                        s.Easel = easel != null ? easel.GetComponent<Rigidbody>() : null;
+                        if (s.Easel == null) s.Missing.Add(c.Easel);
+                    }
                 }
             }
             foreach (string name in c.Targets)
@@ -359,9 +399,10 @@ namespace SpellSimulator.EditorTools
             }
             if (c.Goal == ChallengeGoal.TargetThroughRing)
             {
-                // Aro del campo de viento: z 9 local, centro a 1,6 m del suelo de las patas (MapStructures.WindField.WfRing*).
-                Vector3 g = t.TransformPoint(new Vector3(0f, 0f, 9f));
-                g.y = Mathf.Max(GroundY(t.TransformPoint(new Vector3(-1.4f, 0f, 9f))), GroundY(t.TransformPoint(new Vector3(1.4f, 0f, 9f)))) + 1.6f;
+                // Aro del campo de viento (MapStructures.WindField.WfRing*): centro sobre el terreno mas alto de sus patas.
+                float legX = MapStructures.WfRingRadius + 0.12f;
+                Vector3 g = t.TransformPoint(new Vector3(0f, 0f, MapStructures.WfRingZ));
+                g.y = Mathf.Max(TerrainY(t.TransformPoint(new Vector3(-legX, 0f, MapStructures.WfRingZ))), TerrainY(t.TransformPoint(new Vector3(legX, 0f, MapStructures.WfRingZ)))) + MapStructures.WfRingCenter;
                 s.RingCenter = g;
                 s.RingNormal = t.forward;
                 if (c.Canvas != ChallengeCanvas.Fixed) s.Aim = (g - s.CanvasAt).normalized;   // el papel apunta al aro
@@ -446,8 +487,14 @@ namespace SpellSimulator.EditorTools
             {
                 if (tr == null) continue;
                 Vector3 p = Pos(tr);
+                // Una caja que flota no queda bajo la superficie: cuenta si esta sobre un volumen de agua y a la altura del agua (+35 cm).
                 bool wet = p.y < ValleyShape.WaterLevel;
-                foreach (var w in WaterVolume.All) if (w != null && w.Contains(p)) wet = true;
+                foreach (var w in WaterVolume.All)
+                {
+                    if (w == null) continue;
+                    Bounds b = w.Bounds;
+                    if (p.x >= b.min.x && p.x <= b.max.x && p.z >= b.min.z && p.z <= b.max.z && p.y <= w.SurfaceY + 0.35f) wet = true;
+                }
                 if (wet) n++;
             }
             return n;
@@ -478,7 +525,7 @@ namespace SpellSimulator.EditorTools
             float da = Vector3.Dot(a - center, normal), db = Vector3.Dot(b - center, normal);
             if (da > 0f == db > 0f || Mathf.Approximately(da, db)) return false;
             Vector3 p = Vector3.Lerp(a, b, da / (da - db));
-            return (p - center).magnitude <= 0.9f;
+            return (p - center).magnitude <= MapStructures.WfRingRadius;
         }
 
         private static string CanvasCensus(string siteName)
@@ -571,6 +618,19 @@ namespace SpellSimulator.EditorTools
         {
             v.y = 0f;
             return v.sqrMagnitude > 1e-6f ? v.normalized : Vector3.forward;
+        }
+
+        private static float TerrainY(Vector3 p)
+        {
+            var terrain = Terrain.activeTerrain;
+            return terrain != null ? terrain.SampleHeight(p) + terrain.transform.position.y : GroundY(p);
+        }
+
+        private static Vector3 Nearest(List<Transform> targets, Vector3 from)
+        {
+            Vector3 best = Pos(targets[0]);
+            foreach (var tr in targets) if (tr != null && (Pos(tr) - from).sqrMagnitude < (best - from).sqrMagnitude) best = Pos(tr);
+            return best;
         }
 
         /// <summary>Altura del piso firme (colliders estaticos, sin triggers) bajo un punto; el del terreno si no hay nada.</summary>

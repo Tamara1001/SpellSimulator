@@ -25,6 +25,9 @@ namespace SpellSimulator.World
         [SerializeField, Tooltip("Lienzo que arranca en el slot (y vuelve a el con el reinicio del mundo).")]
         private PhysicalCanvas startCanvas;
 
+        [SerializeField, Tooltip("Arranca invertido: dispara por detras (lejos de quien dibuja). P. ej. el laboratorio del lago.")]
+        private bool startReversed;
+
         private PhysicalCanvas occupant;
 
         public PhysicalCanvas Occupant => occupant != null && occupant.Easel == this ? occupant : null;
@@ -38,10 +41,11 @@ namespace SpellSimulator.World
         public bool Reversed => reversed;
 
         /// <summary>Lo llama el generador de escena (Editor) despues de AddComponent.</summary>
-        public void Configure(Transform slot, PhysicalCanvas startCanvas)
+        public void Configure(Transform slot, PhysicalCanvas startCanvas, bool startReversed = false)
         {
             this.slot = slot;
             this.startCanvas = startCanvas;
+            this.startReversed = startReversed;
         }
 
         /// <summary>Invierte (o no) el sentido de disparo y lo aplica al lienzo puesto.</summary>
@@ -71,6 +75,7 @@ namespace SpellSimulator.World
 
         private void Start()
         {
+            reversed = startReversed;
             if (startCanvas != null)
             {
                 startCanvas.Home = this;

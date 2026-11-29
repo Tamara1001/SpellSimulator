@@ -18,7 +18,15 @@ namespace SpellSimulator.EditorTools.Map
         private const float WfSockDroop = 50f;       // caida inicial de la manga (grados bajo la horizontal)
         private const float WfSockRadius = 0.16f, WfSockTaper = 0.82f, WfSockSegment = 0.2f;
         private const int WfSockSegments = 4;
-        private const float WfRingRadius = 0.9f, WfRingTube = 0.12f, WfRingCenter = 1.6f, WfRingZ = 9f;
+        // El aro queda clavado en el pasto con el tramo de abajo enterrado (antes su centro estaba a 1,6 m): una caja empujada por el viento
+        // por el piso tiene que poder cruzarlo (KI-150, medido con HarnessTutorials). Internos: el harness los usa para ubicar el aro.
+        internal const float WfRingRadius = 0.9f, WfRingCenter = 0.75f, WfRingZ = 9f;
+        private const float WfRingTube = 0.12f;
+        /// <summary>
+        /// Masa (kg) de las cajas del campo de viento (de mimbre). Una caja chica comun (6 kg) no se mueve con el viento: su arrastre no vence el
+        /// rozamiento; con 1,5 kg el chorro apenas la corre medio metro (medido con HarnessTutorials, KI-150).
+        /// </summary>
+        internal const float WfCrateMass = 0.5f;
         private const int WfRingSegments = 12;
         private const string WfPaperProfilePath = "Assets/_Project/Data/Materials/Papel.asset";
         private static readonly Color WfRope = new Color(0.75f, 0.65f, 0.45f);
@@ -70,10 +78,12 @@ namespace SpellSimulator.EditorTools.Map
 
             WfLightObjects(t, low, lowMin + 0.5f, yaw);
 
-            // Cajas livianas: blancos de empuje (la chica pasa por el aro).
-            MovablesSetup.Prop(t, lit, "WindField_Crate_A", MovablesSetup.Kind.SmallBox, t.TransformPoint(new Vector3(0.4f, 0f, 2.4f)), yaw + 10f, true);
-            MovablesSetup.Prop(t, lit, "WindField_Crate_B", MovablesSetup.Kind.SmallBox, t.TransformPoint(new Vector3(-0.6f, 0f, 4.2f)), yaw - 14f, true);
-            MovablesSetup.Prop(t, lit, "WindField_Crate_C", MovablesSetup.Kind.SmallBox, t.TransformPoint(new Vector3(3.6f, 0f, 5.2f)), yaw + 25f, true);
+            // Cajas livianas: blancos de empuje. La C queda en la linea del aro, a 2,5 m: con un chorro (viento + dos columnas) pasa por el.
+            foreach (var (crateName, x, z, turn) in new[] { ("WindField_Crate_A", 0.4f, 2.4f, 10f), ("WindField_Crate_B", -0.6f, 4.2f, -14f), ("WindField_Crate_C", 0f, 6.5f, 25f) })
+            {
+                var crate = MovablesSetup.Prop(t, lit, crateName, MovablesSetup.Kind.SmallBox, t.TransformPoint(new Vector3(x, 0f, z)), yaw + turn, true);
+                if (crate != null && crate.TryGetComponent(out Rigidbody crateBody)) crateBody.mass = WfCrateMass;
+            }
 
             // Mesa con papeles y tintero fijo (atras a la derecha, fuera del corredor de entrada).
             HeightRange(t, 2.5f, 3.9f, -2.55f, -1.85f, out float tableMin, out _);

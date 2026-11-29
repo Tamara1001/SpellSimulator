@@ -251,7 +251,7 @@ namespace SpellSimulator.EditorTools.Map
         /// el caballete entero se puede mover.
         /// </summary>
         internal static void Easel(GameObject template, Material material, string name, Vector3 ground, float yaw, bool slotted = true,
-            float width = 1.0f, float height = 1.4f, string canvasName = null)
+            float width = 1.0f, float height = 1.4f, string canvasName = null, bool reversed = false)
         {
             var old = GameObject.Find(name);
             if (old != null) Object.DestroyImmediate(old);
@@ -337,7 +337,7 @@ namespace SpellSimulator.EditorTools.Map
             slot.localPosition = center;
             slot.localRotation = Quaternion.LookRotation(faceLocal, topLocal);
             var easel = root.AddComponent<CanvasEasel>();
-            easel.Configure(slot, canvas.GetComponent<PhysicalCanvas>());
+            easel.Configure(slot, canvas.GetComponent<PhysicalCanvas>(), reversed);
             ReverseButton(root.transform, easel, OnPlane(0f, 0.45f) + faceLocal * 0.03f, planeRotation);
             // Mismas fisicas que las cajas y demas objetos pesados: rigidbody + Movable (agarrable), reaccion de la madera y reinicio.
             MovablesSetup.MakeMovable(root, mass, "atril", MovablesSetup.WoodProfile());

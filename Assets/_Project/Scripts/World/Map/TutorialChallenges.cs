@@ -49,6 +49,8 @@ namespace SpellSimulator.World.Map
         public ChallengeCanvas Canvas;
         /// <summary>Nombre del lienzo fijo (solo con <see cref="ChallengeCanvas.Fixed"/>).</summary>
         public string FixedCanvas;
+        /// <summary>Caballete movible que sostiene ese lienzo (o null): quien dibuja lo gira hacia el blanco antes de dibujar.</summary>
+        public string Easel;
         /// <summary>Centro del papel (local al sitio; Y sobre el suelo).</summary>
         public Vector3 CanvasAt;
         /// <summary>Hacia donde tiene que salir el hechizo (local al sitio). Para un papel acostado, hacia arriba.</summary>
@@ -132,10 +134,13 @@ namespace SpellSimulator.World.Map
 
                 // ---- Laboratorio del lago (MapStructures.WaterLab): pizarra fija que dispara hacia el lago (+Z), cajas en la orilla.
                 new TutorialChallenge { Id = "water.column", Site = WaterSite, Sign = "Sign_WaterLab_2", Sigil = "water", SignId = "column", SignCount = 2, SignAngle = 0f,
-                    Canvas = ChallengeCanvas.Fixed, FixedCanvas = "Slate_WaterLab", StandAt = new Vector3(0f, 0f, -1.0f),
+                    Canvas = ChallengeCanvas.Fixed, FixedCanvas = "Slate_WaterLab", Easel = "Easel_WaterLab", StandAt = new Vector3(0f, 0f, -1.0f),
                     Goal = ChallengeGoal.TargetsMoved, Targets = LakeTargets },
+                new TutorialChallenge { Id = "water.column-lake", Site = WaterSite, Sign = "Sign_WaterLab_2", Sigil = "water", SignId = "column", SignCount = 2, SignAngle = 0f,
+                    Canvas = ChallengeCanvas.Fixed, FixedCanvas = "Slate_WaterLab", Easel = "Easel_WaterLab", StandAt = new Vector3(0f, 0f, -1.0f),
+                    Goal = ChallengeGoal.TargetsInWater, Targets = LakeTargets, Wait = 6f },
                 new TutorialChallenge { Id = "water.dispersion", Site = WaterSite, Sign = "Sign_WaterLab_3", Sigil = "water", SignId = "dispersion", SignCount = 2, SignAngle = 0f,
-                    Canvas = ChallengeCanvas.Fixed, FixedCanvas = "Slate_WaterLab", StandAt = new Vector3(0f, 0f, -1.0f),
+                    Canvas = ChallengeCanvas.Fixed, FixedCanvas = "Slate_WaterLab", Easel = "Easel_WaterLab", StandAt = new Vector3(0f, 0f, -1.0f),
                     Goal = ChallengeGoal.TargetsInWater, Targets = LakeTargets, Wait = 6f },
 
                 // ---- Campo de fuego (MapStructures.FireField): estacas, muñeco y leña en z 4,2-4,9.
@@ -149,21 +154,22 @@ namespace SpellSimulator.World.Map
                     Canvas = ChallengeCanvas.PaperUpright, CanvasAt = new Vector3(-0.5f, 1.2f, 2.2f), StandAt = new Vector3(-0.5f, 0f, 1.2f),
                     Goal = ChallengeGoal.TargetsBurning, Targets = FireTargets, Wait = 5f },
 
-                // ---- Campo de viento (MapStructures.WindField): aro a 9 m (centro a 1,6 m del suelo), cajas livianas en z 2,4-5,2.
+                // ---- Campo de viento (MapStructures.WindField): aro a 9 m (clavado en el pasto), cajas de 1,5 kg en z 2,4 / 4,2 y la C en la linea del aro (z 6,5).
+                // Quien dibuja se acerca a la caja: el sello solo es un soplido corto y la levitacion sostiene lo que esta a medio metro del papel.
                 new TutorialChallenge { Id = "wind.basic", Site = WindSite, Sign = "Sign_WindField_1", Sigil = "wind-directs-air",
-                    Canvas = ChallengeCanvas.PaperUpright, CanvasAt = new Vector3(0.4f, 1.0f, 1.3f), StandAt = new Vector3(0.4f, 0f, 0.3f),
+                    Canvas = ChallengeCanvas.PaperUpright, CanvasAt = new Vector3(0.4f, 0.6f, 1.7f), StandAt = new Vector3(0.4f, 0f, 0.9f),
                     Goal = ChallengeGoal.TargetsMoved, Targets = WindCrates },
-                new TutorialChallenge { Id = "wind.column", Site = WindSite, Sign = "Sign_WindField_2", Sigil = "wind-directs-air", SignId = "column", SignCount = 1,
-                    Canvas = ChallengeCanvas.PaperUpright, CanvasAt = new Vector3(0.4f, 1.0f, 1.3f), StandAt = new Vector3(0.4f, 0f, 0.3f),
+                new TutorialChallenge { Id = "wind.column", Site = WindSite, Sign = "Sign_WindField_2", Sigil = "wind-directs-air", SignId = "column", SignCount = 2, SignAngle = 0f,
+                    Canvas = ChallengeCanvas.PaperUpright, CanvasAt = new Vector3(0.4f, 0.6f, 1.7f), StandAt = new Vector3(0.4f, 0f, 0.9f),
                     Goal = ChallengeGoal.TargetsMoved, Targets = WindCrates },
                 new TutorialChallenge { Id = "wind.dispersion", Site = WindSite, Sign = "Sign_WindField_2", Sigil = "wind-directs-air", SignId = "dispersion", SignCount = 1,
-                    Canvas = ChallengeCanvas.PaperUpright, CanvasAt = new Vector3(0.4f, 1.0f, 1.3f), StandAt = new Vector3(0.4f, 0f, 0.3f),
+                    Canvas = ChallengeCanvas.PaperUpright, CanvasAt = new Vector3(0.4f, 0.6f, 1.7f), StandAt = new Vector3(0.4f, 0f, 0.9f),
                     Goal = ChallengeGoal.TargetsMoved, Targets = WindCrates },
                 new TutorialChallenge { Id = "wind.levitation", Site = WindSite, Sign = "Sign_WindField_2", Sigil = "wind-directs-air", SignId = "levitation", SignCount = 1,
-                    Canvas = ChallengeCanvas.PaperUpright, CanvasAt = new Vector3(0.4f, 1.0f, 1.3f), StandAt = new Vector3(0.4f, 0f, 0.3f),
+                    Canvas = ChallengeCanvas.PaperUpright, CanvasAt = new Vector3(0.4f, 0.6f, 2.0f), StandAt = new Vector3(0.4f, 0f, 1.2f),
                     Goal = ChallengeGoal.TargetsLifted, Targets = WindCrates },
-                new TutorialChallenge { Id = "wind.ring", Site = WindSite, Sign = "Sign_WindField_3", Sigil = "wind-directs-air", SignId = "column", SignCount = 1,
-                    Canvas = ChallengeCanvas.PaperUpright, CanvasAt = new Vector3(0.4f, 0.9f, 1.4f), Aim = new Vector3(-0.4f, 0.7f, 7.6f), StandAt = new Vector3(0.4f, 0f, 0.4f),
+                new TutorialChallenge { Id = "wind.ring", Site = WindSite, Sign = "Sign_WindField_3", Sigil = "wind-directs-air", SignId = "column", SignCount = 2, SignAngle = 0f,
+                    Canvas = ChallengeCanvas.PaperUpright, CanvasAt = new Vector3(0f, 0.3f, 5.9f), StandAt = new Vector3(0f, 0f, 5.1f),
                     Goal = ChallengeGoal.TargetThroughRing, Targets = WindCrates, Wait = 5f },
             };
         }

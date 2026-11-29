@@ -5,6 +5,13 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-11-29 — Lago y viento: que sus ejercicios se puedan hacer (KI-150, primera tanda)
+
+- **Lago:** la pizarra fija pasa a ser el caballete de siempre (movible, con slot y botón), que arranca **invertido** (`CanvasEasel.startReversed`, nuevo parámetro `reversed` de `CanvasDesigns.Easel`): se dibuja mirando al lago y el hechizo sale por detrás. Sin el marco viejo; cajas en la línea de tiro; cartel corregido («de espaldas al agua» estaba al revés).
+- **Viento:** las cajas del campo pesan 0,5 kg (antes 6: el viento nunca vencía el rozamiento); el aro queda clavado en el pasto (centro a 0,75 m) y la caja C en su línea, a 2,5 m.
+- **Harness:** el jugador gira el caballete hacia el blanco; la cámara del PC se ubica en el puesto (no es hija del cuerpo); «en el agua» cuenta una caja que flota; muestra el plan del campo (Burst/Jet/Hold). Viento + columna se prueba con dos columnas opuestas (como la receta «ráfaga»: con una sola el chorro se tuerce 55°).
+- Resultado (ideal): lago columna OK (empuja 5 m), viento + dos columnas OK; siguen sin salir dispersión del agua, soplido y levitación del viento y el aro (detalle en KI-150). EditMode 718/718, smoke PASS.
+
 ## 2026-11-28 — Prueba en masa de los ejercicios de tutoriales (`HarnessTutorials`)
 
 - `World/Map/TutorialChallenges.cs` (data pura + `TutorialChallengesTests`): 15 ejercicios de los carteles de tierra, lago, fuego y viento (sello pedido, dónde va el papel o qué lienzo fijo, dónde se para el jugador, objetivo y blancos) y 11 variantes «torpes» (temblor, glifos chicos, anillo abierto, papel girado/inclinado/corrido, más lejos, combinada).

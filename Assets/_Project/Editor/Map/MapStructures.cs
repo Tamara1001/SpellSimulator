@@ -889,9 +889,9 @@ namespace SpellSimulator.EditorTools.Map
         // ---------------------------------------------------------------- laboratorio del lago (tutorial avanzado de agua)
 
         /// <summary>
-        /// Tarima junto al lago con una pizarra especial que dispara hacia el lado CONTRARIO a donde se mira (EmissionSide.AwayFromViewer): se
-        /// dibuja de espaldas al agua y el hechizo sale hacia ella, mas facil de apuntar. Cajas en la orilla como blanco y tres carteles con
-        /// ejercicios de columnas (chorro recto, convergencia, dispersion).
+        /// Tarima junto al lago con el caballete de siempre (movible, con slot y boton de invertir) mirando a tierra: quien dibuja se para del
+        /// lado de tierra, mirando al lago, y el hechizo sale por detras del caballete hacia el agua; se gira el caballete para apuntar
+        /// (antes era una pizarra fija que no apuntaba a las cajas, KI-150). Cajas en la orilla, en la linea de tiro, y tres carteles.
         /// </summary>
         private static void WaterLab(Transform parent, Site site)
         {
@@ -902,12 +902,19 @@ namespace SpellSimulator.EditorTools.Map
             var b = new LowPolyMesh();
             Solid(b, t, new Vector3(0f, (f + fb) * 0.5f, 0f), new Vector3(6.4f, f - fb, 5f), StoneB, Plank);
             for (int k = -5; k <= 5; k++) B(b, new Vector3(k * 0.55f, f + 0.002f, 0f), new Vector3(0.02f, 0.006f, 4.9f), WoodB);
-            foreach (float sx in new[] { -0.85f, 0.85f }) Solid(b, t, new Vector3(sx, f + 0.9f, 0.2f), new Vector3(0.14f, 1.8f, 0.14f), WoodB);
-            B(b, new Vector3(0f, f + 1.82f, 0.2f), new Vector3(1.95f, 0.12f, 0.16f), WoodA);
             Finish(t, b, "Struct_WaterLab");
 
-            // Pizarra: la cara visible mira hacia tierra (-Z local); la magia sale por la cara opuesta, hacia el lago (+Z local).
-            FixedCanvas(t, "Slate_WaterLab", t.TransformPoint(new Vector3(0f, f + 1.1f, 0.2f)), t.rotation, 1.5f, 1.2f, EmissionSide.AwayFromViewer);
+            // Caballete INVERTIDO de arranque (un caballete dispara por la cara escrita, hacia quien dibuja): el lienzo mira a tierra (-Z local) y
+            // el hechizo sale por detras, hacia el lago (+Z local). El boton de la base lo vuelve a lo normal. El lienzo conserva el nombre
+            // de la vieja pizarra (lo buscan el harness y las pruebas).
+            var easelTemplate = GameObject.Find("PaperCanvas");
+            if (easelTemplate != null)
+            {
+                CanvasDesigns.Easel(easelTemplate, lit, "Easel_WaterLab", t.TransformPoint(new Vector3(0f, f, 0.2f)), yaw + 180f, true, 1.0f, 1.0f, "Slate_WaterLab", reversed: true);
+                var easel = GameObject.Find("Easel_WaterLab");
+                if (easel != null) easel.transform.SetParent(t, true);
+            }
+            else Debug.LogWarning("[Estructuras] falta PaperCanvas: el laboratorio del lago queda sin caballete.");
 
             // Mesa con papeles y tintero, en la tarima.
             TowerBuilder.Table(t, lit, "LabTable", t.rotation * new Vector3(-2.2f, f, -1.5f), yaw, 1.6f, 0.7f);
@@ -919,14 +926,14 @@ namespace SpellSimulator.EditorTools.Map
             // Libro de hechizos de agua (paso 7), sobre la tarima, a la derecha de la pizarra.
             StandBook(t, "spells-water", new Vector2(2.2f, -1.4f), new Vector2(2.2f, -2.4f), f);
 
-            // Blancos hacia el agua.
-            MovablesSetup.Prop(t, lit, "LabCrate_A", MovablesSetup.Kind.SmallBox, t.TransformPoint(new Vector3(-1.2f, 0f, 4.4f)), yaw + 10f, true);
-            MovablesSetup.Prop(t, lit, "LabCrate_B", MovablesSetup.Kind.BigBox, t.TransformPoint(new Vector3(0.6f, 0f, 5.6f)), yaw - 15f, true);
-            MovablesSetup.Prop(t, lit, "LabBarrel", MovablesSetup.Kind.Barrel, t.TransformPoint(new Vector3(2f, 0f, 4.6f)), 0f, true);
+            // Blancos en la orilla, en la linea de tiro del caballete (x ~ 0): el chorro recto las alcanza sin girarlo.
+            MovablesSetup.Prop(t, lit, "LabCrate_A", MovablesSetup.Kind.SmallBox, t.TransformPoint(new Vector3(-0.3f, 0f, 4.2f)), yaw + 10f, true);
+            MovablesSetup.Prop(t, lit, "LabCrate_B", MovablesSetup.Kind.BigBox, t.TransformPoint(new Vector3(0.5f, 0f, 5.4f)), yaw - 15f, true);
+            MovablesSetup.Prop(t, lit, "LabBarrel", MovablesSetup.Kind.Barrel, t.TransformPoint(new Vector3(1.4f, 0f, 4.5f)), 0f, true);
 
             Vector3 toLeft = t.right, toRight = -t.right;
             CanvasDesigns.Sign(t, lit, "Sign_WaterLab_1", t.TransformPoint(new Vector3(-3.7f, 0f, 1.0f)), toLeft,
-                "Laboratorio del lago", "Esta pizarra dispara hacia el\nlado <b>contrario</b>: dibujá de\nespaldas al agua y apuntá con\nla pizarra, no con la mirada.");
+                "Laboratorio del lago", "Este caballete está <b>invertido</b>:\nel hechizo sale por detrás. Dibujá\nmirando al lago y giralo (E)\npara apuntar a las cajas.");
             CanvasDesigns.Sign(t, lit, "Sign_WaterLab_2", t.TransformPoint(new Vector3(3.7f, 0f, 0.4f)), toRight,
                 "Ejercicio 1 · Columna", "Agua + <b>columna</b>: un chorro\nrecto. Dos columnas opuestas lo\nalargan. Con <b>convergencia</b>:\nchorro fino y fuerte.");
             CanvasDesigns.Sign(t, lit, "Sign_WaterLab_3", t.TransformPoint(new Vector3(3.7f, 0f, 2.4f)), toRight,
