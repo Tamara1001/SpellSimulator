@@ -680,24 +680,52 @@ namespace SpellSimulator.UI
 
         private void SetHints(VisualElement row, string source, ref string shown)
         {
+            if (row == null) return;
             if (ReferenceEquals(source, shown) || source == shown) return;
             shown = source;
-            row.Clear();
             HudText.ParseHints(source, hintBuffer);
-            foreach (HudText.Hint h in hintBuffer)
+            int count = hintBuffer.Count;
+            for (int i = 0; i < count; i++)
             {
-                var hint = new VisualElement { pickingMode = PickingMode.Ignore };
-                hint.AddToClassList("hint");
+                HudText.Hint h = hintBuffer[i];
+                VisualElement hint;
+                Label key;
+                Label text;
+                if (i < row.childCount)
+                {
+                    hint = row[i];
+                    hint.style.display = DisplayStyle.Flex;
+                    key = (Label)hint[0];
+                    text = (Label)hint[1];
+                }
+                else
+                {
+                    hint = new VisualElement { pickingMode = PickingMode.Ignore };
+                    hint.AddToClassList("hint");
+                    key = new Label { pickingMode = PickingMode.Ignore };
+                    key.AddToClassList("keycap");
+                    text = new Label { pickingMode = PickingMode.Ignore };
+                    text.AddToClassList("hint-text");
+                    hint.Add(key);
+                    hint.Add(text);
+                    row.Add(hint);
+                }
+
                 if (h.Key.Length > 0)
                 {
-                    var key = new Label(h.Key) { pickingMode = PickingMode.Ignore };
-                    key.AddToClassList("keycap");
-                    hint.Add(key);
+                    key.text = h.Key;
+                    key.style.display = DisplayStyle.Flex;
                 }
-                var text = new Label(h.Action) { pickingMode = PickingMode.Ignore };
-                text.AddToClassList("hint-text");
-                hint.Add(text);
-                row.Add(hint);
+                else
+                {
+                    key.style.display = DisplayStyle.None;
+                }
+                text.text = h.Action;
+            }
+
+            for (int i = count; i < row.childCount; i++)
+            {
+                row[i].style.display = DisplayStyle.None;
             }
         }
 

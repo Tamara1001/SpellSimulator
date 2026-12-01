@@ -201,7 +201,9 @@
 }
 
 .mm-button:hover,
-.mm-button:focus {
+.mm-button:focus,
+.mm-button--hover,
+.vr-hover.mm-button {
     translate: 12px 0;
     -unity-background-image-tint-color: rgb(255, 240, 210);
 }
@@ -228,7 +230,9 @@
 }
 
 .mm-button:hover .mm-gem,
-.mm-button:focus .mm-gem {
+.mm-button:focus .mm-gem,
+.mm-button--hover .mm-gem,
+.vr-hover.mm-button .mm-gem {
     opacity: 1;
     scale: 1.1 1.1;
 }
@@ -457,7 +461,9 @@
 }
 
 .mm-back:hover,
-.mm-back:focus {
+.mm-back:focus,
+.mm-back--hover,
+.vr-hover.mm-back {
     scale: 1.05 1.05;
     -unity-background-image-tint-color: rgb(255, 236, 200);
 }

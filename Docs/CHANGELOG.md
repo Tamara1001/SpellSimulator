@@ -5,6 +5,11 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-01 — HUD y menú: lote de la auditoría que había quedado sin subir (UI2-01/02/03/04/10)
+
+- Textos del HUD y avisos a 16 px (la etiqueta de cartucho queda en 14 px); las pistas del HUD reutilizan sus elementos en vez de recrearlos; el menú se navega con el stick izquierdo (gamepad y mando VR) con repetición contenida; las motas se animan a 30 Hz y solo con el menú visible; el hover en VR usa la clase USS `vr-hover`.
+- Integrado sobre los 16 commits de Ale (hasta `f2ef97f`). EditMode 718/718; sin `HarnessPlaySmoke` y sin probar a mano ni en VR.
+
 ## 2026-11-29 — Lago y viento: que sus ejercicios se puedan hacer (KI-150, primera tanda)
 
 - **Lago:** la pizarra fija pasa a ser el caballete de siempre (movible, con slot y botón), que arranca **invertido** (`CanvasEasel.startReversed`, nuevo parámetro `reversed` de `CanvasDesigns.Easel`): se dibuja mirando al lago y el hechizo sale por detrás. Sin el marco viejo; cajas en la línea de tiro; cartel corregido («de espaldas al agua» estaba al revés).
