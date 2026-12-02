@@ -12,7 +12,7 @@ namespace SpellSimulator.Player
     public class VrControlsPanel : MonoBehaviour
     {
         private const float Distance = 1.1f, PanelWidth = 0.95f, AutoCloseSeconds = 15f, AutoOpenDelay = 3f;
-        private const int PixelWidth = 1100, PixelHeight = 560;
+        private const int PixelWidth = 1100, PixelHeight = 620;
 
         private const string Title = "<b>CONTROLES VR</b>";
         private const string Left =
@@ -23,8 +23,9 @@ namespace SpellSimulator.Player
             "<b>Gatillo</b>: usar (si lleva la pluma)\n" +
             "<b>Agarre</b>: agarrar\n" +
             "<b>X</b>: deshacer el último trazo\n" +
-            "<b>Y</b>: toque = cambiar tinta | mantener = reiniciar\n" +
-            "<b>Menú</b>: grimorio (libro de hechizos)";
+            "<b>Y</b> o <b>Menú</b>: grimorio | mantener Y = reiniciar\n" +
+            "<b>Girar la muñeca hacia vos</b>: barra de objetos y tintas\n" +
+            "     (tocá una celda con el otro control, o apuntá + Gatillo)";
         private const string Right =
             "<b><color=#2C5C8A>MANO DERECHA</color></b>\n" +
             "<b>Stick izq. o der.</b> (un golpe): girar / pasar página\n" +
@@ -39,7 +40,8 @@ namespace SpellSimulator.Player
         private const string Footer =
             "<color=#6E5238><b>Agarre</b> = botón del dedo medio · <b>Gatillo</b> = dedo índice. Mirá tu mano: te muestra qué podés hacer.\n" +
             "Dibujar: apoyá la punta de la pluma en el papel (o apuntá y apretá el gatillo).\n" +
-            "La herramienta va en la mano que la agarró. Agacharte de verdad también funciona.</color>";
+            "<b>Cintura</b>: con el Agarre sacás herramientas, frascos de tinta (mojá la pluma) y el grimorio;\n" +
+            "con la herramienta en la mano, el Agarre en la cintura la guarda. La herramienta va en la mano que la agarró.</color>";
 
         private PlayerInputReader input;
         private VrCard card;

@@ -615,7 +615,7 @@ namespace SpellSimulator.EditorTools.Map
                 "<b>3</b> · El círculo", "Cerrá el anillo");
 
             // Carteles 11-13 (carteles.md): pegados al muro, en caras sin ventana y en el orden del recorrido (llegada al este, luego el sur).
-            WallCard(parent, material, "Note_Tutorial_Ink", 342f, y, "<b>E</b> · Tomá la pluma", "<b>R</b> · Recargar tinta");
+            WallCard(parent, material, "Note_Tutorial_Ink", 342f, y, "<b>E</b> · Tomá la pluma: está vacía", "Apuntá un tintero y <b>R</b> (o uno del inventario)");
             WallCard(parent, material, "Note_Tutorial_Book", 306f, y, "<b>E</b> · Leé el Tomo II", "En la mesa: es la tierra");
             WallCard(parent, material, "Note_Tutorial_Cloth", 234f, y, "Dibujá la tierra y cerrá el anillo", "Agarrá la roca (<b>E</b>) y tirala (<b>Q</b>)");
         }

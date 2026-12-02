@@ -5,6 +5,28 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-02 — VR: arreglos del testeo en Quest (tercera ronda)
+
+Decisiones de Tamara por cuestionario; implementado con 4 subagentes en paralelo. Sin probar en visor: ver KI-156.
+- **Inicio:** en VR el juego arranca con el menú principal (panel VR con rayo) y el jugador quieto en el nexo (`PlayerSpawn.HoldAtNexus`,
+  `PlayerMovement.Hold`). Al elegir se recentra el visor y se pone la **cabeza** (no el origen del rig) en el punto de spawn, con corrección
+  durante 2,5 s y ante `trackingOriginUpdated` (`VrRigMath`). Arregla aparecer fuera de la torre si el jugador se movió.
+- **Giro con stick:** gira solo en XZ alrededor de la cabeza y re-apoya en el piso con un `SphereCast` (nunca baja al jugador).
+- **Altura VR:** ojos de pie a 1,75 m (`VrHeadHeight.StandEye`, antes 1,65).
+- **Inventario VR:** la barra flotante de la HUD ya no se muestra en VR. Nuevo **cinturón** (`VrInventoryBelt`: 3 ranuras con miniatura,
+  frascos de tinta en la cadera derecha, grimorio en la izquierda; Agarre para tomar, soltar junto a la cintura para guardar) y **barra en la
+  muñeca izquierda** (`VrWristHotbar`, estilo de la barra de PC, leyenda de controles VR). Lógica en `VrBeltMath`/`VrWristMath`.
+- **Grimorio en VR:** Y (toque) o el botón de menú lo abren/cierran; el libro del cinturón se abre en la mano (`Grimoire.HoldInHand`).
+- **Tinteros del inventario en VR:** mojar la pluma en el frasco del cinturón o tocar la tinta en la muñeca recarga (gasta un uso, como R).
+- **Perillas del Laboratorio en VR:** agarrar y arrastrar la mano (arriba/derecha sube; 0,28 m todo el rango; `LabHandDrag`) + Stick derecho
+  para ajuste fino (`IFineAdjustable`). Antes: giro de muñeca, al revés y poco sensible.
+- **Lápiz en VR:** histéresis de contacto 6/35 mm y 0,15 s de tolerancia, háptica al apoyar y suave mientras toca, marca de la punta sobre la hoja.
+- **Tinta:** el modo Libre gasta la mitad (`InkMath.FreeModeInkFactor` 0,5); el Duelo no cambia.
+- **Tutorial:** las plumas de la torre empiezan vacías y los faroles se encienden con una pluma cargada; cartel/texto de recarga en PC y VR
+  (incluye el tintero del inventario).
+- Tests: `VrRigMathTests`, `VrInventoryMathTests`, `LabHandDragTests`, `TipContactTests` (768 EditMode en verde); PlaySmoke PASS.
+- Docs: GAME_DESIGN (controles VR, perillas), KNOWN_ISSUES (KI-156).
+
 ## 2026-12-02 — Publicación automática en la Meta Horizon Store (canal ALPHA)
 
 - `Tools/Quest/publicar-quest.ps1`: build del APK con `QuestBuild` en batchmode + subida con `ovr-platform-util` (como butler para itch.io).

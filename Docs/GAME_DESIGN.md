@@ -164,7 +164,8 @@ pluma, disparo, sentido). **Ala derecha**: el campo y el entorno, sin páginas �
 (hasta 4), «+ Viento», «+ Fuego», «Borrar elegido», «Borrar todo», «Reiniciar entorno»; Objeto elegido (lado, distancia, giro,
 altura, inclinación; las cajas solo lado, distancia y giro), Atajo y papel, Viento y cajas (dirección, velocidad, masa) y
 Fuego (semilla, merma, generaciones); un aro luminoso marca el elegido. Perillas, deslizadores y selectores se manejan con clic/gatillo (y arrastre; rueda:
-un paso; doble clic: valor inicial); apuntar cualquier pieza muestra su ayuda arriba del panel. Las **lentes de tinta**
+un paso; doble clic: valor inicial). En VR, perillas y selectores se agarran (Gatillo o Agarre) y se mueve la mano: arriba/derecha
+sube, abajo/izquierda baja (0,28 m recorren todo el rango); el Stick derecho ajusta fino apuntando o agarrando. Apuntar cualquier pieza muestra su ayuda arriba del panel. Las **lentes de tinta**
 (soporte en la repisa, E / grip) muestran los datos: etiquetas en el mundo y, de cerca y mirándolos, el resultado del
 último lanzamiento (válido, elemento, calidad, estado previsto), la lectura del atril y las mediciones. Cada cambio queda
 en un **registro CSV** de la sesión. El reinicio del mundo borra lo materializado. Solo en modo Libre.
@@ -205,12 +206,13 @@ Esquema (ADR-032/033). Se repasa en el grimorio (Tab → Controles).
 | Moverse | Caminar / mirar | WASD + mouse | Stick izquierdo + cabeza |
 | | Correr / agacharse (mantener) / tumbarse (alterna) | Shift / C o Ctrl / Z | — (no se corre en VR) / stick derecho abajo (alterna; arriba o A: levantarse). Clic del stick izquierdo mantenido 0,8 s = cartel de controles; 2,5 s = recalibrar altura / — |
 | | Saltar / zoom (mantener) | Espacio / X | A (control derecho) / — |
-| **Mano principal** (barra de 3 slots) | Elegir slot | 1, 2, 3 | — |
+| **Mano principal** (barra de 3 slots) | Elegir slot | 1, 2, 3 | Muñeca izquierda girada hacia la cara: tocar la celda con el otro control, o apuntarla + Gatillo. Cintura: Agarre junto a la ranura (el objeto va a esa mano, que pasa a ser la principal) |
+| | Guardar lo de la mano principal en su slot | Elegir un slot vacío | Agarre con la herramienta junto a la cintura, o tocar su celda en la muñeca |
 | | Equipar una herramienta o estampa del mundo | E (va al primer slot libre) | Grip de **cualquier mano** (esa pasa a ser la principal) |
 | | Elegir slot | 1, 2, 3 | B (toque): slot siguiente |
 | | Usar / deshacer | Clic izquierdo / clic derecho | Gatillo / X (control izquierdo) |
 | | Cambiar el tamaño de la goma | Rueda del mouse (sin nada agarrado) | Stick derecho arriba (recorre los tamaños) |
-| | Recargar tinta / cambiar la tinta activa (cinturón) / arrojar | R / V / Q | Mojar en un tintero / Y (toque) / B mantenido 0,6 s |
+| | Recargar tinta / cambiar la tinta activa (cinturón) / arrojar | R / V / Q | Mojar la punta en un tintero fijo, o en un frasco del cinturón (Agarre en la cadera derecha: un frasco por clase con cartuchos; gasta un uso), o tocar la tinta en la muñeca / tocar la tinta en la muñeca o tomar su frasco / B mantenido 0,6 s |
 | **Mano secundaria** (lo agarrado con E se arrastra) | Agarrar / dejar en el aire | E / E otra vez | Grip de cualquier mano: mantenerlo, o un toque corto lo deja «pegado» (otro apretón lo suelta) / soltarlo casi quieto (< 0,8 m/s) |
 | | Acercar o alejar (cuaderno: pasar de página) | Rueda | — (cuaderno: golpe del stick derecho a los costados) |
 | | Rotar / inclinar (mas sensible) | Clic derecho + mouse / Shift + rueda | Girar la mano |
@@ -218,13 +220,13 @@ Esquema (ADR-032/033). Se repasa en el grimorio (Tab → Controles).
 | | Menú principal (interfaz de PC en un panel flotante; rayo + gatillo) | Esc / grimorio | Click del stick derecho |
 | | Arrojar (ya no hay «soltar») | Q | Soltar el grip con la mano en movimiento (≥ 2 m/s) |
 | Moverse (VR) | Girar la vista | Mouse | Stick derecho a los costados: giro a saltos de 45° (por defecto) o suave (grimorio → Opciones → Giro) |
-| Menú | Grimorio en la mano (T: si quedó lejos, vuelve a tu vista) y menú | T / Esc | Botón de menú izquierdo |
+| Menú | Grimorio en la mano (T: si quedó lejos, vuelve a tu vista) y menú | T / Esc | Y (toque) o botón de menú izquierdo: se abre flotando delante. O Agarre en la cadera izquierda: se abre en la mano; soltado lejos queda flotando, junto a la cintura se cierra |
 | | Fijar el grimorio a la vista (pantalla completa) | B (o Esc) | B (toque, con el grimorio abierto) |
 | | Pasar páginas del grimorio y de los libros | Z / X, flechas, cruceta | Stick derecho a los lados |
 | | Botones del grimorio | Apuntar + clic izquierdo | Apuntar + gatillo |
 | | Panel de depuración / reiniciar el mundo | F3 / Retroceso | — / Y mantenido 1,5 s |
 
-**Nombres en VR:** *Agarre* (botón del dedo medio, antes «grip»), *Gatillo* (índice), A/B/X/Y y *Stick*. La HUD y los carteles muestran los controles del dispositivo en uso (PC, VR o gamepad, `ControlScheme`) y, al girar la palma hacia la cara (como mirar el reloj) y sostenerlo, una tarjeta chica de pergamino con lo disponible en ese momento (`VrHandHelp`).
+**Nombres en VR:** *Agarre* (botón del dedo medio, antes «grip»), *Gatillo* (índice), A/B/X/Y y *Stick*. La HUD y los carteles muestran los controles del dispositivo en uso (PC, VR o gamepad, `ControlScheme`) y, al girar la palma hacia la cara (como mirar el reloj) y sostenerlo, una tarjeta chica de pergamino con lo disponible en ese momento (`VrHandHelp`, solo mano derecha). En la muñeca izquierda ese gesto muestra la **barra de objetos** con el estilo de la de PC, las tintas con cartuchos, el grimorio y una leyenda corta (`VrWristHotbar`). En VR la barra de la HUD no se muestra: el inventario vive en el cuerpo, en el **cinturón** (`VrInventoryBelt`: 3 ranuras adelante con la miniatura de su objeto, frascos de tinta en la cadera derecha y el grimorio en la izquierda; sigue al cuerpo, no al cabeceo; resalta y vibra al acercar la mano; con el cinturón del mundo equipado, las ranuras son de cuero).
 En VR se ven siempre los dos rayos; interactúa el de la última mano que apretó grip o gatillo. La cabeza queda a una altura de personaje fija (~1,65 m de ojos; agachado ~1,05 m), sentado o parado: el movimiento vertical real casi no cuenta y agacharse es solo el botón. En la terraza del tutorial, la viga y el muro bajo tienen un hueco en el medio que da por hecho agacharse/saltar. Las manos se ven como el control y se esconden mientras llevan algo.
 | | Mapa de la torre a pantalla completa (apuntándolo, como cualquier superficie) / cerrarlo; con el cursor se tocan sus marcadores | Tab / Tab, V o Esc | — (en VR se lee apuntando con el rayo) |
 

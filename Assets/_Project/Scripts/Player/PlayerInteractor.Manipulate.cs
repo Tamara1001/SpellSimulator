@@ -53,6 +53,13 @@ namespace SpellSimulator.Player
                 return;
             }
 
+            // VR: el joystick der. ajusta fino el control apuntado sin agarrarlo.
+            if (PlatformDetector.IsVR && hoveredManipulable is IFineAdjustable fine)
+            {
+                float sx = inputReader.VrStickRight.x;
+                if (Mathf.Abs(sx) > 0.25f) fine.FineAdjust(sx * 300f * Time.deltaTime);
+            }
+
             // Rueda sin captura: un paso, en el mismo frame.
             float scroll = inputReader.Scroll;
             if (scroll == 0f) return;
@@ -88,7 +95,10 @@ namespace SpellSimulator.Player
                 // Stick der. (analogico) = giro de perillas sin torcer la muñeca: ~1 s a fondo recorre casi todo el rango.
                 Vector2 stick = inputReader.VrStickRight;
                 var stickDelta = new Vector2(Mathf.Abs(stick.x) > 0.25f ? stick.x * 300f * Time.deltaTime : 0f, 0f);
-                return new ManipulationInput(stickDelta, hand.position, roll, hand.position, dir, hand.right, wheel, true);
+                // Arrastre de la mano: se proyecta en el plano de la vista (cabeza), no en los ejes de la mano.
+                Transform head = cameraTransform != null ? cameraTransform : hand;
+                return new ManipulationInput(stickDelta, hand.position, roll, hand.position, dir, hand.right, wheel, true,
+                    head.right, head.up);
             }
             Transform cam = cameraTransform;
             return new ManipulationInput(inputReader.LookValue, cam.position, 0f, cam.position, cam.forward, cam.right, wheel, false);

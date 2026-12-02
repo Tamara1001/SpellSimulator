@@ -70,6 +70,72 @@ namespace SpellSimulator.Player
             gameObject.AddComponent<VrUiPanel>().Init(this, inputReader);
             // Cartel con todos los controles de VR (al empezar y manteniendo el clic del stick izquierdo).
             gameObject.AddComponent<VrControlsPanel>().Init(inputReader);
+            // Inventario en el cuerpo (reemplaza la barra flotante de la HUD en VR): cinturon con ranuras y barra en la muñeca izquierda.
+            vrBelt = gameObject.AddComponent<VrInventoryBelt>();
+            vrBelt.Init(this, inputReader, inkSupply);
+            gameObject.AddComponent<VrWristHotbar>().Init(this, inputReader, inkSupply);
+        }
+
+        private VrInventoryBelt vrBelt;
+
+        /// <summary>[VR] True si el Agarre de este cuadro es del cinturon (sacar o guardar algo): el interactor no agarra con el.</summary>
+        private bool BeltClaimsGrip => PlatformDetector.IsVR && vrBelt != null && vrBelt.ClaimsGrip();
+
+        /// <summary>[VR] Esa mano sostiene algo que no es la herramienta (agarrado en la mano o a distancia).</summary>
+        public bool VrHandHoldsOther(bool right) => (inventory.HandSecondary != null || IsDragging) && secondaryRight == right;
+
+        /// <summary>Slot de lo que esta en la mano principal (-1 si la mano esta vacia).</summary>
+        public int HeldSlot => inventory.HeldMain != null ? inventory.ActiveSlot : -1;
+
+        /// <summary>
+        /// [VR] Saca el objeto del slot y lo pone en esa mano (que pasa a ser la principal). Lo que tenia la mano principal vuelve a
+        /// su slot. En PC equivale a elegir el slot.
+        /// </summary>
+        public void EquipSlotInHand(int slot, bool right)
+        {
+            if (slot < 0 || slot >= SlotCount) return;
+            if (!PlatformDetector.IsVR) { SelectHotbar(slot); return; }
+            SetMainHandVr(right);
+            if (inventory.HeldMain != null && inventory.ActiveSlot == slot) return;
+            SelectSlotInternal(slot);
+        }
+
+        /// <summary>Guarda lo de la mano principal en su slot (sigue siendo del jugador; se vuelve a sacar del cinturon o la muñeca).</summary>
+        public void StowMainToSlot()
+        {
+            if (inventory.HeldMain == null) return;
+            StowMain();
+            inventory.RaiseChanged();
+        }
+
+        /// <summary>
+        /// Recarga la herramienta equipada con UN uso de cartucho de la clase activa (lo mismo que R en PC, sin mirar tinteros). No
+        /// gasta si la pluma ya esta llena de esa clase. Devuelve true si recargo.
+        /// </summary>
+        public bool TryReloadFromCartridge()
+        {
+            if (!(mainUsable is IInkUser user) || !user.UsesInk)
+            {
+                Hud.Notify("inkinfo", "Equipá la pluma para recargarla", 2f);
+                return false;
+            }
+            if (inkSupply == null) return false;
+            var stock = inkSupply.Cartridges;
+            if (stock.TotalCartridges == 0)
+            {
+                Hud.Notify("inkinfo", "Sin cartuchos de tinta", 2.5f);
+                return false;
+            }
+            if (user.Ink.Missing <= 0.001f && user.LoadedInk == stock.ActiveKind)
+            {
+                Hud.Notify("inkinfo", "La pluma ya está llena", 1.5f);
+                return false;
+            }
+            if (!stock.TryUse(out SpellSimulator.Core.InkKind kind)) return false;
+            user.LoadInk(kind);
+            Haptics.Pulse(Haptics.MainHand, 0.3f, 0.08f);
+            Hud.Notify("inkinfo", $"{SpellSimulator.Core.InkKindInfo.DisplayName(kind)} | cartuchos {stock.CartridgeCount(kind)} ({stock.TotalUses(kind)} usos)", 2.5f);
+            return true;
         }
 
         /// <summary>[VR] Orientacion del controlador de esa mano.</summary>

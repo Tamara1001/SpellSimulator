@@ -126,13 +126,18 @@ namespace SpellSimulator.UI
         {
             bound = Bind();
             if (bound) menu.AddToClassList("mm--hidden");
-            // VR: no hay menu en pantalla ni pregunta del tutorial; se entra directo al tutorial. Sin esto el jugador quedaba en la
-            // planta baja con el tutorial sin empezar (puerta final abierta, barreras apagadas).
+            // VR: el menu principal se muestra en el panel apuntable de VrUiPanel (rayo + gatillo) con el jugador quieto en el nexo,
+            // sin gravedad ni movimiento. Recien al elegir Jugar (o el tutorial) se lo ubica con PlayerSpawn y se recentra el visor.
             if (showOnStart && PlatformDetector.IsVR)
             {
                 PlayerSpawn vrSpawn = FindFirstObjectByType<PlayerSpawn>();
-                try { if (vrSpawn != null) vrSpawn.Begin(false); }
+                try
+                {
+                    if (bound) { if (vrSpawn != null) vrSpawn.HoldAtNexus(); }
+                    else if (vrSpawn != null) vrSpawn.Begin(false); // sin interfaz no hay menu: se entra directo al tutorial
+                }
                 catch (System.Exception e) { Debug.LogException(e, this); }
+                if (bound) ShowMenu();
                 return;
             }
             if (!showOnStart || PlatformDetector.IsVR || !bound) return;
@@ -265,6 +270,14 @@ namespace SpellSimulator.UI
         public void EnterSandbox()
         {
             if (state == State.Playing) return;
+            // VR: si el jugador sigue en espera (entrada directa sin pasar por la pregunta del tutorial), se lo ubica ahora.
+            PlayerMovement held = PlatformDetector.IsVR ? FindFirstObjectByType<PlayerMovement>() : null;
+            if (held != null && held.IsHeld && held.TryGetComponent(out PlayerSpawn heldSpawn))
+            {
+                try { heldSpawn.Begin(PlayerSpawn.TutorialSeen); }
+                catch (System.Exception e) { Debug.LogException(e, this); }
+                finally { held.Hold(false); }
+            }
             Grimoire book = Grimoire.Instance;
             state = State.Playing;
             if (book != null && book.IsOpen) book.Close();

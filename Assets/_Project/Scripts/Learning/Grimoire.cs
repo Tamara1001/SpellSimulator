@@ -328,6 +328,7 @@ namespace SpellSimulator.Learning
         public void Close()
         {
             if (renaming) EndRename(false);
+            if (handHeld) ReleaseFromHand(false);
             if (!IsOpen) return;
             if (remoteHeld && mover != null) mover.End(true);
             remoteHeld = false;
@@ -364,6 +365,55 @@ namespace SpellSimulator.Learning
             }
         }
 
+        // ---------------------------------------------------------------- en la mano (VR: libro del cinturon)
+
+        /// <summary>Altura (m) del centro del libro sobre la mano que lo sostiene: la mano queda en el borde de abajo.</summary>
+        private const float HandLift = 0.16f;
+        private bool handHeld;
+
+        /// <summary>[VR] True mientras se sostiene en la mano tras sacarlo del cinturon (<see cref="Player.VrInventoryBelt"/>).</summary>
+        public bool IsInHand => handHeld;
+
+        /// <summary>
+        /// [VR] Lo abre (si estaba cerrado) y lo pone en esa mano, de frente a los ojos: desde ahi sigue a la mano. Mientras tanto
+        /// es cinematico y no se puede agarrar con el rayo (si no, el movedor lo arrancaria de la mano).
+        /// </summary>
+        public void HoldInHand(Transform hand)
+        {
+            if (hand == null) return;
+            if (!IsOpen) Open();
+            if (!IsOpen) return;
+            if (focused) ExitFocus();
+            if (remoteHeld && mover != null) mover.End(true);
+            remoteHeld = false;
+            if (viewer == null) viewer = Camera.main;
+            body.linearVelocity = Vector3.zero;
+            body.angularVelocity = Vector3.zero;
+            body.isKinematic = true;
+            SetGrabbable(false);
+            Vector3 position = hand.position + Vector3.up * HandLift;
+            Vector3 away = viewer != null ? position - viewer.transform.position : hand.forward;
+            if (away.sqrMagnitude < 0.0004f) away = Vector3.forward;
+            root.SetParent(hand, true);
+            // Cara visible = -Z local: con +Z alejandose de los ojos, el libro queda de frente.
+            root.SetPositionAndRotation(position, Quaternion.LookRotation(away, Vector3.up));
+            handHeld = true;
+        }
+
+        /// <summary>[VR] Suelta el libro de la mano: queda flotando donde esta (como al abrirlo) o, con <paramref name="close"/>, se cierra.</summary>
+        public void ReleaseFromHand(bool close)
+        {
+            if (!handHeld) return;
+            handHeld = false;
+            root.SetParent(transform, true);
+            body.isKinematic = false;
+            body.linearVelocity = Vector3.zero;
+            body.angularVelocity = Vector3.zero;
+            body.constraints = RigidbodyConstraints.FreezeRotationX | RigidbodyConstraints.FreezeRotationZ;
+            SetGrabbable(true);
+            if (close) Close();
+        }
+
         // ---------------------------------------------------------------- modo fijo (B)
 
         /// <summary>
@@ -375,6 +425,8 @@ namespace SpellSimulator.Learning
             if (viewer == null) viewer = Camera.main;
             if (viewer == null) return;
             if (remoteHeld && mover != null) mover.End(true);
+            // Sostenido en la mano (VR): se suelta antes, asi al salir del modo fijo no queda un cuerpo dinamico colgado de la mano.
+            if (handHeld) ReleaseFromHand(false);
             savedParent = root.parent;
             savedPosition = root.position;
             savedRotation = root.rotation;

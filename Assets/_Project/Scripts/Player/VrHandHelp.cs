@@ -10,6 +10,7 @@ namespace SpellSimulator.Player
     /// [VR] Ayuda en la mano: al girar la palma hacia la cara (como mirar el reloj) y sostenerlo un instante aparece una tarjeta
     /// chica de pergamino con lo que se puede hacer ahora. No aparece dibujando, caminando, moviendo la mano ni con menus abiertos,
     /// y una vez mostrada queda quieta en el mundo (no tiembla con la mano). Reglas puras en <see cref="VrHandHelpText"/>.
+    /// La mano izquierda no la muestra: ahí aparece la barra de la muñeca con su leyenda (<see cref="VrWristHotbar"/>).
     /// </summary>
     public class VrHandHelp : MonoBehaviour
     {
@@ -51,6 +52,8 @@ namespace SpellSimulator.Player
             for (int i = 0; i < 2; i++)
             {
                 bool right = i == 1;
+                // La muñeca izquierda tiene la barra de objetos con su leyenda (VrWristHotbar): ahí no va esta tarjeta.
+                if (VrWristHotbar.OwnsHand(right)) continue;
                 Transform hand = interactor.VrHandTransform(right);
                 if (hand == null) continue;
                 Vector3 position = hand.position;

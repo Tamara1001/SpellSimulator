@@ -55,6 +55,23 @@ namespace SpellSimulator.Player
         private bool isGrounded;
         /// <summary>Agachado o tumbado (lo lee el tutorial de la terraza).</summary>
         public bool IsLow => stanceT > 0.5f;
+        /// <summary>Distancia (m) del centro del cuerpo a los pies de pie (la altura fija del cuerpo es standHeight).</summary>
+        public float FeetOffset => standHeight > 0f ? standHeight * 0.5f : playerHeight * 0.5f;
+        /// <summary>True mientras el cuerpo esta en espera (menu de VR antes de jugar): sin gravedad ni movimiento.</summary>
+        public bool IsHeld { get; private set; }
+
+        /// <summary>
+        /// Deja al cuerpo quieto (cinematico, sin gravedad) o lo libera. El menu de VR lo usa para que el jugador espere
+        /// en un lugar seguro antes de empezar; <see cref="PlayerSpawn"/> lo libera al ubicarlo.
+        /// </summary>
+        public void Hold(bool value)
+        {
+            if (rb == null) rb = GetComponent<Rigidbody>();
+            if (IsHeld == value) return;
+            IsHeld = value;
+            if (value) { rb.linearVelocity = Vector3.zero; rb.angularVelocity = Vector3.zero; }
+            rb.isKinematic = value;
+        }
         /// <summary>Con los pies en el piso (lo lee el tutorial de la terraza).</summary>
         public bool IsGrounded => isGrounded;
         private Vector3 groundNormal = Vector3.up;
@@ -245,6 +262,7 @@ namespace SpellSimulator.Player
 
         private void FixedUpdate()
         {
+            if (IsHeld) return;
             HandleMovement();
             ApplyCustomGravity();
         }

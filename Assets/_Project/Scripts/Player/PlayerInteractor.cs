@@ -211,6 +211,8 @@ namespace SpellSimulator.Player
         private void HandleInteraction()
         {
             if (!inputReader.IsInteracting || IsManipulating) return;
+            // VR: el Agarre junto a la cintura saca o guarda del cinturon (VrInventoryBelt); no agarra lo que apunta el rayo.
+            if (BeltClaimsGrip) return;
 
             // Otra E deja en el aire lo que se arrastra (para soltarlo en el piso: Q lo arroja).
             if (IsDragging)

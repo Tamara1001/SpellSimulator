@@ -184,10 +184,17 @@ namespace SpellSimulator.Interfaces
         /// <summary>Rueda del mouse de este frame (0 si no giro).</summary>
         public readonly float Wheel;
         public readonly bool IsVR;
+        /// <summary>VR: derecha de la vista (cabeza), para proyectar el arrastre de la mano. Cero si no se informa.</summary>
+        public readonly UnityEngine.Vector3 ViewRight;
+        /// <summary>VR: arriba de la vista (cabeza), para proyectar el arrastre de la mano. Cero si no se informa.</summary>
+        public readonly UnityEngine.Vector3 ViewUp;
 
         public ManipulationInput(UnityEngine.Vector2 pointerDelta, UnityEngine.Vector3 handPosition, float wristRoll,
-            UnityEngine.Vector3 rayOrigin, UnityEngine.Vector3 rayDirection, UnityEngine.Vector3 cameraRight, float wheel, bool isVR)
+            UnityEngine.Vector3 rayOrigin, UnityEngine.Vector3 rayDirection, UnityEngine.Vector3 cameraRight, float wheel, bool isVR,
+            UnityEngine.Vector3 viewRight = default, UnityEngine.Vector3 viewUp = default)
         {
+            ViewRight = viewRight;
+            ViewUp = viewUp;
             PointerDelta = pointerDelta;
             HandPosition = handPosition;
             WristRoll = wristRoll;
@@ -197,6 +204,13 @@ namespace SpellSimulator.Interfaces
             Wheel = wheel;
             IsVR = isVR;
         }
+    }
+
+    /// <summary>Control que admite ajuste fino con el joystick mientras se lo apunta (sin agarrarlo).</summary>
+    public interface IFineAdjustable
+    {
+        /// <summary>Suma un delta (mismas unidades que el delta del mouse en PC) al valor, con muescas y haptica.</summary>
+        void FineAdjust(float delta);
     }
 
     /// <summary>

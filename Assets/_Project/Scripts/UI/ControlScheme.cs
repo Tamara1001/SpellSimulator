@@ -28,9 +28,9 @@ namespace SpellSimulator.UI
         {
             { "E", new Map("Agarre") },
             { "Q", new Map("B mantenido") },
-            { "R", new Map("Tintero", "Mojar la pluma en un tintero") },
-            { "V", new Map("Y") },
-            { "T", new Map("Menú") },
+            { "R", new Map("Tintero", "Mojar la pluma en un tintero o en un frasco del cinturón") },
+            { "V", new Map("Muñeca") },
+            { "T", new Map("Y") },
             { "Tab", new Map(null) },
             { "F", new Map(null) },
             { "Clic", new Map("Gatillo") },
@@ -109,7 +109,8 @@ namespace SpellSimulator.UI
             if (key.Length == 1 && (key == "A" || key == "B" || key == "X" || key == "Y")) return KeyShape.Round;
             if (key == "B mantenido") return KeyShape.Pill;
             if (key == "Gatillo" || key == "Agarre" || key == "RT" || key == "LT" || key == "RB" || key == "LB" ||
-                key.StartsWith("Stick") || key == "Cruceta" || key == "Girar la mano" || key == "Tintero" || key == "Menú") return KeyShape.Pill;
+                key.StartsWith("Stick") || key == "Cruceta" || key == "Girar la mano" || key == "Tintero" || key == "Menú" ||
+                key == "Muñeca" || key == "Tocar" || key == "Tinta") return KeyShape.Pill;
             return KeyShape.Key;
         }
 

@@ -41,7 +41,7 @@ namespace SpellSimulator.UI
             if (mainIsThisHand && !string.IsNullOrEmpty(mainHints))
             {
                 HudText.ParseHints(ControlScheme.ConvertHints(mainHints, ControlDevice.Vr), into);
-                if (mainUsesInk) into.Insert(0, new HudText.Hint("Tintero", "Mojá la punta para recargar"));
+                if (mainUsesInk) into.Insert(0, new HudText.Hint("Tintero", "Mojá la punta (tintero o frasco del cinturón)"));
             }
             else if (holding)
             {

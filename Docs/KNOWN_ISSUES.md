@@ -27,6 +27,16 @@ Propuestas de rendimiento, a decidir midiendo con el *Performance Overlay* de MQ
 (3) lienzos del Archivo (KI-141): activar por distancia; (4) OpenXR *Latency Optimization* = *Prioritize Input Polling* (aviso de la validación);
 (5) evaluar *Foveated Rendering* de Meta (feature de OpenXR, apagada). La validación de OpenXR avisa de SSAO, pero está solo en `PC_Renderer` (Android usa `Mobile`).
 
+### KI-156 — VR: ronda de testeo del 2026-12-02 (tercera), pendiente de prueba en Quest
+Ver CHANGELOG 2026-12-02 (tercera ronda). Arreglado por código, sin probar en visor:
+- Giro con stick: la causa (cápsula desplazada sin chequear el piso) es una hipótesis leída en el código, no medida.
+- Perillas (`LabHandDrag`, 0,28 m = todo el rango): si en el visor giran al revés, invertir el signo de `KnobHalfSweep` en `LabControl.Show`.
+- Muñeca (`VrWristMath`): confirmar que +X del control izquierdo es el eje correcto del gesto; celdas de 24 cm cómodas de tocar;
+  que el Gatillo que elige una celda no haga trazar a la pluma de la mano derecha.
+- Grimorio: no se encontró la causa de que no abriera; se agregó lectura de respaldo del botón de menú (API XR clásica) y Y lo abre/cierra.
+- Lápiz: histéresis `TipContactMath` 6/35 mm, tolerancia 0,15 s; ajustar si corta o arrastra de más.
+- Menú VR: `VrUiPanel` ubica el menú en el primer frame; si el tracking todavía no es válido puede quedar mal ubicado.
+
 ### KI-155 — VR: tirar / punta contra papel / alcance, pendiente de prueba en Quest
 Ver CHANGELOG 2026-12-02 (segunda ronda). Reemplaza las tolerancias de lápiz de KI-152. Constantes a ajustar: `VrThrowScale`, `ThrowMath.MaxLever`, `TipContactMath` (contacto 5/14 mm, hundimiento 15 cm), `VrInteractRange` 8 m.
 
