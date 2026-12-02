@@ -85,14 +85,16 @@ namespace SpellSimulator.EditorTools.Quest
             PlayerSettings.SetUseDefaultGraphicsAPIs(BuildTarget.Android, false);
             PlayerSettings.SetGraphicsAPIs(BuildTarget.Android, new[] { GraphicsDeviceType.Vulkan });
             PlayerSettings.colorSpace = ColorSpace.Linear;
-            // Meta pide minSdk 32 (Android 12L) para Quest; target = el mas alto instalado.
+            // Meta Horizon Store: minSdk 32 (Android 12L), targetSdk 34 como maximo e installLocation="auto"
+            // (el validador de subida rechaza target 36 y la ubicacion por defecto internalOnly).
             PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevel32;
-            PlayerSettings.Android.targetSdkVersion = AndroidSdkVersions.AndroidApiLevelAuto;
+            PlayerSettings.Android.targetSdkVersion = AndroidSdkVersions.AndroidApiLevel34;
+            PlayerSettings.Android.preferredInstallLocation = AndroidPreferredInstallLocation.Auto;
             PlayerSettings.SetApplicationIdentifier(android, PackageId);
             PlayerSettings.defaultInterfaceOrientation = UIOrientation.LandscapeLeft;
             PlayerSettings.Android.forceInternetPermission = true;   // Relay / sesiones online del duelo.
             EditorUserBuildSettings.androidBuildSubtarget = MobileTextureSubtarget.ASTC;
-            sb.AppendLine($"jugador: IL2CPP ARM64 Vulkan Linear ASTC minSdk=32 id={PackageId}");
+            sb.AppendLine($"jugador: IL2CPP ARM64 Vulkan Linear ASTC minSdk=32 targetSdk=34 installLocation=auto id={PackageId}");
             sb.AppendLine(ConfigureSigning());
 
             // XR Management: OpenXR como loader de Android, inicializado al arrancar.
