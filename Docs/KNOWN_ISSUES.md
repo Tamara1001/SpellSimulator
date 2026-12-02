@@ -82,6 +82,11 @@ Es aceptable porque ocurre sólo al castear, nunca por frame. El buffer de entra
 🟢 `abierto` — **Dibujo por contacto en VR sin probar** (`PhysicalTool.vrContactDrawing`, apagado por defecto). Activarlo
 en el Inspector del lápiz y probar en el Quest; el `RaycastTool` de la punta debe apuntar hacia el papel.
 
+### KI-151
+🟡 `abierto` — **Pendiente VR que requiere Quest o arte nuevo** (2026-12-02). Hecho: PVP-14 (HUD de duelo en UI Toolkit), UI-01, KI-054/095 (en código). Sin hacer, a propósito:
+(1) **UI-03** libro 3D legible en VR: depende del tamaño real del texto en el visor; medir y ajustar. (2) **UI-05** elipsis en Nunito SDF: falta el glifo «…» en el asset de fuente (regenerar atlas; no se edita `.asset` a mano). (3) **UI-06** modal del tutorial en VR y **UI-07** polling de tinta en el HUD: revisar con el visor puesto. (4) **MOD-01/02** manos VR y avatar de red low-poly: arte nuevo (modelos), a pedir al equipo de modelado. (5) **MOD-07** ángulo de suelta/reposo de lienzos: se ajusta probando en mano. (6) **KI-034** dibujo por contacto: probar con `PhysicalTool.vrContactDrawing` en el Inspector del lápiz. (7) **KI-110**: no está en este archivo; si se refiere a textos de ayuda invisibles, es KI-054. (8) Panel VR: la HUD del duelo (arriba) usa el mismo panel a 1,7 m; confirmar que no estorba al apuntar.
+Qué probar primero en el visor: HUD y menú legibles (clic del stick der.), lector de libros con rayo, un duelo en red (cartel de sala y ronda/vidas arriba), dibujar con rayo y con contacto.
+
 ### KI-026
 🟢 `abierto` — Sin PlayMode tests. El smoke test de cast en Play Mode se hizo a mano por MCP (ver [[HARNESS]]);
 convendría automatizarlo.
@@ -107,8 +112,8 @@ La música es un pad de 64 s en loop (puede cansar). Ajustar volúmenes y elegir
 Tamara; con muchas cosas ardiendo suenan muchos loops de fuego a la vez (poner un tope si molesta).
 
 ### KI-054
-🟢 `abierto` — En VR el texto de ayuda y los avisos van a la HUD de pantalla y no se ven. Pasar a un texto en el mundo
-(junto al rayo o en la muñeca) en M7.
+🟢 `resuelto en código` — Los textos de ayuda y avisos van a la HUD UI Toolkit, que `VrUiPanel` muestra en un panel flotante
+(mismo `PanelSettings`). Pendiente solo verificar legibilidad en Quest (KI-151).
 
 ## Resueltos (2026-10-07, reestructura del pipeline)
 
@@ -189,7 +194,7 @@ Tamara; con muchas cosas ardiendo suenan muchos loops de fuego a la vez (poner u
 | KI-099 🟡 | **Prueba manual:** TAB no es descubrible; textos del grimorio pisados (clic der.+mouse, sticks VR); sigilos del libro de baja calidad y velocidad desigual; 16 de 20 glifos conocidos al inicio; libros sin numerar ni brillo; el libro de elementos no explica Fuego; rueda con doble funcion pincel+cuaderno; HUD con textos cortados/mayusculas; sellos incluyen el circulo | Implementado en la Fase 1 (sin probar a mano); pendiente verificar en Play. |
 | KI-098 🟡 | **Prueba manual:** spawn fuera de la torre, puerta no interactuable, pocos objetos movibles/lienzos, torre sin recorrido de experimentos | Fase 2 de `PLAN_SEXTA_TANDA.md`. |
 | KI-097 🟡 | **Prueba manual:** sin menu principal; VFX de tierra feo, agua/viento mejorables | Fase 3 de `PLAN_SEXTA_TANDA.md`. |
-| KI-095 🟡 | UI Toolkit en pantalla no se ve en VR (KI-054 sigue abierto); el grimorio 3D y el lector de libros son solo PC por ahora | Pasar la HUD a world-space para Quest en M7. |
+| KI-095 🟡 | UI Toolkit en pantalla no se ve en VR (KI-054 sigue abierto); el grimorio 3D y el lector de libros son solo PC por ahora | Resuelto en código (HUD, menú, lector y HUD de duelo comparten el `PanelSettings` de `VrUiPanel`); falta verlo en Quest (KI-151). |
 | KI-094 🟢 | `AudioDirector` no aplica los volumenes de Musica y Efectos del grimorio (solo el general via `AudioListener.volume`) | `AudioDirector` aplica `GrimoireOptions.MusicVolume`/`EffectsVolume` y refresca musica y viento al cambiarlos. |
 | KI-093 🟡 | Las fuentes de la HUD son las por defecto de UI Toolkit (no hay serif redistribuible en el proyecto) | Agregar una fuente serif con licencia libre. |
 | KI-092 🟢 | **Prueba manual:** HUD enorme y fea, miniaturas invisibles, avisos grandes | Nueva HUD UI Toolkit: barra de 3+1 slots con miniaturas 3D, contexto con teclas, avisos compactos arriba a la derecha. |

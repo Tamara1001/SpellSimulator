@@ -370,57 +370,46 @@ namespace SpellSimulator.Net
             Physics.SyncTransforms();
         }
 
-        // ---------------------------------------------------------------- HUD (IMGUI, como NetHud)
+        // ---------------------------------------------------------------- HUD (datos; lo dibuja NetHud con UI Toolkit, PC y VR)
 
-        private static GUIStyle small, big;
-
-        public void DrawHud()
+        /// <summary>Estado del cartel del duelo (PVP-14). <see cref="Signature"/> cambia solo cuando cambia algun texto: la vista rearma strings solo entonces.</summary>
+        public struct HudState
         {
-            if (match == null || (nm != null && nm.IsServer && !started)) return;
-            if (small == null)
-            {
-                small = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.UpperCenter, fontSize = 18, fontStyle = FontStyle.Bold };
-                big = new GUIStyle(small) { alignment = TextAnchor.MiddleCenter, fontSize = 54 };
-            }
+            public bool Visible, Spectator;
+            public int Signature;
+            public string Head, Center;
+            public float LifeMine, LifeRival, Ink;
+        }
+
+        /// <summary>Llena el estado del HUD. Los textos se rearman solo si cambia algo (ronda, marcador, segundos, fase).</summary>
+        public void GetHudState(ref HudState h)
+        {
+            h.Visible = !(match == null || (nm != null && nm.IsServer && !started));
+            if (!h.Visible) return;
             bool spectator = IsSpectator;
             int me = spectator ? 0 : LocalIndex, rival = 1 - me;
-            float w = Screen.width;
-            string head = "Ronda " + match.RoundNumber + "   ·   " + (spectator ? "Jugador 1 " : "Vos ") + match.Wins[me] + " - " + match.Wins[rival] + (spectator ? " Jugador 2" : " Rival") +
-                          (match.Phase == DuelPhase.Round ? "   ·   " + Mathf.CeilToInt(match.SecondsLeft) + " s" : "");
-            Label(new Rect(w * 0.5f - 250f, 6f, 500f, 28f), head, small);
-            Bar(new Rect(w * 0.5f - 250f, 36f, 240f, 14f), life[me], new Color(0.3f, 0.85f, 0.4f));
-            Bar(new Rect(w * 0.5f + 10f, 36f, 240f, 14f), life[rival], new Color(0.9f, 0.35f, 0.3f));
-            if (!spectator) Bar(new Rect(w * 0.5f - 250f, 54f, 240f, 8f), inkShown[me], new Color(0.35f, 0.55f, 1f));
-
-            string center = null;
+            h.Spectator = spectator;
+            h.LifeMine = life[me]; h.LifeRival = life[rival]; h.Ink = inkShown[me];
+            int seconds = Mathf.CeilToInt(match.SecondsLeft);
+            int winner = match.Phase == DuelPhase.MatchEnd ? match.Winner : match.RoundWinner;
+            int sig = (match.RoundNumber * 31 + match.Wins[me]) * 31 + match.Wins[rival];
+            sig = (sig * 31 + (int)match.Phase) * 31 + seconds;
+            sig = (sig * 31 + winner + 1) * 2 + (spectator ? 1 : 0);
+            if (h.Head != null && sig == h.Signature) return;
+            h.Signature = sig;
+            h.Head = "Ronda " + match.RoundNumber + "   ·   " + (spectator ? "Jugador 1 " : "Vos ") + match.Wins[me] + " - " + match.Wins[rival] + (spectator ? " Jugador 2" : " Rival") +
+                     (match.Phase == DuelPhase.Round ? "   ·   " + seconds + " s" : "");
+            h.Center = null;
             switch (match.Phase)
             {
-                case DuelPhase.Countdown: center = Mathf.CeilToInt(match.SecondsLeft).ToString(); break;
+                case DuelPhase.Countdown: h.Center = seconds.ToString(); break;
                 case DuelPhase.RoundEnd:
-                    center = match.RoundWinner < 0 ? "Empate" : (spectator ? "Ronda del jugador " + (match.RoundWinner + 1) : (match.RoundWinner == me ? "¡Ronda tuya!" : "Ronda del rival"));
+                    h.Center = match.RoundWinner < 0 ? "Empate" : (spectator ? "Ronda del jugador " + (match.RoundWinner + 1) : (match.RoundWinner == me ? "¡Ronda tuya!" : "Ronda del rival"));
                     break;
                 case DuelPhase.MatchEnd:
-                    center = match.Winner < 0 ? "Empate" : (spectator ? "Gana el jugador " + (match.Winner + 1) : (match.Winner == me ? "¡Ganaste el duelo!" : "Perdiste el duelo"));
+                    h.Center = match.Winner < 0 ? "Empate" : (spectator ? "Gana el jugador " + (match.Winner + 1) : (match.Winner == me ? "¡Ganaste el duelo!" : "Perdiste el duelo"));
                     break;
             }
-            if (center != null) Label(new Rect(0f, Screen.height * 0.3f, w, 80f), center, big);
-        }
-
-        private static void Label(Rect rect, string text, GUIStyle style)
-        {
-            GUI.color = new Color(0f, 0f, 0f, 0.7f);
-            GUI.Label(new Rect(rect.x + 2f, rect.y + 2f, rect.width, rect.height), text, style);
-            GUI.color = Color.white;
-            GUI.Label(rect, text, style);
-        }
-
-        private static void Bar(Rect rect, float fraction, Color color)
-        {
-            GUI.color = new Color(0f, 0f, 0f, 0.6f);
-            GUI.DrawTexture(rect, Texture2D.whiteTexture);
-            GUI.color = color;
-            GUI.DrawTexture(new Rect(rect.x + 2f, rect.y + 2f, (rect.width - 4f) * Mathf.Clamp01(fraction), rect.height - 4f), Texture2D.whiteTexture);
-            GUI.color = Color.white;
         }
     }
 }
