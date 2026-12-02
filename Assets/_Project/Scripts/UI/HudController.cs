@@ -238,6 +238,8 @@ namespace SpellSimulator.UI
             hud = root.Q("hud");
             if (hud == null) return false;
             hoverKey = root.Q("hover-key");
+            // El UXML trae una tecla "E" suelta; SetHints espera solo filas "hint" (tecla + texto).
+            hoverKey?.Clear();
             hoverHintsShown = null;
             context = root.Q("context");
             ctxMain = root.Q("ctx-main");
