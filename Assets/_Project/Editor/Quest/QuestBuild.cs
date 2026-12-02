@@ -93,6 +93,7 @@ namespace SpellSimulator.EditorTools.Quest
             PlayerSettings.Android.forceInternetPermission = true;   // Relay / sesiones online del duelo.
             EditorUserBuildSettings.androidBuildSubtarget = MobileTextureSubtarget.ASTC;
             sb.AppendLine($"jugador: IL2CPP ARM64 Vulkan Linear ASTC minSdk=32 id={PackageId}");
+            sb.AppendLine(ConfigureSigning());
 
             // XR Management: OpenXR como loader de Android, inicializado al arrancar.
             var perTarget = GetPerBuildTarget();
@@ -132,6 +133,39 @@ namespace SpellSimulator.EditorTools.Quest
             foreach (var issue in issues)
                 sb.AppendLine($"validacion {(issue.error ? "ERROR" : "aviso")}: {issue.message}");
             return sb.ToString();
+        }
+
+        /// <summary>
+        /// Firma con la clave propia (la Meta Horizon Store rechaza la de depuracion). La clave vive FUERA del repo:
+        /// archivo de propiedades en la variable SPELLSIM_SIGNING o, si no, en ../../SpellSimulator-firma/firma.properties
+        /// (keystore=, alias=, password=). Sin ese archivo se firma con la clave de depuracion (sirve para adb, no para la Store).
+        /// versionCode: minutos desde 2026-01-01, siempre creciente (la Store exige que suba en cada envio).
+        /// </summary>
+        private static string ConfigureSigning()
+        {
+            PlayerSettings.Android.bundleVersionCode = (int)(System.DateTime.UtcNow - new System.DateTime(2026, 1, 1)).TotalMinutes;
+            string props = System.Environment.GetEnvironmentVariable("SPELLSIM_SIGNING");
+            if (string.IsNullOrEmpty(props))
+                props = Path.GetFullPath(Path.Combine(ProjectRoot, "..", "SpellSimulator-firma", "firma.properties"));
+            if (!File.Exists(props))
+            {
+                // Worktrees: el repo esta 3 niveles mas adentro (.claude/worktrees/<nombre>).
+                string alt = Path.GetFullPath(Path.Combine(ProjectRoot, "..", "..", "..", "..", "SpellSimulator-firma", "firma.properties"));
+                if (File.Exists(alt)) props = alt;
+            }
+            if (!File.Exists(props))
+            {
+                PlayerSettings.Android.useCustomKeystore = false;
+                return $"firma: DEPURACION (no se encontro {props}) versionCode={PlayerSettings.Android.bundleVersionCode}";
+            }
+            var values = File.ReadAllLines(props).Where(l => l.Contains("="))
+                .ToDictionary(l => l.Substring(0, l.IndexOf('=')).Trim(), l => l.Substring(l.IndexOf('=') + 1).Trim());
+            PlayerSettings.Android.useCustomKeystore = true;
+            PlayerSettings.Android.keystoreName = values["keystore"];
+            PlayerSettings.Android.keystorePass = values["password"];
+            PlayerSettings.Android.keyaliasName = values["alias"];
+            PlayerSettings.Android.keyaliasPass = values["password"];
+            return $"firma: propia ({values["alias"]}) versionCode={PlayerSettings.Android.bundleVersionCode}";
         }
 
         private static XRGeneralSettingsPerBuildTarget GetPerBuildTarget()

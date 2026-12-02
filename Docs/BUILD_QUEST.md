@@ -33,6 +33,13 @@ con *Meta Quest Support*, *Oculus Touch Controller Profile* y *Hand Tracking*. E
 Calidad: perfil **Media** por defecto en Android (`GraphicsQuality.DefaultFor`) y, al detectar VR, el presupuesto de partículas
 VR (0,5x / 2000) y post-proceso apagado (`PostProcessPolicy`).
 
+**Firma y versión (para la Meta Horizon Store).** `QuestBuild` firma con la clave propia si encuentra
+`D:\Programas\Unity\SpellSimulator-firma\firma.properties` (fuera del repo; también se puede indicar con la variable `SPELLSIM_SIGNING`).
+Si no la encuentra, firma con la clave de depuración: sirve para `adb install`, pero la Store la rechaza. **Esa carpeta no va a git y no
+se puede perder** (sin ella no se pueden subir actualizaciones de la app): hacer copia. El `versionCode` son los minutos desde 2026-01-01,
+así que sube solo en cada build. Para la Store: panel de la app → *Distribution* → *Release Channels* → *Alpha* → subir el APK y agregar
+testers por mail (aparece en la Biblioteca como una app normal).
+
 ## 2. Activar el modo desarrollador del Quest (una sola vez)
 
 1. Creá (o usá) una cuenta en <https://developer.oculus.com> y creá una **organización** (cualquier nombre). Puede pedir verificar
