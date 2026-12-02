@@ -224,7 +224,7 @@ Esquema (ADR-032/033). Se repasa en el grimorio (Tab → Controles).
 | | Botones del grimorio | Apuntar + clic izquierdo | Apuntar + gatillo |
 | | Panel de depuración / reiniciar el mundo | F3 / Retroceso | — / Y mantenido 1,5 s |
 
-**Nombres en VR:** *Agarre* (botón del dedo medio, antes «grip»), *Gatillo* (índice), A/B/X/Y y *Stick*. La HUD y los carteles muestran los controles del dispositivo en uso (PC, VR o gamepad, `ControlScheme`) y, al mirar una mano, un cartelito con lo disponible en ese momento (`VrHandHelp`).
+**Nombres en VR:** *Agarre* (botón del dedo medio, antes «grip»), *Gatillo* (índice), A/B/X/Y y *Stick*. La HUD y los carteles muestran los controles del dispositivo en uso (PC, VR o gamepad, `ControlScheme`) y, al girar la palma hacia la cara (como mirar el reloj) y sostenerlo, una tarjeta chica de pergamino con lo disponible en ese momento (`VrHandHelp`).
 En VR el rayo sale de la última mano que apretó grip o gatillo. Las manos se ven como el control y se esconden mientras llevan algo.
 | | Mapa de la torre a pantalla completa (apuntándolo, como cualquier superficie) / cerrarlo; con el cursor se tocan sus marcadores | Tab / Tab, V o Esc | — (en VR se lee apuntando con el rayo) |
 

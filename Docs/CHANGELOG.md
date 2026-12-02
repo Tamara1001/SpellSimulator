@@ -12,6 +12,13 @@ Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qu
 - Tests: `HandMotionTests`. Sin compilar/ejecutar en esta sesión (Unity abierto en otro checkout) ni probar en Quest.
 
 
+## 2026-12-02 — VR: la ayuda de la mano y el cartel de controles usan la estética de la HUD
+
+- Feedback de Tamara: los carteles no respetaban la estética, eran grandes y aparecían en mal momento.
+- `VrCard` (`UI/`): tarjeta de VR hecha con UI Toolkit y `SpellUI.uss` (pergamino, keycaps, Nunito) sobre una RenderTexture propia. La usan `VrHandHelp` y `VrControlsPanel` (que pasa de 1,7 m oscuro a 0,95 m de pergamino).
+- `VrHandHelp`: solo con el gesto de girar la palma a la cara, mirándola de cerca (≤ 0,6 m) durante 0,45 s; nunca con gatillo apretado, caminando, mano en movimiento o menú abierto; mano vacía = sin cartel; máximo 5 filas, 22 cm, y queda quieta al aparecer. Tests: `VrHandHelpTests`.
+- Propuesta de rediseño de controles (sin aprobar): [CONTROLES_VR_V2_PLAN](CONTROLES_VR_V2_PLAN.md).
+
 ## 2026-12-02 — Controles por dispositivo: iconos, hotbar según PC/VR/gamepad y ayuda en la mano (Quest 3)
 
 - Plan: [CONTROLES_VR_PLAN](CONTROLES_VR_PLAN.md). «Grip» pasa a **Agarre** (botón del dedo medio) y «Gatillo» (índice) en carteles de la torre, cartel de controles (`VrControlsPanel`) y ayuda; se explica en el primer cartel y en el pie del cartel completo.

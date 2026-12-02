@@ -1237,3 +1237,32 @@
     font-size: 14px;
     margin-right: 18px;
 }
+
+/* ------------------------------------------------------------ tarjetas flotantes de VR (VrCard): ayuda de la mano y controles */
+
+.vrcard-root {
+    justify-content: flex-end;
+    align-items: center;
+}
+.vrcard {
+    padding: 18px 22px 18px 22px;
+    background-image: url("Sprites/parchment.png");
+    -unity-slice-left: 18; -unity-slice-right: 18; -unity-slice-top: 18; -unity-slice-bottom: 18;
+    align-items: flex-start;
+    max-width: 100%;
+}
+.vrcard-title {
+    align-self: center;
+    color: var(--ink);
+    font-size: 30px;
+    -unity-font-style: bold;
+    margin-bottom: 8px;
+}
+.vrcard .hint { margin: 4px 0 4px 0; flex-shrink: 1; }
+.vrcard .hint-text { color: var(--ink); font-size: 22px; white-space: normal; flex-shrink: 1; }
+.vrcard .keycap { font-size: 19px; height: 32px; min-width: 32px; color: var(--ink); }
+.vrcard .keycap--round { border-radius: 16px; }
+.vrcard-columns { flex-direction: row; }
+.vrcard-text { color: var(--ink); font-size: 20px; white-space: normal; }
+.vrcard-column { width: 500px; margin: 0 8px 0 8px; }
+.vrcard-footer { align-self: center; -unity-text-align: middle-center; margin-top: 10px; }
