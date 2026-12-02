@@ -5,6 +5,13 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-02 — HUD del duelo y cartel de sala en UI Toolkit: se ven en VR (PVP-14)
+
+- `NetHud` deja IMGUI (`OnGUI`) y arma el cartel de sala y el HUD del duelo (ronda, marcador, vidas, tinta, cuenta atrás, resultado) como elementos UI Toolkit colgados del `UIDocument` de la HUD. Ese documento comparte el `PanelSettings` con `VrUiPanel`, así que en Quest salen en el panel flotante igual que el resto de la HUD. Textos rearmados solo al cambiar; barras actualizadas solo si cambian (sin allocations por frame).
+- `NetDuel.DrawHud` pasa a `GetHudState(ref HudState)` (solo datos).
+- Revisión VR (sin cambios de código): UI-01 ya está (en VR `FindViewTarget` no marca vista completa, así que no sale «Tab: Vista completa»); KI-054/KI-095 resueltos en código (HUD, menú y lector comparten `PanelSettings` y se muestran en `VrUiPanel`). Lo que falta es medirlo/verlo en Quest: ver KI-151.
+- EditMode 718/718; `HarnessPlaySmoke` no llegó a terminar (quedó en RUNNING, sin errores en consola); sin probar a mano ni en VR.
+
 ## 2026-12-01 — Partículas con arte pintado: primer flipbook (fuego)
 
 - `SpellParticle.shader`: opción `_UseTex` + `_MainTex` + `_FlipbookTiles` (columnas, filas). Con textura, la forma sale de la imagen (luminancia × alfa: sirve fondo negro o transparente) y el color sigue saliendo del gradiente del look; lo más claro se calienta hacia `_RimColor`. Sin textura todo queda como antes (formas procedurales).
