@@ -61,13 +61,18 @@ $secret = [Runtime.InteropServices.Marshal]::PtrToStringAuto([Runtime.InteropSer
 $toolArgs = @("upload-quest-build", "--app-id", $AppId, "--app-secret", $secret, "--apk", $Apk,
           "--channel", $Channel, "--notes", $Notes, "--age-group", "TEENS_AND_ADULTS", "--disable-progress-bar")
 if ($ValidateOnly) { $toolArgs += "--validate" }
-$out = & $Tool @args 2>&1
+# PowerShell 5.1: con "Stop", la salida de error de un .exe redirigida con 2>&1 corta el script; se baja solo para esta llamada.
+$ErrorActionPreference = "Continue"
+$out = & $Tool @toolArgs 2>&1
 $code = $LASTEXITCODE
+$ErrorActionPreference = "Stop"
 $secret = $null
 # La salida de la herramienta no incluye el secreto; igual se filtra por las dudas antes de guardarla.
 $clean = $out | ForEach-Object { "$_" } | Where-Object { $_ -notmatch "secret" }
 $clean | ForEach-Object { Write-Host $_ }
-$buildId = ($clean | Select-String -Pattern "Build ID: (\d+)" | Select-Object -First 1).Matches.Groups[1].Value
+$buildId = ""
+$match = $clean | Select-String -Pattern "Build ID: (\d+)" | Select-Object -First 1
+if ($match) { $buildId = $match.Matches[0].Groups[1].Value }
 if ($code -eq 0) {
     Write-Summary ("PASS " + ($(if ($ValidateOnly) { "validado" } else { "subido a $Channel build=$buildId" })))
     exit 0
