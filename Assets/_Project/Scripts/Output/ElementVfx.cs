@@ -20,6 +20,65 @@ namespace SpellSimulator.Output
             ParticleSystemVertexStream.Color, ParticleSystemVertexStream.UV,
         };
 
+        private static readonly int UseTexId = Shader.PropertyToID("_UseTex");
+        private static readonly int FlipbookTilesId = Shader.PropertyToID("_FlipbookTiles");
+
+        /// <summary>True si el material es SpellParticle con arte pintado (_UseTex = 1) en vez de forma procedural.</summary>
+        public static bool UsesTexture(Material material)
+            => material != null && material.HasProperty(UseTexId) && material.GetFloat(UseTexId) > 0.5f;
+
+        /// <summary>
+        /// Si el material usa arte pintado con varios cuadros (SpellParticle: _UseTex = 1 y _FlipbookTiles = columnas, filas),
+        /// enciende el Texture Sheet Animation para que cada particula recorra la grilla una vez en su vida; si no, lo apaga
+        /// (sin esto la particula mostraria la hoja entera). Llamar despues de asignar el material. Solo al crear: no aloca por frame.
+        /// </summary>
+        public static void ConfigureFlipbook(ParticleSystem ps, Material material)
+        {
+            var sheet = ps.textureSheetAnimation;
+            bool textured = material != null && material.HasProperty(UseTexId) && material.GetFloat(UseTexId) > 0.5f;
+            Vector4 tiles = textured && material.HasProperty(FlipbookTilesId) ? material.GetVector(FlipbookTilesId) : Vector4.one;
+            int cols = Mathf.Max(1, Mathf.RoundToInt(tiles.x));
+            int rows = Mathf.Max(1, Mathf.RoundToInt(tiles.y));
+            sheet.enabled = textured && cols * rows > 1;
+            if (!sheet.enabled) return;
+            sheet.mode = ParticleSystemAnimationMode.Grid;
+            sheet.numTilesX = cols;
+            sheet.numTilesY = rows;
+            sheet.animation = ParticleSystemAnimationType.WholeSheet;
+            sheet.timeMode = ParticleSystemAnimationTimeMode.Lifetime;
+            if (tiles.z > 0.5f)
+            {
+                // Atlas de variantes (_FlipbookTiles.z = 1): cada particula elige una celda al azar y la mantiene.
+                sheet.frameOverTime = new ParticleSystem.MinMaxCurve(0f);
+                sheet.startFrame = new ParticleSystem.MinMaxCurve(0f, cols * rows - 0.01f);
+            }
+            else
+            {
+                sheet.frameOverTime = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Linear(0f, 0f, 1f, 1f));
+                sheet.startFrame = 0f;
+            }
+            sheet.cycleCount = 1;
+            // Mezcla suave entre cuadros (SpellParticle._FrameBlend): el shader recibe el cuadro siguiente y cuanto mezclar.
+            if (material.HasProperty(FrameBlendId) && material.GetFloat(FrameBlendId) > 0.5f)
+                ps.GetComponent<ParticleSystemRenderer>().SetActiveVertexStreams(FrameBlendStreams);
+            // Shaders que disuelven por edad (SmokePuff, FireSheet): UV + numero estable al azar + edad en TEXCOORD0.
+            else if (material.HasProperty(AgeStreamsId) && material.GetFloat(AgeStreamsId) > 0.5f)
+                ps.GetComponent<ParticleSystemRenderer>().SetActiveVertexStreams(AgeStreams);
+        }
+
+        private static readonly int FrameBlendId = Shader.PropertyToID("_FrameBlend");
+        private static readonly int AgeStreamsId = Shader.PropertyToID("_AgeStreams");
+        private static readonly List<ParticleSystemVertexStream> AgeStreams = new List<ParticleSystemVertexStream>
+        {
+            ParticleSystemVertexStream.Position, ParticleSystemVertexStream.Color, ParticleSystemVertexStream.UV,
+            ParticleSystemVertexStream.StableRandomX, ParticleSystemVertexStream.AgePercent,
+        };
+        private static readonly List<ParticleSystemVertexStream> FrameBlendStreams = new List<ParticleSystemVertexStream>
+        {
+            ParticleSystemVertexStream.Position, ParticleSystemVertexStream.Color,
+            ParticleSystemVertexStream.UV, ParticleSystemVertexStream.UV2, ParticleSystemVertexStream.AnimBlend,
+        };
+
         private static Mesh cubeMesh;
         public static Mesh GetCubeMesh()
         {
@@ -84,6 +143,7 @@ namespace SpellSimulator.Output
 
             var renderer = ps.GetComponent<ParticleSystemRenderer>();
             renderer.sharedMaterial = look.material;
+            ConfigureFlipbook(ps, look.material);
             renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             renderer.receiveShadows = false;
             renderer.renderMode = ParticleSystemRenderMode.Billboard;
