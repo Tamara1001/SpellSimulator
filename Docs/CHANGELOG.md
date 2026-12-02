@@ -19,6 +19,11 @@ Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qu
 - Humo pintado: shader nuevo `SmokePuff.shader` (bocanada = celda al azar del atlas `vfx_smoke_puffs` [humo2]; se disuelve en jirones con la edad usando el ruido pintado `vfx_smoke_noise` [humo4]; toon de dos tonos) + `SpellSmokePuff.mat`. Lo usan la capa `FireSmoke` del hechizo (antes `SpellSmoke` procedural, que queda sin uso) y el campo nuevo `surfaceSmokeMaterial` (`BurnEffect.AddSmoke`: bocanadas que suben sobre el fuego quieto). `ElementVfx.ConfigureFlipbook` arma los streams UV + StableRandom + AgePercent cuando el material tiene `_AgeStreams`. `vfx_smoke_noise_bubbles` [humo5] importada como alternativa.
 - Por qué: el arte de partículas pasa a ser data (texturas), no código; guía de pedidos para el equipo de arte fuera del repo. EditMode 718/718.
 
+## 2026-12-01 — HUD y menú: lote de la auditoría que había quedado sin subir (UI2-01/02/03/04/10)
+
+- Textos del HUD y avisos a 16 px (la etiqueta de cartucho queda en 14 px); las pistas del HUD reutilizan sus elementos en vez de recrearlos; el menú se navega con el stick izquierdo (gamepad y mando VR) con repetición contenida; las motas se animan a 30 Hz y solo con el menú visible; el hover en VR usa la clase USS `vr-hover`.
+- Integrado sobre los 16 commits de Ale (hasta `f2ef97f`). EditMode 718/718; sin `HarnessPlaySmoke` y sin probar a mano ni en VR.
+
 ## 2026-11-29 — Lago y viento: que sus ejercicios se puedan hacer (KI-150, primera tanda)
 
 - **Lago:** la pizarra fija pasa a ser el caballete de siempre (movible, con slot y botón), que arranca **invertido** (`CanvasEasel.startReversed`, nuevo parámetro `reversed` de `CanvasDesigns.Easel`): se dibuja mirando al lago y el hechizo sale por detrás. Sin el marco viejo; cajas en la línea de tiro; cartel corregido («de espaldas al agua» estaba al revés).

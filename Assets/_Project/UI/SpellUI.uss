@@ -44,7 +44,7 @@
     background-image: url("Sprites/keycap.png");
     -unity-slice-left: 8; -unity-slice-right: 8; -unity-slice-top: 8; -unity-slice-bottom: 8;
     color: var(--ink);
-    font-size: 13px;
+    font-size: 16px;
     -unity-font-style: bold;
     -unity-text-align: middle-center;
     white-space: nowrap;
@@ -52,19 +52,23 @@
 }
 
 .keycap--small {
-    min-width: 20px;
-    height: 20px;
-    font-size: 11px;
-    padding: 0 5px 3px 5px;
+    min-width: 22px;
+    height: 22px;
+    font-size: 16px;
+    padding: 0 4px 2px 4px;
     margin: 0;
 }
 
 .keycap--hover {
     min-width: 30px;
     height: 30px;
-    font-size: 15px;
+    font-size: 16px;
     padding: 0 8px 3px 8px;
     margin: 0;
+}
+
+.vr-hover {
+    scale: 1.05 1.05;
 }
 
 .keycap--dark {
@@ -187,13 +191,13 @@
 
 .hint-text {
     color: var(--cream);
-    font-size: 13px;
+    font-size: 16px;
     white-space: nowrap;
 }
 
 .page-label {
     color: var(--gold);
-    font-size: 14px;
+    font-size: 16px;
     -unity-font-style: italic;
     margin-right: 6px;
     white-space: nowrap;
@@ -235,10 +239,10 @@
 
 .width-label {
     color: var(--gold-light);
-    font-size: 13px;
+    font-size: 16px;
     -unity-font-style: italic;
     margin-left: 6px;
-    min-width: 52px;
+    min-width: 60px;
 }
 
 /* Barra de tinta con gotita. */
@@ -278,16 +282,16 @@
 
 .ink-pct {
     color: var(--cream-dim);
-    font-size: 13px;
+    font-size: 16px;
     margin-left: 6px;
-    min-width: 78px;
+    min-width: 86px;
     white-space: nowrap;
 }
 
 /* Clase de tinta cargada en la pluma (InkKindInfo.Color: poderosa #D81B60, resistente #00A896). La normal conserva el
    violeta de la HUD (su azul oscuro no se leeria sobre la pista). Van ANTES de --low/--blink: el aviso de poca tinta manda. */
 .ink-kind {
-    font-size: 13px;
+    font-size: 16px;
     -unity-font-style: bold;
     margin-left: 6px;
     display: none;
@@ -447,8 +451,8 @@
 
 .slot-name {
     color: var(--cream);
-    font-size: 12px;
-    max-width: 76px;
+    font-size: 16px;
+    max-width: 84px;
     margin-top: 2px;
     -unity-text-align: upper-center;
     overflow: hidden;
@@ -456,7 +460,7 @@
     white-space: nowrap;
     -unity-text-outline-width: 0.2px;
     -unity-text-outline-color: rgba(0, 0, 0, 0.8);
-    height: 17px;
+    height: 20px;
 }
 
 .slot--active .slot-frame {
@@ -593,7 +597,7 @@
     position: absolute;
     right: -6px; bottom: -6px;
     padding: 0 5px 0 5px;
-    font-size: 13px;
+    font-size: 16px;
     -unity-font-style: bold;
     color: var(--gold-light);
     background-color: var(--violet-deep);
@@ -662,8 +666,8 @@
 /* Nombre corto de la clase activa (Poderosa / Resistente) bajo el slot; la normal no lleva etiqueta. */
 .cart-kind {
     position: absolute;
-    left: -14px; right: -14px; bottom: -13px;
-    font-size: 10px;
+    left: -14px; right: -14px; bottom: -15px;
+    font-size: 14px;
     -unity-font-style: bold;
     -unity-text-align: middle-center;
     white-space: nowrap;
@@ -826,7 +830,7 @@
 
 .notice-text {
     color: var(--ink);
-    font-size: 14px;
+    font-size: 16px;
     white-space: normal;
     flex-shrink: 1;
 }

@@ -80,12 +80,26 @@ namespace SpellSimulator.UI
         // Motas.
         private readonly VisualElement[] motes = new VisualElement[MoteCount];
         private readonly Vector4[] moteSeeds = new Vector4[MoteCount]; // x base (0..1), velocidad, fase, amplitud
+        private const float MoteUpdateInterval = 1f / 30f; // 30 Hz
+        private float lastMoteUpdate = -1f;
+
+        // Navegacion por stick.
+        private const float StickThreshold = 0.5f;
+        private const float StickRepeatDelay = 0.35f;
+        private const float StickRepeatRate = 0.18f;
+        private InputAction navStickAction;
+        private float nextStickMove;
+        private int lastStickSign;
 
         private void Awake()
         {
             Instance = this;
             document = GetComponent<UIDocument>();
             if (input == null) input = FindFirstObjectByType<PlayerInputReader>();
+            navStickAction = new InputAction("NavStick", InputActionType.Value, expectedControlType: "Vector2");
+            navStickAction.AddBinding("<Gamepad>/leftStick");
+            navStickAction.AddBinding("<XRController>{LeftHand}/thumbstick");
+            navStickAction.Enable();
         }
 
         private void OnEnable()
@@ -104,6 +118,7 @@ namespace SpellSimulator.UI
 
         private void OnDestroy()
         {
+            if (navStickAction != null) { navStickAction.Disable(); navStickAction.Dispose(); navStickAction = null; }
             if (Instance == this) Instance = null;
         }
 
@@ -429,7 +444,14 @@ namespace SpellSimulator.UI
             if (state == State.Menu || state == State.Credits || state == State.Net)
             {
                 HandleKeys();
-                AnimateMotes(now);
+            }
+            if (state == State.Menu && hideAt <= 0f && (menu != null && !menu.ClassListContains("mm--hidden")))
+            {
+                if (now - lastMoteUpdate >= MoteUpdateInterval)
+                {
+                    lastMoteUpdate = now;
+                    AnimateMotes(now);
+                }
             }
         }
 
@@ -451,6 +473,47 @@ namespace SpellSimulator.UI
             int move = 0;
             if ((k != null && (k.downArrowKey.wasPressedThisFrame || k.sKey.wasPressedThisFrame)) || (g != null && g.dpad.down.wasPressedThisFrame)) move = 1;
             else if ((k != null && (k.upArrowKey.wasPressedThisFrame || k.wKey.wasPressedThisFrame)) || (g != null && g.dpad.up.wasPressedThisFrame)) move = -1;
+
+            float stickY = 0f;
+            if (navStickAction != null) stickY = navStickAction.ReadValue<Vector2>().y;
+            else if (g != null) stickY = g.leftStick.y.ReadValue();
+
+            if (move == 0)
+            {
+                float now = Time.unscaledTime;
+                if (stickY < -StickThreshold)
+                {
+                    if (lastStickSign != 1)
+                    {
+                        move = 1;
+                        lastStickSign = 1;
+                        nextStickMove = now + StickRepeatDelay;
+                    }
+                    else if (now >= nextStickMove)
+                    {
+                        move = 1;
+                        nextStickMove = now + StickRepeatRate;
+                    }
+                }
+                else if (stickY > StickThreshold)
+                {
+                    if (lastStickSign != -1)
+                    {
+                        move = -1;
+                        lastStickSign = -1;
+                        nextStickMove = now + StickRepeatDelay;
+                    }
+                    else if (now >= nextStickMove)
+                    {
+                        move = -1;
+                        nextStickMove = now + StickRepeatRate;
+                    }
+                }
+                else if (Mathf.Abs(stickY) < 0.2f)
+                {
+                    lastStickSign = 0;
+                }
+            }
 
             if (state == State.Credits)
             {

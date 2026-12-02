@@ -174,19 +174,23 @@ namespace SpellSimulator.Player
             return null;
         }
 
+        private const string HoverClass = "vr-hover";
+
         private void SetHover(VisualElement target)
         {
             if (hovered == target) return;
             ClearHover();
             hovered = target;
-            if (hovered != null) hovered.style.scale = new StyleScale(new Scale(new Vector3(1.05f, 1.05f, 1f)));
+            if (hovered != null) hovered.AddToClassList(HoverClass);
         }
 
         private void ClearHover()
         {
             if (hovered == null) return;
-            hovered.style.scale = StyleKeyword.Null;
+            hovered.RemoveFromClassList(HoverClass);
             hovered = null;
         }
+
+        private void OnDisable() => ClearHover();
     }
 }
