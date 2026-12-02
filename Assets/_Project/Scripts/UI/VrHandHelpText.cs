@@ -1,54 +1,56 @@
-using System.Text;
+using System.Collections.Generic;
 
 namespace SpellSimulator.UI
 {
     /// <summary>
-    /// Texto de la ayuda que se ve al mirar una mano en VR (logica pura). Primero lo que se puede hacer AHORA con esa mano (la
-    /// herramienta equipada o lo agarrado), despues lo que siempre sirve en esa mano. Devuelve texto enriquecido de TMP.
-    /// Solo se arma cuando cambia el estado, nunca por frame.
+    /// Contenido y condiciones de la ayuda que se ve al mirar una mano en VR (logica pura). Solo lo que se puede hacer AHORA con
+    /// esa mano (herramienta equipada o lo agarrado); con la mano vacia no hay cartel (la lista completa esta en el cartel de
+    /// controles). El contenido se arma al cambiar el estado, nunca por frame.
     /// </summary>
     public static class VrHandHelpText
     {
-        private const string LeftFixed =
-            "[Stick] caminar\n[Clic stick] agacharse\n[Y] cambiar tinta\n[Menú] grimorio";
-        private const string RightFixed =
-            "[Stick a los lados] girar\n[Stick arriba/abajo] tamaño de la goma\n[A] deshacer\n[B] otro objeto";
+        public const int MaxRows = 5;
+        /// <summary>Palma girada hacia la cara (coseno): para mostrar / para seguir mostrando.</summary>
+        public const float ShowPalm = 0.6f, HidePalm = 0.35f;
+        /// <summary>Mano en el centro de la mirada (coseno): para mostrar / para seguir mostrando.</summary>
+        public const float ShowGaze = 0.9f, HideGaze = 0.8f;
+        public const float MaxDistance = 0.6f;
+        /// <summary>Segundos sosteniendo el gesto antes de que aparezca.</summary>
+        public const float Dwell = 0.45f;
 
-        /// <param name="right">Mano que se mira.</param>
+        /// <summary>
+        /// Gesto de «mirar el reloj»: palma girada hacia la cara, mano mirada y cerca, y el jugador sin hacer otra cosa
+        /// (<paramref name="busy"/>: gatillo apretado, caminando, mano en movimiento o menu abierto).
+        /// </summary>
+        public static bool Wants(bool shown, float palmDot, float gazeDot, float distance, bool busy)
+        {
+            if (busy || distance > MaxDistance) return false;
+            return palmDot >= (shown ? HidePalm : ShowPalm) && gazeDot >= (shown ? HideGaze : ShowGaze);
+        }
+
         /// <param name="mainHints">Pistas (IHudInfo.HudHints) de la herramienta equipada, o null.</param>
         /// <param name="mainIsThisHand">La herramienta equipada esta en esta mano.</param>
         /// <param name="mainUsesInk">La herramienta gasta tinta (pluma).</param>
         /// <param name="holding">Esta mano lleva algo agarrado (no herramienta).</param>
         /// <param name="holdingPageable">Lo agarrado tiene paginas.</param>
-        public static string Compose(bool right, string mainHints, bool mainIsThisHand, bool mainUsesInk, bool holding, bool holdingPageable)
+        public static List<HudText.Hint> Compose(string mainHints, bool mainIsThisHand, bool mainUsesInk, bool holding,
+            bool holdingPageable, List<HudText.Hint> into = null)
         {
-            var sb = new StringBuilder(256);
-            sb.Append("<b>").Append(right ? "MANO DERECHA" : "MANO IZQUIERDA").Append("</b>\n");
-            bool context = false;
+            into ??= new List<HudText.Hint>(MaxRows);
+            into.Clear();
             if (mainIsThisHand && !string.IsNullOrEmpty(mainHints))
             {
-                var parsed = HudText.ParseHints(ControlScheme.ConvertHints(mainHints, ControlDevice.Vr));
-                for (int i = 0; i < parsed.Count; i++) AppendLine(sb, parsed[i]);
-                if (mainUsesInk) sb.Append("Mojá la punta en un [tintero]: recarga\n");
-                context = true;
+                HudText.ParseHints(ControlScheme.ConvertHints(mainHints, ControlDevice.Vr), into);
+                if (mainUsesInk) into.Insert(0, new HudText.Hint("Tintero", "Mojá la punta para recargar"));
             }
             else if (holding)
             {
-                sb.Append("Soltá el [Agarre] casi quieto: queda en el aire\n");
-                sb.Append("Soltalo moviendo la mano: lo lanzás\n");
-                sb.Append("Girá la mano: lo rotás\n");
-                if (holdingPageable) sb.Append("[Stick a los lados] pasar página\n");
-                context = true;
+                into.Add(new HudText.Hint("Agarre", "Soltar quieto: queda en el aire"));
+                into.Add(new HudText.Hint("Agarre", "Soltar moviendo: lanzar"));
+                if (holdingPageable) into.Add(new HudText.Hint("Stick a los lados", "Pasar página"));
             }
-            if (context) sb.Append("— siempre —\n");
-            sb.Append(right ? RightFixed : LeftFixed);
-            return ControlScheme.ToRich(sb.ToString());
-        }
-
-        private static void AppendLine(StringBuilder sb, HudText.Hint h)
-        {
-            if (h.Key.Length > 0) sb.Append('[').Append(h.Key).Append("] ");
-            sb.Append(h.Action).Append('\n');
+            if (into.Count > MaxRows) into.RemoveRange(MaxRows, into.Count - MaxRows);
+            return into;
         }
     }
 }

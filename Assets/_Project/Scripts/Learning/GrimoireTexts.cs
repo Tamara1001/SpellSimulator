@@ -145,10 +145,10 @@ namespace SpellSimulator.Learning
                 Row("Gatillo", "dibuja (mano de la herramienta)", 44) +
                 Row("Agarre", "mantener, o un toque lo deja pegado", 44) +
                 Row("Soltar", "rápido: arroja; quieto: flota", 44) +
-                Row("A / X", "deshace (la otra: salta)", 44) +
+                Row("A / X", "A: salta; X: deshace", 44) +
                 Row("B", "toque: slot (fija el grimorio si abre); arroja", 44) +
-                Row("Stick der.", "lados: gira/página; arriba-abajo: tamaño de la goma", 44) +
-                Row("Clic stick", "izq.: agacharse (mantener: controles); der.: menú", 44) +
+                Row("Stick der.", "lados: gira/página; abajo: agacharse; arriba: goma", 44) +
+                Row("Clic stick", "izq. (mantener): controles; der.: menú", 44) +
                 Row("Y", "cambia la tinta; mantener: reinicia", 44)),
         };
 

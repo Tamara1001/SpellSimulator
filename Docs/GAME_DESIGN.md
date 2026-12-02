@@ -203,13 +203,13 @@ Esquema (ADR-032/033). Se repasa en el grimorio (Tab → Controles).
 | Grupo | Acción | PC | VR |
 |---|---|---|---|
 | Moverse | Caminar / mirar | WASD + mouse | Stick izquierdo + cabeza |
-| | Correr / agacharse (mantener) / tumbarse (alterna) | Shift / C o Ctrl / Z | — (no se corre en VR) / click del stick izquierdo (toque = alterna; mantener 0,8 s = cartel de controles; 2,5 s = recalibrar altura) / — |
-| | Saltar / zoom (mantener) | Espacio / X | A o X de la mano que NO lleva la herramienta / — |
+| | Correr / agacharse (mantener) / tumbarse (alterna) | Shift / C o Ctrl / Z | — (no se corre en VR) / stick derecho abajo (alterna; arriba o A: levantarse). Clic del stick izquierdo mantenido 0,8 s = cartel de controles; 2,5 s = recalibrar altura / — |
+| | Saltar / zoom (mantener) | Espacio / X | A (control derecho) / — |
 | **Mano principal** (barra de 3 slots) | Elegir slot | 1, 2, 3 | — |
 | | Equipar una herramienta o estampa del mundo | E (va al primer slot libre) | Grip de **cualquier mano** (esa pasa a ser la principal) |
 | | Elegir slot | 1, 2, 3 | B (toque): slot siguiente |
-| | Usar / deshacer | Clic izquierdo / clic derecho | Gatillo / A (o X) de la mano de la herramienta |
-| | Cambiar el tamaño de la goma | Rueda del mouse (sin nada agarrado) | Stick derecho arriba / abajo |
+| | Usar / deshacer | Clic izquierdo / clic derecho | Gatillo / X (control izquierdo) |
+| | Cambiar el tamaño de la goma | Rueda del mouse (sin nada agarrado) | Stick derecho arriba (recorre los tamaños) |
 | | Recargar tinta / cambiar la tinta activa (cinturón) / arrojar | R / V / Q | Mojar en un tintero / Y (toque) / B mantenido 0,6 s |
 | **Mano secundaria** (lo agarrado con E se arrastra) | Agarrar / dejar en el aire | E / E otra vez | Grip de cualquier mano: mantenerlo, o un toque corto lo deja «pegado» (otro apretón lo suelta) / soltarlo casi quieto (< 0,8 m/s) |
 | | Acercar o alejar (cuaderno: pasar de página) | Rueda | — (cuaderno: golpe del stick derecho a los costados) |
@@ -217,14 +217,14 @@ Esquema (ADR-032/033). Se repasa en el grimorio (Tab → Controles).
 | | Dar vuelta la hoja (sale de la vista completa) / lienzo a pantalla | F / Tab | — / — |
 | | Menú principal (interfaz de PC en un panel flotante; rayo + gatillo) | Esc / grimorio | Click del stick derecho |
 | | Arrojar (ya no hay «soltar») | Q | Soltar el grip con la mano en movimiento (≥ 2 m/s) |
-| Moverse (VR) | Girar la vista | Mouse | Stick derecho a los costados: giro a saltos de 45° |
+| Moverse (VR) | Girar la vista | Mouse | Stick derecho a los costados: giro a saltos de 45° (por defecto) o suave (grimorio → Opciones → Giro) |
 | Menú | Grimorio en la mano (T: si quedó lejos, vuelve a tu vista) y menú | T / Esc | Botón de menú izquierdo |
 | | Fijar el grimorio a la vista (pantalla completa) | B (o Esc) | B (toque, con el grimorio abierto) |
 | | Pasar páginas del grimorio y de los libros | Z / X, flechas, cruceta | Stick derecho a los lados |
 | | Botones del grimorio | Apuntar + clic izquierdo | Apuntar + gatillo |
 | | Panel de depuración / reiniciar el mundo | F3 / Retroceso | — / Y mantenido 1,5 s |
 
-**Nombres en VR:** *Agarre* (botón del dedo medio, antes «grip»), *Gatillo* (índice), A/B/X/Y y *Stick*. La HUD y los carteles muestran los controles del dispositivo en uso (PC, VR o gamepad, `ControlScheme`) y, al mirar una mano, un cartelito con lo disponible en ese momento (`VrHandHelp`).
+**Nombres en VR:** *Agarre* (botón del dedo medio, antes «grip»), *Gatillo* (índice), A/B/X/Y y *Stick*. La HUD y los carteles muestran los controles del dispositivo en uso (PC, VR o gamepad, `ControlScheme`) y, al girar la palma hacia la cara (como mirar el reloj) y sostenerlo, una tarjeta chica de pergamino con lo disponible en ese momento (`VrHandHelp`).
 En VR el rayo sale de la última mano que apretó grip o gatillo. Las manos se ven como el control y se esconden mientras llevan algo.
 | | Mapa de la torre a pantalla completa (apuntándolo, como cualquier superficie) / cerrarlo; con el cursor se tocan sus marcadores | Tab / Tab, V o Esc | — (en VR se lee apuntando con el rayo) |
 

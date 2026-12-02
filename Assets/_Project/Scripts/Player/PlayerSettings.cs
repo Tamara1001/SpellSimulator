@@ -12,6 +12,7 @@ namespace SpellSimulator.Player
         private const string MainHandKey = "mainHandRight";
         private const string SensitivityKey = "lookSensitivity";
         private const string InvertYKey = "invertY";
+        private const string SmoothTurnKey = "vrSmoothTurn";
 
         /// <summary>Cualquier opcion cambio (el interactor y la HUD lo escuchan).</summary>
         public static event Action Changed;
@@ -19,6 +20,23 @@ namespace SpellSimulator.Player
         private static int mainHandRight = -1;
         private static float sensitivity = -1f;
         private static int invertY = -1;
+        private static int smoothTurn = -1;
+
+        /// <summary>[VR] True = giro suave con el stick derecho; false (por defecto) = giro a saltos de 45 grados.</summary>
+        public static bool VrSmoothTurn
+        {
+            get
+            {
+                if (smoothTurn < 0) smoothTurn = PlayerPrefs.GetInt(SmoothTurnKey, 0);
+                return smoothTurn == 1;
+            }
+            set
+            {
+                smoothTurn = value ? 1 : 0;
+                PlayerPrefs.SetInt(SmoothTurnKey, smoothTurn);
+                Changed?.Invoke();
+            }
+        }
 
         /// <summary>True si la mano principal es la derecha (por defecto).</summary>
         public static bool MainHandRight

@@ -79,7 +79,7 @@ namespace SpellSimulator.Player
         private const float VrFlickOn = 0.75f;
         private const float VrFlickOff = 0.4f;
 
-        /// <summary>[VR] True si la mano principal es la derecha: su gatillo usa la herramienta y su A/X deshace. Lo fija el interactor.</summary>
+        /// <summary>[VR] True si la mano principal es la derecha: su gatillo usa la herramienta. Lo fija el interactor.</summary>
         public bool VrMainRight { get; set; } = true;
         /// <summary>[VR] Grip de cada mano: se apreta este frame / se suelta este frame / esta apretado.</summary>
         public bool VrGripDownLeft { get; private set; }
@@ -201,7 +201,7 @@ namespace SpellSimulator.Player
             secondaryUseToolAction = new InputAction("SecondaryUseTool", InputActionType.Button);
             secondaryUseToolAction.AddBinding("<Mouse>/rightButton");
             secondaryUseToolAction.AddBinding("<Gamepad>/buttonEast");
-            // VR: A (derecha) o X (izquierda) de la mano principal se suma a IsSecondaryUsingTool en Update (deshacer).
+            // VR: X (control izquierdo) se suma a IsSecondaryUsingTool en ReadVr (deshacer); A (derecho) salta.
 
             // Recargar tinta
             reloadAction = new InputAction("Reload", InputActionType.Button);
@@ -269,7 +269,7 @@ namespace SpellSimulator.Player
             runAction = new InputAction("Run", InputActionType.Button);
             runAction.AddBinding("<Keyboard>/leftShift");
             runAction.AddBinding("<Gamepad>/leftStickPress");
-            // VR: sin correr (mas comodo); el click del stick izquierdo alterna agacharse (crouchToggleAction).
+            // VR: sin correr (mas comodo); agacharse es el stick derecho hacia abajo (alterna).
 
             crouchAction = new InputAction("Crouch", InputActionType.Button);
             crouchAction.AddBinding("<Keyboard>/leftCtrl");
@@ -444,7 +444,7 @@ namespace SpellSimulator.Player
 
         /// <summary>
         /// [VR] Lee los controles Touch y los suma a las acciones de siempre: grip de cualquier mano = interactuar, gatillo de la mano
-        /// principal = usar, A/X de la mano principal = deshacer, Y (toque) = cambiar tinta, Y (mantener) = reiniciar, stick derecho
+        /// principal = usar, A = saltar, X = deshacer, stick derecho abajo = agacharse, Y (toque) = cambiar tinta, Y (mantener) = reiniciar, stick derecho
         /// (golpe) = girar / pasar pagina / cambiar de slot. Sin control conectado todo da cero y no cambia nada de PC.
         /// </summary>
         private void ReadVr()
@@ -479,9 +479,14 @@ namespace SpellSimulator.Player
                 yDownAt = -1f;
             }
 
-            // Salto: A o X de la mano que NO lleva la herramienta (la otra deshace). Agacharse: click del stick izquierdo (alterna).
-            if (VrMainRight ? primaryLeftAction.WasPressedThisFrame() : primaryRightAction.WasPressedThisFrame()) IsJumping = true;
-            // Clic del stick izquierdo: toque corto = agacharse (al soltar); mantener 0,8 s = cartel de controles; seguir hasta 2,5 s = recalibrar altura.
+            // A (derecha) salta siempre (agachado: se levanta); X (izquierda) deshace. No dependen de la mano de la herramienta.
+            if (primaryRightAction.WasPressedThisFrame())
+            {
+                if (vrCrouchLatched) SetVrCrouch(false);
+                else IsJumping = true;
+            }
+            if (primaryLeftAction.WasPressedThisFrame()) IsSecondaryUsingTool = true;
+            // Clic del stick izquierdo: mantener 0,8 s = cartel de controles; seguir hasta 2,5 s = recalibrar altura.
             VrControlsToggle = false;
             VrRecalibrate = false;
             if (crouchToggleAction.WasPressedThisFrame()) { crouchDownAt = Time.unscaledTime; crouchHoldStage = 0; }
@@ -491,16 +496,7 @@ namespace SpellSimulator.Player
                 if (crouchHoldStage == 0 && heldFor >= VrHoldControlsSeconds) { crouchHoldStage = 1; VrControlsToggle = true; }
                 else if (crouchHoldStage == 1 && heldFor >= VrHoldCalibrateSeconds) { crouchHoldStage = 2; VrRecalibrate = true; }
             }
-            if (crouchToggleAction.WasReleasedThisFrame())
-            {
-                if (crouchHoldStage == 0 && crouchDownAt >= 0f)
-                {
-                    vrCrouchLatched = !vrCrouchLatched;
-                    Hud.Notify("vrcrouch", vrCrouchLatched ? "Agachado (toca el stick izq. para levantarte)" : "De pie", 2f);
-                }
-                crouchDownAt = -1f;
-            }
-            if (vrCrouchLatched) IsCrouching = true;
+            if (crouchToggleAction.WasReleasedThisFrame()) crouchDownAt = -1f;
 
             // B: toque = slot siguiente (o alternar modo fijo si el grimorio está abierto, LIB-10), mantener = arrojar la herramienta.
             VrSlotDelta = 0;
@@ -532,9 +528,25 @@ namespace SpellSimulator.Player
             {
                 stickArmed = false;
                 if (Mathf.Abs(stick.x) > Mathf.Abs(stick.y)) VrFlickX = stick.x > 0f ? 1 : -1;
-                else VrWidthDelta = stick.y > 0f ? 1 : -1;
+                else if (Gate == InputGate.Full)
+                {
+                    // Abajo: agacharse / levantarse. Arriba: levantarse, o (de pie) siguiente tamaño de la goma.
+                    if (stick.y < 0f) { if (!VrStickVerticalBusy) SetVrCrouch(!vrCrouchLatched); }
+                    else if (vrCrouchLatched) { if (!VrStickVerticalBusy) SetVrCrouch(false); }
+                    else VrWidthDelta = 1;
+                }
             }
+            if (vrCrouchLatched) IsCrouching = true;
         }
+
+        private void SetVrCrouch(bool crouched)
+        {
+            vrCrouchLatched = crouched;
+            Hud.Notify("vrcrouch", crouched ? "Agachado (stick der. abajo o A para levantarte)" : "De pie", 2f);
+        }
+
+        /// <summary>[VR] El stick derecho vertical esta acercando o alejando algo: no agacha. Lo fija el interactor.</summary>
+        public bool VrStickVerticalBusy { get; set; }
 
         private void ClearVrFrame()
         {
