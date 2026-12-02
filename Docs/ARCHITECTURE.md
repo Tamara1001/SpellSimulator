@@ -70,6 +70,7 @@ Dependencias (sin ciclos): `Core` ← `Parsing` ← `Compiler` → `Recognition`
 - `SpellIR.plan` (SpellPlan) y `SpellIR.sealRadius` (m, lo completa `SpellCaster`).
 - `DrawingCanvas.Redraw()` repinta desde `Session` (**no** la borra); `Clear()` borra todo.
 - `PlatformDetector.IsVR` / `IsLookCaptured` — único lugar con lógica de plataforma.
+- `PlayerInteractor.InitVr` monta `VrArmsRig` bajo el rig local de VR. La pareja de brazos usa la cabeza y los mandos para colocar hombros, codos y muñecas. La pose abierta y la cerrada vienen del clip `VR_Grip_Reference`. `VrGripPose` estima el primer contacto por dedo muestreando cada falange con esferas y vuelve a medir a 10 Hz mientras lleva el objeto. `VrGripShape` lee las medidas de los colliders aunque la herramienta los desactive. Las mallas no convexas o desactivadas usan su caja local. El flujo de agarre sigue en `PlayerInteractor` y `ObjectMover`.
 
 ## De la tinta al mundo (M3)
 

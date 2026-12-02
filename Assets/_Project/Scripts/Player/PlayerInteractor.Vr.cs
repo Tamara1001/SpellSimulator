@@ -46,6 +46,16 @@ namespace SpellSimulator.Player
         public bool IsHandOccupied(bool right) =>
             (inventory.HeldMain != null && vrMainRight == right) || (inventory.HandSecondary != null && secondaryRight == right);
 
+        // El visual lee el estado del agarre, incluso cuando un toque corto lo deja pegado sin apretar el grip.
+        internal void GetVrGripVisual(bool right, out GameObject item, out bool remote, out bool grip)
+        {
+            grip = inputReader.VrGripHeld(right);
+            remote = IsDragging && secondaryRight == right;
+            item = vrMainRight == right ? inventory.HeldMain : null;
+            if (item == null && secondaryRight == right) item = inventory.HandSecondary;
+            if (item != null) remote = false;
+        }
+
         /// <summary>[VR] True si lo agarrado en la mano tiene paginas (el golpe del stick las pasa en vez de girar).</summary>
         public bool HoldsPageable
         {
@@ -66,6 +76,7 @@ namespace SpellSimulator.Player
             rayRight = vrMainRight;
             if (vrLeftController != null) vrPointerLineL = CreatePointer(vrLeftController.gameObject);
             if (vrPointerLineL != null) vrPointerLineL.enabled = false;
+            VrArmsRig.Mount(this, vrLeftController, vrRightController);
             // La interfaz de PC (HUD y menu) no se ve en el visor: se dibuja en un panel flotante (clic del stick derecho = menu).
             gameObject.AddComponent<VrUiPanel>().Init(this, inputReader);
             // Cartel con todos los controles de VR (al empezar y manteniendo el clic del stick izquierdo).

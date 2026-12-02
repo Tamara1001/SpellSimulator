@@ -8,6 +8,9 @@ Al resolver uno, no lo borres: marcalo resuelto y explicá cómo.
 
 ## Abiertos
 
+### KI-151
+🟡 `abierto` — **Calibración de brazos VR pendiente en Quest.** Revisar el desplazamiento entre muñeca y mando, la estimación del hombro al mirar de costado y el contacto de los dedos con lápices, lienzos finos y objetos irregulares. Las mallas no convexas o desactivadas se aproximan por su caja local. La pose depende del punto de sujeción de cada objeto.
+
 ### KI-150
 🔴 `abierto` — **Ejercicios de los carteles que no salen** (medido con `HarnessTutorials`, 2026-11-28; la variante «anillo con hueco» no cuenta: por canon no se lanza). De 10 variantes:
 tierra roca 6, muro 7, lanzar 4, levitar 0, romper muro 0; lago columna 0, dispersión 0; fuego anillo 7, columna 5, dispersión 6; viento (los 5) 0; torre tela 6, pestillo 4, contrapeso 8, piedra 7.

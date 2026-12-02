@@ -224,8 +224,9 @@ Esquema (ADR-032/033). Se repasa en el grimorio (Tab → Controles).
 | | Botones del grimorio | Apuntar + clic izquierdo | Apuntar + gatillo |
 | | Panel de depuración / reiniciar el mundo | F3 / Retroceso | — / Y mantenido 1,5 s |
 
-En VR el rayo sale de la última mano que apretó grip o gatillo. Las manos se ven como el control y se esconden mientras llevan algo.
 | | Mapa de la torre a pantalla completa (apuntándolo, como cualquier superficie) / cerrarlo; con el cursor se tocan sus marcadores | Tab / Tab, V o Esc | — (en VR se lee apuntando con el rayo) |
+
+En VR el rayo sale de la última mano que apretó grip o gatillo. Se ven los brazos y las manos. Al sostener un objeto cercano, cada dedo se cierra según el contacto con el objeto. Si el objeto se mueve a distancia, la mano adopta una pose de agarre. Al soltar, los dedos vuelven a abrirse cuando se libera el grip.
 
 **Inventario:** la mano principal (derecha por defecto; se cambia en Opciones) tiene 3 slots (lápiz, goma, estampas, tinta...) y la
 secundaria uno solo: lo que se agarra con E (lienzo, caja, el grimorio) y se arrastra por el mundo, siempre visible en la barra.
