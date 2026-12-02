@@ -12,7 +12,13 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 529f1c204d33a9148985493bbf421480, type: 3}
   m_Name: FireSmoke
   m_EditorClassIdentifier: SpellSimulator.Runtime::SpellSimulator.Output.ElementLook
-  material: {fileID: 2100000, guid: 344b9efa7bfc6744b8b853eebe3d481f, type: 2}
+  material: {fileID: 2100000, guid: 3840e8fd644668f439ad0ded79f0667d, type: 2}
+  surfaceMaterial: {fileID: 0}
+  surfaceBodyMaterial: {fileID: 0}
+  surfaceBaseMaterial: {fileID: 0}
+  surfaceGlowMaterial: {fileID: 0}
+  surfaceEmberMaterial: {fileID: 0}
+  surfaceSmokeMaterial: {fileID: 0}
   color:
     serializedVersion: 2
     key0: {r: 0.34, g: 0.26, b: 0.22, a: 0}

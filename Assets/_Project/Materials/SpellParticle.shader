@@ -3,10 +3,30 @@
 // _Shape: 0 disco suave, 1 gota (borde claro y brillo), 2 bocanada toon (polvo: arriba clara, borde nitido), 3 hoja,
 // 4 cinta (estelas Trails: u a lo largo, v a lo ancho), 5 llama (lengua con ruido que se erosiona al envejecer: el alfa
 // del color a lo largo de la vida es la edad), 6 humo (bocanada irregular blanda), 7 rizo de aire (arco en C que gira). Rama por uniforme: un solo shader para todos los looks.
+// _UseTex = 1: la forma sale de _MainTex (arte pintado, blanco/gris sobre negro o transparente) en vez de la forma procedural;
+// si es un flipbook, _FlipbookTiles = (columnas, filas) y ElementVfx.ConfigureFlipbook arma el Texture Sheet Animation.
+// _TexAlpha = 1: la silueta es el alfa de la imagen (fondo transparente) y el gris solo sombrea; 0: la luminancia (fondo negro).
+// _VerticalTint = 1: el color sale del material y del gradiente del look solo se usa el alfa (fuego anime): el gris oscuro del
+// dibujo es el borde (_EdgeColor), el medio el cuerpo (_BaseColor), lo blanco el nucleo (_RimColor), y arriba de cada cuadro
+// se vira a rojo vivo (_TopColor). _AlphaCut recorta el halo suave para un borde nitido. Con textura, el modo alfa tambien
+// multiplica por _Intensity (>1 = brilla con el bloom).
 Shader "SpellSimulator/SpellParticle"
 {
     Properties
     {
+        [Toggle] _UseTex ("Use Texture", Float) = 0
+        _MainTex ("Texture / Flipbook", 2D) = "white" {}
+        _FlipbookTiles ("Flipbook Tiles (cols, rows)", Vector) = (1, 1, 0, 0)
+        [Toggle] _TexAlpha ("Silhouette From Alpha", Float) = 0
+        [Toggle] _VerticalTint ("Vertical Tint (material colors)", Float) = 0
+        _BaseColor ("Body Color", Color) = (1, 0.82, 0.3, 1)
+        _EdgeColor ("Edge Color (dark relief)", Color) = (1, 0.5, 0.1, 1)
+        _TopColor ("Top Color (tips)", Color) = (1, 0.22, 0.06, 1)
+        _TopStart ("Top Start (0-1 of frame)", Range(0, 1)) = 0.6
+        _AlphaCut ("Alpha Cut (sharp edge)", Range(0, 0.9)) = 0
+        _MaskGain ("Mask Gain (fondo negro: gris -> solido)", Range(1, 4)) = 1
+        [Toggle] _FrameBlend ("Flipbook Frame Blending", Float) = 0
+        _TexWobble ("Texture Wobble", Range(0, 0.1)) = 0
         [Toggle] _Additive ("Additive", Float) = 1
         _Softness ("Softness", Range(0.01, 1)) = 0.6
         _Intensity ("Intensity", Range(0, 8)) = 1.5
@@ -36,13 +56,32 @@ Shader "SpellSimulator/SpellParticle"
                 float _Intensity;
                 float _Shape;
                 float4 _RimColor;
+                float _UseTex;
+                float4 _FlipbookTiles;
+                float4 _MainTex_ST;
+                float _TexAlpha;
+                float _VerticalTint;
+                float4 _BaseColor;
+                float4 _EdgeColor;
+                float4 _TopColor;
+                float _TopStart;
+                float _AlphaCut;
+                float _MaskGain;
+                float _FrameBlend;
+                float _TexWobble;
             CBUFFER_END
+
+            TEXTURE2D(_MainTex);
+            SAMPLER(sampler_MainTex);
 
             struct Attributes
             {
                 float4 positionOS : POSITION;
                 float4 color : COLOR;
-                float2 uv : TEXCOORD0;
+                // xy = uv del cuadro; zw = uv del cuadro siguiente y blend = mezcla (Custom Vertex Streams UV2 + AnimBlend,
+                // solo si _FrameBlend; sin esos streams zw/blend quedan en 0 y no se usan).
+                float4 uv : TEXCOORD0;
+                float blend : TEXCOORD1;
                 UNITY_VERTEX_INPUT_INSTANCE_ID
             };
 
@@ -50,7 +89,8 @@ Shader "SpellSimulator/SpellParticle"
             {
                 float4 positionCS : SV_POSITION;
                 float4 color : COLOR;
-                float2 uv : TEXCOORD0;
+                float4 uv : TEXCOORD0;
+                float blend : TEXCOORD1;
                 UNITY_VERTEX_OUTPUT_STEREO
             };
 
@@ -86,17 +126,52 @@ Shader "SpellSimulator/SpellParticle"
                 output.positionCS = TransformObjectToHClip(input.positionOS.xyz);
                 output.color = input.color;
                 output.uv = input.uv;
+                output.blend = input.blend;
                 return output;
             }
 
             float4 frag(Varyings input) : SV_Target
             {
-                float2 p = input.uv * 2.0 - 1.0;
+                float2 uv0 = input.uv.xy;
+                float2 p = uv0 * 2.0 - 1.0;
                 float d = length(p);
                 float mask = saturate((1.0 - d) / _Softness);
                 mask *= mask;
                 float4 c = input.color;
-                if (_Shape > 0.5)
+                if (_UseTex > 0.5)
+                {
+                    // Arte pintado: la luminancia (fondo negro) o el alfa (fondo transparente) da la forma; el color lo pone
+                    // el gradiente del look. Las zonas mas claras se calientan hacia _RimColor (nucleo brillante).
+                    float2 tiles = max(_FlipbookTiles.xy, float2(1.0, 1.0));
+                    float2 off = 0;
+                    if (_TexWobble > 0.0)
+                    {
+                        // Ondulacion suave dentro del cuadro (mas arriba que abajo): el dibujo "respira" entre cuadros.
+                        float2 local = frac(uv0 * tiles);
+                        float w = Fbm(local * 3.0 + float2(0.0, -_Time.y * 1.6));
+                        float w2 = Fbm(local * 3.0 + float2(4.1, -_Time.y * 1.3));
+                        off = float2(w - 0.5, (w2 - 0.5) * 0.5) * _TexWobble * local.y / tiles;
+                    }
+                    float4 t = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, uv0 + off);
+                    if (_FrameBlend > 0.5)
+                        t = lerp(t, SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, input.uv.zw + off), saturate(input.blend));
+                    float lum = max(t.r, max(t.g, t.b));
+                    mask = _TexAlpha > 0.5 ? t.a : saturate(lum * _MaskGain) * t.a;
+                    mask = saturate((mask - _AlphaCut) / max(1.0 - _AlphaCut, 0.001));
+                    if (_VerticalTint > 0.5)
+                    {
+                        // Rampa por el gris del dibujo: borde naranja -> cuerpo amarillo -> nucleo casi blanco.
+                        float3 col = lerp(_EdgeColor.rgb, _BaseColor.rgb, smoothstep(0.35, 0.75, lum));
+                        col = lerp(col, _RimColor.rgb, smoothstep(0.86, 1.0, lum));
+                        // Altura dentro del cuadro del flipbook (0 abajo, 1 arriba): rojo vivo solo en las puntas (no en el nucleo).
+                        float v = frac(uv0.y * tiles.y);
+                        col = lerp(col, _TopColor.rgb, smoothstep(_TopStart, 1.0, v) * (1.0 - smoothstep(0.86, 1.0, lum)));
+                        c.rgb = col;
+                    }
+                    else
+                        c.rgb = lerp(c.rgb, _RimColor.rgb, smoothstep(0.8, 1.0, lum) * 0.6);
+                }
+                else if (_Shape > 0.5)
                 {
                     if (_Shape < 1.5)
                     {
@@ -126,8 +201,8 @@ Shader "SpellSimulator/SpellParticle"
                     else if (_Shape < 4.5)
                     {
                         // Cinta de estela: centro brillante, se afina hacia la cola.
-                        float across = abs(input.uv.y * 2.0 - 1.0);
-                        float along = smoothstep(0.0, 0.12, input.uv.x) * (1.0 - input.uv.x);
+                        float across = abs(uv0.y * 2.0 - 1.0);
+                        float along = smoothstep(0.0, 0.12, uv0.x) * (1.0 - uv0.x);
                         mask = saturate((1.0 - across) / 0.5) * along;
                         c.rgb = lerp(c.rgb, _RimColor.rgb, saturate(1.0 - across * 2.5));
                     }
@@ -165,6 +240,8 @@ Shader "SpellSimulator/SpellParticle"
                 }
                 if (_Additive > 0.5)
                     return float4(c.rgb * c.a * mask * _Intensity, 1);
+                if (_UseTex > 0.5)
+                    return float4(c.rgb * _Intensity, c.a * mask);
                 return float4(c.rgb, c.a * mask);
             }
             ENDHLSL

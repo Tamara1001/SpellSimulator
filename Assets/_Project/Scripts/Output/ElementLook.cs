@@ -12,6 +12,24 @@ namespace SpellSimulator.Output
     {
         [Header("Render")]
         public Material material;
+        [Tooltip("Opcional: material de las llamas QUIETAS sobre superficies (objetos y pasto que arden, BurnEffect). " +
+                 "Si esta vacio se usa 'material'. Separa el arte de suelo del de las particulas que vuelan.")]
+        public Material surfaceMaterial;
+        /// <summary>Material para fuego sobre superficies: <see cref="surfaceMaterial"/> si existe, si no <see cref="material"/>.</summary>
+        public Material SurfaceOrMain => surfaceMaterial != null ? surfaceMaterial : material;
+        [Tooltip("Opcional: fuego quieto 'continuo' (shader FireSheet: mascara + ruido). Laminas anchas encimadas que forman " +
+                 "la alfombra de fuego; las lenguas de surfaceMaterial van encima. Vacio = sin esta capa.")]
+        public Material surfaceBodyMaterial;
+        [Tooltip("Opcional: base del fuego quieto (FireSheet con mascara ancha tipo pared): franja baja y continua pegada al " +
+                 "piso debajo del cuerpo. Vacio = sin base.")]
+        public Material surfaceBaseMaterial;
+        [Tooltip("Opcional: resplandor suave en el piso bajo el fuego quieto (aditivo, horizontal). Vacio = sin resplandor.")]
+        public Material surfaceGlowMaterial;
+        [Tooltip("Opcional: brasas/cenizas que suben del fuego quieto (atlas de nubecitas de chispas, SpellParticle con " +
+                 "_FlipbookTiles.z = 1: una celda al azar por particula). Vacio = las chispas de siempre.")]
+        public Material surfaceEmberMaterial;
+        [Tooltip("Opcional: humo que sube del fuego quieto (shader SmokePuff: bocanadas pintadas que se disuelven). Vacio = sin humo.")]
+        public Material surfaceSmokeMaterial;
         [Tooltip("Color a lo largo de la vida de la particula (nace a la izquierda).")]
         public Gradient color = new Gradient();
         [Tooltip("Tamanio base de la particula en metros (se escala con el sello).")]

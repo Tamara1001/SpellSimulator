@@ -82,7 +82,8 @@ namespace SpellSimulator.Reactions
             noise.quality = ParticleSystemNoiseQuality.Low;
 
             var renderer = go.GetComponent<ParticleSystemRenderer>();
-            renderer.sharedMaterial = look.material;
+            renderer.sharedMaterial = look.SurfaceOrMain;
+            ElementVfx.ConfigureFlipbook(ps, look.SurfaceOrMain);
             renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             renderer.receiveShadows = false;
             // Lenguas: estiradas a lo largo de su velocidad (hacia arriba), no discos redondos; un poco hacia adelante
@@ -91,8 +92,28 @@ namespace SpellSimulator.Reactions
             renderer.lengthScale = 1.9f;
             renderer.velocityScale = 0.12f;
             renderer.sortingFudge = -2f;
+            if (ElementVfx.UsesTexture(renderer.sharedMaterial))
+            {
+                PlantPaintedFlames(ps, renderer, flame * 1.6f, flame * 2.6f);
+                emission.rateOverTime = Mathf.Clamp(area * FlamesPerSquareMeter, 20f, 110f) * scale * PaintedRateFactor;
+            }
             CreateSparks(go.transform, Mathf.Max(e.x, e.z) * 2f, look);
-            go.transform.GetChild(0).rotation = Quaternion.LookRotation(Vector3.up);
+            go.transform.GetChild(0).rotation = Quaternion.LookRotation(Vector3.up); // las chispas (primer hijo) miran arriba
+            if (look.surfaceBodyMaterial != null)
+            {
+                // Cuerpo continuo sobre la cara de arriba del objeto: laminas anchas que se encadenan.
+                float top = Mathf.Max(e.x, e.z);
+                var body = AddFireBody(go.transform, look.surfaceBodyMaterial, top * 0.9f, top * 1.5f, flame * 2.2f, flame * 3.4f,
+                    Mathf.Clamp(top * 6f, 2f, 8f));
+                var bodyShape = body.shape;
+                bodyShape.shapeType = ParticleSystemShapeType.Box;
+                bodyShape.position = new Vector3(0f, e.y, 0f);
+                bodyShape.scale = new Vector3(bounds.size.x * 0.8f, 0.01f, bounds.size.z * 0.8f);
+            }
+            if (look.surfaceGlowMaterial != null)
+                AddGlow(go.transform, look.surfaceGlowMaterial, Mathf.Max(e.x, e.z) * 4f, new Vector3(0f, -e.y + 0.04f, 0f));
+            if (look.surfaceSmokeMaterial != null)
+                AddSmoke(go.transform, look.surfaceSmokeMaterial, Mathf.Max(e.x, e.z) * 2f, e.y + flame * 2f);
             return ps;
         }
 
@@ -152,12 +173,283 @@ namespace SpellSimulator.Reactions
             noise.quality = ParticleSystemNoiseQuality.Low;
 
             var renderer = go.GetComponent<ParticleSystemRenderer>();
-            renderer.sharedMaterial = look.material;
+            renderer.sharedMaterial = look.SurfaceOrMain;
+            ElementVfx.ConfigureFlipbook(ps, look.SurfaceOrMain);
             renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             renderer.receiveShadows = false;
+            if (ElementVfx.UsesTexture(renderer.sharedMaterial))
+            {
+                bool layered = look.surfaceBodyMaterial != null;
+                // Con cuerpo continuo debajo, las lenguas son el detalle: mas chicas y menos.
+                PlantPaintedFlames(ps, renderer, cellSize * (layered ? 0.3f : 0.45f), cellSize * (layered ? 0.55f : 0.8f));
+                emission.rateOverTime = 38f * scale * PaintedRateFactor * (layered ? 0.6f : 1f);
+            }
+            if (look.surfaceBodyMaterial != null)
+            {
+                // Alfombra de fuego: laminas mas anchas que la mitad de la celda, encimadas con las vecinas.
+                var body = AddFireBody(go.transform, look.surfaceBodyMaterial, cellSize * 0.5f, cellSize * 0.85f,
+                    cellSize * 0.4f, cellSize * 0.7f, GroundBodyRate * scale);
+                var bodyShape = body.shape;
+                bodyShape.shapeType = ParticleSystemShapeType.Circle;
+                bodyShape.radius = cellSize * 0.45f;
+            }
+            if (look.surfaceBaseMaterial != null)
+            {
+                // Base: franja baja y ancha (mascara tipo pared) pegada al piso, que une las lenguas altas del cuerpo.
+                var baseLayer = AddFireBody(go.transform, look.surfaceBaseMaterial, cellSize * 0.6f, cellSize, cellSize * 0.22f,
+                    cellSize * 0.36f, GroundBaseRate * scale, "FireBase", 4f);
+                var baseShape = baseLayer.shape;
+                baseShape.shapeType = ParticleSystemShapeType.Circle;
+                baseShape.radius = cellSize * 0.45f;
+            }
+            if (look.surfaceGlowMaterial != null)
+                AddGlow(go.transform, look.surfaceGlowMaterial, cellSize * 1.6f, Vector3.zero);
+            if (look.surfaceSmokeMaterial != null)
+                AddSmoke(go.transform, look.surfaceSmokeMaterial, cellSize, cellSize * 0.45f);
 
             CreateSparks(go.transform, cellSize, look);
             return ps;
+        }
+
+        // ---------------------------------------------------------------- fuego continuo (shader FireSheet)
+
+        private const float GroundBodyRate = 3.2f;
+        private const float GroundBaseRate = 2.4f;
+        private const float BodyMinLifetime = 1.8f, BodyMaxLifetime = 2.6f;
+        private const int BodyMaxParticles = 12;
+        private const float BodyPivotUp = 0.42f;
+
+        private static readonly System.Collections.Generic.List<ParticleSystemVertexStream> BodyStreams =
+            new System.Collections.Generic.List<ParticleSystemVertexStream>
+            {
+                ParticleSystemVertexStream.Position, ParticleSystemVertexStream.Color, ParticleSystemVertexStream.UV,
+                ParticleSystemVertexStream.StableRandomX, ParticleSystemVertexStream.AgePercent,
+            };
+
+        /// <summary>
+        /// Capa de fuego continuo (hija de la llama, se prende y apaga con ella): laminas verticales anchas, plantadas con
+        /// la base en el punto de nacimiento, que viven ~2 s y aparecen/desaparecen suave. La animacion la hace el shader
+        /// (mascara + ruido que sube, desfasado por particula via StableRandom), asi que no hay cuadros ni saltos.
+        /// </summary>
+        private static ParticleSystem AddFireBody(Transform flames, Material material, float minWidth, float maxWidth,
+            float minHeight, float maxHeight, float rate, string name = "FireBody", float sortingFudge = 2f)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(flames, false);
+            var ps = go.AddComponent<ParticleSystem>();
+            ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+
+            var main = ps.main;
+            main.playOnAwake = false;
+            main.loop = true;
+            main.maxParticles = Mathf.Max(3, Mathf.RoundToInt(BodyMaxParticles * ParticleBudget.Scale));
+            main.simulationSpace = ParticleSystemSimulationSpace.Local;
+            main.startLifetime = new ParticleSystem.MinMaxCurve(BodyMinLifetime, BodyMaxLifetime);
+            main.startSpeed = 0f;
+            main.gravityModifier = 0f;
+            // Las laminas respetan la proporcion de la mascara pintada (alta = lenguas; ancha = pared de fuego), un poco
+            // mas anchas para que se encimen; mascaras anchas cubren mas, asi que salen menos.
+            var mask = material.HasProperty(MaskTexId) ? material.GetTexture(MaskTexId) : null;
+            if (mask != null && mask.height > 0)
+            {
+                float aspect = (float)mask.width / mask.height * BodyWiden;
+                minWidth = minHeight * aspect;
+                maxWidth = maxHeight * aspect;
+                rate *= Mathf.Clamp(0.75f / aspect, 0.6f, 1.6f);
+            }
+            main.startSize3D = true;
+            main.startSizeX = new ParticleSystem.MinMaxCurve(minWidth, maxWidth);
+            main.startSizeY = new ParticleSystem.MinMaxCurve(minHeight, maxHeight);
+            main.startSizeZ = 1f;
+
+            var emission = ps.emission;
+            emission.rateOverTime = rate;
+
+            var fade = new Gradient();
+            fade.SetKeys(
+                new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) },
+                new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(1f, 0.18f), new GradientAlphaKey(1f, 0.72f), new GradientAlphaKey(0f, 1f) });
+            var col = ps.colorOverLifetime;
+            col.enabled = true;
+            col.color = new ParticleSystem.MinMaxGradient(fade);
+
+            // Crece al encenderse y baja un poco al apagarse (el ruido ya la hace bailar).
+            var sizeOverLife = ps.sizeOverLifetime;
+            sizeOverLife.enabled = true;
+            sizeOverLife.size = new ParticleSystem.MinMaxCurve(1f,
+                new AnimationCurve(new Keyframe(0f, 0.55f), new Keyframe(0.25f, 1f), new Keyframe(0.75f, 1f), new Keyframe(1f, 0.7f)));
+
+            var renderer = go.GetComponent<ParticleSystemRenderer>();
+            renderer.sharedMaterial = material;
+            renderer.renderMode = ParticleSystemRenderMode.VerticalBillboard;
+            renderer.pivot = new Vector3(0f, BodyPivotUp, 0f); // base apenas enterrada: plantada aunque el suelo sea irregular
+            renderer.flip = new Vector3(0.5f, 0f, 0f);
+            renderer.SetActiveVertexStreams(BodyStreams);
+            renderer.sortingFudge = sortingFudge; // detras de las lenguas (la base, mas atras todavia)
+            renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            renderer.receiveShadows = false;
+            return ps;
+        }
+
+        private const float SmokeRate = 0.9f;
+
+        /// <summary>
+        /// Humo del fuego quieto: pocas bocanadas pintadas que nacen sobre las llamas, suben despacio, crecen, giran apenas y
+        /// se disuelven en jirones (lo hace el shader con la edad). Espacio mundo: el humo no sigue al objeto. El hijo se
+        /// endereza (rotacion mundial identidad) para que "arriba" sea arriba aunque la llama del pasto este girada.
+        /// </summary>
+        private static void AddSmoke(Transform flames, Material material, float size, float height)
+        {
+            var go = new GameObject("FireSmoke");
+            go.transform.SetParent(flames, false);
+            go.transform.rotation = Quaternion.identity;
+            var ps = go.AddComponent<ParticleSystem>();
+            ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+
+            var main = ps.main;
+            main.playOnAwake = false;
+            main.loop = true;
+            main.maxParticles = 8;
+            main.simulationSpace = ParticleSystemSimulationSpace.World;
+            main.startLifetime = new ParticleSystem.MinMaxCurve(2.6f, 3.6f);
+            main.startSpeed = 0f;
+            main.gravityModifier = 0f;
+            main.startSize = new ParticleSystem.MinMaxCurve(size * 0.45f, size * 0.75f);
+            main.startRotation = new ParticleSystem.MinMaxCurve(0f, Mathf.PI * 2f);
+            main.startColor = new ParticleSystem.MinMaxGradient(new Color(0.55f, 0.5f, 0.5f, 1f), new Color(0.75f, 0.72f, 0.7f, 1f));
+
+            var emission = ps.emission;
+            emission.rateOverTime = SmokeRate * ParticleBudget.Scale;
+            var shape = ps.shape;
+            shape.enabled = true;
+            shape.shapeType = ParticleSystemShapeType.Sphere;
+            shape.radius = size * 0.3f;
+            shape.position = new Vector3(0f, height, 0f);
+
+            var velocity = ps.velocityOverLifetime;
+            velocity.enabled = true;
+            velocity.space = ParticleSystemSimulationSpace.World;
+            velocity.x = new ParticleSystem.MinMaxCurve(-0.08f, 0.08f);
+            velocity.y = new ParticleSystem.MinMaxCurve(0.45f, 0.8f);
+            velocity.z = new ParticleSystem.MinMaxCurve(-0.08f, 0.08f);
+
+            var rotation = ps.rotationOverLifetime;
+            rotation.enabled = true;
+            rotation.z = new ParticleSystem.MinMaxCurve(-0.35f, 0.35f);
+
+            var fade = new Gradient();
+            fade.SetKeys(
+                new[] { new GradientColorKey(new Color(0.8f, 0.75f, 0.72f), 0f), new GradientColorKey(Color.white, 1f) },
+                new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(0.75f, 0.15f), new GradientAlphaKey(0.55f, 0.6f), new GradientAlphaKey(0f, 1f) });
+            var col = ps.colorOverLifetime;
+            col.enabled = true;
+            col.color = new ParticleSystem.MinMaxGradient(fade);
+
+            var sizeOverLife = ps.sizeOverLifetime;
+            sizeOverLife.enabled = true;
+            sizeOverLife.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Linear(0f, 0.6f, 1f, 1.7f));
+
+            var renderer = go.GetComponent<ParticleSystemRenderer>();
+            renderer.sharedMaterial = material;
+            renderer.renderMode = ParticleSystemRenderMode.Billboard;
+            renderer.sortingFudge = 6f; // detras del fuego
+            renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            renderer.receiveShadows = false;
+            ElementVfx.ConfigureFlipbook(ps, material);
+        }
+
+        /// <summary>Resplandor en el piso: una o dos manchas horizontales grandes y suaves que laten despacio.</summary>
+        private static void AddGlow(Transform flames, Material material, float size, Vector3 localOffset)
+        {
+            var go = new GameObject("FireGlow");
+            go.transform.SetParent(flames, false);
+            var ps = go.AddComponent<ParticleSystem>();
+            ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+
+            var main = ps.main;
+            main.playOnAwake = false;
+            main.loop = true;
+            main.maxParticles = 3;
+            main.simulationSpace = ParticleSystemSimulationSpace.Local;
+            main.startLifetime = 2.2f;
+            main.startSpeed = 0f;
+            main.gravityModifier = 0f;
+            main.startSize = new ParticleSystem.MinMaxCurve(size * 0.85f, size);
+            main.startColor = new Color(1f, 0.55f, 0.15f, 0.45f);
+
+            var emission = ps.emission;
+            emission.rateOverTime = 1.2f;
+            var shape = ps.shape;
+            shape.enabled = true;
+            shape.shapeType = ParticleSystemShapeType.Sphere;
+            shape.radius = 0.01f;
+            shape.position = localOffset;
+
+            var fade = new Gradient();
+            fade.SetKeys(
+                new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) },
+                new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(1f, 0.3f), new GradientAlphaKey(0.8f, 0.7f), new GradientAlphaKey(0f, 1f) });
+            var col = ps.colorOverLifetime;
+            col.enabled = true;
+            col.color = new ParticleSystem.MinMaxGradient(fade);
+
+            var renderer = go.GetComponent<ParticleSystemRenderer>();
+            renderer.sharedMaterial = material;
+            renderer.renderMode = ParticleSystemRenderMode.HorizontalBillboard;
+            renderer.sortingFudge = 10f;
+            renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            renderer.receiveShadows = false;
+        }
+
+        /// <summary>Arte pintado: menos llamas a la vez porque cada una es mas grande y vive mas (recorre su flipbook).</summary>
+        private const float PaintedRateFactor = 0.4f;
+        private const float PaintedMinLifetime = 0.9f, PaintedMaxLifetime = 1.3f;
+        /// <summary>Altura (en tamanios de particula) a la que se sube el dibujo para que la base de la llama toque la superficie.</summary>
+        private const float PaintedPivotUp = 0.35f;
+        private const float PaintedTiltDegrees = 8f;
+
+        /// <summary>
+        /// Llamas con arte pintado (flipbook): quedan plantadas donde nacen. Sin velocidad, gravedad, ruido ni deriva (el
+        /// dibujo ya trae el movimiento), siguen al objeto si se mueve (espacio local), siempre de pie aunque la camara mire
+        /// hacia abajo (VerticalBillboard) y con la base apoyada (pivote). La vida se nota con un leve "respirar" de tamanio,
+        /// espejado al azar y una inclinacion chica, para que no se vean clonadas.
+        /// </summary>
+        private static void PlantPaintedFlames(ParticleSystem ps, ParticleSystemRenderer renderer, float minSize, float maxSize)
+        {
+            var main = ps.main;
+            main.simulationSpace = ParticleSystemSimulationSpace.Local;
+            main.startSpeed = 0f;
+            main.gravityModifier = 0f;
+            main.startLifetime = new ParticleSystem.MinMaxCurve(PaintedMinLifetime, PaintedMaxLifetime);
+            main.startSize = new ParticleSystem.MinMaxCurve(minSize, maxSize);
+            float tilt = PaintedTiltDegrees * Mathf.Deg2Rad;
+            main.startRotation = new ParticleSystem.MinMaxCurve(-tilt, tilt);
+
+            var velocity = ps.velocityOverLifetime;
+            velocity.enabled = false;
+            var noise = ps.noise;
+            noise.enabled = false;
+            var shape = ps.shape;
+            shape.randomDirectionAmount = 0f;
+
+            // Aparece y se apaga suave; el color lo pone el material (amarillo con puntas rojas), del look solo el alfa.
+            var fade = new Gradient();
+            fade.SetKeys(
+                new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) },
+                new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(1f, 0.08f), new GradientAlphaKey(1f, 0.8f), new GradientAlphaKey(0f, 1f) });
+            var col = ps.colorOverLifetime;
+            col.enabled = true;
+            col.color = new ParticleSystem.MinMaxGradient(fade);
+
+            // Respira: crece un poco al encenderse, late y se asienta.
+            var breath = new AnimationCurve(new Keyframe(0f, 0.8f), new Keyframe(0.25f, 1.05f), new Keyframe(0.55f, 0.97f), new Keyframe(1f, 1.02f));
+            var sizeOverLife = ps.sizeOverLifetime;
+            sizeOverLife.enabled = true;
+            sizeOverLife.size = new ParticleSystem.MinMaxCurve(1f, breath);
+
+            renderer.renderMode = ParticleSystemRenderMode.VerticalBillboard;
+            renderer.pivot = new Vector3(0f, PaintedPivotUp, 0f);
+            renderer.flip = new Vector3(0.5f, 0f, 0f);
         }
 
         private static void CreateSparks(Transform flames, float cellSize, ElementLook look)
@@ -202,8 +494,57 @@ namespace SpellSimulator.Reactions
 
             var renderer = go.GetComponent<ParticleSystemRenderer>();
             renderer.sharedMaterial = look.material;
+            ElementVfx.ConfigureFlipbook(ps, look.material);
             renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             renderer.receiveShadows = false;
+            if (look.surfaceEmberMaterial != null)
+                ConfigureEmberClouds(ps, renderer, look.surfaceEmberMaterial, cellSize);
+        }
+
+        private static readonly int MaskTexId = Shader.PropertyToID("_MaskTex");
+        private const float BodyWiden = 1.35f;
+        private const float EmberRate = 1.6f;
+
+        /// <summary>
+        /// Cenizas pintadas: en vez de chispitas sueltas, pocas particulas grandes que son "nubecitas" de brasas (una celda
+        /// al azar del atlas), suben despacio meciendose, giran apenas y se apagan. Aditivas: brillan sobre todo.
+        /// </summary>
+        private static void ConfigureEmberClouds(ParticleSystem ps, ParticleSystemRenderer renderer, Material material, float cellSize)
+        {
+            var main = ps.main;
+            main.startLifetime = new ParticleSystem.MinMaxCurve(1.6f, 2.6f);
+            main.startSpeed = new ParticleSystem.MinMaxCurve(0.25f, 0.6f);
+            main.startSize = new ParticleSystem.MinMaxCurve(cellSize * 0.3f, cellSize * 0.55f);
+            main.gravityModifier = -0.04f;
+            main.startRotation = new ParticleSystem.MinMaxCurve(0f, Mathf.PI * 2f);
+            main.startColor = new ParticleSystem.MinMaxGradient(new Color(1f, 0.55f, 0.18f, 1f), new Color(1f, 0.85f, 0.4f, 1f));
+
+            var emission = ps.emission;
+            emission.rateOverTime = EmberRate;
+
+            var rotation = ps.rotationOverLifetime;
+            rotation.enabled = true;
+            rotation.z = new ParticleSystem.MinMaxCurve(-0.4f, 0.4f);
+
+            var fade = new Gradient();
+            fade.SetKeys(
+                new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(new Color(1f, 0.6f, 0.35f), 1f) },
+                new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(1f, 0.2f), new GradientAlphaKey(0.7f, 0.65f), new GradientAlphaKey(0f, 1f) });
+            var col = ps.colorOverLifetime;
+            col.enabled = true;
+            col.color = new ParticleSystem.MinMaxGradient(fade);
+
+            var size = ps.sizeOverLifetime;
+            size.enabled = true;
+            size.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Linear(0f, 0.8f, 1f, 1.25f));
+
+            var noise = ps.noise;
+            noise.strength = 0.3f;
+            noise.frequency = 0.6f;
+
+            renderer.sharedMaterial = material;
+            renderer.renderMode = ParticleSystemRenderMode.Billboard;
+            ElementVfx.ConfigureFlipbook(ps, material);
         }
 
         /// <summary>Nace amarillo-naranja tenue, pasa a naranja y muere rojo oscuro; alfa bajo (aditivo sin quemar a blanco).</summary>
