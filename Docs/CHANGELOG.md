@@ -5,6 +5,18 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-02 — Build Android (APK) para Meta Quest 3 standalone
+
+- **`Editor/Quest/QuestBuild.cs`** (asmdef `SpellSimulator.Editor.Quest`): configura el grupo Android (IL2CPP ARM64, Vulkan, Linear, ASTC,
+  minSdk 32, id `com.spellsimulator.quest`, permiso de Internet), XR Management con OpenXR en Android y OpenXR en Single Pass Instanced con
+  Meta Quest Support + Oculus Touch + Hand Tracking. Genera `Builds/Quest/SpellSimulator.apk`. Se corre en batchmode (`-buildTarget Android`)
+  para no cambiar la plataforma del editor abierto; también por menú `SpellSimulator/Build/Quest`.
+- **Reconocimiento:** `SentisGlyphClassifier` usa CPU también en Android (antes GPUCompute).
+- Docs: nueva [BUILD_QUEST.md](BUILD_QUEST.md) (modo desarrollador, instalar con MQDH/adb, Orígenes desconocidos, `adb logcat -s Unity`);
+  KI-153 (sin probar en el visor + propuestas de rendimiento), KI-154 (binarios como punteros LFS en checkouts nuevos: build sin sonido).
+- Verificado: build `PASS` con 0 errores (APK de 76 MB, ~2 min con Library ya importado; el primero tardó ~45 min), manifiesto con
+  `com.oculus.intent.category.VR` y `supportedDevices` que incluye Quest 3 (`eureka`). No se probó en el visor.
+
 ## 2026-12-02 — VR: arrojar objetos y dibujar con el lápiz tolerante (probado en Quest 3 por Tamara)
 
 - **Arrojar:** la velocidad de la mano ya no sale de un solo cuadro suavizado (`vrVel`), sino de `Core/HandMotion` (buffer circular de ~0,12 s, lineal y angular, sin allocations). Soltar: rápido (≥1 m/s) lo arroja; casi inmóvil (≤0,2 m/s) lo deja flotando; en el medio **cae heredando la velocidad** (antes quedaba fijado en el aire con ≤0,8 m/s y no salía con <2 m/s). Un toque corto de grip ya no deja el objeto «pegado» si la mano va rápida. `PlayerInteractor.Throw(owner, v, w)` hereda también la velocidad angular, desfija (`PinnedBody.Unpin`) y despierta el cuerpo (`LaunchBody`). Lógica en `ThrowMath.Decide`.

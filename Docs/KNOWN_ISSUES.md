@@ -8,6 +8,23 @@ Al resolver uno, no lo borres: marcalo resuelto y explicá cómo.
 
 ## Abiertos
 
+### KI-154 — Binarios commiteados como punteros de Git LFS sin regla en `.gitattributes`
+🟠 `abierto` (2026-12-02) — 340 archivos (audio de `_Project/Audio`, `TextMesh Pro/Fonts/*.ttf`, samples de XRI) están en git como
+punteros LFS, pero `.gitattributes` no tiene reglas `filter=lfs`: un clone/worktree nuevo trae el puntero (≈130 bytes) y Unity falla al
+importarlos (build sin sonido). El checkout principal tiene los archivos reales. Arreglo temporal, en el checkout afectado (bash):
+`git ls-files -z Assets | while IFS= read -r -d '' p; do head -c 40 "$p" | grep -q '^version https://git-lfs' && git lfs smudge -- "$p" < "$p" > "$p.tmp" && mv "$p.tmp" "$p"; done`.
+Arreglo de fondo (decisión de Tamara): agregar las reglas LFS (`*.ogg *.wav *.ttf *.png *.fbx *.tif filter=lfs diff=lfs merge=lfs -text`) o volver a commitearlos como binarios normales.
+
+### KI-153 — Build Quest (APK) sin probar en el visor; rendimiento sin medir
+🟠 `abierto` (2026-12-02) — El APK se genera con `QuestBuild` (ver [BUILD_QUEST.md](BUILD_QUEST.md)) pero nunca corrió en un Quest 3 sin PC.
+Riesgos revisados por código: shaders propios con macros de estéreo (ya se usaba Single Pass Instanced por Air Link); ONNX en CPU en
+Android; la red (Unity Services/Relay) solo se inicia al entrar a un duelo, así que sin wifi no debería romper el arranque.
+Propuestas de rendimiento, a decidir midiendo con el *Performance Overlay* de MQDH (objetivo 72 fps):
+(1) `Mobile_RPAsset` tiene **HDR encendido** y `renderScale` 0,8: probar HDR apagado (ahorra ancho de banda; el post-proceso ya está off en VR);
+(2) contorno por pantalla (`OutlineRendererFeature`, KI-085) en `Mobile_Renderer`: exige textura de profundidad; si pesa, `_OutlineStrength` = 0 en Quest;
+(3) lienzos del Archivo (KI-141): activar por distancia; (4) OpenXR *Latency Optimization* = *Prioritize Input Polling* (aviso de la validación);
+(5) evaluar *Foveated Rendering* de Meta (feature de OpenXR, apagada). La validación de OpenXR avisa de SSAO, pero está solo en `PC_Renderer` (Android usa `Mobile`).
+
 ### KI-152 — VR: arrojar y lápiz tolerante, sin verificar en Quest
 Arreglados en código (ver CHANGELOG 2026-12-02) pero sin probar en visor: umbrales de lanzamiento (`VrThrowMinSpeed` 1 m/s, `VrPinMaxSpeed` 0,2 m/s, escala 1,3), ventana de `HandMotion` (0,12 s) y tolerancias del lápiz (`ContactStart` 3 cm, `ContactKeep` 4,5 cm). Ajustar con Tamara si siente poca/mucha fuerza. Los objetos grandes (agarre remoto, `ObjectMover`) heredan la velocidad igual, pero con su amortiguación genérica restaurada.
 
