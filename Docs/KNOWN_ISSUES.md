@@ -8,6 +8,9 @@ Al resolver uno, no lo borres: marcalo resuelto y explicá cómo.
 
 ## Abiertos
 
+### KI-152 — VR: arrojar y lápiz tolerante, sin verificar en Quest
+Arreglados en código (ver CHANGELOG 2026-12-02) pero sin probar en visor: umbrales de lanzamiento (`VrThrowMinSpeed` 1 m/s, `VrPinMaxSpeed` 0,2 m/s, escala 1,3), ventana de `HandMotion` (0,12 s) y tolerancias del lápiz (`ContactStart` 3 cm, `ContactKeep` 4,5 cm). Ajustar con Tamara si siente poca/mucha fuerza. Los objetos grandes (agarre remoto, `ObjectMover`) heredan la velocidad igual, pero con su amortiguación genérica restaurada.
+
 ### KI-150
 🔴 `abierto` — **Ejercicios de los carteles que no salen** (medido con `HarnessTutorials`, 2026-11-28; la variante «anillo con hueco» no cuenta: por canon no se lanza). De 10 variantes:
 tierra roca 6, muro 7, lanzar 4, levitar 0, romper muro 0; lago columna 0, dispersión 0; fuego anillo 7, columna 5, dispersión 6; viento (los 5) 0; torre tela 6, pestillo 4, contrapeso 8, piedra 7.

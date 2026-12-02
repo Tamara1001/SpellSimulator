@@ -61,14 +61,17 @@ namespace SpellSimulator.Player
         }
 
         /// <summary>Pedido de arrojar con esa velocidad: lo arrastrado, si no lo de la mano secundaria (VR), si no lo de la principal.</summary>
-        public void Throw(int ownerId, Vector3 velocity)
+        public void Throw(int ownerId, Vector3 velocity) => Throw(ownerId, velocity, Vector3.zero);
+
+        /// <summary>Como <see cref="Throw(int, Vector3)"/>, con velocidad angular (rad/s, mundo) heredada de la mano (VR).</summary>
+        public void Throw(int ownerId, Vector3 velocity, Vector3 angular)
         {
             if (ownerId != LocalOwnerId) return;
             if (IsDragging)
             {
                 Rigidbody thrown = mover.HeldBody;
                 mover.End(false);
-                if (thrown != null && !thrown.isKinematic) thrown.linearVelocity = velocity;
+                LaunchBody(thrown, velocity, angular);
                 return;
             }
             GameObject hand = inventory.HandSecondary;
@@ -76,10 +79,24 @@ namespace SpellSimulator.Player
             {
                 DropHandSecondary();
                 if (hand.TryGetComponent(out IThrowable t)) t.Throw(velocity);
-                else if (hand.TryGetComponent(out Rigidbody handBody) && !handBody.isKinematic) handBody.linearVelocity = velocity;
+                Rigidbody handBody = hand.GetComponentInParent<Rigidbody>();
+                LaunchBody(handBody, velocity, angular);
                 return;
             }
             DropMain(true, velocity);
+        }
+
+        /// <summary>
+        /// Deja el cuerpo listo y lo lanza: sin kinematico residual (fijado en el aire / agarre), despierto y con la velocidad dada.
+        /// </summary>
+        private static void LaunchBody(Rigidbody rb, Vector3 velocity, Vector3 angular)
+        {
+            if (rb == null) return;
+            PinnedBody.Unpin(rb);
+            if (rb.isKinematic) return; // cinematico propio del objeto (grimorio, lienzo): no se simula
+            rb.WakeUp();
+            rb.linearVelocity = velocity;
+            if (angular != Vector3.zero) rb.angularVelocity = angular;
         }
 
         /// <summary>Velocidad con que sale lo de la mano principal (Q): hacia la mira, un poco arriba, mas la del jugador.</summary>

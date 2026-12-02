@@ -233,6 +233,10 @@ namespace SpellSimulator.Canvas
             EndDraw();
         }
 
+        /// <summary>Distancia con signo (m) de un punto al plano del papel: positiva del lado de la cara visible.</summary>
+        public float SignedPlaneDistance(Vector3 worldPos) =>
+            Vector3.Dot(FaceNormal, worldPos - transform.TransformPoint(meshBounds.center));
+
         /// <summary>Punto del mundo -> UV usando los bounds del mesh (RaycastHit.textureCoord falla con BoxCollider).</summary>
         public Vector2 GetUVFromWorldPosition(Vector3 worldPos)
         {

@@ -410,6 +410,7 @@ namespace SpellSimulator.World
             float bestDistance = float.MaxValue;
             Vector3 pushOffset = Vector3.zero;
             bool pressedCanvas = false;
+            DrawingCanvas pressedHit = null;
             float pressDepth = 0f;
             Transform owner = transform.root;
             for (int i = 0; i < n; i++)
@@ -426,13 +427,39 @@ namespace SpellSimulator.World
                 bestDistance = hit.distance;
                 pushOffset = hit.normal * Mathf.Min(depth, TipMaxPush);
                 pressedCanvas = isCanvas;
+                pressedHit = isCanvas ? c.GetComponentInParent<DrawingCanvas>() : null;
                 pressDepth = depth;
+            }
+            // Cuerpo del latch: el ultimo lienzo apoyado y de que lado estaba la punta.
+            if (pressedCanvas && pressedHit != null)
+            {
+                float sd = pressedHit.SignedPlaneDistance(tip);
+                tipCanvas = pressedHit;
+                tipSide = sd >= 0f ? 1f : -1f;
+            }
+            else if (tipCanvas != null && TipPressing)
+            {
+                // La punta atraveso el papel (hasta la tolerancia): se la deja apoyada en la superficie y se sigue dibujando.
+                float sd = tipCanvas.SignedPlaneDistance(tip);
+                float behind = -sd * tipSide; // > 0: ya esta del otro lado
+                bool near = tipCanvas.TryGetComponent(out Collider cc) && (cc.ClosestPoint(tip) - tip).sqrMagnitude <= ContactKeep * ContactKeep;
+                if (behind > 0f && behind <= ContactKeep && near)
+                {
+                    pushOffset = tipCanvas.FaceNormal * (tipSide * (behind + TipRadius));
+                    pressedCanvas = true;
+                    pressDepth = PressStart + 0.001f;
+                }
+                else tipCanvas = null;
             }
             if (pushOffset != Vector3.zero) transform.position += pushOffset;
             // Apoyar la punta contra un lienzo (apretando un poco) dibuja / borra sin gatillo; con histeresis para que no parpadee.
             float need = TipPressing ? PressKeep : PressStart;
             TipPressing = pressedCanvas && pressDepth > need;
+            if (!TipPressing) tipCanvas = null;
         }
+
+        private DrawingCanvas tipCanvas;
+        private float tipSide = 1f;
 
         private const float PressStart = 0.0062f, PressKeep = 0.0045f;
         private float lastMissHint = -10f;
@@ -471,7 +498,8 @@ namespace SpellSimulator.World
 
         private static readonly RaycastHit[] focusHits = new RaycastHit[16];
         private static readonly Collider[] contactHits = new Collider[8];
-        private const float ContactRadius = 0.035f;
+        /// <summary>Tolerancia (m) para EMPEZAR a dibujar por contacto y para SEGUIR (histeresis; incluye haber atravesado la hoja).</summary>
+        private const float ContactStart = 0.03f, ContactKeep = 0.045f, ContactRadius = 0.06f;
 
         /// <summary>
         /// [VR] Dibujo por contacto: si la punta esta a menos de ~3,5 cm de un lienzo, el trazo cae en el punto del lienzo mas cercano
@@ -483,20 +511,18 @@ namespace SpellSimulator.World
             canvas = null;
             int n = Physics.OverlapSphereNonAlloc(tip, ContactRadius, contactHits, canvasLayer, QueryTriggerInteraction.Collide);
             float best = float.MaxValue;
+            float tolerance = currentCanvas != null ? ContactKeep : ContactStart; // ya dibujando: mas permisivo
             for (int i = 0; i < n; i++)
             {
                 if (!contactHits[i].TryGetComponent(out DrawingCanvas c)) continue;
-                Vector3 normal = c.FaceNormal;
-                Vector3 onPlane = contactHits[i].ClosestPoint(tip);
-                float side = Vector3.Dot(normal, tip - onPlane);
-                // Punta delante o detras (o dentro) del lienzo: el rayo sale siempre desde el lado de la punta.
-                if (side < 0f) normal = -normal;
-                float distance = Mathf.Abs(Vector3.Dot(normal, tip - onPlane));
-                if (distance >= best) continue;
+                // Distancia al plano del papel (con signo): atravesarlo no corta el trazo, se proyecta la punta sobre la hoja.
+                float signed = c.SignedPlaneDistance(tip);
+                float distance = Mathf.Abs(signed);
+                if (distance > tolerance || distance >= best) continue;
+                if ((contactHits[i].ClosestPoint(tip) - tip).sqrMagnitude > tolerance * tolerance) continue; // fuera del borde de la hoja
                 best = distance;
                 canvas = c;
-                var ray = new Ray(tip + normal * 0.02f, -normal);
-                uv = c.GetUVFromRay(ray, onPlane);
+                uv = c.GetUVFromWorldPosition(tip - c.FaceNormal * signed);
             }
             return canvas != null;
         }

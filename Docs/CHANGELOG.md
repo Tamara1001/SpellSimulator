@@ -5,6 +5,12 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-02 — VR: arrojar objetos y dibujar con el lápiz tolerante (probado en Quest 3 por Tamara)
+
+- **Arrojar:** la velocidad de la mano ya no sale de un solo cuadro suavizado (`vrVel`), sino de `Core/HandMotion` (buffer circular de ~0,12 s, lineal y angular, sin allocations). Soltar: rápido (≥1 m/s) lo arroja; casi inmóvil (≤0,2 m/s) lo deja flotando; en el medio **cae heredando la velocidad** (antes quedaba fijado en el aire con ≤0,8 m/s y no salía con <2 m/s). Un toque corto de grip ya no deja el objeto «pegado» si la mano va rápida. `PlayerInteractor.Throw(owner, v, w)` hereda también la velocidad angular, desfija (`PinnedBody.Unpin`) y despierta el cuerpo (`LaunchBody`). Lógica en `ThrowMath.Decide`.
+- **Lápiz por contacto:** dibuja mientras la punta esté a ≤3 cm del plano del papel (≤4,5 cm una vez que empezó: histéresis), de cualquier lado, proyectando el trazo sobre la hoja (`DrawingCanvas.SignedPlaneDistance`). Si la punta atraviesa la hoja (hasta 4,5 cm) `PhysicalTool.LateUpdate` la deja apoyada en la superficie y `TipPressing` sigue activo: el trazo no se corta.
+- Tests: `HandMotionTests`. Sin compilar/ejecutar en esta sesión (Unity abierto en otro checkout) ni probar en Quest.
+
 ## 2026-12-02 — HUD del duelo y cartel de sala en UI Toolkit: se ven en VR (PVP-14)
 
 - `NetHud` deja IMGUI (`OnGUI`) y arma el cartel de sala y el HUD del duelo (ronda, marcador, vidas, tinta, cuenta atrás, resultado) como elementos UI Toolkit colgados del `UIDocument` de la HUD. Ese documento comparte el `PanelSettings` con `VrUiPanel`, así que en Quest salen en el panel flotante igual que el resto de la HUD. Textos rearmados solo al cambiar; barras actualizadas solo si cambian (sin allocations por frame).

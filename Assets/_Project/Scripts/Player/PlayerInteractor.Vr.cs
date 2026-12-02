@@ -13,8 +13,8 @@ namespace SpellSimulator.Player
     public partial class PlayerInteractor
     {
         // Valores fijos (no serializados): el prefab ya guarda los viejos y los pisaria.
-        private const float VrThrowMinSpeed = 2f;
-        private const float VrPinMaxSpeed = 0.8f;
+        private const float VrThrowMinSpeed = 1f;
+        private const float VrPinMaxSpeed = 0.2f;
         private const float VrThrowScale = 1.3f;
         /// <summary>Un agarre mas corto que esto queda «pegado» a la mano: se suelta con otro apretón de grip.</summary>
         private const float VrTapSeconds = 0.35f;
@@ -28,8 +28,8 @@ namespace SpellSimulator.Player
         private int secondaryGrabFrame = -1;
         private float secondaryGrabTime;
         private bool secondarySticky;
-        private Vector3 vrLastPosL, vrLastPosR, vrVelL, vrVelR;
-        private bool vrTracking;
+        // Historial de pose de cada mano: al soltar, la velocidad sale de las ultimas muestras (HandMotion), no de un cuadro.
+        private readonly Core.HandMotion vrMotionL = new Core.HandMotion(), vrMotionR = new Core.HandMotion();
         private LineRenderer vrPointerLineL;
 
         private Transform VrController(bool right) => right ? vrRightController : vrLeftController;
@@ -108,24 +108,14 @@ namespace SpellSimulator.Player
         /// <summary>Una vez por cuadro: velocidad de cada mano y cual es la mano del rayo.</summary>
         private void UpdateVrHands()
         {
-            float dt = Time.deltaTime;
-            if (dt > 0f && vrLeftController != null && vrRightController != null)
-            {
-                Vector3 pl = vrLeftController.position, pr = vrRightController.position;
-                if (vrTracking)
-                {
-                    vrVelL = Vector3.Lerp(vrVelL, (pl - vrLastPosL) / dt, 0.5f);
-                    vrVelR = Vector3.Lerp(vrVelR, (pr - vrLastPosR) / dt, 0.5f);
-                }
-                vrLastPosL = pl;
-                vrLastPosR = pr;
-                vrTracking = true;
-            }
+            if (vrLeftController != null) vrMotionL.Record(vrLeftController.position, vrLeftController.rotation, Time.unscaledTime);
+            if (vrRightController != null) vrMotionR.Record(vrRightController.position, vrRightController.rotation, Time.unscaledTime);
             if (inputReader.VrGripDownLeft || inputReader.VrTriggerDownLeft) rayRight = false;
             if (inputReader.VrGripDownRight || inputReader.VrTriggerDownRight) rayRight = true;
         }
 
-        private Vector3 VrHandVelocity(bool right) => right ? vrVelR : vrVelL;
+        private Vector3 VrHandVelocity(bool right) => (right ? vrMotionR : vrMotionL).Velocity();
+        private Vector3 VrHandAngularVelocity(bool right) => (right ? vrMotionR : vrMotionL).AngularVelocity();
 
         /// <summary>
         /// Soltar el grip de la mano que lleva algo (mano secundaria): rapida = arroja con esa velocidad, casi quieta = lo deja
@@ -141,7 +131,7 @@ namespace SpellSimulator.Player
                 // Agarre «pegado»: se suelta con otro apretón de grip (no el mismo que lo agarro).
                 if (!down || secondaryGrabFrame == Time.frameCount) return;
             }
-            else if (up && Time.unscaledTime - secondaryGrabTime < VrTapSeconds)
+            else if (up && Time.unscaledTime - secondaryGrabTime < VrTapSeconds && VrHandVelocity(secondaryRight).magnitude < vrThrowMinSpeed)
             {
                 // Toque corto: queda en la mano sin tener que mantener el grip.
                 secondarySticky = true;
@@ -155,11 +145,15 @@ namespace SpellSimulator.Player
             secondarySticky = false;
 
             Vector3 v = VrHandVelocity(secondaryRight);
-            float speed = v.magnitude;
-            if (speed >= vrThrowMinSpeed)
-                Throw(LocalOwnerId, v * vrThrowScale + (body != null ? body.linearVelocity : Vector3.zero));
-            else
-                Release(LocalOwnerId, speed <= vrPinMaxSpeed);
+            Vector3 w = VrHandAngularVelocity(secondaryRight);
+            Vector3 inherited = v * vrThrowScale + (body != null ? body.linearVelocity : Vector3.zero);
+            switch (Core.ThrowMath.Decide(v.magnitude, vrThrowMinSpeed, vrPinMaxSpeed))
+            {
+                case Core.ThrowMath.Outcome.Throw: Throw(LocalOwnerId, inherited, w); break;
+                case Core.ThrowMath.Outcome.Pin: Release(LocalOwnerId, true); break;
+                // Ni rapida ni quieta: cae, pero con la velocidad que llevaba la mano (nunca queda clavada en el aire).
+                default: Throw(LocalOwnerId, inherited, w); break;
+            }
         }
 
         /// <summary>Hacia donde sale lo que se arroja con B: el rayo de la mano principal.</summary>
