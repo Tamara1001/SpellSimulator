@@ -47,6 +47,22 @@ testers por mail (aparece en la Biblioteca como una app normal).
 2. En la app **Meta Horizon** del teléfono: *Dispositivos* → tu Quest → *Configuración del visor* → **Modo de desarrollador** → activar.
 3. Reiniciá el Quest. Conectalo a la PC por USB-C y, **dentro del casco**, aceptá «Permitir depuración USB» (tildá «Permitir siempre»).
 
+## 2b. Publicar en la Meta Horizon Store (automático)
+
+App «Glyph Atelier» (ID `1560841267113443`), canal **ALPHA**. Los testers se agregan en el panel (*Distribution → Release Channels → Alpha → Users*)
+y la app les aparece en la Biblioteca como cualquier otra, con actualizaciones automáticas.
+Una sola vez: `ovr-platform-util.exe` en `D:\Programas\Meta\ovr-platform-util\`, la clave de firma (`firma.properties`) y el App Secret
+guardado con `.\Tools\Quest\guardar-secreto-meta.ps1` (queda cifrado con DPAPI: solo tu usuario de Windows en esta PC lo descifra; los agentes
+no lo leen). Después, desde la raíz de un checkout **cerrado en Unity**:
+
+```powershell
+.\Tools\Quest\publicar-quest.ps1
+```
+
+Hace el build (`QuestBuild.BuildBatch`), lo sube a ALPHA con el último commit como nota y deja el resumen en `Logs\publicar-quest.txt`.
+Opciones: `-SkipBuild` (sube el APK que ya está), `-ValidateOnly` (solo valida contra la Store), `-Channel BETA`, `-Notes "..."`.
+Requisitos del validador ya resueltos en `QuestBuild`: firma propia, `targetSdk` 34, `installLocation=auto`, `versionCode` creciente.
+
 ## 3. Instalar el APK
 
 **Meta Quest Developer Hub (MQDH, más fácil):** instalalo desde la web de Meta, conectá el Quest, y arrastrá

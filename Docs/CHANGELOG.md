@@ -5,6 +5,14 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-02 — Publicación automática en la Meta Horizon Store (canal ALPHA)
+
+- `Tools/Quest/publicar-quest.ps1`: build del APK con `QuestBuild` en batchmode + subida con `ovr-platform-util` (como butler para itch.io).
+  `Tools/Quest/guardar-secreto-meta.ps1` guarda el App Secret cifrado con DPAPI fuera del repo (los agentes no lo leen).
+- `QuestBuild`: firma propia (`SpellSimulator-firma/firma.properties`, fuera del repo), `versionCode` creciente, `targetSdk` 34 e
+  `installLocation=auto` (lo exige el validador de la Store). Primera subida: build 1561196730411230 en ALPHA de «Glyph Atelier».
+- Docs: BUILD_QUEST §2b, STATUS (publicación).
+
 ## 2026-12-02 — Build Android (APK) para Meta Quest 3 standalone
 
 - **`Editor/Quest/QuestBuild.cs`** (asmdef `SpellSimulator.Editor.Quest`): configura el grupo Android (IL2CPP ARM64, Vulkan, Linear, ASTC,
