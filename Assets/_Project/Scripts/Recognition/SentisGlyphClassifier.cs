@@ -32,8 +32,10 @@ namespace SpellSimulator.Recognition
                 return;
             }
 
-#if UNITY_WEBGL && !UNITY_EDITOR
-            backend = BackendType.CPU;   // WebGL no tiene compute shaders: se usa la CPU (la red es chica, 96x96).
+#if (UNITY_WEBGL || UNITY_ANDROID) && !UNITY_EDITOR
+            // WebGL no tiene compute shaders; en Quest (Android/Vulkan) GPUCompute compite con el render estéreo y depende del
+            // driver de Adreno. La red es chica (96x96) y por cast corre una vez: CPU (Burst) es lo seguro.
+            backend = BackendType.CPU;
 #endif
             // Sin GPU de computo (ejecutable sin graficos: bots de prueba, servidores; equipos viejos) la red corre en la CPU.
             if (backend == BackendType.GPUCompute
