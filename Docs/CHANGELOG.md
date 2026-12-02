@@ -11,6 +11,14 @@ Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qu
 - **Lápiz:** la punta choca contra el papel y se desliza (`PhysicalTool.TouchCanvas` + `TipContactMath`): el lado de escritura lo da el cuerpo de la pluma, aguanta hasta 15 cm de hundimiento, margen de 0,06 s antes de cortar y casi sin retraso del estabilizador al apoyar.
 - **Alcance VR:** rayo de agarre de 3 a 8 m (PC sin cambios).
 
+## 2026-12-02 — VR: altura de cabeza fija, dos rayos, tutorial sin saltar/agacharse y puerta de viento más fácil (feedback de Quest 3)
+
+- **Altura fija** (decisión de Tamara): `VrHeadHeight` (lógica pura) fija los ojos a 1,65 m (agachado 1,05; tumbado 0,45) sobre los pies, sentado o parado y con origen Suelo o Dispositivo. Del movimiento vertical real pasa el 25 % con tope de ±5 cm, contra una referencia que sigue a la cabeza a 0,2 m/s (sentarse o pararse no salta). `PlayerMovement.LateUpdate` acomoda el pivote del visor. Se quitó la calibración por altura real y el agacharse físico; agacharse es estado del personaje (acción de `PlayerInputReader` o `PlayerMovement.ToggleCrouch/SetCrouch`, `IsCrouched`). Mantener el clic del stick izq. 2,5 s re-centra la referencia. Tests: `VrHeadHeightTests`.
+- **Rayos:** en VR se ven los dos rayos blancos siempre. Interactúa solo el de la mano activa (la última que apretó agarre o gatillo); el otro es un raycast visual (`DrawIdleVrRay`), sin hover.
+- **Tutorial VR:** además del hueco de la viga, el muro bajo de la terraza tiene un hueco en el medio (`Tutorial_JumpWallBypass`) que da por hecho «saltar». `TutorialBypassZone` marca agacharse o saltar según la zona. Cartel VR de saltar actualizado. PC sin cambios.
+- **Puerta de planta baja (viento):** el sensor invisible `DoorLatch_Bar` pasa de 2,5 kg y resorte (8; 2,5) a 1 kg y (5; 1,8): con a = F/m y desplazamiento a/k, abre con ~4× menos fuerza. Se aplica en ejecución (`TowerTutorial.Awake` → `TutorialCloth.Tune`) y el generador usa `TowerTutorial.DoorSensorMass`, sin regenerar la escena.
+- Verificado en el checkout principal (parche temporal, revertido): compilación limpia, EditMode 738/738, `HarnessPlaySmoke` PASS. Sin probar en Quest ni medir el hechizo de viento real contra la puerta.
+
 ## 2026-12-02 — VR: arrojar objetos y dibujar con el lápiz tolerante (probado en Quest 3 por Tamara)
 
 - **Arrojar:** la velocidad de la mano ya no sale de un solo cuadro suavizado (`vrVel`), sino de `Core/HandMotion` (buffer circular de ~0,12 s, lineal y angular, sin allocations). Soltar: rápido (≥1 m/s) lo arroja; casi inmóvil (≤0,2 m/s) lo deja flotando; en el medio **cae heredando la velocidad** (antes quedaba fijado en el aire con ≤0,8 m/s y no salía con <2 m/s). Un toque corto de grip ya no deja el objeto «pegado» si la mano va rápida. `PlayerInteractor.Throw(owner, v, w)` hereda también la velocidad angular, desfija (`PinnedBody.Unpin`) y despierta el cuerpo (`LaunchBody`). Lógica en `ThrowMath.Decide`.

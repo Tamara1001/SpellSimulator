@@ -18,7 +18,7 @@ namespace SpellSimulator.World
             { "Note_Tutorial_Skip", "[Agarre] · Saltear tutorial\nAgarre = botón del dedo medio" },
             { "Note_Tutorial_Move", "[Stick izq.] · Caminar\n[Stick der.] · Girar" },
             { "Note_Tutorial_Crouch", "[Stick der.] abajo · Agacharse\nO pasá por el hueco del medio" },
-            { "Note_Tutorial_Jump", "[A] · Saltar\n(mano derecha)" },
+            { "Note_Tutorial_Jump", "[A] · Saltar\nO pasá por el hueco del medio" },
             { "Note_Tutorial_Practice", "[Agarre] · Agarrar y soltar\nProbá con lo que haya" },
             { "Note_Tutorial_Pile", "[Agarre] · Mover las cajas\nDespejá la bajada" },
             { "Note_Tutorial_Float", "<b>1</b> · Lienzo en el aire\nSoltá el [Agarre] sin mover la mano" },

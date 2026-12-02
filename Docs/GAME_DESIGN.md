@@ -225,7 +225,7 @@ Esquema (ADR-032/033). Se repasa en el grimorio (Tab → Controles).
 | | Panel de depuración / reiniciar el mundo | F3 / Retroceso | — / Y mantenido 1,5 s |
 
 **Nombres en VR:** *Agarre* (botón del dedo medio, antes «grip»), *Gatillo* (índice), A/B/X/Y y *Stick*. La HUD y los carteles muestran los controles del dispositivo en uso (PC, VR o gamepad, `ControlScheme`) y, al girar la palma hacia la cara (como mirar el reloj) y sostenerlo, una tarjeta chica de pergamino con lo disponible en ese momento (`VrHandHelp`).
-En VR el rayo sale de la última mano que apretó grip o gatillo. Las manos se ven como el control y se esconden mientras llevan algo.
+En VR se ven siempre los dos rayos; interactúa el de la última mano que apretó grip o gatillo. La cabeza queda a una altura de personaje fija (~1,65 m de ojos; agachado ~1,05 m), sentado o parado: el movimiento vertical real casi no cuenta y agacharse es solo el botón. En la terraza del tutorial, la viga y el muro bajo tienen un hueco en el medio que da por hecho agacharse/saltar. Las manos se ven como el control y se esconden mientras llevan algo.
 | | Mapa de la torre a pantalla completa (apuntándolo, como cualquier superficie) / cerrarlo; con el cursor se tocan sus marcadores | Tab / Tab, V o Esc | — (en VR se lee apuntando con el rayo) |
 
 **Inventario:** la mano principal (derecha por defecto; se cambia en Opciones) tiene 3 slots (lápiz, goma, estampas, tinta...) y la

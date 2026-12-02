@@ -93,7 +93,7 @@ namespace SpellSimulator.Player
             {
                 vrTuned = true;
                 rb.interpolation = RigidbodyInterpolation.Interpolate;
-                // Altura: el origen del visor va a los pies del cuerpo (suelo) y la cabeza queda a la altura real del jugador.
+                // Altura: el origen del visor va a los pies del cuerpo; la altura de ojos la fija LateUpdate (VrHeadHeight).
                 var xrOrigin = GetComponentInChildren<Unity.XR.CoreUtils.XROrigin>(true);
                 if (xrOrigin != null)
                 {
@@ -107,62 +107,53 @@ namespace SpellSimulator.Player
                         standCameraY = 0f;
                     }
                     vrOrigin = xrOrigin;
-                    vrCalibrateAt = Time.time + 1f; // el visor tarda un momento en dar la pose real
                 }
                 // Sin friccion contra paredes y esquinas: se desliza en vez de quedar pegado (el frenado ya es propio).
                 if (body != null)
                     body.sharedMaterial = new PhysicsMaterial("VrBody") { dynamicFriction = 0f, staticFriction = 0f, frictionCombine = PhysicsMaterialCombine.Minimum };
             }
-            if (vrTuned) UpdateVrCalibration();
             CheckGrounded();
             HandleStance();
             HandleJump();
         }
 
-        // ---- VR: altura del visor
-        private const float VrEyeHeight = 1.6f;       // altura de ojos de pie (igual que la camara de PC)
-        private const float VrMinHeadHeight = 0.5f;   // la cabeza nunca baja de esto sobre el suelo, agachado o no
+        // ---- VR: altura de cabeza fija (VrHeadHeight)
         private Unity.XR.CoreUtils.XROrigin vrOrigin;
-        private float vrCalibrateAt = -1f;
+        private Transform vrHead;
+        private float vrHeadBaseline = float.NaN;
+        private bool crouchToggled;
+
+        /// <summary>Agachado (estado del personaje, no del cuerpo real en VR).</summary>
+        public bool IsCrouched => crouching;
 
         /// <summary>
-        /// Calibra la altura al empezar y cuando el jugador lo pide (clic del stick izq. mantenido). Con el origen en Suelo se confia
-        /// en la altura real; si el visor no esta en Suelo (Quest Link suele quedar en Dispositivo: la cabeza empieza a 0 m y
-        /// agacharse enterraba al jugador) se suma la altura de ojos de PC. El pedido manual iguala siempre a la altura de PC.
+        /// Alterna agacharse como estado del personaje (VR: baja la altura fija de ojos). Lo puede llamar un boton o una UI;
+        /// se suma a la accion de agacharse de <see cref="PlayerInputReader"/>. Levantarse solo ocurre si hay lugar arriba.
         /// </summary>
-        private void UpdateVrCalibration()
-        {
-            if (cameraRoot == null || vrOrigin == null) return;
-            if (vrHead == null) { var cam = Camera.main; if (cam == null) return; vrHead = cam.transform; }
-            bool manual = inputReader.VrRecalibrate;
-            if (!manual && (vrCalibrateAt < 0f || Time.time < vrCalibrateAt)) return;
-            vrCalibrateAt = -1f;
-            if (manual && (IsLow || crouching))
-            {
-                Hud.Notify("vrcal", "Ponete de pie para recalibrar la altura", 3f);
-                return;
-            }
-            float headLocalY = vrHead.localPosition.y; // relativo al pivote de la camara
-            bool floor = (vrOrigin.CurrentTrackingOriginMode & UnityEngine.XR.TrackingOriginModeFlags.Floor) != 0;
-            float y;
-            if (manual) y = VrEyeHeight - headLocalY;
-            else if (floor && headLocalY > 0.8f) y = 0f;
-            else y = VrEyeHeight - headLocalY;
-            var p = cameraRoot.localPosition;
-            p.y = y;
-            cameraRoot.localPosition = p;
-            standCameraY = y;
-            vrHeadBaseline = -1f; // la referencia del agacharse fisico se vuelve a tomar
-            Debug.Log($"[PlayerMovement] VR altura calibrada: modo={(floor ? "Suelo" : "Dispositivo")} cabeza={headLocalY:F2} m, ajuste={y:F2} m" + (manual ? " (manual)" : ""));
-            if (manual) Hud.Notify("vrcal", "Altura recalibrada", 2.5f);
-        }
+        public void ToggleCrouch() => crouchToggled = !crouchToggled;
 
-        /// <summary>Cuanto puede bajar el pivote en VR sin que la cabeza quede a menos de VrMinHeadHeight del suelo.</summary>
-        private float VrSafeDrop(float drop)
+        /// <summary>Fija el estado de agacharse pedido desde codigo (ver <see cref="ToggleCrouch"/>).</summary>
+        public void SetCrouch(bool value) => crouchToggled = value;
+
+        /// <summary>
+        /// VR: despues de que el visor movio la camara, el pivote se acomoda para que los ojos queden a la altura fija del
+        /// personaje (de pie o agachado). Del movimiento vertical real solo pasan unos centimetros; da igual sentado o parado,
+        /// o el modo de origen (Suelo/Dispositivo). Mantener el clic del stick izq. 2,5 s re-centra la referencia al instante.
+        /// </summary>
+        private void LateUpdate()
         {
-            if (vrHead == null || cameraRoot == null) return drop;
-            float headHeight = standCameraY + vrHead.localPosition.y; // sobre los pies (el origen del visor esta en el suelo)
-            return Mathf.Clamp(drop, 0f, Mathf.Max(0f, headHeight - VrMinHeadHeight));
+            if (!vrTuned || vrOrigin == null || cameraRoot == null) return;
+            if (vrHead == null) { var cam = Camera.main; if (cam == null) return; vrHead = cam.transform; }
+            float headY = vrHead.localPosition.y; // relativo al pivote (CameraFloorOffset)
+            if (inputReader.VrRecalibrate)
+            {
+                vrHeadBaseline = float.NaN;
+                Hud.Notify("vrcal", "Altura re-centrada", 2f);
+            }
+            vrHeadBaseline = VrHeadHeight.FollowBaseline(vrHeadBaseline, headY, Time.deltaTime);
+            var p = cameraRoot.localPosition;
+            p.y = VrHeadHeight.RigOffset(headY, vrHeadBaseline, VrHeadHeight.EyeTarget(stanceT));
+            cameraRoot.localPosition = p;
         }
 
         /// <summary>
@@ -194,47 +185,26 @@ namespace SpellSimulator.Player
             if (prone) target = 2f; // tumbado: ignora Ctrl y no se levanta por agacharse
             else
             {
-                bool physical = PhysicalCrouch();
-                // VR: si te agachaste de verdad la camara ya bajo sola; con el boton se baja bastante mas que en PC.
-                // Si el cuerpo ya se agacho de verdad (o no hay boton apretado, p. ej. al levantarse) la camara no baja de mas.
-                crouchByBody = physical || !inputReader.IsCrouching;
-                if (inputReader.IsCrouching || physical) crouching = true;
+                // VR: agacharse es un estado del personaje (boton/toggle); el cuerpo real ya no cuenta (altura fija).
+                if (inputReader.IsCrouching || crouchToggled) crouching = true;
                 else if (crouching && HasHeadroom(standHeight)) crouching = false;
                 target = crouching ? 1f : 0f;
             }
 
             float previousT = stanceT;
             stanceT = Mathf.MoveTowards(stanceT, target, crouchBlend * Time.deltaTime);
-            // VR: la caida de la camara se vuelve a acotar cada cuadro (la cabeza puede cambiar de altura sola al calibrar o agacharse).
-            if (stanceT == previousT && !(PlatformDetector.IsVR && cameraRoot != null && stanceT > 0f)) return; // quieto: no se toca el collider ni la camara
+            if (stanceT == previousT) return; // quieto: no se toca el collider ni la camara
             float height = StanceHeight(stanceT);
             body.height = height;
             // Los pies quedan en el mismo lugar: el centro se desplaza la mitad de lo que cambia la altura.
             body.center = new Vector3(0f, (height - standHeight) * 0.5f, 0f);
-            if (cameraRoot != null)
+            // VR con visor: la altura de ojos la pone LateUpdate (VrHeadHeight).
+            if (cameraRoot != null && vrOrigin == null)
             {
                 var p = cameraRoot.localPosition;
                 p.y = standCameraY - StanceCameraDrop(stanceT);
                 cameraRoot.localPosition = p;
             }
-        }
-
-        private const float VrPhysicalCrouchDrop = 0.35f;
-        private float vrHeadBaseline = -1f;
-        private Transform vrHead;
-
-        /// <summary>
-        /// VR: agacharse de verdad. La altura de la cabeza seguida por el visor (local a la raiz de la camara) se compara con la mas alta
-        /// que se vio (se recalibra despacio): si baja mas de 35 cm, el cuerpo se agacha tambien.
-        /// </summary>
-        private bool PhysicalCrouch()
-        {
-            if (!PlatformDetector.IsVR) return false;
-            if (vrHead == null) { var cam = Camera.main; if (cam == null) return false; vrHead = cam.transform; }
-            float y = vrHead.localPosition.y;
-            if (vrHeadBaseline < 0f || y > vrHeadBaseline) vrHeadBaseline = y;
-            else vrHeadBaseline = Mathf.MoveTowards(vrHeadBaseline, y, 0.02f * Time.deltaTime);
-            return y < vrHeadBaseline - VrPhysicalCrouchDrop;
         }
 
         // La capsula no puede ser mas baja que su diametro.
@@ -249,13 +219,8 @@ namespace SpellSimulator.Player
         /// <summary>Cuanto baja la camara para la postura t, interpolado por tramos.</summary>
         private float StanceCameraDrop(float t)
         {
-            float drop = t <= 1f ? crouchCameraDrop * t : Mathf.Lerp(crouchCameraDrop, proneCameraDrop, t - 1f);
-            if (PlatformDetector.IsVR) drop = VrSafeDrop(drop * (crouchByBody ? 0f : VrCrouchDropFactor));
-            return drop;
+            return t <= 1f ? crouchCameraDrop * t : Mathf.Lerp(crouchCameraDrop, proneCameraDrop, t - 1f);
         }
-
-        private bool crouchByBody;
-        private const float VrCrouchDropFactor = 1.9f;
 
         /// <summary>SphereCast hacia arriba desde la cabeza actual: hay lugar si nada bloquea hasta targetHeight.</summary>
         private bool HasHeadroom(float targetHeight)
