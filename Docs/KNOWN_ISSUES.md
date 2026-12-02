@@ -16,7 +16,9 @@ importarlos (build sin sonido). El checkout principal tiene los archivos reales.
 Arreglo de fondo (decisión de Tamara): agregar las reglas LFS (`*.ogg *.wav *.ttf *.png *.fbx *.tif filter=lfs diff=lfs merge=lfs -text`) o volver a commitearlos como binarios normales.
 
 ### KI-153 — Build Quest (APK) sin probar en el visor; rendimiento sin medir
-🟠 `abierto` (2026-12-02) — El APK se genera con `QuestBuild` (ver [BUILD_QUEST.md](BUILD_QUEST.md)) pero nunca corrió en un Quest 3 sin PC.
+🟠 `abierto` (2026-12-02) — El APK se genera con `QuestBuild` (ver [BUILD_QUEST.md](BUILD_QUEST.md)). **Primera prueba en Quest 3 standalone
+(2026-12-02, Tamara):** abre bien, `[PlatformDetector] Modo: VR`, reconocimiento calibrado (CPU), 0 excepciones y **72 fps estables** en el
+tutorial de la terraza (~90 s; solo cae al cargar). Falta medir el Archivo, fuego/agua y un duelo.
 Riesgos revisados por código: shaders propios con macros de estéreo (ya se usaba Single Pass Instanced por Air Link); ONNX en CPU en
 Android; la red (Unity Services/Relay) solo se inicia al entrar a un duelo, así que sin wifi no debería romper el arranque.
 Propuestas de rendimiento, a decidir midiendo con el *Performance Overlay* de MQDH (objetivo 72 fps):
