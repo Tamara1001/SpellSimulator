@@ -205,15 +205,29 @@ namespace SpellSimulator.Player
                 : currentHovered != null ? currentHovered.GetInteractionPrompt() : "";
             HoverHints = ComputeHoverHints();
 
-            // VR: el puntero se ve solo en la mano del rayo.
+            // VR: se ven los dos rayos siempre. El de la mano activa es el que interactua (hover de arriba); el de la otra mano
+            // solo se dibuja hasta lo que toca (al apretar grip/gatillo en esa mano pasa a ser la activa: cada mano con su rayo).
             LineRenderer line = vrRay && !rayRight ? vrPointerLineL : vrPointerLine;
-            if (vrPointerLine != null) vrPointerLine.enabled = vrRay && rayRight;
-            if (vrPointerLineL != null) vrPointerLineL.enabled = vrRay && !rayRight;
+            if (vrPointerLine != null) vrPointerLine.enabled = vrRay;
+            if (vrPointerLineL != null) vrPointerLineL.enabled = vrRay;
             if (line != null)
             {
                 line.SetPosition(0, origin.position);
                 line.SetPosition(1, end);
             }
+            if (vrRay) DrawIdleVrRay(!rayRight);
+        }
+
+        /// <summary>[VR] Dibuja el rayo de la mano que no esta activa: un raycast solo visual, sin hover ni interacciones.</summary>
+        private void DrawIdleVrRay(bool right)
+        {
+            LineRenderer line = right ? vrPointerLine : vrPointerLineL;
+            Transform hand = VrController(right);
+            if (line == null || hand == null) return;
+            Vector3 direction = Quaternion.AngleAxis(vrRayPitchOffset, hand.right) * hand.forward;
+            Vector3 end = PickHit(hand.position, direction, out RaycastHit hit) ? hit.point : hand.position + direction * interactRange;
+            line.SetPosition(0, hand.position);
+            line.SetPosition(1, end);
         }
 
         /// <summary>
