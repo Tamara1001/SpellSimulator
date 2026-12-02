@@ -20,7 +20,7 @@ namespace SpellSimulator.Player
             "     mantener 1 s = abrir / cerrar este cartel\n" +
             "     seguir 3 s = recalibrar la altura\n" +
             "<b>Gatillo</b>: usar (si lleva la pluma)\n" +
-            "<b>Grip</b>: agarrar\n" +
+            "<b>Agarre</b>: agarrar\n" +
             "<b>X</b>: saltar (si la pluma está en la otra mano)\n" +
             "<b>Y</b>: toque = cambiar tinta | mantener = reiniciar\n" +
             "<b>Menú</b>: grimorio (libro de hechizos)";
@@ -30,12 +30,13 @@ namespace SpellSimulator.Player
             "<b>Stick arriba o abajo</b> (un golpe): tamaño de la goma\n" +
             "<b>Clic del stick</b>: menú del juego\n" +
             "<b>Gatillo</b>: dibujar / usar la herramienta\n" +
-            "<b>Grip</b>: agarrar. Toque corto = queda pegado\n" +
+            "<b>Agarre</b>: agarrar. Toque corto = queda pegado\n" +
             "     (otro grip lo suelta). Soltar moviendo = lanzar\n" +
             "<b>A</b>: deshacer el último trazo (o saltar)\n" +
             "<b>B</b>: toque = otro objeto | mantener = arrojar";
         private const string Footer =
-            "<color=#CFCFCF>Dibujar: apoyá la punta de la pluma en el papel (o apuntá y apretá el gatillo).\n" +
+            "<color=#CFCFCF><b>Agarre</b> = botón del dedo medio · <b>Gatillo</b> = dedo índice. Mirá tu mano: te muestra qué podés hacer.\n" +
+            "Dibujar: apoyá la punta de la pluma en el papel (o apuntá y apretá el gatillo).\n" +
             "La herramienta va en la mano que la agarró. Agacharte de verdad también funciona.</color>";
 
         private PlayerInputReader input;
@@ -48,6 +49,9 @@ namespace SpellSimulator.Player
         public void Init(PlayerInputReader reader)
         {
             input = reader;
+            // Ayuda sobre la mano al mirarla (controles de ese momento).
+            var owner = GetComponent<PlayerInteractor>();
+            if (owner != null && GetComponent<VrHandHelp>() == null) gameObject.AddComponent<VrHandHelp>().Init(owner);
             openAt = Time.unscaledTime + AutoOpenDelay;
             autoShown = true; // Apertura manual: no tapa la visión al inicio (UI2-05)
             Hud.Notify("vrcontrols", "Mantené el clic del stick izq.: controles", 8f);

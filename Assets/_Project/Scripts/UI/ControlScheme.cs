@@ -1,0 +1,156 @@
+using System.Collections.Generic;
+using System.Text;
+
+namespace SpellSimulator.UI
+{
+    /// <summary>Dispositivo de entrada con el que se juega (decide que teclas se muestran).</summary>
+    public enum ControlDevice { Pc = 0, Vr = 1, Gamepad = 2 }
+
+    /// <summary>Forma con la que se dibuja una tecla en la HUD.</summary>
+    public enum KeyShape { Key, Round, Pill }
+
+    /// <summary>
+    /// Traduccion de controles segun el dispositivo, sin dependencias de escena. Los textos de pistas se escriben una sola vez en
+    /// teclas de PC ("E: Agarrar | Q: arrojar"); aca se pasan a VR ("Agarre: Agarrar | B mantenido: arrojar") o gamepad al
+    /// dibujarlos. Vocabulario unico de VR: <b>Agarre</b> (boton del dedo medio), <b>Gatillo</b> (dedo indice), A/B/X/Y, Stick.
+    /// Si cambian los controles: Docs/GAME_DESIGN.md, Learning/GrimoireTexts.cs y PlayerInputReader.
+    /// </summary>
+    public static class ControlScheme
+    {
+        private readonly struct Map
+        {
+            public readonly string Key;     // null = sin equivalente en ese dispositivo (se omite la pista)
+            public readonly string Action;  // null = se conserva la accion original
+            public Map(string key, string action = null) { Key = key; Action = action; }
+        }
+
+        private static readonly Dictionary<string, Map> Vr = new Dictionary<string, Map>
+        {
+            { "E", new Map("Agarre") },
+            { "Q", new Map("B mantenido") },
+            { "R", new Map("Tintero", "Mojar la pluma en un tintero") },
+            { "V", new Map("Y") },
+            { "T", new Map("Menú") },
+            { "Tab", new Map(null) },
+            { "F", new Map(null) },
+            { "Clic", new Map("Gatillo") },
+            { "Clic der.", new Map("A / X") },
+            { "Clic der.+mouse", new Map("Girar la mano") },
+            { "Rueda", new Map("Stick arriba/abajo") },
+            { "5-0", new Map("Stick arriba/abajo") },
+            { "1-0", new Map("Stick arriba/abajo") },
+            { "Z/X", new Map("Stick a los lados") },
+        };
+
+        private static readonly Dictionary<string, Map> Pad = new Dictionary<string, Map>
+        {
+            { "E", new Map("RT") },
+            { "Q", new Map("LB") },
+            { "R", new Map("X") },
+            { "T", new Map("Y") },
+            { "F", new Map("RB") },
+            { "Tab", new Map("Select") },
+            { "Clic", new Map("LT") },
+            { "Clic der.", new Map("B") },
+            { "Z/X", new Map("Cruceta") },
+            { "V", new Map(null) },
+            { "Rueda", new Map(null) },
+            { "5-0", new Map(null) },
+            { "1-0", new Map(null) },
+            { "Clic der.+mouse", new Map(null) },
+        };
+
+        private static readonly Dictionary<string, string> cache = new Dictionary<string, string>();
+        private static readonly StringBuilder sb = new StringBuilder(160);
+
+        /// <summary>
+        /// Pasa una pista escrita con teclas de PC ("Tecla: accion | Tecla: accion") al dispositivo. En PC devuelve la misma
+        /// cadena. Las teclas que no se conocen (A, B, Gatillo... ya escritas para VR) se dejan como estan. Cacheado por
+        /// (dispositivo, texto): solo aloca la primera vez, nunca por frame.
+        /// </summary>
+        public static string ConvertHints(string hints, ControlDevice device)
+        {
+            if (device == ControlDevice.Pc || string.IsNullOrWhiteSpace(hints)) return hints;
+            string cacheKey = ((int)device).ToString() + "#" + hints;
+            if (cache.TryGetValue(cacheKey, out string cached)) return cached;
+            Dictionary<string, Map> table = device == ControlDevice.Vr ? Vr : Pad;
+            sb.Clear();
+            foreach (string raw in hints.Split('|'))
+            {
+                string part = raw.Trim();
+                if (part.Length == 0) continue;
+                int colon = part.IndexOf(':');
+                string piece = part;
+                if (colon > 0)
+                {
+                    string key = part.Substring(0, colon).Trim();
+                    string action = part.Substring(colon + 1).Trim();
+                    if (table.TryGetValue(key, out Map map))
+                    {
+                        if (map.Key == null) continue;
+                        key = map.Key;
+                        if (map.Action != null) action = map.Action;
+                    }
+                    piece = key + ": " + action;
+                }
+                if (sb.Length > 0) sb.Append(" | ");
+                sb.Append(piece);
+            }
+            string result = sb.ToString();
+            cache[cacheKey] = result;
+            return result;
+        }
+
+        /// <summary>Forma de la tecla: A/B/X/Y redondas, botones largos (gatillo, agarre, hombros, stick) en pildora.</summary>
+        public static KeyShape ShapeOf(string key)
+        {
+            if (string.IsNullOrEmpty(key)) return KeyShape.Key;
+            if (key.Length == 1 && (key == "A" || key == "B" || key == "X" || key == "Y")) return KeyShape.Round;
+            if (key == "A / X" || key == "B mantenido") return KeyShape.Pill;
+            if (key == "Gatillo" || key == "Agarre" || key == "RT" || key == "LT" || key == "RB" || key == "LB" ||
+                key.StartsWith("Stick") || key == "Cruceta" || key == "Girar la mano" || key == "Tintero" || key == "Menú") return KeyShape.Pill;
+            return KeyShape.Key;
+        }
+
+        /// <summary>Color (hex sin #) con el que se resalta un boton en los carteles; vacio si no tiene.</summary>
+        public static string ColorOf(string name)
+        {
+            switch (name)
+            {
+                case "Agarre": case "Gatillo": return "FFD27A";
+                case "A": case "A / X": return "FF9A9A";
+                case "B": return "FFD866";
+                case "X": return "8CC4FF";
+                case "Y": return "9BE8AE";
+                case "Stick": case "Stick izq.": case "Stick der.": return "D9D9D9";
+                default: return "";
+            }
+        }
+
+        /// <summary>
+        /// Carteles 3D (TextMeshPro): reemplaza <c>[Agarre]</c>, <c>[A]</c>, <c>[Stick izq.]</c>... por el nombre en negrita y color.
+        /// Un corchete desconocido queda solo en negrita. Se llama una vez al armar el cartel.
+        /// </summary>
+        public static string ToRich(string text)
+        {
+            if (string.IsNullOrEmpty(text) || text.IndexOf('[') < 0) return text;
+            var o = new StringBuilder(text.Length + 32);
+            int i = 0;
+            while (i < text.Length)
+            {
+                int open = text.IndexOf('[', i);
+                int close = open < 0 ? -1 : text.IndexOf(']', open + 1);
+                if (open < 0 || close < 0) { o.Append(text, i, text.Length - i); break; }
+                o.Append(text, i, open - i);
+                string name = text.Substring(open + 1, close - open - 1);
+                string color = ColorOf(name);
+                o.Append("<b>");
+                if (color.Length > 0) o.Append("<color=#").Append(color).Append('>').Append(name).Append("</color>");
+                else o.Append(name);
+                o.Append("</b>");
+                i = close + 1;
+            }
+            return o.ToString();
+        }
+    }
+}

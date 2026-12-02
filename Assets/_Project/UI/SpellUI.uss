@@ -71,6 +71,30 @@
     scale: 1.05 1.05;
 }
 
+/* Botones del control (VR / gamepad): A B X Y redondos y de color; gatillo, agarre y stick en pildora. */
+.keycap--round {
+    min-width: 28px;
+    height: 28px;
+    padding: 0 0 2px 0;
+    border-radius: 14px;
+    background-image: none;
+    background-color: rgb(236, 220, 186);
+    border-width: 2px;
+    border-color: rgb(92, 59, 36);
+}
+.keycap--pill {
+    border-radius: 12px;
+    padding: 0 10px 2px 10px;
+    background-image: none;
+    background-color: rgb(255, 210, 122);
+    border-width: 2px;
+    border-color: rgb(92, 59, 36);
+}
+.keycap--btn-a { background-color: rgb(255, 154, 154); }
+.keycap--btn-b { background-color: rgb(255, 216, 102); }
+.keycap--btn-x { background-color: rgb(140, 196, 255); }
+.keycap--btn-y { background-color: rgb(155, 232, 174); }
+
 .keycap--dark {
     -unity-background-image-tint-color: rgb(236, 220, 186);
 }

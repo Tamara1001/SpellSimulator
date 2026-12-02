@@ -11,6 +11,14 @@ Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qu
 - **Lápiz por contacto:** dibuja mientras la punta esté a ≤3 cm del plano del papel (≤4,5 cm una vez que empezó: histéresis), de cualquier lado, proyectando el trazo sobre la hoja (`DrawingCanvas.SignedPlaneDistance`). Si la punta atraviesa la hoja (hasta 4,5 cm) `PhysicalTool.LateUpdate` la deja apoyada en la superficie y `TipPressing` sigue activo: el trazo no se corta.
 - Tests: `HandMotionTests`. Sin compilar/ejecutar en esta sesión (Unity abierto en otro checkout) ni probar en Quest.
 
+
+## 2026-12-02 — Controles por dispositivo: iconos, hotbar según PC/VR/gamepad y ayuda en la mano (Quest 3)
+
+- Plan: [CONTROLES_VR_PLAN](CONTROLES_VR_PLAN.md). «Grip» pasa a **Agarre** (botón del dedo medio) y «Gatillo» (índice) en carteles de la torre, cartel de controles (`VrControlsPanel`) y ayuda; se explica en el primer cartel y en el pie del cartel completo.
+- `ControlScheme` (lógica pura, `UI/`): traduce las pistas escritas con teclas de PC a VR o gamepad (cacheado, sin allocations por frame; omite teclas sin equivalente como Tab/F) y arma texto enriquecido para carteles 3D (`[Agarre]`, `[A]`...). `ControlDeviceTracker`: VR si hay visor, gamepad si fue lo último usado, si no PC. La HUD (hotbar, mano secundaria y pistas junto a la mira) usa ambos; keycaps redondos de color para A/B/X/Y y en píldora para gatillo/agarre/stick (`SpellUI.uss`). Tests: `ControlSchemeTests`.
+- `VrHandHelp` + `VrHandHelpText`: al mirar un control (≤ 0,8 m, ±30°) aparece un cartelito con lo disponible en ese momento: pistas de la herramienta equipada o de lo agarrado (incluye «mojá la punta en un tintero para recargar») y lo fijo de esa mano. Accesores en `PlayerInteractor.VrHelp.cs`. No se tocó agarre, lápiz ni `PhysicalTool`.
+- Pendiente: un cartel de controles por piso de la torre (requiere tocar el mapa); probar todo en Quest.
+
 ## 2026-12-02 — HUD del duelo y cartel de sala en UI Toolkit: se ven en VR (PVP-14)
 
 - `NetHud` deja IMGUI (`OnGUI`) y arma el cartel de sala y el HUD del duelo (ronda, marcador, vidas, tinta, cuenta atrás, resultado) como elementos UI Toolkit colgados del `UIDocument` de la HUD. Ese documento comparte el `PanelSettings` con `VrUiPanel`, así que en Quest salen en el panel flotante igual que el resto de la HUD. Textos rearmados solo al cambiar; barras actualizadas solo si cambian (sin allocations por frame).

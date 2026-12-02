@@ -1,0 +1,69 @@
+using NUnit.Framework;
+using SpellSimulator.UI;
+
+namespace SpellSimulator.Tests
+{
+    /// <summary>Traduccion de pistas de controles por dispositivo (PC / VR / gamepad).</summary>
+    public class ControlSchemeTests
+    {
+        [Test]
+        public void Pc_DevuelveElMismoTexto()
+        {
+            const string h = "Clic: dibujar | R: tinta | Q: arrojar";
+            Assert.AreSame(h, ControlScheme.ConvertHints(h, ControlDevice.Pc));
+        }
+
+        [Test]
+        public void Vr_TraduceTeclasYNoDiceGrip()
+        {
+            string r = ControlScheme.ConvertHints("Clic: dibujar | E: Agarrar | Q: arrojar | V: cambiar tinta", ControlDevice.Vr);
+            Assert.AreEqual("Gatillo: dibujar | Agarre: Agarrar | B mantenido: arrojar | Y: cambiar tinta", r);
+            StringAssert.DoesNotContain("rip", r);
+        }
+
+        [Test]
+        public void Vr_OmiteTeclasSinEquivalenteYExplicaLaTinta()
+        {
+            string r = ControlScheme.ConvertHints("Tab: Vista completa | R: Recargar tinta | F: dar vuelta", ControlDevice.Vr);
+            Assert.AreEqual("Tintero: Mojar la pluma en un tintero", r);
+        }
+
+        [Test]
+        public void Vr_DejaIntactasLasPistasYaEscritasParaVr()
+        {
+            const string h = "Gatillo o apoyar la punta: dibujar | A/X: deshacer | B: otro objeto | Y: tinta";
+            Assert.AreEqual(h, ControlScheme.ConvertHints(h, ControlDevice.Vr));
+        }
+
+        [Test]
+        public void Gamepad_TraduceYOmite()
+        {
+            string r = ControlScheme.ConvertHints("Clic: dibujar | Clic der.: deshacer | Rueda: tamaño | E: agarrar", ControlDevice.Gamepad);
+            Assert.AreEqual("LT: dibujar | B: deshacer | RT: agarrar", r);
+        }
+
+        [Test]
+        public void Cache_DevuelveLaMismaCadena()
+        {
+            const string h = "E: Agarrar | Tab: Vista completa";
+            Assert.AreSame(ControlScheme.ConvertHints(h, ControlDevice.Vr), ControlScheme.ConvertHints(h, ControlDevice.Vr));
+        }
+
+        [Test]
+        public void Formas()
+        {
+            Assert.AreEqual(KeyShape.Round, ControlScheme.ShapeOf("A"));
+            Assert.AreEqual(KeyShape.Pill, ControlScheme.ShapeOf("Gatillo"));
+            Assert.AreEqual(KeyShape.Pill, ControlScheme.ShapeOf("Stick arriba/abajo"));
+            Assert.AreEqual(KeyShape.Key, ControlScheme.ShapeOf("E"));
+        }
+
+        [Test]
+        public void ToRich_ColoreBotones()
+        {
+            Assert.AreEqual("<b><color=#FFD27A>Agarre</color></b> · Saltear", ControlScheme.ToRich("[Agarre] · Saltear"));
+            Assert.AreEqual("<b>1</b> x", ControlScheme.ToRich("[1] x"));
+            Assert.AreEqual("sin corchetes", ControlScheme.ToRich("sin corchetes"));
+        }
+    }
+}

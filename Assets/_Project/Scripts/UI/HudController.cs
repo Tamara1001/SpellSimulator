@@ -121,6 +121,7 @@ namespace SpellSimulator.UI
         private IWidthSelectable mainWidths;
         private IPageable secondaryPages;
         private string mainHintsSource, secHintsSource, hoverHintsShown;
+        private ControlDevice hintDevice = ControlDevice.Pc;
         private int lastInk = int.MinValue, lastWidth = -1, lastPage = -1, lastPageCount = -1;
         private string lastDiscovered;
         private float lastDiscoveredAt;
@@ -455,6 +456,13 @@ namespace SpellSimulator.UI
             }
 
             UpdateHidden();
+            // Cambio de dispositivo (PC / gamepad / VR): se redibujan las pistas con las teclas del nuevo.
+            ControlDevice device = ControlDeviceTracker.Current;
+            if (device != hintDevice)
+            {
+                hintDevice = device;
+                mainHintsSource = secHintsSource = hoverHintsShown = null;
+            }
             // Equipar el cinturon puede no disparar InventoryChanged: se compara el bool (sin GC) y se rearma solo al cambiar.
             bool belt = interactor != null && interactor.HasBelt;
             if (belt != beltShown) ApplyBelt(belt, true);
@@ -685,7 +693,7 @@ namespace SpellSimulator.UI
             if (row == null) return;
             if (ReferenceEquals(source, shown) || source == shown) return;
             shown = source;
-            HudText.ParseHints(source, hintBuffer);
+            HudText.ParseHints(ControlScheme.ConvertHints(source, hintDevice), hintBuffer);
             int count = hintBuffer.Count;
             for (int i = 0; i < count; i++)
             {
@@ -717,6 +725,13 @@ namespace SpellSimulator.UI
                 {
                     key.text = h.Key;
                     key.style.display = DisplayStyle.Flex;
+                    KeyShape shape = ControlScheme.ShapeOf(h.Key);
+                    key.EnableInClassList("keycap--round", shape == KeyShape.Round);
+                    key.EnableInClassList("keycap--pill", shape == KeyShape.Pill);
+                    key.EnableInClassList("keycap--btn-a", h.Key == "A");
+                    key.EnableInClassList("keycap--btn-b", h.Key == "B");
+                    key.EnableInClassList("keycap--btn-x", h.Key == "X");
+                    key.EnableInClassList("keycap--btn-y", h.Key == "Y");
                 }
                 else
                 {
