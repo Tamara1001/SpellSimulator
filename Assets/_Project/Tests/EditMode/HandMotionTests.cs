@@ -44,6 +44,31 @@ namespace SpellSimulator.Tests
         }
 
         [Test]
+        public void GiroDeMuneca_SumaVelocidadAlObjetoLejano()
+        {
+            Vector3 v = ThrowMath.GrabPointVelocity(Vector3.zero, new Vector3(0, 5f, 0), new Vector3(0, 0, 3f));
+            Assert.AreEqual(5f, v.x, 0.001f); // brazo recortado a 1 m
+        }
+
+        [Test]
+        public void Lanzamiento_LoPesadoSaleMasLentoYHayTope()
+        {
+            Vector3 v = Vector3.forward * 5f;
+            Assert.Less(ThrowMath.Launch(v, 1.3f, 30f).z, ThrowMath.Launch(v, 1.3f, 1f).z);
+            Assert.AreEqual(ThrowMath.MaxThrowSpeed, ThrowMath.Launch(Vector3.forward * 100f, 1.3f, 1f).z, 0.001f);
+        }
+
+        [Test]
+        public void Punta_AtravesarElPapelSigueEnContactoYSeCorrige()
+        {
+            Assert.IsTrue(TipContactMath.Touches(-0.08f, true));
+            Assert.IsFalse(TipContactMath.Touches(0.01f, false));
+            Assert.IsTrue(TipContactMath.Touches(0.01f, true));
+            Assert.AreEqual(0.081f, TipContactMath.PushOut(-0.08f), 0.0001f);
+            Assert.AreEqual(0f, TipContactMath.PushOut(0.01f));
+        }
+
+        [Test]
         public void Decide_UmbralesDeSoltar()
         {
             Assert.AreEqual(ThrowMath.Outcome.Throw, ThrowMath.Decide(2f, 1f, 0.25f));

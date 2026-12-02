@@ -8,6 +8,9 @@ Al resolver uno, no lo borres: marcalo resuelto y explicá cómo.
 
 ## Abiertos
 
+### KI-153 — VR: tirar / punta contra papel / alcance, pendiente de prueba en Quest
+Ver CHANGELOG 2026-12-02 (segunda ronda). Reemplaza las tolerancias de lápiz de KI-152. Constantes a ajustar: `VrThrowScale`, `ThrowMath.MaxLever`, `TipContactMath` (contacto 5/14 mm, hundimiento 15 cm), `VrInteractRange` 8 m.
+
 ### KI-152 — VR: arrojar y lápiz tolerante, sin verificar en Quest
 Arreglados en código (ver CHANGELOG 2026-12-02) pero sin probar en visor: umbrales de lanzamiento (`VrThrowMinSpeed` 1 m/s, `VrPinMaxSpeed` 0,2 m/s, escala 1,3), ventana de `HandMotion` (0,12 s) y tolerancias del lápiz (`ContactStart` 3 cm, `ContactKeep` 4,5 cm). Ajustar con Tamara si siente poca/mucha fuerza. Los objetos grandes (agarre remoto, `ObjectMover`) heredan la velocidad igual, pero con su amortiguación genérica restaurada.
 

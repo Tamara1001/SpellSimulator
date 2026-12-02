@@ -41,6 +41,9 @@ namespace SpellSimulator.Player
 
         [Header("Settings")]
         [SerializeField] private float interactRange = 3f;
+        /// <summary>[VR] Alcance minimo del rayo (el serializado, pensado para la mira de PC, quedaba corto).</summary>
+        private const float VrInteractRange = 8f;
+        private float Reach => PlatformDetector.IsVR ? Mathf.Max(interactRange, VrInteractRange) : interactRange;
         [SerializeField, Tooltip("Velocidad (m/s) con que sale lo que se arroja (Q).")]
         private float throwSpeed = 7f;
         [SerializeField] private LayerMask interactLayer = Physics.DefaultRaycastLayers;
@@ -210,7 +213,12 @@ namespace SpellSimulator.Player
             if (!inputReader.IsInteracting || IsManipulating) return;
 
             // Otra E deja en el aire lo que se arrastra (para soltarlo en el piso: Q lo arroja).
-            if (IsDragging) { Release(LocalOwnerId, true); return; }
+            if (IsDragging)
+            {
+                // VR: lo sostenido a distancia (cajas) se suelta con su propio grip; otro apretón no lo deja clavado en el aire.
+                if (!PlatformDetector.IsVR || secondarySticky) Release(LocalOwnerId, true);
+                return;
+            }
             // En VR lo agarrado se suelta al soltar el grip (HandleVrRelease), no con otro apretón.
             if (inventory.HandSecondary != null && !PlatformDetector.IsVR) { Release(LocalOwnerId, false); return; }
 

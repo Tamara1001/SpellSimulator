@@ -307,6 +307,7 @@ namespace SpellSimulator.World
                 return;
             }
 
+            if (tool is PenTool pen) pen.MinSpeed = TipPressing ? ContactPenSpeed : 0f;
             tool.OnPointerDrag(uv, currentCanvas);
             lastUv = uv;
             if (PlatformDetector.IsVR && UsesInk) Haptics.Pulse(Haptics.MainHand, Haptics.StrokeAmplitude, 0.02f);
@@ -387,81 +388,103 @@ namespace SpellSimulator.World
         }
 
         private const float TipRadius = 0.004f, TipProbeBack = 0.05f, TipMaxPush = 0.25f;
+        private const float SideProbeBack = 0.15f, CanvasProbeRadius = 0.18f, SheetEdge = 0.02f, ContactPenSpeed = 45f;
         private static readonly RaycastHit[] tipHits = new RaycastHit[8];
+        private static readonly Collider[] nearCanvases = new Collider[8];
 
-        /// <summary>
-        /// [VR] La punta no atraviesa lienzos ni el mundo: se empuja la herramienta (solo ese tramo) hacia afuera de la superficie, a lo
-        /// largo de su normal. Se rehace cada cuadro desde la pose de la mano (sin estado ni fisica), asi la punta no tiembla y se
-        /// desliza sobre el papel mientras la mano sigue de largo.
-        /// </summary>
+        // Contacto actual de la punta con un papel (lo calcula LateUpdate y lo usa el trazo del cuadro siguiente).
+        private DrawingCanvas tipCanvas;
+        private Vector2 tipUv;
+        private Vector3 tipViewer;
+        private float tipLostAt;
+
         private void OnDisable()
         {
-            if (held) TipPressing = false;
+            if (!held) return;
+            TipPressing = false;
+            tipCanvas = null;
         }
 
+        /// <summary>
+        /// [VR] La punta choca contra el papel y se desliza: mientras la mano siga de largo (hasta ~15 cm) la herramienta se
+        /// queda apoyada en la superficie y el trazo sigue bajo la punta. El mundo (mesas, paredes) tambien la frena. Se rehace
+        /// cada cuadro desde la pose de la mano, sin fisica, asi no tiembla ni rebota.
+        /// </summary>
         private void LateUpdate()
         {
             if (!held || !PlatformDetector.IsVR || raycastOrigin == null || transform.parent == null) return;
             transform.localPosition = Vector3.zero;
+            if (TouchCanvas()) return;
+            // Margen breve antes de cortar el trazo por un salto de la mano.
+            if (TipPressing && Time.unscaledTime - tipLostAt <= TipContactMath.Grace) return;
+            TipPressing = false;
+            tipCanvas = null;
+            PushOutOfWorld();
+        }
+
+        private bool TouchCanvas()
+        {
+            Vector3 tip = raycastOrigin.position;
+            Vector3 back = tip - raycastOrigin.forward * SideProbeBack;
+            int n = Physics.OverlapSphereNonAlloc(tip - raycastOrigin.forward * (SideProbeBack * 0.5f), CanvasProbeRadius,
+                nearCanvases, canvasLayer, QueryTriggerInteraction.Collide);
+            DrawingCanvas best = null;
+            float bestScore = float.MaxValue, bestHeight = 0f, bestSide = 1f;
+            Vector3 bestPoint = tip;
+            for (int i = 0; i < n; i++)
+            {
+                if (!nearCanvases[i].TryGetComponent(out DrawingCanvas c)) continue;
+                // El lado de escritura lo da el cuerpo de la pluma, no la punta (que puede haber atravesado).
+                float side = c.SignedPlaneDistance(back) >= 0f ? 1f : -1f;
+                float signed = c.SignedPlaneDistance(tip);
+                float height = TipContactMath.Height(signed, side);
+                bool same = c == tipCanvas;
+                if (!TipContactMath.Touches(height, same && TipPressing)) continue;
+                Vector3 onPlane = tip - c.FaceNormal * signed;
+                if ((nearCanvases[i].ClosestPoint(onPlane) - onPlane).sqrMagnitude > SheetEdge * SheetEdge) continue;
+                float score = same ? -1f : Mathf.Abs(height);
+                if (score >= bestScore) continue;
+                bestScore = score;
+                best = c;
+                bestHeight = height;
+                bestSide = side;
+                bestPoint = onPlane;
+            }
+            if (best == null) return false;
+            Vector3 normal = best.FaceNormal * bestSide;
+            transform.position += normal * TipContactMath.PushOut(bestHeight);
+            tipCanvas = best;
+            tipUv = best.GetUVFromWorldPosition(bestPoint);
+            tipViewer = bestPoint + normal * 0.2f;
+            tipLostAt = Time.unscaledTime;
+            TipPressing = true;
+            return true;
+        }
+
+        private void PushOutOfWorld()
+        {
             Vector3 tip = raycastOrigin.position;
             Vector3 forward = raycastOrigin.forward;
             Vector3 start = tip - forward * TipProbeBack;
-            int n = Physics.SphereCastNonAlloc(start, TipRadius, forward, tipHits, TipProbeBack + TipRadius, ~0, QueryTriggerInteraction.Collide);
+            int n = Physics.SphereCastNonAlloc(start, TipRadius, forward, tipHits, TipProbeBack + TipRadius, ~0, QueryTriggerInteraction.Ignore);
             float bestDistance = float.MaxValue;
             Vector3 pushOffset = Vector3.zero;
-            bool pressedCanvas = false;
-            DrawingCanvas pressedHit = null;
-            float pressDepth = 0f;
             Transform owner = transform.root;
             for (int i = 0; i < n; i++)
             {
                 RaycastHit hit = tipHits[i];
                 Collider c = hit.collider;
                 if (hit.distance <= 0f || hit.distance >= bestDistance) continue;
-                bool isCanvas = c.GetComponentInParent<DrawingCanvas>() != null;
-                if (!isCanvas && c.transform.IsChildOf(owner)) continue; // el propio cuerpo y las manos (un lienzo en la otra mano si cuenta)
-                if (c.isTrigger && !isCanvas) continue;
-                if (!isCanvas && c.attachedRigidbody != null && !c.attachedRigidbody.isKinematic) continue;
+                if (c.transform.IsChildOf(owner) || c.GetComponentInParent<DrawingCanvas>() != null) continue;
+                if (c.attachedRigidbody != null && !c.attachedRigidbody.isKinematic) continue;
                 float depth = TipRadius - Vector3.Dot(tip - hit.point, hit.normal);
                 if (depth <= 0f) continue;
                 bestDistance = hit.distance;
                 pushOffset = hit.normal * Mathf.Min(depth, TipMaxPush);
-                pressedCanvas = isCanvas;
-                pressedHit = isCanvas ? c.GetComponentInParent<DrawingCanvas>() : null;
-                pressDepth = depth;
-            }
-            // Cuerpo del latch: el ultimo lienzo apoyado y de que lado estaba la punta.
-            if (pressedCanvas && pressedHit != null)
-            {
-                float sd = pressedHit.SignedPlaneDistance(tip);
-                tipCanvas = pressedHit;
-                tipSide = sd >= 0f ? 1f : -1f;
-            }
-            else if (tipCanvas != null && TipPressing)
-            {
-                // La punta atraveso el papel (hasta la tolerancia): se la deja apoyada en la superficie y se sigue dibujando.
-                float sd = tipCanvas.SignedPlaneDistance(tip);
-                float behind = -sd * tipSide; // > 0: ya esta del otro lado
-                bool near = tipCanvas.TryGetComponent(out Collider cc) && (cc.ClosestPoint(tip) - tip).sqrMagnitude <= ContactKeep * ContactKeep;
-                if (behind > 0f && behind <= ContactKeep && near)
-                {
-                    pushOffset = tipCanvas.FaceNormal * (tipSide * (behind + TipRadius));
-                    pressedCanvas = true;
-                    pressDepth = PressStart + 0.001f;
-                }
-                else tipCanvas = null;
             }
             if (pushOffset != Vector3.zero) transform.position += pushOffset;
-            // Apoyar la punta contra un lienzo (apretando un poco) dibuja / borra sin gatillo; con histeresis para que no parpadee.
-            float need = TipPressing ? PressKeep : PressStart;
-            TipPressing = pressedCanvas && pressDepth > need;
-            if (!TipPressing) tipCanvas = null;
         }
 
-        private DrawingCanvas tipCanvas;
-        private float tipSide = 1f;
-
-        private const float PressStart = 0.0062f, PressKeep = 0.0045f;
         private float lastMissHint = -10f;
 
         /// <summary>[VR] True mientras la punta de la herramienta en mano esta apoyada contra un lienzo (lo lee PlayerInputReader como gatillo).</summary>
@@ -498,31 +521,37 @@ namespace SpellSimulator.World
 
         private static readonly RaycastHit[] focusHits = new RaycastHit[16];
         private static readonly Collider[] contactHits = new Collider[8];
-        /// <summary>Tolerancia (m) para EMPEZAR a dibujar por contacto y para SEGUIR (histeresis; incluye haber atravesado la hoja).</summary>
-        private const float ContactStart = 0.03f, ContactKeep = 0.045f, ContactRadius = 0.06f;
+        /// <summary>Tolerancia (m) del gatillo cerca del papel (sin llegar a apoyar la punta).</summary>
+        private const float ContactTolerance = 0.03f, ContactRadius = 0.06f;
 
         /// <summary>
-        /// [VR] Dibujo por contacto: si la punta esta a menos de ~3,5 cm de un lienzo, el trazo cae en el punto del lienzo mas cercano
-        /// a la punta (como apoyar un lapiz en el papel), sin importar hacia donde apunte la mano.
+        /// [VR] Dibujo por contacto: con la punta apoyada vale el punto que fijo LateUpdate; con el gatillo y la punta a pocos
+        /// centimetros del papel, el trazo cae en la proyeccion de la punta sobre la hoja.
         /// </summary>
         private bool TryContact(Vector3 tip, out Vector2 uv, out DrawingCanvas canvas)
         {
+            if (TipPressing && tipCanvas != null)
+            {
+                canvas = tipCanvas;
+                uv = tipUv;
+                lastRayOrigin = tipViewer;
+                return true;
+            }
             uv = Vector2.zero;
             canvas = null;
             int n = Physics.OverlapSphereNonAlloc(tip, ContactRadius, contactHits, canvasLayer, QueryTriggerInteraction.Collide);
-            float best = float.MaxValue;
-            float tolerance = currentCanvas != null ? ContactKeep : ContactStart; // ya dibujando: mas permisivo
+            float best = ContactTolerance;
             for (int i = 0; i < n; i++)
             {
                 if (!contactHits[i].TryGetComponent(out DrawingCanvas c)) continue;
-                // Distancia al plano del papel (con signo): atravesarlo no corta el trazo, se proyecta la punta sobre la hoja.
                 float signed = c.SignedPlaneDistance(tip);
-                float distance = Mathf.Abs(signed);
-                if (distance > tolerance || distance >= best) continue;
-                if ((contactHits[i].ClosestPoint(tip) - tip).sqrMagnitude > tolerance * tolerance) continue; // fuera del borde de la hoja
-                best = distance;
+                if (Mathf.Abs(signed) > best) continue;
+                Vector3 onPlane = tip - c.FaceNormal * signed;
+                if ((contactHits[i].ClosestPoint(onPlane) - onPlane).sqrMagnitude > SheetEdge * SheetEdge) continue;
+                best = Mathf.Abs(signed);
                 canvas = c;
-                uv = c.GetUVFromWorldPosition(tip - c.FaceNormal * signed);
+                uv = c.GetUVFromWorldPosition(onPlane);
+                lastRayOrigin = onPlane + c.FaceNormal * (signed >= 0f ? 0.2f : -0.2f);
             }
             return canvas != null;
         }

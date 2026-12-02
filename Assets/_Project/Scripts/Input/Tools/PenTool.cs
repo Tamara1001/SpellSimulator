@@ -15,6 +15,8 @@ namespace SpellSimulator.Input.Tools
         // Mayor = sigue mas rapido a la mano (menos lag, mas temblor).
         private readonly float stabilizerSpeed;
         private readonly float widthMeters;
+        /// <summary>Velocidad minima del estabilizador ahora (apoyando la punta en VR sube: sin retraso, como un lapiz real).</summary>
+        public float MinSpeed { get; set; }
         private Stroke currentStroke;
         private Vector2 smoothedUV;
 
@@ -39,7 +41,7 @@ namespace SpellSimulator.Input.Tools
             if (currentStroke == null) return;
 
             // Suavizado exponencial independiente del framerate.
-            float t = 1f - Mathf.Exp(-stabilizerSpeed * Time.deltaTime);
+            float t = 1f - Mathf.Exp(-Mathf.Max(stabilizerSpeed, MinSpeed) * Time.deltaTime);
             smoothedUV = Vector2.Lerp(smoothedUV, uv, t);
 
             Vector2 last = currentStroke.Points[currentStroke.Points.Count - 1];

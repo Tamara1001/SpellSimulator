@@ -46,21 +46,35 @@ namespace SpellSimulator.Core
             return best;
         }
 
-        /// <summary>Velocidad lineal (m/s): la mayor entre la ventana completa y la mitad reciente (si la mano ya freno, no se pierde el pico).</summary>
+        /// <summary>Cuanto hacia atras (s) se busca el pico del gesto: al abrir el grip la mano ya viene frenando.</summary>
+        private const float PeakLookback = 0.2f;
+        /// <summary>Ancho (s) de cada tramo sobre el que se mide la velocidad (suficiente para filtrar el temblor).</summary>
+        private const float PeakSpan = 0.05f;
+
+        /// <summary>Velocidad lineal (m/s): el tramo mas rapido de los ultimos ~0,2 s.</summary>
         public Vector3 Velocity()
         {
-            Vector3 full = VelocityOver(Window);
-            Vector3 recent = VelocityOver(Window * 0.5f);
-            return recent.sqrMagnitude > full.sqrMagnitude ? recent : full;
-        }
-
-        private Vector3 VelocityOver(float window)
-        {
-            int o = OldestInWindow(window);
-            if (o < 0) return Vector3.zero;
-            int n = (head - 1 + Capacity) % Capacity;
-            float dt = time[n] - time[o];
-            return dt > 1e-4f ? (pos[n] - pos[o]) / dt : Vector3.zero;
+            Vector3 best = Vector3.zero;
+            if (count < 2) return best;
+            int newest = (head - 1 + Capacity) % Capacity;
+            for (int e = 0; e < count; e++)
+            {
+                int end = (head - 1 - e + Capacity * 2) % Capacity;
+                if (time[newest] - time[end] > PeakLookback) break;
+                for (int s = e + 1; s < count; s++)
+                {
+                    int start = (head - 1 - s + Capacity * 2) % Capacity;
+                    float dt = time[end] - time[start];
+                    if (dt < PeakSpan - 1e-4f) continue;
+                    if (dt <= Window)
+                    {
+                        Vector3 v = (pos[end] - pos[start]) / dt;
+                        if (v.sqrMagnitude > best.sqrMagnitude) best = v;
+                    }
+                    break;
+                }
+            }
+            return best;
         }
 
         /// <summary>Velocidad angular (rad/s, ejes del mundo) sobre la ventana.</summary>
@@ -83,6 +97,21 @@ namespace SpellSimulator.Core
     public static class ThrowMath
     {
         public enum Outcome { Drop, Pin, Throw }
+
+        /// <summary>Brazo maximo (m) con que el giro de la muñeca suma velocidad al objeto.</summary>
+        public const float MaxLever = 1f;
+        public const float MaxThrowSpeed = 18f;
+
+        /// <summary>
+        /// Velocidad del punto agarrado: la de la mano mas el giro de la muñeca por el brazo hasta el objeto. Sin esto, lo que se
+        /// sostiene lejos (cajas, barriles) apenas se movia al hacer el gesto de tirar.
+        /// </summary>
+        public static Vector3 GrabPointVelocity(Vector3 handVelocity, Vector3 handAngular, Vector3 handToObject) =>
+            handVelocity + Vector3.Cross(handAngular, Vector3.ClampMagnitude(handToObject, MaxLever));
+
+        /// <summary>Velocidad de salida: escalada, algo menor para lo pesado (desde 10 kg) y con tope.</summary>
+        public static Vector3 Launch(Vector3 grabVelocity, float scale, float mass) =>
+            Vector3.ClampMagnitude(grabVelocity * (scale / (1f + Mathf.Max(0f, mass - 10f) / 80f)), MaxThrowSpeed);
 
         /// <summary>Rapida = arroja; casi inmovil = queda flotando (si se puede fijar); en el medio cae heredando la velocidad.</summary>
         public static Outcome Decide(float handSpeed, float throwMin, float pinMax) =>

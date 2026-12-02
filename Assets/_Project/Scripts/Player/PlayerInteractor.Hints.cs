@@ -178,7 +178,7 @@ namespace SpellSimulator.Player
             if (origin == null) return;
 
             Vector3 direction = vrRay ? Quaternion.AngleAxis(vrRayPitchOffset, origin.right) * origin.forward : origin.forward;
-            Vector3 end = origin.position + direction * interactRange;
+            Vector3 end = origin.position + direction * Reach;
 
             currentHovered = null;
             hoveredPressable = null;
@@ -222,7 +222,7 @@ namespace SpellSimulator.Player
         /// </summary>
         private bool PickHit(Vector3 origin, Vector3 direction, out RaycastHit best)
         {
-            int count = Physics.RaycastNonAlloc(origin, direction, hoverHits, interactRange, interactLayer, QueryTriggerInteraction.Collide);
+            int count = Physics.RaycastNonAlloc(origin, direction, hoverHits, Reach, interactLayer, QueryTriggerInteraction.Collide);
             best = default;
             float bestDistance = float.MaxValue;
             for (int i = 0; i < count; i++)

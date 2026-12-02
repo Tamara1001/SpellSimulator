@@ -215,7 +215,7 @@ namespace SpellSimulator.Player
             float margin = grabbable != null ? 0f : HoldMargin;
             float minBase = grabbable != null ? 0.6f : MinDistance;
             minHoldDistance = Mathf.Max(minBase, radius * (grabbable != null ? 1.0f : HoldRadiusFactor) + margin);
-            maxHoldDistance = Mathf.Max(MaxDistance, minHoldDistance + 1.5f);
+            maxHoldDistance = Mathf.Max(Mathf.Max(MaxDistance, distance), minHoldDistance + 1.5f);
             holdDistance = Mathf.Clamp(Mathf.Max(distance, minHoldDistance), minHoldDistance, maxHoldDistance);
             if (PlatformDetector.IsVR && interactor != null) aimRight = interactor.VrRayRight;
             GetAim(out _, out _, out Quaternion aimRotationAtGrab);

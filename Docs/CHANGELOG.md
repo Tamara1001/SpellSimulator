@@ -5,6 +5,12 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-02 — VR, segunda ronda tras prueba de Tamara: tirar, punta que choca y alcance
+
+- **Tirar:** 93 de 116 `Movable` se sostienen a distancia (`ObjectMover`) y la velocidad de la mano no incluía el giro de muñeca. Ahora sale con la velocidad del punto agarrado (`ThrowMath.GrabPointVelocity`: mano + giro con brazo ≤1 m), tomando el tramo más rápido de los últimos 0,2 s; lo pesado sale algo más lento, tope 18 m/s. El toque corto de grip ya no deja «pegados» los `Movable` (sí lienzos y libros), y apretar grip con algo a distancia ya no lo clava en el aire.
+- **Lápiz:** la punta choca contra el papel y se desliza (`PhysicalTool.TouchCanvas` + `TipContactMath`): el lado de escritura lo da el cuerpo de la pluma, aguanta hasta 15 cm de hundimiento, margen de 0,06 s antes de cortar y casi sin retraso del estabilizador al apoyar.
+- **Alcance VR:** rayo de agarre de 3 a 8 m (PC sin cambios).
+
 ## 2026-12-02 — VR: arrojar objetos y dibujar con el lápiz tolerante (probado en Quest 3 por Tamara)
 
 - **Arrojar:** la velocidad de la mano ya no sale de un solo cuadro suavizado (`vrVel`), sino de `Core/HandMotion` (buffer circular de ~0,12 s, lineal y angular, sin allocations). Soltar: rápido (≥1 m/s) lo arroja; casi inmóvil (≤0,2 m/s) lo deja flotando; en el medio **cae heredando la velocidad** (antes quedaba fijado en el aire con ≤0,8 m/s y no salía con <2 m/s). Un toque corto de grip ya no deja el objeto «pegado» si la mano va rápida. `PlayerInteractor.Throw(owner, v, w)` hereda también la velocidad angular, desfija (`PinnedBody.Unpin`) y despierta el cuerpo (`LaunchBody`). Lógica en `ThrowMath.Decide`.

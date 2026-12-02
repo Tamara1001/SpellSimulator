@@ -131,7 +131,7 @@ namespace SpellSimulator.Player
                 // Agarre «pegado»: se suelta con otro apretón de grip (no el mismo que lo agarro).
                 if (!down || secondaryGrabFrame == Time.frameCount) return;
             }
-            else if (up && Time.unscaledTime - secondaryGrabTime < VrTapSeconds && VrHandVelocity(secondaryRight).magnitude < vrThrowMinSpeed)
+            else if (up && Time.unscaledTime - secondaryGrabTime < VrTapSeconds && AllowsSticky())
             {
                 // Toque corto: queda en la mano sin tener que mantener el grip.
                 secondarySticky = true;
@@ -144,16 +144,35 @@ namespace SpellSimulator.Player
             }
             secondarySticky = false;
 
-            Vector3 v = VrHandVelocity(secondaryRight);
+            // Velocidad del punto agarrado (mano + giro de muñeca), medida ANTES de soltar.
+            Rigidbody held = HeldSecondaryBody();
+            Transform hand = VrController(secondaryRight);
+            Vector3 offset = held != null && hand != null ? held.worldCenterOfMass - hand.position : Vector3.zero;
             Vector3 w = VrHandAngularVelocity(secondaryRight);
-            Vector3 inherited = v * vrThrowScale + (body != null ? body.linearVelocity : Vector3.zero);
-            switch (Core.ThrowMath.Decide(v.magnitude, vrThrowMinSpeed, vrPinMaxSpeed))
+            Vector3 grab = Core.ThrowMath.GrabPointVelocity(VrHandVelocity(secondaryRight), w, offset);
+            if (Core.ThrowMath.Decide(grab.magnitude, vrThrowMinSpeed, vrPinMaxSpeed) == Core.ThrowMath.Outcome.Pin)
             {
-                case Core.ThrowMath.Outcome.Throw: Throw(LocalOwnerId, inherited, w); break;
-                case Core.ThrowMath.Outcome.Pin: Release(LocalOwnerId, true); break;
-                // Ni rapida ni quieta: cae, pero con la velocidad que llevaba la mano (nunca queda clavada en el aire).
-                default: Throw(LocalOwnerId, inherited, w); break;
+                Release(LocalOwnerId, true);
+                return;
             }
+            // Rapida o no, sale con la velocidad que llevaba (nunca queda clavada en el aire).
+            Vector3 launch = Core.ThrowMath.Launch(grab, vrThrowScale, held != null ? held.mass : 0f);
+            if (body != null) launch += body.linearVelocity;
+            Throw(LocalOwnerId, launch, w);
+        }
+
+        private Rigidbody HeldSecondaryBody()
+        {
+            if (IsDragging) return mover.HeldBody;
+            GameObject item = inventory.HandSecondary;
+            return item != null ? item.GetComponentInParent<Rigidbody>() : null;
+        }
+
+        /// <summary>El toque corto de grip deja «pegados» lienzos y libros; lo que se tira (cajas, pesas) siempre se suelta al soltar.</summary>
+        private bool AllowsSticky()
+        {
+            Rigidbody held = HeldSecondaryBody();
+            return held == null || held.GetComponent<World.Movable>() == null;
         }
 
         /// <summary>Hacia donde sale lo que se arroja con B: el rayo de la mano principal.</summary>
