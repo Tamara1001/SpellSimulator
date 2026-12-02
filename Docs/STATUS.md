@@ -45,7 +45,7 @@ prenden al leer (11) y circuito exterior del late game (11b). EditMode 709 y smo
 
 **Ruido del Editor que NO se commitea** (Unity lo regenera; si aparece en `git status`, ignorarlo o `git checkout --`): `Assets/XR/Settings/OpenXRPackageSettings.asset`, `SpellSimulator.slnx`, `ProjectSettings/{ProjectSettings,QualitySettings,EditorBuildSettings}.asset`, `Assets/TextMesh Pro/.../LiberationSans SDF - Fallback.asset`, `Assets/Settings/*_RPAsset.asset`.
 
-**Publicación (itch.io):** el build web se hace con `SpellSimulator/Build/WebGL (itch.io)` y se sube con `butler push Builds/WebGL tamara1001/spellsimulator:html5 --userversion <ver>` (butler en `D:\Programas\butler\`, ya logueado). Ver [ONBOARDING §6](ONBOARDING.md#6-builds).
+**Publicación (itch.io):** el build web se hace con `SpellSimulator/Build/WebGL (itch.io)` y se sube con `butler push Builds/WebGL tamara1001/glyphatelier:html5 --userversion <ver>` (butler en `D:\Programas\butler\`, ya logueado). Ver [ONBOARDING §6](ONBOARDING.md#6-builds).
 
 **Publicación (Meta Horizon Store, Quest):** app «Glyph Atelier» (ID 1560841267113443), canal ALPHA. `.\Tools\Quest\publicar-quest.ps1` hace el build del APK con `QuestBuild` (batchmode, en un checkout cerrado en Unity) y lo sube con `ovr-platform-util` (`D:\Programas\Meta\`); el App Secret está cifrado con DPAPI en `D:\Programas\Unity\SpellSimulator-firma\` (nunca leerlo ni copiarlo). Ver [BUILD_QUEST.md](BUILD_QUEST.md).
 
