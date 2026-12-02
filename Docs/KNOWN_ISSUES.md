@@ -8,7 +8,26 @@ Al resolver uno, no lo borres: marcalo resuelto y explicá cómo.
 
 ## Abiertos
 
-### KI-153 — VR: tirar / punta contra papel / alcance, pendiente de prueba en Quest
+### KI-154 — Binarios commiteados como punteros de Git LFS sin regla en `.gitattributes`
+🟠 `abierto` (2026-12-02) — 340 archivos (audio de `_Project/Audio`, `TextMesh Pro/Fonts/*.ttf`, samples de XRI) están en git como
+punteros LFS, pero `.gitattributes` no tiene reglas `filter=lfs`: un clone/worktree nuevo trae el puntero (≈130 bytes) y Unity falla al
+importarlos (build sin sonido). El checkout principal tiene los archivos reales. Arreglo temporal, en el checkout afectado (bash):
+`git ls-files -z Assets | while IFS= read -r -d '' p; do head -c 40 "$p" | grep -q '^version https://git-lfs' && git lfs smudge -- "$p" < "$p" > "$p.tmp" && mv "$p.tmp" "$p"; done`.
+Arreglo de fondo (decisión de Tamara): agregar las reglas LFS (`*.ogg *.wav *.ttf *.png *.fbx *.tif filter=lfs diff=lfs merge=lfs -text`) o volver a commitearlos como binarios normales.
+
+### KI-153 — Build Quest (APK) sin probar en el visor; rendimiento sin medir
+🟠 `abierto` (2026-12-02) — El APK se genera con `QuestBuild` (ver [BUILD_QUEST.md](BUILD_QUEST.md)). **Primera prueba en Quest 3 standalone
+(2026-12-02, Tamara):** abre bien, `[PlatformDetector] Modo: VR`, reconocimiento calibrado (CPU), 0 excepciones y **72 fps estables** en el
+tutorial de la terraza (~90 s; solo cae al cargar). Falta medir el Archivo, fuego/agua y un duelo.
+Riesgos revisados por código: shaders propios con macros de estéreo (ya se usaba Single Pass Instanced por Air Link); ONNX en CPU en
+Android; la red (Unity Services/Relay) solo se inicia al entrar a un duelo, así que sin wifi no debería romper el arranque.
+Propuestas de rendimiento, a decidir midiendo con el *Performance Overlay* de MQDH (objetivo 72 fps):
+(1) `Mobile_RPAsset` tiene **HDR encendido** y `renderScale` 0,8: probar HDR apagado (ahorra ancho de banda; el post-proceso ya está off en VR);
+(2) contorno por pantalla (`OutlineRendererFeature`, KI-085) en `Mobile_Renderer`: exige textura de profundidad; si pesa, `_OutlineStrength` = 0 en Quest;
+(3) lienzos del Archivo (KI-141): activar por distancia; (4) OpenXR *Latency Optimization* = *Prioritize Input Polling* (aviso de la validación);
+(5) evaluar *Foveated Rendering* de Meta (feature de OpenXR, apagada). La validación de OpenXR avisa de SSAO, pero está solo en `PC_Renderer` (Android usa `Mobile`).
+
+### KI-155 — VR: tirar / punta contra papel / alcance, pendiente de prueba en Quest
 Ver CHANGELOG 2026-12-02 (segunda ronda). Reemplaza las tolerancias de lápiz de KI-152. Constantes a ajustar: `VrThrowScale`, `ThrowMath.MaxLever`, `TipContactMath` (contacto 5/14 mm, hundimiento 15 cm), `VrInteractRange` 8 m.
 
 ### KI-152 — VR: arrojar y lápiz tolerante, sin verificar en Quest

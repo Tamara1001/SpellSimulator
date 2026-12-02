@@ -5,6 +5,18 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-02 — Build Android (APK) para Meta Quest 3 standalone
+
+- **`Editor/Quest/QuestBuild.cs`** (asmdef `SpellSimulator.Editor.Quest`): configura el grupo Android (IL2CPP ARM64, Vulkan, Linear, ASTC,
+  minSdk 32, id `com.spellsimulator.quest`, permiso de Internet), XR Management con OpenXR en Android y OpenXR en Single Pass Instanced con
+  Meta Quest Support + Oculus Touch + Hand Tracking. Genera `Builds/Quest/SpellSimulator.apk`. Se corre en batchmode (`-buildTarget Android`)
+  para no cambiar la plataforma del editor abierto; también por menú `SpellSimulator/Build/Quest`.
+- **Reconocimiento:** `SentisGlyphClassifier` usa CPU también en Android (antes GPUCompute).
+- Docs: nueva [BUILD_QUEST.md](BUILD_QUEST.md) (modo desarrollador, instalar con MQDH/adb, Orígenes desconocidos, `adb logcat -s Unity`);
+  KI-153 (sin probar en el visor + propuestas de rendimiento), KI-154 (binarios como punteros LFS en checkouts nuevos: build sin sonido).
+- Verificado: build `PASS` con 0 errores (APK de 76 MB, ~2 min con Library ya importado; el primero tardó ~45 min), manifiesto con
+  `com.oculus.intent.category.VR` y `supportedDevices` que incluye Quest 3 (`eureka`). No se probó en el visor.
+
 ## 2026-12-02 — VR, segunda ronda tras prueba de Tamara: tirar, punta que choca y alcance
 
 - **Tirar:** 93 de 116 `Movable` se sostienen a distancia (`ObjectMover`) y la velocidad de la mano no incluía el giro de muñeca. Ahora sale con la velocidad del punto agarrado (`ThrowMath.GrabPointVelocity`: mano + giro con brazo ≤1 m), tomando el tramo más rápido de los últimos 0,2 s; lo pesado sale algo más lento, tope 18 m/s. El toque corto de grip ya no deja «pegados» los `Movable` (sí lienzos y libros), y apretar grip con algo a distancia ya no lo clava en el aire.

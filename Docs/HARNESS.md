@@ -64,6 +64,10 @@ ignorada por git). Verificar arrancándola con `-logFile` unos segundos: debe lo
 excepciones fuera de `[XR]` (OpenXR sin casco loguea `XR_ERROR_FORM_FACTOR_UNAVAILABLE`: esperado). Los ~500 warnings
 de la build son shaders del paquete de inferencia.
 
+## Build de Quest (APK)
+`QuestBuild` en batchmode con `-buildTarget Android` (no cambiar la plataforma del editor abierto ni la del MCP). Comandos, instalación y log:
+[BUILD_QUEST.md](BUILD_QUEST.md). Resultado en `Logs/build-quest.txt`.
+
 ## Bots de red
 Jugadores automaticos para probar la red sin gente (F1). Son el ejecutable de Windows del juego lanzado con `-bot` (`Scripts/Net/Bots/NetBot.cs`, opciones en `BotOptions`):
 se unen por codigo de Relay (`-botjoin CODIGO`) o por IP directa (`-botdirect ip:puerto`), entran al juego, caminan y saltan con un gamepad virtual, escriben un informe
