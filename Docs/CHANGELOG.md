@@ -12,6 +12,13 @@ Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qu
 - Tests: `HandMotionTests`. Sin compilar/ejecutar en esta sesión (Unity abierto en otro checkout) ni probar en Quest.
 
 
+## 2026-12-02 — VR: A salta, X deshace, agacharse en el stick derecho y giro suave opcional
+
+- Bug: el tutorial decía «saltá con A», pero el salto estaba en el botón de la mano libre (con la pluma en la derecha era X, y A deshacía). Ahora **A salta siempre** y **X deshace siempre** (independiente de la mano de la herramienta).
+- **Agacharse:** stick derecho abajo (alterna); arriba o A levanta. El clic del stick izquierdo ya no agacha (mantener: cartel / recalibrar). Arrastrando algo a distancia, el stick vertical solo lo acerca o aleja. Tamaño de la goma: stick derecho arriba, en ciclo. No se tocó la lógica de altura del rig.
+- **Giro suave** (100°/s) como opción: grimorio → Opciones o Pausa → «Giro»; por defecto, a saltos de 45°. `PlayerSettings.VrSmoothTurn`.
+- Textos actualizados: carteles de la torre, cartel de controles, grimorio, GAME_DESIGN. Las pistas «A/X: deshacer» de las herramientas se muestran como «X» (`ControlScheme`).
+
 ## 2026-12-02 — VR: la ayuda de la mano y el cartel de controles usan la estética de la HUD
 
 - Feedback de Tamara: los carteles no respetaban la estética, eran grandes y aparecían en mal momento.

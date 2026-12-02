@@ -31,8 +31,10 @@ namespace SpellSimulator.Tests
         [Test]
         public void Vr_DejaIntactasLasPistasYaEscritasParaVr()
         {
-            const string h = "Gatillo o apoyar la punta: dibujar | A/X: deshacer | B: otro objeto | Y: tinta";
+            const string h = "Gatillo o apoyar la punta: dibujar | B: otro objeto | Y: tinta";
             Assert.AreEqual(h, ControlScheme.ConvertHints(h, ControlDevice.Vr));
+            // Deshacer es siempre X (A salta).
+            Assert.AreEqual("X: deshacer | X: deshacer", ControlScheme.ConvertHints("A/X: deshacer | Clic der.: deshacer", ControlDevice.Vr));
         }
 
         [Test]

@@ -34,7 +34,8 @@ namespace SpellSimulator.UI
             { "Tab", new Map(null) },
             { "F", new Map(null) },
             { "Clic", new Map("Gatillo") },
-            { "Clic der.", new Map("A / X") },
+            { "Clic der.", new Map("X") },
+            { "A/X", new Map("X") },
             { "Clic der.+mouse", new Map("Girar la mano") },
             { "Rueda", new Map("Stick arriba/abajo") },
             { "5-0", new Map("Stick arriba/abajo") },
@@ -106,7 +107,7 @@ namespace SpellSimulator.UI
         {
             if (string.IsNullOrEmpty(key)) return KeyShape.Key;
             if (key.Length == 1 && (key == "A" || key == "B" || key == "X" || key == "Y")) return KeyShape.Round;
-            if (key == "A / X" || key == "B mantenido") return KeyShape.Pill;
+            if (key == "B mantenido") return KeyShape.Pill;
             if (key == "Gatillo" || key == "Agarre" || key == "RT" || key == "LT" || key == "RB" || key == "LB" ||
                 key.StartsWith("Stick") || key == "Cruceta" || key == "Girar la mano" || key == "Tintero" || key == "Menú") return KeyShape.Pill;
             return KeyShape.Key;
@@ -118,7 +119,7 @@ namespace SpellSimulator.UI
             switch (name)
             {
                 case "Agarre": case "Gatillo": return "FFD27A";
-                case "A": case "A / X": return "FF9A9A";
+                case "A": return "FF9A9A";
                 case "B": return "FFD866";
                 case "X": return "8CC4FF";
                 case "Y": return "9BE8AE";

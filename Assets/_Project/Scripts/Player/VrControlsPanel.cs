@@ -18,23 +18,23 @@ namespace SpellSimulator.Player
         private const string Left =
             "<b><color=#8A5410>MANO IZQUIERDA</color></b>\n" +
             "<b>Stick</b>: caminar\n" +
-            "<b>Clic del stick</b>: toque = agacharse / levantarse\n" +
-            "     mantener 1 s = abrir / cerrar este cartel\n" +
+            "<b>Clic del stick</b>: mantener 1 s = abrir / cerrar este cartel\n" +
             "     seguir 3 s = recalibrar la altura\n" +
             "<b>Gatillo</b>: usar (si lleva la pluma)\n" +
             "<b>Agarre</b>: agarrar\n" +
-            "<b>X</b>: saltar (si la pluma está en la otra mano)\n" +
+            "<b>X</b>: deshacer el último trazo\n" +
             "<b>Y</b>: toque = cambiar tinta | mantener = reiniciar\n" +
             "<b>Menú</b>: grimorio (libro de hechizos)";
         private const string Right =
             "<b><color=#2C5C8A>MANO DERECHA</color></b>\n" +
             "<b>Stick izq. o der.</b> (un golpe): girar / pasar página\n" +
-            "<b>Stick arriba o abajo</b> (un golpe): tamaño de la goma\n" +
+            "<b>Stick abajo</b>: agacharse / levantarse\n" +
+            "<b>Stick arriba</b>: levantarse / tamaño de la goma\n" +
             "<b>Clic del stick</b>: menú del juego\n" +
             "<b>Gatillo</b>: dibujar / usar la herramienta\n" +
             "<b>Agarre</b>: agarrar. Toque corto = queda pegado\n" +
-            "     (otro grip lo suelta). Soltar moviendo = lanzar\n" +
-            "<b>A</b>: deshacer el último trazo (o saltar)\n" +
+            "     (otro Agarre lo suelta). Soltar moviendo = lanzar\n" +
+            "<b>A</b>: saltar\n" +
             "<b>B</b>: toque = otro objeto | mantener = arrojar";
         private const string Footer =
             "<color=#6E5238><b>Agarre</b> = botón del dedo medio · <b>Gatillo</b> = dedo índice. Mirá tu mano: te muestra qué podés hacer.\n" +

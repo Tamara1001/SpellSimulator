@@ -26,6 +26,7 @@ namespace SpellSimulator.Player
 
         /// <summary>Grados de cada giro a saltos en VR.</summary>
         public const float VrSnapTurnDegrees = 45f;
+        private const float VrSmoothTurnSpeed = 100f, VrSmoothDeadZone = 0.2f;
 
         private PlayerInputReader inputReader;
         private ObjectMover objectMover;
@@ -54,7 +55,7 @@ namespace SpellSimulator.Player
         {
             if (PlatformDetector.IsVR)
             {
-                HandleSnapTurn();
+                HandleVrTurn();
                 return;
             }
             UpdateZoom();
@@ -88,23 +89,38 @@ namespace SpellSimulator.Player
         }
 
         /// <summary>
-        /// VR: golpe del stick derecho a un costado = giro a saltos alrededor de la cabeza (cómodo, sin marear). Si la mano lleva algo
-        /// con paginas, ese mismo golpe pasa la pagina (lo hace el interactor).
+        /// VR: giro con el stick derecho a los costados, a saltos (por defecto, comodo) o suave segun
+        /// <see cref="PlayerSettings.VrSmoothTurn"/>. Si la mano lleva algo con paginas, el stick pasa la pagina (lo hace el interactor).
         /// </summary>
-        private void HandleSnapTurn()
+        private void HandleVrTurn()
         {
-            int flick = inputReader.VrFlickX;
-            if (flick == 0 || (interactor != null && (interactor.HoldsPageable || interactor.IsManipulating))
+            float degrees;
+            if (PlayerSettings.VrSmoothTurn)
+            {
+                Vector2 stick = inputReader.VrStickRight;
+                float x = Mathf.Abs(stick.x);
+                if (x < VrSmoothDeadZone || x < Mathf.Abs(stick.y)) return;
+                degrees = Mathf.Sign(stick.x) * Mathf.InverseLerp(VrSmoothDeadZone, 1f, x) * VrSmoothTurnSpeed * Time.deltaTime;
+            }
+            else
+            {
+                if (inputReader.VrFlickX == 0) return;
+                degrees = inputReader.VrFlickX * VrSnapTurnDegrees;
+            }
+            if ((interactor != null && (interactor.HoldsPageable || interactor.IsManipulating))
                 || (Grimoire.Instance != null && Grimoire.Instance.IsOpen)) return;
             Camera cam = Camera.main;
             Vector3 pivot = cam != null ? cam.transform.position : transform.position;
-            transform.RotateAround(pivot, Vector3.up, flick * VrSnapTurnDegrees);
-            // Con interpolacion el Rigidbody pisa el transform en el cuadro siguiente: se le pasa la nueva pose.
             if (body == null) body = GetComponent<Rigidbody>();
+            Quaternion turn = Quaternion.AngleAxis(degrees, Vector3.up);
+            // Se gira la pose fisica (no la interpolada): con giro suave, escribir la del transform frenaria la caminata.
+            Vector3 physical = body != null ? body.position : transform.position;
+            Quaternion physicalRotation = body != null ? body.rotation : transform.rotation;
+            transform.RotateAround(pivot, Vector3.up, degrees);
             if (body != null)
             {
-                body.position = transform.position;
-                body.rotation = transform.rotation;
+                body.position = pivot + turn * (physical - pivot);
+                body.rotation = turn * physicalRotation;
                 body.angularVelocity = Vector3.zero;
             }
         }

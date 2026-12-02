@@ -30,6 +30,8 @@ Feedback de Tamara (Quest 3): moverse y agacharse/saltar a la vez es difícil (t
 | Tamaño de la goma | Stick der. arriba/abajo | Girar la goma con la otra mano (o dos gomas) |
 | Reiniciar el mundo | Mantener Y 1,5 s | Campana/botón físico en el Nexo y opción en el menú |
 
+> Hecho (2026-12-02, pedido de Tamara): A salta, **X** deshace (en vez de B/Y: así no choca con slots ni tinta), agacharse en stick der. abajo y giro suave opcional. El resto sigue sin aprobar.
+
 ## Tandas (cada una se prueba en el Quest antes de seguir)
 1. **Remapeo** (saltar, agacharse, deshacer, clic izq.): `PlayerInputReader`, GAME_DESIGN, GrimoireTexts, carteles. Chico.
 2. **Recarga por contacto y cambio de tinta en el cinturón.**

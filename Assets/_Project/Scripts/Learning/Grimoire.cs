@@ -986,12 +986,7 @@ namespace SpellSimulator.Learning
             Label(Right, 0f, 0.098f, ContentWidth, 0.02f, GrimoireTexts.Heading("Control"), SmallSize * 1.1f, TextAlignmentOptions.Center);
             Stepper(0.074f, "Sensibilidad", GrimoireOptions.Multiplier(PlayerSettings.LookSensitivity), dir =>
                 PlayerSettings.LookSensitivity = GrimoireOptions.StepSensitivity(PlayerSettings.LookSensitivity, dir));
-            RowLabel(0.042f, "Invertir eje Y");
-            Place(Right, 0.058f, 0.042f, 0.09f, 0.028f, PlayerSettings.InvertY ? "Sí" : "No", ButtonSize, () =>
-            {
-                PlayerSettings.InvertY = !PlayerSettings.InvertY;
-                Refresh();
-            });
+            TurnOrInvertRow();
             RowLabel(0.010f, "Calidad");
             Place(Right, 0.058f, 0.010f, 0.09f, 0.028f, GraphicsQuality.Label(GraphicsQuality.Current), ButtonSize, () =>
             {
@@ -1062,12 +1057,7 @@ namespace SpellSimulator.Learning
             Label(Right, 0f, 0.098f, ContentWidth, 0.02f, GrimoireTexts.Heading("Control"), SmallSize * 1.1f, TextAlignmentOptions.Center);
             Stepper(0.074f, "Sensibilidad", GrimoireOptions.Multiplier(PlayerSettings.LookSensitivity), dir =>
                 PlayerSettings.LookSensitivity = GrimoireOptions.StepSensitivity(PlayerSettings.LookSensitivity, dir));
-            RowLabel(0.042f, "Invertir eje Y");
-            Place(Right, 0.058f, 0.042f, 0.09f, 0.028f, PlayerSettings.InvertY ? "Sí" : "No", ButtonSize, () =>
-            {
-                PlayerSettings.InvertY = !PlayerSettings.InvertY;
-                Refresh();
-            });
+            TurnOrInvertRow();
             RowLabel(0.010f, "Calidad");
             Place(Right, 0.058f, 0.010f, 0.09f, 0.028f, GraphicsQuality.Label(GraphicsQuality.Current), ButtonSize, () =>
             {
@@ -1078,6 +1068,20 @@ namespace SpellSimulator.Learning
             Place(Right, 0.058f, -0.022f, 0.09f, 0.028f, PlayerSettings.MainHandRight ? "Derecha" : "Izquierda", ButtonSize * 0.9f, () =>
             {
                 PlayerSettings.MainHandRight = !PlayerSettings.MainHandRight;
+                Refresh();
+            });
+        }
+
+        /// <summary>PC: invertir eje Y. VR (no aplica): tipo de giro del stick derecho.</summary>
+        private void TurnOrInvertRow()
+        {
+            bool vr = PlatformDetector.IsVR;
+            RowLabel(0.042f, vr ? "Giro" : "Invertir eje Y");
+            string value = vr ? (PlayerSettings.VrSmoothTurn ? "Suave" : "A saltos") : (PlayerSettings.InvertY ? "Sí" : "No");
+            Place(Right, 0.058f, 0.042f, 0.09f, 0.028f, value, ButtonSize * 0.9f, () =>
+            {
+                if (vr) PlayerSettings.VrSmoothTurn = !PlayerSettings.VrSmoothTurn;
+                else PlayerSettings.InvertY = !PlayerSettings.InvertY;
                 Refresh();
             });
         }

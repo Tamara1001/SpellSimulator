@@ -318,9 +318,11 @@ namespace SpellSimulator.Player
             // VR: golpe del stick derecho arriba / abajo cambia el grosor (o el tamaño de la goma) de lo que lleva la mano principal.
             if (PlatformDetector.IsVR)
             {
+                // Arrastrando algo a distancia, el stick vertical lo acerca o aleja: no agacha.
+                inputReader.VrStickVerticalBusy = IsDragging;
                 int widthStep = inputReader.VrWidthDelta;
-                if (widthStep != 0 && inventory.HeldMain != null && inventory.HeldMain.TryGetComponent(out IWidthSelectable vrWidths))
-                    vrWidths.CycleWidth(widthStep);
+                if (widthStep != 0 && !IsDragging && inventory.HeldMain != null && inventory.HeldMain.TryGetComponent(out IWidthSelectable vrWidths))
+                    vrWidths.CycleWidth(vrWidths.WidthIndex >= vrWidths.WidthCount - 1 ? 1 - vrWidths.WidthCount : 1);
                 return;
             }
             float scroll = inputReader.Scroll;
