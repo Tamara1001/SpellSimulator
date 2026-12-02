@@ -15,18 +15,18 @@ namespace SpellSimulator.World
     {
         private static readonly Dictionary<string, string> Texts = new Dictionary<string, string>
         {
-            { "Note_Tutorial_Skip", "<b>Grip</b> · Saltear tutorial\nIr directo al Nexo" },
-            { "Note_Tutorial_Move", "<b>Stick izq.</b> · Caminar\n<b>Stick der.</b> · Girar" },
-            { "Note_Tutorial_Crouch", "<b>Clic stick izq.</b> · Agacharse\nO pasá por el hueco del medio" },
-            { "Note_Tutorial_Jump", "<b>A</b> / <b>X</b> · Saltar\n(el botón de la mano libre)" },
-            { "Note_Tutorial_Practice", "<b>Grip</b> · Agarrar y soltar\nProbá con lo que haya" },
-            { "Note_Tutorial_Pile", "<b>Grip</b> · Mover las cajas\nDespejá la bajada" },
-            { "Note_Tutorial_Float", "<b>1</b> · Lienzo en el aire\nSoltá el <b>grip</b> sin mover la mano" },
+            { "Note_Tutorial_Skip", "[Agarre] · Saltear tutorial\nAgarre = botón del dedo medio" },
+            { "Note_Tutorial_Move", "[Stick izq.] · Caminar\n[Stick der.] · Girar" },
+            { "Note_Tutorial_Crouch", "[Clic stick izq.] · Agacharse\nO pasá por el hueco del medio" },
+            { "Note_Tutorial_Jump", "[A] / [X] · Saltar\n(el botón de la mano libre)" },
+            { "Note_Tutorial_Practice", "[Agarre] · Agarrar y soltar\nProbá con lo que haya" },
+            { "Note_Tutorial_Pile", "[Agarre] · Mover las cajas\nDespejá la bajada" },
+            { "Note_Tutorial_Float", "<b>1</b> · Lienzo en el aire\nSoltá el [Agarre] sin mover la mano" },
             { "Note_Tutorial_Upright", "<b>2</b> · Lienzo vertical\nGirá la muñeca y soltá" },
             { "Note_Tutorial_Target", "<b>3</b> · Tirá una caja\nSoltá con un envión a la diana" },
-            { "Note_Tutorial_Ink", "<b>Grip</b> · Tomá la pluma\n<b>Y</b> · Cambiar tinta" },
-            { "Note_Tutorial_Book", "<b>Grip</b> · Leé el Tomo II\nEn la mesa: es la tierra" },
-            { "Note_Tutorial_Cloth", "Calcá la tierra marrón\n<b>Gatillo</b> y apuntá a la puerta" },
+            { "Note_Tutorial_Ink", "[Agarre] · Tomá la pluma\n[Y] · Cambiar tinta" },
+            { "Note_Tutorial_Book", "[Agarre] · Leé el Tomo II\nEn la mesa: es la tierra" },
+            { "Note_Tutorial_Cloth", "Calcá la tierra marrón\n[Gatillo] y apuntá a la puerta" },
         };
 
         private static bool applied;
@@ -43,7 +43,7 @@ namespace SpellSimulator.World
             for (int i = 0; i < labels.Length; i++)
             {
                 Transform note = labels[i].transform.parent;
-                if (note != null && Texts.TryGetValue(note.name, out string text)) labels[i].text = text;
+                if (note != null && Texts.TryGetValue(note.name, out string text)) labels[i].text = SpellSimulator.UI.ControlScheme.ToRich(text);
             }
         }
     }

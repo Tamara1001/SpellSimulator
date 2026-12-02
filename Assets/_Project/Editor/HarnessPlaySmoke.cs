@@ -143,6 +143,12 @@ namespace SpellSimulator.EditorTools
             var sceneLabLog = Object.FindFirstObjectByType<LabSessionLog>();
             if (sceneLabLog != null) sceneLabLog.enabled = false;
 
+            // --- Controles por dispositivo: pistas de PC traducidas a VR sin «grip» y ayuda de mano armada.
+            string vrHints = SpellSimulator.UI.ControlScheme.ConvertHints("E: Agarrar | Clic: dibujar | Tab: Vista completa", SpellSimulator.UI.ControlDevice.Vr);
+            string handHelp = SpellSimulator.UI.VrHandHelpText.Compose(true, "Gatillo: dibujar", true, true, false, false);
+            Check(vrHints == "Agarre: Agarrar | Gatillo: dibujar" && handHelp.Contains("tintero") && !handHelp.ToLowerInvariant().Contains("grip"),
+                "controles: pistas de VR (Agarre/Gatillo) y ayuda de la mano con tintero");
+
             // --- Menu principal: arranca en pantalla con la entrada cerrada; Sandbox entrega el control (el resto del
             // test asume juego activo).
             var menu = SpellSimulator.UI.MainMenu.Instance;
