@@ -671,7 +671,7 @@ namespace SpellSimulator.EditorTools.Map
             // al apartarse, la puerta se destraba y se abre sola (la hoja es lo que se ve moverse; no hay pestillo ni barra que desaparezca).
             var sensor = new LowPolyMesh();
             sensor.Box(Matrix4x4.identity, new Vector3(0.1f, 0.1f, 0.1f), Wood);
-            LatchBody(latches, material, "DoorLatch_Bar", sensor, o + TowerBuilder.Polar(TowerBuilder.WallRadius(LatchAngle, 0.12f) - LatchGap, LatchAngle, 1.5f), LatchAngle, new Vector3(0.12f, 2.6f, 1.6f), 2.5f, false);
+            LatchBody(latches, material, "DoorLatch_Bar", sensor, o + TowerBuilder.Polar(TowerBuilder.WallRadius(LatchAngle, 0.12f) - LatchGap, LatchAngle, 1.5f), LatchAngle, new Vector3(0.12f, 2.6f, 1.6f), TowerTutorial.DoorSensorMass, false);
             var sensorGo = latches.Find("DoorLatch_Bar");
             Object.DestroyImmediate(sensorGo.GetComponent<MeshRenderer>());
             Object.DestroyImmediate(sensorGo.GetComponent<MeshFilter>());

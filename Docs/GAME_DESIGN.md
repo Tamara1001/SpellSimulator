@@ -203,7 +203,7 @@ Esquema (ADR-032/033). Se repasa en el grimorio (Tab → Controles).
 | Grupo | Acción | PC | VR |
 |---|---|---|---|
 | Moverse | Caminar / mirar | WASD + mouse | Stick izquierdo + cabeza |
-| | Correr / agacharse (mantener) / tumbarse (alterna) | Shift / C o Ctrl / Z | — (no se corre en VR) / click del stick izquierdo (toque = alterna; mantener 0,8 s = cartel de controles; 2,5 s = recalibrar altura) / — |
+| | Correr / agacharse (mantener) / tumbarse (alterna) | Shift / C o Ctrl / Z | — (no se corre en VR) / click del stick izquierdo (toque = alterna; mantener 0,8 s = cartel de controles; 2,5 s = re-centrar altura) / — |
 | | Saltar / zoom (mantener) | Espacio / X | A o X de la mano que NO lleva la herramienta / — |
 | **Mano principal** (barra de 3 slots) | Elegir slot | 1, 2, 3 | — |
 | | Equipar una herramienta o estampa del mundo | E (va al primer slot libre) | Grip de **cualquier mano** (esa pasa a ser la principal) |
@@ -225,7 +225,7 @@ Esquema (ADR-032/033). Se repasa en el grimorio (Tab → Controles).
 | | Panel de depuración / reiniciar el mundo | F3 / Retroceso | — / Y mantenido 1,5 s |
 
 **Nombres en VR:** *Agarre* (botón del dedo medio, antes «grip»), *Gatillo* (índice), A/B/X/Y y *Stick*. La HUD y los carteles muestran los controles del dispositivo en uso (PC, VR o gamepad, `ControlScheme`) y, al mirar una mano, un cartelito con lo disponible en ese momento (`VrHandHelp`).
-En VR el rayo sale de la última mano que apretó grip o gatillo. Las manos se ven como el control y se esconden mientras llevan algo.
+En VR se ven siempre los dos rayos; interactúa el de la última mano que apretó grip o gatillo. La cabeza queda a una altura de personaje fija (~1,65 m de ojos; agachado ~1,05 m), sentado o parado: el movimiento vertical real casi no cuenta y agacharse es solo el botón. En la terraza del tutorial, la viga y el muro bajo tienen un hueco en el medio que da por hecho agacharse/saltar. Las manos se ven como el control y se esconden mientras llevan algo.
 | | Mapa de la torre a pantalla completa (apuntándolo, como cualquier superficie) / cerrarlo; con el cursor se tocan sus marcadores | Tab / Tab, V o Esc | — (en VR se lee apuntando con el rayo) |
 
 **Inventario:** la mano principal (derecha por defecto; se cambia en Opciones) tiene 3 slots (lápiz, goma, estampas, tinta...) y la

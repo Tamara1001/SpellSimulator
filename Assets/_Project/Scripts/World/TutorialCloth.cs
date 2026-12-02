@@ -52,6 +52,14 @@ namespace SpellSimulator.World
             hingeAnchor = localAnchor;
         }
 
+        /// <summary>Ajusta en ejecucion la masa y el resorte (k 1/s2, freno 1/s): mas liviano/blando = el viento lo aparta antes.</summary>
+        public void Tune(float mass, Vector2 springAndDamping)
+        {
+            spring = springAndDamping;
+            if (body == null) body = GetComponent<Rigidbody>();
+            if (body != null) body.mass = mass;
+        }
+
         /// <summary>Giro actual de la puerta (°) respecto de cerrada; 0 si no tiene bisagra.</summary>
         public float HingeAngle => hinge != null ? hinge.angle : 0f;
 

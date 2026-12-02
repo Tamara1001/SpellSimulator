@@ -102,9 +102,22 @@ namespace SpellSimulator.World
             return released;
         }
 
+        /// <summary>
+        /// Sensor de viento de la puerta de planta baja (DoorLatch_Bar): con 2,5 kg y resorte 8 un viento normal no lo apartaba los
+        /// 30 cm de ClothRules.OpenDistance. El viento acelera a = F/m, y el desplazamiento de equilibrio es a/k: con 1 kg y k = 5
+        /// alcanza con ~4 veces menos fuerza. Se aplica en ejecucion para no tener que regenerar la escena.
+        /// </summary>
+        public const float DoorSensorMass = 1f;
+        public static readonly Vector2 DoorSensorSpring = new Vector2(5f, 1.8f);
+
         private void Awake()
         {
             Instance = this;
+            if (doorLatches != null)
+            {
+                Transform bar = doorLatches.Find("DoorLatch_Bar");
+                if (bar != null && bar.TryGetComponent(out TutorialCloth sensor)) sensor.Tune(DoorSensorMass, DoorSensorSpring);
+            }
             Apply();
         }
 
@@ -140,15 +153,22 @@ namespace SpellSimulator.World
         private const float BypassWidth = 1.3f;
 
         /// <summary>
-        /// VR: abre un pasillo en el medio de la viga (parte su collider en dos) con una zona que da por hecho «agacharse».
-        /// La reja de la bajada sigue cerrada hasta cumplir ambas cosas.
+        /// VR: ni agacharse ni saltar son obligatorios. Abre un pasillo en el medio de la viga y otro en el muro bajo; pasar por
+        /// cada uno da por hecho «agacharse» / «saltar». Agacharse con el boton y saltar con A siguen valiendo.
         /// </summary>
         private void BuildVrBypass()
         {
             if (bypassBuilt) return;
-            GameObject beam = GameObject.Find("Tutorial_Beam");
-            if (beam == null || !beam.TryGetComponent(out BoxCollider box)) return;
             bypassBuilt = true;
+            BuildVrBypass("Tutorial_Beam", "Tutorial_BeamBypass", -0.9f, true, false);
+            BuildVrBypass("Tutorial_JumpWall", "Tutorial_JumpWallBypass", 0.85f, false, true);
+        }
+
+        /// <summary>Parte el collider de ese obstaculo dejando un hueco en el medio, con una zona que marca la accion como hecha.</summary>
+        private void BuildVrBypass(string obstacle, string zoneName, float zoneOffsetY, bool crouch, bool jump)
+        {
+            GameObject beam = GameObject.Find(obstacle);
+            if (beam == null || !beam.TryGetComponent(out BoxCollider box)) return;
             float span = box.size.x;
             if (span <= BypassWidth + 0.4f) return;
             float half = (span - BypassWidth) * 0.5f;
@@ -160,13 +180,13 @@ namespace SpellSimulator.World
             other.size = box.size;
             other.center = center + new Vector3((BypassWidth + half) * 0.5f, 0f, 0f);
 
-            var zone = new GameObject("Tutorial_BeamBypass");
+            var zone = new GameObject(zoneName);
             zone.transform.SetParent(beam.transform, false);
-            zone.transform.localPosition = center + new Vector3(0f, -0.9f, 0f);
+            zone.transform.localPosition = center + new Vector3(0f, zoneOffsetY, 0f);
             var trigger = zone.AddComponent<BoxCollider>();
             trigger.isTrigger = true;
             trigger.size = new Vector3(BypassWidth, 2.4f, 0.9f);
-            zone.AddComponent<TutorialBypassZone>().Init(this);
+            zone.AddComponent<TutorialBypassZone>().Init(this, crouch, jump);
         }
 
         /// <summary>Empieza (o rearma) el tutorial: barrera puesta, faroles apagados y trabas en su lugar.</summary>
