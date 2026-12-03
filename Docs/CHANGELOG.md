@@ -5,6 +5,29 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-03 — Agua sin cinta, gotas más suaves y orbe de luz naranja
+
+- Agua: se quita la capa `WaterStream` (cinta continua) de `Water.layers`; queda `WaterFoam`. El código de cinta (`ribbonCount`, `ShapeRibbon`, `_UVSwap`/`_UVScroll`) queda como opción sin uso.
+- Gotas menos blancas: gradiente de `Water` (0,72; 0,92; 1) → (0,42; 0,76; 0,95) y `SpellWaterDrops` `_Intensity` 1,2.
+- Orbe de luz: naranja con núcleo amarillo (`LightOrb` `_RimColor` amarillo, `CastFlourish.OrbColor`) y se mueve menos y más lento (ruido 0,04, frecuencia 0,25, giro 0,12). EditMode 742/742.
+
+## 2026-12-02 — Arte pintado: lanzamiento (círculo, onda, destello), viento y espuma
+
+- `Output/CastFlourish.cs` (nuevo): al crear cada hechizo, círculo mágico acostado en el sello durante la carga (gira y se deshace con ruido), onda expansiva y destello de impacto (flipbook) en el golpe; teñido con el color del elemento. Materiales como data en `Resources/VFX` (`CastCircle`, `CastShockwave`, `CastFlash`): si falta uno, esa capa no sale. Lo llama `SpellManifestation.Init`.
+- `SpellParticle`: `_NoiseErode` (disolución con ruido al envejecer, requiere `_AgeStreams`) y `_LumShade` (el gris del dibujo sombrea). `ElementVfx.ApplyStreams`: los streams que pide el material se aplican también sin flipbook.
+- Viento: `WindCurl` → `SpellWindSwirl` (`vfx_wind_swirl`, atlas 2×2 al azar, ondula y se disuelve), `WindLeaf` → `SpellWindLeaf` (`vfx_wind_leaf`), `WindStreak` → `SpellWindTrail` (`vfx_wind_trail`). `vfx_wind_swirl_strong` importada para viento concentrado (sin uso todavía). Agua: `WaterFoam` → `SpellWaterFoam` (`vfx_water_foam`). Humo del hechizo (`FireSmoke`) a grises claros.
+- Proyecto actualizado a `origin/main` (fast-forward). EditMode 742/742.
+- Fuego azul ("Enfriar"): `SpellManifestation.ApplyCoolTintToAll` pone además un `MaterialPropertyBlock` frío (núcleo, cuerpo, borde y puntas) y `CastFlourish` sale celeste (`cool`).
+- Más arte del equipo: `vfx_water_drops` → `SpellWaterDrops` (`Water` y `WaterSpray`), `vfx_spark_atlas` → `SpellSparks` (`FireEmber`, `CrystalSparkle`, `CrystalGlint`), `vfx_earth_dust` [polvo2] → `SpellEarthDust` (`EarthDust`, `EarthDustPuff`).
+- Looks (data): hojas más grandes, más y que viven 2 s (`WindLeaf` size 0,18, layerRatio 0,45); más estelas (`WindStreak` 60); viven más humo, brasas, brillos, polvo y espuma (solo visuales). `Water` size 0,11.
+- Capas: `ElementVfx.AddLayer` ya no acorta la vida de la capa a la de la pista (las hojas, el humo y las brasas viven lo que pide su look).
+- Luz quieta (sin chorro, abanico ni giro): `CastFlourish.CreateLightOrb`, un orbe `vfx_glow_soft` (`Resources/VFX/LightOrb`) que flota sobre el sello todo el hechizo, late y se mece con ruido.
+- Agua anime: colores casi blancos con cian claro y más brillo (`SpellWaterDrops` 1,45). Salpicadura: impacto nuevo `WaterSplash` (flipbook `vfx_water_splash_flipbook`, acostado en el piso; campo `ElementLook.impactFlat`) además de las gotitas. Nota: los choques de partículas solo ocurren en tiempo real, no con `FastForward`.
+- Ceniza ardiente: `GrassFire` publica `vfx_scorch_decal` (`Resources/VFX`) como `_BurnCracksTex` y `BurntGround.hlsl` hace brillar esas grietas con el calor de cada celda (se apagan solas cuando se enfría).
+- Chorro de agua como cinta continua: capa nueva `WaterStream` (Trails en modo Ribbon, `ElementLook.ribbonCount`) con `vfx_water_stream` corriendo por la cinta (`SpellParticle` `_UVSwap` + `_UVScroll`). `ElementVfx.ShapeRibbon`: las partículas de la cinta salen por el centro, sin abanico ni ruido y a velocidad pareja (arco suave, no telaraña), y la cinta es ancha.
+- Gotas: el estiramiento sale solo de la velocidad (`lengthScale` 1, `StretchPerSpeed`): quietas son redondas, al caer se estiran. `Water` turbulencia 0,7.
+- Límites Quest (VFX-02): con presupuesto < 0,75 (VR y calidad baja) el fuego quieto no crea la base ancha ni el resplandor del piso (`BurnEffect.RichLayers`), y las cenizas escalan con el presupuesto.
+
 ## 2026-12-02 — Publicación automática en la Meta Horizon Store (canal ALPHA)
 
 - `Tools/Quest/publicar-quest.ps1`: build del APK con `QuestBuild` en batchmode + subida con `ovr-platform-util` (como butler para itch.io).

@@ -110,7 +110,7 @@ namespace SpellSimulator.Reactions
                 bodyShape.position = new Vector3(0f, e.y, 0f);
                 bodyShape.scale = new Vector3(bounds.size.x * 0.8f, 0.01f, bounds.size.z * 0.8f);
             }
-            if (look.surfaceGlowMaterial != null)
+            if (look.surfaceGlowMaterial != null && RichLayers)
                 AddGlow(go.transform, look.surfaceGlowMaterial, Mathf.Max(e.x, e.z) * 4f, new Vector3(0f, -e.y + 0.04f, 0f));
             if (look.surfaceSmokeMaterial != null)
                 AddSmoke(go.transform, look.surfaceSmokeMaterial, Mathf.Max(e.x, e.z) * 2f, e.y + flame * 2f);
@@ -193,7 +193,7 @@ namespace SpellSimulator.Reactions
                 bodyShape.shapeType = ParticleSystemShapeType.Circle;
                 bodyShape.radius = cellSize * 0.45f;
             }
-            if (look.surfaceBaseMaterial != null)
+            if (look.surfaceBaseMaterial != null && RichLayers)
             {
                 // Base: franja baja y ancha (mascara tipo pared) pegada al piso, que une las lenguas altas del cuerpo.
                 var baseLayer = AddFireBody(go.transform, look.surfaceBaseMaterial, cellSize * 0.6f, cellSize, cellSize * 0.22f,
@@ -202,7 +202,7 @@ namespace SpellSimulator.Reactions
                 baseShape.shapeType = ParticleSystemShapeType.Circle;
                 baseShape.radius = cellSize * 0.45f;
             }
-            if (look.surfaceGlowMaterial != null)
+            if (look.surfaceGlowMaterial != null && RichLayers)
                 AddGlow(go.transform, look.surfaceGlowMaterial, cellSize * 1.6f, Vector3.zero);
             if (look.surfaceSmokeMaterial != null)
                 AddSmoke(go.transform, look.surfaceSmokeMaterial, cellSize, cellSize * 0.45f);
@@ -506,6 +506,14 @@ namespace SpellSimulator.Reactions
         private const float EmberRate = 1.6f;
 
         /// <summary>
+        /// Capas de lujo del fuego quieto (base ancha y resplandor del piso): laminas grandes y transparentes, lo que mas
+        /// sobregiro cuesta en Quest (VFX-02). Solo con presupuesto alto (PC media/alta); en VR y calidad baja quedan cuerpo,
+        /// lenguas, cenizas y humo.
+        /// </summary>
+        private static bool RichLayers => ParticleBudget.Scale >= RichLayersMinScale;
+        private const float RichLayersMinScale = 0.75f;
+
+        /// <summary>
         /// Cenizas pintadas: en vez de chispitas sueltas, pocas particulas grandes que son "nubecitas" de brasas (una celda
         /// al azar del atlas), suben despacio meciendose, giran apenas y se apagan. Aditivas: brillan sobre todo.
         /// </summary>
@@ -520,7 +528,7 @@ namespace SpellSimulator.Reactions
             main.startColor = new ParticleSystem.MinMaxGradient(new Color(1f, 0.55f, 0.18f, 1f), new Color(1f, 0.85f, 0.4f, 1f));
 
             var emission = ps.emission;
-            emission.rateOverTime = EmberRate;
+            emission.rateOverTime = EmberRate * ParticleBudget.Scale;
 
             var rotation = ps.rotationOverLifetime;
             rotation.enabled = true;

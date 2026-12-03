@@ -12,7 +12,13 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 529f1c204d33a9148985493bbf421480, type: 3}
   m_Name: WindStreak
   m_EditorClassIdentifier: SpellSimulator.Runtime::SpellSimulator.Output.ElementLook
-  material: {fileID: 2100000, guid: 0f07b3c2749b5b84db2448d734256c43, type: 2}
+  material: {fileID: 2100000, guid: d2d0db070d4b6824f8d70eb1f2cb3842, type: 2}
+  surfaceMaterial: {fileID: 0}
+  surfaceBodyMaterial: {fileID: 0}
+  surfaceBaseMaterial: {fileID: 0}
+  surfaceGlowMaterial: {fileID: 0}
+  surfaceEmberMaterial: {fileID: 0}
+  surfaceSmokeMaterial: {fileID: 0}
   color:
     serializedVersion: 2
     key0: {r: 0.92, g: 0.98, b: 1, a: 0}
@@ -53,7 +59,7 @@ MonoBehaviour:
     m_PreInfinity: 2
     m_PostInfinity: 2
     m_RotationOrder: 4
-  maxParticles: 36
+  maxParticles: 60
   trails: 1
   variation: 0.5
   trailLifetime: 0.6

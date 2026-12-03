@@ -27,6 +27,11 @@ Shader "SpellSimulator/SpellParticle"
         _MaskGain ("Mask Gain (fondo negro: gris -> solido)", Range(1, 4)) = 1
         [Toggle] _FrameBlend ("Flipbook Frame Blending", Float) = 0
         _TexWobble ("Texture Wobble", Range(0, 0.1)) = 0
+        _NoiseErode ("Noise Dissolve with age (needs _AgeStreams)", Range(0, 2)) = 0
+        _LumShade ("Shade by gray of the art", Range(0, 1)) = 0
+        [Toggle] _AgeStreams ("Age/Random streams (atlases, not trails)", Float) = 0
+        [Toggle] _UVSwap ("Swap UV (vertical flow texture on a ribbon)", Float) = 0
+        _UVScroll ("UV Scroll (x, y per second)", Vector) = (0, 0, 0, 0)
         [Toggle] _Additive ("Additive", Float) = 1
         _Softness ("Softness", Range(0.01, 1)) = 0.6
         _Intensity ("Intensity", Range(0, 8)) = 1.5
@@ -69,6 +74,11 @@ Shader "SpellSimulator/SpellParticle"
                 float _MaskGain;
                 float _FrameBlend;
                 float _TexWobble;
+                float _NoiseErode;
+                float _LumShade;
+                float _AgeStreams;
+                float _UVSwap;
+                float4 _UVScroll;
             CBUFFER_END
 
             TEXTURE2D(_MainTex);
@@ -152,12 +162,22 @@ Shader "SpellSimulator/SpellParticle"
                         float w2 = Fbm(local * 3.0 + float2(4.1, -_Time.y * 1.3));
                         off = float2(w - 0.5, (w2 - 0.5) * 0.5) * _TexWobble * local.y / tiles;
                     }
-                    float4 t = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, uv0 + off);
+                    // Texturas de flujo (chorro): se puede girar el UV y hacerlo correr a lo largo de la cinta.
+                    float2 suv = (_UVSwap > 0.5 ? uv0.yx : uv0) + _UVScroll.xy * _Time.y;
+                    float4 t = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, suv + off);
                     if (_FrameBlend > 0.5)
                         t = lerp(t, SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, input.uv.zw + off), saturate(input.blend));
                     float lum = max(t.r, max(t.g, t.b));
                     mask = _TexAlpha > 0.5 ? t.a : saturate(lum * _MaskGain) * t.a;
                     mask = saturate((mask - _AlphaCut) / max(1.0 - _AlphaCut, 0.001));
+                    if (_AgeStreams > 0.5 && _NoiseErode > 0.0)
+                    {
+                        // Disolucion con ruido al envejecer (uv.z = azar estable, uv.w = edad): se deshace en jirones, no se apaga parejo.
+                        float2 cell = frac(uv0 * tiles);
+                        float rn = Fbm(cell * 3.2 + input.uv.z * 17.0 + float2(0.0, -_Time.y * 0.9));
+                        float ag = saturate(input.uv.w);
+                        mask = smoothstep(0.0, 0.18, mask - ag * ag * _NoiseErode - (1.0 - rn) * 0.6 * ag * _NoiseErode);
+                    }
                     if (_VerticalTint > 0.5)
                     {
                         // Rampa por el gris del dibujo: borde naranja -> cuerpo amarillo -> nucleo casi blanco.
@@ -169,7 +189,10 @@ Shader "SpellSimulator/SpellParticle"
                         c.rgb = col;
                     }
                     else
+                    {
                         c.rgb = lerp(c.rgb, _RimColor.rgb, smoothstep(0.8, 1.0, lum) * 0.6);
+                        c.rgb *= lerp(1.0 - _LumShade, 1.0, lum); // el gris del dibujo sombrea (nervaduras, pliegues)
+                    }
                 }
                 else if (_Shape > 0.5)
                 {
