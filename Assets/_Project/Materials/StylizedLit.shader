@@ -15,6 +15,18 @@ Shader "SpellSimulator/StylizedLit"
         // 0 = rim suave de siempre (pow 4); 1 = rim cel: corte nitido y solo del lado iluminado.
         _RimSharpness ("Rim Sharpness (cel)", Range(0, 1)) = 0
         _RimCut ("Rim Cut", Range(0.3, 0.95)) = 0.62
+        // Suelo pintado (solo materiales con la keyword: StylizedGround del terreno). Texturas del equipo proyectadas en
+        // el mundo (el mesh no tiene UVs de textura); UV0 trae los pesos de superficie (ValleyShape.GroundWeights):
+        // x arena, y tierra, z roca, w tono del pasto. Las texturas se importan sin sRGB, como el color de vertice.
+        [Toggle(_GROUND_TEX)] _GroundTex ("Painted Ground", Float) = 0
+        _GrassTex ("Grass (albedo)", 2D) = "white" {}
+        _SandTex ("Sand (albedo)", 2D) = "white" {}
+        _DirtTex ("Dirt (albedo)", 2D) = "white" {}
+        _RockTex ("Rock (albedo)", 2D) = "white" {}
+        [Normal] _RockNormal ("Rock (normal)", 2D) = "bump" {}
+        _GroundTiles ("Tile size m (grass, sand, dirt, rock)", Vector) = (4, 4, 3, 6)
+        _RockNormalStrength ("Rock normal strength", Range(0, 2)) = 1
+        _GrassTone ("Grass tone variation", Range(0, 0.5)) = 0.18
     }
     SubShader
     {
@@ -30,6 +42,9 @@ Shader "SpellSimulator/StylizedLit"
             float _RimStrength;
             float _RimSharpness;
             float _RimCut;
+            float4 _GroundTiles;
+            float _RockNormalStrength;
+            float _GrassTone;
         CBUFFER_END
 
         // Normales de cara a _CameraNormalsTexture (contorno por aristas de OutlineRendererFeature).
@@ -87,12 +102,58 @@ Shader "SpellSimulator/StylizedLit"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
             #include "BurntGround.hlsl"
+            #pragma shader_feature_local _GROUND_TEX
+
+            #if defined(_GROUND_TEX)
+            TEXTURE2D(_GrassTex); SAMPLER(sampler_GrassTex);
+            TEXTURE2D(_SandTex); SAMPLER(sampler_SandTex);
+            TEXTURE2D(_DirtTex); SAMPLER(sampler_DirtTex);
+            TEXTURE2D(_RockTex); SAMPLER(sampler_RockTex);
+            TEXTURE2D(_RockNormal); SAMPLER(sampler_RockNormal);
+
+            // Pasto, arena y tierra son suelo casi plano: una sola proyeccion desde arriba (1 muestra cada una).
+            // La roca vive en las pendientes: triplanar, con su mapa de normales (whiteout) para que la luz marque las grietas.
+            void PaintedGround(float3 positionWS, inout float3 n, float4 s, out half3 albedo)
+            {
+                float2 top = positionWS.xz;
+                half3 grass = SAMPLE_TEXTURE2D(_GrassTex, sampler_GrassTex, top / _GroundTiles.x).rgb;
+                grass *= 1 + (s.w - 0.5) * 2 * _GrassTone;   // manchas claras/oscuras del pasto (rompe la repeticion)
+                half3 sand = SAMPLE_TEXTURE2D(_SandTex, sampler_SandTex, top / _GroundTiles.y).rgb;
+                half3 dirt = SAMPLE_TEXTURE2D(_DirtTex, sampler_DirtTex, top / _GroundTiles.z).rgb;
+                half grassW = saturate(1 - s.x - s.y - s.z);
+                albedo = grass * grassW + sand * s.x + dirt * s.y;
+
+                [branch]
+                if (s.z > 0.01)
+                {
+                    float3 w = pow(abs(n), 4);
+                    w /= (w.x + w.y + w.z);
+                    float3 p = positionWS / _GroundTiles.w;
+                    half3 rock = SAMPLE_TEXTURE2D(_RockTex, sampler_RockTex, p.zy).rgb * w.x
+                               + SAMPLE_TEXTURE2D(_RockTex, sampler_RockTex, p.xz).rgb * w.y
+                               + SAMPLE_TEXTURE2D(_RockTex, sampler_RockTex, p.xy).rgb * w.z;
+                    albedo += rock * s.z;
+
+                    half3 tx = UnpackNormalScale(SAMPLE_TEXTURE2D(_RockNormal, sampler_RockNormal, p.zy), _RockNormalStrength);
+                    half3 ty = UnpackNormalScale(SAMPLE_TEXTURE2D(_RockNormal, sampler_RockNormal, p.xz), _RockNormalStrength);
+                    half3 tz = UnpackNormalScale(SAMPLE_TEXTURE2D(_RockNormal, sampler_RockNormal, p.xy), _RockNormalStrength);
+                    tx = half3(tx.xy + n.zy, abs(tx.z) * n.x);
+                    ty = half3(ty.xy + n.xz, abs(ty.z) * n.y);
+                    tz = half3(tz.xy + n.xy, abs(tz.z) * n.z);
+                    float3 bumped = normalize(tx.zyx * w.x + ty.xzy * w.y + tz.xyz * w.z);
+                    n = normalize(lerp(n, bumped, s.z));
+                }
+            }
+            #endif
 
             struct Attributes
             {
                 float4 positionOS : POSITION;
                 float3 normalOS : NORMAL;
                 float4 color : COLOR;
+                #if defined(_GROUND_TEX)
+                float4 surface : TEXCOORD0;
+                #endif
                 UNITY_VERTEX_INPUT_INSTANCE_ID
             };
 
@@ -103,6 +164,9 @@ Shader "SpellSimulator/StylizedLit"
                 float3 normalWS : TEXCOORD1;
                 float4 color : COLOR;
                 float fog : TEXCOORD2;
+                #if defined(_GROUND_TEX)
+                float4 surface : TEXCOORD3;
+                #endif
                 UNITY_VERTEX_INPUT_INSTANCE_ID
                 UNITY_VERTEX_OUTPUT_STEREO
             };
@@ -119,6 +183,9 @@ Shader "SpellSimulator/StylizedLit"
                 output.normalWS = TransformObjectToWorldNormal(input.normalOS);
                 output.color = input.color * _BaseColor;
                 output.fog = ComputeFogFactor(pos.positionCS.z);
+                #if defined(_GROUND_TEX)
+                output.surface = input.surface;
+                #endif
                 return output;
             }
 
@@ -126,6 +193,10 @@ Shader "SpellSimulator/StylizedLit"
             {
                 UNITY_SETUP_INSTANCE_ID(input);
                 float3 n = normalize(input.normalWS);
+                half3 albedo = input.color.rgb;
+                #if defined(_GROUND_TEX)
+                PaintedGround(input.positionWS, n, input.surface, albedo);
+                #endif
                 float4 shadowCoord = TransformWorldToShadowCoord(input.positionWS);
                 Light light = GetMainLight(shadowCoord);
 
@@ -137,7 +208,6 @@ Shader "SpellSimulator/StylizedLit"
 
                 // Ambiente: cielo arriba, suelo abajo (SH de URP).
                 half3 ambient = SampleSH(n);
-                half3 albedo = input.color.rgb;
                 half3 emission = 0;
                 #if defined(_GRASS_BURN)
                 emission = ApplyBurntGround(input.positionWS, n, albedo);

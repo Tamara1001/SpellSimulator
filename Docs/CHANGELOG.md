@@ -5,6 +5,13 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-04 — Suelo pintado (pasto, arena, tierra, roca) y lago anime
+
+- Terreno con las texturas del equipo (`Art/Textures/Ground`, `tex_<superficie>_<nº>_<mapa>.png`, importadas sin sRGB como el color de vértice): material `StylizedGround` = `StylizedLit` con `_GROUND_TEX`. La malla no tiene UVs de textura: pasto, arena y tierra se proyectan desde arriba y la roca es triplanar con mapa de normales (`tex_stone_01_normal`).
+- `ValleyShape.GroundWeights` (misma mezcla que `GroundColor`): cuánto hay de arena, tierra y roca en cada triángulo, más el tono del pasto. `LowPolyMesh.Tri(..., extra)` lo guarda en UV0 (Vector4), `MapBuilder` lo escribe en el terreno y le pone `StylizedGround`; `SaveMesh` copia UV0 completo. Test `GroundWeightsTests`.
+- Lago y arroyo (`StylizedWater`): celeste claro según la profundidad, líneas de espuma pintadas (`tex_water_foam_lines_01`) en dos capas que se mueven y se deforman con ruido (`vfx_smoke_noise`), más espuma cerca de la costa, línea blanca doble en la orilla, destellos del sol y niebla. La profundidad sale de `WaterShore` (nuevo): hornea la altura del terreno bajo el agua en `Art/Generated/WaterShore.asset` (RHalf); no usa la textura de profundidad de la cámara, que Quest no tiene. Se rehace en `MapBuilder.Build` o desde el menú *Map > Bake Water Shore*.
+- Descubierto: la fuente Nunito SDF no tiene el carácter «…»; TMP pasa esos textos de Ellipsis a Truncate al cargar Pradera y la deja modificada.
+
 ## 2026-12-03 — Agua sin cinta, gotas más suaves y orbe de luz naranja
 
 - Agua: se quita la capa `WaterStream` (cinta continua) de `Water.layers`; queda `WaterFoam`. El código de cinta (`ribbonCount`, `ShapeRibbon`, `_UVSwap`/`_UVScroll`) queda como opción sin uso.

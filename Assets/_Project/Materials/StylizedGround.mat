@@ -1,0 +1,66 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: StylizedGround
+  m_Shader: {fileID: 4800000, guid: 97cf65bdbf6b83741b425a0103f6f0f7, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords:
+  - _GROUND_TEX
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 1
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _DirtTex:
+        m_Texture: {fileID: 2800000, guid: f1e6e61773f44b141b0e78350659e965, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _GrassTex:
+        m_Texture: {fileID: 2800000, guid: ea198edd7326788498d882f312b53997, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _RockNormal:
+        m_Texture: {fileID: 2800000, guid: bcd15802ecb2dc5438f188e71b864b54, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _RockTex:
+        m_Texture: {fileID: 2800000, guid: 391d641010165fe46a9daa6b99dc7d34, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _SandTex:
+        m_Texture: {fileID: 2800000, guid: a374b0bbc06fc9646bc045799cd927e7, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _Bands: 3
+    - _GrassTone: 0.18
+    - _GroundTex: 1
+    - _GroundTileSize: 4
+    - _RimCut: 0.66
+    - _RimSharpness: 1
+    - _RimStrength: 0.12
+    - _RockGrain: 0.6
+    - _RockNormalStrength: 1
+    - _Softness: 0.06
+    m_Colors:
+    - _BaseColor: {r: 1, g: 1, b: 1, a: 1}
+    - _DirtRef: {r: 0.72, g: 0.62, b: 0.48, a: 0}
+    - _GrassRef: {r: 0.3, g: 0.55, b: 0.22, a: 0}
+    - _GroundTiles: {r: 4, g: 4, b: 3, a: 6}
+    - _ShadowTint: {r: 0.8, g: 0.78, b: 0.9, a: 1}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1

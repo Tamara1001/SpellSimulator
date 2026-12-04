@@ -50,6 +50,7 @@ namespace SpellSimulator.EditorTools.Map
             tris += TowerBuilder.Build(map, lit, TowerOrigin());
             var output = Object.FindFirstObjectByType<Output.SpellOutputController>();
             MapDetails.BuildWaterfall(map, output);
+            WaterShore.Bake();
             tris += MapDetails.BuildGrass(map, lit, rng);
             MapDetails.TowerAmbience(GameObject.Find("Tower").transform, lit, output);
             MapDetails.LibraryBooks(GameObject.Find("Tower").transform, lit);
@@ -157,7 +158,9 @@ namespace SpellSimulator.EditorTools.Map
                 existing.indexFormat = mesh.indexFormat;
                 existing.SetVertices(mesh.vertices);
                 if (mesh.colors.Length > 0) existing.SetColors(mesh.colors);
-                if (mesh.uv.Length > 0) existing.SetUVs(0, mesh.uv);
+                var uv0 = new System.Collections.Generic.List<Vector4>();
+                mesh.GetUVs(0, uv0);   // Vector4: el terreno guarda ahi los pesos de superficie
+                if (uv0.Count > 0) existing.SetUVs(0, uv0);
                 existing.subMeshCount = mesh.subMeshCount;
                 for (int i = 0; i < mesh.subMeshCount; i++) existing.SetTriangles(mesh.GetTriangles(i), i);
                 existing.SetNormals(mesh.normals);
@@ -207,7 +210,7 @@ namespace SpellSimulator.EditorTools.Map
                 }
             }
             var mesh = SaveMesh(b.Build("Terrain"));
-            var go = Place("Terrain", map, mesh, lit, Vector3.zero, Quaternion.identity);
+            var go = Place("Terrain", map, mesh, GroundMaterial(), Vector3.zero, Quaternion.identity);
             go.AddComponent<MeshCollider>().sharedMesh = mesh;
             go.AddComponent<GroundSurface>();
             go.isStatic = true;
@@ -219,8 +222,21 @@ namespace SpellSimulator.EditorTools.Map
             Vector3 n = Vector3.Cross(c1 - a, c2 - a).normalized;
             Vector3 center = (a + c1 + c2) / 3f;
             float slope = Mathf.Sqrt(Mathf.Max(0f, 1f - n.y * n.y)) / Mathf.Max(n.y, 0.05f);
-            b.Tri(a, c1, c2, ValleyShape.GroundColor(center.x, center.z, center.y, slope));
+            b.Tri(a, c1, c2, ValleyShape.GroundColor(center.x, center.z, center.y, slope),
+                ValleyShape.GroundWeights(center.x, center.z, center.y, slope));
         }
+
+        /// <summary>
+        /// Material del terreno: el mismo shader con el suelo pintado (texturas del equipo en Art/Textures/Ground) y los
+        /// pesos de superficie del UV0. Si no existe, se usa el estilizado comun.
+        /// </summary>
+        private static Material GroundMaterial()
+        {
+            var m = AssetDatabase.LoadAssetAtPath<Material>(GroundMaterialPath);
+            return m != null ? m : lit;
+        }
+
+        public const string GroundMaterialPath = "Assets/_Project/Materials/StylizedGround.mat";
 
         // ---------------------------------------------------------------- lago
 
