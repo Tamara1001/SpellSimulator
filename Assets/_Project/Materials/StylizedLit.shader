@@ -15,18 +15,27 @@ Shader "SpellSimulator/StylizedLit"
         // 0 = rim suave de siempre (pow 4); 1 = rim cel: corte nitido y solo del lado iluminado.
         _RimSharpness ("Rim Sharpness (cel)", Range(0, 1)) = 0
         _RimCut ("Rim Cut", Range(0.3, 0.95)) = 0.62
+        // Genshin: la sombra conserva (o sube) la saturacion del color en vez de agrisarse. 1 = como antes.
+        _ShadowSaturation ("Shadow Saturation", Range(0.5, 2)) = 1
         // Suelo pintado (solo materiales con la keyword: StylizedGround del terreno). Texturas del equipo proyectadas en
         // el mundo (el mesh no tiene UVs de textura); UV0 trae los pesos de superficie (ValleyShape.GroundWeights):
         // x arena, y tierra, z roca, w tono del pasto. Las texturas se importan sin sRGB, como el color de vertice.
+        // Uno u otro (no los dos): Suelo = terreno con pesos en UV0; Roca = piedra en caras grises y musgo en las verdes.
         [Toggle(_GROUND_TEX)] _GroundTex ("Painted Ground", Float) = 0
+        [Toggle(_ROCK_TEX)] _RockTexOn ("Painted Rock (rocas sueltas, estructuras)", Float) = 0
         _GrassTex ("Grass (albedo)", 2D) = "white" {}
         _SandTex ("Sand (albedo)", 2D) = "white" {}
         _DirtTex ("Dirt (albedo)", 2D) = "white" {}
         _RockTex ("Rock (albedo)", 2D) = "white" {}
         [Normal] _RockNormal ("Rock (normal)", 2D) = "bump" {}
         _GroundTiles ("Tile size m (grass, sand, dirt, rock)", Vector) = (4, 4, 3, 6)
+        // Mascara pintada por el equipo (tex_ground_splat): 1 = la usa en vez de los pesos calculados.
+        [Toggle] _UseSplat ("Use painted splat", Float) = 0
+        _SplatTex ("Painted splat (R sand, G dirt, B rock, black grass)", 2D) = "black" {}
+        _SplatRect ("Splat rect (minX, minZ, 1/sizeX, 1/sizeZ)", Vector) = (-104, -104, 0.0048077, 0.0048077)
         _RockNormalStrength ("Rock normal strength", Range(0, 2)) = 1
         _GrassTone ("Grass tone variation", Range(0, 0.5)) = 0.18
+        _BumpDetail ("Normal map shading (sin bandas)", Range(0, 2)) = 0.9
     }
     SubShader
     {
@@ -42,9 +51,13 @@ Shader "SpellSimulator/StylizedLit"
             float _RimStrength;
             float _RimSharpness;
             float _RimCut;
+            float _ShadowSaturation;
             float4 _GroundTiles;
+            float _UseSplat;
+            float4 _SplatRect;
             float _RockNormalStrength;
             float _GrassTone;
+            float _BumpDetail;
         CBUFFER_END
 
         // Normales de cara a _CameraNormalsTexture (contorno por aristas de OutlineRendererFeature).
@@ -102,20 +115,78 @@ Shader "SpellSimulator/StylizedLit"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
             #include "BurntGround.hlsl"
-            #pragma shader_feature_local _GROUND_TEX
+            #pragma shader_feature_local _ _GROUND_TEX _ROCK_TEX
 
-            #if defined(_GROUND_TEX)
+            #if defined(_GROUND_TEX) || defined(_ROCK_TEX)
             TEXTURE2D(_GrassTex); SAMPLER(sampler_GrassTex);
-            TEXTURE2D(_SandTex); SAMPLER(sampler_SandTex);
-            TEXTURE2D(_DirtTex); SAMPLER(sampler_DirtTex);
             TEXTURE2D(_RockTex); SAMPLER(sampler_RockTex);
             TEXTURE2D(_RockNormal); SAMPLER(sampler_RockNormal);
 
+            // Roca triplanar (la roca vive en pendientes y caras de todos lados) con su mapa de normales (whiteout): la luz
+            // marca las grietas. weight mezcla la normal de la cara con la de la textura.
+            half3 RockTriplanar(float3 positionWS, inout float3 n, half weight)
+            {
+                float3 w = pow(abs(n), 4);
+                w /= (w.x + w.y + w.z);
+                float3 p = positionWS / _GroundTiles.w;
+                half3 rock = SAMPLE_TEXTURE2D(_RockTex, sampler_RockTex, p.zy).rgb * w.x
+                           + SAMPLE_TEXTURE2D(_RockTex, sampler_RockTex, p.xz).rgb * w.y
+                           + SAMPLE_TEXTURE2D(_RockTex, sampler_RockTex, p.xy).rgb * w.z;
+                half3 tx = UnpackNormalScale(SAMPLE_TEXTURE2D(_RockNormal, sampler_RockNormal, p.zy), _RockNormalStrength);
+                half3 ty = UnpackNormalScale(SAMPLE_TEXTURE2D(_RockNormal, sampler_RockNormal, p.xz), _RockNormalStrength);
+                half3 tz = UnpackNormalScale(SAMPLE_TEXTURE2D(_RockNormal, sampler_RockNormal, p.xy), _RockNormalStrength);
+                tx = half3(tx.xy + n.zy, abs(tx.z) * n.x);
+                ty = half3(ty.xy + n.xz, abs(ty.z) * n.y);
+                tz = half3(tz.xy + n.xy, abs(tz.z) * n.z);
+                float3 bumped = normalize(tx.zyx * w.x + ty.xzy * w.y + tz.xyz * w.z);
+                n = normalize(lerp(n, bumped, weight));
+                return rock;
+            }
+            #endif
+
+            #if defined(_ROCK_TEX)
+            // Rocas y estructuras de piedra (StylizedRock): las caras grises (poca saturacion) toman la piedra conservando
+            // el brillo de su color de vertice; las verdes (musgo) toman el pasto; el resto (madera, tela) queda igual.
+            static const half kStoneVertexLum = 0.55;   // gris de piedra de MapBuilder.RockMesh (0.58, 0.55, 0.52)
+            void PaintedRock(float3 positionWS, inout float3 n, half3 c, inout half3 albedo)
+            {
+                const half3 lum = half3(0.299, 0.587, 0.114);
+                half sat = max(c.r, max(c.g, c.b)) - min(c.r, min(c.g, c.b));
+                half stoneW = 1 - smoothstep(0.12, 0.22, sat);
+                half mossW = smoothstep(0.1, 0.2, c.g - max(c.r, c.b));
+                [branch]
+                if (mossW > 0.01)
+                {
+                    half3 moss = SAMPLE_TEXTURE2D(_GrassTex, sampler_GrassTex, positionWS.xz / _GroundTiles.x).rgb;
+                    albedo = lerp(albedo, moss, mossW);
+                }
+                [branch]
+                if (stoneW > 0.01)
+                {
+                    half3 rock = RockTriplanar(positionWS, n, stoneW) * (dot(c, lum) / kStoneVertexLum);
+                    albedo = lerp(albedo, rock, stoneW);
+                }
+            }
+            #endif
+
+            #if defined(_GROUND_TEX)
+            TEXTURE2D(_SandTex); SAMPLER(sampler_SandTex);
+            TEXTURE2D(_DirtTex); SAMPLER(sampler_DirtTex);
+            TEXTURE2D(_SplatTex); SAMPLER(sampler_SplatTex);
+
             // Pasto, arena y tierra son suelo casi plano: una sola proyeccion desde arriba (1 muestra cada una).
-            // La roca vive en las pendientes: triplanar, con su mapa de normales (whiteout) para que la luz marque las grietas.
             void PaintedGround(float3 positionWS, inout float3 n, float4 s, out half3 albedo)
             {
                 float2 top = positionWS.xz;
+                // Mascara pintada a mano (R arena, G tierra, B roca, negro pasto) vista desde arriba: reemplaza los pesos
+                // calculados del UV0 (el tono del pasto, s.w, se conserva).
+                [branch]
+                if (_UseSplat > 0.5)
+                {
+                    half3 painted = SAMPLE_TEXTURE2D(_SplatTex, sampler_SplatTex, (top - _SplatRect.xy) * _SplatRect.zw).rgb;
+                    painted /= max(1.0, painted.r + painted.g + painted.b);
+                    s.xyz = painted;
+                }
                 half3 grass = SAMPLE_TEXTURE2D(_GrassTex, sampler_GrassTex, top / _GroundTiles.x).rgb;
                 grass *= 1 + (s.w - 0.5) * 2 * _GrassTone;   // manchas claras/oscuras del pasto (rompe la repeticion)
                 half3 sand = SAMPLE_TEXTURE2D(_SandTex, sampler_SandTex, top / _GroundTiles.y).rgb;
@@ -125,24 +196,7 @@ Shader "SpellSimulator/StylizedLit"
 
                 [branch]
                 if (s.z > 0.01)
-                {
-                    float3 w = pow(abs(n), 4);
-                    w /= (w.x + w.y + w.z);
-                    float3 p = positionWS / _GroundTiles.w;
-                    half3 rock = SAMPLE_TEXTURE2D(_RockTex, sampler_RockTex, p.zy).rgb * w.x
-                               + SAMPLE_TEXTURE2D(_RockTex, sampler_RockTex, p.xz).rgb * w.y
-                               + SAMPLE_TEXTURE2D(_RockTex, sampler_RockTex, p.xy).rgb * w.z;
-                    albedo += rock * s.z;
-
-                    half3 tx = UnpackNormalScale(SAMPLE_TEXTURE2D(_RockNormal, sampler_RockNormal, p.zy), _RockNormalStrength);
-                    half3 ty = UnpackNormalScale(SAMPLE_TEXTURE2D(_RockNormal, sampler_RockNormal, p.xz), _RockNormalStrength);
-                    half3 tz = UnpackNormalScale(SAMPLE_TEXTURE2D(_RockNormal, sampler_RockNormal, p.xy), _RockNormalStrength);
-                    tx = half3(tx.xy + n.zy, abs(tx.z) * n.x);
-                    ty = half3(ty.xy + n.xz, abs(ty.z) * n.y);
-                    tz = half3(tz.xy + n.xy, abs(tz.z) * n.z);
-                    float3 bumped = normalize(tx.zyx * w.x + ty.xzy * w.y + tz.xyz * w.z);
-                    n = normalize(lerp(n, bumped, s.z));
-                }
+                    albedo += RockTriplanar(positionWS, n, s.z) * s.z;
             }
             #endif
 
@@ -193,18 +247,24 @@ Shader "SpellSimulator/StylizedLit"
             {
                 UNITY_SETUP_INSTANCE_ID(input);
                 float3 n = normalize(input.normalWS);
+                float3 faceN = n;
                 half3 albedo = input.color.rgb;
                 #if defined(_GROUND_TEX)
                 PaintedGround(input.positionWS, n, input.surface, albedo);
+                #elif defined(_ROCK_TEX)
+                PaintedRock(input.positionWS, n, albedo, albedo);
                 #endif
                 float4 shadowCoord = TransformWorldToShadowCoord(input.positionWS);
                 Light light = GetMainLight(shadowCoord);
 
-                // Luz en bandas suaves (look pintado), multiplicada por la sombra.
-                float ndl = saturate(dot(n, light.direction));
+                // Luz en bandas suaves (look pintado), multiplicada por la sombra. Las bandas salen de la cara; el relieve
+                // del mapa de normales suma aparte y sin cuantizar (si no, las grietas chicas nunca cruzan una banda y se
+                // pierden). Sin mapa de normales n == faceN y el termino es 0.
+                float ndl = saturate(dot(faceN, light.direction));
                 float x = ndl * _Bands;
                 float band = floor(x) + smoothstep(0.5 - _Softness, 0.5 + _Softness, frac(x));
-                float lit = (band / _Bands) * light.shadowAttenuation;
+                float bump = (dot(n, light.direction) - dot(faceN, light.direction)) * _BumpDetail;
+                float lit = saturate(band / _Bands + bump) * light.shadowAttenuation;
 
                 // Ambiente: cielo arriba, suelo abajo (SH de URP).
                 half3 ambient = SampleSH(n);
@@ -213,6 +273,8 @@ Shader "SpellSimulator/StylizedLit"
                 emission = ApplyBurntGround(input.positionWS, n, albedo);
                 #endif
                 half3 shade = albedo * ambient * _ShadowTint.rgb;
+                half shadeLum = dot(shade, half3(0.299, 0.587, 0.114));
+                shade = max(0, lerp(shadeLum.xxx, shade, _ShadowSaturation));
                 half3 col = lerp(shade, albedo * light.color, saturate(lit));
 
                 // Luces adicionales (velas, faroles, magia): difusas, sin bandas.

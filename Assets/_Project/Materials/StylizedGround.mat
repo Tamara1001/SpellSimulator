@@ -13,7 +13,8 @@ Material:
   m_ModifiedSerializedProperties: 0
   m_ValidKeywords:
   - _GROUND_TEX
-  m_InvalidKeywords: []
+  m_InvalidKeywords:
+  - _USESPLAT_ON
   m_LightmapFlags: 4
   m_EnableInstancingVariants: 1
   m_DoubleSidedGI: 0
@@ -44,23 +45,32 @@ Material:
         m_Texture: {fileID: 2800000, guid: a374b0bbc06fc9646bc045799cd927e7, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
+    - _SplatTex:
+        m_Texture: {fileID: 2800000, guid: 6fe6dfe1610575a4b97d17fb293c7499, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
-    - _Bands: 3
+    - _Bands: 2
+    - _BumpDetail: 0.9
     - _GrassTone: 0.18
     - _GroundTex: 1
     - _GroundTileSize: 4
     - _RimCut: 0.66
     - _RimSharpness: 1
-    - _RimStrength: 0.12
+    - _RimStrength: 0.28
     - _RockGrain: 0.6
-    - _RockNormalStrength: 1
+    - _RockNormalStrength: 0.5
+    - _RockTexOn: 0
+    - _ShadowSaturation: 1.2
     - _Softness: 0.06
+    - _UseSplat: 1
     m_Colors:
     - _BaseColor: {r: 1, g: 1, b: 1, a: 1}
     - _DirtRef: {r: 0.72, g: 0.62, b: 0.48, a: 0}
     - _GrassRef: {r: 0.3, g: 0.55, b: 0.22, a: 0}
-    - _GroundTiles: {r: 4, g: 4, b: 3, a: 6}
-    - _ShadowTint: {r: 0.8, g: 0.78, b: 0.9, a: 1}
+    - _GroundTiles: {r: 4, g: 4, b: 3, a: 3}
+    - _ShadowTint: {r: 0.86, g: 0.86, b: 0.97, a: 1}
+    - _SplatRect: {r: -104, g: -104, b: 0.0048076925, a: 0.0048076925}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

@@ -633,7 +633,7 @@ namespace SpellSimulator.EditorTools.Map
             }
             float wallMid = x0 - 1.65f;
             Col(t, new Vector3(wallMid, Rel(t, wallMid, 2f) + 0.35f, 2f), new Vector3(3.3f, 1.4f, 0.6f));
-            Finish(t, b, "Struct_Crag_" + index);
+            Finish(t, b, "Struct_Crag_" + index, MapBuilder.RockMaterial());
         }
 
         private static void RockBlock(LowPolyMesh b, Transform t, Vector2 at, Vector2 size, float height, float yaw, int seed)
@@ -686,7 +686,7 @@ namespace SpellSimulator.EditorTools.Map
                 b.Box(Matrix4x4.TRS(center, r, Vector3.one), size, StoneB, StoneA);
                 RotCol(t, "LintelCollider", center, r, size);
             }
-            Finish(t, b, "Struct_StoneCircle");
+            Finish(t, b, "Struct_StoneCircle", MapBuilder.RockMaterial());
 
             HeightRange(t, -1.5f, 1.5f, -1f, 1f, out _, out float max);
             BuildPortal(t, "field-circle", new Vector3(0f, max + 0.15f, 0f), 0f, PortalBase.Terrain);
@@ -719,7 +719,7 @@ namespace SpellSimulator.EditorTools.Map
                 var at = new Vector2(-2.6f + i * 0.5f, -0.6f + i * 0.7f);
                 Chunk(b, new Vector3(at.x, Rel(t, at.x, at.y) + 0.1f, at.y), new Vector3(0.45f, 0.4f, 0.4f), 20f * i, 6410 + i, StoneB, Moss, 0.2f);
             }
-            Finish(t, b, "Struct_Shrine");
+            Finish(t, b, "Struct_Shrine", MapBuilder.RockMaterial());
 
             // Altar de reciclaje (objeto propio con la estacion) y su circulo de entrada adelante.
             float ga = Rel(t, 0f, -0.5f);

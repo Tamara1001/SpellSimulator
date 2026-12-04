@@ -5,6 +5,29 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-04 — Hojas al viento, cielo #3692B8, pasto fuera del laboratorio y contorno sin borde cercano
+
+- `World/AmbientLeaves` (nuevo, + `AmbientLeavesMath` testeado): cada 5–12 s una ráfaga de 3–8 hojas (`SpellWindLeaf`, colores verdes y otoñales) nace viento arriba del jugador, cruza girando y cae con ruido. Un solo ParticleSystem con `Emit`, sin allocations por frame; escala con `ParticleBudget.Scale` (VR). Lo crea `MapDetails.AmbientLeaves`.
+- Cielo: cenit #3692B8 (referencia del equipo) y horizonte celeste claro #A8DBF0; la niebla usa el mismo horizonte. Nubes nuevas del equipo, mas pintadas (`tex_sky_clouds_02`), con borde suave en `AnimeSky` (cobertura 0,04–0,3).
+- Pasto: `MapDetails.GrassAllowed` deja limpio un radio de 11 m alrededor del laboratorio (pedido de arte); en la escena se quitaron esos triángulos de las mallas de pasto sin regenerar el resto.
+- Contorno (`Outline.shader`): las aristas internas (pasto, caras del terreno) se apagan de 0,6 a 1,8 × `fadeStart` (15–45 m) en vez de 7,5–17,5 m: se notaba un borde a pocos metros donde el suelo pasaba a verse más claro.
+- Para pintar el suelo a mano: vista cenital y máscara inicial (`tex_ground_splat_01`: R arena, G tierra, B roca, negro pasto; 2048² sobre 208 m) en la carpeta de capturas. EditMode 746/746.
+- Suelo pintado a mano: `StylizedLit` (`_GROUND_TEX`) lee la máscara del equipo (`Art/Textures/Ground/tex_ground_splat_01`, sin sRGB, clamp) cuando `_UseSplat` = 1 y reemplaza los pesos calculados del UV0 (conserva el tono del pasto). `StylizedGround` la usa con `_SplatRect` = (-104, -104, 1/208, 1/208). Los caminos siguen el trazo pintado en vez de los triángulos.
+- Terreno suave: `MapBuilder.SmoothNormals` (normales promediadas por posicion, pesadas por area) quita las facetas de luz de los triangulos sin cambiar la forma ni los datos por cara; lo aplica `BuildTerrain`. El pasto 3D lee la mascara pintada (`GroundSplat`, editor): no hay matas donde se pinto camino, arena o roca (sin mascara, siguen los caminos calculados). Pasto rearmado en la escena. EditMode 746/746.
+
+## 2026-12-04 — Luz estilo Genshin, cielo anime con nubes y cascada nueva
+
+- Cielo: shader `AnimeSky` (skybox, apto Quest) con degradé horizonte–cenit, sol con halo y dos franjas de nubes del equipo (`Art/Textures/Sky/tex_sky_clouds_01`) que rodean el cielo por encima de las montañas y se mueven lento. `Sky.mat` pasa a este shader (se pisa el `_SunSize` heredado de Skybox/Procedural). El cielo queda bajo el umbral del bloom; solo el sol lo pasa.
+- Luz: `MapBuilder.SetupLighting` es pública (menú *Map > Apply Lighting*): niebla del color del horizonte, ambiente menos azul, sol un poco más cálido. `ApplyCelLook`: dos bandas de luz con borde limpio, sombra fría y saturada (`_ShadowSaturation`, nuevo en `StylizedLit`) y rim cel del lado del sol en `Stylized`, `StylizedGround` y `StylizedRock`.
+- Post-proceso (`MapDetails.PostProcess`): más bloom y saturación, contraste suave y `ShadowsMidtonesHighlights` (sombras apenas frías, luces cálidas).
+- Cascada (`MapDetails.FallFoot`, reemplaza a FallSplash/FallMist): gotas nuevas (`SpellWaterDrops`), espuma acostada en el agua (`SpellWaterFoam`), vapor con los puffs del humo en blancos (`SpellMist`) y ondas chicas al pie (`WaterfallRipples`: una cada ~0,45 s, usa 4–5 de las 16 ondas del agua). EditMode 744/744; probado en Play sin errores.
+
+## 2026-12-04 — Rocas con textura de piedra y relieve visible con luz en bandas
+
+- Material `StylizedRock` (`StylizedLit` con `_ROCK_TEX`): las caras grises toman `tex_stone_01` (triplanar con normales) y conservan el brillo de su color de vértice, las verdes (musgo) toman el pasto y el resto queda igual. Lo usan las 40 rocas sueltas, los 4 peñascos, el círculo de piedras y el santuario (`MapBuilder.RockMaterial`, `MapStructures.Finish`).
+- Roca más chica (3 m en el terreno, 2 m en las rocas) y normal más suave (0,5 y 0,7).
+- `StylizedLit`: las bandas de luz salen de la cara y el relieve del mapa de normales suma aparte y sin cuantizar (`_BumpDetail`); antes las grietas chicas solo se veían donde cruzaban una banda, con brillos fuertes. Sin mapa de normales no cambia nada. EditMode 744/744.
+
 ## 2026-12-04 — Suelo pintado (pasto, arena, tierra, roca) y lago anime
 
 - Terreno con las texturas del equipo (`Art/Textures/Ground`, `tex_<superficie>_<nº>_<mapa>.png`, importadas sin sRGB como el color de vértice): material `StylizedGround` = `StylizedLit` con `_GROUND_TEX`. La malla no tiene UVs de textura: pasto, arena y tierra se proyectan desde arriba y la roca es triplanar con mapa de normales (`tex_stone_01_normal`).
