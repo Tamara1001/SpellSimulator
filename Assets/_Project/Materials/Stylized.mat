@@ -22,16 +22,49 @@ Material:
   m_LockedProperties: 
   m_SavedProperties:
     serializedVersion: 3
-    m_TexEnvs: []
+    m_TexEnvs:
+    - _DirtTex:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _GrassTex:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _RockNormal:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _RockTex:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _SandTex:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _SplatTex:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
-    - _Bands: 3
+    - _Bands: 2
+    - _BumpDetail: 0.9
+    - _GrassTone: 0.18
+    - _GroundTex: 0
     - _RimCut: 0.66
     - _RimSharpness: 1
-    - _RimStrength: 0.12
+    - _RimStrength: 0.28
+    - _RockNormalStrength: 1
+    - _RockTexOn: 0
+    - _ShadowSaturation: 1.2
     - _Softness: 0.06
+    - _UseSplat: 0
     m_Colors:
     - _BaseColor: {r: 1, g: 1, b: 1, a: 1}
-    - _ShadowTint: {r: 0.8, g: 0.78, b: 0.9, a: 1}
+    - _GroundTiles: {r: 4, g: 4, b: 3, a: 6}
+    - _ShadowTint: {r: 0.86, g: 0.86, b: 0.97, a: 1}
+    - _SplatRect: {r: -104, g: -104, b: 0.0048077, a: 0.0048077}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

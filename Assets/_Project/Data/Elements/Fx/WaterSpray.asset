@@ -12,11 +12,17 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 529f1c204d33a9148985493bbf421480, type: 3}
   m_Name: WaterSpray
   m_EditorClassIdentifier: SpellSimulator.Runtime::SpellSimulator.Output.ElementLook
-  material: {fileID: 2100000, guid: 83baf9fb8bd535f45aa8b8051a0b42f5, type: 2}
+  material: {fileID: 2100000, guid: ac2a3d7e005adfd468afe0f962515328, type: 2}
+  surfaceMaterial: {fileID: 0}
+  surfaceBodyMaterial: {fileID: 0}
+  surfaceBaseMaterial: {fileID: 0}
+  surfaceGlowMaterial: {fileID: 0}
+  surfaceEmberMaterial: {fileID: 0}
+  surfaceSmokeMaterial: {fileID: 0}
   color:
     serializedVersion: 2
-    key0: {r: 0.8, g: 0.93, b: 1, a: 0.9}
-    key1: {r: 0.55, g: 0.8, b: 1, a: 0.7}
+    key0: {r: 0.95, g: 1, b: 1, a: 0.9}
+    key1: {r: 0.7, g: 0.92, b: 1, a: 0.7}
     key2: {r: 0, g: 0, b: 0, a: 0}
     key3: {r: 0, g: 0, b: 0, a: 0}
     key4: {r: 0, g: 0, b: 0, a: 0}
@@ -32,7 +38,7 @@ MonoBehaviour:
     ctime6: 0
     ctime7: 0
     atime0: 0
-    atime1: 39321
+    atime1: 32768
     atime2: 65535
     atime3: 0
     atime4: 0
@@ -65,6 +71,7 @@ MonoBehaviour:
   layers: []
   impacts: []
   crumble: 0
+  impactFlat: 0
   layerRatio: 0.2
   layerSpeed: 1
   impactCount: 4

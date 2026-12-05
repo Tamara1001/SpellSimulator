@@ -14,6 +14,8 @@ namespace SpellSimulator.EditorTools.Map
         private readonly List<Color> colors = new List<Color>();
         private readonly List<int> triangles = new List<int>();
 
+        private readonly List<Vector4> data = new List<Vector4>();
+
         public int TriangleCount => triangles.Count / 3;
 
         public void Tri(Vector3 a, Vector3 b, Vector3 c, Color color)
@@ -22,6 +24,14 @@ namespace SpellSimulator.EditorTools.Map
             vertices.Add(a); vertices.Add(b); vertices.Add(c);
             colors.Add(color); colors.Add(color); colors.Add(color);
             triangles.Add(i); triangles.Add(i + 1); triangles.Add(i + 2);
+        }
+
+        /// <summary>Triangulo con un dato extra por cara (va al canal UV0 como Vector4; p. ej. pesos de superficie).</summary>
+        public void Tri(Vector3 a, Vector3 b, Vector3 c, Color color, Vector4 extra)
+        {
+            while (data.Count < vertices.Count) data.Add(Vector4.zero);
+            Tri(a, b, c, color);
+            data.Add(extra); data.Add(extra); data.Add(extra);
         }
 
         /// <summary>Cuadrilatero a-b-c-d en sentido horario visto desde afuera.</summary>
@@ -68,6 +78,11 @@ namespace SpellSimulator.EditorTools.Map
             if (vertices.Count > 65535) mesh.indexFormat = IndexFormat.UInt32;
             mesh.SetVertices(vertices);
             mesh.SetColors(colors);
+            if (data.Count > 0)
+            {
+                while (data.Count < vertices.Count) data.Add(Vector4.zero);
+                mesh.SetUVs(0, data);
+            }
             mesh.SetTriangles(triangles, 0);
             mesh.RecalculateNormals();
             mesh.RecalculateBounds();

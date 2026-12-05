@@ -214,6 +214,13 @@ namespace SpellSimulator.Output
                 ApplyCoolTintToAll();
             }
 
+            // Circulo magico (carga), onda expansiva y destello (golpe): arte pintado comun a todos los elementos.
+            CastFlourish.Create(transform, frame, look, s, ChargeSeconds, StrikeSeconds, originalPlan.Cool > 0f);
+            // Luz quieta (sin chorro, abanico ni giro): un orbe como un sol chico flotando sobre el papel.
+            if (spell.element == ElementType.Light && originalPlan.Aim.magnitude < 0.05f && originalPlan.Dispersion < 0.05f
+                && Mathf.Abs(originalPlan.Circulation) < 0.05f)
+                CastFlourish.CreateLightOrb(transform, frame, look, s, StrikeSeconds + bodySeconds + ReleaseSeconds + ChargeSeconds * 0.5f,
+                    ChargeSeconds * 0.5f);
             charge.Play();
         }
 
@@ -620,6 +627,20 @@ namespace SpellSimulator.Output
             }
         }
 
+        private static MaterialPropertyBlock coolBlock;
+
+        /// <summary>Colores frios para los shaders de particula (nucleo, cuerpo, borde y puntas): fuego azul de "Enfriar".</summary>
+        private static MaterialPropertyBlock CoolBlock()
+        {
+            if (coolBlock != null) return coolBlock;
+            coolBlock = new MaterialPropertyBlock();
+            coolBlock.SetColor("_RimColor", new Color(0.9f, 0.97f, 1f, 1f));
+            coolBlock.SetColor("_BaseColor", new Color(0.45f, 0.78f, 1f, 1f));
+            coolBlock.SetColor("_EdgeColor", new Color(0.2f, 0.45f, 1f, 1f));
+            coolBlock.SetColor("_TopColor", new Color(0.12f, 0.22f, 0.85f, 1f));
+            return coolBlock;
+        }
+
         private void ApplyCoolTintToAll()
         {
             Color coolWhite = new Color(0.85f, 0.95f, 1f, 1f);
@@ -632,6 +653,9 @@ namespace SpellSimulator.Output
                 col.color = new ParticleSystem.MinMaxGradient(SpellVisualModifierMath.CreateGradient(coolWhite, coolBlue));
                 var main = ps.main;
                 main.startColor = new Color(0.85f, 0.95f, 1f, 1f);
+                // El nucleo de la llama y los colores de material (arte pintado) tambien viran a frio.
+                var renderer = ps.GetComponent<ParticleSystemRenderer>();
+                if (renderer != null) renderer.SetPropertyBlock(CoolBlock());
             }
         }
 

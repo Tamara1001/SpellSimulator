@@ -141,6 +141,9 @@ namespace SpellSimulator.Reactions
 
         private static readonly int BurnTexId = Shader.PropertyToID("_GrassBurnTex");
         private static readonly int BurnParamsId = Shader.PropertyToID("_GrassBurnParams");
+        private static readonly int BurnCracksTexId = Shader.PropertyToID("_BurnCracksTex");
+        private static readonly int BurnCracksOnId = Shader.PropertyToID("_BurnCracksOn");
+        private const string BurnCracksPath = "VFX/vfx_scorch_decal";
         private const string BurnKeyword = "_GRASS_BURN";
         private bool burnKeywordOn;
 
@@ -798,6 +801,10 @@ namespace SpellSimulator.Reactions
             burnMap.Apply(false, false);
             Shader.SetGlobalTexture(BurnTexId, burnMap);
             Shader.SetGlobalVector(BurnParamsId, new Vector4(GridOrigin, GridOrigin, 1f / (GridSize * CellSize), 0f));
+            // Grietas pintadas de la ceniza ardiente (arte, Resources/VFX/vfx_scorch_decal); sin textura quedan las procedurales.
+            var cracks = Resources.Load<Texture2D>(BurnCracksPath);
+            Shader.SetGlobalTexture(BurnCracksTexId, cracks != null ? cracks : Texture2D.blackTexture);
+            Shader.SetGlobalFloat(BurnCracksOnId, cracks != null ? 1f : 0f);
             burnKeywordOn = true;
             SetBurnKeyword(false);
         }

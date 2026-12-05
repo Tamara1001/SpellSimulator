@@ -217,6 +217,37 @@ namespace SpellSimulator.World.Map
             return Color.Lerp(c, stone, rock);
         }
 
+        /// <summary>
+        /// Cuanto de cada superficie hay en el suelo (mismas mezclas que GroundColor): x = arena, y = tierra, z = roca,
+        /// w = tono del pasto (0 oscuro, 1 claro). El pasto es lo que sobra (1 - x - y - z). Lo usa el shader del suelo
+        /// pintado (StylizedLit con _GROUND_TEX) para elegir la textura de cada triangulo.
+        /// </summary>
+        public static Vector4 GroundWeights(float x, float z, float height, float slope)
+        {
+            float tone = Fbm(x * 0.08f, z * 0.08f, 2);
+            float grass = 1f, sand = 0f, dirt = 0f;
+
+            float lake = LakeFactor(x, z);
+            if (lake < 1.25f) Over(ref sand, Smooth(1.0f, 1.25f, lake), ref grass, ref dirt);
+            float bank = SegmentDistance(new Vector2(x, z), WaterfallBase, RiverEnd);
+            if (bank < RiverHalfWidth + 3f) Over(ref sand, Smooth(RiverHalfWidth, RiverHalfWidth + 3f, bank), ref grass, ref dirt);
+
+            float path = PathDistance(x, z);
+            if (path < PathWidth) Over(ref dirt, Smooth(PathWidth * 0.5f, PathWidth, path), ref grass, ref sand);
+
+            float rock = Mathf.Max(Smooth(0.45f, 0.7f, slope), Smooth(12f, 22f, height));
+            float keep = 1f - rock;
+            return new Vector4(sand * keep, dirt * keep, rock, tone);
+        }
+
+        /// <summary>Color.Lerp(capa, c, t) en pesos: la capa toma (1 - t) y lo anterior se escala por t.</summary>
+        private static void Over(ref float layer, float t, ref float other1, ref float other2)
+        {
+            layer = (1f - t) + layer * t;
+            other1 *= t;
+            other2 *= t;
+        }
+
         /// <summary>Se pueden poner arboles aca (lejos de la torre, el lago, el campo, los caminos y la montaña).</summary>
         public static bool CanPlantTree(float x, float z)
         {

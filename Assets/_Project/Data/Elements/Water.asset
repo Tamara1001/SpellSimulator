@@ -12,38 +12,44 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 529f1c204d33a9148985493bbf421480, type: 3}
   m_Name: Water
   m_EditorClassIdentifier: SpellSimulator.Runtime::SpellSimulator.Output.ElementLook
-  material: {fileID: 2100000, guid: 83baf9fb8bd535f45aa8b8051a0b42f5, type: 2}
+  material: {fileID: 2100000, guid: ac2a3d7e005adfd468afe0f962515328, type: 2}
+  surfaceMaterial: {fileID: 0}
+  surfaceBodyMaterial: {fileID: 0}
+  surfaceBaseMaterial: {fileID: 0}
+  surfaceGlowMaterial: {fileID: 0}
+  surfaceEmberMaterial: {fileID: 0}
+  surfaceSmokeMaterial: {fileID: 0}
   color:
     serializedVersion: 2
-    key0: {r: 0.55, g: 0.85, b: 1, a: 0}
-    key1: {r: 0.3, g: 0.65, b: 1, a: 0.85}
-    key2: {r: 0.22, g: 0.5, b: 0.92, a: 0.7}
+    key0: {r: 0.72, g: 0.92, b: 1, a: 0.9}
+    key1: {r: 0.42, g: 0.76, b: 0.95, a: 0.85}
+    key2: {r: 0, g: 0, b: 0, a: 0.6}
     key3: {r: 0, g: 0, b: 0, a: 0}
     key4: {r: 0, g: 0, b: 0, a: 0}
     key5: {r: 0, g: 0, b: 0, a: 0}
     key6: {r: 0, g: 0, b: 0, a: 0}
     key7: {r: 0, g: 0, b: 0, a: 0}
     ctime0: 0
-    ctime1: 22937
-    ctime2: 65535
+    ctime1: 65535
+    ctime2: 0
     ctime3: 0
     ctime4: 0
     ctime5: 0
     ctime6: 0
     ctime7: 0
     atime0: 0
-    atime1: 5243
-    atime2: 45875
-    atime3: 65535
+    atime1: 32768
+    atime2: 65535
+    atime3: 0
     atime4: 0
     atime5: 0
     atime6: 0
     atime7: 0
     m_Mode: 0
     m_ColorSpace: -1
-    m_NumColorKeys: 3
-    m_NumAlphaKeys: 4
-  size: 0.08
+    m_NumColorKeys: 2
+    m_NumAlphaKeys: 3
+  size: 0.11
   stretch: 0.15
   mesh: {fileID: 0}
   spin: 0
@@ -57,16 +63,19 @@ MonoBehaviour:
   trails: 0
   variation: 0
   trailLifetime: 0.4
+  ribbonCount: 0
   gravity: 1.1
   speed: 1.1
   lifetime: 1
-  turbulence: 0.12
+  turbulence: 0.7
   density: 0.75
   layers:
   - {fileID: 11400000, guid: e5c854ad378ccd24087b5cd80d3a54fd, type: 2}
   impacts:
   - {fileID: 11400000, guid: a0fb5d2ac24c957479cf44ce9337ed7d, type: 2}
+  - {fileID: 11400000, guid: 764dac5fc38f6ad4b9bbfa28881e1bb7, type: 2}
   crumble: 0
+  impactFlat: 0
   layerRatio: 0.2
   layerSpeed: 1
   impactCount: 4

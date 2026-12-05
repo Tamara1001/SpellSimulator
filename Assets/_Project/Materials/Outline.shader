@@ -78,8 +78,10 @@ Shader "Hidden/SpellSimulator/Outline"
                     float sameU = step(abs(dU - dC), dC * 0.05);
                     float crease = max((1.0 - smoothstep(_OutlineParams.z - 0.1, _OutlineParams.z, dot(nC, nR))) * sameR,
                                        (1.0 - smoothstep(_OutlineParams.z - 0.1, _OutlineParams.z, dot(nC, nU))) * sameU);
-                    // Las aristas internas solo de cerca: de lejos cada mata de pasto se volvia una mota de tinta.
-                    crease *= 1.0 - smoothstep(_OutlineFade.x * 0.3, _OutlineFade.x * 0.7, dC);
+                    // Las aristas internas solo de cerca: de lejos cada mata de pasto se volvia una mota de tinta. El fade es
+                    // largo (de 0,6 a 1,8 x fadeStart): con uno corto se notaba un borde a pocos metros donde el pasto dejaba
+                    // de tener tinta y el suelo se veia mas claro.
+                    crease *= 1.0 - smoothstep(_OutlineFade.x * 0.6, _OutlineFade.x * 1.8, dC);
                     edge = max(edge, crease * _OutlineParams.w);
                 }
                 #endif
