@@ -8,6 +8,9 @@ Al resolver uno, no lo borres: marcalo resuelto y explicá cómo.
 
 ## Abiertos
 
+### KI-157
+🟡 `abierto` — **Calibración de brazos VR pendiente en Quest.** Revisar el desplazamiento entre muñeca y mando, la estimación del hombro al mirar de costado y el contacto de los dedos con lápices, lienzos finos y objetos irregulares. Las mallas no convexas o desactivadas se aproximan por su caja local. La pose depende del punto de sujeción de cada objeto.
+
 ### KI-154 — Binarios commiteados como punteros de Git LFS sin regla en `.gitattributes`
 🟠 `abierto` (2026-12-02) — 340 archivos (audio de `_Project/Audio`, `TextMesh Pro/Fonts/*.ttf`, samples de XRI) están en git como
 punteros LFS, pero `.gitattributes` no tiene reglas `filter=lfs`: un clone/worktree nuevo trae el puntero (≈130 bytes) y Unity falla al
@@ -42,6 +45,7 @@ Ver CHANGELOG 2026-12-02 (segunda ronda). Reemplaza las tolerancias de lápiz de
 
 ### KI-152 — VR: arrojar y lápiz tolerante, sin verificar en Quest
 Arreglados en código (ver CHANGELOG 2026-12-02) pero sin probar en visor: umbrales de lanzamiento (`VrThrowMinSpeed` 1 m/s, `VrPinMaxSpeed` 0,2 m/s, escala 1,3), ventana de `HandMotion` (0,12 s) y tolerancias del lápiz (`ContactStart` 3 cm, `ContactKeep` 4,5 cm). Ajustar con Tamara si siente poca/mucha fuerza. Los objetos grandes (agarre remoto, `ObjectMover`) heredan la velocidad igual, pero con su amortiguación genérica restaurada.
+
 
 ### KI-150
 🔴 `abierto` — **Ejercicios de los carteles que no salen** (medido con `HarnessTutorials`, 2026-11-28; la variante «anillo con hueco» no cuenta: por canon no se lanza). De 10 variantes:

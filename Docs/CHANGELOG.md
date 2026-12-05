@@ -149,6 +149,13 @@ Decisiones de Tamara por cuestionario; implementado con 4 subagentes en paralelo
 - Revisión VR (sin cambios de código): UI-01 ya está (en VR `FindViewTarget` no marca vista completa, así que no sale «Tab: Vista completa»); KI-054/KI-095 resueltos en código (HUD, menú y lector comparten `PanelSettings` y se muestran en `VrUiPanel`). Lo que falta es medirlo/verlo en Quest: ver KI-151.
 - EditMode 718/718; `HarnessPlaySmoke` no llegó a terminar (quedó en RUNNING, sin errores en consola); sin probar a mano ni en VR.
 
+## 2026-12-02 — Brazos articulados en VR
+
+- `VrArmsRig` monta el FBX local en el rig VR, con muñecas rastreadas por los mandos y hombros estimados desde el visor. `VrGripPose` cierra cada dedo hasta el collider del objeto de esa mano. El agarre a distancia tiene una pose propia.
+- El visual lee el estado de `PlayerInteractor`, incluidos los agarres por toque corto y las herramientas equipadas. El interactor sigue decidiendo cuándo el objeto se suelta, se arroja o queda flotando.
+- Verificación en Unity 6: EditMode 722/722 y `HarnessPlaySmoke` en Pradera, con chequeo del modo PC. La calibración en Quest queda en KI-157.
+
+
 ## 2026-12-01 — Partículas con arte pintado: primer flipbook (fuego)
 
 - `SpellParticle.shader`: opción `_UseTex` + `_MainTex` + `_FlipbookTiles` (columnas, filas). Con textura, la forma sale de la imagen (luminancia × alfa: sirve fondo negro o transparente) y el color sigue saliendo del gradiente del look; lo más claro se calienta hacia `_RimColor`. Sin textura todo queda como antes (formas procedurales).

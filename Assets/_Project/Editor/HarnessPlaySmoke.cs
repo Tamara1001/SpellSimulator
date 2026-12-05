@@ -136,8 +136,21 @@ namespace SpellSimulator.EditorTools
 
         private static GameObject Find(string name) => GameObject.Find(name);
 
+        private static void CheckVrArms()
+        {
+            const string path = "VR/FPS_Arms_VR";
+            var asset = Resources.Load<GameObject>(path);
+            var clips = Resources.LoadAll<AnimationClip>(path);
+            var model = asset != null ? asset.GetComponentInChildren<SkinnedMeshRenderer>() : null;
+            Check(model != null && clips.Length == 1 && clips[0].name == "VR_Grip_Reference",
+                "VR: el modelo de brazos trae piel y pose de agarre");
+            if (!PlatformDetector.IsVR)
+                Check(Object.FindFirstObjectByType<VrArmsRig>() == null, "PC: no instancia los brazos de VR");
+        }
+
         private static void Checks()
         {
+            CheckVrArms();
             // El registro del Laboratorio de la escena no escribe en persistentDataPath durante la prueba (los reinicios de abajo
             // agregarian filas): el bloque del Laboratorio usa uno propio redirigido a Logs/.
             var sceneLabLog = Object.FindFirstObjectByType<LabSessionLog>();
