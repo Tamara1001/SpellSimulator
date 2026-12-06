@@ -5,6 +5,13 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-06 — El fuego solo prende el pasto donde lo toca
+
+- Pedido de Tamara: el fueguito básico (que flota sobre la hoja) y los chorros hacia el frente quemaban el piso de atrás.
+  `GrassFire` ahora muestrea el suelo bajo el sello y a lo largo de la dirección (`FireGroundMath`) y prende solo donde
+  `MagicField.ExposureAt` ≥ 0,3; las marcas de quemado de `GroundReactions` piden lo mismo. Smoke: `small_flame` deja 0 celdas ardiendo.
+- Plan W (agua con masa y chorro continuo) en `FISICAS_PLAN.md`, espera el sí de Tamara.
+
 ## 2026-12-06 — Arte A2: modelos WHA en el mapa (linterna de Coco y baldosas)
 
 - `Editor/WhaModelImportRules`: los FBX de `Art/Models/WHA` se importan legibles, sin cámaras, luces ni colliders.
