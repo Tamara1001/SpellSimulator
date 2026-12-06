@@ -9,6 +9,7 @@ Objetivo: que carteles, pizarras, HUD y libros se sientan parte del mundo (*Witc
 | Uso | Fuente | Dónde se aplica |
 |---|---|---|
 | Títulos de cartel (tiendas, carteles de práctica) | **Lora** | `MapRestocker` y `CanvasDesigns.Practice` (`FontBuilder.LoadBookFont`). Caveat Brush quedó generada, sin uso. |
+| Título y botones del menú principal | **Lora** | `.mm-title` y `.mm-label` de `MainMenu.uss` (con `-unity-font-definition`, ver KI-164). |
 | HUD, menú, rótulos, pizarras, plaquetas, laboratorio, mapa de la torre | **Nunito** | Fuente **por defecto de TMP** (todo texto sin fuente explícita) y `:root` de `SpellUI.uss` (HUD y menú, UI Toolkit). |
 | Grimorio y lector de libros | **Lora** | `GrimoireTexts.MakeText` (TMP 3D) y `.reader` en `SpellUI.uss`. |
 

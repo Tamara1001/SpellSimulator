@@ -18,7 +18,6 @@ namespace SpellSimulator.Core
         /// <summary>Maximo de cartuchos POR CLASE.</summary>
         public const int DefaultMaxCartridges = 4;
         private const int KindCount = 3;
-        private const int InitialNormalCartridges = 2;
 
         [Serializable]
         private class Slot
@@ -35,10 +34,15 @@ namespace SpellSimulator.Core
         /// <summary>Se emite cuando cambia algun cartucho, la clase activa, el cinturon o el maximo.</summary>
         public event Action Changed;
 
-        /// <summary>Stock inicial del modo Libre: 2 cartuchos de tinta normal.</summary>
-        public InkCartridgeStock()
+        /// <summary>Stock inicial del modo Libre: vacio. El jugador aparece sin cartuchos y los consigue en los tinteros.</summary>
+        public InkCartridgeStock() { }
+
+        /// <summary>Vacia todos los cartuchos y vuelve a la tinta normal (no toca cinturon ni maximo).</summary>
+        public void Clear()
         {
-            for (int i = 0; i < InitialNormalCartridges; i++) slots[(int)InkKind.Normal].uses.Add(UsesPerCartridge);
+            for (int i = 0; i < slots.Length; i++) slots[i].uses.Clear();
+            activeKind = (int)InkKind.Normal;
+            Changed?.Invoke();
         }
 
         private static Slot[] CreateSlots()

@@ -116,19 +116,27 @@ namespace SpellSimulator.UI
             if (connected)
             {
                 netStatus.text = (s.IsHost ? "Sos el anfitrión. Código de la sala: " : "Estás en la sala ") + s.JoinCode;
-                multiplayerSub.text = "Sala " + s.JoinCode + " · tocá para salir";
+                SetMultiplayerStatus("Sala " + s.JoinCode + " · tocá para salir");
             }
             else if (connecting) { netStatus.text = "Conectando…"; }
             else if (s != null && s.State == NetState.Failed)
             {
                 netStatus.text = "No se pudo conectar: " + s.LastError;
-                multiplayerSub.text = "Sin conexión: " + s.LastError;
+                SetMultiplayerStatus("Sin conexión: " + s.LastError);
             }
             else
             {
                 netStatus.text = duelIntent ? "Duelo 1 contra 1 al mejor de 3: creá la sala y pasale el código a tu rival." : "";
-                multiplayerSub.text = "Crear una sala o unirse con un código";
+                SetMultiplayerStatus(null);
             }
+        }
+
+        /// <summary>Los botones del menu no llevan subtitulo; el de Multijugador solo aparece para avisar el estado de la sala.</summary>
+        private void SetMultiplayerStatus(string text)
+        {
+            if (multiplayerSub == null) return;
+            multiplayerSub.text = text ?? "";
+            multiplayerSub.style.display = string.IsNullOrEmpty(text) ? DisplayStyle.None : DisplayStyle.Flex;
         }
 
         private void SaveName() => NetSession.PlayerName = netName.value;

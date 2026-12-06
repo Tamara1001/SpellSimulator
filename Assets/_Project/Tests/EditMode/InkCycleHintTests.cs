@@ -9,6 +9,7 @@ namespace SpellSimulator.Tests
         public void CanCycle_NeedsBeltAndTwoKinds()
         {
             var stock = new InkCartridgeStock();
+            Assert.IsTrue(stock.TryAdd(InkKind.Normal), "El stock arranca vacio: se carga uno normal.");
             Assert.IsFalse(stock.CanCycle, "Sin cinturon ni segunda clase.");
             stock.SetBelt(true);
             Assert.IsFalse(stock.CanCycle, "Con cinturon pero una sola clase.");

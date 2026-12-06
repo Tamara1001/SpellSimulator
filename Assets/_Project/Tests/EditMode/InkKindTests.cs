@@ -79,21 +79,46 @@ namespace SpellSimulator.Tests
         private const InkKind P = InkKind.Powerful;
         private const InkKind R = InkKind.Resistant;
 
-        [Test]
-        public void DefaultStock_HasTwoNormalCartridges()
+        /// <summary>Stock con 2 cartuchos de tinta normal (el jugador aparece sin tinta; los tests parten de este caso).</summary>
+        private static InkCartridgeStock TwoNormal()
         {
             var stock = new InkCartridgeStock();
-            Assert.AreEqual(2, stock.CartridgeCount(N));
-            Assert.AreEqual(2, stock.TotalCartridges);
-            Assert.AreEqual(10, stock.TotalUses(N));
+            Assert.IsTrue(stock.TryAdd(N));
+            Assert.IsTrue(stock.TryAdd(N));
+            return stock;
+        }
+
+        [Test]
+        public void DefaultStock_IsEmpty()
+        {
+            var stock = new InkCartridgeStock();
+            Assert.AreEqual(0, stock.TotalCartridges, "El jugador aparece sin cartuchos.");
+            Assert.AreEqual(0, stock.TotalUses(N));
             Assert.AreEqual(N, stock.ActiveKind);
             Assert.IsFalse(stock.HasBelt);
+            Assert.IsFalse(stock.TryUse(out _));
+        }
+
+        [Test]
+        public void Clear_EmptiesAllKindsAndResetsActive()
+        {
+            var stock = TwoNormal();
+            stock.SetBelt(true);
+            stock.TryAdd(P);
+            stock.SetActive(P);
+            int calls = 0;
+            stock.Changed += () => calls++;
+            stock.Clear();
+            Assert.AreEqual(0, stock.TotalCartridges);
+            Assert.AreEqual(N, stock.ActiveKind);
+            Assert.IsTrue(stock.HasBelt, "Clear no toca el cinturon.");
+            Assert.AreEqual(1, calls);
         }
 
         [Test]
         public void WithoutBelt_OnlyOneKindAtATime()
         {
-            var stock = new InkCartridgeStock();
+            var stock = TwoNormal();
             Assert.IsTrue(stock.CanCarry(N));
             Assert.IsFalse(stock.CanCarry(P));
             Assert.IsFalse(stock.TryAdd(P));
@@ -103,7 +128,7 @@ namespace SpellSimulator.Tests
         [Test]
         public void WithoutBelt_EmptyStockAcceptsAnyKind()
         {
-            var stock = new InkCartridgeStock();
+            var stock = TwoNormal();
             while (stock.TryUse(out _)) { }
             Assert.IsTrue(stock.CanCarry(P));
             Assert.IsTrue(stock.TryAdd(P));
@@ -114,7 +139,7 @@ namespace SpellSimulator.Tests
         [Test]
         public void WithBelt_ThreeKinds()
         {
-            var stock = new InkCartridgeStock();
+            var stock = TwoNormal();
             stock.SetBelt(true);
             Assert.IsTrue(stock.TryAdd(P));
             Assert.IsTrue(stock.TryAdd(R));
@@ -125,7 +150,7 @@ namespace SpellSimulator.Tests
         [Test]
         public void MaxPerKind()
         {
-            var stock = new InkCartridgeStock();
+            var stock = TwoNormal();
             stock.SetBelt(true);
             Assert.AreEqual(InkCartridgeStock.DefaultMaxCartridges, stock.MaxCartridges);
             Assert.IsTrue(stock.TryAdd(N));
@@ -137,7 +162,7 @@ namespace SpellSimulator.Tests
         [Test]
         public void FiveUses_RemoveTheCartridge()
         {
-            var stock = new InkCartridgeStock();
+            var stock = TwoNormal();
             for (int i = 0; i < InkCartridgeStock.UsesPerCartridge; i++) Assert.IsTrue(stock.TryUse(out _));
             Assert.AreEqual(1, stock.CartridgeCount(N));
         }
@@ -145,7 +170,7 @@ namespace SpellSimulator.Tests
         [Test]
         public void Use_IsFifoWithinKind()
         {
-            var stock = new InkCartridgeStock();
+            var stock = TwoNormal();
             stock.TryAdd(N, 3);
             stock.TryUse(out _);
             Assert.AreEqual(4, stock.UsesLeft(N));
@@ -158,7 +183,7 @@ namespace SpellSimulator.Tests
         [Test]
         public void TryUse_SwitchesKindWhenActiveRunsOut()
         {
-            var stock = new InkCartridgeStock();
+            var stock = TwoNormal();
             stock.SetBelt(true);
             stock.TryAdd(P);
             for (int i = 0; i < 10; i++)
@@ -175,7 +200,7 @@ namespace SpellSimulator.Tests
         [Test]
         public void CycleActive_SkipsEmptyKinds()
         {
-            var stock = new InkCartridgeStock();
+            var stock = TwoNormal();
             stock.SetBelt(true);
             Assert.IsFalse(stock.CycleActive(), "Solo hay una clase.");
             stock.TryAdd(R);
@@ -188,7 +213,7 @@ namespace SpellSimulator.Tests
         [Test]
         public void CycleActive_WithoutBelt_DoesNothing()
         {
-            var stock = new InkCartridgeStock();
+            var stock = TwoNormal();
             stock.SetBelt(true);
             stock.TryAdd(P);
             stock.SetBelt(false);
@@ -199,7 +224,7 @@ namespace SpellSimulator.Tests
         [Test]
         public void Changed_FiresOnAddUseCycleAndBelt()
         {
-            var stock = new InkCartridgeStock();
+            var stock = TwoNormal();
             int calls = 0;
             stock.Changed += () => calls++;
             stock.TryUse(out _);
@@ -213,7 +238,7 @@ namespace SpellSimulator.Tests
         [Test]
         public void TryUse_WhenEmpty_ReturnsFalse()
         {
-            var stock = new InkCartridgeStock();
+            var stock = TwoNormal();
             while (stock.TryUse(out _)) { }
             Assert.AreEqual(0, stock.TotalCartridges);
             Assert.IsFalse(stock.TryUse(out InkKind kind));

@@ -5,6 +5,17 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-06 — Menú: título «Glyph Atelier», botones sin subtítulo; el jugador aparece sin tinta
+
+- Menú principal (pedido de Tamara): la cabecera dice «Glyph Atelier» (Lora) con «SIMULADOR DE HECHICERÍA» abajo; se sacó la frase
+  «Dibujá el sello, nombrá el mundo». Botones sin subtítulo, más bajos, texto en Lora con sombra; al seleccionar se aclara y se corre
+  hacia la gema (gema y flechita sin cambios). El subtítulo de Multijugador quedó solo para el estado de la sala (oculto si no hay nada).
+- Las fuentes del menú se fijan con `-unity-font-definition`: `-unity-font` lo pisa el tema por defecto (ver KI-164).
+- Tinta: `InkCartridgeStock` arranca vacío (antes 2 cartuchos normales) y tiene `Clear()`; `InkSupply.Awake` vacía lo serializado
+  (`Player.prefab` guardaba los 2 cartuchos viejos). Tests de cartuchos adaptados (cargan 2 normales a mano) + `DefaultStock_IsEmpty`
+  y `Clear_...`. Smoke: chequeo nuevo «el jugador aparece sin cartuchos de tinta». EditMode 866/866 (con los 2 nuevos), smoke PASS.
+- Capturas: `Docs/Capturas/menu_antes.png`, `Docs/Capturas/menu_despues.png`.
+
 ## 2026-12-06 — Manos del Quest: chequeo con fuente falsa en el smoke
 
 - `VrHandInput.InitProbe`/`Feed`: fuente de manos falsa para el harness (sin jugador ni subsistema XR). El procesamiento por mano queda en `Process`, que comparten el visor y la prueba.

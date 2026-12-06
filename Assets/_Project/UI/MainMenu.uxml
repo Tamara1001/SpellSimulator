@@ -19,15 +19,15 @@
             <ui:VisualElement class="mm-column-bg" picking-mode="Ignore" />
             <ui:VisualElement class="mm-column-edge" picking-mode="Ignore" />
 
-            <!-- Cabecera: el sello y, a su lado, que es el juego (el titulo "Glyph Atelier" va en el logo de la derecha). -->
+            <!-- Cabecera: el sello y, a su lado, el titulo del juego y que es (el logo de la derecha lo repite). -->
             <ui:VisualElement class="mm-head" picking-mode="Ignore">
                 <ui:VisualElement class="mm-crest">
                     <ui:VisualElement class="mm-crest-glow" />
                     <ui:VisualElement class="mm-crest-seal" />
                 </ui:VisualElement>
                 <ui:VisualElement class="mm-head-text">
+                    <ui:Label text="Glyph Atelier" class="mm-title" />
                     <ui:Label text="SIMULADOR DE HECHICERÍA" class="mm-kicker" />
-                    <ui:Label text="Dibujá el sello, nombrá el mundo." class="mm-subtitle" />
                     <ui:VisualElement class="mm-divider" />
                 </ui:VisualElement>
             </ui:VisualElement>
@@ -37,35 +37,31 @@
                     <ui:VisualElement class="mm-gem" picking-mode="Ignore" />
                     <ui:VisualElement class="mm-button-text" picking-mode="Ignore">
                         <ui:Label text="Modo Sandbox" class="mm-label" picking-mode="Ignore" />
-                        <ui:Label text="El simulador libre: la torre y la pradera" class="mm-sub" picking-mode="Ignore" />
                     </ui:VisualElement>
                 </ui:Button>
                 <ui:Button name="multiplayer" class="mm-button">
                     <ui:VisualElement class="mm-gem" picking-mode="Ignore" />
                     <ui:VisualElement class="mm-button-text" picking-mode="Ignore">
                         <ui:Label text="Multijugador" class="mm-label" picking-mode="Ignore" />
-                        <ui:Label name="multiplayer-sub" text="Crear una sala o unirse con un código" class="mm-sub" picking-mode="Ignore" />
+                        <ui:Label name="multiplayer-sub" text="" class="mm-sub mm-sub--status" picking-mode="Ignore" />
                     </ui:VisualElement>
                 </ui:Button>
                 <ui:Button name="duel" class="mm-button">
                     <ui:VisualElement class="mm-gem" picking-mode="Ignore" />
                     <ui:VisualElement class="mm-button-text" picking-mode="Ignore">
                         <ui:Label text="Modo Duelo" class="mm-label" picking-mode="Ignore" />
-                        <ui:Label text="1 contra 1 en red, al mejor de 3" class="mm-sub" picking-mode="Ignore" />
                     </ui:VisualElement>
                 </ui:Button>
                 <ui:Button name="info" class="mm-button">
                     <ui:VisualElement class="mm-gem" picking-mode="Ignore" />
                     <ui:VisualElement class="mm-button-text" picking-mode="Ignore">
                         <ui:Label text="Información" class="mm-label" picking-mode="Ignore" />
-                        <ui:Label text="Abrir el grimorio" class="mm-sub" picking-mode="Ignore" />
                     </ui:VisualElement>
                 </ui:Button>
                 <ui:Button name="credits" class="mm-button">
                     <ui:VisualElement class="mm-gem" picking-mode="Ignore" />
                     <ui:VisualElement class="mm-button-text" picking-mode="Ignore">
                         <ui:Label text="Créditos" class="mm-label" picking-mode="Ignore" />
-                        <ui:Label text="Quién hizo este simulador" class="mm-sub" picking-mode="Ignore" />
                     </ui:VisualElement>
                 </ui:Button>
                 <ui:Button name="quit" class="mm-button mm-button--quiet">

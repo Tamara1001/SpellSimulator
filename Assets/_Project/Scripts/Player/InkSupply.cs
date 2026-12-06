@@ -12,6 +12,12 @@ namespace SpellSimulator.Player
         /// <summary>Clase del ultimo uso gastado por <see cref="Refill"/>.</summary>
         public InkKind LastRefillKind { get; private set; } = InkKind.Normal;
 
+        /// <summary>
+        /// El jugador aparece SIN cartuchos: se vacia lo que haya quedado serializado (Player.prefab guardaba 2 cartuchos
+        /// del stock inicial viejo), asi el arranque no depende del prefab.
+        /// </summary>
+        private void Awake() => Cartridges.Clear();
+
         /// <summary>Gasta UN uso de la clase activa y llena el deposito por completo. Devuelve la tinta transferida (0 si no hay cartuchos).</summary>
         public float Refill(InkReservoir target)
         {

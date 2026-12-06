@@ -134,16 +134,18 @@
 
 .mm-kicker {
     color: rgb(196, 160, 232);
-    font-size: 16px;
-    letter-spacing: 7px;
+    font-size: 14px;
+    letter-spacing: 6px;
     -unity-font-style: bold;
-    margin: 0 0 2px 2px;
+    margin: 2px 0 0 4px;
     padding: 0;
 }
 
+/* Titulo del juego en la cabecera (en Lora, la serif de los libros, como el logo de la derecha). */
 .mm-title {
+    -unity-font-definition: url("project:///Assets/_Project/Art/Fonts/Lora-Regular.ttf"); /* font-definition: el tema por defecto la fija y le gana a -unity-font */
     color: var(--gold-light);
-    font-size: 68px;
+    font-size: 54px;
     -unity-font-style: bold;
     letter-spacing: 1px;
     margin: 0;
@@ -162,14 +164,6 @@
     -unity-background-scale-mode: scale-to-fit;
 }
 
-.mm-subtitle {
-    color: var(--cream-dim);
-    font-size: 20px;
-    -unity-font-style: italic;
-    margin: 0 0 0 2px;
-    padding: 0;
-}
-
 /* ------------------------------------------------------------ botones */
 
 .mm-buttons {
@@ -182,7 +176,7 @@
     flex-direction: row;
     align-items: center;
     width: 452px;
-    height: 74px;
+    height: 62px;
     margin: 0 0 12px 0;
     padding: 0 22px 0 14px;
     background-image: url("Sprites/button.png");
@@ -334,32 +328,60 @@
     -unity-text-align: middle-left;
 }
 
+/* Botones sin subtitulo: una sola linea en Lora, con sombra; al seleccionar se aclara y se corre un poco hacia la gema. */
 .mm-label {
+    -unity-font-definition: url("project:///Assets/_Project/Art/Fonts/Lora-Regular.ttf"); /* font-definition: el tema por defecto la fija y le gana a -unity-font */
     color: var(--gold-light);
-    font-size: 25px;
+    font-size: 26px;
     -unity-font-style: bold;
-    letter-spacing: 1px;
+    letter-spacing: 1.5px;
     margin: 0;
-    padding: 0;
+    padding: 0 0 2px 0;
+    translate: 0 0;
     -unity-text-outline-width: 0.2px;
     -unity-text-outline-color: rgba(0, 0, 0, 0.7);
+    text-shadow: 0 2px 4px rgba(10, 4, 18, 0.85);
+    transition-property: color, translate;
+    transition-duration: 0.14s, 0.14s;
+    transition-timing-function: ease-out, ease-out-back;
+}
+
+.mm-button:hover .mm-label,
+.mm-button:focus .mm-label,
+.mm-button--hover .mm-label,
+.vr-hover.mm-button .mm-label {
+    color: rgb(255, 246, 222);
+    translate: 6px 0;
+}
+
+.mm-button--primary {
+    height: 70px;
 }
 
 .mm-button--primary .mm-label {
-    font-size: 27px;
+    font-size: 29px;
 }
 
+/* Solo el estado de la sala de Multijugador (MainMenu.Net); oculto si no hay nada que avisar. */
 .mm-sub {
     color: var(--cream-dim);
-    font-size: 14px;
+    font-size: 13px;
     -unity-font-style: italic;
     margin: 0;
     padding: 0;
 }
 
+.mm-sub--status {
+    display: none;
+}
+
 .mm-button--quiet {
-    height: 58px;
+    height: 52px;
     margin-top: 6px;
+}
+
+.mm-button--quiet .mm-label {
+    font-size: 22px;
 }
 
 .mm-soon {

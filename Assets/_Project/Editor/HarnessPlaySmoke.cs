@@ -260,6 +260,10 @@ namespace SpellSimulator.EditorTools
             Check(interactor != null, "interactor");
             if (interactor == null) return;
 
+            // --- Sin tinta al aparecer: el jugador no trae cartuchos (los consigue en los tinteros).
+            var spawnInk = player.GetComponent<InkSupply>();
+            Check(spawnInk != null && spawnInk.Cartridges.TotalCartridges == 0, "el jugador aparece sin cartuchos de tinta");
+
             // --- Inventario de dos manos
             var pen = Find("Pen");
             var eraser = Find("Eraser");
