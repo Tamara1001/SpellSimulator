@@ -38,7 +38,7 @@ El FBX de brazos (`Resources/VR/FPS_Arms_VR.fbx`) venía con sombreado plano (ca
 - Los portales pasan a funcionar como en Witch Hat Atelier: 3 anillos concéntricos (sigilos afuera, signos adentro) con todos los símbolos de portals.json. Girarlos hasta el código de otro portal abre la ruta mutua 30 s; al cerrarse vuelven solos a su código (y a los 20 s si quedan en un código inválido). El destino muestra el código del origen.
 - `Casting/PortalDialMath` (puro, con tests), `World/PortalRing` (un `IManipulable` por anillo: rueda, clic o arrastre en PC; agarre y arrastre tipo calesita en VR) y `World/PortalDials`. `Portal.RequestRoute` abre la ruta sin placa; la lógica de rutas, cruce y red no cambia.
 - `MapStructures.BuildPortal`: marco de piedra con escalón de 0,32 m, pilares, dintel con aguja dorada y los anillos; se quitan el atril, la placa y su cartel. Textos del grimorio y de los libros de caminos actualizados.
-- Compila fuera de Unity; **falta regenerar el mapa y probar en Play y VR** (KI-161). Docs: GAME_DESIGN (mecánica y controles), KNOWN_ISSUES.
+- Mapa regenerado; EditMode 833/833 y `HarnessPortalDials` (nuevo, menú SpellSimulator/Harness) PASS 16/16. **Falta probar a mano en PC y VR** (KI-162). Docs: GAME_DESIGN (mecánica y controles), KNOWN_ISSUES.
 
 ## 2026-12-06 — Modelos WHA: varita, libro, Windowway y espejo
 

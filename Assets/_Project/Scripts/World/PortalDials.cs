@@ -94,6 +94,20 @@ namespace SpellSimulator.World
             for (int r = 0; r < rings.Length && r < result.Length; r++) result[r] = rings[r].SelectedSlot;
         }
 
+        /// <summary>
+        /// Gira los anillos hasta el código de <paramref name="portalId"/> como si lo hiciera un jugador (al encajar se compara y,
+        /// si es otro portal, se abre la ruta). Para el harness y la depuración. False si no existe ese código.
+        /// </summary>
+        public bool DialTo(string portalId)
+        {
+            if (!ready || !CanTurn) return false;
+            PortalDefinition def = portal.Recipes.Find(portalId);
+            if (def == null || !PortalDialMath.DefaultSlots(layout, def.Identity, scratch)) return false;
+            lastTouch = GameClock.Time;
+            for (int r = 0; r < rings.Length; r++) rings[r].SetSlot(scratch[r], false, true);
+            return true;
+        }
+
         /// <summary>Vuelve al código propio (girando, o de golpe).</summary>
         public void ShowOwn(bool instant)
         {

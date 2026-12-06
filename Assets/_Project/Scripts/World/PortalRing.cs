@@ -54,16 +54,16 @@ namespace SpellSimulator.World
         }
 
         /// <summary>Lo pone en un símbolo: de golpe o girando por el camino corto.</summary>
-        public void SetSlot(int slot, bool instant)
+        public void SetSlot(int slot, bool instant, bool asPlayer = false)
         {
             if (slot < 0) return;
             float goal = PortalDialMath.Nearest(angle, PortalDialMath.AngleFor(slot, slots));
             target = goal;
-            byUser = false;
+            byUser = asPlayer;
             speed = ReturnSpeed;
             if (instant) Apply(goal);
             lastSlot = PortalDialMath.SelectedSlot(angle, slots);
-            wasSettled = Settled;
+            wasSettled = !asPlayer && Settled;
         }
 
         public void BeginManipulation(RaycastHit hit)
