@@ -3,7 +3,7 @@
 #   blender.exe -b -P Tools/Blender/wha_props.py -- <raiz_del_repo> [--sin-render]
 # Salidas:
 #   Tools/Blender/WHA/wha_props.blend           fuente editable
-#   Assets/_Project/Art/Models/WHA/*.fbx        modelos para Unity
+#   Assets/_Project/Art/Models/WHA/*.fbx        modelos para Unity (baldosas, linterna, pluma, varita, libro, Windowway, espejo)
 #   Assets/_Project/Resources/WHA/WHA_Brushbuddy.fbx  mascota riggeada (la carga BrushbuddySpawner)
 #   Docs/Referencias/WHA/render/*.png           vistas para revisar
 import bpy, bmesh, math, os, random, sys
@@ -423,6 +423,149 @@ buddy.parent = rig
 md = buddy.modifiers.new("Armature", 'ARMATURE'); md.object = rig
 RIGGED = (rig, buddy, "WHA_Brushbuddy")
 
+# ================================================================ 5. RINCÓN DE COCO: VARITA DE TINTA + LIBRO
+new_collection("Rincon")
+M["ink"] = mat("WHA_InkGlass", (0.13, 0.08, 0.20), 0.08)
+M["wandwood"] = mat("WHA_WandWood", (0.84, 0.69, 0.47), 0.7)
+M["leather"] = mat("WHA_Leather", (0.36, 0.13, 0.10), 0.7)
+M["leather_dark"] = mat("WHA_LeatherDark", (0.22, 0.08, 0.07), 0.75)
+M["paper"] = mat("WHA_OldPaper", (0.93, 0.87, 0.70), 0.9)
+ROT_X = (0, math.pi / 2, 0)  # cilindros acostados a lo largo de +X (radius1 queda en -X)
+w = []
+w.append(sphere(0.025, (0, 0, 0), seg=20, rings=12, m=M["ink"]))                   # esfera de tinta
+w.append(cyl(0.009, 0.012, (0.031, 0, 0), rot=ROT_X, m=M["gold"], v=12))            # virola dorada
+w.append(cyl(0.0085, 0.2, (0.137, 0, 0), rot=ROT_X, m=M["wandwood"], v=10, r2=0.0045))  # palo que se afina
+w.append(cyl(0.005, 0.012, (0.243, 0, 0), rot=ROT_X, m=M["steel"], v=10))           # casquillo
+w.append(cyl(0.005, 0.026, (0.262, 0, 0), rot=ROT_X, m=M["steel"], v=10, r2=0.0006))  # punta
+wand = join(w, "WHA_InkWand")
+smooth(wand, 35)
+set_origin(wand, (0.09, 0, 0))  # pivot en el agarre
+EXPORTS.append((wand, "WHA_InkWand"))
+
+BW, BL, BT = 0.17, 0.24, 0.05   # ancho (X), largo (Y), grosor (Z)
+b = []
+for z in (0.003, BT - 0.003):                                                       # tapas
+    bpy.ops.mesh.primitive_cube_add(size=1, location=(0, 0, z))
+    c = last(); c.scale = (BW, BL, 0.006); setmat(c, M["leather"]); bevel(c, 0.002, 1); b.append(c)
+bpy.ops.mesh.primitive_cube_add(size=1, location=(-BW / 2 + 0.004, 0, BT / 2))      # lomo redondeado
+c = last(); c.scale = (0.014, BL, BT); setmat(c, M["leather_dark"]); bevel(c, 0.006, 3); b.append(c)
+bpy.ops.mesh.primitive_cube_add(size=1, location=(0.003, 0, BT / 2))                # bloque de páginas
+c = last(); c.scale = (BW - 0.014, BL - 0.012, BT - 0.012); setmat(c, M["paper"]); b.append(c)
+bpy.ops.mesh.primitive_cube_add(size=1, location=(0.005, 0, BT + 0.0015))           # placa dorada
+c = last(); c.scale = (0.062, 0.062, 0.003); setmat(c, M["gold"]); bevel(c, 0.003, 1); b.append(c)
+bpy.ops.mesh.primitive_cube_add(size=1, location=(0.005, 0, BT + 0.0035))           # marco interior
+c = last(); c.scale = (0.048, 0.048, 0.0015); setmat(c, M["gold"]); b.append(c)
+b.append(torus(0.017, 0.0022, (0.005, 0, BT + 0.0045), m=M["gold"], major=20, minor=4))  # círculo
+for sx in (-1, 1):                                                                  # esquineros en rombo
+    for sy in (-1, 1):
+        bpy.ops.mesh.primitive_cube_add(size=1, location=(sx * (BW / 2 - 0.016) + 0.004, sy * (BL / 2 - 0.016), BT + 0.001))
+        c = last(); c.scale = (0.014, 0.014, 0.003); c.rotation_euler = (0, 0, math.pi / 4); setmat(c, M["gold"]); b.append(c)
+book = join(b, "WHA_SpellBook")
+smooth(book, 30)
+set_origin(book, (0, 0, 0))  # pivot abajo al centro
+EXPORTS.append((book, "WHA_SpellBook"))
+
+# ================================================================ 6. WINDOWWAY (portal con marco de piedra)
+new_collection("Portal")
+M["ringstone"] = mat("WHA_RingStone", (0.55, 0.52, 0.46), 0.8)
+M["rune"] = mat("WHA_RuneCream", (0.93, 0.89, 0.75), 0.6, emit=(0.65, 0.85, 1.0), strength=0.0)
+M["view"] = mat("WHA_PortalView", (0.45, 0.68, 0.90), 0.5, emit=(0.45, 0.68, 0.90), strength=0.15)
+M["panelwood"] = mat("WHA_PanelWood", (0.60, 0.40, 0.24), 0.8)
+PW, PH, PT = 2.5, 2.5, 0.08
+RC = Vector((-0.1, 0.0, 1.35))   # centro del anillo
+RR, RT = 0.96, 0.075             # radio y grosor del anillo
+q = []
+bpy.ops.mesh.primitive_cube_add(size=1, location=(0, PT / 2, PH / 2))
+panel = last(); panel.scale = (PW, PT, PH); setmat(panel, M["panelwood"])
+hole = cyl(RR - 0.02, 1.0, tuple(RC), rot=(math.pi / 2, 0, 0), v=40)
+bm_ = panel.modifiers.new("Hueco", 'BOOLEAN'); bm_.operation = 'DIFFERENCE'; bm_.object = hole
+bake(panel); bpy.data.objects.remove(hole)
+bevel(panel, 0.012, 1); q.append(panel)
+q.append(torus(RR, RT, tuple(RC), rot=(math.pi / 2, 0, 0), m=M["ringstone"], major=48, minor=8))
+N_CH, ARM = 40, 0.05
+for i in range(N_CH):                                                               # banda trenzada en chevrones
+    a = 2 * math.pi * i / N_CH
+    th_t = -(a + math.pi / 2)
+    tdir = Vector((-math.sin(a), 0, math.cos(a)))
+    apex = RC + Vector((RR * math.cos(a), -RT + 0.004, RR * math.sin(a))) + tdir * 0.02
+    for s_ in (-1, 1):
+        th = th_t + s_ * 0.65
+        d = Vector((math.cos(th), 0, -math.sin(th)))
+        bpy.ops.mesh.primitive_cube_add(size=1, location=tuple(apex - d * ARM / 2))
+        c = last(); c.scale = (ARM, 0.012, 0.012); c.rotation_euler = (0, th, 0); setmat(c, M["rune"]); q.append(c)
+for k, z in enumerate((0.25, 0.45, 0.65)):                                          # perillas de bronce
+    q.append(cyl(0.065, 0.05, (1.0, -0.025, z), rot=(math.pi / 2, 0, 0), m=M["gold"], v=16))
+    bpy.ops.mesh.primitive_cube_add(size=1, location=(1.0, -0.055, z))
+    c = last(); c.scale = (0.1, 0.02, 0.022); c.rotation_euler = (0, -0.4 * k, 0); setmat(c, M["gold"]); q.append(c)
+portal = join(q, "WHA_Windowway")
+smooth(portal, 30)
+set_origin(portal, (0, 0, 0))   # pivot al pie del panel, cara delantera mirando a -Y
+EXPORTS.append((portal, "WHA_Windowway"))
+bpy.ops.mesh.primitive_circle_add(vertices=40, radius=RR - 0.02, fill_type='NGON', location=tuple(RC), rotation=(math.pi / 2, 0, 0))
+view = last(); view.name = view.data.name = "WHA_WindowwayView"; setmat(view, M["view"])
+set_origin(view, tuple(RC))     # pivot en el centro del círculo (ahí va la RenderTexture)
+EXPORTS.append((view, "WHA_WindowwayView"))
+VIEW_AT = RC.copy()
+
+# ================================================================ 7. ESPEJO DE PIE
+new_collection("Espejo")
+M["mirror"] = mat("WHA_MirrorGlass", (0.86, 0.92, 0.96), 0.03, 1.0)
+EA, EB, EW, ET = 0.30, 0.62, 0.045, 0.045   # semiejes del vidrio, ancho y grosor del marco
+AXLE = 1.12
+def ellipse_ring(name, a, b, wdt, t, n, m):
+    vs, fs = [], []
+    for i in range(n):
+        u = 2 * math.pi * i / n
+        cu, su = math.cos(u), math.sin(u)
+        for (ra, rb) in ((a, b), (a + wdt, b + wdt)):
+            for y in (-t / 2, t / 2):
+                vs.append((ra * cu, y, AXLE + rb * su))
+    for i in range(n):
+        j = (i + 1) % n
+        A, B = 4 * i, 4 * j   # 0 in-front 1 in-back 2 out-front 3 out-back
+        fs += [(A + 0, A + 2, B + 2, B + 0), (A + 3, A + 1, B + 1, B + 3), (A + 2, A + 3, B + 3, B + 2), (A + 1, A + 0, B + 0, B + 1)]
+    return mesh_from(name, vs, fs, m)
+e = [ellipse_ring("MarcoOval", EA, EB, EW, ET, 48, M["panelwood"])]
+for y, m_, nm in ((-0.006, M["mirror"], "Vidrio"), (0.012, M["panelwood"], "Fondo")):
+    bpy.ops.mesh.primitive_circle_add(vertices=48, radius=1, fill_type='NGON', location=(0, y, AXLE), rotation=(math.pi / 2, 0, 0))
+    c = last(); c.scale = (EA + 0.002, EB + 0.002, 1); setmat(c, m_); e.append(c)
+top = AXLE + EB + EW
+e.append(cyl(0.05, 0.03, (0, 0, top + 0.035), rot=(math.pi / 2, 0, 0), m=M["panelwood"], v=20))   # medallón
+e.append(torus(0.042, 0.004, (0, -0.017, top + 0.035), rot=(math.pi / 2, 0, 0), m=M["gold"], major=24, minor=4))
+star = []
+for i in range(10):
+    r_ = 0.034 if i % 2 == 0 else 0.014
+    u = math.pi / 2 + i * math.pi / 5
+    star.append((r_ * math.cos(u), -0.016, top + 0.035 + r_ * math.sin(u)))
+st = mesh_from("Estrella", star + [(0, -0.016, top + 0.035)], [(10, (i + 1) % 10, i) for i in range(10)], M["gold"])
+sd = st.modifiers.new("Grosor", 'SOLIDIFY'); sd.thickness = 0.004; e.append(st)
+mirror = join(e, "WHA_MirrorFrame")
+smooth(mirror, 35)
+set_origin(mirror, (0, 0, AXLE))   # pivot en el eje: se inclina rotando en X
+EXPORTS.append((mirror, "WHA_MirrorFrame"))
+
+f = []
+bpy.ops.mesh.primitive_cube_add(size=1, location=(0, 0, 0.02))
+c = last(); c.scale = (0.78, 0.26, 0.04); setmat(c, M["wood"]); bevel(c, 0.008, 1); f.append(c)
+PX = EA + EW + 0.045
+for sx in (-1, 1):
+    bpy.ops.mesh.primitive_cube_add(size=1, location=(sx * PX, 0, (0.04 + AXLE + 0.05) / 2))
+    c = last(); c.scale = (0.035, 0.035, AXLE + 0.05 - 0.04); setmat(c, M["wood"]); bevel(c, 0.005, 1); f.append(c)
+    f.append(cyl(0.02, 0.04, (sx * (PX - 0.02), 0, AXLE), rot=ROT_X, m=M["gold"], v=12))   # perno dorado
+    f.append(sphere(0.022, (sx * PX, 0, AXLE + 0.07), seg=12, rings=8, m=M["wood"]))       # remate
+stand = join(f, "WHA_MirrorStand")
+smooth(stand, 30)
+set_origin(stand, (0, 0, 0))
+EXPORTS.append((stand, "WHA_MirrorStand"))
+
+def recalc(o):
+    bpy.ops.object.select_all(action='DESELECT')
+    o.select_set(True); bpy.context.view_layer.objects.active = o
+    bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT')
+    bpy.ops.mesh.normals_make_consistent(inside=False); bpy.ops.object.mode_set(mode='OBJECT')
+for o in (wand, book, portal, mirror, stand):
+    recalc(o)
+
 def pose_buddy(lift=0.0, wave=0.0):
     """Pose de revisión: levanta la parte delantera y ondula el cuerpo."""
     for i, n in enumerate(CHAIN):
@@ -527,4 +670,15 @@ if DO_RENDER:
     pose_buddy(1.0, 1.0)
     bpy.context.view_layer.update()
     shot("brushbuddy_cabeza_arriba", [buddy], (0, -0.05, 0.07), 0.7, elev=15, azim=200)
+    # rincón de Coco: libro y varita
+    book.location = (0, 0, 0); wand.location = (0.03, -0.19, 0.025); wand.rotation_euler = (0, 0, math.radians(25))
+    shot("rincon_varita_libro", [book, wand], (0.06, -0.06, 0.03), 0.66, elev=38, azim=20)
+    shot("varita", [wand], (0.03, -0.19, 0.025), 0.33, elev=20, azim=10)
+    # Windowway
+    portal.location = (0, 0, 0); view.location = VIEW_AT
+    shot("windowway", [portal, view], (0, 0, 1.25), 5.2, elev=6, azim=22)
+    shot("windowway_detalle", [portal], (0.55, 0, 0.75), 1.5, elev=10, azim=30, extra=[view])
+    # espejo de pie, un poco inclinado
+    stand.location = (0, 0, 0); mirror.location = (0, 0, AXLE); mirror.rotation_euler = (math.radians(-5), 0, 0)
+    shot("espejo", [mirror, stand], (0, 0, 0.95), 3.7, elev=10, azim=28, extra=())
 print("LISTO")

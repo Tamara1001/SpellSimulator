@@ -5,6 +5,11 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-06 — Modelos WHA: varita, libro, Windowway y espejo
+
+- `wha_props.py` suma la varita de tinta (592 tris), el libro ilustrado de tapa dura con placa dorada (552), el marco del Windowway con banda de chevrones y 3 perillas (2320) más su disco de vista aparte (`WHA_WindowwayView`, donde irá la RenderTexture), y el espejo de pie en dos piezas: marco ovalado con vidrio y sello de estrella (784, pivot en el eje para inclinarlo) y soporte (556).
+- FBX en `Art/Models/WHA/` y renders en `Docs/Referencias/WHA/render/`. Todavía sin prefabs ni scripts (portal con cámara, espejo con reflejo, rincón de Coco).
+
 ## 2026-12-06 — Brushbuddy: mascota que sigue al jugador
 
 - El Brushbuddy pasa a ser un solo cilindro largo con 4 patitas, riggeado (8 huesos en la columna y 4 en las patas, 1884 tris). Exporta a `Resources/WHA/WHA_Brushbuddy.fbx`.
