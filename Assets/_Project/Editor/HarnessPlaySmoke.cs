@@ -443,6 +443,22 @@ namespace SpellSimulator.EditorTools
                         $"props pre-fracturados: {frac.name} suelta {released}/{frac.PieceCount} piezas ({dynamicNow} con fisica, tope {FracturedProp.Capacity}) y el reinicio lo rearma ({fracProps} props)");
                 }
                 else Check(false, "hay props pre-fracturados (F2) con 3+ piezas en la escena");
+
+                // Viento fuerte: suma impacto por segundo hasta soltar las uniones (pasa por el estado: viaja por red).
+                FracturedProp windy = null;
+                foreach (var p in FracturedProp.All)
+                    if (p != null && p.isActiveAndEnabled && p.WindLoosens && p.TotalMass < FractureMath.WindLoosenReferenceMass * 3f) { windy = p; break; }
+                if (windy != null)
+                {
+                    var wr = windy.GetComponent<ElementReactive>();
+                    float impact = FractureMath.WindLoosenImpact(1f, windy.TotalMass);
+                    int seconds = 0;
+                    for (; seconds < 12 && !wr.State.Broken; seconds++) { wr.AddExposure(new Exposure { Impact = impact }, 1f); wr.Tick(1f); }
+                    bool broke = wr.State.Broken;
+                    world.ResetWorld();
+                    Check(broke && !wr.State.Broken, $"el viento fuerte desarma {windy.name} ({windy.TotalMass:F0} kg) en {seconds} s y el reinicio lo rearma");
+                }
+                else Check(false, "hay un prop pre-fracturado liviano para el viento");
             }
 
             // --- Escombros con tope y regeneracion (FISICAS_PLAN F0)
