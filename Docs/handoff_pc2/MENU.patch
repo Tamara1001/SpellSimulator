@@ -1,0 +1,133 @@
+diff --git a/Assets/_Project/Scripts/Lab/LabGazeTagPresenter.cs b/Assets/_Project/Scripts/Lab/LabGazeTagPresenter.cs
+index 1d5efe7..029e3a7 100644
+--- a/Assets/_Project/Scripts/Lab/LabGazeTagPresenter.cs
++++ b/Assets/_Project/Scripts/Lab/LabGazeTagPresenter.cs
+@@ -12,6 +12,11 @@ namespace SpellSimulator.Lab
+     {
+         private const int Capacity = 6;
+         private const float PollSeconds = 0.1f;
++        // Placa (m): ancho fijo; alto de 3 lineas para el papel (resultado + mediciones) y de 1 para cajas y atril.
++        private const float PlateWidth = 0.9f, PlateHeightTall = 0.26f, PlateHeightShort = 0.11f, Border = 0.014f;
++        /// <summary>Tamano TMP del texto (≈ 5 cm de alto): entran ~34 caracteres por linea en la placa.</summary>
++        private const float TextSize = 0.5f;
++        private const float HeightAboveTarget = 0.42f;
+         private readonly Vector3[] positions = new Vector3[Capacity];
+         private readonly bool[] shown = new bool[Capacity];
+         private readonly int[] boxNumbers = new int[Capacity];
+@@ -28,7 +33,8 @@ namespace SpellSimulator.Lab
+         private Vector3 viewerPosition;
+         private int padIndex = -1;
+         private string reachText = "—", durationText = "—", fireAreaText = "—";
+-        private string measurementLine = "alcance — · duración — · área quemada —";
++        private string measurementLine = "alcance — · duración —
++área quemada —";
+ 
+         private void OnEnable() => LabMeasurements.Measured += OnMeasured;
+         private void OnDisable() => LabMeasurements.Measured -= OnMeasured;
+@@ -45,7 +51,9 @@ namespace SpellSimulator.Lab
+                 GameObject plate = GameObject.CreatePrimitive(PrimitiveType.Quad);
+                 plate.name = "LabGazeGoldBorder";
+                 plate.transform.SetParent(anchor.transform, false);
+-                plate.transform.localScale = new Vector3(0.62f, 0.2f, 1f);
++                // La placa (+Z) mira en contra del ojo (ver LateUpdate): la cara oscura y el texto van hacia -Z, delante del borde.
++                float plateHeight = i == 0 ? PlateHeightTall : PlateHeightShort;
++                plate.transform.localScale = new Vector3(PlateWidth, plateHeight, 1f);
+                 var collider = plate.GetComponent<Collider>();
+                 if (collider != null) Destroy(collider);
+                 var renderer = plate.GetComponent<Renderer>();
+@@ -54,21 +62,22 @@ namespace SpellSimulator.Lab
+                 GameObject inner = GameObject.CreatePrimitive(PrimitiveType.Quad);
+                 inner.name = "LabGazeDarkFace";
+                 inner.transform.SetParent(anchor.transform, false);
+-                inner.transform.localPosition = new Vector3(0f, 0f, -0.001f);
+-                inner.transform.localScale = new Vector3(0.606f, 0.186f, 1f);
++                inner.transform.localPosition = new Vector3(0f, 0f, -0.002f);
++                inner.transform.localScale = new Vector3(PlateWidth - Border * 2f, plateHeight - Border * 2f, 1f);
+                 var innerCollider = inner.GetComponent<Collider>();
+                 if (innerCollider != null) Destroy(innerCollider);
+                 inner.GetComponent<Renderer>().sharedMaterial = new Material(Shader.Find("Sprites/Default"))
+                     { color = new Color(0.035f, 0.025f, 0.045f, 0.9f) };
+                 GameObject go = new GameObject("LabGazeText");
+                 go.transform.SetParent(anchor.transform, false);
+-                go.transform.localPosition = new Vector3(0f, 0f, 0.006f);
++                go.transform.localPosition = new Vector3(0f, 0f, -0.006f);
+                 var tmp = go.AddComponent<TextMeshPro>();
+                 tmp.alignment = TextAlignmentOptions.Center;
+-                tmp.fontSize = 3.4f;
++                tmp.fontSize = TextSize;
++                tmp.overflowMode = TextOverflowModes.Truncate;
+                 tmp.color = new Color(1f, 0.91f, 0.72f);
+                 tmp.enableWordWrapping = true;
+-                tmp.rectTransform.sizeDelta = new Vector2(0.58f, 0.17f);
++                tmp.rectTransform.sizeDelta = new Vector2(PlateWidth - Border * 4f, plateHeight - Border * 2f);
+                 labels[i] = tmp;
+                 anchor.SetActive(false);
+             }
+@@ -87,9 +96,9 @@ namespace SpellSimulator.Lab
+             for (int i = 0; i < Capacity; i++)
+             {
+                 if (!shown[i]) { if (anchors[i].gameObject.activeSelf) anchors[i].gameObject.SetActive(false); continue; }
+-                anchors[i].position = positions[i] + Vector3.up * 0.42f;
+-                Vector3 look = eye - anchors[i].position;
+-                if (look.sqrMagnitude > 1e-5f) anchors[i].rotation = Quaternion.LookRotation(look, Vector3.up);
++                anchors[i].position = positions[i] + Vector3.up * HeightAboveTarget;
++                // Antes miraba al reves: el texto salia espejado y el borde dorado tapaba la cara oscura.
++                anchors[i].rotation = LabGazeTags.FacingRotation(anchors[i].position, eye);
+                 if (!anchors[i].gameObject.activeSelf) anchors[i].gameObject.SetActive(true);
+                 UpdateText(i);
+             }
+@@ -153,7 +162,8 @@ namespace SpellSimulator.Lab
+                 case LabMeasurementKind.CastDuration: durationText = value + " s"; break;
+                 case LabMeasurementKind.FireArea: fireAreaText = value + " m²"; break;
+             }
+-            measurementLine = "alcance " + reachText + " · duración " + durationText + " · área quemada " + fireAreaText;
++            measurementLine = "alcance " + reachText + " · duración " + durationText + "
++área quemada " + fireAreaText;
+         }
+ 
+         private void HideAll() { for (int i = 0; i < Capacity; i++) { shown[i] = false; if (anchors[i] != null && anchors[i].gameObject.activeSelf) anchors[i].gameObject.SetActive(false); } }
+diff --git a/Assets/_Project/Scripts/Lab/LabGazeTags.cs b/Assets/_Project/Scripts/Lab/LabGazeTags.cs
+index e3f6a78..61562d6 100644
+--- a/Assets/_Project/Scripts/Lab/LabGazeTags.cs
++++ b/Assets/_Project/Scripts/Lab/LabGazeTags.cs
+@@ -10,6 +10,17 @@ namespace SpellSimulator.Lab
+         public const float MaxDistance = 4f;
+         public const int MaxVisible = 4;
+ 
++        /// <summary>
++        /// Orientacion de una etiqueta para que se lea de frente desde el ojo: +Z apunta EN CONTRA del ojo, porque TMP y los
++        /// quads de Unity muestran su cara de frente hacia -Z. Sin componente vertical (no se inclina al mirar de arriba).
++        /// </summary>
++        public static Quaternion FacingRotation(Vector3 tag, Vector3 eye)
++        {
++            Vector3 away = tag - eye;
++            away.y = 0f;
++            return away.sqrMagnitude > 1e-6f ? Quaternion.LookRotation(away, Vector3.up) : Quaternion.identity;
++        }
++
+         /// <summary>Menor puntuación significa mayor prioridad; fuera de rango devuelve infinito.</summary>
+         public static float Score(float angleDeg, float distance)
+         {
+diff --git a/Assets/_Project/Tests/EditMode/LabGazeTagsTests.cs b/Assets/_Project/Tests/EditMode/LabGazeTagsTests.cs
+index bb449a0..c1c1501 100644
+--- a/Assets/_Project/Tests/EditMode/LabGazeTagsTests.cs
++++ b/Assets/_Project/Tests/EditMode/LabGazeTagsTests.cs
+@@ -44,6 +44,18 @@ namespace SpellSimulator.Tests
+                 new bool[1], new int[0], new float[0]));
+         }
+ 
++        [Test]
++        public void LaEtiquetaMiraAlOjoSinEspejarseNiInclinarse()
++        {
++            var eye = new Vector3(0f, 1.6f, 0f);
++            var tag = new Vector3(1f, 1.2f, 2f);
++            Quaternion r = LabGazeTags.FacingRotation(tag, eye);
++            Vector3 forward = r * Vector3.forward;
++            Assert.Greater(Vector3.Dot(forward, tag - eye), 0f, "+Z en contra del ojo: la cara de TMP (-Z) queda hacia el ojo");
++            Assert.AreEqual(0f, forward.y, 1e-4f, "sin inclinacion");
++            Assert.AreEqual(Quaternion.identity, LabGazeTags.FacingRotation(eye, eye));
++        }
++
+         private static Vector3 P(float angle) => Quaternion.Euler(0f, angle, 0f) * (Vector3.forward * 2f);
+     }
+ }
