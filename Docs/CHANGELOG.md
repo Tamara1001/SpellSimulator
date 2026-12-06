@@ -5,6 +5,12 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-06 — Bloom adaptativo en PC
+
+- El umbral del bloom sigue la luz de la imagen. Vale 0,25 en penumbra, 0,5 en interiores con luz media y 1 en zonas claras.
+- La transición suave dura de 0,5 a 3 segundos según el tiempo en el nivel anterior y alcanza el máximo tras 15 segundos.
+- En Play, **Visuales PC → Base (Git)** permite comparar contra el perfil original. El ajuste dinámico se aplica en **Propuesta PC**.
+
 ## 2026-12-06 — Main integrado en la rama de PC
 
 - La rama de PC incorpora el arte y los sistemas de `main` hasta `e95fcc7`. En el Volume de Pradera se mantienen los ajustes de PC y se incorpora `ShadowsMidtonesHighlights` con los valores de `main`.
