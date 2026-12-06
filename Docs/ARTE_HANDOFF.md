@@ -37,6 +37,7 @@ Para quien continúe el rework de arte. Plan completo: [ARTE_REWORK_PLAN.md](ART
    la normal suavizada va en el canal **tangent** (w = 2), no en UV3, porque el static batching rota tangentes pero no UVs.
 5. **Árboles**: mejorar modelos y dar variedad, o usar un pack gratuito. Ojo: tienen que seguir reaccionando a la física (FISICAS F1: hojas que arden y caen, tronco que se quema).
    Sugerencia: pack CC0 de estilo low-poly (p. ej. Quaternius o Kenney) con **tronco y copa como mallas separadas** para que el fuego/viento actúen por parte; colliders propios. Es de la fase A6.
+   → **Hecho opción A** (2026-12-06, `TreeBuilder`, ver [Arte/propuesta_arboles.md](Arte/propuesta_arboles.md)); el pack CC0 queda para después de la entrega.
 
 Después: A1 restante (SSAO solo PC, light probes, haces de ventana falsos), A3 kit de escritura en Blender, A4 muebles destructibles (con FISICAS F2).
 

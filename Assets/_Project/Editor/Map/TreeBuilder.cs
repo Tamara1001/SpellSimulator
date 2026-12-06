@@ -43,7 +43,7 @@ namespace SpellSimulator.EditorTools.Map
         public static Vector2 TrunkCapsule(Species s) => s switch
         {
             Species.Oak => new Vector2(0.4f, 3.2f),
-            Species.Birch => new Vector2(0.22f, 4.6f),
+            Species.Birch => new Vector2(0.22f, 3.2f),
             _ => new Vector2(0.35f, 4f),
         };
 

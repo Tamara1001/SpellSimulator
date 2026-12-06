@@ -17,6 +17,17 @@ Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qu
   mide partículas vivas (`Puffs.AliveCount`) y que el reinicio las limpie; antes era `Check(true)`. EditMode 846/846.
 - Números de F1 sin cambios: falta probar a mano (lista en `Docs/FISICAS_PLAN.md`, «Verificación F1»).
 
+## 2026-12-06 — Arte: flechas de los postes y árboles con tres especies
+
+- Bug (captura de Tamara): las puntas de las flechas de los postes se veían como triángulos oscuros. Causa: caras dobles + contorno de
+  tinta (pintaba la copia invertida encima). `MapSignposts.Arrow`: prisma cerrado de una cara; `InkOutline`: `Offset 1, 1`.
+- `Editor/Map/TreeBuilder` (opción A de `Docs/Arte/propuesta_arboles.md`): pino, roble y abedul, 3 variantes; tronco y copa en dos
+  submallas (`LowPolyMesh.NextSubmesh`). Especie por lugar (pinos en la montaña, abedules junto al agua, robles en manchones) sin
+  consumir el rng del mapa. Mismo GameObject, `CapsuleCollider` por especie y perfil «Árbol»: la física no cambia.
+  Mapa: 139 pinos, 29 robles, 14 abedules. Tests `TreeBuilderTests`. EditMode 865/865, smoke PASS.
+- Capturas `Docs/Capturas/arte_flechas_*.png` y `arte_arboles_*.png`.
+- Pendiente: la cápsula del abedul bajó a 3,2 m después del Build; la escena la toma en la próxima regeneración.
+
 ## 2026-12-06 — Arte: materiales de los portales (plan E)
 
 - `MapStructures.BuildPortal`: los aros que giran llevan detalle de **madera** pintada (veta recta, como un aro recortado de una tabla;
