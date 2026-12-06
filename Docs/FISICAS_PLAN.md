@@ -1,0 +1,55 @@
+# Plan: rework de física y destrucción por elemento
+
+> **APROBADO por Tamara (2026-12-05).** Objetivo: que cada hechizo deje una huella física distinta en el mundo y que eso invite a
+> probar «¿qué pasa si le tiro X a esto?». PC y Quest 3 en paralelo (en Quest ya corre fluido sin optimizar: no romperlo).
+
+## «Avanzá con la física» — protocolo para quien retome
+
+1. Leé `CLAUDE.md`, este documento y `Docs/HARNESS.md`. `git log --oneline -15`.
+2. Tracker de abajo: el primer paso sin tildar es el que sigue. Hacé **solo esa fase** (idealmente una sesión por fase).
+3. Verificá: compilación limpia + tests EditMode + `HarnessPlaySmoke` (+1 chequeo por sistema nuevo). Medí en Quest lo que diga la fase.
+4. Commit chico en `main`, en español, trailer `Co-Authored-By`. Sin ruido del Editor. Tildá, anotá en «Bitácora», `CHANGELOG.md`.
+5. Dudas de diseño o controles: preguntale a Tamara antes.
+
+## Decisiones
+
+| # | Decisión |
+|---|---|
+| D1 | Niveles: **N1 en todo el mapa** (cada elemento hace algo distinto), **N2 en props héroe** (pre-fracturados), **N3 solo en zonas elegidas** (terreno por bloques). N4 (fractura procedural, fluidos reales) descartado para Quest. |
+| D2 | **Escombros sin sincronizar en red.** Por red viaja sólo el evento («mesa X rota por viento», «bloque Y desintegrado»); cada cliente simula sus piezas (cosméticas, no sirven de cobertura). |
+| D3 | **Reinicio al 100 %** con el botón de reset: todo lo destruible se suscribe a `MagicWorld.WorldReset` (ya existía). |
+| D4 | **Regeneración con el tiempo**, configurable: default en `MaterialProfile` + interruptor en el menú. Propuesta: suelo y paredes se regeneran lento (~2 min), pasto quemado rebrota, muebles sólo con reset. |
+| D5 | El significado elemento × material es **data** (`MaterialProfile`), no código. |
+| D6 | **Tope de escombros**: pool reutilizable, máx. de piezas físicas activas (arranque 64 en Quest, 128 en PC); una pieza quieta se congela y luego se desvanece. Nunca `Instantiate/Destroy` en caliente. |
+| D7 | VR: nunca mover la cámara por impacto (háptica + sonido + viñeta); escombros no atraviesan la cabeza; daño al jugador por velocidad × masa con umbral; ningún hueco > ~1 m antes de la capa indestructible + kill-plane de respaldo. |
+| D8 | El marcado de props/zonas lo hacen los **constructores del mapa** (`MapBuilder` regenera la escena); nada a mano en `.unity`. |
+| D9 | El terreno es malla: se puede rehacer completo para F3 si hace falta. |
+
+## Tabla material × elemento (objetivo de F1/F2)
+
+| | Fuego | Viento | Tierra/piedra | Agua |
+|---|---|---|---|---|
+| Madera/muebles | quema por partes, piezas caen | se sueltan uniones, vuelan | se parte en trozos | moja, no arde, vuelca |
+| Árbol | hojas arden, tronco negro | caen hojas, se mece | pierde ramas | gotea, brillo |
+| Piedra/pared | hollín | polvo | se desintegra en bloques | se oscurece |
+| Papel/lienzo | ceniza | sale volando | se rompe | **borra la tinta** |
+| Suelo | pasto quemado | levanta polvo/hojas | cráter / hueco (N3) | **barro: el jugador se frena** |
+
+Combos: agua+fuego → vapor; agua+tierra → barro; viento+fuego → aviva; quemado+piedra → polvo.
+
+## Tracker
+
+- [x] **F0 — Base**: `DebrisBudget` (lógica pura del tope de escombros) + `DebrisPool`, `RegrowthClock` (regeneración configurable), tests EditMode, chequeo en `HarnessPlaySmoke`. *Pendiente: correr `HarnessPlaySmoke` (no se pudo, ver KI-158) y medir en Quest el pico de `Breakable.Cut`.* El reinicio no necesitó registro nuevo: todo se engancha a `MagicWorld.WorldReset`.
+- [ ] **F1 — Cada elemento hace algo distinto**: respuestas por elemento en `MaterialProfile`; viento (impulso + torque, despierta, hojas); piedra (impacto, daño al jugador, háptica); fuego (quemado progresivo en shader desde el punto, brasas, ceniza); agua (moja, borra tinta del lienzo, barro que frena); combos.
+- [ ] **F2 — Props pre-fracturados**: componente con modos *Separar* (uniones/hijos), *Partir* (variante fracturada) y *Quemar por partes*. Primeros: mesa, silla, estante, barril, cerca, roca, árbol (corte en Blender: Cell Fracture / separar piezas). Usa `DebrisPool` + `MagicWorld.WorldReset`.
+- [ ] **F3 — Terreno por bloques**: rehacer la malla del suelo de zonas elegidas en bloques ~1 m con capa indestructible debajo; montañas del borde `Indestructible`; kill-plane que te devuelve al mapa; desintegrar = apagar bloque + escombros (sin re-bake de colliders grandes); regeneración vía `RegrowthClock`.
+
+## Riesgos
+
+- Partículas transparentes (humo, vapor, polvo) son lo más caro en Quest: pocas, cortas, opacas donde se pueda.
+- El arte de F2 (cortar piezas) es lo más largo; puede ir en paralelo a F1.
+- `Breakable.Cut` re-bakea `MeshCollider` en el momento: medir antes de extenderlo; si pica, repartir en frames o pasar a bloques (F3).
+
+## Bitácora
+
+- 2026-12-05 — Plan aprobado. F0 implementada (ver CHANGELOG).

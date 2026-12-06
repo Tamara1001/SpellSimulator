@@ -14,8 +14,7 @@ namespace SpellSimulator.World
     {
         /// <summary>Distancia (m) alrededor de un libro o portal donde nunca se corta.</summary>
         public const float ProtectedRadius = 1.6f;
-        public const int MaxDebris = 120, DebrisPerCut = 14;
-        public const float DebrisSeconds = 14f;
+        public const int DebrisPerCut = 14;
         /// <summary>Cortes guardados para quien entra tarde a una sala.</summary>
         public const int MaxLoggedCuts = 64;
 
@@ -32,8 +31,6 @@ namespace SpellSimulator.World
 
         private static readonly List<Vector3> protectedPoints = new List<Vector3>();
         private static readonly List<Vector3> centroids = new List<Vector3>();
-        private static readonly Queue<GameObject> debris = new Queue<GameObject>();
-        private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
         private static bool subscribed;
 
         /// <summary>Corta la esfera. Devuelve los triangulos sacados (0 = no habia nada que romper).</summary>
@@ -76,11 +73,7 @@ namespace SpellSimulator.World
         {
             for (int i = 0; i < Breakable.All.Count; i++) if (Breakable.All[i] != null) Breakable.All[i].Restore();
             Log.Clear();
-            while (debris.Count > 0)
-            {
-                GameObject go = debris.Dequeue();
-                if (go != null) UnityEngine.Object.Destroy(go);
-            }
+            DebrisPool.ClearAll();
         }
 
         private static void Subscribe()
@@ -92,30 +85,16 @@ namespace SpellSimulator.World
 
         private static void SpawnDebris(Material material, Vector3 center)
         {
-            var block = new MaterialPropertyBlock();
             for (int i = 0; i < centroids.Count; i++)
             {
-                var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
-                go.name = "Escombro";
                 float size = UnityEngine.Random.Range(0.14f, 0.34f);
-                go.transform.SetPositionAndRotation(centroids[i], UnityEngine.Random.rotation);
-                go.transform.localScale = new Vector3(size, size * UnityEngine.Random.Range(0.5f, 1f), size);
-                var renderer = go.GetComponent<Renderer>();
-                if (material != null) renderer.sharedMaterial = material;
+                var scale = new Vector3(size, size * UnityEngine.Random.Range(0.5f, 1f), size);
                 float shade = UnityEngine.Random.Range(0.45f, 0.7f);
-                block.SetColor(BaseColorId, new Color(shade, shade * 0.92f, shade * 0.8f));
-                renderer.SetPropertyBlock(block);
-                var rb = go.AddComponent<Rigidbody>();
-                rb.mass = 6f;
+                var color = new Color(shade, shade * 0.92f, shade * 0.8f);
+                Rigidbody rb = DebrisPool.Spawn(centroids[i], UnityEngine.Random.rotation, scale, material, color, 6f);
+                if (rb == null) continue;
                 Vector3 away = centroids[i] - center;
                 rb.AddExplosionForce(6f, center, Mathf.Max(away.magnitude * 2f, 2f), 0.4f, ForceMode.Impulse);
-                UnityEngine.Object.Destroy(go, DebrisSeconds);
-                debris.Enqueue(go);
-                while (debris.Count > MaxDebris)
-                {
-                    GameObject old = debris.Dequeue();
-                    if (old != null) UnityEngine.Object.Destroy(old);
-                }
             }
         }
     }

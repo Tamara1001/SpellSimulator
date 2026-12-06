@@ -1,19 +1,14 @@
-using System.Collections.Generic;
 using UnityEngine;
 
 namespace SpellSimulator.Reactions
 {
     /// <summary>
     /// Fractura simple: reemplaza el objeto por una grilla de bloques (n x n x n) con su material y color, que salen
-    /// despedidos. Estilizado y barato; la fractura pre-calculada (Voronoi) para mesas y paredes queda para despues.
-    /// Hay un presupuesto global de fragmentos: los mas viejos se borran primero.
+    /// despedidos. Estilizado y barato; la fractura pre-calculada para mesas y paredes es la fase F2 de FISICAS_PLAN.
+    /// Los bloques salen de <see cref="DebrisPool"/> (tope global, sin crear ni destruir objetos en el momento).
     /// </summary>
     public static class Shatter
     {
-        public const int MaxFragments = 160;
-        public const float FragmentLifetime = 25f;
-
-        private static readonly Queue<GameObject> fragments = new Queue<GameObject>();
         private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
 
         public static void Break(ElementReactive target, Vector3 impulseOrigin, float impulse)
@@ -27,50 +22,22 @@ namespace SpellSimulator.Reactions
             Vector3 lossy = t.lossyScale;
             Vector3 piece = Vector3.Scale(local.size, lossy) / n;
             float mass = Mathf.Max(target.Mass / (n * n * n), 0.05f);
-            Color tint = target.Tint(source != null && source.sharedMaterial != null && source.sharedMaterial.HasProperty(BaseColorId)
-                ? source.sharedMaterial.GetColor(BaseColorId) : Color.white);
-            var block = new MaterialPropertyBlock();
-            block.SetColor(BaseColorId, tint);
+            Material material = source != null ? source.sharedMaterial : null;
+            Color tint = target.Tint(material != null && material.HasProperty(BaseColorId) ? material.GetColor(BaseColorId) : Color.white);
+            float reach = piece.magnitude * n * 2f;
 
             for (int x = 0; x < n; x++)
             for (int y = 0; y < n; y++)
             for (int z = 0; z < n; z++)
             {
                 Vector3 cell = local.min + Vector3.Scale(local.size, new Vector3((x + 0.5f) / n, (y + 0.5f) / n, (z + 0.5f) / n));
-                var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
-                go.name = $"{target.name}_Fragment";
-                go.transform.SetPositionAndRotation(t.TransformPoint(cell), t.rotation);
-                go.transform.localScale = piece * 0.96f;
-                var r = go.GetComponent<Renderer>();
-                if (source != null) r.sharedMaterial = source.sharedMaterial;
-                r.SetPropertyBlock(block);
-                var rb = go.AddComponent<Rigidbody>();
-                rb.mass = mass;
-                rb.AddExplosionForce(impulse, impulseOrigin, piece.magnitude * n * 2f, 0.3f, ForceMode.Impulse);
-                Track(go);
+                Rigidbody rb = DebrisPool.Spawn(t.TransformPoint(cell), t.rotation, piece * 0.96f, material, tint, mass);
+                if (rb != null) rb.AddExplosionForce(impulse, impulseOrigin, reach, 0.3f, ForceMode.Impulse);
             }
             target.gameObject.SetActive(false);
         }
 
-        /// <summary>Borra todos los fragmentos (reinicio del mundo).</summary>
-        public static void ClearAll()
-        {
-            while (fragments.Count > 0)
-            {
-                var go = fragments.Dequeue();
-                if (go != null) Object.Destroy(go);
-            }
-        }
-
-        private static void Track(GameObject fragment)
-        {
-            Object.Destroy(fragment, FragmentLifetime);
-            fragments.Enqueue(fragment);
-            while (fragments.Count > MaxFragments)
-            {
-                var old = fragments.Dequeue();
-                if (old != null) Object.Destroy(old);
-            }
-        }
+        /// <summary>Borra todos los fragmentos (reinicio del mundo, laboratorio).</summary>
+        public static void ClearAll() => DebrisPool.ClearAll();
     }
 }

@@ -272,6 +272,25 @@ namespace SpellSimulator.EditorTools
                 Check(grass.BurningCells == 0 && grass.BurntCells == 0, "el reinicio apaga el pasto");
             }
 
+            // --- Escombros con tope y regeneracion (FISICAS_PLAN F0)
+            if (world != null)
+            {
+                for (int i = 0; i < DebrisBudget.CapacityPC + 10; i++)
+                    DebrisPool.Spawn(new Vector3(0f, 50f + i, 0f), Quaternion.identity, Vector3.one * 0.2f, null, Color.gray, 1f);
+                bool capped = DebrisPool.ActiveCount == DebrisPool.Capacity && DebrisPool.Capacity > 0;
+                world.ResetWorld();
+                Check(capped && DebrisPool.ActiveCount == 0, $"los escombros respetan el tope y el reinicio los vacia (tope {DebrisPool.Capacity})");
+
+                Breakable wall = Breakable.All.Count > 0 ? Breakable.All[0] : null;
+                if (wall != null)
+                {
+                    MeshBreaker.Break(wall.Bounds.center, 1.2f, false);
+                    bool broke = wall.IsBroken && wall.LastCutTime > 0f;
+                    world.ResetWorld();
+                    Check(!broke || !wall.IsBroken, $"el reinicio rehace lo roto ({wall.name}, roto {broke})");
+                }
+            }
+
             // --- Grimorio
             var book = Grimoire.Instance;
             if (book != null)

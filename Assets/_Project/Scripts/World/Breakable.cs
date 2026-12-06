@@ -24,6 +24,10 @@ namespace SpellSimulator.World
         private bool broken;
 
         public bool IsBroken => broken;
+        /// <summary>Time.time del ultimo corte (para <see cref="Regrowth"/>).</summary>
+        public float LastCutTime { get; private set; }
+        /// <summary>Caja que cubre todos los cortes desde que se rompio.</summary>
+        public Bounds CutZone { get; private set; }
         public Bounds Bounds => sourceRenderer != null ? sourceRenderer.bounds : new Bounds(transform.position, Vector3.zero);
 
         private void OnEnable() => All.Add(this);
@@ -63,6 +67,11 @@ namespace SpellSimulator.World
             }
             if (removedTotal > 0)
             {
+                var sphere = new Bounds(center, Vector3.one * (radius * 2f));
+                if (LastCutTime <= 0f || CutZone.size == Vector3.zero) CutZone = sphere;
+                else { Bounds zone = CutZone; zone.Encapsulate(sphere); CutZone = zone; }
+                LastCutTime = Time.time;
+                Regrowth.Ensure();
                 cutMesh.RecalculateBounds();
                 cutCollider.sharedMesh = null;
                 cutCollider.sharedMesh = cutMesh; // vuelve a cocinar el collider con el hueco
@@ -104,6 +113,7 @@ namespace SpellSimulator.World
         {
             if (!broken) return;
             broken = false;
+            CutZone = default;
             if (cutView != null) Destroy(cutView);
             if (cutMesh != null) Destroy(cutMesh);
             cutView = null;

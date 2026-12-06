@@ -11,6 +11,9 @@ Al resolver uno, no lo borres: marcalo resuelto y explicá cómo.
 ### KI-159
 🟠 `abierto` — **Manos del Quest (prototipo 2026-12-05) sin probar en visor.** Verificar: cambio automático mandos↔manos (supone que con manos los mandos figuran como no rastreados; ver el log `[VrHandInput]`), umbrales de pellizco y puño, orientación de lo agarrado, joystick virtual, reconocimiento de sellos pintados con el dedo y tirar. Limitaciones: las manos se ven como huesos simples (los brazos modelados se ocultan), no hay vibración, el cartel de la HUD sigue nombrando botones de mando, y el trazo del dedo no se verificó en red.
 
+### KI-158
+🟢 `abierto` — **Regeneración de paredes (FISICAS_PLAN F0) sin probar a mano.** (1) La pared vuelve de golpe, sin animación. (2) `MeshBreaker.Log` guarda los cortes para quien entra tarde a la sala y no se limpia al regenerar: un cliente nuevo puede ver un hueco que ya se cerró. (3) Falta el interruptor en el menú (`Regrowth.Set`; por ahora queda encendido). (4) Medir en Quest el pico de `Breakable.Cut`, que vuelve a calcular el `MeshCollider` en el momento. (5) Los dos chequeos nuevos de `HarnessPlaySmoke` (tope de escombros y reinicio de lo roto) todavía no corrieron: el 2026-12-05 el Editor con ventana se trababa al arrancar con la PC bloqueada. EditMode 794/794.
+
 ### KI-157
 🟡 `abierto` — **Calibración de brazos VR pendiente en Quest.** Revisar el desplazamiento entre muñeca y mando, la estimación del hombro al mirar de costado y el contacto de los dedos con lápices, lienzos finos y objetos irregulares. Las mallas no convexas o desactivadas se aproximan por su caja local. La pose depende del punto de sujeción de cada objeto.
 

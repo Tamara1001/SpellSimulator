@@ -5,19 +5,26 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
-## 2026-12-04 — Menú principal con el logo «Glyph Atelier» y música del equipo
-
-- Logo a la derecha del menú: el círculo mágico gira lento (una vuelta por minuto) detrás del título. UI Toolkit no tiene máscaras de imagen: `MainMenu.Logo` dibuja el círculo girado en una RenderTexture con `Resources/UI/LogoCircle.shader` y lo borra donde la máscara del título es opaca (30 Hz, sin GC). Arte: `UI/Sprites/Logo/logo_title`, `Resources/UI/logo_circle` y `logo_circle_mask`.
-- Columna: sin el título viejo; «SIMULADOR DE HECHICERÍA» y el subtítulo junto al sello nuevo (`seal2`) con el divisor nuevo (`divider1`).
-- Botones: en hover/foco se estiran hacia la derecha (el borde izquierdo y la gema quedan fijos) en vez de correrse; gema `gem1`, que se enciende al presionar (`gem1_active`). Flechita dorada (`selector`) a la derecha del botón con foco: rebota suave, se desliza al cambiar de botón y al presionar brilla y se aprieta contra el botón.
-- Música (`AudioDirector` + `MusicPlaylist`, testeada): el cue `music` tiene los 3 OST del equipo (`Audio/Music`, streaming Vorbis); la OST 1 suena una vez al arrancar y después la 2 y la 3 se alternan en bucle con fundido de 2,5 s, igual en el menú y en el juego. EditMode 748/748.
-
 ## 2026-12-05 — VR: manos del Quest sin mandos (prototipo)
 
 - Al dejar los mandos, el juego pasa solo a manos rastreadas (XR Hands). Pellizco = gatillo (sobre un objeto al alcance: agarrar), puño = agarre, pellizco con el dedo mayor y arrastrar = joystick virtual (izq. caminar; der. girar, saltar, agacharse), palma izquierda a la cara + pellizco = menú.
 - Botones nuevos bajo la barra de la muñeca (deshacer, soltar, goma, grimorio, ayuda, altura, limpiar dedo, reiniciar) y **tinta en el índice**: se carga en un tintero, un frasco o la muñeca y pinta sobre los lienzos. Las plumas siguen dando otros grosores.
 - `HandGestureMath` (puro, con tests), `VrHandInput` (escribe un «mando virtual» en los transforms de los controles), `VrHandSkeleton`, `VrFingerInk`, `VrHandButtons`, `PlayerInputReader.Hands`. Asmdef: referencia a `Unity.XR.Hands`.
 - EditMode 794/794 y smoke de Play PASS. **Sin probar en visor** (KI-159). Docs: MANOS_QUEST_PLAN, GAME_DESIGN, DECISIONS (ADR-040), KNOWN_ISSUES.
+
+## 2026-12-05 — Física y destrucción F0: escombros reutilizables y regeneración
+
+- Plan nuevo y aprobado: [FISICAS_PLAN](FISICAS_PLAN.md). Cada elemento rompe distinto: N1 en todo el mapa, piezas pre-fracturadas en objetos vistosos y terreno por bloques en zonas elegidas.
+- `Reactions/DebrisBudget` (lógica pura, testeada) + `DebrisPool`: los escombros se crean una vez y se reutilizan, con tope de 64 en VR y 128 en PC. Una pieza quieta se congela a los 1,5 s, a los 12 s se encoge y vuelve al pool, y el reinicio los vacía. `Shatter` y `MeshBreaker` dejaron de usar `CreatePrimitive` y `Destroy` en caliente (antes: hasta 160 + 120 piezas con física durante 25 y 14 s).
+- `World/Regrowth`: los huecos de `Breakable` se rehacen solos 120 s después del último corte, si el jugador no está a menos de 1,5 m. Está encendido por defecto (`PlayerPrefs libre.regrowth.on`). El reinicio sigue restaurando todo. Pendientes en KI-158.
+- Tests `DestructionTests` y dos chequeos nuevos en `HarnessPlaySmoke`: tope de escombros y reinicio de lo roto.
+
+## 2026-12-04 — Menú principal con el logo «Glyph Atelier» y música del equipo
+
+- Logo a la derecha del menú: el círculo mágico gira lento (una vuelta por minuto) detrás del título. UI Toolkit no tiene máscaras de imagen: `MainMenu.Logo` dibuja el círculo girado en una RenderTexture con `Resources/UI/LogoCircle.shader` y lo borra donde la máscara del título es opaca (30 Hz, sin GC). Arte: `UI/Sprites/Logo/logo_title`, `Resources/UI/logo_circle` y `logo_circle_mask`.
+- Columna: sin el título viejo; «SIMULADOR DE HECHICERÍA» y el subtítulo junto al sello nuevo (`seal2`) con el divisor nuevo (`divider1`).
+- Botones: en hover/foco se estiran hacia la derecha (el borde izquierdo y la gema quedan fijos) en vez de correrse; gema `gem1`, que se enciende al presionar (`gem1_active`). Flechita dorada (`selector`) a la derecha del botón con foco: rebota suave, se desliza al cambiar de botón y al presionar brilla y se aprieta contra el botón.
+- Música (`AudioDirector` + `MusicPlaylist`, testeada): el cue `music` tiene los 3 OST del equipo (`Audio/Music`, streaming Vorbis); la OST 1 suena una vez al arrancar y después la 2 y la 3 se alternan en bucle con fundido de 2,5 s, igual en el menú y en el juego. EditMode 748/748.
 
 ## 2026-12-05 — Integración de las ramas Lucio (arte) y vr-brazos (brazos VR)
 
