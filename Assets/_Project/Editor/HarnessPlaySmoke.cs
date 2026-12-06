@@ -187,6 +187,16 @@ namespace SpellSimulator.EditorTools
             Check(study != null && !study.DialTo("no-existe"), "portales con anillos: un código desconocido no gira nada");
         }
 
+        /// <summary>Baldosas WHA (MapGlowTiles): cada una tiene GlowTile con su trigger, y pisarla (Step) la ilumina enseguida.</summary>
+        private static void CheckGlowTiles()
+        {
+            var tiles = Object.FindObjectsByType<GlowTile>(FindObjectsSortMode.None);
+            float level = -1f;
+            bool trigger = tiles.Length > 0 && tiles[0].TryGetComponent(out BoxCollider box) && box.isTrigger;
+            if (tiles.Length > 0) { tiles[0].Step(); level = tiles[0].Level; }
+            Check(tiles.Length >= 6 && trigger && level > 0.9f, $"baldosas WHA: {tiles.Length} con trigger; la pisada se ilumina ({level:F2})");
+        }
+
         /// <summary>Brushbuddy (KI-160): si está encendido en PlayerPrefs, aparece con su rig cerca del jugador.</summary>
         private static void CheckBrushbuddy()
         {
@@ -610,6 +620,7 @@ namespace SpellSimulator.EditorTools
             }
             CheckPortalDials();
             CheckBrushbuddy();
+            CheckGlowTiles();
 
             // --- Tutoriales nuevos, hojas livianas, barquito estable, muros de tierra y Wall Breaker.
             Check(GameObject.Find("Struct_EarthWorkshop") != null && GameObject.Find("Struct_WaterLab") != null && GameObject.Find("Slate_WaterLab") != null,
