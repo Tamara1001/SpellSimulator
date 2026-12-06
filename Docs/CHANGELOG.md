@@ -40,6 +40,12 @@ El FBX de brazos (`Resources/VR/FPS_Arms_VR.fbx`) venía con sombreado plano (ca
 - `HandGestureMath` (puro, con tests), `VrHandInput` (escribe un «mando virtual» en los transforms de los controles), `VrHandSkeleton`, `VrFingerInk`, `VrHandButtons`, `PlayerInputReader.Hands`. Asmdef: referencia a `Unity.XR.Hands`.
 - EditMode 794/794 y smoke de Play PASS. **Sin probar en visor** (KI-159). Docs: MANOS_QUEST_PLAN, GAME_DESIGN, DECISIONS (ADR-040), KNOWN_ISSUES.
 
+## 2026-12-06 — El Editor ya no se cuelga al salir de Play (DX11 primero)
+
+- Causa: el Editor en DirectX 12 quedaba esperando para siempre en `Application.ExitPlayMode`. Lo encontré con una búsqueda binaria sobre las raíces de Pradera y probando `-force-d3d11`. Player Settings de Windows: APIs manuales Direct3D11 y Direct3D12, en ese orden (KI-161).
+- `Tools/UnityDialogWatcher.ps1`: vigila los carteles modales de Unity y responde «Recovering Scene Backups» → No y «Packages with Errors» → Dismiss, para que las corridas de los agentes no queden trabadas.
+- `HarnessPlaySmoke`: el chequeo de regeneración ahora busca un rompible con corte real (antes podía pasar sin probar nada). Smoke PASS (DX11, con XR y sin XR).
+
 ## 2026-12-05 — Física y destrucción F0: escombros reutilizables y regeneración
 
 - Plan nuevo y aprobado: [FISICAS_PLAN](FISICAS_PLAN.md). Cada elemento rompe distinto: N1 en todo el mapa, piezas pre-fracturadas en objetos vistosos y terreno por bloques en zonas elegidas.

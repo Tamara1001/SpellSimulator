@@ -8,6 +8,9 @@ Al resolver uno, no lo borres: marcalo resuelto y explicá cómo.
 
 ## Abiertos
 
+### KI-161
+🟢 `resuelto 2026-12-06` — **El Editor se colgaba siempre al salir de Play** («Hold on… Application.ExitPlayMode», CPU en 0, para siempre). La causa es el Editor en **DirectX 12**: con `-force-d3d11` sale bien. No es XR, ni el MCP, ni nuestro código, aunque escala con la cantidad de lienzos o `RenderTexture` vivos. Arreglo: en Player Settings de Windows, APIs manuales **Direct3D11, Direct3D12** (antes automático, que ponía DX12 primero); el Editor y los builds de PC arrancan en DX11. Efectos secundarios del cuelgue: al reabrir Unity sale «Recovering Scene Backups» (responder **No**). `Tools/UnityDialogWatcher.ps1` responde solo ese cartel y «Packages with Errors» (este último es un choque de caché `EEXIST` cuando arrancan dos Unity a la vez).
+
 ### KI-160
 🟠 `abierto` — **Brushbuddy (2026-12-06) sin probar en Unity.** Se escribió con el MCP de Unity caído: compila con `dotnet` y los tests compilan, pero no corrieron. Verificar: que el FBX importe los huesos con sus nombres, el signo de la inclinación de la cabeza (`BrushbuddyRig.LiftProfile`), el tamaño (34 cm) junto al jugador, que el viento lo levante y que aterrice derecho, que huya del pasto en llamas, rendimiento en Quest y un chequeo en `HarnessPlaySmoke`. Es solo local (no se sincroniza en red).
 
@@ -15,7 +18,7 @@ Al resolver uno, no lo borres: marcalo resuelto y explicá cómo.
 🟠 `abierto` — **Manos del Quest (prototipo 2026-12-05) sin probar en visor.** Verificar: cambio automático mandos↔manos (supone que con manos los mandos figuran como no rastreados; ver el log `[VrHandInput]`), umbrales de pellizco y puño, orientación de lo agarrado, joystick virtual, reconocimiento de sellos pintados con el dedo y tirar. Limitaciones: las manos se ven como huesos simples (los brazos modelados se ocultan), no hay vibración, el cartel de la HUD sigue nombrando botones de mando, y el trazo del dedo no se verificó en red.
 
 ### KI-158
-🟢 `abierto` — **Regeneración de paredes (FISICAS_PLAN F0) sin probar a mano.** (1) La pared vuelve de golpe, sin animación. (2) `MeshBreaker.Log` guarda los cortes para quien entra tarde a la sala y no se limpia al regenerar: un cliente nuevo puede ver un hueco que ya se cerró. (3) Falta el interruptor en el menú (`Regrowth.Set`; por ahora queda encendido). (4) Medir en Quest el pico de `Breakable.Cut`, que vuelve a calcular el `MeshCollider` en el momento. (5) Los dos chequeos nuevos de `HarnessPlaySmoke` (tope de escombros y reinicio de lo roto) todavía no corrieron: el 2026-12-05 el Editor con ventana se trababa al arrancar con la PC bloqueada. EditMode 794/794.
+🟢 `abierto` — **Regeneración de paredes (FISICAS_PLAN F0) sin probar a mano.** (1) La pared vuelve de golpe, sin animación. (2) `MeshBreaker.Log` guarda los cortes para quien entra tarde a la sala y no se limpia al regenerar: un cliente nuevo puede ver un hueco que ya se cerró. (3) Falta el interruptor en el menú (`Regrowth.Set`; por ahora queda encendido). (4) Medir en Quest el pico de `Breakable.Cut`, que vuelve a calcular el `MeshCollider` en el momento. (5) ~~Chequeos del smoke sin correr~~: pasan desde el 2026-12-06 (ver KI-161).
 
 ### KI-157
 🟡 `abierto` — **Calibración de brazos VR pendiente en Quest.** Revisar el desplazamiento entre muñeca y mando, la estimación del hombro al mirar de costado y el contacto de los dedos con lápices, lienzos finos y objetos irregulares. Las mallas no convexas o desactivadas se aproximan por su caja local. La pose depende del punto de sujeción de cada objeto.

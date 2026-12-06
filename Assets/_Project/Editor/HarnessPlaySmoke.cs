@@ -281,14 +281,22 @@ namespace SpellSimulator.EditorTools
                 world.ResetWorld();
                 Check(capped && DebrisPool.ActiveCount == 0, $"los escombros respetan el tope y el reinicio los vacia (tope {DebrisPool.Capacity})");
 
-                Breakable wall = Breakable.All.Count > 0 ? Breakable.All[0] : null;
-                if (wall != null)
+                // Primer rompible que de verdad se rompe (algunos estan protegidos por libros o portales).
+                Breakable wall = null;
+                var breakables = new List<Breakable>(Breakable.All);
+                foreach (var b in breakables)
                 {
-                    MeshBreaker.Break(wall.Bounds.center, 1.2f, false);
-                    bool broke = wall.IsBroken && wall.LastCutTime > 0f;
-                    world.ResetWorld();
-                    Check(!broke || !wall.IsBroken, $"el reinicio rehace lo roto ({wall.name}, roto {broke})");
+                    if (b == null || b.LastCutTime > 0f) continue;
+                    MeshBreaker.Break(b.Bounds.center, 1.2f, false);
+                    if (b.LastCutTime > 0f) { wall = b; break; }   // corte real (IsBroken se prende aunque no saque triangulos)
                 }
+                bool broke = wall != null && wall.IsBroken;
+                world.ResetWorld();
+                bool restored = true;
+                foreach (var b in breakables) if (b != null && b.IsBroken) restored = false;
+                int stillBroken = 0;
+                foreach (var b in breakables) if (b != null && b.IsBroken) stillBroken++;
+                Check(broke && restored, $"el reinicio rehace lo roto ({(wall != null ? wall.name : "ninguno se rompio")}, roto {broke}, siguen rotos {stillBroken})");
             }
 
             // --- Grimorio
