@@ -1,6 +1,9 @@
 /* SpellSimulator · menu principal (UI.MainMenu). Reusa variables, keycaps y divisores de SpellUI.uss. */
 
+/* Jerarquia tipografica: Nunito para el cuerpo (ayudas, pie, rotulos en mayuscula, campos) y Lora para titulos y botones
+   (.mm-title, .mm-label, .mm-sheet-title, .mm-credit-name). Con -unity-font-definition: -unity-font lo pisa el tema (KI-164). */
 .mm {
+    -unity-font-definition: url("project:///Assets/_Project/Art/Fonts/Nunito-Regular.ttf");
     position: absolute;
     left: 0; top: 0; right: 0; bottom: 0;
     opacity: 1;
@@ -80,19 +83,31 @@
     translate: -70px 0;
 }
 
+/* Degrade horizontal (sprite menu_column): opaco a la izquierda, mas liviano en el borde, donde empalma con .mm-fade. */
 .mm-column-bg {
     position: absolute;
     left: 0; top: 0; bottom: 0; right: 0;
-    background-color: rgba(24, 13, 34, 0.9);
+    background-image: url("Sprites/menu_column.png");
+    -unity-background-scale-mode: stretch-to-fill;
 }
 
+/* Filigrana dorada del borde (sprite 9-slice vertical menu_filigree), centrada sobre el corte con el mapa. */
 .mm-column-edge {
     position: absolute;
-    top: 0; bottom: 0; right: 0;
-    width: 3px;
-    background-color: rgba(222, 172, 78, 0.55);
-    border-left-width: 1px;
-    border-left-color: rgba(255, 236, 190, 0.35);
+    top: 0; bottom: 0; right: -14px;
+    width: 28px;
+    background-image: url("Sprites/menu_filigree.png");
+    -unity-slice-top: 56; -unity-slice-bottom: 56; -unity-slice-left: 0; -unity-slice-right: 0;
+}
+
+.mm-column-edge-gem {
+    position: absolute;
+    left: 0; top: 50%;
+    width: 28px;
+    height: 28px;
+    translate: 0 -50%;
+    background-image: url("Sprites/gem1.png");
+    -unity-background-scale-mode: scale-to-fit;
 }
 
 /* ------------------------------------------------------------ cabecera */
@@ -403,18 +418,10 @@
     left: 104px; bottom: 40px;
 }
 
-.mm-hint {
-    color: rgba(214, 198, 168, 0.5);
-    font-size: 14px;
-    -unity-font-style: italic;
-    margin: 0 0 2px 0;
-    padding: 0;
-}
-
 .mm-help {
     flex-direction: row;
     align-items: center;
-    margin-top: 14px;
+    margin-top: 0;
     opacity: 0.8;
 }
 
@@ -459,9 +466,10 @@
     background-color: rgba(12, 6, 18, 0.72);
 }
 
+/* Alto minimo, no fijo: crece si la hoja tiene mas lineas (los nombres en Lora son mas altos). */
 .mm-sheet {
     width: 720px;
-    height: 640px;
+    min-height: 640px;
     scale: 1 1;
     translate: 0 0;
     transition-property: scale, translate;
@@ -491,6 +499,7 @@
 }
 
 .mm-sheet-title {
+    -unity-font-definition: url("project:///Assets/_Project/Art/Fonts/Lora-Regular.ttf");
     color: var(--ink);
     font-size: 44px;
     -unity-font-style: bold;
@@ -525,6 +534,7 @@
 }
 
 .mm-credit-name {
+    -unity-font-definition: url("project:///Assets/_Project/Art/Fonts/Lora-Regular.ttf");
     color: var(--violet);
     font-size: 25px;
     -unity-font-style: bold;

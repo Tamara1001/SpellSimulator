@@ -5,6 +5,17 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-06 — Menú: columna en degradé con filigrana, Lora/Nunito y pie sin «próximamente»
+
+- Puntos 1-3 del plan estético del menú, aprobados por Tamara. Columna: degradé horizontal (`menu_column`, de 0,95 a 0,6, empalma con
+  `menu_fade`) y borde con filigrana dorada (`menu_filigree`, 9-slice vertical, + gema al medio). Sprites nuevos con
+  `UISpriteGenerator.GenerateMenuColumn()` (suelto: no regenera los sprites del equipo).
+- Tipografía: todo el menú en Nunito (`.mm`), y Lora en título, botones, título de las hojas y nombres de los créditos
+  (`-unity-font-definition`, KI-164).
+- Pie: sin «Configuración de teclas: próximamente»; la hoja de créditos toma la versión de `Application.version`, igual que el pie.
+- La hoja de créditos se pisaba (nombres en Lora + la línea del modelo de brazos): ahora tiene alto mínimo, no fijo.
+- EditMode 883/883, smoke PASS. Capturas: antes `Docs/Capturas/menu_despues.png`, después `menu_estetica.png` y `menu_creditos.png`.
+
 ## 2026-12-06 — El fuego solo prende el pasto donde lo toca
 
 - Pedido de Tamara: el fueguito básico (que flota sobre la hoja) y los chorros hacia el frente quemaban el piso de atrás.

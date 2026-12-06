@@ -17,7 +17,10 @@
 
         <ui:VisualElement name="column" class="mm-column">
             <ui:VisualElement class="mm-column-bg" picking-mode="Ignore" />
-            <ui:VisualElement class="mm-column-edge" picking-mode="Ignore" />
+            <!-- Borde con filigrana (sprite 9-slice menu_filigree) y un rombo en el medio. -->
+            <ui:VisualElement class="mm-column-edge" picking-mode="Ignore">
+                <ui:VisualElement class="mm-column-edge-gem" picking-mode="Ignore" />
+            </ui:VisualElement>
 
             <!-- Cabecera: el sello y, a su lado, el titulo del juego y que es (el logo de la derecha lo repite). -->
             <ui:VisualElement class="mm-head" picking-mode="Ignore">
@@ -75,7 +78,6 @@
             </ui:VisualElement>
 
             <ui:VisualElement class="mm-foot" picking-mode="Ignore">
-                <ui:Label text="Configuración de teclas: próximamente" class="mm-hint" />
                 <ui:VisualElement class="mm-help">
                     <ui:Label text="↑ ↓" class="keycap keycap--small" />
                     <ui:Label text="elegir" class="mm-help-text" />
@@ -125,7 +127,7 @@
                     <ui:VisualElement class="divider divider--wide mm-sheet-rule" />
                     <ui:Label text="Hecho con Unity 6" class="mm-sheet-made" />
                     <ui:Label text="Modelo de brazos: mrgyarmati (CC BY 4.0)" class="mm-sheet-made" />
-                    <ui:Label text="v0.1.0 · prototipo" class="mm-sheet-ver" />
+                    <ui:Label name="credits-version" text="" class="mm-sheet-ver" />
                     <ui:Button name="credits-back" class="mm-back" text="Volver" />
                 </ui:VisualElement>
             </ui:VisualElement>

@@ -212,8 +212,12 @@ namespace SpellSimulator.UI
             menu.RegisterCallback<NavigationMoveEvent>(e => { e.StopPropagation(); menu.focusController?.IgnoreEvent(e); }, TrickleDown.TrickleDown);
             menu.RegisterCallback<NavigationSubmitEvent>(e => e.StopPropagation(), TrickleDown.TrickleDown);
 
+            // Una sola fuente de version (Player Settings) para el pie y la hoja de creditos.
+            string versionText = "v" + Application.version + "  ·  prototipo";
             Label version = menu.Q<Label>("version");
-            if (version != null) version.text = "v" + Application.version + "  ·  prototipo";
+            if (version != null) version.text = versionText;
+            Label creditsVersion = menu.Q<Label>("credits-version");
+            if (creditsVersion != null) creditsVersion.text = versionText;
 
             BuildMotes();
             return true;

@@ -11,7 +11,7 @@ Al resolver uno, no lo borres: marcalo resuelto y explicá cómo.
 ### KI-164
 🟢 `abierto` — **La UI Toolkit no usa Nunito: se ve en la fuente del tema por defecto («NotInter»).** `SpellUI.uss` fija la fuente con
 `-unity-font`, pero el tema de runtime define `-unity-font-definition`, que tiene prioridad. HUD, menú, grimorio y lector (Lora en
-`.reader`) quedan en la fuente del tema. El título y los botones del menú ya usan `-unity-font-definition` (2026-12-06). Arreglo:
+`.reader`) quedan en la fuente del tema. El menú principal ya está bien (Nunito + Lora con `-unity-font-definition`, 2026-12-06). Arreglo:
 cambiar `:root` y `.reader` de `SpellUI.uss` a `-unity-font-definition` y revisar con capturas que nada se desborde.
 
 ### KI-163

@@ -52,7 +52,19 @@ namespace SpellSimulator.EditorTools
             Save("seal", Seal(), 0);
             Save("button", ButtonFrame(), 16);
             Save("tab", Tab(), 12);
+            GenerateMenuColumn();
             AssetDatabase.Refresh();
+        }
+
+        /// <summary>
+        /// Solo las piezas de la columna del menu principal (degrade y filigrana del borde). Se puede llamar suelta: no
+        /// pisa el resto de los sprites (algunos los redibujo el equipo).
+        /// </summary>
+        public static void GenerateMenuColumn()
+        {
+            Directory.CreateDirectory(Folder);
+            Save("menu_column", MenuColumn(), Vector4.zero);
+            Save("menu_filigree", MenuFiligree(), new Vector4(0f, FiligreeCap, 0f, FiligreeCap));
         }
 
         // ---------------------------------------------------------------- piezas
@@ -252,6 +264,42 @@ namespace SpellSimulator.EditorTools
             return img;
         }
 
+        /// <summary>Fondo de la columna del menu: casi opaco a la izquierda y mas liviano hacia el borde, donde empalma con
+        /// <c>menu_fade</c> (que arranca en 0,6) para que no haya un corte duro contra el mapa.</summary>
+        private static Img MenuColumn()
+        {
+            var img = new Img(256, 4);
+            img.Paint(p => C(24, 13, 34).A(Mathf.Lerp(0.95f, 0.6f, Mathf.Pow(p.x / 256f, 1.6f))));
+            return img;
+        }
+
+        private const int FiligreeCap = 56;
+
+        /// <summary>Borde de la columna del menu (9-slice vertical): doble filete dorado con remates de rombos y un aro arriba
+        /// y abajo; el centro se estira (solo los filetes).</summary>
+        private static Img MenuFiligree()
+        {
+            var img = new Img(28, 160);
+            const float x = 14f;
+            img.Fill(p => Mathf.Abs(p.x - (x + 3f)) - 0.8f, Gold.A(0.85f));
+            img.Fill(p => Mathf.Abs(p.x - (x - 3f)) - 0.45f, Gold.A(0.4f));
+            foreach (float y in new[] { 26f, 134f })
+            {
+                float dir = y < 80f ? 1f : -1f;   // hacia el centro de la tira
+                Vector2 c = new Vector2(x, y);
+                img.Fill(p => Sd.Circle(p, c, 9f), C(24, 13, 34, 0.95f));
+                img.Stroke(p => Sd.Circle(p, c, 9f), 1.1f, Gold.A(0.9f));
+                img.Fill(p => Sd.Diamond(p, c, 5.5f), Gold);
+                img.Stroke(p => Sd.Diamond(p, c, 5.5f), 0.8f, GoldDark);
+                Vector2 a = c + new Vector2(0f, 17f * dir), b = c - new Vector2(0f, 17f * dir);
+                img.Fill(p => Sd.Diamond(p, a, 3f), GoldLight);
+                img.Fill(p => Sd.Diamond(p, b, 2.4f), Gold.A(0.8f));
+                Vector2 d = c + new Vector2(0f, 26f * dir);
+                img.Fill(p => Sd.Circle(p, d, 1.6f), Gold.A(0.75f));
+            }
+            return img;
+        }
+
         private static Img Cover()
         {
             var img = new Img(96, 96);
@@ -333,7 +381,9 @@ namespace SpellSimulator.EditorTools
 
         // ---------------------------------------------------------------- guardar e importar
 
-        private static void Save(string name, Img img, int border)
+        private static void Save(string name, Img img, int border) => Save(name, img, new Vector4(border, border, border, border));
+
+        private static void Save(string name, Img img, Vector4 border)
         {
             string path = $"{Folder}/{name}.png";
             var tex = new Texture2D(img.W, img.H, TextureFormat.RGBA32, false);
@@ -346,7 +396,7 @@ namespace SpellSimulator.EditorTools
             var importer = (TextureImporter)AssetImporter.GetAtPath(path);
             importer.textureType = TextureImporterType.Sprite;
             importer.spriteImportMode = SpriteImportMode.Single;
-            importer.spriteBorder = new Vector4(border, border, border, border);
+            importer.spriteBorder = border;
             importer.alphaIsTransparency = true;
             importer.mipmapEnabled = false;
             importer.wrapMode = TextureWrapMode.Clamp;
