@@ -274,6 +274,9 @@ namespace SpellSimulator.EditorTools
                 interactor.SelectHotbar(0);
                 Check(interactor.MainItem == pen, "lapiz equipado en la barra");
                 Check(interactor.HotbarItem(1) == eraser, "goma en el slot 2");
+                var pcArms = PlatformDetector.IsVR ? null : Object.FindFirstObjectByType<VrArmsRig>();
+                float gripError = pcArms != null ? pcArms.PcGripError(SpellSimulator.Player.PlayerSettings.MainHandRight) : 0f;
+                Check(PlatformDetector.IsVR || (gripError >= 0f && gripError < 0.03f), $"PC: la mano sostiene el lapiz (puño a {gripError * 100f:F1} cm del agarre)");
             }
             else failures.Add("faltan Pen o Eraser en la escena");
 

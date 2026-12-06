@@ -25,6 +25,12 @@ Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qu
   y `Clear_...`. Smoke: chequeo nuevo «el jugador aparece sin cartuchos de tinta». EditMode 866/866 (con los 2 nuevos), smoke PASS.
 - Capturas: `Docs/Capturas/menu_antes.png`, `Docs/Capturas/menu_despues.png`.
 
+## 2026-12-06 — PC: la mano agarra el lápiz (no flota al lado)
+
+- Bug de Tamara: en PC el lápiz flotaba al costado de la mano. Medido: el centro del puño quedaba a ~10 cm del lápiz (5 cm al costado y 9 cm atrás) porque la muñeca iba al punto de agarre menos 7 cm y el brazo no alcanzaba (recorte al 97 %).
+- `VrArmsRig` (PC): ahora el centro del puño cerrado va al punto de agarre y, si el brazo no llega, los hombros se adelantan (`PcArmsMath.ReachShift`, tope 0,22 m). Queda a 1–2 cm. Se quitó `PcHandBack`.
+- Tests: `PcArmsMathTests.ReachShift_AdelantaSoloLoQueFalta`; smoke «PC: la mano sostiene el lapiz» (`VrArmsRig.PcGripError` < 3 cm). EditMode 867/867, smoke PASS. Captura: `Logs/pc/arms-lapiz-arreglo.png`.
+
 ## 2026-12-06 — Manos del Quest: chequeo con fuente falsa en el smoke
 
 - `VrHandInput.InitProbe`/`Feed`: fuente de manos falsa para el harness (sin jugador ni subsistema XR). El procesamiento por mano queda en `Process`, que comparten el visor y la prueba.

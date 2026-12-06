@@ -30,5 +30,15 @@ namespace SpellSimulator.Player
         {
             return shoulder + Vector3.ClampMagnitude(target - shoulder, Mathf.Max(0f, armLength * fraction));
         }
+
+        /// <summary>
+        /// Cuanto (m) hay que adelantar el hombro para que la muneca llegue al objetivo (0 si ya alcanza, tope <paramref name="max"/>).
+        /// Se usa con lo agarrado: los puntos de agarre de la camara quedan mas lejos que el brazo del modelo. <paramref name="current"/>
+        /// = lo que ya esta adelantado el hombro medido (si sobra alcance, el resultado baja).
+        /// </summary>
+        public static float ReachShift(Vector3 shoulder, Vector3 target, float armLength, float fraction, float max, float current = 0f)
+        {
+            return Mathf.Clamp(current + Vector3.Distance(shoulder, target) - armLength * fraction, 0f, Mathf.Max(0f, max));
+        }
     }
 }

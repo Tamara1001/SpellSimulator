@@ -27,10 +27,13 @@ namespace SpellSimulator.Player
         private float bobPhase;
         private float bobSpeed;
         private float retract;
+        private float reachShift;
+        private float wantShift;
         private readonly RaycastHit[] castHits = new RaycastHit[6];
         private const float PcShoulderDrop = 0.20f;
         private const float PcShoulderBack = 0.10f;
-        private const float PcHandBack = 0.07f;
+        /// <summary>Tope (m) para adelantar los hombros cuando lo agarrado queda fuera del alcance del brazo.</summary>
+        private const float PcMaxShift = 0.22f;
         private const float PcRestGrip = 0.3f;
         private const float PcReach = 0.97f;
         private const float PcCastLength = 0.85f;
@@ -199,8 +202,12 @@ namespace SpellSimulator.Player
 
             retract = Mathf.Lerp(retract, WallRetraction(), PcArmsMath.Smoothing(12f, dt));
 
+            // Hombros adelantados lo que haga falta para que la mano llegue a lo agarrado (medido el cuadro anterior).
+            reachShift = Mathf.Lerp(reachShift, wantShift, PcArmsMath.Smoothing(10f, dt));
+            if (dt <= 0f) reachShift = wantShift;
+            wantShift = 0f;
             Quaternion frame = sway;
-            transform.SetPositionAndRotation(headPos + frame * new Vector3(0f, -PcShoulderDrop, -PcShoulderBack),
+            transform.SetPositionAndRotation(headPos + frame * new Vector3(0f, -PcShoulderDrop, -PcShoulderBack + reachShift),
                 frame * modelToBody);
             Vector3 camRight = frame * Vector3.right;
             Vector3 camForward = frame * Vector3.forward;
@@ -228,12 +235,31 @@ namespace SpellSimulator.Player
             target = Vector3.Lerp(target, retracted, retract) + frame * new Vector3(bob.x, bob.y, 0f);
 
             Vector3 handForward = (camForward - camDown * 0.30f - camRight * (0.12f * side)).normalized;
-            if (item != null) target -= handForward * PcHandBack;
             Vector3 palmNormal = (-camRight * side - camDown * -0.25f).normalized;
             Quaternion palm = Quaternion.LookRotation(handForward, palmNormal);
+            if (item != null)
+            {
+                // El centro del puño (no la muneca) va al punto de agarre; si el brazo no llega, se adelanta el hombro.
+                target -= arm.FistOffset(palm);
+                wantShift = Mathf.Max(wantShift, arm.ReachShift(target, reachShift));
+            }
             Vector3 bend = camRight * (side * 0.6f) + camDown - camForward * 0.2f;
             arm.Follow(target, palm, bend, camForward, true);
             arm.Grip.Update(item, remote, false, Time.unscaledTime, dt, PcRestGrip);
+        }
+
+        /// <summary>
+        /// [Harness] PC: acomoda los brazos ya (sin esperar LateUpdate) y devuelve la distancia (m) entre el centro del puño y el punto
+        /// de agarre de esa mano; -1 si no hay brazos de PC o la mano esta vacia.
+        /// </summary>
+        public float PcGripError(bool isRight)
+        {
+            if (!pc || left == null || interactor == null) return -1f;
+            interactor.GetPcGripVisual(isRight, out GameObject item, out _, out _);
+            if (item == null) return -1f;
+            for (int i = 0; i < 3; i++) FollowPc(0f);
+            Transform hold = isRight ? rightHold : leftHold;
+            return Vector3.Distance((isRight ? right : left).FistCenter, hold.position);
         }
 
         private float WallRetraction()
@@ -276,6 +302,8 @@ namespace SpellSimulator.Player
             private Quaternion wristOffset;
             private float upperLength;
             private float forearmLength;
+            private readonly Transform[] fingers = new Transform[4];
+            private Vector3 fistLocal;
 
             internal Arm(Transform controller, bool isRight)
             {
@@ -305,6 +333,9 @@ namespace SpellSimulator.Player
                 Vector3 pinky = bones["f_pinky.01." + side].position;
                 handForward = ((index + pinky) * 0.5f - wrist.position).normalized;
                 palmNormal = Vector3.Cross(index - pinky, handForward).normalized;
+                string[] names = { "f_index.02.", "f_middle.02.", "f_ring.02.", "f_pinky.02." };
+                for (int i = 0; i < names.Length; i++)
+                    if (!bones.TryGetValue(names[i] + side, out fingers[i])) return false;
                 return true;
             }
 
@@ -313,7 +344,26 @@ namespace SpellSimulator.Player
                 Grip.Capture(true);
                 if (Vector3.Dot(indexTip.position - openTip, palmNormal) < 0f) palmNormal = -palmNormal;
                 wristOffset = Quaternion.Inverse(Quaternion.LookRotation(handForward, palmNormal)) * wrist.rotation;
+                // Centro del puño cerrado (falanges medias) relativo a la muneca, en metros del mundo.
+                fistLocal = Quaternion.Inverse(wrist.rotation) * (FistCenter - wrist.position);
             }
+
+            internal Vector3 FistCenter
+            {
+                get
+                {
+                    Vector3 center = Vector3.zero;
+                    for (int i = 0; i < fingers.Length; i++) center += fingers[i].position;
+                    return center / fingers.Length;
+                }
+            }
+
+            /// <summary>Del centro del puño a la muneca, para una orientacion de palma dada.</summary>
+            internal Vector3 FistOffset(Quaternion palm) => palm * wristOffset * fistLocal;
+
+            /// <summary>Cuanto adelantar el hombro (ya adelantado <paramref name="current"/>) para llegar a la muneca objetivo (PC).</summary>
+            internal float ReachShift(Vector3 target, float current) =>
+                PcArmsMath.ReachShift(upper.position, target, upperLength + forearmLength, PcReach, PcMaxShift, current);
 
             internal void FollowController(Vector3 outward, Vector3 forward)
             {

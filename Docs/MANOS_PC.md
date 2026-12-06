@@ -11,7 +11,7 @@ Commits: `f453059` (manos), `849b51a` (piel rosada). Relacionado: [MANOS_QUEST_P
 - **Mismo modelo que VR:** `Resources/VR/FPS_Arms_VR.fbx` (Rigify, clip `VR_Grip_Reference`, crédito CC-BY de mrgyarmati, pendiente de poner).
 - `VrArmsRig.MountPc(interactor, cámara, manoIzq, manoDer)` se llama desde `PlayerInteractor.Start` cuando `PlatformDetector.IsVR` es falso. Instancia `BrazosPC` colgado del padre de la cámara. No es un componente nuevo: es el mismo `VrArmsRig` con `pc = true`.
 - **Cada frame (`FollowPc`, en `LateUpdate`):** el hombro cuelga de la cámara con un retraso al girar (`sway`, slerp) y un balanceo al caminar (`PcArmsMath.Bob`). Cada muñeca va a:
-  1. `rightHoldPoint`/`leftHoldPoint` si la mano lleva algo (menos `PcHandBack` para que los dedos queden alrededor);
+  1. `rightHoldPoint`/`leftHoldPoint` si la mano lleva algo de modo que el **centro del puño** (falanges medias, medido con la mano cerrada) caiga en el punto de agarre; como esos puntos quedan más lejos que el brazo del modelo, los hombros se adelantan lo que falte (`PcArmsMath.ReachShift`, tope `PcMaxShift` 0,22 m);
   2. el objeto arrastrado por `ObjectMover` (solo la mano izquierda, con alcance recortado a `PcReach` = 97 % del brazo);
   3. una pose de reposo (`PcRestRight/Left`) si está vacía.
 - **Dedos:** `VrGripPose.Update(..., restGrip)` cierra cada dedo hasta tocar el collider del objeto (igual que VR). Vacía = semicerrada (`PcRestGrip` 0,3); arrastrando = `RemoteGrip`.
@@ -28,9 +28,9 @@ Commits: `f453059` (manos), `849b51a` (piel rosada). Relacionado: [MANOS_QUEST_P
 
 ## Pendiente (en este orden)
 
-1. **Probar a mano** con teclado y mouse: agarrar lápiz, cuaderno, piedras, cajas; arrastrar con el movedor; acercarse a paredes; girar rápido. Ajustar constantes al principio de `VrArmsRig` (`PcRest*`, `PcHandBack`, `PcReach`, `PcCast*`).
+1. **Probar a mano** con teclado y mouse: agarrar lápiz, cuaderno, piedras, cajas; arrastrar con el movedor; acercarse a paredes; girar rápido. Ajustar constantes al principio de `VrArmsRig` (`PcRest*`, `PcMaxShift`, `PcReach`, `PcCast*`).
 2. **Pose de palma y muñeca** estimadas (`handForward`, `palmNormal` en `UpdatePcArm`): en capturas la mano principal con lápiz se ve razonable, pero la muñeca puede torcerse. Mismo pendiente que en VR.
-3. **Lápiz:** falta confirmar que el lápiz equipado aparece en la mano al instante en la captura individual (en la del cuaderno sí).
+3. ~~**Lápiz flotando al lado de la mano**~~ (arreglado 2026-12-06: el puño quedaba a ~10 cm, ahora a 1–2 cm; smoke «PC: la mano sostiene el lapiz»). Falta confirmar que el lápiz equipado aparece en la mano al instante en la captura individual (en la del cuaderno sí).
 4. **Dibujar/tirar:** no hay animación propia (solo sostener). Si se quiere, empezar por un offset de mano al dibujar y un gesto de lanzar.
 5. **Crédito CC-BY** del modelo (pantalla de créditos) y textura estilizada propia si se quiere algo más que color liso.
 6. Opcional: shader con sombreado tipo toon (`StylizedLit` usa color de vértice, el modelo no lo tiene: haría falta pintarlo o usar otro shader).

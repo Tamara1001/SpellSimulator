@@ -48,5 +48,15 @@ namespace SpellSimulator.Tests
             Vector3 near = new Vector3(0f, 0f, 0.3f);
             Assert.AreEqual(near, PcArmsMath.ClampReach(Vector3.zero, near, 0.6f, 0.9f));
         }
+
+        [Test]
+        public void ReachShift_AdelantaSoloLoQueFalta()
+        {
+            Assert.AreEqual(0f, PcArmsMath.ReachShift(Vector3.zero, new Vector3(0f, 0f, 0.4f), 0.6f, 0.9f, 0.2f), 1e-5f);
+            Assert.AreEqual(0.06f, PcArmsMath.ReachShift(Vector3.zero, new Vector3(0f, 0f, 0.6f), 0.6f, 0.9f, 0.2f), 1e-5f);
+            Assert.AreEqual(0.2f, PcArmsMath.ReachShift(Vector3.zero, new Vector3(0f, 0f, 2f), 0.6f, 0.9f, 0.2f), 1e-5f);
+            Assert.AreEqual(0.05f, PcArmsMath.ReachShift(Vector3.zero, new Vector3(0f, 0f, 0.49f), 0.6f, 0.9f, 0.2f, 0.1f), 1e-5f,
+                "ya adelantado de mas: vuelve atras");
+        }
     }
 }
