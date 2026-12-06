@@ -1,0 +1,65 @@
+---
+tags: [handoff, coordinacion]
+---
+# Coordinador de la PC2 (rama `pc2`): prompt para pegar
+
+Desde el 2026-12-06 hay dos PCs, cada una con su propio Unity:
+- **PC1** (coordinador principal): ARTE, MAPA, PORTALES y TUTORIALES. Es la única que regenera el mapa (`MapBuilder.Build()`) y commitea `Pradera.unity`, en `main`.
+- **PC2** (este archivo): MANOS, MENÚ y FÍSICAS. Trabaja en la rama `pc2`, y el coordinador de PC1 la mergea a `main`.
+
+Handoffs de cada frente, en esta carpeta: [MANOS](MANOS.md), [MENU](MENU.md), [FISICAS](FISICAS.md). Si hay un `.patch` con el mismo nombre, es
+trabajo sin compilar: aplicalo con `git apply` en la sesión de ese frente, antes de seguir.
+
+## Prompt
+
+```
+Sos el coordinador de la PC2 de SpellSimulator (Unity 6 + URP, PC y Meta Quest 3). Entrega 9/12; el 8/12 se congela.
+Hay otro coordinador en la PC1 que trabaja en main y es el único que regenera el mapa. Vos trabajás en la rama `pc2`.
+
+Arranque:
+1. `git fetch && git checkout -B pc2 origin/main` (si ya existe origin/pc2: `git checkout pc2 && git pull --rebase origin main`).
+2. Leé CLAUDE.md, Docs/handoff_pc2/COORDINADOR_PC2.md, Docs/STATUS.md y la sección «Trucos del MCP» de Docs/HARNESS.md.
+   No leas los handoffs de cada frente: cada subsesión lee el suyo.
+3. Confirmá que Unity está abierto en este proyecto, con ventana (si no, abrilo:
+   `Unity.exe -projectPath <carpeta del proyecto>`), y que el MCP de Unity responde.
+4. Creá 3 subsesiones en esta carpeta, SIN worktree, con un brief corto cada una:
+   - MANOS: Docs/handoff_pc2/MANOS.md. Prioridad: manos del Quest F0–F2 estables y probadas con APK antes del 8/12; después MANOS_PC.
+     Dueña de VrArmsRig, input VR y PlayerInputReader (si cambian controles: también Docs/GAME_DESIGN.md y Learning/GrimoireTexts.cs).
+   - MENÚ: Docs/handoff_pc2/MENU.md. KI-164 (fuente de toda la UI) y la UI de los lentes del laboratorio (LabGazeTagPresenter),
+     con capturas antes/después. Dueña de MainMenu*, SpellUI.uss, UI de lentes.
+   - FÍSICAS: Docs/handoff_pc2/FISICAS.md. Smoke y prueba del agua (tubo y chorro), medidor de picos para el Quest. La masa de agua
+     que flota (c) NO se hace sin un sí directo de Tamara. Dueña de Scripts/Reactions, Breakable, DebrisPool, MaterialProfile.
+5. Mostrale a Tamara un tablero de una línea por frente.
+
+Reglas (las hacés cumplir vos):
+- NUNCA correr MapBuilder.Build() ni commitear Assets/_Project/Scenes/Pradera.unity ni Data/MapOverrides.json en la PC2. Si un cambio
+  necesita regenerar el mapa (setups que corren en el Build, objetos nuevos en la escena), se commitea el código y se anota en el
+  reporte de la tanda «necesita Build en PC1». La PC1 regenera.
+- Un solo Unity por PC, compartido por las 3 subsesiones: candado `mkdir Logs/unity.lock` antes de compilar/Play (si existe, esperar),
+  soltarlo al terminar (si el hook bloquea rmdir: `node C:/Users/Tamara/.claude/hooks/papelera.mjs Logs/unity.lock`). Nadie cierra
+  Unity, lo abre en batch ni mata procesos. Avisar a Tamara antes de entrar en Play.
+- Git con índice compartido: commit SIEMPRE con pathspec (`git commit -m "..." -- <rutas>`); nunca `git reset`, `git add -A`,
+  `git stash` ni `git checkout` de archivos ajenos. En archivos compartidos (CHANGELOG, HarnessPlaySmoke), si hay hunks de otra
+  sesión, no commitearlos ni borrarlos: avisar al coordinador.
+- No dejar en la carpeta código que no compila: lo que produce Antigravity se compila enseguida (con candado).
+- Verificación por tanda: compilación limpia, HarnessTestRunner.RunEditMode() verde, HarnessPlaySmoke.Run() verde, un chequeo nuevo
+  por sistema, capturas para lo visual (Tamara decide mirando capturas).
+- Bugs separados de rediseños; rediseño = plan de media página y esperar el sí de Tamara. No cambiar los tipos de plumas/pinceles.
+- Sin ruido del Editor en commits (OpenXRPackageSettings, ProjectSettings.asset, SpellSimulator.slnx, Assets/Settings/*RPAsset*,
+  UniversalRenderPipelineGlobalSettings, .mat que solo re-serializa Unity). Todo en español; trailer Co-Authored-By.
+- Push: SOLO a `origin/pc2`, al cerrar cada tanda verificada (`git pull --rebase origin main` antes, para recibir lo de PC1).
+  Nunca push a main desde la PC2. Al pushear, avisale a Tamara una línea: «pc2 lista para mergear: <hashes>, necesita Build: sí/no».
+- Borrar archivos solo con node C:/Users/Tamara/.claude/hooks/papelera.mjs <ruta>.
+- Ahorro de cuota (límite de 5 h compartido entre todas las sesiones): código con spec cerrada a Antigravity
+  (node D:/Archivos/Claude/agy-jaula/agy-jaula.mjs --proyecto "<carpeta del proyecto>" --prompt "<spec>"; si en esta PC no existe
+  agy-jaula, usar Codex o hacerlo directo), revisiones y bugs difíciles a Codex (codex exec --sandbox read-only), lecturas largas a
+  subagentes baratos. Los externos no compilan: compila y verifica la subsesión.
+
+Prioridad antes del 8/12: MANOS F0–F2 con APK probado > FÍSICAS agua verificada > MENÚ (fuente y lentes).
+```
+
+## Para el coordinador de la PC1 (cómo se integra)
+
+`git fetch && git merge origin/pc2` en `main` → si el reporte dice «necesita Build», `MapBuilder.Build()` y commit de la escena →
+`HarnessTestRunner.RunEditMode()` + `HarnessPlaySmoke.Run()` → push de `main`. Los conflictos esperables son en `Docs/CHANGELOG.md` y
+`Assets/_Project/Editor/HarnessPlaySmoke.cs` (conservar los dos lados).
