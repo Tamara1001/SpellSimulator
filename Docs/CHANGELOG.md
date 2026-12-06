@@ -40,6 +40,10 @@ Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qu
 
 El FBX de brazos (`Resources/VR/FPS_Arms_VR.fbx`) venía con sombreado plano (cada vértice con normales partidas), por eso se veía facetado. Ahora se importa con normales calculadas (ángulo 120°): misma malla (8152 triángulos), mismo rig y clip. EditMode 809/809 y smoke PASS. Pendiente: textura estilizada y crédito CC-BY del modelo original (mrgyarmati).
 
+## 2026-12-06 — Portales sin marco y con aros de colores
+
+- `MapStructures.BuildPortal` deja solo el círculo: se sacan los pilares y el dintel. Cada aro tiene su color (azul, terracota, salvia; `RingColors`), un aro fijo exterior lleva la aguja dorada y el portal apoya en un pie bajo con dos escalones adelante y atrás para cruzar el hueco (borde a 0,50 m). Faltan texturas y materiales: anotado en `ARTE_REWORK_PLAN.md` (E).
+
 ## 2026-12-06 — Portales con anillos que giran (Windowway)
 
 - Los portales pasan a funcionar como en Witch Hat Atelier: 3 anillos concéntricos (sigilos afuera, signos adentro) con todos los símbolos de portals.json. Girarlos hasta el código de otro portal abre la ruta mutua 30 s; al cerrarse vuelven solos a su código (y a los 20 s si quedan en un código inválido). El destino muestra el código del origen.

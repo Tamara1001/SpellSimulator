@@ -117,6 +117,12 @@ marcos de ventana con vidrio de color, rampa con baranda torneada. Luz interior 
 
 ### E. Estructuras exteriores
 Cabañas *timber-frame* (vigas + revoque + techo de tejas por filas), puesto con toldo que se mece, círculo de piedras con musgo (pintura en vértices), atalaya, portales (Windowway ya existe).
+**Pedido de Tamara (2026-12-06) — portales Windowway:** la forma ya está (`MapStructures.BuildPortal`: solo el círculo, sin marco;
+3 aros que giran, cada uno de un color —azul, terracota, salvia— más un aro fijo exterior con la aguja dorada, y un pie bajo con dos
+escalones adelante y atrás). Falta darles **texturas y materiales**: los aros hoy son color de vértice sobre `StylizedLit` (`lit`); los
+símbolos usan `Materials/PortalGlyph.mat` (dorado) y el disco `SpellSimulator/PortalSurface`. Ideas: esmalte o madera pintada con
+detalle por aro, latón para el aro fijo y la aguja, piedra del pie con la textura de piedra del resto. No cambiar radios ni bandas
+(`PortalDialMath` y `PortalRing` dependen de ellos) ni sacar el `MeshCollider` de cada aro (es lo que se agarra para girarlo).
 Paredes `Breakable`: la textura en espacio de mundo hace que el hueco del `MeshCut` se vea bien sin trabajo extra; se le agrega un borde de grietas con `InkDecal`.
 
 ### F. Terreno cambiante y naturaleza (alimenta FISICAS F3)

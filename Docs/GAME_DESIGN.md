@@ -99,11 +99,11 @@ juntar las mitades de un sello partido o apilar cajas con precisión. **X** hace
 agarra otro **pincel** (el grosor ya no se elige con teclas ni con la rueda: ver «Pinceles» abajo).
 
 ## Portales: anillos que giran (Windowway, 2026-12-06)
-Cada portal es un marco de piedra con **3 anillos concéntricos** que giran: el de afuera lleva los sigilos y los dos de
-adentro los signos de todos los portales. La **aguja dorada** del dintel marca el símbolo elegido de cada anillo. En reposo
+Cada portal es solo un círculo, sin marco: **3 anillos concéntricos** de colores (azul, terracota, salvia) que giran: el de afuera lleva los sigilos y los dos de
+adentro los signos de todos los portales. La **aguja dorada** del aro fijo exterior marca el símbolo elegido de cada anillo. En reposo
 muestran el código del propio portal. Si se giran hasta el código de **otro** portal (el orden de los signos no importa),
 se abren los dos durante **30 s** y el destino muestra el código del origen. Al cerrarse, o tras 20 s en un código que no
-lleva a ningún lado, vuelven solos a su código. Se cruza subiendo el escalón del marco. Reemplaza a la placa en atril.
+lleva a ningún lado, vuelven solos a su código. Apoya en un pie bajo y se cruza por dos escalones, adelante y atrás. Reemplaza a la placa en atril.
 
 ## Brushbuddy (mascota, 2026-12-06)
 En la Pradera aparece un **Brushbuddy**, un gusanito pincel como los de *Witch Hat Atelier*. Sigue al jugador y se queda

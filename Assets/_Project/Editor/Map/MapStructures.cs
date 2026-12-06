@@ -960,24 +960,34 @@ namespace SpellSimulator.EditorTools.Map
 
         private enum PortalBase { Floor, Terrain }
 
-        // Anillos del Windowway (m): hueco de 1.02 m de radio (paso de 2.04 m sobre el escalón), escalón de 0.32 (se sube sin
-        // saltar: PlayerMovement admite 0.35) y bandas de 0.14 (0.12 la compacta).
-        private const float DialHole = 1.02f, DialStep = 0.32f, DialDepth = 0.16f;
+        // Anillos del Windowway (m): hueco de 1.02 m de radio, bandas de 0.14 (0.12 la compacta). Sin marco: el aro de afuera
+        // apoya en un pie bajo (FootTop) y se cruza por dos escalones adelante y atrás (PlayerMovement sube hasta 0.35 por escalón).
+        private const float DialHole = 1.02f, DialDepth = 0.16f, FootTop = 0.06f, FootGap = 0.02f, StairWidth = 1.2f, StairTread = 0.3f;
         private const float DialBand = 0.14f, DialBandCompact = 0.12f;
         private const float GlyphStroke = 0.016f, GlyphRelief = 0.012f, GlyphMinSegment = 0.012f;
         private const string GlyphMaterialPath = "Assets/_Project/Materials/PortalGlyph.mat";
         private const string PortalShaderName = "SpellSimulator/PortalSurface";
         private static readonly Color GlyphGold = new Color(0.62f, 0.48f, 0.22f);
+        // Un color por aro, como los Windowway del anime (de afuera hacia adentro); el dorado de los símbolos contrasta con todos.
+        private static readonly Color[] RingColors =
+        {
+            new Color(0.30f, 0.40f, 0.62f),   // azul
+            new Color(0.68f, 0.38f, 0.30f),   // terracota
+            new Color(0.38f, 0.56f, 0.42f),   // verde salvia
+            new Color(0.56f, 0.44f, 0.66f),   // lila
+        };
+        private static readonly Color RimColor = new Color(0.44f, 0.36f, 0.26f);
 
         private static Casting.PortalRecipes portalRecipes;
         private static GlyphDictionary glyphDictionary;
 
         /// <summary>
-        /// Portal «Windowway» (como en Witch Hat Atelier): anillos concéntricos que giran (sigilos afuera, signos adentro) con
-        /// todos los símbolos de portals.json grabados; el que queda arriba, bajo la aguja dorada del dintel, es el elegido. En
-        /// reposo muestran el código del portal; girarlos hasta el código de otro abre la ruta (PortalDials + Portal). Marco de
-        /// piedra: zócalo-escalón (tapa la parte baja de los anillos), dos pilares y dintel. Disco con el shader PortalSurface,
-        /// trigger fino para cruzar, llegada a 1.5 m al frente mirando hacia afuera, ancla de efectos y una luz. Frente = +Z local.
+        /// Portal «Windowway» (como en Witch Hat Atelier): solo el círculo. Anillos concéntricos de colores que giran (sigilos
+        /// afuera, signos adentro) con todos los símbolos de portals.json grabados; el que queda arriba, bajo la aguja dorada del
+        /// aro fijo exterior, es el elegido. En reposo muestran el código del portal; girarlos hasta el código de otro abre la
+        /// ruta (PortalDials + Portal). Apoya en un pie bajo, con dos escalones adelante y atrás para cruzar el hueco. Disco con
+        /// el shader PortalSurface, trigger fino para cruzar, llegada a 1.5 m al frente mirando hacia afuera, ancla de efectos y
+        /// una luz. Frente = +Z local.
         /// </summary>
         private static void BuildPortal(Transform parent, string id, Vector3 local, float localYaw, PortalBase style, bool compact = false)
         {
@@ -990,35 +1000,52 @@ namespace SpellSimulator.EditorTools.Map
             var layout = Casting.PortalDialMath.Layout(portalRecipes.Identities);
             int ringCount = Mathf.Max(1, layout.RingCount);
             float band = compact ? DialBandCompact : DialBand;
-            const float rd = DialHole, step = DialStep, depth = DialDepth;
-            float cy = step + rd, ro = rd + ringCount * band;
-            float halfW = ro + 0.22f, top = cy + ro + 0.06f;
+            const float rd = DialHole, depth = DialDepth;
+            float ro = rd + ringCount * band;
+            float sill = FootTop + FootGap + ringCount * band;   // borde de abajo del hueco: se pisa al cruzar
+            float cy = sill + rd;
+            int stairs = Mathf.Max(1, Mathf.CeilToInt(sill / 0.3f));
+            float riser = sill / stairs, stairStart = depth * 0.5f + 0.03f, stairEnd = stairStart + stairs * StairTread;
             var b = new LowPolyMesh();
 
-            // Zócalo: es el escalón por el que se cruza y tapa la parte baja de los anillos.
             float bottom = 0f;
             if (style == PortalBase.Terrain)
             {
                 float min = 0f;
                 for (int i = 0; i <= 4; i++)
                     for (int j = 0; j <= 4; j++)
-                        min = Mathf.Min(min, Rel(root, Mathf.Lerp(-halfW, halfW, i / 4f), Mathf.Lerp(-0.6f, 0.6f, j / 4f)));
+                        min = Mathf.Min(min, Rel(root, Mathf.Lerp(-ro, ro, i / 4f), Mathf.Lerp(-stairEnd, stairEnd, j / 4f)));
                 bottom = min - 0.3f;
             }
-            Solid(b, root, new Vector3(0f, (bottom + step) * 0.5f, 0f), new Vector3(halfW * 2f, step - bottom, 1.1f), StoneB, StoneA);
-            // Pilares y dintel.
-            foreach (float sx in new[] { -1f, 1f })
-                Solid(b, root, new Vector3(sx * (ro + 0.12f), (step + top) * 0.5f, 0f), new Vector3(0.2f, top - step, 0.32f), StoneA, StoneB);
-            Solid(b, root, new Vector3(0f, top + 0.08f, 0f), new Vector3(halfW * 2f, 0.16f, 0.4f), StoneB, StoneA);
-            // Aguja dorada que marca el símbolo elegido de cada anillo (adelante y atrás) y rombo en el dintel.
-            float needleTop = top, needleBottom = cy + rd - 0.02f;
+            // Pie: losa baja bajo el final del aro de afuera (no toca los anillos: queda FootGap debajo).
+            Solid(b, root, new Vector3(0f, (bottom + FootTop) * 0.5f, 0f), new Vector3(StairWidth + 0.3f, FootTop - bottom, stairEnd * 2f + 0.1f), StoneB, StoneA);
+            // Escalones adelante y atrás hasta el borde del hueco (sobre el pie, fuera del grosor de los anillos).
+            foreach (float side in new[] { 1f, -1f })
+                for (int k = 1; k <= stairs; k++)
+                {
+                    float z0 = stairStart, z1 = stairStart + (stairs - k + 1) * StairTread, yTop = FootTop + (sill - FootTop) * k / stairs;
+                    Solid(b, root, new Vector3(0f, (FootTop + yTop) * 0.5f, side * (z0 + z1) * 0.5f), new Vector3(StairWidth, yTop - FootTop, z1 - z0),
+                        k % 2 == 0 ? StoneA : StoneB, StoneA);
+                }
+            Finish(root, b, "Struct_Portal_" + id);
+
+            // Aro fijo exterior (apoya en el pie) con la aguja dorada que marca el símbolo elegido, adelante y atrás.
+            var rimGo = new GameObject("DialRim");
+            rimGo.transform.SetParent(root, false);
+            rimGo.transform.localPosition = new Vector3(0f, cy, 0f);
+            var fb = new LowPolyMesh();
+            DialBandMesh(fb, ro + 0.006f, ro + 0.06f, depth + 0.02f, RimColor, 69);
+            float needleTop = ro + 0.1f, needleBottom = rd - 0.02f;
             foreach (float z in new[] { depth * 0.5f + 0.018f, -depth * 0.5f - 0.018f })
             {
-                B(b, new Vector3(0f, (needleTop + needleBottom) * 0.5f, z), new Vector3(0.028f, needleTop - needleBottom, 0.012f), GlyphGold);
-                b.Box(Matrix4x4.TRS(new Vector3(0f, top + 0.08f, Mathf.Sign(z) * 0.205f), Quaternion.Euler(0f, 0f, 45f), Vector3.one),
+                fb.Box(Matrix4x4.TRS(new Vector3(0f, (needleTop + needleBottom) * 0.5f, z), Quaternion.identity, Vector3.one),
+                    new Vector3(0.028f, needleTop - needleBottom, 0.012f), GlyphGold);
+                fb.Box(Matrix4x4.TRS(new Vector3(0f, needleTop + 0.03f, z), Quaternion.Euler(0f, 0f, 45f), Vector3.one),
                     new Vector3(0.1f, 0.1f, 0.012f), GlyphGold);
             }
-            Finish(root, b, "Struct_Portal_" + id);
+            var rimMesh = MapBuilder.SaveMesh(fb.Build("PortalRim_" + id));
+            rimGo.AddComponent<MeshFilter>().sharedMesh = rimMesh;
+            rimGo.AddComponent<MeshRenderer>().sharedMaterial = lit;
 
             // Anillos que giran (de afuera hacia adentro: sigilos, signos...).
             var dictionary = GlyphDictionaryOrNull();
@@ -1039,7 +1066,7 @@ namespace SpellSimulator.EditorTools.Map
                 ringGo.transform.localPosition = new Vector3(0f, cy, 0f);
                 ringGo.transform.localRotation = Quaternion.Euler(0f, 0f, Casting.PortalDialMath.AngleFor(Mathf.Max(0, own[r]), slots));
                 var rb = new LowPolyMesh();
-                DialBandMesh(rb, r0, r1, depth, r == 0 ? StoneA : StoneB, 70 + r);
+                DialBandMesh(rb, r0, r1, depth, RingColors[r % RingColors.Length], 70 + r);
                 var ringMesh = MapBuilder.SaveMesh(rb.Build($"PortalRing_{id}_{r}"));
                 ringGo.AddComponent<MeshFilter>().sharedMesh = ringMesh;
                 ringGo.AddComponent<MeshRenderer>().sharedMaterial = lit;
@@ -1077,7 +1104,7 @@ namespace SpellSimulator.EditorTools.Map
             // Trigger para atravesar el disco (el jugador sube el escalón y camina a traves).
             var crossGo = new GameObject("CrossTrigger");
             crossGo.transform.SetParent(root, false);
-            crossGo.transform.localPosition = new Vector3(0f, step + 0.95f, 0f);
+            crossGo.transform.localPosition = new Vector3(0f, sill + 0.95f, 0f);
             var cross = crossGo.AddComponent<BoxCollider>();
             cross.isTrigger = true;
             cross.size = new Vector3(1.5f, 1.9f, 0.25f);
@@ -1087,7 +1114,7 @@ namespace SpellSimulator.EditorTools.Map
             anchor.localPosition = new Vector3(0f, cy, 0f);
             var arrival = new GameObject("Arrival").transform;
             arrival.SetParent(root, false);
-            arrival.localPosition = new Vector3(0f, 0.05f, 1.5f);
+            arrival.localPosition = new Vector3(0f, 0.05f, stairEnd + 0.9f);
             arrival.localRotation = Quaternion.identity;
             if (style == PortalBase.Terrain)
             {
