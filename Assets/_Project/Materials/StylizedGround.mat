@@ -26,11 +26,15 @@ Material:
     serializedVersion: 3
     m_TexEnvs:
     - _DirtTex:
-        m_Texture: {fileID: 2800000, guid: f1e6e61773f44b141b0e78350659e965, type: 3}
+        m_Texture: {fileID: 2800000, guid: 032b5bf76d67a1c4ab146209a41fa12f, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _Earth2Tex:
+        m_Texture: {fileID: 2800000, guid: 93fee39111c648e48b20766428dfa7fe, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _GrassTex:
-        m_Texture: {fileID: 2800000, guid: ea198edd7326788498d882f312b53997, type: 3}
+        m_Texture: {fileID: 2800000, guid: 83072c22c47febf4d8929b8b7ff52680, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _RockNormal:
@@ -46,7 +50,7 @@ Material:
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _SplatTex:
-        m_Texture: {fileID: 2800000, guid: 6fe6dfe1610575a4b97d17fb293c7499, type: 3}
+        m_Texture: {fileID: 2800000, guid: 6e1bfa27c1ba20243b29a2f5620e8c41, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     m_Ints: []

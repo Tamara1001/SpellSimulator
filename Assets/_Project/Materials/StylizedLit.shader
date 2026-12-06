@@ -23,15 +23,20 @@ Shader "SpellSimulator/StylizedLit"
         // Uno u otro (no los dos): Suelo = terreno con pesos en UV0; Roca = piedra en caras grises y musgo en las verdes.
         [Toggle(_GROUND_TEX)] _GroundTex ("Painted Ground", Float) = 0
         [Toggle(_ROCK_TEX)] _RockTexOn ("Painted Rock (rocas sueltas, estructuras)", Float) = 0
+        [Toggle(_UV_TEX)] _UvTexOn ("Painted by UV (tejas del techo: UV0.xy, UV0.z = peso)", Float) = 0
+        _UvTex ("UV texture (albedo)", 2D) = "white" {}
+        [Normal] _UvNormal ("UV texture (normal)", 2D) = "bump" {}
+        _UvNormalStrength ("UV normal strength", Range(0, 2)) = 1
         _GrassTex ("Grass (albedo)", 2D) = "white" {}
         _SandTex ("Sand (albedo)", 2D) = "white" {}
         _DirtTex ("Dirt (albedo)", 2D) = "white" {}
+        _Earth2Tex ("Earth 2 (albedo, magenta en la mascara)", 2D) = "white" {}
         _RockTex ("Rock (albedo)", 2D) = "white" {}
         [Normal] _RockNormal ("Rock (normal)", 2D) = "bump" {}
         _GroundTiles ("Tile size m (grass, sand, dirt, rock)", Vector) = (4, 4, 3, 6)
         // Mascara pintada por el equipo (tex_ground_splat): 1 = la usa en vez de los pesos calculados.
         [Toggle] _UseSplat ("Use painted splat", Float) = 0
-        _SplatTex ("Painted splat (R sand, G dirt, B rock, black grass)", 2D) = "black" {}
+        _SplatTex ("Painted splat (R sand, G dirt, B rock, magenta earth 2, black grass)", 2D) = "black" {}
         _SplatRect ("Splat rect (minX, minZ, 1/sizeX, 1/sizeZ)", Vector) = (-104, -104, 0.0048077, 0.0048077)
         _RockNormalStrength ("Rock normal strength", Range(0, 2)) = 1
         _GrassTone ("Grass tone variation", Range(0, 0.5)) = 0.18
@@ -63,6 +68,7 @@ Shader "SpellSimulator/StylizedLit"
             float4 _SplatRect;
             float _RockNormalStrength;
             float _GrassTone;
+            float _UvNormalStrength;
             float _BumpDetail;
             float4 _BurnOrigin;
             float4 _BurnParams;
@@ -125,7 +131,7 @@ Shader "SpellSimulator/StylizedLit"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
             #include "BurntGround.hlsl"
-            #pragma shader_feature_local _ _GROUND_TEX _ROCK_TEX
+            #pragma shader_feature_local _ _GROUND_TEX _ROCK_TEX _UV_TEX
 
             #if defined(_GROUND_TEX) || defined(_ROCK_TEX)
             TEXTURE2D(_GrassTex); SAMPLER(sampler_GrassTex);
@@ -179,30 +185,66 @@ Shader "SpellSimulator/StylizedLit"
             }
             #endif
 
+            #if defined(_UV_TEX)
+            TEXTURE2D(_UvTex); SAMPLER(sampler_UvTex);
+            TEXTURE2D(_UvNormal); SAMPLER(sampler_UvNormal);
+
+            // Textura por UV (tejas del techo: UV redonda que arma TowerBuilder). uv.z es el peso: 0 deja el color de vertice
+            // (aro dorado, aguja, bandera). El mapa de normales usa una base tangente sacada de las derivadas en pantalla, asi
+            // funciona aunque la malla este en batching estatico (sin tangentes ni matriz de objeto).
+            void PaintedUV(float3 positionWS, inout float3 n, float4 uv, inout half3 albedo)
+            {
+                half w = saturate(uv.z);
+                float2 st = uv.xy;
+                // Las derivadas se calculan siempre (fuera de cualquier rama) para que sean validas en todo el quad.
+                float3 dp1 = ddx(positionWS), dp2 = ddy(positionWS);
+                float2 duv1 = ddx(st), duv2 = ddy(st);
+                half3 tex = SAMPLE_TEXTURE2D(_UvTex, sampler_UvTex, st).rgb;
+                half3 tn = UnpackNormalScale(SAMPLE_TEXTURE2D(_UvNormal, sampler_UvNormal, st), _UvNormalStrength);
+                albedo = lerp(albedo, tex, w);
+                float3 dp2perp = cross(dp2, n), dp1perp = cross(n, dp1);
+                float3 t = dp2perp * duv1.x + dp1perp * duv2.x;
+                float3 b = dp2perp * duv1.y + dp1perp * duv2.y;
+                float invMax = rsqrt(max(max(dot(t, t), dot(b, b)), 1e-12));
+                float3 bumped = normalize(t * invMax * tn.x + b * invMax * tn.y + n * tn.z);
+                n = normalize(lerp(n, bumped, w));
+            }
+            #endif
+
             #if defined(_GROUND_TEX)
             TEXTURE2D(_SandTex); SAMPLER(sampler_SandTex);
             TEXTURE2D(_DirtTex); SAMPLER(sampler_DirtTex);
             TEXTURE2D(_SplatTex); SAMPLER(sampler_SplatTex);
+            TEXTURE2D(_Earth2Tex); SAMPLER(sampler_Earth2Tex);
 
             // Pasto, arena y tierra son suelo casi plano: una sola proyeccion desde arriba (1 muestra cada una).
             void PaintedGround(float3 positionWS, inout float3 n, float4 s, out half3 albedo)
             {
                 float2 top = positionWS.xz;
-                // Mascara pintada a mano (R arena, G tierra, B roca, negro pasto) vista desde arriba: reemplaza los pesos
-                // calculados del UV0 (el tono del pasto, s.w, se conserva).
+                // Mascara pintada a mano vista desde arriba (R arena, G tierra, B roca, magenta = R y B juntos: tierra 2,
+                // negro pasto): reemplaza los pesos calculados del UV0 (el tono del pasto, s.w, se conserva).
+                half earth2 = 0;
                 [branch]
                 if (_UseSplat > 0.5)
                 {
                     half3 painted = SAMPLE_TEXTURE2D(_SplatTex, sampler_SplatTex, (top - _SplatRect.xy) * _SplatRect.zw).rgb;
-                    painted /= max(1.0, painted.r + painted.g + painted.b);
+                    earth2 = min(painted.r, painted.b);
+                    painted.rb -= earth2;
+                    half total = painted.r + painted.g + painted.b + earth2;
+                    half norm = 1.0 / max(1.0, total);
+                    painted *= norm;
+                    earth2 *= norm;
                     s.xyz = painted;
                 }
                 half3 grass = SAMPLE_TEXTURE2D(_GrassTex, sampler_GrassTex, top / _GroundTiles.x).rgb;
                 grass *= 1 + (s.w - 0.5) * 2 * _GrassTone;   // manchas claras/oscuras del pasto (rompe la repeticion)
                 half3 sand = SAMPLE_TEXTURE2D(_SandTex, sampler_SandTex, top / _GroundTiles.y).rgb;
                 half3 dirt = SAMPLE_TEXTURE2D(_DirtTex, sampler_DirtTex, top / _GroundTiles.z).rgb;
-                half grassW = saturate(1 - s.x - s.y - s.z);
+                half grassW = saturate(1 - s.x - s.y - s.z - earth2);
                 albedo = grass * grassW + sand * s.x + dirt * s.y;
+                [branch]
+                if (earth2 > 0.01)
+                    albedo += SAMPLE_TEXTURE2D(_Earth2Tex, sampler_Earth2Tex, top / _GroundTiles.z).rgb * earth2;
 
                 [branch]
                 if (s.z > 0.01)
@@ -234,7 +276,7 @@ Shader "SpellSimulator/StylizedLit"
                 float4 positionOS : POSITION;
                 float3 normalOS : NORMAL;
                 float4 color : COLOR;
-                #if defined(_GROUND_TEX)
+                #if defined(_GROUND_TEX) || defined(_UV_TEX)
                 float4 surface : TEXCOORD0;
                 #endif
                 UNITY_VERTEX_INPUT_INSTANCE_ID
@@ -247,7 +289,7 @@ Shader "SpellSimulator/StylizedLit"
                 float3 normalWS : TEXCOORD1;
                 float4 color : COLOR;
                 float fog : TEXCOORD2;
-                #if defined(_GROUND_TEX)
+                #if defined(_GROUND_TEX) || defined(_UV_TEX)
                 float4 surface : TEXCOORD3;
                 #endif
                 UNITY_VERTEX_INPUT_INSTANCE_ID
@@ -266,7 +308,7 @@ Shader "SpellSimulator/StylizedLit"
                 output.normalWS = TransformObjectToWorldNormal(input.normalOS);
                 output.color = input.color * _BaseColor;
                 output.fog = ComputeFogFactor(pos.positionCS.z);
-                #if defined(_GROUND_TEX)
+                #if defined(_GROUND_TEX) || defined(_UV_TEX)
                 output.surface = input.surface;
                 #endif
                 return output;
@@ -280,6 +322,8 @@ Shader "SpellSimulator/StylizedLit"
                 half3 albedo = input.color.rgb;
                 #if defined(_GROUND_TEX)
                 PaintedGround(input.positionWS, n, input.surface, albedo);
+                #elif defined(_UV_TEX)
+                PaintedUV(input.positionWS, n, input.surface, albedo);
                 #elif defined(_ROCK_TEX)
                 PaintedRock(input.positionWS, n, albedo, albedo);
                 #endif

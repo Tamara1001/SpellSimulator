@@ -28,8 +28,12 @@ Material:
         m_Texture: {fileID: 2800000, guid: f1e6e61773f44b141b0e78350659e965, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
+    - _Earth2Tex:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
     - _GrassTex:
-        m_Texture: {fileID: 2800000, guid: ea198edd7326788498d882f312b53997, type: 3}
+        m_Texture: {fileID: 2800000, guid: 83072c22c47febf4d8929b8b7ff52680, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _RockNormal:
