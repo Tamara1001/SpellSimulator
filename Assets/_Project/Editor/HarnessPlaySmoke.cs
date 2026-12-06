@@ -152,6 +152,56 @@ namespace SpellSimulator.EditorTools
             }
         }
 
+        /// <summary>
+        /// Portales con anillos (KI-162): los 5 tienen <see cref="PortalDials"/> con tantos anillos como pide portals.json, cada anillo
+        /// con su MeshCollider (para apuntarlo) y la cantidad de símbolos correcta, y en reposo marcan su propio código. Un código
+        /// desconocido no gira nada. La apertura de rutas la cubre <c>HarnessPortalDials</c> (no se abre acá para no tocar el resto).
+        /// </summary>
+        private static void CheckPortalDials()
+        {
+            string[] ids = { "tower-study", "watchtower", "field-circle", "cave", "archive" };
+            int ok = 0;
+            string bad = null;
+            foreach (string id in ids)
+            {
+                Portal portal = Portal.Find(id);
+                PortalDials dials = portal != null ? portal.GetComponent<PortalDials>() : null;
+                if (dials == null) { bad ??= id + ": sin PortalDials"; continue; }
+                var layout = SpellSimulator.Casting.PortalDialMath.Layout(portal.Recipes.Identities);
+                if (dials.RingCount != layout.RingCount || layout.RingCount < 2) { bad ??= $"{id}: {dials.RingCount} anillos (pide {layout.RingCount})"; continue; }
+                bool rings = true;
+                for (int r = 0; r < dials.RingCount; r++)
+                {
+                    PortalRing ring = dials.Ring(r);
+                    if (ring == null || ring.Slots != layout.Slots(r).Length || ring.GetComponent<MeshCollider>() == null) { rings = false; break; }
+                }
+                if (!rings) { bad ??= id + ": un anillo sin collider o con otra cantidad de símbolos"; continue; }
+                var selected = new int[dials.RingCount];
+                dials.Selected(selected);
+                int match = SpellSimulator.Casting.PortalDialMath.Match(layout, selected, portal.Recipes.Identities);
+                if (match < 0 || portal.Recipes.Portals[match].Id != id) { bad ??= id + ": en reposo no marca su propio código"; continue; }
+                ok++;
+            }
+            Check(ok == ids.Length, $"portales con anillos: {ok}/{ids.Length} con anillos completos y su código en reposo{(bad != null ? " (" + bad + ")" : "")}");
+            PortalDials study = Portal.Find("tower-study")?.GetComponent<PortalDials>();
+            Check(study != null && !study.DialTo("no-existe"), "portales con anillos: un código desconocido no gira nada");
+        }
+
+        /// <summary>Brushbuddy (KI-160): si está encendido en PlayerPrefs, aparece con su rig cerca del jugador.</summary>
+        private static void CheckBrushbuddy()
+        {
+            if (PlayerPrefs.GetInt(SpellSimulator.World.Companion.BrushbuddySpawner.PrefKey, 1) == 0)
+            {
+                passed.Append("Brushbuddy apagado en PlayerPrefs (sin chequear); ");
+                return;
+            }
+            var buddy = SpellSimulator.World.Companion.BrushbuddySpawner.Current;
+            var player = SpellSimulator.Core.PlayerRegistry.Local;
+            float dist = buddy != null && player != null && player.Root != null ? Vector3.Distance(buddy.transform.position, player.Root.position) : -1f;
+            Check(buddy != null && buddy.GetComponentInChildren<Renderer>() != null && dist >= 0f && dist < 8f,
+                $"Brushbuddy: aparece con su malla cerca del jugador ({dist:F1} m)");
+        }
+
         private static void Checks()
         {
             CheckVrArms();
@@ -467,6 +517,8 @@ namespace SpellSimulator.EditorTools
                 bool floor = Physics.Raycast(arr + Vector3.up * 0.5f, Vector3.down, 1.5f, ~0, QueryTriggerInteraction.Ignore);
                 Check(inside && arrivalIn && floor, $"portal del Archivo: adentro de la rotonda ({Vector3.Distance(ap, center):F1} m), llegada hacia el centro y sobre piso ({floor})");
             }
+            CheckPortalDials();
+            CheckBrushbuddy();
 
             // --- Tutoriales nuevos, hojas livianas, barquito estable, muros de tierra y Wall Breaker.
             Check(GameObject.Find("Struct_EarthWorkshop") != null && GameObject.Find("Struct_WaterLab") != null && GameObject.Find("Slate_WaterLab") != null,

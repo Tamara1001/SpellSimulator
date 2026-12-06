@@ -85,7 +85,7 @@ Issues abiertos: **KI-160** (Brushbuddy) y **KI-162** (portales) en [KNOWN_ISSUE
 - que el viento lo levante y que aterrice derecho;
 - que huya del pasto en llamas;
 - el rendimiento en Quest;
-- un chequeo en `HarnessPlaySmoke`.
+- ~~un chequeo en `HarnessPlaySmoke`~~ (hecho 2026-12-06).
 
 Es solo local: no se sincroniza en red.
 
@@ -161,7 +161,7 @@ Constantes: `DialHole 1.02`, `DialBand 0.14` (0,12 compacto), `RingColors`, `Sta
 ### Falta (en este orden)
 1. **Probar a mano en PC:** apuntar a cada aro y comprobar rueda, clic y arrastre (que el sentido del arrastre se sienta natural); subir los escalones y cruzar sin saltar; leer los símbolos (≈10 cm).
 2. **Probar en Quest:** agarrar y arrastrar tipo calesita; si cuesta, revisar `PortalRing.PointerDeg` (usa la mano si está a <0,25 m del plano, si no el rayo).
-3. Agregar un chequeo de portales en `HarnessPlaySmoke`.
+3. ~~Agregar un chequeo de portales en `HarnessPlaySmoke`~~ (hecho 2026-12-06).
 4. **Texturas y materiales** de aros, aro fijo y pie: pedido anotado en [ARTE_REWORK_PLAN](ARTE_REWORK_PLAN.md) (sección E). No cambiar radios ni bandas ni sacar los `MeshCollider` de los aros.
 5. **«Ver el otro lado»** en el disco: una cámara en el portal destino que renderice a una `RenderTexture` mientras está abierto (ojo con el costo en Quest: una sola activa, resolución baja). La misma técnica sirve para el espejo.
 6. **Red:** el giro de los aros no se sincroniza (la apertura sí) y un cliente no puede abrir rutas (solo el host).

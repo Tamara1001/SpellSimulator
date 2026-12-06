@@ -23,6 +23,10 @@ Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qu
   (plaza, torre_pb, torre_p1, lago, piso_pb_cenital, piso_p1_rasante, escalera, escalera_cerca, exterior_lejos; comparar con `arte_a1_*_despues.png`).
 - EditMode 846/846, `HarnessPlaySmoke` PASS. Pendiente el ok de Tamara antes del contorno de tinta (a1c).
 
+## 2026-12-06 — Smoke: portales con anillos y Brushbuddy
+
+- `HarnessPlaySmoke`: chequeo de los 5 portales con anillos (cantidad de anillos y símbolos según `portals.json`, `MeshCollider` en cada aro, código propio en reposo, un código desconocido no gira) y del Brushbuddy (aparece con malla cerca del jugador). EditMode 846/846, smoke PASS. KI-160 y KI-162 actualizados.
+
 ## 2026-12-06 — Arte: luz «taller» en código y handoff
 
 - `MapBuilder`/`MapDetails`/`TowerBuilder`: sol cálido, ambiente lila, `_ShadowTint` violeta, highlights cálidos y luces de la torre más fuertes (se ve al regenerar el mapa; todavía no se regeneró).
