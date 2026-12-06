@@ -147,14 +147,21 @@ namespace SpellSimulator.EditorTools
 
             Vector3 original = camera.transform.position;
             Vector3 center = lake.Bounds.center;
+            var volume = Find("PostProcess")?.GetComponent<UnityEngine.Rendering.Volume>();
+            var originalProfile = volume != null && volume.HasInstantiatedProfile() ? volume.profile : volume?.sharedProfile;
             try
             {
+                camera.transform.position = new Vector3(center.x, lake.SurfaceY - 0.02f, center.z);
+                bool shallow = PcVisualComparison.SetProposal(true) && visuals.UnderwaterWeight > 0.6f && visuals.UnderwaterWeight < 1f;
                 camera.transform.position = new Vector3(center.x, lake.SurfaceY - 0.7f, center.z);
-                bool proposal = PcVisualComparison.SetProposal(true) && Mathf.Approximately(visuals.UnderwaterWeight, 1f);
-                bool old = PcVisualComparison.SetProposal(false) && Mathf.Approximately(visuals.UnderwaterWeight, 0f);
+                bool deep = PcVisualComparison.SetProposal(true) && Mathf.Approximately(visuals.UnderwaterWeight, 1f);
+                bool baseline = PcVisualComparison.SetProposal(false) && Mathf.Approximately(visuals.UnderwaterWeight, 0f)
+                    && volume != null && volume.profile != originalProfile;
                 camera.transform.position = new Vector3(center.x, lake.SurfaceY + 0.1f, center.z);
                 bool dry = PcVisualComparison.SetProposal(true) && Mathf.Approximately(visuals.UnderwaterWeight, 0f);
-                Check(proposal && old && dry, "visuales PC: tinte sumergido, base sin tinte y salida del agua");
+                var restored = volume != null && volume.HasInstantiatedProfile() ? volume.profile : volume?.sharedProfile;
+                Check(shallow && deep && baseline && dry && restored != null && restored == originalProfile,
+                    "visuales PC: tinte cerca de la superficie, salida del agua y recuperación del Volume editado");
             }
             finally
             {

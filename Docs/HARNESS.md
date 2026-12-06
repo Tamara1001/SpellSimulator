@@ -129,7 +129,7 @@ Juega los ejercicios de los carteles como lo haría una persona. Catálogo (data
 
 ## Comparar visuales de PC
 
-En Play, usar `SpellSimulator > Visuales PC > Base (Git)` o `Propuesta PC`. Pausar en la Game View ayuda a mantener la misma cámara, iluminación y partículas al capturar. La base usa el perfil global de Pradera y el paso de oclusión original. La propuesta aplica la oclusión al final de los opacos, superpone el perfil de PC y agrega el tinte cuando la cámara está sumergida. Al salir de Play se restaura la configuración del renderer.
+En Play, usar `SpellSimulator > Visuales PC > Base (Git)` o `Propuesta PC`. Pausar en la Game View ayuda a mantener la misma cámara, iluminación y partículas al capturar. La base usa la copia del perfil original de Git y su paso de oclusión. La propuesta usa el Volume que está asignado en Pradera, aplica oclusión a media resolución por eje después de los opacos y activa el tinte apenas se sumerge la cámara. Al salir de Play se restaura la configuración del renderer.
 
 ## Captura visual
 `SpellSimulator.EditorTools.HarnessCapture.Capture(ruta, posición, objetivo)` renderiza a PNG con una cámara temporal (la

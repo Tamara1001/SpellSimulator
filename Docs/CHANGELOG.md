@@ -5,6 +5,12 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-05 — Tinte al entrar al agua y Volume editable
+
+- El tinte subacuático ya se nota junto a la superficie y alcanza su intensidad plena a 30 cm. Conserva la exposición del Volume de la escena.
+- La propuesta usa el Volume editado en Pradera. La base de Git queda como perfil independiente del Editor y la regeneración del mapa conserva los ajustes existentes.
+- El SSAO de PC calcula la oclusión a media resolución por eje. En la prueba de render sincronizado a 900p, con 64 muestras por variante, la mediana de la torre bajó de 6,26 a 5,61 ms y la del lago de 5,21 a 4,77 ms. Falta reproducir los tirones durante el recorrido real.
+
 ## 2026-12-05 — Comparativa visual de PC
 
 - `SpellSimulator > Visuales PC` alterna entre la base de Git y la propuesta durante Play. La propuesta usa oclusión ambiental después de dibujar los opacos, tonemapping ACES y contraste 20.

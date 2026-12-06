@@ -69,7 +69,8 @@ SpellSimulator/
 
 ## Visuales de PC
 
-- `Scripts/Rendering/PcVisuals.cs` aplica el perfil `Resources/PcPostProcess.asset` y el tinte subacuático.
+- `Scripts/Rendering/PcVisuals.cs` aplica el tinte subacuático. Se sigue editando `Data/PostProcess.asset` desde el Volume de Pradera.
+- `Editor/PcVisualBaseline.asset` guarda el perfil de referencia del commit `beec929`.
 - `Editor/PcVisualComparison.cs` agrega el menú de comparación en Play.
 
 ## Dónde va cada cosa nueva

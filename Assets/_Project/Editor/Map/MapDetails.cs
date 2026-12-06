@@ -439,26 +439,33 @@ namespace SpellSimulator.EditorTools.Map
                 profile = ScriptableObject.CreateInstance<VolumeProfile>();
                 AssetDatabase.CreateAsset(profile, path);
             }
-            T Get<T>() where T : VolumeComponent
+            void AddDefault<T>(System.Action<T> apply) where T : VolumeComponent
             {
-                if (!profile.TryGet(out T c)) { c = profile.Add<T>(true); AssetDatabase.AddObjectToAsset(c, profile); }
-                c.active = true;
-                return c;
+                if (profile.Has<T>()) return;
+                var component = profile.Add<T>(true);
+                apply(component);
+                AssetDatabase.AddObjectToAsset(component, profile);
+                EditorUtility.SetDirty(profile);
             }
-            var bloom = Get<Bloom>();
-            bloom.threshold.Override(0.95f);
-            bloom.intensity.Override(0.6f);
-            bloom.scatter.Override(0.65f);
-            var tone = Get<Tonemapping>();
-            tone.mode.Override(TonemappingMode.Neutral);
-            var color = Get<ColorAdjustments>();
-            color.saturation.Override(12f);
-            color.contrast.Override(6f);
-            color.postExposure.Override(0.1f);
-            var vignette = Get<Vignette>();
-            vignette.intensity.Override(0.2f);
-            vignette.smoothness.Override(0.5f);
-            EditorUtility.SetDirty(profile);
+
+            AddDefault<Bloom>(bloom =>
+            {
+                bloom.threshold.Override(0.95f);
+                bloom.intensity.Override(0.6f);
+                bloom.scatter.Override(0.65f);
+            });
+            AddDefault<Tonemapping>(tone => tone.mode.Override(TonemappingMode.Neutral));
+            AddDefault<ColorAdjustments>(color =>
+            {
+                color.saturation.Override(12f);
+                color.contrast.Override(6f);
+                color.postExposure.Override(0.1f);
+            });
+            AddDefault<Vignette>(vignette =>
+            {
+                vignette.intensity.Override(0.2f);
+                vignette.smoothness.Override(0.5f);
+            });
 
             var go = GameObject.Find("PostProcess") ?? new GameObject("PostProcess");
             var volume = go.GetComponent<Volume>() ?? go.AddComponent<Volume>();
