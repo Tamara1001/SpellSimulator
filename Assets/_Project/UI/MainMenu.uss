@@ -98,15 +98,21 @@
 /* ------------------------------------------------------------ cabecera */
 
 .mm-head {
-    align-items: flex-start;
-    width: 440px;
+    flex-direction: row;
+    align-items: center;
+    width: 520px;
 }
 
 .mm-crest {
-    width: 92px;
-    height: 92px;
-    margin-bottom: 10px;
+    width: 96px;
+    height: 96px;
     margin-left: -6px;
+    margin-right: 18px;
+    flex-shrink: 0;
+}
+
+.mm-head-text {
+    align-items: flex-start;
 }
 
 .mm-crest-glow {
@@ -122,7 +128,7 @@
 .mm-crest-seal {
     position: absolute;
     left: 0; top: 0; right: 0; bottom: 0;
-    background-image: url("Sprites/seal.png");
+    background-image: url("Sprites/seal2.png");
     -unity-background-scale-mode: scale-to-fit;
 }
 
@@ -149,10 +155,10 @@
 }
 
 .mm-divider {
-    width: 420px;
-    height: 20px;
-    margin: 4px 0 8px 0;
-    background-image: url("Sprites/divider.png");
+    width: 300px;
+    height: 36px;
+    margin: 2px 0 0 0;
+    background-image: url("Sprites/divider1.png");
     -unity-background-scale-mode: scale-to-fit;
 }
 
@@ -167,13 +173,15 @@
 /* ------------------------------------------------------------ botones */
 
 .mm-buttons {
-    margin-top: 46px;
+    margin-top: 40px;
     width: 452px;
+    align-items: flex-start;   /* cada boton conserva su ancho: el hover lo estira hacia la derecha */
 }
 
 .mm-button {
     flex-direction: row;
     align-items: center;
+    width: 452px;
     height: 74px;
     margin: 0 0 12px 0;
     padding: 0 22px 0 14px;
@@ -185,9 +193,9 @@
     opacity: 1;
     translate: 0 0;
     scale: 1 1;
-    transition-property: opacity, translate, scale, -unity-background-image-tint-color;
-    transition-duration: 0.5s, 0.5s, 0.12s, 0.15s;
-    transition-timing-function: ease-out-cubic, ease-out-cubic, ease-out, linear;
+    transition-property: opacity, translate, scale, -unity-background-image-tint-color, width;
+    transition-duration: 0.5s, 0.5s, 0.12s, 0.15s, 0.16s;
+    transition-timing-function: ease-out-cubic, ease-out-cubic, ease-out, linear, ease-out-back;
 }
 
 .mm--enter .mm-button {
@@ -197,15 +205,22 @@
 
 /* Tras la entrada: transiciones cortas para que el hover y el foco respondan rapido. */
 .mm--ready .mm-button {
-    transition-duration: 0.14s, 0.14s, 0.08s, 0.1s;
+    transition-duration: 0.14s, 0.14s, 0.08s, 0.1s, 0.16s;
 }
 
+/* Seleccionado: no se corre; se estira hacia la derecha con el borde izquierdo (y su icono) fijo. */
 .mm-button:hover,
 .mm-button:focus,
 .mm-button--hover,
 .vr-hover.mm-button {
-    translate: 12px 0;
+    width: 482px;
     -unity-background-image-tint-color: rgb(255, 240, 210);
+}
+
+.mm-button--quiet:hover,
+.mm-button--quiet:focus,
+.vr-hover.mm-button--quiet {
+    width: 476px;
 }
 
 .mm-button:active {
@@ -221,12 +236,81 @@
     width: 30px;
     height: 30px;
     margin-right: 16px;
-    background-image: url("Sprites/gem.png");
+    background-image: url("Sprites/gem1.png");
     -unity-background-scale-mode: scale-to-fit;
     opacity: 0.55;
     scale: 0.85 0.85;
     transition-property: opacity, scale;
     transition-duration: 0.15s, 0.15s;
+}
+
+/* Al presionar (mouse o Enter) la gema se enciende. */
+.mm-button--pressed .mm-gem {
+    background-image: url("Sprites/gem1_active.png");
+    opacity: 1;
+    scale: 1.25 1.25;
+}
+
+/* ------------------------------------------------------------ selector (flechita dorada) */
+
+.mm-selector {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 30px;
+    height: 30px;
+    background-image: url("Sprites/selector.png");
+    -unity-background-scale-mode: scale-to-fit;
+    -unity-background-image-tint-color: rgb(232, 214, 182);
+    opacity: 0;
+    scale: 1 1;
+    transition-property: opacity, scale, -unity-background-image-tint-color;
+    transition-duration: 0.12s, 0.12s, 0.12s;
+}
+
+.mm-selector--pressed {
+    scale: 1.25 1.25;
+    -unity-background-image-tint-color: rgb(255, 255, 255);
+}
+
+/* ------------------------------------------------------------ logo (derecha, sobre el mapa) */
+
+.mm-logo {
+    position: absolute;
+    left: 680px;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    align-items: center;
+    justify-content: center;
+    opacity: 1;
+    transition-property: opacity, scale;
+    transition-duration: 1.1s, 1.1s;
+    transition-timing-function: ease-out-cubic, ease-out-cubic;
+    scale: 1 1;
+}
+
+.mm--enter .mm-logo {
+    opacity: 0;
+    scale: 0.94 0.94;
+}
+
+.mm-logo-art {
+    width: 860px;
+    height: 671px;   /* proporcion de las imagenes del logo (935 x 730) */
+}
+
+.mm-logo-layer {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    -unity-background-scale-mode: scale-to-fit;
+}
+
+.mm-logo-title {
+    background-image: url("Sprites/Logo/logo_title.png");
 }
 
 .mm-button:hover .mm-gem,

@@ -403,7 +403,9 @@ MonoBehaviour:
     maxDistance: 30
   - id: music
     clips:
-    - {fileID: 8300000, guid: c3d961b5c3bbaf44a803435df6260304, type: 3}
+    - {fileID: 8300000, guid: 276a702b55a60334d8d46f848a36617e, type: 3}
+    - {fileID: 8300000, guid: 3d94faee04b59894bad999f2dabe110d, type: 3}
+    - {fileID: 8300000, guid: 483f8327a1b92c043b1cad7d2ce01601, type: 3}
     category: 2
     volume: 0.5
     pitch: {x: 1, y: 1}

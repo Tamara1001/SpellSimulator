@@ -33,6 +33,14 @@ namespace SpellSimulator.Audio
         private float nextBird;
         private Transform listener;
 
+        // Musica en lista (MusicPlaylist): dos fuentes que se pasan la posta con un fundido corto.
+        [SerializeField, Tooltip("Segundos de fundido entre un tema y el siguiente.")]
+        private float musicCrossfade = 2.5f;
+        private readonly AudioSource[] musicDeck = new AudioSource[2];
+        private SoundCue musicPlaylistCue;
+        private int musicActive, musicIndex = -1;
+        private float musicFade = -1f;
+
         public AudioLibrary Library => library;
 
         private void Awake()
@@ -64,6 +72,74 @@ namespace SpellSimulator.Audio
         {
             RefreshBackground(musicSource, musicCue);
             RefreshBackground(windSource, windCue);
+            if (musicPlaylistCue != null && musicFade < 0f && musicDeck[musicActive] != null)
+                musicDeck[musicActive].volume = MusicVolume();
+        }
+
+        private float MusicVolume() => musicPlaylistCue.volume * VolumeOf(musicPlaylistCue.category);
+
+        /// <summary>
+        /// Con dos o mas clips en el cue de musica: el primero suena una vez (intro) y despues los demas se alternan en
+        /// bucle (MusicPlaylist). Sigue sonando igual en el menu y en el juego (misma escena).
+        /// </summary>
+        private bool StartPlaylist()
+        {
+            var cue = library != null ? library.Get(musicCue) : null;
+            if (cue == null || cue.clips == null || cue.clips.Length < 2) return false;
+            musicPlaylistCue = cue;
+            for (int i = 0; i < musicDeck.Length; i++)
+            {
+                var go = new GameObject($"Music_{i}");
+                go.transform.SetParent(transform, false);
+                var source = go.AddComponent<AudioSource>();
+                Configure(source, cue, 1f);
+                source.pitch = 1f;
+                source.loop = false;
+                source.playOnAwake = false;
+                musicDeck[i] = source;
+            }
+            musicIndex = MusicPlaylist.Next(-1, cue.clips.Length);
+            musicActive = 0;
+            var first = musicDeck[0];
+            first.clip = cue.clips[musicIndex];
+            first.volume = MusicVolume();
+            first.Play();
+            return true;
+        }
+
+        /// <summary>Pasa al tema siguiente un poco antes de que termine el actual, con fundido cruzado. Sin GC.</summary>
+        private void TickPlaylist()
+        {
+            if (musicPlaylistCue == null) return;
+            AudioSource current = musicDeck[musicActive];
+            if (current == null) return;
+            if (musicFade >= 0f)
+            {
+                musicFade += Time.unscaledDeltaTime / Mathf.Max(0.01f, musicCrossfade);
+                float t = Mathf.Clamp01(musicFade);
+                float v = MusicVolume();
+                AudioSource previous = musicDeck[1 - musicActive];
+                current.volume = v * t;
+                if (previous != null) previous.volume = v * (1f - t);
+                if (t >= 1f)
+                {
+                    musicFade = -1f;
+                    if (previous != null) previous.Stop();
+                }
+                return;
+            }
+            AudioClip clip = current.clip;
+            if (clip == null) return;
+            float remaining = clip.length - current.time;
+            if (current.isPlaying && remaining > musicCrossfade) return;
+            // Toca el siguiente: entra en la otra fuente y se cruzan los volumenes.
+            musicIndex = MusicPlaylist.Next(musicIndex, musicPlaylistCue.clips.Length);
+            musicActive = 1 - musicActive;
+            AudioSource next = musicDeck[musicActive];
+            next.clip = musicPlaylistCue.clips[musicIndex];
+            next.volume = 0f;
+            next.Play();
+            musicFade = 0f;
         }
 
         private void RefreshBackground(AudioSource source, string id)
@@ -74,12 +150,13 @@ namespace SpellSimulator.Audio
 
         private void Start()
         {
-            musicSource = Background(musicCue);
+            if (!StartPlaylist()) musicSource = Background(musicCue);
             windSource = Background(windCue);
         }
 
         private void Update()
         {
+            TickPlaylist();
             if (listener == null)
             {
                 var l = FindAnyObjectByType<AudioListener>();
