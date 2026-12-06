@@ -113,6 +113,25 @@ namespace SpellSimulator.Player
             return (input.VrGripDownLeft && Resolve(false, out _, out _)) || (input.VrGripDownRight && Resolve(true, out _, out _));
         }
 
+        /// <summary>[VR manos] True si un Agarre de esa mano haria algo en el cinturon.</summary>
+        public bool CanGrab(bool right) => input != null && Resolve(right, out _, out _);
+
+        /// <summary>[VR manos] La yema del indice toca un frasco (del cinturon o sostenido con la otra mano): gasta un uso.</summary>
+        public bool TryDipFinger(bool right, Vector3 tip, out InkKind kind)
+        {
+            kind = default;
+            if (root == null || !root.gameObject.activeSelf || !placed || inkSupply == null || Time.unscaledTime < nextDipAt) return false;
+            const float r2 = DipRadius * DipRadius;
+            Vector3 mouth = Vector3.up * FlaskHalfHeight;
+            int found = -1;
+            if (flaskHand >= 0 && flaskHand != (right ? 1 : 0) && (tip - flaskProp.position - mouth).sqrMagnitude <= r2) found = (int)flaskKind;
+            for (int k = 0; k < InkKinds && found < 0; k++)
+                if (slotUsable[InkBase + k] && (tip - slotWorld[InkBase + k] - mouth).sqrMagnitude <= r2) found = k;
+            if (found < 0) return false;
+            nextDipAt = Time.unscaledTime + DipCooldown;
+            return inkSupply.Cartridges.SetActive((InkKind)found) && inkSupply.Cartridges.TryUse(out kind);
+        }
+
         // ---------------------------------------------------------------- armado
 
         private void Build()

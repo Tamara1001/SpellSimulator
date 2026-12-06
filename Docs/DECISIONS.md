@@ -5,6 +5,10 @@ tags: [doc, adr]
 
 Formato corto: contexto → decisión → consecuencias. Numeración incremental, nunca reutilizar.
 
+## ADR-040 — Manos como «mandos virtuales»
+
+**2026-12-05.** Sin mandos, `VrHandInput` escribe en los transforms de los controles una pose sacada de la mano y llena las mismas entradas de VR de `PlayerInputReader`. Así cinturón, muñeca, herramientas y lanzamiento no se duplican. El modo se elige solo según qué se rastrea (`PlatformDetector.HandsActive`). Locomoción: joystick virtual con el pellizco del dedo mayor. Gestos y fases: [MANOS_QUEST_PLAN](MANOS_QUEST_PLAN.md).
+
 ## ADR-039 — Brazos VR con contacto visual por dedo
 
 **2026-12-02.** OpenXR rastrea el visor y los mandos. El modelo estima los hombros desde el visor y coloca los codos entre esos hombros y las muñecas. Las manos usan las poses del FBX y consultan la geometría del objeto sostenido por dedo. Los brazos no aplican fuerzas, por lo que soltar, lanzar y flotar siguen a cargo del interactor y del movedor. Los objetos a distancia usan una pose fija y el seguimiento visual se calibra en Quest (KI-157).

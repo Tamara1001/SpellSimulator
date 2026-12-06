@@ -12,6 +12,13 @@ Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qu
 - Botones: en hover/foco se estiran hacia la derecha (el borde izquierdo y la gema quedan fijos) en vez de correrse; gema `gem1`, que se enciende al presionar (`gem1_active`). Flechita dorada (`selector`) a la derecha del botón con foco: rebota suave, se desliza al cambiar de botón y al presionar brilla y se aprieta contra el botón.
 - Música (`AudioDirector` + `MusicPlaylist`, testeada): el cue `music` tiene los 3 OST del equipo (`Audio/Music`, streaming Vorbis); la OST 1 suena una vez al arrancar y después la 2 y la 3 se alternan en bucle con fundido de 2,5 s, igual en el menú y en el juego. EditMode 748/748.
 
+## 2026-12-05 — VR: manos del Quest sin mandos (prototipo)
+
+- Al dejar los mandos, el juego pasa solo a manos rastreadas (XR Hands). Pellizco = gatillo (sobre un objeto al alcance: agarrar), puño = agarre, pellizco con el dedo mayor y arrastrar = joystick virtual (izq. caminar; der. girar, saltar, agacharse), palma izquierda a la cara + pellizco = menú.
+- Botones nuevos bajo la barra de la muñeca (deshacer, soltar, goma, grimorio, ayuda, altura, limpiar dedo, reiniciar) y **tinta en el índice**: se carga en un tintero, un frasco o la muñeca y pinta sobre los lienzos. Las plumas siguen dando otros grosores.
+- `HandGestureMath` (puro, con tests), `VrHandInput` (escribe un «mando virtual» en los transforms de los controles), `VrHandSkeleton`, `VrFingerInk`, `VrHandButtons`, `PlayerInputReader.Hands`. Asmdef: referencia a `Unity.XR.Hands`.
+- EditMode 794/794 y smoke de Play PASS. **Sin probar en visor** (KI-159). Docs: MANOS_QUEST_PLAN, GAME_DESIGN, DECISIONS (ADR-040), KNOWN_ISSUES.
+
 ## 2026-12-05 — Integración de las ramas Lucio (arte) y vr-brazos (brazos VR)
 
 - Merge de ambas ramas en `main`. `Pradera.unity` chocaba: quedó la de main y se regeneró con `MapBuilder.Build` sobre el código ya integrado. El cambio de `MapOverrides.json` que dejó el build en modo batch (rect del Canvas a 640×480) se descartó.

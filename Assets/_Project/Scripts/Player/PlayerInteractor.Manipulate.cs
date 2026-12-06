@@ -87,7 +87,7 @@ namespace SpellSimulator.Player
             if (vr)
             {
                 Transform hand = vrHand;
-                Vector3 dir = Quaternion.AngleAxis(vrRayPitchOffset, hand.right) * hand.forward;
+                Vector3 dir = VrPointerRay(rayRight).direction;
                 // Giro de la muñeca: angulo de "la derecha" del controlador alrededor del rayo, medido contra la horizontal.
                 float roll = 0f;
                 Vector3 reference = Vector3.Cross(Vector3.up, dir);

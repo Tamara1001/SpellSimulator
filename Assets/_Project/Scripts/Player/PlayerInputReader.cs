@@ -8,7 +8,7 @@ namespace SpellSimulator.Player
     /// Esto evita tener que configurar el .inputactions a mano por ahora, 
     /// y facilita la integracion para VR mas adelante.
     /// </summary>
-    public class PlayerInputReader : MonoBehaviour
+    public partial class PlayerInputReader : MonoBehaviour
     {
         public Vector2 MoveValue { get; private set; }
         public Vector2 LookValue { get; private set; }
@@ -459,6 +459,9 @@ namespace SpellSimulator.Player
         /// </summary>
         private void ReadVr()
         {
+            VrMenuGesture = false;
+            if (PlatformDetector.HandsActive && Hands != null) { ReadVrHands(); return; }
+            handCommands = 0;
             VrGripDownLeft = gripLeftAction.WasPressedThisFrame();
             VrGripDownRight = gripRightAction.WasPressedThisFrame();
             VrGripUpLeft = gripLeftAction.WasReleasedThisFrame();
@@ -535,25 +538,7 @@ namespace SpellSimulator.Player
                 bDownAt = -1f;
             }
 
-            VrFlickX = 0;
-            VrWidthDelta = 0;
-            Vector2 stick = stickRightAction.ReadValue<Vector2>();
-            VrStickRight = stick;
-            float mag = stick.magnitude;
-            if (!stickArmed) { if (mag < VrFlickOff) stickArmed = true; }
-            else if (mag > VrFlickOn)
-            {
-                stickArmed = false;
-                if (Mathf.Abs(stick.x) > Mathf.Abs(stick.y)) VrFlickX = stick.x > 0f ? 1 : -1;
-                else if (Gate == InputGate.Full)
-                {
-                    // Abajo: agacharse / levantarse. Arriba: levantarse, o (de pie) siguiente tamaño de la goma.
-                    if (stick.y < 0f) { if (!VrStickVerticalBusy) SetVrCrouch(!vrCrouchLatched); }
-                    else if (vrCrouchLatched) { if (!VrStickVerticalBusy) SetVrCrouch(false); }
-                    else VrWidthDelta = 1;
-                }
-            }
-            if (vrCrouchLatched) IsCrouching = true;
+            ReadVrStick(stickRightAction.ReadValue<Vector2>(), false);
         }
 
         /// <summary>[VR] Boton de menu del control izquierdo por la API XR clasica (sin allocations). False sin visor.</summary>

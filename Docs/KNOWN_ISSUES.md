@@ -8,6 +8,9 @@ Al resolver uno, no lo borres: marcalo resuelto y explicá cómo.
 
 ## Abiertos
 
+### KI-159
+🟠 `abierto` — **Manos del Quest (prototipo 2026-12-05) sin probar en visor.** Verificar: cambio automático mandos↔manos (supone que con manos los mandos figuran como no rastreados; ver el log `[VrHandInput]`), umbrales de pellizco y puño, orientación de lo agarrado, joystick virtual, reconocimiento de sellos pintados con el dedo y tirar. Limitaciones: las manos se ven como huesos simples (los brazos modelados se ocultan), no hay vibración, el cartel de la HUD sigue nombrando botones de mando, y el trazo del dedo no se verificó en red.
+
 ### KI-157
 🟡 `abierto` — **Calibración de brazos VR pendiente en Quest.** Revisar el desplazamiento entre muñeca y mando, la estimación del hombro al mirar de costado y el contacto de los dedos con lápices, lienzos finos y objetos irregulares. Las mallas no convexas o desactivadas se aproximan por su caja local. La pose depende del punto de sujeción de cada objeto.
 

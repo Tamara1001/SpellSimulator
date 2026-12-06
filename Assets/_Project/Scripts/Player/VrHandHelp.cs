@@ -41,6 +41,8 @@ namespace SpellSimulator.Player
         private void LateUpdate()
         {
             if (interactor == null || input == null || !PlatformDetector.IsVR) return;
+            // Con manos, la palma derecha hacia la cara es el gesto del sistema del Quest: sin tarjeta.
+            if (PlatformDetector.HandsActive) { Hide(); return; }
             Camera head = Camera.main;
             if (head == null) return;
             float dt = Time.unscaledDeltaTime;

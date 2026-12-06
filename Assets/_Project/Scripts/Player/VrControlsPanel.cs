@@ -49,6 +49,16 @@ namespace SpellSimulator.Player
         private float closeAt;
         private float openAt;
         private bool autoShown;
+        private bool builtForHands;
+
+        private const string HandsText =
+            "<b>Pellizco</b> (índice y pulgar): usar, apretar botones; sobre un objeto, agarrarlo\n" +
+            "<b>Puño</b>: agarrar (cerrar rápido = queda pegado). Abrir moviendo = lanzar\n" +
+            "<b>Pellizco con el dedo mayor y arrastrar</b>: izquierda = caminar; derecha = girar (lados),\n" +
+            "     saltar (arriba), agacharse (abajo)\n" +
+            "<b>Palma izquierda hacia la cara</b>: barra de objetos y botones · + pellizco = menú\n" +
+            "<b>Tinta en el dedo</b>: mojá el índice en un tintero o frasco, o tocá una tinta en la muñeca,\n" +
+            "     y pintá apoyándolo en un lienzo. Las plumas se agarran para otros grosores";
 
         public void Init(PlayerInputReader reader)
         {
@@ -83,6 +93,7 @@ namespace SpellSimulator.Player
         {
             Camera head = Camera.main;
             if (head == null) return;
+            if (card != null && builtForHands != PlatformDetector.HandsActive) { card.Destroy(); card = null; }
             if (card == null) Build();
             if (card == null) return;
             Vector3 flat = head.transform.forward; flat.y = 0f;
@@ -107,6 +118,13 @@ namespace SpellSimulator.Player
         {
             card = VrCard.Create(FindFirstObjectByType<UIDocument>(), "VrControlsPanel", PixelWidth, PixelHeight, PanelWidth);
             if (card == null) return;
+            builtForHands = PlatformDetector.HandsActive;
+            if (builtForHands)
+            {
+                card.AddTitle("Controles con las manos");
+                card.Card.Add(Text(HandsText, "vrcard-column"));
+                return;
+            }
             card.AddTitle(Title);
             var columns = new VisualElement();
             columns.AddToClassList("vrcard-columns");

@@ -85,6 +85,31 @@ namespace SpellSimulator.Player
             vrBelt = gameObject.AddComponent<VrInventoryBelt>();
             vrBelt.Init(this, inputReader, inkSupply);
             gameObject.AddComponent<VrWristHotbar>().Init(this, inputReader, inkSupply);
+            // Sin mandos: manos rastreadas (se activa solo al dejar los mandos).
+            vrHands = gameObject.AddComponent<VrHandInput>();
+            vrHands.Init(this, inputReader, vrLeftController, vrRightController);
+        }
+
+        private VrHandInput vrHands;
+
+        /// <summary>[VR manos] True si un agarre de esa mano le tocaria al cinturon.</summary>
+        internal bool VrBeltCanGrab(bool right) => vrBelt != null && vrBelt.CanGrab(right);
+
+        /// <summary>[VR manos] La yema toca un frasco de tinta del cinturon: gasta un uso y devuelve la clase.</summary>
+        internal bool VrBeltDipFinger(bool right, Vector3 tip, out Core.InkKind kind)
+        {
+            kind = default;
+            return vrBelt != null && vrBelt.TryDipFinger(right, tip, out kind);
+        }
+
+        /// <summary>[VR manos] Yema del indice de esa mano.</summary>
+        internal Vector3 VrIndexTip(bool right) => vrHands != null ? vrHands.Get(right).IndexTip : Vector3.zero;
+
+        /// <summary>[VR manos] Gasta un cartucho de esa clase y carga con el el indice de esa mano.</summary>
+        internal void VrLoadFinger(bool right, Core.InkKind kind)
+        {
+            if (vrHands == null || inkSupply == null) return;
+            if (inkSupply.Cartridges.SetActive(kind) && inkSupply.Cartridges.TryUse(out Core.InkKind used)) vrHands.FingerInk.Load(right, used);
         }
 
         private VrInventoryBelt vrBelt;
@@ -162,6 +187,7 @@ namespace SpellSimulator.Player
         /// <summary>[VR] Rayo de apuntado de una mano (el mismo que se usa para agarrar y apretar botones).</summary>
         public Ray VrPointerRay(bool right)
         {
+            if (PlatformDetector.HandsActive && vrHands != null) return vrHands.AimRay(right);
             Transform hand = VrController(right);
             if (hand == null) return new Ray(cameraTransform.position, cameraTransform.forward);
             return new Ray(hand.position, Quaternion.AngleAxis(vrRayPitchOffset, hand.right) * hand.forward);
@@ -255,9 +281,8 @@ namespace SpellSimulator.Player
         /// <summary>Hacia donde sale lo que se arroja con B: el rayo de la mano principal.</summary>
         private Vector3 VrMainAim()
         {
-            Transform hand = VrController(vrMainRight);
-            if (hand == null) return cameraTransform.forward;
-            return Quaternion.AngleAxis(vrRayPitchOffset, hand.right) * hand.forward;
+            if (VrController(vrMainRight) == null) return cameraTransform.forward;
+            return VrPointerRay(vrMainRight).direction;
         }
 
         /// <summary>Elige la mano de lo que se agarra: la que agarro, o la otra si esa lleva la herramienta. Devuelve el controlador.</summary>

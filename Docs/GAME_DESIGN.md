@@ -232,6 +232,8 @@ En VR se ven siempre los dos rayos; interactúa el de la última mano que apret�
 
 En VR el rayo sale de la última mano que apretó grip o gatillo. Se ven los brazos y las manos. Al sostener un objeto cercano, cada dedo se cierra según el contacto con el objeto. Si el objeto se mueve a distancia, la mano adopta una pose de agarre. Al soltar, los dedos vuelven a abrirse cuando se libera el grip.
 
+**Manos sin mandos (Quest).** Se activa solo al dejar los mandos. Pellizco índice-pulgar = gatillo (sobre un objeto al alcance, agarrar); puño = agarre; abrir moviendo = arrojar. Pellizco con el dedo mayor y arrastrar = joystick: izquierda camina; derecha gira (costados), salta (arriba) y agacha (abajo). Palma izquierda hacia la cara: barra de objetos y botones (deshacer, soltar, goma, grimorio, ayuda, altura, limpiar dedo, reiniciar manteniendo); + pellizco = menú. Tinta en el índice: se moja en un tintero o frasco, o se toca una tinta en la muñeca con la mano libre, y pinta al apoyarlo en un lienzo; las plumas se agarran para otros grosores.
+
 **Inventario:** la mano principal (derecha por defecto; se cambia en Opciones) tiene 3 slots (lápiz, goma, estampas, tinta...) y la
 secundaria uno solo: lo que se agarra con E (lienzo, caja, el grimorio) y se arrastra por el mundo, siempre visible en la barra.
 Con un lienzo agarrado se puede rotar, dar vuelta, dibujar sobre él y fijarlo a la pantalla (V).

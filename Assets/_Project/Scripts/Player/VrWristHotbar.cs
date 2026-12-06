@@ -57,6 +57,7 @@ namespace SpellSimulator.Player
         private int cellCount;
         private bool dirty = true;
         private bool shown;
+        private bool builtForHands;
         private Vector3 position;
         private int hoverCell = -1, touchedCell = -1;
 
@@ -111,10 +112,20 @@ namespace SpellSimulator.Player
             }
 
             // Leyenda corta (mismos textos que el cartel de controles y GAME_DESIGN).
-            card.AddHint(new HudText.Hint("Tocar", "elegir (o apuntar + Gatillo)"));
-            card.AddHint(new HudText.Hint("Agarre", "en la cintura: sacar / guardar"));
-            card.AddHint(new HudText.Hint("Tinta", "frasco del cinturón: mojá la pluma"));
-            card.AddHint(new HudText.Hint("Y", "grimorio (mantener: reiniciar)"));
+            builtForHands = PlatformDetector.HandsActive;
+            if (builtForHands)
+            {
+                card.AddHint(new HudText.Hint("Tocar", "elegir con el índice derecho"));
+                card.AddHint(new HudText.Hint("Puño", "en la cintura: sacar / guardar"));
+                card.AddHint(new HudText.Hint("Tinta", "con la mano libre: carga el índice"));
+            }
+            else
+            {
+                card.AddHint(new HudText.Hint("Tocar", "elegir (o apuntar + Gatillo)"));
+                card.AddHint(new HudText.Hint("Agarre", "en la cintura: sacar / guardar"));
+                card.AddHint(new HudText.Hint("Tinta", "frasco del cinturón: mojá la pluma"));
+                card.AddHint(new HudText.Hint("Y", "grimorio (mantener: reiniciar)"));
+            }
             return true;
         }
 
@@ -235,6 +246,8 @@ namespace SpellSimulator.Player
             Camera cam = Camera.main;
             Transform wrist = interactor.VrHandTransform(false);
             if (cam == null || wrist == null) { SetShown(false); return; }
+            // La leyenda depende de la fuente de entrada.
+            if (card != null && builtForHands != PlatformDetector.HandsActive) { SetShown(false); card.Destroy(); card = null; }
             Transform head = cam.transform;
 
             Vector3 to = wrist.position - head.position;
@@ -290,7 +303,7 @@ namespace SpellSimulator.Player
             Ray ray = interactor.VrPointerRay(true);
             Transform quad = card.Transform;
             int cell = -1;
-            Vector3 tip = quad.InverseTransformPoint(ray.origin + ray.direction * FingerReach);
+            Vector3 tip = quad.InverseTransformPoint(PlatformDetector.HandsActive ? interactor.VrIndexTip(true) : ray.origin + ray.direction * FingerReach);
             bool touching = VrWristMath.IsTouching(tip);
             if (touching) cell = VrWristMath.CellAt(VrWristMath.LocalToPixel(tip), cellCount);
             else
@@ -345,6 +358,7 @@ namespace SpellSimulator.Player
                     if (inkSupply != null) inkSupply.Cartridges.SetActive(kind);
                     if (interactor.MainItem != null && interactor.MainItem.GetComponent<IInkUser>() is IInkUser user && user.UsesInk)
                         interactor.TryReloadFromCartridge();
+                    else if (PlatformDetector.HandsActive && !interactor.IsHandOccupied(true)) interactor.VrLoadFinger(true, kind);
                     else Hud.Notify("inkinfo", "Tinta activa: " + InkKindInfo.DisplayName(kind), 2f);
                     break;
                 case CellKind.Book:
