@@ -8,7 +8,7 @@ Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qu
 ## 2026-12-06 — Referencias de Witch Hat Atelier para modelar
 
 - Busqué modelos ya hechos de la serie. Casi todo son STL de impresión, pagos o con licencia restringida, así que se modela todo en Blender salvo muebles genéricos CC0.
-- Láminas propias para 7 props (baldosa con sello, farol de papel, gusano pincel, pluma-varita, libro ilustrado, portal ventana, espejo) en `Docs/Referencias/WHA/`, generadas con `laminas.py`. Sin código ni escena tocados.
+- Láminas para 7 props basadas en imágenes de la serie (Glowstone Path, Floatglow Lamp, Brushbuddy, pluma de Coco, varita de tinta y libro, Windowway; el espejo es diseño propio) en `Docs/Referencias/WHA/`, generadas con `laminas.py`. Sin código ni escena tocados.
 
 ## 2026-12-05 — VR: manos del Quest sin mandos (prototipo)
 
