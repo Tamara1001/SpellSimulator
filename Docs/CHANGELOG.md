@@ -5,6 +5,11 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-06 — Referencias de Witch Hat Atelier para modelar
+
+- Busqué modelos ya hechos de la serie. Casi todo son STL de impresión, pagos o con licencia restringida, así que se modela todo en Blender salvo muebles genéricos CC0.
+- Láminas propias para 7 props (baldosa con sello, farol de papel, gusano pincel, pluma-varita, libro ilustrado, portal ventana, espejo) en `Docs/Referencias/WHA/`, generadas con `laminas.py`. Sin código ni escena tocados.
+
 ## 2026-12-05 — VR: manos del Quest sin mandos (prototipo)
 
 - Al dejar los mandos, el juego pasa solo a manos rastreadas (XR Hands). Pellizco = gatillo (sobre un objeto al alcance: agarrar), puño = agarre, pellizco con el dedo mayor y arrastrar = joystick virtual (izq. caminar; der. girar, saltar, agacharse), palma izquierda a la cara + pellizco = menú.
