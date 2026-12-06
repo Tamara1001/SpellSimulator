@@ -4,6 +4,7 @@
 # Salidas:
 #   Tools/Blender/WHA/wha_props.blend           fuente editable
 #   Assets/_Project/Art/Models/WHA/*.fbx        modelos para Unity
+#   Assets/_Project/Resources/WHA/WHA_Brushbuddy.fbx  mascota riggeada (la carga BrushbuddySpawner)
 #   Docs/Referencias/WHA/render/*.png           vistas para revisar
 import bpy, bmesh, math, os, random, sys
 from mathutils import Vector
@@ -313,51 +314,122 @@ smooth(pen, 35)
 set_origin(pen, (X(100), 0, 0))  # pivot en la punta del plumín, como Pen
 EXPORTS.append((pen, "WHA_CocoPen"))
 
-# ================================================================ 4. BRUSHBUDDY
+# ================================================================ 4. BRUSHBUDDY (riggeado)
+# Un solo tubo largo apoyado en el piso, con 4 patitas. Mira hacia -Y (en Unity, +Z).
+# Esqueleto: Spine_0 (cola) ... Spine_6 y Head (punta delantera), una pata por hueso.
+# El movimiento (gatear, levantar la cabeza, huir, volar) lo hace BrushbuddyRig en Unity.
 new_collection("Brushbuddy")
-def tube(name, pts, kind='NURBS'):
-    cd = bpy.data.curves.new(name, 'CURVE')
-    cd.dimensions = '3D'; cd.bevel_depth = 1.0; cd.bevel_resolution = 4; cd.resolution_u = 8; cd.use_fill_caps = True
-    sp = cd.splines.new(kind)
-    sp.points.add(len(pts) - 1)
-    for i, (x, y, z, r) in enumerate(pts):
-        sp.points[i].co = (x, y, z, 1); sp.points[i].radius = r
-    if kind == 'NURBS':
-        sp.order_u = 3; sp.use_endpoint_u = True
-    ob = bpy.data.objects.new(name, cd); bpy.context.collection.objects.link(ob)
-    bpy.ops.object.select_all(action='DESELECT'); ob.select_set(True); bpy.context.view_layer.objects.active = ob
-    bpy.ops.object.convert(target='MESH')
-    return setmat(last(), M["cream"])
-HEAD_Z = 0.15
-bb = [tube("BuddyColumn", [(0, 0, 0.035, 0.040), (0, 0, 0.09, 0.037), (0, 0, HEAD_Z, 0.034)], 'POLY')]
-bb.append(tube("BuddyTail", [(0, -0.005, 0.032, 0.036), (-0.055, -0.04, 0.029, 0.031), (-0.06, -0.11, 0.026, 0.027),
-                             (0.0, -0.145, 0.023, 0.024), (0.085, -0.115, 0.021, 0.021), (0.115, -0.045, 0.019, 0.018), (0.112, 0.01, 0.018, 0.016)]))
-bb.append(sphere(0.034, (0, 0, HEAD_Z), seg=16, rings=10, m=M["cream"], scale=(1, 1, 1.15)))   # cúpula de la cabeza
-bb.append(sphere(0.040, (0, 0, 0.035), seg=16, rings=10, m=M["cream"]))                    # base redondeada
-bb.append(sphere(0.016, (0.112, 0.01, 0.018), seg=12, rings=8, m=M["cream"]))              # punta de la cola
+B_LEN, B_R, B_Z = 0.34, 0.036, 0.040        # largo, radio, altura del eje
+NSEG, NSIDE = 28, 14
+CHAIN = ["Spine_0", "Spine_1", "Spine_2", "Spine_3", "Spine_4", "Spine_5", "Spine_6", "Head"]
+y_tail, y_head = B_LEN / 2, -B_LEN / 2
+
+def b_radius(f):
+    """f: 0 en la cola, 1 en la cabeza. Un poco más grueso adelante."""
+    return B_R * (0.86 + 0.14 * f)
+
+bm = bmesh.new()
+rings = []
+for i in range(NSEG + 1):
+    f = i / NSEG
+    y = y_tail + (y_head - y_tail) * f
+    r = b_radius(f)
+    rings.append([bm.verts.new((r * math.cos(2 * math.pi * k / NSIDE), y, B_Z + r * math.sin(2 * math.pi * k / NSIDE))) for k in range(NSIDE)])
+for a, b in zip(rings, rings[1:]):
+    for k in range(NSIDE):
+        bm.faces.new((a[k], a[(k + 1) % NSIDE], b[(k + 1) % NSIDE], b[k]))
+def cap(ring, yc, r, sign, steps=4):
+    prev = ring
+    for s_ in range(1, steps + 1):
+        ang = s_ * (math.pi / 2) / steps
+        rr, dy = r * math.cos(ang), r * math.sin(ang) * sign
+        if s_ == steps:
+            tip = bm.verts.new((0, yc + dy, B_Z))
+            for k in range(NSIDE):
+                f = (prev[k], prev[(k + 1) % NSIDE], tip)
+                bm.faces.new(f if sign < 0 else tuple(reversed(f)))
+        else:
+            cur = [bm.verts.new((rr * math.cos(2 * math.pi * k / NSIDE), yc + dy, B_Z + rr * math.sin(2 * math.pi * k / NSIDE))) for k in range(NSIDE)]
+            for k in range(NSIDE):
+                f = (prev[k], prev[(k + 1) % NSIDE], cur[(k + 1) % NSIDE], cur[k])
+                bm.faces.new(f if sign < 0 else tuple(reversed(f)))
+            prev = cur
+cap(rings[-1], y_head, b_radius(1), -1)   # cabeza (hacia -Y)
+cap(rings[0], y_tail, b_radius(0), +1)    # cola (hacia +Y)
+bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+me = bpy.data.meshes.new("BuddyBody"); bm.to_mesh(me); bm.free()
+bodyb = bpy.data.objects.new("BuddyBody", me); bpy.context.collection.objects.link(bodyb); setmat(bodyb, M["cream"])
+seg_len = B_LEN / len(CHAIN)
+centers = [y_tail - (i + 0.5) * seg_len for i in range(len(CHAIN))]
+bg = {n: bodyb.vertex_groups.new(name=n) for n in CHAIN}
+for v in bodyb.data.vertices:
+    y = max(min(v.co.y, centers[0]), centers[-1])
+    t = (centers[0] - y) / seg_len
+    i0 = min(int(t), len(CHAIN) - 2)
+    w1 = t - i0
+    bg[CHAIN[i0]].add([v.index], 1.0 - w1, 'REPLACE')
+    bg[CHAIN[i0 + 1]].add([v.index], w1, 'REPLACE')
+
+def rigid(o, group):
+    o.vertex_groups.new(name=group).add(list(range(len(o.data.vertices))), 1.0, 'REPLACE')
+    return o
+
+parts = [bodyb]
+# ojos de puntito en la cara delantera, arriba
+rh = b_radius(1)
 for sx in (-1, 1):
-    ex, ey, ez = sx * 0.0165, 0.029, HEAD_Z + 0.002
-    bb.append(cyl(0.0145, 0.006, (ex, ey, ez), rot=(math.pi / 2, 0, 0), m=M["eyewhite"], v=16))
-    bb.append(sphere(0.0108, (ex, ey + 0.004, ez), seg=12, rings=8, m=M["black"], scale=(1, 0.6, 1)))
-# manitos (pecho) y patitas (base): 3 garras cada una
-def claw(base, direction, m=M["black"]):
-    out = []
-    for k in (-1, 0, 1):
-        d = Vector(direction).normalized()
-        side = Vector((k * 0.004, 0, 0))
-        c = cyl(0.0022, 0.011, (0, 0, 0), m=m, v=6, r2=0.0004)
-        c.rotation_mode = 'QUATERNION'
-        c.rotation_quaternion = Vector((0, 0, 1)).rotation_difference(d)
-        c.location = Vector(base) + side + d * 0.0045
-        out.append(c)
-    return out
-for sx in (-1, 1):
-    bb += claw((sx * 0.016, 0.035, 0.085), (sx * 0.15, 0.6, -0.8))
-    bb += claw((sx * 0.018, 0.036, 0.004), (sx * 0.1, 1.0, -0.1))
-buddy = join(bb, "WHA_Brushbuddy")
-smooth(buddy, 50)
+    d = Vector((sx * 0.36, -0.74, 0.57)).normalized()
+    c = Vector((0, y_head, B_Z)) + d * rh
+    w = sphere(0.0072, c, seg=12, rings=8, m=M["eyewhite"], scale=(1, 0.55, 1))
+    p_ = sphere(0.0055, c + d * 0.0035, seg=10, rings=6, m=M["black"], scale=(1, 0.55, 1))
+    parts += [rigid(w, "Head"), rigid(p_, "Head")]
+# 4 patitas: muñón crema + punta oscura
+LEGS = {"Leg_FL": (-0.024, y_head + 0.07), "Leg_FR": (0.024, y_head + 0.07),
+        "Leg_BL": (-0.024, y_tail - 0.065), "Leg_BR": (0.024, y_tail - 0.065)}
+for name, (lx, ly) in LEGS.items():
+    parts.append(rigid(cyl(0.0085, 0.018, (lx, ly, 0.013), m=M["cream"], v=8, r2=0.007), name))
+    parts.append(rigid(sphere(0.0062, (lx, ly - 0.002, 0.004), seg=8, rings=5, m=M["black"], scale=(1, 1.3, 0.6)), name))
+buddy = join(parts, "WHA_Brushbuddy")
+smooth(buddy, 60)
 set_origin(buddy, (0, 0, 0))
-EXPORTS.append((buddy, "WHA_Brushbuddy"))
+
+# --- esqueleto
+arm_data = bpy.data.armatures.new("BrushbuddyRig")
+rig = bpy.data.objects.new("Brushbuddy", arm_data)
+bpy.context.collection.objects.link(rig)
+bpy.ops.object.select_all(action='DESELECT')
+rig.select_set(True); bpy.context.view_layer.objects.active = rig
+bpy.ops.object.mode_set(mode='EDIT')
+eb = arm_data.edit_bones
+root = eb.new("Root"); root.head = (0, 0, 0); root.tail = (0, 0, 0.03)
+prev = root
+for i, n in enumerate(CHAIN):
+    bn = eb.new(n)
+    bn.head = (0, y_tail - i * seg_len, B_Z)
+    bn.tail = (0, y_tail - (i + 1) * seg_len, B_Z)
+    bn.parent = prev
+    bn.use_connect = i > 0
+    prev = bn
+def nearest_spine(y):
+    i = int(min(len(CHAIN) - 1, max(0, (y_tail - y) / seg_len)))
+    return CHAIN[i]
+for name, (lx, ly) in LEGS.items():
+    bn = eb.new(name)
+    bn.head = (lx, ly, 0.024); bn.tail = (lx, ly, 0.0)
+    bn.parent = eb[nearest_spine(ly)]
+bpy.ops.object.mode_set(mode='OBJECT')
+
+buddy.parent = rig
+md = buddy.modifiers.new("Armature", 'ARMATURE'); md.object = rig
+RIGGED = (rig, buddy, "WHA_Brushbuddy")
+
+def pose_buddy(lift=0.0, wave=0.0):
+    """Pose de revisión: levanta la parte delantera y ondula el cuerpo."""
+    for i, n in enumerate(CHAIN):
+        pb = rig.pose.bones[n]
+        pb.rotation_mode = 'XYZ'
+        up = lift * max(0, i - 4) * 0.45
+        pb.rotation_euler = (up, 0, wave * math.sin(i * 1.1) * 0.25)
 
 # ---------------------------------------------------------------- guardar + exportar
 bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT_BLEND, "wha_props.blend"))
@@ -371,7 +443,15 @@ for o, fname in EXPORTS:
                              mesh_smooth_type='FACE', use_mesh_modifiers=True, bake_space_transform=True)
     o.location = loc
 
-stats = {o.name: sum(len(p.vertices) - 2 for p in o.data.polygons) for o, _ in EXPORTS}
+rig_, mesh_, fname_ = RIGGED
+bpy.ops.object.select_all(action='DESELECT')
+rig_.select_set(True); mesh_.select_set(True); bpy.context.view_layer.objects.active = rig_
+OUT_RES = os.path.join(ROOT, "Assets", "_Project", "Resources", "WHA"); os.makedirs(OUT_RES, exist_ok=True)
+bpy.ops.export_scene.fbx(filepath=os.path.join(OUT_RES, fname_ + ".fbx"), use_selection=True,
+                         object_types={'ARMATURE', 'MESH'}, apply_scale_options='FBX_SCALE_ALL',
+                         axis_forward='-Z', axis_up='Y', mesh_smooth_type='FACE', add_leaf_bones=False,
+                         primary_bone_axis='Y', secondary_bone_axis='X', bake_anim=False, use_armature_deform_only=True)
+stats = {o.name: sum(len(p.vertices) - 2 for p in o.data.polygons) for o, _ in EXPORTS + [(mesh_, '')]}
 print("TRIS", stats)
 
 # ---------------------------------------------------------------- renders de revisión
@@ -440,8 +520,11 @@ if DO_RENDER:
     shot("pluma_arriba", [pen], (-0.125, 0, 0.03), 0.42, elev=89, azim=0)
     shot("pluma_perspectiva", [pen], (-0.125, 0, 0.03), 0.38, elev=30, azim=25)
 
-    # brushbuddy de frente y 3/4
-    buddy.location = (0, 0, 0)
-    shot("brushbuddy_frente", [buddy], (0, -0.03, 0.08), 0.6, elev=10, azim=180)
-    shot("brushbuddy_3cuartos", [buddy], (0.02, -0.05, 0.07), 0.7, elev=22, azim=140)
+    # brushbuddy: tendido, de perfil y con la cabeza levantada
+    pose_buddy(0, 0)
+    shot("brushbuddy_3cuartos", [buddy], (0, 0, 0.04), 0.75, elev=25, azim=215)
+    shot("brushbuddy_perfil", [buddy], (0, 0, 0.04), 0.7, elev=5, azim=90)
+    pose_buddy(1.0, 1.0)
+    bpy.context.view_layer.update()
+    shot("brushbuddy_cabeza_arriba", [buddy], (0, -0.05, 0.07), 0.7, elev=15, azim=200)
 print("LISTO")

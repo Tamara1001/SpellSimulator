@@ -1,0 +1,248 @@
+using SpellSimulator.Core;
+using SpellSimulator.Output;
+using SpellSimulator.Reactions;
+using UnityEngine;
+
+namespace SpellSimulator.World.Companion
+{
+    /// <summary>
+    /// Brushbuddy: mascota que sigue al jugador local, huye del fuego, sale volando con el viento y se sacude si
+    /// lo mojan. Las decisiones están en <see cref="BrushbuddyBrain"/>; acá se juntan los sentidos (8 veces por
+    /// segundo, sin allocations) y se mueve el cuerpo físico. La animación de huesos la hace <see cref="BrushbuddyRig"/>.
+    /// Es local: en multijugador cada cliente tiene el suyo.
+    /// </summary>
+    [RequireComponent(typeof(Rigidbody))]
+    public class Brushbuddy : MonoBehaviour
+    {
+        private const float SenseInterval = 0.125f;
+        private const float Steering = 9f;           // m/s² para alcanzar la velocidad deseada (el viento llega a 45)
+        private const float TurnSpeed = 300f;        // grados por segundo
+        private const float GroundProbe = 0.1f;
+        private const int MaxFires = 24;
+
+        public BuddyState State { get; private set; } = BuddyState.Idle;
+        public float TimeInState { get; private set; }
+        /// <summary>Rapidez horizontal actual (la usa el rig para la ondulación).</summary>
+        public float GroundSpeed { get; private set; }
+        /// <summary>Hacia dónde mira la cabeza cuando está quieto (mundo), o cero.</summary>
+        public Vector3 LookTarget { get; private set; }
+        /// <summary>Lo último que percibió (para el harness y la depuración).</summary>
+        public BuddySenses Senses => senses;
+
+        private Rigidbody body;
+        private BuddySenses senses;
+        private float senseTimer;
+        private float stuckTime;
+        private Vector3 moveDir = Vector3.forward;
+        private readonly Vector3[] fires = new Vector3[MaxFires];
+        private readonly Vector3[] grassPos = new Vector3[16];
+        private readonly byte[] grassGen = new byte[16];
+        private int fireCount;
+        private bool wetLatch;
+
+        private void Awake()
+        {
+            body = GetComponent<Rigidbody>();
+            body.mass = 0.6f;
+            body.linearDamping = 0.4f;
+            body.angularDamping = 2f;
+            body.interpolation = RigidbodyInterpolation.Interpolate;
+            body.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
+            body.constraints = RigidbodyConstraints.FreezeRotation;
+            senses.DistanceToPlayer = float.PositiveInfinity;
+            senses.Grounded = true;
+        }
+
+        private void OnEnable() => MagicWorld.WorldReset += OnWorldReset;
+        private void OnDisable() => MagicWorld.WorldReset -= OnWorldReset;
+
+        private void OnWorldReset() => TeleportBehindPlayer();
+
+        private void Update()
+        {
+            float dt = Time.deltaTime;
+            TimeInState += dt;
+            senseTimer -= dt;
+            if (senseTimer > 0f) return;
+            senseTimer = SenseInterval;
+            Sense();
+
+            BuddyState next = BrushbuddyBrain.Next(State, TimeInState, senses);
+            senses.GotWet = false;
+            if (next != State) Enter(next);
+
+            IPlayerContext player = PlayerRegistry.Local;
+            if (player != null && player.Root != null)
+            {
+                bool looking = PlayerLooksAt(player);
+                if (State != BuddyState.Airborne && BrushbuddyBrain.ShouldTeleport(senses.DistanceToPlayer, stuckTime, looking))
+                    TeleportBehindPlayer();
+            }
+        }
+
+        private void Enter(BuddyState next)
+        {
+            if (next == BuddyState.Airborne)
+            {
+                body.constraints = RigidbodyConstraints.None;   // que dé vueltas
+            }
+            else if (State == BuddyState.Airborne)
+            {
+                // Se recompone: derecho, mirando hacia donde iba.
+                Vector3 f = transform.forward; f.y = 0f;
+                if (f.sqrMagnitude < 1e-4f) f = Vector3.forward;
+                body.angularVelocity = Vector3.zero;
+                body.MoveRotation(Quaternion.LookRotation(f.normalized, Vector3.up));
+                body.constraints = RigidbodyConstraints.FreezeRotation;
+            }
+            if (next == BuddyState.Flee || next == BuddyState.Airborne)
+                Debug.Log($"[Brushbuddy] {State} -> {next}");
+            State = next;
+            TimeInState = 0f;
+            stuckTime = 0f;
+        }
+
+        private void Sense()
+        {
+            Vector3 pos = body.position;
+            IPlayerContext player = PlayerRegistry.Local;
+            if (player != null && player.Root != null)
+            {
+                Vector3 d = player.Root.position - pos; d.y = 0f;
+                senses.DistanceToPlayer = d.magnitude;
+                LookTarget = player.Head != null ? player.Head.position : player.Root.position;
+            }
+            else
+            {
+                senses.DistanceToPlayer = float.PositiveInfinity;
+                LookTarget = Vector3.zero;
+            }
+
+            // --- fuego: pasto ardiendo, objetos que arden y hechizos de fuego activos
+            fireCount = 0;
+            float range = BrushbuddyBrain.CalmRadius;
+            float nearest = float.PositiveInfinity;
+            GrassFire grass = GrassFire.Current;
+            if (grass != null)
+            {
+                int n = grass.SampleBurning(pos, range, grassPos, grassGen);
+                for (int i = 0; i < n; i++) AddFire(grassPos[i], pos, ref nearest);
+            }
+            var reactives = ElementReactive.All;
+            for (int i = 0; i < reactives.Count && fireCount < MaxFires; i++)
+            {
+                ElementReactive r = reactives[i];
+                if (r == null || !r.isActiveAndEnabled || !r.State.Burning) continue;
+                Vector3 c = r.WorldBounds.center;
+                if (FlatSq(c - pos) < range * range) AddFire(c, pos, ref nearest);
+            }
+            bool wet = false;
+            var fields = MagicField.Active;
+            for (int i = 0; i < fields.Count; i++)
+            {
+                MagicField f = fields[i];
+                if (f == null) continue;
+                Vector3 o = f.Frame.Origin;
+                float reach = f.ReachRadius;
+                if (f.Element == Compiler.ElementType.Fire && FlatSq(o - pos) < (range + reach) * (range + reach))
+                    AddFire(o, pos, ref nearest);
+                else if (f.Element == Compiler.ElementType.Water && (o - pos).sqrMagnitude < (reach + 0.5f) * (reach + 0.5f))
+                    wet = true;
+            }
+            senses.FireNear = fireCount > 0;
+            senses.FireDistance = nearest;
+            // Se moja una vez por hechizo: hasta que el agua se va no vuelve a contar.
+            senses.GotWet = wet && !wetLatch;
+            wetLatch = wet;
+
+            // --- piso y aire
+            senses.Grounded = Physics.Raycast(pos + Vector3.up * 0.05f, Vector3.down, GroundProbe, ~0, QueryTriggerInteraction.Ignore);
+            senses.Speed = body.linearVelocity.magnitude;
+        }
+
+        private void AddFire(Vector3 p, Vector3 self, ref float nearest)
+        {
+            if (fireCount >= MaxFires) return;
+            fires[fireCount++] = p;
+            float d = Mathf.Sqrt(FlatSq(p - self));
+            if (d < nearest) nearest = d;
+        }
+
+        private static float FlatSq(Vector3 v) => v.x * v.x + v.z * v.z;
+
+        private void FixedUpdate()
+        {
+            float dt = Time.fixedDeltaTime;
+            bool grounded = Physics.Raycast(body.position + Vector3.up * 0.05f, Vector3.down, GroundProbe, ~0, QueryTriggerInteraction.Ignore);
+            senses.AirTime = grounded ? 0f : senses.AirTime + dt;
+            if (!grounded && State != BuddyState.Airborne && senses.AirTime >= BrushbuddyBrain.AirborneAfter)
+                Enter(BuddyState.Airborne);   // reacción inmediata al viento, sin esperar el próximo tick
+            if (State == BuddyState.Airborne) { GroundSpeed = 0f; return; }
+
+            Vector3 v = body.linearVelocity;
+            Vector3 flat = new Vector3(v.x, 0f, v.z);
+            GroundSpeed = flat.magnitude;
+
+            float speed = BrushbuddyBrain.SpeedFor(State, senses.DistanceToPlayer);
+            Vector3 wanted = Vector3.zero;
+            if (speed > 0f)
+            {
+                if (State == BuddyState.Flee)
+                    moveDir = BrushbuddyBrain.FleeDirection(body.position, fires, fireCount, transform.forward);
+                else
+                {
+                    IPlayerContext player = PlayerRegistry.Local;
+                    if (player != null && player.Root != null)
+                    {
+                        Vector3 to = player.Root.position - body.position; to.y = 0f;
+                        if (to.sqrMagnitude > 1e-4f) moveDir = to.normalized;
+                    }
+                }
+                wanted = moveDir * speed;
+                stuckTime = GroundSpeed < 0.15f ? stuckTime + dt : 0f;
+            }
+            if (!grounded) wanted = flat;   // en un saltito no se impulsa en el aire
+
+            Vector3 accel = Vector3.ClampMagnitude((wanted - flat) * Steering, Steering * 3f);
+            body.AddForce(accel, ForceMode.Acceleration);
+
+            Vector3 face = speed > 0f ? moveDir : (LookTarget != Vector3.zero ? LookTarget - body.position : transform.forward);
+            face.y = 0f;
+            if (face.sqrMagnitude > 1e-4f)
+            {
+                Quaternion target = Quaternion.LookRotation(face.normalized, Vector3.up);
+                body.MoveRotation(Quaternion.RotateTowards(body.rotation, target, TurnSpeed * dt * (speed > 0f ? 1f : 0.35f)));
+            }
+        }
+
+        private bool PlayerLooksAt(IPlayerContext player)
+        {
+            Transform head = player.Head != null ? player.Head : player.Root;
+            Vector3 to = body.position - head.position;
+            if (to.sqrMagnitude < 1e-4f) return true;
+            return Vector3.Dot(head.forward, to.normalized) > 0.45f;
+        }
+
+        /// <summary>Lo pone detrás del jugador local, en el piso.</summary>
+        public void TeleportBehindPlayer()
+        {
+            IPlayerContext player = PlayerRegistry.Local;
+            if (player == null || player.Root == null) return;
+            Transform head = player.Head != null ? player.Head : player.Root;
+            Vector3 p = BrushbuddyBrain.BehindPlayer(player.Root.position, head.forward);
+            if (Physics.Raycast(p + Vector3.up * 3f, Vector3.down, out RaycastHit hit, 8f, ~0, QueryTriggerInteraction.Ignore))
+                p = hit.point;
+            body.position = p + Vector3.up * 0.02f;
+            transform.position = body.position;
+            body.linearVelocity = Vector3.zero;
+            body.angularVelocity = Vector3.zero;
+            Vector3 f = player.Root.position - p; f.y = 0f;
+            if (f.sqrMagnitude > 1e-4f) body.rotation = Quaternion.LookRotation(f.normalized, Vector3.up);
+            body.constraints = RigidbodyConstraints.FreezeRotation;
+            State = BuddyState.Idle;
+            TimeInState = 0f;
+            stuckTime = 0f;
+            senses.AirTime = 0f;
+        }
+    }
+}

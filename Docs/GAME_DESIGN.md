@@ -98,6 +98,12 @@ derecho + mouse** lo gira (la vista se congela), **Shift + rueda** lo inclina y 
 juntar las mitades de un sello partido o apilar cajas con precisión. **X** hace zoom para ver de cerca; Para sellos chicos o enormes se
 agarra otro **pincel** (el grosor ya no se elige con teclas ni con la rueda: ver «Pinceles» abajo).
 
+## Brushbuddy (mascota, 2026-12-06)
+En la Pradera aparece un **Brushbuddy**, un gusanito pincel como los de *Witch Hat Atelier*. Sigue al jugador y se queda
+cerca (entre 1,6 y 4 m). Quieto, levanta la cabeza y lo mira. Reacciona a la magia: **huye del fuego** (pasto en llamas,
+objetos que arden, hechizos de fuego), **sale volando con el viento** y aterriza solo, y **se sacude** si lo mojan. Si queda
+trabado o muy lejos, reaparece detrás del jugador cuando nadie lo mira. Es local: en multijugador cada jugador ve el suyo.
+
 ## Mundo inflamable (M6)
 Los **pinos** y el **mobiliario de la torre** (mesas, sillas, estantes, libros, caballetes) son de madera: arden, contagian a
 lo que tienen cerca y se rompen o quedan carbonizados. El **pasto** arde en una grilla de 2 m: el fuego se propaga pero **se debilita

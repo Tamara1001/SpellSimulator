@@ -1,0 +1,157 @@
+using NUnit.Framework;
+using SpellSimulator.World.Companion;
+using UnityEngine;
+
+namespace SpellSimulator.Tests
+{
+    public class BrushbuddyBrainTests
+    {
+        private static BuddySenses Calm(float dist) => new BuddySenses
+        {
+            DistanceToPlayer = dist, Grounded = true, FireDistance = float.PositiveInfinity,
+        };
+
+        [Test]
+        public void Idle_CloseToPlayer_StaysIdle()
+        {
+            Assert.AreEqual(BuddyState.Idle, BrushbuddyBrain.Next(BuddyState.Idle, 5f, Calm(2f)));
+        }
+
+        [Test]
+        public void Idle_FarFromPlayer_Follows()
+        {
+            Assert.AreEqual(BuddyState.Follow, BrushbuddyBrain.Next(BuddyState.Idle, 0f, Calm(BrushbuddyBrain.FollowStart + 0.1f)));
+        }
+
+        [Test]
+        public void Follow_UsesHysteresis_UntilClose()
+        {
+            float mid = (BrushbuddyBrain.FollowStart + BrushbuddyBrain.FollowStop) * 0.5f;
+            Assert.AreEqual(BuddyState.Follow, BrushbuddyBrain.Next(BuddyState.Follow, 1f, Calm(mid)), "a media distancia sigue caminando");
+            Assert.AreEqual(BuddyState.Idle, BrushbuddyBrain.Next(BuddyState.Idle, 1f, Calm(mid)), "a media distancia no arranca");
+            Assert.AreEqual(BuddyState.Idle, BrushbuddyBrain.Next(BuddyState.Follow, 1f, Calm(BrushbuddyBrain.FollowStop - 0.1f)));
+        }
+
+        [Test]
+        public void FireNear_Flees_AndKeepsFleeingUntilCalm()
+        {
+            var s = Calm(2f);
+            s.FireNear = true;
+            s.FireDistance = BrushbuddyBrain.FleeRadius - 1f;
+            Assert.AreEqual(BuddyState.Flee, BrushbuddyBrain.Next(BuddyState.Idle, 0f, s));
+
+            s.FireDistance = (BrushbuddyBrain.FleeRadius + BrushbuddyBrain.CalmRadius) * 0.5f;
+            Assert.AreEqual(BuddyState.Flee, BrushbuddyBrain.Next(BuddyState.Flee, 3f, s), "entre los dos radios sigue huyendo");
+            Assert.AreEqual(BuddyState.Idle, BrushbuddyBrain.Next(BuddyState.Idle, 3f, s), "entre los dos radios no empieza a huir");
+
+            var calm = Calm(2f);
+            Assert.AreEqual(BuddyState.Flee, BrushbuddyBrain.Next(BuddyState.Flee, BrushbuddyBrain.MinFleeTime * 0.5f, calm), "tiempo mínimo");
+            Assert.AreEqual(BuddyState.Idle, BrushbuddyBrain.Next(BuddyState.Flee, BrushbuddyBrain.MinFleeTime + 0.1f, calm));
+        }
+
+        [Test]
+        public void FarFireDoesNotScare()
+        {
+            var s = Calm(2f);
+            s.FireNear = true;
+            s.FireDistance = BrushbuddyBrain.FleeRadius + 0.5f;
+            Assert.AreEqual(BuddyState.Idle, BrushbuddyBrain.Next(BuddyState.Idle, 0f, s));
+        }
+
+        [Test]
+        public void OffGround_LongEnough_IsAirborne_AndLandsWhenSlow()
+        {
+            var s = Calm(2f);
+            s.Grounded = false;
+            s.AirTime = BrushbuddyBrain.AirborneAfter * 0.5f;
+            Assert.AreEqual(BuddyState.Idle, BrushbuddyBrain.Next(BuddyState.Idle, 0f, s), "un saltito no cuenta");
+            s.AirTime = BrushbuddyBrain.AirborneAfter + 0.05f;
+            Assert.AreEqual(BuddyState.Airborne, BrushbuddyBrain.Next(BuddyState.Idle, 0f, s));
+
+            s.Grounded = true; s.AirTime = 0f; s.Speed = 3f;
+            Assert.AreEqual(BuddyState.Airborne, BrushbuddyBrain.Next(BuddyState.Airborne, 1f, s), "todavía rodando");
+            s.Speed = 0.1f;
+            Assert.AreEqual(BuddyState.Idle, BrushbuddyBrain.Next(BuddyState.Airborne, 1f, s));
+            s.DistanceToPlayer = 10f;
+            Assert.AreEqual(BuddyState.Follow, BrushbuddyBrain.Next(BuddyState.Airborne, 1f, s), "al aterrizar lejos vuelve a seguir");
+        }
+
+        [Test]
+        public void Airborne_IgnoresFire()
+        {
+            var s = Calm(2f);
+            s.Grounded = false; s.AirTime = 1f; s.FireNear = true; s.FireDistance = 0.5f;
+            Assert.AreEqual(BuddyState.Airborne, BrushbuddyBrain.Next(BuddyState.Airborne, 0.5f, s));
+        }
+
+        [Test]
+        public void GotWet_Shakes_ForShakeTime()
+        {
+            var s = Calm(2f);
+            s.GotWet = true;
+            Assert.AreEqual(BuddyState.Shake, BrushbuddyBrain.Next(BuddyState.Idle, 0f, s));
+            var dry = Calm(2f);
+            Assert.AreEqual(BuddyState.Shake, BrushbuddyBrain.Next(BuddyState.Shake, BrushbuddyBrain.ShakeTime * 0.5f, dry));
+            Assert.AreEqual(BuddyState.Idle, BrushbuddyBrain.Next(BuddyState.Shake, BrushbuddyBrain.ShakeTime + 0.1f, dry));
+        }
+
+        [Test]
+        public void Fire_BeatsShake()
+        {
+            var s = Calm(2f);
+            s.FireNear = true; s.FireDistance = 1f;
+            Assert.AreEqual(BuddyState.Flee, BrushbuddyBrain.Next(BuddyState.Shake, 0.1f, s));
+        }
+
+        [Test]
+        public void SpeedFor_CatchesUpWhenVeryFar()
+        {
+            Assert.AreEqual(0f, BrushbuddyBrain.SpeedFor(BuddyState.Idle, 1f));
+            Assert.AreEqual(BrushbuddyBrain.FollowSpeed, BrushbuddyBrain.SpeedFor(BuddyState.Follow, 5f));
+            Assert.AreEqual(BrushbuddyBrain.CatchUpSpeed, BrushbuddyBrain.SpeedFor(BuddyState.Follow, 20f));
+            Assert.AreEqual(BrushbuddyBrain.FleeSpeed, BrushbuddyBrain.SpeedFor(BuddyState.Flee, 1f));
+        }
+
+        [Test]
+        public void ShouldTeleport_OnlyWhenPlayerNotLooking()
+        {
+            Assert.IsTrue(BrushbuddyBrain.ShouldTeleport(30f, 0f, false));
+            Assert.IsFalse(BrushbuddyBrain.ShouldTeleport(30f, 0f, true));
+            Assert.IsTrue(BrushbuddyBrain.ShouldTeleport(5f, 4f, false), "trabado");
+            Assert.IsFalse(BrushbuddyBrain.ShouldTeleport(5f, 1f, false));
+        }
+
+        [Test]
+        public void FleeDirection_PointsAwayFromFire_NearestWeighsMore()
+        {
+            var fires = new[] { new Vector3(1f, 0f, 0f), new Vector3(0f, 0f, 5f) };
+            Vector3 d = BrushbuddyBrain.FleeDirection(Vector3.zero, fires, 2, Vector3.forward);
+            Assert.AreEqual(1f, d.magnitude, 1e-4f);
+            Assert.Less(d.x, -0.9f, "se aleja sobre todo del fuego cercano");
+            Assert.AreEqual(0f, d.y, 1e-5f);
+        }
+
+        [Test]
+        public void FleeDirection_NoFires_UsesFlatFallback()
+        {
+            Vector3 d = BrushbuddyBrain.FleeDirection(Vector3.zero, new Vector3[1], 0, new Vector3(0f, 5f, 2f));
+            Assert.AreEqual(Vector3.forward, d);
+        }
+
+        [Test]
+        public void BehindPlayer_IsOppositeToForward()
+        {
+            Vector3 p = BrushbuddyBrain.BehindPlayer(new Vector3(10f, 1f, 0f), new Vector3(0f, -0.5f, 2f), 2.5f);
+            Assert.AreEqual(new Vector3(10f, 1f, -2.5f).ToString("F3"), p.ToString("F3"));
+        }
+
+        [Test]
+        public void CrawlAngle_IsBoundedAndTravels()
+        {
+            for (int i = 0; i < 8; i++)
+                Assert.LessOrEqual(Mathf.Abs(BrushbuddyBrain.CrawlAngle(1.3f, i, 12f)), 12f + 1e-4f);
+            Assert.AreNotEqual(BrushbuddyBrain.CrawlAngle(0f, 0, 10f), BrushbuddyBrain.CrawlAngle(0f, 3, 10f));
+            Assert.AreEqual(0f, BrushbuddyBrain.CrawlAngle(2f, 4, 0f));
+        }
+    }
+}

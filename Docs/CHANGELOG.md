@@ -5,6 +5,13 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-06 — Brushbuddy: mascota que sigue al jugador
+
+- El Brushbuddy pasa a ser un solo cilindro largo con 4 patitas, riggeado (8 huesos en la columna y 4 en las patas, 1884 tris). Exporta a `Resources/WHA/WHA_Brushbuddy.fbx`.
+- `World/Companion/`: `BrushbuddyBrain` (decide, lógica pura con tests), `Brushbuddy` (sentidos 8 veces por segundo, cuerpo físico), `BrushbuddyRig` (anima los huesos por código: ondula al gatear, levanta la cabeza y mira al jugador, tiembla al huir, se sacude mojado y patalea en el aire) y `BrushbuddySpawner` (lo arma por código al cargar Pradera; sin tocar escena ni prefab).
+- Sigue al jugador entre 1,6 y 4 m, alcanza más rápido si quedó lejos y reaparece detrás del jugador si se traba o pasa los 25 m sin que lo vean. Huye del pasto en llamas, de lo que arde y de los hechizos de fuego. El viento lo levanta porque es un Rigidbody liviano y `MagicField` lo empuja. El agua lo hace sacudirse.
+- Se apaga con `PlayerPrefs libre.brushbuddy.on = 0`. Compila y los tests compilan fuera de Unity; **falta correrlo en el Editor** (KI-160). Docs: STRUCTURE, GAME_DESIGN, KNOWN_ISSUES.
+
 ## 2026-12-06 — Primeros modelos WHA en Blender
 
 - `Tools/Blender/wha_props.py` modela por script (Blender 5.3 sin interfaz) las 3 baldosas, la linterna de Coco con su poste, la pluma de Coco y el Brushbuddy. Guarda `Tools/Blender/WHA/wha_props.blend`, exporta FBX a `Assets/_Project/Art/Models/WHA/` y renders de revisión a `Docs/Referencias/WHA/render/`.

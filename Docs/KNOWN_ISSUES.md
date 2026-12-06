@@ -8,6 +8,9 @@ Al resolver uno, no lo borres: marcalo resuelto y explicá cómo.
 
 ## Abiertos
 
+### KI-160
+🟠 `abierto` — **Brushbuddy (2026-12-06) sin probar en Unity.** Se escribió con el MCP de Unity caído: compila con `dotnet` y los tests compilan, pero no corrieron. Verificar: que el FBX importe los huesos con sus nombres, el signo de la inclinación de la cabeza (`BrushbuddyRig.LiftProfile`), el tamaño (34 cm) junto al jugador, que el viento lo levante y que aterrice derecho, que huya del pasto en llamas, rendimiento en Quest y un chequeo en `HarnessPlaySmoke`. Es solo local (no se sincroniza en red).
+
 ### KI-159
 🟠 `abierto` — **Manos del Quest (prototipo 2026-12-05) sin probar en visor.** Verificar: cambio automático mandos↔manos (supone que con manos los mandos figuran como no rastreados; ver el log `[VrHandInput]`), umbrales de pellizco y puño, orientación de lo agarrado, joystick virtual, reconocimiento de sellos pintados con el dedo y tirar. Limitaciones: las manos se ven como huesos simples (los brazos modelados se ocultan), no hay vibración, el cartel de la HUD sigue nombrando botones de mando, y el trazo del dedo no se verificó en red.
 
