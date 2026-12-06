@@ -9,6 +9,7 @@ Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qu
 
 - Busqué modelos ya hechos de la serie. Casi todo son STL de impresión, pagos o con licencia restringida, así que se modela todo en Blender salvo muebles genéricos CC0.
 - Láminas para 7 props basadas en imágenes de la serie (Glowstone Path, Floatglow Lamp, Brushbuddy, pluma de Coco, varita de tinta y libro, Windowway; el espejo es diseño propio) en `Docs/Referencias/WHA/`, generadas con `laminas.py`. Sin código ni escena tocados.
+- Correcciones de Tamara: pluma de Coco según fotos reales, linterna de Coco colgada de su soporte, baldosas lisas (3 variantes) con caminos Torre → Archivo → Lab. del lago y Torre → Taller, y Brushbuddy con manitos y patitas. Fotos de referencia en `fotos/`.
 
 ## 2026-12-05 — VR: manos del Quest sin mandos (prototipo)
 
