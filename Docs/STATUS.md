@@ -7,6 +7,8 @@ tags: [doc, estado]
 
 ## ▶ Handoffs 2026-12-06 (rama `main`)
 
+- **Empezá por [HANDOFF_GENERAL](HANDOFF_GENERAL.md)**: junta todos los frentes y trae el prompt para un Claude coordinador. Arte: [ARTE_HANDOFF](ARTE_HANDOFF.md).
+
 - **Modelos WHA, Brushbuddy y portales con anillos:** [WHA_MODELOS](WHA_MODELOS.md). Portales y Brushbuddy andan (tests + Harness), **sin probar a mano** (KI-160, KI-162); el resto de los modelos está en Blender sin colocar en el mapa.
 - Manos en PC: [MANOS_PC](MANOS_PC.md). Arte: [ARTE_REWORK_PLAN](ARTE_REWORK_PLAN.md). Físicas: [FISICAS_PLAN](FISICAS_PLAN.md).
 
