@@ -5,6 +5,10 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-06 — Handoff de modelos WHA y portales
+
+- `Docs/WHA_MODELOS.md`: qué hay (modelos de Blender, Brushbuddy, portales con anillos), dónde está, qué se probó, qué falta y decisiones tomadas. Enlazado desde Home y STATUS.
+
 ## 2026-12-06 — Arte A1 (1/2): texturas de detalle en el juego
 
 - `Rendering/DetailClassifier` (lógica pura + `DetailClassifierTests`): clasifica cada color de vértice en madera, revoque, piedra, tela, metal o papel y guarda el id en el **alfa** del color. `LowPolyMesh.Build` etiqueta todas las mallas generadas, sin cambiar su API ni los constructores.

@@ -5,7 +5,12 @@ tags: [doc, estado]
 
 > Una pagina para retomar rapido. Actualizar al cerrar cada hito; el detalle va en CHANGELOG y KNOWN_ISSUES.
 
-## ▶ Estado 2026-11-27 (rama `main`) — leer esto primero
+## ▶ Handoffs 2026-12-06 (rama `main`)
+
+- **Modelos WHA, Brushbuddy y portales con anillos:** [WHA_MODELOS](WHA_MODELOS.md). Portales y Brushbuddy andan (tests + Harness), **sin probar a mano** (KI-160, KI-162); el resto de los modelos está en Blender sin colocar en el mapa.
+- Manos en PC: [MANOS_PC](MANOS_PC.md). Arte: [ARTE_REWORK_PLAN](ARTE_REWORK_PLAN.md). Físicas: [FISICAS_PLAN](FISICAS_PLAN.md).
+
+## Estado 2026-11-27 (rama `main`)
 
 Rework del mapa casi cerrado ([MAPA_FLUJO_PLAN](MAPA_FLUJO_PLAN.md)): hechos todos los pasos salvo el **10** (casitas, en espera de hechizos
 que combinen elementos, D34). Lo último (2026-11-26/27, Ale): portal del Archivo (8b), postes con flechas y latido de la etapa sugerida en
