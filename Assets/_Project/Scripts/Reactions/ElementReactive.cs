@@ -49,6 +49,9 @@ namespace SpellSimulator.Reactions
 
         private Vector3 burnOrigin;
         private bool hasBurnOrigin;
+        /// <summary>Hay un foco de quemado anotado (para que <see cref="FracturedProp"/> se caiga desde ahi).</summary>
+        public bool HasBurnOrigin => hasBurnOrigin;
+        public Vector3 BurnOrigin => burnOrigin;
         private bool shaderBurn;
 
         /// <summary>

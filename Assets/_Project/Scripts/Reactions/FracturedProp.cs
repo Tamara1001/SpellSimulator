@@ -1,0 +1,271 @@
+using System.Collections.Generic;
+using UnityEngine;
+using SpellSimulator.Player;
+
+namespace SpellSimulator.Reactions
+{
+    /// <summary>
+    /// Prop pre-fracturado (FISICAS_PLAN F2): las piezas (patas, cubierta, tablas) se arman en el editor
+    /// (<c>FracturedPropSetup</c>) como hijas apagadas de <see cref="piecesRoot"/>, con su malla, collider y Rigidbody.
+    /// Al romperse se apaga el original y se sueltan las piezas con impulso desde el golpe (en vez de los cubos de <see cref="Shatter"/>).
+    /// Quemar por partes: al prenderse se cambia el original por las piezas quietas (se ven igual) y, a medida que avanza el quemado,
+    /// se sueltan de a una empezando por las mas cercanas al foco. El reinicio del mundo deja todo como estaba.
+    /// Tope global de piezas dinamicas (las mas viejas se congelan); una pieza quieta se congela. Sin Instantiate/Destroy ni GC por frame.
+    /// </summary>
+    [RequireComponent(typeof(ElementReactive))]
+    public sealed class FracturedProp : MonoBehaviour
+    {
+        public static readonly List<FracturedProp> All = new List<FracturedProp>();
+
+        private const float RestSpeedSqr = 0.02f;
+
+        [SerializeField, Tooltip("Hijo apagado con las piezas pre-armadas.")] private Transform piecesRoot;
+        [SerializeField, Tooltip("Mientras arde se cae por partes, empezando por el foco del fuego.")] private bool burnByParts = true;
+
+        private ElementReactive reactive;
+        private Renderer[] originals;
+        private Collider[] originalColliders;
+        private Rigidbody ownBody;
+        private bool ownBodyWasKinematic;
+
+        private Transform[] pieces;
+        private Rigidbody[] bodies;
+        private Renderer[] pieceRenderers;
+        private Vector3[] homePositions;
+        private Quaternion[] homeRotations;
+        private float[] releaseTimes;
+        private float[] resting;
+        private bool[] dynamic;
+        private bool[] released;
+        private int[] order;
+        private float[] orderKey;
+        private int releasedCount;
+        private bool swapped;
+        private MaterialPropertyBlock block;
+
+        /// <summary>Tiene piezas para romperse (si no, se usa <see cref="Shatter"/>).</summary>
+        public bool HasPieces => pieces != null && pieces.Length > 0;
+        public int PieceCount => pieces != null ? pieces.Length : 0;
+        /// <summary>Piezas sueltas (rotas o caidas al quemarse).</summary>
+        public int ReleasedCount => releasedCount;
+        /// <summary>Piezas con fisica en este momento, sumando todos los props (tope: <see cref="Capacity"/>).</summary>
+        public static int DynamicCount { get; private set; }
+        public static int Capacity => DebrisBudget.Capacity(PlatformDetector.IsVR) / 2;
+
+        /// <summary>Lo arma el editor: raiz de piezas y si se quema por partes.</summary>
+        public void Configure(Transform root, bool byParts)
+        {
+            piecesRoot = root;
+            burnByParts = byParts;
+        }
+
+        private void Awake()
+        {
+            reactive = GetComponent<ElementReactive>();
+            ownBody = GetComponent<Rigidbody>();
+            block = new MaterialPropertyBlock();
+            CollectOriginals();
+            CollectPieces();
+        }
+
+        private void OnEnable()
+        {
+            if (!All.Contains(this)) All.Add(this);
+            MagicWorld.WorldReset += Restore;
+        }
+
+        private void OnDisable()
+        {
+            MagicWorld.WorldReset -= Restore;
+        }
+
+        private void OnDestroy()
+        {
+            All.Remove(this);
+            if (pieces == null) return;
+            // Las piezas sueltas no son hijas: se van con el prop.
+            for (int i = 0; i < pieces.Length; i++)
+                if (released[i] && pieces[i] != null) Destroy(pieces[i].gameObject);
+            for (int i = 0; i < pieces.Length; i++) if (dynamic[i]) DynamicCount--;
+        }
+
+        /// <summary>Solo el renderer y los colliders del propio objeto: los hijos (lienzos, libros) no se tocan.</summary>
+        private void CollectOriginals()
+        {
+            originals = GetComponents<Renderer>();
+            var cs = GetComponents<Collider>();
+            int nc = 0;
+            foreach (var c in cs) if (!c.isTrigger) nc++;
+            originalColliders = new Collider[nc];
+            nc = 0;
+            foreach (var c in cs) if (!c.isTrigger) originalColliders[nc++] = c;
+        }
+
+        private void CollectPieces()
+        {
+            if (piecesRoot == null) return;
+            int n = piecesRoot.childCount;
+            pieces = new Transform[n];
+            bodies = new Rigidbody[n];
+            pieceRenderers = new Renderer[n];
+            homePositions = new Vector3[n];
+            homeRotations = new Quaternion[n];
+            releaseTimes = new float[n];
+            resting = new float[n];
+            dynamic = new bool[n];
+            released = new bool[n];
+            order = new int[n];
+            orderKey = new float[n];
+            for (int i = 0; i < n; i++)
+            {
+                Transform p = piecesRoot.GetChild(i);
+                pieces[i] = p;
+                bodies[i] = p.GetComponent<Rigidbody>();
+                pieceRenderers[i] = p.GetComponent<Renderer>();
+                homePositions[i] = p.localPosition;
+                homeRotations[i] = p.localRotation;
+                if (bodies[i] != null) bodies[i].isKinematic = true;
+            }
+            piecesRoot.gameObject.SetActive(false);
+        }
+
+        /// <summary>Se rompe: suelta todas las piezas que quedan, con impulso desde <paramref name="origin"/>.</summary>
+        public void Break(Vector3 origin, float impulse)
+        {
+            if (!HasPieces) return;
+            Swap();
+            Bounds b = reactive.WorldBounds;
+            float reach = Mathf.Max(b.extents.magnitude * 2f, 1f);
+            for (int i = 0; i < pieces.Length; i++)
+            {
+                if (released[i]) continue;
+                Release(i);
+                if (bodies[i] != null) bodies[i].AddExplosionForce(impulse / Mathf.Max(1, pieces.Length), origin, reach, 0.3f, ForceMode.Impulse);
+            }
+        }
+
+        /// <summary>Cambia el original por las piezas quietas (se ven igual). Las piezas siguen siendo hijas hasta soltarse.</summary>
+        private void Swap()
+        {
+            if (swapped) return;
+            swapped = true;
+            for (int i = 0; i < originals.Length; i++) if (originals[i] != null) originals[i].enabled = false;
+            for (int i = 0; i < originalColliders.Length; i++) if (originalColliders[i] != null) originalColliders[i].enabled = false;
+            if (ownBody != null) { ownBodyWasKinematic = ownBody.isKinematic; ownBody.isKinematic = true; }
+            piecesRoot.gameObject.SetActive(true);
+            CopyLook();
+            SortByBurnOrigin();
+        }
+
+        private void Release(int i)
+        {
+            if (released[i]) return;
+            released[i] = true;
+            releasedCount++;
+            pieces[i].SetParent(null, true);
+            if (bodies[i] == null) return;
+            if (DynamicCount >= Capacity) FreezeOldest();
+            bodies[i].isKinematic = false;
+            bodies[i].WakeUp();
+            dynamic[i] = true;
+            DynamicCount++;
+            releaseTimes[i] = Time.time;
+            resting[i] = 0f;
+        }
+
+        private void Freeze(int i)
+        {
+            if (!dynamic[i]) return;
+            dynamic[i] = false;
+            DynamicCount--;
+            bodies[i].isKinematic = true;
+        }
+
+        /// <summary>Congela la pieza dinamica mas vieja de todos los props (tope global).</summary>
+        private static void FreezeOldest()
+        {
+            FracturedProp best = null;
+            int bestIndex = -1;
+            float bestTime = float.MaxValue;
+            for (int p = 0; p < All.Count; p++)
+            {
+                var prop = All[p];
+                if (prop == null || !prop.HasPieces) continue;
+                int i = FractureMath.OldestDynamic(prop.releaseTimes, prop.dynamic, prop.pieces.Length);
+                if (i >= 0 && prop.releaseTimes[i] < bestTime) { best = prop; bestIndex = i; bestTime = prop.releaseTimes[i]; }
+            }
+            if (best != null) best.Freeze(bestIndex);
+        }
+
+        /// <summary>Orden de caida al quemar: primero lo mas cercano al foco (o al centro, si no hay foco).</summary>
+        private void SortByBurnOrigin()
+        {
+            Vector3 focus = reactive.HasBurnOrigin ? reactive.BurnOrigin : reactive.WorldBounds.center;
+            for (int i = 0; i < pieces.Length; i++)
+            {
+                order[i] = i;
+                orderKey[i] = (pieces[i].position - focus).sqrMagnitude;
+            }
+            for (int i = 1; i < order.Length; i++)
+            {
+                int v = order[i];
+                float k = orderKey[v];
+                int j = i - 1;
+                while (j >= 0 && orderKey[order[j]] > k) { order[j + 1] = order[j]; j--; }
+                order[j + 1] = v;
+            }
+        }
+
+        /// <summary>Las piezas llevan el mismo color/quemado que el original (MaterialPropertyBlock).</summary>
+        private void CopyLook()
+        {
+            if (originals.Length == 0 || originals[0] == null) return;
+            originals[0].GetPropertyBlock(block);
+            for (int i = 0; i < pieceRenderers.Length; i++) if (pieceRenderers[i] != null) pieceRenderers[i].SetPropertyBlock(block);
+        }
+
+        private void Update()
+        {
+            if (!HasPieces) return;
+            ReactiveState s = reactive.State;
+            if (burnByParts && s.Burning && !s.Broken)
+            {
+                Swap();
+                int target = FractureMath.ReleasedCount(s.BurnProgress, pieces.Length);
+                // Nunca se cae la ultima pieza por quemarse: eso lo decide la rotura (o el material, si se consume).
+                if (target >= pieces.Length) target = pieces.Length - 1;
+                for (int k = 0; k < pieces.Length && releasedCount < target; k++) Release(order[k]);
+            }
+            if (!swapped) return;
+            if (!s.Broken) CopyLook();
+            for (int i = 0; i < pieces.Length; i++)
+            {
+                if (!dynamic[i]) continue;
+                Rigidbody rb = bodies[i];
+                resting[i] = rb.IsSleeping() || rb.linearVelocity.sqrMagnitude < RestSpeedSqr ? resting[i] + Time.deltaTime : 0f;
+                if (resting[i] >= DebrisBudget.RestSeconds) Freeze(i);
+            }
+        }
+
+        /// <summary>Reinicio del mundo: piezas a su lugar y apagadas, original visible.</summary>
+        public void Restore()
+        {
+            if (!HasPieces || !swapped) return;
+            for (int i = 0; i < pieces.Length; i++)
+            {
+                if (pieces[i] == null) continue;
+                Freeze(i);
+                if (bodies[i] != null) { bodies[i].linearVelocity = Vector3.zero; bodies[i].angularVelocity = Vector3.zero; bodies[i].isKinematic = true; }
+                pieces[i].SetParent(piecesRoot, false);
+                pieces[i].SetLocalPositionAndRotation(homePositions[i], homeRotations[i]);
+                released[i] = false;
+            }
+            releasedCount = 0;
+            swapped = false;
+            piecesRoot.gameObject.SetActive(false);
+            for (int i = 0; i < originals.Length; i++) if (originals[i] != null) originals[i].enabled = true;
+            for (int i = 0; i < originalColliders.Length; i++) if (originalColliders[i] != null) originalColliders[i].enabled = true;
+            if (ownBody != null) ownBody.isKinematic = ownBodyWasKinematic;
+        }
+    }
+}

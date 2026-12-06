@@ -44,7 +44,8 @@ namespace SpellSimulator.EditorTools
                     if ((t.name.StartsWith("Easel_") || t.name.StartsWith("DraftingTable_") || t.name.StartsWith("Stand_") || t.name.StartsWith("Sign_")) &&
                         AddReactive(t.gameObject, wood, true)) furniture++;
             string grass = SetupGrassFire();
-            return $"Inflamable: {trees} pinos y {furniture} muebles. {grass}";
+            string fracture = FracturedPropSetup.Apply();   // FISICAS_PLAN F2: piezas de lo que se rompe (despues de marcar los reactivos)
+            return $"Inflamable: {trees} pinos y {furniture} muebles. {grass} {fracture}";
         }
 
         /// <summary>
