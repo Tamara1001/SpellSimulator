@@ -5,6 +5,12 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-05 — Línea de agua y oclusión de PC a resolución completa
+
+- El pase subacuático de PC usa la profundidad ya disponible en URP. Tiñe solo la geometría sumergida, conserva el color por encima de la superficie y se ejecuta únicamente cuando la cámara de juego está dentro de un volumen de agua.
+- La propuesta recupera la resolución completa del SSAO, con cuatro muestras, desenfoque bilateral y alcance de 30 m. En el render sincronizado a 900p, con 42 muestras por variante, la torre pasó de 5,93 a 6,13 ms y el lago de 5,32 a 5,14 ms frente a la propuesta anterior. Son medianas de las tomas de prueba.
+- La variante de SSAO completo con sombras de 40 m y dos cascadas midió 6,23 ms en la torre y 5,44 ms en el lago. El contorno solo por profundidad midió 7,83 y 5,81 ms. El renderer usa las sombras y el contorno de la propuesta anterior.
+
 ## 2026-12-05 — Tinte al entrar al agua y Volume editable
 
 - El tinte subacuático ya se nota junto a la superficie y alcanza su intensidad plena a 30 cm. Conserva la exposición del Volume de la escena.

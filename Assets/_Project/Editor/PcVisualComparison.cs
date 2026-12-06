@@ -17,12 +17,15 @@ namespace SpellSimulator.EditorTools
         private const string BaselinePath = "Assets/_Project/Editor/PcVisualBaseline.asset";
         private const string AfterOpaquePath = "m_Settings.AfterOpaque";
         private const string DownsamplePath = "m_Settings.Downsample";
+        private const string SamplesPath = "m_Settings.Samples";
+        private const string FalloffPath = "m_Settings.Falloff";
+        private static readonly (bool afterOpaque, bool downsample, int samples, float falloff) BaselineOcclusion =
+            (false, false, 1, 100f);
 
         private static ScreenSpaceAmbientOcclusion overriddenFeature;
         private static Volume sceneVolume;
         private static VolumeProfile originalInstance;
-        private static bool originalAfterOpaque;
-        private static bool originalDownsample;
+        private static (bool afterOpaque, bool downsample, int samples, float falloff) originalOcclusion;
         private static bool showingProposal = true;
 
         static PcVisualComparison()
@@ -48,12 +51,12 @@ namespace SpellSimulator.EditorTools
 
         internal static bool SetProposal(bool proposal)
         {
-            var visuals = Object.FindFirstObjectByType<PcVisuals>();
+            if (!EditorApplication.isPlaying) return false;
             var volume = FindSceneVolume();
             var baseline = AssetDatabase.LoadAssetAtPath<VolumeProfile>(BaselinePath);
             var renderer = AssetDatabase.LoadAssetAtPath<UniversalRendererData>(RendererPath);
             var feature = renderer != null ? renderer.rendererFeatures.OfType<ScreenSpaceAmbientOcclusion>().FirstOrDefault() : null;
-            if (visuals == null || volume == null || baseline == null || feature == null) return false;
+            if (volume == null || baseline == null || feature == null) return false;
 
             if (sceneVolume != volume)
             {
@@ -66,13 +69,16 @@ namespace SpellSimulator.EditorTools
             if (overriddenFeature == null)
             {
                 overriddenFeature = feature;
-                originalAfterOpaque = serialized.FindProperty(AfterOpaquePath).boolValue;
-                originalDownsample = serialized.FindProperty(DownsamplePath).boolValue;
+                originalOcclusion = (
+                    serialized.FindProperty(AfterOpaquePath).boolValue,
+                    serialized.FindProperty(DownsamplePath).boolValue,
+                    serialized.FindProperty(SamplesPath).intValue,
+                    serialized.FindProperty(FalloffPath).floatValue);
             }
 
-            ApplyOcclusion(serialized, proposal && originalAfterOpaque, proposal && originalDownsample);
+            ApplyOcclusion(serialized, proposal ? originalOcclusion : BaselineOcclusion);
             volume.profile = proposal ? originalInstance : baseline;
-            visuals.SetProposal(proposal);
+            PcVisuals.SetProposal(proposal);
             showingProposal = proposal;
             EditorApplication.QueuePlayerLoopUpdate();
             UnityEditorInternal.InternalEditorUtility.RepaintAllViews();
@@ -84,15 +90,18 @@ namespace SpellSimulator.EditorTools
         private static bool ValidateMode(string menu, bool selected)
         {
             Menu.SetChecked(menu, selected);
-            return EditorApplication.isPlaying && Object.FindFirstObjectByType<PcVisuals>() != null && FindSceneVolume() != null;
+            return EditorApplication.isPlaying && !SpellSimulator.Player.PlatformDetector.IsVR && FindSceneVolume() != null;
         }
 
-        private static void ApplyOcclusion(SerializedObject serialized, bool afterOpaque, bool downsample)
+        private static void ApplyOcclusion(SerializedObject serialized,
+            (bool afterOpaque, bool downsample, int samples, float falloff) settings)
         {
             var feature = serialized.targetObject;
             bool wasDirty = EditorUtility.IsDirty(feature);
-            serialized.FindProperty(AfterOpaquePath).boolValue = afterOpaque;
-            serialized.FindProperty(DownsamplePath).boolValue = downsample;
+            serialized.FindProperty(AfterOpaquePath).boolValue = settings.afterOpaque;
+            serialized.FindProperty(DownsamplePath).boolValue = settings.downsample;
+            serialized.FindProperty(SamplesPath).intValue = settings.samples;
+            serialized.FindProperty(FalloffPath).floatValue = settings.falloff;
             if (serialized.ApplyModifiedPropertiesWithoutUndo() && !wasDirty)
                 EditorUtility.ClearDirty(feature);
         }
@@ -111,9 +120,10 @@ namespace SpellSimulator.EditorTools
             if (overriddenFeature != null)
             {
                 using var serialized = new SerializedObject(overriddenFeature);
-                ApplyOcclusion(serialized, originalAfterOpaque, originalDownsample);
+                ApplyOcclusion(serialized, originalOcclusion);
             }
             overriddenFeature = null;
+            PcVisuals.SetProposal(true);
             showingProposal = true;
         }
     }

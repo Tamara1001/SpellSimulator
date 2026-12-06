@@ -136,12 +136,11 @@ namespace SpellSimulator.EditorTools
 
         private static void CheckPcVisuals()
         {
-            var visuals = Object.FindFirstObjectByType<SpellSimulator.Rendering.PcVisuals>();
             var camera = Camera.main;
             var lake = Find("WaterVolume")?.GetComponent<WaterVolume>();
-            if (visuals == null || camera == null || lake == null)
+            if (camera == null || lake == null)
             {
-                Check(false, "visuales PC: cámara, lago y volúmenes disponibles");
+                Check(false, "visuales PC: cámara y lago disponibles");
                 return;
             }
 
@@ -152,15 +151,17 @@ namespace SpellSimulator.EditorTools
             try
             {
                 camera.transform.position = new Vector3(center.x, lake.SurfaceY - 0.02f, center.z);
-                bool shallow = PcVisualComparison.SetProposal(true) && visuals.UnderwaterWeight > 0.6f && visuals.UnderwaterWeight < 1f;
-                camera.transform.position = new Vector3(center.x, lake.SurfaceY - 0.7f, center.z);
-                bool deep = PcVisualComparison.SetProposal(true) && Mathf.Approximately(visuals.UnderwaterWeight, 1f);
-                bool baseline = PcVisualComparison.SetProposal(false) && Mathf.Approximately(visuals.UnderwaterWeight, 0f)
+                bool shallow = PcVisualComparison.SetProposal(true)
+                    && SpellSimulator.Rendering.PcVisuals.TryGetWaterBounds(camera, out Bounds water)
+                    && Mathf.Approximately(water.max.y, lake.SurfaceY);
+                bool baseline = PcVisualComparison.SetProposal(false)
+                    && !SpellSimulator.Rendering.PcVisuals.TryGetWaterBounds(camera, out _)
                     && volume != null && volume.profile != originalProfile;
                 camera.transform.position = new Vector3(center.x, lake.SurfaceY + 0.1f, center.z);
-                bool dry = PcVisualComparison.SetProposal(true) && Mathf.Approximately(visuals.UnderwaterWeight, 0f);
+                bool dry = PcVisualComparison.SetProposal(true)
+                    && !SpellSimulator.Rendering.PcVisuals.TryGetWaterBounds(camera, out _);
                 var restored = volume != null && volume.HasInstantiatedProfile() ? volume.profile : volume?.sharedProfile;
-                Check(shallow && deep && baseline && dry && restored != null && restored == originalProfile,
+                Check(shallow && baseline && dry && restored != null && restored == originalProfile,
                     "visuales PC: tinte cerca de la superficie, salida del agua y recuperación del Volume editado");
             }
             finally
