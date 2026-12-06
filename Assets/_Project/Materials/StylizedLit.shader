@@ -55,9 +55,12 @@ Shader "SpellSimulator/StylizedLit"
         _DetailCloth ("Detail Cloth", 2D) = "white" {}
         _DetailMetal ("Detail Metal", 2D) = "white" {}
         _DetailPaper ("Detail Paper", 2D) = "white" {}
-        _DetailScaleA ("Tile m (wood, plaster, stone, cloth)", Vector) = (0.6, 2, 1.6, 0.5)
-        _DetailScaleB ("Tile m (metal, paper, -, -)", Vector) = (0.4, 0.3, 1, 1)
+        _DetailPlanks ("Detail Planks", 2D) = "white" {}
+        _DetailCobble ("Detail Cobble", 2D) = "white" {}
+        _DetailScaleA ("Tile m (wood, plaster, stone, cloth)", Vector) = (1.6, 4, 3, 1.2)
+        _DetailScaleB ("Tile m (metal, paper, planks, cobble)", Vector) = (1, 0.8, 2.4, 2.5)
         _DetailStrength ("Detail strength", Range(0, 1)) = 0.85
+        _DetailFade ("Detail fade start/end m, min strength", Vector) = (8, 35, 0.35, 0)
     }
     SubShader
     {
@@ -89,6 +92,7 @@ Shader "SpellSimulator/StylizedLit"
             float4 _DetailScaleA;
             float4 _DetailScaleB;
             float _DetailStrength;
+            float4 _DetailFade;
         CBUFFER_END
 
         // Normales de cara a _CameraNormalsTexture (contorno por aristas de OutlineRendererFeature).
@@ -156,6 +160,8 @@ Shader "SpellSimulator/StylizedLit"
             TEXTURE2D(_DetailCloth); SAMPLER(sampler_DetailCloth);
             TEXTURE2D(_DetailMetal); SAMPLER(sampler_DetailMetal);
             TEXTURE2D(_DetailPaper); SAMPLER(sampler_DetailPaper);
+            TEXTURE2D(_DetailPlanks); SAMPLER(sampler_DetailPlanks);
+            TEXTURE2D(_DetailCobble); SAMPLER(sampler_DetailCobble);
 
             // Muestra triplanar del mapa de detalle (canal r): en movil toma solo el eje dominante (1 muestra).
             half DetailSample(TEXTURE2D_PARAM(tex, smp), float3 positionWS, float3 n, float tile)
@@ -175,10 +181,10 @@ Shader "SpellSimulator/StylizedLit"
                 #endif
             }
 
-            // Aplica la textura de detalle segun el id (0..7) guardado en el alfa del vertice; 0 y 7 no modifican el albedo.
+            // Aplica la textura de detalle segun el id (0..15) guardado en el alfa del vertice; 1..8 muestrean y el resto no modifica el albedo.
             void ApplyDetail(float3 positionWS, float3 n, half alpha, inout half3 albedo)
             {
-                int id = clamp((int)floor(alpha * 8.0), 0, 7);
+                int id = clamp((int)floor(alpha * 16.0), 0, 15);
                 half d = 1.0;
                 [branch]
                 if (id == 1) d = DetailSample(TEXTURE2D_ARGS(_DetailWood, sampler_DetailWood), positionWS, n, _DetailScaleA.x);
@@ -187,8 +193,20 @@ Shader "SpellSimulator/StylizedLit"
                 else if (id == 4) d = DetailSample(TEXTURE2D_ARGS(_DetailCloth, sampler_DetailCloth), positionWS, n, _DetailScaleA.w);
                 else if (id == 5) d = DetailSample(TEXTURE2D_ARGS(_DetailMetal, sampler_DetailMetal), positionWS, n, _DetailScaleB.x);
                 else if (id == 6) d = DetailSample(TEXTURE2D_ARGS(_DetailPaper, sampler_DetailPaper), positionWS, n, _DetailScaleB.y);
+                else if (id == 7)
+                {
+                    // En pisos horizontales los tablones proyectan solo desde arriba (p.xz) para mantener el patron uniforme.
+                    if (abs(n.y) > 0.7)
+                        d = SAMPLE_TEXTURE2D(_DetailPlanks, sampler_DetailPlanks, positionWS.xz / max(_DetailScaleB.z, 1e-4)).r;
+                    else
+                        d = DetailSample(TEXTURE2D_ARGS(_DetailPlanks, sampler_DetailPlanks), positionWS, n, _DetailScaleB.z);
+                }
+                else if (id == 8) d = DetailSample(TEXTURE2D_ARGS(_DetailCobble, sampler_DetailCobble), positionWS, n, _DetailScaleB.w);
                 else return;
-                albedo *= lerp(1.0, d, _DetailStrength);
+
+                float dist = distance(positionWS, _WorldSpaceCameraPos);
+                float k = lerp(1.0, _DetailFade.z, smoothstep(_DetailFade.x, _DetailFade.y, dist));
+                albedo *= lerp(1.0, d, _DetailStrength * k);
             }
             #endif
 

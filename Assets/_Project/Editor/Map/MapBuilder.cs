@@ -142,7 +142,7 @@ namespace SpellSimulator.EditorTools.Map
                 AssetDatabase.CreateAsset(m, path);
             }
             m.enableInstancing = true;
-            m.SetColor("_ShadowTint", new Color(0.8f, 0.78f, 0.9f));
+            m.SetColor("_ShadowTint", new Color(0.78f, 0.74f, 0.92f));   // sombras violetas (estilo taller)
             DetailTextures.Apply(m);
             EditorUtility.SetDirty(m);
             return m;
@@ -460,8 +460,8 @@ namespace SpellSimulator.EditorTools.Map
             {
                 sun.transform.rotation = Quaternion.Euler(42f, -35f, 0f);
                 var light = sun.GetComponent<Light>();
-                light.color = new Color(1f, 0.94f, 0.84f);
-                light.intensity = 1.3f;
+                light.color = new Color(1f, 0.86f, 0.66f);   // sol calido del estilo "taller" (ARTE_REWORK_PLAN A0, v3)
+                light.intensity = 1.35f;
                 light.shadows = LightShadows.Soft;
                 light.shadowStrength = 0.85f;
             }
@@ -492,9 +492,9 @@ namespace SpellSimulator.EditorTools.Map
                 cam.clearFlags = CameraClearFlags.Skybox;
 
             RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Trilight;
-            RenderSettings.ambientSkyColor = new Color(0.66f, 0.73f, 0.88f);
-            RenderSettings.ambientEquatorColor = new Color(0.66f, 0.7f, 0.68f);
-            RenderSettings.ambientGroundColor = new Color(0.36f, 0.38f, 0.3f);
+            RenderSettings.ambientSkyColor = new Color(0.68f, 0.68f, 0.88f);
+            RenderSettings.ambientEquatorColor = new Color(0.72f, 0.68f, 0.66f);
+            RenderSettings.ambientGroundColor = new Color(0.4f, 0.36f, 0.3f);
 
             RenderSettings.fog = true;
             RenderSettings.fogMode = FogMode.Linear;

@@ -11,6 +11,8 @@ namespace SpellSimulator.Tests
     {
         [TestCase("#8F6138", DetailClassifier.Wood)]
         [TestCase("#F2E6C4", DetailClassifier.Plaster)]
+        [TestCase("#BA9C78", DetailClassifier.Plaster)] // InnerB de TowerBuilder: muro interior, no madera
+        [TestCase("#99683F", DetailClassifier.Wood)]    // WoodFloor de TowerBuilder
         [TestCase("#8E8A80", DetailClassifier.Stone)]
         [TestCase("#FBF7EE", DetailClassifier.Paper)]
         [TestCase("#2E2E33", DetailClassifier.Metal)]
@@ -25,14 +27,15 @@ namespace SpellSimulator.Tests
         [Test]
         public void EncodeDecode_RoundTripsAllSlots()
         {
+            Assert.AreEqual(16, DetailClassifier.Slots);
             for (int id = 0; id < DetailClassifier.Slots; id++)
                 Assert.AreEqual(id, DetailClassifier.Decode(DetailClassifier.Encode(id)), $"Ranura {id}");
         }
 
         [Test]
-        public void Decode_AlphaOneMapsToUnclassifiedSlotSeven()
+        public void Decode_AlphaOneMapsToUnclassifiedSlotFifteen()
         {
-            Assert.AreEqual(7, DetailClassifier.Decode(1f));
+            Assert.AreEqual(15, DetailClassifier.Decode(1f));
         }
 
         [Test]
@@ -45,6 +48,20 @@ namespace SpellSimulator.Tests
             Assert.AreEqual(wood.g, tagged.g, 1e-5f);
             Assert.AreEqual(wood.b, tagged.b, 1e-5f);
             Assert.AreEqual(DetailClassifier.Wood, DetailClassifier.Decode(tagged.a));
+        }
+
+        [Test]
+        public void TagWith_PreservesRgbAndEncodesForcedIdInAlpha()
+        {
+            Assert.IsTrue(ColorUtility.TryParseHtmlString("#99683F", out Color color));
+            Color taggedPlanks = DetailClassifier.TagWith(color, DetailClassifier.Planks);
+            Color taggedCobble = DetailClassifier.TagWith(color, DetailClassifier.Cobble);
+
+            Assert.AreEqual(color.r, taggedPlanks.r, 1e-5f);
+            Assert.AreEqual(color.g, taggedPlanks.g, 1e-5f);
+            Assert.AreEqual(color.b, taggedPlanks.b, 1e-5f);
+            Assert.AreEqual(DetailClassifier.Planks, DetailClassifier.Decode(taggedPlanks.a));
+            Assert.AreEqual(DetailClassifier.Cobble, DetailClassifier.Decode(taggedCobble.a));
         }
     }
 }

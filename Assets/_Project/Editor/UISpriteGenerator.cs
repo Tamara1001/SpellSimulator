@@ -36,7 +36,8 @@ namespace SpellSimulator.EditorTools
             Save("slot_active", Slot(true), 14);
             Save("glow", Glow(), 0);
             Save("keycap", Keycap(), 8);
-            Save("drop", Drop(), 0);
+            // La gota la dibujo el equipo (Lucio, drop2): solo se genera si falta, para no pisarla al regenerar el mapa.
+            if (!File.Exists($"{Folder}/drop.png")) Save("drop", Drop(), 0);
             Save("quill", Quill(), 0);
             Save("warn", Warn(), 0);
             Save("star", Star(), 0);

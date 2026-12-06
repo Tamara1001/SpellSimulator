@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using SpellSimulator.Rendering;
 
 namespace SpellSimulator.EditorTools.Map
 {
@@ -254,14 +255,16 @@ namespace SpellSimulator.EditorTools.Map
             float y = floor * FloorHeight + (floor == 0 ? 0.05f : 0f);
             const float thickness = FloorThickness;
             const int sectors = 36;
+            bool isTerrace = floor == Floors;
+            if (!isTerrace) b.SetDetail(DetailClassifier.Planks);
             for (int i = 0; i < sectors; i++)
             {
                 float a0 = i * 360f / sectors, a1 = (i + 1) * 360f / sectors;
-                // Tablas alternadas en dos tonos (la terraza es de piedra).
-                Color plank = floor == Floors ? LowPolyMesh.Jitter(StoneA, 0.08f, i * 7)
-                    : LowPolyMesh.Jitter((i & 1) == 0 ? WoodFloor : WoodFloorB, 0.07f, i * 7 + floor * 131);
+                // Piso tradicional de tablones en color uniforme (la terraza sigue siendo de piedra).
+                Color topColor = isTerrace ? LowPolyMesh.Jitter(StoneA, 0.08f, i * 7) : WoodFloor;
+                Color ringColor = isTerrace ? topColor * 0.96f : WoodFloor;
                 // Centro: siempre. Anillo externo: salvo el hueco de la rampa.
-                b.Tri(new Vector3(0f, y, 0f), Polar(RampInner, a1, y), Polar(RampInner, a0, y), plank);
+                b.Tri(new Vector3(0f, y, 0f), Polar(RampInner, a1, y), Polar(RampInner, a0, y), topColor);
                 if (floor > 0) b.Tri(new Vector3(0f, y - thickness, 0f), Polar(RampInner, a0, y - thickness), Polar(RampInner, a1, y - thickness), WoodDark);
                 if (FloorHole(floor, (a0 + a1) * 0.5f))
                 {
@@ -269,9 +272,10 @@ namespace SpellSimulator.EditorTools.Map
                     b.Quad(Polar(RampInner, a0, y - thickness), Polar(RampInner, a0, y), Polar(RampInner, a1, y), Polar(RampInner, a1, y - thickness), WoodDark);
                     continue;
                 }
-                b.Quad(Polar(RampInner, a0, y), Polar(RampInner, a1, y), Polar(InnerRadius + 0.05f, a1, y), Polar(InnerRadius + 0.05f, a0, y), plank * 0.96f);
+                b.Quad(Polar(RampInner, a0, y), Polar(RampInner, a1, y), Polar(InnerRadius + 0.05f, a1, y), Polar(InnerRadius + 0.05f, a0, y), ringColor);
                 if (floor > 0) b.Quad(Polar(RampInner, a1, y - thickness), Polar(RampInner, a0, y - thickness), Polar(InnerRadius + 0.05f, a0, y - thickness), Polar(InnerRadius + 0.05f, a1, y - thickness), WoodDark);
             }
+            if (!isTerrace) b.ClearDetail();
             return b;
         }
 
@@ -288,9 +292,11 @@ namespace SpellSimulator.EditorTools.Map
                 float a0 = start + RampTurn * t0, a1 = start + RampTurn * t1;
                 float y0 = baseY + FloorHeight * t0 + 0.02f, y1 = baseY + FloorHeight * t1 + 0.02f;
                 Color c = LowPolyMesh.Jitter((i & 1) == 0 ? StoneA : StoneB, 0.05f, i + floor * 61);
-                // Superficie, parte de abajo y baranda del lado interno.
+                // Superficie y parte de abajo de la rampa en piedra irregular (Cobble); la baranda vuelve a clasificacion normal.
+                b.SetDetail(DetailClassifier.Cobble);
                 b.Quad(Polar(RampInner, a0, y0), Polar(RampInner, a1, y1), Polar(RampOuter, a1, y1), Polar(RampOuter, a0, y0), c);
                 b.Quad(Polar(RampOuter, a0, y0 - thickness), Polar(RampOuter, a1, y1 - thickness), Polar(RampInner, a1, y1 - thickness), Polar(RampInner, a0, y0 - thickness), StoneB * 0.9f);
+                b.ClearDetail();
                 if (t0 < 0.97f)
                 {
                     b.Quad(Polar(RampInner, a0, y0 - thickness), Polar(RampInner, a0, y0 + rail), Polar(RampInner, a1, y1 + rail), Polar(RampInner, a1, y1 - thickness), StoneB * 0.92f);
@@ -752,9 +758,9 @@ namespace SpellSimulator.EditorTools.Map
         private static void Lights(Transform root, Material material)
         {
             // Luz general calida de la biblioteca (sin luces violetas: pegaban manchas magenta en el cielorraso).
-            PointLight(root, "LibraryWarm", new Vector3(0f, 3.2f, 0f), WarmLight, 8.5f, 2.4f);
-            PointLight(root, "StudyWarm", new Vector3(0f, FloorHeight + 3.2f, 0f), WarmLight, 8f, 2f);
-            PointLight(root, "AlchemyWarm", new Vector3(0f, FloorHeight * 2 + 2.6f, 0f), new Color(1f, 0.8f, 0.5f), 6f, 1.6f);
+            PointLight(root, "LibraryWarm", new Vector3(0f, 3.2f, 0f), WarmLight, 8.5f, 3.2f);
+            PointLight(root, "StudyWarm", new Vector3(0f, FloorHeight + 3.2f, 0f), WarmLight, 8f, 2.8f);
+            PointLight(root, "AlchemyWarm", new Vector3(0f, FloorHeight * 2 + 2.6f, 0f), new Color(1f, 0.8f, 0.5f), 6f, 2.2f);
 
             // Faroles colgados de las vigas sobre las dos estaciones (viento al sureste, agua al oeste).
             float ceiling = FloorHeight - FloorThickness - 0.18f;

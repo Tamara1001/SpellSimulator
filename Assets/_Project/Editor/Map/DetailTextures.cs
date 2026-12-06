@@ -18,10 +18,12 @@ namespace SpellSimulator.EditorTools.Map
             ("_DetailCloth", "tex_detail_cloth.png"),
             ("_DetailMetal", "tex_detail_metal.png"),
             ("_DetailPaper", "tex_detail_paper.png"),
+            ("_DetailPlanks", "tex_detail_planks.png"),
+            ("_DetailCobble", "tex_detail_cobble.png"),
         };
 
         /// <summary>
-        /// Asegura el importer de las seis texturas de detalle, las carga y activa _DETAIL_TRIPLANAR en el material.
+        /// Asegura el importer de las ocho texturas de detalle, las carga y activa _DETAIL_TRIPLANAR en el material.
         /// Si falta alguna textura, avisa por log y deja la keyword desactivada.
         /// </summary>
         public static void Apply(Material m)
@@ -44,6 +46,10 @@ namespace SpellSimulator.EditorTools.Map
             for (int i = 0; i < Entries.Length; i++)
                 m.SetTexture(Entries[i].property, loaded[i]);
 
+            // Se actualizan los vectores explicitamente porque el material ya existe y los defaults del shader no lo pisan.
+            m.SetVector("_DetailScaleA", new Vector4(1.6f, 4f, 3f, 1.2f));
+            m.SetVector("_DetailScaleB", new Vector4(1f, 0.8f, 2.4f, 2.5f));
+            m.SetVector("_DetailFade", new Vector4(8f, 35f, 0.35f, 0f));
             m.EnableKeyword("_DETAIL_TRIPLANAR");
             m.SetFloat("_DetailOn", 1f);
         }

@@ -29,13 +29,19 @@ namespace SpellSimulator.Rendering
         /// <summary>Papel (neutros casi blancos).</summary>
         public const int Paper = 6;
 
-        /// <summary>Cantidad total de ranuras codificadas en el canal alfa (la ranura 7 queda para mallas sin clasificar).</summary>
-        public const int Slots = 8;
+        /// <summary>Tablones de madera (pisos interiores).</summary>
+        public const int Planks = 7;
 
-        /// <summary>Codifica un id de detalle (0..7) en el centro de su ranura en [0, 1].</summary>
+        /// <summary>Piedra irregular / adoquin (rampas y caminos).</summary>
+        public const int Cobble = 8;
+
+        /// <summary>Cantidad total de ranuras codificadas en el canal alfa (la ranura 15 queda para mallas sin clasificar).</summary>
+        public const int Slots = 16;
+
+        /// <summary>Codifica un id de detalle (0..15) en el centro de su ranura en [0, 1].</summary>
         public static float Encode(int id) => (id + 0.5f) / Slots;
 
-        /// <summary>Decodifica el canal alfa del color de vertice al id de detalle (0..7).</summary>
+        /// <summary>Decodifica el canal alfa del color de vertice al id de detalle (0..15).</summary>
         public static int Decode(float a) => Mathf.Clamp(Mathf.FloorToInt(a * Slots), 0, Slots - 1);
 
         /// <summary>
@@ -56,7 +62,7 @@ namespace SpellSimulator.Rendering
             float hue = h * 360f;
             // Se usa s >= 0.12 (en vez de 0.25) para que cremas calidos claros como #F2E6C4 clasifiquen como Plaster.
             if (hue >= 15f && hue <= 50f && s >= 0.12f)
-                return v < 0.82f ? Wood : Plaster;
+                return s >= 0.4f && v < 0.82f ? Wood : Plaster;   // crema/revoque calido (p. ej. muros interiores de la torre) no es madera
 
             if (hue >= 70f && hue <= 170f)
                 return None;
@@ -71,6 +77,13 @@ namespace SpellSimulator.Rendering
         public static Color Tag(Color c)
         {
             c.a = Encode(Classify(c));
+            return c;
+        }
+
+        /// <summary>Devuelve el mismo color RGB con su canal alfa seteado al id de detalle indicado.</summary>
+        public static Color TagWith(Color c, int id)
+        {
+            c.a = Encode(id);
             return c;
         }
     }

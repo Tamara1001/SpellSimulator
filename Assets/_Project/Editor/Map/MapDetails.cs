@@ -625,8 +625,8 @@ namespace SpellSimulator.EditorTools.Map
             color.contrast.Override(8f);
             color.postExposure.Override(0.12f);
             var smh = Get<ShadowsMidtonesHighlights>();
-            smh.shadows.Override(new Vector4(0.94f, 0.97f, 1.08f, 0f));
-            smh.highlights.Override(new Vector4(1.03f, 1.01f, 0.97f, 0f));
+            smh.shadows.Override(new Vector4(0.96f, 0.94f, 1.1f, 0f));
+            smh.highlights.Override(new Vector4(1.05f, 1f, 0.92f, 0f));
             var vignette = Get<Vignette>();
             vignette.intensity.Override(0.18f);
             vignette.smoothness.Override(0.5f);

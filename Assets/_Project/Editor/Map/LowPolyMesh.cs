@@ -13,17 +13,26 @@ namespace SpellSimulator.EditorTools.Map
     {
         private readonly List<Vector3> vertices = new List<Vector3>();
         private readonly List<Color> colors = new List<Color>();
+        private readonly List<int> detailIds = new List<int>();
         private readonly List<int> triangles = new List<int>();
 
         private readonly List<Vector4> data = new List<Vector4>();
+        private int forcedDetail = -1;
 
         public int TriangleCount => triangles.Count / 3;
+
+        /// <summary>Fuerza un id de detalle de DetailClassifier para los triangulos agregados hasta llamar a ClearDetail.</summary>
+        public void SetDetail(int id) => forcedDetail = id;
+
+        /// <summary>Vuelve a la clasificacion automatica de detalle por color de vertice.</summary>
+        public void ClearDetail() => forcedDetail = -1;
 
         public void Tri(Vector3 a, Vector3 b, Vector3 c, Color color)
         {
             int i = vertices.Count;
             vertices.Add(a); vertices.Add(b); vertices.Add(c);
             colors.Add(color); colors.Add(color); colors.Add(color);
+            detailIds.Add(forcedDetail); detailIds.Add(forcedDetail); detailIds.Add(forcedDetail);
             triangles.Add(i); triangles.Add(i + 1); triangles.Add(i + 2);
         }
 
@@ -79,7 +88,10 @@ namespace SpellSimulator.EditorTools.Map
             if (vertices.Count > 65535) mesh.indexFormat = IndexFormat.UInt32;
             mesh.SetVertices(vertices);
             for (int i = 0; i < colors.Count; i++)
-                colors[i] = DetailClassifier.Tag(colors[i]);
+            {
+                int id = detailIds[i];
+                colors[i] = id >= 0 ? DetailClassifier.TagWith(colors[i], id) : DetailClassifier.Tag(colors[i]);
+            }
             mesh.SetColors(colors);
             if (data.Count > 0)
             {

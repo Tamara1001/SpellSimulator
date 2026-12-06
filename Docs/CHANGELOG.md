@@ -5,6 +5,14 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-06 — Arte: luz «taller» en código y handoff
+
+- `MapBuilder`/`MapDetails`/`TowerBuilder`: sol cálido, ambiente lila, `_ShadowTint` violeta, highlights cálidos y luces de la torre más fuertes (se ve al regenerar el mapa; todavía no se regeneró).
+- `DetailClassifier`: madera solo con saturación ≥ 0.4 (los muros interiores de la torre salían con vetas); tests nuevos.
+- `UISpriteGenerator`: ya no pisa `drop.png` (la gota de Lucio).
+- Spec a1b (hecha con Antigravity): ids `Planks`/`Cobble` (16 ranuras), `LowPolyMesh.SetDetail`, piso de la torre con tablones, rampa de adoquín, texturas más grandes y fade por distancia. EditMode 846/846; mapa sin regenerar.
+- `Docs/ARTE_HANDOFF.md` (estado, feedback pendiente de Tamara, reglas y prompt inicial) y specs listas para delegar en `Docs/Arte/`.
+
 ## 2026-12-06 — Handoff de modelos WHA y portales
 
 - `Docs/WHA_MODELOS.md`: qué hay (modelos de Blender, Brushbuddy, portales con anillos), dónde está, qué se probó, qué falta y decisiones tomadas. Enlazado desde Home y STATUS.
