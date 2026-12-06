@@ -49,7 +49,9 @@ namespace SpellSimulator.World
                 Breakable breakable = Breakable.All[i];
                 if (breakable == null) continue;
                 if (breakable.Bounds.SqrDistance(center) > radius * radius) continue;
+                long probe = PhysicsProbe.Begin();
                 int n = breakable.Cut(center, radius, protectedPoints, ProtectedRadius, centroids, DebrisPerCut);
+                PhysicsProbe.End(PhysicsProbe.Kind.BreakableCut, probe, DebrisPool.ActiveCount);
                 if (n > 0 && material == null && breakable.TryGetComponent(out MeshRenderer r)) material = r.sharedMaterial;
                 total += n;
             }

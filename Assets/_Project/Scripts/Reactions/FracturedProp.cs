@@ -52,6 +52,23 @@ namespace SpellSimulator.Reactions
         public static int DynamicCount { get; private set; }
         public static int Capacity => DebrisBudget.Capacity(PlatformDetector.IsVR) / 2;
 
+        /// <summary>Suma de las masas de las piezas (para el viento).</summary>
+        public float TotalMass { get; private set; }
+        /// <summary>El viento fuerte lo desarma (los que tienen Rigidbody propio ya los empuja el viento entero).</summary>
+        public bool WindLoosens => HasPieces && ownBody == null;
+
+        private const float WindPieceSpeed = 3.5f;
+        private const float WindMemory = 0.5f;
+        private Vector3 windDirection;
+        private float windTime = -10f;
+
+        /// <summary>El viento lo esta empujando hacia <paramref name="direction"/>: si se rompe ahora, las piezas salen para ese lado.</summary>
+        public void NoteWind(Vector3 direction)
+        {
+            windDirection = direction;
+            windTime = Time.time;
+        }
+
         /// <summary>Lo arma el editor: raiz de piezas y si se quema por partes.</summary>
         public void Configure(Transform root, bool byParts)
         {
@@ -124,7 +141,7 @@ namespace SpellSimulator.Reactions
                 pieceRenderers[i] = p.GetComponent<Renderer>();
                 homePositions[i] = p.localPosition;
                 homeRotations[i] = p.localRotation;
-                if (bodies[i] != null) bodies[i].isKinematic = true;
+                if (bodies[i] != null) { bodies[i].isKinematic = true; TotalMass += bodies[i].mass; }
             }
             piecesRoot.gameObject.SetActive(false);
         }
@@ -136,11 +153,14 @@ namespace SpellSimulator.Reactions
             Swap();
             Bounds b = reactive.WorldBounds;
             float reach = Mathf.Max(b.extents.magnitude * 2f, 1f);
+            bool windy = Time.time - windTime < WindMemory;
             for (int i = 0; i < pieces.Length; i++)
             {
                 if (released[i]) continue;
                 Release(i);
-                if (bodies[i] != null) bodies[i].AddExplosionForce(impulse / Mathf.Max(1, pieces.Length), origin, reach, 0.3f, ForceMode.Impulse);
+                if (bodies[i] == null) continue;
+                bodies[i].AddExplosionForce(impulse / Mathf.Max(1, pieces.Length), origin, reach, 0.3f, ForceMode.Impulse);
+                if (windy) bodies[i].AddForce(windDirection * WindPieceSpeed, ForceMode.VelocityChange);
             }
         }
 

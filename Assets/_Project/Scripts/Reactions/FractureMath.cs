@@ -189,6 +189,23 @@ namespace SpellSimulator.Reactions
             return oldest;
         }
 
+        /// <summary>Intensidad de viento minima para empezar a soltar uniones.</summary>
+        public const float WindLoosenMinIntensity = 0.6f;
+        /// <summary>Impacto por segundo con viento pleno sobre un prop de hasta <see cref="WindLoosenReferenceMass"/> (madera: ~1,4 s).</summary>
+        public const float WindLoosenGain = 0.7f;
+        public const float WindLoosenReferenceMass = 20f;
+
+        /// <summary>
+        /// Viento fuerte sobre un prop pre-fracturado: impacto por segundo que se suma a su exposicion (pasa por <c>ReactionModel</c>,
+        /// asi la rotura viaja por red como cualquier otra). Cero debajo del umbral; lo pesado aguanta proporcionalmente mas.
+        /// </summary>
+        public static float WindLoosenImpact(float intensity, float mass)
+        {
+            if (intensity < WindLoosenMinIntensity) return 0f;
+            float t = Mathf.Clamp01((intensity - WindLoosenMinIntensity) / (1f - WindLoosenMinIntensity));
+            return t * WindLoosenGain / Mathf.Max(mass / WindLoosenReferenceMass, 1f);
+        }
+
         private static int Find(int[] parent, int x)
         {
             int root = x;

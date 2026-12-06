@@ -44,6 +44,26 @@ Combos: agua+fuego → vapor; agua+tierra → barro; viento+fuego → aviva; que
 - [x] **F2 — Props pre-fracturados** *(sin Blender: las piezas salen de las islas de las mallas procedurales; 74 props. Falta probar a mano y medir en Quest; el viento todavía no suelta uniones)*: componente con modos *Separar* (uniones/hijos), *Partir* (variante fracturada) y *Quemar por partes*. Primeros: mesa, silla, estante, barril, cerca, roca, árbol (corte en Blender: Cell Fracture / separar piezas). Usa `DebrisPool` + `MagicWorld.WorldReset`.
 - [ ] **F3 — Terreno por bloques**: rehacer la malla del suelo de zonas elegidas en bloques ~1 m con capa indestructible debajo; montañas del borde `Indestructible`; kill-plane que te devuelve al mapa; desintegrar = apagar bloque + escombros (sin re-bake de colliders grandes); regeneración vía `RegrowthClock`.
 
+## Plan F3 — terreno por bloques (DESPUÉS de la entrega del 9/12; no implementar antes)
+
+**Objetivo:** que la tierra abra huecos de verdad en zonas elegidas (no en todo el mapa), sin re-bakear colliders grandes y sin romper VR.
+
+1. **Zonas:** 2-3 parcelas de ~12×12 m (campo de tierra, cantera junto a los peñascos, borde del lago). El resto del suelo queda como hoy
+   (cráter visual de `GroundReactions`). Marcadas por `MapBuilder` con un `BlockTerrainZone` (D8).
+2. **Malla:** en cada zona el `BuildTerrain` deja un agujero y la zona se arma con bloques de 1×1×0,5 m en 2 capas + una losa
+   `Indestructible` debajo (D7: nunca hueco > 1 m). Cada capa es **una sola malla combinada por chunk de 4×4** con un `BoxCollider`
+   por bloque (apagar un collider es barato; nada de `MeshCollider` re-bakeado).
+3. **Romper:** `BlockTerrainZone.Dig(centro, radio)` apaga los bloques dentro de la esfera: borra sus triángulos del chunk
+   (índices pre-calculados por bloque → `SetTriangles` con lista reusada), apaga su collider y suelta escombros del `DebrisPool`
+   (tope común). Lógica pura `BlockGridMath` (qué bloques toca una esfera, vecinos expuestos, capa mínima) + tests EditMode.
+4. **Regenerar:** `RegrowthClock` (F0) devuelve bloques de a uno desde abajo, nunca con el jugador encima (chequeo de cápsula).
+   `MagicWorld.WorldReset` rearma todo. Por red viaja solo el evento «zona Z, bloques [ids]» (D2).
+5. **Bordes y seguridad:** montañas del borde `Indestructible`; kill-plane bajo el mapa que devuelve al último punto de reaparición.
+6. **Medir en Quest** con `PhysicsProbe` (ya existe): pico de `Dig` < 2 ms y ≤ 4 chunks re-armados por frame (si no, repartir en frames).
+
+**Riesgos:** el pasto (`GrassFire`) y las marcas de suelo usan coordenadas del terreno actual: hay que recortarlos en las zonas.
+El arte del suelo pintado a mano (ARTE) tiene que aceptar bloques con la misma textura triplanar. Estimado: 2-3 sesiones.
+
 ## Riesgos
 
 - Partículas transparentes (humo, vapor, polvo) son lo más caro en Quest: pocas, cortas, opacas donde se pueda.

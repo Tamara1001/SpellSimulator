@@ -42,6 +42,16 @@ namespace SpellSimulator.Reactions
         /// <summary>Viento sobre un reactivo: un arbol suelta hojas viento abajo; lo que arde se aviva y suelta brasas.</summary>
         public static void WindOnReactive(MagicField field, ElementReactive reactive, float intensity)
         {
+            // F2: el viento fuerte suelta las uniones de los props pre-fracturados (y las piezas salen viento abajo).
+            if (!reactive.State.Broken && reactive.TryGetComponent(out FracturedProp prop) && prop.WindLoosens)
+            {
+                float impact = FractureMath.WindLoosenImpact(intensity, prop.TotalMass);
+                if (impact > 0f)
+                {
+                    reactive.AddExposure(new Exposure { Impact = impact }, 1f);
+                    prop.NoteWind(field.MainDirection);
+                }
+            }
             if (Time.time < reactive.NextLeafShed) return;
             var profile = reactive.Profile;
             Bounds b = reactive.WorldBounds;

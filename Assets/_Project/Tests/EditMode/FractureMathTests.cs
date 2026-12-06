@@ -180,5 +180,15 @@ namespace SpellSimulator.Tests
             Assert.AreEqual(-1, FractureMath.OldestDynamic(times, noneDynamic, 4));
             Assert.AreEqual(-1, FractureMath.OldestDynamic(times, dynamicFlags, 0));
         }
+
+        [Test]
+        public void WindLoosenImpact_CeroDebajoDelUmbralYMasPesadoAguantaMas()
+        {
+            Assert.AreEqual(0f, FractureMath.WindLoosenImpact(0.5f, 5f));
+            Assert.AreEqual(FractureMath.WindLoosenGain, FractureMath.WindLoosenImpact(1f, 5f), 1e-5f);
+            Assert.AreEqual(FractureMath.WindLoosenGain, FractureMath.WindLoosenImpact(1f, FractureMath.WindLoosenReferenceMass), 1e-5f);
+            Assert.AreEqual(FractureMath.WindLoosenGain / 2f, FractureMath.WindLoosenImpact(1f, FractureMath.WindLoosenReferenceMass * 2f), 1e-5f);
+            Assert.Less(FractureMath.WindLoosenImpact(0.8f, 5f), FractureMath.WindLoosenImpact(1f, 5f));
+        }
     }
 }

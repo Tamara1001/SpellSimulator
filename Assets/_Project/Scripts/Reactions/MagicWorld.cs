@@ -197,8 +197,17 @@ namespace SpellSimulator.Reactions
                 Vector3 origin = reactive.WorldBounds.center + Vector3.down * 0.1f;
                 float impulse = shatterImpulse * Mathf.Sqrt(reactive.Mass);
                 // F2: los props pre-fracturados sueltan sus piezas; el resto, la grilla de cubos.
-                if (reactive.TryGetComponent(out FracturedProp prop) && prop.HasPieces) prop.Break(origin, impulse);
-                else Shatter.Break(reactive, origin, impulse);
+                long probe = PhysicsProbe.Begin();
+                if (reactive.TryGetComponent(out FracturedProp prop) && prop.HasPieces)
+                {
+                    prop.Break(origin, impulse);
+                    PhysicsProbe.End(PhysicsProbe.Kind.FracturedBreak, probe, FracturedProp.DynamicCount);
+                }
+                else
+                {
+                    Shatter.Break(reactive, origin, impulse);
+                    PhysicsProbe.End(PhysicsProbe.Kind.Shatter, probe, DebrisPool.ActiveCount);
+                }
             }
         }
 
