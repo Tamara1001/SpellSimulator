@@ -129,7 +129,7 @@ Paredes `Breakable`: la textura en espacio de mundo hace que el hueco del `MeshC
 Una fase por sesión. Cada fase cierra con **capturas antes/después desde 4 cámaras fijas** (plaza, torre piso 1, torre piso 2, lago) con `HarnessCapture`,
 compilación limpia, tests EditMode, `HarnessPlaySmoke` y FPS en Quest si toca shader o luz.
 
-- [x] **A0 — Lámina de estilo y contrato**: texturas de detalle + paleta; rincón de taller en Blender (`Tools/Blender/wha/style_test.py`) en 4 variantes (actual / texturas / +tinta / +luz de taller) y 3 tomas (rincón, mano, roto) → `Docs/Referencias/WHA/render/estilo/grid_*.png`. **Falta: Tamara elige variante.**
+- [x] **A0 — Lámina de estilo y contrato**: texturas de detalle + paleta; rincón de taller en Blender (`Tools/Blender/wha/style_test.py`) en 4 variantes (actual / texturas / +tinta / +luz de taller) y 3 tomas (rincón, mano, roto) → `Docs/Referencias/WHA/render/estilo/grid_*.png`. **Elegida: v3 «taller»** (texturas + tinta + luz cálida con sombras violetas) → `estilo/elegido_*.png` es la referencia visual de A1–A6.
 - [ ] **A1 — Shader y luz** (máximo impacto, cero modelos nuevos): triplanar + AO de vértice + ambiente hemisférico en `StylizedLit`; ids/AO en `LowPolyMesh`; Volume PC/Quest; light probes; luz interior de la torre.
 - [ ] **A2 — Pipeline**: partir `wha_props.py`, importador, `PropCatalog`, contorno. Prueba: linterna de Coco reemplaza a los faroles en todo el mapa.
 - [ ] **A3 — Kit de escritura** (B se puede hacer en paralelo).
@@ -144,10 +144,10 @@ compilación limpia, tests EditMode, `HarnessPlaySmoke` y FPS en Quest si toca s
 
 ## 7. Decisiones de Tamara (2026-12-06)
 1. Texturas: las hace Claude (fotos CC0 estilizadas + procedurales).
-2. Contorno de tinta: decide al ver la lámina A0.
+2. Look elegido: **v3 «taller»** (contorno de tinta en props y muebles, texturas de detalle, luz cálida, sombras violetas). Lección de la prueba: luces puntuales/focos con bandas cel dejan discos duros en paredes → en Unity, alcance corto en velas y haces de ventana falsos (no focos reales).
 3. Orden: A0 (pruebas para elegir) → A1 → A3.
 4. Variantes de atril/caballete: a criterio de Claude (propuesta: 3 atriles y 2 caballetes, elegidos por zona con su acento de color).
 
 ## Bitácora
-- 2026-12-06 — Plan aprobado. A0: texturas y lámina de estilo renderizadas; esperando elección de variante.
+- 2026-12-06 — Plan aprobado. A0 cerrada: Tamara eligió v3 «taller» (se corrigieron el travesaño bajo de la mesa y los discos de luz en la pared).
 - 2026-12-06 — Borrador del plan tras revisar `wha_props.py`, `Art/Generated`, `StylizedLit`, capturas y `FISICAS_PLAN.md`.
