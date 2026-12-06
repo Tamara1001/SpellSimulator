@@ -120,6 +120,7 @@ namespace SpellSimulator.Learning
                 Row("Z / X", "página anterior / siguiente") +
                 Row("Esc", "menú / grimorio a pantalla") +
                 Row("F3", "depuración") +
+                Row("Rueda / clic", "sobre un anillo de portal: lo gira") +
                 Row("Tab", "vista completa (lienzo, pared, mapa)") +
                 Row("Retroceso", "reiniciar el mundo"),
                 "Mano principal",
@@ -144,6 +145,7 @@ namespace SpellSimulator.Learning
                 "Realidad virtual",
                 Row("Gatillo", "dibuja (mano de la herramienta)", 44) +
                 Row("Agarre", "mantener o un toque (pegado); soltar rápido arroja", 44) +
+                Row("Anillo", "agarre y arrastrá: gira el portal", 44) +
                 Row("Cintura", "agarre: saca o guarda; frasco: mojá la pluma", 44) +
                 Row("Muñeca", "girala: barra y tintas; tocá una celda", 44) +
                 Row("A / X", "A: salta; X: deshace", 44) +
@@ -169,7 +171,7 @@ namespace SpellSimulator.Learning
 
         /// <summary>Pagina izquierda de Portales.</summary>
         public static string PortalsIntro(int known, int total) =>
-            "Cada portal tiene una <b>identidad</b>: un sigilo y dos signos. Para viajar a uno, escribila en la <b>placa</b> de otro portal y cerrá el círculo.\n\n" +
+            "Cada portal tiene una <b>identidad</b>: un sigilo y dos signos. Para viajar a uno, girá los <b>anillos</b> de otro portal hasta que su identidad quede arriba, bajo la aguja dorada: se abren los dos por 30 segundos.\n\n" +
             "Los <b>libros de caminos</b> de la biblioteca anotan acá los destinos que explican. Es solo una guía: nada te impide probar otras combinaciones.\n\n" +
             $"<i><color={Faded}>Anotados {known} de {total}.</color></i>";
 

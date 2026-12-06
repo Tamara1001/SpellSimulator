@@ -9,6 +9,13 @@ Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qu
 
 El FBX de brazos (`Resources/VR/FPS_Arms_VR.fbx`) venía con sombreado plano (cada vértice con normales partidas), por eso se veía facetado. Ahora se importa con normales calculadas (ángulo 120°): misma malla (8152 triángulos), mismo rig y clip. EditMode 809/809 y smoke PASS. Pendiente: textura estilizada y crédito CC-BY del modelo original (mrgyarmati).
 
+## 2026-12-06 — Portales con anillos que giran (Windowway)
+
+- Los portales pasan a funcionar como en Witch Hat Atelier: 3 anillos concéntricos (sigilos afuera, signos adentro) con todos los símbolos de portals.json. Girarlos hasta el código de otro portal abre la ruta mutua 30 s; al cerrarse vuelven solos a su código (y a los 20 s si quedan en un código inválido). El destino muestra el código del origen.
+- `Casting/PortalDialMath` (puro, con tests), `World/PortalRing` (un `IManipulable` por anillo: rueda, clic o arrastre en PC; agarre y arrastre tipo calesita en VR) y `World/PortalDials`. `Portal.RequestRoute` abre la ruta sin placa; la lógica de rutas, cruce y red no cambia.
+- `MapStructures.BuildPortal`: marco de piedra con escalón de 0,32 m, pilares, dintel con aguja dorada y los anillos; se quitan el atril, la placa y su cartel. Textos del grimorio y de los libros de caminos actualizados.
+- Compila fuera de Unity; **falta regenerar el mapa y probar en Play y VR** (KI-161). Docs: GAME_DESIGN (mecánica y controles), KNOWN_ISSUES.
+
 ## 2026-12-06 — Modelos WHA: varita, libro, Windowway y espejo
 
 - `wha_props.py` suma la varita de tinta (592 tris), el libro ilustrado de tapa dura con placa dorada (552), el marco del Windowway con banda de chevrones y 3 perillas (2320) más su disco de vista aparte (`WHA_WindowwayView`, donde irá la RenderTexture), y el espejo de pie en dos piezas: marco ovalado con vidrio y sello de estrella (784, pivot en el eje para inclinarlo) y soporte (556).

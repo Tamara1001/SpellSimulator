@@ -9,6 +9,9 @@ Al resolver uno, no lo borres: marcalo resuelto y explicá cómo.
 ## Abiertos
 
 ### KI-161
+🟠 `abierto` — **Portales con anillos (2026-12-06) sin probar en Unity.** Falta regenerar el mapa (`MapBuilder.Build`), correr `PortalDialMathTests` y probar: que los anillos se apunten y giren (PC rueda/clic/arrastre; VR agarre tipo calesita), que el escalón de 0,32 m se suba sin saltar, la altura del marco (~2,9 m) en el Archivo y la torre de vigía, que se lean los símbolos (≈10 cm) y agregar un chequeo en `HarnessPlaySmoke`. Limitaciones: los símbolos solo están grabados en la cara del frente; en red el giro de los anillos no se sincroniza (la apertura sí) y un cliente no puede abrir rutas. Los FBX `WHA_Windowway`/`WHA_WindowwayView` quedan sin uso.
+
+### KI-161
 🟢 `resuelto 2026-12-06` — **El Editor se colgaba siempre al salir de Play** («Hold on… Application.ExitPlayMode», CPU en 0, para siempre). La causa es el Editor en **DirectX 12**: con `-force-d3d11` sale bien. No es XR, ni el MCP, ni nuestro código, aunque escala con la cantidad de lienzos o `RenderTexture` vivos. Arreglo: en Player Settings de Windows, APIs manuales **Direct3D11, Direct3D12** (antes automático, que ponía DX12 primero); el Editor y los builds de PC arrancan en DX11. Efectos secundarios del cuelgue: al reabrir Unity sale «Recovering Scene Backups» (responder **No**). `Tools/UnityDialogWatcher.ps1` responde solo ese cartel y «Packages with Errors» (este último es un choque de caché `EEXIST` cuando arrancan dos Unity a la vez).
 
 ### KI-160

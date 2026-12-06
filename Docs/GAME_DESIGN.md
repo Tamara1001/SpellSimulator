@@ -98,6 +98,13 @@ derecho + mouse** lo gira (la vista se congela), **Shift + rueda** lo inclina y 
 juntar las mitades de un sello partido o apilar cajas con precisión. **X** hace zoom para ver de cerca; Para sellos chicos o enormes se
 agarra otro **pincel** (el grosor ya no se elige con teclas ni con la rueda: ver «Pinceles» abajo).
 
+## Portales: anillos que giran (Windowway, 2026-12-06)
+Cada portal es un marco de piedra con **3 anillos concéntricos** que giran: el de afuera lleva los sigilos y los dos de
+adentro los signos de todos los portales. La **aguja dorada** del dintel marca el símbolo elegido de cada anillo. En reposo
+muestran el código del propio portal. Si se giran hasta el código de **otro** portal (el orden de los signos no importa),
+se abren los dos durante **30 s** y el destino muestra el código del origen. Al cerrarse, o tras 20 s en un código que no
+lleva a ningún lado, vuelven solos a su código. Se cruza subiendo el escalón del marco. Reemplaza a la placa en atril.
+
 ## Brushbuddy (mascota, 2026-12-06)
 En la Pradera aparece un **Brushbuddy**, un gusanito pincel como los de *Witch Hat Atelier*. Sigue al jugador y se queda
 cerca (entre 1,6 y 4 m). Quieto, levanta la cabeza y lo mira. Reacciona a la magia: **huye del fuego** (pasto en llamas,
@@ -231,6 +238,7 @@ Esquema (ADR-032/033). Se repasa en el grimorio (Tab → Controles).
 | | Pasar páginas del grimorio y de los libros | Z / X, flechas, cruceta | Stick derecho a los lados |
 | | Botones del grimorio | Apuntar + clic izquierdo | Apuntar + gatillo |
 | | Panel de depuración / reiniciar el mundo | F3 / Retroceso | — / Y mantenido 1,5 s |
+| Portales | Girar un anillo | Apuntarlo + rueda (un símbolo por muesca), clic (avanza uno) o clic sostenido y arrastrar | Agarre sobre el anillo y arrastrar la mano alrededor del centro, como una calesita (el stick derecho ayuda) |
 
 **Nombres en VR:** *Agarre* (botón del dedo medio, antes «grip»), *Gatillo* (índice), A/B/X/Y y *Stick*. La HUD y los carteles muestran los controles del dispositivo en uso (PC, VR o gamepad, `ControlScheme`) y, al girar la palma hacia la cara (como mirar el reloj) y sostenerlo, una tarjeta chica de pergamino con lo disponible en ese momento (`VrHandHelp`, solo mano derecha). En la muñeca izquierda ese gesto muestra la **barra de objetos** con el estilo de la de PC, las tintas con cartuchos, el grimorio y una leyenda corta (`VrWristHotbar`). En VR la barra de la HUD no se muestra: el inventario vive en el cuerpo, en el **cinturón** (`VrInventoryBelt`: 3 ranuras adelante con la miniatura de su objeto, frascos de tinta en la cadera derecha y el grimorio en la izquierda; sigue al cuerpo, no al cabeceo; resalta y vibra al acercar la mano; con el cinturón del mundo equipado, las ranuras son de cuero).
 En VR se ven siempre los dos rayos; interactúa el de la última mano que apretó grip o gatillo. La cabeza queda a una altura de personaje fija (~1,65 m de ojos; agachado ~1,05 m), sentado o parado: el movimiento vertical real casi no cuenta y agacharse es solo el botón. En la terraza del tutorial, la viga y el muro bajo tienen un hueco en el medio que da por hecho agacharse/saltar. Se ven los brazos y las manos. Al sostener un objeto cercano, cada dedo se cierra según el contacto con el objeto. Si el objeto se mueve a distancia, la mano adopta una pose de agarre. Al soltar, los dedos vuelven a abrirse cuando se libera el agarre.
