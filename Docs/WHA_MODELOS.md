@@ -135,6 +135,9 @@ Es solo local: no se sincroniza en red.
 - **`Arrival`:** a 0,9 m pasando los escalones.
 - **Luz.**
 
+- **Código en el escalón** (`StepCode`): sigilo + signos en relieve en la contrahuella del escalón de arriba, adelante y atrás. El tablero del mapa (`TowerMap`) también muestra el código de cada portal.
+- El portal del estudio está en `ValleyShape.StudyPortal` (6,3; −10,4), en el lazo de caminos Nexo-laboratorio.
+
 Constantes: `DialHole 1.02`, `DialBand 0.14` (0,12 compacto), `RingColors`, `StairTread 0.3`. Lo usan `BuildStudyPortal` (compacto), el Archivo (compacto, `MapStructures.Archive.cs`) y los portales de terreno.
 
 **`HarnessPortalDials`** escribe el resultado en `Logs/harness-portaldials.txt` y las capturas en `Logs/portal-*.png`. Por línea de comandos:

@@ -41,8 +41,11 @@ namespace SpellSimulator.World.Map
         /// <summary>Centro del Archivo (rotonda abierta; Docs/MAPA_FLUJO_PLAN.md §18). MapRestocker arma sus puestos de entrada aca.</summary>
         public static readonly Vector2 ArchiveCenter = new Vector2(0f, -46f);
 
-        /// <summary>Portal del estudio: afuera de la torre, 14 m al sur de su puerta, sobre la pradera (MapStructures.StudyPortal).</summary>
-        public static readonly Vector2 StudyPortal = TowerCenter + new Vector2(0f, -14f);
+        /// <summary>
+        /// Portal del estudio: en el pasto adentro del lazo de caminos entre el Nexo y el laboratorio, fuera del camino
+        /// (pedido de Tamara 2026-12-06; antes estaba sobre el camino torre-Nexo). Mira al norte (MapStructures.StudyPortal).
+        /// </summary>
+        public static readonly Vector2 StudyPortal = new Vector2(6.3f, -10.4f);
 
         /// <summary>
         /// Portal del Archivo (paso 8b, D17): adentro de la rotonda, al sur (6,6 m del centro, entre los nichos de movimiento y de

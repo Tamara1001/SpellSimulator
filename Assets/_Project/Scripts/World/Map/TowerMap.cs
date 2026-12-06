@@ -62,6 +62,7 @@ namespace SpellSimulator.World.Map
         private bool shownHintVr;
         private bool[] suggested = Array.Empty<bool>();
         private bool anySuggested;
+        private bool portalCodesReady;
 
         public int ZoneCount => zones != null ? zones.Length : 0;
         public int MarkerCount => markers != null ? markers.Length : 0;
@@ -215,6 +216,8 @@ namespace SpellSimulator.World.Map
             shownInfo = entry;
             shownHintVr = PlatformDetector.IsVR;
             if (infoText == null) return;
+            // El código de cada portal sale de portals.json y de los nombres del lore, que se cargan después de Awake.
+            if (!portalCodesReady && entry >= ZoneCount) BuildTexts();
             infoText.text = entry >= 0 && entry < infoLines.Length ? infoLines[entry] : (shownHintVr ? HintVr : HintPc);
         }
 
@@ -237,11 +240,32 @@ namespace SpellSimulator.World.Map
                 WorldZoneCatalog.Zone zone = zones[i];
                 infoLines[i] = $"<b><color={zone.HtmlColor}>{i + 1}</color>  {zone.name}</b>\n<size=85%>{zone.use}</size>";
             }
+            bool codes = p > 0;
             for (int i = 0; i < p; i++)
             {
                 WorldZoneCatalog.Zone portal = portals[i];
-                infoLines[n + i] = $"<b><color={portal.HtmlColor}>Portal:</color>  {portal.name}</b>\n<size=85%>{portal.use}\nEl mapa no teletransporta.</size>";
+                string code = PortalCodeLine(portal.id);
+                codes &= code != null;
+                infoLines[n + i] = $"<b><color={portal.HtmlColor}>Portal:</color>  {portal.name}</b>\n<size=85%>{portal.use}\n" +
+                    (code != null ? $"Código: <b>{code}</b>\n" : "") + "El mapa no teletransporta.</size>";
             }
+            portalCodesReady = codes;
+        }
+
+        /// <summary>
+        /// Código del portal (sigilo · signos) con los nombres del lore, como se marca en sus anillos; null si todavía no
+        /// están cargados portals.json o el lore.
+        /// </summary>
+        private static string PortalCodeLine(string id)
+        {
+            var lore = Learning.Discovery.Instance != null ? Learning.Discovery.Instance.Lore : null;
+            Casting.PortalRecipes recipes = Learning.PortalKnowledge.Shared;
+            if (recipes == null) { Portal live = Portal.Find(id); recipes = live != null ? live.Recipes : null; }
+            Casting.PortalDefinition def = recipes != null ? recipes.Find(id) : null;
+            if (lore == null || def == null || !def.Identity.IsValid) return null;
+            var names = new List<string>(def.Identity.Signs.Length);
+            foreach (string sign in def.Identity.Signs) names.Add(lore.Name(sign));
+            return lore.Name(def.Identity.Sigil) + "  ·  " + string.Join(" + ", names);
         }
 
         // ---------------------------------------------------------------- etapa sugerida

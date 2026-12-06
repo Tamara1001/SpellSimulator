@@ -87,6 +87,13 @@ Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qu
   (plaza, torre_pb, torre_p1, lago, piso_pb_cenital, piso_p1_rasante, escalera, escalera_cerca, exterior_lejos; comparar con `arte_a1_*_despues.png`).
 - EditMode 846/846, `HarnessPlaySmoke` PASS. Pendiente el ok de Tamara antes del contorno de tinta (a1c).
 
+## 2026-12-06 — Portales: el del estudio se mudó y el código se ve en el escalón y en el mapa
+
+- Pedido de Tamara tras probar: `ValleyShape.StudyPortal` pasa de (0, 2) (sobre el camino torre-Nexo) a (6,3; −10,4), en el pasto adentro del lazo de caminos Nexo-laboratorio, mirando al norte. `WorldZones.json` actualizado.
+- `MapStructures.StepCode`: cada portal lleva su código propio (sigilo + signos, de izquierda a derecha) en relieve dorado en la contrahuella del escalón de arriba, adelante y atrás.
+- `TowerMap`: al apuntar o seleccionar un portal en el tablero se lee «Código: sigilo · signo + signo» (nombres del lore; se arma cuando ya cargaron `portals.json` y el lore).
+- Mapa regenerado (fc91990). EditMode 867/867, smoke PASS. Capturas: `Docs/Capturas/portal_estudio_cenital.png`, `portal_estudio_movido.png`, `portal_escalon_codigo.png`, `portal_mapa_codigo.png`.
+
 ## 2026-12-06 — Smoke: portales con anillos y Brushbuddy
 
 - `HarnessPlaySmoke`: chequeo de los 5 portales con anillos (cantidad de anillos y símbolos según `portals.json`, `MeshCollider` en cada aro, código propio en reposo, un código desconocido no gira) y del Brushbuddy (aparece con malla cerca del jugador). EditMode 846/846, smoke PASS. KI-160 y KI-162 actualizados.

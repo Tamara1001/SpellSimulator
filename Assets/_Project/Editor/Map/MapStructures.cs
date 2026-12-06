@@ -950,7 +950,7 @@ namespace SpellSimulator.EditorTools.Map
         {
             var holder = new GameObject(Prefix + "PortalStudy").transform;
             holder.SetParent(parent, false);
-            // Fuera de la torre (el interior es el tutorial): al sur, frente a la puerta, sobre el terreno.
+            // Fuera de la torre (el interior es el tutorial): en el pasto del lazo de caminos Nexo-laboratorio, mirando al norte.
             holder.SetPositionAndRotation(MapBuilder.Ground(ValleyShape.StudyPortal.x, ValleyShape.StudyPortal.y), Quaternion.LookRotation(Vector3.forward));
             report.AppendLine($"{holder.name}: {Fmt(holder.position)}");
             BuildPortal(holder, "tower-study", Vector3.zero, 0f, PortalBase.Floor, compact: true);
@@ -964,6 +964,8 @@ namespace SpellSimulator.EditorTools.Map
         // apoya en un pie bajo (FootTop) y se cruza por dos escalones adelante y atrás (PlayerMovement sube hasta 0.35 por escalón).
         private const float DialHole = 1.02f, DialDepth = 0.16f, FootTop = 0.06f, FootGap = 0.02f, StairWidth = 1.2f, StairTread = 0.3f;
         private const float DialBand = 0.14f, DialBandCompact = 0.12f;
+        /// <summary>Tamaño máximo y separación de los glifos del código grabado en el escalón (m).</summary>
+        private const float StepCodeSize = 0.17f, StepCodeSpacing = 0.34f;
         private const float GlyphStroke = 0.016f, GlyphRelief = 0.012f, GlyphMinSegment = 0.012f;
         private const string GlyphMaterialPath = "Assets/_Project/Materials/PortalGlyph.mat";
         private const string PortalShaderName = "SpellSimulator/PortalSurface";
@@ -1028,6 +1030,7 @@ namespace SpellSimulator.EditorTools.Map
                         k % 2 == 0 ? StoneA : StoneB, StoneA);
                 }
             Finish(root, b, "Struct_Portal_" + id);
+            StepCode(root, id, stairStart + StairTread, sill - (sill - FootTop) / stairs, sill);
 
             // Aro fijo exterior (apoya en el pie) con la aguja dorada que marca el símbolo elegido, adelante y atrás.
             var rimGo = new GameObject("DialRim");
@@ -1141,6 +1144,35 @@ namespace SpellSimulator.EditorTools.Map
             for (int r = 0; r < ringCount; r++) rings[r].Configure(dials, r, Mathf.Max(1, layout.RingCount > 0 ? layout.Slots(r).Length : 1));
             dials.Configure(rings);
             root.gameObject.AddComponent<PortalVisuals>().Configure(id, sr, glyphRenderers.ToArray(), light);
+        }
+
+        /// <summary>
+        /// Código propio del portal (sigilo y signos, de izquierda a derecha) en relieve dorado sobre la contrahuella del escalón
+        /// de arriba, adelante y atrás: es lo que hay que marcar en los anillos de otro portal para venir acá.
+        /// </summary>
+        private static void StepCode(Transform root, string id, float face, float y0, float y1)
+        {
+            var dictionary = GlyphDictionaryOrNull();
+            var signs = new List<string>();
+            if (dictionary == null || !PortalIdentity(id, out string sigil, signs)) return;
+            signs.Insert(0, sigil);
+            float height = y1 - y0, size = Mathf.Min(StepCodeSize, height * 0.8f);
+            float spacing = Mathf.Min(StepCodeSpacing, (StairWidth - 0.2f) / signs.Count);
+            var gb = new LowPolyMesh();
+            for (int k = 0; k < signs.Count; k++)
+            {
+                var strokes = dictionary.Get(signs[k]).TemplateStrokes;
+                if (strokes == null || strokes.Count == 0) continue;
+                // GlyphMesh espeja X: centro negativo = a la izquierda de quien mira el frente.
+                GlyphMesh(strokes, new Vector2((k - (signs.Count - 1) * 0.5f) * spacing, 0f), 0f, size, (y0 + y1) * 0.5f, face, gb);
+            }
+            Mesh mesh = MapBuilder.SaveMesh(gb.Build("PortalStepCode_" + id));
+            foreach (float yaw in new[] { 0f, 180f })
+            {
+                var go = MapBuilder.Place(yaw == 0f ? "StepCode_Front" : "StepCode_Back", root, mesh, GlyphMaterial(),
+                    root.position, root.rotation * Quaternion.Euler(0f, yaw, 0f));
+                go.GetComponent<MeshRenderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            }
         }
 
         /// <summary>Banda de un anillo (corona de radios r0..r1, grosor depth, centrada en el origen), en tramos de color alterno.</summary>
