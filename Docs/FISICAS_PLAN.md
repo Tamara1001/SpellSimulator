@@ -40,7 +40,7 @@ Combos: agua+fuego → vapor; agua+tierra → barro; viento+fuego → aviva; que
 ## Tracker
 
 - [x] **F0 — Base**: `DebrisBudget` (lógica pura del tope de escombros) + `DebrisPool`, `RegrowthClock` (regeneración configurable), tests EditMode, chequeo en `HarnessPlaySmoke`. *Pendiente: correr `HarnessPlaySmoke` (no se pudo, ver KI-158) y medir en Quest el pico de `Breakable.Cut`.* El reinicio no necesitó registro nuevo: todo se engancha a `MagicWorld.WorldReset`.
-- [ ] **F1 — Cada elemento hace algo distinto**: respuestas por elemento en `MaterialProfile`; viento (impulso + torque, despierta, hojas); piedra (impacto, daño al jugador, háptica); fuego (quemado progresivo en shader desde el punto, brasas, ceniza); agua (moja, borra tinta del lienzo, barro que frena); combos.
+- [x] **F1 — Cada elemento hace algo distinto** *(código y tests listos; pendiente correr `HarnessPlaySmoke` y probar a mano / en Quest)*: respuestas por elemento en `MaterialProfile`; viento (impulso + torque, despierta, hojas); piedra (impacto, daño al jugador, háptica); fuego (quemado progresivo en shader desde el punto, brasas, ceniza); agua (moja, borra tinta del lienzo, barro que frena); combos.
 - [ ] **F2 — Props pre-fracturados**: componente con modos *Separar* (uniones/hijos), *Partir* (variante fracturada) y *Quemar por partes*. Primeros: mesa, silla, estante, barril, cerca, roca, árbol (corte en Blender: Cell Fracture / separar piezas). Usa `DebrisPool` + `MagicWorld.WorldReset`.
 - [ ] **F3 — Terreno por bloques**: rehacer la malla del suelo de zonas elegidas en bloques ~1 m con capa indestructible debajo; montañas del borde `Indestructible`; kill-plane que te devuelve al mapa; desintegrar = apagar bloque + escombros (sin re-bake de colliders grandes); regeneración vía `RegrowthClock`.
 
@@ -53,3 +53,4 @@ Combos: agua+fuego → vapor; agua+tierra → barro; viento+fuego → aviva; que
 ## Bitácora
 
 - 2026-12-05 — Plan aprobado. F0 implementada (ver CHANGELOG).
+- 2026-12-06 — F1 implementada en un solo commit (viento, impacto/háptica, agua/tinta/barro, quemado en shader, combos). 833 tests verdes. Falta smoke en Play y medir en Quest (Puffs ≤48 partículas, hojas ≤64).

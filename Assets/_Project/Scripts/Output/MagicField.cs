@@ -479,6 +479,12 @@ namespace SpellSimulator.Output
             // FIS-01: windGain puede multiplicar hasta ~5.2x y romper el tope de aceleracion; acotamos con MaxWindAcceleration.
             Vector3 effectiveA = WindMath.ClampAcceleration(a * (Mathf.Min(strength, 2f) * windGain), MaxWindAcceleration);
             rb.AddForce(effectiveA, ForceMode.Acceleration);
+            if (effectiveA.sqrMagnitude < 1e-6f || IsPlayerBody(rb)) return;
+            // F1: el viento despierta lo dormido y lo hace rodar (torque por material; sin variar entre frames: fase fija por cuerpo).
+            if (rb.IsSleeping()) rb.WakeUp();
+            float gain = rb.TryGetComponent(out Reactions.ElementReactive reactive) && reactive.Profile != null ? reactive.Profile.windTorque : 1f;
+            float phase = (rb.GetInstanceID() & 0xFF) / 255f;
+            rb.AddTorque(Reactions.ElementPhysicsMath.WindTorque(windVelocity, rb.mass, Mathf.Min(strength, 2f), gain, phase), ForceMode.Acceleration);
         }
 
         private void ApplyBurst()

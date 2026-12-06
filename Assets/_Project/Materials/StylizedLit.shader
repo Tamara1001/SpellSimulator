@@ -36,6 +36,12 @@ Shader "SpellSimulator/StylizedLit"
         _RockNormalStrength ("Rock normal strength", Range(0, 2)) = 1
         _GrassTone ("Grass tone variation", Range(0, 0.5)) = 0.18
         _BumpDetail ("Normal map shading (sin bandas)", Range(0, 2)) = 0.9
+        // Quemado progresivo (FISICAS_PLAN F1): ElementReactive los pone por MaterialPropertyBlock. _BurnParams.x = avance
+        // 0-1 del frente (0 = apagado, sin costo), .y = distancia maxima del origen al punto mas lejano (m), .z = ruido.
+        _BurnOrigin ("Burn origin (world)", Vector) = (0, 0, 0, 0)
+        _BurnParams ("Burn (progress, maxDist, noise)", Vector) = (0, 1, 0.25, 0)
+        _CharColor ("Char color", Color) = (0.07, 0.055, 0.05, 1)
+        _EmberColor ("Ember color", Color) = (1, 0.45, 0.1, 1)
     }
     SubShader
     {
@@ -58,6 +64,10 @@ Shader "SpellSimulator/StylizedLit"
             float _RockNormalStrength;
             float _GrassTone;
             float _BumpDetail;
+            float4 _BurnOrigin;
+            float4 _BurnParams;
+            half4 _CharColor;
+            half4 _EmberColor;
         CBUFFER_END
 
         // Normales de cara a _CameraNormalsTexture (contorno por aristas de OutlineRendererFeature).
@@ -200,6 +210,25 @@ Shader "SpellSimulator/StylizedLit"
             }
             #endif
 
+            // Quemado que avanza desde el punto de impacto: carbon adentro del frente, borde de brasas que brilla. El borde
+            // es irregular (hash del mundo) para que no sea un circulo perfecto. Devuelve la emision.
+            half3 ApplyBurnFront(float3 positionWS, inout half3 albedo)
+            {
+                float maxDist = max(_BurnParams.y, 0.05);
+                float jitter = frac(sin(dot(floor(positionWS * 9.0), float3(12.9898, 78.233, 37.719))) * 43758.5453);
+                float d = distance(positionWS, _BurnOrigin.xyz) + (jitter - 0.5) * _BurnParams.z * maxDist;
+                float front = _BurnParams.x * maxDist * 1.15;
+                float band = 0.16 * maxDist;
+                float charW = 1.0 - smoothstep(front - band, front, d);
+                float ember = smoothstep(front - band * 1.2, front - band * 0.4, d) * (1.0 - smoothstep(front - band * 0.4, front + band * 0.2, d));
+                // Al terminar (avance cerca de 1) las brasas se apagan: queda ceniza.
+                float fade = 1.0 - smoothstep(0.85, 1.0, _BurnParams.x);
+                half lum = dot(albedo, half3(0.299, 0.587, 0.114));
+                half3 charred = lerp(_CharColor.rgb, half3(lum, lum, lum) * 0.25 + _CharColor.rgb, 0.4);
+                albedo = lerp(albedo, charred, saturate(charW) * 0.93);
+                return _EmberColor.rgb * ember * fade * 1.6;
+            }
+
             struct Attributes
             {
                 float4 positionOS : POSITION;
@@ -254,6 +283,9 @@ Shader "SpellSimulator/StylizedLit"
                 #elif defined(_ROCK_TEX)
                 PaintedRock(input.positionWS, n, albedo, albedo);
                 #endif
+                half3 burnGlow = 0;
+                [branch]
+                if (_BurnParams.x > 0.001) burnGlow = ApplyBurnFront(input.positionWS, albedo);
                 float4 shadowCoord = TransformWorldToShadowCoord(input.positionWS);
                 Light light = GetMainLight(shadowCoord);
 
@@ -296,7 +328,7 @@ Shader "SpellSimulator/StylizedLit"
                 float softRim = pow(fresnel, 4);
                 float celRim = smoothstep(_RimCut - 0.03, _RimCut + 0.03, fresnel) * (0.25 + 0.75 * saturate(lit));
                 float rim = lerp(softRim, celRim, _RimSharpness) * _RimStrength;
-                col += rim * light.color + emission;
+                col += rim * light.color + emission + burnGlow;
 
                 col = MixFog(col, input.fog);
                 return half4(col, 1);

@@ -29,6 +29,12 @@ namespace SpellSimulator.World
         private float nextGust;
         private Transform viewer;
 
+        /// <summary>La instancia viva (una por mapa); null si el mapa no la tiene.</summary>
+        public static AmbientLeaves Current { get; private set; }
+
+        private void OnEnable() => Current = this;
+        private void OnDisable() { if (Current == this) Current = null; }
+
         private void Awake()
         {
             system = BuildSystem();
@@ -64,6 +70,28 @@ namespace SpellSimulator.World
                 p.startLifetime = Random.Range(6f, 9f);
                 p.rotation = Random.Range(0f, 360f);
                 p.angularVelocity = Random.Range(-160f, 160f);
+                system.Emit(p, 1);
+            }
+        }
+
+        /// <summary>
+        /// Hojas que suelta un arbol golpeado por el viento: salen de <paramref name="at"/> y viajan hacia <paramref name="direction"/>.
+        /// Reusa el mismo ParticleSystem (Emit, tope de 64): sin objetos nuevos.
+        /// </summary>
+        public void Shed(Vector3 at, Vector3 direction, int count, float radius)
+        {
+            if (system == null || count <= 0) return;
+            Vector3 wind = AmbientLeavesMath.Flat(direction);
+            var p = new ParticleSystem.EmitParams { applyShapeToPosition = false };
+            for (int i = 0; i < count; i++)
+            {
+                p.position = at + Random.insideUnitSphere * radius;
+                p.velocity = wind * windSpeed * Random.Range(1.2f, 2f) + Vector3.up * Random.Range(0.2f, 1.2f);
+                p.startSize = Random.Range(0.14f, 0.24f);
+                p.startColor = palette.Length > 0 ? palette[Random.Range(0, palette.Length)] : Color.white;
+                p.startLifetime = Random.Range(3f, 6f);
+                p.rotation = Random.Range(0f, 360f);
+                p.angularVelocity = Random.Range(-200f, 200f);
                 system.Emit(p, 1);
             }
         }

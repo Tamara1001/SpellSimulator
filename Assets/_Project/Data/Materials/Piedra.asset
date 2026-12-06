@@ -28,4 +28,9 @@ MonoBehaviour:
   buoyancy: 0.4
   charColor: {r: 0.25, g: 0.24, b: 0.23, a: 1}
   wetDarkening: 0.35
+  windTorque: 0.15
+  windShedsLeaves: 0
+  dustWhenBurntAndHit: 1
+  progressiveBurn: 0
+  emberColor: {r: 1, g: 0.45, b: 0.1, a: 1}
   fragmentsPerAxis: 3

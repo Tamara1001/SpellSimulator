@@ -5,6 +5,16 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-06 — Física por elemento (FISICAS_PLAN F1)
+
+- **Datos:** `MaterialProfile` suma `windTorque`, `windShedsLeaves`, `dustWhenBurntAndHit`, `progressiveBurn`, `emberColor`; `Editor/PhysicsProfileSetup` (menú *Fisicas*) los carga en Madera/Arbol/Papel/Piedra/Tela por SerializedObject.
+- **Viento:** `MagicField.WindDrag` despierta lo dormido y aplica torque (`ElementPhysicsMath.WindTorque`); los árboles sueltan hojas (`AmbientLeaves.Shed`, reusa el ParticleSystem existente, tope 64).
+- **Piedra/tierra:** `ImpactDamage` en VR vibra ambos controles según velocidad × masa con umbral (nunca mueve la cámara).
+- **Agua:** borra la tinta de los lienzos tras un rato de exposición (`ElementPhysics.WashCanvases`, no toca grimorio ni el sello que lanza el hechizo); deja barro (`MudPatches`, 8 parches fijos) que frena al jugador hasta 45 % (`PlayerMovement`).
+- **Fuego:** quemado progresivo desde el punto de impacto en `StylizedLit` (`_BurnOrigin/_BurnParams`, MaterialPropertyBlock, borde de brasas, ceniza al final); `ElementReactive.NoteHeatSource`.
+- **Combos:** agua+fuego → vapor; agua+tierra → barro mayor; viento+fuego → aviva el contagio y suelta ceniza; quemado+golpe → polvo (`Puffs`, un solo ParticleSystem de 48).
+- Tests `ElementPhysicsMathTests` (833 verdes) y chequeo nuevo en `HarnessPlaySmoke`. **Pendiente:** correr el smoke en Play y medir en Quest.
+
 ## 2026-12-06 — Brazos VR suavizados
 
 El FBX de brazos (`Resources/VR/FPS_Arms_VR.fbx`) venía con sombreado plano (cada vértice con normales partidas), por eso se veía facetado. Ahora se importa con normales calculadas (ángulo 120°): misma malla (8152 triángulos), mismo rig y clip. EditMode 809/809 y smoke PASS. Pendiente: textura estilizada y crédito CC-BY del modelo original (mrgyarmati).

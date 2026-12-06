@@ -84,6 +84,8 @@ namespace SpellSimulator.EditorTools
             p.FindPropertyRelative("fracturable").boolValue = false;
             p.FindPropertyRelative("ignitionHeat").floatValue = 2.2f;
             p.FindPropertyRelative("spreadHeatPerSecond").floatValue = 0.35f;
+            var shed = so.FindProperty("windShedsLeaves");
+            if (shed != null) shed.boolValue = true; // FISICAS_PLAN F1: el viento le suelta hojas
             var name = so.FindProperty("displayName");
             if (name != null) name.stringValue = "Arbol";
             so.ApplyModifiedProperties();

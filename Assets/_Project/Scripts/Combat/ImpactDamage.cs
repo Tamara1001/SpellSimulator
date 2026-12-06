@@ -10,7 +10,13 @@ namespace SpellSimulator.Combat
 
         private Health health;
 
-        private void Awake() => health = GetComponent<Health>();
+        private bool isPlayer;
+
+        private void Awake()
+        {
+            health = GetComponent<Health>();
+            isPlayer = GetComponent<Player.PlayerMovement>() != null;
+        }
 
         private void OnCollisionEnter(Collision collision)
         {
@@ -28,7 +34,23 @@ namespace SpellSimulator.Combat
             var other = collision.rigidbody;
             // Golpes contra lo estatico (piso, paredes) cuentan con masa alta: caer fuerte tambien duele.
             float mass = other != null ? other.mass : 20f;
-            health.Damage(DamageModel.ImpactDamage(table.values, collision.relativeVelocity.magnitude, mass));
+            float speed = collision.relativeVelocity.magnitude;
+            health.Damage(DamageModel.ImpactDamage(table.values, speed, mass));
+            VrFeedback(speed, mass);
+        }
+
+        /// <summary>
+        /// F1: en VR un golpe fuerte (escombro, roca) se siente en los controles. Nunca se mueve la camara (D7). El umbral de
+        /// velocidad x masa es el mismo del daño: golpes flojos no vibran.
+        /// </summary>
+        private void VrFeedback(float speed, float mass)
+        {
+            if (!Player.PlatformDetector.IsVR || !isPlayer) return;
+            float energy = Reactions.ElementPhysicsMath.ImpactEnergy(speed, mass);
+            if (energy <= 0f) return;
+            Reactions.ElementPhysicsMath.ImpactHaptic(energy, out float amplitude, out float seconds);
+            Player.Haptics.Pulse(Interfaces.HandType.Left, amplitude, seconds);
+            Player.Haptics.Pulse(Interfaces.HandType.Right, amplitude, seconds);
         }
     }
 }

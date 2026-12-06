@@ -145,7 +145,11 @@ namespace SpellSimulator.EditorTools
             Check(model != null && clips.Length == 1 && clips[0].name == "VR_Grip_Reference",
                 "VR: el modelo de brazos trae piel y pose de agarre");
             if (!PlatformDetector.IsVR)
-                Check(Object.FindFirstObjectByType<VrArmsRig>() == null, "PC: no instancia los brazos de VR");
+            {
+                var pcArms = Object.FindFirstObjectByType<VrArmsRig>();
+                Check(pcArms != null && pcArms.name == "BrazosPC" && pcArms.GetComponentInChildren<SkinnedMeshRenderer>() != null,
+                    "PC: las manos (BrazosPC) se instancian en primera persona");
+            }
         }
 
         private static void Checks()
@@ -270,6 +274,47 @@ namespace SpellSimulator.EditorTools
                 Check(grass.BurningCells > 0, "el fuego prende el pasto");
                 if (world != null) world.ResetWorld();
                 Check(grass.BurningCells == 0 && grass.BurntCells == 0, "el reinicio apaga el pasto");
+            }
+
+            // --- Fisica por elemento (FISICAS_PLAN F1)
+            if (world != null)
+            {
+                // Barro: frena en el centro, no fuera, y el reinicio lo seca.
+                MudPatches.Subscribe();
+                var mudAt = new Vector3(0f, 0f, 400f);
+                MudPatches.Add(mudAt, 1.4f, 25f);
+                bool mudSlows = MudPatches.SpeedFactorAt(mudAt) < 0.6f && MudPatches.SpeedFactorAt(mudAt + Vector3.right * 5f) >= 1f;
+                world.ResetWorld();
+                Check(mudSlows && MudPatches.SpeedFactorAt(mudAt) >= 1f, "el barro frena y el reinicio lo seca");
+
+                // Quemado progresivo: un reactivo de madera con StylizedLit recibe el frente en el shader y el reinicio lo apaga.
+                ElementReactive burnable = null;
+                foreach (var r in ElementReactive.All)
+                {
+                    if (r == null || !r.isActiveAndEnabled || r.Profile == null || !r.Profile.progressiveBurn || !r.Profile.parameters.flammable) continue;
+                    var rr = r.GetComponentInChildren<Renderer>();
+                    if (rr != null && rr.sharedMaterial != null && rr.sharedMaterial.HasProperty("_BurnParams")) { burnable = r; break; }
+                }
+                if (burnable != null)
+                {
+                    burnable.NoteHeatSource(burnable.WorldBounds.center + Vector3.right * 3f);
+                    burnable.AddExposure(new Exposure { Heat = 20f }, 1f);
+                    for (int i = 0; i < 6 && burnable.State.BurnProgress < 0.3f; i++) { burnable.Tick(1f); burnable.AddExposure(new Exposure { Heat = 20f }, 1f); }
+                    var block = new MaterialPropertyBlock();
+                    burnable.GetComponentInChildren<Renderer>().GetPropertyBlock(block);
+                    bool front = block.GetVector("_BurnParams").x > 0f;
+                    world.ResetWorld();
+                    burnable.GetComponentInChildren<Renderer>().GetPropertyBlock(block);
+                    Check(front && block.GetVector("_BurnParams").x <= 0f, $"el quemado progresivo llega al shader ({burnable.name}) y el reinicio lo limpia");
+                }
+                else Check(false, "hay un reactivo inflamable con StylizedLit para probar el quemado progresivo");
+
+                // Hojas y bocanadas: no fallan (el sistema de hojas es opcional en el mapa).
+                var leaves = SpellSimulator.World.AmbientLeaves.Current;
+                if (leaves != null) leaves.Shed(new Vector3(0f, 3f, 0f), Vector3.right, 3, 1f);
+                Puffs.Emit(Puffs.Kind.Steam, new Vector3(0f, 3f, 0f), 0.4f, 2);
+                world.ResetWorld();
+                Check(true, $"hojas y bocanadas emiten sin fallar (hojas {(leaves != null ? "si" : "no hay AmbientLeaves")})");
             }
 
             // --- Escombros con tope y regeneracion (FISICAS_PLAN F0)
