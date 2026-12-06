@@ -70,7 +70,8 @@ namespace SpellSimulator.Reactions
                 if (!Physics.Raycast(frame.Origin, directions[i], out RaycastHit hit, field.ReachRadius, ~0, QueryTriggerInteraction.Ignore)) continue;
                 if (hit.collider.GetComponentInParent<GroundSurface>() == null) continue;
                 float exposure = field.ExposureAt(hit.point + hit.normal * 0.1f);
-                if (exposure < minExposure) continue;
+                // El fuego pide mas (FireGroundMath): si apenas roza el piso no lo quema ni le deja marca.
+                if (exposure < (field.Element == Compiler.ElementType.Fire ? Mathf.Max(minExposure, FireGroundMath.MinGroundExposure) : minExposure)) continue;
                 if (previous.time > 0f && Vector3.Distance(previous.point, hit.point) < minSpacing) continue;
 
                 float radius = Mathf.Clamp(frame.Scale * (0.4f + 0.6f * exposure), 0.25f, 1.5f);

@@ -48,12 +48,10 @@ namespace SpellSimulator.Reactions
         private const float IgniteMarkRadius = 0.9f;
         /// <summary>Radio de apagado de una marca de agua (m).</summary>
         private const float WaterMarkRadius = 3f;
-        /// <summary>Un hechizo de fuego enciende el pasto solo si su origen esta a menos de esta altura del suelo (m).</summary>
-        private const float FireSpellHeight = 2.5f;
         /// <summary>Maximo de celdas que enciende cada hechizo de fuego por revision.</summary>
         private const int FieldFireBudget = 6;
-        /// <summary>Radio (fraccion del ReachRadius) dentro del cual un hechizo de fuego enciende celdas.</summary>
-        private const float FieldFireRadiusFactor = 0.25f;
+        /// <summary>Puntos del suelo donde un hechizo de fuego podria llegar (ver <see cref="FireGroundMath"/>).</summary>
+        private readonly Vector3[] fireSamples = new Vector3[FireGroundMath.MaxSamples];
         /// <summary>Un objeto ardiendo enciende el pasto si esta a menos de esta altura del suelo (m).</summary>
         private const float ReactiveFireHeight = 1.5f;
         /// <summary>
@@ -473,8 +471,16 @@ namespace SpellSimulator.Reactions
                 Vector3 origin = field.Frame.Origin;
                 if (field.Element == ElementType.Fire)
                 {
-                    if (origin.y - ValleyShape.Height(origin.x, origin.z) < FireSpellHeight)
-                        IgniteArea(origin, field.ReachRadius * FieldFireRadiusFactor, FieldFireBudget);
+                    // Solo donde el fuego toca el suelo de verdad: un fueguito sobre la hoja o un chorro al frente no queman atras.
+                    if (FireGroundMath.OutOfReach(origin.y - ValleyShape.Height(origin.x, origin.z), field.ReachRadius)) continue;
+                    int n = FireGroundMath.GroundSamples(origin, field.MainDirection, field.ReachRadius, fireSamples);
+                    int budget = FieldFireBudget;
+                    for (int k = 0; k < n && budget > 0; k++)
+                    {
+                        Vector3 p = fireSamples[k];
+                        p.y = ValleyShape.Height(p.x, p.z) + 0.1f;
+                        if (field.ExposureAt(p) >= FireGroundMath.MinGroundExposure) budget -= IgniteArea(p, IgniteMarkRadius, budget);
+                    }
                 }
                 else if (field.Element == ElementType.Water)
                 {

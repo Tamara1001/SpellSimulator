@@ -44,6 +44,30 @@ Combos: agua+fuego → vapor; agua+tierra → barro; viento+fuego → aviva; que
 - [x] **F2 — Props pre-fracturados** *(sin Blender: las piezas salen de las islas de las mallas procedurales; 74 props. Falta probar a mano y medir en Quest; el viento todavía no suelta uniones)*: componente con modos *Separar* (uniones/hijos), *Partir* (variante fracturada) y *Quemar por partes*. Primeros: mesa, silla, estante, barril, cerca, roca, árbol (corte en Blender: Cell Fracture / separar piezas). Usa `DebrisPool` + `MagicWorld.WorldReset`.
 - [ ] **F3 — Terreno por bloques**: rehacer la malla del suelo de zonas elegidas en bloques ~1 m con capa indestructible debajo; montañas del borde `Indestructible`; kill-plane que te devuelve al mapa; desintegrar = apagar bloque + escombros (sin re-bake de colliders grandes); regeneración vía `RegrowthClock`.
 
+## Plan W — agua con cuerpo e impacto (PROPUESTA, espera el sí de Tamara)
+
+Pedido de Tamara (2026-12-06, con referencias): el agua pega poco y se ve como gotitas; falta **masa que flota** sobre el sello
+y **chorro grueso continuo** tipo manguera. Plan armado con Codex y completado acá.
+
+**Diagnóstico.** El agua es solo partículas: `Data/Elements/Water.asset` tiene gotas de `size` 0,11 (× escala × 1,2-2,4 → 6-13 cm
+con un sello normal), `speed` 1,1 y tope 260. `ElementVfx` estira las gotas por velocidad (`StretchPerSpeed` 0,07), pero gotas
+chicas y lentas no llegan a verse como manguera. `WaterSpell` trata Jet/Fan/Burst como gotas y no tiene masa para `Hold`.
+Empuje: `MagicField` ya multiplica el agua por `WaterPower` 1,7 (× `BaseCoupling` 2,5, tope `MaxAcceleration` 45).
+
+**Propuesta.**
+1. **Masa (Hold/orbe):** esfera low-poly (~200 vértices) con temblor por vértices en el shader (seno por altura y tiempo), tamaño
+   según tinta, que gotea pocas gotas grandes y al soltarla cae como un globo que revienta (charco + salpicadura). Un solo objeto por hechizo.
+2. **Chorro (Jet):** tubo de malla que sigue la dirección y el largo del cono (`ConeLength`), con UV que corre, borde de espuma y punta
+   que se abre en salpicadura al chocar (raycast cada 0,1 s). Las gotas quedan solo como salpicadura (menos y más grandes: `size` ~0,2).
+3. **Impacto:** subir `WaterPower` a ~2,6 (como el viento) y sumar un golpe inicial al llegar el chorro (impulso único, por masa);
+   el agua moja, apaga y ahora también **empuja de verdad**. El viento no cambia.
+4. **Reparto:** shader de la masa y del tubo y el arte de la espuma → **ARTE** (vía coordinador; `StylizedLit` no se toca, shader nuevo).
+   `WaterSpell`/`ElementVfx` (armar masa y tubo), `MagicField` (empuje) y tests → **FÍSICA**.
+
+**Pasos:** (a) empuje y gotas más grandes, solo números, ~1 h, se ve enseguida; (b) chorro de tubo, ~½ día; (c) masa que flota, ~½ día;
+(d) medir en Quest con el APK (FPS, overdraw del tubo transparente: si pesa, tubo opaco con borde claro).
+**Riesgos:** transparencias en Quest; que el tubo atraviese paredes (se corta en el raycast); entrega 9/12: solo (a) entra antes del congelamiento sin riesgo.
+
 ## Plan F3 — terreno por bloques (DESPUÉS de la entrega del 9/12; no implementar antes)
 
 **Objetivo:** que la tierra abra huecos de verdad en zonas elegidas (no en todo el mapa), sin re-bakear colliders grandes y sin romper VR.
