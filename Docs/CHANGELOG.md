@@ -5,6 +5,10 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-06 — Brazos VR suavizados
+
+El FBX de brazos (`Resources/VR/FPS_Arms_VR.fbx`) venía con sombreado plano (cada vértice con normales partidas), por eso se veía facetado. Ahora se importa con normales calculadas (ángulo 120°): misma malla (8152 triángulos), mismo rig y clip. EditMode 809/809 y smoke PASS. Pendiente: textura estilizada y crédito CC-BY del modelo original (mrgyarmati).
+
 ## 2026-12-06 — Modelos WHA: varita, libro, Windowway y espejo
 
 - `wha_props.py` suma la varita de tinta (592 tris), el libro ilustrado de tapa dura con placa dorada (552), el marco del Windowway con banda de chevrones y 3 perillas (2320) más su disco de vista aparte (`WHA_WindowwayView`, donde irá la RenderTexture), y el espejo de pie en dos piezas: marco ovalado con vidrio y sello de estrella (784, pivot en el eje para inclinarlo) y soporte (556).
