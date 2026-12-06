@@ -5,6 +5,15 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-06 — Física F2: props pre-fracturados
+
+- Mesas, sillas, estantes, cajas y demás muebles reactivos se rompen en sus partes reales (patas, cubierta, tablas) en vez de cubos.
+  Las piezas se arman en el editor (`FracturedPropSetup`, lo llama `FlammableSetup`) desde las islas de las mallas `LowPolyMesh`;
+  las cajas grandes se parten en 2-3 tablas. Sin Blender.
+- Al arder se caen por partes, empezando por el foco del fuego (no los que tienen Rigidbody propio). El reinicio los rearma.
+- Tope global de piezas con física (64 PC / 32 Quest): las más viejas y las quietas se congelan. Sin Instantiate/Destroy.
+- Chequeo nuevo en `HarnessPlaySmoke`; EditMode 866/866. Docs: FISICAS_PLAN, ARCHITECTURE, STRUCTURE.
+
 ## 2026-12-06 — Menú: título «Glyph Atelier», botones sin subtítulo; el jugador aparece sin tinta
 
 - Menú principal (pedido de Tamara): la cabecera dice «Glyph Atelier» (Lora) con «SIMULADOR DE HECHICERÍA» abajo; se sacó la frase

@@ -395,6 +395,32 @@ namespace SpellSimulator.EditorTools
                 Check(puffsAlive > 0 && Puffs.AliveCount == 0, $"hojas y bocanadas emiten y el reinicio las limpia (bocanadas {puffsAlive}, hojas {(leaves != null ? "si" : "no hay AmbientLeaves")})");
             }
 
+            // --- Props pre-fracturados (FISICAS_PLAN F2): se rompen en sus piezas y el reinicio los rearma.
+            if (world != null)
+            {
+                FracturedProp frac = null;
+                int fracProps = 0;
+                foreach (var p in FracturedProp.All)
+                {
+                    if (p == null || !p.isActiveAndEnabled || !p.HasPieces) continue;
+                    fracProps++;
+                    if (frac == null && p.PieceCount >= 3) frac = p;
+                }
+                if (frac != null)
+                {
+                    var fracRenderer = frac.GetComponent<Renderer>();
+                    frac.Break(frac.transform.position + Vector3.down * 0.1f, 5f);
+                    int released = frac.ReleasedCount;
+                    int dynamicNow = FracturedProp.DynamicCount;
+                    bool hidden = fracRenderer != null && !fracRenderer.enabled;
+                    world.ResetWorld();
+                    bool back = frac.ReleasedCount == 0 && fracRenderer != null && fracRenderer.enabled && FracturedProp.DynamicCount == 0;
+                    Check(released == frac.PieceCount && dynamicNow > 0 && dynamicNow <= FracturedProp.Capacity && hidden && back,
+                        $"props pre-fracturados: {frac.name} suelta {released}/{frac.PieceCount} piezas ({dynamicNow} con fisica, tope {FracturedProp.Capacity}) y el reinicio lo rearma ({fracProps} props)");
+                }
+                else Check(false, "hay props pre-fracturados (F2) con 3+ piezas en la escena");
+            }
+
             // --- Escombros con tope y regeneracion (FISICAS_PLAN F0)
             if (world != null)
             {

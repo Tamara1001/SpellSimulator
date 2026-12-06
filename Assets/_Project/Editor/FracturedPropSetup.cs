@@ -17,7 +17,7 @@ namespace SpellSimulator.EditorTools
     public static class FracturedPropSetup
     {
         private const string RootName = "Fracture";
-        private const int MaxPieces = 16;
+        private const int MaxPieces = 24;
         private const float WoodDensity = 250f; // kg/m3 efectivos (madera con huecos)
 
         [MenuItem("SpellSimulator/Fisicas/Armar props pre-fracturados")]
@@ -29,14 +29,14 @@ namespace SpellSimulator.EditorTools
             int props = 0, pieces = 0, skipped = 0;
             foreach (var reactive in Object.FindObjectsByType<ElementReactive>(FindObjectsInactive.Include, FindObjectsSortMode.None))
             {
-                if (!Eligible(reactive)) { skipped++; continue; }
+                if (!Eligible(reactive)) { Cleanup(reactive); skipped++; continue; }
                 var mf = reactive.GetComponent<MeshFilter>();
                 if (!cache.TryGetValue(mf.sharedMesh, out var data))
                 {
                     data = BuildPieces(mf.sharedMesh);
                     cache[mf.sharedMesh] = data;
                 }
-                if (data == null || data.Count < 2) { skipped++; continue; }
+                if (data == null || data.Count < 2) { Cleanup(reactive); skipped++; continue; }
                 Attach(reactive, data);
                 props++;
                 pieces += data.Count;
@@ -63,6 +63,16 @@ namespace SpellSimulator.EditorTools
             return true;
         }
 
+        /// <summary>Saca piezas y componente de una corrida anterior si el prop ya no califica.</summary>
+        private static void Cleanup(ElementReactive reactive)
+        {
+            if (reactive == null) return;
+            var old = OldRoot(reactive);
+            if (old != null) Object.DestroyImmediate(old.gameObject);
+            var prop = reactive.GetComponent<FracturedProp>();
+            if (prop != null) Object.DestroyImmediate(prop);
+        }
+
         private static Transform OldRoot(ElementReactive reactive) => reactive.transform.Find(RootName);
 
         private sealed class PieceData
@@ -83,7 +93,7 @@ namespace SpellSimulator.EditorTools
 
             var pieces = new List<PieceData>();
             Color[] colors = source.colors;
-            for (int k = 0; k < n && pieces.Count < MaxPieces; k++)
+            for (int k = 0; k < n; k++)
             {
                 Bounds b = FractureMath.IslandBounds(v, tris, island, k);
                 int split = IsBox(tris, island, k) ? FractureMath.SplitCount(b.size) : 1;
@@ -104,7 +114,8 @@ namespace SpellSimulator.EditorTools
                     pieces.Add(Save(lp.Build($"Frac_{source.name}_{k}_{s}"), center, size));
                 }
             }
-            return pieces;
+            // Si no entran todas, ninguna: faltaria una parte al romperse (queda la grilla de cubos de Shatter).
+            return pieces.Count <= MaxPieces ? pieces : null;
         }
 
         /// <summary>Isla de caja: 12 triangulos (LowPolyMesh.Box).</summary>
