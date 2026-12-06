@@ -5,6 +5,11 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-06 — Cierre de tanda: agua, créditos, rama de PC y traspaso
+
+- Agua con tubo continuo (`WaterJetTube`), gotas más grandes y `WaterPower` 2,6; créditos del menú con el equipo; integrada `codex/pc-simulacion-graficos`. EditMode 884/884.
+- Lo a medias (baldosas WHA, linternas de los puestos, tutoriales viejos) queda en `wip/tutoriales-modelos` y se explica en [[TRASPASO_2026-12-06]].
+
 ## 2026-12-06 — Menú: columna en degradé con filigrana, Lora/Nunito y pie sin «próximamente»
 
 - Puntos 1-3 del plan estético del menú, aprobados por Tamara. Columna: degradé horizontal (`menu_column`, de 0,95 a 0,6, empalma con

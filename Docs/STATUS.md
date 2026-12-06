@@ -7,6 +7,8 @@ tags: [doc, estado]
 
 ## ▶ Handoffs 2026-12-06 (rama `main`)
 
+- **Traspaso de la última tanda (agua, tutoriales, rama WIP):** [TRASPASO_2026-12-06](TRASPASO_2026-12-06.md).
+
 - **Empezá por [HANDOFF_GENERAL](HANDOFF_GENERAL.md)**: junta todos los frentes y trae el prompt para un Claude coordinador. Arte: [ARTE_HANDOFF](ARTE_HANDOFF.md).
 
 - **Modelos WHA, Brushbuddy y portales con anillos:** [WHA_MODELOS](WHA_MODELOS.md). Portales y Brushbuddy andan (tests + Harness), **sin probar a mano** (KI-160, KI-162); el resto de los modelos está en Blender sin colocar en el mapa.
