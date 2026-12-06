@@ -5,6 +5,13 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-04 — Menú principal con el logo «Glyph Atelier» y música del equipo
+
+- Logo a la derecha del menú: el círculo mágico gira lento (una vuelta por minuto) detrás del título. UI Toolkit no tiene máscaras de imagen: `MainMenu.Logo` dibuja el círculo girado en una RenderTexture con `Resources/UI/LogoCircle.shader` y lo borra donde la máscara del título es opaca (30 Hz, sin GC). Arte: `UI/Sprites/Logo/logo_title`, `Resources/UI/logo_circle` y `logo_circle_mask`.
+- Columna: sin el título viejo; «SIMULADOR DE HECHICERÍA» y el subtítulo junto al sello nuevo (`seal2`) con el divisor nuevo (`divider1`).
+- Botones: en hover/foco se estiran hacia la derecha (el borde izquierdo y la gema quedan fijos) en vez de correrse; gema `gem1`, que se enciende al presionar (`gem1_active`). Flechita dorada (`selector`) a la derecha del botón con foco: rebota suave, se desliza al cambiar de botón y al presionar brilla y se aprieta contra el botón.
+- Música (`AudioDirector` + `MusicPlaylist`, testeada): el cue `music` tiene los 3 OST del equipo (`Audio/Music`, streaming Vorbis); la OST 1 suena una vez al arrancar y después la 2 y la 3 se alternan en bucle con fundido de 2,5 s, igual en el menú y en el juego. EditMode 748/748.
+
 ## 2026-12-04 — Hojas al viento, cielo #3692B8, pasto fuera del laboratorio y contorno sin borde cercano
 
 - `World/AmbientLeaves` (nuevo, + `AmbientLeavesMath` testeado): cada 5–12 s una ráfaga de 3–8 hojas (`SpellWindLeaf`, colores verdes y otoñales) nace viento arriba del jugador, cruza girando y cae con ruido. Un solo ParticleSystem con `Emit`, sin allocations por frame; escala con `ParticleBudget.Scale` (VR). Lo crea `MapDetails.AmbientLeaves`.

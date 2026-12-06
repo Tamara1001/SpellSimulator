@@ -119,6 +119,7 @@ namespace SpellSimulator.UI
         private void OnDestroy()
         {
             if (navStickAction != null) { navStickAction.Disable(); navStickAction.Dispose(); navStickAction = null; }
+            ReleaseLogo();
             if (Instance == this) Instance = null;
         }
 
@@ -197,6 +198,7 @@ namespace SpellSimulator.UI
                 stagger[i] = b;
             }
             SetStagger(true);
+            BindLogo(all);
             creditsBack.RegisterCallback<PointerEnterEvent>(_ => creditsBack.Focus());
             creditsBack.RegisterCallback<PointerLeaveEvent>(_ => creditsBack.Blur());
 
@@ -255,6 +257,7 @@ namespace SpellSimulator.UI
             menu.RemoveFromClassList("mm--ready");
             readyAt = -1f;
             SetStagger(true);
+            ResetSelector();
             revealAt = Time.unscaledTime + 0.05f;
             HideCreditsNow();
             RefreshNetView();
@@ -447,6 +450,7 @@ namespace SpellSimulator.UI
             }
             if (state == State.Menu && hideAt <= 0f && (menu != null && !menu.ClassListContains("mm--hidden")))
             {
+                TickLogo(now);
                 if (now - lastMoteUpdate >= MoteUpdateInterval)
                 {
                     lastMoteUpdate = now;
@@ -540,6 +544,7 @@ namespace SpellSimulator.UI
             }
             else if (submit)
             {
+                Press(focused);
                 if (focused == sandbox) OnSandboxClicked();
                 else if (focused == multiplayer) OpenNet();
                 else if (focused == info) OpenInfo();

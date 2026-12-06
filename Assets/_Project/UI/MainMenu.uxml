@@ -7,19 +7,29 @@
         <ui:VisualElement class="mm-fade" picking-mode="Ignore" />
         <ui:VisualElement name="motes" class="mm-motes" picking-mode="Ignore" />
 
+        <!-- Logo a la derecha, sobre el mapa: el circulo gira detras del titulo (MainMenu.Logo). -->
+        <ui:VisualElement name="logo" class="mm-logo" picking-mode="Ignore">
+            <ui:VisualElement class="mm-logo-art" picking-mode="Ignore">
+                <ui:VisualElement name="logo-circle" class="mm-logo-layer" picking-mode="Ignore" />
+                <ui:VisualElement class="mm-logo-layer mm-logo-title" picking-mode="Ignore" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+
         <ui:VisualElement name="column" class="mm-column">
             <ui:VisualElement class="mm-column-bg" picking-mode="Ignore" />
             <ui:VisualElement class="mm-column-edge" picking-mode="Ignore" />
 
+            <!-- Cabecera: el sello y, a su lado, que es el juego (el titulo "Glyph Atelier" va en el logo de la derecha). -->
             <ui:VisualElement class="mm-head" picking-mode="Ignore">
                 <ui:VisualElement class="mm-crest">
                     <ui:VisualElement class="mm-crest-glow" />
                     <ui:VisualElement class="mm-crest-seal" />
                 </ui:VisualElement>
-                <ui:Label text="SIMULADOR DE HECHICERÍA" class="mm-kicker" />
-                <ui:Label text="SpellSimulator" class="mm-title" />
-                <ui:VisualElement class="mm-divider" />
-                <ui:Label text="Dibujá el sello, nombrá el mundo." class="mm-subtitle" />
+                <ui:VisualElement class="mm-head-text">
+                    <ui:Label text="SIMULADOR DE HECHICERÍA" class="mm-kicker" />
+                    <ui:Label text="Dibujá el sello, nombrá el mundo." class="mm-subtitle" />
+                    <ui:VisualElement class="mm-divider" />
+                </ui:VisualElement>
             </ui:VisualElement>
 
             <ui:VisualElement name="buttons" class="mm-buttons">
@@ -64,6 +74,8 @@
                         <ui:Label text="Salir" class="mm-label" picking-mode="Ignore" />
                     </ui:VisualElement>
                 </ui:Button>
+                <!-- Flechita dorada: sigue al boton con foco (MainMenu.Logo). -->
+                <ui:VisualElement name="selector" class="mm-selector" picking-mode="Ignore" />
             </ui:VisualElement>
 
             <ui:VisualElement class="mm-foot" picking-mode="Ignore">

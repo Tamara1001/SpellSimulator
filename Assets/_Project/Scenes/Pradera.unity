@@ -291038,6 +291038,7 @@ MonoBehaviour:
   windCue: wind
   birdCue: bird
   birdInterval: {x: 5, y: 14}
+  musicCrossfade: 2.5
 --- !u!114 &5652826552516281060
 MonoBehaviour:
   m_ObjectHideFlags: 0
