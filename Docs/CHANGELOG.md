@@ -5,6 +5,11 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-06 — Opaque Texture desactivado en PC
+
+- El perfil URP de PC deja de pedir la copia de color de los opacos. La cámara conserva la textura de profundidad para el agua, la oclusión y el contorno.
+- En DirectX 12, Render Graph confirmó que la copia desaparece y que la profundidad sigue disponible. Las tomas A/B de la torre, el lago con partículas, la línea de agua y un portal coincidieron píxel por píxel a 720p.
+
 ## 2026-12-05 — Línea de agua y oclusión de PC a resolución completa
 
 - El pase subacuático de PC usa la profundidad ya disponible en URP. Tiñe solo la geometría sumergida, conserva el color por encima de la superficie y se ejecuta únicamente cuando la cámara de juego está dentro de un volumen de agua.
