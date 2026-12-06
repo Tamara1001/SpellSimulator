@@ -5,6 +5,12 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-06 — Rework de arte: plan y lámina de estilo (ARTE_REWORK_PLAN A0)
+
+- **Plan:** `Docs/ARTE_REWORK_PLAN.md` (diagnóstico, dirección «atelier ilustrado», fases A0–A6). Aprobado por Tamara.
+- **Texturas de detalle** (grises tileables, multiplican la paleta) en `Art/Textures/Detail/`: fotos CC0 de Poly Haven estilizadas (`Tools/Art/stylize_photo_textures.py`) + procedurales (`Tools/Art/gen_detail_textures.py`) + `tex_palette_atlas`. Todavía no las usa ningún material.
+- **Lámina de estilo:** `Tools/Blender/wha/style_test.py` renderiza un rincón de taller en 4 variantes → `Docs/Referencias/WHA/render/estilo/`. Sin cambios de jugabilidad.
+
 ## 2026-12-06 — Física por elemento (FISICAS_PLAN F1)
 
 - **Datos:** `MaterialProfile` suma `windTorque`, `windShedsLeaves`, `dustWhenBurntAndHit`, `progressiveBurn`, `emberColor`; `Editor/PhysicsProfileSetup` (menú *Fisicas*) los carga en Madera/Arbol/Papel/Piedra/Tela por SerializedObject.
