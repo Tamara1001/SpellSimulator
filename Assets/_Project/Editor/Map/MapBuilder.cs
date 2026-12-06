@@ -343,30 +343,18 @@ namespace SpellSimulator.EditorTools.Map
 
         // ---------------------------------------------------------------- pinos
 
-        private static Mesh PineMesh(int variant)
-        {
-            var b = new LowPolyMesh();
-            var trunk = new Color(0.42f, 0.27f, 0.18f);
-            Color[] greens = { new Color(0.16f, 0.42f, 0.24f), new Color(0.2f, 0.5f, 0.27f), new Color(0.13f, 0.36f, 0.22f) };
-            b.Frustum(Matrix4x4.identity, 0.28f, 0.2f, 0f, 2.6f, 6, trunk);
-            int tiers = 3 + variant % 2;
-            float y = 1.6f, radius = 2.2f + 0.2f * variant;
-            for (int t = 0; t < tiers; t++)
-            {
-                var m = Matrix4x4.Rotate(Quaternion.Euler(0f, 17f * t + variant * 11f, 0f));
-                float height = 2.6f - t * 0.25f;
-                b.Frustum(m, radius, 0f, y, y + height, 7, greens[(t + variant) % greens.Length], false, true);
-                y += height * 0.55f;
-                radius *= 0.76f;
-            }
-            return SaveMesh(b.Build($"Pine_{variant}"));
-        }
+        private static Mesh TreeMesh(TreeBuilder.Species s, int variant) =>
+            SaveMesh(TreeBuilder.Build(s, variant).Build($"{TreeBuilder.Name(s)}_{variant}"));
 
         private static int BuildTrees(Transform map)
         {
             var root = new GameObject("Trees").transform;
             root.SetParent(map, false);
-            var meshes = new[] { PineMesh(0), PineMesh(1), PineMesh(2) };
+            int speciesCount = System.Enum.GetValues(typeof(TreeBuilder.Species)).Length;
+            var meshes = new Mesh[speciesCount, TreeBuilder.Variants];
+            for (int s = 0; s < speciesCount; s++)
+                for (int v = 0; v < TreeBuilder.Variants; v++) meshes[s, v] = TreeMesh((TreeBuilder.Species)s, v);
+            var perSpecies = new int[speciesCount];
             int count = 0, tris = 0;
             const float spacing = 5.5f;
             for (float x = -90f; x <= 90f; x += spacing)
@@ -378,17 +366,22 @@ namespace SpellSimulator.EditorTools.Map
                 float r = new Vector2(px, pz).magnitude;
                 float density = Mathf.Lerp(0.12f, 0.75f, ValleyShape.Smooth(30f, 70f, r)) * (0.4f + ValleyShape.Fbm(px * 0.05f, pz * 0.05f, 2));
                 if (rng.NextDouble() > density) continue;
-                var mesh = meshes[rng.Next(meshes.Length)];
-                var go = Place("Pine", root, mesh, lit, Ground(px, pz) + Vector3.down * 0.1f, Quaternion.Euler(0f, Range(0f, 360f), 0f), Range(0.8f, 1.35f));
+                rng.Next(3);   // el pino de antes elegia malla aca: se consume igual para no mover lo que viene despues (rocas)
+                var species = TreeBuilder.SpeciesAt(px, pz);
+                var mesh = meshes[(int)species, TreeBuilder.VariantAt(px, pz)];
+                var go = Place(TreeBuilder.Name(species), root, mesh, lit, Ground(px, pz) + Vector3.down * 0.1f, Quaternion.Euler(0f, Range(0f, 360f), 0f), Range(0.8f, 1.35f));
+                go.GetComponent<MeshRenderer>().sharedMaterials = new[] { lit, lit };   // tronco y copa (submallas)
                 var col = go.AddComponent<CapsuleCollider>();
-                col.radius = 0.35f;
-                col.height = 4f;
-                col.center = new Vector3(0f, 2f, 0f);
+                Vector2 capsule = TreeBuilder.TrunkCapsule(species);
+                col.radius = capsule.x;
+                col.height = capsule.y;
+                col.center = new Vector3(0f, capsule.y * 0.5f, 0f);
+                perSpecies[(int)species]++;
                 go.isStatic = true;
                 count++;
                 tris += mesh.triangles.Length / 3;
             }
-            Debug.Log($"[Mapa] {count} pinos.");
+            Debug.Log($"[Mapa] {count} arboles (pinos {perSpecies[0]}, robles {perSpecies[1]}, abedules {perSpecies[2]}).");
             return tris;
         }
 

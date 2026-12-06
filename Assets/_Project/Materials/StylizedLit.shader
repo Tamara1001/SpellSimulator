@@ -518,6 +518,9 @@ Shader "SpellSimulator/StylizedLit"
             Cull Front
             ZWrite On
             ZTest LEqual
+            // El casco va un poco hacia atras: en mallas con caras dobles (la misma cara con las dos vueltas) la copia
+            // invertida no tapa con tinta a la cara visible.
+            Offset 1, 1
             HLSLPROGRAM
             #pragma vertex InkVert
             #pragma fragment InkFrag

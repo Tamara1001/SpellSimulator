@@ -15,6 +15,7 @@ namespace SpellSimulator.EditorTools.Map
         private readonly List<Color> colors = new List<Color>();
         private readonly List<int> detailIds = new List<int>();
         private readonly List<int> triangles = new List<int>();
+        private readonly List<int> submeshStarts = new List<int> { 0 };
 
         private readonly List<Vector4> data = new List<Vector4>();
         private readonly List<Vector3> grains = new List<Vector3>();
@@ -27,6 +28,12 @@ namespace SpellSimulator.EditorTools.Map
         private const float PositionQuantum = 1e4f;
 
         public int TriangleCount => triangles.Count / 3;
+
+        /// <summary>Lo que se agregue desde aca va en una submalla nueva (p. ej. la copa de un arbol, aparte del tronco).</summary>
+        public void NextSubmesh()
+        {
+            if (submeshStarts[submeshStarts.Count - 1] != triangles.Count) submeshStarts.Add(triangles.Count);
+        }
 
         /// <summary>Fuerza un id de detalle de DetailClassifier para los triangulos agregados hasta llamar a ClearDetail.</summary>
         public void SetDetail(int id) => forcedDetail = id;
@@ -114,7 +121,12 @@ namespace SpellSimulator.EditorTools.Map
                 mesh.SetUVs(0, data);
             }
             mesh.SetUVs(2, DetailGrain.ComputeUVs(vertices, grains, GrainFallback()));
-            mesh.SetTriangles(triangles, 0);
+            mesh.subMeshCount = submeshStarts.Count;
+            for (int s = 0; s < submeshStarts.Count; s++)
+            {
+                int start = submeshStarts[s], end = s + 1 < submeshStarts.Count ? submeshStarts[s + 1] : triangles.Count;
+                mesh.SetTriangles(triangles.GetRange(start, end - start), s);
+            }
             mesh.RecalculateNormals();
             mesh.SetTangents(InkNormals(mesh.normals));
             mesh.RecalculateBounds();

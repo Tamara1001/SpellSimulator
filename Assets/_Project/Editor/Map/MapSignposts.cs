@@ -59,24 +59,15 @@ namespace SpellSimulator.EditorTools.Map
             float z0 = -ArrowBack, z1 = ArrowLength - TipLength;
             b.Box(frame * Matrix4x4.Translate(new Vector3(0f, 0f, (z0 + z1) * 0.5f)), new Vector3(ArrowThickness, ArrowHeight, z1 - z0), color, edge);
 
-            // Punta: prisma triangular (dos caras, tres bordes), con las dos vueltas para no depender del sentido de las caras.
+            // Punta: prisma triangular cerrado, una sola cara por lado y con las normales hacia afuera. Antes cada cara iba
+            // repetida con las dos vueltas, y el contorno de tinta pintaba la copia invertida encima de la cara visible.
             float hx = ArrowThickness * 0.5f, hy = ArrowHeight * 0.5f + 0.04f, tip = ArrowLength;
             Vector3 P(float x, float yy, float z) => frame.MultiplyPoint3x4(new Vector3(x, yy, z));
-            foreach (float sx in new[] { -hx, hx })
-            {
-                Vector3 a = P(sx, hy, z1), c = P(sx, -hy, z1), t = P(sx, 0f, tip);
-                b.Tri(a, c, t, color);
-                b.Tri(a, t, c, color);
-            }
-            DoubleQuad(b, P(-hx, hy, z1), P(hx, hy, z1), P(hx, 0f, tip), P(-hx, 0f, tip), edge);
-            DoubleQuad(b, P(-hx, -hy, z1), P(hx, -hy, z1), P(hx, 0f, tip), P(-hx, 0f, tip), edge);
-            DoubleQuad(b, P(-hx, hy, z1), P(hx, hy, z1), P(hx, -hy, z1), P(-hx, -hy, z1), edge);
-        }
-
-        private static void DoubleQuad(LowPolyMesh b, Vector3 p0, Vector3 p1, Vector3 p2, Vector3 p3, Color color)
-        {
-            b.Quad(p0, p1, p2, p3, color);
-            b.Quad(p3, p2, p1, p0, color);
+            b.Tri(P(-hx, hy, z1), P(-hx, -hy, z1), P(-hx, 0f, tip), color);   // lado -x
+            b.Tri(P(hx, hy, z1), P(hx, 0f, tip), P(hx, -hy, z1), color);      // lado +x
+            b.Quad(P(-hx, 0f, tip), P(hx, 0f, tip), P(hx, hy, z1), P(-hx, hy, z1), edge);       // borde de arriba
+            b.Quad(P(-hx, -hy, z1), P(hx, -hy, z1), P(hx, 0f, tip), P(-hx, 0f, tip), edge);     // borde de abajo
+            b.Quad(P(-hx, hy, z1), P(hx, hy, z1), P(hx, -hy, z1), P(-hx, -hy, z1), edge);       // atras (contra la tabla)
         }
 
         /// <summary>La palabra en las dos caras de la tabla (TextMeshPro se lee mirando hacia su +Z).</summary>
