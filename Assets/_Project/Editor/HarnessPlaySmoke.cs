@@ -957,6 +957,24 @@ namespace SpellSimulator.EditorTools
                 while (Time.frameCount < recipesFrame + 2) yield return null;
             }
 
+            // --- Fuego que no toca el piso (pedido 2026-12-06): el fueguito basico flota sobre la hoja y no prende el pasto.
+            if (bench != null && bench.Canvas != null && new List<string>(bench.RecipeIds).Contains("small_flame"))
+            {
+                var grassFire = Object.FindFirstObjectByType<GrassFire>();
+                bench.ResetSpec();
+                bench.ApplyRecipe("small_flame");
+                bench.SetVar(LabSealVarId.Tremor, 0f);
+                bench.Launch();
+                bool cast = bench.LastCastValid;
+                for (float end = Time.realtimeSinceStartup + 1.5f; Time.realtimeSinceStartup < end;) yield return null;
+                int burning = grassFire != null ? grassFire.BurningCells : 0;
+                bench.ResetSpec();
+                world.ResetWorld();
+                int flameFrame = Time.frameCount;
+                while (Time.frameCount < flameFrame + 2) yield return null;
+                Check(cast && grassFire != null && burning == 0, $"el fueguito basico (small_flame) no prende el piso (lanzo {cast}, celdas ardiendo {burning})");
+            }
+
             // --- Laboratorio v4: papel del campo en cada atajo y en pose libre, dibujo del atril vs. sello de los controles.
             if (bench != null && bench.Canvas != null)
             {
