@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering;
+using SpellSimulator.Rendering;
 
 namespace SpellSimulator.EditorTools.Map
 {
@@ -77,6 +78,8 @@ namespace SpellSimulator.EditorTools.Map
             var mesh = new Mesh { name = name };
             if (vertices.Count > 65535) mesh.indexFormat = IndexFormat.UInt32;
             mesh.SetVertices(vertices);
+            for (int i = 0; i < colors.Count; i++)
+                colors[i] = DetailClassifier.Tag(colors[i]);
             mesh.SetColors(colors);
             if (data.Count > 0)
             {

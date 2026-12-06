@@ -5,11 +5,20 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-06 — Arte A1 (1/2): texturas de detalle en el juego
+
+- `Rendering/DetailClassifier` (lógica pura + `DetailClassifierTests`): clasifica cada color de vértice en madera, revoque, piedra, tela, metal o papel y guarda el id en el **alfa** del color. `LowPolyMesh.Build` etiqueta todas las mallas generadas, sin cambiar su API ni los constructores.
+- `StylizedLit`: keyword `_DETAIL_TRIPLANAR` (textura triplanar en espacio de mundo por id; 1 muestra en móvil). No toca el quemado de F1 ni `_UV_TEX`/`_GROUND_TEX`/`_ROCK_TEX`.
+- `Editor/Map/DetailTextures` configura los importers (lineales, 512, mipmaps) y las carga en `Stylized.mat` desde `MapBuilder.StylizedMaterial()`. Mapa regenerado.
+- `HarnessArtCapture`: 4 cámaras fijas con el detalle apagado/prendido → `Docs/Capturas/arte_a1_*`. EditMode 843/843, `HarnessPlaySmoke` PASS.
+- Falta (A1 2/2): luz cálida de la torre, paleta de muros interiores, volumen PC/Quest.
+
 ## 2026-12-06 — Manos y brazos visibles en PC
 
 - PC (primera persona): `VrArmsRig.MountPc` reutiliza el modelo de brazos de VR bajo la cámara. Cada muñeca va al punto de agarre (`rightHoldPoint`/`leftHoldPoint`) o a una pose de reposo; los dedos se cierran contra el objeto con `VrGripPose`; la mano principal sigue `MainHandRight`; el arrastre con `ObjectMover` extiende la mano izquierda. Balanceo al girar y al caminar, y brazos recogidos con spherecast ante paredes. Sin segunda cámara.
 - `PcArmsMath` (lógica pura: retroceso, suavizado, balanceo, alcance) con `PcArmsMathTests` (6). `PlayerInteractor.PcArms.cs` entrega qué lleva cada mano. `VrGripPose.Update` acepta una mano de reposo semicerrada.
 - Harness: `HarnessPlaySmoke.CheckVrArms` ahora exige `BrazosPC` en PC; sonda nueva `SpellSimulator/Harness/Run PC Arms Probe` (`HarnessPcArms`, capturas en `Logs/pc/`). EditMode 833/833 y smoke PASS.
+- Piel de las manos: material liso rosado (URP/Lit en runtime, VrArmsRig.SkinMaterial) en vez de la textura del modelo (opaca y con uñas marcadas); vale también para VR.
 - Abierto: KI-163 (afinar a mano, crédito CC-BY).
 
 ## 2026-12-06 — Mira nueva, gota nueva y suelo con dos tierras
@@ -24,7 +33,7 @@ Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qu
 
 - **Plan:** `Docs/ARTE_REWORK_PLAN.md` (diagnóstico, dirección «atelier ilustrado», fases A0–A6). Aprobado por Tamara.
 - **Texturas de detalle** (grises tileables, multiplican la paleta) en `Art/Textures/Detail/`: fotos CC0 de Poly Haven estilizadas (`Tools/Art/stylize_photo_textures.py`) + procedurales (`Tools/Art/gen_detail_textures.py`) + `tex_palette_atlas`. Todavía no las usa ningún material.
-- **Lámina de estilo:** `Tools/Blender/wha/style_test.py` renderiza un rincón de taller en 4 variantes → `Docs/Referencias/WHA/render/estilo/`. Sin cambios de jugabilidad.
+- **Lámina de estilo:** `Tools/Blender/WHA/style_test.py` renderiza un rincón de taller en 4 variantes → `Docs/Referencias/WHA/render/estilo/`. Sin cambios de jugabilidad.
 
 ## 2026-12-06 — Física por elemento (FISICAS_PLAN F1)
 

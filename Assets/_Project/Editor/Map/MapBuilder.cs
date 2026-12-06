@@ -143,6 +143,7 @@ namespace SpellSimulator.EditorTools.Map
             }
             m.enableInstancing = true;
             m.SetColor("_ShadowTint", new Color(0.8f, 0.78f, 0.9f));
+            DetailTextures.Apply(m);
             EditorUtility.SetDirty(m);
             return m;
         }

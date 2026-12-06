@@ -73,7 +73,7 @@ Keywords nuevas, todas desactivables por material:
 
 ## 4. Pipeline Blender → Unity
 
-- **Scripts reproducibles** (como hoy), partidos por familia: `Tools/Blender/wha/common.py` (paleta, UV a casilla, bisel, normales ponderadas, contorno, export),
+- **Scripts reproducibles** (como hoy), partidos por familia: `Tools/Blender/WHA/common.py` (paleta, UV a casilla, bisel, normales ponderadas, contorno, export),
   `writing.py`, `furniture.py`, `lights.py`, `structures.py`, `nature.py`. Cada uno exporta FBX + render de revisión a `Docs/Referencias/WHA/render/`.
 - **Convención de nombres** dentro del FBX:
   `SM_<Prop>` raíz · `P_<parte>` piezas separables · `F_<parte>_<n>` trozos pre-fracturados · `COL_<n>` colliders (cajas/cápsulas) · `OL_` contorno · `LOD1` si hace falta.
@@ -136,8 +136,8 @@ Paredes `Breakable`: la textura en espacio de mundo hace que el hueco del `MeshC
 Una fase por sesión. Cada fase cierra con **capturas antes/después desde 4 cámaras fijas** (plaza, torre piso 1, torre piso 2, lago) con `HarnessCapture`,
 compilación limpia, tests EditMode, `HarnessPlaySmoke` y FPS en Quest si toca shader o luz.
 
-- [x] **A0 — Lámina de estilo y contrato**: texturas de detalle + paleta; rincón de taller en Blender (`Tools/Blender/wha/style_test.py`) en 4 variantes (actual / texturas / +tinta / +luz de taller) y 3 tomas (rincón, mano, roto) → `Docs/Referencias/WHA/render/estilo/grid_*.png`. **Elegida: v3 «taller»** (texturas + tinta + luz cálida con sombras violetas) → `estilo/elegido_*.png` es la referencia visual de A1–A6.
-- [ ] **A1 — Shader y luz** (máximo impacto, cero modelos nuevos): triplanar + AO de vértice + ambiente hemisférico en `StylizedLit`; ids/AO en `LowPolyMesh`; Volume PC/Quest; light probes; luz interior de la torre.
+- [x] **A0 — Lámina de estilo y contrato**: texturas de detalle + paleta; rincón de taller en Blender (`Tools/Blender/WHA/style_test.py`) en 4 variantes (actual / texturas / +tinta / +luz de taller) y 3 tomas (rincón, mano, roto) → `Docs/Referencias/WHA/render/estilo/grid_*.png`. **Elegida: v3 «taller»** (texturas + tinta + luz cálida con sombras violetas) → `estilo/elegido_*.png` es la referencia visual de A1–A6.
+- [ ] **A1 — Shader y luz** · *1/2 hecho (2026-12-06): detalle triplanar por id en el alfa del vértice (`DetailClassifier`, en lugar de AO por vértice; el AO irá por SSAO solo en PC). Falta luz, paleta interior y Volume.* (máximo impacto, cero modelos nuevos): triplanar + AO de vértice + ambiente hemisférico en `StylizedLit`; ids/AO en `LowPolyMesh`; Volume PC/Quest; light probes; luz interior de la torre.
 - [ ] **A2 — Pipeline**: partir `wha_props.py`, importador, `PropCatalog`, contorno. Prueba: linterna de Coco reemplaza a los faroles en todo el mapa.
 - [ ] **A3 — Kit de escritura** (B se puede hacer en paralelo).
 - [ ] **A4 — Muebles destructibles** (junto con FISICAS F2: este plan entrega los FBX con `P_`/`F_`/`COL_`; F2 el componente).

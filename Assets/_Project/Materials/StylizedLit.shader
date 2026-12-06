@@ -47,6 +47,17 @@ Shader "SpellSimulator/StylizedLit"
         _BurnParams ("Burn (progress, maxDist, noise)", Vector) = (0, 1, 0.25, 0)
         _CharColor ("Char color", Color) = (0.07, 0.055, 0.05, 1)
         _EmberColor ("Ember color", Color) = (1, 0.45, 0.1, 1)
+        // Detalle triplanar elegido por el id guardado en el alfa del color de vertice (DetailClassifier).
+        [Toggle(_DETAIL_TRIPLANAR)] _DetailOn ("Detail triplanar (id en alfa del vertice)", Float) = 0
+        _DetailWood ("Detail Wood", 2D) = "white" {}
+        _DetailPlaster ("Detail Plaster", 2D) = "white" {}
+        _DetailStone ("Detail Stone", 2D) = "white" {}
+        _DetailCloth ("Detail Cloth", 2D) = "white" {}
+        _DetailMetal ("Detail Metal", 2D) = "white" {}
+        _DetailPaper ("Detail Paper", 2D) = "white" {}
+        _DetailScaleA ("Tile m (wood, plaster, stone, cloth)", Vector) = (0.6, 2, 1.6, 0.5)
+        _DetailScaleB ("Tile m (metal, paper, -, -)", Vector) = (0.4, 0.3, 1, 1)
+        _DetailStrength ("Detail strength", Range(0, 1)) = 0.85
     }
     SubShader
     {
@@ -74,6 +85,10 @@ Shader "SpellSimulator/StylizedLit"
             float4 _BurnParams;
             half4 _CharColor;
             half4 _EmberColor;
+            float _DetailOn;
+            float4 _DetailScaleA;
+            float4 _DetailScaleB;
+            float _DetailStrength;
         CBUFFER_END
 
         // Normales de cara a _CameraNormalsTexture (contorno por aristas de OutlineRendererFeature).
@@ -132,6 +147,50 @@ Shader "SpellSimulator/StylizedLit"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
             #include "BurntGround.hlsl"
             #pragma shader_feature_local _ _GROUND_TEX _ROCK_TEX _UV_TEX
+            #pragma shader_feature_local_fragment _ _DETAIL_TRIPLANAR
+
+            #if defined(_DETAIL_TRIPLANAR)
+            TEXTURE2D(_DetailWood); SAMPLER(sampler_DetailWood);
+            TEXTURE2D(_DetailPlaster); SAMPLER(sampler_DetailPlaster);
+            TEXTURE2D(_DetailStone); SAMPLER(sampler_DetailStone);
+            TEXTURE2D(_DetailCloth); SAMPLER(sampler_DetailCloth);
+            TEXTURE2D(_DetailMetal); SAMPLER(sampler_DetailMetal);
+            TEXTURE2D(_DetailPaper); SAMPLER(sampler_DetailPaper);
+
+            // Muestra triplanar del mapa de detalle (canal r): en movil toma solo el eje dominante (1 muestra).
+            half DetailSample(TEXTURE2D_PARAM(tex, smp), float3 positionWS, float3 n, float tile)
+            {
+                float3 p = positionWS / max(tile, 1e-4);
+                float3 an = abs(n);
+                #if defined(SHADER_API_MOBILE)
+                if (an.y >= an.x && an.y >= an.z) return SAMPLE_TEXTURE2D(tex, smp, p.xz).r;
+                if (an.x >= an.z) return SAMPLE_TEXTURE2D(tex, smp, p.zy).r;
+                return SAMPLE_TEXTURE2D(tex, smp, p.xy).r;
+                #else
+                float3 w = pow(an, 4);
+                w /= max(w.x + w.y + w.z, 1e-5);
+                return SAMPLE_TEXTURE2D(tex, smp, p.zy).r * w.x
+                     + SAMPLE_TEXTURE2D(tex, smp, p.xz).r * w.y
+                     + SAMPLE_TEXTURE2D(tex, smp, p.xy).r * w.z;
+                #endif
+            }
+
+            // Aplica la textura de detalle segun el id (0..7) guardado en el alfa del vertice; 0 y 7 no modifican el albedo.
+            void ApplyDetail(float3 positionWS, float3 n, half alpha, inout half3 albedo)
+            {
+                int id = clamp((int)floor(alpha * 8.0), 0, 7);
+                half d = 1.0;
+                [branch]
+                if (id == 1) d = DetailSample(TEXTURE2D_ARGS(_DetailWood, sampler_DetailWood), positionWS, n, _DetailScaleA.x);
+                else if (id == 2) d = DetailSample(TEXTURE2D_ARGS(_DetailPlaster, sampler_DetailPlaster), positionWS, n, _DetailScaleA.y);
+                else if (id == 3) d = DetailSample(TEXTURE2D_ARGS(_DetailStone, sampler_DetailStone), positionWS, n, _DetailScaleA.z);
+                else if (id == 4) d = DetailSample(TEXTURE2D_ARGS(_DetailCloth, sampler_DetailCloth), positionWS, n, _DetailScaleA.w);
+                else if (id == 5) d = DetailSample(TEXTURE2D_ARGS(_DetailMetal, sampler_DetailMetal), positionWS, n, _DetailScaleB.x);
+                else if (id == 6) d = DetailSample(TEXTURE2D_ARGS(_DetailPaper, sampler_DetailPaper), positionWS, n, _DetailScaleB.y);
+                else return;
+                albedo *= lerp(1.0, d, _DetailStrength);
+            }
+            #endif
 
             #if defined(_GROUND_TEX) || defined(_ROCK_TEX)
             TEXTURE2D(_GrassTex); SAMPLER(sampler_GrassTex);
@@ -320,6 +379,9 @@ Shader "SpellSimulator/StylizedLit"
                 float3 n = normalize(input.normalWS);
                 float3 faceN = n;
                 half3 albedo = input.color.rgb;
+                #if defined(_DETAIL_TRIPLANAR)
+                ApplyDetail(input.positionWS, n, input.color.a, albedo);
+                #endif
                 #if defined(_GROUND_TEX)
                 PaintedGround(input.positionWS, n, input.surface, albedo);
                 #elif defined(_UV_TEX)
