@@ -17,6 +17,16 @@ Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qu
   mide partículas vivas (`Puffs.AliveCount`) y que el reinicio las limpie; antes era `Check(true)`. EditMode 846/846.
 - Números de F1 sin cambios: falta probar a mano (lista en `Docs/FISICAS_PLAN.md`, «Verificación F1»).
 
+## 2026-12-06 — Arte: la veta sigue al mueble, no al mundo
+
+- Pedido de Tamara: las mesas mostraban la veta en diagonal (seguía el norte del mundo) y los carteles la tenían vertical.
+- `Rendering/DetailGrain` (nuevo, con tests): coordenadas de detalle por cara en el espacio de la malla (UV2). La veta va por el lado largo
+  de cada caja y por el eje de cada prisma (patas, postes); sin pieza: horizontal en caras verticales y por el lado largo de la malla en tapas.
+- `LowPolyMesh` guarda el eje de veta de `Box`/`Frustum`; `StylizedLit` usa el UV2 si existe (si no, triplanar de mundo como antes).
+  Sobrevive al static batching porque no depende de la matriz del objeto.
+- `MapBuilder.SaveMesh` ahora copia UV2 y UV3 (antes solo UV0: se perdían).
+- Capturas: `Docs/Capturas/arte_veta_*.png`. EditMode 851/851, smoke PASS.
+
 ## 2026-12-06 — Arte: mapa regenerado con luz «taller» y a1b
 
 - `MapBuilder.Build()` con la luz «taller» y la spec a1b (commit `da9fab4`). Capturas para que Tamara elija: `Docs/Capturas/arte_a1b_*.png`

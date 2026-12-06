@@ -181,27 +181,31 @@ Shader "SpellSimulator/StylizedLit"
                 #endif
             }
 
+            // Si la malla trae UV2 de detalle (DetailGrain: x = a lo ancho, y = a lo largo de la veta, z = 1) se usa eso: la veta
+            // sigue a la pieza y no a los ejes del mundo. Las texturas tienen la veta a lo largo de v.
+            #define DETAIL_SAMPLE(T, tile) (duv.z > 0.5                 ? SAMPLE_TEXTURE2D(T, sampler##T, duv.xy / max(tile, 1e-4)).r                 : DetailSample(TEXTURE2D_ARGS(T, sampler##T), positionWS, n, tile))
+
             // Aplica la textura de detalle segun el id (0..15) guardado en el alfa del vertice; 1..8 muestrean y el resto no modifica el albedo.
-            void ApplyDetail(float3 positionWS, float3 n, half alpha, inout half3 albedo)
+            void ApplyDetail(float3 positionWS, float3 n, float4 duv, half alpha, inout half3 albedo)
             {
                 int id = clamp((int)floor(alpha * 16.0), 0, 15);
                 half d = 1.0;
                 [branch]
-                if (id == 1) d = DetailSample(TEXTURE2D_ARGS(_DetailWood, sampler_DetailWood), positionWS, n, _DetailScaleA.x);
-                else if (id == 2) d = DetailSample(TEXTURE2D_ARGS(_DetailPlaster, sampler_DetailPlaster), positionWS, n, _DetailScaleA.y);
-                else if (id == 3) d = DetailSample(TEXTURE2D_ARGS(_DetailStone, sampler_DetailStone), positionWS, n, _DetailScaleA.z);
-                else if (id == 4) d = DetailSample(TEXTURE2D_ARGS(_DetailCloth, sampler_DetailCloth), positionWS, n, _DetailScaleA.w);
-                else if (id == 5) d = DetailSample(TEXTURE2D_ARGS(_DetailMetal, sampler_DetailMetal), positionWS, n, _DetailScaleB.x);
-                else if (id == 6) d = DetailSample(TEXTURE2D_ARGS(_DetailPaper, sampler_DetailPaper), positionWS, n, _DetailScaleB.y);
+                if (id == 1) d = DETAIL_SAMPLE(_DetailWood, _DetailScaleA.x);
+                else if (id == 2) d = DETAIL_SAMPLE(_DetailPlaster, _DetailScaleA.y);
+                else if (id == 3) d = DETAIL_SAMPLE(_DetailStone, _DetailScaleA.z);
+                else if (id == 4) d = DETAIL_SAMPLE(_DetailCloth, _DetailScaleA.w);
+                else if (id == 5) d = DETAIL_SAMPLE(_DetailMetal, _DetailScaleB.x);
+                else if (id == 6) d = DETAIL_SAMPLE(_DetailPaper, _DetailScaleB.y);
                 else if (id == 7)
                 {
-                    // En pisos horizontales los tablones proyectan solo desde arriba (p.xz) para mantener el patron uniforme.
-                    if (abs(n.y) > 0.7)
+                    // Sin UV2, en pisos horizontales los tablones proyectan solo desde arriba (p.xz) para mantener el patron uniforme.
+                    if (duv.z <= 0.5 && abs(n.y) > 0.7)
                         d = SAMPLE_TEXTURE2D(_DetailPlanks, sampler_DetailPlanks, positionWS.xz / max(_DetailScaleB.z, 1e-4)).r;
                     else
-                        d = DetailSample(TEXTURE2D_ARGS(_DetailPlanks, sampler_DetailPlanks), positionWS, n, _DetailScaleB.z);
+                        d = DETAIL_SAMPLE(_DetailPlanks, _DetailScaleB.z);
                 }
-                else if (id == 8) d = DetailSample(TEXTURE2D_ARGS(_DetailCobble, sampler_DetailCobble), positionWS, n, _DetailScaleB.w);
+                else if (id == 8) d = DETAIL_SAMPLE(_DetailCobble, _DetailScaleB.w);
                 else return;
 
                 float dist = distance(positionWS, _WorldSpaceCameraPos);
@@ -356,6 +360,7 @@ Shader "SpellSimulator/StylizedLit"
                 #if defined(_GROUND_TEX) || defined(_UV_TEX)
                 float4 surface : TEXCOORD0;
                 #endif
+                float4 detailUV : TEXCOORD2;
                 UNITY_VERTEX_INPUT_INSTANCE_ID
             };
 
@@ -369,6 +374,7 @@ Shader "SpellSimulator/StylizedLit"
                 #if defined(_GROUND_TEX) || defined(_UV_TEX)
                 float4 surface : TEXCOORD3;
                 #endif
+                float4 detailUV : TEXCOORD4;
                 UNITY_VERTEX_INPUT_INSTANCE_ID
                 UNITY_VERTEX_OUTPUT_STEREO
             };
@@ -388,6 +394,7 @@ Shader "SpellSimulator/StylizedLit"
                 #if defined(_GROUND_TEX) || defined(_UV_TEX)
                 output.surface = input.surface;
                 #endif
+                output.detailUV = input.detailUV;
                 return output;
             }
 
@@ -398,7 +405,7 @@ Shader "SpellSimulator/StylizedLit"
                 float3 faceN = n;
                 half3 albedo = input.color.rgb;
                 #if defined(_DETAIL_TRIPLANAR)
-                ApplyDetail(input.positionWS, n, input.color.a, albedo);
+                ApplyDetail(input.positionWS, n, input.detailUV, input.color.a, albedo);
                 #endif
                 #if defined(_GROUND_TEX)
                 PaintedGround(input.positionWS, n, input.surface, albedo);

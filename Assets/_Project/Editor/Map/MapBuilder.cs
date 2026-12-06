@@ -163,6 +163,12 @@ namespace SpellSimulator.EditorTools.Map
                 var uv0 = new System.Collections.Generic.List<Vector4>();
                 mesh.GetUVs(0, uv0);   // Vector4: el terreno guarda ahi los pesos de superficie
                 if (uv0.Count > 0) existing.SetUVs(0, uv0);
+                for (int ch = 2; ch <= 3; ch++)   // UV2: veta de detalle (DetailGrain); UV3: normales suavizadas del contorno
+                {
+                    var uvn = new System.Collections.Generic.List<Vector4>();
+                    mesh.GetUVs(ch, uvn);
+                    if (uvn.Count > 0) existing.SetUVs(ch, uvn);
+                }
                 existing.subMeshCount = mesh.subMeshCount;
                 for (int i = 0; i < mesh.subMeshCount; i++) existing.SetTriangles(mesh.GetTriangles(i), i);
                 existing.SetNormals(mesh.normals);

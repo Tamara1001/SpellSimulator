@@ -17,7 +17,9 @@ namespace SpellSimulator.EditorTools.Map
         private readonly List<int> triangles = new List<int>();
 
         private readonly List<Vector4> data = new List<Vector4>();
+        private readonly List<Vector3> grains = new List<Vector3>();
         private int forcedDetail = -1;
+        private Vector3 forcedGrain = Vector3.zero;
 
         public int TriangleCount => triangles.Count / 3;
 
@@ -33,6 +35,7 @@ namespace SpellSimulator.EditorTools.Map
             vertices.Add(a); vertices.Add(b); vertices.Add(c);
             colors.Add(color); colors.Add(color); colors.Add(color);
             detailIds.Add(forcedDetail); detailIds.Add(forcedDetail); detailIds.Add(forcedDetail);
+            grains.Add(forcedGrain); grains.Add(forcedGrain); grains.Add(forcedGrain);
             triangles.Add(i); triangles.Add(i + 1); triangles.Add(i + 2);
         }
 
@@ -57,17 +60,23 @@ namespace SpellSimulator.EditorTools.Map
             Vector3 h = size * 0.5f;
             Vector3 P(float x, float y, float z) => m.MultiplyPoint3x4(new Vector3(x * h.x, y * h.y, z * h.z));
             Color t = top ?? color;
+            Vector3 prevGrain = forcedGrain;
+            Vector3 axis = size.x >= size.y && size.x >= size.z ? Vector3.right : (size.z >= size.y ? Vector3.forward : Vector3.up);
+            forcedGrain = m.MultiplyVector(axis).normalized;
             Quad(P(-1, 1, -1), P(-1, 1, 1), P(1, 1, 1), P(1, 1, -1), t);       // arriba
             Quad(P(-1, -1, 1), P(-1, -1, -1), P(1, -1, -1), P(1, -1, 1), color); // abajo
             Quad(P(-1, -1, -1), P(-1, 1, -1), P(1, 1, -1), P(1, -1, -1), color); // -z
             Quad(P(1, -1, 1), P(1, 1, 1), P(-1, 1, 1), P(-1, -1, 1), color);    // +z
             Quad(P(-1, -1, 1), P(-1, 1, 1), P(-1, 1, -1), P(-1, -1, -1), color); // -x
             Quad(P(1, -1, -1), P(1, 1, -1), P(1, 1, 1), P(1, -1, 1), color);    // +x
+            forcedGrain = prevGrain;
         }
 
         /// <summary>Tronco de cono (prisma si r0 == r1) sobre el eje Y, de y0 a y1, con n lados.</summary>
         public void Frustum(Matrix4x4 m, float r0, float r1, float y0, float y1, int sides, Color color, bool capTop = true, bool capBottom = false)
         {
+            Vector3 prevGrain = forcedGrain;
+            forcedGrain = m.MultiplyVector(Vector3.up).normalized;
             for (int i = 0; i < sides; i++)
             {
                 float a0 = i * Mathf.PI * 2f / sides, a1 = (i + 1) * Mathf.PI * 2f / sides;
@@ -80,6 +89,7 @@ namespace SpellSimulator.EditorTools.Map
                 if (capTop && r1 > 1e-4f) Tri(m.MultiplyPoint3x4(new Vector3(0, y1, 0)), t1, t0, color);
                 if (capBottom) Tri(m.MultiplyPoint3x4(new Vector3(0, y0, 0)), b0, b1, color);
             }
+            forcedGrain = prevGrain;
         }
 
         public Mesh Build(string name)
@@ -98,10 +108,20 @@ namespace SpellSimulator.EditorTools.Map
                 while (data.Count < vertices.Count) data.Add(Vector4.zero);
                 mesh.SetUVs(0, data);
             }
+            mesh.SetUVs(2, DetailGrain.ComputeUVs(vertices, grains, GrainFallback()));
             mesh.SetTriangles(triangles, 0);
             mesh.RecalculateNormals();
             mesh.RecalculateBounds();
             return mesh;
+        }
+
+        /// <summary>Eje de veta para las caras horizontales sin pieza propia: el lado horizontal mas largo de la malla.</summary>
+        private Vector3 GrainFallback()
+        {
+            if (vertices.Count == 0) return Vector3.right;
+            var b = new Bounds(vertices[0], Vector3.zero);
+            for (int i = 1; i < vertices.Count; i++) b.Encapsulate(vertices[i]);
+            return b.size.x >= b.size.z ? Vector3.right : Vector3.forward;
         }
 
         /// <summary>Variacion de color determinista (para que cada cara no sea identica).</summary>
