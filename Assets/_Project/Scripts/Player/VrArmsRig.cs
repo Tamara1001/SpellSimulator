@@ -99,6 +99,24 @@ namespace SpellSimulator.Player
             rightController.GetComponent<VrHandVisual>()?.ReplaceController();
         }
 
+        private static Material skinMaterial;
+        private static readonly Color SkinTint = new Color(0.97f, 0.76f, 0.69f, 1f);
+
+        /// <summary>Piel lisa rosada (sin la textura del modelo, que la dejaba opaca y con unas muy marcadas).</summary>
+        private static Material SkinMaterial()
+        {
+            if (skinMaterial != null) return skinMaterial;
+            Shader shader = Shader.Find("Universal Render Pipeline/Lit");
+            if (shader == null) return null;
+            skinMaterial = new Material(shader) { name = "ManosPiel", hideFlags = HideFlags.HideAndDontSave };
+            skinMaterial.SetColor("_BaseColor", SkinTint);
+            skinMaterial.SetFloat("_Smoothness", 0.38f);
+            skinMaterial.SetFloat("_Metallic", 0f);
+            skinMaterial.EnableKeyword("_EMISSION");
+            skinMaterial.SetColor("_EmissionColor", new Color(0.16f, 0.06f, 0.05f, 1f));
+            return skinMaterial;
+        }
+
         private bool Bind(PlayerInteractor owner, Transform camera, Transform leftController, Transform rightController,
             AnimationClip clip)
         {
@@ -121,6 +139,8 @@ namespace SpellSimulator.Player
             modelToBody = Quaternion.Inverse(Quaternion.LookRotation(Vector3.Cross(across, Vector3.up), Vector3.up));
             skin.localBounds = new Bounds(skin.localBounds.center, Vector3.one * 3f);
             skin.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            Material skinMaterial = SkinMaterial();
+            if (skinMaterial != null) skin.sharedMaterial = skinMaterial;
             interactor = owner;
             head = camera;
             left = leftArm;
