@@ -29,11 +29,19 @@ Material:
         m_Texture: {fileID: 0}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
+    - _DetailCobble:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
     - _DetailMetal:
         m_Texture: {fileID: 0}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _DetailPaper:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _DetailPlanks:
         m_Texture: {fileID: 0}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
@@ -110,6 +118,7 @@ Material:
     - _BurnOrigin: {r: 0, g: 0, b: 0, a: 0}
     - _BurnParams: {r: 0, g: 1, b: 0.25, a: 0}
     - _CharColor: {r: 0.06999998, g: 0.054999977, b: 0.049999982, a: 1}
+    - _DetailFade: {r: 8, g: 35, b: 0.35, a: 0}
     - _DetailScaleA: {r: 0.6, g: 2, b: 1.6, a: 0.5}
     - _DetailScaleB: {r: 0.4, g: 0.3, b: 1, a: 1}
     - _DirtRef: {r: 0.72, g: 0.62, b: 0.48, a: 0}
