@@ -12,7 +12,8 @@ namespace SpellSimulator.EditorTools.Map
     public static class MapSignposts
     {
         private const float PostHeight = 2.5f, PostWidth = 0.13f;
-        private const float TopArrowY = 2.2f, ArrowStep = 0.27f;
+        // Paso entre flechas: 0,27 dejaba 6 cm entre tablas y dos flechas casi alineadas parecian montadas una sobre otra.
+        private const float TopArrowY = 2.2f, ArrowStep = 0.32f;
         private const float ArrowLength = 1.1f, ArrowHeight = 0.21f, ArrowThickness = 0.045f, TipLength = 0.2f;
         /// <summary>Cuánto entra la flecha detrás del poste (las tablas salen del poste, no flotan al lado).</summary>
         private const float ArrowBack = 0.08f;
