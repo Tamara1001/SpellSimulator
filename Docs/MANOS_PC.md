@@ -32,7 +32,7 @@ Commits: `f453059` (manos), `849b51a` (piel rosada). Relacionado: [MANOS_QUEST_P
 2. **Pose de palma y muñeca** estimadas (`handForward`, `palmNormal` en `UpdatePcArm`): en capturas la mano principal con lápiz se ve razonable, pero la muñeca puede torcerse. Mismo pendiente que en VR.
 3. ~~**Lápiz flotando al lado de la mano**~~ (arreglado 2026-12-06: el puño quedaba a ~10 cm, ahora a 1–2 cm; smoke «PC: la mano sostiene el lapiz»). Falta confirmar que el lápiz equipado aparece en la mano al instante en la captura individual (en la del cuaderno sí).
 4. **Dibujar/tirar:** no hay animación propia (solo sostener). Si se quiere, empezar por un offset de mano al dibujar y un gesto de lanzar.
-5. **Crédito CC-BY** del modelo (pantalla de créditos) y textura estilizada propia si se quiere algo más que color liso.
+5. ~~**Crédito CC-BY** del modelo~~ (en Créditos desde 2026-12-06) y textura estilizada propia si se quiere algo más que color liso.
 6. Opcional: shader con sombreado tipo toon (`StylizedLit` usa color de vértice, el modelo no lo tiene: haría falta pintarlo o usar otro shader).
 7. Una opción de ajustes para ocultar las manos en PC (no existe).
 

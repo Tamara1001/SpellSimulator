@@ -124,6 +124,7 @@
                     </ui:VisualElement>
                     <ui:VisualElement class="divider divider--wide mm-sheet-rule" />
                     <ui:Label text="Hecho con Unity 6" class="mm-sheet-made" />
+                    <ui:Label text="Modelo de brazos: mrgyarmati (CC BY 4.0)" class="mm-sheet-made" />
                     <ui:Label text="v0.1.0 · prototipo" class="mm-sheet-ver" />
                     <ui:Button name="credits-back" class="mm-back" text="Volver" />
                 </ui:VisualElement>
