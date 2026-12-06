@@ -1383,7 +1383,7 @@ namespace SpellSimulator.EditorTools
                 posts++;
                 words += postGo.GetComponentsInChildren<TMPro.TextMeshPro>().Length;
             }
-            Check(posts == 2 && words == 20, $"postes con flechas: {posts}/2 postes y {words}/20 palabras (dos caras por flecha)");
+            Check(posts == 2 && words == 18, $"postes con flechas: {posts}/2 postes y {words}/18 palabras (dos caras por flecha; el Nexo ya no apunta al entrenamiento)");
             // Paso 11 (D27): faroles de atril y estandartes de campo encendidos segun lo leido.
             var beacons = Object.FindObjectsByType<SpellSimulator.Learning.ReadBeacon>(FindObjectsSortMode.None);
             int banners = 0, beaconsOk = 0;

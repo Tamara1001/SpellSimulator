@@ -537,7 +537,7 @@ namespace SpellSimulator.EditorTools.Map
         private static void RelocateGameplay()
         {
             // Lo que era del laboratorio y no va en el mapa; los blancos y munecos del entrenamiento viejo se quitaron (2026-12-06).
-            foreach (var name in new[] { "Floor", "Pond", "LooseStone", "TestProps", "Dummy_A", "Dummy_B" })
+            foreach (var name in new[] { "Floor", "Pond", "LooseStone", "TestProps", "Dummy_A", "Dummy_B", "Props_Field" })
             {
                 var go = GameObject.Find(name);
                 if (go != null) Object.DestroyImmediate(go);
