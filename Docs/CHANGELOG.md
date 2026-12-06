@@ -17,6 +17,12 @@ Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qu
   mide partículas vivas (`Puffs.AliveCount`) y que el reinicio las limpie; antes era `Check(true)`. EditMode 846/846.
 - Números de F1 sin cambios: falta probar a mano (lista en `Docs/FISICAS_PLAN.md`, «Verificación F1»).
 
+## 2026-12-06 — Arte: materiales de los portales (plan E)
+
+- `MapStructures.BuildPortal`: los aros que giran llevan detalle de **madera** pintada (veta recta, como un aro recortado de una tabla;
+  una veta que siga el arco dejaba costuras entre segmentos) y el aro fijo con la aguja, **metal** (latón). El pie ya salía como piedra.
+  Radios, bandas y `MeshCollider` sin tocar. Capturas `Docs/Capturas/arte_portal_*.png`. EditMode 854/854, smoke PASS.
+
 ## 2026-12-06 — Arte: contorno de tinta (a1c)
 
 - `StylizedLit`: pass `InkOutline` (casco invertido extruido en pantalla, ~1,6 px a 1080p, se apaga entre 12 y 40 m, con niebla).

@@ -1034,6 +1034,7 @@ namespace SpellSimulator.EditorTools.Map
             rimGo.transform.SetParent(root, false);
             rimGo.transform.localPosition = new Vector3(0f, cy, 0f);
             var fb = new LowPolyMesh();
+            fb.SetDetail(SpellSimulator.Rendering.DetailClassifier.Metal);   // latón: aro fijo y aguja
             DialBandMesh(fb, ro + 0.006f, ro + 0.06f, depth + 0.02f, RimColor, 69);
             float needleTop = ro + 0.1f, needleBottom = rd - 0.02f;
             foreach (float z in new[] { depth * 0.5f + 0.018f, -depth * 0.5f - 0.018f })
@@ -1066,6 +1067,7 @@ namespace SpellSimulator.EditorTools.Map
                 ringGo.transform.localPosition = new Vector3(0f, cy, 0f);
                 ringGo.transform.localRotation = Quaternion.Euler(0f, 0f, Casting.PortalDialMath.AngleFor(Mathf.Max(0, own[r]), slots));
                 var rb = new LowPolyMesh();
+                rb.SetDetail(SpellSimulator.Rendering.DetailClassifier.Wood);   // madera pintada, veta recta (aro recortado de una tabla)
                 DialBandMesh(rb, r0, r1, depth, RingColors[r % RingColors.Length], 70 + r);
                 var ringMesh = MapBuilder.SaveMesh(rb.Build($"PortalRing_{id}_{r}"));
                 ringGo.AddComponent<MeshFilter>().sharedMesh = ringMesh;
