@@ -5,6 +5,12 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-06 — Física F1 verificada en el harness
+
+- `HarnessPlaySmoke` PASS con el bloque F1 (barro, quemado progresivo en el shader, hojas y bocanadas). El chequeo de bocanadas ahora
+  mide partículas vivas (`Puffs.AliveCount`) y que el reinicio las limpie; antes era `Check(true)`. EditMode 846/846.
+- Números de F1 sin cambios: falta probar a mano (lista en `Docs/FISICAS_PLAN.md`, «Verificación F1»).
+
 ## 2026-12-06 — Arte: mapa regenerado con luz «taller» y a1b
 
 - `MapBuilder.Build()` con la luz «taller» y la spec a1b (commit `da9fab4`). Capturas para que Tamara elija: `Docs/Capturas/arte_a1b_*.png`

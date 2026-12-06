@@ -73,6 +73,17 @@ Combos: agua+fuego → vapor; agua+tierra → barro; viento+fuego → aviva; que
 3. Medir en Quest: partículas de `Puffs` (≤48) y hojas (≤64), costo del `[branch]` del shader, y el pico de `Breakable.Cut` (pendiente de F0).
 4. Ajustar números si se sienten mal (`WashRate`, `MinMudSpeed`, `LeafShedCooldown` en `ElementPhysicsMath`; `MudPatches.DefaultRadius/DefaultLife`).
 
+**Verificación F1 (2026-12-06):** compila limpio, EditMode 846/846, `HarnessPlaySmoke` PASS (barro, quemado en shader en `Sign_Lake1`,
+bocanadas emiten y el reinicio las limpia). Pasos 1 hechos; 2-4 quedan para Tamara. Probar a mano:
+
+- **PC:** viento sobre una caja/mesa liviana (rueda y se despierta; una de 600 kg casi no se mueve); viento sobre un árbol (caen hojas, no más de una tanda cada ~1,5 s);
+  fuego sobre madera (el carbón avanza desde el punto de contacto, quedan brasas); agua sobre un lienzo con tinta (se borra tras ~1 s de chorro pleno, con vapor);
+  agua sobre el suelo y caminar encima (barro: ~45 % de velocidad, se seca a los ~25 s o con el reinicio); agua sobre algo que arde (vapor).
+- **Quest:** lo mismo, más: vibración del control al recibir un golpe; FPS estable con fuego + vapor + hojas a la vez (≤48 bocanadas, ≤64 hojas);
+  que el quemado del shader no baje FPS en la torre.
+- Si algo se siente mal, los números están en `ElementPhysicsMath` (`WashRate` 0,9, `MinMudSpeed` 0,45, `LeafShedCooldown` 1,5, `MaxWindTorque` 7)
+  y `MudPatches` (`DefaultRadius` 1,4, `DefaultLife` 25).
+
 **Límites conocidos / ideas:**
 - El barro no tiene marca visual propia: reusa el charco azul de `GroundMarks` (podría hacerse marrón). Si el hechizo de agua no marca el suelo, no hay barro.
 - `WashCanvases` es todo-o-nada (borra al llegar a 1); no hay borrado gradual ni difuminado.

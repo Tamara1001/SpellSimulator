@@ -313,8 +313,9 @@ namespace SpellSimulator.EditorTools
                 var leaves = SpellSimulator.World.AmbientLeaves.Current;
                 if (leaves != null) leaves.Shed(new Vector3(0f, 3f, 0f), Vector3.right, 3, 1f);
                 Puffs.Emit(Puffs.Kind.Steam, new Vector3(0f, 3f, 0f), 0.4f, 2);
+                int puffsAlive = Puffs.AliveCount;
                 world.ResetWorld();
-                Check(true, $"hojas y bocanadas emiten sin fallar (hojas {(leaves != null ? "si" : "no hay AmbientLeaves")})");
+                Check(puffsAlive > 0 && Puffs.AliveCount == 0, $"hojas y bocanadas emiten y el reinicio las limpia (bocanadas {puffsAlive}, hojas {(leaves != null ? "si" : "no hay AmbientLeaves")})");
             }
 
             // --- Escombros con tope y regeneracion (FISICAS_PLAN F0)

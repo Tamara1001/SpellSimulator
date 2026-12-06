@@ -74,6 +74,9 @@ namespace SpellSimulator.Reactions
             }
         }
 
+        /// <summary>Particulas vivas (para el harness).</summary>
+        public static int AliveCount => system != null ? system.particleCount : 0;
+
         /// <summary>Reinicio del mundo: no queda nada flotando.</summary>
         public static void Clear() { if (system != null) system.Clear(); }
     }
