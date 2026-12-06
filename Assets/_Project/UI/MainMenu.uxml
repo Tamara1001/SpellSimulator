@@ -96,33 +96,26 @@
                 <ui:VisualElement class="mm-sheet-cover" picking-mode="Ignore" />
                 <ui:VisualElement class="mm-sheet-page">
                     <ui:Label text="CRÉDITOS" class="kicker" />
-                    <ui:Label text="SpellSimulator" class="mm-sheet-title" />
+                    <ui:Label text="Glyph Atelier" class="mm-sheet-title" />
                     <ui:VisualElement class="divider divider--wide" />
                     <ui:VisualElement class="mm-credit-grid">
-                    <ui:VisualElement class="mm-credit">
-                        <ui:Label text="PROGRAMACIÓN" class="mm-credit-role" />
-                        <ui:Label text="Tamara D'Angelo" class="mm-credit-name" />
-                    </ui:VisualElement>
-                    <ui:VisualElement class="mm-credit">
-                        <ui:Label text="ARTE" class="mm-credit-role" />
-                        <ui:Label text="Tamara D'Angelo" class="mm-credit-name" />
-                    </ui:VisualElement>
-                    <ui:VisualElement class="mm-credit">
-                        <ui:Label text="DISEÑO DE JUEGO" class="mm-credit-role" />
-                        <ui:Label text="Tamara D'Angelo" class="mm-credit-name" />
-                    </ui:VisualElement>
-                    <ui:VisualElement class="mm-credit">
-                        <ui:Label text="DISEÑO DE INTERFAZ" class="mm-credit-role" />
-                        <ui:Label text="Tamara D'Angelo" class="mm-credit-name" />
-                    </ui:VisualElement>
-                    <ui:VisualElement class="mm-credit">
-                        <ui:Label text="MÚSICA Y SONIDO" class="mm-credit-role" />
-                        <ui:Label text="Tamara D'Angelo" class="mm-credit-name" />
-                    </ui:VisualElement>
-                    <ui:VisualElement class="mm-credit">
-                        <ui:Label text="VFX" class="mm-credit-role" />
-                        <ui:Label text="Tamara D'Angelo" class="mm-credit-name" />
-                    </ui:VisualElement>
+                        <!-- Equipo y roles (aprobados por Tamara, 2026-12-06). -->
+                        <ui:VisualElement class="mm-credit">
+                            <ui:Label text="Tamara D'Angelo" class="mm-credit-name" />
+                            <ui:Label text="PRODUCCIÓN · PROGRAMACIÓN · FÍSICAS · VR · QA" class="mm-credit-role" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="mm-credit">
+                            <ui:Label text="Damián" class="mm-credit-name" />
+                            <ui:Label text="3D Y POSTPROCESADO" class="mm-credit-role" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="mm-credit">
+                            <ui:Label text="Lucio" class="mm-credit-name" />
+                            <ui:Label text="ARTE 2D · TEXTURAS · PARTÍCULAS · VFX · UI/UX · SONIDO" class="mm-credit-role" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="mm-credit">
+                            <ui:Label text="Alejo" class="mm-credit-name" />
+                            <ui:Label text="TESTEO · LIBROS · TUTORIAL · MAPA" class="mm-credit-role" />
+                        </ui:VisualElement>
                     </ui:VisualElement>
                     <ui:VisualElement class="divider divider--wide mm-sheet-rule" />
                     <ui:Label text="Hecho con Unity 6" class="mm-sheet-made" />

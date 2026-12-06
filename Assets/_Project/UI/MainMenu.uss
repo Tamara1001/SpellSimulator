@@ -530,7 +530,9 @@
     letter-spacing: 3px;
     -unity-font-style: bold;
     -unity-text-align: middle-center;
-    white-space: nowrap;
+    white-space: normal;   /* los roles son listas: pueden ocupar dos lineas */
+    max-width: 280px;
+    margin-top: 2px;
 }
 
 .mm-credit-name {
