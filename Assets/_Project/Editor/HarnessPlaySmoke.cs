@@ -222,10 +222,31 @@ namespace SpellSimulator.EditorTools
             Check(pass && tangents && grain, $"arte: contorno de tinta y veta en la mesa de estudio (pass {pass} en {(mr != null && mr.sharedMaterial != null ? mr.sharedMaterial.shader.name : "-")}, normal suavizada {tangents}, veta {grain})");
         }
 
+        /// <summary>Arte A2: la linterna de Coco reemplazo a los faroles y el tramo de baldosas WHA esta con su enganche y contorno.</summary>
+        private static void CheckWhaProps()
+        {
+            var lantern = GameObject.Find("Lantern_Wind");
+            var lmf = lantern != null ? lantern.GetComponent<MeshFilter>() : null;
+            int lanternTris = lmf != null && lmf.sharedMesh != null ? (int)lmf.sharedMesh.GetIndexCount(0) / 3 : 0;
+            var path = Object.FindFirstObjectByType<SpellSimulator.World.WhaTilePath>();
+            int tiles = path != null ? path.Tiles.Count : 0;
+            bool outline = false;
+            if (tiles > 0 && path.Tiles[0] != null)
+            {
+                var mesh = path.Tiles[0].GetComponent<MeshFilter>().sharedMesh;
+                var t = mesh != null && mesh.isReadable ? mesh.tangents : new Vector4[0];
+                outline = t.Length > 0 && Mathf.Abs(Mathf.Abs(t[0].w) - SpellSimulator.EditorTools.Map.LowPolyMesh.InkNormalMarker) < 0.5f;
+            }
+            bool tileFound = tiles > 0 && path.TileAt(path.Tiles[tiles / 2].transform.position) == tiles / 2;
+            Check(lanternTris > 1000 && tiles >= 8 && outline && tileFound,
+                $"arte A2: linterna de Coco en los faroles ({lanternTris} tris) y baldosas WHA ({tiles}, contorno {outline}, TileAt {tileFound})");
+        }
+
         private static void Checks()
         {
             CheckVrArms();
             CheckInkOutline();
+            CheckWhaProps();
             string handsWhy = HarnessVrHands.Run();
             Check(handsWhy == null, "VR manos (fuente falsa): pellizco, puño, rastreo perdido, joystick virtual y menú" + (handsWhy != null ? " (" + handsWhy + ")" : ""));
             // El registro del Laboratorio de la escena no escribe en persistentDataPath durante la prueba (los reinicios de abajo

@@ -69,6 +69,9 @@ namespace SpellSimulator.EditorTools.Map
         private static readonly Color Ochre = new Color(0.86f, 0.62f, 0.28f);
         /// <summary>Vidrio de farol encendido: color HDR (> 1) para que el bloom lo haga brillar.</summary>
         public static readonly Color LanternGlow = new Color(2.4f, 1.6f, 0.7f);
+
+        /// <summary>Alto de la linterna de Coco colgada (sin cadena), como el farol de hierro que reemplaza.</summary>
+        public const float HangingLanternHeight = 0.52f;
         public static readonly Color WarmLight = new Color(1f, 0.72f, 0.42f);
 
         public static int Build(Transform map, Material material, Vector3 origin)
@@ -793,21 +796,14 @@ namespace SpellSimulator.EditorTools.Map
         /// <summary>Farol de hierro con vidrio encendido (color HDR) colgado de una cadena hasta hangY, con su luz.</summary>
         public static void HangingLantern(Transform root, Material material, string name, Vector3 local, float hangY, float bottomY, bool chain = true)
         {
-            var b = new LowPolyMesh();
-            b.Box(Matrix4x4.Translate(new Vector3(0f, 0.02f, 0f)), new Vector3(0.24f, 0.04f, 0.24f), Iron);
-            b.Box(Matrix4x4.Translate(new Vector3(0f, 0.17f, 0f)), new Vector3(0.15f, 0.26f, 0.15f), LanternGlow);
-            for (int i = 0; i < 4; i++)
-                b.Box(Matrix4x4.Translate(new Vector3((i & 1) == 0 ? -0.09f : 0.09f, 0.17f, i < 2 ? -0.09f : 0.09f)), new Vector3(0.025f, 0.28f, 0.025f), Iron);
-            b.Frustum(Matrix4x4.Translate(new Vector3(0f, 0.3f, 0f)), 0.17f, 0.03f, 0f, 0.13f, 4, Iron, true, true);
+            // Linterna de Coco (modelo WHA, A2) con su cadena hasta el gancho.
             float top = hangY - bottomY;
-            b.Frustum(Matrix4x4.TRS(new Vector3(0f, 0.47f, 0f), Quaternion.Euler(90f, 0f, 0f), Vector3.one), 0.05f, 0.05f, -0.01f, 0.01f, 6, Iron);
-            if (chain && top > 0.5f)
-                b.Box(Matrix4x4.Translate(new Vector3(0f, (0.52f + top) * 0.5f, 0f)), new Vector3(0.02f, top - 0.52f, 0.02f), Iron);
-            var mesh = MapBuilder.SaveMesh(b.Build($"Lantern_{(chain ? "Hanging" : "Wall")}"));
+            var mesh = WhaProps.CocoLanternMesh($"Lantern_{(chain ? "Hanging" : "Wall")}", HangingLanternHeight, LanternGlow,
+                chain && top > HangingLanternHeight + 0.05f ? top - HangingLanternHeight : 0f);
             var go = MapBuilder.Place(name, root, mesh, material, root.position + local + Vector3.up * bottomY, Quaternion.Euler(0f, 45f, 0f));
             go.isStatic = true;
             var light = PointLight(go.transform, name + "_Light", Vector3.zero, WarmLight, 5f, 1.5f);
-            light.transform.localPosition = new Vector3(0f, 0.17f, 0f);
+            light.transform.localPosition = new Vector3(0f, WhaProps.CocoGlassCenterY(HangingLanternHeight), 0f);
         }
     }
 }

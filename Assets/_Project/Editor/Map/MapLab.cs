@@ -383,17 +383,12 @@ namespace SpellSimulator.EditorTools.Map
             MapBuilder.Place("LabGarlands", root, Save("Lab_Garlands", g), material, root.TransformPoint(new Vector3(0f, floor, 0f)), root.rotation).isStatic = true;
         }
 
-        /// <summary>Farol de hierro con vidrio encendido (color HDR de la torre), origen en la base y cadena de <paramref name="chain"/> m.</summary>
+        /// <summary>Linterna de Coco con vidrio encendido (color HDR de la torre), origen en la base y cadena de <paramref name="chain"/> m.</summary>
         private static Mesh LanternMesh(string name, float chain)
         {
-            var b = new LowPolyMesh();
-            b.Box(Matrix4x4.Translate(new Vector3(0f, 0.02f, 0f)), new Vector3(0.2f, 0.04f, 0.2f), Iron);
-            b.Box(Matrix4x4.Translate(new Vector3(0f, 0.15f, 0f)), new Vector3(0.13f, 0.22f, 0.13f), TowerBuilder.LanternGlow);
-            for (int i = 0; i < 4; i++)
-                b.Box(Matrix4x4.Translate(new Vector3((i & 1) == 0 ? -0.075f : 0.075f, 0.15f, i < 2 ? -0.075f : 0.075f)), new Vector3(0.022f, 0.24f, 0.022f), Iron);
-            b.Frustum(Matrix4x4.Translate(new Vector3(0f, 0.26f, 0f)), 0.15f, 0.03f, 0f, 0.11f, 4, Iron, true, true);
-            if (chain > 0.4f) b.Box(Matrix4x4.Translate(new Vector3(0f, 0.37f + (chain - 0.37f) * 0.5f, 0f)), new Vector3(0.02f, chain - 0.37f, 0.02f), Iron);
-            return Save(name, b);
+            // Linterna de Coco (modelo WHA, A2).
+            const float height = 0.42f;
+            return WhaProps.CocoLanternMesh(name, height, TowerBuilder.LanternGlow, chain > height + 0.05f ? chain - height : 0f);
         }
 
         /// <summary>Cuerda con banderines triangulares de colores, con comba.</summary>

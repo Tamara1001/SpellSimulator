@@ -211,11 +211,11 @@ namespace SpellSimulator.EditorTools.Map
         /// <summary>Farolito apagado con su luz como hijo (se enciende al cumplir la accion). Devuelve la luz.</summary>
         private static GameObject CheckLamp(Transform parent, Material material, string name, Vector3 local, float pole = 0f)
         {
+            // Linterna de Coco (modelo WHA, A2) apagada, centrada en el origen; la "Glow" es su vidrio encendido.
+            const float height = 0.32f;
+            var lanternBase = new Vector3(0f, -0.135f, 0f);
             var body = new LowPolyMesh();
-            body.Box(Matrix4x4.Translate(new Vector3(0f, 0.12f, 0f)), new Vector3(0.2f, 0.03f, 0.2f), Iron);
-            body.Box(Matrix4x4.Translate(new Vector3(0f, 0.16f, 0f)), new Vector3(0.1f, 0.05f, 0.1f), Iron);
-            body.Box(Matrix4x4.Translate(new Vector3(0f, -0.12f, 0f)), new Vector3(0.2f, 0.03f, 0.2f), Iron);
-            body.Box(Matrix4x4.identity, new Vector3(0.14f, 0.21f, 0.14f), GlassOff);
+            WhaProps.CocoLanternInto(body, lanternBase, height, GlassOff);
             // Poste de hierro hasta el piso: el farol queda alto y se ve desde lejos.
             if (pole > 0.2f)
             {
@@ -223,7 +223,7 @@ namespace SpellSimulator.EditorTools.Map
                 body.Box(Matrix4x4.Translate(new Vector3(0f, -pole + 0.03f, 0f)), new Vector3(0.24f, 0.06f, 0.24f), Iron);
             }
             var glow = new LowPolyMesh();
-            glow.Box(Matrix4x4.identity, new Vector3(0.18f, 0.24f, 0.18f), LampLit);
+            WhaProps.CocoGlassInto(glow, lanternBase, height, LampLit);
             Vector3 at = parent.position + local;
             var lamp = MapBuilder.Place(name, parent, MapBuilder.SaveMesh(body.Build("Tutorial_" + name)), material, at, Quaternion.identity);
             lamp.isStatic = false;
@@ -251,15 +251,15 @@ namespace SpellSimulator.EditorTools.Map
             };
             var body = new LowPolyMesh();
             // Farol de pared grande (1,5x): brazo largo al muro, tapa con remate y base; se ve desde el otro lado del piso.
-            body.Box(Matrix4x4.Translate(new Vector3(0f, 0.26f, 0f)), new Vector3(0.3f, 0.06f, 0.3f), Iron);
-            body.Box(Matrix4x4.Translate(new Vector3(0f, 0.32f, 0f)), new Vector3(0.14f, 0.07f, 0.14f), Iron);
-            body.Box(Matrix4x4.Translate(new Vector3(0f, -0.26f, 0f)), new Vector3(0.3f, 0.06f, 0.3f), Iron);
+            // Linterna de Coco (modelo WHA, A2) con el brazo de hierro al muro.
+            const float height = 0.62f;
+            var lanternBase = new Vector3(0f, -0.29f, 0f);
+            WhaProps.CocoLanternInto(body, lanternBase, height, GlassOff);
             body.Box(Matrix4x4.Translate(new Vector3(0f, 0f, 0.2f)), new Vector3(0.07f, 0.07f, 0.34f), Iron);
             body.Box(Matrix4x4.Translate(new Vector3(0f, -0.1f, 0.3f)), new Vector3(0.05f, 0.36f, 0.05f), Iron);
-            body.Box(Matrix4x4.identity, new Vector3(0.2f, 0.46f, 0.2f), GlassOff);
             Mesh bodyMesh = MapBuilder.SaveMesh(body.Build("Tutorial_Lamp"));
             var glow = new LowPolyMesh();
-            glow.Box(Matrix4x4.identity, new Vector3(0.24f, 0.47f, 0.24f), LampLit);
+            WhaProps.CocoGlassInto(glow, lanternBase, height, LampLit);
             Mesh glowMesh = MapBuilder.SaveMesh(glow.Build("Tutorial_LampGlow"));
 
             var glows = new GameObject[spots.Length];

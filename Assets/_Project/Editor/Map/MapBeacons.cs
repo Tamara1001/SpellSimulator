@@ -15,6 +15,7 @@ namespace SpellSimulator.EditorTools.Map
         private static readonly Color Iron = new Color(0.2f, 0.2f, 0.23f);
         private static readonly Color GlassOff = new Color(0.28f, 0.26f, 0.24f);
         private static readonly Color LampLit = new Color(3.8f, 2.6f, 1.1f);
+        private const float BookLanternBody = 0.3f;   // alto de la linterna de Coco sobre el poste
         private static readonly Color Mast = new Color(0.33f, 0.21f, 0.13f);
 
         private const float LanternSide = 0.42f, LanternHeight = 1.55f;
@@ -38,15 +39,14 @@ namespace SpellSimulator.EditorTools.Map
             var body = new LowPolyMesh();
             body.Box(Matrix4x4.Translate(new Vector3(0f, LanternHeight * 0.5f, 0f)), new Vector3(0.045f, LanternHeight, 0.045f), Iron);
             body.Box(Matrix4x4.Translate(new Vector3(0f, 0.02f, 0f)), new Vector3(0.16f, 0.04f, 0.16f), Iron);
-            body.Box(Matrix4x4.Translate(new Vector3(0f, LanternHeight + 0.02f, 0f)), new Vector3(0.15f, 0.025f, 0.15f), Iron);
-            body.Box(Matrix4x4.Translate(new Vector3(0f, LanternHeight + 0.13f, 0f)), new Vector3(0.11f, 0.19f, 0.11f), GlassOff);
-            body.Box(Matrix4x4.Translate(new Vector3(0f, LanternHeight + 0.25f, 0f)), new Vector3(0.15f, 0.03f, 0.15f), Iron);
+            // Linterna de Coco (modelo WHA, A2) apagada sobre el poste; la "Glow" es su vidrio encendido, un poco inflado.
+            WhaProps.CocoLanternInto(body, new Vector3(0f, LanternHeight, 0f), BookLanternBody, GlassOff);
             var go = MapBuilder.Place("BookLantern_" + bookId, parent, MapBuilder.SaveMesh(body.Build("BookLantern")), material, at, lectern.rotation);
 
             var glow = new LowPolyMesh();
-            glow.Box(Matrix4x4.identity, new Vector3(0.125f, 0.2f, 0.125f), LampLit);
+            WhaProps.CocoGlassInto(glow, new Vector3(0f, LanternHeight, 0f), BookLanternBody, LampLit);
             var lit = MapBuilder.Place("Glow", go.transform, MapBuilder.SaveMesh(glow.Build("BookLantern_Glow")), material,
-                go.transform.TransformPoint(new Vector3(0f, LanternHeight + 0.13f, 0f)), go.transform.rotation);
+                go.transform.position, go.transform.rotation);
             lit.SetActive(false);
             go.AddComponent<ReadBeacon>().Configure(bookId, lit);
             Undo.RegisterCreatedObjectUndo(go, go.name);

@@ -341,13 +341,12 @@ namespace SpellSimulator.EditorTools.Map
         private static void ArcRafter(LowPolyMesh b, float angle, float y0) =>
             b.Box(Matrix4x4.TRS(ArcAt(8.65f, angle, y0 + ArcRafterHeight * 0.5f), ArcFacing(angle), Vector3.one), new Vector3(0.1f, ArcRafterHeight, 1.9f), WoodB, WoodA);
 
-        /// <summary>Farol de bronce colgante: cadena, sombrero conico y cuerpo calido cerrado abajo.</summary>
+        /// <summary>Farol colgante (linterna de Coco) con su cadena hasta el gancho.</summary>
         private static void ArcLantern(LowPolyMesh b, Vector3 hook, float chain)
         {
-            float bodyTop = hook.y - chain;
-            B(b, new Vector3(hook.x, hook.y - chain * 0.5f, hook.z), new Vector3(0.02f, chain, 0.02f), Iron);
-            b.Frustum(Matrix4x4.Translate(new Vector3(hook.x, bodyTop, hook.z)), 0.13f, 0f, 0f, 0.12f, 6, Brass);
-            b.Frustum(Matrix4x4.Translate(new Vector3(hook.x, bodyTop - 0.3f, hook.z)), 0.08f, 0.1f, 0f, 0.3f, 6, ArcLanternGlow, false, true);
+            // Linterna de Coco (modelo WHA, A2): el cuerpo ocupa lo mismo que el farol de bronce de antes (0,42 m bajo la cadena).
+            const float height = 0.42f;
+            WhaProps.CocoLanternInto(b, new Vector3(hook.x, hook.y - chain - 0.3f, hook.z), height, ArcLanternGlow, chain + 0.3f - height);
         }
 
         /// <summary>
