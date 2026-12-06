@@ -5,6 +5,12 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-06 — Primeros modelos WHA en Blender
+
+- `Tools/Blender/wha_props.py` modela por script (Blender 5.3 sin interfaz) las 3 baldosas, la linterna de Coco con su poste, la pluma de Coco y el Brushbuddy. Guarda `Tools/Blender/WHA/wha_props.blend`, exporta FBX a `Assets/_Project/Art/Models/WHA/` y renders de revisión a `Docs/Referencias/WHA/render/`.
+- Tris: baldosas 188-380, linterna 1128, poste 220, pluma 1376, Brushbuddy 2656. Pivots: baldosas y poste en la base, linterna en la anilla, pluma en la punta del plumín, Brushbuddy en la base.
+- Los materiales de baldosa y vidrio traen emisión en 0 para que un script la suba. **Todavía no se importaron en Unity** (faltan los `.meta`, prefabs y scripts de encendido).
+
 ## 2026-12-06 — Referencias de Witch Hat Atelier para modelar
 
 - Busqué modelos ya hechos de la serie. Casi todo son STL de impresión, pagos o con licencia restringida, así que se modela todo en Blender salvo muebles genéricos CC0.

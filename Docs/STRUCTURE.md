@@ -32,6 +32,7 @@ SpellSimulator/
 │   │   ├── Resources/VR/         #   FBX de brazos en primera persona con el clip VR_Grip_Reference
 │   │   ├── Audio/                #   Synth/ (generado por Tools/Audio/synth_audio.py), Kenney/{RPG,Impact,Interface} (CC0, con License.txt)
 │   │   ├── Art/Generated/        #   mallas generadas por MapBuilder (terreno, pinos, rocas, torre, muebles); no editar a mano
+│   │   ├── Art/Models/WHA/       #   FBX de props de Witch Hat Atelier (baldosas, linterna de Coco + poste, pluma de Coco, Brushbuddy); salen de Tools/Blender/wha_props.py
 │   │   ├── Scripts/              #   SpellSimulator.Runtime.asmdef
 │   │   │   ├── Learning/         #   GlyphLore, DiscoveryState, Discovery, LibraryBook, Grimoire, GrimoireButton, LearningFlow + MapStageHighlighter (etapa sugerida en el tablero), ReadBeacon (faroles y estandartes que se prenden al leer)
 │   │   │   ├── Audio/            #   AudioLibrary, AudioDirector, GameAudio, AmbientEmitter, FootstepAudio, CollisionAudio
