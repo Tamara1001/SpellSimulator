@@ -177,8 +177,9 @@ namespace SpellSimulator.Player
             Transform origin = vrRay ? vrRayHand : cameraTransform;
             if (origin == null) return;
 
-            Vector3 direction = vrRay ? Quaternion.AngleAxis(vrRayPitchOffset, origin.right) * origin.forward : origin.forward;
-            Vector3 end = origin.position + direction * Reach;
+            Ray aim = vrRay ? VrPointerRay(rayRight) : new Ray(origin.position, origin.forward);
+            Vector3 direction = aim.direction;
+            Vector3 end = aim.origin + direction * Reach;
 
             currentHovered = null;
             hoveredPressable = null;
@@ -188,7 +189,7 @@ namespace SpellSimulator.Player
             viewCanvas = null;
             viewSurface = false;
             viewPanel = null;
-            if (PickHit(origin.position, direction, out RaycastHit hit))
+            if (PickHit(aim.origin, direction, out RaycastHit hit))
             {
                 end = hit.point;
                 hoverHit = hit;
@@ -212,7 +213,7 @@ namespace SpellSimulator.Player
             if (vrPointerLineL != null) vrPointerLineL.enabled = vrRay;
             if (line != null)
             {
-                line.SetPosition(0, origin.position);
+                line.SetPosition(0, aim.origin);
                 line.SetPosition(1, end);
             }
             if (vrRay) DrawIdleVrRay(!rayRight);
@@ -224,9 +225,9 @@ namespace SpellSimulator.Player
             LineRenderer line = right ? vrPointerLine : vrPointerLineL;
             Transform hand = VrController(right);
             if (line == null || hand == null) return;
-            Vector3 direction = Quaternion.AngleAxis(vrRayPitchOffset, hand.right) * hand.forward;
-            Vector3 end = PickHit(hand.position, direction, out RaycastHit hit) ? hit.point : hand.position + direction * interactRange;
-            line.SetPosition(0, hand.position);
+            Ray aim = VrPointerRay(right);
+            Vector3 end = PickHit(aim.origin, aim.direction, out RaycastHit hit) ? hit.point : aim.origin + aim.direction * interactRange;
+            line.SetPosition(0, aim.origin);
             line.SetPosition(1, end);
         }
 

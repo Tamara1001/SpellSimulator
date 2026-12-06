@@ -14,7 +14,7 @@ namespace SpellSimulator.World
 
     /// <summary>
     /// Portal de runas. Cada portal tiene una IDENTIDAD (1 sigilo + 2 signos, portals.json) grabada en el propio portal. Para
-    /// viajar se escribe en la placa del portal en el que se esta la identidad del portal DESTINO: el portal de origen carga y se
+    /// viajar se marca con los anillos del portal en el que se esta (<see cref="PortalDials"/>, o en una placa si tiene) la identidad del portal DESTINO: el portal de origen carga y se
     /// abre hacia el destino (y el destino se abre de vuelta) durante <c>openSeconds</c>. Para viajar hay que ATRAVESAR el portal
     /// abierto (volumen de cruce, <see cref="PortalGate"/>), no basta con estar cerca.
     ///
@@ -289,6 +289,26 @@ namespace SpellSimulator.World
             if (plate == null) return;
             plate.Clear();
             if (caster != null) caster.OnSealEdited(plate);
+        }
+
+        /// <summary>Catálogo de portales (portals.json) que usa este portal.</summary>
+        public PortalRecipes Recipes => EnsureRecipes(recipesAsset);
+
+        /// <summary>
+        /// Abre la ruta hacia <paramref name="target"/> sin pasar por la placa (lo usan los anillos, <see cref="PortalDials"/>).
+        /// False si es el mismo portal, el destino no responde o este cliente no manda (en red abre el anfitrión).
+        /// </summary>
+        public bool RequestRoute(Portal target)
+        {
+            if (Net.NetCast.IsClientOnly) return false;
+            if (target == null || target == this) return false;
+            if (target.arrival == null || !target.isActiveAndEnabled)
+            {
+                Hud.Notify("portal", "El portal no responde", 3f);
+                return false;
+            }
+            OpenRoute(this, target);
+            return true;
         }
 
         /// <summary>

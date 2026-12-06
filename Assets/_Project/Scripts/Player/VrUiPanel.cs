@@ -88,7 +88,7 @@ namespace SpellSimulator.Player
         private void Update()
         {
             if (settings == null) return;
-            if (toggleAction != null && toggleAction.WasPressedThisFrame() && MainMenu.Instance != null)
+            if (((toggleAction != null && toggleAction.WasPressedThisFrame()) || input.VrMenuGesture) && MainMenu.Instance != null)
             {
                 if (MainMenu.IsActive) MainMenu.Instance.EnterSandbox(); else MainMenu.Instance.ShowMenu();
             }

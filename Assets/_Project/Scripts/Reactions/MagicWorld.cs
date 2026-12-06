@@ -27,6 +27,7 @@ namespace SpellSimulator.Reactions
         private static readonly Collider[] hits = new Collider[MaxHits];
         private static readonly ElementReactive[] found = new ElementReactive[MaxHits];
         private float accumulator;
+        private Casting.SpellCaster caster;
 
         private void Update()
         {
@@ -42,12 +43,14 @@ namespace SpellSimulator.Reactions
         private void Tick(float dt)
         {
             if (reactions == null) return;
+            ElementPhysics.Ensure(output);
             if (Net.NetCast.IsClientOnly) return; // en red solo el anfitrion simula las reacciones; los clientes reciben el estado (NetReactiveSync)
             ExposeToSpells();
             ExposeToWater();
             SpreadFire();
             SnuffSmallFlames();
             DamageHealth(dt);
+            ElementPhysics.WashCanvases(MagicField.Active, caster != null ? caster : (caster = FindFirstObjectByType<Casting.SpellCaster>()), dt);
 
             var all = ElementReactive.All;
             for (int i = all.Count - 1; i >= 0; i--)
@@ -77,6 +80,8 @@ namespace SpellSimulator.Reactions
                     float intensity = field.ExposureAt(reactive.WorldBounds.center);
                     if (intensity <= 0f) continue;
                     reactive.AddExposure(reactions.For(field.Element, reactive.Profile), intensity);
+                    if (field.Element == ElementType.Wind) ElementPhysics.WindOnReactive(field, reactive, intensity);
+                    else if (field.Element == ElementType.Fire) reactive.NoteHeatSource(field.Frame.Origin);
                     if (field.CrushPower > 0f) reactive.AddExposure(CrushExposure, intensity * Mathf.Min(field.CrushPower, 3f));
                 }
             }
@@ -164,7 +169,10 @@ namespace SpellSimulator.Reactions
                     if (neighbour == burning) continue;
                     float distance = Vector3.Distance(neighbour.WorldBounds.ClosestPoint(b.center), b.center);
                     float falloff = 1f - Mathf.Clamp01(distance / reach);
-                    neighbour.AddExposure(new Exposure { Heat = heat }, falloff);
+                    // Viento + fuego: el cono aviva el contagio (el combo que "aviva").
+                    float fanned = 1f + ReactionModel.FanBurnBoost * Output.WindCone.SnuffExposureAt(b.center);
+                    neighbour.NoteHeatSource(b.center);
+                    neighbour.AddExposure(new Exposure { Heat = heat * fanned }, falloff);
                 }
             }
         }
@@ -174,6 +182,7 @@ namespace SpellSimulator.Reactions
 
         private void Handle(ElementReactive reactive, ReactionEvents events)
         {
+            ElementPhysics.OnReacted(reactive, events);
             if ((events & ReactionEvents.Ignited) != 0)
             {
                 reactive.SetFlames(output != null ? output.LookFor(ElementType.Fire) : null, true);

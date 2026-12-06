@@ -1,0 +1,18 @@
+Tarea (SpellSimulator, Unity 6 URP). Comentarios en español, identificadores en inglés, seguí Docs/CODESTYLE.md. No toques .unity/.prefab/.asset/.mat/.meta. Devolvé un resumen de 5 líneas máximo con los archivos tocados.
+
+Objetivo: contorno de tinta (casco invertido) para todo lo que usa el shader SpellSimulator/StylizedLit, estilo Witch Hat Atelier.
+
+1) Assets/_Project/Editor/Map/LowPolyMesh.cs, Build(): las mallas tienen normales planas (cada triangulo con sus propios vertices). Calcular para cada vertice una "normal suavizada" = promedio normalizado de las normales de cara de todos los vertices que comparten la MISMA posicion (agrupar por posicion cuantizada a 1e-4 con un Dictionary<Vector3Int, Vector3> reutilizado como campo estatico, Clear() al empezar). Guardarla en el canal UV3 (mesh.SetUVs(3, lista de Vector3)). Hacerlo despues de RecalculateNormals (usar mesh.normals). Nada mas cambia en la API.
+
+2) Assets/_Project/Materials/StylizedLit.shader: agregar un Pass nuevo AL FINAL de los passes existentes:
+   Name "InkOutline", Tags { "LightMode" = "SRPDefaultUnlit" }, Cull Front, ZWrite On, ZTest LEqual.
+   Properties nuevas: _OutlineColor ("Ink color", Color) = (0.118, 0.141, 0.2, 1); _OutlineWidth ("Ink width (px a 1080p)", Range(0, 4)) = 1.6; _OutlineFadeDist ("Ink fade start/end m", Vector) = (12, 40, 0, 0).
+   Agregarlas al CBUFFER UnityPerMaterial (el mismo bloque compartido que usan todos los passes; mantener el CBUFFER identico en todos).
+   Vertex: positionCS = TransformObjectToHClip(positionOS); normal de extrusion = UV3 (TEXCOORD3) si su longitud > 0.5, si no normalOS. Pasar la normal a clip space (mul((float3x3)UNITY_MATRIX_VP, TransformObjectToWorldDir(n))) y desplazar positionCS.xy += normalize(nCS.xy) * width * positionCS.w * (2 / _ScreenParams.y) con width = _OutlineWidth * (_ScreenParams.y / 1080) * fade, donde fade = 1 - smoothstep(_OutlineFadeDist.x, _OutlineFadeDist.y, distancia a la camara) (lejos no hay linea). Si fade <= 0 o _OutlineWidth <= 0 colapsar el vertice (positionCS = float4(0,0,0,1)... o mejor 0/0 fuera de pantalla: positionCS = float4(2,2,2,1)).
+   Soporte de instancing y stereo como los otros passes (UNITY_VERTEX_INPUT_INSTANCE_ID, UNITY_SETUP_INSTANCE_ID, UNITY_VERTEX_OUTPUT_STEREO, UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO) porque corre en Quest con single-pass instanced.
+   Fragment: devuelve _OutlineColor.rgb con niebla (ComputeFogFactor/MixFog) para que se funda a lo lejos.
+   No tocar nada mas del shader (quemado F1, _DETAIL_TRIPLANAR, _UV_TEX, _GROUND_TEX, _ROCK_TEX).
+
+3) Calidad: Assets/_Project/Scripts/Rendering/GraphicsQualityApplier.cs: agregar un metodo estatico publico SetInkOutline(bool on) que haga Shader.SetGlobalFloat("_InkOutlineOn", on ? 1 : 0); y en el shader multiplicar width por _InkOutlineOn (declarado como float global FUERA del CBUFFER, valor por defecto 1 si nunca se seteo: usar la convencion de que 0 apaga, y en el Awake/Apply del GraphicsQualityApplier llamar SetInkOutline(true) en PC y en VR tambien true por ahora). Si GraphicsQualityApplier no tiene un punto claro de inicio, solo agrega el metodo y la llamada donde ya se aplica la calidad, sin cambiar otra logica.
+
+4) Test EditMode NUEVO Assets/_Project/Tests/EditMode/LowPolyMeshOutlineTests.cs: solo si el ensamblado de tests EditMode ya referencia el ensamblado Editor donde vive LowPolyMesh (revisa el .asmdef de Tests/EditMode); si no lo referencia, NO crees el test y avisalo. Test: un Box construido con LowPolyMesh tiene UV3 con la misma cantidad de vertices y cada vector normalizado; en una esquina del box las normales suavizadas de los vertices que comparten posicion son iguales.

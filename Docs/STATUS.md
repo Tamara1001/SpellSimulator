@@ -5,7 +5,14 @@ tags: [doc, estado]
 
 > Una pagina para retomar rapido. Actualizar al cerrar cada hito; el detalle va en CHANGELOG y KNOWN_ISSUES.
 
-## ▶ Estado 2026-11-27 (rama `main`) — leer esto primero
+## ▶ Handoffs 2026-12-06 (rama `main`)
+
+- **Empezá por [HANDOFF_GENERAL](HANDOFF_GENERAL.md)**: junta todos los frentes y trae el prompt para un Claude coordinador. Arte: [ARTE_HANDOFF](ARTE_HANDOFF.md).
+
+- **Modelos WHA, Brushbuddy y portales con anillos:** [WHA_MODELOS](WHA_MODELOS.md). Portales y Brushbuddy andan (tests + Harness), **sin probar a mano** (KI-160, KI-162); el resto de los modelos está en Blender sin colocar en el mapa.
+- Manos en PC: [MANOS_PC](MANOS_PC.md). Arte: [ARTE_REWORK_PLAN](ARTE_REWORK_PLAN.md). Físicas: [FISICAS_PLAN](FISICAS_PLAN.md).
+
+## Estado 2026-11-27 (rama `main`)
 
 Rework del mapa casi cerrado ([MAPA_FLUJO_PLAN](MAPA_FLUJO_PLAN.md)): hechos todos los pasos salvo el **10** (casitas, en espera de hechizos
 que combinen elementos, D34). Lo último (2026-11-26/27, Ale): portal del Archivo (8b), postes con flechas y latido de la etapa sugerida en
@@ -45,7 +52,7 @@ prenden al leer (11) y circuito exterior del late game (11b). EditMode 709 y smo
 
 **Ruido del Editor que NO se commitea** (Unity lo regenera; si aparece en `git status`, ignorarlo o `git checkout --`): `Assets/XR/Settings/OpenXRPackageSettings.asset`, `SpellSimulator.slnx`, `ProjectSettings/{ProjectSettings,QualitySettings,EditorBuildSettings}.asset`, `Assets/TextMesh Pro/.../LiberationSans SDF - Fallback.asset`, `Assets/Settings/*_RPAsset.asset`.
 
-**Publicación (itch.io):** el build web se hace con `SpellSimulator/Build/WebGL (itch.io)` y se sube con `butler push Builds/WebGL tamara1001/spellsimulator:html5 --userversion <ver>` (butler en `D:\Programas\butler\`, ya logueado). Ver [ONBOARDING §6](ONBOARDING.md#6-builds).
+**Publicación (itch.io):** el build web se hace con `SpellSimulator/Build/WebGL (itch.io)` y se sube con `butler push Builds/WebGL tamara1001/glyphatelier:html5 --userversion <ver>` (butler en `D:\Programas\butler\`, ya logueado). Ver [ONBOARDING §6](ONBOARDING.md#6-builds).
 
 **Publicación (Meta Horizon Store, Quest):** app «Glyph Atelier» (ID 1560841267113443), canal ALPHA. `.\Tools\Quest\publicar-quest.ps1` hace el build del APK con `QuestBuild` (batchmode, en un checkout cerrado en Unity) y lo sube con `ovr-platform-util` (`D:\Programas\Meta\`); el App Secret está cifrado con DPAPI en `D:\Programas\Unity\SpellSimulator-firma\` (nunca leerlo ni copiarlo). Ver [BUILD_QUEST.md](BUILD_QUEST.md).
 

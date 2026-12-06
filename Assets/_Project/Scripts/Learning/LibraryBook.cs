@@ -190,7 +190,7 @@ namespace SpellSimulator.Learning
                 {
                     Kicker = "Camino",
                     Heading = PortalName(id),
-                    Body = portal == null ? "" : "Para llegar hasta acá, escribí en la placa de otro portal:\n\n" + IdentityText(portal) +
+                    Body = portal == null ? "" : "Para llegar hasta acá, girá los anillos de otro portal hasta:\n\n" + IdentityText(portal) +
                         "\n\nEl sigilo va al centro del sello y los signos sobre el anillo.",
                 });
             }

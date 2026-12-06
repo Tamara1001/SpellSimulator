@@ -276,6 +276,14 @@ namespace SpellSimulator.UI
             bookSlot.Root.EnableInClassList("slot--empty", false);
             bookSlotActive = false;
 
+            // VR: la barra flotante (atravesaba objetos y se enterraba) no se muestra; el inventario esta en el cinturon y en la
+            // muñeca (VrInventoryBelt, VrWristHotbar). El panel de contexto y los avisos siguen.
+            if (PlatformDetector.IsVR)
+            {
+                VisualElement bar = root.Q("bar");
+                if (bar != null) bar.style.display = DisplayStyle.None;
+            }
+
             noticesBox.Clear();
             cards.Clear();
             IgnorePicking(hud);

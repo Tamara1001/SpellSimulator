@@ -50,6 +50,8 @@ namespace SpellSimulator.Output
         [Range(0f, 1f)] public float variation;
         [Tooltip("Vida de la estela relativa a la de la particula.")]
         public float trailLifetime = 0.4f;
+        [Tooltip("Con trails: 0 = una estela por particula; N > 0 = N cintas continuas que unen las particulas (chorro de agua).")]
+        public int ribbonCount;
 
         [Header("Movimiento")]
         [Tooltip("Gravedad sobre las particulas: + cae (agua, tierra), - sube (fuego).")]
@@ -70,6 +72,8 @@ namespace SpellSimulator.Output
         public ElementLook[] impacts;
         [Tooltip("Las particulas tambien se desmoronan al morir en el aire (los impactos salen con la mitad de chance).")]
         public bool crumble;
+        [Tooltip("Impacto como lamina acostada en el piso (salpicadura en corona): quieta, sin gravedad, gira al azar.")]
+        public bool impactFlat;
 
         [Header("Como capa / impacto")]
         [Tooltip("Como capa: fraccion de la tasa de la pista que acompania.")]

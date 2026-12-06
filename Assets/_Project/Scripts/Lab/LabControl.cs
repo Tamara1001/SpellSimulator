@@ -15,14 +15,14 @@ namespace SpellSimulator.Lab
     /// Control manipulable del laboratorio (perilla, deslizador o selector con muescas). No conoce a ningun otro modulo: se
     /// enlaza con <see cref="Setup"/> mediante delegados de lectura y escritura. Lo captura <c>PlayerInteractor</c> con clic o
     /// gatillo (grip tambien en VR) y le pasa un <see cref="ManipulationInput"/> por frame.
-    /// - Perilla: PC arrastre horizontal del mouse; VR giro de la muñeca sobre el rayo.
+    /// - Perilla: PC arrastre horizontal del mouse; VR agarrar y arrastrar la mano (arriba/derecha sube) + stick der. fino.
     /// - Deslizador: PC arrastre horizontal del mouse; VR desplazamiento de la mano proyectado sobre el riel.
     /// - Selector: como la perilla pero el valor salta entre muescas.
     /// La rueda sobre el control sube o baja un paso. En cada cruce de muesca: haptica (VR) y clic de audio.
     /// Sin allocations por frame: la lectura solo se reescribe cuando cambia el valor.
     /// </summary>
     [RequireComponent(typeof(BoxCollider))]
-    public class LabControl : MonoBehaviour, IManipulable, LabParameters.IHoverTarget
+    public class LabControl : MonoBehaviour, IManipulable, IFineAdjustable, LabParameters.IHoverTarget
     {
         /// <summary>Lado minimo (m) del collider: el rayo de VR tiembla, el blanco tiene que ser grande.</summary>
         private const float MinColliderSide = 0.09f;
@@ -30,8 +30,6 @@ namespace SpellSimulator.Lab
         private const float KnobHalfSweep = 120f;
         /// <summary>Pixeles de mouse que recorren todo el rango (PC).</summary>
         private const float PcFullRangeDrag = 320f;
-        /// <summary>Grados de giro de muñeca que recorren todo el rango (VR).</summary>
-        private const float VrFullRangeDegrees = 200f;
         /// <summary>Largo (m) del riel si no se asignaron extremos.</summary>
         private const float FallbackRailLength = 0.2f;
         /// <summary>Pasos de la rueda cuando el control es continuo (sin muescas).</summary>
@@ -66,6 +64,7 @@ namespace SpellSimulator.Lab
         private float startRoll, unwrappedRoll;
         private Vector3 startHand;
         private float lastNorm;
+        private float fineValue = float.NaN, fineApplied;
 
         // Estado mostrado (para escribir el texto y mover la pieza solo cuando cambia).
         private float shownValue = float.NaN;
@@ -102,7 +101,7 @@ namespace SpellSimulator.Lab
             detentLabels = this.detents > 0 ? new string[this.detents] : null;
 
             string verb = kind == LabControlKind.Slider ? "arrastrar" : kind == LabControlKind.Knob ? "girar" : "cambiar";
-            helpText = this.label + " | Clic: " + verb + (PlatformDetector.IsVR ? " (giro de muñeca)" : " (mouse)") + " | Rueda: un paso";
+            helpText = this.label + " | Clic: " + verb + (PlatformDetector.IsVR ? " (mové la mano: arriba/derecha sube) | Stick: ajuste fino" : " (mouse) | Rueda: un paso");
             ready = get != null && set != null;
             shownValue = float.NaN;
             Refresh();
@@ -168,6 +167,19 @@ namespace SpellSimulator.Lab
             tint.Set(on);
             if (on) LabHelpStrip.Focus(this);
             else if (!active) LabHelpStrip.Unfocus(this);
+            fineValue = float.NaN;
+        }
+
+        /// <summary>Ajuste fino con el joystick mientras se apunta (sin agarrar). Acumula en continuo para que las muescas avancen.</summary>
+        public void FineAdjust(float delta)
+        {
+            if (!ready || active || NetSession.Exists) return;
+            float current = Mathf.Clamp(get(), min, max);
+            if (float.IsNaN(fineValue) || Mathf.Abs(current - fineApplied) > 1e-5f * Mathf.Max(1f, Mathf.Abs(current))) fineValue = current;
+            lastNorm = Normalized(current);
+            fineValue = LabControlMath.DeltaToValue(fineValue, delta, min, max, PcFullRangeDrag);
+            Apply(fineValue);
+            fineApplied = Mathf.Clamp(get(), min, max);
         }
 
         // ---------------------------------------------------------------- IManipulable
@@ -225,15 +237,11 @@ namespace SpellSimulator.Lab
                 default: // Knob y Selector
                     if (input.IsVR)
                     {
-                        unwrappedRoll = LabControlMath.UnwrapAngle(unwrappedRoll, input.WristRoll);
+                        // Agarrar y arrastrar: la mano se proyecta en el plano de la vista (derecha/arriba suben, izquierda/abajo bajan).
+                        // Stick der.: ajuste fino; mueve el valor base y la mano sigue sumando desde ahi.
                         if (Mathf.Abs(input.PointerDelta.x) > 1e-4f)
-                        {
-                            // Stick der.: gira la perilla sin torcer la muñeca (respaldo del giro por muñeca). La muñeca retoma desde aca.
-                            next = LabControlMath.DeltaToValue(dragValue, input.PointerDelta.x, min, max, PcFullRangeDrag);
-                            startValue = next;
-                            startRoll = unwrappedRoll;
-                        }
-                        else next = LabControlMath.DeltaToValue(startValue, unwrappedRoll - startRoll, min, max, VrFullRangeDegrees);
+                            startValue = LabControlMath.DeltaToValue(startValue, input.PointerDelta.x, min, max, PcFullRangeDrag);
+                        next = LabHandDrag.Value(startValue, input.HandPosition - startHand, input.ViewRight, input.ViewUp, min, max);
                     }
                     else
                     {

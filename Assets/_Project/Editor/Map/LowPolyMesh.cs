@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering;
+using SpellSimulator.Rendering;
 
 namespace SpellSimulator.EditorTools.Map
 {
@@ -12,16 +13,43 @@ namespace SpellSimulator.EditorTools.Map
     {
         private readonly List<Vector3> vertices = new List<Vector3>();
         private readonly List<Color> colors = new List<Color>();
+        private readonly List<int> detailIds = new List<int>();
         private readonly List<int> triangles = new List<int>();
 
+        private readonly List<Vector4> data = new List<Vector4>();
+        private readonly List<Vector3> grains = new List<Vector3>();
+        private int forcedDetail = -1;
+        private Vector3 forcedGrain = Vector3.zero;
+        private static readonly Dictionary<Vector3Int, Vector3> smoothNormals = new Dictionary<Vector3Int, Vector3>();
+
+        /// <summary>Marca en tangent.w de "normal suavizada del contorno" (las mallas sin ella traen 0 o 1).</summary>
+        public const float InkNormalMarker = 2f;
+        private const float PositionQuantum = 1e4f;
+
         public int TriangleCount => triangles.Count / 3;
+
+        /// <summary>Fuerza un id de detalle de DetailClassifier para los triangulos agregados hasta llamar a ClearDetail.</summary>
+        public void SetDetail(int id) => forcedDetail = id;
+
+        /// <summary>Vuelve a la clasificacion automatica de detalle por color de vertice.</summary>
+        public void ClearDetail() => forcedDetail = -1;
 
         public void Tri(Vector3 a, Vector3 b, Vector3 c, Color color)
         {
             int i = vertices.Count;
             vertices.Add(a); vertices.Add(b); vertices.Add(c);
             colors.Add(color); colors.Add(color); colors.Add(color);
+            detailIds.Add(forcedDetail); detailIds.Add(forcedDetail); detailIds.Add(forcedDetail);
+            grains.Add(forcedGrain); grains.Add(forcedGrain); grains.Add(forcedGrain);
             triangles.Add(i); triangles.Add(i + 1); triangles.Add(i + 2);
+        }
+
+        /// <summary>Triangulo con un dato extra por cara (va al canal UV0 como Vector4; p. ej. pesos de superficie).</summary>
+        public void Tri(Vector3 a, Vector3 b, Vector3 c, Color color, Vector4 extra)
+        {
+            while (data.Count < vertices.Count) data.Add(Vector4.zero);
+            Tri(a, b, c, color);
+            data.Add(extra); data.Add(extra); data.Add(extra);
         }
 
         /// <summary>Cuadrilatero a-b-c-d en sentido horario visto desde afuera.</summary>
@@ -37,17 +65,23 @@ namespace SpellSimulator.EditorTools.Map
             Vector3 h = size * 0.5f;
             Vector3 P(float x, float y, float z) => m.MultiplyPoint3x4(new Vector3(x * h.x, y * h.y, z * h.z));
             Color t = top ?? color;
+            Vector3 prevGrain = forcedGrain;
+            Vector3 axis = size.x >= size.y && size.x >= size.z ? Vector3.right : (size.z >= size.y ? Vector3.forward : Vector3.up);
+            forcedGrain = m.MultiplyVector(axis).normalized;
             Quad(P(-1, 1, -1), P(-1, 1, 1), P(1, 1, 1), P(1, 1, -1), t);       // arriba
             Quad(P(-1, -1, 1), P(-1, -1, -1), P(1, -1, -1), P(1, -1, 1), color); // abajo
             Quad(P(-1, -1, -1), P(-1, 1, -1), P(1, 1, -1), P(1, -1, -1), color); // -z
             Quad(P(1, -1, 1), P(1, 1, 1), P(-1, 1, 1), P(-1, -1, 1), color);    // +z
             Quad(P(-1, -1, 1), P(-1, 1, 1), P(-1, 1, -1), P(-1, -1, -1), color); // -x
             Quad(P(1, -1, -1), P(1, 1, -1), P(1, 1, 1), P(1, -1, 1), color);    // +x
+            forcedGrain = prevGrain;
         }
 
         /// <summary>Tronco de cono (prisma si r0 == r1) sobre el eje Y, de y0 a y1, con n lados.</summary>
         public void Frustum(Matrix4x4 m, float r0, float r1, float y0, float y1, int sides, Color color, bool capTop = true, bool capBottom = false)
         {
+            Vector3 prevGrain = forcedGrain;
+            forcedGrain = m.MultiplyVector(Vector3.up).normalized;
             for (int i = 0; i < sides; i++)
             {
                 float a0 = i * Mathf.PI * 2f / sides, a1 = (i + 1) * Mathf.PI * 2f / sides;
@@ -60,6 +94,7 @@ namespace SpellSimulator.EditorTools.Map
                 if (capTop && r1 > 1e-4f) Tri(m.MultiplyPoint3x4(new Vector3(0, y1, 0)), t1, t0, color);
                 if (capBottom) Tri(m.MultiplyPoint3x4(new Vector3(0, y0, 0)), b0, b1, color);
             }
+            forcedGrain = prevGrain;
         }
 
         public Mesh Build(string name)
@@ -67,11 +102,59 @@ namespace SpellSimulator.EditorTools.Map
             var mesh = new Mesh { name = name };
             if (vertices.Count > 65535) mesh.indexFormat = IndexFormat.UInt32;
             mesh.SetVertices(vertices);
+            for (int i = 0; i < colors.Count; i++)
+            {
+                int id = detailIds[i];
+                colors[i] = id >= 0 ? DetailClassifier.TagWith(colors[i], id) : DetailClassifier.Tag(colors[i]);
+            }
             mesh.SetColors(colors);
+            if (data.Count > 0)
+            {
+                while (data.Count < vertices.Count) data.Add(Vector4.zero);
+                mesh.SetUVs(0, data);
+            }
+            mesh.SetUVs(2, DetailGrain.ComputeUVs(vertices, grains, GrainFallback()));
             mesh.SetTriangles(triangles, 0);
             mesh.RecalculateNormals();
+            mesh.SetTangents(InkNormals(mesh.normals));
             mesh.RecalculateBounds();
             return mesh;
+        }
+
+        /// <summary>
+        /// Normal suavizada para el contorno de tinta (casco invertido de StylizedLit): promedio de las normales de cara de los
+        /// vertices que comparten posicion. Va en el canal tangent (w = InkNormalMarker) porque el static batching lo rota
+        /// junto con la malla; un canal UV quedaria en el espacio de la malla y apuntaria mal en muebles girados.
+        /// </summary>
+        private List<Vector4> InkNormals(Vector3[] normals)
+        {
+            smoothNormals.Clear();
+            for (int i = 0; i < vertices.Count; i++)
+            {
+                var key = Quantize(vertices[i]);
+                smoothNormals.TryGetValue(key, out var sum);
+                smoothNormals[key] = sum + normals[i];
+            }
+            var tangents = new List<Vector4>(vertices.Count);
+            for (int i = 0; i < vertices.Count; i++)
+            {
+                Vector3 n = smoothNormals[Quantize(vertices[i])];
+                n = n.sqrMagnitude > 1e-8f ? n.normalized : normals[i];
+                tangents.Add(new Vector4(n.x, n.y, n.z, InkNormalMarker));
+            }
+            return tangents;
+        }
+
+        private static Vector3Int Quantize(Vector3 p) =>
+            new Vector3Int(Mathf.RoundToInt(p.x * PositionQuantum), Mathf.RoundToInt(p.y * PositionQuantum), Mathf.RoundToInt(p.z * PositionQuantum));
+
+        /// <summary>Eje de veta para las caras horizontales sin pieza propia: el lado horizontal mas largo de la malla.</summary>
+        private Vector3 GrainFallback()
+        {
+            if (vertices.Count == 0) return Vector3.right;
+            var b = new Bounds(vertices[0], Vector3.zero);
+            for (int i = 1; i < vertices.Count; i++) b.Encapsulate(vertices[i]);
+            return b.size.x >= b.size.z ? Vector3.right : Vector3.forward;
         }
 
         /// <summary>Variacion de color determinista (para que cada cara no sea identica).</summary>

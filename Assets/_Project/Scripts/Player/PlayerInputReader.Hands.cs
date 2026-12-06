@@ -1,0 +1,81 @@
+namespace SpellSimulator.Player
+{
+    /// <summary>Pedidos de los botones de la muñeca en modo manos (reemplazan botones del mando).</summary>
+    public enum VrHandCommand { Undo, Throw, Width, Grimoire, Help, Recalibrate, Reset }
+
+    /// <summary>
+    /// Parte de <see cref="PlayerInputReader"/>: con manos rastreadas (<see cref="VrHandInput"/>) llena las MISMAS entradas de VR que
+    /// los mandos, asi el resto del juego no distingue la fuente.
+    /// </summary>
+    public partial class PlayerInputReader
+    {
+        internal VrHandInput Hands { get; set; }
+        /// <summary>[VR manos] Un cuadro: pellizco izquierdo con la palma hacia la cara (menu).</summary>
+        public bool VrMenuGesture { get; private set; }
+
+        private int handCommands;
+
+        public void RequestHandCommand(VrHandCommand command) => handCommands |= 1 << (int)command;
+
+        private bool Take(VrHandCommand command) => (handCommands & (1 << (int)command)) != 0;
+
+        private void ReadVrHands()
+        {
+            VrHandInput.Hand left = Hands.Get(false), right = Hands.Get(true);
+            VrGripDownLeft = left.Grip && !VrGripHeldLeft;
+            VrGripDownRight = right.Grip && !VrGripHeldRight;
+            VrGripUpLeft = !left.Grip && VrGripHeldLeft;
+            VrGripUpRight = !right.Grip && VrGripHeldRight;
+            VrGripHeldLeft = left.Grip;
+            VrGripHeldRight = right.Grip;
+            if (VrGripDownLeft || VrGripDownRight) IsInteracting = true;
+
+            VrTriggerLeft = left.Trigger;
+            VrTriggerRight = right.Trigger;
+            VrTriggerDownLeft = VrTriggerLeft > 0.5f && prevTriggerLeft <= 0.5f;
+            VrTriggerDownRight = VrTriggerRight > 0.5f && prevTriggerRight <= 0.5f;
+            prevTriggerLeft = VrTriggerLeft;
+            prevTriggerRight = VrTriggerRight;
+            if (VrTrigger(VrMainRight) > 0.1f || World.PhysicalTool.TipPressing) IsUsingTool = true;
+
+            VrMenuGesture = Hands.ConsumeMenu();
+            MoveValue = left.Stick;
+            VrControlsToggle = Take(VrHandCommand.Help);
+            VrRecalibrate = Take(VrHandCommand.Recalibrate);
+            VrSlotDelta = 0;
+            ReadVrStick(right.Stick, true);
+            if (Take(VrHandCommand.Undo)) IsSecondaryUsingTool = true;
+            if (Take(VrHandCommand.Throw)) IsThrowing = true;
+            if (Take(VrHandCommand.Width)) VrWidthDelta = 1;
+            if (Take(VrHandCommand.Grimoire)) IsTogglingBook = true;
+            if (Take(VrHandCommand.Reset)) IsResettingWorld = true;
+            handCommands = 0;
+        }
+
+        /// <summary>
+        /// Stick derecho (real o virtual): golpes a los costados giran / pasan pagina; abajo agacha; arriba levanta o, de pie,
+        /// cambia el tamaño de la goma (mandos) o salta (manos, que no tienen boton A).
+        /// </summary>
+        private void ReadVrStick(UnityEngine.Vector2 stick, bool hands)
+        {
+            VrFlickX = 0;
+            VrWidthDelta = 0;
+            VrStickRight = stick;
+            float mag = stick.magnitude;
+            if (!stickArmed) { if (mag < VrFlickOff) stickArmed = true; }
+            else if (mag > VrFlickOn)
+            {
+                stickArmed = false;
+                if (UnityEngine.Mathf.Abs(stick.x) > UnityEngine.Mathf.Abs(stick.y)) VrFlickX = stick.x > 0f ? 1 : -1;
+                else if (Gate == InputGate.Full)
+                {
+                    if (stick.y < 0f) { if (!VrStickVerticalBusy) SetVrCrouch(!vrCrouchLatched); }
+                    else if (vrCrouchLatched) { if (!VrStickVerticalBusy) SetVrCrouch(false); }
+                    else if (!hands) VrWidthDelta = 1;
+                    else if (!VrStickVerticalBusy) IsJumping = true;
+                }
+            }
+            if (vrCrouchLatched) IsCrouching = true;
+        }
+    }
+}

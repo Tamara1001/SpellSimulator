@@ -10,8 +10,8 @@ namespace SpellSimulator.Player
     /// </summary>
     public static class VrHeadHeight
     {
-        /// <summary>Altura de ojos sobre los pies (m): de pie, agachado y tumbado.</summary>
-        public const float StandEye = 1.65f, CrouchEye = 1.05f, ProneEye = 0.45f;
+        /// <summary>Altura de ojos sobre los pies (m): de pie (1,75 m, decision de Tamara 2026-12-02), agachado y tumbado (la capsula agachada mide 1,1 m).</summary>
+        public const float StandEye = 1.75f, CrouchEye = 1.05f, ProneEye = 0.45f;
         /// <summary>Fraccion del movimiento vertical real que se deja pasar y tope de ese desvio (m).</summary>
         public const float Attenuation = 0.25f, MaxBob = 0.05f;
         /// <summary>Rapidez (m/s) con que la referencia sigue a la cabeza real: sentarse o pararse se absorbe sin salto.</summary>

@@ -37,6 +37,10 @@ namespace SpellSimulator.World.Map
             return passed;
         }
 
+        /// <summary>True si un punto local (relativo al pie de la torre) esta dentro de la torre: sirve para vaciar solo las plumas del tutorial.</summary>
+        public static bool InsideTower(Vector3 local) =>
+            new Vector2(local.x, local.z).magnitude <= OuterRadius && local.y > -1f && local.y < Levels * FloorHeight;
+
         /// <summary>Piso (0 planta baja, 1 piso 1, 2 piso 2) al que pertenece una altura local; las herramientas apoyadas en un mueble cuentan como el piso de abajo.</summary>
         public static int FloorOf(float localY) => Mathf.Clamp(Mathf.FloorToInt((localY + 0.5f) / FloorHeight), 0, Levels - 2);
 

@@ -19,9 +19,12 @@ namespace SpellSimulator.Player
 
         /// <summary>True si el juego corre en un headset VR.</summary>
         public static bool IsVR { get; private set; }
+        /// <summary>[VR] True si la entrada actual son las manos rastreadas (sin mandos). Lo cambia <see cref="VrHandInput"/>.</summary>
+        public static bool HandsActive { get; internal set; }
 
         private void Awake()
         {
+            HandsActive = false;
             // Con Quest Link en el Editor, XRSettings.isDeviceActive puede ser false en Awake:
             // lo robusto es preguntar si XR Management termino de inicializar.
             var xr = UnityEngine.XR.Management.XRGeneralSettings.Instance;

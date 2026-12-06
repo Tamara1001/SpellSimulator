@@ -5,6 +5,11 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-06 — Main integrado en la rama de PC
+
+- La rama de PC incorpora el arte y los sistemas de `main` hasta `e95fcc7`. En el Volume de Pradera se mantienen los ajustes de PC y se incorpora `ShadowsMidtonesHighlights` con los valores de `main`.
+- La regeneración de Pradera agrega los efectos que falten y conserva la configuración de cada componente existente.
+
 ## 2026-12-06 — Opaque Texture desactivado en PC
 
 - El perfil URP de PC deja de pedir la copia de color de los opacos. La cámara conserva la textura de profundidad para el agua, la oclusión y el contorno.
@@ -26,6 +31,255 @@ Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qu
 
 - `SpellSimulator > Visuales PC` alterna entre la base de Git y la propuesta durante Play. La propuesta usa oclusión ambiental después de dibujar los opacos, tonemapping ACES y contraste 20.
 - El postproceso de PC se superpone al perfil global. Cuando la cámara baja del nivel de un `WaterVolume`, el tinte azul y la reducción de exposición entran según la profundidad de la cámara.
+
+## 2026-12-06 — Manos del Quest: chequeo con fuente falsa en el smoke
+
+- `VrHandInput.InitProbe`/`Feed`: fuente de manos falsa para el harness (sin jugador ni subsistema XR). El procesamiento por mano queda en `Process`, que comparten el visor y la prueba.
+- `HarnessVrHands` (llamado desde `HarnessPlaySmoke`): pellizco = gatillo, puño = agarre que no se suelta al perder el rastreo, joystick virtual (zona muerta y adelante), menú con la palma izquierda a la cara + pellizco (una sola vez) y mando virtual en la palma.
+- Revisión del prototipo F0–F2 (también con Codex): sin bugs concretos. EditMode 846/846, smoke PASS. Sigue sin probar en visor (KI-159).
+
+## 2026-12-06 — Física F1 verificada en el harness
+
+- `HarnessPlaySmoke` PASS con el bloque F1 (barro, quemado progresivo en el shader, hojas y bocanadas). El chequeo de bocanadas ahora
+  mide partículas vivas (`Puffs.AliveCount`) y que el reinicio las limpie; antes era `Check(true)`. EditMode 846/846.
+- Números de F1 sin cambios: falta probar a mano (lista en `Docs/FISICAS_PLAN.md`, «Verificación F1»).
+
+## 2026-12-06 — Arte: materiales de los portales (plan E)
+
+- `MapStructures.BuildPortal`: los aros que giran llevan detalle de **madera** pintada (veta recta, como un aro recortado de una tabla;
+  una veta que siga el arco dejaba costuras entre segmentos) y el aro fijo con la aguja, **metal** (latón). El pie ya salía como piedra.
+  Radios, bandas y `MeshCollider` sin tocar. Capturas `Docs/Capturas/arte_portal_*.png`. EditMode 854/854, smoke PASS.
+
+## 2026-12-06 — Arte: contorno de tinta (a1c)
+
+- `StylizedLit`: pass `InkOutline` (casco invertido extruido en pantalla, ~1,6 px a 1080p, se apaga entre 12 y 40 m, con niebla).
+  Propiedades `_OutlineColor`, `_OutlineWidth`, `_OutlineFadeDist`; global `_InkOutlineOff` (0 = prendido).
+- `LowPolyMesh`: normal suavizada por posición en el canal **tangent** (w = 2). La spec decía UV3, pero el static batching no rota los UV:
+  en muebles girados la línea habría salido torcida. `MapBuilder.SaveMesh` copia las tangentes.
+- `GraphicsQualityApplier.SetInkOutline` sigue al flag `Outline` de la calidad (el mismo que el contorno por aristas).
+- Se descartó el «colapso» de vértices de la spec para apagar la línea: estiraba triángulos sobre toda la pantalla.
+- Tests `LowPolyMeshOutlineTests`; chequeo nuevo en `HarnessPlaySmoke`. EditMode 854/854, smoke PASS. Capturas `Docs/Capturas/arte_a1c_*.png`.
+- Pendiente: medir el costo en Quest (duplica draw calls de StylizedLit); si pesa, apagarlo en la calidad de VR.
+
+## 2026-12-06 — Arte: la veta sigue al mueble, no al mundo
+
+- Pedido de Tamara: las mesas mostraban la veta en diagonal (seguía el norte del mundo) y los carteles la tenían vertical.
+- `Rendering/DetailGrain` (nuevo, con tests): coordenadas de detalle por cara en el espacio de la malla (UV2). La veta va por el lado largo
+  de cada caja y por el eje de cada prisma (patas, postes); sin pieza: horizontal en caras verticales y por el lado largo de la malla en tapas.
+- `LowPolyMesh` guarda el eje de veta de `Box`/`Frustum`; `StylizedLit` usa el UV2 si existe (si no, triplanar de mundo como antes).
+  Sobrevive al static batching porque no depende de la matriz del objeto.
+- `MapBuilder.SaveMesh` ahora copia UV2 y UV3 (antes solo UV0: se perdían).
+- Capturas: `Docs/Capturas/arte_veta_*.png`. EditMode 851/851, smoke PASS.
+
+## 2026-12-06 — Arte: mapa regenerado con luz «taller» y a1b
+
+- `MapBuilder.Build()` con la luz «taller» y la spec a1b (commit `da9fab4`). Capturas para que Tamara elija: `Docs/Capturas/arte_a1b_*.png`
+  (plaza, torre_pb, torre_p1, lago, piso_pb_cenital, piso_p1_rasante, escalera, escalera_cerca, exterior_lejos; comparar con `arte_a1_*_despues.png`).
+- EditMode 846/846, `HarnessPlaySmoke` PASS. Pendiente el ok de Tamara antes del contorno de tinta (a1c).
+
+## 2026-12-06 — Smoke: portales con anillos y Brushbuddy
+
+- `HarnessPlaySmoke`: chequeo de los 5 portales con anillos (cantidad de anillos y símbolos según `portals.json`, `MeshCollider` en cada aro, código propio en reposo, un código desconocido no gira) y del Brushbuddy (aparece con malla cerca del jugador). EditMode 846/846, smoke PASS. KI-160 y KI-162 actualizados.
+
+## 2026-12-06 — Arte: luz «taller» en código y handoff
+
+- `MapBuilder`/`MapDetails`/`TowerBuilder`: sol cálido, ambiente lila, `_ShadowTint` violeta, highlights cálidos y luces de la torre más fuertes (se ve al regenerar el mapa; todavía no se regeneró).
+- `DetailClassifier`: madera solo con saturación ≥ 0.4 (los muros interiores de la torre salían con vetas); tests nuevos.
+- `UISpriteGenerator`: ya no pisa `drop.png` (la gota de Lucio).
+- Spec a1b (hecha con Antigravity): ids `Planks`/`Cobble` (16 ranuras), `LowPolyMesh.SetDetail`, piso de la torre con tablones, rampa de adoquín, texturas más grandes y fade por distancia. EditMode 846/846; mapa sin regenerar.
+- `Docs/ARTE_HANDOFF.md` (estado, feedback pendiente de Tamara, reglas y prompt inicial) y specs listas para delegar en `Docs/Arte/`.
+
+## 2026-12-06 — Handoff de modelos WHA y portales
+
+- `Docs/WHA_MODELOS.md`: qué hay (modelos de Blender, Brushbuddy, portales con anillos), dónde está, qué se probó, qué falta y decisiones tomadas. Enlazado desde Home y STATUS.
+
+## 2026-12-06 — Arte A1 (1/2): texturas de detalle en el juego
+
+- `Rendering/DetailClassifier` (lógica pura + `DetailClassifierTests`): clasifica cada color de vértice en madera, revoque, piedra, tela, metal o papel y guarda el id en el **alfa** del color. `LowPolyMesh.Build` etiqueta todas las mallas generadas, sin cambiar su API ni los constructores.
+- `StylizedLit`: keyword `_DETAIL_TRIPLANAR` (textura triplanar en espacio de mundo por id; 1 muestra en móvil). No toca el quemado de F1 ni `_UV_TEX`/`_GROUND_TEX`/`_ROCK_TEX`.
+- `Editor/Map/DetailTextures` configura los importers (lineales, 512, mipmaps) y las carga en `Stylized.mat` desde `MapBuilder.StylizedMaterial()`. Mapa regenerado.
+- `HarnessArtCapture`: 4 cámaras fijas con el detalle apagado/prendido → `Docs/Capturas/arte_a1_*`. EditMode 843/843, `HarnessPlaySmoke` PASS.
+- Falta (A1 2/2): luz cálida de la torre, paleta de muros interiores, volumen PC/Quest.
+
+## 2026-12-06 — Manos y brazos visibles en PC
+
+- PC (primera persona): `VrArmsRig.MountPc` reutiliza el modelo de brazos de VR bajo la cámara. Cada muñeca va al punto de agarre (`rightHoldPoint`/`leftHoldPoint`) o a una pose de reposo; los dedos se cierran contra el objeto con `VrGripPose`; la mano principal sigue `MainHandRight`; el arrastre con `ObjectMover` extiende la mano izquierda. Balanceo al girar y al caminar, y brazos recogidos con spherecast ante paredes. Sin segunda cámara.
+- `PcArmsMath` (lógica pura: retroceso, suavizado, balanceo, alcance) con `PcArmsMathTests` (6). `PlayerInteractor.PcArms.cs` entrega qué lleva cada mano. `VrGripPose.Update` acepta una mano de reposo semicerrada.
+- Harness: `HarnessPlaySmoke.CheckVrArms` ahora exige `BrazosPC` en PC; sonda nueva `SpellSimulator/Harness/Run PC Arms Probe` (`HarnessPcArms`, capturas en `Logs/pc/`). EditMode 833/833 y smoke PASS.
+- Piel de las manos: material liso rosado (URP/Lit en runtime, VrArmsRig.SkinMaterial) en vez de la textura del modelo (opaca y con uñas marcadas); vale también para VR.
+- Abierto: KI-163 (afinar a mano, crédito CC-BY).
+
+## 2026-12-06 — Mira nueva, gota nueva y suelo con dos tierras
+
+- Mira del jugador (PC): `UI/CrosshairSwap` (nuevo) en el `Crosshair` de la HUD muestra `crosshair2_idle` y cambia a `crosshair2_selected` al apuntar a algo interactuable (lo que `PlayerInteractor` marca como hover: cajas, papeles, botones). Cambia solo al cambiar el estado (sin GC). Tamaño 0,65 × el sprite (~12 px).
+- Ícono de gota de la HUD (`UI/Sprites/drop.png`) reemplazado por el del equipo (`drop2`).
+- Suelo: máscara `tex_ground_splat_02`; el magenta (rojo + azul a la vez) es una segunda tierra (`_Earth2Tex` = `tex_earth02_albedo`, rojiza con piedras). Pasto `tex_grass_02_albedo` (también en el musgo de `StylizedRock`) y tierra `tex_earth01_albedo`. `GroundSplat` lee la máscara 02 y el pasto 3D se rearmó con ella.
+- Techo de la torre con las tejas del equipo (`Art/Textures/Tower/tex_roof_tiles_01_albedo` + `_normal`, intensidad 0,45): `TowerBuilder.BuildRoofMesh` sube los conos a 24 lados con normales suaves y les da UV cilíndrica (10 vueltas, 1,8 m por repetición) solo en las caras de teja (UV0.z = 1; aro, aguja y bandera conservan su color). `StylizedLit` suma el modo `_UV_TEX` (textura y normal por UV, con base tangente por derivadas para que ande con batching estático). Material `StylizedRoof`. También quedó importado `tex_roof_tiles_02_height` (altura convertida a normales) como alternativa.
+- `Lucio` actualizada a `main` (integración de Tamara: arte, brazos y manos VR). EditMode 786/786.
+
+## 2026-12-06 — Rework de arte: plan y lámina de estilo (ARTE_REWORK_PLAN A0)
+
+- **Plan:** `Docs/ARTE_REWORK_PLAN.md` (diagnóstico, dirección «atelier ilustrado», fases A0–A6). Aprobado por Tamara.
+- **Texturas de detalle** (grises tileables, multiplican la paleta) en `Art/Textures/Detail/`: fotos CC0 de Poly Haven estilizadas (`Tools/Art/stylize_photo_textures.py`) + procedurales (`Tools/Art/gen_detail_textures.py`) + `tex_palette_atlas`. Todavía no las usa ningún material.
+- **Lámina de estilo:** `Tools/Blender/WHA/style_test.py` renderiza un rincón de taller en 4 variantes → `Docs/Referencias/WHA/render/estilo/`. Sin cambios de jugabilidad.
+
+## 2026-12-06 — Física por elemento (FISICAS_PLAN F1)
+
+- **Datos:** `MaterialProfile` suma `windTorque`, `windShedsLeaves`, `dustWhenBurntAndHit`, `progressiveBurn`, `emberColor`; `Editor/PhysicsProfileSetup` (menú *Fisicas*) los carga en Madera/Arbol/Papel/Piedra/Tela por SerializedObject.
+- **Viento:** `MagicField.WindDrag` despierta lo dormido y aplica torque (`ElementPhysicsMath.WindTorque`); los árboles sueltan hojas (`AmbientLeaves.Shed`, reusa el ParticleSystem existente, tope 64).
+- **Piedra/tierra:** `ImpactDamage` en VR vibra ambos controles según velocidad × masa con umbral (nunca mueve la cámara).
+- **Agua:** borra la tinta de los lienzos tras un rato de exposición (`ElementPhysics.WashCanvases`, no toca grimorio ni el sello que lanza el hechizo); deja barro (`MudPatches`, 8 parches fijos) que frena al jugador hasta 45 % (`PlayerMovement`).
+- **Fuego:** quemado progresivo desde el punto de impacto en `StylizedLit` (`_BurnOrigin/_BurnParams`, MaterialPropertyBlock, borde de brasas, ceniza al final); `ElementReactive.NoteHeatSource`.
+- **Combos:** agua+fuego → vapor; agua+tierra → barro mayor; viento+fuego → aviva el contagio y suelta ceniza; quemado+golpe → polvo (`Puffs`, un solo ParticleSystem de 48).
+- Tests `ElementPhysicsMathTests` (833 verdes) y chequeo nuevo en `HarnessPlaySmoke`. **Pendiente:** correr el smoke en Play y medir en Quest.
+
+## 2026-12-06 — Brazos VR suavizados
+
+El FBX de brazos (`Resources/VR/FPS_Arms_VR.fbx`) venía con sombreado plano (cada vértice con normales partidas), por eso se veía facetado. Ahora se importa con normales calculadas (ángulo 120°): misma malla (8152 triángulos), mismo rig y clip. EditMode 809/809 y smoke PASS. Pendiente: textura estilizada y crédito CC-BY del modelo original (mrgyarmati).
+
+## 2026-12-06 — Portales sin marco y con aros de colores
+
+- `MapStructures.BuildPortal` deja solo el círculo: se sacan los pilares y el dintel. Cada aro tiene su color (azul, terracota, salvia; `RingColors`), un aro fijo exterior lleva la aguja dorada y el portal apoya en un pie bajo con dos escalones adelante y atrás para cruzar el hueco (borde a 0,50 m). Faltan texturas y materiales: anotado en `ARTE_REWORK_PLAN.md` (E).
+
+## 2026-12-06 — Portales con anillos que giran (Windowway)
+
+- Los portales pasan a funcionar como en Witch Hat Atelier: 3 anillos concéntricos (sigilos afuera, signos adentro) con todos los símbolos de portals.json. Girarlos hasta el código de otro portal abre la ruta mutua 30 s; al cerrarse vuelven solos a su código (y a los 20 s si quedan en un código inválido). El destino muestra el código del origen.
+- `Casting/PortalDialMath` (puro, con tests), `World/PortalRing` (un `IManipulable` por anillo: rueda, clic o arrastre en PC; agarre y arrastre tipo calesita en VR) y `World/PortalDials`. `Portal.RequestRoute` abre la ruta sin placa; la lógica de rutas, cruce y red no cambia.
+- `MapStructures.BuildPortal`: marco de piedra con escalón de 0,32 m, pilares, dintel con aguja dorada y los anillos; se quitan el atril, la placa y su cartel. Textos del grimorio y de los libros de caminos actualizados.
+- Mapa regenerado; EditMode 833/833 y `HarnessPortalDials` (nuevo, menú SpellSimulator/Harness) PASS 16/16. **Falta probar a mano en PC y VR** (KI-162). Docs: GAME_DESIGN (mecánica y controles), KNOWN_ISSUES.
+
+## 2026-12-06 — Modelos WHA: varita, libro, Windowway y espejo
+
+- `wha_props.py` suma la varita de tinta (592 tris), el libro ilustrado de tapa dura con placa dorada (552), el marco del Windowway con banda de chevrones y 3 perillas (2320) más su disco de vista aparte (`WHA_WindowwayView`, donde irá la RenderTexture), y el espejo de pie en dos piezas: marco ovalado con vidrio y sello de estrella (784, pivot en el eje para inclinarlo) y soporte (556).
+- FBX en `Art/Models/WHA/` y renders en `Docs/Referencias/WHA/render/`. Todavía sin prefabs ni scripts (portal con cámara, espejo con reflejo, rincón de Coco).
+
+## 2026-12-06 — Brushbuddy: mascota que sigue al jugador
+
+- El Brushbuddy pasa a ser un solo cilindro largo con 4 patitas, riggeado (8 huesos en la columna y 4 en las patas, 1884 tris). Exporta a `Resources/WHA/WHA_Brushbuddy.fbx`.
+- `World/Companion/`: `BrushbuddyBrain` (decide, lógica pura con tests), `Brushbuddy` (sentidos 8 veces por segundo, cuerpo físico), `BrushbuddyRig` (anima los huesos por código: ondula al gatear, levanta la cabeza y mira al jugador, tiembla al huir, se sacude mojado y patalea en el aire) y `BrushbuddySpawner` (lo arma por código al cargar Pradera; sin tocar escena ni prefab).
+- Sigue al jugador entre 1,6 y 4 m, alcanza más rápido si quedó lejos y reaparece detrás del jugador si se traba o pasa los 25 m sin que lo vean. Huye del pasto en llamas, de lo que arde y de los hechizos de fuego. El viento lo levanta porque es un Rigidbody liviano y `MagicField` lo empuja. El agua lo hace sacudirse.
+- Se apaga con `PlayerPrefs libre.brushbuddy.on = 0`. Compila y los tests compilan fuera de Unity; **falta correrlo en el Editor** (KI-160). Docs: STRUCTURE, GAME_DESIGN, KNOWN_ISSUES.
+
+## 2026-12-06 — Primeros modelos WHA en Blender
+
+- `Tools/Blender/wha_props.py` modela por script (Blender 5.3 sin interfaz) las 3 baldosas, la linterna de Coco con su poste, la pluma de Coco y el Brushbuddy. Guarda `Tools/Blender/WHA/wha_props.blend`, exporta FBX a `Assets/_Project/Art/Models/WHA/` y renders de revisión a `Docs/Referencias/WHA/render/`.
+- Tris: baldosas 188-380, linterna 1128, poste 220, pluma 1376, Brushbuddy 2656. Pivots: baldosas y poste en la base, linterna en la anilla, pluma en la punta del plumín, Brushbuddy en la base.
+- Los materiales de baldosa y vidrio traen emisión en 0 para que un script la suba. **Todavía no se importaron en Unity** (faltan los `.meta`, prefabs y scripts de encendido).
+
+## 2026-12-06 — Referencias de Witch Hat Atelier para modelar
+
+- Busqué modelos ya hechos de la serie. Casi todo son STL de impresión, pagos o con licencia restringida, así que se modela todo en Blender salvo muebles genéricos CC0.
+- Láminas para 7 props basadas en imágenes de la serie (Glowstone Path, Floatglow Lamp, Brushbuddy, pluma de Coco, varita de tinta y libro, Windowway; el espejo es diseño propio) en `Docs/Referencias/WHA/`, generadas con `laminas.py`. Sin código ni escena tocados.
+- Correcciones de Tamara: pluma de Coco según fotos reales, linterna de Coco colgada de su soporte, baldosas lisas (3 variantes) con caminos Torre → Archivo → Lab. del lago y Torre → Taller, y Brushbuddy con manitos y patitas. Fotos de referencia en `fotos/`.
+
+## 2026-12-05 — VR: manos del Quest sin mandos (prototipo)
+
+- Al dejar los mandos, el juego pasa solo a manos rastreadas (XR Hands). Pellizco = gatillo (sobre un objeto al alcance: agarrar), puño = agarre, pellizco con el dedo mayor y arrastrar = joystick virtual (izq. caminar; der. girar, saltar, agacharse), palma izquierda a la cara + pellizco = menú.
+- Botones nuevos bajo la barra de la muñeca (deshacer, soltar, goma, grimorio, ayuda, altura, limpiar dedo, reiniciar) y **tinta en el índice**: se carga en un tintero, un frasco o la muñeca y pinta sobre los lienzos. Las plumas siguen dando otros grosores.
+- `HandGestureMath` (puro, con tests), `VrHandInput` (escribe un «mando virtual» en los transforms de los controles), `VrHandSkeleton`, `VrFingerInk`, `VrHandButtons`, `PlayerInputReader.Hands`. Asmdef: referencia a `Unity.XR.Hands`.
+- EditMode 794/794 y smoke de Play PASS. **Sin probar en visor** (KI-159). Docs: MANOS_QUEST_PLAN, GAME_DESIGN, DECISIONS (ADR-040), KNOWN_ISSUES.
+
+## 2026-12-06 — El Editor ya no se cuelga al salir de Play (DX11 primero)
+
+- Causa: el Editor en DirectX 12 quedaba esperando para siempre en `Application.ExitPlayMode`. Lo encontré con una búsqueda binaria sobre las raíces de Pradera y probando `-force-d3d11`. Player Settings de Windows: APIs manuales Direct3D11 y Direct3D12, en ese orden (KI-161).
+- `Tools/UnityDialogWatcher.ps1`: vigila los carteles modales de Unity y responde «Recovering Scene Backups» → No y «Packages with Errors» → Dismiss, para que las corridas de los agentes no queden trabadas.
+- `HarnessPlaySmoke`: el chequeo de regeneración ahora busca un rompible con corte real (antes podía pasar sin probar nada). Smoke PASS (DX11, con XR y sin XR).
+
+## 2026-12-05 — Física y destrucción F0: escombros reutilizables y regeneración
+
+- Plan nuevo y aprobado: [FISICAS_PLAN](FISICAS_PLAN.md). Cada elemento rompe distinto: N1 en todo el mapa, piezas pre-fracturadas en objetos vistosos y terreno por bloques en zonas elegidas.
+- `Reactions/DebrisBudget` (lógica pura, testeada) + `DebrisPool`: los escombros se crean una vez y se reutilizan, con tope de 64 en VR y 128 en PC. Una pieza quieta se congela a los 1,5 s, a los 12 s se encoge y vuelve al pool, y el reinicio los vacía. `Shatter` y `MeshBreaker` dejaron de usar `CreatePrimitive` y `Destroy` en caliente (antes: hasta 160 + 120 piezas con física durante 25 y 14 s).
+- `World/Regrowth`: los huecos de `Breakable` se rehacen solos 120 s después del último corte, si el jugador no está a menos de 1,5 m. Está encendido por defecto (`PlayerPrefs libre.regrowth.on`). El reinicio sigue restaurando todo. Pendientes en KI-158.
+- Tests `DestructionTests` y dos chequeos nuevos en `HarnessPlaySmoke`: tope de escombros y reinicio de lo roto.
+
+## 2026-12-04 — Menú principal con el logo «Glyph Atelier» y música del equipo
+
+- Logo a la derecha del menú: el círculo mágico gira lento (una vuelta por minuto) detrás del título. UI Toolkit no tiene máscaras de imagen: `MainMenu.Logo` dibuja el círculo girado en una RenderTexture con `Resources/UI/LogoCircle.shader` y lo borra donde la máscara del título es opaca (30 Hz, sin GC). Arte: `UI/Sprites/Logo/logo_title`, `Resources/UI/logo_circle` y `logo_circle_mask`.
+- Columna: sin el título viejo; «SIMULADOR DE HECHICERÍA» y el subtítulo junto al sello nuevo (`seal2`) con el divisor nuevo (`divider1`).
+- Botones: en hover/foco se estiran hacia la derecha (el borde izquierdo y la gema quedan fijos) en vez de correrse; gema `gem1`, que se enciende al presionar (`gem1_active`). Flechita dorada (`selector`) a la derecha del botón con foco: rebota suave, se desliza al cambiar de botón y al presionar brilla y se aprieta contra el botón.
+- Música (`AudioDirector` + `MusicPlaylist`, testeada): el cue `music` tiene los 3 OST del equipo (`Audio/Music`, streaming Vorbis); la OST 1 suena una vez al arrancar y después la 2 y la 3 se alternan en bucle con fundido de 2,5 s, igual en el menú y en el juego. EditMode 748/748.
+
+## 2026-12-05 — Integración de las ramas Lucio (arte) y vr-brazos (brazos VR)
+
+- Merge de ambas ramas en `main`. `Pradera.unity` chocaba: quedó la de main y se regeneró con `MapBuilder.Build` sobre el código ya integrado. El cambio de `MapOverrides.json` que dejó el build en modo batch (rect del Canvas a 640×480) se descartó.
+- El known issue de calibración de brazos VR pasó de KI-151 (repetido) a KI-157.
+- EditMode 776/776 y `HarnessPlaySmoke` PASS (el primer intento del smoke se cerró por un fallo nativo de Mono al arrancar el Editor; el segundo pasó). Sin revisión visual ni prueba en Quest.
+
+
+## 2026-12-04 — Hojas al viento, cielo #3692B8, pasto fuera del laboratorio y contorno sin borde cercano
+
+- `World/AmbientLeaves` (nuevo, + `AmbientLeavesMath` testeado): cada 5–12 s una ráfaga de 3–8 hojas (`SpellWindLeaf`, colores verdes y otoñales) nace viento arriba del jugador, cruza girando y cae con ruido. Un solo ParticleSystem con `Emit`, sin allocations por frame; escala con `ParticleBudget.Scale` (VR). Lo crea `MapDetails.AmbientLeaves`.
+- Cielo: cenit #3692B8 (referencia del equipo) y horizonte celeste claro #A8DBF0; la niebla usa el mismo horizonte. Nubes nuevas del equipo, mas pintadas (`tex_sky_clouds_02`), con borde suave en `AnimeSky` (cobertura 0,04–0,3).
+- Pasto: `MapDetails.GrassAllowed` deja limpio un radio de 11 m alrededor del laboratorio (pedido de arte); en la escena se quitaron esos triángulos de las mallas de pasto sin regenerar el resto.
+- Contorno (`Outline.shader`): las aristas internas (pasto, caras del terreno) se apagan de 0,6 a 1,8 × `fadeStart` (15–45 m) en vez de 7,5–17,5 m: se notaba un borde a pocos metros donde el suelo pasaba a verse más claro.
+- Para pintar el suelo a mano: vista cenital y máscara inicial (`tex_ground_splat_01`: R arena, G tierra, B roca, negro pasto; 2048² sobre 208 m) en la carpeta de capturas. EditMode 746/746.
+- Suelo pintado a mano: `StylizedLit` (`_GROUND_TEX`) lee la máscara del equipo (`Art/Textures/Ground/tex_ground_splat_01`, sin sRGB, clamp) cuando `_UseSplat` = 1 y reemplaza los pesos calculados del UV0 (conserva el tono del pasto). `StylizedGround` la usa con `_SplatRect` = (-104, -104, 1/208, 1/208). Los caminos siguen el trazo pintado en vez de los triángulos.
+- Terreno suave: `MapBuilder.SmoothNormals` (normales promediadas por posicion, pesadas por area) quita las facetas de luz de los triangulos sin cambiar la forma ni los datos por cara; lo aplica `BuildTerrain`. El pasto 3D lee la mascara pintada (`GroundSplat`, editor): no hay matas donde se pinto camino, arena o roca (sin mascara, siguen los caminos calculados). Pasto rearmado en la escena. EditMode 746/746.
+
+## 2026-12-04 — Luz estilo Genshin, cielo anime con nubes y cascada nueva
+
+- Cielo: shader `AnimeSky` (skybox, apto Quest) con degradé horizonte–cenit, sol con halo y dos franjas de nubes del equipo (`Art/Textures/Sky/tex_sky_clouds_01`) que rodean el cielo por encima de las montañas y se mueven lento. `Sky.mat` pasa a este shader (se pisa el `_SunSize` heredado de Skybox/Procedural). El cielo queda bajo el umbral del bloom; solo el sol lo pasa.
+- Luz: `MapBuilder.SetupLighting` es pública (menú *Map > Apply Lighting*): niebla del color del horizonte, ambiente menos azul, sol un poco más cálido. `ApplyCelLook`: dos bandas de luz con borde limpio, sombra fría y saturada (`_ShadowSaturation`, nuevo en `StylizedLit`) y rim cel del lado del sol en `Stylized`, `StylizedGround` y `StylizedRock`.
+- Post-proceso (`MapDetails.PostProcess`): más bloom y saturación, contraste suave y `ShadowsMidtonesHighlights` (sombras apenas frías, luces cálidas).
+- Cascada (`MapDetails.FallFoot`, reemplaza a FallSplash/FallMist): gotas nuevas (`SpellWaterDrops`), espuma acostada en el agua (`SpellWaterFoam`), vapor con los puffs del humo en blancos (`SpellMist`) y ondas chicas al pie (`WaterfallRipples`: una cada ~0,45 s, usa 4–5 de las 16 ondas del agua). EditMode 744/744; probado en Play sin errores.
+
+## 2026-12-04 — Rocas con textura de piedra y relieve visible con luz en bandas
+
+- Material `StylizedRock` (`StylizedLit` con `_ROCK_TEX`): las caras grises toman `tex_stone_01` (triplanar con normales) y conservan el brillo de su color de vértice, las verdes (musgo) toman el pasto y el resto queda igual. Lo usan las 40 rocas sueltas, los 4 peñascos, el círculo de piedras y el santuario (`MapBuilder.RockMaterial`, `MapStructures.Finish`).
+- Roca más chica (3 m en el terreno, 2 m en las rocas) y normal más suave (0,5 y 0,7).
+- `StylizedLit`: las bandas de luz salen de la cara y el relieve del mapa de normales suma aparte y sin cuantizar (`_BumpDetail`); antes las grietas chicas solo se veían donde cruzaban una banda, con brillos fuertes. Sin mapa de normales no cambia nada. EditMode 744/744.
+
+## 2026-12-04 — Suelo pintado (pasto, arena, tierra, roca) y lago anime
+
+- Terreno con las texturas del equipo (`Art/Textures/Ground`, `tex_<superficie>_<nº>_<mapa>.png`, importadas sin sRGB como el color de vértice): material `StylizedGround` = `StylizedLit` con `_GROUND_TEX`. La malla no tiene UVs de textura: pasto, arena y tierra se proyectan desde arriba y la roca es triplanar con mapa de normales (`tex_stone_01_normal`).
+- `ValleyShape.GroundWeights` (misma mezcla que `GroundColor`): cuánto hay de arena, tierra y roca en cada triángulo, más el tono del pasto. `LowPolyMesh.Tri(..., extra)` lo guarda en UV0 (Vector4), `MapBuilder` lo escribe en el terreno y le pone `StylizedGround`; `SaveMesh` copia UV0 completo. Test `GroundWeightsTests`.
+- Lago y arroyo (`StylizedWater`): celeste claro según la profundidad, líneas de espuma pintadas (`tex_water_foam_lines_01`) en dos capas que se mueven y se deforman con ruido (`vfx_smoke_noise`), más espuma cerca de la costa, línea blanca doble en la orilla, destellos del sol y niebla. La profundidad sale de `WaterShore` (nuevo): hornea la altura del terreno bajo el agua en `Art/Generated/WaterShore.asset` (RHalf); no usa la textura de profundidad de la cámara, que Quest no tiene. Se rehace en `MapBuilder.Build` o desde el menú *Map > Bake Water Shore*.
+- Descubierto: la fuente Nunito SDF no tiene el carácter «…»; TMP pasa esos textos de Ellipsis a Truncate al cargar Pradera y la deja modificada.
+
+## 2026-12-03 — Agua sin cinta, gotas más suaves y orbe de luz naranja
+
+- Agua: se quita la capa `WaterStream` (cinta continua) de `Water.layers`; queda `WaterFoam`. El código de cinta (`ribbonCount`, `ShapeRibbon`, `_UVSwap`/`_UVScroll`) queda como opción sin uso.
+- Gotas menos blancas: gradiente de `Water` (0,72; 0,92; 1) → (0,42; 0,76; 0,95) y `SpellWaterDrops` `_Intensity` 1,2.
+- Orbe de luz: naranja con núcleo amarillo (`LightOrb` `_RimColor` amarillo, `CastFlourish.OrbColor`) y se mueve menos y más lento (ruido 0,04, frecuencia 0,25, giro 0,12). EditMode 742/742.
+
+## 2026-12-02 — Arte pintado: lanzamiento (círculo, onda, destello), viento y espuma
+
+- `Output/CastFlourish.cs` (nuevo): al crear cada hechizo, círculo mágico acostado en el sello durante la carga (gira y se deshace con ruido), onda expansiva y destello de impacto (flipbook) en el golpe; teñido con el color del elemento. Materiales como data en `Resources/VFX` (`CastCircle`, `CastShockwave`, `CastFlash`): si falta uno, esa capa no sale. Lo llama `SpellManifestation.Init`.
+- `SpellParticle`: `_NoiseErode` (disolución con ruido al envejecer, requiere `_AgeStreams`) y `_LumShade` (el gris del dibujo sombrea). `ElementVfx.ApplyStreams`: los streams que pide el material se aplican también sin flipbook.
+- Viento: `WindCurl` → `SpellWindSwirl` (`vfx_wind_swirl`, atlas 2×2 al azar, ondula y se disuelve), `WindLeaf` → `SpellWindLeaf` (`vfx_wind_leaf`), `WindStreak` → `SpellWindTrail` (`vfx_wind_trail`). `vfx_wind_swirl_strong` importada para viento concentrado (sin uso todavía). Agua: `WaterFoam` → `SpellWaterFoam` (`vfx_water_foam`). Humo del hechizo (`FireSmoke`) a grises claros.
+- Proyecto actualizado a `origin/main` (fast-forward). EditMode 742/742.
+- Fuego azul ("Enfriar"): `SpellManifestation.ApplyCoolTintToAll` pone además un `MaterialPropertyBlock` frío (núcleo, cuerpo, borde y puntas) y `CastFlourish` sale celeste (`cool`).
+- Más arte del equipo: `vfx_water_drops` → `SpellWaterDrops` (`Water` y `WaterSpray`), `vfx_spark_atlas` → `SpellSparks` (`FireEmber`, `CrystalSparkle`, `CrystalGlint`), `vfx_earth_dust` [polvo2] → `SpellEarthDust` (`EarthDust`, `EarthDustPuff`).
+- Looks (data): hojas más grandes, más y que viven 2 s (`WindLeaf` size 0,18, layerRatio 0,45); más estelas (`WindStreak` 60); viven más humo, brasas, brillos, polvo y espuma (solo visuales). `Water` size 0,11.
+- Capas: `ElementVfx.AddLayer` ya no acorta la vida de la capa a la de la pista (las hojas, el humo y las brasas viven lo que pide su look).
+- Luz quieta (sin chorro, abanico ni giro): `CastFlourish.CreateLightOrb`, un orbe `vfx_glow_soft` (`Resources/VFX/LightOrb`) que flota sobre el sello todo el hechizo, late y se mece con ruido.
+- Agua anime: colores casi blancos con cian claro y más brillo (`SpellWaterDrops` 1,45). Salpicadura: impacto nuevo `WaterSplash` (flipbook `vfx_water_splash_flipbook`, acostado en el piso; campo `ElementLook.impactFlat`) además de las gotitas. Nota: los choques de partículas solo ocurren en tiempo real, no con `FastForward`.
+- Ceniza ardiente: `GrassFire` publica `vfx_scorch_decal` (`Resources/VFX`) como `_BurnCracksTex` y `BurntGround.hlsl` hace brillar esas grietas con el calor de cada celda (se apagan solas cuando se enfría).
+- Chorro de agua como cinta continua: capa nueva `WaterStream` (Trails en modo Ribbon, `ElementLook.ribbonCount`) con `vfx_water_stream` corriendo por la cinta (`SpellParticle` `_UVSwap` + `_UVScroll`). `ElementVfx.ShapeRibbon`: las partículas de la cinta salen por el centro, sin abanico ni ruido y a velocidad pareja (arco suave, no telaraña), y la cinta es ancha.
+- Gotas: el estiramiento sale solo de la velocidad (`lengthScale` 1, `StretchPerSpeed`): quietas son redondas, al caer se estiran. `Water` turbulencia 0,7.
+- Límites Quest (VFX-02): con presupuesto < 0,75 (VR y calidad baja) el fuego quieto no crea la base ancha ni el resplandor del piso (`BurnEffect.RichLayers`), y las cenizas escalan con el presupuesto.
+
+## 2026-12-02 — VR: arreglos del testeo en Quest (tercera ronda)
+
+Decisiones de Tamara por cuestionario; implementado con 4 subagentes en paralelo. Sin probar en visor: ver KI-156.
+- **Inicio:** en VR el juego arranca con el menú principal (panel VR con rayo) y el jugador quieto en el nexo (`PlayerSpawn.HoldAtNexus`,
+  `PlayerMovement.Hold`). Al elegir se recentra el visor y se pone la **cabeza** (no el origen del rig) en el punto de spawn, con corrección
+  durante 2,5 s y ante `trackingOriginUpdated` (`VrRigMath`). Arregla aparecer fuera de la torre si el jugador se movió.
+- **Giro con stick:** gira solo en XZ alrededor de la cabeza y re-apoya en el piso con un `SphereCast` (nunca baja al jugador).
+- **Altura VR:** ojos de pie a 1,75 m (`VrHeadHeight.StandEye`, antes 1,65).
+- **Inventario VR:** la barra flotante de la HUD ya no se muestra en VR. Nuevo **cinturón** (`VrInventoryBelt`: 3 ranuras con miniatura,
+  frascos de tinta en la cadera derecha, grimorio en la izquierda; Agarre para tomar, soltar junto a la cintura para guardar) y **barra en la
+  muñeca izquierda** (`VrWristHotbar`, estilo de la barra de PC, leyenda de controles VR). Lógica en `VrBeltMath`/`VrWristMath`.
+- **Grimorio en VR:** Y (toque) o el botón de menú lo abren/cierran; el libro del cinturón se abre en la mano (`Grimoire.HoldInHand`).
+- **Tinteros del inventario en VR:** mojar la pluma en el frasco del cinturón o tocar la tinta en la muñeca recarga (gasta un uso, como R).
+- **Perillas del Laboratorio en VR:** agarrar y arrastrar la mano (arriba/derecha sube; 0,28 m todo el rango; `LabHandDrag`) + Stick derecho
+  para ajuste fino (`IFineAdjustable`). Antes: giro de muñeca, al revés y poco sensible.
+- **Lápiz en VR:** histéresis de contacto 6/35 mm y 0,15 s de tolerancia, háptica al apoyar y suave mientras toca, marca de la punta sobre la hoja.
+- **Tinta:** el modo Libre gasta la mitad (`InkMath.FreeModeInkFactor` 0,5); el Duelo no cambia.
+- **Tutorial:** las plumas de la torre empiezan vacías y los faroles se encienden con una pluma cargada; cartel/texto de recarga en PC y VR
+  (incluye el tintero del inventario).
+- Tests: `VrRigMathTests`, `VrInventoryMathTests`, `LabHandDragTests`, `TipContactTests` (768 EditMode en verde); PlaySmoke PASS.
+- Docs: GAME_DESIGN (controles VR, perillas), KNOWN_ISSUES (KI-156).
 
 ## 2026-12-02 — Publicación automática en la Meta Horizon Store (canal ALPHA)
 
@@ -95,6 +349,13 @@ Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qu
 - `NetDuel.DrawHud` pasa a `GetHudState(ref HudState)` (solo datos).
 - Revisión VR (sin cambios de código): UI-01 ya está (en VR `FindViewTarget` no marca vista completa, así que no sale «Tab: Vista completa»); KI-054/KI-095 resueltos en código (HUD, menú y lector comparten `PanelSettings` y se muestran en `VrUiPanel`). Lo que falta es medirlo/verlo en Quest: ver KI-151.
 - EditMode 718/718; `HarnessPlaySmoke` no llegó a terminar (quedó en RUNNING, sin errores en consola); sin probar a mano ni en VR.
+
+## 2026-12-02 — Brazos articulados en VR
+
+- `VrArmsRig` monta el FBX local en el rig VR, con muñecas rastreadas por los mandos y hombros estimados desde el visor. `VrGripPose` cierra cada dedo hasta el collider del objeto de esa mano. El agarre a distancia tiene una pose propia.
+- El visual lee el estado de `PlayerInteractor`, incluidos los agarres por toque corto y las herramientas equipadas. El interactor sigue decidiendo cuándo el objeto se suelta, se arroja o queda flotando.
+- Verificación en Unity 6: EditMode 722/722 y `HarnessPlaySmoke` en Pradera, con chequeo del modo PC. La calibración en Quest queda en KI-157.
+
 
 ## 2026-12-01 — Partículas con arte pintado: primer flipbook (fuego)
 

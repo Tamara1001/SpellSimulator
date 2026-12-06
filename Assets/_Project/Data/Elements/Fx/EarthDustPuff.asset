@@ -12,7 +12,13 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 529f1c204d33a9148985493bbf421480, type: 3}
   m_Name: EarthDustPuff
   m_EditorClassIdentifier: SpellSimulator.Runtime::SpellSimulator.Output.ElementLook
-  material: {fileID: 2100000, guid: 03ec6887f33fe9b479a5b8665b517f29, type: 2}
+  material: {fileID: 2100000, guid: f6dba15f4f9fc29488c4348cfcac611e, type: 2}
+  surfaceMaterial: {fileID: 0}
+  surfaceBodyMaterial: {fileID: 0}
+  surfaceBaseMaterial: {fileID: 0}
+  surfaceGlowMaterial: {fileID: 0}
+  surfaceEmberMaterial: {fileID: 0}
+  surfaceSmokeMaterial: {fileID: 0}
   color:
     serializedVersion: 2
     key0: {r: 0.86, g: 0.72, b: 0.5, a: 0.75}
@@ -77,7 +83,7 @@ MonoBehaviour:
   trailLifetime: 0.4
   gravity: -0.05
   speed: 0.7
-  lifetime: 0.7
+  lifetime: 1.2
   turbulence: 0.2
   density: 1
   layers: []

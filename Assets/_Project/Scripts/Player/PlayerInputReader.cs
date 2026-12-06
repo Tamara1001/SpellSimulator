@@ -8,7 +8,7 @@ namespace SpellSimulator.Player
     /// Esto evita tener que configurar el .inputactions a mano por ahora, 
     /// y facilita la integracion para VR mas adelante.
     /// </summary>
-    public class PlayerInputReader : MonoBehaviour
+    public partial class PlayerInputReader : MonoBehaviour
     {
         public Vector2 MoveValue { get; private set; }
         public Vector2 LookValue { get; private set; }
@@ -21,13 +21,14 @@ namespace SpellSimulator.Player
         // Uso secundario (click derecho / A: deshacer)
         public bool IsSecondaryUsingTool { get; private set; }
 
-        // Recargar tinta (R / boton West). En VR se recarga mojando la punta en un tintero.
+        // Recargar tinta (R / boton West). En VR se recarga mojando la punta en un tintero o en un frasco del cinturon
+        // (VrInventoryBelt), o tocando una tinta en la muñeca (VrWristHotbar).
         public bool IsReloading { get; private set; }
-        /// <summary>Ciclar la clase de tinta activa (V; solo PC). Vale el frame en que se aprieta.</summary>
+        /// <summary>Ciclar la clase de tinta activa (V; solo PC). En VR se elige tocando la tinta en la muñeca o tomando su frasco.</summary>
         public bool IsCyclingInk { get; private set; }
-        /// <summary>Reiniciar el mundo (modo Libre): Backspace, Select del gamepad, boton Y del control izquierdo.</summary>
+        /// <summary>Reiniciar el mundo (modo Libre): Backspace, Select del gamepad, mantener Y del control izquierdo 1,5 s.</summary>
         public bool IsResettingWorld { get; private set; }
-        /// <summary>Abrir/cerrar el grimorio: Tab, Y del gamepad, boton de menu del control izquierdo.</summary>
+        /// <summary>Abrir/cerrar el grimorio: T, Y del gamepad; en VR, boton de menu o toque de Y del control izquierdo.</summary>
         public bool IsTogglingBook { get; private set; }
 
         /// <summary>Correr: Shift, click del stick izquierdo (gamepad y VR).</summary>
@@ -75,7 +76,7 @@ namespace SpellSimulator.Player
         // ---------------------------------------------------------------- VR (Touch): una entrada por mano
         /// <summary>Segundos que hay que mantener Y (control izquierdo) para reiniciar el mundo; un toque corto cambia la tinta.</summary>
         public const float VrResetHoldSeconds = 1.5f;
-        private const float VrInkTapSeconds = 0.4f;
+        private const float VrBookTapSeconds = 0.4f;
         private const float VrFlickOn = 0.75f;
         private const float VrFlickOff = 0.4f;
 
@@ -121,6 +122,10 @@ namespace SpellSimulator.Player
         private float prevTriggerLeft, prevTriggerRight;
         private float yDownAt = -1f;
         private bool yHoldDone;
+        private bool legacyMenuWas;
+        private float lastBookToggleAt = -10f;
+        /// <summary>Dos pedidos de abrir/cerrar el grimorio mas juntos que esto cuentan como uno (el boton de menu llega por dos vias).</summary>
+        private const float BookToggleDebounce = 0.3f;
         private bool stickArmed = true;
 
         /// <summary>[VR] Grip apretado de esa mano.</summary>
@@ -213,7 +218,7 @@ namespace SpellSimulator.Player
             resetWorldAction = new InputAction("ResetWorld", InputActionType.Button);
             resetWorldAction.AddBinding("<Keyboard>/backspace");
             resetWorldAction.AddBinding("<Gamepad>/select");
-            // VR: Y (izquierda) se lee en Update (toque = cambiar tinta, mantener = reiniciar el mundo).
+            // VR: Y (izquierda) se lee en Update (toque = grimorio, mantener = reiniciar el mundo).
 
             gripLeftAction = new InputAction("GripL", InputActionType.Button);
             gripLeftAction.AddBinding("<XRController>{LeftHand}/grip");
@@ -439,16 +444,24 @@ namespace SpellSimulator.Player
             PageDelta = (pageNextAction.triggered ? 1 : 0) - (pagePrevAction.triggered ? 1 : 0);
             Scroll = scrollAction.ReadValue<float>();
             ReadVr();
+            if (IsTogglingBook)
+            {
+                if (Time.unscaledTime - lastBookToggleAt < BookToggleDebounce) IsTogglingBook = false;
+                else lastBookToggleAt = Time.unscaledTime;
+            }
             if (Gate != InputGate.Full) ApplyGate();
         }
 
         /// <summary>
         /// [VR] Lee los controles Touch y los suma a las acciones de siempre: grip de cualquier mano = interactuar, gatillo de la mano
-        /// principal = usar, A = saltar, X = deshacer, stick derecho abajo = agacharse, Y (toque) = cambiar tinta, Y (mantener) = reiniciar, stick derecho
+        /// principal = usar, A = saltar, X = deshacer, stick derecho abajo = agacharse, Y (toque) o Menu = grimorio, Y (mantener) = reiniciar, stick derecho
         /// (golpe) = girar / pasar pagina / cambiar de slot. Sin control conectado todo da cero y no cambia nada de PC.
         /// </summary>
         private void ReadVr()
         {
+            VrMenuGesture = false;
+            if (PlatformDetector.HandsActive && Hands != null) { ReadVrHands(); return; }
+            handCommands = 0;
             VrGripDownLeft = gripLeftAction.WasPressedThisFrame();
             VrGripDownRight = gripRightAction.WasPressedThisFrame();
             VrGripUpLeft = gripLeftAction.WasReleasedThisFrame();
@@ -475,7 +488,8 @@ namespace SpellSimulator.Player
             }
             if (yButtonAction.WasReleasedThisFrame())
             {
-                if (!yHoldDone && yDownAt >= 0f && Time.unscaledTime - yDownAt < VrInkTapSeconds) IsCyclingInk = true;
+                // Toque de Y: abre / cierra el grimorio (la tinta activa se elige en la muñeca o con el frasco del cinturon).
+                if (!yHoldDone && yDownAt >= 0f && Time.unscaledTime - yDownAt < VrBookTapSeconds) IsTogglingBook = true;
                 yDownAt = -1f;
             }
 
@@ -486,6 +500,12 @@ namespace SpellSimulator.Player
                 else IsJumping = true;
             }
             if (primaryLeftAction.WasPressedThisFrame()) IsSecondaryUsingTool = true;
+
+            // Boton de menu izquierdo = grimorio. Ademas del binding de bookAction ("menu" del layout de OpenXR) se lee por el XR
+            // clasico: si el perfil del control no expone "menu" al Input System, el grimorio igual abre (en el Quest no abria).
+            bool menu = ReadLegacyMenuButton();
+            if (menu && !legacyMenuWas) IsTogglingBook = true;
+            legacyMenuWas = menu;
             // Clic del stick izquierdo: mantener 0,8 s = cartel de controles; seguir hasta 2,5 s = recalibrar altura.
             VrControlsToggle = false;
             VrRecalibrate = false;
@@ -518,25 +538,15 @@ namespace SpellSimulator.Player
                 bDownAt = -1f;
             }
 
-            VrFlickX = 0;
-            VrWidthDelta = 0;
-            Vector2 stick = stickRightAction.ReadValue<Vector2>();
-            VrStickRight = stick;
-            float mag = stick.magnitude;
-            if (!stickArmed) { if (mag < VrFlickOff) stickArmed = true; }
-            else if (mag > VrFlickOn)
-            {
-                stickArmed = false;
-                if (Mathf.Abs(stick.x) > Mathf.Abs(stick.y)) VrFlickX = stick.x > 0f ? 1 : -1;
-                else if (Gate == InputGate.Full)
-                {
-                    // Abajo: agacharse / levantarse. Arriba: levantarse, o (de pie) siguiente tamaño de la goma.
-                    if (stick.y < 0f) { if (!VrStickVerticalBusy) SetVrCrouch(!vrCrouchLatched); }
-                    else if (vrCrouchLatched) { if (!VrStickVerticalBusy) SetVrCrouch(false); }
-                    else VrWidthDelta = 1;
-                }
-            }
-            if (vrCrouchLatched) IsCrouching = true;
+            ReadVrStick(stickRightAction.ReadValue<Vector2>(), false);
+        }
+
+        /// <summary>[VR] Boton de menu del control izquierdo por la API XR clasica (sin allocations). False sin visor.</summary>
+        private static bool ReadLegacyMenuButton()
+        {
+            if (!PlatformDetector.IsVR) return false;
+            UnityEngine.XR.InputDevice left = UnityEngine.XR.InputDevices.GetDeviceAtXRNode(UnityEngine.XR.XRNode.LeftHand);
+            return left.isValid && left.TryGetFeatureValue(UnityEngine.XR.CommonUsages.menuButton, out bool pressed) && pressed;
         }
 
         private void SetVrCrouch(bool crouched)

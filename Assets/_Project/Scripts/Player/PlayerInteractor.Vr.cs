@@ -46,6 +46,16 @@ namespace SpellSimulator.Player
         public bool IsHandOccupied(bool right) =>
             (inventory.HeldMain != null && vrMainRight == right) || (inventory.HandSecondary != null && secondaryRight == right);
 
+        // El visual lee el estado del agarre, incluso cuando un toque corto lo deja pegado sin apretar el grip.
+        internal void GetVrGripVisual(bool right, out GameObject item, out bool remote, out bool grip)
+        {
+            grip = inputReader.VrGripHeld(right);
+            remote = IsDragging && secondaryRight == right;
+            item = vrMainRight == right ? inventory.HeldMain : null;
+            if (item == null && secondaryRight == right) item = inventory.HandSecondary;
+            if (item != null) remote = false;
+        }
+
         /// <summary>[VR] True si lo agarrado en la mano tiene paginas (el golpe del stick las pasa en vez de girar).</summary>
         public bool HoldsPageable
         {
@@ -66,10 +76,102 @@ namespace SpellSimulator.Player
             rayRight = vrMainRight;
             if (vrLeftController != null) vrPointerLineL = CreatePointer(vrLeftController.gameObject);
             if (vrPointerLineL != null) vrPointerLineL.enabled = false; // lo prende el primer hover (ambos rayos visibles)
+            VrArmsRig.Mount(this, vrLeftController, vrRightController);
             // La interfaz de PC (HUD y menu) no se ve en el visor: se dibuja en un panel flotante (clic del stick derecho = menu).
             gameObject.AddComponent<VrUiPanel>().Init(this, inputReader);
             // Cartel con todos los controles de VR (al empezar y manteniendo el clic del stick izquierdo).
             gameObject.AddComponent<VrControlsPanel>().Init(inputReader);
+            // Inventario en el cuerpo (reemplaza la barra flotante de la HUD en VR): cinturon con ranuras y barra en la muñeca izquierda.
+            vrBelt = gameObject.AddComponent<VrInventoryBelt>();
+            vrBelt.Init(this, inputReader, inkSupply);
+            gameObject.AddComponent<VrWristHotbar>().Init(this, inputReader, inkSupply);
+            // Sin mandos: manos rastreadas (se activa solo al dejar los mandos).
+            vrHands = gameObject.AddComponent<VrHandInput>();
+            vrHands.Init(this, inputReader, vrLeftController, vrRightController);
+        }
+
+        private VrHandInput vrHands;
+
+        /// <summary>[VR manos] True si un agarre de esa mano le tocaria al cinturon.</summary>
+        internal bool VrBeltCanGrab(bool right) => vrBelt != null && vrBelt.CanGrab(right);
+
+        /// <summary>[VR manos] La yema toca un frasco de tinta del cinturon: gasta un uso y devuelve la clase.</summary>
+        internal bool VrBeltDipFinger(bool right, Vector3 tip, out Core.InkKind kind)
+        {
+            kind = default;
+            return vrBelt != null && vrBelt.TryDipFinger(right, tip, out kind);
+        }
+
+        /// <summary>[VR manos] Yema del indice de esa mano.</summary>
+        internal Vector3 VrIndexTip(bool right) => vrHands != null ? vrHands.Get(right).IndexTip : Vector3.zero;
+
+        /// <summary>[VR manos] Gasta un cartucho de esa clase y carga con el el indice de esa mano.</summary>
+        internal void VrLoadFinger(bool right, Core.InkKind kind)
+        {
+            if (vrHands == null || inkSupply == null) return;
+            if (inkSupply.Cartridges.SetActive(kind) && inkSupply.Cartridges.TryUse(out Core.InkKind used)) vrHands.FingerInk.Load(right, used);
+        }
+
+        private VrInventoryBelt vrBelt;
+
+        /// <summary>[VR] True si el Agarre de este cuadro es del cinturon (sacar o guardar algo): el interactor no agarra con el.</summary>
+        private bool BeltClaimsGrip => PlatformDetector.IsVR && vrBelt != null && vrBelt.ClaimsGrip();
+
+        /// <summary>[VR] Esa mano sostiene algo que no es la herramienta (agarrado en la mano o a distancia).</summary>
+        public bool VrHandHoldsOther(bool right) => (inventory.HandSecondary != null || IsDragging) && secondaryRight == right;
+
+        /// <summary>Slot de lo que esta en la mano principal (-1 si la mano esta vacia).</summary>
+        public int HeldSlot => inventory.HeldMain != null ? inventory.ActiveSlot : -1;
+
+        /// <summary>
+        /// [VR] Saca el objeto del slot y lo pone en esa mano (que pasa a ser la principal). Lo que tenia la mano principal vuelve a
+        /// su slot. En PC equivale a elegir el slot.
+        /// </summary>
+        public void EquipSlotInHand(int slot, bool right)
+        {
+            if (slot < 0 || slot >= SlotCount) return;
+            if (!PlatformDetector.IsVR) { SelectHotbar(slot); return; }
+            SetMainHandVr(right);
+            if (inventory.HeldMain != null && inventory.ActiveSlot == slot) return;
+            SelectSlotInternal(slot);
+        }
+
+        /// <summary>Guarda lo de la mano principal en su slot (sigue siendo del jugador; se vuelve a sacar del cinturon o la muñeca).</summary>
+        public void StowMainToSlot()
+        {
+            if (inventory.HeldMain == null) return;
+            StowMain();
+            inventory.RaiseChanged();
+        }
+
+        /// <summary>
+        /// Recarga la herramienta equipada con UN uso de cartucho de la clase activa (lo mismo que R en PC, sin mirar tinteros). No
+        /// gasta si la pluma ya esta llena de esa clase. Devuelve true si recargo.
+        /// </summary>
+        public bool TryReloadFromCartridge()
+        {
+            if (!(mainUsable is IInkUser user) || !user.UsesInk)
+            {
+                Hud.Notify("inkinfo", "Equipá la pluma para recargarla", 2f);
+                return false;
+            }
+            if (inkSupply == null) return false;
+            var stock = inkSupply.Cartridges;
+            if (stock.TotalCartridges == 0)
+            {
+                Hud.Notify("inkinfo", "Sin cartuchos de tinta", 2.5f);
+                return false;
+            }
+            if (user.Ink.Missing <= 0.001f && user.LoadedInk == stock.ActiveKind)
+            {
+                Hud.Notify("inkinfo", "La pluma ya está llena", 1.5f);
+                return false;
+            }
+            if (!stock.TryUse(out SpellSimulator.Core.InkKind kind)) return false;
+            user.LoadInk(kind);
+            Haptics.Pulse(Haptics.MainHand, 0.3f, 0.08f);
+            Hud.Notify("inkinfo", $"{SpellSimulator.Core.InkKindInfo.DisplayName(kind)} | cartuchos {stock.CartridgeCount(kind)} ({stock.TotalUses(kind)} usos)", 2.5f);
+            return true;
         }
 
         /// <summary>[VR] Orientacion del controlador de esa mano.</summary>
@@ -85,6 +187,7 @@ namespace SpellSimulator.Player
         /// <summary>[VR] Rayo de apuntado de una mano (el mismo que se usa para agarrar y apretar botones).</summary>
         public Ray VrPointerRay(bool right)
         {
+            if (PlatformDetector.HandsActive && vrHands != null) return vrHands.AimRay(right);
             Transform hand = VrController(right);
             if (hand == null) return new Ray(cameraTransform.position, cameraTransform.forward);
             return new Ray(hand.position, Quaternion.AngleAxis(vrRayPitchOffset, hand.right) * hand.forward);
@@ -178,9 +281,8 @@ namespace SpellSimulator.Player
         /// <summary>Hacia donde sale lo que se arroja con B: el rayo de la mano principal.</summary>
         private Vector3 VrMainAim()
         {
-            Transform hand = VrController(vrMainRight);
-            if (hand == null) return cameraTransform.forward;
-            return Quaternion.AngleAxis(vrRayPitchOffset, hand.right) * hand.forward;
+            if (VrController(vrMainRight) == null) return cameraTransform.forward;
+            return VrPointerRay(vrMainRight).direction;
         }
 
         /// <summary>Elige la mano de lo que se agarra: la que agarro, o la otra si esa lleva la herramienta. Devuelve el controlador.</summary>

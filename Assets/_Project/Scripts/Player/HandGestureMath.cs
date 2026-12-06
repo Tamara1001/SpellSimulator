@@ -1,0 +1,108 @@
+using UnityEngine;
+
+namespace SpellSimulator.Player
+{
+    /// <summary>Puntos de una mano rastreada (espacio de rastreo, metros). Solo lo que necesitan los gestos.</summary>
+    public struct HandSample
+    {
+        public Vector3 Wrist;
+        public Vector3 ThumbTip, IndexTip, MiddleTip, RingTip, LittleTip;
+        public Vector3 IndexKnuckle, MiddleKnuckle, RingKnuckle, LittleKnuckle;
+    }
+
+    /// <summary>Estado de los gestos de una mano entre cuadros (para la histeresis).</summary>
+    public struct HandGestureState
+    {
+        public bool Fist, IndexPinch, MiddlePinch;
+    }
+
+    /// <summary>
+    /// Deteccion pura de gestos de manos (Docs/MANOS_QUEST_PLAN.md §8). Prioridad: puño &gt; pellizco del mayor &gt; pellizco del indice.
+    /// Todos con histeresis. Sin escena: se testea en EditMode.
+    /// </summary>
+    public static class HandGestureMath
+    {
+        /// <summary>Distancia pulgar-yema (m) a la que empieza y a la que se corta el pellizco.</summary>
+        public const float PinchOn = 0.018f, PinchOff = 0.035f;
+        /// <summary>Cuanto se estira un dedo (yema-muñeca / nudillo-muñeca): doblado por debajo de On, deja de estarlo sobre Off.</summary>
+        public const float CurlOn = 1.3f, CurlOff = 1.5f;
+        /// <summary>Joystick virtual: zona muerta y recorrido completo (m).</summary>
+        public const float StickDeadZone = 0.02f, StickRange = 0.09f;
+        /// <summary>Coseno entre la normal de la palma y la direccion a los ojos para «palma hacia la cara».</summary>
+        public const float PalmFacing = 0.7f;
+
+        public static float Extension(Vector3 wrist, Vector3 knuckle, Vector3 tip)
+        {
+            float palm = Vector3.Distance(wrist, knuckle);
+            return palm < 0.01f ? 2f : Vector3.Distance(wrist, tip) / palm;
+        }
+
+        public static HandGestureState Evaluate(in HandSample s, HandGestureState previous)
+        {
+            float limit = previous.Fist ? CurlOff : CurlOn;
+            bool fist = Extension(s.Wrist, s.IndexKnuckle, s.IndexTip) < limit
+                        && Extension(s.Wrist, s.MiddleKnuckle, s.MiddleTip) < limit
+                        && Extension(s.Wrist, s.RingKnuckle, s.RingTip) < limit
+                        && Extension(s.Wrist, s.LittleKnuckle, s.LittleTip) < limit;
+            var next = new HandGestureState { Fist = fist };
+            if (fist) return next;
+
+            float index = Vector3.Distance(s.ThumbTip, s.IndexTip);
+            float middle = Vector3.Distance(s.ThumbTip, s.MiddleTip);
+            // Uno ya empezado manda hasta soltarse; para empezar gana la yema mas cercana al pulgar.
+            if (previous.MiddlePinch && middle < PinchOff) next.MiddlePinch = true;
+            else if (previous.IndexPinch && index < PinchOff) next.IndexPinch = true;
+            else if (middle < PinchOn && middle < index) next.MiddlePinch = true;
+            else if (index < PinchOn) next.IndexPinch = true;
+            return next;
+        }
+
+        /// <summary>Centro de la palma.</summary>
+        public static Vector3 Palm(in HandSample s) => (s.Wrist + s.MiddleKnuckle) * 0.5f;
+
+        /// <summary>
+        /// Rotacion de «mando virtual» desde la mano, con la convencion del agarre de OpenXR que usa el juego: adelante = lado del
+        /// pulgar (meñique a indice), arriba = hacia la muñeca. Asi la palma queda en -X (derecha) o +X (izquierda).
+        /// </summary>
+        public static Quaternion GripRotation(in HandSample s)
+        {
+            Vector3 thumbSide = s.IndexKnuckle - s.LittleKnuckle;
+            Vector3 up = s.Wrist - s.MiddleKnuckle;
+            if (thumbSide.sqrMagnitude < 1e-8f || up.sqrMagnitude < 1e-8f) return Quaternion.identity;
+            return Quaternion.LookRotation(thumbSide, up);
+        }
+
+        /// <summary>Normal que sale de la palma.</summary>
+        public static Vector3 PalmNormal(in HandSample s, bool right) => GripRotation(s) * (right ? Vector3.left : Vector3.right);
+
+        public static bool IsPalmFacing(in HandSample s, bool right, Vector3 eyes) =>
+            Vector3.Dot(PalmNormal(s, right), (eyes - Palm(s)).normalized) > PalmFacing;
+
+        /// <summary>Direccion de apuntado: del hombro estimado al nudillo del indice (estable aunque los dedos se muevan).</summary>
+        public static Vector3 AimDirection(Vector3 head, Vector3 headForward, bool right, Vector3 knuckle)
+        {
+            Vector3 flat = new Vector3(headForward.x, 0f, headForward.z);
+            flat = flat.sqrMagnitude < 1e-6f ? Vector3.forward : flat.normalized;
+            Vector3 side = Vector3.Cross(Vector3.up, flat);
+            Vector3 shoulder = head + Vector3.down * 0.18f + side * (right ? 0.16f : -0.16f);
+            Vector3 direction = knuckle - shoulder;
+            return direction.sqrMagnitude < 1e-6f ? flat : direction.normalized;
+        }
+
+        /// <summary>
+        /// Desplazamiento de la mano desde donde empezo el pellizco, en el marco del rumbo de la cabeza: x = a los costados,
+        /// y = adelante (<paramref name="vertical"/> false) o arriba (true). Con zona muerta y magnitud maxima 1.
+        /// </summary>
+        public static Vector2 VirtualStick(Vector3 anchor, Vector3 hand, Vector3 headForward, bool vertical)
+        {
+            Vector3 flat = new Vector3(headForward.x, 0f, headForward.z);
+            flat = flat.sqrMagnitude < 1e-6f ? Vector3.forward : flat.normalized;
+            Vector3 side = Vector3.Cross(Vector3.up, flat);
+            Vector3 move = hand - anchor;
+            var raw = new Vector2(Vector3.Dot(move, side), vertical ? move.y : Vector3.Dot(move, flat));
+            float length = raw.magnitude;
+            if (length <= StickDeadZone) return Vector2.zero;
+            return raw / length * Mathf.Clamp01((length - StickDeadZone) / (StickRange - StickDeadZone));
+        }
+    }
+}

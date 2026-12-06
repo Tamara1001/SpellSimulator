@@ -2,7 +2,7 @@
 
 Sandbox de hechicería en **Unity 6** donde dibujás círculos y runas en un lienzo, una red neuronal local reconoce los glifos, un compilador los convierte en un hechizo y el mundo reacciona con físicas: el fuego quema la madera, el viento arrastra objetos y la tierra levanta muros. Funciona en PC (mouse y teclado), en el navegador (WebGL), con **multijugador en red** (cooperativo y duelo 1 contra 1) y está diseñado para **VR (Quest)**.
 
-**▶ [Jugar en el navegador (itch.io)](https://tamara1001.itch.io/spellsimulator)**
+**▶ [Jugar en el navegador (itch.io)](https://tamara1001.itch.io/glyphatelier)**
 
 > Proyecto de Tamara D'Angelo y Alejo Warner. Está **basado en [wha-spell-simulator](https://github.com/cosykid/wha-spell-simulator)** ([demo](https://wha-spell-simulator.vercel.app/)), el proyecto fan de *Witch Hat Atelier* de cosykid (Langkee Hong), licenciado bajo GPL v3. Esta versión lo lleva a **Unity 3D / VR, con mundo físico y multijugador**. Ver [`NOTICE.md`](NOTICE.md) y [Créditos](#-créditos-y-origen).
 

@@ -77,7 +77,7 @@ namespace SpellSimulator.Learning
                 "El hechizo sale por la <b>cara con tinta</b> de la hoja: dala vuelta (<b>F</b>) para apuntarlo.\n\n" +
                 "Cuanto más grande el anillo, más fuerte el hechizo.",
                 "Este libro",
-                "<b>T</b> (o <b>Menú</b> en VR) lo abre y lo cierra. Apuntá y hacé <b>clic</b>; <b>Z / X</b>, <b>flechas</b> o <b>stick der.</b> pasan páginas.\n\n" +
+                "<b>T</b> (en VR, <b>Y</b> o <b>Menú</b>, o sacalo de la cintura con el agarre) lo abre y lo cierra. Apuntá y hacé <b>clic</b>; <b>Z / X</b>, <b>flechas</b> o <b>stick der.</b> pasan páginas.\n\n" +
                 "<b>E</b> (o agarre en VR) lo mueve y otra vez lo suelta. Con <b>B</b> se fija a la vista.\n\n" +
                 "Cada glifo descubierto queda escrito en <b>Glifos</b>."),
         };
@@ -120,6 +120,7 @@ namespace SpellSimulator.Learning
                 Row("Z / X", "página anterior / siguiente") +
                 Row("Esc", "menú / grimorio a pantalla") +
                 Row("F3", "depuración") +
+                Row("Rueda / clic", "sobre un anillo de portal: lo gira") +
                 Row("Tab", "vista completa (lienzo, pared, mapa)") +
                 Row("Retroceso", "reiniciar el mundo"),
                 "Mano principal",
@@ -143,13 +144,15 @@ namespace SpellSimulator.Learning
                 Row("Q", "arroja", 44),
                 "Realidad virtual",
                 Row("Gatillo", "dibuja (mano de la herramienta)", 44) +
-                Row("Agarre", "mantener, o un toque lo deja pegado", 44) +
-                Row("Soltar", "rápido: arroja; quieto: flota", 44) +
+                Row("Agarre", "mantener o un toque (pegado); soltar rápido arroja", 44) +
+                Row("Anillo", "agarre y arrastrá: gira el portal", 44) +
+                Row("Cintura", "agarre: saca o guarda; frasco: mojá la pluma", 44) +
+                Row("Muñeca", "girala: barra y tintas; tocá una celda", 44) +
                 Row("A / X", "A: salta; X: deshace", 44) +
                 Row("B", "toque: slot (fija el grimorio si abre); arroja", 44) +
                 Row("Stick der.", "lados: gira/página; abajo: agacharse; arriba: goma", 44) +
                 Row("Clic stick", "izq. (mantener): controles; der.: menú", 44) +
-                Row("Y", "cambia la tinta; mantener: reinicia", 44)),
+                Row("Y / Menú", "grimorio; mantener Y: reinicia", 44)),
         };
 
         /// <summary>Texto de la pagina izquierda del indice de glifos.</summary>
@@ -168,7 +171,7 @@ namespace SpellSimulator.Learning
 
         /// <summary>Pagina izquierda de Portales.</summary>
         public static string PortalsIntro(int known, int total) =>
-            "Cada portal tiene una <b>identidad</b>: un sigilo y dos signos. Para viajar a uno, escribila en la <b>placa</b> de otro portal y cerrá el círculo.\n\n" +
+            "Cada portal tiene una <b>identidad</b>: un sigilo y dos signos. Para viajar a uno, girá los <b>anillos</b> de otro portal hasta que su identidad quede arriba, bajo la aguja dorada: se abren los dos por 30 segundos.\n\n" +
             "Los <b>libros de caminos</b> de la biblioteca anotan acá los destinos que explican. Es solo una guía: nada te impide probar otras combinaciones.\n\n" +
             $"<i><color={Faded}>Anotados {known} de {total}.</color></i>";
 

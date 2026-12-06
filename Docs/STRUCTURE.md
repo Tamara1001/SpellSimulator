@@ -29,8 +29,10 @@ SpellSimulator/
 │   │   │   ├── System/           #   SystemManagers, Canvas (UI), camaras, luz, EventSystem
 │   │   │   └── VFX/              #   Fire (+Fire_VFX.vfx), Air, Earth, Light, Water, FireSpell_VFX.vfx
 │   │   ├── Scenes/               #   Pradera.unity (mapa del modo Libre, build index 0) y Escena.unity (laboratorio de pruebas)
+│   │   ├── Resources/VR/         #   FBX de brazos en primera persona con el clip VR_Grip_Reference
 │   │   ├── Audio/                #   Synth/ (generado por Tools/Audio/synth_audio.py), Kenney/{RPG,Impact,Interface} (CC0, con License.txt)
 │   │   ├── Art/Generated/        #   mallas generadas por MapBuilder (terreno, pinos, rocas, torre, muebles); no editar a mano
+│   │   ├── Art/Models/WHA/       #   FBX de props de Witch Hat Atelier (baldosas, linterna de Coco + poste, pluma de Coco, varita de tinta, libro, marco y vista del Windowway, espejo y su soporte; el Brushbuddy riggeado va en Resources/WHA/); salen de Tools/Blender/wha_props.py
 │   │   ├── Scripts/              #   SpellSimulator.Runtime.asmdef
 │   │   │   ├── Learning/         #   GlyphLore, DiscoveryState, Discovery, LibraryBook, Grimoire, GrimoireButton, LearningFlow + MapStageHighlighter (etapa sugerida en el tablero), ReadBeacon (faroles y estandartes que se prenden al leer)
 │   │   │   ├── Audio/            #   AudioLibrary, AudioDirector, GameAudio, AmbientEmitter, FootstepAudio, CollisionAudio
@@ -46,10 +48,10 @@ SpellSimulator/
 │   │   │   ├── Lab/              #   Laboratorio: LabCatalog/LabVariableDef, LabParameterMath, LabCsv, LabMetricsMath, LabOverlayMath, LabSealBenchMath, LabBenchLayout, LabLensVisibility, LabGlyphIcons, LabPalette (puros); LabSealBench, LabField, LabFieldSlot, LabSketchPad (+ LabSketchPreview, puro), LabPageSet, LabPageTab, LabGlyphGrid, LabLensGate, LabBenchDisplay; LabParameters, LabDial, LabStepPlate, LabMaterializeButton, LabResetButton, LabSpawner, LabWindZone, LabMeasurements, LabSessionLog, LabCsvWriter, LabCounters, LabOverlay, InkLenses
 │   │   │   ├── Output/           #   SpellOutputController, SpellManifestation, MagicField, ElementLook, SealFrame, SealFeedback; Bodies/EarthShapes (muros, puentes, estacas), RockSpell, RockMath
 │   │   │   ├── Parsing/          #   RingDetector, StrokeGrouper, SymbolCandidate, SealParser
-│   │   │   ├── Player/           #   PlatformDetector, PlayerInputReader, PlayerMovement, PlayerLook, PlayerInteractor, ObjectMover, FocusMode, InkSupply, Haptics
+│   │   │   ├── Player/           #   PlatformDetector, PlayerInputReader, PlayerMovement, PlayerLook, PlayerInteractor, ObjectMover, FocusMode, InkSupply, Haptics, VrArmsRig (brazos VR y PC), PcArmsMath
 │   │   │   ├── Reactions/        #   ReactionModel, MaterialProfile, ReactionTable, ElementReactive, MagicWorld, BurnEffect, Shatter, WorldResetter, WaterVolume, WaterEffects, GroundSurface, GroundReactions, GroundMarks, RockRise, MarkFade
 │   │   │   ├── Recognition/      #   TensorRasterizer, GlyphClassifier, SentisGlyphClassifier, GlyphPrediction (+ClassificationMath), PoseMath
-│   │   │   └── World/            #   PhysicalTool, ToolDefinition, PhysicalCanvas, Inkwell, Respawnable, PinnedBody, SealBreaker, TrainingDummy, Stamp, FaceCamera, SealTrigger, Movable, CanvasPile, DisplayStock (exhibidores de los puestos del Archivo), BrushTier, CanvasRestocker, CanvasFactory, Inscribable, InscribedDecal, SplitSealHalf, Breakable/Indestructible, MeshCut, MeshBreaker, Flutter, KeepUpright; Map/ValleyShape
+│   │   │   └── World/            #   Companion/ (Brushbuddy: cerebro puro, cuerpo, rig y spawner), PhysicalTool, ToolDefinition, PhysicalCanvas, Inkwell, Respawnable, PinnedBody, SealBreaker, TrainingDummy, Stamp, FaceCamera, SealTrigger, Movable, CanvasPile, DisplayStock (exhibidores de los puestos del Archivo), BrushTier, CanvasRestocker, CanvasFactory, Inscribable, InscribedDecal, SplitSealHalf, Breakable/Indestructible, MeshCut, MeshBreaker, Flutter, KeepUpright, Portal/PortalDials/PortalRing (portales con anillos; ver WHA_MODELOS); Map/ValleyShape
 │   │   ├── Tests/EditMode/       #   SpellSimulator.Tests.EditMode.asmdef — Parsing, Recognition, Compiler, modelo
 │   │   └── Tests/Fixtures/       #   Sellos reales grabados (SealRecord .json) para SealFixtureTests
 │   ├── Settings/                 # URP assets (PC_RPAsset, renderers, volume profiles)

@@ -139,7 +139,7 @@ namespace SpellSimulator.EditorTools.Map
             // mirando al centro; la placa queda del lado oeste para no pisar el arenero.
             Vector3 portalLocal = t.InverseTransformPoint(new Vector3(ValleyShape.ArchivePortal.x, 0f, ValleyShape.ArchivePortal.y));
             float portalYaw = Mathf.Atan2(-portalLocal.x, -portalLocal.z) * Mathf.Rad2Deg;
-            BuildPortal(t, "archive", new Vector3(portalLocal.x, floorY, portalLocal.z), portalYaw, PortalBase.Floor, -1f, 0.95f, 0.55f, 0.52f, true);
+            BuildPortal(t, "archive", new Vector3(portalLocal.x, floorY, portalLocal.z), portalYaw, PortalBase.Floor, compact: true);
 
             // Mesa de alquimia (decorativa; sus alambiques y frascos estan en la malla estatica).
             Quaternion rareRot = t.rotation * ArcFacing(ArcRareAngle);

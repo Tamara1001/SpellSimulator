@@ -15,6 +15,56 @@ Shader "SpellSimulator/StylizedLit"
         // 0 = rim suave de siempre (pow 4); 1 = rim cel: corte nitido y solo del lado iluminado.
         _RimSharpness ("Rim Sharpness (cel)", Range(0, 1)) = 0
         _RimCut ("Rim Cut", Range(0.3, 0.95)) = 0.62
+        // Genshin: la sombra conserva (o sube) la saturacion del color en vez de agrisarse. 1 = como antes.
+        _ShadowSaturation ("Shadow Saturation", Range(0.5, 2)) = 1
+        // Suelo pintado (solo materiales con la keyword: StylizedGround del terreno). Texturas del equipo proyectadas en
+        // el mundo (el mesh no tiene UVs de textura); UV0 trae los pesos de superficie (ValleyShape.GroundWeights):
+        // x arena, y tierra, z roca, w tono del pasto. Las texturas se importan sin sRGB, como el color de vertice.
+        // Uno u otro (no los dos): Suelo = terreno con pesos en UV0; Roca = piedra en caras grises y musgo en las verdes.
+        [Toggle(_GROUND_TEX)] _GroundTex ("Painted Ground", Float) = 0
+        [Toggle(_ROCK_TEX)] _RockTexOn ("Painted Rock (rocas sueltas, estructuras)", Float) = 0
+        [Toggle(_UV_TEX)] _UvTexOn ("Painted by UV (tejas del techo: UV0.xy, UV0.z = peso)", Float) = 0
+        _UvTex ("UV texture (albedo)", 2D) = "white" {}
+        [Normal] _UvNormal ("UV texture (normal)", 2D) = "bump" {}
+        _UvNormalStrength ("UV normal strength", Range(0, 2)) = 1
+        _GrassTex ("Grass (albedo)", 2D) = "white" {}
+        _SandTex ("Sand (albedo)", 2D) = "white" {}
+        _DirtTex ("Dirt (albedo)", 2D) = "white" {}
+        _Earth2Tex ("Earth 2 (albedo, magenta en la mascara)", 2D) = "white" {}
+        _RockTex ("Rock (albedo)", 2D) = "white" {}
+        [Normal] _RockNormal ("Rock (normal)", 2D) = "bump" {}
+        _GroundTiles ("Tile size m (grass, sand, dirt, rock)", Vector) = (4, 4, 3, 6)
+        // Mascara pintada por el equipo (tex_ground_splat): 1 = la usa en vez de los pesos calculados.
+        [Toggle] _UseSplat ("Use painted splat", Float) = 0
+        _SplatTex ("Painted splat (R sand, G dirt, B rock, magenta earth 2, black grass)", 2D) = "black" {}
+        _SplatRect ("Splat rect (minX, minZ, 1/sizeX, 1/sizeZ)", Vector) = (-104, -104, 0.0048077, 0.0048077)
+        _RockNormalStrength ("Rock normal strength", Range(0, 2)) = 1
+        _GrassTone ("Grass tone variation", Range(0, 0.5)) = 0.18
+        _BumpDetail ("Normal map shading (sin bandas)", Range(0, 2)) = 0.9
+        // Quemado progresivo (FISICAS_PLAN F1): ElementReactive los pone por MaterialPropertyBlock. _BurnParams.x = avance
+        // 0-1 del frente (0 = apagado, sin costo), .y = distancia maxima del origen al punto mas lejano (m), .z = ruido.
+        _BurnOrigin ("Burn origin (world)", Vector) = (0, 0, 0, 0)
+        _BurnParams ("Burn (progress, maxDist, noise)", Vector) = (0, 1, 0.25, 0)
+        _CharColor ("Char color", Color) = (0.07, 0.055, 0.05, 1)
+        _EmberColor ("Ember color", Color) = (1, 0.45, 0.1, 1)
+        // Detalle triplanar elegido por el id guardado en el alfa del color de vertice (DetailClassifier).
+        [Toggle(_DETAIL_TRIPLANAR)] _DetailOn ("Detail triplanar (id en alfa del vertice)", Float) = 0
+        _DetailWood ("Detail Wood", 2D) = "white" {}
+        _DetailPlaster ("Detail Plaster", 2D) = "white" {}
+        _DetailStone ("Detail Stone", 2D) = "white" {}
+        _DetailCloth ("Detail Cloth", 2D) = "white" {}
+        _DetailMetal ("Detail Metal", 2D) = "white" {}
+        _DetailPaper ("Detail Paper", 2D) = "white" {}
+        _DetailPlanks ("Detail Planks", 2D) = "white" {}
+        _DetailCobble ("Detail Cobble", 2D) = "white" {}
+        _DetailScaleA ("Tile m (wood, plaster, stone, cloth)", Vector) = (1.6, 4, 3, 1.2)
+        _DetailScaleB ("Tile m (metal, paper, planks, cobble)", Vector) = (1, 0.8, 2.4, 2.5)
+        _DetailStrength ("Detail strength", Range(0, 1)) = 0.85
+        _DetailFade ("Detail fade start/end m, min strength", Vector) = (8, 35, 0.35, 0)
+        // Contorno de tinta (casco invertido, pass InkOutline). Normal suavizada en tangent.xyz con tangent.w = +-2 (LowPolyMesh).
+        _OutlineColor ("Ink color", Color) = (0.118, 0.141, 0.2, 1)
+        _OutlineWidth ("Ink width (px a 1080p)", Range(0, 4)) = 1.6
+        _OutlineFadeDist ("Ink fade start/end m", Vector) = (12, 40, 0, 0)
     }
     SubShader
     {
@@ -30,7 +80,30 @@ Shader "SpellSimulator/StylizedLit"
             float _RimStrength;
             float _RimSharpness;
             float _RimCut;
+            float _ShadowSaturation;
+            float4 _GroundTiles;
+            float _UseSplat;
+            float4 _SplatRect;
+            float _RockNormalStrength;
+            float _GrassTone;
+            float _UvNormalStrength;
+            float _BumpDetail;
+            float4 _BurnOrigin;
+            float4 _BurnParams;
+            half4 _CharColor;
+            half4 _EmberColor;
+            float _DetailOn;
+            float4 _DetailScaleA;
+            float4 _DetailScaleB;
+            float _DetailStrength;
+            float4 _DetailFade;
+            half4 _OutlineColor;
+            float _OutlineWidth;
+            float4 _OutlineFadeDist;
         CBUFFER_END
+
+        // Global de calidad (GraphicsQualityApplier.SetInkOutline): 0 = contorno prendido, 1 = apagado.
+        float _InkOutlineOff;
 
         // Normales de cara a _CameraNormalsTexture (contorno por aristas de OutlineRendererFeature).
         struct NormalsAttributes
@@ -87,12 +160,217 @@ Shader "SpellSimulator/StylizedLit"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
             #include "BurntGround.hlsl"
+            #pragma shader_feature_local _ _GROUND_TEX _ROCK_TEX _UV_TEX
+            #pragma shader_feature_local_fragment _ _DETAIL_TRIPLANAR
+
+            #if defined(_DETAIL_TRIPLANAR)
+            TEXTURE2D(_DetailWood); SAMPLER(sampler_DetailWood);
+            TEXTURE2D(_DetailPlaster); SAMPLER(sampler_DetailPlaster);
+            TEXTURE2D(_DetailStone); SAMPLER(sampler_DetailStone);
+            TEXTURE2D(_DetailCloth); SAMPLER(sampler_DetailCloth);
+            TEXTURE2D(_DetailMetal); SAMPLER(sampler_DetailMetal);
+            TEXTURE2D(_DetailPaper); SAMPLER(sampler_DetailPaper);
+            TEXTURE2D(_DetailPlanks); SAMPLER(sampler_DetailPlanks);
+            TEXTURE2D(_DetailCobble); SAMPLER(sampler_DetailCobble);
+
+            // Muestra triplanar del mapa de detalle (canal r): en movil toma solo el eje dominante (1 muestra).
+            half DetailSample(TEXTURE2D_PARAM(tex, smp), float3 positionWS, float3 n, float tile)
+            {
+                float3 p = positionWS / max(tile, 1e-4);
+                float3 an = abs(n);
+                #if defined(SHADER_API_MOBILE)
+                if (an.y >= an.x && an.y >= an.z) return SAMPLE_TEXTURE2D(tex, smp, p.xz).r;
+                if (an.x >= an.z) return SAMPLE_TEXTURE2D(tex, smp, p.zy).r;
+                return SAMPLE_TEXTURE2D(tex, smp, p.xy).r;
+                #else
+                float3 w = pow(an, 4);
+                w /= max(w.x + w.y + w.z, 1e-5);
+                return SAMPLE_TEXTURE2D(tex, smp, p.zy).r * w.x
+                     + SAMPLE_TEXTURE2D(tex, smp, p.xz).r * w.y
+                     + SAMPLE_TEXTURE2D(tex, smp, p.xy).r * w.z;
+                #endif
+            }
+
+            // Si la malla trae UV2 de detalle (DetailGrain: x = a lo ancho, y = a lo largo de la veta, z = 1) se usa eso: la veta
+            // sigue a la pieza y no a los ejes del mundo. Las texturas tienen la veta a lo largo de v.
+            #define DETAIL_SAMPLE(T, tile) (duv.z > 0.5                 ? SAMPLE_TEXTURE2D(T, sampler##T, duv.xy / max(tile, 1e-4)).r                 : DetailSample(TEXTURE2D_ARGS(T, sampler##T), positionWS, n, tile))
+
+            // Aplica la textura de detalle segun el id (0..15) guardado en el alfa del vertice; 1..8 muestrean y el resto no modifica el albedo.
+            void ApplyDetail(float3 positionWS, float3 n, float4 duv, half alpha, inout half3 albedo)
+            {
+                int id = clamp((int)floor(alpha * 16.0), 0, 15);
+                half d = 1.0;
+                [branch]
+                if (id == 1) d = DETAIL_SAMPLE(_DetailWood, _DetailScaleA.x);
+                else if (id == 2) d = DETAIL_SAMPLE(_DetailPlaster, _DetailScaleA.y);
+                else if (id == 3) d = DETAIL_SAMPLE(_DetailStone, _DetailScaleA.z);
+                else if (id == 4) d = DETAIL_SAMPLE(_DetailCloth, _DetailScaleA.w);
+                else if (id == 5) d = DETAIL_SAMPLE(_DetailMetal, _DetailScaleB.x);
+                else if (id == 6) d = DETAIL_SAMPLE(_DetailPaper, _DetailScaleB.y);
+                else if (id == 7)
+                {
+                    // Sin UV2, en pisos horizontales los tablones proyectan solo desde arriba (p.xz) para mantener el patron uniforme.
+                    if (duv.z <= 0.5 && abs(n.y) > 0.7)
+                        d = SAMPLE_TEXTURE2D(_DetailPlanks, sampler_DetailPlanks, positionWS.xz / max(_DetailScaleB.z, 1e-4)).r;
+                    else
+                        d = DETAIL_SAMPLE(_DetailPlanks, _DetailScaleB.z);
+                }
+                else if (id == 8) d = DETAIL_SAMPLE(_DetailCobble, _DetailScaleB.w);
+                else return;
+
+                float dist = distance(positionWS, _WorldSpaceCameraPos);
+                float k = lerp(1.0, _DetailFade.z, smoothstep(_DetailFade.x, _DetailFade.y, dist));
+                albedo *= lerp(1.0, d, _DetailStrength * k);
+            }
+            #endif
+
+            #if defined(_GROUND_TEX) || defined(_ROCK_TEX)
+            TEXTURE2D(_GrassTex); SAMPLER(sampler_GrassTex);
+            TEXTURE2D(_RockTex); SAMPLER(sampler_RockTex);
+            TEXTURE2D(_RockNormal); SAMPLER(sampler_RockNormal);
+
+            // Roca triplanar (la roca vive en pendientes y caras de todos lados) con su mapa de normales (whiteout): la luz
+            // marca las grietas. weight mezcla la normal de la cara con la de la textura.
+            half3 RockTriplanar(float3 positionWS, inout float3 n, half weight)
+            {
+                float3 w = pow(abs(n), 4);
+                w /= (w.x + w.y + w.z);
+                float3 p = positionWS / _GroundTiles.w;
+                half3 rock = SAMPLE_TEXTURE2D(_RockTex, sampler_RockTex, p.zy).rgb * w.x
+                           + SAMPLE_TEXTURE2D(_RockTex, sampler_RockTex, p.xz).rgb * w.y
+                           + SAMPLE_TEXTURE2D(_RockTex, sampler_RockTex, p.xy).rgb * w.z;
+                half3 tx = UnpackNormalScale(SAMPLE_TEXTURE2D(_RockNormal, sampler_RockNormal, p.zy), _RockNormalStrength);
+                half3 ty = UnpackNormalScale(SAMPLE_TEXTURE2D(_RockNormal, sampler_RockNormal, p.xz), _RockNormalStrength);
+                half3 tz = UnpackNormalScale(SAMPLE_TEXTURE2D(_RockNormal, sampler_RockNormal, p.xy), _RockNormalStrength);
+                tx = half3(tx.xy + n.zy, abs(tx.z) * n.x);
+                ty = half3(ty.xy + n.xz, abs(ty.z) * n.y);
+                tz = half3(tz.xy + n.xy, abs(tz.z) * n.z);
+                float3 bumped = normalize(tx.zyx * w.x + ty.xzy * w.y + tz.xyz * w.z);
+                n = normalize(lerp(n, bumped, weight));
+                return rock;
+            }
+            #endif
+
+            #if defined(_ROCK_TEX)
+            // Rocas y estructuras de piedra (StylizedRock): las caras grises (poca saturacion) toman la piedra conservando
+            // el brillo de su color de vertice; las verdes (musgo) toman el pasto; el resto (madera, tela) queda igual.
+            static const half kStoneVertexLum = 0.55;   // gris de piedra de MapBuilder.RockMesh (0.58, 0.55, 0.52)
+            void PaintedRock(float3 positionWS, inout float3 n, half3 c, inout half3 albedo)
+            {
+                const half3 lum = half3(0.299, 0.587, 0.114);
+                half sat = max(c.r, max(c.g, c.b)) - min(c.r, min(c.g, c.b));
+                half stoneW = 1 - smoothstep(0.12, 0.22, sat);
+                half mossW = smoothstep(0.1, 0.2, c.g - max(c.r, c.b));
+                [branch]
+                if (mossW > 0.01)
+                {
+                    half3 moss = SAMPLE_TEXTURE2D(_GrassTex, sampler_GrassTex, positionWS.xz / _GroundTiles.x).rgb;
+                    albedo = lerp(albedo, moss, mossW);
+                }
+                [branch]
+                if (stoneW > 0.01)
+                {
+                    half3 rock = RockTriplanar(positionWS, n, stoneW) * (dot(c, lum) / kStoneVertexLum);
+                    albedo = lerp(albedo, rock, stoneW);
+                }
+            }
+            #endif
+
+            #if defined(_UV_TEX)
+            TEXTURE2D(_UvTex); SAMPLER(sampler_UvTex);
+            TEXTURE2D(_UvNormal); SAMPLER(sampler_UvNormal);
+
+            // Textura por UV (tejas del techo: UV redonda que arma TowerBuilder). uv.z es el peso: 0 deja el color de vertice
+            // (aro dorado, aguja, bandera). El mapa de normales usa una base tangente sacada de las derivadas en pantalla, asi
+            // funciona aunque la malla este en batching estatico (sin tangentes ni matriz de objeto).
+            void PaintedUV(float3 positionWS, inout float3 n, float4 uv, inout half3 albedo)
+            {
+                half w = saturate(uv.z);
+                float2 st = uv.xy;
+                // Las derivadas se calculan siempre (fuera de cualquier rama) para que sean validas en todo el quad.
+                float3 dp1 = ddx(positionWS), dp2 = ddy(positionWS);
+                float2 duv1 = ddx(st), duv2 = ddy(st);
+                half3 tex = SAMPLE_TEXTURE2D(_UvTex, sampler_UvTex, st).rgb;
+                half3 tn = UnpackNormalScale(SAMPLE_TEXTURE2D(_UvNormal, sampler_UvNormal, st), _UvNormalStrength);
+                albedo = lerp(albedo, tex, w);
+                float3 dp2perp = cross(dp2, n), dp1perp = cross(n, dp1);
+                float3 t = dp2perp * duv1.x + dp1perp * duv2.x;
+                float3 b = dp2perp * duv1.y + dp1perp * duv2.y;
+                float invMax = rsqrt(max(max(dot(t, t), dot(b, b)), 1e-12));
+                float3 bumped = normalize(t * invMax * tn.x + b * invMax * tn.y + n * tn.z);
+                n = normalize(lerp(n, bumped, w));
+            }
+            #endif
+
+            #if defined(_GROUND_TEX)
+            TEXTURE2D(_SandTex); SAMPLER(sampler_SandTex);
+            TEXTURE2D(_DirtTex); SAMPLER(sampler_DirtTex);
+            TEXTURE2D(_SplatTex); SAMPLER(sampler_SplatTex);
+            TEXTURE2D(_Earth2Tex); SAMPLER(sampler_Earth2Tex);
+
+            // Pasto, arena y tierra son suelo casi plano: una sola proyeccion desde arriba (1 muestra cada una).
+            void PaintedGround(float3 positionWS, inout float3 n, float4 s, out half3 albedo)
+            {
+                float2 top = positionWS.xz;
+                // Mascara pintada a mano vista desde arriba (R arena, G tierra, B roca, magenta = R y B juntos: tierra 2,
+                // negro pasto): reemplaza los pesos calculados del UV0 (el tono del pasto, s.w, se conserva).
+                half earth2 = 0;
+                [branch]
+                if (_UseSplat > 0.5)
+                {
+                    half3 painted = SAMPLE_TEXTURE2D(_SplatTex, sampler_SplatTex, (top - _SplatRect.xy) * _SplatRect.zw).rgb;
+                    earth2 = min(painted.r, painted.b);
+                    painted.rb -= earth2;
+                    half total = painted.r + painted.g + painted.b + earth2;
+                    half norm = 1.0 / max(1.0, total);
+                    painted *= norm;
+                    earth2 *= norm;
+                    s.xyz = painted;
+                }
+                half3 grass = SAMPLE_TEXTURE2D(_GrassTex, sampler_GrassTex, top / _GroundTiles.x).rgb;
+                grass *= 1 + (s.w - 0.5) * 2 * _GrassTone;   // manchas claras/oscuras del pasto (rompe la repeticion)
+                half3 sand = SAMPLE_TEXTURE2D(_SandTex, sampler_SandTex, top / _GroundTiles.y).rgb;
+                half3 dirt = SAMPLE_TEXTURE2D(_DirtTex, sampler_DirtTex, top / _GroundTiles.z).rgb;
+                half grassW = saturate(1 - s.x - s.y - s.z - earth2);
+                albedo = grass * grassW + sand * s.x + dirt * s.y;
+                [branch]
+                if (earth2 > 0.01)
+                    albedo += SAMPLE_TEXTURE2D(_Earth2Tex, sampler_Earth2Tex, top / _GroundTiles.z).rgb * earth2;
+
+                [branch]
+                if (s.z > 0.01)
+                    albedo += RockTriplanar(positionWS, n, s.z) * s.z;
+            }
+            #endif
+
+            // Quemado que avanza desde el punto de impacto: carbon adentro del frente, borde de brasas que brilla. El borde
+            // es irregular (hash del mundo) para que no sea un circulo perfecto. Devuelve la emision.
+            half3 ApplyBurnFront(float3 positionWS, inout half3 albedo)
+            {
+                float maxDist = max(_BurnParams.y, 0.05);
+                float jitter = frac(sin(dot(floor(positionWS * 9.0), float3(12.9898, 78.233, 37.719))) * 43758.5453);
+                float d = distance(positionWS, _BurnOrigin.xyz) + (jitter - 0.5) * _BurnParams.z * maxDist;
+                float front = _BurnParams.x * maxDist * 1.15;
+                float band = 0.16 * maxDist;
+                float charW = 1.0 - smoothstep(front - band, front, d);
+                float ember = smoothstep(front - band * 1.2, front - band * 0.4, d) * (1.0 - smoothstep(front - band * 0.4, front + band * 0.2, d));
+                // Al terminar (avance cerca de 1) las brasas se apagan: queda ceniza.
+                float fade = 1.0 - smoothstep(0.85, 1.0, _BurnParams.x);
+                half lum = dot(albedo, half3(0.299, 0.587, 0.114));
+                half3 charred = lerp(_CharColor.rgb, half3(lum, lum, lum) * 0.25 + _CharColor.rgb, 0.4);
+                albedo = lerp(albedo, charred, saturate(charW) * 0.93);
+                return _EmberColor.rgb * ember * fade * 1.6;
+            }
 
             struct Attributes
             {
                 float4 positionOS : POSITION;
                 float3 normalOS : NORMAL;
                 float4 color : COLOR;
+                #if defined(_GROUND_TEX) || defined(_UV_TEX)
+                float4 surface : TEXCOORD0;
+                #endif
+                float4 detailUV : TEXCOORD2;
                 UNITY_VERTEX_INPUT_INSTANCE_ID
             };
 
@@ -103,6 +381,10 @@ Shader "SpellSimulator/StylizedLit"
                 float3 normalWS : TEXCOORD1;
                 float4 color : COLOR;
                 float fog : TEXCOORD2;
+                #if defined(_GROUND_TEX) || defined(_UV_TEX)
+                float4 surface : TEXCOORD3;
+                #endif
+                float4 detailUV : TEXCOORD4;
                 UNITY_VERTEX_INPUT_INSTANCE_ID
                 UNITY_VERTEX_OUTPUT_STEREO
             };
@@ -119,6 +401,10 @@ Shader "SpellSimulator/StylizedLit"
                 output.normalWS = TransformObjectToWorldNormal(input.normalOS);
                 output.color = input.color * _BaseColor;
                 output.fog = ComputeFogFactor(pos.positionCS.z);
+                #if defined(_GROUND_TEX) || defined(_UV_TEX)
+                output.surface = input.surface;
+                #endif
+                output.detailUV = input.detailUV;
                 return output;
             }
 
@@ -126,23 +412,42 @@ Shader "SpellSimulator/StylizedLit"
             {
                 UNITY_SETUP_INSTANCE_ID(input);
                 float3 n = normalize(input.normalWS);
+                float3 faceN = n;
+                half3 albedo = input.color.rgb;
+                #if defined(_DETAIL_TRIPLANAR)
+                ApplyDetail(input.positionWS, n, input.detailUV, input.color.a, albedo);
+                #endif
+                #if defined(_GROUND_TEX)
+                PaintedGround(input.positionWS, n, input.surface, albedo);
+                #elif defined(_UV_TEX)
+                PaintedUV(input.positionWS, n, input.surface, albedo);
+                #elif defined(_ROCK_TEX)
+                PaintedRock(input.positionWS, n, albedo, albedo);
+                #endif
+                half3 burnGlow = 0;
+                [branch]
+                if (_BurnParams.x > 0.001) burnGlow = ApplyBurnFront(input.positionWS, albedo);
                 float4 shadowCoord = TransformWorldToShadowCoord(input.positionWS);
                 Light light = GetMainLight(shadowCoord);
 
-                // Luz en bandas suaves (look pintado), multiplicada por la sombra.
-                float ndl = saturate(dot(n, light.direction));
+                // Luz en bandas suaves (look pintado), multiplicada por la sombra. Las bandas salen de la cara; el relieve
+                // del mapa de normales suma aparte y sin cuantizar (si no, las grietas chicas nunca cruzan una banda y se
+                // pierden). Sin mapa de normales n == faceN y el termino es 0.
+                float ndl = saturate(dot(faceN, light.direction));
                 float x = ndl * _Bands;
                 float band = floor(x) + smoothstep(0.5 - _Softness, 0.5 + _Softness, frac(x));
-                float lit = (band / _Bands) * light.shadowAttenuation;
+                float bump = (dot(n, light.direction) - dot(faceN, light.direction)) * _BumpDetail;
+                float lit = saturate(band / _Bands + bump) * light.shadowAttenuation;
 
                 // Ambiente: cielo arriba, suelo abajo (SH de URP).
                 half3 ambient = SampleSH(n);
-                half3 albedo = input.color.rgb;
                 half3 emission = 0;
                 #if defined(_GRASS_BURN)
                 emission = ApplyBurntGround(input.positionWS, n, albedo);
                 #endif
                 half3 shade = albedo * ambient * _ShadowTint.rgb;
+                half shadeLum = dot(shade, half3(0.299, 0.587, 0.114));
+                shade = max(0, lerp(shadeLum.xxx, shade, _ShadowSaturation));
                 half3 col = lerp(shade, albedo * light.color, saturate(lit));
 
                 // Luces adicionales (velas, faroles, magia): difusas, sin bandas.
@@ -164,7 +469,7 @@ Shader "SpellSimulator/StylizedLit"
                 float softRim = pow(fresnel, 4);
                 float celRim = smoothstep(_RimCut - 0.03, _RimCut + 0.03, fresnel) * (0.25 + 0.75 * saturate(lit));
                 float rim = lerp(softRim, celRim, _RimSharpness) * _RimStrength;
-                col += rim * light.color + emission;
+                col += rim * light.color + emission + burnGlow;
 
                 col = MixFog(col, input.fog);
                 return half4(col, 1);
@@ -200,6 +505,67 @@ Shader "SpellSimulator/StylizedLit"
             #pragma fragment NormalsFrag
             #pragma multi_compile_instancing
             #pragma multi_compile_fragment _ _GBUFFER_NORMALS_OCT
+            ENDHLSL
+        }
+
+        // Contorno de tinta estilo Witch Hat Atelier: casco invertido extruido en pantalla (ancho en px, constante con la
+        // distancia) que se desvanece lejos. Extruye por la normal suavizada (tangent, ver LowPolyMesh) para no abrir grietas
+        // en las aristas de las mallas de normales planas.
+        Pass
+        {
+            Name "InkOutline"
+            Tags { "LightMode" = "SRPDefaultUnlit" }
+            Cull Front
+            ZWrite On
+            ZTest LEqual
+            HLSLPROGRAM
+            #pragma vertex InkVert
+            #pragma fragment InkFrag
+            #pragma multi_compile_instancing
+            #pragma multi_compile_fog
+
+            struct InkAttributes
+            {
+                float4 positionOS : POSITION;
+                float3 normalOS : NORMAL;
+                float4 tangentOS : TANGENT;
+                UNITY_VERTEX_INPUT_INSTANCE_ID
+            };
+
+            struct InkVaryings
+            {
+                float4 positionCS : SV_POSITION;
+                float fog : TEXCOORD0;
+                UNITY_VERTEX_OUTPUT_STEREO
+            };
+
+            InkVaryings InkVert(InkAttributes input)
+            {
+                InkVaryings output;
+                UNITY_SETUP_INSTANCE_ID(input);
+                UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(output);
+                float3 positionWS = TransformObjectToWorld(input.positionOS.xyz);
+                float4 positionCS = TransformWorldToHClip(positionWS);
+                // Solo las mallas de LowPolyMesh marcan tangent.w = +-2; el resto extruye por la normal plana.
+                bool smooth = abs(abs(input.tangentOS.w) - 2.0) < 0.5;
+                float3 n = smooth ? input.tangentOS.xyz : input.normalOS;
+                float3 nCS = mul((float3x3)UNITY_MATRIX_VP, TransformObjectToWorldDir(n));
+                float fade = 1.0 - smoothstep(_OutlineFadeDist.x, _OutlineFadeDist.y, distance(positionWS, GetCameraPositionWS()));
+                float width = _OutlineWidth * (_ScreenParams.y / 1080.0) * fade * (1.0 - _InkOutlineOff);
+                float2 dir = nCS.xy;
+                // Sin linea el casco queda pegado a la malla (sus caras traseras quedan detras de las delanteras). No se "colapsa"
+                // el vertice: un triangulo con vertices colapsados y otros no se estira sobre toda la pantalla.
+                if (width > 0.0 && dot(dir, dir) > 1e-10)
+                    positionCS.xy += normalize(dir) * width * positionCS.w * (2.0 / _ScreenParams.y);
+                output.positionCS = positionCS;
+                output.fog = ComputeFogFactor(positionCS.z);
+                return output;
+            }
+
+            half4 InkFrag(InkVaryings input) : SV_Target
+            {
+                return half4(MixFog(_OutlineColor.rgb, input.fog), 1);
+            }
             ENDHLSL
         }
     }

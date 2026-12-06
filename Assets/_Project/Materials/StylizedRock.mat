@@ -1,0 +1,133 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: StylizedRock
+  m_Shader: {fileID: 4800000, guid: 97cf65bdbf6b83741b425a0103f6f0f7, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords:
+  - _ROCK_TEX
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 1
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _DetailCloth:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _DetailCobble:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _DetailMetal:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _DetailPaper:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _DetailPlanks:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _DetailPlaster:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _DetailStone:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _DetailWood:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _DirtTex:
+        m_Texture: {fileID: 2800000, guid: f1e6e61773f44b141b0e78350659e965, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _Earth2Tex:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _GrassTex:
+        m_Texture: {fileID: 2800000, guid: 83072c22c47febf4d8929b8b7ff52680, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _RockNormal:
+        m_Texture: {fileID: 2800000, guid: bcd15802ecb2dc5438f188e71b864b54, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _RockTex:
+        m_Texture: {fileID: 2800000, guid: 391d641010165fe46a9daa6b99dc7d34, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _SandTex:
+        m_Texture: {fileID: 2800000, guid: a374b0bbc06fc9646bc045799cd927e7, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _SplatTex:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _UvNormal:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _UvTex:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _Bands: 2
+    - _BumpDetail: 0.9
+    - _DetailOn: 0
+    - _DetailStrength: 0.85
+    - _GrassTone: 0.18
+    - _GroundTex: 0
+    - _GroundTileSize: 4
+    - _OutlineWidth: 1.6
+    - _RimCut: 0.66
+    - _RimSharpness: 1
+    - _RimStrength: 0.28
+    - _RockGrain: 0.6
+    - _RockNormalStrength: 0.7
+    - _RockTexOn: 1
+    - _ShadowSaturation: 1.2
+    - _Softness: 0.06
+    - _UseSplat: 0
+    - _UvNormalStrength: 1
+    - _UvTexOn: 0
+    m_Colors:
+    - _BaseColor: {r: 1, g: 1, b: 1, a: 1}
+    - _BurnOrigin: {r: 0, g: 0, b: 0, a: 0}
+    - _BurnParams: {r: 0, g: 1, b: 0.25, a: 0}
+    - _CharColor: {r: 0.06999998, g: 0.054999977, b: 0.049999982, a: 1}
+    - _DetailFade: {r: 8, g: 35, b: 0.35, a: 0}
+    - _DetailScaleA: {r: 0.6, g: 2, b: 1.6, a: 0.5}
+    - _DetailScaleB: {r: 0.4, g: 0.3, b: 1, a: 1}
+    - _DirtRef: {r: 0.72, g: 0.62, b: 0.48, a: 0}
+    - _EmberColor: {r: 1, g: 0.45, b: 0.09999997, a: 1}
+    - _GrassRef: {r: 0.3, g: 0.55, b: 0.22, a: 0}
+    - _GroundTiles: {r: 4, g: 4, b: 3, a: 2}
+    - _OutlineColor: {r: 0.11799998, g: 0.14099997, b: 0.19999996, a: 1}
+    - _OutlineFadeDist: {r: 12, g: 40, b: 0, a: 0}
+    - _ShadowTint: {r: 0.86, g: 0.86, b: 0.97, a: 1}
+    - _SplatRect: {r: -104, g: -104, b: 0.0048077, a: 0.0048077}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1

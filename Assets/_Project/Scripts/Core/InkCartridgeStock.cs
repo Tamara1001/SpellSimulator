@@ -149,6 +149,20 @@ namespace SpellSimulator.Core
             return true;
         }
 
+        /// <summary>
+        /// Elige directamente la clase activa (VR: frasco del cinturon o celda de tinta de la muñeca). False si no hay cartuchos de
+        /// esa clase. Solo emite <see cref="Changed"/> si cambio.
+        /// </summary>
+        public bool SetActive(InkKind kind)
+        {
+            int k = (int)kind;
+            if (k < 0 || k >= KindCount || slots[k].uses.Count == 0) return false;
+            if (activeKind == k) return true;
+            activeKind = k;
+            Changed?.Invoke();
+            return true;
+        }
+
         private bool MoveToNextWithCartridges()
         {
             for (int step = 1; step < KindCount; step++)

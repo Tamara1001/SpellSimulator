@@ -8,6 +8,7 @@
         "UnityEngine.UI",
         "Unity.XR.Management",
         "Unity.XR.CoreUtils",
+        "Unity.XR.Hands",
         "Unity.RenderPipelines.Universal.Runtime",
         "Unity.RenderPipelines.Core.Runtime",
         "Unity.Netcode.Runtime",

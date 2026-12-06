@@ -15,6 +15,10 @@ namespace SpellSimulator.Reactions
         public static readonly List<ElementReactive> All = new List<ElementReactive>();
 
         private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
+        private static readonly int BurnOriginId = Shader.PropertyToID("_BurnOrigin");
+        private static readonly int BurnParamsId = Shader.PropertyToID("_BurnParams");
+        private static readonly int EmberColorId = Shader.PropertyToID("_EmberColor");
+        private static readonly int CharColorId = Shader.PropertyToID("_CharColor");
 
         [SerializeField] private MaterialProfile profile;
         [SerializeField, Tooltip("Pintar carbonizado/mojado en el renderer. Apagarlo si otro componente maneja el color (ej. SealFeedback en el papel).")]
@@ -40,6 +44,24 @@ namespace SpellSimulator.Reactions
         }
         public Bounds WorldBounds => rend != null ? rend.bounds : new Bounds(transform.position, Vector3.one * 0.5f);
 
+        /// <summary>Time.time antes del cual no vuelve a soltar hojas (viento sobre un arbol).</summary>
+        public float NextLeafShed { get; set; }
+
+        private Vector3 burnOrigin;
+        private bool hasBurnOrigin;
+        private bool shaderBurn;
+
+        /// <summary>
+        /// Anota de donde viene el calor (hechizo o vecino que arde) mientras todavia no empezo a quemarse: el quemado
+        /// progresivo avanza desde el punto del objeto mas cercano a esa fuente.
+        /// </summary>
+        public void NoteHeatSource(Vector3 from)
+        {
+            if (state.Burning || state.BurnProgress > 0.01f) return;
+            burnOrigin = WorldBounds.ClosestPoint(from);
+            hasBurnOrigin = true;
+        }
+
         private Exposure pending;
         private Renderer rend;
         private MaterialPropertyBlock block;
@@ -54,6 +76,7 @@ namespace SpellSimulator.Reactions
             block = new MaterialPropertyBlock();
             if (rend != null && rend.sharedMaterial != null && rend.sharedMaterial.HasProperty(BaseColorId))
                 baseColor = rend.sharedMaterial.GetColor(BaseColorId);
+            shaderBurn = rend != null && rend.sharedMaterial != null && rend.sharedMaterial.HasProperty(BurnParamsId);
             All.Add(this);
         }
 
@@ -87,13 +110,16 @@ namespace SpellSimulator.Reactions
         public Color Tint(Color color)
         {
             if (profile == null) return color;
-            color = Color.Lerp(color, profile.charColor, state.BurnProgress * 0.9f);
+            // Con quemado progresivo el carbon lo pinta el shader (desde el punto de impacto), no el tinte uniforme.
+            if (!UsesShaderBurn) color = Color.Lerp(color, profile.charColor, state.BurnProgress * 0.9f);
             Color wet = color * (1f - profile.wetDarkening);
             wet.a = color.a;
             return Color.Lerp(color, wet, state.Wetness);
         }
 
-        /// <summary>Vuelve a su estado inicial (reinicio del mundo).</summary>
+        /// <summary>True si el carbon avanza en el shader (el material lo soporta y el perfil lo pide).</summary>
+        private bool UsesShaderBurn => shaderBurn && profile != null && profile.progressiveBurn;
+
         /// <summary>Red: un cliente recibe del anfitrion el estado del objeto (no lo simula por su cuenta).</summary>
         public void NetApply(ReactiveState next, bool isCrystallized)
         {
@@ -103,10 +129,12 @@ namespace SpellSimulator.Reactions
             RefreshLook();
         }
 
+        /// <summary>Vuelve a su estado inicial (reinicio del mundo).</summary>
         public void ResetState()
         {
             state = ReactiveState.Fresh;
             pending = default;
+            hasBurnOrigin = false;
             gameObject.SetActive(true);
             SetFlames(null, false);
             RefreshLook();
@@ -126,6 +154,19 @@ namespace SpellSimulator.Reactions
             if (!tintRenderer || rend == null || crystallized) return;
             rend.GetPropertyBlock(block);
             block.SetColor(BaseColorId, Tint(baseColor));
+            if (UsesShaderBurn)
+            {
+                float front = ElementPhysicsMath.BurnFront(state.BurnProgress);
+                if (front > 0f)
+                {
+                    if (!hasBurnOrigin) { burnOrigin = WorldBounds.center; hasBurnOrigin = true; }
+                    block.SetVector(BurnOriginId, new Vector4(burnOrigin.x, burnOrigin.y, burnOrigin.z, 0f));
+                    block.SetVector(BurnParamsId, new Vector4(front, ElementPhysicsMath.BurnReach(burnOrigin, WorldBounds), 0.25f, 0f));
+                    block.SetColor(EmberColorId, profile.emberColor);
+                    block.SetColor(CharColorId, profile.charColor);
+                }
+                else block.SetVector(BurnParamsId, Vector4.zero);
+            }
             rend.SetPropertyBlock(block);
         }
 

@@ -12,6 +12,11 @@
 TEXTURE2D(_GrassBurnTex);
 SAMPLER(sampler_GrassBurnTex);
 float4 _GrassBurnParams;
+// Grietas pintadas de la ceniza ardiente (tileable, blanco sobre negro). _BurnCracksOn = 0: grietas procedurales.
+TEXTURE2D(_BurnCracksTex);
+SAMPLER(sampler_BurnCracksTex);
+float _BurnCracksOn;
+static const float kBurnCracksTiling = 0.42; // repeticiones por metro (una cada ~2,4 m)
 
 // Umbrales de inclinacion para atenuar la proyeccion planar en paredes verticales (VFX-03).
 // abs(normalWS.y): 1 en suelos horizontales, 0 en paredes verticales puras.
@@ -74,8 +79,19 @@ half3 ApplyBurntGround(float3 positionWS, float3 normalWS, inout half3 albedo)
     float ridge = 1.0 - abs(BurntNoise(xz * 2.6 + 9.0) * 2.0 - 1.0);
     float flicker = BurntNoise(xz * 1.3 + _Time.y * 0.7);
     float cracks = smoothstep(0.955, 0.985, ridge) * smoothstep(0.5, 0.8, flicker);
+    half3 emberColor = half3(1.0, 0.3, 0.05);
+    if (_BurnCracksOn > 0.5)
+    {
+        // Arte: la ceniza recien quemada brilla por las grietas pintadas y se apaga con el calor (burn.g). El parpadeo
+        // lento va encendiendo tramos; lo mas grueso de la grieta tira a amarillo.
+        float paint = SAMPLE_TEXTURE2D(_BurnCracksTex, sampler_BurnCracksTex, xz * kBurnCracksTiling + (n - 0.5) * 0.08).r;
+        cracks = smoothstep(0.3, 0.75, paint) * lerp(0.55, 1.0, smoothstep(0.3, 0.8, flicker));
+        emberColor = lerp(half3(1.0, 0.28, 0.04), half3(1.0, 0.75, 0.25), smoothstep(0.75, 1.0, paint));
+        float heat = burn.g * (1.6 - 0.6 * burn.g);
+        return emberColor * (heat * cracks * scorch * 1.4);
+    }
     float ember = burn.g * burn.g * cracks * scorch;
-    return half3(1.0, 0.3, 0.05) * (ember * 0.9);
+    return emberColor * (ember * 0.9);
 }
 
 #endif

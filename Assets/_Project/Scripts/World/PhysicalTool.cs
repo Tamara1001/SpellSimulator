@@ -248,6 +248,7 @@ namespace SpellSimulator.World
             OnUseEnd();
             held = false;
             TipPressing = false;
+            SetTipMarker(false, default, default, 0f);
             transform.SetParent(null);
             rb.isKinematic = false;
             rb.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
@@ -352,6 +353,14 @@ namespace SpellSimulator.World
             return amount;
         }
 
+        /// <summary>Vacia el deposito (el tutorial empieza con las plumas sin tinta para ensenar a recargar).</summary>
+        public void DrainInk()
+        {
+            if (!UsesInk) return;
+            ink = new InkReservoir(ink.Capacity, 0f);
+            RefreshInkVisual();
+        }
+
         /// <summary>Cartucho: llena la pluma por completo y la deja cargada con esa clase de tinta.</summary>
         public void LoadInk(InkKind inkKind)
         {
@@ -367,7 +376,7 @@ namespace SpellSimulator.World
         private bool SpendInk(Vector2 uv, DrawingCanvas canvas)
         {
             float meters = Vector2.Scale(uv - lastUv, canvas.WorldSize).magnitude;
-            bool ok = ink.TryConsume(InkMath.StrokeCost(meters, canvas.WorldSize, inkPerMeter, LoadedInk));
+            bool ok = ink.TryConsume(InkMath.FreeStrokeCost(meters, canvas.WorldSize, inkPerMeter, LoadedInk));
             RefreshInkVisual();
             return ok;
         }
@@ -403,6 +412,7 @@ namespace SpellSimulator.World
             if (!held) return;
             TipPressing = false;
             tipCanvas = null;
+            SetTipMarker(false, default, default, 0f);
         }
 
         /// <summary>
@@ -431,6 +441,9 @@ namespace SpellSimulator.World
             DrawingCanvas best = null;
             float bestScore = float.MaxValue, bestHeight = 0f, bestSide = 1f;
             Vector3 bestPoint = tip;
+            // Marca de la punta: el papel mas cercano dentro de NearHeight, aunque todavia no toque.
+            float nearHeight = float.MaxValue;
+            Vector3 nearPoint = tip, nearNormal = Vector3.up;
             for (int i = 0; i < n; i++)
             {
                 if (!nearCanvases[i].TryGetComponent(out DrawingCanvas c)) continue;
@@ -439,9 +452,16 @@ namespace SpellSimulator.World
                 float signed = c.SignedPlaneDistance(tip);
                 float height = TipContactMath.Height(signed, side);
                 bool same = c == tipCanvas;
-                if (!TipContactMath.Touches(height, same && TipPressing)) continue;
+                if (height > TipContactMath.NearHeight || height < -TipContactMath.MaxDepth) continue;
                 Vector3 onPlane = tip - c.FaceNormal * signed;
                 if ((nearCanvases[i].ClosestPoint(onPlane) - onPlane).sqrMagnitude > SheetEdge * SheetEdge) continue;
+                if (height < nearHeight)
+                {
+                    nearHeight = height;
+                    nearPoint = onPlane;
+                    nearNormal = c.FaceNormal * side;
+                }
+                if (!TipContactMath.Touches(height, same && TipPressing)) continue;
                 float score = same ? -1f : Mathf.Abs(height);
                 if (score >= bestScore) continue;
                 bestScore = score;
@@ -450,15 +470,73 @@ namespace SpellSimulator.World
                 bestSide = side;
                 bestPoint = onPlane;
             }
-            if (best == null) return false;
+            if (best == null)
+            {
+                SetTipMarker(nearHeight < float.MaxValue, nearPoint, nearNormal, TipContactMath.Proximity(nearHeight));
+                return false;
+            }
             Vector3 normal = best.FaceNormal * bestSide;
             transform.position += normal * TipContactMath.PushOut(bestHeight);
             tipCanvas = best;
             tipUv = best.GetUVFromWorldPosition(bestPoint);
             tipViewer = bestPoint + normal * 0.2f;
             tipLostAt = Time.unscaledTime;
+            // Feedback de contacto: pulso al apoyar y vibracion suave mientras sigue tocando (la punta "se siente").
+            if (TipContactMath.JustLanded(TipPressing, true))
+            {
+                Haptics.Pulse(Haptics.MainHand, TipContactMath.LandAmplitude, TipContactMath.LandSeconds);
+                lastRestPulse = tipLostAt;
+            }
+            else if (TipContactMath.RestDue(tipLostAt, lastRestPulse))
+            {
+                Haptics.Pulse(Haptics.MainHand, TipContactMath.RestAmplitude, TipContactMath.RestInterval * 1.5f);
+                lastRestPulse = tipLostAt;
+            }
             TipPressing = true;
+            SetTipMarker(true, bestPoint, normal, 1f);
             return true;
+        }
+
+        private float lastRestPulse;
+        private Transform tipMarker;
+        private Renderer tipMarkerRenderer;
+        private MaterialPropertyBlock markerBlock;
+        private static readonly Color MarkerFar = new Color(1f, 1f, 1f, 1f), MarkerTouch = new Color(0.35f, 1f, 0.45f, 1f);
+        private const float MarkerMinSize = 0.012f, MarkerMaxSize = 0.03f, MarkerThickness = 0.0006f;
+
+        /// <summary>
+        /// [VR] Marca sobre el papel bajo la punta: un disco que se achica y se pone verde al acercarse y apoyar.
+        /// Se crea una sola vez (la primera que hace falta) reusando el material del cuerpo, sin Shader.Find.
+        /// </summary>
+        private void SetTipMarker(bool visible, Vector3 point, Vector3 normal, float proximity)
+        {
+            if (tipMarker == null)
+            {
+                if (!visible || bodyRenderer == null) return;
+                GameObject go = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+                go.name = "TipMarker";
+                Collider markerCollider = go.GetComponent<Collider>();
+                if (markerCollider != null) Destroy(markerCollider);
+                tipMarkerRenderer = go.GetComponent<Renderer>();
+                tipMarkerRenderer.sharedMaterial = bodyRenderer.sharedMaterial;
+                tipMarkerRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                tipMarkerRenderer.receiveShadows = false;
+                markerBlock = new MaterialPropertyBlock();
+                tipMarker = go.transform;
+            }
+            if (tipMarker.gameObject.activeSelf != visible) tipMarker.gameObject.SetActive(visible);
+            if (!visible) return;
+            float size = Mathf.Lerp(MarkerMaxSize, MarkerMinSize, proximity);
+            tipMarker.SetPositionAndRotation(point + normal * 0.0008f, Quaternion.LookRotation(normal));
+            tipMarker.localScale = new Vector3(size, size, MarkerThickness);
+            tipMarkerRenderer.GetPropertyBlock(markerBlock);
+            markerBlock.SetColor(BaseColorId, Color.Lerp(MarkerFar, MarkerTouch, proximity));
+            tipMarkerRenderer.SetPropertyBlock(markerBlock);
+        }
+
+        private void OnDestroy()
+        {
+            if (tipMarker != null) Destroy(tipMarker.gameObject);
         }
 
         private void PushOutOfWorld()

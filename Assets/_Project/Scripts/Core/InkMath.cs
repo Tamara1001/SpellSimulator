@@ -25,6 +25,13 @@ namespace SpellSimulator.Core
             return Mathf.Max(0f, cost);
         }
 
+        /// <summary>Modo Libre: la tinta dura el doble (decision de Tamara tras probar en Quest). El Duelo usa <see cref="StrokeCost"/> sin este factor.</summary>
+        public const float FreeModeInkFactor = 0.5f;
+
+        /// <summary>Tinta de un trazo en el modo Libre: <see cref="StrokeCost"/> × <see cref="FreeModeInkFactor"/>.</summary>
+        public static float FreeStrokeCost(float meters, Vector2 canvasWorldSize, float inkPerMeter, InkKind kind) =>
+            StrokeCost(meters, canvasWorldSize, inkPerMeter, kind) * FreeModeInkFactor;
+
         /// <summary>Clase con mayor longitud total de trazo (en UV). Normal si no hay trazos o hay empate.</summary>
         public static InkKind Dominant(IReadOnlyList<Stroke> strokes)
         {

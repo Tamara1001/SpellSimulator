@@ -50,7 +50,9 @@ namespace SpellSimulator.EditorTools.Map
             tris += TowerBuilder.Build(map, lit, TowerOrigin());
             var output = Object.FindFirstObjectByType<Output.SpellOutputController>();
             MapDetails.BuildWaterfall(map, output);
+            WaterShore.Bake();
             tris += MapDetails.BuildGrass(map, lit, rng);
+            MapDetails.AmbientLeaves(map);
             MapDetails.TowerAmbience(GameObject.Find("Tower").transform, lit, output);
             MapDetails.LibraryBooks(GameObject.Find("Tower").transform, lit);
             SetupLighting();
@@ -140,7 +142,8 @@ namespace SpellSimulator.EditorTools.Map
                 AssetDatabase.CreateAsset(m, path);
             }
             m.enableInstancing = true;
-            m.SetColor("_ShadowTint", new Color(0.8f, 0.78f, 0.9f));
+            m.SetColor("_ShadowTint", new Color(0.78f, 0.74f, 0.92f));   // sombras violetas (estilo taller)
+            DetailTextures.Apply(m);
             EditorUtility.SetDirty(m);
             return m;
         }
@@ -157,10 +160,19 @@ namespace SpellSimulator.EditorTools.Map
                 existing.indexFormat = mesh.indexFormat;
                 existing.SetVertices(mesh.vertices);
                 if (mesh.colors.Length > 0) existing.SetColors(mesh.colors);
-                if (mesh.uv.Length > 0) existing.SetUVs(0, mesh.uv);
+                var uv0 = new System.Collections.Generic.List<Vector4>();
+                mesh.GetUVs(0, uv0);   // Vector4: el terreno guarda ahi los pesos de superficie
+                if (uv0.Count > 0) existing.SetUVs(0, uv0);
+                for (int ch = 2; ch <= 3; ch++)   // UV2: veta de detalle (DetailGrain); UV3: normales suavizadas del contorno
+                {
+                    var uvn = new System.Collections.Generic.List<Vector4>();
+                    mesh.GetUVs(ch, uvn);
+                    if (uvn.Count > 0) existing.SetUVs(ch, uvn);
+                }
                 existing.subMeshCount = mesh.subMeshCount;
                 for (int i = 0; i < mesh.subMeshCount; i++) existing.SetTriangles(mesh.GetTriangles(i), i);
                 existing.SetNormals(mesh.normals);
+                if (mesh.tangents.Length > 0) existing.SetTangents(mesh.tangents);   // normal suavizada del contorno de tinta
                 existing.RecalculateBounds();
                 EditorUtility.SetDirty(existing);
                 Object.DestroyImmediate(mesh);
@@ -206,12 +218,41 @@ namespace SpellSimulator.EditorTools.Map
                     Tri(b, bb, c, d);
                 }
             }
-            var mesh = SaveMesh(b.Build("Terrain"));
-            var go = Place("Terrain", map, mesh, lit, Vector3.zero, Quaternion.identity);
+            var built = b.Build("Terrain");
+            SmoothNormals(built);   // sin facetas: la luz pasa de un triangulo al otro sin escalones (pedido de arte)
+            var mesh = SaveMesh(built);
+            var go = Place("Terrain", map, mesh, GroundMaterial(), Vector3.zero, Quaternion.identity);
             go.AddComponent<MeshCollider>().sharedMesh = mesh;
             go.AddComponent<GroundSurface>();
             go.isStatic = true;
             return b.TriangleCount;
+        }
+
+        /// <summary>
+        /// Normales suaves en una malla de vertices sin compartir (low-poly): suma las normales de las caras (pesadas por
+        /// area) de todos los vertices que estan en el mismo lugar. La forma no cambia; cambia la luz. Los datos por cara
+        /// (color, UV0) siguen intactos.
+        /// </summary>
+        public static void SmoothNormals(Mesh mesh)
+        {
+            var v = mesh.vertices;
+            var tris = mesh.triangles;
+            var sum = new System.Collections.Generic.Dictionary<Vector3Int, Vector3>(v.Length / 3);
+            Vector3Int Key(Vector3 p) => new Vector3Int(Mathf.RoundToInt(p.x * 100f), Mathf.RoundToInt(p.y * 100f), Mathf.RoundToInt(p.z * 100f));
+            for (int i = 0; i < tris.Length; i += 3)
+            {
+                Vector3 a = v[tris[i]], b = v[tris[i + 1]], c = v[tris[i + 2]];
+                Vector3 face = Vector3.Cross(b - a, c - a);
+                for (int k = 0; k < 3; k++)
+                {
+                    var key = Key(v[tris[i + k]]);
+                    sum.TryGetValue(key, out Vector3 acc);
+                    sum[key] = acc + face;
+                }
+            }
+            var normals = new Vector3[v.Length];
+            for (int i = 0; i < v.Length; i++) normals[i] = sum[Key(v[i])].normalized;
+            mesh.normals = normals;
         }
 
         private static void Tri(LowPolyMesh b, Vector3 a, Vector3 c1, Vector3 c2)
@@ -219,7 +260,31 @@ namespace SpellSimulator.EditorTools.Map
             Vector3 n = Vector3.Cross(c1 - a, c2 - a).normalized;
             Vector3 center = (a + c1 + c2) / 3f;
             float slope = Mathf.Sqrt(Mathf.Max(0f, 1f - n.y * n.y)) / Mathf.Max(n.y, 0.05f);
-            b.Tri(a, c1, c2, ValleyShape.GroundColor(center.x, center.z, center.y, slope));
+            b.Tri(a, c1, c2, ValleyShape.GroundColor(center.x, center.z, center.y, slope),
+                ValleyShape.GroundWeights(center.x, center.z, center.y, slope));
+        }
+
+        /// <summary>
+        /// Material del terreno: el mismo shader con el suelo pintado (texturas del equipo en Art/Textures/Ground) y los
+        /// pesos de superficie del UV0. Si no existe, se usa el estilizado comun.
+        /// </summary>
+        private static Material GroundMaterial()
+        {
+            var m = AssetDatabase.LoadAssetAtPath<Material>(GroundMaterialPath);
+            return m != null ? m : lit;
+        }
+
+        public const string GroundMaterialPath = "Assets/_Project/Materials/StylizedGround.mat";
+        public const string RockMaterialPath = "Assets/_Project/Materials/StylizedRock.mat";
+
+        /// <summary>
+        /// Material de las rocas y estructuras de piedra: el mismo shader con _ROCK_TEX (piedra en las caras grises, musgo
+        /// en las verdes; madera y tela quedan con su color). Si no existe, se usa el estilizado comun.
+        /// </summary>
+        public static Material RockMaterial()
+        {
+            var m = AssetDatabase.LoadAssetAtPath<Material>(RockMaterialPath);
+            return m != null ? m : lit;
         }
 
         // ---------------------------------------------------------------- lago
@@ -373,7 +438,7 @@ namespace SpellSimulator.EditorTools.Map
                 float r = new Vector2(px, pz).magnitude;
                 float size = r > 55f ? Range(1.5f, 3.5f) : Range(0.5f, 1.6f);
                 var mesh = meshes[rng.Next(meshes.Length)];
-                var go = Place("Rock", root, mesh, lit, Ground(px, pz) + Vector3.down * size * 0.25f,
+                var go = Place("Rock", root, mesh, RockMaterial(), Ground(px, pz) + Vector3.down * size * 0.25f,
                     Quaternion.Euler(Range(-8f, 8f), Range(0f, 360f), Range(-8f, 8f)), size);
                 var col = go.AddComponent<MeshCollider>();
                 col.sharedMesh = mesh;
@@ -387,44 +452,84 @@ namespace SpellSimulator.EditorTools.Map
 
         // ---------------------------------------------------------------- luz
 
-        private static void SetupLighting()
+        /// <summary>Horizonte del cielo: la niebla usa el mismo color para que el fondo se funda con el cielo.</summary>
+        private static readonly Color SkyHorizon = new Color(0.66f, 0.86f, 0.94f);   // #A8DBF0, el celeste de abajo
+
+        /// <summary>
+        /// Sol, cielo anime (AnimeSky con las nubes del equipo), ambiente y niebla; y el look cel (Genshin) de los
+        /// materiales del mapa. Publico para rehacer solo la luz sin regenerar el mapa (menu Map > Apply Lighting).
+        /// </summary>
+        [MenuItem("SpellSimulator/Map/Apply Lighting")]
+        public static void SetupLighting()
         {
             var sun = GameObject.Find("Directional Light");
             if (sun != null)
             {
                 sun.transform.rotation = Quaternion.Euler(42f, -35f, 0f);
                 var light = sun.GetComponent<Light>();
-                light.color = new Color(1f, 0.93f, 0.8f);
-                light.intensity = 1.25f;
+                light.color = new Color(1f, 0.86f, 0.66f);   // sol calido del estilo "taller" (ARTE_REWORK_PLAN A0, v3)
+                light.intensity = 1.35f;
                 light.shadows = LightShadows.Soft;
+                light.shadowStrength = 0.85f;
             }
 
             const string skyPath = "Assets/_Project/Materials/Sky.mat";
             var sky = AssetDatabase.LoadAssetAtPath<Material>(skyPath);
             if (sky == null)
             {
-                sky = new Material(Shader.Find("Skybox/Procedural"));
+                sky = new Material(Shader.Find("SpellSimulator/AnimeSky"));
                 AssetDatabase.CreateAsset(sky, skyPath);
             }
-            sky.SetColor("_SkyTint", new Color(0.45f, 0.65f, 0.95f));
-            sky.SetColor("_GroundColor", new Color(0.55f, 0.6f, 0.5f));
-            sky.SetFloat("_AtmosphereThickness", 0.8f);
-            sky.SetFloat("_Exposure", 1.2f);
+            sky.shader = Shader.Find("SpellSimulator/AnimeSky");
+            sky.SetColor("_HorizonColor", SkyHorizon);
+            sky.SetColor("_ZenithColor", new Color(0.212f, 0.573f, 0.722f));   // #3692B8 (referencia anime del equipo)
+            sky.SetTexture("_CloudTex", AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/_Project/Art/Textures/Sky/tex_sky_clouds_02.png"));
+            // Franjas por encima de las montañas del valle (tapan el cielo hasta ~0,3 de altura).
+            sky.SetVector("_CloudRepeat", new Vector4(6f, 9f, 0f, 0f));
+            sky.SetVector("_CloudBand", new Vector4(0.12f, 0.62f, 0.06f, 0.36f));
+            sky.SetFloat("_SkyExposure", 0.8f);
+            // Sky.mat venia de Skybox/Procedural, con su propio _SunSize (0,04): se pisa para que el sol sea un disco chico.
+            sky.SetFloat("_SunSize", 0.9985f);
+            sky.SetFloat("_SunGlow", 0.55f);
+            sky.SetColor("_GroundColor", new Color(0.62f, 0.72f, 0.8f));
+            EditorUtility.SetDirty(sky);
             RenderSettings.skybox = sky;
             // La camara de PC dibujaba un color liso (marron): el cielo solo se ve con Skybox.
             foreach (var cam in Object.FindObjectsByType<Camera>(FindObjectsInactive.Include, FindObjectsSortMode.None))
                 cam.clearFlags = CameraClearFlags.Skybox;
 
             RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Trilight;
-            RenderSettings.ambientSkyColor = new Color(0.62f, 0.72f, 0.92f);
-            RenderSettings.ambientEquatorColor = new Color(0.62f, 0.66f, 0.6f);
-            RenderSettings.ambientGroundColor = new Color(0.32f, 0.36f, 0.26f);
+            RenderSettings.ambientSkyColor = new Color(0.68f, 0.68f, 0.88f);
+            RenderSettings.ambientEquatorColor = new Color(0.72f, 0.68f, 0.66f);
+            RenderSettings.ambientGroundColor = new Color(0.4f, 0.36f, 0.3f);
 
             RenderSettings.fog = true;
             RenderSettings.fogMode = FogMode.Linear;
-            RenderSettings.fogColor = new Color(0.68f, 0.8f, 0.92f);
-            RenderSettings.fogStartDistance = 55f;
-            RenderSettings.fogEndDistance = 230f;
+            RenderSettings.fogColor = SkyHorizon;
+            RenderSettings.fogStartDistance = 60f;
+            RenderSettings.fogEndDistance = 240f;
+
+            foreach (string path in new[] { "Assets/_Project/Materials/Stylized.mat", GroundMaterialPath, RockMaterialPath })
+            {
+                var m = AssetDatabase.LoadAssetAtPath<Material>(path);
+                if (m != null) ApplyCelLook(m);
+            }
+        }
+
+        /// <summary>
+        /// Look cel (Genshin) del shader StylizedLit: dos tonos de luz con borde limpio, sombra fria y saturada y un
+        /// borde de luz recortado solo del lado del sol.
+        /// </summary>
+        public static void ApplyCelLook(Material m)
+        {
+            m.SetFloat("_Bands", 2f);
+            m.SetFloat("_Softness", 0.06f);
+            m.SetColor("_ShadowTint", new Color(0.86f, 0.86f, 0.97f));
+            m.SetFloat("_ShadowSaturation", 1.2f);
+            m.SetFloat("_RimStrength", 0.28f);
+            m.SetFloat("_RimSharpness", 1f);
+            m.SetFloat("_RimCut", 0.66f);
+            EditorUtility.SetDirty(m);
         }
 
         // ---------------------------------------------------------------- objetos de juego

@@ -17,7 +17,7 @@ namespace SpellSimulator.Tests
         public void Vr_TraduceTeclasYNoDiceGrip()
         {
             string r = ControlScheme.ConvertHints("Clic: dibujar | E: Agarrar | Q: arrojar | V: cambiar tinta", ControlDevice.Vr);
-            Assert.AreEqual("Gatillo: dibujar | Agarre: Agarrar | B mantenido: arrojar | Y: cambiar tinta", r);
+            Assert.AreEqual("Gatillo: dibujar | Agarre: Agarrar | B mantenido: arrojar | Muñeca: cambiar tinta", r);
             StringAssert.DoesNotContain("rip", r);
         }
 
@@ -25,7 +25,7 @@ namespace SpellSimulator.Tests
         public void Vr_OmiteTeclasSinEquivalenteYExplicaLaTinta()
         {
             string r = ControlScheme.ConvertHints("Tab: Vista completa | R: Recargar tinta | F: dar vuelta", ControlDevice.Vr);
-            Assert.AreEqual("Tintero: Mojar la pluma en un tintero", r);
+            Assert.AreEqual("Tintero: Mojar la pluma en un tintero o en un frasco del cinturón", r);
         }
 
         [Test]

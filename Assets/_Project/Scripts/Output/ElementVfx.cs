@@ -20,6 +20,9 @@ namespace SpellSimulator.Output
             ParticleSystemVertexStream.Color, ParticleSystemVertexStream.UV,
         };
 
+        /// <summary>Estiramiento por m/s de velocidad (por unidad de look.stretch).</summary>
+        private const float StretchPerSpeed = 0.07f;
+
         private static readonly int UseTexId = Shader.PropertyToID("_UseTex");
         private static readonly int FlipbookTilesId = Shader.PropertyToID("_FlipbookTiles");
 
@@ -40,7 +43,7 @@ namespace SpellSimulator.Output
             int cols = Mathf.Max(1, Mathf.RoundToInt(tiles.x));
             int rows = Mathf.Max(1, Mathf.RoundToInt(tiles.y));
             sheet.enabled = textured && cols * rows > 1;
-            if (!sheet.enabled) return;
+            if (!sheet.enabled) { ApplyStreams(ps, material); return; }
             sheet.mode = ParticleSystemAnimationMode.Grid;
             sheet.numTilesX = cols;
             sheet.numTilesY = rows;
@@ -58,10 +61,17 @@ namespace SpellSimulator.Output
                 sheet.startFrame = 0f;
             }
             sheet.cycleCount = 1;
+            ApplyStreams(ps, material);
+        }
+
+        /// <summary>Vertex streams que pide el material (tambien sin flipbook: el circulo magico se disuelve por edad).</summary>
+        private static void ApplyStreams(ParticleSystem ps, Material material)
+        {
+            if (material == null) return;
             // Mezcla suave entre cuadros (SpellParticle._FrameBlend): el shader recibe el cuadro siguiente y cuanto mezclar.
             if (material.HasProperty(FrameBlendId) && material.GetFloat(FrameBlendId) > 0.5f)
                 ps.GetComponent<ParticleSystemRenderer>().SetActiveVertexStreams(FrameBlendStreams);
-            // Shaders que disuelven por edad (SmokePuff, FireSheet): UV + numero estable al azar + edad en TEXCOORD0.
+            // Shaders que disuelven por edad (SmokePuff, SpellParticle._AgeStreams): UV + azar estable + edad en TEXCOORD0.
             else if (material.HasProperty(AgeStreamsId) && material.GetFloat(AgeStreamsId) > 0.5f)
                 ps.GetComponent<ParticleSystemRenderer>().SetActiveVertexStreams(AgeStreams);
         }
@@ -183,8 +193,9 @@ namespace SpellSimulator.Output
             else if (look.stretch > 0f)
             {
                 renderer.renderMode = ParticleSystemRenderMode.Stretch;
-                renderer.velocityScale = look.stretch * 0.05f;
-                renderer.lengthScale = 1.5f;
+                // La cola sale solo de la velocidad: una gota quieta se ve redonda, una que cae se estira.
+                renderer.velocityScale = look.stretch * StretchPerSpeed;
+                renderer.lengthScale = 1f;
             }
 
             var trails = ps.trails;
@@ -194,7 +205,13 @@ namespace SpellSimulator.Output
                 // Solo la estela: la cabeza no se dibuja (las curvas las dan el ruido y la orbita de la pista).
                 renderer.renderMode = ParticleSystemRenderMode.None;
                 renderer.trailMaterial = look.material;
-                trails.mode = ParticleSystemTrailMode.PerParticle;
+                trails.mode = look.ribbonCount > 0 ? ParticleSystemTrailMode.Ribbon : ParticleSystemTrailMode.PerParticle;
+                if (look.ribbonCount > 0)
+                {
+                    // Cinta continua: une las particulas del chorro en orden (sigue su arco); cada cinta toma una de cada N.
+                    trails.ribbonCount = look.ribbonCount;
+                    trails.splitSubEmitterRibbons = false;
+                }
                 trails.ratio = 1f;
                 trails.lifetime = look.trailLifetime;
                 trails.minVertexDistance = Mathf.Max(0.02f, 0.06f * scale);
@@ -220,12 +237,46 @@ namespace SpellSimulator.Output
             ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
             Apply(ps, layer, scale, gravityOverride);
             var main = ps.main;
+            // La copia hereda la vida de la pista; si la capa pide vivir mas (hojas, humo, brasas) se respeta, sin acortar nunca.
+            if (layer.lifetime > 0f)
+            {
+                var life = main.startLifetime;
+                main.startLifetime = new ParticleSystem.MinMaxCurve(Mathf.Max(life.constantMin, layer.lifetime * 0.8f),
+                    Mathf.Max(life.constantMax, layer.lifetime * 1.2f));
+            }
+            if (layer.trails && layer.ribbonCount > 0) ShapeRibbon(ps, layer, scale);
             if (!Mathf.Approximately(layer.layerSpeed, 1f))
             {
                 var speed = main.startSpeed;
                 main.startSpeed = new ParticleSystem.MinMaxCurve(speed.constantMin * layer.layerSpeed, speed.constantMax * layer.layerSpeed);
             }
             return ps;
+        }
+
+        private const float RibbonWidth = 3.2f;
+
+        /// <summary>
+        /// Cinta continua (chorro de agua): las particulas que la arman salen por el centro del chorro, sin abanico ni ruido y
+        /// a velocidad pareja, para que la cinta que las une en orden dibuje un arco suave y no una telarania en zigzag. Mas
+        /// ancha que una estela: fina al nacer, gruesa en el medio y se afina en la punta.
+        /// </summary>
+        private static void ShapeRibbon(ParticleSystem ps, ElementLook layer, float scale)
+        {
+            var shape = ps.shape;
+            shape.angle = 0f;
+            shape.radius = 0.01f * scale;
+            shape.randomDirectionAmount = 0f;
+            shape.randomPositionAmount = 0f;
+            var main = ps.main;
+            var speed = main.startSpeed;
+            float avg = (speed.constantMin + speed.constantMax) * 0.5f;
+            if (avg <= 0f) avg = speed.constant;
+            main.startSpeed = avg;
+            var noise = ps.noise;
+            noise.enabled = false;
+            var trails = ps.trails;
+            trails.widthOverTrail = new ParticleSystem.MinMaxCurve(layer.size * scale * RibbonWidth,
+                new AnimationCurve(new Keyframe(0f, 0.35f), new Keyframe(0.15f, 1f), new Keyframe(0.7f, 0.85f), new Keyframe(1f, 0.25f)));
         }
 
         /// <summary>
@@ -278,6 +329,19 @@ namespace SpellSimulator.Output
             shape.shapeType = ParticleSystemShapeType.Cone;
             shape.angle = 55f;
             shape.radius = 0.05f * scale;
+            if (impact.impactFlat)
+            {
+                // Una lamina quieta acostada en el piso (salpicadura en corona vista desde arriba): sin velocidad ni gravedad.
+                main.startSpeed = 0f;
+                main.gravityModifier = 0f;
+                main.startRotation = new ParticleSystem.MinMaxCurve(0f, Mathf.PI * 2f);
+                shape.enabled = false;
+                var noise = ps.noise;
+                noise.enabled = false;
+                var renderer = ps.GetComponent<ParticleSystemRenderer>();
+                renderer.renderMode = ParticleSystemRenderMode.HorizontalBillboard;
+                renderer.sortingFudge = -1f;
+            }
             return ps;
         }
 

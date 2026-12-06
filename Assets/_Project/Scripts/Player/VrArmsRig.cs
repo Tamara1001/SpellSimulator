@@ -1,0 +1,339 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace SpellSimulator.Player
+{
+    /// <summary>Modelo local de brazos VR. Sigue la cabeza y los mandos sin participar en la física del agarre.</summary>
+    public sealed class VrArmsRig : MonoBehaviour
+    {
+        internal const string ModelResource = "VR/FPS_Arms_VR";
+        internal const string GripClip = "VR_Grip_Reference";
+        private const float ShoulderDrop = 0.22f;
+        private const float ShoulderBack = 0.09f;
+        private static readonly Vector3 ControllerToWrist = new Vector3(0f, 0.07f, -0.036f);
+
+        private PlayerInteractor interactor;
+        private Transform head;
+        private Arm left;
+        private Arm right;
+        private Quaternion modelToBody;
+
+        // --- Modo PC (primera persona): el objetivo de cada muneca sale de las manos de la camara, no de mandos.
+        private bool pc;
+        private Transform rightHold;
+        private Transform leftHold;
+        private Quaternion sway = Quaternion.identity;
+        private Vector3 lastHeadPos;
+        private float bobPhase;
+        private float bobSpeed;
+        private float retract;
+        private readonly RaycastHit[] castHits = new RaycastHit[6];
+        private const float PcShoulderDrop = 0.20f;
+        private const float PcShoulderBack = 0.10f;
+        private const float PcHandBack = 0.07f;
+        private const float PcRestGrip = 0.3f;
+        private const float PcReach = 0.97f;
+        private const float PcCastLength = 0.85f;
+        private const float PcCastRadius = 0.12f;
+        private static readonly Vector3 PcRestRight = new Vector3(0.22f, -0.22f, 0.46f);
+        private static readonly Vector3 PcRestLeft = new Vector3(-0.22f, -0.22f, 0.46f);
+        private static readonly Vector3 PcRetracted = new Vector3(0.14f, -0.42f, 0.16f);
+
+        /// <summary>Manos de PC: reutiliza el modelo de VR colgado de la camara y lo lleva a los puntos de agarre.</summary>
+        internal static void MountPc(PlayerInteractor interactor, Transform camera, Transform leftHold, Transform rightHold)
+        {
+            if (camera == null || leftHold == null || rightHold == null) return;
+            GameObject asset = Resources.Load<GameObject>(ModelResource);
+            AnimationClip clip = null;
+            foreach (var candidate in Resources.LoadAll<AnimationClip>(ModelResource))
+                if (candidate.name == GripClip) clip = candidate;
+            if (asset == null || clip == null)
+            {
+                Debug.LogWarning("[VrArmsRig] Falta el modelo de brazos: en PC no se ven las manos.", interactor);
+                return;
+            }
+
+            GameObject model = Instantiate(asset, camera.parent != null ? camera.parent : camera);
+            model.name = "BrazosPC";
+            VrArmsRig rig = model.AddComponent<VrArmsRig>();
+            rig.pc = true;
+            rig.leftHold = leftHold;
+            rig.rightHold = rightHold;
+            if (!rig.Bind(interactor, camera, null, null, clip))
+            {
+                Debug.LogWarning("[VrArmsRig] El esqueleto de manos está incompleto: en PC no se ven las manos.", interactor);
+                model.SetActive(false);
+                Destroy(model);
+            }
+        }
+
+        internal static void Mount(PlayerInteractor interactor, Transform leftController, Transform rightController)
+        {
+            Transform parent = leftController != null ? leftController.parent : null;
+            if (parent == null || rightController == null) return;
+            Camera camera = parent.GetComponentInChildren<Camera>();
+            if (camera == null) return;
+
+            GameObject asset = Resources.Load<GameObject>(ModelResource);
+            AnimationClip clip = null;
+            foreach (var candidate in Resources.LoadAll<AnimationClip>(ModelResource))
+                if (candidate.name == GripClip) clip = candidate;
+            if (asset == null || clip == null)
+            {
+                Debug.LogWarning("[VrArmsRig] Falta el modelo o el clip de agarre. Se muestran los mandos.", interactor);
+                return;
+            }
+
+            GameObject model = Instantiate(asset, parent);
+            model.name = "BrazosVR";
+            VrArmsRig rig = model.AddComponent<VrArmsRig>();
+            if (!rig.Bind(interactor, camera.transform, leftController, rightController, clip))
+            {
+                Debug.LogWarning("[VrArmsRig] El esqueleto de manos está incompleto. Se muestran los mandos.", interactor);
+                model.SetActive(false);
+                Destroy(model);
+                return;
+            }
+
+            leftController.GetComponent<VrHandVisual>()?.ReplaceController();
+            rightController.GetComponent<VrHandVisual>()?.ReplaceController();
+        }
+
+        private static Material skinMaterial;
+        private static readonly Color SkinTint = new Color(0.97f, 0.76f, 0.69f, 1f);
+
+        /// <summary>Piel lisa rosada (sin la textura del modelo, que la dejaba opaca y con unas muy marcadas).</summary>
+        private static Material SkinMaterial()
+        {
+            if (skinMaterial != null) return skinMaterial;
+            Shader shader = Shader.Find("Universal Render Pipeline/Lit");
+            if (shader == null) return null;
+            skinMaterial = new Material(shader) { name = "ManosPiel", hideFlags = HideFlags.HideAndDontSave };
+            skinMaterial.SetColor("_BaseColor", SkinTint);
+            skinMaterial.SetFloat("_Smoothness", 0.38f);
+            skinMaterial.SetFloat("_Metallic", 0f);
+            skinMaterial.EnableKeyword("_EMISSION");
+            skinMaterial.SetColor("_EmissionColor", new Color(0.16f, 0.06f, 0.05f, 1f));
+            return skinMaterial;
+        }
+
+        private bool Bind(PlayerInteractor owner, Transform camera, Transform leftController, Transform rightController,
+            AnimationClip clip)
+        {
+            var bones = new Dictionary<string, Transform>();
+            foreach (Transform bone in GetComponentsInChildren<Transform>(true)) bones[bone.name] = bone;
+            var skin = GetComponentInChildren<SkinnedMeshRenderer>();
+            if (skin == null) return false;
+
+            var leftArm = new Arm(leftController, false);
+            var rightArm = new Arm(rightController, true);
+            clip.SampleAnimation(gameObject, 0f);
+            if (!leftArm.Bind(bones, "L") || !rightArm.Bind(bones, "R")) return false;
+            clip.SampleAnimation(gameObject, clip.length);
+            leftArm.CaptureClosed();
+            rightArm.CaptureClosed();
+            clip.SampleAnimation(gameObject, 0f);
+            if (TryGetComponent(out Animator animator)) animator.enabled = false;
+
+            Vector3 across = transform.InverseTransformDirection(rightArm.Shoulder - leftArm.Shoulder);
+            modelToBody = Quaternion.Inverse(Quaternion.LookRotation(Vector3.Cross(across, Vector3.up), Vector3.up));
+            skin.localBounds = new Bounds(skin.localBounds.center, Vector3.one * 3f);
+            skin.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            Material skinMaterial = SkinMaterial();
+            if (skinMaterial != null) skin.sharedMaterial = skinMaterial;
+            interactor = owner;
+            head = camera;
+            left = leftArm;
+            right = rightArm;
+            sway = camera.rotation;
+            lastHeadPos = camera.position;
+            if (pc) FollowPc(0f); else FollowTracking();
+            return true;
+        }
+
+        private void OnEnable() => Application.onBeforeRender += FollowTracking;
+        private void OnDisable() => Application.onBeforeRender -= FollowTracking;
+
+        private void LateUpdate()
+        {
+            if (left == null) return;
+            if (pc)
+            {
+                if (PlatformDetector.IsVR) return;
+                FollowPc(Time.deltaTime);
+                return;
+            }
+            if (!PlatformDetector.IsVR) return;
+            FollowTracking();
+            UpdateGrip(left, false);
+            UpdateGrip(right, true);
+        }
+
+        [BeforeRenderOrder(100)]
+        private void FollowTracking()
+        {
+            if (pc || left == null || right == null || head == null) return;
+            Vector3 forward = Vector3.ProjectOnPlane(head.forward, Vector3.up);
+            if (forward.sqrMagnitude > 0.0001f) forward.Normalize();
+            else forward = transform.rotation * Quaternion.Inverse(modelToBody) * Vector3.forward;
+            Quaternion body = Quaternion.LookRotation(forward, Vector3.up);
+            transform.SetPositionAndRotation(head.position - Vector3.up * ShoulderDrop - forward * ShoulderBack,
+                body * modelToBody);
+
+            Vector3 bodyRight = body * Vector3.right;
+            left.FollowController(-bodyRight, forward);
+            right.FollowController(bodyRight, forward);
+        }
+
+        /// <summary>PC: los brazos cuelgan de la camara con un poco de retraso al girar (balanceo) y se recogen ante paredes.</summary>
+        private void FollowPc(float dt)
+        {
+            if (left == null || right == null || head == null || interactor == null) return;
+            sway = Quaternion.Slerp(sway, head.rotation, PcArmsMath.Smoothing(14f, dt));
+            Vector3 headPos = head.position;
+            float speed = dt > 0.0001f ? Vector3.ProjectOnPlane(headPos - lastHeadPos, Vector3.up).magnitude / dt : 0f;
+            lastHeadPos = headPos;
+            bobSpeed = Mathf.Lerp(bobSpeed, Mathf.Clamp01(speed / 5f), PcArmsMath.Smoothing(8f, dt));
+            bobPhase += dt * (4f + 6f * bobSpeed);
+            Vector2 bob = PcArmsMath.Bob(bobPhase, bobSpeed, 0.012f);
+
+            retract = Mathf.Lerp(retract, WallRetraction(), PcArmsMath.Smoothing(12f, dt));
+
+            Quaternion frame = sway;
+            transform.SetPositionAndRotation(headPos + frame * new Vector3(0f, -PcShoulderDrop, -PcShoulderBack),
+                frame * modelToBody);
+            Vector3 camRight = frame * Vector3.right;
+            Vector3 camForward = frame * Vector3.forward;
+            Vector3 camDown = frame * Vector3.down;
+
+            UpdatePcArm(left, false, frame, bob, camRight, camForward, camDown, dt);
+            UpdatePcArm(right, true, frame, bob, camRight, camForward, camDown, dt);
+        }
+
+        private void UpdatePcArm(Arm arm, bool isRight, Quaternion frame, Vector2 bob, Vector3 camRight, Vector3 camForward,
+            Vector3 camDown, float dt)
+        {
+            interactor.GetPcGripVisual(isRight, out GameObject item, out bool remote, out Transform dragged);
+            Transform hold = isRight ? rightHold : leftHold;
+            Vector3 headPos = head.position;
+            Vector3 target;
+            float side = isRight ? 1f : -1f;
+            if (item != null)
+                target = hold.position;
+            else if (remote && dragged != null)
+                target = dragged.position;
+            else
+                target = headPos + frame * (isRight ? PcRestRight : PcRestLeft);
+            Vector3 retracted = headPos + frame * new Vector3(PcRetracted.x * side, PcRetracted.y, PcRetracted.z);
+            target = Vector3.Lerp(target, retracted, retract) + frame * new Vector3(bob.x, bob.y, 0f);
+
+            Vector3 handForward = (camForward - camDown * 0.30f - camRight * (0.12f * side)).normalized;
+            if (item != null) target -= handForward * PcHandBack;
+            Vector3 palmNormal = (-camRight * side - camDown * -0.25f).normalized;
+            Quaternion palm = Quaternion.LookRotation(handForward, palmNormal);
+            Vector3 bend = camRight * (side * 0.6f) + camDown - camForward * 0.2f;
+            arm.Follow(target, palm, bend, camForward, true);
+            arm.Grip.Update(item, remote, false, Time.unscaledTime, dt, PcRestGrip);
+        }
+
+        private float WallRetraction()
+        {
+            int count = Physics.SphereCastNonAlloc(head.position, PcCastRadius, head.forward, castHits, PcCastLength,
+                ~0, QueryTriggerInteraction.Ignore);
+            float nearest = PcCastLength;
+            Transform owner = interactor.transform;
+            for (int i = 0; i < count; i++)
+            {
+                RaycastHit hit = castHits[i];
+                if (hit.distance <= 0f || hit.collider.transform.IsChildOf(owner)) continue;
+                Rigidbody body = hit.collider.attachedRigidbody;
+                if (body != null && !body.isKinematic) continue;
+                if (hit.distance < nearest) nearest = hit.distance;
+            }
+            return PcArmsMath.Retraction(nearest, PcCastLength, 0.25f);
+        }
+
+        private void UpdateGrip(Arm arm, bool isRight)
+        {
+            interactor.GetVrGripVisual(isRight, out GameObject item, out bool remote, out bool grip);
+            arm.Grip.Update(item, remote, grip, Time.unscaledTime, Time.unscaledDeltaTime);
+        }
+
+        private sealed class Arm
+        {
+            internal readonly VrGripPose Grip = new VrGripPose();
+            private readonly Transform controller;
+            internal readonly bool IsRight;
+            private Transform upper;
+            private Transform forearm;
+            private Transform wrist;
+            private Transform indexTip;
+            private Vector3 openTip;
+            private Vector3 handForward;
+            private Vector3 palmNormal;
+            private Quaternion upperOffset;
+            private Quaternion forearmOffset;
+            private Quaternion wristOffset;
+            private float upperLength;
+            private float forearmLength;
+
+            internal Arm(Transform controller, bool isRight)
+            {
+                this.controller = controller;
+                IsRight = isRight;
+            }
+
+            internal Vector3 Shoulder => upper.position;
+
+            internal bool Bind(Dictionary<string, Transform> bones, string side)
+            {
+                if (!bones.TryGetValue("upper_arm." + side, out upper) ||
+                    !bones.TryGetValue("forearm." + side, out forearm) ||
+                    !bones.TryGetValue("hand." + side, out wrist) || !Grip.Bind(bones, side)) return false;
+                Grip.Capture(false);
+                Vector3 a = forearm.position - upper.position;
+                Vector3 b = wrist.position - forearm.position;
+                Vector3 normal = Vector3.Cross(a, b).normalized;
+                upperLength = a.magnitude;
+                forearmLength = b.magnitude;
+                upperOffset = Quaternion.Inverse(Quaternion.LookRotation(a, normal)) * upper.rotation;
+                forearmOffset = Quaternion.Inverse(Quaternion.LookRotation(b, normal)) * forearm.rotation;
+
+                indexTip = bones["tip_index." + side];
+                openTip = indexTip.position;
+                Vector3 index = bones["f_index.01." + side].position;
+                Vector3 pinky = bones["f_pinky.01." + side].position;
+                handForward = ((index + pinky) * 0.5f - wrist.position).normalized;
+                palmNormal = Vector3.Cross(index - pinky, handForward).normalized;
+                return true;
+            }
+
+            internal void CaptureClosed()
+            {
+                Grip.Capture(true);
+                if (Vector3.Dot(indexTip.position - openTip, palmNormal) < 0f) palmNormal = -palmNormal;
+                wristOffset = Quaternion.Inverse(Quaternion.LookRotation(handForward, palmNormal)) * wrist.rotation;
+            }
+
+            internal void FollowController(Vector3 outward, Vector3 forward)
+            {
+                if (controller == null) return;
+                Vector3 target = controller.TransformPoint(ControllerToWrist);
+                Vector3 bend = outward * 0.6f - Vector3.up - forward * 0.2f;
+                Quaternion palm = Quaternion.LookRotation(-controller.up, controller.forward);
+                Follow(target, palm, bend, forward, false);
+            }
+
+            /// <summary>Lleva el brazo a una muneca y orientacion de palma. clamp = recorta el objetivo al alcance (PC).</summary>
+            internal void Follow(Vector3 target, Quaternion palm, Vector3 bend, Vector3 forward, bool clamp)
+            {
+                Vector3 shoulder = upper.position;
+                if (clamp) target = PcArmsMath.ClampReach(shoulder, target, upperLength + forearmLength, PcReach);
+                Vector3 elbow = VrArmMath.Elbow(shoulder, target, bend, forward, upperLength, forearmLength, out Vector3 normal);
+                upper.rotation = Quaternion.LookRotation(elbow - shoulder, normal) * upperOffset;
+                forearm.SetPositionAndRotation(elbow, Quaternion.LookRotation(target - elbow, normal) * forearmOffset);
+                wrist.SetPositionAndRotation(target, palm * wristOffset);
+            }
+        }
+    }
+}

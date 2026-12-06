@@ -15,6 +15,13 @@ namespace SpellSimulator.Player
         private GameObject model;
 
         private PlayerInteractor interactor;
+        private bool replaced;
+
+        internal void ReplaceController()
+        {
+            replaced = true;
+            if (model != null) model.SetActive(false);
+        }
 
         private void Start()
         {
@@ -31,7 +38,7 @@ namespace SpellSimulator.Player
 
         private void Refresh()
         {
-            if (model != null && interactor != null) model.SetActive(!interactor.IsHandOccupied(isRight));
+            if (!replaced && model != null && interactor != null) model.SetActive(!interactor.IsHandOccupied(isRight));
         }
     }
 }

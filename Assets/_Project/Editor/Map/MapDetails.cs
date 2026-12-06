@@ -96,12 +96,158 @@ namespace SpellSimulator.EditorTools.Map
             // Espuma y bruma al pie.
             if (output == null) return;
             Vector3 foot = new Vector3(bottom.x, ValleyShape.WaterLevel + 0.2f, bottom.y);
-            Loop("FallSplash", root, foot, output.LookFor(ElementType.Water), 70f, new Vector2(0.2f, 0.45f), new Vector2(2f, 4f), 0.9f, 1.2f, 25f);
             var fallAudio = new GameObject("FallAudio");
             fallAudio.transform.SetParent(root, false);
             fallAudio.transform.position = foot + Vector3.up * 2f;
             fallAudio.AddComponent<SpellSimulator.Audio.AmbientEmitter>();
-            Loop("FallMist", root, foot + Vector3.up * 0.5f, output.LookFor(ElementType.Wind), 8f, new Vector2(1.2f, 2.4f), new Vector2(0.3f, 0.8f), -0.05f, 2.5f, 60f);
+            FallFoot(root, foot, water);
+        }
+
+        private const string ParticleMaterials = "Assets/_Project/Materials/";
+
+        /// <summary>
+        /// Pie de la cascada con el arte del equipo: gotas que saltan (vfx_water_drops), espuma acostada en el agua que se
+        /// abre (vfx_water_foam), vapor blanco que sube (puffs de humo en tonos claros, SpellMist) y ondas chicas en la
+        /// superficie (WaterfallRipples). Reemplaza a FallSplash/FallMist (looks viejos de agua y viento).
+        /// </summary>
+        public static void FallFoot(Transform root, Vector3 foot, WaterVolume water)
+        {
+            foreach (string old in new[] { "FallSplash", "FallMist", "FallDrops", "FallFoam", "FallSpray", "FallRipples" })
+            {
+                var t = root.Find(old);
+                if (t != null) Object.DestroyImmediate(t.gameObject);
+            }
+
+            // Gotas: saltan del pie en abanico y caen.
+            var drops = FootSystem("FallDrops", root, foot, ParticleMaterial("SpellWaterDrops"), 140);
+            {
+                var main = drops.main;
+                main.startLifetime = new ParticleSystem.MinMaxCurve(0.8f, 1.3f);
+                main.startSpeed = new ParticleSystem.MinMaxCurve(2.2f, 4.6f);
+                main.startSize = new ParticleSystem.MinMaxCurve(0.05f, 0.11f);
+                main.startColor = new Color(0.85f, 0.96f, 1f, 1f);
+                main.gravityModifier = 0.85f;
+                main.startRotation = new ParticleSystem.MinMaxCurve(0f, Mathf.PI * 2f);
+                var emission = drops.emission;
+                emission.rateOverTime = 35f;
+                var shape = drops.shape;
+                shape.shapeType = ParticleSystemShapeType.Cone;
+                shape.angle = 32f;
+                shape.radius = 1.1f;
+                FadeOut(drops, 0.75f);
+            }
+
+            // Espuma: manchas acostadas sobre el agua que se abren desde el pie y se disuelven.
+            var foam = FootSystem("FallFoam", root, foot + Vector3.down * 0.05f, ParticleMaterial("SpellWaterFoam"), 40);
+            {
+                var main = foam.main;
+                main.startLifetime = new ParticleSystem.MinMaxCurve(1.8f, 2.8f);
+                main.startSpeed = new ParticleSystem.MinMaxCurve(0.4f, 1f);
+                main.startSize = new ParticleSystem.MinMaxCurve(0.9f, 1.8f);
+                main.startColor = new Color(0.95f, 0.99f, 1f, 0.9f);
+                main.startRotation = new ParticleSystem.MinMaxCurve(0f, Mathf.PI * 2f);
+                var emission = foam.emission;
+                emission.rateOverTime = 10f;
+                var shape = foam.shape;
+                shape.shapeType = ParticleSystemShapeType.Circle;
+                shape.radius = 1.2f;
+                var size = foam.sizeOverLifetime;
+                size.enabled = true;
+                size.size = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(new Keyframe(0f, 0.5f), new Keyframe(1f, 1.4f)));
+                FadeOut(foam, 0.55f);
+                var foamRenderer = foam.GetComponent<ParticleSystemRenderer>();
+                foamRenderer.renderMode = ParticleSystemRenderMode.HorizontalBillboard;
+                foamRenderer.sortingFudge = -20f;   // encima de la superficie del agua (las dos son transparentes)
+            }
+
+            // Vapor: puffs blancos que suben y se disuelven con ruido.
+            var spray = FootSystem("FallSpray", root, foot + Vector3.up * 0.4f, MistMaterial(), 30);
+            {
+                var main = spray.main;
+                main.startLifetime = new ParticleSystem.MinMaxCurve(2.6f, 3.8f);
+                main.startSpeed = new ParticleSystem.MinMaxCurve(0.3f, 0.8f);
+                main.startSize = new ParticleSystem.MinMaxCurve(1.8f, 3.4f);
+                main.startColor = new Color(1f, 1f, 1f, 0.75f);
+                main.startRotation = new ParticleSystem.MinMaxCurve(0f, Mathf.PI * 2f);
+                main.gravityModifier = -0.03f;
+                var emission = spray.emission;
+                emission.rateOverTime = 8f;
+                var shape = spray.shape;
+                shape.shapeType = ParticleSystemShapeType.Cone;
+                shape.angle = 55f;
+                shape.radius = 1.4f;
+                var size = spray.sizeOverLifetime;
+                size.enabled = true;
+                size.size = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(new Keyframe(0f, 0.6f), new Keyframe(1f, 1.5f)));
+                var noise = spray.noise;
+                noise.enabled = true;
+                noise.strength = 0.35f;
+                noise.frequency = 0.3f;
+                noise.scrollSpeed = 0.2f;
+            }
+
+            if (water != null)
+            {
+                var ripples = new GameObject("FallRipples");
+                ripples.transform.SetParent(root, false);
+                ripples.transform.position = foot;
+                var r = ripples.AddComponent<WaterfallRipples>();
+                var so = new SerializedObject(r);
+                so.FindProperty("water").objectReferenceValue = water;
+                so.ApplyModifiedProperties();
+            }
+        }
+
+        private static Material ParticleMaterial(string name) => AssetDatabase.LoadAssetAtPath<Material>(ParticleMaterials + name + ".mat");
+
+        /// <summary>Vapor de la cascada: el material de puffs del humo (SmokePuff) en blancos y celestes.</summary>
+        private static Material MistMaterial()
+        {
+            string path = ParticleMaterials + "SpellMist.mat";
+            var m = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (m == null)
+            {
+                var smoke = ParticleMaterial("SpellSmokePuff");
+                if (smoke == null) return null;
+                m = new Material(smoke);
+                AssetDatabase.CreateAsset(m, path);
+            }
+            m.SetColor("_ColorLight", new Color(1f, 1f, 1f, 1f));
+            m.SetColor("_ColorShadow", new Color(0.78f, 0.88f, 0.98f, 1f));
+            EditorUtility.SetDirty(m);
+            return m;
+        }
+
+        private static ParticleSystem FootSystem(string name, Transform parent, Vector3 at, Material material, int max)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            go.transform.SetPositionAndRotation(at, Quaternion.LookRotation(Vector3.up));
+            var ps = go.AddComponent<ParticleSystem>();
+            ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+            var main = ps.main;
+            main.loop = true;
+            main.playOnAwake = true;
+            main.prewarm = true;
+            main.maxParticles = max;
+            main.simulationSpace = ParticleSystemSimulationSpace.World;
+            var renderer = go.GetComponent<ParticleSystemRenderer>();
+            renderer.sharedMaterial = material;
+            renderer.shadowCastingMode = ShadowCastingMode.Off;
+            renderer.receiveShadows = false;
+            if (material != null) ElementVfx.ConfigureFlipbook(ps, material);
+            return ps;
+        }
+
+        private static void FadeOut(ParticleSystem ps, float fadeStart)
+        {
+            var g = new Gradient();
+            g.SetKeys(
+                new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) },
+                new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(1f, 0.08f), new GradientAlphaKey(1f, fadeStart), new GradientAlphaKey(0f, 1f) });
+            var col = ps.colorOverLifetime;
+            col.enabled = true;
+            col.color = new ParticleSystem.MinMaxGradient(g);
         }
 
         /// <summary>
@@ -149,6 +295,21 @@ namespace SpellSimulator.EditorTools.Map
             renderer.shadowCastingMode = ShadowCastingMode.Off;
             renderer.receiveShadows = false;
             return ps;
+        }
+
+        // ---------------------------------------------------------------- hojas al viento
+
+        /// <summary>Hojas que cruzan el mapa con el viento de vez en cuando (AmbientLeaves, arte vfx_wind_leaf).</summary>
+        public static void AmbientLeaves(Transform map)
+        {
+            var old = map.Find("AmbientLeaves");
+            if (old != null) Object.DestroyImmediate(old.gameObject);
+            var go = new GameObject("AmbientLeaves");
+            go.transform.SetParent(map, false);
+            var leaves = go.AddComponent<SpellSimulator.World.AmbientLeaves>();
+            var so = new SerializedObject(leaves);
+            so.FindProperty("leafMaterial").objectReferenceValue = ParticleMaterial("SpellWindLeaf");
+            so.ApplyModifiedProperties();
         }
 
         // ---------------------------------------------------------------- pasto y flores
@@ -201,13 +362,20 @@ namespace SpellSimulator.EditorTools.Map
             return tris;
         }
 
+        /// <summary>Radio (m) sin pasto alrededor del laboratorio.</summary>
+        public const float LabGrassClearRadius = 11f;
+
         private static bool GrassAllowed(float x, float z)
         {
             if (new Vector2(x, z).magnitude > ValleyShape.PlayableRadius - 4f) return false;
             if (ValleyShape.LakeFactor(x, z) < 1.2f || ValleyShape.RiverDistance(x, z) < ValleyShape.RiverHalfWidth + 2.5f) return false;
-            if (ValleyShape.PathDistance(x, z) < ValleyShape.PathWidth) return false;
+            // Con la mascara pintada manda el arte (caminos, arena, roca); si no, los caminos calculados.
+            if (GroundSplat.Available) { if (GroundSplat.IsPaintedGround(x, z)) return false; }
+            else if (ValleyShape.PathDistance(x, z) < ValleyShape.PathWidth) return false;
             if (Vector2.Distance(new Vector2(x, z), ValleyShape.TowerCenter) < 6.5f) return false;
             if (MapStructures.Covers(x, z)) return false;   // pisos de cabanas y cueva: el pasto no los atraviesa
+            // El laboratorio y su alrededor van limpios (pedido de arte: el pasto tapaba las mesas y la plataforma).
+            if (Vector2.Distance(new Vector2(x, z), MapStructures.LaboratorySite) < LabGrassClearRadius) return false;
             const float e = 0.8f;
             float dx = ValleyShape.Height(x + e, z) - ValleyShape.Height(x - e, z);
             float dz = ValleyShape.Height(x, z + e) - ValleyShape.Height(x, z - e);
@@ -451,19 +619,24 @@ namespace SpellSimulator.EditorTools.Map
             AddDefault<Bloom>(bloom =>
             {
                 bloom.threshold.Override(0.95f);
-                bloom.intensity.Override(0.6f);
-                bloom.scatter.Override(0.65f);
+                bloom.intensity.Override(0.75f);
+                bloom.scatter.Override(0.7f);
             });
             AddDefault<Tonemapping>(tone => tone.mode.Override(TonemappingMode.Neutral));
             AddDefault<ColorAdjustments>(color =>
             {
-                color.saturation.Override(12f);
-                color.contrast.Override(6f);
-                color.postExposure.Override(0.1f);
+                color.saturation.Override(18f);
+                color.contrast.Override(8f);
+                color.postExposure.Override(0.12f);
+            });
+            AddDefault<ShadowsMidtonesHighlights>(grades =>
+            {
+                grades.shadows.Override(new Vector4(0.96f, 0.94f, 1.1f, 0f));
+                grades.highlights.Override(new Vector4(1.05f, 1f, 0.92f, 0f));
             });
             AddDefault<Vignette>(vignette =>
             {
-                vignette.intensity.Override(0.2f);
+                vignette.intensity.Override(0.18f);
                 vignette.smoothness.Override(0.5f);
             });
 

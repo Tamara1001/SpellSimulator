@@ -121,14 +121,28 @@ namespace SpellSimulator.World
             Apply();
         }
 
-        private void OnEnable() => PhysicalTool.PickedUp += OnToolPickedUp;
+        private void OnEnable()
+        {
+            PhysicalTool.PickedUp += OnToolPickedUp;
+            PhysicalTool.Refilled += OnToolRefilled;
+        }
 
-        private void OnDisable() => PhysicalTool.PickedUp -= OnToolPickedUp;
+        private void OnDisable()
+        {
+            PhysicalTool.PickedUp -= OnToolPickedUp;
+            PhysicalTool.Refilled -= OnToolRefilled;
+        }
+
+        /// <summary>Las plumas del tutorial empiezan vacias: el farol de la sala se enciende al tener una pluma CON tinta (agarrarla ya cargada o recargarla).</summary>
+        private void OnToolRefilled(PhysicalTool tool)
+        {
+            if (tool != null && !tool.Ink.IsEmpty) ToolPickedUpAt(tool.transform.position);
+        }
 
         /// <summary>Agarrar una pluma enciende el farol de la sala (piso 1 y planta baja); llegar a la sala ya no basta.</summary>
         private void OnToolPickedUp(PhysicalTool tool)
         {
-            if (tool != null) ToolPickedUpAt(tool.transform.position);
+            if (tool != null && !tool.Ink.IsEmpty) ToolPickedUpAt(tool.transform.position);
         }
 
         /// <summary>Se agarro una pluma en ese punto del mundo (lo usa el evento de PhysicalTool y el smoke). True si encendio un farol.</summary>
@@ -217,8 +231,20 @@ namespace SpellSimulator.World
                 for (int i = 0; i < latchColliders.Length; i++) latchColliders[i].enabled = true;
             }
             if (door != null) door.Lock();
+            DrainTowerPens();
             checkTimer = 0f;
             Apply();
+        }
+
+        /// <summary>Todas las plumas de la torre empiezan sin tinta: el tutorial ensena a cargarlas en un tintero (o con uno del inventario).</summary>
+        private void DrainTowerPens()
+        {
+            var tools = FindObjectsByType<PhysicalTool>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            for (int i = 0; i < tools.Length; i++)
+            {
+                if (!tools[i].UsesInk || !TutorialRules.InsideTower(transform.InverseTransformPoint(tools[i].transform.position))) continue;
+                tools[i].DrainInk();
+            }
         }
 
         /// <summary>Lo corta (salteo): la barrera se apaga.</summary>

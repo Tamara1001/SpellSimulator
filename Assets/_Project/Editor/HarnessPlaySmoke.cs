@@ -173,8 +173,98 @@ namespace SpellSimulator.EditorTools
 
         private static GameObject Find(string name) => GameObject.Find(name);
 
+        private static void CheckVrArms()
+        {
+            const string path = "VR/FPS_Arms_VR";
+            var asset = Resources.Load<GameObject>(path);
+            var clips = Resources.LoadAll<AnimationClip>(path);
+            var model = asset != null ? asset.GetComponentInChildren<SkinnedMeshRenderer>() : null;
+            Check(model != null && clips.Length == 1 && clips[0].name == "VR_Grip_Reference",
+                "VR: el modelo de brazos trae piel y pose de agarre");
+            if (!PlatformDetector.IsVR)
+            {
+                var pcArms = Object.FindFirstObjectByType<VrArmsRig>();
+                Check(pcArms != null && pcArms.name == "BrazosPC" && pcArms.GetComponentInChildren<SkinnedMeshRenderer>() != null,
+                    "PC: las manos (BrazosPC) se instancian en primera persona");
+            }
+        }
+
+        /// <summary>
+        /// Portales con anillos (KI-162): los 5 tienen <see cref="PortalDials"/> con tantos anillos como pide portals.json, cada anillo
+        /// con su MeshCollider (para apuntarlo) y la cantidad de símbolos correcta, y en reposo marcan su propio código. Un código
+        /// desconocido no gira nada. La apertura de rutas la cubre <c>HarnessPortalDials</c> (no se abre acá para no tocar el resto).
+        /// </summary>
+        private static void CheckPortalDials()
+        {
+            string[] ids = { "tower-study", "watchtower", "field-circle", "cave", "archive" };
+            int ok = 0;
+            string bad = null;
+            foreach (string id in ids)
+            {
+                Portal portal = Portal.Find(id);
+                PortalDials dials = portal != null ? portal.GetComponent<PortalDials>() : null;
+                if (dials == null) { bad ??= id + ": sin PortalDials"; continue; }
+                var layout = SpellSimulator.Casting.PortalDialMath.Layout(portal.Recipes.Identities);
+                if (dials.RingCount != layout.RingCount || layout.RingCount < 2) { bad ??= $"{id}: {dials.RingCount} anillos (pide {layout.RingCount})"; continue; }
+                bool rings = true;
+                for (int r = 0; r < dials.RingCount; r++)
+                {
+                    PortalRing ring = dials.Ring(r);
+                    if (ring == null || ring.Slots != layout.Slots(r).Length || ring.GetComponent<MeshCollider>() == null) { rings = false; break; }
+                }
+                if (!rings) { bad ??= id + ": un anillo sin collider o con otra cantidad de símbolos"; continue; }
+                var selected = new int[dials.RingCount];
+                dials.Selected(selected);
+                int match = SpellSimulator.Casting.PortalDialMath.Match(layout, selected, portal.Recipes.Identities);
+                if (match < 0 || portal.Recipes.Portals[match].Id != id) { bad ??= id + ": en reposo no marca su propio código"; continue; }
+                ok++;
+            }
+            Check(ok == ids.Length, $"portales con anillos: {ok}/{ids.Length} con anillos completos y su código en reposo{(bad != null ? " (" + bad + ")" : "")}");
+            PortalDials study = Portal.Find("tower-study")?.GetComponent<PortalDials>();
+            Check(study != null && !study.DialTo("no-existe"), "portales con anillos: un código desconocido no gira nada");
+        }
+
+        /// <summary>Brushbuddy (KI-160): si está encendido en PlayerPrefs, aparece con su rig cerca del jugador.</summary>
+        private static void CheckBrushbuddy()
+        {
+            if (PlayerPrefs.GetInt(SpellSimulator.World.Companion.BrushbuddySpawner.PrefKey, 1) == 0)
+            {
+                passed.Append("Brushbuddy apagado en PlayerPrefs (sin chequear); ");
+                return;
+            }
+            var buddy = SpellSimulator.World.Companion.BrushbuddySpawner.Current;
+            var player = SpellSimulator.Core.PlayerRegistry.Local;
+            float dist = buddy != null && player != null && player.Root != null ? Vector3.Distance(buddy.transform.position, player.Root.position) : -1f;
+            Check(buddy != null && buddy.GetComponentInChildren<Renderer>() != null && dist >= 0f && dist < 8f,
+                $"Brushbuddy: aparece con su malla cerca del jugador ({dist:F1} m)");
+        }
+
+        /// <summary>Arte a1c: StylizedLit trae el pass InkOutline y las mallas del mapa la normal suavizada (tangent.w = 2) y la veta (UV2).</summary>
+        private static void CheckInkOutline()
+        {
+            var table = GameObject.Find("StudyTable");
+            var mf = table != null ? table.GetComponentInChildren<MeshFilter>() : null;
+            var mr = table != null ? table.GetComponentInChildren<MeshRenderer>() : null;
+            bool pass = false, tangents = false, grain = false;
+            if (mr != null && mr.sharedMaterial != null)
+                pass = mr.sharedMaterial.FindPass("InkOutline") >= 0 || mr.sharedMaterial.FindPass("INKOUTLINE") >= 0;
+            if (mf != null && mf.sharedMesh != null && mf.sharedMesh.isReadable)
+            {
+                var t = mf.sharedMesh.tangents;
+                tangents = t.Length > 0 && Mathf.Abs(Mathf.Abs(t[0].w) - SpellSimulator.EditorTools.Map.LowPolyMesh.InkNormalMarker) < 0.5f;
+                var uv = new System.Collections.Generic.List<Vector4>();
+                mf.sharedMesh.GetUVs(2, uv);
+                grain = uv.Count > 0 && uv[0].z > 0.5f;
+            }
+            Check(pass && tangents && grain, $"arte: contorno de tinta y veta en la mesa de estudio (pass {pass} en {(mr != null && mr.sharedMaterial != null ? mr.sharedMaterial.shader.name : "-")}, normal suavizada {tangents}, veta {grain})");
+        }
+
         private static void Checks()
         {
+            CheckVrArms();
+            CheckInkOutline();
+            string handsWhy = HarnessVrHands.Run();
+            Check(handsWhy == null, "VR manos (fuente falsa): pellizco, puño, rastreo perdido, joystick virtual y menú" + (handsWhy != null ? " (" + handsWhy + ")" : ""));
             // El registro del Laboratorio de la escena no escribe en persistentDataPath durante la prueba (los reinicios de abajo
             // agregarian filas): el bloque del Laboratorio usa uno propio redirigido a Logs/.
             var sceneLabLog = Object.FindFirstObjectByType<LabSessionLog>();
@@ -298,6 +388,75 @@ namespace SpellSimulator.EditorTools
                 Check(grass.BurningCells == 0 && grass.BurntCells == 0, "el reinicio apaga el pasto");
             }
 
+            // --- Fisica por elemento (FISICAS_PLAN F1)
+            if (world != null)
+            {
+                // Barro: frena en el centro, no fuera, y el reinicio lo seca.
+                MudPatches.Subscribe();
+                var mudAt = new Vector3(0f, 0f, 400f);
+                MudPatches.Add(mudAt, 1.4f, 25f);
+                bool mudSlows = MudPatches.SpeedFactorAt(mudAt) < 0.6f && MudPatches.SpeedFactorAt(mudAt + Vector3.right * 5f) >= 1f;
+                world.ResetWorld();
+                Check(mudSlows && MudPatches.SpeedFactorAt(mudAt) >= 1f, "el barro frena y el reinicio lo seca");
+
+                // Quemado progresivo: un reactivo de madera con StylizedLit recibe el frente en el shader y el reinicio lo apaga.
+                ElementReactive burnable = null;
+                foreach (var r in ElementReactive.All)
+                {
+                    if (r == null || !r.isActiveAndEnabled || r.Profile == null || !r.Profile.progressiveBurn || !r.Profile.parameters.flammable) continue;
+                    var rr = r.GetComponentInChildren<Renderer>();
+                    if (rr != null && rr.sharedMaterial != null && rr.sharedMaterial.HasProperty("_BurnParams")) { burnable = r; break; }
+                }
+                if (burnable != null)
+                {
+                    burnable.NoteHeatSource(burnable.WorldBounds.center + Vector3.right * 3f);
+                    burnable.AddExposure(new Exposure { Heat = 20f }, 1f);
+                    for (int i = 0; i < 6 && burnable.State.BurnProgress < 0.3f; i++) { burnable.Tick(1f); burnable.AddExposure(new Exposure { Heat = 20f }, 1f); }
+                    var block = new MaterialPropertyBlock();
+                    burnable.GetComponentInChildren<Renderer>().GetPropertyBlock(block);
+                    bool front = block.GetVector("_BurnParams").x > 0f;
+                    world.ResetWorld();
+                    burnable.GetComponentInChildren<Renderer>().GetPropertyBlock(block);
+                    Check(front && block.GetVector("_BurnParams").x <= 0f, $"el quemado progresivo llega al shader ({burnable.name}) y el reinicio lo limpia");
+                }
+                else Check(false, "hay un reactivo inflamable con StylizedLit para probar el quemado progresivo");
+
+                // Hojas y bocanadas: no fallan (el sistema de hojas es opcional en el mapa).
+                var leaves = SpellSimulator.World.AmbientLeaves.Current;
+                if (leaves != null) leaves.Shed(new Vector3(0f, 3f, 0f), Vector3.right, 3, 1f);
+                Puffs.Emit(Puffs.Kind.Steam, new Vector3(0f, 3f, 0f), 0.4f, 2);
+                int puffsAlive = Puffs.AliveCount;
+                world.ResetWorld();
+                Check(puffsAlive > 0 && Puffs.AliveCount == 0, $"hojas y bocanadas emiten y el reinicio las limpia (bocanadas {puffsAlive}, hojas {(leaves != null ? "si" : "no hay AmbientLeaves")})");
+            }
+
+            // --- Escombros con tope y regeneracion (FISICAS_PLAN F0)
+            if (world != null)
+            {
+                for (int i = 0; i < DebrisBudget.CapacityPC + 10; i++)
+                    DebrisPool.Spawn(new Vector3(0f, 50f + i, 0f), Quaternion.identity, Vector3.one * 0.2f, null, Color.gray, 1f);
+                bool capped = DebrisPool.ActiveCount == DebrisPool.Capacity && DebrisPool.Capacity > 0;
+                world.ResetWorld();
+                Check(capped && DebrisPool.ActiveCount == 0, $"los escombros respetan el tope y el reinicio los vacia (tope {DebrisPool.Capacity})");
+
+                // Primer rompible que de verdad se rompe (algunos estan protegidos por libros o portales).
+                Breakable wall = null;
+                var breakables = new List<Breakable>(Breakable.All);
+                foreach (var b in breakables)
+                {
+                    if (b == null || b.LastCutTime > 0f) continue;
+                    MeshBreaker.Break(b.Bounds.center, 1.2f, false);
+                    if (b.LastCutTime > 0f) { wall = b; break; }   // corte real (IsBroken se prende aunque no saque triangulos)
+                }
+                bool broke = wall != null && wall.IsBroken;
+                world.ResetWorld();
+                bool restored = true;
+                foreach (var b in breakables) if (b != null && b.IsBroken) restored = false;
+                int stillBroken = 0;
+                foreach (var b in breakables) if (b != null && b.IsBroken) stillBroken++;
+                Check(broke && restored, $"el reinicio rehace lo roto ({(wall != null ? wall.name : "ninguno se rompio")}, roto {broke}, siguen rotos {stillBroken})");
+            }
+
             // --- Grimorio
             var book = Grimoire.Instance;
             if (book != null)
@@ -418,6 +577,8 @@ namespace SpellSimulator.EditorTools
                 bool floor = Physics.Raycast(arr + Vector3.up * 0.5f, Vector3.down, 1.5f, ~0, QueryTriggerInteraction.Ignore);
                 Check(inside && arrivalIn && floor, $"portal del Archivo: adentro de la rotonda ({Vector3.Distance(ap, center):F1} m), llegada hacia el centro y sobre piso ({floor})");
             }
+            CheckPortalDials();
+            CheckBrushbuddy();
 
             // --- Tutoriales nuevos, hojas livianas, barquito estable, muros de tierra y Wall Breaker.
             Check(GameObject.Find("Struct_EarthWorkshop") != null && GameObject.Find("Struct_WaterLab") != null && GameObject.Find("Slate_WaterLab") != null,

@@ -32,7 +32,7 @@ namespace SpellSimulator.Casting
 
     /// <summary>
     /// Identidad de un portal: 1 sigilo + N signos (el orden no importa). Es lo que esta grabado en el portal y lo que hay que
-    /// escribir en la placa de OTRO portal para viajar hasta este. Los signos quedan ordenados (ordinal) para mostrar estable.
+    /// marcar con los anillos de OTRO portal (PortalDials) para viajar hasta este. Los signos quedan ordenados (ordinal) para mostrar estable.
     /// </summary>
     public readonly struct PortalIdentity
     {
