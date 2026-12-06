@@ -155,6 +155,8 @@ namespace SpellSimulator.EditorTools
         private static void Checks()
         {
             CheckVrArms();
+            string handsWhy = HarnessVrHands.Run();
+            Check(handsWhy == null, "VR manos (fuente falsa): pellizco, puño, rastreo perdido, joystick virtual y menú" + (handsWhy != null ? " (" + handsWhy + ")" : ""));
             // El registro del Laboratorio de la escena no escribe en persistentDataPath durante la prueba (los reinicios de abajo
             // agregarian filas): el bloque del Laboratorio usa uno propio redirigido a Logs/.
             var sceneLabLog = Object.FindFirstObjectByType<LabSessionLog>();

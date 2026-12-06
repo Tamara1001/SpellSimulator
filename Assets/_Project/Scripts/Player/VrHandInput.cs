@@ -175,7 +175,31 @@ namespace SpellSimulator.Player
         {
             Hand hand = Get(right);
             XRHand source = right ? subsystem.rightHand : subsystem.leftHand;
-            hand.Tracked = source.isTracked && Read(source, hand);
+            Process(right, source.isTracked && Read(source, hand), headLocal, headForward);
+        }
+
+        /// <summary>
+        /// [Harness] Fuente de manos falsa: arma la instancia sin jugador ni subsistema (no cambia de modo ni toca la escena) para
+        /// pasarle muestras con <see cref="Feed"/>. Ver <c>HarnessPlaySmoke.CheckVrHands</c>.
+        /// </summary>
+        public void InitProbe(Transform left, Transform right)
+        {
+            controllers[0] = left;
+            controllers[1] = right;
+            rig = left != null ? left.parent : null;
+        }
+
+        /// <summary>[Harness] Procesa una muestra como si viniera del visor (tracked = false simula perder el rastreo).</summary>
+        public void Feed(bool right, in HandSample sample, bool tracked, Vector3 headLocal, Vector3 headForward)
+        {
+            if (tracked) Get(right).Sample = sample;
+            Process(right, tracked, headLocal, headForward);
+        }
+
+        private void Process(bool right, bool tracked, Vector3 headLocal, Vector3 headForward)
+        {
+            Hand hand = Get(right);
+            hand.Tracked = tracked;
             if (!hand.Tracked)
             {
                 // Sin rastreo: nada se usa ni camina, pero lo agarrado se queda en la mano.
@@ -243,6 +267,7 @@ namespace SpellSimulator.Player
 
         private bool PinchGrabs(bool right, Vector3 point)
         {
+            if (interactor == null) return false;
             if (interactor.VrBeltCanGrab(right)) return true;
             // Con la herramienta en la mano, el pellizco la usa.
             if (interactor.IsHandOccupied(right)) return false;

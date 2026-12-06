@@ -5,6 +5,12 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-06 — Manos del Quest: chequeo con fuente falsa en el smoke
+
+- `VrHandInput.InitProbe`/`Feed`: fuente de manos falsa para el harness (sin jugador ni subsistema XR). El procesamiento por mano queda en `Process`, que comparten el visor y la prueba.
+- `HarnessVrHands` (llamado desde `HarnessPlaySmoke`): pellizco = gatillo, puño = agarre que no se suelta al perder el rastreo, joystick virtual (zona muerta y adelante), menú con la palma izquierda a la cara + pellizco (una sola vez) y mando virtual en la palma.
+- Revisión del prototipo F0–F2 (también con Codex): sin bugs concretos. EditMode 846/846, smoke PASS. Sigue sin probar en visor (KI-159).
+
 ## 2026-12-06 — Física F1 verificada en el harness
 
 - `HarnessPlaySmoke` PASS con el bloque F1 (barro, quemado progresivo en el shader, hojas y bocanadas). El chequeo de bocanadas ahora
