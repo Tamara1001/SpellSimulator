@@ -61,6 +61,10 @@ Shader "SpellSimulator/StylizedLit"
         _DetailScaleB ("Tile m (metal, paper, planks, cobble)", Vector) = (1, 0.8, 2.4, 2.5)
         _DetailStrength ("Detail strength", Range(0, 1)) = 0.85
         _DetailFade ("Detail fade start/end m, min strength", Vector) = (8, 35, 0.35, 0)
+        // Contorno de tinta (casco invertido, pass InkOutline). Normal suavizada en tangent.xyz con tangent.w = +-2 (LowPolyMesh).
+        _OutlineColor ("Ink color", Color) = (0.118, 0.141, 0.2, 1)
+        _OutlineWidth ("Ink width (px a 1080p)", Range(0, 4)) = 1.6
+        _OutlineFadeDist ("Ink fade start/end m", Vector) = (12, 40, 0, 0)
     }
     SubShader
     {
@@ -93,7 +97,13 @@ Shader "SpellSimulator/StylizedLit"
             float4 _DetailScaleB;
             float _DetailStrength;
             float4 _DetailFade;
+            half4 _OutlineColor;
+            float _OutlineWidth;
+            float4 _OutlineFadeDist;
         CBUFFER_END
+
+        // Global de calidad (GraphicsQualityApplier.SetInkOutline): 0 = contorno prendido, 1 = apagado.
+        float _InkOutlineOff;
 
         // Normales de cara a _CameraNormalsTexture (contorno por aristas de OutlineRendererFeature).
         struct NormalsAttributes
@@ -495,6 +505,67 @@ Shader "SpellSimulator/StylizedLit"
             #pragma fragment NormalsFrag
             #pragma multi_compile_instancing
             #pragma multi_compile_fragment _ _GBUFFER_NORMALS_OCT
+            ENDHLSL
+        }
+
+        // Contorno de tinta estilo Witch Hat Atelier: casco invertido extruido en pantalla (ancho en px, constante con la
+        // distancia) que se desvanece lejos. Extruye por la normal suavizada (tangent, ver LowPolyMesh) para no abrir grietas
+        // en las aristas de las mallas de normales planas.
+        Pass
+        {
+            Name "InkOutline"
+            Tags { "LightMode" = "SRPDefaultUnlit" }
+            Cull Front
+            ZWrite On
+            ZTest LEqual
+            HLSLPROGRAM
+            #pragma vertex InkVert
+            #pragma fragment InkFrag
+            #pragma multi_compile_instancing
+            #pragma multi_compile_fog
+
+            struct InkAttributes
+            {
+                float4 positionOS : POSITION;
+                float3 normalOS : NORMAL;
+                float4 tangentOS : TANGENT;
+                UNITY_VERTEX_INPUT_INSTANCE_ID
+            };
+
+            struct InkVaryings
+            {
+                float4 positionCS : SV_POSITION;
+                float fog : TEXCOORD0;
+                UNITY_VERTEX_OUTPUT_STEREO
+            };
+
+            InkVaryings InkVert(InkAttributes input)
+            {
+                InkVaryings output;
+                UNITY_SETUP_INSTANCE_ID(input);
+                UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(output);
+                float3 positionWS = TransformObjectToWorld(input.positionOS.xyz);
+                float4 positionCS = TransformWorldToHClip(positionWS);
+                // Solo las mallas de LowPolyMesh marcan tangent.w = +-2; el resto extruye por la normal plana.
+                bool smooth = abs(abs(input.tangentOS.w) - 2.0) < 0.5;
+                float3 n = smooth ? input.tangentOS.xyz : input.normalOS;
+                float3 nCS = mul((float3x3)UNITY_MATRIX_VP, TransformObjectToWorldDir(n));
+                float fade = 1.0 - smoothstep(_OutlineFadeDist.x, _OutlineFadeDist.y, distance(positionWS, GetCameraPositionWS()));
+                float width = _OutlineWidth * (_ScreenParams.y / 1080.0) * fade * (1.0 - _InkOutlineOff);
+                float2 dir = nCS.xy;
+                // Sin linea el casco queda pegado a la malla (sus caras traseras quedan detras de las delanteras). No se "colapsa"
+                // el vertice: un triangulo con vertices colapsados y otros no se estira sobre toda la pantalla.
+                if (width > 0.0 && dot(dir, dir) > 1e-10)
+                    positionCS.xy += normalize(dir) * width * positionCS.w * (2.0 / _ScreenParams.y);
+                output.positionCS = positionCS;
+                output.fog = ComputeFogFactor(positionCS.z);
+                return output;
+            }
+
+            half4 InkFrag(InkVaryings input) : SV_Target
+            {
+                return half4(MixFog(_OutlineColor.rgb, input.fog), 1);
+            }
             ENDHLSL
         }
     }

@@ -172,6 +172,7 @@ namespace SpellSimulator.EditorTools.Map
                 existing.subMeshCount = mesh.subMeshCount;
                 for (int i = 0; i < mesh.subMeshCount; i++) existing.SetTriangles(mesh.GetTriangles(i), i);
                 existing.SetNormals(mesh.normals);
+                if (mesh.tangents.Length > 0) existing.SetTangents(mesh.tangents);   // normal suavizada del contorno de tinta
                 existing.RecalculateBounds();
                 EditorUtility.SetDirty(existing);
                 Object.DestroyImmediate(mesh);

@@ -202,9 +202,30 @@ namespace SpellSimulator.EditorTools
                 $"Brushbuddy: aparece con su malla cerca del jugador ({dist:F1} m)");
         }
 
+        /// <summary>Arte a1c: StylizedLit trae el pass InkOutline y las mallas del mapa la normal suavizada (tangent.w = 2) y la veta (UV2).</summary>
+        private static void CheckInkOutline()
+        {
+            var table = GameObject.Find("StudyTable");
+            var mf = table != null ? table.GetComponentInChildren<MeshFilter>() : null;
+            var mr = table != null ? table.GetComponentInChildren<MeshRenderer>() : null;
+            bool pass = false, tangents = false, grain = false;
+            if (mr != null && mr.sharedMaterial != null)
+                pass = mr.sharedMaterial.FindPass("InkOutline") >= 0 || mr.sharedMaterial.FindPass("INKOUTLINE") >= 0;
+            if (mf != null && mf.sharedMesh != null && mf.sharedMesh.isReadable)
+            {
+                var t = mf.sharedMesh.tangents;
+                tangents = t.Length > 0 && Mathf.Abs(Mathf.Abs(t[0].w) - SpellSimulator.EditorTools.Map.LowPolyMesh.InkNormalMarker) < 0.5f;
+                var uv = new System.Collections.Generic.List<Vector4>();
+                mf.sharedMesh.GetUVs(2, uv);
+                grain = uv.Count > 0 && uv[0].z > 0.5f;
+            }
+            Check(pass && tangents && grain, $"arte: contorno de tinta y veta en la mesa de estudio (pass {pass} en {(mr != null && mr.sharedMaterial != null ? mr.sharedMaterial.shader.name : "-")}, normal suavizada {tangents}, veta {grain})");
+        }
+
         private static void Checks()
         {
             CheckVrArms();
+            CheckInkOutline();
             string handsWhy = HarnessVrHands.Run();
             Check(handsWhy == null, "VR manos (fuente falsa): pellizco, puño, rastreo perdido, joystick virtual y menú" + (handsWhy != null ? " (" + handsWhy + ")" : ""));
             // El registro del Laboratorio de la escena no escribe en persistentDataPath durante la prueba (los reinicios de abajo

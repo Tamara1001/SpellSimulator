@@ -17,6 +17,17 @@ Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qu
   mide partículas vivas (`Puffs.AliveCount`) y que el reinicio las limpie; antes era `Check(true)`. EditMode 846/846.
 - Números de F1 sin cambios: falta probar a mano (lista en `Docs/FISICAS_PLAN.md`, «Verificación F1»).
 
+## 2026-12-06 — Arte: contorno de tinta (a1c)
+
+- `StylizedLit`: pass `InkOutline` (casco invertido extruido en pantalla, ~1,6 px a 1080p, se apaga entre 12 y 40 m, con niebla).
+  Propiedades `_OutlineColor`, `_OutlineWidth`, `_OutlineFadeDist`; global `_InkOutlineOff` (0 = prendido).
+- `LowPolyMesh`: normal suavizada por posición en el canal **tangent** (w = 2). La spec decía UV3, pero el static batching no rota los UV:
+  en muebles girados la línea habría salido torcida. `MapBuilder.SaveMesh` copia las tangentes.
+- `GraphicsQualityApplier.SetInkOutline` sigue al flag `Outline` de la calidad (el mismo que el contorno por aristas).
+- Se descartó el «colapso» de vértices de la spec para apagar la línea: estiraba triángulos sobre toda la pantalla.
+- Tests `LowPolyMeshOutlineTests`; chequeo nuevo en `HarnessPlaySmoke`. EditMode 854/854, smoke PASS. Capturas `Docs/Capturas/arte_a1c_*.png`.
+- Pendiente: medir el costo en Quest (duplica draw calls de StylizedLit); si pesa, apagarlo en la calidad de VR.
+
 ## 2026-12-06 — Arte: la veta sigue al mueble, no al mundo
 
 - Pedido de Tamara: las mesas mostraban la veta en diagonal (seguía el norte del mundo) y los carteles la tenían vertical.

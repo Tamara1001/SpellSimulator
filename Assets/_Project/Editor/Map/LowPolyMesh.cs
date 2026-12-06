@@ -20,6 +20,11 @@ namespace SpellSimulator.EditorTools.Map
         private readonly List<Vector3> grains = new List<Vector3>();
         private int forcedDetail = -1;
         private Vector3 forcedGrain = Vector3.zero;
+        private static readonly Dictionary<Vector3Int, Vector3> smoothNormals = new Dictionary<Vector3Int, Vector3>();
+
+        /// <summary>Marca en tangent.w de "normal suavizada del contorno" (las mallas sin ella traen 0 o 1).</summary>
+        public const float InkNormalMarker = 2f;
+        private const float PositionQuantum = 1e4f;
 
         public int TriangleCount => triangles.Count / 3;
 
@@ -111,9 +116,37 @@ namespace SpellSimulator.EditorTools.Map
             mesh.SetUVs(2, DetailGrain.ComputeUVs(vertices, grains, GrainFallback()));
             mesh.SetTriangles(triangles, 0);
             mesh.RecalculateNormals();
+            mesh.SetTangents(InkNormals(mesh.normals));
             mesh.RecalculateBounds();
             return mesh;
         }
+
+        /// <summary>
+        /// Normal suavizada para el contorno de tinta (casco invertido de StylizedLit): promedio de las normales de cara de los
+        /// vertices que comparten posicion. Va en el canal tangent (w = InkNormalMarker) porque el static batching lo rota
+        /// junto con la malla; un canal UV quedaria en el espacio de la malla y apuntaria mal en muebles girados.
+        /// </summary>
+        private List<Vector4> InkNormals(Vector3[] normals)
+        {
+            smoothNormals.Clear();
+            for (int i = 0; i < vertices.Count; i++)
+            {
+                var key = Quantize(vertices[i]);
+                smoothNormals.TryGetValue(key, out var sum);
+                smoothNormals[key] = sum + normals[i];
+            }
+            var tangents = new List<Vector4>(vertices.Count);
+            for (int i = 0; i < vertices.Count; i++)
+            {
+                Vector3 n = smoothNormals[Quantize(vertices[i])];
+                n = n.sqrMagnitude > 1e-8f ? n.normalized : normals[i];
+                tangents.Add(new Vector4(n.x, n.y, n.z, InkNormalMarker));
+            }
+            return tangents;
+        }
+
+        private static Vector3Int Quantize(Vector3 p) =>
+            new Vector3Int(Mathf.RoundToInt(p.x * PositionQuantum), Mathf.RoundToInt(p.y * PositionQuantum), Mathf.RoundToInt(p.z * PositionQuantum));
 
         /// <summary>Eje de veta para las caras horizontales sin pieza propia: el lado horizontal mas largo de la malla.</summary>
         private Vector3 GrainFallback()

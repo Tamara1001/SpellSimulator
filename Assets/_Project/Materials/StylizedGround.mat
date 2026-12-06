@@ -102,6 +102,7 @@ Material:
     - _GrassTone: 0.18
     - _GroundTex: 1
     - _GroundTileSize: 4
+    - _OutlineWidth: 1.6
     - _RimCut: 0.66
     - _RimSharpness: 1
     - _RimStrength: 0.28
@@ -125,6 +126,8 @@ Material:
     - _EmberColor: {r: 1, g: 0.45, b: 0.09999997, a: 1}
     - _GrassRef: {r: 0.3, g: 0.55, b: 0.22, a: 0}
     - _GroundTiles: {r: 4, g: 4, b: 3, a: 3}
+    - _OutlineColor: {r: 0.11799998, g: 0.14099997, b: 0.19999996, a: 1}
+    - _OutlineFadeDist: {r: 12, g: 40, b: 0, a: 0}
     - _ShadowTint: {r: 0.86, g: 0.86, b: 0.97, a: 1}
     - _SplatRect: {r: -104, g: -104, b: 0.0048076925, a: 0.0048076925}
   m_BuildTextureStacks: []

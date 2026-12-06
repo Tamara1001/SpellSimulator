@@ -29,10 +29,12 @@ Para quien continúe el rework de arte. Plan completo: [ARTE_REWORK_PLAN.md](ART
 1. **Piso de la torre**: es un círculo con tablas que van al centro, pero la textura va recta. Hacerlo **tradicional** (tablas paralelas comunes).
 2. **Escalera/rampa de la torre**: se ve rara con el material actual → **otro material y otra textura** (propuesta: escalones de piedra/adoquín).
 3. **Texturas muy chicas**: demasiadas repeticiones del patrón; de lejos se ve raro → escalas 2–3× más grandes y que el detalle se atenúe con la distancia.
-   → Los tres puntos ya están **en código** según [Arte/spec_a1b_piso_escalera_escala.md](Arte/spec_a1b_piso_escalera_escala.md); falta verlos en escena.
+   → **Hecho y visto por Tamara** (2026-12-06, capturas `Docs/Capturas/arte_a1b_*`). Después pidió que la veta siga al mueble y no al
+   mundo: hecho con `DetailGrain` (UV2 por cara; veta por el lado largo de cada pieza). Capturas `arte_veta_*`.
    Revisar que la geometría del piso siga siendo radial: si las tablas paralelas no alcanzan para que se vea «tradicional», rehacer la tapa del piso en `TowerBuilder` (método del piso, línea ~259).
 4. **Contorno de tinta** (parte del v3 que todavía no está en el juego): especificación lista en [Arte/spec_a1c_contorno_tinta.md](Arte/spec_a1c_contorno_tinta.md)
-   (casco invertido en un pass de `StylizedLit` con normales suavizadas en UV3; apagable por calidad).
+   (casco invertido en un pass de `StylizedLit`; apagable por calidad). **Hecho** (2026-12-06, capturas `arte_a1c_*`). Diferencia con la spec:
+   la normal suavizada va en el canal **tangent** (w = 2), no en UV3, porque el static batching rota tangentes pero no UVs.
 5. **Árboles**: mejorar modelos y dar variedad, o usar un pack gratuito. Ojo: tienen que seguir reaccionando a la física (FISICAS F1: hojas que arden y caen, tronco que se quema).
    Sugerencia: pack CC0 de estilo low-poly (p. ej. Quaternius o Kenney) con **tronco y copa como mallas separadas** para que el fuego/viento actúen por parte; colliders propios. Es de la fase A6.
 

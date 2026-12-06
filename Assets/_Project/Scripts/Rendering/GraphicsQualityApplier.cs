@@ -56,8 +56,14 @@ namespace SpellSimulator.Rendering
                 urp.shadowCascadeCount = p.ShadowCascades;
             }
             OutlineRendererFeature.SetGlobalStrength(p.Outline ? 1f : 0f);
+            SetInkOutline(p.Outline);
             ApplyVrPostProcess();
         }
+
+        /// <summary>Prende o apaga el contorno de tinta (pass InkOutline de StylizedLit). Global en 0 = prendido (default).</summary>
+        public static void SetInkOutline(bool on) => Shader.SetGlobalFloat(InkOutlineOffId, on ? 0f : 1f);
+
+        private static readonly int InkOutlineOffId = Shader.PropertyToID("_InkOutlineOff");
 
         private static void ApplyVrPostProcess()
         {
