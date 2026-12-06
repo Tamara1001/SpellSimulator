@@ -81,7 +81,7 @@ namespace SpellSimulator.EditorTools.Map
             for (int f = 0; f <= Floors; f++) tris += Solid(root, $"TowerFloor_{f}", FloorMesh(f), material);
             for (int f = 0; f < Floors; f++) tris += Solid(root, $"TowerRamp_{f}", RampMesh(f), material);
             tris += Solid(root, "TowerTop", TopMesh(), material);
-            tris += Visual(root, "TowerRoof", RoofMesh(), material);
+            tris += BuildRoof(root, material);
             tris += Visual(root, "TowerTrim", TrimMesh(), material);
             tris += Visual(root, "TowerBeams", BeamsMesh(), material);
             tris += Visual(root, "TowerRugs", RugsMesh(), material);
@@ -336,6 +336,95 @@ namespace SpellSimulator.EditorTools.Map
             return b;
         }
 
+        /// <summary>Lados de los conos del techo (24: se ve redondo con las tejas).</summary>
+        private const int RoofSides = 24;
+        /// <summary>Veces que la textura de tejas da la vuelta al techo.</summary>
+        public const float RoofTileRepeats = 10f;
+        /// <summary>Metros de altura que cubre la textura de tejas una vez.</summary>
+        public const float RoofTileHeight = 1.8f;
+        public const string RoofMaterialPath = "Assets/_Project/Materials/StylizedRoof.mat";
+
+        private static int BuildRoof(Transform root, Material fallback)
+        {
+            var roofMat = UnityEditor.AssetDatabase.LoadAssetAtPath<Material>(RoofMaterialPath);
+            Mesh mesh = BuildRoofMesh(out int tris);
+            MapBuilder.Place("TowerRoof", root, mesh, roofMat != null ? roofMat : fallback, root.position, Quaternion.identity).isStatic = true;
+            return tris;
+        }
+
+        /// <summary>Malla del techo con UVs de tejas (guardada en Art/Generated/TowerRoof).</summary>
+        public static Mesh BuildRoofMesh(out int tris)
+        {
+            LowPolyMesh b = RoofMesh();
+            tris = b.TriangleCount;
+            Mesh built = b.Build("TowerRoof");
+            RoofSurface(built);
+            return MapBuilder.SaveMesh(built);
+        }
+
+        /// <summary>
+        /// Tejas del techo: UV cilindrica (u da la vuelta alrededor del eje, v sube con la altura) solo en las caras de teja
+        /// (color Roof/RoofDark mirando hacia afuera); UV0.z = 1 marca teja y 0 lo demas (aro y aguja dorados, bandera,
+        /// cara de abajo del alero), que conserva su color. Las caras de teja llevan normales suaves (redondo, sin facetas).
+        /// </summary>
+        private static void RoofSurface(Mesh mesh)
+        {
+            var v = mesh.vertices;
+            var c = mesh.colors;
+            var tris = mesh.triangles;
+            var n = mesh.normals;
+            var uv = new Vector4[v.Length];
+            var tile = new bool[v.Length];
+            var sum = new System.Collections.Generic.Dictionary<Vector3Int, Vector3>();
+            Vector3Int Key(Vector3 p) => new Vector3Int(Mathf.RoundToInt(p.x * 100f), Mathf.RoundToInt(p.y * 100f), Mathf.RoundToInt(p.z * 100f));
+            for (int i = 0; i < tris.Length; i += 3)
+            {
+                int a = tris[i], bb = tris[i + 1], cc = tris[i + 2];
+                Vector3 face = Vector3.Cross(v[bb] - v[a], v[cc] - v[a]);
+                bool isTile = (c[a] == Roof || c[a] == RoofDark) && face.normalized.y > -0.3f;
+                if (!isTile) continue;
+                float u0 = Angle(v[a]), u1 = Angle(v[bb]), u2 = Angle(v[cc]);
+                // La costura (donde el angulo vuelve a 0): el triangulo que la cruza se arma del mismo lado.
+                float max = Mathf.Max(u0, Mathf.Max(u1, u2));
+                if (max - Mathf.Min(u0, Mathf.Min(u1, u2)) > 0.5f)
+                {
+                    if (u0 < 0.5f) u0 += 1f;
+                    if (u1 < 0.5f) u1 += 1f;
+                    if (u2 < 0.5f) u2 += 1f;
+                }
+                // En la punta (radio 0) el angulo no existe: se usa el del centro del triangulo.
+                float center = Angle((v[a] + v[bb] + v[cc]) / 3f);
+                if (Flat(v[a]) < 0.01f) u0 = Near(center, u1, u2);
+                if (Flat(v[bb]) < 0.01f) u1 = Near(center, u0, u2);
+                if (Flat(v[cc]) < 0.01f) u2 = Near(center, u0, u1);
+                uv[a] = new Vector4(u0 * RoofTileRepeats, v[a].y / RoofTileHeight, 1f, 0f);
+                uv[bb] = new Vector4(u1 * RoofTileRepeats, v[bb].y / RoofTileHeight, 1f, 0f);
+                uv[cc] = new Vector4(u2 * RoofTileRepeats, v[cc].y / RoofTileHeight, 1f, 0f);
+                tile[a] = tile[bb] = tile[cc] = true;
+                for (int k = 0; k < 3; k++)
+                {
+                    var key = Key(v[tris[i + k]]);
+                    sum.TryGetValue(key, out Vector3 acc);
+                    sum[key] = acc + face;
+                }
+            }
+            for (int i = 0; i < v.Length; i++)
+                if (tile[i] && sum.TryGetValue(Key(v[i]), out Vector3 s)) n[i] = s.normalized;
+            mesh.SetUVs(0, new System.Collections.Generic.List<Vector4>(uv));
+            mesh.normals = n;
+        }
+
+        private static float Angle(Vector3 p) => Mathf.Repeat(Mathf.Atan2(p.z, p.x) / (2f * Mathf.PI), 1f);
+        private static float Flat(Vector3 p) => new Vector2(p.x, p.z).magnitude;
+        /// <summary>El angulo del centro, llevado al mismo lado de la costura que los otros dos vertices.</summary>
+        private static float Near(float center, float x, float y)
+        {
+            float mid = (x + y) * 0.5f;
+            while (center - mid > 0.5f) center -= 1f;
+            while (mid - center > 0.5f) center += 1f;
+            return center;
+        }
+
         private static LowPolyMesh RoofMesh()
         {
             var b = new LowPolyMesh();
@@ -343,12 +432,12 @@ namespace SpellSimulator.EditorTools.Map
             // Radios escalados con PostRadius (rework 2026-11-17: la torre paso de 5,5 a 6,8 m de radio exterior).
             const float k = PostRadius / 5.2f;
             b.Frustum(Matrix4x4.identity, 5.0f * k, 5.5f * k, y - 0.4f, y, 12, Gold, true, true);     // aro dorado sobre los postes
-            b.Frustum(Matrix4x4.identity, TerraceOuter + 0.6f, 4.6f * k, y, y + 2.2f, 12, RoofDark, false, true);  // alero: cubre el balcon
+            b.Frustum(Matrix4x4.identity, TerraceOuter + 0.6f, 4.6f * k, y, y + 2.2f, RoofSides, RoofDark, false, true);  // alero: cubre el balcon
             // Cono alto de teja roja en cuatro franjas (alternadas) y una aguja dorada.
-            b.Frustum(Matrix4x4.identity, 4.6f * k, 3.3f * k, y + 2.2f, y + 5f, 12, Roof, false);
-            b.Frustum(Matrix4x4.identity, 3.3f * k, 2.1f * k, y + 5f, y + 8f, 12, RoofDark, false);
-            b.Frustum(Matrix4x4.identity, 2.1f * k, 1.0f * k, y + 8f, y + 11f, 12, Roof, false);
-            b.Frustum(Matrix4x4.identity, 1.0f * k, 0f, y + 11f, y + 14f, 12, RoofDark, false);
+            b.Frustum(Matrix4x4.identity, 4.6f * k, 3.3f * k, y + 2.2f, y + 5f, RoofSides, Roof, false);
+            b.Frustum(Matrix4x4.identity, 3.3f * k, 2.1f * k, y + 5f, y + 8f, RoofSides, RoofDark, false);
+            b.Frustum(Matrix4x4.identity, 2.1f * k, 1.0f * k, y + 8f, y + 11f, RoofSides, Roof, false);
+            b.Frustum(Matrix4x4.identity, 1.0f * k, 0f, y + 11f, y + 14f, RoofSides, RoofDark, false);
             b.Frustum(Matrix4x4.identity, 0.12f, 0f, y + 13.6f, y + 16.2f, 6, Gold, false);      // aguja
             var orb = Matrix4x4.Translate(new Vector3(0f, y + 14.7f, 0f));
             b.Frustum(orb, 0.3f, 0f, 0f, 0.35f, 8, Gold, false, true);

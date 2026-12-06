@@ -5,13 +5,13 @@ using SpellSimulator.World.Map;
 namespace SpellSimulator.EditorTools.Map
 {
     /// <summary>
-    /// Lee en el editor la mascara del suelo pintada por el equipo (tex_ground_splat: R arena, G tierra, B roca, negro
+    /// Lee en el editor la mascara del suelo pintada por el equipo (tex_ground_splat: R arena, G tierra, B roca, magenta tierra 2, negro
     /// pasto; vista cenital que cubre [-HalfSize, HalfSize]). La usa el armado del mapa para no poner pasto 3D donde se
     /// pinto camino, arena o roca. Se lee el PNG del disco (no hace falta marcar la textura como legible).
     /// </summary>
     public static class GroundSplat
     {
-        public const string TexturePath = "Assets/_Project/Art/Textures/Ground/tex_ground_splat_01.png";
+        public const string TexturePath = "Assets/_Project/Art/Textures/Ground/tex_ground_splat_02.png";
         /// <summary>Por encima de esto (suma de arena + tierra + roca) el punto no es pasto.</summary>
         public const float NotGrassThreshold = 0.3f;
 

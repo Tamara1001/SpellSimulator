@@ -5,6 +5,14 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-06 — Mira nueva, gota nueva y suelo con dos tierras
+
+- Mira del jugador (PC): `UI/CrosshairSwap` (nuevo) en el `Crosshair` de la HUD muestra `crosshair2_idle` y cambia a `crosshair2_selected` al apuntar a algo interactuable (lo que `PlayerInteractor` marca como hover: cajas, papeles, botones). Cambia solo al cambiar el estado (sin GC). Tamaño 0,65 × el sprite (~12 px).
+- Ícono de gota de la HUD (`UI/Sprites/drop.png`) reemplazado por el del equipo (`drop2`).
+- Suelo: máscara `tex_ground_splat_02`; el magenta (rojo + azul a la vez) es una segunda tierra (`_Earth2Tex` = `tex_earth02_albedo`, rojiza con piedras). Pasto `tex_grass_02_albedo` (también en el musgo de `StylizedRock`) y tierra `tex_earth01_albedo`. `GroundSplat` lee la máscara 02 y el pasto 3D se rearmó con ella.
+- Techo de la torre con las tejas del equipo (`Art/Textures/Tower/tex_roof_tiles_01_albedo` + `_normal`, intensidad 0,45): `TowerBuilder.BuildRoofMesh` sube los conos a 24 lados con normales suaves y les da UV cilíndrica (10 vueltas, 1,8 m por repetición) solo en las caras de teja (UV0.z = 1; aro, aguja y bandera conservan su color). `StylizedLit` suma el modo `_UV_TEX` (textura y normal por UV, con base tangente por derivadas para que ande con batching estático). Material `StylizedRoof`. También quedó importado `tex_roof_tiles_02_height` (altura convertida a normales) como alternativa.
+- `Lucio` actualizada a `main` (integración de Tamara: arte, brazos y manos VR). EditMode 786/786.
+
 ## 2026-12-04 — Menú principal con el logo «Glyph Atelier» y música del equipo
 
 - Logo a la derecha del menú: el círculo mágico gira lento (una vuelta por minuto) detrás del título. UI Toolkit no tiene máscaras de imagen: `MainMenu.Logo` dibuja el círculo girado en una RenderTexture con `Resources/UI/LogoCircle.shader` y lo borra donde la máscara del título es opaca (30 Hz, sin GC). Arte: `UI/Sprites/Logo/logo_title`, `Resources/UI/logo_circle` y `logo_circle_mask`.
