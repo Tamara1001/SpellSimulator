@@ -235,7 +235,8 @@ namespace SpellSimulator.EditorTools
         /// <summary>Arte A2: la linterna de Coco reemplazo a los faroles y el tramo de baldosas WHA esta con su enganche y contorno.</summary>
         private static void CheckWhaProps()
         {
-            var lantern = GameObject.Find("Lantern_Wind");
+            // Farol del tutorial: no es estatico (los estaticos comparten la malla combinada en Play y no se pueden contar).
+            var lantern = GameObject.Find("TutorialLamp_1");
             var lmf = lantern != null ? lantern.GetComponent<MeshFilter>() : null;
             int lanternTris = lmf != null && lmf.sharedMesh != null ? (int)lmf.sharedMesh.GetIndexCount(0) / 3 : 0;
             var path = Object.FindFirstObjectByType<SpellSimulator.World.WhaTilePath>();
@@ -249,7 +250,7 @@ namespace SpellSimulator.EditorTools
             }
             bool tileFound = tiles > 0 && path.TileAt(path.Tiles[tiles / 2].transform.position) == tiles / 2;
             Check(lanternTris > 1000 && tiles >= 8 && outline && tileFound,
-                $"arte A2: linterna de Coco en los faroles ({lanternTris} tris) y baldosas WHA ({tiles}, contorno {outline}, TileAt {tileFound})");
+                $"arte A2: linterna de Coco en los faroles (TutorialLamp_1: {lanternTris} tris) y baldosas WHA ({tiles}, contorno {outline}, TileAt {tileFound})");
         }
 
         private static void Checks()
