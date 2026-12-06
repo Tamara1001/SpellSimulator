@@ -5,6 +5,12 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-05 — Integración de las ramas Lucio (arte) y vr-brazos (brazos VR)
+
+- Merge de ambas ramas en `main`. `Pradera.unity` chocaba: quedó la de main y se regeneró con `MapBuilder.Build` sobre el código ya integrado. El cambio de `MapOverrides.json` que dejó el build en modo batch (rect del Canvas a 640×480) se descartó.
+- El known issue de calibración de brazos VR pasó de KI-151 (repetido) a KI-157.
+- EditMode 776/776 y `HarnessPlaySmoke` PASS (el primer intento del smoke se cerró por un fallo nativo de Mono al arrancar el Editor; el segundo pasó). Sin revisión visual ni prueba en Quest.
+
 ## 2026-12-04 — Hojas al viento, cielo #3692B8, pasto fuera del laboratorio y contorno sin borde cercano
 
 - `World/AmbientLeaves` (nuevo, + `AmbientLeavesMath` testeado): cada 5–12 s una ráfaga de 3–8 hojas (`SpellWindLeaf`, colores verdes y otoñales) nace viento arriba del jugador, cruza girando y cae con ruido. Un solo ParticleSystem con `Emit`, sin allocations por frame; escala con `ParticleBudget.Scale` (VR). Lo crea `MapDetails.AmbientLeaves`.
