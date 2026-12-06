@@ -45,6 +45,8 @@ Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qu
 - Al arder se caen por partes, empezando por el foco del fuego (no los que tienen Rigidbody propio). El reinicio los rearma.
 - Tope global de piezas con física (64 PC / 32 Quest): las más viejas y las quietas se congelan. Sin Instantiate/Destroy.
 - Chequeo nuevo en `HarnessPlaySmoke`; EditMode 866/866. Docs: FISICAS_PLAN, ARCHITECTURE, STRUCTURE.
+- El viento fuerte desarma los props livianos (sube el impacto, viaja por red) y las piezas salen viento abajo. `PhysicsProbe` loguea
+  `[Fisica]` con el pico de `Breakable.Cut` y de romper props (en el editor de PC, Cut ya pica 7-9 ms). Plan de F3 en FISICAS_PLAN. EditMode 880/880.
 
 ## 2026-12-06 — Menú: título «Glyph Atelier», botones sin subtítulo; el jugador aparece sin tinta
 
