@@ -15,6 +15,9 @@ Shader "Hidden/SpellSimulator/BloomAdaptationLuminance"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.core/Runtime/Utilities/Blit.hlsl"
 
+            float _BloomHighlightWeight;
+            float _BloomCenterWeight;
+
             float LuminanceAt(float2 uv)
             {
                 uv = uv * _BlitScaleBias.xy + _BlitScaleBias.zw;
@@ -38,7 +41,7 @@ Shader "Hidden/SpellSimulator/BloomAdaptationLuminance"
                         squares += luminance * luminance;
                     }
                 }
-                float ambient = lerp(sum / 48.0, sqrt(squares / 48.0), 0.25);
+                float ambient = lerp(sum / 48.0, sqrt(squares / 48.0), _BloomHighlightWeight);
 
                 // Una cuadrícula concentrada en la mirada conserva el brillo de fuentes pequeñas como el sol.
                 float focused = 0.0;
@@ -53,7 +56,7 @@ Shader "Hidden/SpellSimulator/BloomAdaptationLuminance"
                     }
                 }
 
-                return max(ambient, focused / 18.0);
+                return max(ambient, focused / 9.0 * _BloomCenterWeight);
             }
             ENDHLSL
         }

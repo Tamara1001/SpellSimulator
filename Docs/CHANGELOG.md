@@ -5,6 +5,11 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-06 — Panel del bloom adaptativo de PC
+
+- **SpellSimulator → Visuales PC → Bloom adaptativo** permite editar y guardar los umbrales, la medición de luz y las transiciones.
+- En Play muestra la luminancia, los niveles medido y objetivo, el umbral aplicado y el tiempo restante de transición.
+
 ## 2026-12-06 — Medición y transición del bloom en PC
 
 - La medición da peso a las luces de la imagen HDR y agrega muestras cerca del centro para detectar fuentes pequeñas, como el sol.

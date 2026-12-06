@@ -13,7 +13,7 @@ namespace SpellSimulator.EditorTools
     {
         private const string BaseMenu = "SpellSimulator/Visuales PC/Base (Git)";
         private const string ProposalMenu = "SpellSimulator/Visuales PC/Propuesta PC";
-        private const string RendererPath = "Assets/Settings/PC_Renderer.asset";
+        internal const string RendererPath = "Assets/Settings/PC_Renderer.asset";
         private const string BaselinePath = "Assets/_Project/Editor/PcVisualBaseline.asset";
         private const string AfterOpaquePath = "m_Settings.AfterOpaque";
         private const string DownsamplePath = "m_Settings.Downsample";
@@ -27,6 +27,8 @@ namespace SpellSimulator.EditorTools
         private static VolumeProfile originalInstance;
         private static (bool afterOpaque, bool downsample, int samples, float falloff) originalOcclusion;
         private static bool showingProposal = true;
+
+        internal static bool ShowingProposal => showingProposal;
 
         static PcVisualComparison()
         {

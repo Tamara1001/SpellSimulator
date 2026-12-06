@@ -11,6 +11,7 @@ namespace SpellSimulator.Rendering
     {
         private const float SampleTimeout = 1f;
 
+        private AdaptiveBloomRendererFeature rendererFeature;
         private Volume volume;
         private VolumeProfile profile;
         private Bloom bloom;
@@ -23,6 +24,16 @@ namespace SpellSimulator.Rendering
         private float lastBrightSampleTime;
         private bool hasSample;
 
+        /// <summary>Medición y estado visible durante la calibración del bloom.</summary>
+        public bool IsApplying => volume != null && volume.enabled;
+        public float Luminance { get; private set; }
+        public LightLevel MeasuredLevel { get; private set; }
+        public LightLevel TargetLevel => level;
+        public float AppliedThreshold => bloom.threshold.value;
+        public float TargetThreshold { get; private set; }
+        public float SecondsAtLevel => secondsAtLevel;
+        public float TransitionRemaining => duration - elapsed;
+
         private void Awake()
         {
             var host = new GameObject("Bloom adaptativo PC") { hideFlags = HideFlags.DontSave };
@@ -34,34 +45,41 @@ namespace SpellSimulator.Rendering
             profile = ScriptableObject.CreateInstance<VolumeProfile>();
             volume.sharedProfile = profile;
             bloom = profile.Add<Bloom>(false);
-            bloom.threshold.Override(Threshold(LightLevel.Indoor));
+            bloom.threshold.overrideState = true;
         }
 
-        internal void Measure(float luminance, float darkBoundary, float brightBoundary)
+        internal void Measure(float luminance, AdaptiveBloomRendererFeature feature)
         {
-            if (!PcVisuals.ProposalEnabled || !isActiveAndEnabled) return;
+            if (!PcVisuals.ProposalEnabled || !isActiveAndEnabled || !feature.AdaptationEnabled) return;
 
+            rendererFeature = feature;
+            var settings = feature.ActiveSettings;
             lastSampleTime = Time.unscaledTime;
+            Luminance = luminance;
+
             float now = Time.time;
             var previous = hasSample ? level : LightLevel.Indoor;
-            var measured = Classify(luminance, previous, darkBoundary, brightBoundary);
-            if (measured == LightLevel.Bright) lastBrightSampleTime = now;
-            var next = RetainBrightLevel(measured, previous, now - lastBrightSampleTime);
-            if (!hasSample || next != level)
+            MeasuredLevel = settings.MeasureLevel(luminance, previous);
+            if (MeasuredLevel == LightLevel.Bright) lastBrightSampleTime = now;
+            var next = settings.RetainLevel(MeasuredLevel, previous, now - lastBrightSampleTime);
+            float threshold = settings.ThresholdFor(next);
+            bool changedLevel = !hasSample || next != level;
+            if (changedLevel || !Mathf.Approximately(threshold, TargetThreshold))
             {
-                from = hasSample ? bloom.threshold.value : Threshold(LightLevel.Indoor);
-                duration = Duration(secondsAtLevel);
+                from = hasSample ? bloom.threshold.value : settings.ThresholdFor(LightLevel.Indoor);
+                duration = settings.TransitionDuration(secondsAtLevel);
                 elapsed = 0f;
-                secondsAtLevel = 0f;
                 level = next;
+                TargetThreshold = threshold;
             }
 
+            if (changedLevel) secondsAtLevel = 0f;
             hasSample = true;
         }
 
         internal bool RefreshVolume()
         {
-            bool proposal = PcVisuals.ProposalEnabled;
+            bool proposal = PcVisuals.ProposalEnabled && rendererFeature != null && rendererFeature.AdaptationEnabled;
             if (proposal && hasSample && Time.unscaledTime - lastSampleTime > SampleTimeout)
                 ResetAdaptation();
 
@@ -75,7 +93,7 @@ namespace SpellSimulator.Rendering
             if (!RefreshVolume()) return;
             secondsAtLevel += Time.deltaTime;
             elapsed = Mathf.Min(elapsed + Time.deltaTime, duration);
-            bloom.threshold.value = Interpolate(from, Threshold(level), elapsed, duration);
+            bloom.threshold.value = Interpolate(from, TargetThreshold, elapsed, duration);
         }
 
         private void OnDisable() => ResetAdaptation();

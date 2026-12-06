@@ -13,15 +13,21 @@ namespace SpellSimulator.Rendering
         private const GraphicsFormat LuminanceFormat = GraphicsFormat.R32_SFloat;
 
         [SerializeField] private Shader shader;
-        [SerializeField, Tooltip("Luminancia lineal que separa una zona oscura de un interior.")]
-        private float darkBoundary = 0.12f;
-        [SerializeField, Tooltip("Luminancia lineal que separa un interior de una zona clara.")]
-        private float brightBoundary = 0.32f;
+        [SerializeField] private AdaptiveBloomSettings settings;
+        [SerializeField, HideInInspector] private float darkBoundary = 0.12f;
+        [SerializeField, HideInInspector] private float brightBoundary = 0.32f;
 
         private Material material;
         private LuminancePass pass;
         private Camera mainCamera;
         private AdaptiveBloom adaptation;
+
+        private AdaptiveBloomSettings fallbackSettings;
+
+        /// <summary>Perfil que se edita y guarda para el renderer de PC.</summary>
+        public AdaptiveBloomSettings Settings => settings;
+        internal AdaptiveBloomSettings ActiveSettings => settings != null ? settings : fallbackSettings;
+        internal bool AdaptationEnabled => isActive && ActiveSettings != null && ActiveSettings.Enabled;
 
         public override void Create()
         {
@@ -30,15 +36,22 @@ namespace SpellSimulator.Rendering
                 || !SystemInfo.IsFormatSupported(LuminanceFormat, GraphicsFormatUsage.Render)
                 || !SystemInfo.IsFormatSupported(LuminanceFormat, GraphicsFormatUsage.ReadPixels)) return;
 
+            if (settings == null)
+            {
+                fallbackSettings = CreateInstance<AdaptiveBloomSettings>();
+                fallbackSettings.hideFlags = HideFlags.HideAndDontSave;
+                fallbackSettings.SetLuminanceBoundaries(darkBoundary, brightBoundary);
+            }
+
             material = CoreUtils.CreateEngineMaterial(shader);
-            pass = new LuminancePass(material, darkBoundary, brightBoundary);
+            pass = new LuminancePass(this, material);
         }
 
         public override void AddRenderPasses(ScriptableRenderer renderer, ref RenderingData renderingData)
         {
             var cameraData = renderingData.cameraData;
             Camera camera = cameraData.camera;
-            if (pass == null || !pass.CanSample || !cameraData.postProcessEnabled
+            if (!AdaptationEnabled || pass == null || !pass.CanSample || !cameraData.postProcessEnabled
                 || cameraData.renderType != CameraRenderType.Base || !PcVisuals.UsesProposal(camera))
                 return;
 
@@ -55,6 +68,8 @@ namespace SpellSimulator.Rendering
         protected override void Dispose(bool disposing)
         {
             CoreUtils.Destroy(material);
+            CoreUtils.Destroy(fallbackSettings);
+            fallbackSettings = null;
             material = null;
             pass = null;
             mainCamera = null;
@@ -67,9 +82,10 @@ namespace SpellSimulator.Rendering
             private static readonly Vector4 ScaleBias = new Vector4(1f, 1f, 0f, 0f);
             private static readonly ProfilingSampler ReadbackSampler = new ProfilingSampler("Bloom Adaptation Readback");
 
+            private static readonly int HighlightWeightId = Shader.PropertyToID("_BloomHighlightWeight");
+            private static readonly int CenterWeightId = Shader.PropertyToID("_BloomCenterWeight");
+            private readonly AdaptiveBloomRendererFeature feature;
             private readonly Material material;
-            private readonly float darkBoundary;
-            private readonly float brightBoundary;
             private readonly Action<AsyncGPUReadbackRequest> onReadback;
             private double nextSampleTime;
             private bool pending;
@@ -91,11 +107,10 @@ namespace SpellSimulator.Rendering
                 public AdaptiveBloom target;
             }
 
-            public LuminancePass(Material material, float darkBoundary, float brightBoundary)
+            public LuminancePass(AdaptiveBloomRendererFeature feature, Material material)
             {
+                this.feature = feature;
                 this.material = material;
-                this.darkBoundary = darkBoundary;
-                this.brightBoundary = brightBoundary;
                 onReadback = Receive;
                 renderPassEvent = RenderPassEvent.BeforeRenderingPostProcessing;
                 profilingSampler = new ProfilingSampler("Bloom Adaptation Luminance");
@@ -105,6 +120,9 @@ namespace SpellSimulator.Rendering
             {
                 var resources = frameData.Get<UniversalResourceData>();
                 if (resources.isActiveTargetBackBuffer) return;
+
+                material.SetFloat(HighlightWeightId, feature.ActiveSettings.HighlightWeight);
+                material.SetFloat(CenterWeightId, feature.ActiveSettings.CenterWeight);
 
                 var pixel = renderGraph.CreateTexture(new TextureDesc(1, 1)
                 {
@@ -146,7 +164,7 @@ namespace SpellSimulator.Rendering
             {
                 pending = false;
                 if (!request.hasError && sampleTarget != null)
-                    sampleTarget.Measure(request.GetData<float>()[0], darkBoundary, brightBoundary);
+                    sampleTarget.Measure(request.GetData<float>()[0], feature);
                 sampleTarget = null;
             }
         }
