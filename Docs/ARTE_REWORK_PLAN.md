@@ -44,6 +44,7 @@ Formato: ASTC 6×6 en Quest, mipmaps sí. Total estimado < 8 MB de VRAM.
 - Fotos CC0 de Poly Haven (`Tools/Art/source/polyhaven`, ver su `LICENSE.md`) estilizadas con `Tools/Art/stylize_photo_textures.py`: tablones, ladrillo (stone), revoque, lino (cloth), madera rota (rawwood).
 - Procedurales con `Tools/Art/gen_detail_textures.py`: veta fina (wood), piedra irregular (cobble), papel, metal martillado y la `tex_palette_atlas`.
 - Importar como **lineales (sRGB apagado)**, con mipmaps; ajustar en A1.
+- **Texturas del equipo (Lucio) mandan donde existan:** suelo (`Ground/tex_grass_02`, `tex_earth01/02`, `tex_ground_splat_02`), rocas y techo de la torre (`Tower/tex_roof_tiles_01` + normal, modo `_UV_TEX` de `StylizedLit`, material `StylizedRoof`). A1 no las reemplaza: suma el detalle en grises solo a madera, revoque, piedra de muros, tela, papel y metal, y ajusta luz/paleta para que combinen.
 
 ### 3.2 Shader `StylizedLit` (extender, no reemplazar)
 Keywords nuevas, todas desactivables por material:
