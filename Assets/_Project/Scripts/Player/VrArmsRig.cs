@@ -18,6 +18,55 @@ namespace SpellSimulator.Player
         private Arm right;
         private Quaternion modelToBody;
 
+        // --- Modo PC (primera persona): el objetivo de cada muneca sale de las manos de la camara, no de mandos.
+        private bool pc;
+        private Transform rightHold;
+        private Transform leftHold;
+        private Quaternion sway = Quaternion.identity;
+        private Vector3 lastHeadPos;
+        private float bobPhase;
+        private float bobSpeed;
+        private float retract;
+        private readonly RaycastHit[] castHits = new RaycastHit[6];
+        private const float PcShoulderDrop = 0.20f;
+        private const float PcShoulderBack = 0.10f;
+        private const float PcHandBack = 0.07f;
+        private const float PcRestGrip = 0.3f;
+        private const float PcReach = 0.97f;
+        private const float PcCastLength = 0.85f;
+        private const float PcCastRadius = 0.12f;
+        private static readonly Vector3 PcRestRight = new Vector3(0.22f, -0.22f, 0.46f);
+        private static readonly Vector3 PcRestLeft = new Vector3(-0.22f, -0.22f, 0.46f);
+        private static readonly Vector3 PcRetracted = new Vector3(0.14f, -0.42f, 0.16f);
+
+        /// <summary>Manos de PC: reutiliza el modelo de VR colgado de la camara y lo lleva a los puntos de agarre.</summary>
+        internal static void MountPc(PlayerInteractor interactor, Transform camera, Transform leftHold, Transform rightHold)
+        {
+            if (camera == null || leftHold == null || rightHold == null) return;
+            GameObject asset = Resources.Load<GameObject>(ModelResource);
+            AnimationClip clip = null;
+            foreach (var candidate in Resources.LoadAll<AnimationClip>(ModelResource))
+                if (candidate.name == GripClip) clip = candidate;
+            if (asset == null || clip == null)
+            {
+                Debug.LogWarning("[VrArmsRig] Falta el modelo de brazos: en PC no se ven las manos.", interactor);
+                return;
+            }
+
+            GameObject model = Instantiate(asset, camera.parent != null ? camera.parent : camera);
+            model.name = "BrazosPC";
+            VrArmsRig rig = model.AddComponent<VrArmsRig>();
+            rig.pc = true;
+            rig.leftHold = leftHold;
+            rig.rightHold = rightHold;
+            if (!rig.Bind(interactor, camera, null, null, clip))
+            {
+                Debug.LogWarning("[VrArmsRig] El esqueleto de manos está incompleto: en PC no se ven las manos.", interactor);
+                model.SetActive(false);
+                Destroy(model);
+            }
+        }
+
         internal static void Mount(PlayerInteractor interactor, Transform leftController, Transform rightController)
         {
             Transform parent = leftController != null ? leftController.parent : null;
@@ -58,8 +107,8 @@ namespace SpellSimulator.Player
             var skin = GetComponentInChildren<SkinnedMeshRenderer>();
             if (skin == null) return false;
 
-            var leftArm = new Arm(leftController);
-            var rightArm = new Arm(rightController);
+            var leftArm = new Arm(leftController, false);
+            var rightArm = new Arm(rightController, true);
             clip.SampleAnimation(gameObject, 0f);
             if (!leftArm.Bind(bones, "L") || !rightArm.Bind(bones, "R")) return false;
             clip.SampleAnimation(gameObject, clip.length);
@@ -76,7 +125,9 @@ namespace SpellSimulator.Player
             head = camera;
             left = leftArm;
             right = rightArm;
-            FollowTracking();
+            sway = camera.rotation;
+            lastHeadPos = camera.position;
+            if (pc) FollowPc(0f); else FollowTracking();
             return true;
         }
 
@@ -85,7 +136,14 @@ namespace SpellSimulator.Player
 
         private void LateUpdate()
         {
-            if (left == null || !PlatformDetector.IsVR) return;
+            if (left == null) return;
+            if (pc)
+            {
+                if (PlatformDetector.IsVR) return;
+                FollowPc(Time.deltaTime);
+                return;
+            }
+            if (!PlatformDetector.IsVR) return;
             FollowTracking();
             UpdateGrip(left, false);
             UpdateGrip(right, true);
@@ -94,7 +152,7 @@ namespace SpellSimulator.Player
         [BeforeRenderOrder(100)]
         private void FollowTracking()
         {
-            if (left == null || right == null || head == null) return;
+            if (pc || left == null || right == null || head == null) return;
             Vector3 forward = Vector3.ProjectOnPlane(head.forward, Vector3.up);
             if (forward.sqrMagnitude > 0.0001f) forward.Normalize();
             else forward = transform.rotation * Quaternion.Inverse(modelToBody) * Vector3.forward;
@@ -103,8 +161,76 @@ namespace SpellSimulator.Player
                 body * modelToBody);
 
             Vector3 bodyRight = body * Vector3.right;
-            left.Follow(-bodyRight, forward);
-            right.Follow(bodyRight, forward);
+            left.FollowController(-bodyRight, forward);
+            right.FollowController(bodyRight, forward);
+        }
+
+        /// <summary>PC: los brazos cuelgan de la camara con un poco de retraso al girar (balanceo) y se recogen ante paredes.</summary>
+        private void FollowPc(float dt)
+        {
+            if (left == null || right == null || head == null || interactor == null) return;
+            sway = Quaternion.Slerp(sway, head.rotation, PcArmsMath.Smoothing(14f, dt));
+            Vector3 headPos = head.position;
+            float speed = dt > 0.0001f ? Vector3.ProjectOnPlane(headPos - lastHeadPos, Vector3.up).magnitude / dt : 0f;
+            lastHeadPos = headPos;
+            bobSpeed = Mathf.Lerp(bobSpeed, Mathf.Clamp01(speed / 5f), PcArmsMath.Smoothing(8f, dt));
+            bobPhase += dt * (4f + 6f * bobSpeed);
+            Vector2 bob = PcArmsMath.Bob(bobPhase, bobSpeed, 0.012f);
+
+            retract = Mathf.Lerp(retract, WallRetraction(), PcArmsMath.Smoothing(12f, dt));
+
+            Quaternion frame = sway;
+            transform.SetPositionAndRotation(headPos + frame * new Vector3(0f, -PcShoulderDrop, -PcShoulderBack),
+                frame * modelToBody);
+            Vector3 camRight = frame * Vector3.right;
+            Vector3 camForward = frame * Vector3.forward;
+            Vector3 camDown = frame * Vector3.down;
+
+            UpdatePcArm(left, false, frame, bob, camRight, camForward, camDown, dt);
+            UpdatePcArm(right, true, frame, bob, camRight, camForward, camDown, dt);
+        }
+
+        private void UpdatePcArm(Arm arm, bool isRight, Quaternion frame, Vector2 bob, Vector3 camRight, Vector3 camForward,
+            Vector3 camDown, float dt)
+        {
+            interactor.GetPcGripVisual(isRight, out GameObject item, out bool remote, out Transform dragged);
+            Transform hold = isRight ? rightHold : leftHold;
+            Vector3 headPos = head.position;
+            Vector3 target;
+            float side = isRight ? 1f : -1f;
+            if (item != null)
+                target = hold.position;
+            else if (remote && dragged != null)
+                target = dragged.position;
+            else
+                target = headPos + frame * (isRight ? PcRestRight : PcRestLeft);
+            Vector3 retracted = headPos + frame * new Vector3(PcRetracted.x * side, PcRetracted.y, PcRetracted.z);
+            target = Vector3.Lerp(target, retracted, retract) + frame * new Vector3(bob.x, bob.y, 0f);
+
+            Vector3 handForward = (camForward - camDown * 0.30f - camRight * (0.12f * side)).normalized;
+            if (item != null) target -= handForward * PcHandBack;
+            Vector3 palmNormal = (-camRight * side - camDown * -0.25f).normalized;
+            Quaternion palm = Quaternion.LookRotation(handForward, palmNormal);
+            Vector3 bend = camRight * (side * 0.6f) + camDown - camForward * 0.2f;
+            arm.Follow(target, palm, bend, camForward, true);
+            arm.Grip.Update(item, remote, false, Time.unscaledTime, dt, PcRestGrip);
+        }
+
+        private float WallRetraction()
+        {
+            int count = Physics.SphereCastNonAlloc(head.position, PcCastRadius, head.forward, castHits, PcCastLength,
+                ~0, QueryTriggerInteraction.Ignore);
+            float nearest = PcCastLength;
+            Transform owner = interactor.transform;
+            for (int i = 0; i < count; i++)
+            {
+                RaycastHit hit = castHits[i];
+                if (hit.distance <= 0f || hit.collider.transform.IsChildOf(owner)) continue;
+                Rigidbody body = hit.collider.attachedRigidbody;
+                if (body != null && !body.isKinematic) continue;
+                if (hit.distance < nearest) nearest = hit.distance;
+            }
+            return PcArmsMath.Retraction(nearest, PcCastLength, 0.25f);
         }
 
         private void UpdateGrip(Arm arm, bool isRight)
@@ -117,6 +243,7 @@ namespace SpellSimulator.Player
         {
             internal readonly VrGripPose Grip = new VrGripPose();
             private readonly Transform controller;
+            internal readonly bool IsRight;
             private Transform upper;
             private Transform forearm;
             private Transform wrist;
@@ -130,7 +257,12 @@ namespace SpellSimulator.Player
             private float upperLength;
             private float forearmLength;
 
-            internal Arm(Transform controller) => this.controller = controller;
+            internal Arm(Transform controller, bool isRight)
+            {
+                this.controller = controller;
+                IsRight = isRight;
+            }
+
             internal Vector3 Shoulder => upper.position;
 
             internal bool Bind(Dictionary<string, Transform> bones, string side)
@@ -163,16 +295,23 @@ namespace SpellSimulator.Player
                 wristOffset = Quaternion.Inverse(Quaternion.LookRotation(handForward, palmNormal)) * wrist.rotation;
             }
 
-            internal void Follow(Vector3 outward, Vector3 forward)
+            internal void FollowController(Vector3 outward, Vector3 forward)
             {
                 if (controller == null) return;
                 Vector3 target = controller.TransformPoint(ControllerToWrist);
-                Vector3 shoulder = upper.position;
                 Vector3 bend = outward * 0.6f - Vector3.up - forward * 0.2f;
+                Quaternion palm = Quaternion.LookRotation(-controller.up, controller.forward);
+                Follow(target, palm, bend, forward, false);
+            }
+
+            /// <summary>Lleva el brazo a una muneca y orientacion de palma. clamp = recorta el objetivo al alcance (PC).</summary>
+            internal void Follow(Vector3 target, Quaternion palm, Vector3 bend, Vector3 forward, bool clamp)
+            {
+                Vector3 shoulder = upper.position;
+                if (clamp) target = PcArmsMath.ClampReach(shoulder, target, upperLength + forearmLength, PcReach);
                 Vector3 elbow = VrArmMath.Elbow(shoulder, target, bend, forward, upperLength, forearmLength, out Vector3 normal);
                 upper.rotation = Quaternion.LookRotation(elbow - shoulder, normal) * upperOffset;
                 forearm.SetPositionAndRotation(elbow, Quaternion.LookRotation(target - elbow, normal) * forearmOffset);
-                Quaternion palm = Quaternion.LookRotation(-controller.up, controller.forward);
                 wrist.SetPositionAndRotation(target, palm * wristOffset);
             }
         }

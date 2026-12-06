@@ -115,7 +115,11 @@ namespace SpellSimulator.Player
 
         private void Start()
         {
-            if (!PlatformDetector.IsVR) return;
+            if (!PlatformDetector.IsVR)
+            {
+                VrArmsRig.MountPc(this, cameraTransform, leftHoldPoint, rightHoldPoint);
+                return;
+            }
             if (vrRightController != null) rightHoldPoint = vrRightController;
             if (vrLeftController != null) leftHoldPoint = vrLeftController;
             if (vrRightController != null) vrPointerLine = CreatePointer(vrRightController.gameObject);

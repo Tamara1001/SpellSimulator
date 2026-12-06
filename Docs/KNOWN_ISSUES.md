@@ -8,6 +8,9 @@ Al resolver uno, no lo borres: marcalo resuelto y explicá cómo.
 
 ## Abiertos
 
+### KI-163
+🟠 `abierto` — **Manos de PC (2026-12-06) sin probar a mano.** `VrArmsRig` en modo PC (`BrazosPC`) usa el modelo de VR colgado de la cámara: poses de palma y de agarre estimadas, solo verificadas con capturas del Harness (`HarnessPcArms`). Pendiente: afinar muñeca/pose con teclado y mouse reales, mano al arrastrar con ObjectMover (alcance recortado), retroceso ante paredes (spherecast) y el crédito CC-BY del modelo.
+
 ### KI-162
 🟠 `abierto` — **Portales con anillos (2026-12-06): falta probarlos a mano.** 2026-12-06: mapa regenerado, EditMode 833/833 y `HarnessPortalDials` PASS 16/16 (3 anillos de 5/9/9 símbolos; al marcar el código de la atalaya se abren los dos, la atalaya muestra el código del estudio y al cerrarse vuelven solos a su código). Falta a mano: apuntar y girar (PC rueda/clic/arrastre; VR agarre tipo calesita), subir el escalón de 0,32 m sin saltar, leer los símbolos (≈10 cm) y un chequeo en `HarnessPlaySmoke`. En la torre de vigía hay un poste delante del portal que tapa los anillos. Limitaciones: los símbolos solo están grabados en la cara del frente; en red el giro de los anillos no se sincroniza (la apertura sí) y un cliente no puede abrir rutas. Los FBX `WHA_Windowway`/`WHA_WindowwayView` quedan sin uso.
 

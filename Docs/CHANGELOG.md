@@ -5,6 +5,13 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-06 — Manos y brazos visibles en PC
+
+- PC (primera persona): `VrArmsRig.MountPc` reutiliza el modelo de brazos de VR bajo la cámara. Cada muñeca va al punto de agarre (`rightHoldPoint`/`leftHoldPoint`) o a una pose de reposo; los dedos se cierran contra el objeto con `VrGripPose`; la mano principal sigue `MainHandRight`; el arrastre con `ObjectMover` extiende la mano izquierda. Balanceo al girar y al caminar, y brazos recogidos con spherecast ante paredes. Sin segunda cámara.
+- `PcArmsMath` (lógica pura: retroceso, suavizado, balanceo, alcance) con `PcArmsMathTests` (6). `PlayerInteractor.PcArms.cs` entrega qué lleva cada mano. `VrGripPose.Update` acepta una mano de reposo semicerrada.
+- Harness: `HarnessPlaySmoke.CheckVrArms` ahora exige `BrazosPC` en PC; sonda nueva `SpellSimulator/Harness/Run PC Arms Probe` (`HarnessPcArms`, capturas en `Logs/pc/`). EditMode 833/833 y smoke PASS.
+- Abierto: KI-163 (afinar a mano, crédito CC-BY).
+
 ## 2026-12-06 — Mira nueva, gota nueva y suelo con dos tierras
 
 - Mira del jugador (PC): `UI/CrosshairSwap` (nuevo) en el `Crosshair` de la HUD muestra `crosshair2_idle` y cambia a `crosshair2_selected` al apuntar a algo interactuable (lo que `PlayerInteractor` marca como hover: cajas, papeles, botones). Cambia solo al cambiar el estado (sin GC). Tamaño 0,65 × el sprite (~12 px).

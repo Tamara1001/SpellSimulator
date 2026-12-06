@@ -47,7 +47,7 @@ namespace SpellSimulator.Player
                     pose[digit, segment] = joints[digit, segment].localRotation;
         }
 
-        internal void Update(GameObject held, bool remote, bool grip, float now, float dt)
+        internal void Update(GameObject held, bool remote, bool grip, float now, float dt, float restGrip = 0f)
         {
             GameObject contactItem = remote ? null : held;
             if (contactItem != item)
@@ -68,7 +68,7 @@ namespace SpellSimulator.Player
                     limit[digit] = FindLimit(digit);
             }
 
-            float emptyGrip = remote ? RemoteGrip : (grip ? 1f : 0f);
+            float emptyGrip = remote ? RemoteGrip : (grip ? 1f : restGrip);
             for (int digit = 0; digit < Digits.Length; digit++)
             {
                 float desired = item != null ? limit[digit] : emptyGrip;
