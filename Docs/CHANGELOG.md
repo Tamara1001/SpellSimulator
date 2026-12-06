@@ -5,6 +5,12 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-06 — Arte: mapa regenerado con luz «taller» y a1b
+
+- `MapBuilder.Build()` con la luz «taller» y la spec a1b (commit `da9fab4`). Capturas para que Tamara elija: `Docs/Capturas/arte_a1b_*.png`
+  (plaza, torre_pb, torre_p1, lago, piso_pb_cenital, piso_p1_rasante, escalera, escalera_cerca, exterior_lejos; comparar con `arte_a1_*_despues.png`).
+- EditMode 846/846, `HarnessPlaySmoke` PASS. Pendiente el ok de Tamara antes del contorno de tinta (a1c).
+
 ## 2026-12-06 — Arte: luz «taller» en código y handoff
 
 - `MapBuilder`/`MapDetails`/`TowerBuilder`: sol cálido, ambiente lila, `_ShadowTint` violeta, highlights cálidos y luces de la torre más fuertes (se ve al regenerar el mapa; todavía no se regeneró).
