@@ -32,7 +32,7 @@ namespace SpellSimulator.Output
         /// <summary>Area de referencia: anillo de 0.3 m de radio.</summary>
         public const float ReferenceRadius = 0.3f;
         /// <summary>Ajustes de potencia por elemento (prueba manual: el viento casi no empujaba, el agua poco y el fuego era excesivo).</summary>
-        public const float WindPower = 2.6f, WaterPower = 1.7f, FireReach = 0.7f;
+        public const float WindPower = 2.6f, WaterPower = 2.6f, FireReach = 0.7f;
 
         /// <summary>Campos vivos (para MagicWorld: reacciones de materiales).</summary>
         public static readonly List<MagicField> Active = new List<MagicField>();
@@ -107,6 +107,15 @@ namespace SpellSimulator.Output
         }
 
         private float JetMaxRadius => JetRadiusAt(ConeLength, ConeLength);
+
+        /// <summary>El hechizo tiene chorro (primitiva Jet): sale por <see cref="MainDirection"/> hasta <see cref="ConeLength"/>.</summary>
+        public bool HasJet => plan != null && plan.Has(PlanPrimitive.Jet);
+        /// <summary>Radio del chorro en la boca (m). Lo usa el tubo de agua (<see cref="WaterJetTube"/>).</summary>
+        public float JetRadius => plan != null ? JetRadiusAt(0f, Mathf.Max(ConeLength, 0.01f)) : 0f;
+        /// <summary>Fuerza visible del hechizo (0-1): sube al lanzarse, se sostiene y se apaga al soltar. 0 antes y despues.</summary>
+        public float BodyEnvelope => manifestation != null && manifestation.SinceStrike >= 0f ? manifestation.Envelope(manifestation.SinceStrike) : 0f;
+        /// <summary>Segundos desde que salio el hechizo (negativo mientras carga).</summary>
+        public float SinceStrike => manifestation != null ? manifestation.SinceStrike : -1f;
 
         private void OnEnable() => Active.Add(this);
         private void OnDisable() => Active.Remove(this);

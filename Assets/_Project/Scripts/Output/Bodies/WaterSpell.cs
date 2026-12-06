@@ -21,6 +21,10 @@ namespace SpellSimulator.Output
         private const float MaxFloodReach = 10f;
         private const float FloodSizeFactor = 6f;
         private const float MinGroundNormalY = 0.6f;
+        /// <summary>Gotas mas grandes (pedido 2026-12-06).</summary>
+        private const float DropSizeBoost = 1.6f;
+        /// <summary>Con tubo continuo, las gotas del chorro quedan solo como rocio.</summary>
+        private const float JetDropRateWithTube = 0.5f;
 
         public static void Spawn(SpellIR spell, SealFrame frame, ElementLook look, DrawingCanvas source, GameObject spellGo)
         {
@@ -29,17 +33,27 @@ namespace SpellSimulator.Output
             float flow = WaterMath.FlowMultiplier(ink);
             WaterPuddleManager.SetLook(look);
 
+            var field = spellGo.GetComponent<MagicField>();
+            var tube = WaterJetTube.Create(field, look);
+
             int tracks = 0;
             foreach (var ps in spellGo.GetComponentsInChildren<ParticleSystem>(true))
             {
                 if (!IsWaterTrack(ps.gameObject.name)) continue;
                 ConfigureDrops(ps, ink, flow, null);
+                var main = ps.main;
+                main.startSizeMultiplier *= DropSizeBoost;
+                if (tube != null && ps.gameObject.name == "Jet")
+                {
+                    var em = ps.emission;
+                    em.rateOverTimeMultiplier *= JetDropRateWithTube;
+                }
                 tracks++;
             }
 
             bool flooded = TryFlood(spell, frame, look, spellGo, ink);
             Debug.Log($"[Agua] caudal x{flow:F1} | pistas con gotas {tracks} | charcos activos {WaterPuddleManager.ActiveCount} | " +
-                      $"zona inundada {(flooded ? "si" : "no")} ({FloodZone.ActiveCount} vivas)");
+                      $"zona inundada {(flooded ? "si" : "no")} ({FloodZone.ActiveCount} vivas) | tubo {(tube != null ? "si" : "no")}");
         }
 
         /// <summary>Pistas que llevan el agua del hechizo (no la carga, ni las capas, ni los impactos).</summary>
