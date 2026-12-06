@@ -1367,10 +1367,23 @@ namespace SpellSimulator.EditorTools
                 tabClosed = !SpellSimulator.Player.SurfaceFocus.IsActive && (mapCam.transform.position - camBefore).sqrMagnitude < 1e-4f;
             }
             Check(tabOpens && tabClosed, $"mapa de la torre: Tab abre la vista completa de frente (abrio {tabOpens}, cerro {tabClosed})");
-            var trainingTarget = GameObject.Find("PaperCanvas");
-            var labBench = GameObject.Find("LabBench");
-            Check(trainingTarget != null && labBench != null && Vector3.Distance(trainingTarget.transform.position, labBench.transform.position) > 12f,
-                "entrenamiento base reubicado a mas de 12 m del banco del laboratorio");
+            // Entrenamiento viejo quitado (2026-12-06): nada de su zona; lo que solo se conseguia ahi esta en el bazar del Archivo
+            // (tienda de runas, sellos XL y XXL en el puesto de sellos, taller con las plantillas, el cinturon y los caballetes).
+            string leftovers = "";
+            foreach (string n in new[] { "TestProps", "Dummy_A", "Dummy_B", "StampTable", "ToolTable_B", "Study_Notebook_A", "Candle_Field_A", "Bench_Field_A" })
+                if (GameObject.Find(n) != null) leftovers += n + " ";
+            var templatePaper = GameObject.Find("PaperCanvas");
+            Vector2 workshop = SpellSimulator.World.Map.WorkshopLayout.Origin;
+            bool paperAtWorkshop = templatePaper != null
+                && Vector2.Distance(new Vector2(templatePaper.transform.position.x, templatePaper.transform.position.z), workshop) < 4f;
+            var runeShop = GameObject.Find("Tienda de runas");
+            int runeStocks = runeShop != null ? runeShop.GetComponentsInChildren<SpellSimulator.World.DisplayStock>(true).Length : 0;
+            var looseMetal = GameObject.Find("ImpactMetal_M");
+            bool runesNearShop = runeShop != null && looseMetal != null && Vector3.Distance(runeShop.transform.position, looseMetal.transform.position) < 8f;
+            var stampShop = GameObject.Find("Puesto de sellos");
+            int stampStocks = stampShop != null ? stampShop.GetComponentsInChildren<SpellSimulator.World.DisplayStock>(true).Length : 0;
+            Check(leftovers.Length == 0 && paperAtWorkshop && runeStocks == 3 && runesNearShop && stampStocks == 5,
+                $"zona de entrenamiento vieja quitada (sobras: {leftovers}), taller del bazar ({paperAtWorkshop}), tienda de runas ({runeStocks}/3, runas al lado {runesNearShop}) y sellos hasta XXL ({stampStocks}/5)");
 
             // Controles: todos enlazados y uno (velocidad del viento) cambia su variable por su delegado set (rueda = un paso).
             // Incluye las paginas ocultas de la consola v5 (se enlazan en el primer frame, con todo activo).

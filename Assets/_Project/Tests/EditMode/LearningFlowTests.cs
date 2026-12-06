@@ -66,9 +66,9 @@ namespace SpellSimulator.Tests
                     if (!map.IsSuggested(i)) continue;
                     marked++;
                     string id = map.GetZone(i).id;
-                    Assert.IsTrue(id == "training" || id == "archive", id);
+                    Assert.AreEqual("archive", id);
                 }
-                Assert.AreEqual(2, marked);
+                Assert.AreEqual(1, marked);
                 map.SetSuggested(null);
                 for (int i = 0; i < map.ZoneCount; i++) Assert.IsFalse(map.IsSuggested(i));
             }

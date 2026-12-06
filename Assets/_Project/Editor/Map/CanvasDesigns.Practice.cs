@@ -132,7 +132,6 @@ namespace SpellSimulator.EditorTools.Map
                 index++;
             }
 
-            MovablesSetup.BuildFieldProps(map, material, fieldOrigin);
             Debug.Log($"[Practica] zonas creadas: {root.childCount} hijos en {root.name}");
         }
 

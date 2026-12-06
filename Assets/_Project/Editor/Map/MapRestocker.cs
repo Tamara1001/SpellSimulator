@@ -26,13 +26,21 @@ namespace SpellSimulator.EditorTools.Map
         /// Plaza de los puestos: un arco FUERA de la rotonda (radio ~13,2 m del centro del Archivo, entre sus caminos), con el frente de cada puesto mirando
         /// hacia el centro. Posiciones locales (x, z) respecto del centro (+Z = norte) y guinada (0 = el frente mira a +Z mundo; la formula es 270 - angulo
         /// del puesto sobre el arco, medido desde +X en sentido antihorario). Los angulos dejan libres el camino de entrada (~75 grados), el de viento (~25) y el
-        /// de agua (180): lienzos 50, sellos 103, tintas 127, plumas 151.
+        /// de agua (180): lienzos 50, sellos 103, tintas 127, plumas 151. La tienda de runas va al sur, fuera del anillo del camino (-70 grados, radio 16,5 m).
         /// </summary>
         private static readonly Vector2 PenShopLocal = new Vector2(-11.54f, 6.40f);
         private static readonly Vector2 CanvasShopLocal = new Vector2(8.48f, 10.11f);
         private static readonly Vector2 InkShopLocal = new Vector2(-7.94f, 10.54f);
         private static readonly Vector2 StampShopLocal = new Vector2(-2.97f, 12.86f);
+        private static readonly Vector2 RuneShopLocal = new Vector2(5.64f, -15.50f);
         private const float PenShopYaw = 119f, CanvasShopYaw = -140f, InkShopYaw = 143f, StampShopYaw = 167f;
+        private const float RuneShopYaw = -20f;
+
+        /// <summary>Pose en el mundo de la tienda de runas (misma cuenta que Shop).</summary>
+        public static Vector3 RuneShopPosition => MapBuilder.Ground(ArchiveCenter.x + RuneShopLocal.x, ArchiveCenter.y + RuneShopLocal.y);
+        public static Quaternion RuneShopRotation => Quaternion.Euler(0f, 180f + RuneShopYaw, 0f);
+        /// <summary>Donde van las runas sueltas, la placa de presion y el pedestal del oro: al costado del puesto (x local -3,6, lado este), con el mismo giro.</summary>
+        public static Vector3 RuneDemoPosition { get { Vector3 p = RuneShopPosition + RuneShopRotation * new Vector3(-3.6f, 0f, 0f); return MapBuilder.Ground(p.x, p.z); } }
 
         private const float CounterTop = 0.93f;
 
@@ -43,7 +51,7 @@ namespace SpellSimulator.EditorTools.Map
             public Material wood, darkWood, plank, metal, brass, cream, board, cloudA, cloudB, lantern, leather, teal, green, blue;
         }
 
-        public static void Build(Transform map, Vector3 towerOrigin)
+        public static void Build(Transform map, Vector3 towerOrigin, Material material)
         {
             var old = GameObject.Find(RootName);
             if (old != null) Object.DestroyImmediate(old);
@@ -84,7 +92,8 @@ namespace SpellSimulator.EditorTools.Map
             Transform canvasShop = Shop(root.transform, "Almacen de lienzos", CanvasShopLocal, CanvasShopYaw);
             Transform inkShop = Shop(root.transform, "Puesto de tintas", InkShopLocal, InkShopYaw);
             Transform stampShop = Shop(root.transform, "Puesto de sellos", StampShopLocal, StampShopYaw);
-            ClearVegetation(map, penShop.position, canvasShop.position, inkShop.position, stampShop.position);
+            Transform runeShop = Shop(root.transform, "Tienda de runas", RuneShopLocal, RuneShopYaw);
+            ClearVegetation(map, penShop.position, canvasShop.position, inkShop.position, stampShop.position, runeShop.position);
 
             // Una plantilla desactivada por pincel del catalogo, clonada de la herramienta del campo con su modelo propio (sin Respawnable).
             var penTemplates = new PhysicalTool[BrushRules.Catalog.Length];
@@ -141,8 +150,9 @@ namespace SpellSimulator.EditorTools.Map
             if (wellSource != null && wellSource.TryGetComponent(out MeshRenderer wellRenderer))
                 InkStall(inkShop, p, root.transform, wellSource, wellRenderer.sharedMaterial);
 
-            // ---- Puesto de sellos: las tres estampas vacias S, M y L ----
+            // ---- Puesto de sellos: estampas vacias S, M, L, XL y XXL ----
             StampStall(stampShop, p, root.transform);
+            RuneStall(runeShop, p, root.transform, material);
 
             component.Configure(penTemplates, paper, p.leather, brushOut, canvasOut, null, brushReadout);
             EditorUtility.SetDirty(component);
@@ -293,10 +303,10 @@ namespace SpellSimulator.EditorTools.Map
 
         // ---------------------------------------------------------------- puesto de sellos
 
-        /// <summary>Las tres estampas vacias del campo (S, M, L) en bandejas: 3 chicas, 2 medianas y 1 grande; se cargan con un glifo desde el grimorio.</summary>
+        /// <summary>Sellos S, M y L en el mostrador y XL y XXL en peanas de piso.</summary>
         private static void StampStall(Transform shop, Palette p, Transform templateParent)
         {
-            Frame(shop, p, ShopCloth("ShopClothOchre", new Color(0.8f, 0.62f, 0.3f)), p.cloudB, "SELLOS");
+            Frame(shop, p, ShopCloth("ShopClothOchre", new Color(0.8f, 0.62f, 0.3f)), p.cloudB, "SELLOS", 6.4f, 2.8f);
             Text(shop, "Note", new Vector3(0f, 1.72f, 0.42f), "Se cargan con un glifo\ndesde el grimorio (T)", 0.065f, new Color(0.95f, 0.9f, 0.7f), null, new Vector2(1.5f, 0.45f));
             (string id, string label, float x, int count, float spacing, float width)[] rows =
             {
@@ -313,6 +323,7 @@ namespace SpellSimulator.EditorTools.Map
                 foreach (var r in template.GetComponentsInChildren<Respawnable>(true)) Object.DestroyImmediate(r);
                 template.transform.localPosition = Vector3.zero;
                 template.SetActive(false);
+                Object.DestroyImmediate(source);
 
                 Transform[] slots = Tray(shop, p, "StampTray" + i, rows[i].x, rows[i].width, rows[i].count, rows[i].spacing);
                 var stockOwner = new GameObject("StampStock" + i);
@@ -321,6 +332,64 @@ namespace SpellSimulator.EditorTools.Map
                 stock.Configure(template, slots);
                 EditorUtility.SetDirty(stock);
                 Plaque(shop, p, "StampPlaque" + i, new Vector3(rows[i].x, 0.62f, -0.556f), rows[i].label, 0.5f);
+            }
+
+            (string id, string label, float x)[] floorStamps =
+            {
+                ("Stamp_XL_3", "Sello XL\n70 cm", -2.3f),
+                ("Stamp_XXL_4", "Sello XXL\n140 cm", 2.3f),
+            };
+            for (int k = 0; k < floorStamps.Length; k++)
+            {
+                var source = GameObject.Find(floorStamps[k].id);
+                if (source == null) { Debug.LogWarning("[MapRestocker] falta la estampa " + floorStamps[k].id + ": el puesto de sellos queda incompleto."); continue; }
+                var template = Object.Instantiate(source, templateParent);
+                template.name = "Stamp" + (3 + k) + "Template";
+                foreach (var r in template.GetComponentsInChildren<Respawnable>(true)) Object.DestroyImmediate(r);
+                template.transform.localPosition = Vector3.zero;
+                template.SetActive(false);
+                Object.DestroyImmediate(source);
+
+                Part(shop, PrimitiveType.Cube, "StampDais" + k, p.darkWood, new Vector3(floorStamps[k].x, 0.06f, -0.2f), new Vector3(1.6f, 0.12f, 1.6f), null, true);
+                Transform slot = Anchor(shop, "StampDais" + k + "_Slot", new Vector3(floorStamps[k].x, 0.121f, -0.2f), Quaternion.identity);
+                var stockOwner = new GameObject("StampStock" + (3 + k));
+                stockOwner.transform.SetParent(shop, false);
+                var stock = stockOwner.AddComponent<DisplayStock>();
+                stock.Configure(template, new[] { slot });
+                EditorUtility.SetDirty(stock);
+                Plaque(shop, p, "StampPlaque" + (3 + k), new Vector3(floorStamps[k].x, 0.3f, -1.02f), floorStamps[k].label, 0.6f);
+            }
+        }
+
+        // ---------------------------------------------------------------- tienda de runas
+
+        /// <summary>Runas de piedra, metal y oro en bandejas: 3 de piedra, 2 de metal y 1 de oro; se dibujan, se golpean y se reponen solas.</summary>
+        private static void RuneStall(Transform shop, Palette p, Transform templateParent, Material material)
+        {
+            Frame(shop, p, ShopCloth("ShopClothSlate", new Color(0.45f, 0.5f, 0.6f)), p.cloudB, "RUNAS");
+            Text(shop, "Note", new Vector3(0f, 1.72f, 0.42f), "Dibujale un glifo y golpeala\nse repone sola", 0.065f, new Color(0.95f, 0.9f, 0.7f), null, new Vector2(1.5f, 0.45f));
+            (RuneKind kind, string label, float x, int count, float spacing, float width)[] rows =
+            {
+                (RuneKind.Stone, "Runa de piedra\n26 cm", -0.85f, 3, 0.3f, 0.95f),
+                (RuneKind.Metal, "Runa de metal\n30 cm", 0.05f, 2, 0.36f, 0.75f),
+                (RuneKind.Gold, "Runa de oro\n18 cm", 0.8f, 1, 0.3f, 0.4f),
+            };
+            for (int i = 0; i < rows.Length; i++)
+            {
+                var template = MapContraptions.CreateRune(rows[i].kind, "Rune" + i + "Template", shop.position, material);
+                if (template == null) { Debug.LogWarning("[MapRestocker] no se pudo crear la runa " + rows[i].kind + ": la tienda de runas queda incompleta."); continue; }
+                template.transform.SetParent(templateParent, true);
+                foreach (var r in template.GetComponentsInChildren<Respawnable>(true)) Object.DestroyImmediate(r);
+                template.transform.localPosition = Vector3.zero;
+                template.SetActive(false);
+
+                Transform[] slots = Tray(shop, p, "RuneTray" + i, rows[i].x, rows[i].width, rows[i].count, rows[i].spacing);
+                var stockOwner = new GameObject("RuneStock" + i);
+                stockOwner.transform.SetParent(shop, false);
+                var stock = stockOwner.AddComponent<DisplayStock>();
+                stock.Configure(template, slots);
+                EditorUtility.SetDirty(stock);
+                Plaque(shop, p, "RunePlaque" + i, new Vector3(rows[i].x, 0.62f, -0.556f), rows[i].label, 0.5f);
             }
         }
 

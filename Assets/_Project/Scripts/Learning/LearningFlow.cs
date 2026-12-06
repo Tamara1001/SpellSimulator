@@ -7,7 +7,7 @@ namespace SpellSimulator.Learning
     /// Etapa sugerida del recorrido del modo Libre según los libros leídos (Docs/MAPA_FLUJO_PLAN.md §9 y D32). Solo sugiere:
     /// el tablero del mapa hace latir los marcadores de la etapa, nada se bloquea. Adaptado al mapa actual: la torre enseña
     /// con los tomos I y II (no con «Los cuatro elementos») y no existe todavía el libro de sellos del entrenamiento, así
-    /// que al salir de la torre se sugieren a la vez el entrenamiento y el Archivo.
+    /// que al salir de la torre se sugiere el Archivo (el entrenamiento viejo se quito el 2026-12-06: sus runas y sellos estan en los puestos del Archivo).
     /// </summary>
     public static class LearningFlow
     {
@@ -19,7 +19,7 @@ namespace SpellSimulator.Learning
 
         // Ids de zona de Data/WorldZones.json (los cubre LearningFlowTests contra el catálogo real).
         private static readonly string[] TowerZones = { "tower" };
-        private static readonly string[] TrainingArchiveZones = { "training", "archive" };
+        private static readonly string[] TrainingArchiveZones = { "archive" };   // el entrenamiento viejo se quito (2026-12-06): runas y sellos estan en el Archivo
         private static readonly string[] FieldZones = { "water-lab", "earth-workshop", "fire-field", "wind-field" };
         private static readonly string[] LateZones = { "watchtower", "stone-circle", "shrine", "cave", "cabin-forest" };
 

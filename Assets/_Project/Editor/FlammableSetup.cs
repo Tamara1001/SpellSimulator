@@ -32,7 +32,7 @@ namespace SpellSimulator.EditorTools
             if (tower != null)
                 foreach (var go in WoodenTowerObjects(tower.transform))
                     if (AddReactive(go, wood, true)) furniture++;
-            foreach (var name in new[] { "DraftingTable", "Easel_Study", "Easel_Field", "StampTable" })
+            foreach (var name in new[] { "DraftingTable", "Easel_Study", "Easel_Field" })
             {
                 var go = GameObject.Find(name);
                 if (go != null && AddReactive(go, wood, true)) furniture++;

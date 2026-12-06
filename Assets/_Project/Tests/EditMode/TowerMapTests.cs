@@ -63,7 +63,7 @@ namespace SpellSimulator.Tests
                 Vector2 t = MapProjection.WorldToTable(zone.x, zone.z);
                 Assert.IsTrue(MapProjection.InsideTable(t, MapProjection.MarkerRadius), $"{zone.id} ({zone.x:F1}, {zone.z:F1}) cae fuera del cuadro");
             }
-            Assert.IsTrue(ids.Contains("tower") && ids.Contains("training") && ids.Contains("laboratory"));
+            Assert.IsTrue(ids.Contains("tower") && !ids.Contains("training") && ids.Contains("laboratory"));
             Assert.IsTrue(ids.Contains("cabin-north") && ids.Contains("supply-stall"));
             Assert.IsTrue(ids.Contains("archive"), "falta el Archivo (MAP-02)");
         }

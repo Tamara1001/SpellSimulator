@@ -58,9 +58,9 @@ namespace SpellSimulator.EditorTools.Map
             SetupLighting();
             RelocateGameplay();
             MapDetails.Papers(TowerOrigin(), lit, map);
-            Vector3 stampTable = TrainingGround(TrainingLayout.StampTable);
-            MapDetails.Stamps(map, lit, stampTable, TowerOrigin() + new Vector3(0.5f, 0.9f, 0.3f));
-            MapContraptions.Build(map, lit, TrainingGround(TrainingLayout.Contraptions));
+            Vector3 stampSpot = Ground(ValleyShape.ArchiveCenter.x, ValleyShape.ArchiveCenter.y) + new Vector3(0f, -6f, 0f);   // plantillas de sellos: bajo el piso hasta que el puesto las clona
+            MapDetails.Stamps(map, lit, stampSpot, TowerOrigin() + new Vector3(0.5f, 0.9f, 0.3f));
+            MapContraptions.Build(map, lit, MapRestocker.RuneDemoPosition, MapRestocker.RuneShopRotation);
             // Laboratorio v2 en su sitio de MapStructures (pradera sureste), de cara a la pista.
             if (MapStructures.TryGetSite("Laboratory", out Vector2 labSite, out Vector2 labFront)) MapLab.Build(map, lit, labSite, labFront);
             else Debug.LogWarning("[Mapa] falta el sitio «Laboratory» en MapStructures: no se genera el laboratorio.");
@@ -69,12 +69,10 @@ namespace SpellSimulator.EditorTools.Map
             PlaceTierTemplates();
             FieldPortableInkwell();
             TowerProps.Build(map, lit, TowerOrigin());
-            FieldExtraToolTable(map);   // lo que se saco de las mesas del piso 1: pincel, trapo, tintero resistente, cinturon
             MapTowerMap.Build(map, lit, TowerOrigin());
             MapTutorial.Build(map, lit, TowerOrigin());   // torre-tutorial: barrera, palanca de salteo, faroles y terraza
-            MapBelt.Build(map, lit, ExtraToolTableAt() + TrainingLayout.Offset(new Vector3(0.55f, 0.822f, 0f)));   // cinturon en la segunda mesa del campo
-            CanvasDesigns.Build(map, lit, TowerOrigin(), stampTable);
-            FieldExtraTableNotebooks(map);   // cuadernos y hojas que estaban en la mesa chica del piso 1
+            MapBelt.Build(map, lit, WorkshopGround(WorkshopLayout.ToolTable) + WorkshopLayout.Offset(new Vector3(-0.45f, 0.822f, -0.24f)));   // cinturon en la mesa del taller del bazar
+            CanvasDesigns.Build(map, lit, TowerOrigin(), stampSpot);
             MapStructures.Build(map, lit);   // torre de vigia, cabanas, cueva, peñascos, circulo, santuario, puesto y portales
             MapSignposts.Build(map, lit);    // postes con flechas del Nexo y del Archivo (despues de MapStructures: usan el piso real)
             MapWhaTiles.Build(map, lit);     // baldosas WHA en el camino Nexo -> laboratorio (ARTE A2; enganche WhaTilePath)
@@ -115,6 +113,13 @@ namespace SpellSimulator.EditorTools.Map
         public static Vector3 TrainingGround(Vector2 local)
         {
             Vector2 w = TrainingLayout.ToWorld(local);
+            return Ground(w.x, w.y);
+        }
+
+        /// <summary>Punto sobre el terreno del taller del bazar del Archivo: desplazamiento local (derecha, adelante) desde el origen (<see cref="WorkshopLayout"/>).</summary>
+        public static Vector3 WorkshopGround(Vector2 local)
+        {
+            Vector2 w = WorkshopLayout.ToWorld(local);
             return Ground(w.x, w.y);
         }
 
@@ -530,36 +535,33 @@ namespace SpellSimulator.EditorTools.Map
 
         private static void RelocateGameplay()
         {
-            // Lo que era del laboratorio y no va en el mapa.
-            foreach (var name in new[] { "Floor", "Pond", "LooseStone" })
+            // Lo que era del laboratorio y no va en el mapa; los blancos y munecos del entrenamiento viejo se quitaron (2026-12-06).
+            foreach (var name in new[] { "Floor", "Pond", "LooseStone", "TestProps", "Dummy_A", "Dummy_B" })
             {
                 var go = GameObject.Find(name);
                 if (go != null) Object.DestroyImmediate(go);
             }
 
-            // Entrenamiento base (TrainingLayout): el papel del laboratorio mira a los blancos y munecos, igual que antes,
-            // pero rotado al frente del sitio nuevo. La posicion del laboratorio original es relativa al atril (0, 2).
-            Quaternion facing = Quaternion.Euler(0f, TrainingLayout.YawDegrees, 0f);
-            foreach (var name in new[] { "TestProps", "PaperCanvas", "Dummy_A", "Dummy_B" })
+            // Papel de plantilla en el taller del bazar del Archivo.
+            var paperTemplate = GameObject.Find("PaperCanvas");
+            if (paperTemplate != null && LabPositions.TryGetValue("PaperCanvas", out var lab))
             {
-                var go = GameObject.Find(name);
-                if (go == null || !LabPositions.TryGetValue(name, out var lab)) continue;
-                Vector2 w = TrainingLayout.ToWorld(new Vector2(lab.x, lab.z - 2f));
-                go.transform.SetPositionAndRotation(new Vector3(w.x, lab.y - 0.5f + ValleyShape.Height(w.x, w.y), w.y), facing);
+                Vector3 p = WorkshopGround(WorkshopLayout.PaperCanvas);
+                paperTemplate.transform.SetPositionAndRotation(new Vector3(p.x, p.y + lab.y - 0.5f, p.z), Quaternion.Euler(0f, WorkshopLayout.YawDegrees, 0f));
             }
 
-            // Mesa de herramientas al lado del atril, con lapiz, pincel, goma, trapo y tintero FIJO encima (kinematico: se
+            // Mesa de herramientas del taller del bazar, con lapiz, pincel, goma, trapo y tintero FIJO encima (kinematico: se
             // apoya a ras de la cubierta, 0.82 m; lo demas cae desde un poco mas arriba).
             var mapRoot = GameObject.Find("Map").transform;
-            Vector3 tableAt = TrainingGround(TrainingLayout.ToolTable);
+            Vector3 tableAt = WorkshopGround(WorkshopLayout.ToolTable);
             fieldToolTable = tableAt;
-            TowerBuilder.Table(mapRoot, lit, "ToolTable", tableAt - mapRoot.position, TrainingLayout.YawDegrees, 1.6f, 0.7f);
+            TowerBuilder.Table(mapRoot, lit, "ToolTable", tableAt - mapRoot.position, WorkshopLayout.YawDegrees, 1.6f, 0.7f);
             float x = -0.6f;
             foreach (var name in new[] { "Pen", "Brush", "Eraser", "Rag", "Inkwell" })
             {
                 var go = GameObject.Find(name);
                 if (go == null) continue;
-                go.transform.position = tableAt + TrainingLayout.Offset(new Vector3(x, name == "Inkwell" ? 0.82f : 0.95f, 0f));
+                go.transform.position = tableAt + WorkshopLayout.Offset(new Vector3(x, name == "Inkwell" ? 0.82f : 0.95f, 0f));
                 x += 0.3f;
             }
 
@@ -601,7 +603,7 @@ namespace SpellSimulator.EditorTools.Map
 
         private static Vector3 fieldToolTable;
 
-        /// <summary>Lapiz, pincel plano y brocha de plantilla: en una segunda fila de la mesa de herramientas del campo (los clones salen de ahi).</summary>
+        /// <summary>Lapiz, pincel plano y brocha de plantilla: en una segunda fila de la mesa del taller del bazar (los clones salen de ahi).</summary>
         private static void PlaceTierTemplates()
         {
             var pen = GameObject.Find("Pen");
@@ -611,45 +613,13 @@ namespace SpellSimulator.EditorTools.Map
             {
                 var go = GameObject.Find(name);
                 if (go == null) continue;
-                go.transform.SetPositionAndRotation(fieldToolTable + TrainingLayout.Offset(new Vector3(x, 0.95f, 0.22f)), pen.transform.rotation);
+                go.transform.SetPositionAndRotation(fieldToolTable + WorkshopLayout.Offset(new Vector3(x, 0.95f, 0.22f)), pen.transform.rotation);
                 x += 0.3f;
             }
         }
 
-        private static Vector3 ExtraToolTableAt() => TrainingGround(TrainingLayout.ExtraToolTable);
-
         /// <summary>
-        /// Segunda mesa de herramientas del campo (detras de la primera): recibe lo que se saco de las mesas del piso 1 de la torre
-        /// (que ahora tienen solo lo del tutorial de la tierra): pincel, trapo y tintero resistente; el cinturon y los cuadernos se suman despues.
-        /// </summary>
-        private static void FieldExtraToolTable(Transform map)
-        {
-            Vector3 at = ExtraToolTableAt();
-            TowerBuilder.Table(map, lit, "ToolTable_B", at - map.position, TrainingLayout.YawDegrees, 1.6f, 0.7f);
-            TowerProps.ToolsAt(at, TrainingLayout.YawDegrees, 1.6f, 0.7f,
-                new[] { "FlatBrush", "Brush", "BigBrush", "Rag", TowerProps.PortableTemplate(Core.InkKind.Resistant) }, 0.3f, 0.15f, lit, 20);
-        }
-
-        /// <summary>Los dos cuadernos y las dos hojas de la mesa chica del piso 1, ahora en la segunda mesa del campo.</summary>
-        private static void FieldExtraTableNotebooks(Transform map)
-        {
-            var template = GameObject.Find("PaperCanvas");
-            if (template == null) return;
-            Vector3 at = ExtraToolTableAt() + Vector3.up * 0.82f;
-            float yaw = TrainingLayout.YawDegrees;
-            Quaternion rot = Quaternion.Euler(0f, yaw, 0f);
-            GameObject[] sheets =
-            {
-                CanvasDesigns.NotebookAt(template, lit, "Study_Notebook_A", at + TrainingLayout.Offset(new Vector3(-0.62f, 0.012f, 0.1f)), rot * Quaternion.Euler(90f, 10f, 0f), 0.24f, 0.32f),
-                CanvasDesigns.NotebookAt(template, lit, "Study_Notebook_B", at + TrainingLayout.Offset(new Vector3(-0.34f, 0.012f, -0.1f)), rot * Quaternion.Euler(90f, -20f, 0f), 0.2f, 0.28f),
-                CanvasDesigns.SheetAt(template, "Study_Sheet_A", at + TrainingLayout.Offset(new Vector3(-0.5f, 0.03f, 0.1f)), rot * Quaternion.Euler(90f, 5f, 0f), 0.3f, false),
-                CanvasDesigns.SheetAt(template, "Study_Sheet_B", at + TrainingLayout.Offset(new Vector3(-0.45f, 0.05f, 0.14f)), rot * Quaternion.Euler(90f, 40f, 0f), 0.3f, false),
-            };
-            foreach (var g in sheets) g.transform.SetParent(map, true);
-        }
-
-        /// <summary>
-        /// Tintero PORTATIL normal suelto en la mesa de herramientas del campo, delante del FIJO (x 0.6). Vive en la raiz
+        /// Tintero PORTATIL normal suelto en la mesa del taller del bazar, delante del FIJO (x 0.6). Vive en la raiz
         /// como los clones de TowerProps.Tools y se rehace por nombre (idempotente).
         /// </summary>
         private static void FieldPortableInkwell()
@@ -661,7 +631,7 @@ namespace SpellSimulator.EditorTools.Map
             if (source == null) return;
             var clone = Object.Instantiate(source);
             clone.name = name;
-            clone.transform.SetPositionAndRotation(fieldToolTable + TrainingLayout.Offset(new Vector3(0.62f, 0.85f, -0.24f)), Quaternion.Euler(0f, 200f + TrainingLayout.YawDegrees, 0f));
+            clone.transform.SetPositionAndRotation(fieldToolTable + WorkshopLayout.Offset(new Vector3(0.62f, 0.85f, -0.24f)), Quaternion.Euler(0f, 200f + WorkshopLayout.YawDegrees, 0f));
             ToolModels.MakeInkwell(clone, lit, Core.InkKind.Normal, true);
             var respawn = clone.GetComponent<World.Respawnable>();
             if (respawn != null) Object.DestroyImmediate(respawn);
@@ -672,10 +642,7 @@ namespace SpellSimulator.EditorTools.Map
         /// <summary>Posiciones originales en el laboratorio (para que regenerar no acumule desplazamientos).</summary>
         private static readonly System.Collections.Generic.Dictionary<string, Vector3> LabPositions = new System.Collections.Generic.Dictionary<string, Vector3>
         {
-            { "TestProps", Vector3.zero },
             { "PaperCanvas", new Vector3(0f, 2.5f, 2f) },
-            { "Dummy_A", new Vector3(0f, 0.5f, 11f) },
-            { "Dummy_B", new Vector3(-3.5f, 0.5f, 5f) },
             { "Pen", new Vector3(0.28f, 1.0f, -1.36f) },
             { "Brush", new Vector3(0.46f, 1.0f, -1.36f) },
             { "Eraser", new Vector3(-0.24f, 0.8f, -1.4f) },

@@ -470,19 +470,18 @@ namespace SpellSimulator.EditorTools.Map
 
         // ---------------------------------------------------------------- estampas
 
-        /// <summary>Estampas S/M/L en una mesa del campo de practica y una M en el escritorio de la biblioteca.</summary>
-        public static void Stamps(Transform map, Material material, Vector3 fieldTable, Vector3 libraryDesk)
+        /// <summary>Sellos de plantilla S..XXL (el puesto de sellos del Archivo los clona y borra) y una M en el escritorio de la biblioteca.</summary>
+        public static void Stamps(Transform map, Material material, Vector3 templateSpot, Vector3 libraryDesk)
         {
             var caster = Object.FindFirstObjectByType<Casting.SpellCaster>();
             var dictionary = AssetDatabase.LoadAssetAtPath<Glyphs.GlyphDictionaryAsset>("Assets/_Project/Data/GlyphDictionary.asset");
-            TowerBuilder.Table(map, material, "StampTable", fieldTable - map.position, TrainingLayout.YawDegrees, 2.6f, 0.7f);
             var sizes = new (string name, float diameter, Vector3 at)[]
             {
-                ("S", 0.08f, fieldTable + TrainingLayout.Offset(new Vector3(-0.4f, 0.86f, 0f))),
-                ("M", 0.2f, fieldTable + TrainingLayout.Offset(new Vector3(0f, 0.86f, 0f))),
-                ("L", 0.34f, fieldTable + TrainingLayout.Offset(new Vector3(0.42f, 0.86f, 0f))),
-                ("XL", 0.7f, fieldTable + TrainingLayout.Offset(new Vector3(1.0f, 0.86f, 0f))),
-                ("XXL", 1.4f, fieldTable + TrainingLayout.Offset(new Vector3(2.4f, 0.3f, 0.9f))),
+                ("S", 0.08f, templateSpot + new Vector3(0f, 0f, 0f)),
+                ("M", 0.2f, templateSpot + new Vector3(2f, 0f, 0f)),
+                ("L", 0.34f, templateSpot + new Vector3(4f, 0f, 0f)),
+                ("XL", 0.7f, templateSpot + new Vector3(6f, 0f, 0f)),
+                ("XXL", 1.4f, templateSpot + new Vector3(8f, 0f, 0f)),
                 ("M", 0.2f, libraryDesk),
             };
             int i = 0;

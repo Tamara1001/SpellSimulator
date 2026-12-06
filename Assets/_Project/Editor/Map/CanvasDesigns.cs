@@ -57,25 +57,24 @@ namespace SpellSimulator.EditorTools.Map
                 if (stale != null) Object.DestroyImmediate(stale);
             }
 
-            // Lienzo gigante de pie en el entrenamiento, con dos soportes de madera detras para que no se caiga ni flote.
-            // La cara mira a la mesa de estampas (fieldOrigin). El papel enorme queda en el piso, como antes.
-            // Posiciones relativas al atril (TrainingLayout): el entrenamiento ya no esta en el campo viejo.
-            float trainingYaw = TrainingLayout.YawDegrees;
-            Vector3 giantBase = MapBuilder.TrainingGround(TrainingLayout.GiantStand);
-            Vector3 toField = fieldOrigin - giantBase;
+            // Lienzo gigante de pie en el taller del bazar del Archivo, con dos soportes de madera detras para que no se caiga ni flote.
+            // La cara mira hacia el frente del taller (Facing). El papel enorme queda en el piso, como antes.
+            float workshopYaw = WorkshopLayout.YawDegrees;
+            Vector3 giantBase = MapBuilder.WorkshopGround(WorkshopLayout.GiantStand);
+            Vector3 toField = MapBuilder.WorkshopGround(WorkshopLayout.Facing) - giantBase;
             // El mismo caballete del resto del mundo, en version grande.
             Easel(template, material, "Easel_GiantCanvas_Field", giantBase, Mathf.Atan2(toField.x, toField.z) * Mathf.Rad2Deg, true, 3f, 2.2f, "GiantCanvas_Field");
-            Grabbable(template, material, "GiantPaper_Field", MapBuilder.TrainingGround(TrainingLayout.GiantPaper) + new Vector3(0f, 0.15f, 0f),
-                Quaternion.Euler(0f, trainingYaw, 0f) * Quaternion.Euler(90f, 20f, 0f), 3.5f, 3.5f, Dressing.None);
+            Grabbable(template, material, "GiantPaper_Field", MapBuilder.WorkshopGround(WorkshopLayout.GiantPaper) + new Vector3(0f, 0.15f, 0f),
+                Quaternion.Euler(0f, workshopYaw, 0f) * Quaternion.Euler(90f, 20f, 0f), 3.5f, 3.5f, Dressing.None);
 
-            // Entrenamiento: caballete con un lienzo grande.
-            Easel(template, material, "Easel_Field", MapBuilder.TrainingGround(TrainingLayout.Easel), 200f + trainingYaw);
+            // Caballete con un lienzo grande en el taller del bazar del Archivo.
+            Easel(template, material, "Easel_Field", MapBuilder.WorkshopGround(WorkshopLayout.Easel), 200f + workshopYaw);
 
             // Zonas de practica por la pradera (lago, senderos) con lienzos, carteles y props movibles.
             PracticeZones(map, template, material, towerOrigin, fieldOrigin);
 
             // Restocker: pinceles y selector de lienzo / libreta (Bloque C).
-            MapRestocker.Build(map, towerOrigin);
+            MapRestocker.Build(map, towerOrigin, material);
         }
 
         private enum Dressing { None, Notebook, Framed }

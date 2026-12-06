@@ -51,7 +51,6 @@ namespace SpellSimulator.World.Map
             {
                 new Arrow("Torre", ValleyShape.TowerCenter, "#8E6B4A"),
                 new Arrow("Laboratorio", new Vector2(20f, -8f), "#4F7FC4"),
-                new Arrow("Entrenamiento", ValleyShape.TrainingOrigin, "#D0563B"),
                 new Arrow("Archivo", ValleyShape.ArchiveCenter, "#C9B27A"),
                 new Arrow("Lago", ValleyShape.LakeCenter, "#2F7FB0"),
             }),
