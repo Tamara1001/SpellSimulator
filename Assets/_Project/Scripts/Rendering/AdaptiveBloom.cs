@@ -20,6 +20,7 @@ namespace SpellSimulator.Rendering
         private float duration;
         private float from;
         private float lastSampleTime;
+        private float lastBrightSampleTime;
         private bool hasSample;
 
         private void Awake()
@@ -41,7 +42,11 @@ namespace SpellSimulator.Rendering
             if (!PcVisuals.ProposalEnabled || !isActiveAndEnabled) return;
 
             lastSampleTime = Time.unscaledTime;
-            var next = Classify(luminance, hasSample ? level : LightLevel.Indoor, darkBoundary, brightBoundary);
+            float now = Time.time;
+            var previous = hasSample ? level : LightLevel.Indoor;
+            var measured = Classify(luminance, previous, darkBoundary, brightBoundary);
+            if (measured == LightLevel.Bright) lastBrightSampleTime = now;
+            var next = RetainBrightLevel(measured, previous, now - lastBrightSampleTime);
             if (!hasSample || next != level)
             {
                 from = hasSample ? bloom.threshold.value : Threshold(LightLevel.Indoor);

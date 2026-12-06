@@ -5,6 +5,11 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-06 — Medición y transición del bloom en PC
+
+- La medición da peso a las luces de la imagen HDR y agrega muestras cerca del centro para detectar fuentes pequeñas, como el sol.
+- La respuesta conserva brevemente el nivel de luz alto al apartar la vista. El umbral cambia en 0,5 a 5 segundos y alcanza la duración máxima tras 5 segundos en el nivel anterior.
+
 ## 2026-12-06 — Bloom adaptativo en PC
 
 - El umbral del bloom sigue la luz de la imagen. Vale 0,25 en penumbra, 0,5 en interiores con luz media y 1 en zonas claras.

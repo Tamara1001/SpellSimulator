@@ -8,8 +8,8 @@ namespace SpellSimulator.Rendering
         public enum LightLevel { Dark, Indoor, Bright }
 
         private const float MinDuration = 0.5f;
-        private const float MaxDuration = 3f;
-        private const float SecondsForMaxDuration = 15f;
+        private const float MaxDuration = 5f;
+        private const float SecondsForMaxDuration = 5f;
 
         public static float Threshold(LightLevel level) => level switch
         {
@@ -27,6 +27,13 @@ namespace SpellSimulator.Rendering
             if (luminance < dark) return LightLevel.Dark;
             if (luminance > bright) return LightLevel.Bright;
             return LightLevel.Indoor;
+        }
+
+        public static LightLevel RetainBrightLevel(LightLevel measured, LightLevel previous, float secondsSinceBright)
+        {
+            // Una mirada breve hacia algo oscuro no corta de inmediato la adaptación a una luz intensa.
+            const float brightMemorySeconds = 0.8f;
+            return previous == LightLevel.Bright && secondsSinceBright < brightMemorySeconds ? LightLevel.Bright : measured;
         }
 
         public static float Duration(float secondsAtPreviousLevel) =>

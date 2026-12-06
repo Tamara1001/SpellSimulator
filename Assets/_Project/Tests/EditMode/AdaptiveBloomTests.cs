@@ -11,9 +11,9 @@ namespace SpellSimulator.Tests.EditMode
         public void ThresholdsByLightLevel(LightLevel level, float expected) => Assert.That(Threshold(level), Is.EqualTo(expected));
 
         [TestCase(0f, 0.5f)]
-        [TestCase(7.5f, 1.75f)]
-        [TestCase(15f, 3f)]
-        [TestCase(60f, 3f)]
+        [TestCase(2.5f, 2.75f)]
+        [TestCase(5f, 5f)]
+        [TestCase(15f, 5f)]
         public void DurationDependsOnTimeInPreviousLevel(float seconds, float expected) =>
             Assert.That(Duration(seconds), Is.EqualTo(expected));
 
@@ -29,8 +29,15 @@ namespace SpellSimulator.Tests.EditMode
             Assert.That(midway, Is.EqualTo(0.75f));
             Assert.That(Interpolate(start, end, 0.125f, duration), Is.LessThan(0.625f));
             Assert.That(Interpolate(start, end, 0.375f, duration), Is.GreaterThan(0.875f));
-            Assert.That(Interpolate(midway, 0.25f, 0f, 3f), Is.EqualTo(midway));
+            Assert.That(Interpolate(midway, 0.25f, 0f, 5f), Is.EqualTo(midway));
         }
+
+        [TestCase(LightLevel.Indoor, LightLevel.Bright, 0.35f, LightLevel.Bright)]
+        [TestCase(LightLevel.Dark, LightLevel.Bright, 0.79f, LightLevel.Bright)]
+        [TestCase(LightLevel.Dark, LightLevel.Bright, 0.8f, LightLevel.Dark)]
+        [TestCase(LightLevel.Dark, LightLevel.Indoor, 0f, LightLevel.Dark)]
+        public void OnlyRecentBrightLightDelaysDimming(LightLevel measured, LightLevel previous, float seconds, LightLevel expected) =>
+            Assert.That(RetainBrightLevel(measured, previous, seconds), Is.EqualTo(expected));
 
         [TestCase(0.03f, LightLevel.Bright, LightLevel.Dark)]
         [TestCase(0.12f, LightLevel.Dark, LightLevel.Dark)]
