@@ -67,6 +67,11 @@ SpellSimulator/
 - `Scripts/Net/Bots/`: `BotOptions`, `NetBot` (jugadores automaticos; ver HARNESS).
 - `Editor/`: `NetSetup` (avatar de red), `HarnessNetSmoke`, `HarnessBots`, `BotBuild`.
 
+## Visuales de PC
+
+- `Scripts/Rendering/PcVisuals.cs` aplica el perfil `Resources/PcPostProcess.asset` y el tinte subacuático.
+- `Editor/PcVisualComparison.cs` agrega el menú de comparación en Play.
+
 ## Dónde va cada cosa nueva
 | Tipo | Lugar |
 |---|---|

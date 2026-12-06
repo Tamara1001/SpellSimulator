@@ -5,6 +5,11 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-05 — Comparativa visual de PC
+
+- `SpellSimulator > Visuales PC` alterna entre la base de Git y la propuesta durante Play. La propuesta usa oclusión ambiental después de dibujar los opacos, tonemapping ACES y contraste 20.
+- El postproceso de PC se superpone al perfil global. Cuando la cámara baja del nivel de un `WaterVolume`, el tinte azul y la reducción de exposición entran según la profundidad de la cámara.
+
 ## 2026-12-02 — Publicación automática en la Meta Horizon Store (canal ALPHA)
 
 - `Tools/Quest/publicar-quest.ps1`: build del APK con `QuestBuild` en batchmode + subida con `ovr-platform-util` (como butler para itch.io).

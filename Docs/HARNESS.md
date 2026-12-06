@@ -127,6 +127,10 @@ Juega los ejercicios de los carteles como lo haría una persona. Catálogo (data
 - **Ojo:** la cámara del PC (`CameraPC`) no es hija del cuerpo del jugador; al teletransportar hay que moverla también (la cabeza decide hacia
   dónde sale un papel `AwayFromViewer`). El harness despausa solo si un error activa «Error Pause».
 
+## Comparar visuales de PC
+
+En Play, usar `SpellSimulator > Visuales PC > Base (Git)` o `Propuesta PC`. Pausar en la Game View ayuda a mantener la misma cámara, iluminación y partículas al capturar. La base usa el perfil global de Pradera y el paso de oclusión original. La propuesta aplica la oclusión al final de los opacos, superpone el perfil de PC y agrega el tinte cuando la cámara está sumergida. Al salir de Play se restaura la configuración del renderer.
+
 ## Captura visual
 `SpellSimulator.EditorTools.HarnessCapture.Capture(ruta, posición, objetivo)` renderiza a PNG con una cámara temporal (la
 cámara del jugador usa Cinemachine y `Unity_Camera_Capture` falla). Para ver un hechizo en pleno cuerpo:

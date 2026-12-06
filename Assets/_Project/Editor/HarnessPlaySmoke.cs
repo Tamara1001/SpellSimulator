@@ -134,6 +134,35 @@ namespace SpellSimulator.EditorTools
             else failures.Add(name);
         }
 
+        private static void CheckPcVisuals()
+        {
+            var visuals = Object.FindFirstObjectByType<SpellSimulator.Rendering.PcVisuals>();
+            var camera = Camera.main;
+            var lake = Find("WaterVolume")?.GetComponent<WaterVolume>();
+            if (visuals == null || camera == null || lake == null)
+            {
+                Check(false, "visuales PC: cámara, lago y volúmenes disponibles");
+                return;
+            }
+
+            Vector3 original = camera.transform.position;
+            Vector3 center = lake.Bounds.center;
+            try
+            {
+                camera.transform.position = new Vector3(center.x, lake.SurfaceY - 0.7f, center.z);
+                bool proposal = PcVisualComparison.SetProposal(true) && Mathf.Approximately(visuals.UnderwaterWeight, 1f);
+                bool old = PcVisualComparison.SetProposal(false) && Mathf.Approximately(visuals.UnderwaterWeight, 0f);
+                camera.transform.position = new Vector3(center.x, lake.SurfaceY + 0.1f, center.z);
+                bool dry = PcVisualComparison.SetProposal(true) && Mathf.Approximately(visuals.UnderwaterWeight, 0f);
+                Check(proposal && old && dry, "visuales PC: tinte sumergido, base sin tinte y salida del agua");
+            }
+            finally
+            {
+                camera.transform.position = original;
+                PcVisualComparison.SetProposal(true);
+            }
+        }
+
         private static GameObject Find(string name) => GameObject.Find(name);
 
         private static void Checks()
@@ -169,6 +198,8 @@ namespace SpellSimulator.EditorTools
             var interactor = player.GetComponent<PlayerInteractor>();
             Check(interactor != null, "interactor");
             if (interactor == null) return;
+
+            if (!PlatformDetector.IsVR) CheckPcVisuals();
 
             // --- Inventario de dos manos
             var pen = Find("Pen");
