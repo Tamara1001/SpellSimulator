@@ -5,6 +5,38 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-06 — Arte A2: modelos WHA en el mapa (linterna de Coco y baldosas)
+
+- `Editor/WhaModelImportRules`: los FBX de `Art/Models/WHA` se importan legibles, sin cámaras, luces ni colliders.
+- `Editor/Map/WhaProps` (catálogo): hornea cada FBX a `LowPolyMesh`. Color de vértice por material, detalle por nombre
+  (Wood, Gold/Iron → Metal, Stone), vidrio con color propio (HDR = encendido), veta en UV2 y contorno de tinta. Un solo material
+  `StylizedLit` y static batching como el resto del mapa.
+- La **linterna de Coco** reemplaza a los faroles de la torre (viento, agua, puerta), del laboratorio, de la pérgola del Archivo,
+  de los atriles de libros y del tutorial. Conserva nombres, luces y los hijos `Glow` (vidrio encendido inflado), así que
+  `ReadBeacon` y `TutorialLampGlow` siguen igual. Queda sin cambiar el farol del puesto de suministros (primitivas).
+- **Baldosas WHA** (A, B y C alternadas) en el primer tramo del camino Nexo → laboratorio (`MapWhaTiles`). Raíz `WhaTiles` con
+  `World/WhaTilePath`: lista ordenada de renderers + `TileAt(pos)`. Es el enganche de PORTALES (`MapGlowTiles`, se encienden al pisarlas).
+- La pluma de Coco no entra (no cambian los tipos de plumas).
+- Tests `WhaPropsTests`; chequeo nuevo en el smoke (linterna en `Lantern_Wind`, baldosas con contorno y `TileAt`).
+
+## 2026-12-06 — Mapa: se quita el entrenamiento viejo; tienda de runas, sellos XL/XXL y taller en el bazar del Archivo
+
+- Pedido de Tamara: quitar la primera zona de entrenamiento (−6, −25). Inventario de lo que se conseguía ahí y adónde fue:
+  - **Runas** (piedra M/S, metal M, par J1/J2 que se fusiona, oro S en pedestal, placa de presión con pesa): **tienda de runas** nueva
+    en el bazar (`MapRestocker.RuneStall`, sur del Archivo, ángulo −70°) con exhibidores que se reponen (piedra, metal, oro); las runas
+    con nombre y la placa quedan al costado del puesto (`MapContraptions.Build` recibe posición y giro).
+  - **Sellos S/M/L/XL/XXL**: el puesto de sellos ahora vende también **XL (70 cm) y XXL (140 cm)** en peanas de piso; las estampas del
+    campo solo sirven de plantilla y se borran al clonarlas.
+  - **Plantillas de herramientas** (pluma, lápiz, pinceles, goma, trapo, tintero fijo y portátil), **cinturón**, caballete, lienzo
+    gigante con su papel de 3,5 m y el `PaperCanvas` de plantilla: **taller del bazar** (`WorkshopLayout`, ángulo −110°).
+  - Se quitan sin reemplazo: blancos, cajas y muñecos del laboratorio (`TestProps`, `Dummy_A/B`), la segunda mesa (pinceles, trapo y
+    tintero resistente: se venden), cuadernos y hojas de estudio (se venden), velas, libros, banco y barril decorativos.
+  - Sin cambios en tipos de plumas/pinceles. `WorldZones.json` sin «training»; el poste del Nexo pierde «Entrenamiento»;
+    `LearningFlow` sugiere solo el Archivo tras la torre.
+- Smoke: el chequeo «entrenamiento base reubicado» se reemplaza por «zona vieja quitada + taller + tienda de runas + sellos hasta XXL».
+- Plan (sin implementar) para mudar las tiendas al sur y simplificar caminos: `Docs/MAPA_TIENDAS_PLAN.md`.
+- Capturas: `Docs/Capturas/mapa_zona_vieja_antes.png`, `mapa_zona_vieja_despues.png`.
+
 ## 2026-12-06 — Física F2: props pre-fracturados
 
 - Mesas, sillas, estantes, cajas y demás muebles reactivos se rompen en sus partes reales (patas, cubierta, tablas) en vez de cubos.
