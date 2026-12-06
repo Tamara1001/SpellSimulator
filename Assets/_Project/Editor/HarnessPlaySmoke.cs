@@ -134,6 +134,43 @@ namespace SpellSimulator.EditorTools
             else failures.Add(name);
         }
 
+        private static void CheckPcVisuals()
+        {
+            var camera = Camera.main;
+            var lake = Find("WaterVolume")?.GetComponent<WaterVolume>();
+            if (camera == null || lake == null)
+            {
+                Check(false, "visuales PC: cámara y lago disponibles");
+                return;
+            }
+
+            Vector3 original = camera.transform.position;
+            Vector3 center = lake.Bounds.center;
+            var volume = Find("PostProcess")?.GetComponent<UnityEngine.Rendering.Volume>();
+            var originalProfile = volume != null && volume.HasInstantiatedProfile() ? volume.profile : volume?.sharedProfile;
+            try
+            {
+                camera.transform.position = new Vector3(center.x, lake.SurfaceY - 0.02f, center.z);
+                bool shallow = PcVisualComparison.SetProposal(true)
+                    && SpellSimulator.Rendering.PcVisuals.TryGetWaterBounds(camera, out Bounds water)
+                    && Mathf.Approximately(water.max.y, lake.SurfaceY);
+                bool baseline = PcVisualComparison.SetProposal(false)
+                    && !SpellSimulator.Rendering.PcVisuals.TryGetWaterBounds(camera, out _)
+                    && volume != null && volume.profile != originalProfile;
+                camera.transform.position = new Vector3(center.x, lake.SurfaceY + 0.1f, center.z);
+                bool dry = PcVisualComparison.SetProposal(true)
+                    && !SpellSimulator.Rendering.PcVisuals.TryGetWaterBounds(camera, out _);
+                var restored = volume != null && volume.HasInstantiatedProfile() ? volume.profile : volume?.sharedProfile;
+                Check(shallow && baseline && dry && restored != null && restored == originalProfile,
+                    "visuales PC: tinte cerca de la superficie, salida del agua y recuperación del Volume editado");
+            }
+            finally
+            {
+                camera.transform.position = original;
+                PcVisualComparison.SetProposal(true);
+            }
+        }
+
         private static GameObject Find(string name) => GameObject.Find(name);
 
         private static void CheckVrArms()
@@ -295,6 +332,7 @@ namespace SpellSimulator.EditorTools
             // --- Sin tinta al aparecer: el jugador no trae cartuchos (los consigue en los tinteros).
             var spawnInk = player.GetComponent<InkSupply>();
             Check(spawnInk != null && spawnInk.Cartridges.TotalCartridges == 0, "el jugador aparece sin cartuchos de tinta");
+            if (!PlatformDetector.IsVR) CheckPcVisuals();
 
             // --- Inventario de dos manos
             var pen = Find("Pen");

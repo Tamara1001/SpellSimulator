@@ -83,6 +83,32 @@ Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qu
 - `VrArmsRig` (PC): ahora el centro del puño cerrado va al punto de agarre y, si el brazo no llega, los hombros se adelantan (`PcArmsMath.ReachShift`, tope 0,22 m). Queda a 1–2 cm. Se quitó `PcHandBack`.
 - Créditos del menú: «Modelo de brazos: mrgyarmati (CC BY 4.0)».
 - Tests: `PcArmsMathTests.ReachShift_AdelantaSoloLoQueFalta`; smoke «PC: la mano sostiene el lapiz» (`VrArmsRig.PcGripError` < 3 cm). EditMode 867/867, smoke PASS. Captura: `Logs/pc/arms-lapiz-arreglo.png`.
+## 2026-12-06 — Main integrado en la rama de PC
+
+- La rama de PC incorpora el arte y los sistemas de `main` hasta `e95fcc7`. En el Volume de Pradera se mantienen los ajustes de PC y se incorpora `ShadowsMidtonesHighlights` con los valores de `main`.
+- La regeneración de Pradera agrega los efectos que falten y conserva la configuración de cada componente existente.
+
+## 2026-12-06 — Opaque Texture desactivado en PC
+
+- El perfil URP de PC deja de pedir la copia de color de los opacos. La cámara conserva la textura de profundidad para el agua, la oclusión y el contorno.
+- En DirectX 12, Render Graph confirmó que la copia desaparece y que la profundidad sigue disponible. Las tomas A/B de la torre, el lago con partículas, la línea de agua y un portal coincidieron píxel por píxel a 720p.
+
+## 2026-12-05 — Línea de agua y oclusión de PC a resolución completa
+
+- El pase subacuático de PC usa la profundidad ya disponible en URP. Tiñe solo la geometría sumergida, conserva el color por encima de la superficie y se ejecuta únicamente cuando la cámara de juego está dentro de un volumen de agua.
+- La propuesta recupera la resolución completa del SSAO, con cuatro muestras, desenfoque bilateral y alcance de 30 m. En el render sincronizado a 900p, con 42 muestras por variante, la torre pasó de 5,93 a 6,13 ms y el lago de 5,32 a 5,14 ms frente a la propuesta anterior. Son medianas de las tomas de prueba.
+- La variante de SSAO completo con sombras de 40 m y dos cascadas midió 6,23 ms en la torre y 5,44 ms en el lago. El contorno solo por profundidad midió 7,83 y 5,81 ms. El renderer usa las sombras y el contorno de la propuesta anterior.
+
+## 2026-12-05 — Tinte al entrar al agua y Volume editable
+
+- El tinte subacuático ya se nota junto a la superficie y alcanza su intensidad plena a 30 cm. Conserva la exposición del Volume de la escena.
+- La propuesta usa el Volume editado en Pradera. La base de Git queda como perfil independiente del Editor y la regeneración del mapa conserva los ajustes existentes.
+- El SSAO de PC calcula la oclusión a media resolución por eje. En la prueba de render sincronizado a 900p, con 64 muestras por variante, la mediana de la torre bajó de 6,26 a 5,61 ms y la del lago de 5,21 a 4,77 ms. Falta reproducir los tirones durante el recorrido real.
+
+## 2026-12-05 — Comparativa visual de PC
+
+- `SpellSimulator > Visuales PC` alterna entre la base de Git y la propuesta durante Play. La propuesta usa oclusión ambiental después de dibujar los opacos, tonemapping ACES y contraste 20.
+- El postproceso de PC se superpone al perfil global. Cuando la cámara baja del nivel de un `WaterVolume`, el tinte azul y la reducción de exposición entran según la profundidad de la cámara.
 
 ## 2026-12-06 — Manos del Quest: chequeo con fuente falsa en el smoke
 

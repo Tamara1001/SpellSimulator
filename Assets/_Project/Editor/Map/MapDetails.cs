@@ -606,30 +606,38 @@ namespace SpellSimulator.EditorTools.Map
                 profile = ScriptableObject.CreateInstance<VolumeProfile>();
                 AssetDatabase.CreateAsset(profile, path);
             }
-            T Get<T>() where T : VolumeComponent
+            void AddDefault<T>(System.Action<T> apply) where T : VolumeComponent
             {
-                if (!profile.TryGet(out T c)) { c = profile.Add<T>(true); AssetDatabase.AddObjectToAsset(c, profile); }
-                c.active = true;
-                return c;
+                if (profile.Has<T>()) return;
+                var component = profile.Add<T>(true);
+                apply(component);
+                AssetDatabase.AddObjectToAsset(component, profile);
+                EditorUtility.SetDirty(profile);
             }
-            var bloom = Get<Bloom>();
-            // Look Genshin: brillos suaves que desbordan (sol, agua, magia), colores vivos y sombras apenas frias.
-            bloom.threshold.Override(0.95f);
-            bloom.intensity.Override(0.75f);
-            bloom.scatter.Override(0.7f);
-            var tone = Get<Tonemapping>();
-            tone.mode.Override(TonemappingMode.Neutral);
-            var color = Get<ColorAdjustments>();
-            color.saturation.Override(18f);
-            color.contrast.Override(8f);
-            color.postExposure.Override(0.12f);
-            var smh = Get<ShadowsMidtonesHighlights>();
-            smh.shadows.Override(new Vector4(0.96f, 0.94f, 1.1f, 0f));
-            smh.highlights.Override(new Vector4(1.05f, 1f, 0.92f, 0f));
-            var vignette = Get<Vignette>();
-            vignette.intensity.Override(0.18f);
-            vignette.smoothness.Override(0.5f);
-            EditorUtility.SetDirty(profile);
+
+            AddDefault<Bloom>(bloom =>
+            {
+                bloom.threshold.Override(0.95f);
+                bloom.intensity.Override(0.75f);
+                bloom.scatter.Override(0.7f);
+            });
+            AddDefault<Tonemapping>(tone => tone.mode.Override(TonemappingMode.Neutral));
+            AddDefault<ColorAdjustments>(color =>
+            {
+                color.saturation.Override(18f);
+                color.contrast.Override(8f);
+                color.postExposure.Override(0.12f);
+            });
+            AddDefault<ShadowsMidtonesHighlights>(grades =>
+            {
+                grades.shadows.Override(new Vector4(0.96f, 0.94f, 1.1f, 0f));
+                grades.highlights.Override(new Vector4(1.05f, 1f, 0.92f, 0f));
+            });
+            AddDefault<Vignette>(vignette =>
+            {
+                vignette.intensity.Override(0.18f);
+                vignette.smoothness.Override(0.5f);
+            });
 
             var go = GameObject.Find("PostProcess") ?? new GameObject("PostProcess");
             var volume = go.GetComponent<Volume>() ?? go.AddComponent<Volume>();

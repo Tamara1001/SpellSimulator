@@ -69,6 +69,12 @@ SpellSimulator/
 - `Scripts/Net/Bots/`: `BotOptions`, `NetBot` (jugadores automaticos; ver HARNESS).
 - `Editor/`: `NetSetup` (avatar de red), `HarnessNetSmoke`, `HarnessBots`, `BotBuild`.
 
+## Visuales de PC
+
+- `Scripts/Rendering/PcVisuals.cs` localiza el volumen sumergido de la cámara. `UnderwaterRendererFeature.cs` y `Materials/UnderwaterTint.shader` tiñen la geometría que queda bajo la superficie. Se sigue editando `Data/PostProcess.asset` desde el Volume de Pradera.
+- `Editor/PcVisualBaseline.asset` guarda el perfil de referencia del commit `beec929`.
+- `Editor/PcVisualComparison.cs` agrega el menú de comparación en Play.
+
 ## Dónde va cada cosa nueva
 | Tipo | Lugar |
 |---|---|
