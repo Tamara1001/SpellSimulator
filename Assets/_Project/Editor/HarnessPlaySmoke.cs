@@ -478,6 +478,12 @@ namespace SpellSimulator.EditorTools
             }
             catch (System.Exception e) { Check(false, "espejo WHA: " + e.Message); }
             finally { if (go != null) Object.Destroy(go); }
+
+            // El de la torre (planta baja, junto a la puerta) solo existe después de regenerar el mapa: si está, que tenga su luna.
+            var placed = GameObject.Find(SpellSimulator.EditorTools.Map.WhaMirror.TowerName);
+            if (placed != null)
+                Check(placed.GetComponentInChildren<SpellSimulator.World.PlanarMirror>() != null && placed.GetComponent<Collider>() != null,
+                    "espejo WHA: el de la planta baja de la torre tiene luna con reflejo y colisión");
         }
 
         /// <summary>Arte a1c: StylizedLit trae el pass InkOutline y las mallas del mapa la normal suavizada (tangent.w = 2) y la veta (UV2).</summary>

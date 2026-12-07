@@ -93,6 +93,9 @@ namespace SpellSimulator.EditorTools.Map
             CrateAtWall(map, material, "Chest_Library_A", origin, 126f, 0f, new Vector3(0.7f, 0.4f, 0.45f));
             CrateAtWall(map, material, "Crate_Library_A", origin, 108f, 0f, Vector3.one * 0.5f);
             CrateAtWall(map, material, "Crate_Library_B", origin, 108f, 0.5f, Vector3.one * 0.4f);
+
+            // Espejo de pie WHA (W4): planta baja, junto a la puerta y mirando a quien entra (decisión de Tamara, 2026-12-07).
+            WhaMirror.PlaceInTower(tower.transform, material, origin);
         }
 
         /// <summary>Mesa del centro del piso 1 (la crea TowerBuilder.Interior): centro local, yaw, ancho y fondo.</summary>

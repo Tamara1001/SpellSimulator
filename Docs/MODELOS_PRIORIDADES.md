@@ -57,7 +57,7 @@ priorizan las mejoras que no cambian jugabilidad (pivots, alturas y colliders ig
 | W1 | Pluma de Coco (`WHA_CocoPen`) | Modelada, sin usar | Pasarla a material «latón pintado» + contorno y entregarla como modelo de la pluma (con el #4, **sin cambiar el tipo**) |
 | W2 | Libro ilustrado (`WHA_SpellBook`) | Modelado, sin usar | Base del kit de libros y cuadernos (#9); variante abierta para atriles |
 | W3 | Varita de tinta (`WHA_InkWand`) | Modelada, sin usar | Easter egg en una casa existente (lo coloca la PC1) |
-| W4 | Espejo de pie (`WHA_MirrorFrame/Stand`) | Reflejo real hecho (`WhaMirror` + `PlanarMirror`), sin colocar | Colocarlo en el cuarto de la torre; medir el costo en Quest (KI-181). [WHA_MODELOS §2b](WHA_MODELOS.md#2b-espejo-de-pie-con-reflejo-w4-ki-181) |
+| W4 | Espejo de pie (`WHA_MirrorFrame/Stand`) | Reflejo real hecho (`WhaMirror` + `PlanarMirror`), en el constructor de la torre (planta baja, junto a la puerta; necesita Build) | Medir el costo en Quest (KI-181). [WHA_MODELOS §2b](WHA_MODELOS.md#2b-espejo-de-pie-con-reflejo-w4-ki-181) |
 | W5 | Poste de la linterna (`WHA_LanternPost`) | Modelado, sin usar | Reemplazar los faroles de pie del mapa (la linterna ya está) |
 | W6 | Brushbuddy | Tercera vuelta aprobada en renders | Código del collider + Build en PC1 (WHA_MODELOS §2) |
 | W7 | Windowway viejo (`WHA_Windowway*`) | Descartado | Borrar los FBX cuando Tamara confirme (KI-162) |

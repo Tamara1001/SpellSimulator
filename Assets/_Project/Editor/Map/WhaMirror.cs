@@ -67,6 +67,24 @@ namespace SpellSimulator.EditorTools.Map
             return root;
         }
 
+        /// <summary>
+        /// Lugar en la torre (decisión de Tamara, 2026-12-07): planta baja, al este de la puerta (270°), exento y mirando al pasillo de
+        /// entrada, así quien entra se ve enseguida. Ángulo (0 = este), radio desde el eje de la torre y punto del pasillo al que mira.
+        /// A 1,6 m del contrapeso de la puerta (288°, contra el muro) y sin tapar, desde la puerta, el atril y el cartel de la entrada (324°).
+        /// </summary>
+        public const float TowerAngle = 292f, TowerRadius = 3.9f;
+        public static readonly Vector3 TowerLookAt = new Vector3(0f, 0f, -4.6f);
+        public const string TowerName = "WhaMirror";
+
+        /// <summary>Arma el espejo de la torre (<paramref name="origin"/> = base de la torre, piso de la planta baja).</summary>
+        public static GameObject PlaceInTower(Transform parent, Material material, Vector3 origin)
+        {
+            Vector3 local = TowerBuilder.Polar(TowerRadius, TowerAngle, 0f);
+            Vector3 face = TowerLookAt - local;
+            float yaw = Mathf.Atan2(face.x, face.z) * Mathf.Rad2Deg;
+            return Place(TowerName, parent, material, origin + local, yaw);
+        }
+
         private static bool IsPane(string material) => material.StartsWith("WHA_MirrorPane", StringComparison.Ordinal)
                                                        && material.IndexOf("Shine", StringComparison.Ordinal) < 0;
 

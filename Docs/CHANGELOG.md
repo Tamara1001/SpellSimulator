@@ -5,6 +5,11 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-07 — MODELOS (PC2): el espejo WHA va a la planta baja de la torre (KI-181)
+
+- Decisión de Tamara: planta baja, junto a la puerta y mirando a quien entra. `TowerProps.Build` llama a `WhaMirror.PlaceInTower`: 292°, a 3,9 m del eje, exento y mirando al pasillo de entrada (no tapa el atril ni el cartel de la entrada, a 1,6 m del contrapeso de la puerta). **Necesita Build.**
+- Smoke: si la escena tiene el espejo de la torre, revisa que tenga luna con reflejo y colisión. Verificado con una vista previa en Play: `Capturas/espejo_torre_entrada.png` y `espejo_torre_frente.png`; compila limpio, EditMode 1020/1020 y el chequeo del espejo en verde.
+
 ## 2026-12-07 — Prueba en Quest (PC2): altura de VR, entrada a la torre y atriles (KI-171, KI-168, KI-170)
 
 - **KI-171:** la altura de la cabeza en VR se fija una sola vez al empezar a jugar (pedido de Tamara) y después el movimiento vertical real pasa entero: agacharse de verdad para dibujar ya funciona. `VrHeadHeight` / `PlayerMovement`.

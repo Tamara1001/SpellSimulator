@@ -162,12 +162,13 @@ Es solo local: no se sincroniza en red.
 
 ## 2b. Espejo de pie con reflejo (W4, KI-181)
 
-Decidido con Tamara (2026-12-07): **reflejo real con ahorro en Quest**, **solo decorado** (no se agarra ni se rompe), en el **cuarto de la torre**.
+Decidido con Tamara (2026-12-07): **reflejo real con ahorro en Quest**, **solo decorado** (no se agarra ni se rompe), en la **planta baja de la torre, junto a la puerta y mirando a quien entra** (lo armó Tamara a partir de «cuarto de la torre»).
 
 - **Armado:** `Editor/Map/WhaMirror.Place(nombre, padre, Stylized.mat, posición, yaw)`. Pie y marco se hornean como los demás props WHA (StylizedLit + contorno); el marco va en su eje a 1,12 m, inclinado 5° hacia atrás como en el render. La luna pintada del FBX se reemplaza por un óvalo ("Luna") con el material `Materials/MirrorSurface.mat` (shader `Resources/MirrorSurface.shader`); los brillos pintados quedan por delante. Caja de colisión 0,84 × 1,86 × 0,28 m. La luna mira a +Z local.
 - **Reflejo:** `World/PlanarMirror` (cuentas en `MirrorMath`, tests `MirrorMathTests`). Una cámara por ojo en VR (una en PC) dibuja a una RenderTexture con la vista reflejada y un plano de recorte oblicuo; la luna la lee en coordenadas de pantalla. Se ve el avatar local (capa LocalAvatar); no los brazos de primera persona ni la UI.
 - **Ahorro:** solo dibuja si el jugador está adelante, a menos de 4 m y la luna entra en la vista (si no, queda el celeste pintado, con fundido de 0,25 s). Resolución: 50 % de la pantalla en PC, 35 % del ojo en VR (tope 1024 px). En VR sin sombras, sin contorno por pantalla (cámara tipo Reflection) y lejanía 18 m.
 - **Smoke:** `CheckMirror` en `HarnessPlaySmoke` (dibuja de frente, se apaga de espaldas).
+- **Lugar:** `WhaMirror.PlaceInTower` desde `TowerProps.Build`: 292°, a 3,9 m del eje, exento y mirando al pasillo de entrada; no tapa el atril ni el cartel de la entrada (324°) y queda a 1,6 m del contrapeso de la puerta. **Necesita Build.** Capturas: `Capturas/espejo_torre_entrada.png` (desde la puerta) y `espejo_torre_frente.png`.
 - **Falta:** medir el costo en Quest (KI-181).
 
 ## 3. Portales con anillos (Windowway, KI-162)
