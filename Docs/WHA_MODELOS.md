@@ -52,8 +52,8 @@ Issues abiertos: **KI-160** (Brushbuddy) y **KI-162** (portales) en [KNOWN_ISSUE
 |---|---|---|---|---|
 | **Brushbuddy** (gusano-pincel, 4 patas, riggeado) | `Resources/WHA/WHA_Brushbuddy.fbx` | 4408 + 3656 (casco) | **Sí** | Mascota (ver §2) |
 | Pluma de Coco | `WHA_CocoPen.fbx` | 1376 | No | Reemplazo visual de una pluma (sin cambiar su tipo: la tienda y el inventario dependen de él) |
-| Linterna de Coco + poste | `WHA_CocoLantern.fbx`, `WHA_LanternPost.fbx` | 1128 + 220 | No | Reemplazar los faroles del mapa (fase A2 del plan de arte) |
-| Baldosas que se iluminan | `WHA_Tile_A/B/C.fbx` | 188 / 188 / 380 | No | Camino que se enciende al pisarlo (Glowstone Path) |
+| Linterna de Coco + poste | `WHA_CocoLantern.fbx`, `WHA_LanternPost.fbx` | 1128 + 220 | **Linterna sí** (A2, `WhaProps`); poste no | Reemplazar los faroles del mapa (fase A2 del plan de arte) |
+| Baldosas que se iluminan | `WHA_Tile_A/B/C.fbx` | 188 / 188 / 380 | **Sí** (camino Nexo → laboratorio, `MapWhaTiles`) | Camino que se enciende al pisarlo (Glowstone Path) |
 | Varita de tinta | `WHA_InkWand.fbx` | 592 | No | Easter egg (pivot en el mango) |
 | Libro ilustrado | `WHA_SpellBook.fbx` | 552 | No | Easter egg, en una casa existente (no modelar casas nuevas) |
 | Espejo de pie | `WHA_MirrorFrame.fbx` (pivot en el eje, z=1,12) + `WHA_MirrorStand.fbx` | 784 + 556 | No | Reflejo con cámara a RenderTexture (pendiente) |

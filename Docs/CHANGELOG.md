@@ -5,6 +5,10 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-07 — Relevamiento de modelos y prioridades (PC2)
+
+- Nuevo [MODELOS_PRIORIDADES](MODELOS_PRIORIDADES.md): 15 grupos de modelos ordenados por impacto. Primeros: montañas, escalera de la torre, interior de la torre, kit de escritura y atriles/caballetes. Para cada uno, la vía (Blender → FBX o constructor + Build en PC1). Se corrigió en WHA_MODELOS que la linterna y las baldosas WHA ya están en el juego.
+
 ## 2026-12-07 — WHA (PC2): Brushbuddy, tercera vuelta
 
 - Tamara: «la cola parece un tumor; siempre el mismo grosor, peludito y tierno, patitas más cerca de la cabeza, menos bizco». La cola ahora tiene el mismo radio que el cuerpo (6 cm); el pelo es más menudo, con grano por vértice (tubo de 72 × 24). Las 4 patitas pasan adelante (a 10 y 27 cm de la cabeza). Las pupilas son más grandes y miran paralelas al frente, con brillo arriba. 4408 + 3656 (casco) tris. Mismo rig y ruta.
