@@ -8,6 +8,35 @@ Al resolver uno, no lo borres: marcalo resuelto y explicá cómo.
 
 ## Abiertos
 
+<!-- KI-167 a KI-175: prueba en Quest 3 del 2026-12-07 (Tamara), build ALPHA 1576005112263725. Asignados a PC2. -->
+
+### KI-175
+🟠 `abierto` (PC2) — **Las perillas del laboratorio son muy difíciles de usar en VR:** hay que mover la mano unos 2 metros para que giren. Revisar la relación movimiento/giro (probar girar con la muñeca).
+
+### KI-174
+🟠 `abierto` (PC2) — **El reloj-inventario se ve raro en VR**, y **sin joysticks (hand tracking) no hay forma de moverse.**
+
+### KI-173
+🟢 `abierto` (PC2) — **La barra de vida flota siempre en VR.** Solo debe aparecer al recibir daño.
+
+### KI-172
+🔴 `abierto` (PC2) — **Manos en VR:** (a) la mano izquierda se ve torcida; (b) las manos de hand tracking no usan el modelo hecho para el juego y habría que usarlo; (c) con hand tracking no se pudo agarrar nada y los controles no se entienden. En el log del visor, `VrArmsRig.Bind` da 3 errores «Non-Legacy animations cannot be sampled outside the Editor without an Animator» (`clip.SampleAnimation`, `VrArmsRig.cs:134-139`): en la build la pose de mano cerrada seguramente no se captura.
+
+### KI-171
+🔴 `abierto` (PC2) — **La corrección de altura en VR no deja agacharse:** al bajar la cabeza para dibujar en un atril bajo, el juego lo impide. Pedido: fijar la altura una sola vez al empezar a jugar y no seguir corrigiéndola (`PlayerMovement`).
+
+### KI-170
+🟠 `abierto` (PC2) — **Muchos atriles de tutorial están muy bajos para dibujar en VR.** Toca la escena: `MapBuilder.Build()` solo lo corre la PC1.
+
+### KI-169
+🟠 `abierto` (PC2) — **Tutorialcitos:** no encienden las linternas, y la tinta guía (la que hay que calcar) tapa la tinta del jugador.
+
+### KI-168
+🔴 `abierto` (PC2) — **No se puede hacer el tutorial de la torre en VR:** al entrar se aparece enterrada entre el tejado y el piso más alto, y al moverse se cae fuera de la torre. El log marca los 4 niveles pasados en 18 s (15:05:42 a 15:06:00) y luego «el jugador salio de la torre», probablemente por la caída. Puede estar relacionado con KI-171.
+
+### KI-167
+🔴 `abierto` (PC2) — **El menú principal no se puede usar apuntando en VR:** hubo que seleccionar y confirmar con el joystick. Debe poder usarse de las tres formas: joystick, apuntar y gatillo, y gestos de dedos.
+
 ### KI-166
 🔴 `abierto` — **La build de Meta Quest pesa ~1700 MB** (2026-12-07, Tamara). **Auditoría estática (PC2, 2026-12-07): los 1700 MB casi seguro no son el APK**: el repo registra APKs de 76 MB (2026-12-02) y 89,5 MB (2026-12-06), y desde entonces `Assets/` creció ~19 MB. Falta confirmar en la PC1 qué archivo o carpeta mide 1700 MB y compartir `Logs/build-size.txt`. Recortes priorizados (hipótesis) en [OPTIMIZACION_BUILD](OPTIMIZACION_BUILD.md); shaders y ONNX (0,9 MB, no 67) no son la causa. Plan en [PLAN_2026-12-07](PLAN_2026-12-07.md#1-optimizar-el-peso-de-la-build-ki-166--arranca-primero).
 
