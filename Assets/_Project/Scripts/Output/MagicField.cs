@@ -112,6 +112,22 @@ namespace SpellSimulator.Output
 
         /// <summary>El hechizo tiene chorro (primitiva Jet): sale por <see cref="MainDirection"/> hasta <see cref="ConeLength"/>.</summary>
         public bool HasJet => plan != null && plan.Has(PlanPrimitive.Jet);
+        /// <summary>El hechizo sostiene algo en un punto (Hold): ahi flota la masa de agua (Plan W c).</summary>
+        public bool HasHold => plan != null && plan.Has(PlanPrimitive.Hold);
+        /// <summary>Centro de lo sostenido (mismo punto que usa <c>ApplyHold</c>).</summary>
+        public Vector3 HoldPoint => HasHold ? frame.Point(plan.Hold.At) + frame.Normal * frame.Scale * 0.3f : frame.Origin;
+        /// <summary>Radio del agarre del Hold (m).</summary>
+        public float HoldRadius => frame.Scale * 1.2f;
+        /// <summary>El sello lleva signos de esfera (p. ej. «Esfera de agua», water_orb).</summary>
+        public bool HasOrbSigns => plan != null && plan.Orb > 0f;
+        /// <summary>
+        /// Hay masa de agua que flota (Plan W c; Tamara, 2026-12-07: «esfera o levitar»): con Hold flota en lo sostenido; con signos de
+        /// esfera, sobre el centro del sello.
+        /// </summary>
+        public bool HasWaterMass => HasHold || HasOrbSigns;
+        /// <summary>Donde flota la masa de agua: el punto del Hold o, si solo hay esferas, un poco sobre el centro del sello.</summary>
+        public Vector3 WaterMassPoint => HasHold ? HoldPoint : frame.Origin + frame.Normal * frame.Scale * 0.6f;
+        public float InkPower => spell.inkPower > 0f ? spell.inkPower : 1f;
         /// <summary>Radio del chorro en la boca (m). Lo usa el tubo de agua (<see cref="WaterJetTube"/>).</summary>
         public float JetRadius => plan != null ? JetRadiusAt(0f, Mathf.Max(ConeLength, 0.01f)) : 0f;
         /// <summary>Fuerza visible del hechizo (0-1): sube al lanzarse, se sostiene y se apaga al soltar. 0 antes y despues.</summary>

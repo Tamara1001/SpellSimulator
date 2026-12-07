@@ -39,12 +39,16 @@ Combos: agua+fuego → vapor; agua+tierra → barro; viento+fuego → aviva; que
 
 ## Tracker
 
-- [x] **F0 — Base**: `DebrisBudget` (lógica pura del tope de escombros) + `DebrisPool`, `RegrowthClock` (regeneración configurable), tests EditMode, chequeo en `HarnessPlaySmoke`. *Pendiente: correr `HarnessPlaySmoke` (no se pudo, ver KI-158) y medir en Quest el pico de `Breakable.Cut`.* El reinicio no necesitó registro nuevo: todo se engancha a `MagicWorld.WorldReset`.
+- [x] **F0 — Base**: `DebrisBudget` (lógica pura del tope de escombros) + `DebrisPool`, `RegrowthClock` (regeneración configurable), tests EditMode, chequeo en `HarnessPlaySmoke`. *Pendiente: medir en Quest el pico de `Breakable.Cut` (pasos en [FISICAS_PRUEBA](FISICAS_PRUEBA.md) §A; si pasa de ~10 ms, encender `Breakable.DeferColliderBake`).* El reinicio no necesitó registro nuevo: todo se engancha a `MagicWorld.WorldReset`.
 - [x] **F1 — Cada elemento hace algo distinto** *(código y tests listos; pendiente correr `HarnessPlaySmoke` y probar a mano / en Quest)*: respuestas por elemento en `MaterialProfile`; viento (impulso + torque, despierta, hojas); piedra (impacto, daño al jugador, háptica); fuego (quemado progresivo en shader desde el punto, brasas, ceniza); agua (moja, borra tinta del lienzo, barro que frena); combos.
 - [x] **F2 — Props pre-fracturados** *(sin Blender: las piezas salen de las islas de las mallas procedurales; 74 props. Falta probar a mano y medir en Quest. El viento fuerte ya desarma los props livianos y lo cubre el smoke)*: componente con modos *Separar* (uniones/hijos), *Partir* (variante fracturada) y *Quemar por partes*. Primeros: mesa, silla, estante, barril, cerca, roca, árbol (corte en Blender: Cell Fracture / separar piezas). Usa `DebrisPool` + `MagicWorld.WorldReset`.
 - [~] **F3 — Terreno por bloques** *(primera zona hecha el 2026-12-07 en la PC2, sin Build; falta elegir las zonas definitivas con MAPA, medir en Quest y lo de «Pendiente F3»)*: rehacer la malla del suelo de zonas elegidas en bloques ~1 m con capa indestructible debajo; montañas del borde `Indestructible`; kill-plane que te devuelve al mapa; desintegrar = apagar bloque + escombros (sin re-bake de colliders grandes); regeneración vía `RegrowthClock`.
 
-## Plan W — agua con cuerpo e impacto (PROPUESTA, espera el sí de Tamara)
+## Plan W — agua con cuerpo e impacto (a, b y c hechos; falta d: medir en Quest)
+
+> **Estado 2026-12-07 (PC2):** (a) empuje y gotas y (b) tubo continuo, en 0b11fdb, mirados en Play (capturas `fisicas_agua_chorro_*`).
+> (c) masa que flota: **activada con el sí directo de Tamara el 2026-12-07** (`Output/Bodies/WaterOrb`, `WaterOrbMath` + tests, chequeo de smoke
+> con la receta `water_orb`). Captura `fisicas_agua_masa.png`. (d) medir FPS y overdraw del tubo y la masa en Quest: [FISICAS_PRUEBA](FISICAS_PRUEBA.md) §C.
 
 Pedido de Tamara (2026-12-06, con referencias): el agua pega poco y se ve como gotitas; falta **masa que flota** sobre el sello
 y **chorro grueso continuo** tipo manguera. Plan armado con Codex y completado acá.
@@ -113,6 +117,16 @@ El arte del suelo pintado a mano (ARTE) tiene que aceptar bloques con la misma t
 - El arte de F2 (cortar piezas) es lo más largo; puede ir en paralelo a F1.
 - `Breakable.Cut` re-bakea `MeshCollider` en el momento: medir antes de extenderlo; si pica, repartir en frames o pasar a bloques (F3).
 
+## Medir en Quest
+
+`PhysicsProbe` loguea `[Fisica] <medición>: X ms (pico, prom, n, piezas activas)` en cada pico nuevo o si pasa de 2 ms, y al reiniciar el mundo
+una línea `[Fisica] resumen <medición>: pico, prom, n` por cada medición con muestras. Mediciones: `BreakableCut`, `FracturedBreak`, `Shatter`,
+`BlockDig` y `ColliderAssign` (lo que queda en el hilo principal con `Breakable.DeferColliderBake`). Pasos para el visor: [FISICAS_PRUEBA](FISICAS_PRUEBA.md) §A.
+
+**Corte repartido en frames (preparado, apagado).** `Breakable.DeferColliderBake = true`: el collider del hueco se cocina en un job
+(`Physics.BakeMesh`) y se asigna cuando termina (en el editor, 1-2 frames); hasta entonces sigue el collider anterior. El primer corte ya no
+cocina el collider dos veces (antes cocinaba la malla entera y después la cortada), con o sin la opción. Lo cubre el smoke.
+
 ## Bitácora
 
 - 2026-12-05 — Plan aprobado. F0 implementada (ver CHANGELOG).
@@ -122,6 +136,8 @@ El arte del suelo pintado a mano (ARTE) tiene que aceptar bloques con la misma t
 - 2026-12-07 — PC2: smoke PASS con F1, F2 y el tubo de agua. El chorro (agua y viento) ahora toca los cuerpos por el borde de sus colliders, no por
   su centro de masa: antes una caja alta golpeada arriba no se movía. Medido en el suelo, con 25 kg vuelca y avanza 1,2-1,5 m y con 600 kg no se mueve.
   KI-165 no tiene que ver con la destructibilidad (es el rim del shader).
+- 2026-12-07 — PC2 (tarde): masa de agua activada (Plan W c, sí de Tamara), medidor con resumen al reiniciar, opción `DeferColliderBake`,
+  prueba manual corta en [FISICAS_PRUEBA](FISICAS_PRUEBA.md) y 3 chequeos nuevos en el smoke (masa de agua, agua apaga lo que arde con vapor, corte en un job).
 - 2026-12-06 — F1 implementada en un solo commit (viento, impacto/háptica, agua/tinta/barro, quemado en shader, combos). 833 tests verdes. Falta smoke en Play y medir en Quest (Puffs ≤48 partículas, hojas ≤64).
 
 ## Handoff F1 → siguiente sesión (2026-12-06)
@@ -141,6 +157,8 @@ El arte del suelo pintado a mano (ARTE) tiene que aceptar bloques con la misma t
 2. Probar a mano en Play: viento sobre una caja/mesa (rueda y despierta), sobre un árbol (hojas); fuego sobre madera (el carbón avanza desde el punto y quedan brasas); agua sobre un lienzo con tinta (se borra tras ~1 s de exposición plena) y sobre el suelo (barro: velocidad al ~45 %); agua sobre algo que arde (vapor).
 3. Medir en Quest: partículas de `Puffs` (≤48) y hojas (≤64), costo del `[branch]` del shader, y el pico de `Breakable.Cut` (pendiente de F0).
 4. Ajustar números si se sienten mal (`WashRate`, `MinMudSpeed`, `LeafShedCooldown` en `ElementPhysicsMath`; `MudPatches.DefaultRadius/DefaultLife`).
+
+> La lista de abajo quedó como prueba ordenada para Tamara (PC y Quest) en [FISICAS_PRUEBA](FISICAS_PRUEBA.md) §B-C.
 
 **Verificación F1 (2026-12-06):** compila limpio, EditMode 846/846, `HarnessPlaySmoke` PASS (barro, quemado en shader en `Sign_Lake1`,
 bocanadas emiten y el reinicio las limpia). Pasos 1 hechos; 2-4 quedan para Tamara. Probar a mano:

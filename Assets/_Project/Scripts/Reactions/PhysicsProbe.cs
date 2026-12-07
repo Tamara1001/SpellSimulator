@@ -37,12 +37,16 @@ namespace SpellSimulator.Reactions
     /// </summary>
     public static class PhysicsProbe
     {
-        public enum Kind { BreakableCut, FracturedBreak, Shatter, BlockDig }
+        /// <summary>
+        /// Que se mide. <c>ColliderAssign</c> es lo que queda en el hilo principal cuando <c>Breakable.DeferColliderBake</c> cocina el
+        /// collider en un job (asignar la malla ya cocinada).
+        /// </summary>
+        public enum Kind { BreakableCut, FracturedBreak, Shatter, BlockDig, ColliderAssign }
 
         /// <summary>Umbral en milisegundos a partir del cual siempre se registra un evento en el log.</summary>
         public const float LogThresholdMs = 2f;
 
-        private static readonly PeakTracker[] trackers = new PeakTracker[4];
+        private static readonly PeakTracker[] trackers = new PeakTracker[5];
 
         /// <summary>Marca el inicio de una medicion con el reloj de alta resolucion.</summary>
         public static long Begin() => Stopwatch.GetTimestamp();
@@ -66,6 +70,23 @@ namespace SpellSimulator.Reactions
 
         /// <summary>Devuelve una copia del acumulador actual para <paramref name="kind"/>.</summary>
         public static PeakTracker Get(Kind kind) => trackers[(int)kind];
+
+        /// <summary>
+        /// Una linea por cada medicion con muestras: <c>[Fisica] resumen BreakableCut: pico X ms, prom Y ms, n Z</c>. La llama el reinicio del
+        /// mundo para que en el visor alcance con apretar «Reiniciar» al terminar de probar. Devuelve cuantas lineas escribio.
+        /// </summary>
+        public static int LogSummary()
+        {
+            int lines = 0;
+            for (int i = 0; i < trackers.Length; i++)
+            {
+                PeakTracker t = trackers[i];
+                if (t.Count == 0) continue;
+                UnityEngine.Debug.Log($"[Fisica] resumen {(Kind)i}: pico {t.MaxMs:F2} ms, prom {t.AverageMs:F2} ms, n {t.Count}");
+                lines++;
+            }
+            return lines;
+        }
 
         /// <summary>Limpia los acumuladores.</summary>
         public static void ResetAll()

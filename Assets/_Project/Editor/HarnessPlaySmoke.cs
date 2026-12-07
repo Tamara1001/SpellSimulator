@@ -642,6 +642,19 @@ namespace SpellSimulator.EditorTools
                 }
                 else Check(false, "hay una zona de terreno por bloques (BlockTerrainZone) en el mapa");
             }
+                    // Combo agua + fuego (Verificacion F1): mojar lo que arde lo apaga y suelta vapor.
+                    bool wasBurning = burnable.State.Burning;
+                    int puffsBefore = Puffs.AliveCount;
+                    // Mismo camino que MagicWorld.Tick: los eventos del reactivo pasan por ElementPhysics.OnReacted (vapor, ceniza, polvo).
+                    for (int i = 0; i < 12 && burnable.State.Burning; i++)
+                    {
+                        burnable.AddExposure(new Exposure { Wet = 6f, Heat = -6f }, 1f);
+                        ReactionEvents ev = burnable.Tick(0.5f);
+                        if (ev != ReactionEvents.None) ElementPhysics.OnReacted(burnable, ev);
+                    }
+                    int steam = Puffs.AliveCount - puffsBefore;
+                    Check(wasBurning && !burnable.State.Burning && steam > 0,
+                        $"agua sobre lo que arde: se apaga y suelta vapor ({burnable.name}, ardia {wasBurning}, apagado {!burnable.State.Burning}, bocanadas +{steam})");
 
             // --- Grimorio
             var book = Grimoire.Instance;
@@ -1231,12 +1244,74 @@ namespace SpellSimulator.EditorTools
                     }
                     Check(padCaster != null && autoCasts == 0 && !padCaster.IsCharging(pad.Canvas), "laboratorio v5: el atril no se lanza solo al cerrar el anillo");
 
+                // Agua (Plan W c, aprobada por Tamara el 2026-12-07): la receta water_orb (Hold) hace flotar una masa de agua visible sobre el sello.
+                bool orbRecipe = recipes.Contains("water_orb");
+                bool orbLaunched = false, orbFloating = false, orbVisible = false;
+                float orbRadius = 0f;
+                string orbSigns = "sin plan";
+                if (orbRecipe)
+                {
+                    world.ResetWorld();
+                    bench.ApplyRecipe("water_orb");
+                    // El banco arma un solo tipo de signo por sello: para water_orb (columnas + esferas) elige columnas. Se fuerzan esferas.
+                    int orbSign = new List<string>(bench.SignIds).IndexOf("orb");
+                    if (orbSign >= 0) bench.SetVar(LabSealVarId.SignType, orbSign);
+                    bench.SetVar(LabSealVarId.Tremor, 0f);
+                    bench.Launch();
+                    orbLaunched = bench.LastCastValid;
+                    var orbPlan = bench.LastSpell.plan;
+                    if (orbPlan != null)
+                    {
+                        var signNames = new StringBuilder();
+                        foreach (var s in orbPlan.Signs) signNames.Append(s.Manifestation).Append(' ');
+                        orbSigns = $"orb {orbPlan.Orb:F2}, signos [{signNames.ToString().Trim()}]";
+                    }
+                    for (float end = Time.realtimeSinceStartup + 1.5f; Time.realtimeSinceStartup < end;)
+                    {
+                        yield return null;
+                        foreach (var orb in Object.FindObjectsByType<SpellSimulator.Output.WaterOrb>(FindObjectsSortMode.None))
+                        {
+                            if (orb == null || !orb.Floating) continue;
+                            orbFloating = true;
+                            orbRadius = orb.Radius;
+                            if (orb.TryGetComponent(out MeshRenderer orbRend) && orbRend.enabled) orbVisible = true;
+                        }
+                        if (orbVisible) break;
+                    }
+                    world.ResetWorld();
+                    yield return null;
+                }
+                bool orbGone = Object.FindObjectsByType<SpellSimulator.Output.WaterOrb>(FindObjectsSortMode.None).Length == 0;
+                Check(orbRecipe && orbLaunched && orbFloating && orbVisible && orbRadius > 0.05f && orbGone,
+                    $"agua: la receta water_orb hace flotar una masa de agua visible y el reinicio la borra (receta {orbRecipe}, lanzo {orbLaunched}, flota {orbFloating}, visible {orbVisible}, radio {orbRadius:F2} m, borrada {orbGone}, {orbSigns})");
                     bench.Launch();
                     bool fromDrawing = bench.LastLaunchFromDrawing, drawingValid = bench.LastCastValid;
                     pad.Clear();
                     bench.Launch();
                     bool fromControls = !bench.LastLaunchFromDrawing;
                     bool previewBack = !pad.HandDrawn && pad.Canvas.Session.Strokes.Count > 0;
+            // --- Corte repartido en frames (FISICAS_PLAN F0, opcion para Quest): con Breakable.DeferColliderBake el collider del hueco se
+            // cocina en un job y se asigna unos frames despues; el resultado tiene que ser el mismo collider cortado.
+            {
+                bool deferWas = Breakable.DeferColliderBake;
+                Breakable.DeferColliderBake = true;
+                int assignsBefore = PhysicsProbe.Get(PhysicsProbe.Kind.ColliderAssign).Count;
+                int deferRemoved = MeshBreaker.Break(TowerWallPoint(), 1.5f, false);
+                Breakable deferWall = null;
+                foreach (var b in Breakable.All) if (b != null && b.BakePending) { deferWall = b; break; }
+                bool pendingAtCut = deferWall != null;
+                int waited = 0;
+                while (deferWall != null && deferWall.BakePending && waited < 30) { waited++; yield return null; }
+                Transform cutTf = deferWall != null ? deferWall.transform.Find("Corte") : null;
+                MeshCollider deferCol = cutTf != null ? cutTf.GetComponent<MeshCollider>() : null;
+                bool assigned = deferCol != null && deferCol.sharedMesh != null && deferCol.sharedMesh.name.EndsWith("_Corte");
+                bool probed = PhysicsProbe.Get(PhysicsProbe.Kind.ColliderAssign).Count > assignsBefore;
+                MeshBreaker.RestoreAll();
+                Breakable.DeferColliderBake = deferWas;
+                Check(deferRemoved > 0 && pendingAtCut && assigned && probed,
+                    $"corte repartido en frames: el collider se cocina en un job y se asigna {waited} frames despues ({deferRemoved} triangulos, pendiente {pendingAtCut}, asignado {assigned}, medido {probed})");
+            }
+
                     Check(fromDrawing && fromControls && previewBack,
                         "laboratorio v5: LANZAR usa el dibujo a mano si lo hay; «Borrar dibujo» vuelve a la vista previa y a los controles");
                     string drawReport = $"laboratorio v5: el dibujo copiado del sello gust lanza {(drawingValid ? "valido" : "INVALIDO")}";

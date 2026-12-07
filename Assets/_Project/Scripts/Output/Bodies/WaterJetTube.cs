@@ -110,7 +110,8 @@ namespace SpellSimulator.Output
             return sharedMesh;
         }
 
-        private static Material SharedMaterial()
+        /// <summary>Material de agua compartido (tubo y masa de agua). Null si falta el shader.</summary>
+        internal static Material SharedMaterial()
         {
             if (sharedMaterial != null) return sharedMaterial;
             var shader = Shader.Find("SpellSimulator/Waterfall");

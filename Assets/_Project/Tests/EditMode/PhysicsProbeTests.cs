@@ -43,5 +43,16 @@ namespace SpellSimulator.Tests
             Assert.AreEqual(0, PhysicsProbe.Get(PhysicsProbe.Kind.FracturedBreak).Count);
             Assert.AreEqual(0, PhysicsProbe.Get(PhysicsProbe.Kind.Shatter).Count);
         }
+
+        [Test]
+        public void PhysicsProbe_LogSummary_WritesOneLinePerKindWithSamples()
+        {
+            Assert.AreEqual(0, PhysicsProbe.LogSummary());
+            PhysicsProbe.End(PhysicsProbe.Kind.BreakableCut, PhysicsProbe.Begin(), 0);
+            PhysicsProbe.End(PhysicsProbe.Kind.ColliderAssign, PhysicsProbe.Begin(), 0);
+            PhysicsProbe.End(PhysicsProbe.Kind.ColliderAssign, PhysicsProbe.Begin(), 0);
+            Assert.AreEqual(2, PhysicsProbe.LogSummary());
+            Assert.AreEqual(2, PhysicsProbe.Get(PhysicsProbe.Kind.ColliderAssign).Count);
+        }
     }
 }

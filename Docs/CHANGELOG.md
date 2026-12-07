@@ -5,6 +5,15 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-07 — FÍSICAS (PC2): masa de agua, medidor para Quest y prueba manual
+
+- **Masa de agua que flota (Plan W c), activada con el sí directo de Tamara.** Con agua y signos de esfera (la «Esfera de agua», `water_orb`), una bola de agua tiembla sobre el centro del sello y gotea. Con levitar o flotar aparece en el punto que se sostiene («esfera o levitar», decisión de Tamara). Al apagarse el hechizo cae y revienta en un charco. Archivos: `Output/Bodies/WaterOrb`, `WaterOrbMath` (+ tests) y `MagicField.HasWaterMass/WaterMassPoint`. Captura `Capturas/fisicas_agua_masa.png`. Falta medirla en Quest (es transparente).
+- **Medidor de picos:** al reiniciar el mundo, `PhysicsProbe.LogSummary` escribe una línea `[Fisica] resumen ...` por medición (test). Medición nueva: `ColliderAssign`.
+- **Corte repartido en frames (preparado, apagado):** con `Breakable.DeferColliderBake` el collider del hueco se cocina en un job (`Physics.BakeMesh`) y se asigna 1-2 frames después. Además, el primer corte ya no cocina el collider dos veces (antes cocinaba la malla entera y después la cortada).
+- **Prueba manual corta para Tamara**, en orden, para PC y Quest, con los pasos de `adb logcat` y qué hacer si `BreakableCut` pasa de ~10 ms: [FISICAS_PRUEBA](FISICAS_PRUEBA.md).
+- **Smoke, 3 chequeos nuevos:** la masa de agua flota y el reinicio la borra; el agua apaga lo que arde y suelta vapor; el corte con el collider cocinado en un job. Chorro mirado de nuevo en Play: `Capturas/fisicas_agua_chorro_2026-12-07_{lado,atras}.png`.
+- Verificación: compila limpio; EditMode 998/999 (falla `RuntimeMaterialTests`, de otra sesión); en el smoke pasan todos los chequeos de física (los FAIL que quedan son de KI-167, KI-175 y KI-178, de otras sesiones). Sin cambios de escena: **no necesita Build en PC1.**
+
 ## 2026-12-07 — Cierre (PC2): escalera de caracol e interior de la torre
 
 - Spec [torre y entorno §2 y §3](Arte/spec_torre_entorno.md): escalera con escalones, baranda y ménsulas; piso de tablones, techos con vigas y marcos de ventana. La rampa anterior queda como colisionador (`TowerRamp_N_Collider`), así que se sube igual. Pilares de 0,127 m de lado (no 0,18). Captura: `Capturas/cierre_torre.png`. Falta probar en Play la subida, sobre todo después de romper un escalón.
