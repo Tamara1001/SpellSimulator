@@ -5,6 +5,10 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-07 — Build de Quest con la tanda 1 de PC2 (`b5803ddd`), sin publicar
+
+- Compilado en la PC1: 1021 tests EditMode y Play smoke en verde; build `PASS` con 0 errores, APK de 94,8 MB en `Builds/Quest/`. No se subió a Meta ALPHA ni se probó en el visor.
+
 ## 2026-12-07 — Render (PC2): sin magenta en Quest para primitivas sin material (KI-178, segunda parte)
 
 - `RuntimeMaterials.SharedLit`: un URP/Lit blanco compartido (se tiñe con `MaterialPropertyBlock`) como plan B cuando el dueño no pasa material. Lo usan `DebrisPool` (escombros), `Grimoire.Primitive`, `GrimoireButton.Piece` y `LabWindVisual.Primitive`, que antes dejaban el material por defecto de `CreatePrimitive` (magenta en la build).
