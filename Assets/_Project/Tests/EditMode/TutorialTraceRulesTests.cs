@@ -105,6 +105,19 @@ namespace SpellSimulator.Tests
         }
 
         [Test]
+        public void TintaGuia_EscalaConElPapel_ConMinimoYMasFinaQueElLapiz()
+        {
+            float chico = TutorialTraceRules.GuideWidth(new Vector2(0.15f, 0.2f));
+            float medio = TutorialTraceRules.GuideWidth(new Vector2(0.45f, 0.45f));
+            float grande = TutorialTraceRules.GuideWidth(new Vector2(1.2f, 0.9f));
+            Assert.AreEqual(TutorialTraceRules.GuideMinWidth, chico, 1e-6f, "en un papel chico manda el minimo legible");
+            Assert.Greater(medio, chico);
+            Assert.AreEqual(0.45f * TutorialTraceRules.GuideWidthFraction, medio, 1e-6f, "proporcional al lado menor");
+            Assert.LessOrEqual(grande, TutorialTraceRules.GuideMaxWidth);
+            Assert.Less(TutorialTraceRules.GuideMaxWidth, SpellSimulator.Core.BrushRules.LegacyPenWidth, "mas fina que el lapiz del jugador");
+        }
+
+        [Test]
         public void FitToSquare_CentraYEscalaPorElLadoMayor()
         {
             var fitted = TutorialTraceRules.FitToSquare(Ro(Scaled(Toy(), 3f, new Vector2(5f, 7f))), 0.6f);

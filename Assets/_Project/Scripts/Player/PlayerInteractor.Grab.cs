@@ -48,7 +48,110 @@ namespace SpellSimulator.Player
             IPinnable pinnable = null;
             if (pin) hand.TryGetComponent(out pinnable);
             DropHandSecondary();
-            if (pinnable != null) pinnable.Pin();
+            if (!pin) return;
+            // Lo deja flotando el jugador: queda hasta que lo agarren o se reinicie el mundo (Tamara, 2026-12-07).
+            if (pinnable is PhysicalCanvas sheet) sheet.PinUntimed();
+            else if (pinnable != null) pinnable.Pin();
+            else if (hand.GetComponentInParent<IRemoteGrabbable>() == null)
+            {
+                // Generico pegado a la mano (cajas chicas, pesas): queda fijo con su fisica de despues de soltarlo.
+                Rigidbody rb = hand.GetComponentInParent<Rigidbody>();
+                if (rb != null) PinnedBody.Pin(rb, rb.isKinematic, rb.useGravity);
+            }
+        }
+
+        // ---------------------------------------------------------------- soltar: toque = cae, mantener = flota
+
+        // Boton de soltar apretado (E en PC; Agarre sobre un agarre pegado en VR): -1 = no. Se decide en HandleReleasePress.
+        private float releasePressAt = -1f;
+        private bool releasePressVr;
+        private GameObject releaseTarget;
+
+        /// <summary>Lo que sostiene la mano secundaria: arrastrado o agarrado en la mano (null si nada).</summary>
+        private GameObject HeldSecondaryObject() => IsDragging ? mover.HeldBody.gameObject : inventory.HandSecondary;
+
+        private void BeginReleasePress(bool vr)
+        {
+            releaseTarget = HeldSecondaryObject();
+            if (releaseTarget == null) return;
+            releasePressAt = Time.unscaledTime;
+            releasePressVr = vr;
+        }
+
+        private void CancelReleasePress()
+        {
+            if (releasePressAt >= 0f && releaseTarget != null) FloatVisual.Detach(releaseTarget);
+            releasePressAt = -1f;
+            releaseTarget = null;
+        }
+
+        /// <summary>
+        /// Una vez por cuadro: con el boton de soltar apretado, el anillo se va llenando; soltado antes de
+        /// <see cref="Core.ReleaseHoldMath.HoldToFloatSeconds"/> lo suelta (cae), y al llegar lo deja flotando.
+        /// </summary>
+        private void HandleReleasePress()
+        {
+            if (releasePressAt < 0f) return;
+            GameObject target = HeldSecondaryObject();
+            if (target == null || target != releaseTarget) { CancelReleasePress(); return; }
+            bool held = harnessHeld >= 0 ? harnessHeld == 1 : releasePressVr ? inputReader.VrGripHeld(secondaryRight) : inputReader.IsInteractHeld;
+            float seconds = Time.unscaledTime - releasePressAt;
+            switch (Core.ReleaseHoldMath.Evaluate(seconds, held))
+            {
+                case Core.ReleaseHoldMath.Outcome.Pending:
+                    FloatVisual.ShowCharge(target, Core.ReleaseHoldMath.Charge(seconds));
+                    return;
+                case Core.ReleaseHoldMath.Outcome.Float:
+                    ReleaseFloatingHeld();
+                    return;
+                default:
+                    CancelReleasePress();
+                    if (releasePressVr) { secondarySticky = false; VrDropWithHandVelocity(); }
+                    else Release(LocalOwnerId, false);
+                    return;
+            }
+        }
+
+        /// <summary>
+        /// Deja flotando, quieto donde esta y con el efecto de flotando (<see cref="FloatVisual"/>), lo que sostiene la mano
+        /// <paramref name="right"/> (en PC, lo que sostiene la mano secundaria). Para el gesto de manos «soltar un ave» (vr-manos)
+        /// y el harness. Devuelve false si esa mano no sostiene nada.
+        /// </summary>
+        public bool ReleaseFloating(bool right)
+        {
+            if (PlatformDetector.IsVR && !VrHandHoldsOther(right)) return false;
+            return ReleaseFloatingHeld();
+        }
+
+        // Harness: -1 = leer el boton real; 0/1 = soltado/apretado.
+        private int harnessHeld = -1;
+
+        /// <summary>
+        /// [Harness] Simula el boton de soltar de PC apretado hace <paramref name="seconds"/> y todavia apretado o no: corre la misma
+        /// decision que la E real (toque = cae, mantener = flota). Devuelve false si no habia nada sostenido.
+        /// </summary>
+        internal bool SimulateReleasePress(float seconds, bool stillHeld)
+        {
+            BeginReleasePress(false);
+            if (releasePressAt < 0f) return false;
+            releasePressAt -= seconds;
+            harnessHeld = stillHeld ? 1 : 0;
+            try { HandleReleasePress(); }
+            finally { harnessHeld = -1; }
+            return true;
+        }
+
+        private bool ReleaseFloatingHeld()
+        {
+            GameObject target = HeldSecondaryObject();
+            if (target == null) return false;
+            releasePressAt = -1f;
+            releaseTarget = null;
+            secondarySticky = false;
+            Release(LocalOwnerId, true);
+            FloatVisual.Attach(target);
+            if (PlatformDetector.IsVR) Haptics.Pulse(secondaryRight ? HandType.Right : HandType.Left, 0.35f, 0.08f);
+            return true;
         }
 
         /// <summary>Suelta lo que sostiene el jugador si es ese objeto (el servidor lo rechazo o se lo dio a otro). Sin avisar a nadie.</summary>

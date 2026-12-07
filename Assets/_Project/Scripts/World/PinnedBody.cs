@@ -1,11 +1,10 @@
 using UnityEngine;
-using SpellSimulator.Core;
 
 namespace SpellSimulator.World
 {
     /// <summary>
     /// Objeto generico (banco, mesa, caja...) dejado flotando en el aire con el clic de la rueda / T. Queda quieto con el mismo
-    /// vaiven suave que los lienzos. Recuerda el estado fisico original para devolverlo al volver a agarrarlo (<see cref="Release"/>).
+    /// vaiven suave que los lienzos. Queda ahi hasta que lo vuelvan a agarrar o se reinicie el mundo (antes caia solo al minuto; Tamara, 2026-12-07). Recuerda el estado fisico original para devolverlo al volver a agarrarlo (<see cref="Release"/>).
     /// </summary>
     [DisallowMultipleComponent]
     public class PinnedBody : MonoBehaviour
@@ -18,10 +17,7 @@ namespace SpellSimulator.World
         private Vector3 anchor;
         private Quaternion baseRotation;
         private float phase;
-        private float pinnedAt;
-
-        /// <summary>Segundos que una cosa dejada flotando con E se sostiene antes de caerse sola (regla general de las cosas en el aire).</summary>
-        public const float FloatSeconds = 60f;
+        private bool resetHooked;
 
         /// <summary>Deja el cuerpo flotando donde esta. originalKinematic/originalGravity: lo que tenia antes de agarrarlo.</summary>
         public static void Pin(Rigidbody body, bool originalKinematic, bool originalGravity)
@@ -34,7 +30,7 @@ namespace SpellSimulator.World
             pin.anchor = body.position;
             pin.baseRotation = body.rotation;
             pin.phase = Random.value * 6.28f;
-            pin.pinnedAt = GameClock.Time;
+            if (!pin.resetHooked) { Reactions.MagicWorld.WorldReset += pin.OnWorldReset; pin.resetHooked = true; }
             body.linearVelocity = Vector3.zero;
             body.angularVelocity = Vector3.zero;
             body.useGravity = false;
@@ -49,6 +45,13 @@ namespace SpellSimulator.World
             return true;
         }
 
+        private void OnWorldReset() => Release();
+
+        private void OnDestroy()
+        {
+            if (resetHooked) Reactions.MagicWorld.WorldReset -= OnWorldReset;
+        }
+
         /// <summary>Restaura la fisica original y se quita del objeto.</summary>
         public void Release()
         {
@@ -57,13 +60,13 @@ namespace SpellSimulator.World
                 rb.isKinematic = originalKinematic;
                 rb.useGravity = originalGravity;
             }
+            rb = null; // el Update de este cuadro ya no lo vuelve a poner en el ancla
             Destroy(this);
         }
 
         private void Update()
         {
             if (rb == null || !rb.isKinematic) return;
-            if (PinMath.ShouldRelease(GameClock.Time, pinnedAt, FloatSeconds)) { Release(); return; }
             float t = Time.time * BobSpeed + phase; // visual
             // Tres ondas de periodos distintos: no se repite de forma obvia.
             Vector3 offset = new Vector3(Mathf.Sin(t * 0.61f) * DriftMeters, Mathf.Sin(t) * BobHeight, Mathf.Cos(t * 0.47f) * DriftMeters);

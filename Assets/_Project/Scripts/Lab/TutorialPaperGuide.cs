@@ -44,7 +44,8 @@ namespace SpellSimulator.Lab
         [SerializeField, Tooltip("Farolito que se prende al lanzar el sello pedido.")] private GameObject doneGlow;
 
         private SpellCaster caster;
-        private Transform ghostRoot;
+        private List<List<Vector2>> ghostUv;
+        private bool ghostShown;
         private int failures;
         private bool done;
 
@@ -54,7 +55,7 @@ namespace SpellSimulator.Lab
         public int PageCount => pages.Length;
         public bool Done => done;
         public int Failures => failures;
-        public bool GhostVisible => ghostRoot != null && ghostRoot.gameObject.activeSelf;
+        public bool GhostVisible => ghostShown;
         public SealPage CurrentPage => pages.Length > 0 ? pages[Mathf.Clamp(page, 0, pages.Length - 1)] : default;
 
         [SerializeField, Tooltip("Color de la plantilla fantasma (azul para el viento, marron para la tierra).")]
@@ -99,7 +100,7 @@ namespace SpellSimulator.Lab
             else if (!done)
             {
                 failures++;
-                if (ghostRoot != null && hiddenUntilFailures > 0 && failures >= hiddenUntilFailures) ghostRoot.gameObject.SetActive(true);
+                if (!ghostShown && hiddenUntilFailures > 0 && failures >= hiddenUntilFailures) ShowGhost(true);
             }
             Changed?.Invoke();
         }
@@ -141,9 +142,11 @@ namespace SpellSimulator.Lab
             }
             if (lineMaterial != null) DestroyImmediate(lineMaterial);
             Shader shader = Shader.Find("Sprites/Default");
-            if (shader == null) return;
-            lineMaterial = new Material(shader);
-            if (showAim) BuildAim();
+            if (shader != null)
+            {
+                lineMaterial = new Material(shader);
+                if (showAim) BuildAim();
+            }
             BuildGhost();
         }
 
@@ -204,41 +207,51 @@ namespace SpellSimulator.Lab
             aim.enabled = false;
         }
 
+        /// <summary>
+        /// Oscurecido del color de la plantilla. El pincel mezcla con «gana el mas oscuro» por canal: la plantilla tiene que ser mas
+        /// oscura que el papel (si no, no se ve; un amarillo palido desaparece sobre el papel crema) y la tinta, mas oscura todavia,
+        /// sigue mandando donde se pisan.
+        /// </summary>
+        private const float GhostShade = 0.62f;
+
+        /// <summary>
+        /// Plantilla del ejercicio. KI-169 (2026-12-07): antes eran LineRenderers levantados 6 mm sobre el papel y TAPABAN la tinta del
+        /// jugador; ahora se pinta en la textura del lienzo, debajo de la tinta (<see cref="DrawingCanvas.SetUnderlay"/>), tenue.
+        /// </summary>
         private void BuildGhost()
         {
             var bench = FindFirstObjectByType<LabSealBench>();
             List<List<Vector2>> strokes = pages.Length > 0 ? PageStrokes(bench, CurrentPage)
                 : !string.IsNullOrEmpty(glyphId) ? GlyphStrokes(glyphId, glyphSize, withRing) : bench != null ? bench.RecipeStrokes(recipeId) : null;
-            if (strokes == null || canvas == null) return;
-            var root = new GameObject("GhostTemplate").transform;
-            ghostRoot = root;
-            root.gameObject.SetActive(pages.Length == 0 || hiddenUntilFailures <= 0 || failures >= hiddenUntilFailures);
-            root.SetParent(transform, false);
-            Vector2 iso = canvas.UvToIsotropic;
-            float width = 0.010f / Mathf.Max(1e-4f, Mathf.Abs(transform.lossyScale.x));
-            Vector3 lift = canvas.FaceNormal * 0.006f;
-            for (int k = 0; k < strokes.Count; k++)
+            ghostUv = null;
+            if (canvas == null) return;
+            if (strokes != null)
             {
-                List<Vector2> pts = strokes[k];
-                if (pts == null || pts.Count < 2) continue;
-                var go = new GameObject("Stroke" + k);
-                go.transform.SetParent(root, false);
-                var line = go.AddComponent<LineRenderer>();
-                line.useWorldSpace = false;
-                line.positionCount = pts.Count;
-                line.widthMultiplier = width;
-                line.numCapVertices = 2;
-                line.numCornerVertices = 2;
-                line.sharedMaterial = lineMaterial;
-                line.startColor = line.endColor = ghostColor;
-                line.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-                for (int i = 0; i < pts.Count; i++)
+                Vector2 iso = canvas.UvToIsotropic;
+                ghostUv = new List<List<Vector2>>(strokes.Count);
+                foreach (List<Vector2> pts in strokes)
                 {
-                    Vector2 uv = SpellSimulator.Lab.LabSealBenchMath.SquareToCanvasUv(pts[i], iso);
-                    line.SetPosition(i, transform.InverseTransformPoint(canvas.UVToWorld(uv) + lift));
+                    if (pts == null || pts.Count < 2) continue;
+                    var uv = new List<Vector2>(pts.Count);
+                    for (int i = 0; i < pts.Count; i++) uv.Add(LabSealBenchMath.SquareToCanvasUv(pts[i], iso));
+                    ghostUv.Add(uv);
                 }
             }
+            ShowGhost(pages.Length == 0 || hiddenUntilFailures <= 0 || failures >= hiddenUntilFailures);
         }
+
+        private void ShowGhost(bool show)
+        {
+            ghostShown = show && ghostUv != null && ghostUv.Count > 0 && canvas != null;
+            if (canvas == null) return;
+            if (!ghostShown) { canvas.ClearUnderlay(); return; }
+            var ro = new List<IReadOnlyList<Vector2>>(ghostUv.Count);
+            foreach (var s in ghostUv) ro.Add(s);
+            canvas.SetUnderlay(ro, new Color(ghostColor.r * GhostShade, ghostColor.g * GhostShade, ghostColor.b * GhostShade, 1f), GhostWidth);
+        }
+
+        /// <summary>Ancho (m) del trazo de la plantilla: escala con el papel y es mas fino que el lapiz (KI-184).</summary>
+        public float GhostWidth => canvas != null ? TutorialTraceRules.GuideWidth(canvas.WorldSize) : TutorialTraceRules.GuideMaxWidth;
 
         private void Update()
         {

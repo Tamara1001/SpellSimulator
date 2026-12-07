@@ -89,24 +89,38 @@ namespace SpellSimulator.Player
             if (originUpdated && hasLastHead)
             {
                 originUpdated = false;
-                // El mundo no se mueve: la cabeza vuelve al lugar donde estaba antes del recentrado.
-                PlaceHead(new Vector3(lastHead.x, body.position.y, lastHead.z), headPosition);
+                // El mundo no se mueve: la cabeza vuelve al lugar donde estaba antes del recentrado (se corre el rig; el cuerpo queda).
+                ShiftRig(lastHead, headPosition);
                 headPosition = head.transform.position;
             }
             lastHead = headPosition;
             hasLastHead = true;
         }
 
-        /// <summary>Mueve el cuerpo (la cabeza va con el) para que la cabeza quede en XZ del punto dado.</summary>
+        /// <summary>
+        /// Deja el cuerpo en XZ del punto dado y corre el origen del rig (XR Origin) para que la cabeza quede justo encima (KI-168).
+        /// Antes se movia solo el cuerpo lo que la cabeza estaba corrida del centro del area de juego: la capsula podia quedar
+        /// sobre el parapeto del balcon de la terraza, o del otro lado, y el jugador caia de la torre.
+        /// </summary>
         private void PlaceHead(Vector3 target, Vector3 headPosition)
         {
             if (body == null) return;
-            Vector3 placed = VrRigMath.PlaceHeadAt(target, body.position, headPosition);
-            placed.y = body.position.y; // solo se corrige en el plano: la altura la fija el piso
+            Vector3 placed = new Vector3(target.x, body.position.y, target.z); // la altura la fija el piso
+            Vector3 delta = placed - transform.position; // la cabeza cuelga del transform (interpolado), no del cuerpo fisico
             body.position = placed;
             transform.position = placed;
+            ShiftRig(target, headPosition + delta);
+        }
+
+        /// <summary>Corre solo el origen del rig (XR Origin) en el plano para que la cabeza quede en XZ del punto dado.</summary>
+        private void ShiftRig(Vector3 target, Vector3 headPosition)
+        {
+            if (rig == null) rig = GetComponentInChildren<Unity.XR.CoreUtils.XROrigin>();
+            if (rig != null) rig.transform.position += VrRigMath.RigShiftToHead(target, headPosition);
             Physics.SyncTransforms();
         }
+
+        private Unity.XR.CoreUtils.XROrigin rig;
 
         private void FixedUpdate()
         {

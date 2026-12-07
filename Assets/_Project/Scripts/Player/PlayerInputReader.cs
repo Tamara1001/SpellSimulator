@@ -14,6 +14,8 @@ namespace SpellSimulator.Player
         public Vector2 LookValue { get; private set; }
         public bool IsJumping { get; private set; }
         public bool IsInteracting { get; private set; }
+        /// <summary>La accion Interact sigue apretada (E / gatillo der. del gamepad): mantenerla deja flotando lo sostenido.</summary>
+        public bool IsInteractHeld { get; private set; }
         
         // Uso continuo (ej. mantener click izquierdo para dibujar)
         public bool IsUsingTool { get; private set; }
@@ -402,6 +404,7 @@ namespace SpellSimulator.Player
             // triggered = True solo en el frame que se aprieta
             IsJumping = jumpAction.triggered;
             IsInteracting = interactAction.triggered;
+            IsInteractHeld = interactAction.IsPressed();
             
             // Leer el valor como float > 0.1f garantiza que funcione tanto para botones de mouse como para gatillos VR
             IsUsingTool = useToolAction.ReadValue<float>() > 0.1f; 
@@ -583,7 +586,7 @@ namespace SpellSimulator.Player
             MoveValue = Vector2.zero;
             LookValue = Vector2.zero;
             ClearVrFrame();
-            IsJumping = IsInteracting = IsSecondaryUsingTool = IsReloading = IsCyclingInk = IsResettingWorld = false;
+            IsJumping = IsInteracting = IsInteractHeld = IsSecondaryUsingTool = IsReloading = IsCyclingInk = IsResettingWorld = false;
             IsRunning = IsTogglingProne = IsZooming = IsRemoteGrabbing = IsRotateHeld = IsTogglingDebug = false;
             IsTogglingBookFocus = book && bookFocusAction.triggered;
             IsPinning = IsCrouching = IsThrowing = IsFlipping = IsTogglingFocus = false;

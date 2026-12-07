@@ -44,6 +44,15 @@ namespace SpellSimulator.Canvas
         private Bounds meshBounds = new Bounds(Vector3.zero, new Vector3(1f, 1f, 0f));
         private Vector3 surfaceNormalLocal = Vector3.back;
 
+        // Plantilla de calco pintada DEBAJO de la tinta (KI-169): se estampa en la textura justo despues de limpiarla, asi la tinta
+        // del jugador (que se estampa despues, con BlendOp Min) queda siempre encima. No es parte de la sesion: no cuenta como trazo.
+        private readonly System.Collections.Generic.List<Vector2[]> underlay = new System.Collections.Generic.List<Vector2[]>();
+        private Material underlayMaterial;
+        private float underlayWidth;
+        private Material stampOverride;
+        private static readonly int InkColorId = Shader.PropertyToID("_InkColor");
+        private static readonly int ColorId = Shader.PropertyToID("_Color");
+
         /// <summary>Trazos de este lienzo, en UV [0,1].</summary>
         public DrawingSession Session { get; } = new DrawingSession();
 
@@ -150,6 +159,7 @@ namespace SpellSimulator.Canvas
                 Destroy(renderTexture);
             }
             if (canvasMaterialInstance != null) Destroy(canvasMaterialInstance);
+            if (underlayMaterial != null) Destroy(underlayMaterial);
         }
 
         private void InitializeTexture()
@@ -196,6 +206,43 @@ namespace SpellSimulator.Canvas
             brushSize = relativeBrushSize;
             ClearTexture();
         }
+
+        /// <summary>
+        /// Plantilla de calco (UV [0,1]) pintada en el papel DEBAJO de la tinta: la tinta del jugador queda siempre encima (KI-169).
+        /// No entra a la sesion ni al reconocimiento; sobrevive a Clear y Redraw. Solo en eventos (repinta la textura).
+        /// </summary>
+        public void SetUnderlay(System.Collections.Generic.IReadOnlyList<System.Collections.Generic.IReadOnlyList<Vector2>> uvStrokes,
+            Color color, float widthMeters)
+        {
+            underlay.Clear();
+            if (uvStrokes != null)
+                foreach (var s in uvStrokes)
+                {
+                    if (s == null || s.Count == 0) continue;
+                    var points = new Vector2[s.Count];
+                    for (int i = 0; i < points.Length; i++) points[i] = s[i];
+                    underlay.Add(points);
+                }
+            underlayWidth = Mathf.Max(1e-4f, widthMeters);
+            if (brushMaterial != null)
+            {
+                if (underlayMaterial == null) underlayMaterial = new Material(brushMaterial) { name = brushMaterial.name + " (plantilla)" };
+                if (underlayMaterial.HasProperty(InkColorId)) underlayMaterial.SetColor(InkColorId, color);
+                if (underlayMaterial.HasProperty(ColorId)) underlayMaterial.SetColor(ColorId, color);
+            }
+            if (renderTexture != null) Redraw();
+        }
+
+        /// <summary>Saca la plantilla de calco (la tinta del jugador queda como estaba).</summary>
+        public void ClearUnderlay()
+        {
+            if (underlay.Count == 0) return;
+            underlay.Clear();
+            if (renderTexture != null) Redraw();
+        }
+
+        /// <summary>True si el papel tiene una plantilla de calco debajo de la tinta.</summary>
+        public bool HasUnderlay => underlay.Count > 0 && underlayMaterial != null;
 
         /// <summary>Borra trazos y tinta.</summary>
         public void Clear()
@@ -317,7 +364,7 @@ namespace SpellSimulator.Canvas
             Vector2 stamp = StampSizeUV();
             float sizeX = stamp.x, sizeY = stamp.y;
             var rect = new Rect(uv.x - sizeX * 0.5f, 1f - uv.y - sizeY * 0.5f, sizeX, sizeY);
-            Graphics.DrawTexture(rect, Texture2D.whiteTexture, brushMaterial);
+            Graphics.DrawTexture(rect, Texture2D.whiteTexture, stampOverride != null ? stampOverride : brushMaterial);
         }
 
         private void ClearTexture()
@@ -325,7 +372,26 @@ namespace SpellSimulator.Canvas
             RenderTexture previous = RenderTexture.active;
             RenderTexture.active = renderTexture;
             GL.Clear(true, true, clearColor);
+            if (HasUnderlay && renderTexture != null) DrawUnderlay();
             RenderTexture.active = previous;
+        }
+
+        /// <summary>Estampa la plantilla (ya con la textura activa); deja el pincel y el ancho como estaban.</summary>
+        private void DrawUnderlay()
+        {
+            float savedWidth = currentWidth;
+            Vector2 savedLast = lastDrawPosition;
+            stampOverride = underlayMaterial;
+            currentWidth = underlayWidth;
+            underlayMaterial.SetPass(0);
+            GL.PushMatrix();
+            GL.LoadPixelMatrix(0, 1, 1, 0);
+            foreach (Vector2[] points in underlay)
+                for (int i = 0; i < points.Length; i++) StampTo(points[i], i == 0);
+            GL.PopMatrix();
+            stampOverride = null;
+            currentWidth = savedWidth;
+            lastDrawPosition = savedLast;
         }
     }
 }

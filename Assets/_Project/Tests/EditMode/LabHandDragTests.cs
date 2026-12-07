@@ -45,5 +45,28 @@ namespace SpellSimulator.Tests
             Vector3 right = new Vector3(0f, 0f, -1f);
             Assert.Greater(LabHandDrag.ViewPlaneDelta(new Vector3(0f, 0f, -0.1f), right, Vector3.up), 0f);
         }
+
+        // KI-175: perillas con la muñeca.
+        [Test]
+        public void Twist_ClockwiseRaises_FullRangeIsComfortable()
+        {
+            // Horario visto desde atras del mando = roll negativo; con el eje de la pieza mirando hacia quien la gira (-1), sube.
+            Assert.AreEqual(10f, LabHandDrag.TwistValue(0f, -LabHandDrag.FullRangeDegrees, -1f, 0f, 10f), 1e-4f);
+            Assert.AreEqual(5f, LabHandDrag.TwistValue(0f, -LabHandDrag.FullRangeDegrees * 0.5f, -1f, 0f, 10f), 1e-4f);
+            Assert.AreEqual(0f, LabHandDrag.TwistValue(5f, LabHandDrag.FullRangeDegrees, -1f, 0f, 10f), 1e-4f);
+            // Todo el rango con menos de media vuelta de muñeca (antes: 0,28 m de mano, ~2 m en el visor).
+            Assert.LessOrEqual(LabHandDrag.FullRangeDegrees, 180f);
+        }
+
+        [Test]
+        public void Twist_FollowsVisibleSideOfKnob()
+        {
+            Vector3 ray = Vector3.forward;
+            Assert.AreEqual(1f, LabHandDrag.VisualSign(Vector3.forward, ray));
+            Assert.AreEqual(-1f, LabHandDrag.VisualSign(Vector3.back, ray));
+            // Pieza al reves (eje con el rayo): el mismo giro horario baja (asi la pieza sigue girando hacia donde gira la mano).
+            Assert.Less(LabHandDrag.TwistValue(5f, -30f, 1f, 0f, 10f), 5f);
+            Assert.AreEqual(5f, LabHandDrag.TwistValue(5f, 0f, 1f, 0f, 10f), 1e-6f);
+        }
     }
 }

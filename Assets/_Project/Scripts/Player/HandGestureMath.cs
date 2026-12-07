@@ -8,16 +8,23 @@ namespace SpellSimulator.Player
         public Vector3 Wrist;
         public Vector3 ThumbTip, IndexTip, MiddleTip, RingTip, LittleTip;
         public Vector3 IndexKnuckle, MiddleKnuckle, RingKnuckle, LittleKnuckle;
+        /// <summary>Falange media del dedo mayor (donde el pulgar «toca el costado» para teletransportarse).</summary>
+        public Vector3 MiddleMid;
     }
 
     /// <summary>Estado de los gestos de una mano entre cuadros (para la histeresis).</summary>
     public struct HandGestureState
     {
         public bool Fist, IndexPinch, MiddlePinch;
+        /// <summary>Señalar: indice estirado y mayor, anular y meñique doblados (apunta el teletransporte).</summary>
+        public bool Point;
+        /// <summary>Señalando, el pulgar toca el costado del dedo mayor (confirma el teletransporte).</summary>
+        public bool ThumbTap;
     }
 
     /// <summary>
-    /// Deteccion pura de gestos de manos (Docs/MANOS_QUEST_PLAN.md §8). Prioridad: puño &gt; pellizco del mayor &gt; pellizco del indice.
+    /// Deteccion pura de gestos de manos (Docs/MANOS_QUEST_PLAN.md §8). Prioridad: puño &gt; señalar &gt; pellizco del mayor &gt;
+    /// pellizco del indice.
     /// Todos con histeresis. Sin escena: se testea en EditMode.
     /// </summary>
     public static class HandGestureMath
@@ -30,6 +37,19 @@ namespace SpellSimulator.Player
         public const float StickDeadZone = 0.02f, StickRange = 0.09f;
         /// <summary>Coseno entre la normal de la palma y la direccion a los ojos para «palma hacia la cara».</summary>
         public const float PalmFacing = 0.7f;
+        /// <summary>Señalar: el indice cuenta como estirado sobre On y deja de estarlo bajo Off (misma medida que el puño).</summary>
+        public const float PointOn = 1.6f, PointOff = 1.45f;
+        /// <summary>Distancia (m) yema del pulgar - falange media del mayor para el toque que confirma.</summary>
+        public const float TapOn = 0.03f, TapOff = 0.045f;
+        /// <summary>«Soltar un ave»: palma hacia arriba (normal.y minima) y subida suave (m/s minima y velocidad maxima).</summary>
+        public const float FloatPalmUp = 0.6f, FloatMinRise = 0.05f, FloatMaxSpeed = 0.9f;
+
+        /// <summary>
+        /// Abrir la mano con la palma hacia arriba subiendola suave, sin velocidad de tiro, deja flotando lo agarrado (en mundo:
+        /// normal de la palma y velocidad de la mano).
+        /// </summary>
+        public static bool IsFloatRelease(Vector3 palmNormal, Vector3 palmVelocity) =>
+            palmNormal.normalized.y >= FloatPalmUp && palmVelocity.y >= FloatMinRise && palmVelocity.magnitude <= FloatMaxSpeed;
 
         public static float Extension(Vector3 wrist, Vector3 knuckle, Vector3 tip)
         {
@@ -46,6 +66,18 @@ namespace SpellSimulator.Player
                         && Extension(s.Wrist, s.LittleKnuckle, s.LittleTip) < limit;
             var next = new HandGestureState { Fist = fist };
             if (fist) return next;
+
+            // Señalar: indice estirado y los otros tres doblados (el pulgar queda libre para el toque).
+            float curled = previous.Point ? CurlOff : CurlOn;
+            if (Extension(s.Wrist, s.IndexKnuckle, s.IndexTip) > (previous.Point ? PointOff : PointOn)
+                && Extension(s.Wrist, s.MiddleKnuckle, s.MiddleTip) < curled
+                && Extension(s.Wrist, s.RingKnuckle, s.RingTip) < curled
+                && Extension(s.Wrist, s.LittleKnuckle, s.LittleTip) < curled)
+            {
+                next.Point = true;
+                next.ThumbTap = Vector3.Distance(s.ThumbTip, s.MiddleMid) < (previous.ThumbTap ? TapOff : TapOn);
+                return next;
+            }
 
             float index = Vector3.Distance(s.ThumbTip, s.IndexTip);
             float middle = Vector3.Distance(s.ThumbTip, s.MiddleTip);

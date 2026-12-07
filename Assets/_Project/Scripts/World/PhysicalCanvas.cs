@@ -99,10 +99,10 @@ namespace SpellSimulator.World
             }
         }
         public Color HudColor => new Color(0.93f, 0.85f, 0.6f);
-        public string HudHints => notebook != null ? NotebookHints : "Clic: dibujar con una herramienta | F: dar vuelta | Tab: a pantalla | E: dejar flotando | Q: arrojar";
+        public string HudHints => notebook != null ? NotebookHints : "Clic: dibujar con una herramienta | F: dar vuelta | Tab: a pantalla | E: soltar (mantener: flotar) | Q: arrojar";
         public float HudGauge => -1f;
 
-        private const string NotebookHints = "Z/X: pasar página | F: dar vuelta | Tab: a pantalla | Clic der.+mouse: girar | E: dejar flotando";
+        private const string NotebookHints = "Z/X: pasar página | F: dar vuelta | Tab: a pantalla | Clic der.+mouse: girar | E: soltar (mantener: flotar)";
 
         private void Awake()
         {
@@ -230,7 +230,7 @@ namespace SpellSimulator.World
             if (focused) SetFocus(null, false);
             // La vista completa (V) lo habia hecho hijo de la camara: sin esto, soltarlo con E/Q/rueda lo dejaba pegado al centro de la pantalla.
             transform.SetParent(null);
-            if (pin) StartFloating(true);
+            if (pin) StartFloating(false); // lo deja flotando el jugador: queda hasta que lo agarren (Tamara, 2026-12-07)
             else Fall();
             CanvasEasel.TrySnap(this);
         }

@@ -285,6 +285,158 @@ namespace SpellSimulator.EditorTools
             Check(stations > 0 && ok == stations, $"tutoriales: {ok}/{stations} atriles de practica con lienzo, paginas y lampara (faltan: {bad})");
         }
 
+        /// <summary>
+        /// KI-175: en VR una perilla se gira con la muñeca. 40° de giro mueven 40/150 del rango y la pieza gira hacia el mismo lado
+        /// que la mano, mire su eje hacia el rayo o hacia quien la agarra (se prueban los dos rayos). Deja el valor como estaba.
+        /// </summary>
+        private static IEnumerable CheckKnobWristTwist(LabControlBinding[] bindings)
+        {
+            LabControl knob = null;
+            foreach (var b in bindings)
+                if (b.Bound && b.Control != null && b.Control.Kind == LabControlKind.Knob && b.Control.Movable != null && b.Control.isActiveAndEnabled) { knob = b.Control; break; }
+            if (knob == null) { Check(false, "perilla con la muñeca: no hay perilla activa con pieza movil"); yield break; }
+            string detail = "";
+            bool ok = true;
+            foreach (float side in new[] { 1f, -1f })
+            {
+                Vector3 ray = knob.Movable.forward * side;
+                float before = knob.Value01;
+                // Girar hacia donde hay recorrido: con el eje mirando como el rayo sube con antihorario (roll positivo).
+                float sign = LabHandDrag.VisualSign(knob.Movable.forward, ray);
+                float wantUp = before < 0.5f ? 1f : -1f;
+                float roll = 40f * wantUp * sign;
+                Vector3 upBefore = knob.Movable.up;
+                // Dos agarres en menos de 0,3 s son un doble clic (reset): esperar entre manipulaciones.
+                for (float t = Time.realtimeSinceStartup + 0.35f; Time.realtimeSinceStartup < t;) yield return null;
+                knob.BeginManipulation(default);
+                knob.UpdateManipulation(new SpellSimulator.Interfaces.ManipulationInput(Vector2.zero, Vector3.zero, 0f, Vector3.zero, ray, Vector3.right, 0f, true, Vector3.right, Vector3.up));
+                knob.UpdateManipulation(new SpellSimulator.Interfaces.ManipulationInput(Vector2.zero, Vector3.zero, roll, Vector3.zero, ray, Vector3.right, 0f, true, Vector3.right, Vector3.up));
+                knob.EndManipulation();
+                float moved = knob.Value01 - before;
+                float pieceDeg = Vector3.SignedAngle(upBefore, knob.Movable.up, ray);
+                bool amount = Mathf.Abs(Mathf.Abs(moved) - 40f / LabHandDrag.FullRangeDegrees) < 0.1f && Mathf.Sign(moved) == wantUp;
+                bool follows = Mathf.Abs(pieceDeg) > 5f && Mathf.Sign(pieceDeg) == Mathf.Sign(roll);
+                ok &= amount && follows;
+                detail += $"[eje {(side > 0 ? "con" : "contra")} el rayo: muñeca {roll:+0;-0}°, valor {moved:+0.00;-0.00}, pieza {pieceDeg:+0;-0}°] ";
+                // Volver al valor de antes.
+                for (float t = Time.realtimeSinceStartup + 0.35f; Time.realtimeSinceStartup < t;) yield return null;
+                knob.BeginManipulation(default);
+                knob.UpdateManipulation(new SpellSimulator.Interfaces.ManipulationInput(Vector2.zero, Vector3.zero, roll, Vector3.zero, ray, Vector3.right, 0f, true, Vector3.right, Vector3.up));
+                knob.UpdateManipulation(new SpellSimulator.Interfaces.ManipulationInput(Vector2.zero, Vector3.zero, 0f, Vector3.zero, ray, Vector3.right, 0f, true, Vector3.right, Vector3.up));
+                knob.EndManipulation();
+            }
+            Check(ok, $"perilla con la muñeca (KI-175, {knob.name}): 40° mueven ~{40f / LabHandDrag.FullRangeDegrees:P0} del rango y la pieza sigue a la mano {detail}");
+        }
+
+        /// <summary>
+        /// KI-184: la tinta guia de TODOS los lienzos de tutorial escala con el papel (proporcional al lado menor, con minimo legible)
+        /// y es mas fina que el lapiz del jugador (8 mm), asi en los papeles chicos se entiende el dibujo.
+        /// </summary>
+        private static void CheckTutorialGuideWidth()
+        {
+            var guides = Object.FindObjectsByType<SpellSimulator.Lab.TutorialPaperGuide>(FindObjectsSortMode.None);
+            int n = 0, bad = 0;
+            float minSide = float.MaxValue, maxSide = 0f, minW = float.MaxValue, maxW = 0f;
+            string firstBad = "";
+            foreach (var g in guides)
+            {
+                var dc = g.GetComponent<DrawingCanvas>();
+                if (dc == null) continue;
+                n++;
+                Vector2 size = dc.WorldSize;
+                float side = Mathf.Min(size.x, size.y), w = g.GhostWidth;
+                minSide = Mathf.Min(minSide, side); maxSide = Mathf.Max(maxSide, side);
+                minW = Mathf.Min(minW, w); maxW = Mathf.Max(maxW, w);
+                bool ok = w < SpellSimulator.Core.BrushRules.LegacyPenWidth && w >= SpellSimulator.World.TutorialTraceRules.GuideMinWidth - 1e-6f
+                    && Mathf.Abs(w - SpellSimulator.World.TutorialTraceRules.GuideWidth(size)) < 1e-6f;
+                if (!ok) { bad++; if (firstBad.Length == 0) firstBad = $"{g.name} lado {side:F2} m -> {w * 1000f:F1} mm"; }
+            }
+            Check(n > 0 && bad == 0, $"tutoriales KI-184: tinta guia proporcional al papel y mas fina que el lapiz en {n} lienzos " +
+                $"(lado {minSide:F2}-{maxSide:F2} m -> {minW * 1000f:F1}-{maxW * 1000f:F1} mm){(bad > 0 ? ", mal: " + firstBad : "")}");
+        }
+
+        /// <summary>
+        /// KI-169: en un atril del Archivo (plantilla visible) la plantilla esta pintada en el papel, la tinta del jugador queda ENCIMA
+        /// (el pixel bajo un trazo propio es del color de la tinta, no de la plantilla) y lanzar el sello pedido prende el farolito.
+        /// </summary>
+        private static void CheckTutorialGuideInkAndLamp()
+        {
+            var bench = Object.FindFirstObjectByType<LabSealBench>();
+            var caster = Object.FindFirstObjectByType<SpellSimulator.Casting.SpellCaster>();
+            SpellSimulator.Lab.TutorialPaperGuide guide = null;
+            string stationName = "";
+            foreach (string st in SpellSimulator.World.Map.TutorialChallenges.Stations())
+            {
+                if (!st.StartsWith("archive")) continue;
+                var go = GameObject.Find(SpellSimulator.World.Map.TutorialChallenges.CanvasName(st));
+                var g = go != null ? go.GetComponent<SpellSimulator.Lab.TutorialPaperGuide>() : null;
+                if (g != null && g.GhostVisible) { guide = g; stationName = st; break; }
+            }
+            if (guide == null || bench == null || caster == null) { Check(false, $"tutoriales KI-169: falta un atril del Archivo con plantilla visible (banco {bench != null}, caster {caster != null})"); return; }
+            var dc = guide.GetComponent<DrawingCanvas>();
+            var strokes = SpellSimulator.Lab.TutorialPaperGuide.PageStrokes(bench, guide.CurrentPage);
+            Vector2 iso = dc.UvToIsotropic;
+            // Un punto de la plantilla (mitad del trazo mas largo) y una esquina de papel limpio.
+            List<Vector2> longest = strokes[0];
+            foreach (var s in strokes) if (s.Count > longest.Count) longest = s;
+            Vector2 onGhost = LabSealBenchMath.SquareToCanvasUv(longest[longest.Count / 2], iso);
+            dc.Clear();
+            Color paper = DarkestAround(dc, new Vector2(0.04f, 0.04f));
+            Color ghost = DarkestAround(dc, onGhost);
+            dc.Session.AddStroke(new SpellSimulator.Core.Stroke(new List<Vector2> { onGhost + new Vector2(-0.06f, 0f), onGhost + new Vector2(0.06f, 0f) }));
+            dc.Redraw();
+            Color inked = DarkestAround(dc, onGhost);
+            Material brush = dc.BrushMaterial;
+            Color ink = brush != null && brush.HasProperty("_InkColor") ? brush.GetColor("_InkColor") : Color.black;
+            bool ghostPainted = dc.HasUnderlay && Dist(ghost, paper) > 0.08f;
+            bool inkOnTop = Dist(inked, ink) < 0.12f && Dist(inked, ghost) > 0.2f;
+            // Farolito: el sello pedido, dibujado como la plantilla, lo prende.
+            dc.Clear();
+            foreach (var s in strokes)
+            {
+                var pts = new List<Vector2>(s.Count);
+                foreach (var p in s) pts.Add(LabSealBenchMath.SquareToCanvasUv(p, iso));
+                dc.Session.AddStroke(new SpellSimulator.Core.Stroke(pts));
+            }
+            dc.Redraw();
+            var ir = caster.Cast(dc);
+            Transform glow = guide.transform.parent != null ? guide.transform.parent.Find("DoneGlow") : null;
+            bool lit = guide.Done && glow != null && glow.gameObject.activeSelf;
+            dc.Clear();
+            bool ghostKept = dc.HasUnderlay;
+            Check(ghostPainted && inkOnTop && lit && ghostKept,
+                $"tutoriales KI-169 ({stationName}): plantilla en el papel {ghostPainted} (papel {Fmt(paper)}, plantilla {Fmt(ghost)}), tinta encima {inkOnTop} ({Fmt(inked)} vs tinta {Fmt(ink)}), " +
+                $"farolito al lanzar {lit} (sale {ir.sigilId}, valido {ir.valid}), plantilla sigue tras borrar {ghostKept}");
+        }
+
+        private static float Dist(Color a, Color b) => Mathf.Abs(a.r - b.r) + Mathf.Abs(a.g - b.g) + Mathf.Abs(a.b - b.b);
+        private static string Fmt(Color c) => $"{c.r:F2},{c.g:F2},{c.b:F2}";
+
+        /// <summary>Pixel mas oscuro de la textura del lienzo en un cuadradito de 9x9 alrededor de uv (lectura del harness, no del juego).</summary>
+        private static Color DarkestAround(DrawingCanvas dc, Vector2 uv)
+        {
+            RenderTexture rt = dc.GetRenderTexture();
+            if (rt == null) return Color.magenta;
+            const int n = 9;
+            int x = Mathf.Clamp(Mathf.RoundToInt(uv.x * rt.width) - n / 2, 0, rt.width - n);
+            int y = Mathf.Clamp(Mathf.RoundToInt(uv.y * rt.height) - n / 2, 0, rt.height - n);
+            RenderTexture prev = RenderTexture.active;
+            RenderTexture.active = rt;
+            var tex = new Texture2D(n, n, TextureFormat.RGBA32, false);
+            tex.ReadPixels(new Rect(x, y, n, n), 0, 0);
+            tex.Apply();
+            RenderTexture.active = prev;
+            Color best = Color.white;
+            float bestSum = 9f;
+            foreach (Color c in tex.GetPixels())
+            {
+                float sum = c.r + c.g + c.b;
+                if (sum < bestSum) { bestSum = sum; best = c; }
+            }
+            Object.DestroyImmediate(tex);
+            return best;
+        }
+
         private static void CheckBrushbuddy()
         {
             if (PlayerPrefs.GetInt(SpellSimulator.World.Companion.BrushbuddySpawner.PrefKey, 1) == 0)
@@ -297,6 +449,41 @@ namespace SpellSimulator.EditorTools
             float dist = buddy != null && player != null && player.Root != null ? Vector3.Distance(buddy.transform.position, player.Root.position) : -1f;
             Check(buddy != null && buddy.GetComponentInChildren<Renderer>() != null && dist >= 0f && dist < 8f,
                 $"Brushbuddy: aparece con su malla cerca del jugador ({dist:F1} m)");
+        }
+
+        /// <summary>Espejo WHA (W4): uno de prueba frente a la camara se arma con su luna y dibuja el reflejo; de espaldas, no.</summary>
+        private static void CheckMirror()
+        {
+            Camera cam = Camera.main;
+            if (cam == null) { Check(false, "espejo WHA: no hay Camera.main"); return; }
+            GameObject go = null;
+            try
+            {
+                var stylized = UnityEditor.AssetDatabase.LoadAssetAtPath<Material>("Assets/_Project/Materials/Stylized.mat");
+                Vector3 fwd = cam.transform.forward; fwd.y = 0f; fwd = fwd.sqrMagnitude > 1e-4f ? fwd.normalized : Vector3.forward;
+                Vector3 at = cam.transform.position + fwd * 2f; at.y = cam.transform.position.y - 1.5f;
+                float yaw = Quaternion.LookRotation(-fwd).eulerAngles.y;
+                go = SpellSimulator.EditorTools.Map.WhaMirror.Place("SmokeMirror", null, stylized, at, yaw, false);
+                var mirror = go.GetComponentInChildren<SpellSimulator.World.PlanarMirror>();
+                bool front = false, back = true;
+                if (mirror != null)
+                {
+                    for (int i = 0; i < 3; i++) mirror.Prepare();
+                    front = mirror.IsRendering && mirror.Texture != null;
+                    go.transform.rotation = Quaternion.LookRotation(fwd);
+                    for (int i = 0; i < 40; i++) mirror.Prepare();
+                    back = mirror.IsRendering;
+                }
+                Check(mirror != null && front && !back, $"espejo WHA: refleja de frente ({front}) y se apaga de espaldas ({!back})");
+            }
+            catch (System.Exception e) { Check(false, "espejo WHA: " + e.Message); }
+            finally { if (go != null) Object.Destroy(go); }
+
+            // El de la torre (planta baja, junto a la puerta) solo existe después de regenerar el mapa: si está, que tenga su luna.
+            var placed = GameObject.Find(SpellSimulator.EditorTools.Map.WhaMirror.TowerName);
+            if (placed != null)
+                Check(placed.GetComponentInChildren<SpellSimulator.World.PlanarMirror>() != null && placed.GetComponent<Collider>() != null,
+                    "espejo WHA: el de la planta baja de la torre tiene luna con reflejo y colisión");
         }
 
         /// <summary>Arte a1c: StylizedLit trae el pass InkOutline y las mallas del mapa la normal suavizada (tangent.w = 2) y la veta (UV2).</summary>
@@ -357,6 +544,9 @@ namespace SpellSimulator.EditorTools
             string heldWhy = HarnessVrHeld.Run(out string heldReport);
             Debug.Log("[PlaySmoke] agarre VR (KI-176): " + heldReport);
             Check(heldWhy == null, "VR lienzo en la mano: cerca, sin empujar al jugador ni a lo que toca, sin salir disparado al soltar" + (heldWhy != null ? " (" + heldWhy + ")" : ""));
+            // Soltar con E: toque = cae, mantener = flota con efecto; se vuelve a agarrar; API del gesto de manos.
+            string floatWhy = HarnessReleaseFloat.Run(Object.FindFirstObjectByType<PlayerInteractor>());
+            Check(floatWhy == null, "soltar con E: un toque suelta, mantener deja flotando con efecto, se reagarra" + (floatWhy != null ? " (" + floatWhy + ")" : ""));
             // El registro del Laboratorio de la escena no escribe en persistentDataPath durante la prueba (los reinicios de abajo
             // agregarian filas): el bloque del Laboratorio usa uno propio redirigido a Logs/.
             var sceneLabLog = Object.FindFirstObjectByType<LabSessionLog>();
@@ -459,10 +649,10 @@ namespace SpellSimulator.EditorTools
             var windPaper = Find("Easel_Earth_Canvas");
             if (windPaper != null)
             {
-                Transform ghost = windPaper.transform.Find("GhostTemplate");
-                int ghostStrokes = ghost != null ? ghost.childCount : 0;
-                bool hasAim = windPaper.transform.Find("AimGuide") != null;
+                // KI-169: la plantilla ya no son lineas aparte sino una capa pintada en el papel, debajo de la tinta.
                 var windCanvas = windPaper.GetComponent<DrawingCanvas>();
+                int ghostStrokes = windCanvas != null && windCanvas.HasUnderlay ? 2 : 0;
+                bool hasAim = windPaper.transform.Find("AimGuide") != null;
                 bool noInk = windCanvas != null && windCanvas.Session.Strokes.Count == 0;
                 // Captura de la plantilla vista desde arriba (para revisarla a ojo).
                 {
@@ -791,8 +981,11 @@ namespace SpellSimulator.EditorTools
             }
             CheckPortalDials();
             CheckBrushbuddy();
+            CheckMirror();
             CheckGlowTiles();
             CheckTutorialStations();
+            CheckTutorialGuideInkAndLamp();
+            CheckTutorialGuideWidth();
 
             // --- Tutoriales nuevos, hojas livianas, barquito estable, muros de tierra y Wall Breaker.
             Check(GameObject.Find("Struct_EarthWorkshop") != null && GameObject.Find("Struct_WaterLab") != null && GameObject.Find("Slate_WaterLab") != null,
@@ -1728,6 +1921,7 @@ namespace SpellSimulator.EditorTools
                 controlMoved = parameters.Get(LabVariableId.WindSpeed) > speedBefore + 0.5f;
             }
             Check(controlMoved, "laboratorio v2: un LabControl (velocidad del viento) cambia su variable");
+            foreach (object w in CheckKnobWristTwist(bindings)) yield return w;
 
             // Viento visible: tras materializar, LabWindVisual sigue la zona (enfriamiento de 1 s por boton, tiempo de juego).
             var windVisual = Object.FindFirstObjectByType<LabWindVisual>();
@@ -1755,6 +1949,10 @@ namespace SpellSimulator.EditorTools
             spawner.ClearAll();
             parameters.ResetAll();
             if (bench != null) bench.ResetSpec();
+
+            // --- KI-168/KI-171: entrar a la torre con el rig de VR simulado. Ultimo: deja al jugador en VR hasta salir de Play.
+            IEnumerator vrTower = HarnessVrTower.Run(Check);
+            while (vrTower.MoveNext()) yield return vrTower.Current;
         }
 
         /// <summary>Elemento que deberia dar un sigilo (su entrada del diccionario); None si no se puede saber.</summary>

@@ -15,7 +15,7 @@ namespace SpellSimulator.Lab
     /// Control manipulable del laboratorio (perilla, deslizador o selector con muescas). No conoce a ningun otro modulo: se
     /// enlaza con <see cref="Setup"/> mediante delegados de lectura y escritura. Lo captura <c>PlayerInteractor</c> con clic o
     /// gatillo (grip tambien en VR) y le pasa un <see cref="ManipulationInput"/> por frame.
-    /// - Perilla: PC arrastre horizontal del mouse; VR agarrar y arrastrar la mano (arriba/derecha sube) + stick der. fino.
+    /// - Perilla: PC arrastre horizontal del mouse; VR agarrar y girar la muñeca como una perilla real (la pieza sigue a la mano, KI-175) + stick der. fino.
     /// - Deslizador: PC arrastre horizontal del mouse; VR desplazamiento de la mano proyectado sobre el riel.
     /// - Selector: como la perilla pero el valor salta entre muescas.
     /// La rueda sobre el control sube o baja un paso. En cada cruce de muesca: haptica (VR) y clic de audio.
@@ -74,6 +74,10 @@ namespace SpellSimulator.Lab
 
         /// <summary>Texto de la pista junto a la mira (constante cacheada: se compara por referencia).</summary>
         public string HelpText => helpText;
+        /// <summary>Tipo de control, pieza que gira o se desliza y valor actual normalizado (para el harness).</summary>
+        public LabControlKind Kind => kind;
+        public Transform Movable => movable;
+        public float Value01 => ready ? Normalized(get()) : 0f;
 
         /// <summary>
         /// Enlaza el control. <paramref name="get"/>/<paramref name="set"/> leen y escriben el valor; <paramref name="format"/> arma
@@ -101,7 +105,7 @@ namespace SpellSimulator.Lab
             detentLabels = this.detents > 0 ? new string[this.detents] : null;
 
             string verb = kind == LabControlKind.Slider ? "arrastrar" : kind == LabControlKind.Knob ? "girar" : "cambiar";
-            helpText = this.label + " | Clic: " + verb + (PlatformDetector.IsVR ? " (mové la mano: arriba/derecha sube) | Stick: ajuste fino" : " (mouse) | Rueda: un paso");
+            helpText = this.label + " | Clic: " + verb + (PlatformDetector.IsVR ? (kind == LabControlKind.Slider ? " (mové la mano por el riel)" : " (girá la muñeca)") + " | Stick: ajuste fino" : " (mouse) | Rueda: un paso");
             ready = get != null && set != null;
             shownValue = float.NaN;
             Refresh();
@@ -237,11 +241,13 @@ namespace SpellSimulator.Lab
                 default: // Knob y Selector
                     if (input.IsVR)
                     {
-                        // Agarrar y arrastrar: la mano se proyecta en el plano de la vista (derecha/arriba suben, izquierda/abajo bajan).
-                        // Stick der.: ajuste fino; mueve el valor base y la mano sigue sumando desde ahi.
+                        // Agarrar y girar la muñeca (KI-175): el giro del mando alrededor del rayo, que apunta a la perilla, la gira
+                        // hacia el mismo lado. Antes se arrastraba la mano (0,28 m) y en el visor hacia falta moverla ~2 m.
+                        // Stick der.: ajuste fino; mueve el valor base y la muñeca sigue sumando desde ahi.
                         if (Mathf.Abs(input.PointerDelta.x) > 1e-4f)
                             startValue = LabControlMath.DeltaToValue(startValue, input.PointerDelta.x, min, max, PcFullRangeDrag);
-                        next = LabHandDrag.Value(startValue, input.HandPosition - startHand, input.ViewRight, input.ViewUp, min, max);
+                        unwrappedRoll = LabControlMath.UnwrapAngle(unwrappedRoll, input.WristRoll);
+                        next = LabHandDrag.TwistValue(startValue, unwrappedRoll - startRoll, TwistSign(input.RayDirection), min, max);
                     }
                     else
                     {
@@ -293,6 +299,10 @@ namespace SpellSimulator.Lab
         }
 
         private float Normalized(float value) => Mathf.InverseLerp(min, max, value);
+
+        /// <summary>Sentido del giro para que la pieza acompañe a la muñeca (gira sobre el Z local de la pieza movil).</summary>
+        private float TwistSign(Vector3 rayDirection) =>
+            LabHandDrag.VisualSign(movable != null ? movable.forward : transform.forward, rayDirection);
 
         private void StepBy(int dir)
         {

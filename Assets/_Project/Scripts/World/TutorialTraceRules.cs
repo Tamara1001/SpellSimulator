@@ -21,6 +21,26 @@ namespace SpellSimulator.World
         /// <summary>Lado mayor minimo (en espacio isotropico del lienzo, el lado mayor del papel = 1) para que un garabato diminuto no cuente.</summary>
         public const float MinExtent = 0.18f;
 
+        /// <summary>Ancho de la tinta guia como fraccion del lado menor del papel (KI-184): en un papel de 55 cm da ~4 mm y en uno de 1 m, 6,5 mm.</summary>
+        public const float GuideWidthFraction = 0.0075f;
+        /// <summary>Ancho minimo legible de la tinta guia (m), para que en un lienzo chico no desaparezca.</summary>
+        public const float GuideMinWidth = 0.0025f;
+        /// <summary>
+        /// Ancho maximo de la tinta guia (m): un poco menos que el lapiz de arranque (8 mm), para que sea mas fina que el trazo del jugador y se
+        /// lea la forma debajo de su tinta aunque el lienzo sea grande.
+        /// </summary>
+        public const float GuideMaxWidth = 0.0065f;
+
+        /// <summary>
+        /// Ancho (m) del trazo de la tinta guia para un papel de este tamaño (m): proporcional al lado menor, entre
+        /// <see cref="GuideMinWidth"/> y <see cref="GuideMaxWidth"/>. KI-184: antes era fijo (10 mm) y en los papeles chicos tapaba el dibujo.
+        /// </summary>
+        public static float GuideWidth(Vector2 paperSizeMeters)
+        {
+            float side = Mathf.Min(Mathf.Abs(paperSizeMeters.x), Mathf.Abs(paperSizeMeters.y));
+            return Mathf.Clamp(side * GuideWidthFraction, GuideMinWidth, GuideMaxWidth);
+        }
+
         /// <summary>Circulo cerrado (cuadrado unidad, centro 0,5 y radio 0,5), un solo trazo.</summary>
         public static List<List<Vector2>> Circle(int points = 48)
         {

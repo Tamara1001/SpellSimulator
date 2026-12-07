@@ -5,6 +5,7 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+<<<<<<< HEAD
 ## 2026-12-07 — Rendimiento y legibilidad en Quest (PC1)
 
 - Prueba en Quest 3: 48-65 FPS de 72 con la GPU al 97 %; se veía pixelado, con contornos gruesos y zonas quemadas.
@@ -12,6 +13,56 @@ Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qu
 - Foveated rendering activado (feature de OpenXR en Android, API Legacy, nivel 0,7). PC no cambia.
 - Medido en Quest 3: de 58 a 70 FPS de promedio (7 % → 88 % del tiempo a 70 o más), GPU de 95 % a 75 %. La segunda prueba fue más corta (2,5 min contra 6,5). APK instalado por USB; **sin publicar en la Store**.
 - Bugs de la misma prueba: KI-167 a KI-175 ([traspaso PC2](handoff_pc2/PRUEBA_QUEST_2026-12-07.md)).
+=======
+## 2026-12-07 — Mapa (PC2): fuera los atriles y cuadros que no aportan, tiendas sin objetos enterrados y sin pinceles sueltos (KI-180, KI-185, KI-182)
+
+- Inventario de atriles, caballetes, lienzos fijos y carteles de la escena; Tamara aprobó tres cambios. Escena regenerada y verificada en la PC2 (capturas `Logs/ki180/post_*.png`) pero **sin commitear**: el smoke tenía 3 chequeos ajenos en rojo (menú KI-167, KI-183, bajo el agua).
+- Fuera el tablero con papel de la pared exterior de la torre, que venía de los testeos (`MapDetails.Papers` borra `WallPaper` y `PaperBoard`).
+- El papel plantilla `PaperCanvas` deja de flotar a 2 m en el taller del bazar: queda acostado en el piso junto a la mesa de herramientas (`MapBuilder.RelocateGameplay`).
+- Fuera el atril vacío (sin libro) del centro del Archivo (`MapStructures.ArcCenter`).
+- `HarnessCanvasMatrix`: `WallPaper` sale de la lista de lienzos fijos. Las zonas de práctica y el caballete gigante quedan como están.
+- **KI-185:** las peanas de los sellos XL/XXL y la placa de presión estaban enterradas en la pendiente del bazar; ahora se apoyan sobre el terreno de su propio lugar (`MapRestocker.GroundUnder`, `MapContraptions.OnGround`).
+- **KI-182:** los dos pinceles que flotaban entre la torre y el Archivo (clones de la mesa del entrenamiento viejo) se borran: la limpieza de `TowerProps` ahora incluye lápiz, pincel plano y brocha.
+
+## 2026-12-07 — MODELOS (PC2): el espejo WHA va a la planta baja de la torre (KI-181)
+
+- Decisión de Tamara: planta baja, junto a la puerta y mirando a quien entra. `TowerProps.Build` llama a `WhaMirror.PlaceInTower`: 292°, a 3,9 m del eje, exento y mirando al pasillo de entrada (no tapa el atril ni el cartel de la entrada, a 1,6 m del contrapeso de la puerta). **Necesita Build.**
+- Smoke: si la escena tiene el espejo de la torre, revisa que tenga luna con reflejo y colisión. Verificado con una vista previa en Play: `Capturas/espejo_torre_entrada.png` y `espejo_torre_frente.png`; compila limpio, EditMode 1020/1020 y el chequeo del espejo en verde.
+
+## 2026-12-07 — Prueba en Quest (PC2): altura de VR, entrada a la torre y atriles (KI-171, KI-168, KI-170)
+
+- **KI-171:** la altura de la cabeza en VR se fija una sola vez al empezar a jugar (pedido de Tamara) y después el movimiento vertical real pasa entero: agacharse de verdad para dibujar ya funciona. `VrHeadHeight` / `PlayerMovement`.
+- **KI-168:** `PlayerSpawn` dejaba la cabeza en el punto de aparición moviendo la cápsula lo que la cabeza estaba corrida del centro del área de juego; en el balcón de la terraza la cápsula quedaba sobre el parapeto y caía de la torre. Ahora la cápsula queda en el punto y se corre el XR Origin (`VrRigMath.RigShiftToHead`).
+- **KI-170:** papeles parados de los atriles a 1,1–1,15 m (antes 0,6–0,9) con la puntería recalculada; los del piso quedan. **Necesita Build** (lo corre la sesión de atriles).
+- Harness: `HarnessVrTower` (smoke con el rig de VR simulado, al final de `HarnessPlaySmoke`) y `PlatformDetector.SimulateVrForHarness` (solo Editor; `InternalsVisibleTo` para `SpellSimulator.Editor`). Tests EditMode de altura, rig y atriles.
+- Verificación: compila limpio; EditMode 1020/1020; en el smoke pasan los tres chequeos nuevos (fallan menú KI-167, chorro KI-183 y bajo el agua, de otras sesiones). La puntería de los atriles subidos se mide con `HarnessTutorials` después del Build (antes mezcla el lienzo viejo de la escena con la puntería nueva).
+
+## 2026-12-07 — Tinta guía de los tutoriales más fina y proporcional al papel (KI-184)
+
+- La plantilla de calco tenía un ancho fijo de 10 mm (más que el lápiz del jugador) y en los papeles chicos tapaba la forma. `TutorialTraceRules.GuideWidth`: 0,75 % del lado menor del papel, entre 2,5 y 6,5 mm (más fina que el lápiz de 8 mm). `TutorialPaperGuide.GhostWidth` la usa. Atriles y calcos (0,55 m) quedan en 4,1 mm; caballetes (1 × 1,4 m), en 6,5 mm. Test EditMode y chequeo de smoke nuevos. Capturas `Docs/Capturas/KI-184_*`. Docs: KNOWN_ISSUES (KI-184).
+
+## 2026-12-07 — Soltar con E: toque = cae, mantener = flota, con efecto (PC2)
+
+- Pedido de Tamara (umbral, efecto y reglas de VR elegidos por ella): un toque de **E** suelta lo sostenido (cae); **mantener E 0,4 s** lo deja flotando quieto donde está; mientras se mantiene, un anillo se va completando debajo del objeto. El clic de la rueda sigue dejándolo flotando al instante. `Core/ReleaseHoldMath` (+ tests), `PlayerInteractor.HandleReleasePress`, `PlayerInputReader.IsInteractHeld`.
+- VR con mandos: abrir el Agarre ya **no** deja flotando por tener la mano quieta (cae, o se arroja si va rápido). Con el agarre pegado (toque corto), otro toque lo suelta y mantener el Agarre 0,4 s lo deja flotando. API para el gesto de manos de vr-manos: `PlayerInteractor.ReleaseFloating(bool right)`.
+- Lo que se deja flotando queda hasta volver a agarrarlo o reiniciar el mundo (antes caía solo al minuto): `PinnedBody` sin vencimiento y limpiado por `MagicWorld.WorldReset`; los lienzos soltados así flotan sin límite. Los genéricos que se llevan en la mano en VR también pueden quedar flotando.
+- Efecto `World/FloatVisual` (público, sirve sin Rigidbody: `Attach`/`Detach`): anillo de luz tenue que late debajo, 5 motas doradas que suben y un destello corto al aparecer. Un LineRenderer y 5 esferitas sin collider, sin partículas; materiales de `RuntimeMaterials`. Se quita solo al agarrar, caer, acoplarse a un atril o reiniciar.
+- Textos: pistas de la HUD, grimorio (`GrimoireTexts`) y `GAME_DESIGN.md`. Smoke: `HarnessReleaseFloat` (mantener carga, toque suelta, mantener deja flotando con efecto, se vuelve a agarrar, `ReleaseFloating`).
+
+## 2026-12-07 — Tutorialcitos y perillas en VR (PC2): tinta guía debajo, linterna de Coco, perillas con la muñeca (KI-169, KI-175)
+
+- **KI-169, tinta guía:** la plantilla de calco ya no son `LineRenderer` encima del papel (tapaban la tinta del jugador): `TutorialPaperGuide` la pinta en la textura del lienzo, debajo de la tinta, con `DrawingCanvas.SetUnderlay`/`ClearUnderlay`/`HasUnderlay` (se estampa al limpiar, sobrevive a borrar/deshacer, no entra a la sesión ni al reconocimiento). Oscurecida ×0,62 porque el pincel mezcla «gana el más oscuro». Sirve igual para los calcos del piso 1 de la torre. Capturas `Docs/Capturas/KI-169_tinta_guia_antes.png` / `_despues.png` / `_despues_viento.png`.
+- **KI-169, farolito:** medido en Play, los 9 atriles lo prenden con el sello calcado; en el visor no se notaba (cubito beige de 10 cm junto al lienzo) y, con la tinta tapada, el sello seguramente no coincidía. Por decisión de Tamara, `MapTutorialStations` pone la linterna de Coco con vidrio HDR (como los faroles de la torre). **Necesita Build en PC1.** Vista previa `KI-169_farolito_coco_previa.png`. El punto del log del visor (-3.5, 1.5, -47.2) es junto a `Book_variants`, sin lienzos cerca (anotado en KI-169).
+- **KI-175, perillas:** en VR perillas y selectores se giran con la muñeca (`LabHandDrag.TwistValue`, ~150° todo el rango, la pieza gira hacia el mismo lado que la mano con `VisualSign`); antes había que trasladar la mano (0,28 m teóricos, ~2 m en el visor). PC y deslizador sin cambios; ayuda de VR «girá la muñeca». `LabControl` expone `Kind`, `Movable` y `Value01` para el harness.
+- Verificado: compila limpio, EditMode 1018/1018, smoke con mis chequeos nuevos en verde (`CheckTutorialGuideInkAndLamp`, `CheckKnobWristTwist`, piso 1 adaptado a la capa); quedan 3 FAIL de otras sesiones (menú KI-167, chorro KI-183, bajo el agua). Docs: KNOWN_ISSUES (KI-169, KI-175), GAME_DESIGN (control de perillas en VR).
+
+
+## 2026-12-07 — MODELOS (PC2): espejo de pie WHA con reflejo real (W4, KI-181)
+
+- Decidido con Tamara: reflejo real con ahorro en Quest, solo decorado, en el cuarto de la torre. `World/PlanarMirror` + `MirrorMath` (+ `MirrorMathTests`), shader `Resources/MirrorSurface.shader` y material `Materials/MirrorSurface.mat`. Una cámara por ojo en VR (una en PC) a RenderTexture con plano de recorte oblicuo; solo dibuja de frente, a menos de 4 m y con la luna en vista, con fundido. En VR: 35 % de resolución, sin sombras, sin contorno y lejanía 18 m. Se ve el avatar local; no los brazos de primera persona ni la UI.
+- `Editor/Map/WhaMirror.Place`: pie y marco horneados como los props WHA, marco inclinado 5°, luna nueva ovalada con el material del espejo y caja de colisión. **Todavía sin colocar** (falta elegir el lugar exacto con Tamara y regenerar el mapa).
+- Smoke: `CheckMirror` (refleja de frente y se apaga de espaldas). Verificado: compila limpio, EditMode 1018/1018, chequeo del espejo en verde. Docs: WHA_MODELOS §2b, MODELOS_PRIORIDADES (W4), KNOWN_ISSUES (KI-181).
+>>>>>>> origin/pc2
 
 ## 2026-12-07 — VR (PC2): el cinturón de herramientas ya no se ve magenta en Quest (KI-178)
 

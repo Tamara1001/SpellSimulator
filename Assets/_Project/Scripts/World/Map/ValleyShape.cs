@@ -39,6 +39,17 @@ namespace SpellSimulator.World.Map
         public static readonly Vector2 WaterfallBase = new Vector2(-57f, -27f);
         public static readonly Vector2 RiverEnd = new Vector2(-46f, -21.5f);
         public const float RiverHalfWidth = 2.2f;
+        /// <summary>
+        /// Pie de la cascada: donde termina la pendiente de la montaña sobre la linea de la cascada. Desde aca se cava el pozo y el
+        /// arroyo (antes empezaba en <see cref="WaterfallBase"/> y la cascada caia sobre una meseta 1,3 m mas alta que el agua; Tamara 2026-12-07).
+        /// </summary>
+        public static readonly Vector2 FallFoot = Vector2.Lerp(WaterfallTop, WaterfallBase, FallFootT);
+        /// <summary>Fraccion del recorrido WaterfallTop → WaterfallBase donde cae la cascada.</summary>
+        public const float FallFootT = 0.36f;
+        /// <summary>Cuanto se hunde bajo la superficie el final de la cinta de la cascada (m).</summary>
+        public const float FallSink = 0.3f;
+        /// <summary>Altura sobre el suelo de la cinta mientras baja por la montaña (m).</summary>
+        public const float FallLift = 0.6f;
 
         public static readonly Vector2 FieldCenter = new Vector2(28f, -6f);
         public const float FieldRadius = 11f;
@@ -162,8 +173,9 @@ namespace SpellSimulator.World.Map
             float lake = LakeFactor(x, z);
             h -= LakeDepth * Smooth(1.15f, 0.45f, lake);
 
-            // Arroyo: cauce desde el pie de la cascada hasta el lago.
-            float river = 1f - Smooth(RiverHalfWidth, RiverHalfWidth + 2.5f, SegmentDistance(p, WaterfallBase, RiverEnd));
+            // Arroyo: pozo al pie de la cascada (FallFoot) y cauce hasta el lago.
+            float bed = Mathf.Min(SegmentDistance(p, FallFoot, WaterfallBase), SegmentDistance(p, WaterfallBase, RiverEnd));
+            float river = 1f - Smooth(RiverHalfWidth, RiverHalfWidth + 2.5f, bed);
             h = Mathf.Lerp(h, WaterLevel - 1.2f, river);
 
             // Montañas: anillo que sube fuerte despues del area jugable.
@@ -300,6 +312,15 @@ namespace SpellSimulator.World.Map
         }
 
         // ---------------------------------------------------------------- utilidades
+
+        /// <summary>
+        /// Altura de la cinta de la cascada en la fraccion <paramref name="t"/> de su recorrido (0 = arriba, 1 = <see cref="FallFoot"/>):
+        /// <see cref="FallLift"/> sobre el suelo mientras baja y, en el ultimo 15 %, entra al agua hasta <see cref="FallSink"/> bajo la superficie.
+        /// </summary>
+        public static float WaterfallRibbonY(float t, float surfaceY)
+        {
+            return Mathf.Lerp(surfaceY + FallLift, WaterLevel - FallSink, Smooth(0.85f, 1f, t));
+        }
 
         public static float Smooth(float edge0, float edge1, float x)
         {

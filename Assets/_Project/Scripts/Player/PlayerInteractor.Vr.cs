@@ -5,8 +5,8 @@ namespace SpellSimulator.Player
 {
     /// <summary>
     /// Parte de <see cref="PlayerInteractor"/>: manos de VR (Quest / Touch). Cada mano agarra con su grip y se queda con lo agarrado
-    /// mientras lo aprieta; al soltar, la velocidad de la mano decide: rapida = lo arroja, casi quieta = lo deja flotando (si es
-    /// fijable), si no cae. La mano del rayo es la ultima que apreto grip o gatillo (por defecto la principal). Las herramientas
+    /// mientras lo aprieta; al soltar, la velocidad de la mano decide: rapida = lo arroja, si no cae (dejarlo flotando es a
+    /// proposito: mantener el boton de soltar, ver HandleReleasePress). La mano del rayo es la ultima que apreto grip o gatillo (por defecto la principal). Las herramientas
     /// y estampas van a la mano que las agarro (esa pasa a ser la principal); lo demas, a la mano que agarro (o a la otra si esa
     /// ya lleva la herramienta). En PC nada de esto corre.
     /// </summary>
@@ -14,12 +14,10 @@ namespace SpellSimulator.Player
     {
         // Valores fijos (no serializados): el prefab ya guarda los viejos y los pisaria.
         private const float VrThrowMinSpeed = 1f;
-        private const float VrPinMaxSpeed = 0.2f;
         private const float VrThrowScale = 1.3f;
         /// <summary>Un agarre mas corto que esto queda «pegado» a la mano: se suelta con otro apretón de grip.</summary>
         private const float VrTapSeconds = 0.35f;
         private float vrThrowMinSpeed => VrThrowMinSpeed;
-        private float vrPinMaxSpeed => VrPinMaxSpeed;
         private float vrThrowScale => VrThrowScale;
 
         private bool vrMainRight = true;
@@ -221,8 +219,8 @@ namespace SpellSimulator.Player
         private Vector3 VrHandAngularVelocity(bool right) => (right ? vrMotionR : vrMotionL).AngularVelocity();
 
         /// <summary>
-        /// Soltar el grip de la mano que lleva algo (mano secundaria): rapida = arroja con esa velocidad, casi quieta = lo deja
-        /// flotando (si se puede fijar), si no lo suelta y cae. Tambien suelta si el grip ya no esta apretado (se perdio el evento).
+        /// Soltar el grip de la mano que lleva algo (mano secundaria): rapida = arroja con esa velocidad, si no cae. Con el agarre
+        /// pegado, otro apreton es el boton de soltar (toque = cae, mantener = flota). Tambien suelta si el grip ya no esta apretado (se perdio el evento).
         /// </summary>
         private void HandleVrRelease()
         {
@@ -231,8 +229,10 @@ namespace SpellSimulator.Player
             bool down = secondaryRight ? inputReader.VrGripDownRight : inputReader.VrGripDownLeft;
             if (secondarySticky)
             {
-                // Agarre «pegado»: se suelta con otro apretón de grip (no el mismo que lo agarro).
-                if (!down || secondaryGrabFrame == Time.frameCount) return;
+                // Agarre «pegado»: otro apretón de grip (no el mismo que lo agarro) es el boton de soltar: un toque lo suelta y
+                // mantenerlo lo deja flotando (lo decide HandleReleasePress).
+                if (down && secondaryGrabFrame != Time.frameCount && releasePressAt < 0f) BeginReleasePress(true);
+                return;
             }
             else if (up && Time.unscaledTime - secondaryGrabTime < VrTapSeconds && AllowsSticky())
             {
@@ -246,18 +246,21 @@ namespace SpellSimulator.Player
                 if (!up && !lost) return;
             }
             secondarySticky = false;
+            VrDropWithHandVelocity();
+        }
 
-            // Velocidad del punto agarrado (mano + giro de muñeca), medida ANTES de soltar.
+        /// <summary>
+        /// Suelta lo de la mano secundaria con la velocidad del punto agarrado (mano + giro de muñeca): rapida = lo arroja, lenta =
+        /// cae. Ya no queda flotando por soltarlo con la mano quieta: eso es a proposito (mantener el boton de soltar o el gesto;
+        /// Tamara, 2026-12-07).
+        /// </summary>
+        private void VrDropWithHandVelocity()
+        {
             Rigidbody held = HeldSecondaryBody();
             Transform hand = VrController(secondaryRight);
             Vector3 offset = held != null && hand != null ? held.worldCenterOfMass - hand.position : Vector3.zero;
             Vector3 w = VrHandAngularVelocity(secondaryRight);
             Vector3 grab = Core.ThrowMath.GrabPointVelocity(VrHandVelocity(secondaryRight), w, offset);
-            if (Core.ThrowMath.Decide(grab.magnitude, vrThrowMinSpeed, vrPinMaxSpeed) == Core.ThrowMath.Outcome.Pin)
-            {
-                Release(LocalOwnerId, true);
-                return;
-            }
             // Rapida o no, sale con la velocidad que llevaba (nunca queda clavada en el aire).
             Vector3 launch = Core.ThrowMath.Launch(grab, vrThrowScale, held != null ? held.mass : 0f);
             if (body != null) launch += body.linearVelocity;

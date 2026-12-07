@@ -56,7 +56,7 @@ Issues abiertos: **KI-160** (Brushbuddy) y **KI-162** (portales) en [KNOWN_ISSUE
 | Baldosas que se iluminan | `WHA_Tile_A/B/C.fbx` | 188 / 188 / 380 | **Sí** (camino Nexo → laboratorio, `MapWhaTiles`) | Camino que se enciende al pisarlo (Glowstone Path) |
 | Varita de tinta | `WHA_InkWand.fbx` | 592 | No | Easter egg (pivot en el mango) |
 | Libro ilustrado | `WHA_SpellBook.fbx` | 552 | No | Easter egg, en una casa existente (no modelar casas nuevas) |
-| Espejo de pie | `WHA_MirrorFrame.fbx` (pivot en el eje, z=1,12) + `WHA_MirrorStand.fbx` | 784 + 556 | No | Reflejo con cámara a RenderTexture (pendiente) |
+| Espejo de pie | `WHA_MirrorFrame.fbx` (pivot en el eje, z=1,12) + `WHA_MirrorStand.fbx` | 784 + 556 | Código listo (`WhaMirror`), sin colocar | Decorado con reflejo real (§2b) |
 | Windowway | `WHA_Windowway.fbx`, `WHA_WindowwayView.fbx` | 2320 + 38 | **No, descartado** | Reemplazado por el portal generado en C# (§3). Se pueden borrar (KI-162) |
 
 **Listos para colocar (revisado 2026-12-07, PC2).** Re-exportados con el script; medidas reimportando los FBX en Blender
@@ -160,6 +160,17 @@ Los de la versión original están en `render/antes/`.
 
 Es solo local: no se sincroniza en red.
 
+## 2b. Espejo de pie con reflejo (W4, KI-181)
+
+Decidido con Tamara (2026-12-07): **reflejo real con ahorro en Quest**, **solo decorado** (no se agarra ni se rompe), en la **planta baja de la torre, junto a la puerta y mirando a quien entra** (lo armó Tamara a partir de «cuarto de la torre»).
+
+- **Armado:** `Editor/Map/WhaMirror.Place(nombre, padre, Stylized.mat, posición, yaw)`. Pie y marco se hornean como los demás props WHA (StylizedLit + contorno); el marco va en su eje a 1,12 m, inclinado 5° hacia atrás como en el render. La luna pintada del FBX se reemplaza por un óvalo ("Luna") con el material `Materials/MirrorSurface.mat` (shader `Resources/MirrorSurface.shader`); los brillos pintados quedan por delante. Caja de colisión 0,84 × 1,86 × 0,28 m. La luna mira a +Z local.
+- **Reflejo:** `World/PlanarMirror` (cuentas en `MirrorMath`, tests `MirrorMathTests`). Una cámara por ojo en VR (una en PC) dibuja a una RenderTexture con la vista reflejada y un plano de recorte oblicuo; la luna la lee en coordenadas de pantalla. Se ve el avatar local (capa LocalAvatar); no los brazos de primera persona ni la UI.
+- **Ahorro:** solo dibuja si el jugador está adelante, a menos de 4 m y la luna entra en la vista (si no, queda el celeste pintado, con fundido de 0,25 s). Resolución: 50 % de la pantalla en PC, 35 % del ojo en VR (tope 1024 px). En VR sin sombras, sin contorno por pantalla (cámara tipo Reflection) y lejanía 18 m.
+- **Smoke:** `CheckMirror` en `HarnessPlaySmoke` (dibuja de frente, se apaga de espaldas).
+- **Lugar:** `WhaMirror.PlaceInTower` desde `TowerProps.Build`: 292°, a 3,9 m del eje, exento y mirando al pasillo de entrada; no tapa el atril ni el cartel de la entrada (324°) y queda a 1,6 m del contrapeso de la puerta. **Necesita Build.** Capturas: `Capturas/espejo_torre_entrada.png` (desde la puerta) y `espejo_torre_frente.png`.
+- **Falta:** medir el costo en Quest (KI-181).
+
 ## 3. Portales con anillos (Windowway, KI-162)
 
 ### Mecánica (aprobada por Tamara)
@@ -250,7 +261,7 @@ Constantes: `DialHole 1.02`, `DialBand 0.14` (0,12 compacto), `RingColors`, `Sta
 ## 4. Siguientes pasos sugeridos (fuera de los portales)
 - Integrar al mapa la linterna (como faroles), las baldosas (camino que se ilumina) y la pluma de Coco, coordinando con la fase A2 del [plan de arte](ARTE_REWORK_PLAN.md), que trae el pipeline de FBX (`PropCatalog`, contorno).
 - Colocar la varita y el libro como easter eggs dentro de una casa existente.
-- Hacer el espejo con reflejo (RenderTexture) cuando esté el «ver el otro lado» de los portales.
+- ~~Hacer el espejo con reflejo~~: hecho (§2b). `PlanarMirror` puede servir de base para el «ver el otro lado» de los portales.
 
 ## Cómo trabajar acá (lo que costó aprender)
 - **Regenerar el mapa** después de tocar `MapStructures`: `MapBuilder.BuildFromMenu` en batch (`-batchmode -nographics -executeMethod SpellSimulator.EditorTools.Map.MapBuilder.BuildFromMenu -quit`). Commitear `Pradera.unity` y `Art/Generated/` junto con el código.

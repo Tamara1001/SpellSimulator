@@ -35,7 +35,7 @@ namespace SpellSimulator.Tests
             StringAssert.DoesNotContain("F:", box);
             StringAssert.DoesNotContain("Tab:", box);
             StringAssert.Contains("Rueda: distancia", box);
-            StringAssert.Contains("E: dejar flotando", box);
+            StringAssert.Contains("E: soltar (mantener: flotar)", box);
             StringAssert.Contains("Q: arrojar", box);
 
             string notebook = HudText.SecondaryHints(true, true, true, true);

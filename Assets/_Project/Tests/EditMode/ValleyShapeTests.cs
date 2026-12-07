@@ -40,6 +40,25 @@ namespace SpellSimulator.Tests
         }
 
         [Test]
+        public void WaterfallFallsIntoWater_PoolAtTheFoot()
+        {
+            var foot = ValleyShape.FallFoot;
+            Assert.Less(ValleyShape.Height(foot.x, foot.y), ValleyShape.WaterLevel - 0.5f, "Al pie de la cascada hay un pozo con agua.");
+            // Entre el pozo y el arroyo de antes no queda la meseta seca.
+            for (int i = 0; i <= 10; i++)
+            {
+                Vector2 p = Vector2.Lerp(ValleyShape.FallFoot, ValleyShape.WaterfallBase, i / 10f);
+                Assert.Less(ValleyShape.Height(p.x, p.y), ValleyShape.WaterLevel, $"cauce seco en {p}");
+            }
+            // La cinta baja sobre la montaña y termina bajo la superficie.
+            Assert.AreEqual(5f + ValleyShape.FallLift, ValleyShape.WaterfallRibbonY(0.5f, 5f), 1e-4f);
+            Assert.AreEqual(ValleyShape.WaterLevel - ValleyShape.FallSink, ValleyShape.WaterfallRibbonY(1f, ValleyShape.WaterLevel), 1e-4f);
+            // Arriba la montaña no se cava.
+            var top = ValleyShape.WaterfallTop;
+            Assert.Greater(ValleyShape.Height(top.x, top.y), 15f);
+        }
+
+        [Test]
         public void MountainsCloseTheValley()
         {
             for (int a = 0; a < 360; a += 20)

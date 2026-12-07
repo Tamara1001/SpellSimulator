@@ -50,15 +50,22 @@ namespace SpellSimulator.Player
         private float openAt;
         private bool autoShown;
         private bool builtForHands;
+        /// <summary>El cartel de manos se abre solo la primera vez que se pasa a manos (KI-172: los gestos no se entendian).</summary>
+        private bool handsShown;
 
         private const string HandsText =
-            "<b>Pellizco</b> (índice y pulgar): usar, apretar botones; sobre un objeto, agarrarlo\n" +
-            "<b>Puño</b>: agarrar (cerrar rápido = queda pegado). Abrir moviendo = lanzar\n" +
-            "<b>Pellizco con el dedo mayor y arrastrar</b>: izquierda = caminar; derecha = girar (lados),\n" +
-            "     saltar (arriba), agacharse (abajo)\n" +
-            "<b>Palma izquierda hacia la cara</b>: barra de objetos y botones · + pellizco = menú\n" +
-            "<b>Tinta en el dedo</b>: mojá el índice en un tintero o frasco, o tocá una tinta en la muñeca,\n" +
-            "     y pintá apoyándolo en un lienzo. Las plumas se agarran para otros grosores";
+            "<b>Agarrar</b>: llevá la mano al objeto (se resalta) y cerrala. De lejos: apuntá con la mano y cerrala.\n" +
+            "     Abrir la mano = soltar; abrirla moviéndola = lanzar. Cerrar rápido = queda pegado\n" +
+            "<b>Pintar</b>: estirá el índice y apoyalo en el lienzo (tinta común siempre)\n" +
+            "<b>Usar</b> la herramienta y apretar botones: pellizco índice-pulgar con la mano derecha\n" +
+            "<b>Caminar</b>: mano izquierda, pellizco en el aire y arrastrá hacia donde querés ir\n" +
+            "<b>Teletransporte</b>: señalá con el índice izquierdo (sale un arco al piso) y tocá\n" +
+            "     el costado del dedo mayor con el pulgar\n" +
+            "<b>Girar</b>: mano derecha, pellizco con el dedo mayor y golpe al costado (arriba salta, abajo agacha)\n" +
+            "<b>Cambiar de herramienta</b>: mirá la palma izquierda (como un reloj) y tocá una celda con el\n" +
+            "     índice derecho; tocar la que tenés en la mano la guarda (mano libre para pintar). O cerrá la mano en el cinturón\n" +
+            "<b>Palma izquierda hacia la cara</b> + pellizco = menú\n" +
+            "<b>Tintas de clase</b>: mojá el índice en un tintero o frasco, o tocá una tinta en la muñeca";
 
         public void Init(PlayerInputReader reader)
         {
@@ -78,6 +85,12 @@ namespace SpellSimulator.Player
             {
                 autoShown = true;
                 if (!open) Show();
+            }
+            if (!handsShown && PlatformDetector.HandsActive && Camera.main != null)
+            {
+                handsShown = true;
+                autoShown = true;
+                Show();
             }
             if (input.VrControlsToggle)
             {

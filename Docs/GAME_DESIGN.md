@@ -97,7 +97,7 @@ descubre. El grimorio muestra cada glifo dibujándose solo, con su explicación.
 ## Mover objetos a gusto (M6)
 **E** agarra en la mano (herramientas, lienzos, estampas: quedan delante de la vista y las herramientas se ven sostenidas).
 **G** (mantener) es el modo "mover": sujeta lo apuntado a distancia como en Garry's Mod; la rueda lo acerca o aleja, **clic
-derecho + mouse** lo gira (la vista se congela), **Shift + rueda** lo inclina y **E** otra vez lo deja flotando donde está (**T** abre el grimorio). Sirve para
+derecho + mouse** lo gira (la vista se congela), **Shift + rueda** lo inclina y **E** otra vez lo suelta y mantenerla 0,4 s lo deja flotando donde está (**T** abre el grimorio). Sirve para
 juntar las mitades de un sello partido o apilar cajas con precisión. **X** hace zoom para ver de cerca; Para sellos chicos o enormes se
 agarra otro **pincel** (el grosor ya no se elige con teclas ni con la rueda: ver «Pinceles» abajo).
 
@@ -122,7 +122,7 @@ con cada generación** (un fuego básico quema unos 200 m² y se apaga solo; uno
 (Backspace o el menú del grimorio) lo devuelve todo.
 
 ## Lienzos y dibujo cómodo (M6)
-Un lienzo que se suelta (E) **cae con física** y se acuesta solo con la cara hacia arriba (una mesa lo recibe). Con **G**
+Un lienzo que se suelta (toque de E) **cae con física** y se acuesta solo con la cara hacia arriba (una mesa lo recibe). Manteniendo **E** 0,4 s (o con el clic de la rueda)
 queda **flotando** en el aire con un vaivén suave. Con **Q** se arroja. **F** da vuelta la hoja: el hechizo sale por la **cara con tinta** (la que miraba al jugador cuando
 empezó a dibujar), así que girarla cambia hacia dónde apunta. **V** fija el lienzo delante de la cámara y el mouse pasa
 a ser un puntero (se congela la vista; V o E para volver). Hay cuadernos (S), lienzos grandes con marco, pergaminos
@@ -180,8 +180,8 @@ pluma, disparo, sentido). **Ala derecha**: el campo y el entorno, sin páginas �
 (hasta 4), «+ Viento», «+ Fuego», «Borrar elegido», «Borrar todo», «Reiniciar entorno»; Objeto elegido (lado, distancia, giro,
 altura, inclinación; las cajas solo lado, distancia y giro), Atajo y papel, Viento y cajas (dirección, velocidad, masa) y
 Fuego (semilla, merma, generaciones); un aro luminoso marca el elegido. Perillas, deslizadores y selectores se manejan con clic/gatillo (y arrastre; rueda:
-un paso; doble clic: valor inicial). En VR, perillas y selectores se agarran (Gatillo o Agarre) y se mueve la mano: arriba/derecha
-sube, abajo/izquierda baja (0,28 m recorren todo el rango); el Stick derecho ajusta fino apuntando o agarrando. Apuntar cualquier pieza muestra su ayuda arriba del panel. Las **lentes de tinta**
+un paso; doble clic: valor inicial). En VR, perillas y selectores se agarran (Gatillo o Agarre) y se giran con la muñeca, como una perilla real: la pieza
+gira hacia el mismo lado que la mano (unos 150° de muñeca recorren todo el rango, KI-175); el Stick derecho ajusta fino apuntando o agarrando. Apuntar cualquier pieza muestra su ayuda arriba del panel. Las **lentes de tinta**
 (soporte en la repisa, E / grip) muestran los datos: etiquetas en el mundo y, de cerca y mirándolos, el resultado del
 último lanzamiento (válido, elemento, calidad, estado previsto), la lectura del atril y las mediciones. Cada cambio queda
 en un **registro CSV** de la sesión. El reinicio del mundo borra lo materializado. Solo en modo Libre.
@@ -229,12 +229,12 @@ Esquema (ADR-032/033). Se repasa en el grimorio (Tab → Controles).
 | | Usar / deshacer | Clic izquierdo / clic derecho | Gatillo / X (control izquierdo) |
 | | Cambiar el tamaño de la goma | Rueda del mouse (sin nada agarrado) | Stick derecho arriba (recorre los tamaños) |
 | | Recargar tinta / cambiar la tinta activa (cinturón) / arrojar | R / V / Q | Mojar la punta en un tintero fijo, o en un frasco del cinturón (Agarre en la cadera derecha: un frasco por clase con cartuchos; gasta un uso), o tocar la tinta en la muñeca / tocar la tinta en la muñeca o tomar su frasco / B mantenido 0,6 s |
-| **Mano secundaria** (lo agarrado con E se arrastra) | Agarrar / dejar en el aire | E / E otra vez | Grip de cualquier mano: mantenerlo, o un toque corto lo deja «pegado» (otro apretón lo suelta) / soltarlo casi quieto (< 0,8 m/s) |
+| **Mano secundaria** (lo agarrado con E se arrastra) | Agarrar / soltar / dejar flotando | E / E otra vez (toque: cae) / mantener E 0,4 s (el anillo se llena) o clic de la rueda | Grip de cualquier mano: mantenerlo, o un toque corto lo deja «pegado» / abrir el grip (cae; rápido lo arroja), o con el agarre pegado un toque de grip / con el agarre pegado, mantener el grip 0,4 s (o el gesto de soltar un ave, con las manos) |
 | | Acercar o alejar (cuaderno: pasar de página) | Rueda | — (cuaderno: golpe del stick derecho a los costados) |
 | | Rotar / inclinar (mas sensible) | Clic derecho + mouse / Shift + rueda | Girar la mano |
 | | Dar vuelta la hoja (sale de la vista completa) / lienzo a pantalla | F / Tab | — / — |
 | | Menú principal (interfaz de PC en un panel flotante; rayo + gatillo) | Esc / grimorio | Click del stick derecho |
-| | Arrojar (ya no hay «soltar») | Q | Soltar el grip con la mano en movimiento (≥ 2 m/s) |
+| | Arrojar | Q | Soltar el grip con la mano en movimiento (≥ 2 m/s) |
 | Moverse (VR) | Girar la vista | Mouse | Stick derecho a los costados: giro a saltos de 45° (por defecto) o suave (grimorio → Opciones → Giro) |
 | Menú | Grimorio en la mano (T: si quedó lejos, vuelve a tu vista) y menú | T / Esc | Y (toque) o botón de menú izquierdo: se abre flotando delante. O Agarre en la cadera izquierda: se abre en la mano; soltado lejos queda flotando, junto a la cintura se cierra |
 | | Fijar el grimorio a la vista (pantalla completa) | B (o Esc) | B (toque, con el grimorio abierto) |
@@ -244,7 +244,7 @@ Esquema (ADR-032/033). Se repasa en el grimorio (Tab → Controles).
 | Portales | Girar un anillo | Apuntarlo + rueda (un símbolo por muesca), clic (avanza uno) o clic sostenido y arrastrar | Agarre sobre el anillo y arrastrar la mano alrededor del centro, como una calesita (el stick derecho ayuda) |
 
 **Nombres en VR:** *Agarre* (botón del dedo medio, antes «grip»), *Gatillo* (índice), A/B/X/Y y *Stick*. La HUD y los carteles muestran los controles del dispositivo en uso (PC, VR o gamepad, `ControlScheme`) y, al girar la palma hacia la cara (como mirar el reloj) y sostenerlo, una tarjeta chica de pergamino con lo disponible en ese momento (`VrHandHelp`, solo mano derecha). En la muñeca izquierda ese gesto muestra la **barra de objetos** con el estilo de la de PC, las tintas con cartuchos, el grimorio y una leyenda corta (`VrWristHotbar`). En VR la barra de la HUD no se muestra: el inventario vive en el cuerpo, en el **cinturón** (`VrInventoryBelt`: 3 ranuras adelante con la miniatura de su objeto, frascos de tinta en la cadera derecha y el grimorio en la izquierda; sigue al cuerpo, no al cabeceo; resalta y vibra al acercar la mano; con el cinturón del mundo equipado, las ranuras son de cuero).
-En VR se ven siempre los dos rayos; interactúa el de la última mano que apretó grip o gatillo. La cabeza queda a una altura de personaje fija (~1,65 m de ojos; agachado ~1,05 m), sentado o parado: el movimiento vertical real casi no cuenta y agacharse es solo el botón. En la terraza del tutorial, la viga y el muro bajo tienen un hueco en el medio que da por hecho agacharse/saltar. Se ven los brazos y las manos. Las hojas y cuadernos se llevan en la mano como una tabla de dibujo (la mano en el borde de abajo, la cara hacia la cabeza) para dibujar en el aire con la pluma en la otra mano; lo pegado a la mano no empuja nada. Los lienzos grandes de atril, las cajas, las rocas y el grimorio se sostienen a distancia. Al sostener un objeto cercano, cada dedo se cierra según el contacto con el objeto. Si el objeto se mueve a distancia, la mano adopta una pose de agarre. Al soltar, los dedos vuelven a abrirse cuando se libera el agarre.
+En VR se ven siempre los dos rayos; interactúa el de la última mano que apretó grip o gatillo. La cabeza queda a una altura de personaje fija (~1,65 m de ojos; agachado ~1,05 m), sentado o parado: el movimiento vertical real casi no cuenta y agacharse es solo el botón. En la terraza del tutorial, la viga y el muro bajo tienen un hueco en el medio que da por hecho agacharse/saltar. Se ven los brazos y las manos. Las hojas y cuadernos se llevan en la mano como una tabla de dibujo (la mano en el borde de abajo, la cara hacia la cabeza) para dibujar en el aire con la pluma en la otra mano; lo pegado a la mano no empuja nada. Los lienzos grandes de atril, las cajas, las rocas y el grimorio se sostienen a distancia. Lo que se deja flotando queda quieto en el aire, con un anillo de luz tenue debajo y motas doradas que suben, hasta que se lo vuelve a agarrar o se reinicia el mundo. Al sostener un objeto cercano, cada dedo se cierra según el contacto con el objeto. Si el objeto se mueve a distancia, la mano adopta una pose de agarre. Al soltar, los dedos vuelven a abrirse cuando se libera el agarre.
 | | Mapa de la torre a pantalla completa (apuntándolo, como cualquier superficie) / cerrarlo; con el cursor se tocan sus marcadores | Tab / Tab, V o Esc | — (en VR se lee apuntando con el rayo) |
 
 En VR el rayo sale de la última mano que apretó grip o gatillo. Se ven los brazos y las manos. Al sostener un objeto cercano, cada dedo se cierra según el contacto con el objeto. Si el objeto se mueve a distancia, la mano adopta una pose de agarre. Al soltar, los dedos vuelven a abrirse cuando se libera el grip.

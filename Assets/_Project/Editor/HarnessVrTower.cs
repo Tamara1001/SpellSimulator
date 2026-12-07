@@ -1,0 +1,87 @@
+using System.Collections;
+using UnityEngine;
+using SpellSimulator.Player;
+using SpellSimulator.World;
+using SpellSimulator.World.Map;
+using SpellSimulator.EditorTools.Map;
+
+namespace SpellSimulator.EditorTools
+{
+    /// <summary>
+    /// Chequeo del smoke (KI-168 y KI-171): entra al tutorial de la torre con el rig de VR SIMULADO (sin visor; la cabeza es una pose
+    /// fija a 1,62 m y corrida del centro). Espera en el nexo como en el menu, empieza el tutorial y comprueba: los ojos quedan a la
+    /// altura del personaje sobre el piso de la terraza (no enterrados), el cuerpo sigue en el balcon y ningun nivel se da por pasado;
+    /// agacharse de verdad baja la vista entera (la altura se fijo una vez); y caminar por el balcon no lo tira de la torre.
+    /// Va AL FINAL del smoke: deja al jugador en modo VR hasta salir de Play.
+    /// </summary>
+    public static class HarnessVrTower
+    {
+        private const float HeadY = 1.62f, Crouch = 0.5f, WalkSpeed = 2.6f, WalkSeconds = 3f;
+        /// <summary>Cuanto esta la cabeza corrida del centro del area de juego (m), hacia la torre: con el codigo viejo la capsula quedaba 1,4 m afuera, sobre el parapeto.</summary>
+        private const float RoomOffset = 1.4f;
+
+        public static IEnumerator Run(System.Action<bool, string> check)
+        {
+            var spawn = Object.FindFirstObjectByType<PlayerSpawn>();
+            var tutorial = TowerTutorial.Instance;
+            if (spawn == null || tutorial == null) { check(false, "VR torre: falta PlayerSpawn o TowerTutorial"); yield break; }
+            var move = spawn.GetComponent<PlayerMovement>();
+            var body = spawn.GetComponent<Rigidbody>();
+            if (!PlatformDetector.SimulateVrForHarness()) { check(false, "VR torre: no se pudo simular el rig de VR"); yield break; }
+            yield return null;
+            Camera head = Camera.main;
+            if (head == null || move == null) { check(false, "VR torre: sin camara del visor o sin PlayerMovement"); yield break; }
+            // Sin visor el TrackedPoseDriver no escribe, pero se apaga igual: la cabeza es la pose falsa.
+            foreach (var b in head.GetComponents<Behaviour>()) if (b != null && b.GetType().Name == "TrackedPoseDriver") b.enabled = false;
+            Transform headT = head.transform;
+            Vector3 terrace = SpawnRules.Terrace, tower = tutorial.transform.position;
+            Vector3 inward = new Vector3(tower.x - terrace.x, 0f, tower.z - terrace.z).normalized;
+            // Pose local de la cabeza dentro del rig, que al aparecer gira con el rumbo de la terraza.
+            Vector3 roomOffset = Quaternion.Inverse(Quaternion.Euler(0f, SpawnRules.TerraceYaw, 0f)) * inward * RoomOffset;
+            headT.localPosition = new Vector3(roomOffset.x, HeadY, roomOffset.z);
+
+            // Menu de VR: el cuerpo espera en el nexo; despues se empieza el tutorial.
+            spawn.HoldAtNexus();
+            for (int i = 0; i < 5; i++) yield return null;
+            spawn.Begin(false);
+            for (float end = Time.realtimeSinceStartup + 1.5f; Time.realtimeSinceStartup < end;) yield return null;
+
+            float floor = terrace.y - SpawnRules.BodyLift;
+            float eyes = headT.position.y - floor;
+            float feet = body.position.y - move.FeetOffset - floor;
+            float radius = new Vector2(body.position.x - tower.x, body.position.z - tower.z).magnitude;
+            float headErr = new Vector2(headT.position.x - terrace.x, headT.position.z - terrace.z).magnitude;
+            check(Mathf.Abs(eyes - VrHeadHeight.StandEye) < 0.12f && Mathf.Abs(feet) < 0.15f && Mathf.Abs(radius - SpawnRules.TerraceOffset.magnitude) < 0.2f && headErr < 0.15f && tutorial.IsActive && tutorial.Passed == 0,
+                $"VR torre (KI-168): al empezar los ojos quedan a {eyes:F2} m del piso de la terraza (pies a {feet:F2} m, cabeza a {headErr * 100f:F0} cm del punto, r {radius:F2} m, niveles {tutorial.Passed})");
+
+            // KI-171: agacharse de verdad 50 cm baja la vista 50 cm (la referencia se fijo al empezar).
+            headT.localPosition = new Vector3(roomOffset.x, HeadY - Crouch, roomOffset.z);
+            yield return null;
+            yield return null;
+            float crouched = headT.position.y - floor;
+            headT.localPosition = new Vector3(roomOffset.x, HeadY, roomOffset.z);
+            yield return null;
+            yield return null;
+            float back = headT.position.y - floor;
+            check(Mathf.Abs((eyes - crouched) - Crouch) < 0.05f && Mathf.Abs(back - eyes) < 0.05f,
+                $"VR altura (KI-171): agacharse {Crouch * 100f:F0} cm de verdad baja la vista {(eyes - crouched) * 100f:F0} cm y al pararse vuelve ({back:F2} m)");
+
+            // Caminar por el balcon en sentido horario (hacia donde se mira al aparecer) sin caer de la torre.
+            float lowest = float.PositiveInfinity;
+            for (float end = Time.realtimeSinceStartup + WalkSeconds; Time.realtimeSinceStartup < end;)
+            {
+                Vector3 r = body.position - tower;
+                r.y = 0f;
+                Vector3 tangent = Vector3.Cross(Vector3.up, r).normalized * -1f; // horario visto desde arriba
+                Vector3 v = tangent * WalkSpeed;
+                body.linearVelocity = new Vector3(v.x, body.linearVelocity.y, v.z);
+                lowest = Mathf.Min(lowest, body.position.y - move.FeetOffset - floor);
+                yield return null;
+            }
+            body.linearVelocity = Vector3.zero;
+            float endRadius = new Vector2(body.position.x - tower.x, body.position.z - tower.z).magnitude;
+            check(lowest > -0.3f && tutorial.Passed == 0 && endRadius < TowerBuilder.TerraceRadius,
+                $"VR torre (KI-168): caminar {WalkSeconds:F0} s por el balcon no tira al jugador (pies como mucho a {lowest:F2} m, r final {endRadius:F2} m, niveles {tutorial.Passed})");
+        }
+    }
+}

@@ -9,8 +9,9 @@ using SpellSimulator.World;
 namespace SpellSimulator.Player
 {
     /// <summary>
-    /// [VR manos] Pintar con el dedo: la punta del indice se carga mojandola en un tintero, en un frasco del cinturon o tocando una
-    /// tinta en la muñeca, y pinta al apoyarla en un lienzo (grosor de pincel; las plumas dan otros grosores). Mismas reglas de
+    /// [VR manos] Pintar con el dedo: el indice tiene siempre tinta comun y pinta al apoyarlo en un lienzo (KI-177: antes empezaba
+    /// vacio y habia que mojarlo sin que nada lo dijera). Las tintas de clase se cargan mojandolo en un tintero, en un frasco del
+    /// cinturon o tocando una tinta en la muñeca; al gastarse vuelve a la comun. Grosor de pincel; las plumas dan otros grosores. Mismas reglas de
     /// contacto que la pluma (<see cref="TipContactMath"/>); el hechizo se lanza por <see cref="SpellCaster"/> como siempre.
     /// </summary>
     public class VrFingerInk : MonoBehaviour
@@ -24,8 +25,8 @@ namespace SpellSimulator.Player
 
         private sealed class Finger
         {
-            public InkReservoir Ink = new InkReservoir(Capacity, 0f);
-            public InkKind Kind;
+            public InkReservoir Ink = new InkReservoir(Capacity, Capacity);
+            public InkKind Kind = InkKind.Normal;
             public readonly PenTool Pen = new PenTool(Stabilizer, FingerWidth);
             public DrawingCanvas Canvas;
             public Vector2 LastUv;
@@ -47,12 +48,20 @@ namespace SpellSimulator.Player
             hands = source;
         }
 
+        /// <summary>True si el dedo lleva una tinta de clase (la comun no se marca en la yema).</summary>
         public bool TryGetInk(bool right, out InkKind kind, out float fraction)
         {
             Finger finger = fingers[right ? 1 : 0];
             kind = finger.Kind;
             fraction = finger.Ink.Fraction;
-            return !finger.Ink.IsEmpty;
+            return !finger.Ink.IsEmpty && finger.Kind != InkKind.Normal;
+        }
+
+        /// <summary>Vuelve a la tinta comun, llena.</summary>
+        private static void Plain(Finger finger)
+        {
+            finger.Kind = InkKind.Normal;
+            finger.Ink = new InkReservoir(Capacity, Capacity);
         }
 
         /// <summary>Llena el dedo con tinta de esa clase.</summary>
@@ -69,7 +78,7 @@ namespace SpellSimulator.Player
             for (int i = 0; i < 2; i++)
             {
                 End(fingers[i]);
-                fingers[i].Ink = new InkReservoir(Capacity, 0f);
+                Plain(fingers[i]);
             }
         }
 
@@ -112,26 +121,37 @@ namespace SpellSimulator.Player
         {
             Finger finger = fingers[right ? 1 : 0];
             // Pellizcando se agarra el frasco; y con el dedo casi lleno no se gasta otro uso.
+            bool plain = finger.Kind == InkKind.Normal;
             if (!hand.Gesture.IndexPinch && Vector3.Distance(hand.Sample.ThumbTip, hand.Sample.IndexTip) > 0.05f
-                && finger.Ink.Fraction < 0.9f && interactor.VrBeltDipFinger(right, hand.IndexTip, out InkKind kind))
+                && (plain || finger.Ink.Fraction < 0.9f) && interactor.VrBeltDipFinger(right, hand.IndexTip, out InkKind kind))
             {
                 Load(right, kind);
                 return;
             }
-            if (finger.Ink.Missing <= 1f) return;
+            if (finger.Ink.Missing <= 1f && !plain) return;
             int count = Physics.OverlapSphereNonAlloc(hand.IndexTip, DipRadius, hits, ~0, QueryTriggerInteraction.Collide);
             for (int i = 0; i < count; i++)
             {
                 var well = hits[i].GetComponentInParent<Inkwell>();
                 if (well == null) continue;
+                if (plain && well.Kind == InkKind.Normal) break;
+                // La comun se descarta al mojar en una tinta de clase.
+                if (plain) finger.Ink = new InkReservoir(Capacity, 0f);
                 if (well.Refill(finger.Ink) > 0f) finger.Kind = well.Kind;
+                else if (plain) Plain(finger);
                 break;
             }
         }
 
         private void Paint(Finger finger, VrHandInput.Hand hand)
         {
-            if (finger.Ink.IsEmpty) { End(finger); return; }
+            if (finger.Ink.IsEmpty)
+            {
+                // Gastada la tinta de clase (o la comun), vuelve a la comun sin cortar el gesto.
+                End(finger);
+                Plain(finger);
+                return;
+            }
             Vector3 tip = hand.IndexTip;
             Vector3 back = hands.Rig.TransformPoint(hand.Sample.Wrist);
             int n = Physics.OverlapSphereNonAlloc(tip, ProbeRadius, hits, ~0, QueryTriggerInteraction.Collide);
@@ -176,6 +196,7 @@ namespace SpellSimulator.Player
             if (!finger.Ink.TryConsume(InkMath.FreeStrokeCost(meters, best.WorldSize, BrushRules.InkPerMeter(FingerWidth), finger.Kind)))
             {
                 End(finger);
+                if (finger.Kind == InkKind.Normal) Plain(finger);
                 return;
             }
             finger.Pen.MinSpeed = ContactSpeed;

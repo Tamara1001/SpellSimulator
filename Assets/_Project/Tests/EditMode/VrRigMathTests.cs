@@ -52,5 +52,16 @@ namespace SpellSimulator.Tests
             Vector3 newHead = head + (placed - body); // la cabeza se mueve igual que el cuerpo
             Assert.AreEqual(0f, VrRigMath.HeadError(target, newHead), 1e-5f);
         }
+
+        [Test]
+        public void RigShiftToHead_CentersTheHeadWithoutMovingTheBody()
+        {
+            // KI-168: cabeza a 1,4 m del centro del area de juego en el balcon: se corre el rig, el cuerpo queda en el punto.
+            var target = new Vector3(0f, 16.7f, 6.6f);
+            var head = new Vector3(0f, 18.4f, 5.2f);
+            Vector3 shift = VrRigMath.RigShiftToHead(target, head);
+            Assert.AreEqual(0f, shift.y, 1e-6f);
+            Assert.AreEqual(0f, VrRigMath.HeadError(target, head + shift), 1e-5f);
+        }
     }
 }

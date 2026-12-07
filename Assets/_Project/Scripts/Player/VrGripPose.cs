@@ -39,6 +39,33 @@ namespace SpellSimulator.Player
             return true;
         }
 
+        /// <summary>Hueso de un dedo: digit 0 = pulgar .. 4 = meñique; segment 0..2 falanges, 3 = yema.</summary>
+        internal Transform Joint(int digit, int segment) => joints[digit, segment];
+
+        internal const int DigitCount = 5;
+        internal const int SegmentCount = Segments;
+
+        /// <summary>
+        /// [Manos rastreadas] Apunta cada falange del modelo a la direccion de la real (<paramref name="target"/>: juntas en mundo,
+        /// mismo orden que <see cref="Joint"/>). Parte siempre de la pose abierta para no acumular giro.
+        /// </summary>
+        internal void Retarget(int digit, Vector3 j0, Vector3 j1, Vector3 j2, Vector3 j3)
+        {
+            for (int segment = 0; segment < Segments; segment++) joints[digit, segment].localRotation = open[digit, segment];
+            Aim(digit, 0, j1 - j0);
+            Aim(digit, 1, j2 - j1);
+            Aim(digit, 2, j3 - j2);
+            current[digit] = 0f;
+        }
+
+        private void Aim(int digit, int segment, Vector3 want)
+        {
+            Transform bone = joints[digit, segment];
+            Vector3 have = joints[digit, segment + 1].position - bone.position;
+            if (want.sqrMagnitude < 1e-8f || have.sqrMagnitude < 1e-8f) return;
+            bone.rotation = Quaternion.FromToRotation(have, want) * bone.rotation;
+        }
+
         internal void Capture(bool isClosed)
         {
             Quaternion[,] pose = isClosed ? closed : open;
