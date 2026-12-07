@@ -347,6 +347,10 @@ namespace SpellSimulator.EditorTools
             CheckWhaProps();
             string handsWhy = HarnessVrHands.Run();
             Check(handsWhy == null, "VR manos (fuente falsa): pellizco, puño, rastreo perdido, joystick virtual y menú" + (handsWhy != null ? " (" + handsWhy + ")" : ""));
+            // KI-176: hoja en la mano (pose de tabla) paseada por el cuerpo, la otra mano y una caja, y soltada contra el pecho.
+            string heldWhy = HarnessVrHeld.Run(out string heldReport);
+            Debug.Log("[PlaySmoke] agarre VR (KI-176): " + heldReport);
+            Check(heldWhy == null, "VR lienzo en la mano: cerca, sin empujar al jugador ni a lo que toca, sin salir disparado al soltar" + (heldWhy != null ? " (" + heldWhy + ")" : ""));
             // El registro del Laboratorio de la escena no escribe en persistentDataPath durante la prueba (los reinicios de abajo
             // agregarian filas): el bloque del Laboratorio usa uno propio redirigido a Logs/.
             var sceneLabLog = Object.FindFirstObjectByType<LabSessionLog>();

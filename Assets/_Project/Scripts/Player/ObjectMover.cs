@@ -163,8 +163,16 @@ namespace SpellSimulator.Player
         }
 
         /// <summary>True si lo que se agarra es grande o un objeto de escena especial (grimorio): en VR no va a la mano, se sostiene a distancia.</summary>
-        public static bool PrefersRemote(Rigidbody rb) =>
-            rb != null && (rb.GetComponentInParent<IRemoteGrabbable>() != null || BoundsRadius(rb) > 0.28f);
+        public static bool PrefersRemote(Rigidbody rb)
+        {
+            if (rb == null) return false;
+            // KI-176: hojas y cuadernos van a la mano (para dibujar en el aire); solo los lienzos grandes de atril siguen a distancia.
+            if (rb.TryGetComponent(out PhysicalCanvas _)) return BoundsRadius(rb) > VrHandCanvasMaxRadius;
+            return rb.GetComponentInParent<IRemoteGrabbable>() != null || BoundsRadius(rb) > 0.28f;
+        }
+
+        /// <summary>[VR] Radio (m) maximo de un lienzo que se lleva en la mano; los mayores (atriles, ~0,95 m) se sostienen a distancia.</summary>
+        public const float VrHandCanvasMaxRadius = 0.6f;
 
         /// <summary>Da vuelta lo que se arrastra media vuelta sobre su propio eje vertical (F).</summary>
         public void Flip()

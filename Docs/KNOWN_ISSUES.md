@@ -10,6 +10,9 @@ Al resolver uno, no lo borres: marcalo resuelto y explicá cómo.
 
 <!-- KI-167 a KI-175: prueba en Quest 3 del 2026-12-07 (Tamara), build ALPHA 1576005112263725. Asignados a PC2. -->
 
+### KI-176
+🔴 `arreglado 2026-12-07, falta probar en el visor` (PC2) — **En VR lo agarrado queda lejos, como en PC, y las cosas salen volando al acercarse o tocarlas** (Tamara: hay que poder agarrar un lienzo y dibujar en el aire). Causas medidas: (1) todo `PhysicalCanvas` es `IRemoteGrabbable`, así que `ObjectMover.PrefersRemote` mandaba **todas** las hojas al agarre a distancia (≥ 0,6 m sobre el rayo, cuerpo dinámico y sólido conducido a hasta 25 m/s): empujaba lo que encontraba; (2) lo pegado a la mano solo volvía trigger el collider de su raíz: los hijos (la losa de las piedras-lienzo) quedaban sólidos y cinemáticos, movidos a saltos por la mano, y empujaban con masa infinita al jugador y a lo que tocaban; (3) al soltar algo encimado a la cápsula del jugador, la depenetración lo disparaba. Arreglo: hojas y cuadernos (radio ≤ 0,6 m) van a la mano en pose de tabla (mano en el borde de abajo, cara hacia la cabeza; `HeldPoseMath`); los lienzos grandes de atril siguen a distancia (decisión de Tamara). `HeldBodySafety`: mientras se sostiene, todo collider del objeto es trigger y se ignora contra el jugador; al soltar sigue ignorado contra el cuerpo hasta separarse (tope 2 s). En PC no cambia nada. Chequeo `HarnessVrHeld` en el smoke (mide sin y con la protección).
+
 ### KI-175
 🟠 `abierto` (PC2) — **Las perillas del laboratorio son muy difíciles de usar en VR:** hay que mover la mano unos 2 metros para que giren. Revisar la relación movimiento/giro (probar girar con la muñeca).
 

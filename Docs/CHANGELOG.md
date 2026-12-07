@@ -5,6 +5,12 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-07 — VR (PC2): lienzo en la mano para dibujar en el aire, sin cosas que salen volando (KI-176)
+
+- En VR las hojas y cuadernos ya no se sostienen a distancia con física: van a la mano que los agarra, como una tabla de dibujo (mano en el borde de abajo, la cara que se estaba viendo hacia la cabeza). Los lienzos grandes de atril siguen a distancia. `ObjectMover.PrefersRemote`, `PlayerInteractor.PlaceSheetInHand`, `HeldPoseMath` (+ tests EditMode).
+- `HeldBodySafety`: lo pegado a la mano no choca con nada (todos sus colliders pasan a trigger, también los hijos) ni con el jugador; al soltarlo contra el cuerpo no sale disparado (ignora la cápsula hasta separarse, tope 2 s). En PC no cambia nada.
+- Harness: `HarnessVrHeld` en el smoke (escena de física aparte: hoja paseada por una caja, el cuerpo y la otra mano, y soltada contra el pecho; mide sin y con la protección).
+
 ## 2026-12-07 — FÍSICAS (PC2): masa de agua, medidor para Quest y prueba manual
 
 - **Masa de agua que flota (Plan W c), activada con el sí directo de Tamara.** Con agua y signos de esfera (la «Esfera de agua», `water_orb`), una bola de agua tiembla sobre el centro del sello y gotea. Con levitar o flotar aparece en el punto que se sostiene («esfera o levitar», decisión de Tamara). Al apagarse el hechizo cae y revienta en un charco. Archivos: `Output/Bodies/WaterOrb`, `WaterOrbMath` (+ tests) y `MagicField.HasWaterMass/WaterMassPoint`. Captura `Capturas/fisicas_agua_masa.png`. Falta medirla en Quest (es transparente).
