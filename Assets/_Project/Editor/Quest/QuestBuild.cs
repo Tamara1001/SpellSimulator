@@ -206,6 +206,8 @@ namespace SpellSimulator.EditorTools.Quest
                     if (msg.type == LogType.Error || msg.type == LogType.Exception)
                         sb.AppendLine("error: " + msg.content);
             File.WriteAllText(ResultPath, sb.ToString());
+            try { BuildSizeReport.Write(report, Path.Combine(ProjectRoot, "Logs", "build-size.txt")); }
+            catch (System.Exception e) { Debug.LogWarning("[QuestBuild] No se pudo escribir el desglose de peso: " + e.Message); }
             Debug.Log("[QuestBuild] " + sb);
             return ok;
         }

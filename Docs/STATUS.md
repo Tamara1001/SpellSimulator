@@ -5,6 +5,10 @@ tags: [doc, estado]
 
 > Una pagina para retomar rapido. Actualizar al cerrar cada hito; el detalle va en CHANGELOG y KNOWN_ISSUES.
 
+## ▶ Plan vigente 2026-12-07
+
+- **Leer [PLAN_2026-12-07](PLAN_2026-12-07.md):** resultado de la prueba manual de Tamara (portales OK; Brushbuddy, manos en PC, iluminación a pocos metros y peso de la build Quest 1700 MB por mejorar) y orden de trabajo. **Primer frente: optimizar la build** (KI-166), luego iluminación (KI-165), Brushbuddy (KI-160) y manos en PC (KI-163).
+
 ## ▶ Handoffs 2026-12-06 (rama `main`)
 
 - **Traspaso de la última tanda (agua, tutoriales, rama WIP):** [TRASPASO_2026-12-06](TRASPASO_2026-12-06.md).

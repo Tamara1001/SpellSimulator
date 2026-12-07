@@ -5,6 +5,14 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-07 — Prueba manual de Tamara y plan de tanda
+
+- Nuevo [PLAN_2026-12-07](PLAN_2026-12-07.md): portales OK; Brushbuddy, manos en PC, iluminación y peso de build por mejorar. Primer frente: optimizar la build Quest (1700 MB).
+- KI-165 (iluminación a pocos metros) y KI-166 (peso de la build) nuevos; KI-160, KI-162 y KI-163 actualizados. STATUS enlaza el plan.
+- Nuevo `Editor/Quest/BuildSizeReport.cs` (llamado desde `QuestBuild.Build`): escribe `Logs/build-size.txt` con archivos, tipos, carpetas y assets más pesados de cada build. Sin compilar todavía en un Editor (las API existen en 6000.3.14f1); su `.meta` lo genera Unity al abrir el proyecto y hay que commitearlo.
+- Nuevo [OPTIMIZACION_BUILD](OPTIMIZACION_BUILD.md): inventario estático (assets fuente ~150 MB, no explican los 1700 MB) y procedimiento para medir en la otra PC.
+- Entorno: clon nuevo en `C:\Tamara\Unity\SpellSimulator` (más `wha-spell-simulator` de referencia al lado); binarios LFS reconstruidos (KI-154); Blender 5.3 y Unity 6000.3.14f1 (+ Android) instalados.
+
 ## 2026-12-06 — Integración de ramas y WIP guardado
 
 - `main` integra `pc2` (Alejo), `codex/pc-simulacion-graficos` (bloom adaptativo, Damián) y las baldosas WHA/linternas de los puestos. Sin compilar/testear tras el merge (ver [[TRASPASO_2026-12-06]]).
