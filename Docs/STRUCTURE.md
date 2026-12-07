@@ -7,6 +7,7 @@ tags: [doc]
 SpellSimulator/
 ├── CLAUDE.md / AGENTS.md         # reglas para agentes
 ├── README.md                     # presentación del proyecto
+├── ArtSource/Avatars/           # .blend editable del avatar modular
 ├── Docs/                         # ← vault de Obsidian (esta documentación)
 │   └── Graph/                    #   notas generadas por Graphify (ignorado en git)
 ├── graphify-out/                 # grafo de código (ignorado en git)
@@ -31,6 +32,7 @@ SpellSimulator/
 │   │   ├── Scenes/               #   Pradera.unity (mapa del modo Libre, build index 0) y Escena.unity (laboratorio de pruebas)
 │   │   ├── Resources/VR/         #   FBX de brazos en primera persona con el clip VR_Grip_Reference
 │   │   ├── Audio/                #   Synth/ (generado por Tools/Audio/synth_audio.py), Kenney/{RPG,Impact,Interface} (CC0, con License.txt)
+│   │   ├── Art/Avatars/          # GenericAvatar.fbx, textura facial y materiales del avatar
 │   │   ├── Art/Generated/        #   mallas generadas por MapBuilder (terreno, pinos, rocas, torre, muebles); no editar a mano
 │   │   ├── Art/Models/WHA/       #   FBX de props de Witch Hat Atelier (baldosas, linterna de Coco + poste, pluma de Coco, varita de tinta, libro, marco y vista del Windowway, espejo y su soporte; el Brushbuddy riggeado va en Resources/WHA/); salen de Tools/Blender/wha_props.py
 │   │   ├── Scripts/              #   SpellSimulator.Runtime.asmdef

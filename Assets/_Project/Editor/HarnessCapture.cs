@@ -9,7 +9,7 @@ namespace SpellSimulator.EditorTools
     /// </summary>
     public static class HarnessCapture
     {
-        public static string Capture(string path, Vector3 position, Vector3 lookAt, int width = 960, int height = 540, float fov = 60f)
+        public static string Capture(string path, Vector3 position, Vector3 lookAt, int width = 960, int height = 540, float fov = 60f, int cullingMask = -1)
         {
             var go = new GameObject("HarnessCaptureCam");
             var rt = new RenderTexture(width, height, 24);
@@ -19,6 +19,7 @@ namespace SpellSimulator.EditorTools
                 go.transform.position = position;
                 go.transform.LookAt(lookAt);
                 cam.fieldOfView = fov;
+                cam.cullingMask = cullingMask;
                 cam.targetTexture = rt;
                 cam.Render();
 

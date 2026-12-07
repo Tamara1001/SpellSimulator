@@ -73,6 +73,8 @@ Dependencias (sin ciclos): `Core` ← `Parsing` ← `Compiler` → `Recognition`
 - `PlatformDetector.IsVR` / `IsLookCaptured` — único lugar con lógica de plataforma.
 - `PlayerInteractor.InitVr` monta `VrArmsRig` bajo el rig local de VR. La pareja de brazos usa la cabeza y los mandos para colocar hombros, codos y muñecas. La pose abierta y la cerrada vienen del clip `VR_Grip_Reference`. `VrGripPose` estima el primer contacto por dedo muestreando cada falange con esferas y vuelve a medir a 10 Hz mientras lleva el objeto. `VrGripShape` lee las medidas de los colliders aunque la herramienta los desactive. Las mallas no convexas o desactivadas usan su caja local. El flujo de agarre sigue en `PlayerInteractor` y `ObjectMover`.
 
+- `PlayerAvatar` monta el cuerpo local desde el prefab Player, lee la cámara activa y el estado físico de `PlayerMovement`. La capa `LocalAvatar` queda visible para las cámaras del mundo y excluida de las del propietario. `AvatarPoseMath` resuelve la orientación de cabeza y los apoyos de piernas. El flujo de poses y el contrato de personalización están en [Avatar modular](AVATAR_MODULAR.md).
+
 ## De la tinta al mundo (M3)
 
 1. **Orientación de cada signo**: la cabeza de pose del modelo (`angle`) se calibra al iniciar con las plantillas del

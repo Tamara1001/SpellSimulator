@@ -59,6 +59,17 @@ Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qu
 - Nuevo [OPTIMIZACION_BUILD](OPTIMIZACION_BUILD.md): inventario estático (assets fuente ~150 MB, no explican los 1700 MB) y procedimiento para medir en la otra PC.
 - Entorno: clon nuevo en `C:\Tamara\Unity\SpellSimulator` (más `wha-spell-simulator` de referencia al lado); binarios LFS reconstruidos (KI-154); Blender 5.3 y Unity 6000.3.14f1 (+ Android) instalados.
 
+## 2026-12-07 — Avatar local de cuerpo completo
+
+- `GenericAvatar.fbx` se monta en el prefab Player. La capa `LocalAvatar` permite ver el cuerpo desde Scene View en Play.
+- La pose del cuerpo combina respiración del torso, cabeza guiada por yaw y pitch de la cámara y apoyos alternados con IK de piernas. [Avatar modular](AVATAR_MODULAR.md) explica cómo ver el cuerpo y plantea la personalización futura.
+- Verificación en Unity 6 para Windows. EditMode 909/909 y Play Smoke PASS, con chequeos del cuerpo local y de la visibilidad de primera persona y Scene View. Pendiente la prueba con visor.
+
+## 2026-12-06 — Avatar base modular y rig ajustado
+
+- Se conservó la edición del modelo masculino y se corrigieron la simetría, los pesos de las mangas y los pivotes de codos y rodillas. La T-pose deja `Grip` en cero para ambas manos.
+- `HairMount` fija un origen compartido para los peinados. El modelo conserva `NewFace - Masculine`, su UV y el PNG pintado. [Avatar modular](AVATAR_MODULAR.md) documenta el flujo de edición y exportación.
+
 ## 2026-12-06 — Integración de ramas y WIP guardado
 
 - `main` integra `pc2` (Alejo), `codex/pc-simulacion-graficos` (bloom adaptativo, Damián) y las baldosas WHA/linternas de los puestos. Sin compilar/testear tras el merge (ver [[TRASPASO_2026-12-06]]).

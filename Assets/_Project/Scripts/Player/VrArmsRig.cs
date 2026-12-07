@@ -6,6 +6,7 @@ namespace SpellSimulator.Player
     /// <summary>Modelo local de brazos VR. Sigue la cabeza y los mandos sin participar en la física del agarre.</summary>
     public sealed class VrArmsRig : MonoBehaviour
     {
+        public const string FirstPersonLayer = "FirstPersonArms";
         internal const string ModelResource = "VR/FPS_Arms_VR";
         internal const string GripClip = "VR_Grip_Reference";
         private const float ShoulderDrop = 0.22f;
@@ -146,6 +147,12 @@ namespace SpellSimulator.Player
             if (skinMaterial != null) skin.sharedMaterial = skinMaterial;
             interactor = owner;
             head = camera;
+            int layer = LayerMask.NameToLayer(FirstPersonLayer);
+            if (layer >= 0)
+            {
+                skin.gameObject.layer = layer;
+                if (camera.TryGetComponent(out Camera view)) view.cullingMask |= 1 << layer;
+            }
             left = leftArm;
             right = rightArm;
             sway = camera.rotation;

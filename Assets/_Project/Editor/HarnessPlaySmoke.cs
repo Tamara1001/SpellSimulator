@@ -366,6 +366,22 @@ namespace SpellSimulator.EditorTools
             Check(spawnInk != null && spawnInk.Cartridges.TotalCartridges == 0, "el jugador aparece sin cartuchos de tinta");
             if (!PlatformDetector.IsVR) CheckPcVisuals();
 
+            var avatar = player.transform.Find(PlayerAvatar.VisualName);
+            var view = Camera.main;
+            int layer = LayerMask.NameToLayer(PlayerAvatar.VisualLayer);
+            Check(avatar != null && avatar.gameObject.activeInHierarchy && avatar.GetComponentInChildren<SkinnedMeshRenderer>() != null
+                  && layer >= 0 && view != null && (view.cullingMask & (1 << layer)) == 0,
+                "avatar local: cuerpo montado y separado de la camara FPS");
+            if (!PlatformDetector.IsVR)
+            {
+                var armsRig = player.GetComponentInChildren<VrArmsRig>();
+                var armsSkin = armsRig != null ? armsRig.GetComponentInChildren<SkinnedMeshRenderer>() : null;
+                int armsLayer = LayerMask.NameToLayer(VrArmsRig.FirstPersonLayer);
+                Check(armsSkin != null && armsLayer >= 0 && armsSkin.gameObject.layer == armsLayer && view != null
+                      && (view.cullingMask & (1 << armsLayer)) != 0 && (Tools.visibleLayers & (1 << armsLayer)) == 0,
+                    "avatar local: brazos detallados en FPS y excluidos de Scene View");
+            }
+
             // --- Inventario de dos manos
             var pen = Find("Pen");
             var eraser = Find("Eraser");
