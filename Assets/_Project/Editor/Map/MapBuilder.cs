@@ -737,12 +737,14 @@ namespace SpellSimulator.EditorTools.Map
                 if (go != null) Object.DestroyImmediate(go);
             }
 
-            // Papel de plantilla en el taller del bazar del Archivo.
+            // Papel de plantilla en el taller del bazar del Archivo: acostado en el piso junto a la mesa de herramientas (antes flotaba
+            // a 2 m, KI-180). Sigue kinematico hasta que se lo agarra.
             var paperTemplate = GameObject.Find("PaperCanvas");
-            if (paperTemplate != null && LabPositions.TryGetValue("PaperCanvas", out var lab))
+            if (paperTemplate != null)
             {
                 Vector3 p = WorkshopGround(WorkshopLayout.PaperCanvas);
-                paperTemplate.transform.SetPositionAndRotation(new Vector3(p.x, p.y + lab.y - 0.5f, p.z), Quaternion.Euler(0f, WorkshopLayout.YawDegrees, 0f));
+                paperTemplate.transform.SetPositionAndRotation(new Vector3(p.x, p.y + PaperTemplateLift, p.z),
+                    Quaternion.Euler(0f, WorkshopLayout.YawDegrees, 0f) * Quaternion.Euler(90f, 0f, 0f));
             }
 
             // Mesa de herramientas del taller del bazar, con lapiz, pincel, goma, trapo y tintero FIJO encima (kinematico: se
@@ -834,10 +836,12 @@ namespace SpellSimulator.EditorTools.Map
             Undo.RegisterCreatedObjectUndo(clone, name);
         }
 
+        /// <summary>Altura (m) del papel de plantilla sobre el piso del taller: apenas por encima para que no se hunda en el terreno.</summary>
+        private const float PaperTemplateLift = 0.03f;
+
         /// <summary>Posiciones originales en el laboratorio (para que regenerar no acumule desplazamientos).</summary>
         private static readonly System.Collections.Generic.Dictionary<string, Vector3> LabPositions = new System.Collections.Generic.Dictionary<string, Vector3>
         {
-            { "PaperCanvas", new Vector3(0f, 2.5f, 2f) },
             { "Pen", new Vector3(0.28f, 1.0f, -1.36f) },
             { "Brush", new Vector3(0.46f, 1.0f, -1.36f) },
             { "Eraser", new Vector3(-0.24f, 0.8f, -1.4f) },

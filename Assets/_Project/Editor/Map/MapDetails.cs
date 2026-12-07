@@ -642,25 +642,20 @@ namespace SpellSimulator.EditorTools.Map
         // ---------------------------------------------------------------- papeles
 
         /// <summary>
-        /// Papeles del mapa (copias del papel del laboratorio): fijo en la pared exterior de la torre mirando al campo
-        /// (emite por la cara con tinta), y agarrables chico y mediano en la mesa de lectura.
+        /// Papeles del mapa (copias del papel del laboratorio): el del escritorio queda fijo y hay agarrables chico y mediano en la
+        /// mesa de lectura. Borra el tablero viejo de la pared exterior de la torre (KI-180).
         /// </summary>
         public static void Papers(Vector3 towerOrigin, Material material, Transform map)
         {
             var template = GameObject.Find("PaperCanvas");
             if (template == null) return;
 
-            // Pared exterior, hacia el campo de practica (sureste).
-            const float angle = 324f;
-            Vector3 outward = new Vector3(Mathf.Cos(angle * Mathf.Deg2Rad), 0f, Mathf.Sin(angle * Mathf.Deg2Rad));
-            Vector3 boardAt = towerOrigin + outward * (TowerBuilder.OuterRadius + 0.06f) + Vector3.up * 1.9f;
-            var board = new LowPolyMesh();
-            board.Box(Matrix4x4.identity, new Vector3(1.5f, 1.5f, 0.08f), new Color(0.45f, 0.3f, 0.2f));
-            var boardMesh = MapBuilder.SaveMesh(board.Build("PaperBoard"));
-            MapBuilder.Place("PaperBoard", map, boardMesh, material, boardAt, Quaternion.LookRotation(-outward));
-            var wall = Paper(template, "WallPaper", boardAt + outward * 0.06f, Quaternion.LookRotation(-outward), 1.25f, kinematic: true);
-            SetEmission(wall, EmissionSide.InkSide);
-            MakeFixed(wall);
+            // El tablero con papel de la pared exterior (de los testeos viejos) se saco: no aportaba al recorrido (KI-180).
+            foreach (string retired in new[] { "WallPaper", "PaperBoard" })
+            {
+                var stale = GameObject.Find(retired);
+                if (stale != null) Object.DestroyImmediate(stale);
+            }
             var desk = GameObject.Find("DeskPaper");
             if (desk != null) MakeFixed(desk);
 
@@ -691,14 +686,6 @@ namespace SpellSimulator.EditorTools.Map
             if (grab != null) Object.DestroyImmediate(grab);
             var rb = paper.GetComponent<Rigidbody>();
             if (rb != null) rb.isKinematic = true;
-        }
-
-        private static void SetEmission(GameObject paper, EmissionSide side)
-        {
-            var canvas = paper.GetComponent<DrawingCanvas>();
-            var so = new SerializedObject(canvas);
-            so.FindProperty("emissionSide").enumValueIndex = (int)side;
-            so.ApplyModifiedProperties();
         }
 
         // ---------------------------------------------------------------- post-proceso

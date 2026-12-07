@@ -348,14 +348,21 @@ namespace SpellSimulator.EditorTools.Map
                 template.SetActive(false);
                 Object.DestroyImmediate(source);
 
-                Part(shop, PrimitiveType.Cube, "StampDais" + k, p.darkWood, floorStamps[k].daisPos, floorStamps[k].daisSize, null, true);
-                Transform slot = Anchor(shop, "StampDais" + k + "_Slot", new Vector3(floorStamps[k].daisPos.x, 0.121f, floorStamps[k].daisPos.z), Quaternion.identity);
+                // La peana se apoya en el terreno bajo SU huella (el piso del bazar tiene pendiente: a la altura del pivote del puesto
+                // quedaba enterrada, y el sello XL/XXL con ella; KI-185): arriba, 0,12 m sobre el punto mas alto; abajo, bajo el mas bajo.
+                (float low, float high) = GroundUnder(shop, floorStamps[k].daisPos, floorStamps[k].daisSize);
+                float daisTop = high + floorStamps[k].daisSize.y, daisBottom = low - 0.05f;
+                Vector3 daisPos = new Vector3(floorStamps[k].daisPos.x, (daisTop + daisBottom) * 0.5f, floorStamps[k].daisPos.z);
+                Vector3 daisSize = new Vector3(floorStamps[k].daisSize.x, daisTop - daisBottom, floorStamps[k].daisSize.z);
+                Part(shop, PrimitiveType.Cube, "StampDais" + k, p.darkWood, daisPos, daisSize, null, true);
+                Transform slot = Anchor(shop, "StampDais" + k + "_Slot", new Vector3(floorStamps[k].daisPos.x, daisTop + 0.001f, floorStamps[k].daisPos.z), Quaternion.identity);
                 var stockOwner = new GameObject("StampStock" + (3 + k));
                 stockOwner.transform.SetParent(shop, false);
                 var stock = stockOwner.AddComponent<DisplayStock>();
                 stock.Configure(template, new[] { slot });
                 EditorUtility.SetDirty(stock);
-                Plaque(shop, p, "StampPlaque" + (3 + k), floorStamps[k].plaquePos, floorStamps[k].label, 0.6f);
+                float plaqueGround = GroundUnder(shop, floorStamps[k].plaquePos, new Vector3(0.6f, 0f, 0.02f)).high;
+                Plaque(shop, p, "StampPlaque" + (3 + k), floorStamps[k].plaquePos + Vector3.up * plaqueGround, floorStamps[k].label, 0.6f);
             }
         }
 
@@ -514,6 +521,24 @@ namespace SpellSimulator.EditorTools.Map
             go.GetComponent<MeshRenderer>().sharedMaterial = material;
             if (!solid) { var c = go.GetComponent<Collider>(); if (c != null) Object.DestroyImmediate(c); }
             return go;
+        }
+
+        /// <summary>
+        /// Altura del terreno (minima y maxima, en y local de <paramref name="shop"/>) bajo una huella de <paramref name="size"/> (x, z)
+        /// centrada en <paramref name="local"/>: centro y cuatro esquinas.
+        /// </summary>
+        private static (float low, float high) GroundUnder(Transform shop, Vector3 local, Vector3 size)
+        {
+            float low = float.MaxValue, high = float.MinValue;
+            for (int i = 0; i < 5; i++)
+            {
+                float sx = i == 0 ? 0f : (i & 1) == 0 ? -0.5f : 0.5f, sz = i == 0 ? 0f : i < 3 ? -0.5f : 0.5f;
+                Vector3 w = shop.TransformPoint(new Vector3(local.x + sx * size.x, 0f, local.z + sz * size.z));
+                float y = MapBuilder.Ground(w.x, w.z).y - shop.position.y;
+                low = Mathf.Min(low, y);
+                high = Mathf.Max(high, y);
+            }
+            return (low, high);
         }
 
         private static Transform Anchor(Transform parent, string name, Vector3 local, Quaternion rotation)

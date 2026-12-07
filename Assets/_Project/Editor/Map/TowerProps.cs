@@ -63,7 +63,9 @@ namespace SpellSimulator.EditorTools.Map
             float floor = TowerBuilder.FloorHeight;
 
             // Herramientas sueltas de versiones anteriores (clones "Pen_933_0", "InkwellPortableNormal_983_5"...): se borran, quedaban en el piso.
-            var staleTool = new System.Text.RegularExpressions.Regex(@"^(Pen|Brush|Eraser|Rag|Inkwell|InkwellPortable\w+)_\d+_\d+$");
+            // Tools las vuelve a clonar enseguida en las mesas que siguen existiendo. Incluye lapiz, pincel plano y brocha: los de la mesa del
+            // entrenamiento viejo ("FlatBrush_83_20", "BigBrush_83_22") quedaron flotando entre la torre y el Archivo (KI-182).
+            var staleTool = new System.Text.RegularExpressions.Regex(@"^(Pen|Pencil|Brush|FlatBrush|BigBrush|Eraser|Rag|Inkwell|InkwellPortable\w+)_\d+_\d+$");
             foreach (var t in Object.FindObjectsByType<Transform>(FindObjectsInactive.Include, FindObjectsSortMode.None))
                 if (t != null && staleTool.IsMatch(t.name)) Object.DestroyImmediate(t.gameObject);
 

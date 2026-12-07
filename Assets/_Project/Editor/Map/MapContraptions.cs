@@ -49,21 +49,32 @@ namespace SpellSimulator.EditorTools.Map
             var stoneProfile = AssetDatabase.LoadAssetAtPath<MaterialProfile>("Assets/_Project/Data/Materials/Piedra.asset");
 
             // Al costado de la tienda de runas del Archivo: dos piedras de impacto (mediana y chica), una de metal y la placa de presion con su pesa.
-            Slab(template, material, caster, stoneProfile, RuneKind.Stone, "ImpactStone_M", origin + facing * new Vector3(-0.6f, 0.2f, 0f), 0.34f, 0.07f, false, SealTrigger.Mode.Impact, 3f);
-            Slab(template, material, caster, stoneProfile, RuneKind.Stone, "ImpactStone_S", origin + facing * new Vector3(0.15f, 0.2f, 0f), 0.2f, 0.06f, false, SealTrigger.Mode.Impact, 3f);
-            Slab(template, material, caster, stoneProfile, RuneKind.Metal, "ImpactMetal_M", origin + facing * new Vector3(-0.6f, 0.2f, -0.8f), 0.3f, 0.085f, false, SealTrigger.Mode.Impact, 3f);
-            Slab(template, material, caster, stoneProfile, RuneKind.Stone, "PressurePlate", origin + facing * new Vector3(0f, 0.1f, 2.2f), 0.9f, 0.1f, true, SealTrigger.Mode.Pressure, 1.5f);
+            Slab(template, material, caster, stoneProfile, RuneKind.Stone, "ImpactStone_M", OnGround(origin, facing, new Vector3(-0.6f, 0.2f, 0f)), 0.34f, 0.07f, false, SealTrigger.Mode.Impact, 3f);
+            Slab(template, material, caster, stoneProfile, RuneKind.Stone, "ImpactStone_S", OnGround(origin, facing, new Vector3(0.15f, 0.2f, 0f)), 0.2f, 0.06f, false, SealTrigger.Mode.Impact, 3f);
+            Slab(template, material, caster, stoneProfile, RuneKind.Metal, "ImpactMetal_M", OnGround(origin, facing, new Vector3(-0.6f, 0.2f, -0.8f)), 0.3f, 0.085f, false, SealTrigger.Mode.Impact, 3f);
+            Slab(template, material, caster, stoneProfile, RuneKind.Stone, "PressurePlate", OnGround(origin, facing, new Vector3(0f, 0.1f, 2.2f)), 0.9f, 0.1f, true, SealTrigger.Mode.Pressure, 1.5f);
             var plate = GameObject.Find("PressurePlate");
             if (plate != null) plate.GetComponent<SealTrigger>().SetPermanent(5, 3f);
             // Dos piedras comunes juntas (donde estaban las mitades): armadas y en contacto se fusionan en un hechizo.
-            Slab(template, material, caster, stoneProfile, RuneKind.Stone, "ImpactStone_J1", origin + facing * new Vector3(-1.1f, 0.2f, -1.5f), 0.26f, 0.06f, false, SealTrigger.Mode.Impact, 3f);
-            Slab(template, material, caster, stoneProfile, RuneKind.Stone, "ImpactStone_J2", origin + facing * new Vector3(-0.75f, 0.2f, -1.5f), 0.2f, 0.06f, false, SealTrigger.Mode.Impact, 3f);
-            Weight(map, material, stoneProfile, origin + facing * new Vector3(1.0f, 0.3f, 0f));
+            Slab(template, material, caster, stoneProfile, RuneKind.Stone, "ImpactStone_J1", OnGround(origin, facing, new Vector3(-1.1f, 0.2f, -1.5f)), 0.26f, 0.06f, false, SealTrigger.Mode.Impact, 3f);
+            Slab(template, material, caster, stoneProfile, RuneKind.Stone, "ImpactStone_J2", OnGround(origin, facing, new Vector3(-0.75f, 0.2f, -1.5f)), 0.2f, 0.06f, false, SealTrigger.Mode.Impact, 3f);
+            Weight(map, material, stoneProfile, OnGround(origin, facing, new Vector3(1.0f, 0.3f, 0f)));
 
             // Oro (rara): al costado de la tienda de runas del Archivo, sobre un pedestal (NO va en la torre).
-            Vector3 pedestalAt = origin + facing * new Vector3(-1.7f, 0f, -0.9f);
+            Vector3 pedestalAt = OnGround(origin, facing, new Vector3(-1.7f, 0f, -0.9f));
             float pedestalTop = Pedestal(map, material, pedestalAt);
             Slab(template, material, caster, stoneProfile, RuneKind.Gold, "ImpactGold_S", pedestalAt + Vector3.up * (pedestalTop + 0.09f), 0.18f, 0.06f, false, SealTrigger.Mode.Impact, 3f);
+        }
+
+        /// <summary>
+        /// Punto a <paramref name="local"/> (x derecha, y alto, z adelante) del origen de la demo de runas, con la altura medida
+        /// desde el terreno en ESE punto y no desde el origen: el piso del bazar tiene pendiente y con una altura fija la placa
+        /// de presion quedaba enterrada (KI-185).
+        /// </summary>
+        private static Vector3 OnGround(Vector3 origin, Quaternion facing, Vector3 local)
+        {
+            Vector3 flat = origin + facing * new Vector3(local.x, 0f, local.z);
+            return MapBuilder.Ground(flat.x, flat.z) + Vector3.up * local.y;
         }
 
         /// <summary>

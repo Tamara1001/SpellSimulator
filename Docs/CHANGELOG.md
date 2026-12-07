@@ -5,6 +5,16 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-07 — Mapa (PC2): fuera los atriles y cuadros que no aportan, tiendas sin objetos enterrados y sin pinceles sueltos (KI-180, KI-185, KI-182)
+
+- Inventario de atriles, caballetes, lienzos fijos y carteles de la escena; Tamara aprobó tres cambios. Escena regenerada y verificada en la PC2 (capturas `Logs/ki180/post_*.png`) pero **sin commitear**: el smoke tenía 3 chequeos ajenos en rojo (menú KI-167, KI-183, bajo el agua).
+- Fuera el tablero con papel de la pared exterior de la torre, que venía de los testeos (`MapDetails.Papers` borra `WallPaper` y `PaperBoard`).
+- El papel plantilla `PaperCanvas` deja de flotar a 2 m en el taller del bazar: queda acostado en el piso junto a la mesa de herramientas (`MapBuilder.RelocateGameplay`).
+- Fuera el atril vacío (sin libro) del centro del Archivo (`MapStructures.ArcCenter`).
+- `HarnessCanvasMatrix`: `WallPaper` sale de la lista de lienzos fijos. Las zonas de práctica y el caballete gigante quedan como están.
+- **KI-185:** las peanas de los sellos XL/XXL y la placa de presión estaban enterradas en la pendiente del bazar; ahora se apoyan sobre el terreno de su propio lugar (`MapRestocker.GroundUnder`, `MapContraptions.OnGround`).
+- **KI-182:** los dos pinceles que flotaban entre la torre y el Archivo (clones de la mesa del entrenamiento viejo) se borran: la limpieza de `TowerProps` ahora incluye lápiz, pincel plano y brocha.
+
 ## 2026-12-07 — MODELOS (PC2): el espejo WHA va a la planta baja de la torre (KI-181)
 
 - Decisión de Tamara: planta baja, junto a la puerta y mirando a quien entra. `TowerProps.Build` llama a `WhaMirror.PlaceInTower`: 292°, a 3,9 m del eje, exento y mirando al pasillo de entrada (no tapa el atril ni el cartel de la entrada, a 1,6 m del contrapeso de la puerta). **Necesita Build.**

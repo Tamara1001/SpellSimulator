@@ -68,7 +68,7 @@ namespace SpellSimulator.EditorTools.Map
         /// <summary>
         /// Archivo (Docs/Archivo/ARCHIVO_PLAN.md, Docs/MAPA_FLUJO_PLAN.md §18): rotonda abierta de r = 9 con piso de losas y anillos de
         /// mosaico, pergola anular completa sobre 15 columnas con faroles, vano de entrada norte de 3,2 m, tres estandartes en sus
-        /// vanos (agua, fuego, tierra) y estandarte del viento en un mastil. Adentro: mesa central con atril vacio,
+        /// vanos (agua, fuego, tierra) y estandarte del viento en un mastil. Adentro: mesa central,
         /// tintero y papeles; tres nichos de estudio con su libro (variants, motion, shape) y zona de prueba; el rincon de los signos
         /// raros sobre una tarima con mesa de alquimia; dos estantes de la memoria. Una sola malla estatica (Struct_Archive); libros,
         /// atriles, mesa de alquimia, caja, plumas y carteles son objetos aparte. Pasillos de >= 2,2 m de cada vano y del portal (sur,
@@ -120,7 +120,7 @@ namespace SpellSimulator.EditorTools.Map
             ArcShapeZone(b, t, floorY);
             ArcRareNook(b, t, floorY, groundMin);
 
-            // 5. Mesa central con atril vacio. 6. Estantes de la memoria contra el anillo, al noreste (entre el pasillo del viento y el
+            // 5. Mesa central. 6. Estantes de la memoria contra el anillo, al noreste (entre el pasillo del viento y el
             // norte) y al noroeste (~3,5 m cada uno).
             ArcCenter(b, t, floorY);
             ArcShelf(b, t, "Archive_ShelfNE", 35f, 59.5f, floorY);
@@ -545,7 +545,7 @@ namespace SpellSimulator.EditorTools.Map
 
         // ---------------------------------------------------------------- centro y estantes
 
-        /// <summary>Mesa redonda de nogal (r 1,25, collider cuadrado inscripto) y atril VACIO al norte, de cara a quien entra.</summary>
+        /// <summary>Mesa redonda de nogal (r 1,25, collider cuadrado inscripto).</summary>
         private static void ArcCenter(LowPolyMesh b, Transform t, float floorY)
         {
             const float radius = 1.25f, height = 0.8f;
@@ -557,18 +557,8 @@ namespace SpellSimulator.EditorTools.Map
             b.Box(at * Matrix4x4.Translate(new Vector3(0f, 0.04f, 0f)), new Vector3(0.16f, 0.08f, 1.3f), WoodB);
             Col(t, new Vector3(0f, floorY + height * 0.5f, 0f), new Vector3(1.76f, height, 1.76f));
 
-            // Atril vacio: «Primeros hechizos» todavia no existe en glifos.json.
-            // A 1,25 m del borde de la mesa (pasillo libre entre ambos).
-            // TODO: StandBook(t, "primeros-hechizos", new Vector2(0f, 2.75f), new Vector2(0f, 3.55f), floorY); y sacar este atril decorativo
-            // (StandBook arma su propio atril con collider).
-            var lectern = new Vector2(0f, 2.75f);
-            Vector2 v = (new Vector2(0f, 3.55f) - lectern).normalized;
-            float lecternYaw = Mathf.Atan2(-v.x, -v.y) * Mathf.Rad2Deg;
-            Matrix4x4 m = Matrix4x4.TRS(new Vector3(lectern.x, floorY, lectern.y), Quaternion.Euler(0f, lecternYaw, 0f), Vector3.one);
-            b.Frustum(m, 0.25f, 0.12f, 0f, 0.1f, 6, WoodB);
-            b.Box(m * Matrix4x4.Translate(new Vector3(0f, 0.6f, 0f)), new Vector3(0.1f, 1.1f, 0.1f), WoodB);
-            b.Box(m * Matrix4x4.TRS(new Vector3(0f, 1.15f, 0f), Quaternion.Euler(-25f, 0f, 0f), Vector3.one), new Vector3(0.6f, 0.04f, 0.45f), WoodA, Plank);
-            Col(t, new Vector3(lectern.x, floorY + 0.6f, lectern.y), new Vector3(0.5f, 1.2f, 0.5f));
+            // El atril vacio decorativo que estaba a 1,25 m de la mesa se saco (KI-180). Si algun dia existe «Primeros hechizos» en
+            // glifos.json: StandBook(t, "primeros-hechizos", new Vector2(0f, 2.75f), new Vector2(0f, 3.55f), floorY) arma su atril con collider.
         }
 
         /// <summary>Estante curvo bajo de roble (3 tramos de cuerda entre a0 y a1 grados, r = ArcShelfRadius) con dos filas de ranuras vacias.</summary>

@@ -38,7 +38,7 @@ namespace SpellSimulator.EditorTools
         // Lienzos fijos: solo vista completa (V), dibujo y salida.
         private static readonly string[] Fixed =
         {
-            "Easel_Study_Canvas", "DraftingTable_Canvas", "WallBoard_Library", "WallPaper", "DeskPaper",
+            "Easel_Study_Canvas", "DraftingTable_Canvas", "WallBoard_Library", "DeskPaper",
             "BigCanvas_Library", "Easel_Field_Canvas", "PressurePlate",
         };
 
