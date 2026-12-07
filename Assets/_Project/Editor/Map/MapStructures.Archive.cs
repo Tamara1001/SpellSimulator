@@ -604,11 +604,11 @@ namespace SpellSimulator.EditorTools.Map
             CanvasDesigns.Sign(t, lit, "Sign_Archive_0", t.TransformPoint(new Vector3(ArcWelcomeSign.x, 0f, ArcWelcomeSign.y)), t.TransformDirection(new Vector3(0.8f, 0f, 0.6f).normalized),
                 Title("Archivo"), "Libros, signos y práctica.\nElegí un arco para ir a un campo:\nagua (oeste), fuego (suroeste),\ntierra (este), viento (noreste).\nTiendas: por el sur.");
             CanvasDesigns.Sign(t, lit, "Sign_Archive_1", Outer(ArcVariantsAngle), Inward(ArcVariantsAngle),
-                Title("Variantes y parientes"), "Leé el libro del atril y probá\nla <b>luz</b> y el <b>cristal</b> en el\nrincón en sombra: el prisma y\nla lámpara están para eso.");
+                Title("Variantes y parientes"), "Leé el libro del atril.\nCalcá la plantilla y lanzá la\n<b>luz</b> a la lámpara del rincón\nen sombra.");
             CanvasDesigns.Sign(t, lit, "Sign_Archive_2", Outer(ArcMotionAngle), Inward(ArcMotionAngle),
-                Title("Signos del movimiento"), "<b>Dispersión</b>, <b>atracción</b>,\n<b>flotar</b> y <b>levitar</b>: mové la\ncaja y las plumas.\n¿Llegan a la canasta?");
+                Title("Signos del movimiento"), "Calcá la plantilla y lanzá:\n<b>levitar</b> sube la caja y\n<b>dispersión</b> vuela las plumas.\n¿Llegan a la canasta?");
             CanvasDesigns.Sign(t, lit, "Sign_Archive_3", Outer(ArcShapeAngle), Inward(ArcShapeAngle),
-                Title("Dar forma a la magia"), "<b>Columna</b>, <b>convergencia</b>,\n<b>región</b> y <b>aplastar</b>:\nprobalos sobre la arena\ny las estacas.");
+                Title("Dar forma a la magia"), "Calcá la plantilla y lanzá:\n<b>columna</b>, <b>región</b> y <b>aplastar</b>\nsobre la arena y las estacas.");
             CanvasDesigns.Sign(t, lit, "Sign_Archive_4", t.TransformPoint(ArcAt(8.2f, ArcRareAngle, 0f)), Inward(ArcRareAngle),
                 Title("Signos raros"), "Diez signos poco comunes.\nLeelos con calma: varios\nse entienden mejor\ncombinados.");
         }

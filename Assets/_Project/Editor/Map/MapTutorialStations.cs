@@ -31,7 +31,7 @@ namespace SpellSimulator.EditorTools.Map
         /// Apagado hasta el turno de Build de TUTORIALES (coordinacion 2026-12-06: otra sesion regenera el mapa con lo que hay en disco).
         /// Prenderlo en ese turno.
         /// </summary>
-        public static bool Enabled = false;
+        public static bool Enabled = true;
 
         public static void Build(Transform map, Material material)
         {
@@ -174,7 +174,7 @@ namespace SpellSimulator.EditorTools.Map
             foreach (var p in pages)
             {
                 if (p.Goal != ChallengeGoal.LampLit) continue;
-                Vector3 at = At(site, p.CanvasAt) + site.TransformVector(p.AimPoint - p.CanvasAt);   // relativo al lienzo, como mide el harness
+                Vector3 at = center + site.TransformVector(p.AimPoint - p.CanvasAt);   // relativo al lienzo (otro rayo al suelo pegaria en el poste recien armado)
                 var lamp = new GameObject("TutLamp_" + station.Replace('.', '_'));
                 lamp.transform.SetParent(site, true);
                 lamp.transform.position = at;

@@ -882,7 +882,7 @@ namespace SpellSimulator.EditorTools.Map
             CanvasDesigns.Sign(t, lit, "Sign_EarthShop_3", t.TransformPoint(new Vector3(3.9f, 0f, 0.8f)), toRight,
                 "3 · Lanzar y flotar", "Tierra + <b>región</b>: la roca sale\ndisparada. Con <b>levitación</b>\nqueda flotando: agarrala (E).");
             CanvasDesigns.Sign(t, lit, "Sign_EarthShop_4", t.TransformPoint(new Vector3(3.9f, 0f, 3.0f)), toRight,
-                "4 · Romper", "Tierra + <b>crush</b> abre un hueco\nen paredes y estructuras (menos\nlibros y portales). Probá el muro.\n<size=75%>Backspace lo reconstruye.</size>");
+                "4 · Romper", "Tierra + <b>crush</b> abre un hueco\nen paredes y estructuras\n(menos libros y portales).\n<size=75%>Backspace lo reconstruye.</size>");
         }
 
         // ---------------------------------------------------------------- laboratorio del lago (tutorial avanzado de agua)
@@ -936,7 +936,7 @@ namespace SpellSimulator.EditorTools.Map
             CanvasDesigns.Sign(t, lit, "Sign_WaterLab_2", t.TransformPoint(new Vector3(3.7f, 0f, 0.4f)), toRight,
                 "Ejercicio 1 · Columna", "Agua + <b>columna</b>: un chorro\nrecto. Dos columnas opuestas lo\nalargan. Con <b>convergencia</b>:\nchorro fino y fuerte.");
             CanvasDesigns.Sign(t, lit, "Sign_WaterLab_3", t.TransformPoint(new Vector3(3.7f, 0f, 2.4f)), toRight,
-                "Ejercicio 2 · Dispersión", "Agua + <b>dispersión</b>: lluvia en\nabanico. Empujá las cajas al\nlago. Un <b>pull</b> atrae el agua.");
+                "Ejercicio 2 · Dispersión", "Agua + <b>dispersión</b>: lluvia en\nabanico. Un <b>pull</b> atrae\nel agua.");
         }
 
         // ---------------------------------------------------------------- portal del estudio

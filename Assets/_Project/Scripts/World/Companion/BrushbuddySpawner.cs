@@ -14,6 +14,8 @@ namespace SpellSimulator.World.Companion
         public const string ModelPath = "WHA/WHA_Brushbuddy";
         public const string PrefKey = "libre.brushbuddy.on";
         private const string LibreScene = "Pradera";
+        private const string BodyName = "WHA_Brushbuddy", InkName = "WHA_Brushbuddy_Tinta";
+        private const float BodyRadius = 0.07f, BodyLength = 1f;
 
         /// <summary>El Brushbuddy actual (o null).</summary>
         public static Brushbuddy Current { get; private set; }
@@ -72,7 +74,18 @@ namespace SpellSimulator.World.Companion
                 if (dir.sqrMagnitude > 1e-6f)
                     visual.transform.rotation = Quaternion.FromToRotation(dir.normalized, Vector3.forward) * visual.transform.rotation;
             }
-            var rend = visual.GetComponentInChildren<Renderer>();
+            // El casco de tinta no proyecta ni recibe sombra (si no, deja todo el cuerpo a oscuras).
+            Transform ink = FindDeep(visual.transform, InkName);
+            if (ink != null && ink.TryGetComponent(out Renderer inkRenderer))
+            {
+                inkRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                inkRenderer.receiveShadows = false;
+            }
+            // Se apoya en el piso según el cuerpo, no según el casco.
+            Transform skin = FindDeep(visual.transform, BodyName);
+            var rend = skin != null && skin.TryGetComponent(out Renderer bodyRenderer)
+                ? bodyRenderer
+                : visual.GetComponentInChildren<Renderer>();
             if (rend != null)
             {
                 Bounds b = rend.bounds;
@@ -81,9 +94,10 @@ namespace SpellSimulator.World.Companion
 
             var col = rootGo.AddComponent<CapsuleCollider>();
             col.direction = 2;
-            col.radius = 0.036f;
-            col.height = 0.34f;
-            col.center = new Vector3(0f, 0.04f, 0f);
+            // Medidas de la tercera vuelta del modelo (1,03 m; Docs/WHA_MODELOS.md §2).
+            col.radius = BodyRadius;
+            col.height = BodyLength;
+            col.center = new Vector3(0f, BodyRadius + 0.005f, 0f);
             var mat = new PhysicsMaterial("Brushbuddy") { dynamicFriction = 0.3f, staticFriction = 0.3f, bounciness = 0.15f };
             col.sharedMaterial = mat;
 

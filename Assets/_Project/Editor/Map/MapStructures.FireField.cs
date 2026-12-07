@@ -208,7 +208,7 @@ namespace SpellSimulator.EditorTools.Map
                 $"<color={FireTitleColor}>Campo de fuego</color>", "Dibujá el círculo con el signo\nde <b>Fuego</b> en el piso (en el\ncentro, sin ceniza) o en un\npapel, y cerralo: se enciende.");
             Vector3 ToCenter(float x, float z) => t.TransformDirection(new Vector3(-x, 0f, -z).normalized);
             CanvasDesigns.Sign(t, lit, "Sign_FireField_2", t.TransformPoint(new Vector3(-4.5f, 0f, 1.7f)), ToCenter(-4.5f, 1.7f),
-                $"<color={FireTitleColor}>Llama y brasas</color>", "Fuego + <b>columna</b>: una llama\ndirigida. Fuego + <b>dispersión</b>:\nun abanico de brasas.\nProbá con los blancos.");
+                $"<color={FireTitleColor}>Llama y brasas</color>", "Fuego + <b>columna</b>: una llama\ndirigida. Fuego + <b>dispersión</b>:\nun abanico de brasas que\nprende los blancos.");
             CanvasDesigns.Sign(t, lit, "Sign_FireField_3", t.TransformPoint(new Vector3(-3.0f, 0f, -3.9f)), ToCenter(-3.0f, -3.9f),
                 $"<color={FireTitleColor}>Cuidado</color>", "El fuego prende el pasto y la\nmadera; el <b>agua</b> lo apaga.\nTinta más larga = fuego más\nfuerte. Hay agua en la entrada.");
         }

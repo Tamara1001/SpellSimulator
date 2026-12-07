@@ -5,6 +5,13 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-07 — Cierre (PC2): atriles de tutorial encendidos, Brushbuddy y mapa regenerado
+
+- **Atriles de práctica** (`MapTutorialStations.Enabled = true`): 9 en el Archivo y los campos de tierra, fuego y viento. Medidos antes con `HarnessTutorials` (11 variantes): los que no llegan al 80 % quedan en el catálogo con `Offered = false` (sin atril ni página) y salieron de los carteles (KI-150). Chequeo nuevo en el smoke. Hoja de capturas: `Capturas/tutoriales/atriles_cierre.png`.
+- Arreglos hallados al medir sobre los atriles reales: la lámpara de luz del Archivo quedaba un metro alta y el atril de ráfaga apuntaba a la caja que se usa para levitar.
+- `Breakable`: romper del todo una pieza chica ya no deja un error de malla de colisión vacía.
+- **Brushbuddy (KI-160):** colisionador del modelo nuevo (radio 7 cm, largo 1 m), casco de tinta sin sombras y cabeza menos levantada. Sin probar a mano.
+
 ## 2026-12-07 — Reconocimiento (PC2): segunda opinión por plantillas (encendida en PC) y particiones (apagadas)
 
 - Portados de la referencia el comparador `$P` + chamfer, el reconocedor por plantillas, las reglas de mezcla con el modelo (`Recognition/ShapeMatcher`, `TemplateRecognizer`, `SecondOpinion`) y la búsqueda de particiones (`Parsing/PartitionGrouper`, `Recognition/DecompositionScorer`), con tests EditMode.

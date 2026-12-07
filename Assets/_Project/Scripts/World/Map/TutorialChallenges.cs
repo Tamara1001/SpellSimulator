@@ -83,6 +83,8 @@ namespace SpellSimulator.World.Map
         public float TargetMass;
         /// <summary>El primer blanco se apoya sobre el lienzo acostado (la caja que la levitacion tiene que subir).</summary>
         public bool TargetOnCanvas;
+        /// <summary>False = no llego al 80 % al medirlo (HarnessTutorials 2026-12-07): se sigue midiendo, pero no tiene atril ni pagina.</summary>
+        public bool Offered = true;
     }
 
     /// <summary>
@@ -145,6 +147,8 @@ namespace SpellSimulator.World.Map
         private static readonly string[] LakeBarrel = { "LabBarrel" };
         private static readonly string[] FireWoodpile = { "FireTarget_Woodpile_FireField" };
         private static readonly string[] WindCrateA = { "WindField_Crate_A" };
+        /// <summary>Las de la rafaga: la A queda apoyada en el lienzo de levitar (MapTutorialStations).</summary>
+        private static readonly string[] WindGustCrates = { "WindField_Crate_B", "WindField_Crate_C" };
 
         /// <summary>Masa (kg) de las cajas livianas que pide el plan (el viento no mueve las de 6 kg: KI-150).</summary>
         public const float LightCrateMass = 0.5f;
@@ -157,7 +161,7 @@ namespace SpellSimulator.World.Map
                 // ---- Archivo (Docs/TUTORIALES_PLAN.md, grupo A): plantilla dibujada. Marco local de Struct_Archive (+Z norte, +X este).
                 // Variantes: prisma en (-6.18, -2.07) a 1,17 m; lampara de pie en (-5.77, -2.93), pantalla a 1,36 m. Dos atriles: (-4.9, -0.9) al
                 // prisma y (-4.6, -3.4) a la lampara (lejos del atril del libro, en (-3.88, -1.61)).
-                new TutorialChallenge { Id = "archive.crystal", Site = ArchiveSite, Sign = "Sign_Archive_1", Sigil = "crystal", SignId = "column", SignCount = 2, SignAngle = 0f,
+                new TutorialChallenge { Id = "archive.crystal", Offered = false, Site = ArchiveSite, Sign = "Sign_Archive_1", Sigil = "crystal", SignId = "column", SignCount = 2, SignAngle = 0f,
                     Guided = true,   // simetrico: un solo signo a 270 desvia el campo ~55 del rayo (HarnessTutorials 2026-12-07)
                     Canvas = ChallengeCanvas.PaperUpright, CanvasAt = new Vector3(-4.9f, 1.2f, -0.9f), Aim = new Vector3(-1.28f, -0.03f, -1.17f),
                     StandAt = new Vector3(-4.16f, 0f, -0.22f), Goal = ChallengeGoal.EarthBody },
@@ -175,7 +179,7 @@ namespace SpellSimulator.World.Map
                     Canvas = ChallengeCanvas.PaperUpright, CanvasAt = new Vector3(-1.7f, 0.8f, -5.0f), Aim = new Vector3(-1.0f, -0.7f, -0.85f),
                     StandAt = new Vector3(-1.19f, 0f, -4.14f),
                     Goal = ChallengeGoal.TargetsMoved, Targets = ArchiveFeathers },
-                new TutorialChallenge { Id = "archive.pull", Site = ArchiveSite, Sign = "Sign_Archive_2", Sigil = "wind-directs-air", SignId = "pull", SignCount = 3, SignAngle = 90f,
+                new TutorialChallenge { Id = "archive.pull", Offered = false, Site = ArchiveSite, Sign = "Sign_Archive_2", Sigil = "wind-directs-air", SignId = "pull", SignCount = 3, SignAngle = 90f,
                     Recipe = "grasping_wind", Guided = true,
                     // Atril propio a ~1,1 m de la caja (desde el de las plumas quedaba a 1,6 m y 0,5 m de costado: no la movia).
                     Canvas = ChallengeCanvas.PaperUpright, CanvasAt = new Vector3(-2.3f, 0.8f, -4.9f), Aim = Vector3.forward,
@@ -203,28 +207,28 @@ namespace SpellSimulator.World.Map
                     Recipe = "stone_wall",
                     Canvas = ChallengeCanvas.PaperFlat, CanvasAt = new Vector3(0f, 0.03f, 1.6f), Aim = up, StandAt = new Vector3(0f, 0f, 0.6f),
                     Goal = ChallengeGoal.EarthBody },
-                new TutorialChallenge { Id = "earth.throw", Site = EarthSite, Sign = "Sign_EarthShop_3", Sigil = "earth", SignId = "region", SignCount = 1,
+                new TutorialChallenge { Id = "earth.throw", Offered = false, Site = EarthSite, Sign = "Sign_EarthShop_3", Sigil = "earth", SignId = "region", SignCount = 1,
                     Canvas = ChallengeCanvas.PaperUpright, CanvasAt = new Vector3(0.2f, 1.1f, 2.2f), StandAt = new Vector3(0.2f, 0f, 1.2f),
                     Goal = ChallengeGoal.TargetsMoved, Targets = EarthCrates },
-                new TutorialChallenge { Id = "earth.crush", Site = EarthSite, Sign = "Sign_EarthShop_4", Sigil = "earth", SignId = "crush", SignCount = 1,
+                new TutorialChallenge { Id = "earth.crush", Offered = false, Site = EarthSite, Sign = "Sign_EarthShop_4", Sigil = "earth", SignId = "crush", SignCount = 1,
                     Canvas = ChallengeCanvas.PaperUpright, CanvasAt = new Vector3(-2.1f, 1.2f, 3.8f), StandAt = new Vector3(-2.1f, 0f, 2.8f),
                     Goal = ChallengeGoal.WallBroken },
 
                 // ---- Laboratorio del lago: pizarra fija (caballete orientable por ahora) que dispara hacia el lago (+Z), cajas en la orilla.
-                new TutorialChallenge { Id = "water.jet", Site = WaterSite, Sign = "Sign_WaterLab_2", Sigil = "water", SignId = "column", SignCount = 2, SignAngle = 0f,
+                new TutorialChallenge { Id = "water.jet", Offered = false, Site = WaterSite, Sign = "Sign_WaterLab_2", Sigil = "water", SignId = "column", SignCount = 2, SignAngle = 0f,
                     Recipe = "water_jet",
                     Canvas = ChallengeCanvas.Fixed, FixedCanvas = "Slate_WaterLab", Easel = "Easel_WaterLab", StandAt = new Vector3(0f, 0f, -1.0f),
                     Goal = ChallengeGoal.TargetsMoved, Targets = LakeTargets },
-                new TutorialChallenge { Id = "water.rain", Site = WaterSite, Sign = "Sign_WaterLab_3", Sigil = "water", SignId = "dispersion", SignCount = 2, SignAngle = 0f,
+                new TutorialChallenge { Id = "water.rain", Offered = false, Site = WaterSite, Sign = "Sign_WaterLab_3", Sigil = "water", SignId = "dispersion", SignCount = 2, SignAngle = 0f,
                     Recipe = "light_rain",
                     Canvas = ChallengeCanvas.PaperUpright, CanvasAt = new Vector3(1.4f, 1.1f, 0.3f), StandAt = new Vector3(1.4f, 0f, -0.7f),
                     Goal = ChallengeGoal.FireOut, Targets = LakeBarrel, Wait = 5f },
 
                 // ---- Campo de fuego: estacas, muñeco y leña en z 4,2-4,9.
-                new TutorialChallenge { Id = "fire.spark", Site = FireSite, Sign = "Sign_FireField_1", Sigil = "fire",
+                new TutorialChallenge { Id = "fire.spark", Offered = false, Site = FireSite, Sign = "Sign_FireField_1", Sigil = "fire",
                     Canvas = ChallengeCanvas.PaperFlat, CanvasAt = new Vector3(0f, 0.03f, 1.2f), Aim = up, StandAt = new Vector3(0f, 0f, 0.2f),
                     Goal = ChallengeGoal.FireNear },
-                new TutorialChallenge { Id = "fire.flame", Site = FireSite, Sign = "Sign_FireField_2", Sigil = "fire", SignId = "column", SignCount = 1,
+                new TutorialChallenge { Id = "fire.flame", Offered = false, Site = FireSite, Sign = "Sign_FireField_2", Sigil = "fire", SignId = "column", SignCount = 1,
                     Recipe = "small_flame",
                     Canvas = ChallengeCanvas.PaperUpright, CanvasAt = new Vector3(-0.5f, 1.2f, 2.2f), StandAt = new Vector3(-0.5f, 0f, 1.2f),
                     Goal = ChallengeGoal.TargetsBurning, Targets = FireWoodpile, Wait = 5f },
@@ -237,8 +241,8 @@ namespace SpellSimulator.World.Map
                 new TutorialChallenge { Id = "wind.gust", Site = WindSite, Sign = "Sign_WindField_1", Sigil = "wind-directs-air", SignId = "column", SignCount = 2, SignAngle = 0f,
                     Recipe = "gust",
                     Canvas = ChallengeCanvas.PaperUpright, CanvasAt = new Vector3(0.4f, 0.6f, 1.7f), StandAt = new Vector3(0.4f, 0f, 0.9f),
-                    Goal = ChallengeGoal.TargetsMoved, Targets = WindCrates, TargetMass = LightCrateMass },
-                new TutorialChallenge { Id = "wind.fan", Site = WindSite, Sign = "Sign_WindField_2", Sigil = "wind-directs-air", SignId = "dispersion", SignCount = 1,
+                    Goal = ChallengeGoal.TargetsMoved, Targets = WindGustCrates, TargetMass = LightCrateMass },
+                new TutorialChallenge { Id = "wind.fan", Offered = false, Site = WindSite, Sign = "Sign_WindField_2", Sigil = "wind-directs-air", SignId = "dispersion", SignCount = 1,
                     Recipe = "wind_breath",
                     Canvas = ChallengeCanvas.PaperUpright, CanvasAt = new Vector3(0.4f, 0.6f, 1.7f), StandAt = new Vector3(0.4f, 0f, 0.9f),
                     Goal = ChallengeGoal.TargetsMoved, Targets = WindCrates, TargetMass = LightCrateMass },
@@ -246,7 +250,7 @@ namespace SpellSimulator.World.Map
                     Recipe = "updraft",
                     Canvas = ChallengeCanvas.PaperFlat, CanvasAt = new Vector3(-0.8f, 0.03f, 1.7f), Aim = up, StandAt = new Vector3(-0.8f, 0f, 0.7f),
                     Goal = ChallengeGoal.TargetsLifted, Targets = WindCrateA, TargetMass = LightCrateMass, TargetOnCanvas = true },
-                new TutorialChallenge { Id = "wind.ring", Site = WindSite, Sign = "Sign_WindField_3", Sigil = "wind-directs-air", SignId = "column", SignCount = 2, SignAngle = 0f,
+                new TutorialChallenge { Id = "wind.ring", Offered = false, Site = WindSite, Sign = "Sign_WindField_3", Sigil = "wind-directs-air", SignId = "column", SignCount = 2, SignAngle = 0f,
                     Recipe = "gust",
                     Canvas = ChallengeCanvas.PaperUpright, CanvasAt = new Vector3(0f, 0.3f, 5.9f), StandAt = new Vector3(0f, 0f, 5.1f),
                     Goal = ChallengeGoal.TargetThroughRing, Targets = WindCrates, TargetMass = LightCrateMass, Wait = 5f },
@@ -259,9 +263,9 @@ namespace SpellSimulator.World.Map
         /// </summary>
         public static string StationOf(TutorialChallenge c)
         {
-            if (c == null || c.Canvas == ChallengeCanvas.Fixed) return null;
+            if (c == null || !c.Offered || c.Canvas == ChallengeCanvas.Fixed) return null;
             foreach (var o in All)
-                if (o.Site == c.Site && o.Canvas == c.Canvas && (o.CanvasAt - c.CanvasAt).sqrMagnitude < 1e-4f) return o.Id;
+                if (o.Offered && o.Site == c.Site && o.Canvas == c.Canvas && (o.CanvasAt - c.CanvasAt).sqrMagnitude < 1e-4f) return o.Id;
             return c.Id;
         }
 

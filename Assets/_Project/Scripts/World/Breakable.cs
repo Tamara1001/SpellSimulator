@@ -74,9 +74,17 @@ namespace SpellSimulator.World
                 Regrowth.Ensure();
                 cutMesh.RecalculateBounds();
                 cutCollider.sharedMesh = null;
-                cutCollider.sharedMesh = cutMesh; // vuelve a cocinar el collider con el hueco
+                // Si el corte se llevo todo (piezas chicas, p. ej. el bloque de practica del Archivo), no queda nada que cocinar.
+                if (HasTriangles(cutMesh)) cutCollider.sharedMesh = cutMesh; // vuelve a cocinar el collider con el hueco
             }
             return removedTotal;
+        }
+
+        private static bool HasTriangles(Mesh mesh)
+        {
+            for (int s = 0; s < mesh.subMeshCount; s++)
+                if (mesh.GetIndexCount(s) > 0) return true;
+            return false;
         }
 
         private void Begin()

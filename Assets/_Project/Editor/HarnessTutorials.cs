@@ -740,6 +740,7 @@ namespace SpellSimulator.EditorTools
             {
                 if (hit.rigidbody != null && !hit.rigidbody.isKinematic) continue;
                 if (hit.collider.GetComponentInParent<CharacterController>() != null) continue;
+                if (hit.collider.name == "Col_Post" || hit.collider.GetComponentInParent<DrawingCanvas>() != null) continue;   // atriles de practica
                 if (hit.point.y > best) best = hit.point.y;
             }
             if (!float.IsNegativeInfinity(best)) return best;

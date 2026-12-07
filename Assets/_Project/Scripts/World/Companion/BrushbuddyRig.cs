@@ -13,7 +13,8 @@ namespace SpellSimulator.World.Companion
         private static readonly string[] LegNames = { "Leg_FL", "Leg_FR", "Leg_BL", "Leg_BR" };
         private static readonly float[] LegPhase = { 0f, Mathf.PI, Mathf.PI, 0f };
         // Cuánto levanta cada hueso de la columna cuando se para a mirar (grados; los 3 delanteros).
-        private static readonly float[] LiftProfile = { 0f, 0f, 0f, 0f, -6f, -22f, -30f, -18f };
+        // ~60 % del perfil original: con los huesos de 12,5 cm la cara terminaba mirando al cielo (WHA_MODELOS §2).
+        private static readonly float[] LiftProfile = { 0f, 0f, 0f, 0f, -4f, -13f, -18f, -11f };
 
         private Brushbuddy buddy;
         private Transform root;

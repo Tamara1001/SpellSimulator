@@ -267,6 +267,24 @@ namespace SpellSimulator.EditorTools
         }
 
         /// <summary>Brushbuddy (KI-160): si está encendido en PlayerPrefs, aparece con su rig cerca del jugador.</summary>
+        private static void CheckTutorialStations()
+        {
+            int stations = 0, ok = 0;
+            string bad = "";
+            foreach (string station in SpellSimulator.World.Map.TutorialChallenges.Stations())
+            {
+                stations++;
+                var pages = SpellSimulator.World.Map.TutorialChallenges.StationPages(station);
+                var go = GameObject.Find(SpellSimulator.World.Map.TutorialChallenges.CanvasName(station));
+                var guide = go != null ? go.GetComponent<SpellSimulator.Lab.TutorialPaperGuide>() : null;
+                bool lamp = !pages.Exists(p => p.Goal == SpellSimulator.World.Map.ChallengeGoal.LampLit)
+                    || GameObject.Find("TutLamp_" + station.Replace('.', '_')) != null;
+                if (guide != null && guide.PageCount == pages.Count && lamp) ok++;
+                else bad += station + " ";
+            }
+            Check(stations > 0 && ok == stations, $"tutoriales: {ok}/{stations} atriles de practica con lienzo, paginas y lampara (faltan: {bad})");
+        }
+
         private static void CheckBrushbuddy()
         {
             if (PlayerPrefs.GetInt(SpellSimulator.World.Companion.BrushbuddySpawner.PrefKey, 1) == 0)
@@ -721,6 +739,7 @@ namespace SpellSimulator.EditorTools
             CheckPortalDials();
             CheckBrushbuddy();
             CheckGlowTiles();
+            CheckTutorialStations();
 
             // --- Tutoriales nuevos, hojas livianas, barquito estable, muros de tierra y Wall Breaker.
             Check(GameObject.Find("Struct_EarthWorkshop") != null && GameObject.Find("Struct_WaterLab") != null && GameObject.Find("Slate_WaterLab") != null,

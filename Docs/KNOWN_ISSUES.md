@@ -92,6 +92,7 @@ Arreglados en código (ver CHANGELOG 2026-12-02) pero sin probar en visor: umbra
 
 
 ### KI-150
+**2026-12-07 (PC2), medido de nuevo con los sellos de plantilla:** salen (≥ 80 %) luz, levitar, dispersar (viento), estaca, aplastar y región del Archivo; roca y muro de tierra; brasas; ráfaga y sostener (viento); y los cuatro de la torre. **No salen:** cristal, atraer, aplastar el muro del taller, lluvia (no apaga), chispa y llama (no prenden), abanico y aro. Quedan en 7/10: lanzar roca y chorro de agua. Esos diez tienen `Offered = false` y no tienen atril. Con el atril real y la variante torpe combinada varios fallan: probar a mano.
 🔴 `abierto` — **Ejercicios de los carteles que no salen** (medido con `HarnessTutorials`, 2026-11-28; la variante «anillo con hueco» no cuenta: por canon no se lanza). De 10 variantes:
 tierra roca 6, muro 7, lanzar 4, levitar 0, romper muro 0; lago columna 0, dispersión 0; fuego anillo 7, columna 5, dispersión 6; viento (los 5) 0; torre tela 6, pestillo 4, contrapeso 8, piedra 7.
 - **Viento no mueve las cajas** (0,0 m/s aun con la caja en el eje a 1,3 m): el arrastre (`MagicField.WindDrag`, `WindMath`) da ~1–3 m/s² a una caja de 6 kg y el rozamiento pide ~6. Las «cajas livianas» del campo de viento pesan 6 kg (`MovablesSetup.Kind.SmallBox`). El aro está a 1,6 m de alto: una caja empujada por el piso no pasa nunca.
