@@ -154,3 +154,90 @@ sea ≥ 300 (si es menor, no se ve y se puede omitir el paso).
    - `borde`: cámara (26, suelo + 1,9, -34) mirando a (58, 24, -84).
    Comparar con `montanas_*_despues.png` (carácter, no silueta exacta, ver §1.1).
 3. Presupuesto: +~19k tris (pinos 17,7k + cordón 1,2k; el terreno sigue en 14.112), +2 a 4 draw calls, 0 texturas nuevas.
+
+---
+
+## §2 Escalera de caracol (TowerBuilder)
+
+Renders: `escalera_{pb,p1,arranque,subiendo,union,union_frente}_{antes,despues,comparar}.png`, hechos con `--culling` (caras de
+un solo lado, como en Unity). FBX de referencia en `Art/Models/WHA/Entorno/`: `SM_EscalonCaracol` (14 tris), `SM_Balaustre` (72),
+`SM_PilarBaranda` (50) y `SM_MensulaPiedra` (30). Se arma por código en `TowerBuilder` (una malla por piso, un draw call), no con
+instancias: los FBX sirven para comparar la forma.
+
+Qué cambia: la rampa lisa de adoquín con baranda maciza pasa a ser una escalera de piedra con nariz de madera, una zanca curva,
+balaustres torneados, pilares con perilla en el arranque y la llegada, y ménsulas de piedra contra el muro.
+**Lo que se pisa no cambia**: el collider sigue siendo `RampMesh(f)` tal cual (la misma rampa, la misma baranda de piedra).
+`RampY` y `RampClear` no cambian.
+
+### §2.1 Collider y malla visual separados
+
+En `Build`, cambiar `Solid(root, $"TowerRamp_{f}", RampMesh(f), material)` por un método nuevo
+`SolidWithCollider(root, $"TowerRamp_{f}", StairMesh(f), RampMesh(f), material)`:
+el `MeshFilter`/`MeshRenderer` llevan `StairMesh(f)` y el `MeshCollider` lleva `RampMesh(f)` (las dos con `MapBuilder.SaveMesh`).
+Mismo `Breakable` y mismos flags estáticos que `Solid`. Devuelve los tris de la malla visual.
+
+`Breakable` corta la malla visual y, al primer corte, pasa a chocar con esa malla cortada («lo que se ve es lo que choca»).
+Después de un corte se camina sobre los escalones (contrahuella de 0,18 m): revisar en PlayMode que el jugador los suba.
+
+### §2.2 `StairMesh(int floor)`: geometría
+
+Constantes nuevas (con comentario de origen a esta spec):
+
+```csharp
+public const int StairSteps = 28;                    // contrahuella 5/28 = 0,179 m; huella ~0,55 m en el medio
+private const float StairSoffit = 0.5f;              // losa: 0,5 m bajo la linea de la rampa, como hoy
+private const float RailRadius = RampInner - 0.04f;  // baranda donde estaba la de piedra (4,02..4,10): el collider coincide
+private const float RailHeight = 0.9f;
+private const float StringerIn = RailRadius - 0.08f, StringerOut = RailRadius + 0.08f, StringerTop = 0.16f;
+private const float StairInner = StringerOut;        // los escalones arrancan en la cara de la zanca
+private const float NoseOut = 0.035f, NoseIn = 0.07f, NoseHeight = 0.06f;
+private const int BracketEvery = 4;                  // ménsula cada 4 escalones (en k % 4 == 2)
+private static readonly Vector2[] BracketTiers = { new(0.42f, 0.16f), new(0.30f, 0.14f), new(0.18f, 0.14f) }; // (vuelo, alto)
+private const float BracketHalfWidth = 0.19f;
+// Perfil torneado (fraccion de alto, radio), 6 lados:
+private static readonly Vector2[] BalusterProfile = { new(0f, 0.042f), new(0.10f, 0.026f), new(0.32f, 0.022f), new(0.42f, 0.040f), new(0.54f, 0.022f), new(0.88f, 0.020f), new(1f, 0.034f) };
+```
+
+Con `base = floor * FloorHeight`, `da = RampTurn / StairSteps`, `rampY(a) = base + FloorHeight * a / RampTurn` (a relativo a
+`RampStart[floor]`), `tread(k) = base + FloorHeight * (k + 0.5) / StairSteps + 0.02` y
+`soffit(a) = rampY(a) + 0.02 - StairSoffit`, con piso `base - FloorThickness` si `floor > 0` (en el arranque la losa se pega al
+cielorraso de abajo y no cuelga). Todas las caras son de un solo lado: entre paréntesis, hacia dónde miran.
+
+1. **Escalones** `k = 0..27` (de `a0 = k*da` a `a1 = a0 + da`), `SetDetail(Stone)`, color `StoneA`/`StoneB` alternado por
+   escalón (`Jitter` 0,05 como hoy):
+   - huella en `tread(k)`, de `StairInner` a `RampOuter` (arriba);
+   - contrahuella en `a0`, de `tread(k-1)` (o `soffit(a0)` si k = 0) a `tread(k)` (hacia atrás, ángulo decreciente);
+   - losa de `StringerIn` a `RampOuter` siguiendo `soffit` (abajo), color `StoneB * 0.85`.
+2. **Nariz de madera** por escalón: caja curva de `StairInner` a `RampOuter - 0.02`, de `a0 - NoseOut/rm` a `a0 + NoseIn/rm` (rad,
+   `rm` = radio medio), alto `tread(k) - NoseHeight + 0.012` a `tread(k) + 0.012`; `ClearDetail()`, color `WoodFloor`. Sin la cara
+   contra el muro.
+3. **Zanca** en 56 tramos (de a medio escalón): tapa de `StringerIn` a `StringerOut` en `min(rampY + 0.02 + StringerTop, base + FloorHeight)`
+   (arriba; no asoma por el hueco del piso de arriba), cara interior en `StringerIn` de `soffit` a la tapa (hacia el centro,
+   `StoneB * 0.85`) y cara exterior en `StringerOut` de la huella a la tapa (hacia afuera, `StoneB * 0.92`). `SetDetail(Stone)`.
+   Tapa del arranque en ángulo 0 (hacia atrás).
+4. **Cierre de la llegada** (el hueco de hoy): cara en `RampTurn` de `soffit(RampTurn)` a `base + FloorHeight`, de `StringerIn` a
+   `RampOuter` (hacia adelante, ángulo creciente), `StoneB * 0.85`. Y una tira en `StairInner` entre el último escalón y el piso
+   (hacia el centro). Hoy desde abajo se ve el cielo por ahí (`escalera_union_*`): la cara de abajo de `RampMesh` mira para
+   arriba y no hay tapa al final. El collider no cambia: el arreglo es visual.
+5. **Ménsulas** en `k % 4 == 2`, centradas en el escalón: 3 hiladas apiladas desde `soffit(ac) + 0.04` hacia abajo; cada una es
+   una caja curva de `RampOuter - vuelo` a `RampOuter + 0.04`, media apertura `BracketHalfWidth / RampOuter` rad (×0,82 en cada
+   hilada). `StoneA`, `SetDetail(Stone)`, sin cara contra el muro.
+6. **Balaustres**, uno por escalón para `k = 1..26` mientras `a < 0,97 * RampTurn - 2°`: en `Polar(RailRadius, (k + 0.5) * da)`,
+   torneados con `BalusterProfile` (6 lados, sin tapas) de `rampY + 0.02 + StringerTop` a `rampY + 0.02 + RailHeight - 0.06`.
+   `WoodFloorB`, `ClearDetail()`.
+7. **Pilares** en `0,5 * da` (desde el piso) y en `0,97 * RampTurn - 0,3 * da` (desde `tread(27)`): prisma cuadrado de 0,18 m
+   hasta `rampY + 0.02 + RailHeight + 0.18`, sombrerete de 0,24 × 0,06 m y perilla torneada (perfil (0, 0,03) (0,35, 0,07)
+   (0,7, 0,06) (1, 0)) de 0,18 m. `WoodDark`.
+8. **Pasamanos** de 0 a `0,97 * RampTurn` en tramos de medio escalón: sección de `RailRadius ± 0.065` por
+   `rampY + 0.02 + RailHeight - 0.07 .. + 0.03` (tapa, fondo, cara interior y exterior). `WoodFloor`.
+
+Prototipo: 3.400 tris por piso, 10.212 los tres (hoy 1.602): +8,6k tris, el mismo draw call por piso, ninguna textura nueva.
+
+### §2.3 Verificación en PC1
+
+1. Compilación limpia y EditMode en verde (no cambia nada que testeen: `RampY`, `RampClear`, `FloorHole` siguen iguales).
+2. `HarnessPlaySmoke`. En PlayMode, subir y bajar los tres pisos (se pisa la rampa invisible: los pies pueden quedar hasta 9 cm
+   por encima o por debajo de la huella, no se nota en primera persona). Romper un escalón con Wall Breaker y seguir subiendo.
+3. `HarnessArtCapture`: `torre_pb` y `torre_p1` contra `escalera_pb_despues.png` / `escalera_p1_despues.png`. Agregar las vistas
+   `union` (cámara `Polar(2.2, 125°, 1.5)`, mira a `Polar(5.0, 178°, 4.7)`) y `arranque` (`Polar(1.6, 250°, 1.6)` →
+   `Polar(4.9, 60°, 1.6)`), relativas al origen de la torre.

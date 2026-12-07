@@ -23,6 +23,7 @@ ITEM = argv[argv.index("--item") + 1] if "--item" in argv else "montanas"
 DO_RENDER = "--sin-render" not in argv
 DO_FBX = "--sin-fbx" not in argv
 FAST = "--rapido" in argv
+CULL = "--culling" in argv      # caras de un solo lado, como LowPolyMesh en Unity (para revisar huecos)
 OUT_BLEND = os.path.join(ROOT, "Tools", "Blender", "WHA")
 OUT_FBX = os.path.join(ROOT, "Assets", "_Project", "Art", "Models", "WHA", "Entorno")
 OUT_PNG = os.path.join(ROOT, "Docs", "Referencias", "WHA", "render", "entorno")
@@ -142,8 +143,29 @@ class MB:
 
     def __init__(self):
         self.v, self.f, self.mi = [], [], []
+        # Orientacion explicita (caras de un solo lado, como en Unity): None = la decide build() con recalc;
+        # 'up' / 'down' / ('rad', signo, cx, cy) / ('tan', signo, cx, cy) / ('from', punto) = hacia donde mira la cara.
+        self.hint = None
+        self.recalc = True
+
+    def facing(self, pts):
+        h = self.hint
+        if h is None: return pts
+        c = sum((Vector(p) for p in pts), Vector()) / len(pts)
+        if h == 'up': out = Vector((0, 0, 1))
+        elif h == 'down': out = Vector((0, 0, -1))
+        elif h[0] == 'from': out = c - Vector(h[1])
+        else:
+            d = Vector((c.x - h[2], c.y - h[3], 0)).normalized()
+            out = d * h[1] if h[0] == 'rad' else Vector((-d.y, d.x, 0)) * h[1]
+        nrm = Vector()
+        for i in range(len(pts)):
+            a, b = Vector(pts[i]), Vector(pts[(i + 1) % len(pts)])
+            nrm += Vector(((a.y - b.y) * (a.z + b.z), (a.z - b.z) * (a.x + b.x), (a.x - b.x) * (a.y + b.y)))
+        return list(reversed(pts)) if nrm.dot(out) < 0 else pts
 
     def poly(self, pts, mi):
+        pts = self.facing(pts)
         base = len(self.v)
         self.v.extend(pts)
         self.f.append(list(range(base, base + len(pts))))
@@ -168,23 +190,31 @@ class MB:
             if rot is not None:
                 p = rot @ Vector((x, y, z))
             P.append(Vector(center) + p)
+        old = self.hint
+        if old is not None: self.hint = ('from', Vector(center))
         for q in ((0, 2, 3, 1), (4, 5, 7, 6), (0, 1, 5, 4), (2, 6, 7, 3), (0, 4, 6, 2), (1, 3, 7, 5)):
             self.poly([P[i] for i in q], mi)
+        self.hint = old
 
     def frustum(self, center, r0, r1, z0, z1, sides, mi, cap0=False, cap1=True, phase=0.0):
         cx, cy = center[0], center[1]
         ring = lambda r, z: [Vector((cx + math.cos(phase + 2 * math.pi * i / sides) * r, cy + math.sin(phase + 2 * math.pi * i / sides) * r, z)) for i in range(sides)]
         a, b = ring(r0, z0), ring(r1, z1)
+        old = self.hint
+        if old is not None: self.hint = ('rad', 1, cx, cy)
         for i in range(sides):
             j = (i + 1) % sides
             if r1 <= 1e-4:
                 self.tri(a[i], a[j], b[i], mi)
             else:
                 self.quad(a[i], a[j], b[j], b[i], mi)
+        if old is not None: self.hint = 'down'
         if cap0 and r0 > 1e-4:
             self.poly(list(reversed(a)), mi)
+        if old is not None: self.hint = 'up'
         if cap1 and r1 > 1e-4:
             self.poly(b, mi)
+        self.hint = old
 
     def build(self, name, mats, coll=None, smooth_angle=None):
         o = mesh_from(name, self.v, self.f, None, coll)
@@ -194,7 +224,7 @@ class MB:
         me = o.data
         bm = bmesh.new(); bm.from_mesh(me)
         bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-4)
-        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+        if self.recalc: bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
         bm.to_mesh(me); bm.free()
         if smooth_angle:
             smooth(o, smooth_angle)
@@ -487,7 +517,7 @@ def toon(name, rgb, detail=None, scale=1.0, strength=0.6, emit=0.0, bands=True, 
     """Color plano (opcional: detalle triplanar en grises como StylizedLit/_DETAIL_TRIPLANAR)."""
     key = (name, tuple(rgb), detail, scale, emit)
     if key in MATS: return MATS[key]
-    m = bpy.data.materials.new(name); m.use_nodes = True
+    m = bpy.data.materials.new(name); m.use_nodes = True; m.use_backface_culling = CULL
     nt = m.node_tree; nt.nodes.clear()
     base = lin(rgb) if unity_rgb else (*rgb, 1)
     m.diffuse_color = base
@@ -920,6 +950,310 @@ def tower_roof(o, coll):
     b.build("TorreTecho", mats, coll)
 
 
+# ================================================================ interior: pisos, vigas, luces (TowerBuilder tal como esta hoy)
+def ramp_y(f, a):
+    """TowerBuilder.RampY relativo a la torre (RampStart = 0 en los tres pisos)."""
+    return f * FLOOR_H + FLOOR_H * (a % 360) / RAMP_TURN
+
+
+def floor_hole(f, a):
+    if f == 0: return False
+    d = a % 360
+    return RAMP_TURN * (1 - (HEADROOM + FLOOR_T) / FLOOR_H) <= d <= RAMP_TURN
+
+
+def arc_box(b, o, r0, r1, a0, a1, y0, y1, mi, skip_outer=False):
+    """Caja curva (sector de anillo) entre dos radios, dos angulos y dos alturas."""
+    q = lambda r, a, y: P(o, r, a, y)
+    old = b.hint
+    if old is not None: b.hint = ('from', P(o, (r0 + r1) / 2, (a0 + a1) / 2, (y0 + y1) / 2))
+    b.quad(q(r0, a0, y1), q(r0, a1, y1), q(r1, a1, y1), q(r1, a0, y1), mi)
+    b.quad(q(r0, a0, y0), q(r1, a0, y0), q(r1, a1, y0), q(r0, a1, y0), mi)
+    b.quad(q(r0, a0, y0), q(r0, a0, y1), q(r1, a0, y1), q(r1, a0, y0), mi)
+    b.quad(q(r0, a1, y0), q(r1, a1, y0), q(r1, a1, y1), q(r0, a1, y1), mi)
+    b.quad(q(r0, a0, y0), q(r0, a1, y0), q(r0, a1, y1), q(r0, a0, y1), mi)
+    if not skip_outer:
+        b.quad(q(r1, a0, y0), q(r1, a0, y1), q(r1, a1, y1), q(r1, a1, y0), mi)
+    b.hint = old
+
+
+def interior_floors(o, coll):
+    """FloorMesh(0..3): tablones de color parejo con hueco donde llega la rampa; la terraza de piedra."""
+    mats = [toon("WoodFloor_Planks", C["WoodFloor"], "planks", 2.4), toon("WoodDark", C["WoodDark"], "wood", 1.6),
+            toon("StoneA_Stone", C["StoneA"], "stone", 3.0)]
+    b = MB()
+    n = 36
+    for f in range(FLOORS + 1):
+        y = f * FLOOR_H + (0.05 if f == 0 else 0)
+        top = 2 if f == FLOORS else 0
+        for i in range(n):
+            a0, a1 = i * 360 / n, (i + 1) * 360 / n
+            b.tri(P(o, 0, 0, y), P(o, RAMP_IN, a1, y), P(o, RAMP_IN, a0, y), top)
+            if f > 0: b.tri(P(o, 0, 0, y - FLOOR_T), P(o, RAMP_IN, a0, y - FLOOR_T), P(o, RAMP_IN, a1, y - FLOOR_T), 1)
+            if floor_hole(f, (a0 + a1) / 2):
+                b.quad(P(o, RAMP_IN, a0, y - FLOOR_T), P(o, RAMP_IN, a0, y), P(o, RAMP_IN, a1, y), P(o, RAMP_IN, a1, y - FLOOR_T), 1)
+                continue
+            b.quad(P(o, RAMP_IN, a0, y), P(o, RAMP_IN, a1, y), P(o, INNER + 0.05, a1, y), P(o, INNER + 0.05, a0, y), top)
+            if f > 0: b.quad(P(o, RAMP_IN, a1, y - FLOOR_T), P(o, RAMP_IN, a0, y - FLOOR_T), P(o, INNER + 0.05, a0, y - FLOOR_T), P(o, INNER + 0.05, a1, y - FLOOR_T), 1)
+    return b.build("TorrePisos", mats, coll)
+
+
+def look_box(b, o, a, dist, y, size, mi):
+    """Box(TRS(dir * dist + up * y, LookRotation(dir))) de TowerBuilder: el largo (z local) va en la direccion a."""
+    d = Vector((math.cos(math.radians(a)), math.sin(math.radians(a)), 0))
+    up = Vector((0, 0, 1))
+    m = np.array([up.cross(d), up, d]).T
+    from mathutils import Matrix
+    b.box(P(o, dist, a, y), size, mi, rot=Matrix(m.tolist()))
+
+
+def interior_beams(o, coll):
+    """BeamsMesh (bajo el piso del estudio)."""
+    mats = [toon("WoodDark", C["WoodDark"], "wood", 1.6), toon("WoodFloorB", C["WoodFloorB"], "wood", 1.6)]
+    b = MB()
+    y = FLOOR_H - FLOOR_T - 0.09
+    hole_from = RAMP_TURN * (1 - (HEADROOM + FLOOR_T) / FLOOR_H)
+    for i in range(6):
+        a = 30 + i * 60
+        outer = RAMP_IN - 0.08 if hole_from - 10 <= a <= RAMP_TURN + 10 else INNER - 0.05
+        look_box(b, o, a, (outer + 0.3) * 0.5, y, (0.18, 0.18, outer - 0.3), 0)
+    for i in range(12):
+        a = i * 30 + 15
+        d = Vector((math.cos(math.radians(a)), math.sin(math.radians(a)), 0)) * (RAMP_IN - 0.16)
+        look_box(b, (o[0] + d.x, o[1], o[2] + d.y), a + 90, 0, y - 0.02, (0.14, 0.14, 2 * (RAMP_IN - 0.16) * math.sin(math.radians(15)) + 0.1), 1)
+    return b.build("TorreVigas", mats, coll)
+
+
+def interior_lights(o, coll):
+    """Lights(): las tres luces calidas de TowerBuilder (sin sombras), con energia equivalente a ojo."""
+    for name, y, col, energy in (("Biblioteca", 3.2, (1, 0.72, 0.42), 260), ("Estudio", FLOOR_H + 3.2, (1, 0.72, 0.42), 230),
+                                 ("Alquimia", FLOOR_H * 2 + 2.6, (1, 0.8, 0.5), 170)):
+        ld = bpy.data.lights.new(name, 'POINT'); ld.energy = energy; ld.color = col; ld.shadow_soft_size = 0.4
+        try: ld.use_shadow = False
+        except Exception: pass
+        lo = bpy.data.objects.new(name, ld); coll.objects.link(lo)
+        lo.location = P(o, 0, 0, y)
+
+
+# ================================================================ item 2: escalera
+def ramp_before(o, coll, f):
+    """RampMesh(f) tal como esta: rampa lisa de adoquin (54 tramos), losa de 0,5 m y baranda maciza de piedra."""
+    mats = [toon("StoneA_Cobble", C["StoneA"], "cobble", 2.5), toon("StoneB_Cobble", C["StoneB"], "cobble", 2.5),
+            toon("StoneB90", tuple(c * 0.9 for c in C["StoneB"]), "cobble", 2.5), toon("StoneB92", tuple(c * 0.92 for c in C["StoneB"])),
+            toon("StoneB85", tuple(c * 0.85 for c in C["StoneB"])), toon("WoodFloor", C["WoodFloor"])]
+    b = MB()
+    steps, th, rail = 54, 0.5, 0.9
+    b.recalc = False          # orden de vertices literal de RampMesh: mismas caras visibles que en Unity
+    for i in range(steps):
+        t0, t1 = i / steps, (i + 1) / steps
+        a0, a1 = RAMP_TURN * t0, RAMP_TURN * t1
+        y0, y1 = f * FLOOR_H + FLOOR_H * t0 + 0.02, f * FLOOR_H + FLOOR_H * t1 + 0.02
+        b.quad(P(o, RAMP_IN, a0, y0), P(o, RAMP_IN, a1, y1), P(o, RAMP_OUT, a1, y1), P(o, RAMP_OUT, a0, y0), i & 1)
+        b.quad(P(o, RAMP_OUT, a0, y0 - th), P(o, RAMP_OUT, a1, y1 - th), P(o, RAMP_IN, a1, y1 - th), P(o, RAMP_IN, a0, y0 - th), 2)
+        if t0 < 0.97:
+            b.quad(P(o, RAMP_IN, a0, y0 - th), P(o, RAMP_IN, a0, y0 + rail), P(o, RAMP_IN, a1, y1 + rail), P(o, RAMP_IN, a1, y1 - th), 3)
+            b.quad(P(o, RAMP_IN - 0.08, a1, y1 - th), P(o, RAMP_IN - 0.08, a1, y1 + rail), P(o, RAMP_IN - 0.08, a0, y0 + rail), P(o, RAMP_IN - 0.08, a0, y0 - th), 4)
+            b.quad(P(o, RAMP_IN - 0.1, a0, y0 + rail), P(o, RAMP_IN - 0.1, a1, y1 + rail), P(o, RAMP_IN + 0.02, a1, y1 + rail), P(o, RAMP_IN + 0.02, a0, y0 + rail), 5)
+    return b.build(f"Rampa_{f}_antes", mats, coll)
+
+
+# Propuesta (#2, spec §2): constantes que se copian a TowerBuilder.
+STAIR_STEPS = 28                 # escalones por piso: contrahuella 5/28 = 0,179 m, huella ~0,55 m en el medio
+STAIR_SOFFIT = 0.5               # losa de abajo: igual que la rampa (0,5 m bajo la linea de la rampa)
+RAIL_R, RAIL_H = RAMP_IN - 0.04, 0.9             # baranda en el mismo lugar que la de piedra (4,02..4,10): el collider no cambia
+STRINGER_IN, STRINGER_OUT, STRINGER_TOP = RAIL_R - 0.08, RAIL_R + 0.08, 0.16   # zanca helicoidal de piedra bajo la baranda
+STAIR_IN = STRINGER_OUT          # los escalones arrancan en la cara de la zanca
+NOSE_OUT, NOSE_IN, NOSE_H = 0.035, 0.07, 0.06    # nariz de madera: vuelo, fondo y alto
+BALUSTER_EVERY = 1
+# Perfil torneado del balaustre: (fraccion de alto, radio m). 6 lados, 6 tramos = 72 tris.
+BALUSTER_PROFILE = [(0.0, 0.042), (0.10, 0.026), (0.32, 0.022), (0.42, 0.040), (0.54, 0.022), (0.88, 0.020), (1.0, 0.034)]
+BRACKET_EVERY = 4
+BRACKET_TIERS = [(0.42, 0.16), (0.30, 0.14), (0.18, 0.14)]   # ménsula de piedra: (vuelo, alto) de cada hilada, de arriba abajo
+BRACKET_HALF_W = 0.19
+
+
+def stair_mats():
+    return [toon("StoneA_Stone", C["StoneA"], "stone", 3.0), toon("StoneB_Stone", C["StoneB"], "stone", 3.0),
+            toon("StoneB92_Stone", tuple(c * 0.92 for c in C["StoneB"]), "stone", 3.0),
+            toon("StoneB85_Stone", tuple(c * 0.85 for c in C["StoneB"]), "stone", 3.0),
+            toon("WoodFloor", C["WoodFloor"], "wood", 1.6), toon("WoodFloorB", C["WoodFloorB"], "wood", 1.6),
+            toon("WoodDark", C["WoodDark"], "wood", 1.6)]
+
+
+def turned(b, center, y0, y1, mi, profile=BALUSTER_PROFILE, sides=6):
+    """Pieza torneada: anillos del perfil entre y0 e y1 (coordenadas de Blender: center = (x, y), alturas en z)."""
+    h = y1 - y0
+    for (f0, r0), (f1, r1) in zip(profile, profile[1:]):
+        b.frustum(center, r0, r1, y0 + f0 * h, y0 + f1 * h, sides, mi, cap0=False, cap1=False, phase=math.pi / sides)
+
+
+def stair_after(o, coll, f):
+    """Escalera de caracol: escalones de piedra con nariz de madera, losa helicoidal, baranda torneada y ménsulas."""
+    b = MB()
+    n = STAIR_STEPS
+    da = RAMP_TURN / n
+    base = f * FLOOR_H
+
+    def soff(a):
+        # La losa nunca baja del cielorraso del piso de abajo (en el arranque se pega al piso, sin colgar).
+        raw = base + FLOOR_H * a / RAMP_TURN + 0.02 - STAIR_SOFFIT
+        return max(raw, base - FLOOR_T) if f > 0 else raw
+
+    def tread(k):
+        return base + FLOOR_H * (k + 0.5) / n + 0.02
+
+    rm = (STAIR_IN + RAMP_OUT) / 2
+    b.recalc = False          # caras de un solo lado con orientacion explicita (lo que ve Unity)
+    ax, az = o[0], o[2]
+    for k in range(n):
+        a0, a1 = k * da, (k + 1) * da
+        y = tread(k)
+        lo = tread(k - 1) if k > 0 else soff(a0)
+        mi = k & 1
+        b.hint = 'up'
+        b.quad(P(o, STAIR_IN, a0, y), P(o, STAIR_IN, a1, y), P(o, RAMP_OUT, a1, y), P(o, RAMP_OUT, a0, y), mi)        # huella
+        b.hint = ('tan', -1, ax, az)
+        b.quad(P(o, STAIR_IN, a0, lo), P(o, RAMP_OUT, a0, lo), P(o, RAMP_OUT, a0, y), P(o, STAIR_IN, a0, y), mi)      # contrahuella
+        b.hint = 'down'
+        b.quad(P(o, STRINGER_IN, a0, soff(a0)), P(o, RAMP_OUT, a0, soff(a0)), P(o, RAMP_OUT, a1, soff(a1)), P(o, STRINGER_IN, a1, soff(a1)), 3)  # losa
+        # Nariz de madera: listón al frente de la huella, con un vuelo chico sobre la contrahuella.
+        arc_box(b, o, STAIR_IN, RAMP_OUT - 0.02, a0 - math.degrees(NOSE_OUT / rm), a0 + math.degrees(NOSE_IN / rm),
+                y - NOSE_H + 0.012, y + 0.012, 4, skip_outer=True)
+        # Ménsulas de piedra contra el muro, bajo la losa.
+        if k % BRACKET_EVERY == BRACKET_EVERY // 2:
+            ac = (a0 + a1) / 2
+            w = math.degrees(BRACKET_HALF_W / RAMP_OUT)
+            top = soff(ac) + 0.04
+            for depth, h in BRACKET_TIERS:
+                arc_box(b, o, RAMP_OUT - depth, RAMP_OUT + 0.04, ac - w, ac + w, top - h, top, 0, skip_outer=True)
+                top -= h
+                w *= 0.82
+    # Zanca: banda helicoidal de piedra (de la losa a 0,16 m sobre la rampa) que tapa el serrucho y lleva los balaustres.
+    for i in range(n * 2):
+        a0, a1 = i * da / 2, (i + 1) * da / 2
+        top_cap = base + FLOOR_H       # la zanca termina al ras del piso de arriba (no asoma por el hueco)
+        t0, t1 = min(ramp_y(f, a0) + 0.02 + STRINGER_TOP, top_cap), min(ramp_y(f, a1) + 0.02 + STRINGER_TOP, top_cap)
+        tr = tread(int(a0 / da)) - 0.02
+        b.hint = 'up'
+        b.quad(P(o, STRINGER_IN, a0, t0), P(o, STRINGER_IN, a1, t1), P(o, STRINGER_OUT, a1, t1), P(o, STRINGER_OUT, a0, t0), 2)
+        b.hint = ('rad', -1, ax, az)
+        b.quad(P(o, STRINGER_IN, a0, soff(a0)), P(o, STRINGER_IN, a1, soff(a1)), P(o, STRINGER_IN, a1, t1), P(o, STRINGER_IN, a0, t0), 3)
+        b.hint = ('rad', 1, ax, az)
+        b.quad(P(o, STRINGER_OUT, a0, tr), P(o, STRINGER_OUT, a0, t0), P(o, STRINGER_OUT, a1, t1), P(o, STRINGER_OUT, a1, tr), 2)
+    b.hint = ('tan', -1, ax, az)
+    b.quad(P(o, STRINGER_IN, 0, soff(0)), P(o, STRINGER_IN, 0, base + 0.02 + STRINGER_TOP), P(o, STRINGER_OUT, 0, base + 0.02 + STRINGER_TOP), P(o, STRINGER_OUT, 0, soff(0)), 3)
+    # Cierre de la llegada: cara de piedra en 180 grados, de la losa al nivel del piso de arriba. Tapa el hueco que se veia
+    # desde abajo entre el final de la rampa y el canto del piso (y el canto abierto de la losa del piso).
+    top = base + FLOOR_H
+    b.hint = ('tan', 1, ax, az)
+    b.quad(P(o, STRINGER_IN, RAMP_TURN, soff(RAMP_TURN)), P(o, RAMP_OUT, RAMP_TURN, soff(RAMP_TURN)),
+           P(o, RAMP_OUT, RAMP_TURN, top), P(o, STRINGER_IN, RAMP_TURN, top), 3)
+    b.hint = ('rad', -1, ax, az)
+    b.quad(P(o, STAIR_IN, (n - 1) * da, tread(n - 1)), P(o, STAIR_IN, RAMP_TURN, tread(n - 1)),
+           P(o, STAIR_IN, RAMP_TURN, top), P(o, STAIR_IN, (n - 1) * da, top), 2)
+    # Baranda: balaustres torneados en cada escalon, pilares al principio y al final, pasamanos de madera.
+    end_a = RAMP_TURN * 0.97
+    for k in range(1, n - 1, BALUSTER_EVERY):
+        a = (k + 0.5) * da
+        if a > end_a - 2: break
+        c = P(o, RAIL_R, a, 0)
+        turned(b, (c.x, c.y), o[1] + ramp_y(f, a) + 0.02 + STRINGER_TOP, o[1] + ramp_y(f, a) + 0.02 + RAIL_H - 0.06, 5)
+    for a, k in ((da * 0.5, 0), (end_a - da * 0.3, n - 1)):
+        c = P(o, RAIL_R, a, 0)
+        y0 = o[1] + (tread(k) if k else base + (0.05 if f == 0 else 0))
+        y1 = o[1] + ramp_y(f, a) + 0.02 + RAIL_H + 0.18
+        b.frustum((c.x, c.y), 0.09, 0.09, y0, y1, 4, 6, cap0=False, cap1=False, phase=math.pi / 4)      # pilar cuadrado
+        b.frustum((c.x, c.y), 0.12, 0.12, y1, y1 + 0.06, 4, 6, cap0=True, cap1=True, phase=math.pi / 4)   # sombrerete
+        turned(b, (c.x, c.y), y1 + 0.06, y1 + 0.24, 4, [(0, 0.03), (0.35, 0.07), (0.7, 0.06), (1.0, 0.0)], 6)  # perilla
+    segs = int(end_a / (da / 2))
+    for i in range(segs):
+        a0, a1 = i * end_a / segs, (i + 1) * end_a / segs
+        y0, y1 = ramp_y(f, a0) + 0.02 + RAIL_H, ramp_y(f, a1) + 0.02 + RAIL_H
+        r0, r1 = RAIL_R - 0.065, RAIL_R + 0.065
+        b.hint = 'up'
+        b.quad(P(o, r0, a0, y0 + 0.03), P(o, r0, a1, y1 + 0.03), P(o, r1, a1, y1 + 0.03), P(o, r1, a0, y0 + 0.03), 4)
+        b.hint = 'down'
+        b.quad(P(o, r0, a0, y0 - 0.07), P(o, r1, a0, y0 - 0.07), P(o, r1, a1, y1 - 0.07), P(o, r0, a1, y1 - 0.07), 4)
+        b.hint = ('rad', -1, ax, az)
+        b.quad(P(o, r0, a0, y0 - 0.07), P(o, r0, a1, y1 - 0.07), P(o, r0, a1, y1 + 0.03), P(o, r0, a0, y0 + 0.03), 4)
+        b.hint = ('rad', 1, ax, az)
+        b.quad(P(o, r1, a0, y0 - 0.07), P(o, r1, a0, y0 + 0.03), P(o, r1, a1, y1 + 0.03), P(o, r1, a1, y1 - 0.07), 4)
+    return b.build(f"Escalera_{f}_despues", stair_mats(), coll)
+
+
+def stair_modules(coll):
+    """FBX de referencia (origen en el piso, +Z de Unity hacia afuera): un escalon con nariz, el balaustre, el pilar y la ménsula."""
+    o0 = (0.0, 0.0, 0.0)
+    out = []
+    da = RAMP_TURN / STAIR_STEPS
+    rm = (STAIR_IN + RAMP_OUT) / 2
+    # escalon centrado en angulo 90 (sobre +Z de Unity), huella a 0,179 m
+    b = MB(); y = FLOOR_H / STAIR_STEPS
+    a0, a1 = 90 - da / 2, 90 + da / 2
+    b.quad(P(o0, STAIR_IN, a0, y), P(o0, STAIR_IN, a1, y), P(o0, RAMP_OUT, a1, y), P(o0, RAMP_OUT, a0, y), 0)
+    b.quad(P(o0, STAIR_IN, a0, 0), P(o0, RAMP_OUT, a0, 0), P(o0, RAMP_OUT, a0, y), P(o0, STAIR_IN, a0, y), 0)
+    arc_box(b, o0, STAIR_IN, RAMP_OUT - 0.02, a0 - math.degrees(NOSE_OUT / rm), a0 + math.degrees(NOSE_IN / rm), y - NOSE_H + 0.012, y + 0.012, 4, True)
+    out.append(b.build("SM_EscalonCaracol", stair_mats(), coll))
+    b = MB(); turned(b, (0, 0), 0, RAIL_H - 0.06 - STRINGER_TOP, 5); out.append(b.build("SM_Balaustre", stair_mats(), coll))
+    b = MB()
+    b.frustum((0, 0), 0.09, 0.09, 0, 1.1, 4, 6, False, False, math.pi / 4)
+    b.frustum((0, 0), 0.12, 0.12, 1.1, 1.16, 4, 6, True, True, math.pi / 4)
+    turned(b, (0, 0), 1.16, 1.34, 4, [(0, 0.03), (0.35, 0.07), (0.7, 0.06), (1.0, 0.0)], 6)
+    out.append(b.build("SM_PilarBaranda", stair_mats(), coll))
+    b = MB(); top, w = 0.0, math.degrees(BRACKET_HALF_W / RAMP_OUT)
+    for depth, h in BRACKET_TIERS:
+        arc_box(b, (0.0, 0.0, -RAMP_OUT), RAMP_OUT - depth, RAMP_OUT + 0.04, 90 - w, 90 + w, top - h, top, 0, True)
+        top -= h; w *= 0.82
+    out.append(b.build("SM_MensulaPiedra", stair_mats(), coll))
+    return out
+
+
+def item_escalera():
+    cam = setup_world()
+    common = new_collection("Comun_escalera")
+    build_terrain(False, common)
+    build_water(common)
+    t = tower_origin(False)
+    tower_exterior_before(t, common)
+    interior_floors(t, common)
+    interior_beams(t, common)
+    interior_lights(t, common)
+    r = INNER
+    SHOTS.extend([
+        # HarnessArtCapture «torre_pb» y «torre_p1».
+        ("pb", U(t[0] + r * 0.7, t[1] + 1.7, t[2] - r * 0.3), U(t[0] - r, t[1] + 1.2, t[2] + r * 0.3), 60),
+        ("p1", U(t[0] + r * 0.7, t[1] + FLOOR_H + 1.7, t[2] - r * 0.3), U(t[0] - r, t[1] + FLOOR_H + 1.2, t[2] + r * 0.3), 60),
+        # Desde el centro de la planta baja mirando el arranque de la escalera.
+        ("arranque", P(t, 1.6, 250, 1.6), P(t, 4.9, 60, 1.6), 60),
+        # Subiendo, a la altura de los ojos: huellas, narices y baranda.
+        ("subiendo", P(t, 4.95, 35, ramp_y(0, 35) + 1.7), P(t, 4.6, 100, ramp_y(0, 100) + 1.1), 60),
+        # Union con el piso de arriba vista desde abajo (antes se veia un hueco).
+        ("union", P(t, 2.2, 125, 1.5), P(t, 5.0, 178, 4.7), 60),
+        ("union_frente", P(t, 2.0, 215, 1.5), P(t, 5.0, 178, 4.6), 60),
+    ])
+    results = {}
+    for after in (False, True):
+        tag = "despues" if after else "antes"
+        coll = new_collection("Escalera_" + tag)
+        objs = [(stair_after if after else ramp_before)(t, coll, f) for f in range(FLOORS)]
+        results[tag] = (coll, objs)
+        print("ESCALERA", tag, sum(tris_of(x) for x in objs), "tris (3 pisos)")
+    if DO_RENDER:
+        for tag in ("antes", "despues"):
+            for k, v in results.items():
+                set_visible(v[0], k == tag)
+            render(cam, "escalera", tag)
+        compare("escalera")
+    for k, v in results.items():
+        set_visible(v[0], True)
+    mods_coll = new_collection("Modulos_escalera")
+    mods = stair_modules(mods_coll)
+    for m in mods:
+        print("MODULO", m.name, tris_of(m), "tris")
+        export_fbx([m], m.name)
+    set_visible(mods_coll, False)
+
+
 # ================================================================ render y comparacion
 SHOTS = []      # (nombre, cam_pos, look, fov)
 
@@ -1023,7 +1357,7 @@ def item_montanas():
     export_fbx(a[4], "SM_CordonLejano")
 
 
-ITEMS = {"montanas": item_montanas}
+ITEMS = {"montanas": item_montanas, "escalera": item_escalera}
 
 if __name__ == "__main__":
     todo = list(ITEMS) if ITEM == "todo" else [ITEM]
