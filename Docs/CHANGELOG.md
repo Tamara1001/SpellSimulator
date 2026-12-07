@@ -5,6 +5,13 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-07 — VR (PC2): el cinturón de herramientas ya no se ve magenta en Quest (KI-178)
+
+- Causa: `VrInventoryBelt` creaba ranuras, frascos y grimorio con `GameObject.CreatePrimitive` y les teñía `renderer.material`. En el Editor esa primitiva trae el `Lit.mat` de URP (solo existe en el Editor); en la build trae el `Default-Material` (shader `Standard`), que URP pinta de magenta. En el Editor nunca se veía.
+- Arreglo de raíz: `Rendering/RuntimeMaterials` (`Lit(color)`, `Unlit(color)`, `Primitive(tipo, color)`) clona las plantillas `Resources/Rendering/RuntimeLit.mat` y `RuntimeUnlit.mat` (todo lo de Resources entra en la build con su shader). Reglas puras en `RuntimeMaterialRules` (+6 tests EditMode). El cinturón ya las usa; el agarre de las ranuras no cambió (Tamara no llegó a probarlo).
+- Harness: `HarnessRuntimeMaterials`. En el smoke, chequeo estricto «cinturón VR: materiales que URP dibuja en la build» (arma un cinturón suelto y revisa sus renderers) y aviso en el log de otros renderers de la escena que saldrían magenta. Menú *SpellSimulator/Harness/Auditar shaders de runtime* → `Logs/harness-shaders.txt` (`Shader.Find` cuyo shader no está garantizado en la build y, en Play, renderers con el material por defecto).
+- Auditoría de hoy: de los `Shader.Find` del código, todos están en la build salvo el plan B `Shader.Find("Standard")` de `DuelArena.cs:133` (solo si falta URP/Lit). Con el mismo riesgo del cinturón, sin tocar porque son de otros frentes: primitivas que quedan con el material por defecto si les llega `null` en `DebrisPool.cs:53` (escombros), `Grimoire.cs:1491`, `GrimoireButton.cs:55` y `LabWindVisual.cs:499`. Arreglo: pasarlas a `RuntimeMaterials`.
+
 ## 2026-12-07 — VR (PC2): lienzo en la mano para dibujar en el aire, sin cosas que salen volando (KI-176)
 
 - En VR las hojas y cuadernos ya no se sostienen a distancia con física: van a la mano que los agarra, como una tabla de dibujo (mano en el borde de abajo, la cara que se estaba viendo hacia la cabeza). Los lienzos grandes de atril siguen a distancia. `ObjectMover.PrefersRemote`, `PlayerInteractor.PlaceSheetInHand`, `HeldPoseMath` (+ tests EditMode).
