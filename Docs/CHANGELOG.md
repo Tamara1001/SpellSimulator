@@ -12,7 +12,7 @@ Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qu
   - Accesorios: cinturón con cartuchos, lentes de tinta y su soporte, y sello en dos piezas (base de radio 1 y mango).
   - #9: libro cerrado (tapa teñible) y abierto, cuadernos S/M/L/redondo y 6 lienzos con bastidor.
 - W1-W5 en `wha_props.py`: pluma de Coco en latón pintado, libro, varita, espejo y poste con color de vértice y contorno, sin metalicidad y con mejoras de forma. El Brushbuddy no se tocó. Nueva opción `--solo` para reexportar solo algunos FBX.
-- Medidas, pivotes, tris y la lista de lo que **necesita código y Build en PC1** (ToolModels, PropCatalog, MapBelt, Lenses, Stamps, CanvasDesigns y el tinte por material de los libros): [modelos_escritura](Arte/modelos_escritura.md). Pendiente: que Tamara elija la pluma de Coco o la clásica para Pen.
+- Medidas, pivotes, tris y la lista de lo que **necesita código y Build en PC1** (ToolModels, PropCatalog, MapBelt, Lenses, Stamps, CanvasDesigns y el tinte por material de los libros): [modelos_escritura](Arte/modelos_escritura.md). Pen usa la pluma clásica; la de Coco queda como easter egg.
 
 ## 2026-12-07 — Peso de la build Quest (PC2): auditoría y primeros recortes (KI-166)
 

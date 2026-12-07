@@ -46,8 +46,8 @@ Así colliders y `RaycastTool` no cambian.
 
 | FBX | Tipo (ToolModels) | Y mín / máx (hoy) | Ancho X × Z | Tris (+ tinta + indicador) |
 |---|---|---|---|---|
-| SM_ToolPen_Coco | Pen (pluma de Coco, W1) | −0,100 / 0,102 (−0,100 / 0,102) | 0,020 × 0,048 | 1376 + 1376 + 200 |
-| SM_ToolDipPen | Pen (pluma clásica de mojar) | −0,100 / 0,101 | 0,018 × 0,018 | 1192 + 1192 + 124 |
+| SM_ToolPen_Coco | Easter egg: pluma de Coco (W1), no reemplaza a Pen | −0,100 / 0,102 (−0,100 / 0,102) | 0,020 × 0,048 | 1376 + 1376 + 200 |
+| SM_ToolDipPen | **Pen** (pluma clásica de mojar, elegida) | −0,100 / 0,101 | 0,018 × 0,018 | 1192 + 1192 + 124 |
 | SM_ToolPencil | Pencil | −0,118 / 0,106 (igual) | 0,016 | 716 + 716 + 20 |
 | SM_ToolBrush | Brush | −0,140 / 0,132 (igual) | 0,018 | 820 + 820 + 110 |
 | SM_ToolFlatBrush | FlatBrush | −0,146 / 0,162 (−0,144 / 0,162) | 0,040 × 0,018 | 818 + 722 + indicador |
@@ -57,7 +57,7 @@ Así colliders y `RaycastTool` no cambian.
 | SM_InkwellPortable{Normal,Powerful,Resistant} | Tintero portátil | 0 / 0,097 · 0,100 · 0,113 (0 / 0,1) | Ø ≈ 0,072–0,078 | 618 · 394 · 762 (+ igual) |
 | SM_InkwellFixed{Normal,Powerful,Resistant} | Tintero fijo | 0 / 0,262 con la pluma (0 / 0,2) | Ø 0,19 | 1812 + 1812 |
 
-- **Pen:** hay dos opciones. Tamara todavía no eligió entre la pluma de Coco y la clásica de mojar; las dos respetan la medida de hoy.
+- **Pen:** Tamara eligió la pluma clásica de mojar (`SM_ToolDipPen`). La pluma de Coco (`SM_ToolPen_Coco`) queda como easter egg: tiene las mismas medidas y pivote que Pen, así que puede usar la misma lógica de herramienta, pero cómo se consigue es diseño/código de PC1.
 - **Ventana de tinta (`InkIndicator`):**
   - Pluma de Coco: las gemas.
   - Pluma clásica: el cuerpo, en y −0,03..0,02.
@@ -136,7 +136,7 @@ Desde PC2 no se toca código, escenas, prefabs ni `.meta`. Todo esto queda para 
 1. **ToolModels y PropCatalog:** usar los FBX de `Escritura/` en lugar de las mallas armadas por código, en el mismo orden de tipos.
    **No cambiar los tipos de pluma o pincel**: los usan la tienda y el inventario.
    - El hijo `InkIndicator` reemplaza al que hoy crea `AddIndicator`. Hay que asignarle `InkIndicator.mat`.
-   - Para Pen, elegir `SM_ToolPen_Coco` o `SM_ToolDipPen`, según lo que diga Tamara.
+   - Pen usa `SM_ToolDipPen` (decisión de Tamara). `SM_ToolPen_Coco` es un easter egg: cómo aparece (y si es otra entrada o una variante visual de Pen) se decide en PC1, sin cambiar los tipos de pluma.
 2. **Colliders:** los de hoy siguen sirviendo, salvo dos casos:
    - Los lóbulos de la pluma de Coco llegan a 0,024 en Z, más que el radio de la cápsula (0,011). Conviene una cápsula de r 0,013 o
      dejarla como está, porque solo es visual.
