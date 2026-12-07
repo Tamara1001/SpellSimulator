@@ -180,8 +180,8 @@ pluma, disparo, sentido). **Ala derecha**: el campo y el entorno, sin páginas �
 (hasta 4), «+ Viento», «+ Fuego», «Borrar elegido», «Borrar todo», «Reiniciar entorno»; Objeto elegido (lado, distancia, giro,
 altura, inclinación; las cajas solo lado, distancia y giro), Atajo y papel, Viento y cajas (dirección, velocidad, masa) y
 Fuego (semilla, merma, generaciones); un aro luminoso marca el elegido. Perillas, deslizadores y selectores se manejan con clic/gatillo (y arrastre; rueda:
-un paso; doble clic: valor inicial). En VR, perillas y selectores se agarran (Gatillo o Agarre) y se mueve la mano: arriba/derecha
-sube, abajo/izquierda baja (0,28 m recorren todo el rango); el Stick derecho ajusta fino apuntando o agarrando. Apuntar cualquier pieza muestra su ayuda arriba del panel. Las **lentes de tinta**
+un paso; doble clic: valor inicial). En VR, perillas y selectores se agarran (Gatillo o Agarre) y se giran con la muñeca, como una perilla real: la pieza
+gira hacia el mismo lado que la mano (unos 150° de muñeca recorren todo el rango, KI-175); el Stick derecho ajusta fino apuntando o agarrando. Apuntar cualquier pieza muestra su ayuda arriba del panel. Las **lentes de tinta**
 (soporte en la repisa, E / grip) muestran los datos: etiquetas en el mundo y, de cerca y mirándolos, el resultado del
 último lanzamiento (válido, elemento, calidad, estado previsto), la lectura del atril y las mediciones. Cada cambio queda
 en un **registro CSV** de la sesión. El reinicio del mundo borra lo materializado. Solo en modo Libre.

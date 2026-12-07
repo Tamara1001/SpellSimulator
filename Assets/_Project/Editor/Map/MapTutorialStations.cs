@@ -24,7 +24,10 @@ namespace SpellSimulator.EditorTools.Map
         public const int ZoneHelpAfterFailures = 2;
 
         private static readonly Color Wood = new Color(0.55f, 0.38f, 0.22f), DarkWood = new Color(0.36f, 0.24f, 0.14f);
-        private static readonly Color Iron = new Color(0.25f, 0.25f, 0.28f), GlowColor = new Color(1f, 0.85f, 0.45f);
+        private static readonly Color Iron = new Color(0.25f, 0.25f, 0.28f);
+        /// <summary>Linterna de Coco del farolito: vidrio apagado y encendido (HDR, mismos valores que los faroles de MapTutorial).</summary>
+        private static readonly Color GlassOff = new Color(0.28f, 0.26f, 0.24f), GlowColor = new Color(3.8f, 2.6f, 1.1f);
+        private const float LanternHeight = 0.32f;
         private static readonly Color ButtonColor = new Color(0.86f, 0.72f, 0.35f), LampLitColor = new Color(1f, 0.93f, 0.6f);
 
         /// <summary>
@@ -106,20 +109,24 @@ namespace SpellSimulator.EditorTools.Map
                 col.transform.localPosition = new Vector3(local.x, bottom * 0.5f, local.z + 0.05f);
                 col.AddComponent<BoxCollider>().size = new Vector3(0.1f, bottom, 0.1f);
             }
-            // Farolito de «hecho» al costado (poste de hierro con un vidrio que se prende).
-            Vector3 lampAt = new Vector3(local.x, 0f, local.z) + side + (flat ? Vector3.zero : Vector3.forward * 0.05f);
+            // Farolito de «hecho» al costado: linterna de Coco sobre un poste de hierro, como los faroles de la torre (KI-169: antes era
+            // un cubito de 10 cm con el material del mapa, beige y sin brillo, que no se notaba al prenderse).
+            Vector3 lampAt = new Vector3(local.x, 0f, local.z) + side * 1.15f + (flat ? Vector3.zero : Vector3.forward * 0.05f);
             float lampH = flat ? 0.7f : Mathf.Max(0.7f, local.y + 0.1f);
             b.Box(Matrix4x4.Translate(lampAt + Vector3.up * (lampH * 0.5f)), new Vector3(0.04f, lampH, 0.04f), Iron);
-            b.Box(Matrix4x4.Translate(lampAt + Vector3.up * (lampH + 0.06f)), new Vector3(0.12f, 0.12f, 0.12f), Iron * 1.3f);
+            b.Box(Matrix4x4.Translate(lampAt + Vector3.up * 0.02f), new Vector3(0.16f, 0.04f, 0.16f), Iron);
+            WhaProps.CocoLanternInto(b, lampAt + Vector3.up * lampH, LanternHeight, GlassOff);
             Vector3 btnLocal = flat ? new Vector3(local.x, 0.35f, local.z) - side : new Vector3(local.x, 0.65f, local.z - 0.02f) - side * 0.6f;
             if (flat && pages.Count > 1)
                 b.Box(Matrix4x4.Translate(new Vector3(btnLocal.x, btnLocal.y * 0.5f - 0.03f, btnLocal.z)), new Vector3(0.05f, btnLocal.y - 0.06f, 0.05f), Wood);
             var support = MapBuilder.Place(rootName + "_Support", root, MapBuilder.SaveMesh(b.Build("Tut_" + rootName)), material, root.position, root.rotation);
             support.isStatic = true;
+            // Vidrio encendido (color HDR, como LampLit de la torre), con el origen en su centro: el pulso de TutorialLampGlow lo escala ahi.
+            float glassY = WhaProps.CocoGlassCenterY(LanternHeight);
             var glowMesh = new LowPolyMesh();
-            glowMesh.Box(Matrix4x4.identity, new Vector3(0.1f, 0.1f, 0.1f), GlowColor);
+            WhaProps.CocoGlassInto(glowMesh, Vector3.down * glassY, LanternHeight, GlowColor);
             var glow = MapBuilder.Place("DoneGlow", root, MapBuilder.SaveMesh(glowMesh.Build("Tut_" + rootName + "_Glow")), material,
-                root.TransformPoint(lampAt + Vector3.up * (lampH + 0.06f)), root.rotation);
+                root.TransformPoint(lampAt + Vector3.up * (lampH + glassY)), root.rotation);
             glow.AddComponent<TutorialLampGlow>();
             glow.SetActive(false);
 

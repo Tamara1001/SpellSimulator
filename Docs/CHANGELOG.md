@@ -5,6 +5,14 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-07 — Tutorialcitos y perillas en VR (PC2): tinta guía debajo, linterna de Coco, perillas con la muñeca (KI-169, KI-175)
+
+- **KI-169, tinta guía:** la plantilla de calco ya no son `LineRenderer` encima del papel (tapaban la tinta del jugador): `TutorialPaperGuide` la pinta en la textura del lienzo, debajo de la tinta, con `DrawingCanvas.SetUnderlay`/`ClearUnderlay`/`HasUnderlay` (se estampa al limpiar, sobrevive a borrar/deshacer, no entra a la sesión ni al reconocimiento). Oscurecida ×0,62 porque el pincel mezcla «gana el más oscuro». Sirve igual para los calcos del piso 1 de la torre. Capturas `Docs/Capturas/KI-169_tinta_guia_antes.png` / `_despues.png` / `_despues_viento.png`.
+- **KI-169, farolito:** medido en Play, los 9 atriles lo prenden con el sello calcado; en el visor no se notaba (cubito beige de 10 cm junto al lienzo) y, con la tinta tapada, el sello seguramente no coincidía. Por decisión de Tamara, `MapTutorialStations` pone la linterna de Coco con vidrio HDR (como los faroles de la torre). **Necesita Build en PC1.** Vista previa `KI-169_farolito_coco_previa.png`. El punto del log del visor (-3.5, 1.5, -47.2) es junto a `Book_variants`, sin lienzos cerca (anotado en KI-169).
+- **KI-175, perillas:** en VR perillas y selectores se giran con la muñeca (`LabHandDrag.TwistValue`, ~150° todo el rango, la pieza gira hacia el mismo lado que la mano con `VisualSign`); antes había que trasladar la mano (0,28 m teóricos, ~2 m en el visor). PC y deslizador sin cambios; ayuda de VR «girá la muñeca». `LabControl` expone `Kind`, `Movable` y `Value01` para el harness.
+- Verificado: compila limpio, EditMode 1018/1018, smoke con mis chequeos nuevos en verde (`CheckTutorialGuideInkAndLamp`, `CheckKnobWristTwist`, piso 1 adaptado a la capa); quedan 3 FAIL de otras sesiones (menú KI-167, chorro KI-183, bajo el agua). Docs: KNOWN_ISSUES (KI-169, KI-175), GAME_DESIGN (control de perillas en VR).
+
+
 ## 2026-12-07 — MODELOS (PC2): espejo de pie WHA con reflejo real (W4, KI-181)
 
 - Decidido con Tamara: reflejo real con ahorro en Quest, solo decorado, en el cuarto de la torre. `World/PlanarMirror` + `MirrorMath` (+ `MirrorMathTests`), shader `Resources/MirrorSurface.shader` y material `Materials/MirrorSurface.mat`. Una cámara por ojo en VR (una en PC) a RenderTexture con plano de recorte oblicuo; solo dibuja de frente, a menos de 4 m y con la luna en vista, con fundido. En VR: 35 % de resolución, sin sombras, sin contorno y lejanía 18 m. Se ve el avatar local; no los brazos de primera persona ni la UI.
