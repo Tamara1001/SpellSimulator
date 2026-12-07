@@ -8,7 +8,7 @@ las palabras, y sumar gráficos: símbolos, controles y dibujitos de objetos.
 **Estado: APROBADO por Tamara el 2026-12-07.** Se implementa por etapas (E1 → E6, §7), cada una con capturas.
 
 Capturas del estado actual: [Capturas/informacion/](Capturas/informacion/) (más las de [Capturas/tutoriales/](Capturas/tutoriales/) y `Capturas/T1_*`, `T2_*`).
-Planes relacionados: [TUTORIALES_PLAN](TUTORIALES_PLAN.md) (atriles, PC1), [MAPA_FLUJO_PLAN](MAPA_FLUJO_PLAN.md) §5, §8, §17-18, [UI_ESTETICA](UI_ESTETICA.md)
+Planes relacionados: [TUTORIALES_PLAN](TUTORIALES_PLAN.md) (atriles), [MAPA_FLUJO_PLAN](MAPA_FLUJO_PLAN.md) §5, §8, §17-18, [UI_ESTETICA](UI_ESTETICA.md)
 y [GAME_DESIGN#controles](GAME_DESIGN.md#controles), que sigue siendo la fuente única de los controles.
 
 ## 1. Decisiones de Tamara (entrevista del 2026-12-07)
@@ -153,7 +153,7 @@ Editor, nunca a mano.
   `VrUiPanel`). Coordinar con vr-menu-ui (dueña de la HUD y `SpellUI.uss`).
 - **E3. Grimorio:** página de Controles por dispositivo, con íconos y la sección de manos.
 - **E4. `InfoSign` + `carteles.json`** con todos los textos reescritos (torre, Archivo, campos, laboratorio, tiendas). El componente y los
-  datos se commitean en `pc2`, y hasta el Build se prueba en Play agregándolo por MCP sin guardar la escena. **Necesita Build en PC1.**
+  datos se commitean en `pc2`, y hasta el Build se prueba en Play agregándolo por MCP sin guardar la escena. **Necesita `MapBuilder.Build()`**, que desde el 2026-12-07 se corre en la PC2 (ver «Reparto»).
 - **E5. Libros y avisos:** reescritura de `glifos.json`, `Data/Spells` (`Description`, `HowTo`, `hint`) y los `Hud.Notify` con el glosario.
   Sin cambiar ids ni el orden de los libros.
 - **E7. Resplandores de lo que hay que tocar** (pedido de Tamara del 2026-12-07): en los tutoriales brilla el objeto del paso actual (libro, lienzo, pluma,
@@ -162,15 +162,17 @@ Editor, nunca a mano.
   diseño**: una tabla paso → objetos, en datos. Reusa `Rendering/OutlineHighlight` (el contorno cálido de los libros, con `SetStrength`, sin `Update`
   por objeto: un solo pulso compartido). Se le muestran a Tamara **2 estilos con capturas** para que elija: **A)** contorno de tinta dorada que late;
   **B)** halo suave con destellos de tinta que suben (partículas baratas, presupuesto de Quest). Coordinación: los faroles de los tutorialcitos
-  (KI-169) son de vr-tutoriales-perillas, y `TutorialChallenges` es de PC1/TUTORIALES; acá solo se resalta, no se cambian pasos ni atriles.
+  (KI-169) son de vr-tutoriales-perillas, y los cambios de diseño de `TutorialChallenges` necesitan el sí de Tamara; acá solo se resalta, no se cambian pasos ni atriles.
 - **E6. Smoke:** +1 chequeo en `HarnessPlaySmoke` (cada `InfoSign` resuelve su id y sus tokens en los 3 esquemas), CHANGELOG y UI_ESTETICA.
 
-**PC1 (MAPA y TUTORIALES), con su turno:**
+**Reparto (cambiado el 2026-12-07):** todo el desarrollo pasa a la PC2; la PC1 solo compila builds y prueba. Esta sesión hace también lo que antes era
+de PC1, siempre con el candado (con «Build» en `Logs/unity.lock/owner`): compilación limpia, `MapBuilder.Build()`, smoke y commit inmediato de
+`Pradera.unity` (y `Data/MapOverrides.json` si cambió) con pathspec. Después, push de `pc2`. Lo que incluye:
 - En `Editor/Map/*` (`MapTutorial`, `MapStructures*`, `MapLab`, `MapRestocker`, `MapSignposts`, `MapTowerMap`): poner `InfoSign` con su
   `id` en cada cartel en lugar del string fijo, agregar el ícono de destino en las flechas y la leyenda con íconos del tablero, y después
   `MapBuilder.Build()`.
-- `TutorialChallenges` y los carteles de las estaciones (`Sign_*` de atriles): usar los textos nuevos de `carteles.json`. El frente
-  TUTORIALES decide si el cartel muestra el sello con `SealPlaque` o con el ícono generado.
+- `TutorialChallenges` y los carteles de las estaciones (`Sign_*` de atriles): usar los textos nuevos de `carteles.json`. Si el cartel muestra el sello con `SealPlaque`
+  o con el ícono generado se decide con Tamara (es diseño de tutoriales).
 
 **Coordinación:**
 - **vr-manos:** esquema final de gestos (pregunta enviada el 2026-12-07). Los íconos de manos y los textos de VR esperan esa respuesta. Si
