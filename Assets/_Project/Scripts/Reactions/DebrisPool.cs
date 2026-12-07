@@ -1,4 +1,5 @@
 using UnityEngine;
+using SpellSimulator.Rendering;
 using SpellSimulator.Player;
 
 namespace SpellSimulator.Reactions
@@ -50,7 +51,7 @@ namespace SpellSimulator.Reactions
             rb.linearVelocity = Vector3.zero;
             rb.angularVelocity = Vector3.zero;
             rb.mass = Mathf.Max(mass, 0.05f);
-            if (material != null) renderers[slot].sharedMaterial = material;
+            renderers[slot].sharedMaterial = material != null ? material : RuntimeMaterials.SharedLit; // sin material propio: el por defecto de CreatePrimitive sale magenta en Quest (KI-178)
             block.SetColor(BaseColorId, color);
             renderers[slot].SetPropertyBlock(block);
             ages[slot] = 0f;

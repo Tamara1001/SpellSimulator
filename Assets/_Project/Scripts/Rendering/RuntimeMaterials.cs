@@ -18,7 +18,7 @@ namespace SpellSimulator.Rendering
         /// <summary>Shader que dibuja los materiales sin soporte en lugar de dejarlos invisibles (el magenta).</summary>
         public const string ErrorShaderName = "Hidden/InternalErrorShader";
 
-        private static Material litTemplate, unlitTemplate;
+        private static Material litTemplate, unlitTemplate, sharedLit;
 
         // Con Enter Play Mode sin recarga de dominio el estado estático sobreviviría entre sesiones de Play.
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -26,7 +26,14 @@ namespace SpellSimulator.Rendering
         {
             litTemplate = null;
             unlitTemplate = null;
+            sharedLit = null;
         }
+
+        /// <summary>
+        /// Un único URP/Lit blanco compartido (no destruirlo): plan B para primitivas cuyo dueño no les pasó material y que se
+        /// tiñen con <see cref="MaterialPropertyBlock"/> (<c>_BaseColor</c>). Así no quedan con el material por defecto (magenta).
+        /// </summary>
+        public static Material SharedLit => sharedLit != null ? sharedLit : (sharedLit = Lit(Color.white, "RuntimeLitShared"));
 
         /// <summary>Material nuevo URP/Lit del color pedido (instancia propia: destruirla con su dueño).</summary>
         public static Material Lit(Color color, string name = "RuntimeLit") => Make(ref litTemplate, LitPath, "Universal Render Pipeline/Lit", color, name);
