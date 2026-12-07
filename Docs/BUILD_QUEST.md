@@ -20,6 +20,8 @@ La primera vez reimporta todo para Android (largo: 30-60 min). Agregá `-questDe
 **Opción B — desde el editor:** `File > Build Profiles` → Android → *Switch Platform* (reimporta), y después el menú
 `SpellSimulator > Build > Quest (APK)`. Ojo: deja el editor en Android; volvé a Windows al terminar.
 
+Por MCP con el editor abierto: `EditorUserBuildSettings.selectedBuildTargetGroup = BuildTargetGroup.Android`, `SwitchActiveBuildTarget(Android)`, `QuestBuild.BuildMenu()` y después `publicar-quest.ps1 -SkipBuild`.
+
 Resultado: `Builds/Quest/SpellSimulator.apk` (ignorado por git) y un resumen en `Logs/build-quest.txt` (`PASS`/`FAIL`).
 
 **Ojo con LFS en worktrees/clones nuevos:** 340 binarios (audio, fuentes `.ttf`, samples de XRI) están commiteados como *punteros*
