@@ -13,6 +13,7 @@ Vault de Obsidian del proyecto. Abrí la carpeta `Docs/` como vault.
 - [[SYSTEMS_DESIGN]] — arquitectura objetivo de los sistemas nuevos (superficies, tinta, sellos, mundo reactivo, IA).
 - [[ARCHITECTURE]] — pipeline, módulos, contratos, escena.
 - [[STRUCTURE]] — mapa de carpetas y archivos.
+- [[AVATAR_MODULAR]] — modelo base, pintura de expresiones y exportación de peinados.
 - [[GLYPHS]] — diccionario de los 26 glifos del modelo (rol, elemento, deltas).
 - [[ROADMAP]] — hitos jugables: modo Libre (M2–M7) y luego Duelo (D1–D3).
 - [[CODESTYLE]] — convenciones de código C#/Unity.

@@ -76,6 +76,16 @@ Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qu
 - W1-W5 en `wha_props.py`: pluma de Coco en latón pintado, libro, varita, espejo y poste con color de vértice y contorno, sin metalicidad y con mejoras de forma. El Brushbuddy no se tocó. Nueva opción `--solo` para reexportar solo algunos FBX.
 - Medidas, pivotes, tris y la lista de lo que **necesita código y Build en PC1** (ToolModels, PropCatalog, MapBelt, Lenses, Stamps, CanvasDesigns y el tinte por material de los libros): [modelos_escritura](Arte/modelos_escritura.md). Pen usa la pluma clásica; la de Coco queda como easter egg.
 
+## 2026-12-07 — Zancada y cambios de dirección del avatar
+
+- La pelvis queda alta en reposo y baja según la velocidad. Aumentan el recorrido de las pisadas y el balanceo cruzado de brazos.
+- El pecho anticipa el cambio de sentido con la entrada de locomoción. Una inversión puede volver a plantar el pie en vuelo cerca de su posición actual y conservar el apoyo que ya está adelantado. [Avatar modular](AVATAR_MODULAR.md).
+
+## 2026-12-07 — Escala y marcha del avatar local
+
+- Escala visual ×1,35 antes de medir el rig. La altura de `HeadAnchor` se verifica contra la cámara de PC en el smoke.
+- Pisadas con aterrizaje previsto y duración ajustada al alcance del pie de apoyo. El pecho responde a la dirección de viaje, los brazos acompañan la pierna contraria y la pelvis transfiere peso hacia el apoyo. [Avatar modular](AVATAR_MODULAR.md).
+
 ## 2026-12-07 — Integración en main y mapa regenerado (PC1)
 
 - Integrados `pc2` (muebles WHA, terreno por bloques, recortes de peso, banco de reconocimiento, prototipo de montañas) y el trabajo de ARTE y TUTORIALES que quedó sin commitear por límite de uso (pastitos, árboles, ajustes del harness de tutoriales).
@@ -144,6 +154,17 @@ Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qu
 - Nuevo `Editor/Quest/BuildSizeReport.cs` (llamado desde `QuestBuild.Build`): escribe `Logs/build-size.txt` con archivos, tipos, carpetas y assets más pesados de cada build. Sin compilar todavía en un Editor (las API existen en 6000.3.14f1); su `.meta` lo genera Unity al abrir el proyecto y hay que commitearlo.
 - Nuevo [OPTIMIZACION_BUILD](OPTIMIZACION_BUILD.md): inventario estático (assets fuente ~150 MB, no explican los 1700 MB) y procedimiento para medir en la otra PC.
 - Entorno: clon nuevo en `C:\Tamara\Unity\SpellSimulator` (más `wha-spell-simulator` de referencia al lado); binarios LFS reconstruidos (KI-154); Blender 5.3 y Unity 6000.3.14f1 (+ Android) instalados.
+
+## 2026-12-07 — Avatar local de cuerpo completo
+
+- `GenericAvatar.fbx` se monta en el prefab Player. La capa `LocalAvatar` permite ver el cuerpo desde Scene View en Play.
+- La pose del cuerpo combina respiración del torso, cabeza guiada por yaw y pitch de la cámara y apoyos alternados con IK de piernas. [Avatar modular](AVATAR_MODULAR.md) explica cómo ver el cuerpo y plantea la personalización futura.
+- Verificación en Unity 6 para Windows. EditMode 909/909 y Play Smoke PASS, con chequeos del cuerpo local y de la visibilidad de primera persona y Scene View. Pendiente la prueba con visor.
+
+## 2026-12-06 — Avatar base modular y rig ajustado
+
+- Se conservó la edición del modelo masculino y se corrigieron la simetría, los pesos de las mangas y los pivotes de codos y rodillas. La T-pose deja `Grip` en cero para ambas manos.
+- `HairMount` fija un origen compartido para los peinados. El modelo conserva `NewFace - Masculine`, su UV y el PNG pintado. [Avatar modular](AVATAR_MODULAR.md) documenta el flujo de edición y exportación.
 
 ## 2026-12-06 — Integración de ramas y WIP guardado
 
