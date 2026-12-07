@@ -5,6 +5,10 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-06 — FÍSICAS (PC2): smoke del agua
+
+- `HarnessPlaySmoke`: chequeo nuevo «agua»: la receta `water_jet` del banco de sellos lanza un chorro y crea un `WaterJetTube` visible. Compila limpio, EditMode 885/885 y smoke PASS. El medidor de picos (`PhysicsProbe`) ya existía; falta medirlo en Quest. Sin cambios de escena (no necesita Build en PC1).
+
 ## 2026-12-06 — Cierre de tanda: agua, créditos, rama de PC y traspaso
 
 - Agua con tubo continuo (`WaterJetTube`), gotas más grandes y `WaterPower` 2,6; créditos del menú con el equipo; integrada `codex/pc-simulacion-graficos`. EditMode 884/884.

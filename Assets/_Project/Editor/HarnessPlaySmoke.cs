@@ -989,6 +989,28 @@ namespace SpellSimulator.EditorTools
                                       (missed.Length > 0 ? " [fallan: " + missed.ToString().Trim() + "]" : "");
                 passed.Append(recipeReport).Append("; ");
                 Debug.Log("[PlaySmoke] " + recipeReport);
+                // Agua (Plan W b): la receta water_jet debe crear el tubo continuo (WaterJetTube) y mostrarlo; el reinicio lo borra.
+                bool jetRecipe = recipes.Contains("water_jet");
+                bool jetLaunched = false, jetTube = false, jetVisible = false;
+                if (jetRecipe)
+                {
+                    world.ResetWorld();
+                    bench.ApplyRecipe("water_jet");
+                    bench.SetVar(LabSealVarId.Tremor, 0f);
+                    bench.Launch();
+                    jetLaunched = bench.LastCastValid;
+                    for (float end = Time.realtimeSinceStartup + 1.5f; Time.realtimeSinceStartup < end;)
+                    {
+                        yield return null;
+                        var tubes = Object.FindObjectsByType<SpellSimulator.Output.WaterJetTube>(FindObjectsSortMode.None);
+                        if (tubes.Length > 0) jetTube = true;
+                        foreach (var tube in tubes)
+                            if (tube != null && tube.TryGetComponent(out MeshRenderer tubeRend) && tubeRend.enabled) jetVisible = true;
+                        if (jetVisible) break;
+                    }
+                }
+                Check(jetRecipe && jetLaunched && jetTube && jetVisible,
+                    $"agua: la receta water_jet lanza un chorro con tubo continuo visible (receta {jetRecipe}, lanzo {jetLaunched}, tubo {jetTube}, visible {jetVisible})");
                 bench.ResetSpec();
                 world.ResetWorld();   // borra lo que dejaron los hechizos de prueba en la pista
                 int recipesFrame = Time.frameCount;
