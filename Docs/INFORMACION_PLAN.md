@@ -115,13 +115,13 @@ cartel, «etc.», abreviaturas («der.», «izq.»: escribir completo o usar el 
 
 Estilo (I6): trazo de pluma marrón `#3B2A1E` de 2-3 px a 64 px, relleno de acuarela suave con la paleta de [UI_ESTETICA](UI_ESTETICA.md) (crema
 `#F2E6C4`, latón `#DBA83F`, acento por elemento) y borde un poco irregular. Se dibuja a mano en SVG (viewBox 64×64) y se exporta a PNG de
-128 px en un **atlas**. Carpeta: `Assets/_Project/Art/Icons/` (SVG fuente en `Art/Icons/src/`).
+128 px en un **atlas**. Carpeta: el atlas va a `Assets/_Project/Art/Icons/`; el generador y los SVG fuente, a `Tools/Icons/` (`node Tools/Icons/build.mjs`; la hoja de muestra se rasteriza con Chrome headless). **E1 aprobada el 2026-12-07** ([muestra](Capturas/informacion/E1_muestra_iconos.png)).
 
 | Grupo | Íconos (aprox.) | Cómo se generan |
 |---|---|---|
 | **PC** | teclas (E, Q, R, V, F, T, Tab, Esc, Shift, Espacio, C, Z, X, 1-3, WASD), mouse (clic izq., clic der., rueda, mover) | SVG a mano: tecla de pergamino con la letra en Lora |
 | **Mandos Quest** | Gatillo, Agarre, A, B, X, Y, Stick izq./der. (mover, clic, arriba/abajo, costados), botón de menú | SVG a mano: silueta del mando con la parte que se usa coloreada |
-| **Manos** | pellizco índice-pulgar, pellizco con el mayor y arrastrar, puño, abrir moviendo, palma hacia la cara, dedo índice que pinta | SVG a mano, contorno de mano en tinta (**esquema a confirmar con vr-manos**) |
+| **Manos** | pellizco índice-pulgar, pellizco con el mayor y arrastrar, puño, abrir moviendo, palma hacia la cara, dedo índice que pinta | **Calcadas de Tabler Icons** (MIT, `Tools/Icons/LICENCIAS.md`) y pasadas a tinta, sin relleno, por pedido de Tamara (**esquema a confirmar con vr-manos**) |
 | **Objetos** | pluma, tintero, frasco, lienzo, libreta, caballete, libro, grimorio, caja, sello, lentes, palanca, puerta, diana, roca, tela | SVG a mano |
 | **Destinos** (postes y tablero) | torre, Nexo, laboratorio (matraz), Archivo (libro abierto), agua (gota), tierra (roca), fuego (llama), viento (remolino), tiendas, portal | SVG a mano |
 | **Glifos y sellos** | los que nombran carteles y tutoriales | **No se dibujan a mano**: se generan desde `TemplateStrokes` del diccionario (como `GlyphSketch`), con el mismo trazo de tinta. Así nunca difieren de lo que reconoce el juego. |
