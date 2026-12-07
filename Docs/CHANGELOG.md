@@ -5,6 +5,28 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-07 — Render (PC2): sin magenta en Quest para primitivas sin material (KI-178, segunda parte)
+
+- `RuntimeMaterials.SharedLit`: un URP/Lit blanco compartido (se tiñe con `MaterialPropertyBlock`) como plan B cuando el dueño no pasa material. Lo usan `DebrisPool` (escombros), `Grimoire.Primitive`, `GrimoireButton.Piece` y `LabWindVisual.Primitive`, que antes dejaban el material por defecto de `CreatePrimitive` (magenta en la build).
+- Auditoría final: todos los `Shader.Find` (también los que usan una constante, como `OutlineHighlight`, `SealGlowDirector` y el logo del menú) apuntan a shaders que entran en la build; los `new Material(...)` restantes copian materiales serializados o esos mismos shaders. Queda solo el plan B `Shader.Find("Standard")` de `DuelArena.cs:133` (si faltara URP/Lit), inofensivo.
+- Smoke más estricto: «escena: ningún renderer con un material que salga magenta en la build» (antes era solo un aviso en el log) y «escombros sin material: plan B URP». La auditoría (`HarnessRuntimeMaterials.ShaderFindRisks`) ahora también resuelve `Shader.Find(Constante)`.
+
+## 2026-12-07 — FÍSICAS (PC2): cascada que cae al agua, vista bajo el agua y el atril que volaba (KI-183)
+
+- **Cascada (Tamara: «lo que quede mejor, podemos regenerar mundo»):** la cinta ya no corría plana a 0,56 m sobre el agua para terminar en seco: ahora cae a un pozo cavado al pie (`ValleyShape.FallFoot`, `WaterfallRibbonY`) y el río sale de ahí. Lo usan `MapDetails.BuildWaterfall` y la tira del mapa de la torre. **Necesita `MapBuilder.Build()`** para verse en la escena. Test `ValleyShapeTests.WaterfallFallsIntoWater_PoolAtTheFoot`; smoke «cascada» (avisa sin fallar mientras la escena traiga la cascada vieja).
+- **Bajo el agua (Tamara eligió «todo el set», `Docs/AGUA_BAJO_AGUA_PROPUESTA.md`):** `UnderwaterView` (nuevo, se arma solo) al sumergir la vista funde en 0,3 s niebla azul más cerrada con la profundidad, muestra la cara de abajo de la superficie (`WaterUnderside.shader`), suelta burbujas y apaga los agudos del sonido (`AudioLowPassFilter`); al salir devuelve todo como estaba. En PC, el tinte de pantalla suma cáusticas y vaivén (`UnderwaterTint.shader`). Cuentas puras en `UnderwaterMath` (+5 tests); menos burbujas y niebla más corta en Quest. Smoke «bajo el agua».
+- **KI-183:** el chorro de agua ya no empuja al papel ni al atril que lo lanzan, y el agua apenas corre los muebles pesados y no los levanta (`MagicField`, `ElementPhysicsMath.WaterMassScale`). Test EditMode y smoke del atril del campo.
+- Docs: `KNOWN_ISSUES` (KI-183), `FISICAS_PLAN`, `AGUA_BAJO_AGUA_PROPUESTA`.
+
+## 2026-12-07 — Manos (PC2): mano izquierda, modelo con hand tracking, agarrar, pintar y moverse sin mandos (KI-172, KI-174, KI-177, KI-179)
+
+- **KI-172:** la pose de mano cerrada se hornea en el Editor (`VrGripBaker` → `VrGripBakeData.cs`, `VrGripBake`) en vez de `clip.SampleAnimation`, que en la build fallaba sin Animator: una palma quedaba girada respecto de la otra y los dedos no cerraban. Commit 41c71021 (el gesto «soltar un ave» y el botón «Soltar flotando» van aparte, cuando entre `ReleaseFloating` de vr-agarre). Con manos rastreadas se ven los brazos del juego con los dedos copiando a los reales (`VrArmsRig.FollowHand`, `VrGripPose.Retarget`). Agarre cercano: la palma junto a algo agarrable apunta el rayo ahí (`VrHandInput`).
+- **KI-179 (esquema aprobado por Tamara):** agarrar = cerrar la mano (el pellizco ya no agarra); «soltar un ave» (palma arriba, abrir subiendo suave) = dejar flotando, con botón «Soltar flotando» de respaldo en la muñeca (`VrHandButtons`); pellizco = usar (mano principal); cambiar de herramienta desde la barra de la muñeca o el cinturón. Cartel «Controles con las manos» nuevo, se abre solo la primera vez (`VrControlsPanel`).
+- **KI-177:** el índice pinta siempre con tinta común; las de clase se cargan mojándolo (`VrFingerInk`).
+- **KI-174 (moverse):** mano libre: pellizco en el aire y arrastrar = caminar; señalar + pulgar al costado del mayor = teletransporte (`VrHandTeleport`, nuevo; no toca `PlayerMovement`). Girar: pellizco del mayor de la mano principal.
+- Tests EditMode: `VrGripBakeTests` (horneado al día, las dos manos cierran, dedos que apuntan como los reales) y señalar/toque en `HandGestureTests`. Smoke `HarnessVrHands`: joystick de aire, giro, señalar y arco de teletransporte (piso libre, ocupado y pared).
+- Docs: `GAME_DESIGN` (manos sin mandos), `KNOWN_ISSUES`.
+
 ## 2026-12-07 — MODELOS (PC2): el Brushbuddy ya no desaparece (KI-160)
 
 - Tamara: «a veces desaparece», al alejarse y de golpe. Lejos ahora corre hasta 5,2 m/s (antes 2,4: el jugador camina a 4,2 en PC y 2,6 en VR, y siempre lo dejaba atrás) y reaparece desde 18 m (antes 25). Reaparece también si queda en otro piso de la torre (más de 2,5 m de altura), si pasa 6 s en el aire o si cae 8 m bajo el jugador (antes, en el aire, se perdía para siempre).
