@@ -7,7 +7,7 @@ namespace SpellSimulator.EditorTools.Map
     /// <summary>
     /// La torre del modo Libre (referencias: torre de piedra con almenas + torre de Rapunzel): muro cilindrico de
     /// piedra calida con puerta al sur y ventanas enmarcadas, tres pisos (biblioteca, estudio, terraza) unidos por rampas
-    /// en espiral pegadas al muro (el jugador es un Rigidbody: rampas, no escalones), almenas y techo conico de teja roja
+    /// en espiral pegadas al muro (el jugador es un Rigidbody: se pisa una rampa, se ven escalones), almenas y techo conico de teja roja
     /// con bandera. Interior: vigas, alfombras, cortinas, faroles colgantes, estantes con libros, mesas y sillas.
     /// Afuera: estandartes y faroles a los lados de la puerta. La puerta se abre y cierra con E (World.TowerDoor).
     /// Planta baja (E5): entrada con el atril del libro de los cuatro elementos, estacion de viento al sureste y estacion
@@ -52,10 +52,40 @@ namespace SpellSimulator.EditorTools.Map
         /// <summary>Puerta: ancho, alto, giro cerrada y abierta (grados, contra el muro oeste de la entrada) y duracion del giro.</summary>
         public const float DoorWidth = 1.8f, DoorHeight = 3.1f, DoorClosedYaw = 0f, DoorOpenYaw = 90f, DoorSwing = 0.5f;
 
-        // Piedra calida (afuera arenisca, adentro revoque ocre), madera con veta y teja roja.
+        // Escalera de caracol visual (Docs/Arte/spec_torre_entorno.md §2.2; prototipo torre_entorno.py). Lo que se pisa es RampMesh.
+        public const int StairSteps = 28;                    // contrahuella 5/28 = 0,179 m; huella ~0,55 m en el medio
+        private const float StairSoffit = 0.5f;              // losa: 0,5 m bajo la linea de la rampa
+        private const float RailRadius = RampInner - 0.04f;  // baranda donde estaba la de piedra: el collider coincide
+        private const float RailHeight = 0.9f;
+        private const float StringerIn = RailRadius - 0.08f, StringerOut = RailRadius + 0.08f, StringerTop = 0.16f;
+        private const float StairInner = StringerOut;        // los escalones arrancan en la cara de la zanca
+        private const float NoseOut = 0.035f, NoseIn = 0.07f, NoseHeight = 0.06f;
+        private const int BracketEvery = 4;                  // mensula cada 4 escalones (en k % 4 == 2)
+        private const float BracketHalfWidth = 0.19f;
+        /// <summary>Hiladas de la mensula, de arriba abajo: (vuelo, alto).</summary>
+        private static readonly Vector2[] BracketTiers = { new Vector2(0.42f, 0.16f), new Vector2(0.30f, 0.14f), new Vector2(0.18f, 0.14f) };
+        // Perfiles torneados (fraccion de alto, radio).
+        private static readonly Vector2[] BalusterProfile =
+        {
+            new Vector2(0f, 0.042f), new Vector2(0.10f, 0.026f), new Vector2(0.32f, 0.022f), new Vector2(0.42f, 0.040f),
+            new Vector2(0.54f, 0.022f), new Vector2(0.88f, 0.020f), new Vector2(1f, 0.034f),
+        };
+        private static readonly Vector2[] KnobProfile = { new Vector2(0f, 0.03f), new Vector2(0.35f, 0.07f), new Vector2(0.7f, 0.06f), new Vector2(1f, 0f) };
+
+        // Interior (spec §3; bloque «item 3: interior» de torre_entorno.py).
+        private const float SkirtHeight = 0.45f, SkirtDepth = 0.07f, SkirtCapHeight = 0.04f, SkirtCapDepth = 0.10f;
+        private const float BoardWidth = 0.4f, BoardLength = 2.4f, BoardStagger = 0.83f;
+        private const float PlateHeight = 0.22f, PlateDepth = 0.14f;
+        private const float CorbelWidth = 0.22f, CorbelHeight = 0.42f, CorbelDepth = 0.5f;
+        private const float SillHeight = 0.08f, SillDepth = 0.14f, SillOver = 0.14f;
+        private const float LintelHeight = 0.18f;
+        /// <summary>Vuelo maximo del marco interior: las cortinas arrancan a 0,045 m de la cara del muro.</summary>
+        private const float FrameClear = 0.04f;
+
+        // Piedra calida (afuera arenisca, adentro revoque crema), madera con veta y teja roja.
         private static readonly Color StoneA = new Color(0.76f, 0.7f, 0.58f);
         private static readonly Color StoneB = new Color(0.66f, 0.6f, 0.49f);
-        private static readonly Color InnerA = new Color(0.82f, 0.71f, 0.56f);
+        private static readonly Color Plaster = new Color(0.93f, 0.87f, 0.74f);
         private static readonly Color InnerB = new Color(0.73f, 0.61f, 0.47f);
         private static readonly Color WoodFloor = new Color(0.6f, 0.41f, 0.25f);
         private static readonly Color WoodFloorB = new Color(0.52f, 0.34f, 0.2f);
@@ -82,8 +112,9 @@ namespace SpellSimulator.EditorTools.Map
             int tris = 0;
 
             tris += Solid(root, "TowerWall", WallMesh(), material);
-            for (int f = 0; f <= Floors; f++) tris += Solid(root, $"TowerFloor_{f}", FloorMesh(f), material);
-            for (int f = 0; f < Floors; f++) tris += Solid(root, $"TowerRamp_{f}", RampMesh(f), material);
+            for (int f = 0; f <= Floors; f++)
+                tris += Solid(root, $"TowerFloor_{f}", FloorMesh(f), material, f < Floors ? (System.Action<Mesh>)AlignBoardGrain : null);
+            for (int f = 0; f < Floors; f++) tris += SolidWithCollider(root, $"TowerRamp_{f}", StairMesh(f), RampMesh(f), material);
             tris += Solid(root, "TowerTop", TopMesh(), material);
             tris += BuildRoof(root, material);
             tris += Visual(root, "TowerTrim", TrimMesh(), material);
@@ -95,14 +126,30 @@ namespace SpellSimulator.EditorTools.Map
             return tris;
         }
 
-        private static int Solid(Transform parent, string name, LowPolyMesh b, Material material)
+        private static int Solid(Transform parent, string name, LowPolyMesh b, Material material, System.Action<Mesh> finish = null)
         {
-            var mesh = MapBuilder.SaveMesh(b.Build(name));
+            Mesh built = b.Build(name);
+            finish?.Invoke(built);
+            var mesh = MapBuilder.SaveMesh(built);
+            PlaceSolid(parent, name, mesh, mesh, material);
+            return b.TriangleCount;
+        }
+
+        /// <summary>Como <see cref="Solid"/>, pero se ve una malla y se choca con otra. Devuelve los tris de la visual.</summary>
+        private static int SolidWithCollider(Transform parent, string name, LowPolyMesh visual, LowPolyMesh collider, Material material)
+        {
+            var mesh = MapBuilder.SaveMesh(visual.Build(name));
+            var colliderMesh = MapBuilder.SaveMesh(collider.Build(name + "_Collider"));
+            PlaceSolid(parent, name, mesh, colliderMesh, material);
+            return visual.TriangleCount;
+        }
+
+        private static void PlaceSolid(Transform parent, string name, Mesh mesh, Mesh colliderMesh, Material material)
+        {
             var go = MapBuilder.Place(name, parent, mesh, material, parent.position, Quaternion.identity);
-            go.AddComponent<MeshCollider>().sharedMesh = mesh;
+            go.AddComponent<MeshCollider>().sharedMesh = colliderMesh;
             go.AddComponent<World.Breakable>(); // la tierra con Crush (Wall Breaker) puede abrir huecos
             UnityEditor.GameObjectUtility.SetStaticEditorFlags(go, (UnityEditor.StaticEditorFlags)~0 & ~UnityEditor.StaticEditorFlags.BatchingStatic); // sin batching: la malla se tiene que poder leer
-            return b.TriangleCount;
         }
 
         private static int Visual(Transform parent, string name, LowPolyMesh b, Material material)
@@ -198,10 +245,12 @@ namespace SpellSimulator.EditorTools.Map
                 float a0 = s * step - step * 0.5f, a1 = a0 + step;
                 float y0 = r * Row, y1 = y0 + Row;
                 Color c = LowPolyMesh.Jitter((s + r) % 3 == 0 ? StoneB : StoneA, 0.08f, s * 97 + r * 13);
-                Color inner = LowPolyMesh.Jitter((s * 2 + r) % 3 == 0 ? InnerB : InnerA, 0.07f, s * 31 + r * 57);
-                // Cara exterior y cara interior (revoque ocre calido: antes era gris verdoso y la planta baja se veia fria).
+                Color inner = LowPolyMesh.Jitter(Plaster, 0.015f, s * 31 + r * 57);
+                // Cara exterior y cara interior (revoque crema parejo, sin damero).
                 b.Quad(Polar(OuterRadius, a0, y0), Polar(OuterRadius, a0, y1), Polar(OuterRadius, a1, y1), Polar(OuterRadius, a1, y0), c);
+                b.SetDetail(DetailClassifier.Plaster);
                 b.Quad(Polar(InnerRadius, a1, y0), Polar(InnerRadius, a1, y1), Polar(InnerRadius, a0, y1), Polar(InnerRadius, a0, y0), inner);
+                b.ClearDetail();
                 // Jambas, dintel y alfeizar alrededor de los huecos.
                 if (IsOpening(Wrap(s - 1), r))
                     b.Quad(Polar(InnerRadius, a0, y0), Polar(InnerRadius, a0, y1), Polar(OuterRadius, a0, y1), Polar(OuterRadius, a0, y0), StoneB);
@@ -263,23 +312,105 @@ namespace SpellSimulator.EditorTools.Map
             for (int i = 0; i < sectors; i++)
             {
                 float a0 = i * 360f / sectors, a1 = (i + 1) * 360f / sectors;
-                // Piso tradicional de tablones en color uniforme (la terraza sigue siendo de piedra).
+                // Pisos de tablas en tres tonos; la terraza sigue siendo de piedra.
                 Color topColor = isTerrace ? LowPolyMesh.Jitter(StoneA, 0.08f, i * 7) : WoodFloor;
-                Color ringColor = isTerrace ? topColor * 0.96f : WoodFloor;
+                bool hole = FloorHole(floor, (a0 + a1) * 0.5f);
                 // Centro: siempre. Anillo externo: salvo el hueco de la rampa.
-                b.Tri(new Vector3(0f, y, 0f), Polar(RampInner, a1, y), Polar(RampInner, a0, y), topColor);
+                if (isTerrace) b.Tri(new Vector3(0f, y, 0f), Polar(RampInner, a1, y), Polar(RampInner, a0, y), topColor);
+                else Boards(b, a0, a1, hole, y);
                 if (floor > 0) b.Tri(new Vector3(0f, y - thickness, 0f), Polar(RampInner, a0, y - thickness), Polar(RampInner, a1, y - thickness), WoodDark);
-                if (FloorHole(floor, (a0 + a1) * 0.5f))
+                if (hole)
                 {
                     // Borde del hueco.
                     b.Quad(Polar(RampInner, a0, y - thickness), Polar(RampInner, a0, y), Polar(RampInner, a1, y), Polar(RampInner, a1, y - thickness), WoodDark);
                     continue;
                 }
-                b.Quad(Polar(RampInner, a0, y), Polar(RampInner, a1, y), Polar(InnerRadius + 0.05f, a1, y), Polar(InnerRadius + 0.05f, a0, y), ringColor);
+                if (isTerrace) b.Quad(Polar(RampInner, a0, y), Polar(RampInner, a1, y), Polar(InnerRadius + 0.05f, a1, y), Polar(InnerRadius + 0.05f, a0, y), topColor * 0.96f);
                 if (floor > 0) b.Quad(Polar(RampInner, a1, y - thickness), Polar(RampInner, a0, y - thickness), Polar(InnerRadius + 0.05f, a0, y - thickness), Polar(InnerRadius + 0.05f, a1, y - thickness), WoodDark);
             }
             if (!isTerrace) b.ClearDetail();
             return b;
+        }
+
+        /// <summary>
+        /// Cara de arriba de un gajo del piso cortada en tablas de <see cref="BoardWidth"/> (juntas en x) y largos de
+        /// <see cref="BoardLength"/> trabados (juntas en z corridas por tabla).
+        /// </summary>
+        private static void Boards(LowPolyMesh b, float a0, float a1, bool hole, float y)
+        {
+            Vector2 At(float radius, float angle)
+            {
+                Vector3 p = Polar(radius, angle, 0f);
+                return new Vector2(p.x, p.z);
+            }
+            // Poligono convexo en (x, z), en sentido horario visto desde arriba (la cara mira hacia arriba).
+            var sector = new List<Vector2> { Vector2.zero, At(RampInner, a1) };
+            if (!hole)
+            {
+                sector.Add(At(InnerRadius + 0.05f, a1));
+                sector.Add(At(InnerRadius + 0.05f, a0));
+            }
+            sector.Add(At(RampInner, a0));
+
+            Range(sector, 0, out float minX, out float maxX);
+            for (int kx = Mathf.FloorToInt(minX / BoardWidth); kx < Mathf.CeilToInt(maxX / BoardWidth); kx++)
+            {
+                List<Vector2> strip = Clip(Clip(sector, 0, kx * BoardWidth, true), 0, (kx + 1) * BoardWidth, false);
+                if (strip.Count < 3) continue;
+                float offset = Mathf.Repeat(kx * BoardStagger, BoardLength);
+                Range(strip, 1, out float minZ, out float maxZ);
+                for (int kz = Mathf.FloorToInt((minZ - offset) / BoardLength); kz < Mathf.CeilToInt((maxZ - offset) / BoardLength); kz++)
+                {
+                    List<Vector2> piece = Clip(Clip(strip, 1, offset + kz * BoardLength, true), 1, offset + (kz + 1) * BoardLength, false);
+                    int tone = ((kx * 7 + kz * 3) % 3 + 3) % 3;
+                    Color color = WoodFloor * (tone == 0 ? 1f : tone == 1 ? 0.92f : 1.07f);
+                    for (int i = 1; i + 1 < piece.Count; i++)
+                    {
+                        Vector3 p0 = new Vector3(piece[0].x, y, piece[0].y);
+                        Vector3 p1 = new Vector3(piece[i].x, y, piece[i].y);
+                        Vector3 p2 = new Vector3(piece[i + 1].x, y, piece[i + 1].y);
+                        if (Vector3.Cross(p1 - p0, p2 - p0).sqrMagnitude < 1e-10f) continue;   // astillas del recorte
+                        b.Tri(p0, p1, p2, color);
+                    }
+                }
+            }
+        }
+
+        private static void Range(List<Vector2> poly, int axis, out float min, out float max)
+        {
+            min = float.MaxValue;
+            max = float.MinValue;
+            foreach (Vector2 p in poly)
+            {
+                min = Mathf.Min(min, p[axis]);
+                max = Mathf.Max(max, p[axis]);
+            }
+        }
+
+        /// <summary>Sutherland-Hodgman de un poligono 2D contra la recta coordenada[axis] = value.</summary>
+        private static List<Vector2> Clip(List<Vector2> poly, int axis, float value, bool keepGreater)
+        {
+            var result = new List<Vector2>(poly.Count + 2);
+            for (int i = 0; i < poly.Count; i++)
+            {
+                Vector2 p = poly[i], q = poly[(i + 1) % poly.Count];
+                bool pIn = (p[axis] >= value) == keepGreater, qIn = (q[axis] >= value) == keepGreater;
+                if (pIn) result.Add(p);
+                if (pIn != qIn) result.Add(Vector2.Lerp(p, q, (value - p[axis]) / (q[axis] - p[axis])));
+            }
+            return result;
+        }
+
+        /// <summary>La veta de la textura de tablones sigue a las tablas (eje Z) en las caras de arriba (UV2 de DetailGrain).</summary>
+        private static void AlignBoardGrain(Mesh mesh)
+        {
+            var vertices = mesh.vertices;
+            var normals = mesh.normals;
+            var uv = new List<Vector4>();
+            mesh.GetUVs(2, uv);
+            for (int i = 0; i < vertices.Length; i++)
+                if (normals[i].y > 0.5f) uv[i] = new Vector4(vertices[i].x, vertices[i].z, 1f, 0f);
+            mesh.SetUVs(2, uv);
         }
 
         private static LowPolyMesh RampMesh(int floor)
@@ -309,6 +440,146 @@ namespace SpellSimulator.EditorTools.Map
                 }
             }
             return b;
+        }
+
+        // ---------------------------------------------------------------- escalera visual
+
+        /// <summary>
+        /// Escalera de caracol que se ve sobre la rampa del piso (spec §2.2): escalones de piedra con nariz de madera, losa,
+        /// zanca, mensulas, balaustres, pilares y pasamanos. Todas las caras son de un solo lado.
+        /// </summary>
+        private static LowPolyMesh StairMesh(int floor)
+        {
+            var b = new LowPolyMesh();
+            float start = RampStart[floor];
+            float baseY = floor * FloorHeight;
+            float stepDeg = RampTurn / StairSteps;
+            float arrival = baseY + FloorHeight;
+            float midRadius = (StairInner + RampOuter) * 0.5f;
+            Color under = StoneB * 0.85f, side = StoneB * 0.92f;
+
+            // Los angulos de aca son relativos al arranque de la rampa.
+            Vector3 P(float radius, float a, float y) => Polar(radius, start + a, y);
+            Vector3 Out(float a) => Polar(1f, start + a, 0f);              // radial, hacia el muro
+            Vector3 Ahead(float a) => Polar(1f, start + a + 90f, 0f);      // tangente, hacia donde se sube
+            float Line(float a) => baseY + FloorHeight * a / RampTurn + 0.02f;
+            // En el arranque de los pisos altos la losa se pega al cielorraso de abajo (no cuelga).
+            float Soffit(float a) => floor > 0 ? Mathf.Max(Line(a) - StairSoffit, baseY - FloorThickness) : Line(a) - StairSoffit;
+            float Tread(int k) => baseY + FloorHeight * (k + 0.5f) / StairSteps + 0.02f;
+
+            for (int k = 0; k < StairSteps; k++)
+            {
+                float a0 = k * stepDeg, a1 = a0 + stepDeg, am = a0 + stepDeg * 0.5f;
+                float y = Tread(k);
+                float low = k > 0 ? Tread(k - 1) : Soffit(a0);
+                Color c = LowPolyMesh.Jitter((k & 1) == 0 ? StoneA : StoneB, 0.05f, k + floor * 61);
+                b.SetDetail(DetailClassifier.Stone);
+                Facing(b, P(StairInner, a0, y), P(StairInner, a1, y), P(RampOuter, a1, y), P(RampOuter, a0, y), Vector3.up, c);
+                Facing(b, P(StairInner, a0, low), P(RampOuter, a0, low), P(RampOuter, a0, y), P(StairInner, a0, y), -Ahead(a0), c);
+                Facing(b, P(StringerIn, a0, Soffit(a0)), P(RampOuter, a0, Soffit(a0)), P(RampOuter, a1, Soffit(a1)), P(StringerIn, a1, Soffit(a1)), Vector3.down, under);
+                // Nariz de madera (sin la cara contra el muro).
+                b.ClearDetail();
+                ArcBox(b, StairInner, RampOuter - 0.02f, start + a0 - NoseOut / midRadius * Mathf.Rad2Deg, start + a0 + NoseIn / midRadius * Mathf.Rad2Deg,
+                    y - NoseHeight + 0.012f, y + 0.012f, WoodFloor);
+                if (k % BracketEvery != BracketEvery / 2) continue;
+                // Mensula de piedra contra el muro: hiladas apiladas hacia abajo.
+                b.SetDetail(DetailClassifier.Stone);
+                float half = BracketHalfWidth / RampOuter * Mathf.Rad2Deg;
+                float top = Soffit(am) + 0.04f;
+                foreach (Vector2 tier in BracketTiers)
+                {
+                    ArcBox(b, RampOuter - tier.x, RampOuter + 0.04f, start + am - half, start + am + half, top - tier.y, top, StoneA);
+                    top -= tier.y;
+                    half *= 0.82f;
+                }
+                b.ClearDetail();
+            }
+
+            // Zanca (de a medio escalon): tapa el serrucho y lleva los balaustres; no asoma por el hueco del piso de arriba.
+            b.SetDetail(DetailClassifier.Stone);
+            for (int i = 0; i < StairSteps * 2; i++)
+            {
+                float a0 = i * stepDeg * 0.5f, a1 = (i + 1) * stepDeg * 0.5f, am = (a0 + a1) * 0.5f;
+                float t0 = Mathf.Min(Line(a0) + StringerTop, arrival), t1 = Mathf.Min(Line(a1) + StringerTop, arrival);
+                float tread = Tread(i / 2) - 0.02f;
+                Facing(b, P(StringerIn, a0, t0), P(StringerIn, a1, t1), P(StringerOut, a1, t1), P(StringerOut, a0, t0), Vector3.up, side);
+                Facing(b, P(StringerIn, a0, Soffit(a0)), P(StringerIn, a1, Soffit(a1)), P(StringerIn, a1, t1), P(StringerIn, a0, t0), -Out(am), under);
+                Facing(b, P(StringerOut, a0, tread), P(StringerOut, a0, t0), P(StringerOut, a1, t1), P(StringerOut, a1, tread), Out(am), side);
+            }
+            float footTop = Line(0f) + StringerTop;
+            Facing(b, P(StringerIn, 0f, Soffit(0f)), P(StringerIn, 0f, footTop), P(StringerOut, 0f, footTop), P(StringerOut, 0f, Soffit(0f)), -Ahead(0f), under);
+            // Cierre de la llegada: sin esto desde abajo se ve el cielo entre el final de la escalera y el canto del piso.
+            Facing(b, P(StringerIn, RampTurn, Soffit(RampTurn)), P(RampOuter, RampTurn, Soffit(RampTurn)), P(RampOuter, RampTurn, arrival), P(StringerIn, RampTurn, arrival),
+                Ahead(RampTurn), under);
+            float lastAngle = (StairSteps - 1) * stepDeg, lastY = Tread(StairSteps - 1);
+            Facing(b, P(StairInner, lastAngle, lastY), P(StairInner, RampTurn, lastY), P(StairInner, RampTurn, arrival), P(StairInner, lastAngle, arrival),
+                -Out((lastAngle + RampTurn) * 0.5f), side);
+            b.ClearDetail();
+
+            // Balaustres torneados, uno por escalon.
+            float railEnd = RampTurn * 0.97f;
+            for (int k = 1; k < StairSteps - 1; k++)
+            {
+                float a = (k + 0.5f) * stepDeg;
+                if (a > railEnd - 2f) break;
+                Turned(b, P(RailRadius, a, 0f), Line(a) + StringerTop, Line(a) + RailHeight - 0.06f, BalusterProfile, WoodFloorB);
+            }
+            // Pilares con sombrerete y perilla en el arranque y la llegada.
+            for (int end = 0; end < 2; end++)
+            {
+                float a = end == 0 ? stepDeg * 0.5f : railEnd - stepDeg * 0.3f;
+                float y0 = end == 0 ? baseY + (floor == 0 ? 0.05f : 0f) : Tread(StairSteps - 1);
+                float y1 = Line(a) + RailHeight + 0.18f;
+                var at = Matrix4x4.TRS(P(RailRadius, a, 0f), Quaternion.Euler(0f, 45f, 0f), Vector3.one);
+                b.Frustum(at, 0.09f, 0.09f, y0, y1, 4, WoodDark, false);
+                b.Frustum(at, 0.12f, 0.12f, y1, y1 + 0.06f, 4, WoodDark, true, true);
+                Turned(b, P(RailRadius, a, 0f), y1 + 0.06f, y1 + 0.24f, KnobProfile, WoodDark);
+            }
+            // Pasamanos (con tapas en las puntas, que asoman de los pilares).
+            int segments = (int)(railEnd / (stepDeg * 0.5f));
+            const float r0 = RailRadius - 0.065f, r1 = RailRadius + 0.065f, below = 0.07f, above = 0.03f;
+            for (int i = 0; i < segments; i++)
+            {
+                float a0 = i * railEnd / segments, a1 = (i + 1) * railEnd / segments, am = (a0 + a1) * 0.5f;
+                float y0 = Line(a0) + RailHeight, y1 = Line(a1) + RailHeight;
+                Facing(b, P(r0, a0, y0 + above), P(r0, a1, y1 + above), P(r1, a1, y1 + above), P(r1, a0, y0 + above), Vector3.up, WoodFloor);
+                Facing(b, P(r0, a0, y0 - below), P(r1, a0, y0 - below), P(r1, a1, y1 - below), P(r0, a1, y1 - below), Vector3.down, WoodFloor);
+                Facing(b, P(r0, a0, y0 - below), P(r0, a1, y1 - below), P(r0, a1, y1 + above), P(r0, a0, y0 + above), -Out(am), WoodFloor);
+                Facing(b, P(r1, a0, y0 - below), P(r1, a0, y0 + above), P(r1, a1, y1 + above), P(r1, a1, y1 - below), Out(am), WoodFloor);
+            }
+            foreach (float a in new[] { 0f, railEnd })
+            {
+                float y = Line(a) + RailHeight;
+                Facing(b, P(r0, a, y - below), P(r1, a, y - below), P(r1, a, y + above), P(r0, a, y + above), a > 0f ? Ahead(a) : -Ahead(a), WoodFloor);
+            }
+            return b;
+        }
+
+        /// <summary>Cuadrilatero de un solo lado que mira hacia outward (se invierte el orden si hace falta).</summary>
+        private static void Facing(LowPolyMesh b, Vector3 p0, Vector3 p1, Vector3 p2, Vector3 p3, Vector3 outward, Color color)
+        {
+            if (Vector3.Dot(Vector3.Cross(p2 - p0, p3 - p1), outward) >= 0f) b.Quad(p0, p1, p2, p3, color);
+            else b.Quad(p0, p3, p2, p1, color);
+        }
+
+        /// <summary>Caja curva (sector de anillo) sin la cara exterior, que queda contra el muro.</summary>
+        private static void ArcBox(LowPolyMesh b, float rIn, float rOut, float a0, float a1, float y0, float y1, Color color)
+        {
+            Vector3 radial = Polar(1f, (a0 + a1) * 0.5f, 0f);
+            Facing(b, Polar(rIn, a0, y1), Polar(rIn, a1, y1), Polar(rOut, a1, y1), Polar(rOut, a0, y1), Vector3.up, color);
+            Facing(b, Polar(rIn, a0, y0), Polar(rOut, a0, y0), Polar(rOut, a1, y0), Polar(rIn, a1, y0), Vector3.down, color);
+            Facing(b, Polar(rIn, a0, y0), Polar(rIn, a0, y1), Polar(rOut, a0, y1), Polar(rOut, a0, y0), -Polar(1f, a0 + 90f, 0f), color);
+            Facing(b, Polar(rIn, a1, y0), Polar(rOut, a1, y0), Polar(rOut, a1, y1), Polar(rIn, a1, y1), Polar(1f, a1 + 90f, 0f), color);
+            Facing(b, Polar(rIn, a0, y0), Polar(rIn, a1, y0), Polar(rIn, a1, y1), Polar(rIn, a0, y1), -radial, color);
+        }
+
+        /// <summary>Pieza torneada de 6 lados sin tapas: anillos del perfil entre y0 e y1 sobre el eje que pasa por center.</summary>
+        private static void Turned(LowPolyMesh b, Vector3 center, float y0, float y1, Vector2[] profile, Color color)
+        {
+            var at = Matrix4x4.TRS(center, Quaternion.Euler(0f, 30f, 0f), Vector3.one);
+            float height = y1 - y0;
+            for (int i = 0; i + 1 < profile.Length; i++)
+                b.Frustum(at, profile[i].y, profile[i + 1].y, y0 + profile[i].x * height, y0 + profile[i + 1].x * height, 6, color, false);
         }
 
         // ---------------------------------------------------------------- terraza y techo
@@ -465,8 +736,8 @@ namespace SpellSimulator.EditorTools.Map
         // ---------------------------------------------------------------- detalles del muro
 
         /// <summary>
-        /// Marcos de madera en ventanas y puerta, cruces de ventana, estandartes y soportes de faroles afuera, cortinas
-        /// adentro (solo donde ninguna rampa pasa por delante).
+        /// Marcos de madera en ventanas y puerta, cruces de ventana, estandartes y soportes de faroles afuera; adentro zocalo,
+        /// alfeizar, dintel, jambas y cortinas (marcos y cortinas solo donde ninguna rampa pasa por delante).
         /// </summary>
         private static LowPolyMesh TrimMesh()
         {
@@ -489,9 +760,13 @@ namespace SpellSimulator.EditorTools.Map
                     b.Box(outside * Matrix4x4.Translate(new Vector3(0f, y0 - 0.06f, 0.1f)), new Vector3(halfOut * 2f + 0.3f, 0.1f, 0.26f), StoneB * 0.95f);
                     b.Box(outside * Matrix4x4.Translate(new Vector3(0f, (y0 + y1) * 0.5f, -0.05f)), new Vector3(0.06f, y1 - y0, 0.06f), WoodDark);
                     b.Box(outside * Matrix4x4.Translate(new Vector3(0f, y0 + (y1 - y0) * 0.55f, -0.05f)), new Vector3(halfOut * 2f, 0.06f, 0.06f), WoodDark);
+                    if (!RampClear(c - 12f, c + 12f, y0 - 0.3f, y1 + 0.25f)) continue;
+                    InnerFrame(b, FaceFrame(c, faceIn), halfIn, y0, y1);
                     // Cortinas recogidas a los lados (rojo con lazo dorado), del lado de adentro.
-                    if (pass == 0 && RampClear(c - 12f, c + 12f, y0 - 0.3f, y1 + 0.25f)) Curtains(b, FaceFrame(c, faceIn - 0.06f), halfIn, y0, y1);
+                    if (pass == 0) Curtains(b, FaceFrame(c, faceIn - 0.06f), halfIn, y0, y1);
                 }
+
+            Skirting(b, halfIn, faceIn);
 
             // Puerta: marco de madera adentro y afuera, y dintel grueso afuera.
             float door = DoorSegment * step;
@@ -503,6 +778,38 @@ namespace SpellSimulator.EditorTools.Map
             foreach (int s in new[] { DoorSegment - 1, DoorSegment + 1 })
                 Banner(b, FaceFrame(s * step, faceOut));
             return b;
+        }
+
+        /// <summary>Zocalo de piedra con moldura, cara por cara (no en la puerta ni sobre el hueco de la escalera).</summary>
+        private static void Skirting(LowPolyMesh b, float half, float faceDistance)
+        {
+            float step = 360f / Sides;
+            b.SetDetail(DetailClassifier.Stone);
+            for (int f = 0; f < Floors; f++)
+            {
+                float y = f * FloorHeight + (f == 0 ? 0.05f : 0f);
+                for (int s = 0; s < Sides; s++)
+                {
+                    if (f == 0 ? s == DoorSegment : OverHole(s * step)) continue;
+                    Matrix4x4 face = FaceFrame(s * step, faceDistance);
+                    b.Box(face * Matrix4x4.Translate(new Vector3(0f, y + SkirtHeight * 0.5f, -SkirtDepth * 0.5f)), new Vector3(half * 2f, SkirtHeight, SkirtDepth), StoneB);
+                    b.Box(face * Matrix4x4.Translate(new Vector3(0f, y + SkirtHeight + SkirtCapHeight * 0.5f, -SkirtCapDepth * 0.5f)),
+                        new Vector3(half * 2f, SkirtCapHeight, SkirtCapDepth), StoneA);
+                }
+            }
+            b.ClearDetail();
+        }
+
+        /// <summary>Alfeizar de piedra, dintel y jambas de madera del lado de adentro de una ventana.</summary>
+        private static void InnerFrame(LowPolyMesh b, Matrix4x4 face, float half, float y0, float y1)
+        {
+            b.SetDetail(DetailClassifier.Stone);
+            b.Box(face * Matrix4x4.Translate(new Vector3(0f, y0 - SillHeight * 0.5f + 0.01f, SillDepth * 0.5f - FrameClear)),
+                new Vector3(half * 2f + SillOver * 2f, SillHeight, SillDepth), StoneA);
+            b.ClearDetail();
+            b.Box(face * Matrix4x4.Translate(new Vector3(0f, y1 + LintelHeight * 0.5f, -FrameClear * 0.5f)), new Vector3(half * 2f + 0.4f, LintelHeight, FrameClear), WoodDark);
+            foreach (float side in new[] { -1f, 1f })
+                b.Box(face * Matrix4x4.Translate(new Vector3(side * (half + 0.05f), (y0 + y1) * 0.5f, -FrameClear * 0.5f)), new Vector3(0.1f, y1 - y0, FrameClear), WoodDark);
         }
 
         /// <summary>Sistema local de una cara del muro: +Z hacia afuera, origen en el centro de la cara a altura 0.</summary>
@@ -559,28 +866,59 @@ namespace SpellSimulator.EditorTools.Map
 
         // ---------------------------------------------------------------- vigas y alfombras
 
-        /// <summary>Vigas bajo el piso del estudio (solo en el disco central y donde no baja la rampa) y un florón central.</summary>
+        /// <summary>Angulo sobre el hueco de la escalera (con 10 grados de margen): ahi no van zocalo, solera ni vigas hasta el muro.</summary>
+        private static bool OverHole(float angle)
+        {
+            float d = Mathf.Repeat(angle - RampStart[0], 360f);
+            float holeFrom = RampTurn * (1f - (Headroom + FloorThickness) / FloorHeight);
+            return d >= holeFrom - 10f && d <= RampTurn + 10f;
+        }
+
+        /// <summary>
+        /// Techos de los tres pisos: vigas radiales y anillo en el borde del disco, solera contra el muro y canecillos bajo las
+        /// vigas que llegan al muro; un floron central bajo el piso del estudio.
+        /// </summary>
         private static LowPolyMesh BeamsMesh()
         {
             var b = new LowPolyMesh();
-            float y = FloorHeight - FloorThickness - 0.09f;
-            for (int i = 0; i < 6; i++)
+            float step = 360f / Sides;
+            float half = InnerRadius * Mathf.Sin(step * 0.5f * Mathf.Deg2Rad);
+            float face = InnerRadius * Mathf.Cos(step * 0.5f * Mathf.Deg2Rad);
+            for (int f = 1; f <= Floors; f++)
             {
-                float a = 30f + i * 60f;
-                // Hasta el muro solo fuera del arco de la rampa de abajo (0..180) y del hueco del piso (de HoleFrom a RampTurn).
-                float holeFrom = RampTurn * (1f - (Headroom + FloorThickness) / FloorHeight);
-                bool overHole = a >= holeFrom - 10f && a <= RampTurn + 10f;
-                float outer = overHole ? RampInner - 0.08f : InnerRadius - 0.05f;
-                Vector3 dir = Polar(1f, a, 0f);
-                b.Box(Matrix4x4.TRS(dir * (outer + 0.3f) * 0.5f + Vector3.up * y, Quaternion.LookRotation(dir), Vector3.one), new Vector3(0.18f, 0.18f, outer - 0.3f), WoodDark);
-            }
-            // Anillo de vigas en el borde del disco y florón.
-            for (int i = 0; i < 12; i++)
-            {
-                float a = i * 30f + 15f;
-                Vector3 dir = Polar(1f, a, 0f);
-                b.Box(Matrix4x4.TRS(dir * (RampInner - 0.16f) + Vector3.up * (y - 0.02f), Quaternion.LookRotation(Polar(1f, a + 90f, 0f)), Vector3.one),
-                    new Vector3(0.14f, 0.14f, 2f * (RampInner - 0.16f) * Mathf.Sin(15f * Mathf.Deg2Rad) + 0.1f), WoodFloorB);
+                float ceiling = f * FloorHeight - FloorThickness;
+                for (int s = 0; s < Sides; s++)
+                {
+                    if (OverHole(s * step)) continue;
+                    b.Box(FaceFrame(s * step, face) * Matrix4x4.Translate(new Vector3(0f, ceiling - PlateHeight * 0.5f, -PlateDepth * 0.5f)),
+                        new Vector3(half * 2f, PlateHeight, PlateDepth), WoodFloorB);
+                }
+                float y = ceiling - 0.09f;
+                for (int i = 0; i < 6; i++)
+                {
+                    float a = 30f + i * 60f;
+                    // Hasta el muro solo fuera del arco de la rampa de abajo y del hueco del piso.
+                    bool overHole = OverHole(a);
+                    float outer = overHole ? RampInner - 0.08f : InnerRadius - 0.05f;
+                    Vector3 dir = Polar(1f, a, 0f);
+                    Quaternion rot = Quaternion.LookRotation(dir);
+                    b.Box(Matrix4x4.TRS(dir * (outer + 0.3f) * 0.5f + Vector3.up * y, rot, Vector3.one), new Vector3(0.18f, 0.18f, outer - 0.3f), WoodDark);
+                    if (overHole) continue;
+                    // Canecillo de dos piezas.
+                    float under = ceiling - 0.18f;
+                    b.Box(Matrix4x4.TRS(dir * (outer - CorbelDepth * 0.5f) + Vector3.up * (under - CorbelHeight * 0.5f), rot, Vector3.one),
+                        new Vector3(CorbelWidth, CorbelHeight, CorbelDepth), WoodDark);
+                    b.Box(Matrix4x4.TRS(dir * (outer - CorbelDepth * 0.3f) + Vector3.up * (under - CorbelHeight - 0.06f), rot, Vector3.one),
+                        new Vector3(CorbelWidth * 0.9f, 0.12f, CorbelDepth * 0.6f), WoodDark);
+                }
+                // Anillo de vigas en el borde del disco.
+                for (int i = 0; i < 12; i++)
+                {
+                    float a = i * 30f + 15f;
+                    Vector3 dir = Polar(1f, a, 0f);
+                    b.Box(Matrix4x4.TRS(dir * (RampInner - 0.16f) + Vector3.up * (y - 0.02f), Quaternion.LookRotation(Polar(1f, a + 90f, 0f)), Vector3.one),
+                        new Vector3(0.14f, 0.14f, 2f * (RampInner - 0.16f) * Mathf.Sin(15f * Mathf.Deg2Rad) + 0.1f), WoodFloorB);
+                }
             }
             b.Frustum(Matrix4x4.Translate(Vector3.up * (FloorHeight - FloorThickness)), 0.35f, 0.45f, -0.35f, 0f, 8, WoodDark, false, true);
             return b;

@@ -5,6 +5,10 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-07 — Cierre (PC2): escalera de caracol e interior de la torre
+
+- Spec [torre y entorno §2 y §3](Arte/spec_torre_entorno.md): escalera con escalones, baranda y ménsulas; piso de tablones, techos con vigas y marcos de ventana. La rampa anterior queda como colisionador (`TowerRamp_N_Collider`), así que se sube igual. Pilares de 0,127 m de lado (no 0,18). Captura: `Capturas/cierre_torre.png`. Falta probar en Play la subida, sobre todo después de romper un escalón.
+
 ## 2026-12-07 — Cierre (PC2): montañas nuevas
 
 - Spec [torre y entorno §1](Arte/spec_torre_entorno.md): aristas, canaletas, picos con nieve, bosque de pinos al pie y cordón lejano. Fuera de r = 64 m; el área jugable no cambia. La cascada baja de ~34 a ~23 m. Captura: `Capturas/cierre_montanas.png`. Falta medir en Quest.
