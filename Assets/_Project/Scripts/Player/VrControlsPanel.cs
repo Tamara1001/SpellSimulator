@@ -55,7 +55,7 @@ namespace SpellSimulator.Player
 
         private const string HandsText =
             "<b>Agarrar</b>: llevá la mano al objeto (se resalta) y cerrala. De lejos: apuntá con la mano y cerrala.\n" +
-            "     Abrir la mano = soltar; abrirla moviéndola = lanzar. Cerrar rápido = queda pegado\n" +
+            "     Abrir la mano = soltar; abrirla moviéndola = lanzar. Palma arriba y abrirla subiendo suave = flota\n" +
             "<b>Pintar</b>: estirá el índice y apoyalo en el lienzo (tinta común siempre)\n" +
             "<b>Usar</b> la herramienta y apretar botones: pellizco índice-pulgar con la mano derecha\n" +
             "<b>Caminar</b>: mano izquierda, pellizco en el aire y arrastrá hacia donde querés ir\n" +

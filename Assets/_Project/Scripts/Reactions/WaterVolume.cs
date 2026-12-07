@@ -33,6 +33,8 @@ namespace SpellSimulator.Reactions
 
         /// <summary>Material de la superficie (para las zonas inundadas que un cliente arma sin haber lanzado agua).</summary>
         public Material SurfaceMaterial => surface != null ? surface.sharedMaterial : null;
+        /// <summary>Renderer de la superficie (lo usa <see cref="UnderwaterView"/> para dibujarla vista desde abajo).</summary>
+        public Renderer SurfaceRenderer => surface;
         [SerializeField, Tooltip("Looks de los elementos (salpicaduras, vapor).")]
         private SpellOutputController output;
 

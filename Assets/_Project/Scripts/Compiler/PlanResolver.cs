@@ -44,7 +44,10 @@ namespace SpellSimulator.Compiler
             {
                 case Manifestations.Column:
                 case Manifestations.Dispersion: return Family.Column;
-                case Manifestations.Levitation: return Family.Levitation;
+                case Manifestations.Levitation:
+                // La referencia le da a float familia y verbo propios (plan/families.ts, plan/verbs.ts R-26).
+                // Hasta portar ese verbo, float sostiene igual que levitation (como cuando el JSON decia "levitation").
+                case Manifestations.Float: return Family.Levitation;
                 case Manifestations.Pull: return Family.Pull;
                 case Manifestations.Convergence: return Family.Convergence;
                 default: return Family.Power; // crush, directed (region), weave, collection, billowing, repetition

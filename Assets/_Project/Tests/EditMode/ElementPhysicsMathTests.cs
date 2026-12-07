@@ -8,6 +8,15 @@ namespace SpellSimulator.Tests
     public class ElementPhysicsMathTests
     {
         [Test]
+        public void WaterMassScale_LeavesLightBodiesAndDampsHeavyOnes()
+        {
+            Assert.AreEqual(1f, ElementPhysicsMath.WaterMassScale(5f), 1e-5f);
+            Assert.AreEqual(1f, ElementPhysicsMath.WaterMassScale(ElementPhysicsMath.WaterHeavyMass), 1e-5f);
+            Assert.AreEqual(0.25f, ElementPhysicsMath.WaterMassScale(60f), 1e-4f);
+            Assert.Less(ElementPhysicsMath.WaterMassScale(100f), 0.1f);
+        }
+
+        [Test]
         public void WindTorque_IsZeroWithoutWind_OrGain()
         {
             Assert.AreEqual(Vector3.zero, ElementPhysicsMath.WindTorque(Vector3.zero, 1f, 1f, 1f, 0.5f));

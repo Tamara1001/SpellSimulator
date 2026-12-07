@@ -75,6 +75,8 @@ namespace SpellSimulator.Player
             if (vrLeftController != null) vrPointerLineL = CreatePointer(vrLeftController.gameObject);
             if (vrPointerLineL != null) vrPointerLineL.enabled = false; // lo prende el primer hover (ambos rayos visibles)
             VrArmsRig.Mount(this, vrLeftController, vrRightController);
+            // KI-193: el cuerpo y las manos no empujan lienzos ni atriles (hay que poder pegar la pluma al lienzo para dibujar).
+            gameObject.AddComponent<PlayerPassThrough>();
             // La interfaz de PC (HUD y menu) no se ve en el visor: se dibuja en un panel flotante (clic del stick derecho = menu).
             gameObject.AddComponent<VrUiPanel>().Init(this, inputReader);
             // Cartel con todos los controles de VR (al empezar y manteniendo el clic del stick izquierdo).

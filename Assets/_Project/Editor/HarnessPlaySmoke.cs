@@ -449,6 +449,20 @@ namespace SpellSimulator.EditorTools
             float dist = buddy != null && player != null && player.Root != null ? Vector3.Distance(buddy.transform.position, player.Root.position) : -1f;
             Check(buddy != null && buddy.GetComponentInChildren<Renderer>() != null && dist >= 0f && dist < 8f,
                 $"Brushbuddy: aparece con su malla cerca del jugador ({dist:F1} m)");
+            if (buddy == null || player == null || player.Root == null) return;
+
+            // KI-160 «desaparece»: perdido lejos y bajo el piso, reaparece junto al jugador, con piso y sin pared en el medio.
+            var body = buddy.GetComponent<Rigidbody>();
+            body.position = player.Root.position + new Vector3(30f, -20f, 0f);
+            buddy.transform.position = body.position;
+            buddy.TeleportBehindPlayer();
+            Vector3 feet = player.Root.position, at = buddy.transform.position;
+            float back = Vector3.Distance(feet, at), dy = at.y - feet.y;
+            bool wall = Physics.Linecast(feet + Vector3.up * 0.3f, at + Vector3.up * 0.3f, out RaycastHit hit, ~0, QueryTriggerInteraction.Ignore)
+                        && hit.rigidbody != body && !hit.collider.transform.IsChildOf(player.Root);
+            var skinned = buddy.GetComponentInChildren<SkinnedMeshRenderer>();
+            Check(back < 3f && Mathf.Abs(dy) < 1.3f && !wall && skinned != null && skinned.updateWhenOffscreen,
+                $"Brushbuddy (KI-160): perdido, reaparece junto al jugador ({back:F1} m, altura {dy:F2} m, pared {wall}) y no se apaga por culling");
         }
 
         /// <summary>Espejo WHA (W4): uno de prueba frente a la camara se arma con su luna y dibuja el reflejo; de espaldas, no.</summary>
@@ -532,12 +546,15 @@ namespace SpellSimulator.EditorTools
             CheckVrArms();
             CheckInkOutline();
             CheckWhaProps();
-            // KI-178: el cinturón de VR salía magenta en Quest (CreatePrimitive con el material por defecto). Estricto para el cinturón;
-            // el resto de la escena se informa en el log (ver HarnessRuntimeMaterials y el menú «Auditar shaders de runtime»).
+            // KI-178: el cinturón de VR salía magenta en Quest (CreatePrimitive con el material por defecto). Cinturón, escombros sin
+            // material y toda la escena (grimorio, laboratorio...): ver HarnessRuntimeMaterials y el menú «Auditar shaders de runtime».
             string beltWhy = HarnessRuntimeMaterials.CheckBelt(Object.FindFirstObjectByType<PlayerInteractor>(), Object.FindFirstObjectByType<PlayerInputReader>());
             Check(beltWhy == null, "cinturón VR: materiales que URP dibuja en la build (KI-178)" + (beltWhy != null ? " (" + beltWhy + ")" : ""));
             var magenta = HarnessRuntimeMaterials.SceneOffenders();
-            if (magenta.Count > 0) Debug.Log($"[PlaySmoke] {magenta.Count} renderers saldrían magenta en la build: " + string.Join(" | ", magenta.GetRange(0, Mathf.Min(12, magenta.Count))));
+            Check(magenta.Count == 0, "escena: ningún renderer con un material que salga magenta en la build (KI-178)"
+                + (magenta.Count > 0 ? " (" + magenta.Count + ": " + string.Join(" | ", magenta.GetRange(0, Mathf.Min(6, magenta.Count))) + ")" : ""));
+            string debrisWhy = HarnessRuntimeMaterials.CheckDebrisFallback();
+            Check(debrisWhy == null, "escombros sin material: plan B URP, no magenta (KI-178)" + (debrisWhy != null ? " (" + debrisWhy + ")" : ""));
             string handsWhy = HarnessVrHands.Run();
             Check(handsWhy == null, "VR manos (fuente falsa): pellizco, puño, rastreo perdido, joystick virtual y menú" + (handsWhy != null ? " (" + handsWhy + ")" : ""));
             // KI-176: hoja en la mano (pose de tabla) paseada por el cuerpo, la otra mano y una caja, y soltada contra el pecho.
@@ -547,6 +564,10 @@ namespace SpellSimulator.EditorTools
             // Soltar con E: toque = cae, mantener = flota con efecto; se vuelve a agarrar; API del gesto de manos.
             string floatWhy = HarnessReleaseFloat.Run(Object.FindFirstObjectByType<PlayerInteractor>());
             Check(floatWhy == null, "soltar con E: un toque suelta, mantener deja flotando con efecto, se reagarra" + (floatWhy != null ? " (" + floatWhy + ")" : ""));
+            // KI-193: el cuerpo del jugador camina contra una hoja del piso y un atril sin empujarlos.
+            string passWhy = HarnessPassThrough.Run(out string passReport);
+            Debug.Log("[PlaySmoke] KI-193: " + passReport);
+            Check(passWhy == null, "VR: el cuerpo no empuja lienzos ni atriles (KI-193)" + (passWhy != null ? " (" + passWhy + ")" : ""));
             // El registro del Laboratorio de la escena no escribe en persistentDataPath durante la prueba (los reinicios de abajo
             // agregarian filas): el bloque del Laboratorio usa uno propio redirigido a Logs/.
             var sceneLabLog = Object.FindFirstObjectByType<LabSessionLog>();
@@ -730,12 +751,7 @@ namespace SpellSimulator.EditorTools
                     var block = new MaterialPropertyBlock();
                     burnable.GetComponentInChildren<Renderer>().GetPropertyBlock(block);
                     bool front = block.GetVector("_BurnParams").x > 0f;
-                    world.ResetWorld();
-                    burnable.GetComponentInChildren<Renderer>().GetPropertyBlock(block);
-                    Check(front && block.GetVector("_BurnParams").x <= 0f, $"el quemado progresivo llega al shader ({burnable.name}) y el reinicio lo limpia");
-
-                    // Combo agua + fuego (Verificacion F1): mojar lo que arde lo apaga y suelta vapor. El reinicio lo apago: se prende de nuevo.
-                    for (int i = 0; i < 6 && !burnable.State.Burning; i++) { burnable.AddExposure(new Exposure { Heat = 20f }, 1f); burnable.Tick(1f); }
+                    // Combo agua + fuego (Verificacion F1): mojar lo que arde lo apaga y suelta vapor.
                     bool wasBurning = burnable.State.Burning;
                     int puffsBefore = Puffs.AliveCount;
                     // Mismo camino que MagicWorld.Tick: los eventos del reactivo pasan por ElementPhysics.OnReacted (vapor, ceniza, polvo).
@@ -749,6 +765,8 @@ namespace SpellSimulator.EditorTools
                     Check(wasBurning && !burnable.State.Burning && steam > 0,
                         $"agua sobre lo que arde: se apaga y suelta vapor ({burnable.name}, ardia {wasBurning}, apagado {!burnable.State.Burning}, bocanadas +{steam})");
                     world.ResetWorld();
+                    burnable.GetComponentInChildren<Renderer>().GetPropertyBlock(block);
+                    Check(front && block.GetVector("_BurnParams").x <= 0f, $"el quemado progresivo llega al shader ({burnable.name}) y el reinicio lo limpia");
                 }
                 else Check(false, "hay un reactivo inflamable con StylizedLit para probar el quemado progresivo");
 
@@ -1337,10 +1355,153 @@ namespace SpellSimulator.EditorTools
                 }
                 Check(jetRecipe && jetLaunched && jetTube && jetVisible,
                     $"agua: la receta water_jet lanza un chorro con tubo continuo visible (receta {jetRecipe}, lanzo {jetLaunched}, tubo {jetTube}, visible {jetVisible})");
+                // Agua (Plan W c, aprobada por Tamara el 2026-12-07): la receta water_orb (Hold) hace flotar una masa de agua visible sobre el sello.
+                bool orbRecipe = recipes.Contains("water_orb");
+                bool orbLaunched = false, orbFloating = false, orbVisible = false;
+                float orbRadius = 0f;
+                string orbSigns = "sin plan";
+                if (orbRecipe)
+                {
+                    world.ResetWorld();
+                    bench.ApplyRecipe("water_orb");
+                    // El banco arma un solo tipo de signo por sello: para water_orb (columnas + esferas) elige columnas. Se fuerzan esferas.
+                    int orbSign = new List<string>(bench.SignIds).IndexOf("orb");
+                    if (orbSign >= 0) bench.SetVar(LabSealVarId.SignType, orbSign);
+                    bench.SetVar(LabSealVarId.Tremor, 0f);
+                    bench.Launch();
+                    orbLaunched = bench.LastCastValid;
+                    var orbPlan = bench.LastSpell.plan;
+                    if (orbPlan != null)
+                    {
+                        var signNames = new StringBuilder();
+                        foreach (var s in orbPlan.Signs) signNames.Append(s.Manifestation).Append(' ');
+                        orbSigns = $"orb {orbPlan.Orb:F2}, signos [{signNames.ToString().Trim()}]";
+                    }
+                    for (float end = Time.realtimeSinceStartup + 1.5f; Time.realtimeSinceStartup < end;)
+                    {
+                        yield return null;
+                        foreach (var orb in Object.FindObjectsByType<SpellSimulator.Output.WaterOrb>(FindObjectsSortMode.None))
+                        {
+                            if (orb == null || !orb.Floating) continue;
+                            orbFloating = true;
+                            orbRadius = orb.Radius;
+                            if (orb.TryGetComponent(out MeshRenderer orbRend) && orbRend.enabled) orbVisible = true;
+                        }
+                        if (orbVisible) break;
+                    }
+                    world.ResetWorld();
+                    yield return null;
+                }
+                bool orbGone = Object.FindObjectsByType<SpellSimulator.Output.WaterOrb>(FindObjectsSortMode.None).Length == 0;
+                Check(orbRecipe && orbLaunched && orbFloating && orbVisible && orbRadius > 0.05f && orbGone,
+                    $"agua: la receta water_orb hace flotar una masa de agua visible y el reinicio la borra (receta {orbRecipe}, lanzo {orbLaunched}, flota {orbFloating}, visible {orbVisible}, radio {orbRadius:F2} m, borrada {orbGone}, {orbSigns})");
                 bench.ResetSpec();
                 world.ResetWorld();   // borra lo que dejaron los hechizos de prueba en la pista
                 int recipesFrame = Time.frameCount;
                 while (Time.frameCount < recipesFrame + 2) yield return null;
+            }
+
+            // --- KI-183: un chorro de agua lanzado desde el lienzo del atril no hace volar al atril (antes se empujaba a si mismo).
+            {
+                var fieldEasel = Find("Easel_Field");
+                var fieldBody = fieldEasel != null ? fieldEasel.GetComponent<Rigidbody>() : null;
+                var fieldSlot = fieldEasel != null ? fieldEasel.GetComponent<SpellSimulator.World.CanvasEasel>()?.Occupant : null;
+                var fieldCanvas = fieldSlot != null ? fieldSlot.GetComponentInChildren<DrawingCanvas>() : null;
+                var fieldCaster = Object.FindFirstObjectByType<SpellSimulator.Casting.SpellCaster>();
+                bool jetValid = false;
+                float moved = -1f, turned = -1f;
+                if (fieldBody != null && fieldCanvas != null && fieldCaster != null && world != null)
+                {
+                    world.ResetWorld();
+                    yield return null;
+                    Vector3 p0 = fieldBody.position;
+                    Quaternion r0 = fieldBody.rotation;
+                    // El lienzo del atril no es cuadrado: se dibuja en su cuadrado central (un solo interior se lee como sello normal).
+                    HarnessSeals.DrawNested(fieldCanvas, 0.46f, ("water", new[] { ("column", 0f), ("column", 180f) }, Vector2.zero, 0.36f));
+                    var jetSpell = fieldCaster.Cast(fieldCanvas);
+                    jetValid = jetSpell.valid && jetSpell.element == SpellSimulator.Compiler.ElementType.Water;
+                    for (float end = Time.realtimeSinceStartup + 2f; Time.realtimeSinceStartup < end;) yield return null;
+                    moved = Vector3.Distance(fieldBody.position, p0);
+                    turned = Quaternion.Angle(fieldBody.rotation, r0);
+                    world.ResetWorld();
+                    yield return null;
+                }
+                Check(jetValid && moved >= 0f && moved < 0.1f && turned < 5f,
+                    $"KI-183: un chorro de agua desde el atril del campo no lo mueve (valido {jetValid}, se movio {moved:F3} m, giro {turned:F1}°)");
+            }
+
+            // --- Bajo el agua (Docs/AGUA_BAJO_AGUA_PROPUESTA.md): al sumergir la vista se prenden niebla, superficie de abajo, burbujas y
+            // sonido apagado; al salir todo vuelve como estaba.
+            {
+                var underwater = UnderwaterView.Current;
+                var lakeBody = Find("WaterVolume")?.GetComponent<WaterVolume>();
+                bool uwIn = false, uwOut = false, uwFog = false, uwUnder = false, uwBubbles = false, uwSound = false;
+                float fogBefore = RenderSettings.fogEndDistance;
+                Color fogColorBefore = RenderSettings.fogColor;
+                if (underwater != null && lakeBody != null)
+                {
+                    Vector3 c = lakeBody.Bounds.center;
+                    UnderwaterView.ForceEye = new Vector3(c.x, lakeBody.SurfaceY - 1f, c.z);
+                    for (float end = Time.realtimeSinceStartup + 0.8f; Time.realtimeSinceStartup < end;) yield return null;
+                    uwIn = underwater.Blend >= 0.99f && underwater.Depth > 0.9f;
+                    uwFog = RenderSettings.fog && RenderSettings.fogEndDistance < 30f;
+                    uwUnder = underwater.UndersideVisible;
+                    uwBubbles = underwater.Bubbles != null && underwater.Bubbles.particleCount > 0;
+                    uwSound = underwater.LowPass != null && underwater.LowPass.enabled && underwater.LowPass.cutoffFrequency < 2000f;
+                    UnderwaterView.ForceEye = new Vector3(c.x, lakeBody.SurfaceY + 0.5f, c.z);
+                    for (float end = Time.realtimeSinceStartup + 0.6f; Time.realtimeSinceStartup < end;) yield return null;
+                    uwOut = underwater.Blend <= 0f && !underwater.UndersideVisible
+                            && Mathf.Approximately(RenderSettings.fogEndDistance, fogBefore) && RenderSettings.fogColor == fogColorBefore
+                            && (underwater.LowPass == null || !underwater.LowPass.enabled);
+                    UnderwaterView.ForceEye = null;
+                }
+                Check(uwIn && uwFog && uwUnder && uwBubbles && uwSound && uwOut,
+                    $"bajo el agua: al sumergirse hay niebla, superficie de abajo, burbujas y sonido apagado, y al salir vuelve todo (adentro {uwIn}, niebla {uwFog}, superficie {uwUnder}, burbujas {uwBubbles}, sonido {uwSound}, afuera {uwOut})");
+            }
+
+            // --- Cascada (pedido de Tamara 2026-12-07): la cinta termina dentro del agua, en el pozo del pie (ValleyShape.FallFoot).
+            {
+                var ribbon = GameObject.Find("WaterfallRibbon");
+                var ribbonMesh = ribbon != null ? ribbon.GetComponent<MeshFilter>().sharedMesh : null;
+                bool fallOk = false, oldMap = false;
+                float endY = float.NaN, endToFoot = float.NaN;
+                if (ribbonMesh != null)
+                {
+                    Vector3[] rv = ribbonMesh.vertices;
+                    Vector3 endPoint = ribbon.transform.TransformPoint((rv[rv.Length - 1] + rv[rv.Length - 2]) * 0.5f);
+                    endY = endPoint.y;
+                    var foot2 = SpellSimulator.World.Map.ValleyShape.FallFoot;
+                    var oldBase = SpellSimulator.World.Map.ValleyShape.WaterfallBase;
+                    endToFoot = Vector2.Distance(new Vector2(endPoint.x, endPoint.z), foot2);
+                    oldMap = Vector2.Distance(new Vector2(endPoint.x, endPoint.z), oldBase) < 1f;
+                    fallOk = endToFoot < 1f && endY <= SpellSimulator.World.Map.ValleyShape.WaterLevel - 0.1f;
+                }
+                // Hasta que la PC1 regenere el mapa (MapBuilder.Build) la escena trae la cascada vieja: se avisa sin fallar.
+                Check(fallOk || oldMap,
+                    oldMap ? "cascada: la escena trae la cascada vieja (necesita Build en PC1 para el pozo al pie)"
+                           : $"cascada: la cinta termina bajo el agua en el pozo del pie (fin a {endY:F2} m, agua {SpellSimulator.World.Map.ValleyShape.WaterLevel:F2}, a {endToFoot:F2} m del pie)");
+            }
+
+            // --- Corte repartido en frames (FISICAS_PLAN F0, opcion para Quest): con Breakable.DeferColliderBake el collider del hueco se
+            // cocina en un job y se asigna unos frames despues; el resultado tiene que ser el mismo collider cortado.
+            {
+                bool deferWas = Breakable.DeferColliderBake;
+                Breakable.DeferColliderBake = true;
+                int assignsBefore = PhysicsProbe.Get(PhysicsProbe.Kind.ColliderAssign).Count;
+                int deferRemoved = MeshBreaker.Break(TowerWallPoint(), 1.5f, false);
+                Breakable deferWall = null;
+                foreach (var b in Breakable.All) if (b != null && b.BakePending) { deferWall = b; break; }
+                bool pendingAtCut = deferWall != null;
+                int waited = 0;
+                while (deferWall != null && deferWall.BakePending && waited < 30) { waited++; yield return null; }
+                Transform cutTf = deferWall != null ? deferWall.transform.Find("Corte") : null;
+                MeshCollider deferCol = cutTf != null ? cutTf.GetComponent<MeshCollider>() : null;
+                bool assigned = deferCol != null && deferCol.sharedMesh != null && deferCol.sharedMesh.name.EndsWith("_Corte");
+                bool probed = PhysicsProbe.Get(PhysicsProbe.Kind.ColliderAssign).Count > assignsBefore;
+                MeshBreaker.RestoreAll();
+                Breakable.DeferColliderBake = deferWas;
+                Check(deferRemoved > 0 && pendingAtCut && assigned && probed,
+                    $"corte repartido en frames: el collider se cocina en un job y se asigna {waited} frames despues ({deferRemoved} triangulos, pendiente {pendingAtCut}, asignado {assigned}, medido {probed})");
             }
 
             // --- Fuego que no toca el piso (pedido 2026-12-06): el fueguito basico flota sobre la hoja y no prende el pasto.
@@ -1449,6 +1610,7 @@ namespace SpellSimulator.EditorTools
                         padCaster.SpellCompiled -= onCast;
                     }
                     Check(padCaster != null && autoCasts == 0 && !padCaster.IsCharging(pad.Canvas), "laboratorio v5: el atril no se lanza solo al cerrar el anillo");
+
                     bench.Launch();
                     bool fromDrawing = bench.LastLaunchFromDrawing, drawingValid = bench.LastCastValid;
                     pad.Clear();
@@ -1461,68 +1623,6 @@ namespace SpellSimulator.EditorTools
                     passed.Append(drawReport).Append("; ");
                     Debug.Log("[PlaySmoke] " + drawReport);
                 }
-
-                // Agua (Plan W c, aprobada por Tamara el 2026-12-07): la receta water_orb (Hold) hace flotar una masa de agua visible sobre el sello.
-                bool orbRecipe = new List<string>(bench.RecipeIds).Contains("water_orb");
-                bool orbLaunched = false, orbFloating = false, orbVisible = false;
-                float orbRadius = 0f;
-                string orbSigns = "sin plan";
-                if (orbRecipe)
-                {
-                    world.ResetWorld();
-                    bench.ApplyRecipe("water_orb");
-                    // El banco arma un solo tipo de signo por sello: para water_orb (columnas + esferas) elige columnas. Se fuerzan esferas.
-                    int orbSign = new List<string>(bench.SignIds).IndexOf("orb");
-                    if (orbSign >= 0) bench.SetVar(LabSealVarId.SignType, orbSign);
-                    bench.SetVar(LabSealVarId.Tremor, 0f);
-                    bench.Launch();
-                    orbLaunched = bench.LastCastValid;
-                    var orbPlan = bench.LastSpell.plan;
-                    if (orbPlan != null)
-                    {
-                        var signNames = new StringBuilder();
-                        foreach (var s in orbPlan.Signs) signNames.Append(s.Manifestation).Append(' ');
-                        orbSigns = $"orb {orbPlan.Orb:F2}, signos [{signNames.ToString().Trim()}]";
-                    }
-                    for (float end = Time.realtimeSinceStartup + 1.5f; Time.realtimeSinceStartup < end;)
-                    {
-                        yield return null;
-                        foreach (var orb in Object.FindObjectsByType<SpellSimulator.Output.WaterOrb>(FindObjectsSortMode.None))
-                        {
-                            if (orb == null || !orb.Floating) continue;
-                            orbFloating = true;
-                            orbRadius = orb.Radius;
-                            if (orb.TryGetComponent(out MeshRenderer orbRend) && orbRend.enabled) orbVisible = true;
-                        }
-                        if (orbVisible) break;
-                    }
-                    world.ResetWorld();
-                    yield return null;
-                }
-                bool orbGone = Object.FindObjectsByType<SpellSimulator.Output.WaterOrb>(FindObjectsSortMode.None).Length == 0;
-                Check(orbRecipe && orbLaunched && orbFloating && orbVisible && orbRadius > 0.05f && orbGone,
-                    $"agua: la receta water_orb hace flotar una masa de agua visible y el reinicio la borra (receta {orbRecipe}, lanzo {orbLaunched}, flota {orbFloating}, visible {orbVisible}, radio {orbRadius:F2} m, borrada {orbGone}, {orbSigns})");
-            // --- Corte repartido en frames (FISICAS_PLAN F0, opcion para Quest): con Breakable.DeferColliderBake el collider del hueco se
-            // cocina en un job y se asigna unos frames despues; el resultado tiene que ser el mismo collider cortado.
-            {
-                bool deferWas = Breakable.DeferColliderBake;
-                Breakable.DeferColliderBake = true;
-                int assignsBefore = PhysicsProbe.Get(PhysicsProbe.Kind.ColliderAssign).Count;
-                int deferRemoved = MeshBreaker.Break(TowerWallPoint(), 1.5f, false);
-                Breakable deferWall = null;
-                foreach (var b in Breakable.All) if (b != null && b.BakePending) { deferWall = b; break; }
-                bool pendingAtCut = deferWall != null;
-                int waited = 0;
-                while (deferWall != null && deferWall.BakePending && waited < 30) { waited++; yield return null; }
-                Transform cutTf = deferWall != null ? deferWall.transform.Find("Corte") : null;
-                MeshCollider deferCol = cutTf != null ? cutTf.GetComponent<MeshCollider>() : null;
-                bool assigned = deferCol != null && deferCol.sharedMesh != null && deferCol.sharedMesh.name.EndsWith("_Corte");
-                bool probed = PhysicsProbe.Get(PhysicsProbe.Kind.ColliderAssign).Count > assignsBefore;
-                MeshBreaker.RestoreAll();
-                Breakable.DeferColliderBake = deferWas;
-                Check(deferRemoved > 0 && pendingAtCut && assigned && probed,
-                    $"corte repartido en frames: el collider se cocina en un job y se asigna {waited} frames despues ({deferRemoved} triangulos, pendiente {pendingAtCut}, asignado {assigned}, medido {probed})");
-            }
 
                 // Consola v6: sin paginas ni pestañas (todas las variables a la vez) y sin las placas fijas de lentes.
                 var pageSets = Object.FindObjectsByType<LabPageSet>(FindObjectsInactive.Include, FindObjectsSortMode.None);

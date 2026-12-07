@@ -81,6 +81,10 @@ namespace SpellSimulator.World.Companion
                 inkRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                 inkRenderer.receiveShadows = false;
             }
+            // Los huesos los mueve el código y la caja de culling del FBX es la de la pose de reposo: con la cabeza levantada o
+            // enroscado en el aire puede quedar afuera de la vista y el cuerpo se apaga de golpe (KI-160). Malla chica: sale barato.
+            foreach (var skinned in visual.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+                skinned.updateWhenOffscreen = true;
             // Se apoya en el piso según el cuerpo, no según el casco.
             Transform skin = FindDeep(visual.transform, BodyName);
             var rend = skin != null && skin.TryGetComponent(out Renderer bodyRenderer)

@@ -80,7 +80,7 @@ namespace SpellSimulator.Compiler
                 DurationMinSeconds, DurationMaxSeconds);
 
             float levitation = 0f;
-            foreach (var m in manifestations) if (m.Id == Manifestations.Levitation) levitation = m.Influence;
+            foreach (var m in manifestations) if (m.Id == Manifestations.Levitation || m.Id == Manifestations.Float) levitation += m.Influence;
             float gravity = Mathf.Clamp01(1f - levitation * LevitationGravityScale);
 
             Vector3 direction = SpellDirection.FromSurface(surface, force, out float xTilt, out float yTilt);

@@ -25,6 +25,8 @@ namespace SpellSimulator.EditorTools
     {
         private const string ReportPath = "Logs/harness-shaders.txt";
         private static readonly Regex FindCall = new Regex("Shader\\.Find\\(\\s*\"([^\"]+)\"", RegexOptions.Compiled);
+        private static readonly Regex FindByConstant = new Regex("Shader\\.Find\\(\\s*([A-Za-z_][A-Za-z0-9_]*)\\s*\\)", RegexOptions.Compiled);
+        private static readonly Regex ConstString = new Regex("const\\s+string\\s+([A-Za-z_][A-Za-z0-9_]*)\\s*=\\s*\"([^\"]+)\"", RegexOptions.Compiled);
 
         /// <summary>
         /// Arma un cinturón de VR suelto sobre el jugador de la escena (no hace falta estar en VR: las ranuras se crean en Init) y
@@ -62,6 +64,22 @@ namespace SpellSimulator.EditorTools
                 DestroyRoot("VrInventoryBelt");
                 DestroyRoot("VrHeldFlask");
             }
+        }
+
+        /// <summary>
+        /// Escombros pedidos sin material (<c>DebrisPool.Spawn(..., null, ...)</c>): deben salir con el plan B de
+        /// <see cref="RuntimeMaterials.SharedLit"/>, no con el material por defecto de CreatePrimitive. Null si pasa o el motivo.
+        /// </summary>
+        public static string CheckDebrisFallback()
+        {
+            Rigidbody rb = SpellSimulator.Reactions.DebrisPool.Spawn(new Vector3(0f, -500f, 0f), Quaternion.identity, Vector3.one * 0.1f, null, Color.gray, 1f);
+            try
+            {
+                if (rb == null) return "DebrisPool.Spawn devolvió null";
+                var r = rb.GetComponent<Renderer>();
+                return r == null ? "el escombro no tiene renderer" : Why(r);
+            }
+            finally { SpellSimulator.Reactions.DebrisPool.ClearAll(); }
         }
 
         /// <summary>Renderers de la escena abierta con un material que saldría magenta en la build («ruta: motivo»).</summary>
@@ -104,12 +122,26 @@ namespace SpellSimulator.EditorTools
             foreach (string file in Directory.GetFiles("Assets/_Project/Scripts", "*.cs", SearchOption.AllDirectories))
             {
                 string[] lines = File.ReadAllLines(file);
+                // Constantes del archivo («const string ShaderName = "X"»), para Shader.Find(ShaderName).
+                var constants = new Dictionary<string, string>();
+                foreach (string line in lines)
+                {
+                    Match c = ConstString.Match(line);
+                    if (c.Success) constants[c.Groups[1].Value] = c.Groups[2].Value;
+                }
                 for (int i = 0; i < lines.Length; i++)
+                {
                     foreach (Match match in FindCall.Matches(lines[i]))
                     {
                         string name = match.Groups[1].Value;
                         if (!included.Contains(name)) risks.Add($"{file.Replace('\\', '/')}:{i + 1}: {name}");
                     }
+                    foreach (Match match in FindByConstant.Matches(lines[i]))
+                    {
+                        if (!constants.TryGetValue(match.Groups[1].Value, out string name)) continue; // variable: no se puede saber
+                        if (!included.Contains(name)) risks.Add($"{file.Replace('\\', '/')}:{i + 1}: {name}");
+                    }
+                }
             }
             return risks;
         }

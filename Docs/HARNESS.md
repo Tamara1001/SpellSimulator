@@ -131,7 +131,8 @@ Juega los ejercicios de los carteles como lo haría una persona. Catálogo (data
 Mide cuántos sellos sintéticos (temblor, giro, todos los signos, glifos juntos, sigilo grande) y fixtures reales se leen
 bien, sin entrar en Play. Menú `SpellSimulator/Harness/Run Recognition Bench`; leer `Logs/harness-recognition.txt` cuando
 la primera línea deje de decir `RUNNING`. Compara las configuraciones de `RecognitionOptions` (aciertos por familia, ms y
-KB por lectura, casos que gana y pierde cada una). Línea base (2026-12-07): 244/399 completos, 259 con el sigilo bien.
+KB por lectura, casos que gana y pierde cada una). Línea base (2026-12-07, 432 casos): 257 completos (282 con el sigilo bien);
+con la segunda opinión (lo que corre en PC) 334 (368). Para medir en Quest: [QUEST_RECONOCIMIENTO](QUEST_RECONOCIMIENTO.md).
 
 ## Comparar visuales de PC
 

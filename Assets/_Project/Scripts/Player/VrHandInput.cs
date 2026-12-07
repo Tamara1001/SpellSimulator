@@ -250,6 +250,14 @@ namespace SpellSimulator.Player
             hand.PalmVelocity = hand.Placed ? Vector3.Lerp(hand.PalmVelocity, velocity, 1f - Mathf.Exp(-20f * dt)) : Vector3.zero;
             hand.LastPalm = palm;
 
+            // «Soltar un ave»: abrir la mano con la palma hacia arriba subiendola suave deja flotando lo agarrado. Va antes que el
+            // interactor (orden -80), asi el soltar de siempre ya no encuentra nada que dejar caer o arrojar.
+            if (previous.Fist && !hand.Gesture.Fist && interactor != null && interactor.VrHandHoldsOther(right)
+                && HandGestureMath.IsFloatRelease(rig.TransformDirection(HandGestureMath.PalmNormal(hand.Sample, right)),
+                    rig.TransformDirection(hand.PalmVelocity)))
+            {
+                if (interactor.ReleaseFloating(right)) Debug.Log("[VrHandInput] Soltar un ave: queda flotando.");
+            }
             Quaternion rotation = HandGestureMath.GripRotation(hand.Sample);
             float k = hand.Placed ? 1f - Mathf.Exp(-PoseSharpness * Time.unscaledDeltaTime) : 1f;
             if (controller != null)

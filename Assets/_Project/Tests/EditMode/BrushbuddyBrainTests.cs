@@ -108,17 +108,64 @@ namespace SpellSimulator.Tests
         {
             Assert.AreEqual(0f, BrushbuddyBrain.SpeedFor(BuddyState.Idle, 1f));
             Assert.AreEqual(BrushbuddyBrain.FollowSpeed, BrushbuddyBrain.SpeedFor(BuddyState.Follow, 5f));
-            Assert.AreEqual(BrushbuddyBrain.CatchUpSpeed, BrushbuddyBrain.SpeedFor(BuddyState.Follow, 20f));
+            Assert.AreEqual(BrushbuddyBrain.CatchUpSpeed, BrushbuddyBrain.SpeedFor(BuddyState.Follow, BrushbuddyBrain.FollowStart * 2f + 1e-3f), 0.01f);
+            Assert.AreEqual(BrushbuddyBrain.DashSpeed, BrushbuddyBrain.SpeedFor(BuddyState.Follow, 20f));
             Assert.AreEqual(BrushbuddyBrain.FleeSpeed, BrushbuddyBrain.SpeedFor(BuddyState.Flee, 1f));
+        }
+
+        [Test]
+        public void SpeedFor_FarAway_OutrunsTheWalkingPlayer()
+        {
+            // KI-160: el jugador camina a 4,2 m/s en PC (2,6 en VR); lejos tiene que alcanzarlo, no quedar atrás.
+            Assert.Greater(BrushbuddyBrain.SpeedFor(BuddyState.Follow, BrushbuddyBrain.DashDistance), 4.2f);
+            float mid = BrushbuddyBrain.SpeedFor(BuddyState.Follow, 11f);
+            Assert.Greater(mid, BrushbuddyBrain.CatchUpSpeed);
+            Assert.Less(mid, BrushbuddyBrain.DashSpeed);
         }
 
         [Test]
         public void ShouldTeleport_OnlyWhenPlayerNotLooking()
         {
-            Assert.IsTrue(BrushbuddyBrain.ShouldTeleport(30f, 0f, false));
-            Assert.IsFalse(BrushbuddyBrain.ShouldTeleport(30f, 0f, true));
-            Assert.IsTrue(BrushbuddyBrain.ShouldTeleport(5f, 4f, false), "trabado");
-            Assert.IsFalse(BrushbuddyBrain.ShouldTeleport(5f, 1f, false));
+            Assert.IsTrue(BrushbuddyBrain.ShouldTeleport(30f, 0f, 0f, 0f, false, false));
+            Assert.IsFalse(BrushbuddyBrain.ShouldTeleport(30f, 0f, 0f, 0f, false, true));
+            Assert.IsTrue(BrushbuddyBrain.ShouldTeleport(5f, 0f, 4f, 0f, false, false), "trabado");
+            Assert.IsFalse(BrushbuddyBrain.ShouldTeleport(5f, 0f, 1f, 0f, false, false));
+            Assert.IsTrue(BrushbuddyBrain.ShouldTeleport(BrushbuddyBrain.TeleportDistance + 1f, 0f, 0f, 0f, false, false));
+        }
+
+        [Test]
+        public void ShouldTeleport_OtherFloor_WhenNotLooking()
+        {
+            // El jugador subió un piso de la torre (5 m) y quedó justo encima: lejos en altura, cerca en el plano.
+            Assert.IsTrue(BrushbuddyBrain.ShouldTeleport(1f, -5f, 0f, 0f, false, false));
+            Assert.IsTrue(BrushbuddyBrain.ShouldTeleport(1f, 5f, 0f, 0f, false, false));
+            Assert.IsFalse(BrushbuddyBrain.ShouldTeleport(1f, -5f, 0f, 0f, false, true));
+            Assert.IsFalse(BrushbuddyBrain.ShouldTeleport(1f, -1f, 0f, 0f, false, false), "un escalón no es otro piso");
+        }
+
+        [Test]
+        public void ShouldTeleport_Airborne_OnlyWhenLostOrFallen()
+        {
+            Assert.IsFalse(BrushbuddyBrain.ShouldTeleport(30f, 0f, 5f, 1f, true, false), "el viento lo lleva: no reaparece");
+            Assert.IsTrue(BrushbuddyBrain.ShouldTeleport(3f, 0f, 0f, BrushbuddyBrain.LostAirTime + 0.5f, true, true), "trabado en el aire");
+            Assert.IsTrue(BrushbuddyBrain.ShouldTeleport(0.5f, -(BrushbuddyBrain.FallLimit + 1f), 0f, 0.5f, true, true), "cayó del mundo");
+        }
+
+        [Test]
+        public void RespawnCandidate_FirstBehind_ThenSides()
+        {
+            Vector3 feet = new Vector3(10f, 1f, 0f), fwd = new Vector3(0f, -0.3f, 2f);
+            Assert.AreEqual(new Vector3(10f, 1f, -2.5f).ToString("F3"), BrushbuddyBrain.RespawnCandidate(feet, fwd, 0).ToString("F3"));
+            Vector3 left = BrushbuddyBrain.RespawnCandidate(feet, fwd, 3), right = BrushbuddyBrain.RespawnCandidate(feet, fwd, 4);
+            Assert.Less(left.x, feet.x);
+            Assert.Greater(right.x, feet.x);
+            for (int i = 0; i < BrushbuddyBrain.RespawnOffsets.Length; i++)
+            {
+                Vector3 c = BrushbuddyBrain.RespawnCandidate(feet, fwd, i);
+                Assert.AreEqual(feet.y, c.y, 1e-5f);
+                float d = Vector3.Distance(feet, c);
+                Assert.That(d, Is.InRange(1f, 3f));
+            }
         }
 
         [Test]

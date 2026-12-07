@@ -9,6 +9,19 @@ namespace SpellSimulator.Reactions
     /// </summary>
     public static class ElementPhysicsMath
     {
+        /// <summary>KI-183: desde esta masa (kg) el empuje del agua baja como (masa/m)²: 40 kg → 0,56, 60 kg → 0,25, 100 kg → 0,09.</summary>
+        public const float WaterHeavyMass = 30f;
+        /// <summary>KI-183: el agua no levanta cuerpos de mas de esta masa (kg): solo los corre por el piso.</summary>
+        public const float WaterNoLiftMass = 20f;
+
+        /// <summary>Escala del empuje del agua por masa (1 hasta <see cref="WaterHeavyMass"/>).</summary>
+        public static float WaterMassScale(float mass)
+        {
+            if (mass <= WaterHeavyMass) return 1f;
+            float r = WaterHeavyMass / mass;
+            return r * r;
+        }
+
         // ------------------------------------------------------------------ viento
 
         /// <summary>Aceleracion angular maxima (rad/s2) que el viento le imprime a un cuerpo.</summary>

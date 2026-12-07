@@ -1,6 +1,7 @@
 using System;
 using TMPro;
 using UnityEngine;
+using SpellSimulator.Rendering;
 using SpellSimulator.Interfaces;
 
 namespace SpellSimulator.Learning
@@ -52,7 +53,7 @@ namespace SpellSimulator.Learning
             go.transform.SetParent(transform, false);
             DestroyImmediate(go.GetComponent<Collider>());
             var r = go.GetComponent<Renderer>();
-            if (material != null) r.sharedMaterial = material;
+            r.sharedMaterial = material != null ? material : RuntimeMaterials.SharedLit; // sin material propio: el por defecto de CreatePrimitive sale magenta en Quest (KI-178)
             r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             return go.transform;
         }

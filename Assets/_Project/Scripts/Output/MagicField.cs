@@ -70,6 +70,8 @@ namespace SpellSimulator.Output
 
         // Viento: arrastre cuadratico (WindMath.Drag) en vez del acople lineal; la tinta poderosa lo potencia y alarga el cono.
         private bool isWind;
+        // KI-183: el papel que lanza y el atril que lo sostiene no se empujan con su propio hechizo (el atril salia volando).
+        private Rigidbody sourceBody, sourceHolderBody;
         private float windGain;
         private float coneSpread;
 
@@ -81,6 +83,9 @@ namespace SpellSimulator.Output
         public void Init(SpellIR compiled, SealFrame sealFrame, ElementLook look, GameObject source = null)
         {
             Source = source;
+            sourceBody = source != null ? source.GetComponentInParent<Rigidbody>() : null;
+            var physicalCanvas = source != null ? source.GetComponentInParent<World.PhysicalCanvas>() : null;
+            sourceHolderBody = physicalCanvas != null && physicalCanvas.Easel != null ? physicalCanvas.Easel.GetComponentInParent<Rigidbody>() : null;
             manifestation = GetComponent<SpellManifestation>();
             spell = compiled;
             plan = compiled.plan ?? SpellPlan.Inert();
@@ -467,6 +472,7 @@ namespace SpellSimulator.Output
             {
                 var rb = hits[i].attachedRigidbody;
                 if (rb == null || rb.isKinematic) continue;
+                if (rb == sourceBody || rb == sourceHolderBody) continue;   // KI-183: no se empuja a si mismo
                 bool seen = false;
                 for (int j = 0; j < unique; j++) if (bodies[j] == rb) { seen = true; bodyBounds[j].Encapsulate(hits[i].bounds); break; }
                 if (!seen) { bodyBounds[unique] = hits[i].bounds; bodies[unique++] = rb; }
@@ -490,7 +496,14 @@ namespace SpellSimulator.Output
             float missing = speed - Vector3.Dot(rb.linearVelocity, dir);
             if (missing <= 0f) return;
             float a = Mathf.Min(missing * coupling * strength * MassFactor(rb), MaxAcceleration);
-            rb.AddForce(dir * a, ForceMode.Acceleration);
+            Vector3 accel = dir * a;
+            if (spell.element == ElementType.Water)
+            {
+                // KI-183: el agua moja y empuja lo liviano, pero a muebles y atriles pesados apenas los corre y nunca los levanta.
+                accel *= Reactions.ElementPhysicsMath.WaterMassScale(rb.mass);
+                if (rb.mass > Reactions.ElementPhysicsMath.WaterNoLiftMass && accel.y > 0f) accel.y = 0f;
+            }
+            rb.AddForce(accel, ForceMode.Acceleration);
         }
 
         /// <summary>

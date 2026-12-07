@@ -75,8 +75,13 @@ namespace SpellSimulator.World.Companion
             if (player != null && player.Root != null)
             {
                 bool looking = PlayerLooksAt(player);
-                if (State != BuddyState.Airborne && BrushbuddyBrain.ShouldTeleport(senses.DistanceToPlayer, stuckTime, looking))
+                float height = body.position.y - player.Root.position.y;
+                if (BrushbuddyBrain.ShouldTeleport(senses.DistanceToPlayer, height, stuckTime, senses.AirTime, State == BuddyState.Airborne, looking))
+                {
+                    Debug.Log($"[Brushbuddy] reaparece junto al jugador (a {senses.DistanceToPlayer:F1} m, altura {height:F1} m, " +
+                              $"trabado {stuckTime:F1} s, en el aire {senses.AirTime:F1} s, {State})");
                     TeleportBehindPlayer();
+                }
             }
         }
 
@@ -223,15 +228,25 @@ namespace SpellSimulator.World.Companion
             return Vector3.Dot(head.forward, to.normalized) > 0.45f;
         }
 
-        /// <summary>Lo pone detrás del jugador local, en el piso.</summary>
+        /// <summary>
+        /// Lo pone junto al jugador local, en el piso: detrás si se puede (fuera de su vista); si ahí hay una pared en el medio o no
+        /// hay piso a la altura de sus pies (de espaldas al muro de la torre, al borde de la rampa), prueba a los lados y más cerca.
+        /// </summary>
         public void TeleportBehindPlayer()
         {
             IPlayerContext player = PlayerRegistry.Local;
             if (player == null || player.Root == null) return;
             Transform head = player.Head != null ? player.Head : player.Root;
-            Vector3 p = BrushbuddyBrain.BehindPlayer(player.Root.position, head.forward);
-            if (Physics.Raycast(p + Vector3.up * 3f, Vector3.down, out RaycastHit hit, 8f, ~0, QueryTriggerInteraction.Ignore))
-                p = hit.point;
+            Vector3 feet = player.Root.position;
+            Vector3 p = feet;
+            for (int i = 0; i < BrushbuddyBrain.RespawnOffsets.Length; i++)
+            {
+                if (TryRespawnPoint(feet, BrushbuddyBrain.RespawnCandidate(feet, head.forward, i), out Vector3 ground))
+                {
+                    p = ground;
+                    break;
+                }
+            }
             body.position = p + Vector3.up * 0.02f;
             transform.position = body.position;
             body.linearVelocity = Vector3.zero;
@@ -243,6 +258,28 @@ namespace SpellSimulator.World.Companion
             TimeInState = 0f;
             stuckTime = 0f;
             senses.AirTime = 0f;
+        }
+
+        private const float RespawnClimb = 0.6f, RespawnDrop = 1.2f, SightHeight = 0.3f;
+
+        /// <summary>Piso en <paramref name="candidate"/> a la altura de los pies (±) y sin pared entre el jugador y ese punto.</summary>
+        private bool TryRespawnPoint(Vector3 feet, Vector3 candidate, out Vector3 ground)
+        {
+            ground = candidate;
+            Vector3 from = candidate + Vector3.up * RespawnClimb;
+            if (!Physics.Raycast(from, Vector3.down, out RaycastHit hit, RespawnClimb + RespawnDrop, ~0, QueryTriggerInteraction.Ignore))
+                return false;
+            if (hit.rigidbody == body) return false;
+            ground = hit.point;
+            Vector3 eye = feet + Vector3.up * SightHeight, target = ground + Vector3.up * SightHeight;
+            return !Physics.Linecast(eye, target, out RaycastHit wall, ~0, QueryTriggerInteraction.Ignore) || wall.rigidbody == body
+                   || IsPlayer(wall.collider);
+        }
+
+        private static bool IsPlayer(Collider c)
+        {
+            IPlayerContext player = PlayerRegistry.Local;
+            return player != null && player.Root != null && c != null && c.transform.IsChildOf(player.Root);
         }
     }
 }

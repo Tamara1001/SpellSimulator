@@ -1,0 +1,25 @@
+# Laboratorio v7, E2: triángulos (sin contorno de tinta si se usa el pase InkOutline)
+
+SM_Lab_Escritorio_A_sello: cuerpo 3980 tris, contorno 3132 tris
+  tablero 0.9 x 0.55 m inclinado 18.0°: frente a 0.86 m, fondo a 1.039 m
+SM_Lab_Escritorio_A_entorno: cuerpo 2416 tris, contorno 2404 tris
+  tablero 0.9 x 0.55 m inclinado 18.0°: frente a 0.86 m, fondo a 1.039 m
+SM_Lab_AtrilAlto_A: cuerpo 756 tris, contorno 756 tris
+  lienzo 0.55 m, centro a 1.45 m, inclinado 15.0° hacia atrás
+SM_Lab_VistaPrevia_A: cuerpo 1002 tris, contorno 726 tris
+  borde superior del pergamino a 1.028 m (no tapa la pista desde 1,6 m de ojo)
+SM_Lab_Escritorio_B_sello: cuerpo 2524 tris, contorno 2252 tris
+  tablero 0.9 x 0.55 m inclinado 18.0°: frente a 0.86 m, fondo a 1.039 m
+SM_Lab_Escritorio_B_entorno: cuerpo 1796 tris, contorno 1784 tris
+  tablero 0.9 x 0.55 m inclinado 18.0°: frente a 0.86 m, fondo a 1.039 m
+SM_Lab_AtrilAlto_B: cuerpo 560 tris, contorno 560 tris
+  lienzo 0.55 m, centro a 1.45 m, inclinado 15.0° hacia atrás
+SM_Lab_VistaPrevia_B: cuerpo 968 tris, contorno 692 tris
+SM_Lab_Escritorio_A_solo: cuerpo 1384 tris, contorno 1384 tris
+  tablero 0.9 x 0.55 m inclinado 18.0°: frente a 0.86 m, fondo a 1.039 m
+SM_Lab_Escritorio_B_solo: cuerpo 1036 tris, contorno 1036 tris
+  tablero 0.9 x 0.55 m inclinado 18.0°: frente a 0.86 m, fondo a 1.039 m
+
+Juego A completo (2 escritorios vestidos + atril + vista previa): 8154 tris de cuerpo
+
+Juego B completo (2 escritorios vestidos + atril + vista previa): 5848 tris de cuerpo

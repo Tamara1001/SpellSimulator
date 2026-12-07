@@ -1488,7 +1488,7 @@ namespace SpellSimulator.Learning
             go.transform.SetParent(parent, false);
             go.transform.localPosition = local;
             go.transform.localScale = scale;
-            if (material != null) go.GetComponent<Renderer>().sharedMaterial = material;
+            go.GetComponent<Renderer>().sharedMaterial = material != null ? material : RuntimeMaterials.SharedLit; // sin material propio: el por defecto de CreatePrimitive sale magenta en Quest (KI-178)
             DestroyImmediate(go.GetComponent<Collider>());
             return go.transform;
         }

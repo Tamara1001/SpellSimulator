@@ -496,7 +496,7 @@ namespace SpellSimulator.Lab
             if (go.TryGetComponent(out Collider col)) Destroy(col);
             go.transform.SetParent(parent, false);
             var mr = go.GetComponent<MeshRenderer>();
-            if (propMaterial != null) mr.sharedMaterial = propMaterial;
+            mr.sharedMaterial = propMaterial != null ? propMaterial : RuntimeMaterials.SharedLit; // sin material propio: el por defecto de CreatePrimitive sale magenta en Quest (KI-178)
             mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             var mpb = new MaterialPropertyBlock();
             mpb.SetColor(BaseColorId, color);

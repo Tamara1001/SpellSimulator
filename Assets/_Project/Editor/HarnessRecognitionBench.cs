@@ -40,6 +40,8 @@ namespace SpellSimulator.EditorTools
             ("particion-respaldo", new RecognitionOptions { Partition = PartitionMode.Fallback }),
             ("particion-total", new RecognitionOptions { Partition = PartitionMode.Replace }),
             ("rescate+respaldo", new RecognitionOptions { SecondOpinion = SecondOpinionMode.Rescue, Partition = PartitionMode.Fallback }),
+            ("particion-arbitrada", new RecognitionOptions { Partition = PartitionMode.Arbitrate }),
+            ("referencia+arbitrada", new RecognitionOptions { SecondOpinion = SecondOpinionMode.Reference, Partition = PartitionMode.Arbitrate }),
         };
 
         private sealed class Case
