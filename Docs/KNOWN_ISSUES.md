@@ -55,6 +55,9 @@ Al resolver uno, no lo borres: marcalo resuelto y explicá cómo.
 ### KI-205
 🟠 `en curso 2026-12-07 (PC2, FÍSICA)` — **Jugar más con joints y anclajes** (Tamara). Hecho: `RopeMath` + `RopeBridge` y el puente colgante del arroyo (rompible; el reinicio lo rearma; tope de eslabones 120 PC / 60 Quest). Falta: campanas y lámparas colgadas en la torre.
 
+### KI-203
+🟠 `en curso 2026-12-07 (PC2, FÍSICA)` — **La zona de tierra está pobre** (Tamara). Hecho: rampa de troncos (un muro de tierra los frena o desvía). Falta el tutorialcito de la zona.
+
 ### KI-183
 🟠 `arreglado 2026-12-07 (PC2, FÍSICA)` — **Un chorro de agua lanzado desde un atril hace volar al atril** (Tamara). Causa: el campo de fuerza del hechizo (`MagicField`) juntaba todo cuerpo dinámico en su radio, incluido el papel que lo lanzaba y el atril que lo sostenía: el hechizo se empujaba a sí mismo, y el agua además levantaba muebles pesados. Arreglo: el campo ignora el cuerpo del papel fuente y el del atril que lo tiene (`PhysicalCanvas.Easel`); el empuje del agua baja con la masa desde 30 kg (`ElementPhysicsMath.WaterMassScale`: 60 kg → ¼) y no levanta nada de más de 20 kg (solo lo corre por el piso). Los atriles pesan 15–80 kg. Test EditMode `WaterMassScale_LeavesLightBodiesAndDampsHeavyOnes`; smoke: chorro desde el atril del campo durante 2 s, el atril se mueve < 10 cm y gira < 5°.
 

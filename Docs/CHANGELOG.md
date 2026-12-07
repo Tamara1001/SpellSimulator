@@ -5,6 +5,10 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-07 — FÍSICAS (PC2): rampa de troncos en el taller de piedra y fogata que arde (KI-203)
+
+- Rampa de troncos (`RollingFeeder`): cada 7 s baja un tronco y un muro de tierra lo frena o desvía. Fogata (`Campfire`): la leña del pozo del campo de fuego prende, se aviva con viento y se apaga con agua; arriba, una columna de aire caliente levanta farolitos de papel y plumas. Constructor `MapToys`. Tests `RollingFeederMathTests` y `CampfireMathTests`, y 2 chequeos de smoke. Necesita Build.
+
 ## 2026-12-07 — FÍSICAS (PC2): puente colgante sobre el arroyo (KI-205)
 
 - `RopeBridge` (nuevo) arma en Play una fila de tablas con `ConfigurableJoint` entre dos anclajes: se hamaca con viento, agua o lo que cae, una carga pesada lo corta y el reinicio del mundo lo rearma. Por encima del tope de eslabones (`RopeMath`: 120 PC / 60 Quest), las tablas quedan fijas. El constructor `MapRopes` lo pone sobre el arroyo de la cascada con postes y escalones. Tests `RopeMathTests` y chequeo de smoke. Necesita Build.

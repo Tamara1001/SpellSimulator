@@ -1436,6 +1436,55 @@ namespace SpellSimulator.EditorTools
                 Check(settled && hangs && cut && rebuilt,
                     $"KI-205: el puente colgante del arroyo asienta, cuelga y se corta con 400 kg; el reinicio lo rearma (tablas {planksN}, asentado {settled}, caida al medio {midDrop:F2} m, cortes {brokenAfterLoad}, rearmado {rebuilt})");
             }
+            // --- KI-203: rampa de troncos del taller de piedra: suelta un tronco que baja rodando y el reinicio lo guarda.
+            {
+                var chute = Object.FindFirstObjectByType<RollingFeeder>();
+                bool released = false, rolled = false, stored = false;
+                float travel = float.NaN;
+                if (chute != null && world != null)
+                {
+                    world.ResetWorld();
+                    yield return null;
+                    released = chute.Release(Time.time);
+                    Vector3 start = chute.Log(0).position;
+                    for (float end = Time.realtimeSinceStartup + 2.5f; Time.realtimeSinceStartup < end;) yield return null;
+                    travel = Vector3.Distance(chute.Log(0).position, start);
+                    rolled = travel > 1.5f;
+                    world.ResetWorld();
+                    yield return null;
+                    stored = chute.Active == 0;
+                }
+                Check(released && rolled && stored, $"KI-203: la rampa de troncos suelta uno que baja rodando y el reinicio lo guarda (solto {released}, recorrio {travel:F1} m, guardado {stored})");
+            }
+
+            // --- Fogata: prende con fuego, levanta un farolito de papel y el agua la apaga.
+            {
+                var fire = Object.FindFirstObjectByType<Campfire>();
+                var lanternGo = GameObject.Find("Campfire_Lantern_0");
+                var lantern = lanternGo != null ? lanternGo.GetComponent<Rigidbody>() : null;
+                bool lit2 = false, floats = false, putOut = false;
+                float rise = float.NaN;
+                if (fire != null && lantern != null && world != null)
+                {
+                    world.ResetWorld();
+                    yield return null;
+                    var logs = fire.GetComponent<ElementReactive>();
+                    for (int k = 0; k < 30 && !logs.State.Burning; k++) { logs.AddExposure(new Exposure { Heat = 4f }, 0.2f); yield return null; }
+                    lit2 = fire.Burning;
+                    // El farolito se suelta a 1 m sobre la fogata (arriba del calor fuerte): tiene que subir hasta flotar (~1,6 m).
+                    Vector3 over = fire.transform.position + Vector3.up * 1.0f;
+                    lantern.position = over;
+                    lantern.linearVelocity = Vector3.zero;
+                    for (float end = Time.realtimeSinceStartup + 2f; Time.realtimeSinceStartup < end;) yield return null;
+                    rise = lantern.position.y - over.y;
+                    floats = lit2 && rise > 0.1f;
+                    for (int k = 0; k < 30 && logs.State.Burning; k++) { logs.AddExposure(new Exposure { Wet = 4f }, 0.2f); yield return null; }
+                    putOut = !fire.Burning;
+                    world.ResetWorld();
+                    yield return null;
+                }
+                Check(lit2 && floats && putOut, $"fogata: prende con calor, levanta un farolito ({rise:F2} m) y el agua la apaga (prendio {lit2}, sube {floats}, apagada {putOut})");
+            }
             // --- KI-183: un chorro de agua lanzado desde el lienzo del atril no hace volar al atril (antes se empujaba a si mismo).
             {
                 var fieldEasel = Find("Easel_Field");
