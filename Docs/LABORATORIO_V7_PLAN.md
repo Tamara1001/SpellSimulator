@@ -109,7 +109,7 @@ con vigas como la torre, pérgola hacia la pista, medias paredes, colocación de
   `LabBenchDisplay` «Vas a lanzar»), **`LabResultsBoard`** (últimos 5, escucha `LabMeasurements.Measured`), **`LabScenario`** (4 escenarios;
   usa `LabSealBenchMath.PaperPose`), papel del campo agarrable (`Holdable`), muñecos y blancos (reusar `Dummy`/blancos del entrenamiento).
 - Mediciones nuevas en `LabMeasurements`: daño a muñecos (de `DamageNumbers`/`Health`) y empuje por masa (ya existe la distancia de caja).
-- Lentes: siguen `LabGazeTags`; la presentación es de la sesión «vr-menu-ui» (no se toca `LabGazeTagPresenter` hasta que termine).
+- Lentes: siguen `LabGazeTags`; su UI ya entró con `MENU.patch` (075505c5); «vr-menu-ui» confirmó que no toca `LabGazeTagPresenter`, `LabGazeTags` ni `LabOverlay`: quedan libres para el v7.
 - Código muerto que se borra al final: `LabControl`, `LabHandDrag`, `LabPageSet`, `LabPageTab`, `LabLensGate`, `LabLensCounters`, `LabDial*`.
 - Tests EditMode de lo puro; bloque Lab de `HarnessPlaySmoke` actualizado (toque de un botón cambia la variable, LANZAR compila
   válido, pizarra recibe una fila, CSV ≥ 4 filas); CHANGELOG, KNOWN_ISSUES, GAME_DESIGN (sección Laboratorio y controles), STRUCTURE.
@@ -126,8 +126,8 @@ con vigas como la torre, pérgola hacia la pista, medias paredes, colocación de
 | **E5** | Colocar todo en el mapa (`MapBuilder.Build()`), EditMode + smoke en Windows, capturas | **PC1** | Escena commiteada en `main` |
 | **E6** | Prueba en Quest (APK), Profiler del presupuesto, ajustes; borrar código muerto | PC2 + Tamara | Criterios de «terminado» (§2) |
 
-Coordinación: KI-175 pausado (sesión «vr-tutoriales-perillas»); la UI de los lentes es de «vr-menu-ui» (se coordina antes de tocar
-`LabGazeTagPresenter`/`LabOverlay`). La PC2 no regenera el mapa: cada etapa que toque `MapLab` se commitea y se anota «necesita Build en PC1».
+Coordinación: KI-175 pausado (sesión «vr-tutoriales-perillas»); los lentes (`LabGazeTagPresenter`, `LabGazeTags`, `LabOverlay`) quedan libres:
+«vr-menu-ui» no los toca (toca `PlayerInteractor.Hints`, `HarnessPlaySmoke` y la UI de VR). La PC2 no regenera el mapa: cada etapa que toque `MapLab` se commitea y se anota «necesita Build en PC1».
 
 ## 8. Riesgos
 
