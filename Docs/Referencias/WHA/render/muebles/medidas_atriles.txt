@@ -1,7 +1,8 @@
 # Medidas de la familia «atriles» (releídas del FBX; coordenadas de Unity, metros; pivot = origen del FBX)
 
 ## SM_Atril_Taller_100x140 — Atril del taller
-tamaño 1.322 x 2.465 x 3.146  min (-0.661, -0.287, -1.017)  max (+0.661, +2.178, +2.129)
+control al reimportar: cascos sobre su pieza (desvío máx. 1.9 mm)
+tamaño 1.322 x 2.203 x 1.366  min (-0.661, -0.026, -1.017)  max (+0.661, +2.178, +0.349)
 triángulos: cuerpo 608, contorno 608; piezas P_ 9, trozos F_ 3 (máx. 28 tris), COL_ 5
 piezas: P_MontanteL 76, P_MontanteR 76, P_PataL 56, P_PataR 56, P_ArriostreL 36, P_ArriostreR 36, P_ArriostreTrasero 12, P_Travesano 148, P_Tablero 112
 hijos (ACC_/BTN_): ACC_Frente_MontanteL 24, ACC_Atras_MontanteL 24, ACC_Frente_MontanteR 24, ACC_Atras_MontanteR 24, ACC_Frente_Copete 32, ACC_Atras_Copete 32, ACC_Frente_Moldura 12, ACC_Atras_Moldura 12, BTN_Invertir 144; visibles a la vez (cuerpo + botón + un juego de acentos): 844
@@ -15,7 +16,8 @@ hijos (ACC_/BTN_): ACC_Frente_MontanteL 24, ACC_Atras_MontanteL 24, ACC_Frente_M
   lienzo 1.00 x 1.40 m; centro del slot (0.0, 1.256, 0.112); botón (0.0, 0.455, 0.255); alto total 2.18 m con copete
 
 ## SM_Atril_Pradera_100x140 — Atril de la pradera
-tamaño 1.322 x 2.465 x 3.160  min (-0.661, -0.287, -1.017)  max (+0.661, +2.178, +2.143)
+control al reimportar: cascos sobre su pieza (desvío máx. 1.5 mm)
+tamaño 1.322 x 2.203 x 1.366  min (-0.661, -0.026, -1.017)  max (+0.661, +2.178, +0.349)
 triángulos: cuerpo 616, contorno 616; piezas P_ 9, trozos F_ 3 (máx. 28 tris), COL_ 5
 piezas: P_MontanteL 92, P_MontanteR 92, P_PataL 56, P_PataR 56, P_ArriostreL 36, P_ArriostreR 36, P_ArriostreTrasero 12, P_Travesano 124, P_Tablero 112
 hijos (ACC_/BTN_): ACC_Frente_MontanteL 24, ACC_Atras_MontanteL 24, ACC_Frente_MontanteR 24, ACC_Atras_MontanteR 24, ACC_Frente_Copete 16, ACC_Atras_Copete 16, ACC_Frente_Moldura 12, ACC_Atras_Moldura 12, BTN_Invertir 144; visibles a la vez (cuerpo + botón + un juego de acentos): 836
@@ -29,7 +31,8 @@ hijos (ACC_/BTN_): ACC_Frente_MontanteL 24, ACC_Atras_MontanteL 24, ACC_Frente_M
   lienzo 1.00 x 1.40 m; centro del slot (0.0, 1.256, 0.112); botón (0.0, 0.455, 0.255); alto total 2.18 m con copete
 
 ## SM_Atril_Pradera_140x160 — Atril de la pradera
-tamaño 1.722 x 2.714 x 3.479  min (-0.861, -0.313, -1.117)  max (+0.861, +2.401, +2.362)
+control al reimportar: cascos sobre su pieza (desvío máx. 1.5 mm)
+tamaño 1.722 x 2.427 x 1.497  min (-0.861, -0.026, -1.117)  max (+0.861, +2.401, +0.380)
 triángulos: cuerpo 616, contorno 616; piezas P_ 9, trozos F_ 4 (máx. 28 tris), COL_ 5
 piezas: P_MontanteL 92, P_MontanteR 92, P_PataL 56, P_PataR 56, P_ArriostreL 36, P_ArriostreR 36, P_ArriostreTrasero 12, P_Travesano 124, P_Tablero 112
 hijos (ACC_/BTN_): ACC_Frente_MontanteL 24, ACC_Atras_MontanteL 24, ACC_Frente_MontanteR 24, ACC_Atras_MontanteR 24, ACC_Frente_Copete 16, ACC_Atras_Copete 16, ACC_Frente_Moldura 12, ACC_Atras_Moldura 12, BTN_Invertir 144; visibles a la vez (cuerpo + botón + un juego de acentos): 836
@@ -43,7 +46,8 @@ hijos (ACC_/BTN_): ACC_Frente_MontanteL 24, ACC_Atras_MontanteL 24, ACC_Frente_M
   lienzo 1.40 x 1.60 m; centro del slot (0.0, 1.356, 0.125); botón (0.0, 0.455, 0.286); alto total 2.40 m con copete
 
 ## SM_Atril_Lab_100x100 — Atril del laboratorio
-tamaño 1.322 x 2.013 x 2.546  min (-0.661, -0.236, -0.817)  max (+0.661, +1.778, +1.729)
+control al reimportar: cascos sobre su pieza (desvío máx. 0.8 mm)
+tamaño 1.322 x 1.803 x 1.103  min (-0.661, -0.026, -0.817)  max (+0.661, +1.778, +0.285)
 triángulos: cuerpo 668, contorno 668; piezas P_ 9, trozos F_ 3 (máx. 28 tris), COL_ 5
 piezas: P_MontanteL 76, P_MontanteR 76, P_PataL 56, P_PataR 56, P_ArriostreL 36, P_ArriostreR 36, P_ArriostreTrasero 12, P_Travesano 208, P_Tablero 112
 hijos (ACC_/BTN_): ACC_Frente_MontanteL 24, ACC_Atras_MontanteL 24, ACC_Frente_MontanteR 24, ACC_Atras_MontanteR 24, ACC_Frente_Copete 32, ACC_Atras_Copete 32, ACC_Frente_Moldura 12, ACC_Atras_Moldura 12, BTN_Invertir 144; visibles a la vez (cuerpo + botón + un juego de acentos): 904
@@ -57,7 +61,8 @@ hijos (ACC_/BTN_): ACC_Frente_MontanteL 24, ACC_Atras_MontanteL 24, ACC_Frente_M
   lienzo 1.00 x 1.00 m; centro del slot (0.0, 1.056, 0.086); botón (0.0, 0.455, 0.191); alto total 1.78 m con copete
 
 ## SM_Caballete_Torre_90x120 — Caballete de la torre
-tamaño 1.222 x 2.233 x 2.852  min (-0.611, -0.261, -0.917)  max (+0.611, +1.972, +1.935)
+control al reimportar: cascos sobre su pieza (desvío máx. 1.9 mm)
+tamaño 1.222 x 1.997 x 1.234  min (-0.611, -0.026, -0.917)  max (+0.611, +1.972, +0.317)
 triángulos: cuerpo 588, contorno 588; piezas P_ 9, trozos F_ 3 (máx. 28 tris), COL_ 5
 piezas: P_MontanteL 66, P_MontanteR 66, P_PataL 56, P_PataR 56, P_ArriostreL 36, P_ArriostreR 36, P_ArriostreTrasero 12, P_Travesano 148, P_Tablero 112
 hijos (ACC_/BTN_): ACC_Frente_MontanteL 24, ACC_Atras_MontanteL 24, ACC_Frente_MontanteR 24, ACC_Atras_MontanteR 24, ACC_Frente_Copete 16, ACC_Atras_Copete 16, ACC_Frente_Moldura 12, ACC_Atras_Moldura 12, BTN_Invertir 144; visibles a la vez (cuerpo + botón + un juego de acentos): 808
@@ -71,7 +76,8 @@ hijos (ACC_/BTN_): ACC_Frente_MontanteL 24, ACC_Atras_MontanteL 24, ACC_Frente_M
   lienzo 0.90 x 1.20 m; centro del slot (0.0, 1.156, 0.099); botón (0.0, 0.455, 0.223); alto total 1.97 m con copete
 
 ## SM_Caballete_Gigante_300x220 — Caballete gigante
-tamaño 3.322 x 3.497 x 4.431  min (-1.661, -0.401, -1.417)  max (+1.661, +3.096, +3.014)
+control al reimportar: cascos sobre su pieza (desvío máx. 0.3 mm)
+tamaño 3.322 x 3.121 x 1.892  min (-1.661, -0.026, -1.417)  max (+1.661, +3.096, +0.475)
 triángulos: cuerpo 612, contorno 612; piezas P_ 9, trozos F_ 4 (máx. 28 tris), COL_ 5
 piezas: P_MontanteL 76, P_MontanteR 76, P_PataL 56, P_PataR 56, P_ArriostreL 36, P_ArriostreR 36, P_ArriostreTrasero 12, P_Travesano 152, P_Tablero 112
 hijos (ACC_/BTN_): ACC_Frente_MontanteL 24, ACC_Atras_MontanteL 24, ACC_Frente_MontanteR 24, ACC_Atras_MontanteR 24, ACC_Frente_Copete 8, ACC_Atras_Copete 8, ACC_Frente_Moldura 12, ACC_Atras_Moldura 12, BTN_Invertir 144; visibles a la vez (cuerpo + botón + un juego de acentos): 824
