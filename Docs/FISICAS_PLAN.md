@@ -138,6 +138,8 @@ cocina el collider dos veces (antes cocinaba la malla entera y después la corta
   KI-165 no tiene que ver con la destructibilidad (es el rim del shader).
 - 2026-12-07 — PC2 (tarde): masa de agua activada (Plan W c, sí de Tamara), medidor con resumen al reiniciar, opción `DeferColliderBake`,
   prueba manual corta en [FISICAS_PRUEBA](FISICAS_PRUEBA.md) y 3 chequeos nuevos en el smoke (masa de agua, agua apaga lo que arde con vapor, corte en un job).
+- 2026-12-07 — PC2 (noche): cascada que cae a un pozo al pie (necesita Build), vista bajo el agua completa ([AGUA_BAJO_AGUA_PROPUESTA](AGUA_BAJO_AGUA_PROPUESTA.md))
+  y KI-183 (el chorro ya no empuja a su propio atril; el agua apenas corre lo de más de 30 kg y no levanta lo de más de 20 kg).
 - 2026-12-06 — F1 implementada en un solo commit (viento, impacto/háptica, agua/tinta/barro, quemado en shader, combos). 833 tests verdes. Falta smoke en Play y medir en Quest (Puffs ≤48 partículas, hojas ≤64).
 
 ## Handoff F1 → siguiente sesión (2026-12-06)
