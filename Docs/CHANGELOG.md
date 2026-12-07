@@ -5,6 +5,11 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-07 — WHA (PC2): Brushbuddy, tercera vuelta
+
+- Tamara: «la cola parece un tumor; siempre el mismo grosor, peludito y tierno, patitas más cerca de la cabeza, menos bizco». La cola ahora tiene el mismo radio que el cuerpo (6 cm); el pelo es más menudo, con grano por vértice (tubo de 72 × 24). Las 4 patitas pasan adelante (a 10 y 27 cm de la cabeza). Las pupilas son más grandes y miran paralelas al frente, con brillo arriba. 4408 + 3656 (casco) tris. Mismo rig y ruta.
+- Collider sugerido: radio 0,07 / alto 1,0 / centro 0,085 (**necesita código y Build en PC1**, ver [WHA_MODELOS §2](WHA_MODELOS.md#2-brushbuddy-ki-160)).
+
 ## 2026-12-07 — WHA (PC2): Brushbuddy, segunda vuelta con referencias
 
 - Tamara vio la primera vuelta: «muchos pinchos, le falta largo, la cola rosa está mal». Con referencias del manga y la ilustración de Año Nuevo 2023 (enlaces en [WHA_MODELOS §2](WHA_MODELOS.md#2-brushbuddy-ki-160)): 1,03 m de largo, cuerpo parejo de 6 cm de radio, pelo suave ondulado en vez de púas, cola gruesa y esponjosa crema (sin magenta), ojos chicos, garritas marrones. Mismo rig y ruta. 3512 + 2760 (casco) tris.

@@ -320,13 +320,14 @@ EXPORTS.append((pen, "WHA_CocoPen"))
 # Rework 2026-12-07 (KI-160), segunda vuelta. Tamara: más grande y llamativo, con contorno y peludito; después, sobre la
 # primera versión: «muchos pinchos, le falta largo, la cola rosa está mal». Referencias del manga/anime (enlaces en
 # Docs/WHA_MODELOS.md §2): gusano MUY largo y parejo (≈9 veces más largo que grueso), todo crema, pelo corto y suave de
-# borde ondulado, cola gruesa y esponjosa del mismo color, cabeza redonda con ojos chicos y garritas diminutas.
+# borde ondulado, cola del mismo color y grosor, cabeza redonda con ojos chicos y garritas diminutas. Tercera vuelta: «la cola
+# parece un tumor; siempre el mismo grosor, peludito y tierno, patitas más cerca de la cabeza, menos bizco».
 # Mira hacia -Y (en Unity, +Z).
 # Esqueleto (NO cambiar nombres: BrushbuddyRig los busca): Root, Spine_0 (cola) ... Spine_6, Head, Leg_FL/FR/BL/BR.
 # El movimiento (gatear, levantar la cabeza, huir, volar) lo hace BrushbuddyRig en Unity.
 #
 # Pelaje: ondulación suave de GEOMETRÍA OPACA en la misma malla del cuerpo (no tarjetas con alfa ni shells). Cada vértice
-# se infla según un ruido suave (copos redondeados de ~2,5 cm, peinados apenas hacia la cola) y la cola lleva más volumen.
+# se infla según un ruido suave (copos redondeados de ~1,7 cm, peinados apenas hacia la cola) con grano por vértice.
 # Costo: 0 triángulos extra respecto de un tubo liso de la misma densidad, sin alpha test (en el GPU por tiles del Quest el
 # alpha test rompe el early-Z y hace overdraw), sin shader propio, y el contorno de tinta sigue el borde ondulado sin grietas.
 #
@@ -341,17 +342,17 @@ M["buddy_ink"] = mat("WHA_BuddyInk", (0.118, 0.141, 0.2), 1.0)   # mismo color q
 M["buddy_ink"].use_backface_culling = True                       # en EEVEE el casco se ve como en Unity
 B_LEN = 1.00                 # largo total, punta a punta (v1: 0,41; primera vuelta: 0,64)
 R_BODY = 0.060               # radio del cuerpo sin pelo (parejo de punta a punta)
-R_TAILB = 0.082              # radio de la cola esponjosa (más gorda que el cuerpo, como en la ilustración de Año Nuevo)
+R_TAILB = R_BODY             # la cola tiene el mismo grosor que el resto (Tamara: «siempre el mismo grosor»)
 B_Z = 0.085                  # altura del eje
-FUR = 0.014                  # alto de la ondulación del pelo (suave, sin puntas)
+FUR = 0.013                  # alto de la ondulación del pelo (suave, sin puntas)
 INK = 0.006                  # grosor del contorno (≈2 px a 3 m en 1080p)
-NRING, NSIDE = 64, 20        # anillos interiores y lados del tubo
+NRING, NSIDE = 72, 24        # anillos interiores y lados del tubo (más finos: borde de pelo más menudo)
 CHAIN = ["Spine_0", "Spine_1", "Spine_2", "Spine_3", "Spine_4", "Spine_5", "Spine_6", "Head"]
 y_tail, y_head = B_LEN / 2, -B_LEN / 2
 R_HEAD = R_BODY * 1.05
 HEAD_C = Vector((0, y_head + R_HEAD, B_Z))   # centro de la «esfera» de la cabeza
 rnd_b = random.Random(11)
-WAVES = [(Vector((rnd_b.uniform(-1, 1), rnd_b.uniform(-1, 1), rnd_b.uniform(-1, 1))).normalized() * rnd_b.uniform(230, 300),
+WAVES = [(Vector((rnd_b.uniform(-1, 1), rnd_b.uniform(-1, 1), rnd_b.uniform(-1, 1))).normalized() * rnd_b.uniform(330, 420),
           rnd_b.uniform(0, 2 * math.pi)) for _ in range(6)]
 
 def smoothstep(e0, e1, x):
@@ -359,7 +360,7 @@ def smoothstep(e0, e1, x):
     return t * t * (3 - 2 * t)
 
 def soft_noise(p):
-    """Ruido suave en [0, 1] (suma de ondas en direcciones al azar): copos redondeados de ~2,5 cm."""
+    """Ruido suave en [0, 1] (suma de ondas en direcciones al azar): copos redondeados de ~1,7 cm."""
     v = sum(math.sin(k.dot(p) + ph) for k, ph in WAVES) / len(WAVES)
     return 0.5 + 0.5 * max(-1.0, min(1.0, v * 1.8))
 
@@ -380,7 +381,7 @@ def fur_amount(p, nrm, s, r, rb):
     """Cuánto pelo lleva un vértice: lisa la cara y la panza, más esponjosa la cola."""
     m = min(1.0, r / (0.4 * rb))                        # se apaga en las puntas
     m *= smoothstep(-0.9, -0.45, nrm.z)                 # panza casi lisa (no atraviesa el piso)
-    m *= 1.0 + 1.6 * (1 - smoothstep(0.03, 0.22, s))    # cola esponjosa
+    m *= 1.0 + 0.35 * (1 - smoothstep(0.02, 0.10, s))   # punta de la cola apenas más mechuda (sin cambiar el grosor)
     rel = p - HEAD_C
     if rel.length < R_HEAD * 1.4:
         fwd = -rel.normalized().y                       # 1 = punta de la cara
@@ -403,7 +404,7 @@ for i in range(1, NRING + 1):
         amt = fur_amount(p, nrm, s, r, rb)
         n_ = soft_noise(p)
         # inflado suave por el ruido (+ un poquito de grano por vértice) y peinado leve hacia la cola (+Y)
-        h = FUR * amt * (0.35 + 0.65 * n_ + rnd_b.uniform(-0.12, 0.12))
+        h = FUR * amt * (0.45 + 0.55 * n_ + rnd_b.uniform(-0.2, 0.2))   # grano por vértice: borde «peludito»
         p += nrm * h + Vector((0, 0.5 * h, 0))
         ring.append(bm.verts.new(tuple(p)))
     rings.append(ring)
@@ -451,19 +452,21 @@ def aimed(o, d):
 
 parts = [bodyb]
 eye_whites = []
-# ojos chicos y redondos (como en el manga: blanco con pupila grande y un brillito), arriba de la cara
+# ojos chicos y redondos (manga: blanco con pupila grande y un brillito). Las pupilas miran las dos al frente (paralelas),
+# no según la curva de la cabeza: así no queda bizco. Pupila grande y brillo arriba = mirada tierna.
+EYE_FWD = Vector((0, -1, 0.12)).normalized()
 for sx in (-1, 1):
-    d = Vector((sx * 0.36, -0.82, 0.44)).normalized()
+    d = Vector((sx * 0.40, -0.80, 0.40)).normalized()
     c = HEAD_C + d * (R_HEAD - 0.004)
     w = aimed(sphere(0.016, c, seg=10, rings=6, m=M["eyewhite"], scale=(1, 1, 0.55)), d)
-    p_ = aimed(sphere(0.0115, c + d * 0.0065, seg=10, rings=5, m=M["black"], scale=(1, 1, 0.5)), d)
+    p_ = aimed(sphere(0.0128, c + EYE_FWD * 0.0062 + d * 0.001, seg=10, rings=5, m=M["black"], scale=(1, 1, 0.5)), EYE_FWD)
     up = Vector((0, 0, 1)) - d * d.z
-    glint = sphere(0.0028, c + d * 0.0125 + up.normalized() * 0.0045 + Vector((-sx * 0.003, 0, 0)), seg=6, rings=3, m=M["eyewhite"])
+    glint = sphere(0.0034, c + EYE_FWD * 0.0128 + up.normalized() * 0.0045 + Vector((sx * 0.003, 0, 0)), seg=6, rings=3, m=M["eyewhite"])
     parts += [rigid(w, "Head"), rigid(p_, "Head"), rigid(glint, "Head")]
     eye_whites.append(w)
-# 4 patitas cortas: muñón crema + 3 garritas diminutas (casi escondidas bajo el pelo)
-LEGS = {"Leg_FL": (-0.036, y_head + 0.17), "Leg_FR": (0.036, y_head + 0.17),
-        "Leg_BL": (-0.036, y_tail - 0.30), "Leg_BR": (0.036, y_tail - 0.30)}
+# 4 patitas cortas, todas en el frente (cerca de la cabeza, como bracitos): muñón crema + 3 garritas diminutas
+LEGS = {"Leg_FL": (-0.036, y_head + 0.10), "Leg_FR": (0.036, y_head + 0.10),
+        "Leg_BL": (-0.036, y_head + 0.27), "Leg_BR": (0.036, y_head + 0.27)}
 for name, (lx, ly) in LEGS.items():
     parts.append(rigid(cyl(0.013, 0.04, (lx, ly, 0.028), m=M["buddy"], v=8, r2=0.010), name))
     for j in (-1, 0, 1):
