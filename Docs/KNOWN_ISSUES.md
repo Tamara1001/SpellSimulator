@@ -12,7 +12,19 @@ Al resolver uno, no lo borres: marcalo resuelto y explicá cómo.
 🔴 `abierto` — **La build de Meta Quest pesa ~1700 MB** (2026-12-07, Tamara). **Auditoría estática (PC2, 2026-12-07): los 1700 MB casi seguro no son el APK**: el repo registra APKs de 76 MB (2026-12-02) y 89,5 MB (2026-12-06), y desde entonces `Assets/` creció ~19 MB. Falta confirmar en la PC1 qué archivo o carpeta mide 1700 MB y compartir `Logs/build-size.txt`. Recortes priorizados (hipótesis) en [OPTIMIZACION_BUILD](OPTIMIZACION_BUILD.md); shaders y ONNX (0,9 MB, no 67) no son la causa. Plan en [PLAN_2026-12-07](PLAN_2026-12-07.md#1-optimizar-el-peso-de-la-build-ki-166--arranca-primero).
 
 ### KI-165
-🟠 `abierto` — **Se nota un «área» a pocos metros del jugador donde cambia la iluminación** (2026-12-07, Tamara). Hipótesis sin verificar: distancia de sombras/cascadas del URP Asset, límite de luces adicionales, probes/reflexiones, shaders propios que usen la distancia al jugador, LOD cross-fade; y su relación con cuán destruible sea el mundo (rework de físicas, [FISICAS_PLAN](FISICAS_PLAN.md)). Método de aislamiento en [PLAN_2026-12-07](PLAN_2026-12-07.md#2-iluminación-a-pocos-metros-del-jugador-ki-165).
+🟠 `abierto` (causa encontrada, falta el arreglo de ARTE en la PC1) — **Se nota un «área» a pocos metros del jugador donde cambia la iluminación** (2026-12-07, Tamara).
+**Diagnóstico (PC2, 2026-12-07, medido en Play):** es el **borde iluminado «cel» de `StylizedLit` sobre el suelo**. `MapBuilder.ApplyCelLook` le pone a
+`Stylized`, `StylizedGround` y `StylizedRock` `_RimSharpness` 1, `_RimCut` 0,66 y `_RimStrength` 0,28. El rim depende del ángulo con que se mira la superficie
+(`fresnel = 1 − n·v`), y en un piso plano ese ángulo depende solo de la distancia: con `_RimCut` 0,66 el borde se prende de golpe cuando la vista roza el
+suelo a menos de ~20°, o sea a **~2,75 × la altura del ojo** (≈ 4,7 m de pie, ≈ 3,3 m sentado en VR). Más allá, el suelo recibe luz blanca extra y se ve más
+pálido; adentro queda el pasto saturado. El disco sigue a la cámara.
+Descartado con capturas desde el mismo punto ([antes](Capturas/ki165_antes.png)): sombras y cascadas ([sin sombras](Capturas/ki165_sin_sombras.png): igual),
+fundido del detalle (`_DetailFade` 8..35 m), 28 luces adicionales, niebla, renderer features (SSAO, contorno, tinte bajo el agua, bloom adaptativo),
+mipmaps de la textura del pasto (`mipMapBias` ±3) y la destructibilidad del mundo (no tiene relación). Con URP/Lit en el terreno el anillo desaparece;
+**con `_RimStrength` 0 desaparece** ([captura](Capturas/ki165_sin_rim.png)) y **con `_RimSharpness` 0 también** (degradé suave, [captura](Capturas/ki165_rim_suave.png)).
+**Arreglo propuesto (ARTE, PC1, decide Tamara mirando las capturas):** (a) en `ApplyCelLook`, rim suave (`_RimSharpness` 0) o sin rim para `StylizedGround`
+(el suelo no tiene siluetas que separar), y aplicarlo al `.mat` desde el Editor (el Build vuelve a correr `ApplyCelLook`: hay que cambiar los dos); o
+(b) en el shader, apagar el rim recortado en caras que miran hacia arriba (`n.y` alto), que arregla también mesas y techos planos. Sin cambios de la PC2.
 
 ### KI-164
 🟢 `abierto` — **La UI Toolkit no usa Nunito: se ve en la fuente del tema por defecto («NotInter»).** `SpellUI.uss` fija la fuente con

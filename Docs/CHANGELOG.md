@@ -26,6 +26,14 @@ Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qu
 - Props WHA re-exportados: las baldosas `WHA_Tile_A/B` tenían el pivot a media altura (se hundían 4 cm) y ahora va abajo al centro; el oro (`WHA_Gold`) deja de ser metálico (en URP Lit importado se veía gris). Medidas en metros comprobadas reimportando los FBX.
 - **Necesita código y Build en PC1**: agrandar el collider de `BrushbuddySpawner` y lo demás de [WHA_MODELOS §2](WHA_MODELOS.md#2-brushbuddy-ki-160). Sin probar en Unity.
 
+## 2026-12-07 — FÍSICAS (PC2): verificación, chorro que empuja por el borde y causa de KI-165
+
+- Verificación: compila limpio, EditMode 905/905 y `HarnessPlaySmoke` PASS completo (F1: barro, quemado en shader, bocanadas; F2: props pre-fracturados, viento que desarma, tope de escombros, reinicio; agua: tubo visible).
+- Agua (Plan W a+b) mirada en Play: el `WaterJetTube` se ve como un tubo celeste continuo (~4,8 m, con salpicadura), sale hacia adelante y no tapa el glifo. Capturas en `Docs/Capturas/fisicas_agua_chorro_{lado,detras}.png`.
+- **Arreglo:** `MagicField.ApplyJet` medía la distancia al eje desde el centro de masa: un chorro (agua o viento, radio ~0,3 m) que pegaba arriba de una caja alta apoyada en el suelo se veía chocar pero no la empujaba (0 m con 25 kg). Ahora usa el punto de los colliders más cercano al eje (`ElementPhysicsMath.ClosestOnBoundsToSegment`, 3 tests). Medido: la caja de 25 kg y 1,5 m de alto se vuelca y avanza ~1,2 m con agua y ~1,5 m con viento; la de 600 kg no se mueve. EditMode 908/908.
+- KI-165 (iluminación a pocos metros): la causa es el rim «cel» de `StylizedLit` en el suelo (se prende a ~2,75 × la altura del ojo). Descartados sombras, luces, niebla, post-proceso, mipmaps y destructibilidad. Arreglo propuesto para ARTE en la PC1. Capturas `Docs/Capturas/ki165_*.png`.
+- No necesita Build en PC1.
+
 ## 2026-12-07 — Prueba manual de Tamara y plan de tanda
 
 - Nuevo [PLAN_2026-12-07](PLAN_2026-12-07.md): portales OK; Brushbuddy, manos en PC, iluminación y peso de build por mejorar. Primer frente: optimizar la build Quest (1700 MB).
