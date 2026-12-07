@@ -117,7 +117,9 @@ namespace SpellSimulator.Player
                 if (xrOrigin != null)
                 {
                     xrOrigin.RequestedTrackingOriginMode = Unity.XR.CoreUtils.XROrigin.TrackingOriginMode.Floor;
-                    xrOrigin.transform.localPosition = new Vector3(0f, -standHeight * 0.5f, 0f);
+                    // Solo la altura: el corrimiento horizontal lo maneja PlayerSpawn para centrar la cabeza sobre el cuerpo (KI-168).
+                    Vector3 originAt = xrOrigin.transform.localPosition;
+                    xrOrigin.transform.localPosition = new Vector3(originAt.x, -standHeight * 0.5f, originAt.z);
                     Transform offset = xrOrigin.CameraFloorOffsetObject != null ? xrOrigin.CameraFloorOffsetObject.transform : null;
                     if (offset != null)
                     {
@@ -140,6 +142,7 @@ namespace SpellSimulator.Player
         private Unity.XR.CoreUtils.XROrigin vrOrigin;
         private Transform vrHead;
         private float vrHeadBaseline = float.NaN;
+        private float vrPlayingSince = -1f;
         private bool crouchToggled;
 
         /// <summary>Agachado (estado del personaje, no del cuerpo real en VR).</summary>
@@ -155,9 +158,10 @@ namespace SpellSimulator.Player
         public void SetCrouch(bool value) => crouchToggled = value;
 
         /// <summary>
-        /// VR: despues de que el visor movio la camara, el pivote se acomoda para que los ojos queden a la altura fija del
-        /// personaje (de pie o agachado). Del movimiento vertical real solo pasan unos centimetros; da igual sentado o parado,
-        /// o el modo de origen (Suelo/Dispositivo). Mantener el clic del stick izq. 2,5 s re-centra la referencia al instante.
+        /// VR: despues de que el visor movio la camara, el pivote se acomoda con una referencia tomada UNA vez al empezar a jugar
+        /// (KI-171): en ese momento los ojos quedan a la altura del personaje, sentado o parado, y despues el movimiento vertical
+        /// real pasa entero (agacharse de verdad funciona). Agacharse con el boton baja la altura fija. Mantener el clic del
+        /// stick izq. 2,5 s vuelve a fijar la referencia.
         /// </summary>
         private void LateUpdate()
         {
@@ -169,7 +173,16 @@ namespace SpellSimulator.Player
                 vrHeadBaseline = float.NaN;
                 Hud.Notify("vrcal", "Altura re-centrada", 2f);
             }
-            vrHeadBaseline = VrHeadHeight.FollowBaseline(vrHeadBaseline, headY, Time.deltaTime);
+            // KI-171: la referencia se toma una vez al empezar a jugar (al salir de la espera del menu) y no se corrige mas.
+            // En espera (menu de VR) no hay referencia: los ojos siguen a la altura de personaje con la cabeza actual.
+            if (IsHeld) { vrHeadBaseline = float.NaN; vrPlayingSince = -1f; }
+            else if (float.IsNaN(vrHeadBaseline))
+            {
+                if (vrPlayingSince < 0f) vrPlayingSince = Time.unscaledTime;
+                vrHeadBaseline = VrHeadHeight.Fix(vrHeadBaseline, headY, Time.unscaledTime - vrPlayingSince);
+                if (!float.IsNaN(vrHeadBaseline))
+                    Debug.Log($"[PlayerMovement] VR: altura de cabeza fijada (visor a {headY:F2} m sobre el piso real)", this);
+            }
             var p = cameraRoot.localPosition;
             p.y = VrHeadHeight.RigOffset(headY, vrHeadBaseline, VrHeadHeight.EyeTarget(stanceT));
             cameraRoot.localPosition = p;

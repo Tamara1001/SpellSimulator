@@ -22,8 +22,31 @@ namespace SpellSimulator.Player
         /// <summary>[VR] True si la entrada actual son las manos rastreadas (sin mandos). Lo cambia <see cref="VrHandInput"/>.</summary>
         public static bool HandsActive { get; internal set; }
 
+        private static PlatformDetector instance;
+
+        /// <summary>
+        /// [Harness, solo Editor] Simula el modo VR sin visor (smoke de la torre con rig de VR, KI-168): prende el rig de VR, apaga el de
+        /// PC y marca la camara del visor como principal. No vuelve atras de forma limpia: usarlo al final de la prueba de Play.
+        /// </summary>
+        internal static bool SimulateVrForHarness()
+        {
+            if (!Application.isEditor || instance == null || instance.vrRig == null) return false;
+            IsVR = true;
+            if (instance.pcRig != null)
+            {
+                Camera pcCamera = instance.pcRig.GetComponentInChildren<Camera>(true);
+                if (pcCamera != null) pcCamera.tag = "Untagged";
+                instance.pcRig.SetActive(false);
+            }
+            instance.vrRig.SetActive(true);
+            Camera vrCamera = instance.vrRig.GetComponentInChildren<Camera>(true);
+            if (vrCamera != null) vrCamera.tag = "MainCamera";
+            return true;
+        }
+
         private void Awake()
         {
+            instance = this;
             HandsActive = false;
             // Con Quest Link en el Editor, XRSettings.isDeviceActive puede ser false en Awake:
             // lo robusto es preguntar si XR Management termino de inicializar.

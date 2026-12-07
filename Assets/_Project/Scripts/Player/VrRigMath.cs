@@ -41,6 +41,14 @@ namespace SpellSimulator.Player
         public static Vector3 PlaceHeadAt(Vector3 target, Vector3 bodyPosition, Vector3 headPosition)
             => new Vector3(target.x - (headPosition.x - bodyPosition.x), target.y, target.z - (headPosition.z - bodyPosition.z));
 
+        /// <summary>
+        /// KI-168: corrimiento horizontal del origen del rig (XR Origin) para que la cabeza quede sobre <paramref name="target"/> SIN mover
+        /// el cuerpo. Antes se movia la capsula lo que la cabeza estaba corrida del centro del area de juego: en el balcon de la terraza
+        /// (1,1 m de ancho) quedaba sobre el parapeto o del otro lado y el jugador caia de la torre.
+        /// </summary>
+        public static Vector3 RigShiftToHead(Vector3 target, Vector3 headPosition)
+            => new Vector3(target.x - headPosition.x, 0f, target.z - headPosition.z);
+
         /// <summary>Distancia horizontal (m) entre la cabeza y el punto de aparicion.</summary>
         public static float HeadError(Vector3 target, Vector3 headPosition)
             => Mathf.Sqrt((headPosition.x - target.x) * (headPosition.x - target.x) + (headPosition.z - target.z) * (headPosition.z - target.z));

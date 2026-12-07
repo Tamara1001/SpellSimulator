@@ -114,6 +114,15 @@ namespace SpellSimulator.Tests
         }
 
         [Test]
+        public void AtrilesParados_AlturaParaDibujarDePieEnVR()
+        {
+            // KI-170: los papeles parados que se ofrecen quedan a una altura comoda para dibujar de pie con el visor.
+            foreach (var c in TutorialChallenges.All)
+                if (c.Offered && c.Canvas == ChallengeCanvas.PaperUpright)
+                    Assert.GreaterOrEqual(c.CanvasAt.y, TutorialChallenges.MinUprightCanvasHeight, c.Id);
+        }
+
+        [Test]
         public void Luz_DaEnLaLampara_SoloDentroDelConoYDelAlcance()
         {
             Vector3 o = Vector3.zero;

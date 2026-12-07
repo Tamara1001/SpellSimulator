@@ -1941,6 +1941,10 @@ namespace SpellSimulator.EditorTools
             spawner.ClearAll();
             parameters.ResetAll();
             if (bench != null) bench.ResetSpec();
+
+            // --- KI-168/KI-171: entrar a la torre con el rig de VR simulado. Ultimo: deja al jugador en VR hasta salir de Play.
+            IEnumerator vrTower = HarnessVrTower.Run(Check);
+            while (vrTower.MoveNext()) yield return vrTower.Current;
         }
 
         /// <summary>Elemento que deberia dar un sigilo (su entrada del diccionario); None si no se puede saber.</summary>

@@ -5,6 +5,14 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-07 — Prueba en Quest (PC2): altura de VR, entrada a la torre y atriles (KI-171, KI-168, KI-170)
+
+- **KI-171:** la altura de la cabeza en VR se fija una sola vez al empezar a jugar (pedido de Tamara) y después el movimiento vertical real pasa entero: agacharse de verdad para dibujar ya funciona. `VrHeadHeight` / `PlayerMovement`.
+- **KI-168:** `PlayerSpawn` dejaba la cabeza en el punto de aparición moviendo la cápsula lo que la cabeza estaba corrida del centro del área de juego; en el balcón de la terraza la cápsula quedaba sobre el parapeto y caía de la torre. Ahora la cápsula queda en el punto y se corre el XR Origin (`VrRigMath.RigShiftToHead`).
+- **KI-170:** papeles parados de los atriles a 1,1–1,15 m (antes 0,6–0,9) con la puntería recalculada; los del piso quedan. **Necesita Build** (lo corre la sesión de atriles).
+- Harness: `HarnessVrTower` (smoke con el rig de VR simulado, al final de `HarnessPlaySmoke`) y `PlatformDetector.SimulateVrForHarness` (solo Editor; `InternalsVisibleTo` para `SpellSimulator.Editor`). Tests EditMode de altura, rig y atriles.
+- Verificación: compila limpio; EditMode 1020/1020; en el smoke pasan los tres chequeos nuevos (fallan menú KI-167, chorro KI-183 y bajo el agua, de otras sesiones). La puntería de los atriles subidos se mide con `HarnessTutorials` después del Build (antes mezcla el lienzo viejo de la escena con la puntería nueva).
+
 ## 2026-12-07 — Tinta guía de los tutoriales más fina y proporcional al papel (KI-184)
 
 - La plantilla de calco tenía un ancho fijo de 10 mm (más que el lápiz del jugador) y en los papeles chicos tapaba la forma. `TutorialTraceRules.GuideWidth`: 0,75 % del lado menor del papel, entre 2,5 y 6,5 mm (más fina que el lápiz de 8 mm). `TutorialPaperGuide.GhostWidth` la usa. Atriles y calcos (0,55 m) quedan en 4,1 mm; caballetes (1 × 1,4 m), en 6,5 mm. Test EditMode y chequeo de smoke nuevos. Capturas `Docs/Capturas/KI-184_*`. Docs: KNOWN_ISSUES (KI-184).
