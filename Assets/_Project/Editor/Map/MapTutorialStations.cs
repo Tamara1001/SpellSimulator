@@ -174,7 +174,7 @@ namespace SpellSimulator.EditorTools.Map
             foreach (var p in pages)
             {
                 if (p.Goal != ChallengeGoal.LampLit) continue;
-                Vector3 at = At(site, p.AimPoint);
+                Vector3 at = At(site, p.CanvasAt) + site.TransformVector(p.AimPoint - p.CanvasAt);   // relativo al lienzo, como mide el harness
                 var lamp = new GameObject("TutLamp_" + station.Replace('.', '_'));
                 lamp.transform.SetParent(site, true);
                 lamp.transform.position = at;

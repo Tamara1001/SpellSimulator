@@ -105,9 +105,26 @@ namespace SpellSimulator.EditorTools
 
         private static readonly FieldInfo PlanField = typeof(Output.MagicField).GetField("plan", BindingFlags.NonPublic | BindingFlags.Instance);
 
+        // Papel de prueba: el del banco, o un clon de reserva si un hechizo lo rompe (el cristal cristaliza y parte lo que toca).
+        private static DrawingCanvas paper;
+        private static GameObject paperSpare;
+
+        private static DrawingCanvas Paper()
+        {
+            if (paper != null) return paper;
+            if (paperSpare == null) return null;
+            var go = Object.Instantiate(paperSpare);
+            go.name = "HarnessPaper";
+            go.SetActive(true);
+            paper = go.GetComponent<DrawingCanvas>();
+            return paper;
+        }
+
         private static bool broke;
         private static Vector3 brokeAt;
         private static void OnBroke(Vector3 at, float radius) { broke = true; brokeAt = at; }
+
+        private const float AttemptTimeoutSeconds = 60f;
 
         private static IEnumerator Main(string filter, bool quick)
         {
@@ -117,6 +134,8 @@ namespace SpellSimulator.EditorTools
             var player = GameObject.Find("Player");
             if (bench == null || caster == null || player == null) { report.AppendLine("falta el banco del laboratorio, el SpellCaster o el Player"); yield break; }
             typeof(LabSealBench).GetMethod("EnsureReady", BindingFlags.NonPublic | BindingFlags.Instance)?.Invoke(bench, null);
+            paper = bench.Canvas;
+            if (paper != null) { paperSpare = Object.Instantiate(paper.gameObject); paperSpare.name = "HarnessPaperSpare"; paperSpare.SetActive(false); }
             var variants = TutorialChallenges.Variants(quick);
             report.AppendLine($"Ejercicios de tutoriales ({System.DateTime.Now:yyyy-MM-dd HH:mm}) — {variants.Count} variantes por ejercicio, sencillo = {TutorialChallenges.PassRate:P0}");
             report.AppendLine();
@@ -150,7 +169,15 @@ namespace SpellSimulator.EditorTools
                 {
                     bool ok = false;
                     string detail = "";
-                    foreach (var step in Attempt(s, v, bench, caster, world, player, home, r => { ok = r.ok; detail = r.detail; })) yield return step;
+                    // Tope por intento: si algo queda esperando para siempre (paso en archive.spike, 2026-12-07), se anota y se sigue.
+                    float deadline = Time.realtimeSinceStartup + AttemptTimeoutSeconds;
+                    bool timedOut = false;
+                    foreach (var step in Attempt(s, v, bench, caster, world, player, home, r => { ok = r.ok; detail = r.detail; }))
+                    {
+                        if (Time.realtimeSinceStartup > deadline) { timedOut = true; break; }
+                        yield return step;
+                    }
+                    if (timedOut) { ok = false; detail = $"TIEMPO AGOTADO (> {AttemptTimeoutSeconds:0} s)"; }
                     if (!v.Informative) { counted++; if (ok) passed++; }
                     if (v.Label == "ideal") idealOk = ok;
                     report.AppendLine($"   {(ok ? "OK  " : "MAL ")} {v.Label,-20} {(v.Informative ? "(informativa) " : "")}{detail}");
@@ -182,7 +209,8 @@ namespace SpellSimulator.EditorTools
             foreach (var w in Wait(0.6f)) yield return w;
 
             // Lienzo: el fijo del sitio o el papel del banco, puesto con el desvio de la variante.
-            DrawingCanvas canvas = s.FixedCanvas != null ? s.FixedCanvas : bench.Canvas;
+            DrawingCanvas canvas = s.FixedCanvas != null ? s.FixedCanvas : Paper();
+            if (canvas == null) { done((false, "sin papel de prueba")); yield break; }
             Vector3 aim = s.Aim.normalized;
             Vector3 standAt = s.StandAt;
             if (s.FixedCanvas == null)
@@ -399,7 +427,7 @@ namespace SpellSimulator.EditorTools
             s.CanvasAt = At(c.CanvasAt);
             s.StandAt = At(c.StandAt);
             s.Aim = c.Aim == Vector3.up ? Vector3.up : t.TransformDirection(c.Aim).normalized;
-            s.AimPoint = At(c.AimPoint);
+            s.AimPoint = s.CanvasAt + t.TransformVector(c.AimPoint - c.CanvasAt);   // relativo al lienzo: el suelo bajo la lampara puede ser un estante
             if (c.Canvas == ChallengeCanvas.Fixed)
             {
                 var go = GameObject.Find(c.FixedCanvas);

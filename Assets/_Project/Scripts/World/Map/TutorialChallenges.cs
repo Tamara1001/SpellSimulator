@@ -157,8 +157,8 @@ namespace SpellSimulator.World.Map
                 // ---- Archivo (Docs/TUTORIALES_PLAN.md, grupo A): plantilla dibujada. Marco local de Struct_Archive (+Z norte, +X este).
                 // Variantes: prisma en (-6.18, -2.07) a 1,17 m; lampara de pie en (-5.77, -2.93), pantalla a 1,36 m. Dos atriles: (-4.9, -0.9) al
                 // prisma y (-4.6, -3.4) a la lampara (lejos del atril del libro, en (-3.88, -1.61)).
-                new TutorialChallenge { Id = "archive.crystal", Site = ArchiveSite, Sign = "Sign_Archive_1", Sigil = "crystal", SignId = "column", SignCount = 1,
-                    Recipe = "crystal_shard", Guided = true,
+                new TutorialChallenge { Id = "archive.crystal", Site = ArchiveSite, Sign = "Sign_Archive_1", Sigil = "crystal", SignId = "column", SignCount = 2, SignAngle = 0f,
+                    Guided = true,   // simetrico: un solo signo a 270 desvia el campo ~55 del rayo (HarnessTutorials 2026-12-07)
                     Canvas = ChallengeCanvas.PaperUpright, CanvasAt = new Vector3(-4.9f, 1.2f, -0.9f), Aim = new Vector3(-1.28f, -0.03f, -1.17f),
                     StandAt = new Vector3(-4.16f, 0f, -0.22f), Goal = ChallengeGoal.EarthBody },
                 new TutorialChallenge { Id = "archive.light", Site = ArchiveSite, Sign = "Sign_Archive_1", Sigil = "light", SignId = "column", SignCount = 2, SignAngle = 0f,
@@ -170,15 +170,16 @@ namespace SpellSimulator.World.Map
                     Recipe = "updraft", Guided = true,
                     Canvas = ChallengeCanvas.PaperFlat, CanvasAt = new Vector3(-3.13f, 0.03f, -5.66f), Aim = up, StandAt = new Vector3(-3.13f, 0f, -4.66f),
                     Goal = ChallengeGoal.TargetsLifted, Targets = ArchiveCrate, TargetMass = LightCrateMass, TargetOnCanvas = true },
-                new TutorialChallenge { Id = "archive.disperse", Site = ArchiveSite, Sign = "Sign_Archive_2", Sigil = "wind-directs-air", SignId = "dispersion", SignCount = 1,
-                    Recipe = "wind_breath", Guided = true,
+                new TutorialChallenge { Id = "archive.disperse", Site = ArchiveSite, Sign = "Sign_Archive_2", Sigil = "wind-directs-air", SignId = "dispersion", SignCount = 2, SignAngle = 0f,
+                    Guided = true,   // simetrico, como el cristal
                     Canvas = ChallengeCanvas.PaperUpright, CanvasAt = new Vector3(-1.7f, 0.8f, -5.0f), Aim = new Vector3(-1.0f, -0.7f, -0.85f),
                     StandAt = new Vector3(-1.19f, 0f, -4.14f),
                     Goal = ChallengeGoal.TargetsMoved, Targets = ArchiveFeathers },
                 new TutorialChallenge { Id = "archive.pull", Site = ArchiveSite, Sign = "Sign_Archive_2", Sigil = "wind-directs-air", SignId = "pull", SignCount = 3, SignAngle = 90f,
                     Recipe = "grasping_wind", Guided = true,
-                    Canvas = ChallengeCanvas.PaperUpright, CanvasAt = new Vector3(-1.7f, 0.8f, -5.0f), Aim = new Vector3(-1.0f, -0.7f, -0.85f),
-                    StandAt = new Vector3(-1.19f, 0f, -4.14f),
+                    // Atril propio a ~1,1 m de la caja (desde el de las plumas quedaba a 1,6 m y 0,5 m de costado: no la movia).
+                    Canvas = ChallengeCanvas.PaperUpright, CanvasAt = new Vector3(-2.3f, 0.8f, -4.9f), Aim = Vector3.forward,
+                    StandAt = new Vector3(-1.9f, 0f, -4.3f),
                     Goal = ChallengeGoal.TargetsMoved, Targets = ArchiveCrate, TargetMass = LightCrateMass },
                 // Forma: arena centrada en (2.89, -5.93), bloque rompible en (3.3, -5.85) entre las estacas, atril en (1.84, -3.77).
                 new TutorialChallenge { Id = "archive.spike", Site = ArchiveSite, Sign = "Sign_Archive_3", Sigil = "earth", SignId = "column", SignCount = 1,
