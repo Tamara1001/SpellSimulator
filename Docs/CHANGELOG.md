@@ -5,11 +5,27 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
-## 2026-12-07 — Reconocimiento (PC2): segunda opinión por plantillas y agrupado por particiones, apagados
+## 2026-12-07 — Reconocimiento (PC2): segunda opinión por plantillas (encendida en PC) y particiones (apagadas)
 
 - Portados de la referencia el comparador `$P` + chamfer, el reconocedor por plantillas, las reglas de mezcla con el modelo (`Recognition/ShapeMatcher`, `TemplateRecognizer`, `SecondOpinion`) y la búsqueda de particiones (`Parsing/PartitionGrouper`, `Recognition/DecompositionScorer`), con tests EditMode.
-- **Los dos quedan apagados** en `RecognitionOptions.Default`: el juego lee igual que antes. Falta medirlos contra la línea base.
-- Línea base del banco nuevo (`HarnessRecognitionBench`): 244/399 sellos completos, 259 con el sigilo bien; 87 ms por lectura (74 de inferencia) y ~308 KB.
+- **Segunda opinión (modo «referencia»): encendida en PC**, apagada en VR hasta medirla en Quest. Gana 68 sellos y no pierde ninguno de los que ya salían. **Particiones: apagadas** (como respaldo no cambian nada; reemplazando el agrupado ganan 17 pero pierden los 5 sigilos grandes).
+- Banco nuevo (`HarnessRecognitionBench`), sellos completos (entre paréntesis, solo el sigilo bien):
+
+| Familia | Casos | Antes | Rescate | **Referencia** | Part. respaldo | Part. total |
+|---|---|---|---|---|---|---|
+| carteles | 154 | 51 (53) | 54 (56) | **105 (120)** | 51 (53) | 51 (53) |
+| temblor | 90 | 62 | 62 | **74** | 62 | 62 |
+| giro | 36 | 32 | 32 | **32** | 32 | 32 |
+| signos | 36 | 35 (36) | 36 | **36** | 35 (36) | 35 (36) |
+| agrupado | 75 | 58 (68) | 58 (68) | **59 (69)** | 58 (68) | 75 (75) |
+| sigilo grande | 5 | 5 | 5 | **5** | 5 | 0 (1) |
+| fixtures reales | 3 | 1 (3) | 1 (3) | **1 (3)** | 1 (3) | 1 (3) |
+| **Total** | 399 | **244 (259)** | 248 (262) | **312 (339)** | 244 (259) | 256 (262) |
+| ms por lectura (sin inferencia) | | 72 (12) | 79 (21) | **147 (87)** | 88 (19) | 198 (144) |
+| peor caso, ms | | 341 | 413 | **593** | 649 | 618 |
+| KB asignados por lectura | | 580 | 340 | **700** | 356 | 1980 |
+
+- **No medido:** dibujos a medias o garabatos (la segunda opinión podría aceptar algo que antes salía inválido), Quest, y los sellos de prueba son casi todos sintéticos. `HarnessPlaySmoke` no se corrió con este cambio.
 - `06-float.json` de la referencia (manifestación `levitation` → `float`) **no se aplicó**: en Unity `float` no es una familia de manifestación, así que `PlanResolver` lo trataría como potencia y `SpellCompiler` dejaría de bajarle la gravedad.
 
 ## 2026-12-07 — Modelos (PC2): muebles de madera, cajas, barriles y tiendas (#5-#8)

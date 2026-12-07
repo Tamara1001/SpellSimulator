@@ -98,6 +98,7 @@ tierra roca 6, muro 7, lanzar 4, levitar 0, romper muro 0; lago columna 0, dispe
 - **Lago:** la pizarra es fija y el chorro (12,9 m) pasa a 1,5 m de costado de las cajas; no hay forma de apuntar. El cartel dice «dibujá de espaldas al agua», pero la magia sale hacia el lago solo si se dibuja mirando al lago. Decisión de Ale: caballetes siempre orientables y lienzos movibles/acoplables.
 - **Tierra:** «levitación» no deja ninguna roca flotando; «crush» frente al muro del taller no rompe nada (en la puerta de la torre sí).
 - **Reconocimiento:** con temblor leve (`tremor` 0,02) tierra sale INVÁLIDO y fuego se lee como **viento** (KI-124); torcer o correr el papel 15°/30 cm ya hace fallar la mitad. Falta comparar el temblor sintético con sellos reales (`Tests/Fixtures`) antes de tocar umbrales.
+- **2026-12-07:** la segunda opinión por plantillas (encendida en PC) corrige en el banco sintético casi todos los casos tierra/agua/fuego/viento confundidos por temblor (KI-105, KI-124): carteles 51 → 105 de 154. Falta confirmarlo a mano. En VR sigue igual que antes. KI-042 (columna leída como región) no cambia.
 - **Error real:** al romper la piedra de la puerta, `Breakable.Cut` arma una malla de colisión degenerada (`Tutorial_DoorStone_Corte`) y Unity tira error.
 - **2026-11-29 (primera tanda):** lago con caballete invertido y cajas en línea → columna sale en la ideal (4/10: fallan temblor→viento, glifos chicos, giro de 15°); meter una caja al lago 3/10; dispersión 1/10 (el abanico casi no empuja). Viento con cajas de 0,5 kg: dos columnas mueven la caja; el sello solo (`Burst`, ~1 m) y la levitación (`Hold`, agarra a ~20 cm del papel) casi no hacen nada; el aro todavía no (la caja C apenas se corre 0,2 m).
 - Los arreglos de posiciones/lienzos van en `Editor/Map/*` (coordinar con el agente del mapa).
@@ -126,9 +127,10 @@ lectura guiada por reconocimiento barata (`SealReader`: hipótesis "capa media f
 modo radial si nada fue válido). Cubre sigilos grandes con partes sueltas (fuego, agua, tierra, luz, viento: test
 end-to-end). Si nada es válido, prueba también **el sigilo sin sus partes sueltas** (`SealParser.PeelLooseFromSigil`):
 lo que no toca el núcleo pasa a ser signo (fixture `fire_columnas_mal`). La búsqueda de particiones de la referencia ya
-está portada (`Parsing/PartitionGrouper`) pero **apagada** (`RecognitionOptions.Partition`) hasta medirla con
-`SpellSimulator/Harness/Run Recognition Bench`. Ojo: como en la referencia, descarta grupos de más de 0,58 diámetros de
-anillo, así que en modo reemplazo se perderían sigilos muy grandes.
+está portada (`Parsing/PartitionGrouper`) pero **apagada** (`RecognitionOptions.Partition`): medida el 2026-12-07, como
+respaldo no cambia nada y reemplazando el agrupado resuelve los 17 «signo pegado» pero pierde los 5 sigilos grandes
+(descarta grupos de más de 0,58 diámetros de anillo, como la referencia). Idea para después: partición total que conserve
+la lectura simple cuando el sigilo es grande.
 
 ### KI-042
 🟠 `abierto` — **Columna dibujada con la barra curva o separada del palito se lee como `region`** (fixture

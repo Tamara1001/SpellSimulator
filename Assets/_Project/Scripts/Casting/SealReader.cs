@@ -3,6 +3,7 @@ using SpellSimulator.Compiler;
 using SpellSimulator.Core;
 using SpellSimulator.Glyphs;
 using SpellSimulator.Parsing;
+using SpellSimulator.Player;
 using SpellSimulator.Recognition;
 
 namespace SpellSimulator.Casting
@@ -23,7 +24,15 @@ namespace SpellSimulator.Casting
         public SecondOpinionMode SecondOpinion;
         public PartitionMode Partition;
 
-        public static RecognitionOptions Default => new RecognitionOptions { SecondOpinion = SecondOpinionMode.Off, Partition = PartitionMode.Off };
+        /// <summary>
+        /// Segunda opinion encendida en PC (banco 2026-12-07: 244 → 312 de 399 sellos, sin perder ninguno). En VR queda
+        /// apagada hasta medir su costo en Quest (+75 ms por lectura en PC). La particion no mejora: apagada.
+        /// </summary>
+        public static RecognitionOptions Default => new RecognitionOptions
+        {
+            SecondOpinion = PlatformDetector.IsVR ? SecondOpinionMode.Off : SecondOpinionMode.Reference,
+            Partition = PartitionMode.Off
+        };
     }
 
     /// <summary>Una lectura completa de un sello: AST, hechizo compilado y predicciones de sus candidatos.</summary>
