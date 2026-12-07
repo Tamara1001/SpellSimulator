@@ -637,6 +637,7 @@ namespace SpellSimulator.EditorTools
                 {
                     if (b.GetPressPrompt().StartsWith("Glifos")) { b.Press(); break; }
                 }
+                CheckAvatarEditor(book, avatar);
                 book.Close();
                 Check(!book.IsOpen, "cerrar el grimorio");
             }
@@ -845,6 +846,84 @@ namespace SpellSimulator.EditorTools
             Check(safe == 0, "Wall Breaker no corta cerca de un portal");
             MeshBreaker.RestoreAll();
             foreach (var piece in Object.FindObjectsByType<SpellSimulator.Output.SolidPiece>(FindObjectsSortMode.None)) Object.Destroy(piece.gameObject);
+        }
+
+        private static void CheckAvatarEditor(Grimoire book, Transform avatar)
+        {
+            book.ShowScreen(GrimoireScreen.Pause);
+            GrimoireButton Button(string label) => System.Array.Find(book.GetComponentsInChildren<GrimoireButton>(false),
+                button => button.GetPressPrompt() == label);
+            bool PreviewReady()
+            {
+                var picture = System.Array.Find(book.GetComponentsInChildren<MeshRenderer>(false),
+                    renderer => renderer.gameObject.name == "Imagen del personaje");
+                return picture != null && picture.sharedMaterial.mainTexture is RenderTexture texture && texture.IsCreated();
+            }
+
+            bool portrait = PreviewReady();
+            Button("Personalizar personaje")?.Press();
+            bool opened = book.CurrentScreen == GrimoireScreen.Character && PreviewReady();
+            bool palette = Button("Color de pelo 8") != null && Button("Color ropa 1 12") != null && Button("Color ropa 2 12") != null;
+            var catalog = Resources.Load<AvatarCatalog>("Avatar/Catalog");
+            var serialized = catalog != null ? new SerializedObject(catalog) : null;
+            bool variants = serialized != null && serialized.FindProperty("hair").arraySize >= 9
+                && serialized.FindProperty("faces").arraySize >= 18;
+            var mount = avatar != null ? System.Array.Find(avatar.GetComponentsInChildren<Transform>(false),
+                node => PlayerAvatar.RigNodeName(node.name) == "HairMount") : null;
+            var mantle = avatar != null ? System.Array.Find(avatar.GetComponentsInChildren<Renderer>(false),
+                renderer => PlayerAvatar.RigNodeName(renderer.name) == "Mantle") : null;
+            var faceMesh = avatar != null ? System.Array.Find(avatar.GetComponentsInChildren<Renderer>(false),
+                renderer => renderer.sharedMaterial != null && renderer.sharedMaterial.name == "Avatar_Face") : null;
+            var overrides = new MaterialPropertyBlock();
+            Color MantleColor()
+            {
+                if (mantle == null) return default;
+                mantle.GetPropertyBlock(overrides, 0);
+                return overrides.GetColor("_BaseColor");
+            }
+            Texture FaceMap()
+            {
+                if (faceMesh == null) return null;
+                faceMesh.GetPropertyBlock(overrides, 0);
+                return overrides.GetTexture("_BaseMap");
+            }
+            GameObject previousHair = null;
+            if (mount != null)
+                foreach (Transform child in mount)
+                    if (child.gameObject.activeSelf) { previousHair = child.gameObject; break; }
+
+            bool hadHair = PlayerPrefs.HasKey("Avatar.Hair"), hadFace = PlayerPrefs.HasKey("Avatar.Face");
+            bool hadCape = PlayerPrefs.HasKey("Avatar.Cape");
+            int oldHair = PlayerPrefs.GetInt("Avatar.Hair"), oldFace = PlayerPrefs.GetInt("Avatar.Face");
+            int oldCape = PlayerPrefs.GetInt("Avatar.Cape");
+            bool hairChanged = false, faceChanged = false, mantleChanged = false;
+            if (opened && variants)
+            {
+                Button("Pelo siguiente")?.Press();
+                GameObject currentHair = null;
+                if (mount != null)
+                    foreach (Transform child in mount)
+                        if (child.gameObject.activeSelf) { currentHair = child.gameObject; break; }
+                hairChanged = currentHair != previousHair && PlayerPrefs.GetInt("Avatar.Hair") != oldHair
+                    && (currentHair == null || Quaternion.Angle(currentHair.transform.localRotation, Quaternion.identity) < 0.1f);
+                Button("Pelo anterior")?.Press();
+                Texture oldMap = FaceMap();
+                Button("Cara siguiente")?.Press();
+                faceChanged = FaceMap() != oldMap && PlayerPrefs.GetInt("Avatar.Face") != oldFace;
+                Button("Cara anterior")?.Press();
+                Color oldColor = MantleColor();
+                Button(oldCape == 1 ? "Color ropa 2 3" : "Color ropa 2 2")?.Press();
+                mantleChanged = MantleColor() != oldColor;
+                Button($"Color ropa 2 {oldCape + 1}")?.Press();
+                if (!hadHair) PlayerPrefs.DeleteKey("Avatar.Hair");
+                if (!hadFace) PlayerPrefs.DeleteKey("Avatar.Face");
+                if (!hadCape) PlayerPrefs.DeleteKey("Avatar.Cape");
+                PlayerPrefs.Save();
+            }
+
+            Button("Volver")?.Press();
+            Check(portrait && opened && palette && variants && hairChanged && faceChanged && mantleChanged && book.CurrentScreen == GrimoireScreen.Pause,
+                $"editor de personaje: retrato {portrait}, cuerpo {opened}, paletas {palette}, catálogo {variants}, pelo {hairChanged}, cara {faceChanged}, mantle {mantleChanged} y vuelta {book.CurrentScreen}");
         }
 
         /// <summary>

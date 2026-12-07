@@ -67,6 +67,7 @@ SpellSimulator/
 
 ## Red (multijugador)
 - `Scripts/Net/`: `NetSession` (sala por Relay/IP directa), `NetPlayer` (avatar de red), `NetHud`, `ClientNetworkTransform`.
+- `Scripts/Player/AvatarAppearance.cs` y `AvatarCatalog.cs` resuelven el perfil y sus variantes. `Scripts/Learning/Grimoire.Avatar.cs` contiene las páginas del personaje y `Resources/Avatar/Catalog.asset` guarda sus referencias de arte.
 - `Scripts/Net/World/`: `NetWorld` (mundo compartido), `NetBody`, `NetBodyMath`, `NetCanvasSync` (trazos), `NetCast` + `SpellIRCodec` (lanzamiento), `NetSpawn` (cuerpos creados en juego), `NetDuel` + `DuelArena` (Duelo en red y su arena); reglas puras en `Scripts/Combat/DuelMatch.cs`.
 - `Scripts/Net/Bots/`: `BotOptions`, `NetBot` (jugadores automaticos; ver HARNESS).
 - `Editor/`: `NetSetup` (avatar de red), `HarnessNetSmoke`, `HarnessBots`, `BotBuild`.

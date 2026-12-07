@@ -106,6 +106,38 @@ namespace SpellSimulator.Tests
                 Vector3.zero, Vector3.forward, 0.22f), Is.EqualTo(crossing));
         }
 
+        [TestCase(1f)]
+        [TestCase(-1f)]
+        public void ReapoyoLateral_SeparaLosPiesSinCambiarLaPosicionLongitudinal(float side)
+        {
+            Vector3 outward = Vector3.right * side;
+            Vector3 landing = outward * 0.06f + Vector3.forward * 0.20f;
+            Vector3 support = outward * 0.08f;
+            Vector3 planted = AvatarPoseMath.SeparateLateralReplant(landing, Vector3.zero, support, outward, 0.46f, 0.13f);
+            Assert.That(Vector3.Dot(planted - support, outward), Is.EqualTo(0.13f).Within(0.0001f));
+            Assert.That(planted.z, Is.EqualTo(landing.z));
+            Vector3 same = AvatarPoseMath.SeparateLateralReplant(planted, Vector3.zero, support, outward, 0.46f, 0.13f);
+            Assert.That(Vector3.Distance(same, planted), Is.LessThan(0.0001f));
+        }
+
+        [Test]
+        public void ReapoyoLateral_RespetaElAlcanceSiElApoyoEstaDemasiadoLejos()
+        {
+            Vector3 landing = new Vector3(0.12f, 0f, 0.40f);
+            Vector3 planted = AvatarPoseMath.SeparateLateralReplant(landing, Vector3.zero, Vector3.right * 0.5f,
+                Vector3.right, 0.45f, 0.13f);
+            Assert.That(planted.magnitude, Is.EqualTo(0.45f).Within(0.0001f));
+            Assert.That(planted.z, Is.EqualTo(landing.z));
+        }
+
+        [Test]
+        public void Pelvis_SeAcercaConLimiteCuandoAmbosPiesQuedanDelMismoLado()
+        {
+            Assert.That(AvatarPoseMath.LateralSupportOffset(-0.64f, -0.41f, 1.35f), Is.EqualTo(-0.108f).Within(0.0001f));
+            Assert.That(AvatarPoseMath.LateralSupportOffset(-0.64f, 0.08f, 1.35f), Is.Zero);
+            Assert.That(AvatarPoseMath.LateralSupportOffset(0.15f, 0.10f, 1.35f), Is.Zero);
+        }
+
         [Test]
         public void Pelvis_QuedaAltaEnReposoYBajaGradualmenteConLaVelocidad()
         {
@@ -139,6 +171,20 @@ namespace SpellSimulator.Tests
         }
 
         [Test]
+        public void Brazos_LaManoDescansaMasAltaYElBrazoExteriorSeAbreAlIrDeLado()
+        {
+            AvatarPoseMath.ArmDirections(1f, Vector2.zero, Vector2.zero, 0f, out _, out Vector3 idle);
+            Assert.That(idle.normalized.y, Is.GreaterThan(-0.92f));
+
+            var side = new Vector2(0f, 0.85f);
+            AvatarPoseMath.ArmDirections(1f, side, Vector2.zero, 1f, out Vector3 leading, out Vector3 delayed);
+            AvatarPoseMath.ArmDirections(-1f, side, side, 1f, out Vector3 trailing, out _);
+            AvatarPoseMath.ArmDirections(1f, side, side, 1f, out _, out Vector3 following);
+            Assert.That(leading.x, Is.GreaterThan(Mathf.Abs(trailing.x) + 0.15f));
+            Assert.That(delayed.x, Is.LessThan(following.x));
+        }
+
+        [Test]
         public void Torso_SeInclinaEnLaDireccionDeViaje()
         {
             Vector3 right = AvatarPoseMath.ChestMotion(AvatarPoseMath.TorsoLean(Vector3.right * 3f, Vector3.right), 0f, 0f) * Vector3.up;
@@ -156,6 +202,16 @@ namespace SpellSimulator.Tests
             Assert.That(top.z, Is.GreaterThan(0.15f));
         }
 
+        [TestCase(1f)]
+        [TestCase(-1f)]
+        public void Torso_LimitaLaInclinacionAlInvertirDeLado(float side)
+        {
+            Vector3 lean = AvatarPoseMath.TorsoLean(Vector3.left * (side * 4.2f), Vector3.right * side);
+            Vector3 up = AvatarPoseMath.ChestMotion(lean, 0f, 0f) * Vector3.up;
+            Assert.That(Vector3.Angle(Vector3.up, up), Is.LessThanOrEqualTo(7.01f));
+            Assert.That(up.x * side, Is.GreaterThan(0.06f));
+        }
+
         [Test]
         public void Cabeza_SigueDireccionAunqueLaCamaraTengaRoll()
         {
@@ -164,5 +220,30 @@ namespace SpellSimulator.Tests
             Quaternion aim = AvatarPoseMath.HeadAim(rolled * Vector3.forward);
             Assert.That(Quaternion.Angle(aim, plain), Is.LessThan(0.05f));
         }
+
+        [Test]
+        public void Torso_SprintaConMasInclinacionYRespetaElSentido()
+        {
+            Vector3 lean = AvatarPoseMath.TorsoLean(Vector3.forward * 4.2f, Vector3.forward);
+            float walking = AvatarPoseMath.TorsoPitch(lean, 4.2f);
+            float running = AvatarPoseMath.TorsoPitch(lean, 7.4f);
+            Assert.That(walking, Is.GreaterThan(12f));
+            Assert.That(running, Is.GreaterThan(walking + 6f));
+            Assert.That(AvatarPoseMath.TorsoPitch(-lean, -7.4f), Is.EqualTo(-running));
+        }
+
+        [Test]
+        public void Postura_SeEnderezaGradualmenteTrasMedioSegundo()
+        {
+            Assert.That(AvatarPoseMath.UprightWeight(0.49f), Is.Zero);
+            Assert.That(AvatarPoseMath.UprightWeight(0.64f), Is.InRange(0.30f, 0.70f));
+            Assert.That(AvatarPoseMath.UprightWeight(1f), Is.EqualTo(1f));
+        }
+
+        [TestCase(0, -1, 10, 9)]
+        [TestCase(18, 1, 19, 0)]
+        [TestCase(0, 1, 1, 0)]
+        public void SelectorDePersonaje_ContinuaDesdeElOtroExtremo(int current, int step, int count, int target) =>
+            Assert.That(AvatarAppearance.Cycle(current, step, count), Is.EqualTo(target));
     }
 }

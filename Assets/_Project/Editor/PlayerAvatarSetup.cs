@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using UnityEditor;
 using UnityEngine;
 using SpellSimulator.Player;
@@ -11,6 +12,79 @@ namespace SpellSimulator.EditorTools
     {
         private const string ModelPath = "Assets/_Project/Art/Avatars/GenericAvatar.fbx";
         private const string PrefabPath = "Assets/_Project/Prefabs/Player/Player.prefab";
+        private const string AvatarArt = "Assets/_Project/Art/Avatars";
+        private const string AvatarResources = "Assets/_Project/Resources/Avatar";
+
+        [MenuItem("SpellSimulator/Player/Preparar catálogo de personaje")]
+        public static void ConfigureCatalog()
+        {
+            string[] sources = Directory.GetFiles(AvatarArt, "Pelo*.fbx");
+            Array.Sort(sources, (a, b) => EditorUtility.NaturalCompare(Path.GetFileName(a), Path.GetFileName(b)));
+            var hair = new List<GameObject>(sources.Length);
+            foreach (string source in sources)
+            {
+                string path = source.Replace('\\', '/');
+                if (AssetImporter.GetAtPath(path) is not ModelImporter importer)
+                    throw new InvalidOperationException("Faltan los ajustes de importación de " + path);
+                if (importer.globalScale != 1f || !importer.useFileScale || importer.bakeAxisConversion
+                    || importer.importAnimation || importer.importCameras || importer.importLights
+                    || importer.materialImportMode != ModelImporterMaterialImportMode.None)
+                {
+                    // HairMount ya orienta los ejes del FBX. La malla se conserva en los ejes del exportador.
+                    importer.globalScale = 1f;
+                    importer.useFileScale = true;
+                    importer.bakeAxisConversion = false;
+                    importer.importAnimation = false;
+                    importer.importCameras = false;
+                    importer.importLights = false;
+                    importer.materialImportMode = ModelImporterMaterialImportMode.None;
+                    importer.SaveAndReimport();
+                }
+                var model = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+                if (model == null) throw new InvalidOperationException("Unity no pudo importar " + path);
+                hair.Add(model);
+            }
+
+            string[] faceFiles = Directory.GetFiles(AvatarArt, "Face*.png");
+            Array.Sort(faceFiles, (a, b) => EditorUtility.NaturalCompare(Path.GetFileName(a), Path.GetFileName(b)));
+            var faces = new List<Texture2D>(faceFiles.Length);
+            foreach (string file in faceFiles)
+            {
+                string path = file.Replace('\\', '/');
+                if (AssetImporter.GetAtPath(path) is TextureImporter texture && !texture.alphaIsTransparency)
+                {
+                    texture.alphaIsTransparency = true;
+                    texture.SaveAndReimport();
+                }
+                var face = AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+                if (face == null) throw new InvalidOperationException("Unity no pudo importar " + path);
+                faces.Add(face);
+            }
+
+            if (!AssetDatabase.IsValidFolder(AvatarResources))
+                AssetDatabase.CreateFolder("Assets/_Project/Resources", "Avatar");
+            string catalogPath = AvatarResources + "/Catalog.asset";
+            var catalog = AssetDatabase.LoadAssetAtPath<AvatarCatalog>(catalogPath);
+            if (catalog == null)
+            {
+                catalog = ScriptableObject.CreateInstance<AvatarCatalog>();
+                AssetDatabase.CreateAsset(catalog, catalogPath);
+            }
+            var data = new SerializedObject(catalog);
+            SetReferences(data.FindProperty("hair"), hair);
+            SetReferences(data.FindProperty("faces"), faces);
+            data.FindProperty("hairMaterial").objectReferenceValue =
+                AssetDatabase.LoadAssetAtPath<Material>(AvatarArt + "/Masculine_Leather.mat");
+            data.ApplyModifiedPropertiesWithoutUndo();
+            AssetDatabase.SaveAssets();
+            Debug.Log($"[PlayerAvatar] Catálogo de personaje: {hair.Count} peinados y {faces.Count} caras.");
+        }
+
+        private static void SetReferences<T>(SerializedProperty property, List<T> assets) where T : UnityEngine.Object
+        {
+            property.arraySize = assets.Count;
+            for (int i = 0; i < assets.Count; i++) property.GetArrayElementAtIndex(i).objectReferenceValue = assets[i];
+        }
 
         [MenuItem("SpellSimulator/Player/Vincular avatar local")]
         public static void Configure()
@@ -29,7 +103,7 @@ namespace SpellSimulator.EditorTools
             var names = new HashSet<string>();
             foreach (Transform child in model.GetComponentsInChildren<Transform>(true))
                 names.Add(PlayerAvatar.RigNodeName(child.name));
-            foreach (string required in new[] { "Root", "Pelvis", "Chest", "Head", "HeadAnchor", "HairMount",
+            foreach (string required in new[] { "Root", "Pelvis", "Spine", "Chest", "Head", "HeadAnchor", "HairMount",
                          "Thigh_L", "Shin_L", "Foot_L", "Sole_L", "Thigh_R", "Shin_R", "Foot_R", "Sole_R",
                          "UpperArm_L", "Forearm_L", "Hand_L", "UpperArm_R", "Forearm_R", "Hand_R" })
                 if (!names.Contains(required))

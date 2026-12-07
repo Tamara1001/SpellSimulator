@@ -26,6 +26,10 @@ namespace SpellSimulator.Learning
         private Renderer plateRenderer;
         private TextMeshPro label;
         private Material normal, hover;
+        private Material swatchMaterial;
+        private MaterialPropertyBlock swatchBlock;
+        private Color swatchColor;
+        private bool selectedSwatch;
 
         public bool Hovered { get; private set; }
 
@@ -62,6 +66,12 @@ namespace SpellSimulator.Learning
         {
             prompt = text;
             action = onPress;
+            selectedSwatch = false;
+            if (swatchMaterial != null)
+            {
+                swatchMaterial = null;
+                plateRenderer.SetPropertyBlock(null);
+            }
             box.size = new Vector3(width, height, Depth + 0.002f);
             box.center = new Vector3(0f, 0f, -Depth * 0.5f);
             frame.localScale = new Vector3(width, height, Depth * 0.6f);
@@ -77,17 +87,36 @@ namespace SpellSimulator.Learning
             SetHovered(false);
         }
 
+        internal void SetSwatch(Material material, Color color, bool selected)
+        {
+            swatchMaterial = material;
+            swatchColor = color;
+            selectedSwatch = selected;
+            label.text = selected ? "+" : "";
+            SetHovered(false);
+        }
+
         /// <summary>Resalta la placa mientras se la apunta (cambia solo cuando cambia el estado).</summary>
         public void SetHovered(bool on)
         {
             Hovered = on;
-            if (plateRenderer != null) plateRenderer.sharedMaterial = on ? hover : normal;
-            if (label != null) label.color = on ? LabelHover : LabelColor;
+            if (plateRenderer == null) return;
+            plateRenderer.sharedMaterial = swatchMaterial != null ? swatchMaterial : on ? hover : normal;
+            if (swatchMaterial != null)
+            {
+                swatchBlock ??= new MaterialPropertyBlock();
+                swatchBlock.SetColor("_BaseColor", on ? Color.Lerp(swatchColor, Color.white, 0.25f) : swatchColor);
+                plateRenderer.SetPropertyBlock(swatchBlock);
+            }
+            if (label != null)
+                label.color = selectedSwatch && swatchColor.grayscale > 0.55f ? Color.black : on ? LabelHover : LabelColor;
         }
 
         public bool PressWithClick => true;
 
         public string GetPressPrompt() => prompt ?? "";
+
+        internal void SetPrompt(string text) => prompt = text;
 
         public void Press() => action?.Invoke();
     }

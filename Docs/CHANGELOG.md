@@ -5,6 +5,16 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-07 — Personalización en el grimorio y postura del avatar
+
+- Pausa muestra un retrato y abre Personalizar. Peinados, caras y tres paletas se actualizan al seleccionar y se guardan en el perfil local.
+- El torso se inclina más al ganar velocidad, con flexión distribuida entre columna y pecho. La postura empieza a enderezarse tras medio segundo quieto. [Avatar modular](AVATAR_MODULAR.md).
+
+## 2026-12-07 — Equilibrio lateral y brazos del avatar
+
+- Límite lateral de 7° en el pecho y corrección visual de la pelvis cuando los apoyos quedan lejos hacia un mismo lado. El pie en vuelo recupera separación al volver a pisar de costado.
+- Manos algo más altas, apertura de brazos al desplazarse de lado y respuesta amortiguada en los antebrazos. [Avatar modular](AVATAR_MODULAR.md).
+
 ## 2026-12-07 — Zancada y cambios de dirección del avatar
 
 - La pelvis queda alta en reposo y baja según la velocidad. Aumentan el recorrido de las pisadas y el balanceo cruzado de brazos.
