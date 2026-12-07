@@ -43,6 +43,38 @@ namespace SpellSimulator.Tests
         }
 
         [Test]
+        public void SmoothBodyY_SoftensSteps_ButNeverLagsFarOrOnTeleports()
+        {
+            // KI-188: un escalon de 0,4 m no se ve de golpe; a los ~0,3 s ya alcanzo al cuerpo.
+            float s = 10f;
+            s = VrHeadHeight.SmoothBodyY(s, 10.4f, 1f / 72f);
+            Assert.Greater(s, 10f);
+            Assert.Less(s, 10.2f);
+            for (int i = 0; i < 22; i++) s = VrHeadHeight.SmoothBodyY(s, 10.4f, 1f / 72f);
+            Assert.AreEqual(10.4f, s, 0.02f);
+            // Nunca queda a mas de MaxLag (caida rapida) y un teletransporte se copia.
+            Assert.AreEqual(9f + VrHeadHeight.MaxLag, VrHeadHeight.SmoothBodyY(10f, 9f, 0f), 1e-4f);
+            Assert.AreEqual(30f, VrHeadHeight.SmoothBodyY(10f, 30f, 0.01f), 1e-5f);
+            Assert.AreEqual(5f, VrHeadHeight.SmoothBodyY(float.NaN, 5f, 0.01f), 1e-5f);
+        }
+
+        [Test]
+        public void StepClimb_ArrivesWithoutOvershoot()
+        {
+            // KI-188: subir 0,4 m a 50 Hz: nunca se pasa de la cima y al llegar no queda empuje hacia arriba.
+            float feet = 0f, vy = 0f, dt = 0.02f, target = 0.4f, top = 0f;
+            for (int i = 0; i < 40; i++)
+            {
+                vy = VrHeadHeight.StepClimbSpeed(feet, target, vy, 2.2f, dt);
+                feet += vy * dt;
+                top = UnityEngine.Mathf.Max(top, feet);
+            }
+            Assert.LessOrEqual(top, target + 1e-4f);
+            Assert.AreEqual(target, feet, 0.025f);
+            Assert.LessOrEqual(VrHeadHeight.StepClimbSpeed(target, target, 2.2f, 2.2f, dt), 0f);
+        }
+
+        [Test]
         public void Crouch_IsACharacterState()
         {
             Assert.AreEqual(VrHeadHeight.CrouchEye, Eye(1.6f, 1.6f, 1f), 1e-4f);

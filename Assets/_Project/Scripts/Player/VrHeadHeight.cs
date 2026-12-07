@@ -20,6 +20,34 @@ namespace SpellSimulator.Player
         /// <summary>Segundos de juego tras los cuales se fija igual (origen Dispositivo: la cabeza real ronda 0 m).</summary>
         public const float FixTimeout = 1f;
 
+        /// <summary>
+        /// KI-188: suavizado vertical de la vista. Rapidez (1/s) con que la altura suavizada alcanza la del cuerpo, maximo retraso (m)
+        /// y salto (m) a partir del cual se copia sin suavizar (teletransporte, aparicion).
+        /// </summary>
+        public const float SmoothRate = 14f, MaxLag = 0.35f, SmoothReset = 1.2f;
+
+        /// <summary>
+        /// Altura suavizada del cuerpo para la vista: escalones, umbrales y bordes del terreno se ven como una subida o bajada corta
+        /// en vez de un salto de un cuadro (en VR marea). Nunca queda a mas de <see cref="MaxLag"/> del cuerpo real.
+        /// </summary>
+        public static float SmoothBodyY(float smoothed, float bodyY, float dt)
+        {
+            if (float.IsNaN(smoothed) || Mathf.Abs(bodyY - smoothed) > SmoothReset) return bodyY;
+            float s = smoothed + (bodyY - smoothed) * (1f - Mathf.Exp(-SmoothRate * dt));
+            return Mathf.Clamp(s, bodyY - MaxLag, bodyY + MaxLag);
+        }
+
+        /// <summary>
+        /// KI-188: velocidad vertical (m/s) mientras se sube un escalon en VR. Se acerca a la cima sin pasarse (antes subia a
+        /// velocidad fija y al llegar seguia de largo ~16 cm, un saltito) y al llegar no queda empuje hacia arriba.
+        /// </summary>
+        public static float StepClimbSpeed(float feetY, float targetFeetY, float currentVy, float climbSpeed, float dt)
+        {
+            float remaining = targetFeetY - feetY;
+            if (remaining <= 0.02f) return Mathf.Min(currentVy, 0f);
+            return Mathf.Min(climbSpeed, remaining / Mathf.Max(dt, 1e-4f));
+        }
+
         /// <summary>Altura de ojos para la postura t (0 de pie, 1 agachado, 2 tumbado), interpolada por tramos.</summary>
         public static float EyeTarget(float stanceT)
         {

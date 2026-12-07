@@ -35,7 +35,12 @@ namespace SpellSimulator.Player
         private Vector3 spawnPoint;
         private float settleUntil = -1f;
         private bool originUpdated, hasLastHead;
-        private Vector3 lastHead;
+        private Vector3 lastHead, lastHeadLocal;
+        // KI-190: vigilancia de la terraza tras empezar el tutorial (si se cae del balcon, se lo vuelve a poner una vez).
+        private float guardUntil = -1f;
+        private Vector3 guardPoint;
+        private float guardYaw;
+        private int guardRetries;
         private readonly List<XRInputSubsystem> xrSubsystems = new List<XRInputSubsystem>(2);
 
         public static bool TutorialSeen
@@ -86,14 +91,20 @@ namespace SpellSimulator.Player
                 if (!moving && VrRigMath.HeadError(spawnPoint, headPosition) > HeadTolerance) PlaceHead(spawnPoint, headPosition);
                 return;
             }
-            if (originUpdated && hasLastHead)
+            // KI-190: en el visor el recentrado no siempre avisa (trackingOriginUpdated); un salto de la pose local que ninguna
+            // cabeza real hace en un cuadro se trata igual. La pose local no cambia al girar ni al mover el cuerpo o el rig.
+            Vector3 headLocal = head.transform.localPosition;
+            bool jumped = hasLastHead && VrRigMath.IsTrackingJump(lastHeadLocal, headLocal);
+            if ((originUpdated || jumped) && hasLastHead)
             {
+                if (jumped && !originUpdated) Debug.Log($"[Spawn] VR: el tracking salto {VrRigMath.HeadError(lastHeadLocal, headLocal):F2} m sin aviso (recentrado): se mantiene la cabeza en su lugar", this);
                 originUpdated = false;
                 // El mundo no se mueve: la cabeza vuelve al lugar donde estaba antes del recentrado (se corre el rig; el cuerpo queda).
                 ShiftRig(lastHead, headPosition);
                 headPosition = head.transform.position;
             }
             lastHead = headPosition;
+            lastHeadLocal = headLocal;
             hasLastHead = true;
         }
 
@@ -124,10 +135,31 @@ namespace SpellSimulator.Player
 
         private void FixedUpdate()
         {
+            if (Time.unscaledTime < guardUntil) GuardTerrace();
             checkTimer += Time.fixedDeltaTime;
             if (checkTimer < CheckPeriod) return;
             checkTimer = 0f;
             if (SpawnRules.FellOut(body.position.y)) Respawn();
+        }
+
+        /// <summary>
+        /// KI-190: si en los primeros segundos del tutorial los pies quedan muy por debajo del piso de la terraza, el jugador se cayo
+        /// del balcon (no deberia: queda en el log todo lo necesario para ver por que) y se lo vuelve a poner en la terraza, una vez.
+        /// </summary>
+        private void GuardTerrace()
+        {
+            float feet = body.position.y - (movement != null ? movement.FeetOffset : 1f);
+            if (!SpawnRules.FellFromSpawn(guardPoint.y, feet)) return;
+            Vector3 headPosition = head != null ? head.transform.position : Vector3.zero;
+            Debug.LogWarning($"[Spawn] KI-190: el jugador se cayo de la terraza a los {SpawnRules.SpawnGuardSeconds - (guardUntil - Time.unscaledTime):F2} s "
+                + $"(cuerpo {body.position}, vel {body.linearVelocity}, cabeza {headPosition}, punto {guardPoint}, kinematico {body.isKinematic}, "
+                + $"VR {PlatformDetector.IsVR}); {(guardRetries > 0 ? "se lo vuelve a poner" : "ya se reintento: se deja")}", this);
+            if (guardRetries <= 0) { guardUntil = -1f; return; }
+            guardRetries--;
+            Vector3 point = guardPoint;
+            float yaw = guardYaw, until = guardUntil;
+            Place(point, yaw);
+            guardUntil = until;
         }
 
         /// <summary>Empieza la partida: en la terraza (tutorial) o en el nexo (salteado).</summary>
@@ -135,6 +167,10 @@ namespace SpellSimulator.Player
         {
             Vector3 position = SpawnRules.Start(skipTutorial, out float yaw);
             Place(position, yaw);
+            guardUntil = skipTutorial ? -1f : Time.unscaledTime + SpawnRules.SpawnGuardSeconds;
+            guardPoint = position;
+            guardYaw = yaw;
+            guardRetries = 1;
             // Nadie empieza con algo en la mano (en VR un agarre accidental antes del tutorial dejaba un lapiz equipado).
             if (TryGetComponent(out PlayerInteractor interactor)) interactor.ClearHands();
             if (skipTutorial) TutorialSeen = true;
@@ -153,6 +189,7 @@ namespace SpellSimulator.Player
         /// </summary>
         public void HoldAtNexus()
         {
+            guardUntil = -1f;
             Place(SpawnRules.Nexus, SpawnRules.NexusYaw);
             if (movement != null) movement.Hold(true);
         }
@@ -160,6 +197,7 @@ namespace SpellSimulator.Player
         /// <summary>Reaparicion: vuelve al nexo.</summary>
         public void Respawn()
         {
+            guardUntil = -1f;
             Place(SpawnRules.Nexus, SpawnRules.NexusYaw);
             Debug.Log("[Spawn] el jugador reaparece en el nexo", this);
             Respawned?.Invoke(this);

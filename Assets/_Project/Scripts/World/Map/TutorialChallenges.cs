@@ -117,9 +117,9 @@ namespace SpellSimulator.World.Map
 
         /// <summary>
         /// Altura minima (m sobre el suelo) del centro de un papel PARADO ofrecido (KI-170, prueba en Quest 2026-12-07): mas abajo no se
-        /// puede dibujar de pie en VR. Los papeles acostados en el piso quedan donde estan (decision de Tamara, 2026-12-07).
+        /// puede dibujar de pie en VR (KI-198: subido a 1,25; los ofrecidos quedan a 1,3 m). Los papeles acostados en el piso quedan donde estan (decision de Tamara, 2026-12-07).
         /// </summary>
-        public const float MinUprightCanvasHeight = 1.05f;
+        public const float MinUprightCanvasHeight = 1.25f;
 
         /// <summary>Desplazamiento minimo (m) de un blanco para contar como «movido».</summary>
         public const float MoveThreshold = 0.4f;
@@ -148,7 +148,7 @@ namespace SpellSimulator.World.Map
         /// <summary>Bloque de piedra rompible sobre la arena (lo arma MapTutorialStations; la estaca esta fundida en la malla estatica del Archivo).</summary>
         public const string ArchiveCrushBlock = "Archive_CrushBlock";
         /// <summary>Donde va el bloque (local al Archivo; Y = base sobre el suelo) y su tamaño.</summary>
-        public static readonly Vector3 ArchiveCrushBlockAt = new Vector3(3.3f, 0f, -5.85f), ArchiveCrushBlockSize = new Vector3(0.3f, 0.4f, 0.3f);
+        public static readonly Vector3 ArchiveCrushBlockAt = new Vector3(-3.20f, 0f, 5.91f), ArchiveCrushBlockSize = new Vector3(0.3f, 0.4f, 0.3f);
         private static readonly string[] ArchiveStake = { ArchiveCrushBlock };
         private static readonly string[] LakeBarrel = { "LabBarrel" };
         private static readonly string[] FireWoodpile = { "FireTarget_Woodpile_FireField" };
@@ -173,37 +173,37 @@ namespace SpellSimulator.World.Map
                     StandAt = new Vector3(-4.16f, 0f, -0.22f), Goal = ChallengeGoal.EarthBody },
                 new TutorialChallenge { Id = "archive.light", Site = ArchiveSite, Sign = "Sign_Archive_1", Sigil = "light", SignId = "column", SignCount = 2, SignAngle = 0f,
                     Guided = true,
-                    Canvas = ChallengeCanvas.PaperUpright, CanvasAt = new Vector3(-4.6f, 1.2f, -3.4f), Aim = new Vector3(-1.17f, 0.16f, 0.47f),
+                    Canvas = ChallengeCanvas.PaperUpright, CanvasAt = new Vector3(-4.6f, 1.3f, -3.4f), Aim = new Vector3(-1.17f, 0.06f, 0.47f),   // KI-198: subido de 1,2 m; sigue apuntando a AimPoint
                     StandAt = new Vector3(-3.67f, 0f, -3.77f), Goal = ChallengeGoal.LampLit, AimPoint = new Vector3(-5.77f, 1.36f, -2.93f) },
-                // Movimiento: caja en (-3.13, -5.66), plumas en (-2.32, -6.04), canasta en (-3.09, -6.62); portal en (0, -6.6).
+                // Movimiento (KI-201: nicho girado -195°, a 50°): caja en (4.49, 4.66), plumas en (3.80, 5.23), canasta en (4.70, 5.59); el portal esta en el centro (KI-200).
                 new TutorialChallenge { Id = "archive.levitate", Site = ArchiveSite, Sign = "Sign_Archive_2", Sigil = "wind-directs-air", SignId = "levitation", SignCount = 1,
                     Recipe = "updraft", Guided = true,
-                    Canvas = ChallengeCanvas.PaperFlat, CanvasAt = new Vector3(-3.13f, 0.03f, -5.66f), Aim = up, StandAt = new Vector3(-3.13f, 0f, -4.66f),
+                    Canvas = ChallengeCanvas.PaperFlat, CanvasAt = new Vector3(4.49f, 0.03f, 4.66f), Aim = up, StandAt = new Vector3(4.23f, 0f, 3.69f),
                     Goal = ChallengeGoal.TargetsLifted, Targets = ArchiveCrate, TargetMass = LightCrateMass, TargetOnCanvas = true },
                 new TutorialChallenge { Id = "archive.disperse", Site = ArchiveSite, Sign = "Sign_Archive_2", Sigil = "wind-directs-air", SignId = "dispersion", SignCount = 2, SignAngle = 0f,
                     Guided = true,   // simetrico, como el cristal
-                    Canvas = ChallengeCanvas.PaperUpright, CanvasAt = new Vector3(-1.7f, 1.15f, -5.0f), Aim = new Vector3(-1.0f, -1.08f, -0.85f),   // KI-170: subido de 0,8 m; apunta al mismo punto de las plumas
-                    StandAt = new Vector3(-1.19f, 0f, -4.14f),
+                    Canvas = ChallengeCanvas.PaperUpright, CanvasAt = new Vector3(2.94f, 1.3f, 4.39f), Aim = new Vector3(1.19f, -1.24f, 0.56f),   // KI-170/KI-198: subido de 0,8 a 1,3 m; apunta al mismo punto de las plumas (y 0,155)
+                    StandAt = new Vector3(2.22f, 0f, 3.69f),
                     Goal = ChallengeGoal.TargetsMoved, Targets = ArchiveFeathers },
                 new TutorialChallenge { Id = "archive.pull", Offered = false, Site = ArchiveSite, Sign = "Sign_Archive_2", Sigil = "wind-directs-air", SignId = "pull", SignCount = 3, SignAngle = 90f,
                     Recipe = "grasping_wind", Guided = true,
                     // Atril propio a ~1,1 m de la caja (desde el de las plumas quedaba a 1,6 m y 0,5 m de costado: no la movia).
-                    Canvas = ChallengeCanvas.PaperUpright, CanvasAt = new Vector3(-2.3f, 0.8f, -4.9f), Aim = Vector3.forward,
-                    StandAt = new Vector3(-1.9f, 0f, -4.3f),
+                    Canvas = ChallengeCanvas.PaperUpright, CanvasAt = new Vector3(3.49f, 0.8f, 4.14f), Aim = Vector3.forward,
+                    StandAt = new Vector3(2.95f, 0f, 3.66f),
                     Goal = ChallengeGoal.TargetsMoved, Targets = ArchiveCrate, TargetMass = LightCrateMass },
-                // Forma: arena centrada en (2.89, -5.93), bloque rompible en (3.3, -5.85) entre las estacas, atril en (1.84, -3.77).
+                // Forma (KI-201: nicho girado -181°, a 115°): arena centrada en (-2.79, 5.98), bloque rompible en (-3.20, 5.91) entre las estacas, atril en (-1.77, 3.80).
                 new TutorialChallenge { Id = "archive.spike", Site = ArchiveSite, Sign = "Sign_Archive_3", Sigil = "earth", SignId = "column", SignCount = 1,
                     Recipe = "earth_spike", Guided = true,
-                    Canvas = ChallengeCanvas.PaperFlat, CanvasAt = new Vector3(2.1f, 0.03f, -4.55f), Aim = up, StandAt = new Vector3(1.2f, 0f, -4.9f),
+                    Canvas = ChallengeCanvas.PaperFlat, CanvasAt = new Vector3(-2.02f, 0.03f, 4.59f), Aim = up, StandAt = new Vector3(-1.11f, 0f, 4.92f),
                     Goal = ChallengeGoal.EarthBody },
                 new TutorialChallenge { Id = "archive.crush", Site = ArchiveSite, Sign = "Sign_Archive_3", Sigil = "earth", SignId = "crush", SignCount = 1,
                     Guided = true,
-                    Canvas = ChallengeCanvas.PaperUpright, CanvasAt = new Vector3(4.4f, 1.15f, -4.9f), Aim = new Vector3(-1.1f, -0.85f, -0.95f),   // KI-170: subido de 0,9 m; mismo punto de la estaca
-                    StandAt = new Vector3(5.0f, 0f, -4.15f), Goal = ChallengeGoal.WallBroken, Targets = ArchiveStake },
+                    Canvas = ChallengeCanvas.PaperUpright, CanvasAt = new Vector3(-4.31f, 1.3f, 4.98f), Aim = new Vector3(1.12f, -1.0f, 0.93f),   // KI-170/KI-198: subido de 0,9 a 1,3 m; mismo punto de la estaca (y 0,3)
+                    StandAt = new Vector3(-4.93f, 0f, 4.24f), Goal = ChallengeGoal.WallBroken, Targets = ArchiveStake },
                 new TutorialChallenge { Id = "archive.region", Site = ArchiveSite, Sign = "Sign_Archive_3", Sigil = "earth", SignId = "region", SignCount = 1,
                     Guided = true,
-                    Canvas = ChallengeCanvas.PaperUpright, CanvasAt = new Vector3(4.4f, 1.15f, -4.9f), Aim = new Vector3(-1.1f, -0.85f, -0.95f),   // KI-170: subido de 0,9 m; mismo punto de la estaca
-                    StandAt = new Vector3(5.0f, 0f, -4.15f), Goal = ChallengeGoal.RockThrown },
+                    Canvas = ChallengeCanvas.PaperUpright, CanvasAt = new Vector3(-4.31f, 1.3f, 4.98f), Aim = new Vector3(1.12f, -1.0f, 0.93f),   // KI-170/KI-198: subido de 0,9 a 1,3 m; mismo punto de la estaca (y 0,3)
+                    StandAt = new Vector3(-4.93f, 0f, 4.24f), Goal = ChallengeGoal.RockThrown },
 
                 // ---- Taller de piedra (grupo B, sin plantilla): muro al fondo en z 5,6, cajas en z 3,5-3,9. «Levitar» salio del cartel (0/10).
                 new TutorialChallenge { Id = "earth.rock", Site = EarthSite, Sign = "Sign_EarthShop_1", Sigil = "earth",
@@ -236,21 +236,21 @@ namespace SpellSimulator.World.Map
                     Goal = ChallengeGoal.FireNear },
                 new TutorialChallenge { Id = "fire.flame", Offered = false, Site = FireSite, Sign = "Sign_FireField_2", Sigil = "fire", SignId = "column", SignCount = 1,
                     Recipe = "small_flame",
-                    Canvas = ChallengeCanvas.PaperUpright, CanvasAt = new Vector3(-0.5f, 1.2f, 2.2f), StandAt = new Vector3(-0.5f, 0f, 1.2f),
+                    Canvas = ChallengeCanvas.PaperUpright, CanvasAt = new Vector3(-0.5f, 1.3f, 2.2f), StandAt = new Vector3(-0.5f, 0f, 1.2f),
                     Goal = ChallengeGoal.TargetsBurning, Targets = FireWoodpile, Wait = 5f },
                 new TutorialChallenge { Id = "fire.embers", Site = FireSite, Sign = "Sign_FireField_2", Sigil = "fire", SignId = "dispersion", SignCount = 2, SignAngle = 0f,
                     Recipe = "fire_wall",
-                    Canvas = ChallengeCanvas.PaperUpright, CanvasAt = new Vector3(-0.5f, 1.2f, 2.2f), StandAt = new Vector3(-0.5f, 0f, 1.2f),
+                    Canvas = ChallengeCanvas.PaperUpright, CanvasAt = new Vector3(-0.5f, 1.3f, 2.2f), StandAt = new Vector3(-0.5f, 0f, 1.2f),
                     Goal = ChallengeGoal.TargetsBurning, Targets = FireTargets, Wait = 5f },
 
                 // ---- Campo de viento: cajas livianas (0,5 kg) en z 2,4 / 4,2 y la C en la linea del aro (z 6,5). Aro: sale del cartel si no pasa.
                 new TutorialChallenge { Id = "wind.gust", Site = WindSite, Sign = "Sign_WindField_1", Sigil = "wind-directs-air", SignId = "column", SignCount = 2, SignAngle = 0f,
                     Recipe = "gust",
-                    Canvas = ChallengeCanvas.PaperUpright, CanvasAt = new Vector3(0.4f, 1.1f, 1.7f), StandAt = new Vector3(0.4f, 0f, 0.9f),
+                    Canvas = ChallengeCanvas.PaperUpright, CanvasAt = new Vector3(0.4f, 1.3f, 1.7f), StandAt = new Vector3(0.4f, 0f, 0.9f),
                     Goal = ChallengeGoal.TargetsMoved, Targets = WindGustCrates, TargetMass = LightCrateMass },
                 new TutorialChallenge { Id = "wind.fan", Offered = false, Site = WindSite, Sign = "Sign_WindField_2", Sigil = "wind-directs-air", SignId = "dispersion", SignCount = 1,
                     Recipe = "wind_breath",
-                    Canvas = ChallengeCanvas.PaperUpright, CanvasAt = new Vector3(0.4f, 1.1f, 1.7f), StandAt = new Vector3(0.4f, 0f, 0.9f),
+                    Canvas = ChallengeCanvas.PaperUpright, CanvasAt = new Vector3(0.4f, 1.3f, 1.7f), StandAt = new Vector3(0.4f, 0f, 0.9f),
                     Goal = ChallengeGoal.TargetsMoved, Targets = WindCrates, TargetMass = LightCrateMass },
                 new TutorialChallenge { Id = "wind.hold", Site = WindSite, Sign = "Sign_WindField_2", Sigil = "wind-directs-air", SignId = "levitation", SignCount = 1,
                     Recipe = "updraft",

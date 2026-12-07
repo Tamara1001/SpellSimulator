@@ -628,7 +628,10 @@ namespace SpellSimulator.EditorTools.Map
         {
             var roofMat = UnityEditor.AssetDatabase.LoadAssetAtPath<Material>(RoofMaterialPath);
             Mesh mesh = BuildRoofMesh(out int tris);
-            MapBuilder.Place("TowerRoof", root, mesh, roofMat != null ? roofMat : fallback, root.position, Quaternion.identity).isStatic = true;
+            var roof = MapBuilder.Place("TowerRoof", root, mesh, roofMat != null ? roofMat : fallback, root.position, Quaternion.identity);
+            roof.isStatic = true;
+            // KI-194: el techo no tenia colision (hechizos, objetos lanzados y el jugador lo atravesaban).
+            roof.AddComponent<MeshCollider>().sharedMesh = mesh;
             return tris;
         }
 

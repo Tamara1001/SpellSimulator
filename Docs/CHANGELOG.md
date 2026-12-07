@@ -5,6 +5,18 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-07 — VR (PC2): giro en el lugar, sin saltitos, aparición segura, salto de 1 m, techo con colisión y atriles a 1,3 m (KI-188, 189, 190, 192, 194, 198)
+
+- KI-188: la vista sigue la altura del cuerpo suavizada (`VrHeadHeight.SmoothBodyY`, ~0,25 s, a lo sumo 35 cm de retraso; un teletransporte se copia). La subida de escalones en VR frena al acercarse a la cima y ya no sigue de largo (`VrHeadHeight.StepClimbSpeed`, en `PlayerMovement.TryStepUp` y `TryStep`).
+- KI-189: el giro por pasos gira al jugador sobre su pivote y corre el XR Origin para que la cabeza no se mueva (`VrRigMath.TurnInPlaceRigShift`, `PlayerLook.TurnInPlace`). Ya no se mueve la cápsula, así que no salta ni atraviesa paredes; se quitó `LiftAboveGround`.
+- KI-190: recentrado sin aviso detectado por el salto de la pose local del visor (`VrRigMath.IsTrackingJump`, en `PlayerSpawn.LateUpdate`); vigilancia de 4 s de la terraza al empezar el tutorial, que lo vuelve a poner si se cae del balcón y deja el diagnóstico en el log (`SpawnRules.FellFromSpawn`, `PlayerSpawn.GuardTerrace`); en VR «Jugar» pregunta siempre por el tutorial (`MainMenu.EnterSandbox`).
+- KI-192: salto de ~1 m (+20 %): `PlayerMovement.JumpHeight` y `JumpSpeed` en vez del campo `jumpForce`.
+- KI-194: `TowerBuilder.BuildRoof` le pone `MeshCollider` al techo (necesita Build).
+- KI-198 (con la sesión de atriles): los papeles parados ofrecidos de los mini tutoriales suben a 1,3 m (`MinUprightCanvasHeight` 1,25) y la puntería explícita se recalculó para el mismo blanco (dispersar, aplastar, región y luz).
+- KI-201 (con la sesión de atriles, aprobado por Tamara): los nichos de movimiento y de forma del Archivo se intercambian girando alrededor del centro (movimiento −195°, forma −181°); `TutorialChallenges` gira `CanvasAt`, `StandAt`, `Aim` y `ArchiveCrushBlockAt` de esos desafíos con la misma rotación en XZ (la altura no cambia).
+- Tests EditMode: `SmoothBodyY_SoftensSteps_ButNeverLagsFarOrOnTeleports`, `StepClimb_ArrivesWithoutOvershoot`, `TurnInPlace_KeepsTheHead_AndNeverMovesTheBody`, `TrackingJump_IsARecenter_NotARealHeadMove`, `FellFromSpawn_OnlyWhenFeetDropWellBelowTheTerraceFloor`, `Jump_ReachesOneMeter_TwentyPercentHigherThanBefore` (nuevo `PlayerJumpTests`). Smoke (`HarnessVrTower`): giros con la cabeza a 80 cm del cuerpo y techo con colisión.
+- Docs: KNOWN_ISSUES (KI-188, 189, 190, 192, 194), GAME_DESIGN (altura de VR fijada una vez, KI-171, giro en el lugar y salto de 1 m).
+
 ## 2026-12-07 — Archivo (PC2): portal en el centro, sin pórtico de tiendas, tutoriales lejos de la salida al bazar y campo de fuego más lejos (KI-199, KI-200, KI-201, KI-202)
 
 - KI-199: sale el pórtico «TIENDAS» del camino sur (`MapRestocker.BazaarGate`); la flecha «Tiendas» del poste del Archivo se queda. El smoke del bazar sur ahora pide que el pórtico no esté.

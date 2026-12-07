@@ -281,6 +281,9 @@ namespace SpellSimulator.UI
             PlayerMovement held = PlatformDetector.IsVR ? FindFirstObjectByType<PlayerMovement>() : null;
             if (held != null && held.IsHeld && held.TryGetComponent(out PlayerSpawn heldSpawn))
             {
+                // KI-190 (Tamara, 2026-12-07): en VR se pregunta SIEMPRE por el tutorial antes de ubicar al jugador (el boton de menu o
+                // el gesto entraban directo y, con el tutorial ya visto, se aparecia en el nexo sin elegir).
+                if (bound && state == State.Menu) { OpenTutorialPrompt(); return; }
                 try { heldSpawn.Begin(PlayerSpawn.TutorialSeen); }
                 catch (System.Exception e) { Debug.LogException(e, this); }
                 finally { held.Hold(false); }

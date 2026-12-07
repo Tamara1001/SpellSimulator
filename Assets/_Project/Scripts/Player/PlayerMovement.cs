@@ -12,7 +12,8 @@ namespace SpellSimulator.Player
         [SerializeField, Tooltip("Velocidad al correr (Shift).")] private float runSpeed = 7.4f;
         [SerializeField, Tooltip("Velocidad agachado.")] private float crouchSpeed = 2f;
         [SerializeField, Range(0f, 1f)] private float friction = 0.175f;
-        [SerializeField] private float jumpForce = 5f;
+        /// <summary>KI-192 (Tamara, 2026-12-07): altura del salto (m), +20 % sobre los ~0,83 m de antes. Const y no campo serializado: el prefab guardaba el impulso viejo (5).</summary>
+        public const float JumpHeight = 1.0f;
         
         [Header("Physics Settings")]
         [SerializeField] private float customGravity = -15f;
@@ -143,6 +144,7 @@ namespace SpellSimulator.Player
         private Transform vrHead;
         private float vrHeadBaseline = float.NaN;
         private float vrPlayingSince = -1f;
+        private float vrSmoothBodyY = float.NaN;
         private bool crouchToggled;
 
         /// <summary>Agachado (estado del personaje, no del cuerpo real en VR).</summary>
@@ -183,8 +185,11 @@ namespace SpellSimulator.Player
                 if (!float.IsNaN(vrHeadBaseline))
                     Debug.Log($"[PlayerMovement] VR: altura de cabeza fijada (visor a {headY:F2} m sobre el piso real)", this);
             }
+            // KI-188: la vista sigue la altura del cuerpo suavizada (escalones y bordes del terreno sin saltos de un cuadro).
+            float bodyY = transform.position.y;
+            vrSmoothBodyY = IsHeld ? bodyY : VrHeadHeight.SmoothBodyY(vrSmoothBodyY, bodyY, Time.deltaTime);
             var p = cameraRoot.localPosition;
-            p.y = VrHeadHeight.RigOffset(headY, vrHeadBaseline, VrHeadHeight.EyeTarget(stanceT));
+            p.y = VrHeadHeight.RigOffset(headY, vrHeadBaseline, VrHeadHeight.EyeTarget(stanceT)) + (vrSmoothBodyY - bodyY);
             cameraRoot.localPosition = p;
         }
 
@@ -365,7 +370,7 @@ namespace SpellSimulator.Player
                 // Resetear velocidad Y antes de saltar para que caidas previas no lo anulen
                 rb.linearVelocity = new Vector3(rb.linearVelocity.x, 0f, rb.linearVelocity.z);
                 
-                rb.AddForce(Vector3.up * jumpForce, ForceMode.Impulse);
+                rb.AddForce(Vector3.up * (rb.mass * JumpSpeed(JumpHeight, customGravity)), ForceMode.Impulse);
                 
                 Invoke(nameof(ResetJump), 0.25f);
             }
@@ -392,12 +397,11 @@ namespace SpellSimulator.Player
             if (vr && float.IsFinite(stepTargetFeetY))
             {
                 float feetY = rb.position.y - playerHeight * 0.5f;
+                // KI-188: se acerca a la cima sin pasarse y al llegar no queda empuje hacia arriba (antes seguia de largo: saltito).
+                float vy = VrHeadHeight.StepClimbSpeed(feetY, stepTargetFeetY, rb.linearVelocity.y, VrClimbSpeed, Time.fixedDeltaTime);
+                rb.linearVelocity = new Vector3(rb.linearVelocity.x, vy, rb.linearVelocity.z);
                 if (feetY >= stepTargetFeetY - 0.02f || Time.time > stepClimbUntil) stepTargetFeetY = float.NegativeInfinity;
-                else
-                {
-                    rb.linearVelocity = new Vector3(rb.linearVelocity.x, Mathf.Max(rb.linearVelocity.y, VrClimbSpeed), rb.linearVelocity.z);
-                    return;
-                }
+                else return;
             }
             if (!isGrounded) return;
             if (TryStep(moveDir, vr)) return;
@@ -422,11 +426,15 @@ namespace SpellSimulator.Player
             {
                 stepTargetFeetY = landing.point.y;
                 stepClimbUntil = Time.time + 0.6f;
-                rb.linearVelocity = new Vector3(rb.linearVelocity.x, Mathf.Max(rb.linearVelocity.y, VrClimbSpeed), rb.linearVelocity.z);
+                float vy = VrHeadHeight.StepClimbSpeed(feet.y - 0.04f, stepTargetFeetY, rb.linearVelocity.y, VrClimbSpeed, Time.fixedDeltaTime);
+                rb.linearVelocity = new Vector3(rb.linearVelocity.x, Mathf.Max(rb.linearVelocity.y, vy), rb.linearVelocity.z);
             }
             else rb.position += Vector3.up * (rise + 0.02f);
             return true;
         }
+
+        /// <summary>Velocidad vertical inicial (m/s) para que un salto suba <paramref name="height"/> con la gravedad dada (KI-192).</summary>
+        public static float JumpSpeed(float height, float gravity) => Mathf.Sqrt(2f * Mathf.Abs(gravity) * Mathf.Max(0f, height));
 
         private void ApplyCustomGravity()
         {
