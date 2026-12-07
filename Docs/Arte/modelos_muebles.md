@@ -59,15 +59,15 @@ lista al final.
 | | `SM_Mesa_Movil_120x70` | `MovablesSetup.Table` | Base; cubierta a 0,795; collider 1,2 × 0,8 × 0,7 | 744 |
 | | `SM_Silla`, `SM_Taburete`, `SM_Banco` | `TowerBuilder.Chair` / `MovablesSetup` | Base; respaldo hacia −z | 560 / 260 / 412 |
 | | `SM_MesaDibujo` | `CanvasDesigns.DraftingTable` | Base; lienzo en `SLOT_Lienzo` | 480 |
-| Estantes | `SM_Estante_4niveles`, `SM_Estante_3niveles` | `TowerBuilder.Shelf` | Base; frente −z; 55 y 39 libros sueltos `P_Libro_<estante>_<n>` | 1848 / 1500 |
-| | `SM_Repisa_Lab` | `MapLab.Shelf` | Base; frascos en `SLOT_Frascos` y lentes en `SLOT_Lentes` | 644 |
+| Estantes | `SM_Estante_4niveles`, `SM_Estante_3niveles` | `TowerBuilder.Shelf` | Base; frente −z; 55 y 39 libros sueltos `P_Libro_<estante>_<n>` | 1720 / 1372 |
+| | `SM_Repisa_Lab` | `MapLab.Shelf` | Base; frascos en `SLOT_Frascos` y lentes en `SLOT_Lentes` | 484 |
 | Cajas | `SM_Caja_40`, `SM_Caja_80` | `MovablesSetup` SmallBox / BigBox | Base | 536 / 632 |
 | | `SM_Caja_Unidad` | `Crate_N` (cubo de 1 m escalado) y `TowerProps.Crate` | **Centro** | 632 |
 | | `SM_Barril` | `MovablesSetup.Barrel` | Base; 12 duelas y 4 aros | 660 |
 | | `SM_Baul_Grande`, `SM_Baul_Chico` | `MapStructures.Chest` | Base; cerradura del lado +z; `SLOT_Encima` | 608 |
 | | `SM_Canasta` | La canasta-blanco del Archivo | Fondo; los cinco `COL_` son los `RotCol` del Archivo | 456 |
-| Tiendas | `SM_Tienda_Plumas`, `SM_Tienda_Tintas`, `SM_Tienda_Runas` (2,8 m) y `SM_Tienda_Lienzos` (6,5 m), `SM_Tienda_Sellos` (6,4 m) | `MapRestocker.Frame` | El del puesto; frente −z; `SLOT_Farol`, `SLOT_Texto`, `SLOT_TextoCartel` | 1992 / ~3000 |
-| | `SM_Puesto_Suministros` | Postes y toldo de `MapStructures.SupplyStall` | Piso (`min`); frente +z | 824 |
+| Tiendas | `SM_Tienda_Plumas`, `SM_Tienda_Tintas`, `SM_Tienda_Runas` (2,8 m) y `SM_Tienda_Lienzos` (6,5 m), `SM_Tienda_Sellos` (6,4 m) | `MapRestocker.Frame` | El del puesto; frente −z; `SLOT_Farol`, `SLOT_Texto`, `SLOT_TextoCartel` | 1688 / ~2380 |
+| | `SM_Puesto_Suministros` | Postes y toldo de `MapStructures.SupplyStall` | Piso (`min`); frente +z | 632 |
 
 ## Necesita en PC1 (código y Build; nada de esto se hizo acá)
 
@@ -111,5 +111,24 @@ lista al final.
      cascos y acentos caen sobre su pieza.
    - Después, `HarnessPlaySmoke` (por ejemplo `LabV5Tests` y los chequeos de `Bookshelf`, `Chest_Library_A` y `Crate_Library_A`) y
      capturas.
-   - Hay que medir el costo en Quest de las tiendas (2000–3000 tris) y de la biblioteca alta (1850). Hoy son decenas de primitivas por
-     puesto, así que deberían bajar las llamadas de dibujo.
+   - Hay que medir el costo en Quest de las tiendas y de la biblioteca alta (ver «Quest» abajo).
+
+## Quest: qué pesa y cómo cargarlo
+
+Revisión del 2026-12-07. Los tris no son el problema: el mueble más pesado, la tienda grande, tiene 2312 de cuerpo (antes 2944), y el mapa
+entero de muebles queda muy lejos del presupuesto de la Quest. **El riesgo son las llamadas de dibujo.** Cada `P_` es un objeto con
+su casco y con hasta cinco materiales: la biblioteca alta tiene 68 piezas (55 libros) y una tienda, 11–13.
+
+Lo que ya se recortó en el script:
+- **Toldos:** la caída va en 3 tramos y el festón, en 5 puntos. El toldo de 6,5 m baja de 1216 tris a 704. Las tiendas chicas quedan en 1616, la biblioteca alta en 1684, la baja en 1336, la repisa
+  en 412 y el puesto de suministros en 632.
+- **Tiendas:** cajoncitos de 0,42 en vez de 0,32 (menos tiradores).
+- **Estantes:** laterales sin bisel, tanto en las bibliotecas como en la repisa del laboratorio.
+
+Lo que tiene que hacer el cargador de PC1 (punto 1):
+- **Mientras el mueble está entero**, todas sus `P_` van fundidas en **una sola malla con un solo material** `StylizedLit`. El color va
+  en el vértice, así que no hacen falta los materiales por parte: alcanza con hornearlas como hace `WhaProps` con el `LowPolyMesh`.
+  Solo al romperse (F2) se cambia por las piezas sueltas. Así una biblioteca es 1 objeto, no 136.
+- **Contorno:** usar el pase `InkOutline` y descartar los `_Tinta`, que duplican los tris. Si se dejan los cascos, fundirlos también
+  en una malla.
+- **Estáticos:** los muebles que no se mueven (tiendas, estantes, mesas de la torre) van `isStatic`, para que Unity los agrupe.

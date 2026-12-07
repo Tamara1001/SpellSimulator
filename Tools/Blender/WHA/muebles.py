@@ -1534,7 +1534,7 @@ def shelf_model(levels):
         # lateral con un pie recortado adelante (arco bajo) y el canto delantero biselado
         prof = [(-D / 2, 0.0), (-D / 2, H), (D / 2, H), (D / 2, 0.0), (D / 2 - 0.07, 0.0), (D / 2 - 0.1, 0.06),
                 (-D / 2 + 0.1, 0.06), (-D / 2 + 0.07, 0.0)]
-        p.prism(UV3(sx * (W / 2 - 0.025), 0, 0), UV3(0, 0, 1), UV3(0, 1, 0), UV3(1, 0, 0), prof, 0.05, "wood_dark", bevel=0.006)
+        p.prism(UV3(sx * (W / 2 - 0.025), 0, 0), UV3(0, 0, 1), UV3(0, 1, 0), UV3(1, 0, 0), prof, 0.05, "wood_dark", bevel=0)
     p = m.piece("P_Fondo", tint=0.9)
     p.box(UV3(0, (H + 0.12) / 2, D / 2 - 0.02), (W - 0.1, H - 0.12, 0.02), "wood_dark", bevel=0)
     for i in range(1, 4):                       # juntas de las tablas del fondo
@@ -1611,7 +1611,7 @@ def lab_shelf_model():
         # lateral con el remate en arco y el pie recortado
         prof = [(-0.13, 0.0), (-0.13, 1.04), (-0.09, 1.1), (0.09, 1.1), (0.13, 1.04), (0.13, 0.0), (0.08, 0.0), (0.05, 0.04),
                 (-0.05, 0.04), (-0.08, 0.0)]
-        p.prism(UV3(sx * 0.3, 0, 0), UV3(0, 0, 1), UV3(0, 1, 0), UV3(1, 0, 0), prof, 0.05, "wood_dark", bevel=0.005)
+        p.prism(UV3(sx * 0.3, 0, 0), UV3(0, 0, 1), UV3(0, 1, 0), UV3(1, 0, 0), prof, 0.05, "wood_dark", bevel=0)
         p.box(UV3(sx * 0.3, 1.12, 0), (0.07, 0.04, 0.07), "brass", bevel=0)                    # remates de latón (como hoy)
         p.cyl(UV3(sx * 0.3, 1.14, 0), UV3(sx * 0.3, 1.17, 0), 0.022, "brass", 0.006, seg=6)
     for i, y in enumerate((0.06, 0.45, 0.93)):
@@ -2078,7 +2078,7 @@ def awning(m, name, back, front, width, stripes, keyA, keyB, sag=0.06, valance=0
     if ey.y < 0:
         ey = -ey
     sw = width / stripes
-    n = 6
+    n = 3                                         # caída en 3 tramos (Quest: con 6 el toldo grande pasaba de 1200 tris)
     for k in range(stripes):
         key = keyA if k % 2 == 0 else keyB
         x = -width / 2 + sw * (k + 0.5)
@@ -2090,8 +2090,8 @@ def awning(m, name, back, front, width, stripes, keyA, keyB, sag=0.06, valance=0
         p.prism(back + d / 2 + UV3(x, 0, 0), ez_dir, ey, ex, prof, sw - 0.002, key)
         # festón: medio óvalo colgando del borde delantero
         fl = []
-        for i in range(7):
-            a = math.pi * i / 6
+        for i in range(5):
+            a = math.pi * i / 4
             fl.append((-sw / 2 * math.cos(a), -valance * math.sin(a) * (0.75 if k % 2 else 1.0)))
         fl = [(-sw / 2, 0.0)] + fl[1:-1] + [(sw / 2, 0.0)]
         fl = list(reversed(fl))
@@ -2132,7 +2132,7 @@ def shop_model(kind, width, counter_w, cloth, title):
         p.box(UV3(0, y, 0.445), (width, 0.07, 0.03), "wood_dark", bevel=0.004)
     p.box(UV3(0, 0.06, 0.44), (width, 0.12, 0.04), "wood_dark", bevel=0)                         # zócalo
     p = m.piece("P_Cajoncitos")                                                                 # fila de cajoncitos (2,08-2,36)
-    nd = max(4, round(width / 0.32))
+    nd = max(4, round(width / 0.42))
     dw = width / nd
     p.box(UV3(0, 2.22, 0.41), (width, 0.3, 0.1), "wood_dark", bevel=0)
     for i in range(nd):
