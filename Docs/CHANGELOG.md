@@ -5,6 +5,11 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-06 — Integración de ramas y WIP guardado
+
+- `main` integra `pc2` (Alejo), `codex/pc-simulacion-graficos` (bloom adaptativo, Damián) y las baldosas WHA/linternas de los puestos. Sin compilar/testear tras el merge (ver [[TRASPASO_2026-12-06]]).
+- Bazar al sur y estaciones del tutorial quedaron sin terminar en `wip/bazar-sur-y-estaciones-tutorial`.
+
 ## 2026-12-06 — MENÚ (PC2): fuente de la UI (KI-164) y etiquetas de los lentes
 
 - `SpellUI.uss`: `:root` (Nunito) y `.reader` (Lora) pasan a `-unity-font-definition`, que sí le gana al tema de runtime; el HUD, el grimorio y el lector ya no salen en «NotInter». Capturas en `Docs/Capturas/ki164_{antes,despues}.png`: sin desbordes visibles (el rótulo «Grimorio» de la barra rápida se recorta un poco más).
