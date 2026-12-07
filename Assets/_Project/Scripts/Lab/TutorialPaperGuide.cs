@@ -207,8 +207,6 @@ namespace SpellSimulator.Lab
             aim.enabled = false;
         }
 
-        /// <summary>Ancho (m) del trazo de la plantilla.</summary>
-        private const float GhostWidthMeters = 0.010f;
         /// <summary>
         /// Oscurecido del color de la plantilla. El pincel mezcla con «gana el mas oscuro» por canal: la plantilla tiene que ser mas
         /// oscura que el papel (si no, no se ve; un amarillo palido desaparece sobre el papel crema) y la tinta, mas oscura todavia,
@@ -249,8 +247,11 @@ namespace SpellSimulator.Lab
             if (!ghostShown) { canvas.ClearUnderlay(); return; }
             var ro = new List<IReadOnlyList<Vector2>>(ghostUv.Count);
             foreach (var s in ghostUv) ro.Add(s);
-            canvas.SetUnderlay(ro, new Color(ghostColor.r * GhostShade, ghostColor.g * GhostShade, ghostColor.b * GhostShade, 1f), GhostWidthMeters);
+            canvas.SetUnderlay(ro, new Color(ghostColor.r * GhostShade, ghostColor.g * GhostShade, ghostColor.b * GhostShade, 1f), GhostWidth);
         }
+
+        /// <summary>Ancho (m) del trazo de la plantilla: escala con el papel y es mas fino que el lapiz (KI-184).</summary>
+        public float GhostWidth => canvas != null ? TutorialTraceRules.GuideWidth(canvas.WorldSize) : TutorialTraceRules.GuideMaxWidth;
 
         private void Update()
         {

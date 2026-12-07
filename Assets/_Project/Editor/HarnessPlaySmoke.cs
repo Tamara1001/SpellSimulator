@@ -329,6 +329,33 @@ namespace SpellSimulator.EditorTools
         }
 
         /// <summary>
+        /// KI-184: la tinta guia de TODOS los lienzos de tutorial escala con el papel (proporcional al lado menor, con minimo legible)
+        /// y es mas fina que el lapiz del jugador (8 mm), asi en los papeles chicos se entiende el dibujo.
+        /// </summary>
+        private static void CheckTutorialGuideWidth()
+        {
+            var guides = Object.FindObjectsByType<SpellSimulator.Lab.TutorialPaperGuide>(FindObjectsSortMode.None);
+            int n = 0, bad = 0;
+            float minSide = float.MaxValue, maxSide = 0f, minW = float.MaxValue, maxW = 0f;
+            string firstBad = "";
+            foreach (var g in guides)
+            {
+                var dc = g.GetComponent<DrawingCanvas>();
+                if (dc == null) continue;
+                n++;
+                Vector2 size = dc.WorldSize;
+                float side = Mathf.Min(size.x, size.y), w = g.GhostWidth;
+                minSide = Mathf.Min(minSide, side); maxSide = Mathf.Max(maxSide, side);
+                minW = Mathf.Min(minW, w); maxW = Mathf.Max(maxW, w);
+                bool ok = w < SpellSimulator.Core.BrushRules.LegacyPenWidth && w >= SpellSimulator.World.TutorialTraceRules.GuideMinWidth - 1e-6f
+                    && Mathf.Abs(w - SpellSimulator.World.TutorialTraceRules.GuideWidth(size)) < 1e-6f;
+                if (!ok) { bad++; if (firstBad.Length == 0) firstBad = $"{g.name} lado {side:F2} m -> {w * 1000f:F1} mm"; }
+            }
+            Check(n > 0 && bad == 0, $"tutoriales KI-184: tinta guia proporcional al papel y mas fina que el lapiz en {n} lienzos " +
+                $"(lado {minSide:F2}-{maxSide:F2} m -> {minW * 1000f:F1}-{maxW * 1000f:F1} mm){(bad > 0 ? ", mal: " + firstBad : "")}");
+        }
+
+        /// <summary>
         /// KI-169: en un atril del Archivo (plantilla visible) la plantilla esta pintada en el papel, la tinta del jugador queda ENCIMA
         /// (el pixel bajo un trazo propio es del color de la tinta, no de la plantilla) y lanzar el sello pedido prende el farolito.
         /// </summary>
@@ -949,6 +976,7 @@ namespace SpellSimulator.EditorTools
             CheckGlowTiles();
             CheckTutorialStations();
             CheckTutorialGuideInkAndLamp();
+            CheckTutorialGuideWidth();
 
             // --- Tutoriales nuevos, hojas livianas, barquito estable, muros de tierra y Wall Breaker.
             Check(GameObject.Find("Struct_EarthWorkshop") != null && GameObject.Find("Struct_WaterLab") != null && GameObject.Find("Slate_WaterLab") != null,

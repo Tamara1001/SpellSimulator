@@ -39,6 +39,9 @@ Al resolver uno, no lo borres: marcalo resuelto y explicá cómo.
 ### KI-170
 🟠 `abierto` (PC2) — **Muchos atriles de tutorial están muy bajos para dibujar en VR.** Toca la escena: `MapBuilder.Build()` solo lo corre la PC1.
 
+### KI-184
+🟠 `resuelto 2026-12-07 (PC2), probar en el visor` — **La tinta guía de los tutoriales es muy gruesa y en los lienzos chicos no se entiende el dibujo** (Tamara). Era un ancho fijo de 10 mm, más grueso que el lápiz del jugador (8 mm), en cualquier papel. Ahora escala con el papel: `TutorialTraceRules.GuideWidth` = 0,75 % del lado menor, entre 2,5 mm (mínimo legible) y 6,5 mm (siempre más fina que el lápiz), así se lee la forma y queda debajo de la tinta (KI-169). En el mapa hay dos tamaños: atriles y calcos de 0,55 m → 4,1 mm; caballetes de 1 × 1,4 m → 6,5 mm. Test EditMode `TintaGuia_EscalaConElPapel_ConMinimoYMasFinaQueElLapiz`; smoke `CheckTutorialGuideWidth` (los 14 lienzos de tutorial). Capturas antes/después con un trazo de lápiz al costado: `Docs/Capturas/KI-184_atril_055m_*.png`, `KI-184_calco_055m_*.png`, `KI-184_caballete_1x1-4m_*.png`. Ojo: los puntitos de los signos quedan chicos (son trazos de un punto); si en el visor no se ven, se les puede dar un mínimo propio. Anda sin Build.
+
 ### KI-169
 🟢 `resuelto, necesita Build en PC1 y probar en el visor` (PC2, 2026-12-07) — **Tutorialcitos:** no encienden las linternas, y la tinta guía (la que hay que calcar) tapa la tinta del jugador.
 

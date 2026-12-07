@@ -5,6 +5,10 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-07 — Tinta guía de los tutoriales más fina y proporcional al papel (KI-184)
+
+- La plantilla de calco tenía un ancho fijo de 10 mm (más que el lápiz del jugador) y en los papeles chicos tapaba la forma. `TutorialTraceRules.GuideWidth`: 0,75 % del lado menor del papel, entre 2,5 y 6,5 mm (más fina que el lápiz de 8 mm). `TutorialPaperGuide.GhostWidth` la usa. Atriles y calcos (0,55 m) quedan en 4,1 mm; caballetes (1 × 1,4 m), en 6,5 mm. Test EditMode y chequeo de smoke nuevos. Capturas `Docs/Capturas/KI-184_*`. Docs: KNOWN_ISSUES (KI-184).
+
 ## 2026-12-07 — Soltar con E: toque = cae, mantener = flota, con efecto (PC2)
 
 - Pedido de Tamara (umbral, efecto y reglas de VR elegidos por ella): un toque de **E** suelta lo sostenido (cae); **mantener E 0,4 s** lo deja flotando quieto donde está; mientras se mantiene, un anillo se va completando debajo del objeto. El clic de la rueda sigue dejándolo flotando al instante. `Core/ReleaseHoldMath` (+ tests), `PlayerInteractor.HandleReleasePress`, `PlayerInputReader.IsInteractHeld`.
