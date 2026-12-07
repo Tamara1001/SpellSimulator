@@ -8,6 +8,7 @@ tags: [doc, estado]
 ## ▶ Handoffs 2026-12-06 (rama `main`)
 
 - **Traspaso de la última tanda (agua, tutoriales, rama WIP):** [TRASPASO_2026-12-06](TRASPASO_2026-12-06.md).
+- **Estado de `main` (2026-12-06 noche, `9c62963`):** integra `pc2` y el bloom de PC; **sin compilar/testear tras el merge** (primero verificar). Builds publicados: itch.io `2026-12-06-6e4477b` y Quest ALPHA, **anteriores** a esos merges. Pendiente en rama `wip/bazar-sur-y-estaciones-tutorial` (bazar al sur + estaciones del tutorial). Tarjetas al día en el Trello.
 
 - **Empezá por [HANDOFF_GENERAL](HANDOFF_GENERAL.md)**: junta todos los frentes y trae el prompt para un Claude coordinador. Arte: [ARTE_HANDOFF](ARTE_HANDOFF.md).
 
