@@ -51,3 +51,14 @@ Si falla algo de 2 a 4: ¿la ranura se agranda y vibra al acercar la mano? Eso d
 ## Espejo (`62a7ba96`, `baefc933`; necesita la regeneración del mapa)
 
 1. En la planta baja de la torre, junto a la puerta: el espejo refleja de frente y se apaga de espaldas. Fijate que se vea bien en el visor y cuánto baja el rendimiento cerca de él.
+
+## Bajo el agua y cascada (`3dcf8daf`, `d952bada`)
+
+1. Meterse al lago: niebla azul, la superficie vista desde abajo, burbujas y el sonido apagado. Al salir, todo vuelve a la normalidad.
+2. La cascada cae dentro del agua, sin una cinta seca al pie.
+3. (Solo PC) Cáusticas sobre lo sumergido.
+
+## Reconocimiento: medir la segunda opinión en el visor (Tamara, ~15 min)
+
+Pasos en [QUEST_RECONOCIMIENTO.md](../QUEST_RECONOCIMIENTO.md): dos rondas de los mismos 10 sellos (sin y con segunda opinión), con `adb logcat`.
+Pasale los dos logs y tus anotaciones al coordinador. Si la lectura queda por debajo de ~150 ms y lee mejor los sellos torpes, se enciende en VR.
