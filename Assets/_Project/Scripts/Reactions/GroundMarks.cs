@@ -33,6 +33,8 @@ namespace SpellSimulator.Reactions
             switch (element)
             {
                 case ElementType.Earth:
+                    // En una zona de bloques (FISICAS_PLAN F3) el golpe abre un hueco de verdad: el hueco es la marca.
+                    if (BlockTerrainZone.DigAnyAt(point)) return true;
                     bool crystal = earthLook != null && earthLook.crystalline;
                     Spawn(point, normal, radius * 1.2f, markMaterial,
                         crystal ? new Color(0.72f, 0.93f, 1f, 0.5f) : new Color(0.18f, 0.13f, 0.09f, 0.85f), crystal ? 0f : 1f, 0f);

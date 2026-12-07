@@ -3,6 +3,7 @@
     "rootNamespace": "SpellSimulator.EditorTools",
     "references": [
         "SpellSimulator.Runtime",
+        "Unity.InferenceEngine",
         "UnityEditor.TestRunner",
         "UnityEngine.TestRunner",
         "Unity.RenderPipelines.Universal.Runtime",

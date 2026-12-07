@@ -1,0 +1,85 @@
+# Medidas de la familia «atriles» (releídas del FBX; coordenadas de Unity, metros; pivot = origen del FBX)
+
+## SM_Atril_Taller_100x140 — Atril del taller
+tamaño 1.322 x 2.465 x 3.146  min (-0.661, -0.287, -1.017)  max (+0.661, +2.178, +2.129)
+triángulos: cuerpo 608, contorno 608; piezas P_ 9, trozos F_ 3 (máx. 28 tris), COL_ 5
+piezas: P_MontanteL 76, P_MontanteR 76, P_PataL 56, P_PataR 56, P_ArriostreL 36, P_ArriostreR 36, P_ArriostreTrasero 12, P_Travesano 148, P_Tablero 112
+hijos (ACC_/BTN_): ACC_Frente_MontanteL 24, ACC_Atras_MontanteL 24, ACC_Frente_MontanteR 24, ACC_Atras_MontanteR 24, ACC_Frente_Copete 32, ACC_Atras_Copete 32, ACC_Frente_Moldura 12, ACC_Atras_Moldura 12, BTN_Invertir 144; visibles a la vez (cuerpo + botón + un juego de acentos): 844
+  COL_PataFL: centro (-0.585, +1.000, +0.128) tamaño (0.070, 2.033, 0.070) (girado)
+  COL_PataRL: centro (-0.555, +0.950, -0.533) tamaño (0.070, 2.095, 0.070) (girado)
+  COL_PataFR: centro (+0.585, +1.000, +0.128) tamaño (0.070, 2.033, 0.070) (girado)
+  COL_PataRR: centro (+0.555, +0.950, -0.533) tamaño (0.070, 2.095, 0.070) (girado)
+  COL_Tablero: centro (+0.000, +0.450, +0.225) tamaño (1.140, 0.220, 0.050) (girado)
+  SLOT_Lienzo: (+0.000, +1.256, +0.112)
+  SLOT_Boton: (+0.000, +0.455, +0.255)
+  lienzo 1.00 x 1.40 m; centro del slot (0.0, 1.256, 0.112); botón (0.0, 0.455, 0.255); alto total 2.18 m con copete
+
+## SM_Atril_Pradera_100x140 — Atril de la pradera
+tamaño 1.322 x 2.465 x 3.160  min (-0.661, -0.287, -1.017)  max (+0.661, +2.178, +2.143)
+triángulos: cuerpo 616, contorno 616; piezas P_ 9, trozos F_ 3 (máx. 28 tris), COL_ 5
+piezas: P_MontanteL 92, P_MontanteR 92, P_PataL 56, P_PataR 56, P_ArriostreL 36, P_ArriostreR 36, P_ArriostreTrasero 12, P_Travesano 124, P_Tablero 112
+hijos (ACC_/BTN_): ACC_Frente_MontanteL 24, ACC_Atras_MontanteL 24, ACC_Frente_MontanteR 24, ACC_Atras_MontanteR 24, ACC_Frente_Copete 16, ACC_Atras_Copete 16, ACC_Frente_Moldura 12, ACC_Atras_Moldura 12, BTN_Invertir 144; visibles a la vez (cuerpo + botón + un juego de acentos): 836
+  COL_PataFL: centro (-0.585, +1.000, +0.128) tamaño (0.070, 2.033, 0.070) (girado)
+  COL_PataRL: centro (-0.555, +0.950, -0.533) tamaño (0.070, 2.095, 0.070) (girado)
+  COL_PataFR: centro (+0.585, +1.000, +0.128) tamaño (0.070, 2.033, 0.070) (girado)
+  COL_PataRR: centro (+0.555, +0.950, -0.533) tamaño (0.070, 2.095, 0.070) (girado)
+  COL_Tablero: centro (+0.000, +0.450, +0.225) tamaño (1.140, 0.220, 0.050) (girado)
+  SLOT_Lienzo: (+0.000, +1.256, +0.112)
+  SLOT_Boton: (+0.000, +0.455, +0.255)
+  lienzo 1.00 x 1.40 m; centro del slot (0.0, 1.256, 0.112); botón (0.0, 0.455, 0.255); alto total 2.18 m con copete
+
+## SM_Atril_Pradera_140x160 — Atril de la pradera
+tamaño 1.722 x 2.714 x 3.479  min (-0.861, -0.313, -1.117)  max (+0.861, +2.401, +2.362)
+triángulos: cuerpo 616, contorno 616; piezas P_ 9, trozos F_ 4 (máx. 28 tris), COL_ 5
+piezas: P_MontanteL 92, P_MontanteR 92, P_PataL 56, P_PataR 56, P_ArriostreL 36, P_ArriostreR 36, P_ArriostreTrasero 12, P_Travesano 124, P_Tablero 112
+hijos (ACC_/BTN_): ACC_Frente_MontanteL 24, ACC_Atras_MontanteL 24, ACC_Frente_MontanteR 24, ACC_Atras_MontanteR 24, ACC_Frente_Copete 16, ACC_Atras_Copete 16, ACC_Frente_Moldura 12, ACC_Atras_Moldura 12, BTN_Invertir 144; visibles a la vez (cuerpo + botón + un juego de acentos): 836
+  COL_PataFL: centro (-0.785, +1.100, +0.141) tamaño (0.070, 2.236, 0.070) (girado)
+  COL_PataRL: centro (-0.755, +1.050, -0.586) tamaño (0.070, 2.317, 0.070) (girado)
+  COL_PataFR: centro (+0.785, +1.100, +0.141) tamaño (0.070, 2.236, 0.070) (girado)
+  COL_PataRR: centro (+0.755, +1.050, -0.586) tamaño (0.070, 2.317, 0.070) (girado)
+  COL_Tablero: centro (+0.000, +0.450, +0.257) tamaño (1.540, 0.220, 0.050) (girado)
+  SLOT_Lienzo: (+0.000, +1.356, +0.125)
+  SLOT_Boton: (+0.000, +0.455, +0.286)
+  lienzo 1.40 x 1.60 m; centro del slot (0.0, 1.356, 0.125); botón (0.0, 0.455, 0.286); alto total 2.40 m con copete
+
+## SM_Atril_Lab_100x100 — Atril del laboratorio
+tamaño 1.322 x 2.013 x 2.546  min (-0.661, -0.236, -0.817)  max (+0.661, +1.778, +1.729)
+triángulos: cuerpo 668, contorno 668; piezas P_ 9, trozos F_ 3 (máx. 28 tris), COL_ 5
+piezas: P_MontanteL 76, P_MontanteR 76, P_PataL 56, P_PataR 56, P_ArriostreL 36, P_ArriostreR 36, P_ArriostreTrasero 12, P_Travesano 208, P_Tablero 112
+hijos (ACC_/BTN_): ACC_Frente_MontanteL 24, ACC_Atras_MontanteL 24, ACC_Frente_MontanteR 24, ACC_Atras_MontanteR 24, ACC_Frente_Copete 32, ACC_Atras_Copete 32, ACC_Frente_Moldura 12, ACC_Atras_Moldura 12, BTN_Invertir 144; visibles a la vez (cuerpo + botón + un juego de acentos): 904
+  COL_PataFL: centro (-0.585, +0.800, +0.102) tamaño (0.070, 1.627, 0.070) (girado)
+  COL_PataRL: centro (-0.555, +0.750, -0.428) tamaño (0.070, 1.653, 0.070) (girado)
+  COL_PataFR: centro (+0.585, +0.800, +0.102) tamaño (0.070, 1.627, 0.070) (girado)
+  COL_PataRR: centro (+0.555, +0.750, -0.428) tamaño (0.070, 1.653, 0.070) (girado)
+  COL_Tablero: centro (+0.000, +0.450, +0.162) tamaño (1.140, 0.220, 0.050) (girado)
+  SLOT_Lienzo: (+0.000, +1.056, +0.086)
+  SLOT_Boton: (+0.000, +0.455, +0.191)
+  lienzo 1.00 x 1.00 m; centro del slot (0.0, 1.056, 0.086); botón (0.0, 0.455, 0.191); alto total 1.78 m con copete
+
+## SM_Caballete_Torre_90x120 — Caballete de la torre
+tamaño 1.222 x 2.233 x 2.852  min (-0.611, -0.261, -0.917)  max (+0.611, +1.972, +1.935)
+triángulos: cuerpo 588, contorno 588; piezas P_ 9, trozos F_ 3 (máx. 28 tris), COL_ 5
+piezas: P_MontanteL 66, P_MontanteR 66, P_PataL 56, P_PataR 56, P_ArriostreL 36, P_ArriostreR 36, P_ArriostreTrasero 12, P_Travesano 148, P_Tablero 112
+hijos (ACC_/BTN_): ACC_Frente_MontanteL 24, ACC_Atras_MontanteL 24, ACC_Frente_MontanteR 24, ACC_Atras_MontanteR 24, ACC_Frente_Copete 16, ACC_Atras_Copete 16, ACC_Frente_Moldura 12, ACC_Atras_Moldura 12, BTN_Invertir 144; visibles a la vez (cuerpo + botón + un juego de acentos): 808
+  COL_PataFL: centro (-0.535, +0.900, +0.115) tamaño (0.070, 1.830, 0.070) (girado)
+  COL_PataRL: centro (-0.505, +0.850, -0.481) tamaño (0.070, 1.874, 0.070) (girado)
+  COL_PataFR: centro (+0.535, +0.900, +0.115) tamaño (0.070, 1.830, 0.070) (girado)
+  COL_PataRR: centro (+0.505, +0.850, -0.481) tamaño (0.070, 1.874, 0.070) (girado)
+  COL_Tablero: centro (+0.000, +0.450, +0.193) tamaño (1.040, 0.220, 0.050) (girado)
+  SLOT_Lienzo: (+0.000, +1.156, +0.099)
+  SLOT_Boton: (+0.000, +0.455, +0.223)
+  lienzo 0.90 x 1.20 m; centro del slot (0.0, 1.156, 0.099); botón (0.0, 0.455, 0.223); alto total 1.97 m con copete
+
+## SM_Caballete_Gigante_300x220 — Caballete gigante
+tamaño 3.322 x 3.497 x 4.431  min (-1.661, -0.401, -1.417)  max (+1.661, +3.096, +3.014)
+triángulos: cuerpo 612, contorno 612; piezas P_ 9, trozos F_ 4 (máx. 28 tris), COL_ 5
+piezas: P_MontanteL 76, P_MontanteR 76, P_PataL 56, P_PataR 56, P_ArriostreL 36, P_ArriostreR 36, P_ArriostreTrasero 12, P_Travesano 152, P_Tablero 112
+hijos (ACC_/BTN_): ACC_Frente_MontanteL 24, ACC_Atras_MontanteL 24, ACC_Frente_MontanteR 24, ACC_Atras_MontanteR 24, ACC_Frente_Copete 8, ACC_Atras_Copete 8, ACC_Frente_Moldura 12, ACC_Atras_Moldura 12, BTN_Invertir 144; visibles a la vez (cuerpo + botón + un juego de acentos): 824
+  COL_PataFL: centro (-1.585, +1.400, +0.181) tamaño (0.070, 2.846, 0.070) (girado)
+  COL_PataRL: centro (-1.555, +1.350, -0.744) tamaño (0.070, 2.981, 0.070) (girado)
+  COL_PataFR: centro (+1.585, +1.400, +0.181) tamaño (0.070, 2.846, 0.070) (girado)
+  COL_PataRR: centro (+1.555, +1.350, -0.744) tamaño (0.070, 2.981, 0.070) (girado)
+  COL_Tablero: centro (+0.000, +0.450, +0.351) tamaño (3.140, 0.220, 0.050) (girado)
+  SLOT_Lienzo: (+0.000, +1.656, +0.165)
+  SLOT_Boton: (+0.000, +0.455, +0.381)
+  lienzo 3.00 x 2.20 m; centro del slot (0.0, 1.656, 0.165); botón (0.0, 0.455, 0.381); alto total 3.10 m con copete

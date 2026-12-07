@@ -1,0 +1,110 @@
+# Medidas de la familia «mesas» (releídas del FBX; coordenadas de Unity, metros; pivot = origen del FBX)
+
+## SM_Mesa_160x70 — Mesa de tablones 1.6 x 0.7
+tamaño 1.606 x 0.820 x 0.700  min (-0.802, -0.000, -0.350)  max (+0.804, +0.820, +0.350)
+triángulos: cuerpo 744, contorno 744; piezas P_ 12, trozos F_ 2 (máx. 20 tris), COL_ 1
+piezas: P_Tablon_1 44, P_Tablon_2 44, P_Tablon_3 44, P_Pata_1 76, P_Pata_2 76, P_Pata_3 76, P_Pata_4 76, P_Faldon_Atras 44, P_FaldonL 44, P_FaldonR 44, P_Faldon_Frente 100, P_Cajon 76
+  COL_Mesa: centro (+0.000, +0.410, +0.000) tamaño (1.600, 0.820, 0.700)
+  SLOT_Cubierta: (+0.000, +0.820, +0.000)
+  cubierta arriba a 0.820 m (igual que hoy); cajón del lado -z; usada por: ToolTable, CabinTable, WorkshopTable, LabTable, FireFieldTable
+
+## SM_Mesa_200x70 — Mesa de tablones 2.0 x 0.7
+tamaño 2.004 x 0.820 x 0.700  min (-1.003, -0.000, -0.350)  max (+1.001, +0.820, +0.350)
+triángulos: cuerpo 744, contorno 744; piezas P_ 12, trozos F_ 3 (máx. 28 tris), COL_ 1
+piezas: P_Tablon_1 44, P_Tablon_2 44, P_Tablon_3 44, P_Pata_1 76, P_Pata_2 76, P_Pata_3 76, P_Pata_4 76, P_Faldon_Atras 44, P_FaldonL 44, P_FaldonR 44, P_Faldon_Frente 100, P_Cajon 76
+  COL_Mesa: centro (+0.000, +0.410, +0.000) tamaño (2.000, 0.820, 0.700)
+  SLOT_Cubierta: (+0.000, +0.820, +0.000)
+  cubierta arriba a 0.820 m (igual que hoy); cajón del lado -z; usada por: Workbench_Library
+
+## SM_Mesa_180x90 — Mesa de tablones 1.8 x 0.9
+tamaño 1.807 x 0.820 x 0.900  min (-0.903, -0.000, -0.450)  max (+0.904, +0.820, +0.450)
+triángulos: cuerpo 788, contorno 788; piezas P_ 13, trozos F_ 3 (máx. 28 tris), COL_ 1
+piezas: P_Tablon_1 44, P_Tablon_2 44, P_Tablon_3 44, P_Tablon_4 44, P_Pata_1 76, P_Pata_2 76, P_Pata_3 76, P_Pata_4 76, P_Faldon_Atras 44, P_FaldonL 44, P_FaldonR 44, P_Faldon_Frente 100, P_Cajon 76
+  COL_Mesa: centro (+0.000, +0.410, +0.000) tamaño (1.800, 0.820, 0.900)
+  SLOT_Cubierta: (+0.000, +0.820, +0.000)
+  cubierta arriba a 0.820 m (igual que hoy); cajón del lado -z; usada por: LibraryDesk
+
+## SM_Mesa_130x80 — Mesa de tablones 1.3 x 0.8
+tamaño 1.303 x 0.820 x 0.800  min (-0.652, -0.000, -0.400)  max (+0.651, +0.820, +0.400)
+triángulos: cuerpo 788, contorno 788; piezas P_ 13, trozos F_ 2 (máx. 20 tris), COL_ 1
+piezas: P_Tablon_1 44, P_Tablon_2 44, P_Tablon_3 44, P_Tablon_4 44, P_Pata_1 76, P_Pata_2 76, P_Pata_3 76, P_Pata_4 76, P_Faldon_Atras 44, P_FaldonL 44, P_FaldonR 44, P_Faldon_Frente 100, P_Cajon 76
+  COL_Mesa: centro (+0.000, +0.410, +0.000) tamaño (1.300, 0.820, 0.800)
+  SLOT_Cubierta: (+0.000, +0.820, +0.000)
+  cubierta arriba a 0.820 m (igual que hoy); cajón del lado -z; usada por: ReadingTable
+
+## SM_Mesa_200x100 — Mesa de tablones 2.0 x 1.0
+tamaño 2.004 x 0.820 x 1.000  min (-1.000, -0.000, -0.500)  max (+1.004, +0.820, +0.500)
+triángulos: cuerpo 832, contorno 832; piezas P_ 14, trozos F_ 3 (máx. 28 tris), COL_ 1
+piezas: P_Tablon_1 44, P_Tablon_2 44, P_Tablon_3 44, P_Tablon_4 44, P_Tablon_5 44, P_Pata_1 76, P_Pata_2 76, P_Pata_3 76, P_Pata_4 76, P_Faldon_Atras 44, P_FaldonL 44, P_FaldonR 44, P_Faldon_Frente 100, P_Cajon 76
+  COL_Mesa: centro (+0.000, +0.410, +0.000) tamaño (2.000, 0.820, 1.000)
+  SLOT_Cubierta: (+0.000, +0.820, +0.000)
+  cubierta arriba a 0.820 m (igual que hoy); cajón del lado -z; usada por: StudyTable
+
+## SM_Mesa_150x80 — Mesa de tablones 1.5 x 0.8
+tamaño 1.506 x 0.820 x 0.800  min (-0.753, -0.000, -0.400)  max (+0.753, +0.820, +0.400)
+triángulos: cuerpo 788, contorno 788; piezas P_ 13, trozos F_ 2 (máx. 20 tris), COL_ 1
+piezas: P_Tablon_1 44, P_Tablon_2 44, P_Tablon_3 44, P_Tablon_4 44, P_Pata_1 76, P_Pata_2 76, P_Pata_3 76, P_Pata_4 76, P_Faldon_Atras 44, P_FaldonL 44, P_FaldonR 44, P_Faldon_Frente 100, P_Cajon 76
+  COL_Mesa: centro (+0.000, +0.410, +0.000) tamaño (1.500, 0.820, 0.800)
+  SLOT_Cubierta: (+0.000, +0.820, +0.000)
+  cubierta arriba a 0.820 m (igual que hoy); cajón del lado -z; usada por: NotebookTable
+
+## SM_Mesa_140x70 — Mesa de tablones 1.4 x 0.7
+tamaño 1.402 x 0.820 x 0.700  min (-0.699, -0.000, -0.350)  max (+0.702, +0.820, +0.350)
+triángulos: cuerpo 744, contorno 744; piezas P_ 12, trozos F_ 2 (máx. 20 tris), COL_ 1
+piezas: P_Tablon_1 44, P_Tablon_2 44, P_Tablon_3 44, P_Pata_1 76, P_Pata_2 76, P_Pata_3 76, P_Pata_4 76, P_Faldon_Atras 44, P_FaldonL 44, P_FaldonR 44, P_Faldon_Frente 100, P_Cajon 76
+  COL_Mesa: centro (+0.000, +0.410, +0.000) tamaño (1.400, 0.820, 0.700)
+  SLOT_Cubierta: (+0.000, +0.820, +0.000)
+  cubierta arriba a 0.820 m (igual que hoy); cajón del lado -z; usada por: WindFieldTable
+
+## SM_Mesa_160x60 — Mesa de tablones 1.6 x 0.6
+tamaño 1.606 x 0.820 x 0.600  min (-0.803, -0.000, -0.300)  max (+0.802, +0.820, +0.300)
+triángulos: cuerpo 744, contorno 744; piezas P_ 12, trozos F_ 2 (máx. 20 tris), COL_ 1
+piezas: P_Tablon_1 44, P_Tablon_2 44, P_Tablon_3 44, P_Pata_1 76, P_Pata_2 76, P_Pata_3 76, P_Pata_4 76, P_Faldon_Atras 44, P_FaldonL 44, P_FaldonR 44, P_Faldon_Frente 100, P_Cajon 76
+  COL_Mesa: centro (+0.000, +0.410, +0.000) tamaño (1.600, 0.820, 0.600)
+  SLOT_Cubierta: (+0.000, +0.820, +0.000)
+  cubierta arriba a 0.820 m (igual que hoy); cajón del lado -z; usada por: Archive_AlchemyTable
+
+## SM_Mesa_240x80 — Mesa de tablones 2.4 x 0.8
+tamaño 2.406 x 0.820 x 0.800  min (-1.202, -0.000, -0.400)  max (+1.203, +0.820, +0.400)
+triángulos: cuerpo 788, contorno 788; piezas P_ 13, trozos F_ 4 (máx. 28 tris), COL_ 1
+piezas: P_Tablon_1 44, P_Tablon_2 44, P_Tablon_3 44, P_Tablon_4 44, P_Pata_1 76, P_Pata_2 76, P_Pata_3 76, P_Pata_4 76, P_Faldon_Atras 44, P_FaldonL 44, P_FaldonR 44, P_Faldon_Frente 100, P_Cajon 76
+  COL_Mesa: centro (+0.000, +0.410, +0.000) tamaño (2.400, 0.820, 0.800)
+  SLOT_Cubierta: (+0.000, +0.820, +0.000)
+  cubierta arriba a 0.820 m (igual que hoy); cajón del lado -z; usada por: StallCounter
+
+## SM_Mesa_Movil_120x70 — Mesa de tablones 1.2 x 0.7
+tamaño 1.204 x 0.795 x 0.700  min (-0.602, -0.000, -0.350)  max (+0.603, +0.795, +0.350)
+triángulos: cuerpo 744, contorno 744; piezas P_ 12, trozos F_ 2 (máx. 20 tris), COL_ 1
+piezas: P_Tablon_1 44, P_Tablon_2 44, P_Tablon_3 44, P_Pata_1 76, P_Pata_2 76, P_Pata_3 76, P_Pata_4 76, P_Faldon_Atras 44, P_FaldonL 44, P_FaldonR 44, P_Faldon_Frente 100, P_Cajon 76
+  COL_Mesa: centro (+0.000, +0.400, +0.000) tamaño (1.200, 0.800, 0.700)
+  SLOT_Cubierta: (+0.000, +0.795, +0.000)
+  cubierta arriba a 0.795 m (igual que hoy); cajón del lado -z; usada por: MovablesSetup.Table (mesa móvil)
+
+## SM_Silla — Silla de travesaños
+tamaño 0.450 x 1.166 x 0.468  min (-0.225, -0.005, -0.256)  max (+0.225, +1.161, +0.212)
+triángulos: cuerpo 560, contorno 560; piezas P_ 11, trozos F_ 0 (máx. 0 tris), COL_ 1
+piezas: P_PataDelanteraL 44, P_PosteL 64, P_LargueroL 12, P_PataDelanteraR 44, P_PosteR 64, P_LargueroR 12, P_Asiento 144, P_Almohadon 44, P_Travesano_1 44, P_Travesano_2 44, P_Travesano_3 44
+  COL_Silla: centro (+0.000, +0.500, +0.000) tamaño (0.450, 1.000, 0.450)
+  asiento arriba a 0,48 m (almohadón 0,51); respaldo hacia -z como hoy; MovablesSetup.Chair usa collider 0,45 x 1,1 x 0,45 (c 0,55)
+
+## SM_Taburete — Taburete de tres patas
+tamaño 0.353 x 0.454 x 0.375  min (-0.177, -0.009, -0.185)  max (+0.177, +0.445, +0.190)
+triángulos: cuerpo 260, contorno 260; piezas P_ 5, trozos F_ 0 (máx. 0 tris), COL_ 1
+piezas: P_Asiento 56, P_Pata_1 56, P_Pata_2 56, P_Pata_3 56, P_Aro 36
+  COL_Taburete: centro (+0.000, +0.225, +0.000) tamaño (0.380, 0.450, 0.380)
+  asiento redondo arriba a 0,445 m (hoy cuadrado de 0,38 a la misma altura); tres patas abiertas dentro del collider
+
+## SM_Banco — Banco de caballetes
+tamaño 1.400 x 0.462 x 0.357  min (-0.700, -0.000, -0.179)  max (+0.700, +0.462, +0.178)
+triángulos: cuerpo 412, contorno 412; piezas P_ 5, trozos F_ 0 (máx. 0 tris), COL_ 1
+piezas: P_Tablon_1 68, P_Tablon_2 68, P_PieL 104, P_PieR 104, P_Travesano 68
+  COL_Banco: centro (+0.000, +0.230, +0.000) tamaño (1.400, 0.460, 0.360)
+  asiento arriba a 0,46 m (igual que hoy); pies a x ±0,6 como hoy
+
+## SM_MesaDibujo — Mesa de dibujo
+tamaño 1.300 x 1.173 x 0.964  min (-0.650, -0.006, -0.456)  max (+0.650, +1.167, +0.508)
+triángulos: cuerpo 480, contorno 480; piezas P_ 8, trozos F_ 3 (máx. 28 tris), COL_ 1
+piezas: P_Pata_1 56, P_Pata_2 56, P_Pata_3 56, P_Pata_4 56, P_Bastidor 60, P_Tablero 132, P_Reborde 56, P_Escuadra 8
+  COL_Mesa: centro (+0.000, +0.500, +0.000) tamaño (1.300, 1.000, 0.800)
+  SLOT_Lienzo: (+0.000, +1.015, -0.011)
+  tablero inclinado 20° hacia -z (quien dibuja), centro a 0,95 m; el lienzo 1,1 x 0,7 queda donde hoy (SLOT_Lienzo)

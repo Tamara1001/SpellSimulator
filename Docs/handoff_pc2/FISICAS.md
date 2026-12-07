@@ -15,7 +15,7 @@ Estado al 2026-12-06. Plan completo: `Docs/FISICAS_PLAN.md` (tracker, Plan W del
 - **F3** (terreno por bloques): solo plan, para después de la entrega.
 
 ## Medir en Quest
-`PhysicsProbe` loguea líneas `[Fisica] BreakableCut|FracturedBreak|Shatter: X ms (pico, prom, n, piezas activas)`:
+`PhysicsProbe` loguea líneas `[Fisica] BreakableCut|FracturedBreak|Shatter|BlockDig: X ms (pico, prom, n, piezas activas)`:
 ```
 adb logcat -s Unity | findstr Fisica
 ```

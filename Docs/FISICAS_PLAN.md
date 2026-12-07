@@ -42,7 +42,7 @@ Combos: agua+fuego → vapor; agua+tierra → barro; viento+fuego → aviva; que
 - [x] **F0 — Base**: `DebrisBudget` (lógica pura del tope de escombros) + `DebrisPool`, `RegrowthClock` (regeneración configurable), tests EditMode, chequeo en `HarnessPlaySmoke`. *Pendiente: correr `HarnessPlaySmoke` (no se pudo, ver KI-158) y medir en Quest el pico de `Breakable.Cut`.* El reinicio no necesitó registro nuevo: todo se engancha a `MagicWorld.WorldReset`.
 - [x] **F1 — Cada elemento hace algo distinto** *(código y tests listos; pendiente correr `HarnessPlaySmoke` y probar a mano / en Quest)*: respuestas por elemento en `MaterialProfile`; viento (impulso + torque, despierta, hojas); piedra (impacto, daño al jugador, háptica); fuego (quemado progresivo en shader desde el punto, brasas, ceniza); agua (moja, borra tinta del lienzo, barro que frena); combos.
 - [x] **F2 — Props pre-fracturados** *(sin Blender: las piezas salen de las islas de las mallas procedurales; 74 props. Falta probar a mano y medir en Quest; el viento todavía no suelta uniones)*: componente con modos *Separar* (uniones/hijos), *Partir* (variante fracturada) y *Quemar por partes*. Primeros: mesa, silla, estante, barril, cerca, roca, árbol (corte en Blender: Cell Fracture / separar piezas). Usa `DebrisPool` + `MagicWorld.WorldReset`.
-- [ ] **F3 — Terreno por bloques**: rehacer la malla del suelo de zonas elegidas en bloques ~1 m con capa indestructible debajo; montañas del borde `Indestructible`; kill-plane que te devuelve al mapa; desintegrar = apagar bloque + escombros (sin re-bake de colliders grandes); regeneración vía `RegrowthClock`.
+- [~] **F3 — Terreno por bloques** *(primera zona hecha el 2026-12-07 en la PC2, sin Build; falta elegir las zonas definitivas con MAPA, medir en Quest y lo de «Pendiente F3»)*: rehacer la malla del suelo de zonas elegidas en bloques ~1 m con capa indestructible debajo; montañas del borde `Indestructible`; kill-plane que te devuelve al mapa; desintegrar = apagar bloque + escombros (sin re-bake de colliders grandes); regeneración vía `RegrowthClock`.
 
 ## Plan W — agua con cuerpo e impacto (PROPUESTA, espera el sí de Tamara)
 
@@ -68,7 +68,7 @@ Empuje: `MagicField` ya multiplica el agua por `WaterPower` 1,7 (× `BaseCouplin
 (d) medir en Quest con el APK (FPS, overdraw del tubo transparente: si pesa, tubo opaco con borde claro).
 **Riesgos:** transparencias en Quest; que el tubo atraviese paredes (se corta en el raycast); entrega 9/12: solo (a) entra antes del congelamiento sin riesgo.
 
-## Plan F3 — terreno por bloques (DESPUÉS de la entrega del 9/12; no implementar antes)
+## Plan F3 — terreno por bloques (empezado el 2026-12-07: ya no hay entrega del 9/12 y Tamara pidió avanzar las fases)
 
 **Objetivo:** que la tierra abra huecos de verdad en zonas elegidas (no en todo el mapa), sin re-bakear colliders grandes y sin romper VR.
 
@@ -85,6 +85,24 @@ Empuje: `MagicField` ya multiplica el agua por `WaterPower` 1,7 (× `BaseCouplin
 5. **Bordes y seguridad:** montañas del borde `Indestructible`; kill-plane bajo el mapa que devuelve al último punto de reaparición.
 6. **Medir en Quest** con `PhysicsProbe` (ya existe): pico de `Dig` < 2 ms y ≤ 4 chunks re-armados por frame (si no, repartir en frames).
 
+**Hecho (2026-12-07, PC2).** `Reactions/BlockGridMath` (lógica pura, 8 tests: cavar, rehacer de abajo hacia arriba sin el jugador
+encima, trozos 4×4, alinear la zona con las celdas de 2,5 m del suelo y la misma altura que su malla) y `Reactions/BlockTerrainZone`.
+Diferencias con el plan, para no depender de un Build en la PC1: las zonas son **data** (`BlockTerrainZone.Sites`) y se arman **al cargar la
+escena**. La zona apaga el renderer del `Terrain` (puede estar en un lote estático), dibuja una copia de la malla sin las celdas de la zona y
+le pasa esa copia al collider: se corta una sola vez. Bloques de 1,25 m (media celda), 2 capas de 0,5 m y losa con paredes de borde
+(collider horneado una vez). Arriba usa el material del suelo; costados y fondo usan una copia sin texturas, de tierra lisa por color de
+vértice. Un golpe de tierra (`GroundMarks.Mark`) en la zona cava en vez de dejar cráter y estacas: radio 1,4 m, y en el centro también
+la capa de abajo. Suelta hasta 6 escombros del `DebrisPool`, el reinicio la cierra y `Regrowth` la rehace a los 120 s sin cortes. Mide
+`PhysicsProbe` `BlockDig`. Zona de prueba «CampoTierra» de 7,5 × 7,5 m a 12 m del taller de tierra, buscada en Play: pasto plano, sin nada
+encima y lejos de los caminos. Smoke: un golpe saca 4 bloques, el hueco baja 0,5 m, el golpe de tierra cava y el reinicio cierra. Un sello de
+tierra real sobre la zona sacó 6 bloques. Capturas: `Capturas/fisicas_f3_{entera,hueco,lejos}.png`.
+
+**Pendiente F3:** (1) MAPA elige las zonas definitivas: el smoke falla si algo del mapa queda apoyado en una zona. (2) Los mechones de pasto
+(sin collider) quedan flotando sobre el hueco: que el armado del mapa no los ponga en las zonas, o que la zona los apague. (3) El contorno de
+tinta marca bordes finos entre trozos. (4) Kill-plane y montañas `Indestructible`: no hacen falta mientras el hueco tenga 1 m como máximo.
+(5) Red: cada cliente cava con sus propias marcas de suelo; falta el evento «zona Z, bloques [ids]» (D2). (6) Medir en Quest el pico de
+`BlockDig` (en el editor de PC la zona de 72 bloques rearma 1-4 trozos por golpe).
+
 **Riesgos:** el pasto (`GrassFire`) y las marcas de suelo usan coordenadas del terreno actual: hay que recortarlos en las zonas.
 El arte del suelo pintado a mano (ARTE) tiene que aceptar bloques con la misma textura triplanar. Estimado: 2-3 sesiones.
 
@@ -99,6 +117,7 @@ El arte del suelo pintado a mano (ARTE) tiene que aceptar bloques con la misma t
 - 2026-12-05 — Plan aprobado. F0 implementada (ver CHANGELOG).
 - 2026-12-06 — F2: `FractureMath` (islas, partir cajas, umbrales, tope; tests), `FracturedProp` (romper, quemar por partes desde el foco, reinicio,
   tope global 64 PC / 32 Quest con congelado), `FracturedPropSetup` (desde `FlammableSetup`). Smoke: StudyTable 17 piezas. Capturas `Capturas/fisicas_f2_*.png`.
+- 2026-12-07 — PC2: F3, primera zona de terreno por bloques (sin Build). EditMode 916/916 y smoke PASS (ver «Hecho» en Plan F3).
 - 2026-12-07 — PC2: smoke PASS con F1, F2 y el tubo de agua. El chorro (agua y viento) ahora toca los cuerpos por el borde de sus colliders, no por
   su centro de masa: antes una caja alta golpeada arriba no se movía. Medido en el suelo, con 25 kg vuelca y avanza 1,2-1,5 m y con 600 kg no se mueve.
   KI-165 no tiene que ver con la destructibilidad (es el rim del shader).

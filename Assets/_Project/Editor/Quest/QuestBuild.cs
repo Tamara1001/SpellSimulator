@@ -96,6 +96,7 @@ namespace SpellSimulator.EditorTools.Quest
             EditorUserBuildSettings.androidBuildSubtarget = MobileTextureSubtarget.ASTC;
             sb.AppendLine($"jugador: IL2CPP ARM64 Vulkan Linear ASTC minSdk=32 targetSdk=34 installLocation=auto id={PackageId}");
             sb.AppendLine(ConfigureSigning());
+            sb.AppendLine(ConfigureCodeSize(android));
 
             // XR Management: OpenXR como loader de Android, inicializado al arrancar.
             var perTarget = GetPerBuildTarget();
@@ -168,6 +169,21 @@ namespace SpellSimulator.EditorTools.Quest
             PlayerSettings.Android.keyaliasName = values["alias"];
             PlayerSettings.Android.keyaliasPass = values["password"];
             return $"firma: propia ({values["alias"]}) versionCode={PlayerSettings.Android.bundleVersionCode}";
+        }
+
+        /// <summary>
+        /// Recorte de codigo (KI-166), opcional con -questTamanoMinimo porque el stripping puede romper reflexion (Netcode,
+        /// Services) recien al ejecutar: probar en el visor antes de hacerlo el valor por defecto. Sin el argumento se
+        /// vuelve a los valores de Unity, para que una prueba no quede pegada en la build que se publica.
+        /// </summary>
+        private static string ConfigureCodeSize(NamedBuildTarget android)
+        {
+            bool small = System.Environment.GetCommandLineArgs().Contains("-questTamanoMinimo");
+            PlayerSettings.SetManagedStrippingLevel(android, small ? ManagedStrippingLevel.Medium : ManagedStrippingLevel.Minimal);
+            PlayerSettings.SetIl2CppCodeGeneration(android, small ? Il2CppCodeGeneration.OptimizeSize : Il2CppCodeGeneration.OptimizeSpeed);
+            string summary = small ? "codigo: stripping Medium, IL2CPP en tamano (PROBAR EN EL VISOR)" : "codigo: valores por defecto";
+            Debug.Log("[QuestBuild] " + summary);
+            return summary;
         }
 
         private static XRGeneralSettingsPerBuildTarget GetPerBuildTarget()
