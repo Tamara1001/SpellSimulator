@@ -5,6 +5,14 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-07 — Rendimiento y legibilidad en Quest (PC1)
+
+- Prueba en Quest 3: 48-65 FPS de 72 con la GPU al 97 %; se veía pixelado, con contornos gruesos y zonas quemadas.
+- Solo en VR (`GraphicsQuality.Get(nivel, true)`): MSAA 4x y render scale 1,0 (antes 2x y 0,85), sin contorno de pantalla, sin HDR ni post-proceso (se va el bloom y la corrección de color), tinta de las mallas a la mitad, sombras 20 m con 1 cascada.
+- Foveated rendering activado (feature de OpenXR en Android, API Legacy, nivel 0,7). PC no cambia.
+- Medido en Quest 3: de 58 a 70 FPS de promedio (7 % → 88 % del tiempo a 70 o más), GPU de 95 % a 75 %. La segunda prueba fue más corta (2,5 min contra 6,5). APK instalado por USB; **sin publicar en la Store**.
+- Bugs de la misma prueba: KI-167 a KI-175 ([traspaso PC2](handoff_pc2/PRUEBA_QUEST_2026-12-07.md)).
+
 ## 2026-12-07 — Cierre (PC2): escalera de caracol e interior de la torre
 
 - Spec [torre y entorno §2 y §3](Arte/spec_torre_entorno.md): escalera con escalones, baranda y ménsulas; piso de tablones, techos con vigas y marcos de ventana. La rampa anterior queda como colisionador (`TowerRamp_N_Collider`), así que se sube igual. Pilares de 0,127 m de lado (no 0,18). Captura: `Capturas/cierre_torre.png`. Falta probar en Play la subida, sobre todo después de romper un escalón.

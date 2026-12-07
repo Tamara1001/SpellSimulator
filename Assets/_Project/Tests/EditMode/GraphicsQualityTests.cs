@@ -42,6 +42,20 @@ namespace SpellSimulator.Tests
         }
 
         [Test]
+        public void Presets_VrSinPasesDePantallaCompletaEnNingunNivel()
+        {
+            foreach (GraphicsQualityLevel level in System.Enum.GetValues(typeof(GraphicsQualityLevel)))
+            {
+                var vr = GraphicsQuality.Get(level, true);
+                Assert.IsFalse(vr.Outline);
+                Assert.IsFalse(vr.Hdr);
+                Assert.IsFalse(vr.PostProcess);
+                Assert.AreEqual(4, vr.MsaaSamples);
+                Assert.AreEqual(1, vr.ShadowCascades);
+            }
+        }
+
+        [Test]
         public void Sanitize_ValorInvalidoUsaElFallback()
         {
             Assert.AreEqual(GraphicsQualityLevel.High, GraphicsQuality.Sanitize(-1, GraphicsQualityLevel.High));
