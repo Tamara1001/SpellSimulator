@@ -1,5 +1,22 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
+--- !u!114 &-290505456414859045
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c54f40d839cf07b43b35c1dc970cec41, type: 3}
+  m_Name: Adaptive Bloom
+  m_EditorClassIdentifier: SpellSimulator.Runtime::SpellSimulator.Rendering.AdaptiveBloomRendererFeature
+  m_Active: 1
+  shader: {fileID: 4800000, guid: 1f2e38d897b3ab04782ddc7a55caf471, type: 3}
+  settings: {fileID: 11400000, guid: 5630aa25b7aa91b458448d51b798a66f, type: 2}
+  darkBoundary: 0.12
+  brightBoundary: 0.32
 --- !u!114 &11400000
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -28,7 +45,8 @@ MonoBehaviour:
   - {fileID: 7833122117494664109}
   - {fileID: 3407836991547642966}
   - {fileID: 9075990794519204017}
-  m_RendererFeatureMap: ad6b866f10d7b46c5614a235b0114b2fb150087c8a65f47d
+  - {fileID: -290505456414859045}
+  m_RendererFeatureMap: ad6b866f10d7b46c5614a235b0114b2fb150087c8a65f47ddb601499d3eaf7fb
   m_UseNativeRenderPass: 1
   xrSystemData: {fileID: 0}
   postProcessData: {fileID: 11400000, guid: 41439944d30ece34e96484bdb6645b55, type: 2}

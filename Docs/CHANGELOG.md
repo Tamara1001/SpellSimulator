@@ -97,6 +97,27 @@ Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qu
 - `VrArmsRig` (PC): ahora el centro del puño cerrado va al punto de agarre y, si el brazo no llega, los hombros se adelantan (`PcArmsMath.ReachShift`, tope 0,22 m). Queda a 1–2 cm. Se quitó `PcHandBack`.
 - Créditos del menú: «Modelo de brazos: mrgyarmati (CC BY 4.0)».
 - Tests: `PcArmsMathTests.ReachShift_AdelantaSoloLoQueFalta`; smoke «PC: la mano sostiene el lapiz» (`VrArmsRig.PcGripError` < 3 cm). EditMode 867/867, smoke PASS. Captura: `Logs/pc/arms-lapiz-arreglo.png`.
+## 2026-12-06 — Calibración del bloom y la exposición en PC
+
+- El perfil de bloom adaptativo usa umbrales de 0,2, 0,5 y 2 para oscuridad, luz media y luz clara. El corte oscuro queda en 0,19 y el margen entre zonas en 0,10.
+- El Volume de Pradera usa un valor final de 0,3 en Post Exposure.
+
+## 2026-12-06 — Panel del bloom adaptativo de PC
+
+- **SpellSimulator → Visuales PC → Bloom adaptativo** permite editar y guardar los umbrales, la medición de luz y las transiciones.
+- En Play muestra la luminancia, los niveles medido y objetivo, el umbral aplicado y el tiempo restante de transición.
+
+## 2026-12-06 — Medición y transición del bloom en PC
+
+- La medición da peso a las luces de la imagen HDR y agrega muestras cerca del centro para detectar fuentes pequeñas, como el sol.
+- La respuesta conserva brevemente el nivel de luz alto al apartar la vista. El umbral cambia en 0,5 a 5 segundos y alcanza la duración máxima tras 5 segundos en el nivel anterior.
+
+## 2026-12-06 — Bloom adaptativo en PC
+
+- El umbral del bloom sigue la luz de la imagen. Vale 0,25 en penumbra, 0,5 en interiores con luz media y 1 en zonas claras.
+- La transición suave dura de 0,5 a 3 segundos según el tiempo en el nivel anterior y alcanza el máximo tras 15 segundos.
+- En Play, **Visuales PC → Base (Git)** permite comparar contra el perfil original. El ajuste dinámico se aplica en **Propuesta PC**.
+
 ## 2026-12-06 — Main integrado en la rama de PC
 
 - La rama de PC incorpora el arte y los sistemas de `main` hasta `e95fcc7`. En el Volume de Pradera se mantienen los ajustes de PC y se incorpora `ShadowsMidtonesHighlights` con los valores de `main`.

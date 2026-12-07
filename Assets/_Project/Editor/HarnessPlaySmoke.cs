@@ -4,6 +4,10 @@ using System.IO;
 using System.Text;
 using UnityEditor;
 using UnityEngine;
+using UnityEngine.Experimental.Rendering;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
+using SpellSimulator.Rendering;
 using SpellSimulator.Canvas;
 using SpellSimulator.Lab;
 using SpellSimulator.Learning;
@@ -146,7 +150,8 @@ namespace SpellSimulator.EditorTools
 
             Vector3 original = camera.transform.position;
             Vector3 center = lake.Bounds.center;
-            var volume = Find("PostProcess")?.GetComponent<UnityEngine.Rendering.Volume>();
+            var volume = Find("PostProcess")?.GetComponent<Volume>();
+            CheckAdaptiveBloom(camera, volume);
             var originalProfile = volume != null && volume.HasInstantiatedProfile() ? volume.profile : volume?.sharedProfile;
             try
             {
@@ -169,6 +174,33 @@ namespace SpellSimulator.EditorTools
                 camera.transform.position = original;
                 PcVisualComparison.SetProposal(true);
             }
+        }
+
+        private static void CheckAdaptiveBloom(Camera camera, Volume sceneVolume)
+        {
+            const GraphicsFormat format = GraphicsFormat.R32_SFloat;
+            if (!SystemInfo.supportsAsyncGPUReadback
+                || !SystemInfo.IsFormatSupported(format, GraphicsFormatUsage.Render)
+                || !SystemInfo.IsFormatSupported(format, GraphicsFormatUsage.ReadPixels)) return;
+
+            if (!camera.TryGetComponent<AdaptiveBloom>(out var adaptation))
+            {
+                camera.Render();
+                adaptation = camera.GetComponent<AdaptiveBloom>();
+            }
+
+            var overlay = adaptation != null ? adaptation.GetComponentInChildren<Volume>() : null;
+            var profile = overlay != null ? overlay.sharedProfile : null;
+            bool thresholdOnly = false;
+            if (profile != null && profile.components.Count == 1 && profile.TryGet<Bloom>(out var bloom))
+            {
+                thresholdOnly = bloom.threshold.overrideState;
+                foreach (var parameter in bloom.parameters)
+                    if (parameter != bloom.threshold && parameter.overrideState) thresholdOnly = false;
+            }
+
+            Check(thresholdOnly && sceneVolume != null && profile != sceneVolume.sharedProfile,
+                "bloom adaptativo: el renderer de PC solo modifica el umbral en un Volume temporal");
         }
 
         private static GameObject Find(string name) => GameObject.Find(name);

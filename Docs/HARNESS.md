@@ -129,7 +129,9 @@ Juega los ejercicios de los carteles como lo haría una persona. Catálogo (data
 
 ## Comparar visuales de PC
 
-En Play, usar `SpellSimulator > Visuales PC > Base (Git)` o `Propuesta PC`. Pausar en la Game View ayuda a mantener la misma cámara, iluminación y partículas al capturar. La base usa la copia del perfil original de Git y su paso de oclusión. La propuesta usa el Volume que está asignado en Pradera y aplica oclusión a resolución completa después de los opacos con cuatro muestras y alcance de 30 m. Cuando la cámara se sumerge, el tinte se aplica por profundidad a la geometría debajo de la línea del agua. Al salir de Play se restaura la configuración del renderer.
+En Play, usar `SpellSimulator > Visuales PC > Base (Git)` o `Propuesta PC`. Pausar en la Game View ayuda a mantener la misma cámara, iluminación y partículas al capturar. La base usa la copia del perfil original de Git y su paso de oclusión. La propuesta usa el Volume que está asignado en Pradera y aplica oclusión a resolución completa después de los opacos con cuatro muestras y alcance de 30 m. Cuando la cámara se sumerge, el tinte se aplica por profundidad a la geometría debajo de la línea del agua. En la propuesta, el bloom adapta su umbral a la luz de la imagen. Al salir de Play se restaura la configuración del renderer.
+
+Para calibrarlo, abrí `SpellSimulator > Visuales PC > Bloom adaptativo` y jugá con **Propuesta PC**. La ventana muestra en vivo el nivel de luz medido, el umbral objetivo y el aplicado. Permite modificar los tres umbrales, los cortes y pesos de la medición, las duraciones y la memoria de luz intensa. Los tiempos se toman al iniciar cada transición. Ambas duraciones en 0 permiten verificar un cambio inmediato. **Guardar ajustes** escribe `Data/PcAdaptiveBloom.asset`, que también se puede abrir en el Inspector.
 
 ## Captura visual
 `SpellSimulator.EditorTools.HarnessCapture.Capture(ruta, posición, objetivo)` renderiza a PNG con una cámara temporal (la

@@ -4,7 +4,7 @@ using SpellSimulator.Reactions;
 
 namespace SpellSimulator.Rendering
 {
-    /// <summary>Determina el volumen de agua de la cámara de juego para el render de PC.</summary>
+    /// <summary>Controla la propuesta visual de PC y ubica el volumen de agua de la cámara.</summary>
     public static class PcVisuals
     {
         private static bool proposal = true;
@@ -12,13 +12,25 @@ namespace SpellSimulator.Rendering
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void Reset() => proposal = true;
 
-        public static void SetProposal(bool enabled) => proposal = enabled;
+        public static void SetProposal(bool enabled)
+        {
+            if (proposal == enabled) return;
+            proposal = enabled;
+
+            // La comparativa también cambia el Volume al pausar el juego para capturar.
+            Camera camera = Camera.main;
+            if (camera != null && camera.TryGetComponent<AdaptiveBloom>(out var bloom))
+                bloom.RefreshVolume();
+        }
+
+        internal static bool ProposalEnabled => proposal && Application.isPlaying && !PlatformDetector.IsVR;
+        internal static bool UsesProposal(Camera camera) => ProposalEnabled && camera != null
+            && camera.cameraType == CameraType.Game && camera == Camera.main;
 
         public static bool TryGetWaterBounds(Camera camera, out Bounds waterBounds)
         {
             waterBounds = default;
-            if (!proposal || !Application.isPlaying || PlatformDetector.IsVR
-                || camera == null || camera.cameraType != CameraType.Game || camera != Camera.main)
+            if (!UsesProposal(camera))
                 return false;
 
             Vector3 view = camera.transform.position;
