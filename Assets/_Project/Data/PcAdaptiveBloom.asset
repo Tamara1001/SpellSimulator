@@ -13,12 +13,12 @@ MonoBehaviour:
   m_Name: PcAdaptiveBloom
   m_EditorClassIdentifier: SpellSimulator.Runtime::SpellSimulator.Rendering.AdaptiveBloomSettings
   adaptationEnabled: 1
-  darkThreshold: 0.25
+  darkThreshold: 0.2
   indoorThreshold: 0.5
-  brightThreshold: 1
-  darkBoundary: 0.12
+  brightThreshold: 2
+  darkBoundary: 0.19
   brightBoundary: 0.32
-  hysteresis: 0.05
+  hysteresis: 0.1
   highlightWeight: 0.25
   centerWeight: 0.5
   minDuration: 0.5

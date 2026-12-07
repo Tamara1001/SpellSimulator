@@ -5,6 +5,11 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-06 — Calibración del bloom y la exposición en PC
+
+- El perfil de bloom adaptativo usa umbrales de 0,2, 0,5 y 2 para oscuridad, luz media y luz clara. El corte oscuro queda en 0,19 y el margen entre zonas en 0,10.
+- El Volume de Pradera usa un valor final de 0,3 en Post Exposure.
+
 ## 2026-12-06 — Panel del bloom adaptativo de PC
 
 - **SpellSimulator → Visuales PC → Bloom adaptativo** permite editar y guardar los umbrales, la medición de luz y las transiciones.
