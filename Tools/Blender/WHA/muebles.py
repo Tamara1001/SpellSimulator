@@ -87,6 +87,14 @@ pal("twine", "WHA_ClothTwine", "C8B48A", D_CLOTH, "cloth", 0.25)
 pal("wicker", "WHA_ClothWicker", "C49A5C", D_CLOTH, "cloth", 0.12)
 pal("leather", "WHA_ClothLeather", "6B3E2A", D_CLOTH, "cloth", 0.25)
 pal("wicker_dark", "WHA_ClothWickerDark", "8E6A3E", D_CLOTH, "cloth", 0.12)
+pal("shop_sage", "WHA_ClothSalviaShop", "758F6E", D_CLOTH, "cloth", 0.25)
+pal("shop_terra", "WHA_ClothTerra", "BD7352", D_CLOTH, "cloth", 0.25)
+pal("shop_navy", "WHA_ClothNavy", "47618C", D_CLOTH, "cloth", 0.25)
+pal("shop_ochre", "WHA_ClothOcreShop", "CC9E4D", D_CLOTH, "cloth", 0.25)
+pal("shop_slate", "WHA_ClothSlate", "738099", D_CLOTH, "cloth", 0.25)
+pal("shop_cream", "WHA_ClothCreamShop", "F2E8CC", D_CLOTH, "cloth", 0.25)
+pal("stall_red", "WHA_ClothRojo", "BF3329", D_CLOTH, "cloth", 0.25)
+pal("board", "WHA_PaintPizarra", "29423A", D_NONE, None)
 pal("glass", "WHA_Glass", "9EDBF2", D_NONE, None)
 pal("ink", "WHA_Ink", "1E2433", D_NONE, None)
 pal("ink_paint", "WHA_PaintInk", "2A1F33", D_NONE, None)     # fondo del medallón del botón (el violeta oscuro del ícono de hoy)
@@ -2041,8 +2049,300 @@ def familia_cajas():
     for o in exs:
         bpy.data.objects.remove(o, do_unlink=True)
 
+# ================================================================ 5. TIENDAS Y PUESTOS (#8)
+# MapRestocker.Frame (pivot = el del puesto, en el piso; frente -z): mostrador (ancho = el del puesto - 0,2, o el pedido) de 0,9 con
+# tapa a 0,93, pared de atrás 2,4 a z 0,5, pizarra 1,6 x 0,5 a 1,72 (los textos van a z 0,42), postes de 0,1 (adelante 2,4 a z -0,62,
+# atrás 2,7 a z 0,5), toldo a 2,56 inclinado -14° de (ancho + 0,3) x 1,32 con flecos, cartel colgante 1,5 x 0,3 a 1,94 z -0,8.
+# El farol (linterna de Coco), los textos y la mercadería siguen en el código. Lo nuevo: la pared es un mueble de boticario
+# (paneles con moldura, fila de cajoncitos arriba, cornisa con copete); el toldo es tela con caída y festón.
+SHOPS = [  # (nombre, ancho, mostrador, clave de tela, color de hoy, título)
+    ("Plumas", 2.8, -1, "shop_sage", (0.46, 0.58, 0.43), "PLUMAS Y PINCELES"),
+    ("Lienzos", 6.5, 3.9, "shop_terra", (0.74, 0.45, 0.32), "LIENZOS Y LIBRETAS"),
+    ("Tintas", 2.8, -1, "shop_navy", (0.28, 0.38, 0.55), "TINTAS"),
+    ("Sellos", 6.4, 2.8, "shop_ochre", (0.8, 0.62, 0.3), "SELLOS"),
+    ("Runas", 2.8, -1, "shop_slate", (0.45, 0.5, 0.6), "RUNAS"),
+]
+SHOP_OLD = {"wood": (0.46, 0.31, 0.19), "dark": (0.30, 0.20, 0.12), "plank": (0.58, 0.42, 0.26), "metal": (0.62, 0.62, 0.66),
+            "board": (0.16, 0.26, 0.22), "cream": (0.95, 0.91, 0.80)}
 
-FAMILY_FUN = {"atriles": familia_atriles, "mesas": familia_mesas, "estantes": familia_estantes, "cajas": familia_cajas}
+
+def awning(m, name, back, front, width, stripes, keyA, keyB, sag=0.06, valance=0.16):
+    """Toldo de tela: franjas que cuelgan un poco entre el borde de atrás y el de adelante, con festón en el borde delantero."""
+    p = m.piece(name, tint=1.0)
+    back, front = Vector(back), Vector(front)
+    d = front - back
+    L = d.length
+    ez_dir = d.normalized()                       # a lo largo del toldo (hacia el frente)
+    ex = UV3(1, 0, 0)
+    ey = ez_dir.cross(ex).normalized()            # «arriba» del paño
+    if ey.y < 0:
+        ey = -ey
+    sw = width / stripes
+    n = 6
+    for k in range(stripes):
+        key = keyA if k % 2 == 0 else keyB
+        x = -width / 2 + sw * (k + 0.5)
+        prof = []
+        for i in range(n + 1):
+            u = i / n
+            prof.append((u * L - L / 2, -sag * 4 * u * (1 - u)))
+        prof = prof + [(z, y - 0.025) for z, y in reversed(prof)]
+        p.prism(back + d / 2 + UV3(x, 0, 0), ez_dir, ey, ex, prof, sw - 0.002, key)
+        # festón: medio óvalo colgando del borde delantero
+        fl = []
+        for i in range(7):
+            a = math.pi * i / 6
+            fl.append((-sw / 2 * math.cos(a), -valance * math.sin(a) * (0.75 if k % 2 else 1.0)))
+        fl = [(-sw / 2, 0.0)] + fl[1:-1] + [(sw / 2, 0.0)]
+        fl = list(reversed(fl))
+        p.prism(front + UV3(x, -0.01, 0), UV3(1, 0, 0), UV3(0, 1, 0), UV3(0, 0, 1), fl, 0.012, key)
+    return p
+
+
+def shop_model(kind, width, counter_w, cloth, title):
+    if counter_w < 0:
+        counter_w = width - 0.2
+    name = f"SM_Tienda_{kind}"
+    m = Model(name, "tiendas")
+    m.label, m.zone = f"Puesto «{title.title()}» ({width:.1f} m)", f"MapRestocker.Frame ({kind})"
+    rnd = random.Random(zlib.crc32(name.encode()) & 0xffff)
+    cw = counter_w
+    # ---- mostrador
+    p = m.piece("P_Mostrador")
+    p.box(UV3(0, 0.45, -0.25), (cw - 0.04, 0.84, 0.4), "wood", bevel=0)                         # cuerpo (detrás de los tablones)
+    p.box(UV3(0, 0.04, -0.3), (cw + 0.04, 0.08, 0.54), "wood_dark", bevel=0.005)                # zócalo
+    p.box(UV3(0, 0.86, -0.3), (cw, 0.06, 0.52), "wood_dark", bevel=0.004)                       # moldura bajo la tapa
+    slats = max(1, round(cw / 0.43))
+    sw = cw / slats
+    for i in range(slats):                                                                      # tablones del frente (como hoy)
+        p.box(UV3(-cw / 2 + sw * (i + 0.5), 0.45, -0.555), (sw - 0.02, 0.76, 0.015), "wood_light" if i % 2 == 0 else "wood", bevel=0)
+    p = m.piece("P_TapaMostrador", tint=rnd.uniform(0.95, 1.05))
+    p.box(UV3(0, 0.915, -0.3), (cw + 0.12, 0.03, 0.62), "wood_light", bevel=0.006)
+    fracture_slab(m, "F_TapaMostrador", UV3(0, 0.915, -0.3), (UV3(1, 0, 0), UV3(0, 1, 0), UV3(0, 0, 1)), (cw + 0.12, 0.03, 0.62),
+                  max(2, min(5, int(cw / 0.8))), "wood_light", rnd)
+    # ---- pared de atrás = mueble de boticario
+    p = m.piece("P_Pared")
+    p.box(UV3(0, 1.2, 0.5), (width, 2.4, 0.08), "wood_light", bevel=0)
+    nb = max(2, round(width / 0.7))
+    bw = width / nb
+    for i in range(nb + 1):                                                                     # montantes entre paneles
+        x = -width / 2 + bw * i
+        p.box(UV3(max(-width / 2 + 0.03, min(width / 2 - 0.03, x)), 1.2, 0.448), (0.06, 2.4, 0.024), "wood", bevel=0)
+    for y in (0.7, 2.05):                                                                       # listones (como hoy, más anchos)
+        p.box(UV3(0, y, 0.445), (width, 0.07, 0.03), "wood_dark", bevel=0.004)
+    p.box(UV3(0, 0.06, 0.44), (width, 0.12, 0.04), "wood_dark", bevel=0)                         # zócalo
+    p = m.piece("P_Cajoncitos")                                                                 # fila de cajoncitos (2,08-2,36)
+    nd = max(4, round(width / 0.32))
+    dw = width / nd
+    p.box(UV3(0, 2.22, 0.41), (width, 0.3, 0.1), "wood_dark", bevel=0)
+    for i in range(nd):
+        x = -width / 2 + dw * (i + 0.5)
+        p.box(UV3(x, 2.22, 0.357), (dw - 0.03, 0.22, 0.012), "wood" if i % 2 else "wood_light", bevel=0)
+        p.box(UV3(x, 2.22, 0.347), (0.035, 0.018, 0.012), "brass", bevel=0)
+    p = m.piece("P_Cornisa")
+    p.box(UV3(0, 2.385, 0.43), (width + 0.06, 0.03, 0.18), "wood", bevel=0.004)
+    p.box(UV3(0, 2.415, 0.44), (width + 0.1, 0.03, 0.2), "wood_dark", bevel=0.004)
+    crest = [(-0.5, 0.0), (-0.42, 0.06), (-0.2, 0.1), (0.0, 0.16), (0.2, 0.1), (0.42, 0.06), (0.5, 0.0)]
+    p.prism(UV3(0, 2.43, 0.47), UV3(1, 0, 0), UV3(0, 1, 0), UV3(0, 0, 1), list(reversed(crest)), 0.04, "wood_dark", bevel=0.004)
+    p = m.sub("P_Cornisa", "ACC_Copete")                                                      # medallón del color del puesto
+    p.cyl(UV3(0, 2.5, 0.445), UV3(0, 2.5, 0.438), 0.05, cloth, seg=10)
+    p.cyl(UV3(0, 2.5, 0.449), UV3(0, 2.5, 0.444), 0.058, "brass", seg=10)
+    # ---- pizarra (los textos van a z 0,42, como hoy)
+    p = m.piece("P_Pizarra", tint=1.0)
+    p.box(UV3(0, 1.72, 0.44), (1.6, 0.5, 0.03), "board", bevel=0)
+    for (c, sz) in ((UV3(0, 2.0, 0.437), (1.72, 0.06, 0.04)), (UV3(0, 1.44, 0.437), (1.72, 0.06, 0.04)),
+                    (UV3(-0.83, 1.72, 0.437), (0.06, 0.62, 0.04)), (UV3(0.83, 1.72, 0.437), (0.06, 0.62, 0.04))):
+        p.box(c, sz, "wood_dark", bevel=0.004)
+    p.box(UV3(0, 1.405, 0.42), (0.9, 0.025, 0.06), "wood", bevel=0)                             # repisita de la tiza
+    # ---- postes y travesaños del toldo
+    xs = [-(width / 2 - 0.02), width / 2 - 0.02]
+    for x, side in zip(xs, ("L", "R")):
+        p = m.piece(f"P_Poste{side}")
+        p.cyl(UV3(x, 0, -0.62), UV3(x, 2.4, -0.62), 0.05, "wood_dark", seg=8)
+        p.cyl(UV3(x, 0, 0.5), UV3(x, 2.7, 0.5), 0.05, "wood_dark", seg=8)
+        p.box(UV3(x, 0.03, -0.62), (0.13, 0.06, 0.13), "wood", bevel=0)
+        p.cyl(UV3(x, 2.4, -0.62), UV3(x, 2.46, -0.62), 0.04, "brass", 0.012, seg=6)
+        m.col(f"COL_PosteFrente{side}", UV3(x, 1.2, -0.62), (0.1, 2.4, 0.1))
+        m.col(f"COL_PosteAtras{side}", UV3(x, 1.35, 0.5), (0.1, 2.7, 0.1))
+    if cw < width - 0.5:
+        for x, side in ((-(cw / 2 + 0.06), "L"), (cw / 2 + 0.06, "R")):
+            p = m.piece(f"P_PosteBahia{side}")
+            p.cyl(UV3(x, 0, -0.62), UV3(x, 2.4, -0.62), 0.05, "wood_dark", seg=8)
+            m.col(f"COL_PosteBahia{side}", UV3(x, 1.2, -0.62), (0.1, 2.4, 0.1))
+    p = m.piece("P_Travesanos")
+    p.box(UV3(0, 2.38, -0.62), (width, 0.06, 0.06), "wood", bevel=0.004)
+    p.box(UV3(0, 2.63, 0.5), (width, 0.06, 0.06), "wood", bevel=0.004)
+    # ---- toldo: el mismo plano de hoy (2,56 a z -0,06, -14°, 1,32 de fondo), con caída
+    a = math.radians(14)
+    c = UV3(0, 2.56, -0.06)
+    dirz = UV3(0, math.sin(a), -math.cos(a))       # hacia el frente y abajo... (-14° alrededor de x: el frente queda más bajo)
+    dirz = UV3(0, -math.sin(a), -math.cos(a))
+    back = c - dirz * 0.66 + UV3(0, 0.02, 0)
+    front = c + dirz * 0.66 + UV3(0, 0.02, 0)
+    stripes = max(8, round((width + 0.3) / 0.4) // 2 * 2)
+    awning(m, "P_Toldo", back, front, width + 0.3, stripes, cloth, "shop_cream")
+    # ---- cartel colgante (el texto sigue en el código, a z -0,83)
+    p = m.piece("P_Cartel", tint=1.0)
+    p.box(UV3(0, 1.94, -0.8), (1.5, 0.3, 0.04), "wood_dark", bevel=0.006)
+    p.box(UV3(0, 1.94, -0.8), (1.54, 0.34, 0.03), "brass", bevel=0)
+    for x in (-0.62, 0.62):
+        p.cyl(UV3(x, 2.09, -0.8), UV3(x, 2.36, -0.8), 0.008, "iron", seg=4)
+    # ---- colliders: los mismos de hoy
+    m.col("COL_Mostrador", UV3(0, 0.45, -0.3), (cw, 0.9, 0.5))
+    m.col("COL_TapaMostrador", UV3(0, 0.915, -0.3), (cw + 0.12, 0.03, 0.62))
+    m.col("COL_Pared", UV3(0, 1.2, 0.5), (width, 2.4, 0.08))
+    m.slot("SLOT_Farol", UV3(width / 2 - 0.4, 1.98, -0.55), UV3(0, 0, -1))
+    m.slot("SLOT_Texto", UV3(0, 1.72, 0.42), UV3(0, 0, -1))
+    m.slot("SLOT_TextoCartel", UV3(0, 1.94, -0.83), UV3(0, 0, -1))
+    m.notes.append(f"mostrador {cw:.2f} x 0,9 (tapa a 0,93) a z -0,3; pared 2,4 a z 0,5; cajoncitos de 2,08 a 2,36 (sobre la mercadería, "
+                   "que llega a 1,45); postes: hoy CapsuleCollider de primitiva (r 0,05), acá COL_ caja de 0,1; farol y textos en SLOT_")
+    return m
+
+
+def shop_before(width, counter_w, cloth_rgb, name):
+    if counter_w < 0:
+        counter_w = width - 0.2
+    cw = counter_w
+    bb = Before(name)
+    o = SHOP_OLD
+    bb.box(UV3(0, 0.45, -0.3), (cw, 0.9, 0.5), o["wood"])
+    bb.box(UV3(0, 0.915, -0.3), (cw + 0.12, 0.03, 0.62), o["dark"])
+    slats = max(1, round(cw / 0.43)); sw = cw / slats
+    for i in range(slats):
+        bb.box(UV3(-cw / 2 + sw * (i + 0.5), 0.45, -0.555), (sw - 0.02, 0.84, 0.015), o["plank"] if i % 2 == 0 else o["wood"])
+    bb.box(UV3(0, 1.2, 0.5), (width, 2.4, 0.08), o["plank"])
+    for y in (0.7, 2.05):
+        bb.box(UV3(0, y, 0.455), (width, 0.06, 0.02), o["dark"])
+    bb.box(UV3(0, 1.72, 0.44), (1.6, 0.5, 0.03), o["board"])
+    bb.box(UV3(0, 1.72, 0.46), (1.7, 0.6, 0.02), o["dark"])
+    for x in (-(width / 2 - 0.02), width / 2 - 0.02):
+        bb.cyl(UV3(x, 0, -0.62), UV3(x, 2.4, -0.62), 0.05, o["dark"], seg=12)
+        bb.cyl(UV3(x, 0, 0.5), UV3(x, 2.7, 0.5), 0.05, o["dark"], seg=12)
+    if cw < width - 0.5:
+        for x in (-(cw / 2 + 0.06), cw / 2 + 0.06):
+            bb.cyl(UV3(x, 0, -0.62), UV3(x, 2.4, -0.62), 0.05, o["dark"], seg=12)
+    a = math.radians(-14)
+    axes = (UV3(1, 0, 0), UV3(0, math.cos(a), -math.sin(a)), UV3(0, math.sin(a), math.cos(a)))
+    stripes = max(8, round((width + 0.3) / 0.4) // 2 * 2); stw = (width + 0.3) / stripes
+    for i in range(stripes):
+        col = cloth_rgb if i % 2 == 0 else o["cream"]
+        x = -(width + 0.3) / 2 + stw * (i + 0.5)
+        bb.box(UV3(0, 2.56, -0.06) + UV3(x, 0, 0), (stw, 0.04, 1.32), col, axes)
+        r = math.radians(45)
+        bb.box(UV3(x, 2.3, -0.7), (stw * 0.62, stw * 0.62, 0.02), col, (UV3(math.cos(r), math.sin(r), 0), UV3(-math.sin(r), math.cos(r), 0), UV3(0, 0, 1)))
+    bb.box(UV3(0, 1.94, -0.8), (1.5, 0.3, 0.04), o["dark"])
+    for x in (-0.62, 0.62):
+        bb.cyl(UV3(x, 1.9, -0.8), UV3(x, 2.34, -0.8), 0.006, o["metal"], seg=6)
+    return bb
+
+
+def stall_model():
+    """MapStructures.SupplyStall: postes (z -0,65 alto 2,7; z 0,85 alto 2,25; x ±1,35), toldo rayado de la viga de atrás (2,75, z -0,8)
+    a la de adelante (2,3, z 1,05) con banderines; frente +z. El mostrador es SM_Mesa_240x80 y los baúles SM_Baul_Chico."""
+    m = Model("SM_Puesto_Suministros", "tiendas")
+    m.label, m.zone = "Puesto de suministros", "MapStructures.SupplyStall (pradera)"
+    for sx, side in ((-1, "L"), (1, "R")):
+        p = m.piece(f"P_Poste{side}")
+        for z, h in ((-0.65, 2.7), (0.85, 2.25)):
+            p.box(UV3(sx * 1.35, (h - 0.3) / 2, z), (0.1, h + 0.3, 0.1), "wood_dark", bevel=0.006)
+            p.cyl(UV3(sx * 1.35, h, z), UV3(sx * 1.35, h + 0.06, z), 0.045, "wood", 0.015, seg=6)
+        p.box(UV3(sx * 1.35, 0.5, 0.1), (0.05, 0.06, 1.5), "wood", bevel=0)              # larguero bajo
+        m.col(f"COL_Poste{side}_Atras", UV3(sx * 1.35, 1.2, -0.65), (0.1, 3.0, 0.1))
+        m.col(f"COL_Poste{side}_Frente", UV3(sx * 1.35, 0.975, 0.85), (0.1, 2.55, 0.1))
+    p = m.piece("P_Vigas")
+    p.box(UV3(0, 2.66, -0.65), (2.8, 0.07, 0.07), "wood", bevel=0.004)
+    p.box(UV3(0, 2.2, 0.85), (2.8, 0.07, 0.07), "wood", bevel=0.004)
+    awning(m, "P_Toldo", UV3(0, 2.77, -0.8), UV3(0, 2.32, 1.05), 3.0, 6, "stall_red", "shop_cream", sag=0.08, valance=0.2)
+    m.notes.append("pivot = el de la estructura a la altura del piso (min); los postes bajan 0,3 bajo el piso (hoy llegan al terreno: "
+                   "en PC1 se puede escalar Y si el terreno baja más); las cajas del costado: SM_Caja_Unidad escalada (0,5 y 0,4)")
+    return m
+
+
+def stall_before():
+    bb = Before("Antes_Puesto")
+    from_ = MV_B
+    for sx in (-1, 1):
+        for z, h in ((-0.65, 2.7), (0.85, 2.25)):
+            bb.box(UV3(sx * 1.35, (h - 0.3) / 2, z), (0.1, h + 0.3, 0.1), from_)
+    back, front = UV3(0, 2.75, -0.8), UV3(0, 2.3, 1.05)
+    d = front - back
+    az = d.normalized(); ax = UV3(1, 0, 0); ay = az.cross(ax)
+    if ay.y < 0:
+        ay = -ay
+    for k in range(6):
+        x = -1.25 + 0.5 * k
+        col = (0.75, 0.2, 0.16) if k % 2 == 0 else (0.95, 0.9, 0.78)
+        bb.box((back + front) / 2 + UV3(x, 0, 0), (0.5, 0.04, d.length), col, (ax, ay, az))
+        key = bb.key(col)
+        bb.p.poly([UV3(x - 0.25, front.y - 0.02, front.z), UV3(x, front.y - 0.25, front.z), UV3(x + 0.25, front.y - 0.02, front.z)],
+                  [(0, 1, 2)], key)
+    return bb
+
+
+def familia_tiendas():
+    models = []
+    def add(m):
+        m = build(m)
+        m.verif = verify(m, export(m))
+        set_aside(m)
+        models.append(m)
+        return m
+    shops = [add(shop_model(k, w, c, cl, t)) for k, w, c, cl, _, t in SHOPS]
+    stall = add(stall_model())
+    report(models, "tiendas")
+    if not DO_RENDER:
+        return
+    render_setup()
+    for m in models:
+        to_render_materials(m.body + m.inks + m.fobjs + getattr(m, "sub_objs", []))
+        place(m.root, 80, 0, 0)
+    wall = [o for o in bpy.data.objects if o.name.startswith("R_Wall")]
+    # antes / ahora del puesto de plumas (2,8) y de lienzos (6,5)
+    ob = [shop_before(2.8, -1, SHOPS[0][4], "Antes_TiendaPlumas").done(), shop_before(6.5, 3.9, SHOPS[1][4], "Antes_TiendaLienzos").done(),
+          stall_before().done()]
+    for r, objs in ob:
+        to_render_materials(objs)
+        r.location = (0, 80, 0)
+    for o in wall:
+        o.hide_render = True
+    (r0, o0), (r1, o1), (r2, o2) = ob
+    place(r0, 1.7, 0, 180); place(shops[0].root, -1.7, 0, 180)
+    labs = [label("antes", UV3(1.7, 0.02, 1.4)), label("ahora", UV3(-1.7, 0.02, 1.4))]
+    shot("tiendas_antes_despues", UV3(0, 2.2, 7.4), UV3(0, 1.3, 0), 30, o0 + visible_of(shops[0]) + labs)
+    for t in labs:
+        t.hide_render = True
+    r0.location = (0, 80, 0); place(shops[0].root, 80, 0, 0)
+    place(r1, 0, -0.2, 180); place(shops[1].root, 0, -0.2 + 3.2, 180)
+    shot("tiendas_lienzos", UV3(-2.2, 3.6, 9.5), UV3(0, 1.0, 1.4), 30, visible_of(shops[1]))
+    r1.location = (0, 80, 0); place(shops[1].root, 80, 0, 0)
+    # detalle: pared de boticario, pizarra y toldo
+    place(shops[2].root, 0, 0, 180)
+    shot("tiendas_detalle", UV3(1.1, 1.6, 2.6), UV3(0, 1.75, 0.0), 30, visible_of(shops[2]))
+    place(shops[2].root, 80, 0, 0)
+    # los cinco puestos en fila
+    xs, x = [], 0.0
+    for m in shops:
+        w = m.root["ancho"] if "ancho" in m.root else None
+    widths = [w for _, w, _, _, _, _ in SHOPS]
+    total = sum(widths) + 0.6 * 4
+    x = total / 2
+    allv = []
+    for m, w in zip(shops, widths):
+        place(m.root, x - w / 2, 0, 180)
+        x -= w + 0.6
+        allv += visible_of(m)
+    shot("tiendas_todas", UV3(0, 9.0, 26.0), UV3(0, 1.0, 0), 30, allv)
+    for m in shops:
+        place(m.root, 80, 0, 0)
+    # puesto de suministros
+    place(r2, 1.8, 0, 0); place(stall.root, -1.8, 0, 0)
+    shot("tiendas_puesto", UV3(0, 2.4, 8.0), UV3(0, 1.4, 0), 30, o2 + visible_of(stall))
+    for o in wall:
+        o.hide_render = False
+
+
+FAMILY_FUN = {"atriles": familia_atriles, "mesas": familia_mesas, "estantes": familia_estantes, "cajas": familia_cajas,
+              "tiendas": familia_tiendas}
 
 random.seed(5)
 for fam in FAMILIAS:

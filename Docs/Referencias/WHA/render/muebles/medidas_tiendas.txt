@@ -1,0 +1,106 @@
+# Medidas de la familia «tiendas» (releídas del FBX; coordenadas de Unity, metros; pivot = origen del FBX)
+
+## SM_Tienda_Plumas — Puesto «Plumas Y Pinceles» (2.8 m)
+control al reimportar: cascos sobre su pieza (desvío máx. 1.5 mm)
+tamaño 3.100 x 2.740 x 1.406  min (-1.550, -0.000, -0.820)  max (+1.550, +2.740, +0.586)
+triángulos: cuerpo 1920, contorno 1920; piezas P_ 11, trozos F_ 3 (máx. 28 tris), COL_ 7
+piezas: P_Mostrador 172, P_TapaMostrador 44, P_Pared 172, P_Cajoncitos 228, P_Cornisa 168, P_Pizarra 184, P_PosteL 88, P_PosteR 88, P_Travesanos 88, P_Toldo 608, P_Cartel 80
+hijos (ACC_/BTN_): ACC_Copete 72; visibles a la vez (cuerpo + botón + un juego de acentos): 1992
+  COL_PosteFrenteL: centro (-1.380, +1.200, -0.620) tamaño (0.100, 2.400, 0.100)
+  COL_PosteAtrasL: centro (-1.380, +1.350, +0.500) tamaño (0.100, 2.700, 0.100)
+  COL_PosteFrenteR: centro (+1.380, +1.200, -0.620) tamaño (0.100, 2.400, 0.100)
+  COL_PosteAtrasR: centro (+1.380, +1.350, +0.500) tamaño (0.100, 2.700, 0.100)
+  COL_Mostrador: centro (+0.000, +0.450, -0.300) tamaño (2.600, 0.900, 0.500)
+  COL_TapaMostrador: centro (+0.000, +0.915, -0.300) tamaño (2.720, 0.030, 0.620)
+  COL_Pared: centro (+0.000, +1.200, +0.500) tamaño (2.800, 2.400, 0.080)
+  SLOT_Farol: (+1.000, +1.980, -0.550)
+  SLOT_Texto: (+0.000, +1.720, +0.420)
+  SLOT_TextoCartel: (+0.000, +1.940, -0.830)
+  mostrador 2.60 x 0,9 (tapa a 0,93) a z -0,3; pared 2,4 a z 0,5; cajoncitos de 2,08 a 2,36 (sobre la mercadería, que llega a 1,45); postes: hoy CapsuleCollider de primitiva (r 0,05), acá COL_ caja de 0,1; farol y textos en SLOT_
+
+## SM_Tienda_Lienzos — Puesto «Lienzos Y Libretas» (6.5 m)
+control al reimportar: cascos sobre su pieza (desvío máx. 1.5 mm)
+tamaño 6.800 x 2.740 x 1.406  min (-3.400, -0.000, -0.820)  max (+3.400, +2.740, +0.586)
+triángulos: cuerpo 2944, contorno 2944; piezas P_ 13, trozos F_ 4 (máx. 28 tris), COL_ 9
+piezas: P_Mostrador 208, P_TapaMostrador 44, P_Pared 232, P_Cajoncitos 492, P_Cornisa 168, P_Pizarra 184, P_PosteL 88, P_PosteR 88, P_PosteBahiaL 28, P_PosteBahiaR 28, P_Travesanos 88, P_Toldo 1216, P_Cartel 80
+hijos (ACC_/BTN_): ACC_Copete 72; visibles a la vez (cuerpo + botón + un juego de acentos): 3016
+  COL_PosteFrenteL: centro (-3.230, +1.200, -0.620) tamaño (0.100, 2.400, 0.100)
+  COL_PosteAtrasL: centro (-3.230, +1.350, +0.500) tamaño (0.100, 2.700, 0.100)
+  COL_PosteFrenteR: centro (+3.230, +1.200, -0.620) tamaño (0.100, 2.400, 0.100)
+  COL_PosteAtrasR: centro (+3.230, +1.350, +0.500) tamaño (0.100, 2.700, 0.100)
+  COL_PosteBahiaL: centro (-2.010, +1.200, -0.620) tamaño (0.100, 2.400, 0.100)
+  COL_PosteBahiaR: centro (+2.010, +1.200, -0.620) tamaño (0.100, 2.400, 0.100)
+  COL_Mostrador: centro (+0.000, +0.450, -0.300) tamaño (3.900, 0.900, 0.500)
+  COL_TapaMostrador: centro (+0.000, +0.915, -0.300) tamaño (4.020, 0.030, 0.620)
+  COL_Pared: centro (+0.000, +1.200, +0.500) tamaño (6.500, 2.400, 0.080)
+  SLOT_Farol: (+2.850, +1.980, -0.550)
+  SLOT_Texto: (+0.000, +1.720, +0.420)
+  SLOT_TextoCartel: (+0.000, +1.940, -0.830)
+  mostrador 3.90 x 0,9 (tapa a 0,93) a z -0,3; pared 2,4 a z 0,5; cajoncitos de 2,08 a 2,36 (sobre la mercadería, que llega a 1,45); postes: hoy CapsuleCollider de primitiva (r 0,05), acá COL_ caja de 0,1; farol y textos en SLOT_
+
+## SM_Tienda_Tintas — Puesto «Tintas» (2.8 m)
+control al reimportar: cascos sobre su pieza (desvío máx. 1.5 mm)
+tamaño 3.100 x 2.740 x 1.406  min (-1.550, -0.000, -0.820)  max (+1.550, +2.740, +0.586)
+triángulos: cuerpo 1920, contorno 1920; piezas P_ 11, trozos F_ 3 (máx. 28 tris), COL_ 7
+piezas: P_Mostrador 172, P_TapaMostrador 44, P_Pared 172, P_Cajoncitos 228, P_Cornisa 168, P_Pizarra 184, P_PosteL 88, P_PosteR 88, P_Travesanos 88, P_Toldo 608, P_Cartel 80
+hijos (ACC_/BTN_): ACC_Copete 72; visibles a la vez (cuerpo + botón + un juego de acentos): 1992
+  COL_PosteFrenteL: centro (-1.380, +1.200, -0.620) tamaño (0.100, 2.400, 0.100)
+  COL_PosteAtrasL: centro (-1.380, +1.350, +0.500) tamaño (0.100, 2.700, 0.100)
+  COL_PosteFrenteR: centro (+1.380, +1.200, -0.620) tamaño (0.100, 2.400, 0.100)
+  COL_PosteAtrasR: centro (+1.380, +1.350, +0.500) tamaño (0.100, 2.700, 0.100)
+  COL_Mostrador: centro (+0.000, +0.450, -0.300) tamaño (2.600, 0.900, 0.500)
+  COL_TapaMostrador: centro (+0.000, +0.915, -0.300) tamaño (2.720, 0.030, 0.620)
+  COL_Pared: centro (+0.000, +1.200, +0.500) tamaño (2.800, 2.400, 0.080)
+  SLOT_Farol: (+1.000, +1.980, -0.550)
+  SLOT_Texto: (+0.000, +1.720, +0.420)
+  SLOT_TextoCartel: (+0.000, +1.940, -0.830)
+  mostrador 2.60 x 0,9 (tapa a 0,93) a z -0,3; pared 2,4 a z 0,5; cajoncitos de 2,08 a 2,36 (sobre la mercadería, que llega a 1,45); postes: hoy CapsuleCollider de primitiva (r 0,05), acá COL_ caja de 0,1; farol y textos en SLOT_
+
+## SM_Tienda_Sellos — Puesto «Sellos» (6.4 m)
+control al reimportar: cascos sobre su pieza (desvío máx. 1.5 mm)
+tamaño 6.700 x 2.740 x 1.406  min (-3.350, -0.000, -0.820)  max (+3.350, +2.740, +0.586)
+triángulos: cuerpo 2920, contorno 2920; piezas P_ 13, trozos F_ 3 (máx. 28 tris), COL_ 9
+piezas: P_Mostrador 184, P_TapaMostrador 44, P_Pared 232, P_Cajoncitos 492, P_Cornisa 168, P_Pizarra 184, P_PosteL 88, P_PosteR 88, P_PosteBahiaL 28, P_PosteBahiaR 28, P_Travesanos 88, P_Toldo 1216, P_Cartel 80
+hijos (ACC_/BTN_): ACC_Copete 72; visibles a la vez (cuerpo + botón + un juego de acentos): 2992
+  COL_PosteFrenteL: centro (-3.180, +1.200, -0.620) tamaño (0.100, 2.400, 0.100)
+  COL_PosteAtrasL: centro (-3.180, +1.350, +0.500) tamaño (0.100, 2.700, 0.100)
+  COL_PosteFrenteR: centro (+3.180, +1.200, -0.620) tamaño (0.100, 2.400, 0.100)
+  COL_PosteAtrasR: centro (+3.180, +1.350, +0.500) tamaño (0.100, 2.700, 0.100)
+  COL_PosteBahiaL: centro (-1.460, +1.200, -0.620) tamaño (0.100, 2.400, 0.100)
+  COL_PosteBahiaR: centro (+1.460, +1.200, -0.620) tamaño (0.100, 2.400, 0.100)
+  COL_Mostrador: centro (+0.000, +0.450, -0.300) tamaño (2.800, 0.900, 0.500)
+  COL_TapaMostrador: centro (+0.000, +0.915, -0.300) tamaño (2.920, 0.030, 0.620)
+  COL_Pared: centro (+0.000, +1.200, +0.500) tamaño (6.400, 2.400, 0.080)
+  SLOT_Farol: (+2.800, +1.980, -0.550)
+  SLOT_Texto: (+0.000, +1.720, +0.420)
+  SLOT_TextoCartel: (+0.000, +1.940, -0.830)
+  mostrador 2.80 x 0,9 (tapa a 0,93) a z -0,3; pared 2,4 a z 0,5; cajoncitos de 2,08 a 2,36 (sobre la mercadería, que llega a 1,45); postes: hoy CapsuleCollider de primitiva (r 0,05), acá COL_ caja de 0,1; farol y textos en SLOT_
+
+## SM_Tienda_Runas — Puesto «Runas» (2.8 m)
+control al reimportar: cascos sobre su pieza (desvío máx. 1.5 mm)
+tamaño 3.100 x 2.740 x 1.406  min (-1.550, -0.000, -0.820)  max (+1.550, +2.740, +0.586)
+triángulos: cuerpo 1920, contorno 1920; piezas P_ 11, trozos F_ 3 (máx. 28 tris), COL_ 7
+piezas: P_Mostrador 172, P_TapaMostrador 44, P_Pared 172, P_Cajoncitos 228, P_Cornisa 168, P_Pizarra 184, P_PosteL 88, P_PosteR 88, P_Travesanos 88, P_Toldo 608, P_Cartel 80
+hijos (ACC_/BTN_): ACC_Copete 72; visibles a la vez (cuerpo + botón + un juego de acentos): 1992
+  COL_PosteFrenteL: centro (-1.380, +1.200, -0.620) tamaño (0.100, 2.400, 0.100)
+  COL_PosteAtrasL: centro (-1.380, +1.350, +0.500) tamaño (0.100, 2.700, 0.100)
+  COL_PosteFrenteR: centro (+1.380, +1.200, -0.620) tamaño (0.100, 2.400, 0.100)
+  COL_PosteAtrasR: centro (+1.380, +1.350, +0.500) tamaño (0.100, 2.700, 0.100)
+  COL_Mostrador: centro (+0.000, +0.450, -0.300) tamaño (2.600, 0.900, 0.500)
+  COL_TapaMostrador: centro (+0.000, +0.915, -0.300) tamaño (2.720, 0.030, 0.620)
+  COL_Pared: centro (+0.000, +1.200, +0.500) tamaño (2.800, 2.400, 0.080)
+  SLOT_Farol: (+1.000, +1.980, -0.550)
+  SLOT_Texto: (+0.000, +1.720, +0.420)
+  SLOT_TextoCartel: (+0.000, +1.940, -0.830)
+  mostrador 2.60 x 0,9 (tapa a 0,93) a z -0,3; pared 2,4 a z 0,5; cajoncitos de 2,08 a 2,36 (sobre la mercadería, que llega a 1,45); postes: hoy CapsuleCollider de primitiva (r 0,05), acá COL_ caja de 0,1; farol y textos en SLOT_
+
+## SM_Puesto_Suministros — Puesto de suministros
+control al reimportar: cascos sobre su pieza (desvío máx. 0.8 mm)
+tamaño 3.000 x 3.070 x 1.862  min (-1.500, -0.300, -0.806)  max (+1.500, +2.770, +1.056)
+triángulos: cuerpo 824, contorno 824; piezas P_ 4, trozos F_ 0 (máx. 0 tris), COL_ 4
+piezas: P_PosteL 140, P_PosteR 140, P_Vigas 88, P_Toldo 456
+  COL_PosteL_Atras: centro (-1.350, +1.200, -0.650) tamaño (0.100, 3.000, 0.100)
+  COL_PosteL_Frente: centro (-1.350, +0.975, +0.850) tamaño (0.100, 2.550, 0.100)
+  COL_PosteR_Atras: centro (+1.350, +1.200, -0.650) tamaño (0.100, 3.000, 0.100)
+  COL_PosteR_Frente: centro (+1.350, +0.975, +0.850) tamaño (0.100, 2.550, 0.100)
+  pivot = el de la estructura a la altura del piso (min); los postes bajan 0,3 bajo el piso (hoy llegan al terreno: en PC1 se puede escalar Y si el terreno baja más); las cajas del costado: SM_Caja_Unidad escalada (0,5 y 0,4)
