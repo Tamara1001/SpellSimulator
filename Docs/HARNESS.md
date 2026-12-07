@@ -217,6 +217,11 @@ graphify god-nodes                          # hubs arquitectónicos
 - **Compilar:** `AssetDatabase.Refresh()` y esperar ~40 s (loop `for i in $(seq 1 14); do sleep 3; done`, un `sleep` suelto largo está
   bloqueado). Errores: `tail -n 3000 "$LOCALAPPDATA/Unity/Editor/Editor.log" | grep "error CS"` (la consola por MCP a veces no los muestra).
   Un error de un asmdef frena toda la recarga.
+- **EditMode clavado en `RUNNING` o un `RunCommand` que no responde:** suele ser el diálogo modal «Scene(s) Have Been Modified» (se ve en la
+  lista de ventanas del proceso, no en su título). **Cancel** no guarda ni descarta nada. No lanzar EditMode en el mismo comando que
+  `MapBuilder.Build()` o las capturas: correrlo aparte, con la escena sin cambios (`isDirty == false`).
+- **Atriles de tutorial** (`MapTutorialStations`): solo se arman los ejercicios con `Offered` en `TutorialChallenges`; el smoke los revisa
+  (`CheckTutorialStations`).
 - **Editar scripts durante Play** provoca recarga y rompe estado privado: salir de Play antes (`Unity_ManageEditor` Action `Stop`).
 - **Reconstruir el mapa:** `SpellSimulator.EditorTools.Map.MapBuilder.Build()` (~15 s; guarda la escena y llama a los setups de interacción,
   inflamables y UI). Todo lo de escena sale de ahí: nada se edita a mano.

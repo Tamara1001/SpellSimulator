@@ -5,6 +5,13 @@ tags: [doc, estado]
 
 > Una pagina para retomar rapido. Actualizar al cerrar cada hito; el detalle va en CHANGELOG y KNOWN_ISSUES.
 
+## ▶ Cierre del 2026-12-07 (PC2): mundo regenerado en `main`
+
+- **En `main`** (EditMode 950/950 y smoke PASS): bazar sur, 9 atriles de tutorial encendidos, Brushbuddy ajustado, tiendas y accesorios con modelos nuevos, montañas, escalera de caracol e interior de la torre. itch.io y Quest **no** incluyen esto.
+- **Mirar en Play** (nada probado a mano ni en VR): los atriles con trazo torpe (la variante «combinada» falla a menudo en `HarnessTutorials`), tamaño del Brushbuddy, tiendas (veta en postes, costura del cinturón, patillas de los lentes, puesto de suministros en pendiente), montañas y cascada, subir la torre (también tras romper un escalón).
+- **Sin colocar:** muebles (mesas, sillas, estantes, cajas, barril, caballetes, mesa de dibujo, canasta, estante del laboratorio), kit de escritura (plumas, pinceles, tinteros, goma, trapo), libretas y bastidores, libro abierto, `SM_Tienda_Sellos` (6,4 m), los dos libros de la torre (arden y se fracturan), varita y espejo.
+- **Masa de agua flotante:** solo como parche (`handoff_pc2/FISICAS_masa_agua.patch`); no se activa sin un sí de Tamara.
+
 ## ▶ Plan vigente 2026-12-07
 
 - **Leer [PLAN_2026-12-07](PLAN_2026-12-07.md):** resultado de la prueba manual de Tamara (portales OK; Brushbuddy, manos en PC, iluminación a pocos metros y peso de la build Quest 1700 MB por mejorar) y orden de trabajo. **Primer frente: optimizar la build** (KI-166), luego iluminación (KI-165), Brushbuddy (KI-160) y manos en PC (KI-163).
