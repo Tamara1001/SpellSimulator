@@ -35,6 +35,7 @@ namespace SpellSimulator.Output
 
             var field = spellGo.GetComponent<MagicField>();
             var tube = WaterJetTube.Create(field, look);
+            var orb = WaterOrb.Create(field, look);
 
             int tracks = 0;
             foreach (var ps in spellGo.GetComponentsInChildren<ParticleSystem>(true))
@@ -53,7 +54,7 @@ namespace SpellSimulator.Output
 
             bool flooded = TryFlood(spell, frame, look, spellGo, ink);
             Debug.Log($"[Agua] caudal x{flow:F1} | pistas con gotas {tracks} | charcos activos {WaterPuddleManager.ActiveCount} | " +
-                      $"zona inundada {(flooded ? "si" : "no")} ({FloodZone.ActiveCount} vivas) | tubo {(tube != null ? "si" : "no")}");
+                      $"zona inundada {(flooded ? "si" : "no")} ({FloodZone.ActiveCount} vivas) | tubo {(tube != null ? "si" : "no")} | masa {(orb != null ? orb.Radius.ToString("F2") + " m" : "no")}");
         }
 
         /// <summary>Pistas que llevan el agua del hechizo (no la carga, ni las capas, ni los impactos).</summary>

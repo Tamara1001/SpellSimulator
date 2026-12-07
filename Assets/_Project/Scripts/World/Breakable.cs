@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Unity.Jobs;
 using UnityEngine;
 
 namespace SpellSimulator.World
@@ -8,10 +9,20 @@ namespace SpellSimulator.World
     /// Al primer corte se arma una copia de la malla (hija "Corte", sin batching estatico) con su propio MeshCollider y se apagan el renderer y los
     /// colliders originales; los cortes siguientes sacan mas triangulos de esa copia. <see cref="Restore"/> lo deja como estaba (reinicio del mundo).
     /// El marcado lo hacen los constructores del mapa (editor); no se puede romper lo que lleva <see cref="Indestructible"/> (libros, portales).
+    /// Lo caro de un corte es volver a cocinar el MeshCollider: con <see cref="DeferColliderBake"/> se cocina en un hilo de trabajo y se asigna
+    /// en un frame siguiente (FISICAS_PLAN F0, «repartir el corte en frames»).
     /// </summary>
     public sealed class Breakable : MonoBehaviour
     {
         public static readonly List<Breakable> All = new List<Breakable>();
+
+        /// <summary>
+        /// Opcion para Quest (FISICAS_PLAN F0): si es <c>true</c>, el collider del corte se cocina en un job (<c>Physics.BakeMesh</c>) y se
+        /// asigna cuando termina (1-2 frames despues); el frame del corte solo paga sacar triangulos. Mientras tanto el collider viejo sigue
+        /// activo (el hueco tarda un par de frames en dejar pasar). Apagado: todo en el mismo frame, como siempre. Encenderlo si
+        /// <c>[Fisica] BreakableCut</c> pasa de ~10 ms en el visor (ver Docs/FISICAS_PLAN.md, «Medir en Quest»).
+        /// </summary>
+        public static bool DeferColliderBake = false;
 
         private MeshFilter filter;
         private MeshRenderer sourceRenderer;
@@ -22,6 +33,9 @@ namespace SpellSimulator.World
         private readonly List<int> kept = new List<int>();
         private Vector3[] worldVertices;
         private bool broken;
+        private bool collidersSwapped;
+        private bool bakePending;
+        private JobHandle bakeHandle;
 
         public bool IsBroken => broken;
         /// <summary>Time.time del ultimo corte (para <see cref="Regrowth"/>).</summary>
@@ -29,10 +43,16 @@ namespace SpellSimulator.World
         /// <summary>Caja que cubre todos los cortes desde que se rompio.</summary>
         public Bounds CutZone { get; private set; }
         public Bounds Bounds => sourceRenderer != null ? sourceRenderer.bounds : new Bounds(transform.position, Vector3.zero);
+        /// <summary>Hay un collider cocinandose en un job (solo con <see cref="DeferColliderBake"/>).</summary>
+        public bool BakePending => bakePending;
 
         private void OnEnable() => All.Add(this);
 
-        private void OnDisable() => All.Remove(this);
+        private void OnDisable()
+        {
+            All.Remove(this);
+            FinishBake(true);
+        }
 
         private void Awake()
         {
@@ -50,6 +70,8 @@ namespace SpellSimulator.World
                 return 0;
             }
             if (!broken) Begin();
+            // La malla no se puede tocar mientras un job la cocina.
+            FinishBake(true);
 
             Matrix4x4 toWorld = cutView.transform.localToWorldMatrix;
             Vector3[] local = cutMesh.vertices;
@@ -73,11 +95,77 @@ namespace SpellSimulator.World
                 LastCutTime = Time.time;
                 Regrowth.Ensure();
                 cutMesh.RecalculateBounds();
-                cutCollider.sharedMesh = null;
-                // Si el corte se llevo todo (piezas chicas, p. ej. el bloque de practica del Archivo), no queda nada que cocinar.
-                if (HasTriangles(cutMesh)) cutCollider.sharedMesh = cutMesh; // vuelve a cocinar el collider con el hueco
+                if (DeferColliderBake && HasTriangles(cutMesh)) ScheduleBake();
+                else ApplyColliderMesh(); // vuelve a cocinar el collider con el hueco en este frame
             }
             return removedTotal;
+        }
+
+        /// <summary>Asigna la malla cortada al collider (si ya se cocino en un job, Unity reusa ese resultado) y apaga los colliders originales.</summary>
+        private void ApplyColliderMesh()
+        {
+            cutCollider.sharedMesh = null;
+            // Si el corte se llevo todo (piezas chicas, p. ej. el bloque de practica del Archivo), no queda nada que cocinar.
+            if (HasTriangles(cutMesh)) cutCollider.sharedMesh = cutMesh;
+            if (!collidersSwapped) DisableOwnColliders();
+        }
+
+        private struct BakeJob : IJob
+        {
+            public EntityId MeshId;
+            public MeshColliderCookingOptions Options;
+
+            public void Execute() => Physics.BakeMesh(MeshId, false, Options);
+        }
+
+        private void ScheduleBake()
+        {
+            bakeHandle = new BakeJob { MeshId = cutMesh.GetEntityId(), Options = cutCollider.cookingOptions }.Schedule();
+            JobHandle.ScheduleBatchedJobs();
+            bakePending = true;
+            BakeRunner.Track(this);
+        }
+
+        /// <summary>
+        /// Termina el cocinado pendiente. Con <paramref name="force"/> espera al job; sin el, solo si ya termino.
+        /// Devuelve <c>true</c> si no queda nada pendiente.
+        /// </summary>
+        internal bool FinishBake(bool force)
+        {
+            if (!bakePending) return true;
+            if (!force && !bakeHandle.IsCompleted) return false;
+            bakeHandle.Complete();
+            bakePending = false;
+            if (cutMesh == null || cutCollider == null) return true;
+            long probe = Reactions.PhysicsProbe.Begin();
+            ApplyColliderMesh();
+            Reactions.PhysicsProbe.End(Reactions.PhysicsProbe.Kind.ColliderAssign, probe, 0);
+            return true;
+        }
+
+        /// <summary>Revisa una vez por frame los cocinados pendientes (solo existe si alguna vez se uso <see cref="DeferColliderBake"/>).</summary>
+        private sealed class BakeRunner : MonoBehaviour
+        {
+            private static readonly List<Breakable> pending = new List<Breakable>();
+            private static BakeRunner instance;
+
+            public static void Track(Breakable b)
+            {
+                if (!pending.Contains(b)) pending.Add(b);
+                if (instance != null) return;
+                var go = new GameObject("BreakableBake");
+                if (Application.isPlaying) DontDestroyOnLoad(go);
+                instance = go.AddComponent<BakeRunner>();
+            }
+
+            private void LateUpdate()
+            {
+                for (int i = pending.Count - 1; i >= 0; i--)
+                {
+                    Breakable b = pending[i];
+                    if (b == null || b.FinishBake(false)) pending.RemoveAt(i);
+                }
+            }
         }
 
         private static bool HasTriangles(Mesh mesh)
@@ -98,11 +186,16 @@ namespace SpellSimulator.World
             cutView.AddComponent<MeshFilter>().sharedMesh = cutMesh;
             var view = cutView.AddComponent<MeshRenderer>();
             view.sharedMaterials = sourceRenderer.sharedMaterials;
+            // El collider se cocina recien con el hueco (ApplyColliderMesh): cocinar aca la malla entera era pagar dos veces el primer corte.
+            // Hasta entonces siguen los colliders originales.
             cutCollider = cutView.AddComponent<MeshCollider>();
-            cutCollider.sharedMesh = cutMesh;
-
-            // Lo que se ve es lo que choca: se apagan el renderer y todos los colliders propios (no los de libros, portales ni cuerpos sueltos).
             sourceRenderer.enabled = false;
+        }
+
+        /// <summary>Lo que se ve es lo que choca: se apagan los colliders propios (no los de libros, portales ni cuerpos sueltos).</summary>
+        private void DisableOwnColliders()
+        {
+            collidersSwapped = true;
             foreach (Collider c in GetComponentsInChildren<Collider>(true))
             {
                 if (c == cutCollider || !c.enabled || c.isTrigger) continue;
@@ -120,7 +213,9 @@ namespace SpellSimulator.World
         public void Restore()
         {
             if (!broken) return;
+            FinishBake(true);
             broken = false;
+            collidersSwapped = false;
             CutZone = default;
             if (cutView != null) Destroy(cutView);
             if (cutMesh != null) Destroy(cutMesh);

@@ -238,6 +238,8 @@ namespace SpellSimulator.Reactions
         {
             // En red un cliente no reinicia por su cuenta: se lo pide al anfitrion, que reinicia a todos.
             if (Net.NetWorld.InterceptReset()) return;
+            // Medidor de picos (FISICAS_PLAN F0): en el visor alcanza con reiniciar al terminar de romper cosas.
+            PhysicsProbe.LogSummary();
             WorldReset?.Invoke();
             if (output != null) output.ClearAll();
             Shatter.ClearAll();
