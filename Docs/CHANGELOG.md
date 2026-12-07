@@ -5,6 +5,12 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-07 — MODELOS (PC2): espejo de pie WHA con reflejo real (W4, KI-181)
+
+- Decidido con Tamara: reflejo real con ahorro en Quest, solo decorado, en el cuarto de la torre. `World/PlanarMirror` + `MirrorMath` (+ `MirrorMathTests`), shader `Resources/MirrorSurface.shader` y material `Materials/MirrorSurface.mat`. Una cámara por ojo en VR (una en PC) a RenderTexture con plano de recorte oblicuo; solo dibuja de frente, a menos de 4 m y con la luna en vista, con fundido. En VR: 35 % de resolución, sin sombras, sin contorno y lejanía 18 m. Se ve el avatar local; no los brazos de primera persona ni la UI.
+- `Editor/Map/WhaMirror.Place`: pie y marco horneados como los props WHA, marco inclinado 5°, luna nueva ovalada con el material del espejo y caja de colisión. **Todavía sin colocar** (falta elegir el lugar exacto con Tamara y regenerar el mapa).
+- Smoke: `CheckMirror` (refleja de frente y se apaga de espaldas). Verificado: compila limpio, EditMode 1018/1018, chequeo del espejo en verde. Docs: WHA_MODELOS §2b, MODELOS_PRIORIDADES (W4), KNOWN_ISSUES (KI-181).
+
 ## 2026-12-07 — VR (PC2): el cinturón de herramientas ya no se ve magenta en Quest (KI-178)
 
 - Causa: `VrInventoryBelt` creaba ranuras, frascos y grimorio con `GameObject.CreatePrimitive` y les teñía `renderer.material`. En el Editor esa primitiva trae el `Lit.mat` de URP (solo existe en el Editor); en la build trae el `Default-Material` (shader `Standard`), que URP pinta de magenta. En el Editor nunca se veía.

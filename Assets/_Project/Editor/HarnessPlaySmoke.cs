@@ -299,6 +299,35 @@ namespace SpellSimulator.EditorTools
                 $"Brushbuddy: aparece con su malla cerca del jugador ({dist:F1} m)");
         }
 
+        /// <summary>Espejo WHA (W4): uno de prueba frente a la camara se arma con su luna y dibuja el reflejo; de espaldas, no.</summary>
+        private static void CheckMirror()
+        {
+            Camera cam = Camera.main;
+            if (cam == null) { Check(false, "espejo WHA: no hay Camera.main"); return; }
+            GameObject go = null;
+            try
+            {
+                var stylized = UnityEditor.AssetDatabase.LoadAssetAtPath<Material>("Assets/_Project/Materials/Stylized.mat");
+                Vector3 fwd = cam.transform.forward; fwd.y = 0f; fwd = fwd.sqrMagnitude > 1e-4f ? fwd.normalized : Vector3.forward;
+                Vector3 at = cam.transform.position + fwd * 2f; at.y = cam.transform.position.y - 1.5f;
+                float yaw = Quaternion.LookRotation(-fwd).eulerAngles.y;
+                go = SpellSimulator.EditorTools.Map.WhaMirror.Place("SmokeMirror", null, stylized, at, yaw, false);
+                var mirror = go.GetComponentInChildren<SpellSimulator.World.PlanarMirror>();
+                bool front = false, back = true;
+                if (mirror != null)
+                {
+                    for (int i = 0; i < 3; i++) mirror.Prepare();
+                    front = mirror.IsRendering && mirror.Texture != null;
+                    go.transform.rotation = Quaternion.LookRotation(fwd);
+                    for (int i = 0; i < 40; i++) mirror.Prepare();
+                    back = mirror.IsRendering;
+                }
+                Check(mirror != null && front && !back, $"espejo WHA: refleja de frente ({front}) y se apaga de espaldas ({!back})");
+            }
+            catch (System.Exception e) { Check(false, "espejo WHA: " + e.Message); }
+            finally { if (go != null) Object.Destroy(go); }
+        }
+
         /// <summary>Arte a1c: StylizedLit trae el pass InkOutline y las mallas del mapa la normal suavizada (tangent.w = 2) y la veta (UV2).</summary>
         private static void CheckInkOutline()
         {
@@ -788,6 +817,7 @@ namespace SpellSimulator.EditorTools
             }
             CheckPortalDials();
             CheckBrushbuddy();
+            CheckMirror();
             CheckGlowTiles();
             CheckTutorialStations();
 
