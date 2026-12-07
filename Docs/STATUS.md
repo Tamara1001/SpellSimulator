@@ -7,6 +7,7 @@ tags: [doc, estado]
 
 ## ▶ Cierre del 2026-12-07 (PC2): mundo regenerado en `main`
 
+- **PC1, 2026-12-07 mediodía:** integrado `MODELO-PERSONAJES` (avatar local, Damián; en VR falta su tanda, ver [AVATAR_MODULAR](AVATAR_MODULAR.md)). EditMode 965/965 y smoke PASS en Windows. Builds sin actualizar.
 - **En `main`** (EditMode 950/950 y smoke PASS): bazar sur, 9 atriles de tutorial encendidos, Brushbuddy ajustado, tiendas y accesorios con modelos nuevos, montañas, escalera de caracol e interior de la torre. itch.io y Quest **no** incluyen esto.
 - **Mirar en Play** (nada probado a mano ni en VR): los atriles con trazo torpe (la variante «combinada» falla a menudo en `HarnessTutorials`), tamaño del Brushbuddy, tiendas (veta en postes, costura del cinturón, patillas de los lentes, puesto de suministros en pendiente), montañas y cascada, subir la torre (también tras romper un escalón).
 - **Sin colocar:** muebles (mesas, sillas, estantes, cajas, barril, caballetes, mesa de dibujo, canasta, estante del laboratorio), kit de escritura (plumas, pinceles, tinteros, goma, trapo), libretas y bastidores, libro abierto, `SM_Tienda_Sellos` (6,4 m), los dos libros de la torre (arden y se fracturan), varita y espejo.
