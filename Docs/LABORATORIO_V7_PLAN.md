@@ -67,10 +67,9 @@ Lista de paridad (cada línea tiene que seguir existiendo en el v7; se revisa en
 | Lentes de tinta, CSV, palanca «Sin daño», cartel de entrada | Iguales (lentes y «Sin daño» en la pared del fondo) |
 | Doble clic = valor inicial | Se mantiene en PC; en VR, botón «↺» por panel |
 
-**Todo se mueve libremente.** Además de los objetos del campo (papel, cajas, viento y fuego se agarran y se sueltan donde quieras, como hoy con
-los ajustes y ahora también a mano), los **muebles del laboratorio** (los dos escritorios, el lienzo alto, la vista previa y los dos paneles de
-atrás) tienen un asa: se agarran y se corren o giran sobre la plataforma para que cada jugador lo acomode a su gusto (altura de los
-escritorios y del lienzo ajustable en VR). «Reiniciar posiciones» los vuelve a su lugar. Nada queda fijo que antes se moviera.
+**Todo se mueve libremente** (Tamara: «solo los objetos del campo»): el papel, las cajas, el viento y el fuego se agarran con la mano y se
+sueltan donde quieras, además de los ajustes finos de siempre. Los muebles del laboratorio (escritorios, lienzo alto, vista previa, paneles)
+quedan **fijos**, sin asas.
 
 ## 3. Planta (marco del laboratorio: +Z hacia la pista, +X a la derecha del jugador)
 
@@ -83,7 +82,6 @@ escritorios y del lienzo ajustable en VR). «Reiniciar posiciones» los vuelve a
                                                escenarios          (1,25-1,65 m)
   [ panel alto: avanzado ]  [ pizarra de resultados ]  [ panel alto: entorno ]
      estante de tintas, «Sin daño» y lentes en la pared del fondo, cartel de entrada hacia la torre
-  (posiciones de arranque: cada mueble se puede correr y girar con su asa, §2b)
 ```
 
 - Escritorios a ~0,55 m del punto de pie, tablero inclinado ~20° a 0,85-0,95 m de alto: todo botón a ≤ 0,65 m de la mano (alcance de VR).
@@ -116,7 +114,7 @@ escritorios y del lienzo ajustable en VR). «Reiniciar posiciones» los vuelve a
 | M3 | Ficha de glifo | Plaquita de madera con borde salvia; el dibujo va en textura del atlas actual (`LabGlyphIcons`) | 60 |
 | M4 | Atril alto de dibujo | Atril de pie tallado, misma ranura del lienzo | 900 |
 | M5 | Atril bajo de vista previa | Pergamino enmarcado + base para LANZAR | 700 |
-| M6 | Panel avanzado / panel del entorno / pizarra de resultados | Tablero de pie con marco tallado y asa (una pieza, tres usos) | 600 |
+| M6 | Panel avanzado / panel del entorno / pizarra de resultados | Tablero de pie con marco tallado (una pieza, tres usos) | 600 |
 | M7 | Estante de tintas mágicas (W8) | Repisa con 6-8 frascos, uno por elemento | 800 |
 | M8 | Blanco de práctica y muñeco | Blanco de paja con aros pintados; muñeco de trapo sobre poste | 600 / 900 |
 | M9 | Palanca «Sin daño» | Palanca de latón en placa de madera | 300 |
@@ -148,7 +146,7 @@ con vigas como la torre, pérgola hacia la pista, medias paredes, colocación de
 | **E0** | Este plan aprobado y commiteado | PC2 | Sí de Tamara |
 | **E1** | `IPokeable`/`PokeButton` + `PokeMath` + filas de opciones/flechas, probado en una escena de prueba (sin tocar el mapa) | PC2 | Compila, tests verdes, captura de PC y prueba de toque con manos en APK |
 | **E2** | Renders de M1-M5 (2 variantes) → Tamara elige → FBX | PC2 (Blender) | FBX en `Art/Models/Lab/` con collider y pivots acordados |
-| **E3** | `MapLab` v7: distribución, escritorios, vista previa, lienzo alto, paneles avanzado y del entorno, pizarra, atajos, tarjeta de glifo, muebles con asa («Reiniciar posiciones»), estructura taller-pérgola | PC2 (código + `MapBuilder.Build()` + commit de la escena) | Smoke verde con el mapa regenerado; lista de paridad de §2b completa; capturas desde el punto de pie y desde la torre |
+| **E3** | `MapLab` v7: distribución, escritorios, vista previa, lienzo alto, paneles avanzado y del entorno, pizarra, atajos, tarjeta de glifo, papel/cajas/viento/fuego agarrables, estructura taller-pérgola | PC2 (código + `MapBuilder.Build()` + commit de la escena) | Smoke verde con el mapa regenerado; lista de paridad de §2b completa; capturas desde el punto de pie y desde la torre |
 | **E4** | Renders y FBX de M6-M10; muñecos/blancos y mediciones de daño | PC2 | Ídem |
 | **E5** | Colocar todo en el mapa (`MapBuilder.Build()`), EditMode + smoke en Windows, capturas | PC2 | Escena commiteada en `pc2` |
 | **E6** | Prueba en Quest (APK que compila la PC1), Profiler del presupuesto, ajustes; borrar código muerto | PC2 + PC1 (build) + Tamara | Criterios de «terminado» (§2) |
