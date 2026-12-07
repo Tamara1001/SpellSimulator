@@ -880,12 +880,14 @@ def is_opening(s, row):
     return 5 <= loc < 7 and s in SLITS
 
 
-def tower_exterior_before(o, coll):
-    """WallMesh (cara exterior), talud, TopMesh y RoofMesh tal como estan hoy."""
+def tower_exterior_before(o, coll, plaster=False):
+    """WallMesh (cara exterior), talud, TopMesh y RoofMesh tal como estan hoy. plaster = cara interior de revoque crema (#3)."""
     step = 360 / SIDES
     rows = round(TERRACE_Y / ROW)
     sa, sb = toon("StoneA", C["StoneA"]), toon("StoneB", C["StoneB"])
     ia, ib = toon("InnerA", C["InnerA"]), toon("InnerB", C["InnerB"])
+    if plaster:
+        ia, ib = toon("Revoque", PLASTER, "plaster", 4.0, 0.5), toon("RevoqueB", tuple(c * 0.985 for c in PLASTER), "plaster", 4.0, 0.5)
     b = MB()
     for s in range(SIDES):
         for r in range(rows):
@@ -1033,6 +1035,221 @@ def interior_lights(o, coll):
         except Exception: pass
         lo = bpy.data.objects.new(name, ld); coll.objects.link(lo)
         lo.location = P(o, 0, 0, y)
+
+
+# ================================================================ item 3: interior
+# Propuesta (#3, spec §3): constantes que se copian a TowerBuilder.
+PLASTER = (0.93, 0.87, 0.74)                 # revoque crema (antes InnerA/InnerB ocre en damero)
+SKIRT_H, SKIRT_D = 0.45, 0.07                # zocalo de piedra: alto y vuelo
+SKIRT_CAP_H, SKIRT_CAP_D = 0.04, 0.10        # moldura de arriba del zocalo
+BOARD_W, BOARD_L = 0.4, 2.4                  # tablas: ancho (juntas en x local) y largo (juntas en z, trabadas)
+PLATE_H, PLATE_D = 0.22, 0.14                # solera de madera contra el muro bajo cada techo
+CORBEL = (0.22, 0.42, 0.5)                     # canecillo bajo cada viga radial: ancho, alto, vuelo
+SILL_H, SILL_D, SILL_OVER = 0.08, 0.24, 0.14  # alfeizar de piedra: alto, fondo y lo que sobresale a cada lado
+LINTEL_H, LINTEL_D = 0.18, 0.14              # dintel de madera sobre la ventana (adentro)
+WINDOW_B, WINDOW_T, SLIT_B, SLIT_T = ROW * 2, ROW * 5, ROW * 5, ROW * 7
+
+
+def face_box(b, o, a, dist, local, size, mi):
+    """Box(FaceFrame(a, dist) * Translate(local), size): +Z local hacia afuera, +X tangente (como TowerBuilder.FaceFrame)."""
+    from mathutils import Matrix
+    ra = math.radians(a)
+    out_b = Vector((math.cos(ra), math.sin(ra), 0)); x_b = Vector((math.sin(ra), -math.cos(ra), 0)); up = Vector((0, 0, 1))
+    c = Vector(P(o, dist, a, local[1])) + x_b * local[0] + out_b * local[2]
+    b.box(c, size, mi, rot=Matrix([[x_b.x, up.x, out_b.x], [x_b.y, up.y, out_b.y], [x_b.z, up.z, out_b.z]]))
+
+
+def ramp_clear(a_from, a_to, y_low, y_high):
+    a = a_from
+    while a <= a_to + 0.01:
+        for r in range(FLOORS):
+            d = a % 360
+            if d <= RAMP_TURN:
+                y = r * FLOOR_H + FLOOR_H * d / RAMP_TURN
+                if y + 1.2 > y_low and y - 0.35 < y_high: return False
+        a += 1
+    return True
+
+
+def interior_common(o, coll):
+    """Lo que no cambia en #3: cortinas de las ventanas y marco interior de la puerta (TrimMesh)."""
+    mats = [toon("Iron", C["Iron"]), toon("Gold", C["Gold"]), toon("Cloth", C["Cloth"], "cloth", 1.2),
+            toon("ClothDark", C["ClothDark"], "cloth", 1.2), toon("WoodDark", C["WoodDark"], "wood", 1.6)]
+    b = MB()
+    step = 360 / SIDES
+    half = INNER * math.sin(math.radians(step / 2)); face = INNER * math.cos(math.radians(step / 2))
+    for f in range(FLOORS):
+        for sg in WINDOWS[f]:
+            c = sg * step
+            y0, y1 = f * FLOOR_H + WINDOW_B, f * FLOOR_H + WINDOW_T
+            if not ramp_clear(c - 12, c + 12, y0 - 0.3, y1 + 0.25): continue
+            d = face - 0.06
+            face_box(b, o, c, d, (0, y1 + 0.16, -0.02), (half * 2 + 0.3, 0.035, 0.035), 0)
+            for side in (-1, 1):
+                face_box(b, o, c, d, (side * (half + 0.17), y1 + 0.16, -0.02), (0.07, 0.07, 0.07), 1)
+                x = side * (half - 0.12); tie = y0 + (y1 - y0) * 0.45
+                face_box(b, o, c, d, (x, (tie + y1 + 0.14) / 2, -0.05), (0.4, y1 + 0.14 - tie, 0.05), 2)
+                face_box(b, o, c, d, (x + side * 0.04, tie, -0.06), (0.24, 0.07, 0.07), 1)
+                face_box(b, o, c, d, (x + side * 0.06, (tie + y0 - 0.25) / 2, -0.05), (0.28, tie - y0 + 0.25, 0.05), 3)
+    door = DOOR_SEG * step; bar = 0.12; dd = face - 0.12; top = ROW * 5
+    face_box(b, o, door, dd, (-half - bar * 0.3, top / 2, 0.04), (bar, top + bar, 0.1), 4)
+    face_box(b, o, door, dd, (half + bar * 0.3, top / 2, 0.04), (bar, top + bar, 0.1), 4)
+    face_box(b, o, door, dd, (0, top + bar * 0.4, 0.04), (half * 2 + bar * 2, bar, 0.1), 4)
+    return b.build("TorreCortinas", mats, coll)
+
+
+def clip(poly, axis, v, keep_ge):
+    """Sutherland-Hodgman de un poligono 2D (x, z) contra la recta coord[axis] = v."""
+    out = []
+    for i in range(len(poly)):
+        p, q = poly[i], poly[(i + 1) % len(poly)]
+        pin, qin = (p[axis] >= v) == keep_ge, (q[axis] >= v) == keep_ge
+        if pin: out.append(p)
+        if pin != qin:
+            t = (v - p[axis]) / (q[axis] - p[axis])
+            out.append((p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t))
+    return out
+
+
+def interior_floors_after(o, coll):
+    """FloorMesh con tablas paralelas: cada gajo se corta en tablas de BOARD_W (juntas en x) y largos de BOARD_L
+    trabados (juntas en z corridas por tabla); cada pedazo toma uno de tres tonos de WoodFloor."""
+    tones = [toon("Tabla_A", C["WoodFloor"], "planks", 2.4), toon("Tabla_B", tuple(c * 0.92 for c in C["WoodFloor"]), "planks", 2.4),
+             toon("Tabla_C", tuple(min(1, c * 1.07) for c in C["WoodFloor"]), "planks", 2.4),
+             toon("WoodDark", C["WoodDark"], "wood", 1.6), toon("StoneA_Stone", C["StoneA"], "stone", 3.0)]
+    b = MB(); b.recalc = False
+    n = 36
+    rmax = INNER + 0.05
+    for f in range(FLOORS + 1):
+        y = f * FLOOR_H + (0.05 if f == 0 else 0)
+        for i in range(n):
+            a0, a1 = i * 360 / n, (i + 1) * 360 / n
+            pol = lambda r, a: (math.cos(math.radians(a)) * r, math.sin(math.radians(a)) * r)
+            hole = floor_hole(f, (a0 + a1) / 2)
+            # cara de arriba (el gajo entero, o solo hasta RampInner si es el hueco): poligono convexo
+            top = [(0.0, 0.0), pol(RAMP_IN if hole else rmax, a1), pol(RAMP_IN if hole else rmax, a0)] if hole else \
+                  [(0.0, 0.0), pol(RAMP_IN, a1), pol(rmax, a1), pol(rmax, a0), pol(RAMP_IN, a0)]
+            if f == FLOORS:
+                b.hint = 'up'; b.poly([P(o, 0, 0, y) + Vector((q[0], q[1], 0)) for q in top], 4)
+            else:
+                xs = [q[0] for q in top]
+                for kx in range(math.floor(min(xs) / BOARD_W), math.ceil(max(xs) / BOARD_W)):
+                    strip = clip(clip(top, 0, kx * BOARD_W, True), 0, (kx + 1) * BOARD_W, False)
+                    if len(strip) < 3: continue
+                    off = (kx * 0.83) % BOARD_L          # juntas trabadas: cada tabla corre sus cortes
+                    zs = [q[1] for q in strip]
+                    for kz in range(math.floor((min(zs) - off) / BOARD_L), math.ceil((max(zs) - off) / BOARD_L)):
+                        piece = clip(clip(strip, 1, off + kz * BOARD_L, True), 1, off + (kz + 1) * BOARD_L, False)
+                        if len(piece) < 3: continue
+                        tone = (kx * 7 + kz * 3) % 3
+                        b.hint = 'up'; b.poly([P(o, 0, 0, y) + Vector((q[0], q[1], 0)) for q in piece], tone)
+            b.hint = 'down'
+            if f > 0:
+                b.tri(P(o, 0, 0, y - FLOOR_T), P(o, RAMP_IN, a0, y - FLOOR_T), P(o, RAMP_IN, a1, y - FLOOR_T), 3)
+                if not hole:
+                    b.quad(P(o, RAMP_IN, a1, y - FLOOR_T), P(o, RAMP_IN, a0, y - FLOOR_T), P(o, rmax, a0, y - FLOOR_T), P(o, rmax, a1, y - FLOOR_T), 3)
+            if hole:
+                b.hint = ('rad', 1, o[0], o[2])
+                b.quad(P(o, RAMP_IN, a0, y - FLOOR_T), P(o, RAMP_IN, a0, y), P(o, RAMP_IN, a1, y), P(o, RAMP_IN, a1, y - FLOOR_T), 3)
+    return b.build("TorrePisos_despues", tones, coll)
+
+
+def interior_trim_after(o, coll):
+    """#3: zocalo de piedra, solera y canecillos de madera, vigas bajo los tres techos, marcos y alfeizares de las ventanas."""
+    mats = [toon("StoneB_Stone", C["StoneB"], "stone", 3.0), toon("StoneA_Stone", C["StoneA"], "stone", 3.0),
+            toon("WoodDark", C["WoodDark"], "wood", 1.6), toon("WoodFloorB", C["WoodFloorB"], "wood", 1.6)]
+    b = MB()
+    b.hint = 'up'          # activa la orientacion por caja (face_box y look_box usan 'from' su centro)
+    step = 360 / SIDES
+    half = INNER * math.sin(math.radians(step / 2)); face = INNER * math.cos(math.radians(step / 2))
+    hole_from = RAMP_TURN * (1 - (HEADROOM + FLOOR_T) / FLOOR_H)
+    over_hole = lambda a: hole_from - 10 <= a % 360 <= RAMP_TURN + 10
+    for f in range(FLOORS):
+        y = f * FLOOR_H + (0.05 if f == 0 else 0)
+        for sg in range(SIDES):
+            c = sg * step
+            if f == 0 and sg == DOOR_SEG: continue
+            if f > 0 and over_hole(c): continue           # sobre el hueco de la escalera no hay piso donde apoyar
+            # Zocalo + moldura (de esquina a esquina de la cara del poligono).
+            face_box(b, o, c, face, (0, y + SKIRT_H / 2, -SKIRT_D / 2), (half * 2, SKIRT_H, SKIRT_D), 0)
+            face_box(b, o, c, face, (0, y + SKIRT_H + SKIRT_CAP_H / 2, -SKIRT_CAP_D / 2), (half * 2, SKIRT_CAP_H, SKIRT_CAP_D), 1)
+    for f in range(1, FLOORS + 1):
+        yc = f * FLOOR_H - FLOOR_T          # cielorraso del piso de abajo
+        # Solera: viga contra el muro, cara por cara (no sobre el hueco del piso de arriba).
+        for sg in range(SIDES):
+            c = sg * step
+            if over_hole(c): continue
+            face_box(b, o, c, face, (0, yc - PLATE_H / 2, -PLATE_D / 2), (half * 2, PLATE_H, PLATE_D), 3)
+        # Vigas radiales (como BeamsMesh) con canecillo de piedra... de madera donde llegan al muro.
+        for i in range(6):
+            a = 30 + i * 60
+            outer = RAMP_IN - 0.08 if over_hole(a) else INNER - 0.05
+            look_box(b, o, a, (outer + 0.3) * 0.5, yc - 0.09, (0.18, 0.18, outer - 0.3), 2)
+            if not over_hole(a):
+                look_box(b, o, a, INNER - 0.05 - CORBEL[2] / 2, yc - 0.18 - CORBEL[1] / 2, (CORBEL[0], CORBEL[1], CORBEL[2]), 2)
+                look_box(b, o, a, INNER - 0.05 - CORBEL[2] * 0.3, yc - 0.18 - CORBEL[1] - 0.06, (CORBEL[0] * 0.9, 0.12, CORBEL[2] * 0.6), 2)
+        for i in range(12):
+            a = i * 30 + 15
+            d = Vector((math.cos(math.radians(a)), math.sin(math.radians(a)), 0)) * (RAMP_IN - 0.16)
+            look_box(b, (o[0] + d.x, o[1], o[2] + d.y), a + 90, 0, yc - 0.11, (0.14, 0.14, 2 * (RAMP_IN - 0.16) * math.sin(math.radians(15)) + 0.1), 3)
+    # Ventanas: alfeizar de piedra saliente, jambas y dintel de madera (adentro).
+    for f in range(FLOORS):
+        for pass_, segs in ((0, WINDOWS[f]), (1, SLITS)):
+            for sg in segs:
+                c = sg * step
+                y0 = f * FLOOR_H + (WINDOW_B if pass_ == 0 else SLIT_B)
+                y1 = f * FLOOR_H + (WINDOW_T if pass_ == 0 else SLIT_T)
+                if not ramp_clear(c - 12, c + 12, y0 - 0.3, y1 + 0.25): continue
+                face_box(b, o, c, face, (0, y0 - SILL_H / 2 + 0.01, -SILL_D / 2 + 0.1), (half * 2 + SILL_OVER * 2, SILL_H, SILL_D), 1)
+                face_box(b, o, c, face, (0, y1 + LINTEL_H / 2, -LINTEL_D / 2), (half * 2 + 0.4, LINTEL_H, LINTEL_D), 2)
+                for side in (-1, 1):
+                    face_box(b, o, c, face, (side * (half + 0.05), (y0 + y1) / 2, -0.04), (0.1, y1 - y0, 0.08), 2)
+    return b.build("TorreRemates_despues", mats, coll)
+
+
+def item_interior():
+    cam = setup_world()
+    common = new_collection("Comun_interior")
+    build_terrain(False, common)
+    build_water(common)
+    t = tower_origin(False)
+    interior_lights(t, common)
+    interior_common(t, common)
+    r = INNER
+    SHOTS.extend([
+        ("pb", U(t[0] + r * 0.7, t[1] + 1.7, t[2] - r * 0.3), U(t[0] - r, t[1] + 1.2, t[2] + r * 0.3), 60),
+        ("p1", U(t[0] + r * 0.7, t[1] + FLOOR_H + 1.7, t[2] - r * 0.3), U(t[0] - r, t[1] + FLOOR_H + 1.2, t[2] + r * 0.3), 60),
+        # Ventana de la planta baja (segmento 11) de cerca: alfeizar, dintel, zocalo y tablas.
+        ("ventana", P(t, 2.4, 150, 1.6), P(t, 5.6, 205, 1.4), 60),
+        # Techo de la planta baja: vigas, solera y canecillos.
+        ("techo", P(t, 1.2, 80, 1.6), P(t, 5.0, 260, 4.3), 60),
+        ("solera", P(t, 2.6, 240, 2.6), P(t, 5.7, 275, 4.5), 60),
+        # Piso 2 (alquimia).
+        ("p2", P(t, 3.2, 320, 2 * FLOOR_H + 1.7), P(t, 5.0, 215, 2 * FLOOR_H + 1.3), 60),
+    ])
+    results = {}
+    for after in (False, True):
+        tag = "despues" if after else "antes"
+        coll = new_collection("Interior_" + tag)
+        tower_exterior_before(t, coll, plaster=after)
+        if after:
+            interior_floors_after(t, coll)
+            interior_trim_after(t, coll)
+            objs = [stair_after(t, coll, f) for f in range(FLOORS)]
+        else:
+            interior_floors(t, coll)
+            interior_beams(t, coll)
+            objs = [ramp_before(t, coll, f) for f in range(FLOORS)]
+        results[tag] = coll
+        print("INTERIOR", tag, {o.name: tris_of(o) for o in coll.objects if o.type == 'MESH' and o.name.startswith(("TorreP", "TorreR", "TorreV"))})
+    if DO_RENDER:
+        for tag in ("antes", "despues"):
+            for k, v in results.items():
+                set_visible(v, k == tag)
+            render(cam, "interior", tag)
+        compare("interior")
+    for v in results.values():
+        set_visible(v, True)
 
 
 # ================================================================ item 2: escalera
@@ -1357,7 +1574,7 @@ def item_montanas():
     export_fbx(a[4], "SM_CordonLejano")
 
 
-ITEMS = {"montanas": item_montanas, "escalera": item_escalera}
+ITEMS = {"montanas": item_montanas, "escalera": item_escalera, "interior": item_interior}
 
 if __name__ == "__main__":
     todo = list(ITEMS) if ITEM == "todo" else [ITEM]

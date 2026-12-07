@@ -17,6 +17,13 @@ Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qu
 - Jerarquía plana: el exportador giraba los nietos. Cada hijo dice su pieza con la user property `pieza`, y el script verifica al reimportar que cada contorno caiga sobre su pieza.
 - **Necesita código y Build en PC1:** cargador de FBX con varias piezas, F2 por objetos, acentos de los atriles según `SetReversed` y los constructores que instancian los FBX. Detalle en [modelos_muebles](Arte/modelos_muebles.md).
 
+## 2026-12-07 — Arte (PC2): montañas, escalera e interior de la torre en Blender
+
+- Nuevo [`Tools/Blender/WHA/torre_entorno.py`](../Tools/Blender/WHA/torre_entorno.py) (`--item montanas|escalera|interior`, `--culling` para ver las caras como Unity). Renders antes/después en `Docs/Referencias/WHA/render/entorno/`.
+- **Aprobados por Tamara:** #1 montañas (aristas, canaletas, picos con nieve, lomas con pinos, cavidad suave en el tono; FBX `SM_CordonLejano`) y #2 escalera de caracol (escalones con nariz de madera, zanca, balaustres, ménsulas; collider = `RampMesh` igual; cierra el hueco de la llegada visto desde abajo; FBX de módulos).
+- **Pendiente de OK visual:** #3 interior (revoque crema, zócalo, tablas paralelas, vigas con solera y canecillos, alféizares). #10 exterior y #12 rocas no se empezaron.
+- Todo **necesita código y Build en PC1** según [spec_torre_entorno](Arte/spec_torre_entorno.md) (§1 `ValleyShape`/`MapBuilder`/`StylizedLit`, §2 `TowerBuilder.StairMesh`, §3 pendiente).
+
 ## 2026-12-07 — Modelos (PC2): kit de escritura, accesorios, libros/cuadernos/lienzos y W1-W5
 
 - Nuevo [`Tools/Blender/WHA/escritura.py`](../Tools/Blender/WHA/escritura.py) con 31 FBX en `Art/Models/WHA/Escritura/`. Todo aprobado por Tamara con renders antes/después (los «antes» son réplicas del código constructor actual).

@@ -241,3 +241,24 @@ Prototipo: 3.400 tris por piso, 10.212 los tres (hoy 1.602): +8,6k tris, el mism
 3. `HarnessArtCapture`: `torre_pb` y `torre_p1` contra `escalera_pb_despues.png` / `escalera_p1_despues.png`. Agregar las vistas
    `union` (cámara `Polar(2.2, 125°, 1.5)`, mira a `Polar(5.0, 178°, 4.7)`) y `arranque` (`Polar(1.6, 250°, 1.6)` →
    `Polar(4.9, 60°, 1.6)`), relativas al origen de la torre.
+
+---
+
+## §3 Interior (PENDIENTE DE OK VISUAL de Tamara: no aplicar hasta que lo apruebe)
+
+Renders: `interior_{pb,p1,ventana,techo,solera,p2}_{antes,despues,comparar}.png` (con `--culling`; el después ya trae la
+escalera de §2). Constantes en el bloque «item 3: interior» de `torre_entorno.py`. Resumen para PC1:
+
+1. **Revoque** (`WallMesh`, cara interior): color `(0.93, 0.87, 0.74)` con `Jitter` ≤ 0,015 (sin damero InnerA/InnerB) y
+   `SetDetail(Plaster)`. La geometría no cambia.
+2. **Zócalo** (nuevo, en `TrimMesh`): por cara del polígono y por piso, caja de 0,45 m de alto y 0,07 m de vuelo (`StoneB`,
+   `Stone`) + moldura de 0,04 × 0,10 m (`StoneA`). No en la puerta ni en las caras sobre el hueco (51°..190° en pisos 1 y 2).
+3. **Tablas** (`FloorMesh`, pisos 0-2): cada gajo se corta en tablas de 0,40 m (juntas en x local) y largos de 2,4 m con la
+   junta corrida 0,83·k por tabla; tres tonos (`WoodFloor` ×1, ×0,92, ×1,07), `Planks`. ~1.100 tris por piso (hoy 144).
+4. **Techos** (`BeamsMesh` para los techos de los pisos 0, 1 y 2): las mismas 6 vigas radiales y el anillo de 12, más una solera
+   por cara contra el muro (0,22 × 0,14 m, `WoodFloorB`, no sobre el hueco) y un canecillo de dos piezas bajo cada viga que llega al
+   muro (0,22 × 0,42 × 0,5 m y 0,20 × 0,12 × 0,3 m, `WoodDark`).
+5. **Ventanas** (donde ya van cortinas, `RampClear`): alféizar de piedra (ancho del hueco + 0,14 m por lado, 0,08 × 0,24 m, `StoneA`),
+   dintel de madera adentro (+0,2 m por lado, 0,18 × 0,14 m) y jambas de 0,1 × 0,08 m (`WoodDark`). Igual en las saeteras.
+
+Costo: +~5,8k tris en total (pisos +2,8k, remates +3k), sin texturas nuevas, sin colliders nuevos (todo `Visual`).
