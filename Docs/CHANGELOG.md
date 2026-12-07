@@ -5,6 +5,10 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-07 — Peso de la build Quest (PC2): auditoría y primeros recortes (KI-166)
+
+- Los 1700 MB casi seguro no son el APK (hubo APKs de 76 y 89,5 MB). Logos en ASTC en Android, fuera `visualscripting`, `timeline` y `ai.navigation`, color de vértice en 8 bits al guardar mallas (**necesita Build en PC1**) y opción `-questTamanoMinimo` (**probar en build**). Detalle en [OPTIMIZACION_BUILD](OPTIMIZACION_BUILD.md).
+
 ## 2026-12-07 — FÍSICAS (PC2): F3, primera zona de terreno por bloques
 
 - Nueva zona «CampoTierra» (6 × 6 columnas de 1,25 m, 2 capas de 0,5 m sobre una losa) al costado del campo de tierra, centrada en (29,75; −42,75). Se arma en runtime (`BlockTerrainZone`): recorta las celdas del suelo que cubre (copia de la malla, sin tocar la escena ni `Pradera.unity`), calza la altura con la malla vecina y usa el material del suelo arriba y tierra en las paredes.

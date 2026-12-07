@@ -30,10 +30,32 @@ Si el APK actual ronda los 100 MB, KI-166 se cierra como error de medición y lo
 |---|---|---|---|---|---|
 | `48dcd27` | `logo_circle`, `logo_circle_mask` y `logo_title` en ASTC 4×4 **solo en Android** | ~5,9 MB (7,8 → 2,0 MB, medido) | PSNR 47-70 dB contra el PNG | Mirar el menú en el visor | `git revert 48dcd27` |
 | `1d4334a` | Se quitan `com.unity.visualscripting`, `com.unity.timeline` y `com.unity.ai.navigation` | 1-5 MB (estimado) | Compilación limpia en el Editor (Windows) y EditMode **916/916** | Build de Android; no se corrió `HarnessPlaySmoke` | `git revert 1d4334a` |
+| `2b7605a` | Opción `-questTamanoMinimo` en `QuestBuild` (stripping Medium + IL2CPP en tamaño). **Apagada por defecto** | 5-15 MB (estimado) al usarla | Compila; EditMode 919/919 | **Probar en build** (ver abajo) | `git revert 2b7605a` |
+| `cc6a030` | `MapBuilder.SaveMesh` guarda el color de vértice en 8 bits (las mallas con brillo quedan en float) | hasta ~6 MB (estimado) | EditMode 919/919, con test nuevo `MeshColorPackTests` | **Necesita Build en PC1**; mirar tonos oscuros y veta | `git revert cc6a030` |
 
 **Por qué esos tres paquetes:** ningún `.cs`, asmdef, escena, prefab ni asset de `Assets/` los referenciaba y ningún otro paquete
 dependía de ellos. `visualscripting` es el que más código mete en la build (con el stripping por defecto se compila entero).
 `visualeffectgraph` y Netcode **no** se tocaron. Al pullear, Unity recompila varios minutos.
+
+### Para probar en la PC1
+
+1. **Build del mapa** (`MapBuilder.Build()`): recién ahí las mallas se reescriben con el color en 8 bits. Comparar capturas
+   (sombras, tejas, veta) antes de commitear `Art/Generated`.
+2. **Medir** una build normal y anotar el tamaño del APK.
+3. **Probar en build** el recorte de código, agregando `-questTamanoMinimo` al comando de [BUILD_QUEST](BUILD_QUEST.md). En el visor:
+   arranca, reconoce un sello y el duelo online conecta (Netcode y Services usan reflexión). Si anda, hacerlo el valor por defecto;
+   `publicar-quest.ps1` hoy no pasa el argumento, así que lo publicado no cambia.
+
+### Pendiente
+
+| # de abajo | Recorte | Por qué no se aplicó |
+|---|---|---|
+| 0 | Confirmar qué pesa 1700 MB | Solo se puede en la PC1 |
+| 1 | Tangente y UV2 en half; quitar Read/Write donde se pueda | Más invasivo (`Breakable` necesita leer la malla); medir primero el color |
+| 2 | *Static batching* en Android | Hay que medir FPS en el visor |
+| 4 | Compartir mallas idénticas | Cambia los builders y la rotura; mejor con la medición |
+| 7 | Sacar `Escena.unity` | Falta que Tamara confirme que no se usa |
+| 8-9 | Variantes de URP y ONNX | No conviene por lo que dan |
 
 ## Recortes priorizados
 
@@ -136,7 +158,7 @@ Los shaders **no explican** un tamaño grande.
 3. Compartir ese archivo, `Logs/build-quest.txt` y el tamaño real de `Builds/Quest/SpellSimulator.apk`.
 4. Si el APK es grande, abrirlo como zip y mirar `lib/arm64-v8a/` (IL2CPP y librerías) y `assets/bin/Data/`.
 
-## Registro de recortes (completar al aplicar)
+## Registro de mediciones (completar con la build real)
 
 | Fecha | Cambio | Antes | Después | Verificación |
 |---|---|---|---|---|
