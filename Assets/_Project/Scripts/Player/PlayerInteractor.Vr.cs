@@ -320,6 +320,47 @@ namespace SpellSimulator.Player
             item.transform.rotation = Quaternion.LookRotation(away, Vector3.up);
         }
 
+        /// <summary>
+        /// [VR] Pose de lo recien agarrado en la mano (KI-176). Un lienzo se lleva como una tabla de dibujo: la cara que el jugador
+        /// estaba viendo mira a la cabeza, derecho, y la mano queda en su borde de abajo (antes iba a distancia, como en PC, con
+        /// fisica). Lo demas pegado a la mano se endereza como siempre.
+        /// </summary>
+        private void PlaceHeldInHandVr(GameObject item, Transform hand)
+        {
+            if (item == null || hand == null || item.transform.parent != hand) return;
+            Camera cam = Camera.main;
+            if (cam == null || !PlaceSheetInHand(item, hand, cam.transform.position)) OrientHeldTowardHead(item, hand);
+        }
+
+        /// <summary>
+        /// Lleva un lienzo a la pose de tabla de dibujo frente a <paramref name="head"/> (mano en el borde de abajo). Devuelve false
+        /// si no es un lienzo. Lo usa tambien el harness (KI-176), sin visor.
+        /// </summary>
+        internal static bool PlaceSheetInHand(GameObject item, Transform hand, Vector3 head)
+        {
+            if (item == null || hand == null || !item.TryGetComponent(out Canvas.DrawingCanvas sheet)) return false;
+            Transform t = item.transform;
+            Vector3 toHead = head - hand.position;
+            float side = Vector3.Dot(sheet.FaceNormal, toHead) >= 0f ? 1f : -1f;
+            t.rotation = HeldPoseMath.FaceToward(t.rotation, sheet.SurfaceNormalLocal * side, toHead, Vector3.up);
+            if (TryVisualBounds(item, out Bounds bounds))
+                t.position += HeldPoseMath.BottomGripCenter(hand.position, Vector3.up, bounds.extents.y) - bounds.center;
+            return true;
+        }
+
+        private static bool TryVisualBounds(GameObject item, out Bounds bounds)
+        {
+            bounds = default;
+            bool any = false;
+            foreach (Renderer r in item.GetComponentsInChildren<Renderer>())
+            {
+                if (!r.enabled || r is ParticleSystemRenderer || r is LineRenderer || r is TrailRenderer) continue;
+                if (any) bounds.Encapsulate(r.bounds);
+                else { bounds = r.bounds; any = true; }
+            }
+            return any;
+        }
+
         /// <summary>Lo guardado en un slot vuelve a la mano principal actual (en VR esa mano puede haber cambiado).</summary>
         private void AttachToMain(GameObject item)
         {

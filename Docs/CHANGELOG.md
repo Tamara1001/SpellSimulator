@@ -13,6 +13,19 @@ Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qu
 - Medido en Quest 3: de 58 a 70 FPS de promedio (7 % → 88 % del tiempo a 70 o más), GPU de 95 % a 75 %. La segunda prueba fue más corta (2,5 min contra 6,5). APK instalado por USB; **sin publicar en la Store**.
 - Bugs de la misma prueba: KI-167 a KI-175 ([traspaso PC2](handoff_pc2/PRUEBA_QUEST_2026-12-07.md)).
 
+## 2026-12-07 — VR (PC2): el cinturón de herramientas ya no se ve magenta en Quest (KI-178)
+
+- Causa: `VrInventoryBelt` creaba ranuras, frascos y grimorio con `GameObject.CreatePrimitive` y les teñía `renderer.material`. En el Editor esa primitiva trae el `Lit.mat` de URP (solo existe en el Editor); en la build trae el `Default-Material` (shader `Standard`), que URP pinta de magenta. En el Editor nunca se veía.
+- Arreglo de raíz: `Rendering/RuntimeMaterials` (`Lit(color)`, `Unlit(color)`, `Primitive(tipo, color)`) clona las plantillas `Resources/Rendering/RuntimeLit.mat` y `RuntimeUnlit.mat` (todo lo de Resources entra en la build con su shader). Reglas puras en `RuntimeMaterialRules` (+6 tests EditMode). El cinturón ya las usa; el agarre de las ranuras no cambió (Tamara no llegó a probarlo).
+- Harness: `HarnessRuntimeMaterials`. En el smoke, chequeo estricto «cinturón VR: materiales que URP dibuja en la build» (arma un cinturón suelto y revisa sus renderers) y aviso en el log de otros renderers de la escena que saldrían magenta. Menú *SpellSimulator/Harness/Auditar shaders de runtime* → `Logs/harness-shaders.txt` (`Shader.Find` cuyo shader no está garantizado en la build y, en Play, renderers con el material por defecto).
+- Auditoría de hoy: de los `Shader.Find` del código, todos están en la build salvo el plan B `Shader.Find("Standard")` de `DuelArena.cs:133` (solo si falta URP/Lit). Con el mismo riesgo del cinturón, sin tocar porque son de otros frentes: primitivas que quedan con el material por defecto si les llega `null` en `DebrisPool.cs:53` (escombros), `Grimoire.cs:1491`, `GrimoireButton.cs:55` y `LabWindVisual.cs:499`. Arreglo: pasarlas a `RuntimeMaterials`.
+
+## 2026-12-07 — VR (PC2): lienzo en la mano para dibujar en el aire, sin cosas que salen volando (KI-176)
+
+- En VR las hojas y cuadernos ya no se sostienen a distancia con física: van a la mano que los agarra, como una tabla de dibujo (mano en el borde de abajo, la cara que se estaba viendo hacia la cabeza). Los lienzos grandes de atril siguen a distancia. `ObjectMover.PrefersRemote`, `PlayerInteractor.PlaceSheetInHand`, `HeldPoseMath` (+ tests EditMode).
+- `HeldBodySafety`: lo pegado a la mano no choca con nada (todos sus colliders pasan a trigger, también los hijos) ni con el jugador; al soltarlo contra el cuerpo no sale disparado (ignora la cápsula hasta separarse, tope 2 s). En PC no cambia nada.
+- Harness: `HarnessVrHeld` en el smoke (escena de física aparte: hoja paseada por una caja, el cuerpo y la otra mano, y soltada contra el pecho; mide sin y con la protección).
+
 ## 2026-12-07 — FÍSICAS (PC2): masa de agua, medidor para Quest y prueba manual
 
 - **Masa de agua que flota (Plan W c), activada con el sí directo de Tamara.** Con agua y signos de esfera (la «Esfera de agua», `water_orb`), una bola de agua tiembla sobre el centro del sello y gotea. Con levitar o flotar aparece en el punto que se sostiene («esfera o levitar», decisión de Tamara). Al apagarse el hechizo cae y revienta en un charco. Archivos: `Output/Bodies/WaterOrb`, `WaterOrbMath` (+ tests) y `MagicField.HasWaterMass/WaterMassPoint`. Captura `Capturas/fisicas_agua_masa.png`. Falta medirla en Quest (es transparente).

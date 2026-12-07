@@ -345,8 +345,18 @@ namespace SpellSimulator.EditorTools
             CheckVrArms();
             CheckInkOutline();
             CheckWhaProps();
+            // KI-178: el cinturón de VR salía magenta en Quest (CreatePrimitive con el material por defecto). Estricto para el cinturón;
+            // el resto de la escena se informa en el log (ver HarnessRuntimeMaterials y el menú «Auditar shaders de runtime»).
+            string beltWhy = HarnessRuntimeMaterials.CheckBelt(Object.FindFirstObjectByType<PlayerInteractor>(), Object.FindFirstObjectByType<PlayerInputReader>());
+            Check(beltWhy == null, "cinturón VR: materiales que URP dibuja en la build (KI-178)" + (beltWhy != null ? " (" + beltWhy + ")" : ""));
+            var magenta = HarnessRuntimeMaterials.SceneOffenders();
+            if (magenta.Count > 0) Debug.Log($"[PlaySmoke] {magenta.Count} renderers saldrían magenta en la build: " + string.Join(" | ", magenta.GetRange(0, Mathf.Min(12, magenta.Count))));
             string handsWhy = HarnessVrHands.Run();
             Check(handsWhy == null, "VR manos (fuente falsa): pellizco, puño, rastreo perdido, joystick virtual y menú" + (handsWhy != null ? " (" + handsWhy + ")" : ""));
+            // KI-176: hoja en la mano (pose de tabla) paseada por el cuerpo, la otra mano y una caja, y soltada contra el pecho.
+            string heldWhy = HarnessVrHeld.Run(out string heldReport);
+            Debug.Log("[PlaySmoke] agarre VR (KI-176): " + heldReport);
+            Check(heldWhy == null, "VR lienzo en la mano: cerca, sin empujar al jugador ni a lo que toca, sin salir disparado al soltar" + (heldWhy != null ? " (" + heldWhy + ")" : ""));
             // El registro del Laboratorio de la escena no escribe en persistentDataPath durante la prueba (los reinicios de abajo
             // agregarian filas): el bloque del Laboratorio usa uno propio redirigido a Logs/.
             var sceneLabLog = Object.FindFirstObjectByType<LabSessionLog>();

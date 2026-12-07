@@ -223,7 +223,12 @@ namespace SpellSimulator.Player
                 inventory.SetHandSecondary(item);
                 Holdable.Mark(item, LocalOwnerId);
                 interactable.OnInteract(holdHand);
-                if (PlatformDetector.IsVR) OrientHeldTowardHead(item, holdHand);
+                if (PlatformDetector.IsVR)
+                {
+                    PlaceHeldInHandVr(item, holdHand);
+                    // KI-176: en la mano no choca con nada (ni con el jugador ni con lo que toca), y al soltarlo tampoco con el cuerpo.
+                    HeldBodySafety.BeginHold(item, transform);
+                }
                 currentHovered = null;
                 return true;
             }
@@ -244,6 +249,7 @@ namespace SpellSimulator.Player
         private void DropHandSecondary()
         {
             GameObject hand = inventory.HandSecondary;
+            HeldBodySafety.EndHold(hand); // antes de OnDrop: el objeto aplica despues sus propios triggers
             if (hand != null && hand.TryGetComponent(out IInteractable interactable)) interactable.OnDrop();
             if (hand != null) Holdable.Mark(hand, Holdable.NoOwner);
             inventory.ClearHandSecondary();

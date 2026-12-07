@@ -3,6 +3,7 @@ using UnityEngine;
 using SpellSimulator.Core;
 using SpellSimulator.Interfaces;
 using SpellSimulator.Learning;
+using SpellSimulator.Rendering;
 using SpellSimulator.UI;
 
 namespace SpellSimulator.Player
@@ -200,8 +201,9 @@ namespace SpellSimulator.Player
             go.transform.localScale = scale;
             var rend = go.GetComponent<Renderer>();
             rend.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            Material material = rend.material; // instancia propia (una vez, al armar)
-            material.color = color;
+            // Material propio de Resources: el por defecto de CreatePrimitive sale magenta en la build de Quest (KI-178).
+            Material material = RuntimeMaterials.Lit(color, "VrBelt");
+            rend.sharedMaterial = material;
             owned.Add(material);
             return go;
         }
