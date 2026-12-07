@@ -468,7 +468,10 @@ Shader "SpellSimulator/StylizedLit"
                 float fresnel = 1 - saturate(dot(n, view));
                 float softRim = pow(fresnel, 4);
                 float celRim = smoothstep(_RimCut - 0.03, _RimCut + 0.03, fresnel) * (0.25 + 0.75 * saturate(lit));
-                float rim = lerp(softRim, celRim, _RimSharpness) * _RimStrength;
+                // KI-165: en caras que miran hacia arriba (suelo, mesas, techos planos) el fresnel depende solo de la distancia a la
+                // camara, asi que el corte cel dibujaba un anillo que sigue al jugador (~2,75 x la altura del ojo). Ahi va el rim suave.
+                float rimSharp = _RimSharpness * (1 - smoothstep(0.6, 0.85, n.y));
+                float rim = lerp(softRim, celRim, rimSharp) * _RimStrength;
                 col += rim * light.color + emission + burnGlow;
 
                 col = MixFog(col, input.fog);
