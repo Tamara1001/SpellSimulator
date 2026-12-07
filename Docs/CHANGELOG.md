@@ -5,6 +5,12 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-07 — WHA (PC2): Brushbuddy, segunda vuelta con referencias
+
+- Tamara vio la primera vuelta: «muchos pinchos, le falta largo, la cola rosa está mal». Con referencias del manga y la ilustración de Año Nuevo 2023 (enlaces en [WHA_MODELOS §2](WHA_MODELOS.md#2-brushbuddy-ki-160)): 1,03 m de largo, cuerpo parejo de 6 cm de radio, pelo suave ondulado en vez de púas, cola gruesa y esponjosa crema (sin magenta), ojos chicos, garritas marrones. Mismo rig y ruta. 3512 + 2760 (casco) tris.
+- Renders nuevos (`brushbuddy_antes_despues.png` con las tres versiones y `brushbuddy_curva.png`); `brushbuddy_comparar.py` acepta varias versiones viejas.
+- **Necesita código y Build en PC1**: collider de `BrushbuddySpawner` ≈ radio 0,065 / alto 1,0 / centro 0,085 (antes 0,036 / 0,34 / 0,04) y el resto de la lista de WHA_MODELOS §2. Sin probar en Unity.
+
 ## 2026-12-07 — WHA (PC2): rework del Brushbuddy y props listos para colocar
 
 - Brushbuddy (KI-160) rehecho en `Tools/Blender/wha_props.py`: 62 cm de largo y 23 cm de alto (antes 41 × 7,5 cm), pelaje en mechones de geometría opaca en la misma malla (sin alfa ni shader propio), cara lisa con ojos grandes de botón y brillo, garritas negras, cola teñida de magenta y contorno de tinta como casco invertido (objeto `WHA_Brushbuddy_Tinta`, 7 mm). Mismo rig, nombres de huesos y ruta del FBX. 2720 + 1968 triángulos. Renders en `Docs/Referencias/WHA/render/brushbuddy_*.png` (los viejos, en `render/antes/`) y comparación a escala del jugador con `Tools/Blender/WHA/brushbuddy_comparar.py`.

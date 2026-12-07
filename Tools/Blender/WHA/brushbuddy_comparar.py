@@ -2,14 +2,14 @@
 # de 1,75 m y vistos desde la altura de los ojos. Además reimporta los FBX de los props WHA y lista medidas y pivots,
 # para comprobar que llegan en metros (lo mismo que verá Unity con useFileScale = 1).
 # Uso:
-#   blender.exe -b -P Tools/Blender/WHA/brushbuddy_comparar.py -- <raiz_del_repo> <fbx_viejo>
+#   blender.exe -b -P Tools/Blender/WHA/brushbuddy_comparar.py -- <raiz_del_repo> [<fbx_viejo>=<rótulo> ...]
 # El FBX viejo se saca de git:  git cat-file blob <commit>:Assets/_Project/Resources/WHA/WHA_Brushbuddy.fbx > viejo.fbx
 import bpy, math, os, sys
 from mathutils import Vector
 
 argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 ROOT = argv[0]
-OLD = argv[1] if len(argv) > 1 else None
+OLDS = [a.split('=', 1) if '=' in a else (a, 'antes') for a in argv[1:]]
 NEW = os.path.join(ROOT, "Assets", "_Project", "Resources", "WHA", "WHA_Brushbuddy.fbx")
 MODELS = os.path.join(ROOT, "Assets", "_Project", "Art", "Models", "WHA")
 OUT = os.path.join(ROOT, "Docs", "Referencias", "WHA", "render")
@@ -63,7 +63,7 @@ def place(path, x, label):
         o.location.y += -(lo.y + hi.y) / 2
         o.location.z += -lo.z
         o.rotation_euler.z += math.radians(-35)
-    bpy.ops.object.text_add(location=(x - 0.28, -0.55, 0.002))
+    bpy.ops.object.text_add(location=(x - 0.3, -0.6, 0.002))
     t = bpy.context.active_object
     t.data.body = label; t.data.size = 0.09; t.data.extrude = 0.002
     t.data.materials.append(mat("Txt_" + label, (0.1, 0.1, 0.12)))
@@ -71,14 +71,15 @@ def place(path, x, label):
     print(f"COMPARA {label}: {max(d.x, d.y):.3f} m de largo, {d.z:.3f} m de alto")
     return objs
 
-if OLD:
-    place(OLD, -0.55, "antes")
-place(NEW, 0.45, "ahora")
+xs = [-1.2 + 1.0 * i for i in range(len(OLDS) + 1)]
+for (path, label), x in zip(OLDS, xs):
+    place(path, x, label)
+place(NEW, xs[len(OLDS)], "ahora")
 
 bpy.ops.mesh.primitive_plane_add(size=60)
 bpy.context.active_object.data.materials.append(mat("Pasto", (0.24, 0.40, 0.16)))
 # jugador de referencia (1,75 m), parado al lado
-bpy.ops.mesh.primitive_cylinder_add(vertices=16, radius=0.2, depth=1.75, location=(1.45, 0.6, 0.875))
+bpy.ops.mesh.primitive_cylinder_add(vertices=16, radius=0.2, depth=1.75, location=(1.75, 0.6, 0.875))
 bpy.context.active_object.data.materials.append(mat("Jugador", (0.33, 0.36, 0.48)))
 
 scene.render.engine = 'BLENDER_EEVEE'
@@ -100,6 +101,6 @@ def shot(name, loc, target, lens):
     scene.render.filepath = os.path.join(OUT, name + ".png")
     bpy.ops.render.render(write_still=True)
 
-shot("brushbuddy_antes_despues", (0.1, -2.3, 1.1), (0.1, 0, 0.12), 40)
+shot("brushbuddy_antes_despues", (0.0, -3.2, 1.4), (-0.1, 0, 0.1), 30)
 shot("brushbuddy_ojos_jugador", (0.6, -3.2, 1.6), (0.0, 0, 0.1), 26)   # desde los ojos de un jugador parado a ~3 m
 print("LISTO")

@@ -317,72 +317,82 @@ set_origin(pen, (X(100), 0, 0))  # pivot en la punta del plumín, como Pen
 EXPORTS.append((pen, "WHA_CocoPen"))
 
 # ================================================================ 4. BRUSHBUDDY (riggeado)
-# Rework 2026-12-07 (KI-160): Tamara pidió que sea más grande y llamativo, con contorno y más peludito.
-# Un solo cuerpo de gusano apoyado en el piso, con 4 patitas de garras negras y ojos grandes de botón
-# (como la figura de referencia, Docs/Referencias/WHA/fotos/brushbuddy_referencias.jpg). Mira hacia -Y (en Unity, +Z).
+# Rework 2026-12-07 (KI-160), segunda vuelta. Tamara: más grande y llamativo, con contorno y peludito; después, sobre la
+# primera versión: «muchos pinchos, le falta largo, la cola rosa está mal». Referencias del manga/anime (enlaces en
+# Docs/WHA_MODELOS.md §2): gusano MUY largo y parejo (≈9 veces más largo que grueso), todo crema, pelo corto y suave de
+# borde ondulado, cola gruesa y esponjosa del mismo color, cabeza redonda con ojos chicos y garritas diminutas.
+# Mira hacia -Y (en Unity, +Z).
 # Esqueleto (NO cambiar nombres: BrushbuddyRig los busca): Root, Spine_0 (cola) ... Spine_6, Head, Leg_FL/FR/BL/BR.
 # El movimiento (gatear, levantar la cabeza, huir, volar) lo hace BrushbuddyRig en Unity.
 #
-# Pelaje: mechones de GEOMETRÍA OPACA en la misma malla del cuerpo (no tarjetas con alfa ni shells). El tubo se arma con
-# anillos escalonados (rejilla de triángulos) y 1 de cada 4 vértices se empuja hacia afuera y hacia la cola: cada uno es un
-# mechón en punta. Costo: 0 triángulos extra respecto de un tubo liso de la misma densidad, sin alpha test (en el GPU por
-# tiles del Quest el alpha test rompe el early-Z y hace overdraw), sin shader propio y con un borde dentado continuo que el
-# contorno de tinta sigue sin grietas. La cara queda lisa (como la figura) para que se lean los ojos.
+# Pelaje: ondulación suave de GEOMETRÍA OPACA en la misma malla del cuerpo (no tarjetas con alfa ni shells). Cada vértice
+# se infla según un ruido suave (copos redondeados de ~2,5 cm, peinados apenas hacia la cola) y la cola lleva más volumen.
+# Costo: 0 triángulos extra respecto de un tubo liso de la misma densidad, sin alpha test (en el GPU por tiles del Quest el
+# alpha test rompe el early-Z y hace overdraw), sin shader propio, y el contorno de tinta sigue el borde ondulado sin grietas.
 #
 # Contorno: casco invertido propio, objeto aparte «WHA_Brushbuddy_Tinta» (cuerpo + blancos de los ojos inflados INK metros
 # por la normal y con las caras dadas vuelta, material de tinta). Con cualquier material URP de cara frontal (Cull Back) se
 # ve como línea alrededor de la silueta, así funciona sin tocar código. Si el juego pasa el Brushbuddy a StylizedLit (pase
 # InkOutline), basta con apagar ese renderer. Ver Docs/WHA_MODELOS.md §2.
 new_collection("Brushbuddy")
-M["buddy_tip"] = mat("WHA_BuddyTip", (0.74, 0.17, 0.46), 0.85)   # cola «mojada en tinta» magenta: contrasta con el pasto
+M["buddy"] = mat("WHA_BuddyCream", (0.98, 0.93, 0.80), 0.95)     # crema cálido de las ilustraciones a color
+M["claw"] = mat("WHA_BuddyClaw", (0.22, 0.14, 0.10), 0.6)        # garritas marrón oscuro
 M["buddy_ink"] = mat("WHA_BuddyInk", (0.118, 0.141, 0.2), 1.0)   # mismo color que _OutlineColor de StylizedLit
 M["buddy_ink"].use_backface_culling = True                       # en EEVEE el casco se ve como en Unity
-B_LEN = 0.62                 # largo total, punta a punta (antes 0,34)
-R_TAIL, R_HEAD = 0.060, 0.080  # radio del cuerpo sin pelo, en la cola y en la cabeza (antes 0,031-0,036)
-B_Z = 0.100                  # altura del eje
-FUR = 0.017                  # largo de los mechones
-INK = 0.007                  # grosor del contorno (≈2 px a 3 m en 1080p)
-TIP_FRAC = 0.15              # fracción de la cola teñida (0 = todo crema)
-NRING, NSIDE = 42, 20        # anillos interiores y lados del tubo
+B_LEN = 1.00                 # largo total, punta a punta (v1: 0,41; primera vuelta: 0,64)
+R_BODY = 0.060               # radio del cuerpo sin pelo (parejo de punta a punta)
+R_TAILB = 0.082              # radio de la cola esponjosa (más gorda que el cuerpo, como en la ilustración de Año Nuevo)
+B_Z = 0.085                  # altura del eje
+FUR = 0.014                  # alto de la ondulación del pelo (suave, sin puntas)
+INK = 0.006                  # grosor del contorno (≈2 px a 3 m en 1080p)
+NRING, NSIDE = 64, 20        # anillos interiores y lados del tubo
 CHAIN = ["Spine_0", "Spine_1", "Spine_2", "Spine_3", "Spine_4", "Spine_5", "Spine_6", "Head"]
 y_tail, y_head = B_LEN / 2, -B_LEN / 2
+R_HEAD = R_BODY * 1.05
 HEAD_C = Vector((0, y_head + R_HEAD, B_Z))   # centro de la «esfera» de la cabeza
 rnd_b = random.Random(11)
+WAVES = [(Vector((rnd_b.uniform(-1, 1), rnd_b.uniform(-1, 1), rnd_b.uniform(-1, 1))).normalized() * rnd_b.uniform(230, 300),
+          rnd_b.uniform(0, 2 * math.pi)) for _ in range(6)]
 
 def smoothstep(e0, e1, x):
     t = max(0.0, min(1.0, (x - e0) / (e1 - e0)))
     return t * t * (3 - 2 * t)
 
+def soft_noise(p):
+    """Ruido suave en [0, 1] (suma de ondas en direcciones al azar): copos redondeados de ~2,5 cm."""
+    v = sum(math.sin(k.dot(p) + ph) for k, ph in WAVES) / len(WAVES)
+    return 0.5 + 0.5 * max(-1.0, min(1.0, v * 1.8))
+
 def b_profile(s):
     """s: 0 en la punta de la cola, 1 en la punta de la cabeza. Devuelve (y, radio, radio_base)."""
     y = y_tail + (y_head - y_tail) * s
-    rb = R_TAIL + (R_HEAD - R_TAIL) * smoothstep(0.1, 0.85, s)
+    tail_w = 1 - smoothstep(0.02, 0.22, s)                       # la cola se ensancha en el último 20 %
+    rb = R_BODY + (R_TAILB - R_BODY) * tail_w
     d_t, d_h = s * B_LEN, (1 - s) * B_LEN
     r = rb
-    if d_t < R_TAIL:
-        r = R_TAIL * math.sqrt(max(0.0, 1 - (1 - d_t / R_TAIL) ** 2)) * rb / R_TAIL
+    if d_t < rb:
+        r = rb * math.sqrt(max(0.0, 1 - (1 - d_t / rb) ** 2))
     if d_h < R_HEAD:
         r = R_HEAD * math.sqrt(max(0.0, 1 - (1 - d_h / R_HEAD) ** 2))
     return y, r, rb
 
-def fur_amount(p, nrm, r, rb):
-    """Cuánto mechón lleva un vértice (0..~2) según dónde está: lisa la cara y la panza, cresta arriba de la cabeza."""
-    m = min(1.0, r / (0.55 * rb))                       # se apaga cerca de las puntas
-    m *= smoothstep(-0.85, -0.35, nrm.z)                # panza casi lisa (no atraviesa el piso)
+def fur_amount(p, nrm, s, r, rb):
+    """Cuánto pelo lleva un vértice: lisa la cara y la panza, más esponjosa la cola."""
+    m = min(1.0, r / (0.4 * rb))                        # se apaga en las puntas
+    m *= smoothstep(-0.9, -0.45, nrm.z)                 # panza casi lisa (no atraviesa el piso)
+    m *= 1.0 + 1.6 * (1 - smoothstep(0.03, 0.22, s))    # cola esponjosa
     rel = p - HEAD_C
-    if rel.length < R_HEAD * 1.35:
+    if rel.length < R_HEAD * 1.4:
         fwd = -rel.normalized().y                       # 1 = punta de la cara
-        m *= smoothstep(0.62, 0.2, fwd) if rel.normalized().z < 0.55 else 1.0
-        if rel.normalized().z > 0.62 and fwd < 0.45:    # cresta de pelos largos arriba de la cabeza
-            m *= 2.3
+        m *= smoothstep(0.7, 0.25, fwd)
     return m
 
 bm = bmesh.new()
 col_t = bm.verts.new((0, y_tail, B_Z))
-rings, ring_s = [], []
+rings = []
 for i in range(1, NRING + 1):
     t = i / (NRING + 1)
-    s = 0.62 * t + 0.38 * (0.5 - 0.5 * math.cos(math.pi * t))   # más anillos en las puntas
+    s = 0.7 * t + 0.3 * (0.5 - 0.5 * math.cos(math.pi * t))     # más anillos en las puntas
     y, r, rb = b_profile(s)
     off = 0.5 * (i % 2)                                         # anillos escalonados: rejilla de triángulos
     ring = []
@@ -390,18 +400,15 @@ for i in range(1, NRING + 1):
         a = 2 * math.pi * (k + off) / NSIDE
         nrm = Vector((math.cos(a), 0, math.sin(a)))
         p = Vector((r * nrm.x, y, B_Z + r * nrm.z))
-        if i % 2 == 0 and k % 2 == 0:                           # mechón: afuera y peinado hacia la cola (+Y)
-            amt = fur_amount(p, nrm, r, rb) * rnd_b.uniform(0.55, 1.3)
-            sw = rnd_b.uniform(-0.35, 0.35)                     # cada mechón se tuerce un poco para un lado
-            side = Vector((-nrm.z, 0, nrm.x)) * sw
-            p += nrm * (FUR * 0.8 * amt) + (Vector((0, 1.15, 0)) + side) * (FUR * amt)
-            if amt > 1.5:                                       # la cresta apunta más para arriba
-                p += Vector((0, 0, FUR * 0.6))
-        elif i % 2 == 1:
-            p += nrm * (FUR * 0.18 * fur_amount(p, nrm, r, rb))  # relleno suave entre mechones
+        amt = fur_amount(p, nrm, s, r, rb)
+        n_ = soft_noise(p)
+        # inflado suave por el ruido (+ un poquito de grano por vértice) y peinado leve hacia la cola (+Y)
+        h = FUR * amt * (0.35 + 0.65 * n_ + rnd_b.uniform(-0.12, 0.12))
+        p += nrm * h + Vector((0, 0.5 * h, 0))
         ring.append(bm.verts.new(tuple(p)))
-    rings.append(ring); ring_s.append(s)
+    rings.append(ring)
 col_h = bm.verts.new((0, y_head, B_Z))
+col_t.co.y += FUR * 1.2                                         # punta de la cola, un poco más redonda
 def tri(a, b, c):
     try:
         return bm.faces.new((a, b, c))
@@ -421,9 +428,7 @@ for i in range(len(rings) - 1):
 bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
 me = bpy.data.meshes.new("BuddyBody"); bm.to_mesh(me); bm.free()
 bodyb = bpy.data.objects.new("BuddyBody", me); bpy.context.collection.objects.link(bodyb)
-setmat(bodyb, M["cream"]); bodyb.data.materials.append(M["buddy_tip"])
-for p in me.polygons:                                           # cola teñida (borde dentado por la rejilla); después de setmat,
-    p.material_index = 1 if p.center.y > y_tail - TIP_FRAC * B_LEN else 0   # que resetea los índices
+setmat(bodyb, M["buddy"])
 seg_len = B_LEN / len(CHAIN)
 centers = [y_tail - (i + 0.5) * seg_len for i in range(len(CHAIN))]
 bg = {n: bodyb.vertex_groups.new(name=n) for n in CHAIN}
@@ -446,23 +451,23 @@ def aimed(o, d):
 
 parts = [bodyb]
 eye_whites = []
-# ojos grandes de botón en la cara (en la figura ocupan casi todo el frente)
+# ojos chicos y redondos (como en el manga: blanco con pupila grande y un brillito), arriba de la cara
 for sx in (-1, 1):
-    d = Vector((sx * 0.40, -0.80, 0.45)).normalized()
-    c = HEAD_C + d * (R_HEAD - 0.006)
-    w = aimed(sphere(0.029, c, seg=12, rings=7, m=M["eyewhite"], scale=(1, 1, 0.55)), d)
-    p_ = aimed(sphere(0.019, c + d * 0.012, seg=10, rings=5, m=M["black"], scale=(1, 1, 0.5)), d)
+    d = Vector((sx * 0.36, -0.82, 0.44)).normalized()
+    c = HEAD_C + d * (R_HEAD - 0.004)
+    w = aimed(sphere(0.016, c, seg=10, rings=6, m=M["eyewhite"], scale=(1, 1, 0.55)), d)
+    p_ = aimed(sphere(0.0115, c + d * 0.0065, seg=10, rings=5, m=M["black"], scale=(1, 1, 0.5)), d)
     up = Vector((0, 0, 1)) - d * d.z
-    glint = sphere(0.0048, c + d * 0.0215 + up.normalized() * 0.008 + Vector((-sx * 0.005, 0, 0)), seg=6, rings=3, m=M["eyewhite"])
+    glint = sphere(0.0028, c + d * 0.0125 + up.normalized() * 0.0045 + Vector((-sx * 0.003, 0, 0)), seg=6, rings=3, m=M["eyewhite"])
     parts += [rigid(w, "Head"), rigid(p_, "Head"), rigid(glint, "Head")]
     eye_whites.append(w)
-# 4 patitas: muñón crema + 3 garritas negras
-LEGS = {"Leg_FL": (-0.046, y_head + 0.13), "Leg_FR": (0.046, y_head + 0.13),
-        "Leg_BL": (-0.040, y_tail - 0.12), "Leg_BR": (0.040, y_tail - 0.12)}
+# 4 patitas cortas: muñón crema + 3 garritas diminutas (casi escondidas bajo el pelo)
+LEGS = {"Leg_FL": (-0.036, y_head + 0.17), "Leg_FR": (0.036, y_head + 0.17),
+        "Leg_BL": (-0.036, y_tail - 0.30), "Leg_BR": (0.036, y_tail - 0.30)}
 for name, (lx, ly) in LEGS.items():
-    parts.append(rigid(cyl(0.017, 0.05, (lx, ly, 0.035), m=M["cream"], v=8, r2=0.013), name))
+    parts.append(rigid(cyl(0.013, 0.04, (lx, ly, 0.028), m=M["buddy"], v=8, r2=0.010), name))
     for j in (-1, 0, 1):
-        cl = sphere(0.0062, (lx + j * 0.0085, ly - 0.012 - (0.003 if j == 0 else 0), 0.0045), seg=6, rings=4, m=M["black"], scale=(0.8, 1.9, 0.75))
+        cl = sphere(0.0045, (lx + j * 0.0065, ly - 0.009 - (0.002 if j == 0 else 0), 0.0035), seg=6, rings=4, m=M["claw"], scale=(0.8, 1.9, 0.75))
         cl.rotation_euler = (0, 0, j * 0.35)
         parts.append(rigid(cl, name))
 
@@ -774,12 +779,15 @@ if DO_RENDER:
 
     # brushbuddy: tendido, de perfil y con la cabeza levantada
     pose_buddy(0, 0)
-    shot("brushbuddy_3cuartos", [buddy, ink], (0, 0, 0.08), 1.35, elev=25, azim=215)
-    shot("brushbuddy_perfil", [buddy, ink], (0, 0, 0.08), 1.25, elev=5, azim=90)
-    shot("brushbuddy_cara", [buddy, ink], (0, -0.26, 0.10), 0.62, elev=12, azim=-20)
+    shot("brushbuddy_3cuartos", [buddy, ink], (0, 0, 0.07), 2.1, elev=25, azim=215)
+    shot("brushbuddy_perfil", [buddy, ink], (0, 0, 0.07), 1.9, elev=5, azim=90)
+    shot("brushbuddy_cara", [buddy, ink], (0, -0.42, 0.09), 0.55, elev=12, azim=-20)
     pose_buddy(1.0, 1.0)
     bpy.context.view_layer.update()
-    shot("brushbuddy_cabeza_arriba", [buddy, ink], (0, -0.12, 0.17), 1.4, elev=10, azim=-60)
+    shot("brushbuddy_cabeza_arriba", [buddy, ink], (0, -0.2, 0.2), 2.0, elev=10, azim=-60)
+    pose_buddy(0.6, 1.6)
+    bpy.context.view_layer.update()
+    shot("brushbuddy_curva", [buddy, ink], (0, -0.05, 0.12), 2.0, elev=35, azim=-25)
     pose_buddy(0, 0)
     bpy.context.view_layer.update()
     # rincón de Coco: libro y varita

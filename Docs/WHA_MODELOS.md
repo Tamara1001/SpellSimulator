@@ -50,7 +50,7 @@ Issues abiertos: **KI-160** (Brushbuddy) y **KI-162** (portales) en [KNOWN_ISSUE
 
 | Prop | FBX | Tris | En el juego | Idea de uso |
 |---|---|---|---|---|
-| **Brushbuddy** (gusano-pincel, 4 patas, riggeado) | `Resources/WHA/WHA_Brushbuddy.fbx` | 2720 + 1968 (casco) | **Sí** | Mascota (ver §2) |
+| **Brushbuddy** (gusano-pincel, 4 patas, riggeado) | `Resources/WHA/WHA_Brushbuddy.fbx` | 3512 + 2760 (casco) | **Sí** | Mascota (ver §2) |
 | Pluma de Coco | `WHA_CocoPen.fbx` | 1376 | No | Reemplazo visual de una pluma (sin cambiar su tipo: la tienda y el inventario dependen de él) |
 | Linterna de Coco + poste | `WHA_CocoLantern.fbx`, `WHA_LanternPost.fbx` | 1128 + 220 | No | Reemplazar los faroles del mapa (fase A2 del plan de arte) |
 | Baldosas que se iluminan | `WHA_Tile_A/B/C.fbx` | 188 / 188 / 380 | No | Camino que se enciende al pisarlo (Glowstone Path) |
@@ -99,26 +99,50 @@ El oro ya no es metálico en el FBX (se veía gris en URP Lit); igual conviene p
 - `BrushbuddyRig` mueve los huesos.
 - `Brushbuddy` es el `MonoBehaviour` que une todo.
 
-### Rework del modelo (2026-12-07, PC2; pedido de Tamara: más grande, llamativo, con contorno y peludito)
-Hecho en Blender, **sin probar en Unity**. Renders: `Referencias/WHA/render/brushbuddy_{3cuartos,perfil,cara,cabeza_arriba}.png`,
-`brushbuddy_antes_despues.png` y `brushbuddy_ojos_jugador.png` (al lado de un jugador de 1,75 m); los viejos, en `render/antes/`.
-- **Tamaño:** 0,62 m de largo y 0,23 m de alto, radio 6-8 cm (antes 0,41 × 0,075 m). Mismo rig (`Root`, `Spine_0…6`, `Head`, `Leg_*`), misma ruta del FBX.
-- **Pelaje:** mechones de geometría opaca en la misma malla. El tubo usa anillos escalonados y 1 de cada 4 vértices se empuja hacia afuera y hacia la cola. Cara y panza lisas, cresta de pelos arriba de la cabeza.
+### Rework del modelo (2026-12-07, PC2)
+Pedidos de Tamara: primero «más grande, llamativo, con contorno y peludito»; sobre la primera vuelta, «se acerca, pero muchos
+pinchos, le falta largo, la cola rosa está mal; buscá referencias». Hecho en Blender, **sin probar en Unity**.
+
+**Referencias** (solo para mirar; las imágenes no están en el repo):
+- Ilustración a color de Año Nuevo 2023 (brushbuddies disfrazados de conejo): https://static.wikia.nocookie.net/witch-hat-atelier/images/a/a5/FlWju4NaAAIwPy-.jpg
+- Viñeta del manga (cap. 4): https://static.wikia.nocookie.net/witch-hat-atelier/images/1/16/Brushbug_01.png
+- Familia de brushbuddies (extra del tomo 4): https://static.wikia.nocookie.net/witch-hat-atelier/images/3/3f/Brushbuddy_family.png
+- Ficha del wiki: https://witch-hat-atelier.fandom.com/wiki/Brushbuddy_(Character) · figura de referencia: `Referencias/WHA/fotos/brushbuddy_referencias.jpg`
+
+Lo que se tomó de ahí: un gusano **muy largo y parejo** (≈9 veces más largo que grueso) que levanta el frente como un cuello, todo crema
+cálido, pelo corto y suave con el borde ondulado (sin púas), cola gruesa y esponjosa **del mismo color**, cabeza redonda con ojos chicos y
+garritas diminutas.
+
+**Renders:** en `Referencias/WHA/render/`:
+- `brushbuddy_antes_despues.png`: original / primera vuelta / ahora, junto a un jugador de 1,75 m;
+- `brushbuddy_ojos_jugador.png`;
+- `brushbuddy_{3cuartos,perfil,cara,cabeza_arriba,curva}.png`.
+
+Los de la versión original están en `render/antes/`.
+
+- **Tamaño:** 1,03 m de largo y 0,19 m de alto; radio 6 cm el cuerpo y 8 cm la cola. Antes: original 0,41 × 0,075 m; primera vuelta 0,64 × 0,23 m.
+  Mismo rig (`Root`, `Spine_0…6`, `Head`, `Leg_*`, ahora con huesos de 12,5 cm) y misma ruta del FBX.
+- **Pelaje:** ondulación suave de geometría opaca en la misma malla: cada vértice se infla según un ruido suave (copos de ~2,5 cm, peinados apenas hacia la cola). La cola es más esponjosa; cara y panza, lisas.
   - Por qué no tarjetas ni *shells*: las dos necesitan alpha test (en el GPU por tiles del Quest rompe el early-Z y suma overdraw) y un shader propio, y el contorno no las sigue.
-  - Costo: 0 triángulos extra frente a un tubo liso de la misma densidad. Total del cuerpo con ojos y patas: 2720 tris.
-- **Color:** crema, como la figura de referencia, más la punta de la cola «mojada en tinta» magenta (complementario del verde del pasto) y ojos grandes negros con brillo. El color también va como color de vértice `Col` (alfa 1), para `StylizedLit`.
-- **Contorno:** casco invertido propio, objeto `WHA_Brushbuddy_Tinta` (cuerpo y blancos de los ojos inflados 7 mm, caras dadas vuelta, material `WHA_BuddyInk` del color de `_OutlineColor`). Pesado con los mismos huesos, 1968 tris. Con el URP Lit importado se ve sin tocar código.
+  - Costo: 0 triángulos extra frente a un tubo liso de la misma densidad. Total del cuerpo con ojos y patas: 3512 tris.
+- **Color:** crema cálido uniforme (`WHA_BuddyCream` 0,98/0,93/0,80), garritas marrón oscuro y ojos con pupila negra y brillo. **Sin cola rosa.** El color también va como color de vértice `Col` (alfa 1), para `StylizedLit`. El contraste con el pasto lo dan el tamaño, el crema claro y el contorno.
+- **Contorno:** casco invertido propio, objeto `WHA_Brushbuddy_Tinta`: cuerpo y blancos de los ojos inflados 6 mm, caras dadas vuelta, material `WHA_BuddyInk` del color de `_OutlineColor`. Lo mueven los mismos huesos; 2760 tris. Con el URP Lit importado se ve sin tocar código.
 
 **Qué tiene que hacer el código del juego** (`Scripts/World/Companion/`, lo hace quien tenga esa carpeta; después, verificar con Build en PC1):
-1. `BrushbuddySpawner.Spawn`: el collider está fijo para el modelo viejo (`radius 0.036`, `height 0.34`, `center.y 0.04`). Pasar a ≈ `0.075` / `0.62` / `0.10`, o mejor calcularlo de los bounds del renderer del cuerpo.
-2. Para alinear al piso, usar el renderer llamado `WHA_Brushbuddy` y no `GetComponentInChildren<Renderer>()`, que puede devolver el casco (7 mm de diferencia).
+1. `BrushbuddySpawner.Spawn`: el collider está fijo para el modelo original (`radius 0.036`, `height 0.34`, `center.y 0.04`).
+   - Pasarlo a ≈ `radius 0.065`, `height 1.0`, `center.y 0.085`, o mejor calcularlo de los bounds del renderer del cuerpo.
+   - Ojo: una cápsula recta de 1 m no sigue la curva cuando levanta el frente. Si molesta, usar una cápsula de ~0,6 m centrada atrás y dejar el cuello sin colisión.
+2. Para alinear al piso, usar el renderer llamado `WHA_Brushbuddy` y no `GetComponentInChildren<Renderer>()`, que puede devolver el casco (6 mm de diferencia).
 3. Renderer `WHA_Brushbuddy_Tinta`: `shadowCastingMode = Off` y `receiveShadows = false`. En Blender, el casco proyectando sombra dejaba todo el cuerpo a la sombra.
 4. **Recomendado para Quest:** asignar al cuerpo un único material `StylizedLit` (lee el color de vértice), con `_OutlineWidth` ≈ 2,5, y apagar el renderer `WHA_Brushbuddy_Tinta`.
-   - Pasa de 4 submallas más el casco a 1 material más el pase `InkOutline`: menos draw calls y el mismo estilo que el mundo.
+   - Pasa de 3 submallas más el casco a 1 material más el pase `InkOutline`: menos draw calls y el mismo estilo que el mundo.
    - La línea tiene ancho fijo en píxeles, se apaga lejos y obedece a `SetInkOutline`.
    - El pase extruye por `normalOS`, porque el FBX no trae la normal suavizada en tangent (w = ±2). Alcanza porque el cuerpo es todo suave.
-5. `BrushbuddyRig.LiftProfile` (76° en total): con el modelo nuevo los ojos ya miran un poco hacia arriba, y en Blender esa pose deja la cara mirando al cielo (`brushbuddy_cabeza_arriba.png`). Probar con ~60 % y resolver de paso el signo pendiente.
-6. Revisar en Play que las distancias de `BrushbuddyBrain` (`FollowStop`, `BehindPlayer`) sigan bien con un cuerpo 50 % más largo, y que el viento lo siga levantando (misma masa, más área).
+5. `BrushbuddyRig.LiftProfile` (76° en total): con huesos de 12,5 cm el frente se para como en el manga, pero la cara termina mirando al cielo (`brushbuddy_cabeza_arriba.png`). Probar con ~60 % y resolver de paso el signo pendiente.
+6. Revisar en Play con el cuerpo 2,5 veces más largo que el original:
+   - las distancias de `BrushbuddyBrain` (`FollowStop`, `BehindPlayer`: que no aparezca encima del jugador);
+   - el `GroundProbe`;
+   - que el viento lo siga levantando (misma masa, más área).
 
 **Probado:**
 - tests 15/15;
@@ -127,7 +151,7 @@ Hecho en Blender, **sin probar en Unity**. Renders: `Referencias/WHA/render/brus
 
 **Falta:**
 - el signo de la inclinación de la cabeza (`BrushbuddyRig.LiftProfile`);
-- el tamaño nuevo (62 cm) junto al jugador, y el contorno, en PC y Quest;
+- el tamaño nuevo (1 m) junto al jugador, y el contorno, en PC y Quest;
 - que el viento lo levante y que aterrice derecho;
 - que huya del pasto en llamas;
 - el rendimiento en Quest;
