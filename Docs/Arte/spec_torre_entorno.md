@@ -244,7 +244,7 @@ Prototipo: 3.400 tris por piso, 10.212 los tres (hoy 1.602): +8,6k tris, el mism
 
 ---
 
-## §3 Interior (PENDIENTE DE OK VISUAL de Tamara: no aplicar hasta que lo apruebe)
+## §3 Interior (aprobado por Tamara el 2026-12-07)
 
 Renders: `interior_{pb,p1,ventana,techo,solera,p2}_{antes,despues,comparar}.png` (con `--culling`; el después ya trae la
 escalera de §2). Constantes en el bloque «item 3: interior» de `torre_entorno.py`. Resumen para PC1:
