@@ -70,5 +70,17 @@ namespace SpellSimulator.Tests
             Assert.AreEqual(3, path.Tiles.Count);
             Object.DestroyImmediate(root);
         }
+
+        [Test]
+        public void LanternPost_BakesAtRequestedHeight()
+        {
+            var b = new LowPolyMesh();
+            WhaProps.Bake(b, WhaProps.LanternPost, WhaProps.BaseFit(WhaProps.LanternPost, MapWhaTiles.PostHeight, Vector3.zero, Quaternion.identity));
+            Assert.Greater(b.TriangleCount, 20);
+            var mesh = b.Build("PostTest");
+            Assert.AreEqual(0f, mesh.bounds.min.y, 1e-3f);
+            Assert.AreEqual(MapWhaTiles.PostHeight, mesh.bounds.max.y, 1e-3f);
+            Object.DestroyImmediate(mesh);
+        }
     }
 }

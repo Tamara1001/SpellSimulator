@@ -29,6 +29,12 @@ namespace SpellSimulator.EditorTools.Map
 
         public int TriangleCount => triangles.Count / 3;
 
+        /// <summary>
+        /// Todas las normales hacia arriba (vegetacion baja: pastitos y flores se iluminan igual que el piso del que salen,
+        /// en vez de como hojas verticales). El contorno de tinta no se usa en esas mallas.
+        /// </summary>
+        public bool UpNormals;
+
         /// <summary>Lo que se agregue desde aca va en una submalla nueva (p. ej. la copa de un arbol, aparte del tronco).</summary>
         public void NextSubmesh()
         {
@@ -49,6 +55,14 @@ namespace SpellSimulator.EditorTools.Map
             detailIds.Add(forcedDetail); detailIds.Add(forcedDetail); detailIds.Add(forcedDetail);
             grains.Add(forcedGrain); grains.Add(forcedGrain); grains.Add(forcedGrain);
             triangles.Add(i); triangles.Add(i + 1); triangles.Add(i + 2);
+        }
+
+        /// <summary>Triangulo con un color por vertice (p. ej. pasto oscuro en la base y claro en la punta).</summary>
+        public void Tri(Vector3 a, Vector3 b, Vector3 c, Color ca, Color cb, Color cc)
+        {
+            Tri(a, b, c, ca);
+            colors[colors.Count - 2] = cb;
+            colors[colors.Count - 1] = cc;
         }
 
         /// <summary>Triangulo con un dato extra por cara (va al canal UV0 como Vector4; p. ej. pesos de superficie).</summary>
@@ -128,6 +142,12 @@ namespace SpellSimulator.EditorTools.Map
                 mesh.SetTriangles(triangles.GetRange(start, end - start), s);
             }
             mesh.RecalculateNormals();
+            if (UpNormals)
+            {
+                var up = new Vector3[vertices.Count];
+                for (int i = 0; i < up.Length; i++) up[i] = Vector3.up;
+                mesh.normals = up;
+            }
             mesh.SetTangents(InkNormals(mesh.normals));
             mesh.RecalculateBounds();
             return mesh;

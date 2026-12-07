@@ -314,52 +314,158 @@ namespace SpellSimulator.EditorTools.Map
 
         // ---------------------------------------------------------------- pasto y flores
 
+        // Pastitos (pedido de Tamara 2026-12-07): toman el color de la textura de pasto del piso en su base y se aclaran hacia la
+        // punta, se iluminan como el piso (normales hacia arriba) y van en manchones. Flores en parches de pradera. Para no
+        // pesar en Quest/WebGL: material propio sin el pase de contorno, sin sombras, 4 hojas de un triangulo por mata.
+        private const float GrassChunk = 20f;
+        private const int GrassAttemptsPerChunk = 270;
+        private const float ClumpNoiseScale = 0.06f, ClumpLow = 0.38f, ClumpHigh = 0.6f;   // manchones de pasto
+        private const float FlowerNoiseScale = 0.045f, FlowerPatch = 0.56f;                 // parches de flores
+        private const float FlowerInPatch = 0.45f, FlowerElsewhere = 0.03f;
+        private const float GroundGrassTone = 0.18f;   // _GrassTone de StylizedGround.mat (manchas claras/oscuras del pasto)
+        private static readonly Color GrassFallback = new Color(0.42f, 0.6f, 0.27f).linear;
+
         public static int BuildGrass(Transform map, Material material, System.Random rng)
         {
             var root = new GameObject("Grass").transform;
             root.SetParent(map, false);
-            Color[] petals = { new Color(1f, 0.95f, 0.85f), new Color(1f, 0.85f, 0.3f), new Color(0.95f, 0.55f, 0.75f), new Color(0.7f, 0.55f, 0.95f) };
-            const float chunk = 20f;
-            int tris = 0;
-            for (float cx = -60f; cx < 60f; cx += chunk)
-            for (float cz = -60f; cz < 60f; cz += chunk)
+            Material grassMaterial = GrassMaterial(material);
+            Color groundGrass = GroundGrassColor();
+            int tris = 0, tufts = 0, flowers = 0;
+            for (float cx = -60f; cx < 60f; cx += GrassChunk)
+            for (float cz = -60f; cz < 60f; cz += GrassChunk)
             {
-                var b = new LowPolyMesh();
-                for (int k = 0; k < 170; k++)
+                var b = new LowPolyMesh { UpNormals = true };
+                b.SetDetail(SpellSimulator.Rendering.DetailClassifier.None);
+                for (int k = 0; k < GrassAttemptsPerChunk; k++)
                 {
-                    float x = cx + (float)rng.NextDouble() * chunk, z = cz + (float)rng.NextDouble() * chunk;
-                    if (!GrassAllowed(x, z)) continue;
-                    Vector3 basePoint = MapBuilder.Ground(x, z);
-                    float tone = ValleyShape.Fbm(x * 0.1f, z * 0.1f, 2);
-                    Color blade = Color.Lerp(new Color(0.3f, 0.58f, 0.22f), new Color(0.48f, 0.72f, 0.3f), tone);
-                    float height = 0.25f + (float)rng.NextDouble() * 0.3f;
-                    for (int s = 0; s < 3; s++)
+                    float x = cx + (float)rng.NextDouble() * GrassChunk, z = cz + (float)rng.NextDouble() * GrassChunk;
+                    float clump = ValleyShape.Smooth(ClumpLow, ClumpHigh, ValleyShape.Fbm(x * ClumpNoiseScale + 11f, z * ClumpNoiseScale - 5f, 2));
+                    float roll = (float)rng.NextDouble();
+                    if (roll > clump || !GrassAllowed(x, z)) continue;
+                    Vector3 basePoint = MapBuilder.Ground(x, z) - Vector3.up * 0.02f;
+                    // El mismo tono que el piso en este punto (ValleyShape.GroundWeights.w y _GrassTone del shader del suelo).
+                    float tone = ValleyShape.Fbm(x * 0.08f, z * 0.08f, 2);
+                    Color root0 = groundGrass * (1f + (tone - 0.5f) * 2f * GroundGrassTone);
+                    Color tip = Color.Lerp(root0 * 1.6f, new Color(0.45f, 0.62f, 0.12f), 0.15f);
+                    float nearPath = ValleyShape.Smooth(ValleyShape.PathWidth, ValleyShape.PathWidth + 2.5f, ValleyShape.PathDistance(x, z));
+                    float height = (0.18f + (float)rng.NextDouble() * 0.22f) * (0.55f + 0.45f * clump) * (0.6f + 0.4f * nearPath);
+                    Tuft(b, basePoint, height, root0, tip, rng);
+                    tufts++;
+
+                    float patch = ValleyShape.Fbm(x * FlowerNoiseScale - 20f, z * FlowerNoiseScale + 9f, 2);
+                    bool meadow = patch > FlowerPatch || ValleyShape.LakeFactor(x, z) < 1.9f;
+                    if (rng.NextDouble() < (meadow ? FlowerInPatch : FlowerElsewhere))
                     {
-                        float yaw = (float)rng.NextDouble() * Mathf.PI;
-                        Vector3 side = new Vector3(Mathf.Cos(yaw), 0f, Mathf.Sin(yaw)) * 0.06f;
-                        Vector3 lean = new Vector3((float)rng.NextDouble() - 0.5f, 0f, (float)rng.NextDouble() - 0.5f) * 0.15f;
-                        Vector3 offset = new Vector3(((float)rng.NextDouble() - 0.5f) * 0.2f, 0f, ((float)rng.NextDouble() - 0.5f) * 0.2f);
-                        Vector3 a = basePoint + offset - side, c = basePoint + offset + side, tip = basePoint + offset + Vector3.up * height + lean;
-                        b.Tri(a, tip, c, blade);
-                        b.Tri(c, tip, a, blade * 0.85f);
-                    }
-                    // Una de cada ~12 matas lleva flor.
-                    if (rng.NextDouble() < 0.08)
-                    {
-                        Color petal = petals[rng.Next(petals.Length)];
-                        Vector3 head = basePoint + Vector3.up * (height + 0.05f);
-                        b.Frustum(Matrix4x4.Translate(head), 0.07f, 0f, 0f, 0.06f, 5, petal, false, true);
-                        b.Frustum(Matrix4x4.Translate(head), 0.07f, 0f, 0f, -0.04f, 5, petal * 0.8f, false);
+                        int kind = Mathf.Abs(Mathf.FloorToInt(ValleyShape.Fbm(x * 0.12f + 3f, z * 0.12f, 1) * 7f)) % 3;
+                        Flower(b, basePoint, height + 0.05f + (float)rng.NextDouble() * 0.08f, kind, root0, rng);
+                        flowers++;
                     }
                 }
                 if (b.TriangleCount == 0) continue;
                 var mesh = MapBuilder.SaveMesh(b.Build($"Grass_{Mathf.RoundToInt(cx)}_{Mathf.RoundToInt(cz)}"));
-                var go = MapBuilder.Place("GrassChunk", root, mesh, material, Vector3.zero, Quaternion.identity);
+                var go = MapBuilder.Place("GrassChunk", root, mesh, grassMaterial, Vector3.zero, Quaternion.identity);
                 go.GetComponent<MeshRenderer>().shadowCastingMode = ShadowCastingMode.Off;
                 go.isStatic = true;
                 tris += b.TriangleCount;
             }
+            Debug.Log($"[Mapa] pastitos: {tufts} matas y {flowers} flores, {tris} triangulos");
             return tris;
+        }
+
+        /// <summary>Mata de 4 hojas (un triangulo de dos caras cada una), base del color del piso y punta clara.</summary>
+        private static void Tuft(LowPolyMesh b, Vector3 basePoint, float height, Color root0, Color tip, System.Random rng)
+        {
+            for (int s = 0; s < 4; s++)
+            {
+                float yaw = (float)rng.NextDouble() * Mathf.PI;
+                float width = 0.05f + (float)rng.NextDouble() * 0.04f;
+                Vector3 side = new Vector3(Mathf.Cos(yaw), 0f, Mathf.Sin(yaw)) * width;
+                Vector3 offset = new Vector3(((float)rng.NextDouble() - 0.5f) * 0.22f, 0f, ((float)rng.NextDouble() - 0.5f) * 0.22f);
+                // Las hojas se abren hacia afuera de la mata (no todas derechas).
+                Vector3 lean = offset.normalized * (0.05f + (float)rng.NextDouble() * 0.1f) * height / 0.3f;
+                float h = height * (0.7f + 0.3f * (float)rng.NextDouble());
+                Vector3 a = basePoint + offset - side, c = basePoint + offset + side, t = basePoint + offset + Vector3.up * h + lean;
+                b.Tri(a, t, c, root0, tip, root0);
+                b.Tri(c, t, a, root0, tip, root0);
+            }
+        }
+
+        private static readonly Color DaisyPetal = new Color(1f, 0.97f, 0.9f), DaisyCenter = new Color(1f, 0.78f, 0.2f);
+        private static readonly Color Bluebell = new Color(0.48f, 0.55f, 0.95f), Poppy = new Color(0.95f, 0.32f, 0.25f), PoppyCenter = new Color(0.25f, 0.15f, 0.12f);
+
+        /// <summary>Flor con tallo: 0 margarita, 1 campanita azul, 2 amapola. ~10 triangulos.</summary>
+        private static void Flower(LowPolyMesh b, Vector3 basePoint, float height, int kind, Color stem, System.Random rng)
+        {
+            Vector3 head = basePoint + Vector3.up * height + new Vector3(((float)rng.NextDouble() - 0.5f) * 0.06f, 0f, ((float)rng.NextDouble() - 0.5f) * 0.06f);
+            Vector3 side = new Vector3(0.012f, 0f, 0f);
+            b.Tri(basePoint - side, head, basePoint + side, stem);
+            b.Tri(basePoint + side, head, basePoint - side, stem);
+            float spin = (float)rng.NextDouble() * Mathf.PI * 2f;
+            if (kind == 1)
+            {
+                // Campanita: cono abierto hacia abajo.
+                b.Frustum(Matrix4x4.TRS(head, Quaternion.Euler(0f, spin * Mathf.Rad2Deg, 0f), Vector3.one), 0.07f, 0.015f, -0.09f, 0f, 5, Bluebell, false);
+                return;
+            }
+            Color petal = kind == 0 ? DaisyPetal : Poppy, center = kind == 0 ? DaisyCenter : PoppyCenter;
+            float radius = kind == 0 ? 0.11f : 0.1f;
+            const int petals = 5;
+            for (int i = 0; i < petals; i++)
+            {
+                float a0 = spin + i * Mathf.PI * 2f / petals;
+                Vector3 l = head + new Vector3(Mathf.Cos(a0 - 0.5f), 0.012f, Mathf.Sin(a0 - 0.5f)) * radius;
+                Vector3 r = head + new Vector3(Mathf.Cos(a0 + 0.5f), 0.012f, Mathf.Sin(a0 + 0.5f)) * radius;
+                b.Tri(head, r, l, petal);
+            }
+            Vector3 top = head + Vector3.up * 0.03f;
+            for (int i = 0; i < 3; i++)
+            {
+                float a0 = spin + i * Mathf.PI * 2f / 3f, a1 = a0 + Mathf.PI * 2f / 3f;
+                b.Tri(top, head + new Vector3(Mathf.Cos(a1), 0f, Mathf.Sin(a1)) * 0.035f, head + new Vector3(Mathf.Cos(a0), 0f, Mathf.Sin(a0)) * 0.035f, center);
+            }
+        }
+
+        /// <summary>Copia del material estilizado sin el pase de contorno de tinta (los pastitos no se dibujan dos veces).</summary>
+        private static Material GrassMaterial(Material lit)
+        {
+            const string path = "Assets/_Project/Materials/StylizedGrass.mat";
+            var m = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (m == null)
+            {
+                m = new Material(lit);
+                AssetDatabase.CreateAsset(m, path);
+            }
+            m.shader = lit.shader;
+            m.CopyPropertiesFromMaterial(lit);
+            m.SetShaderPassEnabled("SRPDefaultUnlit", false);
+            EditorUtility.SetDirty(m);
+            return m;
+        }
+
+        /// <summary>Color medio de la textura de pasto del piso (StylizedGround.mat), leido por GPU (la textura no es legible).</summary>
+        private static Color GroundGrassColor()
+        {
+            var ground = AssetDatabase.LoadAssetAtPath<Material>("Assets/_Project/Materials/StylizedGround.mat");
+            var tex = ground != null && ground.HasProperty("_GrassTex") ? ground.GetTexture("_GrassTex") : null;
+            if (tex == null) return GrassFallback;
+            const int size = 32;
+            var rt = RenderTexture.GetTemporary(size, size, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
+            Graphics.Blit(tex, rt);
+            var prev = RenderTexture.active;
+            RenderTexture.active = rt;
+            var read = new Texture2D(size, size, TextureFormat.RGBA32, false, false);
+            read.ReadPixels(new Rect(0, 0, size, size), 0, 0);
+            read.Apply();
+            RenderTexture.active = prev;
+            RenderTexture.ReleaseTemporary(rt);
+            Color sum = Color.black;
+            foreach (var c in read.GetPixels()) sum += c;
+            Object.DestroyImmediate(read);
+            sum /= size * size;
+            sum.a = 1f;
+            // La RT es sRGB: el promedio queda en gamma y el color de vertice se usa como lineal.
+            return sum.maxColorComponent > 0.05f ? sum.linear : GrassFallback;
         }
 
         /// <summary>Radio (m) sin pasto alrededor del laboratorio.</summary>

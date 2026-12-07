@@ -63,5 +63,32 @@ namespace SpellSimulator.Tests
             Assert.AreEqual(2f, max - min, 1e-3f);
             Object.DestroyImmediate(mesh);
         }
+
+        [Test]
+        public void UpNormals_AllNormalsPointUp()
+        {
+            var b = new LowPolyMesh { UpNormals = true };
+            b.Tri(Vector3.zero, Vector3.up, Vector3.right, Color.green);
+            b.Tri(Vector3.right, Vector3.up, Vector3.zero, Color.green);
+            var mesh = b.Build("UpNormals");
+            foreach (var n in mesh.normals) Assert.AreEqual(Vector3.up, n);
+            Object.DestroyImmediate(mesh);
+        }
+
+        [Test]
+        public void Tri_PerVertexColors_KeepsEachColor()
+        {
+            var b = new LowPolyMesh();
+            b.SetDetail(0);
+            Color root = new Color(0.2f, 0.4f, 0.1f), tip = new Color(0.6f, 0.8f, 0.3f);
+            b.Tri(Vector3.zero, Vector3.up, Vector3.right, root, tip, root);
+            var mesh = b.Build("PerVertex");
+            var c = mesh.colors;
+            Assert.AreEqual(3, c.Length);
+            Assert.AreEqual(root.g, c[0].g, 1e-3f);
+            Assert.AreEqual(tip.g, c[1].g, 1e-3f);
+            Assert.AreEqual(root.g, c[2].g, 1e-3f);
+            Object.DestroyImmediate(mesh);
+        }
     }
 }

@@ -10,10 +10,12 @@ namespace SpellSimulator.EditorTools
     public class WhaModelImportRules : AssetPostprocessor
     {
         public const string Folder = "/_Project/Art/Models/WHA/";
+        public const string TreesFolder = "/_Project/Art/Models/Trees/";   // arboles CC0 de Quaternius (opcion B), tambien horneados
 
         private void OnPreprocessModel()
         {
-            if (!assetPath.Replace('\\', '/').Contains(Folder)) return;
+            string path = assetPath.Replace('\\', '/');
+            if (!path.Contains(Folder) && !path.Contains(TreesFolder)) return;
             var importer = (ModelImporter)assetImporter;
             importer.isReadable = true;
             importer.importCameras = false;

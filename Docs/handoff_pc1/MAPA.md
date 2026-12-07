@@ -18,6 +18,8 @@
 - Codex revisó el diff sin encontrar bugs; Antigravity escribió el código siguiendo `Logs/mapa_spec_tiendas_sur.md` (no versionado).
 - **La rama mezcla esto con las estaciones del tutorial de TUTORIALES** (`MapTutorialStations`, `SealPlaque`, `TutorialChallenges`...).
 
+**Hecho 2026-12-07:** bazar sur en `main` con la escena regenerada y smoke PASS. Quedan solo la captura `mapa_tiendas_despues.png` y mirar los puestos a mano; los pasos de abajo son históricos.
+
 ## Pasos para terminar
 1. Separar: desde main, `git checkout wip/bazar-sur-y-estaciones-tutorial -- <rutas del bazar>` (MapRestocker, WorkshopLayout(+Tests),
    ValleyShape, Signposts, MapStructures.Archive, la línea de MapBuilder, el bloque «bazar sur» y «words == 20» de HarnessPlaySmoke,

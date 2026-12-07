@@ -23,24 +23,25 @@ namespace SpellSimulator.EditorTools.Map
         /// <summary>Centro del Archivo en el mundo (XZ). Ver ValleyShape (Archivo r 9) y Docs/MAPA_FLUJO_PLAN.md §18.</summary>
         public static readonly Vector2 ArchiveCenter = ValleyShape.ArchiveCenter;
         /// <summary>
-        /// Plaza de los puestos: un arco FUERA de la rotonda (radio ~13,2 m del centro del Archivo, entre sus caminos), con el frente de cada puesto mirando
-        /// hacia el centro. Posiciones locales (x, z) respecto del centro (+Z = norte) y guinada (0 = el frente mira a +Z mundo; la formula es 270 - angulo
-        /// del puesto sobre el arco, medido desde +X en sentido antihorario). Los angulos dejan libres el camino de entrada (~75 grados), el de viento (~25) y el
-        /// de agua (180): lienzos 50, sellos 103, tintas 127, plumas 151. La tienda de runas va al sur, fuera del anillo del camino (-70 grados, radio 16,5 m).
+        /// Bazar sur (Docs/MAPA_TIENDAS_PLAN.md, aprobado 2026-12-06): arco de r 18,6 m al sur del Archivo,
+        /// detras de la calle del bazar (el camino fuego-tierra), con el frente de cada puesto mirando al centro. De oeste a este: taller
+        /// (WorkshopLayout, a -123,8), plumas, lienzos, tintas, sellos y runas.
         /// </summary>
-        private static readonly Vector2 PenShopLocal = new Vector2(-11.54f, 6.40f);
-        private static readonly Vector2 CanvasShopLocal = new Vector2(8.48f, 10.11f);
-        private static readonly Vector2 InkShopLocal = new Vector2(-7.94f, 10.54f);
-        private static readonly Vector2 StampShopLocal = new Vector2(-2.97f, 12.86f);
-        private static readonly Vector2 RuneShopLocal = new Vector2(5.64f, -15.50f);
-        private const float PenShopYaw = 119f, CanvasShopYaw = -140f, InkShopYaw = 143f, StampShopYaw = 167f;
-        private const float RuneShopYaw = -20f;
+        private static readonly Vector2 PenShopLocal = new Vector2(-4.72f, -17.99f);
+        private static readonly Vector2 CanvasShopLocal = new Vector2(0.68f, -18.59f);
+        private static readonly Vector2 InkShopLocal = new Vector2(6.02f, -17.60f);
+        private static readonly Vector2 StampShopLocal = new Vector2(9.30f, -16.11f);
+        private static readonly Vector2 RuneShopLocal = new Vector2(12.23f, -14.02f);
+        private const float PenShopYaw = 14.7f, CanvasShopYaw = -2.1f, InkShopYaw = -18.9f, StampShopYaw = -30f;
+        private const float RuneShopYaw = -41.1f;
 
         /// <summary>Pose en el mundo de la tienda de runas (misma cuenta que Shop).</summary>
         public static Vector3 RuneShopPosition => MapBuilder.Ground(ArchiveCenter.x + RuneShopLocal.x, ArchiveCenter.y + RuneShopLocal.y);
         public static Quaternion RuneShopRotation => Quaternion.Euler(0f, 180f + RuneShopYaw, 0f);
-        /// <summary>Donde van las runas sueltas, la placa de presion y el pedestal del oro: al costado del puesto (x local -3,6, lado este), con el mismo giro.</summary>
-        public static Vector3 RuneDemoPosition { get { Vector3 p = RuneShopPosition + RuneShopRotation * new Vector3(-3.6f, 0f, 0f); return MapBuilder.Ground(p.x, p.z); } }
+        /// <summary>Donde van las runas sueltas, la placa de presion y el pedestal del oro: delante de la tienda de runas (entre el puesto y la calle).</summary>
+        public static Vector3 RuneDemoPosition { get { Vector3 p = RuneShopPosition + RuneShopRotation * new Vector3(0f, 0f, -2.6f); return MapBuilder.Ground(p.x, p.z); } }
+        /// <summary>Giro del grupo de runas sueltas: +Z local hacia el centro del Archivo (el frente del puesto).</summary>
+        public static Quaternion RuneDemoRotation => RuneShopRotation * Quaternion.Euler(0f, 180f, 0f);
 
         private const float CounterTop = 0.93f;
 
@@ -159,6 +160,7 @@ namespace SpellSimulator.EditorTools.Map
             // ---- Puesto de sellos: estampas vacias S, M, L, XL y XXL ----
             StampStall(stampShop, p, root.transform);
             RuneStall(runeShop, p, root.transform, material);
+            BazaarGate(root.transform, p);
 
             component.Configure(penTemplates, paper, p.leather, brushOut, canvasOut, null, brushReadout);
             EditorUtility.SetDirty(component);
@@ -309,10 +311,10 @@ namespace SpellSimulator.EditorTools.Map
 
         // ---------------------------------------------------------------- puesto de sellos
 
-        /// <summary>Sellos S, M y L en el mostrador y XL y XXL en peanas de piso.</summary>
+        /// <summary>Sellos S, M y L en el mostrador y XL y XXL en peanas delante del mostrador.</summary>
         private static void StampStall(Transform shop, Palette p, Transform templateParent)
         {
-            Frame(shop, p, ShopCloth("ShopClothOchre", new Color(0.8f, 0.62f, 0.3f)), p.cloudB, "SELLOS", 6.4f, 2.8f);
+            Frame(shop, p, ShopCloth("ShopClothOchre", new Color(0.8f, 0.62f, 0.3f)), p.cloudB, "SELLOS");
             Text(shop, "Note", new Vector3(0f, 1.72f, 0.42f), "Se cargan con un glifo\ndesde el grimorio (T)", 0.065f, new Color(0.95f, 0.9f, 0.7f), null, new Vector2(1.5f, 0.45f));
             (string id, string label, float x, int count, float spacing, float width)[] rows =
             {
@@ -340,10 +342,10 @@ namespace SpellSimulator.EditorTools.Map
                 Plaque(shop, p, "StampPlaque" + i, new Vector3(rows[i].x, 0.62f, -0.556f), rows[i].label, 0.5f);
             }
 
-            (string id, string label, float x)[] floorStamps =
+            (string id, string label, Vector3 daisPos, Vector3 daisSize, Vector3 plaquePos)[] floorStamps =
             {
-                ("Stamp_XL_3", "Sello XL\n70 cm", -2.3f),
-                ("Stamp_XXL_4", "Sello XXL\n140 cm", 2.3f),
+                ("Stamp_XL_3", "Sello XL\n70 cm", new Vector3(-1.0f, 0.06f, -1.6f), new Vector3(1.0f, 0.12f, 1.0f), new Vector3(-1.0f, 0.3f, -2.15f)),
+                ("Stamp_XXL_4", "Sello XXL\n140 cm", new Vector3(0.7f, 0.06f, -2.0f), new Vector3(1.6f, 0.12f, 1.6f), new Vector3(0.7f, 0.3f, -2.85f)),
             };
             for (int k = 0; k < floorStamps.Length; k++)
             {
@@ -356,15 +358,34 @@ namespace SpellSimulator.EditorTools.Map
                 template.SetActive(false);
                 Object.DestroyImmediate(source);
 
-                Part(shop, PrimitiveType.Cube, "StampDais" + k, p.darkWood, new Vector3(floorStamps[k].x, 0.06f, -0.2f), new Vector3(1.6f, 0.12f, 1.6f), null, true);
-                Transform slot = Anchor(shop, "StampDais" + k + "_Slot", new Vector3(floorStamps[k].x, 0.121f, -0.2f), Quaternion.identity);
+                Part(shop, PrimitiveType.Cube, "StampDais" + k, p.darkWood, floorStamps[k].daisPos, floorStamps[k].daisSize, null, true);
+                Transform slot = Anchor(shop, "StampDais" + k + "_Slot", new Vector3(floorStamps[k].daisPos.x, 0.121f, floorStamps[k].daisPos.z), Quaternion.identity);
                 var stockOwner = new GameObject("StampStock" + (3 + k));
                 stockOwner.transform.SetParent(shop, false);
                 var stock = stockOwner.AddComponent<DisplayStock>();
                 stock.Configure(template, new[] { slot });
                 EditorUtility.SetDirty(stock);
-                Plaque(shop, p, "StampPlaque" + (3 + k), new Vector3(floorStamps[k].x, 0.3f, -1.02f), floorStamps[k].label, 0.6f);
+                Plaque(shop, p, "StampPlaque" + (3 + k), floorStamps[k].plaquePos, floorStamps[k].label, 0.6f);
             }
+        }
+
+        // ---------------------------------------------------------------- portico del bazar
+
+        /// <summary>Portico de entrada al bazar sobre el tramo sur que sale del Archivo.</summary>
+        private static void BazaarGate(Transform root, Palette p)
+        {
+            var go = new GameObject("BazaarGate");
+            go.transform.SetParent(root, false);
+            go.transform.SetPositionAndRotation(MapBuilder.Ground(ArchiveCenter.x, ArchiveCenter.y - 11.4f), Quaternion.identity);
+            Transform gate = go.transform;
+
+            Part(gate, PrimitiveType.Cube, "PostL", p.darkWood, new Vector3(-1.6f, 1.5f, 0f), new Vector3(0.18f, 3.0f, 0.18f), solid: true);
+            Part(gate, PrimitiveType.Cube, "PostR", p.darkWood, new Vector3(1.6f, 1.5f, 0f), new Vector3(0.18f, 3.0f, 0.18f), solid: true);
+            Part(gate, PrimitiveType.Cube, "Beam", p.wood, new Vector3(0f, 3.05f, 0f), new Vector3(3.7f, 0.22f, 0.26f));
+            Part(gate, PrimitiveType.Cube, "Board", p.board, new Vector3(0f, 2.6f, -0.05f), new Vector3(1.6f, 0.45f, 0.06f));
+            var textColor = new Color(0.95f, 0.9f, 0.7f);
+            Text(gate, "Title", new Vector3(0f, 2.6f, -0.09f), "TIENDAS", 0.22f, textColor, Quaternion.Euler(0f, 180f, 0f), new Vector2(1.5f, 0.4f), sign: true);
+            Text(gate, "TitleBack", new Vector3(0f, 2.6f, 0.04f), "TIENDAS", 0.22f, textColor, null, new Vector2(1.5f, 0.4f), sign: true);
         }
 
         // ---------------------------------------------------------------- tienda de runas

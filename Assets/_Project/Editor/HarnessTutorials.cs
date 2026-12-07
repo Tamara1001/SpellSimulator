@@ -91,8 +91,8 @@ namespace SpellSimulator.EditorTools
             public float SignAngle;
             public DrawingCanvas FixedCanvas;
             public Rigidbody Easel;
-            public bool Flat;
-            public Vector3 CanvasAt, Aim, StandAt;
+            public bool Flat, Anchored;
+            public Vector3 CanvasAt, Aim, StandAt, AimPoint;
             public ChallengeGoal Goal;
             public System.Func<bool> Custom;   // objetivo propio (torre): si no es null manda sobre Goal
             public string CustomLabel;
@@ -105,9 +105,26 @@ namespace SpellSimulator.EditorTools
 
         private static readonly FieldInfo PlanField = typeof(Output.MagicField).GetField("plan", BindingFlags.NonPublic | BindingFlags.Instance);
 
+        // Papel de prueba: el del banco, o un clon de reserva si un hechizo lo rompe (el cristal cristaliza y parte lo que toca).
+        private static DrawingCanvas paper;
+        private static GameObject paperSpare;
+
+        private static DrawingCanvas Paper()
+        {
+            if (paper != null) return paper;
+            if (paperSpare == null) return null;
+            var go = Object.Instantiate(paperSpare);
+            go.name = "HarnessPaper";
+            go.SetActive(true);
+            paper = go.GetComponent<DrawingCanvas>();
+            return paper;
+        }
+
         private static bool broke;
         private static Vector3 brokeAt;
         private static void OnBroke(Vector3 at, float radius) { broke = true; brokeAt = at; }
+
+        private const float AttemptTimeoutSeconds = 60f;
 
         private static IEnumerator Main(string filter, bool quick)
         {
@@ -117,6 +134,8 @@ namespace SpellSimulator.EditorTools
             var player = GameObject.Find("Player");
             if (bench == null || caster == null || player == null) { report.AppendLine("falta el banco del laboratorio, el SpellCaster o el Player"); yield break; }
             typeof(LabSealBench).GetMethod("EnsureReady", BindingFlags.NonPublic | BindingFlags.Instance)?.Invoke(bench, null);
+            paper = bench.Canvas;
+            if (paper != null) { paperSpare = Object.Instantiate(paper.gameObject); paperSpare.name = "HarnessPaperSpare"; paperSpare.SetActive(false); }
             var variants = TutorialChallenges.Variants(quick);
             report.AppendLine($"Ejercicios de tutoriales ({System.DateTime.Now:yyyy-MM-dd HH:mm}) — {variants.Count} variantes por ejercicio, sencillo = {TutorialChallenges.PassRate:P0}");
             report.AppendLine();
@@ -150,7 +169,15 @@ namespace SpellSimulator.EditorTools
                 {
                     bool ok = false;
                     string detail = "";
-                    foreach (var step in Attempt(s, v, bench, caster, world, player, home, r => { ok = r.ok; detail = r.detail; })) yield return step;
+                    // Tope por intento: si algo queda esperando para siempre (paso en archive.spike, 2026-12-07), se anota y se sigue.
+                    float deadline = Time.realtimeSinceStartup + AttemptTimeoutSeconds;
+                    bool timedOut = false;
+                    foreach (var step in Attempt(s, v, bench, caster, world, player, home, r => { ok = r.ok; detail = r.detail; }))
+                    {
+                        if (Time.realtimeSinceStartup > deadline) { timedOut = true; break; }
+                        yield return step;
+                    }
+                    if (timedOut) { ok = false; detail = $"TIEMPO AGOTADO (> {AttemptTimeoutSeconds:0} s)"; }
                     if (!v.Informative) { counted++; if (ok) passed++; }
                     if (v.Label == "ideal") idealOk = ok;
                     report.AppendLine($"   {(ok ? "OK  " : "MAL ")} {v.Label,-20} {(v.Informative ? "(informativa) " : "")}{detail}");
@@ -182,14 +209,16 @@ namespace SpellSimulator.EditorTools
             foreach (var w in Wait(0.6f)) yield return w;
 
             // Lienzo: el fijo del sitio o el papel del banco, puesto con el desvio de la variante.
-            DrawingCanvas canvas = s.FixedCanvas != null ? s.FixedCanvas : bench.Canvas;
+            DrawingCanvas canvas = s.FixedCanvas != null ? s.FixedCanvas : Paper();
+            if (canvas == null) { done((false, "sin papel de prueba")); yield break; }
             Vector3 aim = s.Aim.normalized;
             Vector3 standAt = s.StandAt;
             if (s.FixedCanvas == null)
             {
                 Quaternion frame = Quaternion.LookRotation(aim, Mathf.Abs(aim.y) > 0.9f ? Vector3.forward : Vector3.up);
-                Quaternion tilt = Quaternion.AngleAxis(v.YawDeg, Vector3.up) * Quaternion.AngleAxis(v.PitchDeg, frame * Vector3.right);
-                Vector3 offset = frame * v.Offset;
+                // Papel «anclado» = lienzo fijo del plan: no se gira ni se corre; el que se corre es el jugador (abajo).
+                Quaternion tilt = s.Anchored ? Quaternion.identity : Quaternion.AngleAxis(v.YawDeg, Vector3.up) * Quaternion.AngleAxis(v.PitchDeg, frame * Vector3.right);
+                Vector3 offset = s.Anchored ? Vector3.zero : frame * v.Offset;
                 Vector3 center = s.CanvasAt + offset;
                 Vector3 normal = tilt * aim;
                 var rb = canvas.GetComponent<Rigidbody>();
@@ -198,6 +227,12 @@ namespace SpellSimulator.EditorTools
                 t.rotation = Quaternion.FromToRotation(canvas.FaceNormal, -normal) * t.rotation;   // tinta hacia quien dibuja
                 t.position = center - t.rotation * canvas.CenterOffsetLocalScaled;
                 standAt += offset;
+                if (s.Anchored)
+                {
+                    Vector3 facing = Flat(s.CanvasAt - s.StandAt);
+                    if (facing.sqrMagnitude < 1e-6f) facing = Vector3.forward;
+                    standAt += Quaternion.LookRotation(facing) * new Vector3(v.Offset.x, 0f, v.Offset.z);
+                }
             }
             else if (s.Easel != null)
             {
@@ -242,7 +277,12 @@ namespace SpellSimulator.EditorTools
             Vector3 emission = canvas.EmissionNormal(viewer);
 
             Draw(canvas, s, v, bench);
-            int bodiesBefore = Object.FindObjectsByType<ExpiringBody>(FindObjectsSortMode.None).Length;
+            var bodies0 = Object.FindObjectsByType<ExpiringBody>(FindObjectsSortMode.None);
+            int bodiesBefore = bodies0.Length;
+            var oldBodies = new HashSet<ExpiringBody>(bodies0);
+            float rockSpeed = 0f;
+            bool burningAtCast = s.Goal == ChallengeGoal.FireOut && s.Targets.Count > 0 && s.Targets[0] != null
+                && s.Targets[0].GetComponentInChildren<ElementReactive>() is ElementReactive er0 && er0.State.Burning;
             int grassBefore = GrassFire.Current != null ? GrassFire.Current.BurningCells : 0;
             var start = new List<Vector3>();
             foreach (var tr in s.Targets) start.Add(Pos(tr));
@@ -273,6 +313,9 @@ namespace SpellSimulator.EditorTools
                     last[i] = p;
                 }
                 if (s.Custom != null && s.Custom()) hit = true;
+                if (s.Goal == ChallengeGoal.RockThrown)
+                    foreach (var body in Object.FindObjectsByType<ExpiringBody>(FindObjectsSortMode.None))
+                        if (!oldBodies.Contains(body) && body.TryGetComponent(out Rigidbody brb)) rockSpeed = Mathf.Max(rockSpeed, brb.linearVelocity.magnitude);
                 if (shot == null && v.Label == "ideal" && Time.time - t0 > 1.2f) shot = Snap(s, standAt, canvas.transform.position, aim);
                 if (field == null && Time.time - t0 > 0.9f)
                 {
@@ -324,7 +367,16 @@ namespace SpellSimulator.EditorTools
                     ok = maxLift >= TutorialChallenges.LiftThreshold; what = $"elevacion maxima {maxLift:0.00} m"; break;
                 case ChallengeGoal.TargetThroughRing:
                     ok = through; what = through ? "una caja paso por el aro" : $"ninguna paso (la mas movida {MaxMoved(s.Targets, start):0.00} m, subio {maxLift:0.00} m)"; break;
+                case ChallengeGoal.LampLit:
+                    bool lamp = spell.valid && spell.element == ElementType.Light && LightCatchRules.Hits(canvas.transform.position, emission, s.AimPoint);
+                    ok = lamp; what = $"luz {(spell.valid ? spell.element.ToString() : "-")}, lampara a {Vector3.Angle(emission, s.AimPoint - canvas.transform.position):0}° de la salida (max {LightCatchRules.MaxAngle:0})"; break;
+                case ChallengeGoal.FireOut:
+                    bool still = s.Targets.Count > 0 && s.Targets[0] != null && s.Targets[0].GetComponentInChildren<ElementReactive>() is ElementReactive er1 && er1.State.Burning;
+                    ok = burningAtCast && !still; what = !burningAtCast ? "el blanco no estaba prendido (falta ElementReactive?)" : still ? "sigue prendido" : "se apago"; break;
+                case ChallengeGoal.RockThrown:
+                    ok = rockSpeed >= TutorialChallenges.ThrowSpeed; what = $"roca nueva a {rockSpeed:0.0} m/s (min {TutorialChallenges.ThrowSpeed:0})"; break;
                 case ChallengeGoal.WallBroken:
+                    foreach (var tr in s.Targets) if (tr != null && tr.TryGetComponent(out Breakable brk) && brk.IsBroken) broke = true;
                     ok = broke; what = broke ? $"rompio a {Vector3.Distance(brokeAt, s.CanvasAt):0.0} m del papel" : "no rompio nada"; break;
                 default: ok = false; what = "?"; break;
             }
@@ -366,7 +418,7 @@ namespace SpellSimulator.EditorTools
             var s = new Setup
             {
                 Id = c.Id, Sign = c.Sign, Sigil = c.Sigil, SignId = c.SignId, SignCount = c.SignCount, SignAngle = c.SignAngle,
-                Flat = c.Canvas == ChallengeCanvas.PaperFlat, Goal = c.Goal, Wait = c.Wait,
+                Flat = c.Canvas == ChallengeCanvas.PaperFlat, Goal = c.Goal, Wait = c.Wait, Anchored = c.Anchored && c.Canvas != ChallengeCanvas.Fixed,
             };
             var site = GameObject.Find(c.Site);
             if (site == null) { s.Missing.Add(c.Site); return s; }
@@ -375,6 +427,7 @@ namespace SpellSimulator.EditorTools
             s.CanvasAt = At(c.CanvasAt);
             s.StandAt = At(c.StandAt);
             s.Aim = c.Aim == Vector3.up ? Vector3.up : t.TransformDirection(c.Aim).normalized;
+            s.AimPoint = s.CanvasAt + t.TransformVector(c.AimPoint - c.CanvasAt);   // relativo al lienzo: el suelo bajo la lampara puede ser un estante
             if (c.Canvas == ChallengeCanvas.Fixed)
             {
                 var go = GameObject.Find(c.FixedCanvas);
@@ -395,7 +448,35 @@ namespace SpellSimulator.EditorTools
             foreach (string name in c.Targets)
             {
                 var go = GameObject.Find(name);
+                // El bloque rompible del Archivo lo arma el Build de los atriles; antes de eso se crea aca (en Play) para poder medir.
+                if (go == null && name == TutorialChallenges.ArchiveCrushBlock)
+                    go = MapTutorialStations.EnsureCrushBlock(t, t.GetComponentInChildren<MeshRenderer>()?.sharedMaterial);
                 if (go == null) s.Missing.Add(name); else s.Targets.Add(go.transform);
+            }
+            // Preparacion del plan (TUTORIALES_PLAN): cajas livianas, la caja sobre el lienzo acostado y el blanco que arranca prendido.
+            if (c.TargetMass > 0f || c.TargetOnCanvas || c.Goal == ChallengeGoal.FireOut)
+            {
+                var targets = s.Targets;
+                Vector3 canvasAt = s.CanvasAt;
+                float mass = c.TargetMass;
+                bool onCanvas = c.TargetOnCanvas, ignite = c.Goal == ChallengeGoal.FireOut;
+                s.Before = () =>
+                {
+                    foreach (var tr in targets)
+                        if (mass > 0f && tr != null && tr.TryGetComponent(out Rigidbody mrb)) mrb.mass = mass;
+                    if (onCanvas && targets.Count > 0 && targets[0] != null && targets[0].TryGetComponent(out Rigidbody crb))
+                    {
+                        var col = targets[0].GetComponentInChildren<Collider>();
+                        float half = col != null ? col.bounds.extents.y : 0.15f;
+                        Vector3 p = canvasAt + Vector3.up * (half + 0.04f);
+                        Restore(crb, p, Quaternion.Euler(0f, crb.rotation.eulerAngles.y, 0f));
+                    }
+                    if (ignite && targets.Count > 0 && targets[0] != null)
+                    {
+                        var reactive = targets[0].GetComponentInChildren<ElementReactive>();
+                        if (reactive != null) { var st = reactive.State; st.Burning = true; reactive.NetApply(st, false); }
+                    }
+                };
             }
             if (c.Goal == ChallengeGoal.TargetThroughRing)
             {
@@ -413,6 +494,24 @@ namespace SpellSimulator.EditorTools
                 Vector3 best = Pos(s.Targets[0]);
                 foreach (var tr in s.Targets) if ((Pos(tr) - s.CanvasAt).sqrMagnitude < (best - s.CanvasAt).sqrMagnitude) best = Pos(tr);
                 s.Aim = (best - s.CanvasAt).normalized;
+            }
+            // Atriles de practica (MapTutorialStations): si el lienzo real ya esta en la escena se usa ese (fijo); si no, el papel con el
+            // MISMO apunte que va a tener el atril (el del primer ejercicio de la estacion).
+            string station = TutorialChallenges.StationOf(c);
+            if (station != null)
+            {
+                var first = TutorialChallenges.StationPages(station)[0];
+                var real = GameObject.Find(TutorialChallenges.CanvasName(station));
+                var dc = real != null ? real.GetComponent<DrawingCanvas>() : null;
+                if (dc != null)
+                {
+                    s.FixedCanvas = dc;
+                    s.Easel = null;
+                    s.Anchored = false;
+                    s.CanvasAt = dc.transform.position;
+                    s.Aim = MapTutorialStations.AimOf(first, dc.transform.position);
+                }
+                else if (c.Canvas == ChallengeCanvas.PaperUpright) s.Aim = MapTutorialStations.AimOf(first, s.CanvasAt);
             }
             return s;
         }

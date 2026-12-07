@@ -56,6 +56,12 @@ Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qu
 - W1-W5 en `wha_props.py`: pluma de Coco en latón pintado, libro, varita, espejo y poste con color de vértice y contorno, sin metalicidad y con mejoras de forma. El Brushbuddy no se tocó. Nueva opción `--solo` para reexportar solo algunos FBX.
 - Medidas, pivotes, tris y la lista de lo que **necesita código y Build en PC1** (ToolModels, PropCatalog, MapBelt, Lenses, Stamps, CanvasDesigns y el tinte por material de los libros): [modelos_escritura](Arte/modelos_escritura.md). Pen usa la pluma clásica; la de Coco queda como easter egg.
 
+## 2026-12-07 — Integración en main y mapa regenerado (PC1)
+
+- Integrados `pc2` (muebles WHA, terreno por bloques, recortes de peso, banco de reconocimiento, prototipo de montañas) y el trabajo de ARTE y TUTORIALES que quedó sin commitear por límite de uso (pastitos, árboles, ajustes del harness de tutoriales).
+- `MapBuilder.Build()`: bazar sur aplicado a la escena. EditMode 927/927, smoke PASS (Editor en Windows).
+- Pendiente: estaciones del tutorial (`MapTutorialStations.Enabled = false`), probar a mano lo nuevo y republicar builds.
+
 ## 2026-12-07 — Peso de la build Quest (PC2): auditoría y primeros recortes (KI-166)
 
 - Los 1700 MB casi seguro no son el APK (hubo APKs de 76 y 89,5 MB). Logos en ASTC en Android, fuera `visualscripting`, `timeline` y `ai.navigation`, color de vértice en 8 bits al guardar mallas (**necesita Build en PC1**) y opción `-questTamanoMinimo` (**probar en build**). Detalle en [OPTIMIZACION_BUILD](OPTIMIZACION_BUILD.md).
@@ -132,6 +138,17 @@ Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qu
 ## 2026-12-06 — FÍSICAS (PC2): smoke del agua
 
 - `HarnessPlaySmoke`: chequeo nuevo «agua»: la receta `water_jet` del banco de sellos lanza un chorro y crea un `WaterJetTube` visible. Compila limpio, EditMode 885/885 y smoke PASS. El medidor de picos (`PhysicsProbe`) ya existía; falta medirlo en Quest. Sin cambios de escena (no necesita Build en PC1).
+
+## 2026-12-06 — Mapa: bazar al sur del Archivo y caminos claros (plan aprobado)
+
+- `Docs/MAPA_TIENDAS_PLAN.md` implementado tal cual: los cinco puestos y el taller pasan a un arco de r 18,6 m al sur del Archivo,
+  de oeste a este taller, plumas, lienzos, tintas, sellos y runas, cada uno mirando al centro (`MapRestocker`, `WorkshopLayout`).
+  Los sellos XL y XXL van en peanas delante del mostrador; las runas sueltas, delante de su tienda.
+- Caminos (`ValleyShape.Paths`): agua recto desde el arco oeste, el camino fuego→tierra pasa a ser la calle del bazar, tramo nuevo
+  puerta sur→calle con un pórtico «TIENDAS» (`MapRestocker.BazaarGate`), y se quita el enlace tierra→viento.
+- Carteles: flecha «Tiendas» en el poste del Archivo; el cartel de bienvenida dice «Tiendas: por el sur».
+- No se movieron las zonas de elementos ni el interior del Archivo. Smoke: chequeo nuevo «bazar sur» y postes con 20 palabras.
+- Capturas: `Docs/Capturas/mapa_tiendas_antes.png` y `mapa_tiendas_despues.png`.
 
 ## 2026-12-06 — Cierre de tanda: agua, créditos, rama de PC y traspaso
 
