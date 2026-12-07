@@ -5,6 +5,18 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-07 — Modelos (PC2): muebles de madera, cajas, barriles y tiendas (#5-#8)
+
+- Nuevo [`Tools/Blender/WHA/muebles.py`](../Tools/Blender/WHA/muebles.py) con 38 FBX en `Art/Models/WHA/Muebles/`. Tamara aprobó las cinco familias con renders antes/después (los «antes» son réplicas del código constructor actual):
+  - Atriles y caballetes con el acento de su zona y el botón de invertir en todos. Los acentos de color solo se ven del lado hacia donde sale el hechizo.
+  - Mesas de tablones (los 11 tamaños del mapa y la móvil), silla, taburete, banco y mesa de dibujo.
+  - Bibliotecas de 4 y 3 estantes con libros sueltos y la repisa del laboratorio.
+  - Cajas de 0,4, 0,8 y 1 m, barril de duelas, baúles y la canasta del Archivo.
+  - Las cinco tiendas del restock y el puesto de suministros.
+- Mismas medidas, pivotes y colliders que hoy. Piezas `P_` y trozos `F_` para FÍSICAS F2, colliders `COL_` y slots `SLOT_`.
+- Jerarquía plana: el exportador giraba los nietos. Cada hijo dice su pieza con la user property `pieza`, y el script verifica al reimportar que cada contorno caiga sobre su pieza.
+- **Necesita código y Build en PC1:** cargador de FBX con varias piezas, F2 por objetos, acentos de los atriles según `SetReversed` y los constructores que instancian los FBX. Detalle en [modelos_muebles](Arte/modelos_muebles.md).
+
 ## 2026-12-07 — Modelos (PC2): kit de escritura, accesorios, libros/cuadernos/lienzos y W1-W5
 
 - Nuevo [`Tools/Blender/WHA/escritura.py`](../Tools/Blender/WHA/escritura.py) con 31 FBX en `Art/Models/WHA/Escritura/`. Todo aprobado por Tamara con renders antes/después (los «antes» son réplicas del código constructor actual).
