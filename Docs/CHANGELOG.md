@@ -5,6 +5,15 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-07 — Modelos (PC2): kit de escritura, accesorios, libros/cuadernos/lienzos y W1-W5
+
+- Nuevo [`Tools/Blender/WHA/escritura.py`](../Tools/Blender/WHA/escritura.py) con 31 FBX en `Art/Models/WHA/Escritura/`. Todo aprobado por Tamara con renders antes/después (los «antes» son réplicas del código constructor actual).
+  - Kit #4: pluma de Coco y pluma clásica, lápiz, tres pinceles, goma, trapo y tintero portátil y fijo de cada tinta, con contorno e `InkIndicator`.
+  - Accesorios: cinturón con cartuchos, lentes de tinta y su soporte, y sello en dos piezas (base de radio 1 y mango).
+  - #9: libro cerrado (tapa teñible) y abierto, cuadernos S/M/L/redondo y 6 lienzos con bastidor.
+- W1-W5 en `wha_props.py`: pluma de Coco en latón pintado, libro, varita, espejo y poste con color de vértice y contorno, sin metalicidad y con mejoras de forma. El Brushbuddy no se tocó. Nueva opción `--solo` para reexportar solo algunos FBX.
+- Medidas, pivotes, tris y la lista de lo que **necesita código y Build en PC1** (ToolModels, PropCatalog, MapBelt, Lenses, Stamps, CanvasDesigns y el tinte por material de los libros): [modelos_escritura](Arte/modelos_escritura.md). Pendiente: que Tamara elija la pluma de Coco o la clásica para Pen.
+
 ## 2026-12-07 — Peso de la build Quest (PC2): auditoría y primeros recortes (KI-166)
 
 - Los 1700 MB casi seguro no son el APK (hubo APKs de 76 y 89,5 MB). Logos en ASTC en Android, fuera `visualscripting`, `timeline` y `ai.navigation`, color de vértice en 8 bits al guardar mallas (**necesita Build en PC1**) y opción `-questTamanoMinimo` (**probar en build**). Detalle en [OPTIMIZACION_BUILD](OPTIMIZACION_BUILD.md).

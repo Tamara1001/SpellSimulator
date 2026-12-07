@@ -1,6 +1,6 @@
 # Modela los props de Witch Hat Atelier (ver Docs/Referencias/WHA) y los exporta a FBX.
 # Uso (sin abrir la interfaz):
-#   blender.exe -b -P Tools/Blender/wha_props.py -- <raiz_del_repo> [--sin-render]
+#   blender.exe -b -P Tools/Blender/wha_props.py -- <raiz_del_repo> [--sin-render] [--solo WHA_CocoPen,WHA_InkWand]
 # Salidas:
 #   Tools/Blender/WHA/wha_props.blend           fuente editable
 #   Assets/_Project/Art/Models/WHA/*.fbx        modelos para Unity (baldosas, linterna, pluma, varita, libro, Windowway, espejo)
@@ -12,6 +12,8 @@ from mathutils import Vector
 argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 ROOT = argv[0] if argv else os.getcwd()
 DO_RENDER = "--sin-render" not in argv
+# --solo A,B: exporta solo esos FBX (el resto queda como está en git; re-exportar cambia los bytes aunque el modelo sea igual)
+ONLY = set(argv[argv.index("--solo") + 1].split(",")) if "--solo" in argv else set()
 OUT_BLEND = os.path.join(ROOT, "Tools", "Blender", "WHA")
 OUT_FBX = os.path.join(ROOT, "Assets", "_Project", "Art", "Models", "WHA")
 OUT_PNG = os.path.join(ROOT, "Docs", "Referencias", "WHA", "render")
@@ -215,16 +217,26 @@ set_origin(lantern, (0, 0, 0))  # pivot en la anilla (para colgar)
 EXPORTS.append((lantern, "WHA_CocoLantern"))
 
 # soporte: poste de madera + escuadra de hierro con gancho
+# W5 (2026-12-07): poste octogonal que se afina, zócalo de piedra de dos escalones, virola y capitel con remate dorado, brazo
+# redondo con voluta y escuadra. El gancho queda en el mismo lugar (HOOK) y el pie en el origen.
+M["iron"] = mat("WHA_Iron", (0.22, 0.22, 0.26), 0.55, 0.0)    # sin metalicidad (URP sin sondas lo ve gris)
+RX = (0, math.pi / 2, 0)
 s = []
-bpy.ops.mesh.primitive_cube_add(size=1, location=(0, 0, 1.1))
-post = last(); post.scale = (0.09, 0.09, 2.2); setmat(post, M["wood"]); bevel(post, 0.01, 1); s.append(post)
-bpy.ops.mesh.primitive_cube_add(size=1, location=(0.27, 0, 2.05))
-arm = last(); arm.scale = (0.5, 0.025, 0.025); setmat(arm, M["iron"]); s.append(arm)
+s.append(cyl(0.16, 0.05, (0, 0, 0.025), m=M["stone"], v=8))            # zapata de piedra
+s.append(cyl(0.115, 0.045, (0, 0, 0.0725), m=M["stone"], v=8))         # segundo escalón
+s.append(cyl(0.068, 0.06, (0, 0, 0.125), m=M["wood"], v=8))            # base del poste
+s.append(cyl(0.056, 1.90, (0, 0, 1.10), m=M["wood"], v=8, r2=0.047))   # fuste que se afina
+s.append(cyl(0.058, 0.045, (0, 0, 2.05), m=M["iron"], v=8))            # abrazadera del brazo
+s.append(cyl(0.068, 0.035, (0, 0, 2.0875), m=M["wood"], v=8))          # capitel
+s.append(cyl(0.068, 0.085, (0, 0, 2.1475), m=M["wood"], v=8, r2=0.0))  # techito
+s.append(sphere(0.016, (0, 0, 2.195), seg=10, rings=6, m=M["gold"]))   # remate
+s.append(cyl(0.012, 0.44, (0.27, 0, 2.05), rot=RX, m=M["iron"], v=8))  # brazo
+s.append(sphere(0.016, (0.49, 0, 2.05), seg=8, rings=6, m=M["iron"]))  # bolita de la punta
 bpy.ops.mesh.primitive_cube_add(size=1, location=(0.17, 0, 1.92))
-brace = last(); brace.scale = (0.36, 0.02, 0.02); brace.rotation_euler = (0, -math.atan2(0.24, 0.255), 0); setmat(brace, M["iron"]); s.append(brace)
+brace = last(); brace.scale = (0.36, 0.018, 0.018); brace.rotation_euler = (0, -math.atan2(0.24, 0.255), 0); setmat(brace, M["iron"]); s.append(brace)
+s.append(torus(0.035, 0.0055, (0.13, 0, 1.995), rot=(math.pi / 2, 0, 0), m=M["iron"], major=14, minor=4))   # voluta
 s.append(cyl(0.006, 0.06, (0.48, 0, 2.01), m=M["iron"], v=8))           # varilla del gancho
 s.append(torus(0.018, 0.005, (0.48, 0, 1.975), rot=(math.pi / 2, 0, 0), m=M["iron"], major=12, minor=4))
-s.append(cyl(0.16, 0.05, (0, 0, 0.025), m=M["stone"], v=8))            # zapata de piedra
 support = join(s, "WHA_LanternPost")
 smooth(support, 30)
 set_origin(support, (0, 0, 0))
@@ -233,6 +245,11 @@ HOOK = Vector((0.48, 0, 1.955))  # donde cuelga la anilla
 
 # ================================================================ 3. PLUMA DE COCO
 new_collection("Pluma")
+# W1 (MODELOS_PRIORIDADES): «latón pintado», no metal PBR. Metallic 0 y rugoso: con metallic 1 el URP Lit sin sondas lo deja
+# gris, y StylizedLit no tiene especular. El plumín también es acero pintado (gris azulado claro, sin metalicidad).
+M["painted_brass"] = mat("WHA_PaintedBrass", (0.86, 0.64, 0.25), 0.7, 0.0)
+M["nib"] = mat("WHA_NibSteelMetal", (0.78, 0.80, 0.84), 0.5, 0.0)
+G = M["painted_brass"]   # en esta sección, todo lo dorado de la pluma
 L = 0.25
 u = L / 100.0
 def X(t):
@@ -305,7 +322,7 @@ for side in (1, -1):
         pp.append(sphere(0.0011, (X(t), dy * u, side * (surf_z(t) - 0.0002)), seg=8, rings=4, m=G, scale=(1, 1, 0.5)))
 # virola y plumín
 pp.append(cyl(0.0056, X(2.5), (X(91.4), 0, 0), rot=(0, math.pi / 2, 0), m=G, v=12))
-nib = cyl(0.005, X(7.5), (X(96.4), 0, 0), rot=(0, math.pi / 2, 0), m=M["steel"], v=8, r2=0.0002)
+nib = cyl(0.005, X(7.5), (X(96.4), 0, 0), rot=(0, math.pi / 2, 0), m=M["nib"], v=8, r2=0.0002)
 nib.scale = (1, 1, 1); pp.append(nib)
 pen = join(pp, "WHA_CocoPen")
 # aplastar el plumín: se hace por vértices (los de x > 92.6u)
@@ -539,7 +556,8 @@ RIGGED = (rig, [buddy, ink], "WHA_Brushbuddy")
 
 # ================================================================ 5. RINCÓN DE COCO: VARITA DE TINTA + LIBRO
 new_collection("Rincon")
-M["ink"] = mat("WHA_InkGlass", (0.13, 0.08, 0.20), 0.08)
+M["ink"] = mat("WHA_InkOrb", (0.13, 0.08, 0.20), 0.08)   # sin «Glass» en el nombre: WhaProps lo tomaría por vidrio de linterna
+M["wandsteel"] = mat("WHA_WandSteelMetal", (0.78, 0.79, 0.81), 0.35, 0.0)
 M["wandwood"] = mat("WHA_WandWood", (0.84, 0.69, 0.47), 0.7)
 M["leather"] = mat("WHA_Leather", (0.36, 0.13, 0.10), 0.7)
 M["leather_dark"] = mat("WHA_LeatherDark", (0.22, 0.08, 0.07), 0.75)
@@ -549,8 +567,12 @@ w = []
 w.append(sphere(0.025, (0, 0, 0), seg=20, rings=12, m=M["ink"]))                   # esfera de tinta
 w.append(cyl(0.009, 0.012, (0.031, 0, 0), rot=ROT_X, m=M["gold"], v=12))            # virola dorada
 w.append(cyl(0.0085, 0.2, (0.137, 0, 0), rot=ROT_X, m=M["wandwood"], v=10, r2=0.0045))  # palo que se afina
-w.append(cyl(0.005, 0.012, (0.243, 0, 0), rot=ROT_X, m=M["steel"], v=10))           # casquillo
-w.append(cyl(0.005, 0.026, (0.262, 0, 0), rot=ROT_X, m=M["steel"], v=10, r2=0.0006))  # punta
+# W3 (2026-12-07): empuñadura de cuero con dos anillos dorados y punta de acero sin metalicidad.
+w.append(cyl(0.0098, 0.05, (0.085, 0, 0), rot=ROT_X, m=M["leather_dark"], v=10, r2=0.0090))  # empuñadura
+for x_ in (0.058, 0.112):
+    w.append(cyl(0.0102, 0.004, (x_, 0, 0), rot=ROT_X, m=M["gold"], v=10))
+w.append(cyl(0.005, 0.012, (0.243, 0, 0), rot=ROT_X, m=M["wandsteel"], v=10))           # casquillo
+w.append(cyl(0.005, 0.026, (0.262, 0, 0), rot=ROT_X, m=M["wandsteel"], v=10, r2=0.0006))  # punta
 wand = join(w, "WHA_InkWand")
 smooth(wand, 35)
 set_origin(wand, (0.09, 0, 0))  # pivot en el agarre
@@ -623,7 +645,10 @@ VIEW_AT = RC.copy()
 
 # ================================================================ 7. ESPEJO DE PIE
 new_collection("Espejo")
-M["mirror"] = mat("WHA_MirrorGlass", (0.86, 0.92, 0.96), 0.03, 1.0)
+# W4 (2026-12-07): luna sin metalicidad (con metallic 1 se ve negra/gris sin sondas) y con brillos pintados; luna y fondo son
+# discos con grosor (cerrados) para que el casco del contorno no tape el dorso.
+M["mirror"] = mat("WHA_MirrorPane", (0.70, 0.80, 0.88), 0.2, 0.0)
+M["mirror_hi"] = mat("WHA_MirrorPaneShine", (0.93, 0.97, 1.0), 0.2, 0.0)
 EA, EB, EW, ET = 0.30, 0.62, 0.045, 0.045   # semiejes del vidrio, ancho y grosor del marco
 AXLE = 1.12
 def ellipse_ring(name, a, b, wdt, t, n, m):
@@ -640,9 +665,11 @@ def ellipse_ring(name, a, b, wdt, t, n, m):
         fs += [(A + 0, A + 2, B + 2, B + 0), (A + 3, A + 1, B + 1, B + 3), (A + 2, A + 3, B + 3, B + 2), (A + 1, A + 0, B + 0, B + 1)]
     return mesh_from(name, vs, fs, m)
 e = [ellipse_ring("MarcoOval", EA, EB, EW, ET, 48, M["panelwood"])]
-for y, m_, nm in ((-0.006, M["mirror"], "Vidrio"), (0.012, M["panelwood"], "Fondo")):
-    bpy.ops.mesh.primitive_circle_add(vertices=48, radius=1, fill_type='NGON', location=(0, y, AXLE), rotation=(math.pi / 2, 0, 0))
-    c = last(); c.scale = (EA + 0.002, EB + 0.002, 1); setmat(c, m_); e.append(c)
+for y, d_, m_ in ((-0.006, 0.004, M["mirror"]), (0.012, 0.008, M["panelwood"])):
+    c = cyl(1.0, d_, (0, y, AXLE), rot=(math.pi / 2, 0, 0), v=48, m=m_); c.scale = (EA + 0.002, EB + 0.002, 1); e.append(c)
+for dx, dz, wd, ln in ((-0.10, 0.20, 0.045, 0.34), (-0.049, 0.232, 0.016, 0.22)):   # brillos: dos franjas paralelas en diagonal
+    bpy.ops.mesh.primitive_cube_add(size=1, location=(dx, -0.0085, AXLE + dz))
+    c = last(); c.scale = (wd, 0.001, ln); c.rotation_euler = (0, math.radians(-32), 0); setmat(c, M["mirror_hi"]); e.append(c)
 top = AXLE + EB + EW
 e.append(cyl(0.05, 0.03, (0, 0, top + 0.035), rot=(math.pi / 2, 0, 0), m=M["panelwood"], v=20))   # medallón
 e.append(torus(0.042, 0.004, (0, -0.017, top + 0.035), rot=(math.pi / 2, 0, 0), m=M["gold"], major=24, minor=4))
@@ -667,6 +694,8 @@ for sx in (-1, 1):
     c = last(); c.scale = (0.035, 0.035, AXLE + 0.05 - 0.04); setmat(c, M["wood"]); bevel(c, 0.005, 1); f.append(c)
     f.append(cyl(0.02, 0.04, (sx * (PX - 0.02), 0, AXLE), rot=ROT_X, m=M["gold"], v=12))   # perno dorado
     f.append(sphere(0.022, (sx * PX, 0, AXLE + 0.07), seg=12, rings=8, m=M["wood"]))       # remate
+    f.append(cyl(0.028, 0.022, (sx * PX, 0, 0.051), m=M["gold"], v=12))                     # virola del pie (W4)
+    f.append(cyl(0.024, 0.016, (sx * PX, 0, AXLE + 0.042), m=M["gold"], v=12))              # virola bajo el remate
 stand = join(f, "WHA_MirrorStand")
 smooth(stand, 30)
 set_origin(stand, (0, 0, 0))
@@ -680,6 +709,36 @@ def recalc(o):
 for o in (wand, book, portal, mirror, stand):
     recalc(o)
 
+# ---------------------------------------------------------------- W1-W5: color de vértice + contorno
+# Los modelos WHA que entran al juego como herramienta o prop llevan el color también en el color de vértice «Col» (para
+# StylizedLit) y un hijo «<nombre>_Tinta»: casco invertido del contorno, como el Brushbuddy. La linterna y las baldosas, que
+# ya están en el mapa (WhaProps), quedan como estaban.
+M["tinta"] = mat("WHA_Tinta", (0.118, 0.141, 0.2), 1.0)   # = _OutlineColor de StylizedLit
+M["tinta"].use_backface_culling = True
+
+def ink_shell(src, t):
+    o = src.copy(); o.data = src.data.copy(); bpy.context.collection.objects.link(o)
+    o.name = o.data.name = src.name + "_Tinta"
+    bm = bmesh.new(); bm.from_mesh(o.data)
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5)
+    bm.normal_update()
+    for v in bm.verts:
+        v.co += v.normal * t
+    bmesh.ops.reverse_faces(bm, faces=bm.faces)
+    bm.to_mesh(o.data); bm.free()
+    o.data.materials.clear(); o.data.materials.append(M["tinta"])
+    for p in o.data.polygons:
+        p.material_index = 0
+        p.use_smooth = True
+    o.visible_shadow = False
+    o.parent = src
+    return o
+
+W_TINTA = {pen: 0.001, book: 0.0012, wand: 0.0008, mirror: 0.002, stand: 0.002, support: 0.004}   # objeto -> grosor del casco (m)
+for o, t in W_TINTA.items():
+    paint_vertex_colors(o)
+    paint_vertex_colors(ink_shell(o, t))
+
 def pose_buddy(lift=0.0, wave=0.0):
     """Pose de revisión: levanta la parte delantera y ondula el cuerpo."""
     for i, n in enumerate(CHAIN):
@@ -691,8 +750,12 @@ def pose_buddy(lift=0.0, wave=0.0):
 # ---------------------------------------------------------------- guardar + exportar
 bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT_BLEND, "wha_props.blend"))
 for o, fname in EXPORTS:
+    if ONLY and fname not in ONLY:
+        continue
     bpy.ops.object.select_all(action='DESELECT')
     o.select_set(True)
+    for c in o.children:   # casco de tinta (W1-W5)
+        c.select_set(True)
     bpy.context.view_layer.objects.active = o
     loc = o.location.copy(); o.location = (0, 0, 0)
     bpy.ops.export_scene.fbx(filepath=os.path.join(OUT_FBX, fname + ".fbx"), use_selection=True,
@@ -707,10 +770,11 @@ for m_ in mesh_:
     m_.select_set(True)
 bpy.context.view_layer.objects.active = rig_
 OUT_RES = os.path.join(ROOT, "Assets", "_Project", "Resources", "WHA"); os.makedirs(OUT_RES, exist_ok=True)
-bpy.ops.export_scene.fbx(filepath=os.path.join(OUT_RES, fname_ + ".fbx"), use_selection=True,
-                         object_types={'ARMATURE', 'MESH'}, apply_scale_options='FBX_SCALE_ALL',
-                         axis_forward='-Z', axis_up='Y', mesh_smooth_type='FACE', add_leaf_bones=False,
-                         primary_bone_axis='Y', secondary_bone_axis='X', bake_anim=False, use_armature_deform_only=True)
+if not ONLY or fname_ in ONLY:
+    bpy.ops.export_scene.fbx(filepath=os.path.join(OUT_RES, fname_ + ".fbx"), use_selection=True,
+                             object_types={'ARMATURE', 'MESH'}, apply_scale_options='FBX_SCALE_ALL',
+                             axis_forward='-Z', axis_up='Y', mesh_smooth_type='FACE', add_leaf_bones=False,
+                             primary_bone_axis='Y', secondary_bone_axis='X', bake_anim=False, use_armature_deform_only=True)
 stats = {o.name: sum(len(p.vertices) - 2 for p in o.data.polygons) for o in [o for o, _ in EXPORTS] + mesh_}
 print("TRIS", stats)
 
