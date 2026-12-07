@@ -5,6 +5,12 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-07 — Integración en main y mapa regenerado (PC1)
+
+- Integrados `pc2` (muebles WHA, terreno por bloques, recortes de peso, banco de reconocimiento, prototipo de montañas) y el trabajo de ARTE y TUTORIALES que quedó sin commitear por límite de uso (pastitos, árboles, ajustes del harness de tutoriales).
+- `MapBuilder.Build()`: bazar sur aplicado a la escena. EditMode 927/927, smoke PASS (Editor en Windows).
+- Pendiente: estaciones del tutorial (`MapTutorialStations.Enabled = false`), probar a mano lo nuevo y republicar builds.
+
 ## 2026-12-07 — Peso de la build Quest (PC2): auditoría y primeros recortes (KI-166)
 
 - Los 1700 MB casi seguro no son el APK (hubo APKs de 76 y 89,5 MB). Logos en ASTC en Android, fuera `visualscripting`, `timeline` y `ai.navigation`, color de vértice en 8 bits al guardar mallas (**necesita Build en PC1**) y opción `-questTamanoMinimo` (**probar en build**). Detalle en [OPTIMIZACION_BUILD](OPTIMIZACION_BUILD.md).

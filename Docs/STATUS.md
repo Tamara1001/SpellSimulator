@@ -13,6 +13,7 @@ tags: [doc, estado]
 
 - **Traspaso de la última tanda (agua, tutoriales, rama WIP):** [TRASPASO_2026-12-06](TRASPASO_2026-12-06.md).
 - **Estado de `main` (2026-12-06 noche, `9c62963`):** integra `pc2` y el bloom de PC; **verificado el 2026-12-07** (compila, EditMode 905/905, smoke PASS; el smoke debe correrse con el Editor en **Windows**, no en Android). itch.io actualizado (`2026-12-07-82dc69e`); Quest ALPHA sigue con la build **anterior** a esos merges. Pendiente en rama `wip/bazar-sur-y-estaciones-tutorial` (bazar al sur + estaciones del tutorial). Tarjetas al día en el Trello.
+- **`main` al 2026-12-07 ~04:00:** integra `pc2` y lo pendiente de ARTE/TUTORIALES; mapa regenerado con el bazar sur; EditMode 927/927 y smoke PASS. Estaciones del tutorial apagadas ([handoff_pc1/TUTORIALES](handoff_pc1/TUTORIALES.md)). itch.io y Quest **no** incluyen esto.
 
 - **Empezá por [HANDOFF_GENERAL](HANDOFF_GENERAL.md)**: junta todos los frentes y trae el prompt para un Claude coordinador. Arte: [ARTE_HANDOFF](ARTE_HANDOFF.md).
 
