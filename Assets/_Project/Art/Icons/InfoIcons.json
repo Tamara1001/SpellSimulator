@@ -1,0 +1,650 @@
+{
+ "cell": 128,
+ "cols": 16,
+ "width": 2048,
+ "height": 896,
+ "sprites": [
+  {
+   "name": "key_e",
+   "x": 0,
+   "y": 0,
+   "label": "E"
+  },
+  {
+   "name": "key_q",
+   "x": 128,
+   "y": 0,
+   "label": "Q"
+  },
+  {
+   "name": "key_r",
+   "x": 256,
+   "y": 0,
+   "label": "R"
+  },
+  {
+   "name": "key_v",
+   "x": 384,
+   "y": 0,
+   "label": "V"
+  },
+  {
+   "name": "key_f",
+   "x": 512,
+   "y": 0,
+   "label": "F"
+  },
+  {
+   "name": "key_t",
+   "x": 640,
+   "y": 0,
+   "label": "T"
+  },
+  {
+   "name": "key_g",
+   "x": 768,
+   "y": 0,
+   "label": "G"
+  },
+  {
+   "name": "key_c",
+   "x": 896,
+   "y": 0,
+   "label": "C"
+  },
+  {
+   "name": "key_z",
+   "x": 1024,
+   "y": 0,
+   "label": "Z"
+  },
+  {
+   "name": "key_x",
+   "x": 1152,
+   "y": 0,
+   "label": "X"
+  },
+  {
+   "name": "key_1",
+   "x": 1280,
+   "y": 0,
+   "label": "1"
+  },
+  {
+   "name": "key_2",
+   "x": 1408,
+   "y": 0,
+   "label": "2"
+  },
+  {
+   "name": "key_3",
+   "x": 1536,
+   "y": 0,
+   "label": "3"
+  },
+  {
+   "name": "key_tab",
+   "x": 1664,
+   "y": 0,
+   "label": "Tab"
+  },
+  {
+   "name": "key_esc",
+   "x": 1792,
+   "y": 0,
+   "label": "Esc"
+  },
+  {
+   "name": "key_shift",
+   "x": 1920,
+   "y": 0,
+   "label": "Shift"
+  },
+  {
+   "name": "key_space",
+   "x": 0,
+   "y": 128,
+   "label": "Espacio"
+  },
+  {
+   "name": "key_backspace",
+   "x": 128,
+   "y": 128,
+   "label": "Retroceso"
+  },
+  {
+   "name": "key_f3",
+   "x": 256,
+   "y": 128,
+   "label": "F3"
+  },
+  {
+   "name": "keys_wasd",
+   "x": 384,
+   "y": 128,
+   "label": "WASD"
+  },
+  {
+   "name": "keys_arrows",
+   "x": 512,
+   "y": 128,
+   "label": "Flechas"
+  },
+  {
+   "name": "mouse_left",
+   "x": 640,
+   "y": 128,
+   "label": "Clic izquierdo"
+  },
+  {
+   "name": "mouse_right",
+   "x": 768,
+   "y": 128,
+   "label": "Clic derecho"
+  },
+  {
+   "name": "mouse_wheel",
+   "x": 896,
+   "y": 128,
+   "label": "Rueda"
+  },
+  {
+   "name": "mouse_move",
+   "x": 1024,
+   "y": 128,
+   "label": "Mover el mouse"
+  },
+  {
+   "name": "vr_trigger",
+   "x": 1152,
+   "y": 128,
+   "label": "Gatillo"
+  },
+  {
+   "name": "vr_grip",
+   "x": 1280,
+   "y": 128,
+   "label": "Agarre"
+  },
+  {
+   "name": "vr_stick_move",
+   "x": 1408,
+   "y": 128,
+   "label": "Stick: moverse"
+  },
+  {
+   "name": "vr_stick_turn",
+   "x": 1536,
+   "y": 128,
+   "label": "Stick: girar"
+  },
+  {
+   "name": "vr_stick_updown",
+   "x": 1664,
+   "y": 128,
+   "label": "Stick: arriba o abajo"
+  },
+  {
+   "name": "vr_stick_click",
+   "x": 1792,
+   "y": 128,
+   "label": "Clic del stick"
+  },
+  {
+   "name": "vr_a",
+   "x": 1920,
+   "y": 128,
+   "label": "A"
+  },
+  {
+   "name": "vr_b",
+   "x": 0,
+   "y": 256,
+   "label": "B"
+  },
+  {
+   "name": "vr_x",
+   "x": 128,
+   "y": 256,
+   "label": "X"
+  },
+  {
+   "name": "vr_y",
+   "x": 256,
+   "y": 256,
+   "label": "Y"
+  },
+  {
+   "name": "vr_menu",
+   "x": 384,
+   "y": 256,
+   "label": "Botón de menú"
+  },
+  {
+   "name": "hand_pinch",
+   "x": 512,
+   "y": 256,
+   "label": "Pellizcar (usar)"
+  },
+  {
+   "name": "hand_pinch_move",
+   "x": 640,
+   "y": 256,
+   "label": "Pellizcar y arrastrar (moverse)"
+  },
+  {
+   "name": "hand_pinch_middle",
+   "x": 768,
+   "y": 256,
+   "label": "Pellizco con el dedo mayor"
+  },
+  {
+   "name": "hand_turn",
+   "x": 896,
+   "y": 256,
+   "label": "Girar"
+  },
+  {
+   "name": "hand_jump",
+   "x": 1024,
+   "y": 256,
+   "label": "Saltar"
+  },
+  {
+   "name": "hand_crouch",
+   "x": 1152,
+   "y": 256,
+   "label": "Agacharse"
+  },
+  {
+   "name": "hand_fist",
+   "x": 1280,
+   "y": 256,
+   "label": "Cerrar la mano (agarrar)"
+  },
+  {
+   "name": "hand_open",
+   "x": 1408,
+   "y": 256,
+   "label": "Abrir la mano (soltar)"
+  },
+  {
+   "name": "hand_throw",
+   "x": 1536,
+   "y": 256,
+   "label": "Abrir moviendo (arrojar)"
+  },
+  {
+   "name": "hand_point",
+   "x": 1664,
+   "y": 256,
+   "label": "Señalar"
+  },
+  {
+   "name": "hand_teleport",
+   "x": 1792,
+   "y": 256,
+   "label": "Señalar y tocar el mayor (teletransporte)"
+  },
+  {
+   "name": "hand_draw",
+   "x": 1920,
+   "y": 256,
+   "label": "Dibujar con el índice"
+  },
+  {
+   "name": "hand_dip",
+   "x": 0,
+   "y": 384,
+   "label": "Mojar el índice en tinta"
+  },
+  {
+   "name": "hand_touch",
+   "x": 128,
+   "y": 384,
+   "label": "Tocar con el índice"
+  },
+  {
+   "name": "hand_palm",
+   "x": 256,
+   "y": 384,
+   "label": "Palma a la cara"
+  },
+  {
+   "name": "hand_menu",
+   "x": 384,
+   "y": 384,
+   "label": "Palma a la cara y pellizco (menú)"
+  },
+  {
+   "name": "obj_quill",
+   "x": 512,
+   "y": 384,
+   "label": "Pluma"
+  },
+  {
+   "name": "obj_inkwell",
+   "x": 640,
+   "y": 384,
+   "label": "Tintero"
+  },
+  {
+   "name": "obj_bottle",
+   "x": 768,
+   "y": 384,
+   "label": "Frasco de tinta"
+  },
+  {
+   "name": "obj_sheet",
+   "x": 896,
+   "y": 384,
+   "label": "Lienzo"
+  },
+  {
+   "name": "obj_notebook",
+   "x": 1024,
+   "y": 384,
+   "label": "Libreta"
+  },
+  {
+   "name": "obj_easel",
+   "x": 1152,
+   "y": 384,
+   "label": "Caballete"
+  },
+  {
+   "name": "obj_book",
+   "x": 1280,
+   "y": 384,
+   "label": "Libro"
+  },
+  {
+   "name": "obj_grimoire",
+   "x": 1408,
+   "y": 384,
+   "label": "Grimorio"
+  },
+  {
+   "name": "obj_box",
+   "x": 1536,
+   "y": 384,
+   "label": "Caja"
+  },
+  {
+   "name": "obj_stamp",
+   "x": 1664,
+   "y": 384,
+   "label": "Sello"
+  },
+  {
+   "name": "obj_lenses",
+   "x": 1792,
+   "y": 384,
+   "label": "Lentes"
+  },
+  {
+   "name": "obj_lever",
+   "x": 1920,
+   "y": 384,
+   "label": "Palanca"
+  },
+  {
+   "name": "obj_door",
+   "x": 0,
+   "y": 512,
+   "label": "Puerta"
+  },
+  {
+   "name": "obj_target",
+   "x": 128,
+   "y": 512,
+   "label": "Diana"
+  },
+  {
+   "name": "obj_rock",
+   "x": 256,
+   "y": 512,
+   "label": "Roca"
+  },
+  {
+   "name": "obj_cloth",
+   "x": 384,
+   "y": 512,
+   "label": "Tela"
+  },
+  {
+   "name": "obj_eraser",
+   "x": 512,
+   "y": 512,
+   "label": "Goma"
+  },
+  {
+   "name": "obj_belt",
+   "x": 640,
+   "y": 512,
+   "label": "Cinturón"
+  },
+  {
+   "name": "dest_tower",
+   "x": 768,
+   "y": 512,
+   "label": "Torre"
+  },
+  {
+   "name": "dest_nexus",
+   "x": 896,
+   "y": 512,
+   "label": "Nexo"
+  },
+  {
+   "name": "dest_lab",
+   "x": 1024,
+   "y": 512,
+   "label": "Laboratorio"
+  },
+  {
+   "name": "dest_archive",
+   "x": 1152,
+   "y": 512,
+   "label": "Archivo"
+  },
+  {
+   "name": "dest_water",
+   "x": 1280,
+   "y": 512,
+   "label": "Agua"
+  },
+  {
+   "name": "dest_earth",
+   "x": 1408,
+   "y": 512,
+   "label": "Tierra"
+  },
+  {
+   "name": "dest_fire",
+   "x": 1536,
+   "y": 512,
+   "label": "Fuego"
+  },
+  {
+   "name": "dest_wind",
+   "x": 1664,
+   "y": 512,
+   "label": "Viento"
+  },
+  {
+   "name": "dest_shops",
+   "x": 1792,
+   "y": 512,
+   "label": "Tiendas"
+  },
+  {
+   "name": "dest_portal",
+   "x": 1920,
+   "y": 512,
+   "label": "Portal"
+  },
+  {
+   "name": "glyph_fire",
+   "x": 0,
+   "y": 640,
+   "label": "Fuego"
+  },
+  {
+   "name": "glyph_water",
+   "x": 128,
+   "y": 640,
+   "label": "Agua"
+  },
+  {
+   "name": "glyph_wind_directs_air",
+   "x": 256,
+   "y": 640,
+   "label": "Viento"
+  },
+  {
+   "name": "glyph_earth",
+   "x": 384,
+   "y": 640,
+   "label": "Tierra"
+  },
+  {
+   "name": "glyph_light",
+   "x": 512,
+   "y": 640,
+   "label": "Luz"
+  },
+  {
+   "name": "glyph_crystal",
+   "x": 640,
+   "y": 640,
+   "label": "Cristal"
+  },
+  {
+   "name": "glyph_aeroform",
+   "x": 768,
+   "y": 640,
+   "label": "Aeroforma"
+  },
+  {
+   "name": "glyph_wind_underfoot",
+   "x": 896,
+   "y": 640,
+   "label": "Viento bajo los pies"
+  },
+  {
+   "name": "glyph_magic_circle",
+   "x": 1024,
+   "y": 640,
+   "label": "Círculo Mágico"
+  },
+  {
+   "name": "glyph_column",
+   "x": 1152,
+   "y": 640,
+   "label": "Columna"
+  },
+  {
+   "name": "glyph_dispersion",
+   "x": 1280,
+   "y": 640,
+   "label": "Dispersion"
+  },
+  {
+   "name": "glyph_levitation",
+   "x": 1408,
+   "y": 640,
+   "label": "Levitacion"
+  },
+  {
+   "name": "glyph_pull",
+   "x": 1536,
+   "y": 640,
+   "label": "Atraccion"
+  },
+  {
+   "name": "glyph_crush",
+   "x": 1664,
+   "y": 640,
+   "label": "Aplastar"
+  },
+  {
+   "name": "glyph_float",
+   "x": 1792,
+   "y": 640,
+   "label": "Flotar"
+  },
+  {
+   "name": "glyph_region",
+   "x": 1920,
+   "y": 640,
+   "label": "Region"
+  },
+  {
+   "name": "glyph_convergence",
+   "x": 0,
+   "y": 768,
+   "label": "Convergencia"
+  },
+  {
+   "name": "glyph_collection",
+   "x": 128,
+   "y": 768,
+   "label": "Recoleccion"
+  },
+  {
+   "name": "glyph_billowing",
+   "x": 256,
+   "y": 768,
+   "label": "Nube"
+  },
+  {
+   "name": "glyph_repetition",
+   "x": 384,
+   "y": 768,
+   "label": "Repeticion"
+  },
+  {
+   "name": "glyph_weave",
+   "x": 512,
+   "y": 768,
+   "label": "Tejido"
+  },
+  {
+   "name": "glyph_cool",
+   "x": 640,
+   "y": 768,
+   "label": "Frio"
+  },
+  {
+   "name": "glyph_empower",
+   "x": 768,
+   "y": 768,
+   "label": "Fortalecer"
+  },
+  {
+   "name": "glyph_entwine",
+   "x": 896,
+   "y": 768,
+   "label": "Enroscar"
+  },
+  {
+   "name": "glyph_focus",
+   "x": 1024,
+   "y": 768,
+   "label": "Mira fija"
+  },
+  {
+   "name": "glyph_gather",
+   "x": 1152,
+   "y": 768,
+   "label": "Reunir"
+  },
+  {
+   "name": "glyph_orb",
+   "x": 1280,
+   "y": 768,
+   "label": "Esfera"
+  }
+ ]
+}
