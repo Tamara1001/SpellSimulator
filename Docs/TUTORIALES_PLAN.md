@@ -3,7 +3,7 @@
 Pedido de Tamara (2026-12-06): los tutoriales del Archivo y de las zonas tienen buenos conceptos, pero no se pueden hacer: no se entiende
 dónde ni qué dibujar, y faltan lienzos. Tienen que parecerse a los calcos de la torre (hoja puesta con el trazado, el jugador dibuja encima y
 ve el resultado). En los 4 elementos la guía puede no estar dibujada, pero tiene que haber una **solución exacta, replicable y testeada**.
-**Estado: esperando el sí de Tamara.** Fuera de alcance: la zona de entrenamiento vieja (la está quitando MAPA), portales, shaders y Reactions.
+**Estado: APROBADO por Tamara el 2026-12-07** (zonas: lienzo en blanco + sello en el cartel + plantilla fantasma tras 2 lanzamientos fallidos; «levitar» de tierra y el aro del viento salen del cartel si no llegan al 80 % en el harness; lámpara de luz con componente nuevo en `World/`, sin tocar Reactions). Implementación pendiente: se parte de lo ya hecho en `wip/bazar-sur-y-estaciones-tutorial` (`MapTutorialStations`, `SealPlaque`, `LightCatchLamp`, `TutorialPageButton`, `TutorialSealMatch`). Fuera de alcance: la zona de entrenamiento vieja (la está quitando MAPA), portales, shaders y Reactions.
 
 Capturas del estado actual: [Docs/Capturas/tutoriales/](Capturas/tutoriales/) (`archivo_*.png`, `zona_*.png`, y el cartel que marcó Tamara).
 Medición de base: KI-150 (`HarnessTutorials`, 2026-11-28/29).
