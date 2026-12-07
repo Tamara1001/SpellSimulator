@@ -155,8 +155,25 @@ namespace SpellSimulator.EditorTools.Map
             return m;
         }
 
+        /// <summary>
+        /// Color de vertice en 4 bytes en vez de 16 (KI-166). El alfa (id de detalle, 16 valores) entra de sobra en 8 bits.
+        /// Las mallas con colores mayores que 1 (brillo) quedan en float. Se llama al guardar, despues de que los builders
+        /// terminaron de leer y comparar los colores exactos.
+        /// </summary>
+        public static void PackColors(Mesh mesh)
+        {
+            var colors = mesh.colors;
+            if (colors.Length == 0) return;
+            foreach (var c in colors)
+                if (c.maxColorComponent > 1f) return;
+            var packed = new Color32[colors.Length];
+            for (int i = 0; i < colors.Length; i++) packed[i] = colors[i];
+            mesh.SetColors(packed);
+        }
+
         public static Mesh SaveMesh(Mesh mesh)
         {
+            PackColors(mesh);
             string path = $"{GeneratedFolder}/{mesh.name}.asset";
             var existing = AssetDatabase.LoadAssetAtPath<Mesh>(path);
             if (existing != null)
@@ -166,7 +183,12 @@ namespace SpellSimulator.EditorTools.Map
                 existing.Clear();
                 existing.indexFormat = mesh.indexFormat;
                 existing.SetVertices(mesh.vertices);
-                if (mesh.colors.Length > 0) existing.SetColors(mesh.colors);
+                if (mesh.HasVertexAttribute(UnityEngine.Rendering.VertexAttribute.Color))
+                {
+                    if (mesh.GetVertexAttributeFormat(UnityEngine.Rendering.VertexAttribute.Color) == UnityEngine.Rendering.VertexAttributeFormat.UNorm8)
+                        existing.SetColors(mesh.colors32);
+                    else existing.SetColors(mesh.colors);
+                }
                 var uv0 = new System.Collections.Generic.List<Vector4>();
                 mesh.GetUVs(0, uv0);   // Vector4: el terreno guarda ahi los pesos de superficie
                 if (uv0.Count > 0) existing.SetUVs(0, uv0);
