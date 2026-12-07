@@ -20,7 +20,7 @@
 # Color: atributo «Col» por esquina (sRGB) = color de la cara; alfa = id de detalle (DetailClassifier.Encode: madera 1, metal 5...).
 # Materiales sin metalicidad (el latón metálico se veía gris en URP sin sondas). Los nombres llevan Wood/Brass/Iron/Cloth/Paper
 # para que WhaProps.DetailFor elija el detalle correcto si se hornean al LowPolyMesh.
-import bpy, bmesh, math, os, random, sys
+import bpy, bmesh, math, os, random, sys, zlib
 from mathutils import Vector, Matrix
 
 argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
@@ -85,6 +85,7 @@ pal("cloth_ocre", "WHA_ClothOcre", "C98A3A", D_CLOTH, "cloth", 0.25)
 pal("cloth_violeta", "WHA_ClothVioleta", "6E5A9E", D_CLOTH, "cloth", 0.25)
 pal("twine", "WHA_ClothTwine", "C8B48A", D_CLOTH, "cloth", 0.25)
 pal("wicker", "WHA_WoodWicker", "C49A5C", D_WOOD, "wood", 0.3)
+pal("leather", "WHA_ClothLeather", "6B3E2A", D_CLOTH, "cloth", 0.25)
 pal("glass", "WHA_Glass", "9EDBF2", D_NONE, None)
 pal("ink", "WHA_Ink", "1E2433", D_NONE, None)
 pal("ink_paint", "WHA_PaintInk", "2A1F33", D_NONE, None)     # fondo del medallón del botón (el violeta oscuro del ícono de hoy)
@@ -311,8 +312,16 @@ def piece_object(p, parent, coll):
     hi = Vector([max(v.co[i] for v in me.vertices) for i in range(3)])
     c = (lo + hi) / 2
     me.transform(Matrix.Translation(-c))
-    o.location = c - (parent.location if parent is not None and parent.parent is not None else Vector())   # hijos de una pieza: relativo a ella
+    # Jerarquía PLANA en el FBX: todo cuelga directo de la raíz. El exportador de FBX con bake_space_transform gira 90° los
+    # nietos (un hijo de una pieza salía acostado al reimportar), así que un hijo de pieza (acento, botón, casco) va a la raíz
+    # y dice de quién es con la propiedad «pieza» (sale como user property del FBX; el importador de PC1 lo re-emparenta).
+    owner = None
+    if parent is not None and parent.parent is not None:
+        owner, parent = parent, parent.parent
+    o.location = c
     o.parent = parent
+    if owner is not None:
+        o["pieza"] = owner.name
     tris = len(me.polygons)
     ink = None
     if p.ink:
@@ -333,7 +342,9 @@ def piece_object(p, parent, coll):
         paint(ime, ["ink"], 1.0)
         ink = bpy.data.objects.new(p.name + "_Tinta", ime)
         coll.objects.link(ink)
-        ink.parent = o
+        ink.location = o.location.copy()
+        ink.parent = parent
+        ink["pieza"] = p.name
         ink.visible_shadow = False
     p.bm.free()
     return o, ink, tris
@@ -602,7 +613,7 @@ def easel_model(variant, W, H):
     m.label, m.zone, m.size = label, zone, (W, H)
     f = EaselFrame(W, H)
     face, top = f.face, f.top
-    rnd = random.Random(hash(name) & 0xffff)
+    rnd = random.Random(zlib.crc32(name.encode()) & 0xffff)
 
     # montantes delanteros: misma sección 0,07 (la cara de adelante sostiene el lienzo), regatón de latón y remate
     for s, side in ((-1, "L"), (1, "R")):
@@ -911,10 +922,15 @@ def exploded(model, k=0.35, use_frags=True, frag_piece="P_Tablero"):
             d = d * 0.6 + Vector((0, 0, -0.15))
         cp.location = o.matrix_world.translation + d * k
         cp.hide_render = False
+        cp["ex_pieza"] = 1
         out.append(cp)
         bpy.context.view_layer.update()
         inv = o.matrix_world.inverted()
-        for ch in o.children_recursive:
+        def owned(src):
+            base = src.name.split("~")[0]
+            direct = [x for x in model.root.children if x.get("pieza") == base]
+            return direct + [y for x in direct for y in owned(x)]
+        for ch in owned(o):
             if ch.name.startswith("ACC_Atras"):
                 continue
             ci = ch.copy(); ci.data = ch.data; scene.collection.objects.link(ci)
@@ -943,7 +959,7 @@ def export(model):
     bpy.ops.export_scene.fbx(filepath=path, use_selection=True, object_types={'EMPTY', 'MESH'},
                              apply_scale_options='FBX_SCALE_ALL', axis_forward='-Z', axis_up='Y',
                              mesh_smooth_type='FACE', use_mesh_modifiers=True, bake_space_transform=True,
-                             colors_type='SRGB', add_leaf_bones=False, use_tspace=False)
+                             colors_type='SRGB', add_leaf_bones=False, use_tspace=False, use_custom_props=True)
     return path
 
 
@@ -963,6 +979,17 @@ def verify(model, path):
     umin = (-hi.x, lo.z, -hi.y)
     umax = (-lo.x, hi.z, -lo.y)
     names = sorted(o.name.split(".")[0] for o in new)
+    # control: cada casco _Tinta y cada hijo con «pieza» tiene que caer sobre su pieza (el bug de los nietos girados)
+    def center(o):
+        ps = [o.matrix_world @ v.co for v in o.data.vertices]
+        return sum(ps, Vector()) / max(1, len(ps))
+    byn = {o.name.split(".")[0]: o for o in new if o.type == 'MESH'}
+    worst = 0.0
+    for n, o in byn.items():
+        if n.endswith("_Tinta") and n[:-6] in byn:
+            worst = max(worst, (center(o) - center(byn[n[:-6]])).length)
+    model.hull_dev = worst
+    assert worst < 0.01, f"{model.name}: un casco quedó corrido {worst:.3f} m del cuerpo al reimportar"
     for o in new:
         bpy.data.objects.remove(o, do_unlink=True)
     bpy.data.scenes.remove(tmp)
@@ -974,6 +1001,7 @@ def report(models, familia):
     for m in models:
         size, lo, hi, names = m.verif
         lines.append(f"## {m.name}" + (f" — {m.label}" if getattr(m, 'label', None) else ""))
+        lines.append(f"control al reimportar: cascos sobre su pieza (desvío máx. {getattr(m, 'hull_dev', 0) * 1000:.1f} mm)")
         lines.append(f"tamaño {size[0]:.3f} x {size[1]:.3f} x {size[2]:.3f}  min ({lo[0]:+.3f}, {lo[1]:+.3f}, {lo[2]:+.3f})  "
                      f"max ({hi[0]:+.3f}, {hi[1]:+.3f}, {hi[2]:+.3f})")
         lines.append(f"triángulos: cuerpo {m.tris}, contorno {m.ink_tris}; piezas P_ {len(m.pieces)}, trozos F_ {len(m.frags)} "
@@ -1104,6 +1132,7 @@ TABLE_SIZES = [  # (ancho, fondo, quién la usa)
     (1.6, 0.7, "ToolTable, CabinTable, WorkshopTable, LabTable, FireFieldTable"),
     (2.0, 0.7, "Workbench_Library"), (1.8, 0.9, "LibraryDesk"), (1.3, 0.8, "ReadingTable"), (2.0, 1.0, "StudyTable"),
     (1.5, 0.8, "NotebookTable"), (1.4, 0.7, "WindFieldTable"), (1.6, 0.6, "Archive_AlchemyTable"), (2.4, 0.8, "StallCounter"),
+    (1.4, 0.5, "WindTable (estación de viento de la torre)"), (2.2, 1.0, "AlchemyTable (segundo piso de la torre)"),
 ]
 TB_COLORS = {"WoodFloor": (0.6, 0.41, 0.25), "WoodFloorB": (0.52, 0.34, 0.2), "WoodDark": (0.38, 0.23, 0.14)}
 MV_A, MV_B = (0.45, 0.3, 0.19), (0.33, 0.21, 0.13)
@@ -1121,7 +1150,7 @@ def table_model(W, D, H=0.82, who="", name=None, movable=False):
     name = name or f"SM_Mesa_{int(round(W * 100))}x{int(round(D * 100))}"
     m = Model(name, "mesas")
     m.label, m.zone, m.size = f"Mesa de tablones {W:.1f} x {D:.1f}", who, (W, D)
-    rnd = random.Random(hash(name) & 0xffff)
+    rnd = random.Random(zlib.crc32(name.encode()) & 0xffff)
     th = 0.06                                   # tablones (antes la cubierta medía 0,08: la diferencia la toman los listones)
     n = max(3, int(round(D / 0.2)))
     gap = 0.006
@@ -1374,7 +1403,8 @@ def familia_mesas():
         r.location = (0, 80, 0)
     allv = []
     todas = tables + [mov]
-    for fila, grupo in enumerate((todas[:5], todas[5:])):
+    mitad = (len(todas) + 1) // 2
+    for fila, grupo in enumerate((todas[:mitad], todas[mitad:])):
         ancho = sum(m.size[0] for m in grupo) + 0.35 * (len(grupo) - 1)
         x = ancho / 2
         for m in grupo:
@@ -1408,7 +1438,302 @@ def familia_mesas():
     pieces_shot(chair, "mesas_piezas_silla", "", UV3(0.1, 1.7, 3.8), UV3(0.1, 0.55, 0), 0.6, use_frags=False)
 
 
-FAMILY_FUN = {"atriles": familia_atriles, "mesas": familia_mesas}
+# ================================================================ 3. ESTANTES (#6)
+# TowerBuilder.Shelf: 1,5 de ancho, 0,45 de fondo, alto 0,25 + niveles x 0,52 + 0,01 (4 niveles = 2,34; 3 = 1,82), pivot en la base,
+# frente hacia -z local (el centro de la torre), BoxCollider (1,5, alto, 0,45) centrado en alto/2. Lo usan la biblioteca de la
+# torre (216°, 4 niveles; 144°, 3 niveles) y el segundo piso (TowerProps, 4 niveles, exento). Los libros dejan de ser ladrillos:
+# cada libro es una pieza P_ suelta (en F2 se caen uno por uno). MapLab.Shelf es la repisa del laboratorio (0,66 x 0,95 x 0,28).
+SH_COLORS = {"WoodDark": (0.38, 0.23, 0.14), "WoodFloorB": (0.52, 0.34, 0.2), "WoodFloor": (0.6, 0.41, 0.25)}
+OLD_BOOKS = [(0.7, 0.2, 0.18), (0.2, 0.35, 0.6), (0.25, 0.48, 0.3), (0.78, 0.6, 0.25), (0.5, 0.3, 0.2), (0.85, 0.78, 0.6)]
+BOOK_KEYS = ["cloth_teja", "cloth_azul", "cloth_salvia", "cloth_ocre", "leather", "cloth_violeta", "cloth_cream", "leather"]
+
+
+def book(m, name, c, w, h, d, key, lean=0.0, flat=False, band=False):
+    """Un libro: tapa de tela o cuero (caja) y, a veces, una banda de latón en el lomo (que mira a -z)."""
+    p = m.piece(name, tint=1.0)
+    if flat:      # acostado: el lomo sigue mirando a -z, el alto pasa a ser el ancho
+        axes = (UV3(0, 1, 0), UV3(-1, 0, 0), UV3(0, 0, 1))
+    else:
+        a = math.radians(lean)
+        axes = (UV3(math.cos(a), math.sin(a), 0), UV3(-math.sin(a), math.cos(a), 0), UV3(0, 0, 1))
+    p.box(c, (w, h, d), key, axes, bevel=0)
+    if band:
+        ax, ay, az = axes
+        for k in (0.3, -0.3):
+            p.box(c + ay * (h * k) - az * (d / 2 + 0.001), (w + 0.002, 0.012, 0.004), "brass", axes, bevel=0)
+    return p
+
+
+def fill_shelf(m, level, y0, x0, x1, rnd, depth=0.42, max_h=0.42):
+    """Llena un estante de libros sueltos: tandas paradas, algún hueco, uno inclinado y a veces una pila acostada."""
+    x, k = x0, 0
+    front = -depth / 2 + 0.02
+    stack_at = rnd.choice([None, 0.25, 0.75]) if level % 2 == 0 else rnd.choice([0.15, 0.6])
+    stacked = False
+    prev_h = None
+    while x < x1 - 0.06:
+        t = (x - x0) / (x1 - x0)
+        if stack_at is not None and not stacked and t > stack_at:
+            stacked = True                      # pila de 2-3 libros acostados
+            sw, sy = rnd.uniform(0.24, 0.3), y0
+            if x + sw > x1:
+                break
+            for j in range(rnd.choice((2, 3))):
+                th = rnd.uniform(0.04, 0.06)
+                d = rnd.uniform(0.2, 0.26)
+                book(m, f"P_Libro_{level}_{k + 1}", UV3(x + sw / 2 + rnd.uniform(-0.01, 0.01), sy + th / 2, front + d / 2),
+                     th, sw - rnd.uniform(0, 0.04), d, rnd.choice(BOOK_KEYS), flat=True)
+                sy += th
+                k += 1
+            x += sw + 0.03
+            prev_h = None
+            continue
+        if rnd.random() < 0.08:
+            x += rnd.uniform(0.05, 0.1)          # hueco
+            prev_h = None
+            continue
+        w = rnd.uniform(0.045, 0.085)
+        h = rnd.uniform(0.27, max_h)
+        d = rnd.uniform(0.22, 0.29)
+        if x + w > x1:
+            break
+        lean = 0.0
+        if rnd.random() < 0.1 and prev_h and prev_h > h * 0.85:
+            lean = rnd.uniform(10, 16)            # inclinado sobre el anterior (parado y más alto): se corre para no atravesarlo
+            x += math.sin(math.radians(lean)) * h + 0.004
+        cx = x + w / 2
+        cy = y0 + h / 2 * math.cos(math.radians(lean)) + w / 2 * math.sin(math.radians(lean))
+        book(m, f"P_Libro_{level}_{k + 1}", UV3(cx, cy, front + d / 2), w, h, d, rnd.choice(BOOK_KEYS), lean=lean,
+             band=rnd.random() < 0.3)
+        x += w + 0.002 + (0.02 if lean else 0)
+        prev_h = None if lean else h
+        k += 1
+    return k
+
+
+def shelf_model(levels):
+    name = f"SM_Estante_{levels}niveles"
+    m = Model(name, "estantes")
+    W, D = 1.5, 0.45
+    H = 0.25 + levels * 0.52 + 0.01
+    m.label = f"Biblioteca de {levels} estantes ({H:.2f} m)"
+    m.zone = "TowerBuilder.Shelf: biblioteca de la torre (216°, 4; 144°, 3) y segundo piso (TowerProps, 4)" if levels == 4 else \
+        "TowerBuilder.Shelf (biblioteca de la torre, 144°, bajo la rampa)"
+    rnd = random.Random(zlib.crc32(name.encode()) & 0xffff)
+    for sx, side in ((-1, "L"), (1, "R")):
+        p = m.piece(f"P_Lateral{side}")
+        # lateral con un pie recortado adelante (arco bajo) y el canto delantero biselado
+        prof = [(-D / 2, 0.0), (-D / 2, H), (D / 2, H), (D / 2, 0.0), (D / 2 - 0.07, 0.0), (D / 2 - 0.1, 0.06),
+                (-D / 2 + 0.1, 0.06), (-D / 2 + 0.07, 0.0)]
+        p.prism(UV3(sx * (W / 2 - 0.025), 0, 0), UV3(0, 0, 1), UV3(0, 1, 0), UV3(1, 0, 0), prof, 0.05, "wood_dark", bevel=0.006)
+    p = m.piece("P_Fondo", tint=0.9)
+    p.box(UV3(0, (H + 0.12) / 2, D / 2 - 0.02), (W - 0.1, H - 0.12, 0.02), "wood_dark", bevel=0)
+    for i in range(1, 4):                       # juntas de las tablas del fondo
+        p.box(UV3(-0.7 + i * 0.35, (H + 0.12) / 2, D / 2 - 0.031), (0.006, H - 0.14, 0.002), "wood", bevel=0)
+    p = m.piece("P_Zocalo")
+    p.box(UV3(0, 0.06, -0.01), (W - 0.1, 0.12, D - 0.02), "wood", bevel=0.006)
+    p.box(UV3(0, 0.125, -0.005), (W - 0.1, 0.01, D - 0.03), "wood_light", bevel=0)
+    p = m.piece("P_Cornisa")
+    p.box(UV3(0, H - 0.02, 0), (W - 0.1, 0.04, D - 0.02), "wood_light", bevel=0)                 # techo del último hueco
+    p.box(UV3(0, H - 0.06, -D / 2 + 0.03), (W - 0.1, 0.11, 0.03), "wood", bevel=0.005)          # friso
+    p.box(UV3(0, H + 0.015, -0.01), (W + 0.04, 0.03, D + 0.02), "wood_dark", bevel=0.005)        # dos escalones de cornisa
+    p.box(UV3(0, H + 0.045, -0.02), (W + 0.1, 0.03, D + 0.04), "wood", bevel=0.006)
+    p = m.sub("P_Cornisa", "ACC_Friso")          # acento de la torre (violeta) con dos tachas de latón
+    p.box(UV3(0, H - 0.06, -D / 2 + 0.013), (W - 0.36, 0.055, 0.006), "violeta", bevel=0)
+    for sx in (-0.6, 0.6):
+        p.box(UV3(sx, H - 0.06, -D / 2 + 0.012), (0.03, 0.03, 0.008), "brass", bevel=0)
+    for i in range(levels):
+        sy = 0.25 + i * 0.52
+        p = m.piece(f"P_Estante_{i + 1}", tint=rnd.uniform(0.93, 1.07))
+        p.box(UV3(0, sy, 0), (W - 0.1, 0.04, D - 0.04), "wood_light", bevel=0.004)
+        p.box(UV3(0, sy - 0.005, -D / 2 + 0.03), (W - 0.1, 0.05, 0.02), "wood", bevel=0.004)      # canto delantero
+        fracture_slab(m, f"F_Estante_{i + 1}", UV3(0, sy, 0), (UV3(1, 0, 0), UV3(0, 1, 0), UV3(0, 0, 1)), (W - 0.1, 0.04, D - 0.04),
+                      2, "wood_light", rnd)
+        # el último hueco (bajo la cornisa) tiene menos alto: libros más bajos
+        max_h = 0.42 if i < levels - 1 else 0.4
+        fill_shelf(m, i + 1, sy + 0.02, -W / 2 + 0.075, W / 2 - 0.075, rnd, D - 0.04, max_h)
+        m.slot(f"SLOT_Estante_{i + 1}", UV3(0, sy + 0.02, -0.05), UV3(0, 0, -1))
+    for sx, side in ((-1, "L"), (1, "R")):
+        fracture_slab(m, f"F_Lateral{side}", UV3(sx * (W / 2 - 0.025), H / 2, 0), (UV3(1, 0, 0), UV3(0, 1, 0), UV3(0, 0, 1)),
+                      (0.05, H, D), 3, "wood_dark", rnd)
+    m.col("COL_Estante", UV3(0, H / 2, 0), (W, H, D))
+    books = sum(1 for q in m.pieces if q.name.startswith("P_Libro"))
+    m.notes.append(f"alto {H:.2f} m (cornisa hasta {H + 0.06:.2f}, como hoy); frente -z; {books} libros sueltos (P_Libro_<estante>_<n>); "
+                   "SLOT_Estante_n = apoyo de cada estante (para los lomos por libro leído o para objetos)")
+    return m
+
+
+def shelf_before(levels, name):
+    b = Before(name)
+    W, D = 1.5, 0.45
+    H = 0.25 + levels * 0.52 + 0.01
+    b.box(UV3(0, H / 2, 0.02), (W, H, D - 0.04), SH_COLORS["WoodDark"])
+    b.box(UV3(0, H + 0.03, -0.02), (W + 0.08, 0.06, D + 0.04), SH_COLORS["WoodFloorB"])
+    b.box(UV3(0, 0.06, -0.03), (W + 0.02, 0.12, D), SH_COLORS["WoodFloorB"])
+    rnd = random.Random(levels * 7)
+    for s in range(levels):
+        sy = 0.25 + s * 0.52
+        b.box(UV3(0, sy, -0.05), (W - 0.1, 0.05, D), SH_COLORS["WoodFloor"])
+        x, k = -W / 2 + 0.1, 0
+        while x < W / 2 - 0.15:
+            w = 0.06 + 0.05 * rnd.random()
+            h = 0.3 + 0.12 * rnd.random()
+            gap = rnd.random()
+            if gap > 0.85:
+                x += 0.08; k += 1; continue
+            lean = math.radians(12) if gap < 0.08 else 0.0
+            axes = (UV3(math.cos(lean), math.sin(lean), 0), UV3(-math.sin(lean), math.cos(lean), 0), UV3(0, 0, 1))
+            b.box(UV3(x + w / 2, sy + 0.025 + h / 2, -0.12), (w * 0.92, h, 0.28), OLD_BOOKS[(k + s) % len(OLD_BOOKS)], axes)
+            x += w + (0.04 if lean else 0)
+            k += 1
+    return b
+
+
+LAB = {"WoodA": (0.45, 0.3, 0.19), "WoodB": (0.33, 0.21, 0.13), "Plank": (0.58, 0.41, 0.26), "Plaster": (0.88, 0.82, 0.7),
+       "Brass": (0.8, 0.62, 0.28), "Glass": (0.55, 0.8, 0.85)}
+
+
+def lab_shelf_model():
+    m = Model("SM_Repisa_Lab", "estantes")
+    m.label, m.zone = "Repisa del laboratorio", "MapLab.Shelf (lentes de tinta arriba, frascos en el medio)"
+    rnd = random.Random(77)
+    for sx, side in ((-1, "L"), (1, "R")):
+        p = m.piece(f"P_Lateral{side}")
+        # lateral con el remate en arco y el pie recortado
+        prof = [(-0.13, 0.0), (-0.13, 1.04), (-0.09, 1.1), (0.09, 1.1), (0.13, 1.04), (0.13, 0.0), (0.08, 0.0), (0.05, 0.04),
+                (-0.05, 0.04), (-0.08, 0.0)]
+        p.prism(UV3(sx * 0.3, 0, 0), UV3(0, 0, 1), UV3(0, 1, 0), UV3(1, 0, 0), prof, 0.05, "wood_dark", bevel=0.005)
+        p.box(UV3(sx * 0.3, 1.12, 0), (0.07, 0.04, 0.07), "brass", bevel=0)                    # remates de latón (como hoy)
+        p.cyl(UV3(sx * 0.3, 1.14, 0), UV3(sx * 0.3, 1.17, 0), 0.022, "brass", 0.006, seg=6)
+    for i, y in enumerate((0.06, 0.45, 0.93)):
+        p = m.piece(f"P_Tabla_{i + 1}", tint=rnd.uniform(0.94, 1.06))
+        p.box(UV3(0, y, 0), (0.66, 0.04, 0.28), "wood_light", bevel=0.004)
+        p.box(UV3(0, y - 0.005, -0.13), (0.55, 0.045, 0.02), "wood", bevel=0.003)
+        fracture_slab(m, f"F_Tabla_{i + 1}", UV3(0, y, 0), (UV3(1, 0, 0), UV3(0, 1, 0), UV3(0, 0, 1)), (0.66, 0.04, 0.28), 2,
+                      "wood_light", rnd)
+    p = m.piece("P_Fondo", tint=1.0)
+    p.box(UV3(0, 0.55, 0.125), (0.56, 1.0, 0.02), "cream", bevel=0)
+    p = m.sub("P_Fondo", "ACC_Marco")            # acento del laboratorio (azul): filete pintado alrededor del fondo
+    for y in (0.1, 0.89):
+        p.box(UV3(0, y, 0.113), (0.5, 0.015, 0.004), "azul", bevel=0)
+    for y0, y1 in ((0.1, 0.41), (0.49, 0.89)):
+        for sx in (-0.25, 0.25):
+            p.box(UV3(sx, (y0 + y1) / 2, 0.113), (0.015, y1 - y0, 0.004), "azul", bevel=0)
+    m.col("COL_Repisa", UV3(0, 0.475, 0), (0.66, 0.95, 0.28))
+    m.slot("SLOT_Frascos", UV3(-0.08, 0.47, -0.04), UV3(0, 0, -1))
+    m.slot("SLOT_Lentes", UV3(0, 0.95, -0.02), UV3(0, 0, -1))
+    m.notes.append("tablas a 0,06 / 0,45 / 0,93 y collider como hoy; los frascos (LabJars_Shelf) y las lentes (LabLenses) siguen siendo "
+                   "hijos aparte: van en SLOT_Frascos y SLOT_Lentes (mismas posiciones locales que hoy)")
+    return m
+
+
+def lab_shelf_before():
+    b = Before("Antes_RepisaLab")
+    for sx in (-0.3, 0.3):
+        b.box(UV3(sx, 0.55, 0), (0.05, 1.1, 0.26), LAB["WoodB"])
+    for y in (0.06, 0.45, 0.93):
+        b.box(UV3(0, y, 0), (0.66, 0.04, 0.28), LAB["Plank"])
+    b.box(UV3(0, 0.55, 0.125), (0.56, 1.0, 0.02), LAB["Plaster"])
+    for sx in (-0.3, 0.3):
+        b.box(UV3(sx, 1.12, 0), (0.07, 0.04, 0.07), LAB["Brass"])
+    return b
+
+
+def jars(at, name):
+    """Frascos de prueba sobre la repisa (solo para el render: en el juego los pone MapLab.JarsMesh)."""
+    q = Piece(name, 1.0, ink=True)
+    for i, (dx, h) in enumerate(((-0.12, 0.14), (-0.04, 0.1), (0.04, 0.16), (0.12, 0.12))):
+        c = at + UV3(dx, 0, 0)
+        q.cyl(c, c + UV3(0, h * 0.6, 0), 0.035, "glass", 0.035, seg=8)
+        q.cyl(c + UV3(0, h * 0.6, 0), c + UV3(0, h, 0), 0.035, "glass", 0.018, seg=8)
+        q.cyl(c + UV3(0, h, 0), c + UV3(0, h + 0.025, 0), 0.016, "wood", seg=6)
+    return q
+
+
+def familia_estantes():
+    models = []
+    def add(m):
+        m = build(m)
+        m.verif = verify(m, export(m))
+        set_aside(m)
+        models.append(m)
+        return m
+    s4, s3, lab = add(shelf_model(4)), add(shelf_model(3)), add(lab_shelf_model())
+    report(models, "estantes")
+    if not DO_RENDER:
+        return
+    render_setup()
+    for m in models:
+        to_render_materials(m.body + m.inks + m.fobjs + getattr(m, "sub_objs", []))
+        place(m.root, 80, 0, 0)
+    olds = [shelf_before(4, "Antes_Estante4").done(), shelf_before(3, "Antes_Estante3").done(), lab_shelf_before().done()]
+    for r, objs in olds:
+        to_render_materials(objs)
+        r.location = (0, 80, 0)
+    jr = bpy.data.objects.new("Frascos_root", None); scene.collection.objects.link(jr)
+    jo, jink, _ = piece_object(jars(UV3(0, 0.47, -0.04), "Vista_Frascos"), jr, scene.collection)
+    jvis = [jo, jink]
+    to_render_materials(jvis)
+    # antes (izquierda de cada par) y ahora (derecha), contra la pared
+    lay = [(olds[0], s4, 2.0), (olds[1], s3, -1.6), (olds[2], lab, -4.4)]
+    vis = []
+    for (r, objs), new, x in lay:
+        w = 1.7 if new is not lab else 0.85
+        place(r, x + w / 2, -3.6, 180); place(new.root, x - w / 2, -3.6, 180)
+        vis += objs + visible_of(new)
+    jr.parent = lab.root
+    labs = [label("antes", UV3(x + (1.7 if n is not lab else 0.85) / 2, 0.02, -2.7), 0.16) for _, n, x in lay] + \
+           [label("ahora", UV3(x - (1.7 if n is not lab else 0.85) / 2, 0.02, -2.7), 0.16) for _, n, x in lay]
+    shot("estantes_antes_despues", UV3(-0.8, 2.2, 5.2), UV3(-0.9, 1.0, -3.6), 26, vis + labs + jvis)
+    for t in labs:
+        t.hide_render = True
+    jr.parent = None
+    # de cerca: los libros sueltos
+    for m in models:
+        place(m.root, 80, 0, 0)
+    for r, _ in olds:
+        r.location = (0, 80, 0)
+    place(s4.root, 0, -3.6, 180)
+    shot("estantes_detalle", UV3(0.9, 1.5, -1.6), UV3(0.0, 1.05, -3.6), 30, visible_of(s4))
+    # repisa del laboratorio con frascos
+    place(s4.root, 80, 0, 0)
+    place(lab.root, 0, -3.6, 180)
+    jr.parent = lab.root
+    jr.location = (0, 0, 0)
+    shot("estantes_repisa_lab", UV3(0.5, 1.2, -2.1), UV3(0, 0.6, -3.6), 32, visible_of(lab) + jvis)
+    jr.parent = None
+    place(lab.root, 80, 0, 0)
+    # piezas: el estante armado y, al lado, los libros cayendo y los estantes partidos
+    place(s3.root, 1.0, -3.0, 180)
+    bpy.context.view_layer.update()
+    ex = exploded(s3, 0.0, use_frags=True, frag_piece="P_Estante_2")
+    ex = [o for o in ex if not o.name.startswith("P_Estante_2")]
+    rnd = random.Random(3)
+    D = Matrix()
+    for o in ex:
+        bpy.context.view_layer.update()
+        if not o.get("ex_pieza"):
+            o.matrix_world = D @ o.matrix_world            # casco o acento: sigue a la pieza anterior
+            continue
+        before = o.matrix_world.copy()
+        o.location.x += 2.0          # en la imagen, a la derecha del armado
+        n = o.name.split("~")[0]
+        if n.startswith("P_Libro"):
+            o.location.y -= rnd.uniform(0.05, 0.25)              # hacia la cámara (el frente del estante mira a Blender -y)
+            o.location.z -= rnd.uniform(0.0, 0.35) * (o.location.z / 2.0)
+            o.rotation_euler = (rnd.uniform(-0.6, 0.6), rnd.uniform(-0.8, 0.8), rnd.uniform(-0.5, 0.5))
+        elif n.startswith("F_"):
+            o.location.y -= 0.12
+            o.rotation_euler.x += rnd.uniform(-0.3, 0.3)
+        bpy.context.view_layer.update()
+        D = o.matrix_world @ before.inverted()
+    to_render_materials(ex)
+    shot("estantes_piezas", UV3(0.0, 1.6, 2.6), UV3(0.0, 0.85, -3.0), 30, visible_of(s3) + ex)
+    for o in ex:
+        bpy.data.objects.remove(o, do_unlink=True)
+
+
+FAMILY_FUN = {"atriles": familia_atriles, "mesas": familia_mesas, "estantes": familia_estantes}
 
 random.seed(5)
 for fam in FAMILIAS:

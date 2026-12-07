@@ -1,0 +1,37 @@
+# Medidas de la familia «estantes» (releídas del FBX; coordenadas de Unity, metros; pivot = origen del FBX)
+
+## SM_Estante_4niveles — Biblioteca de 4 estantes (2.34 m)
+control al reimportar: cascos sobre su pieza (desvío máx. 2.1 mm)
+tamaño 1.600 x 2.400 x 0.490  min (-0.800, -0.000, -0.265)  max (+0.800, +2.400, +0.225)
+triángulos: cuerpo 1812, contorno 1812; piezas P_ 68, trozos F_ 14 (máx. 28 tris), COL_ 1
+piezas: P_LateralL 92, P_LateralR 92, P_Fondo 48, P_Zocalo 56, P_Cornisa 144, P_Estante_1 84, P_Libro_1_1 36, P_Libro_1_2 12, P_Libro_1_3 12, P_Libro_1_4 36, P_Libro_1_5 36, P_Libro_1_6 12, P_Libro_1_7 12, P_Libro_1_8 12, P_Libro_1_9 12, P_Libro_1_10 12, P_Libro_1_11 12, P_Libro_1_12 12, P_Libro_1_13 12, P_Estante_2 84, P_Libro_2_1 36, P_Libro_2_2 12, P_Libro_2_3 12, P_Libro_2_4 36, P_Libro_2_5 12, P_Libro_2_6 12, P_Libro_2_7 12, P_Libro_2_8 12, P_Libro_2_9 36, P_Libro_2_10 12, P_Libro_2_11 12, P_Libro_2_12 12, P_Libro_2_13 12, P_Libro_2_14 12, P_Estante_3 84, P_Libro_3_1 12, P_Libro_3_2 36, P_Libro_3_3 12, P_Libro_3_4 12, P_Libro_3_5 12, P_Libro_3_6 12, P_Libro_3_7 12, P_Libro_3_8 36, P_Libro_3_9 12, P_Libro_3_10 12, P_Libro_3_11 36, P_Libro_3_12 12, P_Libro_3_13 12, P_Libro_3_14 12, P_Libro_3_15 12, P_Estante_4 84, P_Libro_4_1 12, P_Libro_4_2 12, P_Libro_4_3 12, P_Libro_4_4 36, P_Libro_4_5 12, P_Libro_4_6 12, P_Libro_4_7 12, P_Libro_4_8 12, P_Libro_4_9 36, P_Libro_4_10 36, P_Libro_4_11 36, P_Libro_4_12 12, P_Libro_4_13 36, P_Libro_4_14 12, P_Libro_4_15 12, P_Libro_4_16 12, P_Libro_4_17 12
+hijos (ACC_/BTN_): ACC_Friso 36; visibles a la vez (cuerpo + botón + un juego de acentos): 1848
+  COL_Estante: centro (+0.000, +1.170, +0.000) tamaño (1.500, 2.340, 0.450)
+  SLOT_Estante_1: (+0.000, +0.270, -0.050)
+  SLOT_Estante_2: (+0.000, +0.790, -0.050)
+  SLOT_Estante_3: (+0.000, +1.310, -0.050)
+  SLOT_Estante_4: (+0.000, +1.830, -0.050)
+  alto 2.34 m (cornisa hasta 2.40, como hoy); frente -z; 59 libros sueltos (P_Libro_<estante>_<n>); SLOT_Estante_n = apoyo de cada estante (para los lomos por libro leído o para objetos)
+
+## SM_Estante_3niveles — Biblioteca de 3 estantes (1.82 m)
+control al reimportar: cascos sobre su pieza (desvío máx. 2.1 mm)
+tamaño 1.600 x 1.880 x 0.490  min (-0.800, -0.000, -0.265)  max (+0.800, +1.880, +0.225)
+triángulos: cuerpo 1464, contorno 1464; piezas P_ 47, trozos F_ 12 (máx. 28 tris), COL_ 1
+piezas: P_LateralL 92, P_LateralR 92, P_Fondo 48, P_Zocalo 56, P_Cornisa 144, P_Estante_1 84, P_Libro_1_1 12, P_Libro_1_2 12, P_Libro_1_3 12, P_Libro_1_4 12, P_Libro_1_5 12, P_Libro_1_6 12, P_Libro_1_7 12, P_Libro_1_8 12, P_Libro_1_9 36, P_Libro_1_10 12, P_Libro_1_11 12, P_Libro_1_12 36, P_Libro_1_13 36, P_Libro_1_14 36, P_Estante_2 84, P_Libro_2_1 12, P_Libro_2_2 12, P_Libro_2_3 12, P_Libro_2_4 36, P_Libro_2_5 36, P_Libro_2_6 36, P_Libro_2_7 12, P_Libro_2_8 36, P_Libro_2_9 12, P_Libro_2_10 12, P_Libro_2_11 12, P_Libro_2_12 12, P_Estante_3 84, P_Libro_3_1 36, P_Libro_3_2 36, P_Libro_3_3 12, P_Libro_3_4 12, P_Libro_3_5 12, P_Libro_3_6 12, P_Libro_3_7 12, P_Libro_3_8 36, P_Libro_3_9 36, P_Libro_3_10 12, P_Libro_3_11 12, P_Libro_3_12 36, P_Libro_3_13 12
+hijos (ACC_/BTN_): ACC_Friso 36; visibles a la vez (cuerpo + botón + un juego de acentos): 1500
+  COL_Estante: centro (+0.000, +0.910, +0.000) tamaño (1.500, 1.820, 0.450)
+  SLOT_Estante_1: (+0.000, +0.270, -0.050)
+  SLOT_Estante_2: (+0.000, +0.790, -0.050)
+  SLOT_Estante_3: (+0.000, +1.310, -0.050)
+  alto 1.82 m (cornisa hasta 1.88, como hoy); frente -z; 39 libros sueltos (P_Libro_<estante>_<n>); SLOT_Estante_n = apoyo de cada estante (para los lomos por libro leído o para objetos)
+
+## SM_Repisa_Lab — Repisa del laboratorio
+control al reimportar: cascos sobre su pieza (desvío máx. 0.7 mm)
+tamaño 0.670 x 1.170 x 0.280  min (-0.335, -0.000, -0.140)  max (+0.335, +1.170, +0.140)
+triángulos: cuerpo 572, contorno 572; piezas P_ 6, trozos F_ 6 (máx. 20 tris), COL_ 1
+piezas: P_LateralL 148, P_LateralR 148, P_Tabla_1 88, P_Tabla_2 88, P_Tabla_3 88, P_Fondo 12
+hijos (ACC_/BTN_): ACC_Marco 72; visibles a la vez (cuerpo + botón + un juego de acentos): 644
+  COL_Repisa: centro (+0.000, +0.475, +0.000) tamaño (0.660, 0.950, 0.280)
+  SLOT_Frascos: (-0.080, +0.470, -0.040)
+  SLOT_Lentes: (+0.000, +0.950, -0.020)
+  tablas a 0,06 / 0,45 / 0,93 y collider como hoy; los frascos (LabJars_Shelf) y las lentes (LabLenses) siguen siendo hijos aparte: van en SLOT_Frascos y SLOT_Lentes (mismas posiciones locales que hoy)
