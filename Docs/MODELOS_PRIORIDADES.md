@@ -7,6 +7,12 @@ Pedido de Tamara: revisar muchos modelos y ordenar cuáles mejorar primero segú
 mejorarlos. Se miraron las capturas de `Docs/Capturas/` (`arte_a1c_*`, `torre_v2_*`, `piso1_*`, `atril_*`, `restocker`, `lab_*`,
 `mapa_bazar_sur`), los constructores de `Editor/Map/` y los FBX de `Tools/Blender/wha_props.py`.
 
+> **Ojo con las capturas viejas.** El rework visual es del 2026-12-06 (luz taller y a1b desde `da9fab4`, 13:27; contorno
+> a1c desde `d899ec5`). Solo valen las capturas commiteadas desde entonces (`arte_a1b_*`, `arte_a1c_*`, `arte_a2_*`,
+> `mapa_bazar_sur`, `mapa_zona_vieja_despues*`, `fisicas_*`, `ki165_*`; la fecha se ve con `git log -1 --format=%ad -- <archivo>`).
+> `piso1_mesa`, `atril_nuevo`, `restocker`, `torre_v2_*`, `v3_*` y `w1/w2/w3_*` son anteriores: sirven para ubicar el
+> objeto, no para juzgar cómo se ve hoy. Para el «antes» de un render, usá una captura nueva o lo que genera hoy el constructor.
+
 **Cómo se ordenó:** impacto = cuánto se ve (de lejos, de cerca, en la mano en VR) × cuántas veces aparece × qué tan lejos está
 del look elegido («taller», ver [ARTE_REWORK_PLAN](ARTE_REWORK_PLAN.md) y `Referencias/WHA/render/estilo/elegido_*.png`). Se
 priorizan las mejoras que no cambian jugabilidad (pivots, alturas y colliders iguales; tipos de plumas y pinceles intactos).
