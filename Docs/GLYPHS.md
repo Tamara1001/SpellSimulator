@@ -42,7 +42,7 @@ Deltas = `force / focus / spread / range / lifetimeBias`. Sigilos permitidos en 
 | 10 | empower | signo | | empower · position | 0.12 / 0.1 / 0.0 / 0 / 0.08 | 0.17 |
 | 11 | entwine | signo | | entwine · position | 0.02 / 0.2 / -0.05 / 0 / 0 | 0.16 |
 | 12 | fire | sigilo | fire | — | 0.12 / 0.04 / 0.08 / 0.02 / -0.03 | 0.21 |
-| 13 | float | signo | | levitation · position | -0.06 / -0.04 / 0.06 / 0 / 0.26 | 0.22 |
+| 13 | float | signo | | float · position | -0.06 / -0.04 / 0.06 / 0 / 0.26 | 0.22 |
 | 14 | focus | signo | | focus · outward | 0.04 / 0.5 / -0.3 / 0.1 / 0 | 0.16 |
 | 15 | gather | signo | | gather · inward | 0.1 / 0.2 / -0.25 / -0.05 / 0 | 0.16 |
 | 16 | levitation | signo | | levitation · orientation | 0.12 / 0.02 / 0.08 / 0.18 / 0.28 | 0.176 |

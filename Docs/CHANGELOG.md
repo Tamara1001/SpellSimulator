@@ -5,6 +5,13 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-07 — Reconocimiento (PC2): sync con la referencia (float), partición arbitrada y medición para Quest
+
+- **Referencia al día** (`73606bf` → `4487ec5`, PRs #110 a #112): el parser y el modelo no cambiaron. `signs/06-float.json` pasa de `levitation` a `float`: aplicado, con `Manifestations.Float` dentro de la familia de levitation en `PlanResolver` y en la gravedad de `SpellCompiler`, así el float **se comporta igual que antes** (test `Float_ManifestacionPropia_SigueSosteniendo`). Lo nuevo del plan (verbos R-24..R-28, huella R-29, rocío R-33, formas R-34..R-43, R-21 de #112) queda propuesto en REFERENCE, sin portar: es rediseño.
+- **KI-020: partición «arbitrada»** (`PartitionMode.Arbitrate`, apagada): lee con los dos agrupados y se queda con la partición solo si es válida y la simple no, o si las dos son válidas con el mismo sigilo. Banco (432 sellos, completos y entre paréntesis solo el sigilo): `referencia` (lo que corre hoy en PC) **334 (368)**, `referencia+arbitrada` **344 (368)**: gana 10 «signo pegado» y conserva los 5 sigilos grandes, sin perder nada; pero la lectura pasa de **148 a 632 ms** (peor caso 2,7 s) en el hilo principal. **Queda apagada** hasta abaratarla. La línea base sin nada encendido es 257 (282).
+- **Segunda opinión en Quest:** `SealReader` acepta `-recon-segunda on|off` y `-recon-medir` por línea de comandos o en `recon-args.txt` (carpeta de datos del juego), y en los builds de desarrollo escribe el tiempo de cada lectura. Pasos para Tamara en [QUEST_RECONOCIMIENTO](QUEST_RECONOCIMIENTO.md). Sin argumentos, el juego lee igual que antes.
+- Verificado: compila limpio, EditMode 1018/1018 (y 1024/1024 en la corrida de las 18:28, ya con `recon-args.txt`). Smoke con 3 FAIL de chequeos nuevos de otras sesiones (menú KI-167, chorro KI-183, bajo el agua), ajenos a este cambio. Docs: REFERENCE, GLYPHS, KNOWN_ISSUES (KI-020, KI-042), HARNESS.
+
 ## 2026-12-07 — Mapa (PC2): fuera los atriles y cuadros que no aportan, tiendas sin objetos enterrados y sin pinceles sueltos (KI-180, KI-185, KI-182)
 
 - Inventario de atriles, caballetes, lienzos fijos y carteles de la escena; Tamara aprobó tres cambios. Escena regenerada y verificada en la PC2 (capturas `Logs/ki180/post_*.png`) pero **sin commitear**: el smoke tenía 3 chequeos ajenos en rojo (menú KI-167, KI-183, bajo el agua).

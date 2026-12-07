@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using SpellSimulator.Compiler;
 using SpellSimulator.Core;
@@ -15,7 +16,12 @@ namespace SpellSimulator.Casting
         /// <summary>Solo si ninguna de las agrupaciones simples dio un hechizo valido.</summary>
         Fallback,
         /// <summary>Reemplaza a las agrupaciones simples en anillos completos, como la referencia.</summary>
-        Replace
+        Replace,
+        /// <summary>
+        /// Lee con los dos agrupados (KI-020). La particion gana solo si es valida y la lectura simple no lo es, o si las dos
+        /// son validas con el mismo sigilo: asi suma los signos pegados sin perder los sigilos grandes que la particion parte.
+        /// </summary>
+        Arbitrate
     }
 
     /// <summary>Mejoras de reconocimiento activables. Los valores por defecto salen de medir con HarnessRecognitionBench.</summary>
@@ -24,13 +30,55 @@ namespace SpellSimulator.Casting
         public SecondOpinionMode SecondOpinion;
         public PartitionMode Partition;
 
+        /// <summary>Argumento de arranque que fuerza la segunda opinion (para medirla en Quest): <c>-recon-segunda on|off</c>.</summary>
+        public const string SecondOpinionArg = "-recon-segunda";
+        /// <summary>Argumento de arranque que escribe en el log cuanto tarda cada lectura: <c>-recon-medir</c>.</summary>
+        public const string MeasureArg = "-recon-medir";
+        /// <summary>
+        /// Lo mismo en un archivo de <c>Application.persistentDataPath</c> (en Quest se sube con adb): una linea con los
+        /// argumentos, p. ej. <c>-recon-segunda on -recon-medir</c>. Ver Docs/QUEST_RECONOCIMIENTO.md.
+        /// </summary>
+        public const string ArgsFile = "recon-args.txt";
+
+        private static bool argsRead;
+        private static SecondOpinionMode? secondOpinionOverride;
+        private static bool measure;
+
+        /// <summary>Segunda opinion pedida por argumento de arranque; null si no se paso.</summary>
+        public static SecondOpinionMode? SecondOpinionOverride { get { ReadArgs(); return secondOpinionOverride; } }
+
+        /// <summary>True si se pidio medir las lecturas (o es un build de desarrollo fuera del Editor).</summary>
+        public static bool Measure { get { ReadArgs(); return measure || (UnityEngine.Debug.isDebugBuild && !UnityEngine.Application.isEditor); } }
+
+        private static void ReadArgs()
+        {
+            if (argsRead) return;
+            argsRead = true;
+            var args = new List<string>(Environment.GetCommandLineArgs());
+            try
+            {
+                string file = System.IO.Path.Combine(UnityEngine.Application.persistentDataPath, ArgsFile);
+                if (System.IO.File.Exists(file))
+                    args.AddRange(System.IO.File.ReadAllText(file).Split((char[])null, StringSplitOptions.RemoveEmptyEntries));
+            }
+            catch (Exception e) { UnityEngine.Debug.LogWarning($"[Reconocimiento] no se pudo leer {ArgsFile}: {e.Message}"); }
+            for (int i = 0; i < args.Count; i++)
+            {
+                if (args[i] == MeasureArg) measure = true;
+                else if (args[i] == SecondOpinionArg && i + 1 < args.Count)
+                    secondOpinionOverride = args[i + 1] == "on" ? SecondOpinionMode.Reference : SecondOpinionMode.Off;
+            }
+            if (secondOpinionOverride.HasValue || measure)
+                UnityEngine.Debug.Log($"[Reconocimiento] argumentos: segunda opinion {(secondOpinionOverride?.ToString() ?? "por defecto")}, medir {measure}");
+        }
+
         /// <summary>
         /// Segunda opinion encendida en PC (banco 2026-12-07: 244 → 312 de 399 sellos, sin perder ninguno). En VR queda
         /// apagada hasta medir su costo en Quest (+75 ms por lectura en PC). La particion no mejora: apagada.
         /// </summary>
         public static RecognitionOptions Default => new RecognitionOptions
         {
-            SecondOpinion = PlatformDetector.IsVR ? SecondOpinionMode.Off : SecondOpinionMode.Reference,
+            SecondOpinion = SecondOpinionOverride ?? (PlatformDetector.IsVR ? SecondOpinionMode.Off : SecondOpinionMode.Reference),
             Partition = PartitionMode.Off
         };
     }
@@ -62,16 +110,39 @@ namespace SpellSimulator.Casting
             RecognitionOptions? options = null)
         {
             RecognitionOptions settings = options ?? RecognitionOptions.Default;
+            if (options.HasValue || !RecognitionOptions.Measure) return ReadCore(cleaned, classifier, dictionary, time, settings);
+
+            // Medicion para Quest (Docs/QUEST_RECONOCIMIENTO.md): una linea por lectura, fuera del loop de frames.
+            double start = UnityEngine.Time.realtimeSinceStartupAsDouble;
+            SealReading reading = ReadCore(cleaned, classifier, dictionary, time, settings);
+            double ms = (UnityEngine.Time.realtimeSinceStartupAsDouble - start) * 1000.0;
+            UnityEngine.Debug.Log($"[Reconocimiento] lectura {ms:F1} ms, segunda opinion {settings.SecondOpinion}, " +
+                $"{reading.Predictions?.Length ?? 0} candidatos, valido {reading.Spell.valid}, sigilo {reading.Ast.PrimarySigil?.Id ?? "-"}");
+            return reading;
+        }
+
+        private static SealReading ReadCore(DrawingSession cleaned, IGlyphClassifier classifier, GlyphDictionary dictionary, float time,
+            RecognitionOptions settings)
+        {
             ParsedSeal affinity = SealParser.Parse(cleaned, GroupingMode.Affinity);
             bool partition = settings.Partition != PartitionMode.Off && affinity.Ring.Found && affinity.Ring.Complete;
             if (partition && settings.Partition == PartitionMode.Replace)
                 return ReadPartition(cleaned, affinity.Ring, classifier, dictionary, time, settings);
 
             SealReading best = ReadSimple(cleaned, affinity, classifier, dictionary, time, settings);
+            if (partition && settings.Partition == PartitionMode.Arbitrate)
+                return Arbitrate(best, ReadPartition(cleaned, affinity.Ring, classifier, dictionary, time, settings));
             if (best.Spell.valid || !partition) return best;
 
             SealReading searched = ReadPartition(cleaned, affinity.Ring, classifier, dictionary, time, settings);
             return searched.IsBetterThan(best) ? searched : best;
+        }
+
+        private static SealReading Arbitrate(SealReading simple, SealReading partitioned)
+        {
+            if (!partitioned.Spell.valid) return simple;
+            if (!simple.Spell.valid) return partitioned;
+            return partitioned.Ast.PrimarySigil?.Id == simple.Ast.PrimarySigil?.Id ? partitioned : simple;
         }
 
         private static SealReading ReadPartition(DrawingSession cleaned, RingInfo ring, IGlyphClassifier classifier, GlyphDictionary dictionary,

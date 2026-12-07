@@ -194,14 +194,18 @@ end-to-end). Si nada es válido, prueba también **el sigilo sin sus partes suel
 lo que no toca el núcleo pasa a ser signo (fixture `fire_columnas_mal`). La búsqueda de particiones de la referencia ya
 está portada (`Parsing/PartitionGrouper`) pero **apagada** (`RecognitionOptions.Partition`): medida el 2026-12-07, como
 respaldo no cambia nada y reemplazando el agrupado resuelve los 17 «signo pegado» pero pierde los 5 sigilos grandes
-(descarta grupos de más de 0,58 diámetros de anillo, como la referencia). Idea para después: partición total que conserve
-la lectura simple cuando el sigilo es grande.
+(descarta grupos de más de 0,58 diámetros de anillo, como la referencia). **2026-12-07, partición arbitrada**
+(`PartitionMode.Arbitrate`): lee con los dos agrupados y gana la partición si es válida y la simple no, o si las dos dan el mismo
+sigilo. Con la segunda opinión: 334 → 344 de 432 sellos, conserva los 5 sigilos grandes y no pierde ninguno, pero la lectura
+pasa de 148 a 632 ms (peor caso 2,7 s). **Apagada.** Para encenderla falta abaratarla: no clasificar la partición cuando agrupa
+igual que la lectura simple, o correrla solo si algún grupo es más grande que un signo.
 
 ### KI-042
 🟠 `abierto` — **Columna dibujada con la barra curva o separada del palito se lee como `region`** (fixture
 `fire_columnas_bien`: 0.62 region / 0.38 column). Es una confusión del modelo entre dos glifos parecidos. Opciones: tutorial
 que muestre la columna canónica (barra recta tocando el palito), o desempate por geometría (la región es un arco sin
-palito). Pendiente de más fixtures.
+palito). Pendiente de más fixtures. 2026-12-07: ni la segunda opinión ni las particiones lo cambian en el banco; el banco no
+tiene casos de columna con la barra curva o separada, así que hacen falta sellos reales dibujados así (`Tests/Fixtures`).
 
 ### KI-022
 🟢 `abierto` — El gate de ambigüedad del sigilo (`PrimarySigilAmbiguityGap = 0.05`) es inalcanzable con softmax puro:

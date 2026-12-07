@@ -6,7 +6,7 @@ tags: [doc, referencia]
 - Ruta local (convención): carpeta hermana `../wha-spell-simulator` (la ruta se guarda en EditorPrefs al sincronizar) · repo: https://github.com/cosykid/wha-spell-simulator
 - Stack: SvelteKit + TypeScript, `onnxruntime-web`, Postgres (muestras), PyTorch (entrenamiento).
 - Fan project de *Witch Hat Atelier*; SpellSimulator porta su pipeline a Unity/VR.
-- Último pull: **2026-10-07** (`9a125ec` → `73606bf`, 54 commits). Para actualizar: `git pull --ff-only` en esa carpeta
+- Último pull: **2026-12-07** (`73606bf` → `4487ec5`, 3 commits: PRs #110, #111 y #112). Antes: 2026-10-07 (`9a125ec` → `73606bf`). Para actualizar: `git pull --ff-only` en esa carpeta
   y luego **SpellSimulator > Dictionary > Sync From Reference** en Unity.
 
 ## Mapa referencia → Unity
@@ -16,7 +16,7 @@ tags: [doc, referencia]
 | `src/lib/parser/rings/` | `Parsing/RingDetector` | Simplificado: ajuste Kasa + cobertura angular (96 bins), sin topología |
 | `src/lib/parser/layerMapper.ts`, `coordinateNormalizer.ts` | `Parsing/RingLayers`, `SymbolCandidate` | Fiel (umbrales y métricas iguales) |
 | `src/lib/parser/grouping/{affinity,candidates}.ts` | `Parsing/StrokeGrouper` | Simplificado (KI-020): radial + union-find. Es el camino activo |
-| `src/lib/parser/grouping/{components,hypotheses,groupValue,partition,decomposition}.ts` | `Parsing/PartitionGrouper` | Portado, medido y **apagado** (`RecognitionOptions.Partition`) |
+| `src/lib/parser/grouping/{components,hypotheses,groupValue,partition,decomposition}.ts` | `Parsing/PartitionGrouper` | Portado, medido y **apagado** (`RecognitionOptions.Partition`; la variante propia `Arbitrate` suma 10 sellos pero cuesta 4 veces más) |
 | `src/lib/parser/recognition/decompositionScorer.ts` | `Recognition/DecompositionScorer` | Portado (lo usa solo la particion) |
 | `src/lib/parser/ml/rendering.ts` | `Recognition/TensorRasterizer` | Fiel |
 | `src/lib/parser/ml/predictions.ts` (softmax, TTA) | `Recognition/ClassificationMath`, `SentisGlyphClassifier` | Fiel en clase; pose no usada (KI-025) |
@@ -31,6 +31,21 @@ tags: [doc, referencia]
 | `src/lib/dictionary/{sigils,signs}/*.json` | `Data/Dictionary/` + `GlyphDictionary.asset` | Copia exacta (sync) |
 | `static/models/*` | `Data/glyph-recognizer.onnx*` | Copia exacta (GlyphStudent) |
 | `src/lib/cast/` (renderer) | `Output/` + VFX Graph | Reinterpretado en 3D |
+
+## Novedades del pull 2026-12-07 y qué nos sirve
+
+El parser (`src/lib/parser`) y el modelo no cambiaron. Todo lo nuevo es del plan y del render 2D.
+
+| Novedad | Equivalente en Unity | Estado |
+|---|---|---|
+| `signs/06-float.json`: `manifestation` `levitation` → `float` | `Data/Dictionary`, `Manifestations.Float` | ✅ Aplicado; float sigue en la familia de levitation de `PlanResolver` (mismo comportamiento) |
+| `plan/families.ts`: una familia por signo | `PlanResolver.FamilyOf` (5 familias) | 🟡 Equivale en lo que existe |
+| `plan/verbs.ts` R-24..R-28: billowing nube, collection lluvia, float suspende, crush rompe y re-forma, repetition rebobina | Hoy pagan «potencia»; la salida usa el Id del signo | ⬜ Rediseño, pedir el sí |
+| `plan/footprint.ts` R-29: columnas opuestas hacen una pared, tres una hélice | Columnas R-05 | ⬜ Rediseño, pedir el sí |
+| `plan/spray.ts` R-33: la dispersión tira arcos que caen | Dispersión como fuga | ⬜ Rediseño, pedir el sí |
+| `plan/forms.ts` R-34..R-43: lo que hacen dos familias juntas (lente + columna = aguja, pull inclinado gira…) | — | ⬜ Rediseño grande, pedir el sí |
+| `plan/spinUp.ts` R-21 (#112): el vórtice toma la columna entera | Spin-up de `PlanResolver` | ⬜ Arreglo chico del plan, pedir el sí |
+| `src/lib/cast/` (un flujo y un cuerpo por cast, lavado de tinta, residuo) | `Output/` + VFX (3D) | — Render 2D, solo ideas de aspecto |
 
 ## Novedades del pull 2026-10-07 y qué nos sirve
 

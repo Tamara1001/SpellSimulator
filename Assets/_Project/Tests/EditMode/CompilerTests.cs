@@ -177,6 +177,21 @@ namespace SpellSimulator.Tests
         }
 
         [Test]
+        public void Float_ManifestacionPropia_SigueSosteniendo()
+        {
+            // signs/06-float.json (referencia PR #110): manifestation "float" en vez de "levitation".
+            var seal = NewSeal();
+            AddSigil(seal, "wind-directs-air");
+            AddSign(seal, "float", 0f);
+            AddSign(seal, "float", 180f);
+            var spell = Compile(seal, out _);
+
+            Assert.IsTrue(spell.valid, spell.status);
+            Assert.AreEqual(Manifestations.Float, spell.primaryManifestation);
+            Assert.Less(spell.gravity, 1f);
+        }
+
+        [Test]
         public void InwardColumnAtBottom_TiltsUp()
         {
             var seal = NewSeal();

@@ -13,6 +13,8 @@ namespace SpellSimulator.Compiler
         public const string Column = "column";
         public const string Dispersion = "dispersion";
         public const string Levitation = "levitation";
+        /// <summary>Signo float. La referencia lo separa de levitation desde 2026-12-05 (signs/06-float.json, PR #110).</summary>
+        public const string Float = "float";
         public const string Pull = "pull";
         public const string Crush = "crush";
         public const string Directed = "directed";
