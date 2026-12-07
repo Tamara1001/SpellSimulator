@@ -24,7 +24,8 @@ namespace SpellSimulator.EditorTools.Map
             var root = new GameObject("Waterfall").transform;
             root.SetParent(map, false);
 
-            Vector2 top = ValleyShape.WaterfallTop, bottom = ValleyShape.WaterfallBase;
+            // La cinta termina en el pozo del pie (FallFoot), hundida bajo el agua; el arroyo sale de ahi hacia el lago.
+            Vector2 top = ValleyShape.WaterfallTop, bottom = ValleyShape.FallFoot;
             Vector2 dir = (bottom - top).normalized;
             Vector2 perp = new Vector2(-dir.y, dir.x);
             const int samples = 40;
@@ -41,7 +42,7 @@ namespace SpellSimulator.EditorTools.Map
                 foreach (float side in new[] { -0.5f, 0.5f })
                 {
                     Vector2 q = p + perp * w * side;
-                    verts.Add(new Vector3(q.x, SurfaceY(q) + 0.6f, q.y));
+                    verts.Add(new Vector3(q.x, ValleyShape.WaterfallRibbonY(t, SurfaceY(q)), q.y));
                     uvs.Add(new Vector2(side + 0.5f, t));
                 }
                 if (i == 0) continue;
@@ -59,7 +60,7 @@ namespace SpellSimulator.EditorTools.Map
             fall.GetComponent<MeshRenderer>().shadowCastingMode = ShadowCastingMode.Off;
 
             // Arroyo: franja de agua del pie de la cascada al lago, con su volumen (moja, hace flotar).
-            Vector2 riverFrom = bottom - dir * 1.5f, riverTo = ValleyShape.RiverEnd + (ValleyShape.RiverEnd - bottom).normalized * 4f;
+            Vector2 riverFrom = bottom - dir * 2.5f, riverTo = ValleyShape.RiverEnd + (ValleyShape.RiverEnd - bottom).normalized * 4f;
             Vector2 riverDir = (riverTo - riverFrom).normalized, riverPerp = new Vector2(-riverDir.y, riverDir.x);
             float riverWidth = (ValleyShape.RiverHalfWidth + 1.6f) * 2f;
             var r = new Mesh { name = "River" };

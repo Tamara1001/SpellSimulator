@@ -337,7 +337,7 @@ namespace SpellSimulator.EditorTools.Map
             // Capa 5: lago y arroyo (el arroyo se recorta al borde del mapa).
             Vector2 lake = MapProjection.WorldToTable(ValleyShape.LakeCenter.x, ValleyShape.LakeCenter.y);
             Ellipse(b, lake, ValleyShape.LakeRadii * s, fz - 0.010f, Water, 32, 0f);
-            Strip(b, ValleyShape.WaterfallBase, ValleyShape.RiverEnd, ValleyShape.RiverHalfWidth * 2f * s, fz - 0.009f, Water);
+            Strip(b, ValleyShape.FallFoot, ValleyShape.RiverEnd, ValleyShape.RiverHalfWidth * 2f * s, fz - 0.009f, Water);
         }
 
         /// <summary>Marcador: disco de color con un aro oscuro, de la cara del pergamino (z = 0 local) hacia −Z.</summary>
