@@ -5,6 +5,11 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-07 — VR (PC2): el cuerpo no empuja lienzos ni atriles al dibujar (KI-193)
+
+- `Player/PlayerPassThrough` (lo monta `PlayerInteractor.InitVr`; en PC no corre): cada 0,2 s, los lienzos (`PhysicalCanvas`) y atriles (`CanvasEasel`) a menos de 3 m dejan de chocar con los colliders del jugador. Se puede pegar la mano y la pluma al lienzo sin correrlo. Siguen chocando con el mundo y reaccionando a la magia y el viento.
+- Smoke: `HarnessPassThrough` (escena de física aparte: el jugador camina contra una hoja del piso y un atril real; mide sin y con la protección. Sin protección la hoja se corre 20 a 26 cm y el atril frena al jugador (avanza 1,43 de 2,52 m); con protección no se mueve nada y el jugador pasa. El chequeo falla si la medición sin protección deja de mostrar el bug).
+
 ## 2026-12-07 — Reconocimiento (PC2): sync con la referencia (float), partición arbitrada y medición para Quest
 
 - **Referencia al día** (`73606bf` → `4487ec5`, PRs #110 a #112): el parser y el modelo no cambiaron. `signs/06-float.json` pasa de `levitation` a `float`: aplicado, con `Manifestations.Float` dentro de la familia de levitation en `PlanResolver` y en la gravedad de `SpellCompiler`, así el float **se comporta igual que antes** (test `Float_ManifestacionPropia_SigueSosteniendo`). Lo nuevo del plan (verbos R-24..R-28, huella R-29, rocío R-33, formas R-34..R-43, R-21 de #112) queda propuesto en REFERENCE, sin portar: es rediseño.

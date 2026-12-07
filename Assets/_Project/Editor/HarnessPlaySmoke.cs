@@ -547,6 +547,10 @@ namespace SpellSimulator.EditorTools
             // Soltar con E: toque = cae, mantener = flota con efecto; se vuelve a agarrar; API del gesto de manos.
             string floatWhy = HarnessReleaseFloat.Run(Object.FindFirstObjectByType<PlayerInteractor>());
             Check(floatWhy == null, "soltar con E: un toque suelta, mantener deja flotando con efecto, se reagarra" + (floatWhy != null ? " (" + floatWhy + ")" : ""));
+            // KI-193: el cuerpo del jugador camina contra una hoja del piso y un atril sin empujarlos.
+            string passWhy = HarnessPassThrough.Run(out string passReport);
+            Debug.Log("[PlaySmoke] KI-193: " + passReport);
+            Check(passWhy == null, "VR: el cuerpo no empuja lienzos ni atriles (KI-193)" + (passWhy != null ? " (" + passWhy + ")" : ""));
             // El registro del Laboratorio de la escena no escribe en persistentDataPath durante la prueba (los reinicios de abajo
             // agregarian filas): el bloque del Laboratorio usa uno propio redirigido a Logs/.
             var sceneLabLog = Object.FindFirstObjectByType<LabSessionLog>();

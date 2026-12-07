@@ -8,6 +8,9 @@ Al resolver uno, no lo borres: marcalo resuelto y explicá cómo.
 
 ## Abiertos
 
+### KI-193
+🟠 `arreglado 2026-12-07, falta probar en el visor` (PC2) — **En VR cuesta dibujar: no te podés acercar a los lienzos (de atril o del piso) sin empujarlos con el cuerpo.** Build de PC1 (main 426615b0). Los lienzos sueltos son dinámicos de 1 kg y los atriles son `Movable` dinámicos (17 a 40 kg): la cápsula del jugador los corría al pegarse para dibujar. Medido (`HarnessPassThrough`, caminando a 1,4 m/s): la hoja del piso se corre 20 a 26 cm y el atril de 25 kg no se mueve pero frena al jugador (avanza 1,43 de 2,52 m: no deja acercarse). Arreglo: `PlayerPassThrough` (solo VR) ignora cada 0,2 s la colisión entre los colliders del jugador y los lienzos y atriles a menos de 3 m; siguen chocando con el mundo, la magia y el viento, y se agarran igual. El jugador atraviesa los atriles en vez de chocarlos. Chequeo `HarnessPassThrough` en el smoke (mide sin y con la protección). Los brazos cortos son de MANOS.
+
 ### KI-185
 🟠 `resuelto 2026-12-07 (PC2)` — **En las tiendas de runas y de sellos del bazar sur algunos objetos quedan enterrados en el suelo** (Tamara, build anterior). Medido en la escena: las peanas de los sellos XL y XXL estaban 0,17 y 0,24 m bajo el terreno (se veían como manchas oscuras, y el sello aparecía hundido en ellas) y la placa de presión de la tienda de runas, 0,13 m. Causa: alturas fijas relativas a un solo punto (el pivote del puesto o el origen de la demo de runas) sobre un piso con pendiente. Arreglo en los builders: `MapRestocker.GroundUnder` apoya cada peana sobre el terreno de su huella (arriba, 0,12 m sobre el punto más alto; abajo, bajo el más bajo) y sube su cartel; `MapContraptions.OnGround` mide la altura de las runas sueltas, la placa, la pesa y el pedestal del oro desde el terreno en su propio punto. Regenerado en la PC2 (capturas en `Logs/ki180/post_4_*.png`); escena sin commitear, como KI-180.
 
