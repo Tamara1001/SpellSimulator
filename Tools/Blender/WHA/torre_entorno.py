@@ -1045,8 +1045,10 @@ SKIRT_CAP_H, SKIRT_CAP_D = 0.04, 0.10        # moldura de arriba del zocalo
 BOARD_W, BOARD_L = 0.4, 2.4                  # tablas: ancho (juntas en x local) y largo (juntas en z, trabadas)
 PLATE_H, PLATE_D = 0.22, 0.14                # solera de madera contra el muro bajo cada techo
 CORBEL = (0.22, 0.42, 0.5)                     # canecillo bajo cada viga radial: ancho, alto, vuelo
-SILL_H, SILL_D, SILL_OVER = 0.08, 0.24, 0.14  # alfeizar de piedra: alto, fondo y lo que sobresale a cada lado
-LINTEL_H, LINTEL_D = 0.18, 0.14              # dintel de madera sobre la ventana (adentro)
+SILL_H, SILL_D, SILL_OVER = 0.08, 0.14, 0.14  # alfeizar de piedra: alto, fondo (0,10 en el vano + 0,04 adentro) y lo que sobresale a cada lado
+LINTEL_H, LINTEL_D = 0.18, 0.04              # dintel de madera sobre la ventana (adentro)
+# Todo el marco queda a menos de 0,04 m de la cara del muro: las cortinas (barral, remates y paños) arrancan a 0,045 m.
+FRAME_CLEAR = 0.04
 WINDOW_B, WINDOW_T, SLIT_B, SLIT_T = ROW * 2, ROW * 5, ROW * 5, ROW * 7
 
 
@@ -1200,10 +1202,10 @@ def interior_trim_after(o, coll):
                 y0 = f * FLOOR_H + (WINDOW_B if pass_ == 0 else SLIT_B)
                 y1 = f * FLOOR_H + (WINDOW_T if pass_ == 0 else SLIT_T)
                 if not ramp_clear(c - 12, c + 12, y0 - 0.3, y1 + 0.25): continue
-                face_box(b, o, c, face, (0, y0 - SILL_H / 2 + 0.01, -SILL_D / 2 + 0.1), (half * 2 + SILL_OVER * 2, SILL_H, SILL_D), 1)
+                face_box(b, o, c, face, (0, y0 - SILL_H / 2 + 0.01, -FRAME_CLEAR + SILL_D / 2), (half * 2 + SILL_OVER * 2, SILL_H, SILL_D), 1)
                 face_box(b, o, c, face, (0, y1 + LINTEL_H / 2, -LINTEL_D / 2), (half * 2 + 0.4, LINTEL_H, LINTEL_D), 2)
                 for side in (-1, 1):
-                    face_box(b, o, c, face, (side * (half + 0.05), (y0 + y1) / 2, -0.04), (0.1, y1 - y0, 0.08), 2)
+                    face_box(b, o, c, face, (side * (half + 0.05), (y0 + y1) / 2, -FRAME_CLEAR / 2), (0.1, y1 - y0, FRAME_CLEAR), 2)
     return b.build("TorreRemates_despues", mats, coll)
 
 
@@ -1224,6 +1226,8 @@ def item_interior():
         # Techo de la planta baja: vigas, solera y canecillos.
         ("techo", P(t, 1.2, 80, 1.6), P(t, 5.0, 260, 4.3), 60),
         ("solera", P(t, 2.6, 240, 2.6), P(t, 5.7, 275, 4.5), 60),
+        # Cortina y marco de cerca (segmento 11 de la planta baja): que el marco no atraviese barral ni paños.
+        ("cortina", P(t, 4.3, 186, 2.2), P(t, 5.8, 202, 2.4), 60),
         # Piso 2 (alquimia).
         ("p2", P(t, 3.2, 320, 2 * FLOOR_H + 1.7), P(t, 5.0, 215, 2 * FLOOR_H + 1.3), 60),
     ])

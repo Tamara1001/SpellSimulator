@@ -258,7 +258,10 @@ escalera de §2). Constantes en el bloque «item 3: interior» de `torre_entorno
 4. **Techos** (`BeamsMesh` para los techos de los pisos 0, 1 y 2): las mismas 6 vigas radiales y el anillo de 12, más una solera
    por cara contra el muro (0,22 × 0,14 m, `WoodFloorB`, no sobre el hueco) y un canecillo de dos piezas bajo cada viga que llega al
    muro (0,22 × 0,42 × 0,5 m y 0,20 × 0,12 × 0,3 m, `WoodDark`).
-5. **Ventanas** (donde ya van cortinas, `RampClear`): alféizar de piedra (ancho del hueco + 0,14 m por lado, 0,08 × 0,24 m, `StoneA`),
-   dintel de madera adentro (+0,2 m por lado, 0,18 × 0,14 m) y jambas de 0,1 × 0,08 m (`WoodDark`). Igual en las saeteras.
+5. **Ventanas** (donde ya van cortinas, `RampClear`): alféizar de piedra (ancho del hueco + 0,14 m por lado, 0,08 m de alto,
+   0,14 m de fondo: 0,10 dentro del vano y 0,04 hacia adentro, `StoneA`), dintel de madera adentro (+0,2 m por lado, 0,18 m de
+   alto, 0,04 m de vuelo) y jambas de 0,1 × 0,04 m (`WoodDark`). Igual en las saeteras. **Nada del marco sobresale más de 0,04 m
+   de la cara del muro**: las cortinas de `Curtains` (barral, remates y paños) arrancan a 0,045 m y no se tocan
+   (`interior_cortina_*`).
 
 Costo: +~5,8k tris en total (pisos +2,8k, remates +3k), sin texturas nuevas, sin colliders nuevos (todo `Visual`).
