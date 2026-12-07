@@ -24,6 +24,17 @@ Get-ChildItem Builds -Recurse -File | Sort-Object Length -Descending | Select-Ob
 
 Si el APK actual ronda los 100 MB, KI-166 se cierra como error de medición y los recortes de abajo son opcionales.
 
+## Aplicado (2026-12-07, PC2) — para revisar
+
+| Commit | Cambio | Ganancia | Verificado | Falta | Revertir |
+|---|---|---|---|---|---|
+| `48dcd27` | `logo_circle`, `logo_circle_mask` y `logo_title` en ASTC 4×4 **solo en Android** | ~5,9 MB (7,8 → 2,0 MB, medido) | PSNR 47-70 dB contra el PNG | Mirar el menú en el visor | `git revert 48dcd27` |
+| `1d4334a` | Se quitan `com.unity.visualscripting`, `com.unity.timeline` y `com.unity.ai.navigation` | 1-5 MB (estimado) | Compilación limpia en el Editor (Windows) y EditMode **916/916** | Build de Android; no se corrió `HarnessPlaySmoke` | `git revert 1d4334a` |
+
+**Por qué esos tres paquetes:** ningún `.cs`, asmdef, escena, prefab ni asset de `Assets/` los referenciaba y ningún otro paquete
+dependía de ellos. `visualscripting` es el que más código mete en la build (con el stripping por defecto se compila entero).
+`visualeffectgraph` y Netcode **no** se tocaron. Al pullear, Unity recompila varios minutos.
+
 ## Recortes priorizados
 
 Todos son **hipótesis hasta tener `Logs/build-size.txt`**. Las ganancias son de datos sin comprimir (en el APK pesan menos).
