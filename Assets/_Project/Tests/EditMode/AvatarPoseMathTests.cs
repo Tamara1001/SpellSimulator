@@ -62,11 +62,58 @@ namespace SpellSimulator.Tests
             const float speed = 4.2f;
             const float reach = 0.44f;
             float steady = AvatarPoseMath.StepDuration(speed, 0.3f, 0f, reach);
-            float starting = AvatarPoseMath.StepDuration(speed, -0.12f, 0f, reach);
-            float afterTurn = AvatarPoseMath.StepDuration(speed, -0.12f, 0.20f * 0.20f, reach);
+            float starting = AvatarPoseMath.StepDuration(speed, -0.06f, 0f, reach);
+            float afterTurn = AvatarPoseMath.StepDuration(speed, -0.06f, 0.20f * 0.20f, reach);
             Assert.That(starting, Is.LessThan(steady));
-            Assert.That(speed * starting + 0.12f, Is.EqualTo(reach).Within(0.0001f));
+            Assert.That(speed * starting + 0.06f, Is.EqualTo(reach).Within(0.0001f));
             Assert.That(afterTurn, Is.LessThan(starting));
+        }
+
+        [Test]
+        public void Paso_RecorreMasDistanciaConUnApoyoBienAdelantado()
+        {
+            const float speed = 4.2f;
+            const float reach = 0.50f;
+            float duration = AvatarPoseMath.StepDuration(speed, 0.37f, 0f, reach);
+            Assert.That(duration, Is.GreaterThan(0.20f));
+            Assert.That(speed * duration, Is.GreaterThan(0.84f));
+        }
+
+        [Test]
+        public void InvertirMarcha_ConservaElPieAdelantadoYPermiteVolverAApoyarlo()
+        {
+            const float front = 0.27f;
+            const float back = -0.23f;
+            Assert.That(AvatarPoseMath.TrailingFoot(front, back, 0, 0.05f), Is.EqualTo(1));
+            Assert.That(AvatarPoseMath.TrailingFoot(-front, -back, 1, 0.05f), Is.EqualTo(0));
+
+            Vector3 raised = new Vector3(0.03f, 0.14f, front);
+            Vector3 landing = AvatarPoseMath.ReplantPoint(raised, Vector3.zero, 0.46f);
+            Assert.That(landing, Is.EqualTo(new Vector3(raised.x, 0f, front)));
+            Assert.That(AvatarPoseMath.ReplantPoint(Vector3.forward, Vector3.zero, 0.46f).z,
+                Is.EqualTo(0.46f).Within(0.0001f));
+        }
+
+        [Test]
+        public void InvertirMarcha_RecuperaSeparacionSiElPieEnVueloEstabaCruzandoElApoyo()
+        {
+            Vector3 crossing = new Vector3(0f, 0.11f, 0.02f);
+            Vector3 oldPlant = Vector3.forward * 0.35f;
+            Vector3 recovered = AvatarPoseMath.KeepReversalStance(crossing, oldPlant, Vector3.zero,
+                Vector3.zero, Vector3.forward, 0.22f);
+            Assert.That(recovered.z, Is.EqualTo(0.22f).Within(0.0001f));
+            Assert.That(AvatarPoseMath.KeepReversalStance(crossing, oldPlant, Vector3.forward * 0.25f,
+                Vector3.zero, Vector3.forward, 0.22f), Is.EqualTo(crossing));
+        }
+
+        [Test]
+        public void Pelvis_QuedaAltaEnReposoYBajaGradualmenteConLaVelocidad()
+        {
+            float rest = AvatarPoseMath.PelvisLowering(0f);
+            float walk = AvatarPoseMath.PelvisLowering(3f);
+            Assert.That(rest, Is.LessThan(0.025f));
+            Assert.That(walk, Is.GreaterThan(rest));
+            Assert.That(AvatarPoseMath.PelvisLowering(7.4f), Is.GreaterThan(walk));
         }
 
         [Test]
@@ -88,16 +135,25 @@ namespace SpellSimulator.Tests
             Assert.That(leftFootForward, Is.LessThan(0f));
             Assert.That(rightFootForward, Is.EqualTo(-leftFootForward));
             Assert.That(AvatarPoseMath.ArmSwing(0.25f, 0f, 2f, 1.35f), Is.Zero);
+            Assert.That(AvatarPoseMath.ArmSwing(0.6f, 4.2f, 4.2f, 1.35f), Is.LessThan(-0.7f));
         }
 
         [Test]
         public void Torso_SeInclinaEnLaDireccionDeViaje()
         {
-            Vector3 right = AvatarPoseMath.ChestMotion(Vector3.right * 3f, 0f, 0f) * Vector3.up;
-            Vector3 back = AvatarPoseMath.ChestMotion(Vector3.back * 3f, 0f, 0f) * Vector3.up;
+            Vector3 right = AvatarPoseMath.ChestMotion(AvatarPoseMath.TorsoLean(Vector3.right * 3f, Vector3.right), 0f, 0f) * Vector3.up;
+            Vector3 back = AvatarPoseMath.ChestMotion(AvatarPoseMath.TorsoLean(Vector3.back * 3f, Vector3.back), 0f, 0f) * Vector3.up;
             Assert.That(right.x, Is.GreaterThan(0.05f));
             Assert.That(back.z, Is.LessThan(-0.05f));
             Assert.That(AvatarPoseMath.ChestMotion(Vector3.zero, 0f, 0f), Is.EqualTo(Quaternion.identity));
+        }
+
+        [Test]
+        public void Torso_AnticipaElImpulsoAntesDeQueCambieElSentidoDeLaVelocidad()
+        {
+            Vector3 lean = AvatarPoseMath.TorsoLean(Vector3.back * 4.2f, Vector3.forward);
+            Vector3 top = AvatarPoseMath.ChestMotion(lean, 0f, 0f) * Vector3.up;
+            Assert.That(top.z, Is.GreaterThan(0.15f));
         }
 
         [Test]

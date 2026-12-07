@@ -74,6 +74,8 @@ namespace SpellSimulator.Player
         }
         /// <summary>Con los pies en el piso (lo lee el tutorial de la terraza).</summary>
         public bool IsGrounded => isGrounded;
+        /// <summary>Dirección planar de movimiento solicitada, con la intensidad del stick en VR.</summary>
+        public Vector3 MoveIntent { get; private set; }
         private Vector3 groundNormal = Vector3.up;
         private bool hasInput;
         private bool readyToJump = true;
@@ -302,6 +304,7 @@ namespace SpellSimulator.Player
             if (vr) moveDir = Vector3.ClampMagnitude(moveDir, 1f);
             else moveDir.Normalize();
             hasInput = rawMagnitude >= 0.1f;
+            MoveIntent = hasInput ? moveDir : Vector3.zero;
             if (hasInput) TryStepUp(moveDir);
 
             // Velocidad actual plana (ignorando la Y de gravedad)

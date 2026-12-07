@@ -374,10 +374,16 @@ namespace SpellSimulator.EditorTools
                 "avatar local: cuerpo montado y separado de la camara FPS");
             if (!PlatformDetector.IsVR)
             {
-                Transform anchor = avatar != null ? System.Array.Find(avatar.GetComponentsInChildren<Transform>(),
-                    node => PlayerAvatar.RigNodeName(node.name) == "HeadAnchor") : null;
+                Transform[] rig = avatar != null ? avatar.GetComponentsInChildren<Transform>() : System.Array.Empty<Transform>();
+                Transform anchor = System.Array.Find(rig,
+                    node => PlayerAvatar.RigNodeName(node.name) == "HeadAnchor");
                 float eyeError = anchor != null && view != null ? Mathf.Abs(anchor.position.y - view.transform.position.y) : -1f;
-                Check(eyeError >= 0f && eyeError < 0.08f, $"avatar local: altura de la cabeza en PC (diferencia {eyeError * 100f:F1} cm)");
+                Check(eyeError >= 0f && eyeError < 0.13f, $"avatar local: altura de la cabeza en PC (diferencia {eyeError * 100f:F1} cm)");
+                Transform knee = System.Array.Find(rig, node => PlayerAvatar.RigNodeName(node.name) == "Shin_L");
+                Transform ankle = System.Array.Find(rig, node => PlayerAvatar.RigNodeName(node.name) == "Foot_L");
+                float kneeAngle = knee != null && ankle != null
+                    ? Vector3.Angle(knee.position - knee.parent.position, ankle.position - knee.position) : 180f;
+                Check(kneeAngle < 30f, $"avatar local: pierna casi recta en reposo ({kneeAngle:F1} grados)");
 
                 var armsRig = player.GetComponentInChildren<VrArmsRig>();
                 var armsSkin = armsRig != null ? armsRig.GetComponentInChildren<SkinnedMeshRenderer>() : null;

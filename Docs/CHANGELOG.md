@@ -5,6 +5,11 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-07 — Zancada y cambios de dirección del avatar
+
+- La pelvis queda alta en reposo y baja según la velocidad. Aumentan el recorrido de las pisadas y el balanceo cruzado de brazos.
+- El pecho anticipa el cambio de sentido con la entrada de locomoción. Una inversión puede volver a plantar el pie en vuelo cerca de su posición actual y conservar el apoyo que ya está adelantado. [Avatar modular](AVATAR_MODULAR.md).
+
 ## 2026-12-07 — Escala y marcha del avatar local
 
 - Escala visual ×1,35 antes de medir el rig. La altura de `HeadAnchor` se verifica contra la cámara de PC en el smoke.

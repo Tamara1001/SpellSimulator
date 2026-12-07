@@ -32,16 +32,45 @@ namespace SpellSimulator.Player
 
         internal static float StepDuration(float speed, float supportLead, float supportLateralSqr, float horizontalReach)
         {
-            float preferred = Mathf.Lerp(0.28f, 0.13f, speed / 5.5f);
+            float preferred = Mathf.Lerp(0.36f, 0.19f, speed / 6.5f);
             float forwardReach = Mathf.Sqrt(Mathf.Max(0f, horizontalReach * horizontalReach - supportLateralSqr));
-            float travel = Mathf.Min(horizontalReach * 1.5f, supportLead + forwardReach);
-            return Mathf.Clamp(travel / Mathf.Max(speed, 0.01f), 0.065f, preferred);
+            float travel = Mathf.Min(horizontalReach * 1.85f, supportLead + forwardReach);
+            return Mathf.Clamp(travel / Mathf.Max(speed, 0.01f), 0.085f, preferred);
         }
 
         internal static Vector3 StepLead(Vector3 velocity, float duration, float horizontalReach)
         {
             Vector3 travel = velocity * duration;
-            return travel + Vector3.ClampMagnitude(travel * 0.5f, horizontalReach * 0.85f);
+            return travel + Vector3.ClampMagnitude(travel * 0.62f, horizontalReach * 0.93f);
+        }
+
+        internal static int TrailingFoot(float leftLead, float rightLead, int nextLeg, float tieDistance)
+        {
+            if (Mathf.Abs(leftLead - rightLead) <= tieDistance) return nextLeg;
+            return leftLead < rightLead ? 0 : 1;
+        }
+
+        internal static Vector3 ReplantPoint(Vector3 current, Vector3 rest, float reach)
+        {
+            Vector3 offset = current - rest;
+            offset.y = 0f;
+            // Si el pie ya está en un sitio accesible, vuelve al suelo en ese mismo punto.
+            return rest + Vector3.ClampMagnitude(offset, reach);
+        }
+
+        internal static Vector3 KeepReversalStance(Vector3 current, Vector3 liftOff, Vector3 support,
+            Vector3 rest, Vector3 direction, float separation)
+        {
+            if (Vector3.Dot(support - rest, direction) >= separation * 0.5f) return current;
+            float currentGap = Vector3.Dot(current - support, direction);
+            float originalGap = Vector3.Dot(liftOff - support, direction);
+            float usableGap = Mathf.Min(separation, originalGap);
+            return current + direction * Mathf.Clamp(usableGap - currentGap, 0f, separation);
+        }
+
+        internal static float PelvisLowering(float speed)
+        {
+            return Mathf.SmoothStep(0.012f, 0.17f, Mathf.InverseLerp(0.45f, 6.2f, speed));
         }
 
         internal static float SupportDrop(Vector3 hipFromAnkle, float reach)
@@ -53,13 +82,21 @@ namespace SpellSimulator.Player
         internal static float ArmSwing(float leftFootLead, float travelForward, float travelSpeed, float scale)
         {
             float forwardWeight = Mathf.Abs(travelForward) / Mathf.Max(travelSpeed, 0.01f);
-            return -0.44f * Mathf.Clamp(leftFootLead / (0.43f * scale), -1f, 1f) * forwardWeight;
+            return -0.82f * Mathf.Clamp(leftFootLead / (0.42f * scale), -1f, 1f) * forwardWeight;
         }
 
-        internal static Quaternion ChestMotion(Vector3 localVelocity, float leftArmSwing, float breath)
+        internal static Vector3 TorsoLean(Vector3 localVelocity, Vector3 localIntent)
         {
-            Vector3 direction = Vector3.ClampMagnitude(localVelocity / 4f, 1f);
-            return Quaternion.Euler(breath + 7f * direction.z, leftArmSwing * 13f, -9f * direction.x);
+            Vector3 travel = Vector3.ClampMagnitude(localVelocity / 4f, 1f);
+            Vector3 effort = localIntent.sqrMagnitude > 0.0001f
+                ? Vector3.ClampMagnitude(localIntent * Mathf.Max(0.8f, localVelocity.magnitude / 2.8f) - localVelocity / 2.8f, 1f)
+                : Vector3.zero;
+            return Vector3.ClampMagnitude(travel * 0.65f + effort * 1.5f, 1f);
+        }
+
+        internal static Quaternion ChestMotion(Vector3 lean, float leftArmSwing, float breath)
+        {
+            return Quaternion.Euler(breath + 16f * lean.z, leftArmSwing * 8f, -14f * lean.x);
         }
     }
 }

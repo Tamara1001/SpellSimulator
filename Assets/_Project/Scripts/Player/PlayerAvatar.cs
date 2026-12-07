@@ -19,12 +19,10 @@ namespace SpellSimulator.Player
         [SerializeField, Min(0.01f), Tooltip("Escala uniforme del cuerpo visual. Se aplica antes de medir el rig.")]
         private float visualScale = 1.35f;
 
-        private const float StandBend = 0.09f;
         private const float LowBend = 0.23f;
         private const float IdleBreathHz = 0.27f;
         private const float WalkingSpeed = 0.2f;
-        private const float StepThreshold = 0.085f;
-        private const float SettleThreshold = 0.10f;
+        private const float SettleThreshold = 0.105f;
         private const float FloorRayHeight = 0.43f;
         private readonly RaycastHit[] floorHits = new RaycastHit[8];
         private readonly Leg[] legs = new Leg[2];
@@ -45,10 +43,14 @@ namespace SpellSimulator.Player
         private Vector3 previousPosition;
         private Vector3 previousForward;
         private Vector3 velocity;
+        private Vector3 torsoLean;
+        private Vector3 stepDirection;
         private float lowerBody;
         private float armSwing;
         private float weightShift;
         private float supportDrop;
+        private float idleTime;
+        private float stepSpeed;
         private int stepping = -1;
         private int nextLeg;
         private bool wasGrounded;
@@ -94,7 +96,7 @@ namespace SpellSimulator.Player
             ConfigureCameras();
             previousPosition = transform.position;
             previousForward = transform.forward;
-            lowerBody = StandBend * visualScale;
+            lowerBody = AvatarPoseMath.PelvisLowering(0f) * visualScale;
             Pose(0f);
         }
 
@@ -185,11 +187,13 @@ namespace SpellSimulator.Player
             Vector3 planar = dt > 0f ? Vector3.ProjectOnPlane(displacement, Vector3.up) / dt : Vector3.zero;
             velocity = movedAbruptly ? Vector3.zero : Vector3.Lerp(velocity, planar, 1f - Mathf.Exp(-15f * dt));
 
-            lowerBody = Mathf.MoveTowards(lowerBody, (movement.IsLow ? LowBend : StandBend) * visualScale, dt * visualScale);
             bool grounded = movement.IsGrounded && !movement.IsHeld;
-            UpdateContacts(dt, grounded, movedAbruptly);
+            Vector3 intent = grounded && !movedAbruptly ? movement.MoveIntent : Vector3.zero;
             Vector3 localVelocity = grounded ? transform.InverseTransformDirection(velocity) : Vector3.zero;
             float speed = localVelocity.magnitude;
+            float bend = movement.IsLow ? LowBend : AvatarPoseMath.PelvisLowering(speed);
+            lowerBody = Mathf.MoveTowards(lowerBody, bend * visualScale, 1.4f * dt * visualScale);
+            UpdateContacts(dt, intent, grounded, movedAbruptly);
             float gaitWeight = Mathf.InverseLerp(WalkingSpeed, 1f, speed);
             float bodyBlend = movedAbruptly ? 1f : 1f - Mathf.Exp(-18f * dt);
             float supportSide = stepping >= 0 ? Mathf.Sign(legs[1 - stepping].RestSole.x) : 0f;
@@ -216,8 +220,10 @@ namespace SpellSimulator.Player
                 - (legs[0].RestSole.z - legs[1].RestSole.z);
             float targetSwing = AvatarPoseMath.ArmSwing(leftFootLead, localVelocity.z, speed, visualScale) * gaitWeight;
             armSwing = Mathf.Lerp(armSwing, targetSwing, bodyBlend);
+            Vector3 targetLean = AvatarPoseMath.TorsoLean(localVelocity, transform.InverseTransformDirection(intent));
+            torsoLean = Vector3.Lerp(torsoLean, targetLean, bodyBlend);
             float breath = Mathf.Sin(Time.time * (2f * Mathf.PI * IdleBreathHz)) * Mathf.Lerp(1.5f, 0.45f, speed / 2f);
-            Quaternion chestMotion = AvatarPoseMath.ChestMotion(localVelocity, armSwing, breath);
+            Quaternion chestMotion = AvatarPoseMath.ChestMotion(torsoLean, armSwing, breath);
             Quaternion armFrame = transform.rotation * chestMotion;
             chest.localRotation = baseChest;
             chest.rotation = armFrame * Quaternion.Inverse(transform.rotation) * chest.rotation;
@@ -232,13 +238,14 @@ namespace SpellSimulator.Player
             }
         }
 
-        private void UpdateContacts(float dt, bool grounded, bool reset)
+        private void UpdateContacts(float dt, Vector3 intent, bool grounded, bool reset)
         {
             bool plantBoth = !grounded || reset || !wasGrounded;
             wasGrounded = grounded;
             if (plantBoth)
             {
                 stepping = -1;
+                idleTime = 0f;
                 foreach (Leg leg in legs)
                 {
                     Vector3 rest = transform.TransformPoint(leg.RestSole);
@@ -247,21 +254,51 @@ namespace SpellSimulator.Player
                 return;
             }
 
+            float speed = velocity.magnitude;
+            bool walking = speed > WalkingSpeed;
+            Vector3 requested = intent.normalized;
+            bool hasIntent = requested != Vector3.zero;
+            idleTime = walking || hasIntent ? 0f : idleTime + dt;
+
             if (stepping >= 0)
             {
-                if (!legs[stepping].Advance(dt)) return;
+                Leg swing = legs[stepping];
+                bool reversing = hasIntent && Vector3.Dot(stepDirection, requested) < -0.35f;
+                bool stopping = !hasIntent && stepSpeed > WalkingSpeed && speed < stepSpeed * 0.65f;
+                if (reversing || stopping)
+                {
+                    Vector3 rest = transform.TransformPoint(swing.RestSole);
+                    Vector3 close = swing.Contact.Position;
+                    if (reversing)
+                        close = AvatarPoseMath.KeepReversalStance(close, swing.LiftOff, legs[1 - stepping].Contact.Position,
+                            rest, requested, 0.17f * visualScale);
+                    Vector3 landing = AvatarPoseMath.ReplantPoint(close, rest,
+                        swing.HorizontalReach(lowerBody + supportDrop));
+                    swing.Begin(SampleFloor(landing), 0.11f, 0f);
+                    stepDirection = Vector3.zero;
+                    stepSpeed = 0f;
+                }
+                if (!swing.Advance(dt)) return;
                 stepping = -1;
             }
 
-            float speed = velocity.magnitude;
-            Vector3 direction = speed > WalkingSpeed ? velocity / speed : Vector3.zero;
-            int candidate = nextLeg;
+            // Durante el frenado quedan disponibles las huellas hacia el nuevo sentido.
+            if (hasIntent && (!walking || Vector3.Dot(velocity, requested) < 0f)) return;
+            if (!walking && idleTime < 0.18f) return;
+
+            Vector3 direction = walking ? velocity / speed : Vector3.zero;
+            float leftLead = FootLead(legs[0], direction);
+            float rightLead = FootLead(legs[1], direction);
+            bool needsSeparation = walking && Mathf.Max(leftLead, rightLead) < 0f
+                && Mathf.Abs(leftLead - rightLead) < 0.14f * visualScale;
+            float strideThreshold = needsSeparation ? 0.085f : Mathf.Lerp(0.085f, 0.23f, speed / 4.2f);
+            int candidate = AvatarPoseMath.TrailingFoot(leftLead, rightLead, nextLeg, 0.035f * visualScale);
             Vector3 restSole = transform.TransformPoint(legs[candidate].RestSole);
-            if (!NeedsStep(restSole, legs[candidate], direction))
+            if (!NeedsStep(restSole - legs[candidate].Contact.Position, direction, strideThreshold))
             {
                 candidate = 1 - candidate;
                 restSole = transform.TransformPoint(legs[candidate].RestSole);
-                if (!NeedsStep(restSole, legs[candidate], direction)) return;
+                if (!NeedsStep(restSole - legs[candidate].Contact.Position, direction, strideThreshold)) return;
             }
 
             Leg support = legs[1 - candidate];
@@ -270,23 +307,29 @@ namespace SpellSimulator.Player
             float supportLead = Vector3.Dot(supportOffset, direction);
             float supportLateralSqr = supportOffset.sqrMagnitude - supportLead * supportLead;
             float reach = support.HorizontalReach(lowerBody);
-            bool walking = speed > WalkingSpeed;
             // El destino se calcula desde donde estará el cuerpo al terminar el paso.
             float duration = walking ? AvatarPoseMath.StepDuration(speed, supportLead, supportLateralSqr, reach) : 0.22f;
             Vector3 lead = walking ? AvatarPoseMath.StepLead(velocity, duration, reach) : Vector3.zero;
             float lift = Mathf.Lerp(0.045f, 0.105f, speed / 4.2f) * visualScale;
             legs[candidate].Begin(SampleFloor(restSole + lead), duration, lift);
+            stepDirection = hasIntent ? requested : direction;
+            stepSpeed = speed;
             stepping = candidate;
             nextLeg = 1 - candidate;
         }
 
-        private bool NeedsStep(Vector3 rest, Leg leg, Vector3 direction)
+        private float FootLead(Leg leg, Vector3 direction)
         {
-            Vector3 delta = rest - leg.Contact.Position;
+            return Vector3.Dot(leg.Contact.Position - transform.TransformPoint(leg.RestSole), direction);
+        }
+
+        private bool NeedsStep(Vector3 delta, Vector3 direction, float strideThreshold)
+        {
             float trail = Vector3.Dot(delta, direction);
             Vector3 lateral = new Vector3(delta.x, 0f, delta.z) - direction * trail;
             float threshold = SettleThreshold * visualScale;
-            return trail > StepThreshold * visualScale
+            if (trail < -threshold) return false;
+            return trail > strideThreshold * visualScale
                 || lateral.sqrMagnitude > threshold * threshold
                 || Mathf.Abs(delta.y) > 0.19f;
         }
@@ -340,6 +383,7 @@ namespace SpellSimulator.Player
 
             internal Vector3 RestSole { get; }
             internal GroundPoint Contact { get; private set; }
+            internal Vector3 LiftOff => start.Position;
             internal float Progress => progress;
 
             private Leg(Transform thigh, Transform shin, Transform foot, Transform sole, Transform owner)
