@@ -18,7 +18,7 @@ namespace SpellSimulator.Player
         private const float TouchDepth = 0.02f, Drop = 0.095f, TowardEyes = 0.06f, HoldSeconds = 1.5f;
         private const int ResetCell = 7;
 
-        private static readonly string[] Names = { "Deshacer", "Soltar", "Goma", "Grimorio", "Ayuda", "Altura", "Limpiar dedo", "Reiniciar (mantener)" };
+        private static readonly string[] Names = { "Deshacer", "Soltar flotando", "Goma", "Grimorio", "Ayuda", "Altura", "Limpiar dedo", "Reiniciar (mantener)" };
 
         private PlayerInteractor interactor;
         private PlayerInputReader input;
@@ -166,7 +166,10 @@ namespace SpellSimulator.Player
                     if (interactor.MainItem != null) input.RequestHandCommand(VrHandCommand.Undo);
                     else ink.Undo();
                     break;
-                case 1: input.RequestHandCommand(VrHandCommand.Throw); break;
+                case 1:
+                    // Respaldo del gesto «soltar un ave»: deja flotando lo que tenga cualquiera de las dos manos.
+                    if (!interactor.ReleaseFloating(false) && !interactor.ReleaseFloating(true)) { Hud.Notify("vrbutton", "No tenés nada en la mano", 1.5f); return; }
+                    break;
                 case 2: input.RequestHandCommand(VrHandCommand.Width); break;
                 case 3: input.RequestHandCommand(VrHandCommand.Grimoire); break;
                 case 4: input.RequestHandCommand(VrHandCommand.Help); break;
