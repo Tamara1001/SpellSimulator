@@ -31,6 +31,14 @@ namespace SpellSimulator.EditorTools
         private const string FixturesFolder = "Assets/_Project/Tests/Fixtures";
         private const int AllocationSample = 12;
 
+        /// <summary>La primera es la linea base contra la que se comparan las demas.</summary>
+        private static readonly (string Name, RecognitionOptions Options)[] Configs =
+        {
+            ("base", new RecognitionOptions { SecondOpinion = SecondOpinionMode.Off }),
+            ("rescate", new RecognitionOptions { SecondOpinion = SecondOpinionMode.Rescue }),
+            ("referencia", new RecognitionOptions { SecondOpinion = SecondOpinionMode.Reference }),
+        };
+
         private sealed class Case
         {
             public string Family, Name, Sigil;
@@ -42,6 +50,7 @@ namespace SpellSimulator.EditorTools
         {
             public bool SigilOk, Ok;
             public string Got;
+            public double Milliseconds;
         }
 
         /// <summary>Cronometra la inferencia aparte del resto de la lectura.</summary>
@@ -84,50 +93,72 @@ namespace SpellSimulator.EditorTools
             var report = new StringBuilder();
             report.AppendLine($"DONE {cases.Count} casos ({DateTime.Now:yyyy-MM-dd HH:mm})");
 
-            var outcomes = new List<Outcome>(cases.Count);
             var timed = new TimedClassifier(classifier);
-            Read(cases[0], timed, dictionary);   // calienta el modelo
-            timed.Watch.Reset();
-            timed.Candidates = 0;
+            Read(cases[0], timed, dictionary, Configs[0].Options);   // calienta el modelo
 
-            var total = Stopwatch.StartNew();
-            foreach (var c in cases) outcomes.Add(Read(c, timed, dictionary));
-            total.Stop();
-
-            long bytes = Allocations(cases, classifier, dictionary);
+            var results = new List<Outcome[]>();
+            var costs = new StringBuilder();
+            foreach (var (name, options) in Configs)
+            {
+                timed.Watch.Reset();
+                timed.Candidates = 0;
+                var outcomes = new Outcome[cases.Count];
+                var total = Stopwatch.StartNew();
+                for (int i = 0; i < cases.Count; i++) outcomes[i] = Read(cases[i], timed, dictionary, options);
+                total.Stop();
+                results.Add(outcomes);
+                costs.AppendLine($"{name} | {total.Elapsed.TotalMilliseconds / cases.Count:F1} | " +
+                                 $"{(total.Elapsed - timed.Watch.Elapsed).TotalMilliseconds / cases.Count:F2} | " +
+                                 $"{outcomes.Max(o => o.Milliseconds):F0} | {(float)timed.Candidates / cases.Count:F2} | " +
+                                 $"{Allocations(cases, classifier, dictionary, options) / 1024}");
+            }
 
             report.AppendLine();
-            report.AppendLine("familia | casos | sello completo | solo sigilo");
+            report.AppendLine("Sello completo (solo sigilo) por familia");
+            report.AppendLine("familia | casos | " + string.Join(" | ", Configs.Select(c => c.Name)));
             foreach (var family in cases.Select(c => c.Family).Distinct())
-                AppendRow(report, family, cases, outcomes, c => c.Family == family);
-            AppendRow(report, "TOTAL", cases, outcomes, _ => true);
+                AppendRow(report, family, cases, results, c => c.Family == family);
+            AppendRow(report, "TOTAL", cases, results, _ => true);
             report.AppendLine();
-            report.AppendLine($"ms/lectura: {total.Elapsed.TotalMilliseconds / cases.Count:F1} " +
-                              $"(inferencia {timed.Watch.Elapsed.TotalMilliseconds / cases.Count:F1}, " +
-                              $"resto {(total.Elapsed - timed.Watch.Elapsed).TotalMilliseconds / cases.Count:F2})");
-            report.AppendLine($"candidatos clasificados/lectura: {(float)timed.Candidates / cases.Count:F2}");
-            report.AppendLine($"KB/lectura (mediana de {AllocationSample}): {bytes / 1024}");
+            report.AppendLine("config | ms/lectura | ms sin inferencia | peor ms | candidatos al modelo | KB/lectura");
+            report.Append(costs);
+
+            for (int k = 1; k < Configs.Length; k++)
+            {
+                report.AppendLine();
+                report.AppendLine($"--- {Configs[k].Name} contra {Configs[0].Name}");
+                for (int i = 0; i < cases.Count; i++)
+                {
+                    if (results[0][i].Ok == results[k][i].Ok) continue;
+                    report.AppendLine($"{(results[k][i].Ok ? "GANA " : "PIERDE")} [{cases[i].Family}] {cases[i].Name} | {results[0][i].Got} -> {results[k][i].Got}");
+                }
+            }
+
             report.AppendLine();
-            report.AppendLine("--- casos");
+            report.AppendLine($"--- casos ({Configs[0].Name})");
             for (int i = 0; i < cases.Count; i++)
-                report.AppendLine($"{(outcomes[i].Ok ? "ok " : "MAL")} [{cases[i].Family}] {cases[i].Name} | {outcomes[i].Got}");
+                report.AppendLine($"{(results[0][i].Ok ? "ok " : "MAL")} [{cases[i].Family}] {cases[i].Name} | {results[0][i].Got}");
             return report.ToString();
         }
 
-        private static void AppendRow(StringBuilder report, string name, List<Case> cases, List<Outcome> outcomes, Func<Case, bool> filter)
+        private static void AppendRow(StringBuilder report, string name, List<Case> cases, List<Outcome[]> results, Func<Case, bool> filter)
         {
-            int count = 0, ok = 0, sigil = 0;
-            for (int i = 0; i < cases.Count; i++)
+            report.Append(name).Append(" | ").Append(cases.Count(filter));
+            foreach (var outcomes in results)
             {
-                if (!filter(cases[i])) continue;
-                count++;
-                if (outcomes[i].Ok) ok++;
-                if (outcomes[i].SigilOk) sigil++;
+                int ok = 0, sigil = 0;
+                for (int i = 0; i < cases.Count; i++)
+                {
+                    if (!filter(cases[i])) continue;
+                    if (outcomes[i].Ok) ok++;
+                    if (outcomes[i].SigilOk) sigil++;
+                }
+                report.Append(" | ").Append(ok).Append(" (").Append(sigil).Append(')');
             }
-            report.AppendLine($"{name} | {count} | {ok} | {sigil}");
+            report.AppendLine();
         }
 
-        private static long Allocations(List<Case> cases, IGlyphClassifier classifier, GlyphDictionary dictionary)
+        private static long Allocations(List<Case> cases, IGlyphClassifier classifier, GlyphDictionary dictionary, RecognitionOptions options)
         {
             var samples = new List<long>();
             int step = Mathf.Max(1, cases.Count / AllocationSample);
@@ -136,7 +167,7 @@ namespace SpellSimulator.EditorTools
                 var cleaned = Clean(cases[i].Session);
                 GC.Collect();
                 long before = GC.GetTotalMemory(false);
-                SealReader.Read(cleaned, classifier, dictionary, 0f);
+                SealReader.Read(cleaned, classifier, dictionary, 0f, options);
                 long delta = GC.GetTotalMemory(false) - before;
                 if (delta > 0) samples.Add(delta);
             }
@@ -147,15 +178,19 @@ namespace SpellSimulator.EditorTools
         private static DrawingSession Clean(DrawingSession session) =>
             StrokeCleaner.CleanSession(session, StrokeCleaner.DefaultTolerance, StrokeCleaner.DefaultSplineResolution);
 
-        private static Outcome Read(Case c, IGlyphClassifier classifier, GlyphDictionary dictionary)
+        private static Outcome Read(Case c, IGlyphClassifier classifier, GlyphDictionary dictionary, RecognitionOptions options)
         {
-            SealReading reading = SealReader.Read(Clean(c.Session), classifier, dictionary, 0f);
+            var cleaned = Clean(c.Session);
+            var watch = Stopwatch.StartNew();
+            SealReading reading = SealReader.Read(cleaned, classifier, dictionary, 0f, options);
+            watch.Stop();
             string sigil = reading.Ast.PrimarySigil?.Id;
             var signs = reading.Ast.Signs.Select(s => s.Id).OrderBy(s => s, StringComparer.Ordinal).ToArray();
             var expected = c.Signs.OrderBy(s => s, StringComparer.Ordinal).ToArray();
             var unknown = reading.Ast.Unknowns.Select(u => $"{u.Entry.Id}?{u.Confidence:F2}");
             return new Outcome
             {
+                Milliseconds = watch.Elapsed.TotalMilliseconds,
                 SigilOk = sigil == c.Sigil,
                 Ok = reading.Spell.valid && sigil == c.Sigil && signs.SequenceEqual(expected),
                 Got = $"{(reading.Spell.valid ? "" : "INVALIDO ")}{sigil ?? "-"} [{string.Join(",", signs)}] {string.Join(",", unknown)}"

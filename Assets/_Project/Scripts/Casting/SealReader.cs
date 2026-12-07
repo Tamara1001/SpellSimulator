@@ -7,6 +7,14 @@ using SpellSimulator.Recognition;
 
 namespace SpellSimulator.Casting
 {
+    /// <summary>Mejoras de reconocimiento activables. Los valores por defecto salen de medir con HarnessRecognitionBench.</summary>
+    public struct RecognitionOptions
+    {
+        public SecondOpinionMode SecondOpinion;
+
+        public static RecognitionOptions Default => new RecognitionOptions { SecondOpinion = SecondOpinionMode.Off };
+    }
+
     /// <summary>Una lectura completa de un sello: AST, hechizo compilado y predicciones de sus candidatos.</summary>
     public struct SealReading
     {
@@ -30,25 +38,28 @@ namespace SpellSimulator.Casting
     /// </summary>
     public static class SealReader
     {
-        public static SealReading Read(DrawingSession cleaned, IGlyphClassifier classifier, GlyphDictionary dictionary, float time)
+        public static SealReading Read(DrawingSession cleaned, IGlyphClassifier classifier, GlyphDictionary dictionary, float time,
+            RecognitionOptions? options = null)
         {
+            RecognitionOptions settings = options ?? RecognitionOptions.Default;
             ParsedSeal affinity = SealParser.Parse(cleaned, GroupingMode.Affinity);
-            SealReading best = ReadWithMergeHypothesis(affinity, classifier, dictionary, time);
+            SealReading best = ReadWithMergeHypothesis(affinity, classifier, dictionary, time, settings);
             if (best.Spell.valid || !best.Ast.Ring.Found) return best;
 
             ParsedSeal peeled = SealParser.PeelLooseFromSigil(affinity);
             if (peeled != null)
             {
-                SealReading peel = ReadPlain(peeled, classifier, dictionary, time);
+                SealReading peel = ReadPlain(peeled, classifier, dictionary, time, settings);
                 if (peel.IsBetterThan(best)) best = peel;
                 if (best.Spell.valid) return best;
             }
 
-            SealReading radial = ReadWithMergeHypothesis(SealParser.Parse(cleaned, GroupingMode.Radial), classifier, dictionary, time);
+            SealReading radial = ReadWithMergeHypothesis(SealParser.Parse(cleaned, GroupingMode.Radial), classifier, dictionary, time, settings);
             return radial.IsBetterThan(best) ? radial : best;
         }
 
-        private static SealReading ReadWithMergeHypothesis(ParsedSeal seal, IGlyphClassifier classifier, GlyphDictionary dictionary, float time)
+        private static SealReading ReadWithMergeHypothesis(ParsedSeal seal, IGlyphClassifier classifier, GlyphDictionary dictionary, float time,
+            RecognitionOptions settings)
         {
             ParsedSeal merged = SealParser.MergeMiddleIntoSigil(seal);
 
@@ -61,15 +72,16 @@ namespace SpellSimulator.Casting
             var byCandidate = new Dictionary<SymbolCandidate, GlyphPrediction>();
             for (int i = 0; i < candidates.Count; i++) byCandidate[candidates[i]] = all[i];
 
-            SealReading split = Build(seal, byCandidate, dictionary, time);
+            SealReading split = Build(seal, byCandidate, dictionary, time, settings);
             if (merged == null) return split;
 
             byCandidate[merged.SigilCandidate] = all[all.Length - 1];
-            SealReading fused = Build(merged, byCandidate, dictionary, time);
+            SealReading fused = Build(merged, byCandidate, dictionary, time, settings);
             return fused.IsBetterThan(split) ? fused : split;
         }
 
-        private static SealReading ReadPlain(ParsedSeal seal, IGlyphClassifier classifier, GlyphDictionary dictionary, float time)
+        private static SealReading ReadPlain(ParsedSeal seal, IGlyphClassifier classifier, GlyphDictionary dictionary, float time,
+            RecognitionOptions settings)
         {
             var candidates = new List<SymbolCandidate>(seal.AllCandidates());
             var sessions = new List<DrawingSession>();
@@ -77,16 +89,17 @@ namespace SpellSimulator.Casting
             GlyphPrediction[] all = classifier.Classify(sessions);
             var byCandidate = new Dictionary<SymbolCandidate, GlyphPrediction>();
             for (int i = 0; i < candidates.Count; i++) byCandidate[candidates[i]] = all[i];
-            return Build(seal, byCandidate, dictionary, time);
+            return Build(seal, byCandidate, dictionary, time, settings);
         }
 
-        private static SealReading Build(ParsedSeal seal, Dictionary<SymbolCandidate, GlyphPrediction> byCandidate, GlyphDictionary dictionary, float time)
+        private static SealReading Build(ParsedSeal seal, Dictionary<SymbolCandidate, GlyphPrediction> byCandidate, GlyphDictionary dictionary, float time,
+            RecognitionOptions settings)
         {
             var predictions = new List<GlyphPrediction>();
             foreach (var c in seal.AllCandidates()) predictions.Add(byCandidate[c]);
 
             var reading = new SealReading { Predictions = predictions.ToArray() };
-            reading.Ast = GlyphAstBuilder.Build(seal, reading.Predictions, dictionary);
+            reading.Ast = GlyphAstBuilder.Build(seal, reading.Predictions, dictionary, settings.SecondOpinion);
             reading.Spell = SpellCompiler.Compile(reading.Ast, time);
             return reading;
         }

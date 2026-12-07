@@ -19,7 +19,8 @@ namespace SpellSimulator.Compiler
         public const float MessyNeatness = 0.5f;
 
         /// <param name="predictions">Una por candidato, en el orden de seal.AllCandidates().</param>
-        public static GlyphAST Build(ParsedSeal seal, IReadOnlyList<GlyphPrediction> predictions, GlyphDictionary dictionary)
+        public static GlyphAST Build(ParsedSeal seal, IReadOnlyList<GlyphPrediction> predictions, GlyphDictionary dictionary,
+            SecondOpinionMode secondOpinion = SecondOpinionMode.Off)
         {
             var ast = new GlyphAST { Ring = seal.Ring };
             if (!seal.Ring.Found) ast.Warn(GlyphWarnings.NoRingDetected);
@@ -29,7 +30,10 @@ namespace SpellSimulator.Compiler
             int index = 0;
             foreach (var candidate in seal.AllCandidates())
             {
-                var recognition = Recognize(candidate, predictions[index++], dictionary, seal.Ring.Found);
+                GlyphPrediction prediction = predictions[index++];
+                var recognition = Recognize(candidate, prediction, dictionary, seal.Ring.Found);
+                if (secondOpinion != SecondOpinionMode.Off && seal.Ring.Found)
+                    ApplySecondOpinion(recognition, prediction, dictionary, secondOpinion);
                 if (!recognition.Recognized) ast.Unknowns.Add(recognition);
                 else if (recognition.Kind == GlyphKind.Sigil) sigils.Add(recognition);
                 else ast.Signs.Add(recognition);
@@ -68,6 +72,35 @@ namespace SpellSimulator.Compiler
             else if (hasRing && !LayerAllowed(entry, candidate.Layer)) r.RejectReason = "wrong_layer";
             r.Recognized = r.RejectReason == null;
             return r;
+        }
+
+        /// <summary>Mezcla la lectura del modelo con la de plantillas (ver SecondOpinion).</summary>
+        private static void ApplySecondOpinion(GlyphRecognition r, GlyphPrediction prediction, GlyphDictionary dictionary,
+            SecondOpinionMode mode)
+        {
+            // En modo rescate las plantillas (caras) solo se miran si el modelo ya rechazo el candidato.
+            if (mode == SecondOpinionMode.Rescue && r.Recognized) return;
+
+            TemplateResult template = TemplateRecognizer.For(dictionary).Recognize(r.Candidate);
+            float margin = SecondOpinion.Margin(prediction.Probabilities, prediction.BestIndex);
+            switch (SecondOpinion.Resolve(mode, r.Recognized, r.Entry, r.Confidence, margin, r.Candidate, template))
+            {
+                case OpinionSource.Model:
+                    r.RejectReason = null;
+                    break;
+                case OpinionSource.Template:
+                    if (template.Best.Id != r.Entry.Id) r.RotationDeg = template.RotationDeg;
+                    r.Entry = template.Best;
+                    r.Confidence = template.Confidence;
+                    r.CompetitorConfidence = 0f;
+                    r.SameKindAlternateConfidence = 0f;
+                    r.RejectReason = null;
+                    break;
+                default:
+                    r.RejectReason ??= "low_confidence";
+                    break;
+            }
+            r.Recognized = r.RejectReason == null;
         }
 
         private static bool LayerAllowed(GlyphEntry entry, RingLayer layer)
