@@ -67,6 +67,14 @@ Shader "SpellSimulator/StylizedLit"
         _OutlineColor ("Ink color", Color) = (0.118, 0.141, 0.2, 1)
         _OutlineWidth ("Ink width (px a 1080p)", Range(0, 4)) = 1.6
         _OutlineFadeDist ("Ink fade start/end m", Vector) = (12, 40, 0, 0)
+        // Vaiven con el viento de ambiente (World/Ambient/AmbientWind): solo lo prenden los clones de runtime del pasto y de
+        // las copas. 0 = apagado (un if uniforme, sin variantes nuevas). Metros que se mueve la punta con la rafaga media.
+        _WindSway ("Wind sway (m en la punta)", Range(0, 0.5)) = 0
+        _WindHeight ("Wind height ref (m sobre el suelo)", Range(0.1, 12)) = 1
+        // Telas que flamean (World/Ambient/AmbientCloth): pivote en el borde de arriba, tela hacia -Y local, cara a +Z.
+        // 0 = apagado. Metros que se ondula la punta y largo (m) en el que el flameo llega a pleno.
+        _ClothFlutter ("Cloth flutter (m en la punta)", Range(0, 0.5)) = 0
+        _ClothLength ("Cloth length ref (m)", Range(0.05, 4)) = 1
     }
     SubShader
     {
@@ -103,10 +111,67 @@ Shader "SpellSimulator/StylizedLit"
             half4 _OutlineColor;
             float _OutlineWidth;
             float4 _OutlineFadeDist;
+            float _WindSway;
+            float _WindHeight;
+            float _ClothFlutter;
+            float _ClothLength;
         CBUFFER_END
 
         // Global de calidad (GraphicsQualityApplier.SetInkOutline): 0 = contorno prendido, 1 = apagado.
         float _InkOutlineOff;
+
+        // Viento de ambiente (AmbientWind los pone cada frame): xz = direccion normalizada, y = rafaga 0..1, w = reloj del
+        // viento (avanza mas rapido en las rafagas). _AmbientGroundTex: altura del suelo (R, half) sobre _AmbientGroundRect
+        // (minX, minZ, 1/ancho, 1/largo), para saber cuanto sube cada vertice sobre el piso sin datos extra en la malla.
+        float4 _AmbientWind;
+        float4 _AmbientGroundRect;
+        TEXTURE2D(_AmbientGroundTex);
+        SAMPLER(sampler_AmbientGroundTex);
+
+        // Flameo de tela en espacio objeto: cuanto mas lejos del pivote (mas abajo en -Y), mas se ondula sobre su normal (+Z),
+        // con ondas que bajan por la tela y un empuje viento abajo en las rafagas. La fase sale de la posicion del objeto.
+        float3 ApplyClothOS(float3 positionOS)
+        {
+            UNITY_BRANCH
+            if (_ClothFlutter > 0.0)
+            {
+                float w = saturate(-positionOS.y / _ClothLength);
+                float3 origin = float3(UNITY_MATRIX_M._m03, UNITY_MATRIX_M._m13, UNITY_MATRIX_M._m23);
+                float phase = dot(origin.xz, float2(0.31, 0.17));
+                float t = _AmbientWind.w;
+                float gust = _AmbientWind.y;
+                float wave = sin(t * 3.1 + phase - positionOS.y * 4.0 + positionOS.x * 1.5) * 0.65
+                           + sin(t * 5.3 + phase * 1.3 - positionOS.y * 7.0) * 0.35;
+                float3 normalWS = TransformObjectToWorldDir(float3(0.0, 0.0, 1.0));
+                float push = dot(_AmbientWind.xz, normalWS.xz) * (0.3 + 0.9 * gust);
+                positionOS.z += (wave * (0.45 + 0.55 * gust) + push) * w * _ClothFlutter;
+                positionOS.y += abs(push) * w * w * _ClothFlutter * 0.5;
+            }
+            return positionOS;
+        }
+
+        float3 ApplyAmbientSway(float3 positionWS)
+        {
+            UNITY_BRANCH
+            if (_WindSway > 0.0)
+            {
+                float2 uv = (positionWS.xz - _AmbientGroundRect.xy) * _AmbientGroundRect.zw;
+                float ground = SAMPLE_TEXTURE2D_LOD(_AmbientGroundTex, sampler_AmbientGroundTex, uv, 0).r;
+                float h = saturate((positionWS.y - ground) / _WindHeight);
+                float weight = h * h;
+                float phase = dot(positionWS.xz, float2(0.37, 0.23));
+                float t = _AmbientWind.w;
+                float wave = sin(t * 1.9 + phase) * 0.7 + sin(t * 3.7 + phase * 1.7) * 0.3;
+                float gust = _AmbientWind.y;
+                float2 dir = _AmbientWind.xz;
+                float2 side = float2(-dir.y, dir.x);
+                float push = 0.35 + 0.65 * gust + wave * (0.3 + 0.25 * gust);
+                float2 offset = (dir * push + side * wave * 0.25) * (weight * _WindSway);
+                positionWS.xz += offset;
+                positionWS.y -= dot(offset, offset) * 0.5 / max(_WindHeight * h, 0.05);
+            }
+            return positionWS;
+        }
 
         // Normales de cara a _CameraNormalsTexture (contorno por aristas de OutlineRendererFeature).
         struct NormalsAttributes
@@ -128,7 +193,7 @@ Shader "SpellSimulator/StylizedLit"
             NormalsVaryings output;
             UNITY_SETUP_INSTANCE_ID(input);
             UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(output);
-            output.positionCS = TransformObjectToHClip(input.positionOS.xyz);
+            output.positionCS = TransformWorldToHClip(ApplyAmbientSway(TransformObjectToWorld(ApplyClothOS(input.positionOS.xyz))));
             output.normalWS = TransformObjectToWorldNormal(input.normalOS);
             return output;
         }
@@ -445,7 +510,10 @@ Shader "SpellSimulator/StylizedLit"
                 UNITY_SETUP_INSTANCE_ID(input);
                 UNITY_TRANSFER_INSTANCE_ID(input, output);
                 UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(output);
-                VertexPositionInputs pos = GetVertexPositionInputs(input.positionOS.xyz);
+                float3 positionWS = ApplyAmbientSway(TransformObjectToWorld(ApplyClothOS(input.positionOS.xyz)));
+                VertexPositionInputs pos = (VertexPositionInputs)0;
+                pos.positionWS = positionWS;
+                pos.positionCS = TransformWorldToHClip(positionWS);
                 output.positionCS = pos.positionCS;
                 output.positionWS = pos.positionWS;
                 output.normalWS = TransformObjectToWorldNormal(input.normalOS);
@@ -530,9 +598,48 @@ Shader "SpellSimulator/StylizedLit"
             ENDHLSL
         }
 
-        // Sombras y profundidad: los pases de URP Lit (no usan propiedades del material).
+        // Sombras: el pase de URP Lit (no usa propiedades del material; la sombra del vaiven queda quieta, son centimetros).
         UsePass "Universal Render Pipeline/Lit/ShadowCaster"
-        UsePass "Universal Render Pipeline/Lit/DepthOnly"
+
+        // Profundidad propia (antes UsePass de URP Lit) para que coincida con el vaiven del viento.
+        Pass
+        {
+            Name "DepthOnly"
+            Tags { "LightMode" = "DepthOnly" }
+            ZWrite On
+            ColorMask R
+            HLSLPROGRAM
+            #pragma vertex DepthVert
+            #pragma fragment DepthFrag
+            #pragma multi_compile_instancing
+
+            struct DepthAttributes
+            {
+                float4 positionOS : POSITION;
+                UNITY_VERTEX_INPUT_INSTANCE_ID
+            };
+
+            struct DepthVaryings
+            {
+                float4 positionCS : SV_POSITION;
+                UNITY_VERTEX_OUTPUT_STEREO
+            };
+
+            DepthVaryings DepthVert(DepthAttributes input)
+            {
+                DepthVaryings output;
+                UNITY_SETUP_INSTANCE_ID(input);
+                UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(output);
+                output.positionCS = TransformWorldToHClip(ApplyAmbientSway(TransformObjectToWorld(ApplyClothOS(input.positionOS.xyz))));
+                return output;
+            }
+
+            half DepthFrag(DepthVaryings input) : SV_Target
+            {
+                return input.positionCS.z;
+            }
+            ENDHLSL
+        }
 
         Pass
         {
@@ -600,7 +707,7 @@ Shader "SpellSimulator/StylizedLit"
                 InkVaryings output;
                 UNITY_SETUP_INSTANCE_ID(input);
                 UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(output);
-                float3 positionWS = TransformObjectToWorld(input.positionOS.xyz);
+                float3 positionWS = ApplyAmbientSway(TransformObjectToWorld(ApplyClothOS(input.positionOS.xyz)));
                 float4 positionCS = TransformWorldToHClip(positionWS);
                 // Solo las mallas de LowPolyMesh marcan tangent.w = +-2; el resto extruye por la normal plana.
                 bool smooth = abs(abs(input.tangentOS.w) - 2.0) < 0.5;

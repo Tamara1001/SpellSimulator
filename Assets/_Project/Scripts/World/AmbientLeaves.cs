@@ -32,6 +32,9 @@ namespace SpellSimulator.World
         /// <summary>La instancia viva (una por mapa); null si el mapa no la tiene.</summary>
         public static AmbientLeaves Current { get; private set; }
 
+        /// <summary>Material de las hojas (lo reusan los petalos y plumas de Ambient/AmbientMotes).</summary>
+        public Material LeafMaterial => leafMaterial;
+
         private void OnEnable() => Current = this;
         private void OnDisable() { if (Current == this) Current = null; }
 
@@ -57,14 +60,17 @@ namespace SpellSimulator.World
         /// <summary>Suelta una rafaga ahora (la usa tambien el harness para capturas).</summary>
         public void Gust(Vector3 around)
         {
-            Vector3 wind = AmbientLeavesMath.Flat(windDirection);
+            // Con el viento natural (Ambient/AmbientWind) las hojas siguen su direccion y su fuerza actuales.
+            var natural = Ambient.AmbientWind.Current;
+            Vector3 wind = AmbientLeavesMath.Flat(natural != null ? natural.Direction : windDirection);
+            float speed = natural != null ? Mathf.Max(windSpeed, natural.Speed) : windSpeed;
             Vector3 origin = AmbientLeavesMath.GustOrigin(around, wind, upwindDistance, Random.Range(-6f, 6f), Random.Range(1.5f, 4f));
             int count = Mathf.Max(1, Mathf.RoundToInt(Random.Range(minLeaves, maxLeaves + 1) * ParticleBudget.Scale));
             var p = new ParticleSystem.EmitParams { applyShapeToPosition = false };
             for (int i = 0; i < count; i++)
             {
                 p.position = origin + Random.insideUnitSphere * 1.5f;
-                p.velocity = wind * windSpeed * Random.Range(0.75f, 1.25f) + Vector3.up * Random.Range(-0.1f, 0.4f);
+                p.velocity = wind * speed * Random.Range(0.75f, 1.25f) + Vector3.up * Random.Range(-0.1f, 0.4f);
                 p.startSize = Random.Range(0.14f, 0.24f);
                 p.startColor = palette.Length > 0 ? palette[Random.Range(0, palette.Length)] : Color.white;
                 p.startLifetime = Random.Range(6f, 9f);

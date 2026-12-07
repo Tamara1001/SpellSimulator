@@ -62,6 +62,35 @@ Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qu
 - Tests EditMode: `VrGripBakeTests` (horneado al día, las dos manos cierran, dedos que apuntan como los reales) y señalar/toque en `HandGestureTests`. Smoke `HarnessVrHands`: joystick de aire, giro, señalar y arco de teletransporte (piso libre, ocupado y pared).
 - Docs: `GAME_DESIGN` (manos sin mandos), `KNOWN_ISSUES`.
 
+## 2026-12-07 — AMBIENTE (PC2): estandartes y banderines que flamean (necesita Build)
+
+- Decisión de Tamara (opción B): las telas que estaban fundidas en la malla estática de cada estructura ahora son objetos aparte, no estáticos, con el pivote en su borde de arriba y `World/Ambient/AmbientCloth`. `Editor/Map/MapCloth` las encola y las crea después de colocar la estructura: estandartes del Archivo (`ArcBanner`, 4), de la puerta de la torre (`TowerBuilder.Banner`, 2) y de los campos (`MapBeacons.Banner`: tela y `Glow` con el mismo pivote). Los banderines de la torre (`Pennant_i`) ya eran objetos sueltos: suman la marca y siguen con su bisagra.
+- `StylizedLit.shader`: `ApplyClothOS` ondula la tela en espacio objeto según la distancia al pivote (ondas que bajan por la tela y empuje viento abajo en las ráfagas), en todos los pases. Sin keywords nuevas: `_ClothFlutter = 0` salvo en los clones que `AmbientWind` pone a lo marcado.
+- Quedan quietos: los toldos del bazar, que son parte de los modelos `SM_Tienda`, y el del laboratorio, que está en rework.
+- Smoke «ambiente vivo»: si hay telas marcadas, todas tienen el material que flamea.
+
+## 2026-12-07 — AMBIENTE (PC2): luciérnagas tenues en la orilla del lago (etapa 3)
+
+- `AmbientMotes`: capa de luciérnagas verdosas que titilan (se prenden y apagan tres veces en su vida), siempre encendidas pero tenues, a 1 m del suelo en el punto de la orilla del lago más cercano al jugador (`AmbientWindMath.LakeShorePoint`). Se ven a menos de 14 m de la orilla y se apagan a los 26 m. Reparto del tope: polen 47 %, pétalos 22 %, plumas 6 %, polvo 14 %, luciérnagas 11 %. Sin niebla ni nada más en el lago (decisión de Tamara).
+- `AmbientWind.ViewerOverride`: punto de vista forzado para que las capturas del harness vean el ambiente de una zona sin mover al jugador.
+- Smoke: pide 5 capas. Tests: orilla del lago y reparto entre 5 capas para todos los topes.
+
+## 2026-12-07 — AMBIENTE (PC2): papeles que flotan en el Archivo y el bazar, libros alrededor de la torre y polvo en la luz (etapa 2)
+
+- `World/Ambient/AmbientFloaters`: 3 hojas de papel bajo la pérgola del Archivo y 2 entre los puestos del bazar que giran despacio y se corren con las ráfagas, y 3 libros que orbitan la torre a 6-10,5 m de altura. Son decorado (sin Rigidbody ni collider), con el efecto de «dejado flotando» (`FloatVisual`, de la sesión de agarre) y el mismo vaivén que `PinnedBody`. Se ocultan lejos del jugador (papeles a 40 m del Archivo, libros a 70 m de la torre).
+- `World/Ambient/AmbientMeshes`: mallas de la hoja curvada con renglones y del libro cerrado, con color por vértice para `StylizedLit` y la normal suavizada del contorno de tinta.
+- `AmbientMotes`: capa nueva de polvo dorado en la luz, bajo la pérgola del Archivo y en la puerta de la torre (la caja de emisión va a la zona más cercana). Reparto del tope: polen 52 %, pétalos 25 %, plumas 7 %, polvo 16 %.
+- Smoke «ambiente vivo»: ahora pide 4 capas, 3-5 papeles y 2-4 libros sin física y con `FloatVisual`. Tests de las mallas en `AmbientWindMathTests`.
+- Pendiente: estandartes, banderines y toldos que flamean. Están fundidos en la malla estática de cada estructura, así que no se pueden mover en runtime: necesitan separarse en el Build o un vaivén de tela en el shader.
+
+## 2026-12-07 — AMBIENTE (PC2): viento natural, pasto y copas que se mecen, polen y pétalos en la pradera (etapa 1)
+
+- Pedido de Tamara («darle vida al entorno»), propuesta aprobada: pradera, Archivo y bazar, torre y luciérnagas del lago, intensidad media. Esta etapa: viento base y pradera.
+- `World/Ambient/AmbientWind`: viento solo visual (no toca `MagicField` ni la física de los hechizos). Dirección que deambula ±25° + ráfagas cada 8-20 s. Publica `_AmbientWind` y una grilla de alturas del suelo (`_AmbientGroundTex`, 192×192 half, de `ValleyShape.Height`). Se arma solo al cargar una escena con pasto o árboles (sin `MapBuilder.Build`): clona en runtime el material del pasto y el de las copas con `_WindSway` prendido.
+- `StylizedLit.shader`: vaivén por vértice (`ApplyAmbientSway`) en ForwardLit, DepthNormals, InkOutline y un DepthOnly propio (antes UsePass de URP Lit), para que el contorno y las normales sigan a la malla. Sin keywords nuevas: un `if` uniforme con `_WindSway = 0` en todos los materiales salvo los clones. Las sombras quedan quietas (centímetros).
+- `World/Ambient/AmbientMotes`: polen/motas doradas al sol alrededor del jugador (se apaga fuera de la pradera y dentro de la torre) y pétalos y alguna plumita que trae cada ráfaga. Tope de partículas de ambiente por calidad: Alta 300, Media 150, Baja 100, VR 90 (`AmbientWindMath.ParticleCap`). Las hojas de `AmbientLeaves` siguen ahora la dirección y la fuerza del viento natural y salen con cada ráfaga.
+- Tests: `AmbientWindMathTests`. Smoke: «ambiente vivo» (`HarnessAmbientCheck`: viento, grilla, vaivén, 3 capas y tope, también el de VR forzado). Capturas en `Logs/ambiente/` (antes, después en editor y en Play).
+
 ## 2026-12-07 — MODELOS (PC2): el Brushbuddy ya no desaparece (KI-160)
 
 - Tamara: «a veces desaparece», al alejarse y de golpe. Lejos ahora corre hasta 5,2 m/s (antes 2,4: el jugador camina a 4,2 en PC y 2,6 en VR, y siempre lo dejaba atrás) y reaparece desde 18 m (antes 25). Reaparece también si queda en otro piso de la torre (más de 2,5 m de altura), si pasa 6 s en el aire o si cae 8 m bajo el jugador (antes, en el aire, se perdía para siempre).

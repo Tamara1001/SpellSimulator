@@ -136,6 +136,7 @@ namespace SpellSimulator.EditorTools.Map
 
             report.AppendLine($"  archivo: {b.TriangleCount} triangulos estaticos, piso a {floorY:F2} m (desnivel {groundMax - groundMin:F2} m).");
             Finish(t, b, "Struct_Archive");
+            MapCloth.Flush(t, lit);   // estandartes que flamean (los encolo ArcBanner)
 
             // Libros reales de los nichos.
             StandBook(t, "variants", ArcPolar(ArcLecternRadius, ArcVariantsAngle), ArcPolar(ArcReaderRadius, ArcVariantsAngle), floorY);
@@ -377,15 +378,18 @@ namespace SpellSimulator.EditorTools.Map
                 if (cordTop > barY + 0.01f)
                     b.Box(m * Matrix4x4.Translate(new Vector3(sx * 0.55f, (barY + cordTop) * 0.5f, 0f)), new Vector3(0.015f, cordTop - barY, 0.015f), Iron);
             }
-            float clothTop = barY - 0.03f, clothBottom = clothTop - height;
-            b.Box(m * Matrix4x4.Translate(new Vector3(0f, (clothTop + clothBottom) * 0.5f, 0f)), new Vector3(width, height, 0.025f), cloth);
-            b.Box(m * Matrix4x4.Translate(new Vector3(0f, clothTop - 0.08f, 0f)), new Vector3(width + 0.01f, 0.08f, 0.03f), Brass);
-            b.Box(m * Matrix4x4.TRS(new Vector3(0f, clothBottom + height * 0.45f, 0f), Quaternion.Euler(0f, 0f, 45f), Vector3.one), new Vector3(0.3f, 0.3f, 0.035f), emblem);
+            // La tela va aparte (MapCloth, ambiente vivo): pivote en su borde de arriba y cuelga en -Y, para que flamee.
+            float clothTop = barY - 0.03f;
+            var c = new LowPolyMesh();
+            c.Box(Matrix4x4.Translate(new Vector3(0f, -height * 0.5f, 0f)), new Vector3(width, height, 0.025f), cloth);
+            c.Box(Matrix4x4.Translate(new Vector3(0f, -0.08f, 0f)), new Vector3(width + 0.01f, 0.08f, 0.03f), Brass);
+            c.Box(Matrix4x4.TRS(new Vector3(0f, -height * 0.55f, 0f), Quaternion.Euler(0f, 0f, 45f), Vector3.one), new Vector3(0.3f, 0.3f, 0.035f), emblem);
             float half = width * 0.5f;
-            Vector3 left = new Vector3(-half, clothBottom, 0f), right = new Vector3(half, clothBottom, 0f), point = new Vector3(0f, clothBottom - tip, 0f);
+            Vector3 left = new Vector3(-half, -height, 0f), right = new Vector3(half, -height, 0f), point = new Vector3(0f, -height - tip, 0f);
             Vector3 back = new Vector3(0f, 0f, -0.0126f), front = new Vector3(0f, 0f, 0.0126f);
-            b.Tri(m.MultiplyPoint3x4(left + back), m.MultiplyPoint3x4(right + back), m.MultiplyPoint3x4(point + back), cloth);           // cara -Z
-            b.Tri(m.MultiplyPoint3x4(right + front), m.MultiplyPoint3x4(left + front), m.MultiplyPoint3x4(point + front), cloth * 0.9f); // cara +Z
+            c.Tri(left + back, right + back, point + back, cloth);           // cara -Z
+            c.Tri(right + front, left + front, point + front, cloth * 0.9f); // cara +Z
+            MapCloth.Queue("ArchiveBanner", m * Matrix4x4.Translate(new Vector3(0f, clothTop, 0f)), c);
         }
 
         /// <summary>Estandarte colgado bajo la viga, en el centro del vano (plano tangencial).</summary>

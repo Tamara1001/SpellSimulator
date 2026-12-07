@@ -546,6 +546,8 @@ namespace SpellSimulator.EditorTools
             CheckVrArms();
             CheckInkOutline();
             CheckWhaProps();
+            // Ambiente vivo: viento natural, vaiven de pasto/copas y capas de la pradera con su tope (tambien el de VR).
+            { string ambientWhy = HarnessAmbientCheck.Run(); Check(ambientWhy == null, "ambiente vivo: " + HarnessAmbientCheck.Summary() + (ambientWhy != null ? " (" + ambientWhy + ")" : "")); }
             // KI-178: el cinturón de VR salía magenta en Quest (CreatePrimitive con el material por defecto). Cinturón, escombros sin
             // material y toda la escena (grimorio, laboratorio...): ver HarnessRuntimeMaterials y el menú «Auditar shaders de runtime».
             string beltWhy = HarnessRuntimeMaterials.CheckBelt(Object.FindFirstObjectByType<PlayerInteractor>(), Object.FindFirstObjectByType<PlayerInputReader>());

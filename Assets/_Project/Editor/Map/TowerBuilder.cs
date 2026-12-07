@@ -112,6 +112,7 @@ namespace SpellSimulator.EditorTools.Map
             int tris = 0;
 
             tris += Solid(root, "TowerWall", WallMesh(), material);
+            tris += MapCloth.Flush(root, material);   // estandartes de la puerta, que flamean (los encola Banner en WallMesh)
             for (int f = 0; f <= Floors; f++)
                 tris += Solid(root, $"TowerFloor_{f}", FloorMesh(f), material, f < Floors ? (System.Action<Mesh>)AlignBoardGrain : null);
             for (int f = 0; f < Floors; f++) tris += SolidWithCollider(root, $"TowerRamp_{f}", StairMesh(f), RampMesh(f), material);
@@ -851,17 +852,20 @@ namespace SpellSimulator.EditorTools.Map
         {
             const float top = 5.7f, width = 0.8f, length = 2.1f, z = 0.06f;
             b.Box(face * Matrix4x4.Translate(new Vector3(0f, top + 0.05f, z + 0.03f)), new Vector3(width + 0.25f, 0.06f, 0.06f), WoodDark);
-            b.Box(face * Matrix4x4.Translate(new Vector3(0f, top - length * 0.5f + 0.1f, z)), new Vector3(width, length - 0.2f, 0.03f), Cloth);
+            // La tela va aparte (MapCloth, ambiente vivo): pivote bajo el barral y cuelga en -Y, para que flamee.
+            var c = new LowPolyMesh();
+            c.Box(Matrix4x4.Translate(new Vector3(0f, -length * 0.5f + 0.1f, 0f)), new Vector3(width, length - 0.2f, 0.03f), Cloth);
             // Punta en V (cola de golondrina) abajo.
-            Vector3 P(float x, float y) => face.MultiplyPoint3x4(new Vector3(x, y, z + 0.016f));
-            float yb = top - length + 0.2f;
-            b.Tri(P(-width * 0.5f, yb), P(0f, yb - 0.25f), P(0f, yb), Cloth);
-            b.Tri(P(0f, yb), P(0f, yb - 0.25f), P(width * 0.5f, yb), Cloth);
-            b.Box(face * Matrix4x4.Translate(new Vector3(0f, top - 0.12f, z + 0.02f)), new Vector3(width, 0.06f, 0.02f), Gold);
-            b.Box(face * Matrix4x4.Translate(new Vector3(0f, yb + 0.12f, z + 0.02f)), new Vector3(width, 0.05f, 0.02f), Gold);
-            var emblem = face * Matrix4x4.TRS(new Vector3(0f, top - length * 0.45f, z + 0.025f), Quaternion.Euler(0f, 0f, 45f), Vector3.one);
-            b.Box(emblem, new Vector3(0.36f, 0.36f, 0.02f), Gold);
-            b.Box(emblem * Matrix4x4.Translate(new Vector3(0f, 0f, 0.012f)), new Vector3(0.2f, 0.2f, 0.02f), ClothDark);
+            Vector3 P(float x, float y) => new Vector3(x, y, 0.016f);
+            float yb = -length + 0.2f;
+            c.Tri(P(-width * 0.5f, yb), P(0f, yb - 0.25f), P(0f, yb), Cloth);
+            c.Tri(P(0f, yb), P(0f, yb - 0.25f), P(width * 0.5f, yb), Cloth);
+            c.Box(Matrix4x4.Translate(new Vector3(0f, -0.12f, 0.02f)), new Vector3(width, 0.06f, 0.02f), Gold);
+            c.Box(Matrix4x4.Translate(new Vector3(0f, yb + 0.12f, 0.02f)), new Vector3(width, 0.05f, 0.02f), Gold);
+            var emblem = Matrix4x4.TRS(new Vector3(0f, -length * 0.45f, 0.025f), Quaternion.Euler(0f, 0f, 45f), Vector3.one);
+            c.Box(emblem, new Vector3(0.36f, 0.36f, 0.02f), Gold);
+            c.Box(emblem * Matrix4x4.Translate(new Vector3(0f, 0f, 0.012f)), new Vector3(0.2f, 0.2f, 0.02f), ClothDark);
+            MapCloth.Queue("TowerBanner", face * Matrix4x4.Translate(new Vector3(0f, top, z)), c);
             // Soporte del farol (el farol con su luz lo pone Lights).
             b.Box(face * Matrix4x4.Translate(new Vector3(0f, 2.75f, 0.2f)), new Vector3(0.06f, 0.06f, 0.42f), Iron);
             b.Box(face * Matrix4x4.Translate(new Vector3(0f, 2.62f, 0.03f)), new Vector3(0.16f, 0.36f, 0.05f), Iron);

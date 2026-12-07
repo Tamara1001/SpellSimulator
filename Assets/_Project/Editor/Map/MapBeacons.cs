@@ -104,11 +104,16 @@ namespace SpellSimulator.EditorTools.Map
             b.Box(Matrix4x4.Translate(new Vector3(0f, 1.7f, 0f)), new Vector3(0.1f, 3.4f, 0.1f), Mast);
             b.Box(Matrix4x4.Translate(new Vector3(0f, 3.2f, 0f)), new Vector3(1.0f, 0.06f, 0.06f), Mast);
             b.Frustum(Matrix4x4.Translate(new Vector3(0f, 3.4f, 0f)), 0.08f, 0.01f, 0f, 0.14f, 4, Mast);
-            b.Box(Matrix4x4.Translate(new Vector3(0f, 2.55f, 0.06f)), new Vector3(0.84f, 1.2f, 0.025f), dim);
+            // Tela aparte (ambiente vivo: flamea): pivote en su borde de arriba (3,15 m), cuelga en -Y. Glow comparte el pivote.
+            const float clothTop = 3.15f;
+            var cl = new LowPolyMesh();
+            cl.Box(Matrix4x4.Translate(new Vector3(0f, 2.55f - clothTop, 0.06f)), new Vector3(0.84f, 1.2f, 0.025f), dim);
             // Punta triangular de la tela.
-            b.Tri(new Vector3(-0.42f, 1.95f, 0.06f), new Vector3(0.42f, 1.95f, 0.06f), new Vector3(0f, 1.7f, 0.06f), dim);
-            b.Tri(new Vector3(0.42f, 1.95f, 0.06f), new Vector3(-0.42f, 1.95f, 0.06f), new Vector3(0f, 1.7f, 0.06f), dim);
+            cl.Tri(new Vector3(-0.42f, 1.95f - clothTop, 0.06f), new Vector3(0.42f, 1.95f - clothTop, 0.06f), new Vector3(0f, 1.7f - clothTop, 0.06f), dim);
+            cl.Tri(new Vector3(0.42f, 1.95f - clothTop, 0.06f), new Vector3(-0.42f, 1.95f - clothTop, 0.06f), new Vector3(0f, 1.7f - clothTop, 0.06f), dim);
             var go = MapBuilder.Place("FieldBanner_" + site, root, MapBuilder.SaveMesh(b.Build("FieldBanner_" + site)), material, at, rot);
+            Vector3 clothAt = at + rot * new Vector3(0f, clothTop, 0f);
+            MapCloth.Mark(MapBuilder.Place("Cloth", go.transform, MapBuilder.SaveMesh(cl.Build("FieldBanner_" + site + "_Cloth")), material, clothAt, rot));
             var col = go.AddComponent<BoxCollider>();
             col.center = new Vector3(0f, 1.7f, 0f);
             col.size = new Vector3(0.14f, 3.4f, 0.14f);
@@ -119,10 +124,11 @@ namespace SpellSimulator.EditorTools.Map
             var g = new LowPolyMesh();
             foreach (float z in new[] { 0.09f, 0.03f })
             {
-                g.Box(Matrix4x4.Translate(new Vector3(0f, 2.55f, z)), new Vector3(0.86f, 1.22f, 0.006f), bright);
-                g.Box(Matrix4x4.TRS(new Vector3(0f, 2.6f, z + (z > 0.06f ? 0.006f : -0.006f)), Quaternion.Euler(0f, 0f, 45f), Vector3.one), new Vector3(0.28f, 0.28f, 0.006f), LampLit);
+                g.Box(Matrix4x4.Translate(new Vector3(0f, 2.55f - clothTop, z)), new Vector3(0.86f, 1.22f, 0.006f), bright);
+                g.Box(Matrix4x4.TRS(new Vector3(0f, 2.6f - clothTop, z + (z > 0.06f ? 0.006f : -0.006f)), Quaternion.Euler(0f, 0f, 45f), Vector3.one), new Vector3(0.28f, 0.28f, 0.006f), LampLit);
             }
-            var lit = MapBuilder.Place("Glow", go.transform, MapBuilder.SaveMesh(g.Build("FieldBanner_" + site + "_Glow")), material, at, rot);
+            var lit = MapBuilder.Place("Glow", go.transform, MapBuilder.SaveMesh(g.Build("FieldBanner_" + site + "_Glow")), material, clothAt, rot);
+            MapCloth.Mark(lit);   // flamea igual que la tela apagada (mismo pivote y mismo shader)
             lit.SetActive(false);
             go.AddComponent<ReadBeacon>().Configure(bookId, lit);
             Undo.RegisterCreatedObjectUndo(go, go.name);

@@ -249,6 +249,7 @@ namespace SpellSimulator.EditorTools.Map
                 b.Tri(r, tip, l, colors[i] * 0.85f);
                 var mesh = MapBuilder.SaveMesh(b.Build($"Pennant_{i}"));
                 var go = MapBuilder.Place($"Pennant_{i}", stations, mesh, material, at, rotation);
+                MapCloth.Mark(go, World.Ambient.AmbientCloth.Kind.Pennant);   // ademas de la bisagra, flamea con el viento natural
                 var col = go.AddComponent<BoxCollider>();
                 col.center = new Vector3(0f, -0.11f, 0f);
                 col.size = new Vector3(0.2f, 0.22f, 0.01f);
