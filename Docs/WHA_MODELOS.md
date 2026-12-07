@@ -31,6 +31,10 @@ Issues abiertos: **KI-160** (Brushbuddy) y **KI-162** (portales) en [KNOWN_ISSUE
 
 ```bash
 "/d/Programas/Steam/steamapps/common/Blender/blender.exe" -b -P Tools/Blender/wha_props.py -- "D:/Programas/Unity/SpellSimulator"
+# PC2 (Blender 5.3):
+"/c/Program Files/Blender Foundation/Blender 5.3/blender.exe" -b -P Tools/Blender/wha_props.py -- "C:/Tamara/Unity/SpellSimulator"
+# Comparación antes/después del Brushbuddy + medidas de todos los FBX reimportados:
+"/c/Program Files/Blender Foundation/Blender 5.3/blender.exe" -b -P Tools/Blender/WHA/brushbuddy_comparar.py -- "C:/Tamara/Unity/SpellSimulator" viejo.fbx
 ```
 
 **Qué genera:**
@@ -46,14 +50,35 @@ Issues abiertos: **KI-160** (Brushbuddy) y **KI-162** (portales) en [KNOWN_ISSUE
 
 | Prop | FBX | Tris | En el juego | Idea de uso |
 |---|---|---|---|---|
-| **Brushbuddy** (gusano-pincel, 4 patas, riggeado) | `Resources/WHA/WHA_Brushbuddy.fbx` | — | **Sí** | Mascota (ver §2) |
-| Pluma de Coco | `WHA_CocoPen.fbx` | — | No | Reemplazo visual de una pluma (sin cambiar su tipo: la tienda y el inventario dependen de él) |
-| Linterna de Coco + poste | `WHA_CocoLantern.fbx`, `WHA_LanternPost.fbx` | — | No | Reemplazar los faroles del mapa (fase A2 del plan de arte) |
-| Baldosas que se iluminan | `WHA_Tile_A/B/C.fbx` | — | No | Camino que se enciende al pisarlo (Glowstone Path) |
+| **Brushbuddy** (gusano-pincel, 4 patas, riggeado) | `Resources/WHA/WHA_Brushbuddy.fbx` | 2720 + 1968 (casco) | **Sí** | Mascota (ver §2) |
+| Pluma de Coco | `WHA_CocoPen.fbx` | 1376 | No | Reemplazo visual de una pluma (sin cambiar su tipo: la tienda y el inventario dependen de él) |
+| Linterna de Coco + poste | `WHA_CocoLantern.fbx`, `WHA_LanternPost.fbx` | 1128 + 220 | No | Reemplazar los faroles del mapa (fase A2 del plan de arte) |
+| Baldosas que se iluminan | `WHA_Tile_A/B/C.fbx` | 188 / 188 / 380 | No | Camino que se enciende al pisarlo (Glowstone Path) |
 | Varita de tinta | `WHA_InkWand.fbx` | 592 | No | Easter egg (pivot en el mango) |
 | Libro ilustrado | `WHA_SpellBook.fbx` | 552 | No | Easter egg, en una casa existente (no modelar casas nuevas) |
 | Espejo de pie | `WHA_MirrorFrame.fbx` (pivot en el eje, z=1,12) + `WHA_MirrorStand.fbx` | 784 + 556 | No | Reflejo con cámara a RenderTexture (pendiente) |
 | Windowway | `WHA_Windowway.fbx`, `WHA_WindowwayView.fbx` | 2320 + 38 | **No, descartado** | Reemplazado por el portal generado en C# (§3). Se pueden borrar (KI-162) |
+
+**Listos para colocar (revisado 2026-12-07, PC2).** Re-exportados con el script; medidas reimportando los FBX en Blender
+(en metros; Unity los lee igual con `useFileScale: 1`, `globalScale: 1`). Ejes: Blender −Y (frente) → Unity +Z, Blender X → Unity −X, Blender Z → Unity Y.
+
+| FBX | Tamaño (m) | Pivot | Para colocarlo |
+|---|---|---|---|
+| `WHA_Tile_A/B/C` | 0,50×0,50 / 0,50×0,30 / 0,41×0,39, alto 0,08 | abajo al centro (**arreglado**: antes a media altura) | apoyar en el camino; el material encendido es `WHA_Stone_Lit` |
+| `WHA_LanternPost` | 0,68 × 0,32 × 2,20 | abajo, centro del poste | el gancho queda en Blender (0,48; 0; 1,955) → Unity local ≈ (−0,48; 1,955; 0) (verificar el signo de X en PC1) |
+| `WHA_CocoLantern` | 0,19 × 0,19 × 0,49 | arriba, en la anilla | colgarla con el pivot en el gancho; para encenderla, cambiar `WHA_LanternGlass` por un material emisivo (FBX sin emisión) |
+| `WHA_CocoPen` | 0,25 de largo | punta del plumín | largo sobre X local, como `Pen` (punta en el pivot) |
+| `WHA_InkWand` | 0,30 de largo | agarre | easter egg |
+| `WHA_SpellBook` | 0,17 × 0,24 × 0,06 | abajo al centro | easter egg sobre una mesa existente |
+| `WHA_MirrorStand` + `WHA_MirrorFrame` | 0,82 × 0,26 × 1,21 + marco 0,69 × 1,42 | pie: abajo; marco: en el eje | marco hijo del pie a 1,12 m de altura; se inclina rotando en X |
+
+El oro ya no es metálico en el FBX (se veía gris en URP Lit); igual conviene pasarlos a `StylizedLit` en la fase A2.
+`WHA_Windowway*` sigue exportándose sin uso: se puede borrar cuando Tamara lo confirme (KI-162).
+
+**Propuesta para que Tamara elija (2-3, no se modela nada sin su sí):**
+1. **Estante de tintas mágicas**: repisa de madera con 6-8 frascos de colores (uno por elemento), ~800 tris. Va en el estudio o el laboratorio y refuerza que la magia «se dibuja con tinta».
+2. **Perchero de sombreros**: poste con 3-4 sombreros de bruja puntiagudos (uno de Brimhat con ala ancha), ~700 tris. El símbolo de la serie; easter egg dentro de una casa existente.
+3. **Pluma de agua de Qifrey en una vitrina**: reutiliza el armado de la pluma de Coco más una campana de vidrio, ~1500 tris. Coleccionable para la torre.
 
 **Ideas para más modelos** (propuestas a Tamara; todavía sin aprobar):
 - perchero de sombreros;
@@ -74,6 +99,27 @@ Issues abiertos: **KI-160** (Brushbuddy) y **KI-162** (portales) en [KNOWN_ISSUE
 - `BrushbuddyRig` mueve los huesos.
 - `Brushbuddy` es el `MonoBehaviour` que une todo.
 
+### Rework del modelo (2026-12-07, PC2; pedido de Tamara: más grande, llamativo, con contorno y peludito)
+Hecho en Blender, **sin probar en Unity**. Renders: `Referencias/WHA/render/brushbuddy_{3cuartos,perfil,cara,cabeza_arriba}.png`,
+`brushbuddy_antes_despues.png` y `brushbuddy_ojos_jugador.png` (al lado de un jugador de 1,75 m); los viejos, en `render/antes/`.
+- **Tamaño:** 0,62 m de largo y 0,23 m de alto, radio 6-8 cm (antes 0,41 × 0,075 m). Mismo rig (`Root`, `Spine_0…6`, `Head`, `Leg_*`), misma ruta del FBX.
+- **Pelaje:** mechones de geometría opaca en la misma malla. El tubo usa anillos escalonados y 1 de cada 4 vértices se empuja hacia afuera y hacia la cola. Cara y panza lisas, cresta de pelos arriba de la cabeza.
+  - Por qué no tarjetas ni *shells*: las dos necesitan alpha test (en el GPU por tiles del Quest rompe el early-Z y suma overdraw) y un shader propio, y el contorno no las sigue.
+  - Costo: 0 triángulos extra frente a un tubo liso de la misma densidad. Total del cuerpo con ojos y patas: 2720 tris.
+- **Color:** crema, como la figura de referencia, más la punta de la cola «mojada en tinta» magenta (complementario del verde del pasto) y ojos grandes negros con brillo. El color también va como color de vértice `Col` (alfa 1), para `StylizedLit`.
+- **Contorno:** casco invertido propio, objeto `WHA_Brushbuddy_Tinta` (cuerpo y blancos de los ojos inflados 7 mm, caras dadas vuelta, material `WHA_BuddyInk` del color de `_OutlineColor`). Pesado con los mismos huesos, 1968 tris. Con el URP Lit importado se ve sin tocar código.
+
+**Qué tiene que hacer el código del juego** (`Scripts/World/Companion/`, lo hace quien tenga esa carpeta; después, verificar con Build en PC1):
+1. `BrushbuddySpawner.Spawn`: el collider está fijo para el modelo viejo (`radius 0.036`, `height 0.34`, `center.y 0.04`). Pasar a ≈ `0.075` / `0.62` / `0.10`, o mejor calcularlo de los bounds del renderer del cuerpo.
+2. Para alinear al piso, usar el renderer llamado `WHA_Brushbuddy` y no `GetComponentInChildren<Renderer>()`, que puede devolver el casco (7 mm de diferencia).
+3. Renderer `WHA_Brushbuddy_Tinta`: `shadowCastingMode = Off` y `receiveShadows = false`. En Blender, el casco proyectando sombra dejaba todo el cuerpo a la sombra.
+4. **Recomendado para Quest:** asignar al cuerpo un único material `StylizedLit` (lee el color de vértice), con `_OutlineWidth` ≈ 2,5, y apagar el renderer `WHA_Brushbuddy_Tinta`.
+   - Pasa de 4 submallas más el casco a 1 material más el pase `InkOutline`: menos draw calls y el mismo estilo que el mundo.
+   - La línea tiene ancho fijo en píxeles, se apaga lejos y obedece a `SetInkOutline`.
+   - El pase extruye por `normalOS`, porque el FBX no trae la normal suavizada en tangent (w = ±2). Alcanza porque el cuerpo es todo suave.
+5. `BrushbuddyRig.LiftProfile` (76° en total): con el modelo nuevo los ojos ya miran un poco hacia arriba, y en Blender esa pose deja la cara mirando al cielo (`brushbuddy_cabeza_arriba.png`). Probar con ~60 % y resolver de paso el signo pendiente.
+6. Revisar en Play que las distancias de `BrushbuddyBrain` (`FollowStop`, `BehindPlayer`) sigan bien con un cuerpo 50 % más largo, y que el viento lo siga levantando (misma masa, más área).
+
 **Probado:**
 - tests 15/15;
 - aparece en Play sin advertencias;
@@ -81,7 +127,7 @@ Issues abiertos: **KI-160** (Brushbuddy) y **KI-162** (portales) en [KNOWN_ISSUE
 
 **Falta:**
 - el signo de la inclinación de la cabeza (`BrushbuddyRig.LiftProfile`);
-- el tamaño (34 cm) junto al jugador;
+- el tamaño nuevo (62 cm) junto al jugador, y el contorno, en PC y Quest;
 - que el viento lo levante y que aterrice derecho;
 - que huya del pasto en llamas;
 - el rendimiento en Quest;

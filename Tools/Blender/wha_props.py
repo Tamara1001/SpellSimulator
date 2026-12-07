@@ -41,7 +41,8 @@ def mat(name, rgb, rough=0.6, metal=0.0, emit=None, strength=0.0):
 M = {
     "stone": mat("WHA_Stone", (0.43, 0.41, 0.37), 0.85, emit=(1.0, 0.72, 0.28), strength=0.0),
     "stone_lit": mat("WHA_Stone_Lit", (0.9, 0.6, 0.2), 0.7, emit=(1.0, 0.6, 0.15), strength=3.5),
-    "gold": mat("WHA_Gold", (0.86, 0.64, 0.24), 0.3, 1.0),
+    # Oro sin metalicidad: con metallic 1 el URP Lit importado lo mostraba gris (sin sondas de reflejo). Tono saturado.
+    "gold": mat("WHA_Gold", (0.90, 0.66, 0.22), 0.35, 0.0),
     "glass": mat("WHA_LanternGlass", (0.93, 0.91, 0.86), 0.25, emit=(1.0, 0.85, 0.55), strength=0.0),
     "glass_lit": mat("WHA_LanternGlass_Lit", (1.0, 0.85, 0.55), 0.25, emit=(1.0, 0.7, 0.3), strength=5.0),
     "wood": mat("WHA_Wood", (0.42, 0.27, 0.16), 0.8),
@@ -162,6 +163,7 @@ def tile_box(name, sx, sy, m):
     bevel(o, 0.018, 3)
     bake(o)
     o.name = o.data.name = name
+    set_origin(o, (0, 0, 0))  # pivot abajo al centro (antes quedaba a media altura y se hundía 4 cm)
     return o
 
 def tile_cobble(name, m, seed=3):
@@ -315,50 +317,113 @@ set_origin(pen, (X(100), 0, 0))  # pivot en la punta del plumín, como Pen
 EXPORTS.append((pen, "WHA_CocoPen"))
 
 # ================================================================ 4. BRUSHBUDDY (riggeado)
-# Un solo tubo largo apoyado en el piso, con 4 patitas. Mira hacia -Y (en Unity, +Z).
-# Esqueleto: Spine_0 (cola) ... Spine_6 y Head (punta delantera), una pata por hueso.
+# Rework 2026-12-07 (KI-160): Tamara pidió que sea más grande y llamativo, con contorno y más peludito.
+# Un solo cuerpo de gusano apoyado en el piso, con 4 patitas de garras negras y ojos grandes de botón
+# (como la figura de referencia, Docs/Referencias/WHA/fotos/brushbuddy_referencias.jpg). Mira hacia -Y (en Unity, +Z).
+# Esqueleto (NO cambiar nombres: BrushbuddyRig los busca): Root, Spine_0 (cola) ... Spine_6, Head, Leg_FL/FR/BL/BR.
 # El movimiento (gatear, levantar la cabeza, huir, volar) lo hace BrushbuddyRig en Unity.
+#
+# Pelaje: mechones de GEOMETRÍA OPACA en la misma malla del cuerpo (no tarjetas con alfa ni shells). El tubo se arma con
+# anillos escalonados (rejilla de triángulos) y 1 de cada 4 vértices se empuja hacia afuera y hacia la cola: cada uno es un
+# mechón en punta. Costo: 0 triángulos extra respecto de un tubo liso de la misma densidad, sin alpha test (en el GPU por
+# tiles del Quest el alpha test rompe el early-Z y hace overdraw), sin shader propio y con un borde dentado continuo que el
+# contorno de tinta sigue sin grietas. La cara queda lisa (como la figura) para que se lean los ojos.
+#
+# Contorno: casco invertido propio, objeto aparte «WHA_Brushbuddy_Tinta» (cuerpo + blancos de los ojos inflados INK metros
+# por la normal y con las caras dadas vuelta, material de tinta). Con cualquier material URP de cara frontal (Cull Back) se
+# ve como línea alrededor de la silueta, así funciona sin tocar código. Si el juego pasa el Brushbuddy a StylizedLit (pase
+# InkOutline), basta con apagar ese renderer. Ver Docs/WHA_MODELOS.md §2.
 new_collection("Brushbuddy")
-B_LEN, B_R, B_Z = 0.34, 0.036, 0.040        # largo, radio, altura del eje
-NSEG, NSIDE = 28, 14
+M["buddy_tip"] = mat("WHA_BuddyTip", (0.74, 0.17, 0.46), 0.85)   # cola «mojada en tinta» magenta: contrasta con el pasto
+M["buddy_ink"] = mat("WHA_BuddyInk", (0.118, 0.141, 0.2), 1.0)   # mismo color que _OutlineColor de StylizedLit
+M["buddy_ink"].use_backface_culling = True                       # en EEVEE el casco se ve como en Unity
+B_LEN = 0.62                 # largo total, punta a punta (antes 0,34)
+R_TAIL, R_HEAD = 0.060, 0.080  # radio del cuerpo sin pelo, en la cola y en la cabeza (antes 0,031-0,036)
+B_Z = 0.100                  # altura del eje
+FUR = 0.017                  # largo de los mechones
+INK = 0.007                  # grosor del contorno (≈2 px a 3 m en 1080p)
+TIP_FRAC = 0.15              # fracción de la cola teñida (0 = todo crema)
+NRING, NSIDE = 42, 20        # anillos interiores y lados del tubo
 CHAIN = ["Spine_0", "Spine_1", "Spine_2", "Spine_3", "Spine_4", "Spine_5", "Spine_6", "Head"]
 y_tail, y_head = B_LEN / 2, -B_LEN / 2
+HEAD_C = Vector((0, y_head + R_HEAD, B_Z))   # centro de la «esfera» de la cabeza
+rnd_b = random.Random(11)
 
-def b_radius(f):
-    """f: 0 en la cola, 1 en la cabeza. Un poco más grueso adelante."""
-    return B_R * (0.86 + 0.14 * f)
+def smoothstep(e0, e1, x):
+    t = max(0.0, min(1.0, (x - e0) / (e1 - e0)))
+    return t * t * (3 - 2 * t)
+
+def b_profile(s):
+    """s: 0 en la punta de la cola, 1 en la punta de la cabeza. Devuelve (y, radio, radio_base)."""
+    y = y_tail + (y_head - y_tail) * s
+    rb = R_TAIL + (R_HEAD - R_TAIL) * smoothstep(0.1, 0.85, s)
+    d_t, d_h = s * B_LEN, (1 - s) * B_LEN
+    r = rb
+    if d_t < R_TAIL:
+        r = R_TAIL * math.sqrt(max(0.0, 1 - (1 - d_t / R_TAIL) ** 2)) * rb / R_TAIL
+    if d_h < R_HEAD:
+        r = R_HEAD * math.sqrt(max(0.0, 1 - (1 - d_h / R_HEAD) ** 2))
+    return y, r, rb
+
+def fur_amount(p, nrm, r, rb):
+    """Cuánto mechón lleva un vértice (0..~2) según dónde está: lisa la cara y la panza, cresta arriba de la cabeza."""
+    m = min(1.0, r / (0.55 * rb))                       # se apaga cerca de las puntas
+    m *= smoothstep(-0.85, -0.35, nrm.z)                # panza casi lisa (no atraviesa el piso)
+    rel = p - HEAD_C
+    if rel.length < R_HEAD * 1.35:
+        fwd = -rel.normalized().y                       # 1 = punta de la cara
+        m *= smoothstep(0.62, 0.2, fwd) if rel.normalized().z < 0.55 else 1.0
+        if rel.normalized().z > 0.62 and fwd < 0.45:    # cresta de pelos largos arriba de la cabeza
+            m *= 2.3
+    return m
 
 bm = bmesh.new()
-rings = []
-for i in range(NSEG + 1):
-    f = i / NSEG
-    y = y_tail + (y_head - y_tail) * f
-    r = b_radius(f)
-    rings.append([bm.verts.new((r * math.cos(2 * math.pi * k / NSIDE), y, B_Z + r * math.sin(2 * math.pi * k / NSIDE))) for k in range(NSIDE)])
-for a, b in zip(rings, rings[1:]):
+col_t = bm.verts.new((0, y_tail, B_Z))
+rings, ring_s = [], []
+for i in range(1, NRING + 1):
+    t = i / (NRING + 1)
+    s = 0.62 * t + 0.38 * (0.5 - 0.5 * math.cos(math.pi * t))   # más anillos en las puntas
+    y, r, rb = b_profile(s)
+    off = 0.5 * (i % 2)                                         # anillos escalonados: rejilla de triángulos
+    ring = []
     for k in range(NSIDE):
-        bm.faces.new((a[k], a[(k + 1) % NSIDE], b[(k + 1) % NSIDE], b[k]))
-def cap(ring, yc, r, sign, steps=4):
-    prev = ring
-    for s_ in range(1, steps + 1):
-        ang = s_ * (math.pi / 2) / steps
-        rr, dy = r * math.cos(ang), r * math.sin(ang) * sign
-        if s_ == steps:
-            tip = bm.verts.new((0, yc + dy, B_Z))
-            for k in range(NSIDE):
-                f = (prev[k], prev[(k + 1) % NSIDE], tip)
-                bm.faces.new(f if sign < 0 else tuple(reversed(f)))
+        a = 2 * math.pi * (k + off) / NSIDE
+        nrm = Vector((math.cos(a), 0, math.sin(a)))
+        p = Vector((r * nrm.x, y, B_Z + r * nrm.z))
+        if i % 2 == 0 and k % 2 == 0:                           # mechón: afuera y peinado hacia la cola (+Y)
+            amt = fur_amount(p, nrm, r, rb) * rnd_b.uniform(0.55, 1.3)
+            sw = rnd_b.uniform(-0.35, 0.35)                     # cada mechón se tuerce un poco para un lado
+            side = Vector((-nrm.z, 0, nrm.x)) * sw
+            p += nrm * (FUR * 0.8 * amt) + (Vector((0, 1.15, 0)) + side) * (FUR * amt)
+            if amt > 1.5:                                       # la cresta apunta más para arriba
+                p += Vector((0, 0, FUR * 0.6))
+        elif i % 2 == 1:
+            p += nrm * (FUR * 0.18 * fur_amount(p, nrm, r, rb))  # relleno suave entre mechones
+        ring.append(bm.verts.new(tuple(p)))
+    rings.append(ring); ring_s.append(s)
+col_h = bm.verts.new((0, y_head, B_Z))
+def tri(a, b, c):
+    try:
+        return bm.faces.new((a, b, c))
+    except ValueError:
+        return None
+for k in range(NSIDE):                                          # polos
+    tri(col_t, rings[0][(k + 1) % NSIDE], rings[0][k])
+    tri(col_h, rings[-1][k], rings[-1][(k + 1) % NSIDE])
+for i in range(len(rings) - 1):
+    A, B_ = rings[i], rings[i + 1]
+    for k in range(NSIDE):
+        k1 = (k + 1) % NSIDE
+        if (i + 1) % 2 == 0:   # A sin desfase y B corrido medio lado (o al revés, en el else)
+            tri(A[k], A[k1], B_[k]); tri(A[k1], B_[k1], B_[k])
         else:
-            cur = [bm.verts.new((rr * math.cos(2 * math.pi * k / NSIDE), yc + dy, B_Z + rr * math.sin(2 * math.pi * k / NSIDE))) for k in range(NSIDE)]
-            for k in range(NSIDE):
-                f = (prev[k], prev[(k + 1) % NSIDE], cur[(k + 1) % NSIDE], cur[k])
-                bm.faces.new(f if sign < 0 else tuple(reversed(f)))
-            prev = cur
-cap(rings[-1], y_head, b_radius(1), -1)   # cabeza (hacia -Y)
-cap(rings[0], y_tail, b_radius(0), +1)    # cola (hacia +Y)
+            tri(A[k], B_[k1], B_[k]); tri(A[k], A[k1], B_[k1])
 bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
 me = bpy.data.meshes.new("BuddyBody"); bm.to_mesh(me); bm.free()
-bodyb = bpy.data.objects.new("BuddyBody", me); bpy.context.collection.objects.link(bodyb); setmat(bodyb, M["cream"])
+bodyb = bpy.data.objects.new("BuddyBody", me); bpy.context.collection.objects.link(bodyb)
+setmat(bodyb, M["cream"]); bodyb.data.materials.append(M["buddy_tip"])
+for p in me.polygons:                                           # cola teñida (borde dentado por la rejilla); después de setmat,
+    p.material_index = 1 if p.center.y > y_tail - TIP_FRAC * B_LEN else 0   # que resetea los índices
 seg_len = B_LEN / len(CHAIN)
 centers = [y_tail - (i + 0.5) * seg_len for i in range(len(CHAIN))]
 bg = {n: bodyb.vertex_groups.new(name=n) for n in CHAIN}
@@ -374,24 +439,64 @@ def rigid(o, group):
     o.vertex_groups.new(name=group).add(list(range(len(o.data.vertices))), 1.0, 'REPLACE')
     return o
 
+def aimed(o, d):
+    """Orienta el eje Z local del objeto a lo largo de d (para los ojos chatos)."""
+    o.rotation_euler = d.to_track_quat('Z', 'Y').to_euler()
+    return o
+
 parts = [bodyb]
-# ojos de puntito en la cara delantera, arriba
-rh = b_radius(1)
+eye_whites = []
+# ojos grandes de botón en la cara (en la figura ocupan casi todo el frente)
 for sx in (-1, 1):
-    d = Vector((sx * 0.36, -0.74, 0.57)).normalized()
-    c = Vector((0, y_head, B_Z)) + d * rh
-    w = sphere(0.0072, c, seg=12, rings=8, m=M["eyewhite"], scale=(1, 0.55, 1))
-    p_ = sphere(0.0055, c + d * 0.0035, seg=10, rings=6, m=M["black"], scale=(1, 0.55, 1))
-    parts += [rigid(w, "Head"), rigid(p_, "Head")]
-# 4 patitas: muñón crema + punta oscura
-LEGS = {"Leg_FL": (-0.024, y_head + 0.07), "Leg_FR": (0.024, y_head + 0.07),
-        "Leg_BL": (-0.024, y_tail - 0.065), "Leg_BR": (0.024, y_tail - 0.065)}
+    d = Vector((sx * 0.40, -0.80, 0.45)).normalized()
+    c = HEAD_C + d * (R_HEAD - 0.006)
+    w = aimed(sphere(0.029, c, seg=12, rings=7, m=M["eyewhite"], scale=(1, 1, 0.55)), d)
+    p_ = aimed(sphere(0.019, c + d * 0.012, seg=10, rings=5, m=M["black"], scale=(1, 1, 0.5)), d)
+    up = Vector((0, 0, 1)) - d * d.z
+    glint = sphere(0.0048, c + d * 0.0215 + up.normalized() * 0.008 + Vector((-sx * 0.005, 0, 0)), seg=6, rings=3, m=M["eyewhite"])
+    parts += [rigid(w, "Head"), rigid(p_, "Head"), rigid(glint, "Head")]
+    eye_whites.append(w)
+# 4 patitas: muñón crema + 3 garritas negras
+LEGS = {"Leg_FL": (-0.046, y_head + 0.13), "Leg_FR": (0.046, y_head + 0.13),
+        "Leg_BL": (-0.040, y_tail - 0.12), "Leg_BR": (0.040, y_tail - 0.12)}
 for name, (lx, ly) in LEGS.items():
-    parts.append(rigid(cyl(0.0085, 0.018, (lx, ly, 0.013), m=M["cream"], v=8, r2=0.007), name))
-    parts.append(rigid(sphere(0.0062, (lx, ly - 0.002, 0.004), seg=8, rings=5, m=M["black"], scale=(1, 1.3, 0.6)), name))
+    parts.append(rigid(cyl(0.017, 0.05, (lx, ly, 0.035), m=M["cream"], v=8, r2=0.013), name))
+    for j in (-1, 0, 1):
+        cl = sphere(0.0062, (lx + j * 0.0085, ly - 0.012 - (0.003 if j == 0 else 0), 0.0045), seg=6, rings=4, m=M["black"], scale=(0.8, 1.9, 0.75))
+        cl.rotation_euler = (0, 0, j * 0.35)
+        parts.append(rigid(cl, name))
+
+# casco de tinta: copias del cuerpo y de los blancos de los ojos (antes de unir), infladas y dadas vuelta
+ink_parts = []
+for src in [bodyb] + eye_whites:
+    cpy = src.copy(); cpy.data = src.data.copy(); bpy.context.collection.objects.link(cpy)
+    ink_parts.append(cpy)
+ink = join(ink_parts, "WHA_Brushbuddy_Tinta")
+bm = bmesh.new(); bm.from_mesh(ink.data); bm.normal_update()
+for v in bm.verts:
+    v.co += v.normal * INK
+bmesh.ops.reverse_faces(bm, faces=bm.faces)
+bm.to_mesh(ink.data); bm.free()
+ink.data.materials.clear(); ink.data.materials.append(M["buddy_ink"])
+for p in ink.data.polygons:
+    p.material_index = 0
+    p.use_smooth = True
+set_origin(ink, (0, 0, 0))
+ink.visible_shadow = False   # el casco no proyecta sombra (si no, en EEVEE deja todo el cuerpo a la sombra; en Unity: shadowCastingMode Off)
+
 buddy = join(parts, "WHA_Brushbuddy")
-smooth(buddy, 60)
+smooth(buddy, 75)
 set_origin(buddy, (0, 0, 0))
+
+def paint_vertex_colors(o):
+    """Color de vértice = color del material de cada cara (para StylizedLit, que pinta por vértice; alfa 1 = sin detalle)."""
+    ca = o.data.color_attributes.new("Col", 'BYTE_COLOR', 'CORNER')
+    for p in o.data.polygons:
+        c = o.data.materials[p.material_index].diffuse_color
+        for li in p.loop_indices:
+            ca.data[li].color = (c[0], c[1], c[2], 1.0)
+for o in (buddy, ink):
+    paint_vertex_colors(o)
 
 # --- esqueleto
 arm_data = bpy.data.armatures.new("BrushbuddyRig")
@@ -415,13 +520,14 @@ def nearest_spine(y):
     return CHAIN[i]
 for name, (lx, ly) in LEGS.items():
     bn = eb.new(name)
-    bn.head = (lx, ly, 0.024); bn.tail = (lx, ly, 0.0)
+    bn.head = (lx, ly, 0.055); bn.tail = (lx, ly, 0.0)
     bn.parent = eb[nearest_spine(ly)]
 bpy.ops.object.mode_set(mode='OBJECT')
 
-buddy.parent = rig
-md = buddy.modifiers.new("Armature", 'ARMATURE'); md.object = rig
-RIGGED = (rig, buddy, "WHA_Brushbuddy")
+for o in (buddy, ink):
+    o.parent = rig
+    md = o.modifiers.new("Armature", 'ARMATURE'); md.object = rig
+RIGGED = (rig, [buddy, ink], "WHA_Brushbuddy")
 
 # ================================================================ 5. RINCÓN DE COCO: VARITA DE TINTA + LIBRO
 new_collection("Rincon")
@@ -571,7 +677,7 @@ def pose_buddy(lift=0.0, wave=0.0):
     for i, n in enumerate(CHAIN):
         pb = rig.pose.bones[n]
         pb.rotation_mode = 'XYZ'
-        up = lift * max(0, i - 4) * 0.45
+        up = lift * math.radians((0, 0, 0, 0, 6, 22, 30, 18)[i])   # reparto de BrushbuddyRig.LiftProfile (76°); en Blender, positivo = arriba
         pb.rotation_euler = (up, 0, wave * math.sin(i * 1.1) * 0.25)
 
 # ---------------------------------------------------------------- guardar + exportar
@@ -588,13 +694,16 @@ for o, fname in EXPORTS:
 
 rig_, mesh_, fname_ = RIGGED
 bpy.ops.object.select_all(action='DESELECT')
-rig_.select_set(True); mesh_.select_set(True); bpy.context.view_layer.objects.active = rig_
+rig_.select_set(True)
+for m_ in mesh_:
+    m_.select_set(True)
+bpy.context.view_layer.objects.active = rig_
 OUT_RES = os.path.join(ROOT, "Assets", "_Project", "Resources", "WHA"); os.makedirs(OUT_RES, exist_ok=True)
 bpy.ops.export_scene.fbx(filepath=os.path.join(OUT_RES, fname_ + ".fbx"), use_selection=True,
                          object_types={'ARMATURE', 'MESH'}, apply_scale_options='FBX_SCALE_ALL',
                          axis_forward='-Z', axis_up='Y', mesh_smooth_type='FACE', add_leaf_bones=False,
                          primary_bone_axis='Y', secondary_bone_axis='X', bake_anim=False, use_armature_deform_only=True)
-stats = {o.name: sum(len(p.vertices) - 2 for p in o.data.polygons) for o, _ in EXPORTS + [(mesh_, '')]}
+stats = {o.name: sum(len(p.vertices) - 2 for p in o.data.polygons) for o in [o for o, _ in EXPORTS] + mesh_}
 print("TRIS", stats)
 
 # ---------------------------------------------------------------- renders de revisión
@@ -665,11 +774,14 @@ if DO_RENDER:
 
     # brushbuddy: tendido, de perfil y con la cabeza levantada
     pose_buddy(0, 0)
-    shot("brushbuddy_3cuartos", [buddy], (0, 0, 0.04), 0.75, elev=25, azim=215)
-    shot("brushbuddy_perfil", [buddy], (0, 0, 0.04), 0.7, elev=5, azim=90)
+    shot("brushbuddy_3cuartos", [buddy, ink], (0, 0, 0.08), 1.35, elev=25, azim=215)
+    shot("brushbuddy_perfil", [buddy, ink], (0, 0, 0.08), 1.25, elev=5, azim=90)
+    shot("brushbuddy_cara", [buddy, ink], (0, -0.26, 0.10), 0.62, elev=12, azim=-20)
     pose_buddy(1.0, 1.0)
     bpy.context.view_layer.update()
-    shot("brushbuddy_cabeza_arriba", [buddy], (0, -0.05, 0.07), 0.7, elev=15, azim=200)
+    shot("brushbuddy_cabeza_arriba", [buddy, ink], (0, -0.12, 0.17), 1.4, elev=10, azim=-60)
+    pose_buddy(0, 0)
+    bpy.context.view_layer.update()
     # rincón de Coco: libro y varita
     book.location = (0, 0, 0); wand.location = (0.03, -0.19, 0.025); wand.rotation_euler = (0, 0, math.radians(25))
     shot("rincon_varita_libro", [book, wand], (0.06, -0.06, 0.03), 0.66, elev=38, azim=20)

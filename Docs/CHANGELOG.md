@@ -5,6 +5,12 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-07 — WHA (PC2): rework del Brushbuddy y props listos para colocar
+
+- Brushbuddy (KI-160) rehecho en `Tools/Blender/wha_props.py`: 62 cm de largo y 23 cm de alto (antes 41 × 7,5 cm), pelaje en mechones de geometría opaca en la misma malla (sin alfa ni shader propio), cara lisa con ojos grandes de botón y brillo, garritas negras, cola teñida de magenta y contorno de tinta como casco invertido (objeto `WHA_Brushbuddy_Tinta`, 7 mm). Mismo rig, nombres de huesos y ruta del FBX. 2720 + 1968 triángulos. Renders en `Docs/Referencias/WHA/render/brushbuddy_*.png` (los viejos, en `render/antes/`) y comparación a escala del jugador con `Tools/Blender/WHA/brushbuddy_comparar.py`.
+- Props WHA re-exportados: las baldosas `WHA_Tile_A/B` tenían el pivot a media altura (se hundían 4 cm) y ahora va abajo al centro; el oro (`WHA_Gold`) deja de ser metálico (en URP Lit importado se veía gris). Medidas en metros comprobadas reimportando los FBX.
+- **Necesita código y Build en PC1**: agrandar el collider de `BrushbuddySpawner` y lo demás de [WHA_MODELOS §2](WHA_MODELOS.md#2-brushbuddy-ki-160). Sin probar en Unity.
+
 ## 2026-12-07 — Prueba manual de Tamara y plan de tanda
 
 - Nuevo [PLAN_2026-12-07](PLAN_2026-12-07.md): portales OK; Brushbuddy, manos en PC, iluminación y peso de build por mejorar. Primer frente: optimizar la build Quest (1700 MB).
