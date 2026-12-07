@@ -1,0 +1,325 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
+using System.Linq;
+using System.Text;
+using Unity.InferenceEngine;
+using UnityEditor;
+using UnityEngine;
+using SpellSimulator.Casting;
+using SpellSimulator.Core;
+using SpellSimulator.Glyphs;
+using SpellSimulator.Lab;
+using SpellSimulator.Learning;
+using SpellSimulator.Recognition;
+using SpellSimulator.World.Map;
+using Debug = UnityEngine.Debug;
+
+namespace SpellSimulator.EditorTools
+{
+    /// <summary>
+    /// Banco de reconocimiento: sellos sinteticos deterministas (los de los carteles con las variantes de HarnessTutorials,
+    /// temblor, giro, todos los signos, agrupado dificil) y los fixtures reales, leidos con el modelo en CPU como los lee
+    /// SpellCaster. Mide aciertos por familia, ms y bytes por lectura. Sin Play. Informe en Logs/harness-recognition.txt.
+    /// </summary>
+    public static class HarnessRecognitionBench
+    {
+        public const string ResultPath = "Logs/harness-recognition.txt";
+        private const string ModelPath = "Assets/_Project/Data/glyph-recognizer.onnx";
+        private const string DictionaryPath = "Assets/_Project/Data/GlyphDictionary.asset";
+        private const string FixturesFolder = "Assets/_Project/Tests/Fixtures";
+        private const int AllocationSample = 12;
+
+        private sealed class Case
+        {
+            public string Family, Name, Sigil;
+            public string[] Signs;
+            public DrawingSession Session;
+        }
+
+        private struct Outcome
+        {
+            public bool SigilOk, Ok;
+            public string Got;
+        }
+
+        /// <summary>Cronometra la inferencia aparte del resto de la lectura.</summary>
+        private sealed class TimedClassifier : IGlyphClassifier
+        {
+            private readonly IGlyphClassifier inner;
+            public readonly Stopwatch Watch = new Stopwatch();
+            public int Candidates;
+            public TimedClassifier(IGlyphClassifier inner) { this.inner = inner; }
+
+            public GlyphPrediction[] Classify(IReadOnlyList<DrawingSession> candidates)
+            {
+                Candidates += candidates.Count;
+                Watch.Start();
+                var result = inner.Classify(candidates);
+                Watch.Stop();
+                return result;
+            }
+        }
+
+        [MenuItem("SpellSimulator/Harness/Run Recognition Bench")]
+        public static void Run()
+        {
+            File.WriteAllText(ResultPath, "RUNNING\n");
+            EditorApplication.delayCall += () =>
+            {
+                try { File.WriteAllText(ResultPath, Measure()); }
+                catch (Exception e) { File.WriteAllText(ResultPath, "FAIL\n" + e); Debug.LogException(e); }
+            };
+        }
+
+        private static string Measure()
+        {
+            var dictionary = AssetDatabase.LoadAssetAtPath<GlyphDictionaryAsset>(DictionaryPath).Dictionary;
+            var model = AssetDatabase.LoadAssetAtPath<ModelAsset>(ModelPath);
+            using var classifier = new GlyphClassifier(model, BackendType.CPU, useRotationTta: true);
+            classifier.CalibratePose(dictionary.TemplateSessions());
+
+            var cases = BuildCases(dictionary);
+            var report = new StringBuilder();
+            report.AppendLine($"DONE {cases.Count} casos ({DateTime.Now:yyyy-MM-dd HH:mm})");
+
+            var outcomes = new List<Outcome>(cases.Count);
+            var timed = new TimedClassifier(classifier);
+            Read(cases[0], timed, dictionary);   // calienta el modelo
+            timed.Watch.Reset();
+            timed.Candidates = 0;
+
+            var total = Stopwatch.StartNew();
+            foreach (var c in cases) outcomes.Add(Read(c, timed, dictionary));
+            total.Stop();
+
+            long bytes = Allocations(cases, classifier, dictionary);
+
+            report.AppendLine();
+            report.AppendLine("familia | casos | sello completo | solo sigilo");
+            foreach (var family in cases.Select(c => c.Family).Distinct())
+                AppendRow(report, family, cases, outcomes, c => c.Family == family);
+            AppendRow(report, "TOTAL", cases, outcomes, _ => true);
+            report.AppendLine();
+            report.AppendLine($"ms/lectura: {total.Elapsed.TotalMilliseconds / cases.Count:F1} " +
+                              $"(inferencia {timed.Watch.Elapsed.TotalMilliseconds / cases.Count:F1}, " +
+                              $"resto {(total.Elapsed - timed.Watch.Elapsed).TotalMilliseconds / cases.Count:F2})");
+            report.AppendLine($"candidatos clasificados/lectura: {(float)timed.Candidates / cases.Count:F2}");
+            report.AppendLine($"KB/lectura (mediana de {AllocationSample}): {bytes / 1024}");
+            report.AppendLine();
+            report.AppendLine("--- casos");
+            for (int i = 0; i < cases.Count; i++)
+                report.AppendLine($"{(outcomes[i].Ok ? "ok " : "MAL")} [{cases[i].Family}] {cases[i].Name} | {outcomes[i].Got}");
+            return report.ToString();
+        }
+
+        private static void AppendRow(StringBuilder report, string name, List<Case> cases, List<Outcome> outcomes, Func<Case, bool> filter)
+        {
+            int count = 0, ok = 0, sigil = 0;
+            for (int i = 0; i < cases.Count; i++)
+            {
+                if (!filter(cases[i])) continue;
+                count++;
+                if (outcomes[i].Ok) ok++;
+                if (outcomes[i].SigilOk) sigil++;
+            }
+            report.AppendLine($"{name} | {count} | {ok} | {sigil}");
+        }
+
+        private static long Allocations(List<Case> cases, IGlyphClassifier classifier, GlyphDictionary dictionary)
+        {
+            var samples = new List<long>();
+            int step = Mathf.Max(1, cases.Count / AllocationSample);
+            for (int i = 0; i < cases.Count && samples.Count < AllocationSample; i += step)
+            {
+                var cleaned = Clean(cases[i].Session);
+                GC.Collect();
+                long before = GC.GetTotalMemory(false);
+                SealReader.Read(cleaned, classifier, dictionary, 0f);
+                long delta = GC.GetTotalMemory(false) - before;
+                if (delta > 0) samples.Add(delta);
+            }
+            samples.Sort();
+            return samples.Count > 0 ? samples[samples.Count / 2] : 0;
+        }
+
+        private static DrawingSession Clean(DrawingSession session) =>
+            StrokeCleaner.CleanSession(session, StrokeCleaner.DefaultTolerance, StrokeCleaner.DefaultSplineResolution);
+
+        private static Outcome Read(Case c, IGlyphClassifier classifier, GlyphDictionary dictionary)
+        {
+            SealReading reading = SealReader.Read(Clean(c.Session), classifier, dictionary, 0f);
+            string sigil = reading.Ast.PrimarySigil?.Id;
+            var signs = reading.Ast.Signs.Select(s => s.Id).OrderBy(s => s, StringComparer.Ordinal).ToArray();
+            var expected = c.Signs.OrderBy(s => s, StringComparer.Ordinal).ToArray();
+            var unknown = reading.Ast.Unknowns.Select(u => $"{u.Entry.Id}?{u.Confidence:F2}");
+            return new Outcome
+            {
+                SigilOk = sigil == c.Sigil,
+                Ok = reading.Spell.valid && sigil == c.Sigil && signs.SequenceEqual(expected),
+                Got = $"{(reading.Spell.valid ? "" : "INVALIDO ")}{sigil ?? "-"} [{string.Join(",", signs)}] {string.Join(",", unknown)}"
+            };
+        }
+
+        // ---------------------------------------------------------------- casos
+
+        private static List<Case> BuildCases(GlyphDictionary dictionary)
+        {
+            Func<string, List<List<Vector2>>> templateOf = id => dictionary.Get(id).TemplateStrokes;
+            var sigils = dictionary.Entries.Where(e => e.Kind == GlyphKind.Sigil && e.TemplateStrokes.Count > 0)
+                .Select(e => e.Id).OrderBy(s => s, StringComparer.Ordinal).ToList();
+            var signs = dictionary.Entries.Where(e => e.Kind == GlyphKind.Sign && e.TemplateStrokes.Count > 0)
+                .Select(e => e.Id).OrderBy(s => s, StringComparer.Ordinal).ToList();
+            var cases = new List<Case>();
+
+            Case Synth(string family, string name, string sigil, string sign, int count, Func<LabSealSpec, LabSealSpec> edit = null)
+            {
+                LabSealSpec spec = LabSealSpec.Default();
+                spec.recipeId = null;
+                spec.sigilId = sigil;
+                spec.signId = sign;
+                spec.signCount = sign != null ? count : 0;
+                spec.baseAngleDeg = 0f;
+                spec.ringGapDeg = 0f;
+                if (edit != null) spec = edit(spec);
+                var c = new Case
+                {
+                    Family = family, Name = name, Sigil = sigil,
+                    Signs = Enumerable.Repeat(sign, spec.signCount).ToArray(),
+                    Session = Session(LabSealSynth.Build(spec, templateOf))
+                };
+                cases.Add(c);
+                return c;
+            }
+
+            // Carteles: mismos sellos y variantes de reconocimiento que HarnessTutorials (la pose del papel no cambia los trazos).
+            var seen = new HashSet<string>();
+            foreach (var challenge in TutorialChallenges.All)
+            {
+                if (!seen.Add($"{challenge.Sigil}|{challenge.SignId}|{challenge.SignCount}|{challenge.SignAngle}")) continue;
+                foreach (var v in TutorialChallenges.Variants())
+                {
+                    if (v.Informative || v.YawDeg != 0f && v.Tremor == 0f || v.PitchDeg != 0f && v.Tremor == 0f || v.Offset != Vector3.zero && v.Tremor == 0f) continue;
+                    int seeds = v.Tremor > 0f ? 3 : 1;
+                    for (int s = 0; s < seeds; s++)
+                        Synth("carteles", $"{challenge.Id} {v.Label} s{v.Seed + 10 * s}", challenge.Sigil, challenge.SignId, challenge.SignCount, spec =>
+                        {
+                            spec.baseAngleDeg = challenge.SignAngle;
+                            spec.tremor = v.Tremor;
+                            spec.sigilScale = v.SigilScale;
+                            spec.signLength = v.SignLength;
+                            spec.seed = v.Seed + 10 * s;
+                            return spec;
+                        });
+                }
+            }
+
+            foreach (var sigil in sigils)
+                foreach (float tremor in new[] { 0f, 0.01f, 0.02f, 0.03f })
+                    for (int s = 1; s <= (tremor > 0f ? 3 : 1); s++)
+                        Synth("temblor", $"{sigil} t{tremor} s{s}", sigil, null, 0, spec => { spec.tremor = tremor; spec.seed = s; return spec; });
+
+            foreach (var sigil in sigils)
+                foreach (float degrees in new[] { 15f, 45f, 90f, 180f })
+                {
+                    var c = Synth("giro", $"{sigil} {degrees}", sigil, null, 0);
+                    Rotate(c.Session, degrees);
+                }
+
+            foreach (var sign in signs)
+                foreach (float tremor in new[] { 0f, 0.015f })
+                    Synth("signos", $"fire+2 {sign} t{tremor}", "fire", sign, 2, spec => { spec.tremor = tremor; return spec; });
+
+            // Agrupado (KI-020): signos pegados al sigilo, sigilo grande, muchos signos, signos vecinos.
+            foreach (var sigil in new[] { "fire", "water", "earth", "light", "wind-directs-air" })
+                foreach (var sign in new[] { "column", "dispersion", "levitation" })
+                {
+                    Synth("agrupado", $"{sigil}+2 {sign} grande y cerca", sigil, sign, 2, spec => { spec.sigilScale = 1.3f; spec.signDistance = 0.6f; return spec; });
+                    Synth("agrupado", $"{sigil}+4 {sign} cerca", sigil, sign, 4, spec => { spec.signDistance = 0.62f; return spec; });
+                    Synth("agrupado", $"{sigil}+2 {sign} largos y cerca", sigil, sign, 2, spec => { spec.signLength = 1.5f; spec.signDistance = 0.6f; return spec; });
+                    cases.Add(Composed($"{sigil}+2 {sign} vecinos", templateOf, sigil, sign, 1f, (250f, 0.71f), (290f, 0.71f)));
+                    cases.Add(Composed($"{sigil}+1 {sign} pegado", templateOf, sigil, sign, 1f, (270f, 0.46f)));
+                }
+
+            foreach (var sigil in new[] { "fire", "water", "earth", "light", "wind-directs-air" })
+            {
+                var session = TestSigil(templateOf(sigil), 0.36f);
+                session.AddStroke(Circle(new Vector2(0.5f, 0.5f), 0.28f));
+                cases.Add(new Case { Family = "sigilo grande", Name = sigil, Sigil = sigil, Signs = new string[0], Session = session });
+            }
+
+            // Fixtures reales (etiquetados a mano: lo que Tamara quiso dibujar).
+            AddFixture(cases, "fire_columnas_bien", "fire", "column", "column");
+            AddFixture(cases, "fire_columnas_mal", "fire", "column", "column");
+            AddFixture(cases, "earth_solo", "earth");
+            return cases;
+        }
+
+        private static void AddFixture(List<Case> cases, string name, string sigil, params string[] signs)
+        {
+            string path = $"{FixturesFolder}/{name}.json";
+            if (!File.Exists(path)) return;
+            var record = SealRecord.FromJson(File.ReadAllText(path));
+            cases.Add(new Case { Family = "fixtures", Name = name, Sigil = sigil, Signs = signs, Session = record.IsotropicSession() });
+        }
+
+        /// <summary>Sigilo + signos en angulos y distancias arbitrarias (unidades de anillo), como LabSealSynth.</summary>
+        private static Case Composed(string name, Func<string, List<List<Vector2>>> templateOf, string sigil, string sign, float sigilScale,
+            params (float angle, float distance)[] placements)
+        {
+            var unit = new List<List<Vector2>>();
+            Add(unit, templateOf(sigil), Vector2.zero, StampPattern.SigilOfRadius * sigilScale, 0f);
+            foreach (var (angle, distance) in placements)
+                Add(unit, templateOf(sign), GeometryUtils.VectorFromAngleDeg(angle) * distance, StampPattern.SignOfRadius, angle - 270f);
+            unit.Add(SpellStrokeBuilder.Ring(0f));
+            foreach (var stroke in unit)
+                for (int i = 0; i < stroke.Count; i++) stroke[i] = new Vector2(0.5f, 0.5f) + stroke[i] * (LabSealSpec.DefaultRingFill * 0.5f);
+            return new Case
+            {
+                Family = "agrupado", Name = name, Sigil = sigil,
+                Signs = Enumerable.Repeat(sign, placements.Length).ToArray(), Session = Session(unit)
+            };
+        }
+
+        private static void Add(List<List<Vector2>> into, List<List<Vector2>> template, Vector2 center, float extent, float rotationDeg)
+        {
+            foreach (var source in template)
+            {
+                var stroke = new List<Vector2>(source.Count);
+                foreach (var p in source)
+                    stroke.Add(center + GeometryUtils.RotatePointAroundPivot((p - new Vector2(0.5f, 0.5f)) * extent, Vector2.zero, rotationDeg));
+                into.Add(stroke);
+            }
+        }
+
+        private static DrawingSession TestSigil(List<List<Vector2>> template, float size)
+        {
+            var strokes = new List<List<Vector2>>();
+            Add(strokes, template, new Vector2(0.5f, 0.5f), size, 0f);
+            return Session(strokes);
+        }
+
+        private static Stroke Circle(Vector2 center, float radius)
+        {
+            var stroke = new Stroke();
+            for (int i = 0; i <= 64; i++) stroke.AddPoint(center + GeometryUtils.VectorFromAngleDeg(i * 360f / 64f) * radius);
+            return stroke;
+        }
+
+        private static DrawingSession Session(List<List<Vector2>> strokes)
+        {
+            var session = new DrawingSession();
+            foreach (var points in strokes) session.AddStroke(new Stroke(new List<Vector2>(points)));
+            return session;
+        }
+
+        private static void Rotate(DrawingSession session, float degrees)
+        {
+            var center = new Vector2(0.5f, 0.5f);
+            foreach (var stroke in session.Strokes)
+                for (int i = 0; i < stroke.Points.Count; i++)
+                    stroke.Points[i] = GeometryUtils.RotatePointAroundPivot(stroke.Points[i], center, degrees);
+        }
+    }
+}
