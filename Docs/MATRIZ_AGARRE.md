@@ -3,6 +3,8 @@
 Corrida del 2026-12-07 con `HarnessGripMatrix` (menú *SpellSimulator/Harness/Run Grip Matrix*, commit 6ac95e7a).
 Datos crudos: `Logs/agarre/grip.txt`. Capturas: [Capturas/agarre/](Capturas/agarre/) (`<modo>-<item>-jugador.png` y `-costado.png`).
 
+> **Los datos de VR de esta corrida (2026-12-07 19:55) NO VALEN**: los rompió el banco, no el juego (diagnóstico confirmado por vr-manos). Se repite con el banco corregido (tanda `Logs/tanda/agarre.md`, corrida 2).
+
 **Resumen honesto.** Solo la columna **PC** es una medición válida. La columna **VR mandos** salió inválida por una falla del
 banco, no del juego: el banco pasa a VR *después* de que `PlayerInteractor.Start` ya armó el jugador de PC. Por eso queda sin
 `InitVr`, con los puntos de agarre de PC y sin el `VrHandInput`. La columna **VR manos** no corrió por la misma causa. Las
