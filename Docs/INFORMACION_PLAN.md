@@ -121,7 +121,7 @@ Estilo (I6): trazo de pluma marrón `#3B2A1E` de 2-3 px a 64 px, relleno de acua
 |---|---|---|
 | **PC** | teclas (E, Q, R, V, F, T, Tab, Esc, Shift, Espacio, C, Z, X, 1-3, WASD), mouse (clic izq., clic der., rueda, mover) | SVG a mano: tecla de pergamino con la letra en Lora |
 | **Mandos Quest** | Gatillo, Agarre, A, B, X, Y, Stick izq./der. (mover, clic, arriba/abajo, costados), botón de menú | SVG a mano: silueta del mando con la parte que se usa coloreada |
-| **Manos** | pellizco índice-pulgar, pellizco con el mayor y arrastrar, puño, abrir moviendo, palma hacia la cara, dedo índice que pinta | **Calcadas de Tabler Icons** (MIT, `Tools/Icons/LICENCIAS.md`) y pasadas a tinta, sin relleno, por pedido de Tamara (**esquema a confirmar con vr-manos**) |
+| **Manos** | Esquema aprobado (vr-manos, 2026-12-07): pellizco índice-pulgar y arrastrar con la izquierda (moverse); señalar con el índice izquierdo y tocar el dedo mayor con el pulgar (teletransporte); pellizco del dedo mayor derecho y golpe al costado, arriba o abajo (girar, saltar, agacharse); cerrar la mano (agarrar), abrirla (soltar), abrirla moviéndola (arrojar); índice estirado sobre el lienzo (dibujar); pellizco índice-pulgar derecho (usar herramienta o botón); mojar el índice (tinta); palma izquierda a la cara (barra; con pellizco, menú); tocar una celda con el índice derecho. El pellizco ya **no** agarra. | **Calcadas de Tabler Icons** (MIT, `Tools/Icons/LICENCIAS.md`) y pasadas a tinta, sin relleno, por pedido de Tamara. Solo pueden cambiar los umbrales, no el esquema. Antes de tocar `GAME_DESIGN`/`GrimoireTexts` en esa parte, avisar a vr-manos. |
 | **Objetos** | pluma, tintero, frasco, lienzo, libreta, caballete, libro, grimorio, caja, sello, lentes, palanca, puerta, diana, roca, tela | SVG a mano |
 | **Destinos** (postes y tablero) | torre, Nexo, laboratorio (matraz), Archivo (libro abierto), agua (gota), tierra (roca), fuego (llama), viento (remolino), tiendas, portal | SVG a mano |
 | **Glifos y sellos** | los que nombran carteles y tutoriales | **No se dibujan a mano**: se generan desde `TemplateStrokes` del diccionario (como `GlyphSketch`), con el mismo trazo de tinta. Así nunca difieren de lo que reconoce el juego. |
@@ -156,6 +156,13 @@ Editor, nunca a mano.
   datos se commitean en `pc2`, y hasta el Build se prueba en Play agregándolo por MCP sin guardar la escena. **Necesita Build en PC1.**
 - **E5. Libros y avisos:** reescritura de `glifos.json`, `Data/Spells` (`Description`, `HowTo`, `hint`) y los `Hud.Notify` con el glosario.
   Sin cambiar ids ni el orden de los libros.
+- **E7. Resplandores de lo que hay que tocar** (pedido de Tamara del 2026-12-07): en los tutoriales brilla el objeto del paso actual (libro, lienzo, pluma,
+  tintero, roca, puerta, caballete…). Se apaga al usarlo y pasa al siguiente. Fuera de los tutoriales también marca objetos clave que todavía no se usaron.
+  Es un componente runtime (`InteractHint`) que escucha los pasos del tutorial (`TowerTutorial` y los eventos de agarrar, leer y lanzar) **sin cambiar su
+  diseño**: una tabla paso → objetos, en datos. Reusa `Rendering/OutlineHighlight` (el contorno cálido de los libros, con `SetStrength`, sin `Update`
+  por objeto: un solo pulso compartido). Se le muestran a Tamara **2 estilos con capturas** para que elija: **A)** contorno de tinta dorada que late;
+  **B)** halo suave con destellos de tinta que suben (partículas baratas, presupuesto de Quest). Coordinación: los faroles de los tutorialcitos
+  (KI-169) son de vr-tutoriales-perillas, y `TutorialChallenges` es de PC1/TUTORIALES; acá solo se resalta, no se cambian pasos ni atriles.
 - **E6. Smoke:** +1 chequeo en `HarnessPlaySmoke` (cada `InfoSign` resuelve su id y sus tokens en los 3 esquemas), CHANGELOG y UI_ESTETICA.
 
 **PC1 (MAPA y TUTORIALES), con su turno:**
