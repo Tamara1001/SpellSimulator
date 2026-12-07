@@ -169,6 +169,10 @@ namespace SpellSimulator.EditorTools.Map
             so.ApplyModifiedProperties();
         }
 
+        /// <summary>Lienzo fijo sin vestido (atriles de practica de los tutoriales: MapTutorialStations).</summary>
+        internal static GameObject FixedAt(GameObject template, Material material, string name, Vector3 position, Quaternion rotation, float width, float height) =>
+            Fixed(template, material, name, position, rotation, width, height, Dressing.None);
+
         /// <summary>Lienzo fijo (no se agarra): pizarra, caballete, mesa.</summary>
         private static GameObject Fixed(GameObject template, Material material, string name, Vector3 position, Quaternion rotation,
             float width, float height, Dressing dressing)

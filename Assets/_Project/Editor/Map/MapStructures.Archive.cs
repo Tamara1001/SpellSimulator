@@ -602,7 +602,7 @@ namespace SpellSimulator.EditorTools.Map
 
             // Afuera de la entrada, al oeste del camino, de cara a quien llega por el (rumbo de salida del camino: (0.51, 0.86)).
             CanvasDesigns.Sign(t, lit, "Sign_Archive_0", t.TransformPoint(new Vector3(ArcWelcomeSign.x, 0f, ArcWelcomeSign.y)), t.TransformDirection(new Vector3(0.8f, 0f, 0.6f).normalized),
-                Title("Archivo"), "Libros, signos y práctica.\nElegí un arco para ir a un campo:\nagua (oeste), fuego (suroeste),\ntierra (este), viento (noreste).");
+                Title("Archivo"), "Libros, signos y práctica.\nElegí un arco para ir a un campo:\nagua (oeste), fuego (suroeste),\ntierra (este), viento (noreste).\nTiendas: por el sur.");
             CanvasDesigns.Sign(t, lit, "Sign_Archive_1", Outer(ArcVariantsAngle), Inward(ArcVariantsAngle),
                 Title("Variantes y parientes"), "Leé el libro del atril y probá\nla <b>luz</b> y el <b>cristal</b> en el\nrincón en sombra: el prisma y\nla lámpara están para eso.");
             CanvasDesigns.Sign(t, lit, "Sign_Archive_2", Outer(ArcMotionAngle), Inward(ArcMotionAngle),

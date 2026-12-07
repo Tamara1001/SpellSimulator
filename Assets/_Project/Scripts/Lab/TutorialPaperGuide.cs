@@ -1,6 +1,8 @@
 using System.Collections.Generic;
 using UnityEngine;
 using SpellSimulator.Canvas;
+using SpellSimulator.Casting;
+using SpellSimulator.Compiler;
 using SpellSimulator.World;
 
 namespace SpellSimulator.Lab
@@ -24,6 +26,37 @@ namespace SpellSimulator.Lab
         private bool withRing;
         [SerializeField] private float aimLength = 3f;
 
+        /// <summary>Un sello de ejercicio (mismo modelo que TutorialChallenges: un tipo de signo repartido parejo desde signAngle).</summary>
+        [System.Serializable]
+        public struct SealPage
+        {
+            public string sigil;
+            public string signId;
+            public int signCount;
+            public float signAngle;
+        }
+
+        [SerializeField, Tooltip("Ejercicios de este lienzo (Archivo y zonas, Docs/TUTORIALES_PLAN.md). Si hay, mandan sobre receta y glifo.")]
+        private SealPage[] pages = new SealPage[0];
+        [SerializeField] private int page;
+        [SerializeField, Tooltip("0 = plantilla siempre visible (Archivo). N > 0 = oculta hasta N lanzamientos fallidos en este lienzo (zonas).")]
+        private int hiddenUntilFailures;
+        [SerializeField, Tooltip("Farolito que se prende al lanzar el sello pedido.")] private GameObject doneGlow;
+
+        private SpellCaster caster;
+        private Transform ghostRoot;
+        private int failures;
+        private bool done;
+
+        /// <summary>Cambio de pagina o se logro / fallo un ejercicio (para el cartel del lienzo).</summary>
+        public event System.Action Changed;
+        public int Page => page;
+        public int PageCount => pages.Length;
+        public bool Done => done;
+        public int Failures => failures;
+        public bool GhostVisible => ghostRoot != null && ghostRoot.gameObject.activeSelf;
+        public SealPage CurrentPage => pages.Length > 0 ? pages[Mathf.Clamp(page, 0, pages.Length - 1)] : default;
+
         [SerializeField, Tooltip("Color de la plantilla fantasma (azul para el viento, marron para la tierra).")]
         private Color ghostColor = new Color(0.25f, 0.5f, 0.95f, 0.75f);
         private static readonly Color AimColor = new Color(0.45f, 0.8f, 1f, 0.7f);
@@ -35,6 +68,65 @@ namespace SpellSimulator.Lab
         private Material lineMaterial;
 
         private void Start() => Build();
+
+        private void OnEnable()
+        {
+            caster = FindFirstObjectByType<SpellCaster>();
+            if (caster != null) caster.SpellCompiled += OnCompiled;
+        }
+
+        private void OnDisable()
+        {
+            if (caster != null) caster.SpellCompiled -= OnCompiled;
+        }
+
+        /// <summary>Pasa al ejercicio siguiente de este lienzo (boton del caballete): plantilla nueva, contador de fallos a cero.</summary>
+        public void NextPage()
+        {
+            if (pages.Length < 2) return;
+            page = (page + 1) % pages.Length;
+            failures = 0;
+            SetDone(false);
+            Build();
+            Changed?.Invoke();
+        }
+
+        private void OnCompiled(SpellIR ir, DrawingCanvas source)
+        {
+            if (pages.Length == 0 || source == null || source != canvas) return;
+            SealPage p = CurrentPage;
+            if (TutorialSealMatch.Matches(ir, p.sigil, p.signId)) SetDone(true);
+            else if (!done)
+            {
+                failures++;
+                if (ghostRoot != null && hiddenUntilFailures > 0 && failures >= hiddenUntilFailures) ghostRoot.gameObject.SetActive(true);
+            }
+            Changed?.Invoke();
+        }
+
+        private void SetDone(bool value)
+        {
+            done = value;
+            if (doneGlow != null) doneGlow.SetActive(value);
+        }
+
+        /// <summary>
+        /// Trazos (cuadrado unidad, sin temblor) de un sello de pagina: los MISMOS que dibuja HarnessTutorials en su intento ideal
+        /// (LabSealSynth con el spec por defecto), asi la plantilla es exactamente la solucion probada.
+        /// </summary>
+        public static List<List<Vector2>> PageStrokes(LabSealBench bench, SealPage p)
+        {
+            if (bench == null || string.IsNullOrEmpty(p.sigil)) return null;
+            LabSealSpec spec = LabSealSpec.Default();
+            spec.recipeId = null;
+            spec.sigilId = p.sigil;
+            spec.signId = string.IsNullOrEmpty(p.signId) ? null : p.signId;
+            spec.signCount = spec.signId != null ? p.signCount : 0;
+            spec.baseAngleDeg = p.signAngle;
+            spec.tremor = 0f;
+            spec.seed = 1;
+            return LabSealSynth.Build(spec, bench.GlyphTemplate);
+        }
 
         /// <summary>Arma la plantilla y el rayo (lo llama Start; publico para poder verlo en el editor).</summary>
         public void Build()
@@ -115,9 +207,12 @@ namespace SpellSimulator.Lab
         private void BuildGhost()
         {
             var bench = FindFirstObjectByType<LabSealBench>();
-            List<List<Vector2>> strokes = !string.IsNullOrEmpty(glyphId) ? GlyphStrokes(glyphId, glyphSize, withRing) : bench != null ? bench.RecipeStrokes(recipeId) : null;
+            List<List<Vector2>> strokes = pages.Length > 0 ? PageStrokes(bench, CurrentPage)
+                : !string.IsNullOrEmpty(glyphId) ? GlyphStrokes(glyphId, glyphSize, withRing) : bench != null ? bench.RecipeStrokes(recipeId) : null;
             if (strokes == null || canvas == null) return;
             var root = new GameObject("GhostTemplate").transform;
+            ghostRoot = root;
+            root.gameObject.SetActive(pages.Length == 0 || hiddenUntilFailures <= 0 || failures >= hiddenUntilFailures);
             root.SetParent(transform, false);
             Vector2 iso = canvas.UvToIsotropic;
             float width = 0.010f / Mathf.Max(1e-4f, Mathf.Abs(transform.lossyScale.x));

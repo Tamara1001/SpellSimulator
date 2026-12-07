@@ -1,4 +1,4 @@
-# Plan: tiendas al sur del Archivo y caminos claros (SIN implementar, espera el sí de Tamara)
+# Plan: tiendas al sur del Archivo y caminos claros (aprobado por Tamara «tal cual» e implementado el 2026-12-06)
 
 Esquema cenital antes / después: [Capturas/mapa_tiendas_plan.svg](Capturas/mapa_tiendas_plan.svg).
 Estado actual en el juego: [Capturas/mapa_zona_vieja_despues.png](Capturas/mapa_zona_vieja_despues.png).

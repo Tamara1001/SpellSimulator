@@ -62,6 +62,7 @@ namespace SpellSimulator.World.Map
                 new Arrow("Tierra", EarthFieldCenter, "#9C6B3C"),
                 new Arrow("Viento", ValleyShape.WindFieldCenter, "#6FB7D1"),
                 new Arrow("Nexo", ValleyShape.Spawn, "#8DB04A"),
+                new Arrow("Tiendas", ValleyShape.ArchiveCenter + new Vector2(0f, -18.6f), "#C2853A"),
             }),
         };
 
