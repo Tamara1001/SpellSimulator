@@ -5,15 +5,6 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
-<<<<<<< HEAD
-## 2026-12-07 — Rendimiento y legibilidad en Quest (PC1)
-
-- Prueba en Quest 3: 48-65 FPS de 72 con la GPU al 97 %; se veía pixelado, con contornos gruesos y zonas quemadas.
-- Solo en VR (`GraphicsQuality.Get(nivel, true)`): MSAA 4x y render scale 1,0 (antes 2x y 0,85), sin contorno de pantalla, sin HDR ni post-proceso (se va el bloom y la corrección de color), tinta de las mallas a la mitad, sombras 20 m con 1 cascada.
-- Foveated rendering activado (feature de OpenXR en Android, API Legacy, nivel 0,7). PC no cambia.
-- Medido en Quest 3: de 58 a 70 FPS de promedio (7 % → 88 % del tiempo a 70 o más), GPU de 95 % a 75 %. La segunda prueba fue más corta (2,5 min contra 6,5). APK instalado por USB; **sin publicar en la Store**.
-- Bugs de la misma prueba: KI-167 a KI-175 ([traspaso PC2](handoff_pc2/PRUEBA_QUEST_2026-12-07.md)).
-=======
 ## 2026-12-07 — Mapa (PC2): fuera los atriles y cuadros que no aportan, tiendas sin objetos enterrados y sin pinceles sueltos (KI-180, KI-185, KI-182)
 
 - Inventario de atriles, caballetes, lienzos fijos y carteles de la escena; Tamara aprobó tres cambios. Escena regenerada y verificada en la PC2 (capturas `Logs/ki180/post_*.png`) pero **sin commitear**: el smoke tenía 3 chequeos ajenos en rojo (menú KI-167, KI-183, bajo el agua).
@@ -62,7 +53,14 @@ Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qu
 - Decidido con Tamara: reflejo real con ahorro en Quest, solo decorado, en el cuarto de la torre. `World/PlanarMirror` + `MirrorMath` (+ `MirrorMathTests`), shader `Resources/MirrorSurface.shader` y material `Materials/MirrorSurface.mat`. Una cámara por ojo en VR (una en PC) a RenderTexture con plano de recorte oblicuo; solo dibuja de frente, a menos de 4 m y con la luna en vista, con fundido. En VR: 35 % de resolución, sin sombras, sin contorno y lejanía 18 m. Se ve el avatar local; no los brazos de primera persona ni la UI.
 - `Editor/Map/WhaMirror.Place`: pie y marco horneados como los props WHA, marco inclinado 5°, luna nueva ovalada con el material del espejo y caja de colisión. **Todavía sin colocar** (falta elegir el lugar exacto con Tamara y regenerar el mapa).
 - Smoke: `CheckMirror` (refleja de frente y se apaga de espaldas). Verificado: compila limpio, EditMode 1018/1018, chequeo del espejo en verde. Docs: WHA_MODELOS §2b, MODELOS_PRIORIDADES (W4), KNOWN_ISSUES (KI-181).
->>>>>>> origin/pc2
+
+## 2026-12-07 — Rendimiento y legibilidad en Quest (PC1)
+
+- Prueba en Quest 3: 48-65 FPS de 72 con la GPU al 97 %; se veía pixelado, con contornos gruesos y zonas quemadas.
+- Solo en VR (`GraphicsQuality.Get(nivel, true)`): MSAA 4x y render scale 1,0 (antes 2x y 0,85), sin contorno de pantalla, sin HDR ni post-proceso (se va el bloom y la corrección de color), tinta de las mallas a la mitad, sombras 20 m con 1 cascada.
+- Foveated rendering activado (feature de OpenXR en Android, API Legacy, nivel 0,7). PC no cambia.
+- Medido en Quest 3: de 58 a 70 FPS de promedio (7 % → 88 % del tiempo a 70 o más), GPU de 95 % a 75 %. La segunda prueba fue más corta (2,5 min contra 6,5). APK instalado por USB; **sin publicar en la Store**.
+- Bugs de la misma prueba: KI-167 a KI-175 ([traspaso PC2](handoff_pc2/PRUEBA_QUEST_2026-12-07.md)).
 
 ## 2026-12-07 — VR (PC2): el cinturón de herramientas ya no se ve magenta en Quest (KI-178)
 
