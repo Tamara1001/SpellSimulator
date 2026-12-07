@@ -44,6 +44,18 @@ namespace SpellSimulator.Tests
                 new bool[1], new int[0], new float[0]));
         }
 
+        [Test]
+        public void LaEtiquetaMiraAlOjoSinEspejarseNiInclinarse()
+        {
+            var eye = new Vector3(0f, 1.6f, 0f);
+            var tag = new Vector3(1f, 1.2f, 2f);
+            Quaternion r = LabGazeTags.FacingRotation(tag, eye);
+            Vector3 forward = r * Vector3.forward;
+            Assert.Greater(Vector3.Dot(forward, tag - eye), 0f, "+Z en contra del ojo: la cara de TMP (-Z) queda hacia el ojo");
+            Assert.AreEqual(0f, forward.y, 1e-4f, "sin inclinacion");
+            Assert.AreEqual(Quaternion.identity, LabGazeTags.FacingRotation(eye, eye));
+        }
+
         private static Vector3 P(float angle) => Quaternion.Euler(0f, angle, 0f) * (Vector3.forward * 2f);
     }
 }
