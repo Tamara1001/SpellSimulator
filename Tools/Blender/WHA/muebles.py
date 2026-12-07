@@ -1097,8 +1097,318 @@ def familia_atriles():
     for o in ex:
         bpy.data.objects.remove(o, do_unlink=True)
 
+# ================================================================ 2. MESAS, SILLAS, TABURETE Y BANCO (#6)
+# Medidas de TowerBuilder.Table (cubierta arriba a 0,82 m, patas a 0,1 m de cada borde, BoxCollider w x 0,82 x d), TowerBuilder.Chair
+# (asiento a 0,45 m, respaldo en z -0,2), MovablesSetup (mesa móvil 1,2 x 0,7 a 0,795 m, taburete, banco) y CanvasDesigns.DraftingTable.
+TABLE_SIZES = [  # (ancho, fondo, quién la usa)
+    (1.6, 0.7, "ToolTable, CabinTable, WorkshopTable, LabTable, FireFieldTable"),
+    (2.0, 0.7, "Workbench_Library"), (1.8, 0.9, "LibraryDesk"), (1.3, 0.8, "ReadingTable"), (2.0, 1.0, "StudyTable"),
+    (1.5, 0.8, "NotebookTable"), (1.4, 0.7, "WindFieldTable"), (1.6, 0.6, "Archive_AlchemyTable"), (2.4, 0.8, "StallCounter"),
+]
+TB_COLORS = {"WoodFloor": (0.6, 0.41, 0.25), "WoodFloorB": (0.52, 0.34, 0.2), "WoodDark": (0.38, 0.23, 0.14)}
+MV_A, MV_B = (0.45, 0.3, 0.19), (0.33, 0.21, 0.13)
 
-FAMILY_FUN = {"atriles": familia_atriles}
+
+def turned_leg(p, x, z, y0, y1, key="wood_dark", block=0.08, r=0.034):
+    """Pata torneada: taco de pie, fuste octogonal que se afina, collar y taco cuadrado arriba (donde se encastran los faldones)."""
+    top_block = 0.11
+    p.box(UV3(x, y0 + 0.03, z), (block + 0.02, 0.06, block + 0.02), key, bevel=0)
+    p.cyl(UV3(x, y0 + 0.06, z), UV3(x, y1 - top_block, z), r * 0.8, key, r, seg=6)
+    p.box(UV3(x, y1 - top_block / 2, z), (block, top_block, block), key, bevel=0.005)
+
+
+def table_model(W, D, H=0.82, who="", name=None, movable=False):
+    name = name or f"SM_Mesa_{int(round(W * 100))}x{int(round(D * 100))}"
+    m = Model(name, "mesas")
+    m.label, m.zone, m.size = f"Mesa de tablones {W:.1f} x {D:.1f}", who, (W, D)
+    rnd = random.Random(hash(name) & 0xffff)
+    th = 0.06                                   # tablones (antes la cubierta medía 0,08: la diferencia la toman los listones)
+    n = max(3, int(round(D / 0.2)))
+    gap = 0.006
+    pw = (D - gap * (n - 1)) / n
+    for i in range(n):
+        z = -D / 2 + pw / 2 + i * (pw + gap)
+        p = m.piece(f"P_Tablon_{i + 1}", tint=rnd.uniform(0.93, 1.07))
+        p.box(UV3(rnd.uniform(-0.004, 0.004), H - th / 2, z), (W, th, pw), "wood_light", bevel=0.007)
+    lx, lz = W / 2 - 0.1, D / 2 - 0.1
+    for i, (sx, sz) in enumerate(((-1, -1), (1, -1), (-1, 1), (1, 1))):
+        p = m.piece(f"P_Pata_{i + 1}")
+        turned_leg(p, sx * lx, sz * lz, 0.0, H - th)
+    ay = H - th - 0.055                         # faldones de 0,1 entre las patas (como el faldón de hoy, 0,1 de alto)
+    p = m.piece("P_Faldon_Atras"); p.box(UV3(0, ay, lz), (2 * lx - 0.08, 0.1, 0.03), "wood", bevel=0.004)
+    for sx, side in ((-1, "L"), (1, "R")):
+        p = m.piece(f"P_Faldon{side}"); p.box(UV3(sx * lx, ay, 0), (0.03, 0.1, 2 * lz - 0.08), "wood", bevel=0.004)
+    # frente con cajón (lado -z): faldón partido en dos y el cajón en el medio
+    dw = min(0.5, W * 0.3)
+    p = m.piece("P_Faldon_Frente")
+    side_w = (2 * lx - 0.08 - dw) / 2
+    for sx in (-1, 1):
+        p.box(UV3(sx * (dw / 2 + side_w / 2), ay, -lz), (side_w, 0.1, 0.03), "wood", bevel=0.004)
+    p.box(UV3(0, ay + 0.045, -lz), (dw, 0.01, 0.03), "wood", bevel=0)         # travesaño sobre el cajón
+    p = m.piece("P_Cajon")
+    p.box(UV3(0, ay - 0.006, -lz - 0.004), (dw - 0.01, 0.075, 0.03), "wood_dark", bevel=0.005)
+    p.box(UV3(0, ay - 0.006, -lz + 0.12), (dw - 0.04, 0.06, 0.22), "wood", bevel=0)   # caja interior (se ve al caer)
+    p.cyl(UV3(0, ay - 0.006, -lz - 0.019), UV3(0, ay - 0.006, -lz - 0.04), 0.016, "brass", 0.02, seg=6)
+    fracture_slab(m, "F_Cubierta", UV3(0, H - th / 2, 0), (UV3(1, 0, 0), UV3(0, 1, 0), UV3(0, 0, 1)), (W, th, D),
+                  max(2, min(4, int(W / 0.55))), "wood_light", rnd)
+    if movable:
+        m.col("COL_Mesa", UV3(0, 0.4, 0), (W, 0.8, D))
+    else:
+        m.col("COL_Mesa", UV3(0, H / 2, 0), (W, H, D))
+    m.slot("SLOT_Cubierta", UV3(0, H, 0), UV3(0, 1, 0), UV3(0, 0, 1))
+    m.notes.append(f"cubierta arriba a {H:.3f} m (igual que hoy); cajón del lado -z; usada por: {who}")
+    return m
+
+
+def table_before(W, D, H, name, movable=False):
+    b = Before(name)
+    if movable:
+        b.box(UV3(0, 0.76, 0), (1.2, 0.07, 0.7), MV_A)
+        for i in range(4):
+            b.box(UV3(-0.54 if i & 1 == 0 else 0.54, 0.36, -0.29 if i < 2 else 0.29), (0.07, 0.72, 0.07), MV_B)
+        return b
+    b.box(UV3(0, H - 0.04, 0), (W, 0.08, D), TB_COLORS["WoodFloor"])
+    b.box(UV3(0, H - 0.13, 0), (W - 0.16, 0.1, D - 0.16), TB_COLORS["WoodDark"])
+    for i in range(4):
+        x = -W / 2 + 0.1 if i & 1 == 0 else W / 2 - 0.1
+        z = -D / 2 + 0.1 if i < 2 else D / 2 - 0.1
+        b.box(UV3(x, (H - 0.08) / 2, z), (0.08, H - 0.08, 0.08), TB_COLORS["WoodDark"])
+        b.box(UV3(x, 0.04, z), (0.11, 0.08, 0.11), TB_COLORS["WoodFloorB"])
+    return b
+
+
+def chair_model():
+    m = Model("SM_Silla", "mesas")
+    m.label, m.zone = "Silla de travesaños", "TowerBuilder.Chair (torre, cabaña) y MovablesSetup.Chair"
+    seat = 0.45
+    for sx, side in ((-1, "L"), (1, "R")):
+        p = m.piece(f"P_PataDelantera{side}")
+        p.box(UV3(sx * 0.18, (seat - 0.03) / 2, 0.18), (0.045, seat - 0.03, 0.045), "wood", bevel=0.005, taper=(0.85, 0.85))
+        p = m.piece(f"P_Poste{side}")               # pata trasera que sigue como poste del respaldo, apenas inclinada
+        p.beam(UV3(sx * 0.18, 0, -0.17), UV3(sx * 0.19, 1.12, -0.23), 0.045, "wood", face=UV3(0, 0, 1), bevel=0.005)
+        p.cyl(UV3(sx * 0.19, 1.12, -0.23), UV3(sx * 0.19, 1.16, -0.235), 0.026, "wood", 0.008, seg=6)
+        p = m.piece(f"P_Larguero{side}")            # travesaño bajo lateral
+        p.box(UV3(sx * 0.18, 0.16, 0), (0.025, 0.03, 0.34), "wood_dark", bevel=0)
+    p = m.piece("P_Asiento")
+    for i, z in enumerate((-0.11, 0.0, 0.11)):
+        p.box(UV3(0, seat - 0.005, z + 0.015), (0.45, 0.04, 0.105), "wood_light", bevel=0.005)
+    p.box(UV3(0, seat - 0.04, 0.2), (0.38, 0.05, 0.025), "wood_dark", bevel=0)
+    p = m.piece("P_Almohadon", tint=1.0)            # el asiento rojo de hoy, ahora almohadón de tela teja
+    p.box(UV3(0, seat + 0.035, 0.03), (0.39, 0.045, 0.36), "cloth_teja", bevel=0.018)
+    for i, y in enumerate((0.66, 0.8, 0.94)):
+        p = m.piece(f"P_Travesano_{i + 1}")
+        z = -0.17 - 0.06 * (y / 1.12)
+        p.box(UV3(0, y, z - 0.01), (0.36, 0.055, 0.022), "wood_light" if i != 1 else "wood", bevel=0.005)
+    m.col("COL_Silla", UV3(0, 0.5, 0), (0.45, 1.0, 0.45))
+    m.notes.append("asiento arriba a 0,48 m (almohadón 0,51); respaldo hacia -z como hoy; MovablesSetup.Chair usa collider 0,45 x 1,1 x 0,45 (c 0,55)")
+    return m
+
+
+def chair_before():
+    b = Before("Antes_Silla")
+    b.box(UV3(0, 0.45, 0), (0.45, 0.06, 0.45), (0.65, 0.2, 0.18))
+    b.box(UV3(0, 0.8, -0.2), (0.45, 0.65, 0.06), TB_COLORS["WoodDark"])
+    for i in range(4):
+        b.box(UV3(-0.18 if i & 1 == 0 else 0.18, 0.21, -0.18 if i < 2 else 0.18), (0.05, 0.42, 0.05), TB_COLORS["WoodDark"])
+    return b
+
+
+def stool_model():
+    m = Model("SM_Taburete", "mesas")
+    m.label, m.zone = "Taburete de tres patas", "MovablesSetup.Stool (zonas de práctica)"
+    top = 0.445
+    p = m.piece("P_Asiento")
+    p.cyl(UV3(0, top - 0.05, 0), UV3(0, top, 0), 0.185, "wood_light", 0.18, seg=10)
+    p.cyl(UV3(0, top - 0.07, 0), UV3(0, top - 0.05, 0), 0.09, "wood_dark", 0.11, seg=6)     # taco central
+    legs = []
+    for i in range(3):
+        a = math.radians(90 + 120 * i)
+        t_ = UV3(math.cos(a) * 0.1, top - 0.06, math.sin(a) * 0.1)
+        b_ = UV3(math.cos(a) * 0.165, 0.0, math.sin(a) * 0.165)
+        legs.append((t_, b_))
+        p = m.piece(f"P_Pata_{i + 1}")
+        p.beam(b_, t_, 0.04, "wood", face=UV3(math.cos(a), 0, math.sin(a)), bevel=0.005, taper=(0.8, 0.8))
+        p.box(b_ + UV3(0, 0.02, 0), (0.05, 0.04, 0.05), "brass", bevel=0)
+    p = m.piece("P_Aro")                                 # travesaños entre patas a 0,18 m
+    for i in range(3):
+        a0, a1 = legs[i], legs[(i + 1) % 3]
+        k = (0.18 - 0.0) / (top - 0.06)
+        pa, pb = lerp(a0[1], a0[0], k), lerp(a1[1], a1[0], k)
+        p.beam(pa, pb, 0.022, "wood_dark", face=UV3(0, 1, 0), bevel=0)
+    m.col("COL_Taburete", UV3(0, 0.225, 0), (0.38, 0.45, 0.38))
+    m.notes.append("asiento redondo arriba a 0,445 m (hoy cuadrado de 0,38 a la misma altura); tres patas abiertas dentro del collider")
+    return m
+
+
+def stool_before():
+    b = Before("Antes_Taburete")
+    b.box(UV3(0, 0.42, 0), (0.38, 0.05, 0.38), MV_A)
+    for i in range(4):
+        b.box(UV3(-0.14 if i & 1 == 0 else 0.14, 0.2, -0.14 if i < 2 else 0.14), (0.05, 0.4, 0.05), MV_B)
+    return b
+
+
+def bench_model():
+    m = Model("SM_Banco", "mesas")
+    m.label, m.zone = "Banco de caballetes", "MovablesSetup.Bench (zonas de práctica)"
+    top = 0.46
+    for i, z in enumerate((-0.091, 0.091)):
+        p = m.piece(f"P_Tablon_{i + 1}")
+        p.box(UV3(0, top - 0.03, z), (1.4, 0.06, 0.175), "wood_light", bevel=0.007)
+        for sx in (-0.6, 0.6):
+            p.box(UV3(sx, top + 0.0005, z), (0.014, 0.003, 0.014), "brass", bevel=0)
+    prof = [(-0.15, 0.0), (-0.15, 0.02), (-0.1, 0.03), (-0.1, 0.1), (-0.05, 0.16), (0.05, 0.16), (0.1, 0.1), (0.1, 0.03),
+            (0.15, 0.02), (0.15, 0.0), (0.12, 0.0), (0.12, 0.36), (0.14, 0.37), (0.14, 0.4), (-0.14, 0.4), (-0.14, 0.37),
+            (-0.12, 0.36), (-0.12, 0.0)]
+    # pie de caballete con arco recortado: perfil en (z, y), espesor 0,06 en x
+    arch = [(-0.15, 0.0), (-0.15, 0.4), (0.15, 0.4), (0.15, 0.0), (0.08, 0.0), (0.06, 0.1), (0.0, 0.14), (-0.06, 0.1), (-0.08, 0.0)]
+    for sx, side in ((-0.6, "L"), (0.6, "R")):
+        p = m.piece(f"P_Pie{side}")
+        p.prism(UV3(sx, 0, 0), UV3(0, 0, 1), UV3(0, 1, 0), UV3(1, 0, 0), arch, 0.06, "wood", bevel=0.005)
+    p = m.piece("P_Travesano")
+    p.box(UV3(0, 0.24, 0), (1.32, 0.06, 0.04), "wood_dark", bevel=0.005)
+    for sx in (-0.67, 0.67):                         # cuñas que atraviesan los pies
+        p.box(UV3(sx, 0.24, 0), (0.02, 0.09, 0.05), "wood_light", bevel=0)
+    m.col("COL_Banco", UV3(0, 0.23, 0), (1.4, 0.46, 0.36))
+    m.notes.append("asiento arriba a 0,46 m (igual que hoy); pies a x ±0,6 como hoy")
+    return m
+
+
+def bench_before():
+    b = Before("Antes_Banco")
+    b.box(UV3(0, 0.43, 0), (1.4, 0.06, 0.36), MV_A)
+    for sx in (-0.6, 0.6):
+        b.box(UV3(sx, 0.2, 0), (0.07, 0.4, 0.3), MV_B)
+    return b
+
+
+def drafting_axes():
+    a = math.radians(20)
+    return (UV3(1, 0, 0), UV3(0, math.cos(a), -math.sin(a)), UV3(0, math.sin(a), math.cos(a)))
+
+
+def drafting_model():
+    m = Model("SM_MesaDibujo", "mesas")
+    m.label, m.zone = "Mesa de dibujo", "CanvasDesigns.DraftingTable (zonas de práctica)"
+    ax, ay, az = drafting_axes()
+    for i, (sx, sz) in enumerate(((-0.55, -0.3), (0.55, -0.3), (-0.55, 0.3), (0.55, 0.3))):
+        p = m.piece(f"P_Pata_{i + 1}")
+        p.box(UV3(sx, 0.45, sz), (0.07, 0.9, 0.07), "wood_dark", bevel=0.006, taper=(0.85, 0.85))
+        p.box(UV3(sx, 0.03, sz), (0.085, 0.06, 0.085), "brass", bevel=0)
+    p = m.piece("P_Bastidor")                       # marco en H abajo y travesaños arriba (sostienen el tablero)
+    for sx in (-0.55, 0.55):
+        p.box(UV3(sx, 0.16, 0), (0.035, 0.05, 0.53), "wood", bevel=0)
+        p.box(UV3(sx, 0.86, 0), (0.04, 0.06, 0.53), "wood", bevel=0)
+    p.box(UV3(0, 0.16, 0), (1.03, 0.05, 0.035), "wood", bevel=0)
+    c = UV3(0, 0.95, 0)
+    p = m.piece("P_Tablero")
+    p.box(c, (1.3, 0.05, 0.85), "wood_light", (ax, ay, az), bevel=0.007)
+    for sx in (-0.62, 0.62):                        # listones de las puntas (tablero de dibujante)
+        p.box(c + ax * sx + ay * 0.004, (0.06, 0.05, 0.85), "wood", (ax, ay, az), bevel=0.005)
+    p = m.piece("P_Reborde")                        # reborde para el lápiz con canaleta, del lado de quien dibuja (-z)
+    p.box(c + ay * 0.05 - az * 0.4, (1.3, 0.05, 0.04), "wood_dark", (ax, ay, az), bevel=0.005)
+    p.box(c + ay * 0.03 - az * 0.445, (1.3, 0.025, 0.05), "wood_dark", (ax, ay, az), bevel=0)
+    p = m.piece("P_Escuadra", tint=1.0)              # escuadra de latón sujeta al borde izquierdo
+    p.prism(c + ay * 0.028 + ax * -0.5 + az * 0.25, ax, az, ay, [(0, 0), (0.22, 0), (0, 0.3)], 0.006, "brass")
+    fracture_slab(m, "F_Tablero", c, (ax, ay, az), (1.3, 0.05, 0.85), 3, "wood_light", random.Random(31))
+    m.col("COL_Mesa", UV3(0, 0.5, 0), (1.3, 1.0, 0.8))
+    m.slot("SLOT_Lienzo", UV3(0, 0.985, 0) + ay * 0.032, ay, az)
+    m.notes.append("tablero inclinado 20° hacia -z (quien dibuja), centro a 0,95 m; el lienzo 1,1 x 0,7 queda donde hoy (SLOT_Lienzo)")
+    return m
+
+
+def drafting_before():
+    b = Before("Antes_MesaDibujo")
+    ax, ay, az = drafting_axes()
+    for sx in (-0.55, 0.55):
+        for sz in (-0.3, 0.3):
+            b.box(UV3(sx, 0.45, sz), (0.07, 0.9, 0.07), EASEL_COLORS["DarkWood"])
+    c = UV3(0, 0.95, 0)
+    b.box(c, (1.3, 0.05, 0.85), EASEL_COLORS["Wood"], (ax, ay, az))
+    b.box(c + ay * 0.05 - az * 0.4, (1.3, 0.05, 0.04), EASEL_COLORS["DarkWood"], (ax, ay, az))
+    return b
+
+
+def familia_mesas():
+    models = []
+    def add(m):
+        m = build(m)
+        m.verif = verify(m, export(m))
+        set_aside(m)
+        models.append(m)
+        return m
+    tables = [add(table_model(W, D, 0.82, who)) for W, D, who in TABLE_SIZES]
+    mov = add(table_model(1.2, 0.7, 0.795, "MovablesSetup.Table (mesa móvil)", "SM_Mesa_Movil_120x70", movable=True))
+    chair, stool, bench, draft = add(chair_model()), add(stool_model()), add(bench_model()), add(drafting_model())
+    report(models, "mesas")
+    if not DO_RENDER:
+        return
+    render_setup()
+    for m in models:
+        to_render_materials(m.body + m.inks + m.fobjs + getattr(m, "sub_objs", []))
+    for m in models:
+        place(m.root, 80, 0, 0)
+    olds = [table_before(1.6, 0.7, 0.82, "Antes_Mesa").done(), chair_before().done(), stool_before().done(),
+            bench_before().done(), drafting_before().done()]
+    for r, objs in olds:
+        to_render_materials(objs)
+        r.location = (0, 80, 0)
+    t160 = tables[0]
+    # antes (atrás) y ahora (adelante): mesa + silla, taburete, banco y mesa de dibujo
+    lay = [(olds[0], t160, 1.6, 0), (olds[1], chair, 0.2, 180), (olds[2], stool, -0.75, 0), (olds[3], bench, -2.2, 90),
+           (olds[4], draft, 3.3, 180)]
+    vis = []
+    for (r, objs), new, x, yaw in lay:
+        place(r, x, -1.4, yaw); place(new.root, x, 0.4, yaw)
+        vis += objs + visible_of(new)
+    labs = [label("antes", UV3(4.6, 0.02, -1.4)), label("ahora", UV3(4.6, 0.02, 0.4))]
+    shot("mesas_antes_despues", UV3(-1.0, 3.0, 5.6), UV3(0.6, 0.3, -0.5), 28, vis + labs)
+    for t in labs:
+        t.hide_render = True
+    # de cerca: mesa con silla, a la altura de los ojos
+    shot("mesas_detalle", UV3(0.2, 1.5, 2.6), UV3(1.2, 0.6, 0.4), 34, visible_of(t160) + visible_of(chair) + visible_of(stool))
+    # todas las mesas del mapa, en fila
+    for m in models:
+        place(m.root, 80, 0, 0)
+    for r, _ in olds:
+        r.location = (0, 80, 0)
+    allv = []
+    todas = tables + [mov]
+    for fila, grupo in enumerate((todas[:5], todas[5:])):
+        ancho = sum(m.size[0] for m in grupo) + 0.35 * (len(grupo) - 1)
+        x = ancho / 2
+        for m in grupo:
+            place(m.root, x - m.size[0] / 2, 1.1 - fila * 2.2, 0)
+            x -= m.size[0] + 0.35
+            allv += visible_of(m)
+    shot("mesas_todas", UV3(0, 7.5, 9.5), UV3(0, 0.2, -0.3), 32, allv)
+    for m in models:
+        place(m.root, 80, 0, 0)
+    # mesa de dibujo de cerca
+    place(draft.root, 0, 0, 180)
+    shot("mesas_detalle_dibujo", UV3(0.7, 1.95, 1.9), UV3(0, 0.85, 0), 34, visible_of(draft))
+    place(draft.root, 80, 0, 0)
+    # piezas: armado a la izquierda y separado a la derecha (Separar), con la cubierta partida (Partir)
+    def pieces_shot(m, fname, frag_piece, cam, tgt, k=0.5, use_frags=True):
+        place(m.root, 0, 0, 0)
+        bpy.context.view_layer.update()
+        ex = exploded(m, k, use_frags=use_frags, frag_piece=frag_piece)
+        ex = [o for o in ex if not (use_frags and o.name.startswith(frag_piece))]
+        to_render_materials(ex)
+        for o in ex:
+            if o.parent is None:
+                o.location.x -= 1.0 + m.span
+        m.root.location.x += 1.0
+        shot(fname, cam, tgt, 32, visible_of(m) + ex)
+        for o in ex:
+            bpy.data.objects.remove(o, do_unlink=True)
+        place(m.root, 80, 0, 0)
+    t160.span, chair.span = 0.9, 0.2
+    pieces_shot(t160, "mesas_piezas", "P_Tablon", UV3(0.45, 2.7, 5.4), UV3(0.45, 0.45, 0))
+    pieces_shot(chair, "mesas_piezas_silla", "", UV3(0.1, 1.7, 3.8), UV3(0.1, 0.55, 0), 0.6, use_frags=False)
+
+
+FAMILY_FUN = {"atriles": familia_atriles, "mesas": familia_mesas}
 
 random.seed(5)
 for fam in FAMILIAS:
