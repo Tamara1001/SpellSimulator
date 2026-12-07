@@ -127,6 +127,12 @@ Juega los ejercicios de los carteles como lo haría una persona. Catálogo (data
 - **Ojo:** la cámara del PC (`CameraPC`) no es hija del cuerpo del jugador; al teletransportar hay que moverla también (la cabeza decide hacia
   dónde sale un papel `AwayFromViewer`). El harness despausa solo si un error activa «Error Pause».
 
+## Banco de reconocimiento (`HarnessRecognitionBench`)
+Mide cuántos sellos sintéticos (temblor, giro, todos los signos, glifos juntos, sigilo grande) y fixtures reales se leen
+bien, sin entrar en Play. Menú `SpellSimulator/Harness/Run Recognition Bench`; leer `Logs/harness-recognition.txt` cuando
+la primera línea deje de decir `RUNNING`. Compara las configuraciones de `RecognitionOptions` (aciertos por familia, ms y
+KB por lectura, casos que gana y pierde cada una). Línea base (2026-12-07): 244/399 completos, 259 con el sigilo bien.
+
 ## Comparar visuales de PC
 
 En Play, usar `SpellSimulator > Visuales PC > Base (Git)` o `Propuesta PC`. Pausar en la Game View ayuda a mantener la misma cámara, iluminación y partículas al capturar. La base usa la copia del perfil original de Git y su paso de oclusión. La propuesta usa el Volume que está asignado en Pradera y aplica oclusión a resolución completa después de los opacos con cuatro muestras y alcance de 30 m. Cuando la cámara se sumerge, el tinte se aplica por profundidad a la geometría debajo de la línea del agua. En la propuesta, el bloom adapta su umbral a la luz de la imagen. Al salir de Play se restaura la configuración del renderer.

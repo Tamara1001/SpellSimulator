@@ -15,10 +15,14 @@ tags: [doc, referencia]
 |---|---|---|
 | `src/lib/parser/rings/` | `Parsing/RingDetector` | Simplificado: ajuste Kasa + cobertura angular (96 bins), sin topología |
 | `src/lib/parser/layerMapper.ts`, `coordinateNormalizer.ts` | `Parsing/RingLayers`, `SymbolCandidate` | Fiel (umbrales y métricas iguales) |
-| `src/lib/parser/grouping/` | `Parsing/StrokeGrouper` | Simplificado (KI-020): radial + union-find, sin búsqueda de particiones |
+| `src/lib/parser/grouping/{affinity,candidates}.ts` | `Parsing/StrokeGrouper` | Simplificado (KI-020): radial + union-find. Es el camino activo |
+| `src/lib/parser/grouping/{components,hypotheses,groupValue,partition,decomposition}.ts` | `Parsing/PartitionGrouper` | Portado, **apagado** (`RecognitionOptions.Partition`), pendiente de medir |
+| `src/lib/parser/recognition/decompositionScorer.ts` | `Recognition/DecompositionScorer` | Portado (lo usa solo la particion) |
 | `src/lib/parser/ml/rendering.ts` | `Recognition/TensorRasterizer` | Fiel |
 | `src/lib/parser/ml/predictions.ts` (softmax, TTA) | `Recognition/ClassificationMath`, `SentisGlyphClassifier` | Fiel en clase; pose no usada (KI-025) |
-| template matcher (`$P`, chamfer) | — | No portado: sólo ML |
+| `src/lib/parser/classifier/shape-matcher/` (`$P`, chamfer) | `Recognition/ShapeMatcher` | Portado, pendiente de medir |
+| `src/lib/parser/recognition/{examples,entries,features,thresholds,scoring,recognizeCandidates}.ts`, `signRotation.ts` | `Recognition/TemplateRecognizer` | Portado, pendiente de medir |
+| `src/lib/parser/ml/acceptance.ts` | `Recognition/SecondOpinion` | Portado, **apagado** (`RecognitionOptions.SecondOpinion`): hoy decide solo el modelo |
 | `src/lib/parser/classifier/assembly.ts`, `metrics.ts` | `Compiler/GlyphAstBuilder` | Fiel en lo esencial |
 | `src/lib/compiler/spellBuilder.ts` | `Compiler/SpellCompiler` | **Fiel** |
 | `src/lib/compiler/semanticRules.ts` | `Compiler/SemanticRules` | **Fiel** |
@@ -37,7 +41,7 @@ tags: [doc, referencia]
 | Diccionario: ajustes en `column` y `weave` | Sí | ✅ Vía sync |
 | **Capa Plan** (`compiler/plan/`, `reading/`): reglas canon R‑01…R‑23 (columnas que se inclinan, pulls que forman vórtices, regiones, weave con corrientes) | Sí, es la "física" de cada signo; ideal para el sandbox 3D | ⬜ F4 |
 | `docs/animation-spec.md`, `animation-redesign.md`, `ground-truth.md` | Sí: especificación de qué hace cada hechizo en espacio y tiempo | 📖 Leer antes de F4 |
-| Agrupado por **búsqueda de particiones** (`grouping/partition.ts`, `hypotheses.ts`) | Probablemente (KI-020) | ⬜ Si el agrupado simple falla |
+| Agrupado por **búsqueda de particiones** (`grouping/partition.ts`, `hypotheses.ts`) | Probablemente (KI-020) | 🟡 Portado, apagado hasta medirlo |
 | Cast con sonido generado por física (`cast/sound/`) | Ideas para audio diegético | ⬜ Opcional |
 | Entrenamiento: `vector_augment.py`, `run_glyph_eval.py` | Sólo si reentrenamos | — |
 | Tutorial del primer hechizo, librería, presets | Ideas de UX (grimorio) | ⬜ F6 |

@@ -123,8 +123,10 @@ tierra roca 6, muro 7, lanzar 4, levitar 0, romper muro 0; lago columna 0, dispe
 lectura guiada por reconocimiento barata (`SealReader`: hipótesis "capa media fusionada al sigilo" en el mismo batch y
 modo radial si nada fue válido). Cubre sigilos grandes con partes sueltas (fuego, agua, tierra, luz, viento: test
 end-to-end). Si nada es válido, prueba también **el sigilo sin sus partes sueltas** (`SealParser.PeelLooseFromSigil`):
-lo que no toca el núcleo pasa a ser signo (fixture `fire_columnas_mal`). Falta la búsqueda de particiones completa de
-la referencia (`partition.ts`).
+lo que no toca el núcleo pasa a ser signo (fixture `fire_columnas_mal`). La búsqueda de particiones de la referencia ya
+está portada (`Parsing/PartitionGrouper`) pero **apagada** (`RecognitionOptions.Partition`) hasta medirla con
+`SpellSimulator/Harness/Run Recognition Bench`. Ojo: como en la referencia, descarta grupos de más de 0,58 diámetros de
+anillo, así que en modo reemplazo se perderían sigilos muy grandes.
 
 ### KI-042
 🟠 `abierto` — **Columna dibujada con la barra curva o separada del palito se lee como `region`** (fixture

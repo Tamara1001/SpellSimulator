@@ -37,6 +37,9 @@ namespace SpellSimulator.EditorTools
             ("base", new RecognitionOptions { SecondOpinion = SecondOpinionMode.Off }),
             ("rescate", new RecognitionOptions { SecondOpinion = SecondOpinionMode.Rescue }),
             ("referencia", new RecognitionOptions { SecondOpinion = SecondOpinionMode.Reference }),
+            ("particion-respaldo", new RecognitionOptions { Partition = PartitionMode.Fallback }),
+            ("particion-total", new RecognitionOptions { Partition = PartitionMode.Replace }),
+            ("rescate+respaldo", new RecognitionOptions { SecondOpinion = SecondOpinionMode.Rescue, Partition = PartitionMode.Fallback }),
         };
 
         private sealed class Case

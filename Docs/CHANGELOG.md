@@ -5,6 +5,13 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-07 — Reconocimiento (PC2): segunda opinión por plantillas y agrupado por particiones, apagados
+
+- Portados de la referencia el comparador `$P` + chamfer, el reconocedor por plantillas, las reglas de mezcla con el modelo (`Recognition/ShapeMatcher`, `TemplateRecognizer`, `SecondOpinion`) y la búsqueda de particiones (`Parsing/PartitionGrouper`, `Recognition/DecompositionScorer`), con tests EditMode.
+- **Los dos quedan apagados** en `RecognitionOptions.Default`: el juego lee igual que antes. Falta medirlos contra la línea base.
+- Línea base del banco nuevo (`HarnessRecognitionBench`): 244/399 sellos completos, 259 con el sigilo bien; 87 ms por lectura (74 de inferencia) y ~308 KB.
+- `06-float.json` de la referencia (manifestación `levitation` → `float`) **no se aplicó**: en Unity `float` no es una familia de manifestación, así que `PlanResolver` lo trataría como potencia y `SpellCompiler` dejaría de bajarle la gravedad.
+
 ## 2026-12-07 — Modelos (PC2): muebles de madera, cajas, barriles y tiendas (#5-#8)
 
 - Nuevo [`Tools/Blender/WHA/muebles.py`](../Tools/Blender/WHA/muebles.py) con 38 FBX en `Art/Models/WHA/Muebles/`. Tamara aprobó las cinco familias con renders antes/después (los «antes» son réplicas del código constructor actual):

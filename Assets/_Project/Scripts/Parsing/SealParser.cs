@@ -143,6 +143,29 @@ namespace SpellSimulator.Parsing
             return best;
         }
 
+        /// <summary>
+        /// Parseo con busqueda de particiones (PartitionGrouper). <paramref name="wholeness"/> dice cuanto se lee como un
+        /// glifo entero un grupo de trazos. El sigilo es el grupo mas centrado, como en el agrupado por afinidad.
+        /// </summary>
+        public static ParsedSeal ParsePartition(DrawingSession cleaned, RingInfo ring, System.Func<DrawingSession, float> wholeness)
+        {
+            var seal = new ParsedSeal { Ring = ring };
+            float best = StrokeGrouper.SigilRadiusMax;
+            foreach (var group in PartitionGrouper.Group(cleaned, ring, wholeness))
+            {
+                var candidate = SymbolCandidate.Build(group, ring.Center, ring.Radius);
+                if (candidate.RadiusNorm > best)
+                {
+                    seal.SignCandidates.Add(candidate);
+                    continue;
+                }
+                best = candidate.RadiusNorm;
+                if (seal.SigilCandidate != null) seal.SignCandidates.Add(seal.SigilCandidate);
+                seal.SigilCandidate = candidate;
+            }
+            return seal;
+        }
+
         public static ParsedSeal Parse(DrawingSession cleaned, GroupingMode mode = GroupingMode.Affinity)
         {
             var seal = new ParsedSeal { Ring = RingDetector.Detect(cleaned) };

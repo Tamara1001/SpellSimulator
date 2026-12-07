@@ -7,12 +7,23 @@ using SpellSimulator.Recognition;
 
 namespace SpellSimulator.Casting
 {
+    /// <summary>Cuando se usa la busqueda de particiones de la referencia (PartitionGrouper).</summary>
+    public enum PartitionMode
+    {
+        Off,
+        /// <summary>Solo si ninguna de las agrupaciones simples dio un hechizo valido.</summary>
+        Fallback,
+        /// <summary>Reemplaza a las agrupaciones simples en anillos completos, como la referencia.</summary>
+        Replace
+    }
+
     /// <summary>Mejoras de reconocimiento activables. Los valores por defecto salen de medir con HarnessRecognitionBench.</summary>
     public struct RecognitionOptions
     {
         public SecondOpinionMode SecondOpinion;
+        public PartitionMode Partition;
 
-        public static RecognitionOptions Default => new RecognitionOptions { SecondOpinion = SecondOpinionMode.Off };
+        public static RecognitionOptions Default => new RecognitionOptions { SecondOpinion = SecondOpinionMode.Off, Partition = PartitionMode.Off };
     }
 
     /// <summary>Una lectura completa de un sello: AST, hechizo compilado y predicciones de sus candidatos.</summary>
@@ -31,7 +42,7 @@ namespace SpellSimulator.Casting
     }
 
     /// <summary>
-    /// Lectura guiada por reconocimiento (aproximacion barata a la busqueda de particiones de la referencia):
+    /// Lectura guiada por reconocimiento (agrupaciones simples; la busqueda de particiones completa es opcional):
     /// prueba varias agrupaciones del mismo dibujo y se queda con la que el modelo entiende mejor.
     /// 1) afinidad, 2) afinidad con la capa media fusionada al sigilo (en el mismo batch), 3) si nada fue valido, el sigilo
     /// sin sus partes sueltas (que pasan a ser signos), 4) radial.
@@ -43,6 +54,28 @@ namespace SpellSimulator.Casting
         {
             RecognitionOptions settings = options ?? RecognitionOptions.Default;
             ParsedSeal affinity = SealParser.Parse(cleaned, GroupingMode.Affinity);
+            bool partition = settings.Partition != PartitionMode.Off && affinity.Ring.Found && affinity.Ring.Complete;
+            if (partition && settings.Partition == PartitionMode.Replace)
+                return ReadPartition(cleaned, affinity.Ring, classifier, dictionary, time, settings);
+
+            SealReading best = ReadSimple(cleaned, affinity, classifier, dictionary, time, settings);
+            if (best.Spell.valid || !partition) return best;
+
+            SealReading searched = ReadPartition(cleaned, affinity.Ring, classifier, dictionary, time, settings);
+            return searched.IsBetterThan(best) ? searched : best;
+        }
+
+        private static SealReading ReadPartition(DrawingSession cleaned, RingInfo ring, IGlyphClassifier classifier, GlyphDictionary dictionary,
+            float time, RecognitionOptions settings)
+        {
+            ParsedSeal seal = SealParser.ParsePartition(cleaned, ring,
+                strokes => DecompositionScorer.Wholeness(strokes, ring, dictionary));
+            return ReadPlain(seal, classifier, dictionary, time, settings);
+        }
+
+        private static SealReading ReadSimple(DrawingSession cleaned, ParsedSeal affinity, IGlyphClassifier classifier,
+            GlyphDictionary dictionary, float time, RecognitionOptions settings)
+        {
             SealReading best = ReadWithMergeHypothesis(affinity, classifier, dictionary, time, settings);
             if (best.Spell.valid || !best.Ast.Ring.Found) return best;
 
