@@ -60,7 +60,7 @@ namespace SpellSimulator.EditorTools.Map
             MapDetails.Papers(TowerOrigin(), lit, map);
             Vector3 stampSpot = Ground(ValleyShape.ArchiveCenter.x, ValleyShape.ArchiveCenter.y) + new Vector3(0f, -6f, 0f);   // plantillas de sellos: bajo el piso hasta que el puesto las clona
             MapDetails.Stamps(map, lit, stampSpot, TowerOrigin() + new Vector3(0.5f, 0.9f, 0.3f));
-            MapContraptions.Build(map, lit, MapRestocker.RuneDemoPosition, MapRestocker.RuneShopRotation);
+            MapContraptions.Build(map, lit, MapRestocker.RuneDemoPosition, MapRestocker.RuneDemoRotation);
             // Laboratorio v2 en su sitio de MapStructures (pradera sureste), de cara a la pista.
             if (MapStructures.TryGetSite("Laboratory", out Vector2 labSite, out Vector2 labFront)) MapLab.Build(map, lit, labSite, labFront);
             else Debug.LogWarning("[Mapa] falta el sitio «Laboratory» en MapStructures: no se genera el laboratorio.");
@@ -79,6 +79,7 @@ namespace SpellSimulator.EditorTools.Map
             MapGlowTiles.Attach(map);        // esas baldosas se iluminan al pisarlas (GlowTile, PORTALES)
             MapBeacons.FieldBanners(map, lit);   // estandartes de los campos que se encienden al leer su libro (paso 11, D27)
             MovablesSetup.Apply(map, lit);
+            MapTutorialStations.Build(map, lit);   // atriles de practica del Archivo y de las zonas (Docs/TUTORIALES_PLAN.md); despues de Movables: cajas livianas
             InteractionSetup.Apply();
             FlammableSetup.Apply();
             UISetup.Apply();

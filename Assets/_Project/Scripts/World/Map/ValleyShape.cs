@@ -88,15 +88,16 @@ namespace SpellSimulator.World.Map
             new[] { new Vector2(0f, 5f), Spawn, new Vector2(0f, -13f), new Vector2(4f, -19f), new Vector2(5.5f, -26f), new Vector2(4f, -32f), new Vector2(1f, -37f) },
             // Nexo -> orilla este del lago.
             new[] { Spawn, new Vector2(-12f, -10f), new Vector2(-21f, -14f) },
-            // Archivo -> cruce del oeste -> campo de agua (entra por el sur, lejos de la linea de tiro del entrenamiento).
-            new[] { new Vector2(-9f, -46f), new Vector2(-14f, -43f), new Vector2(-19f, -41f), new Vector2(-21.5f, -38.5f) },
-            // Arco fuego -> tierra, por el sur del Archivo.
+            // Archivo -> campo de agua: recto desde el arco oeste.
+            new[] { new Vector2(-9f, -46f), new Vector2(-21.5f, -38.5f) },
+            // Calle del bazar: fuego -> frente de los puestos del sur -> tierra.
             new[] { new Vector2(-12f, -55.5f), new Vector2(-5f, -58f), new Vector2(5f, -58f), new Vector2(12.5f, -56.5f) },
+            // Puerta sur del Archivo -> calle del bazar.
+            new[] { new Vector2(0f, -55.4f), new Vector2(0f, -58f) },
             // Archivo -> campo de tierra.
             new[] { new Vector2(9f, -46f), new Vector2(10.8f, -48.1f) },
-            // Archivo -> campo de viento, y enlace tierra -> viento.
+            // Archivo -> campo de viento.
             new[] { new Vector2(8.2f, -42.2f), new Vector2(18.7f, -37.4f) },
-            new[] { new Vector2(17.4f, -40.9f), new Vector2(18.7f, -37.4f) },
             // Torre -> norte: baja de la meseta y se abre hacia la cabaña del norte y el puesto de suministros.
             new[] { new Vector2(1f, 26f), new Vector2(1f, 35f), new Vector2(1f, 41.5f), new Vector2(-1.8f, 42.8f) },
             new[] { new Vector2(1f, 41.5f), new Vector2(4.5f, 44f) },

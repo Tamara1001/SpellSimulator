@@ -8,11 +8,11 @@ namespace SpellSimulator.Tests
     public class WorkshopLayoutTests
     {
         [Test]
-        public void Origin_IsBetween15And18MetersFromArchiveCenter()
+        public void Origin_IsBetween17And20MetersFromArchiveCenter()
         {
             float dist = Vector2.Distance(WorkshopLayout.Origin, ValleyShape.ArchiveCenter);
-            Assert.GreaterOrEqual(dist, 15f);
-            Assert.LessOrEqual(dist, 18f);
+            Assert.GreaterOrEqual(dist, 17f);
+            Assert.LessOrEqual(dist, 20f);
         }
 
         [Test]

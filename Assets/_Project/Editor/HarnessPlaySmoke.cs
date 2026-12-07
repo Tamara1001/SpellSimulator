@@ -1421,7 +1421,7 @@ namespace SpellSimulator.EditorTools
                 posts++;
                 words += postGo.GetComponentsInChildren<TMPro.TextMeshPro>().Length;
             }
-            Check(posts == 2 && words == 18, $"postes con flechas: {posts}/2 postes y {words}/18 palabras (dos caras por flecha; el Nexo ya no apunta al entrenamiento)");
+            Check(posts == 2 && words == 20, $"postes con flechas: {posts}/2 postes y {words}/20 palabras (dos caras por flecha; sin «Entrenamiento» en el Nexo, con «Tiendas» en el Archivo)");
             // Paso 11 (D27): faroles de atril y estandartes de campo encendidos segun lo leido.
             var beacons = Object.FindObjectsByType<SpellSimulator.Learning.ReadBeacon>(FindObjectsSortMode.None);
             int banners = 0, beaconsOk = 0;
@@ -1466,6 +1466,16 @@ namespace SpellSimulator.EditorTools
             bool runesNearShop = runeShop != null && looseMetal != null && Vector3.Distance(runeShop.transform.position, looseMetal.transform.position) < 8f;
             var stampShop = GameObject.Find("Puesto de sellos");
             int stampStocks = stampShop != null ? stampShop.GetComponentsInChildren<SpellSimulator.World.DisplayStock>(true).Length : 0;
+            // Bazar sur (Docs/MAPA_TIENDAS_PLAN.md): los cinco puestos y el taller quedan al sur del Archivo, a 15-21 m del centro.
+            string offSouth = "";
+            Vector2 archive = SpellSimulator.World.Map.ValleyShape.ArchiveCenter;
+            foreach (string n in new[] { "Tienda de plumas", "Almacen de lienzos", "Puesto de tintas", "Puesto de sellos", "Tienda de runas", "ToolTable" })
+            {
+                var shop = GameObject.Find(n);
+                Vector2 d = shop != null ? new Vector2(shop.transform.position.x, shop.transform.position.z) - archive : Vector2.zero;
+                if (shop == null || d.y > -8f || d.magnitude < 15f || d.magnitude > 21f) offSouth += n + " ";
+            }
+            Check(offSouth.Length == 0 && GameObject.Find("BazaarGate") != null, $"bazar sur: puestos y taller al sur del Archivo (fuera: {offSouth}) y portico «Tiendas»");
             Check(leftovers.Length == 0 && paperAtWorkshop && runeStocks == 3 && runesNearShop && stampStocks == 5,
                 $"zona de entrenamiento vieja quitada (sobras: {leftovers}), taller del bazar ({paperAtWorkshop}), tienda de runas ({runeStocks}/3, runas al lado {runesNearShop}) y sellos hasta XXL ({stampStocks}/5)");
 

@@ -5,6 +5,17 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-06 — Mapa: bazar al sur del Archivo y caminos claros (plan aprobado)
+
+- `Docs/MAPA_TIENDAS_PLAN.md` implementado tal cual: los cinco puestos y el taller pasan a un arco de r 18,6 m al sur del Archivo,
+  de oeste a este taller, plumas, lienzos, tintas, sellos y runas, cada uno mirando al centro (`MapRestocker`, `WorkshopLayout`).
+  Los sellos XL y XXL van en peanas delante del mostrador; las runas sueltas, delante de su tienda.
+- Caminos (`ValleyShape.Paths`): agua recto desde el arco oeste, el camino fuego→tierra pasa a ser la calle del bazar, tramo nuevo
+  puerta sur→calle con un pórtico «TIENDAS» (`MapRestocker.BazaarGate`), y se quita el enlace tierra→viento.
+- Carteles: flecha «Tiendas» en el poste del Archivo; el cartel de bienvenida dice «Tiendas: por el sur».
+- No se movieron las zonas de elementos ni el interior del Archivo. Smoke: chequeo nuevo «bazar sur» y postes con 20 palabras.
+- Capturas: `Docs/Capturas/mapa_tiendas_antes.png` y `mapa_tiendas_despues.png`.
+
 ## 2026-12-06 — Cierre de tanda: agua, créditos, rama de PC y traspaso
 
 - Agua con tubo continuo (`WaterJetTube`), gotas más grandes y `WaterPower` 2,6; créditos del menú con el equipo; integrada `codex/pc-simulacion-graficos`. EditMode 884/884.
