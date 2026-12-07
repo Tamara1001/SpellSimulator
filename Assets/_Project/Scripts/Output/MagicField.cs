@@ -20,6 +20,8 @@ namespace SpellSimulator.Output
         private const int MaxHits = 256;
         private static readonly Collider[] hits = new Collider[MaxHits];
         private static readonly Rigidbody[] bodies = new Rigidbody[MaxHits];
+        /// <summary>Caja que cubre los colliders de cada cuerpo de <see cref="bodies"/> que toco el ultimo Gather.</summary>
+        private static readonly Bounds[] bodyBounds = new Bounds[MaxHits];
 
         /// <summary>Acople base (1/s): que tan rapido un cuerpo de 1 kg alcanza la velocidad del flujo.</summary>
         public const float BaseCoupling = 2.5f;
@@ -450,8 +452,8 @@ namespace SpellSimulator.Output
                 var rb = hits[i].attachedRigidbody;
                 if (rb == null || rb.isKinematic) continue;
                 bool seen = false;
-                for (int j = 0; j < unique; j++) if (bodies[j] == rb) { seen = true; break; }
-                if (!seen) bodies[unique++] = rb;
+                for (int j = 0; j < unique; j++) if (bodies[j] == rb) { seen = true; bodyBounds[j].Encapsulate(hits[i].bounds); break; }
+                if (!seen) { bodyBounds[unique] = hits[i].bounds; bodies[unique++] = rb; }
             }
             return unique;
         }
@@ -521,7 +523,8 @@ namespace SpellSimulator.Output
             for (int i = 0; i < n; i++)
             {
                 var rb = bodies[i];
-                Vector3 offset = rb.worldCenterOfMass - frame.Origin;
+                // Punto del cuerpo mas cercano al eje (no su centro): un chorro que pega arriba de una caja alta la empuja igual.
+                Vector3 offset = Reactions.ElementPhysicsMath.ClosestOnBoundsToSegment(bodyBounds[i], frame.Origin, dir, length) - frame.Origin;
                 float along = Vector3.Dot(offset, dir);
                 if (along < 0f || along > length) continue;
                 float off = (offset - dir * along).magnitude;

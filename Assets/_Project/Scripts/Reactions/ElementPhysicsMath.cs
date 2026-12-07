@@ -125,6 +125,25 @@ namespace SpellSimulator.Reactions
             return Mathf.Max(far, 0.1f);
         }
 
+        // ------------------------------------------------------------------ chorro
+
+        /// <summary>
+        /// Punto de la caja <paramref name="box"/> mas cercano al segmento que sale de <paramref name="origin"/> por
+        /// <paramref name="dir"/> (normalizada) con largo <paramref name="length"/>. Si el segmento atraviesa la caja, devuelve un
+        /// punto del eje. Lo usa el chorro para decidir si toca un cuerpo por su borde y no solo por su centro de masa.
+        /// Tres pasadas alternadas (eje -> caja -> eje) alcanzan para cajas de props; sin allocations.
+        /// </summary>
+        public static Vector3 ClosestOnBoundsToSegment(Bounds box, Vector3 origin, Vector3 dir, float length)
+        {
+            Vector3 q = box.center;
+            for (int k = 0; k < 3; k++)
+            {
+                float t = Mathf.Clamp(Vector3.Dot(q - origin, dir), 0f, length);
+                q = box.ClosestPoint(origin + dir * t);
+            }
+            return q;
+        }
+
         // ------------------------------------------------------------------ combos
 
         public enum Combo { None, Steam, Mud, FannedFlames, Dust }

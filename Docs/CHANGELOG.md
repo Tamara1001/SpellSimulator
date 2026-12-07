@@ -5,6 +5,35 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-07 — Relevamiento de modelos y prioridades (PC2)
+
+- Nuevo [MODELOS_PRIORIDADES](MODELOS_PRIORIDADES.md): 15 grupos de modelos ordenados por impacto. Primeros: montañas, escalera de la torre, interior de la torre, kit de escritura y atriles/caballetes. Para cada uno, la vía (Blender → FBX o constructor + Build en PC1). Se corrigió en WHA_MODELOS que la linterna y las baldosas WHA ya están en el juego.
+
+## 2026-12-07 — WHA (PC2): Brushbuddy, tercera vuelta
+
+- Tamara: «la cola parece un tumor; siempre el mismo grosor, peludito y tierno, patitas más cerca de la cabeza, menos bizco». La cola ahora tiene el mismo radio que el cuerpo (6 cm); el pelo es más menudo, con grano por vértice (tubo de 72 × 24). Las 4 patitas pasan adelante (a 10 y 27 cm de la cabeza). Las pupilas son más grandes y miran paralelas al frente, con brillo arriba. 4408 + 3656 (casco) tris. Mismo rig y ruta.
+- Collider sugerido: radio 0,07 / alto 1,0 / centro 0,085 (**necesita código y Build en PC1**, ver [WHA_MODELOS §2](WHA_MODELOS.md#2-brushbuddy-ki-160)).
+
+## 2026-12-07 — WHA (PC2): Brushbuddy, segunda vuelta con referencias
+
+- Tamara vio la primera vuelta: «muchos pinchos, le falta largo, la cola rosa está mal». Con referencias del manga y la ilustración de Año Nuevo 2023 (enlaces en [WHA_MODELOS §2](WHA_MODELOS.md#2-brushbuddy-ki-160)): 1,03 m de largo, cuerpo parejo de 6 cm de radio, pelo suave ondulado en vez de púas, cola gruesa y esponjosa crema (sin magenta), ojos chicos, garritas marrones. Mismo rig y ruta. 3512 + 2760 (casco) tris.
+- Renders nuevos (`brushbuddy_antes_despues.png` con las tres versiones y `brushbuddy_curva.png`); `brushbuddy_comparar.py` acepta varias versiones viejas.
+- **Necesita código y Build en PC1**: collider de `BrushbuddySpawner` ≈ radio 0,065 / alto 1,0 / centro 0,085 (antes 0,036 / 0,34 / 0,04) y el resto de la lista de WHA_MODELOS §2. Sin probar en Unity.
+
+## 2026-12-07 — WHA (PC2): rework del Brushbuddy y props listos para colocar
+
+- Brushbuddy (KI-160) rehecho en `Tools/Blender/wha_props.py`: 62 cm de largo y 23 cm de alto (antes 41 × 7,5 cm), pelaje en mechones de geometría opaca en la misma malla (sin alfa ni shader propio), cara lisa con ojos grandes de botón y brillo, garritas negras, cola teñida de magenta y contorno de tinta como casco invertido (objeto `WHA_Brushbuddy_Tinta`, 7 mm). Mismo rig, nombres de huesos y ruta del FBX. 2720 + 1968 triángulos. Renders en `Docs/Referencias/WHA/render/brushbuddy_*.png` (los viejos, en `render/antes/`) y comparación a escala del jugador con `Tools/Blender/WHA/brushbuddy_comparar.py`.
+- Props WHA re-exportados: las baldosas `WHA_Tile_A/B` tenían el pivot a media altura (se hundían 4 cm) y ahora va abajo al centro; el oro (`WHA_Gold`) deja de ser metálico (en URP Lit importado se veía gris). Medidas en metros comprobadas reimportando los FBX.
+- **Necesita código y Build en PC1**: agrandar el collider de `BrushbuddySpawner` y lo demás de [WHA_MODELOS §2](WHA_MODELOS.md#2-brushbuddy-ki-160). Sin probar en Unity.
+
+## 2026-12-07 — FÍSICAS (PC2): verificación, chorro que empuja por el borde y causa de KI-165
+
+- Verificación: compila limpio, EditMode 905/905 y `HarnessPlaySmoke` PASS completo (F1: barro, quemado en shader, bocanadas; F2: props pre-fracturados, viento que desarma, tope de escombros, reinicio; agua: tubo visible).
+- Agua (Plan W a+b) mirada en Play: el `WaterJetTube` se ve como un tubo celeste continuo (~4,8 m, con salpicadura), sale hacia adelante y no tapa el glifo. Capturas en `Docs/Capturas/fisicas_agua_chorro_{lado,detras}.png`.
+- **Arreglo:** `MagicField.ApplyJet` medía la distancia al eje desde el centro de masa: un chorro (agua o viento, radio ~0,3 m) que pegaba arriba de una caja alta apoyada en el suelo se veía chocar pero no la empujaba (0 m con 25 kg). Ahora usa el punto de los colliders más cercano al eje (`ElementPhysicsMath.ClosestOnBoundsToSegment`, 3 tests). Medido: la caja de 25 kg y 1,5 m de alto se vuelca y avanza ~1,2 m con agua y ~1,5 m con viento; la de 600 kg no se mueve. EditMode 908/908.
+- KI-165 (iluminación a pocos metros): la causa es el rim «cel» de `StylizedLit` en el suelo (se prende a ~2,75 × la altura del ojo). Descartados sombras, luces, niebla, post-proceso, mipmaps y destructibilidad. Arreglo propuesto para ARTE en la PC1. Capturas `Docs/Capturas/ki165_*.png`.
+- No necesita Build en PC1.
+
 ## 2026-12-07 — Prueba manual de Tamara y plan de tanda
 
 - Nuevo [PLAN_2026-12-07](PLAN_2026-12-07.md): portales OK; Brushbuddy, manos en PC, iluminación y peso de build por mejorar. Primer frente: optimizar la build Quest (1700 MB).

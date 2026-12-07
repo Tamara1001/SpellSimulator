@@ -105,5 +105,36 @@ namespace SpellSimulator.Tests
             Assert.AreEqual(ElementPhysicsMath.Combo.Dust, ElementPhysicsMath.ComboFor(E, false, 0.6f, false));
             Assert.AreEqual(ElementPhysicsMath.Combo.None, ElementPhysicsMath.ComboFor(E, false, 0.1f, false));
         }
+
+        [Test]
+        public void ClosestOnBoundsToSegment_JetOverTheTopOfATallBox_TouchesItsTop()
+        {
+            // Caja de 0,8 x 1,5 x 0,8 apoyada en el suelo; chorro horizontal a 1,2 m: el centro (0,75 m) queda a 0,45 m del eje,
+            // pero la cara de arriba de la caja esta sobre el eje.
+            var box = new Bounds(new Vector3(2.5f, 0.75f, 0f), new Vector3(0.8f, 1.5f, 0.8f));
+            Vector3 p = ElementPhysicsMath.ClosestOnBoundsToSegment(box, new Vector3(0f, 1.2f, 0f), Vector3.right, 5f);
+            Vector3 offset = p - new Vector3(0f, 1.2f, 0f);
+            float off = (offset - Vector3.right * Vector3.Dot(offset, Vector3.right)).magnitude;
+            Assert.Less(off, 1e-3f, "el eje atraviesa la caja: distancia 0");
+        }
+
+        [Test]
+        public void ClosestOnBoundsToSegment_BoxBelowTheJet_MeasuresTheGapNotTheCenter()
+        {
+            var box = new Bounds(new Vector3(2f, 0.25f, 0f), new Vector3(0.5f, 0.5f, 0.5f));   // tope a 0,5 m
+            Vector3 origin = new Vector3(0f, 1f, 0f);
+            Vector3 p = ElementPhysicsMath.ClosestOnBoundsToSegment(box, origin, Vector3.right, 5f);
+            Assert.AreEqual(0.5f, p.y, 1e-4f, "el punto mas cercano esta en la cara de arriba");
+            Assert.AreEqual(0.5f, Vector3.Distance(p, new Vector3(p.x, 1f, 0f)), 1e-4f, "hueco de 0,5 m hasta el eje");
+        }
+
+        [Test]
+        public void ClosestOnBoundsToSegment_BeyondTheJetEnd_ClampsToTheTip()
+        {
+            var box = new Bounds(new Vector3(10f, 1f, 0f), Vector3.one);
+            Vector3 p = ElementPhysicsMath.ClosestOnBoundsToSegment(box, new Vector3(0f, 1f, 0f), Vector3.right, 4f);
+            Assert.AreEqual(9.5f, p.x, 1e-4f, "cara cercana de la caja");
+            Assert.Greater(Vector3.Dot(p - new Vector3(0f, 1f, 0f), Vector3.right), 4f, "queda mas alla del largo: el chorro no la toca");
+        }
     }
 }
