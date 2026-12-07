@@ -189,6 +189,7 @@ namespace SpellSimulator.Player
             HandleHover();
             HandleInteraction();
             HandleVrRelease();
+            HandleReleasePress();
             HandlePin();
             HandleClickPress();
             HandleManipulation();
@@ -218,15 +219,13 @@ namespace SpellSimulator.Player
             // VR: el Agarre junto a la cintura saca o guarda del cinturon (VrInventoryBelt); no agarra lo que apunta el rayo.
             if (BeltClaimsGrip) return;
 
-            // Otra E deja en el aire lo que se arrastra (para soltarlo en el piso: Q lo arroja).
-            if (IsDragging)
+            // Otra E: un toque suelta (cae) y mantenerla deja flotando lo sostenido (HandleReleasePress). En VR lo decide el
+            // Agarre de la mano que lo sostiene (HandleVrRelease).
+            if (IsDragging || inventory.HandSecondary != null)
             {
-                // VR: lo sostenido a distancia (cajas) se suelta con su propio grip; otro apretón no lo deja clavado en el aire.
-                if (!PlatformDetector.IsVR || secondarySticky) Release(LocalOwnerId, true);
-                return;
+                if (!PlatformDetector.IsVR) BeginReleasePress(false);
+                if (IsDragging || !PlatformDetector.IsVR) return;
             }
-            // En VR lo agarrado se suelta al soltar el grip (HandleVrRelease), no con otro apretón.
-            if (inventory.HandSecondary != null && !PlatformDetector.IsVR) { Release(LocalOwnerId, false); return; }
 
             if (hoveredPressable != null) { if (!hoveredPressable.PressWithClick) hoveredPressable.Press(); return; }
             if (currentHovered == null) return;
@@ -314,13 +313,11 @@ namespace SpellSimulator.Player
             hoveredFlippable?.Flip();
         }
 
-        /// <summary>Clic de la rueda: deja flotando (E tambien, ver HandleInteraction) lo que se arrastra.</summary>
+        /// <summary>Clic de la rueda: deja flotando al instante lo sostenido (como mantener E, ver HandleReleasePress).</summary>
         private void HandlePin()
         {
             if (!inputReader.IsPinning) return;
-            if (IsDragging) { Release(LocalOwnerId, true); return; }
-            GameObject hand = inventory.HandSecondary;
-            if (hand != null && hand.TryGetComponent(out IPinnable _)) Release(LocalOwnerId, true);
+            ReleaseFloatingHeld();
         }
 
         /// <summary>

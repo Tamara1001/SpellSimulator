@@ -5,6 +5,14 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-07 — Soltar con E: toque = cae, mantener = flota, con efecto (PC2)
+
+- Pedido de Tamara (umbral, efecto y reglas de VR elegidos por ella): un toque de **E** suelta lo sostenido (cae); **mantener E 0,4 s** lo deja flotando quieto donde está; mientras se mantiene, un anillo se va completando debajo del objeto. El clic de la rueda sigue dejándolo flotando al instante. `Core/ReleaseHoldMath` (+ tests), `PlayerInteractor.HandleReleasePress`, `PlayerInputReader.IsInteractHeld`.
+- VR con mandos: abrir el Agarre ya **no** deja flotando por tener la mano quieta (cae, o se arroja si va rápido). Con el agarre pegado (toque corto), otro toque lo suelta y mantener el Agarre 0,4 s lo deja flotando. API para el gesto de manos de vr-manos: `PlayerInteractor.ReleaseFloating(bool right)`.
+- Lo que se deja flotando queda hasta volver a agarrarlo o reiniciar el mundo (antes caía solo al minuto): `PinnedBody` sin vencimiento y limpiado por `MagicWorld.WorldReset`; los lienzos soltados así flotan sin límite. Los genéricos que se llevan en la mano en VR también pueden quedar flotando.
+- Efecto `World/FloatVisual` (público, sirve sin Rigidbody: `Attach`/`Detach`): anillo de luz tenue que late debajo, 5 motas doradas que suben y un destello corto al aparecer. Un LineRenderer y 5 esferitas sin collider, sin partículas; materiales de `RuntimeMaterials`. Se quita solo al agarrar, caer, acoplarse a un atril o reiniciar.
+- Textos: pistas de la HUD, grimorio (`GrimoireTexts`) y `GAME_DESIGN.md`. Smoke: `HarnessReleaseFloat` (mantener carga, toque suelta, mantener deja flotando con efecto, se vuelve a agarrar, `ReleaseFloating`).
+
 ## 2026-12-07 — Tutorialcitos y perillas en VR (PC2): tinta guía debajo, linterna de Coco, perillas con la muñeca (KI-169, KI-175)
 
 - **KI-169, tinta guía:** la plantilla de calco ya no son `LineRenderer` encima del papel (tapaban la tinta del jugador): `TutorialPaperGuide` la pinta en la textura del lienzo, debajo de la tinta, con `DrawingCanvas.SetUnderlay`/`ClearUnderlay`/`HasUnderlay` (se estampa al limpiar, sobrevive a borrar/deshacer, no entra a la sesión ni al reconocimiento). Oscurecida ×0,62 porque el pincel mezcla «gana el más oscuro». Sirve igual para los calcos del piso 1 de la torre. Capturas `Docs/Capturas/KI-169_tinta_guia_antes.png` / `_despues.png` / `_despues_viento.png`.

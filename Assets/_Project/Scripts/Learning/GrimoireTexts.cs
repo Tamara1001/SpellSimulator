@@ -140,11 +140,12 @@ namespace SpellSimulator.Learning
                 Row("Shift + rueda", "inclina", 44) +
                 Row("F", "da vuelta la hoja (sale de la vista completa)", 44) +
                 Row("Tab", "vista completa del lienzo", 44) +
-                Row("E / Clic rueda", "lo deja flotando", 44) +
+                Row("E (toque)", "lo suelta", 44) +
+                Row("E mantenida / rueda", "lo deja flotando", 44) +
                 Row("Q", "arroja", 44),
                 "Realidad virtual",
                 Row("Gatillo", "dibuja (mano de la herramienta)", 44) +
-                Row("Agarre", "mantener o un toque (pegado); soltar rápido arroja", 44) +
+                Row("Agarre", "toque: pegado (otro toque suelta, mantener flota)", 44) +
                 Row("Anillo", "agarre y arrastrá: gira el portal", 44) +
                 Row("Cintura", "agarre: saca o guarda; frasco: mojá la pluma", 44) +
                 Row("Muñeca", "girala: barra y tintas; tocá una celda", 44) +
