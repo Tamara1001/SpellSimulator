@@ -95,7 +95,7 @@ pizarra y CSV.
 | M9 | Palanca «Sin daño» | Palanca de latón en placa de madera | 300 |
 | M10 | Pérgola: viga, poste, enredadera, maceta, pila de libros, pergamino enrollado | Kit modular para vestir la estructura | 2.500 total |
 
-**Por código** (`MapLab.cs`, necesita Build en PC1): plataforma de tablas (no lajas), techo de tejas sobre la zona de escritorios
+**Por código** (`MapLab.cs`, con `MapBuilder.Build()` en la PC2): plataforma de tablas (no lajas), techo de tejas sobre la zona de escritorios
 con vigas como la torre, pérgola hacia la pista, medias paredes, colocación de los FBX vía `PropCatalog`/`WhaProps`, luces.
 
 ## 6. Código (PC2)
@@ -121,13 +121,13 @@ con vigas como la torre, pérgola hacia la pista, medias paredes, colocación de
 | **E0** | Este plan aprobado y commiteado | PC2 | Sí de Tamara |
 | **E1** | `IPokeable`/`PokeButton` + `PokeMath` + filas de opciones/flechas, probado en una escena de prueba (sin tocar el mapa) | PC2 | Compila, tests verdes, captura de PC y prueba de toque con manos en APK |
 | **E2** | Renders de M1-M5 (2 variantes) → Tamara elige → FBX | PC2 (Blender) | FBX en `Art/Models/Lab/` con collider y pivots acordados |
-| **E3** | `MapLab` v7: distribución, escritorios, vista previa, lienzo alto, panel avanzado, pizarra, escenarios, tarjeta de glifo, estructura taller-pérgola | PC2 código → **necesita Build en PC1** | Smoke verde con el mapa regenerado; capturas desde el punto de pie y desde la torre |
+| **E3** | `MapLab` v7: distribución, escritorios, vista previa, lienzo alto, panel avanzado, pizarra, escenarios, tarjeta de glifo, estructura taller-pérgola | PC2 (código + `MapBuilder.Build()` + commit de la escena) | Smoke verde con el mapa regenerado; capturas desde el punto de pie y desde la torre |
 | **E4** | Renders y FBX de M6-M10; muñecos/blancos y mediciones de daño | PC2 | Ídem |
-| **E5** | Colocar todo en el mapa (`MapBuilder.Build()`), EditMode + smoke en Windows, capturas | **PC1** | Escena commiteada en `main` |
-| **E6** | Prueba en Quest (APK), Profiler del presupuesto, ajustes; borrar código muerto | PC2 + Tamara | Criterios de «terminado» (§2) |
+| **E5** | Colocar todo en el mapa (`MapBuilder.Build()`), EditMode + smoke en Windows, capturas | PC2 | Escena commiteada en `pc2` |
+| **E6** | Prueba en Quest (APK que compila la PC1), Profiler del presupuesto, ajustes; borrar código muerto | PC2 + PC1 (build) + Tamara | Criterios de «terminado» (§2) |
 
 Coordinación: KI-175 pausado (sesión «vr-tutoriales-perillas»); los lentes (`LabGazeTagPresenter`, `LabGazeTags`, `LabOverlay`) quedan libres:
-«vr-menu-ui» no los toca (toca `PlayerInteractor.Hints`, `HarnessPlaySmoke` y la UI de VR). La PC2 no regenera el mapa: cada etapa que toque `MapLab` se commitea y se anota «necesita Build en PC1».
+«vr-menu-ui» no los toca (toca `PlayerInteractor.Hints`, `HarnessPlaySmoke` y la UI de VR). Desde el 2026-12-07 (reglas nuevas de Tamara) todo el desarrollo es de la PC2, incluido `MapBuilder.Build()`: con el candado tomado («Build» en `Logs/unity.lock/owner`), compilación limpia justo antes, smoke justo después y commit inmediato de `Pradera.unity` y `MapOverrides.json` con pathspec antes de soltar el candado. La PC1 solo compila builds y prueba.
 
 ## 8. Riesgos
 
