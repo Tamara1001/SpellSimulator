@@ -12,6 +12,11 @@ namespace SpellSimulator.Lab
     {
         private const int Capacity = 6;
         private const float PollSeconds = 0.1f;
+        // Placa (m): ancho fijo; alto de 3 lineas para el papel (resultado + mediciones) y de 1 para cajas y atril.
+        private const float PlateWidth = 0.9f, PlateHeightTall = 0.26f, PlateHeightShort = 0.11f, Border = 0.014f;
+        /// <summary>Tamano TMP del texto (≈ 5 cm de alto): entran ~34 caracteres por linea en la placa.</summary>
+        private const float TextSize = 0.5f;
+        private const float HeightAboveTarget = 0.42f;
         private readonly Vector3[] positions = new Vector3[Capacity];
         private readonly bool[] shown = new bool[Capacity];
         private readonly int[] boxNumbers = new int[Capacity];
@@ -28,7 +33,7 @@ namespace SpellSimulator.Lab
         private Vector3 viewerPosition;
         private int padIndex = -1;
         private string reachText = "—", durationText = "—", fireAreaText = "—";
-        private string measurementLine = "alcance — · duración — · área quemada —";
+        private string measurementLine = "alcance — · duración —\nárea quemada —";
 
         private void OnEnable() => LabMeasurements.Measured += OnMeasured;
         private void OnDisable() => LabMeasurements.Measured -= OnMeasured;
@@ -45,7 +50,9 @@ namespace SpellSimulator.Lab
                 GameObject plate = GameObject.CreatePrimitive(PrimitiveType.Quad);
                 plate.name = "LabGazeGoldBorder";
                 plate.transform.SetParent(anchor.transform, false);
-                plate.transform.localScale = new Vector3(0.62f, 0.2f, 1f);
+                // La placa (+Z) mira en contra del ojo (ver LateUpdate): la cara oscura y el texto van hacia -Z, delante del borde.
+                float plateHeight = i == 0 ? PlateHeightTall : PlateHeightShort;
+                plate.transform.localScale = new Vector3(PlateWidth, plateHeight, 1f);
                 var collider = plate.GetComponent<Collider>();
                 if (collider != null) Destroy(collider);
                 var renderer = plate.GetComponent<Renderer>();
@@ -54,21 +61,22 @@ namespace SpellSimulator.Lab
                 GameObject inner = GameObject.CreatePrimitive(PrimitiveType.Quad);
                 inner.name = "LabGazeDarkFace";
                 inner.transform.SetParent(anchor.transform, false);
-                inner.transform.localPosition = new Vector3(0f, 0f, -0.001f);
-                inner.transform.localScale = new Vector3(0.606f, 0.186f, 1f);
+                inner.transform.localPosition = new Vector3(0f, 0f, -0.002f);
+                inner.transform.localScale = new Vector3(PlateWidth - Border * 2f, plateHeight - Border * 2f, 1f);
                 var innerCollider = inner.GetComponent<Collider>();
                 if (innerCollider != null) Destroy(innerCollider);
                 inner.GetComponent<Renderer>().sharedMaterial = new Material(Shader.Find("Sprites/Default"))
                     { color = new Color(0.035f, 0.025f, 0.045f, 0.9f) };
                 GameObject go = new GameObject("LabGazeText");
                 go.transform.SetParent(anchor.transform, false);
-                go.transform.localPosition = new Vector3(0f, 0f, 0.006f);
+                go.transform.localPosition = new Vector3(0f, 0f, -0.006f);
                 var tmp = go.AddComponent<TextMeshPro>();
                 tmp.alignment = TextAlignmentOptions.Center;
-                tmp.fontSize = 3.4f;
+                tmp.fontSize = TextSize;
+                tmp.overflowMode = TextOverflowModes.Truncate;
                 tmp.color = new Color(1f, 0.91f, 0.72f);
                 tmp.enableWordWrapping = true;
-                tmp.rectTransform.sizeDelta = new Vector2(0.58f, 0.17f);
+                tmp.rectTransform.sizeDelta = new Vector2(PlateWidth - Border * 4f, plateHeight - Border * 2f);
                 labels[i] = tmp;
                 anchor.SetActive(false);
             }
@@ -87,9 +95,9 @@ namespace SpellSimulator.Lab
             for (int i = 0; i < Capacity; i++)
             {
                 if (!shown[i]) { if (anchors[i].gameObject.activeSelf) anchors[i].gameObject.SetActive(false); continue; }
-                anchors[i].position = positions[i] + Vector3.up * 0.42f;
-                Vector3 look = eye - anchors[i].position;
-                if (look.sqrMagnitude > 1e-5f) anchors[i].rotation = Quaternion.LookRotation(look, Vector3.up);
+                anchors[i].position = positions[i] + Vector3.up * HeightAboveTarget;
+                // Antes miraba al reves: el texto salia espejado y el borde dorado tapaba la cara oscura.
+                anchors[i].rotation = LabGazeTags.FacingRotation(anchors[i].position, eye);
                 if (!anchors[i].gameObject.activeSelf) anchors[i].gameObject.SetActive(true);
                 UpdateText(i);
             }
@@ -153,7 +161,7 @@ namespace SpellSimulator.Lab
                 case LabMeasurementKind.CastDuration: durationText = value + " s"; break;
                 case LabMeasurementKind.FireArea: fireAreaText = value + " m²"; break;
             }
-            measurementLine = "alcance " + reachText + " · duración " + durationText + " · área quemada " + fireAreaText;
+            measurementLine = "alcance " + reachText + " · duración " + durationText + "\nárea quemada " + fireAreaText;
         }
 
         private void HideAll() { for (int i = 0; i < Capacity; i++) { shown[i] = false; if (anchors[i] != null && anchors[i].gameObject.activeSelf) anchors[i].gameObject.SetActive(false); } }

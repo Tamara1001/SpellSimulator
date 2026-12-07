@@ -5,6 +5,15 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-06 — MENÚ (PC2): fuente de la UI (KI-164) y etiquetas de los lentes
+
+- `SpellUI.uss`: `:root` (Nunito) y `.reader` (Lora) pasan a `-unity-font-definition`, que sí le gana al tema de runtime; el HUD, el grimorio y el lector ya no salen en «NotInter». Capturas en `Docs/Capturas/ki164_{antes,despues}.png`: sin desbordes visibles (el rótulo «Grimorio» de la barra rápida se recorta un poco más).
+- Lentes del laboratorio: aplicado el parche de `LabGazeTagPresenter`/`LabGazeTags` (etiquetas hacia el ojo, placas de 0,9 m, texto de 5 cm, mediciones en 2 líneas) + test EditMode. Captura: `Docs/Capturas/lentes_despues.png`. EditMode 885/885, smoke PASS. No necesita Build en PC1.
+
+## 2026-12-06 — FÍSICAS (PC2): smoke del agua
+
+- `HarnessPlaySmoke`: chequeo nuevo «agua»: la receta `water_jet` del banco de sellos lanza un chorro y crea un `WaterJetTube` visible. Compila limpio, EditMode 885/885 y smoke PASS. El medidor de picos (`PhysicsProbe`) ya existía; falta medirlo en Quest. Sin cambios de escena (no necesita Build en PC1).
+
 ## 2026-12-06 — Cierre de tanda: agua, créditos, rama de PC y traspaso
 
 - Agua con tubo continuo (`WaterJetTube`), gotas más grandes y `WaterPower` 2,6; créditos del menú con el equipo; integrada `codex/pc-simulacion-graficos`. EditMode 884/884.

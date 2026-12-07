@@ -10,6 +10,17 @@ namespace SpellSimulator.Lab
         public const float MaxDistance = 4f;
         public const int MaxVisible = 4;
 
+        /// <summary>
+        /// Orientacion de una etiqueta para que se lea de frente desde el ojo: +Z apunta EN CONTRA del ojo, porque TMP y los
+        /// quads de Unity muestran su cara de frente hacia -Z. Sin componente vertical (no se inclina al mirar de arriba).
+        /// </summary>
+        public static Quaternion FacingRotation(Vector3 tag, Vector3 eye)
+        {
+            Vector3 away = tag - eye;
+            away.y = 0f;
+            return away.sqrMagnitude > 1e-6f ? Quaternion.LookRotation(away, Vector3.up) : Quaternion.identity;
+        }
+
         /// <summary>Menor puntuación significa mayor prioridad; fuera de rango devuelve infinito.</summary>
         public static float Score(float angleDeg, float distance)
         {
