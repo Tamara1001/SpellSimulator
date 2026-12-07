@@ -3,6 +3,14 @@ tags: [handoff, coordinacion]
 ---
 # Coordinador de la PC2 (rama `pc2`): prompt para pegar
 
+> **Cambio vigente (Tamara, 2026-12-07 tarde): todo el desarrollo se hace en la PC2; la PC1 solo compila builds y prueba.**
+> Esto reemplaza lo que dice abajo sobre el mapa y el push:
+> - La PC2 **sí** corre `MapBuilder.Build()` y commitea `Pradera.unity` y `Data/MapOverrides.json`, pero solo con el candado tomado
+>   («Build» en `Logs/unity.lock/owner`): compilación limpia antes, smoke después y commit de la escena antes de soltar el candado.
+> - Cada sesión hace `git push origin pc2` después de cada commit verificado (si se rechaza: `git fetch` + `git merge --ff-only origin/pc2`;
+>   nunca `pull --rebase` ni `stash`, porque el árbol es compartido). Pasar `pc2` a `main` lo decide el coordinador con Tamara.
+> - Ninguna sesión deja en `Assets/` código que no compila: se escribe fuera hasta tener el candado.
+
 Desde el 2026-12-06 hay dos PCs, cada una con su propio Unity:
 - **PC1** (coordinador principal): ARTE, MAPA, PORTALES y TUTORIALES. Es la única que regenera el mapa (`MapBuilder.Build()`) y commitea `Pradera.unity`, en `main`.
 - **PC2** (este archivo): MANOS, MENÚ y FÍSICAS. Trabaja en la rama `pc2`, y el coordinador de PC1 la mergea a `main`.
