@@ -99,6 +99,9 @@ El arte del suelo pintado a mano (ARTE) tiene que aceptar bloques con la misma t
 - 2026-12-05 — Plan aprobado. F0 implementada (ver CHANGELOG).
 - 2026-12-06 — F2: `FractureMath` (islas, partir cajas, umbrales, tope; tests), `FracturedProp` (romper, quemar por partes desde el foco, reinicio,
   tope global 64 PC / 32 Quest con congelado), `FracturedPropSetup` (desde `FlammableSetup`). Smoke: StudyTable 17 piezas. Capturas `Capturas/fisicas_f2_*.png`.
+- 2026-12-07 — PC2: smoke PASS con F1, F2 y el tubo de agua. El chorro (agua y viento) ahora toca los cuerpos por el borde de sus colliders, no por
+  su centro de masa: antes una caja alta golpeada arriba no se movía. Medido en el suelo, con 25 kg vuelca y avanza 1,2-1,5 m y con 600 kg no se mueve.
+  KI-165 no tiene que ver con la destructibilidad (es el rim del shader).
 - 2026-12-06 — F1 implementada en un solo commit (viento, impacto/háptica, agua/tinta/barro, quemado en shader, combos). 833 tests verdes. Falta smoke en Play y medir en Quest (Puffs ≤48 partículas, hojas ≤64).
 
 ## Handoff F1 → siguiente sesión (2026-12-06)
