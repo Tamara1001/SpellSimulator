@@ -50,8 +50,8 @@ En Quest Link esta vista permite mirar el avatar desde el Editor durante Play. U
 
 ## Personalizar desde el grimorio
 
-En **Pausa**, el retrato y **Personalizar personaje** abren una doble página. A la izquierda se ve el cuerpo entero. A la derecha están los selectores de pelo y cara y las muestras de pelo, túnica con puños y capa con sombrero y esclavina (`Mantle`). **Volver** lleva a Pausa. Cada opción se aplica al cuerpo y al retrato al elegirla y se guarda en el perfil local.
+En **Pausa**, el retrato y **Personalizar personaje** abren una doble página. A la izquierda, arrastrá la barra superior para girar el modelo 360°. Usá **+** para acercar la cara y **−** para volver al cuerpo entero. A la derecha están los selectores de pelo y cara, doce colores de pelo, seis tonos de piel y las paletas de túnica con puños y de capa con sombrero y esclavina (`Mantle`). **Volver** lleva a Pausa. Cada opción se aplica al cuerpo y al retrato al elegirla y se guarda en el perfil local.
 
 El catálogo incluye la opción sin pelo, nueve `Pelo*.fbx` y dieciocho `Face*.png`, además de la cara original. Los índices corresponden al orden natural de los archivos. Para sumar una variante, importá el FBX o guardá el PNG en `Assets/_Project/Art/Avatars`. Después ejecutá **SpellSimulator → Player → Preparar catálogo de personaje**. El comando ajusta la importación de los peinados, el alfa de las caras y las referencias del catálogo.
 
-El retrato usa una cámara aislada y comparte el perfil del avatar. La imagen se vuelve a renderizar al abrir la página o cambiar una opción. La apariencia se guarda en `PlayerPrefs`. La transmisión de las variantes a otros jugadores queda para el avatar de red.
+El retrato usa una cámara aislada y comparte el perfil del avatar. La imagen se vuelve a renderizar al abrir la página, cambiar una opción, girar el modelo o cambiar el zoom. La piel se aplica a las ranuras de material con sufijo `_Skin` y la cara conserva su propia textura. La apariencia se guarda en `PlayerPrefs`. La transmisión de las variantes a otros jugadores queda para el avatar de red.

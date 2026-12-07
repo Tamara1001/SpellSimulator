@@ -237,7 +237,8 @@ namespace SpellSimulator.Learning
             bool usingTool = input.IsUsingTool;
             bool pressed = usingTool && !wasUsingTool;
             wasUsingTool = usingTool;
-            if (focused && pressed) PressUnderPointer();
+            if (focused && !PlatformDetector.IsVR && pressed) PressUnderPointer();
+            UpdateAvatarRotation(usingTool);
 
             // Teclado: Z / X, flechas o cruceta (la rueda ya no pasa paginas). En VR: stick derecho a los lados (VrFlickX).
             int delta = input.PageDelta;
@@ -473,7 +474,7 @@ namespace SpellSimulator.Learning
             return Mathf.Clamp(Mathf.Max(byHeight, byWidth), 0.3f, 1.2f);
         }
 
-        /// <summary>Raycast con el puntero del mouse (o la mira en VR) y presiona el primer IPressable que toca.</summary>
+        /// <summary>Presiona el primer IPressable bajo el puntero de escritorio.</summary>
         private void PressUnderPointer()
         {
             if (viewer == null) return;
@@ -487,7 +488,7 @@ namespace SpellSimulator.Learning
         private void UpdateHover()
         {
             GrimoireButton target = null;
-            if (focused)
+            if (focused && !PlatformDetector.IsVR)
             {
                 if (viewer != null && Physics.Raycast(FocusMode.GetRay(viewer), out RaycastHit hit, 3f, ~0, QueryTriggerInteraction.Collide))
                     hit.collider.TryGetComponent(out target);

@@ -1,3 +1,5 @@
+using UnityEngine;
+
 namespace SpellSimulator.Learning
 {
     /// <summary>Reglas puras del grimorio.</summary>
@@ -12,5 +14,8 @@ namespace SpellSimulator.Learning
         /// </summary>
         public static bool ShouldReturn(float distance, bool held, bool open, float awaySeconds)
             => !held && !open && distance > Grimoire.ReturnDistance && awaySeconds >= ReturnSeconds;
+
+        internal static float AvatarTurn(float localX, float travel)
+            => Mathf.InverseLerp(-travel * 0.5f, travel * 0.5f, localX);
     }
 }

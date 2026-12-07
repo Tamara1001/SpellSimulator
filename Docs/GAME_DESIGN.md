@@ -142,7 +142,7 @@ anterior/siguiente), **Controles**, **Sellos y estampas** y **Opciones**. Se apr
 pantalla casi completa (clic con el mouse). El borde de abajo se agarra con E para llevarlo. Empezás conociendo los 8
 sigilos y los signos columna, levitación, dispersión y atracción (para copiarlos con estampas).
 
-Desde **Pausa → Personalizar personaje** se cambia el peinado, la cara y los colores del pelo y de la ropa. Las flechas recorren las variantes y las muestras de color se eligen como los demás botones del libro. El retrato y el cuerpo cambian al elegir. **Volver** devuelve a Pausa y la apariencia queda guardada en el perfil local.
+Desde **Pausa → Personalizar personaje** se cambia el peinado, la cara y los colores del pelo, la ropa y la piel. Las flechas recorren las variantes y las muestras de color se eligen como los demás botones del libro. El retrato y el cuerpo cambian al elegir. La barra superior del visor permite girar el modelo 360° con el puntero. **+** acerca la cara y **−** vuelve al cuerpo entero. **Volver** devuelve a Pausa y la apariencia queda guardada en el perfil local.
 
 ## Sellos partidos (M6)
 Junto a las piedras de impacto hay dos **mitades de sello** de piedra. Dibujá cada parte del sello en una mitad (por ejemplo,

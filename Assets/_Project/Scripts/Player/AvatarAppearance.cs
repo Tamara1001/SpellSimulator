@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace SpellSimulator.Player
 {
-    internal enum AvatarOption { Hair, Face, HairColor, Tunic, Cape }
+    internal enum AvatarOption { Hair, Face, HairColor, Tunic, Cape, Skin }
 
     /// <summary>Opciones cosméticas del perfil local y su aplicación por ranura de material.</summary>
     internal sealed class AvatarAppearance
@@ -12,14 +12,17 @@ namespace SpellSimulator.Player
         internal static event Action Changed;
         private static AvatarCatalog catalog;
         private static AvatarCatalog Catalog => catalog != null ? catalog : catalog = AvatarCatalog.Load();
-        private static readonly string[] Keys = { "Avatar.Hair", "Avatar.Face", "Avatar.HairColor", "Avatar.Tunic", "Avatar.Cape" };
+        internal const int DefaultSkin = 2;
+        private static readonly string[] Keys =
+            { "Avatar.Hair", "Avatar.Face", "Avatar.HairColor", "Avatar.Tunic", "Avatar.Cape", "Avatar.Skin" };
         private static readonly int BaseColor = Shader.PropertyToID("_BaseColor");
         private static readonly int BaseMap = Shader.PropertyToID("_BaseMap");
 
         private static readonly Color32[] HairColors =
         {
             new(102, 81, 110, 255), new(74, 65, 65, 255), new(150, 100, 72, 255), new(213, 190, 121, 255),
-            new(212, 214, 218, 255), new(70, 77, 102, 255), new(26, 23, 34, 255), new(177, 86, 52, 255)
+            new(212, 214, 218, 255), new(70, 77, 102, 255), new(26, 23, 34, 255), new(177, 86, 52, 255),
+            new(223, 254, 138, 255), new(255, 195, 181, 255), new(166, 226, 239, 255), new(224, 29, 75, 255)
         };
 
         private static readonly Color32[] TunicColors =
@@ -34,6 +37,12 @@ namespace SpellSimulator.Player
             new(99, 122, 156, 255), new(67, 138, 134, 255), new(148, 107, 162, 255), new(166, 91, 96, 255),
             new(120, 141, 87, 255), new(67, 67, 76, 255), new(70, 47, 95, 255), new(134, 51, 71, 255),
             new(163, 103, 55, 255), new(181, 146, 66, 255), new(86, 117, 128, 255), new(66, 81, 117, 255)
+        };
+
+        private static readonly Color32[] SkinColors =
+        {
+            new(241, 221, 203, 255), new(236, 195, 156, 255), new(222, 170, 128, 255),
+            new(173, 132, 89, 255), new(131, 68, 32, 255), new(83, 64, 55, 255)
         };
 
         private readonly List<(Renderer renderer, int index, Material material, AvatarOption option, float tone)> slots = new();
@@ -57,6 +66,8 @@ namespace SpellSimulator.Player
                     string name = material.name;
                     if (name == "Avatar_Face")
                         slots.Add((renderer, i, material, AvatarOption.Face, 1f));
+                    else if (name.EndsWith("_Skin", StringComparison.Ordinal))
+                        slots.Add((renderer, i, material, AvatarOption.Skin, 1f));
                     else if (name.EndsWith("_Cape", StringComparison.Ordinal) || name.EndsWith("_Hat", StringComparison.Ordinal)
                         || name.EndsWith("_Lining", StringComparison.Ordinal)
                         || (part == "Mantle" && name.EndsWith("_Tunic", StringComparison.Ordinal)))
@@ -79,7 +90,7 @@ namespace SpellSimulator.Player
         }
 
         internal static int Current(AvatarOption option) =>
-            Mathf.Clamp(PlayerPrefs.GetInt(Keys[(int)option], 0), 0, Count(option) - 1);
+            Mathf.Clamp(PlayerPrefs.GetInt(Keys[(int)option], option == AvatarOption.Skin ? DefaultSkin : 0), 0, Count(option) - 1);
 
         internal static int Cycle(int current, int direction, int count) =>
             count > 0 ? ((current + direction) % count + count) % count : 0;
@@ -93,8 +104,13 @@ namespace SpellSimulator.Player
             Changed?.Invoke();
         }
 
-        private static Color32[] Palette(AvatarOption option) =>
-            option == AvatarOption.HairColor ? HairColors : option == AvatarOption.Tunic ? TunicColors : CapeColors;
+        private static Color32[] Palette(AvatarOption option) => option switch
+        {
+            AvatarOption.HairColor => HairColors,
+            AvatarOption.Tunic => TunicColors,
+            AvatarOption.Skin => SkinColors,
+            _ => CapeColors
+        };
 
         internal static Color Swatch(AvatarOption option, int index) => Palette(option)[index];
 
@@ -103,6 +119,7 @@ namespace SpellSimulator.Player
             int face = Current(AvatarOption.Face);
             int tunic = Current(AvatarOption.Tunic);
             int cape = Current(AvatarOption.Cape);
+            int skin = Current(AvatarOption.Skin);
             Texture2D texture = Catalog?.Face(face);
             foreach (var slot in slots)
             {
@@ -115,8 +132,14 @@ namespace SpellSimulator.Player
                 }
                 else
                 {
-                    int index = slot.option == AvatarOption.Tunic ? tunic : cape;
-                    Color tint = index == 0 ? slot.material.GetColor(BaseColor) : Swatch(slot.option, index) * slot.tone;
+                    int index = slot.option switch
+                    {
+                        AvatarOption.Skin => skin,
+                        AvatarOption.Tunic => tunic,
+                        _ => cape
+                    };
+                    Color tint = index == 0 && slot.option != AvatarOption.Skin
+                        ? slot.material.GetColor(BaseColor) : Swatch(slot.option, index) * slot.tone;
                     tint.a = 1f;
                     block.SetColor(BaseColor, tint);
                 }

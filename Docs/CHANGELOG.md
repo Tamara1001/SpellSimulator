@@ -5,6 +5,11 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-07 — Paletas y visor del personaje
+
+- Selectores más compactos, doce colores de pelo y seis tonos de piel guardados en el perfil local.
+- El visor usa un fondo de pergamino oscuro, una barra de giro de 360° y dos botones para acercar la cara y volver a cuerpo entero. [Avatar modular](AVATAR_MODULAR.md).
+
 ## 2026-12-07 — Personalización en el grimorio y postura del avatar
 
 - Pausa muestra un retrato y abre Personalizar. Peinados, caras y tres paletas se actualizan al seleccionar y se guardan en el perfil local.

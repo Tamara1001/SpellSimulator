@@ -863,7 +863,16 @@ namespace SpellSimulator.EditorTools
             bool portrait = PreviewReady();
             Button("Personalizar personaje")?.Press();
             bool opened = book.CurrentScreen == GrimoireScreen.Character && PreviewReady();
-            bool palette = Button("Color de pelo 8") != null && Button("Color ropa 1 12") != null && Button("Color ropa 2 12") != null;
+            bool palette = Button("Color de pelo 12") != null && Button("Color ropa 1 12") != null
+                && Button("Color ropa 2 12") != null && Button("Tono de piel 6") != null;
+            var previewCamera = System.Array.Find(Object.FindObjectsByType<Camera>(FindObjectsInactive.Include, FindObjectsSortMode.None),
+                camera => camera.name == "Cámara de retrato");
+            float fullSize = previewCamera != null ? previewCamera.orthographicSize : 0f;
+            Button("Acercar cara")?.Press();
+            bool zoom = previewCamera != null && previewCamera.orthographicSize < fullSize;
+            Button("Cuerpo entero")?.Press();
+            zoom &= previewCamera != null && Mathf.Approximately(previewCamera.orthographicSize, fullSize);
+            bool slider = Button("Girar personaje") != null;
             var catalog = Resources.Load<AvatarCatalog>("Avatar/Catalog");
             var serialized = catalog != null ? new SerializedObject(catalog) : null;
             bool variants = serialized != null && serialized.FindProperty("hair").arraySize >= 9
@@ -874,6 +883,8 @@ namespace SpellSimulator.EditorTools
                 renderer => PlayerAvatar.RigNodeName(renderer.name) == "Mantle") : null;
             var faceMesh = avatar != null ? System.Array.Find(avatar.GetComponentsInChildren<Renderer>(false),
                 renderer => renderer.sharedMaterial != null && renderer.sharedMaterial.name == "Avatar_Face") : null;
+            var skinMesh = avatar != null ? System.Array.Find(avatar.GetComponentsInChildren<Renderer>(false),
+                renderer => renderer.sharedMaterial != null && renderer.sharedMaterial.name == "Masculine_Skin") : null;
             var overrides = new MaterialPropertyBlock();
             Color MantleColor()
             {
@@ -887,6 +898,12 @@ namespace SpellSimulator.EditorTools
                 faceMesh.GetPropertyBlock(overrides, 0);
                 return overrides.GetTexture("_BaseMap");
             }
+            Color SkinColor()
+            {
+                if (skinMesh == null) return default;
+                skinMesh.GetPropertyBlock(overrides, 0);
+                return overrides.GetColor("_BaseColor");
+            }
             GameObject previousHair = null;
             if (mount != null)
                 foreach (Transform child in mount)
@@ -894,9 +911,11 @@ namespace SpellSimulator.EditorTools
 
             bool hadHair = PlayerPrefs.HasKey("Avatar.Hair"), hadFace = PlayerPrefs.HasKey("Avatar.Face");
             bool hadCape = PlayerPrefs.HasKey("Avatar.Cape");
+            bool hadSkin = PlayerPrefs.HasKey("Avatar.Skin");
             int oldHair = PlayerPrefs.GetInt("Avatar.Hair"), oldFace = PlayerPrefs.GetInt("Avatar.Face");
             int oldCape = PlayerPrefs.GetInt("Avatar.Cape");
-            bool hairChanged = false, faceChanged = false, mantleChanged = false;
+            int oldSkin = PlayerPrefs.GetInt("Avatar.Skin", 2);
+            bool hairChanged = false, faceChanged = false, mantleChanged = false, skinChanged = false;
             if (opened && variants)
             {
                 Button("Pelo siguiente")?.Press();
@@ -915,15 +934,24 @@ namespace SpellSimulator.EditorTools
                 Button(oldCape == 1 ? "Color ropa 2 3" : "Color ropa 2 2")?.Press();
                 mantleChanged = MantleColor() != oldColor;
                 Button($"Color ropa 2 {oldCape + 1}")?.Press();
+                Color oldSkinColor = SkinColor();
+                Texture unchangedFace = FaceMap();
+                int nextSkin = oldSkin == 5 ? 0 : 5;
+                Button($"Tono de piel {nextSkin + 1}")?.Press();
+                skinChanged = SkinColor() != oldSkinColor && PlayerPrefs.GetInt("Avatar.Skin") == nextSkin && FaceMap() == unchangedFace;
+                Button($"Tono de piel {oldSkin + 1}")?.Press();
                 if (!hadHair) PlayerPrefs.DeleteKey("Avatar.Hair");
                 if (!hadFace) PlayerPrefs.DeleteKey("Avatar.Face");
                 if (!hadCape) PlayerPrefs.DeleteKey("Avatar.Cape");
+                if (!hadSkin) PlayerPrefs.DeleteKey("Avatar.Skin");
                 PlayerPrefs.Save();
             }
 
             Button("Volver")?.Press();
-            Check(portrait && opened && palette && variants && hairChanged && faceChanged && mantleChanged && book.CurrentScreen == GrimoireScreen.Pause,
-                $"editor de personaje: retrato {portrait}, cuerpo {opened}, paletas {palette}, catálogo {variants}, pelo {hairChanged}, cara {faceChanged}, mantle {mantleChanged} y vuelta {book.CurrentScreen}");
+            Check(portrait && opened && palette && slider && zoom && variants && hairChanged && faceChanged && mantleChanged && skinChanged
+                && book.CurrentScreen == GrimoireScreen.Pause,
+                $"editor de personaje: retrato {portrait}, cuerpo {opened}, paletas {palette}, giro {slider}, zoom {zoom}, catálogo {variants}, "
+                + $"pelo {hairChanged}, cara {faceChanged}, mantle {mantleChanged}, piel {skinChanged} y vuelta {book.CurrentScreen}");
         }
 
         /// <summary>

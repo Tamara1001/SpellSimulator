@@ -8,8 +8,14 @@ namespace SpellSimulator.Learning
 {
     public partial class Grimoire
     {
+        private const float AvatarSliderTravel = 0.152f;
+        private static readonly Color AvatarBackdrop = new Color32(170, 142, 106, 255);
+
         private Transform avatarPicture;
         private Transform avatarPictureFrame;
+        private Transform avatarPreviewPivot;
+        private Transform avatarSlider;
+        private Transform avatarSliderThumb;
         private GameObject avatarStage;
         private Camera avatarCamera;
         private AvatarAppearance previewAppearance;
@@ -18,6 +24,10 @@ namespace SpellSimulator.Learning
         private RenderTexture avatarTexture;
         private UniversalRenderPipeline.SingleCameraRequest avatarRenderRequest;
         private float avatarHeadHeight;
+        private float avatarTurn;
+        private bool avatarCloseUp;
+        private bool avatarDragging;
+        private bool avatarDragRight;
 
         private void PlaceAvatarEntry()
         {
@@ -30,26 +40,29 @@ namespace SpellSimulator.Learning
         {
             SetTitle(Right, "Personalizar");
             DrawAvatarPreview(Left, 0f, 0.012f, 0.196f, 0.2613f, false);
-            EnsureButtonCapacity(38);
+            EnsureButtonCapacity(8 + AvatarAppearance.Count(AvatarOption.HairColor) + AvatarAppearance.Count(AvatarOption.Tunic)
+                + AvatarAppearance.Count(AvatarOption.Cape) + AvatarAppearance.Count(AvatarOption.Skin));
+            if (avatarPicture != null) PlaceAvatarPreviewControls();
             var hair = AvatarOption.Hair;
-            PlaceAvatarSelector(-0.053f, 0.061f, AvatarAppearance.Current(hair) == 0 ? "Sin pelo" : $"Pelo {AvatarAppearance.Current(hair)}", hair);
-            PlaceAvatarPalette("Color de pelo", AvatarOption.HairColor, 0.060f, 0.104f, 0.095f, 4);
-            PlaceAvatarPalette("Color ropa 1", AvatarOption.Tunic, 0f, ContentWidth, 0.021f, 6);
-            PlaceAvatarPalette("Color ropa 2", AvatarOption.Cape, 0f, ContentWidth, -0.054f, 6);
+            int hairIndex = AvatarAppearance.Current(hair);
+            PlaceAvatarSelector(-0.067f, 0.063f, hairIndex == 0 ? "Sin pelo" : $"Pelo {hairIndex}", hair);
+            PlaceAvatarPalette("Color de pelo", AvatarOption.HairColor, 0.045f, 0.128f, 0.095f, 0.019f);
+            PlaceAvatarPalette("Color ropa 1", AvatarOption.Tunic, 0f, ContentWidth, 0.021f, 0.025f);
+            PlaceAvatarPalette("Color ropa 2", AvatarOption.Cape, 0f, ContentWidth, -0.054f, 0.025f);
             var face = AvatarOption.Face;
-            PlaceAvatarSelector(0f, -0.141f, AvatarAppearance.Current(face) == 0 ? "Cara original" : $"Cara {AvatarAppearance.Current(face)}", face);
+            int faceIndex = AvatarAppearance.Current(face);
+            PlaceAvatarSelector(-0.067f, -0.139f, faceIndex == 0 ? "Cara original" : $"Cara {faceIndex}", face);
+            PlaceAvatarPalette("Tono de piel", AvatarOption.Skin, 0.045f, 0.128f, -0.126f, 0.019f);
             Place(Left, -0.064f, BarY, 0.088f, BarHeight, "Volver", ButtonSize * 0.9f, () => Go(GrimoireScreen.Pause));
         }
 
         private void PlaceAvatarSelector(float x, float y, string title, AvatarOption option)
         {
-            bool compact = option == AvatarOption.Hair;
-            float arrowOffset = compact ? 0.047f : 0.083f;
-            float buttonWidth = compact ? 0.023f : 0.034f;
-            var previous = Place(Right, x - arrowOffset, y, buttonWidth, 0.031f, "‹", ButtonSize * 1.25f, () => StepAvatarOption(option, -1));
+            const float arrowOffset = 0.033f, buttonSize = 0.020f;
+            var previous = Place(Right, x - arrowOffset, y, buttonSize, buttonSize, "‹", ButtonSize, () => StepAvatarOption(option, -1));
             previous?.SetPrompt(option == AvatarOption.Hair ? "Pelo anterior" : "Cara anterior");
-            Label(Right, x, y, compact ? 0.068f : 0.12f, 0.031f, title, ButtonSize, TextAlignmentOptions.Center);
-            var next = Place(Right, x + arrowOffset, y, buttonWidth, 0.031f, "›", ButtonSize * 1.25f, () => StepAvatarOption(option, 1));
+            Label(Right, x, y, 0.044f, 0.022f, title, SmallSize, TextAlignmentOptions.Center);
+            var next = Place(Right, x + arrowOffset, y, buttonSize, buttonSize, "›", ButtonSize, () => StepAvatarOption(option, 1));
             next?.SetPrompt(option == AvatarOption.Hair ? "Pelo siguiente" : "Cara siguiente");
         }
 
@@ -59,21 +72,84 @@ namespace SpellSimulator.Learning
             Refresh();
         }
 
-        private void PlaceAvatarPalette(string name, AvatarOption option, float center, float width, float labelY, int columns)
+        private void PlaceAvatarPalette(string name, AvatarOption option, float center, float width, float labelY, float size)
         {
-            Label(Right, center, labelY, width, 0.019f, GrimoireTexts.Heading(name), SmallSize,
-                option == AvatarOption.HairColor ? TextAlignmentOptions.Center : TextAlignmentOptions.Left);
+            const int columns = 6;
+            Label(Right, center, labelY, width, 0.015f, GrimoireTexts.Heading(name), SmallSize,
+                option == AvatarOption.HairColor || option == AvatarOption.Skin ? TextAlignmentOptions.Center : TextAlignmentOptions.Left);
             float pitch = width / columns;
-            float size = option == AvatarOption.HairColor ? 0.021f : 0.025f;
-            for (int i = 0; i < AvatarAppearance.Count(option); i++)
+            int count = AvatarAppearance.Count(option);
+            int current = AvatarAppearance.Current(option);
+            for (int i = 0; i < count; i++)
             {
                 int swatch = i;
                 float x = center - width * 0.5f + pitch * (i % columns + 0.5f);
-                float y = labelY - 0.022f - i / columns * 0.026f;
+                float y = labelY - 0.010f - size * 0.5f - i / columns * (size + 0.002f);
                 var button = Place(Right, x, y, size, size, $"{name} {i + 1}", SmallSize,
                     () => { AvatarAppearance.Select(option, swatch); Refresh(); });
-                button?.SetSwatch(avatarSwatchMaterial, AvatarAppearance.Swatch(option, i), AvatarAppearance.Current(option) == i);
+                button?.SetSwatch(avatarSwatchMaterial, AvatarAppearance.Swatch(option, i), current == i);
             }
+        }
+
+        private void PlaceAvatarPreviewControls()
+        {
+            var slider = Place(Left, 0f, 0.126f, AvatarSliderTravel + 0.014f, 0.013f, "", SmallSize, BeginAvatarRotation);
+            slider.SetPrompt("Girar personaje");
+            avatarSlider = slider.transform;
+            if (avatarSliderThumb == null)
+            {
+                avatarSliderThumb = Quad("Control de giro", avatarSlider, Vector3.zero, new Vector2(0.010f, 0.010f), avatarSwatchMaterial);
+                Tint(avatarSliderThumb, new Color32(221, 182, 109, 255));
+            }
+            avatarSliderThumb.SetParent(avatarSlider, false);
+            PositionAvatarSliderThumb();
+            avatarSliderThumb.gameObject.SetActive(true);
+
+            const float zoomSize = 0.021f;
+            Place(Left, 0.078f, -0.073f, zoomSize, zoomSize, "+", ButtonSize, () => SetAvatarZoom(true)).SetPrompt("Acercar cara");
+            Place(Left, 0.078f, -0.100f, zoomSize, zoomSize, "-", ButtonSize, () => SetAvatarZoom(false)).SetPrompt("Cuerpo entero");
+        }
+
+        private void BeginAvatarRotation()
+        {
+            avatarDragging = true;
+            avatarDragRight = interactor != null && interactor.VrRayRight;
+            FollowAvatarPointer();
+        }
+
+        private void UpdateAvatarRotation(bool usingTool)
+        {
+            if (!avatarDragging) return;
+            bool held = PlatformDetector.IsVR ? input.VrTrigger(avatarDragRight) > 0.1f : usingTool;
+            if (!held) avatarDragging = false;
+            else FollowAvatarPointer();
+        }
+
+        private void FollowAvatarPointer()
+        {
+            if (viewer == null) return;
+            Ray ray = PlatformDetector.IsVR && interactor != null
+                ? interactor.VrPointerRay(avatarDragRight) : FocusMode.GetRay(viewer);
+            var plane = new Plane(-avatarSlider.forward, avatarSlider.position);
+            if (!plane.Raycast(ray, out float distance)) return;
+            float localX = avatarSlider.InverseTransformPoint(ray.GetPoint(distance)).x;
+            float turn = GrimoireMath.AvatarTurn(localX, AvatarSliderTravel);
+            if (Mathf.Approximately(avatarTurn, turn)) return;
+            avatarTurn = turn;
+            PositionAvatarSliderThumb();
+            RenderAvatarPreview(false);
+        }
+
+        private void PositionAvatarSliderThumb()
+        {
+            avatarSliderThumb.localPosition = new Vector3((avatarTurn - 0.5f) * AvatarSliderTravel, 0f, -0.006f);
+        }
+
+        private void SetAvatarZoom(bool closeUp)
+        {
+            if (avatarCloseUp == closeUp) return;
+            avatarCloseUp = closeUp;
+            RenderAvatarPreview(false);
         }
 
         private void DrawAvatarPreview(int page, float x, float y, float width, float height, bool portrait)
@@ -85,20 +161,27 @@ namespace SpellSimulator.Learning
             avatarPicture.SetParent(pages[page], false);
             avatarPicture.localPosition = new Vector3(x, y, -0.001f);
             avatarPicture.localScale = new Vector3(width, height, 1f);
+            previewAppearance.Apply();
+            RenderAvatarPreview(portrait);
+            avatarPictureFrame.gameObject.SetActive(true);
+            avatarPicture.gameObject.SetActive(true);
+        }
 
+        private void RenderAvatarPreview(bool portrait)
+        {
             avatarStage.SetActive(true);
-            Vector3 center = avatarStage.transform.position + Vector3.up * avatarHeadHeight * (portrait ? 1.01f : 0.68f);
+            avatarPreviewPivot.localRotation = Quaternion.Euler(0f, portrait ? 0f : avatarTurn * 360f, 0f);
+            bool closeUp = !portrait && avatarCloseUp;
+            float aimHeight = portrait ? 1.01f : closeUp ? 1.07f : 0.68f;
+            Vector3 center = avatarStage.transform.position + Vector3.up * avatarHeadHeight * aimHeight;
             avatarCamera.transform.position = center + new Vector3(0.72f, 0.12f, 4f);
             avatarCamera.transform.LookAt(center);
-            avatarCamera.orthographicSize = avatarHeadHeight * (portrait ? 0.34f : 0.75f);
-            previewAppearance.Apply();
+            avatarCamera.orthographicSize = avatarHeadHeight * (portrait ? 0.34f : closeUp ? 0.28f : 0.79f);
             if (RenderPipeline.SupportsRenderRequest(avatarCamera, avatarRenderRequest))
                 RenderPipeline.SubmitRenderRequest(avatarCamera, avatarRenderRequest);
             else
                 avatarCamera.Render();
             avatarStage.SetActive(false);
-            avatarPictureFrame.gameObject.SetActive(true);
-            avatarPicture.gameObject.SetActive(true);
         }
 
         private bool BuildAvatarPreview()
@@ -110,7 +193,9 @@ namespace SpellSimulator.Learning
 
             avatarStage = new GameObject("Escenario de retrato");
             avatarStage.transform.position = new Vector3(0f, -1000f, 0f);
-            previewAppearance = avatar.CreatePreview(avatarStage.transform, out avatarHeadHeight);
+            avatarPreviewPivot = new GameObject("Giro del personaje").transform;
+            avatarPreviewPivot.SetParent(avatarStage.transform, false);
+            previewAppearance = avatar.CreatePreview(avatarPreviewPivot, out avatarHeadHeight);
             if (previewAppearance == null)
             {
                 Destroy(avatarStage);
@@ -132,7 +217,7 @@ namespace SpellSimulator.Learning
             avatarCamera.farClipPlane = 8f;
             avatarCamera.cullingMask = 1 << layer;
             avatarCamera.clearFlags = CameraClearFlags.SolidColor;
-            avatarCamera.backgroundColor = new Color(0.046f, 0.040f, 0.075f);
+            avatarCamera.backgroundColor = AvatarBackdrop;
             avatarCamera.targetTexture = avatarTexture;
             var data = avatarCamera.GetUniversalAdditionalCameraData();
             data.renderPostProcessing = false;
@@ -164,6 +249,8 @@ namespace SpellSimulator.Learning
 
         private void HideAvatarPreview()
         {
+            avatarDragging = false;
+            if (avatarSliderThumb != null) avatarSliderThumb.gameObject.SetActive(false);
             if (avatarPicture == null) return;
             avatarPicture.gameObject.SetActive(false);
             avatarPictureFrame.gameObject.SetActive(false);
