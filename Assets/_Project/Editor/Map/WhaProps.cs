@@ -18,10 +18,14 @@ namespace SpellSimulator.EditorTools.Map
         public const string CocoLantern = "WHA_CocoLantern";
         public const string LanternPost = "WHA_LanternPost";
         public static readonly string[] Tiles = { "WHA_Tile_A", "WHA_Tile_B", "WHA_Tile_C" };
+        /// <summary>Subcarpetas de <see cref="Folder"/> (Docs/Arte/modelos_muebles.md y modelos_escritura.md).</summary>
+        public const string Furniture = "Muebles/", Writing = "Escritura/";
 
         /// <summary>Una submalla del FBX: su material (nombre y color base) y sus triangulos en el espacio del modelo.</summary>
         public struct Part
         {
+            /// <summary>Color por vertice del FBX (sRGB, exacto). Los muebles lo traen ahi: el color del material llega lavado.</summary>
+            public Color[] VertexColors;
             public string Material;
             public Color Color;
             public Vector3[] Vertices;
@@ -47,17 +51,47 @@ namespace SpellSimulator.EditorTools.Map
         /// <summary>Lee el FBX (primer MeshFilter) separado por submalla/material.</summary>
         public static List<Part> Load(string model)
         {
+            var go = Prefab(model);
+            var parts = new List<Part>();
+            Read(go, go.GetComponentInChildren<MeshFilter>(), model, parts);
+            return parts;
+        }
+
+        /// <summary>
+        /// Lee todas las piezas visibles de un FBX multi-pieza (muebles, accesorios). Quedan afuera los cascos <c>*_Tinta</c> (el
+        /// contorno lo da el pase InkOutline), los trozos <c>F_</c>, las cajas <c>COL_</c> y los <c>SLOT_</c>.
+        /// </summary>
+        public static List<Part> LoadPieces(string model)
+        {
+            var go = Prefab(model);
+            var parts = new List<Part>();
+            foreach (var mf in go.GetComponentsInChildren<MeshFilter>(true))
+            {
+                string n = mf.name;
+                if (n.EndsWith("_Tinta", StringComparison.Ordinal) || n.StartsWith("F_", StringComparison.Ordinal)
+                    || n.StartsWith("COL_", StringComparison.Ordinal) || n.StartsWith("SLOT_", StringComparison.Ordinal)) continue;
+                Read(go, mf, model, parts);
+            }
+            if (parts.Count == 0) throw new InvalidOperationException($"[WhaProps] {model} no tiene piezas visibles");
+            return parts;
+        }
+
+        private static GameObject Prefab(string model)
+        {
             string path = $"{Folder}/{model}.fbx";
             var go = AssetDatabase.LoadAssetAtPath<GameObject>(path);
             if (go == null) throw new ArgumentException($"[WhaProps] no existe {path}");
-            var mf = go.GetComponentInChildren<MeshFilter>();
+            return go;
+        }
+
+        private static void Read(GameObject go, MeshFilter mf, string model, List<Part> parts)
+        {
             var mr = mf.GetComponent<MeshRenderer>();
             var mesh = mf.sharedMesh;
             if (!mesh.isReadable) throw new InvalidOperationException($"[WhaProps] {model} no es legible: reimportar (WhaModelImportRules)");
             Matrix4x4 toRoot = go.transform.worldToLocalMatrix * mf.transform.localToWorldMatrix;
             var verts = mesh.vertices;
             for (int i = 0; i < verts.Length; i++) verts[i] = toRoot.MultiplyPoint3x4(verts[i]);
-            var parts = new List<Part>(mesh.subMeshCount);
             var mats = mr.sharedMaterials;
             for (int s = 0; s < mesh.subMeshCount; s++)
             {
@@ -65,9 +99,8 @@ namespace SpellSimulator.EditorTools.Map
                 Color c = mat != null && mat.HasProperty("_BaseColor") ? mat.GetColor("_BaseColor")
                         : mat != null && mat.HasProperty("_Color") ? mat.GetColor("_Color") : Color.gray;
                 c.a = 1f;
-                parts.Add(new Part { Material = mat != null ? mat.name : "", Color = c, Vertices = verts, Triangles = mesh.GetTriangles(s) });
+                parts.Add(new Part { Material = mat != null ? mat.name : "", Color = c, Vertices = verts, Triangles = mesh.GetTriangles(s), VertexColors = mesh.colors });
             }
-            return parts;
         }
 
         /// <summary>Caja del modelo (o solo del vidrio) en el espacio del FBX.</summary>
@@ -114,6 +147,41 @@ namespace SpellSimulator.EditorTools.Map
             var bb = GetBounds(model);
             float k = height / Mathf.Max(1e-4f, bb.size.y);
             return Matrix4x4.TRS(offset, rotation, Vector3.one * k) * Matrix4x4.Translate(new Vector3(-bb.center.x, -bb.min.y, -bb.center.z));
+        }
+
+        // ---------------------------------------------------------------- FBX de varias piezas
+
+        /// <summary>
+        /// Agrega todas las piezas visibles del FBX a <paramref name="b"/>, transformadas por <paramref name="m"/>, respetando el pivot
+        /// del modelo. <paramref name="recolor"/> (material, color) cambia el color de algunos materiales (toldo, tapa de libro); el
+        /// detalle se elige con el color ya cambiado.
+        /// </summary>
+        public static void BakePieces(LowPolyMesh b, string model, Matrix4x4 m, Func<string, Color, Color> recolor = null)
+        {
+            foreach (var p in LoadPieces(model))
+            {
+                var v = p.Vertices;
+                var t = p.Triangles;
+                bool painted = p.VertexColors != null && p.VertexColors.Length == v.Length;
+                for (int i = 0; i < t.Length; i += 3)
+                {
+                    Color own = painted ? p.VertexColors[t[i]] : p.Color;
+                    own.a = 1f;
+                    Color color = recolor != null ? recolor(p.Material, own) : own;
+                    color.a = 1f;
+                    b.SetDetail(DetailFor(p.Material, color));
+                    b.Tri(m.MultiplyPoint3x4(v[t[i]]), m.MultiplyPoint3x4(v[t[i + 1]]), m.MultiplyPoint3x4(v[t[i + 2]]), color);
+                }
+            }
+            b.ClearDetail();
+        }
+
+        /// <summary>Malla guardada de un FBX de varias piezas, con el mismo origen que el modelo (a diferencia de <see cref="PropMesh"/>).</summary>
+        public static Mesh PiecesMesh(string model, string name, Func<string, Color, Color> recolor = null)
+        {
+            var b = new LowPolyMesh();
+            BakePieces(b, model, Matrix4x4.identity, recolor);
+            return MapBuilder.SaveMesh(b.Build(name));
         }
 
         // ---------------------------------------------------------------- linterna de Coco

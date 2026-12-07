@@ -122,7 +122,6 @@ namespace SpellSimulator.EditorTools.Map
         private static readonly Color NeutralButton = new Color(0.78f, 0.74f, 0.66f);
         private static readonly Color DeleteButton = new Color(0.72f, 0.58f, 0.55f);
         private static readonly Color LaunchColor = new Color(0.86f, 0.24f, 0.2f);
-        private static readonly Color LensColor = new Color(0.25f, 0.55f, 0.75f);
         private static readonly Color Glass = new Color(0.55f, 0.8f, 0.85f);
         private static readonly Color TextLight = new Color(0.98f, 0.93f, 0.8f);
         private static readonly Color TextGold = new Color(1f, 0.82f, 0.45f);
@@ -1371,21 +1370,11 @@ namespace SpellSimulator.EditorTools.Map
             col.center = new Vector3(0f, 0.11f, 0f);
             col.size = new Vector3(0.22f, 0.22f, 0.18f);
 
-            var stand = new LowPolyMesh();
-            stand.Box(Matrix4x4.Translate(new Vector3(0f, 0.01f, 0f)), new Vector3(0.16f, 0.02f, 0.12f), WoodB);
-            stand.Box(Matrix4x4.Translate(new Vector3(0f, 0.08f, 0f)), new Vector3(0.03f, 0.12f, 0.03f), WoodB);
-            stand.Box(Matrix4x4.Translate(new Vector3(0f, 0.145f, 0f)), new Vector3(0.15f, 0.015f, 0.03f), Brass);
-            Part("Stand", go.transform, Save("Lab_LensStand", stand), material, Vector3.zero, Quaternion.identity);
+            Mesh stand = WhaProps.PiecesMesh(WhaProps.Writing + "SM_LensStand", "Lab_LensStand");
+            Part("Stand", go.transform, stand, material, Vector3.zero, Quaternion.identity);
 
-            var lenses = new LowPolyMesh();
-            Quaternion facing = Quaternion.Euler(90f, 0f, 0f);
-            foreach (float s in new[] { -0.042f, 0.042f })
-            {
-                lenses.Frustum(Matrix4x4.TRS(new Vector3(s, 0.035f, 0f), facing, Vector3.one), 0.036f, 0.036f, -0.004f, 0.004f, 12, Brass, true, true);
-                lenses.Frustum(Matrix4x4.TRS(new Vector3(s, 0.035f, -0.001f), facing, Vector3.one), 0.03f, 0.03f, -0.005f, 0.005f, 12, LensColor, true, true);
-            }
-            lenses.Box(Matrix4x4.Translate(new Vector3(0f, 0.045f, 0f)), new Vector3(0.02f, 0.008f, 0.008f), Brass);
-            var visual = Part("LensesVisual", go.transform, Save("Lab_Lenses", lenses), material, new Vector3(0f, 0.15f, 0f), Quaternion.identity);
+            Mesh lenses = WhaProps.PiecesMesh(WhaProps.Writing + "SM_InkLenses", "Lab_Lenses");
+            var visual = Part("LensesVisual", go.transform, lenses, material, new Vector3(0f, 0.15f, 0f), Quaternion.identity);
 
             Text(go.transform, "Label", new Vector3(0f, 0.3f, 0.05f), Quaternion.identity, new Vector2(0.34f, 0.07f), 0.3f, TextGold, "Lentes de tinta");
 

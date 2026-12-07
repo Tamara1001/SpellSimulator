@@ -800,27 +800,15 @@ namespace SpellSimulator.EditorTools.Map
             float yaw = t.eulerAngles.y;
             HeightRange(t, -1.6f, 1.6f, -1.4f, 1.3f, out float min, out _);
             var b = new LowPolyMesh();
+            // Postes, vigas y toldo a rayas: FBX (pivot a la altura del piso, postes 0,3 m enterrados). Los colliders, como antes.
+            WhaProps.BakePieces(b, WhaProps.Furniture + "SM_Puesto_Suministros", Matrix4x4.Translate(new Vector3(0f, min, 0f)));
             foreach (float sx in new[] { -1f, 1f })
                 foreach (var (z, h) in new[] { (-0.65f, 2.7f), (0.85f, 2.25f) })
                 {
                     float g = Rel(t, sx * 1.35f, z);
                     float top = min + h;
-                    Solid(b, t, new Vector3(sx * 1.35f, (g - 0.3f + top) * 0.5f, z), new Vector3(0.1f, top - g + 0.3f, 0.1f), WoodB);
+                    Col(t, new Vector3(sx * 1.35f, (g - 0.3f + top) * 0.5f, z), new Vector3(0.1f, top - g + 0.3f, 0.1f));
                 }
-            // Toldo a rayas, inclinado hacia el frente, con banderines.
-            var back = new Vector3(0f, min + 2.75f, -0.8f);
-            var front = new Vector3(0f, min + 2.3f, 1.05f);
-            Quaternion r = Quaternion.LookRotation(front - back);
-            float len = Vector3.Distance(back, front);
-            for (int k = 0; k < 6; k++)
-            {
-                float x = -1.25f + 0.5f * k;
-                Color c = (k & 1) == 0 ? Cloth : ClothLight;
-                b.Box(Matrix4x4.TRS(new Vector3(x, (back.y + front.y) * 0.5f, (back.z + front.z) * 0.5f), r, Vector3.one), new Vector3(0.5f, 0.04f, len), c);
-                Vector3 l = new Vector3(x - 0.25f, front.y - 0.02f, front.z), rr = new Vector3(x + 0.25f, front.y - 0.02f, front.z), tip = new Vector3(x, front.y - 0.25f, front.z);
-                b.Tri(l, tip, rr, c);
-                b.Tri(rr, tip, l, c);
-            }
             Solid(b, t, new Vector3(-0.9f, Rel(t, -0.9f, -1.1f) + 0.25f, -1.1f), new Vector3(0.5f, 0.5f, 0.5f), WoodA, Plank);
             Solid(b, t, new Vector3(0.9f, Rel(t, 0.9f, -1.1f) + 0.25f, -1.1f), new Vector3(0.5f, 0.5f, 0.5f), WoodA, Plank);
             Solid(b, t, new Vector3(0.9f, Rel(t, 0.9f, -1.1f) + 0.7f, -1.1f), new Vector3(0.4f, 0.4f, 0.4f), WoodB, Plank);
@@ -1448,11 +1436,11 @@ namespace SpellSimulator.EditorTools.Map
                 Debug.LogWarning($"[Estructuras] no existe el libro {id}.");
                 return;
             }
-            var b = new LowPolyMesh();
-            b.Box(Matrix4x4.Translate(new Vector3(0f, 0.03f, 0f)), new Vector3(0.24f, 0.06f, 0.32f), info.Color);
-            b.Box(Matrix4x4.Translate(new Vector3(0.01f, 0.03f, 0f)), new Vector3(0.23f, 0.045f, 0.3f), new Color(0.95f, 0.9f, 0.78f));
-            b.Box(Matrix4x4.Translate(new Vector3(-0.115f, 0.03f, 0f)), new Vector3(0.015f, 0.065f, 0.32f), info.Color * 0.7f);
-            var go = MapBuilder.Place($"Book_{id}", parent, MapBuilder.SaveMesh(b.Build($"Book_{id}")), lit, position, rotation);
+            // Solo la tapa y el lomo (blanco y gris en el FBX) toman el color del libro.
+            Color cover = info.Color;
+            Mesh mesh = WhaProps.PiecesMesh(WhaProps.Writing + "SM_Book", $"Book_{id}",
+                (material, color) => material.StartsWith("WHA_BookCover") ? color * cover : color);
+            var go = MapBuilder.Place($"Book_{id}", parent, mesh, lit, position, rotation);
             var col = go.AddComponent<BoxCollider>();
             col.center = new Vector3(0f, 0.03f, 0f);
             col.size = new Vector3(0.3f, 0.12f, 0.38f);
@@ -1464,12 +1452,7 @@ namespace SpellSimulator.EditorTools.Map
         {
             Vector3 size = large ? new Vector3(0.8f, 0.45f, 0.5f) : new Vector3(0.5f, 0.3f, 0.36f);
             height = size.y;
-            var b = new LowPolyMesh();
-            B(b, new Vector3(0f, size.y * 0.35f, 0f), new Vector3(size.x, size.y * 0.7f, size.z), WoodA);
-            B(b, new Vector3(0f, size.y * 0.85f, 0f), new Vector3(size.x + 0.02f, size.y * 0.3f, size.z + 0.02f), WoodB, WoodA);
-            foreach (float sx in new[] { -0.3f, 0.3f }) B(b, new Vector3(sx * size.x, size.y * 0.5f, 0f), new Vector3(0.05f, size.y + 0.02f, size.z + 0.03f), Iron);
-            B(b, new Vector3(0f, size.y * 0.65f, size.z * 0.5f + 0.015f), new Vector3(0.08f, 0.1f, 0.03f), Brass);
-            var mesh = MapBuilder.SaveMesh(b.Build(large ? "SupplyChest_L" : "SupplyChest_S"));
+            var mesh = WhaProps.PiecesMesh(WhaProps.Furniture + (large ? "SM_Baul_Grande" : "SM_Baul_Chico"), large ? "SupplyChest_L" : "SupplyChest_S");
             var go = MapBuilder.Place(name, parent, mesh, lit, parent.TransformPoint(local), parent.rotation * Quaternion.Euler(0f, localYaw, 0f));
             var col = go.AddComponent<BoxCollider>();
             col.center = new Vector3(0f, size.y * 0.5f, 0f);

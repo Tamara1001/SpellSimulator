@@ -604,10 +604,9 @@ namespace SpellSimulator.EditorTools.Map
                 // Base ancha (la cara que estampa) y mango.
                 float r = Mathf.Max(diameter * 0.5f, 0.04f);
                 var b = new LowPolyMesh();
-                b.Frustum(Matrix4x4.identity, r, r, 0f, 0.035f, 12, new Color(0.36f, 0.22f, 0.15f), true, true);
-                b.Frustum(Matrix4x4.identity, r * 0.92f, r * 0.92f, -0.006f, 0f, 12, new Color(0.32f, 0.18f, 0.42f), false, true);
-                b.Frustum(Matrix4x4.Translate(new Vector3(0f, 0.035f, 0f)), 0.025f, 0.02f, 0f, 0.1f, 8, new Color(0.45f, 0.3f, 0.2f));
-                b.Frustum(Matrix4x4.Translate(new Vector3(0f, 0.135f, 0f)), 0.035f, 0f, 0f, 0.03f, 8, new Color(0.95f, 0.78f, 0.35f), false, true);
+                // La base del FBX tiene radio 1 en X/Z; el mango es de tamaño fijo. Mismo origen.
+                WhaProps.BakePieces(b, WhaProps.Writing + "SM_StampBase", Matrix4x4.Scale(new Vector3(r, 1f, r)));
+                WhaProps.BakePieces(b, WhaProps.Writing + "SM_StampHandle", Matrix4x4.identity);
                 var mesh = MapBuilder.SaveMesh(b.Build($"Stamp_{name}"));
                 var visual = new GameObject("Visual");
                 visual.transform.SetParent(root.transform, false);

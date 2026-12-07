@@ -12,7 +12,7 @@ namespace SpellSimulator.EditorTools.Map
     /// Cuatro puestos al aire libre en la entrada del Archivo (Docs/Archivo/ARCHIVO_PLAN.md): la «Tienda de plumas» (cinco lapiceros con plumas
     /// reales de cada tamaño), el «Almacen de lienzos» (nueve pilas de lienzos reales), el puesto de tintas (frascos portatiles) y el de sellos
     /// (estampas S, M y L). Todo lo que se exhibe es un objeto real que se agarra y se repone (<see cref="DisplayStock"/>, <see cref="CanvasPile"/>).
-    /// La logica de sacar pinceles y lienzos a medida sigue en un solo <see cref="CanvasRestocker"/> (raiz «Restocker»). Armado con primitivas; el jugador se para del lado -Z de cada puesto
+    /// La logica de sacar pinceles y lienzos a medida sigue en un solo <see cref="CanvasRestocker"/> (raiz «Restocker»). La estructura de cada puesto es un FBX WHA (Muebles/SM_Tienda_*) con colliders de primitiva; el jugador se para del lado -Z de cada puesto
     /// (marco local: frente -Z, fondo +Z) y los puestos se giran para mirar hacia la torre.
     /// </summary>
     public static class MapRestocker
@@ -127,8 +127,8 @@ namespace SpellSimulator.EditorTools.Map
             }
 
             // ---- Tienda de plumas: cinco lapiceros, cada uno con sus plumas reales (se agarran y se reponen) ----
-            // Toldos: crema con un acento apagado por puesto, los mismos tonos que los estandartes de la rotonda (verde, terracota, azul, ocre).
-            Frame(penShop, p, ShopCloth("ShopClothSage", new Color(0.46f, 0.58f, 0.43f)), p.cloudB, "PLUMAS Y PINCELES");
+            // Toldos: crema con un acento apagado por puesto (el color viene en cada FBX).
+            Frame(penShop, "Plumas", "PLUMAS Y PINCELES", p);
             TMP_Text brushReadout = Text(penShop, "BrushReadout", new Vector3(0f, 1.72f, 0.42f), "Agarrá la que quieras\nse repone sola", 0.065f, new Color(0.95f, 0.9f, 0.7f), null, new Vector2(1.5f, 0.45f));
             Color[] cupColors =
             {
@@ -146,7 +146,7 @@ namespace SpellSimulator.EditorTools.Map
 
             // ---- Almacen de lienzos ----
             const float canvasShopWidth = 6.5f, canvasCounterWidth = 3.9f;
-            Frame(canvasShop, p, ShopCloth("ShopClothTerra", new Color(0.74f, 0.45f, 0.32f)), p.cloudB, "LIENZOS Y LIBRETAS", canvasShopWidth, canvasCounterWidth);
+            Frame(canvasShop, "Lienzos", "LIENZOS Y LIBRETAS", p, canvasShopWidth, canvasCounterWidth);
             Text(canvasShop, "Note", new Vector3(0f, 1.72f, 0.42f), "Agarrá el que quieras\nse repone solo", 0.065f, new Color(0.95f, 0.9f, 0.7f), null, new Vector2(1.5f, 0.45f));
             PaperRolls(canvasShop, p);
             Piles(canvasShop, component, p, canvasShopWidth, canvasCounterWidth);
@@ -179,59 +179,47 @@ namespace SpellSimulator.EditorTools.Map
             return go.transform;
         }
 
-        /// <summary>Tela de toldo con un color apagado (material guardado por nombre).</summary>
-        private static Material ShopCloth(string name, Color color) => CanvasFrameMaterials.Solid(name, color);
-
-        /// <summary>Mostrador, trastienda, postes, toldo rayado con flecos, farol y cartel colgante.</summary>
-        private static void Frame(Transform shop, Palette p, Material clothA, Material clothB, string title, float width = 2.8f, float counterWidth = -1f)
+        /// <summary>
+        /// Mostrador, trastienda, postes, toldo y cartel (malla SM_Tienda_<paramref name="model"/>, que tiene que medir lo mismo que
+        /// <paramref name="width"/>), sus colliders, el farol y el texto del cartel.
+        /// </summary>
+        private static void Frame(Transform shop, string model, string title, Palette p, float width = 2.8f, float counterWidth = -1f,
+            System.Func<string, Color, Color> recolor = null, string meshName = null)
         {
             if (counterWidth < 0f) counterWidth = width - 0.2f;
-            Part(shop, PrimitiveType.Cube, "Counter", p.wood, new Vector3(0f, 0.45f, -0.3f), new Vector3(counterWidth, 0.9f, 0.5f), solid: true);
-            Part(shop, PrimitiveType.Cube, "CounterTop", p.darkWood, new Vector3(0f, 0.915f, -0.3f), new Vector3(counterWidth + 0.12f, 0.03f, 0.62f), solid: true);
-            int slats = Mathf.RoundToInt(counterWidth / 0.43f);
-            float slatWidth = counterWidth / slats;
-            for (int i = 0; i < slats; i++) // tablones verticales del frente
-                Part(shop, PrimitiveType.Cube, "Slat" + i, i % 2 == 0 ? p.plank : p.wood, new Vector3(-counterWidth * 0.5f + slatWidth * (i + 0.5f), 0.45f, -0.555f), new Vector3(slatWidth - 0.02f, 0.84f, 0.015f));
-            Part(shop, PrimitiveType.Cube, "BackWall", p.plank, new Vector3(0f, 1.2f, 0.5f), new Vector3(width, 2.4f, 0.08f), solid: true);
-            Part(shop, PrimitiveType.Cube, "Batten0", p.darkWood, new Vector3(0f, 0.7f, 0.455f), new Vector3(width, 0.06f, 0.02f));
-            Part(shop, PrimitiveType.Cube, "Batten1", p.darkWood, new Vector3(0f, 2.05f, 0.455f), new Vector3(width, 0.06f, 0.02f));
-            Part(shop, PrimitiveType.Cube, "ReadoutBoard", p.board, new Vector3(0f, 1.72f, 0.44f), new Vector3(1.6f, 0.5f, 0.03f));
-            Part(shop, PrimitiveType.Cube, "ReadoutFrame", p.darkWood, new Vector3(0f, 1.72f, 0.46f), new Vector3(1.7f, 0.6f, 0.02f));
+            Mesh mesh = WhaProps.PiecesMesh(WhaProps.Furniture + "SM_Tienda_" + model, "Shop_Frame_" + (meshName ?? model), recolor);
+            MapBuilder.Place("Frame", shop, mesh, litMaterial, shop.position, shop.rotation);
+
+            Blocker(shop, PrimitiveType.Cube, "Counter", new Vector3(0f, 0.45f, -0.3f), new Vector3(counterWidth, 0.9f, 0.5f));
+            Blocker(shop, PrimitiveType.Cube, "CounterTop", new Vector3(0f, 0.915f, -0.3f), new Vector3(counterWidth + 0.12f, 0.03f, 0.62f));
+            Blocker(shop, PrimitiveType.Cube, "BackWall", new Vector3(0f, 1.2f, 0.5f), new Vector3(width, 2.4f, 0.08f));
 
             foreach (float x in new[] { -(width * 0.5f - 0.02f), width * 0.5f - 0.02f })
             {
-                Part(shop, PrimitiveType.Cylinder, "PostFront", p.darkWood, new Vector3(x, 1.2f, -0.62f), new Vector3(0.1f, 1.2f, 0.1f), solid: true);
-                Part(shop, PrimitiveType.Cylinder, "PostBack", p.darkWood, new Vector3(x, 1.35f, 0.5f), new Vector3(0.1f, 1.35f, 0.1f), solid: true);
+                Blocker(shop, PrimitiveType.Cylinder, "PostFront", new Vector3(x, 1.2f, -0.62f), new Vector3(0.1f, 1.2f, 0.1f));
+                Blocker(shop, PrimitiveType.Cylinder, "PostBack", new Vector3(x, 1.35f, 0.5f), new Vector3(0.1f, 1.35f, 0.1f));
             }
 
             // Si el mostrador no ocupa todo el frente (bahias laterales), postes extra que las separan.
             if (counterWidth < width - 0.5f)
                 foreach (float x in new[] { -(counterWidth * 0.5f + 0.06f), counterWidth * 0.5f + 0.06f })
-                    Part(shop, PrimitiveType.Cylinder, "PostBay", p.darkWood, new Vector3(x, 1.2f, -0.62f), new Vector3(0.1f, 1.2f, 0.1f), solid: true);
-
-            // Toldo: placas rayadas inclinadas hacia el frente (el frente queda mas bajo) y flecos triangulares.
-            var roof = new GameObject("Awning").transform;
-            roof.SetParent(shop, false);
-            roof.localPosition = new Vector3(0f, 2.56f, -0.06f);
-            roof.localRotation = Quaternion.Euler(-14f, 0f, 0f);
-            int stripes = Mathf.Max(8, Mathf.RoundToInt((width + 0.3f) / 0.4f) / 2 * 2);
-            float stripeWidth = (width + 0.3f) / stripes;
-            for (int i = 0; i < stripes; i++)
-                Part(roof, PrimitiveType.Cube, "Stripe" + i, i % 2 == 0 ? clothA : clothB, new Vector3(-(width + 0.3f) * 0.5f + stripeWidth * (i + 0.5f), 0f, 0f), new Vector3(stripeWidth, 0.04f, 1.32f));
-            for (int i = 0; i < stripes; i++) // flecos: rombos colgando del borde delantero
-                Part(shop, PrimitiveType.Cube, "Fringe" + i, i % 2 == 0 ? clothA : clothB, new Vector3(-(width + 0.3f) * 0.5f + stripeWidth * (i + 0.5f), 2.3f, -0.7f),
-                    new Vector3(stripeWidth * 0.62f, stripeWidth * 0.62f, 0.02f), euler: new Vector3(0f, 0f, 45f));
+                    Blocker(shop, PrimitiveType.Cylinder, "PostBay", new Vector3(x, 1.2f, -0.62f), new Vector3(0.1f, 1.2f, 0.1f));
 
             // Farol: cadena y esfera calida (sin luz real: cuesta en Quest).
             // Linterna de Coco (modelo WHA, A2) con su cadena, en el material estilizado del mapa.
             ShopLanternMesh ??= WhaProps.CocoLanternMesh("Shop_Lantern", 0.3f, TowerBuilder.LanternGlow, 0.12f);
             MapBuilder.Place("Lantern", shop, ShopLanternMesh, litMaterial, shop.TransformPoint(new Vector3(width * 0.5f - 0.4f, 1.98f, -0.55f)), shop.rotation);
 
-            // Cartel colgante con el nombre.
-            Part(shop, PrimitiveType.Cylinder, "SignChainL", p.metal, new Vector3(-0.62f, 2.12f, -0.8f), new Vector3(0.012f, 0.22f, 0.012f));
-            Part(shop, PrimitiveType.Cylinder, "SignChainR", p.metal, new Vector3(0.62f, 2.12f, -0.8f), new Vector3(0.012f, 0.22f, 0.012f));
-            Part(shop, PrimitiveType.Cube, "Sign", p.darkWood, new Vector3(0f, 1.94f, -0.8f), new Vector3(1.5f, 0.3f, 0.04f));
+            // Nombre sobre el cartel colgante del modelo.
             Text(shop, "SignText", new Vector3(0f, 1.94f, -0.83f), title, 0.095f, p.brass.color, null, new Vector2(1.5f, 0.3f), sign: true);
+        }
+
+        /// <summary>Solo el collider de una pieza solida del puesto (lo que se ve es la malla «Frame»).</summary>
+        private static void Blocker(Transform parent, PrimitiveType type, string name, Vector3 local, Vector3 size)
+        {
+            var go = Part(parent, type, name, null, local, size, solid: true);
+            Object.DestroyImmediate(go.GetComponent<MeshRenderer>());
+            Object.DestroyImmediate(go.GetComponent<MeshFilter>());
         }
 
         // ---------------------------------------------------------------- tienda de plumas
@@ -274,7 +262,7 @@ namespace SpellSimulator.EditorTools.Map
         /// <summary>Tres bandejas de frascos (normal, poderosa, resistente): cada frasco es un tintero portatil real; con E se guarda como cartucho y se repone.</summary>
         private static void InkStall(Transform shop, Palette p, Transform templateParent, GameObject wellSource, Material body)
         {
-            Frame(shop, p, ShopCloth("ShopClothNavy", new Color(0.28f, 0.38f, 0.55f)), p.cloudB, "TINTAS");
+            Frame(shop, "Tintas", "TINTAS", p);
             Text(shop, "Note", new Vector3(0f, 1.72f, 0.42f), "Agarrá un frasco\nse guarda como cartucho", 0.065f, new Color(0.95f, 0.9f, 0.7f), null, new Vector2(1.5f, 0.45f));
             // Estante del fondo con frascos grandes de adorno.
             Part(shop, PrimitiveType.Cube, "JarShelf", p.darkWood, new Vector3(0f, 1.3f, 0.38f), new Vector3(2.3f, 0.04f, 0.2f));
@@ -314,7 +302,9 @@ namespace SpellSimulator.EditorTools.Map
         /// <summary>Sellos S, M y L en el mostrador y XL y XXL en peanas delante del mostrador.</summary>
         private static void StampStall(Transform shop, Palette p, Transform templateParent)
         {
-            Frame(shop, p, ShopCloth("ShopClothOchre", new Color(0.8f, 0.62f, 0.3f)), p.cloudB, "SELLOS");
+            // SM_Tienda_Sellos mide 6,4 m (distribucion anterior al bazar sur); este puesto mide 2,8: mismo modelo que el de runas con toldo ocre.
+            var ochre = new Color(0.8f, 0.62f, 0.3f);
+            Frame(shop, "Runas", "SELLOS", p, recolor: (material, color) => material.StartsWith("WHA_ClothSlate") ? ochre : color, meshName: "Sellos");
             Text(shop, "Note", new Vector3(0f, 1.72f, 0.42f), "Se cargan con un glifo\ndesde el grimorio (T)", 0.065f, new Color(0.95f, 0.9f, 0.7f), null, new Vector2(1.5f, 0.45f));
             (string id, string label, float x, int count, float spacing, float width)[] rows =
             {
@@ -393,7 +383,7 @@ namespace SpellSimulator.EditorTools.Map
         /// <summary>Runas de piedra, metal y oro en bandejas: 3 de piedra, 2 de metal y 1 de oro; se dibujan, se golpean y se reponen solas.</summary>
         private static void RuneStall(Transform shop, Palette p, Transform templateParent, Material material)
         {
-            Frame(shop, p, ShopCloth("ShopClothSlate", new Color(0.45f, 0.5f, 0.6f)), p.cloudB, "RUNAS");
+            Frame(shop, "Runas", "RUNAS", p);
             Text(shop, "Note", new Vector3(0f, 1.72f, 0.42f), "Dibujale un glifo y golpeala\nse repone sola", 0.065f, new Color(0.95f, 0.9f, 0.7f), null, new Vector2(1.5f, 0.45f));
             (RuneKind kind, string label, float x, int count, float spacing, float width)[] rows =
             {

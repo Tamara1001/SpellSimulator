@@ -5,6 +5,11 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-07 — Cierre (PC2): modelos nuevos en el mapa, tiendas y accesorios
+
+- Colocados por `WhaProps.BakePieces` (una malla por objeto, color de vértice, contorno del juego), con los colliders y componentes de antes: las cinco tiendas del bazar, puesto de suministros, baúles, cinturón, lentes, sellos y los libros de `MapStructures.Book`.
+- Fuera por ahora: `SM_Tienda_Sellos` (mide 6,4 m; el puesto usa la de runas con toldo ocre), los dos libros de la torre (arden y se fracturan), muebles y cajas destructibles, atriles y el kit de plumas y pinceles. Captura: `Capturas/cierre_tiendas_accesorios.png`.
+
 ## 2026-12-07 — Cierre (PC2): atriles de tutorial encendidos, Brushbuddy y mapa regenerado
 
 - **Atriles de práctica** (`MapTutorialStations.Enabled = true`): 9 en el Archivo y los campos de tierra, fuego y viento. Medidos antes con `HarnessTutorials` (11 variantes): los que no llegan al 80 % quedan en el catálogo con `Offered = false` (sin atril ni página) y salieron de los carteles (KI-150). Chequeo nuevo en el smoke. Hoja de capturas: `Capturas/tutoriales/atriles_cierre.png`.
