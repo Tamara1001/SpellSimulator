@@ -5,6 +5,13 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-07 — FÍSICAS (PC2): F3, primera zona de terreno por bloques
+
+- Nueva zona «CampoTierra» (6 × 6 columnas de 1,25 m, 2 capas de 0,5 m sobre una losa) al costado del campo de tierra, centrada en (29,75; −42,75). Se arma en runtime (`BlockTerrainZone`): recorta las celdas del suelo que cubre (copia de la malla, sin tocar la escena ni `Pradera.unity`), calza la altura con la malla vecina y usa el material del suelo arriba y tierra en las paredes.
+- Un golpe de tierra (`GroundMarks`) cava un cráter (la capa de arriba en 1,4 m y la de abajo en el centro), suelta escombros del pool y levanta polvo. Se rearma solo el trozo de 4 × 4 tocado; `PhysicsProbe` mide `BlockDig`. Vuelve con `WorldReset` o tras 120 s sin cortes (de abajo hacia arriba, nunca bajo el jugador).
+- Lógica pura en `BlockGridMath` (8 tests). Smoke con chequeo nuevo; EditMode 916/916 y smoke PASS. Un sello de tierra real sacó 6 bloques. Capturas `Docs/Capturas/fisicas_f3_{entera,hueco,lejos}.png`.
+- Pendiente (FISICAS_PLAN F3): zonas definitivas con MAPA, contorno de tinta, red (D2) y medir en Quest. No necesita Build en PC1.
+
 ## 2026-12-07 — Relevamiento de modelos y prioridades (PC2)
 
 - Nuevo [MODELOS_PRIORIDADES](MODELOS_PRIORIDADES.md): 15 grupos de modelos ordenados por impacto. Primeros: montañas, escalera de la torre, interior de la torre, kit de escritura y atriles/caballetes. Para cada uno, la vía (Blender → FBX o constructor + Build en PC1). Se corrigió en WHA_MODELOS que la linterna y las baldosas WHA ya están en el juego.

@@ -37,12 +37,12 @@ namespace SpellSimulator.Reactions
     /// </summary>
     public static class PhysicsProbe
     {
-        public enum Kind { BreakableCut, FracturedBreak, Shatter }
+        public enum Kind { BreakableCut, FracturedBreak, Shatter, BlockDig }
 
         /// <summary>Umbral en milisegundos a partir del cual siempre se registra un evento en el log.</summary>
         public const float LogThresholdMs = 2f;
 
-        private static readonly PeakTracker[] trackers = new PeakTracker[3];
+        private static readonly PeakTracker[] trackers = new PeakTracker[4];
 
         /// <summary>Marca el inicio de una medicion con el reloj de alta resolucion.</summary>
         public static long Begin() => Stopwatch.GetTimestamp();
@@ -67,7 +67,7 @@ namespace SpellSimulator.Reactions
         /// <summary>Devuelve una copia del acumulador actual para <paramref name="kind"/>.</summary>
         public static PeakTracker Get(Kind kind) => trackers[(int)kind];
 
-        /// <summary>Limpia los tres acumuladores.</summary>
+        /// <summary>Limpia los acumuladores.</summary>
         public static void ResetAll()
         {
             for (int i = 0; i < trackers.Length; i++) trackers[i] = default;
