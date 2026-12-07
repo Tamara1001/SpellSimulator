@@ -1,0 +1,171 @@
+using UnityEngine;
+using SpellSimulator.Player;
+using SpellSimulator.Reactions;
+
+namespace SpellSimulator.World
+{
+    /// <summary>
+    /// Puente colgante (KI-205): arma en Play una fila de tablas con fisica entre dos anclajes, unidas por articulaciones que se
+    /// hamacan con el viento, el agua o lo que cae encima, y que se cortan con un golpe fuerte (una roca pesada). El reinicio del
+    /// mundo (<see cref="MagicWorld.WorldReset"/>) lo vuelve a armar entero. La escena solo guarda este componente y los postes:
+    /// las tablas son de runtime. Si se pasa el tope de eslabones (<see cref="RopeMath"/>) las tablas quedan fijas (se puede pasar).
+    /// </summary>
+    [DisallowMultipleComponent]
+    public class RopeBridge : MonoBehaviour
+    {
+        [SerializeField, Tooltip("Anclaje del lado A (local), a la altura del tablero.")] private Vector3 anchorA = new Vector3(0f, 0f, -3.5f);
+        [SerializeField, Tooltip("Anclaje del lado B (local).")] private Vector3 anchorB = new Vector3(0f, 0f, 3.5f);
+        [SerializeField, Tooltip("Caida del tablero en el medio (m).")] private float sag = 0.35f;
+        [SerializeField, Tooltip("Ancho del tablero (m).")] private float width = 1.1f;
+        [SerializeField, Tooltip("Largo aproximado de cada tabla (m).")] private float plankDepth = 0.5f;
+        [SerializeField, Tooltip("Rendija entre tablas (m).")] private float gap = 0.04f;
+        [SerializeField, Tooltip("Espesor de la tabla (m).")] private float thickness = 0.07f;
+        [SerializeField, Tooltip("Masa de cada tabla (kg).")] private float plankMass = 5f;
+        [SerializeField, Tooltip("Fuerza (N) que corta una articulacion: el peso propio y el jugador no llegan; una roca pesada que cae si.")]
+        private float breakForce = 9000f;
+        [SerializeField, Tooltip("Altura de la baranda de soga (m); 0 = sin baranda.")] private float railHeight = 0.85f;
+        [SerializeField, Tooltip("Malla de una tabla (con sus dos parantes y tramos de baranda), a lo largo de +Z, centrada.")] private Mesh plankMesh;
+        [SerializeField] private Material plankMaterial;
+
+        /// <summary>Eslabones con fisica de todos los puentes y sogas (tope por plataforma).</summary>
+        public static int LinksInUse { get; private set; }
+
+        private Rigidbody[] planks;
+        private ConfigurableJoint[] joints;   // joints[i] une la tabla i con la anterior (o el anclaje A); joints[n] une la ultima con B
+        private bool counted;
+
+        public int PlankCount => planks != null ? planks.Length : 0;
+        public bool Dynamic => counted;
+        public Rigidbody Plank(int i) => planks[i];
+        public Vector3 AnchorA => transform.TransformPoint(anchorA);
+        public Vector3 AnchorB => transform.TransformPoint(anchorB);
+
+        /// <summary>Articulaciones cortadas (Unity destruye la que pasa su <c>breakForce</c>).</summary>
+        public int BrokenJoints
+        {
+            get
+            {
+                if (joints == null) return 0;
+                int broken = 0;
+                for (int i = 0; i < joints.Length; i++) if (joints[i] == null) broken++;
+                return broken;
+            }
+        }
+
+        private void OnEnable()
+        {
+            MagicWorld.WorldReset += Rebuild;
+            Build();
+        }
+
+        private void OnDisable()
+        {
+            MagicWorld.WorldReset -= Rebuild;
+            Clear();
+        }
+
+        /// <summary>Desarma y vuelve a armar el puente (reinicio del mundo).</summary>
+        public void Rebuild()
+        {
+            Clear();
+            Build();
+        }
+
+        private void Build()
+        {
+            if (!Application.isPlaying) return;
+            Vector3 a = AnchorA, b = AnchorB;
+            int n = RopeMath.PlankCount(Vector3.Distance(a, b), plankDepth);
+            counted = RopeMath.FitsBudget(LinksInUse, n, PlatformDetector.IsVR);
+            if (counted) LinksInUse += n;
+
+            float length = RopeMath.PlankLength(a, b, n, gap);
+            Vector3 along = b - a; along.y = 0f;
+            Quaternion yaw = Quaternion.LookRotation(along.sqrMagnitude > 1e-6f ? along.normalized : transform.forward, Vector3.up);
+            planks = new Rigidbody[n];
+            joints = new ConfigurableJoint[n + 1];
+            for (int i = 0; i < n; i++)
+            {
+                Vector3 back = RopeMath.JointPoint(a, b, sag, i, n), front = RopeMath.JointPoint(a, b, sag, i + 1, n);
+                Vector3 center = RopeMath.PlankCenter(a, b, sag, i, n);
+                Quaternion rot = Quaternion.LookRotation(front - back, Vector3.up);
+                if (Vector3.Dot(rot * Vector3.right, yaw * Vector3.right) < 0f) rot = yaw;
+                var go = new GameObject($"{name}_Plank_{i}");
+                go.transform.SetParent(transform, true);
+                go.transform.SetPositionAndRotation(center, rot);
+                go.transform.localScale = Vector3.one;
+                if (plankMesh != null)
+                {
+                    go.AddComponent<MeshFilter>().sharedMesh = plankMesh;
+                    go.AddComponent<MeshRenderer>().sharedMaterial = plankMaterial;
+                }
+                var deck = go.AddComponent<BoxCollider>();
+                deck.size = new Vector3(width, thickness, length);
+                if (railHeight > 0f)
+                    foreach (float side in new[] { -1f, 1f })
+                    {
+                        var rail = go.AddComponent<BoxCollider>();
+                        rail.center = new Vector3(side * (width * 0.5f + 0.03f), railHeight * 0.5f, 0f);
+                        rail.size = new Vector3(0.06f, railHeight, length + gap);
+                    }
+                var rb = go.AddComponent<Rigidbody>();
+                rb.mass = plankMass;
+                rb.linearDamping = 0.2f;
+                rb.angularDamping = 1.5f;
+                rb.solverIterations = 12;
+                rb.interpolation = RigidbodyInterpolation.Interpolate;
+                rb.isKinematic = !counted;
+                planks[i] = rb;
+
+                // Articulacion en el borde de atras: con la tabla anterior, o con el mundo en la primera.
+                joints[i] = Hinge(go, new Vector3(0f, 0f, -length * 0.5f - gap * 0.5f), i == 0 ? null : planks[i - 1], back);
+                if (i == n - 1) joints[n] = Hinge(go, new Vector3(0f, 0f, length * 0.5f + gap * 0.5f), null, front);
+            }
+        }
+
+        private ConfigurableJoint Hinge(GameObject go, Vector3 localAnchor, Rigidbody connected, Vector3 worldPoint)
+        {
+            if (!counted) return null;
+            var j = go.AddComponent<ConfigurableJoint>();
+            j.axis = Vector3.right;            // bisagra a lo ancho: el tablero se dobla y se hamaca
+            j.secondaryAxis = Vector3.up;
+            j.anchor = localAnchor;
+            j.connectedBody = connected;
+            if (connected == null)
+            {
+                j.autoConfigureConnectedAnchor = false;
+                j.connectedAnchor = worldPoint;
+            }
+            j.xMotion = j.yMotion = j.zMotion = ConfigurableJointMotion.Locked;
+            j.angularXMotion = ConfigurableJointMotion.Limited;
+            j.angularYMotion = ConfigurableJointMotion.Limited;
+            j.angularZMotion = ConfigurableJointMotion.Limited;
+            j.lowAngularXLimit = new SoftJointLimit { limit = -50f };
+            j.highAngularXLimit = new SoftJointLimit { limit = 50f };
+            j.angularYLimit = new SoftJointLimit { limit = 12f };   // vaiven de costado
+            j.angularZLimit = new SoftJointLimit { limit = 18f };   // giro del tablero sobre el tramo
+            j.breakForce = breakForce;
+            j.breakTorque = breakForce;
+            j.enableCollision = false;
+            return j;
+        }
+
+        private void Clear()
+        {
+            if (counted) LinksInUse = Mathf.Max(0, LinksInUse - PlankCount);
+            counted = false;
+            if (planks != null)
+                for (int i = 0; i < planks.Length; i++)
+                    if (planks[i] != null) Destroy(planks[i].gameObject);
+            planks = null;
+            joints = null;
+        }
+
+        private void OnDrawGizmosSelected()
+        {
+            Vector3 a = AnchorA, b = AnchorB;
+            Gizmos.color = new Color(0.6f, 0.4f, 0.2f);
+            for (int i = 0; i < 16; i++) Gizmos.DrawLine(RopeMath.PointAt(a, b, sag, i / 16f), RopeMath.PointAt(a, b, sag, (i + 1) / 16f));
+        }
+    }
+}

@@ -5,6 +5,10 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-07 — FÍSICAS (PC2): puente colgante sobre el arroyo (KI-205)
+
+- `RopeBridge` (nuevo) arma en Play una fila de tablas con `ConfigurableJoint` entre dos anclajes: se hamaca con viento, agua o lo que cae, una carga pesada lo corta y el reinicio del mundo lo rearma. Por encima del tope de eslabones (`RopeMath`: 120 PC / 60 Quest), las tablas quedan fijas. El constructor `MapRopes` lo pone sobre el arroyo de la cascada con postes y escalones. Tests `RopeMathTests` y chequeo de smoke. Necesita Build.
+
 ## 2026-12-07 — VR (PC2): giro en el lugar, sin saltitos, aparición segura, salto de 1 m, techo con colisión y atriles a 1,3 m (KI-188, 189, 190, 192, 194, 198)
 
 - KI-188: la vista sigue la altura del cuerpo suavizada (`VrHeadHeight.SmoothBodyY`, ~0,25 s, a lo sumo 35 cm de retraso; un teletransporte se copia). La subida de escalones en VR frena al acercarse a la cima y ya no sigue de largo (`VrHeadHeight.StepClimbSpeed`, en `PlayerMovement.TryStepUp` y `TryStep`).

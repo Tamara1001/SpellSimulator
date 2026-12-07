@@ -76,6 +76,7 @@ namespace SpellSimulator.EditorTools.Map
             MapBelt.Build(map, lit, WorkshopGround(WorkshopLayout.ToolTable) + WorkshopLayout.Offset(new Vector3(-0.45f, 0.822f, -0.24f)));   // cinturon en la mesa del taller del bazar
             CanvasDesigns.Build(map, lit, TowerOrigin(), stampSpot);
             MapStructures.Build(map, lit);   // torre de vigia, cabanas, cueva, peñascos, circulo, santuario, puesto y portales
+            MapRopes.Build(map, lit);        // puente colgante sobre el arroyo (KI-205, FISICAS): las tablas se arman en Play
             MapSignposts.Build(map, lit);    // postes con flechas del Nexo y del Archivo (despues de MapStructures: usan el piso real)
             MapWhaTiles.Build(map, lit);     // baldosas WHA en el camino Nexo -> laboratorio (ARTE A2; enganche WhaTilePath)
             MapGlowTiles.Attach(map);        // esas baldosas se iluminan al pisarlas (GlowTile, PORTALES)

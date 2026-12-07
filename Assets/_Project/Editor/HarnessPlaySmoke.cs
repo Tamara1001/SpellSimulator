@@ -1401,6 +1401,41 @@ namespace SpellSimulator.EditorTools
                 while (Time.frameCount < recipesFrame + 2) yield return null;
             }
 
+            // --- KI-205: puente colgante sobre el arroyo. Asienta sin cortarse, cuelga al medio, una carga pesada lo corta y el reinicio lo rearma.
+            {
+                var bridgeGo = GameObject.Find("RopeBridge_Arroyo");
+                var bridge = bridgeGo != null ? bridgeGo.GetComponent<RopeBridge>() : null;
+                bool settled = false, hangs = false, cut = false, rebuilt = false;
+                int planksN = 0, brokenAfterLoad = 0;
+                float midDrop = float.NaN;
+                if (bridge != null && world != null)
+                {
+                    world.ResetWorld();
+                    for (float end = Time.realtimeSinceStartup + 2f; Time.realtimeSinceStartup < end;) yield return null;
+                    planksN = bridge.PlankCount;
+                    settled = bridge.Dynamic && planksN >= 10 && bridge.BrokenJoints == 0;
+                    var midPlank = bridge.Plank(planksN / 2);
+                    float anchorY = (bridge.AnchorA.y + bridge.AnchorB.y) * 0.5f;
+                    midDrop = anchorY - midPlank.position.y;
+                    hangs = midDrop > 0.05f && midDrop < 1.2f;
+                    // Carga: una esfera de 400 kg soltada a 2,5 m sobre la tabla del medio (como una roca grande de tierra).
+                    var load = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+                    load.name = "Smoke_BridgeLoad";
+                    load.transform.position = midPlank.position + Vector3.up * 2.5f;
+                    load.transform.localScale = Vector3.one * 0.8f;
+                    var loadBody = load.AddComponent<Rigidbody>();
+                    loadBody.mass = 400f;
+                    for (float end = Time.realtimeSinceStartup + 1.5f; Time.realtimeSinceStartup < end;) yield return null;
+                    brokenAfterLoad = bridge.BrokenJoints;
+                    cut = brokenAfterLoad > 0;
+                    Object.Destroy(load);
+                    world.ResetWorld();
+                    for (float end = Time.realtimeSinceStartup + 0.5f; Time.realtimeSinceStartup < end;) yield return null;
+                    rebuilt = bridge.PlankCount == planksN && bridge.BrokenJoints == 0;
+                }
+                Check(settled && hangs && cut && rebuilt,
+                    $"KI-205: el puente colgante del arroyo asienta, cuelga y se corta con 400 kg; el reinicio lo rearma (tablas {planksN}, asentado {settled}, caida al medio {midDrop:F2} m, cortes {brokenAfterLoad}, rearmado {rebuilt})");
+            }
             // --- KI-183: un chorro de agua lanzado desde el lienzo del atril no hace volar al atril (antes se empujaba a si mismo).
             {
                 var fieldEasel = Find("Easel_Field");
