@@ -40,6 +40,17 @@ namespace SpellSimulator.Tests
         }
 
         [Test]
+        public void PlayerImpact_JumpsAndPushingDontHurt_FallsAndFlyingRocksDo()
+        {
+            Assert.AreEqual(0f, DamageModel.PlayerImpactDamage(Table, 5.5f, true, 20f, 0f), "aterrizar de un salto");
+            Assert.AreEqual(0f, DamageModel.PlayerImpactDamage(Table, 9.5f, true, 20f, 0f), "caida de ~4,5 m");
+            Assert.Greater(DamageModel.PlayerImpactDamage(Table, 14f, true, 20f, 0f), 20f, "caida de ~10 m");
+            Assert.AreEqual(DamageModel.PlayerFallMaxDamage, DamageModel.PlayerImpactDamage(Table, 60f, true, 20f, 0f), 1e-4f);
+            Assert.AreEqual(0f, DamageModel.PlayerImpactDamage(Table, 6f, false, 60f, 0.5f), "caminar contra una caja quieta");
+            Assert.AreEqual(25f, DamageModel.PlayerImpactDamage(Table, 9f, false, 60f, 9f), 1e-4f, "piedra que cae encima");
+        }
+
+        [Test]
         public void Impact_HasThresholdAndCap()
         {
             Assert.AreEqual(0f, DamageModel.ImpactDamage(Table, 2f, 5f), "Un golpe suave no daña.");

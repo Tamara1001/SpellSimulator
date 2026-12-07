@@ -468,7 +468,10 @@ Shader "SpellSimulator/StylizedLit"
                 float fresnel = 1 - saturate(dot(n, view));
                 float softRim = pow(fresnel, 4);
                 float celRim = smoothstep(_RimCut - 0.03, _RimCut + 0.03, fresnel) * (0.25 + 0.75 * saturate(lit));
-                float rim = lerp(softRim, celRim, _RimSharpness) * _RimStrength;
+                // KI-165: en caras casi horizontales (el suelo) el corte cel dibujaba un anillo que seguia a la camara a ~2,75 x la
+                // altura del ojo. Ahi vuelve al rim suave: las siluetas (caras de costado) conservan el corte.
+                float flatFace = smoothstep(0.7, 0.92, n.y);
+                float rim = lerp(softRim, celRim, _RimSharpness * (1 - flatFace)) * _RimStrength;
                 col += rim * light.color + emission + burnGlow;
 
                 col = MixFog(col, input.fog);

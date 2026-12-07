@@ -1443,7 +1443,7 @@ namespace SpellSimulator.EditorTools
                 var vitality = Object.FindFirstObjectByType<SpellSimulator.Player.PlayerVitality>();
                 var noDamageLever = Object.FindFirstObjectByType<SpellSimulator.World.NoDamageLever>();
                 bool hadUnlocked = SpellSimulator.Player.NoDamageSetting.Unlocked, hadOn = SpellSimulator.Player.NoDamageSetting.On;
-                bool hurts = false, shielded = false, revived = false;
+                bool hurts = false, shielded = false, revived = false, barOnHit = false, faintOnDeath = false, barHidden = false;
                 if (vitality != null && vitality.Health != null && noDamageLever != null)
                 {
                     var hp = vitality.Health;
@@ -1454,6 +1454,10 @@ namespace SpellSimulator.EditorTools
                     hp.ResetHealth();
                     hp.Damage(30f);
                     hurts = Mathf.Approximately(hp.Current, hp.Max - 30f);
+                    var vHud = Object.FindFirstObjectByType<SpellSimulator.UI.HudController>();
+                    yield return null;
+                    yield return null;
+                    barOnHit = vHud != null && vHud.HealthBarVisible;
                     noDamageLever.Press(); // apagado -> la palanca lo enciende
                     float hpBefore = hp.Current;
                     hp.Damage(30f);
@@ -1466,6 +1470,10 @@ namespace SpellSimulator.EditorTools
                     Vector3 afterDeath = vBody.position;
                     revived = !hp.IsDead && Mathf.Approximately(hp.Current, hp.Max)
                         && Vector2.Distance(new Vector2(afterDeath.x, afterDeath.z), SpellSimulator.World.Map.ValleyShape.Spawn) < 1.5f;
+                    yield return null;
+                    faintOnDeath = vHud != null && (vHud.FaintShown || SpellSimulator.Player.PlatformDetector.IsVR);
+                    for (float barEnd = Time.realtimeSinceStartup + SpellSimulator.Player.VitalityRules.BarLinger + 1.5f; Time.realtimeSinceStartup < barEnd;) yield return null;
+                    barHidden = vHud != null && !vHud.HealthBarVisible;
                     vBody.linearVelocity = Vector3.zero;
                     vBody.position = vBack;
                     vitality.transform.SetPositionAndRotation(vBack, vBackRot);
@@ -1474,6 +1482,8 @@ namespace SpellSimulator.EditorTools
                 if (hadUnlocked) SpellSimulator.Player.NoDamageSetting.Set(hadOn); else SpellSimulator.Player.NoDamageSetting.ResetForTests();
                 Check(vitality != null && noDamageLever != null && hurts && shielded && revived,
                     $"vida en Libre: el daño resta, la palanca del laboratorio lo apaga y al morir reaparece en el nexo con vida llena (vitalidad {vitality != null}, palanca {noDamageLever != null}, daño {hurts}, sin daño {shielded}, reaparece {revived})");
+                Check(barOnHit && faintOnDeath && barHidden,
+                    $"barra de vida: aparece con el golpe, al morir hay desmayo y con la vida llena desaparece (barra {barOnHit}, desmayo {faintOnDeath}, se esconde {barHidden})");
             }
             var towerMap = Object.FindFirstObjectByType<SpellSimulator.World.Map.TowerMap>();
             Check(towerMap != null && Vector2.Distance(new Vector2(towerMap.transform.position.x, towerMap.transform.position.z),

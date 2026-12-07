@@ -70,6 +70,17 @@ namespace SpellSimulator.World
             return total;
         }
 
+        /// <summary>
+        /// Saca del registro los cortes que caen en <paramref name="zone"/> (una pared que se regenero): quien entre tarde a la sala
+        /// no debe ver un hueco que ya se cerro (KI-158).
+        /// </summary>
+        public static int ForgetCuts(Bounds zone)
+        {
+            int before = Log.Count;
+            Log.RemoveAll(c => zone.SqrDistance(c.Center) <= c.Radius * c.Radius);
+            return before - Log.Count;
+        }
+
         /// <summary>Todo vuelve a su lugar (reinicio del mundo).</summary>
         public static void RestoreAll()
         {

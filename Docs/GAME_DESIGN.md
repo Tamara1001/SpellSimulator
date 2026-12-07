@@ -18,7 +18,10 @@ tags: [doc, diseño]
 
 ### Modo Libre (prioridad para la evaluación)
 Simulador sin fallar: se aprende, se experimenta y se rompe todo. Desde 2026-11-26 (D28/D33) **el jugador recibe daño** de los
-hechizos y la quemadura, se recupera solo tras 6 s sin daño y, si llega a 0, reaparece en el Nexo con la vida llena. La
+hechizos, la quemadura y los golpes fuertes (caídas de más de ~5 m, piedras y escombros que vienen rápido; saltar, caminar o empujar
+cosas no duele), se recupera solo tras 6 s sin daño y, si llega a 0, se desmaya (pantalla oscura, «Te desmayaste») y reaparece en el
+Nexo con la vida llena. **Barra de vida** arriba al centro: aparece al recibir daño, marca en claro lo que sacó el último golpe, se pone
+roja con poca vida y desaparece cuando se llena. La
 **palanca «Sin daño» del laboratorio** apaga el daño (queda guardado entre partidas). Caerse del mundo también devuelve al Nexo.
 
 - **Mapa** (muy chico, una sola escena):

@@ -24,6 +24,9 @@ namespace SpellSimulator.Reactions
         [SerializeField, Tooltip("Daño de los hechizos y la quemadura sobre lo que tiene vida (muñecos, jugadores en Duelo).")]
         private DamageTable damage;
 
+        /// <summary>Tabla de daño del mundo (la usa el ImpactDamage del jugador, que se agrega por codigo).</summary>
+        public DamageTable Damage => damage;
+
         private static readonly Collider[] hits = new Collider[MaxHits];
         private static readonly ElementReactive[] found = new ElementReactive[MaxHits];
         private float accumulator;

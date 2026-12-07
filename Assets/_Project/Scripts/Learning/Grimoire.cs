@@ -1017,21 +1017,27 @@ namespace SpellSimulator.Learning
             Label(Left, 0f, 0.098f, ContentWidth, 0.02f, GrimoireTexts.Heading("Mundo"), SmallSize * 1.1f, TextAlignmentOptions.Center);
             Place(Left, 0f, 0.068f, w, 0.031f, PauseMenuMath.ResetLabel(resetArmed), ButtonSize, PressResetWorld);
             Note(Left, 0.04f, "Todo vuelve a su lugar.");
-            Place(Left, 0f, 0.005f, w, 0.031f, "Olvidar lo aprendido", ButtonSize, () =>
+            Place(Left, 0f, 0.008f, w, 0.031f, "Olvidar lo aprendido", ButtonSize, () =>
             {
                 Discovery.Instance?.ResetProgress();
                 RefreshGlyphs();
                 Go(GrimoireScreen.Menu);
             });
-            Note(Left, -0.023f, "El grimorio vuelve al inicio.");
-            Label(Left, 0f, -0.06f, ContentWidth, 0.02f, GrimoireTexts.Heading("Mano principal"), SmallSize * 1.1f, TextAlignmentOptions.Center);
+            Note(Left, -0.019f, "El grimorio vuelve al inicio.");
+            // Regeneracion (FISICAS_PLAN D4, KI-158): paredes y terreno por bloques vuelven solos a los 2 min.
+            Place(Left, 0f, -0.048f, w, 0.031f, World.Regrowth.On ? "Se rehace solo: sí" : "Se rehace solo: no", ButtonSize, () =>
+            {
+                World.Regrowth.Toggle();
+                Refresh();
+            });
+            Note(Left, -0.075f, "Lo roto vuelve a los 2 minutos.");
             bool rightHand = PlayerSettings.MainHandRight;
-            Place(Left, 0f, -0.09f, w, 0.031f, rightHand ? "Derecha" : "Izquierda", ButtonSize, () =>
+            Place(Left, 0f, -0.104f, w, 0.031f, rightHand ? "Mano principal: derecha" : "Mano principal: izquierda", ButtonSize, () =>
             {
                 PlayerSettings.MainHandRight = !PlayerSettings.MainHandRight;
                 Refresh();
             });
-            Note(Left, -0.118f, "La que lleva la pluma y la barra.");
+            Note(Left, -0.131f, "La que lleva la pluma y la barra.");
 
             // Derecha: control y sonido.
             SetTitle(Right, "Ajustes");

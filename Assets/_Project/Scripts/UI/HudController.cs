@@ -22,7 +22,7 @@ namespace SpellSimulator.UI
     /// <see cref="Hud.Changed"/>; por frame solo se comparan valores cuantizados (tinta al 1%, grosor, pagina) sin GC.
     /// </summary>
     [RequireComponent(typeof(UIDocument))]
-    public class HudController : MonoBehaviour
+    public partial class HudController : MonoBehaviour
     {
         [SerializeField] private PlayerInteractor interactor;
 
@@ -284,6 +284,7 @@ namespace SpellSimulator.UI
                 if (bar != null) bar.style.display = DisplayStyle.None;
             }
 
+            BindHealth(hud);
             noticesBox.Clear();
             cards.Clear();
             IgnorePicking(hud);
@@ -479,6 +480,7 @@ namespace SpellSimulator.UI
             AnimateCards();
             if (hidden) return;
 
+            UpdateHealth();
             UpdateHover();
             UpdateInk();
             UpdateWidth();

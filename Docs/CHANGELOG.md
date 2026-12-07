@@ -28,8 +28,8 @@ Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qu
 
 - Nuevo [`Tools/Blender/WHA/torre_entorno.py`](../Tools/Blender/WHA/torre_entorno.py) (`--item montanas|escalera|interior`, `--culling` para ver las caras como Unity). Renders antes/después en `Docs/Referencias/WHA/render/entorno/`.
 - **Aprobados por Tamara:** #1 montañas (aristas, canaletas, picos con nieve, lomas con pinos, cavidad suave en el tono; FBX `SM_CordonLejano`) y #2 escalera de caracol (escalones con nariz de madera, zanca, balaustres, ménsulas; collider = `RampMesh` igual; cierra el hueco de la llegada visto desde abajo; FBX de módulos).
-- **Pendiente de OK visual:** #3 interior (revoque crema, zócalo, tablas paralelas, vigas con solera y canecillos, alféizares). #10 exterior y #12 rocas no se empezaron.
-- Todo **necesita código y Build en PC1** según [spec_torre_entorno](Arte/spec_torre_entorno.md) (§1 `ValleyShape`/`MapBuilder`/`StylizedLit`, §2 `TowerBuilder.StairMesh`, §3 pendiente).
+- **Aprobado también:** #3 interior (revoque crema, zócalo, tablas paralelas, vigas con solera y canecillos, alféizares). #10 exterior y #12 rocas no se empezaron.
+- Todo **necesita código y Build en PC1** según [spec_torre_entorno](Arte/spec_torre_entorno.md) (§1 `ValleyShape`/`MapBuilder`/`StylizedLit`, §2 `TowerBuilder.StairMesh`, §3 `WallMesh`/`TrimMesh`/`FloorMesh`/`BeamsMesh`).
 
 ## 2026-12-07 — Modelos (PC2): kit de escritura, accesorios, libros/cuadernos/lienzos y W1-W5
 
@@ -43,6 +43,14 @@ Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qu
 ## 2026-12-07 — Peso de la build Quest (PC2): auditoría y primeros recortes (KI-166)
 
 - Los 1700 MB casi seguro no son el APK (hubo APKs de 76 y 89,5 MB). Logos en ASTC en Android, fuera `visualscripting`, `timeline` y `ai.navigation`, color de vértice en 8 bits al guardar mallas (**necesita Build en PC1**) y opción `-questTamanoMinimo` (**probar en build**). Detalle en [OPTIMIZACION_BUILD](OPTIMIZACION_BUILD.md).
+
+## 2026-12-07 — FÍSICAS (PC2): barra de vida, golpes al jugador, regeneración y KI-165
+
+- **Vida del jugador:** barra arriba al centro (`HudController.Health`) que aparece al recibir daño, marca en claro lo que sacó el último golpe, destella, se pone roja con poca vida y se desvanece cuando la regeneración la llena. Al morir, desmayo en PC (pantalla oscura con «Te desmayaste… / Volvés al Nexo») y reaparición en el nexo, apagado si ardía. Reglas puras en `VitalityRules.BarVisible/Chip` (tests).
+- **Golpes al jugador:** el jugador no tenía `ImpactDamage`: una piedra de 60 kg no le sacaba vida. `PlayerVitality` se lo agrega con la tabla del mundo. Reglas propias (`DamageModel.PlayerImpactDamage`, test): caídas desde ~5 m (9 m → 43), objetos que vienen a más de 4 m/s (piedra de 60 kg → 21). Saltar, caminar, empujar o lo que lleva en la mano no duele. Probado en Play; fuego del laboratorio → 12.
+- **KI-158:** la pared que se regenera sale con polvo, sus cortes salen del registro de red (`MeshBreaker.ForgetCuts`, test) y hay interruptor en Opciones («Se rehace solo»).
+- **KI-165 resuelto:** `StylizedLit` usa el rim suave en caras casi horizontales; el anillo del suelo desaparece. Capturas `ki165_arreglo.png`, `vida_*.png`.
+- EditMode 941/941 y smoke PASS (chequeo nuevo: barra, desmayo y que se esconda).
 
 ## 2026-12-07 — FÍSICAS (PC2): F3, primera zona de terreno por bloques
 

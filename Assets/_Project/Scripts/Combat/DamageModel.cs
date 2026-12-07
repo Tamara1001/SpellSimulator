@@ -34,6 +34,31 @@ namespace SpellSimulator.Combat
 
         public static float BurnDamage(DamageTable.Values table, bool burning, float dt) => burning ? table.burnPerSecond * dt : 0f;
 
+        /// <summary>Jugador en Libre: velocidad de caída (m/s) desde la que duele (~5 m de altura). Un salto aterriza a ~5 m/s.</summary>
+        public const float PlayerFallMinSpeed = 10f;
+        /// <summary>Daño por cada m/s de caída por encima de <see cref="PlayerFallMinSpeed"/>.</summary>
+        public const float PlayerFallDamagePerSpeed = 7f;
+        /// <summary>Tope de daño de una caída (una caída larga casi mata, pero desde la vida llena no).</summary>
+        public const float PlayerFallMaxDamage = 90f;
+        /// <summary>Un objeto tiene que venir a esta velocidad propia (m/s) para lastimar al jugador: chocar una caja quieta no duele.</summary>
+        public const float PlayerHitMinObjectSpeed = 4f;
+
+        /// <summary>
+        /// Daño de un golpe al jugador en Libre. Contra lo estático (piso, paredes) solo duele una caída fuerte; contra un objeto,
+        /// solo si el objeto venía rápido (<paramref name="otherSpeed"/>, su propia velocidad), con la regla de
+        /// <see cref="ImpactDamage"/>. Así caminar, saltar o empujar cosas no saca vida.
+        /// </summary>
+        public static float PlayerImpactDamage(DamageTable.Values table, float relativeSpeed, bool otherIsStatic, float otherMass, float otherSpeed)
+        {
+            if (otherIsStatic)
+            {
+                float excess = relativeSpeed - PlayerFallMinSpeed;
+                return excess <= 0f ? 0f : Mathf.Min(excess * PlayerFallDamagePerSpeed, PlayerFallMaxDamage);
+            }
+            if (otherSpeed < PlayerHitMinObjectSpeed) return 0f;
+            return ImpactDamage(table, relativeSpeed, otherMass);
+        }
+
         /// <summary>Daño de un golpe: crece con la masa del otro y la velocidad relativa por encima del umbral.</summary>
         public static float ImpactDamage(DamageTable.Values table, float relativeSpeed, float otherMass)
         {

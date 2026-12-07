@@ -17,6 +17,8 @@ namespace SpellSimulator.World
         public const float PlayerClearance = 1.5f;
         /// <summary>Cada cuanto se revisa (s): no hace falta mirar en todos los frames.</summary>
         public const float CheckInterval = 1f;
+        /// <summary>Bocanadas de polvo al rehacerse una pared.</summary>
+        public const int RegrowPuffs = 8;
 
         public static event Action Changed;
 
@@ -67,7 +69,13 @@ namespace SpellSimulator.World
                 {
                     Breakable b = all[i];
                     if (b == null || !b.IsBroken) continue;
-                    if (ShouldRegrow(enabled, now, b.LastCutTime, DefaultDelay, b.CutZone, player)) b.Restore();
+                    if (!ShouldRegrow(enabled, now, b.LastCutTime, DefaultDelay, b.CutZone, player)) continue;
+                    Bounds zone = b.CutZone;
+                    b.Restore();
+                    // KI-158: la pared vuelve con una nube de polvo (no aparece de la nada) y sus cortes salen del registro que se
+                    // manda a quien entra tarde a la sala (si no, veria un hueco que ya se cerro).
+                    Reactions.Puffs.Emit(Reactions.Puffs.Kind.Dust, zone.center, Mathf.Clamp(zone.extents.magnitude, 0.6f, 2.5f), RegrowPuffs);
+                    MeshBreaker.ForgetCuts(zone);
                 }
             }
 

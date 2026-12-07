@@ -28,6 +28,14 @@ namespace SpellSimulator.Player
             health = GetComponent<Health>();
             if (health == null) health = gameObject.AddComponent<Health>();
             health.SetMax(VitalityRules.MaxHealth);
+            // Golpes fisicos (caidas fuertes, piedras, escombros): el mapa no le pone ImpactDamage al jugador; se agrega aca con
+            // la tabla de daño del mundo (sin regenerar la escena).
+            if (!TryGetComponent(out ImpactDamage impact))
+            {
+                impact = gameObject.AddComponent<ImpactDamage>();
+                var world = FindFirstObjectByType<Reactions.MagicWorld>();
+                if (world != null) impact.SetTable(world.Damage);
+            }
             ApplyProtection();
         }
 
@@ -74,6 +82,8 @@ namespace SpellSimulator.Player
             Hud.Notify("vitality", "Te desmayaste: volvés al Nexo.\nEn el laboratorio hay una palanca para jugar sin daño.", 5f);
             spawn.Respawn();
             health.ResetHealth();
+            // Si se murio ardiendo, reaparece apagado (si no, el fuego lo vuelve a matar en el nexo).
+            if (TryGetComponent(out Reactions.ElementReactive reactive)) reactive.ResetState();
             lastDamageTime = -999f;
         }
     }

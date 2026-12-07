@@ -9,6 +9,24 @@ namespace SpellSimulator.Tests
     public class VitalityRulesTests
     {
         [Test]
+        public void Bar_ShowsWhileHurt_AndHidesAfterFillingUp()
+        {
+            Assert.IsFalse(VitalityRules.BarVisible(1f, 100f), "vida llena: sin barra");
+            Assert.IsTrue(VitalityRules.BarVisible(0.7f, 100f), "con daño se ve");
+            Assert.IsTrue(VitalityRules.BarVisible(1f, VitalityRules.BarLinger * 0.5f), "recien llena: un rato mas");
+            Assert.IsFalse(VitalityRules.BarVisible(1f, VitalityRules.BarLinger + 0.01f));
+        }
+
+        [Test]
+        public void Chip_WaitsThenFallsToHealth_AndFollowsHealing()
+        {
+            Assert.AreEqual(0.9f, VitalityRules.Chip(0.9f, 0.6f, 0.1f, 0.1f), 1e-5f, "recien golpeado: quieta");
+            Assert.AreEqual(0.9f - VitalityRules.ChipSpeed * 0.1f, VitalityRules.Chip(0.9f, 0.6f, 5f, 0.1f), 1e-5f, "despues baja");
+            Assert.AreEqual(0.6f, VitalityRules.Chip(0.61f, 0.6f, 5f, 1f), 1e-5f, "no pasa de la vida");
+            Assert.AreEqual(0.8f, VitalityRules.Chip(0.5f, 0.8f, 5f, 0.1f), 1e-5f, "al curarse la sigue");
+        }
+
+        [Test]
         public void Regen_WaitsAfterDamage_ThenHealsAtAFixedRate()
         {
             Assert.AreEqual(0f, VitalityRules.RegenAmount(VitalityRules.RegenDelay - 0.1f, 1f));
