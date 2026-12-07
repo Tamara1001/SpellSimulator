@@ -44,6 +44,19 @@ priorizan las mejoras que no cambian jugabilidad (pivots, alturas y colliders ig
 | 14 | Paneles del laboratorio | Funcionan bien y se leen; mejorar los marcos y patas solo después de lo demás. |
 | 15 | Pasto, flores, plantas | Matas sueltas finitas: más densidad y degradé en A6. |
 
+## Modelos WHA (homenaje a Witch Hat Atelier)
+
+| # | Qué | Estado | Qué falta |
+|---|---|---|---|
+| W1 | Pluma de Coco (`WHA_CocoPen`) | Modelada, sin usar | Pasarla a material «latón pintado» + contorno y entregarla como modelo de la pluma (con el #4, **sin cambiar el tipo**) |
+| W2 | Libro ilustrado (`WHA_SpellBook`) | Modelado, sin usar | Base del kit de libros y cuadernos (#9); variante abierta para atriles |
+| W3 | Varita de tinta (`WHA_InkWand`) | Modelada, sin usar | Easter egg en una casa existente (lo coloca la PC1) |
+| W4 | Espejo de pie (`WHA_MirrorFrame/Stand`) | Modelado, sin usar | Material del marco y vidrio; el reflejo (RenderTexture) llega con el «ver el otro lado» de los portales |
+| W5 | Poste de la linterna (`WHA_LanternPost`) | Modelado, sin usar | Reemplazar los faroles de pie del mapa (la linterna ya está) |
+| W6 | Brushbuddy | Tercera vuelta aprobada en renders | Código del collider + Build en PC1 (WHA_MODELOS §2) |
+| W7 | Windowway viejo (`WHA_Windowway*`) | Descartado | Borrar los FBX cuando Tamara confirme (KI-162) |
+| W8 | **Nuevos para elegir**: estante de tintas mágicas, perchero de sombreros, pluma de agua de Qifrey en vitrina (y la lista larga de WHA_MODELOS §1) | Propuestos | Tamara elige 2-3; se modelan solo con su sí |
+
 ## WHA hechos: estado real
 - **Ya en el juego** (fase A2, por `Editor/Map/WhaProps`): linterna de Coco (torre, laboratorio, Archivo, atriles, tutorial) y
   baldosas WHA en el camino Nexo → laboratorio. La tabla de [WHA_MODELOS](WHA_MODELOS.md) decía «No»; se corrigió.
