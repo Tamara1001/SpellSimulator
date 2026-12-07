@@ -83,6 +83,7 @@ namespace SpellSimulator.EditorTools.Map
         /// <summary>Lapiz de madera hexagonal (8 mm): cuerpo naranja con bandas, punta de grafito, virola de plata y goma rosa.</summary>
         private static void Pencil(GameObject go, Material body)
         {
+            if (FromKit(go, body, "SM_ToolPencil", "ToolPencil", 0.011f, 0.226f, -0.006f, new Vector3(0f, -0.118f, 0f))) return;
             var b = new LowPolyMesh();
             var paint = new Color(0.93f, 0.6f, 0.18f);
             b.Frustum(Matrix4x4.identity, 0.0007f, 0.0028f, -0.118f, -0.106f, 6, new Color(0.2f, 0.2f, 0.24f), false);         // grafito
@@ -102,6 +103,7 @@ namespace SpellSimulator.EditorTools.Map
         /// <summary>Pincel redondo (20 mm): cerdas con panza, virola de plata y mango laqueado verde azulado con un anillo dorado.</summary>
         private static void Brush(GameObject go, Material body)
         {
+            if (FromKit(go, body, "SM_ToolBrush", "ToolBrush", 0.011f, 0.272f, -0.004f, new Vector3(0f, -0.14f, 0f))) return;
             var b = new LowPolyMesh();
             var lacquer = new Color(0.16f, 0.45f, 0.5f);
             var hair = new Color(0.22f, 0.09f, 0.08f);
@@ -120,6 +122,7 @@ namespace SpellSimulator.EditorTools.Map
         /// <summary>Pincel plano (40 mm): cerdas planas claras, virola rectangular y mango azul laqueado.</summary>
         private static void FlatBrush(GameObject go, Material body)
         {
+            if (FromKit(go, body, "SM_ToolFlatBrush", "ToolFlatBrush", 0.019f, 0.31f, 0.006f, new Vector3(0f, -0.144f, 0f))) return;
             var b = new LowPolyMesh();
             var lacquer = new Color(0.22f, 0.36f, 0.68f);
             var bristle = new Color(0.9f, 0.82f, 0.62f);
@@ -139,6 +142,7 @@ namespace SpellSimulator.EditorTools.Map
         /// <summary>Brocha (80 mm): cabeza ancha de cerdas, virola de metal con remaches y mango grueso laqueado rojo.</summary>
         private static void BigBrush(GameObject go, Material body)
         {
+            if (FromKit(go, body, "SM_ToolBigBrush", "ToolBigBrush", 0.038f, 0.34f, 0.028f, new Vector3(0f, -0.145f, 0f))) return;
             var b = new LowPolyMesh();
             var lacquer = new Color(0.74f, 0.24f, 0.26f);
             var bristle = new Color(0.92f, 0.84f, 0.62f);
@@ -161,6 +165,8 @@ namespace SpellSimulator.EditorTools.Map
 
         private static void Pen(GameObject go, Material body)
         {
+            // Pluma clásica de mojar (elección de Tamara; la de Coco queda como easter egg, ver Docs/Arte/modelos_escritura.md).
+            if (FromKit(go, body, "SM_ToolDipPen", "ToolPen", 0.011f, 0.205f, 0.001f, new Vector3(0f, -0.1f, 0f))) return;
             var b = new LowPolyMesh();
             var wood = new Color(0.27f, 0.13f, 0.32f);
             b.Frustum(Matrix4x4.identity, 0.0012f, 0.0055f, -0.1f, -0.078f, 6, Silver, false);              // plumin
@@ -179,6 +185,7 @@ namespace SpellSimulator.EditorTools.Map
 
         private static void Eraser(GameObject go, Material body)
         {
+            if (FromKit(go, body, "SM_ToolEraser", "ToolEraser", 0.022f, 0.085f, 0.001f, new Vector3(0f, 0.044f, 0f), false)) return;
             var b = new LowPolyMesh();
             var pink = new Color(0.93f, 0.62f, 0.66f);
             b.Frustum(Matrix4x4.identity, 0.02f, 0.02f, -0.04f, 0.03f, 8, pink, false, true);
@@ -190,6 +197,7 @@ namespace SpellSimulator.EditorTools.Map
 
         private static void Rag(GameObject go, Material body)
         {
+            if (FromKit(go, body, "SM_ToolRag", "ToolRag", 0.055f, 0.06f, 0.025f, new Vector3(0f, 0.05f, 0f), false)) return;
             var b = new LowPolyMesh();
             var cloth = new Color(0.92f, 0.87f, 0.74f);
             b.Box(Matrix4x4.TRS(new Vector3(0f, 0.01f, 0f), Quaternion.identity, Vector3.one), new Vector3(0.11f, 0.02f, 0.09f), cloth);
@@ -244,6 +252,8 @@ namespace SpellSimulator.EditorTools.Map
         /// </summary>
         private static void FixedInkwell(GameObject go, Material body, InkKind kind)
         {
+            // FBX de Escritura/ (zócalo, olla esmaltada, boca con tinta, portaplumas y pluma de ganso); si falta, la malla por código.
+            if (ReadKit("SM_InkwellFixed" + kind, out var kit, out _)) { FinishFixedInkwell(go, body, kit, kind); return; }
             var b = new LowPolyMesh();
             Matrix4x4 id = Matrix4x4.identity;
             Color ink = InkKindInfo.Color(kind);
@@ -266,7 +276,12 @@ namespace SpellSimulator.EditorTools.Map
             b.Frustum(quill, 0.0028f, 0.0018f, 0f, 0.17f, 5, Quill, true);
             b.Box(quill * Matrix4x4.TRS(new Vector3(0.008f, 0.12f, 0f), Quaternion.Euler(0f, 0f, -4f), Vector3.one), new Vector3(0.016f, 0.1f, 0.0025f), Quill);
             b.Box(quill * Matrix4x4.TRS(new Vector3(-0.005f, 0.13f, 0f), Quaternion.Euler(0f, 0f, 3f), Vector3.one), new Vector3(0.01f, 0.08f, 0.0022f), Color.Lerp(Quill, StoneLight, 0.35f));
+            FinishFixedInkwell(go, body, b, kind);
+        }
 
+        /// <summary>Malla, collider (0,2 m de alto aunque la pluma del FBX suba a 0,26) y cuerpo kinematico del tintero fijo.</summary>
+        private static void FinishFixedInkwell(GameObject go, Material body, LowPolyMesh b, InkKind kind)
+        {
             var rb = go.GetComponent<Rigidbody>();
             SetMesh(go, body, b, "InkwellFixed" + kind);
             var capsule = go.GetComponent<CapsuleCollider>();
@@ -291,9 +306,11 @@ namespace SpellSimulator.EditorTools.Map
         /// </summary>
         private static void PortableInkwell(GameObject go, Material body, InkKind kind)
         {
+            Color ink = InkKindInfo.Color(kind);
+            // FBX de Escritura/ (Normal redondo, Poderoso octogonal con oro, Resistente calabaza); si falta, la malla por código.
+            if (ReadKit("SM_InkwellPortable" + kind, out var kit, out _)) { FinishPortableInkwell(go, body, kit, kind, ink); return; }
             var b = new LowPolyMesh();
             Matrix4x4 id = Matrix4x4.identity;
-            Color ink = InkKindInfo.Color(kind);
             Color glass = Color.Lerp(GlassTint, ink, 0.18f);
             b.Frustum(id, 0.026f, 0.034f, 0f, 0.008f, 10, ink, false, true);                 // base redondeada
             b.Frustum(id, 0.034f, 0.036f, 0.008f, 0.04f, 10, ink, false);                     // tinta
@@ -327,7 +344,12 @@ namespace SpellSimulator.EditorTools.Map
                     b.Frustum(tag * Matrix4x4.Translate(new Vector3(0.0028f, -0.004f, 0f)), 0.0045f, 0f, 0f, 0.01f, 5, wave, false, true);
                     break;
             }
+            FinishPortableInkwell(go, body, b, kind, ink);
+        }
 
+        /// <summary>Malla, anillos emisivos (solo Poderosa), collider y fisica del tintero portatil.</summary>
+        private static void FinishPortableInkwell(GameObject go, Material body, LowPolyMesh b, InkKind kind, Color ink)
+        {
             var rb = go.GetComponent<Rigidbody>();
             SetMesh(go, body, b, "InkwellPortable" + kind);
             if (kind == InkKind.Powerful) AddGlowRing(go, ink);
@@ -371,6 +393,84 @@ namespace SpellSimulator.EditorTools.Map
             m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
             AssetDatabase.CreateAsset(m, GlowMaterialPath);
             return m;
+        }
+
+        // ---------------------------------------------------------------- FBX del kit de escritura (KI-191)
+
+        /// <summary>
+        /// Arma la herramienta con su FBX de Escritura/ (mismo origen y ejes que la malla por codigo, ver Docs/Arte/modelos_escritura.md:
+        /// colliders y RaycastTool no cambian). El hijo InkIndicator del FBX pasa a ser la ventana de tinta. False (y queda la malla por
+        /// codigo) si falta el FBX o, cuando <paramref name="needsInk"/>, su InkIndicator.
+        /// </summary>
+        private static bool FromKit(GameObject go, Material body, string model, string meshName, float radius, float height, float centerY, Vector3 tip, bool needsInk = true)
+        {
+            if (!ReadKit(model, out var b, out var window)) return false;
+            if (needsInk && window == null)
+            {
+                Debug.LogWarning($"[ToolModels] {model} no trae InkIndicator: queda la malla por codigo");
+                return false;
+            }
+            Setup(go, body, b, meshName, radius, height, centerY, tip);
+            if (window != null) AddIndicator(go, window, meshName + "Ink");
+            return true;
+        }
+
+        /// <summary>
+        /// Lee un FBX de Escritura/ en espacio de su raiz: todas las piezas visibles en <paramref name="body"/> (color de vertice o del
+        /// material, detalle segun el material como WhaProps) y la pieza InkIndicator, en blanco, en <paramref name="window"/>.
+        /// Quedan afuera los cascos _Tinta (el contorno lo da el pase InkOutline) y los F_/COL_/SLOT_.
+        /// </summary>
+        private static bool ReadKit(string model, out LowPolyMesh body, out LowPolyMesh window)
+        {
+            body = null;
+            window = null;
+            var go = AssetDatabase.LoadAssetAtPath<GameObject>($"{WhaProps.Folder}/{WhaProps.Writing}{model}.fbx");
+            if (go == null)
+            {
+                Debug.LogWarning($"[ToolModels] sin {model}.fbx: queda la malla por codigo");
+                return false;
+            }
+            var parts = new LowPolyMesh();
+            LowPolyMesh ink = null;
+            foreach (var mf in go.GetComponentsInChildren<MeshFilter>(true))
+            {
+                string n = mf.name;
+                if (n.EndsWith("_Tinta", System.StringComparison.Ordinal) || n.StartsWith("F_", System.StringComparison.Ordinal)
+                    || n.StartsWith("COL_", System.StringComparison.Ordinal) || n.StartsWith("SLOT_", System.StringComparison.Ordinal)) continue;
+                var mesh = mf.sharedMesh;
+                if (mesh == null) continue;
+                if (!mesh.isReadable)
+                {
+                    Debug.LogWarning($"[ToolModels] {model} no es legible (reimportar, WhaModelImportRules): queda la malla por codigo");
+                    return false;
+                }
+                bool isInk = n == "InkIndicator";
+                LowPolyMesh target = isInk ? (ink ??= new LowPolyMesh()) : parts;
+                Matrix4x4 toRoot = go.transform.worldToLocalMatrix * mf.transform.localToWorldMatrix;
+                var v = mesh.vertices;
+                var vc = mesh.colors;
+                bool painted = vc != null && vc.Length == v.Length;
+                var renderer = mf.GetComponent<MeshRenderer>();
+                var mats = renderer != null ? renderer.sharedMaterials : new Material[0];
+                for (int s = 0; s < mesh.subMeshCount; s++)
+                {
+                    var mat = s < mats.Length ? mats[s] : null;
+                    Color baseColor = mat != null && mat.HasProperty("_BaseColor") ? mat.GetColor("_BaseColor")
+                                    : mat != null && mat.HasProperty("_Color") ? mat.GetColor("_Color") : Color.gray;
+                    var t = mesh.GetTriangles(s);
+                    for (int i = 0; i < t.Length; i += 3)
+                    {
+                        Color c = isInk ? Color.white : painted ? vc[t[i]] : baseColor;
+                        c.a = 1f;
+                        if (!isInk) target.SetDetail(WhaProps.DetailFor(mat != null ? mat.name : "", c));
+                        target.Tri(toRoot.MultiplyPoint3x4(v[t[i]]), toRoot.MultiplyPoint3x4(v[t[i + 1]]), toRoot.MultiplyPoint3x4(v[t[i + 2]]), c);
+                    }
+                    target.ClearDetail();
+                }
+            }
+            body = parts;
+            window = ink;
+            return true;
         }
 
         // ---------------------------------------------------------------- utilidades

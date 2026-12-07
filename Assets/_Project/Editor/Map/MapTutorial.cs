@@ -64,6 +64,7 @@ namespace SpellSimulator.EditorTools.Map
         private static readonly Color WoodDark = new Color(0.3f, 0.19f, 0.12f);
         private static readonly Color Stone = new Color(0.62f, 0.58f, 0.52f);
         private static readonly Color Iron = new Color(0.2f, 0.2f, 0.23f);
+        private static readonly Color Brass = new Color(0.72f, 0.56f, 0.28f);
         private static readonly Color GlassOff = new Color(0.28f, 0.26f, 0.24f);
         private static readonly Color Magic = new Color(1.5f, 0.7f, 2.6f);
         /// <summary>Llama de los faroles encendidos: HDR mas fuerte que el farol comun de la torre (el emisivo la hace brillar sin luz real).</summary>
@@ -677,16 +678,22 @@ namespace SpellSimulator.EditorTools.Map
             Object.DestroyImmediate(sensorGo.GetComponent<MeshFilter>());
 
             // Contrapeso: un bloque de hierro colgado de una soga hasta el techo; hay que subirlo (columna de agua o de aire).
+            // KI-187: antes era un cubo liso que en el Quest se leía como «cubo gris» de prueba. Ahora es una pesa de hierro (tronco de
+            // pirámide con aro de latón y argolla) que cuelga de la soga. El collider sigue siendo la caja de 0,34 m (LatchBody).
             var weight = new LowPolyMesh();
-            weight.Box(Matrix4x4.identity, new Vector3(0.34f, 0.34f, 0.34f), Iron, Iron * 1.2f);
-            // Soga hasta el techo (el cielorraso esta a ~4,5 m): del centro del bloque (y 1,0) hasta 4,9.
-            weight.Box(Matrix4x4.Translate(new Vector3(0f, 1.95f, 0f)), new Vector3(0.04f, 3.9f, 0.04f), WoodDark);
+            weight.Frustum(Matrix4x4.identity, 0.2f, 0.13f, -0.17f, 0.12f, 6, Iron, true, true);
+            weight.Frustum(Matrix4x4.identity, 0.205f, 0.2f, -0.13f, -0.09f, 6, Brass, false, false);
+            weight.Frustum(Matrix4x4.identity, 0.135f, 0.11f, 0.12f, 0.17f, 6, Iron * 1.25f, true, false);
+            weight.Box(Matrix4x4.Translate(new Vector3(0f, 0.23f, 0f)), new Vector3(0.12f, 0.1f, 0.025f), Iron * 1.25f);
+            // Soga hasta el techo (el cielorraso esta a ~4,5 m): de la argolla (y 1,0 + 0,28) hasta 4,9.
+            weight.Box(Matrix4x4.Translate(new Vector3(0f, 2.09f, 0f)), new Vector3(0.04f, 3.62f, 0.04f), WoodDark);
             LatchBody(latches, material, "DoorLatch_Weight", weight, o + TowerBuilder.Polar(TowerBuilder.WallRadius(WeightAngle, 0.36f), WeightAngle, 1.0f), WeightAngle, new Vector3(0.34f, 0.34f, 0.34f), 3f, true);
 
             // Traba de piedra: un bloque contra el muro. La tierra con Crush (Wall Breaker) lo rompe.
             var rock = new LowPolyMesh();
             rock.Box(Matrix4x4.Translate(new Vector3(0f, 0.45f, 0f)), new Vector3(0.7f, 0.9f, 0.5f), Stone, Stone * 1.1f);
-            rock.Box(Matrix4x4.TRS(new Vector3(0f, 0.55f, 0f), Quaternion.Euler(0f, 12f, 0f), Vector3.one), new Vector3(0.6f, 0.7f, 0.42f), Stone * 0.9f);
+            // KI-187: la segunda piedra asoma 6 cm arriba (antes las dos tapas quedaban a 0,90 m y parpadeaban los dos grises).
+            rock.Box(Matrix4x4.TRS(new Vector3(0f, 0.61f, 0f), Quaternion.Euler(0f, 12f, 0f), Vector3.one), new Vector3(0.6f, 0.7f, 0.42f), Stone * 0.9f);
             var mesh = MapBuilder.SaveMesh(rock.Build("Tutorial_DoorStone"));
             var go = MapBuilder.Place(DoorStoneName, parent, mesh, material, o + TowerBuilder.Polar(TowerBuilder.WallRadius(StoneAngle, 0.5f), StoneAngle, 0f),
                 Quaternion.Euler(0f, TowerBuilder.TangentYaw(StoneAngle), 0f));
@@ -717,25 +724,49 @@ namespace SpellSimulator.EditorTools.Map
         private static void Rails(LowPolyMesh b, Transform parent, string name, float radius, float from, float to, float y)
         {
             const float span = 12f;
+            bool prevSkipped = false;
             for (float a = from; a < to - 0.01f; a += span)
             {
                 float a1 = Mathf.Min(a + span, to);
                 // El collider se corre 10 cm hacia afuera del pasillo de la rampa (el borde interno hacia el centro, el externo hacia el muro): asi quien
                 // sube o baja pegado a la baranda de la rampa no lo roza ni se traba.
-                float push = radius <= TowerBuilder.RampInner + 0.01f ? -0.1f : radius >= TowerBuilder.InnerRadius - 0.01f ? 0.1f : 0f;
-                RailSegment(b, parent, $"{name}_{Mathf.RoundToInt((a + a1) * 0.5f)}", TowerBuilder.Polar(radius, a, y), TowerBuilder.Polar(radius, a1, y), RailColliderHeight, push);
+                bool inner = radius <= TowerBuilder.RampInner + 0.01f;
+                float push = inner ? -0.1f : radius >= TowerBuilder.InnerRadius - 0.01f ? 0.1f : 0f;
+                // KI-187: en la boca de la escalera que llega desde abajo (StairRailFrom..RampTurn) ya está su baranda de madera torneada
+                // a 4 cm de este radio: las dos se cruzaban. Ahí queda solo el collider (invisible, pegado a la baranda de la escalera).
+                float mid = (a + a1) * 0.5f;
+                bool overStair = inner && mid >= StairRailFrom && mid <= TowerBuilder.RampTurn + 1f;
+                RailSegment(overStair ? null : b, parent, $"{name}_{Mathf.RoundToInt(mid)}", TowerBuilder.Polar(radius, a, y), TowerBuilder.Polar(radius, a1, y),
+                    RailColliderHeight, push, firstPost: a == from || prevSkipped);
+                prevSkipped = overStair;
             }
         }
 
-        /// <summary>Tramo de baranda de p0 a p1 (locales a la torre): dos postes, pasamanos y travesaño, con un collider.</summary>
-        private static void RailSegment(LowPolyMesh b, Transform parent, string name, Vector3 p0, Vector3 p1, float colliderHeight = RailColliderHeight, float pushRadial = 0f)
+        /// <summary>
+        /// Ángulo desde el que el pasamanos de la escalera que sube del piso de abajo asoma sobre el piso (RailHeight 0,9 de 5 m de subida
+        /// en 180°: 180 · (1 − 0,9/5) ≈ 148°). Ver <see cref="Rails"/>.
+        /// </summary>
+        private const float StairRailFrom = 146f;
+
+        /// <summary>
+        /// Tramo de baranda de p0 a p1 (locales a la torre): postes, pasamanos y travesaño, con un collider. Con <paramref name="b"/> nulo,
+        /// solo el collider. <paramref name="firstPost"/> en false no repite el poste de p0 (lo puso el tramo anterior).
+        /// </summary>
+        private static void RailSegment(LowPolyMesh b, Transform parent, string name, Vector3 p0, Vector3 p1, float colliderHeight = RailColliderHeight, float pushRadial = 0f,
+            bool firstPost = true)
         {
             Vector3 d = p1 - p0, mid = (p0 + p1) * 0.5f;
             Quaternion rot = Quaternion.LookRotation(d.normalized);
-            foreach (Vector3 p in new[] { p0, p1 })
-                b.Box(Matrix4x4.Translate(p + Vector3.up * RailHeight * 0.5f), new Vector3(0.08f, RailHeight, 0.08f), WoodDark);
-            b.Box(Matrix4x4.TRS(mid + Vector3.up * (RailHeight - 0.03f), rot, Vector3.one), new Vector3(0.1f, 0.06f, d.magnitude), Wood);
-            b.Box(Matrix4x4.TRS(mid + Vector3.up * (RailHeight * 0.5f), rot, Vector3.one), new Vector3(0.05f, 0.05f, d.magnitude), Wood);
+            if (b != null)
+            {
+                // KI-187: el poste termina 1 cm bajo la cara de arriba del pasamanos (antes coincidían y parpadeaban los dos colores de madera),
+                // y cada poste se dibuja una sola vez aunque lo compartan dos tramos.
+                const float postHeight = RailHeight - 0.01f;
+                if (firstPost) b.Box(Matrix4x4.Translate(p0 + Vector3.up * postHeight * 0.5f), new Vector3(0.08f, postHeight, 0.08f), WoodDark);
+                b.Box(Matrix4x4.Translate(p1 + Vector3.up * postHeight * 0.5f), new Vector3(0.08f, postHeight, 0.08f), WoodDark);
+                b.Box(Matrix4x4.TRS(mid + Vector3.up * (RailHeight - 0.03f), rot, Vector3.one), new Vector3(0.1f, 0.06f, d.magnitude), Wood);
+                b.Box(Matrix4x4.TRS(mid + Vector3.up * (RailHeight * 0.5f), rot, Vector3.one), new Vector3(0.05f, 0.05f, d.magnitude), Wood);
+            }
             var go = new GameObject(name);
             go.transform.SetParent(parent, false);
             Vector3 flatMid = new Vector3(mid.x, 0f, mid.z);

@@ -133,7 +133,10 @@ namespace SpellSimulator.EditorTools
                     b.Box(Matrix4x4.Translate(new Vector3(0f, 0.4f, 0f)), new Vector3(0.8f, 0.8f, 0.8f), woodA, woodB);
                     colSize = new Vector3(0.8f, 0.8f, 0.8f); colCenter = new Vector3(0f, 0.4f, 0f); mass = BigBoxMass; label = "caja grande"; break;
             }
-            var mesh = MapBuilder.SaveMesh(b.Build($"Prop_{kind}"));
+            // KI-191: los muebles y cajas usan el FBX de Muebles/ (docs Arte/modelos_muebles.md) si está; si no, la malla de arriba.
+            // Mismo pivot (base) y mismo collider que antes; el modelo de la silla mide 1,0 y su collider sigue en 1,1.
+            string model = FurnitureModel(kind);
+            var mesh = model != null ? WhaProps.PiecesMesh(WhaProps.Furniture + model, $"Prop_{kind}") : MapBuilder.SaveMesh(b.Build($"Prop_{kind}"));
             var go = MapBuilder.Place(name, parent, mesh, material, position, Quaternion.Euler(0f, yaw, 0f));
             var col = go.AddComponent<BoxCollider>();
             col.center = colCenter;
@@ -141,6 +144,24 @@ namespace SpellSimulator.EditorTools
             MakeMovable(go, mass, label, profile);
             Undo.RegisterCreatedObjectUndo(go, name);
             return go;
+        }
+
+        /// <summary>FBX de Muebles/ para cada tipo (sin la extensión), o null si no hay o no está en el repo.</summary>
+        private static string FurnitureModel(Kind kind)
+        {
+            string model = kind switch
+            {
+                Kind.Stool => "SM_Taburete",
+                Kind.Chair => "SM_Silla",
+                Kind.Bench => "SM_Banco",
+                Kind.Table => "SM_Mesa_Movil_120x70",
+                Kind.Barrel => "SM_Barril",
+                Kind.SmallBox => "SM_Caja_40",
+                Kind.BigBox => "SM_Caja_80",
+                _ => null,
+            };
+            if (model == null) return null;
+            return AssetDatabase.LoadAssetAtPath<GameObject>($"{WhaProps.Folder}/{WhaProps.Furniture}{model}.fbx") != null ? model : null;
         }
 
         private static float ValleyHeight(Vector3 p) => MapBuilder.Ground(p.x, p.z).y;

@@ -1015,6 +1015,7 @@ namespace SpellSimulator.EditorTools.Map
         /// <summary>Estante contra el muro (radio por defecto) o exento a un radio dado; levels = estantes (4 = alto, 2.3 m).</summary>
         public static int Shelf(Transform parent, Material material, float angle, float y, float? radius = null, int levels = 4)
         {
+            int trisOut;
             var b = new LowPolyMesh();
             const float width = 1.5f, depth = 0.45f;
             float height = 0.25f + levels * 0.52f + 0.01f;
@@ -1045,7 +1046,12 @@ namespace SpellSimulator.EditorTools.Map
                     k++;
                 }
             }
-            var mesh = MapBuilder.SaveMesh(b.Build($"Shelf_{Mathf.RoundToInt(angle)}_{Mathf.RoundToInt(y)}"));
+            // KI-191: estante de Muebles/ (4 o 3 niveles, mismo ancho, fondo, alto y frente -Z); si no hay FBX, el de arriba.
+            string meshName = $"Shelf_{Mathf.RoundToInt(angle)}_{Mathf.RoundToInt(y)}";
+            string model = levels == 4 ? "SM_Estante_4niveles" : levels == 3 ? "SM_Estante_3niveles" : null;
+            Mesh mesh;
+            if (HasFurniture(model)) { mesh = WhaProps.PiecesMesh(WhaProps.Furniture + model, meshName); trisOut = mesh.triangles.Length / 3; }
+            else { mesh = MapBuilder.SaveMesh(b.Build(meshName)); trisOut = b.TriangleCount; }
             Vector3 pos = parent.position + Polar(radius ?? InnerRadius - depth / 2f - 0.05f, angle, y + 0.05f);
             // Frente (-Z local) hacia el centro.
             var rot = Quaternion.LookRotation(new Vector3(Mathf.Cos(angle * Mathf.Deg2Rad), 0f, Mathf.Sin(angle * Mathf.Deg2Rad)));
@@ -1054,8 +1060,12 @@ namespace SpellSimulator.EditorTools.Map
             col.center = new Vector3(0f, height / 2f, 0f);
             col.size = new Vector3(width, height, depth);
             go.isStatic = true;
-            return b.TriangleCount;
+            return trisOut;
         }
+
+        /// <summary>True si existe el FBX <paramref name="model"/> en Art/Models/WHA/Muebles (KI-191).</summary>
+        private static bool HasFurniture(string model) =>
+            model != null && UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>($"{WhaProps.Folder}/{WhaProps.Furniture}{model}.fbx") != null;
 
         public static int Table(Transform parent, Material material, string name, Vector3 local, float yaw, float width, float depth)
         {
@@ -1071,12 +1081,17 @@ namespace SpellSimulator.EditorTools.Map
                 b.Box(Matrix4x4.Translate(new Vector3(x, (height - 0.08f) / 2f, z)), new Vector3(0.08f, height - 0.08f, 0.08f), WoodDark);
                 b.Box(Matrix4x4.Translate(new Vector3(x, 0.04f, z)), new Vector3(0.11f, 0.08f, 0.11f), WoodFloorB);
             }
-            var mesh = MapBuilder.SaveMesh(b.Build($"Table_{name}"));
+            // KI-191: mesa de Muebles/ del mismo tamaño (SM_Mesa_<ancho>x<fondo> en cm, cubierta a 0,82, pivot en la base);
+            // si no hay FBX de ese tamaño, la de arriba.
+            string model = $"SM_Mesa_{Mathf.RoundToInt(width * 100f)}x{Mathf.RoundToInt(depth * 100f)}";
+            bool fbx = HasFurniture(model);
+            var mesh = fbx ? WhaProps.PiecesMesh(WhaProps.Furniture + model, $"Table_{name}") : MapBuilder.SaveMesh(b.Build($"Table_{name}"));
             var go = MapBuilder.Place(name, parent, mesh, material, parent.position + local, Quaternion.Euler(0f, yaw, 0f));
             var col = go.AddComponent<BoxCollider>();
             col.center = new Vector3(0f, height / 2f, 0f);
             col.size = new Vector3(width, height, depth);
-            return b.TriangleCount;
+            if (!fbx) Debug.Log($"[Muebles] sin FBX {model}: {name} sigue con la mesa por código");
+            return fbx ? mesh.triangles.Length / 3 : b.TriangleCount;
         }
 
         public static int Chair(Transform parent, Material material, Vector3 local, float yaw)
@@ -1089,12 +1104,14 @@ namespace SpellSimulator.EditorTools.Map
                 float x = (i & 1) == 0 ? -0.18f : 0.18f, z = i < 2 ? -0.18f : 0.18f;
                 b.Box(Matrix4x4.Translate(new Vector3(x, 0.21f, z)), new Vector3(0.05f, 0.42f, 0.05f), WoodDark);
             }
-            var mesh = MapBuilder.SaveMesh(b.Build("Chair"));
+            // KI-191: silla de Muebles/ (pivot en la base, respaldo hacia -Z, 1,0 m como esta); si no hay FBX, la de arriba.
+            bool fbx = HasFurniture("SM_Silla");
+            var mesh = fbx ? WhaProps.PiecesMesh(WhaProps.Furniture + "SM_Silla", "Chair") : MapBuilder.SaveMesh(b.Build("Chair"));
             var go = MapBuilder.Place("Chair", parent, mesh, material, parent.position + local, Quaternion.Euler(0f, yaw, 0f));
             var col = go.AddComponent<BoxCollider>();
             col.center = new Vector3(0f, 0.5f, 0f);
             col.size = new Vector3(0.45f, 1f, 0.45f);
-            return b.TriangleCount;
+            return fbx ? mesh.triangles.Length / 3 : b.TriangleCount;
         }
 
         // ---------------------------------------------------------------- luces y faroles

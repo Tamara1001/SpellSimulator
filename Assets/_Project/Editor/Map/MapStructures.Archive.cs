@@ -461,9 +461,11 @@ namespace SpellSimulator.EditorTools.Map
             const float basketZ = -0.5f, rim = 0.9f;
             ArcSolid(b, t, "Archive_BasketPost", z, new Vector3(0f, rim * 0.5f, basketZ), new Vector3(0.08f, rim, 0.08f), WoodB);
             Matrix4x4 basket = z * Matrix4x4.Translate(new Vector3(0f, rim, basketZ));
-            b.Frustum(basket, 0.19f, 0.27f, 0f, 0.26f, 8, ArcWicker, false);
-            b.Frustum(basket, 0.26f, 0.18f, 0.26f, 0f, 8, ArcWicker * 0.7f, false);
-            ArcBox(b, z, new Vector3(0f, rim + 0.012f, basketZ), new Vector3(0.3f, 0.02f, 0.3f), ArcWicker * 0.6f);
+            // Canasta del kit de muebles (SM_Canasta, KI-191) estirada a la medida de la de antes: boca de 0,54 m y 0,26 m de alto. Los colliders no cambian.
+            var basketBounds = PiecesBounds(WhaProps.Furniture + "SM_Canasta");
+            var basketFit = new Vector3(0.54f / basketBounds.size.x, 0.26f / basketBounds.size.y, 0.54f / basketBounds.size.z);
+            WhaProps.BakePieces(b, WhaProps.Furniture + "SM_Canasta", basket * Matrix4x4.Scale(basketFit)
+                * Matrix4x4.Translate(new Vector3(-basketBounds.center.x, -basketBounds.min.y, -basketBounds.center.z)));
             RotCol(t, "Archive_BasketCol_0", z.MultiplyPoint3x4(new Vector3(0f, rim + 0.01f, basketZ)), z.rotation, new Vector3(0.36f, 0.03f, 0.36f));
             for (int k = 0; k < 4; k++)
             {
