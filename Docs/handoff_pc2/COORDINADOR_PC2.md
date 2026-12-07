@@ -10,6 +10,8 @@ tags: [handoff, coordinacion]
 > - Cada sesión hace `git push origin pc2` después de cada commit verificado (si se rechaza: `git fetch` + `git merge --ff-only origin/pc2`;
 >   nunca `pull --rebase` ni `stash`, porque el árbol es compartido). Pasar `pc2` a `main` lo decide el coordinador con Tamara.
 > - Ninguna sesión deja en `Assets/` código que no compila: se escribe fuera hasta tener el candado.
+> - En esta PC **no existe `papelera.mjs`**. El candado se toma con `mkdir Logs/unity.lock && echo <nombre> > Logs/unity.lock/owner` y se suelta con
+>   `rm Logs/unity.lock/owner && rmdir Logs/unity.lock`. Si un candado no tiene `owner` y lleva más de 10 minutos, se considera abandonado y lo libera el coordinador.
 
 Desde el 2026-12-06 hay dos PCs, cada una con su propio Unity:
 - **PC1** (coordinador principal): ARTE, MAPA, PORTALES y TUTORIALES. Es la única que regenera el mapa (`MapBuilder.Build()`) y commitea `Pradera.unity`, en `main`.
