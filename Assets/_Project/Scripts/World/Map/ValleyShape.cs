@@ -15,6 +15,13 @@ namespace SpellSimulator.World.Map
         public const float MountainEnd = 96f;
         public const float HalfSize = 104f;
 
+        // Montañas con aristas, canaletas y picos (Docs/Arte/spec_torre_entorno.md §1.1; prototipo torre_entorno.py).
+        public const float SpurRadius = 4.5f, SpurHeight = 26f;        // aristas radiales que bajan de la cresta
+        public const float GullyRadius = 9f, GullyDepth = 9f;          // canaletas a lo largo de la pendiente
+        public const float PeakFreq = 0.028f, PeakHeight = 38f, PeakFrom = 80f;
+        public const float MountainMainFrom = PlayableRadius + 8f;     // la ladera de roca empieza a 76 m
+        public const float FootRadius = 75f, FootWidth = 4.5f, FootHeight = 11f;   // lomas del pie
+
         public static readonly Vector2 TowerCenter = new Vector2(0f, 16f);
         public const float HillRadius = 20f;
         public const float HillHeight = 4f;
@@ -161,11 +168,38 @@ namespace SpellSimulator.World.Map
 
             // Montañas: anillo que sube fuerte despues del area jugable.
             float r = p.magnitude;
+            if (r <= PlayableRadius - 4f) return h;   // adentro todos los terminos valen 0 (y se ahorra el ruido en runtime)
             float m = Smooth(PlayableRadius - 4f, MountainEnd, r);
             float ridge = 34f + Fbm(x * 0.02f + 11f, z * 0.02f - 7f, 4) * 26f;
-            h += m * m * ridge;
+            float before = m * m * ridge;   // la montaña de antes (piso de seguridad)
+            float m2 = Smooth(MountainMainFrom, MountainEnd + 2f, r);
+            float mtn = m2 * m2 * ridge;
+            float th = Mathf.Atan2(z, x), c = Mathf.Cos(th), s = Mathf.Sin(th);
+            float riverD = RiverDistance(x, z);
+            float spur = 1f - Mathf.Abs(2f * Fbm(c * SpurRadius + r * 0.012f + 9f, s * SpurRadius - r * 0.012f, 2) - 1f);
+            mtn += (Mathf.Pow(Mathf.Max(0f, spur), 2.5f) - 0.28f) * SpurHeight * m2;
+            float gully = Gully(x, z);
+            mtn += (gully * gully - 0.4f) * GullyDepth * m * Smooth(PlayableRadius + 2f, PlayableRadius + 14f, r)
+                 * Smooth(RiverHalfWidth + 4f, RiverHalfWidth + 12f, riverD);
+            float foot = Mathf.Exp(-Sq((r - FootRadius) / FootWidth)) * FootHeight * (0.55f + 0.9f * Fbm(x * 0.05f - 20f, z * 0.05f + 6f, 2));
+            // La loma entra de a poco desde 66 m: la cueva (esquinas a 68 m) tiene que seguir en piso casi plano (MapStructures.Find).
+            mtn += foot * Smooth(PlayableRadius - 2f, PlayableRadius + 4f, r) * Smooth(RiverHalfWidth + 3f, RiverHalfWidth + 10f, riverD);
+            float crest = 1f - Mathf.Abs(2f * Fbm(x * PeakFreq + 3f, z * PeakFreq - 5f, 2) - 1f);
+            mtn += Mathf.Pow(Mathf.Max(0f, crest), 2.5f) * PeakHeight * Smooth(PeakFrom, MountainEnd + 4f, r);
+            // Piso cerca del borde: el cierre del valle (> 25 m a 94 m) y la cascada (> 15 m) siguen garantizados.
+            h += Mathf.Max(mtn, before * 0.85f * Smooth(84f, 90f, r));
             return h;
         }
+
+        /// <summary>Ruido de las canaletas, estirado a lo largo de la pendiente (bajo = fondo; lo usan tambien los pinos del pie).</summary>
+        public static float Gully(float x, float z)
+        {
+            float r = Mathf.Sqrt(x * x + z * z);
+            float th = Mathf.Atan2(z, x);
+            return 1f - Mathf.Abs(2f * Fbm(Mathf.Cos(th) * GullyRadius + r * 0.03f, Mathf.Sin(th) * GullyRadius - r * 0.03f + 4f, 3) - 1f);
+        }
+
+        private static float Sq(float v) => v * v;
 
         /// <summary>Distancia normalizada al centro del lago (1 = orilla).</summary>
         public static float LakeFactor(float x, float z)

@@ -47,6 +47,8 @@ namespace SpellSimulator.EditorTools.Map
             BuildLake(map);
             tris += BuildTrees(map);
             tris += BuildRocks(map);
+            tris += BuildMountainPines(map);   // despues de las rocas y con rng propio: el resto del mapa no se mueve
+            tris += BuildFarRange(map);
             tris += TowerBuilder.Build(map, lit, TowerOrigin());
             var output = Object.FindFirstObjectByType<Output.SpellOutputController>();
             MapDetails.BuildWaterfall(map, output);
@@ -249,6 +251,7 @@ namespace SpellSimulator.EditorTools.Map
                 }
             }
             var built = b.Build("Terrain");
+            ApplyCavityTone(built, cell);
             SmoothNormals(built);   // sin facetas: la luz pasa de un triangulo al otro sin escalones (pedido de arte)
             var mesh = SaveMesh(built);
             var go = Place("Terrain", map, mesh, GroundMaterial(), Vector3.zero, Quaternion.identity);
@@ -256,6 +259,58 @@ namespace SpellSimulator.EditorTools.Map
             go.AddComponent<GroundSurface>();
             go.isStatic = true;
             return b.TriangleCount;
+        }
+
+        /// <summary>
+        /// En la montaña el tono del UV0.w pasa a llevar la concavidad del relieve (0 = arista, 1 = canaleta), por vertice,
+        /// para que el shader del suelo la pinte (spec_torre_entorno §1.2). Dentro del area jugable no cambia nada.
+        /// </summary>
+        private static void ApplyCavityTone(Mesh mesh, float cell)
+        {
+            const int step = 2, blurPasses = 2;   // laplaciano con paso de 2 celdas (5 m)
+            const float gain = 0.30f;
+            float half = ValleyShape.HalfSize;
+            int size = Mathf.CeilToInt(half * 2f / cell) + 1;
+            var h = new float[size, size];
+            for (int i = 0; i < size; i++)
+            for (int j = 0; j < size; j++)
+                h[i, j] = ValleyShape.Height(-half + i * cell, -half + j * cell);
+
+            int At(int i) => Mathf.Clamp(i, 0, size - 1);   // bordes replicados
+            var lap = new float[size, size];
+            for (int i = 0; i < size; i++)
+            for (int j = 0; j < size; j++)
+                lap[i, j] = (h[At(i - step), j] + h[At(i + step), j] + h[i, At(j - step)] + h[i, At(j + step)]) / 4f - h[i, j];
+
+            for (int pass = 0; pass < blurPasses; pass++)
+            {
+                var blurred = new float[size, size];
+                for (int i = 0; i < size; i++)
+                for (int j = 0; j < size; j++)
+                {
+                    float sum = 0f;
+                    for (int di = -1; di <= 1; di++)
+                    for (int dj = -1; dj <= 1; dj++)
+                        sum += lap[At(i + di), At(j + dj)];
+                    blurred[i, j] = sum / 9f;
+                }
+                lap = blurred;
+            }
+
+            var vertices = mesh.vertices;
+            var uv = new System.Collections.Generic.List<Vector4>(vertices.Length);
+            mesh.GetUVs(0, uv);
+            for (int v = 0; v < uv.Count; v++)
+            {
+                Vector3 p = vertices[v];
+                int i = At(Mathf.RoundToInt((p.x + half) / cell)), j = At(Mathf.RoundToInt((p.z + half) / cell));
+                float cavity = Mathf.Clamp01(0.5f + lap[i, j] * gain);
+                float k = ValleyShape.Smooth(ValleyShape.PlayableRadius, ValleyShape.PlayableRadius + 6f, new Vector2(p.x, p.z).magnitude);
+                Vector4 data = uv[v];
+                data.w = Mathf.Lerp(data.w, cavity, k);
+                uv[v] = data;
+            }
+            mesh.SetUVs(0, uv);
         }
 
         /// <summary>
@@ -301,7 +356,17 @@ namespace SpellSimulator.EditorTools.Map
         private static Material GroundMaterial()
         {
             var m = AssetDatabase.LoadAssetAtPath<Material>(GroundMaterialPath);
-            return m != null ? m : lit;
+            if (m == null) return lit;
+            ApplyMountainLook(m);
+            return m;
+        }
+
+        /// <summary>Colores de montaña del suelo y bandas de luz mas suaves (spec_torre_entorno §1.3).</summary>
+        private static void ApplyMountainLook(Material m)
+        {
+            m.SetFloat("_Mountain", 1f);
+            m.SetFloat("_Softness", 0.2f);
+            EditorUtility.SetDirty(m);
         }
 
         public const string GroundMaterialPath = "Assets/_Project/Materials/StylizedGround.mat";
@@ -473,6 +538,111 @@ namespace SpellSimulator.EditorTools.Map
             return tris;
         }
 
+        // ---------------------------------------------------------------- montañas: bosque del pie y cordon lejano
+
+        /// <summary>
+        /// Pinos en la ladera, fuera del area jugable: sin collider y combinados en una malla por cuadrante
+        /// (spec_torre_entorno §1.4; place_mountain_pines de torre_entorno.py). rng propio: no mueve arboles ni rocas.
+        /// </summary>
+        private static int BuildMountainPines(Transform map)
+        {
+            var root = new GameObject("MountainPines").transform;
+            root.SetParent(map, false);
+            var random = new System.Random(23);
+            float Next(float min, float max) => min + (float)random.NextDouble() * (max - min);
+
+            // Los prototipos de siempre, con tronco y copa en una sola submalla para combinarlos (mismo material).
+            var protos = new Mesh[TreeBuilder.Variants];
+            for (int v = 0; v < protos.Length; v++)
+            {
+                protos[v] = TreeBuilder.Build(TreeBuilder.Species.Pine, v).Build($"MountainPine_{v}");
+                int[] all = protos[v].triangles;
+                protos[v].subMeshCount = 1;
+                protos[v].SetTriangles(all, 0);
+            }
+            var sectors = new System.Collections.Generic.List<CombineInstance>[4];
+            for (int s = 0; s < sectors.Length; s++) sectors[s] = new System.Collections.Generic.List<CombineInstance>();
+
+            const float spacing = 3.5f, jitter = 1.4f, maxHeight = 42f, maxSlope = 1.8f;
+            int count = 0, steps = Mathf.FloorToInt(200f / spacing);
+            for (int i = 0; i <= steps; i++)
+            for (int j = 0; j <= steps; j++)
+            {
+                float px = -100f + i * spacing + Next(-jitter, jitter), pz = -100f + j * spacing + Next(-jitter, jitter);
+                float r = new Vector2(px, pz).magnitude;
+                if (r < ValleyShape.PlayableRadius + 1f || r > ValleyShape.MountainEnd - 4f) continue;
+                if (ValleyShape.RiverDistance(px, pz) < ValleyShape.RiverHalfWidth + 6f) continue;
+                float h = ValleyShape.Height(px, pz);
+                if (h > maxHeight) continue;
+                float gx = (ValleyShape.Height(px + 1f, pz) - ValleyShape.Height(px - 1f, pz)) / 2f;
+                float gz = (ValleyShape.Height(px, pz + 1f) - ValleyShape.Height(px, pz - 1f)) / 2f;
+                if (Mathf.Sqrt(gx * gx + gz * gz) > maxSlope) continue;
+
+                // Abajo en manchones y junto a las lomas; arriba solo por el fondo de las canaletas.
+                float clump = ValleyShape.Fbm(px * 0.06f + 40f, pz * 0.06f - 9f, 2);
+                float footDistance = (r - ValleyShape.FootRadius) / (ValleyShape.FootWidth * 1.4f);
+                float nearFoot = Mathf.Exp(-footDistance * footDistance);
+                float low = Mathf.Max(ValleyShape.Smooth(0.3f, 0.5f, clump), nearFoot) * (1f - ValleyShape.Smooth(28f, 38f, h));
+                float high = ValleyShape.Smooth(0.55f, 0.25f, ValleyShape.Gully(px, pz)) * (1f - ValleyShape.Smooth(28f, 40f, h)) * 0.8f;
+                if (random.NextDouble() > Mathf.Max(low, high)) continue;
+
+                var proto = protos[random.Next(protos.Length)];
+                var matrix = Matrix4x4.TRS(new Vector3(px, h - 0.3f, pz), Quaternion.Euler(0f, Next(0f, 360f), 0f), Vector3.one * Next(1.3f, 2f));
+                sectors[(px < 0f ? 0 : 1) + (pz < 0f ? 0 : 2)].Add(new CombineInstance { mesh = proto, transform = matrix });
+                count++;
+            }
+
+            int tris = 0;
+            for (int s = 0; s < sectors.Length; s++)
+            {
+                if (sectors[s].Count == 0) continue;
+                int vertexCount = 0;
+                foreach (var instance in sectors[s]) vertexCount += instance.mesh.vertexCount;
+                var combined = new Mesh { name = $"MountainPines_{s}" };
+                if (vertexCount > 65535) combined.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
+                combined.CombineMeshes(sectors[s].ToArray(), true, true);
+                tris += combined.triangles.Length / 3;
+                var mesh = SaveMesh(combined);
+                var go = Place($"MountainPines_{s}", root, mesh, lit, Vector3.zero, Quaternion.identity);
+                go.isStatic = true;
+            }
+            foreach (var proto in protos) Object.DestroyImmediate(proto);
+            Debug.Log($"[Mapa] {count} pinos de montaña, {tris} triangulos.");
+            return tris;
+        }
+
+        /// <summary>
+        /// Anillo de cerros azulados a 165-245 m (SM_CordonLejano, spec_torre_entorno §1.5), en las coordenadas del FBX
+        /// (centrado en el valle). Colores en gamma como en torre_entorno.py (far_range) y sin textura de detalle.
+        /// </summary>
+        private static int BuildFarRange(Transform map)
+        {
+            var b = new LowPolyMesh();
+            b.SetDetail(SpellSimulator.Rendering.DetailClassifier.None);
+            foreach (var part in WhaProps.Load("Entorno/SM_CordonLejano"))
+            {
+                Color color = part.Material switch
+                {
+                    "CordonPie" => new Color(0.47f, 0.56f, 0.70f),
+                    "CordonRoca" => new Color(0.56f, 0.64f, 0.78f),
+                    "CordonAlto" => new Color(0.66f, 0.72f, 0.84f),
+                    "CordonNieve" => new Color(0.90f, 0.93f, 0.98f),
+                    _ => part.Color,
+                };
+                var v = part.Vertices;
+                var t = part.Triangles;
+                for (int i = 0; i < t.Length; i += 3)
+                    b.Tri(v[t[i]], v[t[i + 1]], v[t[i + 2]], color);
+            }
+            var mesh = SaveMesh(b.Build("FarRange"));
+            var go = Place("FarRange", map, mesh, lit, Vector3.zero, Quaternion.identity);
+            var renderer = go.GetComponent<MeshRenderer>();
+            renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            renderer.receiveShadows = false;
+            go.isStatic = true;
+            return b.TriangleCount;
+        }
+
         // ---------------------------------------------------------------- luz
 
         /// <summary>Horizonte del cielo: la niebla usa el mismo color para que el fondo se funda con el cielo.</summary>
@@ -552,6 +722,7 @@ namespace SpellSimulator.EditorTools.Map
             m.SetFloat("_RimStrength", 0.28f);
             m.SetFloat("_RimSharpness", 1f);
             m.SetFloat("_RimCut", 0.66f);
+            if (AssetDatabase.GetAssetPath(m) == GroundMaterialPath) ApplyMountainLook(m);
             EditorUtility.SetDirty(m);
         }
 

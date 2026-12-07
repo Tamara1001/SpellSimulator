@@ -41,6 +41,8 @@ Shader "SpellSimulator/StylizedLit"
         _RockNormalStrength ("Rock normal strength", Range(0, 2)) = 1
         _GrassTone ("Grass tone variation", Range(0, 0.5)) = 0.18
         _BumpDetail ("Normal map shading (sin bandas)", Range(0, 2)) = 0.9
+        // Montañas (solo StylizedGround): color por altura y pendiente fuera del area jugable (spec_torre_entorno §1.3).
+        [Toggle] _Mountain ("Mountain colors", Float) = 0
         // Quemado progresivo (FISICAS_PLAN F1): ElementReactive los pone por MaterialPropertyBlock. _BurnParams.x = avance
         // 0-1 del frente (0 = apagado, sin costo), .y = distancia maxima del origen al punto mas lejano (m), .z = ruido.
         _BurnOrigin ("Burn origin (world)", Vector) = (0, 0, 0, 0)
@@ -88,6 +90,7 @@ Shader "SpellSimulator/StylizedLit"
             float _GrassTone;
             float _UvNormalStrength;
             float _BumpDetail;
+            float _Mountain;
             float4 _BurnOrigin;
             float4 _BurnParams;
             half4 _CharColor;
@@ -308,6 +311,33 @@ Shader "SpellSimulator/StylizedLit"
             TEXTURE2D(_SplatTex); SAMPLER(sampler_SplatTex);
             TEXTURE2D(_Earth2Tex); SAMPLER(sampler_Earth2Tex);
 
+            // Ruido de valor 0..1 sin textura (borde irregular de la nieve).
+            float GroundHash(float2 cell)
+            {
+                return frac(sin(dot(cell, float2(12.9898, 78.233))) * 43758.5453);
+            }
+
+            float GroundNoise(float2 p)
+            {
+                float2 i = floor(p), f = frac(p);
+                f = f * f * (3 - 2 * f);
+                return lerp(lerp(GroundHash(i), GroundHash(i + float2(1, 0)), f.x),
+                            lerp(GroundHash(i + float2(0, 1)), GroundHash(i + float2(1, 1)), f.x), f.y);
+            }
+
+            // Roca de la montaña: arenisca calida, fria en lo empinado y arriba, y cavidad (tono = concavidad, solo en el anillo).
+            half3 MountainRock(half3 rock, float r, float y, half nz, half tone)
+            {
+                rock *= lerp(half3(1, 1, 1), half3(0.86, 0.84, 0.90), saturate((0.9 - nz) / 0.7));
+                rock *= half3(1.22, 1.12, 0.96);
+                half3 cavity = tone < 0.5
+                    ? lerp(half3(1.20, 1.12, 0.98), half3(1, 1, 1), smoothstep(0.12, 0.5, tone))
+                    : lerp(half3(1, 1, 1), half3(0.58, 0.58, 0.76), smoothstep(0.5, 0.9, tone));
+                rock *= lerp(half3(1, 1, 1), cavity, saturate((r - 70) / 4));
+                rock *= lerp(half3(1, 1, 1), half3(0.86, 0.88, 1.0), saturate((y - 35) / 30));
+                return rock;
+            }
+
             // Pasto, arena y tierra son suelo casi plano: una sola proyeccion desde arriba (1 muestra cada una).
             void PaintedGround(float3 positionWS, inout float3 n, float4 s, out half3 albedo)
             {
@@ -329,6 +359,10 @@ Shader "SpellSimulator/StylizedLit"
                 }
                 half3 grass = SAMPLE_TEXTURE2D(_GrassTex, sampler_GrassTex, top / _GroundTiles.x).rgb;
                 grass *= 1 + (s.w - 0.5) * 2 * _GrassTone;   // manchas claras/oscuras del pasto (rompe la repeticion)
+                bool mountain = _Mountain > 0.5;
+                float r = length(top), y = positionWS.y;
+                half nz = n.y;   // normal suave, antes del relieve de la roca
+                if (mountain) grass *= lerp(half3(1, 1, 1), half3(0.62, 0.78, 0.66), saturate((y - 7) / 14));   // pasto alpino
                 half3 sand = SAMPLE_TEXTURE2D(_SandTex, sampler_SandTex, top / _GroundTiles.y).rgb;
                 half3 dirt = SAMPLE_TEXTURE2D(_DirtTex, sampler_DirtTex, top / _GroundTiles.z).rgb;
                 half grassW = saturate(1 - s.x - s.y - s.z - earth2);
@@ -339,7 +373,23 @@ Shader "SpellSimulator/StylizedLit"
 
                 [branch]
                 if (s.z > 0.01)
-                    albedo += RockTriplanar(positionWS, n, s.z) * s.z;
+                {
+                    half3 rock = RockTriplanar(positionWS, n, s.z);
+                    if (mountain) rock = MountainRock(rock, r, y, nz, s.w);
+                    albedo += rock * s.z;
+                }
+
+                [branch]
+                if (mountain)
+                {
+                    // Pie de la montaña: pradera alpina sobre la roca de la mascara (ahi va el bosque).
+                    half foot = saturate((r - 66) / 6) * (1 - saturate((y - 20) / 16)) * saturate((nz - 0.35) / 0.4);
+                    albedo = lerp(albedo, grass * half3(0.55, 0.70, 0.58), foot);
+                    // Nieve: por altura (linea irregular) y solo en lo que mira arriba.
+                    float snowLine = 40 + (GroundNoise(top * 0.05) - 0.5) * 20;
+                    half snow = saturate((y - snowLine) / 14) * saturate((nz - 0.25) / 0.4);
+                    albedo = lerp(albedo, half3(0.95, 0.97, 1.0), snow);
+                }
             }
             #endif
 

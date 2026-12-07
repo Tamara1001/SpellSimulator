@@ -102,6 +102,7 @@ Material:
     - _GrassTone: 0.18
     - _GroundTex: 1
     - _GroundTileSize: 4
+    - _Mountain: 1
     - _OutlineWidth: 1.6
     - _RimCut: 0.66
     - _RimSharpness: 1
@@ -110,7 +111,7 @@ Material:
     - _RockNormalStrength: 0.5
     - _RockTexOn: 0
     - _ShadowSaturation: 1.2
-    - _Softness: 0.06
+    - _Softness: 0.2
     - _UseSplat: 1
     - _UvNormalStrength: 1
     - _UvTexOn: 0

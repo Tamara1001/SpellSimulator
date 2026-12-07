@@ -5,6 +5,10 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-07 — Cierre (PC2): montañas nuevas
+
+- Spec [torre y entorno §1](Arte/spec_torre_entorno.md): aristas, canaletas, picos con nieve, bosque de pinos al pie y cordón lejano. Fuera de r = 64 m; el área jugable no cambia. La cascada baja de ~34 a ~23 m. Captura: `Capturas/cierre_montanas.png`. Falta medir en Quest.
+
 ## 2026-12-07 — Cierre (PC2): modelos nuevos en el mapa, tiendas y accesorios
 
 - Colocados por `WhaProps.BakePieces` (una malla por objeto, color de vértice, contorno del juego), con los colliders y componentes de antes: las cinco tiendas del bazar, puesto de suministros, baúles, cinturón, lentes, sellos y los libros de `MapStructures.Book`.
