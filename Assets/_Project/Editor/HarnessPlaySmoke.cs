@@ -449,6 +449,20 @@ namespace SpellSimulator.EditorTools
             float dist = buddy != null && player != null && player.Root != null ? Vector3.Distance(buddy.transform.position, player.Root.position) : -1f;
             Check(buddy != null && buddy.GetComponentInChildren<Renderer>() != null && dist >= 0f && dist < 8f,
                 $"Brushbuddy: aparece con su malla cerca del jugador ({dist:F1} m)");
+            if (buddy == null || player == null || player.Root == null) return;
+
+            // KI-160 «desaparece»: perdido lejos y bajo el piso, reaparece junto al jugador, con piso y sin pared en el medio.
+            var body = buddy.GetComponent<Rigidbody>();
+            body.position = player.Root.position + new Vector3(30f, -20f, 0f);
+            buddy.transform.position = body.position;
+            buddy.TeleportBehindPlayer();
+            Vector3 feet = player.Root.position, at = buddy.transform.position;
+            float back = Vector3.Distance(feet, at), dy = at.y - feet.y;
+            bool wall = Physics.Linecast(feet + Vector3.up * 0.3f, at + Vector3.up * 0.3f, out RaycastHit hit, ~0, QueryTriggerInteraction.Ignore)
+                        && hit.rigidbody != body && !hit.collider.transform.IsChildOf(player.Root);
+            var skinned = buddy.GetComponentInChildren<SkinnedMeshRenderer>();
+            Check(back < 3f && Mathf.Abs(dy) < 1.3f && !wall && skinned != null && skinned.updateWhenOffscreen,
+                $"Brushbuddy (KI-160): perdido, reaparece junto al jugador ({back:F1} m, altura {dy:F2} m, pared {wall}) y no se apaga por culling");
         }
 
         /// <summary>Espejo WHA (W4): uno de prueba frente a la camara se arma con su luna y dibuja el reflejo; de espaldas, no.</summary>

@@ -5,6 +5,12 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-07 — MODELOS (PC2): el Brushbuddy ya no desaparece (KI-160)
+
+- Tamara: «a veces desaparece», al alejarse y de golpe. Lejos ahora corre hasta 5,2 m/s (antes 2,4: el jugador camina a 4,2 en PC y 2,6 en VR, y siempre lo dejaba atrás) y reaparece desde 18 m (antes 25). Reaparece también si queda en otro piso de la torre (más de 2,5 m de altura), si pasa 6 s en el aire o si cae 8 m bajo el jugador (antes, en el aire, se perdía para siempre).
+- Reaparece detrás del jugador solo si hay piso a la altura de sus pies y ninguna pared en el medio; si no, a los lados o más cerca (`BrushbuddyBrain.RespawnCandidate`). Sus mallas tienen `updateWhenOffscreen` (la caja de culling del FBX no seguía a los huesos movidos por código).
+- Tests `BrushbuddyBrainTests` (velocidad lejos, otro piso, en el aire, candidatos) y chequeo del smoke «Brushbuddy (KI-160)». No necesita Build.
+
 ## 2026-12-07 — VR (PC2): el cuerpo no empuja lienzos ni atriles al dibujar (KI-193)
 
 - `Player/PlayerPassThrough` (lo monta `PlayerInteractor.InitVr`; en PC no corre): cada 0,2 s, los lienzos (`PhysicalCanvas`) y atriles (`CanvasEasel`) a menos de 3 m dejan de chocar con los colliders del jugador. Se puede pegar la mano y la pluma al lienzo sin correrlo. Siguen chocando con el mundo y reaccionando a la magia y el viento.

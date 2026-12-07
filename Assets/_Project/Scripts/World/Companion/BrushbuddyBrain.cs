@@ -46,8 +46,14 @@ namespace SpellSimulator.World.Companion
         public const float FollowStart = 4f;
         /// <summary>Deja de seguir al llegar a esta distancia.</summary>
         public const float FollowStop = 1.6f;
-        /// <summary>Más lejos que esto, aparece detrás del jugador.</summary>
-        public const float TeleportDistance = 25f;
+        /// <summary>Más lejos que esto, aparece detrás del jugador (KI-160: antes 25 m, se perdía de vista mucho antes).</summary>
+        public const float TeleportDistance = 18f;
+        /// <summary>Diferencia de altura con el jugador (m) que cuenta como otro piso: aparece detrás de él (la torre).</summary>
+        public const float FloorGap = 2.5f;
+        /// <summary>En el aire más que esto (s) es que se trabó o cayó por un hueco: vuelve aunque lo estén mirando.</summary>
+        public const float LostAirTime = 6f;
+        /// <summary>Más abajo que los pies del jugador que esto (m) es que se cayó del mundo: vuelve aunque lo estén mirando.</summary>
+        public const float FallLimit = 8f;
         /// <summary>Fuego a menos de esto: huye.</summary>
         public const float FleeRadius = 4f;
         /// <summary>Sigue huyendo hasta que el fuego quede a más de esto.</summary>
@@ -60,8 +66,13 @@ namespace SpellSimulator.World.Companion
         public const float LandedSpeed = 0.8f;
         /// <summary>Cuánto se sacude al mojarse.</summary>
         public const float ShakeTime = 1.3f;
-        /// <summary>Velocidades de marcha (m/s).</summary>
-        public const float FollowSpeed = 1.1f, CatchUpSpeed = 2.4f, FleeSpeed = 2.8f;
+        /// <summary>
+        /// Velocidades de marcha (m/s). Lejos corre (<see cref="DashSpeed"/>) para alcanzar al jugador, que camina a 4,2 m/s en PC
+        /// y 2,6 en VR: con el tope viejo de 2,4 siempre quedaba atrás y reaparecía fuera de vista (KI-160, «desaparece al alejarme»).
+        /// </summary>
+        public const float FollowSpeed = 1.1f, CatchUpSpeed = 2.4f, DashSpeed = 5.2f, FleeSpeed = 2.8f;
+        /// <summary>Distancia (m) desde la que ya corre a <see cref="DashSpeed"/>; entre FollowStart·2 y esta, acelera de a poco.</summary>
+        public const float DashDistance = 14f;
 
         /// <summary>Próximo estado según el actual, cuánto lleva en él y lo que percibe.</summary>
         public static BuddyState Next(BuddyState current, float timeInState, in BuddySenses s)
@@ -96,14 +107,45 @@ namespace SpellSimulator.World.Companion
             switch (state)
             {
                 case BuddyState.Flee: return FleeSpeed;
-                case BuddyState.Follow: return distanceToPlayer > FollowStart * 2f ? CatchUpSpeed : FollowSpeed;
+                case BuddyState.Follow:
+                    float near = FollowStart * 2f;
+                    if (distanceToPlayer <= near) return FollowSpeed;
+                    return Mathf.Lerp(CatchUpSpeed, DashSpeed, Mathf.InverseLerp(near, DashDistance, distanceToPlayer));
                 default: return 0f;
             }
         }
 
-        /// <summary>True si conviene reaparecer detrás del jugador (muy lejos o trabado, y sin que lo vea).</summary>
-        public static bool ShouldTeleport(float distanceToPlayer, float stuckSeconds, bool playerLooking) =>
-            !playerLooking && (distanceToPlayer > TeleportDistance || stuckSeconds > 3f);
+        /// <summary>
+        /// True si conviene reaparecer junto al jugador. Sin que lo vea: muy lejos, trabado o en otro piso (más de
+        /// <see cref="FloorGap"/> de altura). Aunque lo vea: perdido en el aire más de <see cref="LostAirTime"/> s o caído más de
+        /// <see cref="FallLimit"/> m bajo sus pies. En el aire (viento) no reaparece por lejos ni por trabado: lo mueve la física.
+        /// <paramref name="heightAbovePlayer"/> = altura del Brushbuddy menos la de los pies del jugador.
+        /// </summary>
+        public static bool ShouldTeleport(float distanceToPlayer, float heightAbovePlayer, float stuckSeconds, float airSeconds,
+                                          bool airborne, bool playerLooking)
+        {
+            if (airSeconds > LostAirTime || heightAbovePlayer < -FallLimit) return true;
+            if (playerLooking || airborne) return false;
+            return distanceToPlayer > TeleportDistance || stuckSeconds > 3f || Mathf.Abs(heightAbovePlayer) > FloorGap;
+        }
+
+        /// <summary>Lugares donde probar a reaparecer, en orden: detrás, detrás a los lados, a los lados y más cerca.</summary>
+        public static readonly Vector2[] RespawnOffsets =
+        {
+            // (x = derecha, y = adelante) respecto de la mirada del jugador, en metros.
+            new Vector2(0f, -2.5f), new Vector2(-1.6f, -1.9f), new Vector2(1.6f, -1.9f),
+            new Vector2(-2.2f, 0f), new Vector2(2.2f, 0f), new Vector2(0f, -1.2f), new Vector2(0f, 1.2f),
+        };
+
+        /// <summary>Punto del candidato <paramref name="index"/> de <see cref="RespawnOffsets"/> alrededor del jugador (a la altura de sus pies).</summary>
+        public static Vector3 RespawnCandidate(Vector3 playerFeet, Vector3 playerForward, int index)
+        {
+            playerForward.y = 0f;
+            playerForward = playerForward.sqrMagnitude < 1e-6f ? Vector3.forward : playerForward.normalized;
+            Vector3 right = new Vector3(playerForward.z, 0f, -playerForward.x);
+            Vector2 o = RespawnOffsets[index];
+            return playerFeet + right * o.x + playerForward * o.y;
+        }
 
         /// <summary>
         /// Dirección horizontal (normalizada) para alejarse de varios fuegos: suma de empujes que pesan más cuanto
