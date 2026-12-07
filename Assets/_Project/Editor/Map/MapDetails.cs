@@ -374,6 +374,7 @@ namespace SpellSimulator.EditorTools.Map
             else if (ValleyShape.PathDistance(x, z) < ValleyShape.PathWidth) return false;
             if (Vector2.Distance(new Vector2(x, z), ValleyShape.TowerCenter) < 6.5f) return false;
             if (MapStructures.Covers(x, z)) return false;   // pisos de cabanas y cueva: el pasto no los atraviesa
+            if (BlockTerrainZone.Covers(x, z)) return false; // terreno por bloques (F3): flotaria sobre el hueco
             // El laboratorio y su alrededor van limpios (pedido de arte: el pasto tapaba las mesas y la plataforma).
             if (Vector2.Distance(new Vector2(x, z), MapStructures.LaboratorySite) < LabGrassClearRadius) return false;
             const float e = 0.8f;

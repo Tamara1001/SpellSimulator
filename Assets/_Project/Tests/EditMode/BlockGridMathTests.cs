@@ -87,6 +87,21 @@ namespace SpellSimulator.Tests
         }
 
         [Test]
+        public void PackUnpack_RoundTripsTheZoneState()
+        {
+            var g = new BlockGrid(Vector2.zero, 6, 6);
+            var alive = AllAlive(g);
+            BlockGridMath.Dig(g, alive, g.ColumnCenter(2, 3), BlockGridMath.DigRadius, null);
+            var packed = new byte[BlockGridMath.PackedBytes(g.Count)];
+            Assert.AreEqual(9, packed.Length, "72 bloques en 9 bytes");
+            BlockGridMath.Pack(alive, packed);
+            var back = new bool[g.Count];
+            Assert.IsTrue(BlockGridMath.Unpack(packed, g.Count, back));
+            CollectionAssert.AreEqual(alive, back);
+            Assert.IsFalse(BlockGridMath.Unpack(new byte[2], g.Count, back), "tamaño equivocado");
+        }
+
+        [Test]
         public void ChunkOf_GroupsFourByFourColumns()
         {
             var g = new BlockGrid(Vector2.zero, 8, 6);

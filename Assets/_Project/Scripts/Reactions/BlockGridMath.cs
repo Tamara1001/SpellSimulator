@@ -119,6 +119,24 @@ namespace SpellSimulator.Reactions
             return -1;
         }
 
+        /// <summary>Bytes para mandar por red el estado de una zona (un bit por bloque).</summary>
+        public static int PackedBytes(int blocks) => (blocks + 7) / 8;
+
+        /// <summary>Empaqueta los bloques vivos en bits (1 = vivo) para la red (D2: viaja el estado, no los escombros).</summary>
+        public static void Pack(bool[] alive, byte[] into)
+        {
+            for (int b = 0; b < into.Length; b++) into[b] = 0;
+            for (int i = 0; i < alive.Length; i++) if (alive[i]) into[i >> 3] |= (byte)(1 << (i & 7));
+        }
+
+        /// <summary>Lee un estado empaquetado. Devuelve false si el tamaño no corresponde a la zona.</summary>
+        public static bool Unpack(byte[] packed, int count, bool[] into)
+        {
+            if (packed == null || into == null || into.Length != count || packed.Length < PackedBytes(count)) return false;
+            for (int i = 0; i < count; i++) into[i] = (packed[i >> 3] & (1 << (i & 7))) != 0;
+            return true;
+        }
+
         public static int DeadCount(bool[] alive)
         {
             int n = 0;

@@ -1,0 +1,352 @@
+diff --git a/Assets/_Project/Scripts/Output/Bodies/WaterJetTube.cs b/Assets/_Project/Scripts/Output/Bodies/WaterJetTube.cs
+index 587340da..9f853295 100644
+--- a/Assets/_Project/Scripts/Output/Bodies/WaterJetTube.cs
++++ b/Assets/_Project/Scripts/Output/Bodies/WaterJetTube.cs
+@@ -110,7 +110,8 @@ namespace SpellSimulator.Output
+             return sharedMesh;
+         }
+ 
+-        private static Material SharedMaterial()
++        /// <summary>Material de agua compartido (tubo y masa de agua). Null si falta el shader.</summary>
++        internal static Material SharedMaterial()
+         {
+             if (sharedMaterial != null) return sharedMaterial;
+             var shader = Shader.Find("SpellSimulator/Waterfall");
+diff --git a/Assets/_Project/Scripts/Output/Bodies/WaterSpell.cs b/Assets/_Project/Scripts/Output/Bodies/WaterSpell.cs
+index 23f5a604..926f35b0 100644
+--- a/Assets/_Project/Scripts/Output/Bodies/WaterSpell.cs
++++ b/Assets/_Project/Scripts/Output/Bodies/WaterSpell.cs
+@@ -35,6 +35,7 @@ namespace SpellSimulator.Output
+ 
+             var field = spellGo.GetComponent<MagicField>();
+             var tube = WaterJetTube.Create(field, look);
++            var orb = WaterOrb.Create(field, look);
+ 
+             int tracks = 0;
+             foreach (var ps in spellGo.GetComponentsInChildren<ParticleSystem>(true))
+@@ -53,7 +54,7 @@ namespace SpellSimulator.Output
+ 
+             bool flooded = TryFlood(spell, frame, look, spellGo, ink);
+             Debug.Log($"[Agua] caudal x{flow:F1} | pistas con gotas {tracks} | charcos activos {WaterPuddleManager.ActiveCount} | " +
+-                      $"zona inundada {(flooded ? "si" : "no")} ({FloodZone.ActiveCount} vivas) | tubo {(tube != null ? "si" : "no")}");
++                      $"zona inundada {(flooded ? "si" : "no")} ({FloodZone.ActiveCount} vivas) | tubo {(tube != null ? "si" : "no")} | masa {(orb != null ? orb.Radius.ToString("F2") + " m" : "no")}");
+         }
+ 
+         /// <summary>Pistas que llevan el agua del hechizo (no la carga, ni las capas, ni los impactos).</summary>
+diff --git a/Assets/_Project/Scripts/Output/MagicField.cs b/Assets/_Project/Scripts/Output/MagicField.cs
+index e7758cba..5b868639 100644
+--- a/Assets/_Project/Scripts/Output/MagicField.cs
++++ b/Assets/_Project/Scripts/Output/MagicField.cs
+@@ -112,6 +112,13 @@ namespace SpellSimulator.Output
+ 
+         /// <summary>El hechizo tiene chorro (primitiva Jet): sale por <see cref="MainDirection"/> hasta <see cref="ConeLength"/>.</summary>
+         public bool HasJet => plan != null && plan.Has(PlanPrimitive.Jet);
++        /// <summary>El hechizo sostiene algo en un punto (Hold): ahi flota la masa de agua (Plan W c).</summary>
++        public bool HasHold => plan != null && plan.Has(PlanPrimitive.Hold);
++        /// <summary>Centro de lo sostenido (mismo punto que usa <c>ApplyHold</c>).</summary>
++        public Vector3 HoldPoint => HasHold ? frame.Point(plan.Hold.At) + frame.Normal * frame.Scale * 0.3f : frame.Origin;
++        /// <summary>Radio del agarre del Hold (m).</summary>
++        public float HoldRadius => frame.Scale * 1.2f;
++        public float InkPower => spell.inkPower > 0f ? spell.inkPower : 1f;
+         /// <summary>Radio del chorro en la boca (m). Lo usa el tubo de agua (<see cref="WaterJetTube"/>).</summary>
+         public float JetRadius => plan != null ? JetRadiusAt(0f, Mathf.Max(ConeLength, 0.01f)) : 0f;
+         /// <summary>Fuerza visible del hechizo (0-1): sube al lanzarse, se sostiene y se apaga al soltar. 0 antes y despues.</summary>
+diff --git a/Assets/_Project/Scripts/Output/Bodies/WaterOrb.cs b/Assets/_Project/Scripts/Output/Bodies/WaterOrb.cs
+new file mode 100644
+index 00000000..000b5f2b
+--- /dev/null
++++ b/Assets/_Project/Scripts/Output/Bodies/WaterOrb.cs
+@@ -0,0 +1,153 @@
++using UnityEngine;
++using UnityEngine.Rendering;
++using SpellSimulator.Reactions;
++
++namespace SpellSimulator.Output
++{
++    /// <summary>
++    /// Masa de agua que flota sobre el sello (FISICAS_PLAN, Plan W c; Tamara la aprobó el 2026-12-07): con un hechizo de agua que
++    /// sostiene (Hold), una esfera de agua tiembla en el punto del agarre mientras dura el cuerpo del hechizo y gotea; cuando el
++    /// hechizo se apaga cae como un globo y revienta al tocar algo (salpicadura y charco). Un objeto por hechizo, sin allocations
++    /// por frame. Cuentas en <see cref="WaterOrbMath"/>.
++    /// </summary>
++    public sealed class WaterOrb : MonoBehaviour
++    {
++        private const float MinEnvelope = 0.05f;
++        private const float GrowSeconds = 0.35f;
++        private const float MaxFallSeconds = 4f;
++        private const int BurstDrops = 18;
++        private const float BurstSpeed = 3.2f;
++
++        private static Mesh sphereMesh;
++
++        private enum State { Waiting, Floating, Falling, Done }
++
++        private MagicField field;
++        private MeshRenderer rend;
++        private ParticleSystem drops;
++        private State state;
++        private float radius, grow, dripTimer, fallTime, inkPower;
++        private Vector3 velocity;
++
++        /// <summary>Radio de la masa (m), para el test de humo.</summary>
++        public float Radius => radius;
++        /// <summary>¿Está flotando sobre el sello? (para el test de humo).</summary>
++        public bool Floating => state == State.Floating;
++
++        private static Mesh SphereMesh()
++        {
++            if (sphereMesh != null) return sphereMesh;
++            var tmp = GameObject.CreatePrimitive(PrimitiveType.Sphere);
++            sphereMesh = tmp.GetComponent<MeshFilter>().sharedMesh;
++            Destroy(tmp);
++            return sphereMesh;
++        }
++
++        /// <summary>Crea la masa si el hechizo de agua sostiene algo (Hold). Queda suelta en la escena: cae después del hechizo.</summary>
++        public static WaterOrb Create(MagicField field, ElementLook look)
++        {
++            if (field == null || !field.HasHold) return null;
++            Material mat = WaterJetTube.SharedMaterial();
++            if (mat == null) return null;
++
++            var go = new GameObject("WaterOrb");
++            go.transform.position = field.HoldPoint;
++            go.AddComponent<MeshFilter>().sharedMesh = SphereMesh();
++            var rend = go.AddComponent<MeshRenderer>();
++            rend.sharedMaterial = mat;
++            rend.shadowCastingMode = ShadowCastingMode.Off;
++            rend.receiveShadows = false;
++            rend.enabled = false;
++
++            var orb = go.AddComponent<WaterOrb>();
++            orb.field = field;
++            orb.rend = rend;
++            orb.inkPower = field.InkPower;
++            orb.radius = WaterOrbMath.Radius(field.HoldRadius, orb.inkPower);
++            go.transform.localScale = Vector3.zero;
++            if (look != null) orb.drops = WaterEffects.Create("WaterOrbDrops", go.transform, look, 0.9f, 1f);
++            MagicWorld.WorldReset += orb.OnWorldReset;
++            return orb;
++        }
++
++        private void OnDestroy() => MagicWorld.WorldReset -= OnWorldReset;
++
++        private void OnWorldReset()
++        {
++            if (this != null) Destroy(gameObject);
++        }
++
++        private void LateUpdate()
++        {
++            float dt = Time.deltaTime;
++            switch (state)
++            {
++                case State.Waiting:
++                    if (field == null) { Destroy(gameObject); return; }
++                    if (field.SinceStrike < 0f || field.BodyEnvelope < MinEnvelope) return;
++                    state = State.Floating;
++                    rend.enabled = true;
++                    break;
++
++                case State.Floating:
++                    if (field == null || field.BodyEnvelope < MinEnvelope) { Release(); return; }
++                    grow = Mathf.Min(1f, grow + dt / GrowSeconds);
++                    float env = Mathf.Clamp01(field.BodyEnvelope);
++                    transform.position = field.HoldPoint;
++                    transform.localScale = WaterOrbMath.Wobble(Time.time, 1f) * (radius * 2f * grow * Mathf.Lerp(0.85f, 1f, env));
++                    Drip(dt);
++                    break;
++
++                case State.Falling:
++                    fallTime += dt;
++                    Vector3 from = transform.position;
++                    Vector3 to = WaterOrbMath.Fall(from, ref velocity, Physics.gravity, dt);
++                    Vector3 step = to - from;
++                    float len = step.magnitude;
++                    if (len > 1e-5f && Physics.SphereCast(from, radius * 0.6f, step / len, out RaycastHit hit, len, ~0, QueryTriggerInteraction.Ignore))
++                    {
++                        Burst(hit.point, hit.normal);
++                        return;
++                    }
++                    transform.position = to;
++                    transform.localScale = WaterOrbMath.Wobble(Time.time * 1.8f, 0.6f) * (radius * 2f);
++                    if (fallTime > MaxFallSeconds) Burst(transform.position, Vector3.up);
++                    break;
++            }
++        }
++
++        private void Drip(float dt)
++        {
++            if (drops == null) return;
++            dripTimer += dt * WaterOrbMath.DripsPerSecond * Mathf.Max(0.5f, inkPower);
++            if (dripTimer < 1f) return;
++            dripTimer -= 1f;
++            Vector3 bottom = transform.position + Vector3.down * radius * 0.9f;
++            WaterEffects.Stream(drops, bottom, Vector3.down * 0.4f, 0.9f, 1);
++        }
++
++        /// <summary>El hechizo se apagó: la masa queda libre y cae.</summary>
++        private void Release()
++        {
++            state = State.Falling;
++            velocity = Vector3.zero;
++            fallTime = 0f;
++            field = null;
++        }
++
++        private void Burst(Vector3 point, Vector3 normal)
++        {
++            state = State.Done;
++            rend.enabled = false;
++            if (drops != null)
++            {
++                drops.transform.SetParent(null, true);
++                WaterEffects.Burst(drops, point + normal * 0.05f, BurstDrops, BurstSpeed);
++                Destroy(drops.gameObject, 2f);
++            }
++            if (normal.y > 0.5f && !WaterPuddleManager.InsideWater(point))
++                WaterPuddleManager.AddImpact(point, normal, WaterOrbMath.PuddleLiters(radius), inkPower);
++            Destroy(gameObject);
++        }
++    }
++}
+diff --git a/Assets/_Project/Scripts/Output/Bodies/WaterOrb.cs.meta b/Assets/_Project/Scripts/Output/Bodies/WaterOrb.cs.meta
+new file mode 100644
+index 00000000..4594e8ea
+--- /dev/null
++++ b/Assets/_Project/Scripts/Output/Bodies/WaterOrb.cs.meta
+@@ -0,0 +1,2 @@
++fileFormatVersion: 2
++guid: bc2f1ed2c301688498a52817a0f195ba
+\ No newline at end of file
+diff --git a/Assets/_Project/Scripts/Output/Bodies/WaterOrbMath.cs b/Assets/_Project/Scripts/Output/Bodies/WaterOrbMath.cs
+new file mode 100644
+index 00000000..6a42800f
+--- /dev/null
++++ b/Assets/_Project/Scripts/Output/Bodies/WaterOrbMath.cs
+@@ -0,0 +1,58 @@
++using UnityEngine;
++
++namespace SpellSimulator.Output
++{
++    /// <summary>
++    /// Cuentas puras de la masa de agua que flota sobre el sello (FISICAS_PLAN, Plan W c): tamaño según el agarre y la tinta,
++    /// temblor (aplastar y estirar sin cambiar el volumen), goteo, caída y litros que deja al reventar. Testeado en EditMode.
++    /// </summary>
++    public static class WaterOrbMath
++    {
++        public const float MinRadius = 0.15f;
++        public const float MaxRadius = 0.7f;
++        /// <summary>Fracción del radio del agarre que ocupa la masa.</summary>
++        public const float HoldFraction = 0.4f;
++        /// <summary>Amplitud del temblor (fracción del radio).</summary>
++        public const float WobbleAmplitude = 0.09f;
++        /// <summary>Gotas por segundo mientras flota (a tinta 1).</summary>
++        public const float DripsPerSecond = 3f;
++        /// <summary>Litros de agua por metro cúbico de masa (para el charco al reventar).</summary>
++        public const float LitersPerCubicMeter = 1000f;
++        /// <summary>Tope del charco que deja (litros).</summary>
++        public const float MaxPuddleLiters = 40f;
++
++        /// <summary>Radio de la masa: una parte del agarre, más grande con tinta poderosa (raíz cúbica: la tinta suma volumen).</summary>
++        public static float Radius(float holdRadius, float inkPower)
++        {
++            float ink = Mathf.Max(0.25f, inkPower);
++            return Mathf.Clamp(holdRadius * HoldFraction * Mathf.Pow(ink, 1f / 3f), MinRadius, MaxRadius);
++        }
++
++        /// <summary>
++        /// Escala del temblor en el tiempo <paramref name="t"/>: aplasta un eje y estira los otros dos para que el volumen no cambie
++        /// (x·y·z = 1). <paramref name="calm"/> 0 = quieta, 1 = tiembla del todo.
++        /// </summary>
++        public static Vector3 Wobble(float t, float calm)
++        {
++            float a = WobbleAmplitude * Mathf.Clamp01(calm);
++            float y = 1f + a * Mathf.Sin(t * 7.3f) + a * 0.5f * Mathf.Sin(t * 12.1f + 1.3f);
++            float xz = 1f / Mathf.Sqrt(y);
++            float twist = 1f + a * 0.4f * Mathf.Sin(t * 9.7f + 0.6f);
++            return new Vector3(xz * twist, y, xz / twist);
++        }
++
++        /// <summary>Litros del charco que deja al reventar (volumen de la esfera, con tope).</summary>
++        public static float PuddleLiters(float radius)
++        {
++            float volume = 4f / 3f * Mathf.PI * radius * radius * radius;
++            return Mathf.Min(volume * LitersPerCubicMeter * 0.05f, MaxPuddleLiters);
++        }
++
++        /// <summary>Un paso de caída libre (sin rozamiento): devuelve la nueva posición y actualiza la velocidad.</summary>
++        public static Vector3 Fall(Vector3 position, ref Vector3 velocity, Vector3 gravity, float dt)
++        {
++            velocity += gravity * dt;
++            return position + velocity * dt;
++        }
++    }
++}
+diff --git a/Assets/_Project/Scripts/Output/Bodies/WaterOrbMath.cs.meta b/Assets/_Project/Scripts/Output/Bodies/WaterOrbMath.cs.meta
+new file mode 100644
+index 00000000..a043c011
+--- /dev/null
++++ b/Assets/_Project/Scripts/Output/Bodies/WaterOrbMath.cs.meta
+@@ -0,0 +1,2 @@
++fileFormatVersion: 2
++guid: fdbc0d610bc861e45a11c3c05cbbb963
+\ No newline at end of file
+diff --git a/Assets/_Project/Tests/EditMode/WaterOrbMathTests.cs b/Assets/_Project/Tests/EditMode/WaterOrbMathTests.cs
+new file mode 100644
+index 00000000..d675ebf1
+--- /dev/null
++++ b/Assets/_Project/Tests/EditMode/WaterOrbMathTests.cs
+@@ -0,0 +1,43 @@
++using NUnit.Framework;
++using UnityEngine;
++using SpellSimulator.Output;
++
++namespace SpellSimulator.Tests
++{
++    /// <summary>Masa de agua que flota sobre el sello (Plan W c).</summary>
++    public class WaterOrbMathTests
++    {
++        [Test]
++        public void Radius_GrowsWithInk_AndStaysInRange()
++        {
++            float normal = WaterOrbMath.Radius(1f, 1f);
++            Assert.Greater(WaterOrbMath.Radius(1f, 3f), normal, "la tinta poderosa la agranda");
++            Assert.AreEqual(WaterOrbMath.MinRadius, WaterOrbMath.Radius(0.01f, 1f), 1e-5f);
++            Assert.AreEqual(WaterOrbMath.MaxRadius, WaterOrbMath.Radius(50f, 5f), 1e-5f);
++        }
++
++        [Test]
++        public void Wobble_KeepsVolume_AndIsStillWhenCalm()
++        {
++            for (float t = 0f; t < 3f; t += 0.37f)
++            {
++                Vector3 s = WaterOrbMath.Wobble(t, 1f);
++                Assert.AreEqual(1f, s.x * s.y * s.z, 1e-4f, "aplasta y estira sin perder volumen");
++            }
++            Vector3 still = WaterOrbMath.Wobble(1.7f, 0f);
++            Assert.AreEqual(1f, still.x, 1e-5f);
++            Assert.AreEqual(1f, still.y, 1e-5f);
++        }
++
++        [Test]
++        public void Fall_Accelerates_AndPuddleIsCapped()
++        {
++            Vector3 v = Vector3.zero;
++            Vector3 p = WaterOrbMath.Fall(Vector3.up * 2f, ref v, Physics.gravity, 0.5f);
++            Assert.Less(p.y, 2f);
++            Assert.Less(v.y, 0f);
++            Assert.Greater(WaterOrbMath.PuddleLiters(0.4f), WaterOrbMath.PuddleLiters(0.2f));
++            Assert.AreEqual(WaterOrbMath.MaxPuddleLiters, WaterOrbMath.PuddleLiters(10f), 1e-4f);
++        }
++    }
++}
+diff --git a/Assets/_Project/Tests/EditMode/WaterOrbMathTests.cs.meta b/Assets/_Project/Tests/EditMode/WaterOrbMathTests.cs.meta
+new file mode 100644
+index 00000000..3bc3ff33
+--- /dev/null
++++ b/Assets/_Project/Tests/EditMode/WaterOrbMathTests.cs.meta
+@@ -0,0 +1,2 @@
++fileFormatVersion: 2
++guid: 267dc8d6f3e0016458e9f26d47501ab4
+\ No newline at end of file

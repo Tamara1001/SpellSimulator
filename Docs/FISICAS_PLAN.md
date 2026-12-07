@@ -41,7 +41,7 @@ Combos: agua+fuego → vapor; agua+tierra → barro; viento+fuego → aviva; que
 
 - [x] **F0 — Base**: `DebrisBudget` (lógica pura del tope de escombros) + `DebrisPool`, `RegrowthClock` (regeneración configurable), tests EditMode, chequeo en `HarnessPlaySmoke`. *Pendiente: correr `HarnessPlaySmoke` (no se pudo, ver KI-158) y medir en Quest el pico de `Breakable.Cut`.* El reinicio no necesitó registro nuevo: todo se engancha a `MagicWorld.WorldReset`.
 - [x] **F1 — Cada elemento hace algo distinto** *(código y tests listos; pendiente correr `HarnessPlaySmoke` y probar a mano / en Quest)*: respuestas por elemento en `MaterialProfile`; viento (impulso + torque, despierta, hojas); piedra (impacto, daño al jugador, háptica); fuego (quemado progresivo en shader desde el punto, brasas, ceniza); agua (moja, borra tinta del lienzo, barro que frena); combos.
-- [x] **F2 — Props pre-fracturados** *(sin Blender: las piezas salen de las islas de las mallas procedurales; 74 props. Falta probar a mano y medir en Quest; el viento todavía no suelta uniones)*: componente con modos *Separar* (uniones/hijos), *Partir* (variante fracturada) y *Quemar por partes*. Primeros: mesa, silla, estante, barril, cerca, roca, árbol (corte en Blender: Cell Fracture / separar piezas). Usa `DebrisPool` + `MagicWorld.WorldReset`.
+- [x] **F2 — Props pre-fracturados** *(sin Blender: las piezas salen de las islas de las mallas procedurales; 74 props. Falta probar a mano y medir en Quest. El viento fuerte ya desarma los props livianos y lo cubre el smoke)*: componente con modos *Separar* (uniones/hijos), *Partir* (variante fracturada) y *Quemar por partes*. Primeros: mesa, silla, estante, barril, cerca, roca, árbol (corte en Blender: Cell Fracture / separar piezas). Usa `DebrisPool` + `MagicWorld.WorldReset`.
 - [~] **F3 — Terreno por bloques** *(primera zona hecha el 2026-12-07 en la PC2, sin Build; falta elegir las zonas definitivas con MAPA, medir en Quest y lo de «Pendiente F3»)*: rehacer la malla del suelo de zonas elegidas en bloques ~1 m con capa indestructible debajo; montañas del borde `Indestructible`; kill-plane que te devuelve al mapa; desintegrar = apagar bloque + escombros (sin re-bake de colliders grandes); regeneración vía `RegrowthClock`.
 
 ## Plan W — agua con cuerpo e impacto (PROPUESTA, espera el sí de Tamara)
@@ -98,9 +98,10 @@ encima y lejos de los caminos. Smoke: un golpe saca 4 bloques, el hueco baja 0,5
 tierra real sobre la zona sacó 6 bloques. Capturas: `Capturas/fisicas_f3_{entera,hueco,lejos}.png`.
 
 **Pendiente F3:** (1) MAPA elige las zonas definitivas: el smoke falla si algo del mapa queda apoyado en una zona. (2) Los mechones de pasto
-(sin collider) quedan flotando sobre el hueco: que el armado del mapa no los ponga en las zonas, o que la zona los apague. (3) El contorno de
+(sin collider) quedan flotando sobre el hueco: desde el 2026-12-07 `MapDetails.GrassAllowed` no los pone en las zonas
+(`BlockTerrainZone.Covers`), pero **necesita Build en la PC1** para que el mapa se rearme sin ellos. (3) El contorno de
 tinta marca bordes finos entre trozos. (4) Kill-plane y montañas `Indestructible`: no hacen falta mientras el hueco tenga 1 m como máximo.
-(5) Red: cada cliente cava con sus propias marcas de suelo; falta el evento «zona Z, bloques [ids]» (D2). (6) Medir en Quest el pico de
+(5) ~~Red~~: desde el 2026-12-07 el anfitrión manda el estado de la zona en bits (`fx.blk`, D2); falta probarlo con dos jugadores. (6) Medir en Quest el pico de
 `BlockDig` (en el editor de PC la zona de 72 bloques rearma 1-4 trozos por golpe).
 
 **Riesgos:** el pasto (`GrassFire`) y las marcas de suelo usan coordenadas del terreno actual: hay que recortarlos en las zonas.

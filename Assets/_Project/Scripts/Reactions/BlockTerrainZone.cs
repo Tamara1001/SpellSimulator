@@ -34,6 +34,21 @@ namespace SpellSimulator.Reactions
             new Site("CampoTierra", Signposts.EarthFieldCenter + new Vector2(9.75f, 7.25f), new Vector2(7.5f, 7.5f)),
         };
 
+        /// <summary>
+        /// ¿El punto (x, z) cae en alguna zona (con <paramref name="margin"/> m de borde)? Lo usa el armado del mapa para no poner
+        /// pasto ni detalles encima: quedarían flotando sobre el hueco.
+        /// </summary>
+        public static bool Covers(float x, float z, float margin = 0.3f)
+        {
+            for (int i = 0; i < Sites.Length; i++)
+            {
+                BlockGrid g = BlockGridMath.Snap(Sites[i].Center, Sites[i].Size, ValleyShape.HalfSize);
+                Vector2 d = new Vector2(x, z) - g.Origin;
+                if (d.x >= -margin && d.y >= -margin && d.x <= g.Size.x + margin && d.y <= g.Size.y + margin) return true;
+            }
+            return false;
+        }
+
         /// <summary>Nombre del objeto del suelo que arma MapBuilder.BuildTerrain.</summary>
         public const string TerrainName = "Terrain";
         /// <summary>Escombros que suelta un golpe como mucho (el tope comun es del DebrisPool).</summary>
@@ -63,6 +78,52 @@ namespace SpellSimulator.Reactions
         private bool[] dirty;
         private float lastDig = float.NegativeInfinity;
         private float nextCheck;
+
+        /// <summary>Cambió qué bloques están (cavar, rehacer, reinicio): la red manda el estado de la zona (D2).</summary>
+        public static event System.Action<BlockTerrainZone> Changed;
+
+        /// <summary>Lugar de la zona en <see cref="Sites"/> (igual en todas las máquinas: identifica la zona por red).</summary>
+        public int SiteIndex { get; private set; }
+
+        private bool[] incoming;
+
+        /// <summary>Bytes del estado empaquetado de esta zona.</summary>
+        public int PackedBytes => alive == null ? 0 : BlockGridMath.PackedBytes(alive.Length);
+
+        /// <summary>Escribe el estado de la zona en bits (1 = bloque vivo) en <paramref name="into"/> (de <see cref="PackedBytes"/>), para la red.</summary>
+        public void PackState(byte[] into)
+        {
+            if (alive != null && into != null && into.Length >= PackedBytes) BlockGridMath.Pack(alive, into);
+        }
+
+        /// <summary>
+        /// Aplica el estado que mandó el anfitrión: saca o devuelve los bloques que difieren (sin escombros: son cosméticos y cada
+        /// máquina suelta los suyos al cavar) y rearma solo los trozos tocados.
+        /// </summary>
+        public bool ApplyState(byte[] packed)
+        {
+            if (alive == null) return false;
+            if (incoming == null || incoming.Length != alive.Length) incoming = new bool[alive.Length];
+            if (!BlockGridMath.Unpack(packed, alive.Length, incoming)) return false;
+            bool any = false;
+            for (int i = 0; i < alive.Length; i++)
+            {
+                if (alive[i] == incoming[i]) continue;
+                alive[i] = incoming[i];
+                colliders[i].enabled = incoming[i];
+                dirty[BlockGridMath.ChunkOf(grid, grid.ColOf(i), grid.RowOf(i))] = true;
+                any = true;
+            }
+            if (any) { RebuildDirty(); lastDig = Time.time; }
+            return true;
+        }
+
+        /// <summary>Zona por su lugar en <see cref="Sites"/> (null si no está armada).</summary>
+        public static BlockTerrainZone BySite(int siteIndex)
+        {
+            for (int i = 0; i < all.Count; i++) if (all[i] != null && all[i].SiteIndex == siteIndex) return all[i];
+            return null;
+        }
 
         public BlockGrid Grid => grid;
         public int DeadBlocks => alive == null ? 0 : BlockGridMath.DeadCount(alive);
@@ -100,7 +161,9 @@ namespace SpellSimulator.Reactions
                 var go = new GameObject("BlockZone_" + Sites[i].Name);
                 go.transform.SetParent(terrain.transform.parent, false);
                 go.AddComponent<GroundSurface>();
-                go.AddComponent<BlockTerrainZone>().Build(grids[i], rend.sharedMaterial);
+                var zone = go.AddComponent<BlockTerrainZone>();
+                zone.SiteIndex = i;
+                zone.Build(grids[i], rend.sharedMaterial);
             }
         }
 
@@ -352,6 +415,7 @@ namespace SpellSimulator.Reactions
             lastDig = Time.time;
             PhysicsProbe.End(PhysicsProbe.Kind.BlockDig, probe, DebrisPool.ActiveCount);
             Puffs.Emit(Puffs.Kind.Dust, point + Vector3.up * 0.2f, 0.8f, 4);
+            Changed?.Invoke(this);
             return n;
         }
 
@@ -398,9 +462,11 @@ namespace SpellSimulator.Reactions
         public void RestoreAll()
         {
             if (alive == null) return;
-            for (int i = 0; i < alive.Length; i++) if (!alive[i]) Restore(i);
+            bool any = false;
+            for (int i = 0; i < alive.Length; i++) if (!alive[i]) { Restore(i); any = true; }
             RebuildDirty();
             lastDig = float.NegativeInfinity;
+            if (any) Changed?.Invoke(this);
         }
 
         private void OnEnable()
@@ -430,7 +496,7 @@ namespace SpellSimulator.Reactions
                 Restore(i);
                 any = true;
             }
-            if (any) RebuildDirty();
+            if (any) { RebuildDirty(); Changed?.Invoke(this); }
         }
 
         private void OnDestroy()

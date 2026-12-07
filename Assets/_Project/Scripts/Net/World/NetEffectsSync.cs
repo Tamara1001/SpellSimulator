@@ -18,7 +18,10 @@ namespace SpellSimulator.Net
     /// </summary>
     public sealed class NetEffectsSync
     {
-        private const string MPuddles = "fx.pud", MNew = "fx.new", MFreeze = "fx.zf", MSolid = "fx.sol", MCut = "fx.cut";
+        private const string MPuddles = "fx.pud", MNew = "fx.new", MFreeze = "fx.zf", MSolid = "fx.sol", MCut = "fx.cut", MBlocks = "fx.blk";
+        /// <summary>Tope del estado de una zona de bloques por mensaje (bytes; 64 = 512 bloques).</summary>
+        private const int MaxBlockBytes = 64;
+        private readonly byte[] blockBuffer = new byte[MaxBlockBytes];
         private const int PieceBytes = 12 + 12 + 16 + 12 + 1 + 1;
         private const float PuddleInterval = 0.25f;
         private const byte KindZone = 1, KindIce = 2;
@@ -52,8 +55,10 @@ namespace SpellSimulator.Net
             cm.RegisterNamedMessageHandler(MFreeze, OnFreeze);
             cm.RegisterNamedMessageHandler(MSolid, OnSolid);
             cm.RegisterNamedMessageHandler(MCut, OnCut);
+            cm.RegisterNamedMessageHandler(MBlocks, OnBlocks);
             if (isServer)
             {
+                BlockTerrainZone.Changed += OnBlocksChanged;
                 EarthShapes.Spawned += OnShapes;
                 MeshBreaker.Broke += OnBroke;
                 IceSheet.Spawned += OnIce;
@@ -69,6 +74,7 @@ namespace SpellSimulator.Net
             FloodZone.Frozen -= OnZoneFrozen;
             EarthShapes.Spawned -= OnShapes;
             MeshBreaker.Broke -= OnBroke;
+            BlockTerrainZone.Changed -= OnBlocksChanged;
             Applying = false;
             if (nm != null && nm.CustomMessagingManager != null)
             {
@@ -77,6 +83,7 @@ namespace SpellSimulator.Net
                 nm.CustomMessagingManager.UnregisterNamedMessageHandler(MFreeze);
                 nm.CustomMessagingManager.UnregisterNamedMessageHandler(MSolid);
                 nm.CustomMessagingManager.UnregisterNamedMessageHandler(MCut);
+                nm.CustomMessagingManager.UnregisterNamedMessageHandler(MBlocks);
             }
             zonesById.Clear();
         }
@@ -99,6 +106,26 @@ namespace SpellSimulator.Net
             foreach (IceSheet s in IceSheet.All) if (s != null && s.SecondsLeft > 0f) SendIce(s, clientId);
             SendLiveShapes(clientId);
             foreach (MeshBreaker.CutRecord cut in MeshBreaker.Log) SendCut(cut.Center, cut.Radius, clientId);
+            var zones = BlockTerrainZone.All;
+            for (int i = 0; i < zones.Count; i++) if (zones[i] != null && zones[i].DeadBlocks > 0) SendBlocks(zones[i], clientId);
+        }
+
+        // Terreno por bloques (FISICAS_PLAN F3, D2): viaja el estado de la zona (un bit por bloque), no los escombros.
+        private void OnBlocksChanged(BlockTerrainZone zone) => SendBlocks(zone, null);
+
+        private void SendBlocks(BlockTerrainZone zone, ulong? only)
+        {
+            if (!only.HasValue && nm.ConnectedClientsIds.Count <= 1) return;
+            int n = zone.PackedBytes;
+            if (n <= 0 || n > MaxBlockBytes) return;
+            zone.PackState(blockBuffer);
+            using (var w = new FastBufferWriter(2 + n, Allocator.Temp))
+            {
+                w.WriteValueSafe((byte)zone.SiteIndex);
+                w.WriteValueSafe((byte)n);
+                for (int i = 0; i < n; i++) w.WriteValueSafe(blockBuffer[i]);
+                Send(MBlocks, w, only);
+            }
         }
 
         private void OnShapes(List<EarthShapes.PieceData> pieces) => SendPieces(pieces, 0f, null);
@@ -294,6 +321,17 @@ namespace SpellSimulator.Net
             r.ReadValueSafe(out Vector3 center); r.ReadValueSafe(out float radius);
             if (float.IsNaN(center.x + center.y + center.z + radius) || radius <= 0f || radius > 30f) return;
             MeshBreaker.Break(center, radius, announce: false);
+        }
+
+        private void OnBlocks(ulong sender, FastBufferReader r)
+        {
+            if (isServer) return;
+            r.ReadValueSafe(out byte site); r.ReadValueSafe(out byte n);
+            if (n == 0 || n > MaxBlockBytes) return;
+            var packed = new byte[n];
+            for (int i = 0; i < n; i++) r.ReadValueSafe(out packed[i]);
+            BlockTerrainZone zone = BlockTerrainZone.BySite(site);
+            if (zone != null) zone.ApplyState(packed);
         }
 
         private void OnFreeze(ulong sender, FastBufferReader r)

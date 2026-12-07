@@ -44,6 +44,13 @@ Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qu
 
 - Los 1700 MB casi seguro no son el APK (hubo APKs de 76 y 89,5 MB). Logos en ASTC en Android, fuera `visualscripting`, `timeline` y `ai.navigation`, color de vértice en 8 bits al guardar mallas (**necesita Build en PC1**) y opción `-questTamanoMinimo` (**probar en build**). Detalle en [OPTIMIZACION_BUILD](OPTIMIZACION_BUILD.md).
 
+## 2026-12-07 — FÍSICAS (PC2): zona de bloques en red y sin pasto encima
+
+- **Red (D2):** el anfitrión manda el estado de cada zona de bloques (un bit por bloque, 9 bytes) al cavar, rehacer y reiniciar, y también a quien entra tarde (`NetEffectsSync`, mensaje `fx.blk`). Los escombros no viajan. Lógica en `BlockGridMath.Pack/Unpack` (test). Sin probar con dos jugadores.
+- **Pasto:** el armado del mapa ya no pone mechones sobre las zonas (`BlockTerrainZone.Covers` en `MapDetails.GrassAllowed`). **Necesita regenerar el mapa (Build).**
+- La masa de agua que flota (Plan W c) quedó como parche sin activar en `handoff_pc2/FISICAS_masa_agua.patch`: Tamara la dejó para después.
+- EditMode 942/942 y smoke PASS.
+
 ## 2026-12-07 — FÍSICAS (PC2): barra de vida, golpes al jugador, regeneración y KI-165
 
 - **Vida del jugador:** barra arriba al centro (`HudController.Health`) que aparece al recibir daño, marca en claro lo que sacó el último golpe, destella, se pone roja con poca vida y se desvanece cuando la regeneración la llena. Al morir, desmayo en PC (pantalla oscura con «Te desmayaste… / Volvés al Nexo») y reaparición en el nexo, apagado si ardía. Reglas puras en `VitalityRules.BarVisible/Chip` (tests).
