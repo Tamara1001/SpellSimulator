@@ -84,8 +84,9 @@ pal("cloth_salvia", "WHA_ClothSalvia", "6E8E5E", D_CLOTH, "cloth", 0.25)
 pal("cloth_ocre", "WHA_ClothOcre", "C98A3A", D_CLOTH, "cloth", 0.25)
 pal("cloth_violeta", "WHA_ClothVioleta", "6E5A9E", D_CLOTH, "cloth", 0.25)
 pal("twine", "WHA_ClothTwine", "C8B48A", D_CLOTH, "cloth", 0.25)
-pal("wicker", "WHA_WoodWicker", "C49A5C", D_WOOD, "wood", 0.3)
+pal("wicker", "WHA_ClothWicker", "C49A5C", D_CLOTH, "cloth", 0.12)
 pal("leather", "WHA_ClothLeather", "6B3E2A", D_CLOTH, "cloth", 0.25)
+pal("wicker_dark", "WHA_ClothWickerDark", "8E6A3E", D_CLOTH, "cloth", 0.12)
 pal("glass", "WHA_Glass", "9EDBF2", D_NONE, None)
 pal("ink", "WHA_Ink", "1E2433", D_NONE, None)
 pal("ink_paint", "WHA_PaintInk", "2A1F33", D_NONE, None)     # fondo del medallón del botón (el violeta oscuro del ícono de hoy)
@@ -1732,8 +1733,316 @@ def familia_estantes():
     for o in ex:
         bpy.data.objects.remove(o, do_unlink=True)
 
+# ================================================================ 4. CAJAS, BARRILES, BAÚLES Y CANASTA (#7)
+# MovablesSetup: caja chica 0,4 y grande 0,8 (cubos, pivot en la base, collider = el cubo), barril (troncos de cono r 0,25-0,28,
+# alto 0,76, aros a 0,12 y 0,6; collider 0,56 x 0,76 x 0,56). Las Crate_N de la escena (y sus clones de TowerProps.Crate) son el
+# cubo de Unity de 1 m escalado: pivot al CENTRO. MapStructures.Chest: grande 0,8 x 0,45 x 0,5 y chico 0,5 x 0,3 x 0,36, pivot en
+# la base, cerradura del lado +z. La canasta es la del Archivo (zona de movimiento): r 0,19 abajo y 0,27 arriba, alto 0,26.
+MV_IRON = (0.2, 0.19, 0.2)
+ARC_WICKER = (0.72, 0.56, 0.32)
 
-FAMILY_FUN = {"atriles": familia_atriles, "mesas": familia_mesas, "estantes": familia_estantes}
+
+def crate_model(S, name, center=False, who=""):
+    m = Model(name, "cajas")
+    m.label, m.zone = f"Cajón de tablas {S:.1f} m", who
+    rnd = random.Random(zlib.crc32(name.encode()) & 0xffff)
+    y0 = -S / 2 if center else 0.0
+    t = min(0.045, S * 0.055)              # espesor de tabla
+    b = S * 0.1                            # esquinero
+    h = S / 2
+    for i, (sx, sz) in enumerate(((-1, -1), (1, -1), (-1, 1), (1, 1))):
+        p = m.piece(f"P_Esquinero_{i + 1}")
+        p.box(UV3(sx * (h - b / 2), y0 + S / 2, sz * (h - b / 2)), (b, S, b), "wood_dark", bevel=min(0.006, S * 0.012))
+        if S >= 0.8:                       # cantoneras de hierro arriba y abajo
+            for yy in (y0 + 0.03 * S, y0 + S - 0.03 * S):
+                p.box(UV3(sx * (h - b / 2 + 0.002), yy, sz * (h - b / 2 + 0.002)), (b + 0.006, 0.06 * S, b + 0.006), "iron", bevel=0)
+    inner = S - 2 * b                      # luz entre esquineros
+    region = S - 2 * t                     # alto de los lados (arriba y abajo van las tapas)
+    gap = S * 0.012
+    ph = (region - 2 * gap) / 3
+    faces = [("Frente", UV3(0, 0, -1), UV3(1, 0, 0)), ("Atras", UV3(0, 0, 1), UV3(-1, 0, 0)),
+             ("L", UV3(-1, 0, 0), UV3(0, 0, -1)), ("R", UV3(1, 0, 0), UV3(0, 0, 1))]
+    for fname, n, u in faces:
+        p = m.piece(f"P_Lado_{fname}", tint=rnd.uniform(0.93, 1.07))
+        axes = (u, UV3(0, 1, 0), n)
+        for k in range(3):
+            c = n * (h - t * 0.6 - t / 2) + UV3(0, y0 + t + ph / 2 + k * (ph + gap), 0)
+            p.box(c, (inner, ph, t), "wood", axes, bevel=0)
+        # riostra en diagonal (por fuera de las tablas, al ras de los esquineros)
+        a = n * (h - t * 0.3) + u * (-inner / 2 + b * 0.35) + UV3(0, y0 + t + b * 0.35, 0)
+        z = n * (h - t * 0.3) + u * (inner / 2 - b * 0.35) + UV3(0, y0 + S - t - b * 0.35, 0)
+        p.beam(a, z, b * 0.75, "wood_light", face=n, bevel=0, t2=t * 0.6)
+    for lid, yy in (("P_Tapa", y0 + S - t / 2), ("P_Fondo", y0 + t / 2)):
+        p = m.piece(lid, tint=rnd.uniform(0.93, 1.07))
+        pw = (S - 2 * gap) / 3
+        for k in range(3):
+            p.box(UV3(0, yy, -h + pw / 2 + k * (pw + gap)), (inner, t, pw), "wood_light" if lid == "P_Tapa" else "wood",
+                  bevel=min(0.004, S * 0.01) if lid == "P_Tapa" else 0)
+    fracture_slab(m, "F_Tapa", UV3(0, y0 + S - t / 2, 0), (UV3(1, 0, 0), UV3(0, 1, 0), UV3(0, 0, 1)), (inner, t, S), 3,
+                  "wood_light", rnd)
+    m.col("COL_Caja", UV3(0, y0 + S / 2, 0), (S, S, S))
+    m.slot("SLOT_Encima", UV3(0, y0 + S, 0), UV3(0, 1, 0), UV3(0, 0, 1))
+    m.notes.append(("pivot al CENTRO (como el cubo de Unity de Crate_N; los clones lo escalan)" if center else "pivot en la base (como hoy)") +
+                   f"; tablas de {t * 100:.1f} cm; todo dentro del cubo de {S:.2f}")
+    return m
+
+
+def crate_before(S, name, center=False):
+    bb = Before(name)
+    bb.box(UV3(0, 0 if center else S / 2, 0), (S, S, S), MV_A)
+    return bb
+
+
+def barrel_r(y, H=0.76, r0=0.25, r1=0.28):
+    k = (y - H / 2) / (H / 2)
+    return r0 + (r1 - r0) * (1 - k * k)
+
+
+def barrel_model():
+    m = Model("SM_Barril", "cajas")
+    m.label, m.zone = "Barril de duelas", "MovablesSetup.Barrel (campo de práctica, laboratorio, tutorial)"
+    rnd = random.Random(55)
+    H, N, th = 0.76, 12, 0.022
+    ys = [0.0, H * 0.25, H / 2, H * 0.75, H]
+    for i in range(N):
+        a0 = 2 * math.pi * i / N + 0.006
+        a1 = 2 * math.pi * (i + 1) / N - 0.006
+        pts, faces = [], []
+        for y in ys:
+            r = barrel_r(y)
+            for a in (a0, a1):
+                pts.append(UV3(r * math.cos(a), y, r * math.sin(a)))
+                pts.append(UV3((r - th) * math.cos(a), y, (r - th) * math.sin(a)))
+        L = len(ys)
+        def v(li, e, inner):
+            return li * 4 + e * 2 + inner
+        for li in range(L - 1):
+            faces.append((v(li, 0, 0), v(li, 1, 0), v(li + 1, 1, 0), v(li + 1, 0, 0)))     # afuera
+            faces.append((v(li, 0, 1), v(li + 1, 0, 1), v(li + 1, 1, 1), v(li, 1, 1)))     # adentro
+            faces.append((v(li, 0, 0), v(li + 1, 0, 0), v(li + 1, 0, 1), v(li, 0, 1)))     # canto
+            faces.append((v(li, 1, 0), v(li, 1, 1), v(li + 1, 1, 1), v(li + 1, 1, 0)))
+        faces.append((v(0, 0, 0), v(0, 0, 1), v(0, 1, 1), v(0, 1, 0)))
+        faces.append((v(L - 1, 0, 0), v(L - 1, 1, 0), v(L - 1, 1, 1), v(L - 1, 0, 1)))
+        p = m.piece(f"P_Duela_{i + 1}", tint=rnd.uniform(0.9, 1.1))
+        p.poly(pts, faces, "wood")
+        if i == 3:                        # tapón de madera en una duela
+            r = barrel_r(H / 2)
+            am = (a0 + a1) / 2
+            d = UV3(math.cos(am), 0, math.sin(am))
+            p.cyl(d * (r - 0.005) + UV3(0, H / 2, 0), d * (r + 0.012) + UV3(0, H / 2, 0), 0.022, "wood_dark", 0.018, seg=6)
+    for j, (y, w) in enumerate(((0.045, 0.035), (0.135, 0.03), (0.615, 0.03), (0.715, 0.035))):
+        p = m.piece(f"P_Aro_{j + 1}", tint=1.0)
+        rlo, rhi = barrel_r(y - w / 2) + 0.004, barrel_r(y + w / 2) + 0.004
+        p.cyl(UV3(0, y - w / 2, 0), UV3(0, y + w / 2, 0), rlo, "iron", rhi, seg=12, cap=False)
+    p = m.piece("P_Tapa")
+    p.cyl(UV3(0, H - 0.04, 0), UV3(0, H - 0.02, 0), barrel_r(H - 0.03) - th + 0.002, "wood_light", seg=12)
+    for x in (-0.07, 0.07):
+        p.box(UV3(x, H - 0.0195, 0), (0.006, 0.002, 0.4), "wood_dark", bevel=0)
+    p = m.piece("P_Fondo")
+    p.cyl(UV3(0, 0.02, 0), UV3(0, 0.04, 0), barrel_r(0.03) - th + 0.002, "wood", seg=12)
+    m.col("COL_Barril", UV3(0, 0.38, 0), (0.56, 0.76, 0.56))
+    m.slot("SLOT_Encima", UV3(0, H, 0), UV3(0, 1, 0), UV3(0, 0, 1))
+    m.notes.append("12 duelas P_Duela_n (al romperse se abre en duelas), 4 aros de hierro P_Aro_n (los de 0,12 y 0,6 de hoy + dos en los "
+                   "bordes), tapa y fondo; panza r 0,28 a media altura como hoy")
+    return m
+
+
+def barrel_before():
+    bb = Before("Antes_Barril")
+    dark = tuple(lerp(c, 0, 0.3) for c in MV_B)
+    bb.cyl(UV3(0, 0, 0), UV3(0, 0.38, 0), 0.25, MV_A, 0.28, seg=10)
+    bb.cyl(UV3(0, 0.38, 0), UV3(0, 0.76, 0), 0.28, MV_A, 0.25, seg=10)
+    for y in (0.12, 0.6):
+        bb.cyl(UV3(0, y, 0), UV3(0, y + 0.03, 0), 0.275, dark, seg=10)
+    return bb
+
+
+def chest_model(large):
+    X, Y, Z = (0.8, 0.45, 0.5) if large else (0.5, 0.3, 0.36)
+    name = "SM_Baul_Grande" if large else "SM_Baul_Chico"
+    m = Model(name, "cajas")
+    m.label = f"Baúl {'grande' if large else 'chico'} {X:.1f} x {Y:.2f} x {Z:.2f}"
+    m.zone = "MapStructures.Chest (" + ("mirador, cueva" if large else "puesto de papel y de runas") + ")"
+    rnd = random.Random(91 if large else 92)
+    yb = Y * 0.68                                   # alto del cuerpo; arriba la tapa abovedada
+    p = m.piece("P_Cuerpo")
+    p.box(UV3(0, yb / 2, 0), (X - 0.02, yb, Z - 0.02), "wood", bevel=0.006)
+    for k in range(1, 3):                           # juntas de tablas en frente y atrás
+        for sz in (-1, 1):
+            p.box(UV3(0, yb * k / 3, sz * (Z / 2 - 0.008)), (X - 0.03, 0.006, 0.004), "wood_dark", bevel=0)
+    p.box(UV3(0, 0.02, 0), (X, 0.04, Z), "wood_dark", bevel=0.005)          # zócalo
+    # tapa abovedada: perfil en (z, y), extruido en x
+    n, prof = 8, []
+    rise = Y - yb
+    for i in range(n + 1):
+        u = -1 + 2 * i / n
+        prof.append((u * Z / 2, rise * 0.45 + rise * 0.55 * math.sqrt(max(0.0, 1 - u * u))))
+    prof = [(Z / 2, 0.0)] + list(reversed(prof)) + [(-Z / 2, 0.0)]
+    p = m.piece("P_Tapa", tint=rnd.uniform(0.95, 1.05))
+    p.prism(UV3(0, yb, 0), UV3(0, 0, 1), UV3(0, 1, 0), UV3(1, 0, 0), prof, X, "wood_light", bevel=0.005)
+    def arc_y(z):
+        u = z / (Z / 2)
+        return yb + rise * 0.45 + rise * 0.55 * math.sqrt(max(0.0, 1 - u * u))
+    for sx, side in ((-0.3, "L"), (0.3, "R")):
+        p = m.piece(f"P_Fleje_{side}", tint=1.0)
+        x = sx * X
+        for sz in (-1, 1):                          # bajadas en frente y atrás
+            p.box(UV3(x, Y * 0.5 - 0.01, sz * (Z / 2 + 0.004)), (0.045, arc_y(sz * Z / 2) - 0.0, 0.008), "iron", bevel=0)
+        for i in range(n):                          # arco sobre la tapa
+            za, zb = -Z / 2 + Z * i / n, -Z / 2 + Z * (i + 1) / n
+            p.beam(UV3(x, arc_y(za) + 0.004, za), UV3(x, arc_y(zb) + 0.004, zb), 0.045, "iron", face=UV3(0, 1, 0), bevel=0, t2=0.008)
+    p = m.piece("P_Cerradura", tint=1.0)            # cerradura de latón del lado +z (como hoy)
+    p.box(UV3(0, Y * 0.65, Z / 2 + 0.012), (0.08, 0.1, 0.016), "brass", bevel=0.003)
+    p.box(UV3(0, Y * 0.63, Z / 2 + 0.021), (0.012, 0.03, 0.004), "ink_paint", bevel=0)
+    for sx, side in ((-1, "L"), (1, "R")):          # manijas de hierro a los costados
+        p = m.piece(f"P_Manija_{side}", tint=1.0)
+        x = sx * (X / 2 + 0.006)
+        p.box(UV3(x, yb * 0.6, 0), (0.012, 0.05, 0.14), "iron", bevel=0)
+        p.box(UV3(sx * (X / 2 + 0.02), yb * 0.6 - 0.035, 0), (0.012, 0.012, 0.12), "iron", bevel=0)
+    fracture_slab(m, "F_Tapa", UV3(0, yb + rise / 2, 0), (UV3(1, 0, 0), UV3(0, 1, 0), UV3(0, 0, 1)), (X, rise, Z), 2, "wood_light", rnd)
+    m.col("COL_Baul", UV3(0, Y / 2, 0), (X, Y, Z))
+    m.slot("SLOT_Encima", UV3(0, Y, 0), UV3(0, 1, 0), UV3(0, 0, 1))
+    m.notes.append(f"alto {Y:.2f} (lo de arriba sigue apoyado a esa altura: SLOT_Encima); cerradura del lado +z como hoy")
+    return m
+
+
+def chest_before(large):
+    X, Y, Z = (0.8, 0.45, 0.5) if large else (0.5, 0.3, 0.36)
+    bb = Before("Antes_Baul" + ("G" if large else "C"))
+    bb.box(UV3(0, Y * 0.35, 0), (X, Y * 0.7, Z), MV_A)
+    bb.box(UV3(0, Y * 0.85, 0), (X + 0.02, Y * 0.3, Z + 0.02), MV_B)
+    for sx in (-0.3, 0.3):
+        bb.box(UV3(sx * X, Y * 0.5, 0), (0.05, Y + 0.02, Z + 0.03), MV_IRON)
+    bb.box(UV3(0, Y * 0.65, Z * 0.5 + 0.015), (0.08, 0.1, 0.03), LAB["Brass"])
+    return bb
+
+
+def wall(p, y0, y1, r0, r1, seg, key, inward=False, phase=0.0):
+    pts, faces = [], []
+    for i in range(seg):
+        a = 2 * math.pi * i / seg + phase
+        pts.append(UV3(r0 * math.cos(a), y0, r0 * math.sin(a)))
+        pts.append(UV3(r1 * math.cos(a), y1, r1 * math.sin(a)))
+    for i in range(seg):
+        j = (i + 1) % seg
+        q = (2 * i, 2 * j, 2 * j + 1, 2 * i + 1)
+        faces.append(q if inward else tuple(reversed(q)))
+    tmp = bmesh.new()
+    vs = [tmp.verts.new(U(x)) for x in pts]
+    for f in faces:
+        tmp.faces.new([vs[k] for k in f])
+    tmp.normal_update()
+    p._merge(tmp, key)
+
+
+def basket_model():
+    m = Model("SM_Canasta", "cajas")
+    m.label, m.zone = "Canasta de mimbre", "MapStructures.Archive (zona de movimiento: canasta-blanco sobre el poste)"
+    H, rb, rt, seg = 0.26, 0.19, 0.27, 10
+    p = m.piece("P_Canasta", tint=1.0)
+    bands = 6
+    for k in range(bands):                       # tejido: bandas alternadas en dos tonos, una apenas afuera de la otra
+        ya, yb = H * k / bands, H * (k + 1) / bands
+        ra, rbb = lerp(rb, rt, k / bands), lerp(rb, rt, (k + 1) / bands)
+        off = 0.004 if k % 2 else 0.0
+        wall(p, ya, yb, ra + off, rbb + off, seg, "wicker" if k % 2 else "wicker_dark", phase=(math.pi / seg) * (k % 2))
+    wall(p, 0.012, H, rb - 0.012, rt - 0.012, seg, "wicker_dark", inward=True)      # pared de adentro
+    p.cyl(UV3(0, 0.0, 0), UV3(0, 0.014, 0), rb, "wicker", rb - 0.004, seg=seg)  # fondo
+    for i in range(seg):                         # costillas verticales
+        a = 2 * math.pi * i / seg + math.pi / seg
+        d = UV3(math.cos(a), 0, math.sin(a))
+        p.beam(d * (rb + 0.004), d * (rt + 0.004) + UV3(0, H - 0.01, 0), 0.008, "wood_dark", face=d, bevel=0, t2=0.006)
+    p = m.piece("P_Borde", tint=1.0)
+    p.ring(UV3(0, H, 0), rt - 0.004, 0.016, "wicker", seg=seg * 2, minor=4)
+    # los mismos colliders que arma el Archivo (fondo y cuatro paredes), en el marco de la canasta
+    m.col("COL_Fondo", UV3(0, 0.01, 0), (0.36, 0.03, 0.36))
+    for k in range(4):
+        along_x = k < 2
+        sgn = -0.24 if k % 2 == 0 else 0.24
+        m.col(f"COL_Pared_{k + 1}", UV3(0 if along_x else sgn, 0.14, sgn if along_x else 0),
+              (0.5, 0.26, 0.04) if along_x else (0.04, 0.26, 0.5))
+    m.notes.append("pivot en el fondo (en el Archivo va arriba del poste, a 0,9); colliders = los cinco RotCol del Archivo")
+    return m
+
+
+def basket_before():
+    bb = Before("Antes_Canasta")
+    wk = ARC_WICKER
+    bb.cyl(UV3(0, 0, 0), UV3(0, 0.26, 0), 0.19, wk, 0.27, seg=8)
+    bb.box(UV3(0, 0.012, 0), (0.3, 0.02, 0.3), tuple(c * 0.6 for c in wk))
+    return bb
+
+
+def familia_cajas():
+    models = []
+    def add(m):
+        m = build(m)
+        m.verif = verify(m, export(m))
+        set_aside(m)
+        models.append(m)
+        return m
+    c40 = add(crate_model(0.4, "SM_Caja_40", False, "MovablesSetup.SmallBox (caja chica)"))
+    c80 = add(crate_model(0.8, "SM_Caja_80", False, "MovablesSetup.BigBox (caja grande)"))
+    c100 = add(crate_model(1.0, "SM_Caja_Unidad", True, "Crate_N de la escena y TowerProps.Crate (cubo de 1 m escalado)"))
+    bar = add(barrel_model())
+    bg, bc = add(chest_model(True)), add(chest_model(False))
+    bas = add(basket_model())
+    report(models, "cajas")
+    if not DO_RENDER:
+        return
+    render_setup()
+    for m in models:
+        to_render_materials(m.body + m.inks + m.fobjs + getattr(m, "sub_objs", []))
+        place(m.root, 80, 0, 0)
+    olds = [crate_before(0.4, "Antes_Caja40").done(), crate_before(0.8, "Antes_Caja80").done(),
+            crate_before(1.0, "Antes_CajaU", True).done(), barrel_before().done(), chest_before(True).done(),
+            chest_before(False).done(), basket_before().done()]
+    for r, objs in olds:
+        to_render_materials(objs)
+        r.location = (0, 80, 0)
+    # antes (atrás) y ahora (adelante)
+    xs = [3.1, 2.2, 0.9, -0.3, -1.5, -2.6, -3.5]
+    news = [c40, c80, c100, bar, bg, bc, bas]
+    vis = []
+    for (r, objs), new, x in zip(olds, news, xs):
+        lift = 0.5 * 0.5 if new is c100 else 0.0        # la caja unidad, escalada a 0,5 como Crate_0, con el centro a 0,25
+        sc = 0.5 if new is c100 else 1.0
+        place(r, x, -1.7, 20); place(new.root, x, 0.5, 20)
+        r.location.z += lift; new.root.location.z += lift
+        r.scale = (sc,) * 3; new.root.scale = (sc,) * 3
+        vis += objs + visible_of(new)
+    labs = [label("antes", UV3(3.8, 0.02, -0.9)), label("ahora", UV3(3.8, 0.02, 1.2))]
+    shot("cajas_antes_despues", UV3(-0.1, 3.6, 6.2), UV3(-0.1, 0.2, -0.6), 28, vis + labs)
+    for t in labs:
+        t.hide_render = True
+    for (r, _), new in zip(olds, news):
+        r.location = (0, 80, 0); r.scale = (1, 1, 1)
+        place(new.root, 80, 0, 0); new.root.scale = (1, 1, 1)
+    # de cerca: barril, cajas apiladas y baúl
+    place(c80.root, 0.5, -0.6, 10); place(c40.root, 0.55, -0.6, 35); c40.root.location.z += 0.8
+    place(bar.root, -0.6, -0.3, 0); place(bg.root, 1.6, 0.4, -25)
+    shot("cajas_detalle", UV3(-1.1, 1.7, 2.6), UV3(0.4, 0.5, -0.3), 32, visible_of(c80) + visible_of(c40) + visible_of(bar) + visible_of(bg))
+    for m in models:
+        place(m.root, 80, 0, 0)
+    # canasta de cerca (desde arriba: se ve el tejido de adentro)
+    place(bas.root, 0, 0, 0)
+    shot("cajas_canasta", UV3(0.0, 0.85, 0.75), UV3(0, 0.1, 0), 40, visible_of(bas))
+    place(bas.root, 80, 0, 0)
+    # piezas: el barril abierto en duelas y el cajón desarmado
+    place(bar.root, 1.2, 0, 0); place(c80.root, -1.7, 0, 0)
+    bpy.context.view_layer.update()
+    exs = []
+    for m, k in ((bar, 0.9), (c80, 0.5)):
+        ex = exploded(m, k, use_frags=False)
+        to_render_materials(ex)
+        exs += ex
+    place(bar.root, 2.6, 0, 0); place(c80.root, -0.1, 0, 0)    # armados a la izquierda de su despiece
+    shot("cajas_piezas", UV3(0.3, 2.5, 4.6), UV3(0.3, 0.4, 0), 32, visible_of(bar) + visible_of(c80) + exs)
+    for o in exs:
+        bpy.data.objects.remove(o, do_unlink=True)
+
+
+FAMILY_FUN = {"atriles": familia_atriles, "mesas": familia_mesas, "estantes": familia_estantes, "cajas": familia_cajas}
 
 random.seed(5)
 for fam in FAMILIAS:

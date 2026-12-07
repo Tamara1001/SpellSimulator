@@ -1,0 +1,67 @@
+# Medidas de la familia «cajas» (releídas del FBX; coordenadas de Unity, metros; pivot = origen del FBX)
+
+## SM_Caja_40 — Cajón de tablas 0.4 m
+control al reimportar: cascos sobre su pieza (desvío máx. 0.0 mm)
+tamaño 0.400 x 0.400 x 0.400  min (-0.200, -0.000, -0.200)  max (+0.200, +0.400, +0.200)
+triángulos: cuerpo 536, contorno 536; piezas P_ 10, trozos F_ 3 (máx. 28 tris), COL_ 1
+piezas: P_Esquinero_1 44, P_Esquinero_2 44, P_Esquinero_3 44, P_Esquinero_4 44, P_Lado_Frente 48, P_Lado_Atras 48, P_Lado_L 48, P_Lado_R 48, P_Tapa 132, P_Fondo 36
+  COL_Caja: centro (+0.000, +0.200, +0.000) tamaño (0.400, 0.400, 0.400)
+  SLOT_Encima: (+0.000, +0.400, +0.000)
+  pivot en la base (como hoy); tablas de 2.2 cm; todo dentro del cubo de 0.40
+
+## SM_Caja_80 — Cajón de tablas 0.8 m
+control al reimportar: cascos sobre su pieza (desvío máx. 0.0 mm)
+tamaño 0.810 x 0.800 x 0.810  min (-0.405, -0.000, -0.405)  max (+0.405, +0.800, +0.405)
+triángulos: cuerpo 632, contorno 632; piezas P_ 10, trozos F_ 3 (máx. 28 tris), COL_ 1
+piezas: P_Esquinero_1 68, P_Esquinero_2 68, P_Esquinero_3 68, P_Esquinero_4 68, P_Lado_Frente 48, P_Lado_Atras 48, P_Lado_L 48, P_Lado_R 48, P_Tapa 132, P_Fondo 36
+  COL_Caja: centro (+0.000, +0.400, +0.000) tamaño (0.800, 0.800, 0.800)
+  SLOT_Encima: (+0.000, +0.800, +0.000)
+  pivot en la base (como hoy); tablas de 4.4 cm; todo dentro del cubo de 0.80
+
+## SM_Caja_Unidad — Cajón de tablas 1.0 m
+control al reimportar: cascos sobre su pieza (desvío máx. 0.0 mm)
+tamaño 1.010 x 1.000 x 1.010  min (-0.505, -0.500, -0.505)  max (+0.505, +0.500, +0.505)
+triángulos: cuerpo 632, contorno 632; piezas P_ 10, trozos F_ 3 (máx. 28 tris), COL_ 1
+piezas: P_Esquinero_1 68, P_Esquinero_2 68, P_Esquinero_3 68, P_Esquinero_4 68, P_Lado_Frente 48, P_Lado_Atras 48, P_Lado_L 48, P_Lado_R 48, P_Tapa 132, P_Fondo 36
+  COL_Caja: centro (+0.000, +0.000, +0.000) tamaño (1.000, 1.000, 1.000)
+  SLOT_Encima: (+0.000, +0.500, +0.000)
+  pivot al CENTRO (como el cubo de Unity de Crate_N; los clones lo escalan); tablas de 4.5 cm; todo dentro del cubo de 1.00
+
+## SM_Barril — Barril de duelas
+control al reimportar: cascos sobre su pieza (desvío máx. 1.0 mm)
+tamaño 0.560 x 0.760 x 0.566  min (-0.280, -0.000, -0.280)  max (+0.280, +0.760, +0.286)
+triángulos: cuerpo 660, contorno 660; piezas P_ 18, trozos F_ 0 (máx. 0 tris), COL_ 1
+piezas: P_Duela_1 36, P_Duela_2 36, P_Duela_3 36, P_Duela_4 56, P_Duela_5 36, P_Duela_6 36, P_Duela_7 36, P_Duela_8 36, P_Duela_9 36, P_Duela_10 36, P_Duela_11 36, P_Duela_12 36, P_Aro_1 24, P_Aro_2 24, P_Aro_3 24, P_Aro_4 24, P_Tapa 68, P_Fondo 44
+  COL_Barril: centro (+0.000, +0.380, +0.000) tamaño (0.560, 0.760, 0.560)
+  SLOT_Encima: (+0.000, +0.760, +0.000)
+  12 duelas P_Duela_n (al romperse se abre en duelas), 4 aros de hierro P_Aro_n (los de 0,12 y 0,6 de hoy + dos en los bordes), tapa y fondo; panza r 0,28 a media altura como hoy
+
+## SM_Baul_Grande — Baúl grande 0.8 x 0.45 x 0.50
+control al reimportar: cascos sobre su pieza (desvío máx. 3.0 mm)
+tamaño 0.852 x 0.458 x 0.531  min (-0.426, -0.000, -0.258)  max (+0.426, +0.458, +0.273)
+triángulos: cuerpo 608, contorno 608; piezas P_ 7, trozos F_ 2 (máx. 20 tris), COL_ 1
+piezas: P_Cuerpo 136, P_Tapa 128, P_Fleje_L 120, P_Fleje_R 120, P_Cerradura 56, P_Manija_L 24, P_Manija_R 24
+  COL_Baul: centro (+0.000, +0.225, +0.000) tamaño (0.800, 0.450, 0.500)
+  SLOT_Encima: (+0.000, +0.450, +0.000)
+  alto 0.45 (lo de arriba sigue apoyado a esa altura: SLOT_Encima); cerradura del lado +z como hoy
+
+## SM_Baul_Chico — Baúl chico 0.5 x 0.30 x 0.36
+control al reimportar: cascos sobre su pieza (desvío máx. 3.0 mm)
+tamaño 0.552 x 0.308 x 0.391  min (-0.276, -0.000, -0.188)  max (+0.276, +0.308, +0.203)
+triángulos: cuerpo 608, contorno 608; piezas P_ 7, trozos F_ 2 (máx. 20 tris), COL_ 1
+piezas: P_Cuerpo 136, P_Tapa 128, P_Fleje_L 120, P_Fleje_R 120, P_Cerradura 56, P_Manija_L 24, P_Manija_R 24
+  COL_Baul: centro (+0.000, +0.150, +0.000) tamaño (0.500, 0.300, 0.360)
+  SLOT_Encima: (+0.000, +0.300, +0.000)
+  alto 0.30 (lo de arriba sigue apoyado a esa altura: SLOT_Encima); cerradura del lado +z como hoy
+
+## SM_Canasta — Canasta de mimbre
+control al reimportar: cascos sobre su pieza (desvío máx. 0.9 mm)
+tamaño 0.555 x 0.272 x 0.555  min (-0.277, -0.001, -0.277)  max (+0.277, +0.271, +0.277)
+triángulos: cuerpo 456, contorno 456; piezas P_ 2, trozos F_ 0 (máx. 0 tris), COL_ 5
+piezas: P_Canasta 296, P_Borde 160
+  COL_Fondo: centro (+0.000, +0.010, +0.000) tamaño (0.360, 0.030, 0.360)
+  COL_Pared_1: centro (+0.000, +0.140, -0.240) tamaño (0.500, 0.260, 0.040)
+  COL_Pared_2: centro (+0.000, +0.140, +0.240) tamaño (0.500, 0.260, 0.040)
+  COL_Pared_3: centro (-0.240, +0.140, +0.000) tamaño (0.040, 0.260, 0.500)
+  COL_Pared_4: centro (+0.240, +0.140, +0.000) tamaño (0.040, 0.260, 0.500)
+  pivot en el fondo (en el Archivo va arriba del poste, a 0,9); colliders = los cinco RotCol del Archivo
