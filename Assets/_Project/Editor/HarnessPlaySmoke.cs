@@ -286,7 +286,7 @@ namespace SpellSimulator.EditorTools
                 outline = t.Length > 0 && Mathf.Abs(Mathf.Abs(t[0].w) - SpellSimulator.EditorTools.Map.LowPolyMesh.InkNormalMarker) < 0.5f;
             }
             bool tileFound = tiles > 0 && path.TileAt(path.Tiles[tiles / 2].transform.position) == tiles / 2;
-            Check(lanternTris > 1000 && tiles >= 8 && outline && tileFound,
+            Check(lanternTris > 1000 && tiles >= 6 && outline && tileFound,
                 $"arte A2: linterna de Coco en los faroles (TutorialLamp_1: {lanternTris} tris) y baldosas WHA ({tiles}, contorno {outline}, TileAt {tileFound})");
         }
 

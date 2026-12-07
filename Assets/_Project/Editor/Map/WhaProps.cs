@@ -91,13 +91,14 @@ namespace SpellSimulator.EditorTools.Map
         /// Agrega el modelo a <paramref name="b"/> transformado por <paramref name="m"/>. El vidrio toma <paramref name="glass"/>
         /// (HDR = encendido; por defecto el farol de la torre). Con <paramref name="glassOnly"/> agrega solo el vidrio (para la "Glow").
         /// </summary>
-        public static void Bake(LowPolyMesh b, string model, Matrix4x4 m, Color? glass = null, bool glassOnly = false)
+        public static void Bake(LowPolyMesh b, string model, Matrix4x4 m, Color? glass = null, bool glassOnly = false, Color? tint = null)
         {
             foreach (var p in Load(model))
             {
                 bool g = p.IsGlass;
                 if (glassOnly && !g) continue;
-                Color color = g ? glass ?? TowerBuilder.LanternGlow : p.Color;
+                Color color = g ? glass ?? TowerBuilder.LanternGlow : p.Color * (tint ?? Color.white);
+                color.a = 1f;
                 if (g) b.ClearDetail(); else b.SetDetail(DetailFor(p.Material, p.Color));
                 var v = p.Vertices;
                 var t = p.Triangles;
@@ -156,12 +157,16 @@ namespace SpellSimulator.EditorTools.Map
             return MapBuilder.SaveMesh(b.Build(name));
         }
 
-        /// <summary>Malla guardada de un prop WHA cualquiera (origen en la base, alto original del FBX).</summary>
-        public static Mesh PropMesh(string model, string name = null)
+        /// <summary>
+        /// Malla guardada de un prop WHA cualquiera (origen en la base), escalada por eje (<paramref name="scale"/>, 1 = tamaño del FBX)
+        /// y con el color multiplicado por <paramref name="tint"/>.
+        /// </summary>
+        public static Mesh PropMesh(string model, string name = null, Vector3? scale = null, Color? tint = null)
         {
             var bb = GetBounds(model);
             var b = new LowPolyMesh();
-            Bake(b, model, BaseFit(model, bb.size.y, Vector3.zero, Quaternion.identity));
+            var m = Matrix4x4.Scale(scale ?? Vector3.one) * Matrix4x4.Translate(new Vector3(-bb.center.x, -bb.min.y, -bb.center.z));
+            Bake(b, model, m, null, false, tint);
             return MapBuilder.SaveMesh(b.Build(name ?? model));
         }
     }

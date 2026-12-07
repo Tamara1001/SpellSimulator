@@ -51,8 +51,14 @@ namespace SpellSimulator.EditorTools.Map
             public Material wood, darkWood, plank, metal, brass, cream, board, cloudA, cloudB, lantern, leather, teal, green, blue;
         }
 
+        // Material estilizado (StylizedLit) y malla de la linterna de Coco para el farol de cada puesto.
+        private static Material litMaterial;
+        private static Mesh ShopLanternMesh;
+
         public static void Build(Transform map, Vector3 towerOrigin, Material material)
         {
+            litMaterial = material;
+            ShopLanternMesh = null;
             var old = GameObject.Find(RootName);
             if (old != null) Object.DestroyImmediate(old);
             var paper = GameObject.Find("PaperCanvas");
@@ -215,9 +221,9 @@ namespace SpellSimulator.EditorTools.Map
                     new Vector3(stripeWidth * 0.62f, stripeWidth * 0.62f, 0.02f), euler: new Vector3(0f, 0f, 45f));
 
             // Farol: cadena y esfera calida (sin luz real: cuesta en Quest).
-            Part(shop, PrimitiveType.Cylinder, "LanternChain", p.metal, new Vector3(width * 0.5f - 0.4f, 2.34f, -0.55f), new Vector3(0.015f, 0.12f, 0.015f));
-            Part(shop, PrimitiveType.Sphere, "Lantern", p.lantern, new Vector3(width * 0.5f - 0.4f, 2.12f, -0.55f), new Vector3(0.2f, 0.26f, 0.2f));
-            Part(shop, PrimitiveType.Cube, "LanternCap", p.darkWood, new Vector3(width * 0.5f - 0.4f, 2.27f, -0.55f), new Vector3(0.13f, 0.03f, 0.13f));
+            // Linterna de Coco (modelo WHA, A2) con su cadena, en el material estilizado del mapa.
+            ShopLanternMesh ??= WhaProps.CocoLanternMesh("Shop_Lantern", 0.3f, TowerBuilder.LanternGlow, 0.12f);
+            MapBuilder.Place("Lantern", shop, ShopLanternMesh, litMaterial, shop.TransformPoint(new Vector3(width * 0.5f - 0.4f, 1.98f, -0.55f)), shop.rotation);
 
             // Cartel colgante con el nombre.
             Part(shop, PrimitiveType.Cylinder, "SignChainL", p.metal, new Vector3(-0.62f, 2.12f, -0.8f), new Vector3(0.012f, 0.22f, 0.012f));
