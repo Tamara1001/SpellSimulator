@@ -7,6 +7,10 @@ Desde el 2026-12-06 hay dos PCs, cada una con su propio Unity:
 - **PC1** (coordinador principal): ARTE, MAPA, PORTALES y TUTORIALES. Es la única que regenera el mapa (`MapBuilder.Build()`) y commitea `Pradera.unity`, en `main`.
 - **PC2** (este archivo): MANOS, MENÚ y FÍSICAS. Trabaja en la rama `pc2`, y el coordinador de PC1 la mergea a `main`.
 
+**Reparto (Tamara, 2026-12-07):** en la PC1 queda todo lo que toca el mapa (MAPA, TUTORIALES, PORTALES, ARTE de escena;
+traspasos en `Docs/handoff_pc1/`). En la PC2 va todo lo demás: MANOS, MENÚ, FÍSICAS, el peso de la build de Quest
+(ver el plan del 2026-12-07) y el build WebGL + subida a itch.io.
+
 Handoffs de cada frente, en esta carpeta: [MANOS](MANOS.md), [MENU](MENU.md), [FISICAS](FISICAS.md). Si hay un `.patch` con el mismo nombre, es
 trabajo sin compilar: aplicalo con `git apply` en la sesión de ese frente, antes de seguir.
 
