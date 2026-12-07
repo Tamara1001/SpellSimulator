@@ -1,14 +1,18 @@
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.XR.Hands;
 
 namespace SpellSimulator.Player
 {
-    /// <summary>Modelo local de brazos VR. Sigue la cabeza y los mandos sin participar en la física del agarre.</summary>
+    /// <summary>
+    /// Modelo local de brazos VR. Sigue la cabeza y los mandos sin participar en la física del agarre. Con manos rastreadas
+    /// (<see cref="VrHandInput"/>) el mismo modelo sigue la muñeca real y cada dedo apunta como el dedo real (KI-172).
+    /// </summary>
     public sealed class VrArmsRig : MonoBehaviour
     {
         public const string FirstPersonLayer = "FirstPersonArms";
-        internal const string ModelResource = "VR/FPS_Arms_VR";
-        internal const string GripClip = "VR_Grip_Reference";
+        public const string ModelResource = "VR/FPS_Arms_VR";
+        public const string GripClip = "VR_Grip_Reference";
         private const float ShoulderDrop = 0.22f;
         private const float ShoulderBack = 0.09f;
         private static readonly Vector3 ControllerToWrist = new Vector3(0f, 0.07f, -0.036f);
@@ -18,6 +22,18 @@ namespace SpellSimulator.Player
         private Arm left;
         private Arm right;
         private Quaternion modelToBody;
+        private VrHandInput hands;
+
+        /// <summary>Juntas de XR Hands por dedo (pulgar..meñique) y segmento (3 falanges + yema), en el orden de VrGripPose.</summary>
+        private static readonly int[,] HandChain =
+        {
+            { XRHandJointID.ThumbMetacarpal.ToIndex(), XRHandJointID.ThumbProximal.ToIndex(), XRHandJointID.ThumbDistal.ToIndex(), XRHandJointID.ThumbTip.ToIndex() },
+            { XRHandJointID.IndexProximal.ToIndex(), XRHandJointID.IndexIntermediate.ToIndex(), XRHandJointID.IndexDistal.ToIndex(), XRHandJointID.IndexTip.ToIndex() },
+            { XRHandJointID.MiddleProximal.ToIndex(), XRHandJointID.MiddleIntermediate.ToIndex(), XRHandJointID.MiddleDistal.ToIndex(), XRHandJointID.MiddleTip.ToIndex() },
+            { XRHandJointID.RingProximal.ToIndex(), XRHandJointID.RingIntermediate.ToIndex(), XRHandJointID.RingDistal.ToIndex(), XRHandJointID.RingTip.ToIndex() },
+            { XRHandJointID.LittleProximal.ToIndex(), XRHandJointID.LittleIntermediate.ToIndex(), XRHandJointID.LittleDistal.ToIndex(), XRHandJointID.LittleTip.ToIndex() },
+        };
+        private static readonly int WristJoint = XRHandJointID.Wrist.ToIndex();
 
         // --- Modo PC (primera persona): el objetivo de cada muneca sale de las manos de la camara, no de mandos.
         private bool pc;
@@ -48,12 +64,9 @@ namespace SpellSimulator.Player
         {
             if (camera == null || leftHold == null || rightHold == null) return;
             GameObject asset = Resources.Load<GameObject>(ModelResource);
-            AnimationClip clip = null;
-            foreach (var candidate in Resources.LoadAll<AnimationClip>(ModelResource))
-                if (candidate.name == GripClip) clip = candidate;
-            if (asset == null || clip == null)
+            if (asset == null || !VrGripBake.Available)
             {
-                Debug.LogWarning("[VrArmsRig] Falta el modelo de brazos: en PC no se ven las manos.", interactor);
+                Debug.LogWarning("[VrArmsRig] Falta el modelo de brazos o su pose horneada: en PC no se ven las manos.", interactor);
                 return;
             }
 
@@ -63,7 +76,7 @@ namespace SpellSimulator.Player
             rig.pc = true;
             rig.leftHold = leftHold;
             rig.rightHold = rightHold;
-            if (!rig.Bind(interactor, camera, null, null, clip))
+            if (!rig.Bind(interactor, camera, null, null))
             {
                 Debug.LogWarning("[VrArmsRig] El esqueleto de manos está incompleto: en PC no se ven las manos.", interactor);
                 model.SetActive(false);
@@ -79,19 +92,16 @@ namespace SpellSimulator.Player
             if (camera == null) return;
 
             GameObject asset = Resources.Load<GameObject>(ModelResource);
-            AnimationClip clip = null;
-            foreach (var candidate in Resources.LoadAll<AnimationClip>(ModelResource))
-                if (candidate.name == GripClip) clip = candidate;
-            if (asset == null || clip == null)
+            if (asset == null || !VrGripBake.Available)
             {
-                Debug.LogWarning("[VrArmsRig] Falta el modelo o el clip de agarre. Se muestran los mandos.", interactor);
+                Debug.LogWarning("[VrArmsRig] Falta el modelo o la pose de agarre horneada. Se muestran los mandos.", interactor);
                 return;
             }
 
             GameObject model = Instantiate(asset, parent);
             model.name = "BrazosVR";
             VrArmsRig rig = model.AddComponent<VrArmsRig>();
-            if (!rig.Bind(interactor, camera.transform, leftController, rightController, clip))
+            if (!rig.Bind(interactor, camera.transform, leftController, rightController))
             {
                 Debug.LogWarning("[VrArmsRig] El esqueleto de manos está incompleto. Se muestran los mandos.", interactor);
                 model.SetActive(false);
@@ -121,8 +131,7 @@ namespace SpellSimulator.Player
             return skinMaterial;
         }
 
-        private bool Bind(PlayerInteractor owner, Transform camera, Transform leftController, Transform rightController,
-            AnimationClip clip)
+        private bool Bind(PlayerInteractor owner, Transform camera, Transform leftController, Transform rightController)
         {
             var bones = new Dictionary<string, Transform>();
             foreach (Transform bone in GetComponentsInChildren<Transform>(true)) bones[bone.name] = bone;
@@ -131,12 +140,13 @@ namespace SpellSimulator.Player
 
             var leftArm = new Arm(leftController, false);
             var rightArm = new Arm(rightController, true);
-            clip.SampleAnimation(gameObject, 0f);
+            // Pose horneada (KI-172): en la build clip.SampleAnimation no anda sin Animator y dejaba la palma izquierda girada.
+            if (!VrGripBake.Apply(bones, false)) return false;
             if (!leftArm.Bind(bones, "L") || !rightArm.Bind(bones, "R")) return false;
-            clip.SampleAnimation(gameObject, clip.length);
+            VrGripBake.Apply(bones, true);
             leftArm.CaptureClosed();
             rightArm.CaptureClosed();
-            clip.SampleAnimation(gameObject, 0f);
+            VrGripBake.Apply(bones, false);
             if (TryGetComponent(out Animator animator)) animator.enabled = false;
 
             Vector3 across = transform.InverseTransformDirection(rightArm.Shoulder - leftArm.Shoulder);
@@ -175,6 +185,8 @@ namespace SpellSimulator.Player
             }
             if (!PlatformDetector.IsVR) return;
             FollowTracking();
+            // Con manos rastreadas los dedos los pone FollowTracking (copian los reales); la pose de agarre es solo de mandos.
+            if (HandsDriving) return;
             UpdateGrip(left, false);
             UpdateGrip(right, true);
         }
@@ -191,8 +203,61 @@ namespace SpellSimulator.Player
                 body * modelToBody);
 
             Vector3 bodyRight = body * Vector3.right;
+            if (HandsDriving)
+            {
+                // Mano sin rastreo: queda quieta en la ultima pose (no salta al mando virtual).
+                FollowHand(left, false, -bodyRight, forward);
+                FollowHand(right, true, bodyRight, forward);
+                return;
+            }
             left.FollowController(-bodyRight, forward);
             right.FollowController(bodyRight, forward);
+        }
+
+        /// <summary>True si los brazos siguen manos rastreadas en vez de mandos.</summary>
+        private bool HandsDriving
+        {
+            get
+            {
+                if (!PlatformDetector.HandsActive) return false;
+                if (hands == null && interactor != null) hands = interactor.GetComponent<VrHandInput>();
+                return hands != null && hands.Rig != null;
+            }
+        }
+
+        private void FollowHand(Arm arm, bool isRight, Vector3 outward, Vector3 forward)
+        {
+            VrHandInput.Hand hand = hands.Get(isRight);
+            if (!hand.Tracked || !hand.Placed) return;
+            Transform rig = hands.Rig;
+            Vector3 wrist = rig.TransformPoint(hand.Joints[WristJoint]);
+            Vector3 along = rig.TransformPoint(hand.Sample.MiddleKnuckle) - wrist;
+            Vector3 palmNormal = rig.TransformDirection(HandGestureMath.PalmNormal(hand.Sample, isRight));
+            if (along.sqrMagnitude < 1e-6f || palmNormal.sqrMagnitude < 1e-6f) return;
+            arm.Follow(wrist, Quaternion.LookRotation(along, palmNormal), outward * 0.6f - Vector3.up - forward * 0.2f, forward, false);
+            Vector3[] joints = hand.Joints;
+            for (int digit = 0; digit < VrGripPose.DigitCount; digit++)
+                arm.Grip.Retarget(digit, rig.TransformPoint(joints[HandChain[digit, 0]]), rig.TransformPoint(joints[HandChain[digit, 1]]),
+                    rig.TransformPoint(joints[HandChain[digit, 2]]), rig.TransformPoint(joints[HandChain[digit, 3]]));
+        }
+
+        /// <summary>
+        /// [Harness] Error (grados) entre la direccion de la falange media del indice del modelo y la real, y distancia (m) de la
+        /// muñeca del modelo a la real, tras seguir la mano una vez. -1 si no hay mano rastreada o brazos de VR.
+        /// </summary>
+        public float HandFollowError(bool isRight, out float wristMeters)
+        {
+            wristMeters = -1f;
+            if (pc || left == null || !HandsDriving) return -1f;
+            VrHandInput.Hand hand = hands.Get(isRight);
+            if (!hand.Tracked || !hand.Placed) return -1f;
+            FollowTracking();
+            Arm arm = isRight ? right : left;
+            Transform rig = hands.Rig;
+            wristMeters = Vector3.Distance(arm.WristPosition, rig.TransformPoint(hand.Joints[WristJoint]));
+            Vector3 real = rig.TransformPoint(hand.Joints[HandChain[1, 2]]) - rig.TransformPoint(hand.Joints[HandChain[1, 1]]);
+            Vector3 model = arm.Grip.Joint(1, 2).position - arm.Grip.Joint(1, 1).position;
+            return Vector3.Angle(real, model);
         }
 
         /// <summary>PC: los brazos cuelgan de la camara con un poco de retraso al girar (balanceo) y se recogen ante paredes.</summary>
@@ -319,6 +384,7 @@ namespace SpellSimulator.Player
             }
 
             internal Vector3 Shoulder => upper.position;
+            internal Vector3 WristPosition => wrist.position;
 
             internal bool Bind(Dictionary<string, Transform> bones, string side)
             {

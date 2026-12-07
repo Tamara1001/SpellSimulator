@@ -5,9 +5,9 @@ using SpellSimulator.Core;
 namespace SpellSimulator.Player
 {
     /// <summary>
-    /// [VR] Mano visible en modo manos: huesos simples entre las juntas rastreadas. La yema del indice toma el color de la tinta
-    /// cargada; con el pellizco del mayor se ve el joystick virtual (donde empezo y hasta donde se movio). No hay vibracion con
-    /// manos: el color de las yemas es la respuesta. Se arma una vez.
+    /// [VR] Ayudas visuales del modo manos. La mano en si es el modelo de brazos (<see cref="VrArmsRig"/>, KI-172); solo si falta
+    /// ese modelo se dibujan huesos simples entre las juntas rastreadas. La yema del indice muestra la tinta cargada; con el
+    /// joystick de aire se ve donde empezo y hasta donde se movio. No hay vibracion con manos: el color es la respuesta.
     /// </summary>
     public class VrHandSkeleton : MonoBehaviour
     {
@@ -27,7 +27,7 @@ namespace SpellSimulator.Player
 
         private sealed class View
         {
-            public GameObject Root;
+            public GameObject Root, BonesRoot;
             public Transform[] Bones;
             public Renderer Thumb, Index, Middle;
             public Transform Anchor, Knob;
@@ -80,10 +80,17 @@ namespace SpellSimulator.Player
                     view.Knob.gameObject.SetActive(stick);
                 }
                 if (!show) continue;
-                Pose(view, hand);
+                bool simple = !hands.HasArmsModel;
+                if (view.BonesRoot.activeSelf != simple) view.BonesRoot.SetActive(simple);
+                InkKind kind = default;
+                float fraction = 0f;
+                bool inked = hands.FingerInk != null && hands.FingerInk.TryGetInk(right, out kind, out fraction);
+                if (view.Index.gameObject.activeSelf != (simple || inked)) view.Index.gameObject.SetActive(simple || inked);
+                if (simple) Pose(view, hand);
+                else view.Index.transform.position = hand.IndexTip;
                 Tint(view.Thumb, hand.Gesture.IndexPinch || hand.Gesture.MiddlePinch ? Active : Skin);
                 Color index = hand.Gesture.IndexPinch ? Active : Skin;
-                if (hands.FingerInk != null && hands.FingerInk.TryGetInk(right, out InkKind kind, out float fraction))
+                if (inked)
                     index = Color.Lerp(Skin, kind == InkKind.Normal ? new Color(0.12f, 0.08f, 0.06f) : InkKindInfo.Color(kind),
                         0.4f + 0.6f * fraction);
                 Tint(view.Index, index);
@@ -127,13 +134,16 @@ namespace SpellSimulator.Player
                 block = new MaterialPropertyBlock();
             }
             var view = new View { Root = new GameObject(right ? "ManoDerecha" : "ManoIzquierda") };
+            view.BonesRoot = new GameObject("Huesos");
+            view.BonesRoot.transform.SetParent(view.Root.transform, false);
+            Transform bones = view.BonesRoot.transform;
             int count = 0;
             for (int c = 0; c < Chains.Length; c++) count += Chains[c].Length - 1;
             view.Bones = new Transform[count];
-            for (int i = 0; i < count; i++) view.Bones[i] = Shape(PrimitiveType.Capsule, view.Root.transform, BoneWidth).transform;
-            view.Thumb = Shape(PrimitiveType.Sphere, view.Root.transform, TipSize);
+            for (int i = 0; i < count; i++) view.Bones[i] = Shape(PrimitiveType.Capsule, bones, BoneWidth).transform;
+            view.Thumb = Shape(PrimitiveType.Sphere, bones, TipSize);
             view.Index = Shape(PrimitiveType.Sphere, view.Root.transform, TipSize);
-            view.Middle = Shape(PrimitiveType.Sphere, view.Root.transform, TipSize);
+            view.Middle = Shape(PrimitiveType.Sphere, bones, TipSize);
             view.Anchor = Shape(PrimitiveType.Sphere, null, AnchorSize).transform;
             view.Knob = Shape(PrimitiveType.Sphere, null, KnobSize).transform;
             Tint(view.Anchor.GetComponent<Renderer>(), new Color(1f, 1f, 1f, 0.35f));

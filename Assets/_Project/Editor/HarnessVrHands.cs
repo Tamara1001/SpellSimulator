@@ -41,8 +41,40 @@ namespace SpellSimulator.EditorTools
         private static HandSample Moved(HandSample s, Vector3 d)
         {
             s.Wrist += d; s.ThumbTip += d; s.IndexTip += d; s.MiddleTip += d; s.RingTip += d; s.LittleTip += d;
-            s.IndexKnuckle += d; s.MiddleKnuckle += d; s.RingKnuckle += d; s.LittleKnuckle += d;
+            s.IndexKnuckle += d; s.MiddleKnuckle += d; s.RingKnuckle += d; s.LittleKnuckle += d; s.MiddleMid += d;
             return s;
+        }
+
+        /// <summary>Arco del teletransporte: piso libre = vale; pared o piso ocupado = no vale.</summary>
+        private static string CheckTeleportTrace(Transform parent)
+        {
+            var points = new Vector3[VrHandTeleport.MaxPoints];
+            var hits = new RaycastHit[8];
+            var overlap = new Collider[8];
+            Vector3 origin = new Vector3(0f, 1501.4f, 0f);
+            var floor = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            floor.transform.SetParent(parent, false);
+            floor.transform.SetPositionAndRotation(new Vector3(0f, 1500f - 0.05f, 4f), Quaternion.identity);
+            floor.transform.localScale = new Vector3(6f, 0.1f, 10f);
+            Physics.SyncTransforms();
+            Vector3 dir = new Vector3(0f, -0.25f, 1f).normalized;
+            if (!VrHandTeleport.Trace(origin, dir, null, 1.7f, points, hits, overlap, out int n, out Vector3 target))
+                return "teletransporte: piso libre no vale";
+            if (n < 3 || target.z < 0.5f || Mathf.Abs(target.y - 1500f) > 0.02f) return $"teletransporte: el arco cae mal ({target}, {n} puntos)";
+
+            var box = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            box.transform.SetParent(parent, false);
+            box.transform.SetPositionAndRotation(target + Vector3.up * 0.9f, Quaternion.identity);
+            box.transform.localScale = new Vector3(0.3f, 0.6f, 0.3f);
+            Physics.SyncTransforms();
+            if (VrHandTeleport.Trace(origin, dir, null, 1.7f, points, hits, overlap, out _, out Vector3 blocked) && Vector3.Distance(blocked, target) < 0.05f)
+                return "teletransporte: deja aparecer dentro de un objeto";
+            box.transform.localScale = new Vector3(0.5f, 3f, 0.1f);
+            box.transform.SetPositionAndRotation(origin + new Vector3(0f, -0.5f, 1.2f), Quaternion.identity);
+            Physics.SyncTransforms();
+            if (VrHandTeleport.Trace(origin, dir, null, 1.7f, points, hits, overlap, out _, out _))
+                return "teletransporte: vale contra una pared";
+            return null;
         }
 
         public static string Run()
@@ -80,16 +112,44 @@ namespace SpellSimulator.EditorTools
                 hands.Feed(true, Open(true), true, head, forward);
                 if (r.Grip) return "abrir la mano no suelta";
 
-                // Joystick virtual izquierdo: pellizco del mayor y 6 cm adelante = caminar.
-                HandSample mid = Open(false);
-                mid.ThumbTip = mid.MiddleTip + new Vector3(0.008f, 0f, 0f);
-                hands.Feed(false, mid, true, head, forward);
-                if (!l.StickActive || l.Stick.sqrMagnitude > 0f) return "joystick virtual sin anclar o fuera de la zona muerta";
-                hands.Feed(false, Moved(mid, new Vector3(0f, 0f, 0.06f)), true, head, forward);
-                if (l.Stick.y < 0.4f || Mathf.Abs(l.Stick.x) > 0.1f) return $"joystick virtual adelante da {l.Stick}";
+                // Joystick de aire (KI-174): mano libre (izquierda), pellizco del indice en el aire y 6 cm adelante = caminar.
+                HandSample walk = Open(false);
+                walk.ThumbTip = walk.IndexTip + new Vector3(0.01f, 0f, 0f);
+                hands.Feed(false, walk, true, head, forward);
+                if (!l.StickActive || l.Stick.sqrMagnitude > 0f || l.Trigger > 0f) return "pellizco en el aire de la mano libre no ancla el joystick (o usa)";
+                hands.Feed(false, Moved(walk, new Vector3(0f, 0f, 0.06f)), true, head, forward);
+                if (l.Stick.y < 0.4f || Mathf.Abs(l.Stick.x) > 0.1f) return $"joystick de aire adelante da {l.Stick}";
                 hands.Feed(false, default, false, head, forward);
                 if (l.StickActive || l.Stick.sqrMagnitude > 0f) return "perder el rastreo deja caminando";
                 hands.Feed(false, Open(false), true, head, forward);
+                if (l.StickActive) return "abrir la mano deja caminando";
+
+                // El pellizco del mayor ya no camina con la mano libre; con la principal sigue siendo girar.
+                HandSample mid = Open(false);
+                mid.ThumbTip = mid.MiddleTip + new Vector3(0.008f, 0f, 0f);
+                hands.Feed(false, mid, true, head, forward);
+                if (l.StickActive) return "el pellizco del mayor izquierdo sigue caminando";
+                hands.Feed(false, Open(false), true, head, forward);
+                HandSample turn = Open(true);
+                turn.ThumbTip = turn.MiddleTip + new Vector3(-0.008f, 0f, 0f);
+                hands.Feed(true, turn, true, head, forward);
+                hands.Feed(true, Moved(turn, new Vector3(0.07f, 0f, 0f)), true, head, forward);
+                if (!r.StickActive || r.Stick.x < 0.4f) return $"pellizco del mayor derecho no gira ({r.Stick})";
+                hands.Feed(true, Open(true), true, head, forward);
+
+                // Señalar con la mano libre (teletransporte) y tocar el costado del mayor con el pulgar.
+                HandSample point = Fist(false);
+                point.IndexTip = Open(false).IndexTip;
+                point.MiddleMid = new Vector3(0.002f, -0.03f, 0.075f);
+                point.ThumbTip = new Vector3(0.05f, 0.02f, 0.06f);
+                hands.Feed(false, point, true, head, forward);
+                if (!l.Gesture.Point || l.Gesture.ThumbTap || l.StickActive || l.Grip) return "señalar no se reconoce (o camina / agarra)";
+                point.ThumbTip = point.MiddleMid + new Vector3(-0.012f, 0f, 0f);
+                hands.Feed(false, point, true, head, forward);
+                if (!l.Gesture.Point || !l.Gesture.ThumbTap) return "el toque del pulgar al mayor no confirma";
+                hands.Feed(false, Open(false), true, head, forward);
+                string teleport = CheckTeleportTrace(root.transform);
+                if (teleport != null) return teleport;
 
                 // Menú: palma izquierda hacia la cara (palma arriba con la cabeza encima) + pellizco.
                 HandSample up = Open(false);

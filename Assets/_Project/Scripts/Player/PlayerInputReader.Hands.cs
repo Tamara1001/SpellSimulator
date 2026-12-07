@@ -39,11 +39,13 @@ namespace SpellSimulator.Player
             if (VrTrigger(VrMainRight) > 0.1f || World.PhysicalTool.TipPressing) IsUsingTool = true;
 
             VrMenuGesture = Hands.ConsumeMenu();
-            MoveValue = left.Stick;
+            // Caminar: joystick de aire de la mano libre; girar / saltar / agacharse: el de la mano principal (KI-174).
+            bool mainRight = Hands.MainRight;
+            MoveValue = Hands.Get(!mainRight).Stick;
             VrControlsToggle = Take(VrHandCommand.Help);
             VrRecalibrate = Take(VrHandCommand.Recalibrate);
             VrSlotDelta = 0;
-            ReadVrStick(right.Stick, true);
+            ReadVrStick(Hands.Get(mainRight).Stick, true);
             if (Take(VrHandCommand.Undo)) IsSecondaryUsingTool = true;
             if (Take(VrHandCommand.Throw)) IsThrowing = true;
             if (Take(VrHandCommand.Width)) VrWidthDelta = 1;

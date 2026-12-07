@@ -32,6 +32,45 @@ namespace SpellSimulator.Tests
             return s;
         }
 
+        /// <summary>Señalar: indice estirado, el resto doblado; el pulgar lejos del mayor.</summary>
+        private static HandSample Point()
+        {
+            HandSample s = Fist();
+            s.IndexTip = Open().IndexTip;
+            s.MiddleMid = new Vector3(-0.002f, -0.03f, 0.075f);
+            s.ThumbTip = new Vector3(-0.05f, 0.02f, 0.06f);
+            return s;
+        }
+
+        [Test]
+        public void Senalar_SeReconoceYElToqueDelPulgarConfirma()
+        {
+            HandGestureState g = HandGestureMath.Evaluate(Point(), default);
+            Assert.IsTrue(g.Point);
+            Assert.IsFalse(g.ThumbTap || g.Fist || g.IndexPinch || g.MiddlePinch);
+            HandSample tap = Point();
+            tap.ThumbTip = tap.MiddleMid + new Vector3(0.012f, 0f, 0f);
+            g = HandGestureMath.Evaluate(tap, g);
+            Assert.IsTrue(g.Point && g.ThumbTap, "el toque del pulgar al costado del mayor confirma");
+            // Histeresis: un poco mas lejos sigue tocando; bien lejos se suelta.
+            tap.ThumbTip = tap.MiddleMid + new Vector3(0.035f, 0f, 0f);
+            g = HandGestureMath.Evaluate(tap, g);
+            Assert.IsTrue(g.ThumbTap);
+            g = HandGestureMath.Evaluate(Point(), g);
+            Assert.IsFalse(g.ThumbTap);
+            Assert.IsFalse(HandGestureMath.Evaluate(Open(), g).Point, "con la mano abierta no se señala");
+            Assert.IsFalse(HandGestureMath.Evaluate(Fist(), default).Point, "el puño no es señalar");
+        }
+
+        [Test]
+        public void SoltarUnAve_PalmaArribaYSubidaSuave()
+        {
+            Assert.IsTrue(HandGestureMath.IsFloatRelease(Vector3.up, new Vector3(0f, 0.3f, 0.05f)));
+            Assert.IsFalse(HandGestureMath.IsFloatRelease(Vector3.down, new Vector3(0f, 0.3f, 0f)), "palma abajo = cae");
+            Assert.IsFalse(HandGestureMath.IsFloatRelease(Vector3.up, new Vector3(0f, 0.01f, 0f)), "sin subir = cae");
+            Assert.IsFalse(HandGestureMath.IsFloatRelease(Vector3.up, new Vector3(0f, 0.8f, 1.5f)), "rapido = se arroja");
+        }
+
         [Test]
         public void ManoAbierta_NoHaceNada()
         {
