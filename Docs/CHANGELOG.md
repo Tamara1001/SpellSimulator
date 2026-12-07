@@ -5,6 +5,11 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-07 — Escala y marcha del avatar local
+
+- Escala visual ×1,35 antes de medir el rig. La altura de `HeadAnchor` se verifica contra la cámara de PC en el smoke.
+- Pisadas con aterrizaje previsto y duración ajustada al alcance del pie de apoyo. El pecho responde a la dirección de viaje, los brazos acompañan la pierna contraria y la pelvis transfiere peso hacia el apoyo. [Avatar modular](AVATAR_MODULAR.md).
+
 ## 2026-12-07 — Integración en main y mapa regenerado (PC1)
 
 - Integrados `pc2` (muebles WHA, terreno por bloques, recortes de peso, banco de reconocimiento, prototipo de montañas) y el trabajo de ARTE y TUTORIALES que quedó sin commitear por límite de uso (pastitos, árboles, ajustes del harness de tutoriales).

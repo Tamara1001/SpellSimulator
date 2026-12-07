@@ -374,6 +374,11 @@ namespace SpellSimulator.EditorTools
                 "avatar local: cuerpo montado y separado de la camara FPS");
             if (!PlatformDetector.IsVR)
             {
+                Transform anchor = avatar != null ? System.Array.Find(avatar.GetComponentsInChildren<Transform>(),
+                    node => PlayerAvatar.RigNodeName(node.name) == "HeadAnchor") : null;
+                float eyeError = anchor != null && view != null ? Mathf.Abs(anchor.position.y - view.transform.position.y) : -1f;
+                Check(eyeError >= 0f && eyeError < 0.08f, $"avatar local: altura de la cabeza en PC (diferencia {eyeError * 100f:F1} cm)");
+
                 var armsRig = player.GetComponentInChildren<VrArmsRig>();
                 var armsSkin = armsRig != null ? armsRig.GetComponentInChildren<SkinnedMeshRenderer>() : null;
                 int armsLayer = LayerMask.NameToLayer(VrArmsRig.FirstPersonLayer);

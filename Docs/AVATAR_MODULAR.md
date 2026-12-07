@@ -35,9 +35,9 @@ En Quest Link esta vista permite mirar el avatar desde el Editor durante Play. U
 
 ## Pose procedural
 
-- `PlayerAvatar` monta `GenericAvatar.fbx` con referencia directa desde el prefab `Player`. Ubica el cuerpo desde la altura del collider de locomoción y obtiene el frente del vector entre `Head` y `HeadAnchor`. El rig visual se mueve como hijo del jugador.
-- La respiración inclina suavemente `Chest` y baja de amplitud mientras el jugador se mueve. La cabeza lee la dirección de la cámara después de actualizar la postura. Limita yaw y pitch e ignora roll. El torso y la cámara ocupan jerarquías separadas.
-- Cada pisada alterna apoyos en el mundo. Una sonda busca altura y normal del terreno en el destino del pie. La pierna usa IK de dos huesos con la rodilla hacia el frente y mantiene el largo de muslo y pantorrilla. La pelvis baja en posturas bajas. Al despegar, reaparecer o girar de golpe se recalculan los apoyos.
+- `PlayerAvatar` monta `GenericAvatar.fbx` como hijo visual del jugador. Su campo `Visual Scale` vale 1,35 y se aplica antes de medir huesos, offsets de las suelas y postura de referencia. El origen se ubica a partir de los pies del collider. El vector entre `Head` y `HeadAnchor` define el frente del modelo.
+- El pecho se inclina según la velocidad de avance y lateral. La separación de las pisadas mueve el brazo contrario y acompaña el giro del pecho. La pelvis desplaza el peso hacia el pie de apoyo. La respiración se mezcla en `Chest` y la cabeza lee yaw y pitch de la cámara al final de la pose, sin roll.
+- La marcha mantiene un apoyo en el mundo mientras el otro pie avanza. El destino considera cuánto se desplazará el cuerpo antes del aterrizaje y una sonda ajusta altura y normal al suelo. El paso se acorta si el pie de apoyo se acerca al límite de alcance. La pelvis visual puede bajar para conservar el contacto al frenar o cambiar de dirección. Luego se resuelve la IK de dos huesos. Al despegar, reaparecer o girar de golpe se recalculan los apoyos.
 - Para la tanda de VR queda ajustar el cuerpo al desplazamiento físico del visor, llevar las muñecas del cuerpo al resultado existente de `VrArmsRig` y medir el pisado en rampas, escalones y plataformas con movimiento. El agarre de cada mano del cuerpo puede usar el morph `Grip` al vincularse a esos objetivos.
 
 ## Diseño de la personalización

@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace SpellSimulator.Player
 {
-    /// <summary>Geometría de pies y mirada para el cuerpo visual.</summary>
+    /// <summary>Geometría de la marcha y la mirada del cuerpo visual.</summary>
     internal static class AvatarPoseMath
     {
         internal static Quaternion HeadAim(Vector3 localForward)
@@ -26,7 +26,40 @@ namespace SpellSimulator.Player
         internal static Vector3 Swing(Vector3 from, Vector3 to, float progress, float lift)
         {
             float t = Mathf.Clamp01(progress);
-            return Vector3.LerpUnclamped(from, to, t * t * (3f - 2f * t)) + Vector3.up * (4f * t * (1f - t) * lift);
+            float rise = 4f * t * (1f - t);
+            return Vector3.LerpUnclamped(from, to, t * t * (3f - 2f * t)) + Vector3.up * (rise * rise * lift);
+        }
+
+        internal static float StepDuration(float speed, float supportLead, float supportLateralSqr, float horizontalReach)
+        {
+            float preferred = Mathf.Lerp(0.28f, 0.13f, speed / 5.5f);
+            float forwardReach = Mathf.Sqrt(Mathf.Max(0f, horizontalReach * horizontalReach - supportLateralSqr));
+            float travel = Mathf.Min(horizontalReach * 1.5f, supportLead + forwardReach);
+            return Mathf.Clamp(travel / Mathf.Max(speed, 0.01f), 0.065f, preferred);
+        }
+
+        internal static Vector3 StepLead(Vector3 velocity, float duration, float horizontalReach)
+        {
+            Vector3 travel = velocity * duration;
+            return travel + Vector3.ClampMagnitude(travel * 0.5f, horizontalReach * 0.85f);
+        }
+
+        internal static float SupportDrop(Vector3 hipFromAnkle, float reach)
+        {
+            float heightSqr = reach * reach - hipFromAnkle.x * hipFromAnkle.x - hipFromAnkle.z * hipFromAnkle.z;
+            return Mathf.Max(0f, hipFromAnkle.y - Mathf.Sqrt(Mathf.Max(0f, heightSqr)));
+        }
+
+        internal static float ArmSwing(float leftFootLead, float travelForward, float travelSpeed, float scale)
+        {
+            float forwardWeight = Mathf.Abs(travelForward) / Mathf.Max(travelSpeed, 0.01f);
+            return -0.44f * Mathf.Clamp(leftFootLead / (0.43f * scale), -1f, 1f) * forwardWeight;
+        }
+
+        internal static Quaternion ChestMotion(Vector3 localVelocity, float leftArmSwing, float breath)
+        {
+            Vector3 direction = Vector3.ClampMagnitude(localVelocity / 4f, 1f);
+            return Quaternion.Euler(breath + 7f * direction.z, leftArmSwing * 13f, -9f * direction.x);
         }
     }
 }
