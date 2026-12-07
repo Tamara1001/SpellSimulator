@@ -5,6 +5,21 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-07 — Archivo (PC2): portal en el centro, sin pórtico de tiendas, tutoriales lejos de la salida al bazar y campo de fuego más lejos (KI-199, KI-200, KI-201, KI-202)
+
+- KI-199: sale el pórtico «TIENDAS» del camino sur (`MapRestocker.BazaarGate`); la flecha «Tiendas» del poste del Archivo se queda. El smoke del bazar sur ahora pide que el pórtico no esté.
+- KI-200: sale la mesa del centro del Archivo y el portal pasa ahí, mirando a la entrada norte; el tintero y los papeles van a una mesa de escribir al noroeste. Se ajustó el chequeo del smoke del portal del Archivo.
+- KI-201: los nichos de tutoriales de movimiento y de forma pasan de la salida sur al bazar al norte de la rotonda (movimiento a 50°, forma a 115°), fuera de los pasillos y del paso del camino del viento. El cartel de movimiento pasa a 63,5° y el poste de flechas al sureste del centro (`Signposts`). Los datos de los tutoriales (`TutorialChallenges`) los rotó `vr-altura-torre`.
+- KI-202: el campo de fuego se aleja 4 m del Archivo, a (-22,5, -47,5); la calle del bazar arranca en su borde nuevo. Tests `StructureSitesPinTests` y `ValleyShapeTests` actualizados.
+- Necesita Build. Docs: `KNOWN_ISSUES` (KI-199, KI-200, KI-201, KI-202).
+
+## 2026-12-07 — Mapa (PC2): paso libre en la cascada, fogata fuera del lienzo y atriles nuevos para dibujar parado (KI-196, KI-197, KI-198)
+
+- KI-196: las zonas de práctica no se arman a menos de 11 m del arroyo o de la cascada (`CanvasDesigns.Practice.IsFirm`); `Lake3` sale de la entrada de la cascada.
+- KI-197: la fogata del campo de fuego pasa al fondo del claro (z −2,0); ya no tapa el lienzo de `fire.embers` ni el lugar donde se para quien dibuja.
+- KI-198: caballete nuevo para los papeles parados de los tutoriales (`MapTutorialStations.Support` y `Easel`): marco abierto, repisa, parantes con pie y colisión solo en los parantes. La altura (1,30 m al centro del papel) la fija `vr-altura-torre` en `TutorialChallenges` (tanda «altura»); Tamara elige el modelo con las capturas de antes y después.
+- Necesita Build. Docs: `KNOWN_ISSUES` (KI-196, KI-197, KI-198).
+
 ## 2026-12-07 — Render (PC2): sin magenta en Quest para primitivas sin material (KI-178, segunda parte)
 
 - `RuntimeMaterials.SharedLit`: un URP/Lit blanco compartido (se tiñe con `MaterialPropertyBlock`) como plan B cuando el dueño no pasa material. Lo usan `DebrisPool` (escombros), `Grimoire.Primitive`, `GrimoireButton.Piece` y `LabWindVisual.Primitive`, que antes dejaban el material por defecto de `CreatePrimitive` (magenta en la build).

@@ -27,7 +27,7 @@ namespace SpellSimulator.EditorTools.Map
         private static readonly (string site, Vector2 center, float radius, Vector2 pathEnd, string book, string html)[] Fields =
         {
             ("WaterLab", Signposts.WaterFieldCenter, 5f, new Vector2(-21.5f, -38.5f), "spells-water", "#3A9BB5"),
-            ("FireField", ValleyShape.FireFieldCenter, 8f, new Vector2(-12f, -55.5f), "spells-fire", "#C8432B"),
+            ("FireField", ValleyShape.FireFieldCenter, 8f, new Vector2(-16f, -52.4f), "spells-fire", "#C8432B"),
             ("EarthWorkshop", Signposts.EarthFieldCenter, 6f, new Vector2(10.8f, -48.1f), "spells-earth", "#9C6B3C"),
             ("WindField", ValleyShape.WindFieldCenter, 8f, new Vector2(18.7f, -37.4f), "spells-wind", "#6FB7D1"),
         };

@@ -29,7 +29,7 @@ namespace SpellSimulator.EditorTools.Map
 
         /// <summary>
         /// Campo de fuego (Docs/MAPA_FLUJO_PLAN.md §12b punto 8): claro de ceniza con anillo de piedras abierto hacia el camino,
-        /// fogata apagada en el centro-frente, tres blancos de madera/paja inflamables al frente (empalizada, leñera, muñeco de paja)
+        /// fogata apagada en el centro-fondo, tres blancos de madera/paja inflamables al frente (empalizada, leñera, muñeco de paja)
         /// y dos cajas movibles, atril vacio para el libro de fuego (paso 7), mesa con papeles y tintero fijo, tres carteles y un
         /// abrevadero con balde en la entrada. Una sola malla estatica (Struct_FireField); los blancos son objetos aparte con
         /// ElementReactive y el perfil Madera (el mismo mecanismo que FlammableSetup).
@@ -91,8 +91,10 @@ namespace SpellSimulator.EditorTools.Map
                 stones++;
             }
 
-            // 2. Fogata apagada (centro-frente): lecho de carbon, piedras alrededor y leña en tipi.
-            const float pitX = 0f, pitZ = 1.7f;
+            // 2. Pozo de la fogata (centro-fondo): lecho de carbon y piedras alrededor. La leña y el fuego los arma MapToys («Toy_Campfire»,
+            // de la sesion de fisica) en este mismo punto. Va atras del centro: en z 1,7 su colision tapaba el lienzo de fire.embers (z 2,2)
+            // y el lugar donde se para quien dibuja (z 1,2) (KI-197).
+            const float pitX = 0f, pitZ = -2.0f;
             float pg = Rel(t, pitX, pitZ);
             var pit = new Vector3(pitX, pg, pitZ);
             b.Frustum(Matrix4x4.Translate(pit), 0.45f, 0.42f, 0f, 0.04f, 8, FireCharcoal);
@@ -101,12 +103,6 @@ namespace SpellSimulator.EditorTools.Map
                 float a = k * Mathf.PI * 2f / 7f;
                 Vector3 c = pit + new Vector3(Mathf.Cos(a) * 0.58f, 0.09f, Mathf.Sin(a) * 0.58f);
                 Chunk(b, c, new Vector3(0.3f, 0.22f, 0.22f), -(a * Mathf.Rad2Deg + 90f), 200 + k, StoneB, StoneA, 0.2f);
-            }
-            for (int k = 0; k < 4; k++)
-            {
-                Quaternion around = Quaternion.Euler(0f, 45f + 90f * k, 0f);
-                Vector3 c = pit + around * Vector3.forward * 0.17f + Vector3.up * 0.18f;
-                b.Box(Matrix4x4.TRS(c, around * Quaternion.Euler(35f, 0f, 0f), Vector3.one), new Vector3(0.09f, 0.09f, 0.6f), (k & 1) == 0 ? WoodB : WoodA);
             }
             Col(t, pit + new Vector3(0f, 0.15f, 0f), new Vector3(1.3f, 0.3f, 1.3f));
 
@@ -189,7 +185,7 @@ namespace SpellSimulator.EditorTools.Map
                 }
             Target("FireTarget_Woodpile_FireField", pile, 1.3f, 4.3f, new Vector3(0f, 0.25f, 0f), new Vector3(1.08f, 0.5f, 0.82f));
 
-            // Dos cajas movibles entre la fogata y los blancos (MovablesSetup ya les pone el perfil Madera).
+            // Dos cajas movibles entre el lienzo y los blancos (MovablesSetup ya les pone el perfil Madera).
             MovablesSetup.Prop(t, lit, "FireCrate_A_FireField", MovablesSetup.Kind.SmallBox, t.TransformPoint(new Vector3(-1.5f, 0f, 3.3f)), yaw + 14f, true);
             MovablesSetup.Prop(t, lit, "FireCrate_B_FireField", MovablesSetup.Kind.SmallBox, t.TransformPoint(new Vector3(0.6f, 0f, 3.4f)), yaw - 20f, true);
 

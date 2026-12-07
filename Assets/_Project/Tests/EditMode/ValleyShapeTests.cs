@@ -115,7 +115,7 @@ namespace SpellSimulator.Tests
             Assert.Less(ValleyShape.PathDistance(ValleyShape.TrainingOrigin.x, ValleyShape.TrainingOrigin.y), 13f);
             (string name, Vector2 center, float radius)[] zones =
             {
-                ("Archivo", new Vector2(0f, -46f), 9f), ("agua", new Vector2(-22f, -30f), 5f), ("fuego", new Vector2(-18f, -50f), 8f),
+                ("Archivo", new Vector2(0f, -46f), 9f), ("agua", new Vector2(-22f, -30f), 5f), ("fuego", new Vector2(-22.5f, -47.5f), 8f),
                 ("tierra", new Vector2(20f, -50f), 6f), ("viento", new Vector2(26f, -34f), 8f),
             };
             foreach (var (name, center, radius) in zones)

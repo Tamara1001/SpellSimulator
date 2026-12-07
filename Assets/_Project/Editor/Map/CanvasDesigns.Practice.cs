@@ -59,6 +59,8 @@ namespace SpellSimulator.EditorTools.Map
 
         /// <summary>Desnivel maximo (m) a 2,5 m del centro de una zona.</summary>
         private const float MaxHeightDelta = 0.28f;
+        /// <summary>Distancia minima (m) del centro de una zona al arroyo y a la cascada: deja libre el paso de la entrada (KI-196).</summary>
+        private const float StreamClearance = 11f;
 
         private static readonly Vector2[] FlatProbes =
         {
@@ -148,6 +150,9 @@ namespace SpellSimulator.EditorTools.Map
             }
             foreach (var k in KeepOut)
                 if (Vector2.Distance(p, k.center) < k.radius) return false;
+            // Ni la cascada ni el arroyo: con el pie de la cascada nuevo, la zona Lake3 caia en la entrada, con atriles y cartel en el
+            // medio del paso (KI-196).
+            if (ValleyShape.RiverDistance(p.x, p.y) < StreamClearance) return false;
             foreach (var t in taken)
                 if (Vector2.Distance(p, new Vector2(t.x, t.z)) < 9f) return false;
             if (trees != null)

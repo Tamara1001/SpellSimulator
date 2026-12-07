@@ -986,16 +986,16 @@ namespace SpellSimulator.EditorTools
                 if (trigger != null && trigger.isTrigger && portal.GetComponent<PortalVisuals>() != null) crossable++;
             }
             Check(crossable == 5, $"portales: {crossable}/5 con trigger para atravesar el disco y PortalVisuals");
-            // Portal del Archivo (paso 8b): adentro de la rotonda (r < 8,5) y su llegada mira al centro, sobre el piso.
+            // Portal del Archivo (paso 8b; KI-200: en el centro de la rotonda, donde estaba la mesa) con la llegada adentro, sobre el piso.
             var archivePortal = Portal.Find("archive");
             if (archivePortal != null)
             {
                 Vector3 ap = archivePortal.transform.position, arr = archivePortal.Arrival != null ? archivePortal.Arrival.position : ap;
                 var center = new Vector3(SpellSimulator.World.Map.ValleyShape.ArchiveCenter.x, ap.y, SpellSimulator.World.Map.ValleyShape.ArchiveCenter.y);
-                bool inside = Vector3.Distance(new Vector3(ap.x, ap.y, ap.z), center) < 8.5f;
-                bool arrivalIn = Vector3.Distance(new Vector3(arr.x, ap.y, arr.z), center) < Vector3.Distance(ap, center);
+                bool inside = Vector3.Distance(ap, center) < 1f;
+                bool arrivalIn = Vector3.Distance(new Vector3(arr.x, ap.y, arr.z), center) < 8.5f;
                 bool floor = Physics.Raycast(arr + Vector3.up * 0.5f, Vector3.down, 1.5f, ~0, QueryTriggerInteraction.Ignore);
-                Check(inside && arrivalIn && floor, $"portal del Archivo: adentro de la rotonda ({Vector3.Distance(ap, center):F1} m), llegada hacia el centro y sobre piso ({floor})");
+                Check(inside && arrivalIn && floor, $"portal del Archivo: en el centro ({Vector3.Distance(ap, center):F1} m), llegada adentro de la rotonda y sobre piso ({floor})");
             }
             CheckPortalDials();
             CheckBrushbuddy();
@@ -1994,7 +1994,8 @@ namespace SpellSimulator.EditorTools
                 Vector2 d = shop != null ? new Vector2(shop.transform.position.x, shop.transform.position.z) - archive : Vector2.zero;
                 if (shop == null || d.y > -8f || d.magnitude < 15f || d.magnitude > 21f) offSouth += n + " ";
             }
-            Check(offSouth.Length == 0 && GameObject.Find("BazaarGate") != null, $"bazar sur: puestos y taller al sur del Archivo (fuera: {offSouth}) y portico «Tiendas»");
+            // KI-199 (Tamara): el portico «TIENDAS» del camino sur se saco; tiene que NO estar.
+            Check(offSouth.Length == 0 && GameObject.Find("BazaarGate") == null, $"bazar sur: puestos y taller al sur del Archivo (fuera: {offSouth}) y sin portico «Tiendas» (KI-199)");
             Check(leftovers.Length == 0 && paperAtWorkshop && runeStocks == 3 && runesNearShop && stampStocks == 5,
                 $"zona de entrenamiento vieja quitada (sobras: {leftovers}), taller del bazar ({paperAtWorkshop}), tienda de runas ({runeStocks}/3, runas al lado {runesNearShop}) y sellos hasta XXL ({stampStocks}/5)");
 

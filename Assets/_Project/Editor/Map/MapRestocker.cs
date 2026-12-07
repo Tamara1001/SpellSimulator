@@ -160,7 +160,7 @@ namespace SpellSimulator.EditorTools.Map
             // ---- Puesto de sellos: estampas vacias S, M, L, XL y XXL ----
             StampStall(stampShop, p, root.transform);
             RuneStall(runeShop, p, root.transform, material);
-            BazaarGate(root.transform, p);
+            // El portico «TIENDAS» sobre el camino sur se saco (KI-199, Tamara): la flecha «Tiendas» del poste del Archivo alcanza.
 
             component.Configure(penTemplates, paper, p.leather, brushOut, canvasOut, null, brushReadout);
             EditorUtility.SetDirty(component);
@@ -364,25 +364,6 @@ namespace SpellSimulator.EditorTools.Map
                 float plaqueGround = GroundUnder(shop, floorStamps[k].plaquePos, new Vector3(0.6f, 0f, 0.02f)).high;
                 Plaque(shop, p, "StampPlaque" + (3 + k), floorStamps[k].plaquePos + Vector3.up * plaqueGround, floorStamps[k].label, 0.6f);
             }
-        }
-
-        // ---------------------------------------------------------------- portico del bazar
-
-        /// <summary>Portico de entrada al bazar sobre el tramo sur que sale del Archivo.</summary>
-        private static void BazaarGate(Transform root, Palette p)
-        {
-            var go = new GameObject("BazaarGate");
-            go.transform.SetParent(root, false);
-            go.transform.SetPositionAndRotation(MapBuilder.Ground(ArchiveCenter.x, ArchiveCenter.y - 11.4f), Quaternion.identity);
-            Transform gate = go.transform;
-
-            Part(gate, PrimitiveType.Cube, "PostL", p.darkWood, new Vector3(-1.6f, 1.5f, 0f), new Vector3(0.18f, 3.0f, 0.18f), solid: true);
-            Part(gate, PrimitiveType.Cube, "PostR", p.darkWood, new Vector3(1.6f, 1.5f, 0f), new Vector3(0.18f, 3.0f, 0.18f), solid: true);
-            Part(gate, PrimitiveType.Cube, "Beam", p.wood, new Vector3(0f, 3.05f, 0f), new Vector3(3.7f, 0.22f, 0.26f));
-            Part(gate, PrimitiveType.Cube, "Board", p.board, new Vector3(0f, 2.6f, -0.05f), new Vector3(1.6f, 0.45f, 0.06f));
-            var textColor = new Color(0.95f, 0.9f, 0.7f);
-            Text(gate, "Title", new Vector3(0f, 2.6f, -0.09f), "TIENDAS", 0.22f, textColor, Quaternion.Euler(0f, 180f, 0f), new Vector2(1.5f, 0.4f), sign: true);
-            Text(gate, "TitleBack", new Vector3(0f, 2.6f, 0.04f), "TIENDAS", 0.22f, textColor, null, new Vector2(1.5f, 0.4f), sign: true);
         }
 
         // ---------------------------------------------------------------- tienda de runas

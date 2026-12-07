@@ -93,32 +93,9 @@ namespace SpellSimulator.EditorTools.Map
                 so.ApplyModifiedProperties();
             }
 
-            // Soporte: poste hasta el borde de abajo del lienzo (parado) o una tabla baja (acostado).
-            var b = new LowPolyMesh();
+            // Soporte: caballete con marco (parado, KI-198) o una tabla baja (acostado), farolito y pata del boton.
             Vector3 local = root.InverseTransformPoint(center);
-            Vector3 side = Vector3.right * (CanvasSize * 0.5f + 0.12f);
-            if (flat)
-                b.Box(Matrix4x4.Translate(new Vector3(local.x, 0.01f, local.z)), new Vector3(CanvasSize + 0.14f, 0.02f, CanvasSize + 0.14f), DarkWood, Wood);
-            else
-            {
-                float bottom = Mathf.Max(0.1f, local.y - CanvasSize * 0.5f);
-                b.Box(Matrix4x4.Translate(new Vector3(local.x, bottom * 0.5f, local.z + 0.05f)), new Vector3(0.07f, bottom, 0.07f), Wood);
-                b.Box(Matrix4x4.Translate(new Vector3(local.x, 0.03f, local.z + 0.05f)), new Vector3(0.34f, 0.06f, 0.34f), DarkWood);
-                var col = new GameObject("Col_Post");
-                col.transform.SetParent(root, false);
-                col.transform.localPosition = new Vector3(local.x, bottom * 0.5f, local.z + 0.05f);
-                col.AddComponent<BoxCollider>().size = new Vector3(0.1f, bottom, 0.1f);
-            }
-            // Farolito de «hecho» al costado: linterna de Coco sobre un poste de hierro, como los faroles de la torre (KI-169: antes era
-            // un cubito de 10 cm con el material del mapa, beige y sin brillo, que no se notaba al prenderse).
-            Vector3 lampAt = new Vector3(local.x, 0f, local.z) + side * 1.15f + (flat ? Vector3.zero : Vector3.forward * 0.05f);
-            float lampH = flat ? 0.7f : Mathf.Max(0.7f, local.y + 0.1f);
-            b.Box(Matrix4x4.Translate(lampAt + Vector3.up * (lampH * 0.5f)), new Vector3(0.04f, lampH, 0.04f), Iron);
-            b.Box(Matrix4x4.Translate(lampAt + Vector3.up * 0.02f), new Vector3(0.16f, 0.04f, 0.16f), Iron);
-            WhaProps.CocoLanternInto(b, lampAt + Vector3.up * lampH, LanternHeight, GlassOff);
-            Vector3 btnLocal = flat ? new Vector3(local.x, 0.35f, local.z) - side : new Vector3(local.x, 0.65f, local.z - 0.02f) - side * 0.6f;
-            if (flat && pages.Count > 1)
-                b.Box(Matrix4x4.Translate(new Vector3(btnLocal.x, btnLocal.y * 0.5f - 0.03f, btnLocal.z)), new Vector3(0.05f, btnLocal.y - 0.06f, 0.05f), Wood);
+            var b = Support(root, local, Quaternion.Inverse(root.rotation) * rot, flat, pages.Count > 1, out Vector3 lampTop, out Vector3 btnLocal);
             var support = MapBuilder.Place(rootName + "_Support", root, MapBuilder.SaveMesh(b.Build("Tut_" + rootName)), material, root.position, root.rotation);
             support.isStatic = true;
             // Vidrio encendido (color HDR, como LampLit de la torre), con el origen en su centro: el pulso de TutorialLampGlow lo escala ahi.
@@ -126,7 +103,7 @@ namespace SpellSimulator.EditorTools.Map
             var glowMesh = new LowPolyMesh();
             WhaProps.CocoGlassInto(glowMesh, Vector3.down * glassY, LanternHeight, GlowColor);
             var glow = MapBuilder.Place("DoneGlow", root, MapBuilder.SaveMesh(glowMesh.Build("Tut_" + rootName + "_Glow")), material,
-                root.TransformPoint(lampAt + Vector3.up * (lampH + glassY)), root.rotation);
+                root.TransformPoint(lampTop + Vector3.up * glassY), root.rotation);
             glow.AddComponent<TutorialLampGlow>();
             glow.SetActive(false);
 
@@ -215,6 +192,97 @@ namespace SpellSimulator.EditorTools.Map
             }
             EditorUtility.SetDirty(guide);
             return true;
+        }
+
+        /// <summary>
+        /// Malla del soporte de un atril en el marco de <paramref name="root"/> (Y = 0 en el suelo bajo el papel): caballete (papel parado) o
+        /// tabla baja (acostado), el poste con la linterna de «hecho» y, acostado con varias paginas, la pata del boton. Devuelve la punta
+        /// del poste de la linterna y donde va el boton. Publico para las capturas de antes y despues (Logs/tanda/atriles).
+        /// </summary>
+        public static LowPolyMesh Support(Transform root, Vector3 local, Quaternion canvasRot, bool flat, bool pageButton, out Vector3 lampTop, out Vector3 buttonAt)
+        {
+            var b = new LowPolyMesh();
+            Vector3 side = Vector3.right * (CanvasSize * 0.5f + 0.12f);
+            Vector3 easelButton = Vector3.zero;
+            if (flat)
+                b.Box(Matrix4x4.Translate(new Vector3(local.x, 0.01f, local.z)), new Vector3(CanvasSize + 0.14f, 0.02f, CanvasSize + 0.14f), DarkWood, Wood);
+            else
+                easelButton = Easel(b, root, local, canvasRot, CanvasSize);
+            // Farolito de «hecho» al costado: linterna de Coco sobre un poste de hierro, como los faroles de la torre (KI-169: antes era
+            // un cubito de 10 cm con el material del mapa, beige y sin brillo, que no se notaba al prenderse). Parado va por fuera del
+            // parante derecho del caballete.
+            Vector3 lampAt = new Vector3(local.x, 0f, local.z) + side * (flat ? 1.15f : 1.5f) + (flat ? Vector3.zero : Vector3.forward * 0.05f);
+            float lampH = flat ? 0.7f : Mathf.Max(0.7f, local.y + 0.1f);
+            b.Box(Matrix4x4.Translate(lampAt + Vector3.up * (lampH * 0.5f)), new Vector3(0.04f, lampH, 0.04f), Iron);
+            b.Box(Matrix4x4.Translate(lampAt + Vector3.up * 0.02f), new Vector3(0.16f, 0.04f, 0.16f), Iron);
+            WhaProps.CocoLanternInto(b, lampAt + Vector3.up * lampH, LanternHeight, GlassOff);
+            lampTop = lampAt + Vector3.up * lampH;
+            buttonAt = flat ? new Vector3(local.x, 0.35f, local.z) - side : easelButton;
+            if (flat && pageButton)
+                b.Box(Matrix4x4.Translate(new Vector3(buttonAt.x, buttonAt.y * 0.5f - 0.03f, buttonAt.z)), new Vector3(0.05f, buttonAt.y - 0.06f, 0.05f), Wood);
+            return b;
+        }
+
+        /// <summary>Grosor (m) de los listones del caballete y del marco.</summary>
+        private const float EaselBar = 0.045f;
+        /// <summary>Altura (m) del travesaño bajo entre los parantes.</summary>
+        private const float EaselLowBar = 0.32f;
+        private static readonly Color EaselTrim = new Color(0.68f, 0.5f, 0.3f);
+
+        /// <summary>
+        /// Caballete de un papel PARADO (KI-198; antes era un palito de 7 cm con una base cuadrada): marco abierto alrededor del papel
+        /// (el hechizo sale por el medio sin pegarle a nada), repisa con labio abajo, del lado de quien dibuja, y dos parantes verticales a
+        /// los costados con un pie de adelante hacia atras y un travesaño bajo. Si el papel va inclinado (los que apuntan hacia abajo), el
+        /// marco gira sobre dos perillas a la altura del centro, como un atril de exhibicion. Solo los parantes tienen colision («Col_Post»,
+        /// angostos y por fuera del papel: no tapan el disparo ni el lugar donde se para quien dibuja). Todo en el marco de <paramref name="root"/>
+        /// (Y = 0 en el suelo bajo el papel). Devuelve donde va el boton de pagina: en el parante izquierdo, del lado de quien dibuja.
+        /// </summary>
+        internal static Vector3 Easel(LowPolyMesh b, Transform root, Vector3 local, Quaternion canvasRot, float size)
+        {
+            float half = size * 0.5f;
+            Vector3 right = canvasRot * Vector3.right, up = canvasRot * Vector3.up, fwd = canvasRot * Vector3.forward;
+            Vector3 hf = Flat(fwd).sqrMagnitude > 1e-4f ? Flat(fwd).normalized : Flat(-up).normalized;
+            Vector3 hr = Flat(right).normalized;
+
+            // Marco abierto, apenas detras del papel.
+            Vector3 back = local + fwd * 0.02f;
+            float edge = half + EaselBar * 0.5f + 0.005f;
+            Vector3 rail = new Vector3(size + 2f * EaselBar + 0.01f, EaselBar, 0.03f);
+            b.Box(Matrix4x4.TRS(back + up * edge, canvasRot, Vector3.one), rail, DarkWood, Wood);
+            b.Box(Matrix4x4.TRS(back - up * edge, canvasRot, Vector3.one), rail, DarkWood, Wood);
+            foreach (float s in new[] { -1f, 1f })
+                b.Box(Matrix4x4.TRS(back + right * (s * edge), canvasRot, Vector3.one), new Vector3(EaselBar, size + 0.01f, 0.03f), DarkWood, Wood);
+
+            // Repisa con labio, abajo y hacia quien dibuja (donde se apoyaria la tiza).
+            Vector3 ledge = local - up * (half + EaselBar + 0.012f) - fwd * 0.035f;
+            b.Box(Matrix4x4.TRS(ledge, canvasRot, Vector3.one), new Vector3(size + 0.14f, 0.022f, 0.1f), Wood, EaselTrim);
+            b.Box(Matrix4x4.TRS(ledge - fwd * 0.045f + up * 0.02f, canvasRot, Vector3.one), new Vector3(size + 0.14f, 0.03f, 0.014f), DarkWood);
+
+            // Parantes verticales a los costados, perillas a la altura del centro, pies y travesaño bajo.
+            float postOff = edge + EaselBar;
+            float postTop = local.y + half * Mathf.Max(0.5f, up.y) + 0.12f;
+            Vector3 button = local;
+            var footRot = Quaternion.LookRotation(hf);
+            Vector3[] posts = new Vector3[2];
+            for (int i = 0; i < 2; i++)
+            {
+                float s = i == 0 ? -1f : 1f;
+                Vector3 pin = back + hr * (s * postOff);
+                Vector3 baseAt = new Vector3(pin.x, 0f, pin.z);
+                posts[i] = baseAt;
+                b.Box(Matrix4x4.Translate(baseAt + Vector3.up * (postTop * 0.5f)), new Vector3(EaselBar + 0.005f, postTop, EaselBar + 0.005f), Wood);
+                b.Box(Matrix4x4.Translate(baseAt + Vector3.up * (postTop + 0.02f)), new Vector3(0.065f, 0.04f, 0.065f), DarkWood);
+                b.Box(Matrix4x4.TRS(baseAt + Vector3.up * 0.025f + hf * 0.11f, footRot, Vector3.one), new Vector3(0.065f, 0.05f, 0.64f), DarkWood, Wood);
+                b.Box(Matrix4x4.TRS(pin + hr * (s * (EaselBar * 0.5f + 0.02f)), canvasRot, Vector3.one), new Vector3(0.035f, 0.06f, 0.06f), DarkWood);
+                var col = new GameObject("Col_Post");
+                col.transform.SetParent(root, false);
+                col.transform.localPosition = baseAt + Vector3.up * (postTop * 0.5f);
+                col.AddComponent<BoxCollider>().size = new Vector3(0.07f, postTop, 0.07f);
+                if (i == 0) button = baseAt + Vector3.up * Mathf.Clamp(local.y - half - 0.18f, 0.6f, 0.95f) - hf * 0.06f;
+            }
+            Vector3 low0 = posts[0] + Vector3.up * EaselLowBar, low1 = posts[1] + Vector3.up * EaselLowBar;
+            b.Box(Matrix4x4.TRS((low0 + low1) * 0.5f, Quaternion.LookRotation(hf), Vector3.one), new Vector3(Vector3.Distance(low0, low1), 0.04f, 0.035f), DarkWood);
+            return button;
         }
 
         /// <summary>
