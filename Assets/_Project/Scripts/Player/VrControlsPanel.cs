@@ -58,7 +58,7 @@ namespace SpellSimulator.Player
             "     Abrir la mano = soltar; abrirla moviéndola = lanzar. Palma arriba y abrirla subiendo suave = flota\n" +
             "<b>Pintar</b>: estirá el índice y apoyalo en el lienzo (tinta común siempre)\n" +
             "<b>Usar</b> la herramienta y apretar botones: pellizco índice-pulgar con la mano derecha\n" +
-            "<b>Caminar</b>: mano izquierda, pellizco en el aire y arrastrá hacia donde querés ir\n" +
+            "<b>Caminar</b>: mano izquierda, pellizco en el aire y arrastrá hacia donde querés ir (más lejos: correr)\n" +
             "<b>Teletransporte</b>: señalá con el índice izquierdo (sale un arco al piso) y tocá\n" +
             "     el costado del dedo mayor con el pulgar\n" +
             "<b>Girar</b>: mano derecha, pellizco con el dedo mayor y golpe al costado (arriba salta, abajo agacha)\n" +

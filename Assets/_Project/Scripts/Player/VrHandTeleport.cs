@@ -10,12 +10,18 @@ namespace SpellSimulator.Player
     /// </summary>
     public class VrHandTeleport : MonoBehaviour
     {
-        public const float Speed = 7f, Gravity = 9.81f, TimeStep = 0.04f;
+        /// <summary>Velocidad de salida del arco (m/s): 9 llega a ~8 m en llano (antes 7: ~5 m).</summary>
+        public const float Speed = 9f, Gravity = 9.81f, TimeStep = 0.04f;
         public const int MaxPoints = 50;
         /// <summary>Normal minima (y) del piso de llegada.</summary>
         public const float MinUp = 0.7f;
         public const float Radius = 0.28f;
-        private const float Lift = 0.05f, Cooldown = 0.6f, LineWidth = 0.012f, CanvasClearance = 0.25f;
+        private const float Lift = 0.05f, Cooldown = 0.3f, LineWidth = 0.012f, CanvasClearance = 0.25f;
+        /// <summary>
+        /// El toque del pulgar mueve la mano y el arco: se usa el último destino válido de hasta este tiempo (s) antes del toque.
+        /// Antes, si en el cuadro del toque el arco temblaba a un lugar inválido, no pasaba nada.
+        /// </summary>
+        public const float TapGrace = 0.25f;
         private static readonly Color Valid = new Color(0.45f, 0.95f, 0.75f, 0.9f);
         private static readonly Color Invalid = new Color(0.95f, 0.45f, 0.4f, 0.6f);
 
@@ -32,6 +38,8 @@ namespace SpellSimulator.Player
         private readonly Collider[] overlap = new Collider[8];
         private bool wasTap;
         private float readyAt;
+        private Vector3 lastValid;
+        private float lastValidAt = -10f;
 
         /// <summary>Teletransportes hechos en la sesion (para el harness y el log).</summary>
         public static int Count { get; private set; }
@@ -67,6 +75,7 @@ namespace SpellSimulator.Player
                 Show(false);
                 HasTarget = false;
                 wasTap = false;
+                lastValidAt = -10f;
                 return;
             }
 
@@ -75,7 +84,8 @@ namespace SpellSimulator.Player
             Target = target;
             Draw(count, valid);
             bool tap = hand.Gesture.ThumbTap;
-            if (tap && !wasTap && valid && Time.unscaledTime >= readyAt) Go(target);
+            if (valid) { lastValid = target; lastValidAt = Time.unscaledTime; }
+            if (tap && !wasTap && Time.unscaledTime >= readyAt && Time.unscaledTime - lastValidAt <= TapGrace) Go(lastValid);
             wasTap = tap;
         }
 

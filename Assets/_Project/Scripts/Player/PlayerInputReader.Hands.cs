@@ -42,6 +42,8 @@ namespace SpellSimulator.Player
             // Caminar: joystick de aire de la mano libre; girar / saltar / agacharse: el de la mano principal (KI-174).
             bool mainRight = Hands.MainRight;
             MoveValue = Hands.Get(!mainRight).Stick;
+            // Arrastrar el pellizco de caminar más lejos = correr (como Shift en PC).
+            if (Hands.Get(!mainRight).Run) IsRunning = true;
             VrControlsToggle = Take(VrHandCommand.Help);
             VrRecalibrate = Take(VrHandCommand.Recalibrate);
             VrSlotDelta = 0;
@@ -58,14 +60,22 @@ namespace SpellSimulator.Player
         /// Stick derecho (real o virtual): golpes a los costados giran / pasan pagina; abajo agacha; arriba levanta o, de pie,
         /// cambia el tamaño de la goma (mandos) o salta (manos, que no tienen boton A).
         /// </summary>
+        /// <summary>
+        /// Golpe del joystick de aire (pellizco del mayor): menos recorrido que el stick real para girar / saltar / agacharse
+        /// (con <see cref="HandGestureMath.StickRange"/> = 7 cm: ~4,5 cm a un costado gira; volver a ~2 cm lo rearma).
+        /// </summary>
+        private const float VrHandFlickOn = 0.55f, VrHandFlickOff = 0.3f;
+
         private void ReadVrStick(UnityEngine.Vector2 stick, bool hands)
         {
+            float flickOn = hands ? VrHandFlickOn : VrFlickOn;
+            float flickOff = hands ? VrHandFlickOff : VrFlickOff;
             VrFlickX = 0;
             VrWidthDelta = 0;
             VrStickRight = stick;
             float mag = stick.magnitude;
-            if (!stickArmed) { if (mag < VrFlickOff) stickArmed = true; }
-            else if (mag > VrFlickOn)
+            if (!stickArmed) { if (mag < flickOff) stickArmed = true; }
+            else if (mag > flickOn)
             {
                 stickArmed = false;
                 if (UnityEngine.Mathf.Abs(stick.x) > UnityEngine.Mathf.Abs(stick.y)) VrFlickX = stick.x > 0f ? 1 : -1;

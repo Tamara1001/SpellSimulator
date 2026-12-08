@@ -30,17 +30,21 @@ namespace SpellSimulator.Player
     public static class HandGestureMath
     {
         /// <summary>Distancia pulgar-yema (m) a la que empieza y a la que se corta el pellizco.</summary>
-        public const float PinchOn = 0.018f, PinchOff = 0.035f;
+        public const float PinchOn = 0.02f, PinchOff = 0.035f;
         /// <summary>Cuanto se estira un dedo (yema-muñeca / nudillo-muñeca): doblado por debajo de On, deja de estarlo sobre Off.</summary>
         public const float CurlOn = 1.3f, CurlOff = 1.5f;
-        /// <summary>Joystick virtual: zona muerta y recorrido completo (m).</summary>
-        public const float StickDeadZone = 0.02f, StickRange = 0.09f;
+        /// <summary>Joystick virtual: zona muerta y recorrido completo (m). Antes 2 y 9 cm: había que estirar mucho el brazo para ir rápido.</summary>
+        public const float StickDeadZone = 0.015f, StickRange = 0.07f;
+        /// <summary>Caminar: arrastrar más que esto (m, en horizontal) desde donde empezó el pellizco = correr (como Shift).</summary>
+        public const float RunRange = 0.11f;
         /// <summary>Coseno entre la normal de la palma y la direccion a los ojos para «palma hacia la cara».</summary>
         public const float PalmFacing = 0.7f;
         /// <summary>Señalar: el indice cuenta como estirado sobre On y deja de estarlo bajo Off (misma medida que el puño).</summary>
-        public const float PointOn = 1.6f, PointOff = 1.45f;
+        public const float PointOn = 1.5f, PointOff = 1.35f;
+        /// <summary>Señalar: los otros tres dedos cuentan como doblados bajo On (y dejan de estarlo sobre Off). Más flojo que el puño.</summary>
+        public const float PointCurlOn = 1.42f, PointCurlOff = 1.58f;
         /// <summary>Distancia (m) yema del pulgar - falange media del mayor para el toque que confirma.</summary>
-        public const float TapOn = 0.03f, TapOff = 0.045f;
+        public const float TapOn = 0.035f, TapOff = 0.05f;
         /// <summary>«Soltar un ave»: palma hacia arriba (normal.y minima) y subida suave (m/s minima y velocidad maxima).</summary>
         public const float FloatPalmUp = 0.6f, FloatMinRise = 0.05f, FloatMaxSpeed = 0.9f;
 
@@ -68,7 +72,7 @@ namespace SpellSimulator.Player
             if (fist) return next;
 
             // Señalar: indice estirado y los otros tres doblados (el pulgar queda libre para el toque).
-            float curled = previous.Point ? CurlOff : CurlOn;
+            float curled = previous.Point ? PointCurlOff : PointCurlOn;
             if (Extension(s.Wrist, s.IndexKnuckle, s.IndexTip) > (previous.Point ? PointOff : PointOn)
                 && Extension(s.Wrist, s.MiddleKnuckle, s.MiddleTip) < curled
                 && Extension(s.Wrist, s.RingKnuckle, s.RingTip) < curled
@@ -136,5 +140,9 @@ namespace SpellSimulator.Player
             if (length <= StickDeadZone) return Vector2.zero;
             return raw / length * Mathf.Clamp01((length - StickDeadZone) / (StickRange - StickDeadZone));
         }
+
+        /// <summary>Caminar arrastrando el pellizco: true si la mano se alejó en horizontal más de <see cref="RunRange"/> del ancla (correr).</summary>
+        public static bool StickRun(Vector3 anchor, Vector3 hand) =>
+            new Vector2(hand.x - anchor.x, hand.z - anchor.z).sqrMagnitude > RunRange * RunRange;
     }
 }

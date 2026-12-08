@@ -26,5 +26,22 @@ namespace SpellSimulator.Player
             float height = Mathf.Sqrt(Mathf.Max(0f, upperLength * upperLength - along * along));
             return shoulder + forward * along + bend * height;
         }
+
+        /// <summary>
+        /// Orientación de la mano (adelante = de la muñeca a los nudillos, arriba = hacia donde mira la palma) que sostiene un mando
+        /// con la rotación <paramref name="controller"/> (pose «grip» de OpenXR, la que da el TrackedPoseDriver de los mandos).
+        /// En esa pose: +Z = eje del mango (del meñique al pulgar), -Y = hacia donde apunta el rayo (por eso el rayo usa 90° de
+        /// cabeceo, <c>vrRayPitchOffset</c>, ya probado en el Quest) y +X = a la derecha en LAS DOS manos. La palma mira hacia el
+        /// cuerpo: +X en la izquierda y -X en la derecha. Los nudillos van de la muñeca al centro del puño:
+        /// <paramref name="controllerToWrist"/> (local) invertido. Antes la palma iba a +Z en las dos manos (prueba de Tamara en c8d8a002: manos giradas 90°,
+        /// cada una hacia un lado).
+        /// </summary>
+        public static Quaternion ControllerPalm(Quaternion controller, bool isRight, Vector3 controllerToWrist)
+        {
+            Vector3 knuckles = controller * -controllerToWrist;
+            if (knuckles.sqrMagnitude < 1e-8f) knuckles = controller * Vector3.down;
+            Vector3 palm = controller * (isRight ? Vector3.left : Vector3.right);
+            return Quaternion.LookRotation(knuckles, palm);
+        }
     }
 }

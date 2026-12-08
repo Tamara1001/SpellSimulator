@@ -273,7 +273,7 @@ namespace SpellSimulator.Player
                 GameObject item = interactor.HotbarItem(i);
                 Texture icon = item != null ? ItemIcons.Get(item) : null;
                 iconMaterials[i].mainTexture = icon;
-                IHudInfo info = item != null && icon == null ? item.GetComponentInParent<IHudInfo>() : null;
+                IHudInfo info = item != null && icon == null ? item.GetComponentInParent<IHudInfo>(true) : null;
                 iconMaterials[i].color = info != null ? info.HudColor : Color.white;
                 // Lo que esta en la mano no se ve en la ranura (la ranura queda dorada: es de ahi).
                 icons[i].gameObject.SetActive(item != null && heldSlot != i);
