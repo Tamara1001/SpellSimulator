@@ -8,6 +8,9 @@ Al resolver uno, no lo borres: marcalo resuelto y explicá cómo.
 
 ## Abiertos
 
+### KI-207
+🟠 `abierto, para PC2` — **El Play smoke falla 3 chequeos en `c8d8a002` (PC1, 2026-12-07, dos corridas iguales).** (1) Ambiente vivo: `Pollen sin FloatVisual`. (2) KI-205: el puente colgante no se corta con 400 kg (`cortes 0`). (3) KI-203: la fogata no prende con calor ni levanta el farolito (`prendio False, sube False`). Sin investigar si falla el juego o el chequeo.
+
 ### KI-188
 🟠 `arreglado 2026-12-07 (PC2, ALTURA), falta probar en el visor` — **En VR hay saltitos bruscos al cambiar de terreno o subir escalones.** Causa: la vista seguía al cuerpo cuadro a cuadro, y al subir un escalón el cuerpo subía a velocidad fija (2,2 m/s) y al llegar seguía de largo unos centímetros (un saltito). Arreglo: la vista sigue la altura del cuerpo suavizada (`VrHeadHeight.SmoothBodyY`: alcanza en ~0,25 s, nunca queda a más de 35 cm, y un teletransporte de más de 1,2 m se copia sin suavizar); la subida del escalón frena al acercarse a la cima y no deja empuje arriba (`VrHeadHeight.StepClimbSpeed`). Solo VR. Tests EditMode `SmoothBodyY_SoftensSteps_ButNeverLagsFarOrOnTeleports` y `StepClimb_ArrivesWithoutOvershoot`.
 
