@@ -200,7 +200,7 @@ namespace SpellSimulator.Player
             HandleUsage();
             if (inputReader.IsReloading) Reload();
             HandleInkCycle();
-            if (inputReader.IsTogglingFocus) ToggleFocus();
+            if (!HandleHeldFocus() && inputReader.IsTogglingFocus) ToggleFocus(); // PC: con una hoja en la mano, Tab se mantiene
         }
 
         private void Changed() => InventoryChanged?.Invoke();
@@ -460,7 +460,10 @@ namespace SpellSimulator.Player
             if (SurfaceFocus.IsActive) { SurfaceFocus.Close(); return; }
             GameObject target = SecondaryItem;
             if (target != null && target.TryGetComponent(out IFocusable focusable) && focusable.Focused)
+            {
                 focusable.SetFocus(cameraTransform, false);
+                if (target == inventory.HandSecondary) PlaceHeldInHandVr(target, target.transform.parent); // vuelve a la mano (PC)
+            }
             else FocusMode.ExitCanvasView();
         }
 

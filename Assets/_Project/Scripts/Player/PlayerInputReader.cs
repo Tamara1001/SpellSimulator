@@ -43,6 +43,8 @@ namespace SpellSimulator.Player
         public bool IsFlipping { get; private set; }
         /// <summary>Fijar el lienzo en mano a la camara para dibujar comodo (alterna): V.</summary>
         public bool IsTogglingFocus { get; private set; }
+        /// <summary>Tab mantenida (PC): lo que se sostiene en la mano va a la posicion de dibujo mientras se mantiene.</summary>
+        public bool IsFocusHeld { get; private set; }
         /// <summary>Pasar pagina (cuaderno, grimorio, lector): -1 / +1 (Z / X, flechas, cruceta). Valido solo el frame en que se aprieta.</summary>
         public int PageDelta { get; private set; }
         /// <summary>Pagina anterior (Z, flecha izquierda, cruceta izquierda) en este frame.</summary>
@@ -444,6 +446,7 @@ namespace SpellSimulator.Player
             IsThrowing = throwAction.triggered;
             IsFlipping = flipAction.triggered;
             IsTogglingFocus = focusAction.triggered;
+            IsFocusHeld = focusAction.IsPressed();
             PageDelta = (pageNextAction.triggered ? 1 : 0) - (pagePrevAction.triggered ? 1 : 0);
             Scroll = scrollAction.ReadValue<float>();
             ReadVr();
@@ -595,7 +598,7 @@ namespace SpellSimulator.Player
             IsJumping = IsInteracting = IsInteractHeld = IsSecondaryUsingTool = IsReloading = IsCyclingInk = IsResettingWorld = false;
             IsRunning = IsTogglingProne = IsZooming = IsRemoteGrabbing = IsRotateHeld = IsTogglingDebug = false;
             IsTogglingBookFocus = book && bookFocusAction.triggered;
-            IsPinning = IsCrouching = IsThrowing = IsFlipping = IsTogglingFocus = false;
+            IsPinning = IsCrouching = IsThrowing = IsFlipping = IsTogglingFocus = IsFocusHeld = false;
             WidthPreset = -1;
             HotbarKey = -1;
             Scroll = 0f;

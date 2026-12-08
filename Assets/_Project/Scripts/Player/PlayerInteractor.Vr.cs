@@ -190,7 +190,20 @@ namespace SpellSimulator.Player
             if (PlatformDetector.HandsActive && vrHands != null) return vrHands.AimRay(right);
             Transform hand = VrController(right);
             if (hand == null) return new Ray(cameraTransform.position, cameraTransform.forward);
-            return new Ray(hand.position, Quaternion.AngleAxis(vrRayPitchOffset, hand.right) * hand.forward);
+            // Con la pluma en la mano el rayo sale por la pluma (va inclinada como una lapicera; KI-163): punta y rayo coinciden.
+            GameObject held = right == vrMainRight ? inventory.HeldMain : null;
+            if (held != null && held.TryGetComponent(out World.PhysicalTool pen) && pen.TryGetPenTip(out _, out Vector3 penDir))
+                return new Ray(hand.position, penDir);
+            Vector3 far = Quaternion.AngleAxis(vrRayPitchOffset, hand.right) * hand.forward;
+            // Agarre de cerca: con algo agarrable al lado del mando libre, el rayo apunta ahi (ver VrNearGrab).
+            Collider near = right ? vrNearR : vrNearL;
+            if (near != null && near.enabled && near.gameObject.activeInHierarchy)
+                return VrNearGrab.AimAt(hand.position, VrNearGrab.NearestPoint(near, hand.position), far);
+            // Ayuda de punteria: si el rayo roza algo chico apoyado y pega en la mesa, apunta a ese objeto (ver VrAimAssist).
+            Collider assist = right ? vrAssistR : vrAssistL;
+            if (assist != null && assist.enabled && assist.gameObject.activeInHierarchy)
+                return VrAimAssist.AimAt(hand.position, assist, far);
+            return new Ray(hand.position, far);
         }
 
         /// <summary>[VR] Cambia la mano principal desde el menu (la herramienta equipada pasa a esa mano).</summary>
@@ -213,8 +226,48 @@ namespace SpellSimulator.Player
         {
             if (vrLeftController != null) vrMotionL.Record(vrLeftController.position, vrLeftController.rotation, Time.unscaledTime);
             if (vrRightController != null) vrMotionR.Record(vrRightController.position, vrRightController.rotation, Time.unscaledTime);
+            vrNearL = FindVrNear(false, vrNearL);
+            vrNearR = FindVrNear(true, vrNearR);
+            vrAssistL = FindVrAssist(false, vrAssistL);
+            vrAssistR = FindVrAssist(true, vrAssistR);
             if (inputReader.VrGripDownLeft || inputReader.VrTriggerDownLeft) rayRight = false;
             if (inputReader.VrGripDownRight || inputReader.VrTriggerDownRight) rayRight = true;
+        }
+
+        // [VR mandos] Lo agarrable al lado de cada mando (null si no hay): el rayo de esa mano apunta ahi (VrNearGrab).
+        private Collider vrNearL, vrNearR;
+        private readonly Collider[] vrNearHits = new Collider[24];
+
+        // [VR mandos] Lo agarrable a donde apunta la ayuda de punteria de cada mano (null si no hace falta; VrAimAssist).
+        private Collider vrAssistL, vrAssistR;
+        private readonly RaycastHit[] vrAssistRayHits = new RaycastHit[24];
+
+        /// <summary>
+        /// [VR mandos] Ayuda de punteria de ese mando: solo con la mano libre, sin nada al lado (eso es el agarre de cerca) y con el rayo
+        /// de lejos. Con el grip apretado no cambia de objeto (lo que se esta agarrando no salta a otro).
+        /// </summary>
+        private Collider FindVrAssist(bool right, Collider current)
+        {
+            Transform hand = VrController(right);
+            if (hand == null || PlatformDetector.HandsActive || IsHandOccupied(right) || (right ? vrNearR : vrNearL) != null
+                || (IsDragging && secondaryRight == right) || VrBeltCanGrab(right)) return null;
+            if (inputReader.VrGripHeld(right) && current != null && current.enabled && current.gameObject.activeInHierarchy) return current;
+            var ray = new Ray(hand.position, Quaternion.AngleAxis(vrRayPitchOffset, hand.right) * hand.forward);
+            return VrAimAssist.Find(gameObject.scene.GetPhysicsScene(), ray, Reach, transform, current, vrAssistRayHits, vrNearHits);
+        }
+
+        /// <summary>
+        /// [VR mandos] Lo agarrable a menos de <see cref="VrNearGrab.Radius"/> de ese mando, si la mano esta libre. Con el grip
+        /// apretado se queda con el que tenia (hasta <see cref="VrNearGrab.KeepRadius"/>). Con manos rastreadas lo hace VrHandInput.
+        /// </summary>
+        private Collider FindVrNear(bool right, Collider current)
+        {
+            Transform hand = VrController(right);
+            // Con la mano en la cintura manda el cinturon (su ranura resalta y toma el Agarre): sin agarre cercano que compita.
+            if (hand == null || PlatformDetector.HandsActive || IsHandOccupied(right) || (IsDragging && secondaryRight == right) || VrBeltCanGrab(right)) return null;
+            Vector3 palm = hand.position;
+            if (inputReader.VrGripHeld(right) && VrNearGrab.StillNear(current, palm, VrNearGrab.KeepRadius)) return current;
+            return VrNearGrab.Find(gameObject.scene.GetPhysicsScene(), palm, VrNearGrab.Radius, transform, vrNearHits);
         }
 
         private Vector3 VrHandVelocity(bool right) => (right ? vrMotionR : vrMotionL).Velocity();
@@ -371,6 +424,7 @@ namespace SpellSimulator.Player
         {
             Transform hold = MainHold;
             if (item == null || hold == null || item.transform.parent == hold) return;
+            if (item.TryGetComponent(out World.PhysicalTool tool)) { tool.PlaceInHand(hold); return; } // pose de escritura (KI-163)
             item.transform.SetParent(hold, false);
             item.transform.localPosition = Vector3.zero;
         }

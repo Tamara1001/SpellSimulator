@@ -41,7 +41,7 @@ namespace SpellSimulator.Tests
             string notebook = HudText.SecondaryHints(true, true, true, true);
             StringAssert.Contains("Z/X: página", notebook);
             StringAssert.Contains("F: dar vuelta", notebook);
-            StringAssert.Contains("Tab: a pantalla", notebook);
+            StringAssert.Contains("Tab (mantener): dibujar", notebook);
             Assert.AreSame(notebook, HudText.SecondaryHints(true, true, true, true));
         }
 

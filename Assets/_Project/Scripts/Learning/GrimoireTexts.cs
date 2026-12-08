@@ -74,7 +74,7 @@ namespace SpellSimulator.Learning
                 "\nPapeles, cuadernos, pizarras y caballetes son superficies para dibujar. Cajas, pesas y piedras se mueven y se arrojan.",
                 "Cómo se usan",
                 "Con <b>E</b> tomás una herramienta y queda en tu barra (<b>1-2-3</b>): <b>clic izquierdo</b> la usa y <b>clic derecho</b> deshace.\n\n" +
-                "Con <b>E</b> sobre una hoja, una caja o este libro, lo arrastrás con la otra mano: la <b>rueda</b> lo acerca, <b>F</b> da vuelta la hoja y <b>Tab</b> la fija a la pantalla para dibujar cómodo."),
+                "Con <b>E</b> sobre una hoja, una caja o este libro, lo tomás con la otra mano (hojas y libretas, en la mano; lo grande, arrastrado): <b>F</b> da vuelta la hoja y, mientras mantenés <b>Tab</b>, la hoja viene delante de tu cara para dibujar cómodo (al soltar Tab vuelve a la mano)."),
             new GrimoireSpread(
                 "El dibujo",
                 "Dibujá el sigilo grande y centrado. Agregá los signos alrededor, sin tocarlo. Cerrá el anillo de un solo trazo: ahí se lanza.\n\n" +
@@ -125,7 +125,7 @@ namespace SpellSimulator.Learning
                 Row("Esc", "menú / grimorio a pantalla") +
                 Row("F3", "depuración") +
                 Row("Rueda / clic", "sobre un anillo de portal: lo gira") +
-                Row("Tab", "vista completa (lienzo, pared, mapa)") +
+                Row("Tab", "vista completa (pared, mapa); mantenida: dibujar en lo sostenido") +
                 Row("Retroceso", "reiniciar el mundo"),
                 "Mano principal",
                 Intro("La barra 1-2-3: el objeto equipado.") +
@@ -143,7 +143,7 @@ namespace SpellSimulator.Learning
                 Row("Clic der.", "gira con el mouse", 44) +
                 Row("Shift + rueda", "inclina", 44) +
                 Row("F", "da vuelta la hoja (sale de la vista completa)", 44) +
-                Row("Tab", "vista completa del lienzo", 44) +
+                Row("Tab mantenida", "la hoja viene a dibujar (al soltar vuelve)", 44) +
                 Row("E (toque)", "lo suelta", 44) +
                 Row("E mantenida / rueda", "lo deja flotando", 44) +
                 Row("Q", "arroja", 44),

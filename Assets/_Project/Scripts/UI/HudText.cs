@@ -87,7 +87,7 @@ namespace SpellSimulator.UI
             parts.Add("Rueda: distancia");
             parts.Add("Clic der.+mouse: girar");
             if (flippable) parts.Add("F: dar vuelta");
-            if (focusable) parts.Add("Tab: a pantalla");
+            if (focusable) parts.Add("Tab (mantener): dibujar");
             parts.Add("E: soltar (mantener: flotar)");
             parts.Add("Q: arrojar");
             string text = string.Join(" | ", parts);

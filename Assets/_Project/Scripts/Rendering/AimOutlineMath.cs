@@ -1,0 +1,40 @@
+using UnityEngine;
+
+namespace SpellSimulator.Rendering
+{
+    /// <summary>
+    /// Reglas del contorno de «lo que estas apuntando se puede agarrar o usar» (<see cref="AimOutline"/>). Mismo lenguaje que el
+    /// resplandor de la torre-tutorial (estilo A de INFORMACION: un casco de tinta), pero en CREMA con un latido sutil: el dorado es
+    /// «esto es lo que sigue en el tutorial» (InteractHint) y el crema es «esto estoy apuntando» (acordado con INFORMACION).
+    /// Logica pura, con test EditMode.
+    /// </summary>
+    public static class AimOutlineMath
+    {
+        /// <summary>Periodo del latido (s), sutil (el del tutorial, dorado, es de 1,6 s).</summary>
+        public const float PulsePeriod = 1.2f;
+        /// <summary>Ancho en metros por metro de tamaño del objeto, con tope abajo y arriba (un frasco y un caballete se ven parecido).</summary>
+        public const float WidthPerMeter = 0.045f, MinWidth = 0.005f, MaxWidth = 0.02f;
+        /// <summary>El latido mueve el ancho entre estos factores.</summary>
+        public const float PulseMin = 0.95f, PulseMax = 1.1f;
+        /// <summary>Crema / blanco calido (apenas mas claro al latir). No dorado: el dorado es del tutorial.</summary>
+        public static readonly Color CreamLow = new Color(1f, 0.97f, 0.88f, 1f), CreamHigh = new Color(1f, 0.99f, 0.94f, 1f);
+
+        /// <summary>Latido entre 0 y 1.</summary>
+        public static float Pulse(float time) => 0.5f + 0.5f * Mathf.Sin(time * (2f * Mathf.PI / PulsePeriod));
+
+        /// <summary>Ancho base segun el lado mayor del objeto (m).</summary>
+        public static float BaseWidth(float size) => Mathf.Clamp(size * WidthPerMeter, MinWidth, MaxWidth);
+
+        /// <summary>Ancho con el latido aplicado.</summary>
+        public static float Width(float baseWidth, float pulse) => baseWidth * Mathf.Lerp(PulseMin, PulseMax, Mathf.Clamp01(pulse));
+
+        /// <summary>Color con el latido aplicado.</summary>
+        public static Color Tint(float pulse) => Color.Lerp(CreamLow, CreamHigh, Mathf.Clamp01(pulse));
+
+        /// <summary>
+        /// Se marca lo apuntado solo si hay algo, no se esta en vista completa ni leyendo, y no es lo que ya se lleva (en la mano o
+        /// arrastrado).
+        /// </summary>
+        public static bool Shows(bool hasTarget, bool viewOrReading, bool alreadyHeld) => hasTarget && !viewOrReading && !alreadyHeld;
+    }
+}

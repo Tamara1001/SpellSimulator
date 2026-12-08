@@ -1,0 +1,45 @@
+using UnityEngine;
+
+namespace SpellSimulator.Player
+{
+    public partial class PlayerInteractor
+    {
+        private Rendering.AimOutline aimOutline;
+        private bool aimOutlineTried;
+
+        /// <summary>Lo que el contorno de punteria marca ahora (null si nada). Lo usa el harness.</summary>
+        public GameObject AimOutlined => aimOutline != null ? aimOutline.Target : null;
+
+        /// <summary>
+        /// Contorno dorado que late sobre lo apuntado que se agarra o se usa (PC: la reticula; VR: el rayo, que con el agarre de
+        /// cerca y la ayuda de punteria ya apunta al objeto). Corre despues de Update, cuando lo apuntado ya esta decidido.
+        /// </summary>
+        private void LateUpdate()
+        {
+            if (aimOutline == null)
+            {
+                if (aimOutlineTried) return;
+                aimOutlineTried = true; // una sola vez: si no hay shader, sin contorno
+                aimOutline = Rendering.AimOutline.Create();
+                if (aimOutline == null) return;
+            }
+            aimOutline.Show(AimOutlineTarget());
+        }
+
+        /// <summary>Lo que hay que marcar: lo interactuable apuntado, salvo en vista completa, leyendo o si ya se lleva.</summary>
+        private GameObject AimOutlineTarget()
+        {
+            GameObject target = currentHovered is MonoBehaviour mb && mb != null ? mb.gameObject : null;
+            // VR: con la mano del rayo en la cintura el Agarre es del cinturon (su ranura resalta): el rayo no marca nada (vr-cinturon).
+            bool beltHand = PlatformDetector.IsVR && VrRayController != null && VrBeltCanGrab(rayRight);
+            bool busy = FocusMode.Active || SurfaceFocus.IsActive || UI.BookReaderUI.IsOpen || beltHand;
+            bool held = target != null && (IsInMyHands(target.transform) || target == DraggedObject());
+            return Rendering.AimOutlineMath.Shows(target != null, busy, held) ? target : null;
+        }
+
+        private void OnDisable()
+        {
+            if (aimOutline != null) aimOutline.Show(null);
+        }
+    }
+}
