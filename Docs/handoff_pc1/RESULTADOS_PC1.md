@@ -6,6 +6,19 @@ tags: [handoff, coordinacion]
 Lo escribe la PC1 (RTX 3080) después de cada corrida; la PC2 lo lee al hacer `git fetch`. Formato y reglas en
 [ORQUESTADOR_PC1.md](ORQUESTADOR_PC1.md). La más nueva arriba.
 
+## 2026-12-08 17:10 — main 9858da21 + escena regenerada (tanda 8a)
+
+- **Build del mapa:** `MapBuilder.Build()` + Apply Lighting OK, compila limpio, sin errores de `StylizedLit.shader` en la consola.
+  `_CloudBand` sin cambios (0,38; 0,74; 0,30; 0,56). `LabOverlay` ya no está; el atril nuevo quedó como `Struct_EarthWorkshop/TutStation_earth_sink`
+  (con guion bajo, no `TutStation_earth.sink` como dice PC1_PENDIENTE §48).
+- **EditMode:** 1363 pasan, 1 falla: `LearnedSealPlanTests.EveryOfferedChallenge_KeepsItsPlan` «rune.paper: reto nuevo, sumarlo a la tabla»
+  (`AmbientFloatMathTests` ya pasa).
+- **Smoke:** 6 FAIL. Laboratorio v7, v2 21/21 y B8 en verde, «suelo blando 2» en verde, sin «laboratorio v6» ni «perilla con la muñeca».
+  Siguen los 5 de abajo (torre 2 piso 2, bolos ×2, molino «bajado False», vidrio «vida 100→86») y uno **nuevo**:
+  - `KI-204: jardín de viento`: «catchers 29, brisa 10,2 rad / veleta 166°, ráfaga valida True 52,5 rad en 2 s, muñeco 4° → 2°, carillón True»
+    (el muñeco casi no se hamaca con la piedra).
+- No corridos todavía de la 8a: `earth.sink` en HarnessTutorials, capturas `romper_suelo_*`, multiplayer3 (dos equipos).
+
 ## 2026-12-08 16:30 — main 1a50156c (tandas 5–7; escena de b294a309)
 
 - **Build:** mapa regenerado en `b294a309` (otra sesión de la PC1, con `Sky.mat`). APK de Quest de `b294a309` hecho y **sin publicar**
