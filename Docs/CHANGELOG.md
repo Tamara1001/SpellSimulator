@@ -5,6 +5,10 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-08 — Arbustos fijos al regenerar (arbustos-fijos)
+
+- Al regenerar el mapa en la PC2 (ad2acd32), los grupos de arbustos 8 a 13 cambiaron de lugar: `FoliagePrototype.BushGroups` sacaba todo de una sola secuencia aleatoria y un pie distinto en `BushGroup_5` corría a los demás. Ahora cada grupo usa su propia secuencia (`GroupRng`) y cada pie consume siempre lo mismo. Al aplicarlo, los grupos se mueven una vez y después quedan fijos. Necesita Build. Test en `RevisionPc1Tests`.
+
 ## 2026-12-08 — Brillos sin tonemapping con núcleo caliente (vidrio-terraza)
 
 - Quest y WebGL en Media: las rejas de luz de la barrera del tutorial, sobre las almenas de la terraza, se veían como «marcos violeta». Ya se comprimían con `LdrGlow`, pero sin bloom quedaban lavanda saturado y plano. Ahora `StylizedLit` además aclara cada brillo hacia blanco según su pico (`LdrGlowMath.CoreWhite = 0,45`), sin quemarlo ni cambiar el tono. En PC con post-proceso no cambia. No era `TerraceGlass`: su brillo de 1,35 es el grabado dorado, que ya se dibuja con `StylizedLit`.

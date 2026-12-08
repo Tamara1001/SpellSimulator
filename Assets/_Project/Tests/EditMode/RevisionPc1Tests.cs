@@ -42,6 +42,13 @@ namespace SpellSimulator.Tests
         }
 
         [Test]
+        public void GruposDeArbustos_CadaIntentoConSuSecuencia()
+        {
+            Assert.AreEqual(FoliagePrototype.GroupRng(12).Next(), FoliagePrototype.GroupRng(12).Next(), "el mismo intento da lo mismo");
+            Assert.AreNotEqual(FoliagePrototype.GroupRng(12).Next(), FoliagePrototype.GroupRng(13).Next(), "otro intento, otro grupo");
+        }
+
+        [Test]
         public void Flores_SeBorranDeLejos_PeroNoCerca()
         {
             Assert.That(FoliagePrototype.FlowerFadeStart, Is.GreaterThanOrEqualTo(20f));
