@@ -5,6 +5,10 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-08 — HUD (PC2): los carteles emergentes de VR con el estilo de la interfaz
+
+- **VR: los carteles emergentes con el estilo de la interfaz.** El cartelito de los botones («Sin herramienta», «[X] Deshacer»), la pista junto a lo apuntado y los carteles de las manos ahora son pergamino con tinta y Nunito, como los avisos del HUD; «no se pudo» va en el pergamino de aviso (hud-ui5, `VrPanelStyle`; sprites copiados a `Resources/UI/`). Tests `VrPanelStyleTests`.
+
 ## 2026-12-08 — Manos (PC2): la manga de las manitos VR deja de ser un cilindro azul
 
 - La manga de las manitos VR deja de ser un cilindro azul: se abre hacia el codo, con boca y del color de la túnica (manos9b, `VrFloatingHands`; sigue al ropero). Tests `VrSleeveTests`. Docs: KNOWN_ISSUES (KI-186).

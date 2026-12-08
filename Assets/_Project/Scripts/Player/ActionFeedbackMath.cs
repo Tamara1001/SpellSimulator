@@ -24,7 +24,8 @@ namespace SpellSimulator.Player
         public const float DoneAmplitude = 0.35f, DoneSeconds = 0.05f;
         public const float DeniedAmplitude = 0.25f, DeniedSeconds = 0.035f, DeniedGap = 0.09f;
 
-        private const string GrayColor = "#9A9A9A";
+        // «No se pudo»: tinta de aviso del HUD (.notice--warn .notice-text), sobre el pergamino de aviso.
+        private const string GrayColor = "#6E2814";
 
         /// <summary>Nombre corto que se muestra si quien avisa no pasa otro.</summary>
         public static string DefaultLabel(PlayerAction action)
@@ -102,7 +103,7 @@ namespace SpellSimulator.Player
         }
 
         /// <summary>
-        /// Texto TMP del cartelito: «[ícono] Deshacer» si se hizo; si no se pudo, todo en gris, con el ícono tachado y el motivo
+        /// Texto TMP del cartelito: «[ícono] Deshacer» si se hizo; si no se pudo, todo en tinta de aviso, con el ícono tachado y el motivo
         /// («Nada que deshacer»). Sin ícono con las manos rastreadas (no hay botón) o si la acción no tiene uno.
         /// </summary>
         public static string Format(PlayerAction action, bool done, string text, bool showIcon)

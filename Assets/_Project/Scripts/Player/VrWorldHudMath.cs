@@ -97,7 +97,7 @@ namespace SpellSimulator.Player
         {
             string key = kindName + "#" + percent + (low ? "!" : "");
             if (textCache.TryGetValue(key, out string cached)) return cached;
-            string color = low ? "#FF8A7A" : "#C9B4F2";
+            string color = low ? "#D64A34" : "#5C3A7C"; // --danger y --violet de SpellUI.uss (sobre pergamino)
             string text = "<color=" + color + ">" + kindName + "</color> " + percent + " %";
             textCache[key] = text;
             return text;

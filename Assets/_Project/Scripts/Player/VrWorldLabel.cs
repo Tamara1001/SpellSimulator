@@ -4,20 +4,18 @@ using UnityEngine;
 namespace SpellSimulator.Player
 {
     /// <summary>
-    /// [VR] Cartel 3D chico: texto TMP (con los íconos de botones de Resources/UI/InfoIcons) sobre una placa oscura que se ajusta al
-    /// texto, mirando a los ojos. Lo usan la pista junto a lo apuntado y el cartel de cada mano (<see cref="VrWorldHud"/>). Cambiar el
+    /// [VR] Cartel 3D chico: texto TMP en Nunito (con los íconos de botones de Resources/UI/InfoIcons) sobre un pergamino con el
+    /// estilo de la interfaz (<see cref="VrPanelStyle"/>) que se ajusta al texto, mirando a los ojos. Lo usan la pista junto a lo apuntado y el cartel de cada mano (<see cref="VrWorldHud"/>). Cambiar el
     /// texto solo rearma la malla si el texto es otro; mover y cambiar la opacidad no aloca.
     /// </summary>
     public sealed class VrWorldLabel
     {
-        private const float PadX = 0.012f, PadY = 0.008f, PlateAlpha = 0.85f;
-        private static readonly Color PlateColor = new Color(0.10f, 0.07f, 0.12f, PlateAlpha);
-        private static readonly Color TextColor = new Color(0.97f, 0.92f, 0.80f, 1f);
+        // Margen del texto dentro del pergamino (el borde dorado ocupa VrPanelStyle.BorderMeters).
+        private const float PadX = 0.012f, PadY = 0.009f;
 
         public readonly Transform Root;
         private readonly TextMeshPro label;
-        private readonly Transform plate;
-        private readonly Material plateMaterial;
+        private readonly SpriteRenderer plate;
         private string shown;
         private float alpha = -1f;
 
@@ -32,31 +30,16 @@ namespace SpellSimulator.Player
             textGo.transform.SetParent(Root, false);
             label = textGo.AddComponent<TextMeshPro>();
             label.fontSize = fontSize;
-            label.color = TextColor;
             label.alignment = alignment;
             label.textWrappingMode = TextWrappingModes.NoWrap;
             label.richText = true;
-            label.sortingOrder = 1;
+            VrPanelStyle.StyleText(label);
             var icons = Resources.Load<TMP_SpriteAsset>("UI/InfoIcons");
             if (icons != null) label.spriteAsset = icons;
             label.rectTransform.pivot = pivot;
             label.rectTransform.sizeDelta = new Vector2(0.5f, 0.05f);
 
-            Shader shader = Shader.Find("Sprites/Default");
-            if (shader != null)
-            {
-                var quad = GameObject.CreatePrimitive(PrimitiveType.Quad);
-                quad.name = "Plate";
-                Object.Destroy(quad.GetComponent<Collider>());
-                quad.transform.SetParent(Root, false);
-                plateMaterial = new Material(shader) { color = PlateColor };
-                var rend = quad.GetComponent<MeshRenderer>();
-                rend.sharedMaterial = plateMaterial;
-                rend.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-                rend.receiveShadows = false;
-                rend.sortingOrder = 0;
-                plate = quad.transform;
-            }
+            plate = VrPanelStyle.CreatePlate(Root, "Plate");
             root.SetActive(false);
         }
 
@@ -70,11 +53,10 @@ namespace SpellSimulator.Player
             shown = text;
             label.SetText(text);
             label.ForceMeshUpdate();
-            if (plate == null) return;
             Bounds b = label.textBounds;
             Vector3 c = label.rectTransform.localPosition + b.center;
-            plate.localPosition = new Vector3(c.x, c.y, 0.003f); // detrás del texto (el texto mira hacia adelante)
-            plate.localScale = new Vector3(Mathf.Max(b.size.x, 0.02f) + PadX * 2f, Mathf.Max(b.size.y, 0.012f) + PadY * 2f, 1f);
+            plate.transform.localPosition = new Vector3(c.x, c.y, 0.003f); // detrás del texto (el texto mira hacia adelante)
+            VrPanelStyle.SetSize(plate, new Vector2(Mathf.Max(b.size.x, 0.02f) + PadX * 2f, Mathf.Max(b.size.y, 0.012f) + PadY * 2f));
         }
 
         public void SetVisible(bool on)
@@ -87,7 +69,7 @@ namespace SpellSimulator.Player
             if (Mathf.Abs(a - alpha) < 0.01f) return;
             alpha = a;
             label.alpha = a;
-            if (plateMaterial != null) { Color c = PlateColor; c.a = PlateAlpha * a; plateMaterial.color = c; }
+            VrPanelStyle.SetAlpha(plate, a);
         }
 
         /// <summary>Pone el cartel en <paramref name="position"/>, mirando a <paramref name="eye"/>, a la escala dada.</summary>
@@ -101,7 +83,6 @@ namespace SpellSimulator.Player
 
         public void Destroy()
         {
-            if (plateMaterial != null) Object.Destroy(plateMaterial);
             if (Root != null) Object.Destroy(Root.gameObject);
         }
     }
