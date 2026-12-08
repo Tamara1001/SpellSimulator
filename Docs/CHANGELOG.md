@@ -5,6 +5,11 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-08 — Chequeos de la PC1 sobre las tandas 5 a 7
+
+- EditMode (1353/1355), smoke (5 FAIL de física), los scripts de capturas de `PC1_PENDIENTE.md` §3 y 4 ejercicios de `HarnessTutorials`.
+  Resultados y lista para la PC2 en `Docs/handoff_pc1/RESULTADOS_PC1.md`; capturas en `Docs/Capturas/`. Sin cambios de código.
+
 ## 2026-12-08 — Mapa regenerado en la PC1 con las tandas 5, 6 y 7
 
 - `MapBuilder.Build()` + iluminación. Se agregó la llamada a `MapWindGarden.Build` que faltaba en `MapBuilder` (el jardín de viento no se armaba). Fallos que quedan: KI-216. No se hicieron los chequeos con capturas de `handoff_pc2/PC1_PENDIENTE.md` §3 y §4.
