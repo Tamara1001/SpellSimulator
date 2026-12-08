@@ -13,7 +13,7 @@ internal class CommandScript : IRunCommand
     public void Execute(ExecutionResult result)
     {
         if (EditorApplication.isPlaying) { result.LogError("correr fuera de Play"); return; }
-        string dir = "C:/Tamara/Unity/SpellSimulator/Logs/ambiente7/";
+        string dir = "Logs/ambiente7/";
         System.IO.Directory.CreateDirectory(dir);
         string stage = System.IO.File.Exists(dir + "antes_caja_grande.png") ? "despues_" : "antes_";
         var log = new System.Text.StringBuilder(stage);

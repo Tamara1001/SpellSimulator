@@ -66,10 +66,17 @@ namespace SpellSimulator.EditorTools
                 targetGroup = BuildTargetGroup.WebGL,
                 options = development ? BuildOptions.Development : BuildOptions.None
             };
-            UnityEditor.WebGL.UserBuildSettings.codeOptimization = development ? UnityEditor.WebGL.WasmCodeOptimization.BuildTimes : UnityEditor.WebGL.WasmCodeOptimization.RuntimeSpeed;
+            // Release: el codigo mas rapido que da Unity (IL2CPP Master + LTO del wasm; el build tarda mas). El diagnostico compila rapido
+            // pero corre bastante mas lento: no sirve para medir rendimiento.
+            UnityEditor.WebGL.UserBuildSettings.codeOptimization = development ? UnityEditor.WebGL.WasmCodeOptimization.BuildTimes : UnityEditor.WebGL.WasmCodeOptimization.RuntimeSpeedLTO;
+            PlayerSettings.SetIl2CppCompilerConfiguration(UnityEditor.Build.NamedBuildTarget.WebGL,
+                development ? Il2CppCompilerConfiguration.Release : Il2CppCompilerConfiguration.Master);
             var report = BuildPipeline.BuildPlayer(options);
             var sb = new StringBuilder();
             sb.AppendLine(report.summary.result == BuildResult.Succeeded ? "PASS" : "FAIL " + report.summary.result);
+            sb.AppendLine((development ? "tipo=diagnostico (Development, NO medir rendimiento con este)" : "tipo=release")
+                + " wasm=" + UnityEditor.WebGL.UserBuildSettings.codeOptimization
+                + " il2cpp=" + PlayerSettings.GetIl2CppCompilerConfiguration(UnityEditor.Build.NamedBuildTarget.WebGL));
             sb.AppendLine($"tamano={report.summary.totalSize / (1024 * 1024)} MB tiempo={report.summary.totalTime.TotalSeconds:0}s errores={report.summary.totalErrors} avisos={report.summary.totalWarnings}");
             sb.AppendLine("salida=" + OutputPath);
             File.WriteAllText(ResultPath, sb.ToString());

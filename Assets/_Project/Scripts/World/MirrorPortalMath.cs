@@ -58,6 +58,20 @@ namespace SpellSimulator.World
             return new Vector4((cx - half.x) * s, (cx + half.x) * s, (cy - half.y) * s, (cy + half.y) * s);
         }
 
+        /// <summary>
+        /// Punto de la luna (rectángulo de centro <paramref name="center"/>, ejes <paramref name="right"/>/<paramref name="up"/> y
+        /// semiejes <paramref name="half"/>) más cercano a <paramref name="viewer"/>. Con él se mide la distancia del nivel de calidad
+        /// (espejo11): con la luna de cuerpo entero (1,76 m, centro a 1,03 m) medir al centro sumaba ~0,7 m de altura y, en VR, a 1 m
+        /// de la luna se quedaba en Mid. Parado delante de la luna da la distancia perpendicular.
+        /// </summary>
+        public static Vector3 NearestPointOnPane(Vector3 viewer, Vector3 center, Vector3 right, Vector3 up, Vector2 half)
+        {
+            Vector3 rel = viewer - center;
+            float x = Mathf.Clamp(Vector3.Dot(rel, right), -half.x, half.x);
+            float y = Mathf.Clamp(Vector3.Dot(rel, up), -half.y, half.y);
+            return center + right * x + up * y;
+        }
+
         /// <summary>Nivel de calidad para quien mira desde <paramref name="distance"/> m (con margen respecto del nivel anterior).</summary>
         public static MirrorTier Tier(float distance, bool vr, MirrorTier previous)
         {

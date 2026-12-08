@@ -556,7 +556,7 @@ namespace SpellSimulator.EditorTools.Map
         /// <summary>
         /// Caja (<c>Crate_*</c>) o baúl (<c>Chest_*</c>) movible de la torre, del tamaño <paramref name="scale"/> con el centro en
         /// <paramref name="position"/>. Antes se clonaba <c>Crate_0</c> del campo de práctica, que se quitó en 8381190b, y estas
-        /// siete cajas no aparecían (KI-191). Ahora usa <c>SM_Caja_Unidad</c> (cubo de 1 m, centro) o <c>SM_Baul_Chico</c> llevados
+        /// cajas no aparecían (KI-191): las 3 de la biblioteca (las 4 del piso 2 son de <see cref="Alchemy"/>, que no se arma). Ahora usa <c>SM_Caja_Unidad</c> (cubo de 1 m, centro) o <c>SM_Baul_Chico</c> llevados
         /// a una malla de 1 × 1 × 1 centrada, escalada con el transform; sin el FBX, un cubo de dos tonos como antes.
         /// </summary>
         private static void Crate(Transform map, Material material, string name, Vector3 position, Vector3 scale, float yaw)

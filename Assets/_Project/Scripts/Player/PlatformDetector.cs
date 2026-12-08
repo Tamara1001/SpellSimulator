@@ -19,6 +19,13 @@ namespace SpellSimulator.Player
 
         /// <summary>True si el juego corre en un headset VR.</summary>
         public static bool IsVR { get; private set; }
+
+        /// <summary>True en el build del navegador (WebGL): perfil de video liviano. En el Editor siempre false.</summary>
+#if UNITY_WEBGL && !UNITY_EDITOR
+        public static bool IsWebGL => true;
+#else
+        public static bool IsWebGL => false;
+#endif
         /// <summary>[VR] True si la entrada actual son las manos rastreadas (sin mandos). Lo cambia <see cref="VrHandInput"/>.</summary>
         public static bool HandsActive { get; internal set; }
 

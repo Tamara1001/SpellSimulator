@@ -59,7 +59,7 @@ CRLF, etc.). Resumen de reglas duras de [[CLAUDE]]:
 cosas que el generador crea. Dos mecanismos para no perder trabajo:
 - **`MapLayout`** (`Editor/Map/MapLayout.cs`): si movés objetos a mano, al empezar el siguiente Build se detectan y se guardan en
   `Assets/_Project/Data/MapOverrides.json`, y se reaplican al terminar. Menús `SpellSimulator/Map/Capturar mi layout manual` y `Borrar overrides del layout`.
-  La línea base vive en `Logs/MapBaseline.json` (no versionada): en un clon nuevo el primer Build la crea y recién desde ahí detecta cambios manuales.
+  La línea base vive en `Assets/_Project/Data/MapBaseline.json` (versionada con la escena: commitear las dos juntas). Si falta, el Build no detecta ajustes y al terminar la escribe; si encuentra más de 40 cambios no los guarda (quedan en `Logs/MapLayout_rechazados.json`).
 - Los setups de editor (`InteractionSetup`, `FlammableSetup`, `UISetup`, `MovablesSetup`, `ElementVfxSetup`, `GrimoireSetup`) son **idempotentes**: se pueden volver a correr.
   `SpellSimulator > Learning > Setup Grimoire` hay que correrlo si cambiás el grimorio o sus datos.
 

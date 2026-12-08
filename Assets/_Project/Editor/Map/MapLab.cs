@@ -1629,11 +1629,12 @@ namespace SpellSimulator.EditorTools.Map
             go.transform.localRotation = localRotation;
             var label = go.AddComponent<TextMeshPro>();
             label.rectTransform.sizeDelta = size;
-            // Tamaño fijo, una linea por renglon y «…» si no entra (LABORATORIO_V3_PLAN (a).4).
+            // Tamaño fijo, una linea por renglon y recortado si no entra (LABORATORIO_V3_PLAN (a).4). Truncate y no Ellipsis: con Ellipsis
+            // TMP avisaba en consola que no encontraba «…» en Nunito SDF y pasaba solo a Truncate (hud-glifos11).
             label.enableAutoSizing = false;
             label.fontSize = fontSize;
             label.textWrappingMode = TextWrappingModes.NoWrap;
-            label.overflowMode = TextOverflowModes.Ellipsis;
+            label.overflowMode = TextOverflowModes.Truncate;
             label.alignment = TextAlignmentOptions.Center;
             label.color = color;
             label.text = text;

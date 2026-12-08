@@ -172,6 +172,122 @@ En la PC2: export limpio de HEAD compilado fuera de Unity (Runtime, Editor y Tes
     frenar; por un portal no da un paso gigante. Brazos: en VR siguen las manitos (codos fuera del torso, sin mano doble); en PC van a las
     esferas. Capturas: el remoto caminando de perfil y el remoto en VR con un brazo arriba. Checklist en `PRUEBA_QUEST_SIGUIENTE.md`.
 
+### Tanda 8b (destrucción de estructuras y torre; commits `bc26fd12..84d7586b`; .md en `pc1/tandas/`)
+
+50. **Regenerar el mapa:** la torre cambia (`TowerBuilder`: `TowerWall` + `TowerShell`, batching estático en pisos, rampas, muro y terraza).
+    Antes de regenerar, anotar los draw calls / batches de la torre (Stats o Frame Debugger, vista fija desde afuera, en PC y en Quest);
+    después, `MapBuilder.Build()`, guardar la escena y repetir la medición. Esperado: igual o menos (+1 por la cáscara).
+    Sin regenerar, fallan los chequeos de corte de la torre en el smoke (lo avisan).
+51. **fisica-romper1, chequeos:** EditMode `StructureBreakMathTests` (7 tras romper2). En `HarnessPlaySmoke`, «estructuras» en verde: hueco en
+    `Struct_Cabin_1`, por el piso no, otra rompible no, exhibidor entero, reinicio rearma. Si dice «puesto sin Breakable», la malla del puesto no
+    es legible o tiene batching estático: anotarlo (la tienda igual anda). A mano (PC): roca de tierra contra una cabaña y contra un puesto del
+    bazar → hueco y tablas; contra la torre por dentro → nada. Agarrar algo de un exhibidor después del golpe: repone igual.
+52. **Puestos del bazar (limitación conocida):** el hueco se ve, pero los colliders primitivos hermanos de `Frame` siguen (se puede seguir
+    chocando con el mostrador). No es un fallo; no se toca la tienda.
+53. **fisica-romper2, chequeos:** EditMode `TowerShellTests` (4), `StructureBreakMathTests` (7) y `TowerWallSolidTests` (sin cambios).
+    Después de regenerar, en el smoke: «torre nivel 1» (0 piezas protegidas rompibles, cajas del muro enteras, rampas con collider, piedrazo desde
+    adentro no y desde afuera sí, reinicio), «Wall Breaker abre un hueco en la pared de la torre», «corte repartido en frames» (ahora con la cabaña)
+    y «estructuras». `HarnessVrTower`: muro macizo y techo con colisión. A mano: roca contra la torre desde afuera → hueco con fondo oscuro y
+    sillares; contra el techo → faltan tejas; crush en piso o rampa → nada; el hueco no deja ver el interior; a los 2 minutos se cierra.
+    Si en Quest aparecen caras negras o parpadeo en pisos y rampas, anotarlo (se vuelve atrás solo el flag static de `PlaceSolid`).
+54. **Mediciones en el Quest (y PC):** `PhysicsProbe` `[Fisica] BreakableCut` por golpe en una cabaña y en un puesto (objetivo Quest < 8 ms; si
+    pasa de 10 ms, activar `DeferColliderBake` en `Breakable` y volver a medir) y contra la cáscara y el techo de la torre (objetivo < 3 ms,
+    sin `ColliderAssign`). `DebrisPool.ActiveCount` máximo tras 5 golpes seguidos: en el tope (32 Quest / 64 PC). Draw calls de la torre antes
+    y después: ver el punto 50.
+55. **Capturas:** `Docs/Capturas/fisica/romper_cabana.png` (una cabaña rota), `romper_puesto.png` (un puesto del bazar roto) y
+    `romper_torre.png` (la torre rota desde afuera, con el fondo oscuro).
+
+### Tanda 9 (fallos de KI-216 y WebGL; commits `15f9fcc8..686b5ebd`; .md en `pc1/tandas/`)
+
+56. **mapa-baseline, ANTES del Build:** apartar `Logs/MapBaseline.json` (moverlo a `Logs/MapBaseline.viejo.json`; ya no se usa). Si Tamara movió algo
+    a mano desde el último Build y lo quiere conservar, abrir `Pradera.unity` y comprobar que `Data/MapOverrides.json` tenga esas entradas
+    (este primer Build no las detecta). Después `MapBuilder.Build()`: en la consola sale «no hay linea base … al terminar la escribe» y al
+    terminar existe `Assets/_Project/Data/MapBaseline.json`. **Commitear juntos** `Pradera.unity`, `Assets/_Project/Data/MapBaseline.json` y su
+    `.meta` (la PC2 no lo genera). Desde ahí, cada Build commitea siempre la escena y la línea base juntas. EditMode `MapLayoutTests` (2).
+    Chequeo: en la otra PC, `pull` y un Build tiene que dar «ajustes manuales detectados: 0» (o los pocos reales), nunca cientos.
+57. **info-ki216:** EditMode `LearnedSealPlanTests` (3; en la PC2 dan verde). Si `EveryOfferedChallenge_KeepsItsPlan` falla por las primitivas de
+    un reto, pasar la línea; si dice «reto nuevo, sumarlo a la tabla», es un reto que entró después.
+58. **altura-ki216:** EditMode `HealthShieldTests|VitalityRulesTests`. En el smoke: «torre 2, piso 2: flotantes 4/4 fijados…» y «vidrio de la
+    terraza: … vida 100→100, vuelve True» (después del reinicio no queda protegido). Si el piso 2 sigue fallando, pasar la línea con pila,
+    cajitas y diana.
+59. **fisica-ki216 (necesita el Build del punto 56):** EditMode `BowlingLaneClearTests` y `EarthCrushLessonTests`. En el smoke, los 3 chequeos
+    KI-203 (bolos, sello de verdad, atriles) y «KI-204: el molino… el reinicio lo baja». `HarnessTutorials.Run("earth.crush", true)`: rompe el
+    murito desde su atril nuevo. A mano: el murito (2,7; 3,4) y su atril no quedan encima de otra cosa del taller. Si la roca de los bolos rueda
+    hasta la de pulverizar (−2,5; 4,0), avisar (se corre a z ≤ 3,6).
+60. **Smoke completo sobre este main (una corrida, después del Build):** bolos, molino, vidrio de la terraza y torre 2 piso 2 en verde, más
+    `LearnedSealPlanTests` en EditMode. Pasar las líneas que fallen con sus valores.
+61. **webgl-rendimiento (solo la parte A; la B espera el sí):** build release `SpellSimulator/Build/WebGL (itch.io)`; `Logs/build-webgl.txt`
+    tiene que decir `tipo=release wasm=RuntimeSpeedLTO il2cpp=Master` (el cambio de IL2CPP en `ProjectSettings.asset` es esperado). Medición,
+    § «Qué mide la PC1» de `pc1/tandas/webgl-rendimiento.md`: Chrome, servidor local con gzip, ventana maximizada; anotar `devicePixelRatio` y
+    GPU; F12 → Rendering → Frame Rendering Stats, fps promedio de 10 s en: menú quieto, pradera mirando el lago, torre frente al espejo a 2 m,
+    Archivo con exhibidores, cast de fuego grande en el pico de partículas y 10 s caminando. Builds: (0) el que probó Tamara si era el de
+    diagnóstico, (1) release de HEAD anterior, (2) release con la tanda A, (3) el (2) con la ventana a la mitad, (4) el (2) con calidad Baja.
+    Opcional: F12 → Performance, 5 s en la pradera con el (2): GPU domina = píxeles; hilo principal lleno de wasm = CPU. Pasar la tabla
+    escena × build, el `devicePixelRatio`, la GPU y si el build lento era el de diagnóstico.
+
+### Tanda 10 (perfil de WebGL y ajustes de video; commit `18cbf571`; .md en `pc1/tandas/webgl-perfil.md`)
+
+Sin Build del mapa: todo es código. En la PC2 compila (export limpio) y EditMode da verde (27/27).
+
+62. **EditMode** con filtro `GraphicsOptionsTests|GraphicsQualityTests|AmbientWindMathTests`: todo verde (7 + 9 + 11).
+63. **Hoja de Ajustes en PC, WebGL y VR, con capturas** (`Docs/Capturas/ajustes_video_pc.png`, `_webgl.png`, `_vr.png`): a la izquierda Juego y
+    Sonido; a la derecha Control y Video con 6 filas (Calidad, Resolución 3D, Sombras, Brillo, Contornos, Partículas). Las dos columnas entran
+    en la hoja sin desbordar. Si desborda, avisar: Video pasa a una hoja propia. Tocar el valor, «−»/«+» e izquierda/derecha (teclado o
+    cruceta) cambian la fila.
+64. **Ajustes sueltos (Play en PC):** «Sombras: No» saca las sombras y «Lejos» las trae; «Brillo: No» saca el bloom; «Contornos: No» saca el
+    contorno y «Finos» deja solo la tinta fina; cambiar «Calidad» devuelve las 5 filas a los valores de esa calidad; después de reiniciar el
+    juego, los ajustes siguen como se dejaron.
+65. **PC sin cambios:** calidad Alta sin tocar nada, la imagen es la misma que antes (mirada rápida; los valores ya los cubre el test).
+66. **Quest (si sale APK):** los valores por defecto se ven igual que antes. «Brillo: Sí» prende el bloom en el visor; probar y volver a «No».
+67. **WebGL, fps antes y después:** build release (`SpellSimulator/Build/WebGL (itch.io)`, `Logs/build-webgl.txt` con `tipo=release`) y el
+    **mismo protocolo del punto 61**: Chrome, servidor local con gzip, ventana maximizada, F12 → Rendering → Frame Rendering Stats, fps promedio
+    de 10 s en las 6 escenas (menú quieto, pradera mirando el lago, torre frente al espejo a 2 m, Archivo con exhibidores, cast de fuego grande,
+    10 s caminando). Builds: (a) el release de la tanda 9 (el (2) del punto 61, antes), (b) este build en **Media** (por defecto), (c) este build
+    en **Baja**, (d) este build con **Resolución 3D: Nativa**. Anotar fps, `devicePixelRatio` y GPU; pasar la tabla escena × build.
+    **Captura** de la pradera en Media (`Docs/Capturas/webgl_perfil_media.png`): se ven las sombras cerca, la tinta fina y la interfaz nítida.
+
+### Tanda 11 (resultados de la PC1 de las 17:10 + follaje de Lucio; commits `73b469ba..9f59cc0d`; .md en `pc1/tandas/`)
+
+**Hay que regenerar el mapa** (`MapBuilder.Build()`, punto 1): lo piden fisica-viento11, info-tutoriales11, hud-glifos11, modelos11 (la
+linterna) y follaje-lucio. Un solo Build después de mergear, con todo. En la PC2 compila (export limpio de HEAD) y EditMode filtrado da 31/31
+(`WindGardenDummyTests` 2, `EarthCrushLessonTests` 3, `MirrorPortalMathTests` 8, `FoliageRolloutTests` 2, `FoliageCardsTests` + `FoliageBurnTests` 16).
+
+68. **EditMode** con filtro `WindGardenDummyTests|EarthCrushLessonTests|MirrorPortalMathTests|FoliageRolloutTests|FoliageCardsTests|FoliageBurnTests`:
+    todo verde.
+69. **fisica-viento11 (después del Build):** en `HarnessPlaySmoke`, «KI-204: jardín de viento» en verde: el muñeco pasa de ~15–25° con la piedra a
+    menos de 6° al volver. Opcional: `pc1/scripts/fisica-viento11__diagnostico-muneco.cs` (ed. o Play) tiene que decir «no toca nada fijo».
+70. **ambiente11 (Play):** `pc1/scripts/ambiente6__capturas-viento-papeles.cs` tal como dice su encabezado: ~8 s después de entrar, tres veces
+    seguidas (~0,5 s entre la 1ª y la 2ª, ~4 s entre la 2ª y la 3ª). Ya no tiene que decir «bazar False». Capturas en `Logs/ambiente6/papeles/`.
+    Los scripts de ambiente5/6/7 ya no tienen rutas absolutas ni reflexión.
+71. **modelos11 (ed., después del Build):** `pc1/scripts/modelos11__chequeo.cs` tiene que terminar en
+    `[modelos11] OK: 4 easter eggs agarrables y 3 cajas de la biblioteca; sin las del piso 2 (a propósito)`. Opcional: la foto con
+    `pc1/scripts/modelos4__captura_cajas.cs` (corregido: busca 3) → `Docs/Capturas/cajas_torre_despues_biblioteca.png`.
+72. **info-tutoriales11 (después del Build):** re-correr HarnessTutorials, una corrida por ejercicio:
+    - `HarnessTutorials.Run("earth.pulverize", true)`: 2/2, la ideal con la emisión a menos de 10° de la roca y «roto»;
+    - `HarnessTutorials.Run("earth.crush", true)`: 2/2;
+    - `HarnessTutorials.Run("earth.sink", true)`: «CanDig a 1,5 m si». Si dice **NO**, pasar la línea (hay un árbol o camino del lado izquierdo).
+    - Captura `Logs/tutorials/earth.pulverize.png`: el haz baja hacia la roca.
+73. **espejo11 (Play; no necesita Build):** `pc1/scripts/espejo__Espejo.RunCommand.cs` (reemplazado por el de espejo11, ~4 s, consola
+    `[Espejo11]`). Esperado: `cerca=Near(311x720) [vista True, … cámara ~1,6–1,8 m sobre el piso …]`, `lejos=Mid`, `costado=Near` o `Mid`,
+    `espaldas=False`. Si `cerca` da otra cosa, copiar el corchete entero. Captura `Docs/Capturas/espejo11_cerca.png` (la saca el script).
+    En el Quest: a un paso del espejo, reflejo con profundidad (uno por ojo).
+74. **hud-glifos11 (ed., después del Build, Pradera abierta):** `pc1/scripts/hud-glifos11__GlifosTmp.RunCommand.cs` tiene que loguear
+    `[GlifosTmp] textos=N elipsis=0 faltan=0`. Capturas `Docs/Capturas/hud/glifos11_panel_avanzado.png` y `glifos11_panel_entorno.png`: el texto
+    de ayuda dice «las flechas», sin □. En Play, la consola no muestra los avisos de TMP de «Ellipsis» ni de «◀ / ▶».
+75. **follaje-lucio (después del Build):** en la consola, `[Follaje] Robles convertidos: N (…) Roble extra… Abedul de prueba… Abedules
+    convertidos… Arbustos: 8 … Grupos de arbustos: 14 … Flores: … GrassChunks: … cabezas`. Si sale «faltan texturas del follaje», avisar.
+    Después `pc1/scripts/follaje-lucio__Follaje.RunCommand.cs` (ed.): (1) robles y abedules low-poly con copa, «CC0 con LeafCards: 0» y el roble
+    extra plantado (o la razón); (2) ~73 arbustos y 30/30 chunks; (3) ~355 renderers y ~39k tris, **anotar los números exactos**; (4) ~43
+    inflamables y todos los arbustos con FoliageBurn. Capturas `Docs/Capturas/follaje_lucio/robles_lago.png` y `pradera.png`.
+    Commitear con la escena `Art/Generated/Foliage/` (mallas del Build), `Materials/Foliage/` y `Materials/StylizedFoliage_*.mat` si cambiaron.
+76. **Medir en el Quest el follaje de Lucio:** el mapa pasaría de ~54k a ~93k tris y suma ~355 renderers con sombra (copas y arbustos entran
+    también en la pasada de sombras). Fps, CPU y GPU (OVR Metrics o el Profiler) en la pradera mirando al lago, con y sin el follaje. Si no llega
+    a 72 fps, anotarlo con los números del punto 75 para la PC2: se recorta empezando por la sombra del follaje en el Quest y después los
+    grupos de arbustos.
+77. **Smoke completo (una corrida, después del Build):** `HarnessPlaySmoke.Run()` entero, y repetir los chequeos de espejo (punto 73),
+    modelos4 (cajas y huevos: `pc1/scripts/modelos4__captura_cajas.cs`, `modelos4__captura_huevos.cs`) y ambiente6 (punto 70). Pasar las
+    líneas que fallen con sus valores.
+
 ## 4. HarnessTutorials, solo los ejercicios nuevos
 
 - `HarnessTutorials.Run("earth.pulverize", true)` y `HarnessTutorials.Run("earth.crush", true)` (info8). Se espera «N blanco(s) roto(s)» y

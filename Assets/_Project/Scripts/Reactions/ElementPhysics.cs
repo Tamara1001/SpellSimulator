@@ -37,6 +37,7 @@ namespace SpellSimulator.Reactions
         {
             for (int i = 0; i < MaxWashed; i++) { washCanvas[i] = null; washValue[i] = 0f; }
             Puffs.Clear();
+            LeafBurst.Clear();
         }
 
         /// <summary>Viento sobre un reactivo: un arbol suelta hojas viento abajo; lo que arde se aviva y suelta brasas.</summary>

@@ -62,11 +62,26 @@ namespace SpellSimulator.World
             }
         }
 
-        /// <summary>Para el rotor y baja el balde (reinicio del mundo).</summary>
+        /// <summary>
+        /// Para el rotor y baja el balde (reinicio del mundo). fisica-ki216 (KI-216): tambien devuelve el rotor a su lugar sobre el eje. Antes
+        /// quedaba corrido por el ultimo empuje del viento y, con el par de t3fix2 (4000 N·m/m), ese corrimiento lo volvia a hacer girar en
+        /// los pasos de fisica siguientes: el balde subia otra vez antes de que nadie lo mirara.
+        /// </summary>
         public void Stop()
         {
-            if (rotor != null) rotor.angularVelocity = Vector3.zero;
+            if (rotor != null)
+            {
+                rotor.angularVelocity = Vector3.zero;
+                rotor.linearVelocity = Vector3.zero;
+                if (ready)
+                {
+                    Vector3 rest = transform.TransformPoint(restLocal);
+                    rotor.position = rest;
+                    rotor.transform.position = rest;
+                }
+            }
             bucketHeight = 0f;
+            if (ready && bucket != null) bucket.localPosition = bucketBottomLocal;
         }
     }
 }

@@ -5,6 +5,39 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-08 — Mapa (PC2): el follaje de Lucio sale del Build (follaje-lucio)
+
+- Mapa: el follaje de tarjetas de Lucio sale del Build (`MapFoliage`): robles con copa de hojas desde los datos de sus robles modelo (bajada y escala que ajustó a mano), su roble extra, abedules, arbustos, flores y cabezas de flor del pasto; los CC0 Lite no se tocan. Ya no se pierde al regenerar el mapa (follaje-lucio).
+
+## 2026-12-08 — Espejo (PC2): la calidad se mide al punto más cercano de la luna (espejo11)
+
+- Espejo: la calidad por distancia se mide al punto más cercano de la luna, no a su centro; con la luna de cuerpo entero, en VR a 1 m ya da reflejo por ojo (espejo11). El chequeo de la PC1 pone al jugador en el piso de la torre y endereza la mirada (el Off a 1 m era del script).
+
+## 2026-12-08 — MODELOS (PC2): la linterna de los easter eggs se agarra; las cajas de la torre son 3 (modelos11)
+
+- Resultados de la PC1 (tanda 11): `EasterEgg_Lamp` no tenía Movable ni Respawnable. Ahora se agarra como la pluma, la varita y el libro (`MapEasterEggs`, 0,3 kg, sin perfil de madera: no arde).
+- `Chest_Tower2_A/B` y `Crate_Tower2_A/B` no faltan: son de `TowerProps.Alchemy`, el taller de alquimia del piso 2, que no se arma desde la Torre v2 (42b393e6, 2026-11-18; el piso 2 es el tutorial de mover objetos). modelos4 contó 7 por error: las que volvieron son las 3 de la biblioteca. Corregidos el comentario de `TowerProps.Crate`, el chequeo de modelos4 y KI-191.
+
+## 2026-12-08 — Video (PC2): perfil liviano de WebGL y ajustes de video sueltos
+
+- 2026-12-08 — Video (PC2): perfil liviano de WebGL (tope 1080p en Media, sin HDR/bloom/MSAA, sombras cortas) y ajustes de video sueltos en Ajustes (resolución 3D, sombras, brillo, contornos, partículas). En WebGL el espejo usa las calidades del visor, el menú va sin Depth of Field y `Time.maximumDeltaTime` = 0,1 s; en PC y en el visor los valores por defecto no cambian (webgl-rendimiento, parte B; tanda webgl-perfil). `GraphicsOptions` (tablas puras), tests `GraphicsOptionsTests`. Docs: GAME_DESIGN.
+
+## 2026-12-08 — WebGL (PC2): build release con IL2CPP Master y wasm LTO
+
+- WebGL: el build de itch.io sale con el código más rápido (`RuntimeSpeedLTO` + IL2CPP `Master`; tarda más en compilar) y `Logs/build-webgl.txt` dice si fue release o diagnóstico, para no medir rendimiento con el de diagnóstico (webgl-rendimiento, parte A; la parte B, el perfil liviano, espera el sí).
+
+## 2026-12-08 — Mapa (PC2): la línea base del layout se versiona con la escena (KI-216)
+
+- Mapa: la línea base de `MapLayout` se versiona junto con `Pradera.unity` en `Assets/_Project/Data/MapBaseline.json` (antes era `Logs/MapBaseline.json`, local, y en la otra PC generaba overrides falsos, KI-216); si un Build encuentra más de 40 cambios, no los guarda y los deja en `Logs/MapLayout_rechazados.json`. Test `MapLayoutTests`. El json lo crea el próximo Build de la PC1 (se commitea con la escena). Docs: ONBOARDING, KNOWN_ISSUES (KI-216).
+
+## 2026-12-08 — Física (PC2): bolos y molino del smoke (KI-216)
+
+- KI-216 (PC2): el murito de `earth.crush` pisaba los bolos A y la línea de la roca (un bolo nacía adentro): pasa a z 3,4 con su atril. `Windmill.Stop` devuelve el rotor a su reposo sobre el eje (el corrimiento del último empuje lo volvía a hacer girar y subía el balde después del reinicio). Test `BowlingLaneClearTests`. Necesita regenerar el mapa y Build. Docs: KNOWN_ISSUES (KI-216).
+
+## 2026-12-08 — Altura (PC2): el que cae por el vidrio no pierde vida y el chequeo del piso 2 (KI-216)
+
+- KI-216 (PC2): el jugador que cae al romperse el vidrio de la terraza ya no pierde vida (la protección de la caída la borraba `PlayerVitality` cada 0,25 s; ahora es una protección apilable de `Health`). El chequeo “torre 2, piso 2” cuenta solo los flotantes del tutorial (los papeles del Archivo también flotan desde Ambiente 6). Test `HealthShieldTests`. Docs: KNOWN_ISSUES (KI-216).
+
 ## 2026-12-08 — Chequeos de la PC1 sobre las tandas 5 a 7
 
 - EditMode (1353/1355), smoke (5 FAIL de física), los scripts de capturas de `PC1_PENDIENTE.md` §3 y 4 ejercicios de `HarnessTutorials`.
@@ -331,6 +364,65 @@ Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qu
 - Nuevos `GrimoireProgress` (contadores, libro que enseña cada cosa, «Aprendido en», «Aparece en», próximo libro) y `GrimoireLayout`
   (páginas, filas y grilla calculadas), con `GrimoireProgressTests`.
 - Verificado: compila limpio en el Editor (tanda 3 de la PC2), EditMode 1219/1219 y en el smoke los chequeos del grimorio en verde (abrir, botones, editor de personaje, cerrar).
+## 2026-12-08 — Todos los robles con copa de hojas y abedul de prueba
+
+- `Editor/Map/FoliageRollout` (menú *Foliage Rollout*) pasa los 26 robles low-poly que faltaban a copa de hojas, tomando como modelo los robles que el artista ajustó a mano:
+  - tronco tipo 1: copia del Oak 2 o del Oak 3;
+  - tronco tipo 0: copia del Oak 1 (40 %) o la receta del Oak 2 hecha para su tronco;
+  - tronco tipo 2: la receta del Oak 2 (`FoliagePrototype.FusionCrown`, ahora pública y con semilla), con dos semillas por tronco.
+- El resultado: 9 copias de modelo y 17 copas con la receta del Oak 2.
+- Las copas generadas bajan 0,34 m, igual que el Oak 2.
+- Verdes variados: 16 materiales en `Materials/Foliage/`, que combinan hojas de roble o de arbusto (la mitad de los robles quedó con hojas de arbusto) con un tinte leve (neutro, cálido, frío u oscuro). Las hojas sueltas usan `hojas_desperdigadas1/2` con el mismo tinte.
+- Los robles modelo vuelven a llamarse `Oak`.
+- Abedul de prueba (el más cercano a la pradera): copa alta y angosta sobre los manchones del abedul (`TreeBuilder.BirchCrown`/`BirchTrunkTop`, extraídos de `Birch` con la misma geometría), racimos chicos pegados, hojas sueltas y hojas claras con tinte cálido, hasta que lleguen las hojas anaranjadas.
+  - Segunda versión, más voluminosa: 13 manchones más anchos (radio 1,55 m) y más altos (2,3 m sobre el tronco), más tarjetas por racimo y hojas sueltas más grandes. Se rehace solo con el menú *Foliage Rollout: solo abedul de prueba* (`FoliageRollout.RebuildBirch`).
+- Los otros 12 abedules pasan a la copa nueva (menú *Foliage Rollout: todos los abedules*, `FoliageRollout.AllBirches`; salta los que ya tienen copa). Una copa por variante de tronco; tinte cálido en la mayoría y neutro o frío en algunos. 43 copas de hojas inflamables en total.
+- `FlammableSetup.SetupFoliage`: 31 copas de hojas se ennegrecen con su árbol.
+- Aviso: `MapBuilder.Build` regenera los árboles y esto se pierde; hay que volver a correr *Foliage Rollout*, que necesita los robles modelo.
+- EditMode 1162/1162.
+
+## 2026-12-08 — Los arbustos arden: se ennegrecen y explotan en hojitas negras
+
+- `Reactions/FoliageBurn` ennegrece todas las partes de hojas de un reactivo mientras arde: en los arbustos el cuerpo, las tarjetas, las hojas sueltas y las flores; en los árboles, las copas `LeafCards`/`LeafLoose`. Hacía falta porque `ElementReactive` solo pinta su primer renderer. Se oscurece rápido al prender y termina casi en el color de carbón; solo repinta cuando cambia el quemado, sin allocations.
+- Arbusto consumido: explota en hojitas negras (`Reactions/LeafBurst`, un único ParticleSystem con tope 96 y recorte de alfa, como `Puffs`) más una bocanada de ceniza, y desaparece. `MagicWorld` no lo parte en cubos. El reinicio del mundo lo devuelve verde y limpia las hojitas.
+- `FlammableSetup.SetupFoliage` (también en el menú *Make Foliage Flammable* y dentro de *Make World Flammable*):
+  - perfil `Data/Materials/Arbusto` (prende con 1,2 de calor, arde 6 s, se consume y contagia);
+  - material `Materials/LeafBurst` (partícula sin luz con el atlas de hojas sueltas claras);
+  - 73 arbustos y 4 copas de hojas configurados.
+- Los robles de prueba se mantienen como los dejó el artista a mano (Oak 1 movido, Oak 2 duplicado, hojas sueltas bajadas o escaladas): ya no se vuelve a correr *Foliage Prototype*, que los pisaría.
+- Probado en Play: el arbusto se ennegrece, contagia a los vecinos y al pasto, y explota en hojitas. EditMode 1161/1161 (`FoliageBurnTests`).
+- `HarnessPlaySmoke`: todo verde salvo «ambiente vivo» (`Pollen sin FloatVisual`, chequeo de AmbientFloaters ajeno a este cambio).
+- Pendiente: las flores de sprite no arden (quedan sobre el pasto quemado).
+
+## 2026-12-08 — Follaje v3: copa fusión del roble, arbustos con hojas claras y flores del pasto con sprite
+
+- Robles de prueba: copa **fusión**, con el núcleo compacto de la primera prueba sobre el tronco y racimos medianos por los costados. `FoliageCards.ConnectCrown` acerca cada racimo de afuera al núcleo o a otro racimo ya unido hasta que se solapan; `IsConnected` lo verifica (ningún racimo flota). Encima, hojas sueltas (`hojas_desperdigadas1`, hijo `LeafLoose`, `BuildLooseCards`) que cosen los racimos, mirando hacia afuera y hacia arriba.
+- Arbustos: cuerpo con `hojas_roble1-patronArusto2`, tarjetas con `hojas_roble2-nuevo` y hojas sueltas con `hojas_desperdigadas2`, todo con materiales propios (`StylizedFoliage_BushLeaves`/`_BushLoose`); el roble no cambia.
+- GrassChunks: las flores 3D conservan el tallo y cambian la cabeza por un sprite del atlas de flores del mismo grupo de color (margarita → blancas, amapola → rosas/rojas, campanita → azules). `GrassFlowerHeads` separa las cabezas por color de vértice; mallas `*_NoHeads` + hijo `FlowerHeads`. Son 421 flores en 30 chunks. Los colores de flor de `MapDetails` pasan a `internal`.
+- Tests: `ConnectCrown`, la copa fusión unida en todas las variantes, las hojas sueltas y `GrassFlowerHeads`. EditMode 1158/1158.
+- Segunda vuelta (los robles de prueba se renombraron a mano `Oak 1/2/3`):
+  - Oak 2 (el elegido) lleva 5 hojas sueltas por racimo en vez de 3.
+  - Oak 3 pasa a ser el 2 con los racimos de afuera apenas corridos y otras semillas.
+  - Oak 1 crece para arriba (copa más alta y angosta). Además, `CoverBranchTips` pone un racimo sobre cada punta de rama descubierta: en la variante 0 una rama terminaba en un hueco y el árbol parecía roto. Las ramas salen de `TreeBuilder.OakBranch`/`OakBranchTips`, con la misma geometría que antes.
+  - Se agregaron 14 grupos de 3 a 6 arbustos sobre el pasto del mapa (`BushGroups`), que reusan las mallas de los 8 de prueba. Cada grupo tiene flores de un solo color y ninguno se planta pegado a troncos ni a nada con colisionador.
+  - EditMode 1159/1159.
+
+## 2026-12-08 — Prueba de follaje de tarjetas: tres robles, arbustos y flores por color con el arte del equipo
+
+- `Materials/StylizedFoliage.shader`: atlas con recorte de alfa (AlphaToMask), doble cara, luz toon en bandas como StylizedLit, contraluz, vaivén con `AmbientWind` y temblor de hojas; erosión opcional con un polvo pintado 2x2 (`_ErodeTex`/`_Erode`, la celda va en el alfa del color de vértice) que abre huecos naturales. Sombras, DepthOnly y DepthNormals con el mismo recorte.
+- `Editor/Map/FoliageCards`: copas de tarjetas sobre racimos (`TreeBuilder.OakCrown`, extraído de `Oak`, o `ScatterCrown` con huecos entre racimos) y normales de esfera; arbusto = esfera achatada con el patrón de hojas + tarjetas que sobresalen + flores opcionales arriba; flores como planos casi horizontales vistos desde arriba, solo con las celdas de su grupo de color. Tests `FoliageCardsTests`.
+- `Editor/Map/FoliagePrototype` (menú *Foliage Prototype*): importa `hojas_roble1-nuevo`, `flores1`, `hojas_roble1-patronArusto` y `polvo2` a `Art/Textures/Foliage/` (borra motitas sueltas y rellena el color bajo lo transparente). Cambia la copa de tres robles al norte del lago por tres formas a comparar (A esparcida, B paraguas, C racimos), planta 8 arbustos (4 con flores) y ~1280 flores en 70 manchones de un solo grupo (blancas / rosas y rojas / azules y violetas) sobre pasto, sin caer bajo estructuras. Todo bajo `Map/FoliagePrototype` y `Art/Generated/Foliage/`; si se regenera el mapa la prueba se pierde (MapBuilder sin tocar hasta que el artista elija). `MapDetails.GrassAllowed` pasa a `internal`. EditMode 1154/1154.
+
+## 2026-12-08 — Efecto de pantalla al cruzar un portal y orilla del lago rehorneada
+
+- Portal: `Rendering/PortalTransitionRendererFeature` + `Materials/PortalTransition.shader`, en `PC_Renderer` y `Mobile_Renderer`. Lo dispara `Portal.Traveled` (`Rendering/PortalTransition`, curva pura `PortalTransitionMath` + tests). PC: remolino de bordes, aberración cromática, brillo iridiscente y aro que entra desde afuera (~1,25 s, ruido `vfx_smoke_noise`). VR (`PlatformDetector.IsVR`): solo viñeteado de color, sin deformar la imagen. Solo se encola mientras dura el efecto.
+- Lago: la regeneración del mapa en la PC2 rehízo `WaterShore.asset` (433×267) pero `Water.mat` quedó con el `_ShoreRect` viejo, así que la línea de orilla y la espuma se leían corridas. Rehorneado (`SpellSimulator/Map/Bake Water Shore`); al regenerar el mapa hay que commitear también `Water.mat`. EditMode 1146/1146.
+
+## 2026-12-08 — Techo de tejas, mira y máscara del logo después de la integración
+
+- Techo: `TowerBuilder.RoofSurface` compara solo el RGB del color de vértice (`SameRgb`): `DetailClassifier` ahora guarda en el alfa el id de textura de detalle y la comparación exacta dejaba el techo sin ninguna cara de teja. Malla `TowerRoof` rehecha (648 vértices de teja) con `StylizedRoof`.
+- Mira: el `Crosshair` de Pradera había vuelto al círculo por defecto al juntar escenas; de nuevo con `CrosshairSwap` (idle/selected, 0,65 ×).
+- Logo del menú: máscara nueva `Resources/UI/logo_circle_mask2` (más suave y recortada). `LogoCircle.shader` suma `_MaskScale` y `MainMenu.Logo` la centra sobre el círculo según el tamaño de las imágenes. EditMode 1143/1143.
 
 ## 2026-12-07 — Build de Quest con la tanda 2A de PC2 (`c8d8a002`), sin publicar
 

@@ -238,6 +238,8 @@ namespace SpellSimulator.UI
             dof.gaussianEnd.Override(140f);
             dof.gaussianMaxRadius.Override(0.8f);
             dof.highQualitySampling.Override(false);
+            // WebGL: sin desenfoque de pantalla completa detrás del menú (perfil liviano; quedan la viñeta y el color).
+            dof.active = !PlatformDetector.IsWebGL;
 
             menuVolume = go.AddComponent<Volume>();
             menuVolume.isGlobal = true;
