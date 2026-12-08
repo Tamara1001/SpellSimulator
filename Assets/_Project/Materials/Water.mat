@@ -58,6 +58,6 @@ Material:
     - _DeepColor: {r: 0.28, g: 0.66, b: 0.86, a: 0.88}
     - _FoamColor: {r: 0.95, g: 0.99, b: 1, a: 1}
     - _ShallowColor: {r: 0.62, g: 0.9, b: 0.95, a: 0.55}
-    - _ShoreRect: {r: -62.047882, g: -33.047543, b: 0.019361878, a: 0.029500661}
+    - _ShoreRect: {r: -76.99865, g: -40.213882, b: 0.01501532, a: 0.0243523}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

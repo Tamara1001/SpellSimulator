@@ -201,7 +201,12 @@ namespace SpellSimulator.Reactions
                 float impulse = shatterImpulse * Mathf.Sqrt(reactive.Mass);
                 // F2: los props pre-fracturados sueltan sus piezas; el resto, la grilla de cubos.
                 long probe = PhysicsProbe.Begin();
-                if (reactive.TryGetComponent(out FracturedProp prop) && prop.HasPieces)
+                if (reactive.TryGetComponent(out FoliageBurn foliage) && foliage.ReplacesShatter)
+                {
+                    // Arbusto consumido: ya exploto en hojitas negras (FoliageBurn), no se parte en cubos.
+                    reactive.gameObject.SetActive(false);
+                }
+                else if (reactive.TryGetComponent(out FracturedProp prop) && prop.HasPieces)
                 {
                     prop.Break(origin, impulse);
                     PhysicsProbe.End(PhysicsProbe.Kind.FracturedBreak, probe, FracturedProp.DynamicCount);
