@@ -557,11 +557,12 @@ namespace SpellSimulator.EditorTools.Map
             var random = new System.Random(23);
             float Next(float min, float max) => min + (float)random.NextDouble() * (max - min);
 
-            // Los prototipos de siempre, con tronco y copa en una sola submalla para combinarlos (mismo material).
-            var protos = new Mesh[TreeBuilder.Variants];
+            // El pino del valle en versión liviana (TreeBuilder.BuildMountainPine, 4 variantes), con tronco y copa en una sola submalla
+            // para combinarlos (mismo material).
+            var protos = new Mesh[TreeBuilder.PineVariants];
             for (int v = 0; v < protos.Length; v++)
             {
-                protos[v] = TreeBuilder.Build(TreeBuilder.Species.Pine, v).Build($"MountainPine_{v}");
+                protos[v] = TreeBuilder.BuildMountainPine(v).Build($"MountainPine_{v}");
                 int[] all = protos[v].triangles;
                 protos[v].subMeshCount = 1;
                 protos[v].SetTriangles(all, 0);
