@@ -6,7 +6,7 @@ using SpellSimulator.World.Map;
 namespace SpellSimulator.Tests
 {
     /// <summary>
-    /// Fija los sitios de las estructuras (Logs/MapBaseline.json) antes y despues de mudar el entrenamiento: aplanar el terreno
+    /// Fija los sitios de las estructuras (los de la linea base del mapa) antes y despues de mudar el entrenamiento: aplanar el terreno
     /// nuevo (ValleyShape.Height) no puede mover ninguna estructura ni el frente del laboratorio (riesgo 1 del plan v3).
     /// La cabaña 1 y el puesto de suministros se mudaron al norte para dejarle lugar al entrenamiento (pedido de Tamara):
     /// sus valores son los sitios preferidos (MapStructures.CabinNorthPreferred / SupplyStallPreferred); si Find los corre

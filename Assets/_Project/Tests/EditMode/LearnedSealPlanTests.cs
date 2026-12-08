@@ -68,6 +68,13 @@ namespace SpellSimulator.Tests
             { "fire.embers", "Burst, Jet, Spray" },
             { "wind.gust", "Burst, Jet" },
             { "wind.hold", "Burst, Hold" },
+            { "rune.paper", "Burst" },
+            { "toy.bridge", "Burst, Jet" },
+            { "toy.chute", "Burst, Jet" },
+            { "toy.campfire", "Burst, Jet" },
+            { "toy.boats", "Burst, Jet" },
+            { "toy.ring", "Burst, Jet" },
+            { "toy.windmill", "Burst, Jet" },
         };
 
         private static SignReading Read(GlyphDictionary dictionary, string id, float angleDeg, float turnDeg) => new SignReading

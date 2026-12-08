@@ -10,14 +10,21 @@ namespace SpellSimulator.EditorTools.Map
     /// <summary>
     /// Conserva los ajustes manuales de la escena frente a MapBuilder.Build() (que regenera todo desde codigo).
     /// Al EMPEZAR un Build compara la escena abierta con la "linea base" (posiciones al terminar el Build anterior,
-    /// Logs/MapBaseline.json): lo que la usuaria movio a mano se guarda en Data/MapOverrides.json (se versiona). Al TERMINAR el Build
+    /// Data/MapBaseline.json): lo que la usuaria movio a mano se guarda en Data/MapOverrides.json. Al TERMINAR el Build
     /// se reaplican esos overrides sobre los objetos regenerados (mismo camino jerarquico) y se escribe la nueva linea base.
+    /// KI-216 (dos PCs): la linea base se VERSIONA junto con la escena (antes era Logs/MapBaseline.json, local: en la PC que no hizo
+    /// el ultimo Build comparaba contra su propio Build viejo y tomaba como "ajuste manual" todo lo que habia movido la otra, 199
+    /// entradas falsas). Va una entrada por linea para que el commit muestre solo lo que cambio. Como red, si un Build detecta mas de
+    /// <see cref="MaxManualEdits"/> ajustes, no los guarda (es una linea base que no corresponde a la escena) y los deja en Logs para revisar.
     /// Menus: SpellSimulator/Map/Capturar mi layout manual, Borrar overrides del layout.
     /// </summary>
     public static class MapLayout
     {
         private const string OverridesPath = "Assets/_Project/Data/MapOverrides.json";
-        private static readonly string BaselinePath = Path.GetFullPath(Path.Combine(Application.dataPath, "..", "Logs", "MapBaseline.json"));
+        public const string BaselinePath = "Assets/_Project/Data/MapBaseline.json";
+        private static readonly string RejectedPath = Path.GetFullPath(Path.Combine(Application.dataPath, "..", "Logs", "MapLayout_rechazados.json"));
+        /// <summary>Mas ajustes manuales que esto entre dos Builds no son de la usuaria: la linea base no es la de esta escena.</summary>
+        public const int MaxManualEdits = 40;
         private const float PositionEpsilon = 0.02f, AngleEpsilon = 1f, ScaleEpsilon = 0.01f;
 
         [System.Serializable]
@@ -41,20 +48,33 @@ namespace SpellSimulator.EditorTools.Map
         /// <summary>Al empezar el Build: detecta lo movido a mano desde la ultima linea base y lo suma a los overrides.</summary>
         public static int CaptureManualEdits(Scene scene)
         {
-            var baseline = Load(BaselinePath, absolute: true);
-            if (baseline.Count == 0) return 0;
-            var current = Snapshot(scene);
-            var overrides = Load(OverridesPath, absolute: false);
-            int changed = 0;
-            foreach (var kv in current)
+            var baseline = Load(BaselinePath, absolute: false);
+            if (baseline.Count == 0)
             {
-                if (!baseline.TryGetValue(kv.Key, out var old) || !Differs(old, kv.Value)) continue;
-                overrides[kv.Key] = kv.Value;
-                changed++;
+                Debug.LogWarning($"[MapLayout] no hay linea base ({BaselinePath}): este Build no detecta ajustes manuales; al terminar la escribe (commitearla con la escena).");
+                return 0;
             }
-            if (changed > 0) Save(OverridesPath, overrides, absolute: false);
-            return changed;
+            var current = Snapshot(scene);
+            var found = new Dictionary<string, Entry>();
+            foreach (var kv in current)
+                if (baseline.TryGetValue(kv.Key, out var old) && Differs(old, kv.Value)) found[kv.Key] = kv.Value;
+            if (found.Count == 0) return 0;
+            if (!IsPlausibleManualEdit(found.Count))
+            {
+                Save(RejectedPath, found, absolute: true);
+                Debug.LogError($"[MapLayout] {found.Count} objetos distintos de la linea base: son demasiados para ser ajustes a mano (tope {MaxManualEdits}), " +
+                               $"asi que NO se guardan en {OverridesPath}. Seguramente la escena y {BaselinePath} no son del mismo Build (¿se commiteo uno sin el otro?). " +
+                               $"Quedaron en {RejectedPath} por si alguno era de verdad: copiarlo a mano a los overrides.");
+                return 0;
+            }
+            var overrides = Load(OverridesPath, absolute: false);
+            foreach (var kv in found) overrides[kv.Key] = kv.Value;
+            Save(OverridesPath, overrides, absolute: false);
+            return found.Count;
         }
+
+        /// <summary>Si una cantidad de objetos movidos entre dos Builds puede ser trabajo a mano (KI-216). Logica pura, con test.</summary>
+        public static bool IsPlausibleManualEdit(int changed) => changed >= 0 && changed <= MaxManualEdits;
 
         /// <summary>Al terminar el Build: reaplica los overrides y escribe la nueva linea base.</summary>
         public static int ApplyAndRecord(Scene scene)
@@ -75,7 +95,7 @@ namespace SpellSimulator.EditorTools.Map
                     applied++;
                 }
             }
-            Save(BaselinePath, Snapshot(scene), absolute: true);
+            SaveBaseline(Snapshot(scene));
             return applied;
         }
 
@@ -116,7 +136,29 @@ namespace SpellSimulator.EditorTools.Map
         }
 
         /// <summary>Siembra la linea base desde otra escena (p. ej. la ultima version commiteada) para detectar ediciones previas.</summary>
-        public static void SeedBaselineFrom(Scene scene) => Save(BaselinePath, Snapshot(scene), absolute: true);
+        public static void SeedBaselineFrom(Scene scene) => SaveBaseline(Snapshot(scene));
+
+        /// <summary>
+        /// Escribe la linea base versionada: JSON valido para JsonUtility, pero con una entrada por linea (ordenadas por camino), asi
+        /// el diff de cada Build muestra solo los objetos que cambiaron y no 600 kB en una linea.
+        /// </summary>
+        private static void SaveBaseline(Dictionary<string, Entry> data)
+        {
+            var list = new List<Entry>(data.Values);
+            list.Sort((a, b) => string.CompareOrdinal(a.path, b.path));
+            var sb = new System.Text.StringBuilder(list.Count * 160);
+            sb.Append("{\"entries\":[\n");
+            for (int i = 0; i < list.Count; i++)
+            {
+                sb.Append(JsonUtility.ToJson(list[i]));
+                sb.Append(i + 1 < list.Count ? ",\n" : "\n");
+            }
+            sb.Append("]}\n");
+            string full = Path.GetFullPath(Path.Combine(Application.dataPath, "..", BaselinePath));
+            Directory.CreateDirectory(Path.GetDirectoryName(full));
+            File.WriteAllText(full, sb.ToString());
+            AssetDatabase.ImportAsset(BaselinePath);
+        }
 
         // ---------------------------------------------------------------- internos
 

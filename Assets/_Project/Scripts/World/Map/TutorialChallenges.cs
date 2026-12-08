@@ -190,7 +190,9 @@ namespace SpellSimulator.World.Map
         public static readonly Vector3 EarthCrushRockAt = new Vector3(-2.5f, 0f, 4.0f);
         public const float EarthCrushRockSize = 0.6f;
         /// <summary>Murito aparte (no la pared del taller: fisica pide no cortar el edificio) a 1,2 m delante del muro del fondo.</summary>
-        public static readonly Vector3 EarthCrushWallAt = new Vector3(2.7f, 0f, 4.2f), EarthCrushWallSize = new Vector3(1.2f, 1.1f, 0.3f);
+        /// fisica-ki216 (KI-216): en z 4,2 pisaba los bolos A (uno quedaba adentro del murito) y la linea de la roca de los bolos (z 4,4):
+        /// la roca rebotaba en el murito y movia los B. Corrido a z 3,4 (el papel y quien dibuja, lo mismo); sigue a 1,4 m del papel.
+        public static readonly Vector3 EarthCrushWallAt = new Vector3(2.7f, 0f, 3.4f), EarthCrushWallSize = new Vector3(1.2f, 1.1f, 0.3f);
         private static readonly string[] EarthRock = { EarthCrushRock }, EarthWallTarget = { EarthCrushWall };
         /// <summary>
         /// Papel acostado del piso que se hunde (info8-suelo): AFUERA del taller, del lado derecho, en el pasto, y quien dibuja del lado
@@ -291,7 +293,7 @@ namespace SpellSimulator.World.Map
                     Goal = ChallengeGoal.TargetsBroken, Targets = EarthRock },
                 new TutorialChallenge { Id = "earth.crush", Site = EarthSite, Sign = "Sign_EarthShop_4", Sigil = "earth", SignId = "crush", SignCount = 1,
                     Recipe = "earth_crush",
-                    Canvas = ChallengeCanvas.PaperUpright, CanvasAt = new Vector3(2.7f, 1.3f, 2.8f), StandAt = new Vector3(2.7f, 0f, 2.0f),
+                    Canvas = ChallengeCanvas.PaperUpright, CanvasAt = new Vector3(2.7f, 1.3f, 2.0f), StandAt = new Vector3(2.7f, 0f, 1.2f),
                     Goal = ChallengeGoal.WallBroken, Targets = EarthWallTarget },
                 // Hundir el piso (info8-suelo, fisica-suelo2): el mismo sello acostado en el pasto hunde un crater en el suelo blando.
                 new TutorialChallenge { Id = "earth.sink", Site = EarthSite, Sign = "Sign_EarthShop_4", Sigil = "earth", SignId = "crush", SignCount = 1,

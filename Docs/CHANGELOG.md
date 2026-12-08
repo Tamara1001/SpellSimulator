@@ -5,6 +5,22 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-08 — WebGL (PC2): build release con IL2CPP Master y wasm LTO
+
+- WebGL: el build de itch.io sale con el código más rápido (`RuntimeSpeedLTO` + IL2CPP `Master`; tarda más en compilar) y `Logs/build-webgl.txt` dice si fue release o diagnóstico, para no medir rendimiento con el de diagnóstico (webgl-rendimiento, parte A; la parte B, el perfil liviano, espera el sí).
+
+## 2026-12-08 — Mapa (PC2): la línea base del layout se versiona con la escena (KI-216)
+
+- Mapa: la línea base de `MapLayout` se versiona junto con `Pradera.unity` en `Assets/_Project/Data/MapBaseline.json` (antes era `Logs/MapBaseline.json`, local, y en la otra PC generaba overrides falsos, KI-216); si un Build encuentra más de 40 cambios, no los guarda y los deja en `Logs/MapLayout_rechazados.json`. Test `MapLayoutTests`. El json lo crea el próximo Build de la PC1 (se commitea con la escena). Docs: ONBOARDING, KNOWN_ISSUES (KI-216).
+
+## 2026-12-08 — Física (PC2): bolos y molino del smoke (KI-216)
+
+- KI-216 (PC2): el murito de `earth.crush` pisaba los bolos A y la línea de la roca (un bolo nacía adentro): pasa a z 3,4 con su atril. `Windmill.Stop` devuelve el rotor a su reposo sobre el eje (el corrimiento del último empuje lo volvía a hacer girar y subía el balde después del reinicio). Test `BowlingLaneClearTests`. Necesita regenerar el mapa y Build. Docs: KNOWN_ISSUES (KI-216).
+
+## 2026-12-08 — Altura (PC2): el que cae por el vidrio no pierde vida y el chequeo del piso 2 (KI-216)
+
+- KI-216 (PC2): el jugador que cae al romperse el vidrio de la terraza ya no pierde vida (la protección de la caída la borraba `PlayerVitality` cada 0,25 s; ahora es una protección apilable de `Health`). El chequeo “torre 2, piso 2” cuenta solo los flotantes del tutorial (los papeles del Archivo también flotan desde Ambiente 6). Test `HealthShieldTests`. Docs: KNOWN_ISSUES (KI-216).
+
 ## 2026-12-08 — Chequeos de la PC1 sobre las tandas 5 a 7
 
 - EditMode (1353/1355), smoke (5 FAIL de física), los scripts de capturas de `PC1_PENDIENTE.md` §3 y 4 ejercicios de `HarnessTutorials`.

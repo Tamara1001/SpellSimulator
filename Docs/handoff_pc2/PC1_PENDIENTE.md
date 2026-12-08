@@ -197,6 +197,34 @@ En la PC2: export limpio de HEAD compilado fuera de Unity (Runtime, Editor y Tes
 55. **Capturas:** `Docs/Capturas/fisica/romper_cabana.png` (una cabaña rota), `romper_puesto.png` (un puesto del bazar roto) y
     `romper_torre.png` (la torre rota desde afuera, con el fondo oscuro).
 
+### Tanda 9 (fallos de KI-216 y WebGL; commits `15f9fcc8..686b5ebd`; .md en `pc1/tandas/`)
+
+56. **mapa-baseline, ANTES del Build:** apartar `Logs/MapBaseline.json` (moverlo a `Logs/MapBaseline.viejo.json`; ya no se usa). Si Tamara movió algo
+    a mano desde el último Build y lo quiere conservar, abrir `Pradera.unity` y comprobar que `Data/MapOverrides.json` tenga esas entradas
+    (este primer Build no las detecta). Después `MapBuilder.Build()`: en la consola sale «no hay linea base … al terminar la escribe» y al
+    terminar existe `Assets/_Project/Data/MapBaseline.json`. **Commitear juntos** `Pradera.unity`, `Assets/_Project/Data/MapBaseline.json` y su
+    `.meta` (la PC2 no lo genera). Desde ahí, cada Build commitea siempre la escena y la línea base juntas. EditMode `MapLayoutTests` (2).
+    Chequeo: en la otra PC, `pull` y un Build tiene que dar «ajustes manuales detectados: 0» (o los pocos reales), nunca cientos.
+57. **info-ki216:** EditMode `LearnedSealPlanTests` (3; en la PC2 dan verde). Si `EveryOfferedChallenge_KeepsItsPlan` falla por las primitivas de
+    un reto, pasar la línea; si dice «reto nuevo, sumarlo a la tabla», es un reto que entró después.
+58. **altura-ki216:** EditMode `HealthShieldTests|VitalityRulesTests`. En el smoke: «torre 2, piso 2: flotantes 4/4 fijados…» y «vidrio de la
+    terraza: … vida 100→100, vuelve True» (después del reinicio no queda protegido). Si el piso 2 sigue fallando, pasar la línea con pila,
+    cajitas y diana.
+59. **fisica-ki216 (necesita el Build del punto 56):** EditMode `BowlingLaneClearTests` y `EarthCrushLessonTests`. En el smoke, los 3 chequeos
+    KI-203 (bolos, sello de verdad, atriles) y «KI-204: el molino… el reinicio lo baja». `HarnessTutorials.Run("earth.crush", true)`: rompe el
+    murito desde su atril nuevo. A mano: el murito (2,7; 3,4) y su atril no quedan encima de otra cosa del taller. Si la roca de los bolos rueda
+    hasta la de pulverizar (−2,5; 4,0), avisar (se corre a z ≤ 3,6).
+60. **Smoke completo sobre este main (una corrida, después del Build):** bolos, molino, vidrio de la terraza y torre 2 piso 2 en verde, más
+    `LearnedSealPlanTests` en EditMode. Pasar las líneas que fallen con sus valores.
+61. **webgl-rendimiento (solo la parte A; la B espera el sí):** build release `SpellSimulator/Build/WebGL (itch.io)`; `Logs/build-webgl.txt`
+    tiene que decir `tipo=release wasm=RuntimeSpeedLTO il2cpp=Master` (el cambio de IL2CPP en `ProjectSettings.asset` es esperado). Medición,
+    § «Qué mide la PC1» de `pc1/tandas/webgl-rendimiento.md`: Chrome, servidor local con gzip, ventana maximizada; anotar `devicePixelRatio` y
+    GPU; F12 → Rendering → Frame Rendering Stats, fps promedio de 10 s en: menú quieto, pradera mirando el lago, torre frente al espejo a 2 m,
+    Archivo con exhibidores, cast de fuego grande en el pico de partículas y 10 s caminando. Builds: (0) el que probó Tamara si era el de
+    diagnóstico, (1) release de HEAD anterior, (2) release con la tanda A, (3) el (2) con la ventana a la mitad, (4) el (2) con calidad Baja.
+    Opcional: F12 → Performance, 5 s en la pradera con el (2): GPU domina = píxeles; hilo principal lleno de wasm = CPU. Pasar la tabla
+    escena × build, el `devicePixelRatio`, la GPU y si el build lento era el de diagnóstico.
+
 ## 4. HarnessTutorials, solo los ejercicios nuevos
 
 - `HarnessTutorials.Run("earth.pulverize", true)` y `HarnessTutorials.Run("earth.crush", true)` (info8). Se espera «N blanco(s) roto(s)» y
