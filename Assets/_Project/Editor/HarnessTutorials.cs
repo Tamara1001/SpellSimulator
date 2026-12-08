@@ -288,6 +288,16 @@ namespace SpellSimulator.EditorTools
             bool burningAtCast = s.Goal == ChallengeGoal.FireOut && s.Targets.Count > 0 && s.Targets[0] != null
                 && s.Targets[0].GetComponentInChildren<ElementReactive>() is ElementReactive er0 && er0.State.Burning;
             int grassBefore = GrassFire.Current != null ? GrassFire.Current.BurningCells : 0;
+            // Piso que se hunde (info8-suelo): el crater cae ADELANTE del papel acostado (SealFrame.Outward: el borde de arriba del dibujo,
+            // lejos de quien dibuja), no debajo (el papel queda en el borde levantado). Se mide en 5 puntos de esa linea, antes y despues.
+            bool sinking = s.Goal == ChallengeGoal.GroundSunk && SoftGround.Instance != null;
+            Vector3 sinkDir = Flat(canvas.transform.up);
+            if (sinkDir.sqrMagnitude < 1e-4f) sinkDir = Flat(canvas.transform.position - standAt);
+            sinkDir = sinkDir.sqrMagnitude > 1e-4f ? sinkDir.normalized : Vector3.forward;
+            var sinkBefore = new float[SinkSamples];
+            for (int k = 0; k < SinkSamples; k++) sinkBefore[k] = sinking ? SoftGround.Instance.OffsetAt(SinkPoint(canvas.transform.position, sinkDir, k)) : 0f;
+            Vector3 digAt = canvas.transform.position + sinkDir * 1.5f;
+            bool canDig = sinking && SoftGround.Instance.CanDig(digAt, 1.5f);
             var start = new List<Vector3>();
             RefreshTargets(s);
             foreach (var tr in s.Targets) start.Add(tr != null ? Pos(tr) : Vector3.zero);
@@ -394,6 +404,16 @@ namespace SpellSimulator.EditorTools
                     foreach (var tr in s.Targets)
                         if (tr == null || !tr.gameObject.activeInHierarchy || (tr.TryGetComponent(out ElementReactive er2) && er2.State.Broken)) shattered++;
                     ok = shattered > 0; what = ok ? $"{shattered} blanco(s) roto(s)" : "el blanco sigue entero"; break;
+                case ChallengeGoal.GroundSunk:
+                    if (SoftGround.Instance == null) { ok = false; what = "no hay suelo blando (SoftGround) en la escena"; break; }
+                    float drop = 0f; int dropAt = 0;
+                    for (int k = 0; k < SinkSamples; k++)
+                    {
+                        float d = SoftGround.Instance.OffsetAt(SinkPoint(canvas.transform.position, sinkDir, k)) - sinkBefore[k];
+                        if (d < drop) { drop = d; dropAt = k; }
+                    }
+                    ok = drop <= -TutorialChallenges.SinkDepth;
+                    what = $"el suelo bajo {-drop:0.00} m a {SinkDistance(dropAt):0.0} m delante del papel (min {TutorialChallenges.SinkDepth:0.0}), CanDig a 1,5 m {(canDig ? "si" : "NO: algo fijo cerca o fuera del pasto")}"; break;
                 default: ok = false; what = "?"; break;
             }
             float aimErr = Vector3.Angle(emission, aim);
@@ -674,6 +694,11 @@ namespace SpellSimulator.EditorTools
                 if (go != null) s.Targets[i] = go.transform;
             }
         }
+
+        // ---- piso que se hunde (info8-suelo): puntos a 0,5 / 1 / 1,5 / 2 / 2,5 m delante del papel acostado
+        private const int SinkSamples = 5;
+        private static float SinkDistance(int k) => 0.5f * (k + 1);
+        private static Vector3 SinkPoint(Vector3 paper, Vector3 dir, int k) => paper + dir * SinkDistance(k);
 
         /// <summary>Centro de un blanco: el de masa si es un cuerpo, el de sus renderers si es estatico.</summary>
         private static Vector3 Pos(Transform t)

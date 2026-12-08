@@ -1342,7 +1342,7 @@ namespace SpellSimulator.EditorTools.Map
             CanvasDesigns.Sign(t, lit, "Sign_EarthShop_3", t.TransformPoint(new Vector3(3.9f, 0f, 0.8f)), toRight,
                 "3 · Lanzar y flotar", "Tierra + <b>región</b>: la roca sale\ndisparada. Con <b>levitación</b>\nqueda flotando: agarrala (E).");
             CanvasDesigns.Sign(t, lit, "Sign_EarthShop_4", t.TransformPoint(new Vector3(3.9f, 0f, 3.0f)), toRight,
-                "4 · Romper", "Tierra + <b>crush</b> apuntado:\nla roca se hace polvo y el\nmurito queda con un hueco\n(no rompe libros ni portales).\n<size=75%>Backspace lo reconstruye.</size>");
+                "4 · Romper", "Tierra + <b>crush</b> apuntado:\nla roca se hace polvo y el\nmurito queda con un hueco.\nAcostado en el pasto de afuera,\nhunde el suelo.\n<size=75%>No rompe libros ni portales.</size>");
         }
 
         // ---------------------------------------------------------------- laboratorio del lago (tutorial avanzado de agua)

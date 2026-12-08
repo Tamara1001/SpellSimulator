@@ -56,12 +56,37 @@ namespace SpellSimulator.Tests
             foreach (var c in TutorialChallenges.All)
             {
                 if (!c.Offered || c.Site != TutorialChallenges.EarthSite) continue;
-                if (c.Id == "earth.pulverize" || c.Id == "earth.crush") continue;
+                if (c.Id == "earth.pulverize" || c.Id == "earth.crush" || c.Id == "earth.sink") continue;
                 Assert.Greater(Flat(c.CanvasAt, Find("earth.pulverize").CanvasAt), 1.2f, c.Id);
                 Assert.Greater(Flat(c.CanvasAt, Find("earth.crush").CanvasAt), 1.2f, c.Id);
             }
             Assert.Greater(Mathf.Abs(TutorialChallenges.EarthCrushRockAt.x) - 1.3f, 0.6f, "la roca no toca la caja A");
             Assert.Greater(TutorialChallenges.EarthCrushWallAt.x - TutorialChallenges.EarthCrushWallSize.x * 0.5f - 1.6f, 0.3f, "el murito no toca la caja C");
+        }
+
+        [Test]
+        public void HundirElPiso_AcostadoAfueraEnElPasto_LejosDeLoFijo()
+        {
+            // info8-suelo (fisica-suelo2): el crater solo sale con el sello en el piso y nada fijo a menos de ~1,15 radios (radio hasta 2,2 m).
+            var sink = Find("earth.sink");
+            Assert.IsNotNull(sink);
+            Assert.IsTrue(sink.Offered);
+            Assert.AreEqual(ChallengeCanvas.PaperFlat, sink.Canvas);
+            Assert.AreEqual(Vector3.up, sink.Aim);
+            Assert.AreEqual("earth_crush", sink.Recipe);
+            Assert.AreEqual(ChallengeGoal.GroundSunk, sink.Goal);
+            Assert.AreEqual(sink.Id, TutorialChallenges.StationOf(sink), "atril propio");
+            Vector3 p = sink.CanvasAt;
+            Assert.IsTrue(Mathf.Abs(p.x) > 4f + 2.5f || p.z < -3f - 2.5f || p.z > 6.5f + 2.5f, "afuera del taller (x -4..4, z -3..6,5) con margen");
+            // Fisica: el crater cae ADELANTE (lejos de quien dibuja), con centro hasta SinkReach m del papel y radio hasta 2,2 m; nada fijo
+            // a menos de 1,15 radios de ese centro. Carteles del taller (x ±3,9; z 0,8 y 3,0), pircas del fondo (x ±3,4; z 5,6) y blancos.
+            Vector3 ahead = new Vector3(p.x - sink.StandAt.x, 0f, p.z - sink.StandAt.z).normalized;
+            Assert.Greater(ahead.x, 0.9f, "el crater cae hacia afuera del taller (+x)");
+            foreach (float d in new[] { 0.7f, 1.6f, TutorialChallenges.SinkReach })
+                foreach (var fixedAt in new[] { new Vector3(3.9f, 0f, 0.8f), new Vector3(3.9f, 0f, 3.0f), new Vector3(-3.9f, 0f, 0.8f), new Vector3(-3.9f, 0f, 3.0f),
+                             new Vector3(3.4f, 0f, 5.6f), new Vector3(-3.4f, 0f, 5.6f), TutorialChallenges.EarthCrushWallAt, TutorialChallenges.EarthCrushRockAt })
+                    Assert.GreaterOrEqual(Flat(p + ahead * d, fixedAt), 2.2f * 1.15f, $"centro a {d} m: {fixedAt}");
+            Assert.Greater(Flat(sink.StandAt, p), 0.6f, "quien dibuja no se para encima del papel");
         }
     }
 }

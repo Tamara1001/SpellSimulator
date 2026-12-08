@@ -17,7 +17,7 @@ Al resolver uno, no lo borres: marcalo resuelto y explicá cómo.
 🟠 `abierto, para PC2` — **El Play smoke falla 7 chequeos en `3dd01bd6` (PC1, 2026-12-08, dos corridas iguales).** Barquitos (`altura -1,37, corrido 2,9 m`); KI-204 aro (`pasadas 0`); KI-204 molino (`balde 0,00 m`); KI-205 farol de la torre no vuelve a colgar; laboratorio v6 (14 controles a la izquierda y 13 a la derecha); laboratorio v2 (21/21 controles enlazados); perilla con la muñeca (no hay perilla activa con pieza móvil). Los 3 del laboratorio pueden ser chequeos viejos frente al laboratorio v7: sin investigar.
 
 ### KI-215
-🟡 `abierto 2026-12-08 (PC2, fisica-suelo1)` — El pasto en mechones puede quedar flotando sobre un cráter del suelo blando (`SoftGround`; fisica-suelo2 lo esconde).
+🟢 `arreglado 2026-12-08 (PC2, fisica-suelo2)` — El pasto en mechones podía quedar flotando sobre un cráter del suelo blando (`SoftGround`). Arreglado: el shader del pasto lee el corrimiento del suelo (`_SoftGroundTex`); los mechones siguen la forma del suelo y donde quedó tierra se entierran.
 
 ### KI-212
 🟢 `arreglado 2026-12-07 (PC2, verbos tanda 1), falta probar en red` — **Los efectos de los signos no llegaban por red ni a la fusión.**

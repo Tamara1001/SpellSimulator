@@ -128,6 +128,14 @@ Shader "SpellSimulator/StylizedLit"
         TEXTURE2D(_AmbientGroundTex);
         SAMPLER(sampler_AmbientGroundTex);
 
+        // Suelo blando (Reactions/SoftGround, fisica-suelo2): cuanto se hundio (-) o subio (+) el suelo, en m (R, half) sobre
+        // _SoftGroundRect (minX, minZ, 1/ancho, 1/largo). _SoftGroundOn = 0 sin suelo blando (global sin poner = 0). El pasto (con
+        // vaiven) sigue el crater y, donde el suelo quedo de tierra, se entierra: no queda flotando.
+        float4 _SoftGroundRect;
+        float _SoftGroundOn;
+        TEXTURE2D(_SoftGroundTex);
+        SAMPLER(sampler_SoftGroundTex);
+
         // Flameo de tela en espacio objeto: cuanto mas lejos del pivote (mas abajo en -Y), mas se ondula sobre su normal (+Z),
         // con ondas que bajan por la tela y un empuje viento abajo en las rafagas. La fase sale de la posicion del objeto.
         // Ambiente 5: el desplazamiento depende solo de la altura y es lineal por tramos entre filas de CLOTH_ROW m; las mallas
@@ -182,6 +190,14 @@ Shader "SpellSimulator/StylizedLit"
                 float2 offset = (dir * push + side * wave * 0.25) * (weight * _WindSway);
                 positionWS.xz += offset;
                 positionWS.y -= dot(offset, offset) * 0.5 / max(_WindHeight * h, 0.05);
+                UNITY_BRANCH
+                if (_SoftGroundOn > 0.5)
+                {
+                    float2 suv = (positionWS.xz - _SoftGroundRect.xy) * _SoftGroundRect.zw;
+                    float soft = SAMPLE_TEXTURE2D_LOD(_SoftGroundTex, sampler_SoftGroundTex, suv, 0).r;
+                    // Sigue el suelo y, donde ya es tierra (mas de ~4 cm corrido), baja medio metro: debajo del piso.
+                    positionWS.y += soft - 0.5 * saturate((abs(soft) - 0.04) / 0.15);
+                }
             }
             return positionWS;
         }

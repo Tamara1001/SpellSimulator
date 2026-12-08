@@ -41,8 +41,8 @@ namespace SpellSimulator.Net
         private readonly float[] handCurls = new float[NetHandMath.Digits];
         // Cuerpo del vestidor de un jugador remoto (copia del modelo local con su aspecto); null = cápsula.
         private AvatarAppearance remoteAppearance;
-        private Transform remoteModel, remoteHead;
-        private Quaternion remoteHeadRest = Quaternion.identity;
+        private Transform remoteModel;
+        private RemoteAvatarPose remotePose;
         private bool remoteModelFailed;
         private readonly int[] lookBuffer = new int[NetAvatarLook.Options];
         private static MaterialPropertyBlock block;
@@ -88,7 +88,7 @@ namespace SpellSimulator.Net
             playerName.OnValueChanged -= OnNameChanged;
             avatarLook.OnValueChanged -= OnLookChanged;
             AvatarAppearance.Changed -= SendLook;
-            if (remoteModel != null) { Destroy(remoteModel.gameObject); remoteModel = null; remoteHead = null; remoteAppearance = null; }
+            if (remoteModel != null) { Destroy(remoteModel.gameObject); remoteModel = null; remotePose = null; remoteAppearance = null; }
             if (IsOwner) PlayerRegistry.LocalOwnerId = 0;
         }
 
@@ -112,7 +112,7 @@ namespace SpellSimulator.Net
             if (remoteAppearance == null && !remoteModelFailed)
             {
                 PlayerAvatar source = FindFirstObjectByType<PlayerAvatar>(FindObjectsInactive.Include);
-                remoteAppearance = source != null ? source.CreateRemote(transform, out remoteModel, out remoteHead, out remoteHeadRest) : null;
+                remoteAppearance = source != null ? source.CreateRemote(transform, out remoteModel, out remotePose) : null;
                 if (remoteAppearance == null) { remoteModelFailed = true; Debug.LogWarning("[Net] No se pudo armar el cuerpo del vestidor del jugador remoto: queda la cápsula.", this); return; }
                 HideCapsule();
             }
@@ -206,8 +206,6 @@ namespace SpellSimulator.Net
             if (head != null) { head.localPosition = Vector3.Lerp(head.localPosition, headPos.Value, k); head.localRotation = Quaternion.Slerp(head.localRotation, headRot.Value, k); }
             if (handMain != null) handMain.localPosition = Vector3.Lerp(handMain.localPosition, mainHandPos.Value, k);
             if (handSecondary != null) handSecondary.localPosition = Vector3.Lerp(handSecondary.localPosition, secondaryHandPos.Value, k);
-            // El cuerpo del vestidor gira la cabeza como la del jugador (mismo giro suavizado que la esfera).
-            if (remoteHead != null && head != null) remoteHead.rotation = transform.rotation * head.localRotation * remoteHeadRest;
             if (remoteHands != null)
             {
                 ApplyHand(false, leftHandPose.Value);
@@ -217,6 +215,7 @@ namespace SpellSimulator.Net
                 if (handMainRenderer != null) handMainRenderer.enabled = spheres;
                 if (handSecondaryRenderer != null) handSecondaryRenderer.enabled = spheres;
             }
+            PoseRemoteBody();
             if (nameLabel != null)
             {
                 if (labelCamera == null) { var l = PlayerRegistry.Local; labelCamera = l != null && l.Head != null ? l.Head.GetComponent<Camera>() : Camera.main; }
@@ -227,6 +226,24 @@ namespace SpellSimulator.Net
                     t.rotation = Quaternion.LookRotation(t.position - labelCamera.transform.position);
                 }
             }
+        }
+
+        /// <summary>
+        /// Cuerpo del vestidor: camina según cómo se mueve la raíz por red, los brazos van a las manos y la cabeza gira como la del jugador.
+        /// En VR las muñecas son las de las manos sincronizadas; si no hay (PC, o una mano sin seguimiento), la esfera de esa mano, asignada al
+        /// brazo derecho o izquierdo por su lado. Nada extra por red.
+        /// </summary>
+        private void PoseRemoteBody()
+        {
+            if (remotePose == null) return;
+            Vector3 main = handMain != null ? handMain.localPosition : mainHandPos.Value;
+            Vector3 second = handSecondary != null ? handSecondary.localPosition : secondaryHandPos.Value;
+            bool mainRight = RemoteGaitMath.MainIsRight(main, second);
+            NetHandPose left = leftHandPose.Value, right = rightHandPose.Value;
+            Vector3 leftTarget = left.Valid != 0 ? left.Position : (mainRight ? second : main);
+            Vector3 rightTarget = right.Valid != 0 ? right.Position : (mainRight ? main : second);
+            Quaternion headLocal = head != null ? head.localRotation : headRot.Value;
+            remotePose.Tick(Time.deltaTime, headLocal, leftTarget, rightTarget, left.Valid != 0, right.Valid != 0);
         }
 
         private void ApplyHand(bool isRight, NetHandPose pose)

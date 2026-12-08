@@ -1,4 +1,4 @@
-# PC1: lo que falta después de mergear main (tandas 5, 6 y 7 de la PC2)
+# PC1: lo que falta después de mergear main (tandas 5, 6, 7 y 8a de la PC2)
 
 Escrito el 2026-12-08 por la tanda 6 de la PC2. Desde ese día la PC2 (GTX 1060) **no corre `MapBuilder.Build()`, no entra en Play y no commitea
 `Pradera.unity` ni `Art/Generated`**: todo eso queda acá. En la PC2 solo se instaló código, se compiló fuera de Unity y se corrió EditMode.
@@ -144,6 +144,33 @@ En la PC2: export limpio de HEAD compilado fuera de Unity (Runtime, Editor y Tes
     `PRUEBA_QUEST_SIGUIENTE.md` (bloque Multijugador).
 42. **Pendiente de revisar:** `AmbientFloatMathTests.Step_IgualConCuadrosLargos_YConTope` sigue fallando (espera 2,056, da 2,005; de
     ambiente6). La tanda 7 no lo toca.
+
+### Tanda 8a (commits `33cf2b26..b176e82d`; .md en `pc1/tandas/`)
+
+43. **ambiente8:** EditMode `AmbientFloatMathTests`: 5 verdes (cierra el punto 42: el test comparaba 1 s contra 0,6 s; ahora son 10 cuadros
+    de 0,1 s). En la PC2 ya dio verde.
+44. **lab-smoke8 (KI-214 del laboratorio):** después del Build, en `HarnessPlaySmoke`: «laboratorio v7: … N botones por toque (N ≥ 40) y ▶ por
+    toque sube el viento (True)», «laboratorio v2: 21/21 controles enlazados» y «laboratorio (B8): sin el overlay v5 en la escena» en verde. No
+    tiene que aparecer ninguna línea «laboratorio v6» ni «perilla con la muñeca» (si aparecen, se está corriendo un commit sin 1327e34d).
+45. **fisica-suelo2, consola del shader:** al abrir el proyecto, mirar la consola por errores de `StylizedLit.shader` (la PC2 no lo compila
+    fuera de Unity; en el Editor de la PC2 importó con 0 mensajes, pero las variantes de Quest no se probaron). Si todo se ve rosa: volver
+    solo el shader (`git checkout <commit anterior> -- Assets/_Project/Materials/StylizedLit.shader`) y pasarle el error a física.
+46. **fisica-suelo2, chequeos:** EditMode `SoftGroundMathTests` (11). En el smoke: «suelo blando» sin cambios y el nuevo «suelo blando 2:
+    encuentra el suelo (True), la re-forma levanta un montículo (True, 0,00 m tras el reinicio), el pasto tiene la textura del suelo (True) y en
+    un camino queda un calco (True)». A ojo (o `Logs/tanda/fisica-suelo1/capturas-play.cs`): los cráteres sin pasto flotando.
+47. **Smoke completo sobre este main (una corrida):** tienen que pasar los 4 de física de KI-214 (fisica-smoke8: barquitos «se enderezan» True; aro «pasadas 1»; molino
+    «giro > 1, balde > 0,3»; torre «la campana suena y los faroles colgados quedan fijos»; fallaban por correr sobre 3dd01bd6, sin fisica-t3fix2)
+    y los 3 del laboratorio de KI-214 (v7, v2 21/21 y que no aparezca la perilla). El de B8 («sin el overlay v5») pasa recién
+    después del `MapBuilder.Build()` del punto 1: antes del Build la escena todavía tiene `LabOverlay`.
+48. **info8-suelo, el piso que se hunde:** EditMode `EarthCrushLessonTests` (3) y `LearnedSealPlanTests`. Después del Build,
+    `TutStation_earth.sink` acostado en el pasto a la derecha del Taller de piedra, con su hojita. En HarnessTutorials:
+    `HarnessTutorials.Run("earth.sink", true)`; se espera «el suelo bajó 0,6… m a X m delante del papel, CanDig a 1,5 m si». Si da «CanDig no»
+    (camino o algo fijo cerca), pasarle la línea a info; si «CanDig si» pero no baja, falta fisica-suelo2. Capturas desde el `StandAt`:
+    `Docs/Capturas/informacion/romper_suelo_antes.png` y `romper_suelo_despues.png`.
+49. **multiplayer3, avatar remoto caminando (dos equipos, builds del mismo commit):** EditMode `RemoteGaitMathTests|NetAvatarLookTests|AvatarPoseMathTests`.
+    Uno camina y corre en línea recta, de costado y hacia atrás; el otro ve pasos (más largos al correr), sin patinar mucho, y el cuerpo parado al
+    frenar; por un portal no da un paso gigante. Brazos: en VR siguen las manitos (codos fuera del torso, sin mano doble); en PC van a las
+    esferas. Capturas: el remoto caminando de perfil y el remoto en VR con un brazo arriba. Checklist en `PRUEBA_QUEST_SIGUIENTE.md`.
 
 ## 4. HarnessTutorials, solo los ejercicios nuevos
 

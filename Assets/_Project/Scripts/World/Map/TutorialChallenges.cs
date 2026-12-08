@@ -34,6 +34,8 @@ namespace SpellSimulator.World.Map
         CrystalBody,
         /// <summary>Alguno de los blancos (objeto suelto con ElementReactive fracturable) se rompe: <c>State.Broken</c>, o desaparece.</summary>
         TargetsBroken,
+        /// <summary>El suelo blando bajo el papel acostado se hunde (SoftGround.OffsetAt) al menos <see cref="TutorialChallenges.SinkDepth"/>.</summary>
+        GroundSunk,
     }
 
     /// <summary>Como se pone el lienzo: un papel que el jugador acomoda (parado o acostado) o un lienzo fijo del sitio.</summary>
@@ -190,6 +192,17 @@ namespace SpellSimulator.World.Map
         /// <summary>Murito aparte (no la pared del taller: fisica pide no cortar el edificio) a 1,2 m delante del muro del fondo.</summary>
         public static readonly Vector3 EarthCrushWallAt = new Vector3(2.7f, 0f, 4.2f), EarthCrushWallSize = new Vector3(1.2f, 1.1f, 0.3f);
         private static readonly string[] EarthRock = { EarthCrushRock }, EarthWallTarget = { EarthCrushWall };
+        /// <summary>
+        /// Papel acostado del piso que se hunde (info8-suelo): AFUERA del taller, del lado derecho, en el pasto, y quien dibuja del lado
+        /// del taller: con el sello en el piso el crater NO cae debajo del papel sino ADELANTE (SealFrame.Outward = el borde de arriba del
+        /// dibujo, lejos de quien dibuja; centro a 0,7 radios de la esfera del crush, radio del crater 1 a 2,2 m), o sea hacia +x, lejos del
+        /// taller. Fisica: el crater no se hace con algo fijo con collider a menos de ~1,15 radios de su centro.
+        /// </summary>
+        public static readonly Vector3 EarthSinkAt = new Vector3(7.0f, 0.03f, 2.0f), EarthSinkStand = new Vector3(5.8f, 0f, 2.0f);
+        /// <summary>Hasta donde (m, delante del papel) puede caer el centro del crater; el harness mide en esa linea.</summary>
+        public const float SinkReach = 2.6f;
+        /// <summary>Hundimiento minimo (m) para dar por hecho el ejercicio (fisica: el crater del crush tiene 0,6-0,9 m de hondo).</summary>
+        public const float SinkDepth = 0.3f;
         private static readonly string[] LakeBarrel = { "LabBarrel" };
         private static readonly string[] FireWoodpile = { "FireTarget_Woodpile_FireField" };
         private static readonly string[] WindCrateA = { "WindField_Crate_A" };
@@ -280,6 +293,11 @@ namespace SpellSimulator.World.Map
                     Recipe = "earth_crush",
                     Canvas = ChallengeCanvas.PaperUpright, CanvasAt = new Vector3(2.7f, 1.3f, 2.8f), StandAt = new Vector3(2.7f, 0f, 2.0f),
                     Goal = ChallengeGoal.WallBroken, Targets = EarthWallTarget },
+                // Hundir el piso (info8-suelo, fisica-suelo2): el mismo sello acostado en el pasto hunde un crater en el suelo blando.
+                new TutorialChallenge { Id = "earth.sink", Site = EarthSite, Sign = "Sign_EarthShop_4", Sigil = "earth", SignId = "crush", SignCount = 1,
+                    Recipe = "earth_crush",
+                    Canvas = ChallengeCanvas.PaperFlat, CanvasAt = EarthSinkAt, Aim = up, StandAt = EarthSinkStand,
+                    Goal = ChallengeGoal.GroundSunk },
 
                 // ---- Laboratorio del lago: pizarra fija (caballete orientable por ahora) que dispara hacia el lago (+Z), cajas en la orilla.
                 new TutorialChallenge { Id = "water.jet", Offered = false, Site = WaterSite, Sign = "Sign_WaterLab_2", Sigil = "water", SignId = "column", SignCount = 2, SignAngle = 0f,

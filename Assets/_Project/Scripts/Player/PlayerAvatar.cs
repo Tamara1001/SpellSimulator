@@ -149,15 +149,14 @@ namespace SpellSimulator.Player
 
         /// <summary>
         /// Copia del cuerpo para el avatar de OTRO jugador en red (<c>Net.NetPlayer</c>): mismo modelo y escala, en la capa del padre (los
-        /// demás lo ven), parado con los pies donde irían los del jugador remoto y los brazos al costado. No se anima: la cabeza la gira el
-        /// que llama con <paramref name="head"/> y <paramref name="headRest"/> (giro de la cabeza en reposo, relativo al padre).
+        /// demás lo ven), parado con los pies donde irían los del jugador remoto. Lo anima <paramref name="pose"/> (<see cref="RemoteAvatarPose"/>: marcha,
+        /// brazos hacia las manos sincronizadas y cabeza), que el que llama avanza cada cuadro.
         /// Null si falta el modelo o el rig. No depende de que este componente haya corrido su Start (en VR puede estar apagado).
         /// </summary>
-        internal AvatarAppearance CreateRemote(Transform parent, out Transform copyRoot, out Transform head, out Quaternion headRest)
+        internal AvatarAppearance CreateRemote(Transform parent, out Transform copyRoot, out RemoteAvatarPose pose)
         {
             copyRoot = null;
-            head = null;
-            headRest = Quaternion.identity;
+            pose = null;
             if (modelAsset == null || parent == null) return null;
             Transform copy = Instantiate(modelAsset, parent, false).transform;
             copy.name = "AvatarRemoto";
@@ -187,12 +186,8 @@ namespace SpellSimulator.Player
             Vector3 origin = root.position;
             origin.y = (leftSole.position.y + rightSole.position.y) * 0.5f;
             copy.position += parent.position - Vector3.up * feetOffset - origin;
-            Arm left = Arm.Bind(bones, "L"), right = Arm.Bind(bones, "R");
-            if (left != null) left.Pose(parent.rotation, Vector2.zero, 0f, 1f);
-            if (right != null) right.Pose(parent.rotation, Vector2.zero, 0f, 1f);
             copyRoot = copy;
-            head = headBone;
-            headRest = Quaternion.Inverse(parent.rotation) * headBone.rotation;
+            pose = RemoteAvatarPose.Bind(bones, parent);
             bones.TryGetValue("HairMount", out Transform mount);
             return new AvatarAppearance(copy, mount);
         }
@@ -615,7 +610,7 @@ namespace SpellSimulator.Player
             }
         }
 
-        private static void AimBone(Transform bone, Transform tip, Vector3 target)
+        internal static void AimBone(Transform bone, Transform tip, Vector3 target)
         {
             bone.rotation = Quaternion.FromToRotation(tip.position - bone.position, target - bone.position) * bone.rotation;
         }
