@@ -73,6 +73,7 @@ namespace SpellSimulator.EditorTools.Map
             TowerProps.Build(map, lit, TowerOrigin());
             MapTowerMap.Build(map, lit, TowerOrigin());
             MapTutorial.Build(map, lit, TowerOrigin());   // torre-tutorial: barrera, palanca de salteo, faroles y terraza
+            TowerDecor.Build(lit);                        // arte-mapa2: ambientación del interior de la torre
             MapBelt.Build(map, lit, WorkshopGround(WorkshopLayout.ToolTable) + WorkshopLayout.Offset(new Vector3(-0.45f, 0.822f, -0.24f)));   // cinturon en la mesa del taller del bazar
             CanvasDesigns.Build(map, lit, TowerOrigin(), stampSpot);
             MapStructures.Build(map, lit);   // torre de vigia, cabanas, cueva, peñascos, circulo, santuario, puesto y portales
