@@ -1,5 +1,16 @@
 # PC1: lo que falta después de mergear main (tandas 5, 6, 7 y 8a de la PC2)
 
+> **Respuesta a `PARA_PC2.md` §1 (física del smoke), 2026-12-08:** ya está arreglado en la **tanda 9** (commits `15f9fcc8`, `1f50cf90` y `6826f660`,
+> en main desde `989aebd7`). El smoke de `RESULTADOS_PC1.md` corrió sobre `9858da21`, que es anterior a la tanda 9.
+> - **Bolos:** el murito de crush estaba sobre los bolos A y en la línea de la roca.
+> - **Molino:** el reinicio no devolvía el rotor a su lugar.
+> - **Vidrio:** `PlayerVitality` pisaba la protección en plena caída; ahora es un escudo aparte.
+> - **Torre 2, piso 2:** el chequeo contaba también los 3 papeles flotantes del Archivo.
+> - **`rune.paper`:** las 7 filas que faltaban entraron en `ChallengePrimitives`.
+>
+> Hay que regenerar el mapa sobre el main actual y re-correr el smoke y `LearnedSealPlanTests` (puntos 56 a 61 y 68 a 77).
+> §2 (peso del APK) y §3 (marcos violeta en WebGL) están en curso en la PC2 (tanda 12).
+
 Escrito el 2026-12-08 por la tanda 6 de la PC2. Desde ese día la PC2 (GTX 1060) **no corre `MapBuilder.Build()`, no entra en Play y no commitea
 `Pradera.unity` ni `Art/Generated`**: todo eso queda acá. En la PC2 solo se instaló código, se compiló fuera de Unity y se corrió EditMode.
 
@@ -287,6 +298,41 @@ linterna) y follaje-lucio. Un solo Build después de mergear, con todo. En la PC
 77. **Smoke completo (una corrida, después del Build):** `HarnessPlaySmoke.Run()` entero, y repetir los chequeos de espejo (punto 73),
     modelos4 (cajas y huevos: `pc1/scripts/modelos4__captura_cajas.cs`, `modelos4__captura_huevos.cs`) y ambiente6 (punto 70). Pasar las
     líneas que fallen con sus valores.
+
+### Tanda 12 (respuesta a PARA_PC2 §2 y §3; commits `0b56c5ed..18a7c39f`; .md en `pc1/tandas/`)
+
+**No hace falta regenerar el mapa.** En la PC2 compila (export limpio de HEAD: Runtime, Editor y Tests.EditMode OK; `SpellSimulator.Editor.Quest`
+lo compiló Unity sin errores), `StylizedLit` importó sin errores ni avisos y EditMode filtrado da 2/2 (`LdrGlowTests`).
+
+**§2 — Peso del APK de Quest (quest-peso, `pc1/tandas/quest-peso.md`).** Los 1774 MB casi seguro **no son el APK**: son el `tamano=` de
+`Logs/build-quest.txt`, que sale de `BuildReport.summary.totalSize` (datos sin comprimir). Ya pasó el 7/12 (KI-166): `tamano=1721 MB` con un APK
+de 86,6 MB. Estimación estática de la PC2: unos 200–260 MB sin comprimir, APK de unos 90–130 MB. Desde ahora `QuestBuild` escribe también `apk=`
+con el peso real del archivo.
+
+78. **Medir el APK real** (el build que ya tenés): `(Get-Item Builds/Quest/SpellSimulator.apk).Length / 1MB` en PowerShell, y pasar
+    `Logs/build-size.txt` (lo escribe `BuildSizeReport` en cada build de Quest: archivos más grandes, peso por tipo y los 80 assets más pesados).
+    Si de verdad pesa más de 1 GB, mandar ese archivo: algo que no se ve en el repo estaría entrando (carpeta, archivo o `.obb`).
+79. **Recorte (opcional si pesa menos de 600 MB, que es lo esperado):** menú `SpellSimulator/Quest/Recortar peso (solo estimar)` → mirar
+    `Logs/quest-peso.txt`. Si conviene (también ayuda a la memoria del visor), `SpellSimulator/Quest/Recortar peso`: reimporta ~120 texturas y
+    ~300 audios **solo para Android** (suelo y follaje a 1024, VFX y avatares a 512, música larga en Streaming); tarda. Después, Build de Quest y
+    comparar `apk=` antes y después; mirar en el visor el suelo y el follaje.
+80. **Commitear los `.meta` que cambie el menú:** son importaciones de Android hechas por el Editor. `git add -- "Assets/_Project/**/*.meta"`,
+    revisando con `git diff` que solo cambien bloques `buildTarget: Android`. Commit «Quest: recorte de importación de Android (KI-166)».
+
+**§3 — Marcos violeta en WebGL (webgl-marcos, `pc1/tandas/webgl-marcos.md`).** Causa leída en el código (sin captura): serían las rejas de luz
+de la barrera del tutorial (`Tutorial_BarrierCage`), con color de vértice HDR (1,5; 0,7; 2,6). Sin HDR ni post-proceso (WebGL en Media, visor)
+no hay tonemapping y se recortan a violeta saturado. `Rendering/LdrGlow` pone `_GlowLdr` por cámara y `StylizedLit` comprime solo los brillos;
+`DetailSample` queda con una sola salida (se va el aviso de GLES). No toca `GraphicsQualityApplier.cs` ni `MainMenu*.cs`.
+
+81. **Confirmar la causa en el Editor (sin build):** correr `pc1/scripts/webgl-marcos__BrillosTerraza.RunCommand.cs` en edición: tiene que listar
+    `Tutorial_BarrierCage` con color hasta 2,60. En Play, en la terraza, desmarcar **Post Processing** en la cámara principal (no se guarda): las
+    rejas tienen que verse lavanda, no violeta saturado.
+82. **Build WebGL en Media** (por defecto), probarlo en el navegador con el servidor local con `Content-Encoding: gzip`, subir a la terraza y sacar
+    **1 captura**: `Docs/Capturas/webgl_marcos_terraza.png`. Esperado: marcos y rejas lavanda. **Si siguen violeta:** anotar qué objeto es (el
+    script del punto 81 lista los que tienen brillo) y pasarlo con la captura.
+83. **KNOWN_ISSUES:** la PC2 ya agregó **KI-217** (arreglado, falta build WebGL y captura). Con la captura buena, cambiar su estado a
+    `resuelto 2026-12-xx (PC1, captura webgl_marcos_terraza.png)` y commitear la captura con esa línea. En el Quest (cuando haya build), las
+    mismas rejas tienen que verse lavanda.
 
 ## 4. HarnessTutorials, solo los ejercicios nuevos
 
