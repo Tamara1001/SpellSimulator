@@ -1,5 +1,7 @@
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.UIElements;
+using SpellSimulator.Player;
 
 namespace SpellSimulator.UI
 {
@@ -11,6 +13,8 @@ namespace SpellSimulator.UI
     /// - Selector: la flechita dorada (selector.png) a la derecha del boton con foco (mouse o teclado); rebota suave de
     ///   izquierda a derecha y se desliza al cambiar de boton. Al presionar brilla y se aprieta contra el boton, y la gema
     ///   del boton se enciende (gem1_active).
+    /// - Plan estetico 5: el logo es mas chico (.mm--fx en MainMenu.uss), late suave (MenuFxMath.LogoPulse) y en PC sigue al
+    ///   mouse con parallax (el logo mas que las motas de la interfaz); en VR no hay parallax y se actualiza a 30 Hz.
     /// </summary>
     public partial class MainMenu
     {
@@ -29,7 +33,9 @@ namespace SpellSimulator.UI
         private const float PressSeconds = 0.28f;
         private const float PressPush = 7f;
 
-        private VisualElement logoCircle, selector, selectorTrack;
+        private VisualElement logoCircle, selector, selectorTrack, logoArt;
+        private Vector2 logoParallax;
+        private float lastLogoFx = -1f;
         private RenderTexture logoTarget;
         private Material logoMaterial;
         private Texture2D logoCircleTex;
@@ -45,6 +51,7 @@ namespace SpellSimulator.UI
         private void BindLogo(Button[] buttons)
         {
             logoCircle = menu.Q("logo-circle");
+            logoArt = menu.Q(className: "mm-logo-art");
             selector = menu.Q("selector");
             selectorTrack = menu.Q("buttons");
             for (int i = 0; i < buttons.Length; i++)
@@ -79,14 +86,52 @@ namespace SpellSimulator.UI
         /// <summary>Gira el circulo y mueve la flechita (solo con el menu en pantalla).</summary>
         private void TickLogo(float now)
         {
+            bool logoTick = false;
             if (logoTarget != null && now - lastLogoUpdate >= LogoUpdateInterval)
             {
                 float dt = lastLogoUpdate < 0f ? 0f : now - lastLogoUpdate;
                 lastLogoUpdate = now;
                 logoAngle = Mathf.Repeat(logoAngle + LogoSpinSpeed * dt, 360f);
                 DrawLogo();
+                logoTick = true;
             }
+            // En VR el panel es una RenderTexture: el pulso va al ritmo del circulo (30 Hz) para no repintarla de mas.
+            if (logoTick || !PlatformDetector.IsVR) TickLogoFx(now);
             TickSelector(now);
+        }
+
+        /// <summary>Pulso y parallax del logo (sin GC: Scale y Translate son structs).</summary>
+        private void TickLogoFx(float now)
+        {
+            if (logoArt == null || !fxEnabled) return;
+            float dt = lastLogoFx < 0f ? 0f : Mathf.Min(now - lastLogoFx, 0.1f);
+            lastLogoFx = now;
+            float s = MenuFxMath.LogoPulse(now);
+            logoArt.style.scale = new Scale(new Vector3(s, s, 1f));
+            Vector2 target = Vector2.zero;
+            Mouse mouse = Mouse.current;
+            if (LogoParallax && mouse != null && Screen.width > 0 && Screen.height > 0)
+            {
+                Vector2 m = mouse.position.ReadValue();
+                target = MenuFxMath.Parallax(new Vector2(m.x / Screen.width, 1f - m.y / Screen.height), true);
+            }
+            logoParallax = MenuFxMath.Follow(logoParallax, target, dt);
+            logoArt.style.translate = new Translate(logoParallax.x * MenuFxMath.ParallaxLogoPx, logoParallax.y * MenuFxMath.ParallaxLogoPx);
+            if (motesBox != null)
+                motesBox.style.translate = new Translate(logoParallax.x * MenuFxMath.ParallaxMotesPx, logoParallax.y * MenuFxMath.ParallaxMotesPx);
+        }
+
+        /// <summary>Logo quieto y centrado (efectos apagados).</summary>
+        private void ResetLogoFx()
+        {
+            logoParallax = Vector2.zero;
+            lastLogoFx = -1f;
+            if (logoArt != null)
+            {
+                logoArt.style.scale = StyleKeyword.Null;
+                logoArt.style.translate = StyleKeyword.Null;
+            }
+            if (motesBox != null) motesBox.style.translate = StyleKeyword.Null;
         }
 
         private void DrawLogo()
@@ -149,6 +194,8 @@ namespace SpellSimulator.UI
             b.AddToClassList("mm-button--pressed");
             selector?.AddToClassList("mm-selector--pressed");
             pressedUntil = Time.unscaledTime + PressSeconds;
+            // Apretar suena; Sandbox con el tutorial ya elegido suena al confirmar (tinta), no dos veces.
+            if (b != sandbox || !tutorialAsked) PlayUi(SoundSelect);
         }
     }
 }

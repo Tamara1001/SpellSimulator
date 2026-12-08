@@ -5,6 +5,16 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-08 — MENÚ (PC2): plan estético, puntos 5 a 8
+- Logo: más chico (620 × 484), late suave y en PC sigue al mouse con parallax (logo 16 px, motas de la interfaz 7 px). En VR sin parallax y a 30 Hz.
+- Motas en el mundo mientras el menú está abierto (ParticleSystem con LightOrb; PC 70, Quest 36 más chicas cerca de la cabeza).
+- Volumen URP solo del menú en PC (vinieta violeta, color cálido, desenfoque del fondo lejano; fundido 0,6 s). En Quest no se crea.
+- Tinta al pasar a jugar (`InkWipe`, Painter2D): tapa en 0,42 s, recién ahí entra, se retira en 0,55 s; bloquea botones mientras tapa.
+  `EnterSandbox`/`ChooseTutorial` siguen inmediatos (harness, red, Esc en la pausa).
+- Sonidos de la interfaz (Kenney): `ui_hover` (tick), `ui_select`, `ui_confirm`, `ui_back` (cues nuevos en `AudioSetup`).
+- `MenuFxMath` + `MenuFxMathTests`; smoke «estetica 5-8». `MainMenu.FxEnabled` apaga todo (capturas antes/después).
+- Verificado: tanda 5 de la PC2 (ver el reporte de la tanda).
+
 ## 2026-12-07 — Ambiente 6: el viento se lleva los papeles que flotan, y los del Archivo se agarran
 - Papeles del bazar (decorado): un hechizo de viento los corre hasta 2,5 m a lo largo del viento, los hace girar y vuelven solos en ~5 s (sin física: `AmbientFloatMath`); la brisa los mueve un poco más.
 - Papeles del Archivo: ahora son hojas reales (`ArchivePaper_*`, `MapArchivePapers`) que arrancan flotando (`StartsFloating`), más bajas para alcanzarlas: se agarran, el viento del hechizo las suelta y se las lleva (`WindUnpins`) y vuelven a flotar con el reinicio del mundo.

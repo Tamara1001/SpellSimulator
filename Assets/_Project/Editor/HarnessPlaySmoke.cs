@@ -318,6 +318,42 @@ namespace SpellSimulator.EditorTools
         }
 
         /// <summary>
+        /// Plan estetico del menu, puntos 5 a 8 (MainMenu.Fx / MainMenu.Logo): un chequeo por cosa, sin esperar cuadros.
+        /// </summary>
+        private static void CheckMenuAesthetics(SpellSimulator.UI.MainMenu menu)
+        {
+            bool vr = PlatformDetector.IsVR;
+            var doc = menu.Document;
+            var root = doc != null ? doc.rootVisualElement : null;
+            var art = root != null ? UnityEngine.UIElements.UQueryExtensions.Q(root, null, "mm-logo-art") : null;
+            float w = art != null ? art.resolvedStyle.width : float.NaN;
+            Check(menu.FxEnabled && w > 0f && w <= 640f && menu.LogoParallax == !vr,
+                $"estetica 5: logo mas chico ({w:0} px) con pulso; parallax {(menu.LogoParallax ? "con el mouse" : "apagado")}{(vr ? " (VR)" : "")}");
+
+            bool volumeOk = vr ? !menu.HasMenuVolume : menu.HasMenuVolume && menu.MenuVolumeWeight > 0f;
+            Check(menu.WorldMotesPlaying && volumeOk,
+                $"estetica 6: motas en el mundo {(menu.WorldMotesPlaying ? "si" : "no")}; volumen del menu {(vr ? (menu.HasMenuVolume ? "creado en VR (no deberia)" : "no en VR") : $"peso {menu.MenuVolumeWeight:0.00}")}");
+
+            var panel = root != null ? root.panel : null;
+            var sandbox = root != null ? UnityEngine.UIElements.UQueryExtensions.Q<UnityEngine.UIElements.Button>(root, "sandbox") : null;
+            bool entered = false;
+            menu.StartInk(() => entered = true);
+            bool covering = menu.InkCovering && !entered && menu.Ink != null
+                && menu.Ink.style.display.value == UnityEngine.UIElements.DisplayStyle.Flex;
+            bool blocks = panel != null && sandbox != null && VrUiPress.ButtonAt(panel, sandbox.worldBound.center) == null;
+            menu.CompleteInkNow();
+            Check(covering && blocks && entered && !menu.InkCovering,
+                $"estetica 7: la tinta tapa y bloquea los botones antes de entrar (tapa {covering}, bloquea {blocks}, entra al completar {entered})");
+
+            var library = SpellSimulator.Audio.AudioDirector.Instance != null ? SpellSimulator.Audio.AudioDirector.Instance.Library : null;
+            bool cues = library != null && library.Get("ui_hover") != null && library.Get("ui_back") != null;
+            menu.OpenCredits();
+            menu.CloseCredits();
+            Check(cues && menu.LastUiSound == "ui_back",
+                $"estetica 8: sonidos de la interfaz (cues ui_hover/ui_back {(cues ? "si" : "no: correr AudioSetup.BuildLibrary")}, ultimo {menu.LastUiSound ?? "ninguno"})");
+        }
+
+        /// <summary>
         /// Duelo oculto para la entrega (<see cref="SpellSimulator.GameFeatures.DuelEnabled"/>): el boton no se ve ni se puede apuntar,
         /// <c>OpenDuel</c> no abre nada y no queda pedido un duelo para la proxima sala.
         /// </summary>
@@ -917,6 +953,7 @@ namespace SpellSimulator.EditorTools
                 bool gated = reader != null && reader.Gate == InputGate.None;
                 CheckMenuPointer(menu);
                 CheckDuelHidden(menu);
+                CheckMenuAesthetics(menu);
                 menu.EnterSandbox();
                 bool handed = !SpellSimulator.UI.MainMenu.IsActive && reader != null && reader.Gate == InputGate.Full;
                 Check(shown && gated && handed, "el menu arranca activo y Sandbox entrega el control");

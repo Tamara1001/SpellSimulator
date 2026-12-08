@@ -341,6 +341,7 @@ namespace SpellSimulator.UI
         {
             if (state != State.Settings) return;
             state = State.Menu;
+            BackSound();
             DisarmConfirms();
             HideSheet(settingsPanel);
             settingsButton?.Focus();
@@ -359,6 +360,7 @@ namespace SpellSimulator.UI
         {
             if (state != State.Help) return;
             state = State.Menu;
+            BackSound();
             HideSheet(helpPanel);
             info?.Focus();
         }

@@ -309,6 +309,13 @@
     height: 671px;   /* proporcion de las imagenes del logo (935 x 730) */
 }
 
+/* Plan estetico 5: logo mas chico (MainMenu.Fx agrega .mm--fx; sin la clase queda el tamano anterior, para comparar).
+   El pulso y el parallax los pone MainMenu.Logo con scale y translate. */
+.mm--fx .mm-logo-art {
+    width: 620px;
+    height: 484px;
+}
+
 .mm-logo-layer {
     position: absolute;
     left: 0;

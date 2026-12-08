@@ -76,6 +76,7 @@ namespace SpellSimulator.UI
         {
             if (state != State.Net) return;
             state = State.Menu;
+            BackSound();
             if (NetSession.Exists) NetSession.Instance.Changed -= RefreshNetView;
             netPanel.AddToClassList("mm-credits--fading");
             netHideAt = Time.unscaledTime + 0.25f;
