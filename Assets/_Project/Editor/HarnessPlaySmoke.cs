@@ -443,6 +443,154 @@ namespace SpellSimulator.EditorTools
         }
 
         /// <summary>
+        /// Torre, piso 1: RECARGAR (vaciar la pluma del pedestal y recargarla en su tintero prende el farolito) y BORRAR (el papel trae 2 rayas
+        /// de mas; sacarlas con deshacer, sin tocar el dibujo, prende el farolito; el rearme y el papel vacio vuelven a armar el ejercicio).
+        /// </summary>
+        private static void CheckTowerEraseRefill()
+        {
+            var erase = Object.FindFirstObjectByType<SpellSimulator.Lab.TutorialEraseStation>();
+            var refill = Object.FindFirstObjectByType<TutorialRefillStation>();
+            if (erase == null || refill == null || erase.Exercise == null || refill.Exercise == null)
+            {
+                Check(false, $"torre: estaciones de BORRAR ({erase != null}) y RECARGAR ({refill != null}) con su ejercicio (necesitan Build)");
+                return;
+            }
+            // BORRAR
+            var dc = erase.GetComponent<DrawingCanvas>();
+            erase.Exercise.Rearm();
+            erase.Seed();
+            int extras0 = erase.ExtrasLeft, keep0 = erase.KeepLeft;
+            erase.Step();
+            bool pending = !erase.Exercise.Done;
+            dc.Session.UndoLastStroke();
+            dc.Session.UndoLastStroke();
+            dc.Redraw();
+            erase.Step();
+            bool erased = erase.Exercise.Done && erase.KeepLeft == keep0;
+            erase.Exercise.Rearm();
+            erase.Step();
+            bool rearmed = erase.ExtrasLeft == 2 && !erase.Exercise.Done;
+            dc.Clear();
+            erase.Step();
+            bool reseeded = erase.ExtrasLeft == 2 && erase.KeepLeft > 0 && !erase.Exercise.Done;
+
+            // RECARGAR: la pluma y el tintero del pedestal.
+            PhysicalTool pen = null;
+            Inkwell well = null;
+            float bestPen = 1.5f, bestWell = 1.5f;
+            foreach (var tool in Object.FindObjectsByType<PhysicalTool>(FindObjectsSortMode.None))
+            {
+                float d = Vector3.Distance(tool.transform.position, refill.transform.position);
+                if (tool.UsesInk && d < bestPen) { bestPen = d; pen = tool; }
+            }
+            foreach (var w in Object.FindObjectsByType<Inkwell>(FindObjectsSortMode.None))
+            {
+                float d = Vector3.Distance(w.transform.position, refill.transform.position);
+                if (d < bestWell) { bestWell = d; well = w; }
+            }
+            bool lit = false;
+            float got = 0f;
+            if (pen != null && well != null)
+            {
+                refill.Exercise.Rearm();
+                pen.DrainInk();
+                got = pen.RefillFrom(well);
+                lit = refill.Exercise.Done;
+                refill.Exercise.Rearm();
+            }
+            Check(extras0 == 2 && keep0 > 0 && pending && erased && rearmed && reseeded && lit,
+                $"torre: BORRAR (rayas {extras0}, dibujo {keep0}, pendiente {pending}, deshacer 2 y farolito {erased}, rearme {rearmed}, papel vacio rearma {reseeded}) " +
+                $"y RECARGAR (pluma {pen != null}, tintero {well != null}, recargo {got:F0}, farolito {lit})");
+        }
+
+        /// <summary>
+        /// Torre, tanda tutoriales-torre2 (Tamara, build c8d8a002). Piso 2: los objetos que arrancan flotando estan fijados, dejar uno flotando
+        /// en el cubo de la estacion 1 prende su farolito (y apoyado, no), la pila tiene 4 cajas y la diana tiene alfombra de tiro con 3 cajitas.
+        /// Piso 1: las 5 estaciones van en orden desde la llegada (pluma y tinta, 3 calcos, borrar), RECARGAR tiene la pluma fantasma y el
+        /// atril de la tierra es el caballete chico de KI-198 (papel de 0,45 m a 1,30 m, sin Movable).
+        /// </summary>
+        private static void CheckTowerTutorial2()
+        {
+            var tutorial = Object.FindFirstObjectByType<TowerTutorial>(FindObjectsInactive.Include);
+            var pin = Object.FindFirstObjectByType<TutorialPinStation>();
+            if (tutorial == null || pin == null || pin.Exercise == null)
+            {
+                Check(false, $"torre 2: estacion FLOTAR del piso 2 ({pin != null}) (necesita Build)");
+                return;
+            }
+            Transform t = tutorial.transform;
+            float fh = SpellSimulator.EditorTools.Map.TowerBuilder.FloorHeight;
+
+            // Piso 2: flotantes, cubo y pila.
+            var floaters = Object.FindObjectsByType<StartsFloating>(FindObjectsSortMode.None);
+            int pinnedAtStart = 0;
+            foreach (var f in floaters) if (f.TryGetComponent(out PinnedBody _)) pinnedAtStart++;
+            bool restDoesNot = false, floatCounts = false;
+            if (floaters.Length > 0)
+            {
+                var rb = floaters[0].GetComponent<Rigidbody>();
+                Vector3 home = rb.position;
+                Quaternion homeRot = rb.rotation;
+                pin.Exercise.Rearm();
+                PinnedBody.Unpin(rb);
+                rb.isKinematic = false;
+                rb.position = pin.transform.position;
+                floaters[0].transform.position = pin.transform.position;
+                Physics.SyncTransforms();
+                restDoesNot = !pin.Step() && !pin.Exercise.Done;     // en el cubo pero sin fijar (cayendo): no cuenta
+                PinnedBody.Pin(rb, false, true);
+                floatCounts = pin.Step() && pin.Exercise.Done;
+                pin.Exercise.Rearm();
+                PinnedBody.Unpin(rb);
+                floaters[0].transform.SetPositionAndRotation(home, homeRot);
+                rb.position = home;
+                rb.rotation = homeRot;
+                PinnedBody.Pin(rb, false, true);
+            }
+            var props = t.Find(SpellSimulator.EditorTools.Map.MapTutorial.PropsName);
+            int pile = 0, throwBoxes = 0;
+            bool oldGone = props != null && props.Find("TutorialCrate_C") == null && props.Find("TutorialBarrel") == null && props.Find("Practice_BigBox") == null;
+            if (props != null)
+                for (int i = 0; i < props.childCount; i++)
+                {
+                    string n = props.GetChild(i).name;
+                    if (n.StartsWith("TutorialCrate_") || n == "TutorialBox_A" || n == "TutorialBox_B") pile++;
+                    if (n.StartsWith("Throw_Box_")) throwBoxes++;
+                }
+            var target = Find("Exercise_Target");
+            var targetCol = target != null ? target.GetComponent<BoxCollider>() : null;
+            bool bigTarget = targetCol != null && targetCol.size.x >= 1.25f && Find("Tutorial_ThrowMat") != null;
+            Check(floaters.Length == 4 && pinnedAtStart == 4 && restDoesNot && floatCounts && oldGone && pile == 4 && throwBoxes == 3 && bigTarget,
+                $"torre 2, piso 2: flotantes {pinnedAtStart}/{floaters.Length} fijados, en el cubo sin fijar no cuenta {restDoesNot} y flotando si {floatCounts}, " +
+                $"pila de 4 ({pile}, sin la caja C ni el barril {oldGone}), diana grande con alfombra {bigTarget} y {throwBoxes} cajitas");
+
+            // Piso 1: orden de las estaciones (angulos crecientes desde la llegada por el este), pista de la pluma y atril chico.
+            string[] order = { "Tutorial_Refill", "Trace_Earth", "Trace_Column", "Trace_Ring", "Tutorial_Erase" };
+            float last = -1f;
+            bool ordered = true;
+            foreach (string n in order)
+            {
+                var go = Find(n);
+                if (go == null) { ordered = false; break; }
+                Vector3 p = t.InverseTransformPoint(go.transform.position);
+                float a = Mathf.Repeat(Mathf.Atan2(p.z, p.x) * Mathf.Rad2Deg, 360f);
+                ordered &= a > last && a < 170f && Mathf.Abs(p.y - fh - 0.9f) < 0.2f;
+                last = a;
+            }
+            bool dipHint = Object.FindFirstObjectByType<TutorialDipHint>() != null;
+            var easel = Find("Easel_Earth");
+            var easelCanvas = Find("Easel_Earth_Canvas");
+            var easelDc = easelCanvas != null ? easelCanvas.GetComponent<DrawingCanvas>() : null;
+            float easelSide = easelDc != null ? Mathf.Min(easelDc.WorldSize.x, easelDc.WorldSize.y) : 0f;
+            float easelY = easelCanvas != null ? t.InverseTransformPoint(easelCanvas.transform.position).y - fh : 0f;
+            bool smallEasel = easel != null && easel.GetComponent<Movable>() == null && Mathf.Abs(easelSide - SpellSimulator.EditorTools.Map.MapTutorialStations.CanvasSize) < 0.03f
+                && Mathf.Abs(easelY - 1.3f) < 0.08f && easel.GetComponentsInChildren<BoxCollider>().Length >= 2;
+            Check(ordered && dipHint && smallEasel,
+                $"torre 2, piso 1: estaciones en orden pluma y tinta, calcos, borrar ({ordered}), pluma fantasma en el tintero ({dipHint}), " +
+                $"atril de la tierra KI-198 (lado {easelSide:F2} m, centro a {easelY:F2} m, fijo {smallEasel})");
+        }
+
+        /// <summary>
         /// KI-169: en un atril del Archivo (plantilla visible) la plantilla esta pintada en el papel, la tinta del jugador queda ENCIMA
         /// (el pixel bajo un trazo propio es del color de la tinta, no de la plantilla) y lanzar el sello pedido prende el farolito.
         /// </summary>
@@ -1179,6 +1327,8 @@ namespace SpellSimulator.EditorTools
             CheckTutorialStations();
             CheckTutorialGuideInkAndLamp();
             CheckTutorialGuideWidth();
+            CheckTowerEraseRefill();
+            CheckTowerTutorial2();
 
             // --- Tutoriales nuevos, hojas livianas, barquito estable, muros de tierra y Wall Breaker.
             Check(GameObject.Find("Struct_EarthWorkshop") != null && GameObject.Find("Struct_WaterLab") != null && GameObject.Find("Slate_WaterLab") != null,
@@ -2213,14 +2363,14 @@ namespace SpellSimulator.EditorTools
                 Check(gateUp && halfDone && gateDown && gateBack, $"tutorial terraza: la reja de la bajada se apaga al agacharse y saltar, y se rearma (puesta {gateUp}, con una sola {halfDone}, apagada {gateDown}, rearmada {gateBack})");
                 // Piso 2 (v2): 3 ejercicios opcionales (flotar, de canto, diana) que encienden su farol y el rearme los apaga; y el lienzo de practica existe.
                 var exercises = tutorial != null ? tutorial.GetComponentsInChildren<SpellSimulator.World.TutorialExercise>(true) : new SpellSimulator.World.TutorialExercise[0];
-                bool threeKinds = exercises.Length == 6;   // piso 2: flotar, de canto y diana; piso 1: tres calcos (tierra, columna, circulo)
+                bool threeKinds = exercises.Length == 9;   // piso 2: dejar flotando, flotar, de canto y diana; piso 1: recargar, tres calcos (tierra, columna, circulo) y borrar
                 bool noneDone = true, allDone = true, rearmedEx = true;
                 foreach (var ex in exercises) noneDone &= !ex.Done;
                 foreach (var ex in exercises) ex.Complete();
                 foreach (var ex in exercises) allDone &= ex.Done;
                 spawn.Begin(false);
                 foreach (var ex in exercises) rearmedEx &= !ex.Done;
-                Check(threeKinds && noneDone && allDone && rearmedEx, $"tutorial piso 2: ejercicios opcionales (6 ejercicios {threeKinds}, apagados {noneDone}, se cumplen {allDone}, rearme {rearmedEx})");
+                Check(threeKinds && noneDone && allDone && rearmedEx, $"tutorial piso 2: ejercicios opcionales (9 ejercicios {threeKinds}, apagados {noneDone}, se cumplen {allDone}, rearme {rearmedEx})");
                 // Piso 1 (calcos): cada papel de pedestal tiene su plantilla; calcarla la completa (farol) y una diagonal no.
                 int tracesOk = 0, tracesBad = 0, traceCount = 0;
                 foreach (var trace in tutorial != null ? tutorial.GetComponentsInChildren<SpellSimulator.World.TutorialExercise>(true) : new SpellSimulator.World.TutorialExercise[0])
