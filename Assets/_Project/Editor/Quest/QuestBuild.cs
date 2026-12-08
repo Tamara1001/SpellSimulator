@@ -219,6 +219,9 @@ namespace SpellSimulator.EditorTools.Quest
             sb.AppendLine($"tamano={report.summary.totalSize / (1024 * 1024)} MB tiempo={report.summary.totalTime.TotalSeconds:0}s errores={report.summary.totalErrors} avisos={report.summary.totalWarnings}");
             sb.AppendLine("escenas=" + string.Join(", ", scenes));
             sb.AppendLine("salida=" + OutputPath);
+            // KI-166: «tamano» es BuildReport.totalSize (datos sin comprimir), NO el archivo: con tamano=1721 MB el APK medía 86,6 MB.
+            long apkBytes = ok && File.Exists(OutputPath) ? new FileInfo(OutputPath).Length : 0;
+            sb.AppendLine($"apk={apkBytes / (1024.0 * 1024.0):0.0} MB (peso real del archivo; límite de Meta sin OBB: 1024 MB)");
             foreach (var step in report.steps)
                 foreach (var msg in step.messages)
                     if (msg.type == LogType.Error || msg.type == LogType.Exception)
