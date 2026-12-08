@@ -5,6 +5,18 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-08 — WebGL: sin motion blur, motion blur suave en PC y clics de interfaz que se decodifican
+
+- Tamara, en itch.io: manos, compañero y grimorio «transparentes» con un contorno fino, lienzos y editor de personaje invisibles, motion
+  blur altísimo y la alerta «EncodingError: Unable to decode audio data». En el build local se reproduce lo transparente (el grimorio deja
+  ver el cartel de atrás).
+- `GraphicsQualityApplier.SetMotionBlur`: en WebGL y VR un Volume global de prioridad alta deja el motion blur en 0 (el de cámara deja un
+  arrastre fijo en el navegador). En PC queda, pero suave: `Data/PostProcess.asset` intensidad 0,3 → 0,08, tope 0,015, calidad Low.
+- 15 clips de `Audio/Kenney/Interface` duraban menos de 60 ms; en WebGL Unity los pasa a AAC y Chrome no decodifica AAC tan cortos.
+  Rellenados con silencio a 150 ms (ffmpeg, mismo sonido).
+- Sin confirmar hasta probar el build WebGL nuevo. Smoke: el único FAIL (bloom adaptativo) sale porque el editor estaba en Android (renderer
+  Mobile, sin la feature). EditMode 1410/1410.
+
 ## 2026-12-08 — Mapa (PC2): el follaje de Lucio sale del Build (follaje-lucio)
 
 - Mapa: el follaje de tarjetas de Lucio sale del Build (`MapFoliage`): robles con copa de hojas desde los datos de sus robles modelo (bajada y escala que ajustó a mano), su roble extra, abedules, arbustos, flores y cabezas de flor del pasto; los CC0 Lite no se tocan. Ya no se pierde al regenerar el mapa (follaje-lucio).

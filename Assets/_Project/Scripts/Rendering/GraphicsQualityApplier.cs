@@ -26,6 +26,7 @@ namespace SpellSimulator.Rendering
 
         private static int lastWidth, lastHeight;
         private static Volume bloomOff;
+        private static Volume motionBlurOff;
         private static Light sun;
         private static LightShadows sunShadows;
 
@@ -81,6 +82,9 @@ namespace SpellSimulator.Rendering
             }
             SetSunShadows(p.ShadowDistance > 0f);
             SetBloom(p.Bloom);
+            // En WebGL el motion blur de cámara deja un arrastre fijo: lo cercano (manos, grimorio, avatares) se mezcla con el fondo
+            // y parece transparente; en VR marea. Solo queda en PC (ya suave en el perfil).
+            SetMotionBlur(PostProcessPolicy.IsActive(PostProcessEffect.MotionBlur, isVr) && !isWeb);
             OutlineRendererFeature.SetGlobalStrength(p.OutlineStrength);
             SetInkWidth(p.InkWidth);
             if (isWeb) Time.maximumDeltaTime = WebGlMaxDeltaTime;
@@ -140,6 +144,31 @@ namespace SpellSimulator.Rendering
                 bloomOff.sharedProfile = profile;
             }
             bloomOff.enabled = true;
+        }
+
+        /// <summary>Sin motion blur: un Volume global de prioridad alta deja la intensidad en 0 sin tocar el perfil de la escena.</summary>
+        private static void SetMotionBlur(bool on)
+        {
+            if (on || !Application.isPlaying)
+            {
+                if (motionBlurOff != null) motionBlurOff.enabled = false;
+                return;
+            }
+            if (motionBlurOff == null)
+            {
+                var go = new GameObject("MotionBlurApagado");
+                Object.DontDestroyOnLoad(go);
+                var profile = ScriptableObject.CreateInstance<VolumeProfile>();
+                profile.name = "MotionBlurApagado";
+                profile.hideFlags = HideFlags.HideAndDontSave;
+                MotionBlur blur = profile.Add<MotionBlur>(true);
+                blur.intensity.Override(0f);
+                motionBlurOff = go.AddComponent<Volume>();
+                motionBlurOff.isGlobal = true;
+                motionBlurOff.priority = BloomOffPriority;
+                motionBlurOff.sharedProfile = profile;
+            }
+            motionBlurOff.enabled = true;
         }
 
         /// <summary>Prende o apaga el contorno de tinta (pass InkOutline de StylizedLit). Global en 0 = prendido (default).</summary>
