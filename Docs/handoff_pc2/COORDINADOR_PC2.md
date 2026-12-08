@@ -3,6 +3,15 @@ tags: [handoff, coordinacion]
 ---
 # Coordinador de la PC2 (rama `pc2`): prompt para pegar
 
+> **Cambio vigente (Tamara, 2026-12-08): la PC2 ya NO regenera el mapa ni corre pruebas pesadas.** La GTX 1060 se cayó 3 veces con
+> Unity en Play o en Build. Reemplaza lo de abajo sobre el Build y el smoke:
+> - **En la PC2:** código, parches, compilación fuera de Unity (Roslyn + rsp de Bee) y EditMode. Nada de `MapBuilder.Build()`, de Play ni
+>   de capturas en Play, y nunca se commitean `Pradera.unity` ni `Art/Generated`.
+> - **El coordinador:** mergea `pc2` a `main` y deja en [PC1_PENDIENTE.md](PC1_PENDIENTE.md) lo que la PC1 (RTX 3080) tiene que regenerar,
+>   probar y capturar, tanda por tanda.
+> - **La PC1:** regenera, corre el smoke y saca las capturas; commitea la escena en `main` y buildea.
+> - **Si la PC2 se cuelga o la GPU vuelve a fallar:** commitear y pushear lo que compile, y apagarla.
+
 > **Cambio vigente (Tamara, 2026-12-07 tarde): todo el desarrollo se hace en la PC2; la PC1 solo compila builds y prueba.**
 > Esto reemplaza lo que dice abajo sobre el mapa y el push:
 > - La PC2 **sí** corre `MapBuilder.Build()` y commitea `Pradera.unity` y `Data/MapOverrides.json`, pero solo con el candado tomado
