@@ -182,7 +182,7 @@ namespace SpellSimulator.World.Map
                     Goal = ChallengeGoal.TargetsLifted, Targets = ArchiveCrate, TargetMass = LightCrateMass, TargetOnCanvas = true },
                 new TutorialChallenge { Id = "archive.disperse", Site = ArchiveSite, Sign = "Sign_Archive_2", Sigil = "wind-directs-air", SignId = "dispersion", SignCount = 2, SignAngle = 0f,
                     Guided = true,   // simetrico, como el cristal
-                    Canvas = ChallengeCanvas.PaperUpright, CanvasAt = new Vector3(2.94f, 1.3f, 4.39f), Aim = new Vector3(1.19f, -1.24f, 0.56f),   // KI-170/KI-198: subido de 0,8 a 1,3 m; apunta al mismo punto de las plumas (y 0,155)
+                    Canvas = ChallengeCanvas.PaperUpright, CanvasAt = new Vector3(2.94f, 1.3f, 4.39f), Aim = new Vector3(0.86f, -1.27f, 0.84f),   // KI-198/KI-201: papel a 1,3 m; apunta a la pluma del medio (3,80; 0,03; 5,23), como arma MapStructures.Archive (antes pasaba a 14° de costado: 0/10)
                     StandAt = new Vector3(2.22f, 0f, 3.69f),
                     Goal = ChallengeGoal.TargetsMoved, Targets = ArchiveFeathers },
                 new TutorialChallenge { Id = "archive.pull", Offered = false, Site = ArchiveSite, Sign = "Sign_Archive_2", Sigil = "wind-directs-air", SignId = "pull", SignCount = 3, SignAngle = 90f,

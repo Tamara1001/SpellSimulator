@@ -13,6 +13,9 @@ namespace SpellSimulator.EditorTools
     /// </summary>
     public static class HarnessTerraceReach
     {
+        /// <summary>Altura de los pies en lo alto del salto (m): la del jugador (KI-192, 1 m; antes 0,85 fijo).</summary>
+        private const float JumpFeet = SpellSimulator.Player.PlayerMovement.JumpHeight;
+
         public static string Run()
         {
             var tutorial = Object.FindFirstObjectByType<TowerTutorial>(FindObjectsInactive.Include);
@@ -82,7 +85,7 @@ namespace SpellSimulator.EditorTools
             {
                 var postures = new List<(float bottom, float top)> { (0.1f, 1.9f) };
                 if (allowCrouch) postures.Add((0.1f, 1.1f));
-                if (allowJump) { postures.Add((0.85f, 2.35f)); if (allowCrouch) postures.Add((0.85f, 1.9f)); }
+                if (allowJump) { postures.Add((JumpFeet, JumpFeet + 1.5f)); if (allowCrouch) postures.Add((JumpFeet, JumpFeet + 1.05f)); }
                 foreach (var (bottom, top) in postures)
                     if (!Physics.CheckCapsule(new Vector3(p.x, floor + bottom + radius, p.z), new Vector3(p.x, floor + top - radius, p.z), radius, ~0, QueryTriggerInteraction.Ignore))
                         return true;
@@ -135,11 +138,11 @@ namespace SpellSimulator.EditorTools
             Vector3 World(Vector2Int c) => new Vector3(c.x * cell - extent + o.x, 0f, c.y * cell - extent + o.z);
             bool Free(Vector3 p)
             {
-                // Pies a +0.4 m (escalon). De pie: cabeza a 1,9; agachado: a 1,1; salto: pies a 0,85 (pasa un muro de 0,7, no una baranda de 1).
+                // Pies a +0.4 m (escalon). De pie: cabeza a 1,9; agachado: a 1,1; salto: pies a JumpFeet (antes 0,85: pasaba un muro de 0,7, no una baranda de 1; KI-192 lo subio a 1,0: este harness responde si ahora se pasan las barandas).
                 var postures = new List<(float bottom, float top)>();
                 postures.Add((0.4f, 1.9f));
                 if (allowCrouch) postures.Add((0.4f, 1.1f));
-                if (allowJump) { postures.Add((0.85f, 2.35f)); if (allowCrouch) postures.Add((0.85f, 1.9f)); }
+                if (allowJump) { postures.Add((JumpFeet, JumpFeet + 1.5f)); if (allowCrouch) postures.Add((JumpFeet, JumpFeet + 1.05f)); }
                 foreach (var (bottom, top) in postures)
                     if (!Physics.CheckCapsule(new Vector3(p.x, floor + bottom + radius, p.z), new Vector3(p.x, floor + top - radius, p.z), radius, ~0, QueryTriggerInteraction.Ignore))
                         return true;

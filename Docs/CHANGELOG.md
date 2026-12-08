@@ -5,6 +5,11 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-07 — Tutoriales (PC2): dispersar en el Archivo vuelve a salir y TerraceReach mide el salto de 1 m
+
+- archive.disperse daba 0/10: la puntería rehecha en KI-198 pasaba a 14° de las plumas. `Aim` apunta ahora a la pluma del medio (3,80; 0,03; 5,23), calculada con `ArcFrame` de `MapStructures.Archive`. Necesita Build (orienta el lienzo fijo).
+- `HarnessTerraceReach` usa `PlayerMovement.JumpHeight` (1 m, KI-192) en vez de 0,85 fijos.
+
 ## 2026-12-07 — RECONOCIMIENTO (PC2): huella de las columnas y rocío de la dispersión (R-29, R-33), partición arbitrada en PC
 
 - **R-29 huella** (`plan/footprint.ts`): el plan guarda el segundo momento de las orientaciones de las columnas (`SpellPlan.Footprint`, `PlanResolver.ResolveFootprint`). Dos columnas enfrentadas aprietan el chorro en una lámina a través de su línea; tres o cuatro parejas lo dejan redondo (es un momento, no una cuenta). El chorro de partículas gira y escala su forma (`SpellManifestation.SqueezeJet`, `SqueezeThin` 0,68 y `SqueezeWide` 1,25 de `cast/field/squeeze.ts`). No portado: la hélice (lámina que además gira) y la física, que sigue con el chorro redondo.
