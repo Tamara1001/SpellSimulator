@@ -5,6 +5,10 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-08 — Manos (PC2): la manga de las manitos VR deja de ser un cilindro azul
+
+- La manga de las manitos VR deja de ser un cilindro azul: se abre hacia el codo, con boca y del color de la túnica (manos9b, `VrFloatingHands`; sigue al ropero). Tests `VrSleeveTests`. Docs: KNOWN_ISSUES (KI-186).
+
 ## 2026-12-08 — Sellos en VR: la estampa apunta por el rayo visible del mando
 
 - **Bug de la prueba de Tamara en el Quest** (build de main 3dd01bd6): en VR no se podía estampar un sello, ni con mandos ni con manos.
