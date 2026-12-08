@@ -8,6 +8,15 @@ Al resolver uno, no lo borres: marcalo resuelto y explicá cómo.
 
 ## Abiertos
 
+### KI-222
+🟢 `cerrado 2026-12-08 (PC2, piedras-flores14), falta regenerar el mapa en la PC1` — Las piedras se veían muy brillantes (rim recortado y textura gris clara; `StylizedLit` no tiene specular). Ahora la misma textura con normales va teñida de marrón (`_RockTint`), con rim bajo y bandas suaves, y las rocas sueltas tienen 128 caras con normales suaves.
+
+### KI-223
+🟢 `cerrado 2026-12-08 (PC2, piedras-flores14), falta regenerar el mapa en la PC1` — Las flores nuevas (`StylizedFoliage`) no se quemaban con el pasto: no leían el mapa de quemado de `GrassFire`. Con `_GroundBurn = 1` (solo el material de flores) se tuestan y se consumen donde se quemó el pasto.
+
+### KI-224
+🟢 `cerrado 2026-12-08 (PC2, piedras-flores14), falta regenerar el mapa en la PC1` — Macetas y macetones de la torre y jardineras de las cabañas tenían flores viejas (conitos y cubitos). Ahora son sprites de Lucio (`FlowerSprites`).
+
 ### KI-220
 🟢 `cerrado 2026-12-08 (PC2, follaje-todos), falta regenerar el mapa y medir en el Quest` — Los árboles CC0 Lite y los pinos (también los de la ladera) seguían con la copa low-poly. Ahora llevan tarjetas de Lucio (`FoliageAllTrees`): el CC0 con racimos sacados de su copa, el pino por pisos siguiendo su falda, y la ladera combinada en 4 piezas. Reaccionan con el `FoliageBurn` de siempre (menos la ladera, fuera del área jugable).
 

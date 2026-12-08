@@ -39,6 +39,7 @@ Shader "SpellSimulator/StylizedLit"
         _SplatTex ("Painted splat (R sand, G dirt, B rock, magenta earth 2, black grass)", 2D) = "black" {}
         _SplatRect ("Splat rect (minX, minZ, 1/sizeX, 1/sizeZ)", Vector) = (-104, -104, 0.0048077, 0.0048077)
         _RockNormalStrength ("Rock normal strength", Range(0, 2)) = 1
+        _RockTint ("Rock tint (multiplica la textura de piedra)", Color) = (1, 1, 1, 1)
         _GrassTone ("Grass tone variation", Range(0, 0.5)) = 0.18
         _BumpDetail ("Normal map shading (sin bandas)", Range(0, 2)) = 0.9
         // Montañas (solo StylizedGround): color por altura y pendiente fuera del area jugable (spec_torre_entorno §1.3).
@@ -95,6 +96,7 @@ Shader "SpellSimulator/StylizedLit"
             float _UseSplat;
             float4 _SplatRect;
             float _RockNormalStrength;
+            half4 _RockTint;
             float _GrassTone;
             float _UvNormalStrength;
             float _BumpDetail;
@@ -373,7 +375,7 @@ Shader "SpellSimulator/StylizedLit"
                 [branch]
                 if (stoneW > 0.01)
                 {
-                    half3 rock = RockTriplanar(positionWS, n, stoneW) * (dot(c, lum) / kStoneVertexLum);
+                    half3 rock = RockTriplanar(positionWS, n, stoneW) * _RockTint.rgb * (dot(c, lum) / kStoneVertexLum);
                     albedo = lerp(albedo, rock, stoneW);
                 }
             }

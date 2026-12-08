@@ -48,6 +48,8 @@ namespace SpellSimulator.EditorTools.Map
             if (old != null) Object.DestroyImmediate(old.gameObject);
             var root = new GameObject("TowerDecor").transform;
             root.SetParent(tower.transform, false);
+            bloomHeads.Clear();
+            bloomGroups.Clear();
             float h = TowerBuilder.FloorHeight;
             int tris = 0;
 
@@ -114,6 +116,8 @@ namespace SpellSimulator.EditorTools.Map
                     Planter(b, root, a, y);
                 tris += Finish(root, b, material, "TowerDecor_Terraza");
             }
+            // Flores de las macetas y macetones: sprites de Lucio (piedras-flores14), en el mismo espacio que las mallas de arriba.
+            tris += FlowerSprites.Place(root, "TowerDecor_FlowerHeads", bloomHeads, bloomGroups, 41, root.position, root.rotation);
             Debug.Log($"[TowerDecor] ambientacion de la torre: {tris} tris en mallas visuales (mas estantes y sillas)");
         }
 
@@ -269,13 +273,23 @@ namespace SpellSimulator.EditorTools.Map
             {
                 float a = R(0f, Mathf.PI * 2f), d = R(0.04f, 0.1f);
                 Vector3 p = at + new Vector3(Mathf.Cos(a) * d, height * R(0.88f, 1f), Mathf.Sin(a) * d);
-                b.Frustum(Matrix4x4.Translate(p), 0.035f, 0.02f, 0f, 0.03f, 6, Blooms[(seed + i) % Blooms.Length], true, true);
+                Bloom(p + Vector3.up * 0.02f, (seed + i) % Blooms.Length);
             }
             var go = new GameObject("TowerDecor_Pot");
             go.transform.SetParent(root, false);
             go.transform.localPosition = at + Vector3.up * pot * 0.5f;
             go.AddComponent<BoxCollider>().size = new Vector3(r * 2f, pot, r * 2f);
             go.isStatic = true;
+        }
+
+        // Cabezas de flor de las macetas (punto y color de Blooms): van como sprites al final del Build (FlowerSprites).
+        private static readonly System.Collections.Generic.List<Vector3> bloomHeads = new System.Collections.Generic.List<Vector3>();
+        private static readonly System.Collections.Generic.List<int[]> bloomGroups = new System.Collections.Generic.List<int[]>();
+
+        private static void Bloom(Vector3 head, int color)
+        {
+            bloomHeads.Add(head);
+            bloomGroups.Add(FlowerSprites.ByColor[color % FlowerSprites.ByColor.Length]);
         }
 
         /// <summary>Alfombra redonda chata (sin collider), tres anillos de color; a 3-9 mm del piso para no pelear con el.</summary>
@@ -315,7 +329,7 @@ namespace SpellSimulator.EditorTools.Map
             {
                 float x = -0.34f + 0.085f * i, z = (float)rng.NextDouble() * 0.2f - 0.1f, hh = 0.15f + (float)rng.NextDouble() * 0.15f;
                 b.Box(m * Matrix4x4.Translate(new Vector3(x, 0.45f + hh * 0.5f, z)), new Vector3(0.05f, hh, 0.015f), i % 2 == 0 ? Leaf : LeafLight);
-                b.Frustum(m * Matrix4x4.Translate(new Vector3(x, 0.45f + hh, z)), 0.035f, 0.02f, 0f, 0.03f, 6, Blooms[i % Blooms.Length], true, true);
+                Bloom(m.MultiplyPoint3x4(new Vector3(x, 0.45f + hh + 0.02f, z)), i % Blooms.Length);
             }
             var go = new GameObject("TowerDecor_Planter");
             go.transform.SetParent(root, false);

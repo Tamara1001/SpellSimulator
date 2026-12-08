@@ -21,6 +21,8 @@ Shader "SpellSimulator/StylizedFoliage"
         _Flutter ("Leaf flutter (m)", Range(0, 0.15)) = 0.03
         _ErodeTex ("Erosion mask (polvo, 2x2)", 2D) = "black" {}
         _Erode ("Erosion", Range(0, 1.5)) = 0
+        // 1 = se quema con el pasto (flores): donde GrassFire quemó el suelo se tuesta y se consume (piedras-flores14).
+        _GroundBurn ("Burns with the grass (flowers)", Range(0, 1)) = 0
     }
     SubShader
     {
@@ -44,6 +46,7 @@ Shader "SpellSimulator/StylizedFoliage"
             float _WindHeight;
             float _Flutter;
             float _Erode;
+            float _GroundBurn;
         CBUFFER_END
 
         TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
@@ -167,7 +170,9 @@ Shader "SpellSimulator/StylizedFoliage"
             #pragma multi_compile _ _ADDITIONAL_LIGHTS_VERTEX _ADDITIONAL_LIGHTS
             #pragma multi_compile _ _CLUSTER_LIGHT_LOOP
             #pragma multi_compile_fog
+            #pragma multi_compile_fragment _ _GRASS_BURN
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+            #include "BurntGround.hlsl"
 
             struct Attributes
             {
@@ -214,6 +219,16 @@ Shader "SpellSimulator/StylizedFoliage"
                 clip(alpha - _Cutoff);
                 half3 albedo = tex.rgb * input.color.rgb;
                 float3 n = normalize(input.normalWS);
+                #if defined(_GRASS_BURN)
+                [branch]
+                if (_GroundBurn > 0.5)
+                {
+                    // Flores sobre pasto quemado (GrassFire): se tuestan y se consumen, cada tarjeta a su ritmo (uv.z = celda de erosión).
+                    float burnt = GrassBurnAmount(input.positionWS);
+                    clip(0.8 - burnt - (input.uv.z - 0.5) * 0.3);
+                    albedo = lerp(albedo, half3(0.03, 0.025, 0.02), saturate(burnt * 1.8));
+                }
+                #endif
 
                 float4 shadowCoord = TransformWorldToShadowCoord(input.positionWS);
                 Light light = GetMainLight(shadowCoord);

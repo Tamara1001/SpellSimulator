@@ -5,6 +5,10 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-08 — Build (PC2): piedras marrones y mates, flores viejas a sprites y flores que se queman con el pasto
+
+- Piedras marrones y mates (la misma textura con normales teñida con `_RockTint`, rim bajo y bandas suaves) y rocas sueltas de 128 caras con normales suaves; las piedras para tirar del jardín de viento, con forma de roca. Las flores de las macetas de la torre y las jardineras de las cabañas pasan a sprites de Lucio (`FlowerSprites`), y las flores nuevas se tuestan y se consumen con el pasto quemado (`StylizedFoliage` lee el mapa de `GrassFire`) (piedras-flores14). 3 tests EditMode (`PiedrasFloresTests`). Necesita regenerar el mapa. KNOWN_ISSUES: KI-222, KI-223, KI-224.
+
 ## 2026-12-08 — HUD (PC2): las pistas de lo apuntado salen solo cuando el jugador se frena
 
 - Las pistas junto a la mira (PC) y junto al objeto (VR) salen después de mirar lo mismo 0,9 s con la mira casi quieta (< 35°/s), siguen mientras se mire lo mismo y se ocultan al cambiar de objeto; girando una perilla salen enseguida. `HintDwellMath` (5 tests); `PlayerInteractor.ShownHoverHints` lo leen `HudController` y `VrWorldHud` (tooltips13).

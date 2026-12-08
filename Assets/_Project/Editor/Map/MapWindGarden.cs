@@ -440,11 +440,10 @@ namespace SpellSimulator.EditorTools.Map
             for (int i = 0; i < 6; i++)
             {
                 float s = 0.11f + 0.025f * (i % 3);
-                var rm = new LowPolyMesh();
-                rm.Box(Matrix4x4.identity, new Vector3(s * 1.3f, s, s * 1.1f), Stone * (0.9f + 0.04f * i), Stone);
-                rm.Box(Matrix4x4.TRS(new Vector3(0f, s * 0.15f, 0f), Quaternion.Euler(10f * i, 35f + 20f * i, 15f), Vector3.one), new Vector3(s * 1.05f, s * 0.8f, s * 0.9f), Stone * 0.95f);
+                // piedras-flores14: roca de verdad (octaedro subdividido, normales suaves) en vez de dos cajas; cabe en el mismo collider.
+                var rm = MapBuilder.RockShape(20 + i, 1, new Vector3(s * 0.55f, s * 0.62f, s * 0.55f));
                 Vector2 p = at + new Vector2((i % 3) * 0.24f, (i / 3) * 0.24f);
-                var go = MapBuilder.Place($"WindGarden_Rock_{i}", site, MapBuilder.SaveMesh(rm.Build($"WindGarden_Rock_{i}")), lit, Ground(p) + Vector3.up * (s * 0.5f + 0.02f), site.rotation * Quaternion.Euler(0f, 40f * i, 0f));
+                var go = MapBuilder.Place($"WindGarden_Rock_{i}", site, MapBuilder.SaveMesh(rm.Build($"WindGarden_Rock_{i}")), MapBuilder.RockMaterial(), Ground(p) + Vector3.up * (s * 0.5f + 0.02f), site.rotation * Quaternion.Euler(0f, 40f * i, 0f));
                 go.AddComponent<BoxCollider>().size = new Vector3(s * 1.3f, s, s * 1.1f);
                 var rb = go.AddComponent<Rigidbody>();
                 rb.mass = 0.8f + 0.25f * i;

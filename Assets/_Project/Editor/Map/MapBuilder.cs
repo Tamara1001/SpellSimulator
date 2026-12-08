@@ -512,9 +512,16 @@ namespace SpellSimulator.EditorTools.Map
 
         // ---------------------------------------------------------------- rocas
 
-        private static Mesh RockMesh(int variant)
+        private static Mesh RockMesh(int variant) => SaveMesh(RockShape(variant, 2, Vector3.one).Build($"Rock_{variant}"));
+
+        /// <summary>
+        /// Roca: octaedro subdividido <paramref name="subdivisions"/> veces y deformado con ruido, con musgo en lo que mira para arriba.
+        /// piedras-flores14: las rocas del mapa van con 2 subdivisiones (128 caras, que con las normales suaves de MeshSmoothing se ven
+        /// redondeadas y entran en un collider convexo) en vez de 1 (32 caras), y menos variación de tono por cara (las caras no se
+        /// leen como baldosas). <paramref name="scale"/> la estira (las piedras para tirar del jardín de viento).
+        /// </summary>
+        public static LowPolyMesh RockShape(int variant, int subdivisions, Vector3 scale)
         {
-            // Octaedro subdividido una vez, deformado con ruido: roca facetada.
             var b = new LowPolyMesh();
             Vector3[] o = { Vector3.up, Vector3.right, Vector3.forward, Vector3.left, Vector3.back, Vector3.down };
             int[,] faces = { { 0, 2, 1 }, { 0, 3, 2 }, { 0, 4, 3 }, { 0, 1, 4 }, { 5, 1, 2 }, { 5, 2, 3 }, { 5, 3, 4 }, { 5, 4, 1 } };
@@ -522,24 +529,30 @@ namespace SpellSimulator.EditorTools.Map
             {
                 v = v.normalized;
                 float k = 0.75f + 0.5f * Mathf.PerlinNoise(v.x * 2.1f + variant * 3.3f, v.z * 2.1f + v.y * 1.7f);
-                return new Vector3(v.x * 1.2f, v.y * 0.75f, v.z) * k;
+                return Vector3.Scale(new Vector3(v.x * 1.2f, v.y * 0.75f, v.z) * k, scale);
             }
             var stone = new Color(0.58f, 0.55f, 0.52f);
             var moss = new Color(0.33f, 0.55f, 0.25f);
-            for (int f = 0; f < 8; f++)
+            int face = 0;
+            void Emit(Vector3 p, Vector3 q, Vector3 r, int depth)
             {
-                Vector3 a = o[faces[f, 0]], c1 = o[faces[f, 1]], c2 = o[faces[f, 2]];
-                Vector3 ab = (a + c1) / 2f, bc = (c1 + c2) / 2f, ca = (c2 + a) / 2f;
-                Vector3[,] sub = { { a, ab, ca }, { ab, c1, bc }, { ca, bc, c2 }, { ab, bc, ca } };
-                for (int s = 0; s < 4; s++)
+                if (depth > 0)
                 {
-                    Vector3 p0 = Deform(sub[s, 0]), p1 = Deform(sub[s, 1]), p2 = Deform(sub[s, 2]);
-                    Vector3 n = Vector3.Cross(p1 - p0, p2 - p0).normalized;
-                    Color c = n.y > 0.65f ? moss : LowPolyMesh.Jitter(stone, 0.12f, f * 4 + s + variant * 31);
-                    b.Tri(p0, p1, p2, c);
+                    Vector3 pq = (p + q) / 2f, qr = (q + r) / 2f, rp = (r + p) / 2f;
+                    Emit(p, pq, rp, depth - 1);
+                    Emit(pq, q, qr, depth - 1);
+                    Emit(rp, qr, r, depth - 1);
+                    Emit(pq, qr, rp, depth - 1);
+                    return;
                 }
+                Vector3 p0 = Deform(p), p1 = Deform(q), p2 = Deform(r);
+                Vector3 n = Vector3.Cross(p1 - p0, p2 - p0).normalized;
+                Color c = n.y > 0.65f ? moss : LowPolyMesh.Jitter(stone, 0.05f, face + variant * 31);
+                face++;
+                b.Tri(p0, p1, p2, c);
             }
-            return SaveMesh(b.Build($"Rock_{variant}"));
+            for (int f = 0; f < 8; f++) Emit(o[faces[f, 0]], o[faces[f, 1]], o[faces[f, 2]], subdivisions);
+            return b;
         }
 
         private static int BuildRocks(Transform map)
@@ -766,7 +779,23 @@ namespace SpellSimulator.EditorTools.Map
             m.SetFloat("_RimSharpness", 1f);
             m.SetFloat("_RimCut", 0.66f);
             if (AssetDatabase.GetAssetPath(m) == GroundMaterialPath) ApplyMountainLook(m);
+            if (AssetDatabase.GetAssetPath(m) == RockMaterialPath) ApplyRockLook(m);
             EditorUtility.SetDirty(m);
+        }
+
+        /// <summary>
+        /// Piedra marrón y mate (piedras-flores14, pedido de Tamara: «se ven muy brillantes»). StylizedLit no tiene specular ni
+        /// smoothness: el brillo de la roca era el borde de luz recortado (rim) y la textura gris clara a pleno sol. La misma
+        /// textura con su mapa de normales, teñida de marrón y un poco más oscura; rim bajo y suave, bandas de luz menos duras y
+        /// las grietas del mapa de normales un poco más marcadas (con las normales suaves las caras ya no hacen el relieve).
+        /// </summary>
+        private static void ApplyRockLook(Material m)
+        {
+            m.SetColor("_RockTint", new Color(0.74f, 0.6f, 0.47f));
+            m.SetFloat("_RimStrength", 0.1f);
+            m.SetFloat("_RimSharpness", 0.35f);
+            m.SetFloat("_Softness", 0.14f);
+            m.SetFloat("_RockNormalStrength", 0.9f);
         }
 
         // ---------------------------------------------------------------- objetos de juego
