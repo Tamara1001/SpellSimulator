@@ -5,6 +5,10 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-08 — Física (PC2): bolos y molino del smoke (KI-216)
+
+- KI-216 (PC2): el murito de `earth.crush` pisaba los bolos A y la línea de la roca (un bolo nacía adentro): pasa a z 3,4 con su atril. `Windmill.Stop` devuelve el rotor a su reposo sobre el eje (el corrimiento del último empuje lo volvía a hacer girar y subía el balde después del reinicio). Test `BowlingLaneClearTests`. Necesita regenerar el mapa y Build. Docs: KNOWN_ISSUES (KI-216).
+
 ## 2026-12-08 — Altura (PC2): el que cae por el vidrio no pierde vida y el chequeo del piso 2 (KI-216)
 
 - KI-216 (PC2): el jugador que cae al romperse el vidrio de la terraza ya no pierde vida (la protección de la caída la borraba `PlayerVitality` cada 0,25 s; ahora es una protección apilable de `Health`). El chequeo “torre 2, piso 2” cuenta solo los flotantes del tutorial (los papeles del Archivo también flotan desde Ambiente 6). Test `HealthShieldTests`. Docs: KNOWN_ISSUES (KI-216).
