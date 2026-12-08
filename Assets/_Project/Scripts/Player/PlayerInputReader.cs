@@ -104,8 +104,6 @@ namespace SpellSimulator.Player
         public Vector2 VrStickRight { get; private set; }
         /// <summary>[VR] Golpe del stick derecho hacia arriba (+1) o abajo (-1): cambia de slot de la barra. Solo el frame del golpe.</summary>
         public int VrSlotDelta { get; private set; }
-        /// <summary>[VR] Golpe del stick derecho hacia arriba (+1) o abajo (-1): cambia el grosor de la herramienta. Solo el frame del golpe.</summary>
-        public int VrWidthDelta { get; private set; }
 
         private InputAction bButtonAction, crouchToggleAction;
         private float bDownAt = -1f;
@@ -126,6 +124,10 @@ namespace SpellSimulator.Player
         private float prevTriggerLeft, prevTriggerRight;
         private float yDownAt = -1f;
         private bool yHoldDone;
+        /// <summary>A (der.): toque = recargar tinta (R de PC); mantener esto (s) = cambiar la tinta activa (V de PC).</summary>
+        private const float VrInkCycleHoldSeconds = 0.6f;
+        private float aDownAt = -1f;
+        private bool aHoldDone;
         private bool legacyMenuWas;
         private float lastBookToggleAt = -10f;
         /// <summary>Dos pedidos de abrir/cerrar el grimorio mas juntos que esto cuentan como uno (el boton de menu llega por dos vias).</summary>
@@ -169,7 +171,7 @@ namespace SpellSimulator.Player
         private InputAction reloadAction;
         private InputAction inkCycleAction;
         private InputAction resetWorldAction;
-        private InputAction bookAction;
+        private InputAction bookAction, vrMenuAction, frontViewAction;
 
         private void Awake()
         {
@@ -316,9 +318,14 @@ namespace SpellSimulator.Player
             bookAction = new InputAction("Book", InputActionType.Button);
             bookAction.AddBinding("<Keyboard>/t");
             bookAction.AddBinding("<Gamepad>/buttonNorth");
-            // VR: en el layout de los Touch (OpenXR) el boton de menu se llama "menu" (uso MenuButton); "menuButton" no existe como nombre.
-            bookAction.AddBinding("<XRController>{LeftHand}/menu");
-            bookAction.AddBinding("<XRController>{LeftHand}/{MenuButton}");
+            // VR: el boton de menu (≡) ya no abre el grimorio (lo hace la Y): abre el menu del juego (VrMenuButton, Tamara 2026-12-07).
+            // En el layout de los Touch (OpenXR) se llama "menu" (uso MenuButton); "menuButton" no existe como nombre.
+            vrMenuAction = new InputAction("VrMenu", InputActionType.Button);
+            vrMenuAction.AddBinding("<XRController>{LeftHand}/menu");
+            vrMenuAction.AddBinding("<XRController>{LeftHand}/{MenuButton}");
+            // Clic del stick derecho = vista de frente del lienzo apuntado (IsTogglingFocus, como la Tab de PC; lo arma agarre).
+            frontViewAction = new InputAction("VrFrontView", InputActionType.Button);
+            frontViewAction.AddBinding("<XRController>{RightHand}/thumbstickClicked");
         }
 
         private void OnEnable()
@@ -350,7 +357,7 @@ namespace SpellSimulator.Player
             pageNextAction.Enable();
             scrollAction.Enable();
             resetWorldAction.Enable();
-            bookAction.Enable();
+            bookAction.Enable(); vrMenuAction.Enable(); frontViewAction.Enable();
             moveAction.Enable();
             lookAction.Enable();
             jumpAction.Enable();
@@ -389,7 +396,7 @@ namespace SpellSimulator.Player
             pageNextAction.Disable();
             scrollAction.Disable();
             resetWorldAction.Disable();
-            bookAction.Disable();
+            bookAction.Disable(); vrMenuAction.Disable(); frontViewAction.Disable();
             moveAction.Disable();
             lookAction.Disable();
             jumpAction.Disable();
@@ -460,12 +467,13 @@ namespace SpellSimulator.Player
 
         /// <summary>
         /// [VR] Lee los controles Touch y los suma a las acciones de siempre: grip de cualquier mano = interactuar, gatillo de la mano
-        /// principal = usar, A = saltar, X = deshacer, stick derecho abajo = agacharse, Y (toque) o Menu = grimorio, Y (mantener) = reiniciar, stick derecho
-        /// (golpe) = girar / pasar pagina / cambiar de slot. Sin control conectado todo da cero y no cambia nada de PC.
+        /// principal = usar, A = recargar tinta (mantener: cambiar la tinta activa), X = deshacer, stick derecho abajo = agacharse y arriba = saltar, Y (toque) = grimorio, Y (mantener) = reiniciar, Menu = menu del juego,
+        /// clic del stick derecho = vista de frente, stick derecho (golpe) = girar / pasar pagina. Sin control conectado todo da cero y no cambia nada de PC.
         /// </summary>
         private void ReadVr()
         {
             VrMenuGesture = false;
+            VrMenuButton = false;
             if (PlatformDetector.HandsActive && Hands != null) { ReadVrHands(); return; }
             handCommands = 0;
             VrGripDownLeft = gripLeftAction.WasPressedThisFrame();
@@ -501,19 +509,30 @@ namespace SpellSimulator.Player
                 yDownAt = -1f;
             }
 
-            // A (derecha) salta siempre (agachado: se levanta); X (izquierda) deshace. No dependen de la mano de la herramienta.
-            if (primaryRight)
+            // A (derecha): toque = recargar la herramienta (cartucho de la tinta activa, o el tintero apuntado), mantener 0,6 s = cambiar
+            // la tinta activa. Saltar pasó al stick derecho arriba (Tamara, 2026-12-07). X (izquierda) deshace. No dependen de la mano
+            // de la herramienta. Un libro abierto en esa mano reclama el botón (VrPrimaryClaimed*): ahí no recarga.
+            if (primaryRight) { aDownAt = Time.unscaledTime; aHoldDone = false; }
+            else if (VrPrimaryClaimedRight) aDownAt = -1f;
+            else if (aDownAt >= 0f && !aHoldDone && primaryRightAction.IsPressed() && Time.unscaledTime - aDownAt >= VrInkCycleHoldSeconds)
             {
-                if (vrCrouchLatched) SetVrCrouch(false);
-                else IsJumping = true;
+                IsCyclingInk = true;
+                aHoldDone = true;
+            }
+            if (primaryRightAction.WasReleasedThisFrame())
+            {
+                if (aDownAt >= 0f && !aHoldDone) IsReloading = true;
+                aDownAt = -1f;
             }
             if (primaryLeft) IsSecondaryUsingTool = true;
 
-            // Boton de menu izquierdo = grimorio. Ademas del binding de bookAction ("menu" del layout de OpenXR) se lee por el XR
-            // clasico: si el perfil del control no expone "menu" al Input System, el grimorio igual abre (en el Quest no abria).
+            // Boton de menu izquierdo (≡) = menu del juego / pausa (lo abre VrUiPanel). Ademas del binding ("menu" del layout de OpenXR)
+            // se lee por el XR clasico: si el perfil del control no expone "menu" al Input System, igual anda (en el Quest no andaba).
             bool menu = ReadLegacyMenuButton();
-            if (menu && !legacyMenuWas) IsTogglingBook = true;
+            VrMenuButton = vrMenuAction.WasPressedThisFrame() || (menu && !legacyMenuWas);
             legacyMenuWas = menu;
+            // Clic del stick derecho = vista de frente (agarre: el lienzo apuntado viene delante de los ojos; otro clic lo devuelve).
+            if (frontViewAction.WasPressedThisFrame()) IsTogglingFocus = true;
             // Clic del stick izquierdo: mantener 0,8 s = cartel de controles; seguir hasta 2,5 s = recalibrar altura.
             VrControlsToggle = false;
             VrRecalibrate = false;
@@ -567,6 +586,15 @@ namespace SpellSimulator.Player
         /// <summary>[VR] El stick derecho vertical esta acercando o alejando algo: no agacha. Lo fija el interactor.</summary>
         public bool VrStickVerticalBusy { get; set; }
 
+        /// <summary>
+        /// [VR] El stick derecho arriba no salta: mano con algo con páginas o manipulando una perilla (lo fija el interactor). Además
+        /// no salta con el grimorio abierto ni leyendo un libro en la mano: los mismos bloqueos que el giro (PlayerLook.HandleVrTurn).
+        /// </summary>
+        public bool VrJumpBlocked { get; set; }
+
+        /// <summary>[VR] Un cuadro: se apretó el botón de menú (≡) del control izquierdo = abrir / cerrar el menú del juego (VrUiPanel).</summary>
+        public bool VrMenuButton { get; private set; }
+
         /// <summary>[VR] A / X de esa mano son de otro sistema (un libro abierto en esa mano, <see cref="VrHeldBook"/>): no saltan ni deshacen.</summary>
         public bool VrPrimaryClaimedLeft { get; set; }
         public bool VrPrimaryClaimedRight { get; set; }
@@ -578,7 +606,6 @@ namespace SpellSimulator.Player
             VrTriggerDownLeft = VrTriggerDownRight = false;
             VrFlickX = 0;
             VrSlotDelta = 0;
-            VrWidthDelta = 0;
             VrStickRight = Vector2.zero;
             VrRecalibrate = false; // el cartel de controles si se puede abrir con el menu abierto
         }

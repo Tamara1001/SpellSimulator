@@ -1,7 +1,7 @@
 namespace SpellSimulator.Player
 {
     /// <summary>Pedidos de los botones de la muñeca en modo manos (reemplazan botones del mando).</summary>
-    public enum VrHandCommand { Undo, Throw, Width, Grimoire, Help, Recalibrate, Reset }
+    public enum VrHandCommand { Undo, Throw, Reload, Grimoire, Help, Recalibrate, Reset }
 
     /// <summary>
     /// Parte de <see cref="PlayerInputReader"/>: con manos rastreadas (<see cref="VrHandInput"/>) llena las MISMAS entradas de VR que
@@ -50,15 +50,15 @@ namespace SpellSimulator.Player
             ReadVrStick(Hands.Get(mainRight).Stick, true);
             if (Take(VrHandCommand.Undo)) IsSecondaryUsingTool = true;
             if (Take(VrHandCommand.Throw)) IsThrowing = true;
-            if (Take(VrHandCommand.Width)) VrWidthDelta = 1;
+            if (Take(VrHandCommand.Reload)) IsReloading = true;
             if (Take(VrHandCommand.Grimoire)) IsTogglingBook = true;
             if (Take(VrHandCommand.Reset)) IsResettingWorld = true;
             handCommands = 0;
         }
 
         /// <summary>
-        /// Stick derecho (real o virtual): golpes a los costados giran / pasan pagina; abajo agacha; arriba levanta o, de pie,
-        /// cambia el tamaño de la goma (mandos) o salta (manos, que no tienen boton A).
+        /// Stick derecho (real o virtual): golpes a los costados giran / pasan pagina; abajo agacha; arriba levanta o, de pie, salta
+        /// (mandos y manos; Tamara, 2026-12-07). La goma ya no cambia de tamaño en VR: cada herramienta tiene el suyo.
         /// </summary>
         /// <summary>
         /// Golpe del joystick de aire (pellizco del mayor): menos recorrido que el stick real para girar / saltar / agacharse
@@ -71,7 +71,6 @@ namespace SpellSimulator.Player
             float flickOn = hands ? VrHandFlickOn : VrFlickOn;
             float flickOff = hands ? VrHandFlickOff : VrFlickOff;
             VrFlickX = 0;
-            VrWidthDelta = 0;
             VrStickRight = stick;
             float mag = stick.magnitude;
             if (!stickArmed) { if (mag < flickOff) stickArmed = true; }
@@ -83,11 +82,13 @@ namespace SpellSimulator.Player
                 {
                     if (stick.y < 0f) { if (!VrStickVerticalBusy) SetVrCrouch(!vrCrouchLatched); }
                     else if (vrCrouchLatched) { if (!VrStickVerticalBusy) SetVrCrouch(false); }
-                    else if (!hands) VrWidthDelta = 1;
-                    else if (!VrStickVerticalBusy) IsJumping = true;
+                    else if (!VrStickVerticalBusy && !JumpBlockedNow) IsJumping = true;
                 }
             }
             if (vrCrouchLatched) IsCrouching = true;
         }
+
+        private bool JumpBlockedNow => VrJumpBlocked || VrHeldBook.IsReading
+            || (SpellSimulator.Learning.Grimoire.Instance != null && SpellSimulator.Learning.Grimoire.Instance.IsOpen);
     }
 }

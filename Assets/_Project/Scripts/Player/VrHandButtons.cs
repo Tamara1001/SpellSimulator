@@ -21,7 +21,7 @@ namespace SpellSimulator.Player
         private const float BarGap = 0.02f;
         private const int ResetCell = 7;
 
-        private static readonly string[] Names = { "Deshacer", "Soltar flotando", "Goma", "Grimorio", "Ayuda", "Altura", "Limpiar dedo", "Reiniciar (mantener)" };
+        private static readonly string[] Names = { "Deshacer", "Soltar flotando", "Recargar", "Grimorio", "Ayuda", "Altura", "Limpiar dedo", "Reiniciar (mantener)" };
 
         private PlayerInteractor interactor;
         private PlayerInputReader input;
@@ -165,7 +165,8 @@ namespace SpellSimulator.Player
                     if (interactor.ReleaseFloating(false) || interactor.ReleaseFloating(true)) ActionFeedback.Done(PlayerAction.Throw, Names[cell]);
                     else ActionFeedback.Denied(PlayerAction.Throw, "No tenés nada en la mano");
                     break;
-                case 2: input.RequestHandCommand(VrHandCommand.Width); break;
+                // Recargar = la A de los mandos: cartucho de la tinta activa a la herramienta de la mano principal (avisa quien recarga).
+                case 2: input.RequestHandCommand(VrHandCommand.Reload); break;
                 case 3: input.RequestHandCommand(VrHandCommand.Grimoire); ActionFeedback.Done(PlayerAction.Grimoire); break;
                 case 4: input.RequestHandCommand(VrHandCommand.Help); ActionFeedback.Done(PlayerAction.Controls, Names[cell]); break;
                 case 5: input.RequestHandCommand(VrHandCommand.Recalibrate); ActionFeedback.Done(PlayerAction.Recalibrate, "Altura recalibrada"); break;

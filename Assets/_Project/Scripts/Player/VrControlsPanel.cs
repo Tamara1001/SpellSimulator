@@ -23,19 +23,20 @@ namespace SpellSimulator.Player
             "<b>Gatillo</b>: usar (si lleva la pluma)\n" +
             "<b>Agarre</b>: agarrar\n" +
             "<b>X</b>: deshacer el último trazo\n" +
-            "<b>Y</b> o <b>Menú</b>: grimorio | mantener Y = reiniciar\n" +
+            "<b>Y</b>: grimorio | mantener = reiniciar\n" +
+            "<b>Menú</b> (≡): pausa (menú del juego)\n" +
             "<b>Girar la muñeca hacia vos</b>: barra de objetos y tintas\n" +
             "     (tocá una celda con el otro control, o apuntá + Gatillo)";
         private const string Right =
             "<b><color=#2C5C8A>MANO DERECHA</color></b>\n" +
             "<b>Stick izq. o der.</b> (un golpe): girar / pasar página\n" +
             "<b>Stick abajo</b>: agacharse / levantarse\n" +
-            "<b>Stick arriba</b>: levantarse / tamaño de la goma\n" +
-            "<b>Clic del stick</b>: menú del juego\n" +
+            "<b>Stick arriba</b>: saltar (agachado: levantarse)\n" +
+            "<b>Clic del stick</b>: vista de frente del lienzo\n" +
             "<b>Gatillo</b>: dibujar / usar la herramienta\n" +
             "<b>Agarre</b>: agarrar. Toque corto = queda pegado\n" +
             "     (otro Agarre lo suelta). Soltar moviendo = lanzar\n" +
-            "<b>A</b>: saltar\n" +
+            "<b>A</b>: recargar la tinta | mantener = cambiar de tinta\n" +
             "<b>B</b>: toque = otro objeto | mantener = arrojar";
         private const string Footer =
             "<color=#6E5238><b>Agarre</b> = botón del dedo medio · <b>Gatillo</b> = dedo índice. Mirá tu mano: te muestra qué podés hacer.\n" +

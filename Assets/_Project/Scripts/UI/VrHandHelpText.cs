@@ -30,7 +30,8 @@ namespace SpellSimulator.UI
 
         /// <param name="mainHints">Pistas (IHudInfo.HudHints) de la herramienta equipada, o null.</param>
         /// <param name="mainIsThisHand">La herramienta equipada esta en esta mano.</param>
-        /// <param name="mainUsesInk">La herramienta gasta tinta (pluma).</param>
+        /// <param name="mainUsesInk">La herramienta gasta tinta (pluma). Ya no agrega el renglón «Tintero»: recargar es la A y lo dicen las
+        /// pistas de la herramienta (manos3, Tamara 2026-12-07); así entran las 5 filas útiles (p. ej. la vista de frente).</param>
         /// <param name="holding">Esta mano lleva algo agarrado (no herramienta).</param>
         /// <param name="holdingPageable">Lo agarrado tiene paginas.</param>
         public static List<HudText.Hint> Compose(string mainHints, bool mainIsThisHand, bool mainUsesInk, bool holding,
@@ -41,7 +42,6 @@ namespace SpellSimulator.UI
             if (mainIsThisHand && !string.IsNullOrEmpty(mainHints))
             {
                 HudText.ParseHints(ControlScheme.ConvertHints(mainHints, ControlDevice.Vr), into);
-                if (mainUsesInk) into.Insert(0, new HudText.Hint("Tintero", "Mojá la punta (tintero o frasco del cinturón)"));
             }
             else if (holding)
             {
