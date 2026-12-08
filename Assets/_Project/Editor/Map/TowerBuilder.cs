@@ -112,6 +112,7 @@ namespace SpellSimulator.EditorTools.Map
             int tris = 0;
 
             tris += Solid(root, "TowerWall", WallMesh(), material);
+            WallSolids(root.Find("TowerWall"));
             tris += MapCloth.Flush(root, material);   // estandartes de la puerta, que flamean (los encola Banner en WallMesh)
             for (int f = 0; f <= Floors; f++)
                 tris += Solid(root, $"TowerFloor_{f}", FloorMesh(f), material, f < Floors ? (System.Action<Mesh>)AlignBoardGrain : null);
@@ -152,6 +153,48 @@ namespace SpellSimulator.EditorTools.Map
             go.AddComponent<World.Breakable>(); // la tierra con Crush (Wall Breaker) puede abrir huecos
             UnityEditor.GameObjectUtility.SetStaticEditorFlags(go, (UnityEditor.StaticEditorFlags)~0 & ~UnityEditor.StaticEditorFlags.BatchingStatic); // sin batching: la malla se tiene que poder leer
         }
+
+        /// <summary>
+        /// Muro macizo (planta baja en VR, 2026-12-07): el MeshCollider del muro es una cascara (un triangulo de espesor), y si algo mete la
+        /// capsula hasta la mitad, el depenetrado la puede sacar del otro lado. Se suma una caja del espesor del muro por cada segmento y
+        /// tramo de filas sin hueco (respeta puerta, ventanas y aspilleras): su cara interior coincide con la del muro y la de afuera es solida.
+        /// Son hijas de TowerWall: al romper el muro con Crush, Breakable las apaga junto con el collider original.
+        /// </summary>
+        private static void WallSolids(Transform wall)
+        {
+            if (wall == null) return;
+            int rows = Mathf.RoundToInt(TerraceY / Row);
+            for (int s = 0; s < Sides; s++)
+            for (int r = 0; r < rows;)
+            {
+                if (IsOpening(s, r)) { r++; continue; }
+                int end = r;
+                while (end < rows && !IsOpening(s, end)) end++;
+                WallSolidBox(s, r * Row, end * Row, out Vector3 center, out Vector3 size, out Quaternion rotation);
+                var go = new GameObject($"TowerWallSolid_{s}_{r}");
+                go.transform.SetParent(wall, false);
+                go.transform.SetLocalPositionAndRotation(center, rotation);
+                go.AddComponent<BoxCollider>().size = size;
+                UnityEditor.GameObjectUtility.SetStaticEditorFlags(go, (UnityEditor.StaticEditorFlags)~0 & ~UnityEditor.StaticEditorFlags.BatchingStatic);
+                r = end;
+            }
+        }
+
+        /// <summary>Caja de colision del muro para el segmento <paramref name="segment"/> entre las alturas y0 e y1 (local a la torre; +Z local hacia afuera).</summary>
+        public static void WallSolidBox(int segment, float y0, float y1, out Vector3 center, out Vector3 size, out Quaternion rotation)
+        {
+            float step = 360f / Sides, half = step * 0.5f * Mathf.Deg2Rad, a = segment * step;
+            float cos = Mathf.Cos(half);
+            Vector3 mid = Polar((InnerRadius + OuterRadius) * 0.5f * cos, a, (y0 + y1) * 0.5f);
+            center = mid;
+            // Ancho = cuerda de la cara interior (+1 cm): no asoma hacia adentro en las juntas; afuera quedan cunas angostas, sin importancia.
+            size = new Vector3(2f * InnerRadius * Mathf.Sin(half) + 0.01f, y1 - y0, Wall * cos);
+            Vector3 outward = Polar(1f, a, 0f);
+            rotation = Quaternion.LookRotation(outward, Vector3.up);
+        }
+
+        /// <summary>True si el segmento y la fila del muro son un hueco (puerta, ventana o aspillera). Publico para los tests.</summary>
+        public static bool WallOpening(int segment, int row) => IsOpening(segment, row);
 
         private static int Visual(Transform parent, string name, LowPolyMesh b, Material material)
         {

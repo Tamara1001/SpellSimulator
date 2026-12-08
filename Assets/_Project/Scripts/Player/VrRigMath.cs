@@ -69,6 +69,17 @@ namespace SpellSimulator.Player
         /// <summary>True si la pose local del visor salto como en un recentrado (ver <see cref="TrackingJump"/>). Solo cuenta el plano.</summary>
         public static bool IsTrackingJump(Vector3 previousLocal, Vector3 currentLocal) => HeadError(previousLocal, currentLocal) > TrackingJump;
 
+        /// <summary>Radio (m) de la esfera con que se mide si la cabeza real atraviesa una pared, y separacion minima con la pared.</summary>
+        public const float HeadRadius = 0.12f;
+
+        /// <summary>
+        /// Cabeza en la pared (VR, planta baja de la torre, 2026-12-07): la cabeza real esta a <paramref name="headDistance"/> (m, en el plano)
+        /// del cuerpo y la esfera de la cabeza choca a <paramref name="hitDistance"/> (o infinito si nada). Devuelve cuanto hay que traer la
+        /// cabeza hacia el cuerpo (m, &gt;= 0) para que no quede del otro lado. El cuerpo nunca se mueve: se corre el rig.
+        /// </summary>
+        public static float HeadPullBack(float headDistance, float hitDistance)
+            => float.IsInfinity(hitDistance) || hitDistance >= headDistance ? 0f : headDistance - Mathf.Max(0f, hitDistance);
+
         /// <summary>Distancia horizontal (m) entre la cabeza y el punto de aparicion.</summary>
         public static float HeadError(Vector3 target, Vector3 headPosition)
             => Mathf.Sqrt((headPosition.x - target.x) * (headPosition.x - target.x) + (headPosition.z - target.z) * (headPosition.z - target.z));

@@ -5,6 +5,13 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-07 — VR (PC2): la planta baja de la torre ya no deja meterse en la pared (KI-210)
+
+- `TowerBuilder.WallSolids`: cajas de colisión del espesor del muro (20 segmentos, tramos sin hueco) como hijas de `TowerWall`; la cara interior coincide con la del muro. Necesita Build.
+- `PlayerSpawn.KeepHeadOutOfWalls` (VR): SphereCast del cuerpo a la cabeza; si una pared queda en el medio, se corre el rig (`VrRigMath.HeadPullBack`, `HeadRadius` 0,12). Ignora jugador, triggers y cuerpos con Rigidbody.
+- Tests EditMode `TowerWallSolidTests` (nuevo) y `HeadPullBack_OnlyWhenAWallIsBetweenBodyAndHead`; smoke `HarnessVrTower`: muro macizo y cabeza en la pared. Docs: KNOWN_ISSUES (KI-210).
+- Verificado (tanda 3, PC2): compila limpio, EditMode 1219/1219, smoke «torre: muro macizo en la planta baja (3 de 4 puntos)» y «VR cabeza en la pared (0,29 m del cuerpo)» en verde, con el Build.
+
 ## 2026-12-07 — VR (PC2): el cinturón se agarra más fácil (KI-178, tercera parte)
 
 - Tamara (Quest): costaba agarrar del cinturón. Al bajar la vista la cabeza gira sobre el cuello y los ojos bajan y se adelantan; el cinturón, anclado a los ojos, se corría justo al buscarlo. Ahora se ancla al cuello (`VrBeltMath.NeckPivot` y `WaistCenter`): no se mueve al cabecear.
