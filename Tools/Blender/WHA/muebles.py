@@ -176,6 +176,12 @@ class Piece:
             bmesh.ops.bevel(tmp, geom=list(tmp.edges), offset=min(bevel, min(size) * 0.3), segments=1, affect='EDGES',
                             profile=0.5, clamp_overlap=True)
         bmesh.ops.recalc_face_normals(tmp, faces=tmp.faces)
+        # modelos5: recalc_face_normals a veces deja la caja del revés (la riostra de los cajones, con la terna izquierda de sus
+        # ejes): se veía la cara de atrás, al ras de las tablas, y peleaba con ellas (z-fighting, caras negras en Quest).
+        # La caja es cerrada: si el volumen con signo da negativo, se dan vuelta todas las caras.
+        vol = sum(f.verts[0].co.dot(f.verts[i].co.cross(f.verts[i + 1].co)) for f in tmp.faces for i in range(1, len(f.verts) - 1))
+        if vol < 0:
+            bmesh.ops.reverse_faces(tmp, faces=tmp.faces[:])
         self._merge(tmp, key)
 
     # viga entre dos puntos (Unity), sección cuadrada orientada para que una cara mire a «face»
@@ -630,7 +636,7 @@ def easel_model(variant, W, H):
         a, b = f.front_leg(s, 0), f.front_leg(s, 1)
         p.beam(a, b, 0.07, wood, face=face)
         axis = (b - a).normalized()
-        p.beam(a, a + axis * 0.06, 0.082, "brass", face=face, bevel=0)            # regatón
+        p.beam(a - axis * 0.0015, a + axis * 0.06, 0.082, "brass", face=face, bevel=0)   # regatón (modelos5b: 1,5 mm más abajo que la pata)
         finial(p, b, axis, fin, accent, wood)
         # tallado: dos ranuras pintadas con el acento, a la altura del tablero (no tocan el lienzo). Un juego adelante y otro atrás:
         # el código prende solo el del lado hacia el que dispara el atril (ACC_Frente_* / ACC_Atras_*)
@@ -646,7 +652,7 @@ def easel_model(variant, W, H):
         back = (UV3(0, 0, -1) - (b - a).normalized() * UV3(0, 0, -1).dot((b - a).normalized())).normalized()
         p.beam(a, b, 0.07, dark, face=back)
         axis = (b - a).normalized()
-        p.beam(a, a + axis * 0.06, 0.082, "brass", face=back, bevel=0)
+        p.beam(a - axis * 0.0015, a + axis * 0.06, 0.082, "brass", face=back, bevel=0)   # modelos5b: 1,5 mm más abajo que la pata
     # arriostres laterales con pernos de latón por fuera
     for s, side in ((-1, "L"), (1, "R")):
         p = m.piece(f"P_Arriostre{side}")
@@ -1332,7 +1338,8 @@ def drafting_model():
     ax, ay, az = drafting_axes()
     for i, (sx, sz) in enumerate(((-0.55, -0.3), (0.55, -0.3), (-0.55, 0.3), (0.55, 0.3))):
         p = m.piece(f"P_Pata_{i + 1}")
-        p.box(UV3(sx, 0.45, sz), (0.07, 0.9, 0.07), "wood_dark", bevel=0.006, taper=(0.85, 0.85))
+        # modelos5b: la pata arranca 1,5 mm sobre el piso (antes su base y la del pie de latón en el mismo plano)
+        p.box(UV3(sx, 0.45075, sz), (0.07, 0.8985, 0.07), "wood_dark", bevel=0.006, taper=(0.85, 0.85))
         p.box(UV3(sx, 0.03, sz), (0.085, 0.06, 0.085), "brass", bevel=0)
     p = m.piece("P_Bastidor")                       # marco en H abajo y travesaños arriba (sostienen el tablero)
     for sx in (-0.55, 0.55):
@@ -1343,7 +1350,8 @@ def drafting_model():
     p = m.piece("P_Tablero")
     p.box(c, (1.3, 0.05, 0.85), "wood_light", (ax, ay, az), bevel=0.007)
     for sx in (-0.62, 0.62):                        # listones de las puntas (tablero de dibujante)
-        p.box(c + ax * sx + ay * 0.004, (0.06, 0.05, 0.85), "wood", (ax, ay, az), bevel=0.005)
+        # modelos5b: 1,5 mm por fuera del tablero en la punta, adelante y atrás (antes al ras: z-fighting)
+        p.box(c + ax * (sx + math.copysign(0.0015, sx)) + ay * 0.004, (0.063, 0.056, 0.853), "wood", (ax, ay, az), bevel=0.005)
     p = m.piece("P_Reborde")                        # reborde para el lápiz con canaleta, del lado de quien dibuja (-z)
     p.box(c + ay * 0.05 - az * 0.4, (1.3, 0.05, 0.04), "wood_dark", (ax, ay, az), bevel=0.005)
     p.box(c + ay * 0.03 - az * 0.445, (1.3, 0.025, 0.05), "wood_dark", (ax, ay, az), bevel=0)
@@ -1763,8 +1771,10 @@ def crate_model(S, name, center=False, who=""):
         p = m.piece(f"P_Esquinero_{i + 1}")
         p.box(UV3(sx * (h - b / 2), y0 + S / 2, sz * (h - b / 2)), (b, S, b), "wood_dark", bevel=min(0.006, S * 0.012))
         if S >= 0.8:                       # cantoneras de hierro arriba y abajo
-            for yy in (y0 + 0.03 * S, y0 + S - 0.03 * S):
-                p.box(UV3(sx * (h - b / 2 + 0.002), yy, sz * (h - b / 2 + 0.002)), (b + 0.006, 0.06 * S, b + 0.006), "iron", bevel=0)
+            # modelos5: 1,5 mm adentro de la punta del esquinero (antes al ras: su tapa y la del esquinero en el mismo plano).
+            for yy, sg in ((y0 + 0.03 * S, 1), (y0 + S - 0.03 * S, -1)):
+                p.box(UV3(sx * (h - b / 2 + 0.002), yy + sg * 0.0015, sz * (h - b / 2 + 0.002)), (b + 0.006, 0.06 * S - 0.003, b + 0.006),
+                      "iron", bevel=0)
     inner = S - 2 * b                      # luz entre esquineros
     region = S - 2 * t                     # alto de los lados (arriba y abajo van las tapas)
     gap = S * 0.012
@@ -1875,7 +1885,7 @@ def chest_model(large):
     rnd = random.Random(91 if large else 92)
     yb = Y * 0.68                                   # alto del cuerpo; arriba la tapa abovedada
     p = m.piece("P_Cuerpo")
-    p.box(UV3(0, yb / 2, 0), (X - 0.02, yb, Z - 0.02), "wood", bevel=0.006)
+    p.box(UV3(0, yb / 2 + 0.001, 0), (X - 0.02, yb - 0.002, Z - 0.02), "wood", bevel=0.006)   # modelos5: 2 mm sobre el piso del zócalo
     for k in range(1, 3):                           # juntas de tablas en frente y atrás
         for sz in (-1, 1):
             p.box(UV3(0, yb * k / 3, sz * (Z / 2 - 0.008)), (X - 0.03, 0.006, 0.004), "wood_dark", bevel=0)

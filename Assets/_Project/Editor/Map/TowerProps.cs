@@ -586,13 +586,34 @@ namespace SpellSimulator.EditorTools.Map
             var b = new LowPolyMesh();
             if (AssetDatabase.LoadAssetAtPath<GameObject>($"{WhaProps.Folder}/{model}.fbx") != null)
             {
-                var probe = new LowPolyMesh();
-                WhaProps.BakePieces(probe, model, Matrix4x4.identity);
-                var probeMesh = probe.Build(meshName + "_Probe");
-                Bounds bb = probeMesh.bounds;
-                Object.DestroyImmediate(probeMesh);
+                // Ambiente 7: piezas encimadas en el mismo plano (z-fighting, caras negras en Quest) -> PieceOverlap agranda 1,5 mm la
+                // más chica de cada par. Los FBX de modelos5 ya vienen sin pares (0); queda por si vuelve a pasar al regenerarlos.
+                var parts = WhaProps.LoadPieces(model);
+                PieceOverlap.Separate(parts);
+                bool any = false;
+                var bb = new Bounds();
+                foreach (var p in parts)
+                    foreach (int i in p.Triangles)
+                    {
+                        if (!any) { bb = new Bounds(p.Vertices[i], Vector3.zero); any = true; }
+                        else bb.Encapsulate(p.Vertices[i]);
+                    }
                 Vector3 k = new Vector3(1f / Mathf.Max(1e-4f, bb.size.x), 1f / Mathf.Max(1e-4f, bb.size.y), 1f / Mathf.Max(1e-4f, bb.size.z));
-                WhaProps.BakePieces(b, model, Matrix4x4.Scale(k) * Matrix4x4.Translate(-bb.center));
+                Matrix4x4 m = Matrix4x4.Scale(k) * Matrix4x4.Translate(-bb.center);
+                foreach (var p in parts)
+                {
+                    var v = p.Vertices;
+                    var t = p.Triangles;
+                    bool painted = p.VertexColors != null && p.VertexColors.Length == v.Length;
+                    for (int i = 0; i < t.Length; i += 3)
+                    {
+                        Color color = painted ? p.VertexColors[t[i]] : p.Color;
+                        color.a = 1f;
+                        b.SetDetail(WhaProps.DetailFor(p.Material, color));
+                        b.Tri(m.MultiplyPoint3x4(v[t[i]]), m.MultiplyPoint3x4(v[t[i + 1]]), m.MultiplyPoint3x4(v[t[i + 2]]), color);
+                    }
+                }
+                b.ClearDetail();
             }
             else
             {

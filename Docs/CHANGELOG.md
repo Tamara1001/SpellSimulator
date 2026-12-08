@@ -5,6 +5,13 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-08 — MODELOS (PC2): cajas y baúles sin caras encimadas ni riostras del revés
+
+- Aviso de ambiente 7: el z-fighting de las cajas estaba dentro del FBX. Medido con el mismo criterio que `PieceOverlap` (da los mismos 16 pares en `SM_Caja_40`): `SM_Caja_Unidad` (las 7 cajas de la torre) tenía 32 pares y `SM_Baul_Chico` 2 (el fondo del cuerpo al ras del zócalo).
+- Causa principal: la riostra diagonal de los costados `P_Lado_Frente` y `P_Lado_R` salía **del revés** (volumen negativo: `recalc_face_normals` no la dio vuelta). Con culling se veía su cara de atrás, justo en el plano de las tablas, y peleaba con ellas. Las otras dos: las cantoneras de hierro al ras de las puntas de los esquineros, y el cuerpo del baúl al ras del zócalo.
+- `Tools/Blender/WHA/muebles.py`: `box()` da vuelta las caras si el volumen con signo da negativo; las cantoneras quedan 1,5 mm adentro de la punta y el cuerpo del baúl 2 mm sobre el piso del zócalo. Regenerados `SM_Caja_Unidad`, `SM_Caja_40`, `SM_Caja_80`, `SM_Baul_Chico` y `SM_Baul_Grande`: 0 pares encimados y 0 bloques del revés, con los mismos triángulos y medidas.
+- `TowerProps.UnitCrateMesh` pasa las piezas por `PieceOverlap.Separate`, como las cajas de ambiente 7 (con estos FBX no encuentra nada). Necesita Build.
+
 ## 2026-12-08 — MODELOS (PC2): reacciones del Brushbuddy (KI-160)
 
 - Aprobado por Tamara (WHA_MODELOS §2): un set chico que se lee bien y no cuesta en Quest, curvas puras en `BrushbuddyMotion` (`BrushbuddyReactionsTests`, 9 tests), sin allocations por cuadro, igual en PC y VR.
