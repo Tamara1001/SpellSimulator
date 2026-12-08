@@ -8,6 +8,7 @@ Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qu
 ## 2026-12-08 — Mapa regenerado en la PC1 con las tandas 5, 6 y 7
 
 - `MapBuilder.Build()` + iluminación. Se agregó la llamada a `MapWindGarden.Build` que faltaba en `MapBuilder` (el jardín de viento no se armaba). Fallos que quedan: KI-216. No se hicieron los chequeos con capturas de `handoff_pc2/PC1_PENDIENTE.md` §3 y §4.
+- Build de Quest de `b294a309`: `PASS`, 0 errores, APK de 96,0 MB en `Builds/Quest/`. Sin subir a Meta ni probar en el visor.
 
 ## 2026-12-08 — Publicado `3dd01bd6` en Meta ALPHA e itch.io (PC1)
 
