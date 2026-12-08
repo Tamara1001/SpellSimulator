@@ -208,7 +208,7 @@ namespace SpellSimulator.EditorTools.Map
         }
 
         /// <summary>Racimos de la copa fusion: nucleo denso del roble de siempre + racimos de paraguas pegados por los costados.</summary>
-        public static Vector4[] FusionBlobs(int oakIndex, int variant, out int coreCount)
+        public static Vector4[] FusionBlobs(int oakIndex, int variant, out int coreCount, int seedOffset = 0)
         {
             var core = CoverBranchTips(TreeBuilder.OakCrown(variant), variant);
             coreCount = core.Length;
@@ -219,7 +219,7 @@ namespace SpellSimulator.EditorTools.Map
             // Oak 1 (indice 0) crece para arriba; Oak 2 (indice 1) ancho de paraguas; Oak 3 (indice 2) es el 2 apenas movido.
             Vector4[] scattered = oakIndex == 0
                 ? FoliageCards.ScatterCrown(200 + variant, 9, 2.3f, 2.6f, coreY + 0.9f, 0.85f)
-                : FoliageCards.ScatterCrown(200 + 17 + variant, 10, 3.4f, 1.7f, coreY + 0.25f, 0.85f);
+                : FoliageCards.ScatterCrown(200 + 17 + variant + seedOffset * 31, 10, 3.4f, 1.7f, coreY + 0.25f, 0.85f);
             var outer = new Vector4[scattered.Length - 1];
             System.Array.Copy(scattered, 1, outer, 0, outer.Length);
             if (oakIndex == 2)
@@ -252,18 +252,19 @@ namespace SpellSimulator.EditorTools.Map
         /// separados por los costados, cada uno tocando al nucleo o a otro racimo unido (nada flota). Devuelve la malla de
         /// tarjetas y, aparte, la de hojas sueltas que cosen los racimos.
         /// </summary>
-        private static Mesh FusionCrown(int oakIndex, int variant, out Mesh loose)
+        public static Mesh FusionCrown(int oakIndex, int variant, out Mesh loose, int seedOffset = 0, string tag = null)
         {
-            var blobs = FusionBlobs(oakIndex, variant, out int coreCount);
+            var blobs = FusionBlobs(oakIndex, variant, out int coreCount, seedOffset);
+            tag = tag ?? $"F{oakIndex}";
             if (!FoliageCards.IsConnected(blobs)) Debug.LogWarning($"Copa fusion {oakIndex}: hay racimos sin unir");
             var core = new Vector4[coreCount];
             var outer = new Vector4[blobs.Length - coreCount];
             System.Array.Copy(blobs, core, coreCount);
             System.Array.Copy(blobs, coreCount, outer, 0, outer.Length);
-            var coreMesh = FoliageCards.BuildCrown(core, 100 + variant + (oakIndex == 2 ? 50 : 0), "core", FoliageCards.CrownShape.Default);
+            var coreMesh = FoliageCards.BuildCrown(core, 100 + variant + (oakIndex == 2 ? 50 : 0) + seedOffset * 13, "core", FoliageCards.CrownShape.Default);
             var outerShape = new FoliageCards.CrownShape { CardsPerBlob = 6, CardScale = 1.55f, Shell = 0.65f, Squash = 0.75f };
-            var outerMesh = FoliageCards.BuildCrown(outer, 300 + oakIndex, "outer", outerShape);
-            var crown = new Mesh { name = $"OakCards_F{oakIndex}" };
+            var outerMesh = FoliageCards.BuildCrown(outer, 300 + oakIndex + seedOffset * 7, "outer", outerShape);
+            var crown = new Mesh { name = $"OakCards_{tag}" };
             crown.CombineMeshes(new[]
             {
                 new CombineInstance { mesh = coreMesh, transform = Matrix4x4.identity },
@@ -271,7 +272,7 @@ namespace SpellSimulator.EditorTools.Map
             }, true, false);
             Object.DestroyImmediate(coreMesh);
             Object.DestroyImmediate(outerMesh);
-            loose = FoliageCards.BuildLooseCards(blobs, coreCount, 900 + oakIndex, $"OakLoose_F{oakIndex}", oakIndex == 0 ? 4 : 5, 1.3f);
+            loose = FoliageCards.BuildLooseCards(blobs, coreCount, 900 + oakIndex + seedOffset * 7, $"OakLoose_{tag}", oakIndex == 0 ? 4 : 5, 1.3f);
             return crown;
         }
 
@@ -363,7 +364,7 @@ namespace SpellSimulator.EditorTools.Map
             return bush;
         }
 
-        private static void Part(Transform parent, string name, Mesh mesh, Material mat, bool shadows)
+        internal static void Part(Transform parent, string name, Mesh mesh, Material mat, bool shadows)
         {
             var go = new GameObject(name);
             go.transform.SetParent(parent, false);
@@ -386,7 +387,7 @@ namespace SpellSimulator.EditorTools.Map
 
         private static Vector3 Flat(Vector3 v) => new Vector3(v.x, 0f, v.z);
 
-        private static Mesh SaveMesh(Mesh mesh)
+        internal static Mesh SaveMesh(Mesh mesh)
         {
             string path = MapBuilder.GeneratedFolder + "/Foliage/" + mesh.name + ".asset";
             Directory.CreateDirectory(MapBuilder.GeneratedFolder + "/Foliage");
@@ -408,7 +409,7 @@ namespace SpellSimulator.EditorTools.Map
             return existing;
         }
 
-        private static Material Material(string path, string texture, float windSway, float windHeight, float flutter, Texture2D erode, float erodeAmount)
+        internal static Material Material(string path, string texture, float windSway, float windHeight, float flutter, Texture2D erode, float erodeAmount)
         {
             var shader = Shader.Find("SpellSimulator/StylizedFoliage");
             var mat = AssetDatabase.LoadAssetAtPath<Material>(path);

@@ -148,6 +148,20 @@ namespace SpellSimulator.Tests
         }
 
         [Test]
+        public void RolloutCrowns_Oak2RecipeAndBirch_AreConnected()
+        {
+            for (int v = 0; v < TreeBuilder.Variants; v++)
+            {
+                for (int seed = 1; seed <= 2; seed++)
+                    Assert.IsTrue(FoliageCards.IsConnected(FoliagePrototype.FusionBlobs(1, v, out _, seed)), $"roble variante {v} semilla {seed}");
+                var birch = FoliageRollout.BirchBlobs(v, out int core);
+                Assert.AreEqual(3, core);
+                Assert.IsTrue(FoliageCards.IsConnected(birch), $"abedul variante {v}");
+                Assert.Greater(TreeBuilder.BirchCrown(v)[0].y, TreeBuilder.BirchTrunkTop(v) - 0.5f);
+            }
+        }
+
+        [Test]
         public void FusionCrown_HasLeavesOverEveryBranchTip()
         {
             for (int v = 0; v < TreeBuilder.Variants; v++)

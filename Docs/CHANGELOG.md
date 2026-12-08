@@ -5,6 +5,23 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-08 — Todos los robles con copa de hojas y abedul de prueba
+
+- `Editor/Map/FoliageRollout` (menú *Foliage Rollout*) pasa los 26 robles low-poly que faltaban a copa de hojas, tomando como modelo los robles que el artista ajustó a mano:
+  - tronco tipo 1: copia del Oak 2 o del Oak 3;
+  - tronco tipo 0: copia del Oak 1 (40 %) o la receta del Oak 2 hecha para su tronco;
+  - tronco tipo 2: la receta del Oak 2 (`FoliagePrototype.FusionCrown`, ahora pública y con semilla), con dos semillas por tronco.
+- El resultado: 9 copias de modelo y 17 copas con la receta del Oak 2.
+- Las copas generadas bajan 0,34 m, igual que el Oak 2.
+- Verdes variados: 16 materiales en `Materials/Foliage/`, que combinan hojas de roble o de arbusto (la mitad de los robles quedó con hojas de arbusto) con un tinte leve (neutro, cálido, frío u oscuro). Las hojas sueltas usan `hojas_desperdigadas1/2` con el mismo tinte.
+- Los robles modelo vuelven a llamarse `Oak`.
+- Abedul de prueba (el más cercano a la pradera): copa alta y angosta sobre los manchones del abedul (`TreeBuilder.BirchCrown`/`BirchTrunkTop`, extraídos de `Birch` con la misma geometría), racimos chicos pegados, hojas sueltas y hojas claras con tinte cálido, hasta que lleguen las hojas anaranjadas.
+  - Segunda versión, más voluminosa: 13 manchones más anchos (radio 1,55 m) y más altos (2,3 m sobre el tronco), más tarjetas por racimo y hojas sueltas más grandes. Se rehace solo con el menú *Foliage Rollout: solo abedul de prueba* (`FoliageRollout.RebuildBirch`).
+- Los otros 12 abedules pasan a la copa nueva (menú *Foliage Rollout: todos los abedules*, `FoliageRollout.AllBirches`; salta los que ya tienen copa). Una copa por variante de tronco; tinte cálido en la mayoría y neutro o frío en algunos. 43 copas de hojas inflamables en total.
+- `FlammableSetup.SetupFoliage`: 31 copas de hojas se ennegrecen con su árbol.
+- Aviso: `MapBuilder.Build` regenera los árboles y esto se pierde; hay que volver a correr *Foliage Rollout*, que necesita los robles modelo.
+- EditMode 1162/1162.
+
 ## 2026-12-08 — Los arbustos arden: se ennegrecen y explotan en hojitas negras
 
 - `Reactions/FoliageBurn` ennegrece todas las partes de hojas de un reactivo mientras arde: en los arbustos el cuerpo, las tarjetas, las hojas sueltas y las flores; en los árboles, las copas `LeafCards`/`LeafLoose`. Hacía falta porque `ElementReactive` solo pinta su primer renderer. Se oscurece rápido al prender y termina casi en el color de carbón; solo repinta cuando cambia el quemado, sin allocations.

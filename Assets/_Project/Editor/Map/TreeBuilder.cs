@@ -155,15 +155,40 @@ namespace SpellSimulator.EditorTools.Map
                 r = r1;
             }
             b.NextSubmesh();
-            int blobs = 3;
-            for (int i = 0; i < blobs; i++)
+            var blobs = BirchCrown(variant);
+            for (int i = 0; i < blobs.Length; i++)
+            {
+                var center = new Vector3(blobs[i].x, blobs[i].y, blobs[i].z);
+                float rr = blobs[i].w;
+                Blob(b, center, new Vector3(rr, rr * BirchCrownStretch, rr), BirchGreens[(i + variant) % BirchGreens.Length], 50 + variant * 10 + i);
+            }
+        }
+
+        /// <summary>Estiramiento vertical de cada manchon de la copa del abedul (copa alta y angosta).</summary>
+        public const float BirchCrownStretch = 1.35f;
+
+        /// <summary>Altura del tope del tronco del abedul (tramos de corteza y marcas, como Birch).</summary>
+        public static float BirchTrunkTop(int variant)
+        {
+            variant = Mathf.Abs(variant) % Variants;
+            float y = 0f;
+            for (int i = 0; i < 8 + variant; i++) y += 0.55f * ((i + variant) % 3 == 1 ? 0.25f : 1f);
+            return y;
+        }
+
+        /// <summary>Manchones de la copa del abedul (xyz centro, w radio horizontal; el alto es w * BirchCrownStretch).</summary>
+        public static Vector4[] BirchCrown(int variant)
+        {
+            variant = Mathf.Abs(variant) % Variants;
+            float top = BirchTrunkTop(variant);
+            var blobs = new Vector4[3];
+            for (int i = 0; i < blobs.Length; i++)
             {
                 float a = (i * 120f + variant * 40f) * Mathf.Deg2Rad;
                 float off = i == 0 ? 0f : 0.55f;
-                var center = new Vector3(Mathf.Cos(a) * off, y - 0.2f - 0.75f * i, Mathf.Sin(a) * off);
-                float rr = 0.78f - 0.08f * i + 0.06f * variant;
-                Blob(b, center, new Vector3(rr, rr * 1.35f, rr), BirchGreens[(i + variant) % BirchGreens.Length], 50 + variant * 10 + i);
+                blobs[i] = new Vector4(Mathf.Cos(a) * off, top - 0.2f - 0.75f * i, Mathf.Sin(a) * off, 0.78f - 0.08f * i + 0.06f * variant);
             }
+            return blobs;
         }
 
         // Icosaedro deformado: un "manchon" de follaje facetado.
