@@ -448,7 +448,8 @@ namespace SpellSimulator.Player
         /// <summary>V: fija el lienzo agarrado delante de la camara para dibujar sin sostener la mira.</summary>
         private void ToggleFocus()
         {
-            if (PlatformDetector.IsVR) return;
+            // VR: la vista de frente trae el lienzo apuntado delante de los ojos (agarre-vr5; clic del stick derecho o el marco).
+            if (PlatformDetector.IsVR) { ToggleVrCanvasView(); return; }
             // Ya hay una vista completa: V la cierra.
             if (SurfaceFocus.IsActive) { SurfaceFocus.Close(); return; }
             GameObject target = SecondaryItem;

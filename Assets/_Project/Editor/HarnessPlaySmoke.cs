@@ -847,6 +847,10 @@ namespace SpellSimulator.EditorTools
                 Check(made && hullsOn > 0 && hullsOff == 0 && own && current,
                     $"contorno de lo apuntado: marca con cascaras propias y las saca (shader={made}, cascaras {hullsOn} -> {hullsOff}, propias={own}, Current={current})");
             }
+            // Agarre-vr5: vista de frente en VR (lienzos reales: tutorial, atril, suelto): de frente, se dibuja y vuelve exacto.
+            string viewWhy = HarnessVrCanvasView.Run(out string viewReport);
+            Debug.Log("[PlaySmoke] vista de frente VR: " + viewReport);
+            Check(viewWhy == null, "VR: la vista de frente trae el lienzo, se dibuja y vuelve exacto a su lugar" + (viewWhy != null ? " (" + viewWhy + ")" : ""));
             // Matriz de agarre: la herramienta soltada adentro de la capsula no sale disparada (HeldBodySafety.ReleaseGrace).
             string dropWhy = HarnessToolDrop.Run(out string dropReport);
             Debug.Log("[PlaySmoke] soltar herramienta: " + dropReport);

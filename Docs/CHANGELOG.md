@@ -9,6 +9,13 @@ Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qu
 
 - fisica-t3fix: el smoke de física espera en tiempo simulado (×4), el molino recibe el viento por tiempo; el puente se corta por el golpe de algo pesado (≥ 600 kg·m/s) y nunca por el jugador; los barquitos flotan (la flotación tomaba el collider de la vela y se hundían); los faroles colgados se calman en ~5 s. Test `RopeCutTests`. Necesita Build (barquitos y farol). Docs: KNOWN_ISSUES (KI-213).
 
+## 2026-12-07 — Agarre (PC2): vista de frente en VR (el lienzo viene delante de los ojos)
+
+- **Pedido de Tamara** (como la Tab de PC). Con el clic del stick derecho (el botón y `IsTogglingFocus` en VR son de vr-manos), el lienzo apuntado, o el del atril apuntado, viene a flotar delante de los ojos: de frente, con el arriba del dibujo arriba, a 45-65 cm según su tamaño y un poco debajo de los ojos. En VR la cámara no se mueve, porque marea; se mueve el lienzo (`VrCanvasView`, `VrCanvasViewMath`, `PlayerInteractor.VrView`).
+- **Vuelve exacto:** no cambia de padre (atriles, postes, piso y tutoriales siguen siendo hijos de su soporte) y se guardan su pose local y su cuerpo (cinemático e interpolación). Vuelve con otro clic, solo al lanzarse el sello, al empezar a cargar o al armarse (los eventos de `SpellCaster` corren antes de que salga el efecto, así que el hechizo sale desde su lugar de siempre y el tutorial lo cuenta igual), si el jugador se aleja más de 2,5 m o si se desactiva. Si lo agarra una mano, la vista lo suelta sin moverlo.
+- No se traen el grimorio, las paredes dibujables ni lo que ya está en la mano.
+- Tests: `VrCanvasViewTests` (distancia, orientación, vuelve exacto con padre, cuerpo e interpolación, agarrado, alejarse, soporte destruido) y smoke `HarnessVrCanvasView` con lienzos reales (tutorial, atril, suelto: de frente, un rayo desde los ojos le pega, vuelve exacto, y el de tutorial vuelve al lanzarse el sello). Docs: GAME_DESIGN.
+
 ## 2026-12-07 — Agarre (PC2): tirar cosas en VR acompaña el movimiento de la mano
 
 - **La velocidad de la mano se mide respecto del jugador** (`HandMotion.RecordIn`/`VelocityIn`, en el espacio del padre del mando). Antes se medía en el mundo: caminar se sumaba dos veces al tiro (la mano ya traía la velocidad del cuerpo y después se sumaba `body.linearVelocity`), y el giro por pasos movía la mano unos 40 cm en un cuadro. Ese salto era «el tramo más rápido» y el objeto salía para cualquier lado.
