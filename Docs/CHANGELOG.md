@@ -5,6 +5,11 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-07 — Ambiente 5: los banderines flamean enteros
+- Estandartes y banderines: la tela se movía como una plancha (solo tenía vértices en las esquinas) mientras el emblema y las franjas seguían la onda: parecían flamear a otro ritmo. Ahora la onda es lineal por tramos en filas de 10 cm (`StylizedLit`, `CLOTH_ROW`) y las mallas de tela vienen cortadas en esas filas (`ClothSlicer`, desde `MapCloth`): tela, adornos y Glow se mueven juntos. Sin variantes de shader nuevas.
+- Los dos estandartes de la puerta de la torre habían quedado colgados del Archivo (flotando al sur); el Build de la tanda 5 los regenera en la torre.
+- Test `ClothSlicerTests`. Las cajas con caras negras en Quest quedan pendientes de las capturas de medición (no entró `parche_movables_cajas`).
+
 ## 2026-12-07 — ESPEJO (PC2): reflejo bien orientado y liviano en VR (KI-181)
 
 - Pedido de Tamara (build c8d8a002): el reflejo se veía de espaldas y laguea en VR. PlanarMirror dibuja ahora como un portal: una cámara en

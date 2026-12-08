@@ -130,22 +130,35 @@ Shader "SpellSimulator/StylizedLit"
 
         // Flameo de tela en espacio objeto: cuanto mas lejos del pivote (mas abajo en -Y), mas se ondula sobre su normal (+Z),
         // con ondas que bajan por la tela y un empuje viento abajo en las rafagas. La fase sale de la posicion del objeto.
+        // Ambiente 5: el desplazamiento depende solo de la altura y es lineal por tramos entre filas de CLOTH_ROW m; las mallas
+        // de tela vienen cortadas en esas filas (Editor/Map/ClothSlicer), asi la superficie sigue la curva exacta y los adornos
+        // (emblema, franjas, el Glow del estandarte) se mueven pegados a la tela. CLOTH_ROW = AmbientCloth.RowStep.
+        #define CLOTH_ROW 0.1
+
+        // (desplazamiento en +Z, subida en +Y) de la fila a la altura y.
+        float2 ClothRowOffset(float y, float phase, float t, float gust, float push)
+        {
+            float w = saturate(-y / _ClothLength);
+            float wave = sin(t * 3.1 + phase - y * 4.0) * 0.65 + sin(t * 5.3 + phase * 1.3 - y * 7.0) * 0.35;
+            return float2((wave * (0.45 + 0.55 * gust) + push) * w, abs(push) * w * w * 0.5) * _ClothFlutter;
+        }
+
         float3 ApplyClothOS(float3 positionOS)
         {
             UNITY_BRANCH
             if (_ClothFlutter > 0.0)
             {
-                float w = saturate(-positionOS.y / _ClothLength);
                 float3 origin = float3(UNITY_MATRIX_M._m03, UNITY_MATRIX_M._m13, UNITY_MATRIX_M._m23);
                 float phase = dot(origin.xz, float2(0.31, 0.17));
                 float t = _AmbientWind.w;
                 float gust = _AmbientWind.y;
-                float wave = sin(t * 3.1 + phase - positionOS.y * 4.0 + positionOS.x * 1.5) * 0.65
-                           + sin(t * 5.3 + phase * 1.3 - positionOS.y * 7.0) * 0.35;
                 float3 normalWS = TransformObjectToWorldDir(float3(0.0, 0.0, 1.0));
                 float push = dot(_AmbientWind.xz, normalWS.xz) * (0.3 + 0.9 * gust);
-                positionOS.z += (wave * (0.45 + 0.55 * gust) + push) * w * _ClothFlutter;
-                positionOS.y += abs(push) * w * w * _ClothFlutter * 0.5;
+                float y0 = floor(positionOS.y / CLOTH_ROW) * CLOTH_ROW;
+                float k = saturate((positionOS.y - y0) / CLOTH_ROW);
+                float2 o = lerp(ClothRowOffset(y0, phase, t, gust, push), ClothRowOffset(y0 + CLOTH_ROW, phase, t, gust, push), k);
+                positionOS.z += o.x;
+                positionOS.y += o.y;
             }
             return positionOS;
         }

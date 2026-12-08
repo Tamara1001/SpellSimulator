@@ -20,6 +20,13 @@ namespace SpellSimulator.World.Ambient
         /// <summary>Amplitud (m en la punta, intensidad media) y largo de referencia (m) del flameo por tipo.</summary>
         public static Vector2 Flutter(Kind k) => k == Kind.Pennant ? new Vector2(0.05f, 0.3f) : new Vector2(0.1f, 1.4f);
 
+        /// <summary>
+        /// Alto (m) de las filas en que se corta la malla de la tela (Editor/Map/ClothSlicer) y en que el shader arma la onda
+        /// lineal por tramos: tela y adornos se mueven juntos. Tiene que coincidir con <c>CLOTH_ROW</c> de StylizedLit.shader
+        /// (lo chequea ClothSlicerTests).
+        /// </summary>
+        public const float RowStep = 0.1f;
+
         public void Configure(Kind k) => kind = k;
     }
 }
