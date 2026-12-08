@@ -75,20 +75,22 @@ namespace SpellSimulator.Output
             Vector3 spawnOrigin = frame.Origin;
             if (frame.Normal.y > 0.3f) spawnOrigin += frame.Normal * (s * 0.15f);
 
+            // R-36: la nube sobre una columna parada es su copa; la columna sigue siendo el cuerpo.
+            bool cloudAlone = originalPlan.Billow > 0f && !originalPlan.Has(PlanPrimitive.Thunderhead);
             // Regla: cuando hay un signo dominante la emision base (Jet/Burst) baja a 20-30%
-            bool hasDominantSign = originalPlan.Crush > 0f || originalPlan.Reform > 0f || originalPlan.Orb > 0f || originalPlan.Billow > 0f || originalPlan.Cool > 0f
+            bool hasDominantSign = originalPlan.Crush > 0f || originalPlan.Reform > 0f || originalPlan.Orb > 0f || cloudAlone || originalPlan.Cool > 0f
                 || originalPlan.Empower > 0f || originalPlan.Entwine > 0f || originalPlan.Target > 0f || originalPlan.Gather > 0f
                 || originalPlan.Collection > 0f || originalPlan.Repetition > 0f || originalPlan.Weave > 0f || originalPlan.Directed > 0f;
 
             float baseDampen = 1.0f;
             if (originalPlan.Orb > 0f) baseDampen = 0.20f; // orb: columna base reducida al 20%
-            else if (originalPlan.Crush > 0f || originalPlan.Reform > 0f || originalPlan.Billow > 0f || originalPlan.Target > 0f || originalPlan.Gather > 0f
+            else if (originalPlan.Crush > 0f || originalPlan.Reform > 0f || cloudAlone || originalPlan.Target > 0f || originalPlan.Gather > 0f
                 || originalPlan.Collection > 0f || originalPlan.Repetition > 0f || originalPlan.Directed > 0f) baseDampen = 0.10f; // signos con forma propia: la base casi no se ve
             else if (hasDominantSign) baseDampen = 0.25f; // regla general 20-30%
 
             // Signos con forma propia: ellos SON el efecto. No se lanza la base generica (rafaga, chorro, abanico...) debajo.
             // La fisica (MagicField) sigue leyendo el plan completo; esto solo apaga las particulas genericas.
-            bool ownShape = originalPlan.Crush > 0f || originalPlan.Reform > 0f || originalPlan.Orb > 0f || originalPlan.Billow > 0f || originalPlan.Target > 0f
+            bool ownShape = originalPlan.Crush > 0f || originalPlan.Reform > 0f || originalPlan.Orb > 0f || cloudAlone || originalPlan.Target > 0f
                 || originalPlan.Gather > 0f || originalPlan.Collection > 0f || originalPlan.Repetition > 0f || originalPlan.Directed > 0f
                 // float/levitation solos (sin columnas): el signo es el efecto; con columnas el chorro sigue siendo el cuerpo
                 || ((SignLength(originalPlan, "float") > 0f || SignLength(originalPlan, "levitation") > 0f)
@@ -441,9 +443,15 @@ namespace SpellSimulator.Output
             if (plan.Billow > 0f)
             {
                 var p = SpellVisualModifierMath.GetBillowingParams(variant, plan.Billow, s);
+                // R-36: sobre una columna parada la nube es su copa (mas ancha, con menos alimento propio) y llueve.
+                bool thunderhead = plan.Has(PlanPrimitive.Thunderhead);
+                Vector3 cloudAt = thunderhead
+                    ? PlanFormLook.ColumnCrown(Frame.Origin, Frame.Direction(plan.Aim), s, Spell.range)
+                    : anchor + Frame.Normal * (s * 0.35f);
+                float cloudRadius = s * 1.0f * p.shapeRadiusFactor * (thunderhead ? PlanFormLook.ThunderheadSpread : 1f);
                 // billowing: nube enorme, lenta, opaca y esponjosa: particulas grandes que crecen, ruido fuerte y casi sin base.
-                var billow = Track("Sign_Billowing", look, anchor + Frame.Normal * (s * 0.35f), Frame.Facing(Frame.Normal), s, local: false, gravityOverride: -0.05f);
-                Shape(billow, ParticleSystemShapeType.Sphere, s * 1.0f * p.shapeRadiusFactor, 0f);
+                var billow = Track("Sign_Billowing", look, cloudAt, Frame.Facing(Frame.Normal), s, local: false, gravityOverride: -0.05f);
+                Shape(billow, ParticleSystemShapeType.Sphere, cloudRadius, 0f);
                 Speed(billow, speed * 0.12f, look.lifetime * 2.6f);
                 Color cloudStart = p.startColor; cloudStart.a = Mathf.Max(cloudStart.a, 0.6f);
                 Color cloudEnd = p.endColor; cloudEnd.a = 0f;
@@ -456,7 +464,19 @@ namespace SpellSimulator.Output
                 noise.enabled = true;
                 noise.strength = (look.turbulence + 1.5f) * s;
                 noise.frequency = 0.4f;
-                AddBody(billow, p.rateFactor * density * 2.4f, impacts: false);
+                AddBody(billow, p.rateFactor * density * 2.4f * (thunderhead ? PlanFormLook.ThunderheadFeed : 1f), impacts: false);
+
+                if (thunderhead)
+                {
+                    // Lluvia del nubarron: cae derecho desde la base de la nube (la materia del elemento, con gravedad).
+                    var rain = Track("Sign_Thunderhead_Rain", look, cloudAt - Vector3.up * (cloudRadius * 0.5f), Quaternion.LookRotation(Vector3.down), s, local: false, gravityOverride: 1f);
+                    Shape(rain, ParticleSystemShapeType.Circle, cloudRadius * 0.8f, 0f);
+                    Speed(rain, speed * 0.5f, look.lifetime * 1.5f);
+                    ApplyColor(rain, p.startColor, p.endColor);
+                    ApplySize(rain, look.size * s * 0.5f);
+                    Stretch(rain, 0.08f, 1.4f);
+                    AddBody(rain, PlanFormLook.CloudRainRate * PlanFormLook.ThunderheadRain * Mathf.Min(plan.Billow, 3f) * density, impacts: true);
+                }
             }
 
             if (plan.Cool > 0f)

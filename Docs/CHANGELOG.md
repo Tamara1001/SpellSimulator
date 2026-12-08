@@ -5,6 +5,13 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-07 — RECONOCIMIENTO (PC2): billowing sobre una columna es un nubarrón (R-36)
+
+- **R-36** (`plan/forms.ts` isThunderhead, `cast/score/tracks/verbs.ts`): billowing con una columna parada propia (no una aguja, no toda dispersión) es `PlanPrimitive.Thunderhead` (nota `thunderhead`). La nube se para en la copa de la columna (`PlanFormLook.ColumnCrown`, a 1,1 del largo del chorro), es un cuarto más ancha, se alimenta con 0,6 de lo suyo y llueve (`Sign_Thunderhead_Rain`). Antes la nube tapaba la columna (contaba como signo con forma propia); ahora la columna se sigue viendo. La física no cambia.
+- No portado: la lluvia de la nube sola (R-24 también llueve en la referencia; acá la nube sola sigue sin lluvia).
+- Tests EditMode: 4 en `PlanTests`.
+- Verificado: (lo completa la tanda del coordinador). Docs: REFERENCE.
+
 ## 2026-12-07 — RECONOCIMIENTO (PC2): crush invertido re-forma (R-27) y los efectos de los signos llegan por red
 
 - **R-27** (`plan/verbs.ts`, `cast/score/tracks/verbs.ts`): crush dibujado hacia afuera (su convergencia negativa) re-forma en vez de romper (`SpellPlan.Reform`, nota `crush-inverted`). Con tierra, las estructuras cortadas dentro de la esfera vuelven enteras «hasta que termina el hechizo» (diccionario) y se vuelven a romper al soltar (`MeshBreaker.Reform`, `MagicField.ApplyReform`/`ReleaseReform`). Se ve como granos que vuelven y un terrón que se sostiene sin romperse (`Sign_Reform`). Crush de costado sigue rompiendo; el invertido sigue pagando potencia.

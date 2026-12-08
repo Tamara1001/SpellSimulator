@@ -402,6 +402,22 @@ namespace SpellSimulator.Compiler
         public static bool IsLance(SpellPlan plan, PlanPrimitive primitives) =>
             (primitives & PlanPrimitive.Jet) != 0 && plan.Focus > 1f + Negligible && StandsUp(plan.Aim);
 
+        /// <summary>Debajo de esta parte de la tinta de la familia columna no hay columna propia (FAINTEST_COLUMN, plan/forms.ts).</summary>
+        public const float FaintestColumn = 0.02f;
+
+        /// <summary>
+        /// plan/forms.ts standsColumn: el sello para una columna propia. No es una aguja (R-34) ni una columna que es toda
+        /// dispersion (R-33).
+        /// </summary>
+        public static bool StandsColumn(SpellPlan plan, PlanPrimitive primitives)
+        {
+            bool drawn = 1f - (plan.Spray != null ? plan.Spray.Share : 0f) > FaintestColumn;
+            return drawn && (primitives & PlanPrimitive.Jet) != 0 && StandsUp(plan.Aim) && (primitives & PlanPrimitive.Lance) == 0;
+        }
+
+        /// <summary>R-36 (plan/forms.ts isThunderhead): billowing sobre una columna parada; la columna es de lo que se hace la nube.</summary>
+        public static bool IsThunderhead(SpellPlan plan, PlanPrimitive primitives) => plan.Billow > Negligible && StandsColumn(plan, primitives);
+
         /// <summary>R-35 (plan/forms.ts isWhirlpool): un pull que traga derecho gira mientras drena.</summary>
         public static bool IsWhirlpool(IntakeSpec intake)
         {
@@ -424,6 +440,7 @@ namespace SpellSimulator.Compiler
             if (IsLance(plan, p)) { p |= PlanPrimitive.Lance; plan.Notes.Add("lance"); }
             if (IsWhirlpool(plan.Intake)) { p |= PlanPrimitive.Whirlpool; plan.Notes.Add("whirlpool"); }
             if (plan.Spray != null) { p |= PlanPrimitive.Spray; plan.Notes.Add("spray"); }
+            if (IsThunderhead(plan, p)) { p |= PlanPrimitive.Thunderhead; plan.Notes.Add("thunderhead"); }
             if (intakeOnly) plan.Notes.Add("intake-only");
             return p;
         }

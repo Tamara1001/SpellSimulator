@@ -228,6 +228,41 @@ namespace SpellSimulator.Tests
         }
 
         [Test]
+        public void BillowingOverAStandingColumn_IsAThunderhead()
+        {
+            // R-36: la nube se para en la copa de la columna.
+            var plan = Plan(Sign("column", 0f), Sign("column", 180f), Sign("billowing", 90f));
+            Assert.IsTrue(plan.Has(PlanPrimitive.Jet));
+            Assert.IsTrue(plan.Has(PlanPrimitive.Thunderhead));
+            Assert.Contains("thunderhead", plan.Notes);
+        }
+
+        [Test]
+        public void BillowingAlone_IsJustACloud()
+        {
+            var plan = Plan(Sign("billowing", 90f));
+            Assert.Greater(plan.Billow, 0f);
+            Assert.IsFalse(plan.Has(PlanPrimitive.Thunderhead));
+        }
+
+        [Test]
+        public void BillowingOverALance_IsNoThunderhead()
+        {
+            // R-36: una aguja no es una columna propia (R-34).
+            var plan = Plan(Sign("column", 0f), Sign("column", 180f), Sign("convergence", 90f), Sign("billowing", 270f));
+            Assert.IsTrue(plan.Has(PlanPrimitive.Lance));
+            Assert.IsFalse(plan.Has(PlanPrimitive.Thunderhead));
+        }
+
+        [Test]
+        public void ThunderheadStandsOnTheColumnsCrown()
+        {
+            Vector3 crown = SpellSimulator.Output.PlanFormLook.ColumnCrown(Vector3.zero, Vector3.up * 3f, 0.5f, 0.2f);
+            Assert.AreEqual(0f, crown.x, 1e-5f);
+            Assert.AreEqual(0.5f * (4f + 10f * 0.2f) * 1.1f, crown.y, 1e-4f, "en el eje, a 1,1 del largo de la columna");
+        }
+
+        [Test]
         public void ColumnWithoutLens_IsNotALance()
         {
             var plan = Plan(Sign("column", 0f), Sign("column", 180f));

@@ -76,9 +76,10 @@ namespace SpellSimulator.Compiler
     /// Lance y Whirlpool son formas (plan/forms.ts de la referencia): no agregan presupuesto, cambian como se ve y empuja
     /// la primitiva que acompanan. Lance va con Jet (R-34, la columna bajo el lente es una aguja) y Whirlpool con Intake
     /// (R-35, el pull derecho arremolina lo que traga). Spray (R-33) son los arcos de la dispersion: reemplaza a las particulas del
-    /// abanico, pero el empuje del abanico (Fan) sigue.
+    /// abanico, pero el empuje del abanico (Fan) sigue. Thunderhead (R-36) es la nube de billowing parada en la copa de la
+    /// columna: la columna se sigue viendo y la nube llueve.
     /// </summary>
-    public enum PlanPrimitive { None = 0, Burst = 1, Jet = 2, Fan = 4, Vortex = 8, Hold = 16, Intake = 32, Lance = 64, Whirlpool = 128, Spray = 256 }
+    public enum PlanPrimitive { None = 0, Burst = 1, Jet = 2, Fan = 4, Vortex = 8, Hold = 16, Intake = 32, Lance = 64, Whirlpool = 128, Spray = 256, Thunderhead = 512 }
 
     /// <summary>
     /// Que hace el hechizo en el espacio (SpellPlan de la referencia, compiler/plan/). Cada familia de signos tiene su
