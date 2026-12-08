@@ -110,8 +110,10 @@ namespace SpellSimulator.World
                     continue;
                 }
                 if (ex.Mode == TutorialExercise.Kind.Hit) { Add(ex.gameObject, HintKind.Target, ex); continue; }
-                var paper = GameObject.Find(ex.name + "_Paper");
-                Add(paper != null ? paper : ex.gameObject, HintKind.Paper, ex);
+                // Papel del ejercicio; si no tiene (Exercise_Pin, el cubo fantasma), la malla «_Frame»; si tampoco, Add lo saltea (sin renderers).
+                var paper = GameObject.Find(ex.name + TowerTutorialNames.PaperSuffix);
+                if (paper == null) paper = GameObject.Find(ex.name + TowerTutorialNames.FrameSuffix);
+                Add(paper != null ? paper : ex.gameObject, ex.Mode == TutorialExercise.Kind.Trace ? HintKind.Trace : HintKind.Paper, ex);
             }
             foreach (var tool in FindObjectsByType<PhysicalTool>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
                 if (tool.UsesInk) Add(tool.gameObject, HintKind.Tool);
@@ -122,8 +124,10 @@ namespace SpellSimulator.World
                 for (int i = 0; i < props.childCount; i++)
                 {
                     Transform c = props.GetChild(i);
-                    if (c.name.StartsWith("TutorialCrate") || c.name.StartsWith("TutorialBox") || c.name.StartsWith("TutorialBarrel")) Add(c.gameObject, HintKind.Crate);
+                    if (IsCrateName(c.name)) Add(c.gameObject, HintKind.Crate);
                 }
+            // Cajas para tirar del piso 2 (sobre la alfombra de tiro; puede que no cuelguen de TutorialProps).
+            foreach (string box in TowerTutorialNames.ThrowBoxes) AddNamed(box, HintKind.Crate);
             AddNamed(TowerTutorialNames.EaselEarth, HintKind.Easel);
             AddNamed(TowerTutorialNames.EaselDoor, HintKind.Easel);
             AddNamed(TowerTutorialNames.DoorStone, HintKind.DoorStone);
@@ -147,6 +151,10 @@ namespace SpellSimulator.World
             var pedestal = GameObject.Find(station.name + TowerTutorialNames.PedestalSuffix);
             return pedestal != null ? pedestal : station.gameObject;
         }
+
+        /// <summary>Cajas de la pila y para tirar (las de la tanda tutoriales-torre2 y las viejas).</summary>
+        public static bool IsCrateName(string name) =>
+            name.StartsWith("TutorialCrate") || name.StartsWith("TutorialBox") || name.StartsWith("TutorialBarrel") || name.StartsWith(TowerTutorialNames.ThrowBoxPrefix);
 
         private void AddNamed(string name, HintKind kind)
         {
@@ -232,6 +240,7 @@ namespace SpellSimulator.World
                     case HintKind.Paper:
                     case HintKind.Refill:
                     case HintKind.Erase:
+                    case HintKind.Trace:
                     case HintKind.Target: e.Used = e.Exercise != null && e.Exercise.Done; break;
                     case HintKind.Crate: e.Used = (e.Go.transform.position - e.Start).sqrMagnitude > InteractHintRules.CrateMoved * InteractHintRules.CrateMoved; break;
                     case HintKind.DoorStone: e.Used = doorOpen; break;
@@ -326,5 +335,9 @@ namespace SpellSimulator.World
         public const string EaselEarth = "Easel_Earth", EaselDoor = "Easel_Door";
         /// <summary>Estaciones RECARGAR y BORRAR del piso 1 (tanda tutoriales-torre; si no estan, esos pasos se saltean).</summary>
         public const string Refill = "Tutorial_Refill", Erase = "Tutorial_Erase", PedestalSuffix = "_Pedestal";
+        /// <summary>Lo que brilla de un ejercicio: su papel o, si no tiene (Exercise_Pin), la malla del cubo fantasma.</summary>
+        public const string PaperSuffix = "_Paper", FrameSuffix = "_Frame";
+        public const string ThrowBoxPrefix = "Throw_Box_";
+        public static readonly string[] ThrowBoxes = { "Throw_Box_A", "Throw_Box_B", "Throw_Box_C" };
     }
 }
