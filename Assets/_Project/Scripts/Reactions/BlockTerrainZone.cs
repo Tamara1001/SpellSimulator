@@ -29,10 +29,9 @@ namespace SpellSimulator.Reactions
         /// Zonas del mapa. Por ahora una de prueba a 12 m del taller de tierra, en pasto plano sin nada encima y lejos de los caminos
         /// (buscada en Play el 2026-12-07: desnivel 0,34 m, camino a 6,9 m). Agregar zonas aca; el lugar definitivo lo decide MAPA.
         /// </summary>
-        public static readonly Site[] Sites =
-        {
-            new Site("CampoTierra", Signposts.EarthFieldCenter + new Vector2(9.75f, 7.25f), new Vector2(7.5f, 7.5f)),
-        };
+        /// fisica-suelo1 (Tamara 2026-12-08, destrucción C): los bloques rectangulares se descartan; el suelo blando (<see cref="SoftGround"/>)
+        /// hunde cráteres redondeados en todo el valle. Sin zonas, esta clase no arma nada (queda para volver a probar bloques).
+        public static readonly Site[] Sites = System.Array.Empty<Site>();
 
         /// <summary>
         /// ¿El punto (x, z) cae en alguna zona (con <paramref name="margin"/> m de borde)? Lo usa el armado del mapa para no poner
@@ -146,7 +145,7 @@ namespace SpellSimulator.Reactions
         public static void Setup()
         {
             all.RemoveAll(z => z == null);
-            if (all.Count > 0) return;
+            if (all.Count > 0 || Sites.Length == 0) return;
             var terrain = GameObject.Find(TerrainName);
             if (terrain == null || terrain.GetComponent<GroundSurface>() == null) return;
             var col = terrain.GetComponent<MeshCollider>();

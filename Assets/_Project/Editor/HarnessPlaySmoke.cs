@@ -1285,33 +1285,38 @@ namespace SpellSimulator.EditorTools
                 Check(broke && restored, $"el reinicio rehace lo roto ({(wall != null ? wall.name : "ninguno se rompio")}, roto {broke}, siguen rotos {stillBroken})");
             }
 
-            // --- Terreno por bloques (FISICAS_PLAN F3): un golpe abre un hueco de verdad y el reinicio lo cierra
+            // --- Suelo blando (fisica-suelo1, destrucción C): un golpe hunde un cráter redondeado; caminos y torre no; el reinicio lo aplana
             if (world != null)
             {
-                var zones = BlockTerrainZone.All;
-                if (zones.Count > 0)
+                var soft = SoftGround.Instance;
+                if (soft != null)
                 {
-                    var zone = zones[0];
-                    BlockGrid g = zone.Grid;
-                    Vector2 mid = g.Origin + g.Size * 0.5f;
-                    Vector3 at = new Vector3(mid.x, SpellSimulator.World.Map.ValleyShape.Height(mid.x, mid.y), mid.y);
-                    var terrainGo = GameObject.Find(BlockTerrainZone.TerrainName);
-                    bool cut = terrainGo != null && !terrainGo.GetComponent<MeshRenderer>().enabled && terrainGo.transform.Find("TerrainCut") != null;
-                    // Nada del mapa apoyado en la zona (quedaria flotando sobre el hueco): si MAPA pone algo, mover la zona.
-                    string onTop = "";
-                    foreach (var col in Physics.OverlapBox(at + Vector3.up * 1.5f, new Vector3(g.Size.x * 0.5f, 1.4f, g.Size.y * 0.5f), Quaternion.identity, ~0, QueryTriggerInteraction.Collide))
-                        if (!col.transform.IsChildOf(zone.transform) && !col.transform.IsChildOf(terrainGo.transform) && col.attachedRigidbody == null) onTop += col.name + " ";
-                    int dug = zone.Dig(at, BlockGridMath.DigRadius);
-                    bool deeper = Physics.Raycast(at + Vector3.up * 3f, Vector3.down, out RaycastHit holeHit, 10f, ~0, QueryTriggerInteraction.Ignore)
-                                  && holeHit.point.y < at.y - 0.4f;
-                    int before = zone.DeadBlocks;
-                    bool viaMark = BlockTerrainZone.DigAnyAt(at + new Vector3(BlockGrid.BlockSize * 2.5f, 0f, 0f));
-                    int after = zone.DeadBlocks;
+                    // Alto del suelo (solo el suelo: los escombros que saltan no cuentan).
+                    float SoilY(Vector3 p)
+                    {
+                        float best = float.NaN;
+                        foreach (RaycastHit h in Physics.RaycastAll(p + Vector3.up * 4f, Vector3.down, 12f, ~0, QueryTriggerInteraction.Ignore))
+                            if (h.collider.transform.IsChildOf(soft.transform) && (float.IsNaN(best) || h.point.y > best)) best = h.point.y;
+                        return best;
+                    }
+                    Vector2 open = SpellSimulator.World.Map.Signposts.EarthFieldCenter + new Vector2(9.75f, 7.25f);
+                    Vector3 at = new Vector3(open.x, SpellSimulator.World.Map.ValleyShape.Height(open.x, open.y), open.y);
+                    float before = SoilY(at);
+                    bool dug = SoftGround.Crater(at, 1.2f, 0.6f);
+                    float after = SoilY(at);
+                    bool deeper = !float.IsNaN(before) && !float.IsNaN(after) && after < before - 0.4f;
+                    Vector2 path = SpellSimulator.World.Map.ValleyShape.Paths[0][3];
+                    Vector2 tower = SpellSimulator.World.Map.ValleyShape.TowerCenter + new Vector2(0f, -6f);
+                    bool hardRefused = !soft.CanDig(new Vector3(path.x, SpellSimulator.World.Map.ValleyShape.Height(path.x, path.y), path.y), 1f)
+                                       && !soft.CanDig(new Vector3(tower.x, SpellSimulator.World.Map.ValleyShape.Height(tower.x, tower.y), tower.y), 1f);
+                    int fineUsed = soft.FineChunks;
                     world.ResetWorld();
-                    Check(cut && onTop.Length == 0 && dug > 0 && deeper && viaMark && after > before && zone.DeadBlocks == 0,
-                        $"terreno por bloques: {zone.name} ({g.Cols}x{g.Rows}) recorta el suelo ({cut}), sin nada encima [{onTop.Trim()}],un golpe saca {dug} bloques y el hueco baja ({deeper}, a {(deeper ? at.y - holeHit.point.y : 0f):F2} m), el golpe de tierra cava ({before}->{after}) y el reinicio lo cierra");
+                    float reset = SoilY(at);
+                    bool flat = soft.FineChunks == 0 && !float.IsNaN(reset) && Mathf.Abs(reset - before) < 0.05f;
+                    Check(dug && deeper && hardRefused && flat,
+                        $"suelo blando: el golpe hunde un cráter ({dug}, baja {(deeper ? before - after : 0f):F2} m, {fineUsed} trozos finos), camino y torre no se hunden ({hardRefused}) y el reinicio lo aplana ({flat})");
                 }
-                else Check(false, "hay una zona de terreno por bloques (BlockTerrainZone) en el mapa");
+                else Check(false, "hay suelo blando (SoftGround) en el mapa");
             }
 
             // --- Grimorio

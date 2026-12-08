@@ -5,6 +5,10 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-08 — FÍSICA (PC2): suelo blando, el golpe de tierra hunde un cráter
+
+- fisica-suelo1 (destrucción C): el golpe de tierra hunde un cráter redondeado en el pasto del valle (hasta 1 m, con borde, terrones y polvo; no en caminos, agua, montaña, la torre ni junto a objetos fijos); se rellena solo a los 2 min o con el reinicio y viaja por red. Reemplaza la zona de bloques de F3. Tests `SoftGroundMathTests`. Docs: FISICAS_PLAN (F3), KNOWN_ISSUES (KI-214).
+
 ## 2026-12-08 — Laboratorio (PC2): limpieza (B8)
 
 - **Laboratorio: limpieza (B8).** Se fueron el overlay v5 de las lentes (32 etiquetas que se creaban sin dibujarse; costo muerto en Quest), `LabCounters` y la banda de resultado de la pantalla del banco, que nunca se armaba. Las lentes siguen igual. Necesita Build (Pradera pierde el objeto «LabOverlay»).

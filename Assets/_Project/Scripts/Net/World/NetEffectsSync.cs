@@ -18,7 +18,7 @@ namespace SpellSimulator.Net
     /// </summary>
     public sealed class NetEffectsSync
     {
-        private const string MPuddles = "fx.pud", MNew = "fx.new", MFreeze = "fx.zf", MSolid = "fx.sol", MCut = "fx.cut", MBlocks = "fx.blk";
+        private const string MPuddles = "fx.pud", MNew = "fx.new", MFreeze = "fx.zf", MSolid = "fx.sol", MCut = "fx.cut", MBlocks = "fx.blk", MCrater = "fx.crt";
         /// <summary>Tope del estado de una zona de bloques por mensaje (bytes; 64 = 512 bloques).</summary>
         private const int MaxBlockBytes = 64;
         private readonly byte[] blockBuffer = new byte[MaxBlockBytes];
@@ -56,9 +56,11 @@ namespace SpellSimulator.Net
             cm.RegisterNamedMessageHandler(MSolid, OnSolid);
             cm.RegisterNamedMessageHandler(MCut, OnCut);
             cm.RegisterNamedMessageHandler(MBlocks, OnBlocks);
+            cm.RegisterNamedMessageHandler(MCrater, OnCrater);
             if (isServer)
             {
                 BlockTerrainZone.Changed += OnBlocksChanged;
+                SoftGround.Cratered += OnCratered;
                 EarthShapes.Spawned += OnShapes;
                 MeshBreaker.Broke += OnBroke;
                 IceSheet.Spawned += OnIce;
@@ -75,6 +77,7 @@ namespace SpellSimulator.Net
             EarthShapes.Spawned -= OnShapes;
             MeshBreaker.Broke -= OnBroke;
             BlockTerrainZone.Changed -= OnBlocksChanged;
+            SoftGround.Cratered -= OnCratered;
             Applying = false;
             if (nm != null && nm.CustomMessagingManager != null)
             {
@@ -84,6 +87,7 @@ namespace SpellSimulator.Net
                 nm.CustomMessagingManager.UnregisterNamedMessageHandler(MSolid);
                 nm.CustomMessagingManager.UnregisterNamedMessageHandler(MCut);
                 nm.CustomMessagingManager.UnregisterNamedMessageHandler(MBlocks);
+                nm.CustomMessagingManager.UnregisterNamedMessageHandler(MCrater);
             }
             zonesById.Clear();
         }
@@ -108,6 +112,23 @@ namespace SpellSimulator.Net
             foreach (MeshBreaker.CutRecord cut in MeshBreaker.Log) SendCut(cut.Center, cut.Radius, clientId);
             var zones = BlockTerrainZone.All;
             for (int i = 0; i < zones.Count; i++) if (zones[i] != null && zones[i].DeadBlocks > 0) SendBlocks(zones[i], clientId);
+            var craters = SoftGround.Log;
+            for (int i = 0; i < craters.Count; i++) SendCrater(craters[i].Point, craters[i].Radius, craters[i].Depth, clientId);
+        }
+
+        // Suelo blando (fisica-suelo1, D2): viaja cada cráter (punto, radio, hondura); cada máquina deforma su suelo y suelta sus escombros.
+        private void OnCratered(Vector3 point, float radius, float depth) => SendCrater(point, radius, depth, null);
+
+        private void SendCrater(Vector3 point, float radius, float depth, ulong? only)
+        {
+            if (!only.HasValue && nm.ConnectedClientsIds.Count <= 1) return;
+            using (var w = new FastBufferWriter(20, Allocator.Temp))
+            {
+                w.WriteValueSafe(point);
+                w.WriteValueSafe(radius);
+                w.WriteValueSafe(depth);
+                Send(MCrater, w, only);
+            }
         }
 
         // Terreno por bloques (FISICAS_PLAN F3, D2): viaja el estado de la zona (un bit por bloque), no los escombros.
@@ -321,6 +342,17 @@ namespace SpellSimulator.Net
             r.ReadValueSafe(out Vector3 center); r.ReadValueSafe(out float radius);
             if (float.IsNaN(center.x + center.y + center.z + radius) || radius <= 0f || radius > 30f) return;
             MeshBreaker.Break(center, radius, announce: false);
+        }
+
+        private void OnCrater(ulong sender, FastBufferReader r)
+        {
+            if (isServer) return;
+            r.ReadValueSafe(out Vector3 point); r.ReadValueSafe(out float radius); r.ReadValueSafe(out float depth);
+            if (float.IsNaN(point.x + point.y + point.z + radius + depth) || radius <= 0f || radius > 5f || Mathf.Abs(depth) > 2f) return;
+            if (SoftGround.Instance == null) return;
+            Applying = true;
+            try { SoftGround.Instance.Dig(point, radius, depth, false); }
+            finally { Applying = false; }
         }
 
         private void OnBlocks(ulong sender, FastBufferReader r)

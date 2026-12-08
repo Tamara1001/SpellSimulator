@@ -8,6 +8,9 @@ Al resolver uno, no lo borres: marcalo resuelto y explicá cómo.
 
 ## Abiertos
 
+### KI-214
+🟡 `abierto 2026-12-08 (PC2, fisica-suelo1)` — El pasto en mechones puede quedar flotando sobre un cráter del suelo blando (`SoftGround`; fisica-suelo2 lo esconde).
+
 ### KI-212
 🟢 `arreglado 2026-12-07 (PC2, verbos tanda 1), falta probar en red` — **Los efectos de los signos no llegaban por red ni a la fusión.**
 `SpellIRCodec` manda el plan sin `Crush`, `Billow`, `Collection`, `Repetition`, `Weave`, `Directed`, `Cool`, `Empower`, `Entwine`,
