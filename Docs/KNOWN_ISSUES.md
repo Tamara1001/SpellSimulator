@@ -8,6 +8,18 @@ Al resolver uno, no lo borres: marcalo resuelto y explicá cómo.
 
 ## Abiertos
 
+### KI-206
+🟢 `arreglado 2026-12-07 (PC2, ARTE-MAPA, 056dd726)` — **Más baldosas que brillen al pisarlas** (Tamara). `MapWhaTiles` agrega tramos desde la puerta de la torre al Nexo y del Nexo hacia el Archivo, un arco frente a la torre y las entradas de las 9 zonas: 108 baldosas en un solo `WhaTilePath`, sin encimarse (0,55 m) ni quedar tapadas. Chequeo de smoke de las baldosas WHA (trigger, contorno y `TileAt`).
+
+### KI-191
+🟠 `abierto, casi todo arreglado 2026-12-07 (PC2, ARTE-MAPA, 056dd726)` — **Faltan MUCHOS modelos reworkeados en el Quest** (Tamara). No era un problema del Quest: no hay LOD, culling ni `IsVR` que apague props. ~70 FBX reworkeados no estaban enchufados a ningún constructor y el mapa seguía con cajas por código, en PC igual. Enchufados: mesas, sillas, estantes y props movibles (`TowerBuilder.Table/Chair/Shelf`, `MovablesSetup.Prop`), y el kit de escritura (`ToolModels`), cuadernos y bastidores (`CanvasDesigns.Dress`) y la canasta del Archivo. Si falta un FBX, queda la malla de antes y `MapBuilder.Build()` lo avisa con «[Muebles] sin FBX …» (en la tanda arte-mapa2 entra `SM_Mesa_130x55`, la mesa de escritura del Archivo). Quedan: atriles y caballetes (KI-198), el laboratorio, los árboles (Tamara elige entre la comparación de `Docs/Capturas/arte_mapa/arboles_*`) y las piezas de la escalera (se ve bien por código). `WHA_Tile_C` queda afuera a pedido de Tamara.
+
+### KI-195
+🟢 `arreglado 2026-12-07 (PC2, ARTE-MAPA, 056dd726)` — **Las baldosas WHA brillan muy amarillas** (Tamara). `GlowTile` multiplicaba el color por (2,2; 1,5; 0,7) y la piedra quedaba naranja saturada. Ahora es (1,4; 1,34; 1,1), un amarillo clarito que deja ver la textura; entra en 0,35 s (antes 0,15) y se apaga en 2,5 s. El tinte dejó de ser `[SerializeField]` para que el valor viejo guardado en `Pradera.unity` no gane. Brillo de verdad (emisión) pediría una propiedad nueva en `StylizedLit`.
+
+### KI-187
+🟠 `arreglado 2026-12-07 (PC2, ARTE-MAPA, 056dd726), necesita Build` — **Clipping y texturas bugueadas** (Tamara). Escalones de los portales (`MapStructures.BuildPortal`): cajas encimadas con caras compartidas de dos colores; ahora cada escalón ocupa solo su huella. Barandas de la torre (`MapTutorial.Rails`): la del tutorial (r 4,10) se cruzaba con la torneada de la escalera (r 4,06) en la boca de cada piso, y los postes se dibujaban dos veces con la tapa coplanar al pasamanos. El «cubo gris» de la planta baja es el contrapeso del tutorial de la puerta (`DoorLatch_Weight`): pasa a ser una pesa de hierro con aro de latón (mismo collider); la traba de piedra de al lado tenía dos tapas coplanares y ahora la de arriba asoma 6 cm.
+
 ### KI-204
 🟢 `hecho 2026-12-07 (PC2, FÍSICA), falta probar en el visor` — **Revisar la zona de aire** (Tamara). El aro cuenta las pasadas (cuentas y destello) y hay un molino que el viento hace girar y sube un balde con una soga. Sin premios (pedido de Tamara).
 

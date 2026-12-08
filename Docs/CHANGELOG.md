@@ -5,6 +5,13 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-07 — ARTE DEL MAPA (PC2): baldosas suaves y más baldosas, sin clipping, estructuras y muebles y escritura con sus FBX (KI-187, KI-191, KI-195, KI-206)
+
+- **KI-195:** el brillo de las baldosas WHA pasa de naranja saturado a un amarillo clarito (tinte (1,4; 1,34; 1,1)); sube en 0,35 s y se apaga en 2,5 s. El tinte deja de estar serializado. **KI-206:** ~100 baldosas brillantes más en la columna torre–Nexo–Archivo, frente a la torre y en las entradas de las zonas (108 en total, sin encimarse ni quedar tapadas).
+- **KI-187:** escalones de los portales sin cajas encimadas; barandas de la torre sin cruzarse con la torneada de la escalera ni postes duplicados; el contrapeso de la puerta pasa a ser una pesa de hierro y la traba de piedra deja de parpadear.
+- **Estructuras #1 y #3–#7:** peñascos facetados, cabañas con tejas y postigos, cueva con estalactitas y cristales, atalaya con techo de tejas, menhires y columnas del santuario, y puesto, taller de tierra y muelle con el kit de las tiendas.
+- **KI-191:** `TowerBuilder.Table/Chair/Shelf` y `MovablesSetup.Prop` usan los FBX de `Muebles/`; herramientas, tinteros, cuadernos, bastidores y la canasta del Archivo, los de `Escritura/` (si falta un FBX, queda la malla por código). Capturas en `Docs/Capturas/arte_mapa/`. Commit `056dd726`; necesita Build.
+
 ## 2026-12-07 — Ambiente 4: sol hacia el Archivo, nubes sobre las crestas y motitas en las baldosas
 - Sol: viene del nor-noroeste (rumbo 160, antes −35) y pega hacia el Archivo; el lado oscuro de la torre queda del otro lado (`MapSky`).
 - Nubes: las franjas de AnimeSky se ponen sobre las crestas que se ven desde el valle, medidas en la escena (`MapSky.CloudBand`, `SkyLayoutMath`); si cambian las montañas se acomodan al volver a aplicar la luz.
