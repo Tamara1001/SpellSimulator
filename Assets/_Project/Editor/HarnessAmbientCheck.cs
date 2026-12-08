@@ -32,7 +32,9 @@ namespace SpellSimulator.EditorTools
             if (vr > AmbientWindMath.CapVr) return "tope VR " + vr + " > " + AmbientWindMath.CapVr;
             var floaters = AmbientFloaters.Current;
             if (floaters == null) return "no hay AmbientFloaters";
-            if (floaters.Papers < 3 || floaters.Papers > 5) return "papeles " + floaters.Papers + " (3-5)";
+            if (floaters.Papers < 1 || floaters.Papers > 3) return "papeles de decorado " + floaters.Papers + " (1-3, los del bazar)";
+            string archive = ArchivePapersCheck();
+            if (archive != null) return archive;
             if (floaters.Books < 2 || floaters.Books > 4) return "libros " + floaters.Books + " (2-4)";
             foreach (Transform child in floaters.transform)
             {
@@ -55,6 +57,28 @@ namespace SpellSimulator.EditorTools
             return null;
         }
 
+        /// <summary>
+        /// Papeles reales del Archivo (ambiente 6): estan los tres, se agarran (Movable con Rigidbody y collider), flotan fijos
+        /// (PinnedBody, kinematico) y tienen lo que los hace volver (Respawnable, StartsFloating) y soltarse con el viento (WindUnpins).
+        /// </summary>
+        private static string ArchivePapersCheck()
+        {
+            int found = 0;
+            for (int i = 0; i < 3; i++)
+            {
+                var go = GameObject.Find("ArchivePaper_" + i);
+                if (go == null) continue;
+                found++;
+                if (go.GetComponent<SpellSimulator.World.Movable>() == null || go.GetComponent<Collider>() == null) return go.name + " no se puede agarrar";
+                if (go.GetComponent<SpellSimulator.World.Respawnable>() == null || go.GetComponent<SpellSimulator.World.StartsFloating>() == null) return go.name + " sin Respawnable/StartsFloating";
+                if (go.GetComponent<SpellSimulator.World.WindUnpins>() == null) return go.name + " sin WindUnpins";
+                var rb = go.GetComponent<Rigidbody>();
+                bool held = SpellSimulator.Player.PlayerHeld.IsAttachedToAnyPlayer(go.transform);
+                if (!held && (rb == null || !rb.isKinematic || go.GetComponent<SpellSimulator.World.PinnedBody>() == null)) return go.name + " no esta flotando (PinnedBody)";
+            }
+            return found == 3 ? null : "papeles del Archivo " + found + "/3 (correr crear-papeles-archivo.cs o el Build)";
+        }
+
         /// <summary>Resumen para el log del smoke.</summary>
         public static string Summary()
         {
@@ -62,7 +86,7 @@ namespace SpellSimulator.EditorTools
             var motes = AmbientMotes.Current;
             return $"vaiven {(wind != null ? wind.SwayRenderers : 0)} renderers, telas {(wind != null ? wind.ClothRenderers : 0)}, capas {(motes != null ? motes.BuiltLayers : 0)}, " +
                    $"tope {(motes != null ? motes.TotalMaxParticles : 0)}/{AmbientMotes.CapNow} (VR {AmbientWindMath.CapVr}), " +
-                   $"papeles {(AmbientFloaters.Current != null ? AmbientFloaters.Current.Papers : 0)}, libros {(AmbientFloaters.Current != null ? AmbientFloaters.Current.Books : 0)}, baldosas {(AmbientTileMotes.Current != null ? AmbientTileMotes.Current.Tiles : 0)} (tope {(AmbientTileMotes.Current != null ? AmbientTileMotes.Current.MaxParticles : 0)})";
+                   $"papeles {(AmbientFloaters.Current != null ? AmbientFloaters.Current.Papers : 0)} + 3 del Archivo, libros {(AmbientFloaters.Current != null ? AmbientFloaters.Current.Books : 0)}, baldosas {(AmbientTileMotes.Current != null ? AmbientTileMotes.Current.Tiles : 0)} (tope {(AmbientTileMotes.Current != null ? AmbientTileMotes.Current.MaxParticles : 0)})";
         }
     }
 }

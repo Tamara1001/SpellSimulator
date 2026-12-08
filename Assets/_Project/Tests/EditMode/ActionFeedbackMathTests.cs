@@ -37,7 +37,8 @@ namespace SpellSimulator.Tests
                 Assert.IsNotEmpty(ActionFeedbackMath.DefaultLabel(a), a.ToString());
             Assert.AreEqual(HandType.Left, ActionFeedbackMath.ButtonHand(PlayerAction.Undo, HandType.Right));
             Assert.AreEqual(HandType.Right, ActionFeedbackMath.ButtonHand(PlayerAction.NextSlot, HandType.Left));
-            Assert.AreEqual(HandType.Left, ActionFeedbackMath.ButtonHand(PlayerAction.Reload, HandType.Left));
+            Assert.AreEqual(HandType.Right, ActionFeedbackMath.ButtonHand(PlayerAction.Reload, HandType.Left)); // A (manos3)
+            Assert.AreEqual(HandType.Right, ActionFeedbackMath.ButtonHand(PlayerAction.Jump, HandType.Left));
         }
 
         [Test]

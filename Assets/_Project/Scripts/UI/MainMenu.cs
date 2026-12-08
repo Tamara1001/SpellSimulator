@@ -26,8 +26,6 @@ namespace SpellSimulator.UI
         private Transform orbitCenter;
         [SerializeField, Tooltip("Componentes que mueven la camara en juego (CinemachineBrain): se apagan en el menu.")]
         private Behaviour[] cameraDrivers;
-        [SerializeField, Tooltip("Canvas uGUI de juego (mira, depuracion) que se ocultan en el menu.")]
-        private UnityEngine.Canvas[] hiddenCanvases;
         [SerializeField, Tooltip("Mostrar el menu al arrancar (apagado: se entra directo a Sandbox).")]
         private bool showOnStart = true;
 
@@ -154,6 +152,7 @@ namespace SpellSimulator.UI
         {
             if (navStickAction != null) { navStickAction.Disable(); navStickAction.Dispose(); navStickAction = null; }
             ReleaseLogo();
+            ReleaseFx();
             if (Instance == this) Instance = null;
         }
 
@@ -257,6 +256,7 @@ namespace SpellSimulator.UI
 
             BindSettings();
             BuildMotes();
+            BindFx();
             return true;
         }
 
@@ -295,7 +295,6 @@ namespace SpellSimulator.UI
             FocusMode.Enter();
             // VR: la camara es la cabeza del jugador, no se la lleva a la orbita del menu.
             if (!cameraTaken && !PlatformDetector.IsVR) TakeCamera(!wasPlaying || Time.timeSinceLevelLoad < 0.5f);
-            SetCanvases(false);
 
             hideAt = -1f;
             menu.RemoveFromClassList("mm--hidden");
@@ -305,6 +304,7 @@ namespace SpellSimulator.UI
             readyAt = -1f;
             SetStagger(true);
             ResetSelector();
+            ShowFx();
             revealAt = Time.unscaledTime + 0.05f;
             HideCreditsNow();
             RefreshNetView();
@@ -331,7 +331,6 @@ namespace SpellSimulator.UI
             if (book != null && book.IsOpen) book.Close();
             if (input != null) input.Gate = InputGate.Full;
             ReleaseCamera();
-            SetCanvases(true);
             FocusMode.Exit();
             FadeOutMenu();
             ActiveChanged?.Invoke(false);
@@ -364,6 +363,7 @@ namespace SpellSimulator.UI
         {
             if (state != State.Credits) return;
             state = State.Menu;
+            BackSound();
             creditsPanel.AddToClassList("mm-credits--fading");
             creditsHideAt = Time.unscaledTime + 0.25f;
             credits.Focus();
@@ -399,12 +399,6 @@ namespace SpellSimulator.UI
             creditsPanel.AddToClassList("mm-credits--hidden");
             creditsPanel.RemoveFromClassList("mm-credits--fading");
             HideNetNow();
-        }
-
-        private void SetCanvases(bool on)
-        {
-            if (hiddenCanvases == null) return;
-            for (int i = 0; i < hiddenCanvases.Length; i++) if (hiddenCanvases[i] != null) hiddenCanvases[i].enabled = on;
         }
 
         // ---------------------------------------------------------------- camara
@@ -499,10 +493,12 @@ namespace SpellSimulator.UI
             if (creditsRevealAt > 0f && now >= creditsRevealAt) { creditsRevealAt = -1f; creditsPanel.RemoveFromClassList("mm-credits--fading"); }
             if (creditsHideAt > 0f && now >= creditsHideAt) { creditsHideAt = -1f; if (state != State.Credits) HideCreditsNow(); }
 
+            TickFx(now);
             if (state == State.Playing) { CheckPauseKey(); return; }
             // Otro sistema pudo soltar el cursor (p. ej. el grimorio al salir de su modo fijo): el menu lo quiere libre.
             if (state != State.Info && !FocusMode.Active) FocusMode.Enter();
-            if (state == State.Menu || state == State.Credits || state == State.Net || state == State.Settings || state == State.Help)
+            // Mientras la tinta tapa la pantalla (ya se eligio jugar) no se navega.
+            if (!InkCovering && (state == State.Menu || state == State.Credits || state == State.Net || state == State.Settings || state == State.Help))
             {
                 HandleKeys();
             }
@@ -519,6 +515,7 @@ namespace SpellSimulator.UI
 
         private void LateUpdate()
         {
+            PlaceWorldMotes();
             if (state == State.Playing || cam == null || !cameraTaken) return;
             angle += orbitSpeed * Time.unscaledDeltaTime;
             if (angle > 360f) angle -= 360f;
@@ -606,6 +603,7 @@ namespace SpellSimulator.UI
                 int i = focused != null ? order.IndexOf(focused) : -1;
                 i = i < 0 ? 0 : (i + move + order.Count) % order.Count;
                 order[i].Focus();
+                HoverSound();
             }
             else if (submit)
             {

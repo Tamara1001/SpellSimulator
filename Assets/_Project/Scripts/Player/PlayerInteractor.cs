@@ -333,17 +333,13 @@ namespace SpellSimulator.Player
         /// </summary>
         private void HandleWheel()
         {
-            // VR: golpe del stick derecho arriba / abajo cambia el grosor (o el tamaño de la goma) de lo que lleva la mano principal.
+            // VR: el stick derecho arriba salta y abajo agacha (la goma ya no cambia de tamaño: cada herramienta tiene el suyo).
             if (PlatformDetector.IsVR)
             {
-                // Arrastrando algo a distancia, el stick vertical lo acerca o aleja: no agacha.
+                // Arrastrando algo a distancia, el stick vertical lo acerca o aleja: no agacha ni salta.
                 inputReader.VrStickVerticalBusy = IsDragging;
-                int widthStep = inputReader.VrWidthDelta;
-                if (widthStep != 0 && !IsDragging && inventory.HeldMain != null && inventory.HeldMain.TryGetComponent(out IWidthSelectable vrWidths))
-                {
-                    vrWidths.CycleWidth(vrWidths.WidthIndex >= vrWidths.WidthCount - 1 ? 1 - vrWidths.WidthCount : 1);
-                    ActionFeedback.Done(PlayerAction.Width, "Grosor " + (vrWidths.WidthIndex + 1));
-                }
+                // Con algo con páginas o manipulando una perilla tampoco salta (mismos bloqueos que el giro).
+                inputReader.VrJumpBlocked = HoldsPageable || IsManipulating;
                 return;
             }
             float scroll = inputReader.Scroll;
@@ -399,6 +395,8 @@ namespace SpellSimulator.Player
         /// </summary>
         public void Reload()
         {
+            // VR (A o «Recargar» de la muñeca): sin tintero fijo apuntado, un cartucho con el aviso junto a la mano.
+            if (PlatformDetector.IsVR && (hoveredInkSource == null || hoveredInkSource is InkSupply)) { TryReloadFromCartridge(); return; }
             if (!(mainUsable is IInkUser user) || !user.UsesInk)
             {
                 if (hoveredInkSource != null && !(hoveredInkSource is InkSupply)) Hud.Notify("inkinfo", "Equipá una herramienta con tinta para recargar", 2f);
@@ -414,7 +412,7 @@ namespace SpellSimulator.Player
                     return;
                 }
                 if (user.Ink.Missing <= 0f && (!(hoveredInkSource is World.Inkwell same) || user.LoadedInk == same.Kind)) return;
-                if (user.RefillFrom(hoveredInkSource) > 0f) Haptics.Pulse(Haptics.MainHand, 0.3f, 0.08f);
+                if (user.RefillFrom(hoveredInkSource) > 0f) { Haptics.Pulse(Haptics.MainHand, 0.3f, 0.08f); ActionFeedback.Done(PlayerAction.Reload); }
                 Hud.Notify("inkinfo", $"{SpellSimulator.Core.InkKindInfo.DisplayName(user.LoadedInk)} {user.Ink.Fraction:P0}", 2.5f);
                 return;
             }
@@ -431,18 +429,21 @@ namespace SpellSimulator.Player
             Hud.Notify("inkinfo", $"{SpellSimulator.Core.InkKindInfo.DisplayName(kind)} | cartuchos {stock.CartridgeCount(kind)} ({stock.TotalUses(kind)} usos)", 2.5f);
         }
 
-        /// <summary>V (solo PC): cicla la clase de tinta activa entre las que tienen cartuchos (hace falta el cinturon).</summary>
+        /// <summary>V en PC, mantener A en VR: cicla la clase de tinta activa entre las que tienen cartuchos (hace falta el cinturon).</summary>
         private void HandleInkCycle()
         {
             if (!inputReader.IsCyclingInk || inkSupply == null) return;
             var stock = inkSupply.Cartridges;
             if (!stock.CycleActive())
             {
-                Hud.Notify("inkinfo", stock.TotalCartridges == 0 ? "Sin cartuchos de tinta" : "No hay otra clase de tinta para cambiar", 2f);
+                string why = stock.TotalCartridges == 0 ? "Sin cartuchos de tinta" : "No hay otra clase de tinta para cambiar";
+                Hud.Notify("inkinfo", why, 2f);
+                ActionFeedback.Denied(PlayerAction.InkCycle, stock.TotalCartridges == 0 ? "Sin cartuchos" : "No hay otra tinta");
                 return;
             }
             SpellSimulator.Core.InkKind kind = stock.ActiveKind;
             Hud.Notify("inkinfo", $"Tinta activa: {SpellSimulator.Core.InkKindInfo.DisplayName(kind)} ({stock.CartridgeCount(kind)} cartuchos)", 2f);
+            ActionFeedback.Done(PlayerAction.InkCycle, "Tinta: " + SpellSimulator.Core.InkKindInfo.DisplayName(kind));
         }
 
         /// <summary>V: fija el lienzo agarrado delante de la camara para dibujar sin sostener la mira.</summary>

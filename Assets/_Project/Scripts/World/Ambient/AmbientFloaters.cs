@@ -1,12 +1,14 @@
 using UnityEngine;
+using SpellSimulator.Compiler;
+using SpellSimulator.Output;
 using SpellSimulator.Rendering;
 using SpellSimulator.World.Map;
 
 namespace SpellSimulator.World.Ambient
 {
     /// <summary>
-    /// Objetos que flotan de ambiente (pedido de Tamara 2026-12-07): hojas de papel que giran despacio bajo la pergola del
-    /// Archivo y entre los puestos del bazar, y libros que orbitan la torre a media altura. Sin Rigidbody ni collider (son
+    /// Objetos que flotan de ambiente (pedido de Tamara 2026-12-07): hojas de papel que giran despacio entre los puestos del
+    /// bazar (el viento del hechizo las corre, ambiente 6), y libros que orbitan la torre a media altura. Sin Rigidbody ni collider (son
     /// decorado: no se agarran ni estorban); llevan el efecto de «dejado flotando» de <see cref="FloatVisual"/> para verse
     /// igual que lo que deja flotando el jugador, y el mismo vaiven que <see cref="PinnedBody"/>. Se ocultan lejos del jugador.
     /// Sin allocations por frame.
@@ -18,8 +20,8 @@ namespace SpellSimulator.World.Ambient
         public const float PaperRange = 40f, BookRange = 70f;
         public const float BookOrbitRadius = 8.8f;
 
-        /// <summary>Papeles del Archivo (x, z respecto del centro; alto sobre el piso).</summary>
-        private static readonly Vector3[] ArchivePapers = { new Vector3(3.4f, 2.1f, 2.9f), new Vector3(-3.4f, 2.4f, 2.9f), new Vector3(-2.9f, 1.9f, -3.4f) };
+        // Los tres papeles del Archivo ya no son decorado (ambiente 6): son objetos reales que flotan, se agarran y se los lleva el
+        // viento del hechizo (ArchivePaper_*, los arma Editor/Map/MapArchivePapers en el Build). Aca quedan los del bazar.
         /// <summary>Papeles del bazar (x, z respecto del centro del Archivo; alto sobre el piso).</summary>
         private static readonly Vector3[] BazaarPapers = { new Vector3(-2.5f, 2.6f, -16.5f), new Vector3(2.8f, 2.3f, -18f) };
         /// <summary>Libros de la torre: alto sobre la base, angulo inicial (grados), velocidad angular (grados/s).</summary>
@@ -34,6 +36,9 @@ namespace SpellSimulator.World.Ambient
             public Transform transform;
             public Vector3 home;
             public float phase, spin, orbitAngle, orbitSpeed;
+            /// <summary>Papeles: corrimiento suavizado por el viento del hechizo, angulo de giro acumulado y exposicion reciente.</summary>
+            public Vector3 offset;
+            public float spinAngle, exposure;
             public bool orbits;
         }
 
@@ -49,6 +54,8 @@ namespace SpellSimulator.World.Ambient
         /// <summary>Cantidad de papeles y de libros armados (para el smoke).</summary>
         public int Papers { get; private set; }
         public int Books { get; private set; }
+        /// <summary>Mayor corrimiento (m) que el viento del hechizo le hace hoy a un papel (smoke y capturas).</summary>
+        public float LargestOffset { get; private set; }
         /// <summary>Muestra todo aunque el jugador este lejos (capturas del harness).</summary>
         public bool ForceVisible { get; set; }
 
@@ -64,9 +71,8 @@ namespace SpellSimulator.World.Ambient
             bookMeshes = new Mesh[BookCovers.Length];
             for (int i = 0; i < BookCovers.Length; i++) bookMeshes[i] = AmbientMeshes.Book(new Vector3(0.34f, 0.08f, 0.46f), BookCovers[i]);
 
-            floaters = new Floater[ArchivePapers.Length + BazaarPapers.Length + TowerBooks.Length];
+            floaters = new Floater[BazaarPapers.Length + TowerBooks.Length];
             int n = 0;
-            foreach (var p in ArchivePapers) floaters[n++] = MakePaper(p);
             foreach (var p in BazaarPapers) floaters[n++] = MakePaper(p);
             Papers = n;
             for (int i = 0; i < TowerBooks.Length; i++) floaters[n++] = MakeBook(i);
@@ -144,7 +150,9 @@ namespace SpellSimulator.World.Ambient
                 }
             }
 
-            float t = Time.time;
+            float t = Time.time, dt = Time.deltaTime;
+            var fields = MagicField.Active;
+            float largest = 0f;
             for (int i = 0; i < floaters.Length; i++)
             {
                 ref Floater f = ref floaters[i];
@@ -165,14 +173,33 @@ namespace SpellSimulator.World.Ambient
                 }
                 else
                 {
-                    // Papel: gira despacio sobre si mismo, cabecea un poco y la rafaga lo corre unos centimetros.
-                    Vector3 pos = f.home + bob + windDir * (gust * 0.12f);
-                    float yaw = t * f.spin + f.phase * 40f;
-                    Quaternion rot = Quaternion.Euler(Mathf.Sin(ph * 0.8f) * (SwayDegrees + 7f + 8f * gust), yaw,
-                                                      Mathf.Cos(ph * 0.65f) * (SwayDegrees + 5f + 6f * gust));
+                    // Papel: gira despacio sobre si mismo, cabecea un poco y la rafaga lo corre unos centimetros. Un hechizo de
+                    // viento lo corre hasta 2,5 m (suavizado, sin fisica: AmbientFloatMath), lo hace girar y vuelve solo en ~5 s.
+                    Vector3 at = f.home + f.offset;
+                    float e = 0f;
+                    Vector3 target = Vector3.zero;
+                    for (int k = 0; k < fields.Count; k++)
+                    {
+                        var field = fields[k];
+                        if (field == null || field.Element != ElementType.Wind) continue;
+                        float x = field.ExposureAt(at);
+                        if (x <= e) continue;
+                        e = x;
+                        target = AmbientFloatMath.Target(x, AmbientFloatMath.PushDirection(at, field.Frame.Origin, field.MainDirection));
+                    }
+                    f.offset = AmbientFloatMath.Step(f.offset, target, dt);
+                    f.exposure = Mathf.Max(e, f.exposure - dt * 0.4f);
+                    f.spinAngle += (f.spin + Mathf.Sign(f.spin) * AmbientFloatMath.SpinBoost * f.exposure) * dt;
+                    largest = Mathf.Max(largest, f.offset.magnitude);
+                    Vector3 pos = f.home + f.offset + bob + windDir * (gust * AmbientFloatMath.BreezeMeters);
+                    float yaw = f.spinAngle + f.phase * 40f;
+                    float flap = 8f * gust + 30f * f.exposure;
+                    Quaternion rot = Quaternion.Euler(Mathf.Sin(ph * 0.8f) * (SwayDegrees + 7f + flap), yaw,
+                                                      Mathf.Cos(ph * 0.65f) * (SwayDegrees + 5f + flap * 0.75f));
                     f.transform.SetPositionAndRotation(pos, rot);
                 }
             }
+            LargestOffset = largest;
         }
 
         private static float FlatDistance(Vector3 a, Vector3 b)

@@ -17,8 +17,9 @@ namespace SpellSimulator.World
         {
             { "Note_Tutorial_Skip", "[Agarre] · Saltear tutorial\nAgarre = botón del dedo medio" },
             { "Note_Tutorial_Move", "[Stick izq.] · Caminar\n[Stick der.] · Girar" },
-            { "Note_Tutorial_Crouch", "[Stick der.] abajo · Agacharse\nO pasá por el hueco del medio" },
-            { "Note_Tutorial_Jump", "[A] · Saltar\nO pasá por el hueco del medio" },
+            { "Note_Tutorial_Crouch", "[Stick der.] abajo · Agacharse\nPasá bajo la viga" },
+            // Salto con el stick derecho hacia arriba (aprobado por Tamara el 2026-12-07; vr-manos, tanda manos3). La A ya no salta: recarga la tinta.
+            { "Note_Tutorial_Jump", "[Stick der.] arriba · Saltar\nPasá sobre el muro" },
             { "Note_Tutorial_Practice", "[Agarre] · Agarrar · otro toque: soltar\nMantené el [Agarre]: queda flotando" },
             { "Note_Tutorial_Pile", "[Agarre] · Mover las cajas\nDespejá la bajada" },
             { "Note_Tutorial_Pin", "<b>1</b> · Dejá algo flotando en el cubo\nAgarralo y mantené el [Agarre] (un toque lo suelta)" },

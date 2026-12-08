@@ -36,10 +36,19 @@ namespace SpellSimulator.Reactions
                     // En una zona de bloques (FISICAS_PLAN F3) el golpe abre un hueco de verdad: el hueco es la marca.
                     if (BlockTerrainZone.DigAnyAt(point)) return true;
                     bool crystal = earthLook != null && earthLook.crystalline;
+                    Material stakeMaterial = earthLook != null && earthLook.mesh != null ? earthLook.material : rockMaterial;
+                    // Suelo blando (destrucción C): en el pasto del valle el golpe hunde un cráter de verdad; las estacas brotan en el borde.
+                    // Donde no se puede (caminos, agua, montaña, objetos fijos cerca), la marca de siempre.
+                    if (SoftGround.Crater(point, CraterRadius(radius), CraterDepth(radius)))
+                    {
+                        SpawnRocks(point, normal, radius, stakeMaterial, rockProfile, crystal, StakeRingOnCrater);
+                        SpawnDust(point, normal, radius, earthLook);
+                        return true;
+                    }
                     Spawn(point, normal, radius * 1.2f, markMaterial,
                         crystal ? new Color(0.72f, 0.93f, 1f, 0.5f) : new Color(0.18f, 0.13f, 0.09f, 0.85f), crystal ? 0f : 1f, 0f);
                     // Con el look de tierra, las estacas usan su material (StylizedLit con borde claro y color por vertice).
-                    SpawnRocks(point, normal, radius, earthLook != null && earthLook.mesh != null ? earthLook.material : rockMaterial, rockProfile, crystal);
+                    SpawnRocks(point, normal, radius, stakeMaterial, rockProfile, crystal);
                     SpawnDust(point, normal, radius, earthLook);
                     return true;
                 case ElementType.Fire:
@@ -52,6 +61,12 @@ namespace SpellSimulator.Reactions
                     return false;
             }
         }
+
+        /// <summary>Radio y hondura del cráter de un golpe de tierra de radio <paramref name="radius"/> (0,25-1,5 m): 0,9-1,8 m y 0,3-0,7 m.</summary>
+        public static float CraterRadius(float radius) => Mathf.Clamp(radius * 1.1f, 0.9f, 1.8f);
+        public static float CraterDepth(float radius) => Mathf.Clamp(radius * 0.45f, 0.3f, 0.7f);
+        /// <summary>Con cráter, las estacas brotan más afuera (en el borde, no en el fondo).</summary>
+        private const float StakeRingOnCrater = 1.35f;
 
         public static void ClearAll()
         {
@@ -79,16 +94,16 @@ namespace SpellSimulator.Reactions
             Track(marks, go, MaxMarks);
         }
 
-        private static void SpawnRocks(Vector3 point, Vector3 normal, float radius, Material material, MaterialProfile profile, bool crystal = false)
+        private static void SpawnRocks(Vector3 point, Vector3 normal, float radius, Material material, MaterialProfile profile, bool crystal = false, float ring = 1f)
         {
             if (material == null) return;
             int count = Random.Range(3, 6);
             for (int i = 0; i < count; i++)
             {
-                Vector2 ring = Random.insideUnitCircle.normalized * radius * Random.Range(0.6f, 1f);
+                Vector2 around = Random.insideUnitCircle.normalized * radius * Random.Range(0.6f, 1f) * ring;
                 Vector3 tangent = Vector3.Cross(normal, Vector3.forward).sqrMagnitude > 1e-3f ? Vector3.Cross(normal, Vector3.forward).normalized : Vector3.right;
                 Vector3 bitangent = Vector3.Cross(normal, tangent);
-                Vector3 at = point + tangent * ring.x + bitangent * ring.y;
+                Vector3 at = point + tangent * around.x + bitangent * around.y;
                 float size = radius * Random.Range(0.32f, 0.55f);
 
                 // Estaca facetada (cabe en el cubo unitario: el BoxCollider del cubo sigue sirviendo).

@@ -17,7 +17,8 @@ namespace SpellSimulator.UI
 
         private void OnSandboxClicked()
         {
-            if (tutorialAsked) EnterSandbox();
+            // Plan estetico 7: la tinta tapa la pantalla y recien ahi se entra (MainMenu.Fx).
+            if (tutorialAsked) StartInk(EnterSandbox);
             else OpenTutorialPrompt();
         }
 
@@ -36,6 +37,7 @@ namespace SpellSimulator.UI
             if (state != State.Tutorial) return;
             tutorialPanel.style.display = DisplayStyle.None;
             state = State.Menu;
+            BackSound();
             sandbox.Focus();
         }
 
@@ -62,8 +64,8 @@ namespace SpellSimulator.UI
         {
             if (back) { CloseTutorialPrompt(); return; }
             bool onSkip = menu.focusController?.focusedElement == tutorialSkip;
-            if (move != 0) (onSkip ? tutorialPlay : tutorialSkip).Focus();
-            else if (submit) ChooseTutorial(onSkip);
+            if (move != 0) { (onSkip ? tutorialPlay : tutorialSkip).Focus(); HoverSound(); }
+            else if (submit) StartInk(() => ChooseTutorial(onSkip));
         }
 
         private void BuildTutorialPrompt()
@@ -97,11 +99,11 @@ namespace SpellSimulator.UI
             hint.style.marginBottom = 20f;
 
             tutorialPlay = new Button { name = "tutorial-play", text = "Hacer el tutorial" };
-            On(tutorialPlay, () => ChooseTutorial(false));
+            On(tutorialPlay, () => StartInk(() => ChooseTutorial(false)));
             tutorialPlay.AddToClassList("mm-button");
             tutorialPlay.AddToClassList("mm-button--primary");
             tutorialSkip = new Button { name = "tutorial-skip", text = "Saltear (ir al nexo)" };
-            On(tutorialSkip, () => ChooseTutorial(true));
+            On(tutorialSkip, () => StartInk(() => ChooseTutorial(true)));
             tutorialSkip.AddToClassList("mm-button");
             // Los botones nacen en runtime fuera del arbol con estilo de .mm-label: el texto salia negro (Button por defecto).
             foreach (Button tb in new[] { tutorialPlay, tutorialSkip })

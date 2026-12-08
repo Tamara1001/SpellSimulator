@@ -8,6 +8,177 @@ Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qu
 ## 2026-12-08 — Publicado `3dd01bd6` en Meta ALPHA e itch.io (PC1)
 
 - 1220 tests EditMode en verde, Play smoke con 7 fallos (KI-214). Meta ALPHA: build `1577210045476565` (APK 94,6 MB). itch.io: `2026-12-08-3dd01bd6`; en local carga hasta el menú sin errores. Sin probar a mano.
+## 2026-12-08 — Multijugador (PC2): teclado del Quest, buscador de salas y avatar del vestidor en red
+
+- Teclado del Quest (`QuestKeyboardManifest` declara `oculus.software.overlay_keyboard`), buscador de salas (sin unirse al azar: «Unirse» con el código vacío ya no entra a ninguna sala) y avatar del vestidor en red (`NetAvatarLook`); log del motivo de desconexión para WebGL y cola del transporte de 512 en WebGL (multiplayer2). Cambia la forma del avatar de red: APK, PC y WebGL del mismo commit. Tests `NetAvatarLookTests`, `QuestKeyboardManifestTests`, `NetRoomPickTests`.
+
+## 2026-12-08 — Cielo (PC2): nubes más bajas
+
+- Cielo: las nubes bajan de 44°–72° a 22°–48°: asoman por detrás de las crestas y se ven en VR; desde la torre quedan a la altura de las montañas (arte-mapa6c, `SkyLayoutMath.CloudBand`). Solo el código: `Sky.mat` se regenera con Apply Lighting en la PC1.
+
+## 2026-12-08 — Mapa (PC2): niebla por distancia real al ojo
+
+- VR: la niebla del mapa se calcula por distancia real y no por profundidad de vista; las montañas ya no se aclaran ni oscurecen al girar la cabeza (arte-mapa6b, `StylizedLit.shader`).
+
+## 2026-12-08 — HUD (PC2): los carteles emergentes de VR con el estilo de la interfaz
+
+- **VR: los carteles emergentes con el estilo de la interfaz.** El cartelito de los botones («Sin herramienta», «[X] Deshacer»), la pista junto a lo apuntado y los carteles de las manos ahora son pergamino con tinta y Nunito, como los avisos del HUD; «no se pudo» va en el pergamino de aviso (hud-ui5, `VrPanelStyle`; sprites copiados a `Resources/UI/`). Tests `VrPanelStyleTests`.
+
+## 2026-12-08 — Manos (PC2): la manga de las manitos VR deja de ser un cilindro azul
+
+- La manga de las manitos VR deja de ser un cilindro azul: se abre hacia el codo, con boca y del color de la túnica (manos9b, `VrFloatingHands`; sigue al ropero). Tests `VrSleeveTests`. Docs: KNOWN_ISSUES (KI-186).
+
+## 2026-12-08 — Sellos en VR: la estampa apunta por el rayo visible del mando
+
+- **Bug de la prueba de Tamara en el Quest** (build de main 3dd01bd6): en VR no se podía estampar un sello, ni con mandos ni con manos.
+- **Por qué:** en VR la estampa se sostenía con rotación identidad y tiraba su rayo por el +Z del mando. El rayo visible del mando sale girado `VrRayPitch` (90°) sobre su X, igual que la punta de la pluma. Así el rayo del sello iba 90° corrido de donde se apuntaba y nunca tocaba el papel; tampoco cargaba apuntando al grimorio.
+- **Arreglo:** en VR la base del sello (-Y local) va sobre el rayo visible (`StampAimMath.HeldRotationVr`), y el rayo sale de la base hacia donde mira. Además saltea los colliders del jugador que la lleva (manos, cinturón), salvo el grimorio en la otra mano (`StampAimMath.Nearest`). En PC no cambia nada.
+- Tests: `StampAimMathTests`.
+
+## 2026-12-08 — FÍSICA (PC2): suelo blando, el golpe de tierra hunde un cráter
+
+- fisica-suelo1 (destrucción C): el golpe de tierra hunde un cráter redondeado en el pasto del valle (hasta 1 m, con borde, terrones y polvo; no en caminos, agua, montaña, la torre ni junto a objetos fijos); se rellena solo a los 2 min o con el reinicio y viaja por red. Reemplaza la zona de bloques de F3. Tests `SoftGroundMathTests`. Docs: FISICAS_PLAN (F3), KNOWN_ISSUES (KI-215).
+
+## 2026-12-08 — Laboratorio (PC2): limpieza (B8)
+
+- **Laboratorio: limpieza (B8).** Se fueron el overlay v5 de las lentes (32 etiquetas que se creaban sin dibujarse; costo muerto en Quest), `LabCounters` y la banda de resultado de la pantalla del banco, que nunca se armaba. Las lentes siguen igual. Necesita Build (Pradera pierde el objeto «LabOverlay»).
+
+## 2026-12-08 — HUD (PC2): jerarquía del HUD de PC (R4)
+
+- **HUD de PC: jerarquía.** Nombre más grande que los valores y las pistas, pistas en dos columnas, la tinta solo en la barra y el cartucho (sin «Tinta 73 %»), sin el frasco «x0» si todavía no hay cartuchos y las pistas de la mira sobre pergamino.
+
+## 2026-12-08 — INFORMACIÓN (PC2): romper en el Taller de piedra
+
+- Romper en el Taller de piedra (info8): receta Rompepiedras (`earth_crush`: tierra + crush abajo, en el libro de tierra); ejercicios `earth.pulverize` (una roca suelta que se deshace) y `earth.crush` (un murito aparte que queda con un hueco), con hojita y guía de las zonas; `TargetsBroken` en el harness y `WallBroken` con blanco cuenta solo el blanco. Texto de crush del libro actualizado. Necesita Build.
+
+## 2026-12-08 — MODELOS (PC2): atriles, caballetes, mesa de dibujo, taburete y palanca sin piezas del revés ni caras encimadas
+
+- Sigue a modelos5 (la misma falla de `box()` que la riostra de las cajas): las patas y un arriostre de los 6 atriles y caballetes, dos patas del taburete y dos bloques del pie de la palanca salían del revés (se sombreaban al revés y el contorno salía raro). Con `muebles.py` y `palanca.py` corregidos, 0 en todos.
+- Caras al ras que quedaban (z-fighting): el regatón de latón y la base de cada pata de los atriles (ahora 1,5 mm más abajo), los listones de las puntas y el tablero de `SM_MesaDibujo` y las patas con su pie de latón (1,5 mm afuera y arriba) y los esquineros de latón del pie de la palanca con los lados del zócalo (1,5 mm afuera). Las familias de atriles y mesas quedan con 0 pares encimados.
+- Mismos triángulos; las medidas cambian a lo sumo 3 mm (los listones y los esquineros). Lienzos, slots y colisiones iguales. Necesita Build.
+
+## 2026-12-08 — MODELOS (PC2): cajas y baúles sin caras encimadas ni riostras del revés
+
+- Aviso de ambiente 7: el z-fighting de las cajas estaba dentro del FBX. Medido con el mismo criterio que `PieceOverlap` (da los mismos 16 pares en `SM_Caja_40`): `SM_Caja_Unidad` (las 7 cajas de la torre) tenía 32 pares y `SM_Baul_Chico` 2 (el fondo del cuerpo al ras del zócalo).
+- Causa principal: la riostra diagonal de los costados `P_Lado_Frente` y `P_Lado_R` salía **del revés** (volumen negativo: `recalc_face_normals` no la dio vuelta). Con culling se veía su cara de atrás, justo en el plano de las tablas, y peleaba con ellas. Las otras dos: las cantoneras de hierro al ras de las puntas de los esquineros, y el cuerpo del baúl al ras del zócalo.
+- `Tools/Blender/WHA/muebles.py`: `box()` da vuelta las caras si el volumen con signo da negativo; las cantoneras quedan 1,5 mm adentro de la punta y el cuerpo del baúl 2 mm sobre el piso del zócalo. Regenerados `SM_Caja_Unidad`, `SM_Caja_40`, `SM_Caja_80`, `SM_Baul_Chico` y `SM_Baul_Grande`: 0 pares encimados y 0 bloques del revés, con los mismos triángulos y medidas.
+- `TowerProps.UnitCrateMesh` pasa las piezas por `PieceOverlap.Separate`, como las cajas de ambiente 7 (con estos FBX no encuentra nada). Necesita Build.
+
+## 2026-12-08 — MODELOS (PC2): reacciones del Brushbuddy (KI-160)
+
+- Aprobado por Tamara (WHA_MODELOS §2): un set chico que se lee bien y no cuesta en Quest, curvas puras en `BrushbuddyMotion` (`BrushbuddyReactionsTests`, 9 tests), sin allocations por cuadro, igual en PC y VR.
+  - **Susto:** un hechizo que aparece a menos de 1,5 m (de cualquiera) lo hace agachar la cabeza, temblar, dar un respingo y recular ~20 cm (`Brushbuddy.StartleAt`). Al arrancar a huir del fuego también se asusta.
+  - **Festejo:** un sello bien lanzado (`SpellCaster.SpellCompiled` válido y activo) con el jugador a menos de 15 m lo hace saltar dos veces y mover la cola, si está tranquilo (quieto o siguiéndote). Si el hechizo cae encima de él, gana el susto.
+  - **Curiosidad:** con el jugador quieto más de 3 s, se acerca despacio (0,45 m/s) hasta 0,9 m y ladea la cabeza. La marcha curiosa no lo hace reaparecer.
+  - **Sacudida:** mojado, se sacude como un perro (una ola de la cabeza a la cola que arranca fuerte y se apaga en 1,3 s) con un rebote chico.
+- Capturas: `Capturas/brushbuddy_festejo.png` y `Capturas/brushbuddy_susto.png`.
+
+## 2026-12-08 — Manos (PC2): sacudir la mano borra el trazo cercano o limpia el dedo (G9)
+
+- Manos (PC2): sacudir la mano abierta sobre la hoja borra el trazo más cercano; lejos de la hoja limpia la tinta del dedo (G9, `VrHandShake`, `StrokePickMath`, `HandShakeTests`). Docs: MANOS_QUEST_PLAN §8.
+
+## 2026-12-08 — Manos (PC2): empujón y tirón con la palma abierta (G7)
+
+- Manos (PC2): empujar con la palma abierta lanza lo que flota; tirar hacia uno lo trae (G7, `VrHandPush`, `HandPushTests`). Docs: MANOS_QUEST_PLAN §8.
+
+## 2026-12-08 — Manos (PC2): el lápiz, la pluma y el pincel se agarran con un pellizco
+
+- Manos (PC2): el lápiz, la pluma y el pincel se agarran con un pellizco; agarrar de la mesa y del cinturón es más fácil (manos6, `HandGraspTuningTests`).
+
+## 2026-12-08 — Torre (PC2): espejo de cuerpo entero
+
+- Torre: el espejo de la planta baja es de cuerpo entero (luna de 0,76 × 1,76 m desde 15 cm del piso, 2° de inclinación); el reflejo toma la medida nueva solo (arte-mapa6).
+
+## 2026-12-08 — FÍSICA (PC2): arreglos de la tanda 4 (barquitos, aro, molino y faroles)
+
+- fisica-t3fix2: los barquitos se enderezan solos en el agua; el aro cuenta las pasadas sin depender de los eventos del trigger; el molino gira con más fuerza (el balde sube); los faroles colgados de la torre vuelven a ser fijos (la campana sigue).
+
+## 2026-12-08 — ARTE DEL MAPA (PC2): atalaya, menhires, santuario y árboles CC0
+
+- Mapa: la atalaya tiene baranda torneada y banderín, los menhires runas doradas, el santuario grietas y enredadera; entre robles y abedules aparecen árboles CC0 (Quaternius) en versión liviana, hasta 18 comunes y 3 retorcidos, ≈ +3k tris (arte-mapa5).
+
+## 2026-12-07 — MODELOS (PC2): atriles, caballetes, mesa de dibujo, cajas de la torre y easter eggs con sus FBX (KI-191)
+
+- Inventario de los 93 FBX WHA contra los constructores: 62 ya estaban en uso, la escalera usa sus 4 FBX solo como referencia (se arma por código con esas formas) y el laboratorio es de laboratorio-rework.
+- `CanvasDesigns.Easel`: los atriles usan `SM_Atril_Taller_100x140` (el del taller), `SM_Atril_Pradera_100x140` y `_140x160` (las zonas de práctica), `SM_Atril_Lab_100x100` (el del lago) y `SM_Caballete_Gigante_300x220` (el lienzo gigante). Se modelaron a la medida del armado por código: patas, tablero, colisiones, lienzo y botón quedan iguales, y el medallón del FBX reemplaza al ícono plano. El caballete de la puerta de la torre (0,9 × 1,2) usa `SM_Caballete_Torre_90x120`, con el lienzo donde estaba.
+- Caballetes de la torre (decisión de Tamara): el atril de la tierra (`MapTutorial.StationEasel`, KI-198) usa `SM_Caballete_Torre` acomodado detrás del papel, que no se mueve (1,30 m). Sus colisiones salen de las `COL_` del FBX y se llaman `Col_Post`, como antes (`TowerEaselModel`).
+- Easter eggs (decisión de Tamara): pluma de Coco, varita de tinta y libro ilustrado sobre la mesa de la Cabaña del norte, con una linterna de Coco chiquita y tenue (sin luz real). Se pueden agarrar: Movable y Respawnable (`MapEasterEggs`).
+- `CanvasDesigns.DraftingTable` usa `SM_MesaDibujo` (mismo tablero a 20°, mismo collider y lienzo).
+- `TowerProps.Crate` clonaba `Crate_0`, que se quitó en 8381190b, y no armaba nada: faltaban los baúles y cajas movibles de la biblioteca y del piso 2. Vuelven las 7, con `SM_Caja_Unidad` y `SM_Baul_Chico`; no reciben sombra (las caras negras del Quest, como en ambiente 5).
+- Sin usar a propósito: `SM_BookOpen` (el libro del atril de la torre es un libro real que se lee), `SM_Notebook_Round` (no hay hojas redondas), `SM_Mesa_160x60` (no hay mesa de esa medida) y el Windowway (descartado). Necesita Build. Capturas: `Capturas/atriles_*`, `Capturas/cajas_torre_*` y `Capturas/easter_eggs_cabana_norte.png`.
+
+## 2026-12-08 — Ambiente 7: cajas sin caras negras y estandartes de la torre en su lugar
+- Cajas (`SM_Caja_40`/`80`): la diagonal, el fondo y los zunchos estaban al ras de otras piezas en el mismo plano (16 y 32 pares de triángulos): z-fighting que en el Quest se veía como caras negras a parches. `PieceOverlap` agranda 1,5 mm la pieza más chica de cada par al hornear (`MovablesSetup.Prop`). Test `PieceOverlapTests`. Falta probar en el visor.
+- Estandartes de la puerta de la torre: `TowerBuilder` vaciaba la cola de telas antes de armar el adorno (`TrimMesh`) que los encola, y los colgaba el Archivo; ahora el Flush va después. Las telas de la escena quedaron cortadas en filas (el arreglo de ambiente 5 necesitaba mallas nuevas): tela, emblema y franjas flamean juntos.
+
+## 2026-12-08 — ARTE DEL MAPA (PC2): terraza de cristal
+
+- Terraza de la torre: disco central de cristal con grabado dorado (se rompe con fisica10), faroles de Coco en los 10 postes, arañita de velas, banderines y baranda interior torneada; losa con agujero y vigas del piso 2 que no lo cruzan (arte-mapa4).
+
+## 2026-12-08 — FÍSICA (PC2): vidrio rompible en la terraza
+
+- Vidrio rompible (fisica10): el disco del piso de la terraza se rompe con una piedra tirada o la roca de tierra (no al pisarlo ni saltar), suelta esquirlas del DebrisPool con sonido de vidrio, quien está encima cae al piso 2 sin daño y vuelve con el reinicio. Material Vidrio.
+
+## 2026-12-07 — Terraza: el paso al centro de cristal se libera al agacharse y saltar; salto VR con el stick hacia arriba en el cartel
+
+- La baranda interior de la terraza tiene un paso en 270° que tapa una barrera de luz mientras dura el tutorial. Al agacharse y saltar, los barrotes se hunden y sube un aro de luz; queda abierta para siempre (PlayerPrefs `tutorial.terrace`). El cartel de saltar de VR dice “[Stick der.] arriba”. Tests `TerraceCenterTests` y chequeo en `HarnessVrTower`.
+- Incluye altura4: carteles de la terraza en postes, `TerraceCardTests` y se borra `TutorialBypassZone` (sin uso).
+
+## 2026-12-08 — Torre (PC2): sin la piedra de la puerta y espejo sin brillos modelados
+
+- Torre: se saca la piedra de la puerta (la puerta se abre con el viento o salteando) y el espejo ya no tiene los brillos modelados delante del reflejo (arte-mapa4b). Necesita Build.
+
+## 2026-12-07 — RECONOCIMIENTO (PC2): billowing sobre una columna es un nubarrón (R-36)
+
+- **R-36** (`plan/forms.ts` isThunderhead, `cast/score/tracks/verbs.ts`): billowing con una columna parada propia (no una aguja, no toda dispersión) es `PlanPrimitive.Thunderhead` (nota `thunderhead`). La nube se para en la copa de la columna (`PlanFormLook.ColumnCrown`, a 1,1 del largo del chorro), es un cuarto más ancha, se alimenta con 0,6 de lo suyo y llueve (`Sign_Thunderhead_Rain`). Antes la nube tapaba la columna (contaba como signo con forma propia); ahora la columna se sigue viendo. La física no cambia.
+- No portado: la lluvia de la nube sola (R-24 también llueve en la referencia; acá la nube sola sigue sin lluvia).
+- Tests EditMode: 4 en `PlanTests`.
+- Verificado: (lo completa la tanda del coordinador). Docs: REFERENCE.
+
+## 2026-12-07 — RECONOCIMIENTO (PC2): crush invertido re-forma (R-27) y los efectos de los signos llegan por red
+
+- **R-27** (`plan/verbs.ts`, `cast/score/tracks/verbs.ts`): crush dibujado hacia afuera (su convergencia negativa) re-forma en vez de romper (`SpellPlan.Reform`, nota `crush-inverted`). Con tierra, las estructuras cortadas dentro de la esfera vuelven enteras «hasta que termina el hechizo» (diccionario) y se vuelven a romper al soltar (`MeshBreaker.Reform`, `MagicField.ApplyReform`/`ReleaseReform`). Se ve como granos que vuelven y un terrón que se sostiene sin romperse (`Sign_Reform`). Crush de costado sigue rompiendo; el invertido sigue pagando potencia.
+- **KI-212 arreglado:** el codec de red no manda los efectos de los signos (crush, nube, colección, repetición, weave, etc.) y la fusión los perdía: en los clientes y en los hechizos fusionados no había ninguno. Ahora se rearman desde las lecturas de los signos, que sí viajan (`PlanResolver.ResolveVerbs`), sin cambiar el formato.
+- Tests EditMode: 5 en `SignEffectsTests`, 1 en `SpellIRCodecTests`, 1 en `SpellFusionTests` y `LearnedSealPlanTests` (nuevo): el plan de los 26 hechizos de `Data/Spells` y de los 11 retos ofrecidos queda fijo en una tabla (primitivas, sin re-forma ni nubarrón) y el crush del archivo sigue rompiendo. Medido fuera de Unity: los 47 planes (26 hechizos y 21 retos) son idénticos antes y después de verbos 1 y 2.
+- Verificado: (lo completa la tanda del coordinador). Docs: REFERENCE, KNOWN_ISSUES (KI-212), GAME_DESIGN.
+
+## 2026-12-07 — FÍSICAS (PC2): bolos en el taller de piedra (KI-203)
+
+- Se saca la rampa de troncos automática. Bolos: una roca de tierra rueda por la rampa y voltea seis bolos; con un muro de tierra se desvía hacia otros seis. Farolito de «hecho» por grupo; se paran solos a los 6 s o con el reinicio. `BowlingPins`, `RampKicker`, tests `BowlingPinsMathTests` y chequeo de smoke. Necesita Build.
+
+## 2026-12-07 — FÍSICAS (PC2): el campo de aire reacciona al viento (KI-204)
+
+- `WindCatcher`: los juguetes toman el viento de los hechizos con alcance generoso, en cada vela, más una brisa suave. `MapWindGarden`: jardín de viento con un juguete por tipo de articulación y piedras para tirar; el molino se acerca. Tests `WindCatcherMathTests` y un chequeo de smoke. Necesita Build.
+
+## 2026-12-08 — MENÚ (PC2): plan estético, puntos 5 a 8
+- Logo: más chico (620 × 484), late suave y en PC sigue al mouse con parallax (logo 16 px, motas de la interfaz 7 px). En VR sin parallax y a 30 Hz.
+- Motas en el mundo mientras el menú está abierto (ParticleSystem con LightOrb; PC 70, Quest 36 más chicas cerca de la cabeza).
+- Volumen URP solo del menú en PC (vinieta violeta, color cálido, desenfoque del fondo lejano; fundido 0,6 s). En Quest no se crea.
+- Tinta al pasar a jugar (`InkWipe`, Painter2D): tapa en 0,42 s, recién ahí entra, se retira en 0,55 s; bloquea botones mientras tapa.
+  `EnterSandbox`/`ChooseTutorial` siguen inmediatos (harness, red, Esc en la pausa).
+- Sonidos de la interfaz (Kenney): `ui_hover` (tick), `ui_select`, `ui_confirm`, `ui_back` (cues nuevos en `AudioSetup`).
+- `MenuFxMath` + `MenuFxMathTests`; smoke «estetica 5-8». `MainMenu.FxEnabled` apaga todo (capturas antes/después).
+- Verificado: tanda 5 de la PC2 (ver el reporte de la tanda).
+
+## 2026-12-07 — Ambiente 6: el viento se lleva los papeles que flotan, y los del Archivo se agarran
+- Papeles del bazar (decorado): un hechizo de viento los corre hasta 2,5 m a lo largo del viento, los hace girar y vuelven solos en ~5 s (sin física: `AmbientFloatMath`); la brisa los mueve un poco más.
+- Papeles del Archivo: ahora son hojas reales (`ArchivePaper_*`, `MapArchivePapers`) que arrancan flotando (`StartsFloating`), más bajas para alcanzarlas: se agarran, el viento del hechizo las suelta y se las lleva (`WindUnpins`) y vuelven a flotar con el reinicio del mundo.
+- Los libros que orbitan la torre siguen siendo decorado.
+- Smoke «ambiente vivo» chequea los papeles del Archivo; test `AmbientFloatMathTests`. Los papeles los arma el Build (tanda 5).
+
+## 2026-12-07 — Ambiente 5: los banderines flamean enteros
+- Estandartes y banderines: la tela se movía como una plancha (solo tenía vértices en las esquinas) mientras el emblema y las franjas seguían la onda: parecían flamear a otro ritmo. Ahora la onda es lineal por tramos en filas de 10 cm (`StylizedLit`, `CLOTH_ROW`) y las mallas de tela vienen cortadas en esas filas (`ClothSlicer`, desde `MapCloth`): tela, adornos y Glow se mueven juntos. Sin variantes de shader nuevas.
+- Los dos estandartes de la puerta de la torre habían quedado colgados del Archivo (flotando al sur); el Build de la tanda 5 los regenera en la torre.
+- Test `ClothSlicerTests`. Las cajas con caras negras en Quest quedan pendientes de las capturas de medición (no entró `parche_movables_cajas`).
+
+## 2026-12-07 — ESPEJO (PC2): reflejo bien orientado y liviano en VR (KI-181)
+
+- Pedido de Tamara (build c8d8a002): el reflejo se veía de espaldas y laguea en VR. PlanarMirror dibuja ahora como un portal: una cámara en
+  el ojo reflejado, mirando perpendicular a la luna, con un frustum descentrado justo por la luna (MirrorPortalMath, + tests). El shader lee
+  la textura con la uv de la luna. Ya no usa las matrices estéreo del visor, ni la matriz de reflexión, ni el culling invertido.
+- Calidad por distancia. VR: un reflejo por ojo solo de cerca; a media distancia, una cámara; de lejos, 160 px (borroso) un cuadro de cada
+  dos; nunca sombras; se apaga a más de 3,5 m. PC: 720/480/320 px. La textura cubre solo la luna.
+- Verificado: tanda 5 de la PC2 (compila; EditMode y smoke en el reporte de la tanda).
 
 ## 2026-12-08 — FÍSICA (PC2): arreglos de la tanda 3 (puente, barquitos, aro, molino y farol)
 

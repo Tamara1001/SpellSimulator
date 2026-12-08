@@ -17,7 +17,9 @@ namespace SpellSimulator.EditorTools.Map
         public static void Build(Transform map, Material lit, Vector3 towerOrigin)
         {
             float ceiling = TowerBuilder.FloorHeight - TowerBuilder.FloorThickness - 0.18f;
-            foreach (string name in Lanterns) Pendulum(GameObject.Find(name), towerOrigin.y + ceiling);
+            // fisica-t3fix2: péndulo de los faroles APAGADO (en la tanda 4 no se movía con un empujón y después quedaba corrido). Quedan fijos,
+            // como antes de fisica6. Para volver a probarlo: descomentar.
+            // foreach (string name in Lanterns) Pendulum(GameObject.Find(name), towerOrigin.y + ceiling);
             var tower = GameObject.Find("Tower");
             Bell(tower != null ? tower.transform : map, lit, towerOrigin, ceiling);
         }

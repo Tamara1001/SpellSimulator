@@ -4,8 +4,12 @@ namespace SpellSimulator.World.Map
 {
     /// <summary>
     /// Cuentas puras del cielo (ambiente 4, pedido de Tamara 2026-12-07): a que altura del cielo llegan las crestas que rodean
-    /// el valle, vistas desde el centro, y donde poner las franjas de nubes de AnimeSky para que queden por encima. La altura
-    /// se mide como en el shader: el seno del angulo sobre el horizonte (d.y de la direccion normalizada).
+    /// el valle, vistas desde el centro, y donde poner las franjas de nubes de AnimeSky. La altura se mide como en el shader: el
+    /// seno del angulo sobre el horizonte (d.y de la direccion normalizada).
+    /// Arte-mapa6c (prueba de Tamara en el Quest, 2026-12-08: «las nubes quedaron demasiado altas»): ya no arrancan por encima de
+    /// la cresta (desde la pradera eso era 42°-72°, fuera de la vista en VR), sino un poco por debajo: el cielo se dibuja detras de
+    /// las montañas, asi que la base queda tapada y las copas asoman sobre las crestas; en los huecos (el rio, crestas bajas) y desde
+    /// la torre, que ve las crestas mas bajas, se ven enteras.
     /// </summary>
     public static class SkyLayoutMath
     {
@@ -13,8 +17,14 @@ namespace SpellSimulator.World.Map
         public const int AzimuthBins = 180;
         /// <summary>Percentil de las crestas por rumbo que tienen que quedar debajo de las nubes (los picos sueltos pueden taparlas).</summary>
         public const float RidgePercentile = 0.85f;
-        /// <summary>Margen sobre la cresta (seno) y alto de cada franja: la cercana como antes (0,5) y la lejana (0,3).</summary>
-        public const float NearMargin = 0.06f, NearHeight = 0.5f, FarMargin = 0.02f, FarHeight = 0.3f;
+        /// <summary>
+        /// Cuanto queda la base de cada franja por debajo de la cresta (seno), el tope de esa base y el alto de la franja. Con la
+        /// cresta de hoy (0,66 desde el punto de aparicion): cercana 0,38-0,74 (22°-48°), lejana 0,30-0,56 (17°-34°).
+        /// </summary>
+        public const float NearSink = 0.28f, NearBaseCap = 0.40f, NearHeight = 0.36f;
+        public const float FarSink = 0.36f, FarBaseCap = 0.30f, FarHeight = 0.26f;
+        /// <summary>Lo mas bajo que puede quedar la base de cada franja (valle sin montañas altas).</summary>
+        public const float NearBaseMin = 0.12f, FarBaseMin = 0.06f;
         /// <summary>Lo mas alto que puede terminar una franja (cerca del cenit la textura se estira).</summary>
         public const float MaxTop = 0.95f;
 
@@ -60,13 +70,15 @@ namespace SpellSimulator.World.Map
         }
 
         /// <summary>
-        /// _CloudBand de AnimeSky (x/y = base/tope de la franja cercana, z/w = de la lejana) para que las dos empiecen por encima
-        /// de la cresta. Si no entran enteras debajo de <see cref="MaxTop"/>, se achican desde arriba (la base nunca baja de la cresta).
+        /// _CloudBand de AnimeSky (x/y = base/tope de la franja cercana, z/w = de la lejana): la base, un poco por debajo de la cresta
+        /// (tapada por las montañas) y con tope, para que las nubes no suban de mas; el tope de la franja, por encima de la cresta (las
+        /// copas asoman). Nunca pasa de <see cref="MaxTop"/>.
         /// </summary>
         public static Vector4 CloudBand(float ridgeSine)
         {
             float r = Mathf.Clamp(ridgeSine, 0f, 0.8f);
-            float nb = r + NearMargin, fb = r + FarMargin;
+            float nb = Mathf.Clamp(r - NearSink, NearBaseMin, NearBaseCap);
+            float fb = Mathf.Clamp(r - FarSink, FarBaseMin, FarBaseCap);
             return new Vector4(nb, Mathf.Min(nb + NearHeight, MaxTop), fb, Mathf.Min(fb + FarHeight, MaxTop));
         }
     }

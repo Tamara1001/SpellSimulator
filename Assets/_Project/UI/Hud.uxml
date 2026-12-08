@@ -4,6 +4,7 @@
 
         <!-- HUD de juego: nada toma el mouse (picking Ignore, lo fuerza HudController). -->
         <ui:VisualElement name="hud" class="hud" picking-mode="Ignore">
+            <ui:VisualElement name="crosshair" class="crosshair" picking-mode="Ignore" />
             <ui:VisualElement name="hover-key" class="hover-key">
                 <ui:Label text="E" class="keycap keycap--hover" />
             </ui:VisualElement>

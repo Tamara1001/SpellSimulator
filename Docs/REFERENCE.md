@@ -40,11 +40,11 @@ El parser (`src/lib/parser`) y el modelo no cambiaron. Todo lo nuevo es del plan
 |---|---|---|
 | `signs/06-float.json`: `manifestation` `levitation` → `float` | `Data/Dictionary`, `Manifestations.Float` | ✅ Aplicado; float sigue en la familia de levitation de `PlanResolver` (mismo comportamiento) |
 | `plan/families.ts`: una familia por signo | `PlanResolver.FamilyOf` (5 familias) | 🟡 Equivale en lo que existe |
-| `plan/verbs.ts` R-24..R-28: billowing nube, collection lluvia, float suspende, crush rompe y re-forma, repetition rebobina | Hoy pagan «potencia»; la salida usa el Id del signo | ⬜ Rediseño, pedir el sí |
+| `plan/verbs.ts` R-24..R-28: billowing nube, collection lluvia, float suspende, crush rompe y re-forma, repetition rebobina | Los cinco ya tienen física y partículas propias (`MagicField`, `SpellManifestation`). **R-27 ✅** (2026-12-07): crush hacia afuera re-forma (`SpellPlan.Reform`, `MeshBreaker.Reform`). Diferencias que quedan: en la referencia los verbos no pagan potencia (salvo collection) y float es su propio verbo (acá va con levitación) | 🟡 Uno por tanda (Tamara, 2026-12-07) |
 | `plan/footprint.ts` R-29: columnas enfrentadas aprietan el chorro en una lámina; parejas lo dejan redondo | `SpellPlan.Footprint`, `SpellManifestation.SqueezeJet` | ✅ Portado (2026-12-07) en el plan y las partículas; falta la hélice (lámina que gira) y la física |
 | `plan/spray.ts` R-33: la dispersión tira arcos que caen | `SpellPlan.Spray`, pista `Spray` | ✅ Portado (2026-12-07); el empuje sigue siendo el del abanico. Faltan R-40 (desde la copa) y R-41 (esquirlas) |
 | `plan/forms.ts` R-34 aguja (lente + columna que apunta arriba) y R-35 remolino (pull recto) | `PlanResolver.IsLance`/`IsWhirlpool`, `PlanPrimitive.Lance`/`Whirlpool`, `Output/PlanFormLook` | ✅ Portado (2026-12-07); la lente sola sigue sin chorro |
-| `plan/forms.ts` R-36..R-43: el resto de las formas de dos familias | — | ⬜ Rediseño grande, pedir el sí |
+| `plan/forms.ts` R-36..R-43: el resto de las formas de dos familias | **R-36 ✅** (2026-12-07): billowing sobre una columna parada es un nubarrón en su copa que llueve (`PlanPrimitive.Thunderhead`). R-37..R-43 quedan **pendientes para después de la entrega** (congelado el 2026-12-08: nada nuevo que no se pruebe en el visor) | 🟡 R-36 hecha; el resto, después de la entrega |
 | `plan/spinUp.ts` R-21 (#112): el vórtice toma la columna entera | Spin-up de `PlanResolver` (puntería en cero) | ✅ Portado (2026-12-07) |
 | `src/lib/cast/` (un flujo y un cuerpo por cast, lavado de tinta, residuo) | `Output/` + VFX (3D) | — Render 2D, solo ideas de aspecto |
 

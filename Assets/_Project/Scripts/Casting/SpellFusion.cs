@@ -61,7 +61,7 @@ namespace SpellSimulator.Casting
             };
             plan.Notes.AddRange(big.Notes);
             plan.Signs.AddRange(big.Signs);
-            if (small == null) return plan;
+            if (small == null) { PlanResolver.ResolveVerbs(plan, plan.Signs); return plan; }
 
             plan.Budget = Mathf.Max(big.Budget, small.Budget);
             plan.Quality = Mathf.Max(big.Quality, small.Quality);
@@ -75,6 +75,8 @@ namespace SpellSimulator.Casting
             plan.Primitives = big.Primitives | small.Primitives;
             foreach (var note in small.Notes) if (!plan.Notes.Contains(note)) plan.Notes.Add(note);
             plan.Signs.AddRange(small.Signs);
+            // Los efectos de los signos de los dos sellos (antes se perdian al fusionar).
+            PlanResolver.ResolveVerbs(plan, plan.Signs);
             return plan;
         }
     }

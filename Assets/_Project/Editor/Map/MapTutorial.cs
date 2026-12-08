@@ -12,7 +12,7 @@ namespace SpellSimulator.EditorTools.Map
     /// - la barrera magica (prisma de colliders por fuera del muro + rejas de luz en la terraza y en la puerta) y la palanca
     ///   de salteo, que solo existen mientras el tutorial esta activo;
     /// - un farol por nivel (se enciende al pasarlo; malla emisiva, sin luz);
-    /// - nivel 1, la terraza (movilidad basica): barandas en el hueco, un murete para saltar, una viga para pasar agachado y tres notas flotantes;
+    /// - nivel 1, la terraza (movilidad basica): barandas en el hueco, un murete para saltar, una viga para pasar agachado y tres carteles fijos en los postes del techo;
     /// - nivel 2, el piso 2 (mover objetos): baranda en el hueco de la rampa, una pila de cajas y un barril sobre el descanso y dos notas;
 /// - nivel 3, el piso 1 (objetos magicos): la misma baranda, una tela pesada que tapa la bajada (se vuela con viento) y tres notas.
     /// Angulos como en TowerBuilder: 0 = este, 90 = norte, 270 = sur (puerta).
@@ -50,13 +50,13 @@ namespace SpellSimulator.EditorTools.Map
         private const float HingeGap = 0.26f;
 
         /// <summary>
-        /// Planta baja: la puerta empieza trabada y se destraba de tres formas, en el muro al este de la puerta (270): un pestillo que el viento
-        /// corre, un contrapeso que una columna (agua o aire) levanta, o una piedra que la tierra con Crush rompe.
+        /// Planta baja: la puerta empieza trabada y se destraba con el viento: un sensor invisible delante de la hoja (el «pestillo», 270).
+        /// El contrapeso (arte-mapa3) y la piedra rompible con Crush (arte-mapa4b, Tamara: «es feo») se sacaron.
         /// </summary>
-        public const float LatchAngle = 270f, StoneAngle = 234f;
+        public const float LatchAngle = 270f;
         /// <summary>Separacion (m) entre la barra del pestillo y el muro: la barra cruza la puerta por dentro (la hoja abre hacia adentro y choca con ella).</summary>
         public const float LatchGap = 0.4f;
-        public const string DoorLatchesName = "DoorLatches", DoorStoneName = "TutorialDoorStone";
+        public const string DoorLatchesName = "DoorLatches";
 
         /// <summary>Color de la plantilla fantasma de cada tutorial: viento azul, tierra marron.</summary>
         private static readonly Color WindGhost = new Color(0.25f, 0.5f, 0.95f, 0.75f), EarthGhost = new Color(0.62f, 0.4f, 0.18f, 0.85f);
@@ -84,6 +84,7 @@ namespace SpellSimulator.EditorTools.Map
             Barrier(activeOnly.transform, material);
             SkipLever(activeOnly.transform, material);
             TerraceGate(activeOnly.transform, material, out var gate, out var crouchGlow, out var jumpGlow);
+            TerraceCenterBarrier center = CenterGate(activeOnly.transform, material);
 
             GameObject[] glows = Lamps(root.transform, material);
             Terrace(root.transform, material);
@@ -91,13 +92,13 @@ namespace SpellSimulator.EditorTools.Map
             props.SetParent(root.transform, false);
             ObjectsFloor(root.transform, props, material);
             MagicFloor(root.transform, props, material);
-            DoorLocks(root.transform, props, material, out var stone, out var latches);
+            DoorLocks(root.transform, props, material, out var latches);
 
             var tutorial = root.AddComponent<TowerTutorial>();
             tutorial.Configure(activeOnly, glows, props);
-            tutorial.ConfigureTerrace(gate, crouchGlow, jumpGlow);
+            tutorial.ConfigureTerrace(gate, crouchGlow, jumpGlow, center);
             var doorGo = GameObject.Find("TowerDoor");
-            tutorial.ConfigureDoor(doorGo != null ? doorGo.GetComponent<TowerDoor>() : null, latches, stone);
+            tutorial.ConfigureDoor(doorGo != null ? doorGo.GetComponent<TowerDoor>() : null, latches, null);   // sin piedra (arte-mapa4b)
             // En la escena queda apagado: solo se enciende al elegir «Hacer el tutorial».
             activeOnly.SetActive(false);
             EditorUtility.SetDirty(tutorial);
@@ -179,7 +180,8 @@ namespace SpellSimulator.EditorTools.Map
             col.center = new Vector3(0f, 0.72f, -0.04f);
             col.size = new Vector3(0.42f, 1.46f, 0.46f);
             go.AddComponent<TutorialSkipLever>();
-            Note(parent, material, "Note_Tutorial_Skip", at + Vector3.up * 2.15f, spawn, "<b>E</b> · Saltear tutorial\nIr directo al Nexo", 1.3f, 0.5f, 0.62f);
+            // Cartel en el poste del techo de al lado (108 grados), no flotando sobre la palanca (Tamara, 2026-12-07).
+            PostCard(parent, material, "Note_Tutorial_Skip", 108f, TowerBuilder.TerraceY, spawn - parent.position, "<b>E</b> · Saltear tutorial", "Ir directo al Nexo");
         }
 
         // ---------------------------------------------------------------- reja de la terraza
@@ -216,6 +218,58 @@ namespace SpellSimulator.EditorTools.Map
 
             crouchGlow = CheckLamp(parent, material, "TerraceCheck_Crouch", TowerBuilder.Polar(5.0f, BeamAngle, y + BeamClearance + 0.2f + 0.2f));
             jumpGlow = CheckLamp(parent, material, "TerraceCheck_Jump", TowerBuilder.Polar(5.0f, JumpWallAngle, y + LowWallHeight + 0.15f));
+        }
+
+        /// <summary>
+        /// Barrera de luz en el hueco de la baranda interior (TerraceRules.CenterGateAngle): tapa el paso al disco central de cristal hasta que el
+        /// jugador se agacho y salto (Tamara, 2026-12-07). Barrotes con la base en el piso (se hunden al abrirse), un aro de luz que sube y un collider.
+        /// Va bajo TutorialActive: fuera del tutorial no existe y el paso queda libre.
+        /// </summary>
+        private static TerraceCenterBarrier CenterGate(Transform parent, Material material)
+        {
+            float y = TowerBuilder.TerraceY, a = TerraceRules.CenterGateAngle, r = TowerBuilder.RampInner - 0.05f;
+            float width = 2f * TowerBuilder.RampInner * Mathf.Sin(TerraceRules.CenterGateHalfArc * Mathf.Deg2Rad);
+            const float height = 2.1f;
+            Vector3 outward = TowerBuilder.Polar(1f, a, 0f);
+            Quaternion rot = Quaternion.LookRotation(outward);   // +X local: a lo largo del hueco
+            Vector3 at = parent.position + TowerBuilder.Polar(r, a, y);
+
+            var root = new GameObject("TerraceCenterGate");
+            root.transform.SetParent(parent, false);
+            root.transform.SetPositionAndRotation(at, rot);
+
+            var b = new LowPolyMesh();
+            const int bars = 9;
+            for (int i = 0; i < bars; i++)
+            {
+                float x = Mathf.Lerp(-width * 0.5f + 0.06f, width * 0.5f - 0.06f, i / (float)(bars - 1));
+                float h = height * (0.86f + 0.14f * Mathf.Sin(i / (float)(bars - 1) * Mathf.PI));   // arco suave arriba
+                b.Box(Matrix4x4.Translate(new Vector3(x, h * 0.5f, 0f)), new Vector3(0.04f, h, 0.04f), Magic);
+            }
+            foreach (float h in new[] { 0.35f, 1.05f, 1.75f })
+                b.Box(Matrix4x4.Translate(new Vector3(0f, h, 0f)), new Vector3(width - 0.08f, 0.03f, 0.03f), Magic);
+            var barsGo = MapBuilder.Place("Bars", root.transform, MapBuilder.SaveMesh(b.Build("Tutorial_CenterGateBars")), material, at, rot);
+            barsGo.isStatic = false;
+
+            var ringMesh = new LowPolyMesh();
+            const int seg = 16;
+            float ringR = width * 0.5f + 0.1f;
+            for (int i = 0; i < seg; i++)
+            {
+                float a0 = i * Mathf.PI * 2f / seg, a1 = (i + 1) * Mathf.PI * 2f / seg;
+                Vector3 p0 = new Vector3(Mathf.Cos(a0), 0f, Mathf.Sin(a0)) * ringR, p1 = new Vector3(Mathf.Cos(a1), 0f, Mathf.Sin(a1)) * ringR;
+                ringMesh.Box(Matrix4x4.TRS((p0 + p1) * 0.5f + Vector3.up * 0.04f, Quaternion.LookRotation(p1 - p0), Vector3.one), new Vector3(0.05f, 0.05f, (p1 - p0).magnitude), Magic);
+            }
+            var ringGo = MapBuilder.Place("Ring", root.transform, MapBuilder.SaveMesh(ringMesh.Build("Tutorial_CenterGateRing")), material, at, rot);
+            ringGo.isStatic = false;
+            ringGo.SetActive(false);
+
+            var col = root.AddComponent<BoxCollider>();
+            col.center = new Vector3(0f, RailColliderHeight * 0.5f, 0f);
+            col.size = new Vector3(width + 0.1f, RailColliderHeight, 0.3f);
+            var barrier = root.AddComponent<TerraceCenterBarrier>();
+            barrier.Configure(barsGo.transform, ringGo.transform, col);
+            return barrier;
         }
 
         /// <summary>Farolito apagado con su luz como hijo (se enciende al cumplir la accion). Devuelve la luz.</summary>
@@ -305,14 +359,28 @@ namespace SpellSimulator.EditorTools.Map
 
         // ---------------------------------------------------------------- carteles
 
+        /// <summary>Alto del centro de los carteles de la terraza sobre el piso: bajo los ojos (VR 1,75 m), no en la cara (Tamara, 2026-12-07).</summary>
+        public const float PostCardHeight = 1.35f;
+        /// <summary>Separacion entre el eje del poste del techo y la cara de atras del cartel (radio del poste 0,16 m).</summary>
+        public const float PostCardGap = 0.19f;
+
         /// <summary>
-        /// Cartel de Docs/Torre/carteles.md: 1,30 x 0,50 m, dos lineas, a 1,60 m sobre el piso del nivel y de cara a <paramref name="viewerLocal"/>
-        /// (punto local a la torre desde donde se viene). Es un cuerpo fisico sin gravedad: el viento lo mueve y vuelve solo.
+        /// Cartel de la terraza CLAVADO en un poste del techo (<see cref="TowerBuilder.PostRadius"/>, cada 36 grados desde 0), del lado de
+        /// <paramref name="viewerLocal"/> y de cara a ese punto. Fijo: no flota ni lo mueve el viento.
         /// </summary>
-        private static void Card(Transform parent, Material material, string name, float angle, float radius, float floorY, Vector3 viewerLocal, string line1, string line2 = null)
+        private static void PostCard(Transform parent, Material material, string name, float postAngle, float floorY, Vector3 viewerLocal, string line1, string line2)
         {
-            Note(parent, material, name, parent.position + TowerBuilder.Polar(radius, angle, floorY + 1.6f), parent.position + viewerLocal,
-                line2 == null ? line1 : line1 + "\n" + line2, 1.3f, 0.5f, 0.62f);
+            Vector3 at = PostCardAt(postAngle, floorY, viewerLocal);
+            Note(parent, material, name, parent.position + at, parent.position + viewerLocal, line1 + "\n" + line2, 1.3f, 0.5f, 0.62f, false, false);
+        }
+
+        /// <summary>Centro (local a la torre) del cartel clavado en el poste de ese angulo, del lado del que mira.</summary>
+        public static Vector3 PostCardAt(float postAngle, float floorY, Vector3 viewerLocal)
+        {
+            Vector3 post = TowerBuilder.Polar(TowerBuilder.PostRadius, postAngle, floorY + PostCardHeight);
+            Vector3 toViewer = viewerLocal - post;
+            toViewer.y = 0f;
+            return post + toViewer.normalized * PostCardGap;
         }
 
         /// <summary>
@@ -339,7 +407,10 @@ namespace SpellSimulator.EditorTools.Map
             var b = new LowPolyMesh();
 
             // Baranda circular COMPLETA en el borde interior de la rampa: sella el disco central (no se camina por el medio) y el hueco.
-            Rails(b, parent, "Tutorial_TerraceRailIn", TowerBuilder.RampInner, 0f, 360f, y);
+            // ... salvo el paso al centro de cristal (TerraceRules.CenterGateAngle), que tapa la barrera de CenterGate hasta agacharse y saltar.
+            // Arte-mapa4: de esta baranda quedan solo los colliders; la que se ve (torneada, con pilares en las puntas del paso) la arma TowerTerrace.
+            Rails(null, parent, "Tutorial_TerraceRailIn", TowerBuilder.RampInner, 0f, TerraceRules.CenterGateAngle - TerraceRules.CenterGateHalfArc, y);
+            Rails(null, parent, "Tutorial_TerraceRailIn", TowerBuilder.RampInner, TerraceRules.CenterGateAngle + TerraceRules.CenterGateHalfArc, 360f, y);
             // Borde exterior del hueco (lado del balcon): el pozo se cierra hasta unos grados antes de la boca de la rampa.
             Rails(b, parent, "Tutorial_TerraceRailOut", TowerBuilder.InnerRadius, HoleFrom, HoleTo - 12f, y);
             RailSegment(b, parent, "Tutorial_TerraceRailEnd", TowerBuilder.Polar(TowerBuilder.RampInner, HoleFrom, y), TowerBuilder.Polar(TowerBuilder.InnerRadius, HoleFrom, y));
@@ -371,9 +442,10 @@ namespace SpellSimulator.EditorTools.Map
 
             // Carteles 2-5 (carteles.md), cada uno ANTES de lo que explica y de cara a quien llega por el camino (el 1 va con la palanca).
             Vector3 spawn = SpawnPoint(parent) - o;
-            Card(parent, material, "Note_Tutorial_Move", 72f, 6.8f, y, spawn, "<b>WASD</b> · Caminar", "<b>Mouse</b> · Mirar");
-            Card(parent, material, "Note_Tutorial_Crouch", 42f, 6.6f, y, TowerBuilder.Polar(6.6f, 67f, y), "<b>C</b> · Agacharse", "Pasá bajo la viga");
-            Card(parent, material, "Note_Tutorial_Jump", 344f, 6.6f, y, TowerBuilder.Polar(6.6f, 9f, y), "<b>Espacio</b> · Saltar", "Pasá sobre el muro");
+            // Clavados en los postes del techo (72, 36 y 0 grados), fijos y a 1,35 m: antes flotaban a 1,60 m en medio del paso (Tamara, 2026-12-07).
+            PostCard(parent, material, "Note_Tutorial_Move", 72f, y, spawn, "<b>WASD</b> · Caminar", "<b>Mouse</b> · Mirar");
+            PostCard(parent, material, "Note_Tutorial_Crouch", 36f, y, TowerBuilder.Polar(6.6f, 60f, y), "<b>C</b> · Agacharse", "Pasá bajo la viga");
+            PostCard(parent, material, "Note_Tutorial_Jump", 0f, y, TowerBuilder.Polar(6.6f, 18f, y), "<b>Espacio</b> · Saltar", "Pasá sobre el muro");
         }
 
         // ---------------------------------------------------------------- nivel 2: mover objetos
@@ -985,7 +1057,10 @@ namespace SpellSimulator.EditorTools.Map
             }
 
             var b = new LowPolyMesh();
-            MapTutorialStations.Easel(b, root, root.InverseTransformPoint(center), Quaternion.Inverse(root.rotation) * rot, size);
+            // Tamara (2026-12-07): el caballete de la torre es el FBX SM_Caballete_Torre, acomodado detrás del papel, que queda donde
+            // estaba (1,30 m, KI-198). Sus colisiones (patas y tablero) también se llaman Col_Post. Sin el FBX, el caballete por código.
+            if (TowerEaselModel.Available) TowerEaselModel.Bake(b, root, root.InverseTransformPoint(center));
+            else MapTutorialStations.Easel(b, root, root.InverseTransformPoint(center), Quaternion.Inverse(root.rotation) * rot, size);
             MapBuilder.Place(name + "_Support", root, MapBuilder.SaveMesh(b.Build("Tutorial_" + name + "_Support")), material, root.position, root.rotation).isStatic = true;
 
             var paperGuide = canvasGo.AddComponent<TutorialPaperGuide>();
@@ -1039,7 +1114,7 @@ namespace SpellSimulator.EditorTools.Map
 
         // ---------------------------------------------------------------- nivel 4: la puerta
 
-        private static void DoorLocks(Transform parent, Transform props, Material material, out Breakable stone, out Transform latches)
+        private static void DoorLocks(Transform parent, Transform props, Material material, out Transform latches)
         {
             Vector3 o = parent.position;
             latches = new GameObject(DoorLatchesName).transform;
@@ -1055,20 +1130,9 @@ namespace SpellSimulator.EditorTools.Map
             Object.DestroyImmediate(sensorGo.GetComponent<MeshFilter>());
 
             // arte-mapa3 (Tamara): se saca el contrapeso colgado (288°). Sin cartel ni rótulo, en el Quest se leía como un «cuadrado gris»
-            // que no hace nada, aun hecho pesa (KI-187). Quedan el pestillo de viento (la solución con cartel) y la piedra (atajo con Crush);
-            // el muro de 288° queda para el espejo (WhaMirror.TowerAngle).
-
-            // Traba de piedra: un bloque contra el muro. La tierra con Crush (Wall Breaker) lo rompe.
-            var rock = new LowPolyMesh();
-            rock.Box(Matrix4x4.Translate(new Vector3(0f, 0.45f, 0f)), new Vector3(0.7f, 0.9f, 0.5f), Stone, Stone * 1.1f);
-            // KI-187: la segunda piedra asoma 6 cm arriba (antes las dos tapas quedaban a 0,90 m y parpadeaban los dos grises).
-            rock.Box(Matrix4x4.TRS(new Vector3(0f, 0.61f, 0f), Quaternion.Euler(0f, 12f, 0f), Vector3.one), new Vector3(0.6f, 0.7f, 0.42f), Stone * 0.9f);
-            var mesh = MapBuilder.SaveMesh(rock.Build("Tutorial_DoorStone"));
-            var go = MapBuilder.Place(DoorStoneName, parent, mesh, material, o + TowerBuilder.Polar(TowerBuilder.WallRadius(StoneAngle, 0.5f), StoneAngle, 0f),
-                Quaternion.Euler(0f, TowerBuilder.TangentYaw(StoneAngle), 0f));
-            go.AddComponent<MeshCollider>().sharedMesh = mesh;
-            stone = go.AddComponent<Breakable>();
-            GameObjectUtility.SetStaticEditorFlags(go, (StaticEditorFlags)~0 & ~StaticEditorFlags.BatchingStatic);
+            // que no hace nada, aun hecho pesa (KI-187); el muro de 288° queda para el espejo (WhaMirror.TowerAngle).
+            // arte-mapa4b (Tamara: «es feo»): se saca también la piedra que la tierra con Crush rompía (234°, atajo sin cartel). La puerta
+            // se abre solo con el viento (la solución con cartel y caballete) o salteando el tutorial.
 
             // Caballete de la planta baja (lienzo fijo apuntando al pestillo) y el cartel 14. Plantilla fantasma del viento tambien.
             MakeEasel(material, EaselDoorName, o + TowerBuilder.Polar(EaselDoorR, EaselDoorAngle, 0f), latches.Find("DoorLatch_Bar").position, true, "gust", WindGhost);
@@ -1166,8 +1230,9 @@ namespace SpellSimulator.EditorTools.Map
         /// <summary>
         /// Nota flotante: una tarjeta de pergamino con dos o tres palabras, centrada en <paramref name="at"/> y de cara a viewer.
         /// Es un cuerpo fisico sin gravedad (World.FloatingNote): el viento o un golpe la mueven y vuelve sola a su lugar.
+        /// Con <paramref name="floating"/> en false queda fija (sin Rigidbody), como los carteles clavados en los postes de la terraza.
         /// </summary>
-        private static void Note(Transform parent, Material material, string name, Vector3 at, Vector3 viewer, string text, float width = 0.92f, float height = 0.34f, float fontMax = 0f, bool bothSides = false)
+        private static void Note(Transform parent, Material material, string name, Vector3 at, Vector3 viewer, string text, float width = 0.92f, float height = 0.34f, float fontMax = 0f, bool bothSides = false, bool floating = true)
         {
             var b = new LowPolyMesh();
             b.Box(Matrix4x4.identity, new Vector3(width, height, 0.02f), new Color(0.97f, 0.93f, 0.8f));
@@ -1184,11 +1249,15 @@ namespace SpellSimulator.EditorTools.Map
             var go = MapBuilder.Place(name, parent, MapBuilder.SaveMesh(b.Build("Tutorial_Note")), material, at, Quaternion.LookRotation(-look.normalized));
             go.isStatic = false;
             go.AddComponent<BoxCollider>().size = new Vector3(width, height, 0.04f);
-            var rb = go.AddComponent<Rigidbody>();
-            rb.mass = 0.3f;
-            rb.useGravity = false;
-            rb.interpolation = RigidbodyInterpolation.Interpolate;
-            go.AddComponent<FloatingNote>();
+            if (floating)
+            {
+                var rb = go.AddComponent<Rigidbody>();
+                rb.mass = 0.3f;
+                rb.useGravity = false;
+                rb.interpolation = RigidbodyInterpolation.Interpolate;
+                go.AddComponent<FloatingNote>();
+            }
+            else go.isStatic = true;
 
             var labelGo = new GameObject("Label");
             labelGo.transform.SetParent(go.transform, false);

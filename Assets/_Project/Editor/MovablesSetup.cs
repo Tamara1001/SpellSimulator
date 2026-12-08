@@ -136,7 +136,11 @@ namespace SpellSimulator.EditorTools
             // KI-191: los muebles y cajas usan el FBX de Muebles/ (docs Arte/modelos_muebles.md) si está; si no, la malla de arriba.
             // Mismo pivot (base) y mismo collider que antes; el modelo de la silla mide 1,0 y su collider sigue en 1,1.
             string model = FurnitureModel(kind);
-            var mesh = model != null ? WhaProps.PiecesMesh(WhaProps.Furniture + model, $"Prop_{kind}") : MapBuilder.SaveMesh(b.Build($"Prop_{kind}"));
+            // Ambiente 7: en las cajas la diagonal, el fondo y los zunchos estan al ras de otras piezas (z-fighting, caras negras en
+            // Quest): PieceOverlap agranda 1,5 mm la pieza mas chica de cada par.
+            var mesh = model == null ? MapBuilder.SaveMesh(b.Build($"Prop_{kind}"))
+                : kind == Kind.SmallBox || kind == Kind.BigBox ? PieceOverlap.PiecesMesh(WhaProps.Furniture + model, $"Prop_{kind}")
+                : WhaProps.PiecesMesh(WhaProps.Furniture + model, $"Prop_{kind}");
             var go = MapBuilder.Place(name, parent, mesh, material, position, Quaternion.Euler(0f, yaw, 0f));
             var col = go.AddComponent<BoxCollider>();
             col.center = colCenter;

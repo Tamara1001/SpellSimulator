@@ -1,5 +1,5 @@
 // Luna del espejo de pie WHA (W4). Muestra el reflejo que dibuja PlanarMirror en _MirrorTexL/_MirrorTexR (uno por ojo en VR)
-// leyendo la textura en coordenadas de pantalla. Con _MirrorOn = 0 (lejos, de espaldas o fuera de vista) queda el celeste pintado
+// leyendo la textura con la uv de la luna: la cámara del reflejo encuadra justo la luna (tanda espejo, 2026-12-07). Con _MirrorOn = 0 (lejos, de espaldas o fuera de vista) queda el celeste pintado
 // del modelo, con un degradé suave; entre los dos hay un fundido. _MirrorOn y las texturas las pone PlanarMirror por
 // MaterialPropertyBlock. Opaco, sin half (KI-104: WebGL), compatible con stereo instancing (Quest). En Resources para entrar al build.
 Shader "SpellSimulator/MirrorSurface"
@@ -48,9 +48,8 @@ Shader "SpellSimulator/MirrorSurface"
             struct Varyings
             {
                 float4 positionCS : SV_POSITION;
-                float4 screenPos : TEXCOORD0;
-                float2 uv : TEXCOORD1;
-                float fog : TEXCOORD2;
+                float2 uv : TEXCOORD0;
+                float fog : TEXCOORD1;
                 UNITY_VERTEX_INPUT_INSTANCE_ID
                 UNITY_VERTEX_OUTPUT_STEREO
             };
@@ -62,7 +61,6 @@ Shader "SpellSimulator/MirrorSurface"
                 UNITY_TRANSFER_INSTANCE_ID(input, output);
                 UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(output);
                 output.positionCS = TransformObjectToHClip(input.positionOS.xyz);
-                output.screenPos = ComputeScreenPos(output.positionCS);
                 output.uv = input.uv;
                 output.fog = ComputeFogFactor(output.positionCS.z);
                 return output;
@@ -76,7 +74,7 @@ Shader "SpellSimulator/MirrorSurface"
                 // Pintado: celeste con un degradé de arriba (más claro) a abajo, como la luna del render de Blender.
                 float3 painted = _BaseColor.rgb * lerp(0.9, 1.08, input.uv.y);
 
-                float2 suv = input.screenPos.xy / max(input.screenPos.w, 1e-5);
+                float2 suv = input.uv;
                 float3 refl;
                 #if defined(UNITY_STEREO_INSTANCING_ENABLED) || defined(UNITY_STEREO_MULTIVIEW_ENABLED)
                     if (unity_StereoEyeIndex == 0) refl = SAMPLE_TEXTURE2D(_MirrorTexL, sampler_MirrorTexL, suv).rgb;

@@ -384,8 +384,16 @@ namespace SpellSimulator.EditorTools
                 case ChallengeGoal.RockThrown:
                     ok = rockSpeed >= TutorialChallenges.ThrowSpeed; what = $"roca nueva a {rockSpeed:0.0} m/s (min {TutorialChallenges.ThrowSpeed:0})"; break;
                 case ChallengeGoal.WallBroken:
-                    foreach (var tr in s.Targets) if (tr != null && tr.TryGetComponent(out Breakable brk) && brk.IsBroken) broke = true;
-                    ok = broke; what = broke ? $"rompio a {Vector3.Distance(brokeAt, s.CanvasAt):0.0} m del papel" : "no rompio nada"; break;
+                    bool targetBroke = false;
+                    foreach (var tr in s.Targets) if (tr != null && tr.TryGetComponent(out Breakable brk) && brk.IsBroken) targetBroke = true;
+                    // Con blanco, cuenta solo el blanco (info8: un corte en la pared del edificio de al lado no es el ejercicio).
+                    ok = s.Targets.Count > 0 ? targetBroke : broke;
+                    what = ok ? (s.Targets.Count > 0 ? "rompio el blanco" : $"rompio a {Vector3.Distance(brokeAt, s.CanvasAt):0.0} m del papel") : broke ? "rompio otra cosa, no el blanco" : "no rompio nada"; break;
+                case ChallengeGoal.TargetsBroken:
+                    int shattered = 0;
+                    foreach (var tr in s.Targets)
+                        if (tr == null || !tr.gameObject.activeInHierarchy || (tr.TryGetComponent(out ElementReactive er2) && er2.State.Broken)) shattered++;
+                    ok = shattered > 0; what = ok ? $"{shattered} blanco(s) roto(s)" : "el blanco sigue entero"; break;
                 default: ok = false; what = "?"; break;
             }
             float aimErr = Vector3.Angle(emission, aim);
@@ -459,6 +467,11 @@ namespace SpellSimulator.EditorTools
                 // El bloque rompible del Archivo lo arma el Build de los atriles; antes de eso se crea aca (en Play) para poder medir.
                 if (go == null && name == TutorialChallenges.ArchiveCrushBlock)
                     go = MapTutorialStations.EnsureCrushBlock(t, t.GetComponentInChildren<MeshRenderer>()?.sharedMaterial);
+                // Blancos de romper del Taller (info8): igual, se arman en Play si el Build todavia no los trajo.
+                if (go == null && name == TutorialChallenges.EarthCrushRock)
+                    go = MapTutorialStations.EnsureEarthCrushRock(t, t.GetComponentInChildren<MeshRenderer>()?.sharedMaterial);
+                if (go == null && name == TutorialChallenges.EarthCrushWall)
+                    go = MapTutorialStations.EnsureEarthCrushWall(t, t.GetComponentInChildren<MeshRenderer>()?.sharedMaterial);
                 if (go == null) s.Missing.Add(name); else s.Targets.Add(go.transform);
             }
             // Preparacion del plan (TUTORIALES_PLAN): cajas livianas, la caja sobre el lienzo acostado y el blanco que arranca prendido.
@@ -524,7 +537,7 @@ namespace SpellSimulator.EditorTools
             return s;
         }
 
-        /// <summary>La torre: tela del piso 2 (viento), pestillo y contrapeso de la puerta (viento), piedra de la puerta (tierra + crush).</summary>
+        /// <summary>La torre: tela del piso 2 (viento) y pestillo de la puerta (viento). El contrapeso y la piedra se sacaron (arte-mapa3 y 4b).</summary>
         private static IEnumerable<Setup> TowerSetups()
         {
             var tutorial = TowerTutorial.Instance;
@@ -536,7 +549,6 @@ namespace SpellSimulator.EditorTools
             var cloth = props.Find(MapTutorial.ClothName)?.GetComponent<TutorialCloth>();
             var latches = props.Find(MapTutorial.DoorLatchesName);
             var bar = latches?.Find("DoorLatch_Bar")?.GetComponent<TutorialCloth>();
-            var stone = GameObject.Find(MapTutorial.DoorStoneName)?.GetComponent<Breakable>();
             const float dist = 1.3f;
 
             float y1 = TowerBuilder.FloorHeight;
@@ -551,11 +563,6 @@ namespace SpellSimulator.EditorTools
             Vector3 barIn = barC - o; barIn.y = 0f; barIn.Normalize();
             if (bar != null)
                 yield return Tower("tower.latch", "puerta: pestillo", "wind-directs-air", "column", 2, 0f, barC, barIn, dist, () => bar.IsOpen, "el pestillo cede", tutorial);
-
-            Vector3 stoneC = Polar(TowerBuilder.WallRadius(MapTutorial.StoneAngle, 0.5f), MapTutorial.StoneAngle, 0.5f);
-            Vector3 stoneIn = stoneC - o; stoneIn.y = 0f; stoneIn.Normalize();
-            if (stone != null)
-                yield return Tower("tower.stone", "puerta: piedra", "earth", "crush", 1, 270f, stoneC, stoneIn, dist, () => stone.IsBroken, "la piedra se rompe", tutorial);
         }
 
         private static Setup Tower(string id, string sign, string sigil, string signId, int count, float angle, Vector3 target, Vector3 dir, float dist,

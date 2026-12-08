@@ -93,6 +93,9 @@ namespace SpellSimulator.EditorTools
                 Cue("book_flip", Clips(rpg, "bookFlip"), 0.6f, pitchSpread: 0.1f),
                 Cue("ui_select", Clips(ui, "select_"), 0.5f, spatial: 0f),
                 Cue("ui_confirm", Clips(ui, "confirmation_"), 0.5f, spatial: 0f),
+                // Menu principal (plan estetico 8): pasar por un boton y volver.
+                Cue("ui_hover", Clips(ui, "tick_"), 0.3f, spatial: 0f, pitchSpread: 0.08f),
+                Cue("ui_back", Clips(ui, "back_"), 0.45f, spatial: 0f),
                 // Fondo.
                 Cue("music", Clips(Synth, "music_pad"), 0.5f, SoundCategory.Music, spatial: 0f, pitchSpread: 0f),
                 Cue("wind", Clips(Synth, "wind_loop"), 0.35f, SoundCategory.Ambience, spatial: 0f, pitchSpread: 0f),

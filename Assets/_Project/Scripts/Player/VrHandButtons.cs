@@ -6,7 +6,8 @@ using SpellSimulator.UI;
 namespace SpellSimulator.Player
 {
     /// <summary>
-    /// [VR manos] Botones que reemplazan a los del mando, debajo de la barra de la muñeca (aparecen al mirar la palma izquierda).
+    /// [VR manos] Botones que reemplazan a los del mando, debajo de la barra de la muñeca y en su mismo plano (aparecen con ella, al
+    /// mirar la palma izquierda): así nunca se pisan.
     /// Se tocan con la yema del indice derecho o apuntando y pellizcando. «Reiniciar» pide mantener el dedo.
     /// </summary>
     public class VrHandButtons : MonoBehaviour
@@ -15,10 +16,12 @@ namespace SpellSimulator.Player
         private const int PanelWidth = 640, PanelHeight = 220;
         private const float PanelMeters = 0.24f;
         private const float Margin = 14f, CellWidth = 147f, CellHeight = 88f, Pitch = 155f, RowPitch = 100f;
-        private const float TouchDepth = 0.02f, Drop = 0.095f, TowardEyes = 0.06f, HoldSeconds = 1.5f;
+        private const float TouchDepth = 0.02f, HoldSeconds = 1.5f;
+        /// <summary>Espacio (m) entre el borde de abajo de la barra de la muñeca y el de arriba de los botones.</summary>
+        private const float BarGap = 0.02f;
         private const int ResetCell = 7;
 
-        private static readonly string[] Names = { "Deshacer", "Soltar flotando", "Goma", "Grimorio", "Ayuda", "Altura", "Limpiar dedo", "Reiniciar (mantener)" };
+        private static readonly string[] Names = { "Deshacer", "Soltar flotando", "Recargar", "Grimorio", "Ayuda", "Altura", "Limpiar dedo", "Reiniciar (mantener)" };
 
         private PlayerInteractor interactor;
         private PlayerInputReader input;
@@ -66,21 +69,15 @@ namespace SpellSimulator.Player
         private void LateUpdate()
         {
             if (hands == null) return;
-            Camera head = Camera.main;
-            Transform wrist = interactor.VrHandTransform(false);
-            if (!PlatformDetector.HandsActive || head == null || wrist == null || !hands.Get(false).Tracked) { SetShown(false); return; }
-            Vector3 to = wrist.position - head.transform.position;
-            float distance = to.magnitude;
-            if (distance < 0.05f) { SetShown(false); return; }
-            to /= distance;
-            bool busy = input.Gate != InputGate.Full || MainMenu.IsActive || BookReaderUI.IsOpen;
-            bool want = VrWristMath.Wants(shown, Vector3.Dot(wrist.right, -to), Vector3.Dot(head.transform.forward, to), distance, busy);
-            if (want && card == null && !Build()) return;
-            SetShown(want);
-            if (!shown) return;
-            Vector3 position = wrist.position - to * TowardEyes - Vector3.up * Drop;
-            card.Transform.position = Vector3.Lerp(card.Transform.position, position, 1f - Mathf.Exp(-18f * Time.unscaledDeltaTime));
-            card.Transform.rotation = Quaternion.LookRotation(card.Transform.position - head.transform.position, Vector3.up);
+            // Van con la barra de la muñeca (mismo gesto, misma histéresis) y colgados de su cuadro: antes cada panel tenía su
+            // ancla (la barra sobre la muñeca corrida por el +Z del mando, los botones 9,5 cm abajo de la muñeca, más cerca de los
+            // ojos) y en modo manos, con la mano de costado, la barra bajaba y tapaba los botones.
+            VrCard bar = VrWristHotbar.ShownPanel;
+            if (!PlatformDetector.HandsActive || bar == null || !hands.Get(false).Tracked) { SetShown(false); return; }
+            if (card == null && !Build()) return;
+            SetShown(true);
+            Transform frame = bar.Transform;
+            card.Transform.SetPositionAndRotation(frame.position - frame.up * (bar.Height * 0.5f + BarGap + card.Height * 0.5f), frame.rotation);
             HandlePointer();
         }
 
@@ -91,11 +88,6 @@ namespace SpellSimulator.Player
             SetHover(-1);
             touched = -1;
             if (card == null) return;
-            if (on)
-            {
-                Transform wrist = interactor.VrHandTransform(false);
-                card.Transform.position = wrist.position - Vector3.up * Drop;
-            }
             card.Visible = on;
         }
 
@@ -173,7 +165,8 @@ namespace SpellSimulator.Player
                     if (interactor.ReleaseFloating(false) || interactor.ReleaseFloating(true)) ActionFeedback.Done(PlayerAction.Throw, Names[cell]);
                     else ActionFeedback.Denied(PlayerAction.Throw, "No tenés nada en la mano");
                     break;
-                case 2: input.RequestHandCommand(VrHandCommand.Width); break;
+                // Recargar = la A de los mandos: cartucho de la tinta activa a la herramienta de la mano principal (avisa quien recarga).
+                case 2: input.RequestHandCommand(VrHandCommand.Reload); break;
                 case 3: input.RequestHandCommand(VrHandCommand.Grimoire); ActionFeedback.Done(PlayerAction.Grimoire); break;
                 case 4: input.RequestHandCommand(VrHandCommand.Help); ActionFeedback.Done(PlayerAction.Controls, Names[cell]); break;
                 case 5: input.RequestHandCommand(VrHandCommand.Recalibrate); ActionFeedback.Done(PlayerAction.Recalibrate, "Altura recalibrada"); break;

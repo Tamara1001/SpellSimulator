@@ -20,6 +20,37 @@ namespace SpellSimulator.Output
         public const float WhirlpoolRimRings = 2f;
         /// <summary>R-35: giro minimo del remolino, aunque los pulls no tengan inclinacion.</summary>
         // cast/field/squeeze.ts SQUEEZE: parte del ancho que un apriete completo quita sobre su linea (thin) y suma a traves (wide).
+        /// <summary>
+        /// R-27 invertido (crumble con reform, cast/score/tracks/verbs.ts: height 1.05 y size 0.34 en radios de anillo): altura y
+        /// radio del terron que se sostiene, de donde vuelven los granos, que parte del camino recorren y cuanto emiten.
+        /// </summary>
+        public const float ReformLumpHeight = 1.05f;
+        public const float ReformLumpRadius = 0.34f;
+        public const float ReformGatherRadius = 1.2f;
+        public const float ReformArrival = 0.85f;
+        public const float ReformGrainRate = 0.5f;
+        public const float ReformLumpRate = 24f;
+        public const float ReformLumpLifetime = 1.2f;
+
+        /// <summary>
+        /// R-36 nubarron (cast/score/tracks/verbs.ts VERB_TUNING.thunderhead): un cuarto mas ancho que la nube sola, llueve 1,8
+        /// veces y se alimenta con 0,6 de lo suyo (la columna la llena desde abajo). La copa esta a 1,1 del largo de la columna
+        /// (COLUMN_CROWN, cast/score/tracks/jet.ts).
+        /// </summary>
+        public const float ThunderheadSpread = 1.25f;
+        public const float ThunderheadRain = 1.8f;
+        public const float ThunderheadFeed = 0.6f;
+        public const float ColumnCrownReach = 1.1f;
+        /// <summary>Gotas por segundo de la lluvia de una nube sola por unidad de tinta (propio: la nube sola todavia no llueve aca).</summary>
+        public const float CloudRainRate = 70f;
+
+        /// <summary>Largo del chorro que dibuja SpellManifestation (escala del sello y alcance del hechizo).</summary>
+        public static float ColumnLength(float scale, float range) => scale * (4f + 10f * range);
+
+        /// <summary>Donde se para el nubarron: en la copa de la columna, sobre su eje.</summary>
+        public static Vector3 ColumnCrown(Vector3 origin, Vector3 axis, float scale, float range) =>
+            origin + axis.normalized * (ColumnLength(scale, range) * ColumnCrownReach);
+
         public const float SqueezeThin = 0.68f;
         public const float SqueezeWide = 1.25f;
         /// <summary>Bajo esto el chorro se deja redondo (no vale la pena girar la forma).</summary>

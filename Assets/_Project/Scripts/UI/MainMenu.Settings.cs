@@ -232,6 +232,8 @@ namespace SpellSimulator.UI
             ValueRow(left, "Lo roto se rehace solo", () => World.Regrowth.On ? "Sí (2 min)" : "No", _ => World.Regrowth.Toggle(), false);
             ValueRow(left, "Mano principal", () => PlayerSettings.MainHandRight ? "Derecha" : "Izquierda",
                 _ => PlayerSettings.MainHandRight = !PlayerSettings.MainHandRight, false);
+            ValueRow(left, "Ayudas de controles", () => ControlHintProgress.AnyLearned ? "Volver a mostrar" : "Se muestran",
+                _ => ControlHintProgress.ResetAll(), false);
 
             // Control y video.
             Heading(right, "Control");
@@ -339,6 +341,7 @@ namespace SpellSimulator.UI
         {
             if (state != State.Settings) return;
             state = State.Menu;
+            BackSound();
             DisarmConfirms();
             HideSheet(settingsPanel);
             settingsButton?.Focus();
@@ -357,6 +360,7 @@ namespace SpellSimulator.UI
         {
             if (state != State.Help) return;
             state = State.Menu;
+            BackSound();
             HideSheet(helpPanel);
             info?.Focus();
         }

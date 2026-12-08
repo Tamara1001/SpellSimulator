@@ -12,7 +12,7 @@ namespace SpellSimulator.Player
     public class VrControlsPanel : MonoBehaviour
     {
         private const float Distance = 1.1f, PanelWidth = 0.95f, AutoCloseSeconds = 15f, AutoOpenDelay = 3f;
-        private const int PixelWidth = 1100, PixelHeight = 620;
+        private const int PixelWidth = 1100, PixelHeight = 620, HandsPixelHeight = 840;
 
         private const string Title = "<b>CONTROLES VR</b>";
         private const string Left =
@@ -23,19 +23,20 @@ namespace SpellSimulator.Player
             "<b>Gatillo</b>: usar (si lleva la pluma)\n" +
             "<b>Agarre</b>: agarrar\n" +
             "<b>X</b>: deshacer el último trazo\n" +
-            "<b>Y</b> o <b>Menú</b>: grimorio | mantener Y = reiniciar\n" +
+            "<b>Y</b>: grimorio | mantener = reiniciar\n" +
+            "<b>Menú</b> (≡): pausa (menú del juego)\n" +
             "<b>Girar la muñeca hacia vos</b>: barra de objetos y tintas\n" +
             "     (tocá una celda con el otro control, o apuntá + Gatillo)";
         private const string Right =
             "<b><color=#2C5C8A>MANO DERECHA</color></b>\n" +
             "<b>Stick izq. o der.</b> (un golpe): girar / pasar página\n" +
             "<b>Stick abajo</b>: agacharse / levantarse\n" +
-            "<b>Stick arriba</b>: levantarse / tamaño de la goma\n" +
-            "<b>Clic del stick</b>: menú del juego\n" +
+            "<b>Stick arriba</b>: saltar (agachado: levantarse)\n" +
+            "<b>Clic del stick</b>: vista de frente del lienzo\n" +
             "<b>Gatillo</b>: dibujar / usar la herramienta\n" +
             "<b>Agarre</b>: agarrar. Toque corto = queda pegado\n" +
             "     (otro Agarre lo suelta). Soltar moviendo = lanzar\n" +
-            "<b>A</b>: saltar\n" +
+            "<b>A</b>: recargar la tinta | mantener = cambiar de tinta\n" +
             "<b>B</b>: toque = otro objeto | mantener = arrojar";
         private const string Footer =
             "<color=#6E5238><b>Agarre</b> = botón del dedo medio · <b>Gatillo</b> = dedo índice. Mirá tu mano: te muestra qué podés hacer.\n" +
@@ -58,14 +59,20 @@ namespace SpellSimulator.Player
             "     Abrir la mano = soltar; abrirla moviéndola = lanzar. Palma arriba y abrirla subiendo suave = flota\n" +
             "<b>Pintar</b>: estirá el índice y apoyalo en el lienzo (tinta común siempre)\n" +
             "<b>Usar</b> la herramienta y apretar botones: pellizco índice-pulgar con la mano derecha\n" +
-            "<b>Caminar</b>: mano izquierda, pellizco en el aire y arrastrá hacia donde querés ir\n" +
+            "<b>Caminar</b>: mano izquierda, pellizco en el aire y arrastrá hacia donde querés ir (más lejos: correr)\n" +
             "<b>Teletransporte</b>: señalá con el índice izquierdo (sale un arco al piso) y tocá\n" +
             "     el costado del dedo mayor con el pulgar\n" +
             "<b>Girar</b>: mano derecha, pellizco con el dedo mayor y golpe al costado (arriba salta, abajo agacha)\n" +
             "<b>Cambiar de herramienta</b>: mirá la palma izquierda (como un reloj) y tocá una celda con el\n" +
             "     índice derecho; tocar la que tenés en la mano la guarda (mano libre para pintar). O cerrá la mano en el cinturón\n" +
             "<b>Palma izquierda hacia la cara</b> + pellizco = menú\n" +
-            "<b>Tintas de clase</b>: mojá el índice en un tintero o frasco, o tocá una tinta en la muñeca";
+            "<b>Tintas de clase</b>: mojá el índice en un tintero o frasco, o tocá una tinta en la muñeca\n" +
+            "<b>Atajos</b> (tocá el dorso con el índice de la otra mano):\n" +
+            "     dorso de la muñeca izquierda = deshacer · dorso de la mano derecha = otra herramienta (mantener: arrojar)\n" +
+            "     dorso de la muñeca derecha = recargar (mantener: cambiar tinta)\n" +
+            "<b>Grimorio</b>: juntá las palmas y separalas, como abriendo un libro · <b>Marco</b> con pulgares e índices = vista de frente\n" +
+            "<b>Lo que flota</b>: empujalo con la palma abierta para lanzarlo, o tirá hacia vos para traerlo\n" +
+            "<b>Sacudir la mano</b> abierta sobre la hoja = borra el trazo más cercano; lejos de la hoja = limpia la tinta del dedo";
 
         public void Init(PlayerInputReader reader)
         {
@@ -129,7 +136,8 @@ namespace SpellSimulator.Player
         /// <summary>Misma tarjeta de pergamino que el resto de la interfaz (<see cref="VrCard"/>).</summary>
         private void Build()
         {
-            card = VrCard.Create(FindFirstObjectByType<UIDocument>(), "VrControlsPanel", PixelWidth, PixelHeight, PanelWidth);
+            card = VrCard.Create(FindFirstObjectByType<UIDocument>(), "VrControlsPanel", PixelWidth,
+                PlatformDetector.HandsActive ? HandsPixelHeight : PixelHeight, PanelWidth); // manos: + atajos de dos manos (manos4)
             if (card == null) return;
             builtForHands = PlatformDetector.HandsActive;
             if (builtForHands)

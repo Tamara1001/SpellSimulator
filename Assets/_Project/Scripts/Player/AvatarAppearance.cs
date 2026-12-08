@@ -51,6 +51,8 @@ namespace SpellSimulator.Player
         private GameObject hairObject;
         private Renderer[] hairRenderers = Array.Empty<Renderer>();
         private int shownHair = -1;
+        // Aspecto de otro jugador (llega por red); null = el perfil local (PlayerPrefs).
+        private int[] remoteLook;
 
         internal AvatarAppearance(Transform model, Transform hairMount)
         {
@@ -114,12 +116,30 @@ namespace SpellSimulator.Player
 
         internal static Color Swatch(AvatarOption option, int index) => Palette(option)[index];
 
+        /// <summary>Las 6 opciones del perfil local, en el orden de <see cref="AvatarOption"/> (para mandarlas por red).</summary>
+        internal static int[] LocalLook()
+        {
+            var look = new int[6];
+            for (int i = 0; i < look.Length; i++) look[i] = Current((AvatarOption)i);
+            return look;
+        }
+
+        /// <summary>Usa el aspecto de otro jugador en vez del perfil local y lo aplica. Los índices fuera de rango se recortan.</summary>
+        internal void ApplyLook(int[] look)
+        {
+            remoteLook = look != null && look.Length >= 6 ? (int[])look.Clone() : null;
+            Apply();
+        }
+
+        private int Value(AvatarOption option) =>
+            remoteLook == null ? Current(option) : Mathf.Clamp(remoteLook[(int)option], 0, Mathf.Max(0, Count(option) - 1));
+
         internal void Apply()
         {
-            int face = Current(AvatarOption.Face);
-            int tunic = Current(AvatarOption.Tunic);
-            int cape = Current(AvatarOption.Cape);
-            int skin = Current(AvatarOption.Skin);
+            int face = Value(AvatarOption.Face);
+            int tunic = Value(AvatarOption.Tunic);
+            int cape = Value(AvatarOption.Cape);
+            int skin = Value(AvatarOption.Skin);
             Texture2D texture = Catalog?.Face(face);
             foreach (var slot in slots)
             {
@@ -151,7 +171,7 @@ namespace SpellSimulator.Player
         private void ApplyHair()
         {
             if (hairMount == null) return;
-            int selected = Current(AvatarOption.Hair);
+            int selected = Value(AvatarOption.Hair);
             if (shownHair != selected)
             {
                 shownHair = selected;
@@ -182,7 +202,7 @@ namespace SpellSimulator.Player
                 }
             }
 
-            int color = Current(AvatarOption.HairColor);
+            int color = Value(AvatarOption.HairColor);
             foreach (Renderer renderer in hairRenderers)
             {
                 renderer.GetPropertyBlock(block);

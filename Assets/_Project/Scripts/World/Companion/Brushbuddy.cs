@@ -1,3 +1,6 @@
+using SpellSimulator.Canvas;
+using SpellSimulator.Casting;
+using SpellSimulator.Compiler;
 using SpellSimulator.Core;
 using SpellSimulator.Output;
 using SpellSimulator.Reactions;
@@ -9,6 +12,8 @@ namespace SpellSimulator.World.Companion
     /// Brushbuddy: mascota que sigue al jugador local, huye del fuego, sale volando con el viento y se sacude si
     /// lo mojan. Las decisiones están en <see cref="BrushbuddyBrain"/>; acá se juntan los sentidos (8 veces por
     /// segundo, sin allocations) y se mueve el cuerpo físico. La animación de huesos la hace <see cref="BrushbuddyRig"/>.
+    /// Reacciones (2026-12-08): un hechizo que aparece cerca lo asusta y recula; un sello bien lanzado (SpellCaster.SpellCompiled)
+    /// lo hace festejar; si el jugador se queda quieto, se acerca curioso (curvas en <see cref="BrushbuddyMotion"/>).
     /// Es local: en multijugador cada cliente tiene el suyo.
     /// </summary>
     [RequireComponent(typeof(Rigidbody))]
@@ -30,6 +35,8 @@ namespace SpellSimulator.World.Companion
         public bool PlayerLooking { get; private set; }
         /// <summary>Lo último que percibió (para el harness y la depuración).</summary>
         public BuddySenses Senses => senses;
+        /// <summary>Segundos que lleva quieto el jugador local (para la curiosidad).</summary>
+        public float PlayerStillTime { get; private set; }
 
         private Rigidbody body;
         private BuddySenses senses;
@@ -41,6 +48,15 @@ namespace SpellSimulator.World.Companion
         private readonly byte[] grassGen = new byte[16];
         private int fireCount;
         private bool wetLatch;
+        private BrushbuddyRig rig;
+        private SpellCaster caster;
+        private float casterRetry;
+        private int nearSpells;
+        private Vector3 lastPlayerPos;
+        private bool hasLastPlayer;
+        private const float CasterRetry = 2f;
+
+        private BrushbuddyRig Rig => rig != null ? rig : (rig = GetComponent<BrushbuddyRig>());
 
         private void Awake()
         {
@@ -55,8 +71,35 @@ namespace SpellSimulator.World.Companion
             senses.Grounded = true;
         }
 
-        private void OnEnable() => MagicWorld.WorldReset += OnWorldReset;
-        private void OnDisable() => MagicWorld.WorldReset -= OnWorldReset;
+        private void OnEnable()
+        {
+            MagicWorld.WorldReset += OnWorldReset;
+            casterRetry = 0f;
+        }
+
+        private void OnDisable()
+        {
+            MagicWorld.WorldReset -= OnWorldReset;
+            if (caster != null) caster.SpellCompiled -= OnSpellCompiled;
+            caster = null;
+        }
+
+        /// <summary>Un sello bien lanzado cerca del jugador: festeja (si está tranquilo).</summary>
+        private void OnSpellCompiled(SpellIR spell, DrawingCanvas canvas)
+        {
+            if (BrushbuddyMotion.ShouldCheer(spell.valid, spell.active, senses.DistanceToPlayer, State) && Rig != null) Rig.Celebrate();
+        }
+
+        /// <summary>Se asusta con un hechizo en <paramref name="from"/>: respingo (rig) y reculón, si está en el piso.</summary>
+        public void StartleAt(Vector3 from)
+        {
+            if (Rig != null) Rig.Startle();
+            if (State == BuddyState.Airborne || !senses.Grounded) return;
+            Vector3 away = body.position - from; away.y = 0f;
+            float d = away.magnitude;
+            away = d > 1e-3f ? away / d : -transform.forward;
+            body.AddForce(away * BrushbuddyMotion.StartleKickSpeed(d), ForceMode.VelocityChange);
+        }
 
         private void OnWorldReset() => TeleportBehindPlayer();
 
@@ -67,6 +110,13 @@ namespace SpellSimulator.World.Companion
             senseTimer -= dt;
             if (senseTimer > 0f) return;
             senseTimer = SenseInterval;
+            if (caster == null && (casterRetry -= SenseInterval) <= 0f)
+            {
+                // Una vez (o cada 2 s hasta que aparezca): el lanzador del jugador local.
+                casterRetry = CasterRetry;
+                caster = FindFirstObjectByType<SpellCaster>();
+                if (caster != null) caster.SpellCompiled += OnSpellCompiled;
+            }
             Sense();
 
             BuddyState next = BrushbuddyBrain.Next(State, TimeInState, senses);
@@ -119,12 +169,19 @@ namespace SpellSimulator.World.Companion
             {
                 Vector3 d = player.Root.position - pos; d.y = 0f;
                 senses.DistanceToPlayer = d.magnitude;
+                Vector3 moved = player.Root.position - lastPlayerPos; moved.y = 0f;
+                float playerSpeed = hasLastPlayer ? moved.magnitude / SenseInterval : 0f;
+                PlayerStillTime = BrushbuddyMotion.PlayerStill(PlayerStillTime, playerSpeed, SenseInterval);
+                lastPlayerPos = player.Root.position;
+                hasLastPlayer = true;
                 LookTarget = player.Head != null ? player.Head.position : player.Root.position;
             }
             else
             {
                 senses.DistanceToPlayer = float.PositiveInfinity;
                 LookTarget = Vector3.zero;
+                PlayerStillTime = 0f;
+                hasLastPlayer = false;
             }
 
             // --- fuego: pasto ardiendo, objetos que arden y hechizos de fuego activos
@@ -146,6 +203,9 @@ namespace SpellSimulator.World.Companion
                 if (FlatSq(c - pos) < range * range) AddFire(c, pos, ref nearest);
             }
             bool wet = false;
+            int near = 0;
+            Vector3 nearestSpell = pos;
+            float nearestSpellSq = float.PositiveInfinity;
             var fields = MagicField.Active;
             for (int i = 0; i < fields.Count; i++)
             {
@@ -153,11 +213,20 @@ namespace SpellSimulator.World.Companion
                 if (f == null) continue;
                 Vector3 o = f.Frame.Origin;
                 float reach = f.ReachRadius;
+                float flatSq = FlatSq(o - pos);
+                if (flatSq < BrushbuddyMotion.StartleRange * BrushbuddyMotion.StartleRange)
+                {
+                    near++;
+                    if (flatSq < nearestSpellSq) { nearestSpellSq = flatSq; nearestSpell = o; }
+                }
                 if (f.Element == Compiler.ElementType.Fire && FlatSq(o - pos) < (range + reach) * (range + reach))
                     AddFire(o, pos, ref nearest);
                 else if (f.Element == Compiler.ElementType.Water && (o - pos).sqrMagnitude < (reach + 0.5f) * (reach + 0.5f))
                     wet = true;
             }
+            // Susto: apareció un hechizo cerca (de cualquiera) desde el tick anterior.
+            if (BrushbuddyMotion.ShouldStartle(near, nearSpells, State)) StartleAt(nearestSpell);
+            nearSpells = near;
             senses.FireNear = fireCount > 0;
             senses.FireDistance = nearest;
             // Se moja una vez por hechizo: hasta que el agua se va no vuelve a contar.
@@ -193,6 +262,7 @@ namespace SpellSimulator.World.Companion
             GroundSpeed = flat.magnitude;
 
             float speed = BrushbuddyBrain.SpeedFor(State, senses.DistanceToPlayer);
+            if (State == BuddyState.Idle) speed = BrushbuddyMotion.CuriousWalk(PlayerStillTime, senses.DistanceToPlayer);   // se acerca curioso
             Vector3 wanted = Vector3.zero;
             if (speed > 0f)
             {
@@ -208,7 +278,7 @@ namespace SpellSimulator.World.Companion
                     }
                 }
                 wanted = moveDir * speed;
-                stuckTime = GroundSpeed < 0.15f ? stuckTime + dt : 0f;
+                stuckTime = State != BuddyState.Idle && GroundSpeed < 0.15f ? stuckTime + dt : 0f;   // la marcha curiosa no lo hace reaparecer
             }
             if (!grounded) wanted = flat;   // en un saltito no se impulsa en el aire
 

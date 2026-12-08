@@ -27,6 +27,8 @@ namespace SpellSimulator.Net
         // Manitos de VR (muñeca + cierre de dedos), a 20 Hz. Valid = 0 en PC: los demás ven las esferas de siempre.
         private readonly NetworkVariable<NetHandPose> leftHandPose = new NetworkVariable<NetHandPose>(default, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Owner);
         private readonly NetworkVariable<NetHandPose> rightHandPose = new NetworkVariable<NetHandPose>(default, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Owner);
+        // Aspecto del vestidor (NetAvatarLook: un byte por opción). 0 = todavía no llegó: se ve la cápsula.
+        private readonly NetworkVariable<ulong> avatarLook = new NetworkVariable<ulong>(0UL, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Owner);
         private readonly NetworkVariable<FixedString32Bytes> playerName = new NetworkVariable<FixedString32Bytes>(default, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Owner);
 
         private RemotePlayerContext remoteContext;
@@ -37,6 +39,12 @@ namespace SpellSimulator.Net
         private Renderer handSecondaryRenderer;
         private float nextHandSend;
         private readonly float[] handCurls = new float[NetHandMath.Digits];
+        // Cuerpo del vestidor de un jugador remoto (copia del modelo local con su aspecto); null = cápsula.
+        private AvatarAppearance remoteAppearance;
+        private Transform remoteModel, remoteHead;
+        private Quaternion remoteHeadRest = Quaternion.identity;
+        private bool remoteModelFailed;
+        private readonly int[] lookBuffer = new int[NetAvatarLook.Options];
         private static MaterialPropertyBlock block;
         private static readonly int BaseColor = Shader.PropertyToID("_BaseColor");
 
@@ -55,6 +63,8 @@ namespace SpellSimulator.Net
             {
                 PlayerRegistry.LocalOwnerId = (int)OwnerClientId;
                 playerName.Value = new FixedString32Bytes(NetSession.PlayerName);
+                SendLook();
+                AvatarAppearance.Changed += SendLook;
                 SetVisible(false);
             }
             else
@@ -67,6 +77,8 @@ namespace SpellSimulator.Net
                 if (handSecondary != null) handSecondaryRenderer = handSecondary.GetComponent<Renderer>();
                 playerName.OnValueChanged += OnNameChanged;
                 ShowName(playerName.Value.ToString());
+                avatarLook.OnValueChanged += OnLookChanged;
+                ShowLook(avatarLook.Value);
             }
         }
 
@@ -74,12 +86,50 @@ namespace SpellSimulator.Net
         {
             if (remoteContext != null) { PlayerRegistry.Unregister(remoteContext); remoteContext = null; }
             playerName.OnValueChanged -= OnNameChanged;
+            avatarLook.OnValueChanged -= OnLookChanged;
+            AvatarAppearance.Changed -= SendLook;
+            if (remoteModel != null) { Destroy(remoteModel.gameObject); remoteModel = null; remoteHead = null; remoteAppearance = null; }
             if (IsOwner) PlayerRegistry.LocalOwnerId = 0;
         }
 
         private void OnNameChanged(FixedString32Bytes previous, FixedString32Bytes now) => ShowName(now.ToString());
 
         private void ShowName(string text) { if (nameLabel != null) nameLabel.text = text; }
+
+        /// <summary>Dueño: manda su aspecto del vestidor (al entrar y cada vez que lo cambia en el grimorio).</summary>
+        private void SendLook()
+        {
+            if (!IsSpawned || !IsOwner) return;
+            avatarLook.Value = NetAvatarLook.Pack(AvatarAppearance.LocalLook());
+        }
+
+        private void OnLookChanged(ulong previous, ulong now) => ShowLook(now);
+
+        /// <summary>Remoto: arma (una vez) el cuerpo del vestidor, esconde la cápsula y le pone el aspecto que llegó.</summary>
+        private void ShowLook(ulong packed)
+        {
+            if (!NetAvatarLook.Unpack(packed, lookBuffer)) return;
+            if (remoteAppearance == null && !remoteModelFailed)
+            {
+                PlayerAvatar source = FindFirstObjectByType<PlayerAvatar>(FindObjectsInactive.Include);
+                remoteAppearance = source != null ? source.CreateRemote(transform, out remoteModel, out remoteHead, out remoteHeadRest) : null;
+                if (remoteAppearance == null) { remoteModelFailed = true; Debug.LogWarning("[Net] No se pudo armar el cuerpo del vestidor del jugador remoto: queda la cápsula.", this); return; }
+                HideCapsule();
+            }
+            if (remoteAppearance != null) remoteAppearance.ApplyLook(lookBuffer);
+        }
+
+        /// <summary>Con el cuerpo del vestidor no se ven la cápsula, la cabeza ni la nariz (las manos las maneja FollowNetwork).</summary>
+        private void HideCapsule()
+        {
+            if (bodyRenderers == null) return;
+            for (int i = 0; i < bodyRenderers.Length; i++)
+            {
+                Renderer r = bodyRenderers[i];
+                if (r == null || r == handMainRenderer || r == handSecondaryRenderer) continue;
+                r.enabled = false;
+            }
+        }
 
         private void SetVisible(bool on)
         {
@@ -156,6 +206,8 @@ namespace SpellSimulator.Net
             if (head != null) { head.localPosition = Vector3.Lerp(head.localPosition, headPos.Value, k); head.localRotation = Quaternion.Slerp(head.localRotation, headRot.Value, k); }
             if (handMain != null) handMain.localPosition = Vector3.Lerp(handMain.localPosition, mainHandPos.Value, k);
             if (handSecondary != null) handSecondary.localPosition = Vector3.Lerp(handSecondary.localPosition, secondaryHandPos.Value, k);
+            // El cuerpo del vestidor gira la cabeza como la del jugador (mismo giro suavizado que la esfera).
+            if (remoteHead != null && head != null) remoteHead.rotation = transform.rotation * head.localRotation * remoteHeadRest;
             if (remoteHands != null)
             {
                 ApplyHand(false, leftHandPose.Value);

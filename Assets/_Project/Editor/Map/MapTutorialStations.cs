@@ -3,6 +3,7 @@ using UnityEditor;
 using UnityEngine;
 using SpellSimulator.Canvas;
 using SpellSimulator.Lab;
+using SpellSimulator.Reactions;
 using SpellSimulator.World;
 using SpellSimulator.World.Map;
 
@@ -55,6 +56,28 @@ namespace SpellSimulator.EditorTools.Map
             }
             Debug.Log($"[Tutoriales] {built} atriles de practica armados.");
             ToyBellSign(material);
+        }
+
+        /// <summary>
+        /// Arma un atril de practica que NO esta en el catalogo (<see cref="TutorialChallenges"/>; HarnessTutorials no lo mide): lo usan otras
+        /// sesiones para ejercicios propios con el mismo sistema de «trazá este hechizo» (lienzo, guia por sigilo, hojita, farolito, boton de
+        /// pagina). <paramref name="doneExternally"/>: el farolito lo prende el ejercicio con <see cref="TutorialPaperGuide.MarkDone"/>, no el
+        /// sello. Devuelve la guia del lienzo, o null si falta el sitio o la plantilla.
+        /// </summary>
+        public static TutorialPaperGuide BuildCustom(Material material, string station, List<TutorialChallenge> pages, bool doneExternally)
+        {
+            var template = GameObject.Find("PaperCanvas");
+            if (template == null || pages == null || pages.Count == 0) return null;
+            Physics.SyncTransforms();
+            if (!BuildStation(template, material, station, pages)) return null;
+            var canvasGo = GameObject.Find(TutorialChallenges.CanvasName(station));
+            var guide = canvasGo != null ? canvasGo.GetComponent<TutorialPaperGuide>() : null;
+            if (guide == null) return null;
+            var gso = new SerializedObject(guide);
+            gso.FindProperty("doneExternally").boolValue = doneExternally;
+            gso.ApplyModifiedProperties();
+            EditorUtility.SetDirty(guide);
+            return guide;
         }
 
         private static bool BuildStation(GameObject template, Material material, string station, List<TutorialChallenge> pages)
@@ -136,25 +159,24 @@ namespace SpellSimulator.EditorTools.Map
             gso.FindProperty("doneGlow").objectReferenceValue = glow;
             gso.FindProperty("showAim").boolValue = !flat;
             gso.FindProperty("aimLength").floatValue = 2.2f;
-            gso.FindProperty("ghostColor").colorValue = GhostColor(c0.Sigil);
+            gso.FindProperty("sigil").stringValue = c0.Sigil ?? "";
             gso.ApplyModifiedProperties();
 
-            // Zonas: plaquita con el sello de la pagina actual (la plantilla del lienzo aparece recien tras 2 fallos).
+            // Zonas: hojita con el sello de la pagina actual, clavada al parante izquierdo del caballete (o a una estaca baja si el papel va
+            // acostado), en la misma tinta guia que el lienzo (Docs/TRAZA_UNIFICADA_PLAN.md, opcion a). La plantilla del lienzo aparece tras 2 fallos.
             if (!c0.Guided)
             {
-                const float plaque = 0.32f;
-                Vector3 plaqueLocal = flat ? new Vector3(local.x, 0.75f, local.z + CanvasSize * 0.5f + 0.2f) : new Vector3(local.x, local.y + CanvasSize * 0.5f + plaque * 0.5f + 0.08f, local.z + 0.05f);
-                var pm = new LowPolyMesh();
-                pm.Box(Matrix4x4.Translate(new Vector3(0f, 0f, 0.012f)), new Vector3(plaque + 0.04f, plaque + 0.04f, 0.02f), new Color(0.93f, 0.89f, 0.78f), Wood);
-                if (flat) pm.Box(Matrix4x4.Translate(new Vector3(0f, -plaqueLocal.y * 0.5f, 0.03f)), new Vector3(0.05f, plaqueLocal.y, 0.05f), Wood);
-                bool hint = toy && !string.IsNullOrEmpty(c0.Hint);
-                Vector3 hintAt = new Vector3(0f, plaque * 0.5f + 0.02f + HintBoard.y * 0.5f, 0f);
-                if (hint) pm.Box(Matrix4x4.Translate(hintAt + new Vector3(0f, 0f, 0.012f)), HintBoard, new Color(0.72f, 0.57f, 0.38f), Wood);
-                Quaternion plaqueRot = flat ? root.rotation : rot;
-                var plaqueGo = MapBuilder.Place("SealPlaque", root, MapBuilder.SaveMesh(pm.Build("Tut_" + rootName + "_Plaque")), material, root.TransformPoint(plaqueLocal), plaqueRot);
-                plaqueGo.isStatic = false;
-                plaqueGo.AddComponent<SealPlaque>().Configure(guide, plaque - 0.04f);
-                if (hint) HintLabel(plaqueGo.transform, hintAt, c0.Hint);
+                var sheetGo = TutorialSheet(root, material, rootName, guide, local, Quaternion.Inverse(root.rotation) * rot, flat);
+                // Juguetes: la tablita de pista va apoyada arriba de la hojita (colgada de ella, no flotando).
+                if (toy && !string.IsNullOrEmpty(c0.Hint))
+                {
+                    Vector3 hintAt = new Vector3(0f, SheetSize * 0.5f + HintBoard.y * 0.5f, 0f);
+                    var hm = new LowPolyMesh();
+                    hm.Box(Matrix4x4.Translate(hintAt + new Vector3(0f, 0f, 0.012f)), HintBoard, new Color(0.72f, 0.57f, 0.38f), Wood);
+                    var board = MapBuilder.Place("HintBoard", sheetGo.transform, MapBuilder.SaveMesh(hm.Build("Tut_" + rootName + "_Hint")), material, sheetGo.transform.position, sheetGo.transform.rotation);
+                    board.isStatic = false;
+                    HintLabel(sheetGo.transform, hintAt, c0.Hint);
+                }
             }
 
             // Boton de pagina (solo si hay varios ejercicios en este lienzo).
@@ -200,6 +222,8 @@ namespace SpellSimulator.EditorTools.Map
                 for (int i = 0; i < p.Targets.Length; i++)
                 {
                     if (p.Targets[i] == TutorialChallenges.ArchiveCrushBlock) EnsureCrushBlock(site, material);
+                    if (p.Targets[i] == TutorialChallenges.EarthCrushRock) EnsureEarthCrushRock(site, material);
+                    if (p.Targets[i] == TutorialChallenges.EarthCrushWall) EnsureEarthCrushWall(site, material);
                     var target = GameObject.Find(p.Targets[i]);
                     if (target == null) { Debug.LogWarning($"[Tutoriales] {p.Id}: falta el blanco {p.Targets[i]}."); continue; }
                     var rb = target.GetComponent<Rigidbody>();
@@ -330,6 +354,56 @@ namespace SpellSimulator.EditorTools.Map
             return b;
         }
 
+        /// <summary>Lado (m) de la hojita del sello de las zonas, y de su dibujo.</summary>
+        public const float SheetSize = 0.3f, SheetDrawing = 0.26f;
+        /// <summary>Giro (grados) de la hojita sobre su clavo: apenas torcida, como un papel clavado a mano.</summary>
+        public const float SheetTilt = -4f;
+        private static readonly Color SheetPaper = new Color(0.96f, 0.93f, 0.82f), Nail = new Color(0.3f, 0.27f, 0.25f);
+
+        /// <summary>
+        /// Hojita del sello de un atril de las zonas (en el marco de <paramref name="root"/>). Parado: colgada por fuera del parante izquierdo del
+        /// caballete (el del boton; el farolito va del otro lado) a la altura del centro del lienzo, con un clavo y una grapa de madera que la
+        /// une al parante. Acostado: sobre una estaca baja al pie del lienzo, inclinada hacia quien dibuja. Publico para que otras sesiones
+        /// (fisica: ejercicios de la rampa de tierra) usen la misma hojita: ver Docs/TRAZA_UNIFICADA_PLAN.md.
+        /// </summary>
+        public static GameObject TutorialSheet(Transform root, Material material, string rootName, TutorialPaperGuide guide, Vector3 local, Quaternion canvasRotLocal, bool flat)
+        {
+            Vector3 at;
+            Quaternion rotLocal;
+            var m = new LowPolyMesh();
+            // Papel fino (la cara dibujada es -Z, como la de los lienzos) y el clavo arriba al centro.
+            m.Box(Matrix4x4.Translate(new Vector3(0f, 0f, 0.002f)), new Vector3(SheetSize, SheetSize, 0.004f), SheetPaper);
+            m.Box(Matrix4x4.Translate(new Vector3(0f, SheetSize * 0.5f - 0.025f, -0.004f)), new Vector3(0.022f, 0.022f, 0.01f), Nail);
+            if (flat)
+            {
+                // Estaca baja delante del lienzo acostado, del lado de quien dibuja (-Z del root), con la hojita inclinada 35 grados hacia el.
+                const float stakeH = 0.7f;
+                at = new Vector3(local.x - CanvasSize * 0.5f - SheetSize * 0.5f - 0.1f, stakeH, local.z - CanvasSize * 0.5f);
+                rotLocal = Quaternion.Euler(35f, 0f, SheetTilt);
+                var stake = new LowPolyMesh();
+                stake.Box(Matrix4x4.Translate(new Vector3(at.x, stakeH * 0.5f, at.z + 0.03f)), new Vector3(0.045f, stakeH, 0.045f), Wood);
+                var stakeGo = MapBuilder.Place(rootName + "_SheetStake", root, MapBuilder.SaveMesh(stake.Build("Tut_" + rootName + "_SheetStake")), material, root.position, root.rotation);
+                stakeGo.isStatic = true;
+            }
+            else
+            {
+                // Mismas cuentas que Easel: el parante izquierdo esta a postOff del centro, en el eje X del lienzo aplanado.
+                Vector3 right = canvasRotLocal * Vector3.right, fwd = canvasRotLocal * Vector3.forward;
+                Vector3 hr = Flat(right).normalized;
+                float postOff = CanvasSize * 0.5f + EaselBar * 1.5f + 0.005f;
+                float gap = EaselBar * 0.5f + 0.015f;
+                at = local + fwd * 0.02f - hr * (postOff + gap + SheetSize * 0.5f);
+                rotLocal = Quaternion.LookRotation(Flat(fwd).sqrMagnitude > 1e-4f ? Flat(fwd).normalized : Vector3.forward, Vector3.up) * Quaternion.Euler(0f, 0f, SheetTilt);
+                // Grapa: listoncito detras del papel que llega hasta el parante.
+                float arm = gap + EaselBar * 0.5f + 0.02f;
+                m.Box(Matrix4x4.Translate(new Vector3(SheetSize * 0.5f + arm * 0.5f - 0.03f, SheetSize * 0.5f - 0.025f, 0.012f)), new Vector3(arm + 0.06f, 0.03f, 0.016f), DarkWood);
+            }
+            var go = MapBuilder.Place("SealPlaque", root, MapBuilder.SaveMesh(m.Build("Tut_" + rootName + "_Sheet")), material, root.TransformPoint(at), root.rotation * rotLocal);
+            go.isStatic = false;
+            go.AddComponent<SealPlaque>().Configure(guide, SheetDrawing);
+            return go;
+        }
+
         /// <summary>Grosor (m) de los listones del caballete y del marco.</summary>
         private const float EaselBar = 0.045f;
         /// <summary>Altura (m) del travesaño bajo entre los parantes.</summary>
@@ -412,6 +486,93 @@ namespace SpellSimulator.EditorTools.Map
             var go = new GameObject(TutorialChallenges.ArchiveCrushBlock);
             go.transform.SetParent(archive, true);
             go.transform.SetPositionAndRotation(at, archive.rotation);
+            go.AddComponent<MeshFilter>().sharedMesh = mesh;
+            go.AddComponent<MeshRenderer>().sharedMaterial = material;
+            go.AddComponent<MeshCollider>().sharedMesh = mesh;
+            go.AddComponent<Breakable>();
+            if (!Application.isPlaying)
+            {
+                GameObjectUtility.SetStaticEditorFlags(go, (StaticEditorFlags)~0 & ~StaticEditorFlags.BatchingStatic);
+                Undo.RegisterCreatedObjectUndo(go, go.name);
+            }
+            return go;
+        }
+
+        /// <summary>
+        /// Roca suelta del Taller de piedra que la tierra con crush pulveriza (info8). Armado que paso fisica (como hara
+        /// <c>CrushTargets.MakeRock</c> de fisica-suelo2): Rigidbody, collider y ElementReactive con el perfil Piedra (fracturable,
+        /// fuerza 3); Respawnable para volver con el reinicio. Si ya existe la devuelve. Tambien la usa HarnessTutorials en Play.
+        /// </summary>
+        public static GameObject EnsureEarthCrushRock(Transform workshop, Material material)
+        {
+            var existing = GameObject.Find(TutorialChallenges.EarthCrushRock);
+            if (existing != null) return existing;
+            if (workshop == null) return null;
+            float s = TutorialChallenges.EarthCrushRockSize;
+            var stone = new Color(0.52f, 0.5f, 0.47f);
+            var b = new LowPolyMesh();
+            // Bocha irregular: dos troncos de cono de 7 lados, el de arriba girado y corrido (low-poly, como las piedras del mapa).
+            b.Frustum(Matrix4x4.identity, s * 0.42f, s * 0.5f, 0f, s * 0.45f, 7, stone, false, true);
+            b.Frustum(Matrix4x4.TRS(new Vector3(0.03f, 0f, -0.02f), Quaternion.Euler(0f, 26f, 0f), Vector3.one), s * 0.5f, s * 0.22f, s * 0.45f, s * 0.85f, 7, stone * 1.08f);
+            Mesh mesh = b.Build("Tut_Earth_CrushRock");
+            if (!Application.isPlaying) mesh = MapBuilder.SaveMesh(mesh);
+            var go = new GameObject(TutorialChallenges.EarthCrushRock);
+            go.transform.SetParent(workshop, true);
+            go.transform.SetPositionAndRotation(At(workshop, TutorialChallenges.EarthCrushRockAt), workshop.rotation * Quaternion.Euler(0f, 17f, 0f));
+            go.AddComponent<MeshFilter>().sharedMesh = mesh;
+            go.AddComponent<MeshRenderer>().sharedMaterial = material;
+            var col = go.AddComponent<MeshCollider>();
+            col.sharedMesh = mesh;
+            col.convex = true;
+            var rb = go.AddComponent<Rigidbody>();
+            rb.mass = 60f;   // pesada: no la mueven las cajas ni el viento
+            go.AddComponent<Respawnable>();
+            var reactive = go.AddComponent<ElementReactive>();
+            var profile = AssetDatabase.LoadAssetAtPath<MaterialProfile>("Assets/_Project/Data/Materials/Piedra.asset");
+            if (profile != null)
+            {
+                var so = new SerializedObject(reactive);
+                so.FindProperty("profile").objectReferenceValue = profile;
+                so.ApplyModifiedProperties();
+            }
+            else Debug.LogWarning("[Tutoriales] falta Data/Materials/Piedra.asset: la roca de earth.pulverize no se va a romper.");
+            if (!Application.isPlaying) Undo.RegisterCreatedObjectUndo(go, go.name);
+            return go;
+        }
+
+        /// <summary>
+        /// Murito de piedra aparte del Taller (info8) que la tierra con crush perfora: MeshCollider + Breakable, sin batching estatico, como
+        /// el bloque del Archivo (fisica: <c>CrushTargets.MakeWall</c>). Va 1,2 m delante del muro del fondo para no cortar el edificio.
+        /// </summary>
+        public static GameObject EnsureEarthCrushWall(Transform workshop, Material material)
+        {
+            var existing = GameObject.Find(TutorialChallenges.EarthCrushWall);
+            if (existing != null) return existing;
+            if (workshop == null) return null;
+            Vector3 size = TutorialChallenges.EarthCrushWallSize;
+            var stone = new Color(0.58f, 0.55f, 0.5f);
+            var b = new LowPolyMesh();
+            // Tres hiladas de bloques corridos y una tapa de laja: se lee como pirca chica y el hueco del corte se nota.
+            int rows = 3;
+            float h = size.y / rows;
+            for (int r = 0; r < rows; r++)
+            {
+                float shift = (r % 2 == 0 ? 0f : 0.5f) * (size.x / 4f);
+                for (int k = 0; k < 4; k++)
+                {
+                    float x0 = -size.x * 0.5f + k * size.x / 4f + shift, x1 = Mathf.Min(x0 + size.x / 4f, size.x * 0.5f);
+                    x0 = Mathf.Max(x0, -size.x * 0.5f);
+                    if (x1 - x0 < 0.05f) continue;
+                    var c = LowPolyMesh.Jitter(stone, 0.06f, 7100 + r * 8 + k);
+                    b.Box(Matrix4x4.Translate(new Vector3((x0 + x1) * 0.5f, h * (r + 0.5f), 0f)), new Vector3(x1 - x0 - 0.01f, h - 0.01f, size.z), c, c * 1.06f);
+                }
+            }
+            b.Box(Matrix4x4.Translate(new Vector3(0f, size.y + 0.03f, 0f)), new Vector3(size.x + 0.08f, 0.06f, size.z + 0.08f), stone * 1.12f);
+            Mesh mesh = b.Build("Tut_Earth_CrushWall");
+            if (!Application.isPlaying) mesh = MapBuilder.SaveMesh(mesh);
+            var go = new GameObject(TutorialChallenges.EarthCrushWall);
+            go.transform.SetParent(workshop, true);
+            go.transform.SetPositionAndRotation(At(workshop, TutorialChallenges.EarthCrushWallAt), workshop.rotation);
             go.AddComponent<MeshFilter>().sharedMesh = mesh;
             go.AddComponent<MeshRenderer>().sharedMaterial = material;
             go.AddComponent<MeshCollider>().sharedMesh = mesh;
@@ -547,19 +708,6 @@ namespace SpellSimulator.EditorTools.Map
             label.color = new Color(0.14f, 0.08f, 0.04f);
             label.text = (icons != null ? "<sprite name=\"hand_palm\"> " : "") + "<b>Empujala</b>\n<size=75%>o soplala con <b>Ráfaga</b></size>";
             Undo.RegisterCreatedObjectUndo(go, BellSignName);
-        }
-
-        private static Color GhostColor(string sigil)
-        {
-            switch (sigil)
-            {
-                case "earth": return new Color(0.62f, 0.4f, 0.18f, 0.85f);
-                case "crystal": return new Color(0.35f, 0.7f, 0.85f, 0.85f);
-                case "fire": return new Color(0.9f, 0.4f, 0.15f, 0.85f);
-                case "water": return new Color(0.2f, 0.45f, 0.9f, 0.8f);
-                case "light": return new Color(0.85f, 0.7f, 0.2f, 0.9f);
-                default: return new Color(0.25f, 0.5f, 0.95f, 0.75f);
-            }
         }
     }
 }

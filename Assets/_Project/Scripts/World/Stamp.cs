@@ -116,8 +116,10 @@ namespace SpellSimulator.World
             transform.SetParent(holdPoint);
             transform.localPosition = Vector3.zero;
             transform.localScale = Vector3.one * HeldScale;
-            // En PC se sostiene con la base hacia adelante, como para estampar; en VR sigue al control.
-            transform.localRotation = PlatformDetector.IsVR ? Quaternion.identity : Quaternion.Euler(-70f, 0f, 0f);
+            // En PC se sostiene con la base hacia adelante, como para estampar. En VR la base (-Y local) apunta por donde sale el
+            // rayo visible del mando (cabeceo VrRayPitch, como la punta de la pluma): antes quedaba identidad y el sello apuntaba
+            // 90° corrido del rayo, asi que nunca tocaba el papel (sellos-vr, prueba de Tamara 2026-12-08).
+            transform.localRotation = PlatformDetector.IsVR ? StampAimMath.HeldRotationVr(PlayerInteractor.VrRayPitch) : Quaternion.Euler(-70f, 0f, 0f);
         }
 
         /// <summary>Reinicio del mundo: la estampa vuelve a quedar vacia.</summary>
@@ -256,23 +258,25 @@ namespace SpellSimulator.World
             return canvas != null;
         }
 
+        private static readonly RaycastHit[] vrHits = new RaycastHit[16];
+        private static readonly Func<Collider, bool> OwnedByBook = c => Grimoire.Instance != null && Grimoire.Instance.Owns(c);
+
         private bool Aim(out RaycastHit hit, LayerMask mask, QueryTriggerInteraction triggers = QueryTriggerInteraction.Collide)
         {
-            Ray ray;
-            float reach;
             if (PlatformDetector.IsVR)
             {
-                ray = new Ray(raycastOrigin.position, raycastOrigin.forward);
-                reach = vrReach;
+                // Sale de la base hacia donde mira la base (= el rayo visible del mando, ver OnInteract). Se saltea el jugador que la
+                // lleva (manos, cinturon, la otra herramienta): con un Raycast simple podia ganar un collider de la propia mano.
+                PlayerInteractor owner = transform.parent != null ? GetComponentInParent<PlayerInteractor>() : null;
+                Transform self = owner != null ? owner.transform : transform;
+                Vector3 direction = transform.parent != null ? -transform.up : raycastOrigin.forward;
+                int count = Physics.RaycastNonAlloc(raycastOrigin.position, direction, vrHits, vrReach, mask, triggers);
+                // El grimorio puede estar en la otra mano (hijo del jugador) y es a donde se apunta para cargar: ese no se saltea.
+                return StampAimMath.Nearest(vrHits, count, self, OwnedByBook, out hit);
             }
-            else
-            {
-                if (cam == null) cam = Camera.main;
-                if (cam == null) { hit = default; return false; }
-                ray = FocusMode.GetRay(cam);
-                reach = pcReach;
-            }
-            return Physics.Raycast(ray, out hit, reach, mask, triggers);
+            if (cam == null) cam = Camera.main;
+            if (cam == null) { hit = default; return false; }
+            return Physics.Raycast(FocusMode.GetRay(cam), out hit, pcReach, mask, triggers);
         }
 
         private void RefreshLabel()

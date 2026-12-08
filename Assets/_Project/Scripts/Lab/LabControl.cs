@@ -111,6 +111,23 @@ namespace SpellSimulator.Lab
             Refresh();
         }
 
+        /// <summary>
+        /// Un paso desde el valor actual (+1 sube, −1 baja): una muesca, o 1/20 del rango si es continuo. Lo usan las flechas ◀ ▶ del
+        /// laboratorio v7 (<see cref="LabStepperRow"/>). En red no cambia nada.
+        /// </summary>
+        public void Nudge(int dir)
+        {
+            if (!ready || active || dir == 0) return;
+            if (NetSession.InRoom)
+            {
+                Hud.Notify("lab", "Laboratorio: solo en modo Libre", 2.5f);
+                return;
+            }
+            dragValue = Mathf.Clamp(get(), min, max);
+            lastNorm = Normalized(dragValue);
+            StepBy(dir > 0 ? 1 : -1);
+        }
+
         /// <summary>Activa el reset por doble clic: vuelve al valor dado.</summary>
         public void SetResetValue(float value)
         {

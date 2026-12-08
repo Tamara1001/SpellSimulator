@@ -35,6 +35,17 @@ namespace SpellSimulator.World
 
         [SerializeField, Tooltip("Reja magica que tapa la rampa de la terraza y los testigos de agacharse y saltar (su luz se enciende al hacerlo).")]
         private GameObject terraceGate, crouchGlow, jumpGlow;
+        [SerializeField, Tooltip("Barrera del paso al disco central de cristal: se abre al agacharse y saltar, y queda abierta (PlayerPrefs).")]
+        private TerraceCenterBarrier centerBarrier;
+
+        /// <summary>Clave de PlayerPrefs: ya se agacho y salto alguna vez (el paso al centro de la terraza queda abierto).</summary>
+        public const string TerraceLearnedKey = "tutorial.terrace";
+        public static bool TerraceLearned
+        {
+            get => PlayerPrefs.GetInt(TerraceLearnedKey, 0) == 1;
+            set => PlayerPrefs.SetInt(TerraceLearnedKey, value ? 1 : 0);
+        }
+        private bool learnedAtBegin, snapCenter;
 
         private readonly TutorialProgress progress = new TutorialProgress();
         private float checkTimer;
@@ -46,13 +57,17 @@ namespace SpellSimulator.World
         public bool Crouched => crouched;
         public bool JumpedWall => jumped;
         public bool TerraceGateUp => terraceGate != null && terraceGate.activeSelf;
+        /// <summary>¿Esta abierto el paso al disco central de cristal? (sin barrera armada, si).</summary>
+        public bool CenterOpen => centerBarrier == null || centerBarrier.IsOpen;
+        public TerraceCenterBarrier CenterBarrier => centerBarrier;
 
         /// <summary>Lo llama el generador del mapa (MapTutorial): reja y testigos de la terraza.</summary>
-        public void ConfigureTerrace(GameObject gate, GameObject crouchLight, GameObject jumpLight)
+        public void ConfigureTerrace(GameObject gate, GameObject crouchLight, GameObject jumpLight, TerraceCenterBarrier center = null)
         {
             terraceGate = gate;
             crouchGlow = crouchLight;
             jumpGlow = jumpLight;
+            centerBarrier = center;
         }
 
         /// <summary>Marca las dos acciones de la terraza como hechas (para el smoke y el salteo).</summary>
@@ -60,6 +75,11 @@ namespace SpellSimulator.World
         {
             crouched |= crouch;
             jumped |= jump;
+            if (crouched && jumped && !TerraceLearned)
+            {
+                TerraceLearned = true;
+                Debug.Log("[Tutorial] agacharse y saltar aprendidos: se abre el paso al centro de cristal (queda guardado)", this);
+            }
             Apply();
         }
 
@@ -163,46 +183,6 @@ namespace SpellSimulator.World
             if (Instance == this) Instance = null;
         }
 
-        private bool bypassBuilt;
-        private const float BypassWidth = 1.3f;
-
-        /// <summary>
-        /// VR: ni agacharse ni saltar son obligatorios. Abre un pasillo en el medio de la viga y otro en el muro bajo; pasar por
-        /// cada uno da por hecho «agacharse» / «saltar». Agacharse con el boton y saltar con A siguen valiendo.
-        /// </summary>
-        private void BuildVrBypass()
-        {
-            if (bypassBuilt) return;
-            bypassBuilt = true;
-            BuildVrBypass("Tutorial_Beam", "Tutorial_BeamBypass", -0.9f, true, false);
-            BuildVrBypass("Tutorial_JumpWall", "Tutorial_JumpWallBypass", 0.85f, false, true);
-        }
-
-        /// <summary>Parte el collider de ese obstaculo dejando un hueco en el medio, con una zona que marca la accion como hecha.</summary>
-        private void BuildVrBypass(string obstacle, string zoneName, float zoneOffsetY, bool crouch, bool jump)
-        {
-            GameObject beam = GameObject.Find(obstacle);
-            if (beam == null || !beam.TryGetComponent(out BoxCollider box)) return;
-            float span = box.size.x;
-            if (span <= BypassWidth + 0.4f) return;
-            float half = (span - BypassWidth) * 0.5f;
-            Vector3 size = box.size;
-            Vector3 center = box.center;
-            box.size = new Vector3(half, size.y, size.z);
-            box.center = center + new Vector3(-(BypassWidth + half) * 0.5f, 0f, 0f);
-            var other = beam.AddComponent<BoxCollider>();
-            other.size = box.size;
-            other.center = center + new Vector3((BypassWidth + half) * 0.5f, 0f, 0f);
-
-            var zone = new GameObject(zoneName);
-            zone.transform.SetParent(beam.transform, false);
-            zone.transform.localPosition = center + new Vector3(0f, zoneOffsetY, 0f);
-            var trigger = zone.AddComponent<BoxCollider>();
-            trigger.isTrigger = true;
-            trigger.size = new Vector3(BypassWidth, 2.4f, 0.9f);
-            zone.AddComponent<TutorialBypassZone>().Init(this, crouch, jump);
-        }
-
         /// <summary>Empieza (o rearma) el tutorial: barrera puesta, faroles apagados y trabas en su lugar.</summary>
         public void Begin()
         {
@@ -211,7 +191,8 @@ namespace SpellSimulator.World
             TutorialExercise.ResetAll();
             crouched = false;
             jumped = false;
-            if (Player.PlatformDetector.IsVR) BuildVrBypass();
+            learnedAtBegin = TerraceLearned;
+            snapCenter = true;
             if (props != null)
             {
                 props.GetComponentsInChildren(rearm);
@@ -305,6 +286,12 @@ namespace SpellSimulator.World
         private void Apply()
         {
             if (terraceGate != null) terraceGate.SetActive(progress.Active && !(crouched && jumped));
+            if (centerBarrier != null)
+            {
+                // Al empezar se pone sin efecto (abierta si ya lo aprendio); en el juego se abre con el efecto.
+                centerBarrier.SetOpen(TerraceRules.CenterOpen(progress.Active, crouched && jumped, learnedAtBegin), !snapCenter);
+                snapCenter = false;
+            }
             if (crouchGlow != null) crouchGlow.SetActive(crouched);
             if (jumpGlow != null) jumpGlow.SetActive(jumped);
             if (activeOnly != null && activeOnly.activeSelf != progress.Active) activeOnly.SetActive(progress.Active);

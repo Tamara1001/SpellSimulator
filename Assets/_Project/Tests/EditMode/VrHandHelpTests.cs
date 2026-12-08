@@ -30,11 +30,12 @@ namespace SpellSimulator.Tests
         }
 
         [Test]
-        public void Pluma_EmpiezaPorLaRecargaYNoPasaElMaximo()
+        public void Pluma_SinRenglonDeTinteroYNoPasaElMaximo()
         {
             var rows = VrHandHelpText.Compose("Clic: a | Clic der.: b | E: c | Q: d | V: e | T: f", true, true, false, false);
-            Assert.AreEqual("Tintero", rows[0].Key);
             Assert.AreEqual(VrHandHelpText.MaxRows, rows.Count);
+            foreach (var row in rows) Assert.AreNotEqual("Tintero", row.Key, "recargar es la A (manos3): no se agrega «Tintero»");
+            Assert.AreEqual("Gatillo", rows[0].Key, "las pistas de la herramienta, desde la primera");
         }
     }
 }

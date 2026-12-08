@@ -35,11 +35,13 @@ namespace SpellSimulator.EditorTools.Map
                 Piece p = pending[i];
                 Matrix4x4 world = parent.localToWorldMatrix * p.Local;
                 string name = $"{p.Name}_{i}";
-                var mesh = MapBuilder.SaveMesh(p.Mesh.Build($"Cloth_{parent.name}_{name}"));
+                var built = p.Mesh.Build($"Cloth_{parent.name}_{name}");
+                var mesh = MapBuilder.SaveMesh(ClothSlicer.Slice(built, AmbientCloth.RowStep));
+                Object.DestroyImmediate(built);
                 var go = MapBuilder.Place(name, parent, mesh, material, world.GetColumn(3), world.rotation);
                 go.isStatic = false;   // flamea: el batching estatico la congelaria
                 go.AddComponent<AmbientCloth>().Configure(p.Kind);
-                tris += p.Mesh.TriangleCount;
+                tris += mesh.triangles.Length / 3;
             }
             pending.Clear();
             return tris;
@@ -49,7 +51,20 @@ namespace SpellSimulator.EditorTools.Map
         public static void Mark(GameObject go, AmbientCloth.Kind kind = AmbientCloth.Kind.Hanging)
         {
             go.isStatic = false;
+            Resegment(go.GetComponent<MeshFilter>());
             go.AddComponent<AmbientCloth>().Configure(kind);
+        }
+
+        /// <summary>
+        /// Vuelve a guardar la malla de la tela (asset de Art/Generated) cortada en filas (<see cref="ClothSlicer"/>, ambiente 5),
+        /// si hace falta, para que los adornos no se despeguen al flamear. Devuelve true si la cambio. Lo usan <see cref="Mark"/>
+        /// y el script de la tanda que arregla las telas de la escena sin Build.
+        /// </summary>
+        public static bool Resegment(MeshFilter mf)
+        {
+            if (mf == null || mf.sharedMesh == null || ClothSlicer.IsSliced(mf.sharedMesh, AmbientCloth.RowStep)) return false;
+            mf.sharedMesh = MapBuilder.SaveMesh(ClothSlicer.Slice(mf.sharedMesh, AmbientCloth.RowStep));
+            return true;
         }
     }
 }

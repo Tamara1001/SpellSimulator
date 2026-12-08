@@ -13,6 +13,7 @@ namespace SpellSimulator.Lab
     /// chico (<see cref="LabGlyphIcons"/>); cada celda es un quad con su collider (blanco de VR = celda entera, contiguas) y la
     /// primera es «ninguno». El elegido lo marca un marco dorado (lo arma MapLab) y su nombre se escribe en <see cref="nameText"/>.
     /// Sondeo del valor a 5 Hz (puede cambiar por una receta o un reinicio), sin allocations por frame.
+    /// Laboratorio v7: con <see cref="touch"/> cada celda lleva un <see cref="LabPokeButton"/> (se elige tocándola con el dedo en VR).
     /// </summary>
     public class LabGlyphGrid : MonoBehaviour
     {
@@ -40,6 +41,8 @@ namespace SpellSimulator.Lab
         private float cellPitch = LabBenchLayout.CellPitch, cellSize = 0.077f;
         [SerializeField, Tooltip("Filas maximas reservadas en el panel (si el diccionario trae mas glifos, se avisa).")]
         private int maxRows = 3;
+        [SerializeField, Tooltip("Laboratorio v7: cada celda se elige tocándola (LabPokeButton).")]
+        private bool touch;
 
         private readonly List<GameObject> cells = new List<GameObject>(16);
         private readonly List<Mesh> meshes = new List<Mesh>(16);
@@ -66,6 +69,15 @@ namespace SpellSimulator.Lab
             this.selectionFrame = selectionFrame;
             this.nameText = nameText;
             this.maxRows = maxRows;
+        }
+
+        /// <summary>Laboratorio v7: columnas, paso y lado de las celdas y si se eligen tocándolas.</summary>
+        public void ConfigureLayout(int columns, float cellPitch, float cellSize, bool touch)
+        {
+            this.columns = Mathf.Max(1, columns);
+            this.cellPitch = cellPitch;
+            this.cellSize = cellSize;
+            this.touch = touch;
         }
 
         private void Update()
@@ -163,9 +175,15 @@ namespace SpellSimulator.Lab
                 col.center = new Vector3(0f, 0.012f, 0f);
                 col.size = new Vector3(cellPitch, 0.03f, cellPitch);
                 string name = i == 0 ? "ninguno" : bench.GlyphDisplayName(ids[i - 1]);
-                go.AddComponent<LabGlyphCell>().Setup(this, i - 1, renderer,
+                var cell = go.AddComponent<LabGlyphCell>();
+                cell.Setup(this, i - 1, renderer,
                     LabHelpStrip.Line(LabSealCatalog.GroupName(def.Group) + " · " + def.Label + ": " + name, def.Help),
                     "Elegir " + name);
+                if (touch)
+                {
+                    float half = cellPitch * 0.5f - 0.003f;
+                    go.AddComponent<LabPokeButton>().Configure(new Vector2(half, half), null, "Elegir " + name, cell);
+                }
                 cells.Add(go);
             }
             built = true;

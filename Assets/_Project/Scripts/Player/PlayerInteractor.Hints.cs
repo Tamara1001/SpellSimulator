@@ -31,6 +31,8 @@ namespace SpellSimulator.Player
 
         /// <summary>Pistas junto a la mira ("E: Agarrar | V: Vista completa | R: Recargar tinta"), vacio si no hay nada que hacer.</summary>
         public string HoverHints { get; private set; } = "";
+        /// <summary>Punto del mundo donde pega el rayo (o la mira) en lo apuntado; vale mientras <see cref="HoverHints"/> no está vacío.</summary>
+        public Vector3 HoverPoint => hoverHit.point;
 
         // Superficie mirada que admite vista completa (V): un lienzo, o una parte de una superficie del ambiente.
         private DrawingCanvas viewCanvas;

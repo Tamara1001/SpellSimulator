@@ -5,7 +5,8 @@ using UnityEngine;
 namespace SpellSimulator.Player
 {
     /// <summary>
-    /// [VR] Cartelito de <see cref="ActionFeedback"/>: placa oscura chica con texto TMP (ícono del botón del sprite asset de
+    /// [VR] Cartelito de <see cref="ActionFeedback"/>: pergamino chico con el estilo de la interfaz (<see cref="VrPanelStyle"/>; el de
+    /// aviso si no se pudo) y texto TMP en Nunito (ícono del botón del sprite asset de
     /// información + 2-3 palabras), 9 cm sobre la mano que apretó, mirando a los ojos. Dura <see cref="ActionFeedbackMath.ShowSeconds"/>
     /// y sube un poco mientras se desvanece; uno solo a la vez (el nuevo reemplaza al anterior). También da el segundo toque de la
     /// vibración doble de «no se puede». Se crea solo la primera vez que hace falta (no está en la escena) y sobrevive a los cambios
@@ -15,15 +16,13 @@ namespace SpellSimulator.Player
     {
         private const float FontSize = 0.16f;          // ≈ 1,6 cm de letra: ~2° a 45 cm
         private const float Lift = 0.09f, TowardEyes = 0.04f, Rise = 0.03f;
-        private const float PadX = 0.012f, PadY = 0.007f, PlateAlpha = 0.85f;
-        private static readonly Color PlateColor = new Color(0.10f, 0.07f, 0.12f, PlateAlpha);
-        private static readonly Color TextColor = new Color(0.97f, 0.92f, 0.80f, 1f);
+        // Margen del texto dentro del pergamino (el borde dorado ocupa VrPanelStyle.BorderMeters).
+        private const float PadX = 0.012f, PadY = 0.008f;
 
         private static VrActionToast instance;
 
         private TextMeshPro label;
-        private Transform plate;
-        private Material plateMaterial;
+        private SpriteRenderer plate;
         private PlayerInteractor interactor;
         private Camera head;
         private bool right;
@@ -54,7 +53,7 @@ namespace SpellSimulator.Player
             textGo.transform.SetParent(transform, false);
             label = textGo.AddComponent<TextMeshPro>();
             label.fontSize = FontSize;
-            label.color = TextColor;
+            VrPanelStyle.StyleText(label);
             label.alignment = TextAlignmentOptions.Center;
             label.textWrappingMode = TextWrappingModes.NoWrap;
             label.richText = true;
@@ -62,34 +61,20 @@ namespace SpellSimulator.Player
             if (icons != null) label.spriteAsset = icons;
             label.rectTransform.sizeDelta = new Vector2(0.5f, 0.05f);
 
-            Shader shader = Shader.Find("Sprites/Default");
-            if (shader != null)
-            {
-                var quad = GameObject.CreatePrimitive(PrimitiveType.Quad);
-                quad.name = "Plate";
-                Destroy(quad.GetComponent<Collider>());
-                quad.transform.SetParent(transform, false);
-                quad.transform.localPosition = new Vector3(0f, 0f, 0.003f); // detrás del texto (el texto mira hacia adelante)
-                plateMaterial = new Material(shader) { color = PlateColor };
-                var rend = quad.GetComponent<MeshRenderer>();
-                rend.sharedMaterial = plateMaterial;
-                rend.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-                rend.receiveShadows = false;
-                plate = quad.transform;
-            }
+            plate = VrPanelStyle.CreatePlate(transform, "Plate");
+            plate.transform.localPosition = new Vector3(0f, 0f, 0.003f); // detrás del texto (el texto mira hacia adelante)
             gameObject.SetActive(false);
         }
 
         private void Show(string text, HandType hand, bool done)
         {
             right = hand != HandType.Left;
+            label.color = done ? VrPanelStyle.Ink : VrPanelStyle.WarnInk;
             label.SetText(text);
             label.ForceMeshUpdate();
-            if (plate != null)
-            {
-                Vector2 size = label.GetRenderedValues(false);
-                plate.localScale = new Vector3(Mathf.Max(size.x, 0.02f) + PadX * 2f, Mathf.Max(size.y, 0.012f) + PadY * 2f, 1f);
-            }
+            Vector2 size = label.GetRenderedValues(false);
+            VrPanelStyle.SetWarn(plate, !done);
+            VrPanelStyle.SetSize(plate, new Vector2(Mathf.Max(size.x, 0.02f) + PadX * 2f, Mathf.Max(size.y, 0.012f) + PadY * 2f));
             shownAt = Time.unscaledTime;
             visible = true;
             secondPulseAt = done ? -1f : Time.unscaledTime + ActionFeedbackMath.DeniedGap;
@@ -116,7 +101,7 @@ namespace SpellSimulator.Player
                 return;
             }
             label.alpha = a;
-            if (plateMaterial != null) { Color c = PlateColor; c.a = PlateAlpha * a; plateMaterial.color = c; }
+            VrPanelStyle.SetAlpha(plate, a);
             Place(t);
         }
 
@@ -138,7 +123,6 @@ namespace SpellSimulator.Player
 
         private void OnDestroy()
         {
-            if (plateMaterial != null) Destroy(plateMaterial);
             if (instance == this) instance = null;
         }
     }

@@ -2,8 +2,11 @@ using SpellSimulator.Interfaces;
 
 namespace SpellSimulator.Player
 {
-    /// <summary>Acciones de botón que avisan con vibración y un cartelito junto a la mano (VR). Ver <see cref="ActionFeedback"/>.</summary>
-    public enum PlayerAction { Undo, NextSlot, Width, Throw, Reload, Grimoire, ResetWorld, Recalibrate, Crouch, Stand, Controls }
+    /// <summary>
+    /// Acciones de botón que avisan con vibración y un cartelito junto a la mano (VR). Ver <see cref="ActionFeedback"/>. Draw y Grab no
+    /// avisan (pasan todo el tiempo): solo se cuentan para la chuleta de controles (<see cref="ControlHintProgress"/>).
+    /// </summary>
+    public enum PlayerAction { Undo, NextSlot, Width, Throw, Reload, Grimoire, ResetWorld, Recalibrate, Crouch, Stand, Controls, Draw, Grab, InkCycle, Jump }
 
     /// <summary>
     /// Reglas puras del aviso de acción (sin MonoBehaviour; test en Tests/EditMode/ActionFeedbackMathTests): qué botón la dispara
@@ -21,7 +24,8 @@ namespace SpellSimulator.Player
         public const float DoneAmplitude = 0.35f, DoneSeconds = 0.05f;
         public const float DeniedAmplitude = 0.25f, DeniedSeconds = 0.035f, DeniedGap = 0.09f;
 
-        private const string GrayColor = "#9A9A9A";
+        // «No se pudo»: tinta de aviso del HUD (.notice--warn .notice-text), sobre el pergamino de aviso.
+        private const string GrayColor = "#6E2814";
 
         /// <summary>Nombre corto que se muestra si quien avisa no pasa otro.</summary>
         public static string DefaultLabel(PlayerAction action)
@@ -39,6 +43,10 @@ namespace SpellSimulator.Player
                 case PlayerAction.Crouch: return "Agachado";
                 case PlayerAction.Stand: return "De pie";
                 case PlayerAction.Controls: return "Controles";
+                case PlayerAction.Draw: return "Dibujar";
+                case PlayerAction.Grab: return "Agarrar";
+                case PlayerAction.InkCycle: return "Tinta cambiada";
+                case PlayerAction.Jump: return "Salto";
                 default: return "";
             }
         }
@@ -63,7 +71,11 @@ namespace SpellSimulator.Player
                 case PlayerAction.ResetWorld: return "vr_y";
                 case PlayerAction.Recalibrate:
                 case PlayerAction.Controls: return "vr_stick_click";
-                case PlayerAction.Reload: return "hand_dip";
+                case PlayerAction.Reload: return "vr_a"; // A toque (manos3); con las manos rastreadas no hay ícono
+                case PlayerAction.Draw: return "vr_trigger";
+                case PlayerAction.Grab: return "vr_grip";
+                case PlayerAction.InkCycle: return "vr_a";
+                case PlayerAction.Jump: return "vr_stick_updown";
                 default: return null;
             }
         }
@@ -82,13 +94,16 @@ namespace SpellSimulator.Player
                 case PlayerAction.Throw:
                 case PlayerAction.Width:
                 case PlayerAction.Crouch:
-                case PlayerAction.Stand: return HandType.Right;
+                case PlayerAction.Stand:
+                case PlayerAction.InkCycle:
+                case PlayerAction.Jump:
+                case PlayerAction.Reload: return HandType.Right;
                 default: return mainHand == HandType.Left ? HandType.Left : HandType.Right;
             }
         }
 
         /// <summary>
-        /// Texto TMP del cartelito: «[ícono] Deshacer» si se hizo; si no se pudo, todo en gris, con el ícono tachado y el motivo
+        /// Texto TMP del cartelito: «[ícono] Deshacer» si se hizo; si no se pudo, todo en tinta de aviso, con el ícono tachado y el motivo
         /// («Nada que deshacer»). Sin ícono con las manos rastreadas (no hay botón) o si la acción no tiene uno.
         /// </summary>
         public static string Format(PlayerAction action, bool done, string text, bool showIcon)

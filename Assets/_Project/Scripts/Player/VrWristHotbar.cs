@@ -70,12 +70,20 @@ namespace SpellSimulator.Player
         /// <summary>[VR] True si esa mano tiene la barra de la muñeca (la izquierda): ahí no se muestra la ayuda de la mano.</summary>
         public static bool OwnsHand(bool right) => !right && current != null && current.isActiveAndEnabled;
 
+        /// <summary>
+        /// [VR] Cuadro de la barra si está a la vista, o null. Los botones de la muñeca en modo manos (<see cref="VrHandButtons"/>) se
+        /// apilan debajo, en su mismo plano, para no pisarla.
+        /// </summary>
+        public static VrCard ShownPanel => current != null && current.isActiveAndEnabled && current.shown ? current.card : null;
+
         public void Init(PlayerInteractor owner, PlayerInputReader reader, InkSupply supply)
         {
             interactor = owner;
             input = reader;
             inkSupply = supply;
             current = this;
+            // La chuleta de la mano izquierda (VrWorldHud, hud-ui2) se esconde mientras se ve la barra.
+            VrWorldHud.WristOpen = right => !right && current != null && current.isActiveAndEnabled && current.shown;
             interactor.InventoryChanged += MarkDirty;
             if (inkSupply != null) inkSupply.Cartridges.Changed += MarkDirty;
             Grimoire.Opened += MarkDirty;
@@ -199,7 +207,7 @@ namespace SpellSimulator.Player
                 v.Name.text = NameOf(item);
                 Texture icon = ItemIcons.Get(item);
                 if (icon is RenderTexture rt) { v.Icon.style.backgroundImage = Background.FromRenderTexture(rt); continue; }
-                IHudInfo info = item.GetComponentInParent<IHudInfo>();
+                IHudInfo info = item.GetComponentInParent<IHudInfo>(true); // true: lo guardado está desactivado (si no, salía el nombre de Unity en inglés)
                 v.Icon.AddToClassList("slot-icon--color");
                 v.Icon.style.unityBackgroundImageTintColor = info != null ? info.HudColor : new Color(0.85f, 0.75f, 0.55f);
             }
@@ -253,7 +261,7 @@ namespace SpellSimulator.Player
         /// <summary>Nombre corto (el de la HUD sin el detalle tras «:»).</summary>
         private static string NameOf(GameObject item)
         {
-            IHudInfo info = item.GetComponentInParent<IHudInfo>();
+            IHudInfo info = item.GetComponentInParent<IHudInfo>(true); // true: lo guardado está desactivado (si no, salía el nombre de Unity en inglés)
             string name = info != null ? info.HudName : HudText.PrettyName(item.name);
             int colon = name.IndexOf(':');
             return colon > 0 ? name.Substring(colon + 1).Trim() : name;

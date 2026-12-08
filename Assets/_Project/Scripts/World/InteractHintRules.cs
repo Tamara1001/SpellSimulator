@@ -20,12 +20,12 @@ namespace SpellSimulator.World
         Crate,
         /// <summary>Caballete con lienzo: el de la tierra (tela) o el de la puerta.</summary>
         Easel,
-        /// <summary>Piedra que traba la puerta (se apaga al abrirse la puerta).</summary>
-        DoorStone,
         /// <summary>Estacion RECARGAR del piso 1 («Tutorial_Refill», tanda tutoriales-torre): se apaga al cumplir su ejercicio.</summary>
         Refill,
         /// <summary>Papel de la estacion BORRAR del piso 1 («Tutorial_Erase_Paper»): se apaga al cumplir «Tutorial_Erase».</summary>
         Erase,
+        /// <summary>Papel de un calco del piso 1 (TutorialExercise.Kind.Trace, pedestales 2 a 4).</summary>
+        Trace,
     }
 
     /// <summary>Un paso de un piso: que clases brillan y cual lo da por cumplido (alguna o todas usadas).</summary>
@@ -71,23 +71,26 @@ namespace SpellSimulator.World
         /// <summary>
         /// Pasos de cada piso (indice = <see cref="TutorialRules.FloorOf"/>: 0 planta baja, 1 piso 1 «magia», 2 piso 2 «objetos» y terraza).
         /// Piso 2: mover la pila y, de paso, los ejercicios opcionales. Piso 1 (orden de la sesion tutoriales, 2026-12-07): pluma y tintero,
-        /// RECARGAR, el Tomo II, BORRAR, y el caballete de la tierra con los papeles de calcar. Planta baja: el caballete del viento y la piedra de la puerta.
+        /// RECARGAR, el Tomo II, BORRAR, y el caballete de la tierra con los papeles de calcar. Planta baja: el caballete del viento (la piedra de la puerta se sacó en arte-mapa4b).
         /// </summary>
         public static readonly HintStep[][] Floors =
         {
-            new[] { new HintStep(HintKind.Easel, false, HintKind.Easel, HintKind.DoorStone) },
+            new[] { new HintStep(HintKind.Easel, false, HintKind.Easel) },
             new[]
             {
+                // Orden de la tanda tutoriales-torre2 («Seguí los pedestales 1 a 5»): 1 pluma y tinta, 2-4 calcos, 5 borrar; despues el Tomo II
+                // y el caballete de la tierra. El paso de los tinteros sueltos queda para la torre vieja (sin ellos, se saltea).
                 new HintStep(HintKind.Inkwell, false, HintKind.Tool, HintKind.Inkwell),
-                new HintStep(HintKind.Refill, false, HintKind.Refill),
-                new HintStep(HintKind.Book, false, HintKind.Book),
+                new HintStep(HintKind.Refill, false, HintKind.Refill, HintKind.Tool),
+                new HintStep(HintKind.Trace, true, HintKind.Trace),
                 new HintStep(HintKind.Erase, false, HintKind.Erase),
+                new HintStep(HintKind.Book, false, HintKind.Book),
                 new HintStep(HintKind.Easel, false, HintKind.Easel, HintKind.Paper),
             },
             new[] { new HintStep(HintKind.Crate, true, HintKind.Crate, HintKind.Paper, HintKind.Target) },
         };
 
-        public static int KindCount => (int)HintKind.Erase + 1;
+        public static int KindCount => (int)HintKind.Trace + 1;
 
         /// <summary>Pasos del piso (vacio si el piso no tiene).</summary>
         public static HintStep[] StepsOf(int floor) => floor >= 0 && floor < Floors.Length ? Floors[floor] : System.Array.Empty<HintStep>();

@@ -60,13 +60,20 @@ namespace SpellSimulator.Tests.EditMode
         }
 
         [Test]
-        public void CloudBand_StartsAboveRidge_AndStaysUnderTop()
+        public void CloudBand_AsomaDetrasDeLaCresta_SinSubirDeMas_YBajoElTope()
         {
-            var b = SpellSimulator.World.Map.SkyLayoutMath.CloudBand(0.3f);
-            Assert.Greater(b.x, 0.3f);
-            Assert.Greater(b.z, 0.3f);
+            // La cresta de hoy vista desde la aparicion (Sky.mat de ambiente 4: 0,724 - 0,06 = 0,664).
+            var b = SpellSimulator.World.Map.SkyLayoutMath.CloudBand(0.664f);
+            Assert.Less(b.x, 0.664f, "la base de la franja cercana queda tapada por las montañas");
+            Assert.Greater(b.y, 0.664f, "las copas asoman sobre la cresta");
+            Assert.LessOrEqual(b.x, SpellSimulator.World.Map.SkyLayoutMath.NearBaseCap);
+            Assert.LessOrEqual(b.y, 0.76f, "no sube de mas (antes llegaba a 0,95)");
+            Assert.LessOrEqual(b.z, SpellSimulator.World.Map.SkyLayoutMath.FarBaseCap);
             Assert.Greater(b.y, b.x);
             Assert.Greater(b.w, b.z);
+            var low = SpellSimulator.World.Map.SkyLayoutMath.CloudBand(0.1f);
+            Assert.GreaterOrEqual(low.x, SpellSimulator.World.Map.SkyLayoutMath.NearBaseMin);
+            Assert.GreaterOrEqual(low.z, SpellSimulator.World.Map.SkyLayoutMath.FarBaseMin);
             var high = SpellSimulator.World.Map.SkyLayoutMath.CloudBand(5f);
             Assert.LessOrEqual(high.y, SpellSimulator.World.Map.SkyLayoutMath.MaxTop);
             Assert.Greater(high.y, high.x);

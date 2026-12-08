@@ -62,19 +62,19 @@ namespace SpellSimulator.EditorTools
             rso.FindProperty("input").objectReferenceValue = Object.FindFirstObjectByType<PlayerInputReader>();
             rso.ApplyModifiedPropertiesWithoutUndo();
 
-            int removed = RemoveOldHud();
+            int removed = RemoveOldCanvas();
             bool menu = SetupMainMenu(panel);
 
             var scene = go.scene;
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene);
             AssetDatabase.SaveAssets();
-            return $"UI Toolkit en {scene.name}: HUD + lector de libros + menu principal={menu} (jugador={(interactor != null)}, restos uGUI quitados={removed}).";
+            return $"UI Toolkit en {scene.name}: HUD + lector de libros + menu principal={menu} (jugador={(interactor != null)}, Canvas uGUI viejo quitado={removed}).";
         }
 
         /// <summary>
         /// GameObject "MainMenu": UIDocument (MainMenu.uxml, por encima de la HUD) + <see cref="MainMenu"/> con la entrada
-        /// del jugador, la torre como centro de la orbita, el CinemachineBrain de la camara y el Canvas uGUI a ocultar.
+        /// del jugador, la torre como centro de la orbita y el CinemachineBrain de la camara.
         /// Solo en escenas con torre (Pradera).
         /// </summary>
         private static bool SetupMainMenu(PanelSettings panel)
@@ -107,12 +107,6 @@ namespace SpellSimulator.EditorTools
             var driversProp = so.FindProperty("cameraDrivers");
             driversProp.arraySize = drivers.Count;
             for (int i = 0; i < drivers.Count; i++) driversProp.GetArrayElementAtIndex(i).objectReferenceValue = drivers[i];
-
-            var canvasGo = GameObject.Find("Canvas");
-            var canvas = canvasGo != null ? canvasGo.GetComponent<UnityEngine.Canvas>() : null;
-            var canvasProp = so.FindProperty("hiddenCanvases");
-            canvasProp.arraySize = canvas != null ? 1 : 0;
-            if (canvas != null) canvasProp.GetArrayElementAtIndex(0).objectReferenceValue = canvas;
             so.ApplyModifiedPropertiesWithoutUndo();
             return true;
         }
@@ -136,17 +130,32 @@ namespace SpellSimulator.EditorTools
             return panel;
         }
 
+        /// <summary>Prefab del Canvas uGUI viejo (panel de depuracion «DEBUG» y «HUD» con la mira antigua).</summary>
+        public const string OldCanvasPrefabPath = "Assets/_Project/Prefabs/System/Canvas.prefab";
+
         /// <summary>
-        /// Quita del Canvas uGUI los componentes cuyo script se borro (InteractionPromptUI / PlayerHud). La mira y el
-        /// panel de depuracion del Canvas siguen.
+        /// Borra de la escena las instancias del Canvas uGUI viejo (<see cref="OldCanvasPrefabPath"/>), con lo que se le haya colgado a
+        /// mano (el objeto «Crosshair» de Pradera). Se reconoce por su prefab o, si se desempaquetó, por llamarse «Canvas» y tener
+        /// «HUD» y «DEBUG» adentro: no toca otros canvases (los del mundo). La mira vive en el HUD de UI Toolkit y el panel de
+        /// depuracion (F3) lo arma DiagnosticUIController por codigo. Devuelve cuantas borro.
         /// </summary>
-        private static int RemoveOldHud()
+        private static int RemoveOldCanvas()
         {
-            var canvas = GameObject.Find("Canvas");
-            if (canvas == null) return 0;
             int removed = 0;
-            foreach (var t in canvas.GetComponentsInChildren<Transform>(true))
-                removed += GameObjectUtility.RemoveMonoBehavioursWithMissingScript(t.gameObject);
+            var canvases = Object.FindObjectsByType<UnityEngine.Canvas>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            foreach (var c in canvases)
+            {
+                if (c == null) continue;
+                GameObject root = PrefabUtility.GetOutermostPrefabInstanceRoot(c.gameObject);
+                bool fromPrefab = root != null && PrefabUtility.GetPrefabAssetPathOfNearestInstanceRoot(root) == OldCanvasPrefabPath;
+                if (!fromPrefab)
+                {
+                    root = c.gameObject;
+                    if (root.name != "Canvas" || root.transform.Find("HUD") == null || root.transform.Find("DEBUG") == null) continue;
+                }
+                Object.DestroyImmediate(root);
+                removed++;
+            }
             return removed;
         }
     }

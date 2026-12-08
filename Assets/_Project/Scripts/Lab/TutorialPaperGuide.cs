@@ -42,6 +42,8 @@ namespace SpellSimulator.Lab
         [SerializeField, Tooltip("0 = plantilla siempre visible (Archivo). N > 0 = oculta hasta N lanzamientos fallidos en este lienzo (zonas).")]
         private int hiddenUntilFailures;
         [SerializeField, Tooltip("Farolito que se prende al lanzar el sello pedido.")] private GameObject doneGlow;
+        [SerializeField, Tooltip("El farolito lo prende otro sistema con MarkDone (p. ej. los bolos de la zona de tierra), no el sello: el sello correcto no cuenta como fallo.")]
+        private bool doneExternally;
 
         private SpellCaster caster;
         private List<List<Vector2>> ghostUv;
@@ -58,7 +60,9 @@ namespace SpellSimulator.Lab
         public bool GhostVisible => ghostShown;
         public SealPage CurrentPage => pages.Length > 0 ? pages[Mathf.Clamp(page, 0, pages.Length - 1)] : default;
 
-        [SerializeField, Tooltip("Color de la plantilla fantasma (azul para el viento, marron para la tierra).")]
+        [SerializeField, Tooltip("Sigilo de la leccion (color de la tinta guia, TraceGuidePalette). Vacio = el de la pagina, el del glifo o el de la receta.")]
+        private string sigil = "";
+        [SerializeField, Tooltip("Color viejo de la plantilla: solo si no se puede saber el sigilo (la paleta unica manda, Docs/TRAZA_UNIFICADA_PLAN.md).")]
         private Color ghostColor = new Color(0.25f, 0.5f, 0.95f, 0.75f);
         private static readonly Color AimColor = new Color(0.45f, 0.8f, 1f, 0.7f);
 
@@ -96,7 +100,7 @@ namespace SpellSimulator.Lab
         {
             if (pages.Length == 0 || source == null || source != canvas) return;
             SealPage p = CurrentPage;
-            if (TutorialSealMatch.Matches(ir, p.sigil, p.signId)) SetDone(true);
+            if (TutorialSealMatch.Matches(ir, p.sigil, p.signId)) { if (!doneExternally) SetDone(true); }
             else if (!done)
             {
                 failures++;
@@ -104,6 +108,16 @@ namespace SpellSimulator.Lab
             }
             Changed?.Invoke();
         }
+
+        /// <summary>Prende o apaga el «hecho» desde afuera (ejercicios cuyo objetivo no es lanzar el sello, sino lo que pasa despues).</summary>
+        public void MarkDone(bool value)
+        {
+            if (done == value) return;
+            SetDone(value);
+            Changed?.Invoke();
+        }
+
+        public bool DoneExternally => doneExternally;
 
         private void SetDone(bool value)
         {
@@ -227,6 +241,9 @@ namespace SpellSimulator.Lab
             if (canvas == null) return;
             if (strokes != null)
             {
+                // Puntitos de los signos con un diametro minimo legible (el cuadrado unidad mide el lado menor del papel).
+                Vector2 ws = canvas.WorldSize;
+                strokes = TutorialTraceRules.WithVisibleDots(ToReadOnly(strokes), Mathf.Min(ws.x, ws.y), GhostWidth);
                 Vector2 iso = canvas.UvToIsotropic;
                 ghostUv = new List<List<Vector2>>(strokes.Count);
                 foreach (List<Vector2> pts in strokes)
@@ -247,7 +264,34 @@ namespace SpellSimulator.Lab
             if (!ghostShown) { canvas.ClearUnderlay(); return; }
             var ro = new List<IReadOnlyList<Vector2>>(ghostUv.Count);
             foreach (var s in ghostUv) ro.Add(s);
-            canvas.SetUnderlay(ro, new Color(ghostColor.r * GhostShade, ghostColor.g * GhostShade, ghostColor.b * GhostShade, 1f), GhostWidth);
+            canvas.SetUnderlay(ro, GuideColor, GhostWidth);
+        }
+
+        /// <summary>
+        /// Sigilo del hechizo que ensenia este lienzo: el campo <see cref="sigil"/>, si no el de la pagina, si no la leccion del glifo suelto
+        /// (columna y anillo son de tierra), si no el de la receta. Null si no se sabe.
+        /// </summary>
+        public string GuideSigil
+        {
+            get
+            {
+                if (!string.IsNullOrEmpty(sigil)) return sigil;
+                if (pages.Length > 0) return CurrentPage.sigil;
+                if (!string.IsNullOrEmpty(glyphId)) return TraceGuidePalette.LessonOfGlyph(glyphId);
+                var bench = FindFirstObjectByType<LabSealBench>();
+                return bench != null && !string.IsNullOrEmpty(recipeId) ? bench.RecipeSigil(recipeId) : null;
+            }
+        }
+
+        /// <summary>Color de la tinta guia (en el papel y en la hojita de las zonas): la paleta unica por sigilo; el color viejo, oscurecido, si no hay sigilo.</summary>
+        public Color GuideColor
+        {
+            get
+            {
+                string s = GuideSigil;
+                if (TraceGuidePalette.Known(s)) return TraceGuidePalette.For(s);
+                return new Color(ghostColor.r * GhostShade, ghostColor.g * GhostShade, ghostColor.b * GhostShade, 1f);
+            }
         }
 
         /// <summary>Ancho (m) del trazo de la plantilla: escala con el papel y es mas fino que el lapiz (KI-184).</summary>

@@ -98,6 +98,31 @@ namespace SpellSimulator.Tests
         }
 
         [Test]
+        public void Puntitos_SeAgrandanAlMinimo_YLasLineasNoCambian()
+        {
+            // Papel de 0,55 m (la unidad mide 0,55 m), guia de 4,1 mm: un trazo de un punto y uno de 1 mm pasan a discos de 12 mm.
+            const float paper = 0.55f, width = 0.0041f;
+            var line = new List<Vector2> { new Vector2(0.1f, 0.5f), new Vector2(0.9f, 0.5f) };
+            var dot = new List<Vector2> { new Vector2(0.3f, 0.3f) };
+            var tiny = new List<Vector2> { new Vector2(0.7f, 0.7f), new Vector2(0.7f + 0.001f / paper, 0.7f) };
+            var outStrokes = TutorialTraceRules.WithVisibleDots(Ro(new List<List<Vector2>> { line, dot, tiny }), paper, width);
+            Assert.AreEqual(line, outStrokes[0], "las lineas quedan igual");
+            Vector2 min = Vector2.positiveInfinity, max = Vector2.negativeInfinity;
+            int fromDot = 0;
+            for (int i = 1; i < outStrokes.Count; i++)
+            {
+                bool nearDot = (outStrokes[i][0] - dot[0]).magnitude < 0.05f;
+                if (!nearDot) continue;
+                fromDot++;
+                foreach (var p in outStrokes[i]) { min = Vector2.Min(min, p); max = Vector2.Max(max, p); }
+            }
+            Assert.Greater(fromDot, 1, "el punto se rellena con varios anillos");
+            float diameterMeters = (max.x - min.x) * paper + width;
+            Assert.AreEqual(TutorialTraceRules.DotMinDiameter, diameterMeters, 0.0015f, "el disco dibujado mide el minimo");
+            Assert.Greater(outStrokes.Count, 3, "el trazo de 1 mm tambien se agranda");
+        }
+
+        [Test]
         public void SinTrazos_NoCuenta()
         {
             Assert.IsFalse(TutorialTraceRules.Matches(Ro(new List<List<Vector2>>()), Ro(TutorialTraceRules.Circle()), out _));

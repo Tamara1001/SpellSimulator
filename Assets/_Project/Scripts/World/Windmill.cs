@@ -13,7 +13,9 @@ namespace SpellSimulator.World
     {
         [SerializeField] private Rigidbody rotor;
         [SerializeField, Tooltip("Eje del rotor (local de este objeto), hacia donde mira la cara de las palas.")] private Vector3 axleLocal = Vector3.forward;
-        [SerializeField, Tooltip("Par (N·m) por metro de corrimiento del rotor.")] private float torquePerMeter = 400f;
+        // fisica-t3fix2: con 400 N·m/m el smoke daba 0,8 rad/s y el balde no sube hasta ~1 rad/s. Campo renombrado (el 400 guardado en la
+        // escena no lo pisa): 10 veces mas par. El tope de giro es el de Unity (maxAngularVelocity = 7 rad/s): nunca se dispara.
+        [SerializeField, Tooltip("Par (N·m) por metro de corrimiento del rotor.")] private float spinTorquePerMeter = 4000f;
         [SerializeField] private float deadZone = 0.004f;
         [SerializeField] private Transform bucket;
         [SerializeField, Tooltip("Soga: caja fina, de alto 1, entre el tambor y el balde.")] private Transform rope;
@@ -43,7 +45,7 @@ namespace SpellSimulator.World
             if (!ready) return;
             Vector3 axle = transform.TransformDirection(axleLocal);
             float push = Vector3.Dot(rotor.position - transform.TransformPoint(restLocal), axle);
-            float torque = WindToysMath.RotorTorque(push, torquePerMeter, deadZone);
+            float torque = WindToysMath.RotorTorque(push, spinTorquePerMeter, deadZone);
             if (torque > 0f) rotor.AddTorque(axle * torque, ForceMode.Force);
         }
 

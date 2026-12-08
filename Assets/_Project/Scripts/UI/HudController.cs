@@ -56,6 +56,9 @@ namespace SpellSimulator.UI
         }
 
         /// <summary>Slot de cartuchos de UNA clase de tinta: frasco de su color, contador, 5 rayitas de usos y etiqueta.</summary>
+        // R4: mano de los cartuchos y su separador (se ocultan en PC sin cinturón ni cartuchos).
+        private VisualElement cartHand, cartGap;
+
         private sealed class CartSlot
         {
             public InkKind Kind;
@@ -110,6 +113,9 @@ namespace SpellSimulator.UI
         private bool noticesDirty = true;
         private bool hidden;
         private bool hoverShown;
+        // Mira de Lucio: 0 apagada, 1 idle, 2 selected; -1 sin pintar todavía.
+        private VisualElement crosshair;
+        private int crosshairState = -1;
         private float pruneTimer, nameTimer, blinkTimer;
         private bool blinkOn;
 
@@ -137,6 +143,7 @@ namespace SpellSimulator.UI
         {
             Hud.Changed += MarkNotices;
             PlayerSettings.Changed += MarkInventory;
+            ControlHintProgress.Changed += MarkInventory;
             DiagnosticBus.OnDiagnosticsUpdated += HandleDiagnostics;
             Discovery.Discovered += OnDiscovered;
             if (interactor != null) interactor.InventoryChanged += MarkInventory;
@@ -148,6 +155,7 @@ namespace SpellSimulator.UI
         {
             Hud.Changed -= MarkNotices;
             PlayerSettings.Changed -= MarkInventory;
+            ControlHintProgress.Changed -= MarkInventory;
             DiagnosticBus.OnDiagnosticsUpdated -= HandleDiagnostics;
             Discovery.Discovered -= OnDiscovered;
             if (interactor != null) interactor.InventoryChanged -= MarkInventory;
@@ -155,6 +163,11 @@ namespace SpellSimulator.UI
         }
 
         private void MarkInventory() => inventoryDirty = true;
+
+        private static readonly System.Func<PlayerAction, bool> PcLearned = a => ControlHintProgress.IsLearned(a, HintDevice.Pc);
+
+        /// <summary>PC: saca las pistas obvias ya aprendidas (Clic, Clic der., Rueda: Docs/CONTROLES_ARRANQUE_PLAN.md). Solo al refrescar.</summary>
+        private static string PcHints(string hints) => PlatformDetector.IsVR ? hints : ControlHintMath.FilterPcHints(hints, PcLearned);
 
         /// <summary>El stock cambia por eventos (R, guardar un tintero): se refresca en el acto, nunca por frame.</summary>
         private void OnCartridgesChanged()
@@ -198,6 +211,8 @@ namespace SpellSimulator.UI
                 // La clase de entrada solo se agrega aca; la quita EndBeltEnter (otro refresco en el mismo frame no la corta).
                 if (enter) s.Root.AddToClassList("cartridge--enter");
                 s.Count.text = count < Counts.Length ? Counts[count] : "x" + count;
+                // R4 (PC): el frasco vacío va sin número (nada de «x0»).
+                s.Count.style.display = empty && !PlatformDetector.IsVR ? DisplayStyle.None : DisplayStyle.Flex;
                 // La panza se vacia con los usos del cartucho en uso de esa clase (lleno = 85 %).
                 s.Ink.style.height = empty ? Length.Percent(0f) : Length.Percent(25f + 60f * uses / InkCartridgeStock.UsesPerCartridge);
                 for (int i = 0; i < s.Pips.Length; i++)
@@ -212,6 +227,12 @@ namespace SpellSimulator.UI
                 s.LastCount = count;
             }
             CartridgeCountShown = total;
+            // R4 (P11, PC): sin cinturón y sin ningún cartucho no se ve el frasco vacío (era ruido permanente para quien todavía no
+            // encontró tinta). Aparece con el primer cartucho.
+            bool trayShown = PlatformDetector.IsVR || belt || total > 0;
+            CartridgeTrayShown = trayShown;
+            if (cartHand != null) cartHand.style.display = trayShown ? DisplayStyle.Flex : DisplayStyle.None;
+            if (cartGap != null) cartGap.style.display = trayShown ? DisplayStyle.Flex : DisplayStyle.None;
             if (enter) ScheduleEnterEnd();
         }
 
@@ -242,6 +263,8 @@ namespace SpellSimulator.UI
             // El UXML trae una tecla "E" suelta; SetHints espera solo filas "hint" (tecla + texto).
             hoverKey?.Clear();
             hoverHintsShown = null;
+            crosshair = root.Q("crosshair");
+            crosshairState = -1;
             context = root.Q("context");
             ctxMain = root.Q("ctx-main");
             ctxSec = root.Q("ctx-sec");
@@ -255,6 +278,12 @@ namespace SpellSimulator.UI
             secName = root.Q<Label>("ctx-sec-name");
             inkPct = root.Q<Label>("ink-pct");
             inkKindLabel = root.Q<Label>("ink-kind");
+            // R4: jerarquía del HUD de PC (SpellUI.uss, «.hud--pc»). En VR el mismo documento va a un panel y queda como estaba.
+            hud.EnableInClassList("hud--pc", !PlatformDetector.IsVR);
+            VisualElement cartTray = root.Q("cartridge");
+            cartHand = cartTray != null ? cartTray.parent : null;
+            cartGap = cartHand != null && cartHand.parent != null && cartHand.parent.IndexOf(cartHand) > 0
+                ? cartHand.parent[cartHand.parent.IndexOf(cartHand) - 1] : null;
             lastInkKind = (InkKind)(-1);
             BindCartridge(root);
             pageLabel = root.Q<Label>("page");
@@ -282,6 +311,9 @@ namespace SpellSimulator.UI
             {
                 VisualElement bar = root.Q("bar");
                 if (bar != null) bar.style.display = DisplayStyle.None;
+                // La pista de lo apuntado y el panel de la herramienta van pegados al objeto y a la mano (VrWorldHud).
+                if (hoverKey != null) hoverKey.style.display = DisplayStyle.None;
+                if (context != null) context.style.display = DisplayStyle.None;
             }
 
             BindHealth(hud);
@@ -512,6 +544,7 @@ namespace SpellSimulator.UI
 
         private void UpdateHover()
         {
+            UpdateCrosshair();
             // Pistas junto a la mira ("E: Agarrar | V: Vista completa | R: Recargar tinta"), con keycaps como el resto de la HUD.
             string hints = interactor != null && !FocusMode.Active ? interactor.HoverHints : "";
             bool show = !string.IsNullOrEmpty(hints);
@@ -520,6 +553,34 @@ namespace SpellSimulator.UI
             hoverShown = show;
             hoverKey.EnableInClassList("hover-key--on", show);
         }
+
+        /// <summary>
+        /// Mira de Lucio (antes CrosshairSwap sobre un Image de la escena, que la regeneración del mapa borró): «idle» si no se apunta a
+        /// nada, «selected» si se apunta a algo agarrable o que se aprieta (el mismo criterio). Solo PC; en VR y en la vista completa no
+        /// se ve. Cambia la clase solo cuando cambia el estado (sin GC por frame). Público para el harness.
+        /// </summary>
+        public void UpdateCrosshair()
+        {
+            if (crosshair == null) return;
+            bool on = !PlatformDetector.IsVR && !FocusMode.Active;
+            bool hover = on && interactor != null && (interactor.HoverInteractable || interactor.HoveredObject != null);
+            ApplyCrosshair(on ? (hover ? 2 : 1) : 0);
+        }
+
+        /// <summary>Pinta la mira: 0 apagada, 1 idle, 2 selected. Público para el harness.</summary>
+        public void ApplyCrosshair(int state)
+        {
+            if (crosshair == null || state == crosshairState) return;
+            crosshairState = state;
+            crosshair.EnableInClassList("crosshair--off", state == 0);
+            crosshair.EnableInClassList("crosshair--selected", state == 2);
+        }
+
+        /// <summary>Estado de la mira (harness): 0 apagada, 1 idle, 2 selected; -1 si el HUD no está armado o no tiene mira.</summary>
+        public int CrosshairState => crosshair == null ? -1 : crosshairState;
+
+        /// <summary>El elemento de la mira (harness: comprobar el sprite de fondo).</summary>
+        public VisualElement CrosshairElement => crosshair;
 
         private void UpdateInk()
         {
@@ -633,7 +694,7 @@ namespace SpellSimulator.UI
             if (main != null)
             {
                 mainName.text = mainInfo != null ? mainInfo.HudName : HudText.PrettyName(main.name);
-                SetHints(mainHints, mainInfo != null ? (secondary != null ? HudText.DropHeldConflicts(mainInfo.HudHints) : mainInfo.HudHints) : null, ref mainHintsSource);
+                SetHints(mainHints, mainInfo != null ? PcHints(secondary != null ? HudText.DropHeldConflicts(mainInfo.HudHints) : mainInfo.HudHints) : null, ref mainHintsSource);
             }
 
             ctxSec.style.display = secondary != null ? DisplayStyle.Flex : DisplayStyle.None;
@@ -662,7 +723,7 @@ namespace SpellSimulator.UI
                 return;
             }
             slot.Item = item;
-            slot.Info = item != null ? item.GetComponentInParent<IHudInfo>() : null;
+            slot.Info = item != null ? item.GetComponentInParent<IHudInfo>(true) : null;
             slot.LastInk = int.MinValue;
             slot.Icon.RemoveFromClassList("slot-icon--color");
             slot.Icon.RemoveFromClassList("slot-icon--empty");
@@ -685,14 +746,15 @@ namespace SpellSimulator.UI
             }
             // Sin malla: gema del color del objeto.
             slot.Icon.AddToClassList("slot-icon--color");
-            IHudInfo info = item.GetComponentInParent<IHudInfo>();
+            IHudInfo info = item.GetComponentInParent<IHudInfo>(true);
             slot.Icon.style.unityBackgroundImageTintColor = info != null ? info.HudColor : new Color(0.85f, 0.75f, 0.55f);
         }
 
         /// <summary>Nombre corto del slot: el del objeto sin el detalle tras ":" (sello "Sello grande: Fuego (3)").</summary>
         private static string NameOf(GameObject item)
         {
-            IHudInfo info = item.GetComponentInParent<IHudInfo>();
+            // true: los objetos guardados en la barra están desactivados y sin esto caía al nombre de Unity en inglés.
+            IHudInfo info = item.GetComponentInParent<IHudInfo>(true);
             string name = info != null ? info.HudName : HudText.PrettyName(item.name);
             int colon = name.IndexOf(':');
             return colon > 0 ? name.Substring(colon + 1).Trim() : name;
@@ -754,7 +816,15 @@ namespace SpellSimulator.UI
             {
                 row[i].style.display = DisplayStyle.None;
             }
+            // R4: las pistas del panel de contexto van en dos columnas como máximo (las de la mira ya van una debajo de otra).
+            if (row != hoverKey) row.EnableInClassList("hints--cols", count >= 2);
         }
+
+        /// <summary>R4 (harness): se ve la bandeja de cartuchos (en PC no, sin cinturón ni cartuchos).</summary>
+        public bool CartridgeTrayShown { get; private set; } = true;
+
+        /// <summary>R4 (harness): el HUD tiene la jerarquía de PC (tres tamaños, pistas de la mira en pergamino).</summary>
+        public bool PcHierarchy => hud != null && hud.ClassListContains("hud--pc");
 
         private void BuildWidths()
         {

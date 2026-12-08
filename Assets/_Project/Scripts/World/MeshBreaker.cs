@@ -81,6 +81,53 @@ namespace SpellSimulator.World
             return before - Log.Count;
         }
 
+        /// <summary>R-27: el corte toca la esfera de la re-forma (las dos esferas se cruzan).</summary>
+        public static bool Touches(CutRecord cut, Vector3 center, float radius)
+        {
+            float reach = cut.Radius + radius;
+            return (cut.Center - center).sqrMagnitude < reach * reach;
+        }
+
+        /// <summary>
+        /// R-27, crush invertido: los cortes del registro que tocan la esfera se cierran. Las estructuras que tenian alguno vuelven
+        /// enteras y se recortan otra vez solo con los cortes que quedan (sin escombros). Deja en <paramref name="taken"/> los
+        /// cortes cerrados, en el orden en que se hicieron, para volver a romperlos al terminar el hechizo. Devuelve cuantas
+        /// estructuras rehizo. Como la regeneracion (Regrowth), corre en cada maquina; el registro de quien entra tarde los olvida.
+        /// </summary>
+        public static int Reform(Vector3 center, float radius, List<CutRecord> taken)
+        {
+            Subscribe();
+            taken.Clear();
+            for (int i = 0; i < Log.Count; i++) if (Touches(Log[i], center, radius)) taken.Add(Log[i]);
+            if (taken.Count == 0) return 0;
+            Log.RemoveAll(c => Touches(c, center, radius));
+
+            protectedPoints.Clear();
+            var safe = Indestructible.All;
+            for (int i = 0; i < safe.Count; i++) if (safe[i] != null) protectedPoints.Add(safe[i].transform.position);
+
+            int restored = 0;
+            for (int i = 0; i < Breakable.All.Count; i++)
+            {
+                Breakable breakable = Breakable.All[i];
+                if (breakable == null || !breakable.IsBroken) continue;
+                Bounds bounds = breakable.Bounds;
+                bool hit = false;
+                for (int k = 0; k < taken.Count && !hit; k++) hit = bounds.SqrDistance(taken[k].Center) <= taken[k].Radius * taken[k].Radius;
+                if (!hit) continue;
+                breakable.Restore();
+                restored++;
+                for (int k = 0; k < Log.Count; k++)
+                {
+                    if (bounds.SqrDistance(Log[k].Center) > Log[k].Radius * Log[k].Radius) continue;
+                    centroids.Clear();
+                    breakable.Cut(Log[k].Center, Log[k].Radius, protectedPoints, ProtectedRadius, centroids, 0);
+                }
+            }
+            if (restored > 0) Puffs.Emit(Puffs.Kind.Dust, center, Mathf.Clamp(radius, 0.6f, 2.5f), Regrowth.RegrowPuffs);
+            return restored;
+        }
+
         /// <summary>Todo vuelve a su lugar (reinicio del mundo).</summary>
         public static void RestoreAll()
         {

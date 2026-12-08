@@ -13,12 +13,29 @@ namespace SpellSimulator.Player
     {
         /// <summary>Un vértice con este peso (o más) en huesos del brazo se descarta.</summary>
         public const float ArmWeightCut = 0.5f;
-        public const float CuffLength = 0.055f;
+        /// <summary>Largo (m) de la manga, cuánto tapa de la mano y ancho en la boca respecto de la muñeca (manos9b).</summary>
+        public const float CuffLength = 0.085f;
         public const float CuffOverlap = 0.018f;
         public const float CuffInflate = 1.15f;
-        private const int CuffSegments = 14;
+        /// <summary>Cuánto más ancha es la manga del lado del codo que en la boca (se abre hacia el codo).</summary>
+        public const float SleeveFlare = 1.45f;
+        private const int CuffSegments = 18;
 
-        private static readonly Color SleeveColor = new Color(0.17f, 0.21f, 0.36f, 1f);
+        /// <summary>Puño de la túnica por defecto (<c>Masculine_Cuff.mat</c>) y tono del puño respecto de la túnica elegida (como el avatar).</summary>
+        private static readonly Color DefaultCuffColor = new Color(0.843f, 0.765f, 0.62f, 1f);
+        public const float CuffTone = 0.88f;
+
+        /// <summary>
+        /// Perfil de la manga (radio, alto) en unidades del puño: alto -0,5 = boca (muñeca), +0,5 = codo. Empieza adentro de la boca
+        /// (se ve tela al mirar adentro), dobladillo enrollado, se abre hacia el codo y cierra en cúpula.
+        /// </summary>
+        private static readonly Vector2[] SleeveProfile =
+        {
+            new Vector2(0.86f, -0.22f), new Vector2(0.88f, -0.44f), new Vector2(0.92f, -0.5f), new Vector2(1.04f, -0.52f),
+            new Vector2(1.12f, -0.47f), new Vector2(1.1f, -0.4f), new Vector2(1.02f, -0.36f), new Vector2(1.15f, -0.15f),
+            new Vector2(1.3f, 0.15f), new Vector2(SleeveFlare, 0.4f), new Vector2(1.3f, 0.48f), new Vector2(0.8f, 0.53f),
+            new Vector2(0f, 0.55f),
+        };
         private static Material sleeveMaterial;
         private static Mesh cuffMesh;
         private static Mesh trimmedSource;
@@ -191,43 +208,65 @@ namespace SpellSimulator.Player
             Shader shader = Shader.Find("Universal Render Pipeline/Lit");
             if (shader == null) return null;
             sleeveMaterial = new Material(shader) { name = "ManosManga", hideFlags = HideFlags.HideAndDontSave };
-            sleeveMaterial.SetColor("_BaseColor", SleeveColor);
-            sleeveMaterial.SetFloat("_Smoothness", 0.15f);
+            sleeveMaterial.SetColor("_BaseColor", SleeveTint(AvatarAppearance.Current(AvatarOption.Tunic)));
+            sleeveMaterial.SetFloat("_Smoothness", 0.1f);
             sleeveMaterial.SetFloat("_Metallic", 0f);
+            // Si el jugador cambia la túnica en el ropero, la manga la sigue.
+            AvatarAppearance.Changed += () =>
+            {
+                if (sleeveMaterial != null) sleeveMaterial.SetColor("_BaseColor", SleeveTint(AvatarAppearance.Current(AvatarOption.Tunic)));
+            };
             return sleeveMaterial;
         }
 
-        /// <summary>Tubo de radio 1 y alto 1 centrado en el origen (eje Y), con tapa en el extremo +Y (el del codo).</summary>
+        /// <summary>
+        /// Color de la manga para esa túnica: el del puño de la túnica del avatar (por defecto <c>Masculine_Cuff</c>; con otra túnica,
+        /// su color por <see cref="CuffTone"/>, igual que <see cref="AvatarAppearance"/> tiñe el puño).
+        /// </summary>
+        public static Color SleeveTint(int tunicIndex)
+        {
+            if (tunicIndex <= 0 || tunicIndex >= AvatarAppearance.Count(AvatarOption.Tunic)) return DefaultCuffColor;
+            Color tint = AvatarAppearance.Swatch(AvatarOption.Tunic, tunicIndex) * CuffTone;
+            tint.a = 1f;
+            return tint;
+        }
+
+        /// <summary>
+        /// Manga (manos9b, Tamara eligió la opción A): torno de <see cref="SleeveProfile"/> alrededor del eje Y. Boca con dobladillo en
+        /// -Y (la muñeca; adentro se ve tela) y se abre hacia +Y (el codo), donde cierra en cúpula. Radio 1 en la boca. Antes era un
+        /// cilindro liso, que en el visor se veía como un tubo raro.
+        /// </summary>
         public static Mesh CuffMesh()
         {
             if (cuffMesh != null) return cuffMesh;
-            int n = CuffSegments;
-            var vertices = new Vector3[n * 2 + n + 1];
+            int n = CuffSegments, rings = SleeveProfile.Length, columns = n + 1; // columna repetida en la costura (sin corte de luz)
+            var vertices = new Vector3[rings * columns];
             var normals = new Vector3[vertices.Length];
-            var triangles = new int[n * 6 + n * 3];
-            for (int i = 0; i < n; i++)
+            var triangles = new int[(rings - 1) * n * 6];
+            for (int r = 0; r < rings; r++)
             {
-                float a = i * Mathf.PI * 2f / n;
-                var radial = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a));
-                vertices[i] = radial + Vector3.down * 0.5f;
-                vertices[n + i] = radial + Vector3.up * 0.5f;
-                normals[i] = normals[n + i] = radial;
-                vertices[2 * n + i] = radial + Vector3.up * 0.5f;
-                normals[2 * n + i] = Vector3.up;
+                // Normal del perfil: perpendicular a la tangente; como el perfil se recorre de adentro de la boca al codo, queda afuera.
+                Vector2 tangent = SleeveProfile[Mathf.Min(r + 1, rings - 1)] - SleeveProfile[Mathf.Max(r - 1, 0)];
+                Vector2 normal = new Vector2(tangent.y, -tangent.x).normalized;
+                for (int c = 0; c < columns; c++)
+                {
+                    float a = c * Mathf.PI * 2f / n;
+                    var radial = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a));
+                    int v = r * columns + c;
+                    vertices[v] = radial * SleeveProfile[r].x + Vector3.up * SleeveProfile[r].y;
+                    normals[v] = (radial * normal.x + Vector3.up * normal.y).normalized;
+                }
             }
-            int capCenter = 3 * n;
-            vertices[capCenter] = Vector3.up * 0.5f;
-            normals[capCenter] = Vector3.up;
             int k = 0;
-            for (int i = 0; i < n; i++)
-            {
-                int j = (i + 1) % n;
-                // Caras hacia afuera (Unity: horario visto desde afuera).
-                triangles[k++] = i; triangles[k++] = n + i; triangles[k++] = j;
-                triangles[k++] = j; triangles[k++] = n + i; triangles[k++] = n + j;
-                triangles[k++] = capCenter; triangles[k++] = 2 * n + j; triangles[k++] = 2 * n + i;
-            }
-            cuffMesh = new Mesh { name = "ManosPuño", hideFlags = HideFlags.HideAndDontSave, vertices = vertices, normals = normals, triangles = triangles };
+            for (int r = 0; r < rings - 1; r++)
+                for (int c = 0; c < n; c++)
+                {
+                    int a0 = r * columns + c, a1 = a0 + 1, b0 = a0 + columns, b1 = b0 + 1;
+                    // Caras del lado de la normal (Unity: horario visto desde ese lado), como el tubo de antes.
+                    triangles[k++] = a0; triangles[k++] = b0; triangles[k++] = a1;
+                    triangles[k++] = a1; triangles[k++] = b0; triangles[k++] = b1;
+                }
+            cuffMesh = new Mesh { name = "ManosManga", hideFlags = HideFlags.HideAndDontSave, vertices = vertices, normals = normals, triangles = triangles };
             cuffMesh.RecalculateBounds();
             return cuffMesh;
         }

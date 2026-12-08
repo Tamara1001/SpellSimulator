@@ -50,6 +50,7 @@ namespace SpellSimulator.EditorTools.Map
             tris += BuildMountainPines(map);   // despues de las rocas y con rng propio: el resto del mapa no se mueve
             tris += BuildFarRange(map);
             tris += TowerBuilder.Build(map, lit, TowerOrigin());
+            tris += TowerTerrace.Build(map.Find("Tower"), lit);   // arte-mapa4: cristal rompible, faroles, araña, banderines y baranda torneada
             var output = Object.FindFirstObjectByType<Output.SpellOutputController>();
             MapDetails.BuildWaterfall(map, output);
             WaterShore.Bake();
@@ -85,7 +86,8 @@ namespace SpellSimulator.EditorTools.Map
             MapSignposts.Build(map, lit);    // postes con flechas del Nexo y del Archivo (despues de MapStructures: usan el piso real)
             MapWhaTiles.Build(map, lit);     // baldosas WHA en el camino Nexo -> laboratorio (ARTE A2; enganche WhaTilePath)
             MapGlowTiles.Attach(map);        // esas baldosas se iluminan al pisarlas (GlowTile, PORTALES)
-            MapBeacons.FieldBanners(map, lit);   // estandartes de los campos que se encienden al leer su libro (paso 11, D27)
+            MapBeacons.FieldBanners(map, lit);
+            MapArchivePapers.Build(map, lit);   // papeles que flotan en el Archivo: se agarran y se los lleva el viento (ambiente 6)   // estandartes de los campos que se encienden al leer su libro (paso 11, D27)
             MovablesSetup.Apply(map, lit);
             MapTutorialStations.Build(map, lit);   // atriles de practica del Archivo y de las zonas (Docs/TUTORIALES_PLAN.md); despues de Movables: cajas livianas
             InteractionSetup.Apply();
@@ -455,6 +457,10 @@ namespace SpellSimulator.EditorTools.Map
             var meshes = new Mesh[speciesCount, TreeBuilder.Variants];
             for (int s = 0; s < speciesCount; s++)
                 for (int v = 0; v < TreeBuilder.Variants; v++) meshes[s, v] = TreeMesh((TreeBuilder.Species)s, v);
+            // Variedad (arte-mapa5): algunos robles y abedules son arboles del pack CC0, con tope por los tris de Quest.
+            var cc0 = new Mesh[TreeBuilder.Cc0Variants];
+            for (int v = 0; v < cc0.Length; v++) cc0[v] = SaveMesh(TreeBuilder.BuildCc0(v).Build($"Cc0Tree_{v}"));
+            int cc0Common = 0, cc0Twisted = 0;
             var perSpecies = new int[speciesCount];
             int count = 0, tris = 0;
             const float spacing = 5.5f;
@@ -470,10 +476,17 @@ namespace SpellSimulator.EditorTools.Map
                 rng.Next(3);   // el pino de antes elegia malla aca: se consume igual para no mover lo que viene despues (rocas)
                 var species = TreeBuilder.SpeciesAt(px, pz);
                 var mesh = meshes[(int)species, TreeBuilder.VariantAt(px, pz)];
+                int extra = TreeBuilder.Cc0At(px, pz, species);   // los pinos dan -1: no se tocan
+                if (extra >= 0 && (TreeBuilder.Cc0IsTwisted(extra) ? cc0Twisted < MaxCc0Twisted : cc0Common < MaxCc0Common))
+                {
+                    mesh = cc0[extra];
+                    if (TreeBuilder.Cc0IsTwisted(extra)) cc0Twisted++; else cc0Common++;
+                }
+                else extra = -1;
                 var go = Place(TreeBuilder.Name(species), root, mesh, lit, Ground(px, pz) + Vector3.down * 0.1f, Quaternion.Euler(0f, Range(0f, 360f), 0f), Range(0.8f, 1.35f));
                 go.GetComponent<MeshRenderer>().sharedMaterials = new[] { lit, lit };   // tronco y copa (submallas)
                 var col = go.AddComponent<CapsuleCollider>();
-                Vector2 capsule = TreeBuilder.TrunkCapsule(species);
+                Vector2 capsule = extra >= 0 ? TreeBuilder.Cc0Capsule(extra) : TreeBuilder.TrunkCapsule(species);
                 col.radius = capsule.x;
                 col.height = capsule.y;
                 col.center = new Vector3(0f, capsule.y * 0.5f, 0f);
@@ -482,9 +495,12 @@ namespace SpellSimulator.EditorTools.Map
                 count++;
                 tris += mesh.triangles.Length / 3;
             }
-            Debug.Log($"[Mapa] {count} arboles (pinos {perSpecies[0]}, robles {perSpecies[1]}, abedules {perSpecies[2]}).");
+            Debug.Log($"[Mapa] {count} arboles (pinos {perSpecies[0]}, robles {perSpecies[1]}, abedules {perSpecies[2]}; del pack CC0 {cc0Common} comunes y {cc0Twisted} retorcidos), {tris} tris.");
             return tris;
         }
+
+        /// <summary>Tope de arboles CC0 entre robles y abedules (comunes ~270 tris, retorcidos ~480; el roble que reemplazan, ~150).</summary>
+        private const int MaxCc0Common = 18, MaxCc0Twisted = 3;
 
         // ---------------------------------------------------------------- rocas
 

@@ -66,6 +66,22 @@ namespace SpellSimulator.Tests
         }
 
         [Test]
+        public void RoundTrip_RebuildsSignEffectsFromTheReadings()
+        {
+            SpellIR a = Sample();
+            a.plan = PlanResolver.Resolve(new System.Collections.Generic.List<SignReading>
+            {
+                new SignReading { Id = "crush", Manifestation = Manifestations.Crush, At = new Vector2(0f, -0.8f), Length = 1.2f, Facing = Vector2.down, FacingTrust = 0.9f },
+                new SignReading { Id = "billowing", Manifestation = Manifestations.Billowing, At = new Vector2(0.8f, 0f), Length = 0.7f, Facing = Vector2.left, FacingTrust = 0.9f },
+            }, "earth", "earth", 0.9f);
+            Assert.Greater(a.plan.Reform, 0f, "el crush mira hacia afuera");
+            Assert.IsTrue(SpellIRCodec.TryDecode(SpellIRCodec.Encode(a), 0f, out SpellIR b));
+            Assert.AreEqual(a.plan.Reform, b.plan.Reform, 1e-5f);
+            Assert.AreEqual(0f, b.plan.Crush);
+            Assert.AreEqual(a.plan.Billow, b.plan.Billow, 1e-5f);
+        }
+
+        [Test]
         public void RoundTrip_WithoutPlan_StaysNull()
         {
             SpellIR a = Sample();

@@ -76,9 +76,10 @@ namespace SpellSimulator.Compiler
     /// Lance y Whirlpool son formas (plan/forms.ts de la referencia): no agregan presupuesto, cambian como se ve y empuja
     /// la primitiva que acompanan. Lance va con Jet (R-34, la columna bajo el lente es una aguja) y Whirlpool con Intake
     /// (R-35, el pull derecho arremolina lo que traga). Spray (R-33) son los arcos de la dispersion: reemplaza a las particulas del
-    /// abanico, pero el empuje del abanico (Fan) sigue.
+    /// abanico, pero el empuje del abanico (Fan) sigue. Thunderhead (R-36) es la nube de billowing parada en la copa de la
+    /// columna: la columna se sigue viendo y la nube llueve.
     /// </summary>
-    public enum PlanPrimitive { None = 0, Burst = 1, Jet = 2, Fan = 4, Vortex = 8, Hold = 16, Intake = 32, Lance = 64, Whirlpool = 128, Spray = 256 }
+    public enum PlanPrimitive { None = 0, Burst = 1, Jet = 2, Fan = 4, Vortex = 8, Hold = 16, Intake = 32, Lance = 64, Whirlpool = 128, Spray = 256, Thunderhead = 512 }
 
     /// <summary>
     /// Que hace el hechizo en el espacio (SpellPlan de la referencia, compiler/plan/). Cada familia de signos tiene su
@@ -111,6 +112,11 @@ namespace SpellSimulator.Compiler
         /// livianos (nube), Repetition rebobina, Weave trenza (suma giro al remolino) y Directed apunta (tierra: lanza la roca). Ver SignEffects.
         /// </summary>
         public float Crush, Collection, Billow, Repetition, Weave, Directed;
+        /// <summary>
+        /// R-27: tinta de crush dibujado hacia afuera (invertido). Re-forma lo roto hasta que termina el hechizo, en vez de romper.
+        /// Un sello tiene Crush o Reform, nunca los dos (plan/verbs.ts: crush negativo).
+        /// </summary>
+        public float Reform;
         /// <summary>Signos de la wiki de Witch Hat Atelier: enfriar, fortalecer, enroscar, fijar objetivo (Sights Set), reunir material y esfera (Orb).</summary>
         public float Cool, Empower, Entwine, Target, Gather, Orb;
         public PlanPrimitive Primitives;
@@ -121,7 +127,7 @@ namespace SpellSimulator.Compiler
         public static SpellPlan Inert() => new SpellPlan { Primitives = PlanPrimitive.Burst };
 
         /// <summary>True si algun signo con efecto propio (crush, collection, billowing, repetition) esta presente.</summary>
-        public bool HasAreaSigns => Crush > 0f || Collection > 0f || Billow > 0f || Repetition > 0f ||
+        public bool HasAreaSigns => Crush > 0f || Reform > 0f || Collection > 0f || Billow > 0f || Repetition > 0f ||
                                        Cool > 0f || Empower > 0f || Entwine > 0f || Target > 0f || Gather > 0f || Orb > 0f;
 
         public bool Has(PlanPrimitive primitive) => (Primitives & primitive) != 0;

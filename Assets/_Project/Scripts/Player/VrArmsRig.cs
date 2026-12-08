@@ -296,6 +296,36 @@ namespace SpellSimulator.Player
             return Vector3.Angle(real, model);
         }
 
+        /// <summary>
+        /// [Harness] Con mandos: tras seguirlos una vez, grados entre la palma del modelo (medida en los huesos de los nudillos) y la
+        /// de la mano real que sostiene el mando, y entre sus nudillos (<paramref name="knucklesDegrees"/>). -1 en PC, con manos
+        /// rastreadas o sin brazos de VR. Ver <c>Tools/pendiente/manos2/ManosPalma.RunCommand.cs</c>.
+        /// </summary>
+        public float ControllerPalmError(bool isRight, out float knucklesDegrees)
+        {
+            knucklesDegrees = -1f;
+            if (pc || left == null || right == null || HandsDriving) return -1f;
+            FollowTracking();
+            return (isRight ? right : left).PalmError(out knucklesDegrees);
+        }
+
+        /// <summary>
+        /// [Harness] Con mandos y <paramref name="item"/> en esa mano (sin interactor): sigue al mando una vez, cierra los dedos sobre lo
+        /// agarrado y devuelve la distancia (m) del punto de pinza de la mano al mando (donde agarre pone el punto de pinza de la pluma).
+        /// <paramref name="curls"/> (5 lugares, pulgar..meñique) recibe cuánto cerró cada dedo. -1 si no hay brazos de VR o hay manos.
+        /// Ver <c>Tools/pendiente/manos5/ManosPinza.RunCommand.cs</c>.
+        /// </summary>
+        public float ControllerPinchError(bool isRight, GameObject item, float[] curls)
+        {
+            if (pc || left == null || right == null || HandsDriving) return -1f;
+            Arm arm = isRight ? right : left;
+            arm.PenInHand = item != null && arm.HoldsPen(item);
+            FollowTracking();
+            arm.Grip.Update(item, false, true, 0f, 10f);
+            for (int digit = 0; digit < VrGripPose.DigitCount && curls != null && digit < curls.Length; digit++) curls[digit] = arm.Grip.MeasuredCurl(digit);
+            return Vector3.Distance(arm.PenInHand ? arm.PinchPoint : arm.FistCenter, arm.ControllerPosition);
+        }
+
         /// <summary>PC: los brazos cuelgan de la camara con un poco de retraso al girar (balanceo) y se recogen ante paredes.</summary>
         private void FollowPc(float dt)
         {
@@ -400,6 +430,8 @@ namespace SpellSimulator.Player
         private void UpdateGrip(Arm arm, bool isRight)
         {
             interactor.GetVrGripVisual(isRight, out GameObject item, out bool remote, out bool grip);
+            // Pluma, lápiz o pincel: la mano los toma en pinza (pulgar, índice y mayor), no en puño (manos5). FollowController lo lee.
+            arm.PenInHand = item != null && !remote && arm.HoldsPen(item);
             arm.Grip.Update(item, remote, grip, Time.unscaledTime, Time.unscaledDeltaTime);
         }
 
@@ -425,6 +457,8 @@ namespace SpellSimulator.Player
             private Transform thumbTip;
             private Vector3 openPinch;
             private Vector3 pinchLocal;
+            private Transform indexKnuckle, pinkyKnuckle;
+            private float palmSign = 1f;
 
             internal Arm(Transform controller, bool isRight)
             {
@@ -474,8 +508,10 @@ namespace SpellSimulator.Player
                 openTip = indexTip.position;
                 if (!bones.TryGetValue("tip_thumb." + side, out thumbTip)) return false;
                 openPinch = Quaternion.Inverse(wrist.rotation) * ((thumbTip.position + indexTip.position) * 0.5f - wrist.position);
-                Vector3 index = bones["f_index.01." + side].position;
-                Vector3 pinky = bones["f_pinky.01." + side].position;
+                indexKnuckle = bones["f_index.01." + side];
+                pinkyKnuckle = bones["f_pinky.01." + side];
+                Vector3 index = indexKnuckle.position;
+                Vector3 pinky = pinkyKnuckle.position;
                 handForward = ((index + pinky) * 0.5f - wrist.position).normalized;
                 palmNormal = Vector3.Cross(index - pinky, handForward).normalized;
                 string[] names = { "f_index.02.", "f_middle.02.", "f_ring.02.", "f_pinky.02." };
@@ -487,7 +523,7 @@ namespace SpellSimulator.Player
             internal void CaptureClosed()
             {
                 Grip.Capture(true);
-                if (Vector3.Dot(indexTip.position - openTip, palmNormal) < 0f) palmNormal = -palmNormal;
+                if (Vector3.Dot(indexTip.position - openTip, palmNormal) < 0f) { palmNormal = -palmNormal; palmSign = -1f; }
                 wristOffset = Quaternion.Inverse(Quaternion.LookRotation(handForward, palmNormal)) * wrist.rotation;
                 // Centro del puño cerrado (falanges medias) relativo a la muneca, en metros del mundo.
                 fistLocal = Quaternion.Inverse(wrist.rotation) * (FistCenter - wrist.position);
@@ -512,13 +548,40 @@ namespace SpellSimulator.Player
             internal float ReachShift(Vector3 target, float current) =>
                 PcArmsMath.ReachShift(upper.position, target, upperLength + forearmLength, PcReach, PcMaxShift, current);
 
+            /// <summary>Lleva una herramienta de dibujo (lo pone UpdateGrip): la mano va en pinza sobre su punto de agarre.</summary>
+            internal bool PenInHand;
+
             internal void FollowController(Vector3 outward, Vector3 forward)
             {
                 if (controller == null) return;
-                Vector3 target = controller.TransformPoint(ControllerToWrist);
                 Vector3 bend = outward * 0.6f - Vector3.up - forward * 0.2f;
-                Quaternion palm = Quaternion.LookRotation(-controller.up, controller.forward);
+                // Palma hacia el cuerpo (+X del mando izquierdo, -X del derecho) y nudillos de la muñeca al puño. Antes la palma
+                // iba al eje del mango en las dos manos: cada mano quedaba girada 90° hacia un lado distinto.
+                Quaternion palm = VrArmMath.ControllerPalm(controller.rotation, IsRight, ControllerToWrist);
+                // Con pluma (KI-163 en VR): agarre pone su punto de pinza (a 3,5 cm de la punta) en el mando; acá va ahí el punto de pinza
+                // de la mano (entre las yemas del pulgar y el índice), como en PC. Antes iba el puño y la pluma salía de adentro de la
+                // mano, tomada como un puñal. Los dedos se cierran solos hasta tocarla (VrGripPose): pulgar, índice y mayor la apoyan,
+                // anular y meñique quedan doblados.
+                Vector3 target = PenInHand ? controller.position - PinchOffset(palm) : controller.TransformPoint(ControllerToWrist);
                 Follow(target, palm, bend, forward, false);
+            }
+
+            /// <summary>Posición del mando (con pluma, ahí va su punto de pinza).</summary>
+            internal Vector3 ControllerPosition => controller != null ? controller.position : Vector3.zero;
+
+            /// <summary>
+            /// [Harness] Ángulos (grados) entre la palma y los nudillos del modelo y los de la mano real que sostiene el mando
+            /// (convención grip de OpenXR, ver <see cref="VrArmMath.ControllerPalm"/>). Medido sobre los huesos, no sobre la cuenta.
+            /// </summary>
+            internal float PalmError(out float knucklesDegrees)
+            {
+                Vector3 realPalm = controller.rotation * (IsRight ? Vector3.left : Vector3.right);
+                Vector3 realKnuckles = controller.rotation * -ControllerToWrist;
+                Vector3 across = indexKnuckle.position - pinkyKnuckle.position;
+                Vector3 modelKnuckles = ((indexKnuckle.position + pinkyKnuckle.position) * 0.5f - wrist.position).normalized;
+                Vector3 modelPalm = Vector3.Cross(across, modelKnuckles).normalized * palmSign;
+                knucklesDegrees = Vector3.Angle(Vector3.ProjectOnPlane(modelKnuckles, realPalm), realKnuckles);
+                return Vector3.Angle(modelPalm, realPalm);
             }
 
             /// <summary>Lleva el brazo a una muneca y orientacion de palma. clamp = recorta el objetivo al alcance (PC).</summary>

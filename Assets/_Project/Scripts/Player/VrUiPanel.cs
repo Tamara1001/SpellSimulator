@@ -30,7 +30,6 @@ namespace SpellSimulator.Player
         private PanelSettings settings;
         private RenderTexture texture;
         private Transform quad;
-        private InputAction toggleAction;
         private RenderTexture prevTarget;
         private bool prevClear;
         private Color prevClearColor;
@@ -78,10 +77,9 @@ namespace SpellSimulator.Player
             cursor = CreateCursor();
             active = this;
 
-            toggleAction = new InputAction("VrMenuToggle", InputActionType.Button);
-            toggleAction.AddBinding("<XRController>{RightHand}/thumbstickClicked");
-            toggleAction.Enable();
-            Hud.Notify("vrmenu", "Clic del stick der.: menú", 6f);
+            // Boton Menu (≡) del control izquierdo = menu del juego (PlayerInputReader.VrMenuButton). El clic del stick derecho pasa a
+            // ser la vista de frente del lienzo (Tamara 2026-12-07).
+            Hud.Notify("vrmenu", "Botón Menú (≡): menú", 6f);
         }
 
         private void OnDestroy() => Restore();
@@ -89,7 +87,6 @@ namespace SpellSimulator.Player
 
         private void Restore()
         {
-            if (toggleAction != null) { toggleAction.Disable(); toggleAction.Dispose(); toggleAction = null; }
             if (settings != null)
             {
                 settings.targetTexture = prevTarget;
@@ -108,7 +105,7 @@ namespace SpellSimulator.Player
         private void Update()
         {
             if (settings == null) return;
-            if (((toggleAction != null && toggleAction.WasPressedThisFrame()) || input.VrMenuGesture) && MainMenu.Instance != null)
+            if ((input.VrMenuButton || input.VrMenuGesture) && MainMenu.Instance != null)
             {
                 if (MainMenu.IsActive) MainMenu.Instance.EnterSandbox(); else MainMenu.Instance.ShowMenu();
             }
