@@ -8,7 +8,7 @@ namespace SpellSimulator.EditorTools.Map
     /// <summary>
     /// Espejo de pie WHA (W4) con reflejo real (<see cref="PlanarMirror"/>). Pie y marco se hornean como los demás props WHA
     /// (StylizedLit + contorno de tinta); la luna pintada del FBX se reemplaza por un óvalo con el material MirrorSurface. Los
-    /// brillos pintados quedan por delante del reflejo. Lo coloca la PC1 desde el constructor del mapa (cuarto de la torre,
+    /// brillos modelados del FBX (WHA_MirrorPaneShine) no se hornean: tapaban el reflejo (Tamara, arte-mapa4b). Lo coloca la PC1 desde el constructor del mapa (cuarto de la torre,
     /// decidido con Tamara): <c>WhaMirror.Place("WhaMirror", root, material, posición, yaw)</c>. Docs/WHA_MODELOS.md §2b.
     /// </summary>
     public static class WhaMirror
@@ -26,7 +26,7 @@ namespace SpellSimulator.EditorTools.Map
         public static readonly Vector3 ColliderSize = new Vector3(0.84f, 1.86f, 0.28f);
 
         private const int PaneSegments = 48;
-        private const float PaneGap = 0.002f;   // la luna nueva queda 2 mm detrás de la cara de la pintada (los brillos siguen delante)
+        private const float PaneGap = 0.002f;   // la luna nueva queda 2 mm detrás de la cara de la pintada
 
         /// <summary>
         /// Arma el espejo con la base en <paramref name="position"/> mirando hacia <paramref name="yaw"/> (la luna mira a +Z local).
@@ -91,14 +91,15 @@ namespace SpellSimulator.EditorTools.Map
 
         private static bool IsPane(string material) => material.StartsWith("WHA_MirrorPane", StringComparison.Ordinal)
                                                        && material.IndexOf("Shine", StringComparison.Ordinal) < 0;
+        private static bool IsShine(string material) => material.StartsWith("WHA_MirrorPaneShine", StringComparison.Ordinal);
 
-        /// <summary>Hornea el FBX con su pivote (sin la luna pintada si <paramref name="dropPane"/>).</summary>
+        /// <summary>Hornea el FBX con su pivote (sin la luna pintada ni sus brillos modelados si <paramref name="dropPane"/>).</summary>
         private static Mesh Bake(string model, string meshName, bool dropPane, bool save)
         {
             var b = new LowPolyMesh();
             foreach (var p in WhaProps.Load(model))
             {
-                if (dropPane && IsPane(p.Material)) continue;
+                if (dropPane && (IsPane(p.Material) || IsShine(p.Material))) continue;
                 b.SetDetail(WhaProps.DetailFor(p.Material, p.Color));
                 Color c = p.Color; c.a = 1f;
                 var v = p.Vertices;

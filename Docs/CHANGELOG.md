@@ -5,6 +5,10 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-08 — Torre (PC2): sin la piedra de la puerta y espejo sin brillos modelados
+
+- Torre: se saca la piedra de la puerta (la puerta se abre con el viento o salteando) y el espejo ya no tiene los brillos modelados delante del reflejo (arte-mapa4b). Necesita Build.
+
 ## 2026-12-07 — RECONOCIMIENTO (PC2): billowing sobre una columna es un nubarrón (R-36)
 
 - **R-36** (`plan/forms.ts` isThunderhead, `cast/score/tracks/verbs.ts`): billowing con una columna parada propia (no una aguja, no toda dispersión) es `PlanPrimitive.Thunderhead` (nota `thunderhead`). La nube se para en la copa de la columna (`PlanFormLook.ColumnCrown`, a 1,1 del largo del chorro), es un cuarto más ancha, se alimenta con 0,6 de lo suyo y llueve (`Sign_Thunderhead_Rain`). Antes la nube tapaba la columna (contaba como signo con forma propia); ahora la columna se sigue viendo. La física no cambia.

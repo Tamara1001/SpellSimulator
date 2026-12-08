@@ -20,8 +20,6 @@ namespace SpellSimulator.World
         Crate,
         /// <summary>Caballete con lienzo: el de la tierra (tela) o el de la puerta.</summary>
         Easel,
-        /// <summary>Piedra que traba la puerta (se apaga al abrirse la puerta).</summary>
-        DoorStone,
         /// <summary>Estacion RECARGAR del piso 1 («Tutorial_Refill», tanda tutoriales-torre): se apaga al cumplir su ejercicio.</summary>
         Refill,
         /// <summary>Papel de la estacion BORRAR del piso 1 («Tutorial_Erase_Paper»): se apaga al cumplir «Tutorial_Erase».</summary>
@@ -73,11 +71,11 @@ namespace SpellSimulator.World
         /// <summary>
         /// Pasos de cada piso (indice = <see cref="TutorialRules.FloorOf"/>: 0 planta baja, 1 piso 1 «magia», 2 piso 2 «objetos» y terraza).
         /// Piso 2: mover la pila y, de paso, los ejercicios opcionales. Piso 1 (orden de la sesion tutoriales, 2026-12-07): pluma y tintero,
-        /// RECARGAR, el Tomo II, BORRAR, y el caballete de la tierra con los papeles de calcar. Planta baja: el caballete del viento y la piedra de la puerta.
+        /// RECARGAR, el Tomo II, BORRAR, y el caballete de la tierra con los papeles de calcar. Planta baja: el caballete del viento (la piedra de la puerta se sacó en arte-mapa4b).
         /// </summary>
         public static readonly HintStep[][] Floors =
         {
-            new[] { new HintStep(HintKind.Easel, false, HintKind.Easel, HintKind.DoorStone) },
+            new[] { new HintStep(HintKind.Easel, false, HintKind.Easel) },
             new[]
             {
                 // Orden de la tanda tutoriales-torre2 («Seguí los pedestales 1 a 5»): 1 pluma y tinta, 2-4 calcos, 5 borrar; despues el Tomo II

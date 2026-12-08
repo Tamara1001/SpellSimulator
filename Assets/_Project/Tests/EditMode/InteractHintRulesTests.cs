@@ -102,7 +102,7 @@ namespace SpellSimulator.Tests
             Assert.IsFalse(InteractHintRules.Visible(true, 0, 1, 0, HintKind.Tool, false), "otro piso");
             Assert.IsFalse(InteractHintRules.Visible(true, -1, 1, 0, HintKind.Tool, false), "afuera de la torre");
             Assert.IsFalse(InteractHintRules.Visible(true, 1, 1, -1, HintKind.Tool, false), "piso cumplido");
-            Assert.IsTrue(InteractHintRules.Visible(true, 0, 0, 0, HintKind.DoorStone, false));
+            Assert.IsTrue(InteractHintRules.Visible(true, 0, 0, 0, HintKind.Easel, false));
         }
 
         [Test]
@@ -147,7 +147,6 @@ namespace SpellSimulator.Tests
         {
             Assert.AreEqual(MapTutorial.PropsName, TowerTutorialNames.Props);
             Assert.AreEqual(MapTutorial.ClothName, TowerTutorialNames.Cloth);
-            Assert.AreEqual(MapTutorial.DoorStoneName, TowerTutorialNames.DoorStone);
             Assert.AreEqual(MapTutorial.EaselEarthName, TowerTutorialNames.EaselEarth);
             Assert.AreEqual(MapTutorial.EaselDoorName, TowerTutorialNames.EaselDoor);
         }

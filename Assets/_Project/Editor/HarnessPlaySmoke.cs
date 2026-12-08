@@ -2732,7 +2732,7 @@ namespace SpellSimulator.EditorTools
                 Physics.SyncTransforms();
                 bool rehung = cloth != null && !cloth.IsOpen && ClothBlocks();
                 Check(hung && windBook && freed && rehung, $"tutorial piso 1: la tela tapa la bajada, esta el tomo II y al soltarla se libera y se rearma (colgada {hung}, libro {windBook}, libre {freed}, rearmada {rehung})");
-                // Planta baja (T4): la puerta arranca trabada (E no la abre); cada traba (pestillo, piedra) la destraba; saltear la abre.
+                // Planta baja (T4): la puerta arranca trabada (E no la abre); el pestillo de viento la destraba; saltear la abre (sin piedra: arte-mapa4b).
                 var towerDoor = Find("TowerDoor") != null ? Find("TowerDoor").GetComponent<TowerDoor>() : null;
                 bool locked = towerDoor != null && towerDoor.Locked && !towerDoor.IsOpen;
                 if (towerDoor != null) towerDoor.Press();
@@ -2747,21 +2747,12 @@ namespace SpellSimulator.EditorTools
                     if (tutorial.DoorLatchReleased()) latchesOk++;
                     spawn.Begin(false);
                 }
-                var stoneGo = tutorial != null ? tutorial.transform.parent != null ? Find(SpellSimulator.EditorTools.Map.MapTutorial.DoorStoneName) : null : null;
-                bool stoneBreaks = false;
-                if (stoneGo != null)
-                {
-                    Vector3 inward = tutorial.transform.position - stoneGo.transform.position;
-                    inward.y = 0f;
-                    SpellSimulator.World.MeshBreaker.Break(stoneGo.transform.position + inward.normalized * 0.4f + Vector3.up * 0.5f, 0.55f, false);
-                    stoneBreaks = tutorial.DoorLatchReleased();
-                    spawn.Begin(false);
-                }
+                bool noStone = Find("TutorialDoorStone") == null;   // arte-mapa4b: la piedra de la puerta ya no se arma
                 bool relocked = towerDoor != null && towerDoor.Locked && !tutorial.DoorLatchReleased();
                 tutorial.Skip();
                 bool skipOpens = towerDoor != null && !towerDoor.Locked && towerDoor.IsOpen;
-                Check(locked && pressIgnored && noneYet && latchBodies.Length == 1 && latchesOk == 1 && stoneBreaks && relocked && skipOpens,
-                    $"tutorial planta baja: la puerta arranca trabada y la destraban pestillo y piedra (trabada {locked}, E ignorada {pressIgnored}, sin soltar {noneYet}, trabas {latchBodies.Length}/{latchesOk}, piedra {stoneBreaks}, rearme {relocked}, salteo abre {skipOpens})");
+                Check(locked && pressIgnored && noneYet && latchBodies.Length == 1 && latchesOk == 1 && noStone && relocked && skipOpens,
+                    $"tutorial planta baja: la puerta arranca trabada y la destraba el pestillo de viento (trabada {locked}, E ignorada {pressIgnored}, sin soltar {noneYet}, trabas {latchBodies.Length}/{latchesOk}, sin piedra {noStone}, rearme {relocked}, salteo abre {skipOpens})");
                 spawn.Begin(false);
                 if (lever != null) lever.Press(); else spawn.Begin(true);
                 bool barrierDown = tutorial != null && !tutorial.IsActive && !tutorial.BarrierUp;

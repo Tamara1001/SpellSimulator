@@ -50,13 +50,13 @@ namespace SpellSimulator.EditorTools.Map
         private const float HingeGap = 0.26f;
 
         /// <summary>
-        /// Planta baja: la puerta empieza trabada y se destraba de tres formas, en el muro al este de la puerta (270): un pestillo que el viento
-        /// corre, un contrapeso que una columna (agua o aire) levanta, o una piedra que la tierra con Crush rompe.
+        /// Planta baja: la puerta empieza trabada y se destraba con el viento: un sensor invisible delante de la hoja (el «pestillo», 270).
+        /// El contrapeso (arte-mapa3) y la piedra rompible con Crush (arte-mapa4b, Tamara: «es feo») se sacaron.
         /// </summary>
-        public const float LatchAngle = 270f, StoneAngle = 234f;
+        public const float LatchAngle = 270f;
         /// <summary>Separacion (m) entre la barra del pestillo y el muro: la barra cruza la puerta por dentro (la hoja abre hacia adentro y choca con ella).</summary>
         public const float LatchGap = 0.4f;
-        public const string DoorLatchesName = "DoorLatches", DoorStoneName = "TutorialDoorStone";
+        public const string DoorLatchesName = "DoorLatches";
 
         /// <summary>Color de la plantilla fantasma de cada tutorial: viento azul, tierra marron.</summary>
         private static readonly Color WindGhost = new Color(0.25f, 0.5f, 0.95f, 0.75f), EarthGhost = new Color(0.62f, 0.4f, 0.18f, 0.85f);
@@ -91,13 +91,13 @@ namespace SpellSimulator.EditorTools.Map
             props.SetParent(root.transform, false);
             ObjectsFloor(root.transform, props, material);
             MagicFloor(root.transform, props, material);
-            DoorLocks(root.transform, props, material, out var stone, out var latches);
+            DoorLocks(root.transform, props, material, out var latches);
 
             var tutorial = root.AddComponent<TowerTutorial>();
             tutorial.Configure(activeOnly, glows, props);
             tutorial.ConfigureTerrace(gate, crouchGlow, jumpGlow);
             var doorGo = GameObject.Find("TowerDoor");
-            tutorial.ConfigureDoor(doorGo != null ? doorGo.GetComponent<TowerDoor>() : null, latches, stone);
+            tutorial.ConfigureDoor(doorGo != null ? doorGo.GetComponent<TowerDoor>() : null, latches, null);   // sin piedra (arte-mapa4b)
             // En la escena queda apagado: solo se enciende al elegir «Hacer el tutorial».
             activeOnly.SetActive(false);
             EditorUtility.SetDirty(tutorial);
@@ -1039,7 +1039,7 @@ namespace SpellSimulator.EditorTools.Map
 
         // ---------------------------------------------------------------- nivel 4: la puerta
 
-        private static void DoorLocks(Transform parent, Transform props, Material material, out Breakable stone, out Transform latches)
+        private static void DoorLocks(Transform parent, Transform props, Material material, out Transform latches)
         {
             Vector3 o = parent.position;
             latches = new GameObject(DoorLatchesName).transform;
@@ -1055,20 +1055,9 @@ namespace SpellSimulator.EditorTools.Map
             Object.DestroyImmediate(sensorGo.GetComponent<MeshFilter>());
 
             // arte-mapa3 (Tamara): se saca el contrapeso colgado (288°). Sin cartel ni rótulo, en el Quest se leía como un «cuadrado gris»
-            // que no hace nada, aun hecho pesa (KI-187). Quedan el pestillo de viento (la solución con cartel) y la piedra (atajo con Crush);
-            // el muro de 288° queda para el espejo (WhaMirror.TowerAngle).
-
-            // Traba de piedra: un bloque contra el muro. La tierra con Crush (Wall Breaker) lo rompe.
-            var rock = new LowPolyMesh();
-            rock.Box(Matrix4x4.Translate(new Vector3(0f, 0.45f, 0f)), new Vector3(0.7f, 0.9f, 0.5f), Stone, Stone * 1.1f);
-            // KI-187: la segunda piedra asoma 6 cm arriba (antes las dos tapas quedaban a 0,90 m y parpadeaban los dos grises).
-            rock.Box(Matrix4x4.TRS(new Vector3(0f, 0.61f, 0f), Quaternion.Euler(0f, 12f, 0f), Vector3.one), new Vector3(0.6f, 0.7f, 0.42f), Stone * 0.9f);
-            var mesh = MapBuilder.SaveMesh(rock.Build("Tutorial_DoorStone"));
-            var go = MapBuilder.Place(DoorStoneName, parent, mesh, material, o + TowerBuilder.Polar(TowerBuilder.WallRadius(StoneAngle, 0.5f), StoneAngle, 0f),
-                Quaternion.Euler(0f, TowerBuilder.TangentYaw(StoneAngle), 0f));
-            go.AddComponent<MeshCollider>().sharedMesh = mesh;
-            stone = go.AddComponent<Breakable>();
-            GameObjectUtility.SetStaticEditorFlags(go, (StaticEditorFlags)~0 & ~StaticEditorFlags.BatchingStatic);
+            // que no hace nada, aun hecho pesa (KI-187); el muro de 288° queda para el espejo (WhaMirror.TowerAngle).
+            // arte-mapa4b (Tamara: «es feo»): se saca también la piedra que la tierra con Crush rompía (234°, atajo sin cartel). La puerta
+            // se abre solo con el viento (la solución con cartel y caballete) o salteando el tutorial.
 
             // Caballete de la planta baja (lienzo fijo apuntando al pestillo) y el cartel 14. Plantilla fantasma del viento tambien.
             MakeEasel(material, EaselDoorName, o + TowerBuilder.Polar(EaselDoorR, EaselDoorAngle, 0f), latches.Find("DoorLatch_Bar").position, true, "gust", WindGhost);

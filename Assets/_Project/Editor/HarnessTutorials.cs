@@ -524,7 +524,7 @@ namespace SpellSimulator.EditorTools
             return s;
         }
 
-        /// <summary>La torre: tela del piso 2 (viento), pestillo y contrapeso de la puerta (viento), piedra de la puerta (tierra + crush).</summary>
+        /// <summary>La torre: tela del piso 2 (viento) y pestillo de la puerta (viento). El contrapeso y la piedra se sacaron (arte-mapa3 y 4b).</summary>
         private static IEnumerable<Setup> TowerSetups()
         {
             var tutorial = TowerTutorial.Instance;
@@ -536,7 +536,6 @@ namespace SpellSimulator.EditorTools
             var cloth = props.Find(MapTutorial.ClothName)?.GetComponent<TutorialCloth>();
             var latches = props.Find(MapTutorial.DoorLatchesName);
             var bar = latches?.Find("DoorLatch_Bar")?.GetComponent<TutorialCloth>();
-            var stone = GameObject.Find(MapTutorial.DoorStoneName)?.GetComponent<Breakable>();
             const float dist = 1.3f;
 
             float y1 = TowerBuilder.FloorHeight;
@@ -551,11 +550,6 @@ namespace SpellSimulator.EditorTools
             Vector3 barIn = barC - o; barIn.y = 0f; barIn.Normalize();
             if (bar != null)
                 yield return Tower("tower.latch", "puerta: pestillo", "wind-directs-air", "column", 2, 0f, barC, barIn, dist, () => bar.IsOpen, "el pestillo cede", tutorial);
-
-            Vector3 stoneC = Polar(TowerBuilder.WallRadius(MapTutorial.StoneAngle, 0.5f), MapTutorial.StoneAngle, 0.5f);
-            Vector3 stoneIn = stoneC - o; stoneIn.y = 0f; stoneIn.Normalize();
-            if (stone != null)
-                yield return Tower("tower.stone", "puerta: piedra", "earth", "crush", 1, 270f, stoneC, stoneIn, dist, () => stone.IsBroken, "la piedra se rompe", tutorial);
         }
 
         private static Setup Tower(string id, string sign, string sigil, string signId, int count, float angle, Vector3 target, Vector3 dir, float dist,
