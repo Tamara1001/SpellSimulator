@@ -19,7 +19,7 @@ namespace SpellSimulator.UI
     public partial class MainMenu
     {
         private const string LogoCirclePath = "UI/logo_circle";
-        private const string LogoMaskPath = "UI/logo_circle_mask";
+        private const string LogoMaskPath = "UI/logo_circle_mask2";
         private const string LogoShaderName = "Hidden/SpellSimulator/LogoCircle";
         /// <summary>Grados por segundo: una vuelta por minuto, lento para no distraer.</summary>
         private const float LogoSpinSpeed = 6f;
@@ -47,6 +47,7 @@ namespace SpellSimulator.UI
         private static readonly int AngleId = Shader.PropertyToID("_Angle");
         private static readonly int AspectId = Shader.PropertyToID("_Aspect");
         private static readonly int MaskId = Shader.PropertyToID("_MaskTex");
+        private static readonly int MaskScaleId = Shader.PropertyToID("_MaskScale");
 
         private void BindLogo(Button[] buttons)
         {
@@ -66,6 +67,8 @@ namespace SpellSimulator.UI
             if (logoCircle == null || logoCircleTex == null || mask == null || shader == null) return;
             logoMaterial = new Material(shader) { hideFlags = HideFlags.HideAndDontSave };
             logoMaterial.SetTexture(MaskId, mask);
+            // La mascara puede venir recortada: se centra sobre el circulo escalandola a su tamaño real en pixeles.
+            logoMaterial.SetVector(MaskScaleId, new Vector4(logoCircleTex.width / (float)mask.width, logoCircleTex.height / (float)mask.height, 0f, 0f));
             logoMaterial.SetFloat(AspectId, logoCircleTex.width / (float)logoCircleTex.height);
             logoTarget = new RenderTexture(logoCircleTex.width, logoCircleTex.height, 0, RenderTextureFormat.ARGB32)
             {

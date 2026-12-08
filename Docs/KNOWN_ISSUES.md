@@ -9,14 +9,20 @@ Al resolver uno, no lo borres: marcalo resuelto y explicá cómo.
 ## Abiertos
 
 ### KI-216
-🟠 `arreglos en PC2 (tanda 9), falta probar en la PC1` — **Fallos al integrar las tandas 5, 6 y 7 (PC1, 2026-12-08, `bacef0ef` + mapa regenerado).** Play smoke: torre 2 piso 2; KI-203 bolos; KI-204 molino; vidrio de la terraza (100→87). EditMode: `LearnedSealPlanTests.EveryOfferedChallenge_KeepsItsPlan` (arreglado en 15f9fcc8: la tabla suma `rune.paper` y los 6 `toy.*`). Y `MapLayout` generaba overrides falsos al regenerar en la PC que no hizo el último Build.
+🟠 `arreglos en PC2 (tanda 9), falta probar en la PC1` — **Fallos al integrar las tandas 5, 6 y 7 (PC1, 2026-12-08, `bacef0ef` + mapa regenerado).** Play smoke: torre 2 piso 2; KI-203 bolos (voltea 3/6, los B se mueven; con el sello de verdad también falla); KI-204 molino (sube el balde pero el reinicio no lo baja); vidrio de la terraza (el que cae pierde vida: 100→87). EditMode (1353/1355): `AmbientFloatMathTests.Step_IgualConCuadrosLargos_YConTope` (ya avisado) y `LearnedSealPlanTests.EveryOfferedChallenge_KeepsItsPlan` (`rune.paper` sin sumar a la tabla).
+- **`LearnedSealPlanTests` (arreglado en PC2, 15f9fcc8):** la tabla `ChallengePrimitives` suma `rune.paper` y los 6 `toy.*`.
 - **Vidrio de la terraza (arreglado en PC2, sin probar en la PC1):** `PlayerVitality` reescribía `Health.Invulnerable` cada 0,25 s y borraba la protección de la caída; ahora `ImpactBreakable` usa una protección apilable aparte (`Health.AddShield`/`RemoveShield`). Test `HealthShieldTests`.
 - **Torre 2, piso 2 (arreglado en PC2, sin probar en la PC1):** el chequeo contaba todos los `StartsFloating` de la escena (los 3 papeles del Archivo también flotan desde Ambiente 6: 7 en vez de 4); ahora cuenta solo los hijos de `TutorialProps`.
 - **KI-203 bolos (arreglado en PC2, necesita regenerar el mapa y Build):** el murito de crush (`Tut_Earth_CrushWall`) pisaba los bolos A y la línea de la roca; pasa a (2,7; 3,4) con su atril. Test `BowlingLaneClearTests`.
 - **KI-204 molino (arreglado en PC2, sin probar en la PC1):** `Windmill.Stop` dejaba el rotor corrido sobre su eje y volvía a girar después del reinicio; ahora lo frena y lo devuelve a su reposo, y baja el balde en el momento.
 - **`MapLayout` y los overrides falsos (arreglado en PC2, falta el primer Build de la PC1):** la línea base pasa a `Assets/_Project/Data/MapBaseline.json`, versionada con la escena; más de 40 cambios no se guardan como ajustes (`MapLayout.MaxManualEdits`). La PC1 hace un Build, que escribe la línea base, y la commitea junto con `Pradera.unity`.
 
+**Ojo con `MapLayout` (hasta que la PC1 haga el primer Build con la tanda 9) al regenerar en una PC que no hizo el último Build:** compara la escena contra `Logs/MapBaseline.json` (local) y toma como ajuste manual todo lo que movió la otra PC (199 entradas falsas esta vez). Antes de `MapBuilder.Build()` hay que apartar esa línea base.
+
 ### KI-214
+🟠 `abierto, para PC2` — **El Play smoke falla 7 chequeos en `3dd01bd6` (PC1, 2026-12-08, dos corridas iguales).** Barquitos (`altura -1,37, corrido 2,9 m`); KI-204 aro (`pasadas 0`); KI-204 molino (`balde 0,00 m`); KI-205 farol de la torre no vuelve a colgar; laboratorio v6 (14 controles a la izquierda y 13 a la derecha); laboratorio v2 (21/21 controles enlazados); perilla con la muñeca (no hay perilla activa con pieza móvil). Los 3 del laboratorio pueden ser chequeos viejos frente al laboratorio v7: sin investigar.
+
+### KI-215
 🟢 `arreglado 2026-12-08 (PC2, fisica-suelo2)` — El pasto en mechones podía quedar flotando sobre un cráter del suelo blando (`SoftGround`). Arreglado: el shader del pasto lee el corrimiento del suelo (`_SoftGroundTex`); los mechones siguen la forma del suelo y donde quedó tierra se entierran.
 
 ### KI-212

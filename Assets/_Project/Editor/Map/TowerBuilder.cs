@@ -766,7 +766,7 @@ namespace SpellSimulator.EditorTools.Map
             {
                 int a = tris[i], bb = tris[i + 1], cc = tris[i + 2];
                 Vector3 face = Vector3.Cross(v[bb] - v[a], v[cc] - v[a]);
-                bool isTile = (c[a] == Roof || c[a] == RoofDark) && face.normalized.y > -0.3f;
+                bool isTile = (SameRgb(c[a], Roof) || SameRgb(c[a], RoofDark)) && face.normalized.y > -0.3f;
                 if (!isTile) continue;
                 float u0 = Angle(v[a]), u1 = Angle(v[bb]), u2 = Angle(v[cc]);
                 // La costura (donde el angulo vuelve a 0): el triangulo que la cruza se arma del mismo lado.
@@ -801,6 +801,8 @@ namespace SpellSimulator.EditorTools.Map
 
         private static float Angle(Vector3 p) => Mathf.Repeat(Mathf.Atan2(p.z, p.x) / (2f * Mathf.PI), 1f);
         private static float Flat(Vector3 p) => new Vector2(p.x, p.z).magnitude;
+        /// <summary>Mismo color sin mirar el alfa (DetailClassifier guarda ahi el id de textura de detalle).</summary>
+        private static bool SameRgb(Color a, Color b) => Mathf.Abs(a.r - b.r) < 0.01f && Mathf.Abs(a.g - b.g) < 0.01f && Mathf.Abs(a.b - b.b) < 0.01f;
         /// <summary>El angulo del centro, llevado al mismo lado de la costura que los otros dos vertices.</summary>
         private static float Near(float center, float x, float y)
         {

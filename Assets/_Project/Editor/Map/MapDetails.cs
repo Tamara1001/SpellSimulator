@@ -392,8 +392,8 @@ namespace SpellSimulator.EditorTools.Map
             }
         }
 
-        private static readonly Color DaisyPetal = new Color(1f, 0.97f, 0.9f), DaisyCenter = new Color(1f, 0.78f, 0.2f);
-        private static readonly Color Bluebell = new Color(0.48f, 0.55f, 0.95f), Poppy = new Color(0.95f, 0.32f, 0.25f), PoppyCenter = new Color(0.25f, 0.15f, 0.12f);
+        internal static readonly Color DaisyPetal = new Color(1f, 0.97f, 0.9f), DaisyCenter = new Color(1f, 0.78f, 0.2f);
+        internal static readonly Color Bluebell = new Color(0.48f, 0.55f, 0.95f), Poppy = new Color(0.95f, 0.32f, 0.25f), PoppyCenter = new Color(0.25f, 0.15f, 0.12f);
 
         /// <summary>Flor con tallo: 0 margarita, 1 campanita azul, 2 amapola. ~10 triangulos.</summary>
         private static void Flower(LowPolyMesh b, Vector3 basePoint, float height, int kind, Color stem, System.Random rng)
@@ -472,7 +472,7 @@ namespace SpellSimulator.EditorTools.Map
         /// <summary>Radio (m) sin pasto alrededor del laboratorio.</summary>
         public const float LabGrassClearRadius = 11f;
 
-        private static bool GrassAllowed(float x, float z)
+        internal static bool GrassAllowed(float x, float z)
         {
             if (new Vector2(x, z).magnitude > ValleyShape.PlayableRadius - 4f) return false;
             if (ValleyShape.LakeFactor(x, z) < 1.2f || ValleyShape.RiverDistance(x, z) < ValleyShape.RiverHalfWidth + 2.5f) return false;
