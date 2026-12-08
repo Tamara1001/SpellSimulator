@@ -574,8 +574,16 @@ namespace SpellSimulator.EditorTools.Map
         /// Pinos en la ladera, fuera del area jugable: sin collider y combinados en una malla por cuadrante
         /// (spec_torre_entorno §1.4; place_mountain_pines de torre_entorno.py). rng propio: no mueve arboles ni rocas.
         /// </summary>
+        /// <summary>
+        /// Lugares de los pinos de la ladera de este Build (cuadrante, variante, matriz): con ellos <see cref="FoliageAllTrees.MountainCrowns"/>
+        /// recombina el tronco sin la copa y arma las copas de tarjetas (follaje-todos).
+        /// </summary>
+        public static readonly System.Collections.Generic.List<(int Sector, int Variant, Matrix4x4 Matrix)> MountainPineInstances =
+            new System.Collections.Generic.List<(int, int, Matrix4x4)>();
+
         private static int BuildMountainPines(Transform map)
         {
+            MountainPineInstances.Clear();
             var root = new GameObject("MountainPines").transform;
             root.SetParent(map, false);
             var random = new System.Random(23);
@@ -617,9 +625,12 @@ namespace SpellSimulator.EditorTools.Map
                 float high = ValleyShape.Smooth(0.55f, 0.25f, ValleyShape.Gully(px, pz)) * (1f - ValleyShape.Smooth(28f, 40f, h)) * 0.8f;
                 if (random.NextDouble() > Mathf.Max(low, high)) continue;
 
-                var proto = protos[random.Next(protos.Length)];
+                int protoIndex = random.Next(protos.Length);
+                var proto = protos[protoIndex];
                 var matrix = Matrix4x4.TRS(new Vector3(px, h - 0.3f, pz), Quaternion.Euler(0f, Next(0f, 360f), 0f), Vector3.one * Next(1.3f, 2f));
-                sectors[(px < 0f ? 0 : 1) + (pz < 0f ? 0 : 2)].Add(new CombineInstance { mesh = proto, transform = matrix });
+                int sector = (px < 0f ? 0 : 1) + (pz < 0f ? 0 : 2);
+                sectors[sector].Add(new CombineInstance { mesh = proto, transform = matrix });
+                MountainPineInstances.Add((sector, protoIndex, matrix));
                 count++;
             }
 

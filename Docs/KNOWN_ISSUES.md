@@ -8,6 +8,9 @@ Al resolver uno, no lo borres: marcalo resuelto y explicá cómo.
 
 ## Abiertos
 
+### KI-220
+🟢 `cerrado 2026-12-08 (PC2, follaje-todos), falta regenerar el mapa y medir en el Quest` — Los árboles CC0 Lite y los pinos (también los de la ladera) seguían con la copa low-poly. Ahora llevan tarjetas de Lucio (`FoliageAllTrees`): el CC0 con racimos sacados de su copa, el pino por pisos siguiendo su falda, y la ladera combinada en 4 piezas. Reaccionan con el `FoliageBurn` de siempre (menos la ladera, fuera del área jugable).
+
 ### KI-218
 🟢 `cerrado 2026-12-08 (PC2, suavizado13), falta regenerar el mapa en la PC1` — Piedras, peñascos, menhires y rocas de la cueva y el santuario se veían muy facetados. `MapBuilder.SaveMesh` suaviza las normales con un ángulo de corte por tipo (`Editor/Map/MeshSmoothing.Rules`): las aristas de más de ese ángulo siguen marcadas y el contorno de tinta no cambia.
 

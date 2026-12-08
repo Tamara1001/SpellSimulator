@@ -5,6 +5,10 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-08 — Follaje (PC2): CC0 Lite y pinos (valle y ladera) con copa de tarjetas de Lucio
+
+- Todos los árboles con hojas de Lucio. Los CC0 Lite llevan racimos sacados de su copa, los pinos van por pisos siguiendo su falda (hojitas de arbusto en verde frío) y los de la ladera, combinados en 4 piezas. Reaccionan con `FoliageBurn` como el resto. Presupuesto calculado: ~106k tris en el mapa y +152 renderers con sombra (medir en el Quest; perillas en `FoliageAllTrees`). 3 tests EditMode. Necesita regenerar el mapa (follaje-todos). KNOWN_ISSUES: KI-220.
+
 ## 2026-12-08 — Build (PC2): normales suavizadas por tipo en piedras, peñascos y menhires, y pasto apoyado en el terreno
 
 - Normales suavizadas con ángulo de corte por tipo en las rocas, peñascos, menhires, la cueva, el santuario y el taller de piedra (`MeshSmoothing`, sin cambiar la forma ni el contorno), y el pasto se apoya en los triángulos del terreno en vez de flotar en las lomas (`TerrainSurface`). 5 tests EditMode. Necesita regenerar el mapa (suavizado13). KNOWN_ISSUES: KI-218, KI-219.

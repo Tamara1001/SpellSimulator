@@ -8,7 +8,8 @@ namespace SpellSimulator.EditorTools.Map
     /// <list type="number">
     /// <item>materiales StylizedFoliage (con las texturas del proyecto; no reimporta el arte del artista);</item>
     /// <item>robles con copa de hojas desde los datos de los robles modelo, el roble extra de Lucio, el abedul de prueba y los demás
-    /// abedules (<see cref="FoliageRollout.BuildFromData"/>). Los árboles CC0 Lite y los pinos no se tocan;</item>
+    /// abedules (<see cref="FoliageRollout.BuildFromData"/>); y desde follaje-todos también los CC0 Lite y los pinos
+    /// (<see cref="FoliageAllTrees"/>), los de la ladera combinados por cuadrante;</item>
     /// <item>arbustos, grupos de arbustos, manchones de flores y cabezas de flor de sprite en los GrassChunks
     /// (<see cref="FoliagePrototype.BushesAndFlowers"/>).</item>
     /// </list>
@@ -23,6 +24,7 @@ namespace SpellSimulator.EditorTools.Map
             if (!FoliagePrototype.EnsureMaterials(out FoliagePrototype.FoliageMaterials mats)) return "faltan texturas del follaje: no se arma";
             Physics.SyncTransforms();
             string trees = FoliageRollout.BuildFromData(map.Find("Trees"));
+            trees += " " + FoliageAllTrees.MountainCrowns(map);
             string ground = FoliagePrototype.BushesAndFlowers(map, mats).Replace("\n", " ");
             return $"{trees} {ground}";
         }
