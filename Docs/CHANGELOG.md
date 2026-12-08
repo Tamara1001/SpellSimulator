@@ -5,6 +5,15 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-07 — GRIMORIO (PC2): vestidor en el espejo de la planta baja
+
+- Decisión de Tamara: la apariencia del personaje se cambia solo en el espejo de la torre (una para todos los modos). E en PC o el
+  gatillo apuntando en VR (`MirrorWardrobe`, IPressable que se pega solo a cada `PlanarMirror`; sin Build) abre el grimorio en la página
+  Personalizar del editor de Damián (`Grimoire.OpenCharacter()`), corrido al costado para verse en el reflejo. «Listo» lo cierra.
+- La entrada provisoria de la portada y el alias `GrimoireScreen.Pause` se van. Al cerrar desde Personalizar, el libro vuelve a abrir en la portada.
+- Docs: GAME_DESIGN (nota del vestidor en «Grimorio como menú»).
+- Verificado: compila limpio en el Editor (tanda 3 de la PC2), EditMode 1219/1219 y en el smoke los chequeos del grimorio en verde (abrir, botones, editor de personaje, cerrar).
+
 ## 2026-12-07 — GRIMORIO (PC2): rework E2, Ajustes, pausa y controles pasan al menú principal
 
 - Plan v2 (Tamara): el grimorio queda solo con el conocimiento. Menú principal: botón «Ajustes» (Juego, Control, Video, VR y Sonido;

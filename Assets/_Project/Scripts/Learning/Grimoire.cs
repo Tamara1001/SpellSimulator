@@ -15,7 +15,7 @@ namespace SpellSimulator.Learning
     /// <summary>
     /// Pantallas del grimorio. La portada (Menu) es un indice: desde ahi se llega a cada seccion en cualquier orden.
     /// </summary>
-    public enum GrimoireScreen { Menu, Magic, GlyphIndex, GlyphDetail, Seals, Spells, SpellDetail, Portals, Character, Pause = Menu /* compat: «Volver» de Grimoire.Avatar */ }
+    public enum GrimoireScreen { Menu, Magic, GlyphIndex, GlyphDetail, Seals, Spells, SpellDetail, Portals, Character }
 
     /// <summary>
     /// Libro-menu diegetico (SYSTEMS_DESIGN 9). Tab / Y / menu izquierdo lo abre flotando frente al jugador, un poco

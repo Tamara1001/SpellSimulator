@@ -146,6 +146,9 @@ plumas, pinceles, gomas, trapos y tinteros, cajas y baúles.
 > Controles pasaron al menú principal: botón **Ajustes** (Juego: reiniciar el mundo y olvidar lo aprendido, ambos con doble toque, lo roto
 > se rehace solo y mano principal; Control; Video; VR; Sonido) y **Controles y ayuda** (antes «Información»). En el juego, **Esc** abre ese
 > menú como pausa («Volver al juego», sin salir de la sala de red); con el grimorio abierto, Esc lo cierra. Lo de abajo es histórico.
+> **Vestidor (2026-12-07, Tamara):** la apariencia del personaje (pelo, cara, colores; una sola para todos los modos) se cambia solo en
+> el **espejo** de la planta baja de la torre: **E** (PC) o el **gatillo** apuntándolo (VR) abre el grimorio en la página Personalizar,
+> al costado, para verse en el reflejo. «Listo» lo cierra.
 Tab lo abre; no se cierra al alejarte. La portada es un menú: **Glifos** (índice de lo descubierto, con detalle de cada uno,
 anterior/siguiente), **Controles**, **Sellos y estampas** y **Opciones**. Se aprieta apuntando + E. **V** lo fija a la cámara a
 pantalla casi completa (clic con el mouse). El borde de abajo se agarra con E para llevarlo. Empezás conociendo los 8

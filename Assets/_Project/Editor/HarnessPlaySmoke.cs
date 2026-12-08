@@ -1280,7 +1280,7 @@ namespace SpellSimulator.EditorTools
 
         private static void CheckAvatarEditor(Grimoire book, Transform avatar)
         {
-            book.ShowScreen(GrimoireScreen.Pause);
+            book.OpenCharacter(); // vestidor: el editor solo se abre desde el espejo (antes: Opciones → «Personalizar personaje»)
             GrimoireButton Button(string label) => System.Array.Find(book.GetComponentsInChildren<GrimoireButton>(false),
                 button => button.GetPressPrompt() == label);
             bool PreviewReady()
@@ -1291,7 +1291,6 @@ namespace SpellSimulator.EditorTools
             }
 
             bool portrait = PreviewReady();
-            Button("Personalizar personaje")?.Press();
             bool opened = book.CurrentScreen == GrimoireScreen.Character && PreviewReady();
             bool palette = Button("Color de pelo 12") != null && Button("Color ropa 1 12") != null
                 && Button("Color ropa 2 12") != null && Button("Tono de piel 6") != null;
@@ -1377,11 +1376,11 @@ namespace SpellSimulator.EditorTools
                 PlayerPrefs.Save();
             }
 
-            Button("Volver")?.Press();
+            Button("Listo")?.Press();
             Check(portrait && opened && palette && slider && zoom && variants && hairChanged && faceChanged && mantleChanged && skinChanged
-                && book.CurrentScreen == GrimoireScreen.Pause,
+                && !book.IsOpen,
                 $"editor de personaje: retrato {portrait}, cuerpo {opened}, paletas {palette}, giro {slider}, zoom {zoom}, catálogo {variants}, "
-                + $"pelo {hairChanged}, cara {faceChanged}, mantle {mantleChanged}, piel {skinChanged} y vuelta {book.CurrentScreen}");
+                + $"pelo {hairChanged}, cara {faceChanged}, mantle {mantleChanged}, piel {skinChanged} y «Listo» cierra {!book.IsOpen}");
         }
 
         /// <summary>

@@ -80,7 +80,7 @@ namespace SpellSimulator.Learning
             Place(Right, 0f, 0.049f, w, h, $"{n}III</color>   Sellos", ButtonSize, () => Go(GrimoireScreen.Seals));
             Place(Right, 0f, 0.0195f, w, h, $"{n}IV</color>   Hechizos   <size=75%>({spells.Count})</size>", ButtonSize, () => Go(GrimoireScreen.Spells));
             Place(Right, 0f, -0.010f, w, h, $"{n}V</color>   Portales   <size=75%>({portalsKnown})</size>", ButtonSize, () => Go(GrimoireScreen.Portals));
-            PlaceAvatarEntry(); // editor de personaje (Damian): queda aca hasta que Tamara decida donde va
+            PlaceOrnament(Right, 0f, -0.145f, 0.1f);
         }
 
         private List<Casting.PortalDefinition> KnownPortals() =>

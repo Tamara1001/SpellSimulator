@@ -53,7 +53,7 @@ namespace SpellSimulator.Learning
             int faceIndex = AvatarAppearance.Current(face);
             PlaceAvatarSelector(-0.067f, -0.139f, faceIndex == 0 ? "Cara original" : $"Cara {faceIndex}", face);
             PlaceAvatarPalette("Tono de piel", AvatarOption.Skin, 0.045f, 0.128f, -0.126f, 0.019f);
-            Place(Left, -0.064f, BarY, 0.088f, BarHeight, "Volver", ButtonSize * 0.9f, () => Go(GrimoireScreen.Pause));
+            Place(Left, -0.064f, BarY, 0.088f, BarHeight, "Listo", ButtonSize * 0.9f, () => Close());
         }
 
         private void PlaceAvatarSelector(float x, float y, string title, AvatarOption option)
