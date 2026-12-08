@@ -46,8 +46,9 @@ namespace SpellSimulator.Player
         private bool crouching;
         private bool prone;
 
-        // VR: movimiento mas suave para no marear (aceleracion y frenada graduales, velocidad moderada, sin correr).
+        // VR: movimiento mas suave para no marear (aceleracion y frenada graduales y sprint moderado).
         private const float VrWalkSpeed = 2.6f;
+        private const float VrSprintSpeed = 3.9f;
         private const float VrCrouchSpeed = 1.2f;
         private const float VrMoveForce = 14f;
         private const float VrFriction = 0.45f;
@@ -278,7 +279,8 @@ namespace SpellSimulator.Player
         {
             get
             {
-                if (PlatformDetector.IsVR) return crouching ? VrCrouchSpeed : VrWalkSpeed;
+                if (PlatformDetector.IsVR)
+                    return crouching ? VrCrouchSpeed : inputReader.IsRunning ? VrSprintSpeed : VrWalkSpeed;
                 return prone ? proneSpeed : crouching ? crouchSpeed : inputReader.IsRunning ? runSpeed : walkSpeed;
             }
         }

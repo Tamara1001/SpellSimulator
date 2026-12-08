@@ -151,11 +151,19 @@ namespace SpellSimulator.Player
                 inventory.ClearHandSecondary();
             }
             FollowMainHandSetting();
-            if (PlatformDetector.IsVR) UpdateVrHands();
+            if (PlatformDetector.IsVR)
+            {
+                UpdateVrHands();
+                FollowVrTriggerGrab();
+            }
             inventory.PollSecondary();
 
             // Con el lector de libros abierto el juego no recibe clics, rueda ni teclas de mano.
-            if (UI.BookReaderUI.IsOpen) return;
+            if (UI.BookReaderUI.IsOpen)
+            {
+                CancelReleasePress();
+                return;
+            }
 
             // Esc: lector de libros -> vista completa -> grimorio (el lector ya cerro arriba; el grimorio ignora este Esc).
             if (FocusMode.CanvasView && inputReader.IsPressingEscapeRaw && Time.frameCount != UI.BookReaderUI.ClosedFrame)
@@ -215,20 +223,21 @@ namespace SpellSimulator.Player
 
         private void HandleInteraction()
         {
-            if (!inputReader.IsInteracting || IsManipulating) return;
-            // VR: el Agarre junto a la cintura saca o guarda del cinturon (VrInventoryBelt); no agarra lo que apunta el rayo.
-            if (BeltClaimsGrip) return;
+            bool touch = PlatformDetector.IsVR && !PlatformDetector.HandsActive;
+            bool triggerGrab = touch && VrTriggerPressed(rayRight) && !IsHandOccupied(rayRight)
+                && !VrHandHoldsOther(rayRight) && !VrBeltCanGrab(rayRight);
+            if ((!inputReader.IsInteracting && !triggerGrab) || IsManipulating || BeltClaimsGrip) return;
 
             // Otra E: un toque suelta (cae) y mantenerla deja flotando lo sostenido (HandleReleasePress). En VR lo decide el
-            // Agarre de la mano que lo sostiene (HandleVrRelease).
+            // Gatillo de esa mano (FollowVrTriggerGrab) o gesto de agarre (HandleVrRelease).
             if (IsDragging || inventory.HandSecondary != null)
             {
                 if (!PlatformDetector.IsVR) BeginReleasePress(false);
-                if (IsDragging || !PlatformDetector.IsVR) return;
+                if (!PlatformDetector.IsVR || (IsDragging && !triggerGrab)) return;
             }
 
             if (hoveredPressable != null) { if (!hoveredPressable.PressWithClick) hoveredPressable.Press(); return; }
-            if (currentHovered == null) return;
+            if (currentHovered == null || (touch && !triggerGrab)) return;
 
             // Tinteros: los portatiles se guardan como cartucho, los fijos no se levantan.
             if (currentHovered is World.Inkwell inkwell)
@@ -255,25 +264,28 @@ namespace SpellSimulator.Player
                 return;
             }
 
-            if (currentHovered is MonoBehaviour target) TryGrab(new GrabRequest(LocalOwnerId, target.gameObject, hoverDistance));
+            if (currentHovered is MonoBehaviour target && TryGrab(new GrabRequest(LocalOwnerId, target.gameObject, hoverDistance))
+                && triggerGrab)
+            {
+                if (inventory.HeldMain == target.gameObject)
+                {
+                    vrTriggerTool = target.gameObject;
+                    vrToolTriggerRight = rayRight;
+                }
+                else
+                {
+                    vrTriggerOther = HeldSecondaryObject();
+                    vrOtherTriggerRight = rayRight;
+                }
+            }
         }
 
         // ---------------------------------------------------------------- entrada: barra de objetos (mano principal)
 
         private void HandleHotbarKeys()
         {
-            int key = inputReader.HotbarKey;
-            // VR: golpe del stick derecho arriba / abajo = slot siguiente / anterior (pasando por el vacio, que guarda la herramienta).
-            if (key < 0 && PlatformDetector.IsVR && inputReader.VrSlotDelta != 0)
-                key = (inventory.ActiveSlot + inputReader.VrSlotDelta + SlotCount) % SlotCount;
-            key = HotbarMath.ClampKey(key, SlotCount);
-            if (key < 0) return;
-            SelectSlotInternal(key);
-            if (PlatformDetector.IsVR && inputReader.VrSlotDelta != 0)
-            {
-                GameObject now = inventory.HeldMain;
-                ActionFeedback.Done(PlayerAction.NextSlot, now == null ? "Mano libre" : now.TryGetComponent(out IHudInfo info) ? info.HudName : now.name);
-            }
+            int key = HotbarMath.ClampKey(inputReader.HotbarKey, SlotCount);
+            if (key >= 0) SelectSlotInternal(key);
         }
 
         // ---------------------------------------------------------------- entrada: otras acciones
@@ -294,7 +306,7 @@ namespace SpellSimulator.Player
         private void HandleThrow()
         {
             if (!inputReader.IsThrowing) return;
-            // VR: B arroja la herramienta de la mano principal hacia donde apunta; lo agarrado se arroja soltando el grip con la mano en movimiento.
+            // El botón de la muñeca o su gesto arrojan la herramienta. Con mandos, lo agarrado se arroja al soltar el agarre en movimiento.
             if (PlatformDetector.IsVR)
             {
                 if (inventory.HeldMain == null) { ActionFeedback.Denied(PlayerAction.Throw, "Mano vacía"); return; }

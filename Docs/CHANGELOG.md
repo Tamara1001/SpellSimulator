@@ -13,6 +13,13 @@ Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qu
 
 - Las manchas de roca pintadas en la pradera ya no se ven como charcos grises hundidos: en el valle tienen el borde ondulado, islas de pasto (también en el pasto 3D) y piedra marrón como las rocas. Las flores se borran de 24 a 34 m (`_FarFade`), así que desde la terraza ya no aparecen las coronas amarillas lejanas. Los árboles con hojas viejas que listó la PC1 ya tenían la copa de Lucio desde follaje-todos (revision-pc1). Test `RevisionPc1Tests` (4).
 
+## 2026-12-08 — Controles VR, postproceso y sombras (Damián)
+
+- Con mandos, gatillo de la mano libre para agarrar: al soltar, los objetos caen y las herramientas recogidas del mundo vuelven a su ranura. B suelta lo sostenido y, al mantenerlo 0,4 s, lo deja flotando. La mano derecha tiene prioridad cuando las dos llevan algo. El clic corto del stick izquierdo en marcha alterna sprint; su pulsación larga conserva el cartel y la recalibración.
+- El grimorio abierto permite saltar cuando el stick está libre. Los botones del libro se usan con el puntero o con la mano. Controles y chuleta actualizados, incluida la lista de jugadores del multijugador y el agarre del punto apuntado.
+- Postproceso de VR en Bajo, Medio y Alto: gradación de color y bloom a un cuarto de resolución con menos iteraciones. Se conservan las opciones de activación de Ajustes → Video.
+- El shader de Pradera usa el fundido de sombras de URP, selecciona el ojo en estéreo y suaviza las bandas de iluminación de las laderas lejanas. Pendiente comparar en WebGL y medir en Quest. Ver [handoff](handoff_pc1/REPARTO_PRUEBA_2026-12-08b.md#entrega-de-damián-a-pc1-y-pc2).
+
 ## 2026-12-08 — HUD (PC2): las pistas de lo apuntado dependen de la mano y de la acción probable
 
 - Con la pluma (o goma, trapo, sello) apuntando a un lienzo ya no sale «E: Agarrar» (queda la vista completa); con algo en la mano secundaria (PC) no salen pistas de E, porque esa E suelta; «R: Recargar tinta» en un tintero fijo solo sale con la pluma. En VR el lienzo se sigue agarrando con la otra mano. `HoverHintMath` (6 tests) (tooltips14).
@@ -22,7 +29,7 @@ Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qu
 - `PlayerVitality`: conectado ya se puede desmayar (antes `NetDuel`, que existe en toda partida en red, contaba como duelo y el jugador quedaba en 0 de vida para siempre). Solo es duelo con una pelea en curso y si el jugador la pelea; el dueño decide el desmayo y `NetPlayer` manda vida, VR y desmayos, con aviso a los demás.
 - Lista de jugadores: J en PC (cuadro de `NetHud`) y «VI Jugadores» en el índice del grimorio, leída de `Core/PlayerRoster` (`PlayerListMath`, 4 tests).
 - Dos jugadores en el mismo lienzo: `DrawingCanvas.DrawSegment` pinta desde el punto anterior del propio trazo (pluma y red), la red detecta cambios por la suma de puntos y el anfitrión solo deja alargar los trazos propios (multiplayer5).
-- Sin instalar (dueño Damián): la fila «J — en red: lista de jugadores» en los controles de `GrimoireTexts` y de `GAME_DESIGN.md`.
+- La fila «J — en red: lista de jugadores» figura en los controles del grimorio y en GAME_DESIGN.md desde la tanda de Damián.
 
 ## 2026-12-08 — Física (PC2): los hechizos no empujan, ni prenden, ni rompen el atril del que salen
 

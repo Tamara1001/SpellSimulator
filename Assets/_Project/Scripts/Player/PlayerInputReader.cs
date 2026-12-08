@@ -33,7 +33,7 @@ namespace SpellSimulator.Player
         /// <summary>Abrir/cerrar el grimorio: T, Y del gamepad; en VR, boton de menu o toque de Y del control izquierdo.</summary>
         public bool IsTogglingBook { get; private set; }
 
-        /// <summary>Correr: Shift, click del stick izquierdo (gamepad y VR).</summary>
+        /// <summary>Correr: Shift / clic del stick izquierdo. En VR un toque alterna mientras se camina.</summary>
         public bool IsRunning { get; private set; }
         /// <summary>Agacharse (mantener): Ctrl o C (toque), click del stick derecho.</summary>
         public bool IsCrouching { get; private set; }
@@ -102,22 +102,22 @@ namespace SpellSimulator.Player
         public int VrFlickX { get; private set; }
         /// <summary>[VR] Stick derecho, valor analogico (cero fuera de VR o con la entrada bloqueada).</summary>
         public Vector2 VrStickRight { get; private set; }
-        /// <summary>[VR] Golpe del stick derecho hacia arriba (+1) o abajo (-1): cambia de slot de la barra. Solo el frame del golpe.</summary>
-        public int VrSlotDelta { get; private set; }
+        /// <summary>[VR] Pulso de B (mando) o toque en el dorso derecho para soltar el objeto en mano.</summary>
+        public bool VrReleasePressed { get; private set; }
+        /// <summary>[VR] B sigue apretado y permite cargar la acción de dejar flotando.</summary>
+        public bool VrReleaseHeld { get; private set; }
 
-        private InputAction bButtonAction, crouchToggleAction;
-        private float bDownAt = -1f;
-        private bool bHoldDone;
+        private InputAction bButtonAction, leftStickClickAction;
+        private bool vrSprintLatched;
+        private const float VrSprintMoveThresholdSquared = 0.04f;
         private bool vrCrouchLatched;
-        private float crouchDownAt = -1f;
-        private int crouchHoldStage;
+        private float leftStickDownAt = -1f;
+        private int leftStickHoldStage;
         private const float VrHoldControlsSeconds = 0.8f, VrHoldCalibrateSeconds = 2.5f;
         /// <summary>[VR] Un cuadro: se mantuvo el clic del stick izquierdo 0,8 s (abrir / cerrar el cartel de controles).</summary>
         public bool VrControlsToggle { get; private set; }
         /// <summary>[VR] Un cuadro: se siguio manteniendo hasta 2,5 s (recalibrar la altura del visor).</summary>
         public bool VrRecalibrate { get; private set; }
-        private const float VrThrowToolHoldSeconds = 0.6f;
-        private const float VrTapSeconds = 0.4f;
 
         private InputAction gripLeftAction, gripRightAction, triggerLeftAction, triggerRightAction;
         private InputAction primaryLeftAction, primaryRightAction, yButtonAction, stickRightAction;
@@ -242,8 +242,8 @@ namespace SpellSimulator.Player
             yButtonAction.AddBinding("<XRController>{LeftHand}/secondaryButton");
             bButtonAction = new InputAction("BButton", InputActionType.Button);
             bButtonAction.AddBinding("<XRController>{RightHand}/secondaryButton");
-            crouchToggleAction = new InputAction("CrouchToggle", InputActionType.Button);
-            crouchToggleAction.AddBinding("<XRController>{LeftHand}/thumbstickClicked");
+            leftStickClickAction = new InputAction("LeftStickClick", InputActionType.Button);
+            leftStickClickAction.AddBinding("<XRController>{LeftHand}/thumbstickClicked");
             stickRightAction = new InputAction("StickR", InputActionType.Value, expectedControlType: "Vector2");
             stickRightAction.AddBinding("<XRController>{RightHand}/thumbstick");
 
@@ -293,7 +293,7 @@ namespace SpellSimulator.Player
             throwAction = new InputAction("Throw", InputActionType.Button);
             throwAction.AddBinding("<Keyboard>/q");
             throwAction.AddBinding("<Gamepad>/leftShoulder");
-            // VR: B se lee en Update (toque = slot siguiente, mantener = arrojar la herramienta).
+            // VR: B se usa para soltar o dejar flotando. El agarre en movimiento arroja.
 
             flipAction = new InputAction("Flip", InputActionType.Button);
             flipAction.AddBinding("<Keyboard>/f");
@@ -334,7 +334,7 @@ namespace SpellSimulator.Player
             triggerLeftAction.Enable(); triggerRightAction.Enable();
             primaryLeftAction.Enable(); primaryRightAction.Enable();
             yButtonAction.Enable(); stickRightAction.Enable();
-            bButtonAction.Enable(); crouchToggleAction.Enable();
+            bButtonAction.Enable(); leftStickClickAction.Enable();
             reloadAction.Enable();
             inkCycleAction.Enable();
             runAction.Enable();
@@ -372,7 +372,7 @@ namespace SpellSimulator.Player
             triggerLeftAction.Disable(); triggerRightAction.Disable();
             primaryLeftAction.Disable(); primaryRightAction.Disable();
             yButtonAction.Disable(); stickRightAction.Disable();
-            bButtonAction.Disable(); crouchToggleAction.Disable();
+            bButtonAction.Disable(); leftStickClickAction.Disable();
             reloadAction.Disable();
             inkCycleAction.Disable();
             runAction.Disable();
@@ -474,7 +474,14 @@ namespace SpellSimulator.Player
         {
             VrMenuGesture = false;
             VrMenuButton = false;
-            if (PlatformDetector.HandsActive && Hands != null) { ReadVrHands(); return; }
+            VrReleasePressed = VrReleaseHeld = false;
+            if (PlatformDetector.HandsActive && Hands != null)
+            {
+                vrSprintLatched = false;
+                leftStickDownAt = -1f;
+                ReadVrHands();
+                return;
+            }
             handCommands = 0;
             VrGripDownLeft = gripLeftAction.WasPressedThisFrame();
             VrGripDownRight = gripRightAction.WasPressedThisFrame();
@@ -536,34 +543,25 @@ namespace SpellSimulator.Player
             // Clic del stick izquierdo: mantener 0,8 s = cartel de controles; seguir hasta 2,5 s = recalibrar altura.
             VrControlsToggle = false;
             VrRecalibrate = false;
-            if (crouchToggleAction.WasPressedThisFrame()) { crouchDownAt = Time.unscaledTime; crouchHoldStage = 0; }
-            else if (crouchDownAt >= 0f && crouchToggleAction.IsPressed())
+            if (leftStickClickAction.WasPressedThisFrame()) { leftStickDownAt = Time.unscaledTime; leftStickHoldStage = 0; }
+            else if (leftStickDownAt >= 0f && leftStickClickAction.IsPressed())
             {
-                float heldFor = Time.unscaledTime - crouchDownAt;
-                if (crouchHoldStage == 0 && heldFor >= VrHoldControlsSeconds) { crouchHoldStage = 1; VrControlsToggle = true; ActionFeedback.Done(PlayerAction.Controls); }
-                else if (crouchHoldStage == 1 && heldFor >= VrHoldCalibrateSeconds) { crouchHoldStage = 2; VrRecalibrate = true; ActionFeedback.Done(PlayerAction.Recalibrate, "Altura recalibrada"); }
+                float heldFor = Time.unscaledTime - leftStickDownAt;
+                if (leftStickHoldStage == 0 && heldFor >= VrHoldControlsSeconds) { leftStickHoldStage = 1; VrControlsToggle = true; ActionFeedback.Done(PlayerAction.Controls); }
+                else if (leftStickHoldStage == 1 && heldFor >= VrHoldCalibrateSeconds) { leftStickHoldStage = 2; VrRecalibrate = true; ActionFeedback.Done(PlayerAction.Recalibrate, "Altura recalibrada"); }
             }
-            if (crouchToggleAction.WasReleasedThisFrame()) crouchDownAt = -1f;
+            bool moving = MoveValue.sqrMagnitude >= VrSprintMoveThresholdSquared;
+            if (!moving) vrSprintLatched = false;
+            if (leftStickClickAction.WasReleasedThisFrame())
+            {
+                if (moving && leftStickDownAt >= 0f && Time.unscaledTime - leftStickDownAt < VrHoldControlsSeconds)
+                    vrSprintLatched = !vrSprintLatched;
+                leftStickDownAt = -1f;
+            }
+            if (vrSprintLatched) IsRunning = true;
 
-            // B: toque = slot siguiente (o alternar modo fijo si el grimorio está abierto, LIB-10), mantener = arrojar la herramienta.
-            VrSlotDelta = 0;
-            if (bButtonAction.WasPressedThisFrame()) { bDownAt = Time.unscaledTime; bHoldDone = false; }
-            else if (bDownAt >= 0f && !bHoldDone && bButtonAction.IsPressed() && Time.unscaledTime - bDownAt >= VrThrowToolHoldSeconds)
-            {
-                IsThrowing = true;
-                bHoldDone = true;
-            }
-            if (bButtonAction.WasReleasedThisFrame())
-            {
-                if (!bHoldDone && bDownAt >= 0f && Time.unscaledTime - bDownAt < VrTapSeconds)
-                {
-                    if (SpellSimulator.Learning.Grimoire.Instance != null && SpellSimulator.Learning.Grimoire.Instance.IsOpen)
-                        IsTogglingBookFocus = true;
-                    else
-                        VrSlotDelta = 1;
-                }
-                bDownAt = -1f;
-            }
+            VrReleasePressed = bButtonAction.WasPressedThisFrame();
+            VrReleaseHeld = bButtonAction.IsPressed();
 
             ReadVrStick(stickRightAction.ReadValue<Vector2>(), false);
         }
@@ -587,8 +585,7 @@ namespace SpellSimulator.Player
         public bool VrStickVerticalBusy { get; set; }
 
         /// <summary>
-        /// [VR] El stick derecho arriba no salta: mano con algo con páginas o manipulando una perilla (lo fija el interactor). Además
-        /// no salta con el grimorio abierto ni leyendo un libro en la mano: los mismos bloqueos que el giro (PlayerLook.HandleVrTurn).
+        /// [VR] El stick derecho arriba no salta si está manipulando una perilla o navegando otro libro (lo fija el interactor).
         /// </summary>
         public bool VrJumpBlocked { get; set; }
 
@@ -605,7 +602,7 @@ namespace SpellSimulator.Player
             VrGripHeldLeft = VrGripHeldRight = false;
             VrTriggerDownLeft = VrTriggerDownRight = false;
             VrFlickX = 0;
-            VrSlotDelta = 0;
+            VrReleasePressed = VrReleaseHeld = false;
             VrStickRight = Vector2.zero;
             VrRecalibrate = false; // el cartel de controles si se puede abrir con el menu abierto
         }
@@ -622,6 +619,7 @@ namespace SpellSimulator.Player
             bool typing = Gate == InputGate.Typing;
             MoveValue = Vector2.zero;
             LookValue = Vector2.zero;
+            vrSprintLatched = false;
             ClearVrFrame();
             IsJumping = IsInteracting = IsInteractHeld = IsSecondaryUsingTool = IsReloading = IsCyclingInk = IsResettingWorld = false;
             IsRunning = IsTogglingProne = IsZooming = IsRemoteGrabbing = IsRotateHeld = IsTogglingDebug = false;

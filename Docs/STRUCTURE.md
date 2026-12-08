@@ -76,6 +76,7 @@ SpellSimulator/
 
 - `Scripts/Rendering/PcVisuals.cs` localiza el volumen sumergido de la cámara. `UnderwaterRendererFeature.cs` y `Materials/UnderwaterTint.shader` tiñen la geometría que queda bajo la superficie. Se sigue editando `Data/PostProcess.asset` desde el Volume de Pradera.
 - `Scripts/Rendering/AdaptiveBloomRendererFeature.cs` y `Materials/BloomAdaptationLuminance.shader` miden la luz en la cámara de juego. `AdaptiveBloom.cs` aplica el umbral mediante un Volume temporal y `AdaptiveBloomMath.cs` define las bandas de luz y la transición.
+- `Scripts/Rendering/VrPostProcess.cs` aplica los valores de color y bloom de VR para Bajo, Medio y Alto sin editar el perfil de Pradera.
 - `Scripts/Rendering/AdaptiveBloomSettings.cs` define los ajustes de `Data/PcAdaptiveBloom.asset`. `Editor/AdaptiveBloomWindow.cs` los edita y muestra las lecturas en Play.
 - `Editor/PcVisualBaseline.asset` guarda el perfil de referencia del commit `beec929`.
 - `Editor/PcVisualComparison.cs` agrega el menú de comparación en Play.

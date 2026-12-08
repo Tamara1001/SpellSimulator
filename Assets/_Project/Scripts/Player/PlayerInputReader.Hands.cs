@@ -46,7 +46,6 @@ namespace SpellSimulator.Player
             if (Hands.Get(!mainRight).Run) IsRunning = true;
             VrControlsToggle = Take(VrHandCommand.Help);
             VrRecalibrate = Take(VrHandCommand.Recalibrate);
-            VrSlotDelta = 0;
             ReadVrStick(Hands.Get(mainRight).Stick, true);
             if (Take(VrHandCommand.Undo)) IsSecondaryUsingTool = true;
             if (Take(VrHandCommand.Throw)) IsThrowing = true;
@@ -70,15 +69,11 @@ namespace SpellSimulator.Player
             if ((events & HandEvent.Throw) != 0) IsThrowing = true;
             if ((events & HandEvent.Grimoire) != 0) IsTogglingBook = true;
             if ((events & HandEvent.Frame) != 0) IsTogglingFocus = true;
-            if ((events & HandEvent.NextOrPin) != 0)
-            {
-                if (SpellSimulator.Learning.Grimoire.Instance != null && SpellSimulator.Learning.Grimoire.Instance.IsOpen) IsTogglingBookFocus = true;
-                else VrSlotDelta = 1;
-            }
+            if ((events & HandEvent.NextOrPin) != 0) VrReleasePressed = true;
         }
 
         /// <summary>
-        /// Stick derecho (real o virtual): golpes a los costados giran / pasan pagina; abajo agacha; arriba levanta o, de pie, salta
+        /// Stick derecho (real o virtual): golpes a los costados giran; abajo agacha; arriba levanta o, de pie, salta
         /// (mandos y manos; Tamara, 2026-12-07). La goma ya no cambia de tamaño en VR: cada herramienta tiene el suyo.
         /// </summary>
         /// <summary>
@@ -109,7 +104,6 @@ namespace SpellSimulator.Player
             if (vrCrouchLatched) IsCrouching = true;
         }
 
-        private bool JumpBlockedNow => VrJumpBlocked || VrHeldBook.IsReading
-            || (SpellSimulator.Learning.Grimoire.Instance != null && SpellSimulator.Learning.Grimoire.Instance.IsOpen);
+        private bool JumpBlockedNow => VrJumpBlocked || VrHeldBook.IsReading;
     }
 }

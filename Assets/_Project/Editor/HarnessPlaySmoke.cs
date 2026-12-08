@@ -922,8 +922,8 @@ namespace SpellSimulator.EditorTools
             // --- Controles por dispositivo: pistas de PC traducidas a VR sin «grip» y ayuda de mano armada.
             string vrHints = SpellSimulator.UI.ControlScheme.ConvertHints("E: Agarrar | Clic: dibujar | Tab: Vista completa", SpellSimulator.UI.ControlDevice.Vr);
             var handHelp = SpellSimulator.UI.VrHandHelpText.Compose("Gatillo: dibujar", true, true, false, false);
-            Check(vrHints == "Agarre: Agarrar | Gatillo: dibujar | Stick der. clic: Vista de frente" && handHelp.Count == 1 && handHelp[0].Key == "Gatillo",
-                "controles: pistas de VR (Agarre/Gatillo) y ayuda de la mano (sin «Tintero»: recargar es la A)");
+            Check(vrHints == "Gatillo: Agarrar | Gatillo: dibujar | Stick der. clic: Vista de frente" && handHelp.Count == 1 && handHelp[0].Key == "Gatillo",
+                "controles: gatillo de VR para agarrar y dibujar y ayuda de la mano (sin «Tintero»: recargar es la A)");
 
             // --- Menu principal: arranca en pantalla con la entrada cerrada; Sandbox entrega el control (el resto del
             // test asume juego activo).

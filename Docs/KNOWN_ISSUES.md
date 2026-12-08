@@ -14,6 +14,10 @@ Al resolver uno, no lo borres: marcalo resuelto y explicá cómo.
 ### KI-226
 🟢 `cerrado 2026-12-08 (PC2, revision-pc1), falta verlo en el Quest` — Desde la terraza las flores del pasto lejanas se veían como coronas amarillas grandes (mips chicos del atlas con recorte de alfa). Las flores se borran de 24 a 34 m (`_FarFade`, solo el material de flores).
 
+### Sombras al girar la vista (prueba del 8/12)
+
+🟠 **Pendiente de comprobar en WebGL y Quest.** StylizedLit muestreaba el mapa de sombras sin el fundido por distancia de URP y omitía la selección del ojo en el fragmento. Ahora usa el fundido y las coordenadas de sombra de pantalla cuando corresponde. Las laderas lejanas pasan gradualmente a iluminación difusa entre 55 y 110 m. Falta girar mirando el mismo borde de sombra desde un punto fijo en las tres plataformas y medir el postproceso en el Quest 3. [Comparación para PC1](handoff_pc1/REPARTO_PRUEBA_2026-12-08b.md#entrega-de-damián-a-pc1-y-pc2).
+
 ### KI-222
 🟢 `cerrado 2026-12-08 (PC2, piedras-flores14), falta regenerar el mapa en la PC1` — Las piedras se veían muy brillantes (rim recortado y textura gris clara; `StylizedLit` no tiene specular). Ahora la misma textura con normales va teñida de marrón (`_RockTint`), con rim bajo y bandas suaves, y las rocas sueltas tienen 128 caras con normales suaves.
 

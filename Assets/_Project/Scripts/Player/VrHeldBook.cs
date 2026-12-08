@@ -69,6 +69,7 @@ namespace SpellSimulator.Player
         private int openFrame;
         private float openTime;
         private bool sticky;
+        private bool openedWithTrigger;
         private readonly List<ReaderPage> pages = new List<ReaderPage>();
         private readonly List<string> bodyTexts = new List<string>();
         private readonly List<int> pageOf = new List<int>(), subOf = new List<int>();
@@ -124,7 +125,10 @@ namespace SpellSimulator.Player
             bool right = player.VrRayRight;
             Transform h = player.VrHandTransform(right);
             if (h == null) return false;
-            return Open(book, bookTitle, color, bookPages, learnAction, h, right);
+            bool opened = Open(book, bookTitle, color, bookPages, learnAction, h, right);
+            if (opened && instance.open && !PlatformDetector.HandsActive && instance.reader != null)
+                instance.openedWithTrigger = instance.reader.VrTrigger(right) > 0.5f;
+            return opened;
         }
 
         /// <summary>Abre un libro en esa mano (publico para el harness, que pasa una mano de prueba).</summary>
@@ -263,6 +267,7 @@ namespace SpellSimulator.Player
             openFrame = Time.frameCount;
             openTime = Time.unscaledTime;
             sticky = false;
+            openedWithTrigger = false;
             cornerInside = false;
             buttonArmed = false;
             leafMode = LeafMode.None;
@@ -440,7 +445,16 @@ namespace SpellSimulator.Player
             // Agarre de la mano que lo sostiene: soltar cierra; un toque corto lo deja «pegado» hasta el proximo apretón.
             bool up = holdRight ? reader.VrGripUpRight : reader.VrGripUpLeft;
             bool down = holdRight ? reader.VrGripDownRight : reader.VrGripDownLeft;
-            if (Time.frameCount != openFrame)
+            if (openedWithTrigger)
+            {
+                if (Time.frameCount != openFrame && reader.Gate == InputGate.Full
+                    && (PlatformDetector.HandsActive || reader.VrTrigger(holdRight) <= 0.5f))
+                {
+                    Close();
+                    return;
+                }
+            }
+            else if (Time.frameCount != openFrame)
             {
                 if (sticky && down) { Close(); return; }
                 if (!sticky && (up || !reader.VrGripHeld(holdRight)))
@@ -454,7 +468,7 @@ namespace SpellSimulator.Player
             InputAction primary = holdRight ? primaryRight : primaryLeft;
             if (primary != null && primary.WasPressedThisFrame()) { ShowAsPanel(); return; }
 
-            // Stick: el derecho siempre (como el grimorio); con el libro en la izquierda, tambien su stick.
+            // Stick: el derecho siempre; con el libro en la izquierda, también su stick.
             int delta = reader.VrFlickX;
             if (delta == 0 && !holdRight && leftStick != null)
             {

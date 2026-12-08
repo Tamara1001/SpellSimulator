@@ -110,10 +110,10 @@ namespace SpellSimulator.World
         private const string PenHints = "Clic: dibujar | Clic der.: deshacer | R: tinta | Q: arrojar";
         // VR (controles del 2026-12-07, manos3): la A ya no salta y la goma no cambia de tamaño.
         private const string VrPenHints = "Gatillo o apoyar la punta: dibujar | X: deshacer | A: recargar · mantener: cambiar tinta"
-            + " | B: otro objeto · mantener: arrojar | Stick der. clic: vista de frente";
-        private const string VrEraserHints = "Apoyá la goma o gatillo: borrar | X: deshacer el último trazo | B: otro objeto · mantener: arrojar"
+            + " | B: soltar · mantener: dejar flotando | Stick der. clic: vista de frente";
+        private const string VrEraserHints = "Apoyá la goma o gatillo: borrar | X: deshacer el último trazo | B: soltar · mantener: dejar flotando"
             + " | Stick der. clic: vista de frente";
-        private const string VrCleanerHints = "Gatillo: limpiar el lienzo | B: otro objeto · mantener: arrojar";
+        private const string VrCleanerHints = "Gatillo: limpiar el lienzo | B: soltar · mantener: dejar flotando";
         private const string PenHintsCycle = "Clic: dibujar | Clic der.: deshacer | R: tinta | V: cambiar tinta | Q: arrojar";
         /// <summary>True si V puede cambiar la tinta (cinturon y cartuchos de 2+ clases). Lo mantiene PlayerInteractor al cambiar el stock.</summary>
         public static bool InkCycleAvailable { get; set; }

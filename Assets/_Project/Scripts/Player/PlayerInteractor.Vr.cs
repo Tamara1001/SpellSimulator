@@ -26,6 +26,33 @@ namespace SpellSimulator.Player
         private int secondaryGrabFrame = -1;
         private float secondaryGrabTime;
         private bool secondarySticky;
+        private GameObject vrTriggerTool, vrTriggerOther;
+        private bool vrToolTriggerRight, vrOtherTriggerRight;
+
+        private bool VrTriggerPressed(bool right) => right ? inputReader.VrTriggerDownRight : inputReader.VrTriggerDownLeft;
+
+        private bool VrTriggerHolding(bool right) =>
+            (vrTriggerTool != null && vrToolTriggerRight == right) || (vrTriggerOther != null && vrOtherTriggerRight == right);
+
+        private void FollowVrTriggerGrab()
+        {
+            // Se compara la identidad antes de soltar por si hubo un cambio de inventario, de dueño o de objeto en red.
+            if (vrTriggerTool != inventory.HeldMain) vrTriggerTool = null;
+            if (vrTriggerOther != HeldSecondaryObject()) vrTriggerOther = null;
+            if (inputReader.Gate != InputGate.Full) return;
+
+            if (vrTriggerTool != null && (PlatformDetector.HandsActive || inputReader.VrTrigger(vrToolTriggerRight) <= 0.5f))
+            {
+                vrTriggerTool = null;
+                StowMain();
+            }
+            if (vrTriggerOther != null && (PlatformDetector.HandsActive || inputReader.VrTrigger(vrOtherTriggerRight) <= 0.5f))
+            {
+                vrTriggerOther = null;
+                secondarySticky = false;
+                Release(LocalOwnerId, false);
+            }
+        }
         // Historial de pose de cada mano: al soltar, la velocidad sale de las ultimas muestras (HandMotion), no de un cuadro.
         private readonly Core.HandMotion vrMotionL = new Core.HandMotion(), vrMotionR = new Core.HandMotion();
         private LineRenderer vrPointerLineL;
@@ -37,8 +64,9 @@ namespace SpellSimulator.Player
         private bool MainRight => PlatformDetector.IsVR ? vrMainRight : PlayerSettings.MainHandRight;
 
         /// <summary>Clic del puntero: el gatillo de la mano principal, o el de la otra mano si es la del rayo (botones, perillas).</summary>
-        private bool PointerHeld => inputReader.IsUsingTool ||
-            (PlatformDetector.IsVR && rayRight != vrMainRight && inputReader.VrTrigger(rayRight) > 0.1f);
+        private bool PointerHeld => !PlatformDetector.IsVR ? inputReader.IsUsingTool
+            : !VrTriggerHolding(rayRight) && (inputReader.VrTrigger(rayRight) > 0.1f
+                || (PlatformDetector.HandsActive && rayRight == vrMainRight && inputReader.IsUsingTool));
 
         /// <summary>[VR] True si esa mano lleva algo (la herramienta equipada o lo agarrado). La usa el visual de la mano para esconderse.</summary>
         public bool IsHandOccupied(bool right) =>
@@ -47,7 +75,7 @@ namespace SpellSimulator.Player
         // El visual lee el estado del agarre, incluso cuando un toque corto lo deja pegado sin apretar el grip.
         internal void GetVrGripVisual(bool right, out GameObject item, out bool remote, out bool grip)
         {
-            grip = inputReader.VrGripHeld(right);
+            grip = inputReader.VrGripHeld(right) || VrTriggerHolding(right);
             remote = IsDragging && secondaryRight == right;
             item = vrMainRight == right ? inventory.HeldMain : null;
             if (item == null && secondaryRight == right) item = inventory.HandSecondary;
@@ -333,7 +361,8 @@ namespace SpellSimulator.Player
         /// </summary>
         private void HandleVrRelease()
         {
-            if (!PlatformDetector.IsVR || (inventory.HandSecondary == null && !IsDragging)) return;
+            if (!PlatformDetector.IsVR || (inventory.HandSecondary == null && !IsDragging)
+                || vrTriggerOther != null) return;
             bool up = secondaryRight ? inputReader.VrGripUpRight : inputReader.VrGripUpLeft;
             bool down = secondaryRight ? inputReader.VrGripDownRight : inputReader.VrGripDownLeft;
             if (secondarySticky)

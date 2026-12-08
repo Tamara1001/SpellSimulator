@@ -24,6 +24,26 @@ Complementa [REPARTO_PRUEBA_2026-12-08.md](REPARTO_PRUEBA_2026-12-08.md), con la
    
    Va junto con el punto 2 de la primera lista (rango de iluminación de las montañas). Revisalo en PC, WEB y Quest.
 
+## Entrega de Damián a PC1 y PC2
+
+**PC2.** La conexión del gatillo y B toca las entradas de PlayerInteractor y el lector de libros en mano. El sprint agrega una velocidad tope de 3,9 m/s en PlayerMovement. Se reutilizan el punto de agarre y la liberación de Holdable. El agarre por gatillo confirma la identidad del objeto antes de soltarlo. Si las dos manos llevan algo, B actúa sobre la derecha. La chuleta, el grimorio y GAME_DESIGN reflejan el nuevo mapeo, el agarre a distancia hasta ~30 cm y la lista de jugadores.
+
+**Verificado en Unity 6.3 / Windows (DX11).** Compila, EditMode 1499/1499 y StylizedLit sin errores de compilación. Con el Input System y mandos virtuales pasaron cinco comprobaciones: gatillo recoge el lápiz, soltar lo guarda, B mantenido lo deja flotando, un clic corto de L3 activa el sprint y centrar el stick lo desactiva.
+
+**Play Smoke.** En main (dce50f32) fallaron seis chequeos de la escena y la primera corrida de damian repitió esos seis. En la corrida final siguen cinco (caja flotante de piso 2, bolos, campana, jardín de viento y vidrio de la terraza). El molino pasó. Aparecieron dos fallos que habían pasado antes: el rayo cercano al elegir Easel_Lake0_A_Canvas y los bolos con el sello. El chequeo del rayo usa VrNearGrab directamente, sin ejecutar el nuevo mapeo del mando. Resultados locales en Logs/damian-playsmoke-main.txt y Logs/harness-playsmoke.txt.
+
+**PC1.** Los ajustes de VR consumen el perfil de VrPostProcess mediante la calidad elegida en Ajustes → Video. Bloom sigue siendo una opción independiente y el Quest conserva el postproceso apagado en Automático hasta validar el costo. Viñeta y motion blur siguen desactivados en el visor.
+
+| Postproceso VR | Exposición | Saturación | Contraste | Bloom umbral / intensidad | Iteraciones |
+|---|---:|---:|---:|---:|---:|
+| Bajo | 0,10 | 8 | 8 | 1,30 / 0,18 | 3 |
+| Medio | 0,17 | 12 | 12 | 1,30 / 0,30 | 3 |
+| Alto | 0,24 | 16 | 16 | 1,15 / 0,42 | 4 |
+
+- **Quest 3, GPU.** Mismo APK, escala de render, distancia de sombras, frecuencia y posición de cámara. Medir 30 s de GPU App Time con OVR Metrics o Profiler en exterior y planta baja de la torre, primero con post y bloom apagados, luego cada calidad con bloom apagado y encendido. Registrar mediana y p95 en ms, FPS y si el brillo dificulta ver tinta, manos o menú. No hay datos de GPU del visor para estos cambios todavía.
+- **Sombras.** Desde la salida de la torre y el mirador del lago, fijar posición y girar la vista con el borde de sombra visible. Comparar en PC, WebGL y Quest con el mismo alcance de sombras por toma. Mirar ambos ojos en Quest y registrar la distancia y orientación donde una sombra todavía desaparece de golpe. La ladera suaviza la luz por distancia, sin subir resolución ni cascadas.
+- **Mandos.** Agarrar una herramienta y una caja con gatillos separados. Soltar cada gatillo y comprobar que la herramienta vuelve al cinturón y la caja cae. Repetir sosteniendo B durante 0,4 s para ver el anillo y confirmar que se puede volver a agarrar. Probar clic corto de L3 en marcha, L3 mantenido, salto con el grimorio abierto y cambio de página con el puntero. Probar apertura de un libro de biblioteca al sostener el gatillo y cierre al soltarlo.
+
 ## PC1 (ajuste a ojo en Play, después de regenerar con la tanda 14)
 
 La PC2 no puede entrar en Play, así que estos valores quedaron estimados. Ajustalos mirando en Play y en el visor, y anotá en `RESULTADOS_PC1.md`

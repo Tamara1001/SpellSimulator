@@ -598,6 +598,7 @@ Shader "SpellSimulator/StylizedLit"
             half4 frag(Varyings input) : SV_Target
             {
                 UNITY_SETUP_INSTANCE_ID(input);
+                UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
                 float3 n = normalize(input.normalWS);
                 float3 faceN = n;
                 half3 albedo = input.color.rgb;
@@ -614,8 +615,13 @@ Shader "SpellSimulator/StylizedLit"
                 half3 burnGlow = 0;
                 [branch]
                 if (_BurnParams.x > 0.001) burnGlow = ApplyBurnFront(input.positionWS, albedo);
+                #if defined(_MAIN_LIGHT_SHADOWS_SCREEN)
+                float4 shadowCoord = float4(GetNormalizedScreenSpaceUV(input.positionCS), 0, 1);
+                #else
                 float4 shadowCoord = TransformWorldToShadowCoord(input.positionWS);
-                Light light = GetMainLight(shadowCoord);
+                #endif
+                // URP funde la sombra al acercarse al límite de distancia desde el ojo.
+                Light light = GetMainLight(shadowCoord, input.positionWS, half4(1, 1, 1, 1));
 
                 // Luz en bandas suaves (look pintado), multiplicada por la sombra. Las bandas salen de la cara; el relieve
                 // del mapa de normales suma aparte y sin cuantizar (si no, las grietas chicas nunca cruzan una banda y se
@@ -623,8 +629,14 @@ Shader "SpellSimulator/StylizedLit"
                 float ndl = saturate(dot(faceN, light.direction));
                 float x = ndl * _Bands;
                 float band = floor(x) + smoothstep(0.5 - _Softness, 0.5 + _Softness, frac(x));
+                float diffuse = band / _Bands;
+                #if defined(_GROUND_TEX)
+                // La iluminación escalonada corta las laderas lejanas en parches grandes.
+                float mountainFade = _Mountain * smoothstep(55.0, 110.0, distance(input.positionWS, GetCameraPositionWS()));
+                diffuse = lerp(diffuse, ndl, mountainFade);
+                #endif
                 float bump = (dot(n, light.direction) - dot(faceN, light.direction)) * _BumpDetail;
-                float lit = saturate(band / _Bands + bump) * light.shadowAttenuation;
+                float lit = saturate(diffuse + bump) * light.shadowAttenuation;
 
                 // Ambiente: cielo arriba, suelo abajo (SH de URP).
                 half3 ambient = SampleSH(n);
