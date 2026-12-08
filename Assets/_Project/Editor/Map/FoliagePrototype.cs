@@ -337,6 +337,9 @@ namespace SpellSimulator.EditorTools.Map
             var trees = GameObject.Find("Map/Trees");
             if (trees != null) foreach (Transform t in trees.transform) trunks.Add(Flat(t.position));
             int[][] colors = { null, WhiteFlowers, PinkRedFlowers, BlueFlowers };
+            // Cada intento saca su centro (2 numeros siempre) de la secuencia comun y el contenido del grupo de una propia
+            // (GroupRng): si cambia un pie de arbusto (mascara, pasto, un poste nuevo), los demas grupos no se corren.
+            // Antes todo salia de una sola secuencia y un cambio en el grupo 5 movio los grupos 8 a 13 (mapa de ad2acd32).
             var rng = new System.Random(33);
             var centers = new List<Vector3>();
             int placed = 0;
@@ -348,20 +351,23 @@ namespace SpellSimulator.EditorTools.Map
                 bool far = true;
                 foreach (var o in centers) far &= Vector3.Distance(o, c) > 16f;
                 if (!far) continue;
+                var g = GroupRng(tries);
                 // Plantillas permitidas: sin flores o con flores del color del grupo.
-                int[] color = colors[rng.Next(colors.Length)];
+                int[] color = colors[g.Next(colors.Length)];
                 var allowed = new List<int>();
                 for (int k = 0; k < templates.Count; k++) if (flowerGroups[k] == null || flowerGroups[k] == color) allowed.Add(k);
                 var group = new GameObject($"BushGroup_{centers.Count}").transform;
                 group.SetParent(groupRoot, false);
                 var spots = new List<Vector4>(); // xyz pie, w radio
-                int want = rng.Next(3, 7);
+                int want = g.Next(3, 7);
                 for (int k = 0; k < want * 8 && spots.Count < want; k++)
                 {
-                    float x = c.x + ((float)rng.NextDouble() * 2f - 1f) * 2.4f, z = c.z + ((float)rng.NextDouble() * 2f - 1f) * 2.4f;
+                    // Cada pie con sus 5 numeros fijos: un pie descartado no corre a los siguientes del grupo.
+                    float x = c.x + ((float)g.NextDouble() * 2f - 1f) * 2.4f, z = c.z + ((float)g.NextDouble() * 2f - 1f) * 2.4f;
+                    int kind = allowed[g.Next(allowed.Count)];
+                    float scale = Mathf.Lerp(0.8f, 1.2f, (float)g.NextDouble());
+                    float yaw = (float)g.NextDouble() * 360f;
                     if (!MapDetails.GrassAllowed(x, z) || !Ground(terrain, x, z, out Vector3 ground)) continue;
-                    int kind = allowed[rng.Next(allowed.Count)];
-                    float scale = Mathf.Lerp(0.8f, 1.2f, (float)rng.NextDouble());
                     float r = radius[kind] * scale;
                     bool free = true;
                     foreach (var t in trunks) free &= Vector3.Distance(t, Flat(ground)) > r + 0.4f;
@@ -369,7 +375,7 @@ namespace SpellSimulator.EditorTools.Map
                     if (!free || Crowded(terrain, ground, r + 1.2f)) continue;
                     var bush = Object.Instantiate(templates[kind], group);
                     bush.name = $"Bush_{kind}";
-                    bush.transform.SetPositionAndRotation(ground, Quaternion.Euler(0f, (float)rng.NextDouble() * 360f, 0f));
+                    bush.transform.SetPositionAndRotation(ground, Quaternion.Euler(0f, yaw, 0f));
                     bush.transform.localScale = Vector3.one * scale;
                     spots.Add(new Vector4(ground.x, ground.y, ground.z, r));
                 }
@@ -379,6 +385,9 @@ namespace SpellSimulator.EditorTools.Map
             }
             return $"Grupos de arbustos: {centers.Count} con {placed} arbustos\n";
         }
+
+        /// <summary>Secuencia propia del intento <paramref name="attempt"/> de BushGroups (siempre la misma para el mismo intento).</summary>
+        public static System.Random GroupRng(int attempt) => new System.Random(unchecked(33 * 1000003 + attempt * 7919));
 
         /// <summary>True si hay algo con colisionador (carteles, postes, rocas, estaciones) cerca del pie: ahi no va un arbusto.</summary>
         private static bool Crowded(MeshCollider terrain, Vector3 ground, float radius)
