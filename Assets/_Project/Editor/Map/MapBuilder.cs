@@ -82,6 +82,7 @@ namespace SpellSimulator.EditorTools.Map
             MapToys.Build(map, lit);         // juguetes de fisica: rampa de troncos (tierra) y fogata con farolitos (fuego)
             MapBoats.Build(map, lit);        // barquitos de madera con vela frente al laboratorio del lago (flotan, se empujan, se enderezan)
             MapWindToys.Build(map, lit);     // campo de viento: el aro cuenta las pasadas y un molino sube un balde con el viento
+            MapWindGarden.Build(map, lit);   // jardín de viento: pone WindCatcher a esos juguetes y suma los suyos (KI-204)
             MapTowerJoints.Build(map, lit, TowerOrigin());   // torre: faroles colgados que se hamacan y una campana con badajo
             MapSignposts.Build(map, lit);    // postes con flechas del Nexo y del Archivo (despues de MapStructures: usan el piso real)
             MapWhaTiles.Build(map, lit);     // baldosas WHA en el camino Nexo -> laboratorio (ARTE A2; enganche WhaTilePath)

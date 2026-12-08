@@ -8,6 +8,11 @@ Al resolver uno, no lo borres: marcalo resuelto y explicá cómo.
 
 ## Abiertos
 
+### KI-216
+🟠 `abierto, para PC2` — **Fallos al integrar las tandas 5, 6 y 7 (PC1, 2026-12-08, `bacef0ef` + mapa regenerado).** Play smoke: torre 2 piso 2; KI-203 bolos (voltea 3/6, los B se mueven; con el sello de verdad también falla); KI-204 molino (sube el balde pero el reinicio no lo baja); vidrio de la terraza (el que cae pierde vida: 100→87). EditMode (1353/1355): `AmbientFloatMathTests.Step_IgualConCuadrosLargos_YConTope` (ya avisado) y `LearnedSealPlanTests.EveryOfferedChallenge_KeepsItsPlan` (`rune.paper` sin sumar a la tabla).
+
+**Ojo con `MapLayout` al regenerar en una PC que no hizo el último Build:** compara la escena contra `Logs/MapBaseline.json` (local) y toma como ajuste manual todo lo que movió la otra PC (199 entradas falsas esta vez). Antes de `MapBuilder.Build()` hay que apartar esa línea base.
+
 ### KI-214
 🟠 `abierto, para PC2` — **El Play smoke falla 7 chequeos en `3dd01bd6` (PC1, 2026-12-08, dos corridas iguales).** Barquitos (`altura -1,37, corrido 2,9 m`); KI-204 aro (`pasadas 0`); KI-204 molino (`balde 0,00 m`); KI-205 farol de la torre no vuelve a colgar; laboratorio v6 (14 controles a la izquierda y 13 a la derecha); laboratorio v2 (21/21 controles enlazados); perilla con la muñeca (no hay perilla activa con pieza móvil). Los 3 del laboratorio pueden ser chequeos viejos frente al laboratorio v7: sin investigar.
 

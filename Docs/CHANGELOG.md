@@ -5,6 +5,10 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-08 — Mapa regenerado en la PC1 con las tandas 5, 6 y 7
+
+- `MapBuilder.Build()` + iluminación. Se agregó la llamada a `MapWindGarden.Build` que faltaba en `MapBuilder` (el jardín de viento no se armaba). Fallos que quedan: KI-216. No se hicieron los chequeos con capturas de `handoff_pc2/PC1_PENDIENTE.md` §3 y §4.
+
 ## 2026-12-08 — Publicado `3dd01bd6` en Meta ALPHA e itch.io (PC1)
 
 - 1220 tests EditMode en verde, Play smoke con 7 fallos (KI-214). Meta ALPHA: build `1577210045476565` (APK 94,6 MB). itch.io: `2026-12-08-3dd01bd6`; en local carga hasta el menú sin errores. Sin probar a mano.
