@@ -131,6 +131,8 @@ namespace SpellSimulator.EditorTools.Quest
             AssetDatabase.SaveAssets();
 
             // Validacion de OpenXR para Android: se registra; no se aplican arreglos automaticos sin revisarlos.
+            // Las reglas de MetaQuestFeature leen selectedBuildTargetGroup: si quedo en otro grupo (p. ej. tras un build WebGL) tiran NRE.
+            EditorUserBuildSettings.selectedBuildTargetGroup = Group;
             var issues = new List<OpenXRFeature.ValidationRule>();
             OpenXRProjectValidation.GetCurrentValidationIssues(issues, Group);
             foreach (var issue in issues)
