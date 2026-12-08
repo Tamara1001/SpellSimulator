@@ -58,7 +58,7 @@ Lista de paridad (cada línea tiene que seguir existiendo en el v7; se revisa en
 | v6 | v7 |
 |---|---|
 | Grillas con **todos** los sigilos y **todos** los signos | Fichas de **todos** (las listas de `LabSealBench.SigilIds`/`SignIds`, hoy 9 + 12), no una selección |
-| Las 18 variables del sello: receta, sigilo, tamaño del sigilo, signo, cantidad, ángulo base, hacia adentro/afuera, largo, distancia, asimetría, tamaño del papel, llenado, hueco, prolijidad, tinta, sentido del disparo, inclinación, grosor de pluma | 6 en el escritorio izquierdo (con «Anillo cerrado / preparado») + las otras 12 en el panel avanzado, siempre a la vista |
+| Las 18 variables del sello: receta, sigilo, tamaño del sigilo, signo, cantidad, ángulo base, hacia adentro/afuera, largo, distancia, asimetría, tamaño del papel, llenado, hueco, prolijidad, tinta, sentido del disparo, inclinación, grosor de pluma | En el escritorio izquierdo receta, sigilo, signo, cantidad, tamaño del papel, tinta y anillo (hueco); en el panel avanzado las otras 10; la inclinación del papel va con el objeto elegido, como en el v6. Siempre a la vista |
 | Casillas P / 1–4, aro del elegido, «Borrar elegido» | Iguales, en el escritorio derecho |
 | Objeto elegido: lado, distancia, giro, altura, inclinación (cajas: lado, distancia, giro) y los 9 atajos del papel | Panel del entorno (atrás derecha) con ◀ ▶; atajos con nombre y dibujito en el escritorio derecho |
 | «+ Caja» (hasta 4), «+ Viento», «+ Fuego», «Borrar todo», «Reiniciar entorno» | Iguales, en el escritorio derecho |
@@ -94,7 +94,7 @@ quedan **fijos**, sin asas.
 | Estación | Qué tiene | Cómo se usa |
 |---|---|---|
 | **Escritorio izquierdo: sello básico** | 7 variables: **Receta**, **Sigilo**, **Signo**, **Cantidad de signos** (0-4), **Tamaño del papel**, **Tinta**, **Anillo cerrado / preparado**. **Todos** los sigilos y **todos** los signos como fichas grandes con su dibujo y nombre (≥ 2,5 cm de letra). | Tocar o clic en la opción. Al elegir un glifo aparece su **tarjeta** (dibujo, nombre, qué hace) sobre el escritorio. |
-| **Panel avanzado** (atrás izq.) | Las otras 12 del sello: tamaño del sigilo, ángulo base, hacia adentro/afuera, largo, distancia, asimetría, llenado, hueco, prolijidad, sentido del disparo, inclinación del papel, grosor de pluma. Botón «↺ Volver al básico». | Flechas ◀ ▶ grandes por variable, valor en una ventanita. |
+| **Panel avanzado** (atrás izq.) | Las otras 10 del sello: tamaño del sigilo, llenado, ángulo base, hacia adentro/afuera, largo, distancia, asimetría, prolijidad, sentido del disparo, grosor de pluma (el hueco del anillo va en el escritorio y la inclinación del papel en el panel del entorno). | Flechas ◀ ▶ grandes por variable, valor en una ventanita. |
 | **Escritorio derecho: entorno** | Casillas P / 1–4 (aro del elegido), los 9 atajos del papel con nombre y dibujito, «+ Caja» (hasta 4), «+ Viento», «+ Fuego», muñeco/blanco, «Borrar elegido», «Borrar todo», «Reiniciar entorno». | Igual: tocar/clic. Papel, cajas, viento y fuego también se agarran y se mueven a mano. |
 | **Panel del entorno** (atrás der.) | Objeto elegido: lado, distancia, giro, altura, inclinación; masa de la caja (1-600 kg); viento: dirección, velocidad; fuego: radio de semilla, debilitamiento, generaciones. | Flechas ◀ ▶ como el panel avanzado. |
 | **Lienzo alto** (derecha) | El atril de dibujo actual (lienzo normal, lapicera de siempre, Tab = vista completa). | Dibujar a mano reemplaza la vista previa; «Borrar dibujo» la vuelve. |

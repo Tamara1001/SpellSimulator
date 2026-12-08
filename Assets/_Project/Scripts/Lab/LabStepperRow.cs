@@ -8,6 +8,8 @@ namespace SpellSimulator.Lab
     /// Variable del laboratorio v7 que se ajusta con flechas ◀ ▶ (<see cref="LabPokeButton"/>) y muestra el valor en una ventanita
     /// (<see cref="readout"/>): el panel avanzado y lo que tiene muchas opciones. Un toque = un paso del catálogo
     /// (<see cref="LabSealCatalog"/>); las listas dan la vuelta. El texto se reescribe solo cuando cambia el valor.
+    /// Con <see cref="control"/> las flechas mueven un <see cref="LabControl"/> (enlazado por <see cref="LabControlBinding"/> a una
+    /// variable del sello, del objeto elegido o del entorno) un paso por toque, y la lectura la escribe el control.
     /// </summary>
     public class LabStepperRow : MonoBehaviour
     {
@@ -18,14 +20,19 @@ namespace SpellSimulator.Lab
         [SerializeField] private LabPokeButton minus, plus;
         [SerializeField, Tooltip("Lectura del valor.")]
         private TMP_Text readout;
+        [SerializeField, Tooltip("Control al que se le pasan los pasos (opcional: si está, no se usa el banco).")]
+        private LabControl control;
 
         private Action<LabPokeButton> onMinus, onPlus;
         private Action<LabSealVarId, float, float> onChanged;
         private LabSealBench bound;
         private float shown = float.NaN;
+        private bool hooked;
 
         /// <summary>Variable de la fila.</summary>
         public LabSealVarId Variable => variable;
+        /// <summary>Control enlazado (modo control) o null (modo banco).</summary>
+        public LabControl Control => control;
 
         /// <summary>Lo llama el generador de escena (Editor) o una escena de prueba después de AddComponent.</summary>
         public void Configure(LabSealBench bench, LabSealVarId variable, LabPokeButton minus, LabPokeButton plus, TMP_Text readout)
@@ -37,6 +44,15 @@ namespace SpellSimulator.Lab
             this.readout = readout;
         }
 
+        /// <summary>Modo control: las flechas mueven <paramref name="control"/> (su lectura la escribe el control).</summary>
+        public void Configure(LabControl control, LabPokeButton minus, LabPokeButton plus)
+        {
+            this.control = control;
+            this.minus = minus;
+            this.plus = plus;
+            readout = null;
+        }
+
         private void Start() => Bind();
 
         private void OnDestroy() => Unbind();
@@ -45,13 +61,21 @@ namespace SpellSimulator.Lab
         public bool Bind()
         {
             Unbind();
-            bound = bench != null ? bench : LabSealBench.Current;
-            if (bound == null) return false;
             onMinus ??= _ => Step(-1);
             onPlus ??= _ => Step(1);
+            if (control != null)
+            {
+                if (minus != null) minus.Pressed += onMinus;
+                if (plus != null) plus.Pressed += onPlus;
+                hooked = true;
+                return true;
+            }
+            bound = bench != null ? bench : LabSealBench.Current;
+            if (bound == null) return false;
             onChanged ??= OnChanged;
             if (minus != null) minus.Pressed += onMinus;
             if (plus != null) plus.Pressed += onPlus;
+            hooked = true;
             bound.VarChanged += onChanged;
             Refresh();
             return true;
@@ -59,8 +83,12 @@ namespace SpellSimulator.Lab
 
         private void Unbind()
         {
-            if (minus != null && onMinus != null) minus.Pressed -= onMinus;
-            if (plus != null && onPlus != null) plus.Pressed -= onPlus;
+            if (hooked)
+            {
+                if (minus != null && onMinus != null) minus.Pressed -= onMinus;
+                if (plus != null && onPlus != null) plus.Pressed -= onPlus;
+                hooked = false;
+            }
             if (bound != null && onChanged != null) bound.VarChanged -= onChanged;
             bound = null;
         }
@@ -68,6 +96,11 @@ namespace SpellSimulator.Lab
         /// <summary>Sube (+1) o baja (−1) un paso.</summary>
         public void Step(int dir)
         {
+            if (control != null)
+            {
+                control.Nudge(dir);
+                return;
+            }
             if (bound == null) return;
             LabSealVarDef def = LabSealCatalog.Get(variable);
             float min = def.Min, max = def.Max;

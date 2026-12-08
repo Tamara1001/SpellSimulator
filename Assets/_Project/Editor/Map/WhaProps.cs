@@ -19,7 +19,7 @@ namespace SpellSimulator.EditorTools.Map
         public const string LanternPost = "WHA_LanternPost";
         public static readonly string[] Tiles = { "WHA_Tile_A", "WHA_Tile_B", "WHA_Tile_C" };
         /// <summary>Subcarpetas de <see cref="Folder"/> (Docs/Arte/modelos_muebles.md y modelos_escritura.md).</summary>
-        public const string Furniture = "Muebles/", Writing = "Escritura/";
+        public const string Furniture = "Muebles/", Writing = "Escritura/", Lab = "Laboratorio/";
 
         /// <summary>Una submalla del FBX: su material (nombre y color base) y sus triangulos en el espacio del modelo.</summary>
         public struct Part
@@ -61,7 +61,13 @@ namespace SpellSimulator.EditorTools.Map
         /// Lee todas las piezas visibles de un FBX multi-pieza (muebles, accesorios). Quedan afuera los cascos <c>*_Tinta</c> (el
         /// contorno lo da el pase InkOutline), los trozos <c>F_</c>, las cajas <c>COL_</c> y los <c>SLOT_</c>.
         /// </summary>
-        public static List<Part> LoadPieces(string model)
+        public static List<Part> LoadPieces(string model) => LoadPieces(model, null);
+
+        /// <summary>
+        /// Como <see cref="LoadPieces(string)"/> pero solo las piezas cuyo nombre acepta <paramref name="include"/> (null = todas). Lo usa
+        /// el laboratorio v7 para separar la tapa de un botón (<c>*_Tapa</c>, la que se hunde) del marco.
+        /// </summary>
+        public static List<Part> LoadPieces(string model, Func<string, bool> include)
         {
             var go = Prefab(model);
             var parts = new List<Part>();
@@ -70,6 +76,7 @@ namespace SpellSimulator.EditorTools.Map
                 string n = mf.name;
                 if (n.EndsWith("_Tinta", StringComparison.Ordinal) || n.StartsWith("F_", StringComparison.Ordinal)
                     || n.StartsWith("COL_", StringComparison.Ordinal) || n.StartsWith("SLOT_", StringComparison.Ordinal)) continue;
+                if (include != null && !include(n)) continue;
                 Read(go, mf, model, parts);
             }
             if (parts.Count == 0) throw new InvalidOperationException($"[WhaProps] {model} no tiene piezas visibles");
@@ -156,9 +163,10 @@ namespace SpellSimulator.EditorTools.Map
         /// del modelo. <paramref name="recolor"/> (material, color) cambia el color de algunos materiales (toldo, tapa de libro); el
         /// detalle se elige con el color ya cambiado.
         /// </summary>
-        public static void BakePieces(LowPolyMesh b, string model, Matrix4x4 m, Func<string, Color, Color> recolor = null)
+        public static void BakePieces(LowPolyMesh b, string model, Matrix4x4 m, Func<string, Color, Color> recolor = null,
+            Func<string, bool> include = null)
         {
-            foreach (var p in LoadPieces(model))
+            foreach (var p in LoadPieces(model, include))
             {
                 var v = p.Vertices;
                 var t = p.Triangles;
@@ -177,10 +185,10 @@ namespace SpellSimulator.EditorTools.Map
         }
 
         /// <summary>Malla guardada de un FBX de varias piezas, con el mismo origen que el modelo (a diferencia de <see cref="PropMesh"/>).</summary>
-        public static Mesh PiecesMesh(string model, string name, Func<string, Color, Color> recolor = null)
+        public static Mesh PiecesMesh(string model, string name, Func<string, Color, Color> recolor = null, Func<string, bool> include = null)
         {
             var b = new LowPolyMesh();
-            BakePieces(b, model, Matrix4x4.identity, recolor);
+            BakePieces(b, model, Matrix4x4.identity, recolor, include);
             return MapBuilder.SaveMesh(b.Build(name));
         }
 

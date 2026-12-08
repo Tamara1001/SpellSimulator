@@ -2582,15 +2582,33 @@ namespace SpellSimulator.EditorTools
                     Debug.Log("[PlaySmoke] " + drawReport);
                 }
 
-                // Consola v6: sin paginas ni pestañas (todas las variables a la vez) y sin las placas fijas de lentes.
+                // Laboratorio v7 (E3): escritorios, atril alto, vista previa y paneles de atrás, sin paginas ni placas fijas de lentes;
+                // los botones se aprietan por toque (LabPokeButton) y la flecha ▶ de un panel mueve su variable un paso.
                 var pageSets = Object.FindObjectsByType<LabPageSet>(FindObjectsInactive.Include, FindObjectsSortMode.None);
                 bool noPages = pageSets.Length == 0 && GameObject.Find("LabLensResult") == null && GameObject.Find("LabLensPad") == null
                     && GameObject.Find("LabLensCounters") == null;
-                var wingSeal = GameObject.Find("LabPanel_Seal");
-                var wingField = GameObject.Find("LabPanel_Field");
-                bool wingsOk = wingSeal != null && wingField != null && wingSeal.GetComponentsInChildren<LabControlBinding>(true).Length == 14
-                    && wingField.GetComponentsInChildren<LabControlBinding>(true).Length == 13;
-                Check(noPages && wingsOk, $"laboratorio v6: alas sin paginas (LabPageSet {pageSets.Length}), 14 controles a la izquierda y 13 a la derecha");
+                var advancedPanel = GameObject.Find("LabPanel_Advanced");
+                var environmentPanel = GameObject.Find("LabPanel_Environment");
+                bool desksOk = GameObject.Find("LabDesk_Seal") != null && GameObject.Find("LabDesk_Field") != null
+                    && GameObject.Find("LabEasel") != null && GameObject.Find("LabPreview") != null
+                    && advancedPanel != null && environmentPanel != null
+                    && advancedPanel.GetComponentsInChildren<LabControlBinding>(true).Length == 10
+                    && environmentPanel.GetComponentsInChildren<LabControlBinding>(true).Length == 11;
+                int pokes = Object.FindObjectsByType<LabPokeButton>(FindObjectsInactive.Include, FindObjectsSortMode.None).Length;
+                bool pokeOk = false;
+                var windPlus = GameObject.Find("LabCtl_Env_WindSpeed_Plus");
+                var envParams = LabParameters.Current;
+                if (windPlus != null && envParams != null && windPlus.GetComponent<LabPokeButton>() != null)
+                {
+                    var windPoke = windPlus.GetComponent<LabPokeButton>();
+                    float windBefore = envParams.Get(LabVariableId.WindSpeed);
+                    windPoke.ProbeLocal(new Vector3(0f, 0.03f, 0f), 100f);       // la yema llega por delante
+                    windPoke.ProbeLocal(new Vector3(0f, -0.015f, 0f), 100.1f);   // y hunde la tapa: un toque
+                    pokeOk = envParams.Get(LabVariableId.WindSpeed) > windBefore + 1e-3f;
+                    envParams.Set(LabVariableId.WindSpeed, windBefore);
+                }
+                Check(noPages && desksOk && pokes >= 40 && pokeOk,
+                    $"laboratorio v7: escritorios, atril alto, vista previa y paneles (10 + 11 controles) {desksOk}, {pokes} botones por toque y ▶ por toque sube el viento ({pokeOk})");
 
                 // Cartel «Laboratorio» de la entrada: estetica de los carteles del mundo, de cara a la torre.
                 var labSign = GameObject.Find("Sign_Lab");
@@ -2986,7 +3004,7 @@ namespace SpellSimulator.EditorTools
                 if (binding.Bound) bound++;
                 if (binding.Source == LabControlSource.Environment && binding.Variable == (int)LabVariableId.WindSpeed) speedBinding = binding;
             }
-            Check(bindings.Length >= 24 && bound == bindings.Length, $"laboratorio v2: {bound}/{bindings.Length} controles enlazados");
+            Check(bindings.Length >= 21 && bound == bindings.Length, $"laboratorio v2: {bound}/{bindings.Length} controles enlazados");
             bool controlMoved = false;
             if (speedBinding != null && speedBinding.Bound)
             {
@@ -2999,7 +3017,7 @@ namespace SpellSimulator.EditorTools
                 controlMoved = parameters.Get(LabVariableId.WindSpeed) > speedBefore + 0.5f;
             }
             Check(controlMoved, "laboratorio v2: un LabControl (velocidad del viento) cambia su variable");
-            foreach (object w in CheckKnobWristTwist(bindings)) yield return w;
+            // Laboratorio v7: ya no hay perillas (flechas ◀ ▶ por toque): el chequeo de la muñeca (KI-175) se borra en E6.
 
             // Viento visible: tras materializar, LabWindVisual sigue la zona (enfriamiento de 1 s por boton, tiempo de juego).
             var windVisual = Object.FindFirstObjectByType<LabWindVisual>();

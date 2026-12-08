@@ -33,7 +33,7 @@ namespace SpellSimulator.EditorTools.Map
     /// manuales por ruta. Controles con collider de 12 cm separados ≥ 7 cm (rayo de VR con temblor). Los delegados de los
     /// controles se enlazan en runtime (<see cref="LabControlBinding"/>).
     /// </summary>
-    public static class MapLab
+    public static partial class MapLab
     {
         public const string RootName = "Lab";
 
@@ -232,8 +232,8 @@ namespace SpellSimulator.EditorTools.Map
             // Marco de la pista: X y distancia del papel y de las cajas se miden aca (suelo a la altura de TrackStart + 2).
             var trackOrigin = Child(root, "LabTrackOrigin", new Vector3(0f, Rel(root, 0f, TrackStart + 2f), 0f)).transform;
 
-            // Banco v6: atril central (lienzo, botones, pantalla) y dos alas grandes (sello, campo y entorno); papel de prueba en el campo.
-            LabSealBench bench = Bench(root, material, floor, caster, trackOrigin, spawner);
+            // Banco v7 (MapLab.V7.cs): escritorios, atril alto, vista previa y paneles de atrás; papel de prueba en el campo.
+            LabSealBench bench = BenchV7(root, material, floor, caster, trackOrigin, spawner);
 
             WindSock(root, material, windAnchor);
             Vector3 pitAt = GroundAt(root, FirePitLocal);
@@ -1280,7 +1280,7 @@ namespace SpellSimulator.EditorTools.Map
         {
             Vector3 stand = new Vector3(0f, floor, StandZ);
             NewLight(root, "LabLight_Bench", LightType.Point, stand + new Vector3(0f, 2.15f, 0.35f), Vector3.down, 3.6f, 1.8f, 0f);
-            Vector3 screen = stand + LabBenchLayout.PanelPoint(LabBenchLayout.Center, 0f, (LabBenchLayout.ScreenFrom + LabBenchLayout.ScreenTo) * 0.5f);
+            Vector3 screen = stand + PreviewSpotTarget;
             Vector3 spotAt = stand + new Vector3(-0.55f, 2.35f, 0.15f);
             NewLight(root, "LabLight_Screen", LightType.Spot, spotAt, screen - spotAt, 3.2f, 2.4f, 55f);
             Vector3 beam = new Vector3(0f, CanopyY(PostBackZ) - 0.25f + floor, PostBackZ - 0.1f);
