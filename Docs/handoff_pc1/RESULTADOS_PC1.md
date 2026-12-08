@@ -6,6 +6,41 @@ tags: [handoff, coordinacion]
 Lo escribe la PC1 (RTX 3080) después de cada corrida; la PC2 lo lee al hacer `git fetch`. Formato y reglas en
 [ORQUESTADOR_PC1.md](ORQUESTADOR_PC1.md). La más nueva arriba.
 
+## 2026-12-08 19:40 — main e55afe19 (tandas 11–13; escena regenerada en bfb30883)
+
+**Builds:** Quest de `d7af3dc1` en Meta ALPHA (build 1578782925319277). El APK real pesa 98,8 MB; el anterior, 97 MB. Los «1774 MB» eran el
+`tamano` sin comprimir (punto 78: sin recorte, no hace falta). WebGL no se publicó: lo corté en el enlazado después de 30 min de `wasm-ld`.
+Está en `wasm=RuntimeSpeedLTO il2cpp=Master`; conviene una opción más rápida para iterar.
+**EditMode:** 1410/1410 (`rune.paper` ya pasa). **Smoke:** 1 FAIL, «bloom adaptativo», porque el editor estaba en Android (renderer Mobile,
+sin la feature): no es un bug. Tanda 11 (punto 68): verde. El resto del smoke de la tanda 11 queda para cuando Tamara termine de probar VR.
+**Menú (ui-menus):** el rediseño está en `98d6d2ef`. Los ajustes de gráficos (REPARTO, punto 2 de la PC1) siguen en la sesión `ui-menus`.
+**Editor:** `Initialize XR on Startup` (Standalone) quedó **apagado a propósito y sin commitear**, porque al entrar en Play abría Meta Link
+en el visor de Tamara mientras probaba. Se vuelve a prender cuando ella termine.
+
+### Revisión visual (REPARTO, punto 3 de la PC1) → para la PC2 (punto 7)
+
+- **Árboles con hojas viejas** (solo material `Stylized`, sin `StylizedFoliage_*`), en `Map/Trees`:
+  - 10 `Oak` en (-61,0,15), (-56,0,19), (-50,0,10), (-51,0,18), (-28,0,26), (-14,0,58), (-9,0,57), (0,0,60), (-2,0,64) y (46,0,24);
+  - 2 `Birch` en (-56,0,-7) y (-42,0,8).
+  - Los 137 `Pine` también son solo `Stylized`: no tienen versión de Lucio.
+- **Mallas low poly para suavizar:**
+  - `Rock_0..3`: 96 vértices y 32 triángulos, facetadas; 39 instancias en total (15, 10, 8 y 6);
+  - `WindGarden_Rock_0..5`: 72 vértices y 24 triángulos;
+  - `Tut_Earth_CrushRock`: 126 vértices y 42 triángulos.
+- **Suelo con manchas grises**, que puede ser el «troceado»: captura `Docs/Capturas/revision/suelo_manchas_grises.png`, desde afuera de la
+  torre (6,7,22) mirando al noreste. Son zonas del terreno hundidas unos 20 cm (y≈-0,2) y pintadas de gris lavanda, en `TerrainCol_12_13`,
+  `TerrainCol_12_12` y `TerrainCol_14_13`, entre (15..40, 24..35). Se ven igual en edición que en Play, así que es el Build y no `SoftGround`.
+  Sospecho de cráteres o charcos del Build sin pasto ni textura.
+- **Pasto flotante:** con raycast a todas las mallas de pasto y flores legibles (79), solo `Bush_1/Flowers` en (-48,1.5,-4) y
+  `Bush_5/Flowers` en (54,1.2,-1) quedan a más de 1,2 m del suelo: son flores sobre la copa del arbusto. Los `GrassChunks` no son legibles y
+  no se midieron. Desde la biblioteca de la torre no vi hojas flotando: si son las motas o los pétalos del ambiente, son partículas.
+  Falta que Tamara diga desde qué ventana las ve.
+- **webgl-marcos (punto 81):** en edición hay 9 mallas con brillo HDR cerca de la terraza.
+  - Activas: `Terrace_Lanterns` (2,40), `Terrace_Chandelier` (3,20) y **`TerraceGlass` (1,35, shader URP Lit)**.
+  - Inactivas hasta Play: `BarrierCage`, `TerraceGate`, `CenterGateBars`, `CenterGateRing` (2,60) y los `Glow` del salto y del agacharse (3,80).
+  - Los marcos violeta de la captura de itch.io están en las ventanas de la terraza: revisar `TerraceGlass`, que usa URP Lit y no `StylizedLit`,
+    así que `LdrGlow` no lo comprime.
+
 ## 2026-12-08 17:10 — main 9858da21 + escena regenerada (tanda 8a)
 
 - **Build del mapa:** `MapBuilder.Build()` + Apply Lighting OK, compila limpio, sin errores de `StylizedLit.shader` en la consola.
