@@ -45,6 +45,26 @@ namespace SpellSimulator.Tests
         }
 
         [Test]
+        public void Juguetes_SinPlantilla_ConRecetaYLineaDeAyuda()
+        {
+            // Docs/TUTORIALCITOS_JUGUETES.md: un atril sin premio por juguete (6), cada uno con su sello conocido y su «Probá: …».
+            int toys = 0;
+            foreach (var c in TutorialChallenges.All)
+            {
+                if (!c.Toy) continue;
+                toys++;
+                Assert.IsTrue(c.Id.StartsWith("toy."), c.Id);
+                Assert.IsTrue(c.Offered, c.Id);
+                Assert.IsFalse(c.Guided, c.Id + ": como en las zonas, la plantilla aparece tras 2 fallos");
+                Assert.IsFalse(string.IsNullOrEmpty(c.Recipe), c.Id + ": el sello del cartel es una receta conocida");
+                Assert.IsTrue(c.Hint != null && c.Hint.StartsWith("Probá:"), c.Id);
+                Assert.AreNotEqual(Vector3.zero, c.StandAt - c.CanvasAt, c.Id);
+                if (c.Site == TutorialChallenges.WorldSite) Assert.Greater(new Vector2(c.CanvasAt.x, c.CanvasAt.z).magnitude, 10f, c.Id + ": coordenadas de mundo");
+            }
+            Assert.AreEqual(6, toys);
+        }
+
+        [Test]
         public void CadaCartelDeLosCampos_TieneAlMenosUnEjercicio()
         {
             var signs = new HashSet<string>();

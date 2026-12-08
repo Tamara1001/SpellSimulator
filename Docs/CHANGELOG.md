@@ -5,6 +5,11 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-07 — INFORMACIÓN (PC2): tutorialcitos de los juguetes de física, sin premio
+
+- Seis atriles de práctica nuevos (`TutorialChallenges`, entradas `toy.*` con `Toy = true`): puente colgante, rampa de troncos, fogata, barquitos, aro que cuenta y molino. Sin farolito de «hecho»: la respuesta es el juguete. Cada uno con la plaquita del sello y una línea «Probá: …». El harness los mide igual.
+- Cartelito «empujala / soplala» junto a la campana de la torre (`MapTutorialStations.ToyBellSign`). Puente y barcos usan coordenadas de mundo (`TutorialChallenges.WorldSite`). Test `Juguetes_SinPlantilla_ConRecetaYLineaDeAyuda`. Docs: TUTORIALCITOS_JUGUETES. Necesita Build, después de fisica2..6.
+
 ## 2026-12-07 — Tutoriales (PC2): dispersar en el Archivo vuelve a salir y TerraceReach mide el salto de 1 m
 
 - archive.disperse daba 0/10: la puntería rehecha en KI-198 pasaba a 14° de las plumas. `Aim` apunta ahora a la pluma del medio (3,80; 0,03; 5,23), calculada con `ArcFrame` de `MapStructures.Archive`. Necesita Build (orienta el lienzo fijo).
