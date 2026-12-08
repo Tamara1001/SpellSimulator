@@ -5,6 +5,11 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-08 — BRUSHBUDDY (PC2): sombrerito igual al del jugador, con el color de su ropa
+
+- El Brushbuddy lleva una copia chica del sombrero del avatar (nodo `Hat` del modelo del vestidor) en la cabeza: ala de 0,2 m, apoyado en la coronilla y colgado del hueso `Head`, así acompaña los giros, saltos y sustos. Lo tiñe el mismo `AvatarAppearance` que al jugador (copa y forro con el color de la capa, la cinta igual) y cambia en vivo con el vestidor.
+- Nuevos `BrushbuddyHat` (se arma con `BrushbuddySpawner.Spawned` e implementa `IBuddyLook`, contrato con multiplayer4) y `BrushbuddyHatMath` (lógica pura, 6 tests). `PlayerAvatar` expone `ModelAsset`. El gusano de otro jugador recibe el `avatarLook` que NetPlayer ya sincroniza; no viaja nada nuevo por red.
+
 ## 2026-12-08 — Multijugador 4 (PC2): portales, Brushbuddy, cuerpo VR y contacto en red
 
 - Portales: un cliente abre rutas con los anillos (lo valida el anfitrión, `pt.open`), `RouteOpened` también en clientes (código y color del otro extremo), los anillos del origen muestran el código marcado, cruce sin deslizarse (teletransporte de `NetworkTransform`) y objetos que viajan por portales sin interpolar (`sw.jump`).

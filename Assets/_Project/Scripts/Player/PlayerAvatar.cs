@@ -35,6 +35,9 @@ namespace SpellSimulator.Player
         private int bodyLayerMask;
         private Transform model;
         private AvatarAppearance appearance;
+
+        /// <summary>Modelo del vestidor (asset, sin instanciar). Lo usa el sombrerito del Brushbuddy.</summary>
+        internal GameObject ModelAsset => modelAsset;
         private Transform pelvis;
         private Transform spine;
         private Transform chest;
