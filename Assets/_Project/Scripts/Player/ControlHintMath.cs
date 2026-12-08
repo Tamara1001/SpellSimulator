@@ -52,6 +52,12 @@ namespace SpellSimulator.Player
         public const string RowGrab = "<sprite name=\"vr_grip\"> Agarrar";
         public const string RowReload = "<sprite name=\"vr_a\"> Recargar · mantener: cambiar tinta";
 
+        // Modo manos (manos4): se toca con el índice de la otra mano, del lado del dorso.
+        public const string HandRowUndo = "<sprite name=\"hand_touch\"> Tocá esta muñeca: deshacer";
+        public const string HandRowGrimoire = "<sprite name=\"hand_palm\"> Juntá y separá las palmas: grimorio";
+        public const string HandRowSwitch = "<sprite name=\"hand_touch\"> Tocá este dorso: otro objeto · mantener: arrojar";
+        public const string HandRowReload = "<sprite name=\"hand_touch\"> Tocá esta muñeca: recargar · mantener: cambiar tinta";
+
         /// <summary>Clave del contador de una acción en un dispositivo («1.Undo»).</summary>
         public static string Key(HintDevice device, PlayerAction action) => ((int)device).ToString() + "." + action.ToString();
 
@@ -101,6 +107,20 @@ namespace SpellSimulator.Player
             if (!rightHand) Add(into, learned, PlayerAction.Grimoire, RowGrimoire);
             if (rightHand && ctx.CanSwitchOrThrow) Add(into, learned, PlayerAction.NextSlot, RowSwitch);
             if (rightHand) Add(into, learned, PlayerAction.Jump, RowJump);
+        }
+
+        /// <summary>
+        /// Renglones pendientes de una mano con las manos rastreadas (manos4): la muñeca izquierda deshace; el dorso derecho cambia de
+        /// objeto (mantener: arrojar); la muñeca derecha recarga (mantener: cambiar tinta); juntar y separar las palmas abre el grimorio.
+        /// Cada renglón va en la mano que se toca.
+        /// </summary>
+        public static void BuildHandRows(bool rightHand, SheetContext ctx, Func<PlayerAction, bool> learned, List<SheetRow> into)
+        {
+            into.Clear();
+            if (rightHand && ctx.InkEmpty) Add(into, learned, PlayerAction.Reload, HandRowReload);
+            if (!rightHand && ctx.HasTool && ctx.DrewOnce) Add(into, learned, PlayerAction.Undo, HandRowUndo);
+            if (!rightHand) Add(into, learned, PlayerAction.Grimoire, HandRowGrimoire);
+            if (rightHand && ctx.CanSwitchOrThrow) Add(into, learned, PlayerAction.NextSlot, HandRowSwitch);
         }
 
         private static void Add(List<SheetRow> into, Func<PlayerAction, bool> learned, PlayerAction action, string text)

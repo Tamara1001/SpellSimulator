@@ -188,7 +188,7 @@ namespace SpellSimulator.Player
 
             GameObject item = interactor.VrHandHoldsOther(right) ? interactor.SecondaryItem : mainHand ? interactor.MainItem : null;
             bool handsMode = PlatformDetector.HandsActive;
-            if (handsMode) rows.Clear();
+            if (handsMode) ControlHintMath.BuildHandRows(right, ctx, Learned, rows);
             else ControlHintMath.BuildRows(right, ctx, Learned, rows);
             int mask = 0;
             for (int i = 0; i < rows.Count; i++) mask |= 1 << (int)rows[i].Action;

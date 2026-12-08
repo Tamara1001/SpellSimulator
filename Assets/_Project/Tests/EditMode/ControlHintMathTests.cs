@@ -96,6 +96,18 @@ namespace SpellSimulator.Tests
             Assert.IsNull(ControlHintMath.PcFadingAction("Q"));
         }
 
+        [Test]
+        public void ModoManosConLosGestosEnLaManoQueSeToca()
+        {
+            var rows = new List<SheetRow>();
+            var ctx = new SheetContext { MainRight = true, HasTool = true, DrewOnce = true, CanSwitchOrThrow = true, InkEmpty = true };
+            ControlHintMath.BuildHandRows(true, ctx, Learned, rows);
+            CollectionAssert.AreEqual(new[] { PlayerAction.Reload, PlayerAction.NextSlot }, Actions(rows));
+            ControlHintMath.BuildHandRows(false, ctx, Learned, rows);
+            CollectionAssert.AreEqual(new[] { PlayerAction.Undo, PlayerAction.Grimoire }, Actions(rows));
+            StringAssert.Contains("hand_palm", rows[1].Text);
+        }
+
         private static PlayerAction[] Actions(List<SheetRow> rows)
         {
             var a = new PlayerAction[rows.Count];
