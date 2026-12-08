@@ -1,4 +1,4 @@
-# PC1: lo que falta después de mergear main (tandas 5 y 6 de la PC2)
+# PC1: lo que falta después de mergear main (tandas 5, 6 y 7 de la PC2)
 
 Escrito el 2026-12-08 por la tanda 6 de la PC2. Desde ese día la PC2 (GTX 1060) **no corre `MapBuilder.Build()`, no entra en Play y no commitea
 `Pradera.unity` ni `Art/Generated`**: todo eso queda acá. En la PC2 solo se instaló código, se compiló fuera de Unity y se corrió EditMode.
@@ -114,6 +114,36 @@ Una corrida de cada cosa. «(ed.)» = en edición, sin Play. «(Play)» = en Pla
 32. **lab-b8:** solo la línea del smoke (el Build saca el objeto «LabOverlay» de la escena). Sin capturas.
 33. **fisica-suelo1:** (Play) `fisica-suelo1__capturas-play.cs` → `Docs/Capturas/fisicas_suelo1_{cerca,lejos}.png` (deja 2 cráteres y aplana).
     Si el smoke da «hunde False» en el pasto abierto, avisar a física: algo del mapa quedó a menos de 1,4 m de (29,75; −42,75).
+
+### Tanda 7 (bugs de la prueba en Quest del 8/12; commits `36c11e99..478e70d5`)
+
+En la PC2: export limpio de HEAD compilado fuera de Unity (Runtime, Editor y Tests.EditMode OK) y EditMode filtrado a los tests de la tanda
+36/36 en verde (`StampAimMathTests`, `VrSleeveTests`, `VrFloatingHandsTests`, `VrPanelStyleTests`, `SkyLayoutMathTests`, `AmbientTileMathTests`,
+`NetAvatarLookTests`, `NetRoomPickTests`, `QuestKeyboardManifestTests`, `NetBodyMathTests`, `NetSpawnTests`). Los .md están en `pc1/tandas/`.
+
+34. **Builds del mismo commit:** el APK, la build de PC y la de WebGL tienen que salir **del mismo commit** (multiplayer2 cambia la variable de
+    red del avatar y el manifest del teclado solo está en el APK). Si no, Netcode rechaza la conexión.
+35. **Apply Lighting (arte-mapa6c):** `SpellSimulator > Map > Apply Lighting` (o el Build, que lo llama) para reescribir `_CloudBand` en
+    `Assets/_Project/Materials/Sky.mat`; tiene que dar ≈ (0,38; 0,74; 0,30; 0,56) si las montañas no cambiaron. **Commitear `Sky.mat`** (en la
+    PC2 se commiteó solo el código). Captura desde el punto de aparición mirando al norte a 1,7 m (copas de nubes asomando sobre las crestas) y, si
+    sobra tiempo, desde la terraza de la torre.
+36. **Espejo de cuerpo entero (arte-mapa6, `22055ffb`):** necesita el Build. Después, `arte-mapa6__capturas.RunCommand.cs`: luna ~0,76 × 1,76 m
+    con el borde de abajo a ~0,15 m, lugar libre delante ≥ 2 m a 0,3/1,0/1,6 m, y la captura `Docs/Capturas/arte_mapa6/espejo_cuerpo_entero.png`.
+37. **sellos-vr:** smoke sin fallos nuevos (en PC el sello no cambia). En el Quest: cargar un sello desde el botón de la página y con el
+    secundario apuntando al libro; estampar con el gatillo sobre un papel (donde toca el rayo) y sobre una pared o caja (calcomanía); con manos,
+    estampar con el pellizco.
+38. **manos9b:** en el visor, mirar las muñecas: manga de tela clara que se abre hacia el codo, con el borde enrollado; ya no un cilindro azul.
+39. **hud-ui5:** (Play de PC, modo Libre) `hud-ui5__CapturasHud5.RunCommand.cs` → `Docs/Capturas/hud/hud5_despues_carteles_vr.png` (el
+    «antes» ya no se puede sacar: el código está instalado). En el Quest: X sin herramienta → cartelito en pergamino de aviso.
+40. **arte-mapa6b:** en el Quest, en la pradera, girar la cabeza despacio mirando una montaña: su color y su niebla no cambian.
+41. **multiplayer2:** teclado (APK: apuntar al campo «Tu nombre» abre el teclado del Quest; opcional `aapt dump badging <apk> | findstr
+    overlay_keyboard`; el log del build dice `[Quest] Manifest: teclado del sistema habilitado`); buscador (PC crea la sala, el otro equipo la ve
+    como «Sala de <nombre> · 1/4» y entra tocándola; con el código vacío «Unirse» no entra a nada; captura de la hoja con una sala listada);
+    avatar (cada uno ve al otro con su aspecto del vestidor y lo ve cambiar; captura del avatar remoto); WebGL con F12 abierto: copiar
+    `[Net] desconexión ...`, `Receive queue is full` y errores, más `adb logcat -s Unity` del Quest anfitrión. Checklist en
+    `PRUEBA_QUEST_SIGUIENTE.md` (bloque Multijugador).
+42. **Pendiente de revisar:** `AmbientFloatMathTests.Step_IgualConCuadrosLargos_YConTope` sigue fallando (espera 2,056, da 2,005; de
+    ambiente6). La tanda 7 no lo toca.
 
 ## 4. HarnessTutorials, solo los ejercicios nuevos
 
