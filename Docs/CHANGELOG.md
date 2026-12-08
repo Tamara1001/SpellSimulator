@@ -5,6 +5,10 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-08 — Mapa (PC2): la línea base del layout se versiona con la escena (KI-216)
+
+- Mapa: la línea base de `MapLayout` se versiona junto con `Pradera.unity` en `Assets/_Project/Data/MapBaseline.json` (antes era `Logs/MapBaseline.json`, local, y en la otra PC generaba overrides falsos, KI-216); si un Build encuentra más de 40 cambios, no los guarda y los deja en `Logs/MapLayout_rechazados.json`. Test `MapLayoutTests`. El json lo crea el próximo Build de la PC1 (se commitea con la escena). Docs: ONBOARDING, KNOWN_ISSUES (KI-216).
+
 ## 2026-12-08 — Física (PC2): bolos y molino del smoke (KI-216)
 
 - KI-216 (PC2): el murito de `earth.crush` pisaba los bolos A y la línea de la roca (un bolo nacía adentro): pasa a z 3,4 con su atril. `Windmill.Stop` devuelve el rotor a su reposo sobre el eje (el corrimiento del último empuje lo volvía a hacer girar y subía el balde después del reinicio). Test `BowlingLaneClearTests`. Necesita regenerar el mapa y Build. Docs: KNOWN_ISSUES (KI-216).

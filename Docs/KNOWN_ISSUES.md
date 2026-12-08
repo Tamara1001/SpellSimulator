@@ -14,6 +14,7 @@ Al resolver uno, no lo borres: marcalo resuelto y explicá cómo.
 - **Torre 2, piso 2 (arreglado en PC2, sin probar en la PC1):** el chequeo contaba todos los `StartsFloating` de la escena (los 3 papeles del Archivo también flotan desde Ambiente 6: 7 en vez de 4); ahora cuenta solo los hijos de `TutorialProps`.
 - **KI-203 bolos (arreglado en PC2, necesita regenerar el mapa y Build):** el murito de crush (`Tut_Earth_CrushWall`) pisaba los bolos A y la línea de la roca; pasa a (2,7; 3,4) con su atril. Test `BowlingLaneClearTests`.
 - **KI-204 molino (arreglado en PC2, sin probar en la PC1):** `Windmill.Stop` dejaba el rotor corrido sobre su eje y volvía a girar después del reinicio; ahora lo frena y lo devuelve a su reposo, y baja el balde en el momento.
+- **`MapLayout` y los overrides falsos (arreglado en PC2, falta el primer Build de la PC1):** la línea base pasa a `Assets/_Project/Data/MapBaseline.json`, versionada con la escena; más de 40 cambios no se guardan como ajustes (`MapLayout.MaxManualEdits`). La PC1 hace un Build, que escribe la línea base, y la commitea junto con `Pradera.unity`.
 
 ### KI-214
 🟢 `arreglado 2026-12-08 (PC2, fisica-suelo2)` — El pasto en mechones podía quedar flotando sobre un cráter del suelo blando (`SoftGround`). Arreglado: el shader del pasto lee el corrimiento del suelo (`_SoftGroundTex`); los mechones siguen la forma del suelo y donde quedó tierra se entierran.
