@@ -1560,16 +1560,16 @@ namespace SpellSimulator.EditorTools
                     world.ResetWorld();
                     yield return null;
                     var logs = fire.GetComponent<ElementReactive>();
-                    for (int k = 0; k < 30 && !logs.State.Burning; k++) { logs.AddExposure(new Exposure { Heat = 4f }, 0.2f); yield return null; }
+                    for (float end = Time.realtimeSinceStartup + 3f; Time.realtimeSinceStartup < end && !logs.State.Burning;) { logs.AddExposure(new Exposure { Heat = 10f }, Time.deltaTime * MagicWorld.TickRate); yield return null; }
                     lit2 = fire.Burning;
                     // El farolito se suelta a 1 m sobre la fogata (arriba del calor fuerte): tiene que subir hasta flotar (~1,6 m).
                     Vector3 over = fire.transform.position + Vector3.up * 1.0f;
                     lantern.position = over;
                     lantern.linearVelocity = Vector3.zero;
-                    for (float end = Time.realtimeSinceStartup + 2f; Time.realtimeSinceStartup < end;) yield return null;
+                    for (float end = Time.realtimeSinceStartup + 1.5f; Time.realtimeSinceStartup < end;) yield return null;
                     rise = lantern.position.y - over.y;
                     floats = lit2 && rise > 0.1f;
-                    for (int k = 0; k < 30 && logs.State.Burning; k++) { logs.AddExposure(new Exposure { Wet = 4f }, 0.2f); yield return null; }
+                    for (float end = Time.realtimeSinceStartup + 3f; Time.realtimeSinceStartup < end && logs.State.Burning;) { logs.AddExposure(new Exposure { Wet = 10f }, Time.deltaTime * MagicWorld.TickRate); yield return null; }
                     putOut = !fire.Burning;
                     world.ResetWorld();
                     yield return null;

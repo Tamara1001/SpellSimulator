@@ -62,7 +62,8 @@ namespace SpellSimulator.Reactions
                 if (hot != null && hot != reactive)
                 {
                     float heat = CampfireMath.Heat(height, radial, radius);
-                    if (heat > 0f) hot.AddExposure(new Exposure { Heat = heat }, dt);
+                    // La exposicion es una tasa que MagicWorld consume una vez por tick (TickRate Hz): repartida entre los pasos fisicos de un tick.
+                    if (heat > 0f) hot.AddExposure(new Exposure { Heat = heat }, dt * MagicWorld.TickRate);
                 }
 
                 var rb = col.attachedRigidbody;

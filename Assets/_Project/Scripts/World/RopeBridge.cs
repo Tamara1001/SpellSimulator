@@ -21,8 +21,9 @@ namespace SpellSimulator.World
         [SerializeField, Tooltip("Rendija entre tablas (m).")] private float gap = 0.04f;
         [SerializeField, Tooltip("Espesor de la tabla (m).")] private float thickness = 0.07f;
         [SerializeField, Tooltip("Masa de cada tabla (kg).")] private float plankMass = 5f;
-        [SerializeField, Tooltip("Fuerza (N) que corta una articulacion: el peso propio y el jugador no llegan; una roca pesada que cae si.")]
-        private float breakForce = 9000f;
+        // Campo renombrado (antes breakForce = 9000, que no cortaba ni con 400 kg): asi el valor viejo guardado en la escena no pisa este.
+        [SerializeField, Tooltip("Fuerza (N) que corta una articulacion: el peso propio (~2000 N de tension) y el jugador no llegan; una roca pesada que cae si.")]
+        private float cutForce = 4500f;
         [SerializeField, Tooltip("Altura de la baranda de soga (m); 0 = sin baranda.")] private float railHeight = 0.85f;
         [SerializeField, Tooltip("Malla de una tabla (con sus dos parantes y tramos de baranda), a lo largo de +Z, centrada.")] private Mesh plankMesh;
         [SerializeField] private Material plankMaterial;
@@ -87,7 +88,7 @@ namespace SpellSimulator.World
             for (int i = 0; i < n; i++)
             {
                 Vector3 back = RopeMath.JointPoint(a, b, sag, i, n), front = RopeMath.JointPoint(a, b, sag, i + 1, n);
-                Vector3 center = RopeMath.PlankCenter(a, b, sag, i, n);
+                Vector3 center = (back + front) * 0.5f;   // en la cuerda: las juntas de cada borde coinciden con las de la vecina
                 Quaternion rot = Quaternion.LookRotation(front - back, Vector3.up);
                 if (Vector3.Dot(rot * Vector3.right, yaw * Vector3.right) < 0f) rot = yaw;
                 var go = new GameObject($"{name}_Plank_{i}");
@@ -117,9 +118,12 @@ namespace SpellSimulator.World
                 rb.isKinematic = !counted;
                 planks[i] = rb;
 
-                // Articulacion en el borde de atras: con la tabla anterior, o con el mundo en la primera.
-                joints[i] = Hinge(go, new Vector3(0f, 0f, -length * 0.5f - gap * 0.5f), i == 0 ? null : planks[i - 1], back);
-                if (i == n - 1) joints[n] = Hinge(go, new Vector3(0f, 0f, length * 0.5f + gap * 0.5f), null, front);
+                // Articulacion en el borde de atras: con la tabla anterior, o con el mundo en la primera. Los anclajes van a media cuerda
+                // del tramo curvo (no del largo plano): asi la forma de reposo es la de la caida pedida y la cadena no queda tirante
+                // (antes la cadena era mas corta que la curva, las juntas se estiraban y el medio caia 0,88 m en vez de 0,35).
+                float half = Vector3.Distance(back, front) * 0.5f;
+                joints[i] = Hinge(go, new Vector3(0f, 0f, -half), i == 0 ? null : planks[i - 1], back);
+                if (i == n - 1) joints[n] = Hinge(go, new Vector3(0f, 0f, half), null, front);
             }
         }
 
@@ -144,8 +148,8 @@ namespace SpellSimulator.World
             j.highAngularXLimit = new SoftJointLimit { limit = 50f };
             j.angularYLimit = new SoftJointLimit { limit = 12f };   // vaiven de costado
             j.angularZLimit = new SoftJointLimit { limit = 18f };   // giro del tablero sobre el tramo
-            j.breakForce = breakForce;
-            j.breakTorque = breakForce;
+            j.breakForce = cutForce;
+            j.breakTorque = cutForce;
             j.enableCollision = false;
             return j;
         }
