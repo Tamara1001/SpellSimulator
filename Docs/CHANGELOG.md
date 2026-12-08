@@ -5,6 +5,10 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-08 — INFORMACIÓN (PC2): romper en el Taller de piedra
+
+- Romper en el Taller de piedra (info8): receta Rompepiedras (`earth_crush`: tierra + crush abajo, en el libro de tierra); ejercicios `earth.pulverize` (una roca suelta que se deshace) y `earth.crush` (un murito aparte que queda con un hueco), con hojita y guía de las zonas; `TargetsBroken` en el harness y `WallBroken` con blanco cuenta solo el blanco. Texto de crush del libro actualizado. Necesita Build.
+
 ## 2026-12-08 — MODELOS (PC2): atriles, caballetes, mesa de dibujo, taburete y palanca sin piezas del revés ni caras encimadas
 
 - Sigue a modelos5 (la misma falla de `box()` que la riostra de las cajas): las patas y un arriostre de los 6 atriles y caballetes, dos patas del taburete y dos bloques del pie de la palanca salían del revés (se sombreaban al revés y el contorno salía raro). Con `muebles.py` y `palanca.py` corregidos, 0 en todos.

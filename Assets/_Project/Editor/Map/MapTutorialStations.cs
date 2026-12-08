@@ -3,6 +3,7 @@ using UnityEditor;
 using UnityEngine;
 using SpellSimulator.Canvas;
 using SpellSimulator.Lab;
+using SpellSimulator.Reactions;
 using SpellSimulator.World;
 using SpellSimulator.World.Map;
 
@@ -221,6 +222,8 @@ namespace SpellSimulator.EditorTools.Map
                 for (int i = 0; i < p.Targets.Length; i++)
                 {
                     if (p.Targets[i] == TutorialChallenges.ArchiveCrushBlock) EnsureCrushBlock(site, material);
+                    if (p.Targets[i] == TutorialChallenges.EarthCrushRock) EnsureEarthCrushRock(site, material);
+                    if (p.Targets[i] == TutorialChallenges.EarthCrushWall) EnsureEarthCrushWall(site, material);
                     var target = GameObject.Find(p.Targets[i]);
                     if (target == null) { Debug.LogWarning($"[Tutoriales] {p.Id}: falta el blanco {p.Targets[i]}."); continue; }
                     var rb = target.GetComponent<Rigidbody>();
@@ -483,6 +486,93 @@ namespace SpellSimulator.EditorTools.Map
             var go = new GameObject(TutorialChallenges.ArchiveCrushBlock);
             go.transform.SetParent(archive, true);
             go.transform.SetPositionAndRotation(at, archive.rotation);
+            go.AddComponent<MeshFilter>().sharedMesh = mesh;
+            go.AddComponent<MeshRenderer>().sharedMaterial = material;
+            go.AddComponent<MeshCollider>().sharedMesh = mesh;
+            go.AddComponent<Breakable>();
+            if (!Application.isPlaying)
+            {
+                GameObjectUtility.SetStaticEditorFlags(go, (StaticEditorFlags)~0 & ~StaticEditorFlags.BatchingStatic);
+                Undo.RegisterCreatedObjectUndo(go, go.name);
+            }
+            return go;
+        }
+
+        /// <summary>
+        /// Roca suelta del Taller de piedra que la tierra con crush pulveriza (info8). Armado que paso fisica (como hara
+        /// <c>CrushTargets.MakeRock</c> de fisica-suelo2): Rigidbody, collider y ElementReactive con el perfil Piedra (fracturable,
+        /// fuerza 3); Respawnable para volver con el reinicio. Si ya existe la devuelve. Tambien la usa HarnessTutorials en Play.
+        /// </summary>
+        public static GameObject EnsureEarthCrushRock(Transform workshop, Material material)
+        {
+            var existing = GameObject.Find(TutorialChallenges.EarthCrushRock);
+            if (existing != null) return existing;
+            if (workshop == null) return null;
+            float s = TutorialChallenges.EarthCrushRockSize;
+            var stone = new Color(0.52f, 0.5f, 0.47f);
+            var b = new LowPolyMesh();
+            // Bocha irregular: dos troncos de cono de 7 lados, el de arriba girado y corrido (low-poly, como las piedras del mapa).
+            b.Frustum(Matrix4x4.identity, s * 0.42f, s * 0.5f, 0f, s * 0.45f, 7, stone, false, true);
+            b.Frustum(Matrix4x4.TRS(new Vector3(0.03f, 0f, -0.02f), Quaternion.Euler(0f, 26f, 0f), Vector3.one), s * 0.5f, s * 0.22f, s * 0.45f, s * 0.85f, 7, stone * 1.08f);
+            Mesh mesh = b.Build("Tut_Earth_CrushRock");
+            if (!Application.isPlaying) mesh = MapBuilder.SaveMesh(mesh);
+            var go = new GameObject(TutorialChallenges.EarthCrushRock);
+            go.transform.SetParent(workshop, true);
+            go.transform.SetPositionAndRotation(At(workshop, TutorialChallenges.EarthCrushRockAt), workshop.rotation * Quaternion.Euler(0f, 17f, 0f));
+            go.AddComponent<MeshFilter>().sharedMesh = mesh;
+            go.AddComponent<MeshRenderer>().sharedMaterial = material;
+            var col = go.AddComponent<MeshCollider>();
+            col.sharedMesh = mesh;
+            col.convex = true;
+            var rb = go.AddComponent<Rigidbody>();
+            rb.mass = 60f;   // pesada: no la mueven las cajas ni el viento
+            go.AddComponent<Respawnable>();
+            var reactive = go.AddComponent<ElementReactive>();
+            var profile = AssetDatabase.LoadAssetAtPath<MaterialProfile>("Assets/_Project/Data/Materials/Piedra.asset");
+            if (profile != null)
+            {
+                var so = new SerializedObject(reactive);
+                so.FindProperty("profile").objectReferenceValue = profile;
+                so.ApplyModifiedProperties();
+            }
+            else Debug.LogWarning("[Tutoriales] falta Data/Materials/Piedra.asset: la roca de earth.pulverize no se va a romper.");
+            if (!Application.isPlaying) Undo.RegisterCreatedObjectUndo(go, go.name);
+            return go;
+        }
+
+        /// <summary>
+        /// Murito de piedra aparte del Taller (info8) que la tierra con crush perfora: MeshCollider + Breakable, sin batching estatico, como
+        /// el bloque del Archivo (fisica: <c>CrushTargets.MakeWall</c>). Va 1,2 m delante del muro del fondo para no cortar el edificio.
+        /// </summary>
+        public static GameObject EnsureEarthCrushWall(Transform workshop, Material material)
+        {
+            var existing = GameObject.Find(TutorialChallenges.EarthCrushWall);
+            if (existing != null) return existing;
+            if (workshop == null) return null;
+            Vector3 size = TutorialChallenges.EarthCrushWallSize;
+            var stone = new Color(0.58f, 0.55f, 0.5f);
+            var b = new LowPolyMesh();
+            // Tres hiladas de bloques corridos y una tapa de laja: se lee como pirca chica y el hueco del corte se nota.
+            int rows = 3;
+            float h = size.y / rows;
+            for (int r = 0; r < rows; r++)
+            {
+                float shift = (r % 2 == 0 ? 0f : 0.5f) * (size.x / 4f);
+                for (int k = 0; k < 4; k++)
+                {
+                    float x0 = -size.x * 0.5f + k * size.x / 4f + shift, x1 = Mathf.Min(x0 + size.x / 4f, size.x * 0.5f);
+                    x0 = Mathf.Max(x0, -size.x * 0.5f);
+                    if (x1 - x0 < 0.05f) continue;
+                    var c = LowPolyMesh.Jitter(stone, 0.06f, 7100 + r * 8 + k);
+                    b.Box(Matrix4x4.Translate(new Vector3((x0 + x1) * 0.5f, h * (r + 0.5f), 0f)), new Vector3(x1 - x0 - 0.01f, h - 0.01f, size.z), c, c * 1.06f);
+                }
+            }
+            b.Box(Matrix4x4.Translate(new Vector3(0f, size.y + 0.03f, 0f)), new Vector3(size.x + 0.08f, 0.06f, size.z + 0.08f), stone * 1.12f);
+            Mesh mesh = b.Build("Tut_Earth_CrushWall");
+            if (!Application.isPlaying) mesh = MapBuilder.SaveMesh(mesh);
+            var go = new GameObject(TutorialChallenges.EarthCrushWall);
+            go.transform.SetParent(workshop, true);
+            go.transform.SetPositionAndRotation(At(workshop, TutorialChallenges.EarthCrushWallAt), workshop.rotation);
             go.AddComponent<MeshFilter>().sharedMesh = mesh;
             go.AddComponent<MeshRenderer>().sharedMaterial = material;
             go.AddComponent<MeshCollider>().sharedMesh = mesh;

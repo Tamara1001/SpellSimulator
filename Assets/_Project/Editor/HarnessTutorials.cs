@@ -384,8 +384,16 @@ namespace SpellSimulator.EditorTools
                 case ChallengeGoal.RockThrown:
                     ok = rockSpeed >= TutorialChallenges.ThrowSpeed; what = $"roca nueva a {rockSpeed:0.0} m/s (min {TutorialChallenges.ThrowSpeed:0})"; break;
                 case ChallengeGoal.WallBroken:
-                    foreach (var tr in s.Targets) if (tr != null && tr.TryGetComponent(out Breakable brk) && brk.IsBroken) broke = true;
-                    ok = broke; what = broke ? $"rompio a {Vector3.Distance(brokeAt, s.CanvasAt):0.0} m del papel" : "no rompio nada"; break;
+                    bool targetBroke = false;
+                    foreach (var tr in s.Targets) if (tr != null && tr.TryGetComponent(out Breakable brk) && brk.IsBroken) targetBroke = true;
+                    // Con blanco, cuenta solo el blanco (info8: un corte en la pared del edificio de al lado no es el ejercicio).
+                    ok = s.Targets.Count > 0 ? targetBroke : broke;
+                    what = ok ? (s.Targets.Count > 0 ? "rompio el blanco" : $"rompio a {Vector3.Distance(brokeAt, s.CanvasAt):0.0} m del papel") : broke ? "rompio otra cosa, no el blanco" : "no rompio nada"; break;
+                case ChallengeGoal.TargetsBroken:
+                    int shattered = 0;
+                    foreach (var tr in s.Targets)
+                        if (tr == null || !tr.gameObject.activeInHierarchy || (tr.TryGetComponent(out ElementReactive er2) && er2.State.Broken)) shattered++;
+                    ok = shattered > 0; what = ok ? $"{shattered} blanco(s) roto(s)" : "el blanco sigue entero"; break;
                 default: ok = false; what = "?"; break;
             }
             float aimErr = Vector3.Angle(emission, aim);
@@ -459,6 +467,11 @@ namespace SpellSimulator.EditorTools
                 // El bloque rompible del Archivo lo arma el Build de los atriles; antes de eso se crea aca (en Play) para poder medir.
                 if (go == null && name == TutorialChallenges.ArchiveCrushBlock)
                     go = MapTutorialStations.EnsureCrushBlock(t, t.GetComponentInChildren<MeshRenderer>()?.sharedMaterial);
+                // Blancos de romper del Taller (info8): igual, se arman en Play si el Build todavia no los trajo.
+                if (go == null && name == TutorialChallenges.EarthCrushRock)
+                    go = MapTutorialStations.EnsureEarthCrushRock(t, t.GetComponentInChildren<MeshRenderer>()?.sharedMaterial);
+                if (go == null && name == TutorialChallenges.EarthCrushWall)
+                    go = MapTutorialStations.EnsureEarthCrushWall(t, t.GetComponentInChildren<MeshRenderer>()?.sharedMaterial);
                 if (go == null) s.Missing.Add(name); else s.Targets.Add(go.transform);
             }
             // Preparacion del plan (TUTORIALES_PLAN): cajas livianas, la caja sobre el lienzo acostado y el blanco que arranca prendido.

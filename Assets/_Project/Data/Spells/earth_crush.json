@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "id": "earth_crush",
+  "name": "Rompepiedras",
+  "description": "La tierra con el signo de aplastar deshace la roca en polvo y abre un hueco en muros y estructuras.",
+  "hint": "Se dice que la tierra que aplasta desmenuza la piedra hasta dejarla como arena.",
+  "element": "earth",
+  "origin": "Book",
+  "difficulty": 3,
+  "book": "spells-earth",
+  "howTo": "Dibujá el sigilo de la tierra y un signo de aplastar abajo. Cerrá el anillo con el papel apuntando a la piedra.",
+  "ring": {
+    "gapDeg": 34
+  },
+  "sigil": "earth",
+  "signs": [
+    {
+      "id": "crush",
+      "angle": 270,
+      "turn": 0
+    }
+  ]
+}

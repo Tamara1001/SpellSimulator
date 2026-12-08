@@ -27,6 +27,7 @@ namespace SpellSimulator.Tests
             { "crystal_dome", "Burst, Jet, Spray" },
             { "crystal_shard", "Burst, Jet" },
             { "downpour", "Burst, Jet, Spray" },
+            { "earth_crush", "Burst" },   // info8: tierra + crush (rompe, no crea)
             { "earth_spike", "Burst, Jet" },
             { "fire_wall", "Burst, Jet, Spray" },
             { "flame_shot", "Burst, Jet" },
@@ -61,6 +62,8 @@ namespace SpellSimulator.Tests
             { "archive.region", "Burst" },
             { "earth.rock", "Burst" },
             { "earth.wall", "Burst, Jet" },
+            { "earth.pulverize", "Burst" },   // info8: el mismo sello que archive.crush
+            { "earth.crush", "Burst" },
             { "fire.embers", "Burst, Jet, Spray" },
             { "wind.gust", "Burst, Jet" },
             { "wind.hold", "Burst, Hold" },

@@ -224,7 +224,7 @@ Cada signo dibujado en el anillo hace algo propio (canon: wiki de Witch Hat Atel
 | **Billowing** | Nube: lo suelto casi no pesa un rato. | — |
 | **Repetition** | Rebobina: los objetos vuelven a su lugar y se desquema el fuego/agua. | — |
 
-Los muros, puentes y estacas se hunden solos a los 60 s (salvo con convergencia; máximo 48 temporales y 24 fijos). Tutoriales: **Taller de piedra** (tierra) y **Laboratorio del lago** (agua con columnas y un caballete orientable que arranca **invertido**: dispara por detrás, hacia el lago) en el mapa, además de las estaciones de la torre.
+Los muros, puentes y estacas se hunden solos a los 60 s (salvo con convergencia; máximo 48 temporales y 24 fijos). Tutoriales: **Taller de piedra** (tierra; romper: una roca que se pulveriza y un murito que se perfora, con tierra + crush) y **Laboratorio del lago** (agua con columnas y un caballete orientable que arranca **invertido**: dispara por detrás, hacia el lago) en el mapa, además de las estaciones de la torre.
 
 ## Controles
 

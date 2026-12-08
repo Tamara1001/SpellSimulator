@@ -32,6 +32,8 @@ namespace SpellSimulator.World.Map
         RockThrown,
         /// <summary>Aparece un cristal nuevo (esquirla o cupula: <see cref="CrystalTimedVisual"/>; no son ExpiringBody).</summary>
         CrystalBody,
+        /// <summary>Alguno de los blancos (objeto suelto con ElementReactive fracturable) se rompe: <c>State.Broken</c>, o desaparece.</summary>
+        TargetsBroken,
     }
 
     /// <summary>Como se pone el lienzo: un papel que el jugador acomoda (parado o acostado) o un lienzo fijo del sitio.</summary>
@@ -177,6 +179,17 @@ namespace SpellSimulator.World.Map
         /// <summary>Donde va el bloque (local al Archivo; Y = base sobre el suelo) y su tamaño.</summary>
         public static readonly Vector3 ArchiveCrushBlockAt = new Vector3(-3.20f, 0f, 5.91f), ArchiveCrushBlockSize = new Vector3(0.3f, 0.4f, 0.3f);
         private static readonly string[] ArchiveStake = { ArchiveCrushBlock };
+
+        // Destruccion en el Taller de piedra (info8, pedido de Tamara 2026-12-08): tierra + crush, el unico signo de romper del diccionario.
+        // Coordenadas del marco del taller (x derecha, z hacia el muro del fondo, que esta en z 5,6). Los blancos los arma
+        // MapTutorialStations (EnsureEarthCrushRock / EnsureEarthCrushWall) con los componentes que paso fisica.
+        public const string EarthCrushRock = "Tut_Earth_CrushRock", EarthCrushWall = "Tut_Earth_CrushWall";
+        /// <summary>Roca suelta (centro en el piso) que se pulveriza: a la izquierda del patio, delante de las cajas.</summary>
+        public static readonly Vector3 EarthCrushRockAt = new Vector3(-2.5f, 0f, 4.0f);
+        public const float EarthCrushRockSize = 0.6f;
+        /// <summary>Murito aparte (no la pared del taller: fisica pide no cortar el edificio) a 1,2 m delante del muro del fondo.</summary>
+        public static readonly Vector3 EarthCrushWallAt = new Vector3(2.7f, 0f, 4.2f), EarthCrushWallSize = new Vector3(1.2f, 1.1f, 0.3f);
+        private static readonly string[] EarthRock = { EarthCrushRock }, EarthWallTarget = { EarthCrushWall };
         private static readonly string[] LakeBarrel = { "LabBarrel" };
         private static readonly string[] FireWoodpile = { "FireTarget_Woodpile_FireField" };
         private static readonly string[] WindCrateA = { "WindField_Crate_A" };
@@ -257,9 +270,16 @@ namespace SpellSimulator.World.Map
                 new TutorialChallenge { Id = "earth.throw", Offered = false, Site = EarthSite, Sign = "Sign_EarthShop_3", Sigil = "earth", SignId = "region", SignCount = 1,
                     Canvas = ChallengeCanvas.PaperUpright, CanvasAt = new Vector3(0.2f, 1.1f, 2.2f), StandAt = new Vector3(0.2f, 0f, 1.2f),
                     Goal = ChallengeGoal.TargetsMoved, Targets = EarthCrates },
-                new TutorialChallenge { Id = "earth.crush", Offered = false, Site = EarthSite, Sign = "Sign_EarthShop_4", Sigil = "earth", SignId = "crush", SignCount = 1,
-                    Canvas = ChallengeCanvas.PaperUpright, CanvasAt = new Vector3(-2.1f, 1.2f, 3.8f), StandAt = new Vector3(-2.1f, 0f, 2.8f),
-                    Goal = ChallengeGoal.WallBroken },
+                // Romper (info8): tierra + crush abajo (receta earth_crush). Papel parado a ~1,5 m del blanco; Aim = adelante: el harness
+                // apunta al blanco. La roca se deshace (fisica: Shatter, y polvo con fisica-suelo2); el murito queda con un hueco (MeshBreaker).
+                new TutorialChallenge { Id = "earth.pulverize", Site = EarthSite, Sign = "Sign_EarthShop_4", Sigil = "earth", SignId = "crush", SignCount = 1,
+                    Recipe = "earth_crush",
+                    Canvas = ChallengeCanvas.PaperUpright, CanvasAt = new Vector3(-2.5f, 1.3f, 2.6f), StandAt = new Vector3(-2.5f, 0f, 1.8f),
+                    Goal = ChallengeGoal.TargetsBroken, Targets = EarthRock },
+                new TutorialChallenge { Id = "earth.crush", Site = EarthSite, Sign = "Sign_EarthShop_4", Sigil = "earth", SignId = "crush", SignCount = 1,
+                    Recipe = "earth_crush",
+                    Canvas = ChallengeCanvas.PaperUpright, CanvasAt = new Vector3(2.7f, 1.3f, 2.8f), StandAt = new Vector3(2.7f, 0f, 2.0f),
+                    Goal = ChallengeGoal.WallBroken, Targets = EarthWallTarget },
 
                 // ---- Laboratorio del lago: pizarra fija (caballete orientable por ahora) que dispara hacia el lago (+Z), cajas en la orilla.
                 new TutorialChallenge { Id = "water.jet", Offered = false, Site = WaterSite, Sign = "Sign_WaterLab_2", Sigil = "water", SignId = "column", SignCount = 2, SignAngle = 0f,
