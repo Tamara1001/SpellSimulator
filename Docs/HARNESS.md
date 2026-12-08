@@ -133,6 +133,9 @@ bien, sin entrar en Play. Menú `SpellSimulator/Harness/Run Recognition Bench`; 
 la primera línea deje de decir `RUNNING`. Compara las configuraciones de `RecognitionOptions` (aciertos por familia, ms y
 KB por lectura, casos que gana y pierde cada una). Línea base (2026-12-07, 432 casos): 257 completos (282 con el sigilo bien);
 con la segunda opinión (lo que corre en PC) 334 (368). Para medir en Quest: [QUEST_RECONOCIMIENTO](QUEST_RECONOCIMIENTO.md).
+El banco entero tarda más de 3 min; hay corridas cortas: `Run Recognition Bench (suavizado mouse)` (`Logs/harness-recognition-suavizado.txt`,
+~2 min: base contra los tres niveles de `MouseStrokeSmoother`) y `Run Recognition Bench (arbitrada)`
+(`Logs/harness-recognition-arbitrada.txt`, ~2,5 min: lo de PC contra la partición arbitrada).
 
 ## Comparar visuales de PC
 

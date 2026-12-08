@@ -87,5 +87,26 @@ namespace SpellSimulator.Tests
 
             Assert.AreEqual(2, groups.Count, "sigilo y columna quedan separados");
         }
+
+        private static ParsedSeal SealWithSigil(params Vector2[][] strokes)
+        {
+            var session = new DrawingSession();
+            foreach (var points in strokes) session.Strokes.Add(new Stroke(new List<Vector2>(points)));
+            var ring = new RingInfo { Found = true, Complete = true, Center = new Vector2(0.5f, 0.5f), Radius = 0.4f };
+            return new ParsedSeal { Ring = ring, SigilCandidate = SymbolCandidate.Build(session, ring.Center, ring.Radius) };
+        }
+
+        [Test]
+        public void HasStrayInk_OnlyWhenASigilStrokeSitsOutsideTheSigilZone()
+        {
+            // KI-020: compuerta de la particion arbitrada. Radio 0.4: la zona del sigilo llega a 0.45 * 0.4 = 0.18 del centro.
+            Vector2[] core = { new Vector2(0.45f, 0.5f), new Vector2(0.55f, 0.5f) };
+            Vector2[] near = { new Vector2(0.5f, 0.45f), new Vector2(0.5f, 0.55f) };
+            Vector2[] far = { new Vector2(0.5f, 0.74f), new Vector2(0.5f, 0.8f) };
+            Assert.IsFalse(SealParser.HasStrayInk(SealWithSigil(core), 0.45f), "un solo trazo");
+            Assert.IsFalse(SealParser.HasStrayInk(SealWithSigil(core, near), 0.45f), "todo adentro");
+            Assert.IsTrue(SealParser.HasStrayInk(SealWithSigil(core, far), 0.45f), "un trazo pegado afuera");
+        }
+
     }
 }

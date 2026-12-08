@@ -262,8 +262,9 @@ respaldo no cambia nada y reemplazando el agrupado resuelve los 17 «signo pegad
 (descarta grupos de más de 0,58 diámetros de anillo, como la referencia). **2026-12-07, partición arbitrada**
 (`PartitionMode.Arbitrate`): lee con los dos agrupados y gana la partición si es válida y la simple no, o si las dos dan el mismo
 sigilo. Con la segunda opinión: 334 → 344 de 432 sellos, conserva los 5 sigilos grandes y no pierde ninguno, pero la lectura
-pasa de 148 a 632 ms (peor caso 2,7 s). **Apagada.** Para encenderla falta abaratarla: no clasificar la partición cuando agrupa
-igual que la lectura simple, o correrla solo si algún grupo es más grande que un signo.
+pasa de 148 a 632 ms (peor caso 2,7 s). **Apagada.** Abaratada (2026-12-07, falta medir): solo corre si algún trazo del sigilo
+tiene el centro fuera de la zona del sigilo (`SealParser.HasStrayInk`) y re-particiona solo los trazos del sigilo
+(`SealParser.RepartitionSigil`). Se enciende si el banco `(arbitrada)` da ≤ ~200 ms por lectura sin perder aciertos.
 
 ### KI-042
 🟠 `abierto` — **Columna dibujada con la barra curva o separada del palito se lee como `region`** (fixture
@@ -279,7 +280,8 @@ para pasar `≥ 0.62` la alternativa no puede superar 0.38. En la referencia la 
 
 ### KI-023
 🟠 `parcial` — **Capa Plan portada en parte.** Están: lectura con orientación, columnas (chorro, abanico, vórtice),
-levitación (orbe), pull (succión), convergencia (lente), dispersión como fuga y spin-up (R‑21). Faltan: **region**
+levitación (orbe), pull (succión), convergencia (lente), dispersión como fuga, spin-up (R‑21, con la columna entera) y las formas
+aguja (R‑34) y remolino (R‑35). Faltan: **region**
 (cercos y válvulas, `region.ts` + `chevrons.ts`), **weave**, **orb/vessel** y snapping de simetría. Hoy esos signos aportan
 solo potencia y dejan una nota `unmodeled-*`.
 

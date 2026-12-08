@@ -10,6 +10,7 @@ using UnityEngine;
 using SpellSimulator.Casting;
 using SpellSimulator.Core;
 using SpellSimulator.Glyphs;
+using SpellSimulator.Input.Tools;
 using SpellSimulator.Lab;
 using SpellSimulator.Learning;
 using SpellSimulator.Recognition;
@@ -44,6 +45,30 @@ namespace SpellSimulator.EditorTools
             ("referencia+arbitrada", new RecognitionOptions { SecondOpinion = SecondOpinionMode.Reference, Partition = PartitionMode.Arbitrate }),
         };
 
+        /// <summary>
+        /// Suavizado del mouse (MouseStrokeSmoother): cada punto del caso cuenta como una muestra de un frame a 60 Hz. Sin segunda
+        /// opinion para que la corrida entre en ~2 min (lo que se mide es si el suavizado baja el reconocimiento).
+        /// </summary>
+        private static readonly (string Name, RecognitionOptions Options, MouseSmoothing? Smooth)[] SmoothingConfigs =
+        {
+            ("base", new RecognitionOptions { SecondOpinion = SecondOpinionMode.Off }, null),
+            ("base+suave", new RecognitionOptions { SecondOpinion = SecondOpinionMode.Off }, MouseSmoothing.Soft),
+            ("base+medio", new RecognitionOptions { SecondOpinion = SecondOpinionMode.Off }, MouseSmoothing.Medium),
+            ("base+fuerte", new RecognitionOptions { SecondOpinion = SecondOpinionMode.Off }, MouseSmoothing.Strong),
+        };
+
+        /// <summary>Particion arbitrada contra lo que corre hoy en PC (~2,5 min).</summary>
+        private static readonly (string Name, RecognitionOptions Options, MouseSmoothing? Smooth)[] ArbitrateConfigs =
+        {
+            ("referencia", new RecognitionOptions { SecondOpinion = SecondOpinionMode.Reference }, null),
+            ("referencia+arbitrada", new RecognitionOptions { SecondOpinion = SecondOpinionMode.Reference, Partition = PartitionMode.Arbitrate }, null),
+        };
+
+        public const string ArbitrateResultPath = "Logs/harness-recognition-arbitrada.txt";
+
+        private const float SmoothingFrame = 1f / 60f;
+        public const string SmoothingResultPath = "Logs/harness-recognition-suavizado.txt";
+
         private sealed class Case
         {
             public string Family, Name, Sigil;
@@ -77,17 +102,38 @@ namespace SpellSimulator.EditorTools
         }
 
         [MenuItem("SpellSimulator/Harness/Run Recognition Bench")]
-        public static void Run()
+        public static void Run() =>
+            RunWith(ResultPath, Configs.Select(c => (c.Name, c.Options, (MouseSmoothing?)null)).ToArray());
+
+        /// <summary>Solo el suavizado del mouse contra la base (~2 min). Informe en Logs/harness-recognition-suavizado.txt.</summary>
+        [MenuItem("SpellSimulator/Harness/Run Recognition Bench (suavizado mouse)")]
+        public static void RunSmoothing() => RunWith(SmoothingResultPath, SmoothingConfigs);
+
+        /// <summary>Solo la particion arbitrada contra la referencia. Informe en Logs/harness-recognition-arbitrada.txt.</summary>
+        [MenuItem("SpellSimulator/Harness/Run Recognition Bench (arbitrada)")]
+        public static void RunArbitrate() => RunWith(ArbitrateResultPath, ArbitrateConfigs);
+
+        private static void RunWith(string path, (string Name, RecognitionOptions Options, MouseSmoothing? Smooth)[] configs)
         {
-            File.WriteAllText(ResultPath, "RUNNING\n");
+            File.WriteAllText(path, "RUNNING\n");
             EditorApplication.delayCall += () =>
             {
-                try { File.WriteAllText(ResultPath, Measure()); }
-                catch (Exception e) { File.WriteAllText(ResultPath, "FAIL\n" + e); Debug.LogException(e); }
+                try { File.WriteAllText(path, Measure(configs)); }
+                catch (Exception e) { File.WriteAllText(path, "FAIL\n" + e); Debug.LogException(e); }
             };
         }
 
-        private static string Measure()
+        private static List<Case> Smoothed(List<Case> cases, MouseSmoothing? smooth)
+        {
+            if (!smooth.HasValue) return cases;
+            return cases.Select(c => new Case
+            {
+                Family = c.Family, Name = c.Name, Sigil = c.Sigil, Signs = c.Signs,
+                Session = MouseStrokeSmoother.ApplySession(c.Session, SmoothingFrame, smooth.Value)
+            }).ToList();
+        }
+
+        private static string Measure((string Name, RecognitionOptions Options, MouseSmoothing? Smooth)[] Configs)
         {
             var dictionary = AssetDatabase.LoadAssetAtPath<GlyphDictionaryAsset>(DictionaryPath).Dictionary;
             var model = AssetDatabase.LoadAssetAtPath<ModelAsset>(ModelPath);
@@ -103,19 +149,20 @@ namespace SpellSimulator.EditorTools
 
             var results = new List<Outcome[]>();
             var costs = new StringBuilder();
-            foreach (var (name, options) in Configs)
+            foreach (var (name, options, smooth) in Configs)
             {
+                var runCases = Smoothed(cases, smooth);
                 timed.Watch.Reset();
                 timed.Candidates = 0;
                 var outcomes = new Outcome[cases.Count];
                 var total = Stopwatch.StartNew();
-                for (int i = 0; i < cases.Count; i++) outcomes[i] = Read(cases[i], timed, dictionary, options);
+                for (int i = 0; i < runCases.Count; i++) outcomes[i] = Read(runCases[i], timed, dictionary, options);
                 total.Stop();
                 results.Add(outcomes);
                 costs.AppendLine($"{name} | {total.Elapsed.TotalMilliseconds / cases.Count:F1} | " +
                                  $"{(total.Elapsed - timed.Watch.Elapsed).TotalMilliseconds / cases.Count:F2} | " +
                                  $"{outcomes.Max(o => o.Milliseconds):F0} | {(float)timed.Candidates / cases.Count:F2} | " +
-                                 $"{Allocations(cases, classifier, dictionary, options) / 1024}");
+                                 $"{Allocations(runCases, classifier, dictionary, options) / 1024}");
             }
 
             report.AppendLine();

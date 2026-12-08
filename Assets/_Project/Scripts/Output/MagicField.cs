@@ -110,6 +110,7 @@ namespace SpellSimulator.Output
         private float JetRadiusAt(float along, float length)
         {
             float radius = frame.Scale * 0.9f / plan.Focus;
+            if (plan.Has(PlanPrimitive.Lance)) radius *= PlanFormLook.LanceRadiusScale; // R-34: aguja
             return isWind ? radius * (1f + 1.5f * coneSpread * Mathf.Clamp01(along / length)) : radius;
         }
 
@@ -634,7 +635,8 @@ namespace SpellSimulator.Output
                 float d = toSeal.magnitude;
                 if (d < frame.Scale * 0.5f) continue;
                 Vector3 inward = toSeal / d;
-                Vector3 swirl = Vector3.Cross(frame.Normal, -inward) * Mathf.Clamp(plan.Intake.Swirl, -1f, 1f);
+                float intakeSwirl = plan.Has(PlanPrimitive.Whirlpool) ? PlanFormLook.WhirlpoolSwirl(plan.Intake.Swirl) : plan.Intake.Swirl;
+                Vector3 swirl = Vector3.Cross(frame.Normal, -inward) * Mathf.Clamp(intakeSwirl, -1f, 1f);
                 float falloff = 1f - Mathf.Clamp01(d / radius);
                 Vector3 desired = (inward * Mathf.Clamp(plan.Intake.Draw, 0.3f, 1.5f) + swirl * 0.5f) * flowSpeed * 0.5f * falloff;
                 Drag(rb, desired, envelope);

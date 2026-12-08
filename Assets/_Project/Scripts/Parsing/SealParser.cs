@@ -63,6 +63,55 @@ namespace SpellSimulator.Parsing
         /// con mas tinta; las demas partes sueltas se agrupan entre si y pasan a ser signos. Null si el sigilo es una
         /// sola pieza.
         /// </summary>
+        /// <summary>
+        /// Compuerta barata de la particion arbitrada (KI-020): el sigilo tiene dos trazos o mas y alguno con el centro fuera
+        /// de la zona del sigilo (<paramref name="radiusNorm"/> radios de anillo). Ahi suele haber un signo pegado.
+        /// </summary>
+        public static bool HasStrayInk(ParsedSeal seal, float radiusNorm)
+        {
+            if (!seal.Ring.Found || seal.SigilCandidate == null) return false;
+            var strokes = seal.SigilCandidate.Strokes.Strokes;
+            if (strokes.Count < 2) return false;
+            float limit = radiusNorm * seal.Ring.Radius;
+            foreach (var stroke in strokes)
+            {
+                if (stroke.Points.Count == 0) continue;
+                UnityEngine.Vector2 sum = UnityEngine.Vector2.zero;
+                foreach (var p in stroke.Points) sum += p;
+                if ((sum / stroke.Points.Count - seal.Ring.Center).magnitude >= limit) return true;
+            }
+            return false;
+        }
+
+        /// <summary>
+        /// Particion de la referencia (PartitionGrouper) solo sobre los trazos del sigilo: los demas candidatos quedan como
+        /// estan. Es mucho mas barata que particionar el sello entero. Null si no parte nada o se queda sin sigilo.
+        /// </summary>
+        public static ParsedSeal RepartitionSigil(ParsedSeal seal, System.Func<DrawingSession, float> wholeness)
+        {
+            if (!seal.Ring.Found || seal.SigilCandidate == null) return null;
+            var groups = PartitionGrouper.Group(seal.SigilCandidate.Strokes, seal.Ring, wholeness);
+            if (groups.Count < 2) return null;
+
+            var split = new ParsedSeal { Ring = seal.Ring };
+            float best = StrokeGrouper.SigilRadiusMax;
+            foreach (var group in groups)
+            {
+                var candidate = SymbolCandidate.Build(group, seal.Ring.Center, seal.Ring.Radius);
+                if (candidate.RadiusNorm > best)
+                {
+                    split.SignCandidates.Add(candidate);
+                    continue;
+                }
+                best = candidate.RadiusNorm;
+                if (split.SigilCandidate != null) split.SignCandidates.Add(split.SigilCandidate);
+                split.SigilCandidate = candidate;
+            }
+            if (split.SigilCandidate == null) return null;
+            split.SignCandidates.AddRange(seal.SignCandidates);
+            return split;
+        }
+
         public static ParsedSeal PeelLooseFromSigil(ParsedSeal seal)
         {
             if (!seal.Ring.Found || seal.SigilCandidate == null) return null;

@@ -64,6 +64,8 @@ Mismo sistema mágico, en una arena de combate.
 | **Objetos lanzables** (piedra, papel plegado) | Der. | Lanzar | — | Si tienen un sello, se activan al impactar. |
 | **Mesas, sillas, estantes, paredes** | — | — | — | Destructibles, inflamables y superficies inscribibles. |
 
+En PC el trazo del mouse se suaviza (filtro One Euro y curva entre puntos, nivel medio): se ve y se reconoce el mismo trazo, y termina donde se soltó el clic. En VR la mano no se suaviza así.
+
 ## Flujo de un hechizo (jugador)
 1. Agarrar un papel (o acercarse a uno fijo) y una herramienta con tinta.
 2. Dibujar el **sigilo** al centro y los **signos** alrededor (o estampar un sello del libro).

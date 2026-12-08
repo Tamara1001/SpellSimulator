@@ -5,6 +5,17 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-07 — RECONOCIMIENTO (PC2): vórtice con la columna entera, aguja y remolino, trazo de mouse suave y partición arbitrada barata (R-21, R-34, R-35, KI-020)
+
+- **R-21 (referencia PR #112):** el spin-up de `PlanResolver` deja la puntería en cero: el vórtice toma la columna entera aunque las columnas estén desparejas.
+- **R-34 aguja:** chorro con lente (`Focus > 1`) que apunta hacia arriba (`FlatAim` 0,2, de `plan/columns.ts`) suma `PlanPrimitive.Lance`: chorro más fino, más rápido y con menos abertura (`Output/PlanFormLook`, en `SpellManifestation` y `MagicField`). La lente sola sigue sin chorro (no se porta esa parte).
+- **R-35 remolino:** pull recto (giro ≤ `StraightPull` 0,3 de lo que tira, `plan/forms.ts`) suma `PlanPrimitive.Whirlpool`: succión en disco plano que gira, con un mínimo de giro. Las dos marcas viajan por red en `Primitives`.
+- **Trazo del mouse (solo PC):** `Input/Tools/MouseStrokeSmoother` (filtro One Euro + curva Catmull-Rom remuestreada cada `PenTool.MinPointSpacing`). Lo que se dibuja y lo que se reconoce son los mismos puntos; el final se lleva al punto real (ya no quedan anillos abiertos por el retraso). Sigue en GPU y sin allocations en Update. Tres niveles (suave, medio, fuerte); por defecto medio hasta que Tamara elija. En VR no cambia nada.
+- **KI-020, partición arbitrada barata:** solo se re-particiona si algún trazo del sigilo tiene el centro fuera de la zona del sigilo (`SealParser.HasStrayInk`) y solo sobre los trazos del sigilo (`SealParser.RepartitionSigil`). Sigue apagada hasta medirla.
+- Banco: menús `Run Recognition Bench (suavizado mouse)` y `(arbitrada)`, corridas de ≤ 3 min.
+- Tests EditMode: 7 en `PlanTests` (spin-up, aguja, remolino), `MouseStrokeSmootherTests` (6) y `HasStrayInk_OnlyWhenASigilStrokeSitsOutsideTheSigilZone`.
+- Verificado: (lo completa la tanda del coordinador: compilación, EditMode, smoke, banco). Docs: KNOWN_ISSUES (KI-020, KI-023), REFERENCE, HARNESS, GAME_DESIGN.
+
 ## 2026-12-07 — MODELOS (PC2): el Brushbuddy camina como oruga, respira y te mira (KI-160)
 
 - Decidido con Tamara: caminar como oruga (opción A), quieto con vida y mirarte; las reacciones quedan para después. `BrushbuddyMotion` (curvas puras, `BrushbuddyMotionTests`) y `BrushbuddyRig`: una joroba que viaja de la cola a la cabeza con un serpenteo más chico; quieto respira, mira alrededor cada ~3 s y levanta la cabeza de golpe cuando el jugador lo mira; gira cabeza y cuello hacia su cara (también arriba y abajo); mirado a menos de 2,5 m mueve la cola y da un saltito visual (el cuerpo físico no se despega). El signo del cabeceo quedó en una constante (`BrushbuddyRig.UpSign`).

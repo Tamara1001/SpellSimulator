@@ -18,8 +18,9 @@ namespace SpellSimulator.Casting
         /// <summary>Reemplaza a las agrupaciones simples en anillos completos, como la referencia.</summary>
         Replace,
         /// <summary>
-        /// Lee con los dos agrupados (KI-020). La particion gana solo si es valida y la lectura simple no lo es, o si las dos
-        /// son validas con el mismo sigilo: asi suma los signos pegados sin perder los sigilos grandes que la particion parte.
+        /// KI-020. Solo si el sigilo de la lectura simple parece llevar un signo pegado (<see cref="SealParser.HasStrayInk"/>),
+        /// re-particiona los trazos de ese sigilo y la particion gana si es valida y la simple no, o si las dos son validas con
+        /// el mismo sigilo: suma los signos pegados sin perder los sigilos grandes.
         /// </summary>
         Arbitrate
     }
@@ -106,6 +107,9 @@ namespace SpellSimulator.Casting
     /// </summary>
     public static class SealReader
     {
+        /// <summary>Un trazo del sigilo con el centro mas alla de esto (radios de anillo) dispara la particion arbitrada.</summary>
+        public const float ArbitrateStrayRadiusNorm = StrokeGrouper.SigilRadiusMax;
+
         public static SealReading Read(DrawingSession cleaned, IGlyphClassifier classifier, GlyphDictionary dictionary, float time,
             RecognitionOptions? options = null)
         {
@@ -131,7 +135,12 @@ namespace SpellSimulator.Casting
 
             SealReading best = ReadSimple(cleaned, affinity, classifier, dictionary, time, settings);
             if (partition && settings.Partition == PartitionMode.Arbitrate)
-                return Arbitrate(best, ReadPartition(cleaned, affinity.Ring, classifier, dictionary, time, settings));
+            {
+                if (!SealParser.HasStrayInk(affinity, ArbitrateStrayRadiusNorm)) return best;
+                ParsedSeal split = SealParser.RepartitionSigil(affinity,
+                    strokes => DecompositionScorer.Wholeness(strokes, affinity.Ring, dictionary));
+                return split == null ? best : Arbitrate(best, ReadPlain(split, classifier, dictionary, time, settings));
+            }
             if (best.Spell.valid || !partition) return best;
 
             SealReading searched = ReadPartition(cleaned, affinity.Ring, classifier, dictionary, time, settings);

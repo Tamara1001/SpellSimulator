@@ -141,7 +141,7 @@ namespace SpellSimulator.World
             float stabilizer = PlatformDetector.IsVR ? vrStabilizerSpeed : pcStabilizerSpeed;
             switch (kind)
             {
-                case ToolKind.Pen: tool = new PenTool(stabilizer, penWidthMeters); break;
+                case ToolKind.Pen: tool = NewPen(stabilizer); break;
                 case ToolKind.Eraser: tool = new EraserTool((definition != null ? definition.eraseRadius : 0.025f) * StartPreset()); break;
                 default: tool = new RagTool(definition != null ? definition.wipeLengthToClear : 1.2f); break;
             }
@@ -183,8 +183,12 @@ namespace SpellSimulator.World
             inkPerMeter = BrushRules.InkPerMeter(spec.widthMeters);
             Brush = spec;
             float stabilizer = PlatformDetector.IsVR ? vrStabilizerSpeed : pcStabilizerSpeed;
-            tool = new PenTool(stabilizer, penWidthMeters);
+            tool = NewPen(stabilizer);
         }
+
+        /// <summary>Pluma o pincel. En PC (mouse) el trazo pasa por MouseStrokeSmoother; en VR, por el estabilizador de siempre.</summary>
+        private PenTool NewPen(float stabilizer) =>
+            new PenTool(stabilizer, penWidthMeters, PlatformDetector.IsVR ? (MouseSmoothing?)null : MouseSmoothing.Default);
 
         /// <summary>Ultimo pincel aplicado con <see cref="ApplyBrush"/> (nombre vacio = el del ToolDefinition).</summary>
         public BrushSpec Brush { get; private set; }
