@@ -1,24 +1,41 @@
+using System.Collections.Generic;
 using UnityEngine;
 using SpellSimulator.World;
 using SpellSimulator.World.Map;
+using SpellSimulator.Canvas;
+using SpellSimulator.Lab;
 
 namespace SpellSimulator.EditorTools.Map
 {
     /// <summary>
     /// Juguetes de fisica de las zonas (KI-203/204, Tamara 2026-12-07: «zonas para experimentar», sin objetivo ni premio).
-    /// Por ahora: la rampa de troncos del taller de piedra (un muro de tierra la frena o desvia).
+    /// Bolos del taller de piedra (Tamara 2026-12-07, en lugar de la rampa de troncos automatica: «crear una piedra redonda y tirarla por
+    /// la rampa para voltear los bolos» y, despues, «una pared de tierra para desviarla») y la fogata del campo de fuego.
     /// </summary>
     public static class MapToys
     {
-        // Rampa de troncos, en el espacio local del taller de piedra (+Z = hacia el muro de practica, +X = derecha mirando al muro).
-        private const float ChuteZ = 4.4f, ChuteTopX = 8.6f, ChuteFootX = 5.2f, ChuteTopY = 1.4f, ChuteWidth = 1.4f;
+        // Rampa de los bolos, en el espacio local del taller de piedra (+Z = hacia el muro de practica, +X = derecha mirando al muro).
+        // Misma rampa que la de troncos (fisica3); arriba, una plataforma plana con escalera atras donde va el papel del ejercicio 1.
+        internal const float ChuteZ = 4.4f, ChuteTopX = 8.6f, ChuteFootX = 5.2f, ChuteTopY = 1.4f, ChuteWidth = 1.4f, TopLength = 1.4f;
+        /// <summary>Papel del ejercicio 1 (acostado sobre la plataforma) y donde se para quien dibuja (local del taller; para info-tutoriales).</summary>
+        public static readonly Vector3 BowlCanvasAt = new Vector3(9.1f, 0.03f, ChuteZ), BowlStandAt = new Vector3(9.65f, 0f, ChuteZ);
+        /// <summary>Muro del ejercicio 2: centro y normal (hacia donde rebota la roca, del lado de la rampa).</summary>
+        public static readonly Vector2 WallCenter = new Vector2(4.2f, ChuteZ), WallNormal = new Vector2(0.79f, 0.61f);
+        /// <summary>Papel del ejercicio 2 (acostado en el piso, el muro nace 0,9 m adelante) y donde se para quien dibuja.</summary>
+        public static readonly Vector3 DeflectCanvasAt = new Vector3(4.91f, 0.03f, 4.95f), DeflectStandAt = new Vector3(5.54f, 0f, 5.44f);
+        public const string PinsA = "EarthPins_A", PinsB = "EarthPins_B";
+        /// <summary>Atriles de los dos ejercicios (fuera del catalogo de TutorialChallenges: <see cref="MapTutorialStations.BuildCustom"/>).</summary>
+        public const string BowlStation = "earth.bowl", DeflectStation = "earth.deflect", BowlingSite = "Toy_Bowling";
+        /// <summary>Lienzos fijos de los dos ejercicios (los busca el smoke): TutCanvas_earth_bowl y TutCanvas_earth_deflect.</summary>
+        public static string BowlCanvas => TutorialChallenges.CanvasName(BowlStation);
+        public static string DeflectCanvas => TutorialChallenges.CanvasName(DeflectStation);
 
         public static void Build(Transform map, Material lit)
         {
             var root = new GameObject("Toys").transform;
             root.SetParent(map, false);
-            if (MapStructures.TryGetSite("EarthWorkshop", out Vector2 site, out Vector2 front)) LogChute(root, lit, site, front);
-            else Debug.LogWarning("[Juguetes] falta el sitio «EarthWorkshop»: no se arma la rampa de troncos.");
+            if (MapStructures.TryGetSite("EarthWorkshop", out Vector2 site, out Vector2 front)) Bowling(root, lit, site, front);
+            else Debug.LogWarning("[Juguetes] falta el sitio «EarthWorkshop»: no se arman los bolos.");
             if (MapStructures.TryGetSite("FireField", out Vector2 fire, out Vector2 fireFront)) Campfire(root, lit, fire, fireFront);
             else Debug.LogWarning("[Juguetes] falta el sitio «FireField»: no se arma la fogata.");
         }
@@ -96,9 +113,18 @@ namespace SpellSimulator.EditorTools.Map
             return ValleyShape.Height(w.x, w.z) - t.position.y;
         }
 
-        private static void LogChute(Transform root, Material lit, Vector2 site, Vector2 front)
+        private static readonly Color PinWhite = new Color(0.95f, 0.93f, 0.88f), PinRed = new Color(0.78f, 0.22f, 0.18f);
+
+        /// <summary>
+        /// Bolos: la rampa de siempre con una plataforma plana arriba (barandas a los costados, escalera atras y un empujon suave hacia la
+        /// rampa: <see cref="RampKicker"/>), seis bolos al pie en la linea recta (ejercicio 1) y otros seis fuera de esa linea, a donde llega
+        /// la roca si un muro de tierra la desvia (ejercicio 2). Cada ejercicio tiene su papel fijo acostado con la guia del sello y la hojita
+        /// ocre de la traza unificada (formato de info-tutoriales, Docs/TRAZA_UNIFICADA_PLAN.md), y su farolito de «hecho», que prenden los
+        /// bolos al caer (no el sello). Los bolos se vuelven a parar solos a los 6 s (<see cref="BowlingPins"/>).
+        /// </summary>
+        private static void Bowling(Transform root, Material lit, Vector2 site, Vector2 front)
         {
-            var t = new GameObject("Toy_LogChute").transform;
+            var t = new GameObject(BowlingSite).transform;
             t.SetParent(root, false);
             t.SetPositionAndRotation(MapBuilder.Ground(site.x, site.y), Quaternion.LookRotation(new Vector3(front.x, 0f, front.y)));
 
@@ -114,21 +140,37 @@ namespace SpellSimulator.EditorTools.Map
             const float thick = 0.12f;
             Vector3 deckCenter = mid + tilt * new Vector3(0f, -thick * 0.5f, 0f);
             b.Box(Matrix4x4.TRS(deckCenter, tilt, Vector3.one), new Vector3(length, thick, ChuteWidth), MapStructures.WoodB, MapStructures.Plank);
-            Collider(t, "Toy_LogChute_Deck", deckCenter, tilt, new Vector3(length, thick, ChuteWidth));
+            Collider(t, "Toy_Bowling_Deck", deckCenter, tilt, new Vector3(length, thick, ChuteWidth));
             foreach (float side in new[] { -1f, 1f })
             {
                 Vector3 c = mid + tilt * new Vector3(0f, 0.15f, side * (ChuteWidth * 0.5f + 0.05f));
                 b.Box(Matrix4x4.TRS(c, tilt, Vector3.one), new Vector3(length, 0.3f, 0.1f), MapStructures.WoodA);
-                Collider(t, $"Toy_LogChute_Rail_{(side < 0f ? "L" : "R")}", c, tilt, new Vector3(length, 0.3f, 0.1f));
+                Collider(t, $"Toy_Bowling_Rail_{(side < 0f ? "L" : "R")}", c, tilt, new Vector3(length, 0.3f, 0.1f));
             }
-            // Plataforma de arriba (donde aparece el tronco), con tope atras, y patas hasta el piso.
-            Vector3 deckTop = new Vector3(ChuteTopX + 0.55f, topY - thick * 0.5f, ChuteZ);
-            b.Box(Matrix4x4.Translate(deckTop), new Vector3(1.1f, thick, ChuteWidth + 0.2f), MapStructures.WoodB, MapStructures.Plank);
-            Collider(t, "Toy_LogChute_Top", deckTop, Quaternion.identity, new Vector3(1.1f, thick, ChuteWidth + 0.2f));
-            Vector3 stop = new Vector3(ChuteTopX + 1.15f, topY + 0.25f, ChuteZ);
-            b.Box(Matrix4x4.Translate(stop), new Vector3(0.1f, 0.5f, ChuteWidth + 0.2f), MapStructures.WoodA);
-            Collider(t, "Toy_LogChute_Stop", stop, Quaternion.identity, new Vector3(0.1f, 0.5f, ChuteWidth + 0.2f));
-            foreach (float lx in new[] { ChuteTopX + 1.05f, ChuteTopX + 0.05f, (ChuteTopX + ChuteFootX) * 0.5f })
+            // Plataforma de arriba (plana: ahi se para quien dibuja), barandas a los costados y escalera atras.
+            float topEnd = ChuteTopX + TopLength;
+            Vector3 deckTop = new Vector3((ChuteTopX + topEnd) * 0.5f, topY - thick * 0.5f, ChuteZ);
+            b.Box(Matrix4x4.Translate(deckTop), new Vector3(TopLength, thick, ChuteWidth + 0.2f), MapStructures.WoodB, MapStructures.Plank);
+            Collider(t, "Toy_Bowling_Top", deckTop, Quaternion.identity, new Vector3(TopLength, thick, ChuteWidth + 0.2f));
+            foreach (float side in new[] { -1f, 1f })
+            {
+                Vector3 c = new Vector3(deckTop.x, topY + 0.15f, ChuteZ + side * (ChuteWidth * 0.5f + 0.15f));
+                b.Box(Matrix4x4.Translate(c), new Vector3(TopLength, 0.3f, 0.1f), MapStructures.WoodA);
+                Collider(t, $"Toy_Bowling_TopRail_{(side < 0f ? "L" : "R")}", c, Quaternion.identity, new Vector3(TopLength, 0.3f, 0.1f));
+            }
+            float stairGround = Rel(t, topEnd + 0.9f, ChuteZ);
+            int steps = Mathf.Max(2, Mathf.CeilToInt((topY - stairGround) / 0.22f));
+            float rise = (topY - stairGround) / steps;
+            for (int k = 1; k < steps; k++)
+            {
+                float stepTop = topY - rise * k, x = topEnd + 0.15f + 0.3f * (k - 1);
+                float bottom = Mathf.Min(stairGround, Rel(t, x, ChuteZ)) - 0.2f;
+                var c = new Vector3(x, (stepTop + bottom) * 0.5f, ChuteZ);
+                var size = new Vector3(0.3f, stepTop - bottom, 0.9f);
+                b.Box(Matrix4x4.Translate(c), size, MapStructures.WoodA, MapStructures.Plank);
+                Collider(t, $"Toy_Bowling_Step_{k}", c, Quaternion.identity, size);
+            }
+            foreach (float lx in new[] { topEnd - 0.05f, ChuteTopX + 0.05f, (ChuteTopX + ChuteFootX) * 0.5f })
                 foreach (float lz in new[] { ChuteZ - ChuteWidth * 0.5f, ChuteZ + ChuteWidth * 0.5f })
                 {
                     float g = Rel(t, lx, lz);
@@ -136,26 +178,96 @@ namespace SpellSimulator.EditorTools.Map
                     if (y - g < 0.1f) continue;
                     b.Box(Matrix4x4.Translate(new Vector3(lx, (g + y) * 0.5f - 0.1f, lz)), new Vector3(0.12f, y - g + 0.2f, 0.12f), MapStructures.WoodA);
                 }
-            var mesh = MapBuilder.SaveMesh(b.Build("Toy_LogChute"));
+
+            // Empujon suave hacia la rampa en la parte de adelante de la plataforma (no donde se para quien dibuja).
+            var kick = new GameObject("Toy_Bowling_Kicker");
+            kick.transform.SetParent(t, false);
+            kick.transform.localPosition = new Vector3(ChuteTopX + 0.5f, topY + 0.45f, ChuteZ);
+            var kc = kick.AddComponent<BoxCollider>();
+            kc.isTrigger = true;
+            kc.size = new Vector3(1.0f, 0.9f, ChuteWidth);
+            kick.AddComponent<RampKicker>();
+
+            // Bolos A: en la linea recta de la rampa (la roca baja hacia -X). Bolos B: a donde la manda el muro del ejercicio 2.
+            Vector3 alongA = Vector3.left;
+            Vector2 n = WallNormal.normalized;
+            Vector2 inDir = Vector2.left;
+            Vector2 outDir = (inDir - 2f * Vector2.Dot(inDir, n) * n).normalized;   // rebote en el muro
+            // Atriles: papel acostado sobre la plataforma (1, roca) y en el piso (2, muro). Los colliders recien hechos ya cuentan como piso.
+            var doneA = Station(lit, BowlStation, BowlCanvasAt, BowlStandAt, null, 0, null);
+            var doneB = Station(lit, DeflectStation, DeflectCanvasAt, DeflectStandAt, "column", 2, "stone_wall");
+            Pins(t, lit, PinsA, new Vector2(3.65f, ChuteZ), alongA, doneA);
+            Vector2 apexB = WallCenter + outDir * 1.8f;
+            Pins(t, lit, PinsB, apexB, new Vector3(outDir.x, 0f, outDir.y), doneB);
+
+            var mesh = MapBuilder.SaveMesh(b.Build("Toy_Bowling"));
             t.gameObject.AddComponent<MeshFilter>().sharedMesh = mesh;
             t.gameObject.AddComponent<MeshRenderer>().sharedMaterial = lit;
 
-            // Tronco: cilindro a lo largo de X con anillos claros en las puntas.
-            var log = new LowPolyMesh();
-            var alongX = Matrix4x4.Rotate(Quaternion.Euler(0f, 0f, 90f));
-            log.Frustum(alongX, 0.22f, 0.22f, -0.5f, 0.5f, 8, MapStructures.WoodA, true, true);
-            var logMesh = MapBuilder.SaveMesh(log.Build("Toy_Log"));
+            CanvasDesigns.Sign(t, lit, "Sign_Bowling", t.TransformPoint(new Vector3(6.0f, 0f, 2.5f)), -t.right,
+                "Bolos", "1 · Arriba: una roca que ruede\npor la rampa y voltee los bolos.\n2 · Abajo: un muro que la desvíe\nhacia los otros bolos.");
+        }
 
-            var feeder = t.gameObject.AddComponent<RollingFeeder>();
-            var so = new UnityEditor.SerializedObject(feeder);
-            so.FindProperty("releaseLocal").vector3Value = new Vector3(ChuteTopX + 0.45f, topY + 0.3f, ChuteZ);
-            so.FindProperty("rollLocal").vector3Value = Vector3.left;
-            so.FindProperty("logMesh").objectReferenceValue = logMesh;
-            so.FindProperty("logMaterial").objectReferenceValue = lit;
+        /// <summary>Seis bolos en triangulo (1-2-3) con la punta hacia la roca que llega por <paramref name="along"/> y su <see cref="BowlingPins"/>, que prende el farolito de <paramref name="guide"/>.</summary>
+        private static void Pins(Transform t, Material lit, string name, Vector2 apex, Vector3 along, TutorialPaperGuide guide)
+        {
+            var group = new GameObject(name).transform;
+            group.SetParent(t, false);
+            group.localPosition = new Vector3(apex.x, Rel(t, apex.x, apex.y), apex.y);
+            group.localRotation = Quaternion.LookRotation(along);   // +Z del grupo = hacia donde va la roca
+            var pinMesh = new LowPolyMesh();
+            pinMesh.Frustum(Matrix4x4.identity, 0.045f, 0.06f, 0f, 0.12f, 10, PinWhite);
+            pinMesh.Frustum(Matrix4x4.identity, 0.06f, 0.05f, 0.12f, 0.2f, 10, PinWhite);
+            pinMesh.Frustum(Matrix4x4.identity, 0.05f, 0.028f, 0.2f, 0.26f, 10, PinRed);
+            pinMesh.Frustum(Matrix4x4.identity, 0.028f, 0.04f, 0.26f, 0.32f, 10, PinWhite);
+            pinMesh.Frustum(Matrix4x4.identity, 0.04f, 0.015f, 0.32f, 0.38f, 10, PinWhite, true, false);
+            var saved = MapBuilder.SaveMesh(pinMesh.Build("Toy_BowlingPin"));
+            var bodies = new Rigidbody[6];
+            int k = 0;
+            for (int row = 0; row < 3; row++)
+                for (int i = 0; i <= row; i++, k++)
+                {
+                    Vector3 local = new Vector3((i - row * 0.5f) * 0.26f, 0f, row * 0.26f);
+                    Vector3 w = group.TransformPoint(local);
+                    w.y = ValleyShape.Height(w.x, w.z) + 0.005f;
+                    var pin = MapBuilder.Place($"{name}_{k}", group, saved, lit, w, group.rotation);
+                    var cap = pin.AddComponent<CapsuleCollider>();
+                    cap.center = new Vector3(0f, 0.19f, 0f);
+                    cap.height = 0.38f;
+                    cap.radius = 0.055f;
+                    var rb = pin.AddComponent<Rigidbody>();
+                    rb.mass = 1.5f;
+                    rb.centerOfMass = new Vector3(0f, 0.13f, 0f);
+                    rb.interpolation = RigidbodyInterpolation.Interpolate;
+                    rb.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
+                    bodies[k] = rb;
+                }
+            var pins = group.gameObject.AddComponent<BowlingPins>();
+            var so = new UnityEditor.SerializedObject(pins);
+            var arr = so.FindProperty("pins");
+            arr.arraySize = bodies.Length;
+            for (int i = 0; i < bodies.Length; i++) arr.GetArrayElementAtIndex(i).objectReferenceValue = bodies[i];
+            so.FindProperty("guide").objectReferenceValue = guide;
             so.ApplyModifiedPropertiesWithoutUndo();
+        }
 
-            CanvasDesigns.Sign(t, lit, "Sign_LogChute", t.TransformPoint(new Vector3(ChuteFootX - 0.6f, 0f, ChuteZ + 1.6f)), -t.right,
-                "Rampa de troncos", "Cada tanto baja un tronco.\nLevantá un <b>muro de piedra</b>\n(tierra + dos columnas)\npara frenarlo o desviarlo.");
+        /// <summary>
+        /// Atril de un ejercicio con el sistema de los de las zonas (info4, <see cref="MapTutorialStations.BuildCustom"/>): papel acostado, tabla
+        /// baja, guia ocre del sigilo tierra (oculta hasta 2 fallos), hojita en el parante y farolito. El farolito lo prenden los bolos
+        /// (<c>doneExternally</c>): el sello correcto no prende nada ni cuenta como fallo. Posiciones en el marco de «Toy_Bowling»
+        /// (Y sobre el piso real, que puede ser la plataforma). Devuelve la guia del lienzo (null si falta PaperCanvas).
+        /// </summary>
+        private static TutorialPaperGuide Station(Material lit, string station, Vector3 canvasAt, Vector3 standAt, string signId, int signCount, string recipe)
+        {
+            var page = new TutorialChallenge
+            {
+                Id = station, Site = BowlingSite, Sign = "Sign_Bowling", Sigil = "earth", SignId = signId, SignCount = signCount, SignAngle = 0f,
+                Recipe = recipe, Guided = false, Canvas = ChallengeCanvas.PaperFlat, CanvasAt = canvasAt, Aim = Vector3.up, StandAt = standAt,
+                Goal = ChallengeGoal.EarthBody,
+            };
+            var guide = MapTutorialStations.BuildCustom(lit, station, new List<TutorialChallenge> { page }, true);
+            if (guide == null) Debug.LogWarning($"[Juguetes] no se armo el atril {station} (¿falta PaperCanvas?): se puede usar la bandeja.");
+            return guide;
         }
 
         private static void Collider(Transform parent, string name, Vector3 localCenter, Quaternion localRot, Vector3 size)

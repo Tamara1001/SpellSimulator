@@ -5,6 +5,10 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-07 — FÍSICAS (PC2): bolos en el taller de piedra (KI-203)
+
+- Se saca la rampa de troncos automática. Bolos: una roca de tierra rueda por la rampa y voltea seis bolos; con un muro de tierra se desvía hacia otros seis. Farolito de «hecho» por grupo; se paran solos a los 6 s o con el reinicio. `BowlingPins`, `RampKicker`, tests `BowlingPinsMathTests` y chequeo de smoke. Necesita Build.
+
 ## 2026-12-07 — FÍSICAS (PC2): el campo de aire reacciona al viento (KI-204)
 
 - `WindCatcher`: los juguetes toman el viento de los hechizos con alcance generoso, en cada vela, más una brisa suave. `MapWindGarden`: jardín de viento con un juguete por tipo de articulación y piedras para tirar; el molino se acerca. Tests `WindCatcherMathTests` y un chequeo de smoke. Necesita Build.

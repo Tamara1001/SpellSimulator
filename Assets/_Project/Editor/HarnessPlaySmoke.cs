@@ -1976,29 +1976,110 @@ namespace SpellSimulator.EditorTools
                 Check(settled && hangs && cut && rebuilt,
                     $"KI-205: el puente colgante del arroyo asienta, cuelga y se corta con 400 kg; el reinicio lo rearma (tablas {planksN}, asentado {settled}, caida al medio {midDrop:F2} m, cortes {brokenAfterLoad}, rearmado {rebuilt})");
             }
-            // --- KI-203: rampa de troncos del taller de piedra: suelta un tronco que baja rodando y el reinicio lo guarda.
+            // --- KI-203: bolos del taller de piedra. Una roca redonda soltada sobre el papel de arriba rueda por la rampa y voltea los bolos A
+            // (farolito prendido, los B quietos); los bolos se paran solos a los 6 s; con un muro en el lugar del ejercicio 2, la roca va a los B.
             {
-                var chute = Object.FindFirstObjectByType<RollingFeeder>();
-                bool released = false, rolled = false, stored = false;
-                float travel = float.NaN;
-                if (chute != null && world != null)
+                var bowl = GameObject.Find("Toy_Bowling")?.transform;
+                var pinsA = GameObject.Find(SpellSimulator.EditorTools.Map.MapToys.PinsA)?.GetComponent<BowlingPins>();
+                var pinsB = GameObject.Find(SpellSimulator.EditorTools.Map.MapToys.PinsB)?.GetComponent<BowlingPins>();
+                bool aDone = false, bQuiet = false, stood = false, bDone = false;
+                int aDown = 0, bDownStraight = 0, bDown = 0;
+                // Con el sello de verdad, en los papeles fijos de los ejercicios.
+                var bowlCanvas = GameObject.Find(SpellSimulator.EditorTools.Map.MapToys.BowlCanvas)?.GetComponent<DrawingCanvas>();
+                var deflectCanvas = GameObject.Find(SpellSimulator.EditorTools.Map.MapToys.DeflectCanvas)?.GetComponent<DrawingCanvas>();
+                var bowlCaster = Object.FindFirstObjectByType<SpellSimulator.Casting.SpellCaster>();
+                bool realRock = false, realA = false, realWall = false, realB = false;
+                // Atriles de info4 (BuildCustom): guia ocre del sigilo tierra, placa, farolito que prenden los bolos (MarkDone) y se apaga al reiniciar.
+                var guideA = bowlCanvas != null ? bowlCanvas.GetComponent<TutorialPaperGuide>() : null;
+                var guideB = deflectCanvas != null ? deflectCanvas.GetComponent<TutorialPaperGuide>() : null;
+                var stationA = GameObject.Find(SpellSimulator.EditorTools.Map.MapTutorialStations.StationPrefix + "earth_bowl");
+                var stationB = GameObject.Find(SpellSimulator.EditorTools.Map.MapTutorialStations.StationPrefix + "earth_deflect");
+                var glowA = stationA != null ? stationA.transform.Find("DoneGlow") : null;
+                bool stationsOk = guideA != null && guideB != null && guideA.GuideSigil == "earth" && guideB.GuideSigil == "earth"
+                    && guideA.DoneExternally && guideB.DoneExternally
+                    && stationA != null && stationA.GetComponentInChildren<SealPlaque>(true) != null
+                    && stationB != null && stationB.GetComponentInChildren<SealPlaque>(true) != null;
+                bool lampLit = false, lampOff = false;
+                if (bowl != null && pinsA != null && pinsB != null && world != null)
                 {
-                    Time.timeScale = SmokeSimSpeed;   // fisica8: misma simulacion, mas pasos por cuadro
+                    Time.timeScale = 4f;   // mismos pasos de fisica, menos tiempo real (fisica8)
                     world.ResetWorld();
                     yield return null;
-                    released = chute.Release(Time.time);
-                    Vector3 start = chute.Log(0).position;
-                    for (float end = Time.time + 2.5f; Time.time < end;) yield return null;
-                    travel = Vector3.Distance(chute.Log(0).position, start);
-                    rolled = travel > 1.5f;
+                    Vector3 paper = bowl.TransformPoint(SpellSimulator.EditorTools.Map.MapToys.BowlCanvasAt);
+                    float deck = Physics.Raycast(paper + Vector3.up * 4f, Vector3.down, out RaycastHit deckHit, 8f, ~0, QueryTriggerInteraction.Ignore) ? deckHit.point.y : paper.y;
+                    GameObject Ball()
+                    {
+                        var ball = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+                        ball.name = "Smoke_BowlingRock";
+                        ball.transform.localScale = Vector3.one * 0.56f;
+                        ball.transform.position = new Vector3(paper.x, deck + 0.45f, paper.z);
+                        var body = ball.AddComponent<Rigidbody>();
+                        body.mass = 120f;   // roca de tierra de radio 0,28 m (RockMath.Mass)
+                        body.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
+                        return ball;
+                    }
+                    // 1. Linea recta: bolos A.
+                    var rock = Ball();
+                    for (float end = Time.time + 7f; Time.time < end && !pinsA.Done;) yield return null;
+                    aDone = pinsA.Done;
+                    lampLit = guideA != null && guideA.Done && glowA != null && glowA.gameObject.activeSelf;
+                    aDown = pinsA.Down;
+                    bDownStraight = pinsB.Down;
+                    bQuiet = bDownStraight == 0;
+                    Object.Destroy(rock);
+                    for (float end = Time.time + 7f; Time.time < end && pinsA.Resets == 0;) yield return null;
+                    yield return null;
+                    stood = pinsA.Resets > 0 && pinsA.Down == 0;
                     world.ResetWorld();
                     yield return null;
-                    stored = chute.Active == 0;
+                    lampOff = guideA != null && !guideA.Done && glowA != null && !glowA.gameObject.activeSelf;
+                    // 2. Muro de prueba donde lo levanta el sello del ejercicio 2 (caja fija del tamaño del muro mas chico): bolos B.
+                    Vector2 wc = SpellSimulator.EditorTools.Map.MapToys.WallCenter, wn = SpellSimulator.EditorTools.Map.MapToys.WallNormal;
+                    Vector3 wallAt = bowl.TransformPoint(new Vector3(wc.x, 0f, wc.y));
+                    wallAt.y = SpellSimulator.World.Map.ValleyShape.Height(wallAt.x, wallAt.z) + 0.6f;
+                    var wall = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                    wall.name = "Smoke_BowlingWall";
+                    wall.transform.SetPositionAndRotation(wallAt, bowl.rotation * Quaternion.LookRotation(new Vector3(wn.x, 0f, wn.y)));
+                    wall.transform.localScale = new Vector3(1.6f, 1.4f, 0.42f);
+                    rock = Ball();
+                    for (float end = Time.time + 8f; Time.time < end && !pinsB.Done;) yield return null;
+                    bDone = pinsB.Done;
+                    bDown = pinsB.Down;
+                    Object.Destroy(rock);
+                    Object.Destroy(wall);
+                    world.ResetWorld();
+                    yield return null;
+                    // 3. Sello de verdad: tierra sola en el papel de arriba → roca que rueda y voltea los A.
+                    if (bowlCanvas != null && deflectCanvas != null && bowlCaster != null)
+                    {
+                        HarnessSeals.Draw(bowlCanvas, "earth");
+                        var rockSpell = bowlCaster.Cast(bowlCanvas);
+                        realRock = rockSpell.valid && rockSpell.element == SpellSimulator.Compiler.ElementType.Earth;
+                        for (float end = Time.time + 9f; Time.time < end && !pinsA.Done;) yield return null;
+                        realA = pinsA.Done;
+                        world.ResetWorld();
+                        yield return null;
+                        // 4. Muro (tierra + dos columnas) en el papel de abajo y despues la roca: va a los B.
+                        HarnessSeals.Draw(deflectCanvas, "earth", ("column", 0f), ("column", 180f));
+                        var wallSpell = bowlCaster.Cast(deflectCanvas);
+                        realWall = wallSpell.valid && wallSpell.element == SpellSimulator.Compiler.ElementType.Earth;
+                        for (float end = Time.time + 2f; Time.time < end;) yield return null;   // el muro termina de subir
+                        HarnessSeals.Draw(bowlCanvas, "earth");
+                        bowlCaster.Cast(bowlCanvas);
+                        for (float end = Time.time + 10f; Time.time < end && !pinsB.Done;) yield return null;
+                        realB = pinsB.Done;
+                        world.ResetWorld();
+                        yield return null;
+                    }
                 }
                 Time.timeScale = 1f;
-                Check(released && rolled && stored, $"KI-203: la rampa de troncos suelta uno que baja rodando y el reinicio lo guarda (solto {released}, recorrio {travel:F1} m, guardado {stored})");
+                Check(stationsOk && lampLit && lampOff,
+                    $"KI-203: atriles de los bolos (info4): guía ocre de tierra y placa en los dos ({stationsOk}), el farolito lo prenden los bolos ({lampLit}) y el reinicio lo apaga ({lampOff})");
+                Check(realRock && realA && realWall && realB,
+                    $"KI-203: bolos con el sello de verdad: la roca de tierra baja por la rampa y voltea los A ({realRock}/{realA}); con el muro abajo va a los B ({realWall}/{realB})");
+                Check(aDone && bQuiet && stood && bDone,
+                    $"KI-203: bolos: la roca rueda por la rampa y voltea los A (hecho {aDone}, {aDown}/6, B quietos {bQuiet}), se paran solos ({stood}) y con el muro va a los B (hecho {bDone}, {bDown}/6)");
             }
-
             // --- Fogata: prende con fuego, levanta un farolito de papel y el agua la apaga.
             {
                 var fire = Object.FindFirstObjectByType<Campfire>();
