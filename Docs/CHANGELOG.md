@@ -7,7 +7,7 @@ Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qu
 
 ## 2026-12-07 — Build de Quest con la tanda 2A de PC2 (`c8d8a002`), sin publicar
 
-- Compilado en la PC1: 1054 tests EditMode en verde, Play smoke con 3 fallos (KI-207); build `PASS` con 0 errores, APK de 96,6 MB en `Builds/Quest/`. No se subió a Meta ALPHA ni se probó en el visor.
+- Compilado en la PC1: 1054 tests EditMode en verde, Play smoke con 3 fallos (KI-207); build `PASS` con 0 errores, APK de 96,6 MB en `Builds/Quest/`. Subido a Meta ALPHA (build `1576823898848513`) a pedido de Tamara; sin probar en el visor.
 
 ## 2026-12-07 — FÍSICAS (PC2): rampa de troncos en el taller de piedra y fogata que arde (KI-203)
 
