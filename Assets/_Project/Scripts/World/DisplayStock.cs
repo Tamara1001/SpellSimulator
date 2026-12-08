@@ -27,6 +27,9 @@ namespace SpellSimulator.World
         private Rigidbody[] bodies;
         private readonly List<GameObject> loose = new List<GameObject>();
 
+        /// <summary>Huecos del exhibidor (solo lectura): el corte de estructuras no los toca (fisica-romper1, StructureBreak).</summary>
+        public System.Collections.Generic.IReadOnlyList<Transform> Slots => slots;
+
         public void Configure(GameObject template, Transform[] slots)
         {
             this.template = template;

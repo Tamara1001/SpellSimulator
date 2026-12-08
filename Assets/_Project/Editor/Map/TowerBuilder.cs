@@ -19,6 +19,13 @@ namespace SpellSimulator.EditorTools.Map
         public const float OuterRadius = 6.4f;
         public const float Wall = 0.6f;
         public const float InnerRadius = OuterRadius - Wall;
+        /// <summary>
+        /// Torre destruible nivel 1 (fisica-romper2, Tamara 2026-12-08): la mitad de afuera del muro es la cascara <c>TowerShell</c>, que se
+        /// rompe (solo lo que se ve); la de adentro (<c>TowerWall</c>) nunca. Aca esta la cara de fondo que queda a la vista en un hueco.
+        /// </summary>
+        public const float MidRadius = OuterRadius - Wall * 0.5f;
+        /// <summary>Lo mismo en el parapeto de la terraza (entre su cara interior y la exterior).</summary>
+        public const float TerraceMid = (TerraceRadius + TerraceOuter) * 0.5f;
         public const float FloorHeight = 5f;
         public const int Floors = 3;
         public const float TerraceY = FloorHeight * Floors;
@@ -116,12 +123,14 @@ namespace SpellSimulator.EditorTools.Map
             root.position = origin;
             int tris = 0;
 
-            tris += Solid(root, "TowerWall", WallMesh(), material);
+            var shell = new LowPolyMesh();   // fisica-romper2: la cascara rompible (mitad de afuera del muro y cara del parapeto)
+            tris += Solid(root, "TowerWall", WallMesh(shell), material);
             WallSolids(root.Find("TowerWall"));
             for (int f = 0; f <= Floors; f++)
                 tris += Solid(root, $"TowerFloor_{f}", FloorMesh(f), material, f < Floors ? (System.Action<Mesh>)AlignBoardGrain : null);
             for (int f = 0; f < Floors; f++) tris += SolidWithCollider(root, $"TowerRamp_{f}", StairMesh(f), RampMesh(f), material);
-            tris += Solid(root, "TowerTop", TopMesh(), material);
+            tris += Solid(root, "TowerTop", TopMesh(shell), material);
+            tris += Shell(root, shell, material);
             tris += BuildRoof(root, material);
             tris += Visual(root, "TowerTrim", TrimMesh(), material);
             tris += MapCloth.Flush(root, material);   // estandartes de la puerta, que flamean (los encola Banner en TrimMesh, justo antes)
@@ -151,19 +160,36 @@ namespace SpellSimulator.EditorTools.Map
             return visual.TriangleCount;
         }
 
+        /// <summary>
+        /// Muro de adentro, pisos, rampas y terraza: NO se rompen (fisica-romper2, nivel 1: antes el crush los agujereaba de lado a lado).
+        /// Sin <see cref="World.Breakable"/> pueden ir con batching estatico (comparten material: menos draw calls que antes).
+        /// </summary>
         private static void PlaceSolid(Transform parent, string name, Mesh mesh, Mesh colliderMesh, Material material)
         {
             var go = MapBuilder.Place(name, parent, mesh, material, parent.position, Quaternion.identity);
             go.AddComponent<MeshCollider>().sharedMesh = colliderMesh;
-            go.AddComponent<World.Breakable>(); // la tierra con Crush (Wall Breaker) puede abrir huecos
+            go.isStatic = true;
+        }
+
+        /// <summary>
+        /// Cascara exterior rompible (fisica-romper2): un piedrazo o un crush le saca sillares (hueco de 0,5 a 1 m) y deja ver la cara de
+        /// fondo del muro (<see cref="MidRadius"/>). Se corta solo lo que se ve (<see cref="World.Breakable.VisualOnly"/>): la colision
+        /// sigue en las cajas macizas del muro, asi que un golpe no recocina ningun collider ni puede comprometer las rampas.
+        /// </summary>
+        private static int Shell(Transform root, LowPolyMesh b, Material material)
+        {
+            var mesh = MapBuilder.SaveMesh(b.Build("TowerShell"));
+            var go = MapBuilder.Place("TowerShell", root, mesh, material, root.position, Quaternion.identity);
+            go.AddComponent<World.Breakable>().VisualOnly = true;
             UnityEditor.GameObjectUtility.SetStaticEditorFlags(go, (UnityEditor.StaticEditorFlags)~0 & ~UnityEditor.StaticEditorFlags.BatchingStatic); // sin batching: la malla se tiene que poder leer
+            return b.TriangleCount;
         }
 
         /// <summary>
         /// Muro macizo (planta baja en VR, 2026-12-07): el MeshCollider del muro es una cascara (un triangulo de espesor), y si algo mete la
         /// capsula hasta la mitad, el depenetrado la puede sacar del otro lado. Se suma una caja del espesor del muro por cada segmento y
         /// tramo de filas sin hueco (respeta puerta, ventanas y aspilleras): su cara interior coincide con la del muro y la de afuera es solida.
-        /// Son hijas de TowerWall: al romper el muro con Crush, Breakable las apaga junto con el collider original.
+        /// Son hijas de TowerWall, que no se rompe (fisica-romper2): siguen enteras aunque la cascara tenga huecos.
         /// </summary>
         private static void WallSolids(Transform wall)
         {
@@ -281,7 +307,8 @@ namespace SpellSimulator.EditorTools.Map
             return local >= 5 && local < 7 && System.Array.IndexOf(SlitSegments, segment) >= 0;
         }
 
-        private static LowPolyMesh WallMesh()
+        /// <summary>Muro de adentro (revoque, cara de fondo, mitad interior de jambas y dinteles y talud). La mitad de afuera va a <paramref name="shell"/>.</summary>
+        private static LowPolyMesh WallMesh(LowPolyMesh shell)
         {
             var b = new LowPolyMesh();
             int rows = Mathf.RoundToInt(TerraceY / Row);
@@ -295,20 +322,34 @@ namespace SpellSimulator.EditorTools.Map
                 float y0 = r * Row, y1 = y0 + Row;
                 Color c = LowPolyMesh.Jitter((s + r) % 3 == 0 ? StoneB : StoneA, 0.08f, s * 97 + r * 13);
                 Color inner = LowPolyMesh.Jitter(Plaster, 0.015f, s * 31 + r * 57);
-                // Cara exterior y cara interior (revoque crema parejo, sin damero).
-                b.Quad(Polar(OuterRadius, a0, y0), Polar(OuterRadius, a0, y1), Polar(OuterRadius, a1, y1), Polar(OuterRadius, a1, y0), c);
+                // Cara exterior (en la cascara rompible) y cara interior (revoque crema parejo, sin damero).
+                shell.Quad(Polar(OuterRadius, a0, y0), Polar(OuterRadius, a0, y1), Polar(OuterRadius, a1, y1), Polar(OuterRadius, a1, y0), c);
                 b.SetDetail(DetailClassifier.Plaster);
                 b.Quad(Polar(InnerRadius, a1, y0), Polar(InnerRadius, a1, y1), Polar(InnerRadius, a0, y1), Polar(InnerRadius, a0, y0), inner);
                 b.ClearDetail();
-                // Jambas, dintel y alfeizar alrededor de los huecos.
+                // Cara de fondo (fisica-romper2): piedra oscura a mitad del espesor, a la vista solo cuando la cascara pierde sillares.
+                b.Quad(Polar(MidRadius, a0, y0), Polar(MidRadius, a0, y1), Polar(MidRadius, a1, y1), Polar(MidRadius, a1, y0), LowPolyMesh.Jitter(StoneB * 0.72f, 0.06f, s * 41 + r * 3));
+                // Jambas, dintel y alfeizar alrededor de los huecos: la mitad de adentro aca, la de afuera en la cascara.
                 if (IsOpening(Wrap(s - 1), r))
-                    b.Quad(Polar(InnerRadius, a0, y0), Polar(InnerRadius, a0, y1), Polar(OuterRadius, a0, y1), Polar(OuterRadius, a0, y0), StoneB);
+                {
+                    b.Quad(Polar(InnerRadius, a0, y0), Polar(InnerRadius, a0, y1), Polar(MidRadius, a0, y1), Polar(MidRadius, a0, y0), StoneB);
+                    shell.Quad(Polar(MidRadius, a0, y0), Polar(MidRadius, a0, y1), Polar(OuterRadius, a0, y1), Polar(OuterRadius, a0, y0), StoneB);
+                }
                 if (IsOpening(Wrap(s + 1), r))
-                    b.Quad(Polar(OuterRadius, a1, y0), Polar(OuterRadius, a1, y1), Polar(InnerRadius, a1, y1), Polar(InnerRadius, a1, y0), StoneB);
+                {
+                    shell.Quad(Polar(OuterRadius, a1, y0), Polar(OuterRadius, a1, y1), Polar(MidRadius, a1, y1), Polar(MidRadius, a1, y0), StoneB);
+                    b.Quad(Polar(MidRadius, a1, y0), Polar(MidRadius, a1, y1), Polar(InnerRadius, a1, y1), Polar(InnerRadius, a1, y0), StoneB);
+                }
                 if (r > 0 && IsOpening(s, r - 1))
-                    b.Quad(Polar(OuterRadius, a0, y0), Polar(OuterRadius, a1, y0), Polar(InnerRadius, a1, y0), Polar(InnerRadius, a0, y0), StoneB);
+                {
+                    shell.Quad(Polar(OuterRadius, a0, y0), Polar(OuterRadius, a1, y0), Polar(MidRadius, a1, y0), Polar(MidRadius, a0, y0), StoneB);
+                    b.Quad(Polar(MidRadius, a0, y0), Polar(MidRadius, a1, y0), Polar(InnerRadius, a1, y0), Polar(InnerRadius, a0, y0), StoneB);
+                }
                 if (r + 1 < rows && IsOpening(s, r + 1))
-                    b.Quad(Polar(InnerRadius, a0, y1), Polar(InnerRadius, a1, y1), Polar(OuterRadius, a1, y1), Polar(OuterRadius, a0, y1), StoneB);
+                {
+                    b.Quad(Polar(InnerRadius, a0, y1), Polar(InnerRadius, a1, y1), Polar(MidRadius, a1, y1), Polar(MidRadius, a0, y1), StoneB);
+                    shell.Quad(Polar(MidRadius, a0, y1), Polar(MidRadius, a1, y1), Polar(OuterRadius, a1, y1), Polar(OuterRadius, a0, y1), StoneB);
+                }
             }
             // Talud: la base se abre hasta BaseRadius y sube hasta justo debajo de las ventanas de la planta baja. En la puerta
             // se corta y deja un zaguan entre dos mejillas de piedra (sin escalon: la entrada sigue a nivel del piso).
@@ -639,7 +680,8 @@ namespace SpellSimulator.EditorTools.Map
 
         // ---------------------------------------------------------------- terraza y techo
 
-        private static LowPolyMesh TopMesh()
+        /// <summary>Terraza, mensulas, parapeto y postes. La cara de afuera del parapeto (almenas) va a la cascara rompible <paramref name="shell"/>.</summary>
+        private static LowPolyMesh TopMesh(LowPolyMesh shell)
         {
             var b = new LowPolyMesh();
             float step = 360f / Sides;
@@ -656,7 +698,9 @@ namespace SpellSimulator.EditorTools.Map
                 b.Quad(Polar(TerraceOuter - 0.5f, a0, y0 - 0.6f), Polar(TerraceOuter, a0, y0 - 0.35f), Polar(TerraceOuter, a1, y0 - 0.35f), Polar(TerraceOuter - 0.5f, a1, y0 - 0.6f), StoneB * 0.85f);
                 // Parapeto con almenas: un segmento si, uno no, mas alto.
                 float top = (s & 1) == 0 ? y1 + 0.9f : y1;
-                b.Quad(Polar(TerraceOuter, a0, y0 - 0.35f), Polar(TerraceOuter, a0, top), Polar(TerraceOuter, a1, top), Polar(TerraceOuter, a1, y0 - 0.35f), c);
+                shell.Quad(Polar(TerraceOuter, a0, y0 - 0.35f), Polar(TerraceOuter, a0, top), Polar(TerraceOuter, a1, top), Polar(TerraceOuter, a1, y0 - 0.35f), c);
+                // Fondo del parapeto (fisica-romper2): se ve si una almena pierde piedras; cierra la terraza (tambien en la colision).
+                b.Quad(Polar(TerraceMid, a0, y0), Polar(TerraceMid, a0, top), Polar(TerraceMid, a1, top), Polar(TerraceMid, a1, y0), LowPolyMesh.Jitter(StoneB * 0.72f, 0.06f, s * 23));
                 b.Quad(Polar(TerraceRadius, a1, y0), Polar(TerraceRadius, a1, top), Polar(TerraceRadius, a0, top), Polar(TerraceRadius, a0, y0), InnerB);
                 b.Quad(Polar(TerraceRadius, a0, top), Polar(TerraceRadius, a1, top), Polar(TerraceOuter, a1, top), Polar(TerraceOuter, a0, top), StoneA);
                 if ((s & 1) == 0)
@@ -684,7 +728,10 @@ namespace SpellSimulator.EditorTools.Map
             var roofMat = UnityEditor.AssetDatabase.LoadAssetAtPath<Material>(RoofMaterialPath);
             Mesh mesh = BuildRoofMesh(out int tris);
             var roof = MapBuilder.Place("TowerRoof", root, mesh, roofMat != null ? roofMat : fallback, root.position, Quaternion.identity);
-            roof.isStatic = true;
+            // fisica-romper2: el techo pierde tejas con un piedrazo o un crush (solo lo que se ve: su collider de KI-194 queda entero).
+            // Sin batching estatico (la malla se tiene que poder leer); tiene su propio material, asi que no suma draw calls.
+            roof.AddComponent<World.Breakable>().VisualOnly = true;
+            UnityEditor.GameObjectUtility.SetStaticEditorFlags(roof, (UnityEditor.StaticEditorFlags)~0 & ~UnityEditor.StaticEditorFlags.BatchingStatic);
             // KI-194: el techo no tenia colision (hechizos, objetos lanzados y el jugador lo atravesaban).
             roof.AddComponent<MeshCollider>().sharedMesh = mesh;
             return tris;
