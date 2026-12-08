@@ -47,10 +47,10 @@ namespace SpellSimulator.Player
         public const string RowUndo = "<sprite name=\"vr_x\"> Deshacer el último trazo";
         public const string RowGrimoire = "<sprite name=\"vr_y\"> Grimorio · mantener: reiniciar";
         public const string RowSwitch = "<sprite name=\"vr_b\"> Otro objeto · mantener: arrojar";
-        public const string RowWidth = "<sprite name=\"vr_stick_updown\"> Tamaño";
+        public const string RowJump = "<sprite name=\"vr_stick_updown\"> Arriba: saltar";
         public const string RowDraw = "<sprite name=\"vr_trigger\"> Dibujar";
         public const string RowGrab = "<sprite name=\"vr_grip\"> Agarrar";
-        public const string RowReload = "<sprite name=\"hand_dip\"> Mojá la pluma en un tintero";
+        public const string RowReload = "<sprite name=\"vr_a\"> Recargar · mantener: cambiar tinta";
 
         /// <summary>Clave del contador de una acción en un dispositivo («1.Undo»).</summary>
         public static string Key(HintDevice device, PlayerAction action) => ((int)device).ToString() + "." + action.ToString();
@@ -88,19 +88,19 @@ namespace SpellSimulator.Player
 
         /// <summary>
         /// Renglones pendientes de una mano (mandos), en orden de importancia, hasta <see cref="MaxRows"/>. Los botones fijos de cada
-        /// mando (X/Y izquierda, B y el stick de grosor derecha) van en su mano; gatillo, agarre y mojar la pluma, en la principal.
+        /// mando (X/Y izquierda; A, B y el stick derecha) van en su mano; gatillo y agarre, en la principal.
         /// </summary>
         public static void BuildRows(bool rightHand, SheetContext ctx, Func<PlayerAction, bool> learned, List<SheetRow> into)
         {
             into.Clear();
             bool main = rightHand == ctx.MainRight;
-            if (main && ctx.InkEmpty) Add(into, learned, PlayerAction.Reload, RowReload);
+            if (rightHand && ctx.InkEmpty) Add(into, learned, PlayerAction.Reload, RowReload);
             if (main && ctx.HasTool) Add(into, learned, PlayerAction.Draw, RowDraw);
             if (main) Add(into, learned, PlayerAction.Grab, RowGrab);
             if (!rightHand && ctx.HasTool && ctx.DrewOnce) Add(into, learned, PlayerAction.Undo, RowUndo);
             if (!rightHand) Add(into, learned, PlayerAction.Grimoire, RowGrimoire);
             if (rightHand && ctx.CanSwitchOrThrow) Add(into, learned, PlayerAction.NextSlot, RowSwitch);
-            if (rightHand && ctx.HasWidth) Add(into, learned, PlayerAction.Width, RowWidth);
+            if (rightHand) Add(into, learned, PlayerAction.Jump, RowJump);
         }
 
         private static void Add(List<SheetRow> into, Func<PlayerAction, bool> learned, PlayerAction action, string text)

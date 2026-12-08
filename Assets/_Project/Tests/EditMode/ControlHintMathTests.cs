@@ -44,7 +44,7 @@ namespace SpellSimulator.Tests
             var rows = new List<SheetRow>();
             var ctx = new SheetContext { MainRight = true, HasTool = true, DrewOnce = true, CanSwitchOrThrow = true };
             ControlHintMath.BuildRows(true, ctx, Learned, rows);
-            CollectionAssert.AreEqual(new[] { PlayerAction.Draw, PlayerAction.Grab, PlayerAction.NextSlot }, Actions(rows));
+            CollectionAssert.AreEqual(new[] { PlayerAction.Draw, PlayerAction.Grab, PlayerAction.NextSlot, PlayerAction.Jump }, Actions(rows));
             ControlHintMath.BuildRows(false, ctx, Learned, rows);
             CollectionAssert.AreEqual(new[] { PlayerAction.Undo, PlayerAction.Grimoire }, Actions(rows));
         }
@@ -56,13 +56,15 @@ namespace SpellSimulator.Tests
             // Sin herramienta y sin haber dibujado: ni dibujar ni deshacer; sin nada que cambiar, sin B.
             var ctx = new SheetContext { MainRight = true };
             ControlHintMath.BuildRows(true, ctx, Learned, rows);
-            CollectionAssert.AreEqual(new[] { PlayerAction.Grab }, Actions(rows));
+            CollectionAssert.AreEqual(new[] { PlayerAction.Grab, PlayerAction.Jump }, Actions(rows));
             ControlHintMath.BuildRows(false, ctx, Learned, rows);
             CollectionAssert.AreEqual(new[] { PlayerAction.Grimoire }, Actions(rows));
-            // Pluma sin tinta: mojarla va primero, en la mano principal (zurda).
+            // Pluma sin tinta: recargar (A) va primero, en la mano derecha aunque la principal sea la zurda.
             ctx = new SheetContext { MainRight = false, HasTool = true, InkEmpty = true };
-            ControlHintMath.BuildRows(false, ctx, Learned, rows);
+            ControlHintMath.BuildRows(true, ctx, Learned, rows);
             Assert.AreEqual(PlayerAction.Reload, rows[0].Action);
+            ControlHintMath.BuildRows(false, ctx, Learned, rows);
+            Assert.AreEqual(PlayerAction.Draw, rows[0].Action);
         }
 
         [Test]
@@ -71,6 +73,7 @@ namespace SpellSimulator.Tests
             var rows = new List<SheetRow>();
             learnedSet.Add(PlayerAction.Grab);
             learnedSet.Add(PlayerAction.Grimoire);
+            learnedSet.Add(PlayerAction.Jump);
             var ctx = new SheetContext { MainRight = true };
             ControlHintMath.BuildRows(true, ctx, Learned, rows);
             Assert.AreEqual(0, rows.Count);

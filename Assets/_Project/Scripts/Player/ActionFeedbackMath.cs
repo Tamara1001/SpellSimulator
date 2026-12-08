@@ -70,7 +70,7 @@ namespace SpellSimulator.Player
                 case PlayerAction.ResetWorld: return "vr_y";
                 case PlayerAction.Recalibrate:
                 case PlayerAction.Controls: return "vr_stick_click";
-                case PlayerAction.Reload: return "hand_dip";
+                case PlayerAction.Reload: return "vr_a"; // A toque (manos3); con las manos rastreadas no hay ícono
                 case PlayerAction.Draw: return "vr_trigger";
                 case PlayerAction.Grab: return "vr_grip";
                 case PlayerAction.InkCycle: return "vr_a";
@@ -95,7 +95,8 @@ namespace SpellSimulator.Player
                 case PlayerAction.Crouch:
                 case PlayerAction.Stand:
                 case PlayerAction.InkCycle:
-                case PlayerAction.Jump: return HandType.Right;
+                case PlayerAction.Jump:
+                case PlayerAction.Reload: return HandType.Right;
                 default: return mainHand == HandType.Left ? HandType.Left : HandType.Right;
             }
         }

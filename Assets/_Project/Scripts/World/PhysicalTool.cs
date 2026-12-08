@@ -108,11 +108,16 @@ namespace SpellSimulator.World
         public string HudName => toolName;
         public Color HudColor => kind == ToolKind.Pen ? fullInkColor : kind == ToolKind.Eraser ? new Color(0.93f, 0.62f, 0.66f) : new Color(0.92f, 0.87f, 0.74f);
         private const string PenHints = "Clic: dibujar | Clic der.: deshacer | R: tinta | Q: arrojar";
+        // VR (controles del 2026-12-07, manos3): la A ya no salta y la goma no cambia de tamaño.
+        private const string VrPenHints = "Gatillo o apoyar la punta: dibujar | X: deshacer | A: recargar · mantener: cambiar tinta"
+            + " | B: otro objeto · mantener: arrojar | Stick der. clic: vista de frente";
+        private const string VrEraserHints = "Apoyá la goma o gatillo: borrar | X: deshacer el último trazo | B: otro objeto · mantener: arrojar"
+            + " | Stick der. clic: vista de frente";
+        private const string VrCleanerHints = "Gatillo: limpiar el lienzo | B: otro objeto · mantener: arrojar";
         private const string PenHintsCycle = "Clic: dibujar | Clic der.: deshacer | R: tinta | V: cambiar tinta | Q: arrojar";
         /// <summary>True si V puede cambiar la tinta (cinturon y cartuchos de 2+ clases). Lo mantiene PlayerInteractor al cambiar el stock.</summary>
         public static bool InkCycleAvailable { get; set; }
-        public string HudHints => PlatformDetector.IsVR ? (kind == ToolKind.Pen ? "Gatillo o apoyar la punta: dibujar | A/X: deshacer | B: otro objeto | Y: tinta"
-                : kind == ToolKind.Eraser ? "Apoyá la goma o gatillo: borrar | A/X: deshacer el último trazo | B: otro objeto" : "Gatillo: limpiar el lienzo | B: otro objeto")
+        public string HudHints => PlatformDetector.IsVR ? (kind == ToolKind.Pen ? VrPenHints : kind == ToolKind.Eraser ? VrEraserHints : VrCleanerHints)
             : kind == ToolKind.Pen ? (InkCycleAvailable ? PenHintsCycle : PenHints)
             : kind == ToolKind.Eraser ? "Clic: borrar | Clic der.: deshacer | Rueda: tamaño | Q: arrojar" : "Clic: limpiar el lienzo | Q: arrojar";
         public float HudGauge => kind == ToolKind.Pen ? ink.Fraction : -1f;

@@ -48,6 +48,9 @@ namespace SpellSimulator.Player
                 case "X": return "vr_x";
                 case "Y": return "vr_y";
                 case "B mantenido": held = true; return "vr_b";
+                case "A mantenida": held = true; return "vr_a";
+                case "Stick der. arriba": return "vr_stick_updown";
+                case "Stick der. clic": return "vr_stick_click";
                 case "Stick arriba/abajo": return "vr_stick_updown";
                 case "Stick a los lados": return "vr_stick_turn";
                 case "Tintero": return "hand_dip";

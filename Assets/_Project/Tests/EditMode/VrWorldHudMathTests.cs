@@ -17,7 +17,18 @@ namespace SpellSimulator.Tests
         public void VariasPistasUnaPorLineaYSinLoQueNoExisteEnVr()
         {
             string s = VrWorldHudMath.ToGlyphs("E: Agarrar | Tab: Vista completa | Q: arrojar", true);
-            Assert.AreEqual("<sprite name=\"vr_grip\"> Agarrar\n<sprite name=\"vr_b\"> Arrojar (mantener)", s);
+            Assert.AreEqual("<sprite name=\"vr_grip\"> Agarrar\n<sprite name=\"vr_stick_click\"> Vista de frente\n<sprite name=\"vr_b\"> Arrojar (mantener)", s);
+        }
+
+        [Test]
+        public void RecargarConLaAYCambiarTintaMantenida()
+        {
+            Assert.AreEqual("<sprite name=\"vr_a\"> Tinta\n<sprite name=\"vr_a\"> Cambiar tinta (mantener)",
+                VrWorldHudMath.ToGlyphs("R: tinta | V: cambiar tinta", true));
+            Assert.AreEqual("", VrWorldHudMath.ToGlyphs("Rueda: tamaño", true));
+            // Opción 1 (manos3): clic del stick derecho = vista de frente; Menú = pausa.
+            Assert.AreEqual("<sprite name=\"vr_stick_click\"> Vista de frente", VrWorldHudMath.ToGlyphs("Tab: Vista completa", true));
+            Assert.AreEqual("<sprite name=\"vr_menu\"> Pausa", VrWorldHudMath.ToGlyphs("Esc: pausa", true));
         }
 
         [Test]
@@ -32,7 +43,7 @@ namespace SpellSimulator.Tests
         public void VacioSiNoHayPistas()
         {
             Assert.AreEqual("", VrWorldHudMath.ToGlyphs("", true));
-            Assert.AreEqual("", VrWorldHudMath.ToGlyphs("Tab: Vista completa", true));
+            Assert.AreEqual("", VrWorldHudMath.ToGlyphs("F: algo de PC", true));
         }
 
         [Test]

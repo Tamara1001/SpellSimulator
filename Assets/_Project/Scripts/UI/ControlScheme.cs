@@ -28,18 +28,20 @@ namespace SpellSimulator.UI
         {
             { "E", new Map("Agarre") },
             { "Q", new Map("B mantenido") },
-            { "R", new Map("Tintero", "Mojar la pluma en un tintero o en un frasco del cinturón") },
-            { "V", new Map("Muñeca") },
+            { "R", new Map("A") },
+            { "V", new Map("A mantenida") },
+            { "Espacio", new Map("Stick der. arriba") },
             { "T", new Map("Y") },
-            { "Tab", new Map(null) },
+            { "Tab", new Map("Stick der. clic", "Vista de frente") },
+            { "Esc", new Map("Menú") },
             { "F", new Map(null) },
             { "Clic", new Map("Gatillo") },
             { "Clic der.", new Map("X") },
             { "A/X", new Map("X") },
             { "Clic der.+mouse", new Map("Girar la mano") },
-            { "Rueda", new Map("Stick arriba/abajo") },
-            { "5-0", new Map("Stick arriba/abajo") },
-            { "1-0", new Map("Stick arriba/abajo") },
+            { "Rueda", new Map(null) },
+            { "5-0", new Map(null) },
+            { "1-0", new Map(null) },
             { "Z/X", new Map("Stick a los lados") },
         };
 
@@ -107,7 +109,7 @@ namespace SpellSimulator.UI
         {
             if (string.IsNullOrEmpty(key)) return KeyShape.Key;
             if (key.Length == 1 && (key == "A" || key == "B" || key == "X" || key == "Y")) return KeyShape.Round;
-            if (key == "B mantenido") return KeyShape.Pill;
+            if (key == "B mantenido" || key == "A mantenida") return KeyShape.Pill;
             if (key == "Gatillo" || key == "Agarre" || key == "RT" || key == "LT" || key == "RB" || key == "LB" ||
                 key.StartsWith("Stick") || key == "Cruceta" || key == "Girar la mano" || key == "Tintero" || key == "Menú" ||
                 key == "Muñeca" || key == "Tocar" || key == "Tinta") return KeyShape.Pill;

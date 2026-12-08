@@ -202,7 +202,7 @@ namespace SpellSimulator.Player
                 ink = Mathf.Clamp(Mathf.RoundToInt(inkUser.Ink.Fraction * 100f), 0, 100);
                 kind = inkUser.LoadedInk;
             }
-            if (item != null && item.TryGetComponent(out widths) && widths.WidthCount > 1) width = widths.WidthIndex;
+            // La goma ya no cambia de tamaño en VR (manos3): el cartel no lo muestra (width queda en -1).
 
             if (!ReferenceEquals(item, h.Item) || ink != h.Ink || kind != h.Kind || width != h.Width || mask != h.RowMask || handsMode != h.Hands)
             {
