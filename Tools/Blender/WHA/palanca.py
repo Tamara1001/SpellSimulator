@@ -161,6 +161,10 @@ class Piece:
             bmesh.ops.bevel(tmp, geom=list(tmp.edges), offset=min(bevel, min(size) * 0.3), segments=1, affect='EDGES',
                             profile=0.5, clamp_overlap=True)
         bmesh.ops.recalc_face_normals(tmp, faces=tmp.faces)
+        # modelos5b (como muebles.py): si recalc_face_normals deja la caja del revés (volumen con signo negativo), se da vuelta.
+        vol = sum(f.verts[0].co.dot(f.verts[i].co.cross(f.verts[i + 1].co)) for f in tmp.faces for i in range(1, len(f.verts) - 1))
+        if vol < 0:
+            bmesh.ops.reverse_faces(tmp, faces=tmp.faces[:])
         self._merge(tmp, key)
 
     # viga entre dos puntos (Unity), sección cuadrada orientada para que una cara mire a «face»
@@ -677,7 +681,8 @@ def lever_model():
     # esquineros de latón en el zócalo
     for sx in (-1, 1):
         for sz in (-1, 1):
-            base.box(UV3(sx * 0.17, 0.045, sz * 0.17), (0.04, 0.09, 0.04), "brass", bevel=0.004)
+            # modelos5b: 1,5 mm por fuera de los lados del zócalo y 1,5 mm sobre el piso (antes al ras: z-fighting)
+            base.box(UV3(sx * 0.1715, 0.04575, sz * 0.1715), (0.043, 0.0885, 0.043), "brass", bevel=0.004)
     # guía de la palanca: ranura en arco sobre el capitel (dos mejillas de latón y la tapa con la ranura)
     for sx in (-1, 1):
         base.box(UV3(sx * 0.045, 0.975, 0.0), (0.02, 0.075, 0.13), "brass", bevel=0.003)

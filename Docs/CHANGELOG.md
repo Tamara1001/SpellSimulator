@@ -5,6 +5,12 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-08 — MODELOS (PC2): atriles, caballetes, mesa de dibujo, taburete y palanca sin piezas del revés ni caras encimadas
+
+- Sigue a modelos5 (la misma falla de `box()` que la riostra de las cajas): las patas y un arriostre de los 6 atriles y caballetes, dos patas del taburete y dos bloques del pie de la palanca salían del revés (se sombreaban al revés y el contorno salía raro). Con `muebles.py` y `palanca.py` corregidos, 0 en todos.
+- Caras al ras que quedaban (z-fighting): el regatón de latón y la base de cada pata de los atriles (ahora 1,5 mm más abajo), los listones de las puntas y el tablero de `SM_MesaDibujo` y las patas con su pie de latón (1,5 mm afuera y arriba) y los esquineros de latón del pie de la palanca con los lados del zócalo (1,5 mm afuera). Las familias de atriles y mesas quedan con 0 pares encimados.
+- Mismos triángulos; las medidas cambian a lo sumo 3 mm (los listones y los esquineros). Lienzos, slots y colisiones iguales. Necesita Build.
+
 ## 2026-12-08 — MODELOS (PC2): cajas y baúles sin caras encimadas ni riostras del revés
 
 - Aviso de ambiente 7: el z-fighting de las cajas estaba dentro del FBX. Medido con el mismo criterio que `PieceOverlap` (da los mismos 16 pares en `SM_Caja_40`): `SM_Caja_Unidad` (las 7 cajas de la torre) tenía 32 pares y `SM_Baul_Chico` 2 (el fondo del cuerpo al ras del zócalo).
