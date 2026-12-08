@@ -95,6 +95,9 @@ namespace SpellSimulator.EditorTools.Map
 
             bool flat = c0.Canvas == ChallengeCanvas.PaperFlat;
             Vector3 center = At(site, c0.CanvasAt);
+            // Los blancos que arma este Build van ANTES de la mira (tanda 11: earth.pulverize apuntaba derecho porque AimOf no encontraba la
+            // roca, que recien se creaba al final, y la emision quedaba a 37° del blanco).
+            foreach (var p in pages) EnsureTargets(site, material, p);
             Vector3 aim = AimOf(c0, center);
             Vector3 groundAt = At(site, new Vector3(c0.CanvasAt.x, 0f, c0.CanvasAt.z));
             Vector3 viewerSide = Flat(At(site, c0.StandAt) - center);
@@ -221,9 +224,6 @@ namespace SpellSimulator.EditorTools.Map
                 if (p.Toy) continue;
                 for (int i = 0; i < p.Targets.Length; i++)
                 {
-                    if (p.Targets[i] == TutorialChallenges.ArchiveCrushBlock) EnsureCrushBlock(site, material);
-                    if (p.Targets[i] == TutorialChallenges.EarthCrushRock) EnsureEarthCrushRock(site, material);
-                    if (p.Targets[i] == TutorialChallenges.EarthCrushWall) EnsureEarthCrushWall(site, material);
                     var target = GameObject.Find(p.Targets[i]);
                     if (target == null) { Debug.LogWarning($"[Tutoriales] {p.Id}: falta el blanco {p.Targets[i]}."); continue; }
                     var rb = target.GetComponent<Rigidbody>();
@@ -496,6 +496,17 @@ namespace SpellSimulator.EditorTools.Map
                 Undo.RegisterCreatedObjectUndo(go, go.name);
             }
             return go;
+        }
+
+        /// <summary>Blancos que arma el Build de los atriles (bloque del Archivo, roca y murito del Taller); los demas ya estan en el mapa.</summary>
+        private static void EnsureTargets(Transform site, Material material, TutorialChallenge p)
+        {
+            foreach (string name in p.Targets)
+            {
+                if (name == TutorialChallenges.ArchiveCrushBlock) EnsureCrushBlock(site, material);
+                else if (name == TutorialChallenges.EarthCrushRock) EnsureEarthCrushRock(site, material);
+                else if (name == TutorialChallenges.EarthCrushWall) EnsureEarthCrushWall(site, material);
+            }
         }
 
         /// <summary>
