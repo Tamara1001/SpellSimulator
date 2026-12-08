@@ -163,6 +163,11 @@ namespace SpellSimulator.Learning
                 "\n" + Heading("Con las manos") + "\n" +
                 Intro("Tocá con el índice de la otra mano: la muñeca es A/X; el dorso de la mano, B.") +
                 Row("Cerrar la mano", "agarra; abrirla suelta", 44) +
+                // manos6/manos7 de vr-manos: las herramientas de dibujo tambien con pellizco; lo que flota se empuja o se trae.
+                Row("Pellizco", "lápiz, pluma o pincel (también del cinturón)", 44) +
+                Row("Lo que flota", "empujalo con la palma: lo lanza; tirá: lo trae", 44) +
+                // manos8 (G9): sacudir la mano abierta. Deshacer sigue en la muñeca izquierda.
+                Row("Sacudir la mano", "abierta sobre la hoja: borra el trazo más cercano; lejos: limpia la tinta del dedo", 44) +
                 Row("Muñeca izq.", "deshace", 44) +
                 Row("Muñeca der.", "recarga; mantener: cambia la tinta", 44) +
                 Row("Dorso mano der.", "herramienta siguiente; mantener: arroja", 44) +
