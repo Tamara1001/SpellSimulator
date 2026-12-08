@@ -5,6 +5,10 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-08 — HUD (PC2): las pistas de lo apuntado dependen de la mano y de la acción probable
+
+- Con la pluma (o goma, trapo, sello) apuntando a un lienzo ya no sale «E: Agarrar» (queda la vista completa); con algo en la mano secundaria (PC) no salen pistas de E, porque esa E suelta; «R: Recargar tinta» en un tintero fijo solo sale con la pluma. En VR el lienzo se sigue agarrando con la otra mano. `HoverHintMath` (6 tests) (tooltips14).
+
 ## 2026-12-08 — Multijugador 5 (PC2): morir en red, lista de jugadores y trazos separados por jugador
 
 - `PlayerVitality`: conectado ya se puede desmayar (antes `NetDuel`, que existe en toda partida en red, contaba como duelo y el jugador quedaba en 0 de vida para siempre). Solo es duelo con una pelea en curso y si el jugador la pelea; el dueño decide el desmayo y `NetPlayer` manda vida, VR y desmayos, con aviso a los demás.
