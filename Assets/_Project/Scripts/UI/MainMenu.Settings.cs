@@ -232,6 +232,8 @@ namespace SpellSimulator.UI
             ValueRow(left, "Lo roto se rehace solo", () => World.Regrowth.On ? "Sí (2 min)" : "No", _ => World.Regrowth.Toggle(), false);
             ValueRow(left, "Mano principal", () => PlayerSettings.MainHandRight ? "Derecha" : "Izquierda",
                 _ => PlayerSettings.MainHandRight = !PlayerSettings.MainHandRight, false);
+            ValueRow(left, "Ayudas de controles", () => ControlHintProgress.AnyLearned ? "Volver a mostrar" : "Se muestran",
+                _ => ControlHintProgress.ResetAll(), false);
 
             // Control y video.
             Heading(right, "Control");

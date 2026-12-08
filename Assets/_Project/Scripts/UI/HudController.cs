@@ -137,6 +137,7 @@ namespace SpellSimulator.UI
         {
             Hud.Changed += MarkNotices;
             PlayerSettings.Changed += MarkInventory;
+            ControlHintProgress.Changed += MarkInventory;
             DiagnosticBus.OnDiagnosticsUpdated += HandleDiagnostics;
             Discovery.Discovered += OnDiscovered;
             if (interactor != null) interactor.InventoryChanged += MarkInventory;
@@ -148,6 +149,7 @@ namespace SpellSimulator.UI
         {
             Hud.Changed -= MarkNotices;
             PlayerSettings.Changed -= MarkInventory;
+            ControlHintProgress.Changed -= MarkInventory;
             DiagnosticBus.OnDiagnosticsUpdated -= HandleDiagnostics;
             Discovery.Discovered -= OnDiscovered;
             if (interactor != null) interactor.InventoryChanged -= MarkInventory;
@@ -155,6 +157,11 @@ namespace SpellSimulator.UI
         }
 
         private void MarkInventory() => inventoryDirty = true;
+
+        private static readonly System.Func<PlayerAction, bool> PcLearned = a => ControlHintProgress.IsLearned(a, HintDevice.Pc);
+
+        /// <summary>PC: saca las pistas obvias ya aprendidas (Clic, Clic der., Rueda: Docs/CONTROLES_ARRANQUE_PLAN.md). Solo al refrescar.</summary>
+        private static string PcHints(string hints) => PlatformDetector.IsVR ? hints : ControlHintMath.FilterPcHints(hints, PcLearned);
 
         /// <summary>El stock cambia por eventos (R, guardar un tintero): se refresca en el acto, nunca por frame.</summary>
         private void OnCartridgesChanged()
@@ -282,6 +289,9 @@ namespace SpellSimulator.UI
             {
                 VisualElement bar = root.Q("bar");
                 if (bar != null) bar.style.display = DisplayStyle.None;
+                // La pista de lo apuntado y el panel de la herramienta van pegados al objeto y a la mano (VrWorldHud).
+                if (hoverKey != null) hoverKey.style.display = DisplayStyle.None;
+                if (context != null) context.style.display = DisplayStyle.None;
             }
 
             BindHealth(hud);
@@ -633,7 +643,7 @@ namespace SpellSimulator.UI
             if (main != null)
             {
                 mainName.text = mainInfo != null ? mainInfo.HudName : HudText.PrettyName(main.name);
-                SetHints(mainHints, mainInfo != null ? (secondary != null ? HudText.DropHeldConflicts(mainInfo.HudHints) : mainInfo.HudHints) : null, ref mainHintsSource);
+                SetHints(mainHints, mainInfo != null ? PcHints(secondary != null ? HudText.DropHeldConflicts(mainInfo.HudHints) : mainInfo.HudHints) : null, ref mainHintsSource);
             }
 
             ctxSec.style.display = secondary != null ? DisplayStyle.Flex : DisplayStyle.None;
@@ -662,7 +672,7 @@ namespace SpellSimulator.UI
                 return;
             }
             slot.Item = item;
-            slot.Info = item != null ? item.GetComponentInParent<IHudInfo>() : null;
+            slot.Info = item != null ? item.GetComponentInParent<IHudInfo>(true) : null;
             slot.LastInk = int.MinValue;
             slot.Icon.RemoveFromClassList("slot-icon--color");
             slot.Icon.RemoveFromClassList("slot-icon--empty");
@@ -685,14 +695,15 @@ namespace SpellSimulator.UI
             }
             // Sin malla: gema del color del objeto.
             slot.Icon.AddToClassList("slot-icon--color");
-            IHudInfo info = item.GetComponentInParent<IHudInfo>();
+            IHudInfo info = item.GetComponentInParent<IHudInfo>(true);
             slot.Icon.style.unityBackgroundImageTintColor = info != null ? info.HudColor : new Color(0.85f, 0.75f, 0.55f);
         }
 
         /// <summary>Nombre corto del slot: el del objeto sin el detalle tras ":" (sello "Sello grande: Fuego (3)").</summary>
         private static string NameOf(GameObject item)
         {
-            IHudInfo info = item.GetComponentInParent<IHudInfo>();
+            // true: los objetos guardados en la barra están desactivados y sin esto caía al nombre de Unity en inglés.
+            IHudInfo info = item.GetComponentInParent<IHudInfo>(true);
             string name = info != null ? info.HudName : HudText.PrettyName(item.name);
             int colon = name.IndexOf(':');
             return colon > 0 ? name.Substring(colon + 1).Trim() : name;

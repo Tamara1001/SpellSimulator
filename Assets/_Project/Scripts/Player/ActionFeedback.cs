@@ -28,6 +28,8 @@ namespace SpellSimulator.Player
 
         private static void Raise(PlayerAction action, bool done, string text)
         {
+            // Lo que se hizo cuenta para apagar su renglón de la chuleta (también en PC: deshacer con clic derecho).
+            if (done) ControlHintProgress.Record(action);
             if (!PlatformDetector.IsVR) return;
             float now = Time.unscaledTime;
             if (!ActionFeedbackMath.ShouldShow(action, done, now, lastAction, lastDone, lastAt)) return;

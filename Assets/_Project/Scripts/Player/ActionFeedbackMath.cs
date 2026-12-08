@@ -2,8 +2,11 @@ using SpellSimulator.Interfaces;
 
 namespace SpellSimulator.Player
 {
-    /// <summary>Acciones de botón que avisan con vibración y un cartelito junto a la mano (VR). Ver <see cref="ActionFeedback"/>.</summary>
-    public enum PlayerAction { Undo, NextSlot, Width, Throw, Reload, Grimoire, ResetWorld, Recalibrate, Crouch, Stand, Controls }
+    /// <summary>
+    /// Acciones de botón que avisan con vibración y un cartelito junto a la mano (VR). Ver <see cref="ActionFeedback"/>. Draw y Grab no
+    /// avisan (pasan todo el tiempo): solo se cuentan para la chuleta de controles (<see cref="ControlHintProgress"/>).
+    /// </summary>
+    public enum PlayerAction { Undo, NextSlot, Width, Throw, Reload, Grimoire, ResetWorld, Recalibrate, Crouch, Stand, Controls, Draw, Grab, InkCycle, Jump }
 
     /// <summary>
     /// Reglas puras del aviso de acción (sin MonoBehaviour; test en Tests/EditMode/ActionFeedbackMathTests): qué botón la dispara
@@ -39,6 +42,10 @@ namespace SpellSimulator.Player
                 case PlayerAction.Crouch: return "Agachado";
                 case PlayerAction.Stand: return "De pie";
                 case PlayerAction.Controls: return "Controles";
+                case PlayerAction.Draw: return "Dibujar";
+                case PlayerAction.Grab: return "Agarrar";
+                case PlayerAction.InkCycle: return "Tinta cambiada";
+                case PlayerAction.Jump: return "Salto";
                 default: return "";
             }
         }
@@ -64,6 +71,10 @@ namespace SpellSimulator.Player
                 case PlayerAction.Recalibrate:
                 case PlayerAction.Controls: return "vr_stick_click";
                 case PlayerAction.Reload: return "hand_dip";
+                case PlayerAction.Draw: return "vr_trigger";
+                case PlayerAction.Grab: return "vr_grip";
+                case PlayerAction.InkCycle: return "vr_a";
+                case PlayerAction.Jump: return "vr_stick_updown";
                 default: return null;
             }
         }
@@ -82,7 +93,9 @@ namespace SpellSimulator.Player
                 case PlayerAction.Throw:
                 case PlayerAction.Width:
                 case PlayerAction.Crouch:
-                case PlayerAction.Stand: return HandType.Right;
+                case PlayerAction.Stand:
+                case PlayerAction.InkCycle:
+                case PlayerAction.Jump: return HandType.Right;
                 default: return mainHand == HandType.Left ? HandType.Left : HandType.Right;
             }
         }
