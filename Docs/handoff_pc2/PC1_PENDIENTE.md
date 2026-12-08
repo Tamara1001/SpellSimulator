@@ -172,6 +172,31 @@ En la PC2: export limpio de HEAD compilado fuera de Unity (Runtime, Editor y Tes
     frenar; por un portal no da un paso gigante. Brazos: en VR siguen las manitos (codos fuera del torso, sin mano doble); en PC van a las
     esferas. Capturas: el remoto caminando de perfil y el remoto en VR con un brazo arriba. Checklist en `PRUEBA_QUEST_SIGUIENTE.md`.
 
+### Tanda 8b (destrucción de estructuras y torre; commits `bc26fd12..84d7586b`; .md en `pc1/tandas/`)
+
+50. **Regenerar el mapa:** la torre cambia (`TowerBuilder`: `TowerWall` + `TowerShell`, batching estático en pisos, rampas, muro y terraza).
+    Antes de regenerar, anotar los draw calls / batches de la torre (Stats o Frame Debugger, vista fija desde afuera, en PC y en Quest);
+    después, `MapBuilder.Build()`, guardar la escena y repetir la medición. Esperado: igual o menos (+1 por la cáscara).
+    Sin regenerar, fallan los chequeos de corte de la torre en el smoke (lo avisan).
+51. **fisica-romper1, chequeos:** EditMode `StructureBreakMathTests` (7 tras romper2). En `HarnessPlaySmoke`, «estructuras» en verde: hueco en
+    `Struct_Cabin_1`, por el piso no, otra rompible no, exhibidor entero, reinicio rearma. Si dice «puesto sin Breakable», la malla del puesto no
+    es legible o tiene batching estático: anotarlo (la tienda igual anda). A mano (PC): roca de tierra contra una cabaña y contra un puesto del
+    bazar → hueco y tablas; contra la torre por dentro → nada. Agarrar algo de un exhibidor después del golpe: repone igual.
+52. **Puestos del bazar (limitación conocida):** el hueco se ve, pero los colliders primitivos hermanos de `Frame` siguen (se puede seguir
+    chocando con el mostrador). No es un fallo; no se toca la tienda.
+53. **fisica-romper2, chequeos:** EditMode `TowerShellTests` (4), `StructureBreakMathTests` (7) y `TowerWallSolidTests` (sin cambios).
+    Después de regenerar, en el smoke: «torre nivel 1» (0 piezas protegidas rompibles, cajas del muro enteras, rampas con collider, piedrazo desde
+    adentro no y desde afuera sí, reinicio), «Wall Breaker abre un hueco en la pared de la torre», «corte repartido en frames» (ahora con la cabaña)
+    y «estructuras». `HarnessVrTower`: muro macizo y techo con colisión. A mano: roca contra la torre desde afuera → hueco con fondo oscuro y
+    sillares; contra el techo → faltan tejas; crush en piso o rampa → nada; el hueco no deja ver el interior; a los 2 minutos se cierra.
+    Si en Quest aparecen caras negras o parpadeo en pisos y rampas, anotarlo (se vuelve atrás solo el flag static de `PlaceSolid`).
+54. **Mediciones en el Quest (y PC):** `PhysicsProbe` `[Fisica] BreakableCut` por golpe en una cabaña y en un puesto (objetivo Quest < 8 ms; si
+    pasa de 10 ms, activar `DeferColliderBake` en `Breakable` y volver a medir) y contra la cáscara y el techo de la torre (objetivo < 3 ms,
+    sin `ColliderAssign`). `DebrisPool.ActiveCount` máximo tras 5 golpes seguidos: en el tope (32 Quest / 64 PC). Draw calls de la torre antes
+    y después: ver el punto 50.
+55. **Capturas:** `Docs/Capturas/fisica/romper_cabana.png` (una cabaña rota), `romper_puesto.png` (un puesto del bazar roto) y
+    `romper_torre.png` (la torre rota desde afuera, con el fondo oscuro).
+
 ## 4. HarnessTutorials, solo los ejercicios nuevos
 
 - `HarnessTutorials.Run("earth.pulverize", true)` y `HarnessTutorials.Run("earth.crush", true)` (info8). Se espera «N blanco(s) roto(s)» y
