@@ -15,7 +15,7 @@ namespace SpellSimulator.Learning
     /// <summary>
     /// Pantallas del grimorio. La portada (Menu) es un indice: desde ahi se llega a cada seccion en cualquier orden.
     /// </summary>
-    public enum GrimoireScreen { Menu, Magic, GlyphIndex, GlyphDetail, Seals, Controls, Options, Spells, SpellDetail, Pause, Portals, Character }
+    public enum GrimoireScreen { Menu, Magic, GlyphIndex, GlyphDetail, Seals, Spells, SpellDetail, Portals, Character, Pause = Menu /* compat: «Volver» de Grimoire.Avatar */ }
 
     /// <summary>
     /// Libro-menu diegetico (SYSTEMS_DESIGN 9). Tab / Y / menu izquierdo lo abre flotando frente al jugador, un poco
@@ -32,6 +32,10 @@ namespace SpellSimulator.Learning
         public static event Action PageTurned;
         /// <summary>El jugador pidio reiniciar el mundo desde el libro.</summary>
         public static event Action ResetWorldRequested;
+        /// <summary>Pide reiniciar el mundo (Ajustes del menu principal; lo escucha WorldResetter).</summary>
+        public static void RequestWorldReset() => ResetWorldRequested?.Invoke();
+        /// <summary>Cuadro en que Esc cerro el libro: ese mismo Esc no abre la pausa del menu principal.</summary>
+        public static int EscapeConsumedFrame { get; private set; } = -1;
         /// <summary>"Menú principal" en Opciones (lo escucha UI.MainMenu; sin oyente el boton no aparece).</summary>
         public static event Action MainMenuRequested;
 
@@ -133,9 +137,6 @@ namespace SpellSimulator.Learning
         private Transform[] ornaments;
         private int buttonsUsed, labelsUsed, ornamentsUsed;
         private GrimoireButton hoveredButton;
-        // Confirmacion del reinicio del mundo (PauseMenuMath): segundo clic dentro de ConfirmSeconds.
-        private float resetArmedAt = PauseMenuMath.Disarmed;
-        private bool resetArmed;
 
         // Modo fijo (B): el libro se parenta a la camara y se guarda la pose para volver.
         private bool focused;
@@ -223,12 +224,11 @@ namespace SpellSimulator.Learning
                 else if (!focused) EnterFocus();
                 else ExitFocus();
             }
-            else if (escape)
+            else if (escape && IsOpen)
             {
-                // Esc: cerrado -> se abre a pantalla completa; en la mano -> pasa a pantalla completa; a pantalla -> se cierra.
-                if (!IsOpen) { Open(); Show(GrimoireScreen.Pause); EnterFocus(); }
-                else if (!focused) EnterFocus();
-                else Close();
+                // Esc (rework E2): con el libro abierto, lo cierra. Cerrado, Esc es la pausa del menu principal (MainMenu).
+                Close();
+                EscapeConsumedFrame = Time.frameCount;
             }
             if (!IsOpen) { awaySeconds = 0f; return; }
             CheckReturnToInventory();
@@ -244,14 +244,6 @@ namespace SpellSimulator.Learning
             int delta = input.PageDelta;
             if (PlatformDetector.IsVR && delta == 0) delta = input.VrFlickX;
             if (delta != 0) Step(delta);
-
-            // La confirmacion del reinicio vence sola: el boton vuelve a su rotulo normal.
-            if (resetArmed && !PauseMenuMath.IsArmed(resetArmedAt, Time.unscaledTime))
-            {
-                resetArmed = false;
-                resetArmedAt = PauseMenuMath.Disarmed;
-                if (screen == GrimoireScreen.Pause || screen == GrimoireScreen.Options) Refresh();
-            }
 
             if (renaming) UpdateRename();
             if (deleteArmed && Time.unscaledTime - deleteArmedAt > DeleteConfirmSeconds)

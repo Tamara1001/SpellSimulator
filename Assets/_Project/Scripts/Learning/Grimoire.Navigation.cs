@@ -50,7 +50,6 @@ namespace SpellSimulator.Learning
                 }
                 case GrimoireScreen.Magic:
                 case GrimoireScreen.Seals:
-                case GrimoireScreen.Controls:
                 {
                     int next = spread + delta;
                     if (next >= 0 && next < Spreads(screen).Length) { spread = next; Go(screen); }
@@ -62,7 +61,7 @@ namespace SpellSimulator.Learning
         /// <summary>Cambia de pantalla y avisa (sonido de pasar pagina).</summary>
         private void Go(GrimoireScreen next, string id = null)
         {
-            if (next != screen && (next == GrimoireScreen.Magic || next == GrimoireScreen.Seals || next == GrimoireScreen.Controls)) spread = 0;
+            if (next != screen && (next == GrimoireScreen.Magic || next == GrimoireScreen.Seals)) spread = 0;
             Show(next, id);
             PageTurned?.Invoke();
         }
@@ -78,7 +77,7 @@ namespace SpellSimulator.Learning
         }
 
         private static GrimoireSpread[] Spreads(GrimoireScreen s) =>
-            s == GrimoireScreen.Magic ? GrimoireTexts.Magic : s == GrimoireScreen.Seals ? GrimoireTexts.Seals : GrimoireTexts.Controls;
+            s == GrimoireScreen.Magic ? GrimoireTexts.Magic : GrimoireTexts.Seals;
 
         private int IndexPageCount() => Mathf.Max(1, Mathf.CeilToInt((glyphs.Count + CircleExtraSlots()) / (float)IndexPageSize));
 

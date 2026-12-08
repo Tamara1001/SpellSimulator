@@ -5,6 +5,18 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-07 — GRIMORIO (PC2): rework E2, Ajustes, pausa y controles pasan al menú principal
+
+- Plan v2 (Tamara): el grimorio queda solo con el conocimiento. Menú principal: botón «Ajustes» (Juego, Control, Video, VR y Sonido;
+  reiniciar el mundo y olvidar lo aprendido con doble toque) y «Controles y ayuda» en lugar de «Información» (pestañas PC / VR con los
+  textos de GrimoireTexts). Hojas armadas por código (`MainMenu.Settings`, estilo en `Resources/UI/MainMenuSettings.uss`), con los botones
+  registrados para el puntero de VR.
+- Esc en el juego abre el menú como pausa («Volver al juego»; Esc otra vez vuelve); ya no sale de la sala de red. Con el grimorio
+  abierto, Esc lo cierra (`Grimoire.EscapeConsumedFrame`). El grimorio perdió Controles, Opciones y Pausa (`Grimoire.Settings.cs` borrado);
+  el reinicio del mundo se pide con `Grimoire.RequestWorldReset()`.
+- Docs: GAME_DESIGN (controles Esc/T/B y nota en «Grimorio como menú»).
+- Verificado: compila limpio en el Editor (tanda 3 de la PC2), EditMode 1219/1219 y en el smoke los chequeos del grimorio en verde (abrir, botones, editor de personaje, cerrar).
+
 ## 2026-12-07 — GRIMORIO (PC2): rework E1, Grimoire.cs partido en partials + progreso y diagramación puros
 
 - Plan v2 del rework aprobado por Tamara: el grimorio queda solo con lo aprendido y lo que falta aprender; pausa, opciones y controles

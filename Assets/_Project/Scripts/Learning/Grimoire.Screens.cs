@@ -22,7 +22,6 @@ namespace SpellSimulator.Learning
         {
             screen = s;
             glyph = id;
-            if (s != GrimoireScreen.Pause && s != GrimoireScreen.Options) { resetArmed = false; resetArmedAt = PauseMenuMath.Disarmed; }
             if (renaming && s != GrimoireScreen.SpellDetail) EndRename(false);
             if (s != GrimoireScreen.SpellDetail) deleteArmed = false;
             leftCanvas.Clear();
@@ -42,12 +41,9 @@ namespace SpellSimulator.Learning
             {
                 case GrimoireScreen.Menu: ShowMenu(); return;
                 case GrimoireScreen.Magic:
-                case GrimoireScreen.Seals:
-                case GrimoireScreen.Controls: ShowSpread(s); break;
+                case GrimoireScreen.Seals: ShowSpread(s); break;
                 case GrimoireScreen.GlyphIndex: ShowIndex(); break;
                 case GrimoireScreen.GlyphDetail: ShowDetail(id); break;
-                case GrimoireScreen.Options: ShowOptions(); break;
-                case GrimoireScreen.Pause: ShowPause(); break;
                 case GrimoireScreen.Character: ShowCharacter(); return;
                 case GrimoireScreen.Spells: ShowSpells(); break;
                 case GrimoireScreen.Portals: ShowPortals(); break;
@@ -70,7 +66,7 @@ namespace SpellSimulator.Learning
             string emblem = FirstSigil();
             if (emblem != null) QueueTemplate(dictionary.Dictionary.Get(emblem).TemplateStrokes, center, 0.1f);
             PlaceOrnament(Left, 0f, -0.123f, 0.13f);
-            Label(Left, 0f, BarY, ContentWidth, 0.024f, $"<color={GrimoireTexts.Faded}><i>T</i> cierra   ·   <i>Esc</i> lo acerca</color>", SmallSize, TextAlignmentOptions.Center);
+            Label(Left, 0f, BarY, ContentWidth, 0.024f, $"<color={GrimoireTexts.Faded}><i>T</i> cierra   ·   <i>B</i> a pantalla</color>", SmallSize, TextAlignmentOptions.Center);
 
             // Derecha: indice de secciones.
             SetTitle(Right, "Índice");
@@ -84,10 +80,7 @@ namespace SpellSimulator.Learning
             Place(Right, 0f, 0.049f, w, h, $"{n}III</color>   Sellos", ButtonSize, () => Go(GrimoireScreen.Seals));
             Place(Right, 0f, 0.0195f, w, h, $"{n}IV</color>   Hechizos   <size=75%>({spells.Count})</size>", ButtonSize, () => Go(GrimoireScreen.Spells));
             Place(Right, 0f, -0.010f, w, h, $"{n}V</color>   Portales   <size=75%>({portalsKnown})</size>", ButtonSize, () => Go(GrimoireScreen.Portals));
-            Place(Right, 0f, -0.0395f, w, h, $"{n}VI</color>   Controles", ButtonSize, () => Go(GrimoireScreen.Controls));
-            Place(Right, 0f, -0.069f, w, h, $"{n}VII</color>   Opciones", ButtonSize, () => Go(GrimoireScreen.Options));
-            Place(Right, 0f, -0.0985f, w, h, $"{n}VIII</color>   Pausa", ButtonSize, () => Go(GrimoireScreen.Pause));
-            PlaceOrnament(Right, 0f, -0.145f, 0.1f);
+            PlaceAvatarEntry(); // editor de personaje (Damian): queda aca hasta que Tamara decida donde va
         }
 
         private List<Casting.PortalDefinition> KnownPortals() =>
@@ -125,7 +118,7 @@ namespace SpellSimulator.Learning
             GrimoireSpread[] all = Spreads(s);
             spread = Mathf.Clamp(spread, 0, all.Length - 1);
             GrimoireSpread sheet = all[spread];
-            float size = s == GrimoireScreen.Controls ? BodySize * 0.95f : BodySize;
+            float size = BodySize;
             SetTitle(Left, sheet.LeftTitle);
             SetBody(Left, sheet.LeftBody, BodyTop, BodyBottom, size);
             SetTitle(Right, sheet.RightTitle);

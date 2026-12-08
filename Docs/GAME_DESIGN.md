@@ -142,6 +142,10 @@ la rueda los acerca o aleja y Q los arroja. Se levantan hasta 600 kg y los grand
 plumas, pinceles, gomas, trapos y tinteros, cajas y baúles.
 
 ## Grimorio como menú (M6)
+> **Rework del grimorio, E2 (2026-12-07, Tamara):** el grimorio queda solo con lo aprendido y lo que falta aprender. Opciones, Pausa y
+> Controles pasaron al menú principal: botón **Ajustes** (Juego: reiniciar el mundo y olvidar lo aprendido, ambos con doble toque, lo roto
+> se rehace solo y mano principal; Control; Video; VR; Sonido) y **Controles y ayuda** (antes «Información»). En el juego, **Esc** abre ese
+> menú como pausa («Volver al juego», sin salir de la sala de red); con el grimorio abierto, Esc lo cierra. Lo de abajo es histórico.
 Tab lo abre; no se cierra al alejarte. La portada es un menú: **Glifos** (índice de lo descubierto, con detalle de cada uno,
 anterior/siguiente), **Controles**, **Sellos y estampas** y **Opciones**. Se aprieta apuntando + E. **V** lo fija a la cámara a
 pantalla casi completa (clic con el mouse). El borde de abajo se agarra con E para llevarlo. Empezás conociendo los 8
@@ -237,11 +241,11 @@ Esquema (ADR-032/033). Se repasa en el grimorio (Tab → Controles).
 | | Acercar o alejar (cuaderno: pasar de página) | Rueda | — (cuaderno: golpe del stick derecho a los costados) |
 | | Rotar / inclinar (mas sensible) | Clic derecho + mouse / Shift + rueda | Girar la mano |
 | | Dar vuelta la hoja (sale de la vista completa) / dibujar en lo sostenido: delante de la cara mientras se mantiene, al soltar vuelve a la mano | F / mantener Tab | — / — |
-| | Menú principal (interfaz de PC en un panel flotante; rayo + gatillo) | Esc / grimorio | Click del stick derecho |
+| | Menú principal y pausa (Ajustes, Controles y ayuda; en VR, interfaz de PC en un panel flotante, rayo + gatillo) | Esc | Click del stick derecho |
 | | Arrojar | Q | Soltar el grip con la mano en movimiento (≥ 2 m/s) |
 | Moverse (VR) | Girar la vista | Mouse | Stick derecho a los costados: giro a saltos de 45° (por defecto) o suave (grimorio → Opciones → Giro) |
-| Menú | Grimorio en la mano (T: si quedó lejos, vuelve a tu vista) y menú | T / Esc | Y (toque) o botón de menú izquierdo: se abre flotando delante. O Agarre en la cadera izquierda: se abre en la mano; soltado lejos queda flotando, junto a la cintura se cierra |
-| | Fijar el grimorio a la vista (pantalla completa) | B (o Esc) | B (toque, con el grimorio abierto) |
+| Menú | Grimorio en la mano (T: si quedó lejos, vuelve a tu vista; Esc lo cierra) | T | Y (toque) o botón de menú izquierdo: se abre flotando delante. O Agarre en la cadera izquierda: se abre en la mano; soltado lejos queda flotando, junto a la cintura se cierra |
+| | Fijar el grimorio a la vista (pantalla completa) | B | B (toque, con el grimorio abierto) |
 | | Pasar páginas del grimorio y de los libros | Z / X, flechas, cruceta | Stick derecho a los lados |
 | | Leer un libro de la biblioteca | E (lector a pantalla) | Agarre sobre el libro (o cerrar la mano): se abre **en la mano** como libro 3D y vuelve a su lugar al soltar (un toque corto lo deja en la mano hasta el próximo Agarre). Pasar hoja: stick derecho (o el de la mano que lo sostiene) a los lados, tocar con el dedo de la otra mano la esquina de abajo y retirarlo, o pellizcarla (Gatillo / pellizco) y arrastrarla. «Aprender» en la última hoja: tocarlo o apuntar + Gatillo. A / X de esa mano o el botón «Ver en panel»: el lector de siempre en el panel. Grimorio → Opciones → Libros: «En la mano» (por defecto) o «En panel» |
 | | Botones del grimorio | Apuntar + clic izquierdo | Apuntar + gatillo |
