@@ -65,6 +65,8 @@ namespace SpellSimulator.Player
         // Boton de soltar apretado (E en PC; Agarre sobre un agarre pegado en VR): -1 = no. Se decide en HandleReleasePress.
         private float releasePressAt = -1f;
         private bool releasePressVr;
+        // VR: la mano se movio rapido con el boton apretado (envion de un tiro): ya no flota, al soltar se arroja.
+        private bool releasePressMoved;
         private GameObject releaseTarget;
 
         /// <summary>Lo que sostiene la mano secundaria: arrastrado o agarrado en la mano (null si nada).</summary>
@@ -76,6 +78,7 @@ namespace SpellSimulator.Player
             if (releaseTarget == null) return;
             releasePressAt = Time.unscaledTime;
             releasePressVr = vr;
+            releasePressMoved = false;
         }
 
         private void CancelReleasePress()
@@ -96,10 +99,16 @@ namespace SpellSimulator.Player
             if (target == null || target != releaseTarget) { CancelReleasePress(); return; }
             bool held = harnessHeld >= 0 ? harnessHeld == 1 : releasePressVr ? inputReader.VrGripHeld(secondaryRight) : inputReader.IsInteractHeld;
             float seconds = Time.unscaledTime - releasePressAt;
-            switch (Core.ReleaseHoldMath.Evaluate(seconds, held))
+            if (releasePressVr && !releasePressMoved
+                && Core.ReleaseHoldMath.IsThrowMotion(VrHandVelocity(secondaryRight).magnitude, vrThrowMinSpeed))
+            {
+                releasePressMoved = true;
+                FloatVisual.Detach(target); // el anillo de flotar se apaga: esto es un tiro
+            }
+            switch (Core.ReleaseHoldMath.Evaluate(seconds, held, releasePressMoved))
             {
                 case Core.ReleaseHoldMath.Outcome.Pending:
-                    FloatVisual.ShowCharge(target, Core.ReleaseHoldMath.Charge(seconds));
+                    if (!releasePressMoved) FloatVisual.ShowCharge(target, Core.ReleaseHoldMath.Charge(seconds));
                     return;
                 case Core.ReleaseHoldMath.Outcome.Float:
                     ReleaseFloatingHeld();

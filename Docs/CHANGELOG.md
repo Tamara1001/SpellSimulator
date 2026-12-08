@@ -9,6 +9,14 @@ Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qu
 
 - fisica-t3fix: el smoke de física espera en tiempo simulado (×4), el molino recibe el viento por tiempo; el puente se corta por el golpe de algo pesado (≥ 600 kg·m/s) y nunca por el jugador; los barquitos flotan (la flotación tomaba el collider de la vela y se hundían); los faroles colgados se calman en ~5 s. Test `RopeCutTests`. Necesita Build (barquitos y farol). Docs: KNOWN_ISSUES (KI-213).
 
+## 2026-12-07 — Agarre (PC2): tirar cosas en VR acompaña el movimiento de la mano
+
+- **La velocidad de la mano se mide respecto del jugador** (`HandMotion.RecordIn`/`VelocityIn`, en el espacio del padre del mando). Antes se medía en el mundo: caminar se sumaba dos veces al tiro (la mano ya traía la velocidad del cuerpo y después se sumaba `body.linearVelocity`), y el giro por pasos movía la mano unos 40 cm en un cuadro. Ese salto era «el tramo más rápido» y el objeto salía para cualquier lado.
+- **Agarrar y tirar en un solo gesto:** un toque corto de grip con la mano rápida ya no deja el objeto «pegado», lo arroja.
+- **Mantener no se come el tiro:** con el agarre pegado, si la mano se mueve rápido (≥ 1 m/s) mientras se aprieta el grip, ya no queda flotando a los 0,4 s. Al soltar se arroja, y el anillo de flotar se apaga (`ReleaseHoldMath.Evaluate(…, movedFast)`, `IsThrowMotion`). Con la mano quieta sigue flotando como antes.
+- Sin cambios: el multiplicador (1,3), el tope (18 m/s) y la ventana del pico (0,2 s, tramos de 50 ms).
+- Tests: `HandMotionTests` (el giro del jugador no cuenta, ejes del jugador girado) y `ReleaseHoldMathTests` (mano rápida nunca flota). Docs: GAME_DESIGN (tabla de controles).
+
 ## 2026-12-07 — INFORMACIÓN (PC2): cristal en el atril de la luz y tutorial de runas
 
 - Cristal (pedido de Tamara): `archive.crystal` vuelve como 2.ª página del atril de la luz, con la receta real (`crystal_shard`: sigilo y una columna abajo). Antes no llegaba nunca: medía `EarthBody`, y la esquirla no es un `ExpiringBody` (meta nueva `CrystalBody` en `HarnessTutorials`). El prisma del rincón destella cuando le pasa cerca una esquirla (`PrismFlash`), y el cartel `Sign_Archive_1` explica las dos páginas. Si no llega al 80 % al medirlo, queda solo el cartel corregido.

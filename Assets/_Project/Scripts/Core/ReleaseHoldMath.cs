@@ -21,6 +21,19 @@ namespace SpellSimulator.Core
             return stillHeld ? Outcome.Pending : Outcome.Drop;
         }
 
+        /// <summary>
+        /// Como <see cref="Evaluate(float, bool, float)"/>, pero si la mano ya se movio rapido mientras apretaba (VR: el gesto de
+        /// tirar) nunca flota: mantener el boton durante el envion se comia el tiro (agarre-vr4). Soltar = arrojar con la mano.
+        /// </summary>
+        public static Outcome Evaluate(float heldSeconds, bool stillHeld, bool movedFast, float threshold = HoldToFloatSeconds)
+        {
+            if (movedFast) return stillHeld ? Outcome.Pending : Outcome.Drop;
+            return Evaluate(heldSeconds, stillHeld, threshold);
+        }
+
+        /// <summary>La mano va lo bastante rapido como para que soltar sea un tiro (no un «dejar pegado» ni un «dejar flotando»).</summary>
+        public static bool IsThrowMotion(float handSpeed, float throwMinSpeed) => handSpeed >= throwMinSpeed;
+
         /// <summary>Cuanto se lleno la carga (0 a 1) para el anillo que se va completando.</summary>
         public static float Charge(float heldSeconds, float threshold = HoldToFloatSeconds) =>
             threshold <= 0f ? 1f : UnityEngine.Mathf.Clamp01(heldSeconds / threshold);

@@ -69,6 +69,50 @@ namespace SpellSimulator.Tests
         }
 
         [Test]
+        public void GiroDelJugador_NoEsMovimientoDeLaMano()
+        {
+            // Giro por pasos de 45° con la mano quieta respecto del jugador: en el mundo la mano salta ~0,4 m en un cuadro.
+            var rig = new GameObject("RigPrueba").transform;
+            var hand = new GameObject("ManoPrueba").transform;
+            try
+            {
+                hand.SetParent(rig, false);
+                hand.localPosition = new Vector3(0.3f, 1.2f, 0.4f);
+                var m = new HandMotion();
+                for (int i = 0; i <= 10; i++)
+                {
+                    if (i == 6) rig.rotation = Quaternion.Euler(0f, 45f, 0f);
+                    m.RecordIn(rig, hand.position, hand.rotation, i * 0.011f);
+                }
+                Assert.Less(m.VelocityIn(rig).magnitude, 0.01f, "el giro no cuenta como tiro");
+                Assert.Less(m.AngularVelocityIn(rig).magnitude, 0.01f);
+            }
+            finally { Object.DestroyImmediate(rig.gameObject); }
+        }
+
+        [Test]
+        public void ManoQueSeMueve_EnEjesDelMundoDelJugadorGirado()
+        {
+            var rig = new GameObject("RigPrueba").transform;
+            var hand = new GameObject("ManoPrueba").transform;
+            try
+            {
+                hand.SetParent(rig, false);
+                rig.rotation = Quaternion.Euler(0f, 90f, 0f); // el jugador mira a +x
+                var m = new HandMotion();
+                for (int i = 0; i <= 10; i++)
+                {
+                    hand.localPosition = new Vector3(0f, 1f, i * 0.03f); // hacia adelante del jugador, 3 m/s
+                    m.RecordIn(rig, hand.position, hand.rotation, i * 0.01f);
+                }
+                Vector3 v = m.VelocityIn(rig);
+                Assert.AreEqual(3f, v.x, 0.05f);
+                Assert.AreEqual(0f, v.z, 0.05f);
+            }
+            finally { Object.DestroyImmediate(rig.gameObject); }
+        }
+
+        [Test]
         public void Decide_UmbralesDeSoltar()
         {
             Assert.AreEqual(ThrowMath.Outcome.Throw, ThrowMath.Decide(2f, 1f, 0.25f));

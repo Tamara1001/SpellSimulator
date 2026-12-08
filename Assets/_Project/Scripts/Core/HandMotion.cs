@@ -31,6 +31,22 @@ namespace SpellSimulator.Core
             if (count < Capacity) count++;
         }
 
+        /// <summary>
+        /// Guarda la pose en el espacio de <paramref name="space"/> (VR: el padre del mando, que camina y gira con el jugador). Asi el
+        /// giro por pasos o suave y la caminata no cuentan como movimiento de la mano (agarre-vr4). Sin espacio, en el mundo.
+        /// </summary>
+        public void RecordIn(Transform space, Vector3 worldPosition, Quaternion worldRotation, float now)
+        {
+            if (space == null) { Record(worldPosition, worldRotation, now); return; }
+            Record(space.InverseTransformPoint(worldPosition), Quaternion.Inverse(space.rotation) * worldRotation, now);
+        }
+
+        /// <summary>Velocidad guardada con <see cref="RecordIn"/>, pasada a ejes del mundo con la pose actual del espacio.</summary>
+        public Vector3 VelocityIn(Transform space) => space != null ? space.TransformVector(Velocity()) : Velocity();
+
+        /// <summary>Velocidad angular guardada con <see cref="RecordIn"/>, en ejes del mundo.</summary>
+        public Vector3 AngularVelocityIn(Transform space) => space != null ? space.TransformDirection(AngularVelocity()) : AngularVelocity();
+
         /// <summary>Muestra mas vieja dentro de la ventana (indice en el buffer), o -1 si no hay dos muestras utiles.</summary>
         private int OldestInWindow(float window)
         {

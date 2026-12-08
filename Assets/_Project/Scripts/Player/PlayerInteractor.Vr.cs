@@ -228,8 +228,8 @@ namespace SpellSimulator.Player
         /// <summary>Una vez por cuadro: velocidad de cada mano y cual es la mano del rayo.</summary>
         private void UpdateVrHands()
         {
-            if (vrLeftController != null) vrMotionL.Record(vrLeftController.position, vrLeftController.rotation, Time.unscaledTime);
-            if (vrRightController != null) vrMotionR.Record(vrRightController.position, vrRightController.rotation, Time.unscaledTime);
+            RecordVrHand(vrLeftController, vrMotionL);
+            RecordVrHand(vrRightController, vrMotionR);
             vrNearL = FindVrNear(false, vrNearL);
             vrNearR = FindVrNear(true, vrNearR);
             vrAssistL = FindVrAssist(false, vrAssistL);
@@ -274,8 +274,28 @@ namespace SpellSimulator.Player
             return VrNearGrab.Find(gameObject.scene.GetPhysicsScene(), palm, VrNearGrab.Radius, transform, vrNearHits);
         }
 
-        private Vector3 VrHandVelocity(bool right) => (right ? vrMotionR : vrMotionL).Velocity();
-        private Vector3 VrHandAngularVelocity(bool right) => (right ? vrMotionR : vrMotionL).AngularVelocity();
+        /// <summary>
+        /// Guarda la pose de la mano en el espacio del seguimiento (el padre del mando, que se mueve y gira con el jugador), no en el
+        /// mundo. En el mundo, caminar se sumaba dos veces al tiro (la mano ya traia la velocidad del cuerpo y despues se sumaba
+        /// body.linearVelocity) y el giro por pasos o suave movia la mano decenas de cm en un cuadro: ese salto era «el tramo mas
+        /// rapido» y el objeto salia para cualquier lado (agarre-vr4).
+        /// </summary>
+        private static void RecordVrHand(Transform hand, Core.HandMotion motion)
+        {
+            if (hand != null) motion.RecordIn(hand.parent, hand.position, hand.rotation, Time.unscaledTime);
+        }
+
+        /// <summary>Velocidad de la mano respecto del jugador, en ejes del mundo (sin la del cuerpo: esa se suma aparte).</summary>
+        private Vector3 VrHandVelocity(bool right) => (right ? vrMotionR : vrMotionL).VelocityIn(VrTrackingSpace(right));
+
+        private Vector3 VrHandAngularVelocity(bool right) => (right ? vrMotionR : vrMotionL).AngularVelocityIn(VrTrackingSpace(right));
+
+        /// <summary>El espacio del seguimiento de ese mando (su padre), o null.</summary>
+        private Transform VrTrackingSpace(bool right)
+        {
+            Transform hand = VrController(right);
+            return hand != null ? hand.parent : null;
+        }
 
         /// <summary>
         /// Soltar el grip de la mano que lleva algo (mano secundaria): rapida = arroja con esa velocidad, si no cae. Con el agarre
@@ -293,9 +313,11 @@ namespace SpellSimulator.Player
                 if (down && secondaryGrabFrame != Time.frameCount && releasePressAt < 0f) BeginReleasePress(true);
                 return;
             }
-            else if (up && Time.unscaledTime - secondaryGrabTime < VrTapSeconds && AllowsSticky())
+            else if (up && Time.unscaledTime - secondaryGrabTime < VrTapSeconds && AllowsSticky()
+                     && !Core.ReleaseHoldMath.IsThrowMotion(VrHandVelocity(secondaryRight).magnitude, vrThrowMinSpeed))
             {
-                // Toque corto: queda en la mano sin tener que mantener el grip.
+                // Toque corto con la mano quieta: queda en la mano sin tener que mantener el grip. Si la mano venia rapida es un
+                // agarrar-y-tirar: se arroja (antes quedaba pegado y el tiro se perdia).
                 secondarySticky = true;
                 return;
             }
