@@ -24,6 +24,12 @@ namespace SpellSimulator.World
         /// </summary>
         public static bool DeferColliderBake = false;
 
+        [SerializeField, Tooltip("Solo se corta lo que se ve: sin collider del corte ni recocinado (cascara de la torre y techo, fisica-romper2). La colision queda en los colliders que ya tenia.")]
+        private bool visualOnly;
+
+        /// <summary>Solo se corta la malla visible: los colliders no cambian y no se cocina nada (fisica-romper2).</summary>
+        public bool VisualOnly { get => visualOnly; set => visualOnly = value; }
+
         private MeshFilter filter;
         private MeshRenderer sourceRenderer;
         private Mesh cutMesh;
@@ -95,7 +101,8 @@ namespace SpellSimulator.World
                 LastCutTime = Time.time;
                 Regrowth.Ensure();
                 cutMesh.RecalculateBounds();
-                if (DeferColliderBake && HasTriangles(cutMesh)) ScheduleBake();
+                if (visualOnly) { }   // lo que choca no cambia
+                else if (DeferColliderBake && HasTriangles(cutMesh)) ScheduleBake();
                 else ApplyColliderMesh(); // vuelve a cocinar el collider con el hueco en este frame
             }
             return removedTotal;
@@ -188,7 +195,7 @@ namespace SpellSimulator.World
             view.sharedMaterials = sourceRenderer.sharedMaterials;
             // El collider se cocina recien con el hueco (ApplyColliderMesh): cocinar aca la malla entera era pagar dos veces el primer corte.
             // Hasta entonces siguen los colliders originales.
-            cutCollider = cutView.AddComponent<MeshCollider>();
+            if (!visualOnly) cutCollider = cutView.AddComponent<MeshCollider>();
             sourceRenderer.enabled = false;
         }
 

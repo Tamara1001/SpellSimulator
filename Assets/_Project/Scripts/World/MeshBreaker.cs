@@ -53,6 +53,7 @@ namespace SpellSimulator.World
                 Breakable breakable = Breakable.All[i];
                 if (breakable == null) continue;
                 if (breakable.Bounds.SqrDistance(center) > radius * radius) continue;
+                if (StructureBreakMath.TowerProtected(breakable.name)) continue;   // fisica-romper2: de la torre solo cascara y techo
                 long probe = PhysicsProbe.Begin();
                 int n = breakable.Cut(center, radius, protectedPoints, ProtectedRadius, centroids, DebrisPerCut);
                 PhysicsProbe.End(PhysicsProbe.Kind.BreakableCut, probe, DebrisPool.ActiveCount);
@@ -174,6 +175,20 @@ namespace SpellSimulator.World
                         float c = UnityEngine.Random.Range(0.85f, 1f);
                         color = new Color(0.86f * c, 0.8f * c, 0.68f * c);
                         mass = 2f;
+                        break;
+                    case StructureBreakMath.Debris.Ashlar:                   // sillares de la torre (fisica-romper2)
+                        float a = UnityEngine.Random.Range(0.2f, 0.32f);
+                        scale = new Vector3(a * 1.6f, a * 0.8f, a);
+                        float t = UnityEngine.Random.Range(0.85f, 1.05f);
+                        color = new Color(0.74f * t, 0.68f * t, 0.56f * t);
+                        mass = 12f;
+                        break;
+                    case StructureBreakMath.Debris.Tile:                     // tejas del techo de la torre
+                        float l = UnityEngine.Random.Range(0.22f, 0.3f);
+                        scale = new Vector3(l, 0.035f, l * 0.6f);
+                        float rt = UnityEngine.Random.Range(0.8f, 1.05f);
+                        color = new Color(0.66f * rt, 0.27f * rt, 0.2f * rt);
+                        mass = 1.5f;
                         break;
                     case StructureBreakMath.Debris.Stone:
                         float s = UnityEngine.Random.Range(0.16f, 0.36f);

@@ -63,6 +63,18 @@ namespace SpellSimulator.World
             if (hit == null) return null;
             var b = hit.GetComponentInParent<Breakable>();
             if (b != null) return b;
+            // fisica-romper2: la cascara de la torre no choca (solo se ve); lo golpeado es el muro (TowerWall o sus cajas macizas).
+            if (hit.name.StartsWith("TowerWall"))
+            {
+                Transform t = hit.transform;
+                for (int i = 0; i < 3 && t != null; i++, t = t.parent)
+                    if (t.name == StructureBreakMath.TowerRoot)
+                    {
+                        Transform shell = t.Find(StructureBreakMath.TowerShell);
+                        return shell != null ? shell.GetComponent<Breakable>() : null;
+                    }
+                return null;
+            }
             Transform parent = hit.transform.parent;
             Transform frame = parent != null ? parent.Find(StructureBreakMath.StallFrame) : null;
             return frame != null ? frame.GetComponent<Breakable>() : null;
@@ -105,7 +117,13 @@ namespace SpellSimulator.World
         {
             if (Net.NetCast.IsClientOnly || impulse < StructureBreakMath.MinImpulse) return false;
             Breakable target = Find(hit);
-            if (!IsTarget(target) || StructureBreakMath.FloorFace(normal)) return false;
+            if (!IsTarget(target)) return false;
+            // Cascara y techo de la torre (fisica-romper2): solo se corta lo que se ve, asi que no hace falta cuidar pisos ni al jugador;
+            // la cascara, solo desde afuera.
+            bool visual = target.VisualOnly;
+            if (visual && target.name == StructureBreakMath.TowerShell && target.transform.parent != null
+                && !StructureBreakMath.OutsideTowerHit(target.transform.parent.position, point, normal)) return false;
+            if (!visual && StructureBreakMath.FloorFace(normal)) return false;
             float radius = StructureBreakMath.RadiusFor(impulse);
             var all = Breakable.All;
             for (int i = 0; i < all.Count; i++)
@@ -115,7 +133,7 @@ namespace SpellSimulator.World
                 if (!IsTarget(other)) return false;   // la torre, un tutorial o el altar dentro del hueco: no se rompe nada
             }
             if (StockNear(point, radius)) return false;
-            if (checkPlayer)
+            if (checkPlayer && !visual)
             {
                 // El jugador al lado, arriba o debajo del golpe (en planta): no se rompe lo que lo sostiene o tiene encima.
                 Camera cam = Camera.main;

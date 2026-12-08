@@ -1338,6 +1338,47 @@ namespace SpellSimulator.EditorTools
                     $"estructuras: un golpe abre un hueco en Struct_Cabin_1 ({broke}; pared encontrada {hitWall}, por el piso no {floorSafe}), {otherName} no se rompe ({otherSafe}), el exhibidor de {stallInfo} queda entero ({stockSafe}) y el reinicio la rearma ({restored})");
             }
 
+            // --- Torre destruible nivel 1 (fisica-romper2): la cascara pierde sillares (solo lo que se ve), nada mas de la torre se rompe
+            if (world != null)
+            {
+                var r2Tower = GameObject.Find("Tower");
+                Transform r2ShellT = r2Tower != null ? r2Tower.transform.Find("TowerShell") : null;
+                var r2Shell = r2ShellT != null ? r2ShellT.GetComponent<Breakable>() : null;
+                bool r2Visual = r2Shell != null && r2Shell.VisualOnly;
+                int r2Protected = 0;
+                foreach (var b in Breakable.All) if (b != null && StructureBreakMath.TowerProtected(b.name)) r2Protected++;
+                int r2SolidsBefore = 0, r2SolidsAfter = 0, r2Ramps = 0;
+                if (r2Tower != null) foreach (var c in r2Tower.GetComponentsInChildren<Collider>()) if (c.enabled && c.name.StartsWith("TowerWallSolid")) r2SolidsBefore++;
+                int r2Cut = r2Shell != null ? MeshBreaker.Break(TowerWallPoint(), 0.8f, false) : 0;
+                bool r2OnlyShell = true;
+                foreach (var b in Breakable.All) if (b != null && b.IsBroken && b != r2Shell) r2OnlyShell = false;
+                Transform r2Corte = r2ShellT != null ? r2ShellT.Find("Corte") : null;
+                bool r2NoBake = r2Corte != null && r2Corte.GetComponent<MeshCollider>() == null;
+                if (r2Tower != null)
+                    foreach (var c in r2Tower.GetComponentsInChildren<Collider>())
+                    {
+                        if (!c.enabled) continue;
+                        if (c.name.StartsWith("TowerWallSolid")) r2SolidsAfter++;
+                        if (c.name.StartsWith("TowerRamp_")) r2Ramps++;
+                    }
+                world.ResetWorld();
+                bool r2Restored = r2Shell != null && !r2Shell.IsBroken;
+                // Piedrazo: desde adentro no rompe; desde afuera si.
+                Transform r2WallT = r2Tower != null ? r2Tower.transform.Find("TowerWall") : null;
+                Collider r2WallCol = r2WallT != null ? r2WallT.GetComponentInChildren<BoxCollider>() : null;
+                bool r2Inside = true, r2Outside = false;
+                if (r2WallCol != null)
+                {
+                    Vector3 r2In = r2Tower.transform.position + SpellSimulator.EditorTools.Map.TowerBuilder.Polar(SpellSimulator.EditorTools.Map.TowerBuilder.InnerRadius, 0f, 3f);
+                    r2Inside = !StructureBreak.TryImpact(r2WallCol, r2In, Vector3.left, 2000f, false) && !r2Shell.IsBroken;
+                    r2Outside = StructureBreak.TryImpact(r2WallCol, TowerWallPoint(), Vector3.right, 2000f, false) && r2Shell.IsBroken;
+                }
+                world.ResetWorld();
+                Check(r2Shell != null && r2Visual && r2Protected == 0 && r2Cut > 0 && r2OnlyShell && r2NoBake && r2SolidsAfter == r2SolidsBefore && r2SolidsBefore > 0
+                        && r2Ramps >= 3 && r2Restored && r2Inside && r2Outside,
+                    $"torre nivel 1: la cascara pierde {r2Cut} triangulos (solo lo que se ve {r2Visual}, sin recocinar {r2NoBake}, solo la cascara {r2OnlyShell}), muro macizo entero ({r2SolidsAfter}/{r2SolidsBefore} cajas), rampas con collider ({r2Ramps}), piezas protegidas rompibles {r2Protected} (0 = mapa regenerado), piedrazo de adentro no ({r2Inside}) y de afuera si ({r2Outside}), el reinicio la rearma ({r2Restored})");
+            }
+
             // --- Grimorio
             var book = Grimoire.Instance;
             if (book != null)
@@ -2480,7 +2521,7 @@ namespace SpellSimulator.EditorTools
                 bool deferWas = Breakable.DeferColliderBake;
                 Breakable.DeferColliderBake = true;
                 int assignsBefore = PhysicsProbe.Get(PhysicsProbe.Kind.ColliderAssign).Count;
-                int deferRemoved = MeshBreaker.Break(TowerWallPoint(), 1.5f, false);
+                int deferRemoved = MeshBreaker.Break(CabinWallPoint(), 1.5f, false);   // fisica-romper2: la cascara de la torre no recocina
                 Breakable deferWall = null;
                 foreach (var b in Breakable.All) if (b != null && b.BakePending) { deferWall = b; break; }
                 bool pendingAtCut = deferWall != null;
@@ -3093,16 +3134,25 @@ namespace SpellSimulator.EditorTools
             return entry != null ? SpellSimulator.Compiler.SpellIR.ParseElement(entry.Element) : SpellSimulator.Compiler.ElementType.None;
         }
 
-        /// <summary>Un punto sobre la cara este de la pared de la torre (centro de las bounds de TowerWall, corrido al borde exterior).</summary>
+        /// <summary>
+        /// Un punto sobre la cara este de la cascara de la torre (fisica-romper2: TowerShell, planta baja, a 3 m; el muro de adentro ya no se
+        /// rompe). Sin cascara (mapa sin regenerar) devuelve cero y los chequeos de corte fallan avisando.
+        /// </summary>
         internal static Vector3 TowerWallPoint()
         {
-            foreach (var breakable in Breakable.All)
-            {
-                if (breakable == null || breakable.name != "TowerWall") continue;
-                Bounds b = breakable.Bounds;
-                return new Vector3(b.max.x - 0.3f, b.min.y + 1.5f, b.center.z);
-            }
-            return Vector3.zero;
+            var tower = GameObject.Find("Tower");
+            if (tower == null || tower.transform.Find("TowerShell") == null) return Vector3.zero;
+            return tower.transform.position + SpellSimulator.EditorTools.Map.TowerBuilder.Polar(SpellSimulator.EditorTools.Map.TowerBuilder.OuterRadius - 0.05f, 0f, 3f);
+        }
+
+        /// <summary>Un punto en la pared este de Struct_Cabin_1 (estructura con collider propio: para el corte repartido en frames).</summary>
+        internal static Vector3 CabinWallPoint()
+        {
+            var cabin = GameObject.Find("Struct_Cabin_1");
+            var breakable = cabin != null ? cabin.GetComponent<Breakable>() : null;
+            if (breakable == null) return Vector3.zero;
+            Bounds b = breakable.Bounds;
+            return new Vector3(b.max.x - 0.1f, b.min.y + 1.2f, b.center.z);
         }
 
         private static SpellSimulator.Compiler.SignReading SmokeSign(string manifestation, float bearingDeg) => new SpellSimulator.Compiler.SignReading
