@@ -22,7 +22,7 @@ internal class CommandScript : IRunCommand
     public void Execute(ExecutionResult result)
     {
         if (!EditorApplication.isPlaying) { result.LogError("correr en Play"); return; }
-        string dir = "C:/Tamara/Unity/SpellSimulator/Logs/ambiente6/papeles/";
+        string dir = "Logs/ambiente6/papeles/";
         System.IO.Directory.CreateDirectory(dir);
         var floaters = AmbientFloaters.Current;
         if (floaters != null) floaters.ForceVisible = true;
@@ -30,6 +30,9 @@ internal class CommandScript : IRunCommand
         Vector3 c = new Vector3(ValleyShape.ArchiveCenter.x, 0f, ValleyShape.ArchiveCenter.y);
         Transform archive = Find(c + ArchiveSpot, true), bazaar = Find(c + BazaarSpot, false);
         if (archive == null || bazaar == null) { result.LogError("no encuentro los papeles (archivo " + (archive != null) + ", bazar " + (bazaar != null) + ")"); return; }
+        // Ambiente 11: desde el spawn (40 m del Archivo, PaperRange 40) los papeles del bazar estan ocultos (inactivos) y
+        // ForceVisible recien los prende en el proximo Update de AmbientFloaters; se prenden aca para la foto de este paso.
+        if (!bazaar.gameObject.activeSelf) bazaar.gameObject.SetActive(true);
         string stage = SessionState.GetString(StageKey, "");
         int step = SessionState.GetInt(StepKey, 0);
         if (step == 0) stage = archive.name.StartsWith("ArchivePaper_") ? "despues_" : "antes_";
@@ -77,9 +80,8 @@ internal class CommandScript : IRunCommand
             if (floaters != null) floaters.ForceVisible = false;
         }
 
-        // Cuanto corrio el viento a los papeles de decorado (LargestOffset es de ambiente 6: por reflexion, para compilar antes).
-        var prop = floaters != null ? floaters.GetType().GetProperty("LargestOffset") : null;
-        log.Append(" | decorado corrido ").Append(prop != null ? ((float)prop.GetValue(floaters)).ToString("0.00") + " m" : "(sin ambiente 6)");
+        // Cuanto corrio el viento a los papeles de decorado (sin reflexion: el MCP de la PC1 la rechaza).
+        log.Append(" | decorado corrido ").Append(floaters != null ? floaters.LargestOffset.ToString("0.00") + " m" : "(sin AmbientFloaters)");
         result.Log(log.ToString());
     }
 
@@ -88,7 +90,8 @@ internal class CommandScript : IRunCommand
     {
         Transform best = null;
         float bestD = 4f;
-        foreach (var t in Object.FindObjectsByType<Transform>(FindObjectsSortMode.None))
+        // Incluye los inactivos: AmbientFloaters apaga los papeles del bazar con el jugador a 40 m o mas del Archivo.
+        foreach (var t in Object.FindObjectsByType<Transform>(FindObjectsInactive.Include, FindObjectsSortMode.None))
         {
             bool real = t.name.StartsWith("ArchivePaper_"), decor = t.name == "AmbientPaper";
             if (!(decor || (real && allowReal))) continue;

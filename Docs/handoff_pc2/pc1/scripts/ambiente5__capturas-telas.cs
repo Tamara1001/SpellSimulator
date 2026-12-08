@@ -28,7 +28,7 @@ internal class CommandScript : IRunCommand
     public void Execute(ExecutionResult result)
     {
         if (!EditorApplication.isPlaying) { result.LogError("correr en Play"); return; }
-        string dir = "C:/Tamara/Unity/SpellSimulator/Logs/ambiente5/telas/";
+        string dir = "Logs/ambiente5/telas/";
         System.IO.Directory.CreateDirectory(dir);
         Vector4 windWas = Shader.GetGlobalVector(WindId);
         var log = new System.Text.StringBuilder();
