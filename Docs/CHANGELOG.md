@@ -5,6 +5,10 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-08 — HUD (PC2): las pistas de lo apuntado salen solo cuando el jugador se frena
+
+- Las pistas junto a la mira (PC) y junto al objeto (VR) salen después de mirar lo mismo 0,9 s con la mira casi quieta (< 35°/s), siguen mientras se mire lo mismo y se ocultan al cambiar de objeto; girando una perilla salen enseguida. `HintDwellMath` (5 tests); `PlayerInteractor.ShownHoverHints` lo leen `HudController` y `VrWorldHud` (tooltips13).
+
 ## 2026-12-08 — Follaje (PC2): CC0 Lite y pinos (valle y ladera) con copa de tarjetas de Lucio
 
 - Todos los árboles con hojas de Lucio. Los CC0 Lite llevan racimos sacados de su copa, los pinos van por pisos siguiendo su falda (hojitas de arbusto en verde frío) y los de la ladera, combinados en 4 piezas. Reaccionan con `FoliageBurn` como el resto. Presupuesto calculado: ~106k tris en el mapa y +152 renderers con sombra (medir en el Quest; perillas en `FoliageAllTrees`). 3 tests EditMode. Necesita regenerar el mapa (follaje-todos). KNOWN_ISSUES: KI-220.
