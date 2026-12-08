@@ -225,6 +225,27 @@ En la PC2: export limpio de HEAD compilado fuera de Unity (Runtime, Editor y Tes
     Opcional: F12 → Performance, 5 s en la pradera con el (2): GPU domina = píxeles; hilo principal lleno de wasm = CPU. Pasar la tabla
     escena × build, el `devicePixelRatio`, la GPU y si el build lento era el de diagnóstico.
 
+### Tanda 10 (perfil de WebGL y ajustes de video; commit `18cbf571`; .md en `pc1/tandas/webgl-perfil.md`)
+
+Sin Build del mapa: todo es código. En la PC2 compila (export limpio) y EditMode da verde (27/27).
+
+62. **EditMode** con filtro `GraphicsOptionsTests|GraphicsQualityTests|AmbientWindMathTests`: todo verde (7 + 9 + 11).
+63. **Hoja de Ajustes en PC, WebGL y VR, con capturas** (`Docs/Capturas/ajustes_video_pc.png`, `_webgl.png`, `_vr.png`): a la izquierda Juego y
+    Sonido; a la derecha Control y Video con 6 filas (Calidad, Resolución 3D, Sombras, Brillo, Contornos, Partículas). Las dos columnas entran
+    en la hoja sin desbordar. Si desborda, avisar: Video pasa a una hoja propia. Tocar el valor, «−»/«+» e izquierda/derecha (teclado o
+    cruceta) cambian la fila.
+64. **Ajustes sueltos (Play en PC):** «Sombras: No» saca las sombras y «Lejos» las trae; «Brillo: No» saca el bloom; «Contornos: No» saca el
+    contorno y «Finos» deja solo la tinta fina; cambiar «Calidad» devuelve las 5 filas a los valores de esa calidad; después de reiniciar el
+    juego, los ajustes siguen como se dejaron.
+65. **PC sin cambios:** calidad Alta sin tocar nada, la imagen es la misma que antes (mirada rápida; los valores ya los cubre el test).
+66. **Quest (si sale APK):** los valores por defecto se ven igual que antes. «Brillo: Sí» prende el bloom en el visor; probar y volver a «No».
+67. **WebGL, fps antes y después:** build release (`SpellSimulator/Build/WebGL (itch.io)`, `Logs/build-webgl.txt` con `tipo=release`) y el
+    **mismo protocolo del punto 61**: Chrome, servidor local con gzip, ventana maximizada, F12 → Rendering → Frame Rendering Stats, fps promedio
+    de 10 s en las 6 escenas (menú quieto, pradera mirando el lago, torre frente al espejo a 2 m, Archivo con exhibidores, cast de fuego grande,
+    10 s caminando). Builds: (a) el release de la tanda 9 (el (2) del punto 61, antes), (b) este build en **Media** (por defecto), (c) este build
+    en **Baja**, (d) este build con **Resolución 3D: Nativa**. Anotar fps, `devicePixelRatio` y GPU; pasar la tabla escena × build.
+    **Captura** de la pradera en Media (`Docs/Capturas/webgl_perfil_media.png`): se ven las sombras cerca, la tinta fina y la interfaz nítida.
+
 ## 4. HarnessTutorials, solo los ejercicios nuevos
 
 - `HarnessTutorials.Run("earth.pulverize", true)` y `HarnessTutorials.Run("earth.crush", true)` (info8). Se espera «N blanco(s) roto(s)» y
