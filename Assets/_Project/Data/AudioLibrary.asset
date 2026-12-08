@@ -401,11 +401,32 @@ MonoBehaviour:
     spatialBlend: 0
     minDistance: 1.5
     maxDistance: 30
+  - id: ui_hover
+    clips:
+    - {fileID: 8300000, guid: 90cea03f91f76ae4aab9c8bb71ba5435, type: 3}
+    - {fileID: 8300000, guid: 30fa05d918c949b44bbd602e7bceb53f, type: 3}
+    - {fileID: 8300000, guid: 8502ed64c90e61041ab8ce8bcb85dba1, type: 3}
+    category: 0
+    volume: 0.3
+    pitch: {x: 0.92, y: 1.08}
+    spatialBlend: 0
+    minDistance: 1.5
+    maxDistance: 30
+  - id: ui_back
+    clips:
+    - {fileID: 8300000, guid: 9a4a547fad4107b4f86be17b9e955bbc, type: 3}
+    - {fileID: 8300000, guid: 169220c3d3aab624080741ddae27a229, type: 3}
+    - {fileID: 8300000, guid: 82a6fa57064d03a49b5e09ca539fe1b6, type: 3}
+    - {fileID: 8300000, guid: 3161d922514aaa74bb7392b74a936fe9, type: 3}
+    category: 0
+    volume: 0.45
+    pitch: {x: 0.95, y: 1.05}
+    spatialBlend: 0
+    minDistance: 1.5
+    maxDistance: 30
   - id: music
     clips:
-    - {fileID: 8300000, guid: 276a702b55a60334d8d46f848a36617e, type: 3}
-    - {fileID: 8300000, guid: 3d94faee04b59894bad999f2dabe110d, type: 3}
-    - {fileID: 8300000, guid: 483f8327a1b92c043b1cad7d2ce01601, type: 3}
+    - {fileID: 8300000, guid: c3d961b5c3bbaf44a803435df6260304, type: 3}
     category: 2
     volume: 0.5
     pitch: {x: 1, y: 1}
