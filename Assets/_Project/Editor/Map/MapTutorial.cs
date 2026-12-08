@@ -1057,7 +1057,10 @@ namespace SpellSimulator.EditorTools.Map
             }
 
             var b = new LowPolyMesh();
-            MapTutorialStations.Easel(b, root, root.InverseTransformPoint(center), Quaternion.Inverse(root.rotation) * rot, size);
+            // Tamara (2026-12-07): el caballete de la torre es el FBX SM_Caballete_Torre, acomodado detrás del papel, que queda donde
+            // estaba (1,30 m, KI-198). Sus colisiones (patas y tablero) también se llaman Col_Post. Sin el FBX, el caballete por código.
+            if (TowerEaselModel.Available) TowerEaselModel.Bake(b, root, root.InverseTransformPoint(center));
+            else MapTutorialStations.Easel(b, root, root.InverseTransformPoint(center), Quaternion.Inverse(root.rotation) * rot, size);
             MapBuilder.Place(name + "_Support", root, MapBuilder.SaveMesh(b.Build("Tutorial_" + name + "_Support")), material, root.position, root.rotation).isStatic = true;
 
             var paperGuide = canvasGo.AddComponent<TutorialPaperGuide>();

@@ -5,6 +5,16 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-07 — MODELOS (PC2): atriles, caballetes, mesa de dibujo, cajas de la torre y easter eggs con sus FBX (KI-191)
+
+- Inventario de los 93 FBX WHA contra los constructores: 62 ya estaban en uso, la escalera usa sus 4 FBX solo como referencia (se arma por código con esas formas) y el laboratorio es de laboratorio-rework.
+- `CanvasDesigns.Easel`: los atriles usan `SM_Atril_Taller_100x140` (el del taller), `SM_Atril_Pradera_100x140` y `_140x160` (las zonas de práctica), `SM_Atril_Lab_100x100` (el del lago) y `SM_Caballete_Gigante_300x220` (el lienzo gigante). Se modelaron a la medida del armado por código: patas, tablero, colisiones, lienzo y botón quedan iguales, y el medallón del FBX reemplaza al ícono plano. El caballete de la puerta de la torre (0,9 × 1,2) usa `SM_Caballete_Torre_90x120`, con el lienzo donde estaba.
+- Caballetes de la torre (decisión de Tamara): el atril de la tierra (`MapTutorial.StationEasel`, KI-198) usa `SM_Caballete_Torre` acomodado detrás del papel, que no se mueve (1,30 m). Sus colisiones salen de las `COL_` del FBX y se llaman `Col_Post`, como antes (`TowerEaselModel`).
+- Easter eggs (decisión de Tamara): pluma de Coco, varita de tinta y libro ilustrado sobre la mesa de la Cabaña del norte, con una linterna de Coco chiquita y tenue (sin luz real). Se pueden agarrar: Movable y Respawnable (`MapEasterEggs`).
+- `CanvasDesigns.DraftingTable` usa `SM_MesaDibujo` (mismo tablero a 20°, mismo collider y lienzo).
+- `TowerProps.Crate` clonaba `Crate_0`, que se quitó en 8381190b, y no armaba nada: faltaban los baúles y cajas movibles de la biblioteca y del piso 2. Vuelven las 7, con `SM_Caja_Unidad` y `SM_Baul_Chico`; no reciben sombra (las caras negras del Quest, como en ambiente 5).
+- Sin usar a propósito: `SM_BookOpen` (el libro del atril de la torre es un libro real que se lee), `SM_Notebook_Round` (no hay hojas redondas), `SM_Mesa_160x60` (no hay mesa de esa medida) y el Windowway (descartado). Necesita Build. Capturas: `Capturas/atriles_*`, `Capturas/cajas_torre_*` y `Capturas/easter_eggs_cabana_norte.png`.
+
 ## 2026-12-08 — Ambiente 7: cajas sin caras negras y estandartes de la torre en su lugar
 - Cajas (`SM_Caja_40`/`80`): la diagonal, el fondo y los zunchos estaban al ras de otras piezas en el mismo plano (16 y 32 pares de triángulos): z-fighting que en el Quest se veía como caras negras a parches. `PieceOverlap` agranda 1,5 mm la pieza más chica de cada par al hornear (`MovablesSetup.Prop`). Test `PieceOverlapTests`. Falta probar en el visor.
 - Estandartes de la puerta de la torre: `TowerBuilder` vaciaba la cola de telas antes de armar el adorno (`TrimMesh`) que los encola, y los colgaba el Archivo; ahora el Flush va después. Las telas de la escena quedaron cortadas en filas (el arreglo de ambiente 5 necesitaba mallas nuevas): tela, emblema y franjas flamean juntos.

@@ -568,6 +568,8 @@ namespace SpellSimulator.EditorTools.Map
             FixedInkwell(t, "Inkwell_" + name, t.TransformPoint(new Vector3(-1.75f, desk, -1.45f)), yaw);
             var tray = Tray(t, "PaperTray_" + name, new Vector3(-0.75f, desk, -1.35f));
             Supply(tray, PaperTemplate("PaperTemplate"), 0.08f, PaperCooldown, 2, "cabin" + index + "-paper");
+            // Easter eggs de WHA (pluma de Coco, varita de tinta, libro ilustrado) en la cabaña sin libro: pedido de Tamara, 2026-12-07.
+            if (index == 1) MapEasterEggs.Place(t, lit, desk);
             Matrix4x4 bookAt = lectern * Matrix4x4.TRS(new Vector3(0f, 1.17f, 0f), Quaternion.Euler(-25f, 0f, 0f), Vector3.one);
             if (!string.IsNullOrEmpty(bookId)) Book(t, bookId, t.TransformPoint(bookAt.GetColumn(3)), t.rotation * bookAt.rotation);
             CanvasDesigns.Sign(t, lit, "Sign_Struct_" + name, t.TransformPoint(new Vector3(2.3f, 0f, 3.4f)), t.forward,

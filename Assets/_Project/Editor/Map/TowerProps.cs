@@ -553,24 +553,53 @@ namespace SpellSimulator.EditorTools.Map
                     b.Quad(P(i, j), P(i, j + 1), P(i + 1, j + 1), P(i + 1, j), color);
         }
 
-        /// <summary>Caja de madera movible (copia de las del campo de practica: perfil de material, audio y reacciones).</summary>
+        /// <summary>
+        /// Caja (<c>Crate_*</c>) o baúl (<c>Chest_*</c>) movible de la torre, del tamaño <paramref name="scale"/> con el centro en
+        /// <paramref name="position"/>. Antes se clonaba <c>Crate_0</c> del campo de práctica, que se quitó en 8381190b, y estas
+        /// siete cajas no aparecían (KI-191). Ahora usa <c>SM_Caja_Unidad</c> (cubo de 1 m, centro) o <c>SM_Baul_Chico</c> llevados
+        /// a una malla de 1 × 1 × 1 centrada, escalada con el transform; sin el FBX, un cubo de dos tonos como antes.
+        /// </summary>
         private static void Crate(Transform map, Material material, string name, Vector3 position, Vector3 scale, float yaw)
         {
-            var source = GameObject.Find("Crate_0");
-            if (source == null) return;
             var old = GameObject.Find(name);
             if (old != null) Object.DestroyImmediate(old);
-            var clone = Object.Instantiate(source);
-            clone.name = name;
-            clone.transform.SetParent(map, true);
-            clone.transform.SetPositionAndRotation(position, Quaternion.Euler(0f, yaw, 0f));
-            clone.transform.localScale = scale;
-            var rb = clone.GetComponent<Rigidbody>();
-            if (rb != null) rb.mass = Mathf.Max(0.5f, scale.x * scale.y * scale.z * 16f);
-            var respawn = clone.GetComponent<Respawnable>();
-            if (respawn != null) Object.DestroyImmediate(respawn);
-            clone.AddComponent<Respawnable>();
-            Undo.RegisterCreatedObjectUndo(clone, name);
+            bool chest = name.StartsWith("Chest_");
+            var go = MapBuilder.Place(name, map, UnitCrateMesh(chest), material, position, Quaternion.Euler(0f, yaw, 0f));
+            go.transform.localScale = scale;
+            // Caja negra del Quest (ambiente 5): son tablas de 2 cm con huecos, y con la sombra dura del Mobile_RPAsset se llenaban de
+            // caras negras. Como el arreglo de ambiente 5 para MovablesSetup: no reciben sombra, pero la siguen proyectando.
+            go.GetComponent<MeshRenderer>().receiveShadows = false;
+            var col = go.AddComponent<BoxCollider>();
+            col.center = Vector3.zero;
+            col.size = Vector3.one;
+            float volume = Mathf.Abs(scale.x * scale.y * scale.z);
+            float mass = chest ? Mathf.Clamp(volume * 60f, 8f, 25f) : Mathf.Clamp(volume * 160f, 3f, 40f);   // como MovablesSetup.Apply
+            MovablesSetup.MakeMovable(go, mass, chest ? "baúl" : "caja", MovablesSetup.WoodProfile());
+            Undo.RegisterCreatedObjectUndo(go, name);
+        }
+
+        /// <summary>Malla de 1 × 1 × 1 centrada en el origen con el cajón o el baúl de Muebles/ (o cajas de dos tonos si falta).</summary>
+        private static Mesh UnitCrateMesh(bool chest)
+        {
+            string meshName = chest ? "TowerChest_Unit" : "TowerCrate_Unit";
+            string model = WhaProps.Furniture + (chest ? "SM_Baul_Chico" : "SM_Caja_Unidad");
+            var b = new LowPolyMesh();
+            if (AssetDatabase.LoadAssetAtPath<GameObject>($"{WhaProps.Folder}/{model}.fbx") != null)
+            {
+                var probe = new LowPolyMesh();
+                WhaProps.BakePieces(probe, model, Matrix4x4.identity);
+                var probeMesh = probe.Build(meshName + "_Probe");
+                Bounds bb = probeMesh.bounds;
+                Object.DestroyImmediate(probeMesh);
+                Vector3 k = new Vector3(1f / Mathf.Max(1e-4f, bb.size.x), 1f / Mathf.Max(1e-4f, bb.size.y), 1f / Mathf.Max(1e-4f, bb.size.z));
+                WhaProps.BakePieces(b, model, Matrix4x4.Scale(k) * Matrix4x4.Translate(-bb.center));
+            }
+            else
+            {
+                Color woodA = new Color(0.45f, 0.3f, 0.19f), woodB = new Color(0.33f, 0.21f, 0.13f);
+                b.Box(Matrix4x4.identity, Vector3.one, woodA, woodB);
+            }
+            return MapBuilder.SaveMesh(b.Build(meshName));
         }
     }
 }

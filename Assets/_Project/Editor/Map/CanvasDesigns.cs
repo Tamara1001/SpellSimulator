@@ -354,7 +354,10 @@ namespace SpellSimulator.EditorTools.Map
             Beam(RearLeg(-1f, 0.3f), RearLeg(1f, 0.3f), 0.04f, DarkWood, false);          // arriostre entre las patas traseras (bajo el lienzo)
             Board(legHeight + 0.01f, new Vector3(half * 2f, 0.08f, 0.08f), DarkWood, false); // travesaño de arriba
             Board(0.45f, new Vector3(half * 2f - 0.1f, 0.22f, 0.05f), DarkWood, true);       // tablero de abajo (lleva el boton)
-            var mesh = MapBuilder.SaveMesh(b.Build($"Easel_{name}"));
+            // KI-191: el atril de Muebles/ se modeló a la medida de este mismo armado (mismas patas, tablero, slot y botón; ver
+            // Docs/Referencias/WHA/render/muebles/medidas_atriles.txt): las colisiones, el lienzo y el botón de arriba no cambian.
+            string easelModel = EaselModel(name, width, height);
+            var mesh = easelModel != null ? WhaProps.PiecesMesh(easelModel, $"Easel_{name}") : MapBuilder.SaveMesh(b.Build($"Easel_{name}"));
             root.AddComponent<MeshFilter>().sharedMesh = mesh;
             root.AddComponent<MeshRenderer>().sharedMaterial = material;
 
@@ -384,7 +387,7 @@ namespace SpellSimulator.EditorTools.Map
             slot.localRotation = Quaternion.LookRotation(faceLocal, topLocal);
             var easel = root.AddComponent<CanvasEasel>();
             easel.Configure(slot, canvas.GetComponent<PhysicalCanvas>(), reversed);
-            ReverseButton(root.transform, easel, OnPlane(0f, 0.45f) + faceLocal * 0.03f, planeRotation);
+            ReverseButton(root.transform, easel, OnPlane(0f, 0.45f) + faceLocal * 0.03f, planeRotation, easelModel == null);
             // Mismas fisicas que las cajas y demas objetos pesados: rigidbody + Movable (agarrable), reaccion de la madera y reinicio.
             MovablesSetup.MakeMovable(root, mass, "atril", MovablesSetup.WoodProfile());
             EditorUtility.SetDirty(easel);
@@ -395,10 +398,31 @@ namespace SpellSimulator.EditorTools.Map
         private const float EaselMass = 25f;
 
         /// <summary>
+        /// FBX de atril de Muebles/ para ese lienzo (null si no hay uno de esa medida o falta el archivo). El 0,9 x 1,2 es el caballete de la
+        /// puerta de la torre (MapTutorial.MakeEasel): Tamara eligió el FBX (2026-12-07); el lienzo queda donde estaba.
+        /// El FBX trae los acentos de los dos lados (ACC_Frente_ y ACC_Atras_): prenderlos según el sentido de disparo queda pendiente.
+        /// </summary>
+        private static string EaselModel(string name, float width, float height)
+        {
+            string model =
+                Near(width, 1f) && Near(height, 1.4f) ? (name == "Easel_Field" ? "SM_Atril_Taller_100x140" : "SM_Atril_Pradera_100x140")
+                : Near(width, 1.4f) && Near(height, 1.6f) ? "SM_Atril_Pradera_140x160"
+                : Near(width, 1f) && Near(height, 1f) ? "SM_Atril_Lab_100x100"
+                : Near(width, 3f) && Near(height, 2.2f) ? "SM_Caballete_Gigante_300x220"
+                : Near(width, 0.9f) && Near(height, 1.2f) ? "SM_Caballete_Torre_90x120"
+                : null;
+            if (model == null) return null;
+            model = WhaProps.Furniture + model;
+            return AssetDatabase.LoadAssetAtPath<GameObject>($"{WhaProps.Folder}/{model}.fbx") != null ? model : null;
+        }
+
+        private static bool Near(float a, float b) => Mathf.Abs(a - b) < 0.01f;
+
+        /// <summary>
         /// Boton sobre el travesaño de abajo, mirando al frente: disco oscuro con dos flechas circulares doradas (textura generada, como el
         /// simbolo de reciclar). Invierte el sentido de disparo del atril. Collider generoso para apuntarlo.
         /// </summary>
-        private static void ReverseButton(Transform easelRoot, CanvasEasel easel, Vector3 localPosition, Quaternion localRotation)
+        private static void ReverseButton(Transform easelRoot, CanvasEasel easel, Vector3 localPosition, Quaternion localRotation, bool icon = true)
         {
             var button = new GameObject("ReverseButton");
             button.transform.SetParent(easelRoot, false);
@@ -407,14 +431,15 @@ namespace SpellSimulator.EditorTools.Map
             var box = button.AddComponent<BoxCollider>();
             box.size = new Vector3(0.26f, 0.26f, 0.1f);
             button.AddComponent<EaselReverseButton>().Configure(easel);
-            var icon = GameObject.CreatePrimitive(PrimitiveType.Quad);
-            Object.DestroyImmediate(icon.GetComponent<Collider>());
-            icon.name = "Icon";
-            icon.transform.SetParent(button.transform, false);
-            icon.transform.localPosition = new Vector3(0f, 0f, 0.012f);
-            icon.transform.localRotation = Quaternion.Euler(0f, 180f, 0f); // la cara visible del quad mira a -Z: se gira hacia el frente
-            icon.transform.localScale = new Vector3(0.2f, 0.2f, 1f);
-            icon.GetComponent<MeshRenderer>().sharedMaterial = ReverseIconMaterial();
+            if (!icon) return;   // el atril de Muebles/ trae el medallón con flechas (BTN_Invertir) en este mismo lugar
+            var quad = GameObject.CreatePrimitive(PrimitiveType.Quad);
+            Object.DestroyImmediate(quad.GetComponent<Collider>());
+            quad.name = "Icon";
+            quad.transform.SetParent(button.transform, false);
+            quad.transform.localPosition = new Vector3(0f, 0f, 0.012f);
+            quad.transform.localRotation = Quaternion.Euler(0f, 180f, 0f); // la cara visible del quad mira a -Z: se gira hacia el frente
+            quad.transform.localScale = new Vector3(0.2f, 0.2f, 1f);
+            quad.GetComponent<MeshRenderer>().sharedMaterial = ReverseIconMaterial();
         }
 
         /// <summary>Textura y material del icono de dos flechas circulares (se genera una vez y se guarda en Art/Generated).</summary>
@@ -497,7 +522,10 @@ namespace SpellSimulator.EditorTools.Map
             var top = Matrix4x4.TRS(new Vector3(0f, 0.95f, 0f), Quaternion.Euler(-20f, 0f, 0f), Vector3.one);
             b.Box(top, new Vector3(1.3f, 0.05f, 0.85f), Wood);
             b.Box(top * Matrix4x4.TRS(new Vector3(0f, 0.05f, -0.4f), Quaternion.identity, Vector3.one), new Vector3(1.3f, 0.05f, 0.04f), DarkWood);
-            var mesh = MapBuilder.SaveMesh(b.Build($"Drafting_{name}"));
+            // KI-191: mesa de dibujo de Muebles/ (mismo tablero a 20°, mismo collider; su SLOT_Lienzo es donde va el lienzo de abajo).
+            const string draftingModel = WhaProps.Furniture + "SM_MesaDibujo";
+            var mesh = AssetDatabase.LoadAssetAtPath<GameObject>($"{WhaProps.Folder}/{draftingModel}.fbx") != null
+                ? WhaProps.PiecesMesh(draftingModel, $"Drafting_{name}") : MapBuilder.SaveMesh(b.Build($"Drafting_{name}"));
             root.AddComponent<MeshFilter>().sharedMesh = mesh;
             root.AddComponent<MeshRenderer>().sharedMaterial = material;
             var col = root.AddComponent<BoxCollider>();
