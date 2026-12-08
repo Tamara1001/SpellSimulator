@@ -24,6 +24,9 @@ namespace SpellSimulator.Player
         private Quaternion modelToBody;
         private VrHandInput hands;
 
+        /// <summary>[VR] True si se ven solo las manos (manitos flotantes, KI-186) en vez de los brazos.</summary>
+        public bool FloatingHands { get; private set; }
+
         /// <summary>Juntas de XR Hands por dedo (pulgar..meñique) y segmento (3 falanges + yema), en el orden de VrGripPose.</summary>
         private static readonly int[,] HandChain =
         {
@@ -55,6 +58,8 @@ namespace SpellSimulator.Player
         private const float PcReach = 0.97f;
         private const float PcCastLength = 0.85f;
         private const float PcCastRadius = 0.12f;
+        /// <summary>Cierre de los dedos (0..1) en el que se mide el punto de pinza (medio entre las yemas del pulgar y el índice).</summary>
+        private const float PenPinchClose = 0.55f;
         private static readonly Vector3 PcRestRight = new Vector3(0.22f, -0.22f, 0.46f);
         private static readonly Vector3 PcRestLeft = new Vector3(-0.22f, -0.22f, 0.46f);
         private static readonly Vector3 PcRetracted = new Vector3(0.14f, -0.42f, 0.16f);
@@ -162,6 +167,12 @@ namespace SpellSimulator.Player
             {
                 skin.gameObject.layer = layer;
                 if (camera.TryGetComponent(out Camera view)) view.cullingMask |= 1 << layer;
+            }
+            // KI-186 (Tamara): en VR solo las manos, con puño de manga; en PC siguen los brazos.
+            if (!pc)
+            {
+                FloatingHands = VrFloatingHands.Apply(skin, bones, layer) != null;
+                if (!FloatingHands) Debug.LogWarning("[VrArmsRig] No se pudieron armar las manitos flotantes (¿FBX sin Read/Write?): quedan los brazos.", owner);
             }
             left = leftArm;
             right = rightArm;
@@ -309,10 +320,19 @@ namespace SpellSimulator.Player
             Vector3 handForward = (camForward - camDown * 0.30f - camRight * (0.12f * side)).normalized;
             Vector3 palmNormal = (-camRight * side - camDown * -0.25f).normalized;
             Quaternion palm = Quaternion.LookRotation(handForward, palmNormal);
+            // KI-163: pluma, lápiz y pincel van en pinza para escribir (dorso arriba-afuera, palma abajo-adentro). Agarre pone la punta
+            // 50° hacia abajo y el punto de agarre en el punto de pinza de la herramienta; acá va ahí el punto de pinza de la mano.
+            bool pen = item != null && arm.HoldsPen(item);
+            if (pen)
+            {
+                Vector3 writeForward = (camForward * 0.8f + camDown * 0.45f - camRight * (0.15f * side)).normalized;
+                Vector3 writePalm = (camDown * 0.75f - camRight * (0.65f * side)).normalized;
+                palm = Quaternion.LookRotation(writeForward, writePalm);
+            }
             if (item != null)
             {
-                // El centro del puño (no la muneca) va al punto de agarre; si el brazo no llega, se adelanta el hombro.
-                target -= arm.FistOffset(palm);
+                // El centro del puño (o la pinza, con pluma) va al punto de agarre; si el brazo no llega, se adelanta el hombro.
+                target -= pen ? arm.PinchOffset(palm) : arm.FistOffset(palm);
                 wantShift = Mathf.Max(wantShift, arm.ReachShift(target, reachShift));
             }
             Vector3 bend = camRight * (side * 0.6f) + camDown - camForward * 0.2f;
@@ -331,7 +351,8 @@ namespace SpellSimulator.Player
             if (item == null) return -1f;
             for (int i = 0; i < 3; i++) FollowPc(0f);
             Transform hold = isRight ? rightHold : leftHold;
-            return Vector3.Distance((isRight ? right : left).FistCenter, hold.position);
+            Arm arm = isRight ? right : left;
+            return Vector3.Distance(arm.HoldsPen(item) ? arm.PinchPoint : arm.FistCenter, hold.position);
         }
 
         private float WallRetraction()
@@ -376,6 +397,9 @@ namespace SpellSimulator.Player
             private float forearmLength;
             private readonly Transform[] fingers = new Transform[4];
             private Vector3 fistLocal;
+            private Transform thumbTip;
+            private Vector3 openPinch;
+            private Vector3 pinchLocal;
 
             internal Arm(Transform controller, bool isRight)
             {
@@ -385,6 +409,26 @@ namespace SpellSimulator.Player
 
             internal Vector3 Shoulder => upper.position;
             internal Vector3 WristPosition => wrist.position;
+
+            private GameObject penItem;
+            private bool penHeld;
+
+            /// <summary>True si lo agarrado es una herramienta de dibujo (pluma, lápiz, pincel). Se mira una vez por objeto.</summary>
+            internal bool HoldsPen(GameObject item)
+            {
+                if (item != penItem)
+                {
+                    penItem = item;
+                    penHeld = item.TryGetComponent(out World.PhysicalTool tool) && tool.Kind == World.PhysicalTool.ToolKind.Pen;
+                }
+                return penHeld;
+            }
+
+            /// <summary>Punto de pinza de la mano (entre las yemas del pulgar y el índice a medio cerrar), en mundo.</summary>
+            internal Vector3 PinchPoint => wrist.position + wrist.rotation * pinchLocal;
+
+            /// <summary>Del punto de pinza a la muneca, para una orientacion de palma dada.</summary>
+            internal Vector3 PinchOffset(Quaternion palm) => palm * wristOffset * pinchLocal;
 
             internal bool Bind(Dictionary<string, Transform> bones, string side)
             {
@@ -402,6 +446,8 @@ namespace SpellSimulator.Player
 
                 indexTip = bones["tip_index." + side];
                 openTip = indexTip.position;
+                if (!bones.TryGetValue("tip_thumb." + side, out thumbTip)) return false;
+                openPinch = Quaternion.Inverse(wrist.rotation) * ((thumbTip.position + indexTip.position) * 0.5f - wrist.position);
                 Vector3 index = bones["f_index.01." + side].position;
                 Vector3 pinky = bones["f_pinky.01." + side].position;
                 handForward = ((index + pinky) * 0.5f - wrist.position).normalized;
@@ -419,6 +465,8 @@ namespace SpellSimulator.Player
                 wristOffset = Quaternion.Inverse(Quaternion.LookRotation(handForward, palmNormal)) * wrist.rotation;
                 // Centro del puño cerrado (falanges medias) relativo a la muneca, en metros del mundo.
                 fistLocal = Quaternion.Inverse(wrist.rotation) * (FistCenter - wrist.position);
+                Vector3 closedPinch = Quaternion.Inverse(wrist.rotation) * ((thumbTip.position + indexTip.position) * 0.5f - wrist.position);
+                pinchLocal = Vector3.Lerp(openPinch, closedPinch, PenPinchClose);
             }
 
             internal Vector3 FistCenter

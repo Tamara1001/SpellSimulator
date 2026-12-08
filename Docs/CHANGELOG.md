@@ -5,6 +5,11 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-07 — Manos (PC2): manitos flotantes en VR (KI-186) y pinza del lápiz en PC
+
+- Manitos flotantes en VR (KI-186): solo las manos con puño de manga; se acabaron la muñeca retorcida y el brazo estirado. En PC siguen los brazos. `VrFloatingHands` (nuevo, tests `VrFloatingHandsTests`); `FPS_Arms_VR.fbx` con Read/Write para recortar la malla en la build. Capturas: `Capturas/manos/KI186_manitos_*.png`.
+- PC (KI-163, con agarre): con pluma, lápiz o pincel la mano va en pinza para escribir (punto de agarre entre las yemas del pulgar y el índice).
+
 ## 2026-12-07 — FÍSICAS (PC2): rampa de troncos en el taller de piedra y fogata que arde (KI-203)
 
 - Rampa de troncos (`RollingFeeder`): cada 7 s baja un tronco y un muro de tierra lo frena o desvía. Fogata (`Campfire`): la leña del pozo del campo de fuego prende, se aviva con viento y se apaga con agua; arriba, una columna de aire caliente levanta farolitos de papel y plumas. Constructor `MapToys`. Tests `RollingFeederMathTests` y `CampfireMathTests`, y 2 chequeos de smoke. Necesita Build.

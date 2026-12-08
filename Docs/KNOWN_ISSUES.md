@@ -8,6 +8,9 @@ Al resolver uno, no lo borres: marcalo resuelto y explicá cómo.
 
 ## Abiertos
 
+### KI-186
+🔴 `arreglado 2026-12-07, falta probar en el visor` (PC2, MANOS) — **Muñecas rotas en VR y brazos «chiquitos»:** la mano giraba desde la muñeca en vez de girar el brazo, y costaba acercarse. Causa medida: el rig (`FPS_Arms_VR`) no tiene hueso de giro del antebrazo, así que todo el giro de la palma lo hacía la muñeca y la piel se retorcía; además el brazo mide 0,51 m de hombro a muñeca y se estiraba para llegar a la mano real. **Arreglo (Tamara eligió A):** manitos flotantes solo en VR (`VrFloatingHands`): malla sin el brazo, el borde del corte se mueve con la mano, y un puño de manga lo tapa. En PC siguen los brazos. Lo de empujar los lienzos al acercarse es KI-193 (agarre).
+
 ### KI-188
 🟠 `arreglado 2026-12-07 (PC2, ALTURA), falta probar en el visor` — **En VR hay saltitos bruscos al cambiar de terreno o subir escalones.** Causa: la vista seguía al cuerpo cuadro a cuadro, y al subir un escalón el cuerpo subía a velocidad fija (2,2 m/s) y al llegar seguía de largo unos centímetros (un saltito). Arreglo: la vista sigue la altura del cuerpo suavizada (`VrHeadHeight.SmoothBodyY`: alcanza en ~0,25 s, nunca queda a más de 35 cm, y un teletransporte de más de 1,2 m se copia sin suavizar); la subida del escalón frena al acercarse a la cima y no deja empuje arriba (`VrHeadHeight.StepClimbSpeed`). Solo VR. Tests EditMode `SmoothBodyY_SoftensSteps_ButNeverLagsFarOrOnTeleports` y `StepClimb_ArrivesWithoutOvershoot`.
 
