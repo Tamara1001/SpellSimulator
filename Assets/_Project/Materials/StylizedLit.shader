@@ -427,6 +427,31 @@ Shader "SpellSimulator/StylizedLit"
                             lerp(GroundHash(i + float2(0, 1)), GroundHash(i + float2(1, 1)), f.x), f.y);
             }
 
+            // Manchas de roca pintadas en la pradera (revision-pc1, «suelo con manchas grises»). La mascara del equipo tiene manchas azules
+            // (roca) de borde liso en el valle; con la piedra gris y sin pasto 3D se leian como charcos lavanda hundidos. En el valle el
+            // borde se ondula (la mascara se lee corrida hasta 0,8 m), el pasto se mete en islas y la piedra va marron como las rocas.
+            // Hash sin seno (da lo mismo en la CPU): GroundSplat.cs repite estas cuentas para no poner pasto 3D sobre la roca.
+            float SplatHash(float2 p)
+            {
+                float3 p3 = frac(float3(p.xyx) * 0.1031);
+                p3 += dot(p3, p3.yzx + 33.33);
+                return frac((p3.x + p3.y) * p3.z);
+            }
+
+            float SplatNoise(float2 p)
+            {
+                float2 i = floor(p), f = frac(p);
+                f = f * f * (3 - 2 * f);
+                return lerp(lerp(SplatHash(i), SplatHash(i + float2(1, 0)), f.x),
+                            lerp(SplatHash(i + float2(0, 1)), SplatHash(i + float2(1, 1)), f.x), f.y);
+            }
+
+            // 1 en el valle, 0 en la montaña (de 58 a 66 m del centro): ahi la mascara queda como la pinto el equipo.
+            half SplatValley(float2 top)
+            {
+                return 1 - saturate((length(top) - 58) / 8);
+            }
+
             // Roca de la montaña: arenisca calida, fria en lo empinado y arriba, y cavidad (tono = concavidad, solo en el anillo).
             half3 MountainRock(half3 rock, float r, float y, half nz, half tone)
             {
@@ -447,12 +472,15 @@ Shader "SpellSimulator/StylizedLit"
                 // Mascara pintada a mano vista desde arriba (R arena, G tierra, B roca, magenta = R y B juntos: tierra 2,
                 // negro pasto): reemplaza los pesos calculados del UV0 (el tono del pasto, s.w, se conserva).
                 half earth2 = 0;
+                half valley = SplatValley(top);
                 [branch]
                 if (_UseSplat > 0.5)
                 {
-                    half3 painted = SAMPLE_TEXTURE2D(_SplatTex, sampler_SplatTex, (top - _SplatRect.xy) * _SplatRect.zw).rgb;
+                    float2 warp = (float2(SplatNoise(top * 0.55 + 17.3), SplatNoise(top * 0.55 - 41.7)) - 0.5) * 1.6 * valley;
+                    half3 painted = SAMPLE_TEXTURE2D(_SplatTex, sampler_SplatTex, (top + warp - _SplatRect.xy) * _SplatRect.zw).rgb;
                     earth2 = min(painted.r, painted.b);
                     painted.rb -= earth2;
+                    painted.b *= 1 - 0.85 * smoothstep(0.55, 0.75, SplatNoise(top * 0.35 + 5.1)) * valley;   // islas de pasto
                     half total = painted.r + painted.g + painted.b + earth2;
                     half norm = 1.0 / max(1.0, total);
                     painted *= norm;
@@ -478,6 +506,7 @@ Shader "SpellSimulator/StylizedLit"
                 {
                     half3 rock = RockTriplanar(positionWS, n, s.z);
                     if (mountain) rock = MountainRock(rock, r, y, nz, s.w);
+                    rock = lerp(rock, rock * _RockTint.rgb, valley);   // en el valle, marron como las rocas sueltas (piedras-flores14)
                     albedo += rock * s.z;
                 }
 
@@ -634,7 +663,10 @@ Shader "SpellSimulator/StylizedLit"
 
                 // Brillos (color de vértice HDR) sin tonemapping: 1 - e^-x conserva el tono (lavanda) en vez del violeta saturado plano.
                 half glow = saturate((max(input.color.r, max(input.color.g, input.color.b)) - 1.0) * 4.0) * _GlowLdr;
-                col = lerp(col, 1.0 - exp(-max(col, 0.0)), glow);
+                half3 squeezed = 1.0 - exp(-max(col, 0.0));
+                half peak = max(squeezed.r, max(squeezed.g, squeezed.b));
+                squeezed = lerp(squeezed, peak.xxx, 0.45 * peak);   // nucleo caliente (LdrGlowMath.CoreWhite): se lee como luz, no como pintura
+                col = lerp(col, squeezed, glow);
 
                 col = MixFog(col, input.fog);
                 return half4(col, 1);

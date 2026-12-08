@@ -1,0 +1,29 @@
+# vidrio-terraza: las rejas quedan lavanda clara (menos saturada que solo comprimida) y las llamas no pierden el tono.
+rep('''            Assert.AreEqual(0.632f, LdrGlowMath.Compress(1f), 1e-3f);
+        }''', '''            Assert.AreEqual(0.632f, LdrGlowMath.Compress(1f), 1e-3f);
+        }
+
+        [Test]
+        public void NucleoCaliente_AclaraLasRejas_SinCambiarElTono()
+        {
+            var magic = new Color(1.5f, 0.7f, 2.6f);   // MapTutorial.Magic: rejas de luz de la barrera
+            Color ldr = LdrGlowMath.Ldr(magic);
+            float plainSat = Sat(LdrGlowMath.Compress(1.5f), LdrGlowMath.Compress(0.7f), LdrGlowMath.Compress(2.6f));
+            Assert.Less(Sat(ldr.r, ldr.g, ldr.b), plainSat * 0.75f, "menos saturado que solo comprimido");
+            Assert.Greater(ldr.b, ldr.r, "sigue siendo lavanda");
+            Assert.Greater(ldr.r, ldr.g);
+            Assert.LessOrEqual(ldr.b, 1f);
+            Assert.AreEqual(LdrGlowMath.Compress(2.6f), ldr.b, 1e-5f, "el pico no cambia: no se quema a blanco");
+
+            Color flame = LdrGlowMath.Ldr(new Color(3.2f, 2f, 0.7f));   // llamas de la arana de la terraza
+            Assert.Greater(flame.r, flame.g);
+            Assert.Greater(flame.g, flame.b, "la llama sigue calida");
+        }
+
+        private static float Sat(float r, float g, float b)
+        {
+            float max = Mathf.Max(r, Mathf.Max(g, b)), min = Mathf.Min(r, Mathf.Min(g, b));
+            return max <= 0f ? 0f : (max - min) / max;
+        }''')
+rep('''using SpellSimulator.Rendering;''', '''using SpellSimulator.Rendering;
+using UnityEngine;''')

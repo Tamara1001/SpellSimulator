@@ -37,6 +37,7 @@ Material:
     - _Cutoff: 0.5
     - _Erode: 0.6
     - _Flutter: 0.03
+    - _GroundBurn: 0
     - _RimStrength: 0.12
     - _SelfShadow: 0.75
     - _ShadowSaturation: 1.15
@@ -46,6 +47,7 @@ Material:
     - _WindSway: 0.12
     m_Colors:
     - _BaseColor: {r: 0.9, g: 1, b: 0.97, a: 1}
+    - _FarFade: {r: 0, g: 0, b: 0, a: 0}
     - _ShadowTint: {r: 0.8, g: 0.78, b: 0.9, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

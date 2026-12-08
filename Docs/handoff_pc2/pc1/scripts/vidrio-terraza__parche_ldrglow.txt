@@ -1,0 +1,16 @@
+# vidrio-terraza: la cuenta del nucleo caliente, igual que StylizedLit (para los tests).
+rep('''        public static float Compress(float x) => 1f - Mathf.Exp(-Mathf.Max(0f, x));''', '''        public static float Compress(float x) => 1f - Mathf.Exp(-Mathf.Max(0f, x));
+
+        /// <summary>
+        /// Cuanto se aclara un brillo comprimido hacia blanco, por su pico (vidrio-terraza): sin bloom, un brillo solo comprimido se ve
+        /// como pintura plana (las rejas de luz de la terraza en el Quest, «marcos violeta»); aclarar el nucleo lo hace leer como luz.
+        /// </summary>
+        public const float CoreWhite = 0.45f;
+
+        /// <summary>Lo que dibuja StylizedLit con un brillo HDR cuando la camara no hace tonemapping: comprimido y con nucleo caliente.</summary>
+        public static Color Ldr(Color hdr)
+        {
+            float r = Compress(hdr.r), g = Compress(hdr.g), b = Compress(hdr.b);
+            float peak = Mathf.Max(r, Mathf.Max(g, b)), k = CoreWhite * peak;
+            return new Color(Mathf.Lerp(r, peak, k), Mathf.Lerp(g, peak, k), Mathf.Lerp(b, peak, k), hdr.a);
+        }''')

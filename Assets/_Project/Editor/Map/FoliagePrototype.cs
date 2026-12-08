@@ -24,6 +24,8 @@ namespace SpellSimulator.EditorTools.Map
         public const string ErodePath = FoliageFolder + "/tex_foliage_erode_01.png";
         public const string OakMaterialPath = "Assets/_Project/Materials/StylizedFoliage_Oak.mat";
         public const string FlowerMaterialPath = "Assets/_Project/Materials/StylizedFoliage_Flowers.mat";
+        /// <summary>Las flores (tarjetas de 10-28 cm) se borran de lejos: de 24 m a 34 m de la cámara (revision-pc1).</summary>
+        public const float FlowerFadeStart = 24f, FlowerFadeEnd = 34f;
         public const string BushMaterialPath = "Assets/_Project/Materials/StylizedFoliage_Bush.mat";
         public const string OakLooseAtlasPath = FoliageFolder + "/tex_leaves_oak_loose_01.png";
         public const string BushLeafAtlasPath = FoliageFolder + "/tex_leaves_bush_01.png";
@@ -56,6 +58,7 @@ namespace SpellSimulator.EditorTools.Map
             m.OakLoose = Material(OakLooseMaterialPath, OakLooseAtlasPath, 0.14f, 5f, 0.05f, erode, 0.3f);
             m.Flower = Material(FlowerMaterialPath, FlowerAtlasPath, 0.05f, 0.4f, 0.01f, null, 0f);
             m.Flower.SetFloat("_GroundBurn", 1f);   // piedras-flores14: las flores se queman con el pasto (GrassFire)
+            m.Flower.SetVector("_FarFade", new Vector4(FlowerFadeStart, FlowerFadeEnd, 0f, 0f));   // revision-pc1: de lejos se borran
             UnityEditor.EditorUtility.SetDirty(m.Flower);
             m.Bush = Material(BushMaterialPath, BushPatternPath, 0.04f, 1.2f, 0f, null, 0f);
             m.BushLeaf = Material(BushLeafMaterialPath, BushLeafAtlasPath, 0.05f, 1.2f, 0.02f, erode, 0.4f);
