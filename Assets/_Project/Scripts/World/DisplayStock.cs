@@ -42,6 +42,33 @@ namespace SpellSimulator.World
             bodies = new Rigidbody[n];
         }
 
+        private void OnEnable() => Reactions.MagicWorld.WorldReset += OnWorldReset;
+        private void OnDisable() => Reactions.MagicWorld.WorldReset -= OnWorldReset;
+
+        /// <summary>
+        /// Reinicio del mundo: el exhibidor vuelve a su estado inicial (una pieza nueva y quieta por hueco, nada suelto). Antes el reinicio
+        /// sacaba la pieza del hueco (PhysicalCanvas.ResetToInitial la desemparenta y la vuelve dinamica), el hueco reponía otra en el mismo
+        /// lugar, las dos se superponían y salían volando, y cada reinicio sumaba más (tanda 4 de PC2).
+        /// </summary>
+        private void OnWorldReset()
+        {
+            if (items == null) return;
+            for (int i = 0; i < loose.Count; i++)
+            {
+                GameObject go = loose[i];
+                if (go != null && !(go.TryGetComponent(out Holdable h) && h.IsHeld)) Destroy(go);
+            }
+            loose.Clear();
+            for (int i = 0; i < items.Length; i++)
+            {
+                if (items[i] != null) Destroy(items[i]);
+                items[i] = null;
+                bodies[i] = null;
+                spawned[i] = false;
+                refillAt[i] = 0f; // se repone en el próximo Update, ya con la pieza vieja destruida
+            }
+        }
+
         private void Update()
         {
             if (template == null || slots == null) return;
@@ -85,6 +112,8 @@ namespace SpellSimulator.World
             if (NetSession.InRoom) return; // en red no se saca nada (como el resto del restocker)
             GameObject go = Instantiate(template, slots[i].position, slots[i].rotation, slots[i]);
             go.name = template.name.Replace("Template", "Display");
+            // El reinicio del mundo de las piezas lo maneja el exhibidor (OnWorldReset): sin Respawnable, RespawnAll no las saca del hueco.
+            foreach (Respawnable r in go.GetComponentsInChildren<Respawnable>(true)) DestroyImmediate(r);
             go.SetActive(true);
             if (go.TryGetComponent(out Rigidbody body)) body.isKinematic = true; // quieto en el hueco hasta que se lo lleven
             bodies[i] = body;
