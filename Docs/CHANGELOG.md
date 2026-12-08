@@ -5,6 +5,10 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-08 — Manos (PC2): el lápiz, la pluma y el pincel se agarran con un pellizco
+
+- Manos (PC2): el lápiz, la pluma y el pincel se agarran con un pellizco; agarrar de la mesa y del cinturón es más fácil (manos6, `HandGraspTuningTests`).
+
 ## 2026-12-08 — Torre (PC2): espejo de cuerpo entero
 
 - Torre: el espejo de la planta baja es de cuerpo entero (luna de 0,76 × 1,76 m desde 15 cm del piso, 2° de inclinación); el reflejo toma la medida nueva solo (arte-mapa6).

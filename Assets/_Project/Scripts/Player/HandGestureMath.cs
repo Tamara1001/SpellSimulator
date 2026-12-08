@@ -33,6 +33,15 @@ namespace SpellSimulator.Player
         public const float PinchOn = 0.02f, PinchOff = 0.035f;
         /// <summary>Cuanto se estira un dedo (yema-muñeca / nudillo-muñeca): doblado por debajo de On, deja de estarlo sobre Off.</summary>
         public const float CurlOn = 1.3f, CurlOff = 1.5f;
+        /// <summary>
+        /// Puño al lado de algo agarrable (manos6): empieza antes, con los dedos a medio cerrar (sobre una caja, un libro o la mesa no
+        /// cierran del todo). Se corta igual que el puño (<see cref="CurlOff"/>).
+        /// </summary>
+        public const float CurlOnNear = 1.42f;
+        /// <summary>Agarre cercano: radio (m) de búsqueda y cuánto se corre el centro desde la palma hacia donde cierran los dedos.</summary>
+        public const float NearRadius = 0.11f, NearReach = 0.035f;
+        /// <summary>Pellizco que agarra un lápiz, pluma o pincel: radio (m) alrededor del punto de pinza.</summary>
+        public const float PenGrabRadius = 0.04f;
         /// <summary>Joystick virtual: zona muerta y recorrido completo (m). Antes 2 y 9 cm: había que estirar mucho el brazo para ir rápido.</summary>
         public const float StickDeadZone = 0.015f, StickRange = 0.07f;
         /// <summary>Caminar: arrastrar más que esto (m, en horizontal) desde donde empezó el pellizco = correr (como Shift).</summary>
@@ -61,9 +70,12 @@ namespace SpellSimulator.Player
             return palm < 0.01f ? 2f : Vector3.Distance(wrist, tip) / palm;
         }
 
-        public static HandGestureState Evaluate(in HandSample s, HandGestureState previous)
+        public static HandGestureState Evaluate(in HandSample s, HandGestureState previous) => Evaluate(s, previous, false);
+
+        /// <param name="nearGrabbable">Hay algo agarrable al lado de la palma: el puño empieza con <see cref="CurlOnNear"/>.</param>
+        public static HandGestureState Evaluate(in HandSample s, HandGestureState previous, bool nearGrabbable)
         {
-            float limit = previous.Fist ? CurlOff : CurlOn;
+            float limit = previous.Fist ? CurlOff : nearGrabbable ? CurlOnNear : CurlOn;
             bool fist = Extension(s.Wrist, s.IndexKnuckle, s.IndexTip) < limit
                         && Extension(s.Wrist, s.MiddleKnuckle, s.MiddleTip) < limit
                         && Extension(s.Wrist, s.RingKnuckle, s.RingTip) < limit
