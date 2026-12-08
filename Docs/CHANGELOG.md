@@ -55,6 +55,12 @@ Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qu
 - **PC: hojas y libretas en la mano (decisión de Tamara):** antes flotaban delante de la cara (las arrastraba el movedor) y Tab las fijaba a la pantalla. Ahora van en la mano libre, como en VR (`PcHeldMath`, `PlayerInteractor.PcFreeHold`). Mientras se mantiene **Tab** pasan a la posición de dibujo delante de la cara, y al soltar Tab vuelven a la mano (`PlayerInputReader.IsFocusHeld`, `ApplyHeldFocus`). Vale también para los lienzos grandes que se arrastran. Para paredes y el mapa, Tab sigue alternando la vista completa. Controles actualizados en GAME_DESIGN, GrimoireTexts y las pistas de la HUD. Test `PcHeldMathTests` y chequeo de smoke «PC: cuaderno en la mano; Tab mantenida lo pone a dibujar y al soltarla vuelve».
 - Tests EditMode `VrNearGrabTests`, `PenGripMathTests`, `HeldBodySafetyTests` y `PcHeldMathTests`. Smoke: «VR mandos: agarre de cerca con la mano encima del objeto» (`HarnessNearGrab`, escena de física aparte con copias de herramientas, hojas y cajas reales) y «PC: lapiz en pose de escritura».
 
+## 2026-12-07 — INFORMACIÓN (PC2): sellos en los libros y grimorio a velocidad pareja (KI-208, KI-209)
+
+- **KI-208:** las páginas de hechizos y de caminos de los libros muestran el sello (`ReaderPage.Strokes`, `BookSealMath`); lector y libro 3D de VR. Tildes en 7 nombres de glifos (`Data/Lore/glifos.json`).
+- **KI-209:** el trazo animado del grimorio va a velocidad fija (0,3 m/s) en vez de durar 2,5 s por glifo, y no suaviza los trazos de pocos puntos (les deformaba las esquinas). Cambio quirúrgico en `Grimoire.cs` (3 líneas): el rework del grimorio va aparte.
+- Docs: KNOWN_ISSUES (KI-208, KI-209).
+
 ## 2026-12-07 — Archivo (PC2): portal en el centro, sin pórtico de tiendas, tutoriales lejos de la salida al bazar y campo de fuego más lejos (KI-199, KI-200, KI-201, KI-202)
 
 - KI-199: sale el pórtico «TIENDAS» del camino sur (`MapRestocker.BazaarGate`); la flecha «Tiendas» del poste del Archivo se queda. El smoke del bazar sur ahora pide que el pórtico no esté.

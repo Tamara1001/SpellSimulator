@@ -1,3 +1,6 @@
+using System.Collections.Generic;
+using UnityEngine;
+
 namespace SpellSimulator.UI
 {
     /// <summary>
@@ -14,6 +17,10 @@ namespace SpellSimulator.UI
         public string Note;
         /// <summary>Glifo del diccionario a ilustrar en la pagina izquierda (null: portada u ornamento).</summary>
         public string GlyphId;
+        /// <summary>
+        /// Dibujo propio en [0,1] (Y arriba) cuando no hay GlyphId: el sello de un hechizo o de un portal (KI-208).
+        /// </summary>
+        public List<List<Vector2>> Strokes;
         /// <summary>Titulo grande de portada en la pagina izquierda (si no hay glifo).</summary>
         public string CoverTitle;
         public string CoverSubtitle;

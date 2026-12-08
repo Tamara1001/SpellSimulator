@@ -5,7 +5,7 @@ namespace SpellSimulator.Learning
 {
     /// <summary>
     /// Matematica pura del trazo animado del grimorio: suaviza la plantilla (quita la escalera de la cuantizacion) y la
-    /// remuestrea por longitud de arco, asi todos los glifos se dibujan a la misma velocidad.
+    /// remuestrea por longitud de arco; la animacion avanza a <see cref="PointsPerSecond"/>, asi todos se dibujan a la misma velocidad.
     /// </summary>
     public static class GrimoireStrokeMath
     {
@@ -13,8 +13,23 @@ namespace SpellSimulator.Learning
         public const float StepMeters = 0.0012f;
         /// <summary>Radio de la ventana de suavizado (en puntos de la plantilla).</summary>
         public const int SmoothRadius = 3;
-        /// <summary>Duracion total de la animacion de un glifo (s), sin importar cuantos trazos o que tan largo sea.</summary>
-        public const float DrawSeconds = 2.5f;
+        /// <summary>
+        /// Un trazo con menos puntos que esto no se suaviza (KI-209): son lineas y puntas dibujadas a proposito (cristal, aeroforma,
+        /// tirar, foco…) y el promedio les comia las esquinas. La escalera de la cuantizacion solo aparece en los trazos densos.
+        /// </summary>
+        public const int MinPointsToSmooth = 24;
+        /// <summary>
+        /// Velocidad de la pluma (m de pagina por segundo), igual para todo glifo y sello (KI-209). Antes cada glifo duraba lo
+        /// mismo (2,5 s) y uno largo se dibujaba hasta 6 veces mas rapido que uno corto. A 0,3 m/s un glifo mediano tarda ~1,7 s y
+        /// un sello de hechizo ~3 s.
+        /// </summary>
+        public const float DrawMetersPerSecond = 0.3f;
+
+        /// <summary>Puntos remuestreados por segundo: como estan equiespaciados (StepMeters), la velocidad es constante.</summary>
+        public static float PointsPerSecond => DrawMetersPerSecond / StepMeters;
+
+        /// <summary>Radio de suavizado para un trazo de count puntos: 0 si es ralo (sus esquinas son a proposito).</summary>
+        public static int SmoothRadiusFor(int count) => count < MinPointsToSmooth ? 0 : SmoothRadius;
 
         /// <summary>Promedio movil simetrico; los extremos quedan fijos. Escribe en dst (se limpia antes).</summary>
         public static void Smooth(List<Vector2> src, int radius, List<Vector2> dst)

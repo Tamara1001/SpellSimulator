@@ -996,7 +996,7 @@ namespace SpellSimulator.Learning
             List<List<Vector2>> strokes = SpellStrokeBuilder.Build(def, TemplateOf);
             for (int s = 0; s < strokes.Count; s++)
             {
-                GrimoireStrokeMath.Smooth(strokes[s], GrimoireStrokeMath.SmoothRadius, tmpSmooth);
+                GrimoireStrokeMath.Smooth(strokes[s], GrimoireStrokeMath.SmoothRadiusFor(strokes[s].Count), tmpSmooth);
                 tmpPath.Clear();
                 for (int i = 0; i < tmpSmooth.Count; i++) tmpPath.Add(tmpSmooth[i] * radiusMeters);
                 tmpResampled.Clear();
@@ -1254,7 +1254,7 @@ namespace SpellSimulator.Learning
             {
                 // Suaviza la escalera de la plantilla y remuestrea por longitud de arco (en metros): misma densidad
                 // de puntos en todos los glifos, asi la velocidad es pareja.
-                GrimoireStrokeMath.Smooth(stroke, GrimoireStrokeMath.SmoothRadius, tmpSmooth);
+                GrimoireStrokeMath.Smooth(stroke, GrimoireStrokeMath.SmoothRadiusFor(stroke.Count), tmpSmooth);
                 tmpPath.Clear();
                 for (int i = 0; i < tmpSmooth.Count; i++) tmpPath.Add(tmpSmooth[i] * size);
                 tmpResampled.Clear();
@@ -1285,8 +1285,8 @@ namespace SpellSimulator.Learning
         private void AnimateStroke()
         {
             if (strokeIndex >= strokeQueue.Count) return;
-            // Duracion fija por glifo: todos los puntos de la cola se reparten en DrawSeconds.
-            if (strokeRate <= 0f) strokeRate = Mathf.Max(1f, strokeQueue.Count / GrimoireStrokeMath.DrawSeconds);
+            // Velocidad fija de la pluma (KI-209): los puntos estan equiespaciados, asi que puntos por segundo = metros por segundo.
+            if (strokeRate <= 0f) strokeRate = GrimoireStrokeMath.PointsPerSecond;
             strokeBudget += strokeRate * Time.deltaTime;
             while (strokeBudget >= 1f && strokeIndex < strokeQueue.Count)
             {
