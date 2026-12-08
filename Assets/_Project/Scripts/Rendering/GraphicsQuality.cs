@@ -80,11 +80,11 @@ namespace SpellSimulator.Rendering
 
         public static int CalculateMaxAlive(GraphicsQualityLevel level) => CalculateMaxAlive(level, false);
 
-        /// <summary>Multiplicador de particulas activo (0..1) segun perfil actual y VR.</summary>
-        public static float Scale => CalculateScale(GraphicsQuality.Current, PlatformDetector.IsVR);
+        /// <summary>Multiplicador de particulas activo (0..1): el ajuste «Partículas» (por defecto, el de la calidad y la plataforma).</summary>
+        public static float Scale => GraphicsQuality.Profile.ParticleScale;
 
-        /// <summary>Tope global de particulas vivas para el perfil actual y VR.</summary>
-        public static int MaxAlive => CalculateMaxAlive(GraphicsQuality.Current, PlatformDetector.IsVR);
+        /// <summary>Tope global de particulas vivas para el ajuste actual.</summary>
+        public static int MaxAlive => GraphicsQuality.Profile.ParticleMaxAlive;
     }
 
     /// <summary>
@@ -182,9 +182,73 @@ namespace SpellSimulator.Rendering
             {
                 cached = Clamp((int)value);
                 PlayerPrefs.SetInt(PrefKey, cached);
+                // La calidad pone los valores por defecto: elegirla descarta los ajustes sueltos.
+                for (int i = 0; i < GraphicsOptions.SettingCount; i++)
+                {
+                    choices[i] = GraphicsOptions.Auto;
+                    PlayerPrefs.DeleteKey(ChoiceKeys[i]);
+                }
+                profileValid = false;
                 Changed?.Invoke((GraphicsQualityLevel)cached);
             }
         }
+
+        // ---------------------------------------------------------------- ajustes sueltos (Ajustes → Video)
+
+        private static readonly string[] ChoiceKeys = { "gfxResolution", "gfxShadows", "gfxBloom", "gfxOutline", "gfxParticles" };
+        private const int NotRead = -2;
+        private static readonly int[] choices = { NotRead, NotRead, NotRead, NotRead, NotRead };
+        private static GraphicsProfile profile;
+        private static GraphicsPlatform profilePlatform;
+        private static bool profileValid;
+
+        /// <summary>Tabla de valores de esta plataforma: visor, navegador o PC.</summary>
+        public static GraphicsPlatform Platform =>
+            PlatformDetector.IsVR ? GraphicsPlatform.Vr : PlatformDetector.IsWebGL ? GraphicsPlatform.WebGL : GraphicsPlatform.Pc;
+
+        /// <summary>Elección guardada del ajuste (<see cref="GraphicsOptions.Auto"/> = la de la calidad).</summary>
+        public static int Choice(GraphicsSetting setting)
+        {
+            int i = (int)setting;
+            if (choices[i] == NotRead) choices[i] = PlayerPrefs.GetInt(ChoiceKeys[i], GraphicsOptions.Auto);
+            return choices[i];
+        }
+
+        /// <summary>Opción en uso del ajuste (la elegida o la de la calidad).</summary>
+        public static int Option(GraphicsSetting setting) => GraphicsOptions.Effective(setting, Platform, Current, Choice(setting));
+
+        /// <summary>Texto del valor en uso, para el botón.</summary>
+        public static string OptionLabel(GraphicsSetting setting) => GraphicsOptions.Label(setting, Platform, Option(setting));
+
+        /// <summary>Pasa a la opción siguiente (o anterior) del ajuste, la guarda y la aplica.</summary>
+        public static void StepOption(GraphicsSetting setting, int dir)
+        {
+            int i = (int)setting;
+            choices[i] = GraphicsOptions.Step(Option(setting), dir, GraphicsOptions.Count(setting, Platform));
+            PlayerPrefs.SetInt(ChoiceKeys[i], choices[i]);
+            profileValid = false;
+            Changed?.Invoke(Current);
+        }
+
+        /// <summary>Valores de video en uso (calidad + ajustes sueltos), recalculados solo al cambiar algo o la plataforma.</summary>
+        public static GraphicsProfile Profile
+        {
+            get
+            {
+                GraphicsPlatform platform = Platform;
+                if (!profileValid || platform != profilePlatform)
+                {
+                    profile = GraphicsOptions.Resolve(platform, Current, Choice(GraphicsSetting.Resolution), Choice(GraphicsSetting.Shadows),
+                        Choice(GraphicsSetting.Bloom), Choice(GraphicsSetting.Outline), Choice(GraphicsSetting.Particles));
+                    profilePlatform = platform;
+                    profileValid = true;
+                }
+                return profile;
+            }
+        }
+
+        /// <summary>Nivel equivalente del ajuste de partículas (topes de las motas y pétalos del ambiente).</summary>
+        public static GraphicsQualityLevel ParticleLevel => Profile.ParticleLevel;
 
         /// <summary>Escala de maxParticles para el nivel actual (ElementVfx.Apply).</summary>
         public static float ParticleScale => ParticleBudget.Scale;

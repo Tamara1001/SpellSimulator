@@ -148,6 +148,11 @@ plumas, pinceles, gomas, trapos y tinteros, cajas y baúles.
 > Controles pasaron al menú principal: botón **Ajustes** (Juego: reiniciar el mundo y olvidar lo aprendido, ambos con doble toque, lo roto
 > se rehace solo y mano principal; Control; Video; VR; Sonido) y **Controles y ayuda** (antes «Información»). En el juego, **Esc** abre ese
 > menú como pausa («Volver al juego», sin salir de la sala de red); con el grimorio abierto, Esc lo cierra. Lo de abajo es histórico.
+> **Ajustes → Video (2026-12-08, Tamara):** Sonido pasa a la columna izquierda, debajo de Juego. En Video, la **Calidad** (Baja/Media/Alta)
+> pone los valores por defecto y debajo hay 5 filas sueltas que se guardan: **Resolución 3D** (PC 50–100 %, visor 70–115 %, WebGL tope de
+> 720p/1080p/1440p/Nativa), **Sombras** (No/Cerca/Media/Lejos), **Brillo** (bloom, No/Sí), **Contornos** (No/Finos/Completos) y
+> **Partículas** (Pocas/Normales/Muchas). Elegir otra Calidad descarta los ajustes sueltos. En WebGL la Calidad por defecto es Media, un
+> perfil liviano (tope 1080p, sin HDR, bloom ni MSAA, sombras a 20 m, contorno fino); en PC y en el visor los valores por defecto no cambian.
 > **Vestidor (2026-12-07, Tamara):** la apariencia del personaje (pelo, cara, colores; una sola para todos los modos) se cambia solo en
 > el **espejo** de la planta baja de la torre: **E** (PC) o el **gatillo** apuntándolo (VR) abre el grimorio en la página Personalizar,
 > al costado, para verse en el reflejo. «Listo» lo cierra.

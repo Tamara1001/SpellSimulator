@@ -73,7 +73,7 @@ namespace SpellSimulator.World.Ambient
         }
 
         /// <summary>Tope que corresponde ahora (calidad elegida y VR).</summary>
-        public static int CapNow => AmbientWindMath.ParticleCap(GraphicsQuality.Current, PlatformDetector.IsVR);
+        public static int CapNow => AmbientWindMath.ParticleCap(GraphicsQuality.ParticleLevel, PlatformDetector.IsVR);
 
         private void OnEnable() => Current = this;
         private void OnDisable() { if (Current == this) Current = null; }
@@ -84,7 +84,7 @@ namespace SpellSimulator.World.Ambient
             if (Time.time >= nextBudgetCheck)
             {
                 nextBudgetCheck = Time.time + 2f;
-                if (GraphicsQuality.Current != budgetLevel || PlatformDetector.IsVR != budgetVr) ApplyCap(CapNow);
+                if (GraphicsQuality.ParticleLevel != budgetLevel || PlatformDetector.IsVR != budgetVr) ApplyCap(CapNow);
             }
             var wind = AmbientWind.Current;
             Transform viewer = AmbientWind.Viewer();
@@ -182,7 +182,7 @@ namespace SpellSimulator.World.Ambient
         /// <summary>Reparte <paramref name="cap"/> entre las capas (lo usa tambien el smoke para probar el tope de VR).</summary>
         public void ApplyCap(int cap)
         {
-            budgetLevel = GraphicsQuality.Current;
+            budgetLevel = GraphicsQuality.ParticleLevel;
             budgetVr = PlatformDetector.IsVR;
             AmbientWindMath.Split(cap, Weights, caps);
             for (int i = 0; i < systems.Length; i++)

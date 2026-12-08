@@ -39,7 +39,7 @@ namespace SpellSimulator.World.Ambient
         public int MaxParticles => system != null ? system.main.maxParticles : 0;
 
         /// <summary>Tope que corresponde ahora (calidad elegida y VR).</summary>
-        public static int CapNow => AmbientTileMath.Cap(GraphicsQuality.Current, PlatformDetector.IsVR);
+        public static int CapNow => AmbientTileMath.Cap(GraphicsQuality.ParticleLevel, PlatformDetector.IsVR);
 
         private void OnEnable() => Current = this;
         private void OnDisable() { if (Current == this) Current = null; }
@@ -52,7 +52,7 @@ namespace SpellSimulator.World.Ambient
             if (Time.time >= nextBudgetCheck)
             {
                 nextBudgetCheck = Time.time + 2f;
-                if (GraphicsQuality.Current != budgetLevel || PlatformDetector.IsVR != budgetVr) ApplyCap(CapNow);
+                if (GraphicsQuality.ParticleLevel != budgetLevel || PlatformDetector.IsVR != budgetVr) ApplyCap(CapNow);
             }
             Transform viewer = AmbientWind.Viewer();
             if (viewer == null || tiles.Length == 0) return;
@@ -111,7 +111,7 @@ namespace SpellSimulator.World.Ambient
         /// <summary>Pone el tope (lo usa tambien el smoke para probar el de VR).</summary>
         public void ApplyCap(int cap)
         {
-            budgetLevel = GraphicsQuality.Current;
+            budgetLevel = GraphicsQuality.ParticleLevel;
             budgetVr = PlatformDetector.IsVR;
             if (system == null) return;
             var main = system.main;
@@ -160,7 +160,7 @@ namespace SpellSimulator.World.Ambient
             renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             renderer.receiveShadows = false;
             ElementVfx.ConfigureFlipbook(ps, material);
-            budgetLevel = GraphicsQuality.Current;
+            budgetLevel = GraphicsQuality.ParticleLevel;
             budgetVr = PlatformDetector.IsVR;
             ps.Play();
             return ps;
