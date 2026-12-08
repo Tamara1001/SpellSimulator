@@ -83,22 +83,61 @@ namespace SpellSimulator.EditorTools.Map
             float trunkTop = 2.1f + 0.2f * variant;
             b.Frustum(Matrix4x4.identity, 0.34f, 0.24f, 0f, trunkTop, 7, OakTrunk);
             // Dos ramas gruesas que abren la copa.
-            for (int k = 0; k < 2; k++)
-            {
-                float yaw = 40f + 150f * k + 30f * variant;
-                var m = Matrix4x4.TRS(new Vector3(0f, trunkTop - 0.3f, 0f), Quaternion.Euler(0f, yaw, 0f) * Quaternion.Euler(0f, 0f, -38f), Vector3.one);
-                b.Frustum(m, 0.15f, 0.09f, 0f, 1.3f, 5, OakTrunk);
-            }
+            for (int k = 0; k < OakBranches; k++)
+                b.Frustum(OakBranch(variant, k), 0.15f, 0.09f, 0f, OakBranchLength, 5, OakTrunk);
             b.NextSubmesh();
-            int blobs = 4 + variant % 2;
-            for (int i = 0; i < blobs; i++)
+            var blobs = OakCrown(variant);
+            for (int i = 0; i < blobs.Length; i++)
             {
-                float a = (i * 360f / blobs + variant * 23f) * Mathf.Deg2Rad;
-                float ring = i == 0 ? 0f : 1.05f;
-                var center = new Vector3(Mathf.Cos(a) * ring, trunkTop + 1.0f + (i == 0 ? 0.7f : 0f) + 0.25f * (i % 2), Mathf.Sin(a) * ring);
-                float r = i == 0 ? 1.45f : 1.15f + 0.1f * ((i + variant) % 3);
-                Blob(b, center, new Vector3(r, r * 0.85f, r), OakGreens[(i + variant) % OakGreens.Length], variant * 10 + i);
+                Vector4 blob = blobs[i];
+                var center = new Vector3(blob.x, blob.y, blob.z);
+                float r = blob.w;
+                Blob(b, center, new Vector3(r, r * OakCrownSquash, r), OakGreens[(i + variant) % OakGreens.Length], variant * 10 + i);
             }
+        }
+
+        public const int OakBranches = 2;
+        public const float OakBranchLength = 1.3f;
+
+        /// <summary>Base y orientacion de la rama gruesa <paramref name="k"/> del roble (crece en su Y local).</summary>
+        public static Matrix4x4 OakBranch(int variant, int k)
+        {
+            float trunkTop = 2.1f + 0.2f * variant;
+            float yaw = 40f + 150f * k + 30f * variant;
+            return Matrix4x4.TRS(new Vector3(0f, trunkTop - 0.3f, 0f), Quaternion.Euler(0f, yaw, 0f) * Quaternion.Euler(0f, 0f, -38f), Vector3.one);
+        }
+
+        /// <summary>Donde terminan las ramas gruesas del roble (ahi tiene que haber hojas: si no, el arbol parece roto).</summary>
+        public static Vector3[] OakBranchTips(int variant)
+        {
+            variant = Mathf.Abs(variant) % Variants;
+            var tips = new Vector3[OakBranches];
+            for (int k = 0; k < OakBranches; k++) tips[k] = OakBranch(variant, k).MultiplyPoint3x4(Vector3.up * OakBranchLength);
+            return tips;
+        }
+
+        /// <summary>Achatamiento vertical de cada manchon de la copa del roble.</summary>
+        public const float OakCrownSquash = 0.85f;
+
+        /// <summary>
+        /// Manchones de la copa del roble (xyz = centro sobre el pie del tronco, w = radio). Los usan la copa facetada y la
+        /// copa de tarjetas con hojas (FoliageCards), asi las dos ocupan el mismo volumen.
+        /// </summary>
+        public static Vector4[] OakCrown(int variant)
+        {
+            variant = Mathf.Abs(variant) % Variants;
+            float trunkTop = 2.1f + 0.2f * variant;
+            int count = 4 + variant % 2;
+            var blobs = new Vector4[count];
+            for (int i = 0; i < count; i++)
+            {
+                float a = (i * 360f / count + variant * 23f) * Mathf.Deg2Rad;
+                float ring = i == 0 ? 0f : 1.05f;
+                float y = trunkTop + 1.0f + (i == 0 ? 0.7f : 0f) + 0.25f * (i % 2);
+                float r = i == 0 ? 1.45f : 1.15f + 0.1f * ((i + variant) % 3);
+                blobs[i] = new Vector4(Mathf.Cos(a) * ring, y, Mathf.Sin(a) * ring, r);
+            }
+            return blobs;
         }
 
         private static void Birch(LowPolyMesh b, int variant)

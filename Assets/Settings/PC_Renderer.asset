@@ -1,5 +1,22 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
+--- !u!114 &-2303079827377866306
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 08981dcaeb5470e4e939afd0bf294242, type: 3}
+  m_Name: PortalTransition
+  m_EditorClassIdentifier: SpellSimulator.Runtime::SpellSimulator.Rendering.PortalTransitionRendererFeature
+  m_Active: 1
+  shader: {fileID: 4800000, guid: f9a9fe295c734ae4cbe4850a347b2056, type: 3}
+  noise: {fileID: 2800000, guid: 32ca66d02967f4e4f92d7a68729e19ed, type: 3}
+  pcIntensity: 1
+  vrIntensity: 0.6
 --- !u!114 &-290505456414859045
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -46,7 +63,8 @@ MonoBehaviour:
   - {fileID: 3407836991547642966}
   - {fileID: 9075990794519204017}
   - {fileID: -290505456414859045}
-  m_RendererFeatureMap: ad6b866f10d7b46c5614a235b0114b2fb150087c8a65f47ddb601499d3eaf7fb
+  - {fileID: -2303079827377866306}
+  m_RendererFeatureMap: ad6b866f10d7b46c5614a235b0114b2fb150087c8a65f47ddb601499d3eaf7fbbe39c66719d109e0
   m_UseNativeRenderPass: 1
   xrSystemData: {fileID: 0}
   postProcessData: {fileID: 11400000, guid: 41439944d30ece34e96484bdb6645b55, type: 2}

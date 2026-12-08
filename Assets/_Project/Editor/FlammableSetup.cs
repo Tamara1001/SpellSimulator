@@ -15,6 +15,9 @@ namespace SpellSimulator.EditorTools
         private const string WoodPath = "Assets/_Project/Data/Materials/Madera.asset";
         private const string TreePath = "Assets/_Project/Data/Materials/Arbol.asset";
 
+        [MenuItem("SpellSimulator/Interaction/Make Foliage Flammable (arbustos y copas)")]
+        public static void SetupFoliageFromMenu() => Debug.Log(SetupFoliage(null));
+
         [MenuItem("SpellSimulator/Interaction/Make World Flammable")]
         public static string Apply()
         {
@@ -44,8 +47,112 @@ namespace SpellSimulator.EditorTools
                     if ((t.name.StartsWith("Easel_") || t.name.StartsWith("DraftingTable_") || t.name.StartsWith("Stand_") || t.name.StartsWith("Sign_")) &&
                         AddReactive(t.gameObject, wood, true)) furniture++;
             string grass = SetupGrassFire();
+            string foliage = SetupFoliage(wood);
             string fracture = FracturedPropSetup.Apply();   // FISICAS_PLAN F2: piezas de lo que se rompe (despues de marcar los reactivos)
-            return $"Inflamable: {trees} pinos y {furniture} muebles. {grass} {fracture}";
+            return $"Inflamable: {trees} pinos y {furniture} muebles. {grass} {foliage} {fracture}";
+        }
+
+        private const string BushPath = "Assets/_Project/Data/Materials/Arbusto.asset";
+        private const string LeafBurstPath = "Assets/_Project/Materials/LeafBurst.mat";
+        private const string BushLooseAtlas = "Assets/_Project/Art/Textures/Foliage/tex_leaves_bush_loose_01.png";
+
+        /// <summary>
+        /// Follaje de tarjetas: los arbustos arden rapido, se ennegrecen enteros y al consumirse explotan en hojitas negras
+        /// (FoliageBurn + LeafBurst); las copas de hojas de los arboles se ennegrecen con su arbol (sin explotar).
+        /// </summary>
+        public static string SetupFoliage(MaterialProfile wood)
+        {
+            if (wood == null) wood = AssetDatabase.LoadAssetAtPath<MaterialProfile>(WoodPath);
+            if (wood == null) return "Sin perfil Madera.";
+            var bush = BushProfile(wood);
+            var burst = LeafBurstMaterial();
+            int bushes = 0, crowns = 0;
+            var prototype = GameObject.Find("Map/FoliagePrototype");
+            if (prototype != null)
+                foreach (var t in prototype.GetComponentsInChildren<Transform>(true))
+                {
+                    if (!t.name.StartsWith("Bush_") || t.Find("Body") == null) continue;
+                    AddReactive(t.gameObject, bush, true);
+                    var reactive = t.GetComponent<ElementReactive>();
+                    if (reactive == null) continue;
+                    var so = new SerializedObject(reactive);
+                    so.FindProperty("profile").objectReferenceValue = bush;
+                    so.FindProperty("tintRenderer").boolValue = false; // lo pinta FoliageBurn (todas las partes)
+                    so.ApplyModifiedProperties();
+                    var burn = t.GetComponent<FoliageBurn>() ?? t.gameObject.AddComponent<FoliageBurn>();
+                    burn.Configure(t.GetComponentsInChildren<Renderer>(true), burst, true);
+                    EditorUtility.SetDirty(burn);
+                    bushes++;
+                }
+            var trees = GameObject.Find("Trees");
+            if (trees != null)
+                foreach (Transform t in trees.transform)
+                {
+                    var parts = new List<Renderer>();
+                    foreach (var name in new[] { "LeafCards", "LeafLoose" })
+                    {
+                        var child = t.Find(name);
+                        if (child != null && child.TryGetComponent(out Renderer r)) parts.Add(r);
+                    }
+                    if (parts.Count == 0 || t.GetComponent<ElementReactive>() == null) continue;
+                    var burn = t.GetComponent<FoliageBurn>() ?? t.gameObject.AddComponent<FoliageBurn>();
+                    burn.Configure(parts.ToArray(), burst, false);
+                    EditorUtility.SetDirty(burn);
+                    crowns++;
+                }
+            return $"Follaje: {bushes} arbustos y {crowns} copas de hojas inflamables.";
+        }
+
+        /// <summary>Perfil de arbusto: prende facil, arde poco y se consume (se rompe en hojitas negras).</summary>
+        private static MaterialProfile BushProfile(MaterialProfile wood)
+        {
+            var bush = AssetDatabase.LoadAssetAtPath<MaterialProfile>(BushPath);
+            if (bush == null)
+            {
+                bush = ScriptableObject.CreateInstance<MaterialProfile>();
+                EditorUtility.CopySerialized(wood, bush);
+                AssetDatabase.CreateAsset(bush, BushPath);
+            }
+            var so = new SerializedObject(bush);
+            var p = so.FindProperty("parameters");
+            p.FindPropertyRelative("flammable").boolValue = true;
+            p.FindPropertyRelative("burnSeconds").floatValue = 6f;
+            p.FindPropertyRelative("burnDestroys").boolValue = true;
+            p.FindPropertyRelative("fracturable").boolValue = false;
+            p.FindPropertyRelative("ignitionHeat").floatValue = 1.2f;
+            p.FindPropertyRelative("spreadHeatPerSecond").floatValue = 0.45f;
+            so.FindProperty("progressiveBurn").boolValue = false;
+            so.FindProperty("dustWhenBurntAndHit").boolValue = false;
+            var name = so.FindProperty("displayName");
+            if (name != null) name.stringValue = "Arbusto";
+            so.ApplyModifiedProperties();
+            EditorUtility.SetDirty(bush);
+            return bush;
+        }
+
+        /// <summary>Material de las hojitas que vuelan: particula sin luz con recorte de alfa y el atlas de hojas sueltas.</summary>
+        private static Material LeafBurstMaterial()
+        {
+            var mat = AssetDatabase.LoadAssetAtPath<Material>(LeafBurstPath);
+            var shader = Shader.Find("Universal Render Pipeline/Particles/Unlit");
+            if (mat == null)
+            {
+                mat = new Material(shader);
+                AssetDatabase.CreateAsset(mat, LeafBurstPath);
+            }
+            mat.shader = shader;
+            mat.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>(BushLooseAtlas));
+            mat.SetColor("_BaseColor", Color.white);
+            mat.SetFloat("_Surface", 0f);
+            mat.SetFloat("_AlphaClip", 1f);
+            mat.SetFloat("_Cutoff", 0.5f);
+            mat.SetFloat("_Cull", 0f);
+            mat.EnableKeyword("_ALPHATEST_ON");
+            mat.renderQueue = (int)UnityEngine.Rendering.RenderQueue.AlphaTest;
+            mat.enableInstancing = true;
+            EditorUtility.SetDirty(mat);
+            AssetDatabase.SaveAssetIfDirty(mat);
+            return mat;
         }
 
         /// <summary>

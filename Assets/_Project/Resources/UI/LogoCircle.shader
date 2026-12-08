@@ -10,6 +10,8 @@ Shader "Hidden/SpellSimulator/LogoCircle"
         _MaskTex ("Title mask (opaque = hide circle)", 2D) = "black" {}
         _Angle ("Angle (radians)", Float) = 0
         _Aspect ("Width / height", Float) = 1
+        // La mascara puede venir recortada (mas chica que el circulo): se centra con esta escala (tamaño circulo / tamaño mascara).
+        _MaskScale ("Mask scale (xy)", Vector) = (1, 1, 0, 0)
     }
     SubShader
     {
@@ -25,6 +27,7 @@ Shader "Hidden/SpellSimulator/LogoCircle"
             sampler2D _MaskTex;
             float _Angle;
             float _Aspect;
+            float4 _MaskScale;
 
             fixed4 frag(v2f_img i) : SV_Target
             {
@@ -38,7 +41,9 @@ Shader "Hidden/SpellSimulator/LogoCircle"
                 fixed4 circle = tex2D(_MainTex, uv);
                 float inside = step(0, uv.x) * step(uv.x, 1) * step(0, uv.y) * step(uv.y, 1);
                 circle.a *= inside;
-                circle.a *= 1 - tex2D(_MaskTex, i.uv).a;
+                float2 muv = (i.uv - 0.5) * _MaskScale.xy + 0.5;
+                float maskInside = step(0, muv.x) * step(muv.x, 1) * step(0, muv.y) * step(muv.y, 1);
+                circle.a *= 1 - tex2D(_MaskTex, saturate(muv)).a * maskInside;
                 return circle;
             }
             ENDCG
