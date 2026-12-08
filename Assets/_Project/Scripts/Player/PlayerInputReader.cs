@@ -484,7 +484,6 @@ namespace SpellSimulator.Player
             // A / X reclamados por un libro abierto en esa mano (VrHeldBook): ni deshacen ni saltan.
             bool primaryLeft = primaryLeftAction.WasPressedThisFrame() && !VrPrimaryClaimedLeft;
             bool primaryRight = primaryRightAction.WasPressedThisFrame() && !VrPrimaryClaimedRight;
-            if (VrMainRight ? primaryRight : primaryLeft) IsSecondaryUsingTool = true;
 
             if (yButtonAction.WasPressedThisFrame()) { yDownAt = Time.unscaledTime; yHoldDone = false; }
             else if (yDownAt >= 0f && !yHoldDone && yButtonAction.IsPressed() && Time.unscaledTime - yDownAt >= VrResetHoldSeconds)
