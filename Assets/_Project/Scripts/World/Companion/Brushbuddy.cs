@@ -26,6 +26,8 @@ namespace SpellSimulator.World.Companion
         public float GroundSpeed { get; private set; }
         /// <summary>Hacia dónde mira la cabeza cuando está quieto (mundo), o cero.</summary>
         public Vector3 LookTarget { get; private set; }
+        /// <summary>El jugador local lo está mirando (último tick de sentidos); lo usa el rig para «te vio» y la alegría.</summary>
+        public bool PlayerLooking { get; private set; }
         /// <summary>Lo último que percibió (para el harness y la depuración).</summary>
         public BuddySenses Senses => senses;
 
@@ -75,7 +77,8 @@ namespace SpellSimulator.World.Companion
             if (player != null && player.Root != null)
             {
                 bool looking = PlayerLooksAt(player);
-                float height = body.position.y - player.Root.position.y;
+                PlayerLooking = looking;
+                float height = body.position.y - PlayerFeet(player).y;
                 if (BrushbuddyBrain.ShouldTeleport(senses.DistanceToPlayer, height, stuckTime, senses.AirTime, State == BuddyState.Airborne, looking))
                 {
                     Debug.Log($"[Brushbuddy] reaparece junto al jugador (a {senses.DistanceToPlayer:F1} m, altura {height:F1} m, " +
@@ -83,6 +86,7 @@ namespace SpellSimulator.World.Companion
                     TeleportBehindPlayer();
                 }
             }
+            else PlayerLooking = false;
         }
 
         private void Enter(BuddyState next)
@@ -237,7 +241,7 @@ namespace SpellSimulator.World.Companion
             IPlayerContext player = PlayerRegistry.Local;
             if (player == null || player.Root == null) return;
             Transform head = player.Head != null ? player.Head : player.Root;
-            Vector3 feet = player.Root.position;
+            Vector3 feet = PlayerFeet(player);
             Vector3 p = feet;
             for (int i = 0; i < BrushbuddyBrain.RespawnOffsets.Length; i++)
             {
@@ -275,6 +279,20 @@ namespace SpellSimulator.World.Companion
             return !Physics.Linecast(eye, target, out RaycastHit wall, ~0, QueryTriggerInteraction.Ignore) || wall.rigidbody == body
                    || IsPlayer(wall.collider);
         }
+
+        /// <summary>
+        /// Pies del jugador: el piso debajo de su raíz (la raíz es el centro de la cápsula, ~1 m más arriba; el smoke de la tanda 1
+        /// midió −0,98 m). El rayo arranca adentro de su cápsula, así que no la toca. Sin piso cerca: la raíz menos 1 m.
+        /// </summary>
+        private static Vector3 PlayerFeet(IPlayerContext player)
+        {
+            Vector3 r = player.Root.position;
+            if (Physics.Raycast(r, Vector3.down, out RaycastHit hit, PlayerFeetProbe, ~0, QueryTriggerInteraction.Ignore) && !IsPlayer(hit.collider))
+                return new Vector3(r.x, hit.point.y, r.z);
+            return r + Vector3.down;
+        }
+
+        private const float PlayerFeetProbe = 2.5f;
 
         private static bool IsPlayer(Collider c)
         {

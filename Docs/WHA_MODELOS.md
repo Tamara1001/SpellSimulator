@@ -96,7 +96,8 @@ El oro ya no es metálico en el FBX (se veía gris en URP Lit); igual conviene p
 **Código:** `Scripts/World/Companion/`
 - `BrushbuddySpawner` lo arma por código desde el FBX de Resources al cargar el modo Libre, sin escena ni prefab. Se apaga con `PlayerPrefs libre.brushbuddy.on = 0`.
 - `BrushbuddyBrain` es la lógica pura: seguir al jugador, huir del fuego, volar con el viento, sacudirse si se moja. Tests: `BrushbuddyBrainTests` (15).
-- `BrushbuddyRig` mueve los huesos.
+- `BrushbuddyRig` mueve los huesos con las curvas de `BrushbuddyMotion` (lógica pura, `BrushbuddyMotionTests`). Decidido con Tamara (2026-12-07): camina como **oruga** (joroba que viaja de la cola a la cabeza, serpenteo chico); **quieto con vida** (respira, mira alrededor cada ~3 s, levanta la cabeza cuando lo ven); **mirarte** (cabeza y cuello hacia la cara del jugador; mirado a menos de 2,5 m mueve la cola y da un saltito visual). Las reacciones (fuego, mojado, viento) quedan para después. El signo del cabeceo es `BrushbuddyRig.UpSign`.
+- Reaparece junto al jugador si queda lejos (18 m), en otro piso, perdido en el aire o caído del mundo, solo donde hay piso y sin pared en el medio (KI-160).
 - `Brushbuddy` es el `MonoBehaviour` que une todo.
 
 ### Rework del modelo (2026-12-07, PC2)

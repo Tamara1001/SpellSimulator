@@ -5,6 +5,11 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-07 — MODELOS (PC2): el Brushbuddy camina como oruga, respira y te mira (KI-160)
+
+- Decidido con Tamara: caminar como oruga (opción A), quieto con vida y mirarte; las reacciones quedan para después. `BrushbuddyMotion` (curvas puras, `BrushbuddyMotionTests`) y `BrushbuddyRig`: una joroba que viaja de la cola a la cabeza con un serpenteo más chico; quieto respira, mira alrededor cada ~3 s y levanta la cabeza de golpe cuando el jugador lo mira; gira cabeza y cuello hacia su cara (también arriba y abajo); mirado a menos de 2,5 m mueve la cola y da un saltito visual (el cuerpo físico no se despega). El signo del cabeceo quedó en una constante (`BrushbuddyRig.UpSign`).
+- `Brushbuddy`: expone `PlayerLooking` y mide los pies del jugador con un rayo (la raíz es el centro de la cápsula: el smoke de la tanda 1 dio −0,98 m). Capturas: `Capturas/brushbuddy_*.png`.
+
 ## 2026-12-07 — Manos (PC2): Tab sobre un lienzo grande del piso ya deja dibujar
 
 - La vista completa recorta la distancia de la cámara a 3,8 m como máximo (`SurfaceFocus.MaxCanvasDistance`, dentro del alcance de dibujo de 5 m) y se acerca si hay un techo o una mesa en el medio. Tests `SurfaceFocusTests`.
