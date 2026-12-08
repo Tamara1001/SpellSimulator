@@ -10,7 +10,8 @@ namespace SpellSimulator.Rendering
 {
     /// <summary>
     /// Aplica <see cref="GraphicsQuality.Profile"/> (calidad + ajustes sueltos de Ajustes → Video) al URP asset activo en runtime
-    /// (render scale, MSAA, sombras, HDR), al bloom, a los contornos y, en VR y WebGL, al post-proceso de las cámaras; en VR prende el
+    /// (render scale, MSAA, sombras, HDR), al bloom, a los contornos, a la calidad del post-proceso, a la distancia del follaje
+    /// (<see cref="GraphicsQualityFoliage"/>) y, en VR y WebGL, al post-proceso de las cámaras; en VR prende el
     /// foveated rendering. En WebGL la escala sale del tope de píxeles 3D y se recalcula si cambia el tamaño del lienzo, y el paso
     /// máximo de tiempo baja a 0,1 s. Se aplica al cargar cada escena y cada vez que cambia algo. En el Editor guarda los valores
     /// originales del asset y los restaura al salir de Play, para no ensuciar el asset. Los niveles de Quality de Unity (Mobile/PC)
@@ -27,6 +28,16 @@ namespace SpellSimulator.Rendering
         private static int lastWidth, lastHeight;
         private static Volume bloomOff;
         private static Volume motionBlurOff;
+        private static Volume postTrim;
+        private static VolumeComponent[] postTrimParts;
+        private static readonly List<UniversalAdditionalCameraData> PcPostOff = new List<UniversalAdditionalCameraData>();
+
+        /// <summary>Efectos que el ajuste «Post-proceso» puede apagar (el resto: tonemapping, color y bloom, que tiene su ajuste).</summary>
+        private static readonly PostProcessEffect[] TrimmableEffects =
+        {
+            PostProcessEffect.Vignette, PostProcessEffect.FilmGrain, PostProcessEffect.DepthOfField,
+            PostProcessEffect.ChromaticAberration, PostProcessEffect.LensDistortion, PostProcessEffect.MotionBlur,
+        };
         private static Light sun;
         private static LightShadows sunShadows;
 
@@ -85,11 +96,14 @@ namespace SpellSimulator.Rendering
             // En WebGL el motion blur de cámara deja un arrastre fijo: lo cercano (manos, grimorio, avatares) se mezcla con el fondo
             // y parece transparente; en VR marea. Solo queda en PC (ya suave en el perfil).
             SetMotionBlur(PostProcessPolicy.IsActive(PostProcessEffect.MotionBlur, isVr) && !isWeb);
+            SetPostTrim(p.PostQuality, isVr);
+            GraphicsQualityFoliage.SetDistance(p.FoliageDistance);
             OutlineRendererFeature.SetGlobalStrength(p.OutlineStrength);
             SetInkWidth(p.InkWidth);
             if (isWeb) Time.maximumDeltaTime = WebGlMaxDeltaTime;
-            // En PC el post-proceso queda siempre como lo pone la escena; en VR y WebGL lo decide el perfil.
+            // En VR y WebGL lo decide el perfil en todas las cámaras; en PC queda como lo pone la escena salvo que el jugador lo apague.
             if (isVr || isWeb) ApplyCameraPostProcess(p.PostProcess);
+            else SetPcPostProcess(p.PostProcess);
             if (isVr) ApplyFoveation();
         }
 
@@ -169,6 +183,73 @@ namespace SpellSimulator.Rendering
                 motionBlurOff.sharedProfile = profile;
             }
             motionBlurOff.enabled = true;
+        }
+
+        /// <summary>
+        /// Calidad del post-proceso: un Volume global de prioridad alta apaga los efectos que el nivel no deja (viñeta, grano, profundidad
+        /// de campo, aberración, distorsión, motion blur) sin tocar los perfiles de la escena; lo que queda prendido usa sus valores.
+        /// </summary>
+        private static void SetPostTrim(int level, bool isVr)
+        {
+            bool any = false;
+            for (int i = 0; i < TrimmableEffects.Length; i++)
+                if (!PostProcessPolicy.IsActive(TrimmableEffects[i], isVr, level)) any = true;
+            if (!any || level <= GraphicsOptions.PostOff || !Application.isPlaying)
+            {
+                if (postTrim != null) postTrim.enabled = false;
+                return;
+            }
+            if (postTrim == null)
+            {
+                var go = new GameObject("PostProcesoRecortado");
+                Object.DontDestroyOnLoad(go);
+                var profile = ScriptableObject.CreateInstance<VolumeProfile>();
+                profile.name = "PostProcesoRecortado";
+                profile.hideFlags = HideFlags.HideAndDontSave;
+                Vignette vignette = profile.Add<Vignette>(true);
+                vignette.intensity.Override(0f);
+                FilmGrain grain = profile.Add<FilmGrain>(true);
+                grain.intensity.Override(0f);
+                DepthOfField dof = profile.Add<DepthOfField>(true);
+                dof.mode.Override(DepthOfFieldMode.Off);
+                ChromaticAberration chroma = profile.Add<ChromaticAberration>(true);
+                chroma.intensity.Override(0f);
+                LensDistortion lens = profile.Add<LensDistortion>(true);
+                lens.intensity.Override(0f);
+                MotionBlur blur = profile.Add<MotionBlur>(true);
+                blur.intensity.Override(0f);
+                // Mismo orden que TrimmableEffects.
+                postTrimParts = new VolumeComponent[] { vignette, grain, dof, chroma, lens, blur };
+                postTrim = go.AddComponent<Volume>();
+                postTrim.isGlobal = true;
+                postTrim.priority = BloomOffPriority;
+                postTrim.sharedProfile = profile;
+            }
+            for (int i = 0; i < TrimmableEffects.Length; i++)
+                postTrimParts[i].active = !PostProcessPolicy.IsActive(TrimmableEffects[i], isVr, level);
+            postTrim.enabled = true;
+        }
+
+        /// <summary>
+        /// PC: con «Post-proceso: No» se apaga en las cámaras que lo tenían; al volver a prenderlo se prende solo en esas (las cámaras que
+        /// la escena dejó sin post-proceso siguen así).
+        /// </summary>
+        private static void SetPcPostProcess(bool on)
+        {
+            if (on)
+            {
+                for (int i = 0; i < PcPostOff.Count; i++)
+                    if (PcPostOff[i] != null) PcPostOff[i].renderPostProcessing = true;
+                PcPostOff.Clear();
+                return;
+            }
+            var cameras = Object.FindObjectsByType<Camera>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            for (int i = 0; i < cameras.Length; i++)
+                if (cameras[i].TryGetComponent(out UniversalAdditionalCameraData data) && data.renderPostProcessing)
+                {
+                    data.renderPostProcessing = false;
+                    PcPostOff.Add(data);
+                }
         }
 
         /// <summary>Prende o apaga el contorno de tinta (pass InkOutline de StylizedLit). Global en 0 = prendido (default).</summary>

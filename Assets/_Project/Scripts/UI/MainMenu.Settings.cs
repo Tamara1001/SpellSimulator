@@ -38,6 +38,10 @@ namespace SpellSimulator.UI
         private float resetArmedAt = PauseMenuMath.Disarmed, forgetArmedAt = PauseMenuMath.Disarmed;
         private Button resetButton, forgetButton;
 
+        // Pagina derecha de Ajustes: pestañas Control y Video (con todos los ajustes de video no entraban las dos secciones).
+        private Button settingsControlTab, settingsVideoTab;
+        private VisualElement settingsControlBox, settingsVideoBox;
+
         // Controles y ayuda.
         private ControlDevice helpDevice;
         private Button helpPcTab, helpVrTab;
@@ -199,38 +203,100 @@ namespace SpellSimulator.UI
             ValueRow(left, "Efectos", () => GrimoireOptions.Percent(GrimoireOptions.EffectsVolume),
                 dir => GrimoireOptions.EffectsVolume = GrimoireOptions.StepVolume(GrimoireOptions.EffectsVolume, dir), true);
 
-            // Control y video.
-            PageHead(right, "Ajustes", "Control");
-            ValueRow(right, "Sensibilidad", () => GrimoireOptions.Multiplier(PlayerSettings.LookSensitivity),
+            // Control y video, en pestañas.
+            var head = new VisualElement();
+            head.AddToClassList("mm-page-head");
+            var kicker = new Label("AJUSTES");
+            kicker.AddToClassList("mm-page-kicker");
+            head.Add(kicker);
+            var tabs = new VisualElement();
+            tabs.AddToClassList("ms-tabs");
+            settingsControlTab = SheetButton("Control", "ms-tab", () => ShowSettingsTab(false), settingsOrder);
+            settingsVideoTab = SheetButton("Video", "ms-tab", () => ShowSettingsTab(true), settingsOrder);
+            tabs.Add(settingsControlTab);
+            tabs.Add(settingsVideoTab);
+            head.Add(tabs);
+            var rule = new VisualElement { pickingMode = PickingMode.Ignore };
+            rule.AddToClassList("mm-page-rule");
+            head.Add(rule);
+            right.Add(head);
+            settingsControlBox = new VisualElement();
+            settingsControlBox.AddToClassList("ms-tab-body");
+            right.Add(settingsControlBox);
+            settingsVideoBox = new VisualElement();
+            settingsVideoBox.AddToClassList("ms-tab-body");
+            right.Add(settingsVideoBox);
+
+            VisualElement control = settingsControlBox;
+            ValueRow(control, "Sensibilidad", () => GrimoireOptions.Multiplier(PlayerSettings.LookSensitivity),
                 dir => PlayerSettings.LookSensitivity = GrimoireOptions.StepSensitivity(PlayerSettings.LookSensitivity, dir), true);
             if (PlatformDetector.IsVR)
-                ValueRow(right, "Giro", () => PlayerSettings.VrSmoothTurn ? "Suave" : "A saltos",
+                ValueRow(control, "Giro", () => PlayerSettings.VrSmoothTurn ? "Suave" : "A saltos",
                     _ => PlayerSettings.VrSmoothTurn = !PlayerSettings.VrSmoothTurn, false);
             else
-                ValueRow(right, "Invertir vertical", () => PlayerSettings.InvertY ? "Sí" : "No",
+                ValueRow(control, "Invertir vertical", () => PlayerSettings.InvertY ? "Sí" : "No",
                     _ => PlayerSettings.InvertY = !PlayerSettings.InvertY, false);
             if (PlatformDetector.IsVR)
-                ValueRow(right, "Libros de la biblioteca", () => PlayerSettings.VrBooksInHand ? "En la mano" : "En panel",
+                ValueRow(control, "Libros de la biblioteca", () => PlayerSettings.VrBooksInHand ? "En la mano" : "En panel",
                     _ => PlayerSettings.VrBooksInHand = !PlayerSettings.VrBooksInHand, false);
-            // Video: la calidad pone los valores por defecto (y descarta los sueltos); cada ajuste se cambia aparte.
-            Heading(right, "Video");
-            ValueRow(right, "Calidad", () => GraphicsQuality.Label(GraphicsQuality.Current), _ =>
+
+            // Video: la calidad pone los valores por defecto (y descarta los sueltos); cada ajuste se cambia aparte. Cada plataforma
+            // (PC, navegador, visor) tiene su tabla: la nota dice cuál se está editando.
+            VisualElement video = settingsVideoBox;
+            var platformNote = new Label();
+            platformNote.AddToClassList("ms-note");
+            video.Add(platformNote);
+            settingsRefresh.Add(() => platformNote.text =
+                $"Valores para {GraphicsOptions.PlatformName(GraphicsQuality.Platform)}. La calidad los pone todos; cada uno se cambia aparte.");
+            ValueRow(video, "Calidad", () => GraphicsQuality.Label(GraphicsQuality.Current), _ =>
             {
                 GraphicsQuality.Current = GraphicsQuality.Next(GraphicsQuality.Current);
                 for (int i = 0; i < settingsRefresh.Count; i++) settingsRefresh[i]();
             }, false);
-            VideoRow(right, "Resolución 3D", GraphicsSetting.Resolution, true);
-            VideoRow(right, "Sombras", GraphicsSetting.Shadows, true);
-            VideoRow(right, "Brillo (bloom)", GraphicsSetting.Bloom, false);
-            VideoRow(right, "Contornos", GraphicsSetting.Outline, true);
-            VideoRow(right, "Partículas", GraphicsSetting.Particles, true);
+            VideoRow(video, GraphicsSetting.Resolution);
+            VideoRow(video, GraphicsSetting.Shadows);
+            VideoRow(video, GraphicsSetting.ShadowDistance);
+            VideoRow(video, GraphicsSetting.Bloom);
+            VideoRow(video, GraphicsSetting.PostProcess);
+            VideoRow(video, GraphicsSetting.Outline);
+            VideoRow(video, GraphicsSetting.Particles);
+            VideoRow(video, GraphicsSetting.Foliage);
+            ShowSettingsTab(false);
 
             footer.Add(SheetButton("Volver", "mm-book-back", CloseSettings, settingsOrder));
         }
 
-        /// <summary>Fila de un ajuste de video suelto (<see cref="GraphicsQuality.StepOption"/>): tocar el valor pasa al siguiente.</summary>
-        private void VideoRow(VisualElement parent, string name, GraphicsSetting setting, bool stepper) =>
-            ValueRow(parent, name, () => GraphicsQuality.OptionLabel(setting), dir => GraphicsQuality.StepOption(setting, dir), stepper);
+        /// <summary>
+        /// Fila de un ajuste de video suelto (<see cref="GraphicsQuality.StepOption"/>): tocar el valor pasa al siguiente. El nombre y las
+        /// opciones dependen de la plataforma (en el visor, «Escala de render»), así que el nombre también se refresca.
+        /// </summary>
+        private void VideoRow(VisualElement parent, GraphicsSetting setting)
+        {
+            ValueRow(parent, GraphicsOptions.RowName(setting, GraphicsQuality.Platform), () => GraphicsQuality.OptionLabel(setting),
+                dir => GraphicsQuality.StepOption(setting, dir), setting != GraphicsSetting.Bloom);
+            Label name = parent[parent.childCount - 1].Q<Label>(className: "ms-row-name");
+            settingsRefresh.Add(() => name.text = GraphicsOptions.RowName(setting, GraphicsQuality.Platform));
+        }
+
+        /// <summary>Pestañas de la pagina derecha de Ajustes: Control o Video.</summary>
+        private void ShowSettingsTab(bool video)
+        {
+            settingsControlBox.style.display = video ? DisplayStyle.None : DisplayStyle.Flex;
+            settingsVideoBox.style.display = video ? DisplayStyle.Flex : DisplayStyle.None;
+            settingsControlTab.EnableInClassList("ms-tab--on", !video);
+            settingsVideoTab.EnableInClassList("ms-tab--on", video);
+        }
+
+        /// <summary>[Harness] Abre la pestaña Video de Ajustes (capturas).</summary>
+        public void ShowVideoSettings() => ShowSettingsTab(true);
+
+        /// <summary>Un boton de la hoja se ve si nada de su linea esta oculto (pestaña cerrada).</summary>
+        private bool SheetButtonShown(Button b)
+        {
+            for (VisualElement e = b; e != null && e != settingsPanel; e = e.parent)
+                if (e.style.display.value == DisplayStyle.None) return false;
+            return true;
+        }
 
         private static string ForgetLabel(bool armed) => armed ? "¿Seguro? Se borra lo aprendido" : "Olvidar lo aprendido";
 
@@ -462,12 +528,22 @@ namespace SpellSimulator.UI
 
             if (move != 0)
             {
-                i = i < 0 ? 0 : (i + move + nav.Count) % nav.Count;
+                // Salta los botones de la pestaña cerrada.
+                for (int tries = 0; tries < nav.Count; tries++)
+                {
+                    i = i < 0 ? 0 : (i + move + nav.Count) % nav.Count;
+                    if (SheetButtonShown(nav[i])) break;
+                }
                 nav[i].Focus();
             }
             else if (side != 0 && i >= 0)
             {
                 if (sheetSteps.TryGetValue(nav[i], out Action<int> step)) step(side);
+                else if (settings && (nav[i] == settingsControlTab || nav[i] == settingsVideoTab))
+                {
+                    ShowSettingsTab(side > 0);
+                    (side > 0 ? settingsVideoTab : settingsControlTab).Focus();
+                }
                 else if (!settings) ShowHelp(side < 0 ? ControlDevice.Pc : ControlDevice.Vr);
             }
             else if (!settings && move == 0 && side == 0 && kb != null && helpScroll != null)

@@ -116,5 +116,92 @@ namespace SpellSimulator.Tests
             Assert.AreEqual(0.85f, GraphicsOptions.CappedScale(0.85f, 0, 3840, 2160), 1e-6f, "sin tope, la escala base");
             Assert.AreEqual(0.25f, GraphicsOptions.CappedScale(1f, 1000, 7680, 4320), 1e-6f, "con piso");
         }
+
+        [Test]
+        public void AjustesNuevos_PorDefectoNoCambianLoDeSiempre()
+        {
+            foreach (GraphicsPlatform platform in System.Enum.GetValues(typeof(GraphicsPlatform)))
+            foreach (GraphicsQualityLevel level in System.Enum.GetValues(typeof(GraphicsQualityLevel)))
+            {
+                var before = Defaults(platform, level);
+                var all = GraphicsOptions.Resolve(platform, level, A, A, A, A, A, A, A, A);
+                string what = platform + " " + level;
+                Assert.AreEqual(before.ShadowDistance, all.ShadowDistance, 1e-4f, what);
+                Assert.AreEqual(before.ShadowCascades, all.ShadowCascades, what);
+                Assert.AreEqual(before.PostProcess, all.PostProcess, what);
+                Assert.AreEqual(before.PostQuality, all.PostQuality, what);
+                Assert.AreEqual(level == GraphicsQualityLevel.High ? 0f : (level == GraphicsQualityLevel.Medium ? 80f : 50f),
+                    all.FoliageDistance, 1e-4f, what + " follaje");
+            }
+        }
+
+        [Test]
+        public void DistanciaDeSombras_SeEligeAparteDeLaCalidad()
+        {
+            // PC en Baja (sombras bajas, 15 m) con la distancia en «100 m»: una cascada y 100 m.
+            var p = GraphicsOptions.Resolve(GraphicsPlatform.Pc, GraphicsQualityLevel.Low, A, A, A, A, A, 3, A, A);
+            Assert.AreEqual(100f, p.ShadowDistance, 1e-4f);
+            Assert.AreEqual(1, p.ShadowCascades);
+            // Sombras «Alta» con la distancia corta: 4 cascadas en 15 m.
+            p = GraphicsOptions.Resolve(GraphicsPlatform.Pc, GraphicsQualityLevel.High, A, 3, A, A, A, 0, A, A);
+            Assert.AreEqual(15f, p.ShadowDistance, 1e-4f);
+            Assert.AreEqual(4, p.ShadowCascades);
+            // Sin sombras la distancia no importa.
+            p = GraphicsOptions.Resolve(GraphicsPlatform.WebGL, GraphicsQualityLevel.High, A, 0, A, A, A, 3, A, A);
+            Assert.AreEqual(0f, p.ShadowDistance, 1e-4f);
+            // En el visor las sombras son No / Sí.
+            Assert.AreEqual(2, GraphicsOptions.Count(GraphicsSetting.Shadows, GraphicsPlatform.Vr));
+            Assert.AreEqual("40 m", GraphicsOptions.Label(GraphicsSetting.ShadowDistance, GraphicsPlatform.Vr, 3));
+        }
+
+        [Test]
+        public void PostProceso_NoApagaYElBrilloLoDejaEnBajo()
+        {
+            var off = GraphicsOptions.Resolve(GraphicsPlatform.Pc, GraphicsQualityLevel.High, A, A, 0, A, A, A, GraphicsOptions.PostOff, A);
+            Assert.IsFalse(off.PostProcess);
+            Assert.AreEqual(GraphicsOptions.PostOff, off.PostQuality);
+            var bloom = GraphicsOptions.Resolve(GraphicsPlatform.Pc, GraphicsQualityLevel.High, A, A, 1, A, A, A, GraphicsOptions.PostOff, A);
+            Assert.IsTrue(bloom.PostProcess);
+            Assert.AreEqual(GraphicsOptions.PostLow, bloom.PostQuality);
+            var vr = GraphicsOptions.Resolve(GraphicsPlatform.Vr, GraphicsQualityLevel.Medium, A, A, A, A, A, A, GraphicsOptions.PostMedium, A);
+            Assert.IsTrue(vr.PostProcess, "el visor puede prender el post-proceso que deja Damián");
+            Assert.AreEqual(GraphicsOptions.PostMedium, vr.PostQuality);
+        }
+
+        [Test]
+        public void Follaje_DistanciaYOcultado()
+        {
+            var cerca = GraphicsOptions.Resolve(GraphicsPlatform.Vr, GraphicsQualityLevel.High, A, A, A, A, A, A, A, 0);
+            Assert.AreEqual(30f, cerca.FoliageDistance, 1e-4f);
+            Assert.IsTrue(GraphicsOptions.FoliageHidden(31f * 31f, 30f));
+            Assert.IsFalse(GraphicsOptions.FoliageHidden(29f * 29f, 30f));
+            Assert.IsFalse(GraphicsOptions.FoliageHidden(1e6f, 0f), "Todo = no se oculta nada");
+        }
+
+        [Test]
+        public void NombresDeFila_EnElVisorEsLaEscalaDeRender()
+        {
+            Assert.AreEqual("Escala de render", GraphicsOptions.RowName(GraphicsSetting.Resolution, GraphicsPlatform.Vr));
+            Assert.AreEqual("Resolución 3D", GraphicsOptions.RowName(GraphicsSetting.Resolution, GraphicsPlatform.WebGL));
+            Assert.AreEqual("Follaje y pasto", GraphicsOptions.RowName(GraphicsSetting.Foliage, GraphicsPlatform.Pc));
+            foreach (GraphicsSetting setting in System.Enum.GetValues(typeof(GraphicsSetting)))
+                foreach (GraphicsPlatform platform in System.Enum.GetValues(typeof(GraphicsPlatform)))
+                    for (int o = 0; o < GraphicsOptions.Count(setting, platform); o++)
+                        Assert.IsNotEmpty(GraphicsOptions.Label(setting, platform, o), setting + " " + platform + " " + o);
+            Assert.AreEqual(GraphicsOptions.SettingCount, System.Enum.GetValues(typeof(GraphicsSetting)).Length);
+        }
+
+        [Test]
+        public void PoliticaPorNivel_BajoDejaColorMedioSumaVinetaAltoTodo()
+        {
+            Assert.IsFalse(PostProcessPolicy.IsActive(PostProcessEffect.Tonemapping, false, GraphicsOptions.PostOff));
+            Assert.IsTrue(PostProcessPolicy.IsActive(PostProcessEffect.ColorAdjustments, false, GraphicsOptions.PostLow));
+            Assert.IsFalse(PostProcessPolicy.IsActive(PostProcessEffect.Vignette, false, GraphicsOptions.PostLow));
+            Assert.IsTrue(PostProcessPolicy.IsActive(PostProcessEffect.Vignette, false, GraphicsOptions.PostMedium));
+            Assert.IsFalse(PostProcessPolicy.IsActive(PostProcessEffect.DepthOfField, false, GraphicsOptions.PostMedium));
+            Assert.IsTrue(PostProcessPolicy.IsActive(PostProcessEffect.DepthOfField, false, GraphicsOptions.PostHigh));
+            Assert.IsTrue(PostProcessPolicy.IsActive(PostProcessEffect.Vignette, true, GraphicsOptions.PostHigh), "viñeta en VR si la pide el perfil");
+            Assert.IsFalse(PostProcessPolicy.IsActive(PostProcessEffect.MotionBlur, true, GraphicsOptions.PostHigh), "motion blur nunca en VR");
+        }
     }
 }

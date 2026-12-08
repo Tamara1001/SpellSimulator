@@ -29,6 +29,30 @@ namespace SpellSimulator.Rendering
                     return true;
             }
         }
+
+        /// <summary>
+        /// Con el ajuste «Post-proceso» (<see cref="GraphicsOptions.PostLow"/>..<see cref="GraphicsOptions.PostHigh"/>): Bajo deja solo
+        /// tonemapping, color y bloom; Medio suma la viñeta; Alto deja todo lo que traiga el perfil de la escena (los valores son del perfil,
+        /// no de acá). En el visor, motion blur, profundidad de campo, distorsión y aberración quedan siempre apagados (marean); la viñeta y
+        /// el grano siguen al nivel, para que el post-proceso de VR pueda recuperar el look.
+        /// </summary>
+        public static bool IsActive(PostProcessEffect effect, bool isVr, int level)
+        {
+            if (level <= GraphicsOptions.PostOff) return false;
+            switch (effect)
+            {
+                case PostProcessEffect.Tonemapping:
+                case PostProcessEffect.ColorAdjustments:
+                case PostProcessEffect.Bloom:
+                    return true;
+                case PostProcessEffect.Vignette:
+                    return level >= GraphicsOptions.PostMedium;
+                case PostProcessEffect.FilmGrain:
+                    return level >= GraphicsOptions.PostHigh;
+                default:
+                    return level >= GraphicsOptions.PostHigh && !isVr;
+            }
+        }
     }
 
     /// <summary>
@@ -195,16 +219,34 @@ namespace SpellSimulator.Rendering
 
         // ---------------------------------------------------------------- ajustes sueltos (Ajustes → Video)
 
-        private static readonly string[] ChoiceKeys = { "gfxResolution", "gfxShadows", "gfxBloom", "gfxOutline", "gfxParticles" };
+        private static readonly string[] ChoiceKeys =
+            { "gfxResolution", "gfxShadows", "gfxBloom", "gfxOutline", "gfxParticles", "gfxShadowDistance", "gfxPost", "gfxFoliage" };
         private const int NotRead = -2;
-        private static readonly int[] choices = { NotRead, NotRead, NotRead, NotRead, NotRead };
+        private static readonly int[] choices = { NotRead, NotRead, NotRead, NotRead, NotRead, NotRead, NotRead, NotRead };
         private static GraphicsProfile profile;
         private static GraphicsPlatform profilePlatform;
         private static bool profileValid;
 
+        private static GraphicsPlatform? platformOverride;
+
         /// <summary>Tabla de valores de esta plataforma: visor, navegador o PC.</summary>
         public static GraphicsPlatform Platform =>
-            PlatformDetector.IsVR ? GraphicsPlatform.Vr : PlatformDetector.IsWebGL ? GraphicsPlatform.WebGL : GraphicsPlatform.Pc;
+            platformOverride ?? (PlatformDetector.IsVR ? GraphicsPlatform.Vr : PlatformDetector.IsWebGL ? GraphicsPlatform.WebGL : GraphicsPlatform.Pc);
+
+        /// <summary>
+        /// [Harness] Muestra y aplica la tabla de otra plataforma (capturas de la hoja de Ajustes de WebGL y del visor desde el Editor).
+        /// null = la plataforma real. No lo usa el juego.
+        /// </summary>
+        public static GraphicsPlatform? PlatformOverride
+        {
+            get => platformOverride;
+            set
+            {
+                platformOverride = value;
+                profileValid = false;
+                Changed?.Invoke(Current);
+            }
+        }
 
         /// <summary>Elección guardada del ajuste (<see cref="GraphicsOptions.Auto"/> = la de la calidad).</summary>
         public static int Choice(GraphicsSetting setting)
@@ -239,7 +281,8 @@ namespace SpellSimulator.Rendering
                 if (!profileValid || platform != profilePlatform)
                 {
                     profile = GraphicsOptions.Resolve(platform, Current, Choice(GraphicsSetting.Resolution), Choice(GraphicsSetting.Shadows),
-                        Choice(GraphicsSetting.Bloom), Choice(GraphicsSetting.Outline), Choice(GraphicsSetting.Particles));
+                        Choice(GraphicsSetting.Bloom), Choice(GraphicsSetting.Outline), Choice(GraphicsSetting.Particles),
+                        Choice(GraphicsSetting.ShadowDistance), Choice(GraphicsSetting.PostProcess), Choice(GraphicsSetting.Foliage));
                     profilePlatform = platform;
                     profileValid = true;
                 }

@@ -5,6 +5,26 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-08 — Ajustes → Video (PC1): distancia de sombras, post-proceso, follaje y escala de render del Quest
+
+- Reparto de la prueba del 8/12, punto 2 de la PC1. La página derecha de Ajustes pasa a tener pestañas **Control | Video** (con todo
+  no entraba). Video muestra para qué plataforma son los valores (PC, navegador o visor), y cada una tiene su propia tabla.
+- Ajustes nuevos en `GraphicsOptions` (lógica pura, 6 tests EditMode nuevos):
+  - **Sombras**: ahora es la calidad (No / Baja / Media / Alta = cascadas; en el visor, No / Sí).
+  - **Distancia de sombras**: aparte (PC 15–100 m, visor 12–40 m, WebGL 12–45 m). Con los valores por defecto da lo mismo que antes.
+  - **Post-proceso**: No / Bajo / Medio / Alto. Bajo deja tonemapping, color y bloom; Medio suma la viñeta; Alto deja todo lo que trae
+    el perfil. Un Volume de prioridad alta apaga lo que sobra sin tocar los perfiles de Damián: los valores que quedan son los de su
+    perfil. En el visor arranca en No, como antes, y puede subirse; motion blur, profundidad de campo, distorsión y aberración nunca se
+    prenden en VR. Para Damián: el nivel está en `GraphicsQuality.Profile.PostQuality` y la regla en
+    `PostProcessPolicy.IsActive(efecto, esVr, nivel)`.
+  - **Follaje y pasto**: hasta dónde se dibujan el pasto, los arbustos y las flores (Cerca 30 m / Media 50 / Lejos 80 / Todo).
+    `GraphicsQualityFoliage` usa `forceRenderingOff`, que no pisa el `enabled` del follaje que arde. El pasto son mallas estáticas, así
+    que el ajuste es de alcance y no de densidad. Alta = Todo, como siempre. En Play, a 30 m oculta 152 de 183 mallas.
+  - En el visor, «Resolución 3D» se llama **Escala de render** (70–115 %).
+- `GraphicsQuality.PlatformOverride` (harness) muestra y aplica la tabla de otra plataforma desde el Editor. Capturas:
+  `Docs/Capturas/menu/ajustes_video_{pc,webgl,vr}.png`.
+- Verificación: compilación limpia y EditMode 1422/1422. Sin probar en un build real de WebGL ni en el Quest.
+
 ## 2026-12-08 — Menú (PC1): Multijugador, Ajustes, Controles y Créditos como libro abierto
 
 - Tamara: el panel de Multijugador «es horripilante» y Ajustes, Controles y Créditos merecían una UI mejor. Los cuatro pasan a ser un libro
