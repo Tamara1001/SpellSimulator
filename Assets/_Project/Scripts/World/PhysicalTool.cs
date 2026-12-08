@@ -374,9 +374,10 @@ namespace SpellSimulator.World
         /// <summary>Secundario: deshacer el ultimo trazo del lienzo apuntado.</summary>
         public void OnSecondaryUseStart()
         {
-            if (!TryShootLaser(out _, out DrawingCanvas canvas)) return;
-            if (!canvas.Session.UndoLastStroke()) return;
+            if (!TryShootLaser(out _, out DrawingCanvas canvas)) { ActionFeedback.Denied(PlayerAction.Undo, "Apuntá a un lienzo"); return; }
+            if (!canvas.Session.UndoLastStroke()) { ActionFeedback.Denied(PlayerAction.Undo, "Nada que deshacer"); return; }
 
+            ActionFeedback.Done(PlayerAction.Undo);
             canvas.Redraw();
             if (spellCaster != null) spellCaster.OnSealEdited(canvas);
         }

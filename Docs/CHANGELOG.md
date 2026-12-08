@@ -5,6 +5,10 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-07 — HUD (PC2): aviso de botones en VR
+
+- **VR: aviso de botones.** Al apretar X, B, el stick o mojar la pluma, vibra el mando y aparece junto a la mano «[ícono] acción» (1,3 s); si no se puede, vibración doble y cartel gris tachado con el motivo. `ActionFeedback`, `VrActionToast`, `ActionFeedbackMath` (+ tests).
+
 ## 2026-12-07 — RECONOCIMIENTO (PC2): vórtice con la columna entera, aguja y remolino, trazo de mouse suave y partición arbitrada barata (R-21, R-34, R-35, KI-020)
 
 - **R-21 (referencia PR #112):** el spin-up de `PlanResolver` deja la puntería en cero: el vórtice toma la columna entera aunque las columnas estén desparejas.

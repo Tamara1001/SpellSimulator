@@ -153,6 +153,7 @@ namespace SpellSimulator.Player
             if (!(mainUsable is IInkUser user) || !user.UsesInk)
             {
                 Hud.Notify("inkinfo", "Equipá la pluma para recargarla", 2f);
+                ActionFeedback.Denied(PlayerAction.Reload, "Sin pluma");
                 return false;
             }
             if (inkSupply == null) return false;
@@ -160,16 +161,19 @@ namespace SpellSimulator.Player
             if (stock.TotalCartridges == 0)
             {
                 Hud.Notify("inkinfo", "Sin cartuchos de tinta", 2.5f);
+                ActionFeedback.Denied(PlayerAction.Reload, "Sin cartuchos");
                 return false;
             }
             if (user.Ink.Missing <= 0.001f && user.LoadedInk == stock.ActiveKind)
             {
                 Hud.Notify("inkinfo", "La pluma ya está llena", 1.5f);
+                ActionFeedback.Denied(PlayerAction.Reload, "Ya está llena");
                 return false;
             }
             if (!stock.TryUse(out SpellSimulator.Core.InkKind kind)) return false;
             user.LoadInk(kind);
             Haptics.Pulse(Haptics.MainHand, 0.3f, 0.08f);
+            ActionFeedback.Done(PlayerAction.Reload);
             Hud.Notify("inkinfo", $"{SpellSimulator.Core.InkKindInfo.DisplayName(kind)} | cartuchos {stock.CartridgeCount(kind)} ({stock.TotalUses(kind)} usos)", 2.5f);
             return true;
         }
