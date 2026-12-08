@@ -22,7 +22,7 @@ namespace SpellSimulator.Tests.EditMode
                 if (AssetDatabase.LoadAssetAtPath<GameObject>(path) == null) Assert.Ignore("falta " + path);
                 var raw = WhaProps.LoadPieces(WhaProps.Furniture + model);
                 int before = PieceOverlap.CountOverlaps(raw);
-                Assert.Greater(before, 0, model + ": el FBX trae piezas encimadas (si da 0, el modelo se arreglo en Blender)");
+                // modelos5 (2026-12-08) regenero los FBX sin piezas encimadas: before puede dar 0 y Separate no mueve nada.
                 var fixedParts = WhaProps.LoadPieces(WhaProps.Furniture + model);
                 int moved = PieceOverlap.Separate(fixedParts);
                 Assert.AreEqual(0, PieceOverlap.CountOverlaps(fixedParts), model + $": quedan piezas encimadas (antes {before}, agrando {moved})");
