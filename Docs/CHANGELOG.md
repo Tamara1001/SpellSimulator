@@ -5,6 +5,10 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-08 — Multijugador (PC2): teclado del Quest, buscador de salas y avatar del vestidor en red
+
+- Teclado del Quest (`QuestKeyboardManifest` declara `oculus.software.overlay_keyboard`), buscador de salas (sin unirse al azar: «Unirse» con el código vacío ya no entra a ninguna sala) y avatar del vestidor en red (`NetAvatarLook`); log del motivo de desconexión para WebGL y cola del transporte de 512 en WebGL (multiplayer2). Cambia la forma del avatar de red: APK, PC y WebGL del mismo commit. Tests `NetAvatarLookTests`, `QuestKeyboardManifestTests`, `NetRoomPickTests`.
+
 ## 2026-12-08 — Cielo (PC2): nubes más bajas
 
 - Cielo: las nubes bajan de 44°–72° a 22°–48°: asoman por detrás de las crestas y se ven en VR; desde la torre quedan a la altura de las montañas (arte-mapa6c, `SkyLayoutMath.CloudBand`). Solo el código: `Sky.mat` se regenera con Apply Lighting en la PC1.

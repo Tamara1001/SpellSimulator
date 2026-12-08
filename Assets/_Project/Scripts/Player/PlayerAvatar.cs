@@ -147,6 +147,56 @@ namespace SpellSimulator.Player
             return new AvatarAppearance(copy, mount);
         }
 
+        /// <summary>
+        /// Copia del cuerpo para el avatar de OTRO jugador en red (<c>Net.NetPlayer</c>): mismo modelo y escala, en la capa del padre (los
+        /// demás lo ven), parado con los pies donde irían los del jugador remoto y los brazos al costado. No se anima: la cabeza la gira el
+        /// que llama con <paramref name="head"/> y <paramref name="headRest"/> (giro de la cabeza en reposo, relativo al padre).
+        /// Null si falta el modelo o el rig. No depende de que este componente haya corrido su Start (en VR puede estar apagado).
+        /// </summary>
+        internal AvatarAppearance CreateRemote(Transform parent, out Transform copyRoot, out Transform head, out Quaternion headRest)
+        {
+            copyRoot = null;
+            head = null;
+            headRest = Quaternion.identity;
+            if (modelAsset == null || parent == null) return null;
+            Transform copy = Instantiate(modelAsset, parent, false).transform;
+            copy.name = "AvatarRemoto";
+            copy.localScale *= visualScale;
+            if (copy.TryGetComponent(out Animator animator)) animator.enabled = false;
+            foreach (var skin in copy.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+            {
+                Bounds bounds = skin.localBounds;
+                bounds.Expand(0.45f);
+                skin.localBounds = bounds;
+            }
+            Dictionary<string, Transform> bones = MapRig(copy, parent.gameObject.layer);
+            if (!bones.TryGetValue("Root", out Transform root) || !bones.TryGetValue("Head", out Transform headBone) ||
+                !bones.TryGetValue("HeadAnchor", out Transform anchor) || !bones.TryGetValue("Sole_L", out Transform leftSole) ||
+                !bones.TryGetValue("Sole_R", out Transform rightSole))
+            {
+                copy.gameObject.SetActive(false);
+                Destroy(copy.gameObject);
+                return null;
+            }
+            // Mismo frente y altura que el cuerpo local (ver Bind).
+            Vector3 forward = Vector3.ProjectOnPlane(anchor.position - headBone.position, Vector3.up);
+            if (forward.sqrMagnitude > 0.0001f)
+                copy.rotation = Quaternion.AngleAxis(Vector3.SignedAngle(forward, parent.forward, Vector3.up), Vector3.up) * copy.rotation;
+            PlayerMovement body = movement != null ? movement : GetComponent<PlayerMovement>();
+            float feetOffset = body != null ? body.FeetOffset : 0.85f;
+            Vector3 origin = root.position;
+            origin.y = (leftSole.position.y + rightSole.position.y) * 0.5f;
+            copy.position += parent.position - Vector3.up * feetOffset - origin;
+            Arm left = Arm.Bind(bones, "L"), right = Arm.Bind(bones, "R");
+            if (left != null) left.Pose(parent.rotation, Vector2.zero, 0f, 1f);
+            if (right != null) right.Pose(parent.rotation, Vector2.zero, 0f, 1f);
+            copyRoot = copy;
+            head = headBone;
+            headRest = Quaternion.Inverse(parent.rotation) * headBone.rotation;
+            bones.TryGetValue("HairMount", out Transform mount);
+            return new AvatarAppearance(copy, mount);
+        }
+
         private bool Bind(Dictionary<string, Transform> bones)
         {
             if (!bones.TryGetValue("Root", out Transform root) ||

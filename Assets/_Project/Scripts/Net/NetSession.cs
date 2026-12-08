@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Threading.Tasks;
 using Unity.Netcode;
 using Unity.Netcode.Transports.UTP;
@@ -21,6 +22,8 @@ namespace SpellSimulator.Net
         public const int MaxPlayersCoop = 4;
         public const string RoomClosedReason = "La sala se cerró.";
         public const string AvatarResource = "Net/NetPlayer";
+        /// <summary>Paquetes por cuadro de las colas del transporte en WebGL (lo normal es 128).</summary>
+        public const int WebGlPacketQueue = 512;
         private const string NameKey = "net.name";
 
         private static NetSession instance;
@@ -30,6 +33,7 @@ namespace SpellSimulator.Net
         private volatile bool pendingChanged;
         private volatile string pendingLost;
         private bool leaving;
+        private DateTime connectedAt; // UTC: SetState puede correr fuera del hilo principal (Time.* no se puede leer ahi)
 
         public static NetSession Instance
         {
@@ -98,6 +102,9 @@ namespace SpellSimulator.Net
             go.SetActive(false); // asi la configuracion queda lista antes del Awake del NetworkManager
             DontDestroyOnLoad(go);
             var transport = go.AddComponent<UnityTransport>();
+            // WebGL corre la red en el cuadro principal y a pocos cuadros por segundo: con la cola de 128 paquetes por cuadro de siempre, el
+            // estado completo al entrar puede no entrar y se pierden paquetes ("Receive queue is full"). Hipotesis de la caida a los 2 s.
+            if (Application.platform == RuntimePlatform.WebGLPlayer) transport.MaxPacketQueueSize = WebGlPacketQueue;
             var nm = go.AddComponent<NetworkManager>();
             nm.NetworkConfig = new NetworkConfig
             {
@@ -124,7 +131,7 @@ namespace SpellSimulator.Net
             {
                 UseTransport(CreateNetworkManager(), true);
                 await EnsureServicesAsync();
-                var options = new SessionOptions { MaxPlayers = maxPlayers }.WithRelayNetwork().WithNetworkOptions(WssOptions());
+                var options = new SessionOptions { MaxPlayers = maxPlayers, Name = NetRoomPick.RoomName(PlayerName) }.WithRelayNetwork().WithNetworkOptions(WssOptions());
                 session = await MultiplayerService.Instance.CreateSessionAsync(options);
                 WarnIfOffMainThread("HostAsync");
                 HookSession(session);
@@ -155,28 +162,54 @@ namespace SpellSimulator.Net
             catch (Exception e) { Fail(e); return false; }
         }
 
-        /// <summary>
-        /// Se une a la sala abierta mas nueva (con lugar, sin clave), sin escribir el codigo: en el Quest no hay teclado para el campo
-        /// del codigo. Si no hay ninguna, falla con un mensaje claro.
-        /// </summary>
-        public async Task<bool> JoinNewestAsync()
+        /// <summary>Una sala de la lista del buscador (lo que muestra el menú y el id para unirse).</summary>
+        public readonly struct RoomInfo
         {
+            public readonly string Id, Name;
+            public readonly int Players, MaxPlayers;
+            public RoomInfo(string id, string name, int players, int maxPlayers) { Id = id; Name = name; Players = players; MaxPlayers = maxPlayers; }
+        }
+
+        /// <summary>
+        /// Buscador de salas: las salas abiertas (con lugar, sin clave ni cerradas), la más nueva primero. No se une a ninguna: el jugador
+        /// elige de la lista (Tamara, 2026-12-08: nunca entrar a una sala al azar). Lista vacía si no hay; null y LastError si falló.
+        /// </summary>
+        public async Task<List<RoomInfo>> QueryRoomsAsync()
+        {
+            try
+            {
+                await EnsureServicesAsync();
+                QuerySessionsResults found = await MultiplayerService.Instance.QuerySessionsAsync(new QuerySessionsOptions { Count = 20 });
+                WarnIfOffMainThread("QueryRoomsAsync");
+                var open = new List<ISessionInfo>();
+                if (found != null && found.Sessions != null)
+                    foreach (ISessionInfo info in found.Sessions)
+                        if (info != null && NetRoomPick.Joinable(info.IsLocked, info.HasPassword, info.AvailableSlots)) open.Add(info);
+                open.Sort((x, y) => NetRoomPick.Better(x.Created, true, y.Created) ? -1 : (NetRoomPick.Better(y.Created, true, x.Created) ? 1 : 0));
+                var rooms = new List<RoomInfo>(open.Count);
+                foreach (ISessionInfo info in open)
+                    rooms.Add(new RoomInfo(info.Id, info.Name, info.MaxPlayers - info.AvailableSlots, info.MaxPlayers));
+                return rooms;
+            }
+            catch (Exception e)
+            {
+                LastError = e.Message;
+                Debug.LogWarning("[Net] buscador de salas: " + e);
+                return null;
+            }
+        }
+
+        /// <summary>Se une a la sala elegida en el buscador (por su id; el código no hace falta).</summary>
+        public async Task<bool> JoinByIdAsync(string sessionId)
+        {
+            if (string.IsNullOrEmpty(sessionId)) { Fail(new ArgumentException("sala vacia")); return false; }
             if (!BeginConnect()) return false;
             try
             {
                 UseTransport(CreateNetworkManager(), true);
                 await EnsureServicesAsync();
-                QuerySessionsResults found = await MultiplayerService.Instance.QuerySessionsAsync(new QuerySessionsOptions { Count = 20 });
-                ISessionInfo best = null;
-                if (found != null && found.Sessions != null)
-                    foreach (ISessionInfo info in found.Sessions)
-                    {
-                        if (info == null || !NetRoomPick.Joinable(info.IsLocked, info.HasPassword, info.AvailableSlots)) continue;
-                        if (NetRoomPick.Better(info.Created, best != null, best != null ? best.Created : default)) best = info;
-                    }
-                if (best == null) throw new InvalidOperationException("no hay salas abiertas (que el otro cree la sala primero)");
-                session = await MultiplayerService.Instance.JoinSessionByIdAsync(best.Id, new JoinSessionOptions().WithNetworkOptions(WssOptions()));
-                WarnIfOffMainThread("JoinNewestAsync");
+                session = await MultiplayerService.Instance.JoinSessionByIdAsync(sessionId, new JoinSessionOptions().WithNetworkOptions(WssOptions()));
+                WarnIfOffMainThread("JoinByIdAsync");
                 HookSession(session);
                 JoinCode = session.Code ?? "";
                 LastJoinCode = JoinCode;
@@ -301,6 +334,7 @@ namespace SpellSimulator.Net
 
         private void SetState(NetState s)
         {
+            if (s == NetState.Hosting || s == NetState.Joined) connectedAt = DateTime.UtcNow;
             State = s;
             pendingChanged = true; // el HUD y los eventos salen en Update, siempre en el hilo principal
         }
@@ -309,7 +343,12 @@ namespace SpellSimulator.Net
         {
             // engancha el callback de desconexion cuando el NetworkManager aparece
             var nm = NetworkManager.Singleton;
-            if (nm != null && !hooked) { nm.OnClientDisconnectCallback += OnDisconnected; hooked = true; }
+            if (nm != null && !hooked)
+            {
+                nm.OnClientDisconnectCallback += OnDisconnected;
+                nm.OnTransportFailure += () => Debug.LogWarning("[Net] falla del transporte (" + Application.platform + "), estado " + State);
+                hooked = true;
+            }
 
             string lost = pendingLost;
             if (lost != null)
@@ -346,6 +385,13 @@ namespace SpellSimulator.Net
         private void OnDisconnected(ulong clientId)
         {
             var nm = NetworkManager.Singleton;
+            // Diagnóstico (WebGL se caía a los 2 s): quién se fue, por qué y a qué altura de la sesión. Lo ven el anfitrión y el cliente.
+            if (nm != null)
+            {
+                string reason = string.IsNullOrEmpty(nm.DisconnectReason) ? "(sin motivo)" : nm.DisconnectReason;
+                Debug.LogWarning("[Net] desconexión del cliente " + clientId + (clientId == nm.LocalClientId ? " (yo)" : "") + ": " + reason
+                    + " | estado " + State + ", " + (DateTime.UtcNow - connectedAt).TotalSeconds.ToString("0.0") + " s desde que conecté, plataforma " + Application.platform);
+            }
             if (nm == null || clientId != nm.LocalClientId || State != NetState.Joined) return;
             Lose("Se perdió la conexión con el anfitrión.");
         }

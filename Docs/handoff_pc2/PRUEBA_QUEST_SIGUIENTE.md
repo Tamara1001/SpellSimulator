@@ -66,12 +66,15 @@ Pasale los dos logs y tus anotaciones al coordinador. Si la lectura queda por de
 ## Multijugador PC + Quest (tanda `multiplayer`, previsión en [MULTIPLAYER_PREVISION](../MULTIPLAYER_PREVISION.md))
 
 Antes: APK y build de PC **del mismo commit** (si no, cada uno ve su propio mundo y la consola dice «El mundo del anfitrion es distinto del tuyo»).
-Los dos con internet. En el Quest no se puede escribir: el Quest se une con **«Unirse» y el código vacío** (entra a la sala abierta más nueva).
+Los dos con internet. **Desde la tanda multiplayer2** (reemplaza a «Unirse con el código vacío», que ya no existe): la hoja lista las salas abiertas
+(«Sala de <nombre> · 1/4») para elegir una, y en el Quest apuntar al campo del nombre o del código abre el teclado del sistema.
 
 **A. Anfitrión en PC, cliente en Quest**
 1. PC: Multijugador → Crear sala. Se ve el código y se entra al juego.
-2. Quest: Multijugador → Unirse (sin código). Entra; en el cartel del tutorial elegir **Saltear**.
-3. Cada uno ve al otro (cápsula de color con nombre «Mago», cabeza que gira, dos esferas de manos) y se mueve suave.
+2. Quest: Multijugador → elegir «Sala de <nombre del PC>» en la lista (si no aparece, «Buscar salas»). Entra; en el cartel del tutorial elegir **Saltear**.
+   Probar también: apuntar al campo «Tu nombre» → aparece el teclado del Quest → escribir un nombre → el PC lo ve sobre la cabeza.
+3. Cada uno ve al otro con **el cuerpo que eligió en el vestidor** (pelo, cara y colores; parado, con la cabeza que gira y el nombre arriba) y se mueve suave.
+   Cambiar algo en el vestidor del grimorio: el otro lo ve cambiar. (Manos: esferas en PC o manitos en VR; los brazos del cuerpo quedan al costado.)
 4. El del Quest agarra de cerca una hoja y una caja, las suelta flotando y las arroja: el de PC las ve igual. Guardar la pluma en el cinturón y sacarla.
    Probar agarrar los dos el mismo objeto: gana el primero, al otro se le suelta.
 5. El del Quest dibuja y lanza un hechizo (fuego o agua): el de PC ve el trazo y el efecto, y el efecto mueve/quema cosas del mundo.
@@ -81,11 +84,12 @@ Los dos con internet. En el Quest no se puede escribir: el Quest se une con **«
    En el Quest, ya fuera de la sala, el laboratorio y los exhibidores andan (antes quedaban «solo en modo Libre»).
 
 **B. Anfitrión en Quest, cliente en PC**
-9. Quest: Crear sala; anotar el código del cartel. PC: Unirse escribiendo el código (o vacío).
+9. Quest: Crear sala; anotar el código del cartel. PC: Unirse escribiendo el código (y otra vez eligiéndola de la lista).
+   Con el código vacío, «Unirse» NO entra a ninguna sala: pide el código o elegir de la lista.
 10. Repetir 3, 4 y 5 al revés (el PC agarra y lanza, el Quest mira).
 11. Quest (anfitrión): Menú principal. El PC vuelve al menú con «La sala se cerró.» y su mundo queda reiniciado. En el Quest, ya solo, los
     suministros y exhibidores siguen con sus objetos (antes el anfitrión destruía lo creado durante la sala al cerrarla).
 
 Si algo falla, anotar el paso y si el otro jugador se ve o no (si no se ve nadie: conexión; si se ven pero los objetos no coinciden: huella o
-réplica). Esperado y no es error: avatar del vestidor y manitos no viajan todavía (se ven cápsula y esferas), el puente colgante y los papeles
+réplica). Esperado y no es error: el cuerpo remoto no camina ni mueve los brazos (está parado y lo llevan los pies del jugador), el puente colgante y los papeles
 que vuelan son de cada uno, los dos aparecen en el mismo lugar.
