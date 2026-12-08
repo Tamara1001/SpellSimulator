@@ -5,6 +5,11 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-08 — QUEST (PC2): peso del APK — «tamano» no es el APK, log con el archivo real y recorte de importación (KI-166)
+
+- La PC1 informó «el APK pesa 1774 MB»: es el `tamano` de `Logs/build-quest.txt`, que es `BuildReport.summary.totalSize` (datos sin comprimir), no el archivo. Es la misma confusión de KI-166 del 7/12 (tamano=1721 MB con un APK de 86,6 MB). Auditoría estática: todo `Assets/` pesa 275 MB en disco; en Android las texturas ya salen en ASTC (unos 21 MB las de `_Project`), el audio ya es Vorbis 0,5–0,7 (19 MB de fuentes), `StreamingAssets` está vacío y lo más pesado son las mallas de `Art/Generated` (~75 MB de vértices sin comprimir). Estimación del APK: unos 90–130 MB.
+- `QuestBuild` anota `apk=` con el peso real del archivo. Nuevo `QuestWeightTrim` (menú `SpellSimulator/Quest/Recortar peso` y «solo estimar»): overrides de Android idempotentes (ASTC con máximo por uso: suelo y follaje 1024, VFX y avatares 512, UI 2048; música y loops de más de 8 s en Streaming) y `Logs/quest-peso.txt` con antes y después. Texturas ~21 → ~16 MB. Lo corre la PC1 antes de su build.
+
 ## 2026-12-08 — WebGL y visor (PC2): los brillos del mapa se comprimen sin tonemapping (webgl-marcos)
 
 - WebGL y visor: sin HDR ni post-proceso los colores de vértice HDR (rejas de luz de la barrera en la terraza, runas, estandartes) se recortaban a violeta saturado; ahora `StylizedLit` los comprime cuando la cámara no hace tonemapping (`Rendering/LdrGlow`) y quedan lavanda como en PC. `DetailSample` sin el aviso de GLES (webgl-marcos). Tests `LdrGlowTests`. Falta el build WebGL y la captura de la PC1.
