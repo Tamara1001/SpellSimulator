@@ -5,6 +5,10 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-07 — Manos (PC2): Tab sobre un lienzo grande del piso ya deja dibujar
+
+- La vista completa recorta la distancia de la cámara a 3,8 m como máximo (`SurfaceFocus.MaxCanvasDistance`, dentro del alcance de dibujo de 5 m) y se acerca si hay un techo o una mesa en el medio. Tests `SurfaceFocusTests`.
+
 ## 2026-12-07 — Manos (PC2): en red, los demás ven las manitos de VR
 
 - En red, los demás ven las manitos de VR (muñeca y dedos, 20 Hz, 20 bytes por mano): `NetHandPose` en `NetPlayer`, `VrRemoteHands` en el avatar remoto, cierre medido con `VrGripPose.MeasuredCurl`. En PC se manda `Valid = 0` y se siguen viendo las esferas. Tests `NetHandsTests`.
