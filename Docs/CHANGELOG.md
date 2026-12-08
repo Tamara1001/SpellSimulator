@@ -5,6 +5,11 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-07 — FÍSICAS (PC2): en la torre, faroles que se hamacan y una campana (KI-205)
+
+- Los dos faroles colgados de la planta baja pasan a péndulos y se cuelga una campana con badajo que suena al hamacarse (`MapTowerJoints`, `BellRinger`). Tests `BellMathTests` y chequeo de smoke. Necesita Build.
+- Tanda 3 (PC2): compila, EditMode 1219/1219 (BellMathTests en verde); smoke FALLA «KI-205: en la torre el farol colgado se hamaca (1,39 m) y vuelve a colgar (False); la campana suena al hamacarla (True)».
+
 ## 2026-12-07 — FÍSICAS (PC2): el aro del campo de viento cuenta y un molino sube un balde (KI-204)
 
 - `RingCounter`: cada cosa que atraviesa el aro prende una cuenta y destella. `Windmill`: el viento corre el rotor sobre su eje (resorte de la junta) y eso lo hace girar; enrolla la soga y sube el balde. Constructor `MapWindToys`. Tests `WindToysMathTests` y 2 chequeos de smoke. Necesita Build.

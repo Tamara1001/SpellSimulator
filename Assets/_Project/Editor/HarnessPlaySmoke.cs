@@ -1847,6 +1847,33 @@ namespace SpellSimulator.EditorTools
                 }
                 Check(spins && lifts && lowered, $"KI-204: el molino gira con viento y sube el balde; el reinicio lo baja (giro max {speed:F1} rad/s, balde {bucketUp:F2} m, bajado {lowered})");
             }
+            // --- KI-205: dentro de la torre, un farol colgado se hamaca con un empujon y vuelve; la campana suena al hamacarse.
+            {
+                var lampGo = GameObject.Find("Lantern_Wind");
+                var lamp = lampGo != null ? lampGo.GetComponent<Rigidbody>() : null;
+                var bellGo = GameObject.Find("Tower_Bell");
+                var bell = bellGo != null ? bellGo.GetComponent<Rigidbody>() : null;
+                var ringer = Object.FindFirstObjectByType<BellRinger>();
+                bool swings = false, hangs = false, rings = false;
+                float swing = 0f;
+                if (lamp != null && bell != null && ringer != null)
+                {
+                    Vector3 rest = lamp.position;
+                    lamp.AddForce(Vector3.right * 3f, ForceMode.VelocityChange);
+                    int ringsBefore = ringer.Rings;
+                    bell.AddForce(Vector3.forward * 2.5f, ForceMode.VelocityChange);
+                    for (float end = Time.realtimeSinceStartup + 1f; Time.realtimeSinceStartup < end;)
+                    {
+                        swing = Mathf.Max(swing, Vector3.Distance(lamp.position, rest));
+                        yield return null;
+                    }
+                    swings = swing > 0.2f;
+                    for (float end = Time.realtimeSinceStartup + 5f; Time.realtimeSinceStartup < end;) yield return null;
+                    hangs = Vector3.Distance(lamp.position, rest) < 0.15f;
+                    rings = ringer.Rings > ringsBefore;
+                }
+                Check(swings && hangs && rings, $"KI-205: en la torre el farol colgado se hamaca ({swing:F2} m) y vuelve a colgar ({hangs}); la campana suena al hamacarla ({rings})");
+            }
             // --- KI-183: un chorro de agua lanzado desde el lienzo del atril no hace volar al atril (antes se empujaba a si mismo).
             {
                 var fieldEasel = Find("Easel_Field");

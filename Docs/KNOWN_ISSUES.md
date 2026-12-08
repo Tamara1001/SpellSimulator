@@ -71,7 +71,7 @@ Al resolver uno, no lo borres: marcalo resuelto y explicá cómo.
 <!-- KI-167 a KI-175: prueba en Quest 3 del 2026-12-07 (Tamara), build ALPHA 1576005112263725. Asignados a PC2. -->
 
 ### KI-205
-🟠 `en curso 2026-12-07 (PC2, FÍSICA)` — **Jugar más con joints y anclajes** (Tamara). Hecho: `RopeMath` + `RopeBridge` y el puente colgante del arroyo (rompible; el reinicio lo rearma; tope de eslabones 120 PC / 60 Quest). Falta: campanas y lámparas colgadas en la torre.
+🟠 `en curso 2026-12-07 (PC2, FÍSICA)` — **Jugar más con joints y anclajes** (Tamara). Hecho: `RopeMath` + `RopeBridge` y el puente colgante del arroyo (rompible; el reinicio lo rearma; tope de eslabones 120 PC / 60 Quest). Hecho también: faroles colgados de la planta baja que se hamacan y una campana con badajo junto a la puerta (`MapTowerJoints`, `BellRinger`; tanda 3: en el smoke el farol se hamaca y la campana suena, pero «vuelve a colgar» da False).
 
 ### KI-203
 🟠 `en curso 2026-12-07 (PC2, FÍSICA)` — **La zona de tierra está pobre** (Tamara). Hecho: rampa de troncos (un muro de tierra los frena o desvía). Falta el tutorialcito de la zona.
