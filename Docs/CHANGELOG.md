@@ -5,6 +5,10 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-08 — Manos (PC2): vestidor en las manos, cadera que gira con el paso y caminar sin patinar
+
+- La piel y las mangas siguen al vestidor (también las de los otros jugadores); log de diagnóstico del hand tracking; la cadera del avatar gira con el paso; caminar sin patinar, con margen al saltar y mejor en pendientes (manos13).
+
 ## 2026-12-08 — Agarre VR (agarre13): libros y cuadernos al derecho, tomados del punto apuntado, rayo más preciso y traer cerca
 
 - Prueba de Tamara en el Quest: los libros y cuadernos se agarraban al revés, el agarre no quedaba en el punto apuntado, faltaba

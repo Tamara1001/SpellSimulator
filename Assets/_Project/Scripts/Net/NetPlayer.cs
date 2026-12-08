@@ -109,6 +109,7 @@ namespace SpellSimulator.Net
         private void ShowLook(ulong packed)
         {
             if (!NetAvatarLook.Unpack(packed, lookBuffer)) return;
+            if (remoteHands != null) remoteHands.ApplyLook(lookBuffer); // manos VR del remoto: su piel y su túnica (manos13)
             if (remoteAppearance == null && !remoteModelFailed)
             {
                 PlayerAvatar source = FindFirstObjectByType<PlayerAvatar>(FindObjectsInactive.Include);

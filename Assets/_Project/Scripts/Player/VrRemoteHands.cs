@@ -28,6 +28,18 @@ namespace SpellSimulator.Player
         private readonly Hand left = new Hand();
         private readonly Hand right = new Hand();
         private Renderer[] renderers;
+        private Renderer skin;
+        private Transform[] cuffs;
+
+        /// <summary>
+        /// [Red, manos13] Piel y mangas con el aspecto del vestidor de ESTE jugador remoto (orden de <see cref="AvatarOption"/>,
+        /// como lo desempaqueta <c>NetAvatarLook</c>).
+        /// </summary>
+        public void ApplyLook(int[] look)
+        {
+            if (look == null || look.Length <= (int)AvatarOption.Skin) return;
+            VrFloatingHands.TintLook(skin, cuffs, look[(int)AvatarOption.Skin], look[(int)AvatarOption.Tunic]);
+        }
         private bool visible = true;
 
         /// <summary>True si se ve alguna de las dos manos (el jugador remoto está en VR).</summary>
@@ -63,7 +75,9 @@ namespace SpellSimulator.Player
             left.Grip.Capture(true);
             right.Grip.Capture(true);
             VrGripBake.Apply(bones, false);
-            if (VrFloatingHands.Apply(skin, bones, -1) == null) return false;
+            cuffs = VrFloatingHands.Apply(skin, bones, -1);
+            if (cuffs == null) return false;
+            this.skin = skin;
 
             skin.localBounds = new Bounds(skin.localBounds.center, Vector3.one * 4f);
             skin.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
@@ -71,6 +85,8 @@ namespace SpellSimulator.Player
             Material material = VrArmsRig.SkinMaterial();
             if (material != null) skin.sharedMaterial = material;
             renderers = GetComponentsInChildren<Renderer>(true);
+            // Hasta que llegue su aspecto: piel por defecto y la túnica de fábrica (manos13).
+            VrFloatingHands.TintLook(skin, cuffs, AvatarAppearance.DefaultSkin, 0);
             SetVisible(false);
             return true;
         }

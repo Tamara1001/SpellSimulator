@@ -80,6 +80,9 @@ namespace SpellSimulator.Player
         private Vector3 groundNormal = Vector3.up;
         private bool hasInput;
         private bool readyToJump = true;
+        // manos13: suelo con margen y salto con margen (MovementMath).
+        private readonly RaycastHit[] groundHits = new RaycastHit[8];
+        private float lastGroundedAt = -10f, jumpPressedAt = -10f, jumpedAt = -10f;
 
         private void Awake()
         {
@@ -292,6 +295,32 @@ namespace SpellSimulator.Player
             // Raycast desde el centro hacia abajo. La mitad de la altura + 0.1f de margen.
             isGrounded = Physics.Raycast(transform.position, Vector3.down, out RaycastHit hit, (playerHeight * 0.5f) + 0.1f, groundLayer, QueryTriggerInteraction.Ignore);
             groundNormal = isGrounded ? hit.normal : Vector3.up;
+            // manos13: el rayo solo mira bajo el centro; en un borde o entre piedras «no habia suelo» y se resbalaba o no se podia
+            // saltar. Una esfera del ancho del cuerpo encuentra el apoyo (si es caminable).
+            if (!isGrounded && TryGroundSphere(out Vector3 sphereNormal)) { isGrounded = true; groundNormal = sphereNormal; }
+            if (isGrounded) lastGroundedAt = Time.time;
+        }
+
+        private bool TryGroundSphere(out Vector3 normal)
+        {
+            normal = Vector3.up;
+            float radius = Mathf.Max(0.05f, bodyRadius * 0.9f);
+            float distance = playerHeight * 0.5f - radius + 0.1f;
+            if (distance <= 0f) return false;
+            int n = Physics.SphereCastNonAlloc(transform.position, radius, Vector3.down, groundHits, distance, groundLayer, QueryTriggerInteraction.Ignore);
+            float best = float.MaxValue;
+            bool found = false;
+            Transform self = transform.root;
+            for (int i = 0; i < n; i++)
+            {
+                RaycastHit h = groundHits[i];
+                if (h.distance <= 0f || h.collider == null || h.collider.transform.root == self) continue; // solapado al empezar o el propio cuerpo
+                if (!MovementMath.IsWalkable(h.normal) || h.distance >= best) continue;
+                best = h.distance;
+                normal = h.normal;
+                found = true;
+            }
+            return found;
         }
 
         private void HandleMovement()
@@ -337,12 +366,21 @@ namespace SpellSimulator.Player
             // Aplicar fuerza de movimiento
             if (isGrounded || float.IsFinite(stepTargetFeetY))
             {
-                rb.AddForce(moveDir * force, ForceMode.Acceleration);
+                // manos13: el empuje va sobre la pendiente (cuesta arriba no frena contra el piso, cuesta abajo no lo despega).
+                Vector3 push = isGrounded ? MovementMath.AlongGround(moveDir, groundNormal) : moveDir;
+                rb.AddForce(push * force, ForceMode.Acceleration);
+                if (hasInput)
+                {
+                    // Al girar se frena lo que no va hacia donde se empuja (antes la frenada era solo sin input y se patinaba).
+                    rb.AddForce(MovementMath.TurnBrake(flatVel, moveDir, force * brake * MovementMath.TurnBrakeScale), ForceMode.Acceleration);
+                    if (isGrounded && push.y < -0.05f && Time.time - jumpedAt > 0.3f && !float.IsFinite(stepTargetFeetY))
+                        rb.AddForce(Vector3.down * MovementMath.DownhillSnap, ForceMode.Acceleration);
+                }
             }
             else
             {
-                // En el aire tenemos mucho menos control (20%)
-                rb.AddForce(moveDir * force * 0.2f, ForceMode.Acceleration);
+                // En el aire, menos control (manos13: 35 %, antes 20 %).
+                rb.AddForce(moveDir * force * MovementMath.AirControl, ForceMode.Acceleration);
             }
 
             // Limitar velocidad maxima para no acelerar infinitamente
@@ -363,9 +401,14 @@ namespace SpellSimulator.Player
                 if (inputReader.IsJumping && HasHeadroom(standHeight)) prone = false;
                 return;
             }
-            if (inputReader.IsJumping && isGrounded && readyToJump && !crouching)
+            // manos13: el botón se recuerda un momento (apretar justo antes de tocar el suelo) y se puede saltar justo después de salir
+            // de un borde («coyote»). readyToJump sigue evitando el doble salto.
+            if (inputReader.IsJumping) jumpPressedAt = Time.time;
+            if (MovementMath.CanJump(Time.time, lastGroundedAt, jumpPressedAt) && readyToJump && !crouching)
             {
                 readyToJump = false;
+                jumpPressedAt = -10f;
+                jumpedAt = Time.time;
                 
                 // Resetear velocidad Y antes de saltar para que caidas previas no lo anulen
                 rb.linearVelocity = new Vector3(rb.linearVelocity.x, 0f, rb.linearVelocity.z);
