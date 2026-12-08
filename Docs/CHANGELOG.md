@@ -5,6 +5,10 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-08 — Portales (PC2): también viajan los objetos sueltos
+
+- Los objetos sueltos también viajan (lo que se tira por un portal abierto sale por el destino con su velocidad y orientación). Lo agarrado y las piezas de los exhibidores no viajan solos. Evento `Portal.BodyTraveled` para la red (multiplayer4). `PortalTransitMath` con 5 tests (portales-objetos).
+
 ## 2026-12-08 — Manos (PC2): vestidor en las manos, cadera que gira con el paso y caminar sin patinar
 
 - La piel y las mangas siguen al vestidor (también las de los otros jugadores); log de diagnóstico del hand tracking; la cadera del avatar gira con el paso; caminar sin patinar, con margen al saltar y mejor en pendientes (manos13).

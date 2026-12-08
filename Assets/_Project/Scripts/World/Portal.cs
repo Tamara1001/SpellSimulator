@@ -24,6 +24,11 @@ namespace SpellSimulator.World
     /// Una ruta es un par mutuo (origen, destino): ambos se abren y se cierran juntos. Abrir otra ruta hacia el mismo destino, o
     /// reabrir el origen, cancela la anterior. Pensado para multijugador: el estado es una maquina simple (<see cref="State"/>) y
     /// sus cambios, rutas y viajes son eventos estaticos publicos. Hoy viaja el jugador local; un servidor reemplazaria OnCross.
+    ///
+    /// Objetos (tanda portales-objetos): un Rigidbody suelto cuyo centro cruza el disco abierto sale por el frente del destino con
+    /// su velocidad y orientacion relativas al portal (<see cref="PortalTransitMath"/>). No viajan los cuerpos quietos (cinematicos:
+    /// lo que esta en un exhibidor, fijado o es parte del portal), lo que alguien sostiene (mano, movedor, Holdable) ni lo que va
+    /// unido con un Joint. En red lo decide el anfitrion y avisa con <see cref="BodyTraveled"/>.
     /// </summary>
     public class Portal : MonoBehaviour
     {
@@ -56,6 +61,13 @@ namespace SpellSimulator.World
 
         /// <summary>Un jugador cruzo: (origen, destino).</summary>
         public static event Action<Portal, Portal> Traveled;
+
+        /// <summary>
+        /// Un objeto viajo: (origen, destino, cuerpo), ya en su lugar de llegada con la velocidad nueva. Gancho para la red
+        /// (multiplayer4: mandar el salto a los clientes sin interpolar el camino), sonido y efectos. Solo lo dispara quien manda
+        /// (anfitrion o juego sin red).
+        /// </summary>
+        public static event Action<Portal, Portal, Rigidbody> BodyTraveled;
 
         /// <summary>Un portal cambio de estado (para animacion, luz, sonido y red).</summary>
         public static event Action<Portal> StateChanged;
@@ -138,10 +150,12 @@ namespace SpellSimulator.World
             all.Clear();
             sharedRecipes = null;
             Traveled = null;
+            BodyTraveled = null;
             StateChanged = null;
             RouteOpened = null;
             OpenSecondsOverride = 0f;
             PortalTravelerCooldowns.Clear();
+            PortalBodyCooldowns.Clear();
         }
 
         private static PortalRecipes EnsureRecipes(TextAsset asset)
@@ -437,6 +451,80 @@ namespace SpellSimulator.World
             PortalTravelerCooldowns.Mark(ownerId, GameClock.Time, travelerCooldown);
             Debug.Log($"[Portal] {id} -> {dest.id}: cruce del jugador", this);
             Traveled?.Invoke(this, dest);
+        }
+
+        /// <summary>
+        /// Lo llama PortalGate en cada paso de fisica por cada collider dentro del volumen de cruce. Si el centro de un cuerpo suelto
+        /// cruzo el disco en este paso, lo lleva al portal de destino. Sin allocations.
+        /// </summary>
+        internal void OnBodyStay(Collider other)
+        {
+            if (State != PortalState.Open || Destination == null || !Destination.IsOpen) return;
+            if (other.isTrigger) return;
+            Rigidbody body = other.attachedRigidbody;
+            if (body == null || body.isKinematic) return;          // quietos: exhibidores, fijados, anillos del portal
+            if (Net.NetCast.IsClientOnly) return;                   // en red lo decide el anfitrion (NetBody lo sincroniza)
+            if (!PortalBodyCooldowns.Ready(body.GetInstanceID(), GameClock.Time)) return;
+            if (!TryFrame(out PortalFrame from)) return;
+
+            Vector3 now = body.worldCenterOfMass;
+            Vector3 prev = now - body.linearVelocity * Time.fixedDeltaTime;
+            if (!PortalTransitMath.Crossed(from.Side(prev), from.Side(now), out bool fromFront)) return;
+            if (!CanTravel(body)) return;
+            Portal dest = Destination;
+            if (!dest.TryFrame(out PortalFrame to)) return;
+
+            float clearance = Mathf.Min(other.bounds.extents.magnitude, 1.5f);
+            Quaternion rotation = body.rotation;
+            PortalTransitMath.Transit(from, to, fromFront, clearance, now, rotation, body.linearVelocity, body.angularVelocity,
+                out Vector3 com, out Quaternion outRotation, out Vector3 velocity, out Vector3 angular);
+            // El cruce y la salida se miden en el centro de masa; el Rigidbody se ubica por su pivote.
+            Vector3 position = com - outRotation * (Quaternion.Inverse(rotation) * (now - body.position));
+            body.position = position;
+            body.rotation = outRotation;
+            body.linearVelocity = velocity;
+            body.angularVelocity = angular;
+            body.transform.SetPositionAndRotation(position, outRotation);
+            Physics.SyncTransforms();
+            PortalBodyCooldowns.Mark(body.GetInstanceID(), GameClock.Time, PortalTransitMath.BodyCooldown);
+            BodyTraveled?.Invoke(this, dest, body);
+        }
+
+        /// <summary>Jugadores (viajan por OnCross), lo que alguien sostiene y lo que va unido con un Joint no viajan solos.</summary>
+        private static bool CanTravel(Rigidbody body)
+        {
+            if (body.GetComponentInParent<PlayerMovement>() != null) return false;
+            if (Holdable.IsObjectHeld(body) || PlayerHeld.IsHeldByMover(body) || PlayerHeld.IsAttachedToAnyPlayer(body.transform)) return false;
+            return !body.TryGetComponent(out Joint _);
+        }
+
+        /// <summary>Marco del disco para el viaje de objetos: +Z hacia el lado de la llegada.</summary>
+        private bool TryFrame(out PortalFrame frame)
+        {
+            frame = default;
+            if (crossTrigger == null) return false;
+            Transform t = crossTrigger.transform;
+            Vector3 center;
+            Vector2 half;
+            float depth;
+            if (crossTrigger is BoxCollider box)
+            {
+                center = t.TransformPoint(box.center);
+                Vector3 s = Vector3.Scale(box.size, t.lossyScale) * 0.5f;
+                half = new Vector2(Mathf.Abs(s.x), Mathf.Abs(s.y));
+                depth = Mathf.Abs(s.z);
+            }
+            else
+            {
+                Bounds b = crossTrigger.bounds;
+                center = b.center;
+                half = new Vector2(b.extents.x, b.extents.y);
+                depth = 0.1f;
+            }
+            Vector3 forward = t.forward;
+            if (arrival != null && Vector3.Dot(arrival.position - center, forward) < 0f) forward = -forward;
+            frame = new PortalFrame(center, Quaternion.LookRotation(forward, t.up), half, depth);
+            return true;
         }
 
         private void Teleport(Transform destination)
