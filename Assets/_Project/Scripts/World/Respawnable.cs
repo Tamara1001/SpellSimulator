@@ -17,6 +17,8 @@ namespace SpellSimulator.World
         private const float MaxDistance = 150f;
         private const float TowerRadius = 9f;
         private const float GroundMargin = 1.5f;
+        /// <summary>Motivo por defecto de <see cref="Respawn"/> (reinicio del mundo): no se registra.</summary>
+        public const string WorldResetReason = "reinicio del mundo";
 
         private static readonly System.Collections.Generic.List<Interfaces.IResettable> resettables = new System.Collections.Generic.List<Interfaces.IResettable>();
 
@@ -60,9 +62,11 @@ namespace SpellSimulator.World
             return p.y < ValleyShape.Height(p.x, p.z) - GroundMargin;
         }
 
-        public void Respawn(string reason = "reinicio del mundo")
+        public void Respawn(string reason = WorldResetReason)
         {
-            Debug.Log($"[Respawnable] {name} vuelve a su lugar: {reason} (pos {rb.position})", this);
+            // El reinicio del mundo mueve a todos los objetos a la vez: una línea por objeto (con su stack) llenaba el
+            // Editor.log a ~90 KB/s en los harness que reinician en cada intento. Solo se registran las caídas al vacío.
+            if (!ReferenceEquals(reason, WorldResetReason)) Debug.Log($"[Respawnable] {name} vuelve a su lugar: {reason} (pos {rb.position})", this);
             if (!rb.isKinematic)
             {
                 rb.linearVelocity = Vector3.zero;
