@@ -14,10 +14,10 @@ namespace SpellSimulator.World.Companion
     /// segundo, sin allocations) y se mueve el cuerpo físico. La animación de huesos la hace <see cref="BrushbuddyRig"/>.
     /// Reacciones (2026-12-08): un hechizo que aparece cerca lo asusta y recula; un sello bien lanzado (SpellCaster.SpellCompiled)
     /// lo hace festejar; si el jugador se queda quieto, se acerca curioso (curvas en <see cref="BrushbuddyMotion"/>).
-    /// Es local: en multijugador cada cliente tiene el suyo.
+    /// Es local: en multijugador cada cliente tiene el suyo y lo manda (Net.NetPlayer) para que los demás vean una copia (<see cref="BrushbuddyPuppet"/>).
     /// </summary>
     [RequireComponent(typeof(Rigidbody))]
-    public class Brushbuddy : MonoBehaviour
+    public class Brushbuddy : MonoBehaviour, IBuddyMotion
     {
         private const float SenseInterval = 0.125f;
         private const float Steering = 9f;           // m/s² para alcanzar la velocidad deseada (el viento llega a 45)
@@ -37,6 +37,11 @@ namespace SpellSimulator.World.Companion
         public BuddySenses Senses => senses;
         /// <summary>Segundos que lleva quieto el jugador local (para la curiosidad).</summary>
         public float PlayerStillTime { get; private set; }
+        /// <summary>Distancia horizontal (m) al jugador local (último tick de sentidos).</summary>
+        public float DistanceToPlayer => senses.DistanceToPlayer;
+        /// <summary>Festejos y sustos desde que nació (contadores que dan la vuelta; la red los manda para que la copia reaccione igual).</summary>
+        public byte Celebrations { get; private set; }
+        public byte Startles { get; private set; }
 
         private Rigidbody body;
         private BuddySenses senses;
@@ -87,13 +92,14 @@ namespace SpellSimulator.World.Companion
         /// <summary>Un sello bien lanzado cerca del jugador: festeja (si está tranquilo).</summary>
         private void OnSpellCompiled(SpellIR spell, DrawingCanvas canvas)
         {
-            if (BrushbuddyMotion.ShouldCheer(spell.valid, spell.active, senses.DistanceToPlayer, State) && Rig != null) Rig.Celebrate();
+            if (BrushbuddyMotion.ShouldCheer(spell.valid, spell.active, senses.DistanceToPlayer, State) && Rig != null) { Rig.Celebrate(); Celebrations++; }
         }
 
         /// <summary>Se asusta con un hechizo en <paramref name="from"/>: respingo (rig) y reculón, si está en el piso.</summary>
         public void StartleAt(Vector3 from)
         {
             if (Rig != null) Rig.Startle();
+            Startles++;
             if (State == BuddyState.Airborne || !senses.Grounded) return;
             Vector3 away = body.position - from; away.y = 0f;
             float d = away.magnitude;

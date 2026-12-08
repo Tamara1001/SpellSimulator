@@ -49,6 +49,12 @@ namespace SpellSimulator.Net
         public bool PendingRelease;
         public float GhostUntil;
 
+        // Anfitrion: quien lo solto por ultima vez y cuando (contacto entre jugadores: lo recien tirado no golpea a quien lo tiro).
+        public int LastHolder = -1;
+        public float ReleasedAt = -10f;
+        // Cliente: hasta cuándo ignorar poses viejas que lo devolverían a antes de un salto (portal).
+        public float JumpGuardUntil;
+
         // Cuerpos creados en juego (rocas): el anfitrion los registra con un tipo y datos; los clientes arman una copia.
         public bool IsDynamic;
         /// <summary>El cuerpo tiene un lienzo registrado en el dibujo compartido (se quita al destruirse).</summary>

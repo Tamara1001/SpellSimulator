@@ -5,6 +5,13 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-08 — Multijugador 4 (PC2): portales, Brushbuddy, cuerpo VR y contacto en red
+
+- Portales: un cliente abre rutas con los anillos (lo valida el anfitrión, `pt.open`), `RouteOpened` también en clientes (código y color del otro extremo), los anillos del origen muestran el código marcado, cruce sin deslizarse (teletransporte de `NetworkTransform`) y objetos que viajan por portales sin interpolar (`sw.jump`).
+- Brushbuddy: cada jugador manda su gusano (`NetBuddyPose`, 10 Hz) y los demás ven una copia animada con el mismo rig (`BrushbuddyPuppet`, `IBuddyMotion`); contrato `IBuddyLook` / `BrushbuddySpawner.Spawned` para el sombrero.
+- Cuerpo remoto: el cuerpo sigue a la cabeza con un giro máximo de 50° y el pecho acompaña; cadera, columna y pecho de `LocalBodyPose` (manos13) a 20 Hz (`NetBodyPose`).
+- Contacto: manotazos de VR y objetos tirados; el anfitrión decide cada golpe una vez (`NetContact`) y la víctima aplica el empuje y el daño (o la vida del duelo). 14 tests EditMode (`PlayerContactMathTests`, `NetPosesTests`, `RemoteBodyYawTests`). Docs: GAME_DESIGN (Portales, Brushbuddy, contacto), KNOWN_ISSUES KI-221.
+
 ## 2026-12-08 — Portales (PC2): también viajan los objetos sueltos
 
 - Los objetos sueltos también viajan (lo que se tira por un portal abierto sale por el destino con su velocidad y orientación). Lo agarrado y las piezas de los exhibidores no viajan solos. Evento `Portal.BodyTraveled` para la red (multiplayer4). `PortalTransitMath` con 5 tests (portales-objetos).

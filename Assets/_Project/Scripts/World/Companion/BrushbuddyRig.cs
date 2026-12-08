@@ -31,7 +31,7 @@ namespace SpellSimulator.World.Companion
         private const float SideAngle = 5f, SideAngleFlee = 7f;    // serpenteo lateral (antes 11/16: ahora manda la joroba)
         private const float NoticeLift = 0.6f;                     // «te vio»: cuánto más levanta la cabeza (fracción del perfil)
 
-        private Brushbuddy buddy;
+        private IBuddyMotion buddy;
         private Transform root, model;
         private Transform[] spine;
         private Transform[] legs;
@@ -47,7 +47,7 @@ namespace SpellSimulator.World.Companion
         /// <summary>Busca los huesos debajo de <paramref name="model"/>; la raíz física es este GameObject.</summary>
         public bool Bind(Transform model)
         {
-            buddy = GetComponent<Brushbuddy>();
+            buddy = GetComponent<IBuddyMotion>();   // el local (Brushbuddy) o la copia de red (BrushbuddyPuppet): agregarlo antes de Bind
             root = transform;
             this.model = model;
             modelRest = model.localPosition;
@@ -153,7 +153,7 @@ namespace SpellSimulator.World.Companion
 
             // «Te vio» y alegría: el jugador lo mira (quieto) desde cerca.
             bool looking = buddy.PlayerLooking;
-            float dist = buddy.Senses.DistanceToPlayer;
+            float dist = buddy.DistanceToPlayer;
             bool seen = idle && looking && dist < BrushbuddyMotion.NoticeRange;
             sinceSeen = seen && !wasSeen ? 0f : sinceSeen + dt;
             wasSeen = seen;

@@ -109,14 +109,21 @@ adentro los signos de todos los portales. La **aguja dorada** del aro fijo exter
 muestran el código del propio portal. Si se giran hasta el código de **otro** portal (el orden de los signos no importa),
 se abren los dos durante **30 s** y el destino muestra el código del origen. Al cerrarse, o tras 20 s en un código que no
 lleva a ningún lado, vuelven solos a su código. Apoya en un pie bajo y se cruza por dos escalones, adelante y atrás. Reemplaza a la placa en atril.
+En multijugador (2026-12-08) cualquier jugador abre rutas con los anillos (lo valida el anfitrión) y los objetos sueltos también viajan.
 
 ## Brushbuddy (mascota, 2026-12-06)
 En la Pradera aparece un **Brushbuddy**, un gusanito pincel como los de *Witch Hat Atelier*. Sigue al jugador y se queda
 cerca (entre 1,6 y 4 m). Quieto, levanta la cabeza y lo mira. Reacciona a la magia: **huye del fuego** (pasto en llamas,
 objetos que arden, hechizos de fuego), **sale volando con el viento** y aterriza solo, y **se sacude** si lo mojan. Si queda
-trabado o muy lejos, reaparece detrás del jugador cuando nadie lo mira. Es local: en multijugador cada jugador ve el suyo.
+trabado o muy lejos, reaparece detrás del jugador cuando nadie lo mira. En multijugador (2026-12-08, multiplayer4) cada jugador tiene el suyo
+y los demás ven una copia que lo sigue a él, con los mismos gestos, sustos y festejos.
 Además (2026-12-08): **se asusta** y recula si aparece un hechizo muy cerca de él, **festeja** con dos saltos cuando lanzás bien un
 sello y, si te quedás quieta unos segundos, **se acerca curioso** ladeando la cabeza.
+
+## Multijugador: contacto entre jugadores (2026-12-08)
+En VR, un **manotazo** rápido (la mano a 2,2 m/s o más) a otro jugador lo empuja hacia donde iba la mano y, en Libre, le saca un poco de vida.
+**Tirarle objetos** también lo empuja y lo lastima con las reglas de siempre. Lo decide el anfitrión una sola vez por golpe; «Sin daño» se respeta
+y en el Duelo el daño va a la vida del duelo, solo durante la ronda. En PC no hay manotazo (se golpea tirando objetos).
 
 ## Mundo inflamable (M6)
 Los **pinos** y el **mobiliario de la torre** (mesas, sillas, estantes, libros, caballetes) son de madera: arden, contagian a

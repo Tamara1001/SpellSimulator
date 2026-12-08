@@ -20,10 +20,17 @@ namespace SpellSimulator.World.Companion
         /// <summary>El Brushbuddy actual (o null).</summary>
         public static Brushbuddy Current { get; private set; }
 
+        /// <summary>
+        /// Se armó un gusano: (raíz, esCopia). esCopia = la copia de red del gusano de otro jugador (<see cref="BrushbuddyPuppet"/>, sin cerebro ni
+        /// física). Para agregarle cosas sin tocar este archivo (el sombrerito, <see cref="IBuddyLook"/>).
+        /// </summary>
+        public static event System.Action<GameObject, bool> Spawned;
+
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetStatics()
         {
             Current = null;
+            Spawned = null;
             SceneManager.sceneLoaded -= OnSceneLoaded;
         }
 
@@ -57,10 +64,26 @@ namespace SpellSimulator.World.Companion
         /// <summary>Arma un Brushbuddy completo en el origen (devuelve null si falta el modelo).</summary>
         public static Brushbuddy Spawn()
         {
+            GameObject go = Build(false);
+            return go != null ? go.GetComponent<Brushbuddy>() : null;
+        }
+
+        /// <summary>
+        /// Copia del gusano de OTRO jugador en red: mismo modelo y rig, sin cerebro, física ni colisión (la mueve <see cref="BrushbuddyPuppet"/>
+        /// con lo que manda el dueño). Null si falta el modelo.
+        /// </summary>
+        public static BrushbuddyPuppet SpawnPuppet()
+        {
+            GameObject go = Build(true);
+            return go != null ? go.GetComponent<BrushbuddyPuppet>() : null;
+        }
+
+        private static GameObject Build(bool puppet)
+        {
             var model = Resources.Load<GameObject>(ModelPath);
             if (model == null) { Debug.LogWarning($"[Brushbuddy] No encuentro Resources/{ModelPath}"); return null; }
 
-            var rootGo = new GameObject("Brushbuddy");
+            var rootGo = new GameObject(puppet ? "BrushbuddyRemoto" : "Brushbuddy");
             var visual = Instantiate(model, rootGo.transform);
             visual.name = "Visual";
             var animator = visual.GetComponent<Animator>();
@@ -96,6 +119,15 @@ namespace SpellSimulator.World.Companion
                 visual.transform.position += new Vector3(-b.center.x, -b.min.y, -b.center.z);
             }
 
+            if (puppet)
+            {
+                rootGo.AddComponent<BrushbuddyPuppet>();
+                var puppetRig = rootGo.AddComponent<BrushbuddyRig>();
+                puppetRig.Bind(visual.transform);
+                Spawned?.Invoke(rootGo, true);
+                return rootGo;
+            }
+
             var col = rootGo.AddComponent<CapsuleCollider>();
             col.direction = 2;
             // Medidas de la tercera vuelta del modelo (1,03 m; Docs/WHA_MODELOS.md §2).
@@ -106,10 +138,11 @@ namespace SpellSimulator.World.Companion
             col.sharedMaterial = mat;
 
             rootGo.AddComponent<Rigidbody>();
-            var buddy = rootGo.AddComponent<Brushbuddy>();
+            rootGo.AddComponent<Brushbuddy>();
             var rig = rootGo.AddComponent<BrushbuddyRig>();
             rig.Bind(visual.transform);
-            return buddy;
+            Spawned?.Invoke(rootGo, false);
+            return rootGo;
         }
 
         private static Transform FindDeep(Transform t, string name)

@@ -310,12 +310,18 @@ namespace SpellSimulator.World
 
         /// <summary>
         /// Abre la ruta hacia <paramref name="target"/> sin pasar por la placa (lo usan los anillos, <see cref="PortalDials"/>).
-        /// False si es el mismo portal, el destino no responde o este cliente no manda (en red abre el anfitrión).
+        /// False si es el mismo portal o el destino no responde. En red, un cliente no abre: se lo pide al anfitrión (que valida que el
+        /// portal esté libre y el jugador cerca) y devuelve true; el estado le llega después a todos.
         /// </summary>
         public bool RequestRoute(Portal target)
         {
-            if (Net.NetCast.IsClientOnly) return false;
             if (target == null || target == this) return false;
+            if (Net.NetCast.IsClientOnly)
+            {
+                if (Net.NetWorld.Active == null) return false;
+                Net.NetWorld.Active.RequestPortalOpen(this, target);
+                return true;
+            }
             if (target.arrival == null || !target.isActiveAndEnabled)
             {
                 Hud.Notify("portal", "El portal no responde", 3f);
@@ -384,11 +390,14 @@ namespace SpellSimulator.World
         /// <summary>Red: un cliente recibe del anfitrion el estado del portal (no decide nada por su cuenta).</summary>
         public void NetApply(PortalState state, Portal destination, bool origin, float elapsed)
         {
+            bool routeOpened = state == PortalState.Open && origin && destination != null && (State != PortalState.Open || Destination != destination);
             State = state;
             Destination = destination;
             isOrigin = origin;
             stateStart = GameClock.Time - Mathf.Max(0f, elapsed);
             StateChanged?.Invoke(this);
+            // Como en el anfitrión (Charging -> Open): los anillos y el tinte de los dos extremos se enteran de la ruta.
+            if (routeOpened) RouteOpened?.Invoke(this, destination);
         }
 
         /// <summary>Red: el anfitrion autorizo el cruce de este jugador: se teletransporta a la llegada del portal de destino.</summary>

@@ -8,6 +8,13 @@ Al resolver uno, no lo borres: marcalo resuelto y explicá cómo.
 
 ## Abiertos
 
+### KI-221
+🟢 `abierto (límites de multiplayer4, 2026-12-08)` — **Lo que la red todavía no cubre:**
+- Marcar el portal dibujando en la **placa** desde un cliente no abre (la placa se evalúa solo en el anfitrión); los anillos sí andan.
+- Los anillos no se ven girar en vivo en las otras máquinas: saltan al código cuando se abre la ruta.
+- No hay manotazo en PC (haría falta un botón en `PlayerInputReader`, que es de Damián). Pregunta abierta para Tamara.
+- El raleo de las copas por viento (follaje-reacciona) solo se ve en el anfitrión; el fuego y el agua sí los ven todos.
+
 ### KI-217
 🟢 `arreglado 2026-12-08 (PC2, webgl-marcos), falta build WebGL y captura en la PC1` — En WebGL (y en el visor) las rejas de luz de la barrera del tutorial, sobre las almenas de la terraza, se veían violeta saturado y plano: su color de vértice es HDR (1,5; 0,7; 2,6) y sin HDR ni post-proceso no hay tonemapping que lo baje. `Rendering/LdrGlow` pone `_GlowLdr` por cámara y `StylizedLit` comprime solo los brillos (1 − e^−x) cuando la cámara no hace tonemapping. De paso, `DetailSample` (rama móvil) con una sola salida: se va el aviso «potentially uninitialized variable» de GLES.
 

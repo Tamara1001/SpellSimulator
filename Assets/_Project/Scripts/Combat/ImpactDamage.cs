@@ -42,6 +42,9 @@ namespace SpellSimulator.Combat
             {
                 // Lo que el jugador lleva o arrastra no lo lastima; el resto, con las reglas del jugador (caidas y cosas que vuelan).
                 if (other != null && (Player.PlayerHeld.IsHeld(other.transform) || Player.PlayerHeld.IsHeldByMover(other))) return;
+                // En red, un cliente no se lastima con los golpes de cuerpos compartidos: esos los decide el anfitrión (NetContact). Caer
+                // encima de uno (contacto bajo los pies, cuerpo quieto en su máquina) sí cuenta, como caer al piso.
+                if (other != null && SpellSimulator.Net.NetWorld.IsClientSharedBody(other) && !LandedOn(collision, other)) return;
                 bool isStatic = other == null || other.isKinematic;
                 // Cuanto del choque pone el otro: la velocidad relativa menos la del jugador (correr contra una caja da ~0).
                 float otherSpeed = body != null ? Mathf.Max(0f, speed - body.linearVelocity.magnitude) : speed;
@@ -52,6 +55,28 @@ namespace SpellSimulator.Combat
                 return;
             }
             health.Damage(DamageModel.ImpactDamage(table.values, speed, mass));
+            VrFeedback(speed, mass);
+        }
+
+        private bool LandedOn(Collision collision, Rigidbody other)
+        {
+            if (!other.isKinematic || collision.contactCount == 0) return false;
+            return collision.GetContact(0).point.y < transform.position.y - LandingBelow;
+        }
+
+        /// <summary>Un contacto más abajo que esto (m) desde el centro del jugador es «lo pisó».</summary>
+        private const float LandingBelow = 0.5f;
+
+        /// <summary>
+        /// Golpe de un objeto que decidió el anfitrión (<c>Net.NetContact</c>): las mismas reglas del jugador que un choque local contra algo
+        /// que vuela, con la velocidad y la masa que vio el anfitrión. Respeta «sin daño» (lo filtra Health).
+        /// </summary>
+        public void ApplyRemoteHit(float speed, float mass)
+        {
+            if (table == null || health == null) return;
+            float hurt = DamageModel.PlayerImpactDamage(table.values, speed, false, mass, speed);
+            if (hurt <= 0f) return;
+            health.Damage(hurt);
             VrFeedback(speed, mass);
         }
 
