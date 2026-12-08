@@ -378,9 +378,13 @@ namespace SpellSimulator.EditorTools.Map
         }
 
         /// <summary>Colores de montaña del suelo y bandas de luz mas suaves (spec_torre_entorno §1.3).</summary>
+        /// <summary>Tinte marron de la piedra (rocas sueltas y manchas de roca pintadas en el valle).</summary>
+        internal static readonly Color RockBrown = new Color(0.74f, 0.6f, 0.47f);
+
         private static void ApplyMountainLook(Material m)
         {
             m.SetFloat("_Mountain", 1f);
+            m.SetColor("_RockTint", RockBrown);   // revision-pc1: solo tiñe la roca pintada del valle (SplatValley)
             m.SetFloat("_Softness", 0.2f);
             EditorUtility.SetDirty(m);
         }
@@ -791,7 +795,7 @@ namespace SpellSimulator.EditorTools.Map
         /// </summary>
         private static void ApplyRockLook(Material m)
         {
-            m.SetColor("_RockTint", new Color(0.74f, 0.6f, 0.47f));
+            m.SetColor("_RockTint", RockBrown);
             m.SetFloat("_RimStrength", 0.1f);
             m.SetFloat("_RimSharpness", 0.35f);
             m.SetFloat("_Softness", 0.14f);

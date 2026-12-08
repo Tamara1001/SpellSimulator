@@ -23,6 +23,8 @@ Shader "SpellSimulator/StylizedFoliage"
         _Erode ("Erosion", Range(0, 1.5)) = 0
         // 1 = se quema con el pasto (flores): donde GrassFire quemó el suelo se tuesta y se consume (piedras-flores14).
         _GroundBurn ("Burns with the grass (flowers)", Range(0, 1)) = 0
+        // revision-pc1: las tarjetas chicas (flores) se borran de lejos (x empieza, y ya no se ven, en m; y = 0 = nunca).
+        _FarFade ("Far fade start/end m (flores)", Vector) = (0, 0, 0, 0)
     }
     SubShader
     {
@@ -47,6 +49,7 @@ Shader "SpellSimulator/StylizedFoliage"
             float _Flutter;
             float _Erode;
             float _GroundBurn;
+            float4 _FarFade;
         CBUFFER_END
 
         TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
@@ -101,6 +104,19 @@ Shader "SpellSimulator/StylizedFoliage"
             return alpha;
         }
 
+        // Flores de lejos (revision-pc1, captura del Quest desde la terraza): una tarjeta de 20 cm a 30 m mide pocos pixeles y en los
+        // mips chicos del atlas el recorte de alfa la deja como una mancha amarilla dentada mas grande que la flor. De 0 (cerca) a 1
+        // (mas alla de _FarFade.y); el umbral de recorte sube con eso y la flor se achica hasta desaparecer.
+        half FarFade(float3 positionWS)
+        {
+            return _FarFade.y > 0.0 ? (half)smoothstep(_FarFade.x, _FarFade.y, distance(positionWS, GetCameraPositionWS())) : (half)0.0;
+        }
+
+        half CutoffAt(half fade)
+        {
+            return lerp(_Cutoff, (half)1.001, fade);
+        }
+
         half SampleAlpha(float3 uvCell)
         {
             half a = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, uvCell.xy).a * _BaseColor.a;
@@ -119,7 +135,7 @@ Shader "SpellSimulator/StylizedFoliage"
         struct DepthVaryings
         {
             float4 positionCS : SV_POSITION;
-            float3 uv : TEXCOORD0;
+            float4 uv : TEXCOORD0;   // xy atlas, z celda de erosion, w FarFade
             float3 normalWS : TEXCOORD1;
             UNITY_VERTEX_OUTPUT_STEREO
         };
@@ -129,21 +145,22 @@ Shader "SpellSimulator/StylizedFoliage"
             DepthVaryings output;
             UNITY_SETUP_INSTANCE_ID(input);
             UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(output);
-            output.positionCS = TransformWorldToHClip(ApplyFoliageWind(TransformObjectToWorld(input.positionOS.xyz)));
-            output.uv = float3(TRANSFORM_TEX(input.uv, _BaseMap), input.color.a);
+            float3 positionWS = ApplyFoliageWind(TransformObjectToWorld(input.positionOS.xyz));
+            output.positionCS = TransformWorldToHClip(positionWS);
+            output.uv = float4(TRANSFORM_TEX(input.uv, _BaseMap), input.color.a, FarFade(positionWS));
             output.normalWS = TransformObjectToWorldNormal(input.normalOS);
             return output;
         }
 
         half DepthFrag(DepthVaryings input) : SV_Target
         {
-            clip(SampleAlpha(input.uv) - _Cutoff);
+            clip(SampleAlpha(input.uv.xyz) - CutoffAt(input.uv.w));
             return input.positionCS.z;
         }
 
         half4 NormalsFrag(DepthVaryings input) : SV_Target
         {
-            clip(SampleAlpha(input.uv) - _Cutoff);
+            clip(SampleAlpha(input.uv.xyz) - CutoffAt(input.uv.w));
             float3 n = normalize(input.normalWS);
             #if defined(_GBUFFER_NORMALS_OCT)
             float2 octNormalWS = PackNormalOctQuadEncode(n);
@@ -216,7 +233,7 @@ Shader "SpellSimulator/StylizedFoliage"
                 UNITY_SETUP_INSTANCE_ID(input);
                 half4 tex = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, input.uv.xy);
                 half alpha = Erode(tex.a * input.color.a, input.uv.xy, input.uv.z);
-                clip(alpha - _Cutoff);
+                clip(alpha - CutoffAt(FarFade(input.positionWS)));
                 half3 albedo = tex.rgb * input.color.rgb;
                 float3 n = normalize(input.normalWS);
                 #if defined(_GRASS_BURN)
@@ -307,7 +324,7 @@ Shader "SpellSimulator/StylizedFoliage"
                 positionCS.z = max(positionCS.z, UNITY_NEAR_CLIP_VALUE);
                 #endif
                 output.positionCS = positionCS;
-                output.uv = float3(TRANSFORM_TEX(input.uv, _BaseMap), input.color.a);
+                output.uv = float4(TRANSFORM_TEX(input.uv, _BaseMap), input.color.a, 0.0);
                 output.normalWS = normalWS;
                 return output;
             }

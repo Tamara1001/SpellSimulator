@@ -5,6 +5,10 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-08 — Suelo y flores (PC2): manchas de roca del valle y flores lejanas (revision-pc1)
+
+- Las manchas de roca pintadas en la pradera ya no se ven como charcos grises hundidos: en el valle tienen el borde ondulado, islas de pasto (también en el pasto 3D) y piedra marrón como las rocas. Las flores se borran de 24 a 34 m (`_FarFade`), así que desde la terraza ya no aparecen las coronas amarillas lejanas. Los árboles con hojas viejas que listó la PC1 ya tenían la copa de Lucio desde follaje-todos (revision-pc1). Test `RevisionPc1Tests` (4).
+
 ## 2026-12-08 — HUD (PC2): las pistas de lo apuntado dependen de la mano y de la acción probable
 
 - Con la pluma (o goma, trapo, sello) apuntando a un lienzo ya no sale «E: Agarrar» (queda la vista completa); con algo en la mano secundaria (PC) no salen pistas de E, porque esa E suelta; «R: Recargar tinta» en un tintero fijo solo sale con la pluma. En VR el lienzo se sigue agarrando con la otra mano. `HoverHintMath` (6 tests) (tooltips14).

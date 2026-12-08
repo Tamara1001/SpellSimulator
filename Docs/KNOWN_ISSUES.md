@@ -8,6 +8,12 @@ Al resolver uno, no lo borres: marcalo resuelto y explicá cómo.
 
 ## Abiertos
 
+### KI-225
+🟢 `cerrado 2026-12-08 (PC2, revision-pc1), falta la captura en la PC1` — Manchas grises «hundidas» en la pradera (15..40, 24..35). Eran la roca pintada (azul) de `tex_ground_splat_02` con la piedra gris y sin pasto 3D. En el valle ahora tienen el borde ondulado, islas de pasto y piedra marrón; el pasto 3D (`GroundSplat`) sigue las mismas cuentas.
+
+### KI-226
+🟢 `cerrado 2026-12-08 (PC2, revision-pc1), falta verlo en el Quest` — Desde la terraza las flores del pasto lejanas se veían como coronas amarillas grandes (mips chicos del atlas con recorte de alfa). Las flores se borran de 24 a 34 m (`_FarFade`, solo el material de flores).
+
 ### KI-222
 🟢 `cerrado 2026-12-08 (PC2, piedras-flores14), falta regenerar el mapa en la PC1` — Las piedras se veían muy brillantes (rim recortado y textura gris clara; `StylizedLit` no tiene specular). Ahora la misma textura con normales va teñida de marrón (`_RockTint`), con rim bajo y bandas suaves, y las rocas sueltas tienen 128 caras con normales suaves.
 
