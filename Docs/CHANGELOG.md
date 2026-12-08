@@ -5,6 +5,10 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-08 — Información (PC2): la caja de ejemplo de «Dejar flotando» arranca apoyada
+
+- Torre, piso 2 (flotar14): la caja de ejemplo de «Dejar flotando» arranca apoyada en el piso; la deja flotando quien practica. Libro, vela y maceta siguen arrancando flotando. La meta del cubo no cambia; `HarnessPlaySmoke` espera 3 flotantes y la caja apoyada. Necesita regenerar el mapa.
+
 ## 2026-12-08 — TALLER DE TIERRA (PC2): los bolos tienen la malla cerrada y base plana
 
 - Tamara: «a los bolos les falta la cara de abajo». `MapToys.PinMesh` arma el bolo cerrado: tapa abajo en el primer tramo, tapa arriba solo en el último y ninguna en las cuatro uniones. Esas tapas quedaban adentro, dejaban 40 aristas con tres caras y torcían hacia arriba la normal suavizada del contorno de tinta en cada anillo. Pasa de 150 a 120 triángulos, sin aristas abiertas.

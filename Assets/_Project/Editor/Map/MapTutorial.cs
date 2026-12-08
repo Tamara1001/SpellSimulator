@@ -475,9 +475,12 @@ namespace SpellSimulator.EditorTools.Map
         // Practica OPCIONAL en el disco central, del lado norte (junto a la baranda del hueco, lejos del camino este-oeste del anillo).
         // Cuatro estaciones numeradas en el orden en que se las encuentra al llegar (por el este, angulos crecientes): 1) dejar algo flotando
         // (mantener E) en un cubo fantasma, 2) lienzo acostado en el aire, 3) lienzo parado, 4) diana contra la baranda, con una alfombra de tiro.
-        // Alrededor de la 1 hay objetos que arrancan flotando: se agarran y, con un toque de E, dejan de flotar y caen.
+        // Alrededor de la 1 hay objetos que arrancan flotando: se agarran y, con un toque de E, dejan de flotar y caen. La caja de ejemplo
+        // arranca APOYADA en el piso: la deja flotando quien practica (flotar14, Tamara 2026-12-08).
         private const float StationR = 3.2f, PinAngle = 30f, FloatAngle = 64f, UprightAngle = 98f, TargetAngle = 140f, TargetR = 3.97f;
         private const float PedestalTop = 0.9f, GhostHeight = 1.55f, PaperSize = 0.5f;
+        /// <summary>Caja de ejemplo de la estacion 1 (DEJAR FLOTANDO): arranca apoyada en el piso, no flotando (flotar14).</summary>
+        public const string ExampleBoxName = "FloatProp_Box_A";
         /// <summary>Cubo fantasma de la estacion FLOTAR: lado (m) y altura de su centro sobre el piso.</summary>
         private const float PinCube = 0.5f, PinCubeY = 1.45f;
         /// <summary>Alfombra de tiro: distancia de su centro al eje de la torre (m), y ancho / largo.</summary>
@@ -492,11 +495,14 @@ namespace SpellSimulator.EditorTools.Map
         {
             Vector3 At(float r, float angle, float dy) => o + TowerBuilder.Polar(r, angle, y + dy);
 
+            // Caja de ejemplo de la estacion 1: apoyada en el piso, sin StartsFloating (flotar14, Tamara: «tiene que arrancar apoyada y es el
+            // jugador el que la deja flotando»). Apoyada no cuenta para el cubo: TutorialPinStation solo mira lo fijado con PinnedBody.
+            MovablesSetup.Prop(props, material, ExampleBoxName, MovablesSetup.Kind.SmallBox, At(2.6f, 10f, 0.02f), 30f);
+
             // Objetos que arrancan flotando (World.StartsFloating) alrededor de la estacion 1, donde antes estaban las cajas de practica:
             // se agarran (E), un toque de E los suelta y caen, y E mantenida los deja flotando otra vez.
             (string name, MovablesSetup.Kind kind, float r, float angle, float h)[] floaters =
             {
-                ("FloatProp_Box_A", MovablesSetup.Kind.SmallBox, 2.6f, 10f, 1.25f),
                 ("FloatProp_Book", MovablesSetup.Kind.Book, 2.35f, 19f, 1.5f),
                 ("FloatProp_Candle", MovablesSetup.Kind.Candle, 2.4f, 42f, 1.35f),
                 ("FloatProp_Pot", MovablesSetup.Kind.Pot, 2.75f, 50f, 1.1f),
