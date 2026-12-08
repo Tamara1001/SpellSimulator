@@ -120,6 +120,10 @@ Shader "SpellSimulator/StylizedLit"
         // Global de calidad (GraphicsQualityApplier.SetInkOutline): 0 = contorno prendido, 1 = apagado.
         float _InkOutlineOff;
 
+        // webgl-marcos (Rendering/LdrGlow, por cámara): 1 = esta cámara no hace tonemapping (sin HDR o sin post-proceso: WebGL en
+        // Media, el visor). Los colores de vértice por encima de 1 (rejas de luz, runas, estandartes) se comprimen en vez de recortarse.
+        half _GlowLdr;
+
         // Viento de ambiente (AmbientWind los pone cada frame): xz = direccion normalizada, y = rafaga 0..1, w = reloj del
         // viento (avanza mas rapido en las rafagas). _AmbientGroundTex: altura del suelo (R, half) sobre _AmbientGroundRect
         // (minX, minZ, 1/ancho, 1/largo), para saber cuanto sube cada vertice sobre el piso sin datos extra en la malla.
@@ -276,9 +280,11 @@ Shader "SpellSimulator/StylizedLit"
                 float3 p = positionWS / max(tile, 1e-4);
                 float3 an = abs(n);
                 #if defined(SHADER_API_MOBILE)
-                if (an.y >= an.x && an.y >= an.z) return SAMPLE_TEXTURE2D(tex, smp, p.xz).r;
-                if (an.x >= an.z) return SAMPLE_TEXTURE2D(tex, smp, p.zy).r;
-                return SAMPLE_TEXTURE2D(tex, smp, p.xy).r;
+                // Una sola muestra y una sola salida (webgl-marcos: con tres return el compilador de GLES avisaba «potentially
+                // uninitialized variable (DetailSample)»). El plano se elige sin ramas.
+                float2 uv = an.y >= an.x && an.y >= an.z ? p.xz : (an.x >= an.z ? p.zy : p.xy);
+                half sampled = SAMPLE_TEXTURE2D(tex, smp, uv).r;
+                return sampled;
                 #else
                 float3 w = pow(an, 4);
                 w /= max(w.x + w.y + w.z, 1e-5);
@@ -623,6 +629,10 @@ Shader "SpellSimulator/StylizedLit"
                 float flatFace = smoothstep(0.7, 0.92, n.y);
                 float rim = lerp(softRim, celRim, _RimSharpness * (1 - flatFace)) * _RimStrength;
                 col += rim * light.color + emission + burnGlow;
+
+                // Brillos (color de vértice HDR) sin tonemapping: 1 - e^-x conserva el tono (lavanda) en vez del violeta saturado plano.
+                half glow = saturate((max(input.color.r, max(input.color.g, input.color.b)) - 1.0) * 4.0) * _GlowLdr;
+                col = lerp(col, 1.0 - exp(-max(col, 0.0)), glow);
 
                 col = MixFog(col, input.fog);
                 return half4(col, 1);

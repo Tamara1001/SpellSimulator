@@ -5,6 +5,10 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-08 — WebGL y visor (PC2): los brillos del mapa se comprimen sin tonemapping (webgl-marcos)
+
+- WebGL y visor: sin HDR ni post-proceso los colores de vértice HDR (rejas de luz de la barrera en la terraza, runas, estandartes) se recortaban a violeta saturado; ahora `StylizedLit` los comprime cuando la cámara no hace tonemapping (`Rendering/LdrGlow`) y quedan lavanda como en PC. `DetailSample` sin el aviso de GLES (webgl-marcos). Tests `LdrGlowTests`. Falta el build WebGL y la captura de la PC1.
+
 ## 2026-12-08 — Mapa (PC2): el follaje de Lucio sale del Build (follaje-lucio)
 
 - Mapa: el follaje de tarjetas de Lucio sale del Build (`MapFoliage`): robles con copa de hojas desde los datos de sus robles modelo (bajada y escala que ajustó a mano), su roble extra, abedules, arbustos, flores y cabezas de flor del pasto; los CC0 Lite no se tocan. Ya no se pierde al regenerar el mapa (follaje-lucio).

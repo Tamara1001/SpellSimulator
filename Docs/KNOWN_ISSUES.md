@@ -8,6 +8,9 @@ Al resolver uno, no lo borres: marcalo resuelto y explicá cómo.
 
 ## Abiertos
 
+### KI-217
+🟢 `arreglado 2026-12-08 (PC2, webgl-marcos), falta build WebGL y captura en la PC1` — En WebGL (y en el visor) las rejas de luz de la barrera del tutorial, sobre las almenas de la terraza, se veían violeta saturado y plano: su color de vértice es HDR (1,5; 0,7; 2,6) y sin HDR ni post-proceso no hay tonemapping que lo baje. `Rendering/LdrGlow` pone `_GlowLdr` por cámara y `StylizedLit` comprime solo los brillos (1 − e^−x) cuando la cámara no hace tonemapping. De paso, `DetailSample` (rama móvil) con una sola salida: se va el aviso «potentially uninitialized variable» de GLES.
+
 ### KI-216
 🟠 `arreglos en PC2 (tanda 9), falta probar en la PC1` — **Fallos al integrar las tandas 5, 6 y 7 (PC1, 2026-12-08, `bacef0ef` + mapa regenerado).** Play smoke: torre 2 piso 2; KI-203 bolos (voltea 3/6, los B se mueven; con el sello de verdad también falla); KI-204 molino (sube el balde pero el reinicio no lo baja); vidrio de la terraza (el que cae pierde vida: 100→87). EditMode (1353/1355): `AmbientFloatMathTests.Step_IgualConCuadrosLargos_YConTope` (ya avisado) y `LearnedSealPlanTests.EveryOfferedChallenge_KeepsItsPlan` (`rune.paper` sin sumar a la tabla).
 - **`LearnedSealPlanTests` (arreglado en PC2, 15f9fcc8):** la tabla `ChallengePrimitives` suma `rune.paper` y los 6 `toy.*`.
