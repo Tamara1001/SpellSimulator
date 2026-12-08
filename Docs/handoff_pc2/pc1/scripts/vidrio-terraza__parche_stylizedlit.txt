@@ -1,0 +1,8 @@
+# vidrio-terraza: sin tonemapping, ademas de comprimir, los brillos se aclaran hacia blanco segun su pico (nucleo caliente, lo que en PC da el bloom):
+# las rejas de luz quedaban lavanda saturado y plano, como palos violetas. Lo mismo que LdrGlowMath.Ldr (tests: LdrGlowTests).
+rep('''                half glow = saturate((max(input.color.r, max(input.color.g, input.color.b)) - 1.0) * 4.0) * _GlowLdr;
+                col = lerp(col, 1.0 - exp(-max(col, 0.0)), glow);''', '''                half glow = saturate((max(input.color.r, max(input.color.g, input.color.b)) - 1.0) * 4.0) * _GlowLdr;
+                half3 squeezed = 1.0 - exp(-max(col, 0.0));
+                half peak = max(squeezed.r, max(squeezed.g, squeezed.b));
+                squeezed = lerp(squeezed, peak.xxx, 0.45 * peak);   // nucleo caliente (LdrGlowMath.CoreWhite): se lee como luz, no como pintura
+                col = lerp(col, squeezed, glow);''')

@@ -1,0 +1,350 @@
+diff --git a/Assets/_Project/Editor/Map/FoliagePrototype.cs b/Assets/_Project/Editor/Map/FoliagePrototype.cs
+index a04f57c..9f44a9b 100644
+--- a/Assets/_Project/Editor/Map/FoliagePrototype.cs
++++ b/Assets/_Project/Editor/Map/FoliagePrototype.cs
+@@ -24,6 +24,8 @@ namespace SpellSimulator.EditorTools.Map
+         public const string ErodePath = FoliageFolder + "/tex_foliage_erode_01.png";
+         public const string OakMaterialPath = "Assets/_Project/Materials/StylizedFoliage_Oak.mat";
+         public const string FlowerMaterialPath = "Assets/_Project/Materials/StylizedFoliage_Flowers.mat";
++        /// <summary>Las flores (tarjetas de 10-28 cm) se borran de lejos: de 24 m a 34 m de la cámara (revision-pc1).</summary>
++        public const float FlowerFadeStart = 24f, FlowerFadeEnd = 34f;
+         public const string BushMaterialPath = "Assets/_Project/Materials/StylizedFoliage_Bush.mat";
+         public const string OakLooseAtlasPath = FoliageFolder + "/tex_leaves_oak_loose_01.png";
+         public const string BushLeafAtlasPath = FoliageFolder + "/tex_leaves_bush_01.png";
+@@ -56,6 +58,7 @@ namespace SpellSimulator.EditorTools.Map
+             m.OakLoose = Material(OakLooseMaterialPath, OakLooseAtlasPath, 0.14f, 5f, 0.05f, erode, 0.3f);
+             m.Flower = Material(FlowerMaterialPath, FlowerAtlasPath, 0.05f, 0.4f, 0.01f, null, 0f);
+             m.Flower.SetFloat("_GroundBurn", 1f);   // piedras-flores14: las flores se queman con el pasto (GrassFire)
++            m.Flower.SetVector("_FarFade", new Vector4(FlowerFadeStart, FlowerFadeEnd, 0f, 0f));   // revision-pc1: de lejos se borran
+             UnityEditor.EditorUtility.SetDirty(m.Flower);
+             m.Bush = Material(BushMaterialPath, BushPatternPath, 0.04f, 1.2f, 0f, null, 0f);
+             m.BushLeaf = Material(BushLeafMaterialPath, BushLeafAtlasPath, 0.05f, 1.2f, 0.02f, erode, 0.4f);
+diff --git a/Assets/_Project/Editor/Map/GroundSplat.cs b/Assets/_Project/Editor/Map/GroundSplat.cs
+index 42cad8d..b5d7d4a 100644
+--- a/Assets/_Project/Editor/Map/GroundSplat.cs
++++ b/Assets/_Project/Editor/Map/GroundSplat.cs
+@@ -21,20 +21,80 @@ namespace SpellSimulator.EditorTools.Map
+         /// <summary>True si existe la mascara pintada.</summary>
+         public static bool Available => File.Exists(TexturePath);
+ 
+-        /// <summary>Pesos pintados en (x, z): r arena, g tierra, b roca. Negro si no hay mascara.</summary>
++        /// <summary>Pesos pintados en (x, z), leidos donde los lee el shader del suelo (<see cref="Warp"/>): r arena, g tierra, b roca.
++        /// Negro si no hay mascara.</summary>
+         public static Color Sample(float x, float z)
+         {
+             var tex = Load();
+             if (tex == null) return Color.black;
+             float half = ValleyShape.HalfSize;
+-            return tex.GetPixelBilinear((x + half) / (2f * half), (z + half) / (2f * half));
++            Vector2 w = Warp(x, z);
++            return tex.GetPixelBilinear((x + w.x + half) / (2f * half), (z + w.y + half) / (2f * half));
+         }
+ 
+-        /// <summary>True si en (x, z) se pinto algo que no es pasto.</summary>
++        /// <summary>True si en (x, z) se pinto algo que no es pasto (con las islas de pasto de <see cref="GrassIsland"/>).</summary>
+         public static bool IsPaintedGround(float x, float z)
+         {
+             Color c = Sample(x, z);
+-            return c.r + c.g + c.b > NotGrassThreshold;
++            return PaintedWeight(c, GrassIsland(x, z)) > NotGrassThreshold;
++        }
++
++        // ---- revision-pc1: las mismas cuentas que PaintedGround en StylizedLit.shader (SplatHash, SplatNoise, SplatValley) ----
++
++        public const float WarpScale = 0.55f, WarpAmount = 1.6f, IslandScale = 0.35f, IslandCut = 0.85f;
++
++        /// <summary>Peso de lo que no es pasto: magenta (r y b) es tierra 2; a la roca que queda le resta la isla de pasto.</summary>
++        public static float PaintedWeight(Color c, float island)
++        {
++            float earth2 = Mathf.Min(c.r, c.b);
++            return (c.r - earth2) + c.g + (c.b - earth2) * (1f - IslandCut * island) + earth2;
++        }
++
++        /// <summary>1 en el valle y 0 en la montaña (de 58 a 66 m del centro).</summary>
++        public static float Valley(float x, float z) => 1f - Mathf.Clamp01((Mathf.Sqrt(x * x + z * z) - 58f) / 8f);
++
++        /// <summary>Cuanto se corre la lectura de la mascara (borde ondulado, hasta 0,8 m; nada en la montaña).</summary>
++        public static Vector2 Warp(float x, float z)
++        {
++            float v = Valley(x, z);
++            if (v <= 0f) return Vector2.zero;
++            float px = x * WarpScale, pz = z * WarpScale;
++            return new Vector2(Noise(px + 17.3f, pz + 17.3f) - 0.5f, Noise(px - 41.7f, pz - 41.7f) - 0.5f) * (WarpAmount * v);
++        }
++
++        /// <summary>Isla de pasto dentro de la roca pintada (0..1, solo en el valle).</summary>
++        public static float GrassIsland(float x, float z)
++        {
++            float n = Noise(x * IslandScale + 5.1f, z * IslandScale + 5.1f);
++            return Smooth(0.55f, 0.75f, n) * Valley(x, z);
++        }
++
++        /// <summary>Hash sin seno (Hoskins), igual al del shader.</summary>
++        public static float Hash(float x, float y)
++        {
++            float a = Frac(x * 0.1031f), b = Frac(y * 0.1031f), c = Frac(x * 0.1031f);
++            float d = a * (b + 33.33f) + b * (c + 33.33f) + c * (a + 33.33f);
++            a += d; b += d; c += d;
++            return Frac((a + b) * c);
++        }
++
++        /// <summary>Ruido de valor 0..1 con <see cref="Hash"/> (smoothstep entre celdas), igual a SplatNoise.</summary>
++        public static float Noise(float x, float y)
++        {
++            float ix = Mathf.Floor(x), iy = Mathf.Floor(y), fx = x - ix, fy = y - iy;
++            fx = fx * fx * (3f - 2f * fx);
++            fy = fy * fy * (3f - 2f * fy);
++            float bottom = Mathf.Lerp(Hash(ix, iy), Hash(ix + 1f, iy), fx);
++            float top = Mathf.Lerp(Hash(ix, iy + 1f), Hash(ix + 1f, iy + 1f), fx);
++            return Mathf.Lerp(bottom, top, fy);
++        }
++
++        private static float Frac(float v) => v - Mathf.Floor(v);
++
++        private static float Smooth(float e0, float e1, float v)
++        {
++            float t = Mathf.Clamp01((v - e0) / (e1 - e0));
++            return t * t * (3f - 2f * t);
+         }
+ 
+         private static Texture2D Load()
+diff --git a/Assets/_Project/Editor/Map/MapBuilder.cs b/Assets/_Project/Editor/Map/MapBuilder.cs
+index 312ff23..f5da349 100644
+--- a/Assets/_Project/Editor/Map/MapBuilder.cs
++++ b/Assets/_Project/Editor/Map/MapBuilder.cs
+@@ -378,9 +378,13 @@ namespace SpellSimulator.EditorTools.Map
+         }
+ 
+         /// <summary>Colores de montaña del suelo y bandas de luz mas suaves (spec_torre_entorno §1.3).</summary>
++        /// <summary>Tinte marron de la piedra (rocas sueltas y manchas de roca pintadas en el valle).</summary>
++        internal static readonly Color RockBrown = new Color(0.74f, 0.6f, 0.47f);
++
+         private static void ApplyMountainLook(Material m)
+         {
+             m.SetFloat("_Mountain", 1f);
++            m.SetColor("_RockTint", RockBrown);   // revision-pc1: solo tiñe la roca pintada del valle (SplatValley)
+             m.SetFloat("_Softness", 0.2f);
+             EditorUtility.SetDirty(m);
+         }
+@@ -791,7 +795,7 @@ namespace SpellSimulator.EditorTools.Map
+         /// </summary>
+         private static void ApplyRockLook(Material m)
+         {
+-            m.SetColor("_RockTint", new Color(0.74f, 0.6f, 0.47f));
++            m.SetColor("_RockTint", RockBrown);
+             m.SetFloat("_RimStrength", 0.1f);
+             m.SetFloat("_RimSharpness", 0.35f);
+             m.SetFloat("_Softness", 0.14f);
+diff --git a/Assets/_Project/Materials/StylizedFoliage.shader b/Assets/_Project/Materials/StylizedFoliage.shader
+index f84e5be..7db8255 100644
+--- a/Assets/_Project/Materials/StylizedFoliage.shader
++++ b/Assets/_Project/Materials/StylizedFoliage.shader
+@@ -23,6 +23,8 @@ Shader "SpellSimulator/StylizedFoliage"
+         _Erode ("Erosion", Range(0, 1.5)) = 0
+         // 1 = se quema con el pasto (flores): donde GrassFire quemó el suelo se tuesta y se consume (piedras-flores14).
+         _GroundBurn ("Burns with the grass (flowers)", Range(0, 1)) = 0
++        // revision-pc1: las tarjetas chicas (flores) se borran de lejos (x empieza, y ya no se ven, en m; y = 0 = nunca).
++        _FarFade ("Far fade start/end m (flores)", Vector) = (0, 0, 0, 0)
+     }
+     SubShader
+     {
+@@ -47,6 +49,7 @@ Shader "SpellSimulator/StylizedFoliage"
+             float _Flutter;
+             float _Erode;
+             float _GroundBurn;
++            float4 _FarFade;
+         CBUFFER_END
+ 
+         TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
+@@ -101,6 +104,19 @@ Shader "SpellSimulator/StylizedFoliage"
+             return alpha;
+         }
+ 
++        // Flores de lejos (revision-pc1, captura del Quest desde la terraza): una tarjeta de 20 cm a 30 m mide pocos pixeles y en los
++        // mips chicos del atlas el recorte de alfa la deja como una mancha amarilla dentada mas grande que la flor. De 0 (cerca) a 1
++        // (mas alla de _FarFade.y); el umbral de recorte sube con eso y la flor se achica hasta desaparecer.
++        half FarFade(float3 positionWS)
++        {
++            return _FarFade.y > 0.0 ? (half)smoothstep(_FarFade.x, _FarFade.y, distance(positionWS, GetCameraPositionWS())) : (half)0.0;
++        }
++
++        half CutoffAt(half fade)
++        {
++            return lerp(_Cutoff, (half)1.001, fade);
++        }
++
+         half SampleAlpha(float3 uvCell)
+         {
+             half a = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, uvCell.xy).a * _BaseColor.a;
+@@ -119,7 +135,7 @@ Shader "SpellSimulator/StylizedFoliage"
+         struct DepthVaryings
+         {
+             float4 positionCS : SV_POSITION;
+-            float3 uv : TEXCOORD0;
++            float4 uv : TEXCOORD0;   // xy atlas, z celda de erosion, w FarFade
+             float3 normalWS : TEXCOORD1;
+             UNITY_VERTEX_OUTPUT_STEREO
+         };
+@@ -129,21 +145,22 @@ Shader "SpellSimulator/StylizedFoliage"
+             DepthVaryings output;
+             UNITY_SETUP_INSTANCE_ID(input);
+             UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(output);
+-            output.positionCS = TransformWorldToHClip(ApplyFoliageWind(TransformObjectToWorld(input.positionOS.xyz)));
+-            output.uv = float3(TRANSFORM_TEX(input.uv, _BaseMap), input.color.a);
++            float3 positionWS = ApplyFoliageWind(TransformObjectToWorld(input.positionOS.xyz));
++            output.positionCS = TransformWorldToHClip(positionWS);
++            output.uv = float4(TRANSFORM_TEX(input.uv, _BaseMap), input.color.a, FarFade(positionWS));
+             output.normalWS = TransformObjectToWorldNormal(input.normalOS);
+             return output;
+         }
+ 
+         half DepthFrag(DepthVaryings input) : SV_Target
+         {
+-            clip(SampleAlpha(input.uv) - _Cutoff);
++            clip(SampleAlpha(input.uv.xyz) - CutoffAt(input.uv.w));
+             return input.positionCS.z;
+         }
+ 
+         half4 NormalsFrag(DepthVaryings input) : SV_Target
+         {
+-            clip(SampleAlpha(input.uv) - _Cutoff);
++            clip(SampleAlpha(input.uv.xyz) - CutoffAt(input.uv.w));
+             float3 n = normalize(input.normalWS);
+             #if defined(_GBUFFER_NORMALS_OCT)
+             float2 octNormalWS = PackNormalOctQuadEncode(n);
+@@ -216,7 +233,7 @@ Shader "SpellSimulator/StylizedFoliage"
+                 UNITY_SETUP_INSTANCE_ID(input);
+                 half4 tex = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, input.uv.xy);
+                 half alpha = Erode(tex.a * input.color.a, input.uv.xy, input.uv.z);
+-                clip(alpha - _Cutoff);
++                clip(alpha - CutoffAt(FarFade(input.positionWS)));
+                 half3 albedo = tex.rgb * input.color.rgb;
+                 float3 n = normalize(input.normalWS);
+                 #if defined(_GRASS_BURN)
+@@ -307,7 +324,7 @@ Shader "SpellSimulator/StylizedFoliage"
+                 positionCS.z = max(positionCS.z, UNITY_NEAR_CLIP_VALUE);
+                 #endif
+                 output.positionCS = positionCS;
+-                output.uv = float3(TRANSFORM_TEX(input.uv, _BaseMap), input.color.a);
++                output.uv = float4(TRANSFORM_TEX(input.uv, _BaseMap), input.color.a, 0.0);
+                 output.normalWS = normalWS;
+                 return output;
+             }
+diff --git a/Assets/_Project/Materials/StylizedLit.shader b/Assets/_Project/Materials/StylizedLit.shader
+index b16911f..54e8650 100644
+--- a/Assets/_Project/Materials/StylizedLit.shader
++++ b/Assets/_Project/Materials/StylizedLit.shader
+@@ -427,6 +427,31 @@ Shader "SpellSimulator/StylizedLit"
+                             lerp(GroundHash(i + float2(0, 1)), GroundHash(i + float2(1, 1)), f.x), f.y);
+             }
+ 
++            // Manchas de roca pintadas en la pradera (revision-pc1, «suelo con manchas grises»). La mascara del equipo tiene manchas azules
++            // (roca) de borde liso en el valle; con la piedra gris y sin pasto 3D se leian como charcos lavanda hundidos. En el valle el
++            // borde se ondula (la mascara se lee corrida hasta 0,8 m), el pasto se mete en islas y la piedra va marron como las rocas.
++            // Hash sin seno (da lo mismo en la CPU): GroundSplat.cs repite estas cuentas para no poner pasto 3D sobre la roca.
++            float SplatHash(float2 p)
++            {
++                float3 p3 = frac(float3(p.xyx) * 0.1031);
++                p3 += dot(p3, p3.yzx + 33.33);
++                return frac((p3.x + p3.y) * p3.z);
++            }
++
++            float SplatNoise(float2 p)
++            {
++                float2 i = floor(p), f = frac(p);
++                f = f * f * (3 - 2 * f);
++                return lerp(lerp(SplatHash(i), SplatHash(i + float2(1, 0)), f.x),
++                            lerp(SplatHash(i + float2(0, 1)), SplatHash(i + float2(1, 1)), f.x), f.y);
++            }
++
++            // 1 en el valle, 0 en la montaña (de 58 a 66 m del centro): ahi la mascara queda como la pinto el equipo.
++            half SplatValley(float2 top)
++            {
++                return 1 - saturate((length(top) - 58) / 8);
++            }
++
+             // Roca de la montaña: arenisca calida, fria en lo empinado y arriba, y cavidad (tono = concavidad, solo en el anillo).
+             half3 MountainRock(half3 rock, float r, float y, half nz, half tone)
+             {
+@@ -447,12 +472,15 @@ Shader "SpellSimulator/StylizedLit"
+                 // Mascara pintada a mano vista desde arriba (R arena, G tierra, B roca, magenta = R y B juntos: tierra 2,
+                 // negro pasto): reemplaza los pesos calculados del UV0 (el tono del pasto, s.w, se conserva).
+                 half earth2 = 0;
++                half valley = SplatValley(top);
+                 [branch]
+                 if (_UseSplat > 0.5)
+                 {
+-                    half3 painted = SAMPLE_TEXTURE2D(_SplatTex, sampler_SplatTex, (top - _SplatRect.xy) * _SplatRect.zw).rgb;
++                    float2 warp = (float2(SplatNoise(top * 0.55 + 17.3), SplatNoise(top * 0.55 - 41.7)) - 0.5) * 1.6 * valley;
++                    half3 painted = SAMPLE_TEXTURE2D(_SplatTex, sampler_SplatTex, (top + warp - _SplatRect.xy) * _SplatRect.zw).rgb;
+                     earth2 = min(painted.r, painted.b);
+                     painted.rb -= earth2;
++                    painted.b *= 1 - 0.85 * smoothstep(0.55, 0.75, SplatNoise(top * 0.35 + 5.1)) * valley;   // islas de pasto
+                     half total = painted.r + painted.g + painted.b + earth2;
+                     half norm = 1.0 / max(1.0, total);
+                     painted *= norm;
+@@ -478,6 +506,7 @@ Shader "SpellSimulator/StylizedLit"
+                 {
+                     half3 rock = RockTriplanar(positionWS, n, s.z);
+                     if (mountain) rock = MountainRock(rock, r, y, nz, s.w);
++                    rock = lerp(rock, rock * _RockTint.rgb, valley);   // en el valle, marron como las rocas sueltas (piedras-flores14)
+                     albedo += rock * s.z;
+                 }
+ 
+diff --git a/Assets/_Project/Tests/EditMode/RevisionPc1Tests.cs b/Assets/_Project/Tests/EditMode/RevisionPc1Tests.cs
+new file mode 100644
+index 0000000..b54eb00
+--- /dev/null
++++ b/Assets/_Project/Tests/EditMode/RevisionPc1Tests.cs
+@@ -0,0 +1,51 @@
++using NUnit.Framework;
++using UnityEngine;
++using SpellSimulator.EditorTools.Map;
++
++namespace SpellSimulator.Tests
++{
++    /// <summary>revision-pc1: manchas de roca pintadas en el valle (borde ondulado e islas de pasto) y flores que se borran de lejos.</summary>
++    public class RevisionPc1Tests
++    {
++        [Test]
++        public void RuidoDeLaMascara_EntreCeroYUno_YSiempreIgual()
++        {
++            for (int i = 0; i < 400; i++)
++            {
++                float x = -60f + i * 0.37f, z = 45f - i * 0.29f;
++                float h = GroundSplat.Hash(Mathf.Floor(x), Mathf.Floor(z));
++                float n = GroundSplat.Noise(x, z);
++                Assert.That(h, Is.InRange(0f, 1f));
++                Assert.That(n, Is.InRange(0f, 1f));
++                Assert.AreEqual(n, GroundSplat.Noise(x, z));
++            }
++        }
++
++        [Test]
++        public void BordeOndulado_SoloEnElValle_YHastaUnMetro()
++        {
++            Assert.AreEqual(Vector2.zero, GroundSplat.Warp(70f, 0f), "en la montaña la mascara queda como la pinto el equipo");
++            Assert.AreEqual(0f, GroundSplat.GrassIsland(0f, 80f));
++            float max = 0f;
++            for (int i = 0; i < 400; i++) max = Mathf.Max(max, GroundSplat.Warp(15f + i * 0.07f, 24f + i * 0.03f).magnitude);
++            Assert.That(max, Is.GreaterThan(0.05f), "en la pradera el borde se mueve");
++            Assert.That(max, Is.LessThanOrEqualTo(0.8f * 1.4143f));
++        }
++
++        [Test]
++        public void IslaDePasto_SoloLeRestaALaRoca()
++        {
++            Assert.AreEqual(1f, GroundSplat.PaintedWeight(new Color(0f, 0f, 1f), 0f), 1e-5f);
++            Assert.Less(GroundSplat.PaintedWeight(new Color(0f, 0f, 1f), 1f), GroundSplat.NotGrassThreshold, "en la isla va pasto 3D");
++            Assert.AreEqual(1f, GroundSplat.PaintedWeight(new Color(0f, 1f, 0f), 1f), 1e-5f, "el camino no cambia");
++            Assert.AreEqual(1f, GroundSplat.PaintedWeight(new Color(1f, 0f, 1f), 1f), 1e-5f, "la tierra 2 (magenta) no cambia");
++        }
++
++        [Test]
++        public void Flores_SeBorranDeLejos_PeroNoCerca()
++        {
++            Assert.That(FoliagePrototype.FlowerFadeStart, Is.GreaterThanOrEqualTo(20f));
++            Assert.That(FoliagePrototype.FlowerFadeEnd, Is.GreaterThan(FoliagePrototype.FlowerFadeStart));
++        }
++    }
++}

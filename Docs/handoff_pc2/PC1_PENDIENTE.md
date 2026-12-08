@@ -493,6 +493,45 @@ smoke y sin Build. **No instalado (de Damián):** la fila «J — en red: lista 
      sobre el tintero fijo: nada; con la pluma: «Tintero fijo (…) · R: Recargar tinta». Quest: con la pluma en una mano, el rayo de la otra sobre
      una hoja sigue mostrando agarrar. Capturas opcionales: `Docs/Capturas/hud/tooltips14_{pluma,mano_libre}_lienzo.png`.
 
+### Tanda 15 (revisión de la PC1 y vidrio de la terraza; commits `6cb507c2..ad2acd32`; .md en `pc1/tandas/`, scripts en `pc1/scripts/`)
+
+**El mapa ya está regenerado en la PC2** (excepción autorizada por Tamara el 8/12): commit `ad2acd32` «Mapa regenerado en la PC2 (tandas 14 y 15…)»,
+con `Pradera.unity`, `Art/Generated`, `MapBaseline.json`, `MagicBarrier.mat` y los materiales que toca el Build (`_RockTint`, `_FarFade`). Trae
+todo lo de las tandas 14 y 15 que sale del Build. **La PC1 no regenera el mapa**; solo `SpellSimulator > Map > Apply Lighting` (y guardar) si al
+mirar el valle hace falta, porque en la PC2 no se hizo bake de luces. Log del Build en la PC2: 160930 triángulos, 216 árboles, «[Suavizado] 20 mallas»,
+follaje con 137 pinos y 400 de la ladera con copa de tarjetas, 1257 flores en 70 manchones, «[Viento] jardín de viento armado.», sin errores ni
+`[Mapa] cortinas: no hay …`. En la PC2: export limpio de HEAD compilado (Runtime, Editor y Tests.EditMode OK), shaders `StylizedLit` y
+`StylizedFoliage` sin errores y EditMode filtrado `RevisionPc1Tests` + `LdrGlowTests`: **7/7 en verde**. Sin Play, sin capturas y sin builds.
+
+**Tests**
+
+119. EditMode: `RevisionPc1Tests` (4) y `LdrGlowTests` (3) en verde (`-testFilter SpellSimulator.Tests.RevisionPc1Tests` y `…LdrGlowTests`).
+     Consola sin errores de `StylizedLit.shader` ni `StylizedFoliage.shader`.
+
+**Suelo del valle (revision-pc1)**
+
+120. **Captura de las manchas del valle**, fuera de Play, desde afuera de la torre (6, 7, 22) mirando al noreste:
+     `Docs/Capturas/revision/suelo_despues.png`. Esperado: las manchas de roca de (15..40, 24..35) son piedra marrón con borde irregular y pasto
+     (también 3D) que se mete; ya no hay gris lavanda «hundido». La montaña queda igual.
+
+**Flores lejanas (revision-pc1)**
+
+121. **Flores desde la terraza, en el Quest** (si no se puede, en PC): mirando al bosque no aparecen las coronas amarillas lejanas; las flores
+     cerca de la loma de la torre siguen (se borran de 24 a 34 m). Captura: `Docs/Capturas/revision/flores_terraza_despues.png`. Si en el Quest
+     siguen las coronas a menos de 24 m, no es esto: mandar una captura más cerca.
+
+**Rejas de la terraza (vidrio-terraza)**
+
+122. **Rejas en WebGL y en el Quest**, en la terraza durante el tutorial: los barrotes de la barrera se ven lavanda claro con núcleo luminoso,
+     no «marcos violeta» saturados. En PC con post-proceso no cambia nada. Para la vista sin post-proceso, `pc1/scripts/barreras14__capturas.cs`
+     (fuera de Play): copiar su `quest_terraza.png` como `Docs/Capturas/vidrio_terraza_quest.png`.
+
+**Lo de antes**
+
+123. Los puntos **84–118** (tandas 13 y 14) siguen pendientes, salvo regenerar el mapa (punto 105 y el Build de la tanda 13), que ya hizo la PC2.
+124. Para iterar en WebGL existe **`SpellSimulator > Build > WebGL (rapido para probar)`** (`023c813e`: sin LTO, IL2CPP Release), aparte del
+     build de itch.io.
+
 ## 4. HarnessTutorials, solo los ejercicios nuevos
 
 - `HarnessTutorials.Run("earth.pulverize", true)` y `HarnessTutorials.Run("earth.crush", true)` (info8). Se espera «N blanco(s) roto(s)» y
