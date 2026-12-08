@@ -663,7 +663,7 @@ namespace SpellSimulator.EditorTools.Map
             var sun = GameObject.Find("Directional Light");
             if (sun != null)
             {
-                sun.transform.rotation = Quaternion.Euler(42f, -35f, 0f);
+                sun.transform.rotation = MapSky.SunRotation;   // ambiente 4: pega hacia el Archivo (antes Euler(42, -35, 0))
                 var light = sun.GetComponent<Light>();
                 light.color = new Color(1f, 0.86f, 0.66f);   // sol calido del estilo "taller" (ARTE_REWORK_PLAN A0, v3)
                 light.intensity = 1.35f;
@@ -682,9 +682,10 @@ namespace SpellSimulator.EditorTools.Map
             sky.SetColor("_HorizonColor", SkyHorizon);
             sky.SetColor("_ZenithColor", new Color(0.212f, 0.573f, 0.722f));   // #3692B8 (referencia anime del equipo)
             sky.SetTexture("_CloudTex", AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/_Project/Art/Textures/Sky/tex_sky_clouds_02.png"));
-            // Franjas por encima de las montañas del valle (tapan el cielo hasta ~0,3 de altura).
             sky.SetVector("_CloudRepeat", new Vector4(6f, 9f, 0f, 0f));
-            sky.SetVector("_CloudBand", new Vector4(0.12f, 0.62f, 0.06f, 0.36f));
+            // Franjas por encima de las crestas que se ven desde el valle, medidas en la escena (antes fijas en 0,12-0,62 / 0,06-0,36,
+            // y las montañas las tapaban). Si cambian las montañas, volver a correr Map > Apply Lighting.
+            sky.SetVector("_CloudBand", MapSky.CloudBand());
             sky.SetFloat("_SkyExposure", 0.8f);
             // Sky.mat venia de Skybox/Procedural, con su propio _SunSize (0,04): se pisa para que el sol sea un disco chico.
             sky.SetFloat("_SunSize", 0.9985f);

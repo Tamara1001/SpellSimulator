@@ -5,6 +5,14 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-07 — Ambiente 4: sol hacia el Archivo, nubes sobre las crestas y motitas en las baldosas
+- Sol: viene del nor-noroeste (rumbo 160, antes −35) y pega hacia el Archivo; el lado oscuro de la torre queda del otro lado (`MapSky`).
+- Nubes: las franjas de AnimeSky se ponen sobre las crestas que se ven desde el valle, medidas en la escena (`MapSky.CloudBand`, `SkyLayoutMath`); si cambian las montañas se acomodan al volver a aplicar la luz.
+- Baldosas brillantes: motitas amarillo clarito que suben, tenues siempre y más al pisarlas; un solo sistema para todas, tope 48/32/24 y 20 en VR (`AmbientTileMotes`).
+- Smoke «ambiente vivo»: ya no confunde los sistemas de partículas con papeles flotantes (fallaba por «Pollen sin FloatVisual»); chequea también las motitas de baldosas.
+- Tests `AmbientTileMathTests` y `SkyLayoutMathTests`. No necesita Build (Map > Apply Lighting + guardar escena).
+- Tanda 3 (PC2): compila, EditMode 1219/1219, smoke «ambiente vivo» en verde (baldosas 108, tope 48). Con las montañas de arte-mapa2 el Build midió las franjas en (0,72; 0,95 / 0,68; 0,95) (cresta p85 sin bajar: 0,691).
+
 ## 2026-12-07 — FÍSICAS (PC2): en la torre, faroles que se hamacan y una campana (KI-205)
 
 - Los dos faroles colgados de la planta baja pasan a péndulos y se cuelga una campana con badajo que suena al hamacarse (`MapTowerJoints`, `BellRinger`). Tests `BellMathTests` y chequeo de smoke. Necesita Build.
