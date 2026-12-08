@@ -20,6 +20,18 @@ namespace SpellSimulator.Output
         public const float WhirlpoolRimRings = 2f;
         /// <summary>R-35: giro minimo del remolino, aunque los pulls no tengan inclinacion.</summary>
         // cast/field/squeeze.ts SQUEEZE: parte del ancho que un apriete completo quita sobre su linea (thin) y suma a traves (wide).
+        /// <summary>
+        /// R-27 invertido (crumble con reform, cast/score/tracks/verbs.ts: height 1.05 y size 0.34 en radios de anillo): altura y
+        /// radio del terron que se sostiene, de donde vuelven los granos, que parte del camino recorren y cuanto emiten.
+        /// </summary>
+        public const float ReformLumpHeight = 1.05f;
+        public const float ReformLumpRadius = 0.34f;
+        public const float ReformGatherRadius = 1.2f;
+        public const float ReformArrival = 0.85f;
+        public const float ReformGrainRate = 0.5f;
+        public const float ReformLumpRate = 24f;
+        public const float ReformLumpLifetime = 1.2f;
+
         public const float SqueezeThin = 0.68f;
         public const float SqueezeWide = 1.25f;
         /// <summary>Bajo esto el chorro se deja redondo (no vale la pena girar la forma).</summary>

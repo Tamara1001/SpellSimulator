@@ -51,6 +51,56 @@ namespace SpellSimulator.Tests
             Assert.IsFalse(plan.Notes.Exists(n => n.StartsWith("unmodeled-")), "ya estan modelados");
         }
 
+        private static SignReading Facing(SignReading s, float facingDeg)
+        {
+            s.Facing = GeometryUtils.VectorFromAngleDeg(facingDeg);
+            return s;
+        }
+
+        [Test]
+        public void CrushHaciaAdentro_Rompe()
+        {
+            var plan = Plan(Sign("crush", 270f, 1.5f));
+            Assert.AreEqual(1.5f, plan.Crush, 1e-4f);
+            Assert.AreEqual(0f, plan.Reform);
+            Assert.IsFalse(plan.Notes.Contains("crush-inverted"));
+        }
+
+        [Test]
+        public void CrushHaciaAfuera_ReForma_R27()
+        {
+            var plan = Plan(Facing(Sign("crush", 270f, 1.5f), 270f));
+            Assert.AreEqual(0f, plan.Crush, "invertido no rompe");
+            Assert.AreEqual(1.5f, plan.Reform, 1e-4f);
+            Assert.IsTrue(plan.Notes.Contains("crush-inverted"));
+            Assert.IsTrue(plan.HasAreaSigns);
+        }
+
+        [Test]
+        public void CrushDeCostado_NoMiraParaNingunLado_YRompe()
+        {
+            var plan = Plan(Facing(Sign("crush", 270f), 0f));
+            Assert.AreEqual(1f, plan.Crush, 1e-4f, "R-27: cuadrado al sello se lee comun");
+            Assert.AreEqual(0f, plan.Reform);
+        }
+
+        [Test]
+        public void CrushInvertido_SiguePagandoPotencia()
+        {
+            float plain = Plan(Sign("crush", 270f)).Budget;
+            float inverted = Plan(Facing(Sign("crush", 270f), 270f)).Budget;
+            Assert.AreEqual(plain, inverted, 1e-4f);
+        }
+
+        [Test]
+        public void ReForma_CierraSoloLosCortesQueToca()
+        {
+            var near = new MeshBreaker.CutRecord { Center = new Vector3(1.5f, 0f, 0f), Radius = 1f };
+            var far = new MeshBreaker.CutRecord { Center = new Vector3(6f, 0f, 0f), Radius = 1f };
+            Assert.IsTrue(MeshBreaker.Touches(near, Vector3.zero, 1f));
+            Assert.IsFalse(MeshBreaker.Touches(far, Vector3.zero, 1f));
+        }
+
         [Test]
         public void SinSignosNoHayEfectosDeArea()
         {

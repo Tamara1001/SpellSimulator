@@ -15,6 +15,8 @@ namespace SpellSimulator.Compiler
         private const float MaxRadiusNorm = 1.2f;
         private const float DeadBandDeg = 12f;
         private const float Negligible = 1e-6f;
+        /// <summary>R-27: convergencia de los crush por debajo de esto = dibujados hacia afuera, re-forman (INVERTED_BELOW, plan/verbs.ts).</summary>
+        public const float CrushInvertedBelow = -1e-6f;
         // Bajo esto el pie cuenta como redondo: tres signos parejos dan ~1e-7 en float y no deben girar el cuerpo.
         private const float RoundSqueeze = 1e-4f;
 
@@ -218,8 +220,7 @@ namespace SpellSimulator.Compiler
             var levitation = new List<SignReading>();
             var pulls = new List<SignReading>();
             float lensBudget = 0f, power = 0f;
-            float crush = 0f, collection = 0f, billow = 0f, repetition = 0f, weave = 0f, directed = 0f;
-            float cool = 0f, empower = 0f, entwine = 0f, target = 0f, gather = 0f, orb = 0f;
+            float weave = 0f;
             bool leak = false;
             var unmodeled = new SortedSet<string>();
 
@@ -236,22 +237,8 @@ namespace SpellSimulator.Compiler
                     case Family.Convergence: lensBudget += s.Length; break;
                     default:
                         power += s.Length;
-                        switch (s.Manifestation)
-                        {
-                            case Manifestations.Crush: crush += s.Length; break;
-                            case Manifestations.Collection: collection += s.Length; break;
-                            case Manifestations.Billowing: billow += s.Length; break;
-                            case Manifestations.Repetition: repetition += s.Length; break;
-                            case Manifestations.Weave: weave += s.Length; break;
-                            case Manifestations.Directed: directed += s.Length; break;
-                            case Manifestations.Cool: cool += s.Length; break;
-                            case Manifestations.Empower: empower += s.Length; break;
-                            case Manifestations.Entwine: entwine += s.Length; break;
-                            case Manifestations.Focus: target += s.Length; break;
-                            case Manifestations.Gather: gather += s.Length; break;
-                            case Manifestations.Orb: orb += s.Length; break;
-                            default: unmodeled.Add(s.Manifestation); break;
-                        }
+                        if (s.Manifestation == Manifestations.Weave) weave += s.Length;
+                        else if (!IsVerb(s.Manifestation)) unmodeled.Add(s.Manifestation);
                         break;
                 }
             }
@@ -264,8 +251,6 @@ namespace SpellSimulator.Compiler
                 Dispersion = Mathf.Max(-agg.Convergence, 0f),
                 Circulation = agg.Circulation + WeaveSwirl * weave,
                 Budget = agg.Budget + power,
-                Crush = crush, Collection = collection, Billow = billow, Repetition = repetition, Weave = weave, Directed = directed,
-                Cool = cool, Empower = empower, Entwine = entwine, Target = target, Gather = gather, Orb = orb,
                 Hold = ResolveHold(levitation),
                 Intake = ResolveIntake(pulls),
                 Focus = 1f + LensPerLength * lensBudget,
@@ -275,6 +260,8 @@ namespace SpellSimulator.Compiler
                 Quality = quality
             };
 
+            ResolveVerbs(plan, signs);
+            if (plan.Reform > 0f) plan.Notes.Add("crush-inverted");
             if (SpinUp(plan)) plan.Notes.Add("spun-column");
             if (levitation.Count > 0 && plan.Hold == null)
                 plan.Notes.Add(Fold(levitation).Convergence < -HoldFloor ? "levitation-inverted" : "levitation-inert");
@@ -286,6 +273,58 @@ namespace SpellSimulator.Compiler
             plan.Signs.AddRange(signs);
             plan.Primitives = Primitives(plan);
             return plan;
+        }
+
+        /// <summary>Signos con efecto propio: pagan potencia y su largo queda en su propio campo del plan (ver <see cref="ResolveVerbs"/>).</summary>
+        private static bool IsVerb(string manifestation)
+        {
+            switch (manifestation)
+            {
+                case Manifestations.Crush: case Manifestations.Collection: case Manifestations.Billowing: case Manifestations.Repetition:
+                case Manifestations.Weave: case Manifestations.Directed: case Manifestations.Cool: case Manifestations.Empower:
+                case Manifestations.Entwine: case Manifestations.Focus: case Manifestations.Gather: case Manifestations.Orb:
+                    return true;
+                default: return false;
+            }
+        }
+
+        /// <summary>
+        /// Los signos con efecto propio, sumados por largo (no se pliegan: su orientacion no cuenta, plan/verbs.ts). Crush es la
+        /// excepcion (R-27): si su convergencia queda negativa (dibujados hacia afuera) la tinta va a <see cref="SpellPlan.Reform"/>.
+        /// Se llama al resolver y otra vez donde el plan se arma sin pasar por aca (red y fusion), desde las lecturas que viajan.
+        /// </summary>
+        public static void ResolveVerbs(SpellPlan plan, IReadOnlyList<SignReading> signs)
+        {
+            float crush = 0f, collection = 0f, billow = 0f, repetition = 0f, weave = 0f, directed = 0f;
+            float cool = 0f, empower = 0f, entwine = 0f, target = 0f, gather = 0f, orb = 0f;
+            List<SignReading> crushes = null;
+            for (int i = 0; i < signs.Count; i++)
+            {
+                SignReading s = signs[i];
+                switch (s.Manifestation)
+                {
+                    case Manifestations.Crush:
+                        crush += s.Length;
+                        (crushes ?? (crushes = new List<SignReading>())).Add(s);
+                        break;
+                    case Manifestations.Collection: collection += s.Length; break;
+                    case Manifestations.Billowing: billow += s.Length; break;
+                    case Manifestations.Repetition: repetition += s.Length; break;
+                    case Manifestations.Weave: weave += s.Length; break;
+                    case Manifestations.Directed: directed += s.Length; break;
+                    case Manifestations.Cool: cool += s.Length; break;
+                    case Manifestations.Empower: empower += s.Length; break;
+                    case Manifestations.Entwine: entwine += s.Length; break;
+                    case Manifestations.Focus: target += s.Length; break;
+                    case Manifestations.Gather: gather += s.Length; break;
+                    case Manifestations.Orb: orb += s.Length; break;
+                }
+            }
+            bool inverted = crushes != null && Fold(crushes).Convergence < CrushInvertedBelow;
+            plan.Crush = inverted ? 0f : crush;
+            plan.Reform = inverted ? crush : 0f;
+            plan.Collection = collection; plan.Billow = billow; plan.Repetition = repetition; plan.Weave = weave; plan.Directed = directed;
+            plan.Cool = cool; plan.Empower = empower; plan.Entwine = entwine; plan.Target = target; plan.Gather = gather; plan.Orb = orb;
         }
 
         private static PlanMode ModeOf(string sigilId, string element)

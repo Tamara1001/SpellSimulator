@@ -5,6 +5,13 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-07 — RECONOCIMIENTO (PC2): crush invertido re-forma (R-27) y los efectos de los signos llegan por red
+
+- **R-27** (`plan/verbs.ts`, `cast/score/tracks/verbs.ts`): crush dibujado hacia afuera (su convergencia negativa) re-forma en vez de romper (`SpellPlan.Reform`, nota `crush-inverted`). Con tierra, las estructuras cortadas dentro de la esfera vuelven enteras «hasta que termina el hechizo» (diccionario) y se vuelven a romper al soltar (`MeshBreaker.Reform`, `MagicField.ApplyReform`/`ReleaseReform`). Se ve como granos que vuelven y un terrón que se sostiene sin romperse (`Sign_Reform`). Crush de costado sigue rompiendo; el invertido sigue pagando potencia.
+- **KI-212 arreglado:** el codec de red no manda los efectos de los signos (crush, nube, colección, repetición, weave, etc.) y la fusión los perdía: en los clientes y en los hechizos fusionados no había ninguno. Ahora se rearman desde las lecturas de los signos, que sí viajan (`PlanResolver.ResolveVerbs`), sin cambiar el formato.
+- Tests EditMode: 5 en `SignEffectsTests`, 1 en `SpellIRCodecTests`, 1 en `SpellFusionTests` y `LearnedSealPlanTests` (nuevo): el plan de los 26 hechizos de `Data/Spells` y de los 11 retos ofrecidos queda fijo en una tabla (primitivas, sin re-forma ni nubarrón) y el crush del archivo sigue rompiendo. Medido fuera de Unity: los 47 planes (26 hechizos y 21 retos) son idénticos antes y después de verbos 1 y 2.
+- Verificado: (lo completa la tanda del coordinador). Docs: REFERENCE, KNOWN_ISSUES (KI-212), GAME_DESIGN.
+
 ## 2026-12-07 — FÍSICAS (PC2): bolos en el taller de piedra (KI-203)
 
 - Se saca la rampa de troncos automática. Bolos: una roca de tierra rueda por la rampa y voltea seis bolos; con un muro de tierra se desvía hacia otros seis. Farolito de «hecho» por grupo; se paran solos a los 6 s o con el reinicio. `BowlingPins`, `RampKicker`, tests `BowlingPinsMathTests` y chequeo de smoke. Necesita Build.

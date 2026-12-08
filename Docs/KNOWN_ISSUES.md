@@ -8,6 +8,13 @@ Al resolver uno, no lo borres: marcalo resuelto y explicá cómo.
 
 ## Abiertos
 
+### KI-212
+🟢 `arreglado 2026-12-07 (PC2, verbos tanda 1), falta probar en red` — **Los efectos de los signos no llegaban por red ni a la fusión.**
+`SpellIRCodec` manda el plan sin `Crush`, `Billow`, `Collection`, `Repetition`, `Weave`, `Directed`, `Cool`, `Empower`, `Entwine`,
+`Target`, `Gather` ni `Orb`, y `SpellFusion.MergePlan` tampoco los copiaba: en un cliente (o en un hechizo fusionado) un sello con
+crush no rompía ni se veía. Ahora `PlanResolver.ResolveVerbs` los rearma desde las lecturas de los signos, que sí viajan, al
+decodificar y al fusionar. Tests: `SpellIRCodecTests.RoundTrip_RebuildsSignEffectsFromTheReadings`, `SpellFusionTests.Merge_KeepsTheSignEffectsOfBothSeals`.
+
 ### KI-213
 🟢 `abierto (deuda), barquitos arreglados 2026-12-08 (PC2, fisica-t3fix)` — `WaterVolume` usa un solo collider por cuerpo (el último que entró) para la flotación: un cuerpo con varios colliders puede flotar sobre el equivocado. Barquitos: arreglado dejando un collider (`MapBoats` solo el casco; `BoatKeel` apaga los colliders altos).
 

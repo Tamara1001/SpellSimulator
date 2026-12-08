@@ -159,6 +159,8 @@ namespace SpellSimulator.Net
             if (signs > MaxItems) return null;
             for (int i = 0; i < signs; i++)
                 p.Signs.Add(new SignReading { Id = r.ReadString(), Manifestation = r.ReadString(), At = ReadV2(r), Length = r.ReadSingle(), Facing = ReadV2(r), FacingTrust = r.ReadSingle(), FacingFromPose = r.ReadBoolean() });
+            // Los efectos de los signos (crush, re-forma, nube...) no viajan: se rearman desde las lecturas, igual que en quien lanzo.
+            PlanResolver.ResolveVerbs(p, p.Signs);
             return p;
         }
 

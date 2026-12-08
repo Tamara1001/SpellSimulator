@@ -67,6 +67,9 @@ namespace SpellSimulator.Output
         private float areaFactor;
         private bool burstApplied;
         private bool signsApplied;
+        // R-27: cortes que el crush invertido cerro; se vuelven a abrir al terminar el cuerpo del hechizo.
+        private readonly List<World.MeshBreaker.CutRecord> reformed = new List<World.MeshBreaker.CutRecord>();
+        private bool reformHeld;
 
         // Viento: arrastre cuadratico (WindMath.Drag) en vez del acople lineal; la tinta poderosa lo potencia y alarga el cono.
         private bool isWind;
@@ -218,9 +221,10 @@ namespace SpellSimulator.Output
                 signsApplied = true;
                 if (plan.Repetition > 0f) ApplyRepetition();
                 if (plan.Crush > 0f) ApplyCrush();
+                if (plan.Reform > 0f) ApplyReform();
             }
 
-            if (!manifestation.InBody) return;
+            if (!manifestation.InBody) { ReleaseReform(); return; }
             float envelope = manifestation.Envelope(t);
             ApplyLevitationSigns(envelope);
             if (plan.Cool > 0f) ApplyCool(envelope);
@@ -254,6 +258,30 @@ namespace SpellSimulator.Output
             if (Net.NetCast.IsClientOnly) return; // en red solo el anfitrion corta; los clientes reciben el corte (NetEffectsSync)
             int removed = World.MeshBreaker.Break(center, radius);
             if (removed > 0) Debug.Log($"[Romper] hueco de {radius:F1} m, {removed} triangulos");
+        }
+
+        /// <summary>
+        /// R-27, crush invertido: con tierra, lo que se rompio en la esfera vuelve a su forma «hasta que termina el hechizo»
+        /// (diccionario). Corre en cada maquina, como la regeneracion de paredes.
+        /// </summary>
+        private void ApplyReform()
+        {
+            if (spell.element != ElementType.Earth) return;
+            float radius = AreaRadius(plan.Reform);
+            Vector3 center = frame.Origin + frame.Outward * radius * 0.7f + Vector3.up * (frame.Normal.y > 0.5f ? radius * 0.3f : 0f);
+            int restored = World.MeshBreaker.Reform(center, radius, reformed);
+            reformHeld = reformed.Count > 0;
+            if (restored > 0) Debug.Log($"[Re-formar] {restored} estructuras, {reformed.Count} huecos cerrados (radio {radius:F1} m)");
+        }
+
+        /// <summary>Al soltar, lo re-formado se vuelve a romper. Solo el anfitrion corta; los clientes reciben los cortes por red.</summary>
+        private void ReleaseReform()
+        {
+            if (!reformHeld) return;
+            reformHeld = false;
+            if (!Net.NetCast.IsClientOnly)
+                for (int i = 0; i < reformed.Count; i++) World.MeshBreaker.Break(reformed[i].Center, reformed[i].Radius);
+            reformed.Clear();
         }
 
         /// <summary>Repetition: lo que toca vuelve a su estado anterior (lugar de origen, sin quemar ni mojar).</summary>

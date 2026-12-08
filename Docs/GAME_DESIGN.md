@@ -215,7 +215,7 @@ Cada signo dibujado en el anillo hace algo propio (canon: wiki de Witch Hat Atel
 | **Levitación / Flotar** | Sostiene la magia a una altura (orbe). | La roca queda flotando. |
 | **Atracción (pull)** | Atrae materia del mismo elemento. | Atrae piedras. |
 | **Convergencia** | Lente: chorro más fino y fuerte. | Compacta: la forma queda **fija** hasta reiniciar. |
-| **Crush** | Rompe lo frágil y +50 % de daño a seres vivos. | **Wall Breaker**: abre un hueco en paredes y estructuras (no en libros ni portales). |
+| **Crush** | Rompe lo frágil y +50 % de daño a seres vivos. Dibujado **hacia afuera** (invertido) no rompe ni daña. | **Wall Breaker**: abre un hueco en paredes y estructuras (no en libros ni portales). **Invertido** re-forma lo roto mientras dura el hechizo; al soltar se vuelve a romper. |
 | **Región** | Apunta la magia. | La roca sale **lanzada**. |
 | **Weave** | Trenza: suma giro (chorro helicoidal). | Rocas en remolino. |
 | **Collection** | Junta lo suelto alrededor en un punto. | — |

@@ -111,6 +111,11 @@ namespace SpellSimulator.Compiler
         /// livianos (nube), Repetition rebobina, Weave trenza (suma giro al remolino) y Directed apunta (tierra: lanza la roca). Ver SignEffects.
         /// </summary>
         public float Crush, Collection, Billow, Repetition, Weave, Directed;
+        /// <summary>
+        /// R-27: tinta de crush dibujado hacia afuera (invertido). Re-forma lo roto hasta que termina el hechizo, en vez de romper.
+        /// Un sello tiene Crush o Reform, nunca los dos (plan/verbs.ts: crush negativo).
+        /// </summary>
+        public float Reform;
         /// <summary>Signos de la wiki de Witch Hat Atelier: enfriar, fortalecer, enroscar, fijar objetivo (Sights Set), reunir material y esfera (Orb).</summary>
         public float Cool, Empower, Entwine, Target, Gather, Orb;
         public PlanPrimitive Primitives;
@@ -121,7 +126,7 @@ namespace SpellSimulator.Compiler
         public static SpellPlan Inert() => new SpellPlan { Primitives = PlanPrimitive.Burst };
 
         /// <summary>True si algun signo con efecto propio (crush, collection, billowing, repetition) esta presente.</summary>
-        public bool HasAreaSigns => Crush > 0f || Collection > 0f || Billow > 0f || Repetition > 0f ||
+        public bool HasAreaSigns => Crush > 0f || Reform > 0f || Collection > 0f || Billow > 0f || Repetition > 0f ||
                                        Cool > 0f || Empower > 0f || Entwine > 0f || Target > 0f || Gather > 0f || Orb > 0f;
 
         public bool Has(PlanPrimitive primitive) => (Primitives & primitive) != 0;

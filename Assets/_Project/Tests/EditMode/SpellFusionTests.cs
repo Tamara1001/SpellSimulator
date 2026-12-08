@@ -78,6 +78,18 @@ namespace SpellSimulator.Tests
         }
 
         [Test]
+        public void Merge_KeepsTheSignEffectsOfBothSeals()
+        {
+            var big = Make(ElementType.Earth, "e", 0.5f, 0.3f, PlanPrimitive.Burst);
+            big.plan.Signs.Add(new SignReading { Id = "crush", Manifestation = Manifestations.Crush, At = new Vector2(0f, -0.8f), Length = 1f, Facing = Vector2.up, FacingTrust = 0.9f });
+            var small = Make(ElementType.Wind, "w", 0.5f, 0.2f, PlanPrimitive.Burst);
+            small.plan.Signs.Add(new SignReading { Id = "billowing", Manifestation = Manifestations.Billowing, At = new Vector2(0.8f, 0f), Length = 0.5f, Facing = Vector2.left, FacingTrust = 0.9f });
+            var m = SpellFusion.Merge(big, small);
+            Assert.AreEqual(1f, m.plan.Crush, 1e-5f);
+            Assert.AreEqual(0.5f, m.plan.Billow, 1e-5f);
+        }
+
+        [Test]
         public void Merge_DoesNotMutateInputs()
         {
             var big = Make(ElementType.Fire, "f", 0.5f, 0.3f, PlanPrimitive.Burst);

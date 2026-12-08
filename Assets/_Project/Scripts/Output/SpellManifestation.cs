@@ -76,19 +76,19 @@ namespace SpellSimulator.Output
             if (frame.Normal.y > 0.3f) spawnOrigin += frame.Normal * (s * 0.15f);
 
             // Regla: cuando hay un signo dominante la emision base (Jet/Burst) baja a 20-30%
-            bool hasDominantSign = originalPlan.Crush > 0f || originalPlan.Orb > 0f || originalPlan.Billow > 0f || originalPlan.Cool > 0f
+            bool hasDominantSign = originalPlan.Crush > 0f || originalPlan.Reform > 0f || originalPlan.Orb > 0f || originalPlan.Billow > 0f || originalPlan.Cool > 0f
                 || originalPlan.Empower > 0f || originalPlan.Entwine > 0f || originalPlan.Target > 0f || originalPlan.Gather > 0f
                 || originalPlan.Collection > 0f || originalPlan.Repetition > 0f || originalPlan.Weave > 0f || originalPlan.Directed > 0f;
 
             float baseDampen = 1.0f;
             if (originalPlan.Orb > 0f) baseDampen = 0.20f; // orb: columna base reducida al 20%
-            else if (originalPlan.Crush > 0f || originalPlan.Billow > 0f || originalPlan.Target > 0f || originalPlan.Gather > 0f
+            else if (originalPlan.Crush > 0f || originalPlan.Reform > 0f || originalPlan.Billow > 0f || originalPlan.Target > 0f || originalPlan.Gather > 0f
                 || originalPlan.Collection > 0f || originalPlan.Repetition > 0f || originalPlan.Directed > 0f) baseDampen = 0.10f; // signos con forma propia: la base casi no se ve
             else if (hasDominantSign) baseDampen = 0.25f; // regla general 20-30%
 
             // Signos con forma propia: ellos SON el efecto. No se lanza la base generica (rafaga, chorro, abanico...) debajo.
             // La fisica (MagicField) sigue leyendo el plan completo; esto solo apaga las particulas genericas.
-            bool ownShape = originalPlan.Crush > 0f || originalPlan.Orb > 0f || originalPlan.Billow > 0f || originalPlan.Target > 0f
+            bool ownShape = originalPlan.Crush > 0f || originalPlan.Reform > 0f || originalPlan.Orb > 0f || originalPlan.Billow > 0f || originalPlan.Target > 0f
                 || originalPlan.Gather > 0f || originalPlan.Collection > 0f || originalPlan.Repetition > 0f || originalPlan.Directed > 0f
                 // float/levitation solos (sin columnas): el signo es el efecto; con columnas el chorro sigue siendo el cuerpo
                 || ((SignLength(originalPlan, "float") > 0f || SignLength(originalPlan, "levitation") > 0f)
@@ -373,6 +373,35 @@ namespace SpellSimulator.Output
                 ApplySize(flash, s * 2.5f);
                 AddBurst(flash, 4);
                 if (glow != null) lightIntensity *= 2.2f;
+            }
+
+            if (plan.Reform > 0f)
+            {
+                var p = SpellVisualModifierMath.GetCrushParams(variant, plan.Reform, s);
+                // R-27 invertido: los granos vuelven de afuera y se juntan en un terron que se sostiene entero hasta soltar (no se rompe).
+                float lifetime = Mathf.Max(look.lifetime * p.lifetimeFactor, 0.3f);
+                var grains = Track("Sign_Reform", look, anchor + Frame.Normal * (s * PlanFormLook.ReformLumpHeight), Frame.Facing(Frame.Normal), s, local: true, gravityOverride: 0f);
+                Shape(grains, ParticleSystemShapeType.Sphere, s * PlanFormLook.ReformGatherRadius, 0f);
+                var grainShape = grains.shape;
+                grainShape.radiusThickness = 0f;
+                Speed(grains, 0f, lifetime);
+                ApplyColor(grains, p.endColor, p.startColor);
+                ApplySize(grains, look.size * s * p.sizeFactor * 0.8f);
+                var inward = grains.velocityOverLifetime;
+                inward.enabled = true;
+                inward.space = ParticleSystemSimulationSpace.Local;
+                // Llegan casi al centro al final de su vida: no lo atraviesan.
+                inward.radial = new ParticleSystem.MinMaxCurve(-PlanFormLook.ReformArrival * s * PlanFormLook.ReformGatherRadius / lifetime);
+                AsTumblingRocks(grains, look);
+                AddBody(grains, p.burstCount * density * PlanFormLook.ReformGrainRate, impacts: false);
+
+                var lump = Track("Sign_Reform_Lump", look, anchor + Frame.Normal * (s * PlanFormLook.ReformLumpHeight), Frame.Facing(Frame.Normal), s, local: true, gravityOverride: 0f);
+                Shape(lump, ParticleSystemShapeType.Sphere, s * PlanFormLook.ReformLumpRadius, 0f);
+                Speed(lump, 0f, PlanFormLook.ReformLumpLifetime);
+                ApplyColor(lump, p.startColor, p.startColor);
+                ApplySize(lump, look.size * s * p.sizeFactor * 1.6f);
+                AsTumblingRocks(lump, look);
+                AddBody(lump, PlanFormLook.ReformLumpRate * density, impacts: false);
             }
 
             if (plan.Orb > 0f)
@@ -697,6 +726,28 @@ namespace SpellSimulator.Output
         }
 
         /// <summary>Rafaga que se repite durante el cuerpo (golpes sucesivos); se prende con el golpe como el resto del cuerpo.</summary>
+        /// <summary>Particulas de malla (piedritas) que giran despacio, como los escombros del crush.</summary>
+        private static void AsTumblingRocks(ParticleSystem ps, ElementLook look)
+        {
+            var renderer = ps.GetComponent<ParticleSystemRenderer>();
+            renderer.renderMode = ParticleSystemRenderMode.Mesh;
+            renderer.mesh = look.mesh != null ? look.mesh : ElementVfx.GetCubeMesh();
+            renderer.alignment = ParticleSystemRenderSpace.World;
+            renderer.SetActiveVertexStreams(ElementVfx.MeshStreams);
+            var main = ps.main;
+            main.startRotation3D = true;
+            var full = new ParticleSystem.MinMaxCurve(0f, Mathf.PI * 2f);
+            main.startRotationX = full;
+            main.startRotationY = full;
+            main.startRotationZ = full;
+            var rot = ps.rotationOverLifetime;
+            rot.enabled = true;
+            rot.separateAxes = true;
+            rot.x = new ParticleSystem.MinMaxCurve(-1.5f, 1.5f);
+            rot.y = new ParticleSystem.MinMaxCurve(-1.5f, 1.5f);
+            rot.z = new ParticleSystem.MinMaxCurve(-1.5f, 1.5f);
+        }
+
         private void RepeatingBurst(ParticleSystem ps, int count, float interval, int cycleCount = 12)
         {
             var emission = ps.emission;
