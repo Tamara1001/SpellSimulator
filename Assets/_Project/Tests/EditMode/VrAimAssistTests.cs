@@ -75,6 +75,21 @@ namespace SpellSimulator.Tests
         }
 
         [Test]
+        public void PincelPlanoEnDiagonal_RayoCincoCmDetrasDeLaPunta_ApuntaAlPincel()
+        {
+            // Como el FlatBrush (31 cm x 6 mm) girado 45°: el rayo cae 5 cm detras de su punta real, no de su caja.
+            Table();
+            GameObject brush = Cube(Origin + new Vector3(0f, 0.004f, 0f), new Vector3(0.019f, 0.006f, 0.31f), true);
+            brush.transform.rotation = Quaternion.Euler(0f, 45f, 0f);
+            Physics.SyncTransforms();
+            Vector3 tip = brush.GetComponent<Collider>().ClosestPoint(Origin + new Vector3(0f, 0f, 0.3f));
+            Collider pick = Find(new Ray(Hand + new Vector3(tip.x - Origin.x, 0f, 0f),
+                                         (new Vector3(tip.x, Origin.y, tip.z + 0.05f) - (Hand + new Vector3(tip.x - Origin.x, 0f, 0f))).normalized));
+            Assert.IsNotNull(pick, "la ayuda encuentra el pincel");
+            Assert.AreSame(brush, pick.gameObject);
+        }
+
+        [Test]
         public void SiYaApuntaAAlgoAgarrable_NoCambia()
         {
             Table();

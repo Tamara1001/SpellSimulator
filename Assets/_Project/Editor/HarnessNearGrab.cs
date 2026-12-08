@@ -107,8 +107,12 @@ namespace SpellSimulator.EditorTools
                     bool nearOk = pick != null && pick.transform.IsChildOf(copy.transform);
                     if (nearOk) near++;
 
-                    Vector3 hand = new Vector3(top.x, top.y + 0.5f, b.min.z - 1f);
-                    Vector3 spot = new Vector3(top.x, top.y, b.max.z + 0.05f);
+                    // 5 cm detras de la pieza REAL, no de su caja: un pincel finito girado en diagonal tiene la caja llena de aire y
+                    // el punto «5 cm detras de la caja» quedaba a 12 cm del pincel, fuera del cono de 4° (fallo intermitente segun que
+                    // pincel tocaba en la muestra y como estaba girado).
+                    Vector3 back = BackPoint(copy, new Vector3(top.x, top.y, b.max.z));
+                    Vector3 hand = new Vector3(back.x, top.y + 0.5f, b.min.z - 1f);
+                    Vector3 spot = new Vector3(back.x, top.y, back.z + 0.05f);
                     var ray = new Ray(hand, (spot - hand).normalized);
                     bool raw = VrAimAssist.FirstHit(physics, ray, 3f, null, hits, out RaycastHit first) && first.collider.transform.IsChildOf(copy.transform);
                     if (raw) rawFar++;
@@ -140,6 +144,7 @@ namespace SpellSimulator.EditorTools
             foreach (PhysicalTool t in Object.FindObjectsByType<PhysicalTool>(FindObjectsSortMode.None)) Add(list, seen, t.gameObject, "tool:" + t.Kind);
             foreach (PhysicalCanvas c in Object.FindObjectsByType<PhysicalCanvas>(FindObjectsSortMode.None)) Add(list, seen, c.gameObject, "canvas");
             foreach (Movable m in Object.FindObjectsByType<Movable>(FindObjectsSortMode.None)) Add(list, seen, m.gameObject, "movable");
+            list.Sort((x, y) => string.CompareOrdinal(x.name, y.name)); // misma muestra en cada corrida (el orden de Find no esta fijo)
             return list;
         }
 
@@ -171,6 +176,21 @@ namespace SpellSimulator.EditorTools
             // El punto del collider mas cercano al centro de arriba de su caja (en una pata inclinada, la caja tiene aire).
             Vector3 onTop = VrNearGrab.NearestPoint(top, new Vector3(tb.center.x, tb.max.y, tb.center.z));
             return onTop + Vector3.up * above;
+        }
+
+        /// <summary>El punto de las piezas solidas del objeto mas cercano a <paramref name="guess"/> (la pieza real, no la caja).</summary>
+        private static Vector3 BackPoint(GameObject go, Vector3 guess)
+        {
+            Vector3 best = guess;
+            float bestDistance = float.MaxValue;
+            foreach (Collider c in go.GetComponentsInChildren<Collider>())
+            {
+                if (!c.enabled || c.isTrigger) continue;
+                Vector3 p = VrNearGrab.NearestPoint(c, guess);
+                float d = (p - guess).sqrMagnitude;
+                if (d < bestDistance) { bestDistance = d; best = p; }
+            }
+            return best;
         }
 
         private static bool TryBounds(GameObject go, out Bounds bounds)
