@@ -8,7 +8,8 @@ namespace SpellSimulator.EditorTools.Map
     /// (2026-12-07): escondidos en una cabaña detrás de la torre, sobre una mesa, con una lucecita tenue. Van en la mesa de la
     /// «Cabaña del norte» (la que no tiene libro en el atril), entre el tintero y la bandeja de papeles. Se pueden agarrar: Movable +
     /// Respawnable (MovablesSetup.MakeMovable), con collider de su caja. La lucecita es una linterna de Coco chiquita con el vidrio
-    /// encendido por color (sin luz real, como las demás del Quest). Si falta un FBX, ese objeto no se arma.
+    /// encendido por color (sin luz real, como las demás del Quest); también se agarra (modelos11), sin perfil de madera: no arde.
+    /// Si falta un FBX, ese objeto no se arma.
     /// </summary>
     internal static class MapEasterEggs
     {
@@ -38,6 +39,8 @@ namespace SpellSimulator.EditorTools.Map
             var lamp = MapBuilder.Place(LampName, cabin, MapBuilder.SaveMesh(b.Build(LampName)), material,
                 cabin.TransformPoint(new Vector3(-0.5f, desk, -1.58f)), cabin.rotation);
             lamp.AddComponent<BoxCollider>();
+            // modelos11: se agarra como los otros tres (la PC1 la encontró sin Movable ni Respawnable). Latón y vidrio: sin perfil, no arde.
+            MovablesSetup.MakeMovable(lamp, 0.3f, "linterna de Coco", null);
             Undo.RegisterCreatedObjectUndo(lamp, LampName);
         }
 
