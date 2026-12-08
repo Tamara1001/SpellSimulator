@@ -81,7 +81,7 @@ namespace SpellSimulator.Learning
                 "El hechizo sale por la <b>cara con tinta</b> de la hoja: dala vuelta (<b>F</b>) para apuntarlo.\n\n" +
                 "Cuanto más grande el anillo, más fuerte el hechizo.",
                 "Este libro",
-                "<b>T</b> (en VR, <b>Y</b> o <b>Menú</b>, o sacalo de la cintura con el agarre) lo abre y lo cierra. Apuntá y hacé <b>clic</b>; <b>Z / X</b>, <b>flechas</b> o <b>stick der.</b> pasan páginas.\n\n" +
+                "<b>T</b> (en VR, <b>Y</b>, o sacalo de la cintura con el agarre) lo abre y lo cierra. Apuntá y hacé <b>clic</b>; <b>Z / X</b>, <b>flechas</b> o <b>stick der.</b> pasan páginas.\n\n" +
                 "<b>E</b> (o agarre en VR) lo mueve y otra vez lo suelta. Con <b>B</b> se fija a la vista.\n\n" +
                 "Cada glifo descubierto queda escrito en <b>Glifos</b>."),
         };
@@ -154,11 +154,11 @@ namespace SpellSimulator.Learning
                 Row("Cintura", "agarre: saca o guarda; frasco: mojá la pluma", 44) +
                 Row("Muñeca", "girala: barra y tintas; tocá una celda", 44) +
                 Row("Libro", "agarre: se abre en la mano; esquina: página", 44) +
-                Row("A / X", "A: salta; X: deshace", 44) +
+                Row("A / X", "A: recarga (mantener: cambia la tinta); X: deshace", 44) +
                 Row("B", "toque: slot (fija el grimorio si abre); arroja", 44) +
-                Row("Stick der.", "lados: gira/página; abajo: agacharse; arriba: goma", 44) +
-                Row("Clic stick", "izq. (mantener): controles; der.: menú", 44) +
-                Row("Y / Menú", "grimorio; mantener Y: reinicia", 44)),
+                Row("Stick der.", "lados: gira/página; abajo: agacharse; arriba: salta", 44) +
+                Row("Clic stick", "izq. (mantener): controles; der.: lienzo de frente", 44) +
+                Row("Y / Menú", "Y: grimorio (mantener: reinicia); Menú: pausa", 44)),
         };
 
         /// <summary>Texto de la pagina izquierda del indice de glifos.</summary>
