@@ -11,7 +11,7 @@ namespace SpellSimulator.UI
 
     /// <summary>
     /// Traduccion de controles segun el dispositivo, sin dependencias de escena. Los textos de pistas se escriben una sola vez en
-    /// teclas de PC ("E: Agarrar | Q: arrojar"); aca se pasan a VR ("Agarre: Agarrar | B mantenido: arrojar") o gamepad al
+    /// teclas de PC ("E: Agarrar | Q: arrojar"); aca se pasan a VR ("Gatillo: Agarrar") o gamepad al
     /// dibujarlos. Vocabulario unico de VR: <b>Agarre</b> (boton del dedo medio), <b>Gatillo</b> (dedo indice), A/B/X/Y, Stick.
     /// Si cambian los controles: Docs/GAME_DESIGN.md, Learning/GrimoireTexts.cs y PlayerInputReader.
     /// </summary>
@@ -26,8 +26,8 @@ namespace SpellSimulator.UI
 
         private static readonly Dictionary<string, Map> Vr = new Dictionary<string, Map>
         {
-            { "E", new Map("Agarre") },
-            { "Q", new Map("B mantenido") },
+            { "E", new Map("Gatillo") },
+            { "Q", new Map(null) },
             { "R", new Map("A") },
             { "V", new Map("A mantenida") },
             { "Espacio", new Map("Stick der. arriba") },

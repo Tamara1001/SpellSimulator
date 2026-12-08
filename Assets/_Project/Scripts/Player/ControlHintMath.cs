@@ -16,7 +16,7 @@ namespace SpellSimulator.Player
         public bool HasTool;
         /// <summary>Lo de la mano principal tiene tamaños (goma).</summary>
         public bool HasWidth;
-        /// <summary>Lleva algo en la mano principal (se puede arrojar) o tiene más de un objeto para cambiar con B.</summary>
+        /// <summary>Hay algo en la mano o equipado en el cinturón.</summary>
         public bool CanSwitchOrThrow;
         /// <summary>La pluma está sin tinta.</summary>
         public bool InkEmpty;
@@ -46,16 +46,16 @@ namespace SpellSimulator.Player
         // Textos de los renglones (mandos). Íconos del sprite asset Resources/UI/InfoIcons.
         public const string RowUndo = "<sprite name=\"vr_x\"> Deshacer el último trazo";
         public const string RowGrimoire = "<sprite name=\"vr_y\"> Grimorio · mantener: reiniciar";
-        public const string RowSwitch = "<sprite name=\"vr_b\"> Otro objeto · mantener: arrojar";
+        public const string RowSwitch = "<sprite name=\"vr_b\"> Soltar · mantener: dejar flotando";
         public const string RowJump = "<sprite name=\"vr_stick_updown\"> Arriba: saltar";
         public const string RowDraw = "<sprite name=\"vr_trigger\"> Dibujar";
-        public const string RowGrab = "<sprite name=\"vr_grip\"> Agarrar";
+        public const string RowGrab = "<sprite name=\"vr_trigger\"> Agarrar";
         public const string RowReload = "<sprite name=\"vr_a\"> Recargar · mantener: cambiar tinta";
 
         // Modo manos (manos4): se toca con el índice de la otra mano, del lado del dorso.
         public const string HandRowUndo = "<sprite name=\"hand_touch\"> Tocá esta muñeca: deshacer";
         public const string HandRowGrimoire = "<sprite name=\"hand_palm\"> Juntá y separá las palmas: grimorio";
-        public const string HandRowSwitch = "<sprite name=\"hand_touch\"> Tocá este dorso: otro objeto · mantener: arrojar";
+        public const string HandRowSwitch = "<sprite name=\"hand_touch\"> Tocá este dorso: soltar · mantener: arrojar";
         public const string HandRowReload = "<sprite name=\"hand_touch\"> Tocá esta muñeca: recargar · mantener: cambiar tinta";
 
         /// <summary>Clave del contador de una acción en un dispositivo («1.Undo»).</summary>
@@ -111,7 +111,7 @@ namespace SpellSimulator.Player
 
         /// <summary>
         /// Renglones pendientes de una mano con las manos rastreadas (manos4): la muñeca izquierda deshace; el dorso derecho cambia de
-        /// objeto (mantener: arrojar); la muñeca derecha recarga (mantener: cambiar tinta); juntar y separar las palmas abre el grimorio.
+        /// objeto sostenido (mantener: arrojar la herramienta); la muñeca derecha recarga; juntar y separar las palmas abre el grimorio.
         /// Cada renglón va en la mano que se toca.
         /// </summary>
         public static void BuildHandRows(bool rightHand, SheetContext ctx, Func<PlayerAction, bool> learned, List<SheetRow> into)

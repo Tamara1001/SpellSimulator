@@ -18,10 +18,10 @@ namespace SpellSimulator.Player
         private const string Left =
             "<b><color=#8A5410>MANO IZQUIERDA</color></b>\n" +
             "<b>Stick</b>: caminar\n" +
-            "<b>Clic del stick</b>: mantener 1 s = abrir / cerrar este cartel\n" +
-            "     seguir 3 s = recalibrar la altura\n" +
-            "<b>Gatillo</b>: usar (si lleva la pluma)\n" +
-            "<b>Agarre</b>: agarrar\n" +
+            "<b>Clic del stick</b>: toque en marcha = correr\n" +
+            "     mantener 0,8 s = controles; 2,5 s = recalibrar altura\n" +
+            "<b>Gatillo</b>: agarrar con la mano libre / usar la pluma\n" +
+            "<b>Agarre</b>: cinturón, frascos y anillos\n" +
             "<b>X</b>: deshacer el último trazo\n" +
             "<b>Y</b>: grimorio | mantener = reiniciar\n" +
             "<b>Menú</b> (≡): pausa (menú del juego)\n" +
@@ -29,15 +29,15 @@ namespace SpellSimulator.Player
             "     (tocá una celda con el otro control, o apuntá + Gatillo)";
         private const string Right =
             "<b><color=#2C5C8A>MANO DERECHA</color></b>\n" +
-            "<b>Stick izq. o der.</b> (un golpe): girar / pasar página\n" +
+            "<b>Stick</b> a los lados: girar\n" +
             "<b>Stick abajo</b>: agacharse / levantarse\n" +
             "<b>Stick arriba</b>: saltar (agachado: levantarse)\n" +
             "<b>Clic del stick</b>: vista de frente del lienzo\n" +
-            "<b>Gatillo</b>: dibujar / usar la herramienta\n" +
-            "<b>Agarre</b>: agarrar. Toque corto = queda pegado\n" +
-            "     (otro Agarre lo suelta). Soltar moviendo = lanzar\n" +
+            "<b>Gatillo</b>: agarrar y sostener con mano libre; con herramienta, dibujar\n" +
+            "<b>Soltar gatillo</b>: la herramienta vuelve al cinturón; el objeto cae\n" +
+            "     Grimorio: apuntá a los botones y apretá el gatillo\n" +
             "<b>A</b>: recargar la tinta | mantener = cambiar de tinta\n" +
-            "<b>B</b>: toque = otro objeto | mantener = arrojar";
+            "<b>B</b>: toque = soltar | mantener 0,4 s = dejar flotando";
         private const string Footer =
             "<color=#6E5238><b>Agarre</b> = botón del dedo medio · <b>Gatillo</b> = dedo índice. Mirá tu mano: te muestra qué podés hacer.\n" +
             "Dibujar: apoyá la punta de la pluma en el papel (o apuntá y apretá el gatillo).\n" +
@@ -68,7 +68,7 @@ namespace SpellSimulator.Player
             "<b>Palma izquierda hacia la cara</b> + pellizco = menú\n" +
             "<b>Tintas de clase</b>: mojá el índice en un tintero o frasco, o tocá una tinta en la muñeca\n" +
             "<b>Atajos</b> (tocá el dorso con el índice de la otra mano):\n" +
-            "     dorso de la muñeca izquierda = deshacer · dorso de la mano derecha = otra herramienta (mantener: arrojar)\n" +
+            "     dorso de la muñeca izquierda = deshacer · dorso de la mano derecha = soltar (mantener: arrojar herramienta)\n" +
             "     dorso de la muñeca derecha = recargar (mantener: cambiar tinta)\n" +
             "<b>Grimorio</b>: juntá las palmas y separalas, como abriendo un libro · <b>Marco</b> con pulgares e índices = vista de frente\n" +
             "<b>Lo que flota</b>: empujalo con la palma abierta para lanzarlo, o tirá hacia vos para traerlo\n" +

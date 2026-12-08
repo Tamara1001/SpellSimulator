@@ -6,7 +6,7 @@ namespace SpellSimulator.Player
 {
     /// <summary>
     /// Reglas puras de la UI de VR pegada a los objetos (<see cref="VrWorldHud"/>; test en Tests/EditMode/VrWorldHudMathTests): pasar
-    /// las pistas de PC («E: Agarrar») a renglones con el ícono del botón del mando («[agarre] Agarrar»), el texto del cartel de cada
+    /// las pistas de PC («E: Agarrar») a renglones con el ícono del botón del mando («[gatillo] Agarrar»), el texto del cartel de cada
     /// mano y el tamaño del cartel según la distancia. Todo cacheado o armado solo cuando cambia algo: nada aloca por frame.
     /// </summary>
     public static class VrWorldHudMath
@@ -61,7 +61,7 @@ namespace SpellSimulator.Player
 
         /// <summary>
         /// Pistas escritas en teclas de PC («E: Agarrar | Tab: Vista completa») a renglones TMP para VR, uno por línea, con el ícono
-        /// del botón: «&lt;sprite name="vr_grip"&gt; Agarrar». Lo que no existe en VR se omite (Tab). Con las manos rastreadas, sin
+        /// del botón: «&lt;sprite name="vr_trigger"&gt; Agarrar». Lo que no existe con mandos de VR se omite (Q). Con las manos rastreadas, sin
         /// botones (solo la acción). Cacheado por (texto, íconos): solo aloca la primera vez.
         /// </summary>
         public static string ToGlyphs(string pcHints, bool icons)

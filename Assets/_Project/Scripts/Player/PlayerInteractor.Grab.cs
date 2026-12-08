@@ -62,9 +62,11 @@ namespace SpellSimulator.Player
 
         // ---------------------------------------------------------------- soltar: toque = cae, mantener = flota
 
-        // Boton de soltar apretado (E en PC; Agarre sobre un agarre pegado en VR): -1 = no. Se decide en HandleReleasePress.
+        private enum ReleaseButton { Interact, Grip, VrRelease }
+
+        // Se recuerda el objeto para no soltar otro si cambia de mano mientras se carga.
         private float releasePressAt = -1f;
-        private bool releasePressVr;
+        private ReleaseButton releaseButton;
         // VR: la mano se movio rapido con el boton apretado (envion de un tiro): ya no flota, al soltar se arroja.
         private bool releasePressMoved;
         private GameObject releaseTarget;
@@ -74,10 +76,17 @@ namespace SpellSimulator.Player
 
         private void BeginReleasePress(bool vr)
         {
+            BeginReleasePress(vr ? ReleaseButton.Grip : ReleaseButton.Interact);
+        }
+
+        private void BeginReleasePress(ReleaseButton button)
+        {
             releaseTarget = HeldSecondaryObject();
+            if (button == ReleaseButton.VrRelease && (releaseTarget == null || vrMainRight))
+                releaseTarget = inventory.HeldMain != null ? inventory.HeldMain : releaseTarget;
             if (releaseTarget == null) return;
             releasePressAt = Time.unscaledTime;
-            releasePressVr = vr;
+            releaseButton = button;
             releasePressMoved = false;
         }
 
@@ -94,12 +103,26 @@ namespace SpellSimulator.Player
         /// </summary>
         private void HandleReleasePress()
         {
+            if (PlatformDetector.IsVR && inputReader.VrReleasePressed)
+            {
+                CancelReleasePress();
+                BeginReleasePress(ReleaseButton.VrRelease);
+            }
             if (releasePressAt < 0f) return;
+            bool direct = releaseButton == ReleaseButton.VrRelease;
+            bool grip = releaseButton == ReleaseButton.Grip;
             GameObject target = HeldSecondaryObject();
-            if (target == null || target != releaseTarget) { CancelReleasePress(); return; }
-            bool held = harnessHeld >= 0 ? harnessHeld == 1 : releasePressVr ? inputReader.VrGripHeld(secondaryRight) : inputReader.IsInteractHeld;
+            bool tool = direct && releaseTarget == inventory.HeldMain;
+            if (tool) target = inventory.HeldMain;
+            if (target == null || target != releaseTarget || (direct && inputReader.Gate != InputGate.Full))
+            {
+                CancelReleasePress();
+                return;
+            }
+            bool held = harnessHeld >= 0 ? harnessHeld == 1
+                : direct ? inputReader.VrReleaseHeld : grip ? inputReader.VrGripHeld(secondaryRight) : inputReader.IsInteractHeld;
             float seconds = Time.unscaledTime - releasePressAt;
-            if (releasePressVr && !releasePressMoved
+            if (grip && !releasePressMoved
                 && Core.ReleaseHoldMath.IsThrowMotion(VrHandVelocity(secondaryRight).magnitude, vrThrowMinSpeed))
             {
                 releasePressMoved = true;
@@ -111,12 +134,27 @@ namespace SpellSimulator.Player
                     if (!releasePressMoved) FloatVisual.ShowCharge(target, Core.ReleaseHoldMath.Charge(seconds));
                     return;
                 case Core.ReleaseHoldMath.Outcome.Float:
-                    ReleaseFloatingHeld();
+                    if (tool)
+                    {
+                        CancelReleasePress();
+                        DropMain(false, Vector3.zero);
+                        if (target.TryGetComponent(out Rigidbody rb))
+                        {
+                            PinnedBody.Pin(rb, rb.isKinematic, rb.useGravity);
+                            FloatVisual.Attach(target);
+                        }
+                    }
+                    else ReleaseFloatingHeld();
                     return;
                 default:
                     CancelReleasePress();
-                    if (releasePressVr) { secondarySticky = false; VrDropWithHandVelocity(); }
-                    else Release(LocalOwnerId, false);
+                    if (tool) DropMain(false, Vector3.zero);
+                    else if (grip) { secondarySticky = false; VrDropWithHandVelocity(); }
+                    else
+                    {
+                        if (direct) secondarySticky = false;
+                        Release(LocalOwnerId, false);
+                    }
                     return;
             }
         }
@@ -232,6 +270,8 @@ namespace SpellSimulator.Player
 
             StowMain();
             GameObject item = mb.gameObject;
+            if (item.TryGetComponent(out Rigidbody rb)) PinnedBody.Unpin(rb);
+            FloatVisual.Detach(item);
             item.TryGetComponent(out mainUsable);
             inventory.Equip(slot, item);
             Holdable.Mark(item, LocalOwnerId);
