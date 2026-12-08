@@ -96,6 +96,46 @@ namespace SpellSimulator.Tests.EditMode
         }
 
         [Test]
+        public void HitSizes_GrowWithForce_AndStayInsideTheLimits()
+        {
+            SoftGroundMath.ImpactCrater(SoftGroundMath.MinImpactImpulse, out float r1, out float d1);
+            SoftGroundMath.ImpactCrater(20000f, out float r2, out float d2);
+            Assert.That(r1, Is.InRange(0.8f, 1.6f)); Assert.That(d1, Is.InRange(0.15f, 0.5f));
+            Assert.AreEqual(1.6f, r2, 1e-5f); Assert.AreEqual(0.5f, d2, 1e-5f);
+            SoftGroundMath.CrushCrater(1f, 1f, out float cr, out float cd);
+            SoftGroundMath.CrushCrater(5f, 3f, out float cr2, out float cd2);
+            Assert.AreEqual(1f, cr, 1e-5f); Assert.AreEqual(0.6f, cd, 1e-5f);
+            Assert.AreEqual(2.2f, cr2, 1e-5f); Assert.AreEqual(0.9f, cd2, 1e-5f);
+            Assert.LessOrEqual(cd2, SoftGroundMath.MaxDepth);
+            SoftGroundMath.Mound(1f, 1f, out float mr, out float mh);
+            Assert.AreEqual(0.9f, mr, 1e-5f); Assert.AreEqual(0.4f, mh, 1e-5f);
+            Assert.LessOrEqual(mh, SoftGroundMath.MaxRaise);
+        }
+
+        [Test]
+        public void Grass_FollowsTheRim_AndHidesInsideTheCrater()
+        {
+            Assert.AreEqual(0f, SoftGroundMath.GrassShift(0f));
+            Assert.AreEqual(0.03f, SoftGroundMath.GrassShift(0.03f), 1e-6f, "en el borde sigue al suelo");
+            // Adentro del cráter (tierra) el pasto, de 0,4 m como mucho, queda debajo del piso hundido.
+            Assert.Less(SoftGroundMath.GrassShift(-0.3f) + 0.4f, -0.3f);
+            Assert.Less(SoftGroundMath.GrassShift(0.4f) + 0.4f, 0.4f, "en un montículo también se entierra");
+        }
+
+        [Test]
+        public void SoftTexture_TexelCentersSitOnTheFineVertices()
+        {
+            Vector4 rect = SoftGroundMath.SoftTexRect();
+            Assert.AreEqual(421, SoftGroundMath.SoftTexSize);
+            for (int i = 0; i < SoftGroundMath.SoftTexSize; i += 105)
+            {
+                float x = -ValleyShape.HalfSize + i * SoftGroundMath.FineStep;
+                float texel = (x - rect.x) * rect.z * SoftGroundMath.SoftTexSize;
+                Assert.AreEqual(i + 0.5f, texel, 1e-3f);
+            }
+        }
+
+        [Test]
         public void DirtAmount_GrowsWithDepth()
         {
             Assert.AreEqual(0f, SoftGroundMath.DirtAmount(0.02f));

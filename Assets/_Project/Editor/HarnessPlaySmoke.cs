@@ -1276,6 +1276,23 @@ namespace SpellSimulator.EditorTools
                 else Check(false, "hay suelo blando (SoftGround) en el mapa");
             }
 
+            // --- Suelo blando 2 (fisica-suelo2): la re-forma levanta un montículo, el pasto lo sigue (textura) y en un camino queda un calco
+            if (world != null && SoftGround.Instance != null)
+            {
+                var soft = SoftGround.Instance;
+                Vector2 open = SpellSimulator.World.Map.Signposts.EarthFieldCenter + new Vector2(9.75f, 7.25f);
+                Vector3 at = new Vector3(open.x, SpellSimulator.World.Map.ValleyShape.Height(open.x, open.y), open.y);
+                bool found = SoftGround.FindGround(at + Vector3.up * 2f, 4f, out Vector3 ground, out _);
+                bool mound = SoftGround.Crater(ground, 1.2f, -0.4f) && soft.OffsetAt(ground) > 0.3f;
+                bool grassOn = Shader.GetGlobalFloat("_SoftGroundOn") > 0.5f && Shader.GetGlobalTexture("_SoftGroundTex") != null;
+                Vector2 path = SpellSimulator.World.Map.ValleyShape.Paths[0][3];
+                Vector3 onPath = new Vector3(path.x, SpellSimulator.World.Map.ValleyShape.Height(path.x, path.y), path.y);
+                bool decal = !soft.CanDig(onPath, 1f) && GroundMarks.Impact(onPath, Vector3.up, 0.8f);
+                world.ResetWorld();
+                Check(found && mound && grassOn && decal && soft.FineChunks == 0,
+                    $"suelo blando 2: encuentra el suelo ({found}), la re-forma levanta un montículo ({mound}, {soft.OffsetAt(ground):F2} m tras el reinicio), el pasto tiene la textura del suelo ({grassOn}) y en un camino queda un calco ({decal})");
+            }
+
             // --- Grimorio
             var book = Grimoire.Instance;
             if (book != null)

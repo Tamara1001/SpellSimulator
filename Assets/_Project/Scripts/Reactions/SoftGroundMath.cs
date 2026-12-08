@@ -119,6 +119,48 @@ namespace SpellSimulator.Reactions
         /// <summary>Cuánto de tierra lleva una cara hundida (o levantada) <paramref name="offset"/> m: 0 casi sin tocar, 1 desde 0,35 m.</summary>
         public static float DirtAmount(float offset) => Smooth01((Mathf.Abs(offset) - 0.04f) / 0.31f);
 
+        // ---------------------------------------------------------------- tamaños de cada golpe (fisica-suelo2)
+
+        /// <summary>Impulso (kg·m/s) desde el que una roca que cae o pega en el suelo hunde un cráter (como el corte del puente).</summary>
+        public const float MinImpactImpulse = 600f;
+
+        /// <summary>Cráter de una roca: radio 0,8-1,6 m y hondura 0,15-0,5 m, crecen con el impulso del golpe.</summary>
+        public static void ImpactCrater(float impulse, out float radius, out float depth)
+        {
+            radius = Mathf.Clamp(0.5f + impulse / 1500f, 0.8f, 1.6f);
+            depth = Mathf.Clamp(impulse / 2500f, 0.15f, 0.5f);
+        }
+
+        /// <summary>Cráter del signo crush con tierra hacia el piso: más ancho y hondo que un golpe. <paramref name="area"/> = radio de la esfera del crush.</summary>
+        public static void CrushCrater(float area, float strength, out float radius, out float depth)
+        {
+            radius = Mathf.Clamp(area * 0.6f, 1f, 2.2f);
+            depth = Mathf.Clamp(0.45f + 0.15f * Mathf.Min(strength, 3f), 0.5f, 0.9f);
+        }
+
+        /// <summary>Montículo del crush invertido (re-forma) con tierra hacia el piso: radio 0,9-1,8 m, alto 0,3-0,6 m.</summary>
+        public static void Mound(float area, float strength, out float radius, out float height)
+        {
+            radius = Mathf.Clamp(area * 0.5f, 0.9f, 1.8f);
+            height = Mathf.Clamp(0.3f + 0.1f * Mathf.Min(strength, 3f), 0.3f, 0.6f);
+        }
+
+        /// <summary>
+        /// Cuánto se corre el pasto sobre un suelo corrido <paramref name="offset"/> m (copia de StylizedLit.shader, ApplyAmbientSway): lo
+        /// sigue y, donde ya es tierra, se entierra medio metro.
+        /// </summary>
+        public static float GrassShift(float offset) => offset - 0.5f * Mathf.Clamp01((Mathf.Abs(offset) - 0.04f) / 0.15f);
+
+        /// <summary>Texels por lado de la textura del suelo corrido (uno por vértice fino: 421).</summary>
+        public static int SoftTexSize => ChunksPerSide * FinePerChunk + 1;
+
+        /// <summary>Rectángulo de esa textura para el shader (minX, minZ, 1/lado, 1/lado): el centro del texel i cae en el vértice fino i.</summary>
+        public static Vector4 SoftTexRect()
+        {
+            float min = -ValleyShape.HalfSize - FineStep * 0.5f, size = SoftTexSize * FineStep;
+            return new Vector4(min, min, 1f / size, 1f / size);
+        }
+
         private static float Smooth01(float t)
         {
             t = Mathf.Clamp01(t);

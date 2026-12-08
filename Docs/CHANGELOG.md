@@ -5,6 +5,10 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-08 — Física (PC2): cráteres de roca y de crush, montículo y pasto que sigue el suelo
+
+- fisica-suelo2 (destrucción C + E): la roca pesada que pega en el suelo hunde un cráter chico; el crush de tierra con el sello en el piso hunde uno grande y la re-forma levanta un montículo; donde el suelo no se hunde queda un calco de impacto con polvo; el pasto sigue el cráter y se entierra (ya no flota). Docs: KNOWN_ISSUES (KI-214), GAME_DESIGN.
+
 ## 2026-12-08 — Multijugador (PC2): teclado del Quest, buscador de salas y avatar del vestidor en red
 
 - Teclado del Quest (`QuestKeyboardManifest` declara `oculus.software.overlay_keyboard`), buscador de salas (sin unirse al azar: «Unirse» con el código vacío ya no entra a ninguna sala) y avatar del vestidor en red (`NetAvatarLook`); log del motivo de desconexión para WebGL y cola del transporte de 512 en WebGL (multiplayer2). Cambia la forma del avatar de red: APK, PC y WebGL del mismo commit. Tests `NetAvatarLookTests`, `QuestKeyboardManifestTests`, `NetRoomPickTests`.
