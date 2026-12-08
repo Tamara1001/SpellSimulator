@@ -5,11 +5,6 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
-<<<<<<< HEAD
-## 2026-12-07 — Build de Quest con la tanda 1 de PC2 (`b5803ddd`), sin publicar
-
-- Compilado en la PC1: 1021 tests EditMode y Play smoke en verde; build `PASS` con 0 errores, APK de 94,8 MB en `Builds/Quest/`. No se subió a Meta ALPHA ni se probó en el visor.
-=======
 ## 2026-12-07 — FÍSICAS (PC2): rampa de troncos en el taller de piedra y fogata que arde (KI-203)
 
 - Rampa de troncos (`RollingFeeder`): cada 7 s baja un tronco y un muro de tierra lo frena o desvía. Fogata (`Campfire`): la leña del pozo del campo de fuego prende, se aviva con viento y se apaga con agua; arriba, una columna de aire caliente levanta farolitos de papel y plumas. Constructor `MapToys`. Tests `RollingFeederMathTests` y `CampfireMathTests`, y 2 chequeos de smoke. Necesita Build.
@@ -44,7 +39,9 @@ Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qu
 - KI-197: la fogata del campo de fuego pasa al fondo del claro (z −2,0); ya no tapa el lienzo de `fire.embers` ni el lugar donde se para quien dibuja.
 - KI-198: caballete nuevo para los papeles parados de los tutoriales (`MapTutorialStations.Support` y `Easel`): marco abierto, repisa, parantes con pie y colisión solo en los parantes. La altura (1,30 m al centro del papel) la fija `vr-altura-torre` en `TutorialChallenges` (tanda «altura»); Tamara elige el modelo con las capturas de antes y después.
 - Necesita Build. Docs: `KNOWN_ISSUES` (KI-196, KI-197, KI-198).
->>>>>>> origin/pc2
+## 2026-12-07 — Build de Quest con la tanda 1 de PC2 (`b5803ddd`), sin publicar
+
+- Compilado en la PC1: 1021 tests EditMode y Play smoke en verde; build `PASS` con 0 errores, APK de 94,8 MB en `Builds/Quest/`. No se subió a Meta ALPHA ni se probó en el visor.
 
 ## 2026-12-07 — Render (PC2): sin magenta en Quest para primitivas sin material (KI-178, segunda parte)
 
