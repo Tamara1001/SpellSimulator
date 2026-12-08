@@ -5,6 +5,13 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-08 — Sellos en VR: la estampa apunta por el rayo visible del mando
+
+- **Bug de la prueba de Tamara en el Quest** (build de main 3dd01bd6): en VR no se podía estampar un sello, ni con mandos ni con manos.
+- **Por qué:** en VR la estampa se sostenía con rotación identidad y tiraba su rayo por el +Z del mando. El rayo visible del mando sale girado `VrRayPitch` (90°) sobre su X, igual que la punta de la pluma. Así el rayo del sello iba 90° corrido de donde se apuntaba y nunca tocaba el papel; tampoco cargaba apuntando al grimorio.
+- **Arreglo:** en VR la base del sello (-Y local) va sobre el rayo visible (`StampAimMath.HeldRotationVr`), y el rayo sale de la base hacia donde mira. Además saltea los colliders del jugador que la lleva (manos, cinturón), salvo el grimorio en la otra mano (`StampAimMath.Nearest`). En PC no cambia nada.
+- Tests: `StampAimMathTests`.
+
 ## 2026-12-08 — FÍSICA (PC2): suelo blando, el golpe de tierra hunde un cráter
 
 - fisica-suelo1 (destrucción C): el golpe de tierra hunde un cráter redondeado en el pasto del valle (hasta 1 m, con borde, terrones y polvo; no en caminos, agua, montaña, la torre ni junto a objetos fijos); se rellena solo a los 2 min o con el reinicio y viaja por red. Reemplaza la zona de bloques de F3. Tests `SoftGroundMathTests`. Docs: FISICAS_PLAN (F3), KNOWN_ISSUES (KI-214).
