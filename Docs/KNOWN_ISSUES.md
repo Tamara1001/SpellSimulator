@@ -8,6 +8,9 @@ Al resolver uno, no lo borres: marcalo resuelto y explicá cómo.
 
 ## Abiertos
 
+### KI-211
+🟠 `2 de 3 arreglados en pc2 (tanda 2B, fa63f9a0): puente y fogata PASS; queda Pollen (ambiente4)` — **El Play smoke falla 3 chequeos en `c8d8a002` (PC1, 2026-12-07, dos corridas iguales).** (1) Ambiente vivo: `Pollen sin FloatVisual`. (2) KI-205: el puente colgante no se corta con 400 kg (`cortes 0`). (3) KI-203: la fogata no prende con calor ni levanta el farolito (`prendio False, sube False`). Sin investigar si falla el juego o el chequeo.
+
 ### KI-186
 🔴 `arreglado 2026-12-07, falta probar en el visor` (PC2, MANOS) — **Muñecas rotas en VR y brazos «chiquitos»:** la mano giraba desde la muñeca en vez de girar el brazo, y costaba acercarse. Causa medida: el rig (`FPS_Arms_VR`) no tiene hueso de giro del antebrazo, así que todo el giro de la palma lo hacía la muñeca y la piel se retorcía; además el brazo mide 0,51 m de hombro a muñeca y se estiraba para llegar a la mano real. **Arreglo (Tamara eligió A):** manitos flotantes solo en VR (`VrFloatingHands`): malla sin el brazo, el borde del corte se mueve con la mano, y un puño de manga lo tapa. En PC siguen los brazos. Lo de empujar los lienzos al acercarse es KI-193 (agarre).
 

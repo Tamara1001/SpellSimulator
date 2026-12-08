@@ -5,6 +5,9 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-07 — Build de Quest con la tanda 2A de PC2 (`c8d8a002`), sin publicar
+
+- Compilado en la PC1: 1054 tests EditMode en verde, Play smoke con 3 fallos (KI-207); build `PASS` con 0 errores, APK de 96,6 MB en `Builds/Quest/`. Subido a Meta ALPHA (build `1576823898848513`) a pedido de Tamara; sin probar en el visor.
 ## 2026-12-07 — HUD (PC2): aviso de botones en VR
 
 - **VR: aviso de botones.** Al apretar X, B, el stick o mojar la pluma, vibra el mando y aparece junto a la mano «[ícono] acción» (1,3 s); si no se puede, vibración doble y cartel gris tachado con el motivo. `ActionFeedback`, `VrActionToast`, `ActionFeedbackMath` (+ tests).
@@ -104,6 +107,9 @@ Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qu
 - KI-197: la fogata del campo de fuego pasa al fondo del claro (z −2,0); ya no tapa el lienzo de `fire.embers` ni el lugar donde se para quien dibuja.
 - KI-198: caballete nuevo para los papeles parados de los tutoriales (`MapTutorialStations.Support` y `Easel`): marco abierto, repisa, parantes con pie y colisión solo en los parantes. La altura (1,30 m al centro del papel) la fija `vr-altura-torre` en `TutorialChallenges` (tanda «altura»); Tamara elige el modelo con las capturas de antes y después.
 - Necesita Build. Docs: `KNOWN_ISSUES` (KI-196, KI-197, KI-198).
+## 2026-12-07 — Build de Quest con la tanda 1 de PC2 (`b5803ddd`), sin publicar
+
+- Compilado en la PC1: 1021 tests EditMode y Play smoke en verde; build `PASS` con 0 errores, APK de 94,8 MB en `Builds/Quest/`. No se subió a Meta ALPHA ni se probó en el visor.
 
 ## 2026-12-07 — Render (PC2): sin magenta en Quest para primitivas sin material (KI-178, segunda parte)
 
@@ -229,6 +235,14 @@ Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qu
 - Decidido con Tamara: reflejo real con ahorro en Quest, solo decorado, en el cuarto de la torre. `World/PlanarMirror` + `MirrorMath` (+ `MirrorMathTests`), shader `Resources/MirrorSurface.shader` y material `Materials/MirrorSurface.mat`. Una cámara por ojo en VR (una en PC) a RenderTexture con plano de recorte oblicuo; solo dibuja de frente, a menos de 4 m y con la luna en vista, con fundido. En VR: 35 % de resolución, sin sombras, sin contorno y lejanía 18 m. Se ve el avatar local; no los brazos de primera persona ni la UI.
 - `Editor/Map/WhaMirror.Place`: pie y marco horneados como los props WHA, marco inclinado 5°, luna nueva ovalada con el material del espejo y caja de colisión. **Todavía sin colocar** (falta elegir el lugar exacto con Tamara y regenerar el mapa).
 - Smoke: `CheckMirror` (refleja de frente y se apaga de espaldas). Verificado: compila limpio, EditMode 1018/1018, chequeo del espejo en verde. Docs: WHA_MODELOS §2b, MODELOS_PRIORIDADES (W4), KNOWN_ISSUES (KI-181).
+
+## 2026-12-07 — Rendimiento y legibilidad en Quest (PC1)
+
+- Prueba en Quest 3: 48-65 FPS de 72 con la GPU al 97 %; se veía pixelado, con contornos gruesos y zonas quemadas.
+- Solo en VR (`GraphicsQuality.Get(nivel, true)`): MSAA 4x y render scale 1,0 (antes 2x y 0,85), sin contorno de pantalla, sin HDR ni post-proceso (se va el bloom y la corrección de color), tinta de las mallas a la mitad, sombras 20 m con 1 cascada.
+- Foveated rendering activado (feature de OpenXR en Android, API Legacy, nivel 0,7). PC no cambia.
+- Medido en Quest 3: de 58 a 70 FPS de promedio (7 % → 88 % del tiempo a 70 o más), GPU de 95 % a 75 %. La segunda prueba fue más corta (2,5 min contra 6,5). APK instalado por USB; **sin publicar en la Store**.
+- Bugs de la misma prueba: KI-167 a KI-175 ([traspaso PC2](handoff_pc2/PRUEBA_QUEST_2026-12-07.md)).
 
 ## 2026-12-07 — VR (PC2): el cinturón de herramientas ya no se ve magenta en Quest (KI-178)
 

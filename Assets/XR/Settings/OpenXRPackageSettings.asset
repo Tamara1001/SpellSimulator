@@ -116,26 +116,26 @@ MonoBehaviour:
   m_Name: Android
   m_EditorClassIdentifier: Unity.XR.OpenXR::UnityEngine.XR.OpenXR.OpenXRSettings
   features:
-  - {fileID: -6239182593317734631}
-  - {fileID: 5032270751711562967}
-  - {fileID: -7396207710485651428}
-  - {fileID: -5329551182436251997}
-  - {fileID: 4837123862604864365}
-  - {fileID: -3816771551872037978}
-  - {fileID: 7295170041731091074}
-  - {fileID: 7518294628972184892}
-  - {fileID: -6491345530898727132}
-  - {fileID: 2714327253742797059}
-  - {fileID: -5916284797502809873}
   - {fileID: -4390688730153893006}
+  - {fileID: -8738311776253437319}
+  - {fileID: 4837123862604864365}
+  - {fileID: -5916284797502809873}
+  - {fileID: -6491345530898727132}
+  - {fileID: -7050889737135322847}
+  - {fileID: -9070463593394746390}
   - {fileID: 2878659716561503328}
   - {fileID: 3991406947197559828}
-  - {fileID: -4571266580902267016}
-  - {fileID: -9070463593394746390}
-  - {fileID: -7050889737135322847}
-  - {fileID: 6737404039670017953}
-  - {fileID: -8738311776253437319}
   - {fileID: 4284671302424299269}
+  - {fileID: -5329551182436251997}
+  - {fileID: 6737404039670017953}
+  - {fileID: 2714327253742797059}
+  - {fileID: 7518294628972184892}
+  - {fileID: -7396207710485651428}
+  - {fileID: 5032270751711562967}
+  - {fileID: 7295170041731091074}
+  - {fileID: -3816771551872037978}
+  - {fileID: -6239182593317734631}
+  - {fileID: -4571266580902267016}
   - {fileID: 6896010113004244392}
   customLoaderName: 
   m_renderMode: 1
@@ -145,7 +145,7 @@ MonoBehaviour:
     m_List: 00000000
   m_depthSubmissionMode: 0
   m_spacewarpMotionVectorTextureFormat: 0
-  m_optimizeBufferDiscards: 0
+  m_optimizeBufferDiscards: 1
   m_symmetricProjection: 0
   m_optimizeMultiviewRenderRegions: 0
   m_multiviewRenderRegionsOptimizationMode: 0
@@ -256,7 +256,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f6a75d1f5ff90154ea2a8e58222a1f59, type: 3}
   m_Name: FoveatedRenderingFeature Android
   m_EditorClassIdentifier: Unity.XR.OpenXR::UnityEngine.XR.OpenXR.Features.FoveatedRenderingFeature
-  m_enabled: 0
+  m_enabled: 1
   nameUi: Foveated Rendering
   version: 1
   featureIdInternal: com.unity.openxr.feature.foveatedrendering
@@ -442,7 +442,7 @@ MonoBehaviour:
   lateLatchingDebug: 0
   optimizeMultiviewRenderRegions: 0
   m_multiviewRenderRegionsOptimizationMode: 0
-  m_hasMigratedMultiviewRenderRegions: 0
+  m_hasMigratedMultiviewRenderRegions: 1
   spacewarpMotionVectorTextureFormat: 0
 --- !u!114 &-5085775385073716090
 MonoBehaviour:

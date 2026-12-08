@@ -101,14 +101,30 @@ namespace SpellSimulator.Rendering
         {
             public readonly float RenderScale, ShadowDistance, ParticleScale;
             public readonly int ShadowCascades, MsaaSamples;
-            public readonly bool SoftShadows, Outline;
+            public readonly bool SoftShadows, Outline, Hdr, PostProcess;
+            /// <summary>Grosor del contorno de tinta de las mallas (1 = completo, 0 = sin contorno).</summary>
+            public readonly float InkWidth;
 
             public Preset(float renderScale, float shadowDistance, int cascades, bool softShadows, int msaa, bool outline, float particleScale)
+                : this(renderScale, shadowDistance, cascades, softShadows, msaa, outline, particleScale, outline ? 1f : 0f, true, true) { }
+
+            public Preset(float renderScale, float shadowDistance, int cascades, bool softShadows, int msaa, bool outline, float particleScale,
+                float inkWidth, bool hdr, bool postProcess)
             {
                 RenderScale = renderScale; ShadowDistance = shadowDistance; ShadowCascades = cascades;
                 SoftShadows = softShadows; MsaaSamples = msaa; Outline = outline; ParticleScale = particleScale;
+                InkWidth = inkWidth; Hdr = hdr; PostProcess = postProcess;
             }
         }
+
+        // VR (Quest, GPU por mosaicos): MSAA 4x es barato, lo caro son los pases a pantalla completa. Sin contorno de pantalla
+        // (pide un prepase de normales), sin HDR ni post-proceso (el bloom tapaba lienzos y menus), tinta mas fina.
+        private static readonly Preset[] VrPresets =
+        {
+            new Preset(0.85f, 12f, 1, false, 4, false, ParticleBudget.VrScale, 0f, false, false),
+            new Preset(1f, 20f, 1, false, 4, false, ParticleBudget.VrScale, 0.5f, false, false),
+            new Preset(1.15f, 30f, 1, false, 4, false, ParticleBudget.VrScale, 0.5f, false, false),
+        };
 
         private static readonly Preset[] Presets =
         {
@@ -117,7 +133,9 @@ namespace SpellSimulator.Rendering
             new Preset(1f, 60f, 4, true, 4, true, ParticleBudget.HighScale),
         };
 
-        public static Preset Get(GraphicsQualityLevel level) => Presets[Clamp((int)level)];
+        public static Preset Get(GraphicsQualityLevel level) => Get(level, false);
+
+        public static Preset Get(GraphicsQualityLevel level, bool isVr) => (isVr ? VrPresets : Presets)[Clamp((int)level)];
 
         /// <summary>Default: WebGL y Android (Quest) = Media, el resto (PC) = Alta.</summary>
         public static GraphicsQualityLevel DefaultFor(RuntimePlatform platform) =>
