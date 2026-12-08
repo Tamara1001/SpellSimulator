@@ -8,8 +8,9 @@ namespace SpellSimulator.EditorTools.Map
     /// Sol y nubes del mapa (ambiente 4, pedido de Tamara 2026-12-07). Lo usa <see cref="MapBuilder.SetupLighting"/>.
     /// Sol: viene del norte-noroeste y pega hacia el Archivo (sur): desde el Nexo y la torre se ve la cara iluminada del Archivo,
     /// y el lado oscuro queda del otro lado de la torre respecto de antes (antes venia del sudeste, rumbo -35).
-    /// Nubes: las franjas de AnimeSky se ponen por encima de las crestas que se ven desde el centro del valle, medidas sobre la
-    /// geometria que haya en la escena (si arte-mapa baja las montañas, alcanza con volver a correr Map > Apply Lighting).
+    /// Nubes: las franjas de AnimeSky asoman por detras de las crestas que se ven desde el centro del valle (arte-mapa6c:
+    /// SkyLayoutMath.CloudBand), medidas sobre la geometria que haya en la escena (si cambian las montañas, alcanza con volver a
+    /// correr Map > Apply Lighting).
     /// </summary>
     public static class MapSky
     {

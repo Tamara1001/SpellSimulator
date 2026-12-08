@@ -5,6 +5,10 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-08 — Cielo (PC2): nubes más bajas
+
+- Cielo: las nubes bajan de 44°–72° a 22°–48°: asoman por detrás de las crestas y se ven en VR; desde la torre quedan a la altura de las montañas (arte-mapa6c, `SkyLayoutMath.CloudBand`). Solo el código: `Sky.mat` se regenera con Apply Lighting en la PC1.
+
 ## 2026-12-08 — Mapa (PC2): niebla por distancia real al ojo
 
 - VR: la niebla del mapa se calcula por distancia real y no por profundidad de vista; las montañas ya no se aclaran ni oscurecen al girar la cabeza (arte-mapa6b, `StylizedLit.shader`).
