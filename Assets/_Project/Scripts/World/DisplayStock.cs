@@ -66,7 +66,7 @@ namespace SpellSimulator.World
 
         private void Spawn(int i)
         {
-            if (NetSession.Exists) return; // en red no se saca nada (como el resto del restocker)
+            if (NetSession.InRoom) return; // en red no se saca nada (como el resto del restocker)
             GameObject go = Instantiate(template, slots[i].position, slots[i].rotation, slots[i]);
             go.name = template.name.Replace("Template", "Display");
             go.SetActive(true);

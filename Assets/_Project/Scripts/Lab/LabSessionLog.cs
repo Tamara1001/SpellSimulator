@@ -159,7 +159,7 @@ namespace SpellSimulator.Lab
         {
             int index = (int)id;
             if (index >= 0 && index < knownValues.Length) knownValues[index] = current;
-            if (NetSession.Exists) return;
+            if (NetSession.InRoom) return;
 
             // Otra variable: la anterior se cierra ya (el boton "por defecto" emite una por variable: una fila cada una).
             if (knobPending && (knobIsSeal || knobId != id)) FlushKnob();
@@ -176,7 +176,7 @@ namespace SpellSimulator.Lab
         /// <summary>Variable del banco de sellos. Al cargar una receta solo se escribe la fila de la receta (las demas son consecuencia).</summary>
         private void OnSealVarChanged(LabSealVarId id, float previous, float current)
         {
-            if (NetSession.Exists) return;
+            if (NetSession.InRoom) return;
             if (!ReferenceEquals(subscribedBench, null) && subscribedBench.ApplyingRecipe && id != LabSealVarId.BaseRecipe) return;
 
             if (knobPending && (!knobIsSeal || sealVarId != id)) FlushKnob();
@@ -254,7 +254,7 @@ namespace SpellSimulator.Lab
 
         private void OnMaterialized(LabSpawnKind kind, GameObject spawned)
         {
-            if (NetSession.Exists) return;
+            if (NetSession.InRoom) return;
             FlushPendingKnob();
             int experiment = LabMeasurements.NextExperimentId();
 
@@ -293,7 +293,7 @@ namespace SpellSimulator.Lab
         {
             // Siempre primero: reparte el mismo id que LabMeasurements para este cast, en cualquier orden de suscripcion.
             int experiment = LabMeasurements.ExperimentIdForCast(ref castLastFrame, ref castIndexInFrame);
-            if (NetSession.Exists) return;
+            if (NetSession.InRoom) return;
             // Los lanzamientos del banco se registran siempre (un sello que no compila tambien es un resultado del experimento).
             LabSealBench bench = LabSealBench.Current;
             bool fromBench = bench != null && canvas != null && bench.Canvas == canvas;
@@ -330,7 +330,7 @@ namespace SpellSimulator.Lab
 
         private void OnMeasured(LabMeasurement m)
         {
-            if (NetSession.Exists) return;
+            if (NetSession.InRoom) return;
             FlushPendingKnob();
             Write(new LabLogRow(DateTime.Now, SessionSeconds, EventMeasurement, LabMeasurements.KindLabel(m.Kind),
                 result: m.Label, measuredValue: m.Value, unit: m.Unit, experimentId: m.ExperimentId,
@@ -339,7 +339,7 @@ namespace SpellSimulator.Lab
 
         private void OnWorldReset()
         {
-            if (NetSession.Exists) return;
+            if (NetSession.InRoom) return;
             FlushPendingKnob();
             Write(new LabLogRow(DateTime.Now, SessionSeconds, EventReset, result: "mundo reiniciado"));
         }
@@ -350,7 +350,7 @@ namespace SpellSimulator.Lab
 
         private void Write(in LabLogRow row)
         {
-            if (NetSession.Exists) return;
+            if (NetSession.InRoom) return;
             // El archivo se crea con la primera fila: una sesion sin experimentos no deja un CSV vacio.
             if (writer == null) writer = new LabCsvWriter(resolvedPath);
             writer.Append(LabCsv.FormatRow(row));

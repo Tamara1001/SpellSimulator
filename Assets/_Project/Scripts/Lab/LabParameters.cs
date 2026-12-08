@@ -113,7 +113,7 @@ namespace SpellSimulator.Lab
         /// </summary>
         private void ApplyFire()
         {
-            if (NetSession.Exists) return;
+            if (NetSession.InRoom) return;
             GrassFire grass = GrassFire.Current;
             if (grass == null) return;
             grass.SetTuning(grass.SpreadChance, values[(int)LabVariableId.FireDecay],

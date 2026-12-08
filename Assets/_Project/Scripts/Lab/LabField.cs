@@ -168,7 +168,7 @@ namespace SpellSimulator.Lab
         /// <summary>Escribe la variable del elegido (recortada a la pista). En red o si no aplica, avisa y no cambia nada.</summary>
         public void Set(LabFieldVar v, float value)
         {
-            if (NetSession.Exists || bench == null) return;
+            if (NetSession.InRoom || bench == null) return;
             if (!Applies(v))
             {
                 Hud.Notify(NoticeId, "Laboratorio: eso solo cambia el papel de prueba", 2f);
@@ -200,7 +200,7 @@ namespace SpellSimulator.Lab
         /// <summary>Borra el elegido (una caja). El papel no se borra: avisa.</summary>
         public void DeleteSelected()
         {
-            if (NetSession.Exists) return;
+            if (NetSession.InRoom) return;
             GameObject box = BoxSelected ? BoxAt(selected) : null;
             if (box == null)
             {
@@ -217,7 +217,7 @@ namespace SpellSimulator.Lab
         /// <summary>Borra todo lo materializado (cajas, viento y la marca del fuego); el papel queda.</summary>
         public void DeleteAll()
         {
-            if (NetSession.Exists) return;
+            if (NetSession.InRoom) return;
             if (spawner != null) spawner.ClearAll();
             boxes.Clear();
             selected = PaperSlot;

@@ -163,12 +163,14 @@ namespace SpellSimulator.UI
         private async void JoinClicked()
         {
             if (netBusy) return;
-            if (string.IsNullOrWhiteSpace(netCode.value)) { netStatus.text = "Escribí el código de la sala."; return; }
+            // Sin codigo: se une a la sala abierta mas nueva. En el Quest el campo del codigo no tiene teclado, asi que es la forma de entrar.
+            bool newest = string.IsNullOrWhiteSpace(netCode.value);
             SaveName();
             NetSession s = NetSession.Instance;
             s.Changed -= RefreshNetView; s.Changed += RefreshNetView;
             netStarted = true;
-            bool ok = await s.JoinAsync(netCode.value);
+            if (newest) netStatus.text = "Buscando la sala abierta más nueva…";
+            bool ok = newest ? await s.JoinNewestAsync() : await s.JoinAsync(netCode.value);
             if (!ok) netStarted = false;
             else if (state == State.Net) EnterGameFromNet();
         }

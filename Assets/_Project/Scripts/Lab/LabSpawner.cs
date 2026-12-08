@@ -135,7 +135,7 @@ namespace SpellSimulator.Lab
         /// </summary>
         public GameObject Materialize(LabSpawnKind kind)
         {
-            if (NetSession.Exists)
+            if (NetSession.InRoom)
             {
                 Notify("Laboratorio: solo en modo Libre");
                 return null;

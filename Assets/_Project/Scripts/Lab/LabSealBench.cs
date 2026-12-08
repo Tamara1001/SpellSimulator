@@ -328,7 +328,7 @@ namespace SpellSimulator.Lab
         public void Rebuild()
         {
             previewDirty = false;
-            if (NetSession.Exists || !EnsureReady()) return;
+            if (NetSession.InRoom || !EnsureReady()) return;
             ApplyPaper();
 
             canvas.Clear();
@@ -364,7 +364,7 @@ namespace SpellSimulator.Lab
         /// </summary>
         public void Launch()
         {
-            if (NetSession.Exists)
+            if (NetSession.InRoom)
             {
                 DiagnosticBus.OnDiagnosticsUpdated?.Invoke("<b>[Laboratorio]</b> El banco de sellos no funciona en partidas en red.");
                 return;
