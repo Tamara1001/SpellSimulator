@@ -5,6 +5,13 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-08 — Multijugador 5 (PC2): morir en red, lista de jugadores y trazos separados por jugador
+
+- `PlayerVitality`: conectado ya se puede desmayar (antes `NetDuel`, que existe en toda partida en red, contaba como duelo y el jugador quedaba en 0 de vida para siempre). Solo es duelo con una pelea en curso y si el jugador la pelea; el dueño decide el desmayo y `NetPlayer` manda vida, VR y desmayos, con aviso a los demás.
+- Lista de jugadores: J en PC (cuadro de `NetHud`) y «VI Jugadores» en el índice del grimorio, leída de `Core/PlayerRoster` (`PlayerListMath`, 4 tests).
+- Dos jugadores en el mismo lienzo: `DrawingCanvas.DrawSegment` pinta desde el punto anterior del propio trazo (pluma y red), la red detecta cambios por la suma de puntos y el anfitrión solo deja alargar los trazos propios (multiplayer5).
+- Sin instalar (dueño Damián): la fila «J — en red: lista de jugadores» en los controles de `GrimoireTexts` y de `GAME_DESIGN.md`.
+
 ## 2026-12-08 — Física (PC2): los hechizos no empujan, ni prenden, ni rompen el atril del que salen
 
 - `SpellOrigin` reúne el lienzo emisor, el atril donde está acoplado y su sostén (el caballete de tutorial, con el lienzo anidado y cinemático, no se reconocía; resguardos: mide menos de 4 m y nunca es el jugador). Lo consultan el empuje de `MagicField`, el fuego/crush/impacto de `MagicWorld`, `WindColumn`, `WindUnpins`, el chorro de agua y el cristal; la roca y las piezas de tierra no chocan con el atril mientras sigan encimadas (`OriginCollisionGuard`). Test `SpellOriginMathTests` (2). Solo Runtime: no hace falta regenerar el mapa (atriles14).

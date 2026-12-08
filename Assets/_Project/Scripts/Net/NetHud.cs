@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UIElements;
 using SpellSimulator.Core;
@@ -26,6 +27,15 @@ namespace SpellSimulator.Net
         private bool duelShown, centerShown, spectatorShown;
         private float shownMine = -1f, shownRival = -1f, shownInk = -1f;
 
+        // Lista de jugadores (PC: tecla J). En VR va en el grimorio (página «Jugadores»): el panel flotante no tiene teclado.
+        private const float RosterRefresh = 0.5f;
+        private VisualElement rosterBox;
+        private Label rosterLabel;
+        private bool rosterOpen, rosterShown, hintVr;
+        private float rosterRefreshAt;
+        private string rosterText = "";
+        private readonly List<PlayerRosterEntry> roster = new List<PlayerRosterEntry>(8);
+
         private void OnDisable() => Detach();
 
         private void Detach()
@@ -47,12 +57,15 @@ namespace SpellSimulator.Net
             overlay.style.display = DisplayStyle.Flex;
 
             int players = PlayerRegistry.Count;
-            if (players != roomPlayers || s.JoinCode != roomCode)
+            bool vr = Player.PlatformDetector.IsVR;
+            if (players != roomPlayers || s.JoinCode != roomCode || vr != hintVr)
             {
-                roomPlayers = players; roomCode = s.JoinCode;
-                roomShown = "Sala " + s.JoinCode + "  ·  " + players + (players == 1 ? " jugador" : " jugadores");
+                roomPlayers = players; roomCode = s.JoinCode; hintVr = vr;
+                roomShown = "Sala " + s.JoinCode + "  ·  " + players + (players == 1 ? " jugador" : " jugadores") + (vr ? "" : "  ·  J: lista");
                 roomLabel.text = roomShown;
+                rosterRefreshAt = 0f; // alguien entró o salió: la lista se rearma ya
             }
+            UpdateRoster(vr);
 
             NetDuel duel = NetDuel.Active;
             if (duel != null) duel.GetHudState(ref state); else state.Visible = false;
@@ -75,6 +88,27 @@ namespace SpellSimulator.Net
             SetBar(lifeMine, ref shownMine, state.LifeMine);
             SetBar(lifeRival, ref shownRival, state.LifeRival);
             SetBar(inkBar, ref shownInk, state.Ink);
+        }
+
+        /// <summary>PC: J abre y cierra la lista de jugadores (no mientras se escribe un nombre en el grimorio). Se rearma cada medio segundo.</summary>
+        private void UpdateRoster(bool vr)
+        {
+            var keyboard = UnityEngine.InputSystem.Keyboard.current;
+            Learning.Grimoire book = Learning.Grimoire.Instance;
+            if (!vr && keyboard != null && keyboard.jKey.wasPressedThisFrame && (book == null || !book.IsTyping))
+            {
+                rosterOpen = !rosterOpen;
+                rosterRefreshAt = 0f;
+            }
+            bool show = rosterOpen && !vr && PlayerRoster.Available;
+            SetDisplay(rosterBox, ref rosterShown, show);
+            if (!show || Time.unscaledTime < rosterRefreshAt) return;
+            rosterRefreshAt = Time.unscaledTime + RosterRefresh;
+            PlayerRoster.Fill(roster);
+            string text = PlayerListMath.Text(roster, false);
+            if (text == rosterText) return;
+            rosterText = text;
+            rosterLabel.text = text;
         }
 
         private static void SetDisplay(VisualElement e, ref bool shown, bool want)
@@ -111,6 +145,15 @@ namespace SpellSimulator.Net
             roomLabel.style.position = Position.Absolute;
             roomLabel.style.right = 14; roomLabel.style.top = 8;
 
+            rosterBox = Box("net-roster", overlay);
+            rosterBox.style.position = Position.Absolute;
+            rosterBox.style.right = 14; rosterBox.style.top = 34;
+            rosterBox.style.backgroundColor = new Color(0.08f, 0.05f, 0.12f, 0.72f);
+            rosterBox.style.paddingLeft = 10; rosterBox.style.paddingRight = 10; rosterBox.style.paddingTop = 6; rosterBox.style.paddingBottom = 6;
+            rosterBox.style.borderTopLeftRadius = 6; rosterBox.style.borderTopRightRadius = 6;
+            rosterBox.style.borderBottomLeftRadius = 6; rosterBox.style.borderBottomRightRadius = 6;
+            rosterLabel = Text(rosterBox, 15, TextAnchor.UpperLeft);
+
             duelBox = Box("net-duel", overlay);
             duelBox.style.position = Position.Absolute;
             duelBox.style.left = 0; duelBox.style.right = 0; duelBox.style.top = 6;
@@ -134,6 +177,7 @@ namespace SpellSimulator.Net
             // Se fuerza el repintado de todo en el proximo Update.
             roomPlayers = -1; shownSignature = int.MinValue;
             duelShown = centerShown = spectatorShown = true;
+            rosterShown = true; rosterText = ""; rosterRefreshAt = 0f;
             shownMine = shownRival = shownInk = -1f;
             return true;
         }

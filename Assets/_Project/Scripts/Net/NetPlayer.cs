@@ -40,6 +40,15 @@ namespace SpellSimulator.Net
         // Brushbuddy del jugador, a 10 Hz. Flags = 0: no tiene (otra escena o apagado).
         private readonly NetworkVariable<NetBuddyPose> buddyPose = new NetworkVariable<NetBuddyPose>(default, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Owner);
 
+        // Vida (0..100), VR y desmayos del jugador (PlayerListMath.PackStatus), para la lista de jugadores y el aviso de desmayo.
+        private readonly NetworkVariable<ushort> status = new NetworkVariable<ushort>(PlayerListMath.PackStatus(-1, false, 0), NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Owner);
+
+        /// <summary>Jugadores en red de esta máquina (el propio incluido), para la lista de jugadores.</summary>
+        private static readonly System.Collections.Generic.List<NetPlayer> all = new System.Collections.Generic.List<NetPlayer>(8);
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetRoster() => all.Clear();
+
         /// <summary>Un salto de la raíz mayor que esto (m) en un cuadro se manda como teletransporte (portal, reaparición, duelo).</summary>
         public const float TeleportDistance = 3f;
         private const float BuddySendInterval = 0.1f;
@@ -79,6 +88,9 @@ namespace SpellSimulator.Net
         {
             Tint();
             netTransform = GetComponent<NetworkTransform>();
+            if (!all.Contains(this)) all.Add(this);
+            PlayerRoster.Provider = FillRoster;
+            status.OnValueChanged += OnStatusChanged;
             if (IsOwner)
             {
                 PlayerRegistry.LocalOwnerId = (int)OwnerClientId;
@@ -108,6 +120,9 @@ namespace SpellSimulator.Net
         public override void OnNetworkDespawn()
         {
             if (remoteContext != null) { PlayerRegistry.Unregister(remoteContext); remoteContext = null; }
+            all.Remove(this);
+            if (all.Count == 0 && PlayerRoster.Provider == (System.Action<System.Collections.Generic.List<PlayerRosterEntry>>)FillRoster) PlayerRoster.Provider = null;
+            status.OnValueChanged -= OnStatusChanged;
             playerName.OnValueChanged -= OnNameChanged;
             avatarLook.OnValueChanged -= OnLookChanged;
             buddyPose.OnValueChanged -= OnBuddyChanged;
@@ -118,6 +133,44 @@ namespace SpellSimulator.Net
         }
 
         private void OnNameChanged(FixedString32Bytes previous, FixedString32Bytes now) => ShowName(now.ToString());
+
+        /// <summary>Dueño: manda su vida, si está en VR y cuántas veces se desmayó (solo cuando cambia).</summary>
+        private void SendStatus()
+        {
+            PlayerVitality v = PlayerVitality.Local;
+            int health = v != null && v.Health != null ? PlayerListMath.Percent(v.Health.Fraction) : -1;
+            ushort packed = PlayerListMath.PackStatus(health, PlatformDetector.IsVR, v != null ? v.Faints : 0);
+            if (packed != status.Value) status.Value = packed;
+        }
+
+        /// <summary>Remoto: si sumó un desmayo, se avisa a los demás (el dueño ya ve su propio cartel).</summary>
+        private void OnStatusChanged(ushort previous, ushort now)
+        {
+            if (IsOwner) return;
+            PlayerListMath.UnpackStatus(previous, out _, out _, out int before);
+            PlayerListMath.UnpackStatus(now, out _, out _, out int after);
+            if (after > before) Hud.Notify("net.faint", PlayerListMath.Name(Entry()) + " se desmayó y volvió al Nexo.", 3f);
+        }
+
+        private PlayerRosterEntry Entry()
+        {
+            PlayerListMath.UnpackStatus(status.Value, out int health, out bool vr, out int faints);
+            return new PlayerRosterEntry
+            {
+                OwnerId = (int)OwnerClientId,
+                Name = playerName.Value.ToString(),
+                IsHost = OwnerClientId == NetworkManager.ServerClientId,
+                IsLocal = IsOwner,
+                IsVr = vr,
+                HealthPercent = health,
+                Faints = faints,
+            };
+        }
+
+        private static void FillRoster(System.Collections.Generic.List<PlayerRosterEntry> into)
+        {
+            for (int i = 0; i < all.Count; i++) if (all[i] != null && all[i].IsSpawned) into.Add(all[i].Entry());
+        }
 
         private void ShowName(string text) { if (nameLabel != null) nameLabel.text = text; }
 
@@ -187,7 +240,7 @@ namespace SpellSimulator.Net
         private void LateUpdate()
         {
             if (!IsSpawned) return;
-            if (IsOwner) DriveFromSource(); else FollowNetwork();
+            if (IsOwner) { DriveFromSource(); SendStatus(); } else FollowNetwork();
         }
 
         private void DriveFromSource()

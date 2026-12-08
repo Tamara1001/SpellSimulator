@@ -48,6 +48,7 @@ namespace SpellSimulator.Learning
                 case GrimoireScreen.Spells: ShowSpells(); break;
                 case GrimoireScreen.Portals: ShowPortals(); break;
                 case GrimoireScreen.SpellDetail: ShowSpellDetail(); break;
+                case GrimoireScreen.Players: ShowPlayers(); break;
             }
             PlaceMenuButton();
         }
@@ -80,7 +81,26 @@ namespace SpellSimulator.Learning
             Place(Right, 0f, 0.049f, w, h, $"{n}III</color>   Sellos", ButtonSize, () => Go(GrimoireScreen.Seals));
             Place(Right, 0f, 0.0195f, w, h, $"{n}IV</color>   Hechizos   <size=75%>({spells.Count})</size>", ButtonSize, () => Go(GrimoireScreen.Spells));
             Place(Right, 0f, -0.010f, w, h, $"{n}V</color>   Portales   <size=75%>({portalsKnown})</size>", ButtonSize, () => Go(GrimoireScreen.Portals));
+            // En partida en red: quiénes están en la sala (en VR es la única lista; en PC también está la J).
+            if (Core.PlayerRoster.Available)
+            {
+                Core.PlayerRoster.Fill(roster);
+                Place(Right, 0f, -0.0395f, w, h, $"{n}VI</color>   Jugadores   <size=75%>({roster.Count})</size>", ButtonSize, () => Go(GrimoireScreen.Players));
+            }
             PlaceOrnament(Right, 0f, -0.145f, 0.1f);
+        }
+
+        private readonly List<Core.PlayerRosterEntry> roster = new List<Core.PlayerRosterEntry>(8);
+
+        /// <summary>Jugadores de la sala, con su vida y sus desmayos tal como estaban al abrir la página (Volver al índice y entrar la refresca).</summary>
+        private void ShowPlayers()
+        {
+            Core.PlayerRoster.Fill(roster);
+            SetTitle(Left, "Jugadores");
+            SetBody(Left, "Quienes están en la sala con vos.\n\nLa vida y los desmayos son los de cuando abriste esta página: para verlos de nuevo, volvé al índice y entrá otra vez.", BodyTop, BodyBottom);
+            SetTitle(Right, roster.Count == 1 ? "1 jugador" : roster.Count + " jugadores");
+            if (roster.Count == 0) return;
+            SetBody(Right, Core.PlayerListMath.Text(roster, false).Replace("\n", "\n\n"), BodyTop, BodyBottom);
         }
 
         private List<Casting.PortalDefinition> KnownPortals() =>

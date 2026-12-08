@@ -15,7 +15,7 @@ namespace SpellSimulator.Learning
     /// <summary>
     /// Pantallas del grimorio. La portada (Menu) es un indice: desde ahi se llega a cada seccion en cualquier orden.
     /// </summary>
-    public enum GrimoireScreen { Menu, Magic, GlyphIndex, GlyphDetail, Seals, Spells, SpellDetail, Portals, Character }
+    public enum GrimoireScreen { Menu, Magic, GlyphIndex, GlyphDetail, Seals, Spells, SpellDetail, Portals, Character, Players }
 
     /// <summary>
     /// Libro-menu diegetico (SYSTEMS_DESIGN 9). Tab / Y / menu izquierdo lo abre flotando frente al jugador, un poco
@@ -161,6 +161,9 @@ namespace SpellSimulator.Learning
         public static Grimoire Instance { get; private set; }
 
         public bool IsOpen => root != null && root.gameObject.activeSelf;
+
+        /// <summary>¿Se está escribiendo el nombre de un hechizo? Mientras tanto, las letras no son atajos (la J de la lista de jugadores).</summary>
+        public bool IsTyping => renaming;
 
         /// <summary>True si esta abierto en modo pantalla completa (fijo a la camara, B): ahi la HUD se oculta.</summary>
         public bool IsFullscreen => IsOpen && focused;
