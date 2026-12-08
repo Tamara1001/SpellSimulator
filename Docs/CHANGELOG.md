@@ -5,6 +5,10 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-08 — Multijugador (PC2): el avatar remoto camina y mueve los brazos
+
+- El avatar remoto camina según su velocidad por red y los brazos siguen las manos (IK aproximada), sin red extra (multiplayer3, `RemoteAvatarPose`, `RemoteGaitMath`). Tests `RemoteGaitMathTests`. Docs: handoff_pc2/PRUEBA_QUEST_SIGUIENTE.
+
 ## 2026-12-08 — Información (PC2): hundir el piso, tercer ejercicio de romper
 
 - Hundir el piso (info8-suelo): tercer ejercicio de romper en el Taller de piedra, `earth.sink`: el mismo sello Rompepiedras acostado en el pasto de afuera hunde un cráter (fisica-suelo2); meta `GroundSunk` en el harness. Necesita Build. Docs: GAME_DESIGN.
