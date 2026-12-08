@@ -1765,6 +1765,34 @@ namespace SpellSimulator.EditorTools
                 }
                 Check(lit2 && floats && putOut, $"fogata: prende con calor, levanta un farolito ({rise:F2} m) y el agua la apaga (prendio {lit2}, sube {floats}, apagada {putOut})");
             }
+            // --- Barquitos del lago: flotan derechos, el viento/agua los mueve (empuje directo de prueba) y el reinicio los devuelve.
+            {
+                var boatGo = GameObject.Find("Boat_0");
+                var boat = boatGo != null ? boatGo.GetComponent<Rigidbody>() : null;
+                bool afloat = false, upright = false, moved = false, back = false;
+                float boatY = float.NaN, tilt = float.NaN, pushed = float.NaN;
+                if (boat != null && world != null)
+                {
+                    world.ResetWorld();
+                    for (float end = Time.realtimeSinceStartup + 2f; Time.realtimeSinceStartup < end;) yield return null;
+                    Vector3 home = boat.position;
+                    boatY = home.y;
+                    afloat = Mathf.Abs(boatY - SpellSimulator.World.Map.ValleyShape.WaterLevel) < 0.35f;
+                    tilt = Vector3.Angle(boat.transform.up, Vector3.up);
+                    upright = tilt < 20f;
+                    // Empujon de costado (como una rafaga) y un vuelco: tiene que avanzar y volver a quedar derecho.
+                    boat.AddForce(boat.transform.right * 6f, ForceMode.VelocityChange);
+                    boat.AddTorque(boat.transform.forward * 6f, ForceMode.VelocityChange);
+                    for (float end = Time.realtimeSinceStartup + 3f; Time.realtimeSinceStartup < end;) yield return null;
+                    pushed = Vector3.Distance(new Vector3(boat.position.x, 0f, boat.position.z), new Vector3(home.x, 0f, home.z));
+                    moved = pushed > 0.5f && Vector3.Angle(boat.transform.up, Vector3.up) < 30f;
+                    world.ResetWorld();
+                    yield return null;
+                    back = Vector3.Distance(boat.position, home) < 0.6f;
+                }
+                Check(afloat && upright && moved && back,
+                    $"barquitos: flotan derechos, un empujon los corre y se enderezan, y el reinicio los devuelve (altura {boatY:F2}, inclinacion {tilt:F0}°, corrido {pushed:F1} m, vuelve {back})");
+            }
             // --- KI-183: un chorro de agua lanzado desde el lienzo del atril no hace volar al atril (antes se empujaba a si mismo).
             {
                 var fieldEasel = Find("Easel_Field");

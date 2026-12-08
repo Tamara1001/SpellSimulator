@@ -5,6 +5,11 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-07 — FÍSICAS (PC2): barquitos en el lago
+
+- Cuatro botes de madera con vela de papel frente al laboratorio del lago (`MapBoats`): flotan, el viento y el chorro de agua los empujan, se enderezan solos (`BoatKeel`), arden con fuego y el reinicio los devuelve. Chequeo de smoke. Necesita Build.
+- Tanda 3 (PC2): compila, EditMode 1219/1219; smoke FALLA «barquitos» (altura -1,78 contra ≈ -1,3 esperada: flotan más hundidos; inclinación 0°, corrido 2,4 m y vuelve True).
+
 ## 2026-12-07 — VR (PC2): la planta baja de la torre ya no deja meterse en la pared (KI-210)
 
 - `TowerBuilder.WallSolids`: cajas de colisión del espesor del muro (20 segmentos, tramos sin hueco) como hijas de `TowerWall`; la cara interior coincide con la del muro. Necesita Build.
