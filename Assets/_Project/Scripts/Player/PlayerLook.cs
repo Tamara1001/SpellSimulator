@@ -108,7 +108,7 @@ namespace SpellSimulator.Player
                 degrees = inputReader.VrFlickX * VrSnapTurnDegrees;
             }
             if ((interactor != null && (interactor.HoldsPageable || interactor.IsManipulating))
-                || (Grimoire.Instance != null && Grimoire.Instance.IsOpen)) return;
+                || (Grimoire.Instance != null && Grimoire.Instance.IsOpen) || VrHeldBook.IsReading) return;
             TurnInPlace(degrees);
         }
 

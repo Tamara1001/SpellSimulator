@@ -138,9 +138,19 @@ namespace SpellSimulator.Learning
         {
             var info = Info;
             if (info == null) return;
+            // VR: por defecto se abre en la mano como libro 3D (grimorio → Opciones → Libros); si no se puede, el lector en panel.
+            if (PlatformDetector.IsVR && PlayerSettings.VrBooksInHand
+                && VrHeldBook.TryOpenFromPress(gameObject, info.Title, info.Color, BuildPages(info), Learn)) return;
             if (UI.BookReaderUI.Open(info.Title, BuildPages(info), Learn)) return;
             if (PlatformDetector.IsVR || Discovery.Instance.State.HasRead(bookId)) return;
             Learn();
+        }
+
+        /// <summary>Paginas del lector de este libro (null si no hay datos). Para el harness.</summary>
+        internal List<UI.ReaderPage> HarnessPages()
+        {
+            var info = Info;
+            return info != null && Discovery.Instance != null ? BuildPages(info) : null;
         }
 
         private List<UI.ReaderPage> BuildPages(BookInfo info)

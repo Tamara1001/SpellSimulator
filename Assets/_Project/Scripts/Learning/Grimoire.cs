@@ -1051,12 +1051,24 @@ namespace SpellSimulator.Learning
                 GraphicsQuality.Current = GraphicsQuality.Next(GraphicsQuality.Current);
                 Refresh();
             });
-            Label(Right, 0f, -0.026f, ContentWidth, 0.02f, GrimoireTexts.Heading("Sonido"), SmallSize * 1.1f, TextAlignmentOptions.Center);
-            Stepper(-0.057f, "General", GrimoireOptions.Percent(GrimoireOptions.MasterVolume), dir =>
+            // VR: como se leen los libros de la biblioteca (en la mano como libro 3D, o en el panel); el sonido se aprieta un poco.
+            bool vrBooks = PlatformDetector.IsVR;
+            if (vrBooks)
+            {
+                RowLabel(-0.022f, "Libros");
+                Place(Right, 0.058f, -0.022f, 0.09f, 0.028f, PlayerSettings.VrBooksInHand ? "En la mano" : "En panel", ButtonSize * 0.9f, () =>
+                {
+                    PlayerSettings.VrBooksInHand = !PlayerSettings.VrBooksInHand;
+                    Refresh();
+                });
+            }
+            float soundY = vrBooks ? -0.050f : -0.026f, soundStep = vrBooks ? 0.025f : 0.032f;
+            Label(Right, 0f, soundY, ContentWidth, 0.02f, GrimoireTexts.Heading("Sonido"), SmallSize * 1.1f, TextAlignmentOptions.Center);
+            Stepper(soundY - soundStep + 0.001f, "General", GrimoireOptions.Percent(GrimoireOptions.MasterVolume), dir =>
                 GrimoireOptions.MasterVolume = GrimoireOptions.StepVolume(GrimoireOptions.MasterVolume, dir));
-            Stepper(-0.089f, "Música", GrimoireOptions.Percent(GrimoireOptions.MusicVolume), dir =>
+            Stepper(soundY - 2f * soundStep + 0.001f, "Música", GrimoireOptions.Percent(GrimoireOptions.MusicVolume), dir =>
                 GrimoireOptions.MusicVolume = GrimoireOptions.StepVolume(GrimoireOptions.MusicVolume, dir));
-            Stepper(-0.121f, "Efectos", GrimoireOptions.Percent(GrimoireOptions.EffectsVolume), dir =>
+            Stepper(soundY - 3f * soundStep + 0.001f, "Efectos", GrimoireOptions.Percent(GrimoireOptions.EffectsVolume), dir =>
                 GrimoireOptions.EffectsVolume = GrimoireOptions.StepVolume(GrimoireOptions.EffectsVolume, dir));
 
             // Abajo a la derecha (la barra de esta pantalla esta libre): volver al menu principal.

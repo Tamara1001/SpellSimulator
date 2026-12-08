@@ -63,6 +63,13 @@ Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qu
 - Tests EditMode: `VrGripBakeTests` (horneado al día, las dos manos cierran, dedos que apuntan como los reales) y señalar/toque en `HandGestureTests`. Smoke `HarnessVrHands`: joystick de aire, giro, señalar y arco de teletransporte (piso libre, ocupado y pared).
 - Docs: `GAME_DESIGN` (manos sin mandos), `KNOWN_ISSUES`.
 
+## 2026-12-07 — VR (PC2): los libros se abren en la mano como libro 3D
+
+- Pedido de Tamara, con la propuesta aprobada: en VR, agarrar un libro de la biblioteca (Agarre o cerrar la mano) lo abre **en esa mano** como modelo 3D: tapas del color del libro, lomo y hojas en V. El libro del atril se oculta y vuelve al soltar. A la izquierda va el glifo trazado, la portada o el título; a la derecha el texto de las mismas páginas del lector de PC, en TMP, partido en más hojas si no entra.
+- Pasar hoja: stick derecho (o el de la mano que lo sostiene), tocar la esquina de abajo con el dedo de la otra mano, o pellizcarla y arrastrarla al otro lado (la hoja gira sobre el lomo). «Aprender este conocimiento» se toca o se aprieta con rayo + Gatillo. A / X de esa mano, o el botón «Ver en panel», lo pasa al lector de siempre en la misma página. Opción en el grimorio (Opciones → Libros: en la mano / en panel). En PC no cambia nada.
+- Archivos: `Player/VrHeldBook` (nuevo), `Player/HeldBookMath` (+11 tests EditMode), `LibraryBook.Press`, `PlayerSettings.VrBooksInHand`, una fila en las opciones del grimorio, `PlayerInputReader.VrPrimaryClaimedLeft/Right` (A / X no saltan ni deshacen mientras se lee), `PlayerLook` (no gira mientras se lee), `BookReaderUI.Dictionary`. Materiales de `RuntimeMaterials` (KI-178). Sin allocations por cuadro: los textos y la paginación se arman al abrir.
+- Letra medida: las mayúsculas del cuerpo ocupan ≥ 0,5° a 40 cm (chequeo del smoke `HarnessHeldBook`: agarrar abre el libro, pasar la hoja cambia el texto, aprender y «Ver en panel»). Capturas en `Docs/Capturas/libro_vr/`. Docs: `GAME_DESIGN` (controles VR). **No necesita Build en PC1.** Sin probar en el visor.
+
 ## 2026-12-07 — AMBIENTE (PC2): estandartes y banderines que flamean (necesita Build)
 
 - Decisión de Tamara (opción B): las telas que estaban fundidas en la malla estática de cada estructura ahora son objetos aparte, no estáticos, con el pivote en su borde de arriba y `World/Ambient/AmbientCloth`. `Editor/Map/MapCloth` las encola y las crea después de colocar la estructura: estandartes del Archivo (`ArcBanner`, 4), de la puerta de la torre (`TowerBuilder.Banner`, 2) y de los campos (`MapBeacons.Banner`: tela y `Glow` con el mismo pivote). Los banderines de la torre (`Pennant_i`) ya eran objetos sueltos: suman la marca y siguen con su bisagra.

@@ -650,6 +650,10 @@ namespace SpellSimulator.EditorTools
             string heldWhy = HarnessVrHeld.Run(out string heldReport);
             Debug.Log("[PlaySmoke] agarre VR (KI-176): " + heldReport);
             Check(heldWhy == null, "VR lienzo en la mano: cerca, sin empujar al jugador ni a lo que toca, sin salir disparado al soltar" + (heldWhy != null ? " (" + heldWhy + ")" : ""));
+            // Libros en VR: agarrar abre el libro 3D en la mano, pasar la hoja cambia el texto, letra legible, aprender y «Ver en panel».
+            string bookWhy = HarnessHeldBook.Run(out string bookReport);
+            Debug.Log("[PlaySmoke] libro en la mano (VR): " + bookReport);
+            Check(bookWhy == null, "VR libro en la mano: se abre, pasa la hoja, letra legible, aprender y ver en panel" + (bookWhy != null ? " (" + bookWhy + ")" : ""));
             // Soltar con E: toque = cae, mantener = flota con efecto; se vuelve a agarrar; API del gesto de manos.
             string floatWhy = HarnessReleaseFloat.Run(Object.FindFirstObjectByType<PlayerInteractor>());
             Check(floatWhy == null, "soltar con E: un toque suelta, mantener deja flotando con efecto, se reagarra" + (floatWhy != null ? " (" + floatWhy + ")" : ""));

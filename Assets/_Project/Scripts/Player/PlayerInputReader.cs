@@ -481,7 +481,10 @@ namespace SpellSimulator.Player
             prevTriggerRight = VrTriggerRight;
             // Gatillo de la mano de la herramienta, o apoyar la punta contra un lienzo (dibujar / borrar por contacto).
             if (VrTrigger(VrMainRight) > 0.1f || World.PhysicalTool.TipPressing) IsUsingTool = true;
-            if (VrMainRight ? primaryRightAction.WasPressedThisFrame() : primaryLeftAction.WasPressedThisFrame()) IsSecondaryUsingTool = true;
+            // A / X reclamados por un libro abierto en esa mano (VrHeldBook): ni deshacen ni saltan.
+            bool primaryLeft = primaryLeftAction.WasPressedThisFrame() && !VrPrimaryClaimedLeft;
+            bool primaryRight = primaryRightAction.WasPressedThisFrame() && !VrPrimaryClaimedRight;
+            if (VrMainRight ? primaryRight : primaryLeft) IsSecondaryUsingTool = true;
 
             if (yButtonAction.WasPressedThisFrame()) { yDownAt = Time.unscaledTime; yHoldDone = false; }
             else if (yDownAt >= 0f && !yHoldDone && yButtonAction.IsPressed() && Time.unscaledTime - yDownAt >= VrResetHoldSeconds)
@@ -497,12 +500,12 @@ namespace SpellSimulator.Player
             }
 
             // A (derecha) salta siempre (agachado: se levanta); X (izquierda) deshace. No dependen de la mano de la herramienta.
-            if (primaryRightAction.WasPressedThisFrame())
+            if (primaryRight)
             {
                 if (vrCrouchLatched) SetVrCrouch(false);
                 else IsJumping = true;
             }
-            if (primaryLeftAction.WasPressedThisFrame()) IsSecondaryUsingTool = true;
+            if (primaryLeft) IsSecondaryUsingTool = true;
 
             // Boton de menu izquierdo = grimorio. Ademas del binding de bookAction ("menu" del layout de OpenXR) se lee por el XR
             // clasico: si el perfil del control no expone "menu" al Input System, el grimorio igual abre (en el Quest no abria).
@@ -560,6 +563,10 @@ namespace SpellSimulator.Player
 
         /// <summary>[VR] El stick derecho vertical esta acercando o alejando algo: no agacha. Lo fija el interactor.</summary>
         public bool VrStickVerticalBusy { get; set; }
+
+        /// <summary>[VR] A / X de esa mano son de otro sistema (un libro abierto en esa mano, <see cref="VrHeldBook"/>): no saltan ni deshacen.</summary>
+        public bool VrPrimaryClaimedLeft { get; set; }
+        public bool VrPrimaryClaimedRight { get; set; }
 
         private void ClearVrFrame()
         {

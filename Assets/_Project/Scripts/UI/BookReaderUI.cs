@@ -28,6 +28,9 @@ namespace SpellSimulator.UI
 
         public static BookReaderUI Instance { get; private set; }
 
+        /// <summary>Diccionario de glifos del lector (las ilustraciones); lo usa tambien el libro en la mano de VR.</summary>
+        public static GlyphDictionaryAsset Dictionary => Instance != null ? Instance.dictionary : null;
+
         /// <summary>True mientras el libro esta en pantalla (la HUD se oculta).</summary>
         public static bool IsOpen => Instance != null && Instance.open;
 

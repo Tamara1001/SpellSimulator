@@ -239,6 +239,7 @@ Esquema (ADR-032/033). Se repasa en el grimorio (Tab → Controles).
 | Menú | Grimorio en la mano (T: si quedó lejos, vuelve a tu vista) y menú | T / Esc | Y (toque) o botón de menú izquierdo: se abre flotando delante. O Agarre en la cadera izquierda: se abre en la mano; soltado lejos queda flotando, junto a la cintura se cierra |
 | | Fijar el grimorio a la vista (pantalla completa) | B (o Esc) | B (toque, con el grimorio abierto) |
 | | Pasar páginas del grimorio y de los libros | Z / X, flechas, cruceta | Stick derecho a los lados |
+| | Leer un libro de la biblioteca | E (lector a pantalla) | Agarre sobre el libro (o cerrar la mano): se abre **en la mano** como libro 3D y vuelve a su lugar al soltar (un toque corto lo deja en la mano hasta el próximo Agarre). Pasar hoja: stick derecho (o el de la mano que lo sostiene) a los lados, tocar con el dedo de la otra mano la esquina de abajo y retirarlo, o pellizcarla (Gatillo / pellizco) y arrastrarla. «Aprender» en la última hoja: tocarlo o apuntar + Gatillo. A / X de esa mano o el botón «Ver en panel»: el lector de siempre en el panel. Grimorio → Opciones → Libros: «En la mano» (por defecto) o «En panel» |
 | | Botones del grimorio | Apuntar + clic izquierdo | Apuntar + gatillo |
 | | Panel de depuración / reiniciar el mundo | F3 / Retroceso | — / Y mantenido 1,5 s |
 | Portales | Girar un anillo | Apuntarlo + rueda (un símbolo por muesca), clic (avanza uno) o clic sostenido y arrastrar | Agarre sobre el anillo y arrastrar la mano alrededor del centro, como una calesita (el stick derecho ayuda) |

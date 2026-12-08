@@ -13,6 +13,7 @@ namespace SpellSimulator.Player
         private const string SensitivityKey = "lookSensitivity";
         private const string InvertYKey = "invertY";
         private const string SmoothTurnKey = "vrSmoothTurn";
+        private const string BooksInHandKey = "vrBooksInHand";
 
         /// <summary>Cualquier opcion cambio (el interactor y la HUD lo escuchan).</summary>
         public static event Action Changed;
@@ -21,6 +22,23 @@ namespace SpellSimulator.Player
         private static float sensitivity = -1f;
         private static int invertY = -1;
         private static int smoothTurn = -1;
+        private static int booksInHand = -1;
+
+        /// <summary>[VR] True (por defecto) = agarrar un libro lo abre en la mano como libro 3D; false = en el panel del lector.</summary>
+        public static bool VrBooksInHand
+        {
+            get
+            {
+                if (booksInHand < 0) booksInHand = PlayerPrefs.GetInt(BooksInHandKey, 1);
+                return booksInHand == 1;
+            }
+            set
+            {
+                booksInHand = value ? 1 : 0;
+                PlayerPrefs.SetInt(BooksInHandKey, booksInHand);
+                Changed?.Invoke();
+            }
+        }
 
         /// <summary>[VR] True = giro suave con el stick derecho; false (por defecto) = giro a saltos de 45 grados.</summary>
         public static bool VrSmoothTurn
