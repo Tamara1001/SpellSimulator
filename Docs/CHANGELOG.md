@@ -5,6 +5,13 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-07 — VR (PC2): el cinturón se agarra más fácil (KI-178, tercera parte)
+
+- Tamara (Quest): costaba agarrar del cinturón. Al bajar la vista la cabeza gira sobre el cuello y los ojos bajan y se adelantan; el cinturón, anclado a los ojos, se corría justo al buscarlo. Ahora se ancla al cuello (`VrBeltMath.NeckPivot` y `WaistCenter`): no se mueve al cabecear.
+- Radios más generosos: agarrar 0,13 → 0,17 m y guardar 0,17 → 0,22 m (decide la ranura más cercana). Con la herramienta en la mano, un frasco cercano ya no tapa la ranura de al lado al guardar.
+- Resaltado según lo que haría el Agarre (la misma cuenta que al apretarlo; `VrBeltMath.HoverSlot`): la ranura a sacar o, al guardar, la de la herramienta. Se agranda (×1,4), se aclara y vibra más fuerte (0,3). Agarre junto a un frasco o al grimorio con la mano ocupada: un cartel dice que va con la mano libre.
+- Tests `VrInventoryMathTests`: `WaistCenter_NoSeMueveAlMirarElCinturon`, `Radios_AlcanzanYDecideLaRanuraMasCercana`, `HoverSlot_ResaltaLoQueHariaElAgarre`. Necesita Build para probarlo en Quest.
+
 ## 2026-12-07 — GRIMORIO (PC2): vestidor en el espejo de la planta baja
 
 - Decisión de Tamara: la apariencia del personaje se cambia solo en el espejo de la torre (una para todos los modos). E en PC o el
