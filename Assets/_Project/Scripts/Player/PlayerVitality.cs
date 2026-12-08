@@ -22,6 +22,12 @@ namespace SpellSimulator.Player
 
         public Health Health => health;
 
+        /// <summary>Jugador local (lo lee NetPlayer para mandar su vida y sus desmayos). null fuera de escena.</summary>
+        public static PlayerVitality Local { get; private set; }
+
+        /// <summary>Veces que se desmayó y reapareció en esta partida (en red, los demás lo ven en la lista y con un aviso).</summary>
+        public int Faints { get; private set; }
+
         private void Awake()
         {
             spawn = GetComponent<PlayerSpawn>();
@@ -41,6 +47,7 @@ namespace SpellSimulator.Player
 
         private void OnEnable()
         {
+            Local = this;
             health.Damaged += OnDamaged;
             health.Died += OnDied;
             NoDamageSetting.Changed += ApplyProtection;
@@ -48,12 +55,22 @@ namespace SpellSimulator.Player
 
         private void OnDisable()
         {
+            if (Local == this) Local = null;
             health.Damaged -= OnDamaged;
             health.Died -= OnDied;
             NoDamageSetting.Changed -= ApplyProtection;
         }
 
-        private static bool InDuel => Net.NetDuel.Active != null;
+        // NetDuel existe en toda partida en red: solo cuenta como duelo mientras hay una pelea y este jugador la pelea (el espectador
+        // se desmaya como en Libre). Antes bastaba con estar conectado para no poder morir nunca.
+        private static bool InDuel
+        {
+            get
+            {
+                Net.NetDuel duel = Net.NetDuel.Active;
+                return duel != null && duel.InDuel && !duel.IsSpectator;
+            }
+        }
 
         private void FixedUpdate()
         {
@@ -79,6 +96,9 @@ namespace SpellSimulator.Player
         private void OnDied(Health h)
         {
             if (InDuel) return;
+            // Autoridad: la vida del jugador vive en su propia máquina (ahí le llega todo el daño de Libre), así que el desmayo y la reaparición
+            // los decide el dueño. La red solo lo cuenta: NetPlayer manda Faints y la posición nueva (teletransporte).
+            Faints++;
             Hud.Notify("vitality", "Te desmayaste: volvés al Nexo.\nEn el laboratorio hay una palanca para jugar sin daño.", 5f);
             spawn.Respawn();
             health.ResetHealth();

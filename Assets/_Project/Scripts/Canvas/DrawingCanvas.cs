@@ -280,6 +280,20 @@ namespace SpellSimulator.Canvas
             EndDraw();
         }
 
+        /// <summary>
+        /// Estampa el tramo de <paramref name="from"/> a <paramref name="to"/> sin depender del último punto que pintó el lienzo. Con dos
+        /// jugadores dibujando a la vez en el mismo lienzo, DrawAt(uv, false) unía el punto de uno con el último del otro con una línea de tinta.
+        /// </summary>
+        public void DrawSegment(Vector2 from, Vector2 to, float widthMeters = 0f)
+        {
+            if (brushMaterial == null) return;
+            currentWidth = widthMeters;
+            BeginDraw();
+            lastDrawPosition = from;
+            StampTo(to, false);
+            EndDraw();
+        }
+
         /// <summary>Distancia con signo (m) de un punto al plano del papel: positiva del lado de la cara visible.</summary>
         public float SignedPlaneDistance(Vector3 worldPos) =>
             Vector3.Dot(FaceNormal, worldPos - transform.TransformPoint(meshBounds.center));

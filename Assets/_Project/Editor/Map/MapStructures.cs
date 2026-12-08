@@ -497,11 +497,14 @@ namespace SpellSimulator.EditorTools.Map
             // Postigos rojos como los de la torre (plan #3) y jardinera con flores bajo la ventana.
             foreach (float sz in new[] { -1f, 1f }) B(b, new Vector3(2.63f, f + 1.45f, sz * 0.8f), new Vector3(0.04f, 0.95f, 0.55f), CabinShutter);
             B(b, new Vector3(2.76f, f + 0.86f, 0f), new Vector3(0.22f, 0.16f, 1.05f), WoodB, Soil);
+            var flowerHeads = new System.Collections.Generic.List<Vector3>();   // piedras-flores14: cabezas de sprite de Lucio
+            var flowerGroups = new System.Collections.Generic.List<int[]>();
             for (int k = 0; k < 7; k++)
             {
                 float z = -0.42f + k * 0.14f, hgt = 0.08f + 0.05f * ((k * 37) % 3);
                 B(b, new Vector3(2.76f, f + 0.94f + hgt * 0.5f, z), new Vector3(0.06f, hgt, 0.04f), Leaf);
-                B(b, new Vector3(2.76f, f + 0.96f + hgt, z), new Vector3(0.09f, 0.06f, 0.09f), Flowers[k % Flowers.Length]);
+                flowerHeads.Add(new Vector3(2.76f, f + 0.99f + hgt, z));
+                flowerGroups.Add(FlowerSprites.ByColor[k % FlowerSprites.ByColor.Length]);
             }
             // Vano de la puerta: x en [-0.65, 0.65] y hasta f + 2.1. El marco va metido en el vano (los montantes entran 6 cm en
             // la pared y no comparten cara con ella; el cabezal es menos profundo que los montantes): sin caras coplanares.
@@ -568,6 +571,7 @@ namespace SpellSimulator.EditorTools.Map
             Col(t, new Vector3(1.5f, f + 0.6f, -1.2f), new Vector3(0.5f, 1.2f, 0.5f));
             Steps(b, t, 0f, 2.2f, 1.4f, f, StoneA);
             Finish(t, b, "Struct_" + name);
+            FlowerSprites.Place(t, "FlowerHeads", flowerHeads, flowerGroups, 50 + index, t.position, t.rotation);
 
             TowerBuilder.Table(t, lit, "CabinTable", t.rotation * new Vector3(-1.2f, f, -1.35f), yaw, 1.6f, 0.7f);
             TowerBuilder.Chair(t, lit, t.rotation * new Vector3(-1.2f, f, -0.55f), yaw + 180f);

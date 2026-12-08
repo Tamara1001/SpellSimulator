@@ -34,7 +34,7 @@ namespace SpellSimulator.Net
             public DrawingCanvas canvas;
             public ushort id;
             public readonly List<Known> known = new List<Known>(16);
-            public int lastCount = -1, lastRevision = -1, lastTailPoints = -1;
+            public int lastCount = -1, lastRevision = -1, lastTotalPoints = -1;
             public float evalAt = -1f;
         }
 
@@ -203,7 +203,7 @@ namespace SpellSimulator.Net
             var session = s.canvas.Session;
             s.lastCount = session.Strokes.Count;
             s.lastRevision = session.Revision;
-            s.lastTailPoints = session.Strokes.Count > 0 ? session.Strokes[session.Strokes.Count - 1].Points.Count : 0;
+            s.lastTotalPoints = TotalPoints(session);
         }
 
         private static bool LooksChanged(State s)
@@ -211,7 +211,17 @@ namespace SpellSimulator.Net
             var session = s.canvas.Session;
             int count = session.Strokes.Count;
             if (count != s.lastCount || session.Revision != s.lastRevision) return true;
-            return count > 0 && session.Strokes[count - 1].Points.Count != s.lastTailPoints;
+            // Todos los trazos, no solo el último: si el trazo de otro jugador llegó después del mío, el mío ya no es la cola y sus puntos
+            // nuevos no se mandaban hasta que cambiara otra cosa.
+            return TotalPoints(session) != s.lastTotalPoints;
+        }
+
+        private static int TotalPoints(DrawingSession session)
+        {
+            int total = 0;
+            var strokes = session.Strokes;
+            for (int i = 0; i < strokes.Count; i++) total += strokes[i].Points.Count;
+            return total;
         }
 
         private void SendLocalChanges(State s)
@@ -316,7 +326,7 @@ namespace SpellSimulator.Net
                 SendRejectAll(sender, s, r, count);
                 return;
             }
-            ApplyOps(s, r, count, out bool ok);
+            ApplyOps(s, r, count, isServer ? (int)sender : -1, out bool ok);
             if (!ok) return;
             if (isServer && raw != null) Relay(sender, raw);
         }
@@ -378,7 +388,8 @@ namespace SpellSimulator.Net
             s.evalAt = Time.unscaledTime + EvalQuiet;
         }
 
-        private void ApplyOps(State s, FastBufferReader r, ushort count, out bool ok)
+        /// <param name="senderOwner">En el servidor, el dueño que manda (id de cliente = OwnerId de sus trazos); -1 en los clientes.</param>
+        private void ApplyOps(State s, FastBufferReader r, ushort count, int senderOwner, out bool ok)
         {
             ok = true;
             DrawingCanvas canvas = s.canvas;
@@ -415,7 +426,9 @@ namespace SpellSimulator.Net
                         Stroke st = StrokeCodec.Decode(bytes);
                         if (st == null || st.Points.Count > MaxPointsPerOp) break;
                         if (type == OpAdd) ApplyAdd(s, st, ref redraw);
-                        else ApplyExtend(s, st, from);
+                        // Cada jugador alarga solo sus trazos: un alargue con otro dueño se descarta (no se mezclan los puntos de dos jugadores).
+                        else if (senderOwner < 0 || st.OwnerId == senderOwner) ApplyExtend(s, st, from);
+                        else { Debug.LogWarning($"[NetCanvas] {senderOwner} quiso alargar un trazo de {st.OwnerId}: se descarta el mensaje"); ok = false; return; }
                         break;
                     }
                     default: ok = false; return;
@@ -456,10 +469,16 @@ namespace SpellSimulator.Net
                 Stroke st = strokes[i];
                 if (st.OwnerId != part.OwnerId || st.StrokeId != part.StrokeId) continue;
                 if (st.Points.Count != from) return; // se perdio algo: la proxima instantanea lo arregla
+                bool draw = CanDraw(s.canvas);
                 for (int p = 0; p < part.Points.Count; p++)
                 {
+                    // Desde el último punto de ESTE trazo (no del último que pintó el lienzo, que puede ser de otro jugador).
+                    if (draw)
+                    {
+                        if (st.Points.Count > 0) s.canvas.DrawSegment(st.Points[st.Points.Count - 1], part.Points[p], st.Width);
+                        else s.canvas.DrawAt(part.Points[p], true, st.Width);
+                    }
                     st.Points.Add(part.Points[p]);
-                    if (CanDraw(s.canvas)) s.canvas.DrawAt(part.Points[p], false, st.Width);
                 }
                 for (int k = 0; k < s.known.Count; k++)
                     if (s.known[k].owner == st.OwnerId && s.known[k].id == st.StrokeId) { var kk = s.known[k]; kk.points = st.Points.Count; s.known[k] = kk; }

@@ -48,6 +48,8 @@ namespace SpellSimulator.Player
         private bool viewSurface;
         private IFocusPanel viewPanel;
         private Vector3 viewPoint, viewNormal;
+        // Lo apuntado es un lienzo (también del grimorio y en VR, a diferencia de viewCanvas): con algo que marca, lo probable es dibujar.
+        private bool aimCanvas;
 
         private static readonly string[] HoverHintTable = BuildHoverHintTable();
         private IPressable hintPressable;
@@ -83,6 +85,8 @@ namespace SpellSimulator.Player
                 if (hoveredPressable is World.Map.MapZoneMarker)
                     return viewPanel != null ? "Clic: Resaltar | Tab: Vista completa" : "Clic: Resaltar";
                 if (hoveredPressable.PressWithClick) return viewPanel != null ? HoverHintTable[2] : "";
+                // PC con algo en la mano secundaria: esa E lo suelta, no aprieta lo apuntado (tooltips14).
+                if (!HoverHintMath.ShowPressHint(HintContext())) return "";
                 // Se rearma si cambia lo mirado o su texto (puerta: Abrir/Cerrar). Los textos son constantes cacheadas:
                 // comparar referencias no aloca.
                 string p = hoveredPressable.GetPressPrompt();
@@ -99,8 +103,24 @@ namespace SpellSimulator.Player
             if (currentHovered != null) mask |= 1;
             if (viewCanvas != null || viewSurface || viewPanel != null) mask |= 2;
             if (hoveredInkSource != null && !(hoveredInkSource is InkSupply)) mask |= 4;
-            if ((mask & 4) != 0 && hoveredInkSource is World.Inkwell well) return InkwellHint(mask, well);
-            return HoverHintTable[mask];
+            // Según la mano y la acción probable (tooltips14): sin «E: Agarrar» con la pluma sobre un lienzo ni con algo en la mano
+            // secundaria, y sin «R: Recargar» si la mano no tiene una herramienta con tinta.
+            HoverHintContext context = HintContext();
+            if (hoveredInkSource is World.Inkwell well) return HoverHintMath.ShowInkwellHint(well.Portable, context) ? InkwellHint(mask, well) : "";
+            return HoverHintTable[HoverHintMath.FilterMask(mask, context)];
+        }
+
+        /// <summary>Lo que hay en la mano y lo apuntado, para <see cref="HoverHintMath"/>. Struct: sin allocations.</summary>
+        private HoverHintContext HintContext()
+        {
+            return new HoverHintContext
+            {
+                MarkingTool = mainUsable is World.PhysicalTool || mainUsable is World.Stamp,
+                OnCanvas = aimCanvas,
+                ReleasesWithE = !PlatformDetector.IsVR && (IsDragging || inventory.HandSecondary != null),
+                InkTool = mainUsable is IInkUser user && user.UsesInk,
+                Vr = PlatformDetector.IsVR,
+            };
         }
 
         private string InkwellHint(int mask, World.Inkwell well)
@@ -202,6 +222,7 @@ namespace SpellSimulator.Player
             viewCanvas = null;
             viewSurface = false;
             viewPanel = null;
+            aimCanvas = false;
             if (PickHit(aim.origin, direction, out RaycastHit hit))
             {
                 end = hit.point;
@@ -213,6 +234,7 @@ namespace SpellSimulator.Player
                 hoveredManipulable = hit.collider.GetComponentInParent<IManipulable>();
                 var interactable = hit.collider.GetComponentInParent<IInteractable>();
                 if (interactable != null) currentHovered = interactable;
+                aimCanvas = hit.collider.GetComponentInParent<DrawingCanvas>() != null;
                 FindViewTarget(hit);
             }
             HoverPrompt = hoveredPressable != null ? (hoveredPressable.PressWithClick ? "" : hoveredPressable.GetPressPrompt())

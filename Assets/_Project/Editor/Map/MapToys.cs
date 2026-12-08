@@ -215,13 +215,7 @@ namespace SpellSimulator.EditorTools.Map
             group.SetParent(t, false);
             group.localPosition = new Vector3(apex.x, Rel(t, apex.x, apex.y), apex.y);
             group.localRotation = Quaternion.LookRotation(along);   // +Z del grupo = hacia donde va la roca
-            var pinMesh = new LowPolyMesh();
-            pinMesh.Frustum(Matrix4x4.identity, 0.045f, 0.06f, 0f, 0.12f, 10, PinWhite);
-            pinMesh.Frustum(Matrix4x4.identity, 0.06f, 0.05f, 0.12f, 0.2f, 10, PinWhite);
-            pinMesh.Frustum(Matrix4x4.identity, 0.05f, 0.028f, 0.2f, 0.26f, 10, PinRed);
-            pinMesh.Frustum(Matrix4x4.identity, 0.028f, 0.04f, 0.26f, 0.32f, 10, PinWhite);
-            pinMesh.Frustum(Matrix4x4.identity, 0.04f, 0.015f, 0.32f, 0.38f, 10, PinWhite, true, false);
-            var saved = MapBuilder.SaveMesh(pinMesh.Build("Toy_BowlingPin"));
+            var saved = MapBuilder.SaveMesh(PinMesh().Build("Toy_BowlingPin"));
             var bodies = new Rigidbody[6];
             int k = 0;
             for (int row = 0; row < 3; row++)
@@ -231,10 +225,11 @@ namespace SpellSimulator.EditorTools.Map
                     Vector3 w = group.TransformPoint(local);
                     w.y = ValleyShape.Height(w.x, w.z) + 0.005f;
                     var pin = MapBuilder.Place($"{name}_{k}", group, saved, lit, w, group.rotation);
-                    var cap = pin.AddComponent<CapsuleCollider>();
-                    cap.center = new Vector3(0f, 0.19f, 0f);
-                    cap.height = 0.38f;
-                    cap.radius = 0.055f;
+                    // Collider convexo de la misma malla (bolos14): base plana de 10 lados como el dibujo. La cápsula de antes lo paraba sobre
+                    // la punta de su media esfera (radio 0,055 contra una base de 0,045) y se tambaleaba solo.
+                    var hull = pin.AddComponent<MeshCollider>();
+                    hull.sharedMesh = saved;
+                    hull.convex = true;
                     var rb = pin.AddComponent<Rigidbody>();
                     rb.mass = 1.5f;
                     rb.centerOfMass = new Vector3(0f, 0.13f, 0f);
@@ -250,6 +245,25 @@ namespace SpellSimulator.EditorTools.Map
             so.FindProperty("guide").objectReferenceValue = guide;
             so.ApplyModifiedPropertiesWithoutUndo();
         }
+
+        /// <summary>
+        /// Malla de un bolo (0,38 m): cinco tramos de 10 lados, blanco con una franja roja. CERRADA (bolos14, Tamara 2026-12-08: «les falta la
+        /// cara de abajo»): tapa abajo en el primer tramo, tapa arriba solo en el último y ninguna en las uniones, que quedaban adentro y
+        /// torcían hacia arriba la normal suavizada del contorno de tinta en cada anillo.
+        /// </summary>
+        public static LowPolyMesh PinMesh()
+        {
+            var pin = new LowPolyMesh();
+            pin.Frustum(Matrix4x4.identity, 0.045f, 0.06f, 0f, 0.12f, PinSides, PinWhite, false, true);
+            pin.Frustum(Matrix4x4.identity, 0.06f, 0.05f, 0.12f, 0.2f, PinSides, PinWhite, false, false);
+            pin.Frustum(Matrix4x4.identity, 0.05f, 0.028f, 0.2f, 0.26f, PinSides, PinRed, false, false);
+            pin.Frustum(Matrix4x4.identity, 0.028f, 0.04f, 0.26f, 0.32f, PinSides, PinWhite, false, false);
+            pin.Frustum(Matrix4x4.identity, 0.04f, 0.015f, 0.32f, 0.38f, PinSides, PinWhite, true, false);
+            return pin;
+        }
+
+        /// <summary>Lados del bolo.</summary>
+        public const int PinSides = 10;
 
         /// <summary>
         /// Atril de un ejercicio con el sistema de los de las zonas (info4, <see cref="MapTutorialStations.BuildCustom"/>): papel acostado, tabla

@@ -42,6 +42,21 @@ float BurntNoise(float2 p)
     return lerp(lerp(a, b, f.x), lerp(c, d, f.x), f.y);
 }
 
+/// Cuanto quemo el incendio en este punto (0..1, con el mismo borde organico que el suelo); 0 a mas de 1 m del piso. Para las
+/// flores de StylizedFoliage (_GroundBurn): se tuestan y se consumen con el pasto (piedras-flores14). Muestra con LOD 0: se llama
+/// despues de un clip.
+float GrassBurnAmount(float3 positionWS)
+{
+    float2 xz = positionWS.xz;
+    float2 guv = (xz - _GrassBurnParams.xy) * _GrassBurnParams.z;
+    if (any(guv < 0.0) || any(guv > 1.0)) return 0;
+    float n = BurntNoise(xz * 0.35) * 0.55 + BurntNoise(xz * 0.9 + 17.3) * 0.3 + BurntNoise(xz * 2.3 - 5.1) * 0.15;
+    float2 warp = float2(n - 0.5, BurntNoise(xz * 0.5 + 41.7) - 0.5) * (2.4 * _GrassBurnParams.z);
+    half4 burn = SAMPLE_TEXTURE2D_LOD(_GrassBurnTex, sampler_GrassBurnTex, guv + warp, 0);
+    float near = 1.0 - smoothstep(0.3, 1.0, positionWS.y - burn.b);
+    return smoothstep(0.24, 0.6, burn.r + (n - 0.5) * 0.55) * near;
+}
+
 /// Oscurece albedo con la quemadura y devuelve la emision de las brasas (sumar despues de la luz).
 half3 ApplyBurntGround(float3 positionWS, float3 normalWS, inout half3 albedo)
 {

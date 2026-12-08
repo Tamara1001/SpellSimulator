@@ -23,6 +23,8 @@ namespace SpellSimulator.EditorTools.Map
             ("Struct_Cave", 60f),           // cueva: masas de roca; solo se suavizan las cumbres y facetas chicas
             ("Struct_EarthWorkshop", 60f),  // taller de piedra: rocas del frente; la madera son cajas y queda igual
             ("Tut_Earth_CrushRock", 60f),   // roca del atril de tierra (dos conos de 7 lados)
+            ("WindGarden_Rock_", 65f),      // piedras para tirar del jardín de viento (piedras-flores14: ahora con forma de roca)
+            ("Struct_FireField", 60f),      // campo de fuego: piedras del círculo de la fogata (la madera son cajas y queda igual)
         };
 
         private const float PositionQuantum = 1e4f;

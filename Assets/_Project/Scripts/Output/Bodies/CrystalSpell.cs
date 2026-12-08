@@ -33,7 +33,7 @@ namespace SpellSimulator.Output
 
             // Cuerpos y aguas dentro de la esfera (incluye triggers para encontrar el agua).
             int count = Physics.OverlapSphereNonAlloc(center, radius, hits, ~0, QueryTriggerInteraction.Collide);
-            Rigidbody sourceBody = source != null ? source.GetComponentInParent<Rigidbody>() : null;
+            MagicField field = spellGo != null ? spellGo.GetComponent<MagicField>() : null; // atriles14: ni el papel ni su atril
 
             int before = Crystallized.ActiveCount;
             int bodies = 0, waters = 0;
@@ -47,7 +47,7 @@ namespace SpellSimulator.Output
 
                 if (col.isTrigger) continue;
                 var rb = col.attachedRigidbody;
-                if (rb == null || rb == sourceBody) continue;
+                if (rb == null || (field != null && field.IsFromOrigin(rb.transform))) continue;
                 if (spellGo != null && rb.transform.IsChildOf(spellGo.transform)) continue;
                 if (rb.isKinematic && rb.GetComponent<Crystallized>() == null) continue; // estatico, en mano o animado
                 if (Player.PlayerHeld.IsAttachedToAnyPlayer(rb.transform)) continue; // jugadores y lo que llevan
