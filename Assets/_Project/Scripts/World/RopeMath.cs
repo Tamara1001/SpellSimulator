@@ -44,5 +44,15 @@ namespace SpellSimulator.World
         /// <summary>¿Entran <paramref name="links"/> eslabones mas si ya hay <paramref name="inUse"/>? (tope por plataforma).</summary>
         public static bool FitsBudget(int inUse, int links, bool vr)
             => inUse + links <= (vr ? MaxLinksVr : MaxLinksPc);
+
+        /// <summary>Impulso (kg·m/s) desde el que un golpe suelta la tabla: una roca de tierra (~120 kg) que cae de 1,5 m si; una caja o una piedra tirada, no.</summary>
+        public const float DefaultCutImpulse = 600f;
+
+        /// <summary>
+        /// ¿El golpe de un cuerpo de <paramref name="mass"/> kg a <paramref name="speed"/> m/s corta las sogas de la tabla? (t3fix: el corte por
+        /// breakForce de PhysX no es confiable con 400 kg sobre tablas de 5 kg: el solver estira las juntas en vez de reportar la fuerza.)
+        /// </summary>
+        public static bool CutsPlank(float speed, float mass, float cutImpulse)
+            => mass > 0f && speed > 0f && speed * mass >= cutImpulse;
     }
 }

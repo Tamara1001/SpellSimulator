@@ -32,8 +32,9 @@ namespace SpellSimulator.EditorTools.Map
             col.size = new Vector3(0.3f, TowerBuilder.HangingLanternHeight, 0.3f);
             if (!go.TryGetComponent(out Rigidbody rb)) rb = go.AddComponent<Rigidbody>();
             rb.mass = 2f;
-            rb.linearDamping = 0.1f;
-            rb.angularDamping = 0.6f;
+            // t3fix: con 0,1 / 0,6 un empujon lo hamacaba ~20 s (el pendulo pierde casi solo por el arrastre lineal). Asi se calma en ~5 s.
+            rb.linearDamping = 0.5f;
+            rb.angularDamping = 1.5f;
             rb.interpolation = RigidbodyInterpolation.Interpolate;
             if (!go.TryGetComponent(out ConfigurableJoint j)) j = go.AddComponent<ConfigurableJoint>();
             Vector3 hook = new Vector3(go.transform.position.x, hookY, go.transform.position.z);

@@ -113,8 +113,12 @@ namespace SpellSimulator.EditorTools
             Finish();
         }
 
+        /// <summary>Velocidad de simulacion de los bloques de fisica del laboratorio (fisica8): mismos pasos, menos tiempo real.</summary>
+        private const float SmokeSimSpeed = 4f;
+
         private static void Finish()
         {
+            Time.timeScale = 1f;
             Application.logMessageReceived -= OnLog;
             if (errorLogs > 0) failures.Add($"{errorLogs} errores/excepciones en la consola durante la prueba (primero: {firstError})");
 
@@ -1840,8 +1844,9 @@ namespace SpellSimulator.EditorTools
                 float midDrop = float.NaN;
                 if (bridge != null && world != null)
                 {
+                    Time.timeScale = SmokeSimSpeed;   // fisica8: misma simulacion, mas pasos por cuadro
                     world.ResetWorld();
-                    for (float end = Time.realtimeSinceStartup + 2f; Time.realtimeSinceStartup < end;) yield return null;
+                    for (float end = Time.time + 2f; Time.time < end;) yield return null;
                     planksN = bridge.PlankCount;
                     settled = bridge.Dynamic && planksN >= 10 && bridge.BrokenJoints == 0;
                     var midPlank = bridge.Plank(planksN / 2);
@@ -1855,14 +1860,16 @@ namespace SpellSimulator.EditorTools
                     load.transform.localScale = Vector3.one * 0.8f;
                     var loadBody = load.AddComponent<Rigidbody>();
                     loadBody.mass = 400f;
-                    for (float end = Time.realtimeSinceStartup + 1.5f; Time.realtimeSinceStartup < end;) yield return null;
+                    for (float end = Time.time + 1.5f; Time.time < end;) yield return null;
                     brokenAfterLoad = bridge.BrokenJoints;
                     cut = brokenAfterLoad > 0;
                     Object.Destroy(load);
+                    yield return null;   // fisica-t3fix: que la carga ya no este cuando se rearma
                     world.ResetWorld();
-                    for (float end = Time.realtimeSinceStartup + 0.5f; Time.realtimeSinceStartup < end;) yield return null;
+                    for (float end = Time.time + 0.5f; Time.time < end;) yield return null;
                     rebuilt = bridge.PlankCount == planksN && bridge.BrokenJoints == 0;
                 }
+                Time.timeScale = 1f;
                 Check(settled && hangs && cut && rebuilt,
                     $"KI-205: el puente colgante del arroyo asienta, cuelga y se corta con 400 kg; el reinicio lo rearma (tablas {planksN}, asentado {settled}, caida al medio {midDrop:F2} m, cortes {brokenAfterLoad}, rearmado {rebuilt})");
             }
@@ -1873,17 +1880,19 @@ namespace SpellSimulator.EditorTools
                 float travel = float.NaN;
                 if (chute != null && world != null)
                 {
+                    Time.timeScale = SmokeSimSpeed;   // fisica8: misma simulacion, mas pasos por cuadro
                     world.ResetWorld();
                     yield return null;
                     released = chute.Release(Time.time);
                     Vector3 start = chute.Log(0).position;
-                    for (float end = Time.realtimeSinceStartup + 2.5f; Time.realtimeSinceStartup < end;) yield return null;
+                    for (float end = Time.time + 2.5f; Time.time < end;) yield return null;
                     travel = Vector3.Distance(chute.Log(0).position, start);
                     rolled = travel > 1.5f;
                     world.ResetWorld();
                     yield return null;
                     stored = chute.Active == 0;
                 }
+                Time.timeScale = 1f;
                 Check(released && rolled && stored, $"KI-203: la rampa de troncos suelta uno que baja rodando y el reinicio lo guarda (solto {released}, recorrio {travel:F1} m, guardado {stored})");
             }
 
@@ -1896,23 +1905,25 @@ namespace SpellSimulator.EditorTools
                 float rise = float.NaN;
                 if (fire != null && lantern != null && world != null)
                 {
+                    Time.timeScale = SmokeSimSpeed;   // fisica8: misma simulacion, mas pasos por cuadro
                     world.ResetWorld();
                     yield return null;
                     var logs = fire.GetComponent<ElementReactive>();
-                    for (float end = Time.realtimeSinceStartup + 3f; Time.realtimeSinceStartup < end && !logs.State.Burning;) { logs.AddExposure(new Exposure { Heat = 10f }, Time.deltaTime * MagicWorld.TickRate); yield return null; }
+                    for (float end = Time.time + 3f; Time.time < end && !logs.State.Burning;) { logs.AddExposure(new Exposure { Heat = 10f }, Time.deltaTime * MagicWorld.TickRate); yield return null; }
                     lit2 = fire.Burning;
                     // El farolito se suelta a 1 m sobre la fogata (arriba del calor fuerte): tiene que subir hasta flotar (~1,6 m).
                     Vector3 over = fire.transform.position + Vector3.up * 1.0f;
                     lantern.position = over;
                     lantern.linearVelocity = Vector3.zero;
-                    for (float end = Time.realtimeSinceStartup + 1.5f; Time.realtimeSinceStartup < end;) yield return null;
+                    for (float end = Time.time + 1.5f; Time.time < end;) yield return null;
                     rise = lantern.position.y - over.y;
                     floats = lit2 && rise > 0.1f;
-                    for (float end = Time.realtimeSinceStartup + 3f; Time.realtimeSinceStartup < end && logs.State.Burning;) { logs.AddExposure(new Exposure { Wet = 10f }, Time.deltaTime * MagicWorld.TickRate); yield return null; }
+                    for (float end = Time.time + 3f; Time.time < end && logs.State.Burning;) { logs.AddExposure(new Exposure { Wet = 10f }, Time.deltaTime * MagicWorld.TickRate); yield return null; }
                     putOut = !fire.Burning;
                     world.ResetWorld();
                     yield return null;
                 }
+                Time.timeScale = 1f;
                 Check(lit2 && floats && putOut, $"fogata: prende con calor, levanta un farolito ({rise:F2} m) y el agua la apaga (prendio {lit2}, sube {floats}, apagada {putOut})");
             }
             // --- Barquitos del lago: flotan derechos, el viento/agua los mueve (empuje directo de prueba) y el reinicio los devuelve.
@@ -1923,8 +1934,9 @@ namespace SpellSimulator.EditorTools
                 float boatY = float.NaN, tilt = float.NaN, pushed = float.NaN;
                 if (boat != null && world != null)
                 {
+                    Time.timeScale = SmokeSimSpeed;   // fisica-t3fix: tiempo simulado, mas pasos por cuadro
                     world.ResetWorld();
-                    for (float end = Time.realtimeSinceStartup + 2f; Time.realtimeSinceStartup < end;) yield return null;
+                    for (float end = Time.time + 2f; Time.time < end;) yield return null;
                     Vector3 home = boat.position;
                     boatY = home.y;
                     afloat = Mathf.Abs(boatY - SpellSimulator.World.Map.ValleyShape.WaterLevel) < 0.35f;
@@ -1933,13 +1945,14 @@ namespace SpellSimulator.EditorTools
                     // Empujon de costado (como una rafaga) y un vuelco: tiene que avanzar y volver a quedar derecho.
                     boat.AddForce(boat.transform.right * 6f, ForceMode.VelocityChange);
                     boat.AddTorque(boat.transform.forward * 6f, ForceMode.VelocityChange);
-                    for (float end = Time.realtimeSinceStartup + 3f; Time.realtimeSinceStartup < end;) yield return null;
+                    for (float end = Time.time + 3f; Time.time < end;) yield return null;
                     pushed = Vector3.Distance(new Vector3(boat.position.x, 0f, boat.position.z), new Vector3(home.x, 0f, home.z));
                     moved = pushed > 0.5f && Vector3.Angle(boat.transform.up, Vector3.up) < 30f;
                     world.ResetWorld();
                     yield return null;
                     back = Vector3.Distance(boat.position, home) < 0.6f;
                 }
+                Time.timeScale = 1f;
                 Check(afloat && upright && moved && back,
                     $"barquitos: flotan derechos, un empujon los corre y se enderezan, y el reinicio los devuelve (altura {boatY:F2}, inclinacion {tilt:F0}°, corrido {pushed:F1} m, vuelve {back})");
             }
@@ -1948,8 +1961,10 @@ namespace SpellSimulator.EditorTools
                 var counter = Object.FindFirstObjectByType<RingCounter>();
                 bool counted = false, zeroed = false;
                 int passes = -1;
+                float probeTravel = -1f;
                 if (counter != null && world != null)
                 {
+                    Time.timeScale = SmokeSimSpeed;   // fisica-t3fix: tiempo simulado, mas pasos por cuadro
                     world.ResetWorld();
                     yield return null;
                     var probe = GameObject.CreatePrimitive(PrimitiveType.Cube);
@@ -1959,15 +1974,18 @@ namespace SpellSimulator.EditorTools
                     var probeBody = probe.AddComponent<Rigidbody>();
                     probeBody.useGravity = false;
                     probeBody.linearVelocity = counter.transform.forward * 6f;
-                    for (float end = Time.realtimeSinceStartup + 1f; Time.realtimeSinceStartup < end;) yield return null;
+                    Vector3 probeStart = probe.transform.position;
+                    for (float end = Time.time + 1f; Time.time < end;) yield return null;
                     passes = counter.Passes;
                     counted = passes == 1;
+                    probeTravel = Vector3.Distance(probe.transform.position, probeStart);
                     Object.Destroy(probe);
                     world.ResetWorld();
                     yield return null;
                     zeroed = counter.Passes == 0;
                 }
-                Check(counted && zeroed, $"KI-204: el aro del campo de viento cuenta una pasada y el reinicio lo pone en cero (pasadas {passes}, cero {zeroed})");
+                Time.timeScale = 1f;
+                Check(counted && zeroed, $"KI-204: el aro del campo de viento cuenta una pasada y el reinicio lo pone en cero (pasadas {passes}, cero {zeroed}, sonda {probeTravel:F1} m)");
             }
 
             // --- KI-204: el molino gira con viento (empuje sobre el rotor como el de un hechizo), sube el balde, y el reinicio lo baja.
@@ -1979,12 +1997,13 @@ namespace SpellSimulator.EditorTools
                 float speed = 0f, bucketUp = 0f;
                 if (mill != null && rotor != null && world != null)
                 {
+                    Time.timeScale = SmokeSimSpeed;   // fisica-t3fix: tiempo simulado, mas pasos por cuadro
                     world.ResetWorld();
                     yield return null;
                     Vector3 windDir = -rotor.transform.forward;   // de frente, desde el centro del campo
-                    for (float end = Time.realtimeSinceStartup + 3f; Time.realtimeSinceStartup < end;)
+                    for (float end = Time.time + 3f; Time.time < end;)
                     {
-                        rotor.AddForce(windDir * 15f, ForceMode.Acceleration);
+                        rotor.AddForce(windDir * (15f * Time.deltaTime), ForceMode.VelocityChange);   // fisica-t3fix: 15 m/s² por tiempo simulado, no por cuadro
                         speed = Mathf.Max(speed, Mathf.Abs(mill.RotorSpeed));
                         yield return null;
                     }
@@ -1995,6 +2014,7 @@ namespace SpellSimulator.EditorTools
                     yield return null;
                     lowered = mill.BucketHeightNow < 0.05f;
                 }
+                Time.timeScale = 1f;
                 Check(spins && lifts && lowered, $"KI-204: el molino gira con viento y sube el balde; el reinicio lo baja (giro max {speed:F1} rad/s, balde {bucketUp:F2} m, bajado {lowered})");
             }
             // --- KI-205: dentro de la torre, un farol colgado se hamaca con un empujon y vuelve; la campana suena al hamacarse.
@@ -2008,20 +2028,22 @@ namespace SpellSimulator.EditorTools
                 float swing = 0f;
                 if (lamp != null && bell != null && ringer != null)
                 {
+                    Time.timeScale = SmokeSimSpeed;   // fisica-t3fix: tiempo simulado, mas pasos por cuadro
                     Vector3 rest = lamp.position;
                     lamp.AddForce(Vector3.right * 3f, ForceMode.VelocityChange);
                     int ringsBefore = ringer.Rings;
                     bell.AddForce(Vector3.forward * 2.5f, ForceMode.VelocityChange);
-                    for (float end = Time.realtimeSinceStartup + 1f; Time.realtimeSinceStartup < end;)
+                    for (float end = Time.time + 1f; Time.time < end;)
                     {
                         swing = Mathf.Max(swing, Vector3.Distance(lamp.position, rest));
                         yield return null;
                     }
                     swings = swing > 0.2f;
-                    for (float end = Time.realtimeSinceStartup + 5f; Time.realtimeSinceStartup < end;) yield return null;
+                    for (float end = Time.time + 5f; Time.time < end;) yield return null;
                     hangs = Vector3.Distance(lamp.position, rest) < 0.15f;
                     rings = ringer.Rings > ringsBefore;
                 }
+                Time.timeScale = 1f;
                 Check(swings && hangs && rings, $"KI-205: en la torre el farol colgado se hamaca ({swing:F2} m) y vuelve a colgar ({hangs}); la campana suena al hamacarla ({rings})");
             }
             // --- KI-183: un chorro de agua lanzado desde el lienzo del atril no hace volar al atril (antes se empujaba a si mismo).

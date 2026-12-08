@@ -8,6 +8,9 @@ Al resolver uno, no lo borres: marcalo resuelto y explicá cómo.
 
 ## Abiertos
 
+### KI-213
+🟢 `abierto (deuda), barquitos arreglados 2026-12-08 (PC2, fisica-t3fix)` — `WaterVolume` usa un solo collider por cuerpo (el último que entró) para la flotación: un cuerpo con varios colliders puede flotar sobre el equivocado. Barquitos: arreglado dejando un collider (`MapBoats` solo el casco; `BoatKeel` apaga los colliders altos).
+
 ### KI-206
 🟢 `arreglado 2026-12-07 (PC2, ARTE-MAPA, 056dd726)` — **Más baldosas que brillen al pisarlas** (Tamara). `MapWhaTiles` agrega tramos desde la puerta de la torre al Nexo y del Nexo hacia el Archivo, un arco frente a la torre y las entradas de las 9 zonas: 108 baldosas en un solo `WhaTilePath`, sin encimarse (0,55 m) ni quedar tapadas. Chequeo de smoke de las baldosas WHA (trigger, contorno y `TileAt`).
 

@@ -47,9 +47,8 @@ namespace SpellSimulator.EditorTools.Map
                 var hull = go.AddComponent<BoxCollider>();
                 hull.center = new Vector3(0f, 0.05f, 0f);
                 hull.size = new Vector3(0.42f, 0.2f, 0.85f);
-                var sail = go.AddComponent<BoxCollider>();
-                sail.center = new Vector3(0f, 0.42f, 0.02f);
-                sail.size = new Vector3(0.04f, 0.5f, 0.42f);
+                // Un solo collider (t3fix): WaterVolume calcula la flotacion con el ultimo collider del cuerpo que entro al agua; con el de la
+                // vela, el barco se hundia hasta que la vela quedaba a 5/8 bajo el agua (pivote a -1,78, apoyado en el fondo). La vela es solo malla.
                 var rb = go.AddComponent<Rigidbody>();
                 rb.mass = BoatMass;
                 rb.linearDamping = 0.4f;
