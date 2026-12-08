@@ -521,8 +521,8 @@ namespace SpellSimulator.Player
             else if (crouchDownAt >= 0f && crouchToggleAction.IsPressed())
             {
                 float heldFor = Time.unscaledTime - crouchDownAt;
-                if (crouchHoldStage == 0 && heldFor >= VrHoldControlsSeconds) { crouchHoldStage = 1; VrControlsToggle = true; }
-                else if (crouchHoldStage == 1 && heldFor >= VrHoldCalibrateSeconds) { crouchHoldStage = 2; VrRecalibrate = true; }
+                if (crouchHoldStage == 0 && heldFor >= VrHoldControlsSeconds) { crouchHoldStage = 1; VrControlsToggle = true; ActionFeedback.Done(PlayerAction.Controls); }
+                else if (crouchHoldStage == 1 && heldFor >= VrHoldCalibrateSeconds) { crouchHoldStage = 2; VrRecalibrate = true; ActionFeedback.Done(PlayerAction.Recalibrate, "Altura recalibrada"); }
             }
             if (crouchToggleAction.WasReleasedThisFrame()) crouchDownAt = -1f;
 
@@ -560,7 +560,8 @@ namespace SpellSimulator.Player
         private void SetVrCrouch(bool crouched)
         {
             vrCrouchLatched = crouched;
-            Hud.Notify("vrcrouch", crouched ? "Agachado (stick der. abajo o A para levantarte)" : "De pie", 2f);
+            // Aviso junto a la mano (vibración + cartelito) en vez del cartel de la HUD.
+            ActionFeedback.Done(crouched ? PlayerAction.Crouch : PlayerAction.Stand, crouched ? "Agachado (A o stick abajo: levantarte)" : "De pie");
         }
 
         /// <summary>[VR] El stick derecho vertical esta acercando o alejando algo: no agacha. Lo fija el interactor.</summary>

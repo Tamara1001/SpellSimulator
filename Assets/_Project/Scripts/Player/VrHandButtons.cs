@@ -160,24 +160,26 @@ namespace SpellSimulator.Player
 
         private void Press(int cell)
         {
+            // Aviso junto a la mano (ActionFeedback de hud-ui). Deshacer con herramienta y la goma los avisa quien los ejecuta
+            // (PlayerInteractor / PhysicalTool), para no avisar dos veces.
             switch (cell)
             {
                 case 0:
                     if (interactor.MainItem != null) input.RequestHandCommand(VrHandCommand.Undo);
-                    else ink.Undo();
+                    else { ink.Undo(); ActionFeedback.Done(PlayerAction.Undo); }
                     break;
                 case 1:
                     // Respaldo del gesto «soltar un ave»: deja flotando lo que tenga cualquiera de las dos manos.
-                    if (!interactor.ReleaseFloating(false) && !interactor.ReleaseFloating(true)) { Hud.Notify("vrbutton", "No tenés nada en la mano", 1.5f); return; }
+                    if (interactor.ReleaseFloating(false) || interactor.ReleaseFloating(true)) ActionFeedback.Done(PlayerAction.Throw, Names[cell]);
+                    else ActionFeedback.Denied(PlayerAction.Throw, "No tenés nada en la mano");
                     break;
                 case 2: input.RequestHandCommand(VrHandCommand.Width); break;
-                case 3: input.RequestHandCommand(VrHandCommand.Grimoire); break;
-                case 4: input.RequestHandCommand(VrHandCommand.Help); break;
-                case 5: input.RequestHandCommand(VrHandCommand.Recalibrate); break;
-                case 6: ink.Clean(); break;
-                case ResetCell: input.RequestHandCommand(VrHandCommand.Reset); break;
+                case 3: input.RequestHandCommand(VrHandCommand.Grimoire); ActionFeedback.Done(PlayerAction.Grimoire); break;
+                case 4: input.RequestHandCommand(VrHandCommand.Help); ActionFeedback.Done(PlayerAction.Controls, Names[cell]); break;
+                case 5: input.RequestHandCommand(VrHandCommand.Recalibrate); ActionFeedback.Done(PlayerAction.Recalibrate, "Altura recalibrada"); break;
+                case 6: ink.Clean(); ActionFeedback.Done(PlayerAction.Reload, "Dedo limpio (tinta común)"); break;
+                case ResetCell: input.RequestHandCommand(VrHandCommand.Reset); ActionFeedback.Done(PlayerAction.ResetWorld); break;
             }
-            Hud.Notify("vrbutton", Names[cell], 1f);
         }
     }
 }
