@@ -5,6 +5,10 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-07 — FÍSICAS (PC2): el campo de aire reacciona al viento (KI-204)
+
+- `WindCatcher`: los juguetes toman el viento de los hechizos con alcance generoso, en cada vela, más una brisa suave. `MapWindGarden`: jardín de viento con un juguete por tipo de articulación y piedras para tirar; el molino se acerca. Tests `WindCatcherMathTests` y un chequeo de smoke. Necesita Build.
+
 ## 2026-12-08 — MENÚ (PC2): plan estético, puntos 5 a 8
 - Logo: más chico (620 × 484), late suave y en PC sigue al mouse con parallax (logo 16 px, motas de la interfaz 7 px). En VR sin parallax y a 30 Hz.
 - Motas en el mundo mientras el menú está abierto (ParticleSystem con LightOrb; PC 70, Quest 36 más chicas cerca de la cabeza).

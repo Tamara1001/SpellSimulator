@@ -12,7 +12,7 @@ namespace SpellSimulator.EditorTools.Map
     public static class MapWindToys
     {
         private const float RingRadius = 0.9f, RingCenter = 0.75f, RingZ = 9f, RingLegX = 1.02f;   // copia de MapStructures.WindField
-        private const float MillX = -4.2f, MillZ = 10.2f, MillHeight = 3.1f, BladeLength = 1.05f;
+        private const float MillX = -3.8f, MillZ = 4.6f, MillHeight = 2.3f, BladeLength = 1.05f;   // fisica9: al alcance del viento
         private const int Beads = 10;
         private static readonly Color Bead = new Color(0.55f, 0.5f, 0.42f), Bar = new Color(0.33f, 0.21f, 0.13f);
         private static readonly Color Blade = new Color(0.92f, 0.88f, 0.78f), BladeFrame = new Color(0.45f, 0.3f, 0.19f), Metal = new Color(0.45f, 0.45f, 0.48f);

@@ -2149,6 +2149,90 @@ namespace SpellSimulator.EditorTools
                 Time.timeScale = 1f;
                 Check(swings && hangs && rings, $"KI-205: en la torre el farol colgado se hamaca ({swing:F2} m) y vuelve a colgar ({hangs}); la campana suena al hamacarla ({rings})");
             }
+            // --- KI-204: jardín de viento del campo de aire. La brisa mueve los juguetes sin hechizo, una ráfaga del atril hace girar el
+            // molinete del costado del chorro (a 1,3 m del eje: antes el viento no le llegaba), una piedra hamaca al muñeco y vuelve, y el
+            // badajo del carillón suena al golpear los tubos.
+            {
+                var pin = GameObject.Find("WindGarden_Pinwheel_1")?.GetComponent<Rigidbody>();
+                var dummy = GameObject.Find("WindGarden_Dummy_A")?.GetComponent<Rigidbody>();
+                var clapperGo = GameObject.Find("WindGarden_Chime_Clapper");
+                var clapper = clapperGo != null ? clapperGo.GetComponent<Rigidbody>() : null;
+                var ringer = clapperGo != null ? clapperGo.GetComponent<BellRinger>() : null;
+                var vane = GameObject.Find("WindField_Vane_1")?.transform;
+                var gustGo = GameObject.Find(SpellSimulator.World.Map.TutorialChallenges.CanvasName("wind.gust"));
+                var gustCanvas = gustGo != null ? gustGo.GetComponentInChildren<DrawingCanvas>() : null;
+                var gustCaster = Object.FindFirstObjectByType<SpellSimulator.Casting.SpellCaster>();
+                var windSite = GameObject.Find(SpellSimulator.World.Map.TutorialChallenges.WindSite)?.transform;
+                int catchers = Object.FindObjectsByType<WindCatcher>(FindObjectsSortMode.None).Length;
+                bool breezeMoves = false, gustValid = false, gustSpins = false, dummyBack = false, chimeRang = false;
+                float breezeSpin = 0f, vaneTurn = 0f, gustSpin = 0f, dummyTilt = 0f, dummyRest = -1f;
+                if (pin != null && dummy != null && clapper != null && ringer != null && vane != null && gustCanvas != null && gustCaster != null && windSite != null && world != null)
+                {
+                    WindCatcher.IgnoreDistance = true;
+                    Time.timeScale = 4f;   // mismos pasos de fisica, menos tiempo real (fisica8)
+                    world.ResetWorld();
+                    yield return null;
+                    // 1. Brisa: 3 s sin hechizos, la veleta o el molinete se mueven.
+                    Quaternion vane0 = vane.rotation;
+                    for (float end = Time.time + 3f; Time.time < end;)
+                    {
+                        breezeSpin += Mathf.Abs(Vector3.Dot(pin.angularVelocity, pin.transform.forward)) * Time.deltaTime;
+                        vaneTurn = Mathf.Max(vaneTurn, Quaternion.Angle(vane0, vane.rotation));
+                        yield return null;
+                    }
+                    breezeMoves = breezeSpin > 1f || vaneTurn > 5f;
+                    // 2. Ráfaga desde el atril de «wind.gust», parado donde se para quien dibuja: el molinete del costado gira mucho más.
+                    Transform head = SpellSimulator.Core.PlayerRegistry.Local != null ? SpellSimulator.Core.PlayerRegistry.Local.Head : null;
+                    Vector3 headPos = head != null ? head.position : Vector3.zero;
+                    Quaternion headRot = head != null ? head.rotation : Quaternion.identity;
+                    if (head != null)
+                    {
+                        Vector3 eye = SpellSimulator.EditorTools.Map.MapTutorialStations.At(windSite, new Vector3(0.4f, 0f, 0.9f)) + Vector3.up * 1.6f;
+                        head.SetPositionAndRotation(eye, Quaternion.LookRotation(gustCanvas.transform.position - eye));
+                    }
+                    HarnessSeals.Draw(gustCanvas, "wind-directs-air", ("column", 0f), ("column", 180f));
+                    var gust = gustCaster.Cast(gustCanvas);
+                    gustValid = gust.valid && gust.element == SpellSimulator.Compiler.ElementType.Wind;
+                    float pinBreeze = breezeSpin / 3f;
+                    for (float end = Time.time + 2f; Time.time < end;)
+                    {
+                        gustSpin += Mathf.Abs(Vector3.Dot(pin.angularVelocity, pin.transform.forward)) * Time.deltaTime;
+                        yield return null;
+                    }
+                    gustSpins = gustValid && gustSpin / 2f > pinBreeze * 2f + 1f;
+                    if (head != null) head.SetPositionAndRotation(headPos, headRot);
+                    world.ResetWorld();
+                    yield return null;
+                    // 3. Piedra de 1,5 kg a 8 m/s contra el pecho del muñeco: se inclina y el resorte lo devuelve.
+                    Quaternion up0 = dummy.rotation;
+                    var rock = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+                    rock.name = "Smoke_GardenRock";
+                    rock.transform.localScale = Vector3.one * 0.15f;
+                    Vector3 chest = dummy.position + Vector3.up * 1.0f;
+                    Vector3 from = chest - dummy.transform.forward * 1.2f;   // el pecho (blanco rojo) mira a -forward del muñeco, hacia el centro
+                    rock.transform.position = from;
+                    var rockBody = rock.AddComponent<Rigidbody>();
+                    rockBody.mass = 1.5f;
+                    rockBody.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
+                    rockBody.linearVelocity = (chest - from).normalized * 8f;
+                    for (float end = Time.time + 1f; Time.time < end;) { dummyTilt = Mathf.Max(dummyTilt, Quaternion.Angle(up0, dummy.rotation)); yield return null; }
+                    Object.Destroy(rock);
+                    for (float end = Time.time + 3f; Time.time < end;) yield return null;
+                    dummyRest = Quaternion.Angle(up0, dummy.rotation);
+                    dummyBack = dummyTilt > 6f && dummyRest < 6f;
+                    // 4. Carillón: un empujón al badajo lo hace pegar contra los tubos.
+                    int rings0 = ringer.Rings;
+                    clapper.linearVelocity = windSite.right * 1.8f;
+                    for (float end = Time.time + 2f; Time.time < end && ringer.Rings == rings0;) yield return null;
+                    chimeRang = ringer.Rings > rings0;
+                    world.ResetWorld();
+                    yield return null;
+                }
+                Time.timeScale = 1f;
+                WindCatcher.IgnoreDistance = false;
+                Check(catchers >= 25 && breezeMoves && gustSpins && dummyBack && chimeRang,
+                    $"KI-204: jardín de viento: la brisa los mueve, la ráfaga gira el molinete del costado, una piedra hamaca al muñeco y el carillón suena (catchers {catchers}, brisa {breezeSpin:F1} rad / veleta {vaneTurn:F0}°, ráfaga valida {gustValid} {gustSpin:F1} rad en 2 s, muñeco {dummyTilt:F0}° → {dummyRest:F0}°, carillón {chimeRang})");
+            }
             // --- KI-183: un chorro de agua lanzado desde el lienzo del atril no hace volar al atril (antes se empujaba a si mismo).
             {
                 var fieldEasel = Find("Easel_Field");
