@@ -50,7 +50,7 @@ namespace SpellSimulator.Tests.EditMode
             Vector3 target = AmbientFloatMath.Target(0.8f, Vector3.right);
             Vector3 fine = Vector3.zero, coarse = Vector3.zero;
             for (int i = 0; i < 60; i++) fine = AmbientFloatMath.Step(fine, target, 1f / 60f);
-            for (int i = 0; i < 6; i++) coarse = AmbientFloatMath.Step(coarse, target, 0.1f);
+            for (int i = 0; i < 10; i++) coarse = AmbientFloatMath.Step(coarse, target, 0.1f);   // el mismo segundo en cuadros de 0,1 s
             Assert.AreEqual(fine.magnitude, coarse.magnitude, 0.02f, "el suavizado no depende de los cuadros por segundo");
             Vector3 far = AmbientFloatMath.Step(Vector3.zero, Vector3.right * 50f, 10f);
             Assert.LessOrEqual(far.magnitude, AmbientFloatMath.MaxOffset + 1e-4f);

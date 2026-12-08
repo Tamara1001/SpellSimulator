@@ -32,6 +32,7 @@ namespace SpellSimulator.Reactions
 
         private void Start()
         {
+            if (markMaterial != null) GroundMarks.MarkMaterial = markMaterial;   // fisica-suelo2: calcos de golpes de roca y crush
             var output = FindFirstObjectByType<SpellOutputController>();
             if (output == null) return;
             earthLook = output.LookFor(Compiler.ElementType.Earth);

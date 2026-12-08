@@ -68,6 +68,31 @@ namespace SpellSimulator.Reactions
         /// <summary>Con cráter, las estacas brotan más afuera (en el borde, no en el fondo).</summary>
         private const float StakeRingOnCrater = 1.35f;
 
+        /// <summary>Material de las marcas para quien no lo tiene a mano (golpes de roca, crush): lo pone <see cref="GroundReactions"/> al arrancar.</summary>
+        public static Material MarkMaterial { get; set; }
+
+        /// <summary>
+        /// Calco de impacto (destrucción E, fisica-suelo2): donde el suelo no se hunde (caminos, piedra, cerca de objetos fijos) un golpe fuerte
+        /// deja una marca oscura con borde, polvo y un par de astillas. Devuelve false sin material.
+        /// </summary>
+        public static bool Impact(Vector3 point, Vector3 normal, float radius)
+        {
+            if (MarkMaterial == null) return false;
+            Spawn(point, normal, radius, MarkMaterial, new Color(0.14f, 0.12f, 0.1f, 0.7f), 1f, 0f);
+            Puffs.Emit(Puffs.Kind.Dust, point + normal * 0.15f, Mathf.Clamp(radius * 0.6f, 0.4f, 1f), 3);
+            for (int i = 0; i < ImpactChips; i++)
+            {
+                Vector2 around = Random.insideUnitCircle * radius * 0.4f;
+                var rb = DebrisPool.Spawn(point + new Vector3(around.x, 0.2f, around.y), Random.rotation, Vector3.one * (0.08f + Random.value * 0.08f),
+                    null, World.Map.ValleyShape.Rock, 0.5f);
+                if (rb == null) break;
+                rb.AddForce(new Vector3(around.x, 1.5f + Random.value, around.y) * 2.5f, ForceMode.VelocityChange);
+            }
+            return true;
+        }
+
+        private const int ImpactChips = 2;
+
         public static void ClearAll()
         {
             while (marks.Count > 0) { var m = marks.Dequeue(); if (m != null) Object.Destroy(m); }

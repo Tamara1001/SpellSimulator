@@ -64,6 +64,7 @@ namespace SpellSimulator.Tests
             { "earth.wall", "Burst, Jet" },
             { "earth.pulverize", "Burst" },   // info8: el mismo sello que archive.crush
             { "earth.crush", "Burst" },
+            { "earth.sink", "Burst" },   // info8-suelo: el mismo sello, acostado
             { "fire.embers", "Burst, Jet, Spray" },
             { "wind.gust", "Burst, Jet" },
             { "wind.hold", "Burst, Hold" },

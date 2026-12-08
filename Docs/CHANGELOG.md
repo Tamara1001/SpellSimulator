@@ -10,6 +10,18 @@ Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qu
 - EditMode (1353/1355), smoke (5 FAIL de física), los scripts de capturas de `PC1_PENDIENTE.md` §3 y 4 ejercicios de `HarnessTutorials`.
   Resultados y lista para la PC2 en `Docs/handoff_pc1/RESULTADOS_PC1.md`; capturas en `Docs/Capturas/`. Sin cambios de código.
 
+## 2026-12-08 — Multijugador (PC2): el avatar remoto camina y mueve los brazos
+
+- El avatar remoto camina según su velocidad por red y los brazos siguen las manos (IK aproximada), sin red extra (multiplayer3, `RemoteAvatarPose`, `RemoteGaitMath`). Tests `RemoteGaitMathTests`. Docs: handoff_pc2/PRUEBA_QUEST_SIGUIENTE.
+
+## 2026-12-08 — Información (PC2): hundir el piso, tercer ejercicio de romper
+
+- Hundir el piso (info8-suelo): tercer ejercicio de romper en el Taller de piedra, `earth.sink`: el mismo sello Rompepiedras acostado en el pasto de afuera hunde un cráter (fisica-suelo2); meta `GroundSunk` en el harness. Necesita Build. Docs: GAME_DESIGN.
+
+## 2026-12-08 — Física (PC2): cráteres de roca y de crush, montículo y pasto que sigue el suelo
+
+- fisica-suelo2 (destrucción C + E): la roca pesada que pega en el suelo hunde un cráter chico; el crush de tierra con el sello en el piso hunde uno grande y la re-forma levanta un montículo; donde el suelo no se hunde queda un calco de impacto con polvo; el pasto sigue el cráter y se entierra (ya no flota). Docs: KNOWN_ISSUES (KI-215), GAME_DESIGN.
+
 ## 2026-12-08 — Mapa regenerado en la PC1 con las tandas 5, 6 y 7
 
 - `MapBuilder.Build()` + iluminación. Se agregó la llamada a `MapWindGarden.Build` que faltaba en `MapBuilder` (el jardín de viento no se armaba). Fallos que quedan: KI-216. No se hicieron los chequeos con capturas de `handoff_pc2/PC1_PENDIENTE.md` §3 y §4.
@@ -18,6 +30,7 @@ Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qu
 ## 2026-12-08 — Publicado `3dd01bd6` en Meta ALPHA e itch.io (PC1)
 
 - 1220 tests EditMode en verde, Play smoke con 7 fallos (KI-214). Meta ALPHA: build `1577210045476565` (APK 94,6 MB). itch.io: `2026-12-08-3dd01bd6`; en local carga hasta el menú sin errores. Sin probar a mano.
+
 ## 2026-12-08 — Multijugador (PC2): teclado del Quest, buscador de salas y avatar del vestidor en red
 
 - Teclado del Quest (`QuestKeyboardManifest` declara `oculus.software.overlay_keyboard`), buscador de salas (sin unirse al azar: «Unirse» con el código vacío ya no entra a ninguna sala) y avatar del vestidor en red (`NetAvatarLook`); log del motivo de desconexión para WebGL y cola del transporte de 512 en WebGL (multiplayer2). Cambia la forma del avatar de red: APK, PC y WebGL del mismo commit. Tests `NetAvatarLookTests`, `QuestKeyboardManifestTests`, `NetRoomPickTests`.

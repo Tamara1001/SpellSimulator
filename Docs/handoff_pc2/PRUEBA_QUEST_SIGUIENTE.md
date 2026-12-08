@@ -73,8 +73,9 @@ Los dos con internet. **Desde la tanda multiplayer2** (reemplaza a «Unirse con 
 1. PC: Multijugador → Crear sala. Se ve el código y se entra al juego.
 2. Quest: Multijugador → elegir «Sala de <nombre del PC>» en la lista (si no aparece, «Buscar salas»). Entra; en el cartel del tutorial elegir **Saltear**.
    Probar también: apuntar al campo «Tu nombre» → aparece el teclado del Quest → escribir un nombre → el PC lo ve sobre la cabeza.
-3. Cada uno ve al otro con **el cuerpo que eligió en el vestidor** (pelo, cara y colores; parado, con la cabeza que gira y el nombre arriba) y se mueve suave.
-   Cambiar algo en el vestidor del grimorio: el otro lo ve cambiar. (Manos: esferas en PC o manitos en VR; los brazos del cuerpo quedan al costado.)
+3. Cada uno ve al otro con **el cuerpo que eligió en el vestidor** (pelo, cara y colores; con la cabeza que gira y el nombre arriba) y se mueve suave.
+   Cambiar algo en el vestidor del grimorio: el otro lo ve cambiar. Al caminar, las piernas del cuerpo remoto dan pasos (más largos al correr) y quieto
+   queda parado; los brazos siguen las manos (manitos en VR, esferas en PC) y la mano del modelo no se ve doble con la manito.
 4. El del Quest agarra de cerca una hoja y una caja, las suelta flotando y las arroja: el de PC las ve igual. Guardar la pluma en el cinturón y sacarla.
    Probar agarrar los dos el mismo objeto: gana el primero, al otro se le suelta.
 5. El del Quest dibuja y lanza un hechizo (fuego o agua): el de PC ve el trazo y el efecto, y el efecto mueve/quema cosas del mundo.
@@ -91,5 +92,5 @@ Los dos con internet. **Desde la tanda multiplayer2** (reemplaza a «Unirse con 
     suministros y exhibidores siguen con sus objetos (antes el anfitrión destruía lo creado durante la sala al cerrarla).
 
 Si algo falla, anotar el paso y si el otro jugador se ve o no (si no se ve nadie: conexión; si se ven pero los objetos no coinciden: huella o
-réplica). Esperado y no es error: el cuerpo remoto no camina ni mueve los brazos (está parado y lo llevan los pies del jugador), el puente colgante y los papeles
+réplica). Esperado y no es error: los pies del cuerpo remoto pisan a la altura del jugador, no siguen escalones ni pendientes; el puente colgante y los papeles
 que vuelan son de cada uno, los dos aparecen en el mismo lugar.

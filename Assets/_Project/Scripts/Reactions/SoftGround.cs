@@ -84,6 +84,13 @@ namespace SpellSimulator.Reactions
         private ShadowCastingMode shadows;
         private bool receiveShadows;
         private float lastDig = float.NegativeInfinity, nextTick;
+        // fisica-suelo2: el corrimiento del suelo en una textura (un texel por vértice fino) para que el pasto siga el cráter y se entierre
+        // (StylizedLit.shader, ApplyAmbientSway). Se sube a la GPU como mucho una vez por frame y solo si cambió.
+        private static readonly int SoftTexId = Shader.PropertyToID("_SoftGroundTex"), SoftRectId = Shader.PropertyToID("_SoftGroundRect"),
+            SoftOnId = Shader.PropertyToID("_SoftGroundOn");
+        private Texture2D softTex;
+        private ushort[] softData;
+        private bool softDirty;
 
         public int FineChunks => active.Count;
 
@@ -201,6 +208,18 @@ namespace SpellSimulator.Reactions
             }
             rend.enabled = false;
             col.enabled = false;
+
+            int texSize = SoftGroundMath.SoftTexSize;
+            softData = new ushort[texSize * texSize];   // 0 en half = 0 m
+            softTex = new Texture2D(texSize, texSize, TextureFormat.RHalf, false, true)
+            {
+                name = "SoftGround", wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear
+            };
+            softTex.SetPixelData(softData, 0);
+            softTex.Apply(false, false);
+            Shader.SetGlobalTexture(SoftTexId, softTex);
+            Shader.SetGlobalVector(SoftRectId, SoftGroundMath.SoftTexRect());
+            Shader.SetGlobalFloat(SoftOnId, 1f);
         }
 
         private static void EnsureTopology()
@@ -311,6 +330,7 @@ namespace SpellSimulator.Reactions
             if (f.Go != null) Destroy(f.Go);
             if (f.Mesh != null) Destroy(f.Mesh);
             if (f.ColMesh != null) Destroy(f.ColMesh);
+            WriteSoft(f, true);
         }
 
         private void RebuildRender()
@@ -375,6 +395,7 @@ namespace SpellSimulator.Reactions
             if (!f.TrisSet) { f.Mesh.triangles = fineTris; f.ColMesh.triangles = colTris; f.TrisSet = true; f.Mesh.RecalculateBounds(); }
             f.ColMesh.RecalculateBounds();
             if (!pendingBake.Contains(f)) pendingBake.Add(f);
+            WriteSoft(f, false);
         }
 
         private void ProcessBakes(int max)
@@ -468,6 +489,26 @@ namespace SpellSimulator.Reactions
             return true;
         }
 
+        private static readonly RaycastHit[] groundHits = new RaycastHit[8];
+
+        /// <summary>
+        /// Suelo del mapa (con <see cref="GroundSurface"/>) debajo de <paramref name="from"/>, a lo sumo <paramref name="down"/> m. Ignora lo que se
+        /// mueve encima (escombros, el jugador). Lo usan el crush y la re-forma con tierra para saber si su esfera toca el piso.
+        /// </summary>
+        public static bool FindGround(Vector3 from, float down, out Vector3 point, out Vector3 normal)
+        {
+            point = from; normal = Vector3.up;
+            int n = Physics.RaycastNonAlloc(from, Vector3.down, groundHits, down, ~0, QueryTriggerInteraction.Ignore);
+            float best = float.MaxValue;
+            for (int i = 0; i < n; i++)
+            {
+                RaycastHit h = groundHits[i];
+                if (h.distance >= best || h.collider.attachedRigidbody != null || h.collider.GetComponentInParent<GroundSurface>() == null) continue;
+                best = h.distance; point = h.point; normal = h.normal;
+            }
+            return best < float.MaxValue;
+        }
+
         /// <summary>Corrimiento del suelo (m) en el punto: negativo en un cráter, 0 si no se tocó.</summary>
         public float OffsetAt(Vector3 world)
         {
@@ -520,6 +561,29 @@ namespace SpellSimulator.Reactions
         private void OnEnable() => MagicWorld.WorldReset += RestoreAll;
         private void OnDisable() => MagicWorld.WorldReset -= RestoreAll;
 
+        /// <summary>Copia los corrimientos del trozo a la textura del pasto (o ceros si <paramref name="clear"/>).</summary>
+        private void WriteSoft(Fine f, bool clear)
+        {
+            if (softData == null) return;
+            int size = SoftGroundMath.SoftTexSize, a0 = f.Cx * SoftGroundMath.FinePerChunk, b0 = f.Cz * SoftGroundMath.FinePerChunk;
+            for (int a = 0; a < Grid; a++)
+            for (int b = 0; b < Grid; b++)
+            {
+                int x = a0 + a, z = b0 + b;
+                if (x >= size || z >= size) continue;
+                softData[z * size + x] = clear ? (ushort)0 : Mathf.FloatToHalf(f.Off[G(a, b)]);
+            }
+            softDirty = true;
+        }
+
+        private void LateUpdate()
+        {
+            if (!softDirty || softTex == null) return;
+            softDirty = false;
+            softTex.SetPixelData(softData, 0);
+            softTex.Apply(false, false);
+        }
+
         private void Update()
         {
             if (pendingBake.Count > 0) ProcessBakes(MaxBakesPerFrame);
@@ -565,6 +629,8 @@ namespace SpellSimulator.Reactions
             if (Instance == this) Instance = null;
             for (int i = active.Count - 1; i >= 0; i--) Unrefine(active[i]);
             if (renderMesh != null) Destroy(renderMesh);
+            Shader.SetGlobalFloat(SoftOnId, 0f);
+            if (softTex != null) Destroy(softTex);
             if (chunkCols != null)
                 foreach (var c in chunkCols) if (c != null && c.sharedMesh != null) Destroy(c.sharedMesh);
         }

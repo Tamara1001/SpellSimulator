@@ -258,6 +258,13 @@ namespace SpellSimulator.Output
             if (Net.NetCast.IsClientOnly) return; // en red solo el anfitrion corta; los clientes reciben el corte (NetEffectsSync)
             int removed = World.MeshBreaker.Break(center, radius);
             if (removed > 0) Debug.Log($"[Romper] hueco de {radius:F1} m, {removed} triangulos");
+            // fisica-suelo2 (destrucción C): con el sello en el piso (papel acostado), el suelo blando se hunde; donde no se puede, calco.
+            if (frame.Normal.y > 0.5f && Reactions.SoftGround.FindGround(center + Vector3.up * 0.2f, radius + 0.2f, out Vector3 ground, out Vector3 groundNormal))
+            {
+                Reactions.SoftGroundMath.CrushCrater(radius, plan.Crush, out float craterRadius, out float depth);
+                if (Reactions.SoftGround.Crater(ground, craterRadius, depth)) Debug.Log($"[Romper] crater de {craterRadius:F1} m y {depth:F2} m de hondo");
+                else Reactions.GroundMarks.Impact(ground, groundNormal, craterRadius * 0.7f);
+            }
         }
 
         /// <summary>
@@ -270,6 +277,12 @@ namespace SpellSimulator.Output
             float radius = AreaRadius(plan.Reform);
             Vector3 center = frame.Origin + frame.Outward * radius * 0.7f + Vector3.up * (frame.Normal.y > 0.5f ? radius * 0.3f : 0f);
             int restored = World.MeshBreaker.Reform(center, radius, reformed);
+            // fisica-suelo2: con el sello en el piso, la re-forma levanta un monticulo (rellena primero si habia crater). Solo el anfitrion: viaja por red.
+            if (!Net.NetCast.IsClientOnly && frame.Normal.y > 0.5f && Reactions.SoftGround.FindGround(center + Vector3.up * 0.2f, radius + 0.2f, out Vector3 ground, out _))
+            {
+                Reactions.SoftGroundMath.Mound(radius, plan.Reform, out float moundRadius, out float height);
+                if (Reactions.SoftGround.Crater(ground, moundRadius, -height)) Debug.Log($"[Re-formar] monticulo de {moundRadius:F1} m y {height:F2} m");
+            }
             reformHeld = reformed.Count > 0;
             if (restored > 0) Debug.Log($"[Re-formar] {restored} estructuras, {reformed.Count} huecos cerrados (radio {radius:F1} m)");
         }

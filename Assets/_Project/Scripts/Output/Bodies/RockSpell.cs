@@ -77,6 +77,7 @@ namespace SpellSimulator.Output
             var expiring = go.AddComponent<ExpiringBody>();
             expiring.Init(RockMath.LifeSeconds, RockMath.ShrinkSeconds);
 
+            go.AddComponent<Reactions.GroundImpact>();   // fisica-suelo2: al caer o pegar fuerte en el suelo hunde un crater
             var forming = go.AddComponent<RockForming>();
             forming.Init(rb, col, radius, formSeconds);
             // Levitacion: la roca queda flotando donde nace. Region (directed): sale lanzada.

@@ -217,14 +217,14 @@ Cada signo dibujado en el anillo hace algo propio (canon: wiki de Witch Hat Atel
 | **Levitación / Flotar** | Sostiene la magia a una altura (orbe). | La roca queda flotando. |
 | **Atracción (pull)** | Atrae materia del mismo elemento. | Atrae piedras. |
 | **Convergencia** | Lente: chorro más fino y fuerte. | Compacta: la forma queda **fija** hasta reiniciar. |
-| **Crush** | Rompe lo frágil y +50 % de daño a seres vivos. Dibujado **hacia afuera** (invertido) no rompe ni daña. | **Wall Breaker**: abre un hueco en paredes y estructuras (no en libros ni portales). **Invertido** re-forma lo roto mientras dura el hechizo; al soltar se vuelve a romper. |
+| **Crush** | Rompe lo frágil y +50 % de daño a seres vivos. Dibujado **hacia afuera** (invertido) no rompe ni daña. | **Wall Breaker**: abre un hueco en paredes y estructuras (no en libros ni portales). **Invertido** re-forma lo roto mientras dura el hechizo; al soltar se vuelve a romper. Con tierra y el sello en el piso, además hunde el suelo; la re-forma levanta un montículo. |
 | **Región** | Apunta la magia. | La roca sale **lanzada**. |
 | **Weave** | Trenza: suma giro (chorro helicoidal). | Rocas en remolino. |
 | **Collection** | Junta lo suelto alrededor en un punto. | — |
 | **Billowing** | Nube: lo suelto casi no pesa un rato. | — |
 | **Repetition** | Rebobina: los objetos vuelven a su lugar y se desquema el fuego/agua. | — |
 
-Los muros, puentes y estacas se hunden solos a los 60 s (salvo con convergencia; máximo 48 temporales y 24 fijos). Tutoriales: **Taller de piedra** (tierra; romper: una roca que se pulveriza y un murito que se perfora, con tierra + crush) y **Laboratorio del lago** (agua con columnas y un caballete orientable que arranca **invertido**: dispara por detrás, hacia el lago) en el mapa, además de las estaciones de la torre.
+Los muros, puentes y estacas se hunden solos a los 60 s (salvo con convergencia; máximo 48 temporales y 24 fijos). Tutoriales: **Taller de piedra** (tierra; romper: una roca que se pulveriza, un murito que se perfora y, acostado en el pasto, el suelo que se hunde, con tierra + crush) y **Laboratorio del lago** (agua con columnas y un caballete orientable que arranca **invertido**: dispara por detrás, hacia el lago) en el mapa, además de las estaciones de la torre.
 
 ## Controles
 
