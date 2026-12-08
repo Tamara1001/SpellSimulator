@@ -1,5 +1,5 @@
-// Unity_RunCommand, en modo edición (sin Play): fotos de las cajas y baúles de la torre (biblioteca de la planta baja y piso 2).
-// Correrlo con «cual = "antes"» antes del Build y con «cual = "despues"» después. Imprime cuáles de las 7 existen.
+// Unity_RunCommand, en modo edición (sin Play): fotos de las cajas y baúles de la torre (biblioteca de la planta baja; las 4 del piso 2 son de TowerProps.Alchemy, que no se arma desde 42b393e6).
+// Correrlo con «cual = "antes"» antes del Build y con «cual = "despues"» después. Imprime cuáles de las 3 existen.
 using UnityEngine;
 using UnityEditor;
 using SpellSimulator.EditorTools.Map;
@@ -8,7 +8,7 @@ internal class CommandScript : IRunCommand
     public void Execute(ExecutionResult result)
     {
         string cual = "antes";   // "antes" o "despues"
-        string[] names = { "Chest_Library_A", "Crate_Library_A", "Crate_Library_B", "Chest_Tower2_A", "Chest_Tower2_B", "Crate_Tower2_A", "Crate_Tower2_B" };
+        string[] names = { "Chest_Library_A", "Crate_Library_A", "Crate_Library_B" };
         int found = 0;
         foreach (var n in names)
         {
@@ -19,14 +19,12 @@ internal class CommandScript : IRunCommand
             result.Log("{0}: malla {1}, escala {2}, rb {3}, collider {4}", n, mf != null && mf.sharedMesh != null ? mf.sharedMesh.name : "-",
                 go.transform.localScale.ToString("F2"), go.GetComponent<Rigidbody>() != null, go.GetComponent<BoxCollider>() != null);
         }
-        result.Log("cajas de la torre: {0}/7", found);
+        result.Log("cajas de la torre: {0}/3", found);
         Vector3 o = MapBuilder.TowerOrigin();
-        float y2 = TowerBuilder.FloorHeight * 2f;
         var shots = new (string name, Vector3 pos, Vector3 aim)[]
         {
             // biblioteca: las cajas van contra el muro entre 108° y 126°; cámara desde el centro de la planta
             ("biblioteca", o + TowerBuilder.Polar(0.8f, 290f, 1.6f), o + TowerBuilder.Polar(3.6f, 116f, 0.4f)),
-            ("piso2", o + new Vector3(-1.4f, y2 + 1.7f, 1.6f), o + new Vector3(0.6f, y2 + 0.3f, -1.0f)),
         };
         var camGo = new GameObject("CapturaCajas");
         var cam = camGo.AddComponent<Camera>();
