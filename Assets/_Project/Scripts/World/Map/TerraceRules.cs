@@ -32,5 +32,28 @@ namespace SpellSimulator.World.Map
 
         /// <summary>Esta pasando por el aire sobre el muro bajo.</summary>
         public static bool Jumped(Vector3 local, bool grounded) => !grounded && OnLine(local, JumpWallAngle, StripHalfWidth + 0.2f);
+
+        /// <summary>
+        /// Paso al disco central de cristal (Tamara, 2026-12-07): un hueco en la baranda interior, despues del muro y antes de la reja
+        /// (el camino va 90 → 25 viga → 325 muro → 270 → 195 reja). Medio arco en grados: 9 grados a r 4,1 son ~1,3 m de paso.
+        /// </summary>
+        public const float CenterGateAngle = 270f, CenterGateHalfArc = 9f;
+
+        /// <summary>
+        /// ¿Esta abierto el paso al centro? Fuera del tutorial siempre; durante el tutorial, cuando ya se agacho y salto en esta vuelta
+        /// o en una anterior (queda guardado).
+        /// </summary>
+        public static bool CenterOpen(bool tutorialActive, bool movesDone, bool learnedBefore) => !tutorialActive || movesDone || learnedBefore;
+
+        /// <summary>Segundos que tarda en abrirse la barrera del centro (los barrotes se hunden y sube un aro de luz).</summary>
+        public const float CenterOpenSeconds = 1.1f;
+
+        /// <summary>Avance suavizado de la apertura (0 cerrada, 1 abierta): arranca rapido y frena al final.</summary>
+        public static float CenterOpenEase(float t)
+        {
+            t = Mathf.Clamp01(t);
+            float u = 1f - t;
+            return 1f - u * u * u;
+        }
     }
 }
