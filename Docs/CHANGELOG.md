@@ -5,6 +5,10 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-08 — ARTE DEL MAPA (PC2): atalaya, menhires, santuario y árboles CC0
+
+- Mapa: la atalaya tiene baranda torneada y banderín, los menhires runas doradas, el santuario grietas y enredadera; entre robles y abedules aparecen árboles CC0 (Quaternius) en versión liviana, hasta 18 comunes y 3 retorcidos, ≈ +3k tris (arte-mapa5).
+
 ## 2026-12-07 — MODELOS (PC2): atriles, caballetes, mesa de dibujo, cajas de la torre y easter eggs con sus FBX (KI-191)
 
 - Inventario de los 93 FBX WHA contra los constructores: 62 ya estaban en uso, la escalera usa sus 4 FBX solo como referencia (se arma por código con esas formas) y el laboratorio es de laboratorio-rework.

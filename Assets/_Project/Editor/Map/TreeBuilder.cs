@@ -88,6 +88,92 @@ namespace SpellSimulator.EditorTools.Map
             return b;
         }
 
+        // ---------------------------------------------------------------- arboles del pack CC0 (variedad)
+
+        /// <summary>
+        /// Arboles del pack CC0 (Quaternius, <c>Tools/Blender/Trees</c>) como variedad entre robles y abedules; los pinos no se tocan.
+        /// Se hornean desde la version liviana <c>Art/Models/Trees/Lite/*_Lite.fbx</c> (<c>Tools/Blender/Trees/arboles_cc0_lite.py</c>):
+        /// tronco y ramas del original reducidos, y la copa en bloques facetados en lugar de las tarjetas de hojas con alfa (que no
+        /// se pueden hornear a color de vertice). 0-2: comunes (~250-290 tris, 6,5-8,9 m); 3-4: retorcidos (~480 tris, a 10,5 m).
+        /// </summary>
+        public const int Cc0Variants = 5;
+        public const string Cc0Folder = "Assets/_Project/Art/Models/Trees/Lite";
+        private static readonly string[] Cc0Models = { "CommonTree_1_Lite", "CommonTree_3_Lite", "CommonTree_5_Lite", "TwistedTree_1_Lite", "TwistedTree_3_Lite" };
+        private const float TwistedHeight = 10.5f;
+        // De cada lugar de roble o abedul: ~22 % comun; retorcido solo en robles lejos del centro (~3,5 %). El tope lo pone MapBuilder.
+        private const float Cc0CommonChance = 0.22f, Cc0TwistedChance = 0.035f, TwistedMinRadius = 38f;
+
+        public static bool Cc0IsTwisted(int variant) => variant >= 3;
+
+        /// <summary>Capsula del tronco (radio, alto) del arbol CC0, a escala 1.</summary>
+        public static Vector2 Cc0Capsule(int variant) => Cc0IsTwisted(variant) ? new Vector2(0.6f, 4f) : new Vector2(0.35f, 3.2f);
+
+        /// <summary>Que arbol CC0 va en un lugar (-1 = ninguno): solo en robles y abedules. Determinista, sin el rng del mapa.</summary>
+        public static int Cc0At(float x, float z, Species s)
+        {
+            if (s == Species.Pine) return -1;
+            float h = Hash01(x, z, 11);
+            if (s == Species.Oak && h < Cc0TwistedChance && new Vector2(x, z).magnitude > TwistedMinRadius)
+                return 3 + Mathf.Min(1, (int)(Hash01(x, z, 12) * 2f));
+            if (h > 1f - Cc0CommonChance) return Mathf.Min(2, (int)(Hash01(x, z, 13) * 3f));
+            return -1;
+        }
+
+        private static float Hash01(float x, float z, int k)
+        {
+            uint h = unchecked((uint)(Mathf.FloorToInt(x * 13.7f) * 73856093) ^ (uint)(Mathf.FloorToInt(z * 11.3f) * 19349663) ^ (uint)(k * 83492791));
+            h ^= h >> 16; h = unchecked(h * 0x7FEB352Du); h ^= h >> 15; h = unchecked(h * 0x846CA68Bu); h ^= h >> 16;
+            return (h & 0xFFFFFF) / (float)0x1000000;
+        }
+
+        /// <summary>
+        /// Malla del arbol CC0 <paramref name="variant"/>: submalla 0 tronco y ramas (color de roble), 1 copa (los verdes del roble,
+        /// uno por material <c>Leaves_0/1/2</c>). Origen en el pie del tronco (lo deja asi el script de Blender).
+        /// </summary>
+        public static LowPolyMesh BuildCc0(int variant)
+        {
+            variant = Mathf.Abs(variant) % Cc0Variants;
+            string path = $"{Cc0Folder}/{Cc0Models[variant]}.fbx";
+            var go = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>(path);
+            if (go == null) throw new System.ArgumentException($"[TreeBuilder] no existe {path}");
+            var mf = go.GetComponentInChildren<MeshFilter>();
+            var mesh = mf.sharedMesh;
+            if (!mesh.isReadable) throw new System.InvalidOperationException($"[TreeBuilder] {path} no es legible: reimportar (WhaModelImportRules)");
+            Matrix4x4 toRoot = go.transform.worldToLocalMatrix * mf.transform.localToWorldMatrix;
+            var verts = mesh.vertices;
+            float minY = float.MaxValue, maxY = float.MinValue;
+            for (int i = 0; i < verts.Length; i++)
+            {
+                verts[i] = toRoot.MultiplyPoint3x4(verts[i]);
+                minY = Mathf.Min(minY, verts[i].y);
+                maxY = Mathf.Max(maxY, verts[i].y);
+            }
+            float k = Cc0IsTwisted(variant) ? TwistedHeight / Mathf.Max(0.01f, maxY - minY) : 1f;
+            Matrix4x4 m = Matrix4x4.Scale(Vector3.one * k) * Matrix4x4.Translate(new Vector3(0f, -minY, 0f));
+            var mats = mf.GetComponent<MeshRenderer>().sharedMaterials;
+            var b = new LowPolyMesh();
+            for (int pass = 0; pass < 2; pass++)   // 0 = tronco y ramas, 1 = copa
+            {
+                if (pass == 1) b.NextSubmesh();
+                for (int s = 0; s < mesh.subMeshCount; s++)
+                {
+                    string name = s < mats.Length && mats[s] != null ? mats[s].name : "";
+                    int leaf = name.IndexOf("Leaves", System.StringComparison.OrdinalIgnoreCase) < 0 ? -1
+                        : char.IsDigit(name[name.Length - 1]) ? name[name.Length - 1] - '0' : 0;
+                    if ((leaf >= 0) != (pass == 1)) continue;
+                    var t = mesh.GetTriangles(s);
+                    for (int i = 0; i < t.Length; i += 3)
+                    {
+                        Color c = leaf >= 0 ? LowPolyMesh.Jitter(OakGreens[leaf % OakGreens.Length], 0.07f, variant * 977 + i)
+                                            : LowPolyMesh.Jitter(OakTrunk, 0.06f, variant * 389 + i);
+                        c.a = 1f;
+                        b.Tri(m.MultiplyPoint3x4(verts[t[i]]), m.MultiplyPoint3x4(verts[t[i + 1]]), m.MultiplyPoint3x4(verts[t[i + 2]]), c);
+                    }
+                }
+            }
+            return b;
+        }
+
         private static void PineWha(LowPolyMesh b, int variant, bool lite)
         {
             variant = Mathf.Abs(variant) % PineVariants;

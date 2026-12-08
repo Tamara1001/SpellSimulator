@@ -365,14 +365,18 @@ namespace SpellSimulator.EditorTools.Map
                 foreach (float sx in new[] { -1f, 1f })
                     B(b, new Vector3(sx * (gap + edge) * 0.5f, y, edge), new Vector3(edge - gap, 0.08f, 0.08f), WoodA);
             }
+            // Balaustres torneados (plan de estructuras #5, perfil como el de la escalera de la torre). Las esquinas las ponen
+            // las filas de atrás y de adelante; los costados, solo los del medio.
             for (int k = 0; k <= 6; k++)
             {
                 float u = -edge + k * (2f * edge / 6f);
-                var size = new Vector3(0.07f, 1.04f, 0.07f);
-                B(b, new Vector3(u, deck + 0.52f, -edge), size, WoodB);
-                B(b, new Vector3(-edge, deck + 0.52f, u), size, WoodB);
-                B(b, new Vector3(edge, deck + 0.52f, u), size, WoodB);
-                if (Mathf.Abs(u) >= gap - 0.01f) B(b, new Vector3(u, deck + 0.52f, edge), size, WoodB);
+                Baluster(b, new Vector3(u, deck, -edge), 1.04f, WoodB);
+                if (k > 0 && k < 6)
+                {
+                    Baluster(b, new Vector3(-edge, deck, u), 1.04f, WoodB);
+                    Baluster(b, new Vector3(edge, deck, u), 1.04f, WoodB);
+                }
+                if (Mathf.Abs(u) >= gap - 0.01f) Baluster(b, new Vector3(u, deck, edge), 1.04f, WoodB);
             }
             foreach (float sx in new[] { -1f, 1f }) B(b, new Vector3(sx * gap, deck + 0.6f, edge), new Vector3(0.12f, 1.2f, 0.12f), WoodB);
             // Colision de la baranda: mas alta que la madera (1.7 m) para que no se salte (el salto sube ~1.2 m) y mas gruesa
@@ -408,6 +412,9 @@ namespace SpellSimulator.EditorTools.Map
             b.Frustum(Matrix4x4.Translate(apex + Vector3.up * 0.12f), 0.07f, 0.11f, 0f, 0.09f, 6, Brass, false);
             b.Frustum(Matrix4x4.Translate(apex + Vector3.up * 0.21f), 0.11f, 0.06f, 0f, 0.09f, 6, Brass, false);
             b.Frustum(Matrix4x4.Translate(apex + Vector3.up * 0.3f), 0.06f, 0f, 0f, 0.3f, 6, Brass, false);
+            // Banderín (plan #5): mástil fino sobre la aguja y un gallardete rojo de dos caras, con una ondita.
+            b.Frustum(Matrix4x4.Translate(apex + Vector3.up * 0.5f), 0.022f, 0.016f, 0f, 1.05f, 5, Brass);
+            Pennant(b, apex + Vector3.up * 1.5f, 0.38f, 0.95f, Cloth);
             // Linterna de Coco colgada en el centro, bajo el techo (vidrio HDR, sin luz real): de noche se ve la atalaya de lejos.
             WhaProps.CocoLanternInto(b, new Vector3(0f, deck + 2.55f, 0f), 0.38f, TowerBuilder.LanternGlow, eaveRise - 2.55f - 0.38f);
 
@@ -818,7 +825,7 @@ namespace SpellSimulator.EditorTools.Map
         /// Cabe en la misma caja que la de antes (<paramref name="size"/>), así el collider de RockBlock sigue sirviendo.
         /// <paramref name="profile"/>: anillos (altura relativa, radio relativo) propios; el último es el copete bajo la cumbre.
         /// </summary>
-        private static void Boulder(LowPolyMesh b, Vector3 center, Vector3 size, float yaw, int seed, Color side, Color top, Vector2[] profile = null)
+        private static Vector3[,] Boulder(LowPolyMesh b, Vector3 center, Vector3 size, float yaw, int seed, Color side, Color top, Vector2[] profile = null)
         {
             const int sides = 7;
             var rng = new System.Random(seed);
@@ -865,6 +872,198 @@ namespace SpellSimulator.EditorTools.Map
                 under.a = 1f;
                 b.Tri(sole, p[0, i], p[0, (i + 1) % sides], under);
             }
+            return p;
+        }
+
+        // ---------------------------------------------------------------- detalles (plan de estructuras #5 y #6, arte-mapa5)
+
+        // Perfil del balaustre de la atalaya (fraccion de alto, radio), como el de la escalera de la torre pero un poco mas grueso.
+        private static readonly Vector2[] RailBaluster = { new Vector2(0f, 0.05f), new Vector2(0.14f, 0.03f), new Vector2(0.44f, 0.052f), new Vector2(0.6f, 0.03f), new Vector2(1f, 0.042f) };
+        private static readonly Color RuneGlow = new Color(1.25f, 0.92f, 0.42f);   // dorado tenue, apenas HDR (como los grabados de los portales)
+        private static readonly Color Crack = new Color(0.22f, 0.2f, 0.18f);
+        private static readonly Color VineStem = new Color(0.25f, 0.36f, 0.16f);
+        private static readonly Color VineLeaf = new Color(0.3f, 0.52f, 0.22f);
+
+        /// <summary>Balaustre torneado de 6 lados sin tapas, parado en <paramref name="foot"/>.</summary>
+        private static void Baluster(LowPolyMesh b, Vector3 foot, float height, Color color)
+        {
+            var at = Matrix4x4.TRS(foot, Quaternion.Euler(0f, 30f, 0f), Vector3.one);
+            for (int i = 0; i + 1 < RailBaluster.Length; i++)
+                b.Frustum(at, RailBaluster[i].y, RailBaluster[i + 1].y, RailBaluster[i].x * height, RailBaluster[i + 1].x * height, 6, color, false);
+        }
+
+        /// <summary>Quad que mira hacia <paramref name="normal"/> (da vuelta el orden si hace falta).</summary>
+        private static void FacingQuad(LowPolyMesh b, Vector3 q0, Vector3 q1, Vector3 q2, Vector3 q3, Vector3 normal, Color color)
+        {
+            if (Vector3.Dot(Vector3.Cross(q1 - q0, q2 - q0), normal) >= 0f) b.Quad(q0, q1, q2, q3, color);
+            else b.Quad(q3, q2, q1, q0, color);
+        }
+
+        /// <summary>Gallardete de dos caras colgado del mástil en <paramref name="top"/>, hacia +x local, con una onda en z.</summary>
+        private static void Pennant(LowPolyMesh b, Vector3 top, float drop, float length, Color color)
+        {
+            Vector3 p0 = top, p1 = top + Vector3.down * drop;
+            Vector3 m0 = top + new Vector3(length * 0.5f, -drop * 0.12f, 0.07f), m1 = top + new Vector3(length * 0.5f, -drop * 0.72f, 0.07f);
+            Vector3 tip = top + new Vector3(length, -drop * 0.5f, -0.03f);
+            Color back = color * 0.85f;
+            back.a = 1f;
+            b.Quad(p0, m0, m1, p1, color);
+            b.Tri(m0, tip, m1, color);
+            b.Quad(p1, m1, m0, p0, back);
+            b.Tri(m1, tip, m0, back);
+        }
+
+        // Runas (trazos en celdas de -0,5..0,5, y para arriba), al estilo de las futhark.
+        private static readonly Vector2[][][] Runes =
+        {
+            new[] { new[] { new Vector2(-0.2f, -0.5f), new Vector2(-0.2f, 0.5f) }, new[] { new Vector2(-0.2f, 0.1f), new Vector2(0.3f, 0.45f) }, new[] { new Vector2(-0.2f, -0.15f), new Vector2(0.3f, 0.2f) } },
+            new[] { new[] { new Vector2(0f, -0.5f), new Vector2(0f, 0.5f) }, new[] { new Vector2(-0.3f, 0.15f), new Vector2(0f, 0.5f), new Vector2(0.3f, 0.15f) } },
+            new[] { new[] { new Vector2(0f, -0.5f), new Vector2(0f, 0.5f) }, new[] { new Vector2(-0.3f, 0.45f), new Vector2(0f, 0.05f), new Vector2(0.3f, 0.45f) } },
+            new[] { new[] { new Vector2(0f, 0.5f), new Vector2(0.3f, 0f), new Vector2(0f, -0.5f), new Vector2(-0.3f, 0f), new Vector2(0f, 0.5f) } },
+            new[] { new[] { new Vector2(0.25f, 0.5f), new Vector2(-0.2f, 0.1f), new Vector2(0.2f, -0.1f), new Vector2(-0.25f, -0.5f) } },
+            new[] { new[] { new Vector2(0.25f, 0.45f), new Vector2(-0.2f, 0f), new Vector2(0.25f, -0.45f) } },
+        };
+
+        /// <summary>
+        /// Graba una columna de 2-3 runas en la cara del medio del menhir que mira hacia <paramref name="inward"/> (anillos 1 y 2 de
+        /// <see cref="Boulder"/>). Cada punto se apoya en los dos triangulos de la cara y sale 1,2 cm por su normal: no se hunde.
+        /// </summary>
+        private static void RunesOnFace(LowPolyMesh b, Vector3[,] ring, Vector3 inward, int seed)
+        {
+            int sides = ring.GetLength(1), best = 0;
+            Vector3 axis = Vector3.zero;
+            for (int i = 0; i < sides; i++) axis += ring[1, i] + ring[2, i];
+            axis /= 2f * sides;
+            float bestDot = float.MinValue;
+            for (int i = 0; i < sides; i++)
+            {
+                int j = (i + 1) % sides;
+                float d = Vector3.Dot((ring[1, i] + ring[1, j] + ring[2, i] + ring[2, j]) * 0.25f - axis, inward);
+                if (d > bestDot) { bestDot = d; best = i; }
+            }
+            Vector3 b0 = ring[1, best], b1 = ring[1, (best + 1) % sides], t0 = ring[2, best], t1 = ring[2, (best + 1) % sides];
+            Vector3 nA = Vector3.Cross(t0 - b0, t1 - b0).normalized, nB = Vector3.Cross(t1 - b0, b1 - b0).normalized;
+            if (Vector3.Dot(nA, inward) < 0f) nA = -nA;
+            if (Vector3.Dot(nB, inward) < 0f) nB = -nB;
+            float width = Vector3.Distance(b0, b1), height = Vector3.Distance(b0, t0);
+            // (u, v) en 0..1 sobre la cara: triangulo A (b0, t0, t1) si v >= u, si no B (b0, t1, b1). Sale por la normal.
+            Vector3 Surface(float u, float v) => v >= u
+                ? b0 + (t0 - b0) * (v - u) + (t1 - b0) * u + nA * 0.012f
+                : b0 + (b1 - b0) * (u - v) + (t1 - b0) * v + nB * 0.012f;
+            const float cellW = 0.15f, cellH = 0.19f, stroke = 0.022f, stepLen = 0.05f;
+            var rng = new System.Random(seed);
+            int count = 2 + rng.Next(2);
+            Vector3 n = (nA + nB).normalized;
+            for (int g = 0; g < count; g++)
+            {
+                var rune = Runes[rng.Next(Runes.Length)];
+                float vc = 0.72f - g * (cellH + 0.07f) / Mathf.Max(0.3f, height);
+                foreach (var line in rune)
+                    for (int s = 0; s + 1 < line.Length; s++)
+                    {
+                        // Trazo en metros sobre la cara (x a lo ancho, y a lo alto), partido en tramos cortos que siguen la superficie.
+                        Vector2 a = new Vector2(line[s].x * cellW, line[s].y * cellH), c = new Vector2(line[s + 1].x * cellW, line[s + 1].y * cellH);
+                        Vector2 side = new Vector2(-(c - a).y, (c - a).x).normalized * (stroke * 0.5f);
+                        int pieces = Mathf.Max(1, Mathf.CeilToInt((c - a).magnitude / stepLen));
+                        Vector2 ext = (c - a).normalized * (stroke * 0.5f);   // tapa las uniones de los quiebres
+                        for (int k = 0; k < pieces; k++)
+                        {
+                            Vector2 e0 = Vector2.Lerp(a, c, k / (float)pieces) - (k == 0 ? ext : Vector2.zero);
+                            Vector2 e1 = Vector2.Lerp(a, c, (k + 1) / (float)pieces) + (k == pieces - 1 ? ext : Vector2.zero);
+                            Vector3 P(Vector2 m) => Surface(0.5f + m.x / width, vc + m.y / height);
+                            FacingQuad(b, P(e0 - side), P(e0 + side), P(e1 + side), P(e1 - side), n, RuneGlow);
+                        }
+                    }
+            }
+        }
+
+        /// <summary>Punto en el fuste de 10 caras de <see cref="ShrineColumn"/> (angulo en grados, alto sobre el pie), afuera por <paramref name="lift"/>.</summary>
+        private static Vector3 ShaftPoint(Vector3 foot, float shaftTop, float deg, float y, float lift, out Vector3 normal)
+        {
+            float r = Mathf.Lerp(0.31f, 0.27f, Mathf.InverseLerp(0.42f, shaftTop, y));
+            int face = Mathf.FloorToInt(Mathf.Repeat(deg, 360f) / 36f);
+            float a0 = face * 36f * Mathf.Deg2Rad, a1 = (face + 1) * 36f * Mathf.Deg2Rad, t = (Mathf.Repeat(deg, 360f) - face * 36f) / 36f;
+            float mid = (face * 36f + 18f) * Mathf.Deg2Rad;
+            normal = new Vector3(Mathf.Cos(mid), 0f, Mathf.Sin(mid));
+            Vector3 onFace = Vector3.Lerp(new Vector3(Mathf.Cos(a0), 0f, Mathf.Sin(a0)), new Vector3(Mathf.Cos(a1), 0f, Mathf.Sin(a1)), t) * r;
+            return foot + onFace + Vector3.up * y + normal * lift;
+        }
+
+        /// <summary>Tira fina de <paramref name="from"/> a <paramref name="to"/> que mira hacia <paramref name="normal"/>.</summary>
+        private static void Strip(LowPolyMesh b, Vector3 from, Vector3 to, Vector3 normal, float width, Color color)
+        {
+            Vector3 side = Vector3.Cross(normal, to - from).normalized * (width * 0.5f);
+            FacingQuad(b, from - side, from + side, to + side, to - side, normal, color);
+        }
+
+        /// <summary>Hoja romboidal de dos caras que sale de <paramref name="at"/> hacia <paramref name="dir"/>, un poco despegada por <paramref name="normal"/>.</summary>
+        private static void VineLeafQuad(LowPolyMesh b, Vector3 at, Vector3 dir, Vector3 normal, float size, Color color)
+        {
+            dir = dir.normalized;
+            Vector3 side = Vector3.Cross(normal, dir).normalized * (size * 0.28f);
+            Vector3 mid = at + dir * (size * 0.45f) + normal * 0.012f, tip = at + dir * size + normal * 0.03f;
+            Color back = color * 0.8f;
+            back.a = 1f;
+            FacingQuad(b, at, mid + side, tip, mid - side, normal, color);
+            FacingQuad(b, at, mid - side, tip, mid + side, -normal, back);
+        }
+
+        /// <summary>
+        /// Santuario (plan #6): grietas oscuras en el fuste de la columna entera y en la cara del dintel, una enredadera que baja del
+        /// dintel por la columna (por encima del capitel) y una guía que cuelga de la punta rota del dintel. Solo malla, sin collider.
+        /// </summary>
+        private static void ShrineCracksAndVines(LowPolyMesh b, Vector3 foot, float shaftTop)
+        {
+            // Grietas del fuste: un rayo que baja zigzagueando por la cara del frente (90°) con una rama.
+            float[,] crack = { { 96f, 2.35f }, { 88f, 2.1f }, { 95f, 1.85f }, { 86f, 1.55f }, { 92f, 1.25f } };
+            for (int i = 0; i + 1 < crack.GetLength(0); i++)
+            {
+                Vector3 p = ShaftPoint(foot, shaftTop, crack[i, 0], crack[i, 1], 0.006f, out Vector3 n);
+                Vector3 q = ShaftPoint(foot, shaftTop, crack[i + 1, 0], crack[i + 1, 1], 0.006f, out _);
+                Strip(b, p, q, n, 0.022f - i * 0.003f, Crack);
+            }
+            {
+                Vector3 p = ShaftPoint(foot, shaftTop, 95f, 1.85f, 0.006f, out Vector3 n);
+                Strip(b, p, ShaftPoint(foot, shaftTop, 104f, 1.68f, 0.006f, out _), n, 0.014f, Crack);
+            }
+            // Grieta del dintel (caja centrada en x +0,55 del pie, cara de adelante en z +0,35).
+            Vector3 lintel = foot + new Vector3(0.55f, 3.52f, 0.35f + 0.006f);
+            Vector2[] lc = { new Vector2(0.15f, 0.22f), new Vector2(0.08f, 0.08f), new Vector2(0.18f, -0.04f), new Vector2(0.1f, -0.2f) };
+            for (int i = 0; i + 1 < lc.Length; i++)
+                Strip(b, lintel + (Vector3)lc[i], lintel + (Vector3)lc[i + 1], Vector3.forward, 0.024f - i * 0.004f, Crack);
+
+            // Enredadera: tallo por la cara del dintel, salta el capitel y baja por el fuste hasta ~1 m; hojas alternadas.
+            var stem = new System.Collections.Generic.List<(Vector3 p, Vector3 n)>
+            {
+                (foot + new Vector3(-0.22f, 3.74f, 0.365f), Vector3.forward),
+                (foot + new Vector3(-0.12f, 3.6f, 0.365f), Vector3.forward),
+                (foot + new Vector3(-0.17f, 3.45f, 0.365f), Vector3.forward),
+                (foot + new Vector3(-0.08f, 3.33f, 0.37f), Vector3.forward),
+                (foot + new Vector3(-0.06f, shaftTop + 0.22f, 0.445f), Vector3.forward),
+                (foot + new Vector3(-0.03f, shaftTop + 0.07f, 0.40f), Vector3.forward),
+            };
+            for (float y = shaftTop - 0.05f; y > 1f; y -= 0.22f)
+            {
+                float deg = 90f + Mathf.Sin(y * 3.1f) * 22f;
+                Vector3 p = ShaftPoint(foot, shaftTop, deg, y, 0.014f, out Vector3 n);
+                stem.Add((p, n));
+            }
+            for (int i = 0; i + 1 < stem.Count; i++)
+            {
+                Strip(b, stem[i].p, stem[i + 1].p, stem[i].n, 0.028f, VineStem);
+                Vector3 down = stem[i + 1].p - stem[i].p;
+                Vector3 across = Vector3.Cross(stem[i].n, down).normalized * (i % 2 == 0 ? 1f : -1f);
+                VineLeafQuad(b, stem[i].p, across + down.normalized * 0.6f, stem[i].n, 0.12f + 0.03f * (i % 3), i % 3 == 0 ? Moss : VineLeaf);
+            }
+            // Guía que cuelga de la punta rota del dintel (x +1,5 del pie), en el aire, con hojas a los dos lados.
+            Vector3 hang = foot + new Vector3(1.38f, 3.3f, 0.3f);
+            for (int i = 0; i < 4; i++)
+            {
+                Vector3 p = hang + new Vector3(Mathf.Sin(i * 1.7f) * 0.03f, -0.17f * i, 0f), q = hang + new Vector3(Mathf.Sin((i + 1) * 1.7f) * 0.03f, -0.17f * (i + 1), 0f);
+                Strip(b, p, q, Vector3.forward, 0.022f, VineStem);
+                Strip(b, q, p, Vector3.back, 0.022f, VineStem);
+                VineLeafQuad(b, p, new Vector3(i % 2 == 0 ? 1f : -1f, -0.7f, 0f), Vector3.forward, 0.1f, VineLeaf);
+            }
         }
 
         /// <summary>
@@ -899,6 +1098,7 @@ namespace SpellSimulator.EditorTools.Map
         {
             var t = StructRoot(parent, "StoneCircle", site);
             var b = new LowPolyMesh();
+            var runes = new LowPolyMesh();   // runas grabadas en dorado tenue (plan #6), aparte: van con el material del mapa (HDR)
             const float radius = 4.6f;
             // Grados en el plano local (90 = frente): el hueco del frente es la entrada.
             float[] angles = { 130f, 170f, 210f, 250f, 290f, 330f, 10f, 50f };
@@ -912,8 +1112,9 @@ namespace SpellSimulator.EditorTools.Map
                 float h = trilith ? 2.6f : 1.7f + 0.8f * Mathf.PerlinNoise(i * 0.73f, 3.1f);
                 float yaw = Mathf.Atan2(-Mathf.Cos(a), -Mathf.Sin(a)) * Mathf.Rad2Deg;
                 // Menhir facetado (plan de estructuras #6): más ancho al pie, hombros caídos y musgo en la cumbre; los del trilito, más rectos.
-                Boulder(b, new Vector3(p.x, (bottom + g + h) * 0.5f, p.z), new Vector3(0.95f, g + h - bottom, 0.6f), yaw, 6200 + i, StoneA, Moss,
+                var rings = Boulder(b, new Vector3(p.x, (bottom + g + h) * 0.5f, p.z), new Vector3(0.95f, g + h - bottom, 0.6f), yaw, 6200 + i, StoneA, Moss,
                     trilith ? MenhirStraight : MenhirProfile);
+                RunesOnFace(runes, rings, new Vector3(-p.x, 0f, -p.z).normalized, 6200 + i);
                 var cap = t.gameObject.AddComponent<CapsuleCollider>();
                 cap.direction = 1;
                 cap.radius = 0.42f;
@@ -935,6 +1136,9 @@ namespace SpellSimulator.EditorTools.Map
                 RotCol(t, "LintelCollider", center, r, size);
             }
             Finish(t, b, "Struct_StoneCircle", MapBuilder.RockMaterial());
+            var runeGo = MapBuilder.Place("StoneCircle_Runas", t, MapBuilder.SaveMesh(runes.Build("Struct_StoneCircle_Runas")), lit, t.position, t.rotation);
+            runeGo.GetComponent<MeshRenderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            runeGo.isStatic = true;
 
             HeightRange(t, -1.5f, 1.5f, -1f, 1f, out _, out float max);
             BuildPortal(t, "field-circle", new Vector3(0f, max + 0.15f, 0f), 0f, PortalBase.Terrain);
@@ -961,6 +1165,7 @@ namespace SpellSimulator.EditorTools.Map
             ShrineColumn(b, new Vector3(1.7f, gr, -1.9f), 1.2f, false, 6401);
             Col(t, new Vector3(1.7f, gr + 0.55f, -1.9f), new Vector3(0.62f, 1.9f, 0.62f));
             float gf = Rel(t, 2.9f, 0.4f);
+            ShrineCracksAndVines(b, new Vector3(-1.7f, gl, -1.9f), 3.05f);
             Boulder(b, new Vector3(2.9f, gf + 0.15f, 0.4f), new Vector3(2f, 0.5f, 0.65f), 35f, 6402, StoneB, Moss);
             Col(t, new Vector3(2.9f, gf + 0.15f, 0.4f), new Vector3(1.5f, 0.5f, 1.1f));
             // Tambor de la columna quebrada, caído junto al dintel.

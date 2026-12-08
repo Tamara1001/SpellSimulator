@@ -44,5 +44,24 @@ namespace SpellSimulator.Tests
             Assert.AreEqual(TreeBuilder.SpeciesAt(12.3f, -4.5f), TreeBuilder.SpeciesAt(12.3f, -4.5f));
             Assert.That(TreeBuilder.VariantAt(-20f, 33f), Is.InRange(0, TreeBuilder.Variants - 1));
         }
+
+        [Test]
+        public void LosArbolesCC0NoReemplazanPinosYLosRetorcidosSonPocos()
+        {
+            int common = 0, twisted = 0, oaks = 0;
+            for (float x = -90f; x <= 90f; x += 1.7f)
+                for (float z = -90f; z <= 90f; z += 1.9f)
+                {
+                    Assert.AreEqual(-1, TreeBuilder.Cc0At(x, z, TreeBuilder.Species.Pine));
+                    int v = TreeBuilder.Cc0At(x, z, TreeBuilder.Species.Oak);
+                    Assert.That(v, Is.InRange(-1, TreeBuilder.Cc0Variants - 1));
+                    Assert.AreEqual(v, TreeBuilder.Cc0At(x, z, TreeBuilder.Species.Oak));
+                    oaks++;
+                    if (v < 0) continue;
+                    if (TreeBuilder.Cc0IsTwisted(v)) twisted++; else common++;
+                }
+            Assert.That(common, Is.InRange(oaks / 10, oaks / 3), "comunes ~22 %");
+            Assert.That(twisted, Is.GreaterThan(0).And.LessThan(common / 3), "retorcidos, pocos");
+        }
     }
 }
