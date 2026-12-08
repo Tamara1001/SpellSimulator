@@ -81,7 +81,7 @@ también agarrar lápices para tener otros grosores.
 | G6 | Mojar el índice | punta del índice en un tintero, en el frasco o tocando la tinta de la muñeca | Carga tinta en ese dedo; apoyado en un lienzo, pinta (grosor de pincel) | prototipo |
 | G7 | Empujón / tirón con palma abierta | palma abierta + velocidad a lo largo de su normal | Lanzar lo que flota / traerlo | hecho (manos7), falta probar en el visor |
 | G8 | Libro | palmas juntas que se abren | Grimorio | hecho (manos4) |
-| G9 | Sacudida | tres cambios de sentido rápidos con la palma abierta | Deshacer; en el dedo, limpiar la tinta | mesa siguiente |
+| G9 | Sacudida | tres cambios de sentido rápidos con la palma abierta | Deshacer; en el dedo, limpiar la tinta | hecho (manos8): borrar el trazo cercano + limpiar el dedo; falta probar en el visor |
 | G10 | Teletransporte | pellizco medio con las dos manos apuntando | Alternativa de locomoción si el joystick marea | solo si hace falta |
 
 Orden después del 9: ajustar G1–G6 con lo que salga en el visor → brazos con dedos reales (`VrArmsRig`) → G7 → G8 → G9.

@@ -147,6 +147,67 @@ namespace SpellSimulator.Player
             return 0;
         }
 
+        // ---------------- G9: sacudida con la mano abierta (manos8) ----------------
+
+        /// <summary>Velocidad (m/s) para que un tramo cuente en la sacudida; por debajo de <see cref="ShakeRearm"/> durante <see cref="ShakeQuiet"/> s se rearma.</summary>
+        public const float ShakeSpeed = 0.9f, ShakeRearm = 0.35f, ShakeQuiet = 0.25f;
+        /// <summary>Cambios de sentido que hacen falta, y el máximo (s) entre tramos rápidos para que sigan siendo la misma sacudida.</summary>
+        public const int ShakeTurns = 3;
+        public const float ShakeWindow = 0.4f;
+        /// <summary>Coseno para contar un cambio de sentido (el tramo nuevo va contra el anterior).</summary>
+        public const float ShakeReverse = 0.5f;
+        /// <summary>Coseno máximo entre el movimiento y la normal de la palma: la sacudida va de costado (el empujón G7, hacia la palma).</summary>
+        public const float ShakeAcross = 0.7f;
+
+        /// <summary>Estado de la sacudida de una mano (<see cref="StepShake"/>).</summary>
+        public struct ShakeState
+        {
+            public Vector3 Axis;
+            public int Turns;
+            public float LastStrongAt, QuietSince;
+            public bool Armed;
+
+            public static ShakeState Initial => new ShakeState { Armed = true, LastStrongAt = -10f, QuietSince = -10f };
+        }
+
+        /// <summary>
+        /// Sacudida: <see cref="ShakeTurns"/> cambios de sentido rápidos seguidos, con la mano abierta y moviéndola de costado a la palma.
+        /// True una vez; se rearma con la mano casi quieta <see cref="ShakeQuiet"/> s (histéresis). Mismo marco para normal y velocidad.
+        /// </summary>
+        public static bool StepShake(ref ShakeState s, Vector3 velocity, Vector3 palmNormal, bool open, float now)
+        {
+            float speed = velocity.magnitude;
+            if (!s.Armed)
+            {
+                if (speed >= ShakeRearm) s.QuietSince = now;
+                else if (now - s.QuietSince >= ShakeQuiet) s = ShakeState.Initial;
+                return false;
+            }
+            if (s.Axis != Vector3.zero && now - s.LastStrongAt > ShakeWindow) { s.Axis = Vector3.zero; s.Turns = 0; }
+            if (!open || speed < ShakeSpeed) return false;
+            Vector3 dir = velocity / speed;
+            if (palmNormal.sqrMagnitude > 1e-8f && Mathf.Abs(Vector3.Dot(dir, palmNormal.normalized)) > ShakeAcross) return false;
+            float d = s.Axis == Vector3.zero ? 1f : Vector3.Dot(dir, s.Axis);
+            if (d < -ShakeReverse)
+            {
+                if (++s.Turns >= ShakeTurns)
+                {
+                    s = ShakeState.Initial;
+                    s.Armed = false;
+                    s.QuietSince = now;
+                    return true;
+                }
+                s.Axis = dir;
+                s.LastStrongAt = now;
+            }
+            else if (d > ShakeReverse)
+            {
+                s.Axis = dir;
+                s.LastStrongAt = now;
+            }
+            return false;
+        }
+
         /// <summary>Abertura (m) pulgar-índice a la que la pluma ya se acercó del todo al nudillo del índice (<see cref="PenPinch"/>).</summary>
         public const float PenPinchOpen = 0.08f;
 

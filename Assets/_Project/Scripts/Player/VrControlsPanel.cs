@@ -12,7 +12,7 @@ namespace SpellSimulator.Player
     public class VrControlsPanel : MonoBehaviour
     {
         private const float Distance = 1.1f, PanelWidth = 0.95f, AutoCloseSeconds = 15f, AutoOpenDelay = 3f;
-        private const int PixelWidth = 1100, PixelHeight = 620, HandsPixelHeight = 800;
+        private const int PixelWidth = 1100, PixelHeight = 620, HandsPixelHeight = 840;
 
         private const string Title = "<b>CONTROLES VR</b>";
         private const string Left =
@@ -71,7 +71,8 @@ namespace SpellSimulator.Player
             "     dorso de la muñeca izquierda = deshacer · dorso de la mano derecha = otra herramienta (mantener: arrojar)\n" +
             "     dorso de la muñeca derecha = recargar (mantener: cambiar tinta)\n" +
             "<b>Grimorio</b>: juntá las palmas y separalas, como abriendo un libro · <b>Marco</b> con pulgares e índices = vista de frente\n" +
-            "<b>Lo que flota</b>: empujalo con la palma abierta para lanzarlo, o tirá hacia vos para traerlo";
+            "<b>Lo que flota</b>: empujalo con la palma abierta para lanzarlo, o tirá hacia vos para traerlo\n" +
+            "<b>Sacudir la mano</b> abierta sobre la hoja = borra el trazo más cercano; lejos de la hoja = limpia la tinta del dedo";
 
         public void Init(PlayerInputReader reader)
         {

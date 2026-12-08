@@ -140,6 +140,7 @@ namespace SpellSimulator.Player
             gameObject.AddComponent<VrHandButtons>().Init(owner, reader, this, ink);
             gameObject.AddComponent<VrHandTeleport>().Init(this, reader);
             gameObject.AddComponent<VrHandPush>().Init(this, owner);
+            gameObject.AddComponent<VrHandShake>().Init(this, owner, reader);
         }
 
         public VrFingerInk FingerInk { get; private set; }

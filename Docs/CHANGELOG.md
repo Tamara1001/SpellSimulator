@@ -5,6 +5,10 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-08 — Manos (PC2): sacudir la mano borra el trazo cercano o limpia el dedo (G9)
+
+- Manos (PC2): sacudir la mano abierta sobre la hoja borra el trazo más cercano; lejos de la hoja limpia la tinta del dedo (G9, `VrHandShake`, `StrokePickMath`, `HandShakeTests`). Docs: MANOS_QUEST_PLAN §8.
+
 ## 2026-12-08 — Manos (PC2): empujón y tirón con la palma abierta (G7)
 
 - Manos (PC2): empujar con la palma abierta lanza lo que flota; tirar hacia uno lo trae (G7, `VrHandPush`, `HandPushTests`). Docs: MANOS_QUEST_PLAN §8.
