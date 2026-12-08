@@ -142,6 +142,46 @@ namespace SpellSimulator.EditorTools
             else failures.Add(name);
         }
 
+        /// <summary>
+        /// Mira de Lucio en el HUD (UI Toolkit): existe con su sprite, arranca en «idle» y pasa a «selected» al apuntar a una caja
+        /// (Movable) puesta delante de la cámara. El hover del interactor se recalcula en el acto (HandleHover por reflexión: acá no
+        /// pasan frames) y después la HUD lee el mismo criterio que CrosshairSwap.
+        /// </summary>
+        private static void CheckCrosshair(PlayerInteractor interactor)
+        {
+            var hud = Object.FindFirstObjectByType<SpellSimulator.UI.HudController>();
+            var cam = Camera.main;
+            var element = hud != null ? hud.CrosshairElement : null;
+            if (element == null || cam == null) { failures.Add("mira de Lucio: falta el elemento «crosshair» en el HUD (o la cámara)"); return; }
+            var bg = element.resolvedStyle.backgroundImage;
+            Check(bg.texture != null || bg.sprite != null, "la mira de Lucio tiene su sprite (crosshair2_idle)");
+            var handleHover = typeof(PlayerInteractor).GetMethod("HandleHover",
+                System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+            if (handleHover == null) { failures.Add("mira de Lucio: no encuentro PlayerInteractor.HandleHover"); return; }
+
+            var probe = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            probe.name = "SmokeCrosshairProbe";
+            probe.transform.localScale = Vector3.one * 0.4f;
+            probe.transform.position = cam.transform.position + cam.transform.forward * 1.2f;
+            probe.AddComponent<Movable>().Body.isKinematic = true; // RequireComponent agrega el Rigidbody
+            Physics.SyncTransforms();
+            handleHover.Invoke(interactor, null);
+            hud.UpdateCrosshair();
+            int over = hud.CrosshairState;
+            bool selectedClass = element.ClassListContains("crosshair--selected");
+            bool aimed = interactor.HoverInteractable || interactor.HoveredObject != null;
+            Object.DestroyImmediate(probe);
+            Physics.SyncTransforms();
+            handleHover.Invoke(interactor, null);
+            hud.UpdateCrosshair();
+            bool aimedAfter = interactor.HoverInteractable || interactor.HoveredObject != null;
+            int after = hud.CrosshairState;
+            Check(aimed && over == 2 && selectedClass,
+                "la mira de Lucio cambia a selected al apuntar algo agarrable");
+            Check(aimedAfter ? after == 2 : after == 1 && !element.ClassListContains("crosshair--selected"),
+                "la mira de Lucio vuelve a idle al dejar de apuntar");
+        }
+
         private static void CheckPcVisuals()
         {
             var camera = Camera.main;
@@ -893,6 +933,7 @@ namespace SpellSimulator.EditorTools
             var spawnInk = player.GetComponent<InkSupply>();
             Check(spawnInk != null && spawnInk.Cartridges.TotalCartridges == 0, "el jugador aparece sin cartuchos de tinta");
             if (!PlatformDetector.IsVR) CheckPcVisuals();
+            if (!PlatformDetector.IsVR) CheckCrosshair(interactor);
 
             var avatar = player.transform.Find(PlayerAvatar.VisualName);
             var view = Camera.main;

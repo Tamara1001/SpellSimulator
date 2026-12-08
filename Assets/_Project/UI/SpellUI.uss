@@ -99,6 +99,33 @@
     -unity-background-image-tint-color: rgb(236, 220, 186);
 }
 
+/* ------------------------------------------------------------ mira (crosshair2 de Lucio) */
+
+/* Centrada; HudController cambia --selected al apuntar algo agarrable o que se aprieta, y --off en VR o en la vista completa. */
+.crosshair {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 11.7px;
+    height: 11.7px;
+    margin-left: -5.85px;
+    margin-top: -5.85px;
+    background-image: url("Sprites/Crosshair/crosshair2_idle.png");
+    -unity-background-scale-mode: scale-to-fit;
+}
+
+.crosshair--selected {
+    width: 14.3px;
+    height: 14.3px;
+    margin-left: -7.15px;
+    margin-top: -7.15px;
+    background-image: url("Sprites/Crosshair/crosshair2_selected.png");
+}
+
+.crosshair--off {
+    display: none;
+}
+
 /* ------------------------------------------------------------ [E] junto a la mira */
 
 .hover-key {

@@ -110,6 +110,9 @@ namespace SpellSimulator.UI
         private bool noticesDirty = true;
         private bool hidden;
         private bool hoverShown;
+        // Mira de Lucio: 0 apagada, 1 idle, 2 selected; -1 sin pintar todavía.
+        private VisualElement crosshair;
+        private int crosshairState = -1;
         private float pruneTimer, nameTimer, blinkTimer;
         private bool blinkOn;
 
@@ -249,6 +252,8 @@ namespace SpellSimulator.UI
             // El UXML trae una tecla "E" suelta; SetHints espera solo filas "hint" (tecla + texto).
             hoverKey?.Clear();
             hoverHintsShown = null;
+            crosshair = root.Q("crosshair");
+            crosshairState = -1;
             context = root.Q("context");
             ctxMain = root.Q("ctx-main");
             ctxSec = root.Q("ctx-sec");
@@ -522,6 +527,7 @@ namespace SpellSimulator.UI
 
         private void UpdateHover()
         {
+            UpdateCrosshair();
             // Pistas junto a la mira ("E: Agarrar | V: Vista completa | R: Recargar tinta"), con keycaps como el resto de la HUD.
             string hints = interactor != null && !FocusMode.Active ? interactor.HoverHints : "";
             bool show = !string.IsNullOrEmpty(hints);
@@ -530,6 +536,34 @@ namespace SpellSimulator.UI
             hoverShown = show;
             hoverKey.EnableInClassList("hover-key--on", show);
         }
+
+        /// <summary>
+        /// Mira de Lucio (antes CrosshairSwap sobre un Image de la escena, que la regeneración del mapa borró): «idle» si no se apunta a
+        /// nada, «selected» si se apunta a algo agarrable o que se aprieta (el mismo criterio). Solo PC; en VR y en la vista completa no
+        /// se ve. Cambia la clase solo cuando cambia el estado (sin GC por frame). Público para el harness.
+        /// </summary>
+        public void UpdateCrosshair()
+        {
+            if (crosshair == null) return;
+            bool on = !PlatformDetector.IsVR && !FocusMode.Active;
+            bool hover = on && interactor != null && (interactor.HoverInteractable || interactor.HoveredObject != null);
+            ApplyCrosshair(on ? (hover ? 2 : 1) : 0);
+        }
+
+        /// <summary>Pinta la mira: 0 apagada, 1 idle, 2 selected. Público para el harness.</summary>
+        public void ApplyCrosshair(int state)
+        {
+            if (crosshair == null || state == crosshairState) return;
+            crosshairState = state;
+            crosshair.EnableInClassList("crosshair--off", state == 0);
+            crosshair.EnableInClassList("crosshair--selected", state == 2);
+        }
+
+        /// <summary>Estado de la mira (harness): 0 apagada, 1 idle, 2 selected; -1 si el HUD no está armado o no tiene mira.</summary>
+        public int CrosshairState => crosshair == null ? -1 : crosshairState;
+
+        /// <summary>El elemento de la mira (harness: comprobar el sprite de fondo).</summary>
+        public VisualElement CrosshairElement => crosshair;
 
         private void UpdateInk()
         {
