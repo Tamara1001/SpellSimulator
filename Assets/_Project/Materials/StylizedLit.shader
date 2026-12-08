@@ -532,7 +532,9 @@ Shader "SpellSimulator/StylizedLit"
                 output.positionWS = pos.positionWS;
                 output.normalWS = TransformObjectToWorldNormal(input.normalOS);
                 output.color = input.color * _BaseColor;
-                output.fog = ComputeFogFactor(pos.positionCS.z);
+                // Niebla por distancia real al ojo, no por la profundidad de vista (positionCS.z): con esa, en el Quest (~100° de campo)
+                // una montaña a 150 m tenía 50 % de niebla al mirarla de frente y 20 % en el borde, y se aclaraba al girar la cabeza.
+                output.fog = ComputeFogFactorZ0ToFar(distance(positionWS, GetCameraPositionWS()));
                 #if defined(_GROUND_TEX) || defined(_UV_TEX)
                 output.surface = input.surface;
                 #endif
@@ -735,7 +737,7 @@ Shader "SpellSimulator/StylizedLit"
                 if (width > 0.0 && dot(dir, dir) > 1e-10)
                     positionCS.xy += normalize(dir) * width * positionCS.w * (2.0 / _ScreenParams.y);
                 output.positionCS = positionCS;
-                output.fog = ComputeFogFactor(positionCS.z);
+                output.fog = ComputeFogFactorZ0ToFar(distance(positionWS, GetCameraPositionWS()));   // radial, como el pase principal
                 return output;
             }
 

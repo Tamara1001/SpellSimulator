@@ -5,6 +5,10 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-08 — Mapa (PC2): niebla por distancia real al ojo
+
+- VR: la niebla del mapa se calcula por distancia real y no por profundidad de vista; las montañas ya no se aclaran ni oscurecen al girar la cabeza (arte-mapa6b, `StylizedLit.shader`).
+
 ## 2026-12-08 — HUD (PC2): los carteles emergentes de VR con el estilo de la interfaz
 
 - **VR: los carteles emergentes con el estilo de la interfaz.** El cartelito de los botones («Sin herramienta», «[X] Deshacer»), la pista junto a lo apuntado y los carteles de las manos ahora son pergamino con tinta y Nunito, como los avisos del HUD; «no se pudo» va en el pergamino de aviso (hud-ui5, `VrPanelStyle`; sprites copiados a `Resources/UI/`). Tests `VrPanelStyleTests`.
