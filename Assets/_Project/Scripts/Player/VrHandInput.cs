@@ -288,9 +288,12 @@ namespace SpellSimulator.Player
             }
             Quaternion rotation = HandGestureMath.GripRotation(hand.Sample);
             float k = hand.Placed ? 1f - Mathf.Exp(-PoseSharpness * Time.unscaledDeltaTime) : 1f;
+            // Con pluma, lápiz o pincel el mando virtual (donde agarre pone el punto de pinza de la herramienta) va entre las yemas del
+            // pulgar y el índice, no en la palma: la herramienta queda en la pinza de los dedos reales (manos5).
+            Vector3 hold = HoldsPen(right) ? HandGestureMath.PenPinch(hand.Sample) : palm;
             if (controller != null)
             {
-                controller.localPosition = Vector3.Lerp(controller.localPosition, palm, k);
+                controller.localPosition = Vector3.Lerp(controller.localPosition, hold, k);
                 controller.localRotation = Quaternion.Slerp(controller.localRotation, rotation, k);
             }
 
@@ -367,6 +370,23 @@ namespace SpellSimulator.Player
                 }
             }
             else hand.Near = null;
+        }
+
+        private readonly GameObject[] penItem = new GameObject[2];
+        private readonly bool[] penHeld = new bool[2];
+
+        /// <summary>True si esa mano lleva una herramienta de dibujo (pluma, lápiz, pincel). Se mira una vez por objeto.</summary>
+        private bool HoldsPen(bool right)
+        {
+            if (interactor == null) return false;
+            interactor.GetVrGripVisual(right, out GameObject item, out bool remote, out _);
+            int i = right ? 1 : 0;
+            if (item != penItem[i])
+            {
+                penItem[i] = item;
+                penHeld[i] = item != null && item.TryGetComponent(out World.PhysicalTool tool) && tool.Kind == World.PhysicalTool.ToolKind.Pen;
+            }
+            return penHeld[i] && !remote;
         }
 
         /// <summary>True si la mano derecha es la principal (la de la herramienta); la otra camina y se teletransporta.</summary>

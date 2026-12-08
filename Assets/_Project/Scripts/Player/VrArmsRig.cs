@@ -309,6 +309,23 @@ namespace SpellSimulator.Player
             return (isRight ? right : left).PalmError(out knucklesDegrees);
         }
 
+        /// <summary>
+        /// [Harness] Con mandos y <paramref name="item"/> en esa mano (sin interactor): sigue al mando una vez, cierra los dedos sobre lo
+        /// agarrado y devuelve la distancia (m) del punto de pinza de la mano al mando (donde agarre pone el punto de pinza de la pluma).
+        /// <paramref name="curls"/> (5 lugares, pulgar..meñique) recibe cuánto cerró cada dedo. -1 si no hay brazos de VR o hay manos.
+        /// Ver <c>Tools/pendiente/manos5/ManosPinza.RunCommand.cs</c>.
+        /// </summary>
+        public float ControllerPinchError(bool isRight, GameObject item, float[] curls)
+        {
+            if (pc || left == null || right == null || HandsDriving) return -1f;
+            Arm arm = isRight ? right : left;
+            arm.PenInHand = item != null && arm.HoldsPen(item);
+            FollowTracking();
+            arm.Grip.Update(item, false, true, 0f, 10f);
+            for (int digit = 0; digit < VrGripPose.DigitCount && curls != null && digit < curls.Length; digit++) curls[digit] = arm.Grip.MeasuredCurl(digit);
+            return Vector3.Distance(arm.PenInHand ? arm.PinchPoint : arm.FistCenter, arm.ControllerPosition);
+        }
+
         /// <summary>PC: los brazos cuelgan de la camara con un poco de retraso al girar (balanceo) y se recogen ante paredes.</summary>
         private void FollowPc(float dt)
         {
@@ -413,6 +430,8 @@ namespace SpellSimulator.Player
         private void UpdateGrip(Arm arm, bool isRight)
         {
             interactor.GetVrGripVisual(isRight, out GameObject item, out bool remote, out bool grip);
+            // Pluma, lápiz o pincel: la mano los toma en pinza (pulgar, índice y mayor), no en puño (manos5). FollowController lo lee.
+            arm.PenInHand = item != null && !remote && arm.HoldsPen(item);
             arm.Grip.Update(item, remote, grip, Time.unscaledTime, Time.unscaledDeltaTime);
         }
 
@@ -529,16 +548,26 @@ namespace SpellSimulator.Player
             internal float ReachShift(Vector3 target, float current) =>
                 PcArmsMath.ReachShift(upper.position, target, upperLength + forearmLength, PcReach, PcMaxShift, current);
 
+            /// <summary>Lleva una herramienta de dibujo (lo pone UpdateGrip): la mano va en pinza sobre su punto de agarre.</summary>
+            internal bool PenInHand;
+
             internal void FollowController(Vector3 outward, Vector3 forward)
             {
                 if (controller == null) return;
-                Vector3 target = controller.TransformPoint(ControllerToWrist);
                 Vector3 bend = outward * 0.6f - Vector3.up - forward * 0.2f;
                 // Palma hacia el cuerpo (+X del mando izquierdo, -X del derecho) y nudillos de la muñeca al puño. Antes la palma
                 // iba al eje del mango en las dos manos: cada mano quedaba girada 90° hacia un lado distinto.
                 Quaternion palm = VrArmMath.ControllerPalm(controller.rotation, IsRight, ControllerToWrist);
+                // Con pluma (KI-163 en VR): agarre pone su punto de pinza (a 3,5 cm de la punta) en el mando; acá va ahí el punto de pinza
+                // de la mano (entre las yemas del pulgar y el índice), como en PC. Antes iba el puño y la pluma salía de adentro de la
+                // mano, tomada como un puñal. Los dedos se cierran solos hasta tocarla (VrGripPose): pulgar, índice y mayor la apoyan,
+                // anular y meñique quedan doblados.
+                Vector3 target = PenInHand ? controller.position - PinchOffset(palm) : controller.TransformPoint(ControllerToWrist);
                 Follow(target, palm, bend, forward, false);
             }
+
+            /// <summary>Posición del mando (con pluma, ahí va su punto de pinza).</summary>
+            internal Vector3 ControllerPosition => controller != null ? controller.position : Vector3.zero;
 
             /// <summary>
             /// [Harness] Ángulos (grados) entre la palma y los nudillos del modelo y los de la mano real que sostiene el mando

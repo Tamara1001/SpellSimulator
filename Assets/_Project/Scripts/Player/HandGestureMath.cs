@@ -97,6 +97,20 @@ namespace SpellSimulator.Player
         public static Vector3 Palm(in HandSample s) => (s.Wrist + s.MiddleKnuckle) * 0.5f;
 
         /// <summary>
+        /// Donde va el punto de pinza de una pluma en la mano (manos5): entre las yemas del pulgar y el índice. Con la pinza abierta
+        /// (más de <see cref="PenPinchOpen"/>) se acerca al nudillo del índice, así la pluma no queda flotando lejos de los dedos.
+        /// </summary>
+        public static Vector3 PenPinch(in HandSample s)
+        {
+            Vector3 tips = (s.ThumbTip + s.IndexTip) * 0.5f;
+            float open = Mathf.InverseLerp(PinchOff, PenPinchOpen, Vector3.Distance(s.ThumbTip, s.IndexTip));
+            return Vector3.Lerp(tips, (tips + s.IndexKnuckle) * 0.5f, open);
+        }
+
+        /// <summary>Abertura (m) pulgar-índice a la que la pluma ya se acercó del todo al nudillo del índice (<see cref="PenPinch"/>).</summary>
+        public const float PenPinchOpen = 0.08f;
+
+        /// <summary>
         /// Rotacion de «mando virtual» desde la mano, con la convencion del agarre de OpenXR que usa el juego: adelante = lado del
         /// pulgar (meñique a indice), arriba = hacia la muñeca. Asi la palma queda en -X (derecha) o +X (izquierda).
         /// </summary>
