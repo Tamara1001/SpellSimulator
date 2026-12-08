@@ -59,6 +59,14 @@ cuando le avises (o la mergeás vos, si Tamara te lo pide). No toques los archiv
      con los botones de saltar y agacharse.
    - Si cambian controles, actualizá también `Docs/GAME_DESIGN.md` y `Learning/GrimoireTexts.cs` (fuente única de controles, ver CLAUDE.md).
 
+4. **Nota de la PC2 (agarre13, tanda 13):** el agarre VR cambió y la sección Controles de `Docs/GAME_DESIGN.md` es tuya, así que no la toqué.
+   Texto propuesto para el párrafo VR de Controles (también está en `Docs/handoff_pc2/pc1/tandas/agarre13.md`); integralo vos, y si hace
+   falta también en `Learning/GrimoireTexts.cs`:
+   - cambiar «(la mano en el borde de abajo, la cara hacia la cabeza)» por «(tomados del punto que apuntó el rayo, la cara de la tinta hacia la
+     cabeza)»;
+   - agregar: «Lo que se sostiene a distancia queda tomado del punto apuntado y se puede traer con el stick derecho hasta ~30 cm de la mano;
+     el grimorio y los lienzos giran para quedar de frente.»
+
 ## PC2 (código, sin Play)
 
 1. **Agarre VR (vr-agarre):**
