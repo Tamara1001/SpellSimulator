@@ -119,6 +119,34 @@ namespace SpellSimulator.Player
             return Vector3.Lerp(tips, (tips + s.IndexKnuckle) * 0.5f, open);
         }
 
+        // ---------------- G7: empujón / tirón con la palma abierta (manos7) ----------------
+
+        /// <summary>Palma abierta: los cuatro dedos estirados más que esto (yema-muñeca / nudillo-muñeca).</summary>
+        public const float PushOpen = 1.55f;
+        /// <summary>Velocidad (m/s) de la palma para disparar, y por debajo de la que se rearma (histéresis).</summary>
+        public const float PushSpeed = 1.2f, PushRearm = 0.4f;
+        /// <summary>Coseno mínimo entre la velocidad y la normal de la palma (o su contraria, para el tirón).</summary>
+        public const float PushAlign = 0.75f;
+
+        public static bool IsOpenHand(in HandSample s) =>
+            Extension(s.Wrist, s.IndexKnuckle, s.IndexTip) > PushOpen && Extension(s.Wrist, s.MiddleKnuckle, s.MiddleTip) > PushOpen
+            && Extension(s.Wrist, s.RingKnuckle, s.RingTip) > PushOpen && Extension(s.Wrist, s.LittleKnuckle, s.LittleTip) > PushOpen;
+
+        /// <summary>
+        /// Empujón (+1: la mano abierta va hacia donde mira la palma) o tirón (-1: vuelve hacia atrás, con la palma mirando a lo que se
+        /// trae). Dispara una vez y se rearma cuando la mano casi se frena (<paramref name="armed"/>). Mismo marco para normal y velocidad.
+        /// </summary>
+        public static int PalmPush(Vector3 palmNormal, Vector3 velocity, bool open, ref bool armed)
+        {
+            float speed = velocity.magnitude;
+            if (speed < PushRearm) { armed = true; return 0; }
+            if (!armed || !open || speed < PushSpeed || palmNormal.sqrMagnitude < 1e-8f) return 0;
+            float along = Vector3.Dot(velocity, palmNormal.normalized) / speed;
+            if (along > PushAlign) { armed = false; return 1; }
+            if (along < -PushAlign) { armed = false; return -1; }
+            return 0;
+        }
+
         /// <summary>Abertura (m) pulgar-índice a la que la pluma ya se acercó del todo al nudillo del índice (<see cref="PenPinch"/>).</summary>
         public const float PenPinchOpen = 0.08f;
 

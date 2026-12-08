@@ -103,6 +103,19 @@ namespace SpellSimulator.Player
             return pressed;
         }
 
+        /// <summary>
+        /// Palmas juntas o recién separadas («abrir el libro»): las dos manos se mueven contra su palma y no tienen que contar como
+        /// empujón o tirón (G7).
+        /// </summary>
+        public bool PalmsBusy => twoHands.Joined || Time.unscaledTime - palmsSeenAt < PalmsQuietSeconds;
+
+        /// <summary>Segundos después de separar las palmas en los que no cuenta el empujón / tirón.</summary>
+        private const float PalmsQuietSeconds = 1f;
+        private float palmsSeenAt = -10f;
+
+        /// <summary>[G7] El pellizco de esa mano está en uso (caminar, gatillo, menú o agarre).</summary>
+        internal bool Pinching(bool right) => Get(right).Pinch != PinchUse.None;
+
         /// <summary>Gestos de dos manos (dorso, palmas, marco) desde la última lectura; los borra.</summary>
         public HandEvent ConsumeEvents()
         {
@@ -126,6 +139,7 @@ namespace SpellSimulator.Player
             FingerInk = ink;
             gameObject.AddComponent<VrHandButtons>().Init(owner, reader, this, ink);
             gameObject.AddComponent<VrHandTeleport>().Init(this, reader);
+            gameObject.AddComponent<VrHandPush>().Init(this, owner);
         }
 
         public VrFingerInk FingerInk { get; private set; }
@@ -173,6 +187,7 @@ namespace SpellSimulator.Player
         {
             Hand left = Get(false), right = Get(true);
             handEvents |= HandGestureMath.StepTwoHands(left.Sample, left.Tracked, right.Sample, right.Tracked, ref twoHands, Time.unscaledTime);
+            if (twoHands.Joined) palmsSeenAt = Time.unscaledTime;
         }
 
         private void FindSubsystem()

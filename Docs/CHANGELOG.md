@@ -5,6 +5,10 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-08 — Manos (PC2): empujón y tirón con la palma abierta (G7)
+
+- Manos (PC2): empujar con la palma abierta lanza lo que flota; tirar hacia uno lo trae (G7, `VrHandPush`, `HandPushTests`). Docs: MANOS_QUEST_PLAN §8.
+
 ## 2026-12-08 — Manos (PC2): el lápiz, la pluma y el pincel se agarran con un pellizco
 
 - Manos (PC2): el lápiz, la pluma y el pincel se agarran con un pellizco; agarrar de la mesa y del cinturón es más fácil (manos6, `HandGraspTuningTests`).
