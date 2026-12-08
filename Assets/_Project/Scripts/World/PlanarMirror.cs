@@ -115,21 +115,23 @@ namespace SpellSimulator.World
             bool inView = GeometryUtility.TestPlanesAABB(frustum, pane.bounds);
             Transform head = main.transform;
             Vector3 viewer = head.position;
-            bool on = MirrorMath.ShouldRender(viewer, center, normal, vr ? maxDistanceVr : maxDistance, inView);
+            // Ejes y semiejes de la luna en el mundo (con la escala y la inclinación del marco).
+            Vector3 rightW = transform.TransformVector(new Vector3(localHalf.x, 0f, 0f));
+            Vector3 upW = transform.TransformVector(new Vector3(0f, localHalf.y, 0f));
+            Vector2 half = new Vector2(rightW.magnitude, upW.magnitude);
+            Vector3 right = rightW / half.x, up = upW / half.y;
+            // Distancias al punto de la luna más cercano, no al centro (espejo11: la luna de cuerpo entero es alta).
+            Vector3 nearest = MirrorPortalMath.NearestPointOnPane(viewer, center, right, up, half);
+            bool on = MirrorMath.ShouldRender(viewer, nearest, normal, vr ? maxDistanceVr : maxDistance, inView);
             fade = MirrorMath.Fade(fade, on, Time.unscaledDeltaTime);
             bool draw = fade > 0f && inView && Vector3.Dot(viewer - center, normal) > MirrorMath.MinFrontDistance;
-            tier = draw ? MirrorPortalMath.Tier(Vector3.Distance(viewer, center), vr, tier) : MirrorTier.Off;
+            tier = draw ? MirrorPortalMath.Tier(Vector3.Distance(viewer, nearest), vr, tier) : MirrorTier.Off;
             if (tier == MirrorTier.Off) { SetEyes(0, false); Apply(); return; }
 
             // En WebGL, las calidades del visor (textura chica, sin sombras): el navegador corre en un solo hilo.
             MirrorQuality q = MirrorPortalMath.Quality(tier, vr || PlatformDetector.IsWebGL);
             bool stereo = q.Stereo && vr && main.stereoEnabled;
             int count = stereo ? 2 : 1;
-            // Ejes y semiejes de la luna en el mundo (con la escala y la inclinación del marco).
-            Vector3 rightW = transform.TransformVector(new Vector3(localHalf.x, 0f, 0f));
-            Vector3 upW = transform.TransformVector(new Vector3(0f, localHalf.y, 0f));
-            Vector2 half = new Vector2(rightW.magnitude, upW.magnitude);
-            Vector3 right = rightW / half.x, up = upW / half.y;
             Vector2Int size = MirrorPortalMath.PortalTextureSize(q.Height, half.x / half.y);
 
             bool fresh = count != activeEyes || NeedsTexture(0, size) || (stereo && NeedsTexture(1, size));

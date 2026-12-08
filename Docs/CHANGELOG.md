@@ -5,6 +5,10 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-08 — Espejo (PC2): la calidad se mide al punto más cercano de la luna (espejo11)
+
+- Espejo: la calidad por distancia se mide al punto más cercano de la luna, no a su centro; con la luna de cuerpo entero, en VR a 1 m ya da reflejo por ojo (espejo11). El chequeo de la PC1 pone al jugador en el piso de la torre y endereza la mirada (el Off a 1 m era del script).
+
 ## 2026-12-08 — MODELOS (PC2): la linterna de los easter eggs se agarra; las cajas de la torre son 3 (modelos11)
 
 - Resultados de la PC1 (tanda 11): `EasterEgg_Lamp` no tenía Movable ni Respawnable. Ahora se agarra como la pluma, la varita y el libro (`MapEasterEggs`, 0,3 kg, sin perfil de madera: no arde).
