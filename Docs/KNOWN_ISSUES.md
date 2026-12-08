@@ -8,6 +8,11 @@ Al resolver uno, no lo borres: marcalo resuelto y explicá cómo.
 
 ## Abiertos
 
+### KI-216
+🟠 `arreglos en PC2 (tanda 9), falta probar en la PC1` — **Fallos al integrar las tandas 5, 6 y 7 (PC1, 2026-12-08, `bacef0ef` + mapa regenerado).** Play smoke: torre 2 piso 2; KI-203 bolos; KI-204 molino; vidrio de la terraza (100→87). EditMode: `LearnedSealPlanTests.EveryOfferedChallenge_KeepsItsPlan` (arreglado en 15f9fcc8: la tabla suma `rune.paper` y los 6 `toy.*`). Y `MapLayout` generaba overrides falsos al regenerar en la PC que no hizo el último Build.
+- **Vidrio de la terraza (arreglado en PC2, sin probar en la PC1):** `PlayerVitality` reescribía `Health.Invulnerable` cada 0,25 s y borraba la protección de la caída; ahora `ImpactBreakable` usa una protección apilable aparte (`Health.AddShield`/`RemoveShield`). Test `HealthShieldTests`.
+- **Torre 2, piso 2 (arreglado en PC2, sin probar en la PC1):** el chequeo contaba todos los `StartsFloating` de la escena (los 3 papeles del Archivo también flotan desde Ambiente 6: 7 en vez de 4); ahora cuenta solo los hijos de `TutorialProps`.
+
 ### KI-214
 🟢 `arreglado 2026-12-08 (PC2, fisica-suelo2)` — El pasto en mechones podía quedar flotando sobre un cráter del suelo blando (`SoftGround`). Arreglado: el shader del pasto lee el corrimiento del suelo (`_SoftGroundTex`); los mechones siguen la forma del suelo y donde quedó tierra se entierran.
 

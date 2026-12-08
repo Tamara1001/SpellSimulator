@@ -24,6 +24,18 @@ namespace SpellSimulator.Combat
         /// <summary>Si es true, <see cref="Damage"/> no hace nada (interruptor «sin daño» del modo Libre, PlayerVitality).</summary>
         public bool Invulnerable { get; set; }
 
+        /// <summary>
+        /// Protecciones temporales que se apilan (ImpactBreakable a quien cae al romperse el vidrio de la terraza). Van aparte de
+        /// <see cref="Invulnerable"/>, que PlayerVitality reescribe cada 0,25 s: con el mismo flag la protección se borraba en plena
+        /// caída y el jugador perdía vida al aterrizar (KI-216, 100 → 87).
+        /// </summary>
+        public bool Shielded => shields > 0;
+        private int shields;
+
+        /// <summary>Suma una protección temporal (cada AddShield necesita su RemoveShield).</summary>
+        public void AddShield() => shields++;
+        public void RemoveShield() { if (shields > 0) shields--; }
+
         /// <summary>(salud, daño) en cada golpe.</summary>
         public event Action<Health, float> Damaged;
         public event Action<Health> Died;
@@ -48,7 +60,7 @@ namespace SpellSimulator.Combat
 
         public void Damage(float amount)
         {
-            if (amount <= 0f || IsDead || Invulnerable) return;
+            if (amount <= 0f || IsDead || Invulnerable || shields > 0) return;
             Current = Mathf.Max(0f, Current - amount);
             pendingPopup += amount;
             Damaged?.Invoke(this, amount);

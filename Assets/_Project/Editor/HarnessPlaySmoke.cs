@@ -578,8 +578,10 @@ namespace SpellSimulator.EditorTools
             Transform t = tutorial.transform;
             float fh = SpellSimulator.EditorTools.Map.TowerBuilder.FloorHeight;
 
-            // Piso 2: flotantes, cubo y pila.
-            var floaters = Object.FindObjectsByType<StartsFloating>(FindObjectsSortMode.None);
+            // Piso 2: flotantes, cubo y pila. Solo los del tutorial (bajo TutorialProps): desde Ambiente 6 los papeles del Archivo
+            // tambien arrancan flotando y el conteo daba 7 (KI-216).
+            var props = t.Find(SpellSimulator.EditorTools.Map.MapTutorial.PropsName);
+            var floaters = System.Array.FindAll(Object.FindObjectsByType<StartsFloating>(FindObjectsSortMode.None), f => props != null && f.transform.IsChildOf(props));
             int pinnedAtStart = 0;
             foreach (var f in floaters) if (f.TryGetComponent(out PinnedBody _)) pinnedAtStart++;
             bool restDoesNot = false, floatCounts = false;
@@ -604,7 +606,6 @@ namespace SpellSimulator.EditorTools
                 rb.rotation = homeRot;
                 PinnedBody.Pin(rb, false, true);
             }
-            var props = t.Find(SpellSimulator.EditorTools.Map.MapTutorial.PropsName);
             int pile = 0, throwBoxes = 0;
             bool oldGone = props != null && props.Find("TutorialCrate_C") == null && props.Find("TutorialBarrel") == null && props.Find("Practice_BigBox") == null;
             if (props != null)
@@ -2426,7 +2427,7 @@ namespace SpellSimulator.EditorTools
                     // 3. Reinicio: entero, sólido y el jugador ya no es invulnerable.
                     world.ResetWorld();
                     yield return null;
-                    restored = !glass.Broken && glassCol.enabled && !pHealth.Invulnerable;
+                    restored = !glass.Broken && glassCol.enabled && !pHealth.Invulnerable && !pHealth.Shielded;
                     pBody.position = home; pBody.transform.position = home; pBody.linearVelocity = Vector3.zero;
                     Time.timeScale = 1f;
                 }

@@ -5,6 +5,10 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-08 — Altura (PC2): el que cae por el vidrio no pierde vida y el chequeo del piso 2 (KI-216)
+
+- KI-216 (PC2): el jugador que cae al romperse el vidrio de la terraza ya no pierde vida (la protección de la caída la borraba `PlayerVitality` cada 0,25 s; ahora es una protección apilable de `Health`). El chequeo “torre 2, piso 2” cuenta solo los flotantes del tutorial (los papeles del Archivo también flotan desde Ambiente 6). Test `HealthShieldTests`. Docs: KNOWN_ISSUES (KI-216).
+
 ## 2026-12-08 — Multijugador (PC2): el avatar remoto camina y mueve los brazos
 
 - El avatar remoto camina según su velocidad por red y los brazos siguen las manos (IK aproximada), sin red extra (multiplayer3, `RemoteAvatarPose`, `RemoteGaitMath`). Tests `RemoteGaitMathTests`. Docs: handoff_pc2/PRUEBA_QUEST_SIGUIENTE.

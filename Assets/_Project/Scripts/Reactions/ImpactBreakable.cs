@@ -46,7 +46,7 @@ namespace SpellSimulator.Reactions
         private readonly Collider[] overlap = new Collider[32];
         private readonly PlayerMovement[] riders = new PlayerMovement[MaxRiders];
         private readonly Health[] riderHealth = new Health[MaxRiders];
-        private readonly bool[] madeInvulnerable = new bool[MaxRiders];
+        private readonly bool[] shielded = new bool[MaxRiders];
         private readonly float[] landedAt = new float[MaxRiders];
         private int riderCount;
 
@@ -142,8 +142,9 @@ namespace SpellSimulator.Reactions
                 var health = player.GetComponentInParent<Health>();
                 riders[riderCount] = player;
                 riderHealth[riderCount] = health;
-                madeInvulnerable[riderCount] = health != null && !health.Invulnerable;
-                if (madeInvulnerable[riderCount]) health.Invulnerable = true;
+                // Proteccion apilable (Health.AddShield), no Invulnerable: PlayerVitality reescribe Invulnerable cada 0,25 s (KI-216).
+                shielded[riderCount] = health != null;
+                if (health != null) health.AddShield();
                 landedAt[riderCount] = -1f;
                 riderCount++;
             }
@@ -215,8 +216,8 @@ namespace SpellSimulator.Reactions
 
         private void EndGrace(int k)
         {
-            if (madeInvulnerable[k] && riderHealth[k] != null) riderHealth[k].Invulnerable = false;
-            madeInvulnerable[k] = false;
+            if (shielded[k] && riderHealth[k] != null) riderHealth[k].RemoveShield();
+            shielded[k] = false;
             riders[k] = null;
             riderHealth[k] = null;
         }
