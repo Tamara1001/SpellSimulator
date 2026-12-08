@@ -562,7 +562,7 @@ namespace SpellSimulator.EditorTools
 
         /// <summary>
         /// Torre, tanda tutoriales-torre2 (Tamara, build c8d8a002). Piso 2: los objetos que arrancan flotando estan fijados, dejar uno flotando
-        /// en el cubo de la estacion 1 prende su farolito (y apoyado, no), la pila tiene 4 cajas y la diana tiene alfombra de tiro con 3 cajitas.
+        /// en el cubo de la estacion 1 prende su farolito (y apoyado, no), la caja de ejemplo arranca apoyada (flotar14), la pila tiene 4 cajas y la diana tiene alfombra de tiro con 3 cajitas.
         /// Piso 1: las 5 estaciones van en orden desde la llegada (pluma y tinta, 3 calcos, borrar), RECARGAR tiene la pluma fantasma y el
         /// atril de la tierra es el caballete chico de KI-198 (papel de 0,45 m a 1,30 m, sin Movable).
         /// </summary>
@@ -584,6 +584,11 @@ namespace SpellSimulator.EditorTools
             var floaters = System.Array.FindAll(Object.FindObjectsByType<StartsFloating>(FindObjectsSortMode.None), f => props != null && f.transform.IsChildOf(props));
             int pinnedAtStart = 0;
             foreach (var f in floaters) if (f.TryGetComponent(out PinnedBody _)) pinnedAtStart++;
+            // flotar14: la caja de ejemplo arranca apoyada (sin StartsFloating ni PinnedBody), cerca del piso y fuera del cubo.
+            var exampleBox = props != null ? props.Find(SpellSimulator.EditorTools.Map.MapTutorial.ExampleBoxName) : null;
+            bool boxRests = exampleBox != null && exampleBox.GetComponent<StartsFloating>() == null && exampleBox.GetComponent<PinnedBody>() == null
+                && exampleBox.TryGetComponent(out Rigidbody boxRb) && !boxRb.isKinematic && boxRb.useGravity
+                && exampleBox.position.y < pin.transform.position.y - 1.0f;   // el cubo esta a 1,45 m del piso; la caja, apoyada (antes flotaba a 1,25 m)
             bool restDoesNot = false, floatCounts = false;
             if (floaters.Length > 0)
             {
@@ -618,8 +623,8 @@ namespace SpellSimulator.EditorTools
             var target = Find("Exercise_Target");
             var targetCol = target != null ? target.GetComponent<BoxCollider>() : null;
             bool bigTarget = targetCol != null && targetCol.size.x >= 1.25f && Find("Tutorial_ThrowMat") != null;
-            Check(floaters.Length == 4 && pinnedAtStart == 4 && restDoesNot && floatCounts && oldGone && pile == 4 && throwBoxes == 3 && bigTarget,
-                $"torre 2, piso 2: flotantes {pinnedAtStart}/{floaters.Length} fijados, en el cubo sin fijar no cuenta {restDoesNot} y flotando si {floatCounts}, " +
+            Check(floaters.Length == 3 && pinnedAtStart == 3 && boxRests && restDoesNot && floatCounts && oldGone && pile == 4 && throwBoxes == 3 && bigTarget,
+                $"torre 2, piso 2: flotantes {pinnedAtStart}/{floaters.Length} fijados (3), caja de ejemplo apoyada {boxRests}, en el cubo sin fijar no cuenta {restDoesNot} y flotando si {floatCounts}, " +
                 $"pila de 4 ({pile}, sin la caja C ni el barril {oldGone}), diana grande con alfombra {bigTarget} y {throwBoxes} cajitas");
 
             // Piso 1: orden de las estaciones (angulos crecientes desde la llegada por el este), pista de la pluma y atril chico.

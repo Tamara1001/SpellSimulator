@@ -5,6 +5,38 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-08 — HUD (PC2): las pistas de lo apuntado dependen de la mano y de la acción probable
+
+- Con la pluma (o goma, trapo, sello) apuntando a un lienzo ya no sale «E: Agarrar» (queda la vista completa); con algo en la mano secundaria (PC) no salen pistas de E, porque esa E suelta; «R: Recargar tinta» en un tintero fijo solo sale con la pluma. En VR el lienzo se sigue agarrando con la otra mano. `HoverHintMath` (6 tests) (tooltips14).
+
+## 2026-12-08 — Multijugador 5 (PC2): morir en red, lista de jugadores y trazos separados por jugador
+
+- `PlayerVitality`: conectado ya se puede desmayar (antes `NetDuel`, que existe en toda partida en red, contaba como duelo y el jugador quedaba en 0 de vida para siempre). Solo es duelo con una pelea en curso y si el jugador la pelea; el dueño decide el desmayo y `NetPlayer` manda vida, VR y desmayos, con aviso a los demás.
+- Lista de jugadores: J en PC (cuadro de `NetHud`) y «VI Jugadores» en el índice del grimorio, leída de `Core/PlayerRoster` (`PlayerListMath`, 4 tests).
+- Dos jugadores en el mismo lienzo: `DrawingCanvas.DrawSegment` pinta desde el punto anterior del propio trazo (pluma y red), la red detecta cambios por la suma de puntos y el anfitrión solo deja alargar los trazos propios (multiplayer5).
+- Sin instalar (dueño Damián): la fila «J — en red: lista de jugadores» en los controles de `GrimoireTexts` y de `GAME_DESIGN.md`.
+
+## 2026-12-08 — Física (PC2): los hechizos no empujan, ni prenden, ni rompen el atril del que salen
+
+- `SpellOrigin` reúne el lienzo emisor, el atril donde está acoplado y su sostén (el caballete de tutorial, con el lienzo anidado y cinemático, no se reconocía; resguardos: mide menos de 4 m y nunca es el jugador). Lo consultan el empuje de `MagicField`, el fuego/crush/impacto de `MagicWorld`, `WindColumn`, `WindUnpins`, el chorro de agua y el cristal; la roca y las piezas de tierra no chocan con el atril mientras sigan encimadas (`OriginCollisionGuard`). Test `SpellOriginMathTests` (2). Solo Runtime: no hace falta regenerar el mapa (atriles14).
+
+## 2026-12-08 — Barreras mágicas con vida (barreras14)
+
+- Las rejas de luz del tutorial (terraza, puerta, rampa y paso al centro de cristal) parecían cilindros violetas: ahora llevan entre los barrotes una cortina con el shader nuevo `SpellSimulator/MagicBarrier`, con runas que suben, ondas, chispas suaves, brillo al pie y borde por fresnel. Es procedural, de un solo pase aditivo y sin texturas ni partículas de CPU (Quest). Sin tonemapping comprime con la `_GlowLdr` de `LdrGlow`. La malla la arma `Rendering/MagicCurtainMesh` (tests `MagicCurtainMeshTests`) y las cortinas `Editor/Map/MapBarrierCurtains`, desde `MapTutorial.Build`. Necesita regenerar el mapa.
+
+## 2026-12-08 — Información (PC2): la caja de ejemplo de «Dejar flotando» arranca apoyada
+
+- Torre, piso 2 (flotar14): la caja de ejemplo de «Dejar flotando» arranca apoyada en el piso; la deja flotando quien practica. Libro, vela y maceta siguen arrancando flotando. La meta del cubo no cambia; `HarnessPlaySmoke` espera 3 flotantes y la caja apoyada. Necesita regenerar el mapa.
+
+## 2026-12-08 — TALLER DE TIERRA (PC2): los bolos tienen la malla cerrada y base plana
+
+- Tamara: «a los bolos les falta la cara de abajo». `MapToys.PinMesh` arma el bolo cerrado: tapa abajo en el primer tramo, tapa arriba solo en el último y ninguna en las cuatro uniones. Esas tapas quedaban adentro, dejaban 40 aristas con tres caras y torcían hacia arriba la normal suavizada del contorno de tinta en cada anillo. Pasa de 150 a 120 triángulos, sin aristas abiertas.
+- Collider: un `MeshCollider` convexo de la misma malla en lugar de la cápsula. La cápsula (radio 0,055 contra una base de 0,045) lo paraba sobre la punta de su media esfera y se tambaleaba solo. Test `BowlingPinMeshTests` (3). Hace falta regenerar el mapa.
+
+## 2026-12-08 — Build (PC2): piedras marrones y mates, flores viejas a sprites y flores que se queman con el pasto
+
+- Piedras marrones y mates (la misma textura con normales teñida con `_RockTint`, rim bajo y bandas suaves) y rocas sueltas de 128 caras con normales suaves; las piedras para tirar del jardín de viento, con forma de roca. Las flores de las macetas de la torre y las jardineras de las cabañas pasan a sprites de Lucio (`FlowerSprites`), y las flores nuevas se tuestan y se consumen con el pasto quemado (`StylizedFoliage` lee el mapa de `GrassFire`) (piedras-flores14). 3 tests EditMode (`PiedrasFloresTests`). Necesita regenerar el mapa. KNOWN_ISSUES: KI-222, KI-223, KI-224.
+
 ## 2026-12-08 — HUD (PC2): las pistas de lo apuntado salen solo cuando el jugador se frena
 
 - Las pistas junto a la mira (PC) y junto al objeto (VR) salen después de mirar lo mismo 0,9 s con la mira casi quieta (< 35°/s), siguen mientras se mire lo mismo y se ocultan al cambiar de objeto; girando una perilla salen enseguida. `HintDwellMath` (5 tests); `PlayerInteractor.ShownHoverHints` lo leen `HudController` y `VrWorldHud` (tooltips13).

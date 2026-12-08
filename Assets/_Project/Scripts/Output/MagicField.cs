@@ -45,6 +45,10 @@ namespace SpellSimulator.Output
         public string SigilId => spell.sigilId;
         /// <summary>Objeto que lo emitio (el papel): no se afecta a si mismo.</summary>
         public GameObject Source { get; private set; }
+        /// <summary>atriles14: el lienzo emisor y lo que lo sostiene (atril, caballete de tutorial). El hechizo no los empuja, ni los prende, ni los rompe.</summary>
+        public SpellOrigin Origin { get; private set; }
+        /// <summary>True si <paramref name="t"/> es parte del lienzo emisor o de su atril.</summary>
+        public bool IsFromOrigin(Transform t) => Origin != null && Origin.Owns(t);
         public SealFrame Frame => frame;
         /// <summary>Hacia donde va la magia: el chorro si hay, si no la normal del sello.</summary>
         public Vector3 MainDirection => plan != null && plan.Has(PlanPrimitive.Jet) ? frame.Direction(plan.Aim) : frame.Normal;
@@ -73,8 +77,6 @@ namespace SpellSimulator.Output
 
         // Viento: arrastre cuadratico (WindMath.Drag) en vez del acople lineal; la tinta poderosa lo potencia y alarga el cono.
         private bool isWind;
-        // KI-183: el papel que lanza y el atril que lo sostiene no se empujan con su propio hechizo (el atril salia volando).
-        private Rigidbody sourceBody, sourceHolderBody;
         private float windGain;
         private float coneSpread;
 
@@ -86,9 +88,8 @@ namespace SpellSimulator.Output
         public void Init(SpellIR compiled, SealFrame sealFrame, ElementLook look, GameObject source = null)
         {
             Source = source;
-            sourceBody = source != null ? source.GetComponentInParent<Rigidbody>() : null;
-            var physicalCanvas = source != null ? source.GetComponentInParent<World.PhysicalCanvas>() : null;
-            sourceHolderBody = physicalCanvas != null && physicalCanvas.Easel != null ? physicalCanvas.Easel.GetComponentInParent<Rigidbody>() : null;
+            // KI-183 / atriles14: el papel que lanza y lo que lo sostiene (atril con slot, caballete de tutorial) no se afectan con su propio hechizo.
+            Origin = SpellOrigin.From(source);
             manifestation = GetComponent<SpellManifestation>();
             spell = compiled;
             plan = compiled.plan ?? SpellPlan.Inert();
@@ -514,7 +515,7 @@ namespace SpellSimulator.Output
             {
                 var rb = hits[i].attachedRigidbody;
                 if (rb == null || rb.isKinematic) continue;
-                if (rb == sourceBody || rb == sourceHolderBody) continue;   // KI-183: no se empuja a si mismo
+                if (Origin != null && Origin.Owns(rb)) continue;   // KI-183 / atriles14: ni el papel ni su atril
                 bool seen = false;
                 for (int j = 0; j < unique; j++) if (bodies[j] == rb) { seen = true; bodyBounds[j].Encapsulate(hits[i].bounds); break; }
                 if (!seen) { bodyBounds[unique] = hits[i].bounds; bodies[unique++] = rb; }

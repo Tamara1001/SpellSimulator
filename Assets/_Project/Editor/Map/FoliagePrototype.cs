@@ -55,6 +55,8 @@ namespace SpellSimulator.EditorTools.Map
             m.Oak = Material(OakMaterialPath, OakAtlasPath, 0.12f, 5f, 0.03f, erode, 0.6f);
             m.OakLoose = Material(OakLooseMaterialPath, OakLooseAtlasPath, 0.14f, 5f, 0.05f, erode, 0.3f);
             m.Flower = Material(FlowerMaterialPath, FlowerAtlasPath, 0.05f, 0.4f, 0.01f, null, 0f);
+            m.Flower.SetFloat("_GroundBurn", 1f);   // piedras-flores14: las flores se queman con el pasto (GrassFire)
+            UnityEditor.EditorUtility.SetDirty(m.Flower);
             m.Bush = Material(BushMaterialPath, BushPatternPath, 0.04f, 1.2f, 0f, null, 0f);
             m.BushLeaf = Material(BushLeafMaterialPath, BushLeafAtlasPath, 0.05f, 1.2f, 0.02f, erode, 0.4f);
             m.BushLoose = Material(BushLooseMaterialPath, BushLooseAtlasPath, 0.06f, 1.2f, 0.04f, erode, 0.25f);

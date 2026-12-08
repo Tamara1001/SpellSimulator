@@ -80,7 +80,7 @@ namespace SpellSimulator.Reactions
                 for (int i = 0; i < n; i++)
                 {
                     var reactive = found[i];
-                    if (field.Source != null && reactive.gameObject == field.Source) continue;
+                    if (field.IsFromOrigin(reactive.transform)) continue; // atriles14: ni el papel ni su atril (fuego, viento, explosion, crush)
                     float intensity = field.ExposureAt(reactive.WorldBounds.center);
                     if (intensity <= 0f) continue;
                     reactive.AddExposure(reactions.For(field.Element, reactive.Profile), intensity);

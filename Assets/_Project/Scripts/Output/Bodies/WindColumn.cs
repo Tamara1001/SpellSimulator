@@ -27,12 +27,14 @@ namespace SpellSimulator.Output
 
         private SpellManifestation manifestation;
         private Vector3 origin;
+        private SpellOrigin spellOrigin; // atriles14: el papel y su atril no se levantan
         private float radius;
         private float height;
         private float speedBoost = 1f;
 
-        public void Init(SpellIR spell, SealFrame frame, float inkPower)
+        public void Init(SpellIR spell, SealFrame frame, float inkPower, SpellOrigin source = null)
         {
+            spellOrigin = source;
             manifestation = GetComponent<SpellManifestation>();
             origin = frame.Origin;
             radius = Mathf.Max(frame.Radius * 1.5f, 0.05f);
@@ -93,7 +95,7 @@ namespace SpellSimulator.Output
             for (int i = 0; i < count; i++)
             {
                 var rb = hits[i].attachedRigidbody;
-                if (rb == null || rb.isKinematic) continue;
+                if (rb == null || rb.isKinematic || (spellOrigin != null && spellOrigin.Owns(rb))) continue;
                 bool seen = false;
                 for (int j = 0; j < unique; j++) if (bodies[j] == rb) { seen = true; break; }
                 if (!seen) bodies[unique++] = rb;

@@ -65,7 +65,8 @@ namespace SpellSimulator.Input.Tools
             if (Vector2.Distance(last, smoothedUV) > MinPointSpacing)
             {
                 currentStroke.AddPoint(smoothedUV);
-                canvas.DrawAt(smoothedUV, false, widthMeters);
+                // Desde el punto anterior DE ESTE trazo: otro jugador puede estar pintando en el mismo lienzo (red).
+                canvas.DrawSegment(last, smoothedUV, widthMeters);
             }
         }
 
@@ -85,8 +86,9 @@ namespace SpellSimulator.Input.Tools
         {
             for (int i = 0; i < curvePoints.Count; i++)
             {
+                Vector2 last = currentStroke.Points[currentStroke.Points.Count - 1];
                 currentStroke.AddPoint(curvePoints[i]);
-                canvas.DrawAt(curvePoints[i], false, widthMeters);
+                canvas.DrawSegment(last, curvePoints[i], widthMeters);
             }
         }
     }
