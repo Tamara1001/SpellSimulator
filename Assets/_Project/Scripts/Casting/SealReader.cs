@@ -75,12 +75,13 @@ namespace SpellSimulator.Casting
 
         /// <summary>
         /// Segunda opinion encendida en PC (banco 2026-12-07: 244 → 312 de 399 sellos, sin perder ninguno). En VR queda
-        /// apagada hasta medir su costo en Quest (+75 ms por lectura en PC). La particion no mejora: apagada.
+        /// apagada hasta medir su costo en Quest (+75 ms por lectura en PC). Particion arbitrada encendida en PC (banco
+        /// 2026-12-07: 334 → 344 de 432, sin perder ninguno, 154 → 167 ms por lectura); en VR apagada hasta medirla en Quest.
         /// </summary>
         public static RecognitionOptions Default => new RecognitionOptions
         {
             SecondOpinion = SecondOpinionOverride ?? (PlatformDetector.IsVR ? SecondOpinionMode.Off : SecondOpinionMode.Reference),
-            Partition = PartitionMode.Off
+            Partition = PlatformDetector.IsVR ? PartitionMode.Off : PartitionMode.Arbitrate
         };
     }
 

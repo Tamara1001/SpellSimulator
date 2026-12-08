@@ -27,6 +27,86 @@ namespace SpellSimulator.Tests
         private static SpellPlan Plan(params SignReading[] signs) =>
             PlanResolver.Resolve(new List<SignReading>(signs), "fire", "fire", 0.9f);
 
+        // ---------------------------------------------------------------- R-29 huella
+
+        [Test]
+        public void OpposedColumns_SqueezeIntoASheetAcrossTheirLine()
+        {
+            var plan = Plan(Sign("column", 0f), Sign("column", 180f));
+            Assert.AreEqual(1f, plan.Footprint.Squeeze, 1e-4f);
+            Assert.AreEqual(1f, plan.Footprint.Axis.x, 1e-4f, "fino sobre la linea que empujan (x), ancho a traves");
+        }
+
+        [Test]
+        public void EvenColumns_StayRound_ThreeOrFour()
+        {
+            Assert.AreEqual(0f, Plan(Sign("column", 0f), Sign("column", 120f), Sign("column", 240f)).Footprint.Squeeze, 1e-4f);
+            Assert.AreEqual(0f, Plan(Sign("column", 0f), Sign("column", 90f), Sign("column", 180f), Sign("column", 270f)).Footprint.Squeeze, 1e-4f);
+        }
+
+        [Test]
+        public void FootprintAxis_IsALineWrittenWithXPositive()
+        {
+            var plan = Plan(Sign("column", 90f), Sign("column", 270f));
+            Assert.AreEqual(1f, plan.Footprint.Squeeze, 1e-4f);
+            Assert.AreEqual(0f, plan.Footprint.Axis.x, 1e-4f);
+            Assert.Greater(plan.Footprint.Axis.y, 0f);
+            var slanted = Plan(Sign("column", 135f), Sign("column", 315f));
+            Assert.GreaterOrEqual(slanted.Footprint.Axis.x, 0f);
+        }
+
+        [Test]
+        public void UntrustedFacing_DoesNotSqueeze()
+        {
+            var plan = Plan(Sign("column", 0f, trust: 0.1f), Sign("column", 180f, trust: 0.1f));
+            Assert.AreEqual(0f, plan.Footprint.Squeeze);
+        }
+
+        // ---------------------------------------------------------------- R-33 rocio
+
+        [Test]
+        public void ColumnsAlone_ThrowNoSpray()
+        {
+            var plan = Plan(Sign("column", 0f), Sign("column", 180f));
+            Assert.IsNull(plan.Spray);
+            Assert.IsFalse(plan.Has(PlanPrimitive.Spray));
+        }
+
+        [Test]
+        public void DispersionTurnedOut_ThrowsLow_AndKeepsTheFanPush()
+        {
+            var plan = Plan(Sign("dispersion", 0f, 180f), Sign("dispersion", 180f, 180f));
+            Assert.IsNotNull(plan.Spray);
+            Assert.IsTrue(plan.Has(PlanPrimitive.Spray));
+            Assert.IsTrue(plan.Has(PlanPrimitive.Fan), "el empuje del abanico (MagicField) sigue");
+            Assert.Less(plan.Spray.Loft, 0.2f);
+            Assert.AreEqual(2f, plan.Spray.Ink, 1e-4f);
+        }
+
+        [Test]
+        public void DispersionTurnedIn_ThrowsUp()
+        {
+            var plan = Plan(Sign("dispersion", 0f), Sign("dispersion", 180f));
+            Assert.Greater(plan.Spray.Loft, 0.8f);
+        }
+
+        [Test]
+        public void SprayShare_IsDispersionsPartOfTheColumnInk()
+        {
+            var plan = Plan(Sign("column", 0f), Sign("dispersion", 180f, 180f));
+            Assert.AreEqual(0.5f, plan.Spray.Share, 1e-4f);
+        }
+
+        [Test]
+        public void SprayLook_ThrowsHigherWhenTurnedIn_AndSqueezeKeepsItsShares()
+        {
+            Assert.Less(PlanFormLook.SprayElevationDeg(0f), PlanFormLook.SprayElevationDeg(1f));
+            Assert.Greater(PlanFormLook.SprayElevationSpreadDeg(0f), 0f);
+            Assert.AreEqual(0.32f, PlanFormLook.SqueezedAlong(1f), 1e-4f);
+            Assert.AreEqual(2.25f, PlanFormLook.SqueezedAcross(1f), 1e-4f);
+            Assert.AreEqual(1f, PlanFormLook.SqueezedAlong(0f));
+        }
+
         [Test]
         public void NoSigns_IsBurstOnly()
         {

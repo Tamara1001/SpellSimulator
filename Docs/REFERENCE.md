@@ -41,8 +41,8 @@ El parser (`src/lib/parser`) y el modelo no cambiaron. Todo lo nuevo es del plan
 | `signs/06-float.json`: `manifestation` `levitation` → `float` | `Data/Dictionary`, `Manifestations.Float` | ✅ Aplicado; float sigue en la familia de levitation de `PlanResolver` (mismo comportamiento) |
 | `plan/families.ts`: una familia por signo | `PlanResolver.FamilyOf` (5 familias) | 🟡 Equivale en lo que existe |
 | `plan/verbs.ts` R-24..R-28: billowing nube, collection lluvia, float suspende, crush rompe y re-forma, repetition rebobina | Hoy pagan «potencia»; la salida usa el Id del signo | ⬜ Rediseño, pedir el sí |
-| `plan/footprint.ts` R-29: columnas opuestas hacen una pared, tres una hélice | Columnas R-05 | ⬜ Rediseño, pedir el sí |
-| `plan/spray.ts` R-33: la dispersión tira arcos que caen | Dispersión como fuga | ⬜ Rediseño, pedir el sí |
+| `plan/footprint.ts` R-29: columnas enfrentadas aprietan el chorro en una lámina; parejas lo dejan redondo | `SpellPlan.Footprint`, `SpellManifestation.SqueezeJet` | ✅ Portado (2026-12-07) en el plan y las partículas; falta la hélice (lámina que gira) y la física |
+| `plan/spray.ts` R-33: la dispersión tira arcos que caen | `SpellPlan.Spray`, pista `Spray` | ✅ Portado (2026-12-07); el empuje sigue siendo el del abanico. Faltan R-40 (desde la copa) y R-41 (esquirlas) |
 | `plan/forms.ts` R-34 aguja (lente + columna que apunta arriba) y R-35 remolino (pull recto) | `PlanResolver.IsLance`/`IsWhirlpool`, `PlanPrimitive.Lance`/`Whirlpool`, `Output/PlanFormLook` | ✅ Portado (2026-12-07); la lente sola sigue sin chorro |
 | `plan/forms.ts` R-36..R-43: el resto de las formas de dos familias | — | ⬜ Rediseño grande, pedir el sí |
 | `plan/spinUp.ts` R-21 (#112): el vórtice toma la columna entera | Spin-up de `PlanResolver` (puntería en cero) | ✅ Portado (2026-12-07) |

@@ -15,6 +15,8 @@ namespace SpellSimulator.Compiler
         private const float MaxRadiusNorm = 1.2f;
         private const float DeadBandDeg = 12f;
         private const float Negligible = 1e-6f;
+        // Bajo esto el pie cuenta como redondo: tres signos parejos dan ~1e-7 en float y no deben girar el cuerpo.
+        private const float RoundSqueeze = 1e-4f;
 
         // reading/trust.ts
         public const float FacingTrustFloor = 0.2f;
@@ -164,6 +166,50 @@ namespace SpellSimulator.Compiler
             return a;
         }
 
+        /// <summary>
+        /// R-29 (plan/footprint.ts resolveFootprint): segundo momento de las orientaciones de la familia columna. Cada signo
+        /// aprieta el cuerpo sobre la linea en la que empuja; la linea se escribe con x positiva para que un plan se serialice igual.
+        /// </summary>
+        public static Footprint ResolveFootprint(List<SignReading> columns)
+        {
+            float xx = 0f, xy = 0f, yy = 0f;
+            foreach (var s in columns)
+            {
+                if (s.FacingTrust < FacingTrustFloor) continue; // R-06: potencia sin direccion
+                xx += s.Length * s.Facing.x * s.Facing.x;
+                xy += s.Length * s.Facing.x * s.Facing.y;
+                yy += s.Length * s.Facing.y * s.Facing.y;
+            }
+            float total = xx + yy;
+            if (total <= Negligible) return Footprint.Round;
+            float squeeze = Mathf.Sqrt((xx - yy) * (xx - yy) + 4f * xy * xy) / total;
+            if (squeeze <= RoundSqueeze) return Footprint.Round;
+            float angle = 0.5f * Mathf.Atan2(2f * xy, xx - yy);
+            var axis = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle));
+            if (axis.x < -Negligible || (Mathf.Abs(axis.x) <= Negligible && axis.y < 0f)) axis = -axis;
+            return new Footprint { Squeeze = squeeze, Axis = axis };
+        }
+
+        /// <summary>
+        /// R-33 (plan/spray.ts resolveSpray): la dispersion se pliega como una columna (R-08), pero lo que tira son arcos. La
+        /// tinta da el tamano, Share cuanto de la familia es dispersion y Loft hacia donde miran: afuera tiran bajo, adentro alto.
+        /// </summary>
+        public static SpraySpec ResolveSpray(List<SignReading> columns)
+        {
+            var thrown = new List<SignReading>();
+            float whole = 0f;
+            foreach (var s in columns)
+            {
+                whole += s.Length;
+                if (s.Manifestation == Manifestations.Dispersion) thrown.Add(s);
+            }
+            var own = Fold(thrown);
+            if (own.Budget <= Negligible) return null;
+            // La convergencia va de -tinta (todos hacia afuera) a +tinta (todos hacia adentro); un signo mas cerca del centro cuenta menos (R-05).
+            float turnedIn = own.Convergence / own.Budget;
+            return new SpraySpec { Ink = own.Budget, Share = Mathf.Min(1f, own.Budget / whole), Loft = Mathf.Clamp01(0.5f + 0.5f * turnedIn) };
+        }
+
         // ---------------------------------------------------------------- plan
 
         public static SpellPlan Resolve(List<SignReading> signs, string sigilId, string element, float quality)
@@ -224,6 +270,8 @@ namespace SpellSimulator.Compiler
                 Intake = ResolveIntake(pulls),
                 Focus = 1f + LensPerLength * lensBudget,
                 Leak = leak,
+                Footprint = ResolveFootprint(columns),
+                Spray = ResolveSpray(columns),
                 Quality = quality
             };
 
@@ -336,6 +384,7 @@ namespace SpellSimulator.Compiler
             if (plan.Intake != null) p |= PlanPrimitive.Intake;
             if (IsLance(plan, p)) { p |= PlanPrimitive.Lance; plan.Notes.Add("lance"); }
             if (IsWhirlpool(plan.Intake)) { p |= PlanPrimitive.Whirlpool; plan.Notes.Add("whirlpool"); }
+            if (plan.Spray != null) { p |= PlanPrimitive.Spray; plan.Notes.Add("spray"); }
             if (intakeOnly) plan.Notes.Add("intake-only");
             return p;
         }

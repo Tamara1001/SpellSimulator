@@ -132,11 +132,31 @@ namespace SpellSimulator.Output
                     jetSpeed *= PlanFormLook.LanceSpeedGain;
                 }
                 Shape(jet, ParticleSystemShapeType.Cone, coneRadius, cone);
+                SqueezeJet(jet, frame, dir, plan.Footprint);
                 Speed(jet, jetSpeed, length / jetSpeed);
                 AddBody(jet, 420f * density * baseDampen, impacts: true);
             }
 
-            if (plan.Has(PlanPrimitive.Fan))
+            if (plan.Has(PlanPrimitive.Spray) && plan.Spray != null)
+            {
+                // R-33: la dispersion tira arcos que caen sobre el papel (reemplaza a las particulas del abanico; su empuje sigue en MagicField).
+                SpraySpec spray = plan.Spray;
+                float elevation = PlanFormLook.SprayElevationDeg(spray.Loft);
+                var sprayTrack = Track("Spray", look, spawnOrigin + frame.Normal * (s * PlanFormLook.SprayRootZ), frame.Facing(frame.Normal), s, local: false, effGravity);
+                Shape(sprayTrack, ParticleSystemShapeType.Cone, s * 0.2f, 90f - elevation);
+                var sprayShape = sprayTrack.shape;
+                sprayShape.radiusThickness = 0f; // desde el borde: todos salen con la abertura del cono
+                sprayShape.randomDirectionAmount = PlanFormLook.SprayElevationSpreadDeg(spray.Loft) / 90f;
+                float gravityMod = Mathf.Max(effGravity, PlanFormLook.SprayMinGravity);
+                float throwSpeed = speed * PlanFormLook.SpraySpeedShare(spray);
+                float flight = 2f * throwSpeed * Mathf.Sin(elevation * Mathf.Deg2Rad) / (Physics.gravity.magnitude * gravityMod);
+                Speed(sprayTrack, throwSpeed, Mathf.Clamp(flight, 0.4f, 2.5f));
+                var sprayMain = sprayTrack.main;
+                sprayMain.gravityModifier = gravityMod;
+                AddBody(sprayTrack, 360f * density * baseDampen * PlanFormLook.SprayStrength(spray.Ink), impacts: true);
+            }
+
+            if (plan.Has(PlanPrimitive.Fan) && !plan.Has(PlanPrimitive.Spray))
             {
                 var fan = Track("Fan", look, spawnOrigin + frame.Normal * s * 0.1f, frame.Facing(frame.Normal), s, local: false, effGravity);
                 float fanRadius = s * 0.5f * (1f + 0.6f * Mathf.Max(0f, spell.spread));
@@ -733,6 +753,20 @@ namespace SpellSimulator.Output
                     bursts.Add((ps, Mathf.RoundToInt(count * layer.density * layer.layerRatio)));
                 }
             ElementVfx.AddImpacts(track, look, scale);
+        }
+
+        /// <summary>
+        /// R-29: el chorro apretado es fino sobre la linea de la huella y ancho a traves (cast/field/squeeze.ts). Gira la forma del
+        /// cono para que su X local caiga sobre esa linea y la escala. La fisica (MagicField) sigue con el chorro redondo.
+        /// </summary>
+        private static void SqueezeJet(ParticleSystem jet, SealFrame frame, Vector3 dir, Footprint footprint)
+        {
+            float squeeze = footprint.Squeeze;
+            if (squeeze < PlanFormLook.SqueezeVisible) return;
+            Vector3 line = Quaternion.Inverse(frame.Facing(dir)) * frame.Direction(new Vector3(footprint.Axis.x, footprint.Axis.y, 0f));
+            var shape = jet.shape;
+            shape.rotation = new Vector3(0f, 0f, Mathf.Atan2(line.y, line.x) * Mathf.Rad2Deg);
+            shape.scale = new Vector3(PlanFormLook.SqueezedAlong(squeeze), PlanFormLook.SqueezedAcross(squeeze), 1f);
         }
 
         private const float FanSizeFactor = 0.45f;
