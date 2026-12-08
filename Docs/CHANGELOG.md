@@ -5,6 +5,10 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-08 — FÍSICA (PC2): arreglos de la tanda 4 (barquitos, aro, molino y faroles)
+
+- fisica-t3fix2: los barquitos se enderezan solos en el agua; el aro cuenta las pasadas sin depender de los eventos del trigger; el molino gira con más fuerza (el balde sube); los faroles colgados de la torre vuelven a ser fijos (la campana sigue).
+
 ## 2026-12-08 — ARTE DEL MAPA (PC2): atalaya, menhires, santuario y árboles CC0
 
 - Mapa: la atalaya tiene baranda torneada y banderín, los menhires runas doradas, el santuario grietas y enredadera; entre robles y abedules aparecen árboles CC0 (Quaternius) en versión liviana, hasta 18 comunes y 3 retorcidos, ≈ +3k tris (arte-mapa5).

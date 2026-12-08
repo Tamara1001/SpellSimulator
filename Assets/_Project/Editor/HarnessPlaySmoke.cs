@@ -2201,34 +2201,23 @@ namespace SpellSimulator.EditorTools
                 Time.timeScale = 1f;
                 Check(spins && lifts && lowered, $"KI-204: el molino gira con viento y sube el balde; el reinicio lo baja (giro max {speed:F1} rad/s, balde {bucketUp:F2} m, bajado {lowered})");
             }
-            // --- KI-205: dentro de la torre, un farol colgado se hamaca con un empujon y vuelve; la campana suena al hamacarse.
+            // --- KI-205: dentro de la torre la campana suena al hamacarla y los faroles colgados quedan fijos (fisica-t3fix2: péndulo apagado).
             {
                 var lampGo = GameObject.Find("Lantern_Wind");
-                var lamp = lampGo != null ? lampGo.GetComponent<Rigidbody>() : null;
                 var bellGo = GameObject.Find("Tower_Bell");
                 var bell = bellGo != null ? bellGo.GetComponent<Rigidbody>() : null;
                 var ringer = Object.FindFirstObjectByType<BellRinger>();
-                bool swings = false, hangs = false, rings = false;
-                float swing = 0f;
-                if (lamp != null && bell != null && ringer != null)
+                bool lampFixed = lampGo != null && lampGo.GetComponent<Rigidbody>() == null, rings = false;
+                if (bell != null && ringer != null)
                 {
-                    Time.timeScale = SmokeSimSpeed;   // fisica-t3fix: tiempo simulado, mas pasos por cuadro
-                    Vector3 rest = lamp.position;
-                    lamp.AddForce(Vector3.right * 3f, ForceMode.VelocityChange);
+                    Time.timeScale = SmokeSimSpeed;
                     int ringsBefore = ringer.Rings;
                     bell.AddForce(Vector3.forward * 2.5f, ForceMode.VelocityChange);
-                    for (float end = Time.time + 1f; Time.time < end;)
-                    {
-                        swing = Mathf.Max(swing, Vector3.Distance(lamp.position, rest));
-                        yield return null;
-                    }
-                    swings = swing > 0.2f;
-                    for (float end = Time.time + 5f; Time.time < end;) yield return null;
-                    hangs = Vector3.Distance(lamp.position, rest) < 0.15f;
+                    for (float end = Time.time + 3f; Time.time < end && ringer.Rings == ringsBefore;) yield return null;
                     rings = ringer.Rings > ringsBefore;
                 }
                 Time.timeScale = 1f;
-                Check(swings && hangs && rings, $"KI-205: en la torre el farol colgado se hamaca ({swing:F2} m) y vuelve a colgar ({hangs}); la campana suena al hamacarla ({rings})");
+                Check(lampFixed && rings, $"KI-205: en la torre la campana suena al hamacarla ({rings}) y los faroles colgados quedan fijos ({lampFixed})");
             }
             // --- KI-204: jardín de viento del campo de aire. La brisa mueve los juguetes sin hechizo, una ráfaga del atril hace girar el
             // molinete del costado del chorro (a 1,3 m del eje: antes el viento no le llegaba), una piedra hamaca al muñeco y vuelve, y el
