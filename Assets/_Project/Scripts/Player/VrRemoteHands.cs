@@ -1,0 +1,147 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace SpellSimulator.Player
+{
+    /// <summary>
+    /// Manitos de un jugador remoto en VR (lo que ven los demás): el mismo modelo que las manos locales, recortado igual
+    /// (<see cref="VrFloatingHands"/>), con la muñeca y el cierre de cada dedo que llegan por red. Sin IK: se copia la pose.
+    /// Va colgado de la raíz del avatar de red; las poses llegan en el espacio local de esa raíz.
+    /// </summary>
+    public sealed class VrRemoteHands : MonoBehaviour
+    {
+        private const float FollowRate = 18f;
+        private const float CurlSpeed = 8f;
+
+        private sealed class Hand
+        {
+            internal readonly VrGripPose Grip = new VrGripPose();
+            internal Transform Wrist;
+            internal Vector3 TargetPosition;
+            internal Quaternion TargetRotation = Quaternion.identity;
+            internal readonly float[] TargetCurls = new float[VrGripPose.DigitCount];
+            internal readonly float[] Curls = new float[VrGripPose.DigitCount];
+            internal bool Valid;
+            internal bool Placed;
+        }
+
+        private readonly Hand left = new Hand();
+        private readonly Hand right = new Hand();
+        private Renderer[] renderers;
+        private bool visible = true;
+
+        /// <summary>True si se ve alguna de las dos manos (el jugador remoto está en VR).</summary>
+        public bool Visible => visible;
+
+        /// <summary>Monta las manitos bajo <paramref name="avatarRoot"/>. Null si falta el modelo o no se pudo recortar.</summary>
+        public static VrRemoteHands Mount(Transform avatarRoot)
+        {
+            GameObject asset = Resources.Load<GameObject>(VrArmsRig.ModelResource);
+            if (asset == null || !VrGripBake.Available) return null;
+            GameObject model = Instantiate(asset, avatarRoot, false);
+            model.name = "ManosRemotas";
+            VrRemoteHands hands = model.AddComponent<VrRemoteHands>();
+            if (hands.Bind()) return hands;
+            model.SetActive(false);
+            Destroy(model);
+            return null;
+        }
+
+        private bool Bind()
+        {
+            var bones = new Dictionary<string, Transform>();
+            foreach (Transform bone in GetComponentsInChildren<Transform>(true)) bones[bone.name] = bone;
+            var skin = GetComponentInChildren<SkinnedMeshRenderer>();
+            if (skin == null) return false;
+            if (TryGetComponent(out Animator animator)) animator.enabled = false;
+            if (!VrGripBake.Apply(bones, false)) return false;
+            if (!left.Grip.Bind(bones, "L") || !right.Grip.Bind(bones, "R")) return false;
+            if (!bones.TryGetValue("hand.L", out left.Wrist) || !bones.TryGetValue("hand.R", out right.Wrist)) return false;
+            left.Grip.Capture(false);
+            right.Grip.Capture(false);
+            VrGripBake.Apply(bones, true);
+            left.Grip.Capture(true);
+            right.Grip.Capture(true);
+            VrGripBake.Apply(bones, false);
+            if (VrFloatingHands.Apply(skin, bones, -1) == null) return false;
+
+            skin.localBounds = new Bounds(skin.localBounds.center, Vector3.one * 4f);
+            skin.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            skin.updateWhenOffscreen = false;
+            Material material = VrArmsRig.SkinMaterial();
+            if (material != null) skin.sharedMaterial = material;
+            renderers = GetComponentsInChildren<Renderer>(true);
+            SetVisible(false);
+            return true;
+        }
+
+        /// <summary>Pose que llegó por red (espacio local de la raíz del avatar). valid = false oculta esa mano.</summary>
+        public void SetTarget(bool isRight, bool valid, Vector3 localPosition, Quaternion localRotation, float[] curls)
+        {
+            Hand hand = isRight ? right : left;
+            hand.Valid = valid;
+            if (!valid) { hand.Placed = false; return; }
+            hand.TargetPosition = localPosition;
+            hand.TargetRotation = localRotation;
+            for (int digit = 0; digit < VrGripPose.DigitCount; digit++) hand.TargetCurls[digit] = curls[digit];
+        }
+
+        private void LateUpdate()
+        {
+            bool show = left.Valid || right.Valid;
+            if (show != visible) SetVisible(show);
+            if (!show) return;
+            Transform root = transform.parent != null ? transform.parent : transform;
+            float dt = Time.deltaTime;
+            float k = 1f - Mathf.Exp(-FollowRate * dt);
+            Follow(left, root, k, dt);
+            Follow(right, root, k, dt);
+        }
+
+        /// <summary>[Tests / harness] Aplica ya la última pose recibida, sin suavizado.</summary>
+        public void ApplyNow()
+        {
+            left.Placed = false;
+            right.Placed = false;
+            bool show = left.Valid || right.Valid;
+            if (show != visible) SetVisible(show);
+            Transform root = transform.parent != null ? transform.parent : transform;
+            Follow(left, root, 1f, 0f);
+            Follow(right, root, 1f, 0f);
+        }
+
+        /// <summary>[Tests / harness] Muñeca y yema del índice de una mano, en mundo.</summary>
+        public void Probe(bool isRight, out Vector3 wrist, out Vector3 indexTip)
+        {
+            Hand hand = isRight ? right : left;
+            wrist = hand.Wrist.position;
+            indexTip = hand.Grip.Joint(1, VrGripPose.SegmentCount).position;
+        }
+
+        private static void Follow(Hand hand, Transform root, float k, float dt)
+        {
+            if (!hand.Valid) return;
+            Vector3 position = root.TransformPoint(hand.TargetPosition);
+            Quaternion rotation = root.rotation * hand.TargetRotation;
+            if (hand.Placed)
+            {
+                position = Vector3.Lerp(hand.Wrist.position, position, k);
+                rotation = Quaternion.Slerp(hand.Wrist.rotation, rotation, k);
+            }
+            hand.Wrist.SetPositionAndRotation(position, rotation);
+            for (int digit = 0; digit < VrGripPose.DigitCount; digit++)
+            {
+                hand.Curls[digit] = hand.Placed ? Mathf.MoveTowards(hand.Curls[digit], hand.TargetCurls[digit], CurlSpeed * dt) : hand.TargetCurls[digit];
+                hand.Grip.SetCurl(digit, hand.Curls[digit]);
+            }
+            hand.Placed = true;
+        }
+
+        private void SetVisible(bool on)
+        {
+            visible = on;
+            if (renderers == null) return;
+            for (int i = 0; i < renderers.Length; i++) if (renderers[i] != null) renderers[i].enabled = on;
+        }
+    }
+}

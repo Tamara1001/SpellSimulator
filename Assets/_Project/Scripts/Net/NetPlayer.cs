@@ -2,6 +2,7 @@ using Unity.Collections;
 using Unity.Netcode;
 using UnityEngine;
 using SpellSimulator.Core;
+using SpellSimulator.Player;
 
 namespace SpellSimulator.Net
 {
@@ -23,11 +24,19 @@ namespace SpellSimulator.Net
         private readonly NetworkVariable<Quaternion> headRot = new NetworkVariable<Quaternion>(Quaternion.identity, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Owner);
         private readonly NetworkVariable<Vector3> mainHandPos = new NetworkVariable<Vector3>(new Vector3(0.3f, 0.2f, 0.3f), NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Owner);
         private readonly NetworkVariable<Vector3> secondaryHandPos = new NetworkVariable<Vector3>(new Vector3(-0.3f, 0.2f, 0.3f), NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Owner);
+        // Manitos de VR (muñeca + cierre de dedos), a 20 Hz. Valid = 0 en PC: los demás ven las esferas de siempre.
+        private readonly NetworkVariable<NetHandPose> leftHandPose = new NetworkVariable<NetHandPose>(default, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Owner);
+        private readonly NetworkVariable<NetHandPose> rightHandPose = new NetworkVariable<NetHandPose>(default, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Owner);
         private readonly NetworkVariable<FixedString32Bytes> playerName = new NetworkVariable<FixedString32Bytes>(default, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Owner);
 
         private RemotePlayerContext remoteContext;
         private Transform driver;           // a quien copia el dueno (null = jugador local del registro)
         private Camera labelCamera;
+        private VrRemoteHands remoteHands;
+        private Renderer handMainRenderer;
+        private Renderer handSecondaryRenderer;
+        private float nextHandSend;
+        private readonly float[] handCurls = new float[NetHandMath.Digits];
         private static MaterialPropertyBlock block;
         private static readonly int BaseColor = Shader.PropertyToID("_BaseColor");
 
@@ -53,6 +62,9 @@ namespace SpellSimulator.Net
                 remoteContext = new RemotePlayerContext(this);
                 PlayerRegistry.Register(remoteContext);
                 SetVisible(true);
+                remoteHands = VrRemoteHands.Mount(transform);
+                if (handMain != null) handMainRenderer = handMain.GetComponent<Renderer>();
+                if (handSecondary != null) handSecondaryRenderer = handSecondary.GetComponent<Renderer>();
                 playerName.OnValueChanged += OnNameChanged;
                 ShowName(playerName.Value.ToString());
             }
@@ -114,12 +126,28 @@ namespace SpellSimulator.Net
                 headRot.Value = Quaternion.identity;
                 mainHandPos.Value = new Vector3(0.3f, 0.2f, 0.3f);
                 secondaryHandPos.Value = new Vector3(-0.3f, 0.2f, 0.3f);
+                leftHandPose.Value = default;
+                rightHandPose.Value = default;
                 return;
             }
             headPos.Value = transform.InverseTransformPoint(eyes.position);
             headRot.Value = Quaternion.Inverse(transform.rotation) * eyes.rotation;
             if (main != null) mainHandPos.Value = transform.InverseTransformPoint(main.position);
             if (second != null) secondaryHandPos.Value = transform.InverseTransformPoint(second.position);
+            if (driver == null && Time.unscaledTime >= nextHandSend)
+            {
+                nextHandSend = Time.unscaledTime + NetHandMath.SendInterval;
+                leftHandPose.Value = ReadHand(false);
+                rightHandPose.Value = ReadHand(true);
+            }
+        }
+
+        /// <summary>Muñeca (relativa al avatar) y cierre de dedos de una mano local de VR; Valid = 0 si no hay manos de VR.</summary>
+        private NetHandPose ReadHand(bool isRight)
+        {
+            VrArmsRig rig = VrArmsRig.LocalVr;
+            if (rig == null || !rig.TryGetHand(isRight, out Vector3 position, out Quaternion rotation, handCurls)) return default;
+            return NetHandPose.Encode(transform.InverseTransformPoint(position), Quaternion.Inverse(transform.rotation) * rotation, handCurls);
         }
 
         private void FollowNetwork()
@@ -128,6 +156,15 @@ namespace SpellSimulator.Net
             if (head != null) { head.localPosition = Vector3.Lerp(head.localPosition, headPos.Value, k); head.localRotation = Quaternion.Slerp(head.localRotation, headRot.Value, k); }
             if (handMain != null) handMain.localPosition = Vector3.Lerp(handMain.localPosition, mainHandPos.Value, k);
             if (handSecondary != null) handSecondary.localPosition = Vector3.Lerp(handSecondary.localPosition, secondaryHandPos.Value, k);
+            if (remoteHands != null)
+            {
+                ApplyHand(false, leftHandPose.Value);
+                ApplyHand(true, rightHandPose.Value);
+                // Con manitos de VR no se muestran las esferas de las manos.
+                bool spheres = !(leftHandPose.Value.Valid != 0 || rightHandPose.Value.Valid != 0);
+                if (handMainRenderer != null) handMainRenderer.enabled = spheres;
+                if (handSecondaryRenderer != null) handSecondaryRenderer.enabled = spheres;
+            }
             if (nameLabel != null)
             {
                 if (labelCamera == null) { var l = PlayerRegistry.Local; labelCamera = l != null && l.Head != null ? l.Head.GetComponent<Camera>() : Camera.main; }
@@ -138,6 +175,13 @@ namespace SpellSimulator.Net
                     t.rotation = Quaternion.LookRotation(t.position - labelCamera.transform.position);
                 }
             }
+        }
+
+        private void ApplyHand(bool isRight, NetHandPose pose)
+        {
+            if (pose.Valid == 0) { remoteHands.SetTarget(isRight, false, Vector3.zero, Quaternion.identity, handCurls); return; }
+            pose.ReadCurls(handCurls);
+            remoteHands.SetTarget(isRight, true, pose.Position, pose.Rotation, handCurls);
         }
     }
 

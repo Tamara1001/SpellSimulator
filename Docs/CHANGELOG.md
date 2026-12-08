@@ -5,6 +5,10 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-07 — Manos (PC2): en red, los demás ven las manitos de VR
+
+- En red, los demás ven las manitos de VR (muñeca y dedos, 20 Hz, 20 bytes por mano): `NetHandPose` en `NetPlayer`, `VrRemoteHands` en el avatar remoto, cierre medido con `VrGripPose.MeasuredCurl`. En PC se manda `Valid = 0` y se siguen viendo las esferas. Tests `NetHandsTests`.
+
 ## 2026-12-07 — Manos (PC2): manitos flotantes en VR (KI-186) y pinza del lápiz en PC
 
 - Manitos flotantes en VR (KI-186): solo las manos con puño de manga; se acabaron la muñeca retorcida y el brazo estirado. En PC siguen los brazos. `VrFloatingHands` (nuevo, tests `VrFloatingHandsTests`); `FPS_Arms_VR.fbx` con Read/Write para recortar la malla en la build. Capturas: `Capturas/manos/KI186_manitos_*.png`.

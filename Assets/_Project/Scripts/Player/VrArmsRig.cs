@@ -27,6 +27,9 @@ namespace SpellSimulator.Player
         /// <summary>[VR] True si se ven solo las manos (manitos flotantes, KI-186) en vez de los brazos.</summary>
         public bool FloatingHands { get; private set; }
 
+        /// <summary>[VR] Las manos del jugador local (lo que se manda por red a los demás). Null en PC.</summary>
+        public static VrArmsRig LocalVr { get; private set; }
+
         /// <summary>Juntas de XR Hands por dedo (pulgar..meñique) y segmento (3 falanges + yema), en el orden de VrGripPose.</summary>
         private static readonly int[,] HandChain =
         {
@@ -122,7 +125,7 @@ namespace SpellSimulator.Player
         private static readonly Color SkinTint = new Color(0.97f, 0.76f, 0.69f, 1f);
 
         /// <summary>Piel lisa rosada (sin la textura del modelo, que la dejaba opaca y con unas muy marcadas).</summary>
-        private static Material SkinMaterial()
+        internal static Material SkinMaterial()
         {
             if (skinMaterial != null) return skinMaterial;
             Shader shader = Shader.Find("Universal Render Pipeline/Lit");
@@ -171,6 +174,7 @@ namespace SpellSimulator.Player
             // KI-186 (Tamara): en VR solo las manos, con puño de manga; en PC siguen los brazos.
             if (!pc)
             {
+                LocalVr = this;
                 FloatingHands = VrFloatingHands.Apply(skin, bones, layer) != null;
                 if (!FloatingHands) Debug.LogWarning("[VrArmsRig] No se pudieron armar las manitos flotantes (¿FBX sin Read/Write?): quedan los brazos.", owner);
             }
@@ -179,6 +183,27 @@ namespace SpellSimulator.Player
             sway = camera.rotation;
             lastHeadPos = camera.position;
             if (pc) FollowPc(0f); else FollowTracking();
+            return true;
+        }
+
+        private void OnDestroy()
+        {
+            if (LocalVr == this) LocalVr = null;
+        }
+
+        /// <summary>
+        /// [Red] Muñeca (mundo) y cierre de cada dedo (0..1, pulgar..meñique) de una mano, como se ve ahora. False en PC o sin brazos.
+        /// <paramref name="curls"/> tiene que tener <see cref="VrGripPose.DigitCount"/> lugares.
+        /// </summary>
+        public bool TryGetHand(bool isRight, out Vector3 position, out Quaternion rotation, float[] curls)
+        {
+            position = Vector3.zero;
+            rotation = Quaternion.identity;
+            Arm arm = isRight ? right : left;
+            if (pc || arm == null || !isActiveAndEnabled) return false;
+            position = arm.WristPosition;
+            rotation = arm.WristRotation;
+            for (int digit = 0; digit < VrGripPose.DigitCount; digit++) curls[digit] = arm.Grip.MeasuredCurl(digit);
             return true;
         }
 
@@ -409,6 +434,7 @@ namespace SpellSimulator.Player
 
             internal Vector3 Shoulder => upper.position;
             internal Vector3 WristPosition => wrist.position;
+            internal Quaternion WristRotation => wrist.rotation;
 
             private GameObject penItem;
             private bool penHeld;
