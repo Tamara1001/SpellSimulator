@@ -336,6 +336,20 @@ Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qu
   - #9: libro cerrado (tapa teñible) y abierto, cuadernos S/M/L/redondo y 6 lienzos con bastidor.
 - W1-W5 en `wha_props.py`: pluma de Coco en latón pintado, libro, varita, espejo y poste con color de vértice y contorno, sin metalicidad y con mejoras de forma. El Brushbuddy no se tocó. Nueva opción `--solo` para reexportar solo algunos FBX.
 - Medidas, pivotes, tris y la lista de lo que **necesita código y Build en PC1** (ToolModels, PropCatalog, MapBelt, Lenses, Stamps, CanvasDesigns y el tinte por material de los libros): [modelos_escritura](Arte/modelos_escritura.md). Pen usa la pluma clásica; la de Coco queda como easter egg.
+## 2026-12-07 — Paletas y visor del personaje
+
+- Selectores más compactos, doce colores de pelo y seis tonos de piel guardados en el perfil local.
+- El visor usa un fondo de pergamino oscuro, una barra de giro de 360° y dos botones para acercar la cara y volver a cuerpo entero. [Avatar modular](AVATAR_MODULAR.md).
+
+## 2026-12-07 — Personalización en el grimorio y postura del avatar
+
+- Pausa muestra un retrato y abre Personalizar. Peinados, caras y tres paletas se actualizan al seleccionar y se guardan en el perfil local.
+- El torso se inclina más al ganar velocidad, con flexión distribuida entre columna y pecho. La postura empieza a enderezarse tras medio segundo quieto. [Avatar modular](AVATAR_MODULAR.md).
+
+## 2026-12-07 — Equilibrio lateral y brazos del avatar
+
+- Límite lateral de 7° en el pecho y corrección visual de la pelvis cuando los apoyos quedan lejos hacia un mismo lado. El pie en vuelo recupera separación al volver a pisar de costado.
+- Manos algo más altas, apertura de brazos al desplazarse de lado y respuesta amortiguada en los antebrazos. [Avatar modular](AVATAR_MODULAR.md).
 
 ## 2026-12-07 — Zancada y cambios de dirección del avatar
 

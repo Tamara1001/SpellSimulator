@@ -15,7 +15,7 @@ namespace SpellSimulator.Learning
     /// <summary>
     /// Pantallas del grimorio. La portada (Menu) es un indice: desde ahi se llega a cada seccion en cualquier orden.
     /// </summary>
-    public enum GrimoireScreen { Menu, Magic, GlyphIndex, GlyphDetail, Seals, Controls, Options, Spells, SpellDetail, Pause, Portals }
+    public enum GrimoireScreen { Menu, Magic, GlyphIndex, GlyphDetail, Seals, Controls, Options, Spells, SpellDetail, Pause, Portals, Character }
 
     /// <summary>
     /// Libro-menu diegetico (SYSTEMS_DESIGN 9). Tab / Y / menu izquierdo lo abre flotando frente al jugador, un poco
@@ -25,7 +25,7 @@ namespace SpellSimulator.Learning
     /// (Rigidbody cinematico + <see cref="IRemoteGrabbable"/>); al soltarlo queda flotando. Con B se fija delante de la
     /// camara a pantalla casi completa.
     /// </summary>
-    public class Grimoire : MonoBehaviour, IRemoteGrabbable
+    public partial class Grimoire : MonoBehaviour, IRemoteGrabbable
     {
         public static event Action Opened;
         public static event Action Closed;
@@ -193,6 +193,7 @@ namespace SpellSimulator.Learning
 
         private void OnDestroy()
         {
+            DestroyAvatarPreview();
             Discovery.Discovered -= OnDiscovered;
             if (focused) FocusMode.Exit();
             if (Instance == this) Instance = null;
@@ -236,7 +237,8 @@ namespace SpellSimulator.Learning
             bool usingTool = input.IsUsingTool;
             bool pressed = usingTool && !wasUsingTool;
             wasUsingTool = usingTool;
-            if (focused && pressed) PressUnderPointer();
+            if (focused && !PlatformDetector.IsVR && pressed) PressUnderPointer();
+            UpdateAvatarRotation(usingTool);
 
             // Teclado: Z / X, flechas o cruceta (la rueda ya no pasa paginas). En VR: stick derecho a los lados (VrFlickX).
             int delta = input.PageDelta;
@@ -472,7 +474,7 @@ namespace SpellSimulator.Learning
             return Mathf.Clamp(Mathf.Max(byHeight, byWidth), 0.3f, 1.2f);
         }
 
-        /// <summary>Raycast con el puntero del mouse (o la mira en VR) y presiona el primer IPressable que toca.</summary>
+        /// <summary>Presiona el primer IPressable bajo el puntero de escritorio.</summary>
         private void PressUnderPointer()
         {
             if (viewer == null) return;
@@ -486,7 +488,7 @@ namespace SpellSimulator.Learning
         private void UpdateHover()
         {
             GrimoireButton target = null;
-            if (focused)
+            if (focused && !PlatformDetector.IsVR)
             {
                 if (viewer != null && Physics.Raycast(FocusMode.GetRay(viewer), out RaycastHit hit, 3f, ~0, QueryTriggerInteraction.Collide))
                     hit.collider.TryGetComponent(out target);
@@ -619,6 +621,7 @@ namespace SpellSimulator.Learning
             strokeBudget = 0f;
             strokeRate = 0f;
             HidePools();
+            HideAvatarPreview();
             for (int side = 0; side < 2; side++)
             {
                 titles[side].text = "";
@@ -635,6 +638,7 @@ namespace SpellSimulator.Learning
                 case GrimoireScreen.GlyphDetail: ShowDetail(id); break;
                 case GrimoireScreen.Options: ShowOptions(); break;
                 case GrimoireScreen.Pause: ShowPause(); break;
+                case GrimoireScreen.Character: ShowCharacter(); return;
                 case GrimoireScreen.Spells: ShowSpells(); break;
                 case GrimoireScreen.Portals: ShowPortals(); break;
                 case GrimoireScreen.SpellDetail: ShowSpellDetail(); break;
@@ -1140,6 +1144,7 @@ namespace SpellSimulator.Learning
                 PlayerSettings.MainHandRight = !PlayerSettings.MainHandRight;
                 Refresh();
             });
+            PlaceAvatarEntry();
         }
 
         /// <summary>PC: invertir eje Y. VR (no aplica): tipo de giro del stick derecho.</summary>
@@ -1301,7 +1306,7 @@ namespace SpellSimulator.Learning
         private void HidePools()
         {
             SetHover(null);
-            for (int i = 0; i < ButtonPool; i++) buttons[i].gameObject.SetActive(false);
+            for (int i = 0; i < buttons.Length; i++) buttons[i].gameObject.SetActive(false);
             for (int i = 0; i < LabelPool; i++) labels[i].gameObject.SetActive(false);
             for (int i = 0; i < OrnamentPool; i++) ornaments[i].gameObject.SetActive(false);
             buttonsUsed = labelsUsed = ornamentsUsed = 0;
@@ -1311,15 +1316,16 @@ namespace SpellSimulator.Learning
         /// Toma el siguiente boton libre del pool, lo pone en la pagina (coordenadas locales de la pagina), lo rotula
         /// y le asigna la accion. Solo se llama al cambiar de pantalla, no por frame.
         /// </summary>
-        private void Place(int side, float x, float y, float w, float h, string label, float fontSize, Action action)
+        private GrimoireButton Place(int side, float x, float y, float w, float h, string label, float fontSize, Action action)
         {
-            if (buttonsUsed >= ButtonPool) return;
+            if (buttonsUsed >= buttons.Length) return null;
             GrimoireButton b = buttons[buttonsUsed++];
             b.transform.SetParent(pages[side], false);
             b.transform.localPosition = new Vector3(x, y, -0.0004f);
             b.transform.localRotation = Quaternion.identity;
             b.Layout(w, h, label, fontSize, action);
             b.gameObject.SetActive(true);
+            return b;
         }
 
         // ---------------------------------------------------------------- construccion
@@ -1342,15 +1348,7 @@ namespace SpellSimulator.Learning
             BuildSpine();
             BuildRibbon();
 
-            buttons = new GrimoireButton[ButtonPool];
-            for (int i = 0; i < ButtonPool; i++)
-            {
-                var go = new GameObject("Boton" + i, typeof(BoxCollider));
-                go.transform.SetParent(root, false);
-                buttons[i] = go.AddComponent<GrimoireButton>();
-                buttons[i].Build(goldMaterial, buttonMaterial, buttonHoverMaterial);
-                go.SetActive(false);
-            }
+            EnsureButtonCapacity(ButtonPool);
             labels = new TextMeshPro[LabelPool];
             for (int i = 0; i < LabelPool; i++)
             {
@@ -1363,6 +1361,21 @@ namespace SpellSimulator.Learning
             {
                 ornaments[i] = Quad("Filigrana" + i, root, Vector3.zero, Vector2.one, ornamentMaterial);
                 ornaments[i].gameObject.SetActive(false);
+            }
+        }
+
+        private void EnsureButtonCapacity(int capacity)
+        {
+            int previous = buttons?.Length ?? 0;
+            if (previous >= capacity) return;
+            Array.Resize(ref buttons, capacity);
+            for (int i = previous; i < capacity; i++)
+            {
+                var go = new GameObject("Boton" + i, typeof(BoxCollider));
+                go.transform.SetParent(root, false);
+                buttons[i] = go.AddComponent<GrimoireButton>();
+                buttons[i].Build(goldMaterial, buttonMaterial, buttonHoverMaterial);
+                go.SetActive(false);
             }
         }
 

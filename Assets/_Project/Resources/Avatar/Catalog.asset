@@ -1,0 +1,44 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3b2759fe7de6732488bec5c3164c9bb4, type: 3}
+  m_Name: Catalog
+  m_EditorClassIdentifier: SpellSimulator.Runtime::SpellSimulator.Player.AvatarCatalog
+  hair:
+  - {fileID: 919132149155446097, guid: f1b75ca46b6ba9e4fa4c6c0a536e5540, type: 3}
+  - {fileID: 919132149155446097, guid: 376cece3a00246e40828ad13d90b7970, type: 3}
+  - {fileID: 919132149155446097, guid: 22a5bb7d44e5eb248bac8a6b10ed9acb, type: 3}
+  - {fileID: 919132149155446097, guid: 178ccba455ab1ec41b0dcf91ca4bfc5c, type: 3}
+  - {fileID: 919132149155446097, guid: a08270a1ac1de4b458edbd6f5b9aab9d, type: 3}
+  - {fileID: 919132149155446097, guid: db7cf377dc0a5f444b15bcd42412d49f, type: 3}
+  - {fileID: 919132149155446097, guid: 61fab4cbc79013e4396a44b39d40ca6e, type: 3}
+  - {fileID: 919132149155446097, guid: 151ffae01bf855e419e72e483c071303, type: 3}
+  - {fileID: 919132149155446097, guid: d4699db82b64ce4409965c613a17c940, type: 3}
+  faces:
+  - {fileID: 2800000, guid: 6885380890677e64b8fe83b72ae0a545, type: 3}
+  - {fileID: 2800000, guid: 52e183d7be28c464289a50655a77db41, type: 3}
+  - {fileID: 2800000, guid: bd9c6e7856f927444ac46cb745cb05b8, type: 3}
+  - {fileID: 2800000, guid: c35a35f9b32861742af803ecd7ccdf73, type: 3}
+  - {fileID: 2800000, guid: c83eeeddd862a984aae31feab467b251, type: 3}
+  - {fileID: 2800000, guid: d727fdd60e49e1a428e3a15634d2b8d4, type: 3}
+  - {fileID: 2800000, guid: d7a6c7ef8cb66b54696b62b487439898, type: 3}
+  - {fileID: 2800000, guid: ffdff9e477c527640b6ae41797b7361d, type: 3}
+  - {fileID: 2800000, guid: bc56b5bbc9cb2f948aa0303658d74df4, type: 3}
+  - {fileID: 2800000, guid: eb8d8bbf56b21ef4f983377b16fc0c5f, type: 3}
+  - {fileID: 2800000, guid: 8d3853cc1e911e34eba5cee6e4f17ec4, type: 3}
+  - {fileID: 2800000, guid: aa198624f91c42048843d98c9e2be289, type: 3}
+  - {fileID: 2800000, guid: 9c2c93b07ed8d3d499afccbcab994d54, type: 3}
+  - {fileID: 2800000, guid: d3b1495ea4a65b3429797018b96ddeb8, type: 3}
+  - {fileID: 2800000, guid: 0c82b3f9736599c4a8522d0914051886, type: 3}
+  - {fileID: 2800000, guid: f65f9de0eadd4d84fb32b3a73b32fd39, type: 3}
+  - {fileID: 2800000, guid: ff16cd8340c66eb4c8ce0e11c1d2c761, type: 3}
+  - {fileID: 2800000, guid: d94a360e1f4b5494c8d9f78d5f98adf1, type: 3}
+  hairMaterial: {fileID: 2100000, guid: 7ed3c9c05df6b2e40a674d8aa795f1be, type: 2}

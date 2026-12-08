@@ -332920,6 +332920,10 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 0}
     m_Modifications:
+    - target: {fileID: 2217223916081621947, guid: 1c35391a68063564097abe5bc67a74b3, type: 3}
+      propertyPath: m_Enabled
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: 2279519186911720831, guid: 1c35391a68063564097abe5bc67a74b3, type: 3}
       propertyPath: m_Enabled
       value: 0
@@ -333058,7 +333062,7 @@ PrefabInstance:
       objectReference: {fileID: 275064588}
     - target: {fileID: 8276677653919992877, guid: 1c35391a68063564097abe5bc67a74b3, type: 3}
       propertyPath: interactLayer.m_Bits
-      value: 4294967291
+      value: 1019
       objectReference: {fileID: 0}
     - target: {fileID: 8376565305935345139, guid: 1c35391a68063564097abe5bc67a74b3, type: 3}
       propertyPath: m_RenderPostProcessing
