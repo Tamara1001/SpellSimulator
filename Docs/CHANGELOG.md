@@ -5,6 +5,11 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-07 — FÍSICAS (PC2): el aro del campo de viento cuenta y un molino sube un balde (KI-204)
+
+- `RingCounter`: cada cosa que atraviesa el aro prende una cuenta y destella. `Windmill`: el viento corre el rotor sobre su eje (resorte de la junta) y eso lo hace girar; enrolla la soga y sube el balde. Constructor `MapWindToys`. Tests `WindToysMathTests` y 2 chequeos de smoke. Necesita Build.
+- Tanda 3 (PC2): compila, EditMode 1219/1219 (WindToysMathTests en verde); smoke FALLA los dos de KI-204: aro «pasadas 0, cero True» y molino «giro max 0,4 rad/s, balde 0,00 m, bajado True». Arreglo trivial en el smoke: la variable `wind` del molino chocaba con otra del mismo método (pasa a `windDir`).
+
 ## 2026-12-07 — FÍSICAS (PC2): barquitos en el lago
 
 - Cuatro botes de madera con vela de papel frente al laboratorio del lago (`MapBoats`): flotan, el viento y el chorro de agua los empujan, se enderezan solos (`BoatKeel`), arden con fuego y el reinicio los devuelve. Chequeo de smoke. Necesita Build.

@@ -1793,6 +1793,60 @@ namespace SpellSimulator.EditorTools
                 Check(afloat && upright && moved && back,
                     $"barquitos: flotan derechos, un empujon los corre y se enderezan, y el reinicio los devuelve (altura {boatY:F2}, inclinacion {tilt:F0}°, corrido {pushed:F1} m, vuelve {back})");
             }
+            // --- KI-204: el aro del campo de viento cuenta una pasada real y el reinicio lo pone en cero.
+            {
+                var counter = Object.FindFirstObjectByType<RingCounter>();
+                bool counted = false, zeroed = false;
+                int passes = -1;
+                if (counter != null && world != null)
+                {
+                    world.ResetWorld();
+                    yield return null;
+                    var probe = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                    probe.name = "Smoke_RingProbe";
+                    probe.transform.localScale = Vector3.one * 0.3f;
+                    probe.transform.position = counter.transform.position - counter.transform.forward * 1.2f;
+                    var probeBody = probe.AddComponent<Rigidbody>();
+                    probeBody.useGravity = false;
+                    probeBody.linearVelocity = counter.transform.forward * 6f;
+                    for (float end = Time.realtimeSinceStartup + 1f; Time.realtimeSinceStartup < end;) yield return null;
+                    passes = counter.Passes;
+                    counted = passes == 1;
+                    Object.Destroy(probe);
+                    world.ResetWorld();
+                    yield return null;
+                    zeroed = counter.Passes == 0;
+                }
+                Check(counted && zeroed, $"KI-204: el aro del campo de viento cuenta una pasada y el reinicio lo pone en cero (pasadas {passes}, cero {zeroed})");
+            }
+
+            // --- KI-204: el molino gira con viento (empuje sobre el rotor como el de un hechizo), sube el balde, y el reinicio lo baja.
+            {
+                var mill = Object.FindFirstObjectByType<Windmill>();
+                var rotorGo = GameObject.Find("WindField_Windmill_Rotor");
+                var rotor = rotorGo != null ? rotorGo.GetComponent<Rigidbody>() : null;
+                bool spins = false, lifts = false, lowered = false;
+                float speed = 0f, bucketUp = 0f;
+                if (mill != null && rotor != null && world != null)
+                {
+                    world.ResetWorld();
+                    yield return null;
+                    Vector3 windDir = -rotor.transform.forward;   // de frente, desde el centro del campo
+                    for (float end = Time.realtimeSinceStartup + 3f; Time.realtimeSinceStartup < end;)
+                    {
+                        rotor.AddForce(windDir * 15f, ForceMode.Acceleration);
+                        speed = Mathf.Max(speed, Mathf.Abs(mill.RotorSpeed));
+                        yield return null;
+                    }
+                    bucketUp = mill.BucketHeightNow;
+                    spins = speed > 1f;
+                    lifts = bucketUp > 0.3f;
+                    world.ResetWorld();
+                    yield return null;
+                    lowered = mill.BucketHeightNow < 0.05f;
+                }
+                Check(spins && lifts && lowered, $"KI-204: el molino gira con viento y sube el balde; el reinicio lo baja (giro max {speed:F1} rad/s, balde {bucketUp:F2} m, bajado {lowered})");
+            }
             // --- KI-183: un chorro de agua lanzado desde el lienzo del atril no hace volar al atril (antes se empujaba a si mismo).
             {
                 var fieldEasel = Find("Easel_Field");

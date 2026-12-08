@@ -1,0 +1,70 @@
+using UnityEngine;
+using SpellSimulator.Reactions;
+
+namespace SpellSimulator.World
+{
+    /// <summary>
+    /// Molino del campo de viento (KI-204, juguete): el rotor cuelga de una junta que lo deja girar sobre su eje y correrse un poco a lo
+    /// largo de el con un resorte. El viento de un hechizo (<c>MagicField</c>) lo empuja; ese corrimiento se vuelve par de giro, como las
+    /// palas inclinadas de un molino de verdad. Al girar enrolla la soga y sube el balde; quieto, el balde baja solo. El reinicio lo para.
+    /// </summary>
+    [DisallowMultipleComponent]
+    public class Windmill : MonoBehaviour
+    {
+        [SerializeField] private Rigidbody rotor;
+        [SerializeField, Tooltip("Eje del rotor (local de este objeto), hacia donde mira la cara de las palas.")] private Vector3 axleLocal = Vector3.forward;
+        [SerializeField, Tooltip("Par (N·m) por metro de corrimiento del rotor.")] private float torquePerMeter = 400f;
+        [SerializeField] private float deadZone = 0.004f;
+        [SerializeField] private Transform bucket;
+        [SerializeField, Tooltip("Soga: caja fina, de alto 1, entre el tambor y el balde.")] private Transform rope;
+        [SerializeField, Tooltip("Punto del tambor (local) del que cuelga la soga.")] private Vector3 drumLocal;
+        [SerializeField] private float drumRadius = 0.12f, fallSpeed = 0.25f, bucketTravel = 2.2f;
+
+        private Vector3 restLocal, bucketBottomLocal;
+        private float bucketHeight;
+        private bool ready;
+
+        public float BucketHeightNow => bucketHeight;
+        public float RotorSpeed => rotor != null ? Vector3.Dot(rotor.angularVelocity, transform.TransformDirection(axleLocal)) : 0f;
+
+        private void Start()
+        {
+            if (rotor == null) return;
+            restLocal = transform.InverseTransformPoint(rotor.position);
+            if (bucket != null) bucketBottomLocal = bucket.localPosition;
+            ready = true;
+        }
+
+        private void OnEnable() => MagicWorld.WorldReset += Stop;
+        private void OnDisable() => MagicWorld.WorldReset -= Stop;
+
+        private void FixedUpdate()
+        {
+            if (!ready) return;
+            Vector3 axle = transform.TransformDirection(axleLocal);
+            float push = Vector3.Dot(rotor.position - transform.TransformPoint(restLocal), axle);
+            float torque = WindToysMath.RotorTorque(push, torquePerMeter, deadZone);
+            if (torque > 0f) rotor.AddTorque(axle * torque, ForceMode.Force);
+        }
+
+        private void LateUpdate()
+        {
+            if (!ready || bucket == null) return;
+            bucketHeight = WindToysMath.BucketHeight(bucketHeight, RotorSpeed, drumRadius, fallSpeed, bucketTravel, Time.deltaTime);
+            bucket.localPosition = bucketBottomLocal + Vector3.up * bucketHeight;
+            if (rope != null)
+            {
+                Vector3 top = drumLocal, bottom = bucket.localPosition + Vector3.up * 0.3f;
+                rope.localPosition = (top + bottom) * 0.5f;
+                rope.localScale = new Vector3(1f, Mathf.Max(0.01f, top.y - bottom.y), 1f);
+            }
+        }
+
+        /// <summary>Para el rotor y baja el balde (reinicio del mundo).</summary>
+        public void Stop()
+        {
+            if (rotor != null) rotor.angularVelocity = Vector3.zero;
+            bucketHeight = 0f;
+        }
+    }
+}

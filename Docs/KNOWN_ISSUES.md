@@ -8,6 +8,9 @@ Al resolver uno, no lo borres: marcalo resuelto y explicá cómo.
 
 ## Abiertos
 
+### KI-204
+🟢 `hecho 2026-12-07 (PC2, FÍSICA), falta probar en el visor` — **Revisar la zona de aire** (Tamara). El aro cuenta las pasadas (cuentas y destello) y hay un molino que el viento hace girar y sube un balde con una soga. Sin premios (pedido de Tamara).
+
 ### KI-210
 🟠 `arreglado 2026-12-07 (PC2, ALTURA), necesita Build, falta probar en el visor` — **En VR, en la planta baja de la torre a veces se mete adentro de la pared** (Tamara, build de PC1). Causas: el muro choca con un `MeshCollider` de cáscara (un triángulo de espesor), y si algo mete la cápsula hasta la mitad el depenetrado la puede sacar del otro lado; y la cabeza real (roomscale) no tiene collider y entra en la pared al caminar de verdad. Arreglo: `TowerBuilder.WallSolids` suma una caja del espesor del muro por segmento y tramo sin hueco (respeta puerta y ventanas; `Breakable` las apaga al romper el muro); `PlayerSpawn.KeepHeadOutOfWalls` lanza una esfera del cuerpo a la cabeza y, si choca algo fijo, corre el rig para que la cabeza quede de este lado (el cuerpo no se mueve; `VrRigMath.HeadPullBack`). El giro ya no mueve la cápsula (KI-189). Tests `TowerWallSolidTests` y `HeadPullBack_OnlyWhenAWallIsBetweenBodyAndHead`; smoke: muro macizo en la planta baja y cabeza frenada por una pared de prueba.
 
