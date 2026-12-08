@@ -83,6 +83,10 @@ Al resolver uno, no lo borres: marcalo resuelto y explicá cómo.
 ### KI-181
 🟢 `abierto` (PC2, 2026-12-07) — **Espejo de pie con reflejo real (W4): falta probarlo en Quest y colocarlo.** `PlanarMirror` dibuja el reflejo con una cámara por ojo a RenderTexture (35 % de la resolución del ojo, sin sombras ni contorno, lejanía 18 m) solo cuando el jugador está adelante, a menos de 4 m y mirándolo. Verificado en el Editor (PC): compila, `MirrorMathTests` y el smoke `CheckMirror` (refleja de frente, se apaga de espaldas). Falta: (1) medir el costo en el visor (si pesa, bajar `MirrorMath.VrScale` o `maxDistance`); (2) mirar que cada ojo vea su reflejo bien alineado (stereo); (3) ~~colocarlo~~: desde el 2026-12-07 lo arma el constructor de la torre (planta baja, junto a la puerta y mirando a quien entra, decisión de Tamara; `WhaMirror.PlaceInTower`), **necesita Build**. Capturas `Capturas/espejo_torre_entrada.png` y `espejo_torre_frente.png`. [WHA_MODELOS §2b](WHA_MODELOS.md#2b-espejo-de-pie-con-reflejo-w4-ki-181).
 
+Tanda espejo (2026-12-07): reflejo «portal» (cámara en el ojo reflejado, frustum por la luna, uv de la malla; MirrorPortalMath),
+calidad por distancia (VR: estéreo solo de cerca, de lejos 160 px cada 2 cuadros, sin sombras; apagado > 3,5 m). Arregla «se ve de
+espaldas» y el lag en Quest (a confirmar en el visor). Falta: probarlo en Quest; arte-mapa lo apoya en una pared.
+
 <!-- KI-167 a KI-175: prueba en Quest 3 del 2026-12-07 (Tamara), build ALPHA 1576005112263725. Asignados a PC2. -->
 
 ### KI-205

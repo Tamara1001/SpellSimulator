@@ -5,6 +5,15 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-07 — ESPEJO (PC2): reflejo bien orientado y liviano en VR (KI-181)
+
+- Pedido de Tamara (build c8d8a002): el reflejo se veía de espaldas y laguea en VR. PlanarMirror dibuja ahora como un portal: una cámara en
+  el ojo reflejado, mirando perpendicular a la luna, con un frustum descentrado justo por la luna (MirrorPortalMath, + tests). El shader lee
+  la textura con la uv de la luna. Ya no usa las matrices estéreo del visor, ni la matriz de reflexión, ni el culling invertido.
+- Calidad por distancia. VR: un reflejo por ojo solo de cerca; a media distancia, una cámara; de lejos, 160 px (borroso) un cuadro de cada
+  dos; nunca sombras; se apaga a más de 3,5 m. PC: 720/480/320 px. La textura cubre solo la luna.
+- Verificado: tanda 5 de la PC2 (compila; EditMode y smoke en el reporte de la tanda).
+
 ## 2026-12-08 — FÍSICA (PC2): arreglos de la tanda 3 (puente, barquitos, aro, molino y farol)
 
 - fisica-t3fix: el smoke de física espera en tiempo simulado (×4), el molino recibe el viento por tiempo; el puente se corta por el golpe de algo pesado (≥ 600 kg·m/s) y nunca por el jugador; los barquitos flotan (la flotación tomaba el collider de la vela y se hundían); los faroles colgados se calman en ~5 s. Test `RopeCutTests`. Necesita Build (barquitos y farol). Docs: KNOWN_ISSUES (KI-213).
