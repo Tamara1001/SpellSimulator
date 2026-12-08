@@ -5,6 +5,10 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-08 — Mapa (PC2): el follaje de Lucio sale del Build (follaje-lucio)
+
+- Mapa: el follaje de tarjetas de Lucio sale del Build (`MapFoliage`): robles con copa de hojas desde los datos de sus robles modelo (bajada y escala que ajustó a mano), su roble extra, abedules, arbustos, flores y cabezas de flor del pasto; los CC0 Lite no se tocan. Ya no se pierde al regenerar el mapa (follaje-lucio).
+
 ## 2026-12-08 — Espejo (PC2): la calidad se mide al punto más cercano de la luna (espejo11)
 
 - Espejo: la calidad por distancia se mide al punto más cercano de la luna, no a su centro; con la luna de cuerpo entero, en VR a 1 m ya da reflejo por ojo (espejo11). El chequeo de la PC1 pone al jugador en el piso de la torre y endereza la mirada (el Off a 1 m era del script).

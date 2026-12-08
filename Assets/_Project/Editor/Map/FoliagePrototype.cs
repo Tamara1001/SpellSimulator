@@ -10,8 +10,10 @@ namespace SpellSimulator.EditorTools.Map
     /// Prueba del follaje de tarjetas en Pradera (pedido del artista: probar antes de cambiar todo): importa el arte del equipo
     /// (hojas, flores, patron de arbusto y polvo de erosion), arma los materiales StylizedFoliage, cambia la copa de TRES
     /// robles cerca del lago por tres formas de copa distintas (A esparcida, B paraguas, C racimos), planta arbustos (con y
-    /// sin flores) y reparte manchones de flores sobre el pasto del mapa, cada uno de un solo grupo de color. No toca
-    /// MapBuilder: si se regenera el mapa, la prueba se va.
+    /// sin flores) y reparte manchones de flores sobre el pasto del mapa, cada uno de un solo grupo de color.
+    /// <para>follaje-lucio (2026-12-08): arbustos, flores y cabezas de flor del pasto salen del Build (<see cref="MapFoliage"/> llama a
+    /// <see cref="EnsureMaterials"/> y <see cref="BushesAndFlowers"/>); el menú sigue sirviendo para reimportar el arte del equipo
+    /// desde la carpeta del artista. Los tres robles de prueba ya no: sus copas quedaron como datos en <see cref="FoliageRollout"/>.</para>
     /// </summary>
     public static class FoliagePrototype
     {
@@ -30,7 +32,34 @@ namespace SpellSimulator.EditorTools.Map
         public const string BushLeafMaterialPath = "Assets/_Project/Materials/StylizedFoliage_BushLeaves.mat";
         public const string BushLooseMaterialPath = "Assets/_Project/Materials/StylizedFoliage_BushLoose.mat";
         private const string ArtistFolder = "E:/Imagenes --- ---/Spell-Simulator-Capturas";
-        private const string PrototypeName = "FoliagePrototype";
+        public const string PrototypeName = "FoliagePrototype";
+        /// <summary>Centro de la primera prueba (al norte del lago): los arbustos de muestra van alrededor.</summary>
+        public static readonly Vector3 PrototypeNear = new Vector3(-30.2f, 0f, 10.9f);
+
+        /// <summary>Los seis materiales StylizedFoliage del follaje (creados o actualizados con los mismos parámetros de siempre).</summary>
+        public struct FoliageMaterials
+        {
+            public Material Oak, OakLoose, Flower, Bush, BushLeaf, BushLoose;
+        }
+
+        /// <summary>
+        /// Crea o actualiza los materiales del follaje con las texturas que ya están en el proyecto (no reimporta el arte).
+        /// Idempotente. Devuelve false si falta alguna textura del atlas.
+        /// </summary>
+        public static bool EnsureMaterials(out FoliageMaterials m)
+        {
+            m = default;
+            foreach (var path in new[] { OakAtlasPath, OakLooseAtlasPath, FlowerAtlasPath, BushPatternPath, BushLeafAtlasPath, BushLooseAtlasPath, ErodePath })
+                if (AssetDatabase.LoadAssetAtPath<Texture2D>(path) == null) { Debug.LogError($"[Follaje] falta la textura {path}"); return false; }
+            var erode = AssetDatabase.LoadAssetAtPath<Texture2D>(ErodePath);
+            m.Oak = Material(OakMaterialPath, OakAtlasPath, 0.12f, 5f, 0.03f, erode, 0.6f);
+            m.OakLoose = Material(OakLooseMaterialPath, OakLooseAtlasPath, 0.14f, 5f, 0.05f, erode, 0.3f);
+            m.Flower = Material(FlowerMaterialPath, FlowerAtlasPath, 0.05f, 0.4f, 0.01f, null, 0f);
+            m.Bush = Material(BushMaterialPath, BushPatternPath, 0.04f, 1.2f, 0f, null, 0f);
+            m.BushLeaf = Material(BushLeafMaterialPath, BushLeafAtlasPath, 0.05f, 1.2f, 0.02f, erode, 0.4f);
+            m.BushLoose = Material(BushLooseMaterialPath, BushLooseAtlasPath, 0.06f, 1.2f, 0.04f, erode, 0.25f);
+            return true;
+        }
 
         /// <summary>Celdas del atlas de flores (4x4, fila 0 = abajo de la imagen) por grupo de color.</summary>
         public static readonly int[] WhiteFlowers = { 1, 2, 12, 13, 15 };
@@ -54,23 +83,15 @@ namespace SpellSimulator.EditorTools.Map
                 + ImportAtlas(Path.Combine(ArtistFolder, "hojas_roble2-nuevo.png"), BushLeafAtlasPath, 2, true, TextureWrapMode.Clamp) + "\n"
                 + ImportAtlas(Path.Combine(ArtistFolder, "hojas_desperdigadas2.png"), BushLooseAtlasPath, 2, true, TextureWrapMode.Clamp) + "\n"
                 + ImportAtlas(Path.Combine(ArtistFolder, "polvo2.png"), ErodePath, 2, false, TextureWrapMode.Clamp) + "\n";
-            var erode = AssetDatabase.LoadAssetAtPath<Texture2D>(ErodePath);
-            var oakMat = Material(OakMaterialPath, OakAtlasPath, 0.12f, 5f, 0.03f, erode, 0.6f);
-            var oakLooseMat = Material(OakLooseMaterialPath, OakLooseAtlasPath, 0.14f, 5f, 0.05f, erode, 0.3f);
-            var flowerMat = Material(FlowerMaterialPath, FlowerAtlasPath, 0.05f, 0.4f, 0.01f, null, 0f);
-            var bushMat = Material(BushMaterialPath, BushPatternPath, 0.04f, 1.2f, 0f, null, 0f);
-            var bushLeafMat = Material(BushLeafMaterialPath, BushLeafAtlasPath, 0.05f, 1.2f, 0.02f, erode, 0.4f);
-            var bushLooseMat = Material(BushLooseMaterialPath, BushLooseAtlasPath, 0.06f, 1.2f, 0.04f, erode, 0.25f);
+            if (!EnsureMaterials(out FoliageMaterials mats)) return log + "Faltan texturas del follaje";
+            var oakMat = mats.Oak;
+            var oakLooseMat = mats.OakLoose;
 
             var map = GameObject.Find("Map");
             if (map == null) return log + "Falta Map en la escena";
-            var old = map.transform.Find(PrototypeName);
-            if (old != null) Object.DestroyImmediate(old.gameObject);
-            var root = new GameObject(PrototypeName);
-            root.transform.SetParent(map.transform, false);
 
             // Tres robles cerca de la primera prueba: cada uno con una forma de copa.
-            var near = new Vector3(-30.2f, 0f, 10.9f);
+            var near = PrototypeNear;
             var oaks = new List<MeshRenderer>();
             foreach (var r in Object.FindObjectsByType<MeshRenderer>(FindObjectsSortMode.None))
             {
@@ -96,8 +117,29 @@ namespace SpellSimulator.EditorTools.Map
                 EditorUtility.SetDirty(oak);
                 log += $"Roble fusion {i} en {oak.transform.position} ({crown.vertexCount / 4} tarjetas + {loose.vertexCount / 4} sueltas)\n";
             }
+            return log + BushesAndFlowers(map.transform, mats);
+        }
 
-            var terrain = GameObject.Find("Map/Terrain")?.GetComponent<MeshCollider>();
+        /// <summary>
+        /// Arbustos de muestra, grupos de arbustos, manchones de flores y cabezas de flor de sprite en los GrassChunks, bajo
+        /// Map/FoliagePrototype (lo rehace entero: idempotente). Lo llama el Build (<see cref="MapFoliage"/>) después de armar el
+        /// terreno, el pasto y todo lo que tiene colisión (los arbustos esquivan lo que tiene colisionador). Determinista: semillas fijas.
+        /// </summary>
+        public static string BushesAndFlowers(Transform map, FoliageMaterials mats)
+        {
+            var old = map.Find(PrototypeName);
+            if (old != null) Object.DestroyImmediate(old.gameObject);
+            var root = new GameObject(PrototypeName);
+            root.transform.SetParent(map, false);
+            Physics.SyncTransforms();
+            var near = PrototypeNear;
+            var flowerMat = mats.Flower;
+            var bushMat = mats.Bush;
+            var bushLeafMat = mats.BushLeaf;
+            var bushLooseMat = mats.BushLoose;
+            string log = "";
+            var terrain = map.Find("Terrain")?.GetComponent<MeshCollider>();
+            if (terrain == null) return "Falta Map/Terrain con MeshCollider: sin arbustos ni flores";
 
             // Arbustos alrededor de los robles de prueba, sobre pasto. La mitad con flores (un grupo de color cada uno).
             var bushRoot = new GameObject("Bushes").transform;
@@ -164,7 +206,7 @@ namespace SpellSimulator.EditorTools.Map
                 fr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             }
             log += $"Flores: {heads.Count} en {patches} manchones\n";
-            log += GrassChunkFlowers(map.transform, flowerMat);
+            log += GrassChunkFlowers(map, flowerMat);
             return log;
         }
 

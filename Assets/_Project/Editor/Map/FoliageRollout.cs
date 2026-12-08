@@ -9,7 +9,11 @@ namespace SpellSimulator.EditorTools.Map
     /// («Oak 1» copa alta, «Oak 2» favorito, «Oak 3» variante del 2): tronco tipo 1 copia el 2 o el 3; tronco tipo 0 copia el 1
     /// o lleva la receta del 2 hecha para su tronco; tronco tipo 2 lleva la receta del 2. Varia el verde: algunos con las
     /// hojas claras de arbusto y cada uno con un tinte leve. Tambien arma un abedul de prueba. Idempotente (rehace lo que no
-    /// es modelo). Al final los modelos vuelven a llamarse «Oak». MapBuilder.Build regenera los arboles y esto se pierde.
+    /// es modelo). Al final los modelos vuelven a llamarse «Oak».
+    /// <para>follaje-lucio (2026-12-08): los robles modelo quedaron como DATOS (<see cref="ModelOaks"/>, sacados de la escena de
+    /// Lucio, commit bdf1c3c7): la copa es la receta (<see cref="FoliagePrototype.FusionCrown"/>) y lo que el artista ajusto a mano
+    /// es la bajada y la escala de cada parte. <see cref="BuildFromData"/> lo corre el Build (<see cref="MapFoliage"/>) sin depender de
+    /// objetos puestos a mano; con la misma semilla por posicion que el menu, asi que da el mismo resultado.</para>
     /// </summary>
     public static class FoliageRollout
     {
@@ -24,6 +28,57 @@ namespace SpellSimulator.EditorTools.Map
         private const float CrownDrop = -0.34f;
         private const float BushLeafChance = 0.3f;
         private const float Oak1Chance = 0.4f;
+
+        /// <summary>Un roble modelo: copa de la receta (indice de forma y variante de tronco) y como la dejo el artista.</summary>
+        public readonly struct ModelOak
+        {
+            public readonly string Name;
+            public readonly int Shape, Variant;
+            public readonly Vector3 CardsOffset, LooseOffset;
+            public readonly float CardsScale, LooseScale;
+
+            public ModelOak(string name, int shape, int variant, Vector3 cardsOffset, float cardsScale, Vector3 looseOffset, float looseScale)
+            {
+                Name = name; Shape = shape; Variant = variant;
+                CardsOffset = cardsOffset; CardsScale = cardsScale; LooseOffset = looseOffset; LooseScale = looseScale;
+            }
+        }
+
+        /// <summary>
+        /// Los robles modelo de la escena de Lucio (bdf1c3c7, Map/Trees): Oak 1 = forma 0 sobre el tronco 0, hojas sueltas
+        /// bajadas 0,71 m; Oak 2 = forma 1 sobre el tronco 1, todo bajado 0,34 m; Oak 3 = forma 2 sobre el tronco 1, la copa
+        /// subida y achicada (×0,764) y las hojas sueltas corridas y achicadas (×0,751).
+        /// </summary>
+        public static readonly ModelOak[] ModelOaks =
+        {
+            new ModelOak("Oak 1", 0, 0, Vector3.zero, 1f, new Vector3(0f, -0.71f, 0f), 1f),
+            new ModelOak("Oak 2", 1, 1, new Vector3(0f, -0.34f, 0f), 1f, new Vector3(0f, -0.34f, 0f), 1f),
+            new ModelOak("Oak 3", 2, 1, new Vector3(-0.063609f, 0.39326f, 0.032019f), 0.7640037f, new Vector3(-0.15348f, 0.13734f, -0.0044666f), 0.7511588f),
+        };
+
+        /// <summary>
+        /// El roble que Lucio agrego a mano (duplicado del Oak 2, «Oak 2 (1)»): sobre el tronco 1, mas alto que ancho. Se planta en el
+        /// Build si ahi no hay otro arbol ni nada con colision.
+        /// </summary>
+        public static readonly Vector3 ExtraOakSpot = new Vector3(-11.49f, 0f, -18.69f);
+        public static readonly Vector3 ExtraOakScale = new Vector3(1.199297f, 1.4423945f, 1.199297f);
+        public const float ExtraOakYaw = 180.811f;
+
+        /// <summary>Variante de tronco de un roble low-poly («Oak_N»); false para el resto (CC0 «Cc0Tree_N», pinos, abedules).</summary>
+        public static bool TryVariant(string meshName, string prefix, out int variant)
+        {
+            variant = -1;
+            if (meshName == null || !meshName.StartsWith(prefix, System.StringComparison.Ordinal)) return false;
+            return int.TryParse(meshName.Substring(prefix.Length), System.Globalization.NumberStyles.None,
+                System.Globalization.CultureInfo.InvariantCulture, out variant);
+        }
+
+        /// <summary>Copa y hojas sueltas de un roble modelo, ya ubicadas (la malla de la receta, guardada como asset).</summary>
+        private struct Template
+        {
+            public Mesh Cards, Loose;
+            public Vector3 CardsOffset, LooseOffset, CardsScale, LooseScale;
+        }
 
         [MenuItem("SpellSimulator/Map/Foliage Rollout (robles con copa de hojas)")]
         public static void BuildFromMenu() => Debug.Log(Build());
@@ -42,18 +97,118 @@ namespace SpellSimulator.EditorTools.Map
             return BirchTest(trees.transform, cards, loose) + " " + FlammableSetup.SetupFoliage(null);
         }
 
+        /// <summary>Menu: con los robles modelo de la escena (si el artista vuelve a ajustar alguno a mano).</summary>
         public static string Build()
         {
             var trees = GameObject.Find("Map/Trees");
             if (trees == null) return "Falta Map/Trees";
-            var templates = new Dictionary<string, Transform>();
+            var models = new Dictionary<string, Transform>();
             foreach (Transform t in trees.transform)
-                if (System.Array.IndexOf(TemplateNames, t.name) >= 0) templates[t.name] = t;
-            if (!templates.ContainsKey("Oak 1") || !templates.ContainsKey("Oak 2") || !templates.ContainsKey("Oak 3"))
-                return "Faltan los robles modelo (Oak 1, Oak 2, Oak 3) en Map/Trees: ya se corrio y se renombraron?";
+                if (System.Array.IndexOf(TemplateNames, t.name) >= 0) models[t.name] = t;
+            if (!models.ContainsKey("Oak 1") || !models.ContainsKey("Oak 2") || !models.ContainsKey("Oak 3"))
+                return "Faltan los robles modelo (Oak 1, Oak 2, Oak 3) en Map/Trees: ya se corrio y se renombraron? (el Build usa los datos: BuildFromData)";
+            var templates = new Dictionary<string, Template>();
+            foreach (var kv in models)
+            {
+                Transform c = kv.Value.Find("LeafCards"), l = kv.Value.Find("LeafLoose");
+                if (c == null || l == null) continue;
+                templates[kv.Key] = new Template
+                {
+                    Cards = c.GetComponent<MeshFilter>().sharedMesh, Loose = l.GetComponent<MeshFilter>().sharedMesh,
+                    CardsOffset = c.localPosition, CardsScale = c.localScale, LooseOffset = l.localPosition, LooseScale = l.localScale,
+                };
+            }
+            string result = Convert(trees.transform, templates, new HashSet<Transform>(models.Values), out Material[,] cards, out Material[,] loose);
+            string birch = BirchTest(trees.transform, cards[1, 1], loose[1, 1]);
+            // Los modelos vuelven a llamarse como el resto (el artista los nombro para la prueba).
+            foreach (var t in models.Values) { Undo.RecordObject(t.gameObject, "Foliage rollout"); t.name = "Oak"; }
+            string fire = FlammableSetup.SetupFoliage(null);
+            return $"{result} {birch} Modelos renombrados a Oak: {models.Count}. {fire}";
+        }
 
-            var cards = new Material[2, Tints.Length];
-            var loose = new Material[2, Tints.Length];
+        /// <summary>
+        /// Build (follaje-lucio): robles con copa de hojas desde <see cref="ModelOaks"/>, el roble extra de Lucio, el abedul de prueba
+        /// y los demas abedules. Idempotente. Lo inflamable lo pone despues <c>FlammableSetup.Apply</c> (ya llama a SetupFoliage).
+        /// </summary>
+        public static string BuildFromData(Transform trees)
+        {
+            if (trees == null) return "Falta Map/Trees";
+            var templates = new Dictionary<string, Template>();
+            foreach (var m in ModelOaks)
+            {
+                string tag = $"F{m.Shape}";
+                Mesh cardsMesh = AssetDatabase.LoadAssetAtPath<Mesh>($"{MapBuilder.GeneratedFolder}/Foliage/OakCards_{tag}.asset");
+                Mesh looseMesh = AssetDatabase.LoadAssetAtPath<Mesh>($"{MapBuilder.GeneratedFolder}/Foliage/OakLoose_{tag}.asset");
+                if (cardsMesh == null || looseMesh == null)
+                {
+                    cardsMesh = FoliagePrototype.SaveMesh(FoliagePrototype.FusionCrown(m.Shape, m.Variant, out Mesh generatedLoose));
+                    looseMesh = FoliagePrototype.SaveMesh(generatedLoose);
+                }
+                templates[m.Name] = new Template
+                {
+                    Cards = cardsMesh, Loose = looseMesh, CardsOffset = m.CardsOffset, CardsScale = Vector3.one * m.CardsScale,
+                    LooseOffset = m.LooseOffset, LooseScale = Vector3.one * m.LooseScale,
+                };
+            }
+            string extra = ExtraOak(trees);
+            var skip = new HashSet<Transform>();
+            Transform extraTree = trees.Find(ExtraOakName);
+            if (extraTree != null) skip.Add(extraTree);
+            string result = Convert(trees, templates, skip, out Material[,] cards, out Material[,] loose);
+            if (extraTree != null)
+            {
+                // Como lo dejo Lucio: copia exacta del Oak 2, con las hojas de roble sin tinte.
+                Clear(extraTree);
+                var r = extraTree.GetComponent<MeshRenderer>();
+                r.sharedMaterials = new[] { r.sharedMaterials[0] };
+                var t = templates["Oak 2"];
+                Part(extraTree, "LeafCards", t.Cards, cards[0, 0], t.CardsOffset, t.CardsScale);
+                Part(extraTree, "LeafLoose", t.Loose, loose[0, 0], t.LooseOffset, t.LooseScale);
+            }
+            string birch = BirchTest(trees, cards[1, 1], loose[1, 1]);
+            return $"{result} {extra} {birch} {AllBirches(trees)}";
+        }
+
+        private const string ExtraOakName = "Oak_Lucio";
+
+        /// <summary>Planta el roble extra de Lucio (copia de un roble del tronco 1 del Build: misma malla, materiales y colision).</summary>
+        private static string ExtraOak(Transform trees)
+        {
+            var existing = trees.Find(ExtraOakName);
+            if (existing != null) Object.DestroyImmediate(existing.gameObject);
+            Transform source = null;
+            foreach (Transform t in trees)
+            {
+                var f = t.GetComponent<MeshFilter>();
+                if (f != null && TryVariant(f.sharedMesh != null ? f.sharedMesh.name : null, "Oak_", out int v) && v == 1) { source = t; break; }
+            }
+            if (source == null) return "Roble extra: no hay roble del tronco 1 para copiar.";
+            Physics.SyncTransforms();
+            var terrain = trees.parent != null ? trees.parent.Find("Terrain")?.GetComponent<MeshCollider>() : null;
+            var top = new Vector3(ExtraOakSpot.x, 80f, ExtraOakSpot.z);
+            if (terrain == null || !terrain.Raycast(new Ray(top, Vector3.down), out RaycastHit ground, 200f)) return "Roble extra: sin terreno.";
+            foreach (var c in Physics.OverlapSphere(ground.point + Vector3.up * 1.5f, 1.4f, ~0, QueryTriggerInteraction.Ignore))
+                if (c != terrain) return $"Roble extra: el lugar {ExtraOakSpot} esta ocupado por {c.name}, no se planta.";
+            foreach (Transform t in trees)
+                if (Vector2.Distance(new Vector2(t.position.x, t.position.z), new Vector2(ExtraOakSpot.x, ExtraOakSpot.z)) < 3f)
+                    return $"Roble extra: hay otro arbol a menos de 3 m ({t.position}), no se planta.";
+            var go = Object.Instantiate(source.gameObject, trees);
+            go.name = ExtraOakName;
+            go.transform.SetPositionAndRotation(ground.point + Vector3.down * 0.1f, Quaternion.Euler(0f, ExtraOakYaw, 0f));
+            go.transform.localScale = ExtraOakScale;
+            Clear(go.transform);
+            return $"Roble extra de Lucio en {go.transform.position}.";
+        }
+
+        /// <summary>
+        /// Pasa a copa de hojas los robles low-poly que no estan en <paramref name="skip"/>, con la misma semilla por posicion de
+        /// siempre (mismo arbol, mismo resultado). Devuelve tambien los materiales con tinte (hojas de roble/arbusto × tinte).
+        /// </summary>
+        private static string Convert(Transform trees, Dictionary<string, Template> templates, HashSet<Transform> skip,
+            out Material[,] cards, out Material[,] loose)
+        {
+            cards = new Material[2, Tints.Length];
+            loose = new Material[2, Tints.Length];
             for (int a = 0; a < 2; a++)
             for (int t = 0; t < Tints.Length; t++)
             {
@@ -78,13 +233,12 @@ namespace SpellSimulator.EditorTools.Map
             }
 
             int converted = 0, copies = 0, recipes = 0, bushLeaves = 0;
-            foreach (Transform tree in trees.transform)
+            foreach (Transform tree in trees)
             {
-                if (templates.ContainsValue(tree)) continue;
+                if (skip.Contains(tree)) continue;
                 var filter = tree.GetComponent<MeshFilter>();
                 var renderer = tree.GetComponent<MeshRenderer>();
-                if (filter == null || renderer == null || filter.sharedMesh == null || !filter.sharedMesh.name.StartsWith("Oak_")) continue;
-                int variant = int.Parse(filter.sharedMesh.name.Substring(4));
+                if (filter == null || renderer == null || filter.sharedMesh == null || !TryVariant(filter.sharedMesh.name, "Oak_", out int variant)) continue;
                 Vector3 p = tree.position;
                 var rng = new System.Random(Mathf.RoundToInt(p.x * 73f) * 7919 + Mathf.RoundToInt(p.z * 131f));
 
@@ -94,14 +248,14 @@ namespace SpellSimulator.EditorTools.Map
 
                 int atlas = rng.NextDouble() < BushLeafChance ? 1 : 0;
                 int tint = rng.Next(Tints.Length);
-                Transform model = null;
-                if (variant == 1) model = templates[rng.NextDouble() < 0.5 ? "Oak 2" : "Oak 3"];
-                else if (variant == 0 && rng.NextDouble() < Oak1Chance) model = templates["Oak 1"];
+                string model = null;
+                if (variant == 1) model = rng.NextDouble() < 0.5 ? "Oak 2" : "Oak 3";
+                else if (variant == 0 && rng.NextDouble() < Oak1Chance) model = "Oak 1";
 
-                if (model != null)
+                if (model != null && templates.TryGetValue(model, out Template t))
                 {
-                    CopyPart(model, tree, "LeafCards", cards[atlas, tint]);
-                    CopyPart(model, tree, "LeafLoose", loose[atlas, tint]);
+                    Part(tree, "LeafCards", t.Cards, cards[atlas, tint], t.CardsOffset, t.CardsScale);
+                    Part(tree, "LeafLoose", t.Loose, loose[atlas, tint], t.LooseOffset, t.LooseScale);
                     copies++;
                 }
                 else
@@ -115,22 +269,15 @@ namespace SpellSimulator.EditorTools.Map
                 EditorUtility.SetDirty(tree.gameObject);
                 converted++;
             }
-
-            string birch = BirchTest(trees.transform, cards[1, 1], loose[1, 1]);
-            // Los modelos vuelven a llamarse como el resto (el artista los nombro para la prueba).
-            foreach (var t in templates.Values) { Undo.RecordObject(t.gameObject, "Foliage rollout"); t.name = "Oak"; }
-            string fire = FlammableSetup.SetupFoliage(null);
-            return $"Robles convertidos: {converted} ({copies} copias de modelo, {recipes} con la receta del Oak 2, {bushLeaves} con hojas de arbusto). "
-                + $"{birch} Modelos renombrados a Oak: {templates.Count}. {fire}";
+            return $"Robles convertidos: {converted} ({copies} copias de modelo, {recipes} con la receta del Oak 2, {bushLeaves} con hojas de arbusto).";
         }
 
         /// <summary>Pasa a copa de hojas todos los abedules que todavia no la tienen (el de prueba queda como esta).</summary>
         [MenuItem("SpellSimulator/Map/Foliage Rollout: todos los abedules")]
-        public static void AllBirchesFromMenu() => Debug.Log(AllBirches());
+        public static void AllBirchesFromMenu() => Debug.Log(AllBirches(GameObject.Find("Map/Trees")?.transform) + " " + FlammableSetup.SetupFoliage(null));
 
-        public static string AllBirches()
+        public static string AllBirches(Transform trees)
         {
-            var trees = GameObject.Find("Map/Trees");
             if (trees == null) return "Falta Map/Trees";
             var cards = new Material[Tints.Length];
             var loose = new Material[Tints.Length];
@@ -142,12 +289,11 @@ namespace SpellSimulator.EditorTools.Map
             }
             var meshes = new Dictionary<int, (Mesh crown, Mesh loose)>();
             int converted = 0, skipped = 0;
-            foreach (Transform tree in trees.transform)
+            foreach (Transform tree in trees)
             {
                 var f = tree.GetComponent<MeshFilter>();
-                if (f == null || f.sharedMesh == null || !f.sharedMesh.name.StartsWith("Birch_")) continue;
+                if (f == null || f.sharedMesh == null || !TryVariant(f.sharedMesh.name, "Birch_", out int variant)) continue;
                 if (tree.Find("LeafCards") != null) { skipped++; continue; }
-                int variant = int.Parse(f.sharedMesh.name.Substring(6));
                 if (!meshes.TryGetValue(variant, out var pair)) meshes[variant] = pair = BirchMeshes(variant);
                 Vector3 p = tree.position;
                 var rng = new System.Random(Mathf.RoundToInt(p.x * 61f) * 6007 + Mathf.RoundToInt(p.z * 97f));
@@ -157,7 +303,7 @@ namespace SpellSimulator.EditorTools.Map
                 ConvertBirch(tree, pair.crown, pair.loose, cards[tint], loose[tint]);
                 converted++;
             }
-            return $"Abedules convertidos: {converted} (ya tenian copa: {skipped}). " + FlammableSetup.SetupFoliage(null);
+            return $"Abedules convertidos: {converted} (ya tenian copa: {skipped}).";
         }
 
         /// <summary>Abedul de prueba: copa alta y angosta de tarjetas sobre los manchones del abedul, hojas claras.</summary>
@@ -169,7 +315,7 @@ namespace SpellSimulator.EditorTools.Map
             foreach (Transform t in trees)
             {
                 var f = t.GetComponent<MeshFilter>();
-                if (f == null || f.sharedMesh == null || !f.sharedMesh.name.StartsWith("Birch_")) continue;
+                if (f == null || f.sharedMesh == null || !TryVariant(f.sharedMesh.name, "Birch_", out _)) continue;
                 float d = Vector3.Distance(new Vector3(t.position.x, 0f, t.position.z), near);
                 if (d < bestDistance) { bestDistance = d; best = t; }
             }
@@ -236,13 +382,6 @@ namespace SpellSimulator.EditorTools.Map
                 var old = tree.Find(name);
                 if (old != null) Object.DestroyImmediate(old.gameObject);
             }
-        }
-
-        private static void CopyPart(Transform model, Transform tree, string name, Material mat)
-        {
-            var source = model.Find(name);
-            if (source == null) return;
-            Part(tree, name, source.GetComponent<MeshFilter>().sharedMesh, mat, source.localPosition, source.localScale);
         }
 
         private static void Part(Transform tree, string name, Mesh mesh, Material mat, Vector3 localPosition, Vector3 localScale)
