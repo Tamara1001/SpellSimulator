@@ -5,6 +5,10 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-08 — HUD (PC2): jerarquía del HUD de PC (R4)
+
+- **HUD de PC: jerarquía.** Nombre más grande que los valores y las pistas, pistas en dos columnas, la tinta solo en la barra y el cartucho (sin «Tinta 73 %»), sin el frasco «x0» si todavía no hay cartuchos y las pistas de la mira sobre pergamino.
+
 ## 2026-12-08 — INFORMACIÓN (PC2): romper en el Taller de piedra
 
 - Romper en el Taller de piedra (info8): receta Rompepiedras (`earth_crush`: tierra + crush abajo, en el libro de tierra); ejercicios `earth.pulverize` (una roca suelta que se deshace) y `earth.crush` (un murito aparte que queda con un hueco), con hojita y guía de las zonas; `TargetsBroken` en el harness y `WallBroken` con blanco cuenta solo el blanco. Texto de crush del libro actualizado. Necesita Build.

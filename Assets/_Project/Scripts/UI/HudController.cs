@@ -56,6 +56,9 @@ namespace SpellSimulator.UI
         }
 
         /// <summary>Slot de cartuchos de UNA clase de tinta: frasco de su color, contador, 5 rayitas de usos y etiqueta.</summary>
+        // R4: mano de los cartuchos y su separador (se ocultan en PC sin cinturón ni cartuchos).
+        private VisualElement cartHand, cartGap;
+
         private sealed class CartSlot
         {
             public InkKind Kind;
@@ -208,6 +211,8 @@ namespace SpellSimulator.UI
                 // La clase de entrada solo se agrega aca; la quita EndBeltEnter (otro refresco en el mismo frame no la corta).
                 if (enter) s.Root.AddToClassList("cartridge--enter");
                 s.Count.text = count < Counts.Length ? Counts[count] : "x" + count;
+                // R4 (PC): el frasco vacío va sin número (nada de «x0»).
+                s.Count.style.display = empty && !PlatformDetector.IsVR ? DisplayStyle.None : DisplayStyle.Flex;
                 // La panza se vacia con los usos del cartucho en uso de esa clase (lleno = 85 %).
                 s.Ink.style.height = empty ? Length.Percent(0f) : Length.Percent(25f + 60f * uses / InkCartridgeStock.UsesPerCartridge);
                 for (int i = 0; i < s.Pips.Length; i++)
@@ -222,6 +227,12 @@ namespace SpellSimulator.UI
                 s.LastCount = count;
             }
             CartridgeCountShown = total;
+            // R4 (P11, PC): sin cinturón y sin ningún cartucho no se ve el frasco vacío (era ruido permanente para quien todavía no
+            // encontró tinta). Aparece con el primer cartucho.
+            bool trayShown = PlatformDetector.IsVR || belt || total > 0;
+            CartridgeTrayShown = trayShown;
+            if (cartHand != null) cartHand.style.display = trayShown ? DisplayStyle.Flex : DisplayStyle.None;
+            if (cartGap != null) cartGap.style.display = trayShown ? DisplayStyle.Flex : DisplayStyle.None;
             if (enter) ScheduleEnterEnd();
         }
 
@@ -267,6 +278,12 @@ namespace SpellSimulator.UI
             secName = root.Q<Label>("ctx-sec-name");
             inkPct = root.Q<Label>("ink-pct");
             inkKindLabel = root.Q<Label>("ink-kind");
+            // R4: jerarquía del HUD de PC (SpellUI.uss, «.hud--pc»). En VR el mismo documento va a un panel y queda como estaba.
+            hud.EnableInClassList("hud--pc", !PlatformDetector.IsVR);
+            VisualElement cartTray = root.Q("cartridge");
+            cartHand = cartTray != null ? cartTray.parent : null;
+            cartGap = cartHand != null && cartHand.parent != null && cartHand.parent.IndexOf(cartHand) > 0
+                ? cartHand.parent[cartHand.parent.IndexOf(cartHand) - 1] : null;
             lastInkKind = (InkKind)(-1);
             BindCartridge(root);
             pageLabel = root.Q<Label>("page");
@@ -799,7 +816,15 @@ namespace SpellSimulator.UI
             {
                 row[i].style.display = DisplayStyle.None;
             }
+            // R4: las pistas del panel de contexto van en dos columnas como máximo (las de la mira ya van una debajo de otra).
+            if (row != hoverKey) row.EnableInClassList("hints--cols", count >= 2);
         }
+
+        /// <summary>R4 (harness): se ve la bandeja de cartuchos (en PC no, sin cinturón ni cartuchos).</summary>
+        public bool CartridgeTrayShown { get; private set; } = true;
+
+        /// <summary>R4 (harness): el HUD tiene la jerarquía de PC (tres tamaños, pistas de la mira en pergamino).</summary>
+        public bool PcHierarchy => hud != null && hud.ClassListContains("hud--pc");
 
         private void BuildWidths()
         {

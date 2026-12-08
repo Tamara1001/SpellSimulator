@@ -160,6 +160,66 @@
     scale: 1 1;
 }
 
+/* ------------------------------------------------------------ R4: jerarquía del HUD de PC */
+/* Tres tamaños: nombre 18 negrita, valores 16 (tinta, grosor, página, slots, contador), pistas 14. La tinta en un solo lugar: barra
+   del panel + cartucho (sin «Tinta 73 %» ni la barrita repetida en el slot activo). Pistas de la mira sobre pergamino (P3). */
+
+.hud--pc .ctx-name {
+    font-size: 18px;
+}
+
+.hud--pc .ink-pct {
+    display: none;
+}
+
+/* La barrita del slot activo repetía la barra del panel; los otros slots la conservan. visibility (no display): el display lo
+   pone HudController en línea. */
+.hud--pc .hand--main .slot--active .slot-ink {
+    visibility: hidden;
+}
+
+.hud--pc .hints .hint-text,
+.hud--pc .hover-key .hint-text {
+    font-size: 14px;
+}
+
+.hud--pc .hints .keycap,
+.hud--pc .hover-key .keycap {
+    font-size: 14px;
+    min-width: 22px;
+    height: 22px;
+}
+
+/* Dos columnas como máximo: con 2 pistas o más, cada una ocupa media fila y el texto largo baja de renglón. */
+.hud--pc .hints--cols {
+    width: 600px;
+    justify-content: flex-start;
+    align-items: flex-start;
+}
+
+.hud--pc .hints--cols .hint {
+    width: 50%;
+    flex-shrink: 1;
+    margin: 2px 0 2px 0;
+    padding-right: 10px;
+}
+
+.hud--pc .hints--cols .hint-text {
+    white-space: normal;
+    flex-shrink: 1;
+}
+
+.hud--pc .hover-key {
+    padding: 5px 12px 5px 9px;
+    background-image: url("Sprites/parchment.png");
+    -unity-slice-left: 18; -unity-slice-right: 18; -unity-slice-top: 18; -unity-slice-bottom: 18;
+}
+
+.hud--pc .hover-key .hint-text {
+    color: var(--ink);
+    -unity-text-outline-width: 0;
+}
+
 /* ------------------------------------------------------------ zona inferior */
 
 /* Ocupa todo el ancho para que el 96 % del panel de contexto sea del ancho de pantalla. */

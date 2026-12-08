@@ -991,6 +991,15 @@ namespace SpellSimulator.EditorTools
             Check(spawnInk != null && spawnInk.Cartridges.TotalCartridges == 0, "el jugador aparece sin cartuchos de tinta");
             if (!PlatformDetector.IsVR) CheckPcVisuals();
             if (!PlatformDetector.IsVR) CheckCrosshair(interactor);
+            if (!PlatformDetector.IsVR)
+            {
+                var r4 = Object.FindFirstObjectByType<SpellSimulator.UI.HudController>();
+                var r4Doc = r4 != null ? r4.GetComponent<UnityEngine.UIElements.UIDocument>() : null;
+                var r4Hover = r4Doc != null && r4Doc.rootVisualElement != null ? UnityEngine.UIElements.UQueryExtensions.Q(r4Doc.rootVisualElement, "hover-key") : null;
+                var r4Bg = r4Hover != null ? r4Hover.resolvedStyle.backgroundImage : default;
+                Check(r4 != null && r4.PcHierarchy && !interactor.HasBelt && !r4.CartridgeTrayShown && (r4Bg.texture != null || r4Bg.sprite != null),
+                    "HUD de PC (R4): jerarquía puesta, pistas de la mira en pergamino y sin frasco «x0» sin cartuchos");
+            }
 
             var avatar = player.transform.Find(PlayerAvatar.VisualName);
             var view = Camera.main;
