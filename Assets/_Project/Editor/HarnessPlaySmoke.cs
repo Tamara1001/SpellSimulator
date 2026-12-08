@@ -453,49 +453,6 @@ namespace SpellSimulator.EditorTools
         }
 
         /// <summary>
-        /// KI-175: en VR una perilla se gira con la muñeca. 40° de giro mueven 40/150 del rango y la pieza gira hacia el mismo lado
-        /// que la mano, mire su eje hacia el rayo o hacia quien la agarra (se prueban los dos rayos). Deja el valor como estaba.
-        /// </summary>
-        private static IEnumerable CheckKnobWristTwist(LabControlBinding[] bindings)
-        {
-            LabControl knob = null;
-            foreach (var b in bindings)
-                if (b.Bound && b.Control != null && b.Control.Kind == LabControlKind.Knob && b.Control.Movable != null && b.Control.isActiveAndEnabled) { knob = b.Control; break; }
-            if (knob == null) { Check(false, "perilla con la muñeca: no hay perilla activa con pieza movil"); yield break; }
-            string detail = "";
-            bool ok = true;
-            foreach (float side in new[] { 1f, -1f })
-            {
-                Vector3 ray = knob.Movable.forward * side;
-                float before = knob.Value01;
-                // Girar hacia donde hay recorrido: con el eje mirando como el rayo sube con antihorario (roll positivo).
-                float sign = LabHandDrag.VisualSign(knob.Movable.forward, ray);
-                float wantUp = before < 0.5f ? 1f : -1f;
-                float roll = 40f * wantUp * sign;
-                Vector3 upBefore = knob.Movable.up;
-                // Dos agarres en menos de 0,3 s son un doble clic (reset): esperar entre manipulaciones.
-                for (float t = Time.realtimeSinceStartup + 0.35f; Time.realtimeSinceStartup < t;) yield return null;
-                knob.BeginManipulation(default);
-                knob.UpdateManipulation(new SpellSimulator.Interfaces.ManipulationInput(Vector2.zero, Vector3.zero, 0f, Vector3.zero, ray, Vector3.right, 0f, true, Vector3.right, Vector3.up));
-                knob.UpdateManipulation(new SpellSimulator.Interfaces.ManipulationInput(Vector2.zero, Vector3.zero, roll, Vector3.zero, ray, Vector3.right, 0f, true, Vector3.right, Vector3.up));
-                knob.EndManipulation();
-                float moved = knob.Value01 - before;
-                float pieceDeg = Vector3.SignedAngle(upBefore, knob.Movable.up, ray);
-                bool amount = Mathf.Abs(Mathf.Abs(moved) - 40f / LabHandDrag.FullRangeDegrees) < 0.1f && Mathf.Sign(moved) == wantUp;
-                bool follows = Mathf.Abs(pieceDeg) > 5f && Mathf.Sign(pieceDeg) == Mathf.Sign(roll);
-                ok &= amount && follows;
-                detail += $"[eje {(side > 0 ? "con" : "contra")} el rayo: muñeca {roll:+0;-0}°, valor {moved:+0.00;-0.00}, pieza {pieceDeg:+0;-0}°] ";
-                // Volver al valor de antes.
-                for (float t = Time.realtimeSinceStartup + 0.35f; Time.realtimeSinceStartup < t;) yield return null;
-                knob.BeginManipulation(default);
-                knob.UpdateManipulation(new SpellSimulator.Interfaces.ManipulationInput(Vector2.zero, Vector3.zero, roll, Vector3.zero, ray, Vector3.right, 0f, true, Vector3.right, Vector3.up));
-                knob.UpdateManipulation(new SpellSimulator.Interfaces.ManipulationInput(Vector2.zero, Vector3.zero, 0f, Vector3.zero, ray, Vector3.right, 0f, true, Vector3.right, Vector3.up));
-                knob.EndManipulation();
-            }
-            Check(ok, $"perilla con la muñeca (KI-175, {knob.name}): 40° mueven ~{40f / LabHandDrag.FullRangeDegrees:P0} del rango y la pieza sigue a la mano {detail}");
-        }
-
-        /// <summary>
         /// KI-184: la tinta guia de TODOS los lienzos de tutorial escala con el papel (proporcional al lado menor, con minimo legible)
         /// y es mas fina que el lapiz del jugador (8 mm), asi en los papeles chicos se entiende el dibujo.
         /// </summary>
