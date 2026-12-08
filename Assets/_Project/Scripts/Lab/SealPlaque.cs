@@ -4,15 +4,17 @@ using UnityEngine;
 namespace SpellSimulator.Lab
 {
     /// <summary>
-    /// Plaquita «el sello» junto a un atril de practica de las zonas (Docs/TUTORIALES_PLAN.md): dibuja en tinta oscura el sello de la pagina
-    /// actual del lienzo (<see cref="TutorialPaperGuide.PageStrokes"/>, los mismos trazos que la solucion probada) para copiarlo a mano.
+    /// Hojita «el sello» clavada al caballete de un atril de practica de las zonas (Docs/TRAZA_UNIFICADA_PLAN.md, opcion a): dibuja el sello de
+    /// la pagina actual con la MISMA tinta guia que el lienzo (color del sigilo y grosor de <see cref="TutorialPaperGuide"/>), sacado (<see cref="TutorialPaperGuide.PageStrokes"/>, los mismos trazos que la solucion probada) para copiarlo a mano.
     /// La cara dibujada es -Z local, como la de los lienzos; el cuadrado unidad ocupa <see cref="size"/> metros.
     /// </summary>
     public class SealPlaque : MonoBehaviour
     {
         [SerializeField] private TutorialPaperGuide guide;
         [SerializeField] private float size = 0.26f;
-        [SerializeField] private Color ink = new Color(0.12f, 0.1f, 0.14f, 1f);
+
+        /// <summary>Separacion (m) del dibujo delante de la cara del papel (-Z), lo justo para no parpadear.</summary>
+        public const float InkOffset = -0.004f;
 
         private Material lineMaterial;
         private Transform drawing;
@@ -42,6 +44,9 @@ namespace SpellSimulator.Lab
             var bench = FindFirstObjectByType<LabSealBench>();
             List<List<Vector2>> strokes = TutorialPaperGuide.PageStrokes(bench, guide.CurrentPage);
             if (strokes == null) return;
+            var ro = new List<IReadOnlyList<Vector2>>(strokes.Count);
+            foreach (var s in strokes) ro.Add(s);
+            strokes = SpellSimulator.World.TutorialTraceRules.WithVisibleDots(ro, size, guide.GhostWidth);
             if (lineMaterial == null)
             {
                 Shader shader = Shader.Find("Sprites/Default");
@@ -50,7 +55,9 @@ namespace SpellSimulator.Lab
             }
             drawing = new GameObject("Seal").transform;
             drawing.SetParent(transform, false);
-            float width = 0.006f / Mathf.Max(1e-4f, Mathf.Abs(transform.lossyScale.x));
+            // Mismo color y grosor que la tinta guia del lienzo: un solo sistema de «trazá este hechizo».
+            Color ink = guide.GuideColor;
+            float width = guide.GhostWidth / Mathf.Max(1e-4f, Mathf.Abs(transform.lossyScale.x));
             for (int k = 0; k < strokes.Count; k++)
             {
                 List<Vector2> pts = strokes[k];
@@ -68,7 +75,7 @@ namespace SpellSimulator.Lab
                 // Cuadrado unidad (0..1, y hacia arriba) -> plano local XY, un poco delante de la cara (-Z). Visto desde -Z, +X queda a la
                 // izquierda: se espeja X para que el sello se lea igual que en el lienzo.
                 for (int i = 0; i < pts.Count; i++)
-                    line.SetPosition(i, new Vector3((0.5f - pts[i].x) * size, (pts[i].y - 0.5f) * size, -0.012f));
+                    line.SetPosition(i, new Vector3((0.5f - pts[i].x) * size, (pts[i].y - 0.5f) * size, InkOffset));
             }
         }
     }

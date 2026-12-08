@@ -41,6 +41,48 @@ namespace SpellSimulator.World
             return Mathf.Clamp(side * GuideWidthFraction, GuideMinWidth, GuideMaxWidth);
         }
 
+        /// <summary>
+        /// Diametro minimo (m) con que se ve un puntito de signo en la tinta guia (y en la hojita de las zonas). Los puntos son trazos de un
+        /// punto o casi: con el ancho de la guia (2,5-6,5 mm, KI-184) quedaban como una mota. 12 mm se lee a la distancia de dibujo y sigue
+        /// siendo un punto, no una mancha. Solo agranda lo que se MUESTRA: la plantilla con que se compara (TutorialTraceStation) no cambia.
+        /// </summary>
+        public const float DotMinDiameter = 0.012f;
+        /// <summary>Puntos de cada anillo con que se rellena un puntito agrandado.</summary>
+        public const int DotRingPoints = 12;
+
+        /// <summary>
+        /// Copia de los trazos donde cada trazo mas chico que <see cref="DotMinDiameter"/> (un puntito) pasa a ser un disco de ese diametro,
+        /// relleno con anillos concentricos del ancho de la guia. <paramref name="metersPerUnit"/>: metros que mide una unidad de los trazos.
+        /// </summary>
+        public static List<List<Vector2>> WithVisibleDots(IReadOnlyList<IReadOnlyList<Vector2>> strokes, float metersPerUnit, float widthMeters)
+        {
+            var result = new List<List<Vector2>>();
+            if (strokes == null) return result;
+            float unit = Mathf.Max(1e-6f, metersPerUnit);
+            float dot = DotMinDiameter / unit, w = Mathf.Max(1e-6f, widthMeters / unit);
+            foreach (var s in strokes)
+            {
+                if (s == null || s.Count == 0) continue;
+                Vector2 min = s[0], max = s[0];
+                for (int i = 1; i < s.Count; i++) { min = Vector2.Min(min, s[i]); max = Vector2.Max(max, s[i]); }
+                if ((max - min).magnitude >= dot) { result.Add(new List<Vector2>(s)); continue; }
+                Vector2 c = (min + max) * 0.5f;
+                // Anillos de afuera hacia adentro, separados un poco menos que el ancho (se pisan: queda lleno), y un trazo cortito al centro.
+                for (float r = (dot - w) * 0.5f; r > w * 0.5f; r -= w * 0.9f)
+                {
+                    var ring = new List<Vector2>(DotRingPoints + 1);
+                    for (int k = 0; k <= DotRingPoints; k++)
+                    {
+                        float a = k / (float)DotRingPoints * Mathf.PI * 2f;
+                        ring.Add(c + new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * r);
+                    }
+                    result.Add(ring);
+                }
+                result.Add(new List<Vector2> { c - new Vector2(w * 0.25f, 0f), c + new Vector2(w * 0.25f, 0f) });
+            }
+            return result;
+        }
+
         /// <summary>Circulo cerrado (cuadrado unidad, centro 0,5 y radio 0,5), un solo trazo.</summary>
         public static List<List<Vector2>> Circle(int points = 48)
         {

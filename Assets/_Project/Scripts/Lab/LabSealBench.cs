@@ -247,6 +247,14 @@ namespace SpellSimulator.Lab
             return LabSealSynth.Build(s, templateOf);
         }
 
+        /// <summary>Sigilo de una receta de Data/Spells (para el color de la tinta guia, TraceGuidePalette). Null si el id no existe.</summary>
+        public string RecipeSigil(string recipeId)
+        {
+            EnsureRecipes();
+            int index = recipeIds.IndexOf(recipeId);
+            return index < 0 ? null : LabSealBenchMath.FromRecipe(LabSealSpec.Default(), recipeDefs[index], out _).sigilId;
+        }
+
         /// <summary>
         /// «Reiniciar sello» (v4): vuelve todos los controles del sello (grupos 1–4) a la receta elegida en su forma base (sigilo,
         /// signos y geometria del canon; tinta, pluma, sentido, temblor y semilla por defecto). La posicion y el tamaño del papel
