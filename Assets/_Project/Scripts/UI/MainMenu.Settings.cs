@@ -235,6 +235,15 @@ namespace SpellSimulator.UI
             ValueRow(left, "Ayudas de controles", () => ControlHintProgress.AnyLearned ? "Volver a mostrar" : "Se muestran",
                 _ => ControlHintProgress.ResetAll(), false);
 
+            // Sonido pasa a esta columna para dejarle lugar a Video.
+            Heading(left, "Sonido");
+            ValueRow(left, "General", () => GrimoireOptions.Percent(GrimoireOptions.MasterVolume),
+                dir => GrimoireOptions.MasterVolume = GrimoireOptions.StepVolume(GrimoireOptions.MasterVolume, dir), true);
+            ValueRow(left, "Música", () => GrimoireOptions.Percent(GrimoireOptions.MusicVolume),
+                dir => GrimoireOptions.MusicVolume = GrimoireOptions.StepVolume(GrimoireOptions.MusicVolume, dir), true);
+            ValueRow(left, "Efectos", () => GrimoireOptions.Percent(GrimoireOptions.EffectsVolume),
+                dir => GrimoireOptions.EffectsVolume = GrimoireOptions.StepVolume(GrimoireOptions.EffectsVolume, dir), true);
+
             // Control y video.
             Heading(right, "Control");
             ValueRow(right, "Sensibilidad", () => GrimoireOptions.Multiplier(PlayerSettings.LookSensitivity),
@@ -248,23 +257,28 @@ namespace SpellSimulator.UI
             if (PlatformDetector.IsVR)
                 ValueRow(right, "Libros de la biblioteca", () => PlayerSettings.VrBooksInHand ? "En la mano" : "En panel",
                     _ => PlayerSettings.VrBooksInHand = !PlayerSettings.VrBooksInHand, false);
+            // Video: la calidad pone los valores por defecto (y descarta los sueltos); cada ajuste se cambia aparte.
             Heading(right, "Video");
-            ValueRow(right, "Calidad", () => GraphicsQuality.Label(GraphicsQuality.Current),
-                _ => GraphicsQuality.Current = GraphicsQuality.Next(GraphicsQuality.Current), false);
-
-            Heading(right, "Sonido");
-            ValueRow(right, "General", () => GrimoireOptions.Percent(GrimoireOptions.MasterVolume),
-                dir => GrimoireOptions.MasterVolume = GrimoireOptions.StepVolume(GrimoireOptions.MasterVolume, dir), true);
-            ValueRow(right, "Música", () => GrimoireOptions.Percent(GrimoireOptions.MusicVolume),
-                dir => GrimoireOptions.MusicVolume = GrimoireOptions.StepVolume(GrimoireOptions.MusicVolume, dir), true);
-            ValueRow(right, "Efectos", () => GrimoireOptions.Percent(GrimoireOptions.EffectsVolume),
-                dir => GrimoireOptions.EffectsVolume = GrimoireOptions.StepVolume(GrimoireOptions.EffectsVolume, dir), true);
+            ValueRow(right, "Calidad", () => GraphicsQuality.Label(GraphicsQuality.Current), _ =>
+            {
+                GraphicsQuality.Current = GraphicsQuality.Next(GraphicsQuality.Current);
+                for (int i = 0; i < settingsRefresh.Count; i++) settingsRefresh[i]();
+            }, false);
+            VideoRow(right, "Resolución 3D", GraphicsSetting.Resolution, true);
+            VideoRow(right, "Sombras", GraphicsSetting.Shadows, true);
+            VideoRow(right, "Brillo (bloom)", GraphicsSetting.Bloom, false);
+            VideoRow(right, "Contornos", GraphicsSetting.Outline, true);
+            VideoRow(right, "Partículas", GraphicsSetting.Particles, true);
 
             var footer = new VisualElement();
             footer.AddToClassList("ms-footer");
             footer.Add(SheetButton("Volver", null, CloseSettings, settingsOrder));
             page.Add(footer);
         }
+
+        /// <summary>Fila de un ajuste de video suelto (<see cref="GraphicsQuality.StepOption"/>): tocar el valor pasa al siguiente.</summary>
+        private void VideoRow(VisualElement parent, string name, GraphicsSetting setting, bool stepper) =>
+            ValueRow(parent, name, () => GraphicsQuality.OptionLabel(setting), dir => GraphicsQuality.StepOption(setting, dir), stepper);
 
         private static string ForgetLabel(bool armed) => armed ? "¿Seguro? Se borra lo aprendido" : "Olvidar lo aprendido";
 

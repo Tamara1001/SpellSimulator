@@ -9,15 +9,25 @@ using SpellSimulator.Player;
 namespace SpellSimulator.Rendering
 {
     /// <summary>
-    /// Aplica <see cref="GraphicsQuality"/> al URP asset activo en runtime (render scale, MSAA, sombras, HDR), a los
-    /// contornos y, en VR, apaga el post-proceso de las cámaras y prende el foveated rendering. Se aplica al cargar cada
-    /// escena y cada vez que cambia el nivel. En el Editor guarda los valores originales del asset y los restaura al salir
-    /// de Play, para no ensuciar el asset. Los niveles de Quality de Unity (Mobile/PC) son por plataforma: no se tocan.
+    /// Aplica <see cref="GraphicsQuality.Profile"/> (calidad + ajustes sueltos de Ajustes → Video) al URP asset activo en runtime
+    /// (render scale, MSAA, sombras, HDR), al bloom, a los contornos y, en VR y WebGL, al post-proceso de las cámaras; en VR prende el
+    /// foveated rendering. En WebGL la escala sale del tope de píxeles 3D y se recalcula si cambia el tamaño del lienzo, y el paso
+    /// máximo de tiempo baja a 0,1 s. Se aplica al cargar cada escena y cada vez que cambia algo. En el Editor guarda los valores
+    /// originales del asset y los restaura al salir de Play, para no ensuciar el asset. Los niveles de Quality de Unity (Mobile/PC)
+    /// son por plataforma: no se tocan.
     /// </summary>
     public static class GraphicsQualityApplier
     {
         /// <summary>Foveated rendering en VR (0 = apagado, 1 = máximo): menos resolución en los bordes del lente.</summary>
         private const float VrFoveationLevel = 0.7f;
+        /// <summary>WebGL: con pocos cuadros, la física no corre más de 5 pasos por cuadro (antes, hasta 16 con 0,333 s).</summary>
+        private const float WebGlMaxDeltaTime = 0.1f;
+        private const float BloomOffPriority = 1000f;
+
+        private static int lastWidth, lastHeight;
+        private static Volume bloomOff;
+        private static Light sun;
+        private static LightShadows sunShadows;
 
         private static bool hooked;
         private static readonly List<XRDisplaySubsystem> Displays = new List<XRDisplaySubsystem>();
@@ -37,6 +47,7 @@ namespace SpellSimulator.Rendering
                 hooked = true;
                 GraphicsQuality.Changed += Apply;
                 SceneManager.sceneLoaded += (_, __) => Apply(GraphicsQuality.Current);
+                RenderPipelineManager.beginContextRendering += FollowCanvasSize;
 #if UNITY_EDITOR
                 UnityEditor.EditorApplication.playModeStateChanged += OnPlayMode;
 #endif
@@ -47,7 +58,8 @@ namespace SpellSimulator.Rendering
         public static void Apply(GraphicsQualityLevel level)
         {
             bool isVr = PlatformDetector.IsVR;
-            var p = GraphicsQuality.Get(level, isVr);
+            bool isWeb = PlatformDetector.IsWebGL;
+            GraphicsProfile p = GraphicsQuality.Profile;
             if (GraphicsSettings.currentRenderPipeline is UniversalRenderPipelineAsset urp)
             {
 #if UNITY_EDITOR
@@ -59,17 +71,75 @@ namespace SpellSimulator.Rendering
                     sMsaa = urp.msaaSampleCount; sHdr = urp.supportsHDR;
                 }
 #endif
-                urp.renderScale = p.RenderScale;
+                lastWidth = Screen.width;
+                lastHeight = Screen.height;
+                urp.renderScale = GraphicsOptions.CappedScale(p.RenderScale, p.PixelCap, lastWidth, lastHeight);
                 urp.msaaSampleCount = p.MsaaSamples;
                 urp.shadowDistance = p.ShadowDistance;
                 urp.shadowCascadeCount = p.ShadowCascades;
                 urp.supportsHDR = p.Hdr;
             }
-            OutlineRendererFeature.SetGlobalStrength(p.Outline ? 1f : 0f);
+            SetSunShadows(p.ShadowDistance > 0f);
+            SetBloom(p.Bloom);
+            OutlineRendererFeature.SetGlobalStrength(p.OutlineStrength);
             SetInkWidth(p.InkWidth);
-            if (!isVr) return;
-            ApplyCameraPostProcess(p.PostProcess);
-            ApplyFoveation();
+            if (isWeb) Time.maximumDeltaTime = WebGlMaxDeltaTime;
+            // En PC el post-proceso queda siempre como lo pone la escena; en VR y WebGL lo decide el perfil.
+            if (isVr || isWeb) ApplyCameraPostProcess(p.PostProcess);
+            if (isVr) ApplyFoveation();
+        }
+
+        /// <summary>Con tope de píxeles (WebGL), si cambia el tamaño del lienzo (ventana, pantalla completa) se recalcula la escala.</summary>
+        private static void FollowCanvasSize(ScriptableRenderContext context, List<Camera> cameras)
+        {
+            if (Screen.width == lastWidth && Screen.height == lastHeight) return;
+            lastWidth = Screen.width;
+            lastHeight = Screen.height;
+            GraphicsProfile p = GraphicsQuality.Profile;
+            if (p.PixelCap <= 0) return;
+            if (GraphicsSettings.currentRenderPipeline is UniversalRenderPipelineAsset urp)
+                urp.renderScale = GraphicsOptions.CappedScale(p.RenderScale, p.PixelCap, lastWidth, lastHeight);
+        }
+
+        /// <summary>Sin sombras: además de la distancia en 0, el sol deja de proyectarlas (se recuerda cómo estaba para volver).</summary>
+        private static void SetSunShadows(bool on)
+        {
+            Light light = RenderSettings.sun;
+            if (light == null)
+            {
+                var lights = Object.FindObjectsByType<Light>(FindObjectsSortMode.None);
+                for (int i = 0; i < lights.Length && light == null; i++)
+                    if (lights[i].type == LightType.Directional) light = lights[i];
+            }
+            if (light == null) return;
+            if (light != sun) { sun = light; sunShadows = light.shadows; }
+            if (sunShadows == LightShadows.None) return;
+            light.shadows = on ? sunShadows : LightShadows.None;
+        }
+
+        /// <summary>Sin brillo: un Volume global de prioridad alta deja el bloom en 0 sin tocar el perfil de la escena (ni el adaptativo).</summary>
+        private static void SetBloom(bool on)
+        {
+            if (on || !Application.isPlaying)
+            {
+                if (bloomOff != null) bloomOff.enabled = false;
+                return;
+            }
+            if (bloomOff == null)
+            {
+                var go = new GameObject("BloomApagado");
+                Object.DontDestroyOnLoad(go);
+                var profile = ScriptableObject.CreateInstance<VolumeProfile>();
+                profile.name = "BloomApagado";
+                profile.hideFlags = HideFlags.HideAndDontSave;
+                Bloom bloom = profile.Add<Bloom>(true);
+                bloom.intensity.Override(0f);
+                bloomOff = go.AddComponent<Volume>();
+                bloomOff.isGlobal = true;
+                bloomOff.priority = BloomOffPriority;
+                bloomOff.sharedProfile = profile;
+            }
+            bloomOff.enabled = true;
         }
 
         /// <summary>Prende o apaga el contorno de tinta (pass InkOutline de StylizedLit). Global en 0 = prendido (default).</summary>

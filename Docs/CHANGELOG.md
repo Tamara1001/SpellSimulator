@@ -5,6 +5,10 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-08 — Video (PC2): perfil liviano de WebGL y ajustes de video sueltos
+
+- 2026-12-08 — Video (PC2): perfil liviano de WebGL (tope 1080p en Media, sin HDR/bloom/MSAA, sombras cortas) y ajustes de video sueltos en Ajustes (resolución 3D, sombras, brillo, contornos, partículas). En WebGL el espejo usa las calidades del visor, el menú va sin Depth of Field y `Time.maximumDeltaTime` = 0,1 s; en PC y en el visor los valores por defecto no cambian (webgl-rendimiento, parte B; tanda webgl-perfil). `GraphicsOptions` (tablas puras), tests `GraphicsOptionsTests`. Docs: GAME_DESIGN.
+
 ## 2026-12-08 — WebGL (PC2): build release con IL2CPP Master y wasm LTO
 
 - WebGL: el build de itch.io sale con el código más rápido (`RuntimeSpeedLTO` + IL2CPP `Master`; tarda más en compilar) y `Logs/build-webgl.txt` dice si fue release o diagnóstico, para no medir rendimiento con el de diagnóstico (webgl-rendimiento, parte A; la parte B, el perfil liviano, espera el sí).

@@ -121,7 +121,8 @@ namespace SpellSimulator.World
             tier = draw ? MirrorPortalMath.Tier(Vector3.Distance(viewer, center), vr, tier) : MirrorTier.Off;
             if (tier == MirrorTier.Off) { SetEyes(0, false); Apply(); return; }
 
-            MirrorQuality q = MirrorPortalMath.Quality(tier, vr);
+            // En WebGL, las calidades del visor (textura chica, sin sombras): el navegador corre en un solo hilo.
+            MirrorQuality q = MirrorPortalMath.Quality(tier, vr || PlatformDetector.IsWebGL);
             bool stereo = q.Stereo && vr && main.stereoEnabled;
             int count = stereo ? 2 : 1;
             // Ejes y semiejes de la luna en el mundo (con la escala y la inclinación del marco).
