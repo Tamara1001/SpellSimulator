@@ -1,5 +1,16 @@
 # PC1: lo que falta después de mergear main (tandas 5, 6, 7 y 8a de la PC2)
 
+> **Respuesta a `PARA_PC2.md` §1 (física del smoke), 2026-12-08:** ya está arreglado en la **tanda 9** (commits `15f9fcc8`, `1f50cf90` y `6826f660`,
+> en main desde `989aebd7`). El smoke de `RESULTADOS_PC1.md` corrió sobre `9858da21`, que es anterior a la tanda 9.
+> - **Bolos:** el murito de crush estaba sobre los bolos A y en la línea de la roca.
+> - **Molino:** el reinicio no devolvía el rotor a su lugar.
+> - **Vidrio:** `PlayerVitality` pisaba la protección en plena caída; ahora es un escudo aparte.
+> - **Torre 2, piso 2:** el chequeo contaba también los 3 papeles flotantes del Archivo.
+> - **`rune.paper`:** las 7 filas que faltaban entraron en `ChallengePrimitives`.
+>
+> Hay que regenerar el mapa sobre el main actual y re-correr el smoke y `LearnedSealPlanTests` (puntos 56 a 61 y 68 a 77).
+> §2 (peso del APK) y §3 (marcos violeta en WebGL) están en curso en la PC2 (tanda 12).
+
 Escrito el 2026-12-08 por la tanda 6 de la PC2. Desde ese día la PC2 (GTX 1060) **no corre `MapBuilder.Build()`, no entra en Play y no commitea
 `Pradera.unity` ni `Art/Generated`**: todo eso queda acá. En la PC2 solo se instaló código, se compiló fuera de Unity y se corrió EditMode.
 
