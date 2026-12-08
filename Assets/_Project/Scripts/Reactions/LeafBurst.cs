@@ -7,10 +7,12 @@ namespace SpellSimulator.Reactions
     /// Hojitas negras que salen volando cuando un arbusto se consume (FoliageBurn). Un solo ParticleSystem en espacio mundo,
     /// con tope chico y Emit con EmitParams (como Puffs): arrancan rapido, se frenan enseguida, giran, caen un poco y se
     /// achican hasta desaparecer. Recorte de alfa (no transparencia): barato en Quest.
+    /// <para>follaje-reacciona (2026-12-08): tambien las hojas verdes que el viento le arranca a una copa (<see cref="EmitGust"/>)
+    /// y las negras de una copa que se quema; el tope sube a 128 para las dos cosas.</para>
     /// </summary>
     public static class LeafBurst
     {
-        private const int MaxParticles = 96;
+        private const int MaxParticles = 128;
         private static ParticleSystem system;
 
         /// <summary>Crea el sistema la primera vez con el material de hojas; las veces siguientes no hace nada.</summary>
@@ -73,6 +75,31 @@ namespace SpellSimulator.Reactions
                 p.rotation = Random.Range(0f, 360f);
                 float v = Random.Range(0.03f, 0.1f);
                 p.startColor = new Color(v, v * 0.95f, v * 0.9f, 1f);
+                system.Emit(p, 1);
+            }
+        }
+
+        /// <summary>
+        /// Hojas verdes que el viento le arranca a una copa: salen de la caja de la copa viento abajo (y un poco hacia arriba), giran
+        /// y planean. El color multiplica el atlas de hojas: casi blanco deja el verde de la textura, con un poco de variacion.
+        /// </summary>
+        public static void EmitGust(Vector3 center, Vector3 extents, int count, Vector3 wind)
+        {
+            if (system == null) return;
+            count = Mathf.RoundToInt(count * ParticleBudget.Scale);
+            if (count <= 0) return;
+            Vector3 dir = wind.sqrMagnitude > 0.0001f ? wind.normalized : Vector3.forward;
+            var p = new ParticleSystem.EmitParams { applyShapeToPosition = false };
+            for (int i = 0; i < count; i++)
+            {
+                Vector3 spot = Random.insideUnitSphere;
+                p.position = center + Vector3.Scale(spot, extents) * 0.85f;
+                p.velocity = dir * Random.Range(2.5f, 4.5f) + Random.insideUnitSphere * 0.8f + Vector3.up * Random.Range(0.3f, 1.1f);
+                p.startSize = Random.Range(0.28f, 0.45f);
+                p.startLifetime = Random.Range(2f, 3.2f);
+                p.rotation = Random.Range(0f, 360f);
+                float v = Random.Range(0.82f, 1f);
+                p.startColor = new Color(v, v, v * Random.Range(0.85f, 1f), 1f);
                 system.Emit(p, 1);
             }
         }

@@ -5,6 +5,10 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-08 — Física (PC2): las copas de los árboles se ralean con el viento, se queman, gotean y rebrotan
+
+- `FoliageBurn`: el viento arranca hojas (salen volando viento abajo, `LeafBurst.EmitGust`) y ralea la copa subiendo la erosión del shader `StylizedFoliage` (tope 0,85, nunca pelada); el fuego la ralea con el quemado hasta pelarla (apaga los renderers); mojada gotea (`FoliageDrips`, un solo sistema). Vuelve a crecer en 120 s o con el reinicio. Sin `Update` por copa: `TickAll` a 15 Hz desde `MagicWorld`, y la copa sana sin `MaterialPropertyBlock`. Cuentas en `FoliageReactionMath` (6 tests) (follaje-reacciona).
+
 ## 2026-12-08 — BRUSHBUDDY (PC2): sombrerito igual al del jugador, con el color de su ropa
 
 - El Brushbuddy lleva una copia chica del sombrero del avatar (nodo `Hat` del modelo del vestidor) en la cabeza: ala de 0,2 m, apoyado en la coronilla y colgado del hueso `Head`, así acompaña los giros, saltos y sustos. Lo tiñe el mismo `AvatarAppearance` que al jugador (copa y forro con el color de la capa, la cinta igual) y cambia en vivo con el vestidor.

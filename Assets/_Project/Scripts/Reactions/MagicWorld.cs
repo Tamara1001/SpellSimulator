@@ -47,6 +47,7 @@ namespace SpellSimulator.Reactions
         {
             if (reactions == null) return;
             ElementPhysics.Ensure(output);
+            FoliageBurn.TickAll(dt); // follaje-reacciona: copas que se ralean, gotean y rebrotan (tambien en los clientes: es visual)
             if (Net.NetCast.IsClientOnly) return; // en red solo el anfitrion simula las reacciones; los clientes reciben el estado (NetReactiveSync)
             ExposeToSpells();
             ExposeToWater();
