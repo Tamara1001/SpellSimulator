@@ -27,6 +27,11 @@ Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qu
 - `RopeBridge` (nuevo) arma en Play una fila de tablas con `ConfigurableJoint` entre dos anclajes: se hamaca con viento, agua o lo que cae, una carga pesada lo corta y el reinicio del mundo lo rearma. Por encima del tope de eslabones (`RopeMath`: 120 PC / 60 Quest), las tablas quedan fijas. El constructor `MapRopes` lo pone sobre el arroyo de la cascada con postes y escalones. Tests `RopeMathTests` y chequeo de smoke. Necesita Build.
 - Arreglos tras la tanda 2A: las juntas del puente van a media cuerda de cada tramo (antes la cadena quedaba tirante y caía 0,88 m) y cortan a 4500 N (con 6000 no se cortaba en el smoke); la fogata calienta con la escala de tick de MagicWorld y el smoke la prende cargando calor por tiempo.
 
+## 2026-12-07 — INFORMACIÓN (PC2): resplandor dorado de lo que hay que tocar en la torre-tutorial (E7, estilo A)
+
+- `World/InteractHint` (se engancha solo a la `TowerTutorial` al cargar la escena; no necesita Build): con el tutorial activo, en el piso del jugador late un contorno de tinta dorada sobre lo del paso actual. Piso 1: pluma y tintero → Tomo II → caballete de la tierra y papeles de calcar. Planta baja: caballete del viento y piedra de la puerta. Piso 2: cajas de la pila y ejercicios opcionales. Cada objeto se apaga al usarlo (agarrar, cargar, leer, mover, cumplir, abrir) y, cumplido el paso, brilla el siguiente.
+- Reglas en datos y lógica pura (`InteractHintRules`: tabla piso → pasos, latido, ancho según tamaño), un solo pulso compartido sin allocations, reusa `OutlineHighlight`. Tests `InteractHintRulesTests` (6) y un chequeo en `HarnessPlaySmoke`. Estilo A elegido por Tamara. Docs: INFORMACION_PLAN §E7.
+
 ## 2026-12-07 — VR (PC2): giro en el lugar, sin saltitos, aparición segura, salto de 1 m, techo con colisión y atriles a 1,3 m (KI-188, 189, 190, 192, 194, 198)
 
 - KI-188: la vista sigue la altura del cuerpo suavizada (`VrHeadHeight.SmoothBodyY`, ~0,25 s, a lo sumo 35 cm de retraso; un teletransporte se copia). La subida de escalones en VR frena al acercarse a la cima y ya no sigue de largo (`VrHeadHeight.StepClimbSpeed`, en `PlayerMovement.TryStepUp` y `TryStep`).

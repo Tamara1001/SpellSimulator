@@ -2031,6 +2031,23 @@ namespace SpellSimulator.EditorTools
                     tc.Clear();
                 }
                 Check(traceCount == 3 && tracesOk == 3 && tracesBad == 3, $"tutorial piso 1: tres calcos (estaciones {traceCount}, calcados bien {tracesOk}/3, diagonal rechazada {tracesBad}/3)");
+                // --- E7 (info): el resplandor del tutorial (InteractHint) prende lo del paso actual del piso y se apaga sin tutorial.
+                {
+                    var hint = SpellSimulator.World.InteractHint.Instance;
+                    int hintFloor1 = -1, hintFloor0 = -1;
+                    bool hintOff = false;
+                    if (hint != null && tutorial != null)
+                    {
+                        hint.Gather();
+                        hint.Rearm();
+                        SpellSimulator.World.InteractHint.DebugFloor = 1; hint.Refresh(true); hintFloor1 = hint.ShownCount;
+                        SpellSimulator.World.InteractHint.DebugFloor = 0; hint.Refresh(true); hintFloor0 = hint.ShownCount;
+                        hint.Refresh(false); hintOff = hint.ShownCount == 0;
+                        SpellSimulator.World.InteractHint.DebugFloor = -1; hint.Refresh(tutorial.IsActive);
+                    }
+                    Check(hint != null && hintFloor1 > 0 && hintFloor0 > 0 && hintOff,
+                        $"E7: en la torre brilla lo del paso actual (piso 1: {hintFloor1}, planta baja: {hintFloor0}) y se apaga sin tutorial ({hintOff})");
+                }
                 // Faroles de nivel: el del piso 1 y el de la planta baja solo se encienden al agarrar una pluma en su sala (no al llegar).
                 {
                     Vector3 at = tutorial != null ? tutorial.transform.position : Vector3.zero;
