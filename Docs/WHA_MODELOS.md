@@ -172,6 +172,13 @@ Decidido con Tamara (2026-12-07): **reflejo real con ahorro en Quest**, **solo d
 - **Lugar:** `WhaMirror.PlaceInTower` desde `TowerProps.Build`: 292°, a 3,9 m del eje, exento y mirando al pasillo de entrada; no tapa el atril ni el cartel de la entrada (324°) y queda a 1,6 m del contrapeso de la puerta. **Necesita Build.** Capturas: `Capturas/espejo_torre_entrada.png` (desde la puerta) y `espejo_torre_frente.png`.
 - **Falta:** medir el costo en Quest (KI-181).
 
+## 2c. Palanca de «Saltear tutorial» (terraza de la torre, 2026-12-07, PC2)
+
+- `Tools/Blender/WHA/palanca.py` → `Muebles/SM_Palanca_Salteo.fbx` (utilidades copiadas de `muebles.py`; `--out=` para escribir el FBX en otra carpeta, `--sin-render`). Renders en `Docs/Referencias/WHA/render/palanca/` (antes/después, 3/4 y la placa) y medidas en `medidas_palanca.txt`.
+- Piezas `P_Base` (pie, fajas, placa, mejillas y eje), `P_Palanca` (brazo, mango y perilla) y `P_Texto_0/1` (texto en Lora, `Art/Fonts/Lora-Regular.ttf`, plano y 2 mm delante de la placa crema; tinta violeta, sin casco; ~410 tris por línea con `resolution_u = 2`). 2085 tris + 1262 del contorno (que Unity no usa: lo da InkOutline). Pivot en el pie; el jugador llega por −Z, donde están la placa (centro a 0,73 m, justo bajo la faja de arriba) y la inclinación del brazo (−22°, como antes). La perilla es una bola de 11 cm en franjas; la punta llega a 1,418 m.
+- Entra entero en el BoxCollider de siempre (centro (0; 0,72; −0,04), tamaño (0,42; 1,46; 0,46)); el FBX trae `COL_0` igual, solo de referencia. `MapTutorial.SkipLever` hornea el FBX con `WhaProps.BakePieces` y, si no existe, vuelve a las cajas viejas.
+- El brazo es parte de la misma malla (no se mueve al usarla: `TutorialSkipLever` solo llama a `PlayerSpawn.Begin(true)`). Si después se quiere que baje, separar `P_Palanca` en su propio objeto con pivot en el eje (0; 0,985; 0).
+
 ## 3. Portales con anillos (Windowway, KI-162)
 
 ### Mecánica (aprobada por Tamara)

@@ -152,13 +152,22 @@ namespace SpellSimulator.EditorTools.Map
 
         // ---------------------------------------------------------------- palanca de salteo
 
+        private const string SkipLeverModel = WhaProps.Furniture + "SM_Palanca_Salteo";
+
         private static void SkipLever(Transform parent, Material material)
         {
             var b = new LowPolyMesh();
-            b.Box(Matrix4x4.Translate(new Vector3(0f, 0.45f, 0f)), new Vector3(0.3f, 0.9f, 0.3f), Stone, Stone * 0.9f);
-            b.Box(Matrix4x4.Translate(new Vector3(0f, 0.93f, 0f)), new Vector3(0.38f, 0.06f, 0.38f), Iron);
-            b.Box(Matrix4x4.TRS(new Vector3(0f, 1.14f, -0.06f), Quaternion.Euler(-22f, 0f, 0f), Vector3.one), new Vector3(0.05f, 0.42f, 0.05f), Iron);
-            b.Box(Matrix4x4.Translate(new Vector3(0f, 1.36f, -0.14f)), new Vector3(0.13f, 0.13f, 0.13f), LeverRed);
+            // Modelo WHA (Tools/Blender/WHA/palanca.py): pie de madera oscura con fajas de latón, placa «SALTEAR TUTORIAL» del lado del
+            // jugador (-Z) y brazo de latón con mango claro, inclinado -22° como el de antes. Entra en el mismo BoxCollider.
+            if (AssetDatabase.LoadAssetAtPath<GameObject>($"{WhaProps.Folder}/{SkipLeverModel}.fbx") != null)
+                WhaProps.BakePieces(b, SkipLeverModel, Matrix4x4.identity);
+            else
+            {
+                b.Box(Matrix4x4.Translate(new Vector3(0f, 0.45f, 0f)), new Vector3(0.3f, 0.9f, 0.3f), Stone, Stone * 0.9f);
+                b.Box(Matrix4x4.Translate(new Vector3(0f, 0.93f, 0f)), new Vector3(0.38f, 0.06f, 0.38f), Iron);
+                b.Box(Matrix4x4.TRS(new Vector3(0f, 1.14f, -0.06f), Quaternion.Euler(-22f, 0f, 0f), Vector3.one), new Vector3(0.05f, 0.42f, 0.05f), Iron);
+                b.Box(Matrix4x4.Translate(new Vector3(0f, 1.36f, -0.14f)), new Vector3(0.13f, 0.13f, 0.13f), LeverRed);
+            }
             Vector3 at = parent.position + TowerBuilder.Polar(7.4f, 102f, TowerBuilder.TerraceY);
             Vector3 spawn = SpawnPoint(parent);
             Vector3 toSpawn = spawn - at;

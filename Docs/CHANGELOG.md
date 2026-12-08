@@ -5,6 +5,10 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-07 — MODELOS (PC2): palanca de «Saltear tutorial» con modelo WHA
+
+- Pedido de Tamara: la palanca de la terraza de la torre deja las 4 cajas (pilar de piedra, brazo de hierro, perilla roja) y pasa a `SM_Palanca_Salteo` (`Tools/Blender/WHA/palanca.py`): pie de madera oscura con fajas y esquineros de latón, placa de latón arriba del pie, a la altura de la vista, con «SALTEAR / TUTORIAL» en Lora (la serif de la UI del juego), eje entre mejillas de latón y brazo de latón inclinado −22° con mango de madera clara y una perilla teja grande (bola de 11 cm). 2085 tris (texto incluido). Mismo collider, mismo componente y misma nota; si falta el FBX, `MapTutorial.SkipLever` vuelve a las cajas. Necesita Build. Capturas: `Capturas/palanca_salteo_*.png`. Docs: WHA_MODELOS §2c.
+
 ## 2026-12-07 — INFORMACIÓN (PC2): tutorialcitos de los juguetes de física, sin premio
 
 - Seis atriles de práctica nuevos (`TutorialChallenges`, entradas `toy.*` con `Toy = true`): puente colgante, rampa de troncos, fogata, barquitos, aro que cuenta y molino. Sin farolito de «hecho»: la respuesta es el juguete. Cada uno con la plaquita del sello y una línea «Probá: …». El harness los mide igual.
