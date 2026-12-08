@@ -28,6 +28,10 @@ Complementa [REPARTO_PRUEBA_2026-12-08.md](REPARTO_PRUEBA_2026-12-08.md), con la
 
 **PC2.** La conexión del gatillo y B toca las entradas de PlayerInteractor y el lector de libros en mano. El sprint agrega una velocidad tope de 3,9 m/s en PlayerMovement. Se reutilizan el punto de agarre y la liberación de Holdable. El agarre por gatillo confirma la identidad del objeto antes de soltarlo. Si las dos manos llevan algo, B actúa sobre la derecha. La chuleta, el grimorio y GAME_DESIGN reflejan el nuevo mapeo, el agarre a distancia hasta ~30 cm y la lista de jugadores.
 
+**Verificado en Unity 6.3 / Windows (DX11).** Compila, EditMode 1499/1499 y StylizedLit sin errores de compilación. Con el Input System y mandos virtuales pasaron cinco comprobaciones: gatillo recoge el lápiz, soltar lo guarda, B mantenido lo deja flotando, un clic corto de L3 activa el sprint y centrar el stick lo desactiva.
+
+**Play Smoke.** En main (dce50f32) fallaron seis chequeos de la escena y la primera corrida de damian repitió esos seis. En la corrida final siguen cinco (caja flotante de piso 2, bolos, campana, jardín de viento y vidrio de la terraza). El molino pasó. Aparecieron dos fallos que habían pasado antes: el rayo cercano al elegir Easel_Lake0_A_Canvas y los bolos con el sello. El chequeo del rayo usa VrNearGrab directamente, sin ejecutar el nuevo mapeo del mando. Resultados locales en Logs/damian-playsmoke-main.txt y Logs/harness-playsmoke.txt.
+
 **PC1.** Los ajustes de VR consumen el perfil de VrPostProcess mediante la calidad elegida en Ajustes → Video. Bloom sigue siendo una opción independiente y el Quest conserva el postproceso apagado en Automático hasta validar el costo. Viñeta y motion blur siguen desactivados en el visor.
 
 | Postproceso VR | Exposición | Saturación | Contraste | Bloom umbral / intensidad | Iteraciones |
