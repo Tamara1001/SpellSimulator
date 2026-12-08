@@ -1,0 +1,129 @@
+# PC1: lo que falta después de mergear main (tandas 5 y 6 de la PC2)
+
+Escrito el 2026-12-08 por la tanda 6 de la PC2. Desde ese día la PC2 (GTX 1060) **no corre `MapBuilder.Build()`, no entra en Play y no commitea
+`Pradera.unity` ni `Art/Generated`**: todo eso queda acá. En la PC2 solo se instaló código, se compiló fuera de Unity y se corrió EditMode.
+
+**Scripts:** `Logs/` no está en git. Los RunCommand que piden las tandas están copiados en `Docs/handoff_pc2/pc1/scripts/` con el nombre
+`<tanda>__<archivo>` (por ejemplo, `Logs/tanda/arte-mapa5/capturas.RunCommand.cs` → `pc1/scripts/arte-mapa5__capturas.RunCommand.cs`).
+Los .md de cada tanda, con el detalle, están en `Docs/handoff_pc2/pc1/tandas/`. Se pegan como `Code` de `Unity_RunCommand`.
+
+Estado al salir de la PC2 (pc2 = `HEAD` del push de la tanda 6): compila limpio fuera de Unity (export de HEAD) y EditMode 1341/1343. Uno de los
+dos fallos ya se arregló (`PieceOverlapTests`: modelos5 dejó las cajas sin piezas encimadas, se ajustó el test). Sigue fallando
+**`AmbientFloatMathTests.Step_IgualConCuadrosLargos_YConTope`** (espera 2,056 ± 0,02, da 2,005). Es de ambiente6, y la tanda 6 no lo toca: pasárselo a ambiente.
+
+## 1. Regenerar el mapa (una vez)
+
+1. `MapBuilder.Build()` y guardar `Pradera.unity`.
+2. `SpellSimulator > Map > Apply Lighting` y guardar (lo piden ambiente4 y arte-mapa6 para `_CloudBand`; `Build()` ya llama a `SetupLighting`,
+   pero arte-mapa6 lo pide explícito).
+3. `AudioSetup.BuildLibrary()`: ya está hecho (`cd0566c8` trae `AudioLibrary.asset` con `ui_hover`/`ui_back`). Correrlo solo si falla
+   «estetica 8» del smoke.
+
+Del log del Build, anotar:
+- «[Viento] jardín de viento armado.», sin «queda sin WindCatcher» (fisica9);
+- los tris de árboles y cuántos CC0 (arte-mapa5).
+
+## 2. Harness general (una vez)
+
+1. `HarnessTestRunner.RunEditMode()`: tiene que dar todo verde salvo, quizás, el de ambiente6 de arriba.
+2. `HarnessPlaySmoke.Run()`. Líneas nuevas que tienen que salir en verde:
+   - controles VR (manos3, hud-ui3);
+   - la mira de Lucio (sprite `crosshair2_idle`; mira-lucio);
+   - `CheckMirror` (espejo);
+   - «ambiente vivo», con telas y papeles 2 + 3 del Archivo (ambiente5/6);
+   - traza unificada: N lienzos con el color de su sigilo y M hojitas, ninguno «sin color de la paleta» (info4);
+   - estetica 5 a 8 (menu-estetica);
+   - KI-204 jardín de viento (catchers ≥ 25) y los bolos (fisica9);
+   - vidrio de la terraza: encontrado, piedra rompe, cayó > 3 m, vuelve (fisica10);
+   - barquitos, aro, molino, campana y faroles fijos (fisica-t3fix2);
+   - tutorial: la barrera encierra la torre y la palanca saltea (altura5);
+   - laboratorio v7 (N botones por toque, ▶ sube el viento), laboratorio v2 21/21 y laboratorio (B8) sin el overlay v5 (laboratorio_e3, lab-b8);
+   - HUD de PC (R4): jerarquía, pistas de la mira en pergamino y sin frasco «x0» sin cartuchos (hud-r4);
+   - suelo blando: el golpe hunde un cráter (baja > 0,4 m), camino y torre no se hunden y el reinicio aplana (fisica-suelo1).
+
+## 3. Chequeos puntuales y capturas, por tanda
+
+Una corrida de cada cosa. «(ed.)» = en edición, sin Play. «(Play)» = en Play, en la Pradera, modo Libre.
+
+### Tanda 5 (commits `c3732994..cd0566c8`)
+
+1. **hud-ui2:** (Play) `hud-ui2__HudChuleta.RunCommand.cs`, Title «HUD chuleta». Log `[HudChuleta] … listo` con `tracker=True`, `contador=OK`,
+   etiquetas de la barra en español y `pistasDespues` sin `Clic`.
+2. **manos2:** (ed.) `manos2__ManosPalma.RunCommand.cs`. De frente: palma < 10° y nudillos < 20° en las dos manos; palma a la cara: barra = SÍ.
+   Capturas `Docs/Capturas/manos/manos2_mandos_de_frente.png` y `manos2_palma_a_la_cara.png`. Smoke `HarnessVrHands` sin FAIL nuevo.
+3. **manos3, hud-ui3, manos4, hud-ui4:** solo EditMode y smoke (arriba). El resto es en el visor (ver «Qué probar» de cada .md).
+4. **manos5:** (ed.) `manos5__ManosPinza.RunCommand.cs`, Title «manos5 pinza»: pinza < 0,5 cm, «dedos en pinza: OK». Capturas
+   `Docs/Capturas/manos/manos5_pinza_mandos_costado.png` y `manos5_pinza_mandos_jugador.png`.
+5. **mira-lucio:** (Play) `mira-lucio__CapturasMira.RunCommand.cs` → `Docs/Capturas/hud/mira_despues_{idle,caja}.png` (el «antes» ya no se
+   puede sacar).
+6. **espejo:** (Play, después del smoke) `espejo__Espejo.RunCommand.cs` (~4 s). Log `[Espejo] cerca=Near(…) lejos=Mid(…) costado=Near(…)
+   espaldas=False`. Capturas `Docs/Capturas/espejo_{cerca,lejos,costado}.png`.
+7. **ambiente5:** (Play) `ambiente5__capturas-telas.cs` → `Logs/ambiente5/telas/despues_*`: de costado, el emblema y las franjas pegados a la
+   tela. Las cajas con sombra (pasos 6 del .md) solo si Tamara da el OK.
+8. **ambiente6:** (Play) `ambiente6__capturas-viento-papeles.cs` tres veces → `despues_*`: el del bazar se corre y vuelve; el del Archivo se
+   suelta («(suelto, v …)»). A mano: agarrar un papel del Archivo, soltarlo y reiniciar (vuelve a flotar).
+9. **ambiente7:** (ed.) `ambiente7__capturas.cs` → `Logs/ambiente7/despues_*`: cajas sin parches oscuros, estandarte pegado a la tela, log
+   `Tower/TowerBanner_0`.
+10. **info3:** (Play) piso 1 de la torre: brillan tintero y pluma del pedestal 1 → los 3 calcos → el papel de borrar. Piso 2: `Exercise_Pin_Frame`
+    y las tres `Throw_Box_*`.
+11. **info4:** (ed.) leer el `clearColor` del `DrawingCanvas` de `PaperCanvas` y compararlo con `TraceGuidePalette.Paper` (paso 2 del .md).
+    Después del Build: cada `TutStation_*` de zona con `SealPlaque` a la izquierda del caballete. (Play) Capturas en `Docs/Capturas/informacion/`:
+    `traza_archivo`, `traza_zona_hojita`, `traza_zona_cerca`, `traza_torre_calco`, `traza_torre_puerta`, `traza_tinta_encima` y `traza_puntitos`.
+12. **info5 / info6:** (Play) Esc → Controles y ayuda → VR: las filas nuevas sin cortes feos y el bloque «Con las manos» con scroll.
+    Capturas `Docs/Capturas/informacion/controles_vr_manos3.png` y `controles_vr_manos4.png`.
+13. **menu-estetica:** (Play, con el menú) el snippet del paso 5 del .md → `Docs/Capturas/menu_estetica_{antes,despues,tinta}_pc.png`.
+14. **fisica9:** (Play) capturas en el campo de viento: `viento_jardin_brisa.png` (sin hechizo) y `viento_jardin_rafaga.png` (ráfaga del atril).
+    Parte 2 (bolos): los chequeos de su sección en el .md.
+15. **verbos1:** `HarnessTutorials.Run("tower.stone", true)` o `HarnessSpellTest` «piedra+crush»: la piedra de la puerta se sigue rompiendo.
+    Si arte-mapa4b la sacó, alcanza con «tierra + crush rompe una pared» en Play.
+16. **verbos2:** (Play, opcional) agua + dos columnas enfrentadas + billowing → chorro con una nube que llueve.
+17. **fisica10:** la línea del smoke de arriba. A mano: tirar una piedra al disco desde la terraza con el jugador encima; caminar y saltar no
+    lo rompe.
+18. **arte-mapa4:** (ed.) `arte-mapa4__capturas.RunCommand.cs` con `Sufijo = "despues"` → `Docs/Capturas/arte_mapa4/`. Faroles, araña y
+    banderines ≥ 2,8 m sobre la terraza. `HarnessTerraceReach` y el chequeo de altura5 en `HarnessVrTower` en PASS.
+19. **arte-mapa4b:** (ed.) `arte-mapa4b__capturas.RunCommand.cs`: «piedra de la puerta: no está (OK)» y «vértices delante de la luna: 0».
+    Capturas `Docs/Capturas/arte_mapa4b/espejo_frente.png` y `muro_234_sin_piedra.png`.
+20. **arte-mapa5:** (ed.) `arte-mapa5__capturas.RunCommand.cs` → 5 capturas en `Docs/Capturas/arte_mapa5/` (atalaya, menhires_runas,
+    santuario_columna, arbol_cc0_comun, arbol_cc0_retorcido). Las copas CC0 tienen que salir verdes, no marrones.
+21. **arte-mapa6:** (ed.) `arte-mapa6__capturas.RunCommand.cs`: luna ~0,76 × 1,76 m con el borde a ~0,15 m, lugar libre ≥ 2 m → captura
+    `Docs/Capturas/arte_mapa6/espejo_cuerpo_entero.png`. Después de Apply Lighting: `Sky.mat` `_CloudBand` ≈ (0,38; 0,74; 0,30; 0,56) y 1 captura
+    desde el punto de aparición mirando al norte a 1,7 m (copas de nubes sobre las crestas). En el Quest: girar la cabeza mirando una montaña,
+    sin que cambie el color ni la niebla.
+22. **altura5:** EditMode `TerraceCenterTests|TerraceRulesTests|TerraceCardTests|TowerWallSolidTests|VrRigMathTests`; `HarnessVrTower` «terraza:
+    paso al centro de cristal cerrado al empezar, se abre al agacharse y saltar»; `HarnessTerraceReach` en PASS. Captura opcional desde (r 6; 285°).
+23. **laboratorio_e3:** (ed.) el RunCommand de capturas que está escrito en el paso 4 de su .md.
+24. **modelos4:** (ed.) `modelos4__captura_cajas.cs` y `modelos4__captura_atriles.cs` con `cual = "despues"`, y `modelos4__captura_huevos.cs`
+    → `Docs/Capturas/easter_eggs_cabana_norte.png` (4 con Movable/Respawnable True).
+25. **fisica-t3fix2:** la línea del smoke de arriba (barquitos < 30°, aro «pasadas 1», molino > 1, faroles fijos).
+
+### Tanda 6 (esta)
+
+26. **manos6 / manos7 / manos8:** solo EditMode (`HandGraspTuningTests`, `HandPushTests`, `HandShakeTests`, ya en verde en la PC2). El resto
+    es en el visor, modo manos (ver «Qué probar» de cada .md): pellizcar el lápiz, agarrar de la mesa a medio cerrar, pellizcar en el cinturón,
+    empujar/traer lo que flota y sacudir sobre la hoja.
+27. **info7:** (Play) Esc → Controles y ayuda → VR: «Pellizco», «Lo que flota» y «Sacudir la mano» debajo de «Cerrar la mano»; «Sacudir la mano»
+    corta bien en 2 renglones. Captura `Docs/Capturas/informacion/controles_vr_manos7.png`.
+28. **brushbuddy2:** (Play, ~3 s) `brushbuddy2__captura_chequeo.cs` y leer la consola a los ~2,5 s: `[brushbuddy2] OK: festejo alegría … susto …
+    reculó … m, escucha SpellCompiled True …`. Capturas `Docs/Capturas/brushbuddy_festejo.png` y `brushbuddy_susto.png`.
+29. **modelos5 / modelos5b:** EditMode `PieceOverlapTests` (verde en la PC2). Opcional: foto de cerca de `Crate_Tower2_A` y
+    `modelos4__captura_atriles.cs` como «después».
+30. **info8:** después del Build, en `Struct_EarthWorkshop`: `Tut_Earth_CrushRock` apoyada en el piso, `Tut_Earth_CrushWall` entre la caja C y
+    el cartel 4, y los atriles `TutStation_earth.pulverize` y `TutStation_earth.crush` con su hojita. Capturas en `Docs/Capturas/informacion/`:
+    `romper_roca_{antes,despues}.png`, `romper_murito_{antes,despues}.png` y `romper_cartel.png`.
+31. **hud-r4:** (Play) `hud-r4__CapturasR4.RunCommand.cs` → `Docs/Capturas/hud/r4_despues_{vacio,pluma}.png` (el «antes» ya no se puede sacar).
+32. **lab-b8:** solo la línea del smoke (el Build saca el objeto «LabOverlay» de la escena). Sin capturas.
+33. **fisica-suelo1:** (Play) `fisica-suelo1__capturas-play.cs` → `Docs/Capturas/fisicas_suelo1_{cerca,lejos}.png` (deja 2 cráteres y aplana).
+    Si el smoke da «hunde False» en el pasto abierto, avisar a física: algo del mapa quedó a menos de 1,4 m de (29,75; −42,75).
+
+## 4. HarnessTutorials, solo los ejercicios nuevos
+
+- `HarnessTutorials.Run("earth.pulverize", true)` y `HarnessTutorials.Run("earth.crush", true)` (info8). Se espera «N blanco(s) roto(s)» y
+  «rompio el blanco». Si da «rompio otra cosa, no el blanco» o «sigue entero», pasarle a info el número o la distancia.
+- «Trazá este hechizo» (info4): una corrida de un ejercicio de zona y uno del Archivo, por ejemplo `HarnessTutorials.Run("wind.gust", true)` y
+  `HarnessTutorials.Run("archive.levitate", true)`, para ver que la guía con color de sigilo no rompe la medición.
+
+## 5. Commit en main
+
+`git add -- Assets/_Project/Scenes/Pradera.unity Assets/_Project/Art/Generated` más las capturas de arriba, y commit
+**«Mapa regenerado en la PC1»** (con el trailer `Co-Authored-By`). Sin ruido del Editor: `OpenXRPackageSettings`, `ProjectSettings`, `.slnx`,
+`*RPAsset*`, los `.mat` re-serializados, `Arbol.asset` y los `.wav`/`.ogg`.
