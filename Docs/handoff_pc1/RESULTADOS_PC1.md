@@ -34,7 +34,11 @@ en el visor de Tamara mientras probaba. Se vuelve a prender cuando ella termine.
 - **Pasto flotante:** con raycast a todas las mallas de pasto y flores legibles (79), solo `Bush_1/Flowers` en (-48,1.5,-4) y
   `Bush_5/Flowers` en (54,1.2,-1) quedan a más de 1,2 m del suelo: son flores sobre la copa del arbusto. Los `GrassChunks` no son legibles y
   no se midieron. Desde la biblioteca de la torre no vi hojas flotando: si son las motas o los pétalos del ambiente, son partículas.
-  Falta que Tamara diga desde qué ventana las ve.
+  **Actualización (captura de Tamara en el Quest, desde la terraza):** `Docs/Capturas/revision/flores_flotando_terraza_quest.webp`. Son
+  las flores amarillas del pasto, las cabezas en sprite de `Editor/Map/GrassFlowerHeads.cs`. Desde la altura se ven grandes (como coronas)
+  y por encima de la copa de los pinos; «pasa a veces, en alturas altas». Sospecho del billboard o del tamaño por distancia del shader del
+  follaje (¿pivote al centro o escala que crece con la distancia?). En la misma captura, los marcos del vidrio de la terraza salen violeta
+  saturado también en el Quest (`TerraceGlass`, ver abajo).
 - **webgl-marcos (punto 81):** en edición hay 9 mallas con brillo HDR cerca de la terraza.
   - Activas: `Terrace_Lanterns` (2,40), `Terrace_Chandelier` (3,20) y **`TerraceGlass` (1,35, shader URP Lit)**.
   - Inactivas hasta Play: `BarrierCage`, `TerraceGate`, `CenterGateBars`, `CenterGateRing` (2,60) y los `Glow` del salto y del agacharse (3,80).
