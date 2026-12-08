@@ -24,6 +24,7 @@ namespace SpellSimulator.World
         private GameObject[] items;
         private float[] refillAt;
         private bool[] spawned;
+        private Rigidbody[] bodies;
         private readonly List<GameObject> loose = new List<GameObject>();
 
         public void Configure(GameObject template, Transform[] slots)
@@ -38,6 +39,7 @@ namespace SpellSimulator.World
             items = new GameObject[n];
             refillAt = new float[n];
             spawned = new bool[n];
+            bodies = new Rigidbody[n];
         }
 
         private void Update()
@@ -53,10 +55,24 @@ namespace SpellSimulator.World
                     {
                         Transform t = item.transform;
                         bool away = t.parent != slots[i] || (t.position - slots[i].position).sqrMagnitude > sqrTaken;
-                        if (!away) continue;
+                        if (!away)
+                        {
+                            // Quieta en el hueco: si algo le saco lo cinematico (el reinicio de PhysicalCanvas vuelve al estado de su Awake,
+                            // que era dinamico), rebotaba en bucle contra la tienda y su SealTrigger llenaba el log (tanda 3 de PC2).
+                            Rigidbody body = bodies[i];
+                            if (body != null && !body.isKinematic)
+                            {
+                                body.linearVelocity = Vector3.zero;
+                                body.angularVelocity = Vector3.zero;
+                                body.isKinematic = true;
+                                t.SetPositionAndRotation(slots[i].position, slots[i].rotation);
+                            }
+                            continue;
+                        }
                         TrackLoose(item);
                     }
                     items[i] = null;
+                    bodies[i] = null;
                     spawned[i] = false;
                     refillAt[i] = Time.time + refillDelay;
                 }
@@ -71,6 +87,7 @@ namespace SpellSimulator.World
             go.name = template.name.Replace("Template", "Display");
             go.SetActive(true);
             if (go.TryGetComponent(out Rigidbody body)) body.isKinematic = true; // quieto en el hueco hasta que se lo lleven
+            bodies[i] = body;
             items[i] = go;
             spawned[i] = true;
         }

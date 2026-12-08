@@ -599,7 +599,7 @@ namespace SpellSimulator.EditorTools.Map
             CanvasDesigns.Sign(t, lit, "Sign_Archive_0", t.TransformPoint(new Vector3(ArcWelcomeSign.x, 0f, ArcWelcomeSign.y)), t.TransformDirection(new Vector3(0.8f, 0f, 0.6f).normalized),
                 Title("Archivo"), "Libros, signos y práctica.\nElegí un arco para ir a un campo:\nagua (oeste), fuego (suroeste),\ntierra (este), viento (noreste).\nTiendas: por el sur.");
             CanvasDesigns.Sign(t, lit, "Sign_Archive_1", Outer(ArcVariantsAngle), Inward(ArcVariantsAngle),
-                Title("Variantes y parientes"), "Leé el libro del atril y calcá.\n<b>Luz</b>: prendé la lámpara.\nBotón: otra página.\n<b>Cristal</b> con una columna abajo:\nuna esquirla al prisma.");
+                Title("Variantes y parientes"), "Leé el libro del atril.\nCalcá la plantilla y lanzá la\n<b>luz</b> a la lámpara del rincón.\nQueda prendida para siempre.");
             CanvasDesigns.Sign(t, lit, "Sign_Archive_2", Outer(ArcMotionSignAngle), Inward(ArcMotionSignAngle),
                 Title("Signos del movimiento"), "Calcá la plantilla y lanzá:\n<b>levitar</b> sube la caja y\n<b>dispersión</b> vuela las plumas.\n¿Llegan a la canasta?");
             CanvasDesigns.Sign(t, lit, "Sign_Archive_3", Outer(ArcShapeAngle), Inward(ArcShapeAngle),

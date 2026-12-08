@@ -18,8 +18,12 @@ namespace SpellSimulator.EditorTools.Map
     public static class MapTutorialStations
     {
         public const string StationPrefix = "TutStation_";
-        /// <summary>Lado del lienzo (m): el del papel del banco con que se midio (LabSealSpec.DefaultPaperSize).</summary>
-        public const float CanvasSize = LabSealSpec.DefaultPaperSize;
+        /// <summary>
+        /// Lado REAL del papel de las estaciones (m): el del banco con que se midio (LabSealSpec.DefaultPaperSize, 0,45) ajustado a la hoja
+        /// valida mas parecida, como hace CanvasDesigns.FixedAt (cuadrada mediana, 0,55). Antes era 0,45 a secas y el marco, la base y el
+        /// farolito se armaban para 0,45 con el papel de 0,55 encima: lo tapaba ~5 cm por lado (aviso de tutoriales, tanda torre-t3fix).
+        /// </summary>
+        public static readonly float CanvasSize = CanvasRules.Dimensions(CanvasRules.Nearest(CanvasKind.Sheet, LabSealSpec.DefaultPaperSize, LabSealSpec.DefaultPaperSize)).x;
         /// <summary>Lanzamientos fallidos antes de mostrar la plantilla en las zonas (decision de Tamara, 2026-12-06).</summary>
         public const int ZoneHelpAfterFailures = 2;
 

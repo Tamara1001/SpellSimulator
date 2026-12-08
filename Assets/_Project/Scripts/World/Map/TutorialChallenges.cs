@@ -201,7 +201,8 @@ namespace SpellSimulator.World.Map
                 // Cristal (pedido de Tamara 2026-12-07): 2.ª pagina del mismo atril, con la receta real (sigilo + una columna abajo). Antes no
                 // llegaba nunca porque la esquirla no es un ExpiringBody (la meta es CrystalBody). Va despues de la luz: la estacion sigue
                 // llamandose archive.light (y su lampara, TutLamp_archive_light). El prisma del rincon destella si la esquirla le pasa cerca.
-                new TutorialChallenge { Id = "archive.crystal", Site = ArchiveSite, Sign = "Sign_Archive_1", Sigil = "crystal", SignId = "column", SignCount = 1,
+                new TutorialChallenge { Id = "archive.crystal", Offered = false,   // tanda 3 de PC2: 0/10, el sello sintetico compila como tierra; salida aprobada por Tamara (queda el cartel corregido)
+                    Site = ArchiveSite, Sign = "Sign_Archive_1", Sigil = "crystal", SignId = "column", SignCount = 1,
                     Recipe = "crystal_shard", Guided = true,
                     Canvas = ChallengeCanvas.PaperUpright, CanvasAt = new Vector3(-4.6f, 1.3f, -3.4f), Aim = new Vector3(-1.17f, 0.06f, 0.47f),
                     StandAt = new Vector3(-3.67f, 0f, -3.77f), Goal = ChallengeGoal.CrystalBody, AimPoint = new Vector3(-6.18f, 1.17f, -2.07f), PrismFlash = true },
@@ -212,8 +213,12 @@ namespace SpellSimulator.World.Map
                     Goal = ChallengeGoal.TargetsLifted, Targets = ArchiveCrate, TargetMass = LightCrateMass, TargetOnCanvas = true },
                 new TutorialChallenge { Id = "archive.disperse", Site = ArchiveSite, Sign = "Sign_Archive_2", Sigil = "wind-directs-air", SignId = "dispersion", SignCount = 2, SignAngle = 0f,
                     Guided = true,   // simetrico, como el cristal
-                    Canvas = ChallengeCanvas.PaperUpright, CanvasAt = new Vector3(2.94f, 1.3f, 4.39f), Aim = new Vector3(0.86f, -1.27f, 0.84f),   // KI-198/KI-201: papel a 1,3 m; apunta a la pluma del medio (3,80; 0,03; 5,23), como arma MapStructures.Archive (antes pasaba a 14° de costado: 0/10)
-                    StandAt = new Vector3(2.22f, 0f, 3.69f),
+                    // Tanda 3 de PC2: parado y apuntando a las plumas daba 0/10 aunque apuntaba bien. La dispersion simetrica no tiene chorro
+                    // (Aim ~ 0): es un abanico EN EL PLANO del papel (MagicField.ApplyFan: solo empuja lo que esta a menos de 1,5 escalas de
+                    // altura sobre el sello) y las plumas quedaban 1,7 m por delante. Ahora el papel va acostado en la alfombra, a 0,65 m de la
+                    // pluma del medio, del lado de quien dibuja: el abanico las barre hacia la canasta.
+                    Canvas = ChallengeCanvas.PaperFlat, CanvasAt = new Vector3(3.34f, 0.03f, 4.78f), Aim = Vector3.up,
+                    StandAt = new Vector3(2.69f, 0f, 4.15f),
                     Goal = ChallengeGoal.TargetsMoved, Targets = ArchiveFeathers },
                 new TutorialChallenge { Id = "archive.pull", Offered = false, Site = ArchiveSite, Sign = "Sign_Archive_2", Sigil = "wind-directs-air", SignId = "pull", SignCount = 3, SignAngle = 90f,
                     Recipe = "grasping_wind", Guided = true,

@@ -16,13 +16,15 @@ namespace SpellSimulator.Tests
         }
 
         [Test]
-        public void Cristal_SegundaPaginaDelAtrilDeLaLuz_ConPrisma()
+        public void Cristal_FueraDelAtrilDeLaLuz_HastaQueMidaBien()
         {
+            // Tanda 3 de PC2: archive.crystal midio 0/10 (el sello sintetico compila como tierra). Salida aprobada por Tamara: deja de ser
+            // ofrecido y el atril de la luz vuelve a una sola pagina. Los datos quedan listos para cuando el reconocimiento lo lea bien.
             var crystal = Find("archive.crystal");
             Assert.IsNotNull(crystal);
-            Assert.IsTrue(crystal.Offered);
-            Assert.AreEqual("archive.light", TutorialChallenges.StationOf(crystal), "la estacion (y su lampara) siguen llamandose como la luz");
-            Assert.AreEqual(2, TutorialChallenges.StationPages("archive.light").Count);
+            Assert.IsFalse(crystal.Offered);
+            Assert.IsNull(TutorialChallenges.StationOf(crystal), "no ofrecido: sin estacion");
+            Assert.AreEqual(1, TutorialChallenges.StationPages("archive.light").Count);
             Assert.AreEqual("crystal_shard", crystal.Recipe);
             Assert.AreEqual(ChallengeGoal.CrystalBody, crystal.Goal, "la esquirla no es un ExpiringBody");
             Assert.IsTrue(crystal.PrismFlash);
