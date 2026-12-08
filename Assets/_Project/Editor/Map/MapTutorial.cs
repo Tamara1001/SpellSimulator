@@ -85,6 +85,7 @@ namespace SpellSimulator.EditorTools.Map
             SkipLever(activeOnly.transform, material);
             TerraceGate(activeOnly.transform, material, out var gate, out var crouchGlow, out var jumpGlow);
             TerraceCenterBarrier center = CenterGate(activeOnly.transform, material);
+            MapBarrierCurtains.AddAll(root.transform);   // barreras14: velo con runas, ondas y chispas entre los barrotes
 
             GameObject[] glows = Lamps(root.transform, material);
             Terrace(root.transform, material);
