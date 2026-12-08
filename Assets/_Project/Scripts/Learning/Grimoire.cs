@@ -240,10 +240,8 @@ namespace SpellSimulator.Learning
             if (focused && !PlatformDetector.IsVR && pressed) PressUnderPointer();
             UpdateAvatarRotation(usingTool);
 
-            // Teclado: Z / X, flechas o cruceta (la rueda ya no pasa paginas). En VR: stick derecho a los lados (VrFlickX).
-            int delta = input.PageDelta;
-            if (PlatformDetector.IsVR && delta == 0) delta = input.VrFlickX;
-            if (delta != 0) Step(delta);
+            // En VR las páginas se pasan con los botones del libro, mediante el puntero o la mano.
+            if (!PlatformDetector.IsVR && input.PageDelta != 0) Step(input.PageDelta);
 
             if (renaming) UpdateRename();
             if (deleteArmed && Time.unscaledTime - deleteArmedAt > DeleteConfirmSeconds)
