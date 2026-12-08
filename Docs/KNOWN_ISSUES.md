@@ -8,6 +8,9 @@ Al resolver uno, no lo borres: marcalo resuelto y explicá cómo.
 
 ## Abiertos
 
+### KI-214
+🟠 `abierto, para PC2` — **El Play smoke falla 7 chequeos en `3dd01bd6` (PC1, 2026-12-08, dos corridas iguales).** Barquitos (`altura -1,37, corrido 2,9 m`); KI-204 aro (`pasadas 0`); KI-204 molino (`balde 0,00 m`); KI-205 farol de la torre no vuelve a colgar; laboratorio v6 (14 controles a la izquierda y 13 a la derecha); laboratorio v2 (21/21 controles enlazados); perilla con la muñeca (no hay perilla activa con pieza móvil). Los 3 del laboratorio pueden ser chequeos viejos frente al laboratorio v7: sin investigar.
+
 ### KI-213
 🟢 `abierto (deuda), barquitos arreglados 2026-12-08 (PC2, fisica-t3fix)` — `WaterVolume` usa un solo collider por cuerpo (el último que entró) para la flotación: un cuerpo con varios colliders puede flotar sobre el equivocado. Barquitos: arreglado dejando un collider (`MapBoats` solo el casco; `BoatKeel` apaga los colliders altos).
 

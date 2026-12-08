@@ -5,6 +5,10 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-08 — Publicado `3dd01bd6` en Meta ALPHA e itch.io (PC1)
+
+- 1220 tests EditMode en verde, Play smoke con 7 fallos (KI-214). Meta ALPHA: build `1577210045476565` (APK 94,6 MB). itch.io: `2026-12-08-3dd01bd6`; en local carga hasta el menú sin errores. Sin probar a mano.
+
 ## 2026-12-08 — FÍSICA (PC2): arreglos de la tanda 3 (puente, barquitos, aro, molino y farol)
 
 - fisica-t3fix: el smoke de física espera en tiempo simulado (×4), el molino recibe el viento por tiempo; el puente se corta por el golpe de algo pesado (≥ 600 kg·m/s) y nunca por el jugador; los barquitos flotan (la flotación tomaba el collider de la vela y se hundían); los faroles colgados se calman en ~5 s. Test `RopeCutTests`. Necesita Build (barquitos y farol). Docs: KNOWN_ISSUES (KI-213).
