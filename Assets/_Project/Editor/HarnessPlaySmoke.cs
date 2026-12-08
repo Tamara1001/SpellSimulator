@@ -2314,6 +2314,62 @@ namespace SpellSimulator.EditorTools
                 Check(catchers >= 25 && breezeMoves && gustSpins && dummyBack && chimeRang,
                     $"KI-204: jardín de viento: la brisa los mueve, la ráfaga gira el molinete del costado, una piedra hamaca al muñeco y el carillón suena (catchers {catchers}, brisa {breezeSpin:F1} rad / veleta {vaneTurn:F0}°, ráfaga valida {gustValid} {gustSpin:F1} rad en 2 s, muñeco {dummyTilt:F0}° → {dummyRest:F0}°, carillón {chimeRang})");
             }
+            // --- fisica10: disco de vidrio del piso de la terraza. Pararse y caer de un salto encima no lo rompe; una piedra tirada
+            // sí: salen esquirlas, el jugador que estaba encima cae al piso 2 sin perder vida y el reinicio lo deja entero.
+            {
+                var glass = Object.FindFirstObjectByType<ImpactBreakable>();
+                var glassCol = glass != null ? glass.GetComponent<Collider>() : null;
+                var me = SpellSimulator.Core.PlayerRegistry.Local;
+                var pBody = me != null && me.Root != null ? me.Root.GetComponent<Rigidbody>() : null;
+                var pMove = me != null && me.Root != null ? me.Root.GetComponent<PlayerMovement>() : null;
+                var pHealth = me != null && me.Root != null ? me.Root.GetComponentInParent<SpellSimulator.Combat.Health>() : null;
+                bool walkSafe = false, broke = false, restored = false;
+                int shards = 0, riders = 0;
+                float drop = 0f, hp0 = 0f, hp1 = 0f;
+                if (glass != null && glassCol != null && pBody != null && pMove != null && pHealth != null && world != null)
+                {
+                    Time.timeScale = 4f;   // mismos pasos de fisica, menos tiempo real (fisica8)
+                    world.ResetWorld();
+                    yield return null;
+                    Vector3 home = pBody.position;
+                    Bounds gb = glassCol.bounds;
+                    Vector3 top = new Vector3(gb.center.x, gb.max.y, gb.center.z);
+                    // 1. Parado en el medio 1 s y después cae de 1 m (un salto): sigue entero.
+                    Vector3 stand = top + Vector3.up * (pMove.FeetOffset + 0.05f);
+                    pBody.position = stand; pBody.transform.position = stand; pBody.linearVelocity = Vector3.zero;
+                    for (float end = Time.time + 1f; Time.time < end;) yield return null;
+                    pBody.position = stand + Vector3.up; pBody.transform.position = stand + Vector3.up; pBody.linearVelocity = Vector3.down * 2f;
+                    for (float end = Time.time + 1f; Time.time < end;) yield return null;
+                    walkSafe = !glass.Broken;
+                    // 2. Piedra de 2 kg tirada hacia abajo a 8 m/s, a 1,8 m del jugador: se rompe y el jugador cae.
+                    hp0 = pHealth.Current;
+                    float y0 = pBody.position.y;
+                    var stone = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+                    stone.name = "Smoke_GlassStone";
+                    stone.transform.localScale = Vector3.one * 0.15f;
+                    stone.transform.position = top + glass.transform.right * 1.8f + Vector3.up * 1.2f;
+                    var srb = stone.AddComponent<Rigidbody>();
+                    srb.mass = 2f;
+                    srb.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
+                    srb.linearVelocity = Vector3.down * 8f;
+                    for (float end = Time.time + 2.5f; Time.time < end;) yield return null;
+                    broke = glass.Broken;
+                    shards = glass.LastShards;
+                    riders = glass.LastRiders;
+                    drop = y0 - pBody.position.y;
+                    hp1 = pHealth.Current;
+                    Object.Destroy(stone);
+                    // 3. Reinicio: entero, sólido y el jugador ya no es invulnerable.
+                    world.ResetWorld();
+                    yield return null;
+                    restored = !glass.Broken && glassCol.enabled && !pHealth.Invulnerable;
+                    pBody.position = home; pBody.transform.position = home; pBody.linearVelocity = Vector3.zero;
+                    Time.timeScale = 1f;
+                }
+                Check(glass != null && walkSafe && broke && shards > 0 && riders > 0 && drop > 3f && hp1 >= hp0 - 0.01f && restored,
+                    $"vidrio de la terraza: pisar y saltar no lo rompe, una piedra tirada sí, el de encima cae sin daño y vuelve con el reinicio (encontrado {glass != null}, pisar/saltar entero {walkSafe}, piedra rompe {broke}, esquirlas {shards}, jugadores encima {riders}, cayó {drop:F1} m, vida {hp0:F0}→{hp1:F0}, vuelve {restored})");
+            }
+
             // --- KI-183: un chorro de agua lanzado desde el lienzo del atril no hace volar al atril (antes se empujaba a si mismo).
             {
                 var fieldEasel = Find("Easel_Field");

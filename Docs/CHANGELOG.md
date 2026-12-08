@@ -5,6 +5,10 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-08 — FÍSICA (PC2): vidrio rompible en la terraza
+
+- Vidrio rompible (fisica10): el disco del piso de la terraza se rompe con una piedra tirada o la roca de tierra (no al pisarlo ni saltar), suelta esquirlas del DebrisPool con sonido de vidrio, quien está encima cae al piso 2 sin daño y vuelve con el reinicio. Material Vidrio.
+
 ## 2026-12-07 — Terraza: el paso al centro de cristal se libera al agacharse y saltar; salto VR con el stick hacia arriba en el cartel
 
 - La baranda interior de la terraza tiene un paso en 270° que tapa una barrera de luz mientras dura el tutorial. Al agacharse y saltar, los barrotes se hunden y sube un aro de luz; queda abierta para siempre (PlayerPrefs `tutorial.terrace`). El cartel de saltar de VR dice “[Stick der.] arriba”. Tests `TerraceCenterTests` y chequeo en `HarnessVrTower`.
