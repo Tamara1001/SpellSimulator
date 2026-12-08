@@ -115,6 +115,8 @@ En la Pradera aparece un **Brushbuddy**, un gusanito pincel como los de *Witch H
 cerca (entre 1,6 y 4 m). Quieto, levanta la cabeza y lo mira. Reacciona a la magia: **huye del fuego** (pasto en llamas,
 objetos que arden, hechizos de fuego), **sale volando con el viento** y aterriza solo, y **se sacude** si lo mojan. Si queda
 trabado o muy lejos, reaparece detrás del jugador cuando nadie lo mira. Es local: en multijugador cada jugador ve el suyo.
+Además (2026-12-08): **se asusta** y recula si aparece un hechizo muy cerca de él, **festeja** con dos saltos cuando lanzás bien un
+sello y, si te quedás quieta unos segundos, **se acerca curioso** ladeando la cabeza.
 
 ## Mundo inflamable (M6)
 Los **pinos** y el **mobiliario de la torre** (mesas, sillas, estantes, libros, caballetes) son de madera: arden, contagian a

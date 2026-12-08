@@ -5,6 +5,15 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-08 — MODELOS (PC2): reacciones del Brushbuddy (KI-160)
+
+- Aprobado por Tamara (WHA_MODELOS §2): un set chico que se lee bien y no cuesta en Quest, curvas puras en `BrushbuddyMotion` (`BrushbuddyReactionsTests`, 9 tests), sin allocations por cuadro, igual en PC y VR.
+  - **Susto:** un hechizo que aparece a menos de 1,5 m (de cualquiera) lo hace agachar la cabeza, temblar, dar un respingo y recular ~20 cm (`Brushbuddy.StartleAt`). Al arrancar a huir del fuego también se asusta.
+  - **Festejo:** un sello bien lanzado (`SpellCaster.SpellCompiled` válido y activo) con el jugador a menos de 15 m lo hace saltar dos veces y mover la cola, si está tranquilo (quieto o siguiéndote). Si el hechizo cae encima de él, gana el susto.
+  - **Curiosidad:** con el jugador quieto más de 3 s, se acerca despacio (0,45 m/s) hasta 0,9 m y ladea la cabeza. La marcha curiosa no lo hace reaparecer.
+  - **Sacudida:** mojado, se sacude como un perro (una ola de la cabeza a la cola que arranca fuerte y se apaga en 1,3 s) con un rebote chico.
+- Capturas: `Capturas/brushbuddy_festejo.png` y `Capturas/brushbuddy_susto.png`.
+
 ## 2026-12-08 — Manos (PC2): sacudir la mano borra el trazo cercano o limpia el dedo (G9)
 
 - Manos (PC2): sacudir la mano abierta sobre la hoja borra el trazo más cercano; lejos de la hoja limpia la tinta del dedo (G9, `VrHandShake`, `StrokePickMath`, `HandShakeTests`). Docs: MANOS_QUEST_PLAN §8.

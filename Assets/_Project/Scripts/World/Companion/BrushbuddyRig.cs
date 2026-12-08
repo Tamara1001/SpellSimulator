@@ -6,8 +6,10 @@ namespace SpellSimulator.World.Companion
     /// Anima por código el esqueleto del Brushbuddy (sin clips). Gatea como oruga (una joroba que viaja de la cola a la cabeza, con
     /// un serpenteo chico); quieto respira, mira alrededor y levanta la cabeza cuando lo ven; gira cabeza y cuello hacia la cara del
     /// jugador y, si lo miran de cerca, mueve la cola y da un saltito (decidido con Tamara, 2026-12-07; curvas en
-    /// <see cref="BrushbuddyMotion"/>). Además tiembla al huir, se sacude mojado y patalea en el aire. Los ejes se miden en la pose de
-    /// reposo respecto de la raíz, así no depende de cómo el FBX orientó cada hueso.
+    /// <see cref="BrushbuddyMotion"/>). Además tiembla al huir, se sacude mojado y patalea en el aire. Reacciones (2026-12-08): se
+    /// asusta (agacha la cabeza, tiembla y da un respingo; también al arrancar a huir del fuego), festeja un sello bien lanzado con dos
+    /// saltos y ladea la cabeza curioso cuando el jugador se queda quieto. Los ejes se miden en la pose de reposo respecto de la raíz,
+    /// así no depende de cómo el FBX orientó cada hueso.
     /// </summary>
     public class BrushbuddyRig : MonoBehaviour
     {
@@ -34,11 +36,12 @@ namespace SpellSimulator.World.Companion
         private Transform[] spine;
         private Transform[] legs;
         private Quaternion[] spineRest, legRest;
-        private Vector3[] spineUp, spineRight, legRight;   // ejes de la raíz expresados en cada hueso
+        private Vector3[] spineUp, spineRight, spineForward, legRight;   // ejes de la raíz expresados en cada hueso
         private Vector3 modelRest;
         private float phase, humpPhase, lift, shiver, wiggle, lookWeight, idleWeight;
-        private float sinceSeen = 99f, sinceHappy = 99f, happyCooldown;
-        private bool wasSeen;
+        private float sinceSeen = 99f, sinceHappy = 99f, happyCooldown, sinceStartle = 99f;
+        private bool wasSeen, celebrating;
+        private BuddyState lastState;
         private int seed;
 
         /// <summary>Busca los huesos debajo de <paramref name="model"/>; la raíz física es este GameObject.</summary>
@@ -58,12 +61,14 @@ namespace SpellSimulator.World.Companion
             spineRest = new Quaternion[spine.Length];
             spineUp = new Vector3[spine.Length];
             spineRight = new Vector3[spine.Length];
+            spineForward = new Vector3[spine.Length];
             for (int i = 0; i < spine.Length; i++)
             {
                 spineRest[i] = spine[i].localRotation;
                 Quaternion inv = Quaternion.Inverse(spine[i].rotation) * root.rotation;
                 spineUp[i] = inv * Vector3.up;
                 spineRight[i] = inv * Vector3.right;
+                spineForward[i] = inv * Vector3.forward;
             }
             legRest = new Quaternion[legs.Length];
             legRight = new Vector3[legs.Length];
@@ -94,8 +99,28 @@ namespace SpellSimulator.World.Companion
         public void Cheer()
         {
             sinceHappy = 0f;
+            celebrating = false;
             happyCooldown = BrushbuddyMotion.HappyCooldown;
         }
+
+        /// <summary>Festeja un sello bien lanzado: alegría con dos saltos (<see cref="BrushbuddyMotion.CelebrateHop"/>).</summary>
+        public void Celebrate()
+        {
+            sinceHappy = 0f;
+            celebrating = true;
+            happyCooldown = BrushbuddyMotion.HappyCooldown;
+        }
+
+        /// <summary>Se asusta ahora (visual: el reculón lo da <see cref="Brushbuddy"/>). Corta el festejo.</summary>
+        public void Startle()
+        {
+            sinceStartle = 0f;
+            sinceHappy = 99f;
+            happyCooldown = Mathf.Max(happyCooldown, 2f);
+        }
+
+        /// <summary>Susto actual (0 a 1), para el harness.</summary>
+        public float Fright => BrushbuddyMotion.Startle(sinceStartle);
 
         private void LateUpdate()
         {
@@ -115,8 +140,16 @@ namespace SpellSimulator.World.Companion
             if (humpPhase > 1000f) humpPhase -= 1000f;
             lift = Mathf.MoveTowards(lift, idle ? 1f : flee ? 0.55f : air ? 0f : 0.2f, dt * 2.5f);
             shiver = Mathf.MoveTowards(shiver, flee ? 1f : 0f, dt * 4f);
-            wiggle = shake ? Mathf.Max(0f, 1f - buddy.TimeInState / BrushbuddyBrain.ShakeTime) : Mathf.MoveTowards(wiggle, 0f, dt * 3f);
+            wiggle = shake ? BrushbuddyMotion.ShakeEnvelope(buddy.TimeInState) : Mathf.MoveTowards(wiggle, 0f, dt * 3f);
             idleWeight = Mathf.MoveTowards(idleWeight, idle ? 1f : 0f, dt * 2f);
+
+            // Susto: al arrancar a huir del fuego también (lo da Brushbuddy con un hechizo cerca). Curiosidad: el jugador quieto.
+            if (flee && lastState != BuddyState.Flee) Startle();
+            lastState = st;
+            sinceStartle = Mathf.Min(sinceStartle + dt, 99f);
+            float fright = BrushbuddyMotion.Startle(sinceStartle);
+            float shiverNow = Mathf.Max(shiver, fright);
+            float tilt = BrushbuddyMotion.CuriousTilt(t, BrushbuddyMotion.Curious(buddy.PlayerStillTime) * idleWeight);
 
             // «Te vio» y alegría: el jugador lo mira (quieto) desde cerca.
             bool looking = buddy.PlayerLooking;
@@ -145,18 +178,20 @@ namespace SpellSimulator.World.Companion
             {
                 bool neck = i >= 5;
                 float yaw = BrushbuddyBrain.CrawlAngle(phase, i, sideAmp)
-                            + wiggle * 28f * Mathf.Sin(t * 26f + i * 1.3f)
-                            + shiver * 2.5f * Mathf.Sin(t * 47f + i * 2.1f)
+                            + BrushbuddyMotion.ShakeYaw(t, i, wiggle)
+                            + shiverNow * 2.5f * Mathf.Sin(t * 47f + i * 2.1f)
                             + BrushbuddyMotion.Wag(t, i, happy)
                             + (neck ? headYaw : 0f);
-                float up = LiftProfile[i] * (lift + notice * NoticeLift)
+                float up = LiftProfile[i] * (lift + notice * NoticeLift) * (1f - 0.7f * fright)
                            + BrushbuddyMotion.CaterpillarPitch(humpPhase, i, humpAmp)
                            + BrushbuddyMotion.Breath(t, i) * idleWeight
-                           + (neck ? headPitch : 0f);
+                           + (neck ? headPitch - BrushbuddyMotion.StartleDuck * fright : 0f);
                 if (air) up += 14f * Mathf.Sin(phase * 0.7f + i * 0.8f);   // se enrosca y estira en el aire
-                spine[i].localRotation = spineRest[i]
-                                         * Quaternion.AngleAxis(yaw, spineUp[i])
-                                         * Quaternion.AngleAxis(UpSign * up, spineRight[i]);
+                Quaternion r = spineRest[i]
+                               * Quaternion.AngleAxis(yaw, spineUp[i])
+                               * Quaternion.AngleAxis(UpSign * up, spineRight[i]);
+                if (i == spine.Length - 1 && tilt != 0f) r *= Quaternion.AngleAxis(tilt, spineForward[i]);   // ladea la cabeza
+                spine[i].localRotation = r;
             }
 
             float legAmp = air ? 50f : walk * 35f;
@@ -167,8 +202,10 @@ namespace SpellSimulator.World.Companion
                 legs[i].localRotation = legRest[i] * Quaternion.AngleAxis(a, legRight[i]);
             }
 
-            // Saltito de alegría: visual (el cuerpo físico sigue en el piso, así no cuenta como volar).
-            if (model != null) model.localPosition = modelRest + Vector3.up * BrushbuddyMotion.Hop(sinceHappy);
+            // Saltitos (alegría, festejo, respingo) y rebote de la sacudida: visuales (el cuerpo físico sigue en el piso, así no cuenta como volar).
+            float hop = (celebrating ? BrushbuddyMotion.CelebrateHop(sinceHappy) : BrushbuddyMotion.Hop(sinceHappy))
+                        + BrushbuddyMotion.StartleHop(sinceStartle) + BrushbuddyMotion.ShakeBob(t, wiggle);
+            if (model != null) model.localPosition = modelRest + Vector3.up * hop;
         }
     }
 }

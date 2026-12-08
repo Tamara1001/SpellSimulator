@@ -5,7 +5,8 @@ namespace SpellSimulator.World.Companion
     /// <summary>
     /// Curvas de animación del Brushbuddy (decididas con Tamara, 2026-12-07): caminar como oruga (una joroba que viaja de la cola a
     /// la cabeza), quieto con vida (respira, mira alrededor y levanta la cabeza cuando lo ven) y mirarte (cabeza y cuello hacia la
-    /// cara del jugador; si lo miran de cerca mueve la cola y da un saltito). Lógica pura (tests: BrushbuddyMotionTests); los
+    /// cara del jugador; si lo miran de cerca mueve la cola y da un saltito). Reacciones (2026-12-08): susto, festejo, curiosidad y
+    /// sacudida. Lógica pura (tests: BrushbuddyMotionTests y BrushbuddyReactionsTests); los
     /// ángulos van en grados y «arriba» es positivo (el rig aplica el signo de sus huesos).
     /// </summary>
     public static class BrushbuddyMotion
@@ -133,5 +134,132 @@ namespace SpellSimulator.World.Companion
             if (u <= 0f || u >= 1f) return 0f;
             return HopHeight * Mathf.Sin(Mathf.PI * u);
         }
+
+        // ---------------------------------------------------------------------------------------------------------------------------
+        // Reacciones (brushbuddy2, aprobadas por Tamara 2026-12-08): se asusta con un hechizo que aparece cerca, festeja un sello
+        // bien lanzado, se acerca curioso si te quedás quieta, se sacude con agua (Shake) y huye del fuego (Flee, con el susto al
+        // arrancar). Todo visual salvo el reculón del susto y la marcha curiosa; nada aloca.
+        // ---------------------------------------------------------------------------------------------------------------------------
+
+        /// <summary>Un hechizo que aparece a menos de esto (m, en el plano) lo asusta.</summary>
+        public const float StartleRange = 1.5f;
+        /// <summary>Susto: subida (s), cuánto se sostiene (s) y cuándo terminó (s).</summary>
+        public const float StartleRise = 0.06f, StartleHold = 0.3f, StartleEnd = 1.1f;
+        /// <summary>Reculón (m/s) con el hechizo encima; el control de marcha lo frena enseguida (~25 cm hacia atrás).</summary>
+        public const float StartleKick = 2.4f;
+        /// <summary>Respingo del susto: alto (m) y duración (s), desde el instante del susto.</summary>
+        public const float StartleHopHeight = 0.05f, StartleHopTime = 0.18f;
+        /// <summary>Cuánto agacha la cabeza y el cuello en el susto (grados, en los 3 huesos delanteros).</summary>
+        public const float StartleDuck = 14f;
+
+        /// <summary>Festeja un sello bien lanzado si el jugador está a menos de esto (m).</summary>
+        public const float CheerRange = 15f;
+        /// <summary>Festejo: dos saltos, cada uno de <see cref="CelebrateHopTime"/> s, que arrancan en estos instantes (s); alto (m).</summary>
+        public const float CelebrateHop1 = 0.1f, CelebrateHop2 = 0.55f, CelebrateHopTime = 0.32f, CelebrateHopHeight = 0.11f;
+
+        /// <summary>El jugador cuenta como quieto por debajo de esta rapidez horizontal (m/s).</summary>
+        public const float StillSpeed = 0.2f;
+        /// <summary>Curiosidad: quieta hace más de esto (s), se acerca despacio hasta esta distancia (m), a esta velocidad (m/s), con este arranque (s).</summary>
+        public const float CuriousAfter = 3f, CuriousStop = 0.9f, CuriousSpeed = 0.45f, CuriousRamp = 0.6f;
+        /// <summary>Ladea la cabeza cuando está curioso: ángulo (grados) y período (s).</summary>
+        public const float CuriousTiltAngle = 16f, CuriousTiltPeriod = 2.6f;
+
+        /// <summary>Sacudida mojado: giro (grados), frecuencia (rad/s), desfase entre huesos (rad) y rebote del cuerpo (m).</summary>
+        public const float ShakeAngle = 30f, ShakeSpeed = 28f, ShakeStep = 0.7f, ShakeBobHeight = 0.025f;
+        /// <summary>Sacudida: arranque (s) y cuánto dura (s, igual que el estado Shake del cerebro).</summary>
+        public const float ShakeRise = 0.08f, ShakeTime = BrushbuddyBrain.ShakeTime;
+
+        /// <summary>
+        /// ¿Se asusta ahora? Apareció un hechizo más cerca que <see cref="StartleRange"/>: hay más hechizos cerca que en el tick anterior.
+        /// En el aire no (lo mueve la física).
+        /// </summary>
+        public static bool ShouldStartle(int nearNow, int nearBefore, BuddyState state) =>
+            nearNow > nearBefore && state != BuddyState.Airborne;
+
+        /// <summary>Reculón (m/s) ante un hechizo a <paramref name="distance"/> m: el máximo encima, la mitad en el borde y 0 afuera.</summary>
+        public static float StartleKickSpeed(float distance)
+        {
+            if (distance < 0f) distance = 0f;
+            if (distance >= StartleRange) return 0f;
+            return StartleKick * (1f - 0.5f * distance / StartleRange);
+        }
+
+        /// <summary>Intensidad del susto (0 a 1) a <paramref name="sinceStartle"/> s: sube de golpe, se sostiene y se le pasa.</summary>
+        public static float Startle(float sinceStartle)
+        {
+            if (sinceStartle < 0f || sinceStartle >= StartleEnd) return 0f;
+            if (sinceStartle < StartleRise) return sinceStartle / StartleRise;
+            if (sinceStartle < StartleHold) return 1f;
+            float u = (sinceStartle - StartleHold) / (StartleEnd - StartleHold);
+            return 1f - u * u * (3f - 2f * u);
+        }
+
+        /// <summary>Respingo (m) a <paramref name="sinceStartle"/> s del susto (visual).</summary>
+        public static float StartleHop(float sinceStartle)
+        {
+            float u = sinceStartle / StartleHopTime;
+            if (u <= 0f || u >= 1f) return 0f;
+            return StartleHopHeight * Mathf.Sin(Mathf.PI * u);
+        }
+
+        /// <summary>¿Festeja este hechizo? Se lanzó bien (válido y activo), el jugador está cerca y él está tranquilo (quieto o siguiéndolo).</summary>
+        public static bool ShouldCheer(bool valid, bool active, float distanceToPlayer, BuddyState state) =>
+            valid && active && distanceToPlayer <= CheerRange && (state == BuddyState.Idle || state == BuddyState.Follow);
+
+        /// <summary>Festejo: alto (m) a <paramref name="sinceHappy"/> s; dos saltos más altos que el saltito de cuando lo mirás.</summary>
+        public static float CelebrateHop(float sinceHappy)
+        {
+            float u = (sinceHappy - CelebrateHop1) / CelebrateHopTime;
+            if (u > 0f && u < 1f) return CelebrateHopHeight * Mathf.Sin(Mathf.PI * u);
+            u = (sinceHappy - CelebrateHop2) / CelebrateHopTime;
+            if (u > 0f && u < 1f) return 0.8f * CelebrateHopHeight * Mathf.Sin(Mathf.PI * u);
+            return 0f;
+        }
+
+        /// <summary>Segundos que lleva quieto el jugador: suma <paramref name="dt"/> si se mueve más lento que <see cref="StillSpeed"/>, si no vuelve a 0.</summary>
+        public static float PlayerStill(float stillTime, float playerFlatSpeed, float dt) =>
+            playerFlatSpeed < StillSpeed ? Mathf.Min(stillTime + dt, 999f) : 0f;
+
+        /// <summary>Curiosidad (0 a 1) con el jugador quieto hace <paramref name="stillTime"/> s: arranca a los <see cref="CuriousAfter"/> s.</summary>
+        public static float Curious(float stillTime) => Mathf.Clamp01((stillTime - CuriousAfter) / CuriousRamp);
+
+        /// <summary>Marcha curiosa (m/s) hacia el jugador quieto, a <paramref name="distanceToPlayer"/> m: despacio y frena al llegar a <see cref="CuriousStop"/>.</summary>
+        public static float CuriousWalk(float stillTime, float distanceToPlayer)
+        {
+            if (distanceToPlayer <= CuriousStop || float.IsInfinity(distanceToPlayer)) return 0f;
+            float arrive = Mathf.Clamp01((distanceToPlayer - CuriousStop) / 0.3f);   // frena los últimos 30 cm
+            return CuriousSpeed * Curious(stillTime) * arrive;
+        }
+
+        /// <summary>Ladeo de la cabeza (grados) curioso: va de un lado al otro despacio, con fuerza <paramref name="curious"/>.</summary>
+        public static float CuriousTilt(float time, float curious)
+        {
+            if (curious <= 0f) return 0f;
+            return Mathf.Min(curious, 1f) * CuriousTiltAngle * Mathf.Sin(time * (2f * Mathf.PI / CuriousTiltPeriod));
+        }
+
+        /// <summary>Fuerza de la sacudida (0 a 1) a <paramref name="sinceWet"/> s de mojarse: arranca rápido y se apaga en <see cref="ShakeTime"/> s.</summary>
+        public static float ShakeEnvelope(float sinceWet)
+        {
+            if (sinceWet < 0f || sinceWet >= ShakeTime) return 0f;
+            if (sinceWet < ShakeRise) return sinceWet / ShakeRise;
+            float u = (sinceWet - ShakeRise) / (ShakeTime - ShakeRise);
+            return (1f - u) * (1f - u);
+        }
+
+        /// <summary>
+        /// Sacudida: giro (grados) del hueso <paramref name="bone"/> con fuerza <paramref name="envelope"/>. Una ola que va de la cabeza a la
+        /// cola, como un perro mojado; la cola se mueve más que el cuello.
+        /// </summary>
+        public static float ShakeYaw(float time, int bone, float envelope)
+        {
+            if (envelope <= 0f) return 0f;
+            float weight = 1f - 0.5f * Mathf.Clamp01(bone / 7f);
+            return envelope * weight * ShakeAngle * Mathf.Sin(time * ShakeSpeed + bone * ShakeStep);
+        }
+
+        /// <summary>Rebote del cuerpo al sacudirse (m, siempre hacia arriba).</summary>
+        public static float ShakeBob(float time, float envelope) =>
+            envelope <= 0f ? 0f : envelope * ShakeBobHeight * Mathf.Abs(Mathf.Sin(time * ShakeSpeed));
     }
 }
