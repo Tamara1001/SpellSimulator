@@ -55,6 +55,40 @@ namespace SpellSimulator.UI
         /// <summary>True mientras el menu (o algo abierto desde el, como Informacion) tiene el control.</summary>
         public static bool IsActive => Instance != null && Instance.state != State.Playing;
 
+        /// <summary>¿Estan abiertos los creditos? (para el test de humo del puntero de VR, KI-167).</summary>
+        public bool CreditsOpen => state == State.Credits;
+
+        /// <summary>Panel de multijugador abierto (para el harness).</summary>
+        public bool NetOpen => state == State.Net;
+
+        /// <summary>
+        /// El UIDocument del menu. En la escena hay varios (HUD, menu...) que comparten el mismo PanelSettings, y cada uno solo ve
+        /// sus elementos: quien busque los botones del menu tiene que usar este, no el primero que aparezca.
+        /// </summary>
+        public UIDocument Document => document;
+
+        // Accion de cada boton del menu (KI-167): ademas de Button.clicked, para que el puntero de VR pueda ejecutarla si el
+        // clic sintetico no llega al Clickable del boton (VrUiPress).
+        private readonly Dictionary<Button, Action> actions = new Dictionary<Button, Action>(16);
+
+        private void On(Button button, Action action)
+        {
+            if (button == null || action == null) return;
+            button.clicked += action;
+            actions[button] = action;
+        }
+
+        /// <summary>El boton tiene una accion del menu que el puntero de VR puede ejecutar (para el harness).</summary>
+        public bool HasAction(Button button) => button != null && actions.ContainsKey(button);
+
+        /// <summary>Ejecuta la accion de un boton del menu (puntero de VR, KI-167). False si no es un boton del menu o esta apagado.</summary>
+        public bool TryActivate(Button button)
+        {
+            if (button == null || !button.enabledInHierarchy || !actions.TryGetValue(button, out Action action)) return false;
+            action();
+            return true;
+        }
+
         /// <summary>El menu tomo (true) o entrego (false) el control.</summary>
         public static event Action<bool> ActiveChanged;
 
@@ -177,14 +211,16 @@ namespace SpellSimulator.UI
             quit = menu.Q<Button>("quit");
             creditsBack = menu.Q<Button>("credits-back");
 
-            sandbox.clicked += OnSandboxClicked;
-            info.clicked += OpenInfo;
-            credits.clicked += OpenCredits;
-            quit.clicked += Quit;
-            creditsBack.clicked += CloseCredits;
+            On(sandbox, OnSandboxClicked);
+            On(info, OpenInfo);
+            On(credits, OpenCredits);
+            On(quit, Quit);
+            On(creditsBack, CloseCredits);
             BindNet();
             menu.Q("credits-backdrop").RegisterCallback<ClickEvent>(_ => CloseCredits());
-            duel.clicked += OpenDuel;
+            On(duel, OpenDuel);
+            // Duelo apagado para la entrega (GameFeatures): el boton no se ve ni se puede apuntar.
+            if (!GameFeatures.DuelEnabled) duel.style.display = DisplayStyle.None;
 
             order.Clear();
             order.Add(sandbox);

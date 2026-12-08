@@ -35,13 +35,13 @@ namespace SpellSimulator.UI
             netCode = menu.Q<TextField>("net-code");
             netStatus = menu.Q<Label>("net-status");
 
-            multiplayer.clicked += () => { duelIntent = false; OpenNet(); };
-            netBack.clicked += CloseNet;
+            On(multiplayer, () => { duelIntent = false; OpenNet(); });
+            On(netBack, CloseNet);
             if (netInk != null) netInk.RegisterValueChangedCallback(e => NetCast.CoopInk = e.newValue);
-            netHost.clicked += HostClicked;
-            netJoin.clicked += JoinClicked;
-            netLeave.clicked += LeaveClicked;
-            netReconnect.clicked += ReconnectClicked;
+            On(netHost, HostClicked);
+            On(netJoin, JoinClicked);
+            On(netLeave, LeaveClicked);
+            On(netReconnect, ReconnectClicked);
             menu.Q("net-backdrop").RegisterCallback<ClickEvent>(_ => CloseNet());
             netCode.RegisterValueChangedCallback(e =>
             {
@@ -52,7 +52,12 @@ namespace SpellSimulator.UI
                 b.RegisterCallback<PointerEnterEvent>(_ => { if (b.enabledSelf) b.Focus(); });
         }
 
-        public void OpenDuel() { duelIntent = true; OpenNet(); }
+        public void OpenDuel()
+        {
+            if (!GameFeatures.DuelEnabled) return; // apagado para la entrega
+            duelIntent = true;
+            OpenNet();
+        }
 
         public void OpenNet()
         {
@@ -145,7 +150,7 @@ namespace SpellSimulator.UI
         {
             if (netBusy) return;
             SaveName();
-            NetDuel.WantDuel = duelIntent;
+            NetDuel.WantDuel = duelIntent && GameFeatures.DuelEnabled;
             NetCast.CoopInk = !duelIntent && netInk != null && netInk.value;
             NetSession s = NetSession.Instance;
             s.Changed -= RefreshNetView; s.Changed += RefreshNetView;

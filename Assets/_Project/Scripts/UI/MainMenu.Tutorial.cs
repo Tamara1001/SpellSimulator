@@ -96,10 +96,12 @@ namespace SpellSimulator.UI
             hint.style.whiteSpace = WhiteSpace.Normal;
             hint.style.marginBottom = 20f;
 
-            tutorialPlay = new Button(() => ChooseTutorial(false)) { name = "tutorial-play", text = "Hacer el tutorial" };
+            tutorialPlay = new Button { name = "tutorial-play", text = "Hacer el tutorial" };
+            On(tutorialPlay, () => ChooseTutorial(false));
             tutorialPlay.AddToClassList("mm-button");
             tutorialPlay.AddToClassList("mm-button--primary");
-            tutorialSkip = new Button(() => ChooseTutorial(true)) { name = "tutorial-skip", text = "Saltear (ir al nexo)" };
+            tutorialSkip = new Button { name = "tutorial-skip", text = "Saltear (ir al nexo)" };
+            On(tutorialSkip, () => ChooseTutorial(true));
             tutorialSkip.AddToClassList("mm-button");
             // Los botones nacen en runtime fuera del arbol con estilo de .mm-label: el texto salia negro (Button por defecto).
             foreach (Button tb in new[] { tutorialPlay, tutorialSkip })

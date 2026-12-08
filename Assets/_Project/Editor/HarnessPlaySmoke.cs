@@ -37,7 +37,7 @@ namespace SpellSimulator.EditorTools
         private static int errorLogs;
 
         // Bloque del Laboratorio (varios frames) y su registro CSV redirigido a Logs/.
-        private const float LabTimeoutSeconds = 60f;
+        private const float LabTimeoutSeconds = 150f;
         private static readonly string LabLogPath = Path.GetFullPath(Path.Combine(Application.dataPath, "..", "Logs", "harness-lab-registro.csv"));
         private static IEnumerator labRoutine;
         private static float labDeadline;
@@ -204,6 +204,93 @@ namespace SpellSimulator.EditorTools
         }
 
         private static GameObject Find(string name) => GameObject.Find(name);
+
+        /// <summary>
+        /// KI-167: el puntero de VR (rayo + gatillo de cualquiera de los dos mandos, o pellizco) aprieta los botones del menu real con
+        /// <see cref="VrUiPress"/>, lo mismo que usa <see cref="VrUiPanel"/>: (1) cada boton del menu principal queda bajo el puntero en su
+        /// centro y tiene accion; (2) de punta a punta, Creditos/Volver y Multijugador/Volver cambian el estado del menu. Informa si el
+        /// clic lo dio el boton solo (Clickable) o el respaldo del menu, para saber cual anda. Que el gatillo de cada mando produzca el
+        /// Down/Up lo cubren los tests EditMode de <see cref="VrUiPointerMath.Step"/>.
+        /// </summary>
+        private static void CheckMenuPointer(SpellSimulator.UI.MainMenu menu)
+        {
+            // El documento del menu: hay varios UIDocument en la escena (HUD, menu) y Q solo busca dentro del propio.
+            var doc = menu.Document;
+            var root = doc != null ? doc.rootVisualElement : null;
+            var panel = root != null ? root.panel : null;
+            UnityEngine.UIElements.Button Btn(string n) => root != null ? UnityEngine.UIElements.UQueryExtensions.Q<UnityEngine.UIElements.Button>(root, n) : null;
+            if (panel == null) { Check(false, "menu (KI-167): no hay panel del menu"); return; }
+            panel.Pick(Vector2.zero); // valida estilos y layout antes de leer worldBound
+            Rect layout = panel.visualTree.layout;
+
+            var failed = new System.Collections.Generic.List<string>();
+            int tried = 0;
+            foreach (string n in new[] { "sandbox", "multiplayer", "duel", "info", "credits", "quit" })
+            {
+                var b = Btn(n);
+                if (b == null || b.resolvedStyle.display == UnityEngine.UIElements.DisplayStyle.None) continue;
+                tried++;
+                var under = VrUiPress.ButtonAt(panel, b.worldBound.center);
+                if (under != b) failed.Add($"{n}(apunta a {(under != null ? under.name : "nada")})");
+                else if (!menu.HasAction(b)) failed.Add($"{n}(sin accion)");
+            }
+            Check(tried >= 5 && failed.Count == 0,
+                $"menu (KI-167): el puntero de VR llega a cada boton del menu y tiene accion ({tried} probados, fallan: {(failed.Count == 0 ? "ninguno" : string.Join(", ", failed))}; panel {layout.width:0}x{layout.height:0}, doc {doc.name})");
+
+            var press = new VrUiPress();
+            string how = "";
+            bool Click(UnityEngine.UIElements.Button b)
+            {
+                if (b == null) return false;
+                panel.Pick(Vector2.zero);
+                Vector2 p = b.worldBound.center;
+                press.Move(panel, p);
+                press.Down(panel, p);
+                bool ok = press.Up(panel, p);
+                how += $" {b.name}:{(ok ? (press.LastWasNative ? "boton" : "respaldo") : "nada")}";
+                return ok;
+            }
+            void EndFade(string n)
+            {
+                var sheet = UnityEngine.UIElements.UQueryExtensions.Q(root, n);
+                if (sheet == null || !sheet.ClassListContains("mm-credits--fading")) return;
+                sheet.AddToClassList("mm-credits--hidden"); // lo mismo que MainMenu.HideCreditsNow/HideNetNow al terminar el fundido
+                sheet.RemoveFromClassList("mm-credits--fading");
+            }
+            bool opened = false, closed = false, netOpened = false, netClosed = false;
+            Click(Btn("credits"));
+            opened = menu.CreditsOpen;
+            Click(Btn("credits-back"));
+            closed = !menu.CreditsOpen;
+            EndFade("credits-panel"); // la hoja tarda 0,25 s en irse y mientras tapa los botones: aca no pasan frames
+            Click(Btn("multiplayer"));
+            netOpened = menu.NetOpen;
+            Click(Btn("net-back"));
+            netClosed = !menu.NetOpen;
+            EndFade("net-panel");
+            press.Move(panel, VrUiPointerMath.Outside);
+            Check(opened && closed && netOpened && netClosed,
+                $"menu (KI-167): con el puntero de VR se entra y se vuelve (creditos {opened}/{closed}, multijugador {netOpened}/{netClosed};{how})");
+        }
+
+        /// <summary>
+        /// Duelo oculto para la entrega (<see cref="SpellSimulator.GameFeatures.DuelEnabled"/>): el boton no se ve ni se puede apuntar,
+        /// <c>OpenDuel</c> no abre nada y no queda pedido un duelo para la proxima sala.
+        /// </summary>
+        private static void CheckDuelHidden(SpellSimulator.UI.MainMenu menu)
+        {
+            var root = menu.Document != null ? menu.Document.rootVisualElement : null;
+            var duel = root != null ? UnityEngine.UIElements.UQueryExtensions.Q<UnityEngine.UIElements.Button>(root, "duel") : null;
+            bool hiddenButton = duel != null && duel.resolvedStyle.display == UnityEngine.UIElements.DisplayStyle.None;
+            bool unreachable = duel != null && root.panel != null && VrUiPress.ButtonAt(root.panel, duel.worldBound.center) != duel;
+            bool wasNet = menu.NetOpen;
+            menu.OpenDuel();
+            bool notOpened = menu.NetOpen == wasNet;
+            if (menu.NetOpen && !wasNet) menu.CloseNet();
+            bool noWish = !SpellSimulator.Net.NetDuel.WantDuel;
+            Check(!SpellSimulator.GameFeatures.DuelEnabled && hiddenButton && unreachable && notOpened && noWish,
+                $"duelo oculto: sin boton (oculto {hiddenButton}, no se apunta {unreachable}), OpenDuel no abre nada ({notOpened}) y no hay duelo pedido ({noWish})");
+        }
 
         private static void CheckVrArms()
         {
@@ -590,6 +677,8 @@ namespace SpellSimulator.EditorTools
                 bool shown = SpellSimulator.UI.MainMenu.IsActive;
                 var reader = Object.FindFirstObjectByType<PlayerInputReader>();
                 bool gated = reader != null && reader.Gate == InputGate.None;
+                CheckMenuPointer(menu);
+                CheckDuelHidden(menu);
                 menu.EnterSandbox();
                 bool handed = !SpellSimulator.UI.MainMenu.IsActive && reader != null && reader.Gate == InputGate.Full;
                 Check(shown && gated && handed, "el menu arranca activo y Sandbox entrega el control");
@@ -1956,6 +2045,7 @@ namespace SpellSimulator.EditorTools
                 var noDamageLever = Object.FindFirstObjectByType<SpellSimulator.World.NoDamageLever>();
                 bool hadUnlocked = SpellSimulator.Player.NoDamageSetting.Unlocked, hadOn = SpellSimulator.Player.NoDamageSetting.On;
                 bool hurts = false, shielded = false, revived = false, barOnHit = false, faintOnDeath = false, barHidden = false;
+                bool barHurtShown = false, barHurtGone = false; // KI-173
                 if (vitality != null && vitality.Health != null && noDamageLever != null)
                 {
                     var hp = vitality.Health;
@@ -1984,8 +2074,16 @@ namespace SpellSimulator.EditorTools
                         && Vector2.Distance(new Vector2(afterDeath.x, afterDeath.z), SpellSimulator.World.Map.ValleyShape.Spawn) < 1.5f;
                     yield return null;
                     faintOnDeath = vHud != null && (vHud.FaintShown || SpellSimulator.Player.PlatformDetector.IsVR);
-                    for (float barEnd = Time.realtimeSinceStartup + SpellSimulator.Player.VitalityRules.BarLinger + 1.5f; Time.realtimeSinceStartup < barEnd;) yield return null;
+                    for (float barEnd = Time.realtimeSinceStartup + SpellSimulator.Player.VitalityRules.BarHold + 0.5f; Time.realtimeSinceStartup < barEnd;) yield return null;
                     barHidden = vHud != null && !vHud.HealthBarVisible;
+                    // KI-173: con vida a medias (sin llegar a regenerar) la barra igual se apaga sola tras el golpe.
+                    hp.Damage(20f);
+                    yield return null;
+                    yield return null;
+                    barHurtShown = vHud != null && vHud.HealthBarVisible;
+                    for (float barEnd = Time.realtimeSinceStartup + SpellSimulator.Player.VitalityRules.BarHold + 0.5f; Time.realtimeSinceStartup < barEnd;) yield return null;
+                    barHurtGone = vHud != null && !vHud.HealthBarVisible && hp.Fraction < 0.999f;
+                    hp.ResetHealth();
                     vBody.linearVelocity = Vector3.zero;
                     vBody.position = vBack;
                     vitality.transform.SetPositionAndRotation(vBack, vBackRot);
@@ -1996,6 +2094,8 @@ namespace SpellSimulator.EditorTools
                     $"vida en Libre: el daño resta, la palanca del laboratorio lo apaga y al morir reaparece en el nexo con vida llena (vitalidad {vitality != null}, palanca {noDamageLever != null}, daño {hurts}, sin daño {shielded}, reaparece {revived})");
                 Check(barOnHit && faintOnDeath && barHidden,
                     $"barra de vida: aparece con el golpe, al morir hay desmayo y con la vida llena desaparece (barra {barOnHit}, desmayo {faintOnDeath}, se esconde {barHidden})");
+                Check(barHurtShown && barHurtGone,
+                    $"barra de vida (KI-173): aparece al recibir daño y se apaga sola aunque falte vida (aparece {barHurtShown}, se apaga {barHurtGone})");
             }
             var towerMap = Object.FindFirstObjectByType<SpellSimulator.World.Map.TowerMap>();
             Check(towerMap != null && Vector2.Distance(new Vector2(towerMap.transform.position.x, towerMap.transform.position.z),

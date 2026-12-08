@@ -21,8 +21,11 @@ namespace SpellSimulator.Player
         /// <summary>Segundos mínimos entre dos avisos de vida baja.</summary>
         public const float LowWarningCooldown = 8f;
 
-        /// <summary>Segundos que la barra de vida sigue a la vista después de llenarse (después se desvanece).</summary>
-        public const float BarLinger = 1.2f;
+        /// <summary>
+        /// Segundos que la barra de vida queda a la vista después de cada golpe; después se desvanece sola aunque falte vida
+        /// (KI-173: en VR la barra flota delante y no debe quedar fija).
+        /// </summary>
+        public const float BarHold = 3f;
 
         /// <summary>Segundos que la franja clara del último golpe queda quieta antes de bajar hasta la vida real.</summary>
         public const float ChipDelay = 0.6f;
@@ -31,11 +34,11 @@ namespace SpellSimulator.Player
         public const float ChipSpeed = 0.5f;
 
         /// <summary>
-        /// ¿Se muestra la barra de vida? Solo cuando falta vida (al recibir daño) y un rato después de llenarse; con la vida
-        /// llena (también al reaparecer) desaparece hasta el próximo golpe.
+        /// ¿Se muestra la barra de vida? Solo al recibir daño: <see cref="BarHold"/> segundos desde el último golpe y después se
+        /// apaga sola, falte vida o no (KI-173). Sin golpes (también al reaparecer) no se ve.
         /// </summary>
-        public static bool BarVisible(float fraction, float secondsSinceFull) =>
-            fraction < 0.999f || secondsSinceFull < BarLinger;
+        public static bool BarVisible(float secondsSinceDamage) =>
+            secondsSinceDamage >= 0f && secondsSinceDamage < BarHold;
 
         /// <summary>
         /// Franja clara detrás de la vida (cuánto sacó el último golpe): sube junto con la vida, espera <see cref="ChipDelay"/>

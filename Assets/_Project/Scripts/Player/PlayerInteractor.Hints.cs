@@ -208,6 +208,7 @@ namespace SpellSimulator.Player
 
             // VR: se ven los dos rayos siempre. El de la mano activa es el que interactua (hover de arriba); el de la otra mano
             // solo se dibuja hasta lo que toca (al apretar grip/gatillo en esa mano pasa a ser la activa: cada mano con su rayo).
+            if (vrRay) VrUiPanel.ClipRay(aim, ref end); // con el menu abierto el rayo termina en el panel (KI-167)
             LineRenderer line = vrRay && !rayRight ? vrPointerLineL : vrPointerLine;
             if (vrPointerLine != null) vrPointerLine.enabled = vrRay;
             if (vrPointerLineL != null) vrPointerLineL.enabled = vrRay;
@@ -227,6 +228,7 @@ namespace SpellSimulator.Player
             if (line == null || hand == null) return;
             Ray aim = VrPointerRay(right);
             Vector3 end = PickHit(aim.origin, aim.direction, out RaycastHit hit) ? hit.point : aim.origin + aim.direction * interactRange;
+            VrUiPanel.ClipRay(aim, ref end);
             line.SetPosition(0, aim.origin);
             line.SetPosition(1, end);
         }

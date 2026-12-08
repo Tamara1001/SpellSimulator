@@ -9,12 +9,13 @@ namespace SpellSimulator.Tests
     public class VitalityRulesTests
     {
         [Test]
-        public void Bar_ShowsWhileHurt_AndHidesAfterFillingUp()
+        public void Bar_ShowsOnlyAfterAHit_AndHidesByItself()
         {
-            Assert.IsFalse(VitalityRules.BarVisible(1f, 100f), "vida llena: sin barra");
-            Assert.IsTrue(VitalityRules.BarVisible(0.7f, 100f), "con daño se ve");
-            Assert.IsTrue(VitalityRules.BarVisible(1f, VitalityRules.BarLinger * 0.5f), "recien llena: un rato mas");
-            Assert.IsFalse(VitalityRules.BarVisible(1f, VitalityRules.BarLinger + 0.01f));
+            Assert.IsFalse(VitalityRules.BarVisible(999f), "sin golpes: sin barra");
+            Assert.IsTrue(VitalityRules.BarVisible(0f), "recien golpeado: se ve");
+            Assert.IsTrue(VitalityRules.BarVisible(VitalityRules.BarHold * 0.5f), "un rato despues del golpe sigue");
+            Assert.IsFalse(VitalityRules.BarVisible(VitalityRules.BarHold + 0.01f), "despues se apaga sola aunque falte vida (KI-173)");
+            Assert.IsFalse(VitalityRules.BarVisible(-1f), "tiempo invalido: no se ve");
         }
 
         [Test]

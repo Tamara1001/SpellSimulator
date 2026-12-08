@@ -25,8 +25,14 @@ namespace SpellSimulator.Player
         private const float FingerReach = 0.07f;
         /// <summary>Hasta esta distancia (m) se puede apuntar al panel con el rayo.</summary>
         private const float PointRange = 1.5f;
-        /// <summary>El panel se corre desde la muñeca hacia los ojos y un poco arriba (m).</summary>
-        private const float FaceOffset = 0.06f, Lift = 0.03f;
+        /// <summary>El panel se corre desde la muñeca hacia los ojos (m).</summary>
+        private const float FaceOffset = 0.04f;
+        /// <summary>
+        /// KI-174: la muñeca real queda detras del centro del control (m, sobre su -Z), y el panel flota por encima de la mano con
+        /// este espacio libre (m) entre su borde de abajo y la muñeca. Antes iba centrado 6 cm delante del control: la mano lo tapaba
+        /// o lo atravesaba.
+        /// </summary>
+        private const float WristBack = 0.07f, HandClearance = 0.05f;
         private const float FollowSharpness = 18f;
         private static readonly string[] SlotKeys = { "1", "2", "3" };
 
@@ -88,6 +94,21 @@ namespace SpellSimulator.Player
         }
 
         private void MarkDirty() => dirty = true;
+
+        /// <summary>
+        /// [Harness] Arma la tarjeta con el inventario actual y la deja a <paramref name="distance"/> m delante de
+        /// <paramref name="eye"/>, de frente, para sacarle una captura en PC (sin visor). Devuelve false si no hay interfaz.
+        /// </summary>
+        public bool HarnessPreview(Transform eye, float distance)
+        {
+            if (eye == null || (card == null && !Build())) return false;
+            shown = true;
+            card.Visible = true;
+            Refresh();
+            position = eye.position + eye.forward * distance;
+            card.Transform.SetPositionAndRotation(position, Quaternion.LookRotation(eye.forward, eye.up));
+            return true;
+        }
 
         // ---------------------------------------------------------------- armado
 
@@ -264,7 +285,7 @@ namespace SpellSimulator.Player
             if (!shown) return;
             if (dirty) Refresh();
 
-            Vector3 target = wrist.position - to * FaceOffset + Vector3.up * Lift;
+            Vector3 target = Anchor(wrist, head);
             position = Vector3.Lerp(position, target, 1f - Mathf.Exp(-FollowSharpness * Time.unscaledDeltaTime));
             Vector3 away = position - head.position;
             if (away.sqrMagnitude > 1e-4f) card.Transform.SetPositionAndRotation(position, Quaternion.LookRotation(away, Vector3.up));
@@ -280,8 +301,7 @@ namespace SpellSimulator.Player
             {
                 Transform wrist = interactor.VrHandTransform(false);
                 Camera cam = Camera.main;
-                if (wrist != null && cam != null)
-                    position = wrist.position - (wrist.position - cam.transform.position).normalized * FaceOffset + Vector3.up * Lift;
+                if (wrist != null && cam != null) position = Anchor(wrist, cam.transform);
                 dirty = true;
             }
             else
@@ -290,6 +310,16 @@ namespace SpellSimulator.Player
                 touchedCell = -1;
             }
             card.Visible = on;
+        }
+
+        /// <summary>Punto donde va el centro del panel: sobre la muñeca, por encima de la mano (arriba de la vista) y hacia los ojos.</summary>
+        private Vector3 Anchor(Transform wrist, Transform head)
+        {
+            Vector3 joint = wrist.position - wrist.forward * WristBack;
+            Vector3 toEye = (head.position - joint).normalized;
+            Vector3 up = Vector3.ProjectOnPlane(head.up, toEye).normalized;
+            float lift = (card != null ? card.Height : VrWristMath.PanelMeters * VrWristMath.PanelHeight / VrWristMath.PanelWidth) * 0.5f + HandClearance;
+            return joint + toEye * FaceOffset + up * lift;
         }
 
         /// <summary>
