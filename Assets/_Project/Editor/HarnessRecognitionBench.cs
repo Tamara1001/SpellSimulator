@@ -46,16 +46,19 @@ namespace SpellSimulator.EditorTools
         };
 
         /// <summary>
-        /// Suavizado del mouse (MouseStrokeSmoother): cada punto del caso cuenta como una muestra de un frame a 60 Hz. Sin segunda
-        /// opinion para que la corrida entre en ~2 min (lo que se mide es si el suavizado baja el reconocimiento).
+        /// Suavizado del mouse (MouseStrokeSmoother): cada trazo se recorre a <see cref="HandSpeed"/> con una muestra por frame
+        /// de 60 Hz, como lo mueve una mano (antes cada vertice de la plantilla era un frame y los signos de pocos vertices se
+        /// redondeaban de mas). Sin segunda opinion para que la corrida entre en ~2 min.
         /// </summary>
         private static readonly (string Name, RecognitionOptions Options, MouseSmoothing? Smooth)[] SmoothingConfigs =
         {
             ("base", new RecognitionOptions { SecondOpinion = SecondOpinionMode.Off }, null),
             ("base+suave", new RecognitionOptions { SecondOpinion = SecondOpinionMode.Off }, MouseSmoothing.Soft),
             ("base+medio", new RecognitionOptions { SecondOpinion = SecondOpinionMode.Off }, MouseSmoothing.Medium),
-            ("base+fuerte", new RecognitionOptions { SecondOpinion = SecondOpinionMode.Off }, MouseSmoothing.Strong),
         };
+
+        /// <summary>Velocidad del cursor al dibujar (UV del lienzo por segundo): un anillo en ~3 s, un signo en ~0,15 s.</summary>
+        private const float HandSpeed = 0.8f;
 
         /// <summary>Particion arbitrada contra lo que corre hoy en PC (~2,5 min).</summary>
         private static readonly (string Name, RecognitionOptions Options, MouseSmoothing? Smooth)[] ArbitrateConfigs =
@@ -113,14 +116,33 @@ namespace SpellSimulator.EditorTools
         [MenuItem("SpellSimulator/Harness/Run Recognition Bench (arbitrada)")]
         public static void RunArbitrate() => RunWith(ArbitrateResultPath, ArbitrateConfigs);
 
+        /// <summary>
+        /// Corre en el acto y bloquea el Editor hasta terminar (~2-3 min). Antes iba por delayCall, que con el Editor en segundo
+        /// plano (llamado por MCP) no se disparaba, y una recarga de scripts lo cortaba: por eso se bloquea la recarga.
+        /// </summary>
         private static void RunWith(string path, (string Name, RecognitionOptions Options, MouseSmoothing? Smooth)[] configs)
         {
             File.WriteAllText(path, "RUNNING\n");
-            EditorApplication.delayCall += () =>
+            EditorApplication.LockReloadAssemblies();
+            try { File.WriteAllText(path, Measure(configs)); }
+            catch (Exception e) { File.WriteAllText(path, "FAIL\n" + e); Debug.LogException(e); }
+            finally { EditorApplication.UnlockReloadAssemblies(); }
+        }
+
+        /// <summary>El trazo como lo recorre el cursor: un punto por frame a <see cref="HandSpeed"/>.</summary>
+        private static List<Vector2> AtHandSpeed(IReadOnlyList<Vector2> points)
+        {
+            var result = new List<Vector2>();
+            if (points.Count == 0) return result;
+            result.Add(points[0]);
+            float step = HandSpeed * SmoothingFrame;
+            for (int i = 1; i < points.Count; i++)
             {
-                try { File.WriteAllText(path, Measure(configs)); }
-                catch (Exception e) { File.WriteAllText(path, "FAIL\n" + e); Debug.LogException(e); }
-            };
+                Vector2 a = points[i - 1], b = points[i];
+                int n = Mathf.Max(1, Mathf.RoundToInt((b - a).magnitude / step));
+                for (int k = 1; k <= n; k++) result.Add(Vector2.Lerp(a, b, (float)k / n));
+            }
+            return result;
         }
 
         private static List<Case> Smoothed(List<Case> cases, MouseSmoothing? smooth)
@@ -129,8 +151,17 @@ namespace SpellSimulator.EditorTools
             return cases.Select(c => new Case
             {
                 Family = c.Family, Name = c.Name, Sigil = c.Sigil, Signs = c.Signs,
-                Session = MouseStrokeSmoother.ApplySession(c.Session, SmoothingFrame, smooth.Value)
+                Session = SmoothSession(c.Session, smooth.Value)
             }).ToList();
+        }
+
+        private static DrawingSession SmoothSession(DrawingSession session, MouseSmoothing smooth)
+        {
+            var copy = new DrawingSession();
+            foreach (var stroke in session.Strokes)
+                copy.Strokes.Add(new Stroke(MouseStrokeSmoother.Apply(AtHandSpeed(stroke.Points), SmoothingFrame, smooth))
+                    { Width = stroke.Width, Ink = stroke.Ink, OwnerId = stroke.OwnerId, StrokeId = stroke.StrokeId });
+            return copy;
         }
 
         private static string Measure((string Name, RecognitionOptions Options, MouseSmoothing? Smooth)[] Configs)

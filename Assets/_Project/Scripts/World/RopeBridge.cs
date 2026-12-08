@@ -24,6 +24,8 @@ namespace SpellSimulator.World
         // Campo renombrado (antes breakForce = 9000, que no cortaba ni con 400 kg): asi el valor viejo guardado en la escena no pisa este.
         [SerializeField, Tooltip("Fuerza (N) que corta una articulacion: el peso propio (~2000 N de tension) y el jugador no llegan; una roca pesada que cae si.")]
         private float cutForce = 4500f;
+        [SerializeField, Tooltip("Impulso (kg·m/s) de un golpe que suelta la tabla (roca pesada que cae). El jugador nunca corta.")]
+        private float cutImpulse = RopeMath.DefaultCutImpulse;
         [SerializeField, Tooltip("Altura de la baranda de soga (m); 0 = sin baranda.")] private float railHeight = 0.85f;
         [SerializeField, Tooltip("Malla de una tabla (con sus dos parantes y tramos de baranda), a lo largo de +Z, centrada.")] private Mesh plankMesh;
         [SerializeField] private Material plankMaterial;
@@ -117,6 +119,7 @@ namespace SpellSimulator.World
                 rb.interpolation = RigidbodyInterpolation.Interpolate;
                 rb.isKinematic = !counted;
                 planks[i] = rb;
+                go.AddComponent<RopeBridgePlank>().Init(this, i);
 
                 // Articulacion en el borde de atras: con la tabla anterior, o con el mundo en la primera. Los anclajes van a media cuerda
                 // del tramo curvo (no del largo plano): asi la forma de reposo es la de la caida pedida y la cadena no queda tirante
@@ -152,6 +155,21 @@ namespace SpellSimulator.World
             j.breakTorque = cutForce;
             j.enableCollision = false;
             return j;
+        }
+
+        /// <summary>
+        /// Un golpe en la tabla <paramref name="i"/> (lo avisa <see cref="RopeBridgePlank"/>): si es fuerte (<see cref="RopeMath.CutsPlank"/>) se
+        /// cortan las dos sogas de esa tabla y cae con lo que tenga encima. El jugador, las otras tablas y lo cinematico no cortan.
+        /// </summary>
+        internal void PlankHit(int i, Collision collision)
+        {
+            if (!counted || joints == null || i < 0 || i + 1 >= joints.Length) return;
+            Rigidbody other = collision.rigidbody;
+            if (other == null || other.isKinematic) return;
+            if (other.GetComponent<RopeBridgePlank>() != null || other.GetComponentInParent<PlayerMovement>() != null) return;
+            if (!RopeMath.CutsPlank(collision.relativeVelocity.magnitude, other.mass, cutImpulse)) return;
+            if (joints[i] != null) Destroy(joints[i]);
+            if (joints[i + 1] != null) Destroy(joints[i + 1]);
         }
 
         private void Clear()

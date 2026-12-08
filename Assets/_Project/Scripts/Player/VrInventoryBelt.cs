@@ -32,9 +32,8 @@ namespace SpellSimulator.Player
         private const float FlaskWidth = 0.042f, FlaskHalfHeight = 0.03f;
         /// <summary>Distancia (m) de la boca del frasco a la pluma que cuenta como mojarla, y espera entre recargas.</summary>
         private const float DipRadius = 0.05f, DipCooldown = 1f;
-        private const float HoverScale = 1.25f;
-        /// <summary>El cuello queda detrás de los ojos: la cintura se corre un poco hacia atrás (m).</summary>
-        private const float NeckBack = 0.06f;
+        /// <summary>Ranura al alcance: se agranda, se aclara y la mano vibra (en Quest el 1,25 y el pulso de 0,15 casi no se notaban).</summary>
+        private const float HoverScale = 1.4f, HoverLighten = 0.45f, HoverPulse = 0.3f, HoverPulseTime = 0.05f;
         /// <summary>Sin cuerpo con collider: altura de ojos supuesta (m), la del personaje de VR.</summary>
         private const float DefaultEyeHeight = 1.65f;
 
@@ -57,6 +56,7 @@ namespace SpellSimulator.Player
         private readonly Vector3[] slotWorld = new Vector3[SlotTotal];
         private readonly bool[] slotUsable = new bool[SlotTotal];
         private readonly Renderer[] holders = new Renderer[Hotbar];
+        private readonly Color[] holderColors = new Color[Hotbar];
         private readonly Transform[] icons = new Transform[Hotbar];
         private readonly Material[] iconMaterials = new Material[Hotbar];
         private readonly List<Object> owned = new List<Object>(24);
@@ -145,6 +145,7 @@ namespace SpellSimulator.Player
                 // Disco casi horizontal, apenas inclinado hacia afuera: se ve de arriba al bajar la vista.
                 holder.transform.localRotation = Quaternion.Euler(25f, 0f, 0f);
                 holders[i] = holder.GetComponent<Renderer>();
+                holderColors[i] = Cloth;
 
                 GameObject icon = GameObject.CreatePrimitive(PrimitiveType.Quad);
                 icon.name = "Icon" + (i + 1);
@@ -243,9 +244,8 @@ namespace SpellSimulator.Player
             placed = true;
             Quaternion bodyRotation = Quaternion.Euler(0f, yaw, 0f);
             float feet = bodyCollider != null && bodyCollider.enabled ? bodyCollider.bounds.min.y : head.position.y - DefaultEyeHeight;
-            Vector3 center = head.position - bodyRotation * Vector3.forward * NeckBack;
-            center.y = VrBeltMath.WaistY(head.position.y, feet);
-            root.SetPositionAndRotation(center, bodyRotation);
+            // Anclado al cuello, no a los ojos: al bajar la vista para buscar una ranura el cinturón no se corre adelante ni abajo.
+            root.SetPositionAndRotation(VrBeltMath.WaistCenter(head.position, head.rotation, feet), bodyRotation);
 
             for (int i = 0; i < SlotTotal; i++) slotWorld[i] = pivots[i].position;
             for (int i = 0; i < Hotbar; i++)
@@ -277,8 +277,8 @@ namespace SpellSimulator.Player
                 iconMaterials[i].color = info != null ? info.HudColor : Color.white;
                 // Lo que esta en la mano no se ve en la ranura (la ranura queda dorada: es de ahi).
                 icons[i].gameObject.SetActive(item != null && heldSlot != i);
-                Color c = heldSlot == i ? Gold : item == null ? Empty : belt ? Leather : Cloth;
-                holders[i].sharedMaterial.color = c;
+                holderColors[i] = heldSlot == i ? Gold : item == null ? Empty : belt ? Leather : Cloth;
+                ApplyHoverScale(i);
             }
 
             int order = 0;
@@ -314,9 +314,25 @@ namespace SpellSimulator.Player
                 return;
             }
             bool down = right ? input.VrGripDownRight : input.VrGripDownLeft;
-            if (!down || !Resolve(right, out BeltAction action, out int slot)) return;
+            if (!down) return;
+            if (!Resolve(right, out BeltAction action, out int slot)) { ExplainRefusal(right); return; }
             claimedFrame = Time.frameCount;
             Perform(right, action, slot);
+        }
+
+        /// <summary>
+        /// Agarre junto a un frasco o al grimorio con esa mano ocupada: no hace nada (la pluma va en la otra mano), pero se dice por
+        /// qué; si no, parece que el cinturón no anda.
+        /// </summary>
+        private void ExplainRefusal(bool right)
+        {
+            if (root == null || !root.gameObject.activeSelf || !placed || input.Gate != InputGate.Full || held[right ? 1 : 0] != Held.None) return;
+            Transform hand = interactor.VrHandTransform(right);
+            if (hand == null) return;
+            int nearest = VrBeltMath.Nearest(hand.position, slotWorld, slotUsable, SlotTotal, VrBeltMath.GrabRadius);
+            if (nearest < InkBase) return;
+            bool busy = (interactor.MainItem != null && interactor.VrMainIsRight == right) || interactor.VrHandHoldsOther(right);
+            if (busy) Hud.Notify("vrbelt", nearest == BookIndex ? "El grimorio se saca con la mano libre" : "El frasco se saca con la mano libre (la pluma va en la otra)", 2f);
         }
 
         /// <summary>Qué haría un Agarre de esa mano ahora (sin hacerlo). False si no le toca al cinturón.</summary>
@@ -336,10 +352,14 @@ namespace SpellSimulator.Player
             if (nearest >= InkBase)
             {
                 // Frascos y grimorio: con la mano libre (la pluma va en la otra para mojarla).
-                if (holdsMain || holdsOther) return false;
-                action = nearest == BookIndex ? BeltAction.Book : BeltAction.Flask;
-                slot = nearest;
-                return true;
+                if (!holdsMain && !holdsOther)
+                {
+                    action = nearest == BookIndex ? BeltAction.Book : BeltAction.Flask;
+                    slot = nearest;
+                    return true;
+                }
+                // Con la mano ocupada el frasco no cuenta: que no tape la ranura de al lado (guardar la herramienta).
+                nearest = VrBeltMath.Nearest(p, slotWorld, slotUsable, Hotbar, VrBeltMath.GrabRadius);
             }
             bool nearBelt = VrBeltMath.Nearest(p, slotWorld, slotUsable, Hotbar, VrBeltMath.StowRadius) >= 0;
             bool slotHasItem = nearest >= 0 && interactor.HotbarItem(nearest) != null;
@@ -442,31 +462,39 @@ namespace SpellSimulator.Player
             }
         }
 
-        /// <summary>La ranura al alcance de cada mano se agranda y la mano vibra apenas al llegar.</summary>
+        /// <summary>
+        /// Se resalta lo que haría el Agarre de cada mano (la misma cuenta que al apretarlo): la ranura a sacar o, con la herramienta
+        /// en la mano, la ranura donde se guarda. Se agranda, se aclara y la mano vibra al llegar. Si no se resalta nada, el Agarre
+        /// no es del cinturón.
+        /// </summary>
         private void UpdateHover()
         {
             for (int h = 0; h < 2; h++)
             {
                 bool right = h == 1;
                 int next = -1;
-                Transform hand = interactor.VrHandTransform(right);
-                if (hand != null && held[h] == Held.None && root.gameObject.activeSelf && placed)
-                    next = VrBeltMath.Nearest(hand.position, slotWorld, slotUsable, SlotTotal, VrBeltMath.GrabRadius);
+                if (Resolve(right, out BeltAction action, out int slot))
+                    next = action == BeltAction.Equip ? VrBeltMath.HoverSlot(VrBeltMath.GrabAction.Equip, slot, interactor.HeldSlot)
+                        : action == BeltAction.Stow ? VrBeltMath.HoverSlot(VrBeltMath.GrabAction.Stow, slot, interactor.HeldSlot)
+                        : slot;
                 if (next == hover[h]) continue;
                 int previous = hover[h];
                 hover[h] = next;
                 ApplyHoverScale(previous);
                 ApplyHoverScale(next);
-                if (next >= 0) Haptics.Pulse(right ? HandType.Right : HandType.Left, 0.15f, 0.03f);
+                if (next >= 0) Haptics.Pulse(right ? HandType.Right : HandType.Left, HoverPulse, HoverPulseTime);
             }
         }
 
         private void ApplyHoverScale(int slot)
         {
             if (slot < 0) return;
-            float s = hover[0] == slot || hover[1] == slot ? HoverScale : 1f;
+            bool on = hover[0] == slot || hover[1] == slot;
+            float s = on ? HoverScale : 1f;
             pivots[slot].localScale = new Vector3(s, s, s);
-            if (slot < Hotbar) icons[slot].localScale = Vector3.one * (IconSize * s);
+            if (slot >= Hotbar) return;
+            icons[slot].localScale = Vector3.one * (IconSize * s);
+            holders[slot].sharedMaterial.color = on ? Color.Lerp(holderColors[slot], Color.white, HoverLighten) : holderColors[slot];
         }
     }
 }

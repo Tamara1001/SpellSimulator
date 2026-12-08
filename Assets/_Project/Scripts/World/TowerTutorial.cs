@@ -90,7 +90,7 @@ namespace SpellSimulator.World
             doorStone = stone;
         }
 
-        /// <summary>True si alguna de las tres trabas de la puerta cedio (pestillo suelto, contrapeso subido o piedra rota).</summary>
+        /// <summary>True si alguna de las trabas de la puerta cedio (pestillo suelto o piedra rota; el contrapeso se saco en arte-mapa3).</summary>
         public bool DoorLatchReleased()
         {
             if (doorStone != null && doorStone.IsBroken) return true;

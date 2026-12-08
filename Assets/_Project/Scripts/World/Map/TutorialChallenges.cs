@@ -30,6 +30,8 @@ namespace SpellSimulator.World.Map
         FireOut,
         /// <summary>Aparece un cuerpo de tierra nuevo que sale disparado (al menos <see cref="TutorialChallenges.ThrowSpeed"/>).</summary>
         RockThrown,
+        /// <summary>Aparece un cristal nuevo (esquirla o cupula: <see cref="CrystalTimedVisual"/>; no son ExpiringBody).</summary>
+        CrystalBody,
     }
 
     /// <summary>Como se pone el lienzo: un papel que el jugador acomoda (parado o acostado) o un lienzo fijo del sitio.</summary>
@@ -85,6 +87,17 @@ namespace SpellSimulator.World.Map
         public bool TargetOnCanvas;
         /// <summary>False = no llego al 80 % al medirlo (HarnessTutorials 2026-12-07): se sigue midiendo, pero no tiene atril ni pagina.</summary>
         public bool Offered = true;
+        /// <summary>
+        /// Tutorialcito de un juguete de fisica (Docs/TUTORIALCITOS_JUGUETES.md): sin farolito de «hecho» ni premio; la respuesta es el
+        /// juguete. El harness lo mide igual (que el sello salga y el juguete reaccione), pero no se le muestra al jugador.
+        /// </summary>
+        public bool Toy;
+        /// <summary>Linea del cartelito de un juguete («Probá: …»), debajo de la plaquita con el sello.</summary>
+        public string Hint;
+        /// <summary>El objeto en <see cref="AimPoint"/> es el prisma del rincon: destella si le pasa cerca un hechizo de cristal (PrismFlash).</summary>
+        public bool PrismFlash;
+        /// <summary>Al lado del lienzo va la mesita de las runas: una runa de piedra que se repone y el farolito «la runa disparo» (RuneLessonLamp).</summary>
+        public bool RuneLesson;
     }
 
     /// <summary>
@@ -128,6 +141,18 @@ namespace SpellSimulator.World.Map
         public const float LiftThreshold = 0.35f;
 
         public const string EarthSite = "Struct_EarthWorkshop", WaterSite = "Struct_WaterLab", FireSite = "Struct_FireField", WindSite = "Struct_WindField";
+        /// <summary>
+        /// «Sitio» de los juguetes sin sitio propio (puente del arroyo, barquitos): la raiz Map, en el origen y sin giro, asi que las
+        /// posiciones son de mundo (MapTutorialStations.At toma el suelo del terreno en ese punto).
+        /// </summary>
+        public const string WorldSite = "Map";
+
+        // Juguetes de fisica (Logs/tanda/fisica2..6): nombres de sus objetos en la escena.
+        private static readonly string[] BridgePlanks = { "RopeBridge_Arroyo_Plank_4", "RopeBridge_Arroyo_Plank_5", "RopeBridge_Arroyo_Plank_6", "RopeBridge_Arroyo_Plank_7" };
+        private static readonly string[] CampfireLogs = { "Campfire_Logs" };
+        private static readonly string[] Boats = { "Boat_0", "Boat_1", "Boat_2", "Boat_3" };
+        private static readonly string[] WindCrateC = { "WindField_Crate_C" };
+        private static readonly string[] MillBucket = { "WindField_Windmill_Bucket" };
 
         private static readonly string[] EarthCrates = { "EarthCrate_A", "EarthCrate_B", "EarthCrate_C" };
         private static readonly string[] LakeTargets = { "LabCrate_A", "LabCrate_B", "LabBarrel" };
@@ -143,6 +168,8 @@ namespace SpellSimulator.World.Map
         public const float ThrowSpeed = 3f;
 
         public const string ArchiveSite = "Struct_Archive";
+        /// <summary>Raiz de la tienda de runas del bazar (MapRestocker.Shop): frente = -Z local; la demo de runas ocupa x -1,7..1,7, z -1,1..-4,8.</summary>
+        public const string RuneShopSite = "Tienda de runas";
         private static readonly string[] ArchiveCrate = { "Archive_Crate" };
         private static readonly string[] ArchiveFeathers = { "Archive_Feather_0", "Archive_Feather_1", "Archive_Feather_2" };
         /// <summary>Bloque de piedra rompible sobre la arena (lo arma MapTutorialStations; la estaca esta fundida en la malla estatica del Archivo).</summary>
@@ -167,14 +194,18 @@ namespace SpellSimulator.World.Map
                 // ---- Archivo (Docs/TUTORIALES_PLAN.md, grupo A): plantilla dibujada. Marco local de Struct_Archive (+Z norte, +X este).
                 // Variantes: prisma en (-6.18, -2.07) a 1,17 m; lampara de pie en (-5.77, -2.93), pantalla a 1,36 m. Dos atriles: (-4.9, -0.9) al
                 // prisma y (-4.6, -3.4) a la lampara (lejos del atril del libro, en (-3.88, -1.61)).
-                new TutorialChallenge { Id = "archive.crystal", Offered = false, Site = ArchiveSite, Sign = "Sign_Archive_1", Sigil = "crystal", SignId = "column", SignCount = 2, SignAngle = 0f,
-                    Guided = true,   // simetrico: un solo signo a 270 desvia el campo ~55 del rayo (HarnessTutorials 2026-12-07)
-                    Canvas = ChallengeCanvas.PaperUpright, CanvasAt = new Vector3(-4.9f, 1.2f, -0.9f), Aim = new Vector3(-1.28f, -0.03f, -1.17f),
-                    StandAt = new Vector3(-4.16f, 0f, -0.22f), Goal = ChallengeGoal.EarthBody },
                 new TutorialChallenge { Id = "archive.light", Site = ArchiveSite, Sign = "Sign_Archive_1", Sigil = "light", SignId = "column", SignCount = 2, SignAngle = 0f,
                     Guided = true,
                     Canvas = ChallengeCanvas.PaperUpright, CanvasAt = new Vector3(-4.6f, 1.3f, -3.4f), Aim = new Vector3(-1.17f, 0.06f, 0.47f),   // KI-198: subido de 1,2 m; sigue apuntando a AimPoint
                     StandAt = new Vector3(-3.67f, 0f, -3.77f), Goal = ChallengeGoal.LampLit, AimPoint = new Vector3(-5.77f, 1.36f, -2.93f) },
+                // Cristal (pedido de Tamara 2026-12-07): 2.ª pagina del mismo atril, con la receta real (sigilo + una columna abajo). Antes no
+                // llegaba nunca porque la esquirla no es un ExpiringBody (la meta es CrystalBody). Va despues de la luz: la estacion sigue
+                // llamandose archive.light (y su lampara, TutLamp_archive_light). El prisma del rincon destella si la esquirla le pasa cerca.
+                new TutorialChallenge { Id = "archive.crystal", Offered = false,   // tanda 3 de PC2: 0/10, el sello sintetico compila como tierra; salida aprobada por Tamara (queda el cartel corregido)
+                    Site = ArchiveSite, Sign = "Sign_Archive_1", Sigil = "crystal", SignId = "column", SignCount = 1,
+                    Recipe = "crystal_shard", Guided = true,
+                    Canvas = ChallengeCanvas.PaperUpright, CanvasAt = new Vector3(-4.6f, 1.3f, -3.4f), Aim = new Vector3(-1.17f, 0.06f, 0.47f),
+                    StandAt = new Vector3(-3.67f, 0f, -3.77f), Goal = ChallengeGoal.CrystalBody, AimPoint = new Vector3(-6.18f, 1.17f, -2.07f), PrismFlash = true },
                 // Movimiento (KI-201: nicho girado -195°, a 50°): caja en (4.49, 4.66), plumas en (3.80, 5.23), canasta en (4.70, 5.59); el portal esta en el centro (KI-200).
                 new TutorialChallenge { Id = "archive.levitate", Site = ArchiveSite, Sign = "Sign_Archive_2", Sigil = "wind-directs-air", SignId = "levitation", SignCount = 1,
                     Recipe = "updraft", Guided = true,
@@ -182,8 +213,12 @@ namespace SpellSimulator.World.Map
                     Goal = ChallengeGoal.TargetsLifted, Targets = ArchiveCrate, TargetMass = LightCrateMass, TargetOnCanvas = true },
                 new TutorialChallenge { Id = "archive.disperse", Site = ArchiveSite, Sign = "Sign_Archive_2", Sigil = "wind-directs-air", SignId = "dispersion", SignCount = 2, SignAngle = 0f,
                     Guided = true,   // simetrico, como el cristal
-                    Canvas = ChallengeCanvas.PaperUpright, CanvasAt = new Vector3(2.94f, 1.3f, 4.39f), Aim = new Vector3(1.19f, -1.24f, 0.56f),   // KI-170/KI-198: subido de 0,8 a 1,3 m; apunta al mismo punto de las plumas (y 0,155)
-                    StandAt = new Vector3(2.22f, 0f, 3.69f),
+                    // Tanda 3 de PC2: parado y apuntando a las plumas daba 0/10 aunque apuntaba bien. La dispersion simetrica no tiene chorro
+                    // (Aim ~ 0): es un abanico EN EL PLANO del papel (MagicField.ApplyFan: solo empuja lo que esta a menos de 1,5 escalas de
+                    // altura sobre el sello) y las plumas quedaban 1,7 m por delante. Ahora el papel va acostado en la alfombra, a 0,65 m de la
+                    // pluma del medio, del lado de quien dibuja: el abanico las barre hacia la canasta.
+                    Canvas = ChallengeCanvas.PaperFlat, CanvasAt = new Vector3(3.34f, 0.03f, 4.78f), Aim = Vector3.up,
+                    StandAt = new Vector3(2.69f, 0f, 4.15f),
                     Goal = ChallengeGoal.TargetsMoved, Targets = ArchiveFeathers },
                 new TutorialChallenge { Id = "archive.pull", Offered = false, Site = ArchiveSite, Sign = "Sign_Archive_2", Sigil = "wind-directs-air", SignId = "pull", SignCount = 3, SignAngle = 90f,
                     Recipe = "grasping_wind", Guided = true,
@@ -204,6 +239,12 @@ namespace SpellSimulator.World.Map
                     Guided = true,
                     Canvas = ChallengeCanvas.PaperUpright, CanvasAt = new Vector3(-4.31f, 1.3f, 4.98f), Aim = new Vector3(1.12f, -1.0f, 0.93f),   // KI-170/KI-198: subido de 0,9 a 1,3 m; mismo punto de la estaca (y 0,3)
                     StandAt = new Vector3(-4.93f, 0f, 4.24f), Goal = ChallengeGoal.RockThrown },
+
+                // ---- Runas (pedido de Tamara 2026-12-07): al costado de la demo de runas, frente a la tienda. El mismo sello en el papel y en
+                // una runa: en el papel sale al cerrar el anillo; en la runa queda guardado y sale donde pega. Mesita con la runa a la izquierda.
+                new TutorialChallenge { Id = "rune.paper", Site = RuneShopSite, Sign = "Sign_RuneLesson", Sigil = "earth", Guided = true,
+                    Canvas = ChallengeCanvas.PaperFlat, CanvasAt = new Vector3(-2.8f, 0.03f, -2.6f), Aim = up, StandAt = new Vector3(-2.8f, 0f, -3.6f),
+                    Goal = ChallengeGoal.EarthBody, RuneLesson = true },
 
                 // ---- Taller de piedra (grupo B, sin plantilla): muro al fondo en z 5,6, cajas en z 3,5-3,9. «Levitar» salio del cartel (0/10).
                 new TutorialChallenge { Id = "earth.rock", Site = EarthSite, Sign = "Sign_EarthShop_1", Sigil = "earth",
@@ -260,6 +301,38 @@ namespace SpellSimulator.World.Map
                     Recipe = "gust",
                     Canvas = ChallengeCanvas.PaperUpright, CanvasAt = new Vector3(0f, 0.3f, 5.9f), StandAt = new Vector3(0f, 0f, 5.1f),
                     Goal = ChallengeGoal.TargetThroughRing, Targets = WindCrates, TargetMass = LightCrateMass, Wait = 5f },
+
+                // ---- Juguetes de fisica (Docs/TUTORIALCITOS_JUGUETES.md, aprobado por Tamara 2026-12-07): sin premio, lugares confirmados con fisica.
+                // Puente colgante del arroyo (mundo): atril de costado en la orilla A, apuntando al centro del cruce (-50,95; -23,98).
+                new TutorialChallenge { Id = "toy.bridge", Toy = true, Site = WorldSite, Sign = "Toy_Bridge", Sigil = "wind-directs-air", SignId = "column", SignCount = 2, SignAngle = 0f,
+                    Recipe = "gust", Hint = "Probá: soplá el puente con <b>Ráfaga</b>. Se hamaca; una roca pesada lo corta.",
+                    Canvas = ChallengeCanvas.PaperUpright, CanvasAt = new Vector3(-47.2f, 1.3f, -28.2f), Aim = new Vector3(-0.66f, -0.15f, 0.75f),
+                    StandAt = new Vector3(-46.67f, 0f, -28.8f), Goal = ChallengeGoal.TargetsMoved, Targets = BridgePlanks, Wait = 5f },
+                // Rampa de troncos del taller de piedra: el tronco baja por z 4,4 (x 8,6 → 5,2) y rueda hacia -x; papel acostado al costado.
+                new TutorialChallenge { Id = "toy.chute", Toy = true, Site = EarthSite, Sign = "Toy_LogChute", Sigil = "earth", SignId = "column", SignCount = 2, SignAngle = 0f,
+                    Recipe = "stone_wall", Hint = "Probá: un <b>Muro de piedra</b> en el camino del tronco. Lo frena o lo desvía.",
+                    Canvas = ChallengeCanvas.PaperFlat, CanvasAt = new Vector3(5.2f, 0.03f, 2.6f), Aim = up, StandAt = new Vector3(5.2f, 0f, 1.8f),
+                    Goal = ChallengeGoal.EarthBody },
+                // Fogata del campo de fuego: pozo en (0; -2), columna de aire caliente de 0,8 m, farolitos sobre la mesa (x 2,8..3,1, z -2,75..-3,12).
+                new TutorialChallenge { Id = "toy.campfire", Toy = true, Site = FireSite, Sign = "Toy_Campfire", Sigil = "fire", SignId = "column", SignCount = 1,
+                    Recipe = "small_flame", Hint = "Probá: prendé la leña con <b>Llama pequeña</b>. El aire caliente sube los farolitos.",
+                    Canvas = ChallengeCanvas.PaperUpright, CanvasAt = new Vector3(1.4f, 1.3f, -0.6f), StandAt = new Vector3(2.0f, 0f, 0.05f),
+                    Goal = ChallengeGoal.TargetsBurning, Targets = CampfireLogs, Wait = 5f },
+                // Barquitos (mundo): en la orilla, al costado del laboratorio del lago; los botes quedan hacia (-0,64; 0,77) desde el sitio.
+                new TutorialChallenge { Id = "toy.boats", Toy = true, Site = WorldSite, Sign = "Toy_Boats", Sigil = "wind-directs-air", SignId = "column", SignCount = 2, SignAngle = 0f,
+                    Recipe = "gust", Hint = "Probá: soplá las velas con <b>Ráfaga</b>. El <b>Chorro de agua</b> también los empuja.",
+                    Canvas = ChallengeCanvas.PaperUpright, CanvasAt = new Vector3(-24.3f, 1.3f, -32.2f), StandAt = new Vector3(-23.79f, 0f, -32.82f),
+                    Goal = ChallengeGoal.TargetsMoved, Targets = Boats, Wait = 5f },
+                // Aro que cuenta (campo de viento): de costado, fuera de la linea centro → aro; apunta al aro y empuja la caja C (0; 6,5).
+                new TutorialChallenge { Id = "toy.ring", Toy = true, Site = WindSite, Sign = "Toy_RingCounter", Sigil = "wind-directs-air", SignId = "column", SignCount = 2, SignAngle = 0f,
+                    Recipe = "gust", Hint = "Probá: pasá una caja por el aro con <b>Ráfaga</b>. Cada pasada prende una cuenta.",
+                    Canvas = ChallengeCanvas.PaperUpright, CanvasAt = new Vector3(1.8f, 1.3f, 7.0f), StandAt = new Vector3(2.34f, 0f, 6.41f),
+                    Goal = ChallengeGoal.TargetThroughRing, Targets = WindCrateC, TargetMass = LightCrateMass, Wait = 5f },
+                // Molino (campo de viento): rotor en (-4,2; 10,2) a ~3,1 m; el atril queda al costado, fuera de la linea centro → molino.
+                new TutorialChallenge { Id = "toy.windmill", Toy = true, Site = WindSite, Sign = "Toy_Windmill", Sigil = "wind-directs-air", SignId = "column", SignCount = 2, SignAngle = 0f,
+                    Recipe = "gust", Hint = "Probá: soplá las palas con <b>Ráfaga</b>. El molino gira y sube el balde.",
+                    Canvas = ChallengeCanvas.PaperUpright, CanvasAt = new Vector3(-5.6f, 1.3f, 8.6f), Aim = new Vector3(1.4f, 1.8f, 1.6f),
+                    StandAt = new Vector3(-6.13f, 0f, 8.0f), Goal = ChallengeGoal.TargetsLifted, Targets = MillBucket, Wait = 6f },
             };
         }
 

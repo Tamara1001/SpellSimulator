@@ -21,6 +21,11 @@ namespace SpellSimulator.World.Map
         public const float PeakFreq = 0.028f, PeakHeight = 38f, PeakFrom = 80f;
         public const float MountainMainFrom = PlayableRadius + 8f;     // la ladera de roca empieza a 76 m
         public const float FootRadius = 75f, FootWidth = 4.5f, FootHeight = 11f;   // lomas del pie
+        /// <summary>
+        /// Escala de lo que sube la montaña (aristas, canaletas, lomas del pie y picos), pedido de Tamara 2026-12-07: «un poco más bajas».
+        /// Cerca de la cascada no se baja (tiene que nacer a más de 15 m) y el piso de seguridad del borde no cambia: el valle sigue cerrado.
+        /// </summary>
+        public const float MountainScale = 0.8f;
 
         public static readonly Vector2 TowerCenter = new Vector2(0f, 16f);
         public const float HillRadius = 20f;
@@ -199,6 +204,8 @@ namespace SpellSimulator.World.Map
             mtn += foot * Smooth(PlayableRadius - 2f, PlayableRadius + 4f, r) * Smooth(RiverHalfWidth + 3f, RiverHalfWidth + 10f, riverD);
             float crest = 1f - Mathf.Abs(2f * Fbm(x * PeakFreq + 3f, z * PeakFreq - 5f, 2) - 1f);
             mtn += Mathf.Pow(Mathf.Max(0f, crest), 2.5f) * PeakHeight * Smooth(PeakFrom, MountainEnd + 4f, r);
+            // Más bajas (MountainScale), salvo junto a la cascada, que conserva su altura.
+            mtn *= Mathf.Lerp(1f, MountainScale, Smooth(RiverHalfWidth + 8f, RiverHalfWidth + 22f, riverD));
             // Piso cerca del borde: el cierre del valle (> 25 m a 94 m) y la cascada (> 15 m) siguen garantizados.
             h += Mathf.Max(mtn, before * 0.85f * Smooth(84f, 90f, r));
             return h;

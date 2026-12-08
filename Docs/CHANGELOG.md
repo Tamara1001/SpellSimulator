@@ -5,6 +5,135 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-08 — FÍSICA (PC2): arreglos de la tanda 3 (puente, barquitos, aro, molino y farol)
+
+- fisica-t3fix: el smoke de física espera en tiempo simulado (×4), el molino recibe el viento por tiempo; el puente se corta por el golpe de algo pesado (≥ 600 kg·m/s) y nunca por el jugador; los barquitos flotan (la flotación tomaba el collider de la vela y se hundían); los faroles colgados se calman en ~5 s. Test `RopeCutTests`. Necesita Build (barquitos y farol). Docs: KNOWN_ISSUES (KI-213).
+
+## 2026-12-07 — Agarre (PC2): vista de frente en VR (el lienzo viene delante de los ojos)
+
+- **Pedido de Tamara** (como la Tab de PC). Con el clic del stick derecho (el botón y `IsTogglingFocus` en VR son de vr-manos), el lienzo apuntado, o el del atril apuntado, viene a flotar delante de los ojos: de frente, con el arriba del dibujo arriba, a 45-65 cm según su tamaño y un poco debajo de los ojos. En VR la cámara no se mueve, porque marea; se mueve el lienzo (`VrCanvasView`, `VrCanvasViewMath`, `PlayerInteractor.VrView`).
+- **Vuelve exacto:** no cambia de padre (atriles, postes, piso y tutoriales siguen siendo hijos de su soporte) y se guardan su pose local y su cuerpo (cinemático e interpolación). Vuelve con otro clic, solo al lanzarse el sello, al empezar a cargar o al armarse (los eventos de `SpellCaster` corren antes de que salga el efecto, así que el hechizo sale desde su lugar de siempre y el tutorial lo cuenta igual), si el jugador se aleja más de 2,5 m o si se desactiva. Si lo agarra una mano, la vista lo suelta sin moverlo.
+- No se traen el grimorio, las paredes dibujables ni lo que ya está en la mano.
+- Tests: `VrCanvasViewTests` (distancia, orientación, vuelve exacto con padre, cuerpo e interpolación, agarrado, alejarse, soporte destruido) y smoke `HarnessVrCanvasView` con lienzos reales (tutorial, atril, suelto: de frente, un rayo desde los ojos le pega, vuelve exacto, y el de tutorial vuelve al lanzarse el sello). Docs: GAME_DESIGN.
+
+## 2026-12-07 — Agarre (PC2): tirar cosas en VR acompaña el movimiento de la mano
+
+- **La velocidad de la mano se mide respecto del jugador** (`HandMotion.RecordIn`/`VelocityIn`, en el espacio del padre del mando). Antes se medía en el mundo: caminar se sumaba dos veces al tiro (la mano ya traía la velocidad del cuerpo y después se sumaba `body.linearVelocity`), y el giro por pasos movía la mano unos 40 cm en un cuadro. Ese salto era «el tramo más rápido» y el objeto salía para cualquier lado.
+- **Agarrar y tirar en un solo gesto:** un toque corto de grip con la mano rápida ya no deja el objeto «pegado», lo arroja.
+- **Mantener no se come el tiro:** con el agarre pegado, si la mano se mueve rápido (≥ 1 m/s) mientras se aprieta el grip, ya no queda flotando a los 0,4 s. Al soltar se arroja, y el anillo de flotar se apaga (`ReleaseHoldMath.Evaluate(…, movedFast)`, `IsThrowMotion`). Con la mano quieta sigue flotando como antes.
+- Sin cambios: el multiplicador (1,3), el tope (18 m/s) y la ventana del pico (0,2 s, tramos de 50 ms).
+- Tests: `HandMotionTests` (el giro del jugador no cuenta, ejes del jugador girado) y `ReleaseHoldMathTests` (mano rápida nunca flota). Docs: GAME_DESIGN (tabla de controles).
+
+## 2026-12-07 — INFORMACIÓN (PC2): cristal en el atril de la luz y tutorial de runas
+
+- Cristal (pedido de Tamara): `archive.crystal` vuelve como 2.ª página del atril de la luz, con la receta real (`crystal_shard`: sigilo y una columna abajo). Antes no llegaba nunca: medía `EarthBody`, y la esquirla no es un `ExpiringBody` (meta nueva `CrystalBody` en `HarnessTutorials`). El prisma del rincón destella cuando le pasa cerca una esquirla (`PrismFlash`), y el cartel `Sign_Archive_1` explica las dos páginas. Si no llega al 80 % al medirlo, queda solo el cartel corregido.
+- Runas (pedido de Tamara): atril `rune.paper` frente a la tienda de runas. La tierra se calca en el papel y al lado hay una mesita con una runa de piedra que se repone, más el cartel «Sellos en runas». En el papel, el sello sale al cerrar el anillo; en la runa queda guardado y sale donde pega. El farolito de la mesita se prende para siempre cuando una runa dispara cerca (`RuneLessonLamp`, marca en el progreso). Tests `RuneAndPrismLessonTests`. Necesita Build.
+
+## 2026-12-07 — MODELOS (PC2): palanca de «Saltear tutorial» con modelo WHA
+
+- Pedido de Tamara: la palanca de la terraza de la torre deja las 4 cajas (pilar de piedra, brazo de hierro, perilla roja) y pasa a `SM_Palanca_Salteo` (`Tools/Blender/WHA/palanca.py`): pie de madera oscura con fajas y esquineros de latón, placa de latón arriba del pie, a la altura de la vista, con «SALTEAR / TUTORIAL» en Lora (la serif de la UI del juego), eje entre mejillas de latón y brazo de latón inclinado −22° con mango de madera clara y una perilla teja grande (bola de 11 cm). 2085 tris (texto incluido). Mismo collider, mismo componente y misma nota; si falta el FBX, `MapTutorial.SkipLever` vuelve a las cajas. Necesita Build. Capturas: `Capturas/palanca_salteo_*.png`. Docs: WHA_MODELOS §2c.
+
+## 2026-12-07 — INFORMACIÓN (PC2): tutorialcitos de los juguetes de física, sin premio
+
+- Seis atriles de práctica nuevos (`TutorialChallenges`, entradas `toy.*` con `Toy = true`): puente colgante, rampa de troncos, fogata, barquitos, aro que cuenta y molino. Sin farolito de «hecho»: la respuesta es el juguete. Cada uno con la plaquita del sello y una línea «Probá: …». El harness los mide igual.
+- Cartelito «empujala / soplala» junto a la campana de la torre (`MapTutorialStations.ToyBellSign`). Puente y barcos usan coordenadas de mundo (`TutorialChallenges.WorldSite`). Test `Juguetes_SinPlantilla_ConRecetaYLineaDeAyuda`. Docs: TUTORIALCITOS_JUGUETES. Necesita Build, después de fisica2..6.
+
+## 2026-12-07 — Tutoriales (PC2): dispersar en el Archivo vuelve a salir y TerraceReach mide el salto de 1 m
+
+- archive.disperse daba 0/10: la puntería rehecha en KI-198 pasaba a 14° de las plumas. `Aim` apunta ahora a la pluma del medio (3,80; 0,03; 5,23), calculada con `ArcFrame` de `MapStructures.Archive`. Necesita Build (orienta el lienzo fijo).
+- `HarnessTerraceReach` usa `PlayerMovement.JumpHeight` (1 m, KI-192) en vez de 0,85 fijos.
+
+## 2026-12-07 — RECONOCIMIENTO (PC2): huella de las columnas y rocío de la dispersión (R-29, R-33), partición arbitrada en PC
+
+- **R-29 huella** (`plan/footprint.ts`): el plan guarda el segundo momento de las orientaciones de las columnas (`SpellPlan.Footprint`, `PlanResolver.ResolveFootprint`). Dos columnas enfrentadas aprietan el chorro en una lámina a través de su línea; tres o cuatro parejas lo dejan redondo (es un momento, no una cuenta). El chorro de partículas gira y escala su forma (`SpellManifestation.SqueezeJet`, `SqueezeThin` 0,68 y `SqueezeWide` 1,25 de `cast/field/squeeze.ts`). No portado: la hélice (lámina que además gira) y la física, que sigue con el chorro redondo.
+- **R-33 rocío** (`plan/spray.ts`): los signos de dispersión tiran arcos que caen (`SpellPlan.Spray`: tinta, parte y altura; `PlanPrimitive.Spray`). Hacia afuera tiran bajo y abierto, hacia adentro alto. Las partículas del abanico se reemplazan por la pista `Spray` (constantes de `cast/score/tracks/spray.ts`); el empuje del abanico en `MagicField` sigue igual. No portado: R-40 (rocío desde la copa de una columna) y R-41 (esquirlas con crush).
+- Red: `SpellIRCodec` versión 2 (lleva huella y rocío). `SpellFusion` los combina.
+- **Partición arbitrada encendida en PC** (KI-020, `RecognitionOptions.Default`): banco 334 → 344 de 432 sellos sin perder ninguno, 154 → 167 ms por lectura (peor caso 486 → 654 ms). En VR sigue apagada hasta medirla en Quest.
+- **Banco de reconocimiento:** corre en el acto con la recarga de scripts bloqueada (el `delayCall` no arrancaba con el Editor en segundo plano). El suavizado del mouse se mide recorriendo cada trazo a velocidad de mano (`HandSpeed` 0,8 UV/s, un punto por frame); antes cada vértice de la plantilla era un frame y los signos de pocos vértices se redondeaban de más.
+- Tests EditMode: 9 en `PlanTests` (huella y rocío) y el ida y vuelta de `SpellIRCodecTests`.
+- Verificado: (lo completa la tanda del coordinador). Docs: REFERENCE, KNOWN_ISSUES (KI-023).
+
+## 2026-12-07 — Torre: tutoriales de agarre y de tierra más claros (build c8d8a002)
+
+- Pedido de Tamara. **Piso de agarre (piso 2):** fase nueva **1 · dejá algo flotando en el cubo** (E mantenida / Agarre mantenido; `TutorialPinStation`, cuenta solo lo fijado con `PinnedBody`), las demás renumeradas (2 lienzo en el aire, 3 vertical, 4 diana) con «mantené E» en los carteles; la pila de la bajada pasa de 6 a 4 cajas (sin la caja de atrás ni el barril) y salen las cajas de práctica; diana un 25 % más grande con alfombra de tiro a 1,5 m y tres cajas chicas; alfombritas en las estaciones y 4 objetos que arrancan flotando (`StartsFloating`): se agarran y un toque los hace caer. **Piso de tierra (piso 1):** cinco estaciones en el orden de llegada y de aprendizaje: **1** pluma y tinta (pluma vacía + tintero fijo, pizarra «E: la pluma · R: al tintero · clic: dibujá» y una pluma fantasma que se mete en el tintero, `TutorialDipHint`), **2-4** calcos, **5** borrar (`TutorialEraseStation`); RECARGAR completa con `TutorialRefillStation`. Farolitos colgados de un gancho de hierro, pedestales de madera con latón, mini pizarras con el gesto en 1 y 5 y, en los calcos, una placa de una línea al frente del pedestal en lugar del cartel flotante (traza unificada). El atril de la piedra pasa al caballete de KI-198 (papel de 0,45 m a 1,30 m, fijo; antes 0,9 × 1,2 m y movible: la roca salía enorme y se trababa). `TutorialExercise.Kind` suma `Erase`, `Refill` y `Pin`. Tests en `TutorialExerciseRulesTests`; smoke `CheckTowerEraseRefill` y `CheckTowerTutorial2`. Incluye la tanda tutoriales-torre. Necesita Build.
+- Tanda 3 (PC2): compila, EditMode 1219/1219, Build; smoke en verde BORRAR/RECARGAR, «torre 2, piso 2» y los 9 ejercicios opcionales; FALLA «torre 2, piso 1: … atril de la tierra KI-198 (lado 0,55 m, centro a 1,30 m, fijo False)».
+
+## 2026-12-07 — ARTE DEL MAPA (PC2): baldosas suaves y más baldosas, sin clipping, estructuras y muebles y escritura con sus FBX (KI-187, KI-191, KI-195, KI-206)
+
+- **KI-195:** el brillo de las baldosas WHA pasa de naranja saturado a un amarillo clarito (tinte (1,4; 1,34; 1,1)); sube en 0,35 s y se apaga en 2,5 s. El tinte deja de estar serializado. **KI-206:** ~100 baldosas brillantes más en la columna torre–Nexo–Archivo, frente a la torre y en las entradas de las zonas (108 en total, sin encimarse ni quedar tapadas).
+- **KI-187:** escalones de los portales sin cajas encimadas; barandas de la torre sin cruzarse con la torneada de la escalera ni postes duplicados; el contrapeso de la puerta pasa a ser una pesa de hierro y la traba de piedra deja de parpadear.
+- **Estructuras #1 y #3–#7:** peñascos facetados, cabañas con tejas y postigos, cueva con estalactitas y cristales, atalaya con techo de tejas, menhires y columnas del santuario, y puesto, taller de tierra y muelle con el kit de las tiendas.
+- **KI-191:** `TowerBuilder.Table/Chair/Shelf` y `MovablesSetup.Prop` usan los FBX de `Muebles/`; herramientas, tinteros, cuadernos, bastidores y la canasta del Archivo, los de `Escritura/` (si falta un FBX, queda la malla por código). Capturas en `Docs/Capturas/arte_mapa/`. Commit `056dd726`; necesita Build.
+
+## 2026-12-07 — Ambiente 4: sol hacia el Archivo, nubes sobre las crestas y motitas en las baldosas
+- Sol: viene del nor-noroeste (rumbo 160, antes −35) y pega hacia el Archivo; el lado oscuro de la torre queda del otro lado (`MapSky`).
+- Nubes: las franjas de AnimeSky se ponen sobre las crestas que se ven desde el valle, medidas en la escena (`MapSky.CloudBand`, `SkyLayoutMath`); si cambian las montañas se acomodan al volver a aplicar la luz.
+- Baldosas brillantes: motitas amarillo clarito que suben, tenues siempre y más al pisarlas; un solo sistema para todas, tope 48/32/24 y 20 en VR (`AmbientTileMotes`).
+- Smoke «ambiente vivo»: ya no confunde los sistemas de partículas con papeles flotantes (fallaba por «Pollen sin FloatVisual»); chequea también las motitas de baldosas.
+- Tests `AmbientTileMathTests` y `SkyLayoutMathTests`. No necesita Build (Map > Apply Lighting + guardar escena).
+- Tanda 3 (PC2): compila, EditMode 1219/1219, smoke «ambiente vivo» en verde (baldosas 108, tope 48). Con las montañas de arte-mapa2 el Build midió las franjas en (0,72; 0,95 / 0,68; 0,95) (cresta p85 sin bajar: 0,691).
+
+## 2026-12-07 — FÍSICAS (PC2): en la torre, faroles que se hamacan y una campana (KI-205)
+
+- Los dos faroles colgados de la planta baja pasan a péndulos y se cuelga una campana con badajo que suena al hamacarse (`MapTowerJoints`, `BellRinger`). Tests `BellMathTests` y chequeo de smoke. Necesita Build.
+- Tanda 3 (PC2): compila, EditMode 1219/1219 (BellMathTests en verde); smoke FALLA «KI-205: en la torre el farol colgado se hamaca (1,39 m) y vuelve a colgar (False); la campana suena al hamacarla (True)».
+
+## 2026-12-07 — FÍSICAS (PC2): el aro del campo de viento cuenta y un molino sube un balde (KI-204)
+
+- `RingCounter`: cada cosa que atraviesa el aro prende una cuenta y destella. `Windmill`: el viento corre el rotor sobre su eje (resorte de la junta) y eso lo hace girar; enrolla la soga y sube el balde. Constructor `MapWindToys`. Tests `WindToysMathTests` y 2 chequeos de smoke. Necesita Build.
+- Tanda 3 (PC2): compila, EditMode 1219/1219 (WindToysMathTests en verde); smoke FALLA los dos de KI-204: aro «pasadas 0, cero True» y molino «giro max 0,4 rad/s, balde 0,00 m, bajado True». Arreglo trivial en el smoke: la variable `wind` del molino chocaba con otra del mismo método (pasa a `windDir`).
+
+## 2026-12-07 — FÍSICAS (PC2): barquitos en el lago
+
+- Cuatro botes de madera con vela de papel frente al laboratorio del lago (`MapBoats`): flotan, el viento y el chorro de agua los empujan, se enderezan solos (`BoatKeel`), arden con fuego y el reinicio los devuelve. Chequeo de smoke. Necesita Build.
+- Tanda 3 (PC2): compila, EditMode 1219/1219; smoke FALLA «barquitos» (altura -1,78 contra ≈ -1,3 esperada: flotan más hundidos; inclinación 0°, corrido 2,4 m y vuelve True).
+
+## 2026-12-07 — VR (PC2): la planta baja de la torre ya no deja meterse en la pared (KI-210)
+
+- `TowerBuilder.WallSolids`: cajas de colisión del espesor del muro (20 segmentos, tramos sin hueco) como hijas de `TowerWall`; la cara interior coincide con la del muro. Necesita Build.
+- `PlayerSpawn.KeepHeadOutOfWalls` (VR): SphereCast del cuerpo a la cabeza; si una pared queda en el medio, se corre el rig (`VrRigMath.HeadPullBack`, `HeadRadius` 0,12). Ignora jugador, triggers y cuerpos con Rigidbody.
+- Tests EditMode `TowerWallSolidTests` (nuevo) y `HeadPullBack_OnlyWhenAWallIsBetweenBodyAndHead`; smoke `HarnessVrTower`: muro macizo y cabeza en la pared. Docs: KNOWN_ISSUES (KI-210).
+- Verificado (tanda 3, PC2): compila limpio, EditMode 1219/1219, smoke «torre: muro macizo en la planta baja (3 de 4 puntos)» y «VR cabeza en la pared (0,29 m del cuerpo)» en verde, con el Build.
+
+## 2026-12-07 — VR (PC2): el cinturón se agarra más fácil (KI-178, tercera parte)
+
+- Tamara (Quest): costaba agarrar del cinturón. Al bajar la vista la cabeza gira sobre el cuello y los ojos bajan y se adelantan; el cinturón, anclado a los ojos, se corría justo al buscarlo. Ahora se ancla al cuello (`VrBeltMath.NeckPivot` y `WaistCenter`): no se mueve al cabecear.
+- Radios más generosos: agarrar 0,13 → 0,17 m y guardar 0,17 → 0,22 m (decide la ranura más cercana). Con la herramienta en la mano, un frasco cercano ya no tapa la ranura de al lado al guardar.
+- Resaltado según lo que haría el Agarre (la misma cuenta que al apretarlo; `VrBeltMath.HoverSlot`): la ranura a sacar o, al guardar, la de la herramienta. Se agranda (×1,4), se aclara y vibra más fuerte (0,3). Agarre junto a un frasco o al grimorio con la mano ocupada: un cartel dice que va con la mano libre.
+- Tests `VrInventoryMathTests`: `WaistCenter_NoSeMueveAlMirarElCinturon`, `Radios_AlcanzanYDecideLaRanuraMasCercana`, `HoverSlot_ResaltaLoQueHariaElAgarre`. Necesita Build para probarlo en Quest.
+
+## 2026-12-07 — GRIMORIO (PC2): vestidor en el espejo de la planta baja
+
+- Decisión de Tamara: la apariencia del personaje se cambia solo en el espejo de la torre (una para todos los modos). E en PC o el
+  gatillo apuntando en VR (`MirrorWardrobe`, IPressable que se pega solo a cada `PlanarMirror`; sin Build) abre el grimorio en la página
+  Personalizar del editor de Damián (`Grimoire.OpenCharacter()`), corrido al costado para verse en el reflejo. «Listo» lo cierra.
+- La entrada provisoria de la portada y el alias `GrimoireScreen.Pause` se van. Al cerrar desde Personalizar, el libro vuelve a abrir en la portada.
+- Docs: GAME_DESIGN (nota del vestidor en «Grimorio como menú»).
+- Verificado: compila limpio en el Editor (tanda 3 de la PC2), EditMode 1219/1219 y en el smoke los chequeos del grimorio en verde (abrir, botones, editor de personaje, cerrar).
+
+## 2026-12-07 — GRIMORIO (PC2): rework E2, Ajustes, pausa y controles pasan al menú principal
+
+- Plan v2 (Tamara): el grimorio queda solo con el conocimiento. Menú principal: botón «Ajustes» (Juego, Control, Video, VR y Sonido;
+  reiniciar el mundo y olvidar lo aprendido con doble toque) y «Controles y ayuda» en lugar de «Información» (pestañas PC / VR con los
+  textos de GrimoireTexts). Hojas armadas por código (`MainMenu.Settings`, estilo en `Resources/UI/MainMenuSettings.uss`), con los botones
+  registrados para el puntero de VR.
+- Esc en el juego abre el menú como pausa («Volver al juego»; Esc otra vez vuelve); ya no sale de la sala de red. Con el grimorio
+  abierto, Esc lo cierra (`Grimoire.EscapeConsumedFrame`). El grimorio perdió Controles, Opciones y Pausa (`Grimoire.Settings.cs` borrado);
+  el reinicio del mundo se pide con `Grimoire.RequestWorldReset()`.
+- Docs: GAME_DESIGN (controles Esc/T/B y nota en «Grimorio como menú»).
+- Verificado: compila limpio en el Editor (tanda 3 de la PC2), EditMode 1219/1219 y en el smoke los chequeos del grimorio en verde (abrir, botones, editor de personaje, cerrar).
+
+## 2026-12-07 — GRIMORIO (PC2): rework E1, Grimoire.cs partido en partials + progreso y diagramación puros
+
+- Plan v2 del rework aprobado por Tamara: el grimorio queda solo con lo aprendido y lo que falta aprender; pausa, opciones y controles
+  pasan al menú principal y a Ajustes (etapas E2–E8). E1 no cambia nada visible.
+- `Grimoire.cs` (1523 líneas) se partió sin tocar lógica en `Grimoire.cs` (campos, ciclo de vida), `.Object` (abrir, agarrar, mano, modo
+  fijo), `.Navigation`, `.Screens`, `.Spells`, `.Settings` (se va en E2), `.Pages` (textos, trazo, pools) y `.Build`. El corte lo hace
+  `Logs/tanda/grimorio-E1/split.mjs` por anclas de texto.
+- Nuevos `GrimoireProgress` (contadores, libro que enseña cada cosa, «Aprendido en», «Aparece en», próximo libro) y `GrimoireLayout`
+  (páginas, filas y grilla calculadas), con `GrimoireProgressTests`.
+- Verificado: compila limpio en el Editor (tanda 3 de la PC2), EditMode 1219/1219 y en el smoke los chequeos del grimorio en verde (abrir, botones, editor de personaje, cerrar).
+
 ## 2026-12-07 — Build de Quest con la tanda 2A de PC2 (`c8d8a002`), sin publicar
 
 - Compilado en la PC1: 1054 tests EditMode en verde, Play smoke con 3 fallos (KI-207); build `PASS` con 0 errores, APK de 96,6 MB en `Builds/Quest/`. Subido a Meta ALPHA (build `1576823898848513`) a pedido de Tamara; sin probar en el visor.
@@ -336,6 +465,20 @@ Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qu
   - #9: libro cerrado (tapa teñible) y abierto, cuadernos S/M/L/redondo y 6 lienzos con bastidor.
 - W1-W5 en `wha_props.py`: pluma de Coco en latón pintado, libro, varita, espejo y poste con color de vértice y contorno, sin metalicidad y con mejoras de forma. El Brushbuddy no se tocó. Nueva opción `--solo` para reexportar solo algunos FBX.
 - Medidas, pivotes, tris y la lista de lo que **necesita código y Build en PC1** (ToolModels, PropCatalog, MapBelt, Lenses, Stamps, CanvasDesigns y el tinte por material de los libros): [modelos_escritura](Arte/modelos_escritura.md). Pen usa la pluma clásica; la de Coco queda como easter egg.
+## 2026-12-07 — Paletas y visor del personaje
+
+- Selectores más compactos, doce colores de pelo y seis tonos de piel guardados en el perfil local.
+- El visor usa un fondo de pergamino oscuro, una barra de giro de 360° y dos botones para acercar la cara y volver a cuerpo entero. [Avatar modular](AVATAR_MODULAR.md).
+
+## 2026-12-07 — Personalización en el grimorio y postura del avatar
+
+- Pausa muestra un retrato y abre Personalizar. Peinados, caras y tres paletas se actualizan al seleccionar y se guardan en el perfil local.
+- El torso se inclina más al ganar velocidad, con flexión distribuida entre columna y pecho. La postura empieza a enderezarse tras medio segundo quieto. [Avatar modular](AVATAR_MODULAR.md).
+
+## 2026-12-07 — Equilibrio lateral y brazos del avatar
+
+- Límite lateral de 7° en el pecho y corrección visual de la pelvis cuando los apoyos quedan lejos hacia un mismo lado. El pie en vuelo recupera separación al volver a pisar de costado.
+- Manos algo más altas, apertura de brazos al desplazarse de lado y respuesta amortiguada en los antebrazos. [Avatar modular](AVATAR_MODULAR.md).
 
 ## 2026-12-07 — Zancada y cambios de dirección del avatar
 

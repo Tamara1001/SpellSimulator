@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 560" font-family="Nunito, Segoe UI, sans-serif">
+  <!-- Mockup (Docs/CONTROLES_ARRANQUE_PLAN.md): chuleta de cada mano en VR que se va borrando, avisos de acción y pistas de PC que se apagan. -->
+  <defs>
+    <style>
+      .t{font-size:16px;font-weight:700;fill:#3a2616}
+      .s{font-size:12px;fill:#5c4630}
+      .row{font-size:13px;fill:#f6eace}
+      .done{font-size:13px;fill:#f6eace;opacity:.35}
+      .k{font-size:11px;font-weight:700;fill:#3a2616}
+    </style>
+    <g id="hand">
+      <path d="M0 40 q-6-30 6-38 q8-4 10 8 l2-22 q2-10 10-8 q6 2 6 12 l1-6 q3-8 10-5 q5 3 4 12 l2-2 q4-6 9-2 q4 4 2 14 l-6 40 q-4 18-24 20 q-20 0-28-25z" fill="#f1c9a5" stroke="#9c6b48" stroke-width="2"/>
+    </g>
+  </defs>
+  <rect width="1000" height="560" fill="#f6efe0"/>
+
+  <!-- ===== 1. VR: chuleta por mano ===== -->
+  <text class="t" x="20" y="30">1. VR: al mirar la mano, la chuleta de esa mano con lo que todavía no usaste</text>
+
+  <!-- mano izquierda -->
+  <use href="#hand" x="90" y="200"/>
+  <g transform="translate(40,70)">
+    <rect width="250" height="96" rx="8" fill="#1a1220" fill-opacity="0.88" stroke="#dbac4e"/>
+    <circle cx="20" cy="22" r="10" fill="#8cc4ff" stroke="#5c3b24"/><text class="k" x="16" y="26">X</text>
+    <text class="row" x="38" y="27">Deshacer el último trazo</text>
+    <circle cx="20" cy="50" r="10" fill="#9be8ae" stroke="#5c3b24"/><text class="k" x="16" y="54">Y</text>
+    <text class="row" x="38" y="55">Grimorio · mantener: reiniciar</text>
+    <rect x="9" y="70" width="24" height="16" rx="8" fill="#ffd27a" stroke="#5c3b24" opacity=".35"/>
+    <text class="done" x="38" y="83">✓ Caminar (stick)  — ya aprendido</text>
+  </g>
+  <text class="s" x="40" y="300">mano izquierda</text>
+
+  <!-- mano derecha -->
+  <use href="#hand" x="420" y="200"/>
+  <g transform="translate(330,70)">
+    <rect width="270" height="96" rx="8" fill="#1a1220" fill-opacity="0.88" stroke="#dbac4e"/>
+    <rect x="6" y="14" width="44" height="16" rx="8" fill="#ffd27a" stroke="#5c3b24"/><text class="k" x="10" y="26" font-size="10">Gatillo</text>
+    <text class="row" x="58" y="27">Dibujar</text>
+    <rect x="6" y="42" width="44" height="16" rx="8" fill="#ffd27a" stroke="#5c3b24"/><text class="k" x="10" y="54" font-size="10">Agarre</text>
+    <text class="row" x="58" y="55">Agarrar</text>
+    <circle cx="22" cy="78" r="10" fill="#ffd866" stroke="#5c3b24"/><text class="k" x="18" y="82">B</text>
+    <text class="row" x="58" y="83">Otro objeto · mantener: arrojar</text>
+  </g>
+  <text class="s" x="460" y="300">mano derecha</text>
+  <text class="s" x="40" y="322">Cada renglón se tilda y se apaga después de 2 usos con éxito. «X Deshacer» recién aparece después del primer trazo.</text>
+  <text class="s" x="40" y="338">Sin renglones pendientes, la chuleta no aparece más. Vuelve con «Volver a mostrar las ayudas» en Controles y ayuda.</text>
+
+  <!-- ===== 2. Avisos de acción (ya hechos) ===== -->
+  <text class="t" x="640" y="30">2. Al apretar (ya hecho)</text>
+  <use href="#hand" x="700" y="200"/>
+  <g transform="translate(680,120)">
+    <rect width="120" height="28" rx="6" fill="#1a1220" fill-opacity="0.85"/>
+    <circle cx="18" cy="14" r="9" fill="#8cc4ff" stroke="#5c3b24"/><text class="k" x="14" y="18">X</text>
+    <text class="row" x="34" y="19">Deshacer</text>
+  </g>
+  <text class="s" x="820" y="138">vibra 1 vez</text>
+  <g transform="translate(680,160)">
+    <rect width="170" height="28" rx="6" fill="#1a1220" fill-opacity="0.85"/>
+    <circle cx="18" cy="14" r="9" fill="#bdbdbd" stroke="#6a6a6a"/><text class="k" x="14" y="18" fill="#6a6a6a">X</text>
+    <line x1="8" y1="22" x2="28" y2="6" stroke="#9a9a9a" stroke-width="2"/>
+    <text x="34" y="19" font-size="13" fill="#9a9a9a">Nada que deshacer</text>
+  </g>
+  <text class="s" x="860" y="178">vibra 2 veces corto</text>
+  <text class="s" x="640" y="300">9 cm sobre la mano que apretó, 1,3 s, sube y se va.</text>
+
+  <!-- ===== 3. PC ===== -->
+  <text class="t" x="20" y="378">3. PC: las pistas del panel de contexto se apagan cuando ya usaste la tecla</text>
+  <g transform="translate(40,402)">
+    <text class="s" x="0" y="0">Primeros minutos</text>
+    <rect x="0" y="10" width="560" height="40" rx="8" fill="#1a1220" fill-opacity="0.85"/>
+    <text x="14" y="35" font-size="14" font-weight="700" fill="#f6dc96">Pluma</text>
+    <rect x="70" y="24" width="60" height="7" fill="#9668d2"/><text x="136" y="33" font-size="12" fill="#d6c6a8">73 %</text>
+    <rect x="180" y="20" width="34" height="20" rx="4" fill="#ecdcba"/><text class="k" x="185" y="34">Clic</text><text x="220" y="35" font-size="13" fill="#f6eace">Dibujar</text>
+    <rect x="285" y="20" width="20" height="20" rx="4" fill="#ecdcba"/><text class="k" x="291" y="34">R</text><text x="311" y="35" font-size="13" fill="#f6eace">Recargar</text>
+    <rect x="385" y="20" width="44" height="20" rx="4" fill="#ecdcba"/><text class="k" x="389" y="34">Rueda</text><text x="435" y="35" font-size="13" fill="#f6eace">Grosor</text>
+
+    <text class="s" x="0" y="72">Después de usar Clic y R dos veces</text>
+    <rect x="0" y="80" width="300" height="40" rx="8" fill="#1a1220" fill-opacity="0.85"/>
+    <text x="14" y="105" font-size="14" font-weight="700" fill="#f6dc96">Pluma</text>
+    <rect x="70" y="94" width="60" height="7" fill="#9668d2"/><text x="136" y="103" font-size="12" fill="#d6c6a8">73 %</text>
+    <rect x="180" y="90" width="44" height="20" rx="4" fill="#ecdcba"/><text class="k" x="184" y="104">Rueda</text><text x="230" y="105" font-size="13" fill="#f6eace">Grosor</text>
+  </g>
+  <text class="s" x="640" y="430">Las pistas junto a la mira («E Agarrar») se quedan:</text>
+  <text class="s" x="640" y="446">dicen qué se puede hacer con lo que mirás.</text>
+  <text class="s" x="20" y="554">Mockup, no captura. Íconos de botones como los del sprite asset de información (vr_x, vr_y, vr_b, vr_trigger, vr_grip).</text>
+</svg>

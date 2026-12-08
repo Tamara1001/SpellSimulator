@@ -73,11 +73,15 @@ namespace SpellSimulator.EditorTools.Map
             TowerProps.Build(map, lit, TowerOrigin());
             MapTowerMap.Build(map, lit, TowerOrigin());
             MapTutorial.Build(map, lit, TowerOrigin());   // torre-tutorial: barrera, palanca de salteo, faroles y terraza
+            TowerDecor.Build(lit);                        // arte-mapa2: ambientación del interior de la torre
             MapBelt.Build(map, lit, WorkshopGround(WorkshopLayout.ToolTable) + WorkshopLayout.Offset(new Vector3(-0.45f, 0.822f, -0.24f)));   // cinturon en la mesa del taller del bazar
             CanvasDesigns.Build(map, lit, TowerOrigin(), stampSpot);
             MapStructures.Build(map, lit);   // torre de vigia, cabanas, cueva, peñascos, circulo, santuario, puesto y portales
             MapRopes.Build(map, lit);        // puente colgante sobre el arroyo (KI-205, FISICAS): las tablas se arman en Play
             MapToys.Build(map, lit);         // juguetes de fisica: rampa de troncos (tierra) y fogata con farolitos (fuego)
+            MapBoats.Build(map, lit);        // barquitos de madera con vela frente al laboratorio del lago (flotan, se empujan, se enderezan)
+            MapWindToys.Build(map, lit);     // campo de viento: el aro cuenta las pasadas y un molino sube un balde con el viento
+            MapTowerJoints.Build(map, lit, TowerOrigin());   // torre: faroles colgados que se hamacan y una campana con badajo
             MapSignposts.Build(map, lit);    // postes con flechas del Nexo y del Archivo (despues de MapStructures: usan el piso real)
             MapWhaTiles.Build(map, lit);     // baldosas WHA en el camino Nexo -> laboratorio (ARTE A2; enganche WhaTilePath)
             MapGlowTiles.Attach(map);        // esas baldosas se iluminan al pisarlas (GlowTile, PORTALES)
@@ -553,11 +557,12 @@ namespace SpellSimulator.EditorTools.Map
             var random = new System.Random(23);
             float Next(float min, float max) => min + (float)random.NextDouble() * (max - min);
 
-            // Los prototipos de siempre, con tronco y copa en una sola submalla para combinarlos (mismo material).
-            var protos = new Mesh[TreeBuilder.Variants];
+            // El pino del valle en versión liviana (TreeBuilder.BuildMountainPine, 4 variantes), con tronco y copa en una sola submalla
+            // para combinarlos (mismo material).
+            var protos = new Mesh[TreeBuilder.PineVariants];
             for (int v = 0; v < protos.Length; v++)
             {
-                protos[v] = TreeBuilder.Build(TreeBuilder.Species.Pine, v).Build($"MountainPine_{v}");
+                protos[v] = TreeBuilder.BuildMountainPine(v).Build($"MountainPine_{v}");
                 int[] all = protos[v].triangles;
                 protos[v].subMeshCount = 1;
                 protos[v].SetTriangles(all, 0);
@@ -660,7 +665,7 @@ namespace SpellSimulator.EditorTools.Map
             var sun = GameObject.Find("Directional Light");
             if (sun != null)
             {
-                sun.transform.rotation = Quaternion.Euler(42f, -35f, 0f);
+                sun.transform.rotation = MapSky.SunRotation;   // ambiente 4: pega hacia el Archivo (antes Euler(42, -35, 0))
                 var light = sun.GetComponent<Light>();
                 light.color = new Color(1f, 0.86f, 0.66f);   // sol calido del estilo "taller" (ARTE_REWORK_PLAN A0, v3)
                 light.intensity = 1.35f;
@@ -679,9 +684,10 @@ namespace SpellSimulator.EditorTools.Map
             sky.SetColor("_HorizonColor", SkyHorizon);
             sky.SetColor("_ZenithColor", new Color(0.212f, 0.573f, 0.722f));   // #3692B8 (referencia anime del equipo)
             sky.SetTexture("_CloudTex", AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/_Project/Art/Textures/Sky/tex_sky_clouds_02.png"));
-            // Franjas por encima de las montañas del valle (tapan el cielo hasta ~0,3 de altura).
             sky.SetVector("_CloudRepeat", new Vector4(6f, 9f, 0f, 0f));
-            sky.SetVector("_CloudBand", new Vector4(0.12f, 0.62f, 0.06f, 0.36f));
+            // Franjas por encima de las crestas que se ven desde el valle, medidas en la escena (antes fijas en 0,12-0,62 / 0,06-0,36,
+            // y las montañas las tapaban). Si cambian las montañas, volver a correr Map > Apply Lighting.
+            sky.SetVector("_CloudBand", MapSky.CloudBand());
             sky.SetFloat("_SkyExposure", 0.8f);
             // Sky.mat venia de Skybox/Procedural, con su propio _SunSize (0,04): se pisa para que el sol sea un disco chico.
             sky.SetFloat("_SunSize", 0.9985f);

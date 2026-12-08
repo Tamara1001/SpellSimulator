@@ -16,6 +16,7 @@ namespace SpellSimulator.Player
         /// </summary>
         private void LateUpdate()
         {
+            TickVrCanvasView(); // vista de frente en VR (agarre-vr5): la pose del lienzo presentado gana a todo lo de Update
             if (aimOutline == null)
             {
                 if (aimOutlineTried) return;
@@ -39,6 +40,7 @@ namespace SpellSimulator.Player
 
         private void OnDisable()
         {
+            EndVrCanvasView(true);
             if (aimOutline != null) aimOutline.Show(null);
         }
     }

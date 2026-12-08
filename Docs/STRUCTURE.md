@@ -36,7 +36,7 @@ SpellSimulator/
 │   │   ├── Art/Generated/        #   mallas generadas por MapBuilder (terreno, pinos, rocas, torre, muebles); no editar a mano
 │   │   ├── Art/Models/WHA/       #   FBX de props de Witch Hat Atelier (baldosas, linterna de Coco + poste, pluma de Coco, varita de tinta, libro, marco y vista del Windowway, espejo y su soporte; el Brushbuddy riggeado va en Resources/WHA/); salen de Tools/Blender/wha_props.py
 │   │   ├── Scripts/              #   SpellSimulator.Runtime.asmdef
-│   │   │   ├── Learning/         #   GlyphLore, DiscoveryState, Discovery, LibraryBook, Grimoire, GrimoireButton, LearningFlow + MapStageHighlighter (etapa sugerida en el tablero), ReadBeacon (faroles y estandartes que se prenden al leer)
+│   │   │   ├── Learning/         #   GlyphLore, DiscoveryState, Discovery, LibraryBook, Grimoire, Grimoire.*.cs (partials por sección), GrimoireProgress (contadores, pistas), GrimoireLayout (diagramación calculada), GrimoireButton, LearningFlow + MapStageHighlighter (etapa sugerida en el tablero), ReadBeacon (faroles y estandartes que se prenden al leer)
 │   │   │   ├── Audio/            #   AudioLibrary, AudioDirector, GameAudio, AmbientEmitter, FootstepAudio, CollisionAudio
 │   │   │   ├── Canvas/           #   DrawingCanvas
 │   │   │   ├── Casting/          #   SpellCaster, SealActivation, SealReader, SealRecord, StampPattern
@@ -67,6 +67,7 @@ SpellSimulator/
 
 ## Red (multijugador)
 - `Scripts/Net/`: `NetSession` (sala por Relay/IP directa), `NetPlayer` (avatar de red), `NetHud`, `ClientNetworkTransform`.
+- `Scripts/Player/AvatarAppearance.cs` y `AvatarCatalog.cs` resuelven el perfil y sus variantes. `Scripts/Learning/Grimoire.Avatar.cs` contiene las páginas del personaje y `Resources/Avatar/Catalog.asset` guarda sus referencias de arte.
 - `Scripts/Net/World/`: `NetWorld` (mundo compartido), `NetBody`, `NetBodyMath`, `NetCanvasSync` (trazos), `NetCast` + `SpellIRCodec` (lanzamiento), `NetSpawn` (cuerpos creados en juego), `NetDuel` + `DuelArena` (Duelo en red y su arena); reglas puras en `Scripts/Combat/DuelMatch.cs`.
 - `Scripts/Net/Bots/`: `BotOptions`, `NetBot` (jugadores automaticos; ver HARNESS).
 - `Editor/`: `NetSetup` (avatar de red), `HarnessNetSmoke`, `HarnessBots`, `BotBuild`.

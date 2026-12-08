@@ -53,7 +53,7 @@ namespace SpellSimulator.EditorTools.Map
         /// Planta baja: la puerta empieza trabada y se destraba de tres formas, en el muro al este de la puerta (270): un pestillo que el viento
         /// corre, un contrapeso que una columna (agua o aire) levanta, o una piedra que la tierra con Crush rompe.
         /// </summary>
-        public const float LatchAngle = 270f, WeightAngle = 288f, StoneAngle = 234f;
+        public const float LatchAngle = 270f, StoneAngle = 234f;
         /// <summary>Separacion (m) entre la barra del pestillo y el muro: la barra cruza la puerta por dentro (la hoja abre hacia adentro y choca con ella).</summary>
         public const float LatchGap = 0.4f;
         public const string DoorLatchesName = "DoorLatches", DoorStoneName = "TutorialDoorStone";
@@ -152,13 +152,22 @@ namespace SpellSimulator.EditorTools.Map
 
         // ---------------------------------------------------------------- palanca de salteo
 
+        private const string SkipLeverModel = WhaProps.Furniture + "SM_Palanca_Salteo";
+
         private static void SkipLever(Transform parent, Material material)
         {
             var b = new LowPolyMesh();
-            b.Box(Matrix4x4.Translate(new Vector3(0f, 0.45f, 0f)), new Vector3(0.3f, 0.9f, 0.3f), Stone, Stone * 0.9f);
-            b.Box(Matrix4x4.Translate(new Vector3(0f, 0.93f, 0f)), new Vector3(0.38f, 0.06f, 0.38f), Iron);
-            b.Box(Matrix4x4.TRS(new Vector3(0f, 1.14f, -0.06f), Quaternion.Euler(-22f, 0f, 0f), Vector3.one), new Vector3(0.05f, 0.42f, 0.05f), Iron);
-            b.Box(Matrix4x4.Translate(new Vector3(0f, 1.36f, -0.14f)), new Vector3(0.13f, 0.13f, 0.13f), LeverRed);
+            // Modelo WHA (Tools/Blender/WHA/palanca.py): pie de madera oscura con fajas de latón, placa «SALTEAR TUTORIAL» del lado del
+            // jugador (-Z) y brazo de latón con mango claro, inclinado -22° como el de antes. Entra en el mismo BoxCollider.
+            if (AssetDatabase.LoadAssetAtPath<GameObject>($"{WhaProps.Folder}/{SkipLeverModel}.fbx") != null)
+                WhaProps.BakePieces(b, SkipLeverModel, Matrix4x4.identity);
+            else
+            {
+                b.Box(Matrix4x4.Translate(new Vector3(0f, 0.45f, 0f)), new Vector3(0.3f, 0.9f, 0.3f), Stone, Stone * 0.9f);
+                b.Box(Matrix4x4.Translate(new Vector3(0f, 0.93f, 0f)), new Vector3(0.38f, 0.06f, 0.38f), Iron);
+                b.Box(Matrix4x4.TRS(new Vector3(0f, 1.14f, -0.06f), Quaternion.Euler(-22f, 0f, 0f), Vector3.one), new Vector3(0.05f, 0.42f, 0.05f), Iron);
+                b.Box(Matrix4x4.Translate(new Vector3(0f, 1.36f, -0.14f)), new Vector3(0.13f, 0.13f, 0.13f), LeverRed);
+            }
             Vector3 at = parent.position + TowerBuilder.Polar(7.4f, 102f, TowerBuilder.TerraceY);
             Vector3 spawn = SpawnPoint(parent);
             Vector3 toSpawn = spawn - at;
@@ -210,7 +219,7 @@ namespace SpellSimulator.EditorTools.Map
         }
 
         /// <summary>Farolito apagado con su luz como hijo (se enciende al cumplir la accion). Devuelve la luz.</summary>
-        private static GameObject CheckLamp(Transform parent, Material material, string name, Vector3 local, float pole = 0f)
+        private static GameObject CheckLamp(Transform parent, Material material, string name, Vector3 local, float pole = 0f, Vector3 hookDir = default, float hookHeight = 0f)
         {
             // Linterna de Coco (modelo WHA, A2) apagada, centrada en el origen; la "Glow" es su vidrio encendido.
             const float height = 0.32f;
@@ -223,6 +232,18 @@ namespace SpellSimulator.EditorTools.Map
                 body.Box(Matrix4x4.Translate(new Vector3(0f, -0.12f - (pole - 0.12f) * 0.5f, 0f)), new Vector3(0.05f, pole - 0.12f, 0.05f), Iron);
                 body.Box(Matrix4x4.Translate(new Vector3(0f, -pole + 0.03f, 0f)), new Vector3(0.24f, 0.06f, 0.24f), Iron);
             }
+            // Gancho de hierro (estaciones de la torre): poste desde el piso a un costado, brazo por encima y una cadenita de la que cuelga.
+            if (hookDir.sqrMagnitude > 0.01f && hookHeight > 0.2f)
+            {
+                Vector3 side = new Vector3(hookDir.x, 0f, hookDir.z).normalized * HookReach;
+                float top = HookArmY, postH = hookHeight + top;
+                body.Box(Matrix4x4.Translate(side + new Vector3(0f, top - postH * 0.5f, 0f)), new Vector3(0.045f, postH, 0.045f), Iron);
+                body.Box(Matrix4x4.Translate(side + new Vector3(0f, -hookHeight + 0.03f, 0f)), new Vector3(0.2f, 0.06f, 0.2f), Iron);
+                body.Box(Matrix4x4.TRS(side * 0.5f + new Vector3(0f, top, 0f), Quaternion.LookRotation(side), Vector3.one), new Vector3(0.035f, 0.035f, HookReach + 0.04f), Iron);
+                body.Box(Matrix4x4.Translate(new Vector3(0f, top - 0.02f, 0f)), new Vector3(0.05f, 0.025f, 0.05f), Brass);
+                float chainTop = top - 0.03f, chainBottom = lanternBase.y + height;
+                body.Box(Matrix4x4.Translate(new Vector3(0f, (chainTop + chainBottom) * 0.5f, 0f)), new Vector3(0.014f, chainTop - chainBottom, 0.014f), Iron);
+            }
             var glow = new LowPolyMesh();
             WhaProps.CocoGlassInto(glow, lanternBase, height, LampLit);
             Vector3 at = parent.position + local;
@@ -234,6 +255,9 @@ namespace SpellSimulator.EditorTools.Map
             lit.SetActive(false);
             return lit;
         }
+
+        /// <summary>Gancho del farolito: distancia del poste al farol y altura del brazo sobre el centro del farol (m).</summary>
+        private const float HookReach = 0.22f, HookArmY = 0.36f;
 
         private static Vector3 SpawnPoint(Transform parent) =>
             parent.position + new Vector3(SpawnRules.TerraceOffset.x, TowerBuilder.TerraceY, SpawnRules.TerraceOffset.y);
@@ -361,48 +385,120 @@ namespace SpellSimulator.EditorTools.Map
             var b = new LowPolyMesh();
             HoleRail(b, parent, material, "Tutorial_Rail", y, o);
 
-            // La pila tapa el pasillo entre la baranda y el muro en PileAngle: dos cajas grandes de ancho, dos chicas arriba, otra grande
-            // detras y un barril. Para bajar hay que moverla (E).
+            // La pila tapa el pasillo entre la baranda y el muro en PileAngle: dos cajas grandes de ancho y una chica arriba de cada una (asi
+            // no se salta). Para bajar hay que moverla (E). Tamara (build c8d8a002): habia demasiadas cajas; se sacaron la caja de atras y el barril.
             float yaw = TowerBuilder.TangentYaw(PileAngle);
             MovablesSetup.Prop(props, material, "TutorialCrate_A", MovablesSetup.Kind.BigBox, o + TowerBuilder.Polar(4.58f, PileAngle, y + 0.02f), yaw + 2f);
             MovablesSetup.Prop(props, material, "TutorialCrate_B", MovablesSetup.Kind.BigBox, o + TowerBuilder.Polar(5.34f, PileAngle, y + 0.02f), yaw - 3f);
-            MovablesSetup.Prop(props, material, "TutorialCrate_C", MovablesSetup.Kind.BigBox, o + TowerBuilder.Polar(4.95f, PileAngle - 7f, y + 0.02f), yaw + 5f);
             MovablesSetup.Prop(props, material, "TutorialBox_A", MovablesSetup.Kind.SmallBox, o + TowerBuilder.Polar(4.58f, PileAngle, y + 0.84f), yaw + 20f);
             MovablesSetup.Prop(props, material, "TutorialBox_B", MovablesSetup.Kind.SmallBox, o + TowerBuilder.Polar(5.34f, PileAngle, y + 0.84f), yaw - 15f);
-            MovablesSetup.Prop(props, material, "TutorialBarrel", MovablesSetup.Kind.Barrel, o + TowerBuilder.Polar(5.0f, PileAngle + 6f, y + 0.02f), 0f);
 
             // Carteles 6 y 10 (carteles.md): pegados al muro, de frente al centro. El 6 en la llegada; el 10 antes de la pila (de cara a quien camina hacia ella).
-            WallCard(parent, material, "Note_Tutorial_Practice", 342f, y, "<b>E</b> · Agarrar y soltar", "Probá con lo que haya");
+            WallCard(parent, material, "Note_Tutorial_Practice", 342f, y, "<b>E</b> · Agarrar · <b>E</b> otra vez: soltar", "<b>E</b> mantenida: queda flotando");
             WallCard(parent, material, "Note_Tutorial_Pile", 216f, y, "<b>E</b> · Mover las cajas", "Despejá la bajada");
 
             Exercises(parent, props, material, y, o);
         }
 
-        // Practica OPCIONAL en el disco central, del lado norte (junto a la baranda del hueco, lejos del camino este-oeste del anillo):
-        // tres estaciones en fila, de izquierda a derecha para quien mira al norte: 1) pedestal con un lienzo acostado y un papel fantasma
-        // flotando encima, 2) lo mismo con el fantasma parado, 3) diana contra la baranda. Mas objetos sueltos para agarrar, apilar y tirar.
-        // El orden de numeracion es el del recorrido (de oeste a este, angulos decrecientes).
-        private const float StationR = 3.2f, FloatAngle = 148f, UprightAngle = 118f, TargetAngle = 88f, TargetR = 3.97f;
+        // Practica OPCIONAL en el disco central, del lado norte (junto a la baranda del hueco, lejos del camino este-oeste del anillo).
+        // Cuatro estaciones numeradas en el orden en que se las encuentra al llegar (por el este, angulos crecientes): 1) dejar algo flotando
+        // (mantener E) en un cubo fantasma, 2) lienzo acostado en el aire, 3) lienzo parado, 4) diana contra la baranda, con una alfombra de tiro.
+        // Alrededor de la 1 hay objetos que arrancan flotando: se agarran y, con un toque de E, dejan de flotar y caen.
+        private const float StationR = 3.2f, PinAngle = 30f, FloatAngle = 64f, UprightAngle = 98f, TargetAngle = 140f, TargetR = 3.97f;
         private const float PedestalTop = 0.9f, GhostHeight = 1.55f, PaperSize = 0.5f;
+        /// <summary>Cubo fantasma de la estacion FLOTAR: lado (m) y altura de su centro sobre el piso.</summary>
+        private const float PinCube = 0.5f, PinCubeY = 1.45f;
+        /// <summary>Alfombra de tiro: distancia de su centro al eje de la torre (m), y ancho / largo.</summary>
+        private const float ThrowMatR = 2.5f, ThrowMatW = 0.6f, ThrowMatL = 0.9f;
+        /// <summary>Colores del pedestal: madera de la torre, madera de los marcos y el dorado de los marcos (los mismos de TowerDecor).</summary>
+        private static readonly Color PedestalWood = new Color(0.38f, 0.23f, 0.14f), PedestalWoodLight = new Color(0.42f, 0.26f, 0.15f), PedestalTrim = new Color(0.78f, 0.6f, 0.3f);
+        /// <summary>Alfombritas de las estaciones (lana roja con guarda crema) y el oro del cubo fantasma (HDR suave: brilla con el bloom).</summary>
+        private static readonly Color RugRed = new Color(0.55f, 0.2f, 0.16f), RugBorder = new Color(0.86f, 0.74f, 0.52f), RugBlue = new Color(0.2f, 0.28f, 0.45f);
+        private static readonly Color GhostGold = new Color(1.6f, 1.2f, 0.45f);
 
         private static void Exercises(Transform parent, Transform props, Material material, float y, Vector3 o)
         {
-            Vector3 At(float r, float angle, float dy = 0.02f) => o + TowerBuilder.Polar(r, angle, y + dy);
+            Vector3 At(float r, float angle, float dy) => o + TowerBuilder.Polar(r, angle, y + dy);
 
-            // Lo minimo para practicar agarrar y apilar, en el lado sudeste (el pasillo y el centro quedan libres): una caja grande con una chica
-            // encima, otra chica suelta y un barril.
-            MovablesSetup.Prop(props, material, "Practice_BigBox", MovablesSetup.Kind.BigBox, At(2.7f, 28f), 15f);
-            MovablesSetup.Prop(props, material, "Practice_Box_A", MovablesSetup.Kind.SmallBox, At(2.7f, 28f, 0.84f), -10f);
-            MovablesSetup.Prop(props, material, "Practice_Box_B", MovablesSetup.Kind.SmallBox, At(2.3f, 48f), 8f);
-            MovablesSetup.Prop(props, material, "Practice_Barrel_A", MovablesSetup.Kind.Barrel, At(2.8f, 6f), 0f);
+            // Objetos que arrancan flotando (World.StartsFloating) alrededor de la estacion 1, donde antes estaban las cajas de practica:
+            // se agarran (E), un toque de E los suelta y caen, y E mantenida los deja flotando otra vez.
+            (string name, MovablesSetup.Kind kind, float r, float angle, float h)[] floaters =
+            {
+                ("FloatProp_Box_A", MovablesSetup.Kind.SmallBox, 2.6f, 10f, 1.25f),
+                ("FloatProp_Book", MovablesSetup.Kind.Book, 2.35f, 19f, 1.5f),
+                ("FloatProp_Candle", MovablesSetup.Kind.Candle, 2.4f, 42f, 1.35f),
+                ("FloatProp_Pot", MovablesSetup.Kind.Pot, 2.75f, 50f, 1.1f),
+            };
+            foreach (var f in floaters)
+            {
+                var go = MovablesSetup.Prop(props, material, f.name, f.kind, At(f.r, f.angle, f.h), f.angle * 3f);
+                if (go != null) go.AddComponent<StartsFloating>();
+            }
 
             var template = GameObject.Find("PaperCanvas");
 
+            PinStation(parent, material, PinAngle, y);
             PaperStation(parent, material, props, template, "Exercise_Float", FloatAngle, y, TutorialExercise.Kind.Float, "Note_Tutorial_Float",
-                "<b>1</b> · Lienzo en el aire", "Llevalo al papel fantasma");
+                "<b>2</b> · Lienzo en el aire", "Llevalo al fantasma y mantené <b>E</b>");
             PaperStation(parent, material, props, template, "Exercise_Upright", UprightAngle, y, TutorialExercise.Kind.Upright, "Note_Tutorial_Upright",
-                "<b>2</b> · Lienzo vertical", "<b>Clic der.</b> + mouse: girar");
+                "<b>3</b> · Lienzo vertical", "<b>Clic der.</b> + mouse: girar · mantené <b>E</b>");
             Target(parent, material, props, TargetAngle, y);
+
+            // Alfombritas delante de cada estacion (donde se para quien practica): mas lindo y marca el lugar. Sin collider.
+            var rugs = new LowPolyMesh();
+            foreach (float a in new[] { PinAngle, FloatAngle, UprightAngle })
+                StationRug(rugs, TowerBuilder.Polar(StationR - 0.75f, a, y), RugRed);
+            MapBuilder.Place("Tutorial_Rugs_2", parent, MapBuilder.SaveMesh(rugs.Build("Tutorial_Rugs_2")), material, o, Quaternion.identity).isStatic = true;
+        }
+
+        /// <summary>Alfombrita redonda (local a la torre): guarda crema, campo de color y un rombo central; 1-2 cm sobre el piso.</summary>
+        private static void StationRug(LowPolyMesh b, Vector3 center, Color field)
+        {
+            b.Frustum(Matrix4x4.Translate(center + Vector3.up * 0.004f), 0.38f, 0.38f, 0f, 0.008f, 16, RugBorder);
+            b.Frustum(Matrix4x4.Translate(center + Vector3.up * 0.006f), 0.33f, 0.33f, 0f, 0.008f, 16, field);
+            b.Frustum(Matrix4x4.Translate(center + Vector3.up * 0.008f), 0.12f, 0.12f, 0f, 0.008f, 4, RugBorder);
+        }
+
+        /// <summary>
+        /// Estacion 1 del piso 2, DEJAR FLOTANDO: pedestal con un cubo fantasma dorado encima (solo aristas, sin collider). Dejar cualquier objeto
+        /// movible flotando adentro del cubo (E mantenida / Agarre mantenido) prende el farolito (World.TutorialPinStation).
+        /// </summary>
+        private static void PinStation(Transform parent, Material material, float angle, float y)
+        {
+            const string name = "Exercise_Pin";
+            Vector3 foot = parent.position + TowerBuilder.Polar(StationR, angle, y);
+            float yaw = TowerBuilder.TangentYaw(angle);
+            Pedestal(parent, material, name, foot, yaw);
+
+            // Cubo de aristas (12 listones finos) y cuatro chispas en las esquinas de arriba.
+            var cube = new LowPolyMesh();
+            float h = PinCube * 0.5f;
+            const float bar = 0.018f;
+            foreach (float u in new[] { -h, h })
+                foreach (float v in new[] { -h, h })
+                {
+                    cube.Box(Matrix4x4.Translate(new Vector3(u, 0f, v)), new Vector3(bar, PinCube, bar), GhostGold);
+                    cube.Box(Matrix4x4.Translate(new Vector3(0f, u, v)), new Vector3(PinCube, bar, bar), GhostGold);
+                    cube.Box(Matrix4x4.Translate(new Vector3(u, v, 0f)), new Vector3(bar, bar, PinCube), GhostGold);
+                }
+            Vector3 cubeAt = foot + Vector3.up * PinCubeY;
+            var frame = MapBuilder.Place(name + "_Frame", parent, MapBuilder.SaveMesh(cube.Build("Tutorial_PinCube")), material, cubeAt, Quaternion.Euler(0f, yaw, 0f));
+            frame.isStatic = false;
+
+            var exerciseGo = new GameObject(name);
+            exerciseGo.transform.SetParent(parent, false);
+            exerciseGo.transform.SetPositionAndRotation(cubeAt, Quaternion.Euler(0f, yaw, 0f));
+            var glow = CheckLamp(parent, material, name + "_Lamp", TowerBuilder.Polar(StationR + 0.55f, angle, y + PedestalTop + 0.2f), 0f,
+                TowerBuilder.Polar(1f, angle, 0f), PedestalTop + 0.2f);
+            var exercise = exerciseGo.AddComponent<TutorialExercise>();
+            exercise.Configure(TutorialExercise.Kind.Pin, glow);
+            var station = exerciseGo.AddComponent<TutorialPinStation>();
+            station.Configure(exercise, h);
+            EditorUtility.SetDirty(station);
+
+            GestureSlate(parent, material, "Slate_" + name, foot, angle, y, "<b>E</b> toque: cae\n<b>E</b> mantenida: flota");
+            Note(parent, material, "Note_Tutorial_Pin", foot + Vector3.up * 2.45f, parent.position + new Vector3(0f, y + 2.45f, 0f),
+                "<b>1</b> · Dejá algo flotando en el cubo\nAgarralo y mantené <b>E</b> (un toque lo suelta)", 1.3f, 0.5f, 0.62f, true);
         }
 
         /// <summary>
@@ -441,9 +537,14 @@ namespace SpellSimulator.EditorTools.Map
         private static void Pedestal(Transform parent, Material material, string name, Vector3 foot, float yaw)
         {
             var b = new LowPolyMesh();
-            b.Box(Matrix4x4.Translate(new Vector3(0f, 0.06f, 0f)), new Vector3(0.62f, 0.12f, 0.62f), Stone * 0.92f);
-            b.Box(Matrix4x4.Translate(new Vector3(0f, 0.48f, 0f)), new Vector3(0.4f, 0.72f, 0.4f), Stone, Stone * 1.08f);
-            b.Box(Matrix4x4.Translate(new Vector3(0f, PedestalTop - 0.04f, 0f)), new Vector3(0.66f, 0.08f, 0.66f), Stone * 1.1f);
+            // Madera oscura con cantos dorados, con la paleta de los muebles y marcos de la torre (TowerDecor); la tapa queda a PedestalTop como antes.
+            b.Box(Matrix4x4.Translate(new Vector3(0f, 0.06f, 0f)), new Vector3(0.62f, 0.12f, 0.62f), PedestalWood, PedestalWood * 1.1f);
+            b.Box(Matrix4x4.Translate(new Vector3(0f, 0.125f, 0f)), new Vector3(0.64f, 0.014f, 0.64f), PedestalTrim);
+            b.Box(Matrix4x4.Translate(new Vector3(0f, 0.48f, 0f)), new Vector3(0.4f, 0.72f, 0.4f), PedestalWoodLight, PedestalWoodLight * 1.08f);
+            foreach (float band in new[] { 0.26f, 0.7f })
+                b.Box(Matrix4x4.Translate(new Vector3(0f, band, 0f)), new Vector3(0.42f, 0.022f, 0.42f), PedestalTrim);
+            b.Box(Matrix4x4.Translate(new Vector3(0f, PedestalTop - 0.085f, 0f)), new Vector3(0.69f, 0.014f, 0.69f), PedestalTrim);
+            b.Box(Matrix4x4.Translate(new Vector3(0f, PedestalTop - 0.04f, 0f)), new Vector3(0.66f, 0.08f, 0.66f), PedestalWood * 1.12f, PedestalWood);
             var pedestal = MapBuilder.Place(name + "_Pedestal", parent, MapBuilder.SaveMesh(b.Build("Tutorial_" + name + "Pedestal")), material, foot, Quaternion.Euler(0f, yaw, 0f));
             pedestal.isStatic = true;
             var col = pedestal.AddComponent<BoxCollider>();
@@ -470,7 +571,8 @@ namespace SpellSimulator.EditorTools.Map
             var exerciseGo = new GameObject(name);
             exerciseGo.transform.SetParent(parent, false);
             exerciseGo.transform.position = foot + Vector3.up * PedestalTop;
-            var glow = CheckLamp(parent, material, name + "_Lamp", TowerBuilder.Polar(StationR + 0.55f, angle, y + PedestalTop + 0.2f));
+            var glow = CheckLamp(parent, material, name + "_Lamp", TowerBuilder.Polar(StationR + 0.55f, angle, y + PedestalTop + 0.2f), 0f,
+                TowerBuilder.Polar(1f, angle, 0f), PedestalTop + 0.2f);
             var exercise = exerciseGo.AddComponent<TutorialExercise>();
             exercise.Configure(TutorialExercise.Kind.Trace, glow);
 
@@ -488,8 +590,197 @@ namespace SpellSimulator.EditorTools.Map
                 trace.Configure(exercise);
                 EditorUtility.SetDirty(trace);
             }
-            Note(parent, material, noteName, foot + Vector3.up * 2.45f, parent.position + new Vector3(0f, y + 2.45f, 0f), line1 + "\n" + line2, 1.3f, 0.5f, 0.62f, true);
+            // Regla de la traza unificada (Docs/TRAZA_UNIFICADA_PLAN.md, aprobada por Tamara): en los calcos, solo lineas en la hoja y el texto
+            // en una placa al frente del pedestal, de una linea; nada parado arriba ni al costado (ni cartel flotante ni pizarra).
+            PedestalPlate(parent, material, noteName, foot, y, string.IsNullOrEmpty(line2) ? line1 : line1 + " · " + line2);
         }
+
+        /// <summary>
+        /// Estaciones del piso 1 (a StationR), en el orden en que se las encuentra al llegar por el este: 1 pluma y tinta, 2-4 calcos, 5 borrar.
+        /// Libres de la ambientacion de arte-mapa (arco de 10 a 160 grados, r 2,6-4,05). Ver Docs/Torre/carteles.md.
+        /// </summary>
+        public const float RefillAngle = 22f, TraceEarthAngle = 52f, TraceColumnAngle = 82f, TraceRingAngle = 112f, EraseAngle = 142f;
+        public const string RefillName = "Tutorial_Refill", EraseName = "Tutorial_Erase";
+        /// <summary>Pluma fantasma que se mete en el tintero (pista de RECARGAR, sobre todo para VR): punta sobre la boca del tintero y recorrido (m).</summary>
+        private const float DipHintTop = 0.2f, DipHintTravel = 0.17f;
+
+        /// <summary>
+        /// 1 · PLUMA Y TINTA: pedestal con una pluma (vacia) y un tintero FIJO, farolito y cartel; sobre el tintero, una pluma fantasma dorada que
+        /// baja y sube metiendose en el (World.TutorialDipHint: se apaga al cumplir). Recargar cualquier pluma cerca (PC: R apuntando al tintero;
+        /// VR: meter la punta en el tintero, o un frasco del cinturon) completa el ejercicio (World.TutorialRefillStation).
+        /// </summary>
+        private static void RefillStation(Transform parent, Material material, float angle, float y)
+        {
+            Vector3 foot = parent.position + TowerBuilder.Polar(StationR, angle, y);
+            float yaw = TowerBuilder.TangentYaw(angle);
+            Pedestal(parent, material, RefillName, foot, yaw);
+
+            var exerciseGo = new GameObject(RefillName);
+            exerciseGo.transform.SetParent(parent, false);
+            exerciseGo.transform.position = foot + Vector3.up * PedestalTop;
+            var glow = CheckLamp(parent, material, RefillName + "_Lamp", TowerBuilder.Polar(StationR + 0.55f, angle, y + PedestalTop + 0.2f), 0f,
+                TowerBuilder.Polar(1f, angle, 0f), PedestalTop + 0.2f);
+            var exercise = exerciseGo.AddComponent<TutorialExercise>();
+            exercise.Configure(TutorialExercise.Kind.Refill, glow);
+            var station = exerciseGo.AddComponent<TutorialRefillStation>();
+            station.Configure(exercise);
+            EditorUtility.SetDirty(station);
+
+            // Tintero fijo y pluma sobre la tapa del pedestal (ToolsAt apoya las cosas 0,82 m por encima del centro que recibe). Indices 50+:
+            // nombres distintos de los de las mesas; TowerProps los borra y este metodo los vuelve a clonar en cada Build.
+            TowerProps.ToolsAt(foot + Vector3.up * (PedestalTop - 0.82f), yaw, 0.66f, 0.66f, new[] { "Inkwell", "Pen" }, 0.3f, 0f, material, 50);
+            GestureSlate(parent, material, "Slate_" + RefillName, foot, angle, y, "1 <b>E</b>: la pluma\n2 <b>R</b>: al tintero\n3 <b>clic</b>: dibujá");
+
+            // Pluma fantasma sobre el tintero. ToolsAt pone el tintero (indice 0, fila de atras) a -0,5 * (0,66 / 2 - 0,08) en Z de la tapa.
+            Vector3 inkwellTop = foot + Quaternion.Euler(0f, yaw, 0f) * new Vector3(0f, 0f, -0.5f * (0.66f * 0.5f - 0.08f)) + Vector3.up * (PedestalTop + 0.07f);
+            var ghost = new LowPolyMesh();
+            Quaternion lean = Quaternion.Euler(0f, 0f, 12f);
+            ghost.Box(Matrix4x4.TRS(lean * new Vector3(0f, 0.012f, 0f), lean, Vector3.one), new Vector3(0.008f, 0.024f, 0.008f), GhostGold);           // punta
+            ghost.Box(Matrix4x4.TRS(lean * new Vector3(0f, 0.1f, 0f), lean, Vector3.one), new Vector3(0.014f, 0.16f, 0.014f), GhostGold * 0.8f);       // cana
+            ghost.Box(Matrix4x4.TRS(lean * new Vector3(0.018f, 0.21f, 0f), lean * Quaternion.Euler(0f, 0f, -14f), Vector3.one), new Vector3(0.035f, 0.13f, 0.006f), GhostGold); // pluma
+            // Flechita que apunta abajo, al costado.
+            ghost.Box(Matrix4x4.TRS(new Vector3(-0.07f, 0.12f, 0f), Quaternion.identity, Vector3.one), new Vector3(0.01f, 0.08f, 0.01f), GhostGold);
+            ghost.Box(Matrix4x4.TRS(new Vector3(-0.08f, 0.085f, 0f), Quaternion.Euler(0f, 0f, -40f), Vector3.one), new Vector3(0.01f, 0.035f, 0.01f), GhostGold);
+            ghost.Box(Matrix4x4.TRS(new Vector3(-0.06f, 0.085f, 0f), Quaternion.Euler(0f, 0f, 40f), Vector3.one), new Vector3(0.01f, 0.035f, 0.01f), GhostGold);
+            var hint = new GameObject(RefillName + "_DipHint");
+            hint.transform.SetParent(parent, false);
+            Vector3 toCenter = parent.position + new Vector3(0f, y, 0f) - foot;
+            toCenter.y = 0f;
+            hint.transform.SetPositionAndRotation(inkwellTop, Quaternion.LookRotation(-toCenter.normalized));   // se ve de perfil desde el centro
+            var hintVisual = MapBuilder.Place("Visual", hint.transform, MapBuilder.SaveMesh(ghost.Build("Tutorial_DipHint")), material,
+                inkwellTop + Vector3.up * DipHintTop, hint.transform.rotation);
+            hintVisual.isStatic = false;
+            var dip = hint.AddComponent<TutorialDipHint>();
+            dip.Configure(exercise, hintVisual.transform, DipHintTravel);
+            EditorUtility.SetDirty(dip);
+
+            Note(parent, material, "Note_Tutorial_Refill", foot + Vector3.up * 2.45f, parent.position + new Vector3(0f, y + 2.45f, 0f),
+                "<b>1</b> · Pluma y tinta: agarrá la pluma (<b>E</b>)\nApuntá al tintero y <b>R</b>: vacía no dibuja", 1.3f, 0.5f, 0.62f, true);
+        }
+
+        /// <summary>
+        /// BORRAR: pedestal con un papel acostado que ya trae un dibujo (el sigilo de tierra) y dos rayas de mas en las esquinas; farolito y
+        /// cartel. Sacar las dos rayas (goma o deshacer) sin borrar el dibujo completa el ejercicio (Lab.TutorialEraseStation).
+        /// </summary>
+        private static void EraseStation(Transform parent, Material material, Transform props, GameObject template, float angle, float y)
+        {
+            Vector3 foot = parent.position + TowerBuilder.Polar(StationR, angle, y);
+            float yaw = TowerBuilder.TangentYaw(angle);
+            Pedestal(parent, material, EraseName, foot, yaw);
+            // Como en los calcos: el papel se lee desde el centro del piso (su arriba apunta hacia afuera).
+            Vector3 outward = TowerBuilder.Polar(1f, angle, 0f);
+            float paperYaw = Mathf.Atan2(outward.x, outward.z) * Mathf.Rad2Deg;
+
+            var exerciseGo = new GameObject(EraseName);
+            exerciseGo.transform.SetParent(parent, false);
+            exerciseGo.transform.position = foot + Vector3.up * PedestalTop;
+            var glow = CheckLamp(parent, material, EraseName + "_Lamp", TowerBuilder.Polar(StationR + 0.55f, angle, y + PedestalTop + 0.2f), 0f,
+                TowerBuilder.Polar(1f, angle, 0f), PedestalTop + 0.2f);
+            var exercise = exerciseGo.AddComponent<TutorialExercise>();
+            exercise.Configure(TutorialExercise.Kind.Erase, glow);
+
+            if (template != null)
+            {
+                var sheet = CanvasDesigns.SheetAt(template, EraseName + "_Paper", foot + Vector3.up * (PedestalTop + 0.015f), Quaternion.Euler(90f, paperYaw, 0f), PaperSize, false);
+                sheet.transform.SetParent(props, true);
+                var erase = sheet.AddComponent<TutorialEraseStation>();
+                erase.Configure(exercise);
+                EditorUtility.SetDirty(erase);
+            }
+            GestureSlate(parent, material, "Slate_" + EraseName, foot, angle, y, "Goma (<b>2</b>) + <b>clic</b>\n<b>Clic der.</b> deshace");
+            Note(parent, material, "Note_Tutorial_Erase", foot + Vector3.up * 2.45f, parent.position + new Vector3(0f, y + 2.45f, 0f),
+                "<b>5</b> · Borrar: sacá las dos rayas de más\nGoma (slot <b>2</b>) + clic · <b>clic der.</b> deshace", 1.3f, 0.5f, 0.62f, true);
+        }
+
+        /// <summary>
+        /// Mini pizarra al costado de una estacion (piso 1): un atrilito de madera con una pizarra inclinada que muestra el gesto con tiza
+        /// (tecla o boton + herramienta). Mira al centro del piso. En VR VrTutorialTexts cambia el texto (se indexa por el nombre).
+        /// Collider de caja chico: no tapa el paso (la estacion de al lado queda a 1,7 m).
+        /// </summary>
+        private static void GestureSlate(Transform parent, Material material, string name, Vector3 stationFoot, float angle, float y, string text)
+        {
+            Vector3 at = stationFoot + TowerBuilder.Polar(SlateSide, angle - 90f, 0f) - TowerBuilder.Polar(0.15f, angle, 0f);
+            Vector3 center = parent.position + new Vector3(0f, y, 0f);
+            Vector3 away = at - center;
+            away.y = 0f;
+            Quaternion rot = Quaternion.LookRotation(away.normalized);   // el texto se lee desde -Z (desde el centro)
+            Quaternion tilt = Quaternion.Euler(SlateTilt, 0f, 0f);       // la parte de arriba se aleja de quien mira
+            Vector3 boardAt = new Vector3(0f, SlateHeight, 0f);
+            Color slate = new Color(0.17f, 0.2f, 0.19f), chalk = new Color(0.95f, 0.94f, 0.88f);
+
+            var b = new LowPolyMesh();
+            Matrix4x4 board = Matrix4x4.TRS(boardAt, tilt, Vector3.one);
+            b.Box(board, new Vector3(SlateWidth, SlateBoardH, 0.025f), slate);
+            const float f = 0.03f;
+            b.Box(board * Matrix4x4.Translate(new Vector3(0f, SlateBoardH * 0.5f, 0.004f)), new Vector3(SlateWidth + f * 2f, f, 0.04f), Wood);
+            b.Box(board * Matrix4x4.Translate(new Vector3(0f, -SlateBoardH * 0.5f, 0.004f)), new Vector3(SlateWidth + f * 2f, f, 0.04f), Wood);
+            b.Box(board * Matrix4x4.Translate(new Vector3(SlateWidth * 0.5f, 0f, 0.004f)), new Vector3(f, SlateBoardH, 0.04f), Wood);
+            b.Box(board * Matrix4x4.Translate(new Vector3(-SlateWidth * 0.5f, 0f, 0.004f)), new Vector3(f, SlateBoardH, 0.04f), Wood);
+            // Repisita de la tiza y patas (dos adelante, una atras).
+            b.Box(board * Matrix4x4.Translate(new Vector3(0f, -SlateBoardH * 0.5f - 0.02f, -0.03f)), new Vector3(SlateWidth, 0.015f, 0.05f), WoodDark);
+            float legH = SlateHeight;
+            foreach (float x in new[] { -SlateWidth * 0.42f, SlateWidth * 0.42f })
+                b.Box(Matrix4x4.Translate(new Vector3(x, legH * 0.5f - 0.05f, 0f)), new Vector3(0.03f, legH - 0.1f, 0.03f), WoodDark);
+            b.Box(Matrix4x4.TRS(new Vector3(0f, legH * 0.5f, 0.17f), Quaternion.Euler(-18f, 0f, 0f), Vector3.one), new Vector3(0.03f, legH + 0.05f, 0.03f), WoodDark);
+            b.Box(Matrix4x4.TRS(boardAt + tilt * new Vector3(0.12f, -SlateBoardH * 0.5f - 0.005f, -0.03f), Quaternion.Euler(0f, 0f, 90f), Vector3.one), new Vector3(0.012f, 0.06f, 0.012f), chalk);
+
+            var go = MapBuilder.Place(name, parent, MapBuilder.SaveMesh(b.Build("Tutorial_" + name)), material, at, rot);
+            go.isStatic = true;
+            var col = go.AddComponent<BoxCollider>();
+            col.center = new Vector3(0f, SlateHeight * 0.5f + 0.1f, 0.06f);
+            col.size = new Vector3(SlateWidth + 0.06f, SlateHeight + 0.2f, 0.3f);
+
+            var labelGo = new GameObject("Label");
+            labelGo.transform.SetParent(go.transform, false);
+            labelGo.transform.localPosition = boardAt + tilt * new Vector3(0f, 0f, -0.014f);
+            labelGo.transform.localRotation = tilt;
+            var label = labelGo.AddComponent<TMPro.TextMeshPro>();
+            label.rectTransform.sizeDelta = new Vector2(SlateWidth - 0.05f, SlateBoardH - 0.05f);
+            label.alignment = TMPro.TextAlignmentOptions.Center;
+            label.enableAutoSizing = true;
+            label.fontSizeMin = 0.15f;
+            label.fontSizeMax = 0.75f;
+            label.textWrappingMode = TMPro.TextWrappingModes.Normal;
+            label.color = chalk;
+            label.text = text;
+        }
+
+        /// <summary>
+        /// Placa de una linea al frente del pedestal (la cara que mira al centro del piso), sobre el fuste, entre los dos aros de laton: tabla oscura con marco de laton y
+        /// letras doradas. El objeto se llama <paramref name="name"/> (el Note_Tutorial_* de antes), asi VrTutorialTexts y E7 lo siguen encontrando.
+        /// </summary>
+        private static void PedestalPlate(Transform parent, Material material, string name, Vector3 foot, float y, string text)
+        {
+            Vector3 toCenter = parent.position + new Vector3(0f, y, 0f) - foot;
+            toCenter.y = 0f;
+            toCenter = toCenter.sqrMagnitude > 1e-4f ? toCenter.normalized : Vector3.forward;
+            Quaternion rot = Quaternion.LookRotation(-toCenter) * Quaternion.Euler(-PlateTilt, 0f, 0f);   // se lee desde -Z (el centro), un poco hacia arriba
+            Vector3 at = foot + toCenter * (0.2f + 0.018f) + Vector3.up * PlateHeight;
+            var b = new LowPolyMesh();
+            b.Box(Matrix4x4.Translate(new Vector3(0f, 0f, 0.006f)), new Vector3(PlateWidth + 0.03f, PlateTall + 0.03f, 0.012f), PedestalTrim);
+            b.Box(Matrix4x4.identity, new Vector3(PlateWidth, PlateTall, 0.014f), PedestalWood * 0.7f);
+            var go = MapBuilder.Place(name, parent, MapBuilder.SaveMesh(b.Build("Tutorial_PedestalPlate")), material, at, rot);
+            go.isStatic = true;
+
+            var labelGo = new GameObject("Label");
+            labelGo.transform.SetParent(go.transform, false);
+            labelGo.transform.localPosition = new Vector3(0f, 0f, -0.009f);
+            var label = labelGo.AddComponent<TMPro.TextMeshPro>();
+            label.rectTransform.sizeDelta = new Vector2(PlateWidth - 0.03f, PlateTall - 0.02f);
+            label.alignment = TMPro.TextAlignmentOptions.Center;
+            label.enableAutoSizing = true;
+            label.fontSizeMin = 0.1f;
+            label.fontSizeMax = 0.45f;
+            label.textWrappingMode = TMPro.TextWrappingModes.NoWrap;
+            label.color = new Color(0.98f, 0.86f, 0.55f);
+            label.text = text;
+        }
+
+        /// <summary>Placa del pedestal: ancho, alto, altura del centro sobre el piso e inclinacion hacia arriba (grados).</summary>
+        private const float PlateWidth = 0.38f, PlateTall = 0.1f, PlateHeight = 0.48f, PlateTilt = 12f;
+
+        /// <summary>Mini pizarra: distancia al costado de la estacion, alto del centro de la pizarra, medidas e inclinacion (grados).</summary>
+        private const float SlateSide = 0.62f, SlateHeight = 0.62f, SlateWidth = 0.44f, SlateBoardH = 0.3f, SlateTilt = 22f;
 
         /// <summary>Diana de madera colgada de la baranda del hueco, de cara al centro, con su farolito y el cartel; una caja para tirar al pie.</summary>
         private static void Target(Transform parent, Material material, Transform props, float angle, float y)
@@ -498,29 +789,58 @@ namespace SpellSimulator.EditorTools.Map
             Quaternion rot = Quaternion.LookRotation(-TowerBuilder.Polar(1f, angle, 0f));   // la cara mira al centro
             // Diana redonda: tablero de madera, anillos rojo / blanco / rojo / blanco y un centro dorado en relieve (+Z mira al centro del piso);
             // dos postes detras la apoyan en el piso (el eje Y de los frustums se gira a +Z con Rx(90)).
+            // Tamara (build c8d8a002): «dejá un blanco claro para practicar el tiro». La diana es un 25 % mas grande (radio 0,65 m), con el
+            // centro a 1,25 m, y enfrente hay una alfombra de tiro con tres cajitas, a ~1,5 m: se tira desde ahi sin buscar nada.
+            const float S = 1.25f;
             var b = new LowPolyMesh();
             Matrix4x4 R = Matrix4x4.Rotate(Quaternion.Euler(90f, 0f, 0f));
             Color red = new Color(0.82f, 0.18f, 0.14f), white = new Color(0.95f, 0.91f, 0.8f), gold = new Color(1.4f, 1.0f, 0.3f);
-            b.Frustum(R, 0.52f, 0.52f, -0.06f, 0.04f, 20, WoodDark, true, true);
+            b.Frustum(R, 0.52f * S, 0.52f * S, -0.06f, 0.04f, 20, WoodDark, true, true);
             (float r, float z0, float z1, Color c)[] rings =
             {
-                (0.46f, 0.04f, 0.055f, red), (0.37f, 0.055f, 0.07f, white), (0.28f, 0.07f, 0.085f, red), (0.19f, 0.085f, 0.1f, white),
+                (0.46f * S, 0.04f, 0.055f, red), (0.37f * S, 0.055f, 0.07f, white), (0.28f * S, 0.07f, 0.085f, red), (0.19f * S, 0.085f, 0.1f, white),
             };
             foreach (var ring in rings) b.Frustum(R, ring.r, ring.r, ring.z0, ring.z1, 20, ring.c, true, false);
-            b.Frustum(R, 0.1f, 0.03f, 0.1f, 0.2f, 12, gold, true, false);
-            b.Box(Matrix4x4.Translate(new Vector3(-0.3f, -0.65f, -0.14f)), new Vector3(0.08f, 1.3f, 0.08f), WoodDark);
-            b.Box(Matrix4x4.Translate(new Vector3(0.3f, -0.65f, -0.14f)), new Vector3(0.08f, 1.3f, 0.08f), WoodDark);
-            b.Box(Matrix4x4.Translate(new Vector3(0f, -0.3f, -0.14f)), new Vector3(0.68f, 0.07f, 0.07f), WoodDark);
+            b.Frustum(R, 0.1f * S, 0.03f, 0.1f, 0.2f, 12, gold, true, false);
+            b.Box(Matrix4x4.Translate(new Vector3(-0.38f, -0.62f, -0.14f)), new Vector3(0.08f, 1.25f, 0.08f), WoodDark);
+            b.Box(Matrix4x4.Translate(new Vector3(0.38f, -0.62f, -0.14f)), new Vector3(0.08f, 1.25f, 0.08f), WoodDark);
+            b.Box(Matrix4x4.Translate(new Vector3(0f, -0.3f, -0.14f)), new Vector3(0.84f, 0.07f, 0.07f), WoodDark);
             var plate = MapBuilder.Place("Exercise_Target", parent, MapBuilder.SaveMesh(b.Build("Tutorial_Target")), material, at, rot);
             plate.isStatic = true;
             var targetCol = plate.AddComponent<BoxCollider>();
             targetCol.center = new Vector3(0f, 0f, 0.02f);
-            targetCol.size = new Vector3(1.04f, 1.04f, 0.2f);
-            var glow = CheckLamp(parent, material, "Exercise_Target_Lamp", TowerBuilder.Polar(TargetR - 0.1f, angle, y + 2.0f), 2.0f);
+            targetCol.size = new Vector3(1.04f * S, 1.04f * S, 0.2f);
+            var glow = CheckLamp(parent, material, "Exercise_Target_Lamp", TowerBuilder.Polar(TargetR - 0.1f, angle, y + 2.1f), 2.1f);
             plate.AddComponent<TutorialExercise>().Configure(TutorialExercise.Kind.Hit, glow);
-            MovablesSetup.Prop(props, material, "TutorialBox_C", MovablesSetup.Kind.SmallBox, parent.position + TowerBuilder.Polar(2.5f, angle - 8f, y + 0.02f), 0f);
-            Note(parent, material, "Note_Tutorial_Target", parent.position + TowerBuilder.Polar(TargetR - 0.15f, angle, y + 2.55f), parent.position + new Vector3(0f, y + 2.55f, 0f),
-                "<b>3</b> · Tirá una caja\n<b>Q</b> arrojar a la diana", 1.3f, 0.5f, 0.62f, true);
+
+            // Alfombra de tiro (azul con guarda crema y una raya de tiza del lado de la diana) y tres cajas chicas en fila en su borde de atras.
+            Vector3 matAt = TowerBuilder.Polar(ThrowMatR, angle, y);
+            Quaternion matRot = Quaternion.LookRotation(TowerBuilder.Polar(1f, angle, 0f));   // +Z hacia la diana
+            var mat = new LowPolyMesh();
+            mat.Box(Matrix4x4.TRS(matAt + Vector3.up * 0.005f, matRot, Vector3.one), new Vector3(ThrowMatW + 0.08f, 0.01f, ThrowMatL + 0.08f), RugBorder);
+            mat.Box(Matrix4x4.TRS(matAt + Vector3.up * 0.009f, matRot, Vector3.one), new Vector3(ThrowMatW, 0.01f, ThrowMatL), RugBlue);
+            mat.Box(Matrix4x4.TRS(matAt + matRot * new Vector3(0f, 0.012f, ThrowMatL * 0.5f - 0.06f), matRot, Vector3.one), new Vector3(ThrowMatW - 0.06f, 0.008f, 0.035f), RugBorder);
+            MapBuilder.Place("Tutorial_ThrowMat", parent, MapBuilder.SaveMesh(mat.Build("Tutorial_ThrowMat")), material, parent.position, Quaternion.identity).isStatic = true;
+            for (int i = 0; i < 3; i++)
+            {
+                Vector3 boxAt = matAt + matRot * new Vector3((i - 1) * 0.46f, 0.02f, -ThrowMatL * 0.5f + 0.1f);   // cajas chicas de 0,4 m: en fila, sin tocarse
+                MovablesSetup.Prop(props, material, "Throw_Box_" + (char)('A' + i), MovablesSetup.Kind.SmallBox, parent.position + boxAt, angle * 2f + i * 25f);
+            }
+            // Rotulo acostado sobre la alfombra, legible desde la diana hacia atras (desde donde se para quien tira).
+            var tagGo = new GameObject("Tutorial_ThrowMat_Label");
+            tagGo.transform.SetParent(parent, false);
+            tagGo.transform.SetPositionAndRotation(parent.position + matAt + matRot * new Vector3(0f, 0.02f, 0.12f), matRot * Quaternion.Euler(90f, 0f, 0f));
+            var tag = tagGo.AddComponent<TMPro.TextMeshPro>();
+            tag.rectTransform.sizeDelta = new Vector2(ThrowMatW - 0.08f, 0.3f);
+            tag.alignment = TMPro.TextAlignmentOptions.Center;
+            tag.enableAutoSizing = true;
+            tag.fontSizeMin = 0.1f;
+            tag.fontSizeMax = 0.5f;
+            tag.color = RugBorder;
+            tag.text = "tirá desde acá";
+
+            Note(parent, material, "Note_Tutorial_Target", parent.position + TowerBuilder.Polar(TargetR - 0.15f, angle, y + 2.65f), parent.position + new Vector3(0f, y + 2.65f, 0f),
+                "<b>4</b> · Tirá una caja a la diana\nDesde la alfombra: <b>Q</b> arroja", 1.3f, 0.5f, 0.62f, true);
         }
 
         /// <summary>Baranda del borde interior del hueco de la rampa en un piso (la misma en el piso 2 y en el piso 1).</summary>
@@ -591,7 +911,7 @@ namespace SpellSimulator.EditorTools.Map
                 if (stale != null) Object.DestroyImmediate(stale);
             }
             Vector3 easelGround = o + TowerBuilder.Polar(EaselEarthR, EaselEarthAngle, y);
-            MakeEasel(material, EaselEarthName, easelGround, center, true, "", EarthGhost, "earth");
+            StationEasel(material, parent, EaselEarthName, easelGround, center, EarthGhost, "earth");
 
             // Mesas del centro (TowerProps): la mesa grande lleva dos plumas, una goma, un tintero normal y el libro de la tierra; la chica, dos
             // plumas. Cada una tiene UN lienzo acostado (a la izquierda, lejos de las herramientas). Lo que sobraba se mudo al campo (MapBuilder).
@@ -606,19 +926,76 @@ namespace SpellSimulator.EditorTools.Map
                 CanvasDesigns.SheetAt(template, "Study_Sheet_B", nt + ntRot * new Vector3(-0.38f, 0.012f, 0f), ntRot * Quaternion.Euler(90f, -6f, 0f), 0.4f, false).transform.SetParent(props, true);
             }
 
-            // Tres mini tutoriales de calco, en las MISMAS posiciones que las estaciones del piso 2 (FloatAngle, UprightAngle, TargetAngle a StationR):
-            // sigilo de tierra, columna y el circulo que lo encierra. Cada uno: pedestal, papel con plantilla fantasma, farolito de "hecho" y cartel.
-            TraceStation(parent, material, props, template, "Trace_Earth", FloatAngle, y, "earth", "Note_Tutorial_TraceEarth",
-                "<b>1</b> · El sigilo de tierra", "Calcá la plantilla");
-            TraceStation(parent, material, props, template, "Trace_Column", UprightAngle, y, "column", "Note_Tutorial_TraceColumn",
-                "<b>2</b> · Una columna", "Calcá la plantilla");
-            TraceStation(parent, material, props, template, "Trace_Ring", TargetAngle, y, TutorialPaperGuide.RingId, "Note_Tutorial_TraceRing",
-                "<b>3</b> · El círculo", "Cerrá el anillo");
+            // Cinco estaciones en fila (StationR), numeradas en el orden en que se las encuentra al llegar (por el este, angulos crecientes) y en
+            // el orden en que se aprende (Tamara, build c8d8a002): 1) agarrar la pluma y cargarla de tinta, 2-4) dibujar (calcar el sigilo de
+            // tierra, la columna y el circulo), 5) borrar. Cada una: pedestal, farolito colgado de su gancho, mini pizarra con el gesto y cartel.
+            RefillStation(parent, material, RefillAngle, y);
+            TraceStation(parent, material, props, template, "Trace_Earth", TraceEarthAngle, y, "earth", "Note_Tutorial_TraceEarth",
+                "<b>2</b> · Calcá el sigilo de tierra", "");
+            TraceStation(parent, material, props, template, "Trace_Column", TraceColumnAngle, y, "column", "Note_Tutorial_TraceColumn",
+                "<b>3</b> · Calcá la columna", "");
+            TraceStation(parent, material, props, template, "Trace_Ring", TraceRingAngle, y, TutorialPaperGuide.RingId, "Note_Tutorial_TraceRing",
+                "<b>4</b> · Cerrá el círculo", "");
+            EraseStation(parent, material, props, template, EraseAngle, y);
 
             // Carteles 11-13 (carteles.md): pegados al muro, en caras sin ventana y en el orden del recorrido (llegada al este, luego el sur).
-            WallCard(parent, material, "Note_Tutorial_Ink", 342f, y, "<b>E</b> · Tomá la pluma: está vacía", "Apuntá un tintero y <b>R</b> (o uno del inventario)");
+            WallCard(parent, material, "Note_Tutorial_Ink", 342f, y, "Seguí los pedestales <b>1</b> a <b>5</b>", "Primero: agarrá la pluma y cargala de tinta");
             WallCard(parent, material, "Note_Tutorial_Book", 306f, y, "<b>E</b> · Leé el Tomo II", "En la mesa: es la tierra");
             WallCard(parent, material, "Note_Tutorial_Cloth", 234f, y, "Dibujá la tierra y cerrá el anillo", "Agarrá la roca (<b>E</b>) y tirala (<b>Q</b>)");
+        }
+
+        /// <summary>Altura (m) del centro del papel del atril de la tierra: la de los atriles de practica (KI-198, TutorialChallenges).</summary>
+        private const float StationEaselCenterY = 1.3f;
+
+        /// <summary>
+        /// Atril de la tierra del piso 1 con el caballete nuevo de los atriles de practica (KI-198, <see cref="MapTutorialStations.Easel"/>): papel
+        /// FIJO de <see cref="MapTutorialStations.CanvasSize"/> parado a 1,30 m, de cara a quien dibuja, que dispara por detras hacia
+        /// <paramref name="target"/> por el medio del marco abierto. Reemplaza al caballete grande (0,9 x 1,2 m, movible): la roca salia enorme
+        /// (su radio sale del sello, que crece con el papel) y nacia trabada en las patas de atras (Tamara, build c8d8a002). Solo los parantes
+        /// tienen collider, por fuera del papel. Mantiene los nombres <paramref name="name"/> y name + "_Canvas" (harness, InteractHint).
+        /// </summary>
+        private static void StationEasel(Material material, Transform parent, string name, Vector3 ground, Vector3 target, Color ghost, string glyph)
+        {
+            var template = GameObject.Find("PaperCanvas");
+            if (template == null) { Debug.LogWarning("[Mapa] sin PaperCanvas: no se arma el atril " + name); return; }
+            // El caballete grande de builds anteriores colgaba de la raiz de la escena: se borra (y su lienzo) antes de armar el nuevo.
+            foreach (string stale in new[] { name + "_Canvas", name })
+            {
+                var old = GameObject.Find(stale);
+                if (old != null) Object.DestroyImmediate(old);
+            }
+            Vector3 aim = target - ground;
+            aim.y = 0f;
+            aim = aim.sqrMagnitude > 1e-4f ? aim.normalized : Vector3.forward;
+
+            var root = new GameObject(name).transform;
+            root.SetParent(parent, true);
+            root.SetPositionAndRotation(ground, Quaternion.LookRotation(aim));   // +Z: de quien dibuja hacia el objetivo
+            float size = MapTutorialStations.CanvasSize;
+            Vector3 center = ground + Vector3.up * StationEaselCenterY;
+            Quaternion rot = Quaternion.LookRotation(aim, Vector3.up);           // la cara con tinta (-Z) mira a quien dibuja
+            var canvasGo = CanvasDesigns.FixedAt(template, material, name + "_Canvas", center, rot, size, size);
+            canvasGo.transform.SetParent(root, true);
+            var dc = canvasGo.GetComponent<DrawingCanvas>();
+            if (dc != null)
+            {
+                var so = new SerializedObject(dc);
+                so.FindProperty("emissionSide").enumValueIndex = (int)EmissionSide.AwayFromViewer;
+                so.ApplyModifiedProperties();
+            }
+
+            var b = new LowPolyMesh();
+            MapTutorialStations.Easel(b, root, root.InverseTransformPoint(center), Quaternion.Inverse(root.rotation) * rot, size);
+            MapBuilder.Place(name + "_Support", root, MapBuilder.SaveMesh(b.Build("Tutorial_" + name + "_Support")), material, root.position, root.rotation).isStatic = true;
+
+            var paperGuide = canvasGo.AddComponent<TutorialPaperGuide>();
+            var gso = new SerializedObject(paperGuide);
+            gso.FindProperty("recipeId").stringValue = "";
+            gso.FindProperty("glyphId").stringValue = glyph;
+            gso.FindProperty("withRing").boolValue = true;
+            gso.FindProperty("glyphSize").floatValue = 0.3f;
+            gso.FindProperty("ghostColor").colorValue = ghost;
+            gso.ApplyModifiedProperties();
         }
 
         /// <summary>
@@ -677,17 +1054,9 @@ namespace SpellSimulator.EditorTools.Map
             Object.DestroyImmediate(sensorGo.GetComponent<MeshRenderer>());
             Object.DestroyImmediate(sensorGo.GetComponent<MeshFilter>());
 
-            // Contrapeso: un bloque de hierro colgado de una soga hasta el techo; hay que subirlo (columna de agua o de aire).
-            // KI-187: antes era un cubo liso que en el Quest se leía como «cubo gris» de prueba. Ahora es una pesa de hierro (tronco de
-            // pirámide con aro de latón y argolla) que cuelga de la soga. El collider sigue siendo la caja de 0,34 m (LatchBody).
-            var weight = new LowPolyMesh();
-            weight.Frustum(Matrix4x4.identity, 0.2f, 0.13f, -0.17f, 0.12f, 6, Iron, true, true);
-            weight.Frustum(Matrix4x4.identity, 0.205f, 0.2f, -0.13f, -0.09f, 6, Brass, false, false);
-            weight.Frustum(Matrix4x4.identity, 0.135f, 0.11f, 0.12f, 0.17f, 6, Iron * 1.25f, true, false);
-            weight.Box(Matrix4x4.Translate(new Vector3(0f, 0.23f, 0f)), new Vector3(0.12f, 0.1f, 0.025f), Iron * 1.25f);
-            // Soga hasta el techo (el cielorraso esta a ~4,5 m): de la argolla (y 1,0 + 0,28) hasta 4,9.
-            weight.Box(Matrix4x4.Translate(new Vector3(0f, 2.09f, 0f)), new Vector3(0.04f, 3.62f, 0.04f), WoodDark);
-            LatchBody(latches, material, "DoorLatch_Weight", weight, o + TowerBuilder.Polar(TowerBuilder.WallRadius(WeightAngle, 0.36f), WeightAngle, 1.0f), WeightAngle, new Vector3(0.34f, 0.34f, 0.34f), 3f, true);
+            // arte-mapa3 (Tamara): se saca el contrapeso colgado (288°). Sin cartel ni rótulo, en el Quest se leía como un «cuadrado gris»
+            // que no hace nada, aun hecho pesa (KI-187). Quedan el pestillo de viento (la solución con cartel) y la piedra (atajo con Crush);
+            // el muro de 288° queda para el espejo (WhaMirror.TowerAngle).
 
             // Traba de piedra: un bloque contra el muro. La tierra con Crush (Wall Breaker) lo rompe.
             var rock = new LowPolyMesh();

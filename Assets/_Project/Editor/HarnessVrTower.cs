@@ -105,6 +105,32 @@ namespace SpellSimulator.EditorTools
             var roof = GameObject.Find("TowerRoof");
             check(roof != null && roof.GetComponent<MeshCollider>() != null && roof.GetComponent<MeshCollider>().sharedMesh != null,
                 "techo de la torre con colision (KI-194)");
+
+            // Muro macizo: en la planta baja, el medio del espesor del muro (fuera de la puerta) es solido.
+            Vector3 towerBase = new Vector3(tower.x, floor - TowerBuilder.TerraceY, tower.z); // pie de la torre: centro en XZ, piso de la terraza menos su altura
+            int solidHits = 0;
+            for (int s = 0; s < TowerBuilder.Sides; s += 5)
+            {
+                if (TowerBuilder.WallOpening(s, 1)) continue;
+                Vector3 p = towerBase + TowerBuilder.Polar((TowerBuilder.InnerRadius + TowerBuilder.OuterRadius) * 0.5f * 0.98f, s * 360f / TowerBuilder.Sides, 1.0f);
+                foreach (var c in Physics.OverlapSphere(p, 0.05f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+                    if (c is BoxCollider && c.name.StartsWith("TowerWallSolid")) { solidHits++; break; }
+            }
+            check(solidHits >= 3, $"torre: muro macizo en la planta baja ({solidHits} de 4 puntos dentro del espesor del muro con caja de colision)");
+
+            // Cabeza en la pared: una pared de prueba a 0,6 m del cuerpo y la cabeza corrida 1,2 m a traves de ella: el rig la trae de este lado.
+            Vector3 fwd = spawn.transform.forward; fwd.y = 0f; fwd.Normalize();
+            var testWall = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            testWall.name = "HarnessHeadWall";
+            testWall.transform.SetPositionAndRotation(new Vector3(body.position.x, headT.position.y, body.position.z) + fwd * 0.75f, Quaternion.LookRotation(fwd));
+            testWall.transform.localScale = new Vector3(3f, 3f, 0.3f);
+            Physics.SyncTransforms();
+            if (rig != null) rig.position += new Vector3(body.position.x, headT.position.y, body.position.z) + fwd * 1.2f - headT.position;
+            for (int i = 0; i < 3; i++) yield return null;
+            float headAhead = Vector3.Dot(headT.position - body.position, fwd);
+            Object.Destroy(testWall);
+            check(rig != null && headAhead < 0.6f - VrRigMath.HeadRadius + 0.03f && headAhead > 0.2f,
+                $"VR cabeza en la pared: con la cabeza 1,2 m por delante y una pared a 0,6 m, la cabeza queda de este lado ({headAhead:F2} m del cuerpo)");
         }
     }
 }

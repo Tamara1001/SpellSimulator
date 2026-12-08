@@ -1,9 +1,10 @@
 using UnityEngine;
+using SpellSimulator.Compiler;
 
 namespace SpellSimulator.Output
 {
     /// <summary>
-    /// Como se ven y empujan las formas del plan (R-34 aguja, R-35 remolino; docs/animation-spec.md de la referencia).
+    /// Como se ven y empujan las formas del plan (R-29 huella, R-33 rocio, R-34 aguja, R-35 remolino; docs/animation-spec.md de la referencia).
     /// La referencia las dibuja en 2D; estos numeros son la traduccion a 3D de esta version. Logica pura, testeable.
     /// </summary>
     public static class PlanFormLook
@@ -18,6 +19,46 @@ namespace SpellSimulator.Output
         /// <summary>R-35: el remolino entra desde un borde a unos dos radios de anillo («nearly two ring radii out»).</summary>
         public const float WhirlpoolRimRings = 2f;
         /// <summary>R-35: giro minimo del remolino, aunque los pulls no tengan inclinacion.</summary>
+        // cast/field/squeeze.ts SQUEEZE: parte del ancho que un apriete completo quita sobre su linea (thin) y suma a traves (wide).
+        public const float SqueezeThin = 0.68f;
+        public const float SqueezeWide = 1.25f;
+        /// <summary>Bajo esto el chorro se deja redondo (no vale la pena girar la forma).</summary>
+        public const float SqueezeVisible = 0.05f;
+
+        public static float SqueezedAlong(float squeeze) => 1f - SqueezeThin * Mathf.Clamp01(squeeze);
+        public static float SqueezedAcross(float squeeze) => 1f + SqueezeWide * Mathf.Clamp01(squeeze);
+
+        // cast/score/tracks/spray.ts SPRAY_TUNING
+        public const float SprayHalfInk = 0.5f;
+        public const float SpraySpeedFloor = 0.6f;
+        public const float SprayUpThrow = 0.45f;
+        public const float SprayFlatLo = 0.42f, SprayFlatHi = 0.86f;
+        public const float SprayUpLo = 0.8f, SprayUpHi = 0.985f;
+        public const float SprayRootZ = 0.14f;
+        /// <summary>Los arcos siempre caen (R-33): piso del modificador de gravedad de la pista, aunque el elemento flote.</summary>
+        public const float SprayMinGravity = 0.35f;
+
+        /// <summary>gain.ts saturate: la mitad de fuerte con SprayHalfInk de tinta (mas o menos un signo).</summary>
+        public static float SprayStrength(float ink) => ink <= 0f ? 0f : ink / (ink + SprayHalfInk);
+
+        /// <summary>Parte de la velocidad base con la que sale un arco: piso para el rocio mas debil, y mas fuerte si tira alto.</summary>
+        public static float SpraySpeedShare(SpraySpec spray) =>
+            (SpraySpeedFloor + (1f - SpraySpeedFloor) * SprayStrength(spray.Ink)) * (1f + SprayUpThrow * spray.Loft);
+
+        /// <summary>Elevacion media de los arcos sobre el papel, en grados.</summary>
+        public static float SprayElevationDeg(float loft)
+        {
+            float lo = Mathf.Lerp(SprayFlatLo, SprayUpLo, loft), hi = Mathf.Lerp(SprayFlatHi, SprayUpHi, loft);
+            return Mathf.Asin(0.5f * (lo + hi)) * Mathf.Rad2Deg;
+        }
+
+        /// <summary>Media abertura entre el arco mas bajo y el mas alto, en grados.</summary>
+        public static float SprayElevationSpreadDeg(float loft)
+        {
+            float lo = Mathf.Lerp(SprayFlatLo, SprayUpLo, loft), hi = Mathf.Lerp(SprayFlatHi, SprayUpHi, loft);
+            return 0.5f * (Mathf.Asin(hi) - Mathf.Asin(lo)) * Mathf.Rad2Deg;
+        }
+
         public const float WhirlpoolMinSwirl = 0.8f;
 
         /// <summary>

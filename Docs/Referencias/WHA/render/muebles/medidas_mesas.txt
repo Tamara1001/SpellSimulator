@@ -99,6 +99,15 @@ piezas: P_Tablon_1 44, P_Tablon_2 44, P_Tablon_3 44, P_Tablon_4 44, P_Tablon_5 4
   SLOT_Cubierta: (+0.000, +0.820, +0.000)
   cubierta arriba a 0.820 m (igual que hoy); cajón del lado -z; usada por: AlchemyTable (segundo piso de la torre)
 
+## SM_Mesa_130x55 — Mesa de tablones 1.3 x 0.6
+control al reimportar: cascos sobre su pieza (desvío máx. 0.1 mm)
+tamaño 1.301 x 0.820 x 0.550  min (-0.651, -0.000, -0.275)  max (+0.651, +0.820, +0.275)
+triángulos: cuerpo 744, contorno 744; piezas P_ 12, trozos F_ 2 (máx. 20 tris), COL_ 1
+piezas: P_Tablon_1 44, P_Tablon_2 44, P_Tablon_3 44, P_Pata_1 76, P_Pata_2 76, P_Pata_3 76, P_Pata_4 76, P_Faldon_Atras 44, P_FaldonL 44, P_FaldonR 44, P_Faldon_Frente 100, P_Cajon 76
+  COL_Mesa: centro (+0.000, +0.410, +0.000) tamaño (1.300, 0.820, 0.550)
+  SLOT_Cubierta: (+0.000, +0.820, +0.000)
+  cubierta arriba a 0.820 m (igual que hoy); cajón del lado -z; usada por: Archive_WritingTable (mesa de escritura del Archivo, atriles)
+
 ## SM_Mesa_Movil_120x70 — Mesa de tablones 1.2 x 0.7
 control al reimportar: cascos sobre su pieza (desvío máx. 0.1 mm)
 tamaño 1.204 x 0.795 x 0.700  min (-0.603, -0.000, -0.350)  max (+0.602, +0.795, +0.350)

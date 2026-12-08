@@ -23,5 +23,13 @@ namespace SpellSimulator.Tests
         [Test]
         public void PocoTiempo_NoVuelve()
             => Assert.IsFalse(GrimoireMath.ShouldReturn(30f, false, false, 1f));
+
+        [TestCase(-0.10f, 0f)]
+        [TestCase(-0.08f, 0f)]
+        [TestCase(0f, 0.5f)]
+        [TestCase(0.08f, 1f)]
+        [TestCase(0.10f, 1f)]
+        public void BarraDelAvatar_RecorreUnaVuelta(float localX, float expected)
+            => Assert.That(GrimoireMath.AvatarTurn(localX, 0.16f), Is.EqualTo(expected).Within(0.0001f));
     }
 }

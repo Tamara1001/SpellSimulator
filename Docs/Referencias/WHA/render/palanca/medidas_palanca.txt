@@ -1,0 +1,7 @@
+SM_Palanca_Salteo
+tris cuerpo 2085 (texto incluido), contorno 1262
+tamaño 0.380 x 1.418 x 0.398
+min (-0.1899999976158142, -1.4042609741693468e-08, -0.20849007368087769)
+max (0.1899999976158142, 1.4179469347000122, 0.1899999976158142)
+dentro del BoxCollider de hoy: True
+piezas: ['COL_0', 'P_Base', 'P_Base_Tinta', 'P_Palanca', 'P_Palanca_Tinta', 'P_Texto_0', 'P_Texto_1', 'SM_Palanca_Salteo']

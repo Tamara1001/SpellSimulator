@@ -81,6 +81,7 @@ namespace SpellSimulator.World.Ambient
             var wind = go.AddComponent<AmbientWind>();
             go.AddComponent<AmbientMotes>();
             go.AddComponent<AmbientFloaters>();
+            go.AddComponent<AmbientTileMotes>();   // ambiente 4: motitas de las baldosas brillantes
             return wind;
         }
 

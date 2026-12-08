@@ -40,6 +40,15 @@ namespace SpellSimulator.World
         private float rearmAt = -1f;
         private float held;
         private float lastLoad;
+        private float nextHitLog;
+
+        /// <summary>
+        /// Diagnostico a mano de cada golpe y de cada disparo fallido. Apagado por defecto: con una runa rebotando llego a ~8500 lineas por
+        /// minuto (Editor.log de 866 MB, tanda 3 de PC2). Prenderlo desde la consola o un RunCommand mientras se prueba.
+        /// </summary>
+        public static bool LogHits;
+        /// <summary>Con <see cref="LogHits"/> prendido, como mucho un registro de golpe por runa cada tantos segundos.</summary>
+        public const float HitLogPeriod = 0.5f;
 
         public Mode TriggerMode => mode;
         public int UsesLeft => Mathf.Max(0, EffectiveMaxUses - uses);
@@ -70,7 +79,8 @@ namespace SpellSimulator.World
         {
             if (rune != null && rune.IsExhausted) { rune.NotifyExhausted(); return; }
             bool launched = caster.Trigger(canvas);
-            Debug.Log($"[SealTrigger] {name} dispara: {(launched ? "hechizo lanzado" : "no se lanzo (fase " + caster.GetPhase(canvas) + ")")}", this);
+            // Un disparo que no lanza (sello sin armar) se repite con cada golpe: solo con el diagnostico prendido.
+            if (launched || LogHits) Debug.Log($"[SealTrigger] {name} dispara: {(launched ? "hechizo lanzado" : "no se lanzo (fase " + caster.GetPhase(canvas) + ")")}", this);
             if (!launched) return;
             RegisterFired();
         }
@@ -114,10 +124,15 @@ namespace SpellSimulator.World
             if (mode != Mode.Impact || canvas == null || caster == null) return;
             float speed = collision.relativeVelocity.magnitude;
             // Diagnostico (prueba a mano): cada golpe relevante con lo que lo decidio.
-            if (speed >= 1f)
+            if (LogHits && speed >= 1f && GameClock.Time >= nextHitLog)
+            {
+                nextHitLog = GameClock.Time + HitLogPeriod;
                 Debug.Log($"[SealTrigger] {name} golpea {collision.collider.name} a {speed:F1} m/s (umbral {impactSpeed:F1}), fase={caster.GetPhase(canvas)}, usos {uses}/{maxUses}", this);
+            }
             if (speed < impactSpeed) return;
             if (rune != null && rune.IsExhausted) { rune.NotifyExhausted(); return; }
+            // Sin sello armado no hay nada que disparar (antes cada rebote llamaba a Trigger y lo registraba).
+            if (caster.GetPhase(canvas) != SealPhase.Armed) return;
             Fire();
         }
 

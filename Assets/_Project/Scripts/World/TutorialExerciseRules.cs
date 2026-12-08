@@ -1,8 +1,10 @@
+using System.Collections.Generic;
+using SpellSimulator.Core;
 using UnityEngine;
 
 namespace SpellSimulator.World
 {
-    /// <summary>Reglas puras de los ejercicios opcionales del piso 2 (dejar flotando, girar el lienzo, arrojar).</summary>
+    /// <summary>Reglas puras de los ejercicios opcionales de la torre (dejar flotando, girar el lienzo, arrojar, borrar, recargar).</summary>
     public static class TutorialExerciseRules
     {
         /// <summary>Segundos que el lienzo debe quedar quieto dentro del marco para contar.</summary>
@@ -31,5 +33,57 @@ namespace SpellSimulator.World
         /// </summary>
         public static bool PaperAtSpot(Vector3 paperCenter, Vector3 paperNormal, Vector3 spot, bool upright) =>
             (paperCenter - spot).sqrMagnitude <= SpotRadius * SpotRadius && (upright ? Upright(paperNormal) : Flat(paperNormal));
+
+        /// <summary>
+        /// Estacion FLOTAR (piso 2): el centro del objeto quedo adentro del cubo fantasma (lado 2 * <paramref name="halfSize"/>, girado
+        /// <paramref name="cubeYaw"/> grados sobre Y, centrado en <paramref name="cubeCenter"/>).
+        /// </summary>
+        public static bool InsideCube(Vector3 point, Vector3 cubeCenter, float cubeYaw, float halfSize)
+        {
+            Vector3 local = Quaternion.Euler(0f, -cubeYaw, 0f) * (point - cubeCenter);
+            return Mathf.Abs(local.x) <= halfSize && Mathf.Abs(local.y) <= halfSize && Mathf.Abs(local.z) <= halfSize;
+        }
+
+        /// <summary>
+        /// Recorrido (0 a 1) de la pluma fantasma de RECARGAR en la fase <paramref name="phase"/> (radianes): baja, se queda adentro del tintero
+        /// un momento y vuelve a subir. 0 = arriba, 1 = metida.
+        /// </summary>
+        public static float DipCurve(float phase)
+        {
+            float c = 0.5f - 0.5f * Mathf.Cos(phase);
+            return Mathf.Clamp01(c * 1.25f);
+        }
+
+        /// <summary>Distancia maxima (m) de la pluma a la estacion de RECARGAR para que la recarga cuente (alcanza con el tintero a mano).</summary>
+        public const float RefillRadius = 2.5f;
+
+        /// <summary>La pluma se recargo cerca de la estacion (dentro de <paramref name="radius"/>).</summary>
+        public static bool NearStation(Vector3 toolPosition, Vector3 station, float radius) =>
+            (toolPosition - station).sqrMagnitude <= radius * radius;
+
+        /// <summary>Estado del ejercicio de BORRAR.</summary>
+        public enum EraseState { Pending, Done, Reseed }
+
+        /// <summary>Cuantos de <paramref name="wanted"/> siguen en <paramref name="session"/> (por referencia: el mismo trazo, no uno parecido). Sin allocations.</summary>
+        public static int CountPresent(IReadOnlyList<Stroke> session, IReadOnlyList<Stroke> wanted)
+        {
+            if (session == null || wanted == null) return 0;
+            int count = 0;
+            for (int i = 0; i < wanted.Count; i++)
+                for (int j = 0; j < session.Count; j++)
+                    if (ReferenceEquals(session[j], wanted[i])) { count++; break; }
+            return count;
+        }
+
+        /// <summary>
+        /// BORRAR: cumplido si ya no queda ninguna raya de mas y sigue al menos un trazo del dibujo. Si el papel quedo vacio (trapo, reinicio)
+        /// o se borro todo el dibujo, hay que volver a armarlo. Si quedan rayas, sigue pendiente. Lo que dibuje el jugador no cuenta.
+        /// </summary>
+        public static EraseState EraseProgress(IReadOnlyList<Stroke> session, IReadOnlyList<Stroke> keep, IReadOnlyList<Stroke> extras)
+        {
+            if (session == null || session.Count == 0) return EraseState.Reseed;
+            if (CountPresent(session, extras) > 0) return EraseState.Pending;
+            return CountPresent(session, keep) > 0 ? EraseState.Done : EraseState.Reseed;
+        }
     }
 }

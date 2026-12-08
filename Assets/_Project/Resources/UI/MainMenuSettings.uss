@@ -1,0 +1,142 @@
+/* Hojas «Ajustes» y «Controles y ayuda» del menu principal (UI.MainMenu.Settings, rework del grimorio E2).
+   Se carga por codigo (Resources/UI/MainMenuSettings) y reusa las clases de MainMenu.uss (mm-credits, mm-sheet, mm-back). */
+
+.ms-sheet {
+    width: 1040px;
+    min-height: 600px;
+}
+
+.ms-page {
+    justify-content: flex-start;
+    padding: 34px 56px 30px 56px;
+}
+
+.ms-columns {
+    flex-direction: row;
+    width: 100%;
+    margin-top: 10px;
+}
+
+.ms-column {
+    flex-grow: 1;
+    flex-basis: 0;
+    margin: 0 14px 0 14px;
+}
+
+.ms-heading {
+    color: var(--bronze);
+    font-size: 14px;
+    letter-spacing: 3px;
+    -unity-font-style: bold;
+    margin: 14px 0 4px 0;
+}
+
+.ms-row {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 44px;
+    border-bottom-width: 1px;
+    border-bottom-color: rgba(90, 52, 32, 0.18);
+}
+
+.ms-row-name {
+    color: var(--ink);
+    font-size: 19px;
+    -unity-font-definition: url("project:///Assets/_Project/Art/Fonts/Lora-Regular.ttf");
+    flex-shrink: 1;
+}
+
+.ms-value-box {
+    flex-direction: row;
+    align-items: center;
+}
+
+/* Valor: un mm-back mas chico (se cicla con clic / gatillo, o con las flechas). */
+.ms-value {
+    margin: 0;
+    height: 38px;
+    min-width: 150px;
+    font-size: 16px;
+    padding: 0 14px 2px 14px;
+}
+
+.ms-step {
+    margin: 0 0 0 6px;
+    height: 38px;
+    min-width: 42px;
+    width: 42px;
+    font-size: 20px;
+    padding: 0 0 2px 0;
+}
+
+.ms-action {
+    margin: 8px 0 2px 0;
+    height: 44px;
+    width: 100%;
+    font-size: 17px;
+}
+
+.ms-action--armed {
+    -unity-background-image-tint-color: rgb(255, 170, 150);
+}
+
+.ms-note {
+    color: var(--ink-soft);
+    font-size: 14px;
+    -unity-font-style: italic;
+    white-space: normal;
+    margin-bottom: 4px;
+}
+
+.ms-footer {
+    flex-direction: row;
+    justify-content: center;
+    width: 100%;
+    margin-top: 6px;
+}
+
+.ms-footer > .mm-back {
+    margin: 14px 8px 0 8px;
+}
+
+/* Controles y ayuda */
+.ms-tabs {
+    flex-direction: row;
+    justify-content: center;
+    margin-top: 8px;
+}
+
+.ms-tab {
+    margin: 0 6px 0 6px;
+    height: 40px;
+    min-width: 210px;
+    font-size: 16px;
+}
+
+.ms-tab--on {
+    -unity-background-image-tint-color: rgb(255, 222, 150);
+    scale: 1.04 1.04;
+}
+
+.ms-scroll {
+    width: 100%;
+    height: 470px;
+    margin-top: 8px;
+}
+
+.ms-help-text {
+    color: var(--ink);
+    font-size: 17px;
+    white-space: normal;
+    -unity-font-definition: url("project:///Assets/_Project/Art/Fonts/Lora-Regular.ttf");
+    margin-bottom: 10px;
+}
+
+.ms-help-title {
+    color: #7a1f14;
+    font-size: 22px;
+    -unity-font-definition: url("project:///Assets/_Project/Art/Fonts/Lora-Regular.ttf");
+    -unity-font-style: bold;
+    margin: 10px 0 4px 0;
+}

@@ -84,6 +84,46 @@ namespace SpellSimulator.Tests
             Assert.AreEqual(VrBeltMath.GrabAction.None, VrBeltMath.Decide(1, true, false, -1, true, true), "lleva algo agarrado");
         }
 
+        [Test]
+        public void WaistCenter_NoSeMueveAlMirarElCinturon()
+        {
+            // Cuello fijo; la cabeza gira sobre él (mirar al frente, abajo al cinturón, de costado y abajo).
+            var neck = new Vector3(1f, 1.5f, 2f);
+            Vector3 eyeOffset = new Vector3(0f, VrBeltMath.NeckDown, VrBeltMath.NeckBack);
+            Vector3 expected = VrBeltMath.WaistCenter(neck + eyeOffset, Quaternion.identity, 0f);
+            Assert.AreEqual(neck.x, expected.x, Eps);
+            Assert.AreEqual(neck.z, expected.z, Eps);
+            foreach (Quaternion head in new[] { Quaternion.Euler(60f, 0f, 0f), Quaternion.Euler(80f, 35f, 0f), Quaternion.Euler(-20f, -90f, 10f) })
+            {
+                Vector3 c = VrBeltMath.WaistCenter(neck + head * eyeOffset, head, 0f);
+                Assert.Less((c - expected).magnitude, 1e-3f, "cabeza " + head.eulerAngles);
+            }
+            // Antes (anclado a los ojos): mirar abajo 60° corría la cintura ~5 cm adelante y ~8 cm abajo.
+            Vector3 eyesDown = neck + Quaternion.Euler(60f, 0f, 0f) * eyeOffset;
+            Assert.Greater(eyesDown.z - (neck + eyeOffset).z, 0.04f, "los ojos sí se adelantan al mirar abajo");
+        }
+
+        [Test]
+        public void Radios_AlcanzanYDecideLaRanuraMasCercana()
+        {
+            float spacing = (VrBeltMath.SlotOffset(VrBeltMath.HotbarAngle(1)) - VrBeltMath.SlotOffset(VrBeltMath.HotbarAngle(0))).magnitude;
+            Assert.Greater(VrBeltMath.GrabRadius, spacing * 0.5f, "entre dos ranuras siempre hay una al alcance");
+            Assert.GreaterOrEqual(VrBeltMath.StowRadius, VrBeltMath.GrabRadius);
+            // Los radios se solapan: decide la más cercana. Justo sobre una ranura gana ella, no la vecina.
+            var slots = new[] { VrBeltMath.SlotOffset(VrBeltMath.HotbarAngle(2)), VrBeltMath.SlotOffset(VrBeltMath.InkAngle(0)) };
+            Assert.AreEqual(0, VrBeltMath.Nearest(slots[0], slots, null, 2, VrBeltMath.GrabRadius));
+            Assert.AreEqual(1, VrBeltMath.Nearest(slots[1], slots, null, 2, VrBeltMath.GrabRadius));
+        }
+
+        [Test]
+        public void HoverSlot_ResaltaLoQueHariaElAgarre()
+        {
+            Assert.AreEqual(2, VrBeltMath.HoverSlot(VrBeltMath.GrabAction.Equip, 2, 0), "sacar: la ranura tocada");
+            Assert.AreEqual(0, VrBeltMath.HoverSlot(VrBeltMath.GrabAction.Stow, -1, 0), "guardar: la ranura de la herramienta");
+            Assert.AreEqual(-1, VrBeltMath.HoverSlot(VrBeltMath.GrabAction.Stow, -1, -1), "herramienta sin ranura");
+            Assert.AreEqual(-1, VrBeltMath.HoverSlot(VrBeltMath.GrabAction.None, 1, 0), "nada que hacer: nada resaltado");
+        }
+
         // ---------------------------------------------------------------- muñeca
 
         [Test]

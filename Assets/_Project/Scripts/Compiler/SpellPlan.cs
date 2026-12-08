@@ -43,6 +43,31 @@ namespace SpellSimulator.Compiler
         public Vector2 Lateral;
     }
 
+    /// <summary>
+    /// R-29 (plan/footprint.ts): como las columnas aprietan el cuerpo. Es un momento y nunca una cuenta: tres signos parejos y
+    /// cuatro dan el mismo pie redondo; dos enfrentados lo aprietan en una lamina a traves de su linea.
+    /// </summary>
+    public struct Footprint
+    {
+        /// <summary>0 redondo, 1 lamina.</summary>
+        public float Squeeze;
+        /// <summary>Linea del papel (espacio-sello, unitaria, x &gt;= 0) a lo largo de la que se aprieta: ahi el cuerpo es fino.</summary>
+        public Vector2 Axis;
+
+        public static readonly Footprint Round = new Footprint { Squeeze = 0f, Axis = Vector2.right };
+    }
+
+    /// <summary>R-33 (plan/spray.ts): lo que tiran los signos de dispersion, en arcos que caen sobre el papel.</summary>
+    public class SpraySpec
+    {
+        /// <summary>Tinta de dispersion, en radios de anillo.</summary>
+        public float Ink;
+        /// <summary>Parte de la tinta de la familia columna que es dispersion (0..1).</summary>
+        public float Share;
+        /// <summary>0 = signos hacia afuera, tira bajo y abierto; 1 = signos hacia adentro, tira derecho para arriba.</summary>
+        public float Loft;
+    }
+
     public enum PlanMode { Create, Manipulate }
 
     /// <summary>Primitivas que la manifestacion 3D tiene que ejecutar.</summary>
@@ -50,9 +75,10 @@ namespace SpellSimulator.Compiler
     /// <summary>
     /// Lance y Whirlpool son formas (plan/forms.ts de la referencia): no agregan presupuesto, cambian como se ve y empuja
     /// la primitiva que acompanan. Lance va con Jet (R-34, la columna bajo el lente es una aguja) y Whirlpool con Intake
-    /// (R-35, el pull derecho arremolina lo que traga).
+    /// (R-35, el pull derecho arremolina lo que traga). Spray (R-33) son los arcos de la dispersion: reemplaza a las particulas del
+    /// abanico, pero el empuje del abanico (Fan) sigue.
     /// </summary>
-    public enum PlanPrimitive { None = 0, Burst = 1, Jet = 2, Fan = 4, Vortex = 8, Hold = 16, Intake = 32, Lance = 64, Whirlpool = 128 }
+    public enum PlanPrimitive { None = 0, Burst = 1, Jet = 2, Fan = 4, Vortex = 8, Hold = 16, Intake = 32, Lance = 64, Whirlpool = 128, Spray = 256 }
 
     /// <summary>
     /// Que hace el hechizo en el espacio (SpellPlan de la referencia, compiler/plan/). Cada familia de signos tiene su
@@ -75,6 +101,10 @@ namespace SpellSimulator.Compiler
         public float Focus = 1f;
         /// <summary>Dispersion como fuga lenta (mas larga, menos intensa) en vez de rafaga (R-08).</summary>
         public bool Leak;
+        /// <summary>R-29: forma del pie de la columna.</summary>
+        public Footprint Footprint = Footprint.Round;
+        /// <summary>R-33: arcos de la dispersion. Null si no hay signos de dispersion.</summary>
+        public SpraySpec Spray;
         public float Quality;
         /// <summary>
         /// Signos con efecto propio (suma de sus largos, en radios de anillo; 0 = no hay). Crush destruye, Collection reune, Billow vuelve

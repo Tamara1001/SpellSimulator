@@ -113,8 +113,12 @@ namespace SpellSimulator.EditorTools
             Finish();
         }
 
+        /// <summary>Velocidad de simulacion de los bloques de fisica del laboratorio (fisica8): mismos pasos, menos tiempo real.</summary>
+        private const float SmokeSimSpeed = 4f;
+
         private static void Finish()
         {
+            Time.timeScale = 1f;
             Application.logMessageReceived -= OnLog;
             if (errorLogs > 0) failures.Add($"{errorLogs} errores/excepciones en la consola durante la prueba (primero: {firstError})");
 
@@ -443,6 +447,154 @@ namespace SpellSimulator.EditorTools
         }
 
         /// <summary>
+        /// Torre, piso 1: RECARGAR (vaciar la pluma del pedestal y recargarla en su tintero prende el farolito) y BORRAR (el papel trae 2 rayas
+        /// de mas; sacarlas con deshacer, sin tocar el dibujo, prende el farolito; el rearme y el papel vacio vuelven a armar el ejercicio).
+        /// </summary>
+        private static void CheckTowerEraseRefill()
+        {
+            var erase = Object.FindFirstObjectByType<SpellSimulator.Lab.TutorialEraseStation>();
+            var refill = Object.FindFirstObjectByType<TutorialRefillStation>();
+            if (erase == null || refill == null || erase.Exercise == null || refill.Exercise == null)
+            {
+                Check(false, $"torre: estaciones de BORRAR ({erase != null}) y RECARGAR ({refill != null}) con su ejercicio (necesitan Build)");
+                return;
+            }
+            // BORRAR
+            var dc = erase.GetComponent<DrawingCanvas>();
+            erase.Exercise.Rearm();
+            erase.Seed();
+            int extras0 = erase.ExtrasLeft, keep0 = erase.KeepLeft;
+            erase.Step();
+            bool pending = !erase.Exercise.Done;
+            dc.Session.UndoLastStroke();
+            dc.Session.UndoLastStroke();
+            dc.Redraw();
+            erase.Step();
+            bool erased = erase.Exercise.Done && erase.KeepLeft == keep0;
+            erase.Exercise.Rearm();
+            erase.Step();
+            bool rearmed = erase.ExtrasLeft == 2 && !erase.Exercise.Done;
+            dc.Clear();
+            erase.Step();
+            bool reseeded = erase.ExtrasLeft == 2 && erase.KeepLeft > 0 && !erase.Exercise.Done;
+
+            // RECARGAR: la pluma y el tintero del pedestal.
+            PhysicalTool pen = null;
+            Inkwell well = null;
+            float bestPen = 1.5f, bestWell = 1.5f;
+            foreach (var tool in Object.FindObjectsByType<PhysicalTool>(FindObjectsSortMode.None))
+            {
+                float d = Vector3.Distance(tool.transform.position, refill.transform.position);
+                if (tool.UsesInk && d < bestPen) { bestPen = d; pen = tool; }
+            }
+            foreach (var w in Object.FindObjectsByType<Inkwell>(FindObjectsSortMode.None))
+            {
+                float d = Vector3.Distance(w.transform.position, refill.transform.position);
+                if (d < bestWell) { bestWell = d; well = w; }
+            }
+            bool lit = false;
+            float got = 0f;
+            if (pen != null && well != null)
+            {
+                refill.Exercise.Rearm();
+                pen.DrainInk();
+                got = pen.RefillFrom(well);
+                lit = refill.Exercise.Done;
+                refill.Exercise.Rearm();
+            }
+            Check(extras0 == 2 && keep0 > 0 && pending && erased && rearmed && reseeded && lit,
+                $"torre: BORRAR (rayas {extras0}, dibujo {keep0}, pendiente {pending}, deshacer 2 y farolito {erased}, rearme {rearmed}, papel vacio rearma {reseeded}) " +
+                $"y RECARGAR (pluma {pen != null}, tintero {well != null}, recargo {got:F0}, farolito {lit})");
+        }
+
+        /// <summary>
+        /// Torre, tanda tutoriales-torre2 (Tamara, build c8d8a002). Piso 2: los objetos que arrancan flotando estan fijados, dejar uno flotando
+        /// en el cubo de la estacion 1 prende su farolito (y apoyado, no), la pila tiene 4 cajas y la diana tiene alfombra de tiro con 3 cajitas.
+        /// Piso 1: las 5 estaciones van en orden desde la llegada (pluma y tinta, 3 calcos, borrar), RECARGAR tiene la pluma fantasma y el
+        /// atril de la tierra es el caballete chico de KI-198 (papel de 0,45 m a 1,30 m, sin Movable).
+        /// </summary>
+        private static void CheckTowerTutorial2()
+        {
+            var tutorial = Object.FindFirstObjectByType<TowerTutorial>(FindObjectsInactive.Include);
+            var pin = Object.FindFirstObjectByType<TutorialPinStation>();
+            if (tutorial == null || pin == null || pin.Exercise == null)
+            {
+                Check(false, $"torre 2: estacion FLOTAR del piso 2 ({pin != null}) (necesita Build)");
+                return;
+            }
+            Transform t = tutorial.transform;
+            float fh = SpellSimulator.EditorTools.Map.TowerBuilder.FloorHeight;
+
+            // Piso 2: flotantes, cubo y pila.
+            var floaters = Object.FindObjectsByType<StartsFloating>(FindObjectsSortMode.None);
+            int pinnedAtStart = 0;
+            foreach (var f in floaters) if (f.TryGetComponent(out PinnedBody _)) pinnedAtStart++;
+            bool restDoesNot = false, floatCounts = false;
+            if (floaters.Length > 0)
+            {
+                var rb = floaters[0].GetComponent<Rigidbody>();
+                Vector3 home = rb.position;
+                Quaternion homeRot = rb.rotation;
+                pin.Exercise.Rearm();
+                PinnedBody.Unpin(rb);
+                rb.isKinematic = false;
+                rb.position = pin.transform.position;
+                floaters[0].transform.position = pin.transform.position;
+                Physics.SyncTransforms();
+                restDoesNot = !pin.Step() && !pin.Exercise.Done;     // en el cubo pero sin fijar (cayendo): no cuenta
+                PinnedBody.Pin(rb, false, true);
+                floatCounts = pin.Step() && pin.Exercise.Done;
+                pin.Exercise.Rearm();
+                PinnedBody.Unpin(rb);
+                floaters[0].transform.SetPositionAndRotation(home, homeRot);
+                rb.position = home;
+                rb.rotation = homeRot;
+                PinnedBody.Pin(rb, false, true);
+            }
+            var props = t.Find(SpellSimulator.EditorTools.Map.MapTutorial.PropsName);
+            int pile = 0, throwBoxes = 0;
+            bool oldGone = props != null && props.Find("TutorialCrate_C") == null && props.Find("TutorialBarrel") == null && props.Find("Practice_BigBox") == null;
+            if (props != null)
+                for (int i = 0; i < props.childCount; i++)
+                {
+                    string n = props.GetChild(i).name;
+                    if (n.StartsWith("TutorialCrate_") || n == "TutorialBox_A" || n == "TutorialBox_B") pile++;
+                    if (n.StartsWith("Throw_Box_")) throwBoxes++;
+                }
+            var target = Find("Exercise_Target");
+            var targetCol = target != null ? target.GetComponent<BoxCollider>() : null;
+            bool bigTarget = targetCol != null && targetCol.size.x >= 1.25f && Find("Tutorial_ThrowMat") != null;
+            Check(floaters.Length == 4 && pinnedAtStart == 4 && restDoesNot && floatCounts && oldGone && pile == 4 && throwBoxes == 3 && bigTarget,
+                $"torre 2, piso 2: flotantes {pinnedAtStart}/{floaters.Length} fijados, en el cubo sin fijar no cuenta {restDoesNot} y flotando si {floatCounts}, " +
+                $"pila de 4 ({pile}, sin la caja C ni el barril {oldGone}), diana grande con alfombra {bigTarget} y {throwBoxes} cajitas");
+
+            // Piso 1: orden de las estaciones (angulos crecientes desde la llegada por el este), pista de la pluma y atril chico.
+            string[] order = { "Tutorial_Refill", "Trace_Earth", "Trace_Column", "Trace_Ring", "Tutorial_Erase" };
+            float last = -1f;
+            bool ordered = true;
+            foreach (string n in order)
+            {
+                var go = Find(n);
+                if (go == null) { ordered = false; break; }
+                Vector3 p = t.InverseTransformPoint(go.transform.position);
+                float a = Mathf.Repeat(Mathf.Atan2(p.z, p.x) * Mathf.Rad2Deg, 360f);
+                ordered &= a > last && a < 170f && Mathf.Abs(p.y - fh - 0.9f) < 0.2f;
+                last = a;
+            }
+            bool dipHint = Object.FindFirstObjectByType<TutorialDipHint>() != null;
+            var easel = Find("Easel_Earth");
+            var easelCanvas = Find("Easel_Earth_Canvas");
+            var easelDc = easelCanvas != null ? easelCanvas.GetComponent<DrawingCanvas>() : null;
+            float easelSide = easelDc != null ? Mathf.Min(easelDc.WorldSize.x, easelDc.WorldSize.y) : 0f;
+            float easelY = easelCanvas != null ? t.InverseTransformPoint(easelCanvas.transform.position).y - fh : 0f;
+            bool smallEasel = easel != null && easel.GetComponent<Movable>() == null && Mathf.Abs(easelSide - SpellSimulator.EditorTools.Map.MapTutorialStations.CanvasSize) < 0.03f
+                && Mathf.Abs(easelY - 1.3f) < 0.08f && easel.GetComponentsInChildren<BoxCollider>().Length >= 2;
+            Check(ordered && dipHint && smallEasel,
+                $"torre 2, piso 1: estaciones en orden pluma y tinta, calcos, borrar ({ordered}), pluma fantasma en el tintero ({dipHint}), " +
+                $"atril de la tierra KI-198 (lado {easelSide:F2} m, centro a {easelY:F2} m, fijo {smallEasel})");
+        }
+
+        /// <summary>
         /// KI-169: en un atril del Archivo (plantilla visible) la plantilla esta pintada en el papel, la tinta del jugador queda ENCIMA
         /// (el pixel bajo un trazo propio es del color de la tinta, no de la plantilla) y lanzar el sello pedido prende el farolito.
         /// </summary>
@@ -695,6 +847,10 @@ namespace SpellSimulator.EditorTools
                 Check(made && hullsOn > 0 && hullsOff == 0 && own && current,
                     $"contorno de lo apuntado: marca con cascaras propias y las saca (shader={made}, cascaras {hullsOn} -> {hullsOff}, propias={own}, Current={current})");
             }
+            // Agarre-vr5: vista de frente en VR (lienzos reales: tutorial, atril, suelto): de frente, se dibuja y vuelve exacto.
+            string viewWhy = HarnessVrCanvasView.Run(out string viewReport);
+            Debug.Log("[PlaySmoke] vista de frente VR: " + viewReport);
+            Check(viewWhy == null, "VR: la vista de frente trae el lienzo, se dibuja y vuelve exacto a su lugar" + (viewWhy != null ? " (" + viewWhy + ")" : ""));
             // Matriz de agarre: la herramienta soltada adentro de la capsula no sale disparada (HeldBodySafety.ReleaseGrace).
             string dropWhy = HarnessToolDrop.Run(out string dropReport);
             Debug.Log("[PlaySmoke] soltar herramienta: " + dropReport);
@@ -1063,6 +1219,7 @@ namespace SpellSimulator.EditorTools
                 {
                     if (b.GetPressPrompt().StartsWith("Glifos")) { b.Press(); break; }
                 }
+                CheckAvatarEditor(book, avatar);
                 book.Close();
                 Check(!book.IsOpen, "cerrar el grimorio");
             }
@@ -1178,6 +1335,8 @@ namespace SpellSimulator.EditorTools
             CheckTutorialStations();
             CheckTutorialGuideInkAndLamp();
             CheckTutorialGuideWidth();
+            CheckTowerEraseRefill();
+            CheckTowerTutorial2();
 
             // --- Tutoriales nuevos, hojas livianas, barquito estable, muros de tierra y Wall Breaker.
             Check(GameObject.Find("Struct_EarthWorkshop") != null && GameObject.Find("Struct_WaterLab") != null && GameObject.Find("Slate_WaterLab") != null,
@@ -1275,6 +1434,111 @@ namespace SpellSimulator.EditorTools
             Check(safe == 0, "Wall Breaker no corta cerca de un portal");
             MeshBreaker.RestoreAll();
             foreach (var piece in Object.FindObjectsByType<SpellSimulator.Output.SolidPiece>(FindObjectsSortMode.None)) Object.Destroy(piece.gameObject);
+        }
+
+        private static void CheckAvatarEditor(Grimoire book, Transform avatar)
+        {
+            book.OpenCharacter(); // vestidor: el editor solo se abre desde el espejo (antes: Opciones → «Personalizar personaje»)
+            GrimoireButton Button(string label) => System.Array.Find(book.GetComponentsInChildren<GrimoireButton>(false),
+                button => button.GetPressPrompt() == label);
+            bool PreviewReady()
+            {
+                var picture = System.Array.Find(book.GetComponentsInChildren<MeshRenderer>(false),
+                    renderer => renderer.gameObject.name == "Imagen del personaje");
+                return picture != null && picture.sharedMaterial.mainTexture is RenderTexture texture && texture.IsCreated();
+            }
+
+            bool portrait = PreviewReady();
+            bool opened = book.CurrentScreen == GrimoireScreen.Character && PreviewReady();
+            bool palette = Button("Color de pelo 12") != null && Button("Color ropa 1 12") != null
+                && Button("Color ropa 2 12") != null && Button("Tono de piel 6") != null;
+            var previewCamera = System.Array.Find(Object.FindObjectsByType<Camera>(FindObjectsInactive.Include, FindObjectsSortMode.None),
+                camera => camera.name == "Cámara de retrato");
+            float fullSize = previewCamera != null ? previewCamera.orthographicSize : 0f;
+            Button("Acercar cara")?.Press();
+            bool zoom = previewCamera != null && previewCamera.orthographicSize < fullSize;
+            Button("Cuerpo entero")?.Press();
+            zoom &= previewCamera != null && Mathf.Approximately(previewCamera.orthographicSize, fullSize);
+            bool slider = Button("Girar personaje") != null;
+            var catalog = Resources.Load<AvatarCatalog>("Avatar/Catalog");
+            var serialized = catalog != null ? new SerializedObject(catalog) : null;
+            bool variants = serialized != null && serialized.FindProperty("hair").arraySize >= 9
+                && serialized.FindProperty("faces").arraySize >= 18;
+            var mount = avatar != null ? System.Array.Find(avatar.GetComponentsInChildren<Transform>(false),
+                node => PlayerAvatar.RigNodeName(node.name) == "HairMount") : null;
+            var mantle = avatar != null ? System.Array.Find(avatar.GetComponentsInChildren<Renderer>(false),
+                renderer => PlayerAvatar.RigNodeName(renderer.name) == "Mantle") : null;
+            var faceMesh = avatar != null ? System.Array.Find(avatar.GetComponentsInChildren<Renderer>(false),
+                renderer => renderer.sharedMaterial != null && renderer.sharedMaterial.name == "Avatar_Face") : null;
+            var skinMesh = avatar != null ? System.Array.Find(avatar.GetComponentsInChildren<Renderer>(false),
+                renderer => renderer.sharedMaterial != null && renderer.sharedMaterial.name == "Masculine_Skin") : null;
+            var overrides = new MaterialPropertyBlock();
+            Color MantleColor()
+            {
+                if (mantle == null) return default;
+                mantle.GetPropertyBlock(overrides, 0);
+                return overrides.GetColor("_BaseColor");
+            }
+            Texture FaceMap()
+            {
+                if (faceMesh == null) return null;
+                faceMesh.GetPropertyBlock(overrides, 0);
+                return overrides.GetTexture("_BaseMap");
+            }
+            Color SkinColor()
+            {
+                if (skinMesh == null) return default;
+                skinMesh.GetPropertyBlock(overrides, 0);
+                return overrides.GetColor("_BaseColor");
+            }
+            GameObject previousHair = null;
+            if (mount != null)
+                foreach (Transform child in mount)
+                    if (child.gameObject.activeSelf) { previousHair = child.gameObject; break; }
+
+            bool hadHair = PlayerPrefs.HasKey("Avatar.Hair"), hadFace = PlayerPrefs.HasKey("Avatar.Face");
+            bool hadCape = PlayerPrefs.HasKey("Avatar.Cape");
+            bool hadSkin = PlayerPrefs.HasKey("Avatar.Skin");
+            int oldHair = PlayerPrefs.GetInt("Avatar.Hair"), oldFace = PlayerPrefs.GetInt("Avatar.Face");
+            int oldCape = PlayerPrefs.GetInt("Avatar.Cape");
+            int oldSkin = PlayerPrefs.GetInt("Avatar.Skin", 2);
+            bool hairChanged = false, faceChanged = false, mantleChanged = false, skinChanged = false;
+            if (opened && variants)
+            {
+                Button("Pelo siguiente")?.Press();
+                GameObject currentHair = null;
+                if (mount != null)
+                    foreach (Transform child in mount)
+                        if (child.gameObject.activeSelf) { currentHair = child.gameObject; break; }
+                hairChanged = currentHair != previousHair && PlayerPrefs.GetInt("Avatar.Hair") != oldHair
+                    && (currentHair == null || Quaternion.Angle(currentHair.transform.localRotation, Quaternion.identity) < 0.1f);
+                Button("Pelo anterior")?.Press();
+                Texture oldMap = FaceMap();
+                Button("Cara siguiente")?.Press();
+                faceChanged = FaceMap() != oldMap && PlayerPrefs.GetInt("Avatar.Face") != oldFace;
+                Button("Cara anterior")?.Press();
+                Color oldColor = MantleColor();
+                Button(oldCape == 1 ? "Color ropa 2 3" : "Color ropa 2 2")?.Press();
+                mantleChanged = MantleColor() != oldColor;
+                Button($"Color ropa 2 {oldCape + 1}")?.Press();
+                Color oldSkinColor = SkinColor();
+                Texture unchangedFace = FaceMap();
+                int nextSkin = oldSkin == 5 ? 0 : 5;
+                Button($"Tono de piel {nextSkin + 1}")?.Press();
+                skinChanged = SkinColor() != oldSkinColor && PlayerPrefs.GetInt("Avatar.Skin") == nextSkin && FaceMap() == unchangedFace;
+                Button($"Tono de piel {oldSkin + 1}")?.Press();
+                if (!hadHair) PlayerPrefs.DeleteKey("Avatar.Hair");
+                if (!hadFace) PlayerPrefs.DeleteKey("Avatar.Face");
+                if (!hadCape) PlayerPrefs.DeleteKey("Avatar.Cape");
+                if (!hadSkin) PlayerPrefs.DeleteKey("Avatar.Skin");
+                PlayerPrefs.Save();
+            }
+
+            Button("Listo")?.Press();
+            Check(portrait && opened && palette && slider && zoom && variants && hairChanged && faceChanged && mantleChanged && skinChanged
+                && !book.IsOpen,
+                $"editor de personaje: retrato {portrait}, cuerpo {opened}, paletas {palette}, giro {slider}, zoom {zoom}, catálogo {variants}, "
+                + $"pelo {hairChanged}, cara {faceChanged}, mantle {mantleChanged}, piel {skinChanged} y «Listo» cierra {!book.IsOpen}");
         }
 
         /// <summary>
@@ -1584,8 +1848,9 @@ namespace SpellSimulator.EditorTools
                 float midDrop = float.NaN;
                 if (bridge != null && world != null)
                 {
+                    Time.timeScale = SmokeSimSpeed;   // fisica8: misma simulacion, mas pasos por cuadro
                     world.ResetWorld();
-                    for (float end = Time.realtimeSinceStartup + 2f; Time.realtimeSinceStartup < end;) yield return null;
+                    for (float end = Time.time + 2f; Time.time < end;) yield return null;
                     planksN = bridge.PlankCount;
                     settled = bridge.Dynamic && planksN >= 10 && bridge.BrokenJoints == 0;
                     var midPlank = bridge.Plank(planksN / 2);
@@ -1599,14 +1864,16 @@ namespace SpellSimulator.EditorTools
                     load.transform.localScale = Vector3.one * 0.8f;
                     var loadBody = load.AddComponent<Rigidbody>();
                     loadBody.mass = 400f;
-                    for (float end = Time.realtimeSinceStartup + 1.5f; Time.realtimeSinceStartup < end;) yield return null;
+                    for (float end = Time.time + 1.5f; Time.time < end;) yield return null;
                     brokenAfterLoad = bridge.BrokenJoints;
                     cut = brokenAfterLoad > 0;
                     Object.Destroy(load);
+                    yield return null;   // fisica-t3fix: que la carga ya no este cuando se rearma
                     world.ResetWorld();
-                    for (float end = Time.realtimeSinceStartup + 0.5f; Time.realtimeSinceStartup < end;) yield return null;
+                    for (float end = Time.time + 0.5f; Time.time < end;) yield return null;
                     rebuilt = bridge.PlankCount == planksN && bridge.BrokenJoints == 0;
                 }
+                Time.timeScale = 1f;
                 Check(settled && hangs && cut && rebuilt,
                     $"KI-205: el puente colgante del arroyo asienta, cuelga y se corta con 400 kg; el reinicio lo rearma (tablas {planksN}, asentado {settled}, caida al medio {midDrop:F2} m, cortes {brokenAfterLoad}, rearmado {rebuilt})");
             }
@@ -1617,17 +1884,19 @@ namespace SpellSimulator.EditorTools
                 float travel = float.NaN;
                 if (chute != null && world != null)
                 {
+                    Time.timeScale = SmokeSimSpeed;   // fisica8: misma simulacion, mas pasos por cuadro
                     world.ResetWorld();
                     yield return null;
                     released = chute.Release(Time.time);
                     Vector3 start = chute.Log(0).position;
-                    for (float end = Time.realtimeSinceStartup + 2.5f; Time.realtimeSinceStartup < end;) yield return null;
+                    for (float end = Time.time + 2.5f; Time.time < end;) yield return null;
                     travel = Vector3.Distance(chute.Log(0).position, start);
                     rolled = travel > 1.5f;
                     world.ResetWorld();
                     yield return null;
                     stored = chute.Active == 0;
                 }
+                Time.timeScale = 1f;
                 Check(released && rolled && stored, $"KI-203: la rampa de troncos suelta uno que baja rodando y el reinicio lo guarda (solto {released}, recorrio {travel:F1} m, guardado {stored})");
             }
 
@@ -1640,24 +1909,146 @@ namespace SpellSimulator.EditorTools
                 float rise = float.NaN;
                 if (fire != null && lantern != null && world != null)
                 {
+                    Time.timeScale = SmokeSimSpeed;   // fisica8: misma simulacion, mas pasos por cuadro
                     world.ResetWorld();
                     yield return null;
                     var logs = fire.GetComponent<ElementReactive>();
-                    for (float end = Time.realtimeSinceStartup + 3f; Time.realtimeSinceStartup < end && !logs.State.Burning;) { logs.AddExposure(new Exposure { Heat = 10f }, Time.deltaTime * MagicWorld.TickRate); yield return null; }
+                    for (float end = Time.time + 3f; Time.time < end && !logs.State.Burning;) { logs.AddExposure(new Exposure { Heat = 10f }, Time.deltaTime * MagicWorld.TickRate); yield return null; }
                     lit2 = fire.Burning;
                     // El farolito se suelta a 1 m sobre la fogata (arriba del calor fuerte): tiene que subir hasta flotar (~1,6 m).
                     Vector3 over = fire.transform.position + Vector3.up * 1.0f;
                     lantern.position = over;
                     lantern.linearVelocity = Vector3.zero;
-                    for (float end = Time.realtimeSinceStartup + 1.5f; Time.realtimeSinceStartup < end;) yield return null;
+                    for (float end = Time.time + 1.5f; Time.time < end;) yield return null;
                     rise = lantern.position.y - over.y;
                     floats = lit2 && rise > 0.1f;
-                    for (float end = Time.realtimeSinceStartup + 3f; Time.realtimeSinceStartup < end && logs.State.Burning;) { logs.AddExposure(new Exposure { Wet = 10f }, Time.deltaTime * MagicWorld.TickRate); yield return null; }
+                    for (float end = Time.time + 3f; Time.time < end && logs.State.Burning;) { logs.AddExposure(new Exposure { Wet = 10f }, Time.deltaTime * MagicWorld.TickRate); yield return null; }
                     putOut = !fire.Burning;
                     world.ResetWorld();
                     yield return null;
                 }
+                Time.timeScale = 1f;
                 Check(lit2 && floats && putOut, $"fogata: prende con calor, levanta un farolito ({rise:F2} m) y el agua la apaga (prendio {lit2}, sube {floats}, apagada {putOut})");
+            }
+            // --- Barquitos del lago: flotan derechos, el viento/agua los mueve (empuje directo de prueba) y el reinicio los devuelve.
+            {
+                var boatGo = GameObject.Find("Boat_0");
+                var boat = boatGo != null ? boatGo.GetComponent<Rigidbody>() : null;
+                bool afloat = false, upright = false, moved = false, back = false;
+                float boatY = float.NaN, tilt = float.NaN, pushed = float.NaN;
+                if (boat != null && world != null)
+                {
+                    Time.timeScale = SmokeSimSpeed;   // fisica-t3fix: tiempo simulado, mas pasos por cuadro
+                    world.ResetWorld();
+                    for (float end = Time.time + 2f; Time.time < end;) yield return null;
+                    Vector3 home = boat.position;
+                    boatY = home.y;
+                    afloat = Mathf.Abs(boatY - SpellSimulator.World.Map.ValleyShape.WaterLevel) < 0.35f;
+                    tilt = Vector3.Angle(boat.transform.up, Vector3.up);
+                    upright = tilt < 20f;
+                    // Empujon de costado (como una rafaga) y un vuelco: tiene que avanzar y volver a quedar derecho.
+                    boat.AddForce(boat.transform.right * 6f, ForceMode.VelocityChange);
+                    boat.AddTorque(boat.transform.forward * 6f, ForceMode.VelocityChange);
+                    for (float end = Time.time + 3f; Time.time < end;) yield return null;
+                    pushed = Vector3.Distance(new Vector3(boat.position.x, 0f, boat.position.z), new Vector3(home.x, 0f, home.z));
+                    moved = pushed > 0.5f && Vector3.Angle(boat.transform.up, Vector3.up) < 30f;
+                    world.ResetWorld();
+                    yield return null;
+                    back = Vector3.Distance(boat.position, home) < 0.6f;
+                }
+                Time.timeScale = 1f;
+                Check(afloat && upright && moved && back,
+                    $"barquitos: flotan derechos, un empujon los corre y se enderezan, y el reinicio los devuelve (altura {boatY:F2}, inclinacion {tilt:F0}°, corrido {pushed:F1} m, vuelve {back})");
+            }
+            // --- KI-204: el aro del campo de viento cuenta una pasada real y el reinicio lo pone en cero.
+            {
+                var counter = Object.FindFirstObjectByType<RingCounter>();
+                bool counted = false, zeroed = false;
+                int passes = -1;
+                float probeTravel = -1f;
+                if (counter != null && world != null)
+                {
+                    Time.timeScale = SmokeSimSpeed;   // fisica-t3fix: tiempo simulado, mas pasos por cuadro
+                    world.ResetWorld();
+                    yield return null;
+                    var probe = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                    probe.name = "Smoke_RingProbe";
+                    probe.transform.localScale = Vector3.one * 0.3f;
+                    probe.transform.position = counter.transform.position - counter.transform.forward * 1.2f;
+                    var probeBody = probe.AddComponent<Rigidbody>();
+                    probeBody.useGravity = false;
+                    probeBody.linearVelocity = counter.transform.forward * 6f;
+                    Vector3 probeStart = probe.transform.position;
+                    for (float end = Time.time + 1f; Time.time < end;) yield return null;
+                    passes = counter.Passes;
+                    counted = passes == 1;
+                    probeTravel = Vector3.Distance(probe.transform.position, probeStart);
+                    Object.Destroy(probe);
+                    world.ResetWorld();
+                    yield return null;
+                    zeroed = counter.Passes == 0;
+                }
+                Time.timeScale = 1f;
+                Check(counted && zeroed, $"KI-204: el aro del campo de viento cuenta una pasada y el reinicio lo pone en cero (pasadas {passes}, cero {zeroed}, sonda {probeTravel:F1} m)");
+            }
+
+            // --- KI-204: el molino gira con viento (empuje sobre el rotor como el de un hechizo), sube el balde, y el reinicio lo baja.
+            {
+                var mill = Object.FindFirstObjectByType<Windmill>();
+                var rotorGo = GameObject.Find("WindField_Windmill_Rotor");
+                var rotor = rotorGo != null ? rotorGo.GetComponent<Rigidbody>() : null;
+                bool spins = false, lifts = false, lowered = false;
+                float speed = 0f, bucketUp = 0f;
+                if (mill != null && rotor != null && world != null)
+                {
+                    Time.timeScale = SmokeSimSpeed;   // fisica-t3fix: tiempo simulado, mas pasos por cuadro
+                    world.ResetWorld();
+                    yield return null;
+                    Vector3 windDir = -rotor.transform.forward;   // de frente, desde el centro del campo
+                    for (float end = Time.time + 3f; Time.time < end;)
+                    {
+                        rotor.AddForce(windDir * (15f * Time.deltaTime), ForceMode.VelocityChange);   // fisica-t3fix: 15 m/s² por tiempo simulado, no por cuadro
+                        speed = Mathf.Max(speed, Mathf.Abs(mill.RotorSpeed));
+                        yield return null;
+                    }
+                    bucketUp = mill.BucketHeightNow;
+                    spins = speed > 1f;
+                    lifts = bucketUp > 0.3f;
+                    world.ResetWorld();
+                    yield return null;
+                    lowered = mill.BucketHeightNow < 0.05f;
+                }
+                Time.timeScale = 1f;
+                Check(spins && lifts && lowered, $"KI-204: el molino gira con viento y sube el balde; el reinicio lo baja (giro max {speed:F1} rad/s, balde {bucketUp:F2} m, bajado {lowered})");
+            }
+            // --- KI-205: dentro de la torre, un farol colgado se hamaca con un empujon y vuelve; la campana suena al hamacarse.
+            {
+                var lampGo = GameObject.Find("Lantern_Wind");
+                var lamp = lampGo != null ? lampGo.GetComponent<Rigidbody>() : null;
+                var bellGo = GameObject.Find("Tower_Bell");
+                var bell = bellGo != null ? bellGo.GetComponent<Rigidbody>() : null;
+                var ringer = Object.FindFirstObjectByType<BellRinger>();
+                bool swings = false, hangs = false, rings = false;
+                float swing = 0f;
+                if (lamp != null && bell != null && ringer != null)
+                {
+                    Time.timeScale = SmokeSimSpeed;   // fisica-t3fix: tiempo simulado, mas pasos por cuadro
+                    Vector3 rest = lamp.position;
+                    lamp.AddForce(Vector3.right * 3f, ForceMode.VelocityChange);
+                    int ringsBefore = ringer.Rings;
+                    bell.AddForce(Vector3.forward * 2.5f, ForceMode.VelocityChange);
+                    for (float end = Time.time + 1f; Time.time < end;)
+                    {
+                        swing = Mathf.Max(swing, Vector3.Distance(lamp.position, rest));
+                        yield return null;
+                    }
+                    swings = swing > 0.2f;
+                    for (float end = Time.time + 5f; Time.time < end;) yield return null;
+                    hangs = Vector3.Distance(lamp.position, rest) < 0.15f;
+                    rings = ringer.Rings > ringsBefore;
+                }
+                Time.timeScale = 1f;
+                Check(swings && hangs && rings, $"KI-205: en la torre el farol colgado se hamaca ({swing:F2} m) y vuelve a colgar ({hangs}); la campana suena al hamacarla ({rings})");
             }
             // --- KI-183: un chorro de agua lanzado desde el lienzo del atril no hace volar al atril (antes se empujaba a si mismo).
             {
@@ -1998,14 +2389,14 @@ namespace SpellSimulator.EditorTools
                 Check(gateUp && halfDone && gateDown && gateBack, $"tutorial terraza: la reja de la bajada se apaga al agacharse y saltar, y se rearma (puesta {gateUp}, con una sola {halfDone}, apagada {gateDown}, rearmada {gateBack})");
                 // Piso 2 (v2): 3 ejercicios opcionales (flotar, de canto, diana) que encienden su farol y el rearme los apaga; y el lienzo de practica existe.
                 var exercises = tutorial != null ? tutorial.GetComponentsInChildren<SpellSimulator.World.TutorialExercise>(true) : new SpellSimulator.World.TutorialExercise[0];
-                bool threeKinds = exercises.Length == 6;   // piso 2: flotar, de canto y diana; piso 1: tres calcos (tierra, columna, circulo)
+                bool threeKinds = exercises.Length == 9;   // piso 2: dejar flotando, flotar, de canto y diana; piso 1: recargar, tres calcos (tierra, columna, circulo) y borrar
                 bool noneDone = true, allDone = true, rearmedEx = true;
                 foreach (var ex in exercises) noneDone &= !ex.Done;
                 foreach (var ex in exercises) ex.Complete();
                 foreach (var ex in exercises) allDone &= ex.Done;
                 spawn.Begin(false);
                 foreach (var ex in exercises) rearmedEx &= !ex.Done;
-                Check(threeKinds && noneDone && allDone && rearmedEx, $"tutorial piso 2: ejercicios opcionales (6 ejercicios {threeKinds}, apagados {noneDone}, se cumplen {allDone}, rearme {rearmedEx})");
+                Check(threeKinds && noneDone && allDone && rearmedEx, $"tutorial piso 2: ejercicios opcionales (9 ejercicios {threeKinds}, apagados {noneDone}, se cumplen {allDone}, rearme {rearmedEx})");
                 // Piso 1 (calcos): cada papel de pedestal tiene su plantilla; calcarla la completa (farol) y una diagonal no.
                 int tracesOk = 0, tracesBad = 0, traceCount = 0;
                 foreach (var trace in tutorial != null ? tutorial.GetComponentsInChildren<SpellSimulator.World.TutorialExercise>(true) : new SpellSimulator.World.TutorialExercise[0])
@@ -2077,7 +2468,7 @@ namespace SpellSimulator.EditorTools
                 Physics.SyncTransforms();
                 bool rehung = cloth != null && !cloth.IsOpen && ClothBlocks();
                 Check(hung && windBook && freed && rehung, $"tutorial piso 1: la tela tapa la bajada, esta el tomo II y al soltarla se libera y se rearma (colgada {hung}, libro {windBook}, libre {freed}, rearmada {rehung})");
-                // Planta baja (T4): la puerta arranca trabada (E no la abre); cada traba (pestillo, contrapeso, piedra) la destraba; saltear la abre.
+                // Planta baja (T4): la puerta arranca trabada (E no la abre); cada traba (pestillo, piedra) la destraba; saltear la abre.
                 var towerDoor = Find("TowerDoor") != null ? Find("TowerDoor").GetComponent<TowerDoor>() : null;
                 bool locked = towerDoor != null && towerDoor.Locked && !towerDoor.IsOpen;
                 if (towerDoor != null) towerDoor.Press();
@@ -2105,8 +2496,8 @@ namespace SpellSimulator.EditorTools
                 bool relocked = towerDoor != null && towerDoor.Locked && !tutorial.DoorLatchReleased();
                 tutorial.Skip();
                 bool skipOpens = towerDoor != null && !towerDoor.Locked && towerDoor.IsOpen;
-                Check(locked && pressIgnored && noneYet && latchBodies.Length == 2 && latchesOk == 2 && stoneBreaks && relocked && skipOpens,
-                    $"tutorial planta baja: la puerta arranca trabada y la destraban pestillo, contrapeso y piedra (trabada {locked}, E ignorada {pressIgnored}, sin soltar {noneYet}, trabas {latchBodies.Length}/{latchesOk}, piedra {stoneBreaks}, rearme {relocked}, salteo abre {skipOpens})");
+                Check(locked && pressIgnored && noneYet && latchBodies.Length == 1 && latchesOk == 1 && stoneBreaks && relocked && skipOpens,
+                    $"tutorial planta baja: la puerta arranca trabada y la destraban pestillo y piedra (trabada {locked}, E ignorada {pressIgnored}, sin soltar {noneYet}, trabas {latchBodies.Length}/{latchesOk}, piedra {stoneBreaks}, rearme {relocked}, salteo abre {skipOpens})");
                 spawn.Begin(false);
                 if (lever != null) lever.Press(); else spawn.Begin(true);
                 bool barrierDown = tutorial != null && !tutorial.IsActive && !tutorial.BarrierUp;

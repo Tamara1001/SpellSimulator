@@ -57,25 +57,79 @@ namespace SpellSimulator.EditorTools.Map
             {
                 case Species.Oak: Oak(b, variant); break;
                 case Species.Birch: Birch(b, variant); break;
-                default: Pine(b, variant); break;
+                default: PineWha(b, variant, false); break;
             }
             return b;
         }
 
-        private static void Pine(LowPolyMesh b, int variant)
+        /// <summary>Variantes del pino (una más que las otras especies: la cuarta, de seis pisos, solo sale en la montaña).</summary>
+        public const int PineVariants = 4;
+
+        /// <summary>
+        /// Pino del valle (plan de estructuras #2, elegido por Tamara el 2026-12-07). En vez de conos lisos, pisos de «falda» con
+        /// puntas que caen y huecos entre ellas, girados entre sí, con la panza más oscura y el tronco que asoma abajo. Lo usa
+        /// <see cref="Build"/>. Misma organización que antes: submalla 0 tronco, 1 copa; ~6,6–7,1 m de alto, así que el collider no cambia.
+        /// </summary>
+        public static LowPolyMesh BuildPineWha(int variant)
         {
-            b.Frustum(Matrix4x4.identity, 0.28f, 0.2f, 0f, 2.6f, 6, PineTrunk);
+            var b = new LowPolyMesh();
+            PineWha(b, variant, false);
+            return b;
+        }
+
+        /// <summary>
+        /// El mismo pino para la ladera (<c>MapBuilder.BuildMountainPines</c>, sin collider y combinado): menos pisos (3–4),
+        /// cinco puntas por piso, sin panza y sin tapas escondidas. Sale con ~45–55 tris, como el pino de conos de antes.
+        /// </summary>
+        public static LowPolyMesh BuildMountainPine(int variant)
+        {
+            var b = new LowPolyMesh();
+            PineWha(b, variant, true);
+            return b;
+        }
+
+        private static void PineWha(LowPolyMesh b, int variant, bool lite)
+        {
+            variant = Mathf.Abs(variant) % PineVariants;
+            var rng = new System.Random(4211 + variant * 97);
+            float R(float lo, float hi) => lo + (float)rng.NextDouble() * (hi - lo);
+
+            b.Frustum(Matrix4x4.Rotate(Quaternion.Euler(0f, variant * 13f, 0f)), 0.3f, 0.13f, 0f, 3.2f, lite ? 5 : 7, PineTrunk, !lite);
             b.NextSubmesh();
-            int tiers = 3 + variant % 2;
-            float y = 1.6f, radius = 2.2f + 0.2f * variant;
+            int tiers = (lite ? 3 : 5) + variant % 2;
+            float y = 1.35f, radius = 2.25f + 0.12f * variant, height = lite ? 2.4f : 1.9f;
+            float step = lite ? 0.55f : 0.52f;
             for (int t = 0; t < tiers; t++)
             {
-                var m = Matrix4x4.Rotate(Quaternion.Euler(0f, 17f * t + variant * 11f, 0f));
-                float height = 2.6f - t * 0.25f;
-                b.Frustum(m, radius, 0f, y, y + height, 7, PineGreens[(t + variant) % PineGreens.Length], false, true);
-                y += height * 0.55f;
+                Color green = PineGreens[(t + variant) % PineGreens.Length];
+                Color belly = green * 0.62f;
+                belly.a = 1f;
+                int spokes = lite ? 5 : t < 2 ? 8 : t < 4 ? 7 : 6;
+                float yaw = R(0f, 360f);
+                var apex = new Vector3(R(-0.05f, 0.05f), y + height, R(-0.05f, 0.05f));
+                var under = new Vector3(0f, y + height * 0.32f, 0f);
+                // Borde de abajo: punta (afuera y caída) y hueco (adentro y arriba), alternados.
+                var rim = new Vector3[spokes * 2];
+                for (int i = 0; i < rim.Length; i++)
+                {
+                    float a = (yaw + i * 180f / spokes + R(-6f, 6f)) * Mathf.Deg2Rad;
+                    bool tip = (i & 1) == 0;
+                    float r = tip ? radius * R(0.92f, 1.08f) : radius * R(0.58f, 0.68f);
+                    float h = tip ? y - R(0.12f, 0.3f) : y + height * 0.22f;
+                    rim[i] = new Vector3(Mathf.Cos(a) * r, h, Mathf.Sin(a) * r);
+                }
+                for (int i = 0; i < rim.Length; i++)
+                {
+                    Vector3 p0 = rim[i], p1 = rim[(i + 1) % rim.Length];
+                    b.Tri(p0, apex, p1, LowPolyMesh.Jitter(green, 0.06f, t * 50 + i + variant * 500));   // cara de afuera
+                    if (!lite) b.Tri(under, p0, p1, belly);                                                 // panza (se ve de abajo)
+                }
+                y += height * step;
                 radius *= 0.76f;
+                height *= 0.9f;
             }
+            // Punta fina arriba.
+            b.Frustum(Matrix4x4.identity, radius * 0.55f, 0f, y, y + height * 1.1f, 5, PineGreens[(tiers + variant) % PineGreens.Length], false, !lite);
         }
 
         private static void Oak(LowPolyMesh b, int variant)

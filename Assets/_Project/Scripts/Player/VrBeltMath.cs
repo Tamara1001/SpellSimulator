@@ -15,8 +15,16 @@ namespace SpellSimulator.Player
         public const float MinEye = 0.6f, MaxEye = 2.3f;
         /// <summary>Radio del cinturón alrededor del eje del cuerpo (m).</summary>
         public const float Radius = 0.27f;
-        /// <summary>Distancia (m) de la mano a una ranura para agarrar de ella / para guardar lo de la mano.</summary>
-        public const float GrabRadius = 0.13f, StowRadius = 0.17f;
+        /// <summary>
+        /// Distancia (m) de la mano a una ranura para agarrar de ella / para guardar lo de la mano. Generosos: la mano no se ve al
+        /// buscar la cintura y el mando queda unos cm delante de la palma (en Quest costaba agarrar con 0,13 / 0,17).
+        /// </summary>
+        public const float GrabRadius = 0.17f, StowRadius = 0.22f;
+        /// <summary>
+        /// Del ojo al pivote del cuello, en el marco de la cabeza (m): abajo y atrás. Al bajar la vista para mirar el cinturón la
+        /// cabeza gira sobre el cuello y los ojos se adelantan y bajan unos 10 cm; anclado al cuello, el cinturón no se escapa.
+        /// </summary>
+        public const float NeckDown = 0.11f, NeckBack = 0.09f;
         /// <summary>El cinturón no sigue giros de cabeza menores a esto (grados): se puede mirar a un costado sin que se mueva.</summary>
         public const float FollowDeadZone = 40f;
         /// <summary>Velocidad con que el cinturón alcanza al cuerpo (1/s).</summary>
@@ -35,6 +43,20 @@ namespace SpellSimulator.Player
         {
             float eye = Mathf.Clamp(headY - feetY, MinEye, MaxEye);
             return feetY + HeightRatio * eye;
+        }
+
+        /// <summary>Pivote del cuello a partir de la pose de la cabeza (ojos): no se mueve al cabecear.</summary>
+        public static Vector3 NeckPivot(Vector3 headPosition, Quaternion headRotation)
+            => headPosition + headRotation * new Vector3(0f, -NeckDown, -NeckBack);
+
+        /// <summary>
+        /// Centro de la cintura (mundo): bajo el cuello (el eje del cuerpo), a <see cref="HeightRatio"/> de la altura de ojos que
+        /// tendría la cabeza derecha. No depende del cabeceo: mirar el cinturón no lo corre adelante ni abajo.
+        /// </summary>
+        public static Vector3 WaistCenter(Vector3 headPosition, Quaternion headRotation, float feetY)
+        {
+            Vector3 neck = NeckPivot(headPosition, headRotation);
+            return new Vector3(neck.x, WaistY(neck.y + NeckDown, feetY), neck.z);
         }
 
         /// <summary>
@@ -96,6 +118,20 @@ namespace SpellSimulator.Player
 
         /// <summary>Lo que hace un Agarre junto al cinturón.</summary>
         public enum GrabAction { None, Equip, Stow }
+
+        /// <summary>
+        /// Ranura que se resalta para una mano según lo que haría su Agarre: la ranura a sacar, o al guardar, la de la herramienta
+        /// (<paramref name="mainSlot"/>). -1 si el Agarre no haría nada en el cinturón.
+        /// </summary>
+        public static int HoverSlot(GrabAction action, int targetSlot, int mainSlot)
+        {
+            switch (action)
+            {
+                case GrabAction.Equip: return targetSlot;
+                case GrabAction.Stow: return mainSlot >= 0 && mainSlot < HotbarSlots ? mainSlot : -1;
+                default: return -1;
+            }
+        }
 
         /// <summary>
         /// Regla del Agarre en la cintura con una mano. <paramref name="nearSlot"/>: ranura de la barra al alcance (-1 si ninguna);

@@ -122,7 +122,7 @@ namespace SpellSimulator.Learning
                 Row("T", "abre o cierra el grimorio") +
                 Row("B", "fija el grimorio a la vista (pantalla completa)") +
                 Row("Z / X", "página anterior / siguiente") +
-                Row("Esc", "menú / grimorio a pantalla") +
+                Row("Esc", "pausa: menú, ajustes y controles") +
                 Row("F3", "depuración") +
                 Row("Rueda / clic", "sobre un anillo de portal: lo gira") +
                 Row("Tab", "vista completa (pared, mapa); mantenida: dibujar en lo sostenido") +

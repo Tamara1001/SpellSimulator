@@ -80,6 +80,16 @@ namespace SpellSimulator.Tests
         }
 
         [Test]
+        public void HeadPullBack_OnlyWhenAWallIsBetweenBodyAndHead()
+        {
+            // Cabeza a 0,9 m del cuerpo: sin pared o con la pared mas lejos, nada; con la esfera chocando a 0,4 m, se la trae 0,5 m.
+            Assert.AreEqual(0f, VrRigMath.HeadPullBack(0.9f, float.PositiveInfinity), 1e-6f);
+            Assert.AreEqual(0f, VrRigMath.HeadPullBack(0.9f, 1.2f), 1e-6f);
+            Assert.AreEqual(0.5f, VrRigMath.HeadPullBack(0.9f, 0.4f), 1e-5f);
+            Assert.AreEqual(0.9f, VrRigMath.HeadPullBack(0.9f, -0.1f), 1e-5f);
+        }
+
+        [Test]
         public void RigShiftToHead_CentersTheHeadWithoutMovingTheBody()
         {
             // KI-168: cabeza a 1,4 m del centro del area de juego en el balcon: se corre el rig, el cuerpo queda en el punto.

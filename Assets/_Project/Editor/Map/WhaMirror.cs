@@ -68,20 +68,24 @@ namespace SpellSimulator.EditorTools.Map
         }
 
         /// <summary>
-        /// Lugar en la torre (decisión de Tamara, 2026-12-07): planta baja, al este de la puerta (270°), exento y mirando al pasillo de
-        /// entrada, así quien entra se ve enseguida. Ángulo (0 = este), radio desde el eje de la torre y punto del pasillo al que mira.
-        /// A 1,6 m del contrapeso de la puerta (288°, contra el muro) y sin tapar, desde la puerta, el atril y el cartel de la entrada (324°).
+        /// Lugar en la torre: planta baja, al este de la puerta (270°). Arte-mapa3 (Tamara: «tiene que ir apoyado en una pared»): ya no
+        /// queda exento en el pasillo. Va contra la cara del muro de 288° (la que sigue a la puerta: sin ventana ni rampa; ahí colgaba el
+        /// contrapeso, que se sacó), con la espalda al muro y mirando al centro; quien entra lo ve a su derecha. La caja del pie queda a
+        /// 10 cm del zócalo y el marco, inclinado <see cref="Tilt"/>°, casi toca la pared arriba.
         /// </summary>
-        public const float TowerAngle = 292f, TowerRadius = 3.9f;
-        public static readonly Vector3 TowerLookAt = new Vector3(0f, 0f, -4.6f);
+        public const float TowerAngle = 288f;
+        /// <summary>Lugar libre entre la caja del pie y el muro (zócalo de 10 cm + 10 cm).</summary>
+        public const float TowerWallGap = 0.2f;
         public const string TowerName = "WhaMirror";
+
+        /// <summary>Radio del pie del espejo desde el eje de la torre (contra el muro de <see cref="TowerAngle"/>).</summary>
+        public static float TowerRadius => TowerBuilder.WallRadius(TowerAngle, ColliderSize.z + TowerWallGap);
 
         /// <summary>Arma el espejo de la torre (<paramref name="origin"/> = base de la torre, piso de la planta baja).</summary>
         public static GameObject PlaceInTower(Transform parent, Material material, Vector3 origin)
         {
             Vector3 local = TowerBuilder.Polar(TowerRadius, TowerAngle, 0f);
-            Vector3 face = TowerLookAt - local;
-            float yaw = Mathf.Atan2(face.x, face.z) * Mathf.Rad2Deg;
+            float yaw = Mathf.Atan2(-local.x, -local.z) * Mathf.Rad2Deg;   // mira al centro: espalda contra el muro
             return Place(TowerName, parent, material, origin + local, yaw);
         }
 

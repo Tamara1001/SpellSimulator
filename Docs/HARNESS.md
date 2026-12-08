@@ -114,7 +114,7 @@ para probar reacciones: fuego → blancos ardiendo; agua → apagado; tierra →
 ## Ejercicios de tutoriales en masa (`HarnessTutorials`)
 Juega los ejercicios de los carteles como lo haría una persona. Catálogo (data pura, con test EditMode): `World/Map/TutorialChallenges.cs`
 (sitio, cartel, sello pedido, dónde va el papel o qué lienzo fijo, dónde se para el jugador, qué tiene que pasar y con qué blancos). La torre
-(tela, pestillo, contrapeso, piedra) la arma el harness con la geometría de `MapTutorial`.
+(tela, pestillo, piedra) la arma el harness con la geometría de `MapTutorial`.
 - Uso: `SpellSimulator.EditorTools.HarnessTutorials.Run("water", false)` (filtro = prefijo de id; `""` = todos; `true` = rápido: solo
   «ideal» y «torpe»). Menú `SpellSimulator/Harness/Run Tutorial Challenges`. Llamarlo directo en un `RunCommand` (un `delayCall` justo
   después de salir de Play o de un refresh se pierde en la recarga). Leer `Logs/harness-tutorials.txt` hasta que empiece con `DONE`
@@ -134,8 +134,9 @@ la primera línea deje de decir `RUNNING`. Compara las configuraciones de `Recog
 KB por lectura, casos que gana y pierde cada una). Línea base (2026-12-07, 432 casos): 257 completos (282 con el sigilo bien);
 con la segunda opinión (lo que corre en PC) 334 (368). Para medir en Quest: [QUEST_RECONOCIMIENTO](QUEST_RECONOCIMIENTO.md).
 El banco entero tarda más de 3 min; hay corridas cortas: `Run Recognition Bench (suavizado mouse)` (`Logs/harness-recognition-suavizado.txt`,
-~2 min: base contra los tres niveles de `MouseStrokeSmoother`) y `Run Recognition Bench (arbitrada)`
-(`Logs/harness-recognition-arbitrada.txt`, ~2,5 min: lo de PC contra la partición arbitrada).
+~2 min: base contra suave y medio de `MouseStrokeSmoother`, con cada trazo recorrido a velocidad de mano) y `Run Recognition Bench (arbitrada)`
+(`Logs/harness-recognition-arbitrada.txt`, ~2,5 min: lo de PC contra la partición arbitrada). Los menús corren en el acto y bloquean
+el Editor hasta terminar (también llamados por MCP con el Editor en segundo plano); la recarga de scripts queda bloqueada mientras tanto.
 
 ## Comparar visuales de PC
 

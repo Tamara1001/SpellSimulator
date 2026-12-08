@@ -97,6 +97,8 @@ namespace SpellSimulator.EditorTools
             public System.Func<bool> Custom;   // objetivo propio (torre): si no es null manda sobre Goal
             public string CustomLabel;
             public List<Transform> Targets = new List<Transform>();
+            /// <summary>Nombre de cada blanco (para volver a encontrarlo si un ejercicio anterior lo destruyo y se rehizo).</summary>
+            public List<string> TargetNames = new List<string>();
             public List<string> Missing = new List<string>();
             public Vector3 RingCenter, RingNormal;
             public float Wait;
@@ -145,6 +147,7 @@ namespace SpellSimulator.EditorTools
             setups.AddRange(TowerSetups());
             // Pose inicial de todos los blancos, para devolverlos entre corrida y corrida.
             var home = new Dictionary<Rigidbody, (Vector3, Quaternion)>();
+            foreach (var s in setups) RefreshTargets(s);
             foreach (var s in setups)
             {
                 foreach (var tr in s.Targets) { var rb = tr != null ? tr.GetComponent<Rigidbody>() : null; if (rb != null) home[rb] = (rb.position, rb.rotation); }
@@ -279,13 +282,15 @@ namespace SpellSimulator.EditorTools
             Draw(canvas, s, v, bench);
             var bodies0 = Object.FindObjectsByType<ExpiringBody>(FindObjectsSortMode.None);
             int bodiesBefore = bodies0.Length;
+            int crystalsBefore = Object.FindObjectsByType<CrystalTimedVisual>(FindObjectsSortMode.None).Length;
             var oldBodies = new HashSet<ExpiringBody>(bodies0);
             float rockSpeed = 0f;
             bool burningAtCast = s.Goal == ChallengeGoal.FireOut && s.Targets.Count > 0 && s.Targets[0] != null
                 && s.Targets[0].GetComponentInChildren<ElementReactive>() is ElementReactive er0 && er0.State.Burning;
             int grassBefore = GrassFire.Current != null ? GrassFire.Current.BurningCells : 0;
             var start = new List<Vector3>();
-            foreach (var tr in s.Targets) start.Add(Pos(tr));
+            RefreshTargets(s);
+            foreach (var tr in s.Targets) start.Add(tr != null ? Pos(tr) : Vector3.zero);
             broke = false;
 
             PlaceHead(head, standAt, canvas.transform.position);
@@ -349,6 +354,9 @@ namespace SpellSimulator.EditorTools
                 case ChallengeGoal.EarthBody:
                     int now = Object.FindObjectsByType<ExpiringBody>(FindObjectsSortMode.None).Length;
                     ok = now > bodiesBefore; what = $"cuerpos de tierra {bodiesBefore}->{now}"; break;
+                case ChallengeGoal.CrystalBody:
+                    int crystalsNow = Object.FindObjectsByType<CrystalTimedVisual>(FindObjectsSortMode.None).Length;
+                    ok = crystalsNow > crystalsBefore; what = $"cristales {crystalsBefore}->{crystalsNow}"; break;
                 case ChallengeGoal.RockFloats:
                     ok = RockFloating(out what); break;
                 case ChallengeGoal.TargetsMoved:
@@ -528,7 +536,6 @@ namespace SpellSimulator.EditorTools
             var cloth = props.Find(MapTutorial.ClothName)?.GetComponent<TutorialCloth>();
             var latches = props.Find(MapTutorial.DoorLatchesName);
             var bar = latches?.Find("DoorLatch_Bar")?.GetComponent<TutorialCloth>();
-            var weight = latches?.Find("DoorLatch_Weight")?.GetComponent<TutorialCloth>();
             var stone = GameObject.Find(MapTutorial.DoorStoneName)?.GetComponent<Breakable>();
             const float dist = 1.3f;
 
@@ -544,10 +551,6 @@ namespace SpellSimulator.EditorTools
             Vector3 barIn = barC - o; barIn.y = 0f; barIn.Normalize();
             if (bar != null)
                 yield return Tower("tower.latch", "puerta: pestillo", "wind-directs-air", "column", 2, 0f, barC, barIn, dist, () => bar.IsOpen, "el pestillo cede", tutorial);
-
-            Vector3 weightC = Polar(TowerBuilder.WallRadius(MapTutorial.WeightAngle, 0.36f), MapTutorial.WeightAngle, 1.0f);
-            if (weight != null)
-                yield return Tower("tower.weight", "puerta: contrapeso", "wind-directs-air", "levitation", 1, 270f, weightC, Vector3.up, 0.8f, () => weight.IsOpen, "el contrapeso sube", tutorial);
 
             Vector3 stoneC = Polar(TowerBuilder.WallRadius(MapTutorial.StoneAngle, 0.5f), MapTutorial.StoneAngle, 0.5f);
             Vector3 stoneIn = stoneC - o; stoneIn.y = 0f; stoneIn.Normalize();
@@ -646,9 +649,29 @@ namespace SpellSimulator.EditorTools
 
         // ---------------------------------------------------------------- utilidades
 
+        /// <summary>
+        /// Vuelve a buscar por nombre los blancos destruidos (un ejercicio anterior los rompio o se rehicieron); la primera vez anota los
+        /// nombres. Un blanco que no aparece queda null y se saltea (no corta la corrida).
+        /// </summary>
+        private static void RefreshTargets(Setup s)
+        {
+            if (s.TargetNames.Count != s.Targets.Count)
+            {
+                s.TargetNames.Clear();
+                foreach (var tr in s.Targets) s.TargetNames.Add(tr != null ? tr.name : null);
+            }
+            for (int i = 0; i < s.Targets.Count; i++)
+            {
+                if (s.Targets[i] != null || string.IsNullOrEmpty(s.TargetNames[i])) continue;
+                var go = GameObject.Find(s.TargetNames[i]);
+                if (go != null) s.Targets[i] = go.transform;
+            }
+        }
+
         /// <summary>Centro de un blanco: el de masa si es un cuerpo, el de sus renderers si es estatico.</summary>
         private static Vector3 Pos(Transform t)
         {
+            if (t == null) return Vector3.zero;   // destruido (MissingReference cortaba la corrida en toy.bridge, tanda 3 de PC2)
             var rb = t.GetComponent<Rigidbody>();
             if (rb != null) return rb.worldCenterOfMass;
             var r = t.GetComponentInChildren<Renderer>();
@@ -727,7 +750,7 @@ namespace SpellSimulator.EditorTools
 
         private static Vector3 Nearest(List<Transform> targets, Vector3 from)
         {
-            Vector3 best = Pos(targets[0]);
+            Vector3 best = from + Vector3.one * 1e4f;
             foreach (var tr in targets) if (tr != null && (Pos(tr) - from).sqrMagnitude < (best - from).sqrMagnitude) best = Pos(tr);
             return best;
         }

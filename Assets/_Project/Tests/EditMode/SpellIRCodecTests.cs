@@ -14,6 +14,8 @@ namespace SpellSimulator.Tests
                 Mode = PlanMode.Manipulate,
                 Aim = new Vector3(0.2f, -0.1f, 0.9f),
                 Dispersion = 0.3f, Circulation = -0.4f, Budget = 2.5f, Focus = 1.7f, Leak = true, Quality = 0.8f,
+                Footprint = new Footprint { Squeeze = 0.6f, Axis = new Vector2(0.8f, 0.6f) },
+                Spray = new SpraySpec { Ink = 1.2f, Share = 0.4f, Loft = 0.25f },
                 Primitives = PlanPrimitive.Jet | PlanPrimitive.Hold | PlanPrimitive.Intake,
                 Hold = new HoldSpec { At = new Vector3(0, 0.5f, 1.2f), Grip = 0.6f, Spin = 0.1f, Budget = 1f },
                 Intake = new IntakeSpec { Budget = 0.7f, Draw = 0.5f, Swirl = 0.2f, Lateral = new Vector2(0.1f, -0.2f) },
@@ -52,6 +54,10 @@ namespace SpellSimulator.Tests
             Assert.AreEqual(a.plan.Primitives, b.plan.Primitives);
             Assert.AreEqual(a.plan.Aim, b.plan.Aim);
             Assert.IsTrue(b.plan.Leak);
+            Assert.AreEqual(a.plan.Footprint.Squeeze, b.plan.Footprint.Squeeze);
+            Assert.AreEqual(a.plan.Footprint.Axis, b.plan.Footprint.Axis);
+            Assert.AreEqual(a.plan.Spray.Loft, b.plan.Spray.Loft);
+            Assert.AreEqual(a.plan.Spray.Ink, b.plan.Spray.Ink);
             Assert.AreEqual(a.plan.Hold.At, b.plan.Hold.At);
             Assert.AreEqual(a.plan.Intake.Lateral, b.plan.Intake.Lateral);
             Assert.AreEqual(2, b.plan.Signs.Count);

@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 520" font-family="Nunito, Segoe UI, sans-serif">
+  <!-- Mockup R1 (Docs/HUD_ANALISIS.md). Vista desde los ojos, en grados: 5 px = 1°. Horizontal ±45°, vertical +25° a −55°.
+       Izquierda: hoy (panel 1,7 m a 1,6 m, solo sigue el giro). Derecha: propuesta (sigue también la inclinación, letra ×2, todo al centro). -->
+  <defs>
+    <pattern id="g" width="50" height="50" patternUnits="userSpaceOnUse">
+      <path d="M50 0H0V50" fill="none" stroke="#d9cdb4" stroke-width="1"/>
+    </pattern>
+    <style>
+      .t{font-size:15px;font-weight:700;fill:#3a2616}
+      .s{font-size:11px;fill:#5c4630}
+      .k{font-size:10px;fill:#3a2616}
+      .bad{fill:#b8402e;font-size:11px;font-weight:700}
+      .ok{fill:#2f7a4b;font-size:11px;font-weight:700}
+    </style>
+  </defs>
+  <rect width="1000" height="520" fill="#f6efe0"/>
+
+  <!-- ============ HOY ============ -->
+  <g transform="translate(15,40)">
+    <text class="t" x="0" y="-14">Hoy: dibujando un lienzo en la mesa (mirada a −40°)</text>
+    <rect width="450" height="400" fill="url(#g)" stroke="#bfae8c"/>
+    <!-- ejes: centro (0°,0°) en (225,125) -->
+    <line x1="225" y1="0" x2="225" y2="400" stroke="#bfae8c" stroke-dasharray="3 3"/>
+    <line x1="0" y1="125" x2="450" y2="125" stroke="#bfae8c" stroke-dasharray="3 3"/>
+    <text class="s" x="229" y="121">0° (horizonte)</text>
+    <!-- panel del HUD: ±28°, +14,8° a −18,4° -->
+    <rect x="85" y="51" width="280" height="166" fill="#2a1d33" fill-opacity="0.10" stroke="#5c3a7c" stroke-dasharray="6 4"/>
+    <text class="s" x="89" y="64">panel del HUD (1,7 m a 1,6 m)</text>
+    <!-- avisos: centro (23°, 13°) -->
+    <rect x="313" y="52" width="50" height="16" rx="3" fill="#f2e2bc" stroke="#9a7a45"/>
+    <text class="k" x="316" y="63" font-size="7">Sin lienzo: apoya…</text>
+    <text class="bad" x="300" y="86">avisos 23° der., 13° arriba</text>
+    <!-- vida -->
+    <rect x="235" y="56" width="50" height="6" fill="#c83e4e"/>
+    <!-- pista en el centro del panel -->
+    <rect x="228" y="124" width="40" height="11" rx="2" fill="#ffffff" fill-opacity="0.6"/>
+    <text class="k" x="231" y="133" font-size="7">Agarre: Agarrar</text>
+    <text class="bad" x="232" y="152">pista fija delante de la cara</text>
+    <!-- contexto a −17° -->
+    <rect x="175" y="200" width="100" height="14" rx="3" fill="#2a1d33" fill-opacity="0.8"/>
+    <text x="180" y="210" font-size="7" fill="#f6dc96">Pluma · tinta 73 %</text>
+    <!-- mirada al dibujar a −40° y zona cómoda ±15° -->
+    <circle cx="225" cy="325" r="75" fill="#2f7a4b" fill-opacity="0.08" stroke="#2f7a4b" stroke-dasharray="4 3"/>
+    <rect x="180" y="300" width="90" height="55" fill="#fffaf0" stroke="#8a6a3a" transform="rotate(-6 225 327)"/>
+    <text class="s" x="200" y="331">lienzo</text>
+    <circle cx="225" cy="325" r="3" fill="#2f7a4b"/>
+    <text class="ok" x="305" y="330">tu mirada (−40°)</text>
+    <text class="s" x="305" y="344">zona cómoda ±15°</text>
+    <text class="bad" x="10" y="388">Avisos y tinta quedan a 25–60° de la mirada. Las paredes a &lt;1,6 m tapan el panel.</text>
+    <text class="bad" x="10" y="250">letra 16 px ≈ 0,5°</text>
+  </g>
+
+  <!-- ============ PROPUESTA ============ -->
+  <g transform="translate(535,40)">
+    <text class="t" x="0" y="-14">Propuesta R1: el HUD baja con la mirada, letra ×2, todo junto</text>
+    <rect width="450" height="400" fill="url(#g)" stroke="#bfae8c"/>
+    <line x1="225" y1="0" x2="225" y2="400" stroke="#bfae8c" stroke-dasharray="3 3"/>
+    <line x1="0" y1="125" x2="450" y2="125" stroke="#bfae8c" stroke-dasharray="3 3"/>
+    <text class="s" x="229" y="121">0° (horizonte)</text>
+    <!-- zona cómoda alrededor de la mirada a −40° -->
+    <circle cx="225" cy="325" r="75" fill="#2f7a4b" fill-opacity="0.08" stroke="#2f7a4b" stroke-dasharray="4 3"/>
+    <!-- vida arriba, dentro de la zona -->
+    <rect x="185" y="262" width="80" height="9" fill="#c83e4e" stroke="#3a1a1e"/>
+    <text class="s" x="280" y="270">vida (si hay daño)</text>
+    <!-- lienzo -->
+    <rect x="180" y="290" width="90" height="55" fill="#fffaf0" stroke="#8a6a3a" transform="rotate(-6 225 317)"/>
+    <text class="s" x="200" y="321">lienzo</text>
+    <circle cx="225" cy="317" r="3" fill="#2f7a4b"/>
+    <!-- pista junto al punto del rayo -->
+    <line x1="268" y1="300" x2="300" y2="286" stroke="#ffffff" stroke-width="2"/>
+    <rect x="300" y="276" width="100" height="20" rx="4" fill="#f2e2bc" stroke="#9a7a45"/>
+    <text x="305" y="290" font-size="10" fill="#3a2616">Agarre: Agarrar pluma</text>
+    <text class="ok" x="300" y="310">pista en el objeto</text>
+    <!-- avisos sobre el contexto, abajo al centro -->
+    <rect x="150" y="352" width="150" height="20" rx="4" fill="#f2c8b0" stroke="#b8402e"/>
+    <text x="156" y="366" font-size="10" fill="#6e2814">⚠ Sin lienzo: apoyá la punta</text>
+    <rect x="140" y="376" width="170" height="20" rx="4" fill="#2a1d33" fill-opacity="0.85"/>
+    <text x="146" y="390" font-size="10" fill="#f6dc96">Pluma · tinta 73 %</text>
+    <text class="ok" x="318" y="372">avisos y tinta a ≤ 15°</text>
+    <text class="ok" x="10" y="30">encima de todo (ZTest Always): las paredes no lo tapan</text>
+    <text class="ok" x="10" y="46">letra 32 px ≈ 1,0°</text>
+    <text class="s" x="10" y="200">Mirando al frente, el mismo grupo queda abajo al centro (−10° a −20°).</text>
+  </g>
+
+  <text class="s" x="15" y="505">Mockup, no captura. Grados calculados con las constantes de VrUiPanel.cs y SpellUI.uss (ver «Cómo se calculó» en Docs/HUD_ANALISIS.md).</text>
+</svg>

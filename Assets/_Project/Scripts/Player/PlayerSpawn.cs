@@ -103,6 +103,7 @@ namespace SpellSimulator.Player
                 ShiftRig(lastHead, headPosition);
                 headPosition = head.transform.position;
             }
+            headPosition = KeepHeadOutOfWalls(headPosition);
             lastHead = headPosition;
             lastHeadLocal = headLocal;
             hasLastHead = true;
@@ -132,6 +133,37 @@ namespace SpellSimulator.Player
         }
 
         private Unity.XR.CoreUtils.XROrigin rig;
+        private static readonly RaycastHit[] HeadHits = new RaycastHit[8];
+
+        /// <summary>
+        /// VR: la cabeza real no lleva collider y, caminando de verdad en la habitacion, puede alejarse de la capsula y meterse en una
+        /// pared (planta baja de la torre, 2026-12-07). Se lanza una esfera desde el cuerpo (a la altura de la cabeza) hasta la cabeza: si
+        /// choca algo fijo antes, se corre el rig para que la cabeza quede de este lado. El cuerpo no se mueve. Ignora al jugador, los
+        /// triggers y todo lo que tenga Rigidbody (objetos agarrados, lienzos, atriles, la puerta).
+        /// </summary>
+        private Vector3 KeepHeadOutOfWalls(Vector3 headPosition)
+        {
+            Vector3 origin = new Vector3(transform.position.x, headPosition.y, transform.position.z);
+            Vector3 toHead = headPosition - origin;
+            float distance = toHead.magnitude;
+            if (distance < 0.05f) return headPosition;
+            Vector3 dir = toHead / distance;
+            int n = Physics.SphereCastNonAlloc(origin, VrRigMath.HeadRadius, dir, HeadHits, distance, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+            float nearest = float.PositiveInfinity;
+            for (int i = 0; i < n; i++)
+            {
+                RaycastHit h = HeadHits[i];
+                if (h.collider == null || h.distance <= 0f || h.collider.attachedRigidbody != null || h.collider.transform.IsChildOf(transform)) continue;
+                if (h.distance < nearest) nearest = h.distance;
+            }
+            float pull = VrRigMath.HeadPullBack(distance, nearest);
+            if (pull <= 0f) return headPosition;
+            if (rig == null) rig = GetComponentInChildren<Unity.XR.CoreUtils.XROrigin>();
+            if (rig == null) return headPosition;
+            Vector3 shift = -dir * pull;
+            rig.transform.position += shift;
+            return headPosition + shift;
+        }
 
         private void FixedUpdate()
         {

@@ -18,8 +18,12 @@ namespace SpellSimulator.EditorTools.Map
     public static class MapTutorialStations
     {
         public const string StationPrefix = "TutStation_";
-        /// <summary>Lado del lienzo (m): el del papel del banco con que se midio (LabSealSpec.DefaultPaperSize).</summary>
-        public const float CanvasSize = LabSealSpec.DefaultPaperSize;
+        /// <summary>
+        /// Lado REAL del papel de las estaciones (m): el del banco con que se midio (LabSealSpec.DefaultPaperSize, 0,45) ajustado a la hoja
+        /// valida mas parecida, como hace CanvasDesigns.FixedAt (cuadrada mediana, 0,55). Antes era 0,45 a secas y el marco, la base y el
+        /// farolito se armaban para 0,45 con el papel de 0,55 encima: lo tapaba ~5 cm por lado (aviso de tutoriales, tanda torre-t3fix).
+        /// </summary>
+        public static readonly float CanvasSize = CanvasRules.Dimensions(CanvasRules.Nearest(CanvasKind.Sheet, LabSealSpec.DefaultPaperSize, LabSealSpec.DefaultPaperSize)).x;
         /// <summary>Lanzamientos fallidos antes de mostrar la plantilla en las zonas (decision de Tamara, 2026-12-06).</summary>
         public const int ZoneHelpAfterFailures = 2;
 
@@ -50,6 +54,7 @@ namespace SpellSimulator.EditorTools.Map
                 if (BuildStation(template, material, station, pages)) built++;
             }
             Debug.Log($"[Tutoriales] {built} atriles de practica armados.");
+            ToyBellSign(material);
         }
 
         private static bool BuildStation(GameObject template, Material material, string station, List<TutorialChallenge> pages)
@@ -95,17 +100,23 @@ namespace SpellSimulator.EditorTools.Map
 
             // Soporte: caballete con marco (parado, KI-198) o una tabla baja (acostado), farolito y pata del boton.
             Vector3 local = root.InverseTransformPoint(center);
-            var b = Support(root, local, Quaternion.Inverse(root.rotation) * rot, flat, pages.Count > 1, out Vector3 lampTop, out Vector3 btnLocal);
+            // Juguete (Docs/TUTORIALCITOS_JUGUETES.md): sin farolito de «hecho»; la respuesta es el juguete.
+            bool toy = c0.Toy;
+            var b = Support(root, local, Quaternion.Inverse(root.rotation) * rot, flat, pages.Count > 1, out Vector3 lampTop, out Vector3 btnLocal, !toy);
             var support = MapBuilder.Place(rootName + "_Support", root, MapBuilder.SaveMesh(b.Build("Tut_" + rootName)), material, root.position, root.rotation);
             support.isStatic = true;
-            // Vidrio encendido (color HDR, como LampLit de la torre), con el origen en su centro: el pulso de TutorialLampGlow lo escala ahi.
-            float glassY = WhaProps.CocoGlassCenterY(LanternHeight);
-            var glowMesh = new LowPolyMesh();
-            WhaProps.CocoGlassInto(glowMesh, Vector3.down * glassY, LanternHeight, GlowColor);
-            var glow = MapBuilder.Place("DoneGlow", root, MapBuilder.SaveMesh(glowMesh.Build("Tut_" + rootName + "_Glow")), material,
-                root.TransformPoint(lampTop + Vector3.up * glassY), root.rotation);
-            glow.AddComponent<TutorialLampGlow>();
-            glow.SetActive(false);
+            GameObject glow = null;
+            if (!toy)
+            {
+                // Vidrio encendido (color HDR, como LampLit de la torre), con el origen en su centro: el pulso de TutorialLampGlow lo escala ahi.
+                float glassY = WhaProps.CocoGlassCenterY(LanternHeight);
+                var glowMesh = new LowPolyMesh();
+                WhaProps.CocoGlassInto(glowMesh, Vector3.down * glassY, LanternHeight, GlowColor);
+                glow = MapBuilder.Place("DoneGlow", root, MapBuilder.SaveMesh(glowMesh.Build("Tut_" + rootName + "_Glow")), material,
+                    root.TransformPoint(lampTop + Vector3.up * glassY), root.rotation);
+                glow.AddComponent<TutorialLampGlow>();
+                glow.SetActive(false);
+            }
 
             // Paginas (mismo sello que dibuja el harness) y ayudas.
             var guide = canvasGo.AddComponent<TutorialPaperGuide>();
@@ -136,10 +147,14 @@ namespace SpellSimulator.EditorTools.Map
                 var pm = new LowPolyMesh();
                 pm.Box(Matrix4x4.Translate(new Vector3(0f, 0f, 0.012f)), new Vector3(plaque + 0.04f, plaque + 0.04f, 0.02f), new Color(0.93f, 0.89f, 0.78f), Wood);
                 if (flat) pm.Box(Matrix4x4.Translate(new Vector3(0f, -plaqueLocal.y * 0.5f, 0.03f)), new Vector3(0.05f, plaqueLocal.y, 0.05f), Wood);
+                bool hint = toy && !string.IsNullOrEmpty(c0.Hint);
+                Vector3 hintAt = new Vector3(0f, plaque * 0.5f + 0.02f + HintBoard.y * 0.5f, 0f);
+                if (hint) pm.Box(Matrix4x4.Translate(hintAt + new Vector3(0f, 0f, 0.012f)), HintBoard, new Color(0.72f, 0.57f, 0.38f), Wood);
                 Quaternion plaqueRot = flat ? root.rotation : rot;
                 var plaqueGo = MapBuilder.Place("SealPlaque", root, MapBuilder.SaveMesh(pm.Build("Tut_" + rootName + "_Plaque")), material, root.TransformPoint(plaqueLocal), plaqueRot);
                 plaqueGo.isStatic = false;
                 plaqueGo.AddComponent<SealPlaque>().Configure(guide, plaque - 0.04f);
+                if (hint) HintLabel(plaqueGo.transform, hintAt, c0.Hint);
             }
 
             // Boton de pagina (solo si hay varios ejercicios en este lienzo).
@@ -170,9 +185,18 @@ namespace SpellSimulator.EditorTools.Map
                 Undo.RegisterCreatedObjectUndo(lamp, lamp.name);
             }
 
-            // Blancos del plan: bloque rompible, cajas livianas y la caja apoyada sobre el lienzo acostado.
+            // Cristal (Archivo): el prisma del rincon destella cuando le pasa cerca una esquirla (PrismFlash). Cuelga del atril.
+            foreach (var p in pages)
+                if (p.PrismFlash) PrismGlow(root, material, rootName, center + site.TransformVector(p.AimPoint - p.CanvasAt));
+            // Runas: mesita a la izquierda de quien dibuja, con una runa de piedra que se repone y el farolito «la runa disparo».
+            foreach (var p in pages)
+                if (p.RuneLesson) RuneTable(root, material, rootName, local, At(site, p.StandAt));
+
+            // Blancos del plan: bloque rompible, cajas livianas y la caja apoyada sobre el lienzo acostado. Los juguetes no tocan sus
+            // blancos (son de fisica; las tablas del puente recien existen en Play): solo los usa el harness para medir.
             foreach (var p in pages)
             {
+                if (p.Toy) continue;
                 for (int i = 0; i < p.Targets.Length; i++)
                 {
                     if (p.Targets[i] == TutorialChallenges.ArchiveCrushBlock) EnsureCrushBlock(site, material);
@@ -194,12 +218,92 @@ namespace SpellSimulator.EditorTools.Map
             return true;
         }
 
+        private static readonly Color PrismGlowColor = new Color(1.6f, 2.6f, 3.4f);
+        /// <summary>Distancia (m) de la mesita de las runas al centro del lienzo, a la izquierda de quien dibuja.</summary>
+        public const float RuneTableSide = 0.95f;
+        /// <summary>Segundos para reponer la runa de la mesita (como las de piedra del puesto de suministros).</summary>
+        public const float RuneRestockSeconds = 45f;
+
+        /// <summary>Destello del prisma del rincon del cristal: bipiramide un poco mas grande que la de la malla, apagada, con PrismFlash.</summary>
+        private static void PrismGlow(Transform root, Material material, string rootName, Vector3 at)
+        {
+            var m = new LowPolyMesh();
+            const float radius = 0.13f, half = 0.2f;
+            m.Frustum(Matrix4x4.identity, radius, 0f, 0f, half, 6, PrismGlowColor);
+            m.Frustum(Matrix4x4.identity, 0f, radius, -half, 0f, 6, PrismGlowColor, false);
+            var prism = new GameObject("TutPrism").transform;
+            prism.SetParent(root, false);
+            prism.position = at;
+            var flash = MapBuilder.Place("Flash", prism, MapBuilder.SaveMesh(m.Build("Tut_" + rootName + "_PrismFlash")), material, at, Quaternion.identity);
+            flash.isStatic = false;
+            flash.SetActive(false);
+            prism.gameObject.AddComponent<PrismFlash>().Configure(flash);
+        }
+
+        /// <summary>
+        /// Mesita de las runas (pedido de Tamara 2026-12-07): a la izquierda del lienzo, una runa de piedra que se repone (SupplyPoint, como
+        /// el puesto de suministros), el farolito que se prende para siempre cuando una runa dispara cerca (RuneLessonLamp) y el cartel.
+        /// </summary>
+        private static void RuneTable(Transform root, Material material, string rootName, Vector3 canvasLocal, Vector3 standAt)
+        {
+            const float top = 0.72f, w = 0.6f, d = 0.45f;
+            Vector3 at = new Vector3(canvasLocal.x - RuneTableSide, 0f, canvasLocal.z);
+            var b = new LowPolyMesh();
+            b.Box(Matrix4x4.Translate(at + Vector3.up * (top - 0.025f)), new Vector3(w, 0.05f, d), DarkWood, Wood);
+            foreach (var (sx, sz) in new[] { (-1f, -1f), (1f, -1f), (-1f, 1f), (1f, 1f) })
+                b.Box(Matrix4x4.Translate(at + new Vector3(sx * (w * 0.5f - 0.05f), (top - 0.05f) * 0.5f, sz * (d * 0.5f - 0.05f))), new Vector3(0.05f, top - 0.05f, 0.05f), DarkWood);
+            // Farolito en la esquina de atras, como el de «hecho» pero sobre la mesa.
+            Vector3 lampAt = at + new Vector3(-w * 0.5f + 0.06f, top, d * 0.5f - 0.06f);
+            const float lampH = 0.3f;
+            b.Box(Matrix4x4.Translate(lampAt + Vector3.up * (lampH * 0.5f)), new Vector3(0.03f, lampH, 0.03f), Iron);
+            WhaProps.CocoLanternInto(b, lampAt + Vector3.up * lampH, LanternHeight, GlassOff);
+            var table = MapBuilder.Place("RuneTable", root, MapBuilder.SaveMesh(b.Build("Tut_" + rootName + "_RuneTable")), material, root.position, root.rotation);
+            table.isStatic = true;
+            var col = table.AddComponent<BoxCollider>();
+            col.center = at + Vector3.up * (top * 0.5f);
+            col.size = new Vector3(w, top, d);
+
+            float glassY = WhaProps.CocoGlassCenterY(LanternHeight);
+            var glowMesh = new LowPolyMesh();
+            WhaProps.CocoGlassInto(glowMesh, Vector3.down * glassY, LanternHeight, GlowColor);
+            var glow = MapBuilder.Place("RuneGlow", root, MapBuilder.SaveMesh(glowMesh.Build("Tut_" + rootName + "_RuneGlow")), material,
+                root.TransformPoint(lampAt + Vector3.up * (lampH + glassY)), root.rotation);
+            glow.AddComponent<TutorialLampGlow>();
+            glow.SetActive(false);
+
+            // La runa: plantilla apagada bajo un punto de reposicion en el centro de la mesa (aparece sola y vuelve a aparecer al gastarse).
+            var host = new GameObject("RuneSupply").transform;
+            host.SetParent(root, false);
+            host.localPosition = at + Vector3.up * top;
+            host.localRotation = Quaternion.identity;
+            host.gameObject.AddComponent<RuneLessonLamp>().Configure(glow);
+            var rune = MapContraptions.CreateRune(RuneKind.Stone, "RuneLesson_Stone", host.position, material);
+            if (rune != null)
+            {
+                var anchor = new GameObject("SpawnAnchor").transform;
+                anchor.SetParent(host, false);
+                anchor.localPosition = new Vector3(0.08f, 0.07f, -0.04f);
+                anchor.rotation = Quaternion.Euler(90f, host.eulerAngles.y, 0f);
+                rune.transform.SetParent(host, true);
+                rune.transform.SetPositionAndRotation(anchor.position, anchor.rotation);
+                rune.SetActive(false);
+                host.gameObject.AddComponent<SupplyPoint>().Configure(rune, anchor, RuneRestockSeconds, 1, "rune-lesson");
+            }
+            else Debug.LogWarning("[Tutoriales] sin PaperCanvas: la mesita de las runas queda sin runa.");
+
+            // Cartel al otro lado de la mesa, de cara a quien dibuja.
+            Vector3 signAt = root.TransformPoint(at + Vector3.left * 0.75f);
+            Vector3 toViewer = standAt - signAt; toViewer.y = 0f;
+            CanvasDesigns.Sign(root, material, "Sign_RuneLesson", signAt, toViewer.sqrMagnitude > 1e-4f ? toViewer.normalized : -root.forward,
+                "Sellos en runas", "En el papel, el sello sale\nal cerrar el anillo.\nEn una <b>runa</b> queda guardado:\nagarrala y tirala, sale donde pega.\nProbá la <b>tierra</b> en los dos.");
+        }
+
         /// <summary>
         /// Malla del soporte de un atril en el marco de <paramref name="root"/> (Y = 0 en el suelo bajo el papel): caballete (papel parado) o
         /// tabla baja (acostado), el poste con la linterna de «hecho» y, acostado con varias paginas, la pata del boton. Devuelve la punta
         /// del poste de la linterna y donde va el boton. Publico para las capturas de antes y despues (Logs/tanda/atriles).
         /// </summary>
-        public static LowPolyMesh Support(Transform root, Vector3 local, Quaternion canvasRot, bool flat, bool pageButton, out Vector3 lampTop, out Vector3 buttonAt)
+        public static LowPolyMesh Support(Transform root, Vector3 local, Quaternion canvasRot, bool flat, bool pageButton, out Vector3 lampTop, out Vector3 buttonAt, bool lamp = true)
         {
             var b = new LowPolyMesh();
             Vector3 side = Vector3.right * (CanvasSize * 0.5f + 0.12f);
@@ -213,9 +317,12 @@ namespace SpellSimulator.EditorTools.Map
             // parante derecho del caballete.
             Vector3 lampAt = new Vector3(local.x, 0f, local.z) + side * (flat ? 1.15f : 1.5f) + (flat ? Vector3.zero : Vector3.forward * 0.05f);
             float lampH = flat ? 0.7f : Mathf.Max(0.7f, local.y + 0.1f);
-            b.Box(Matrix4x4.Translate(lampAt + Vector3.up * (lampH * 0.5f)), new Vector3(0.04f, lampH, 0.04f), Iron);
-            b.Box(Matrix4x4.Translate(lampAt + Vector3.up * 0.02f), new Vector3(0.16f, 0.04f, 0.16f), Iron);
-            WhaProps.CocoLanternInto(b, lampAt + Vector3.up * lampH, LanternHeight, GlassOff);
+            if (lamp)
+            {
+                b.Box(Matrix4x4.Translate(lampAt + Vector3.up * (lampH * 0.5f)), new Vector3(0.04f, lampH, 0.04f), Iron);
+                b.Box(Matrix4x4.Translate(lampAt + Vector3.up * 0.02f), new Vector3(0.16f, 0.04f, 0.16f), Iron);
+                WhaProps.CocoLanternInto(b, lampAt + Vector3.up * lampH, LanternHeight, GlassOff);
+            }
             lampTop = lampAt + Vector3.up * lampH;
             buttonAt = flat ? new Vector3(local.x, 0.35f, local.z) - side : easelButton;
             if (flat && pageButton)
@@ -355,6 +462,8 @@ namespace SpellSimulator.EditorTools.Map
         public static Vector3 At(Transform site, Vector3 local)
         {
             Vector3 p = site.TransformPoint(new Vector3(local.x, 0f, local.z));
+            // Juguetes sin sitio (raiz Map, en el origen): el rayo arranca desde el terreno de ese punto, no desde y = 0.
+            if (site.parent == null && site.name == TutorialChallenges.WorldSite) p.y = MapBuilder.Ground(p.x, p.z).y;
             p.y = GroundY(p) + local.y;
             return p;
         }
@@ -373,6 +482,72 @@ namespace SpellSimulator.EditorTools.Map
         }
 
         private static Vector3 Flat(Vector3 v) { v.y = 0f; return v; }
+
+        // ---------------------------------------------------------------- juguetes (Docs/TUTORIALCITOS_JUGUETES.md)
+
+        /// <summary>Tablita con la linea «Probá: …» de un juguete, encima de la plaquita del sello.</summary>
+        private static readonly Vector3 HintBoard = new Vector3(0.62f, 0.17f, 0.02f);
+        private const string InfoIconsPath = "Assets/_Project/Resources/UI/InfoIcons.asset";
+        /// <summary>Cartelito de la campana de la torre (no lleva atril: la torre es de los tutoriales de la torre, KI-169).</summary>
+        public const string BellSignName = "Toy_BellSign";
+        /// <summary>El cartelito va entre la campana (Polar 4,3 m, 298°; la arma MapTowerJoints) y el centro de la torre.</summary>
+        private const float BellSignRadius = 3.5f, BellSignAngle = 298f;
+
+        private static void HintLabel(Transform parent, Vector3 at, string text)
+        {
+            var go = new GameObject("Hint");
+            go.transform.SetParent(parent, false);
+            go.transform.localPosition = at + new Vector3(0f, 0f, -0.004f);
+            var label = go.AddComponent<TMPro.TextMeshPro>();
+            var font = FontBuilder.LoadBookFont();
+            if (font != null) label.font = font;
+            label.rectTransform.sizeDelta = new Vector2(HintBoard.x - 0.04f, HintBoard.y - 0.02f);
+            label.alignment = TMPro.TextAlignmentOptions.Center;
+            label.enableAutoSizing = true;
+            label.fontSizeMin = 0.12f;
+            label.fontSizeMax = 0.42f;
+            label.color = new Color(0.14f, 0.08f, 0.04f);
+            label.text = text;
+        }
+
+        /// <summary>
+        /// Cartelito «empujala / soplala» junto a la campana de la torre, si fisica6 ya la colgo (si no, no hace nada). El texto mira al centro.
+        /// </summary>
+        private static void ToyBellSign(Material material)
+        {
+            var old = GameObject.Find(BellSignName);
+            if (old != null) Object.DestroyImmediate(old);
+            var bell = GameObject.Find("Tower_Bell");
+            var tower = GameObject.Find("Tower");
+            if (bell == null || tower == null) return;
+            Vector3 origin = MapBuilder.TowerOrigin();
+            Vector3 at = origin + TowerBuilder.Polar(BellSignRadius, BellSignAngle, 0f);
+            Vector3 viewer = Flat(origin - at).normalized;
+            var b = new LowPolyMesh();
+            var post = new Color(0.3f, 0.19f, 0.12f);
+            b.Box(Matrix4x4.Translate(new Vector3(0f, 0.55f, 0.05f)), new Vector3(0.07f, 1.1f, 0.06f), post);
+            b.Box(Matrix4x4.Translate(new Vector3(0f, 1.1f, 0f)), new Vector3(0.6f, 0.3f, 0.04f), new Color(0.72f, 0.57f, 0.38f));
+            var go = MapBuilder.Place(BellSignName, tower.transform, MapBuilder.SaveMesh(b.Build(BellSignName)), material, at, Quaternion.LookRotation(-viewer));
+            var col = go.AddComponent<BoxCollider>();
+            col.center = new Vector3(0f, 0.55f, 0.03f);
+            col.size = new Vector3(0.6f, 1.1f, 0.12f);
+            var labelGo = new GameObject("Label");
+            labelGo.transform.SetParent(go.transform, false);
+            labelGo.transform.localPosition = new Vector3(0f, 1.1f, -0.025f);
+            var label = labelGo.AddComponent<TMPro.TextMeshPro>();
+            var font = FontBuilder.LoadBookFont();
+            if (font != null) label.font = font;
+            var icons = AssetDatabase.LoadAssetAtPath<TMPro.TMP_SpriteAsset>(InfoIconsPath);
+            if (icons != null) label.spriteAsset = icons;
+            label.rectTransform.sizeDelta = new Vector2(0.56f, 0.26f);
+            label.alignment = TMPro.TextAlignmentOptions.Center;
+            label.enableAutoSizing = true;
+            label.fontSizeMin = 0.12f;
+            label.fontSizeMax = 0.45f;
+            label.color = new Color(0.14f, 0.08f, 0.04f);
+            label.text = (icons != null ? "<sprite name=\"hand_palm\"> " : "") + "<b>Empujala</b>\n<size=75%>o soplala con <b>Ráfaga</b></size>";
+            Undo.RegisterCreatedObjectUndo(go, BellSignName);
+        }
 
         private static Color GhostColor(string sigil)
         {

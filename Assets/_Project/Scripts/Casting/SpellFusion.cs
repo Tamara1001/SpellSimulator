@@ -54,6 +54,8 @@ namespace SpellSimulator.Casting
                 Intake = big.Intake,
                 Focus = big.Focus,
                 Leak = big.Leak,
+                Footprint = big.Footprint,
+                Spray = big.Spray,
                 Quality = big.Quality,
                 Primitives = big.Primitives
             };
@@ -68,6 +70,8 @@ namespace SpellSimulator.Casting
             if (!big.Has(PlanPrimitive.Vortex) && small.Has(PlanPrimitive.Vortex)) plan.Circulation = small.Circulation;
             if (!big.Has(PlanPrimitive.Hold) && small.Has(PlanPrimitive.Hold)) plan.Hold = small.Hold;
             if (!big.Has(PlanPrimitive.Intake) && small.Has(PlanPrimitive.Intake)) plan.Intake = small.Intake;
+            if (!big.Has(PlanPrimitive.Jet) && small.Has(PlanPrimitive.Jet)) plan.Footprint = small.Footprint;
+            if (big.Spray == null && small.Spray != null) plan.Spray = small.Spray;
             plan.Primitives = big.Primitives | small.Primitives;
             foreach (var note in small.Notes) if (!plan.Notes.Contains(note)) plan.Notes.Add(note);
             plan.Signs.AddRange(small.Signs);

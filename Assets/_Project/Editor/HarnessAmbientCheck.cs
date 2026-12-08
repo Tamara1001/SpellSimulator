@@ -36,9 +36,21 @@ namespace SpellSimulator.EditorTools
             if (floaters.Books < 2 || floaters.Books > 4) return "libros " + floaters.Books + " (2-4)";
             foreach (Transform child in floaters.transform)
             {
-                if (!child.gameObject.activeSelf) continue;
+                // Solo los papeles y libros (tienen malla): en el mismo objeto cuelgan los sistemas de particulas (Pollen, TileMotes...).
+                if (!child.gameObject.activeSelf || child.GetComponent<MeshFilter>() == null) continue;
                 if (child.GetComponent<SpellSimulator.World.FloatVisual>() == null) return child.name + " sin FloatVisual";
                 if (child.GetComponent<Collider>() != null || child.GetComponent<Rigidbody>() != null) return child.name + " con fisica (debe ser decorado)";
+            }
+            var tileMotes = AmbientTileMotes.Current;
+            if (tileMotes == null) return "no hay AmbientTileMotes";
+            if (tileMotes.Tiles > 0)
+            {
+                if (!tileMotes.Built) return "motitas de baldosas sin armar (falta VFX/LightOrb)";
+                if (tileMotes.MaxParticles > AmbientTileMotes.CapNow) return "tope baldosas " + tileMotes.MaxParticles + " > " + AmbientTileMotes.CapNow;
+                tileMotes.ApplyCap(AmbientTileMath.CapVr);
+                int tvr = tileMotes.MaxParticles;
+                tileMotes.ApplyCap(AmbientTileMotes.CapNow);
+                if (tvr > AmbientTileMath.CapVr) return "tope VR baldosas " + tvr + " > " + AmbientTileMath.CapVr;
             }
             return null;
         }
@@ -50,7 +62,7 @@ namespace SpellSimulator.EditorTools
             var motes = AmbientMotes.Current;
             return $"vaiven {(wind != null ? wind.SwayRenderers : 0)} renderers, telas {(wind != null ? wind.ClothRenderers : 0)}, capas {(motes != null ? motes.BuiltLayers : 0)}, " +
                    $"tope {(motes != null ? motes.TotalMaxParticles : 0)}/{AmbientMotes.CapNow} (VR {AmbientWindMath.CapVr}), " +
-                   $"papeles {(AmbientFloaters.Current != null ? AmbientFloaters.Current.Papers : 0)}, libros {(AmbientFloaters.Current != null ? AmbientFloaters.Current.Books : 0)}";
+                   $"papeles {(AmbientFloaters.Current != null ? AmbientFloaters.Current.Papers : 0)}, libros {(AmbientFloaters.Current != null ? AmbientFloaters.Current.Books : 0)}, baldosas {(AmbientTileMotes.Current != null ? AmbientTileMotes.Current.Tiles : 0)} (tope {(AmbientTileMotes.Current != null ? AmbientTileMotes.Current.MaxParticles : 0)})";
         }
     }
 }

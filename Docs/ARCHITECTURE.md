@@ -74,6 +74,7 @@ Dependencias (sin ciclos): `Core` ← `Parsing` ← `Compiler` → `Recognition`
 - `PlayerInteractor.InitVr` monta `VrArmsRig` bajo el rig local de VR. La pareja de brazos usa la cabeza y los mandos para colocar hombros, codos y muñecas. La pose abierta y la cerrada vienen del clip `VR_Grip_Reference`. `VrGripPose` estima el primer contacto por dedo muestreando cada falange con esferas y vuelve a medir a 10 Hz mientras lleva el objeto. `VrGripShape` lee las medidas de los colliders aunque la herramienta los desactive. Las mallas no convexas o desactivadas usan su caja local. El flujo de agarre sigue en `PlayerInteractor` y `ObjectMover`.
 
 - `PlayerAvatar` monta el cuerpo local desde el prefab Player y lee la cámara activa, el estado físico y la dirección solicitada de `PlayerMovement`. La capa `LocalAvatar` queda visible para las cámaras del mundo y excluida de las del propietario. `AvatarPoseMath` resuelve la orientación de cabeza y los apoyos de piernas. El flujo de poses y el contrato de personalización están en [Avatar modular](AVATAR_MODULAR.md).
+- `AvatarAppearance` aplica el perfil local al cuerpo y a la vista del grimorio por ranura de material. `AvatarCatalog` referencia los peinados y las texturas. `Grimoire.Avatar` renderiza un cuerpo de muestra al abrir Pausa o Personalizar, al modificar una opción o al ajustar el giro o el zoom.
 
 ## De la tinta al mundo (M3)
 

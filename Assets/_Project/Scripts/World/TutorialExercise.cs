@@ -4,13 +4,15 @@ using UnityEngine;
 namespace SpellSimulator.World
 {
     /// <summary>
-    /// Ejercicio OPCIONAL del tutorial (no traba nada): calcar un glifo en un papel (Trace; lo detecta Lab.TutorialTraceStation y llama a Complete), dejar un lienzo flotando donde marca un papel fantasma
+    /// Ejercicio OPCIONAL del tutorial (no traba nada): calcar un glifo en un papel (Trace; lo detecta Lab.TutorialTraceStation y llama a Complete),
+    /// borrar las rayas de mas de un dibujo (Erase, Lab.TutorialEraseStation), recargar la pluma en un tintero (Refill, TutorialRefillStation), dejar un lienzo flotando donde marca un papel fantasma
     /// (acostado o parado) o acertar un tiro a la diana. Al cumplirse enciende su farolito; el reinicio del tutorial lo apaga.
     /// En los de lienzo solo cuenta el papel de SU pedestal, ya soltado y flotando en el lugar del fantasma (no basta con pasar cerca).
     /// </summary>
     public class TutorialExercise : MonoBehaviour
     {
-        public enum Kind { Float, Upright, Hit, Trace }
+        /// <summary>Erase y Refill van al final: los valores ya guardados en la escena no cambian.</summary>
+        public enum Kind { Float, Upright, Hit, Trace, Erase, Refill, Pin }
 
         [SerializeField] private Kind kind;
         [SerializeField] private GameObject glow;
@@ -27,6 +29,8 @@ namespace SpellSimulator.World
         private Material ghostMaterial;
 
         public bool Done => done;
+        /// <summary>Solo Float y Upright usan el lienzo del pedestal y el papel fantasma; los demas los completa otro componente (o el golpe).</summary>
+        private bool UsesPaper => kind == Kind.Float || kind == Kind.Upright;
         public Kind Mode => kind;
 
         public void Configure(Kind mode, GameObject light)
@@ -71,7 +75,7 @@ namespace SpellSimulator.World
         /// <summary>Papel fantasma semitransparente con borde, en el lugar y la postura que se piden (no es un lienzo: no tiene collider).</summary>
         private void BuildGhost()
         {
-            if (kind == Kind.Hit || kind == Kind.Trace || ghost != null) return;
+            if (!UsesPaper || ghost != null) return;
             Shader shader = Shader.Find("Sprites/Default");
             if (shader == null) return;
             ghostMaterial = new Material(shader);
@@ -105,7 +109,7 @@ namespace SpellSimulator.World
 
         private void Update()
         {
-            if (done || kind == Kind.Hit || kind == Kind.Trace || paper == null) return;
+            if (done || !UsesPaper || paper == null) return;
             checkTimer += Time.deltaTime;
             if (checkTimer < CheckPeriod) return;
             float dt = checkTimer;

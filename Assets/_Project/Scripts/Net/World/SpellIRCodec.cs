@@ -13,7 +13,8 @@ namespace SpellSimulator.Net
     /// </summary>
     public static class SpellIRCodec
     {
-        public const byte Version = 1;
+        /// <summary>2: el plan lleva la huella (R-29) y el rocio (R-33).</summary>
+        public const byte Version = 2;
         private const int MaxItems = 64;
 
         public static byte[] Encode(SpellIR spell)
@@ -122,6 +123,7 @@ namespace SpellSimulator.Net
             if (p.Hold != null) flags |= 1;
             if (p.Intake != null) flags |= 2;
             if (p.Leak) flags |= 4;
+            if (p.Spray != null) flags |= 8;
             w.Write(flags);
             w.Write((byte)p.Mode);
             Write(w, p.Aim);
@@ -129,6 +131,8 @@ namespace SpellSimulator.Net
             w.Write((int)p.Primitives);
             if (p.Hold != null) { Write(w, p.Hold.At); w.Write(p.Hold.Grip); w.Write(p.Hold.Spin); w.Write(p.Hold.Budget); }
             if (p.Intake != null) { w.Write(p.Intake.Budget); w.Write(p.Intake.Draw); w.Write(p.Intake.Swirl); Write(w, p.Intake.Lateral); }
+            w.Write(p.Footprint.Squeeze); Write(w, p.Footprint.Axis);
+            if (p.Spray != null) { w.Write(p.Spray.Ink); w.Write(p.Spray.Share); w.Write(p.Spray.Loft); }
             int signs = Mathf.Min(p.Signs.Count, MaxItems);
             w.Write((byte)signs);
             for (int i = 0; i < signs; i++)
@@ -149,6 +153,8 @@ namespace SpellSimulator.Net
             p.Primitives = (PlanPrimitive)r.ReadInt32();
             if ((flags & 1) != 0) p.Hold = new HoldSpec { At = ReadV3(r), Grip = r.ReadSingle(), Spin = r.ReadSingle(), Budget = r.ReadSingle() };
             if ((flags & 2) != 0) p.Intake = new IntakeSpec { Budget = r.ReadSingle(), Draw = r.ReadSingle(), Swirl = r.ReadSingle(), Lateral = ReadV2(r) };
+            p.Footprint = new Footprint { Squeeze = r.ReadSingle(), Axis = ReadV2(r) };
+            if ((flags & 8) != 0) p.Spray = new SpraySpec { Ink = r.ReadSingle(), Share = r.ReadSingle(), Loft = r.ReadSingle() };
             int signs = r.ReadByte();
             if (signs > MaxItems) return null;
             for (int i = 0; i < signs; i++)

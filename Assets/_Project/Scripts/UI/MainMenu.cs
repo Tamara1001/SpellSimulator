@@ -48,7 +48,7 @@ namespace SpellSimulator.UI
         private const float FadeSeconds = 0.45f;
         private const float BlendSeconds = 1.6f;
 
-        private enum State { Playing, Menu, Credits, Info, Net, Tutorial }
+        private enum State { Playing, Menu, Credits, Info, Net, Tutorial, Settings, Help }
 
         public static MainMenu Instance { get; private set; }
 
@@ -255,6 +255,7 @@ namespace SpellSimulator.UI
             Label creditsVersion = menu.Q<Label>("credits-version");
             if (creditsVersion != null) creditsVersion.text = versionText;
 
+            BindSettings();
             BuildMotes();
             return true;
         }
@@ -285,8 +286,9 @@ namespace SpellSimulator.UI
             if (!bound) bound = Bind();
             if (!bound) return;
             bool wasPlaying = state == State.Playing;
-            // volver al menu principal desde el juego = salir de la sala
-            if (wasPlaying && Net.NetSession.Exists && Net.NetSession.Instance.IsConnected) { Net.NetSession.Instance.Leave(); ResetWorldAfterNet(); }
+            // Desde el juego el menu es la PAUSA (rework del grimorio E2): «Volver al juego» y no se sale de la sala de red
+            // (eso queda en Multijugador → Salir de la sala). Al arrancar (state inicial Playing, recien cargado) es la entrada.
+            if (wasPlaying) SetPauseMode(Time.timeSinceLevelLoad > 1f); else HideSheetsNow();
             if (BookReaderUI.IsOpen) BookReaderUI.CloseReader();
             state = State.Menu;
             if (input != null) input.Gate = InputGate.None;
@@ -497,10 +499,10 @@ namespace SpellSimulator.UI
             if (creditsRevealAt > 0f && now >= creditsRevealAt) { creditsRevealAt = -1f; creditsPanel.RemoveFromClassList("mm-credits--fading"); }
             if (creditsHideAt > 0f && now >= creditsHideAt) { creditsHideAt = -1f; if (state != State.Credits) HideCreditsNow(); }
 
-            if (state == State.Playing) return;
+            if (state == State.Playing) { CheckPauseKey(); return; }
             // Otro sistema pudo soltar el cursor (p. ej. el grimorio al salir de su modo fijo): el menu lo quiere libre.
             if (state != State.Info && !FocusMode.Active) FocusMode.Enter();
-            if (state == State.Menu || state == State.Credits || state == State.Net)
+            if (state == State.Menu || state == State.Credits || state == State.Net || state == State.Settings || state == State.Help)
             {
                 HandleKeys();
             }
@@ -590,6 +592,13 @@ namespace SpellSimulator.UI
                 HandleTutorialKeys(back, submit, move);
                 return;
             }
+            if (state == State.Settings || state == State.Help)
+            {
+                HandleSheetKeys(back, submit, move);
+                return;
+            }
+            // En la pausa, Esc vuelve al juego (como «Volver al juego»).
+            if (back && IsPause && revealAt <= 0f) { EnterSandbox(); return; }
             if (revealAt > 0f) return;
             Button focused = Focused();
             if (move != 0)
@@ -603,7 +612,8 @@ namespace SpellSimulator.UI
                 Press(focused);
                 if (focused == sandbox) OnSandboxClicked();
                 else if (focused == multiplayer) OpenNet();
-                else if (focused == info) OpenInfo();
+                else if (focused == info) OpenHelp();
+                else if (focused == settingsButton) OpenSettings();
                 else if (focused == credits) OpenCredits();
                 else if (focused == quit) Quit();
                 else sandbox.Focus();

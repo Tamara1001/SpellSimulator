@@ -450,8 +450,9 @@ Shader "SpellSimulator/StylizedLit"
                     // Pie de la montaña: pradera alpina sobre la roca de la mascara (ahi va el bosque).
                     half foot = saturate((r - 66) / 6) * (1 - saturate((y - 20) / 16)) * saturate((nz - 0.35) / 0.4);
                     albedo = lerp(albedo, grass * half3(0.55, 0.70, 0.58), foot);
-                    // Nieve: por altura (linea irregular) y solo en lo que mira arriba.
-                    float snowLine = 40 + (GroundNoise(top * 0.05) - 0.5) * 20;
+                    // Nieve: por altura (linea irregular) y solo en lo que mira arriba. La linea bajo de 40 a 33 m con las montañas
+                    // (ValleyShape.MountainScale = 0,8), para que los picos sigan nevados.
+                    float snowLine = 33 + (GroundNoise(top * 0.05) - 0.5) * 20;
                     half snow = saturate((y - snowLine) / 14) * saturate((nz - 0.25) / 0.4);
                     albedo = lerp(albedo, half3(0.95, 0.97, 1.0), snow);
                 }

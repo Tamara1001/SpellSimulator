@@ -8,6 +8,27 @@ Al resolver uno, no lo borres: marcalo resuelto y explicá cómo.
 
 ## Abiertos
 
+### KI-213
+🟢 `abierto (deuda), barquitos arreglados 2026-12-08 (PC2, fisica-t3fix)` — `WaterVolume` usa un solo collider por cuerpo (el último que entró) para la flotación: un cuerpo con varios colliders puede flotar sobre el equivocado. Barquitos: arreglado dejando un collider (`MapBoats` solo el casco; `BoatKeel` apaga los colliders altos).
+
+### KI-206
+🟢 `arreglado 2026-12-07 (PC2, ARTE-MAPA, 056dd726)` — **Más baldosas que brillen al pisarlas** (Tamara). `MapWhaTiles` agrega tramos desde la puerta de la torre al Nexo y del Nexo hacia el Archivo, un arco frente a la torre y las entradas de las 9 zonas: 108 baldosas en un solo `WhaTilePath`, sin encimarse (0,55 m) ni quedar tapadas. Chequeo de smoke de las baldosas WHA (trigger, contorno y `TileAt`).
+
+### KI-191
+🟠 `abierto, casi todo arreglado 2026-12-07 (PC2, ARTE-MAPA, 056dd726)` — **Faltan MUCHOS modelos reworkeados en el Quest** (Tamara). No era un problema del Quest: no hay LOD, culling ni `IsVR` que apague props. ~70 FBX reworkeados no estaban enchufados a ningún constructor y el mapa seguía con cajas por código, en PC igual. Enchufados: mesas, sillas, estantes y props movibles (`TowerBuilder.Table/Chair/Shelf`, `MovablesSetup.Prop`), y el kit de escritura (`ToolModels`), cuadernos y bastidores (`CanvasDesigns.Dress`) y la canasta del Archivo. Si falta un FBX, queda la malla de antes y `MapBuilder.Build()` lo avisa con «[Muebles] sin FBX …» (en la tanda arte-mapa2 entra `SM_Mesa_130x55`, la mesa de escritura del Archivo). Quedan: atriles y caballetes (KI-198), el laboratorio, los árboles (Tamara elige entre la comparación de `Docs/Capturas/arte_mapa/arboles_*`) y las piezas de la escalera (se ve bien por código). `WHA_Tile_C` queda afuera a pedido de Tamara.
+
+### KI-195
+🟢 `arreglado 2026-12-07 (PC2, ARTE-MAPA, 056dd726)` — **Las baldosas WHA brillan muy amarillas** (Tamara). `GlowTile` multiplicaba el color por (2,2; 1,5; 0,7) y la piedra quedaba naranja saturada. Ahora es (1,4; 1,34; 1,1), un amarillo clarito que deja ver la textura; entra en 0,35 s (antes 0,15) y se apaga en 2,5 s. El tinte dejó de ser `[SerializeField]` para que el valor viejo guardado en `Pradera.unity` no gane. Brillo de verdad (emisión) pediría una propiedad nueva en `StylizedLit`.
+
+### KI-187
+🟠 `arreglado 2026-12-07 (PC2, ARTE-MAPA, 056dd726), necesita Build` — **Clipping y texturas bugueadas** (Tamara). Escalones de los portales (`MapStructures.BuildPortal`): cajas encimadas con caras compartidas de dos colores; ahora cada escalón ocupa solo su huella. Barandas de la torre (`MapTutorial.Rails`): la del tutorial (r 4,10) se cruzaba con la torneada de la escalera (r 4,06) en la boca de cada piso, y los postes se dibujaban dos veces con la tapa coplanar al pasamanos. El «cubo gris» de la planta baja es el contrapeso del tutorial de la puerta (`DoorLatch_Weight`): pasa a ser una pesa de hierro con aro de latón (mismo collider); la traba de piedra de al lado tenía dos tapas coplanares y ahora la de arriba asoma 6 cm.
+
+### KI-204
+🟢 `hecho 2026-12-07 (PC2, FÍSICA), falta probar en el visor` — **Revisar la zona de aire** (Tamara). El aro cuenta las pasadas (cuentas y destello) y hay un molino que el viento hace girar y sube un balde con una soga. Sin premios (pedido de Tamara).
+
+### KI-210
+🟠 `arreglado 2026-12-07 (PC2, ALTURA), necesita Build, falta probar en el visor` — **En VR, en la planta baja de la torre a veces se mete adentro de la pared** (Tamara, build de PC1). Causas: el muro choca con un `MeshCollider` de cáscara (un triángulo de espesor), y si algo mete la cápsula hasta la mitad el depenetrado la puede sacar del otro lado; y la cabeza real (roomscale) no tiene collider y entra en la pared al caminar de verdad. Arreglo: `TowerBuilder.WallSolids` suma una caja del espesor del muro por segmento y tramo sin hueco (respeta puerta y ventanas; `Breakable` las apaga al romper el muro); `PlayerSpawn.KeepHeadOutOfWalls` lanza una esfera del cuerpo a la cabeza y, si choca algo fijo, corre el rig para que la cabeza quede de este lado (el cuerpo no se mueve; `VrRigMath.HeadPullBack`). El giro ya no mueve la cápsula (KI-189). Tests `TowerWallSolidTests` y `HeadPullBack_OnlyWhenAWallIsBetweenBodyAndHead`; smoke: muro macizo en la planta baja y cabeza frenada por una pared de prueba.
+
 ### KI-211
 🟠 `2 de 3 arreglados en pc2 (tanda 2B, fa63f9a0): puente y fogata PASS; queda Pollen (ambiente4)` — **El Play smoke falla 3 chequeos en `c8d8a002` (PC1, 2026-12-07, dos corridas iguales).** (1) Ambiente vivo: `Pollen sin FloatVisual`. (2) KI-205: el puente colgante no se corta con 400 kg (`cortes 0`). (3) KI-203: la fogata no prende con calor ni levanta el farolito (`prendio False, sube False`). Sin investigar si falla el juego o el chequeo.
 
@@ -65,7 +86,7 @@ Al resolver uno, no lo borres: marcalo resuelto y explicá cómo.
 <!-- KI-167 a KI-175: prueba en Quest 3 del 2026-12-07 (Tamara), build ALPHA 1576005112263725. Asignados a PC2. -->
 
 ### KI-205
-🟠 `en curso 2026-12-07 (PC2, FÍSICA)` — **Jugar más con joints y anclajes** (Tamara). Hecho: `RopeMath` + `RopeBridge` y el puente colgante del arroyo (rompible; el reinicio lo rearma; tope de eslabones 120 PC / 60 Quest). Falta: campanas y lámparas colgadas en la torre.
+🟠 `en curso 2026-12-07 (PC2, FÍSICA)` — **Jugar más con joints y anclajes** (Tamara). Hecho: `RopeMath` + `RopeBridge` y el puente colgante del arroyo (rompible; el reinicio lo rearma; tope de eslabones 120 PC / 60 Quest). Hecho también: faroles colgados de la planta baja que se hamacan y una campana con badajo junto a la puerta (`MapTowerJoints`, `BellRinger`; tanda 3: en el smoke el farol se hamaca y la campana suena, pero «vuelve a colgar» da False).
 
 ### KI-203
 🟠 `en curso 2026-12-07 (PC2, FÍSICA)` — **La zona de tierra está pobre** (Tamara). Hecho: rampa de troncos (un muro de tierra los frena o desvía). Falta el tutorialcito de la zona.
@@ -265,9 +286,10 @@ respaldo no cambia nada y reemplazando el agrupado resuelve los 17 «signo pegad
 (descarta grupos de más de 0,58 diámetros de anillo, como la referencia). **2026-12-07, partición arbitrada**
 (`PartitionMode.Arbitrate`): lee con los dos agrupados y gana la partición si es válida y la simple no, o si las dos dan el mismo
 sigilo. Con la segunda opinión: 334 → 344 de 432 sellos, conserva los 5 sigilos grandes y no pierde ninguno, pero la lectura
-pasa de 148 a 632 ms (peor caso 2,7 s). **Apagada.** Abaratada (2026-12-07, falta medir): solo corre si algún trazo del sigilo
-tiene el centro fuera de la zona del sigilo (`SealParser.HasStrayInk`) y re-particiona solo los trazos del sigilo
-(`SealParser.RepartitionSigil`). Se enciende si el banco `(arbitrada)` da ≤ ~200 ms por lectura sin perder aciertos.
+pasaba de 148 a 632 ms (peor caso 2,7 s). Abaratada: solo corre si algún trazo del sigilo tiene el centro fuera de la zona
+del sigilo (`SealParser.HasStrayInk`) y re-particiona solo los trazos del sigilo (`SealParser.RepartitionSigil`). Banco
+2026-12-07: 334 → 344 sin perder ninguno, 154 → 167 ms por lectura (peor caso 486 → 654 ms). **Encendida en PC**; en VR
+apagada hasta medirla en Quest ([QUEST_RECONOCIMIENTO](QUEST_RECONOCIMIENTO.md)).
 
 ### KI-042
 🟠 `abierto` — **Columna dibujada con la barra curva o separada del palito se lee como `region`** (fixture
@@ -283,8 +305,8 @@ para pasar `≥ 0.62` la alternativa no puede superar 0.38. En la referencia la 
 
 ### KI-023
 🟠 `parcial` — **Capa Plan portada en parte.** Están: lectura con orientación, columnas (chorro, abanico, vórtice),
-levitación (orbe), pull (succión), convergencia (lente), dispersión como fuga, spin-up (R‑21, con la columna entera) y las formas
-aguja (R‑34) y remolino (R‑35). Faltan: **region**
+levitación (orbe), pull (succión), convergencia (lente), dispersión como fuga, spin-up (R‑21, con la columna entera), las formas
+aguja (R‑34) y remolino (R‑35), la huella de las columnas (R‑29, sin hélice) y el rocío de la dispersión (R‑33). Faltan: **region**
 (cercos y válvulas, `region.ts` + `chevrons.ts`), **weave**, **orb/vessel** y snapping de simetría. Hoy esos signos aportan
 solo potencia y dejan una nota `unmodeled-*`.
 

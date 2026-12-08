@@ -1,0 +1,507 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.UIElements;
+using SpellSimulator.Learning;
+using SpellSimulator.Player;
+using SpellSimulator.Rendering;
+
+namespace SpellSimulator.UI
+{
+    /// <summary>
+    /// Rework del grimorio E2 (plan v2, aprobado por Tamara el 2026-12-07): lo que era «Opciones», «Pausa» y «Controles» del grimorio
+    /// vive ahora en el menu principal. Boton «Ajustes» (hoja con Juego, Control, Video, VR y Sonido), «Información» pasa a
+    /// «Controles y ayuda» (hoja con los controles de PC y de VR) y Esc en el juego abre este menu como pausa («Volver al juego»).
+    /// Las hojas se arman por codigo una sola vez (Bind) con las clases de MainMenu.uss y su propia hoja de estilo
+    /// (Resources/UI/MainMenuSettings.uss). Los botones se registran con <see cref="On"/>, asi el puntero de VR (VrUiPress) los aprieta.
+    /// Teclado / cruceta: arriba y abajo eligen, izquierda y derecha cambian el valor, Enter aprieta, Esc vuelve.
+    /// </summary>
+    public partial class MainMenu
+    {
+        private const string SandboxText = "Modo Sandbox", ResumeText = "Volver al juego";
+        private const string HelpText = "Controles y ayuda", SettingsText = "Ajustes";
+        private const float SheetFadeMs = 250f;
+
+        private Button settingsButton;
+        private Label sandboxLabel;
+        private VisualElement settingsPanel, helpPanel;
+        private bool paused;
+
+        // Navegacion de la hoja abierta: botones en orden y, para los que tienen valor, que hace izquierda/derecha.
+        private readonly List<Button> settingsOrder = new List<Button>(24);
+        private readonly List<Button> helpOrder = new List<Button>(4);
+        private readonly Dictionary<Button, Action<int>> sheetSteps = new Dictionary<Button, Action<int>>(16);
+        private readonly List<Action> settingsRefresh = new List<Action>(16);
+
+        // Confirmaciones de dos toques (PauseMenuMath): reiniciar el mundo y olvidar lo aprendido.
+        private float resetArmedAt = PauseMenuMath.Disarmed, forgetArmedAt = PauseMenuMath.Disarmed;
+        private Button resetButton, forgetButton;
+
+        // Controles y ayuda.
+        private ControlDevice helpDevice;
+        private Button helpPcTab, helpVrTab;
+        private Label helpLeft, helpRight;
+        private ScrollView helpScroll;
+
+        /// <summary>¿El menu se abrio desde el juego como pausa? (el boton principal dice «Volver al juego»).</summary>
+        public bool IsPause => paused && state != State.Playing;
+
+        /// <summary>¿Esta abierta la hoja de Ajustes? (harness)</summary>
+        public bool SettingsOpen => state == State.Settings;
+
+        /// <summary>¿Esta abierta la hoja de Controles y ayuda? (harness)</summary>
+        public bool HelpOpen => state == State.Help;
+
+        // ---------------------------------------------------------------- armado (una vez, desde Bind)
+
+        private void BindSettings()
+        {
+            StyleSheet sheet = Resources.Load<StyleSheet>("UI/MainMenuSettings");
+            if (sheet != null) menu.styleSheets.Add(sheet);
+            else Debug.LogWarning("[Menu] Falta Resources/UI/MainMenuSettings.uss: Ajustes se ve sin estilo propio.");
+
+            sandboxLabel = sandbox != null ? sandbox.Q<Label>(className: "mm-label") : null;
+
+            // «Información» pasa a «Controles y ayuda» (Tamara, pregunta A).
+            if (info != null)
+            {
+                Label infoLabel = info.Q<Label>(className: "mm-label");
+                if (infoLabel != null) infoLabel.text = HelpText;
+                info.clicked -= OpenInfo;
+                actions.Remove(info);
+                On(info, OpenHelp);
+            }
+
+            // Boton «Ajustes», con la misma forma que los otros, antes de «Créditos».
+            settingsButton = MakeColumnButton("settings", SettingsText);
+            VisualElement buttons = credits != null ? credits.parent : null;
+            if (buttons != null)
+            {
+                buttons.Insert(buttons.IndexOf(credits), settingsButton);
+                int at = order.IndexOf(credits);
+                order.Insert(at < 0 ? order.Count : at, settingsButton);
+            }
+            On(settingsButton, OpenSettings);
+            settingsButton.RegisterCallback<PointerEnterEvent>(_ => { if (state == State.Menu) settingsButton.Focus(); });
+            settingsButton.RegisterCallback<PointerLeaveEvent>(_ => { if (menu.focusController?.focusedElement == settingsButton) settingsButton.Blur(); });
+
+            BuildSettingsSheet();
+            BuildHelpSheet();
+        }
+
+        private static Button MakeColumnButton(string name, string text)
+        {
+            var b = new Button { name = name };
+            b.AddToClassList("mm-button");
+            var gem = new VisualElement { pickingMode = PickingMode.Ignore };
+            gem.AddToClassList("mm-gem");
+            var box = new VisualElement { pickingMode = PickingMode.Ignore };
+            box.AddToClassList("mm-button-text");
+            var label = new Label(text) { pickingMode = PickingMode.Ignore };
+            label.AddToClassList("mm-label");
+            box.Add(label);
+            b.Add(gem);
+            b.Add(box);
+            return b;
+        }
+
+        /// <summary>Hoja de pergamino como la de Creditos: panel a pantalla completa, fondo que cierra al tocarlo, tapa y pagina.</summary>
+        private VisualElement MakeSheet(string name, string kicker, string title, Action close, out VisualElement page)
+        {
+            var panel = new VisualElement { name = name };
+            panel.AddToClassList("mm-credits");
+            panel.AddToClassList("mm-credits--hidden");
+            var backdrop = new VisualElement();
+            backdrop.AddToClassList("mm-credits-backdrop");
+            backdrop.RegisterCallback<ClickEvent>(_ => close());
+            panel.Add(backdrop);
+
+            var sheet = new VisualElement();
+            sheet.AddToClassList("mm-sheet");
+            sheet.AddToClassList("ms-sheet");
+            var cover = new VisualElement { pickingMode = PickingMode.Ignore };
+            cover.AddToClassList("mm-sheet-cover");
+            sheet.Add(cover);
+            page = new VisualElement();
+            page.AddToClassList("mm-sheet-page");
+            page.AddToClassList("ms-page");
+            sheet.Add(page);
+            panel.Add(sheet);
+
+            var k = new Label(kicker);
+            k.AddToClassList("kicker");
+            page.Add(k);
+            var t = new Label(title);
+            t.AddToClassList("mm-sheet-title");
+            page.Add(t);
+            var rule = new VisualElement();
+            rule.AddToClassList("divider");
+            rule.AddToClassList("divider--wide");
+            page.Add(rule);
+
+            menu.Add(panel);
+            return panel;
+        }
+
+        private Button SheetButton(string text, string extraClass, Action action, List<Button> navOrder)
+        {
+            var b = new Button { text = text };
+            b.AddToClassList("mm-back");
+            if (extraClass != null) b.AddToClassList(extraClass);
+            On(b, action);
+            b.RegisterCallback<PointerEnterEvent>(_ => b.Focus());
+            b.RegisterCallback<PointerLeaveEvent>(_ => { if (menu.focusController?.focusedElement == b) b.Blur(); });
+            navOrder?.Add(b);
+            return b;
+        }
+
+        private static void Heading(VisualElement parent, string text)
+        {
+            var h = new Label(text.ToUpperInvariant());
+            h.AddToClassList("ms-heading");
+            parent.Add(h);
+        }
+
+        private static void Note(VisualElement parent, string text)
+        {
+            var n = new Label(text);
+            n.AddToClassList("ms-note");
+            parent.Add(n);
+        }
+
+        /// <summary>
+        /// Fila «nombre ... [valor]»: tocar el valor lo cambia (+1); con <paramref name="stepper"/> suma botones − y +.
+        /// Izquierda / derecha del teclado o la cruceta tambien lo cambian.
+        /// </summary>
+        private void ValueRow(VisualElement parent, string name, Func<string> value, Action<int> change, bool stepper)
+        {
+            var row = new VisualElement();
+            row.AddToClassList("ms-row");
+            var label = new Label(name);
+            label.AddToClassList("ms-row-name");
+            row.Add(label);
+            var box = new VisualElement();
+            box.AddToClassList("ms-value-box");
+
+            Button valueButton = null;
+            void Apply(int dir)
+            {
+                change(dir);
+                valueButton.text = value();
+            }
+            if (stepper)
+            {
+                Button minus = SheetButton("−", "ms-step", () => Apply(-1), null);
+                box.Add(minus);
+            }
+            valueButton = SheetButton(value(), "ms-value", () => Apply(1), settingsOrder);
+            box.Add(valueButton);
+            if (stepper)
+            {
+                Button plus = SheetButton("+", "ms-step", () => Apply(1), null);
+                box.Add(plus);
+            }
+            sheetSteps[valueButton] = Apply;
+            settingsRefresh.Add(() => valueButton.text = value());
+            row.Add(box);
+            parent.Add(row);
+        }
+
+        private void BuildSettingsSheet()
+        {
+            settingsPanel = MakeSheet("settings-panel", "AJUSTES", "Ajustes", CloseSettings, out VisualElement page);
+            var columns = new VisualElement();
+            columns.AddToClassList("ms-columns");
+            var left = new VisualElement();
+            left.AddToClassList("ms-column");
+            var right = new VisualElement();
+            right.AddToClassList("ms-column");
+            columns.Add(left);
+            columns.Add(right);
+            page.Add(columns);
+
+            // Juego: el mundo y el progreso (antes, Opciones del grimorio).
+            Heading(left, "Juego");
+            resetButton = SheetButton(PauseMenuMath.ResetLabel(false), "ms-action", PressResetWorld, settingsOrder);
+            left.Add(resetButton);
+            Note(left, "Todo vuelve a su lugar.");
+            forgetButton = SheetButton(ForgetLabel(false), "ms-action", PressForget, settingsOrder);
+            left.Add(forgetButton);
+            Note(left, "El grimorio vuelve al inicio: solo lo que sabías al empezar.");
+            ValueRow(left, "Lo roto se rehace solo", () => World.Regrowth.On ? "Sí (2 min)" : "No", _ => World.Regrowth.Toggle(), false);
+            ValueRow(left, "Mano principal", () => PlayerSettings.MainHandRight ? "Derecha" : "Izquierda",
+                _ => PlayerSettings.MainHandRight = !PlayerSettings.MainHandRight, false);
+
+            // Control y video.
+            Heading(right, "Control");
+            ValueRow(right, "Sensibilidad", () => GrimoireOptions.Multiplier(PlayerSettings.LookSensitivity),
+                dir => PlayerSettings.LookSensitivity = GrimoireOptions.StepSensitivity(PlayerSettings.LookSensitivity, dir), true);
+            if (PlatformDetector.IsVR)
+                ValueRow(right, "Giro", () => PlayerSettings.VrSmoothTurn ? "Suave" : "A saltos",
+                    _ => PlayerSettings.VrSmoothTurn = !PlayerSettings.VrSmoothTurn, false);
+            else
+                ValueRow(right, "Invertir vertical", () => PlayerSettings.InvertY ? "Sí" : "No",
+                    _ => PlayerSettings.InvertY = !PlayerSettings.InvertY, false);
+            if (PlatformDetector.IsVR)
+                ValueRow(right, "Libros de la biblioteca", () => PlayerSettings.VrBooksInHand ? "En la mano" : "En panel",
+                    _ => PlayerSettings.VrBooksInHand = !PlayerSettings.VrBooksInHand, false);
+            Heading(right, "Video");
+            ValueRow(right, "Calidad", () => GraphicsQuality.Label(GraphicsQuality.Current),
+                _ => GraphicsQuality.Current = GraphicsQuality.Next(GraphicsQuality.Current), false);
+
+            Heading(right, "Sonido");
+            ValueRow(right, "General", () => GrimoireOptions.Percent(GrimoireOptions.MasterVolume),
+                dir => GrimoireOptions.MasterVolume = GrimoireOptions.StepVolume(GrimoireOptions.MasterVolume, dir), true);
+            ValueRow(right, "Música", () => GrimoireOptions.Percent(GrimoireOptions.MusicVolume),
+                dir => GrimoireOptions.MusicVolume = GrimoireOptions.StepVolume(GrimoireOptions.MusicVolume, dir), true);
+            ValueRow(right, "Efectos", () => GrimoireOptions.Percent(GrimoireOptions.EffectsVolume),
+                dir => GrimoireOptions.EffectsVolume = GrimoireOptions.StepVolume(GrimoireOptions.EffectsVolume, dir), true);
+
+            var footer = new VisualElement();
+            footer.AddToClassList("ms-footer");
+            footer.Add(SheetButton("Volver", null, CloseSettings, settingsOrder));
+            page.Add(footer);
+        }
+
+        private static string ForgetLabel(bool armed) => armed ? "¿Seguro? Se borra lo aprendido" : "Olvidar lo aprendido";
+
+        private void BuildHelpSheet()
+        {
+            helpPanel = MakeSheet("help-panel", "CONTROLES Y AYUDA", "Cómo se juega", CloseHelp, out VisualElement page);
+            var tabs = new VisualElement();
+            tabs.AddToClassList("ms-tabs");
+            helpPcTab = SheetButton("Teclado y mouse", "ms-tab", () => ShowHelp(ControlDevice.Pc), helpOrder);
+            helpVrTab = SheetButton("Realidad virtual", "ms-tab", () => ShowHelp(ControlDevice.Vr), helpOrder);
+            tabs.Add(helpPcTab);
+            tabs.Add(helpVrTab);
+            page.Add(tabs);
+
+            helpScroll = new ScrollView(ScrollViewMode.Vertical);
+            helpScroll.AddToClassList("ms-scroll");
+            var columns = new VisualElement();
+            columns.AddToClassList("ms-columns");
+            helpLeft = new Label { enableRichText = true };
+            helpRight = new Label { enableRichText = true };
+            helpLeft.AddToClassList("ms-help-text");
+            helpRight.AddToClassList("ms-help-text");
+            helpLeft.AddToClassList("ms-column");
+            helpRight.AddToClassList("ms-column");
+            columns.Add(helpLeft);
+            columns.Add(helpRight);
+            helpScroll.Add(columns);
+            page.Add(helpScroll);
+
+            var footer = new VisualElement();
+            footer.AddToClassList("ms-footer");
+            footer.Add(SheetButton("Volver", null, CloseHelp, helpOrder));
+            page.Add(footer);
+        }
+
+        /// <summary>Llena la hoja de ayuda con los textos de <see cref="GrimoireTexts"/> (fuente unica de los controles, con GAME_DESIGN).</summary>
+        private void ShowHelp(ControlDevice device)
+        {
+            helpDevice = device == ControlDevice.Vr ? ControlDevice.Vr : ControlDevice.Pc;
+            bool vr = helpDevice == ControlDevice.Vr;
+            helpPcTab.EnableInClassList("ms-tab--on", !vr);
+            helpVrTab.EnableInClassList("ms-tab--on", vr);
+            GrimoireSpread moving = GrimoireTexts.Controls[0], hands = GrimoireTexts.Controls[1], objects = GrimoireTexts.Magic[1];
+            if (vr)
+            {
+                helpLeft.text = HelpBlock(hands.RightTitle, hands.RightBody);
+                helpRight.text = HelpBlock(objects.LeftTitle, objects.LeftBody);
+            }
+            else
+            {
+                helpLeft.text = HelpBlock(moving.LeftTitle, moving.LeftBody) + HelpBlock(moving.RightTitle, moving.RightBody);
+                helpRight.text = HelpBlock(hands.LeftTitle, hands.LeftBody) + HelpBlock(objects.LeftTitle, objects.LeftBody)
+                    + HelpBlock(objects.RightTitle, objects.RightBody);
+            }
+            helpScroll.scrollOffset = Vector2.zero;
+        }
+
+        private static string HelpBlock(string title, string body) =>
+            $"<size=125%><b><color=#7a1f14>{title}</color></b></size>\n{body}\n\n";
+
+        // ---------------------------------------------------------------- abrir / cerrar
+
+        public void OpenSettings()
+        {
+            if (state != State.Menu || settingsPanel == null) return;
+            state = State.Settings;
+            for (int i = 0; i < settingsRefresh.Count; i++) settingsRefresh[i]();
+            DisarmConfirms();
+            RevealSheet(settingsPanel);
+            if (settingsOrder.Count > 0) settingsOrder[0].Focus();
+        }
+
+        public void CloseSettings()
+        {
+            if (state != State.Settings) return;
+            state = State.Menu;
+            DisarmConfirms();
+            HideSheet(settingsPanel);
+            settingsButton?.Focus();
+        }
+
+        public void OpenHelp()
+        {
+            if (state != State.Menu || helpPanel == null) return;
+            state = State.Help;
+            ShowHelp(PlatformDetector.IsVR ? ControlDevice.Vr : ControlDeviceTracker.Current);
+            RevealSheet(helpPanel);
+            (helpDevice == ControlDevice.Vr ? helpVrTab : helpPcTab).Focus();
+        }
+
+        public void CloseHelp()
+        {
+            if (state != State.Help) return;
+            state = State.Menu;
+            HideSheet(helpPanel);
+            info?.Focus();
+        }
+
+        private static void RevealSheet(VisualElement panel)
+        {
+            panel.RemoveFromClassList("mm-credits--hidden");
+            panel.AddToClassList("mm-credits--fading");
+            panel.schedule.Execute(() => panel.RemoveFromClassList("mm-credits--fading")).StartingIn(30);
+        }
+
+        private void HideSheet(VisualElement panel)
+        {
+            panel.AddToClassList("mm-credits--fading");
+            panel.schedule.Execute(() =>
+            {
+                // Si se volvio a abrir en el medio, no se esconde.
+                if ((panel == settingsPanel && state == State.Settings) || (panel == helpPanel && state == State.Help)) return;
+                panel.AddToClassList("mm-credits--hidden");
+            }).StartingIn((long)SheetFadeMs);
+        }
+
+        /// <summary>Esconde las hojas sin animacion (al entregar el control o al volver a mostrar el menu).</summary>
+        private void HideSheetsNow()
+        {
+            settingsPanel?.AddToClassList("mm-credits--hidden");
+            helpPanel?.AddToClassList("mm-credits--hidden");
+            if (state == State.Settings || state == State.Help) state = State.Menu;
+        }
+
+        // ---------------------------------------------------------------- acciones de Ajustes
+
+        /// <summary>Primer toque arma la confirmacion (3 s); el segundo reinicia el mundo y vuelve al juego.</summary>
+        private void PressResetWorld()
+        {
+            if (PauseMenuMath.IsArmed(resetArmedAt, Time.unscaledTime))
+            {
+                DisarmConfirms();
+                Grimoire.RequestWorldReset();
+                HideSheetsNow();
+                EnterSandbox();
+                return;
+            }
+            resetArmedAt = Time.unscaledTime;
+            SetArmed(resetButton, PauseMenuMath.ResetLabel(true));
+            resetButton.schedule.Execute(() => { if (!PauseMenuMath.IsArmed(resetArmedAt, Time.unscaledTime)) DisarmConfirms(); })
+                .StartingIn((long)(PauseMenuMath.ConfirmSeconds * 1000f) + 50);
+        }
+
+        /// <summary>Olvidar lo aprendido, con doble confirmacion (Tamara, pregunta E).</summary>
+        private void PressForget()
+        {
+            if (PauseMenuMath.IsArmed(forgetArmedAt, Time.unscaledTime))
+            {
+                DisarmConfirms();
+                Discovery.Instance?.ResetProgress();
+                Hud.Notify("forget", "El grimorio volvió al inicio", 3f);
+                return;
+            }
+            forgetArmedAt = Time.unscaledTime;
+            SetArmed(forgetButton, ForgetLabel(true));
+            forgetButton.schedule.Execute(() => { if (!PauseMenuMath.IsArmed(forgetArmedAt, Time.unscaledTime)) DisarmConfirms(); })
+                .StartingIn((long)(PauseMenuMath.ConfirmSeconds * 1000f) + 50);
+        }
+
+        private static void SetArmed(Button b, string text)
+        {
+            if (b == null) return;
+            b.text = text;
+            b.AddToClassList("ms-action--armed");
+        }
+
+        private void DisarmConfirms()
+        {
+            resetArmedAt = forgetArmedAt = PauseMenuMath.Disarmed;
+            if (resetButton != null) { resetButton.text = PauseMenuMath.ResetLabel(false); resetButton.RemoveFromClassList("ms-action--armed"); }
+            if (forgetButton != null) { forgetButton.text = ForgetLabel(false); forgetButton.RemoveFromClassList("ms-action--armed"); }
+        }
+
+        // ---------------------------------------------------------------- pausa y teclado
+
+        /// <summary>
+        /// En el juego (PC): Esc abre el menu como pausa. No si el lector de libros o la vista de lienzo se quedaron con ese Esc, ni si el
+        /// grimorio esta abierto (Esc lo cierra; <see cref="Grimoire.EscapeConsumedFrame"/>). En VR la pausa es el boton del menu (VrUiPanel).
+        /// </summary>
+        private void CheckPauseKey()
+        {
+            if (input == null || PlatformDetector.IsVR || !input.IsPressingEscape) return;
+            int frame = Time.frameCount;
+            if (BookReaderUI.IsOpen || frame == BookReaderUI.ClosedFrame || frame == Grimoire.EscapeConsumedFrame) return;
+            Grimoire book = Grimoire.Instance;
+            if (book != null && book.IsOpen) return;
+            ShowMenu();
+        }
+
+        /// <summary>Rotulo del boton principal segun si el menu es la pausa del juego o la entrada.</summary>
+        private void SetPauseMode(bool pause)
+        {
+            paused = pause;
+            if (sandboxLabel != null) sandboxLabel.text = pause ? ResumeText : SandboxText;
+            HideSheetsNow();
+        }
+
+        /// <summary>Teclas de las hojas: arriba/abajo eligen, izquierda/derecha cambian el valor, Enter aprieta, Esc vuelve.</summary>
+        private void HandleSheetKeys(bool back, bool submit, int move)
+        {
+            bool settings = state == State.Settings;
+            if (back)
+            {
+                if (settings) CloseSettings(); else CloseHelp();
+                return;
+            }
+            List<Button> nav = settings ? settingsOrder : helpOrder;
+            if (nav.Count == 0) return;
+            Focusable f = menu.focusController?.focusedElement;
+            int i = -1;
+            for (int k = 0; k < nav.Count; k++) if (f == nav[k]) { i = k; break; }
+
+            Keyboard kb = Keyboard.current;
+            Gamepad g = Gamepad.current;
+            int side = 0;
+            if ((kb != null && (kb.leftArrowKey.wasPressedThisFrame || kb.aKey.wasPressedThisFrame)) || (g != null && g.dpad.left.wasPressedThisFrame)) side = -1;
+            else if ((kb != null && (kb.rightArrowKey.wasPressedThisFrame || kb.dKey.wasPressedThisFrame)) || (g != null && g.dpad.right.wasPressedThisFrame)) side = 1;
+
+            if (move != 0)
+            {
+                i = i < 0 ? 0 : (i + move + nav.Count) % nav.Count;
+                nav[i].Focus();
+            }
+            else if (side != 0 && i >= 0)
+            {
+                if (sheetSteps.TryGetValue(nav[i], out Action<int> step)) step(side);
+                else if (!settings) ShowHelp(side < 0 ? ControlDevice.Pc : ControlDevice.Vr);
+            }
+            else if (!settings && move == 0 && side == 0 && kb != null && helpScroll != null)
+            {
+                // Re Pag / Av Pag desplazan la ayuda.
+                if (kb.pageDownKey.wasPressedThisFrame) helpScroll.scrollOffset += new Vector2(0f, 300f);
+                else if (kb.pageUpKey.wasPressedThisFrame) helpScroll.scrollOffset -= new Vector2(0f, 300f);
+            }
+            if (submit)
+            {
+                if (i >= 0) TryActivate(nav[i]);
+                else nav[0].Focus();
+            }
+        }
+    }
+}

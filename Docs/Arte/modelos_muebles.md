@@ -55,7 +55,7 @@ lista al final.
 |---|---|---|---|---|
 | Atriles | `SM_Atril_Taller_100x140`, `SM_Atril_Pradera_100x140`, `SM_Atril_Pradera_140x160`, `SM_Atril_Lab_100x100` | `CanvasDesigns.Easel` (atril de cada zona, con su acento) | Base; el lienzo va en `SLOT_Lienzo` y el botón en `SLOT_Boton` | 836–904 |
 | Caballetes | `SM_Caballete_Torre_90x120`, `SM_Caballete_Gigante_300x220` | `MapTutorial.MakeEasel` y el atril gigante | Ídem | 808–824 |
-| Mesas | `SM_Mesa_<ancho>x<fondo>`: 160x70, 200x70, 180x90, 130x80, 200x100, 150x80, 140x70, 160x60, 240x80, 140x50 y 220x100 | `TowerBuilder.Table`; cada `medidas_mesas.txt` dice quién la usa | Base; cubierta a 0,82; cajón del lado −z | 744–832 |
+| Mesas | `SM_Mesa_<ancho>x<fondo>`: 160x70, 200x70, 180x90, 130x80, 200x100, 150x80, 140x70, 160x60, 240x80, 140x50, 220x100 y 130x55 | `TowerBuilder.Table`; cada `medidas_mesas.txt` dice quién la usa | Base; cubierta a 0,82; cajón del lado −z | 744–832 |
 | | `SM_Mesa_Movil_120x70` | `MovablesSetup.Table` | Base; cubierta a 0,795; collider 1,2 × 0,8 × 0,7 | 744 |
 | | `SM_Silla`, `SM_Taburete`, `SM_Banco` | `TowerBuilder.Chair` / `MovablesSetup` | Base; respaldo hacia −z | 560 / 260 / 412 |
 | | `SM_MesaDibujo` | `CanvasDesigns.DraftingTable` | Base; lienzo en `SLOT_Lienzo` | 480 |

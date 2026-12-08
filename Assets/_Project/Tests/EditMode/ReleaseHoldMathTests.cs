@@ -26,6 +26,23 @@ namespace SpellSimulator.Tests
         }
 
         [Test]
+        public void ManoRapida_NuncaFlota_YAlSoltarArroja()
+        {
+            float t = ReleaseHoldMath.HoldToFloatSeconds;
+            Assert.AreEqual(ReleaseHoldMath.Outcome.Pending, ReleaseHoldMath.Evaluate(t + 0.5f, true, true), "envion largo con el boton apretado");
+            Assert.AreEqual(ReleaseHoldMath.Outcome.Drop, ReleaseHoldMath.Evaluate(t + 0.5f, false, true), "al soltar: se arroja con la mano");
+            Assert.AreEqual(ReleaseHoldMath.Outcome.Float, ReleaseHoldMath.Evaluate(t, true, false), "con la mano quieta sigue flotando");
+        }
+
+        [Test]
+        public void Tiro_DesdeLaVelocidadMinima()
+        {
+            Assert.IsTrue(ReleaseHoldMath.IsThrowMotion(1.2f, 1f));
+            Assert.IsTrue(ReleaseHoldMath.IsThrowMotion(1f, 1f));
+            Assert.IsFalse(ReleaseHoldMath.IsThrowMotion(0.4f, 1f));
+        }
+
+        [Test]
         public void Carga_VaDeCeroAUno()
         {
             Assert.AreEqual(0f, ReleaseHoldMath.Charge(0f), 1e-5f);

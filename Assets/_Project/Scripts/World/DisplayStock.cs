@@ -24,6 +24,7 @@ namespace SpellSimulator.World
         private GameObject[] items;
         private float[] refillAt;
         private bool[] spawned;
+        private Rigidbody[] bodies;
         private readonly List<GameObject> loose = new List<GameObject>();
 
         public void Configure(GameObject template, Transform[] slots)
@@ -38,6 +39,34 @@ namespace SpellSimulator.World
             items = new GameObject[n];
             refillAt = new float[n];
             spawned = new bool[n];
+            bodies = new Rigidbody[n];
+        }
+
+        private void OnEnable() => Reactions.MagicWorld.WorldReset += OnWorldReset;
+        private void OnDisable() => Reactions.MagicWorld.WorldReset -= OnWorldReset;
+
+        /// <summary>
+        /// Reinicio del mundo: el exhibidor vuelve a su estado inicial (una pieza nueva y quieta por hueco, nada suelto). Antes el reinicio
+        /// sacaba la pieza del hueco (PhysicalCanvas.ResetToInitial la desemparenta y la vuelve dinamica), el hueco reponía otra en el mismo
+        /// lugar, las dos se superponían y salían volando, y cada reinicio sumaba más (tanda 4 de PC2).
+        /// </summary>
+        private void OnWorldReset()
+        {
+            if (items == null) return;
+            for (int i = 0; i < loose.Count; i++)
+            {
+                GameObject go = loose[i];
+                if (go != null && !(go.TryGetComponent(out Holdable h) && h.IsHeld)) Destroy(go);
+            }
+            loose.Clear();
+            for (int i = 0; i < items.Length; i++)
+            {
+                if (items[i] != null) Destroy(items[i]);
+                items[i] = null;
+                bodies[i] = null;
+                spawned[i] = false;
+                refillAt[i] = 0f; // se repone en el próximo Update, ya con la pieza vieja destruida
+            }
         }
 
         private void Update()
@@ -53,10 +82,24 @@ namespace SpellSimulator.World
                     {
                         Transform t = item.transform;
                         bool away = t.parent != slots[i] || (t.position - slots[i].position).sqrMagnitude > sqrTaken;
-                        if (!away) continue;
+                        if (!away)
+                        {
+                            // Quieta en el hueco: si algo le saco lo cinematico (el reinicio de PhysicalCanvas vuelve al estado de su Awake,
+                            // que era dinamico), rebotaba en bucle contra la tienda y su SealTrigger llenaba el log (tanda 3 de PC2).
+                            Rigidbody body = bodies[i];
+                            if (body != null && !body.isKinematic)
+                            {
+                                body.linearVelocity = Vector3.zero;
+                                body.angularVelocity = Vector3.zero;
+                                body.isKinematic = true;
+                                t.SetPositionAndRotation(slots[i].position, slots[i].rotation);
+                            }
+                            continue;
+                        }
                         TrackLoose(item);
                     }
                     items[i] = null;
+                    bodies[i] = null;
                     spawned[i] = false;
                     refillAt[i] = Time.time + refillDelay;
                 }
@@ -69,8 +112,11 @@ namespace SpellSimulator.World
             if (NetSession.InRoom) return; // en red no se saca nada (como el resto del restocker)
             GameObject go = Instantiate(template, slots[i].position, slots[i].rotation, slots[i]);
             go.name = template.name.Replace("Template", "Display");
+            // El reinicio del mundo de las piezas lo maneja el exhibidor (OnWorldReset): sin Respawnable, RespawnAll no las saca del hueco.
+            foreach (Respawnable r in go.GetComponentsInChildren<Respawnable>(true)) DestroyImmediate(r);
             go.SetActive(true);
             if (go.TryGetComponent(out Rigidbody body)) body.isKinematic = true; // quieto en el hueco hasta que se lo lleven
+            bodies[i] = body;
             items[i] = go;
             spawned[i] = true;
         }
