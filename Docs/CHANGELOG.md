@@ -5,6 +5,11 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-08 — TALLER DE TIERRA (PC2): los bolos tienen la malla cerrada y base plana
+
+- Tamara: «a los bolos les falta la cara de abajo». `MapToys.PinMesh` arma el bolo cerrado: tapa abajo en el primer tramo, tapa arriba solo en el último y ninguna en las cuatro uniones. Esas tapas quedaban adentro, dejaban 40 aristas con tres caras y torcían hacia arriba la normal suavizada del contorno de tinta en cada anillo. Pasa de 150 a 120 triángulos, sin aristas abiertas.
+- Collider: un `MeshCollider` convexo de la misma malla en lugar de la cápsula. La cápsula (radio 0,055 contra una base de 0,045) lo paraba sobre la punta de su media esfera y se tambaleaba solo. Test `BowlingPinMeshTests` (3). Hace falta regenerar el mapa.
+
 ## 2026-12-08 — Build (PC2): piedras marrones y mates, flores viejas a sprites y flores que se queman con el pasto
 
 - Piedras marrones y mates (la misma textura con normales teñida con `_RockTint`, rim bajo y bandas suaves) y rocas sueltas de 128 caras con normales suaves; las piedras para tirar del jardín de viento, con forma de roca. Las flores de las macetas de la torre y las jardineras de las cabañas pasan a sprites de Lucio (`FlowerSprites`), y las flores nuevas se tuestan y se consumen con el pasto quemado (`StylizedFoliage` lee el mapa de `GrassFire`) (piedras-flores14). 3 tests EditMode (`PiedrasFloresTests`). Necesita regenerar el mapa. KNOWN_ISSUES: KI-222, KI-223, KI-224.
