@@ -118,13 +118,13 @@ namespace SpellSimulator.EditorTools.Map
 
             tris += Solid(root, "TowerWall", WallMesh(), material);
             WallSolids(root.Find("TowerWall"));
-            tris += MapCloth.Flush(root, material);   // estandartes de la puerta, que flamean (los encola Banner en WallMesh)
             for (int f = 0; f <= Floors; f++)
                 tris += Solid(root, $"TowerFloor_{f}", FloorMesh(f), material, f < Floors ? (System.Action<Mesh>)AlignBoardGrain : null);
             for (int f = 0; f < Floors; f++) tris += SolidWithCollider(root, $"TowerRamp_{f}", StairMesh(f), RampMesh(f), material);
             tris += Solid(root, "TowerTop", TopMesh(), material);
             tris += BuildRoof(root, material);
             tris += Visual(root, "TowerTrim", TrimMesh(), material);
+            tris += MapCloth.Flush(root, material);   // estandartes de la puerta, que flamean (los encola Banner en TrimMesh, justo antes)
             tris += Visual(root, "TowerBeams", BeamsMesh(), material);
             tris += Visual(root, "TowerRugs", RugsMesh(), material);
             tris += Door(root, material);

@@ -5,6 +5,10 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-08 — Ambiente 7: cajas sin caras negras y estandartes de la torre en su lugar
+- Cajas (`SM_Caja_40`/`80`): la diagonal, el fondo y los zunchos estaban al ras de otras piezas en el mismo plano (16 y 32 pares de triángulos): z-fighting que en el Quest se veía como caras negras a parches. `PieceOverlap` agranda 1,5 mm la pieza más chica de cada par al hornear (`MovablesSetup.Prop`). Test `PieceOverlapTests`. Falta probar en el visor.
+- Estandartes de la puerta de la torre: `TowerBuilder` vaciaba la cola de telas antes de armar el adorno (`TrimMesh`) que los encola, y los colgaba el Archivo; ahora el Flush va después. Las telas de la escena quedaron cortadas en filas (el arreglo de ambiente 5 necesitaba mallas nuevas): tela, emblema y franjas flamean juntos.
+
 ## 2026-12-08 — ARTE DEL MAPA (PC2): terraza de cristal
 
 - Terraza de la torre: disco central de cristal con grabado dorado (se rompe con fisica10), faroles de Coco en los 10 postes, arañita de velas, banderines y baranda interior torneada; losa con agujero y vigas del piso 2 que no lo cruzan (arte-mapa4).
