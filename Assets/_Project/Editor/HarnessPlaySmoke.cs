@@ -1743,6 +1743,7 @@ namespace SpellSimulator.EditorTools
             for (float end = Time.realtimeSinceStartup + 0.5f; Time.realtimeSinceStartup < end;) yield return null;
             LabOverlay.Visible = false;
             Check(toggled && !LabOverlay.Visible, "laboratorio: las lentes prenden y apagan el overlay");
+            Check(GameObject.Find("LabOverlay") == null, "laboratorio (B8): sin el overlay v5 en la escena (32 etiquetas que no se dibujaban)");
 
             // --- Lienzos A: marco de cara de disparo, atril con slot (acoplar, cambiar, girar) y libretas de 8 hojas maximo.
             var easelGo = Find("Easel_Field");

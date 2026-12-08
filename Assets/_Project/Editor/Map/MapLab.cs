@@ -24,7 +24,7 @@ namespace SpellSimulator.EditorTools.Map
     ///   Tab), LANZAR / «Borrar dibujo» / «Reiniciar sello» y la pantalla «Vas a lanzar» (LabBenchDisplay);
     /// - papel de prueba en la pista (con poste) y aro del objeto elegido (LabField); tres luces reales sin sombras y faroles
     ///   emisivos; los datos con lentes son etiquetas por mirada (Scripts/Lab);
-    /// - repisa con las lentes de tinta (InkLenses + LabOverlay) y cartel «Laboratorio» de la entrada mirando a la torre;
+    /// - repisa con las lentes de tinta (InkLenses; el estado es LabOverlay.Visible) y cartel «Laboratorio» de la entrada mirando a la torre;
     /// - pista de pasto de 12 × 10 m al frente con estacas legibles cada 2 m (chapa crema con la distancia en relieve, de cara a la
     ///   zona de pie), manga de viento con banderines (LabWindVisual) y fogata decorativa al costado (≥ 8 m de la pista; el ancla
     ///   del fuego queda dentro de la pista, sin decorado).
@@ -240,9 +240,7 @@ namespace SpellSimulator.EditorTools.Map
             CheckFirePit(root, pitAt);
             FirePit(root, material, pitAt);
 
-            // Overlay de las lentes, registro y mediciones (como en v1).
-            var overlay = Child(root, "LabOverlay", Vector3.zero).AddComponent<LabOverlay>();
-            Assign(overlay, "caster", caster);
+            // Registro y mediciones (como en v1). Las lentes ya no crean objeto: su estado es LabOverlay.Visible (estático).
             var recorder = Child(root, "LabRecorder", Vector3.zero);
             Assign(recorder.AddComponent<LabMeasurements>(), "caster", caster);
             Assign(recorder.AddComponent<LabSessionLog>(), "caster", caster);

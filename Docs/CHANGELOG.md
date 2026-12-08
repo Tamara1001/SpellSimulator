@@ -5,6 +5,10 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-08 — Laboratorio (PC2): limpieza (B8)
+
+- **Laboratorio: limpieza (B8).** Se fueron el overlay v5 de las lentes (32 etiquetas que se creaban sin dibujarse; costo muerto en Quest), `LabCounters` y la banda de resultado de la pantalla del banco, que nunca se armaba. Las lentes siguen igual. Necesita Build (Pradera pierde el objeto «LabOverlay»).
+
 ## 2026-12-08 — HUD (PC2): jerarquía del HUD de PC (R4)
 
 - **HUD de PC: jerarquía.** Nombre más grande que los valores y las pistas, pistas en dos columnas, la tinta solo en la barra y el cartucho (sin «Tinta 73 %»), sin el frasco «x0» si todavía no hay cartuchos y las pistas de la mira sobre pergamino.

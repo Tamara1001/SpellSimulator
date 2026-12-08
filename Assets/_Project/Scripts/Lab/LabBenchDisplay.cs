@@ -14,8 +14,8 @@ namespace SpellSimulator.Lab
     ///   (<see cref="LabSealSummary.ScreenRows"/>) con el rotulo en el color de su grupo (<see cref="LabSealSummary.BuildRow"/>),
     ///   rearmada solo cuando cambia una variable o el dibujo del atril;
     /// - datos de reconocimiento SOLO CON LENTES (los oculta/muestra <see cref="LabLensGate"/>, aca solo se escribe el texto):
-    ///   banda de resultado del ultimo lanzamiento (valido/invalido, elemento, calidad %, motivo, estado previsto) y lectura del
-    ///   atril de dibujo (trazos y si el anillo esta cerrado);
+    ///   lectura del atril de dibujo (trazos y si el anillo esta cerrado). La banda de resultado se fue (B8): no la armaba nadie y
+    ///   el resultado ya lo dice la etiqueta del papel (LabGazeTagPresenter);
     /// - flecha emisiva que acompaña al papel del campo hacia donde sale el hechizo.
     /// Sin allocations por frame: textos solo al cambiar, pose de la flecha a <see cref="PollHz"/>.
     /// </summary>
@@ -26,11 +26,6 @@ namespace SpellSimulator.Lab
         /// <summary>Sonido al recibir un resultado (cue de la biblioteca de audio; si no existe, no suena).</summary>
         private const string ResultCue = "ui_select";
 
-        private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
-        private static readonly int ColorId = Shader.PropertyToID("_Color");
-        private static readonly Color ValidColor = new Color(0.25f, 0.68f, 0.3f);
-        private static readonly Color InvalidColor = new Color(0.82f, 0.22f, 0.18f);
-        private static readonly Color IdleColor = new Color(0.32f, 0.3f, 0.36f);
 
         [Header("Dependencias")]
         [SerializeField, Tooltip("Banco de sellos (vacio = LabSealBench.Current).")]
@@ -43,10 +38,6 @@ namespace SpellSimulator.Lab
         private TMP_Text[] rowTexts;
 
         [Header("Solo con lentes")]
-        [SerializeField, Tooltip("Texto de la banda de resultado.")]
-        private TMP_Text resultText;
-        [SerializeField, Tooltip("Banda de resultado (malla clara: se tiñe con un MaterialPropertyBlock).")]
-        private Renderer resultBand;
         [SerializeField, Tooltip("Lectura del atril de dibujo (trazos, anillo).")]
         private TMP_Text padInfoText;
         [SerializeField, Tooltip("Lanzador (para saber si el anillo del dibujo cierra). Vacio = el de la escena.")]
@@ -61,11 +52,9 @@ namespace SpellSimulator.Lab
         private readonly StringBuilder sb = new StringBuilder(256);
         private readonly StringBuilder row = new StringBuilder(96);
         private Func<string, string> nameOf;
-        private MaterialPropertyBlock block;
-        private int bandColorId;
         private bool subscribed;
         private LabSketchPad subscribedPad;
-        private bool summaryDirty = true, resultDirty = true, padDirty = true;
+        private bool summaryDirty = true, padDirty = true;
         private float nextPoll;
         private Vector3 shownEmission, shownPaperPosition;
         private string[] rowPrefixes;
@@ -73,10 +62,6 @@ namespace SpellSimulator.Lab
         private void Awake()
         {
             nameOf = NameOf;
-            block = new MaterialPropertyBlock();
-            bandColorId = BaseColorId;
-            if (resultBand != null && resultBand.sharedMaterial != null && !resultBand.sharedMaterial.HasProperty(BaseColorId)
-                && resultBand.sharedMaterial.HasProperty(ColorId)) bandColorId = ColorId;
             // Rotulo de cada fila de la pantalla en el color oscuro de su grupo (se arma una vez).
             int[] screen = LabSealSummary.ScreenRows;
             rowPrefixes = new string[screen.Length];
@@ -91,7 +76,7 @@ namespace SpellSimulator.Lab
         {
             Subscribe();
             if (caster == null) caster = FindFirstObjectByType<SpellCaster>();
-            summaryDirty = resultDirty = padDirty = true;
+            summaryDirty = padDirty = true;
         }
 
         private void OnDisable() => Unsubscribe();
@@ -102,7 +87,6 @@ namespace SpellSimulator.Lab
         {
             if (bench == null) return;
             if (summaryDirty) RefreshSummary();
-            if (resultDirty) RefreshResult();
             if (padDirty) RefreshPad();
             if (Time.unscaledTime < nextPoll) return;
             nextPoll = Time.unscaledTime + 1f / PollHz;
@@ -136,7 +120,6 @@ namespace SpellSimulator.Lab
         private void OnVarChanged(LabSealVarId id, float previous, float next)
         {
             summaryDirty = true;
-            resultDirty = true; // el estado previsto depende del hueco del anillo
             nextPoll = 0f;
         }
 
@@ -148,7 +131,6 @@ namespace SpellSimulator.Lab
 
         private void OnLaunched(SpellIR spell)
         {
-            resultDirty = true;
             AudioDirector director = AudioDirector.Instance;
             if (director != null) director.Play(ResultCue, transform.position, 0.8f);
         }
@@ -190,35 +172,6 @@ namespace SpellSimulator.Lab
 
         // ---------------------------------------------------------------- solo con lentes
 
-        private void RefreshResult()
-        {
-            resultDirty = false;
-            LabSealResult r = bench.UltimoResultado;
-            sb.Clear();
-            Color band;
-            if (!r.HasResult)
-            {
-                sb.Append("Todavía no lanzaste · Apretá LANZAR");
-                band = IdleColor;
-            }
-            else
-            {
-                sb.Append(r.Valid ? "VÁLIDO" : "INVÁLIDO");
-                if (r.Valid) sb.Append(" · ").Append(ElementName(r.Element));
-                sb.Append(" · calidad ").Append(Mathf.RoundToInt(r.QualityPercent)).Append(" %");
-                sb.Append(bench.LastLaunchFromDrawing ? " · dibujo" : " · controles");
-                sb.Append('\n').Append(string.IsNullOrEmpty(r.Reason) ? (r.Valid ? "Listo" : "Sin motivo") : r.Reason);
-                band = r.Valid ? ValidColor : InvalidColor;
-            }
-            sb.Append("\nPrevisto con los controles: ").Append(LabSealSummary.Prediction(bench.Spec));
-            if (resultText != null) resultText.SetText(sb);
-            if (resultBand != null)
-            {
-                block.SetColor(bandColorId, band);
-                resultBand.SetPropertyBlock(block);
-            }
-        }
-
         private void RefreshPad()
         {
             padDirty = false;
@@ -233,19 +186,6 @@ namespace SpellSimulator.Lab
                 sb.Append(strokes).Append(strokes == 1 ? " trazo" : " trazos").Append(" · anillo ").Append(closed ? "cerrado" : "abierto");
             }
             padInfoText.SetText(sb);
-        }
-
-        private static string ElementName(ElementType element)
-        {
-            switch (element)
-            {
-                case ElementType.Fire: return "fuego";
-                case ElementType.Water: return "agua";
-                case ElementType.Wind: return "viento";
-                case ElementType.Earth: return "tierra";
-                case ElementType.Light: return "luz";
-                default: return "sin elemento";
-            }
         }
 
         /// <summary>Nombre visible de una receta, un sigilo o un signo (solo al rearmar el cartel, no por frame).</summary>
