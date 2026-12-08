@@ -1,50 +1,34 @@
 /* Hojas «Ajustes» y «Controles y ayuda» del menu principal (UI.MainMenu.Settings, rework del grimorio E2).
-   Se carga por codigo (Resources/UI/MainMenuSettings) y reusa las clases de MainMenu.uss (mm-credits, mm-sheet, mm-back). */
+   Se carga por codigo (Resources/UI/MainMenuSettings) y vive dentro del libro abierto de MainMenu.Book (clases mm-book, mm-page,
+   mm-page-head en MainMenu.uss). Valores: «pastillas» de pergamino con tinta, no botones violetas, para que se lean como datos. */
 
-.ms-sheet {
-    width: 1040px;
-    min-height: 600px;
-}
-
-.ms-page {
-    justify-content: flex-start;
-    padding: 34px 56px 30px 56px;
-}
-
-.ms-columns {
-    flex-direction: row;
-    width: 100%;
-    margin-top: 10px;
-}
-
-.ms-column {
-    flex-grow: 1;
-    flex-basis: 0;
-    margin: 0 14px 0 14px;
-}
-
+/* Titulo de seccion dentro de una pagina («Sonido», «Video»). */
 .ms-heading {
     color: var(--bronze);
-    font-size: 14px;
-    letter-spacing: 3px;
+    font-size: 13px;
+    letter-spacing: 4px;
     -unity-font-style: bold;
-    margin: 14px 0 4px 0;
+    margin: 18px 0 2px 0;
+    padding-bottom: 4px;
+    border-bottom-width: 2px;
+    border-bottom-color: rgba(150, 112, 60, 0.35);
 }
 
 .ms-row {
     flex-direction: row;
     align-items: center;
     justify-content: space-between;
-    min-height: 44px;
+    min-height: 42px;
     border-bottom-width: 1px;
-    border-bottom-color: rgba(90, 52, 32, 0.18);
+    border-bottom-color: rgba(90, 52, 32, 0.14);
 }
 
 .ms-row-name {
     color: var(--ink);
-    font-size: 19px;
+    font-size: 18px;
     -unity-font-definition: url("project:///Assets/_Project/Art/Fonts/Lora-Regular.ttf");
     flex-shrink: 1;
+    white-space: normal;
 }
 
 .ms-value-box {
@@ -52,26 +36,59 @@
     align-items: center;
 }
 
-/* Valor: un mm-back mas chico (se cicla con clic / gatillo, o con las flechas). */
-.ms-value {
+/* Valor: pastilla de pergamino (se cicla con clic / gatillo, o con las flechas). */
+.mm-back.ms-value {
     margin: 0;
-    height: 38px;
+    height: 34px;
     min-width: 150px;
-    font-size: 16px;
-    padding: 0 14px 2px 14px;
+    padding: 0 14px 1px 14px;
+    background-image: none;
+    background-color: rgba(255, 250, 235, 0.7);
+    border-width: 2px;
+    border-color: rgba(150, 112, 60, 0.6);
+    border-radius: 17px;
+    color: var(--ink);
+    font-size: 15px;
+    letter-spacing: 0.5px;
+    transition-property: scale, background-color, border-color;
+    transition-duration: 0.12s, 0.12s, 0.12s;
 }
 
-.ms-step {
-    margin: 0 0 0 6px;
-    height: 38px;
-    min-width: 42px;
-    width: 42px;
-    font-size: 20px;
+.mm-back.ms-value:hover,
+.mm-back.ms-value:focus,
+.vr-hover.mm-back.ms-value {
+    background-color: rgba(255, 246, 222, 1);
+    border-color: var(--gold);
+    color: var(--violet);
+    scale: 1.04 1.04;
+}
+
+/* − y +: medallones violetas chicos a los costados del valor. */
+.mm-back.ms-step {
+    margin: 0 4px 0 4px;
+    height: 30px;
+    width: 30px;
+    min-width: 30px;
     padding: 0 0 2px 0;
+    background-image: none;
+    background-color: var(--violet);
+    border-width: 2px;
+    border-color: rgba(222, 172, 78, 0.8);
+    border-radius: 15px;
+    color: var(--gold-light);
+    font-size: 18px;
+    transition-property: scale, background-color;
+    transition-duration: 0.12s, 0.12s;
 }
 
-.ms-action {
-    margin: 8px 0 2px 0;
+.mm-back.ms-step:hover,
+.vr-hover.mm-back.ms-step {
+    background-color: rgb(120, 80, 160);
+    scale: 1.1 1.1;
+}
+
+.mm-back.ms-action {
+    margin: 6px 0 0 0;
     height: 44px;
     width: 100%;
     font-size: 17px;
@@ -86,43 +103,77 @@
     font-size: 14px;
     -unity-font-style: italic;
     white-space: normal;
-    margin-bottom: 4px;
-}
-
-.ms-footer {
-    flex-direction: row;
-    justify-content: center;
-    width: 100%;
-    margin-top: 6px;
-}
-
-.ms-footer > .mm-back {
-    margin: 14px 8px 0 8px;
+    -unity-text-align: middle-center;
+    margin: 3px 0 6px 0;
 }
 
 /* Controles y ayuda */
 .ms-tabs {
     flex-direction: row;
     justify-content: center;
-    margin-top: 8px;
+    margin-top: 6px;
 }
 
-.ms-tab {
-    margin: 0 6px 0 6px;
+.mm-back.ms-tab {
+    margin: 0 5px 0 5px;
     height: 40px;
-    min-width: 210px;
+    min-width: 190px;
     font-size: 16px;
+    opacity: 0.75;
 }
 
-.ms-tab--on {
+.mm-back.ms-tab--on {
     -unity-background-image-tint-color: rgb(255, 222, 150);
+    opacity: 1;
     scale: 1.04 1.04;
 }
 
 .ms-scroll {
+    flex-grow: 1;
+    flex-shrink: 1;
     width: 100%;
-    height: 470px;
-    margin-top: 8px;
+    margin-top: 2px;
+}
+
+/* Barra de desplazamiento fina y dorada, sin flechas: la gris de Unity desentonaba con el pergamino. */
+.ms-scroll .unity-scroller--vertical {
+    width: 10px;
+    margin-left: 8px;
+    border-width: 0;
+    background-color: rgba(0, 0, 0, 0);
+}
+
+.ms-scroll .unity-scroller--vertical .unity-repeat-button {
+    display: none;
+}
+
+.ms-scroll .unity-scroller--vertical .unity-scroller__slider {
+    margin: 0;
+    width: 10px;
+}
+
+.ms-scroll .unity-scroller--vertical .unity-base-slider__tracker {
+    width: 4px;
+    left: 3px;
+    border-width: 0;
+    border-radius: 2px;
+    background-color: rgba(150, 112, 60, 0.18);
+}
+
+.ms-scroll .unity-scroller--vertical .unity-base-slider__dragger {
+    width: 10px;
+    left: 0;
+    border-width: 0;
+    border-radius: 5px;
+    background-color: rgba(176, 132, 64, 0.75);
+}
+
+.ms-scroll .unity-scroller--vertical .unity-base-slider__dragger:hover {
+    background-color: rgba(92, 58, 124, 0.85);
+}
+
+.ms-scroll .unity-scroller--vertical .unity-base-slider__dragger-border {
+    display: none;
 }
 
 .ms-help-text {
@@ -130,13 +181,5 @@
     font-size: 17px;
     white-space: normal;
     -unity-font-definition: url("project:///Assets/_Project/Art/Fonts/Lora-Regular.ttf");
-    margin-bottom: 10px;
-}
-
-.ms-help-title {
-    color: #7a1f14;
-    font-size: 22px;
-    -unity-font-definition: url("project:///Assets/_Project/Art/Fonts/Lora-Regular.ttf");
-    -unity-font-style: bold;
-    margin: 10px 0 4px 0;
+    margin: 0 6px 10px 0;
 }

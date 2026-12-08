@@ -13,7 +13,7 @@ namespace SpellSimulator.UI
     /// Rework del grimorio E2 (plan v2, aprobado por Tamara el 2026-12-07): lo que era «Opciones», «Pausa» y «Controles» del grimorio
     /// vive ahora en el menu principal. Boton «Ajustes» (hoja con Juego, Control, Video, VR y Sonido), «Información» pasa a
     /// «Controles y ayuda» (hoja con los controles de PC y de VR) y Esc en el juego abre este menu como pausa («Volver al juego»).
-    /// Las hojas se arman por codigo una sola vez (Bind) con las clases de MainMenu.uss y su propia hoja de estilo
+    /// Las hojas se arman por codigo una sola vez (Bind) como libros abiertos (MainMenu.Book), con las clases de MainMenu.uss y su propia hoja de estilo
     /// (Resources/UI/MainMenuSettings.uss). Los botones se registran con <see cref="On"/>, asi el puntero de VR (VrUiPress) los aprieta.
     /// Teclado / cruceta: arriba y abajo eligen, izquierda y derecha cambian el valor, Enter aprieta, Esc vuelve.
     /// </summary>
@@ -42,7 +42,7 @@ namespace SpellSimulator.UI
         private ControlDevice helpDevice;
         private Button helpPcTab, helpVrTab;
         private Label helpLeft, helpRight;
-        private ScrollView helpScroll;
+        private ScrollView helpScroll, helpScrollRight;
 
         /// <summary>¿El menu se abrio desde el juego como pausa? (el boton principal dice «Volver al juego»).</summary>
         public bool IsPause => paused && state != State.Playing;
@@ -104,44 +104,6 @@ namespace SpellSimulator.UI
             b.Add(gem);
             b.Add(box);
             return b;
-        }
-
-        /// <summary>Hoja de pergamino como la de Creditos: panel a pantalla completa, fondo que cierra al tocarlo, tapa y pagina.</summary>
-        private VisualElement MakeSheet(string name, string kicker, string title, Action close, out VisualElement page)
-        {
-            var panel = new VisualElement { name = name };
-            panel.AddToClassList("mm-credits");
-            panel.AddToClassList("mm-credits--hidden");
-            var backdrop = new VisualElement();
-            backdrop.AddToClassList("mm-credits-backdrop");
-            backdrop.RegisterCallback<ClickEvent>(_ => close());
-            panel.Add(backdrop);
-
-            var sheet = new VisualElement();
-            sheet.AddToClassList("mm-sheet");
-            sheet.AddToClassList("ms-sheet");
-            var cover = new VisualElement { pickingMode = PickingMode.Ignore };
-            cover.AddToClassList("mm-sheet-cover");
-            sheet.Add(cover);
-            page = new VisualElement();
-            page.AddToClassList("mm-sheet-page");
-            page.AddToClassList("ms-page");
-            sheet.Add(page);
-            panel.Add(sheet);
-
-            var k = new Label(kicker);
-            k.AddToClassList("kicker");
-            page.Add(k);
-            var t = new Label(title);
-            t.AddToClassList("mm-sheet-title");
-            page.Add(t);
-            var rule = new VisualElement();
-            rule.AddToClassList("divider");
-            rule.AddToClassList("divider--wide");
-            page.Add(rule);
-
-            menu.Add(panel);
-            return panel;
         }
 
         private Button SheetButton(string text, string extraClass, Action action, List<Button> navOrder)
@@ -210,19 +172,12 @@ namespace SpellSimulator.UI
 
         private void BuildSettingsSheet()
         {
-            settingsPanel = MakeSheet("settings-panel", "AJUSTES", "Ajustes", CloseSettings, out VisualElement page);
-            var columns = new VisualElement();
-            columns.AddToClassList("ms-columns");
-            var left = new VisualElement();
-            left.AddToClassList("ms-column");
-            var right = new VisualElement();
-            right.AddToClassList("ms-column");
-            columns.Add(left);
-            columns.Add(right);
-            page.Add(columns);
+            // Libro abierto: a la izquierda Juego y Sonido, a la derecha Control y Video.
+            settingsPanel = MakeBook("settings-panel", "mm-book--settings", CloseSettings,
+                out VisualElement left, out VisualElement right, out VisualElement footer);
 
             // Juego: el mundo y el progreso (antes, Opciones del grimorio).
-            Heading(left, "Juego");
+            PageHead(left, "Ajustes", "Juego");
             resetButton = SheetButton(PauseMenuMath.ResetLabel(false), "ms-action", PressResetWorld, settingsOrder);
             left.Add(resetButton);
             Note(left, "Todo vuelve a su lugar.");
@@ -245,7 +200,7 @@ namespace SpellSimulator.UI
                 dir => GrimoireOptions.EffectsVolume = GrimoireOptions.StepVolume(GrimoireOptions.EffectsVolume, dir), true);
 
             // Control y video.
-            Heading(right, "Control");
+            PageHead(right, "Ajustes", "Control");
             ValueRow(right, "Sensibilidad", () => GrimoireOptions.Multiplier(PlayerSettings.LookSensitivity),
                 dir => PlayerSettings.LookSensitivity = GrimoireOptions.StepSensitivity(PlayerSettings.LookSensitivity, dir), true);
             if (PlatformDetector.IsVR)
@@ -270,10 +225,7 @@ namespace SpellSimulator.UI
             VideoRow(right, "Contornos", GraphicsSetting.Outline, true);
             VideoRow(right, "Partículas", GraphicsSetting.Particles, true);
 
-            var footer = new VisualElement();
-            footer.AddToClassList("ms-footer");
-            footer.Add(SheetButton("Volver", null, CloseSettings, settingsOrder));
-            page.Add(footer);
+            footer.Add(SheetButton("Volver", "mm-book-back", CloseSettings, settingsOrder));
         }
 
         /// <summary>Fila de un ajuste de video suelto (<see cref="GraphicsQuality.StepOption"/>): tocar el valor pasa al siguiente.</summary>
@@ -284,34 +236,42 @@ namespace SpellSimulator.UI
 
         private void BuildHelpSheet()
         {
-            helpPanel = MakeSheet("help-panel", "CONTROLES Y AYUDA", "Cómo se juega", CloseHelp, out VisualElement page);
+            // Libro abierto: cada pagina con su texto (y su desplazamiento); las pestañas del dispositivo, arriba a la derecha.
+            helpPanel = MakeBook("help-panel", "mm-book--help", CloseHelp,
+                out VisualElement left, out VisualElement right, out VisualElement footer);
+            PageHead(left, "Controles y ayuda", "Cómo se juega");
+
+            var head = new VisualElement();
+            head.AddToClassList("mm-page-head");
+            var kicker = new Label("ELEGÍ CÓMO JUGÁS");
+            kicker.AddToClassList("mm-page-kicker");
+            head.Add(kicker);
             var tabs = new VisualElement();
             tabs.AddToClassList("ms-tabs");
             helpPcTab = SheetButton("Teclado y mouse", "ms-tab", () => ShowHelp(ControlDevice.Pc), helpOrder);
             helpVrTab = SheetButton("Realidad virtual", "ms-tab", () => ShowHelp(ControlDevice.Vr), helpOrder);
             tabs.Add(helpPcTab);
             tabs.Add(helpVrTab);
-            page.Add(tabs);
+            head.Add(tabs);
+            var rule = new VisualElement { pickingMode = PickingMode.Ignore };
+            rule.AddToClassList("mm-page-rule");
+            head.Add(rule);
+            right.Add(head);
 
-            helpScroll = new ScrollView(ScrollViewMode.Vertical);
-            helpScroll.AddToClassList("ms-scroll");
-            var columns = new VisualElement();
-            columns.AddToClassList("ms-columns");
-            helpLeft = new Label { enableRichText = true };
-            helpRight = new Label { enableRichText = true };
-            helpLeft.AddToClassList("ms-help-text");
-            helpRight.AddToClassList("ms-help-text");
-            helpLeft.AddToClassList("ms-column");
-            helpRight.AddToClassList("ms-column");
-            columns.Add(helpLeft);
-            columns.Add(helpRight);
-            helpScroll.Add(columns);
-            page.Add(helpScroll);
+            helpScroll = HelpPage(left, out helpLeft);
+            helpScrollRight = HelpPage(right, out helpRight);
+            footer.Add(SheetButton("Volver", "mm-book-back", CloseHelp, helpOrder));
+        }
 
-            var footer = new VisualElement();
-            footer.AddToClassList("ms-footer");
-            footer.Add(SheetButton("Volver", null, CloseHelp, helpOrder));
-            page.Add(footer);
+        private static ScrollView HelpPage(VisualElement page, out Label text)
+        {
+            var scroll = new ScrollView(ScrollViewMode.Vertical);
+            scroll.AddToClassList("ms-scroll");
+            text = new Label { enableRichText = true };
+            text.AddToClassList("ms-help-text");
+            scroll.Add(text);
+            page.Add(scroll);
+            return scroll;
         }
 
         /// <summary>Llena la hoja de ayuda con los textos de <see cref="GrimoireTexts"/> (fuente unica de los controles, con GAME_DESIGN).</summary>
@@ -334,10 +294,11 @@ namespace SpellSimulator.UI
                     + HelpBlock(objects.RightTitle, objects.RightBody);
             }
             helpScroll.scrollOffset = Vector2.zero;
+            helpScrollRight.scrollOffset = Vector2.zero;
         }
 
         private static string HelpBlock(string title, string body) =>
-            $"<size=125%><b><color=#7a1f14>{title}</color></b></size>\n{body}\n\n";
+            $"<size=122%><b><color=#5c3a7c>{title}</color></b></size>\n{body}\n\n";
 
         // ---------------------------------------------------------------- abrir / cerrar
 
@@ -512,8 +473,12 @@ namespace SpellSimulator.UI
             else if (!settings && move == 0 && side == 0 && kb != null && helpScroll != null)
             {
                 // Re Pag / Av Pag desplazan la ayuda.
-                if (kb.pageDownKey.wasPressedThisFrame) helpScroll.scrollOffset += new Vector2(0f, 300f);
-                else if (kb.pageUpKey.wasPressedThisFrame) helpScroll.scrollOffset -= new Vector2(0f, 300f);
+                float dy = kb.pageDownKey.wasPressedThisFrame ? 300f : kb.pageUpKey.wasPressedThisFrame ? -300f : 0f;
+                if (dy != 0f)
+                {
+                    helpScroll.scrollOffset += new Vector2(0f, dy);
+                    helpScrollRight.scrollOffset += new Vector2(0f, dy);
+                }
             }
             if (submit)
             {

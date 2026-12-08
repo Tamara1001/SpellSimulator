@@ -447,7 +447,7 @@
     text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8);
 }
 
-/* ------------------------------------------------------------ creditos */
+/* ------------------------------------------------------------ hojas: panel y fondo */
 
 .mm-credits {
     position: absolute;
@@ -470,13 +470,24 @@
 .mm-credits-backdrop {
     position: absolute;
     left: 0; top: 0; right: 0; bottom: 0;
-    background-color: rgba(12, 6, 18, 0.72);
+    background-color: rgba(12, 6, 18, 0.74);
 }
 
-/* Alto minimo, no fijo: crece si la hoja tiene mas lineas (los nombres en Lora son mas altos). */
-.mm-sheet {
-    width: 720px;
-    min-height: 640px;
+.mm-credits-help {
+    position: absolute;
+    bottom: 26px;
+    flex-direction: row;
+    align-items: center;
+}
+
+/* ------------------------------------------------------------ libro abierto (MainMenu.Book)
+   Multijugador, Ajustes, Controles y Creditos: tapa de cuero, dos paginas con la sombra del lomo (clases del grimorio en
+   SpellUI.uss: book-cover, book-pages, page, page-shade), una cinta y una franja de cuero abajo con «Volver». */
+
+.mm-book {
+    width: 1240px;
+    height: 760px;
+    max-width: 96%;
     scale: 1 1;
     translate: 0 0;
     transition-property: scale, translate;
@@ -484,88 +495,100 @@
     transition-timing-function: ease-out-back, ease-out-cubic;
 }
 
-.mm-credits--fading .mm-sheet {
+.mm-credits--fading .mm-book {
     scale: 0.94 0.94;
     translate: 0 24px;
 }
 
-.mm-sheet-cover {
-    position: absolute;
-    left: -24px; top: -22px; right: -24px; bottom: -26px;
-    background-image: url("Sprites/cover.png");
-    -unity-slice-left: 28; -unity-slice-right: 28; -unity-slice-top: 28; -unity-slice-bottom: 28;
+.mm-book--credits {
+    width: 1120px;
+    height: 680px;
 }
 
-.mm-sheet-page {
+.mm-book-pages {
     flex-grow: 1;
+}
+
+.mm-page {
+    padding: 38px 52px 26px 52px;
+}
+
+.mm-page--left {
+    padding-right: 60px;
+}
+
+.mm-page--right {
+    padding-left: 60px;
+}
+
+.mm-page-content {
+    flex-grow: 1;
+}
+
+.mm-page-content--center {
     align-items: center;
     justify-content: center;
-    padding: 40px 70px 40px 70px;
-    background-image: url("Sprites/page.png");
-    -unity-slice-left: 24; -unity-slice-right: 24; -unity-slice-top: 24; -unity-slice-bottom: 24;
 }
 
-.mm-sheet-title {
-    -unity-font-definition: url("project:///Assets/_Project/Art/Fonts/Lora-Regular.ttf");
-    color: var(--ink);
-    font-size: 44px;
-    -unity-font-style: bold;
-    letter-spacing: 1px;
+.mm-book-ribbon {
+    position: absolute;
+    right: 84px;
+    width: 22px;
+    height: 128px;
+    bottom: -58px;
+    background-image: url("Sprites/ribbon.png");
 }
 
-.mm-sheet-rule {
-    margin: 10px 0 8px 0;
-}
-
-.mm-credit-grid {
+/* Franja de cuero de abajo: la tapa la rodea porque el pie es parte del libro. */
+.mm-book-footer {
+    height: 66px;
     flex-direction: row;
-    flex-wrap: wrap;
-    justify-content: center;
-    align-self: stretch;
-    margin-top: 4px;
-}
-
-.mm-credit {
-    width: 50%;
     align-items: center;
-    margin: 8px 0 8px 0;
+    justify-content: center;
+    padding-top: 6px;
 }
 
-.mm-credit-role {
+.mm-back.mm-book-back {
+    margin: 0;
+    height: 48px;
+    min-width: 200px;
+    font-size: 20px;
+}
+
+/* Encabezado de pagina: rotulo, titulo en Lora y una linea dorada. */
+.mm-page-head {
+    align-items: center;
+    margin-bottom: 12px;
+}
+
+.mm-page-kicker {
     color: var(--bronze);
     font-size: 13px;
-    letter-spacing: 3px;
+    letter-spacing: 4px;
     -unity-font-style: bold;
     -unity-text-align: middle-center;
-    white-space: normal;   /* los roles son listas: pueden ocupar dos lineas */
-    max-width: 280px;
-    margin-top: 2px;
 }
 
-.mm-credit-name {
+.mm-page-title {
     -unity-font-definition: url("project:///Assets/_Project/Art/Fonts/Lora-Regular.ttf");
-    color: var(--violet);
-    font-size: 25px;
-    -unity-font-style: bold;
-    -unity-text-align: middle-center;
-    white-space: nowrap;
-    margin-top: 1px;
-}
-
-.mm-sheet-made {
     color: var(--ink);
-    font-size: 18px;
-    -unity-font-style: italic;
+    font-size: 38px;
+    -unity-font-style: bold;
+    letter-spacing: 0.5px;
     -unity-text-align: middle-center;
+    margin: 0;
 }
 
-.mm-sheet-ver {
-    color: var(--ink-soft);
-    font-size: 14px;
-    letter-spacing: 2px;
-    -unity-text-align: middle-center;
-    margin-top: 3px;
+.mm-page-rule {
+    width: 300px;
+    height: 18px;
+    margin-top: 4px;
+    background-image: url("Sprites/divider.png");
+    -unity-background-scale-mode: scale-to-fit;
+    opacity: 0.85;
 }
+
+/* ------------------------------------------------------------ botones de pergamino */
 
 .mm-back {
     margin-top: 26px;
@@ -593,17 +616,101 @@
     -unity-background-image-tint-color: rgb(255, 236, 200);
 }
 
-.mm-credits-help {
-    position: absolute;
-    bottom: 30px;
-    flex-direction: row;
-    align-items: center;
+.mm-back:disabled {
+    opacity: 0.55;
 }
 
-/* ------------------------------------------------------------ multijugador */
+/* ------------------------------------------------------------ creditos */
 
-.mm-sheet--net {
-    height: 700px;
+.mm-credit-list {
+    align-self: stretch;
+    flex-grow: 1;
+    justify-content: space-around;
+    padding: 6px 0 10px 0;
+}
+
+.mm-credit {
+    align-items: center;
+    padding: 8px 0 10px 0;
+    border-bottom-width: 1px;
+    border-bottom-color: rgba(150, 112, 60, 0.22);
+}
+
+.mm-credit--last {
+    border-bottom-width: 0;
+}
+
+.mm-credit-role {
+    color: var(--bronze);
+    font-size: 13px;
+    letter-spacing: 3px;
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+    white-space: normal;   /* los roles son listas: pueden ocupar dos lineas */
+    max-width: 420px;
+    margin-top: 3px;
+}
+
+.mm-credit-name {
+    -unity-font-definition: url("project:///Assets/_Project/Art/Fonts/Lora-Regular.ttf");
+    color: var(--violet);
+    font-size: 27px;
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+    white-space: nowrap;
+}
+
+.mm-credit-seal {
+    width: 120px;
+    height: 120px;
+    margin-bottom: 10px;
+    background-image: url("Sprites/seal.png");
+    -unity-background-scale-mode: scale-to-fit;
+}
+
+.mm-credit-tag {
+    color: var(--bronze);
+    font-size: 13px;
+    letter-spacing: 4px;
+    -unity-font-style: bold;
+    margin-top: 2px;
+}
+
+.mm-page-rule--center {
+    margin: 12px 0 14px 0;
+}
+
+.mm-sheet-made {
+    color: var(--ink);
+    font-size: 18px;
+    -unity-font-style: italic;
+    -unity-text-align: middle-center;
+    white-space: normal;
+    margin: 3px 0 3px 0;
+}
+
+.mm-sheet-ver {
+    color: var(--ink-soft);
+    font-size: 14px;
+    letter-spacing: 2px;
+    -unity-text-align: middle-center;
+    margin-top: 16px;
+}
+
+/* ------------------------------------------------------------ multijugador (MainMenu.Net) */
+
+.mm-net-block {
+    align-self: stretch;
+    align-items: stretch;
+}
+
+.mm-net-intro {
+    color: var(--ink);
+    font-size: 17px;
+    -unity-font-style: italic;
+    -unity-text-align: middle-center;
+    white-space: normal;
+    margin: 4px 10px 18px 10px;
 }
 
 .mm-net-label {
@@ -611,29 +718,20 @@
     font-size: 13px;
     letter-spacing: 3px;
     -unity-font-style: bold;
-    margin-top: 10px;
-    -unity-text-align: middle-center;
-}
-
-.mm-net-or {
-    color: var(--ink-soft);
-    font-size: 15px;
-    -unity-font-style: italic;
-    margin-top: 18px;
     -unity-text-align: middle-center;
 }
 
 .mm-net-field {
     align-self: stretch;
-    margin: 6px 40px 0 40px;
-    height: 44px;
+    margin: 6px 0 0 0;
+    height: 46px;
 }
 
 .mm-net-field > .unity-base-text-field__input {
-    background-color: rgba(255, 250, 235, 0.55);
-    border-color: var(--bronze);
+    background-color: rgba(255, 250, 235, 0.7);
+    border-color: rgba(150, 112, 60, 0.8);
     border-width: 2px;
-    border-radius: 8px;
+    border-radius: 10px;
     color: var(--ink);
     font-size: 22px;
     -unity-font-style: bold;
@@ -641,20 +739,314 @@
     padding: 0 10px 2px 10px;
 }
 
-.mm-net-field--code > .unity-base-text-field__input {
-    letter-spacing: 6px;
+.mm-net-field:focus > .unity-base-text-field__input {
+    border-color: var(--gold);
+    background-color: rgba(255, 252, 242, 0.95);
 }
 
-.mm-net-action {
-    margin-top: 12px;
+.mm-net-field--code {
+    width: 210px;
+    align-self: auto;
+    margin: 0;
+}
+
+.mm-net-field--code > .unity-base-text-field__input {
+    letter-spacing: 6px;
+    font-size: 20px;
+}
+
+.mm-net-preview {
+    color: var(--ink-soft);
+    font-size: 14px;
+    -unity-font-style: italic;
+    -unity-text-align: middle-center;
+    margin-top: 6px;
+}
+
+/* Opcion «Tinta limitada»: una tarjetita con su explicacion. */
+.mm-net-option {
+    margin-top: 22px;
+    padding: 12px 16px 12px 16px;
+    border-width: 1px;
+    border-color: rgba(150, 112, 60, 0.4);
+    border-radius: 12px;
+    background-color: rgba(255, 250, 235, 0.38);
+}
+
+.mm-net-toggle {
+    margin: 0;
+}
+
+.mm-net-toggle > .unity-toggle__input {
+    flex-grow: 1;
+    flex-direction: row;
+    align-items: center;
+}
+
+.mm-net-toggle .unity-toggle__checkmark {
+    width: 26px;
+    height: 26px;
+    border-width: 2px;
+    border-color: rgba(150, 112, 60, 0.9);
+    border-radius: 7px;
+    background-color: rgba(255, 252, 242, 0.9);
+    -unity-background-image-tint-color: var(--gold-light);
+}
+
+.mm-net-toggle:checked .unity-toggle__checkmark {
+    background-color: var(--violet);
+    border-color: var(--violet);
+}
+
+.mm-net-toggle:hover .unity-toggle__checkmark,
+.mm-net-toggle:focus .unity-toggle__checkmark {
+    border-color: var(--gold);
+}
+
+.mm-net-toggle .unity-toggle__text {
+    -unity-font-definition: url("project:///Assets/_Project/Art/Fonts/Lora-Regular.ttf");
+    color: var(--ink);
+    font-size: 19px;
+    -unity-font-style: bold;
+    flex-shrink: 0;
+    margin-left: 12px;
+}
+
+.mm-net-note {
+    color: var(--ink-soft);
+    font-size: 14px;
+    -unity-font-style: italic;
+    white-space: normal;
+    margin: 6px 0 0 38px;
+}
+
+.mm-net-note--center {
+    margin: 8px 10px 0 10px;
+    -unity-text-align: middle-center;
+}
+
+.mm-back.mm-net-primary {
+    align-self: center;
+    margin-top: 26px;
+    height: 56px;
+    min-width: 270px;
+    font-size: 22px;
+}
+
+.mm-back.mm-net-secondary {
+    align-self: center;
+    margin-top: 10px;
+    height: 42px;
+    min-width: 220px;
+    font-size: 16px;
 }
 
 .mm-net-status {
     color: var(--violet);
-    font-size: 16px;
+    font-size: 15px;
     -unity-font-style: bold;
     -unity-text-align: middle-center;
     white-space: normal;
-    margin: 12px 30px 0 30px;
-    min-height: 40px;
+    margin: 14px 10px 0 10px;
+}
+
+.mm-net-inroom {
+    align-items: center;
+    margin-top: 10px;
+}
+
+.mm-net-here-seal {
+    width: 104px;
+    height: 104px;
+    margin-bottom: 10px;
+    background-image: url("Sprites/seal.png");
+    -unity-background-scale-mode: scale-to-fit;
+}
+
+.mm-net-here {
+    -unity-font-definition: url("project:///Assets/_Project/Art/Fonts/Lora-Regular.ttf");
+    color: var(--violet);
+    font-size: 27px;
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+    white-space: normal;
+}
+
+/* Pagina «Unirse»: barra con el estado de la busqueda y una lista de tarjetas (anfitrion y cuantos hay). */
+.mm-rooms-bar {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 10px;
+}
+
+.mm-rooms-title {
+    color: var(--ink-soft);
+    font-size: 16px;
+    -unity-font-style: italic;
+    flex-shrink: 1;
+    white-space: normal;
+}
+
+.mm-rooms-refresh {
+    height: 34px;
+    padding: 0 14px 1px 14px;
+    margin: 0 0 0 10px;
+    border-width: 2px;
+    border-color: rgba(150, 112, 60, 0.75);
+    border-radius: 17px;
+    background-color: rgba(255, 250, 235, 0.45);
+    color: var(--ink);
+    font-size: 15px;
+    -unity-font-style: bold;
+    transition-property: background-color, border-color, scale;
+    transition-duration: 0.12s, 0.12s, 0.12s;
+}
+
+.mm-rooms-refresh:hover,
+.mm-rooms-refresh:focus,
+.vr-hover.mm-rooms-refresh {
+    background-color: rgba(222, 172, 78, 0.35);
+    border-color: var(--gold);
+    scale: 1.04 1.04;
+}
+
+.mm-rooms-refresh:disabled {
+    opacity: 0.5;
+}
+
+.mm-rooms {
+    align-self: stretch;
+}
+
+.mm-room {
+    flex-direction: row;
+    align-items: center;
+    height: 60px;
+    margin: 0 0 9px 0;
+    padding: 0 18px 0 10px;
+    border-width: 2px;
+    border-color: rgba(150, 112, 60, 0.5);
+    border-radius: 14px;
+    background-color: rgba(255, 250, 235, 0.55);
+    scale: 1 1;
+    transition-property: background-color, border-color, scale;
+    transition-duration: 0.12s, 0.12s, 0.12s;
+}
+
+.mm-room:hover,
+.mm-room:focus,
+.vr-hover.mm-room {
+    background-color: rgba(255, 246, 222, 0.98);
+    border-color: var(--gold);
+    scale: 1.02 1.02;
+}
+
+.mm-room:disabled {
+    opacity: 0.5;
+}
+
+.mm-room-initial {
+    width: 42px;
+    height: 42px;
+    border-radius: 21px;
+    margin-right: 14px;
+    background-color: var(--violet);
+    border-width: 2px;
+    border-color: var(--gold);
+    color: var(--gold-light);
+    -unity-font-definition: url("project:///Assets/_Project/Art/Fonts/Lora-Regular.ttf");
+    font-size: 21px;
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+    padding: 0 0 2px 0;
+}
+
+.mm-room-who {
+    flex-grow: 1;
+    flex-shrink: 1;
+}
+
+.mm-room-host {
+    -unity-font-definition: url("project:///Assets/_Project/Art/Fonts/Lora-Regular.ttf");
+    color: var(--ink);
+    font-size: 22px;
+    -unity-font-style: bold;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.mm-room-role {
+    color: var(--ink-soft);
+    font-size: 12px;
+    letter-spacing: 2px;
+    margin: -2px 0 0 0;
+    padding: 0;
+}
+
+.mm-room-count {
+    align-items: flex-end;
+}
+
+.mm-room-count-num {
+    -unity-font-definition: url("project:///Assets/_Project/Art/Fonts/Lora-Regular.ttf");
+    color: var(--violet);
+    font-size: 24px;
+    -unity-font-style: bold;
+    margin: 0;
+    padding: 0;
+}
+
+.mm-room-count-noun {
+    color: var(--ink-soft);
+    font-size: 12px;
+    margin: -4px 0 0 0;
+    padding: 0;
+}
+
+.mm-rooms-empty {
+    display: none;
+    color: var(--ink-soft);
+    font-size: 16px;
+    -unity-font-style: italic;
+    -unity-text-align: middle-center;
+    white-space: normal;
+    margin: 30px 20px 0 20px;
+}
+
+/* Unirse con codigo: plegado al pie de la pagina derecha. */
+.mm-net-code {
+    position: absolute;
+    left: 0; right: 0; bottom: 0;
+    align-items: center;
+}
+
+.mm-net-link {
+    background-color: rgba(0, 0, 0, 0);
+    border-width: 0;
+    color: var(--violet);
+    font-size: 15px;
+    -unity-font-style: bold-and-italic;
+    padding: 4px 10px 4px 10px;
+    margin: 0;
+}
+
+.mm-net-link:hover,
+.mm-net-link:focus,
+.vr-hover.mm-net-link {
+    color: rgb(150, 92, 30);
+}
+
+.mm-net-code-row {
+    flex-direction: row;
+    align-items: center;
+    margin-top: 6px;
+}
+
+.mm-back.mm-net-join {
+    margin: 0 0 0 10px;
+    height: 46px;
+    min-width: 130px;
 }

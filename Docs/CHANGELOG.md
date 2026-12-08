@@ -5,6 +5,25 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-08 — Menú (PC1): Multijugador, Ajustes, Controles y Créditos como libro abierto
+
+- Tamara: el panel de Multijugador «es horripilante» y Ajustes, Controles y Créditos merecían una UI mejor. Los cuatro pasan a ser un libro
+  abierto de dos páginas, con la tapa violeta, el pergamino y la cinta del grimorio (`MainMenu.Book.cs`: `MakeBook`, `MakePage`, `PageHead`).
+- Multijugador: a la izquierda **Crear sala** (nombre, vista previa «Sala de X», opción «Tinta limitada» explicada y botón grande); a la
+  derecha **Unirse**, con tarjetas que muestran la inicial del anfitrión, su nombre y cuántos magos hay («2/4 magos») y un botón «↻ Buscar».
+  Ya no se muestra ningún código. Unirse por código sigue existiendo, plegado abajo («¿Tenés un código de sala?»). Dentro de una sala, la
+  página izquierda dice «Sos el anfitrión» / «Estás en la sala de X» y ofrece salir. Teclado: ↑/↓ recorre botones, Enter en el nombre crea
+  y en el código se une, Esc cierra.
+- Ajustes: «Juego» y «Control» en páginas enfrentadas; los valores son píldoras de pergamino y los − / + círculos violeta. Sin cambios en
+  `GraphicsQuality` ni en el motion blur.
+- Controles y ayuda: «Cómo se juega» a la izquierda y las pestañas PC/VR a la derecha; las dos páginas se desplazan juntas con RePág/AvPág
+  y la barra de scroll es fina y dorada. Los textos de controles no cambian.
+- Créditos: el equipo a la izquierda y el sello con la ficha del juego a la derecha.
+- `MainMenuRoomText` (lógica pura de los textos de sala) con 4 tests EditMode. Capturas antes/después en `Docs/Capturas/menu/`.
+- Verificación: compilación limpia, EditMode 1410/1410 y `HarnessNetSmoke` menú PASS (6). **Pendiente:** `HarnessPlaySmoke` (se cortó a
+  mitad: entrar en Play inicia OpenXR y le abre Meta Link a Tamara mientras prueba en VR) y ver en Play el color dorado de la barra de scroll
+  de Controles (el último ajuste de selectores `unity-base-slider__*` no llegó a capturarse).
+
 ## 2026-12-08 — WebGL: sin motion blur, motion blur suave en PC y clics de interfaz que se decodifican
 
 - Tamara, en itch.io: manos, compañero y grimorio «transparentes» con un contorno fino, lienzos y editor de personaje invisibles, motion

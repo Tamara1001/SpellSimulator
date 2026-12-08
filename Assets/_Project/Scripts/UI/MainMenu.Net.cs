@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.UIElements;
 using SpellSimulator.Net;
 using SpellSimulator.Player;
@@ -7,31 +8,37 @@ using SpellSimulator.Player;
 namespace SpellSimulator.UI
 {
     /// <summary>
-    /// Parte multijugador del menu principal (F1 de MULTIPLAYER_PLAN): hoja con el nombre, "Crear sala" (muestra el codigo para compartir)
-    /// y "Unirse" con un codigo. Al conectar entra directo al juego. Si ya hay sala, la hoja ofrece salir de ella.
-    /// Buscador (Tamara, 2026-12-08): la hoja lista las salas abiertas para elegir una; nunca se entra a una sala al azar.
+    /// Parte multijugador del menu principal (F1 de MULTIPLAYER_PLAN). Libro abierto de dos paginas (rediseño pedido por Tamara el
+    /// 2026-12-08): a la izquierda «Crear sala» (nombre, tinta limitada, Crear sala) y a la derecha «Unirse» con las salas abiertas,
+    /// que muestran solo el anfitrion y cuantos magos hay (nunca el codigo). Unirse con codigo queda plegado detras de
+    /// «¿Tenés un código de sala?» (sirve para volver a una sala por Relay). Al conectar entra directo al juego; con sala, la pagina
+    /// izquierda dice donde se esta y ofrece salir. Nunca se entra a una sala al azar.
     /// En VR, apuntar a un campo de texto abre el teclado del sistema del Quest (TouchScreenKeyboard; el manifest lo habilita
-    /// QuestKeyboardManifest).
+    /// QuestKeyboardManifest). Teclado / cruceta: arriba y abajo recorren los botones, Enter aprieta, Esc vuelve.
     /// </summary>
     public partial class MainMenu
     {
-        private VisualElement netPanel;
-        private Button multiplayer, netHost, netJoin, netLeave, netBack, netReconnect;
+        private VisualElement netPanel, netCreate, netInRoom, codeRow;
+        private Button multiplayer, netHost, netJoin, netLeave, netBack, netReconnect, codeToggle;
         private TextField netName, netCode;
         private Toggle netInk;
-        private Label netStatus, multiplayerSub;
+        private Label netStatus, multiplayerSub, netLeftTitle, netHere, netHereSub, roomPreview;
         private float netRevealAt = -1f, netHideAt = -1f;
         private bool netBusy;
         private bool duelIntent; // la hoja se abrio desde "Modo Duelo": la sala que se cree es un duelo
         private bool netStarted; // el usuario apreto Crear sala / Unirse: al conectar se entra solo al juego
+        private string currentRoom; // nombre de la sala en la que se esta (para el rotulo; nunca el codigo)
+        private readonly List<Button> netOrder = new List<Button>(12);
 
-        // Buscador de salas: botones fijos que se reusan (asi el puntero de VR los encuentra en la tabla de acciones del menu).
+        // Buscador de salas: tarjetas fijas que se reusan (asi el puntero de VR las encuentra en la tabla de acciones del menu).
         private const int RoomSlots = 5;
         private const float RoomRefreshSeconds = 6f;
-        private Label roomsTitle;
+        private Label roomsTitle, roomsEmpty;
         private Button roomsRefresh;
         private readonly Button[] roomButtons = new Button[RoomSlots];
-        private readonly string[] roomIds = new string[RoomSlots];
+        private readonly Label[] roomInitials = new Label[RoomSlots], roomHosts = new Label[RoomSlots];
+        private readonly Label[] roomCounts = new Label[RoomSlots], roomNouns = new Label[RoomSlots];
+        private readonly string[] roomIds = new string[RoomSlots], roomNames = new string[RoomSlots];
         private bool roomsBusy;
         private float roomsRefreshAt = -1f;
 
@@ -44,15 +51,26 @@ namespace SpellSimulator.UI
             netPanel = menu.Q("net-panel");
             multiplayer = menu.Q<Button>("multiplayer");
             multiplayerSub = menu.Q<Label>("multiplayer-sub");
-            netHost = menu.Q<Button>("net-host");
-            netJoin = menu.Q<Button>("net-join");
-            netLeave = menu.Q<Button>("net-leave");
-            netBack = menu.Q<Button>("net-back");
-            netReconnect = menu.Q<Button>("net-reconnect");
-            netName = menu.Q<TextField>("net-name");
-            netInk = menu.Q<Toggle>("net-ink");
-            netCode = menu.Q<TextField>("net-code");
-            netStatus = menu.Q<Label>("net-status");
+            netCreate = netPanel.Q("net-create");
+            netInRoom = netPanel.Q("net-inroom");
+            netLeftTitle = netPanel.Q<Label>("net-left-title");
+            netHere = netPanel.Q<Label>("net-here");
+            netHereSub = netPanel.Q<Label>("net-here-sub");
+            roomPreview = netPanel.Q<Label>("net-room-preview");
+            netHost = netPanel.Q<Button>("net-host");
+            netJoin = netPanel.Q<Button>("net-join");
+            netLeave = netPanel.Q<Button>("net-leave");
+            netBack = netPanel.Q<Button>("net-back");
+            netReconnect = netPanel.Q<Button>("net-reconnect");
+            codeToggle = netPanel.Q<Button>("net-code-toggle");
+            codeRow = netPanel.Q("net-code-row");
+            netName = netPanel.Q<TextField>("net-name");
+            netInk = netPanel.Q<Toggle>("net-ink");
+            netCode = netPanel.Q<TextField>("net-code");
+            netStatus = netPanel.Q<Label>("net-status");
+            roomsTitle = netPanel.Q<Label>("net-rooms-title");
+            roomsEmpty = netPanel.Q<Label>("net-rooms-empty");
+            roomsRefresh = netPanel.Q<Button>("net-rooms-refresh");
 
             On(multiplayer, () => { duelIntent = false; OpenNet(); });
             On(netBack, CloseNet);
@@ -61,47 +79,83 @@ namespace SpellSimulator.UI
             On(netJoin, JoinClicked);
             On(netLeave, LeaveClicked);
             On(netReconnect, ReconnectClicked);
+            On(roomsRefresh, RefreshRooms);
+            On(codeToggle, ToggleCodeRow);
             menu.Q("net-backdrop").RegisterCallback<ClickEvent>(_ => CloseNet());
             netCode.RegisterValueChangedCallback(e =>
             {
                 string up = e.newValue.ToUpperInvariant();
                 if (up != e.newValue) netCode.SetValueWithoutNotify(up);
             });
-            foreach (var b in new[] { netHost, netJoin, netLeave, netBack, netReconnect })
-                b.RegisterCallback<PointerEnterEvent>(_ => { if (b.enabledSelf) b.Focus(); });
-            BuildRoomList();
+            netName.RegisterValueChangedCallback(e => UpdateRoomPreview(e.newValue));
+            foreach (var b in new[] { netHost, netJoin, netLeave, netBack, netReconnect, roomsRefresh, codeToggle })
+                HoverFocus(b);
+            BuildRoomCards(netPanel.Q("net-rooms"));
+            ShowCodeRow(false);
             // VR: el puntero manda PointerDown al campo; ahi se abre el teclado del sistema (en el Quest no aparece solo).
             netName.RegisterCallback<PointerDownEvent>(_ => OpenKeyboard(netName), TrickleDown.TrickleDown);
             netCode.RegisterCallback<PointerDownEvent>(_ => OpenKeyboard(netCode), TrickleDown.TrickleDown);
         }
 
-        /// <summary>Arma en la hoja, debajo de «Crear sala», el titulo «Salas abiertas», «Buscar salas» y los botones de las salas.</summary>
-        private void BuildRoomList()
+        private void HoverFocus(Button b)
         {
-            VisualElement sheet = netHost != null ? netHost.parent : null;
-            if (sheet == null) return;
-            int at = sheet.IndexOf(netHost) + 1;
-            roomsTitle = new Label("Salas abiertas");
-            roomsTitle.AddToClassList("mm-net-or");
-            sheet.Insert(at++, roomsTitle);
+            if (b == null) return;
+            b.RegisterCallback<PointerEnterEvent>(_ => { if (b.enabledInHierarchy) b.Focus(); });
+            b.RegisterCallback<PointerLeaveEvent>(_ => { if (menu.focusController?.focusedElement == b) b.Blur(); });
+        }
+
+        /// <summary>
+        /// Tarjetas de sala: medallon con la inicial del anfitrion, su nombre y, a la derecha, cuantos magos hay («1/4»).
+        /// Los hijos no se apuntan: el clic (y el rayo de VR) cae en el boton.
+        /// </summary>
+        private void BuildRoomCards(VisualElement box)
+        {
+            if (box == null) return;
             for (int i = 0; i < RoomSlots; i++)
             {
                 int slot = i;
                 var b = new Button { name = "net-room-" + i, text = "" };
-                b.AddToClassList("mm-back");
-                b.AddToClassList("mm-net-action");
+                b.AddToClassList("mm-room");
+                roomInitials[i] = AddLabel(b, "mm-room-initial");
+                var who = new VisualElement { pickingMode = PickingMode.Ignore };
+                who.AddToClassList("mm-room-who");
+                roomHosts[i] = AddLabel(who, "mm-room-host");
+                AddLabel(who, "mm-room-role").text = "anfitrión";
+                b.Add(who);
+                var count = new VisualElement { pickingMode = PickingMode.Ignore };
+                count.AddToClassList("mm-room-count");
+                roomCounts[i] = AddLabel(count, "mm-room-count-num");
+                roomNouns[i] = AddLabel(count, "mm-room-count-noun");
+                b.Add(count);
                 b.style.display = DisplayStyle.None;
-                b.RegisterCallback<PointerEnterEvent>(_ => { if (b.enabledSelf) b.Focus(); });
+                HoverFocus(b);
                 On(b, () => RoomClicked(slot));
-                sheet.Insert(at++, b);
+                box.Add(b);
                 roomButtons[i] = b;
             }
-            roomsRefresh = new Button { name = "net-rooms-refresh", text = "Buscar salas" };
-            roomsRefresh.AddToClassList("mm-back");
-            roomsRefresh.AddToClassList("mm-net-action");
-            roomsRefresh.RegisterCallback<PointerEnterEvent>(_ => { if (roomsRefresh.enabledSelf) roomsRefresh.Focus(); });
-            On(roomsRefresh, RefreshRooms);
-            sheet.Insert(at, roomsRefresh);
+        }
+
+        private static Label AddLabel(VisualElement parent, string cls)
+        {
+            var l = new Label { pickingMode = PickingMode.Ignore };
+            l.AddToClassList(cls);
+            parent.Add(l);
+            return l;
+        }
+
+        private void UpdateRoomPreview(string playerName)
+        {
+            if (roomPreview != null) roomPreview.text = "Tu sala se va a llamar «" + NetRoomPick.RoomName(playerName) + "»";
+        }
+
+        private void ToggleCodeRow() => ShowCodeRow(codeRow == null || codeRow.style.display == DisplayStyle.None);
+
+        private void ShowCodeRow(bool show)
+        {
+            if (codeRow == null) return;
+            codeRow.style.display = show ? DisplayStyle.Flex : DisplayStyle.None;
+            if (codeToggle != null) codeToggle.text = show ? "Ocultar el código" : "¿Tenés un código de sala?";
+            if (show) netCode.schedule.Execute(() => netCode.Focus()).StartingIn(30);
         }
 
         /// <summary>Pide la lista de salas abiertas y la muestra (la mas nueva primero). No entra a ninguna.</summary>
@@ -111,28 +165,38 @@ namespace SpellSimulator.UI
             NetSession s = NetSession.Instance;
             if (s.IsConnected || s.State == NetState.Connecting) return;
             roomsBusy = true;
-            roomsTitle.text = "Buscando salas…";
+            roomsTitle.text = MainMenuRoomText.ListTitle(0, true, null);
             roomsRefresh.SetEnabled(false);
             List<NetSession.RoomInfo> rooms = await s.QueryRoomsAsync();
             roomsBusy = false;
             roomsRefreshAt = Time.unscaledTime + RoomRefreshSeconds;
             if (roomsTitle == null) return;
             roomsRefresh.SetEnabled(true);
-            if (rooms == null) { roomsTitle.text = "No se pudo buscar salas: " + s.LastError; ShowRooms(null); return; }
-            roomsTitle.text = rooms.Count == 0 ? "No hay salas abiertas. Creá una o probá de nuevo." : "Salas abiertas: elegí una";
+            roomsTitle.text = MainMenuRoomText.ListTitle(rooms != null ? rooms.Count : 0, false, rooms == null ? s.LastError ?? "" : null);
             ShowRooms(rooms);
         }
 
         private void ShowRooms(List<NetSession.RoomInfo> rooms)
         {
+            int shown = 0;
             for (int i = 0; i < RoomSlots; i++)
             {
                 bool has = rooms != null && i < rooms.Count;
                 roomIds[i] = has ? rooms[i].Id : null;
+                roomNames[i] = has ? rooms[i].Name : null;
                 if (roomButtons[i] == null) continue;
-                roomButtons[i].text = has ? NetRoomPick.Label(rooms[i].Name, rooms[i].Players, rooms[i].MaxPlayers) : "";
+                if (has)
+                {
+                    string host = MainMenuRoomText.HostOf(rooms[i].Name);
+                    roomInitials[i].text = MainMenuRoomText.Initial(host);
+                    roomHosts[i].text = host;
+                    roomCounts[i].text = MainMenuRoomText.Count(rooms[i].Players, rooms[i].MaxPlayers);
+                    roomNouns[i].text = MainMenuRoomText.CountNoun(rooms[i].Players);
+                    shown++;
+                }
                 roomButtons[i].style.display = has ? DisplayStyle.Flex : DisplayStyle.None;
             }
+            if (roomsEmpty != null) roomsEmpty.style.display = shown == 0 && rooms != null ? DisplayStyle.Flex : DisplayStyle.None;
         }
 
         private async void RoomClicked(int slot)
@@ -142,6 +206,7 @@ namespace SpellSimulator.UI
             NetSession s = NetSession.Instance;
             s.Changed -= RefreshNetView; s.Changed += RefreshNetView;
             netStarted = true;
+            currentRoom = roomNames[slot];
             bool ok = await s.JoinByIdAsync(roomIds[slot]);
             if (!ok) { netStarted = false; RefreshRooms(); }
             else if (state == State.Net) EnterGameFromNet();
@@ -184,6 +249,8 @@ namespace SpellSimulator.UI
             state = State.Net;
             netHideAt = -1f;
             netName.SetValueWithoutNotify(NetSession.PlayerName);
+            UpdateRoomPreview(NetSession.PlayerName);
+            ShowCodeRow(false);
             RefreshNetView();
             if (NetSession.Exists) NetSession.Instance.Changed += RefreshNetView;
             netPanel.RemoveFromClassList("mm-credits--hidden");
@@ -198,6 +265,7 @@ namespace SpellSimulator.UI
             if (state != State.Net) return;
             state = State.Menu;
             BackSound();
+            if (keyboard != null) { keyboard.active = false; keyboard = null; keyboardField = null; }
             if (NetSession.Exists) NetSession.Instance.Changed -= RefreshNetView;
             netPanel.AddToClassList("mm-credits--fading");
             netHideAt = Time.unscaledTime + 0.25f;
@@ -223,6 +291,11 @@ namespace SpellSimulator.UI
             if (state == State.Net && roomsRefreshAt > 0f && now >= roomsRefreshAt && !netBusy) { roomsRefreshAt = -1f; RefreshRooms(); }
         }
 
+        private static void Show(VisualElement e, bool on)
+        {
+            if (e != null) e.style.display = on ? DisplayStyle.Flex : DisplayStyle.None;
+        }
+
         private void RefreshNetView()
         {
             NetSession s = NetSession.Exists ? NetSession.Instance : null;
@@ -231,26 +304,39 @@ namespace SpellSimulator.UI
             netBusy = connecting;
             if (connected && netStarted && state == State.Net) { EnterGameFromNet(); return; }
 
-            if (netInk != null) netInk.style.display = connected || duelIntent ? DisplayStyle.None : DisplayStyle.Flex;
-            netHost.style.display = connected ? DisplayStyle.None : DisplayStyle.Flex;
-            netJoin.style.display = connected ? DisplayStyle.None : DisplayStyle.Flex;
-            netCode.style.display = connected ? DisplayStyle.None : DisplayStyle.Flex;
-            if (roomsTitle != null) roomsTitle.style.display = connected ? DisplayStyle.None : DisplayStyle.Flex;
-            if (roomsRefresh != null) { roomsRefresh.style.display = connected ? DisplayStyle.None : DisplayStyle.Flex; roomsRefresh.SetEnabled(!connecting && !roomsBusy); }
-            if (connected) ShowRooms(null);
-            for (int i = 0; i < RoomSlots; i++) if (roomButtons[i] != null) roomButtons[i].SetEnabled(!connecting);
+            // Pagina izquierda: crear, o donde se esta.
+            Show(netCreate, !connected);
+            Show(netInRoom, connected);
+            Show(netInk != null ? netInk.parent : null, !connected && !duelIntent);
+            if (netLeftTitle != null) netLeftTitle.text = connected ? "Tu sala" : duelIntent ? "Crear duelo" : "Crear sala";
             netName.SetEnabled(!connected && !connecting);
             netHost.SetEnabled(!connecting);
-            netJoin.SetEnabled(!connecting);
-            netLeave.style.display = connected ? DisplayStyle.Flex : DisplayStyle.None;
+            netHost.text = connecting ? "Conectando…" : duelIntent ? "Crear duelo" : "Crear sala";
             bool canReconnect = s != null && s.CanReconnect && !connected && !connecting;
-            netReconnect.style.display = canReconnect ? DisplayStyle.Flex : DisplayStyle.None;
-            if (canReconnect) netReconnect.text = "Reconectar a " + s.LastJoinCode;
+            Show(netReconnect, canReconnect);
 
+            // Pagina derecha: la lista (y el codigo plegado) solo sin sala.
+            Show(roomsRefresh, !connected);
+            Show(netPanel.Q("net-rooms"), !connected);
+            Show(codeToggle != null ? codeToggle.parent : null, !connected);
+            if (roomsRefresh != null) roomsRefresh.SetEnabled(!connecting && !roomsBusy);
+            netJoin.SetEnabled(!connecting);
+            for (int i = 0; i < RoomSlots; i++) if (roomButtons[i] != null) roomButtons[i].SetEnabled(!connecting);
             if (connected)
             {
-                netStatus.text = (s.IsHost ? "Sos el anfitrión. Código de la sala: " : "Estás en la sala ") + s.JoinCode;
-                SetMultiplayerStatus("Sala " + s.JoinCode + " · tocá para salir");
+                ShowRooms(null);
+                if (roomsTitle != null) roomsTitle.text = "Ya estás en una sala: salí para unirte a otra.";
+            }
+
+            string room = !string.IsNullOrEmpty(currentRoom) ? currentRoom : s != null && s.IsHost ? NetRoomPick.RoomName(NetSession.PlayerName) : null;
+            if (connected)
+            {
+                if (netHere != null) netHere.text = s.IsHost ? "Sos el anfitrión" : room != null ? "Estás en la sala de " + MainMenuRoomText.HostOf(room) : "Estás en una sala";
+                if (netHereSub != null) netHereSub.text = s.IsHost
+                    ? "Tu sala aparece en la lista de los demás como «" + MainMenuRoomText.HostOf(room) + "»."
+                    : "Al salir, el mundo vuelve a su estado inicial.";
+                netStatus.text = "";
+                SetMultiplayerStatus(room != null ? "En la sala de " + MainMenuRoomText.HostOf(room) + " · tocá para salir" : "En una sala · tocá para salir");
             }
             else if (connecting) { netStatus.text = "Conectando…"; }
             else if (s != null && s.State == NetState.Failed)
@@ -260,9 +346,70 @@ namespace SpellSimulator.UI
             }
             else
             {
-                netStatus.text = duelIntent ? "Duelo 1 contra 1 al mejor de 3: creá la sala y pasale el código a tu rival." : "";
+                netStatus.text = duelIntent ? "Duelo 1 contra 1 al mejor de 3." : "";
                 SetMultiplayerStatus(null);
             }
+            Show(netStatus, !string.IsNullOrEmpty(netStatus.text));
+            RebuildNetOrder();
+        }
+
+        /// <summary>Botones del libro en el orden de lectura (izquierda y despues derecha), solo los visibles.</summary>
+        private void RebuildNetOrder()
+        {
+            netOrder.Clear();
+            AddIfShown(netHost);
+            AddIfShown(netLeave);
+            AddIfShown(netReconnect);
+            for (int i = 0; i < RoomSlots; i++) AddIfShown(roomButtons[i]);
+            AddIfShown(roomsRefresh);
+            AddIfShown(codeToggle);
+            AddIfShown(netJoin);
+            AddIfShown(netBack);
+        }
+
+        private void AddIfShown(Button b)
+        {
+            if (b == null) return;
+            for (VisualElement e = b; e != null && e != netPanel; e = e.parent)
+                if (e.style.display == DisplayStyle.None) return;
+            netOrder.Add(b);
+        }
+
+        /// <summary>Teclado / cruceta en el libro: arriba y abajo recorren los botones, Enter aprieta. Escribiendo en un campo, solo Esc.</summary>
+        private void HandleNetKeys(bool back, bool submit, int move)
+        {
+            if (back) { CloseNet(); return; }
+            Focusable f = menu.focusController?.focusedElement;
+            if (f is TextField || (f is VisualElement fe && fe.GetFirstAncestorOfType<TextField>() != null))
+            {
+                // Enter en el nombre crea la sala; en el codigo, se une.
+                Keyboard k = Keyboard.current;
+                bool enter = k != null && (k.enterKey.wasPressedThisFrame || k.numpadEnterKey.wasPressedThisFrame);
+                if (enter && IsInside(f, netCode)) JoinClicked();
+                else if (enter && IsInside(f, netName)) HostClicked();
+                return;
+            }
+            if (f is Toggle t && submit) { t.value = !t.value; return; }
+            RebuildNetOrder();
+            if (netOrder.Count == 0) return;
+            int i = f is Button b ? netOrder.IndexOf(b) : -1;
+            if (move != 0)
+            {
+                i = i < 0 ? 0 : (i + move + netOrder.Count) % netOrder.Count;
+                netOrder[i].Focus();
+                HoverSound();
+            }
+            else if (submit)
+            {
+                if (i >= 0) { Press(netOrder[i]); TryActivate(netOrder[i]); }
+                else netOrder[0].Focus();
+            }
+        }
+
+        private static bool IsInside(Focusable f, VisualElement container)
+        {
+            for (VisualElement e = f as VisualElement; e != null; e = e.parent) if (e == container) return true;
+            return false;
         }
 
         /// <summary>Los botones del menu no llevan subtitulo; el de Multijugador solo aparece para avisar el estado de la sala.</summary>
@@ -284,6 +431,7 @@ namespace SpellSimulator.UI
             NetSession s = NetSession.Instance;
             s.Changed -= RefreshNetView; s.Changed += RefreshNetView;
             netStarted = true;
+            currentRoom = NetRoomPick.RoomName(NetSession.PlayerName);
             bool ok = await s.HostAsync();
             if (!ok) netStarted = false;
             else if (state == State.Net) EnterGameFromNet();
@@ -293,11 +441,18 @@ namespace SpellSimulator.UI
         {
             if (netBusy) return;
             // Nunca se entra a una sala al azar (Tamara, 2026-12-08): o el codigo, o una sala elegida de la lista.
-            if (string.IsNullOrWhiteSpace(netCode.value)) { netStatus.text = "Escribí el código de la sala o elegí una de la lista."; return; }
+            if (string.IsNullOrWhiteSpace(netCode.value))
+            {
+                netStatus.text = "Elegí una sala de la lista o escribí su código.";
+                Show(netStatus, true);
+                ShowCodeRow(true);
+                return;
+            }
             SaveName();
             NetSession s = NetSession.Instance;
             s.Changed -= RefreshNetView; s.Changed += RefreshNetView;
             netStarted = true;
+            currentRoom = null;
             bool ok = await s.JoinAsync(netCode.value);
             if (!ok) netStarted = false;
             else if (state == State.Net) EnterGameFromNet();
@@ -306,6 +461,7 @@ namespace SpellSimulator.UI
         private void LeaveClicked()
         {
             if (NetSession.Exists) NetSession.Instance.Leave();
+            currentRoom = null;
             ResetWorldAfterNet();
         }
 
@@ -314,8 +470,10 @@ namespace SpellSimulator.UI
             if (netBusy || !NetSession.Exists) return;
             string code = NetSession.Instance.LastJoinCode;
             if (string.IsNullOrEmpty(code)) return;
+            string room = currentRoom;
             netCode.SetValueWithoutNotify(code);
             JoinClicked();
+            currentRoom = room; // es la misma sala de antes
         }
 
         /// <summary>Al salir de una sala (o perderla) el mundo vuelve a su estado inicial: no hay guardado de partida.</summary>

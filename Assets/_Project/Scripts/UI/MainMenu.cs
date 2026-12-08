@@ -581,7 +581,7 @@ namespace SpellSimulator.UI
             }
             if (state == State.Net)
             {
-                if (back) CloseNet();
+                HandleNetKeys(back, submit, move);
                 return;
             }
             if (state == State.Tutorial)

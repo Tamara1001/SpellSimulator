@@ -89,39 +89,58 @@
 
         <ui:Label name="version" text="v0.6 · prototipo" class="mm-version" picking-mode="Ignore" />
 
-        <!-- Creditos: hoja de pergamino sobre el menu. -->
+        <!-- Creditos: libro abierto (MainMenu.Book). Izquierda, el equipo; derecha, el sello, herramientas y licencias. -->
         <ui:VisualElement name="credits-panel" class="mm-credits mm-credits--hidden">
             <ui:VisualElement name="credits-backdrop" class="mm-credits-backdrop" />
-            <ui:VisualElement class="mm-sheet">
-                <ui:VisualElement class="mm-sheet-cover" picking-mode="Ignore" />
-                <ui:VisualElement class="mm-sheet-page">
-                    <ui:Label text="CRÉDITOS" class="kicker" />
-                    <ui:Label text="Glyph Atelier" class="mm-sheet-title" />
-                    <ui:VisualElement class="divider divider--wide" />
-                    <ui:VisualElement class="mm-credit-grid">
-                        <!-- Equipo y roles (aprobados por Tamara, 2026-12-06). -->
-                        <ui:VisualElement class="mm-credit">
-                            <ui:Label text="Tamara D'Angelo" class="mm-credit-name" />
-                            <ui:Label text="PRODUCCIÓN · PROGRAMACIÓN · FÍSICAS · VR · QA" class="mm-credit-role" />
-                        </ui:VisualElement>
-                        <ui:VisualElement class="mm-credit">
-                            <ui:Label text="Damián" class="mm-credit-name" />
-                            <ui:Label text="3D Y POSTPROCESADO" class="mm-credit-role" />
-                        </ui:VisualElement>
-                        <ui:VisualElement class="mm-credit">
-                            <ui:Label text="Lucio" class="mm-credit-name" />
-                            <ui:Label text="ARTE 2D · TEXTURAS · PARTÍCULAS · VFX · UI/UX · SONIDO" class="mm-credit-role" />
-                        </ui:VisualElement>
-                        <ui:VisualElement class="mm-credit">
-                            <ui:Label text="Alejo" class="mm-credit-name" />
-                            <ui:Label text="TESTEO · LIBROS · TUTORIAL · MAPA" class="mm-credit-role" />
+            <ui:VisualElement class="mm-book mm-book--credits">
+                <ui:VisualElement class="book-cover" picking-mode="Ignore" />
+                <ui:VisualElement class="book-pages mm-book-pages">
+                    <ui:VisualElement class="page mm-page mm-page--left">
+                        <ui:VisualElement class="page-shade page-shade--left" picking-mode="Ignore" />
+                        <ui:VisualElement class="mm-page-content">
+                            <ui:VisualElement class="mm-page-head">
+                                <ui:Label text="CRÉDITOS" class="mm-page-kicker" />
+                                <ui:Label text="El taller" class="mm-page-title" />
+                                <ui:VisualElement class="mm-page-rule" picking-mode="Ignore" />
+                            </ui:VisualElement>
+                            <!-- Equipo y roles (aprobados por Tamara, 2026-12-06). -->
+                            <ui:VisualElement class="mm-credit-list">
+                                <ui:VisualElement class="mm-credit">
+                                    <ui:Label text="Tamara D'Angelo" class="mm-credit-name" />
+                                    <ui:Label text="PRODUCCIÓN · PROGRAMACIÓN · FÍSICAS · VR · QA" class="mm-credit-role" />
+                                </ui:VisualElement>
+                                <ui:VisualElement class="mm-credit">
+                                    <ui:Label text="Damián" class="mm-credit-name" />
+                                    <ui:Label text="3D Y POSTPROCESADO" class="mm-credit-role" />
+                                </ui:VisualElement>
+                                <ui:VisualElement class="mm-credit">
+                                    <ui:Label text="Lucio" class="mm-credit-name" />
+                                    <ui:Label text="ARTE 2D · TEXTURAS · PARTÍCULAS · VFX · UI/UX · SONIDO" class="mm-credit-role" />
+                                </ui:VisualElement>
+                                <ui:VisualElement class="mm-credit mm-credit--last">
+                                    <ui:Label text="Alejo" class="mm-credit-name" />
+                                    <ui:Label text="TESTEO · LIBROS · TUTORIAL · MAPA" class="mm-credit-role" />
+                                </ui:VisualElement>
+                            </ui:VisualElement>
                         </ui:VisualElement>
                     </ui:VisualElement>
-                    <ui:VisualElement class="divider divider--wide mm-sheet-rule" />
-                    <ui:Label text="Hecho con Unity 6" class="mm-sheet-made" />
-                    <ui:Label text="Modelo de brazos: mrgyarmati (CC BY 4.0)" class="mm-sheet-made" />
-                    <ui:Label name="credits-version" text="" class="mm-sheet-ver" />
-                    <ui:Button name="credits-back" class="mm-back" text="Volver" />
+                    <ui:VisualElement class="page mm-page mm-page--right">
+                        <ui:VisualElement class="page-shade page-shade--right" picking-mode="Ignore" />
+                        <ui:VisualElement class="mm-page-content mm-page-content--center">
+                            <ui:VisualElement class="mm-credit-seal" picking-mode="Ignore" />
+                            <ui:Label text="Glyph Atelier" class="mm-page-title" />
+                            <ui:Label text="Simulador de hechicería" class="mm-credit-tag" />
+                            <ui:VisualElement class="mm-page-rule mm-page-rule--center" picking-mode="Ignore" />
+                            <ui:Label text="Hecho con Unity 6" class="mm-sheet-made" />
+                            <ui:Label text="Modelo de brazos: mrgyarmati (CC BY 4.0)" class="mm-sheet-made" />
+                            <ui:Label text="Tipografías Lora y Nunito (SIL Open Font License)" class="mm-sheet-made" />
+                            <ui:Label name="credits-version" text="" class="mm-sheet-ver" />
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+                </ui:VisualElement>
+                <ui:VisualElement class="mm-book-ribbon" picking-mode="Ignore" />
+                <ui:VisualElement class="mm-book-footer">
+                    <ui:Button name="credits-back" class="mm-back mm-book-back" text="Volver" />
                 </ui:VisualElement>
             </ui:VisualElement>
             <ui:VisualElement class="mm-credits-help" picking-mode="Ignore">
@@ -130,27 +149,77 @@
             </ui:VisualElement>
         </ui:VisualElement>
 
-        <!-- Multijugador: hoja de pergamino para crear una sala o unirse con un codigo. -->
+        <!-- Multijugador: libro abierto (Tamara, 2026-12-08). Izquierda «Crear sala»; derecha «Unirse» con las salas abiertas (anfitrion y
+             cuantos hay, sin codigos). Unirse con codigo queda escondido detras de «¿Tenés un código?». MainMenu.Net arma las tarjetas. -->
         <ui:VisualElement name="net-panel" class="mm-credits mm-credits--hidden">
             <ui:VisualElement name="net-backdrop" class="mm-credits-backdrop" />
-            <ui:VisualElement class="mm-sheet mm-sheet--net">
-                <ui:VisualElement class="mm-sheet-cover" picking-mode="Ignore" />
-                <ui:VisualElement class="mm-sheet-page">
-                    <ui:Label text="MULTIJUGADOR" class="kicker" />
-                    <ui:Label text="Jugar con amigos" class="mm-sheet-title" />
-                    <ui:VisualElement class="divider divider--wide" />
-                    <ui:Label text="Tu nombre" class="mm-net-label" />
-                    <ui:TextField name="net-name" max-length="16" class="mm-net-field" />
-                    <ui:Toggle name="net-ink" text="Tinta limitada (sala cooperativa)" class="mm-net-label" />
-                    <ui:Button name="net-host" class="mm-back mm-net-action" text="Crear sala" />
-                    <ui:Label text="o unite a una sala con su código" class="mm-net-or" />
-                    <ui:TextField name="net-code" max-length="8" class="mm-net-field mm-net-field--code" />
-                    <ui:Button name="net-join" class="mm-back mm-net-action" text="Unirse" />
-                    <ui:Label name="net-status" text="" class="mm-net-status" />
-                    <ui:Button name="net-reconnect" class="mm-back mm-net-action" text="Reconectar" />
-                    <ui:Button name="net-leave" class="mm-back mm-net-action" text="Salir de la sala" />
-                    <ui:Button name="net-back" class="mm-back" text="Volver" />
+            <ui:VisualElement class="mm-book mm-book--net">
+                <ui:VisualElement class="book-cover" picking-mode="Ignore" />
+                <ui:VisualElement class="book-pages mm-book-pages">
+                    <ui:VisualElement class="page mm-page mm-page--left">
+                        <ui:VisualElement class="page-shade page-shade--left" picking-mode="Ignore" />
+                        <ui:VisualElement class="mm-page-content">
+                            <ui:VisualElement class="mm-page-head">
+                                <ui:Label text="MULTIJUGADOR" class="mm-page-kicker" />
+                                <ui:Label name="net-left-title" text="Crear sala" class="mm-page-title" />
+                                <ui:VisualElement class="mm-page-rule" picking-mode="Ignore" />
+                            </ui:VisualElement>
+                            <!-- Sin sala: crear una. -->
+                            <ui:VisualElement name="net-create" class="mm-net-block">
+                                <ui:Label text="Abrí tu taller y esperá a que entren otros magos." class="mm-net-intro" />
+                                <ui:Label text="TU NOMBRE" class="mm-net-label" />
+                                <ui:TextField name="net-name" max-length="16" class="mm-net-field" />
+                                <ui:Label name="net-room-preview" text="" class="mm-net-preview" />
+                                <ui:VisualElement class="mm-net-option">
+                                    <ui:Toggle name="net-ink" text="Tinta limitada" class="mm-net-toggle" />
+                                    <ui:Label text="Sala cooperativa: cada hechizo gasta tinta, como en el duelo." class="mm-net-note" />
+                                </ui:VisualElement>
+                                <ui:Button name="net-host" class="mm-back mm-net-primary" text="Crear sala" />
+                            </ui:VisualElement>
+                            <!-- Con sala: donde estas y salir. -->
+                            <ui:VisualElement name="net-inroom" class="mm-net-block mm-net-inroom">
+                                <ui:VisualElement class="mm-net-here-seal" picking-mode="Ignore" />
+                                <ui:Label name="net-here" text="" class="mm-net-here" />
+                                <ui:Label name="net-here-sub" text="" class="mm-net-note mm-net-note--center" />
+                                <ui:Button name="net-leave" class="mm-back mm-net-primary" text="Salir de la sala" />
+                            </ui:VisualElement>
+                            <ui:Label name="net-status" text="" class="mm-net-status" />
+                            <ui:Button name="net-reconnect" class="mm-back mm-net-secondary" text="Volver a la última sala" />
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+                    <ui:VisualElement class="page mm-page mm-page--right">
+                        <ui:VisualElement class="page-shade page-shade--right" picking-mode="Ignore" />
+                        <ui:VisualElement class="mm-page-content">
+                            <ui:VisualElement class="mm-page-head">
+                                <ui:Label text="MULTIJUGADOR" class="mm-page-kicker" />
+                                <ui:Label text="Unirse" class="mm-page-title" />
+                                <ui:VisualElement class="mm-page-rule" picking-mode="Ignore" />
+                            </ui:VisualElement>
+                            <ui:VisualElement class="mm-rooms-bar">
+                                <ui:Label name="net-rooms-title" text="Salas abiertas" class="mm-rooms-title" />
+                                <ui:Button name="net-rooms-refresh" class="mm-rooms-refresh" text="↻ Buscar" />
+                            </ui:VisualElement>
+                            <ui:VisualElement name="net-rooms" class="mm-rooms" />
+                            <ui:Label name="net-rooms-empty" text="Cuando alguien cree una sala, va a aparecer acá." class="mm-rooms-empty" />
+                            <!-- Secundario: unirse con un codigo (lo que da el anfitrion por Relay). Plegado por defecto. -->
+                            <ui:VisualElement class="mm-net-code">
+                                <ui:Button name="net-code-toggle" class="mm-net-link" text="¿Tenés un código de sala?" />
+                                <ui:VisualElement name="net-code-row" class="mm-net-code-row">
+                                    <ui:TextField name="net-code" max-length="8" class="mm-net-field mm-net-field--code" />
+                                    <ui:Button name="net-join" class="mm-back mm-net-join" text="Unirse" />
+                                </ui:VisualElement>
+                            </ui:VisualElement>
+                        </ui:VisualElement>
+                    </ui:VisualElement>
                 </ui:VisualElement>
+                <ui:VisualElement class="mm-book-ribbon" picking-mode="Ignore" />
+                <ui:VisualElement class="mm-book-footer">
+                    <ui:Button name="net-back" class="mm-back mm-book-back" text="Volver" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+            <ui:VisualElement class="mm-credits-help" picking-mode="Ignore">
+                <ui:Label text="Esc" class="keycap keycap--dark" />
+                <ui:Label text="volver" class="reader-help-text" />
             </ui:VisualElement>
         </ui:VisualElement>
     </ui:VisualElement>
