@@ -420,6 +420,79 @@ compilado (Runtime, Editor y Tests.EditMode OK) y EditMode filtrado a los tests 
      «E: Agarrar»; una perilla del laboratorio la muestra enseguida. En el Quest, con el temblor normal de la mano, sale a ~1 s (si no sale
      nunca, subir `HintDwellMath.CalmDegreesPerSecond`).
 
+### Tanda 14 (segunda lista del 8/12, parte de la PC2; commits `cca39b56..deec5e32`; .md en `pc1/tandas/`, scripts en `pc1/scripts/`)
+
+**Hay que regenerar el mapa** (`MapBuilder.Build`): piedras-flores14 (rocas, piedras para tirar, flores de macetas y cabañas), bolos14 (malla y
+collider de los bolos), flotar14 (caja de ejemplo apoyada) y barreras14 (cortinas de las rejas de luz) salen del Build. atriles14, multiplayer5 y
+tooltips14 son solo código. En la PC2: export limpio de HEAD compilado (Runtime, Editor y Tests.EditMode OK), shaders `StylizedLit`,
+`StylizedFoliage` y `MagicBarrier` sin errores en la consola, y EditMode filtrado a los tests de las 7 tandas: **37/37 en verde**. Sin Play, sin
+smoke y sin Build. **No instalado (de Damián):** la fila «J — en red: lista de jugadores» de los controles en `GrimoireTexts` y en
+`GAME_DESIGN.md` (diff en `Logs/tanda/multiplayer5-GrimoireTexts-para-Damian.diff`, en la PC2).
+
+**Tests (una vez para toda la tanda)**
+
+104. EditMode: `PiedrasFloresTests` (3), `MeshSmoothingTests` (5), `FoliageAllTreesTests` (3), `BowlingPinMeshTests` (3), `BowlingPinsMathTests`,
+     `MagicCurtainMeshTests` (4), `SpellOriginMathTests` (2), `PlayerListMathTests` (4), `HoverHintMathTests` (6) y `HintDwellMathTests` en verde.
+105. **Build del mapa** con todo instalado. En la consola, sin errores de los shaders `StylizedLit`, `StylizedFoliage` y `SpellSimulator/MagicBarrier`,
+     y sin `[Mapa] cortinas: no hay …`. Crea `MagicBarrier.mat`, `Tutorial_BarrierCurtain_*.asset` y cambia `Toy_BowlingPin.asset`: van en el commit del mapa.
+106. `HarnessPlaySmoke`: «torre 2, piso 2: flotantes 3/3 fijados (3), caja de ejemplo apoyada True, en el cubo sin fijar no cuenta True y flotando
+     si True» (flotar14) y «KI-183: un chorro de agua desde el atril del campo no lo mueve» sigue en verde (atriles14).
+
+**Piedras y flores (piedras-flores14)**
+
+107. **Captura** `Docs/Capturas/piedras14.png`: rocas sueltas y un peñasco al sol. Marrones, mates, redondeadas, con las grietas de la textura y sin
+     el filo blanco del borde (si quedan muy oscuras o rojas, ajustar `_RockTint` en `MapBuilder.ApplyRockLook`).
+108. Flores: una maceta de la torre, un macetón de la terraza y la jardinera de una cabaña tienen cabezas de sprite, sin cubitos ni conitos. Si
+     aparecen otras flores viejas, anotar dónde y qué objeto en `RESULTADOS_PC1.md`.
+109. Fuego (Play): prender el pasto en un manchón de flores. Las flores se tuestan y desaparecen con el pasto, sin quedar de colores sobre la
+     ceniza. **Captura** `Docs/Capturas/flores_quemadas.png`.
+
+**Bolos (bolos14)**
+
+110. Play en Pradera y `pc1/scripts/bolos14__chequeo.cs`: a los 3 s `[bolos14] OK` (12 bolos, 12 colliders convexos, 0 cápsulas, 12 mallas con base,
+     ninguno caído solo). **Captura** de un bolo volteado: abajo la tapa blanca con el contorno de tinta cerrado (`Docs/Capturas/bolos14.png`).
+     Parados no se tambalean ni flotan, y la roca por la rampa sigue volteando la mitad.
+
+**Caja de flotar (flotar14)**
+
+111. Torre, piso 2, estación 1: la caja de ejemplo arranca apoyada en el piso; agarrada con E y mantenida en el cubo queda flotando y prende el
+     farolito. Libro, vela y maceta siguen flotando. El reinicio del mundo la devuelve al piso.
+
+**Barreras mágicas (barreras14)**
+
+112. Fuera de Play, después del Build: `pc1/scripts/barreras14__capturas.cs`. El log tiene que decir 4 cortinas y deja 6 capturas en
+     `Logs/barreras14/` (`pc_`/`quest_` de terraza, puerta y centro). En `quest_` el velo lavanda y las runas blanco lavanda, sin violeta
+     saturado ni blanco quemado. Subir `Docs/Capturas/barreras14_{pc,quest}_terraza.png`. Si se ve muy fuerte o tenue: `_Intensity`, `_Veil`,
+     `_RuneAmount`, `_Sparks` en `MagicBarrier.mat`.
+113. En Play (o Scene view con «Always Refresh») las runas suben y las ondas corren. En el Quest, la terraza del tutorial sin bajón de cuadros.
+
+**Atriles (atriles14): los hechizos no tiran su atril**
+
+114. En el Build, desde un **caballete de tutorial** y desde un **atril con slot**: viento (cono, ráfaga y hacia arriba), agua (chorro), fuego y
+     fuego con crush, tierra (roca, estacas, muro) y cristal. El atril no se mueve, no se prende, no se rompe ni queda cristalizado, y lo de
+     enfrente sí recibe el hechizo; el chorro no corta en la madera; la roca cae delante sin volcarlo y después tirarle la roca con la mano sí lo
+     golpea. Con un lienzo **en la mano**, el propio viento hacia abajo sigue impulsando al jugador. Opcional: `pc1/scripts/atriles14__diagnostico-atriles.cs`
+     (ningún sostén es un edificio).
+
+**Multijugador con dos equipos (multiplayer5; A = anfitrión, B = cliente)**
+
+115. **Morir y reaparecer** en Libre: B se mete en el fuego o recibe hechizos de A hasta 0: ve «Te desmayaste», aparece en el Nexo con la vida
+     llena y sin arder; en A, B salta al Nexo sin deslizarse y sale «B se desmayó y volvió al Nexo». Al revés con A. B se regenera solo tras 6 s
+     sin daño. Con «sin daño» en B, B no recibe daño. En duelo, llegar a 0 termina la ronda y nadie vuelve al Nexo; un espectador sí se desmaya.
+116. **Lista de jugadores:** en PC, J abre la lista con los dos (anfitrión primero, «vos», PC o VR, vida y desmayos); la vida baja en ≤ 0,5 s al
+     recibir daño; J la cierra; un tercero que entra o sale cambia la lista al instante; escribiendo el nombre de un hechizo, J no la abre. En VR,
+     el índice del grimorio tiene «VI Jugadores (2)» con la misma lista; sin partida en red no aparece.
+117. **Dos jugadores en el mismo lienzo:** A y B dibujan a la vez en el mismo atril trazos largos y cruzados: en las dos máquinas, dos trazos
+     separados, sin líneas que salten de uno a otro (también uno en VR y otro en PC). A traza largo mientras B hace trazos cortos: el de A crece
+     parejo en B. Goma, deshacer y trapo siguen andando sobre trazos de los dos.
+
+**Pistas según la mano (tooltips14)**
+
+118. PC, quieto ~1 s en cada caso: con la **pluma sobre un lienzo** (hoja, caballete o grimorio abierto) solo «Tab: Vista completa», sin «E:
+     Agarrar»; con la mano libre vuelve «E: Agarrar». Con una caja agarrada, apuntando a una puerta u otra caja: ninguna pista de E. Con la goma
+     sobre el tintero fijo: nada; con la pluma: «Tintero fijo (…) · R: Recargar tinta». Quest: con la pluma en una mano, el rayo de la otra sobre
+     una hoja sigue mostrando agarrar. Capturas opcionales: `Docs/Capturas/hud/tooltips14_{pluma,mano_libre}_lienzo.png`.
+
 ## 4. HarnessTutorials, solo los ejercicios nuevos
 
 - `HarnessTutorials.Run("earth.pulverize", true)` y `HarnessTutorials.Run("earth.crush", true)` (info8). Se espera «N blanco(s) roto(s)» y
