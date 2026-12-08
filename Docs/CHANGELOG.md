@@ -5,6 +5,10 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-08 — Brillos sin tonemapping con núcleo caliente (vidrio-terraza)
+
+- Quest y WebGL en Media: las rejas de luz de la barrera del tutorial, sobre las almenas de la terraza, se veían como «marcos violeta». Ya se comprimían con `LdrGlow`, pero sin bloom quedaban lavanda saturado y plano. Ahora `StylizedLit` además aclara cada brillo hacia blanco según su pico (`LdrGlowMath.CoreWhite = 0,45`), sin quemarlo ni cambiar el tono. En PC con post-proceso no cambia. No era `TerraceGlass`: su brillo de 1,35 es el grabado dorado, que ya se dibuja con `StylizedLit`.
+
 ## 2026-12-08 — Suelo y flores (PC2): manchas de roca del valle y flores lejanas (revision-pc1)
 
 - Las manchas de roca pintadas en la pradera ya no se ven como charcos grises hundidos: en el valle tienen el borde ondulado, islas de pasto (también en el pasto 3D) y piedra marrón como las rocas. Las flores se borran de 24 a 34 m (`_FarFade`), así que desde la terraza ya no aparecen las coronas amarillas lejanas. Los árboles con hojas viejas que listó la PC1 ya tenían la copa de Lucio desde follaje-todos (revision-pc1). Test `RevisionPc1Tests` (4).

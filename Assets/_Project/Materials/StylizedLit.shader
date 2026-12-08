@@ -663,7 +663,10 @@ Shader "SpellSimulator/StylizedLit"
 
                 // Brillos (color de vértice HDR) sin tonemapping: 1 - e^-x conserva el tono (lavanda) en vez del violeta saturado plano.
                 half glow = saturate((max(input.color.r, max(input.color.g, input.color.b)) - 1.0) * 4.0) * _GlowLdr;
-                col = lerp(col, 1.0 - exp(-max(col, 0.0)), glow);
+                half3 squeezed = 1.0 - exp(-max(col, 0.0));
+                half peak = max(squeezed.r, max(squeezed.g, squeezed.b));
+                squeezed = lerp(squeezed, peak.xxx, 0.45 * peak);   // nucleo caliente (LdrGlowMath.CoreWhite): se lee como luz, no como pintura
+                col = lerp(col, squeezed, glow);
 
                 col = MixFog(col, input.fog);
                 return half4(col, 1);
