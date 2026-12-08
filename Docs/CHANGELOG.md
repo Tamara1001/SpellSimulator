@@ -5,6 +5,10 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-08 — ARTE DEL MAPA (PC2): terraza de cristal
+
+- Terraza de la torre: disco central de cristal con grabado dorado (se rompe con fisica10), faroles de Coco en los 10 postes, arañita de velas, banderines y baranda interior torneada; losa con agujero y vigas del piso 2 que no lo cruzan (arte-mapa4).
+
 ## 2026-12-08 — FÍSICA (PC2): vidrio rompible en la terraza
 
 - Vidrio rompible (fisica10): el disco del piso de la terraza se rompe con una piedra tirada o la roca de tierra (no al pisarlo ni saltar), suelta esquirlas del DebrisPool con sonido de vidrio, quien está encima cae al piso 2 sin daño y vuelve con el reinicio. Material Vidrio.

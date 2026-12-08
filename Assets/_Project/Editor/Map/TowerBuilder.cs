@@ -38,6 +38,11 @@ namespace SpellSimulator.EditorTools.Map
 
         // Rampas: radio interno/externo, giro total y angulo de inicio por piso.
         public const float RampInner = 4.1f;
+        /// <summary>
+        /// Arte-mapa4 (Tamara: «Me encanta el piso de cristal»): la losa de la terraza tiene un agujero de este radio en el centro, que tapa el
+        /// disco de cristal rompible de <c>TowerTerraceGlass</c> (si se rompe, se cae al piso 2). Deja 0,2 m de piedra bajo la baranda interior.
+        /// </summary>
+        public const float TerraceGlassRadius = 3.9f;
         public const float RampOuter = InnerRadius - 0.05f;
         public const float RampTurn = 180f;
         /// <summary>
@@ -359,10 +364,16 @@ namespace SpellSimulator.EditorTools.Map
                 // Pisos de tablas en tres tonos; la terraza sigue siendo de piedra.
                 Color topColor = isTerrace ? LowPolyMesh.Jitter(StoneA, 0.08f, i * 7) : WoodFloor;
                 bool hole = FloorHole(floor, (a0 + a1) * 0.5f);
-                // Centro: siempre. Anillo externo: salvo el hueco de la rampa.
-                if (isTerrace) b.Tri(new Vector3(0f, y, 0f), Polar(RampInner, a1, y), Polar(RampInner, a0, y), topColor);
+                // Centro: siempre (en la terraza, un anillo alrededor del agujero del cristal). Anillo externo: salvo el hueco de la rampa.
+                if (isTerrace)
+                {
+                    const float g = TerraceGlassRadius;
+                    b.Quad(Polar(g, a0, y), Polar(g, a1, y), Polar(RampInner, a1, y), Polar(RampInner, a0, y), topColor);
+                    b.Quad(Polar(g, a1, y - thickness), Polar(g, a0, y - thickness), Polar(RampInner, a0, y - thickness), Polar(RampInner, a1, y - thickness), WoodDark);
+                    b.Quad(Polar(g, a1, y - thickness), Polar(g, a1, y), Polar(g, a0, y), Polar(g, a0, y - thickness), StoneB);
+                }
                 else Boards(b, a0, a1, hole, y);
-                if (floor > 0) b.Tri(new Vector3(0f, y - thickness, 0f), Polar(RampInner, a0, y - thickness), Polar(RampInner, a1, y - thickness), WoodDark);
+                if (floor > 0 && !isTerrace) b.Tri(new Vector3(0f, y - thickness, 0f), Polar(RampInner, a0, y - thickness), Polar(RampInner, a1, y - thickness), WoodDark);
                 if (hole)
                 {
                     // Borde del hueco.
@@ -952,7 +963,10 @@ namespace SpellSimulator.EditorTools.Map
                     float outer = overHole ? RampInner - 0.08f : InnerRadius - 0.05f;
                     Vector3 dir = Polar(1f, a, 0f);
                     Quaternion rot = Quaternion.LookRotation(dir);
-                    b.Box(Matrix4x4.TRS(dir * (outer + 0.3f) * 0.5f + Vector3.up * y, rot, Vector3.one), new Vector3(0.18f, 0.18f, outer - 0.3f), WoodDark);
+                    // Bajo la terraza la viga arranca en el borde del agujero del cristal (si no, se veria cruzando el cristal y el que cae la atravesaria).
+                    float inner = f == Floors ? TerraceGlassRadius : 0.3f;
+                    if (outer - inner > 0.2f)
+                        b.Box(Matrix4x4.TRS(dir * (outer + inner) * 0.5f + Vector3.up * y, rot, Vector3.one), new Vector3(0.18f, 0.18f, outer - inner), WoodDark);
                     if (overHole) continue;
                     // Canecillo de dos piezas.
                     float under = ceiling - 0.18f;

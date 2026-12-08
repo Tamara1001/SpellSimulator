@@ -50,6 +50,7 @@ namespace SpellSimulator.EditorTools.Map
             tris += BuildMountainPines(map);   // despues de las rocas y con rng propio: el resto del mapa no se mueve
             tris += BuildFarRange(map);
             tris += TowerBuilder.Build(map, lit, TowerOrigin());
+            tris += TowerTerrace.Build(map.Find("Tower"), lit);   // arte-mapa4: cristal rompible, faroles, araña, banderines y baranda torneada
             var output = Object.FindFirstObjectByType<Output.SpellOutputController>();
             MapDetails.BuildWaterfall(map, output);
             WaterShore.Bake();

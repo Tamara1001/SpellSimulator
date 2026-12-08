@@ -408,8 +408,9 @@ namespace SpellSimulator.EditorTools.Map
 
             // Baranda circular COMPLETA en el borde interior de la rampa: sella el disco central (no se camina por el medio) y el hueco.
             // ... salvo el paso al centro de cristal (TerraceRules.CenterGateAngle), que tapa la barrera de CenterGate hasta agacharse y saltar.
-            Rails(b, parent, "Tutorial_TerraceRailIn", TowerBuilder.RampInner, 0f, TerraceRules.CenterGateAngle - TerraceRules.CenterGateHalfArc, y);
-            Rails(b, parent, "Tutorial_TerraceRailIn", TowerBuilder.RampInner, TerraceRules.CenterGateAngle + TerraceRules.CenterGateHalfArc, 360f, y);
+            // Arte-mapa4: de esta baranda quedan solo los colliders; la que se ve (torneada, con pilares en las puntas del paso) la arma TowerTerrace.
+            Rails(null, parent, "Tutorial_TerraceRailIn", TowerBuilder.RampInner, 0f, TerraceRules.CenterGateAngle - TerraceRules.CenterGateHalfArc, y);
+            Rails(null, parent, "Tutorial_TerraceRailIn", TowerBuilder.RampInner, TerraceRules.CenterGateAngle + TerraceRules.CenterGateHalfArc, 360f, y);
             // Borde exterior del hueco (lado del balcon): el pozo se cierra hasta unos grados antes de la boca de la rampa.
             Rails(b, parent, "Tutorial_TerraceRailOut", TowerBuilder.InnerRadius, HoleFrom, HoleTo - 12f, y);
             RailSegment(b, parent, "Tutorial_TerraceRailEnd", TowerBuilder.Polar(TowerBuilder.RampInner, HoleFrom, y), TowerBuilder.Polar(TowerBuilder.InnerRadius, HoleFrom, y));
