@@ -127,7 +127,7 @@ namespace SpellSimulator.Tests
         {
             foreach (var c in TutorialChallenges.All)
             {
-                Assert.AreEqual(c.Site == TutorialChallenges.ArchiveSite, c.Guided, c.Id);
+                Assert.AreEqual(c.Site == TutorialChallenges.ArchiveSite || c.Site == TutorialChallenges.RuneShopSite, c.Guided, c.Id);   // info2: runas con plantilla
                 if (c.Goal == ChallengeGoal.LampLit) Assert.AreNotEqual(Vector3.zero, c.AimPoint, c.Id);
                 if (c.TargetOnCanvas) Assert.AreEqual(ChallengeCanvas.PaperFlat, c.Canvas, c.Id);
             }

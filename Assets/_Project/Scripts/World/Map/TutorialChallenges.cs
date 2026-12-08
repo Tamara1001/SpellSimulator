@@ -30,6 +30,8 @@ namespace SpellSimulator.World.Map
         FireOut,
         /// <summary>Aparece un cuerpo de tierra nuevo que sale disparado (al menos <see cref="TutorialChallenges.ThrowSpeed"/>).</summary>
         RockThrown,
+        /// <summary>Aparece un cristal nuevo (esquirla o cupula: <see cref="CrystalTimedVisual"/>; no son ExpiringBody).</summary>
+        CrystalBody,
     }
 
     /// <summary>Como se pone el lienzo: un papel que el jugador acomoda (parado o acostado) o un lienzo fijo del sitio.</summary>
@@ -92,6 +94,10 @@ namespace SpellSimulator.World.Map
         public bool Toy;
         /// <summary>Linea del cartelito de un juguete («Probá: …»), debajo de la plaquita con el sello.</summary>
         public string Hint;
+        /// <summary>El objeto en <see cref="AimPoint"/> es el prisma del rincon: destella si le pasa cerca un hechizo de cristal (PrismFlash).</summary>
+        public bool PrismFlash;
+        /// <summary>Al lado del lienzo va la mesita de las runas: una runa de piedra que se repone y el farolito «la runa disparo» (RuneLessonLamp).</summary>
+        public bool RuneLesson;
     }
 
     /// <summary>
@@ -162,6 +168,8 @@ namespace SpellSimulator.World.Map
         public const float ThrowSpeed = 3f;
 
         public const string ArchiveSite = "Struct_Archive";
+        /// <summary>Raiz de la tienda de runas del bazar (MapRestocker.Shop): frente = -Z local; la demo de runas ocupa x -1,7..1,7, z -1,1..-4,8.</summary>
+        public const string RuneShopSite = "Tienda de runas";
         private static readonly string[] ArchiveCrate = { "Archive_Crate" };
         private static readonly string[] ArchiveFeathers = { "Archive_Feather_0", "Archive_Feather_1", "Archive_Feather_2" };
         /// <summary>Bloque de piedra rompible sobre la arena (lo arma MapTutorialStations; la estaca esta fundida en la malla estatica del Archivo).</summary>
@@ -186,14 +194,17 @@ namespace SpellSimulator.World.Map
                 // ---- Archivo (Docs/TUTORIALES_PLAN.md, grupo A): plantilla dibujada. Marco local de Struct_Archive (+Z norte, +X este).
                 // Variantes: prisma en (-6.18, -2.07) a 1,17 m; lampara de pie en (-5.77, -2.93), pantalla a 1,36 m. Dos atriles: (-4.9, -0.9) al
                 // prisma y (-4.6, -3.4) a la lampara (lejos del atril del libro, en (-3.88, -1.61)).
-                new TutorialChallenge { Id = "archive.crystal", Offered = false, Site = ArchiveSite, Sign = "Sign_Archive_1", Sigil = "crystal", SignId = "column", SignCount = 2, SignAngle = 0f,
-                    Guided = true,   // simetrico: un solo signo a 270 desvia el campo ~55 del rayo (HarnessTutorials 2026-12-07)
-                    Canvas = ChallengeCanvas.PaperUpright, CanvasAt = new Vector3(-4.9f, 1.2f, -0.9f), Aim = new Vector3(-1.28f, -0.03f, -1.17f),
-                    StandAt = new Vector3(-4.16f, 0f, -0.22f), Goal = ChallengeGoal.EarthBody },
                 new TutorialChallenge { Id = "archive.light", Site = ArchiveSite, Sign = "Sign_Archive_1", Sigil = "light", SignId = "column", SignCount = 2, SignAngle = 0f,
                     Guided = true,
                     Canvas = ChallengeCanvas.PaperUpright, CanvasAt = new Vector3(-4.6f, 1.3f, -3.4f), Aim = new Vector3(-1.17f, 0.06f, 0.47f),   // KI-198: subido de 1,2 m; sigue apuntando a AimPoint
                     StandAt = new Vector3(-3.67f, 0f, -3.77f), Goal = ChallengeGoal.LampLit, AimPoint = new Vector3(-5.77f, 1.36f, -2.93f) },
+                // Cristal (pedido de Tamara 2026-12-07): 2.ª pagina del mismo atril, con la receta real (sigilo + una columna abajo). Antes no
+                // llegaba nunca porque la esquirla no es un ExpiringBody (la meta es CrystalBody). Va despues de la luz: la estacion sigue
+                // llamandose archive.light (y su lampara, TutLamp_archive_light). El prisma del rincon destella si la esquirla le pasa cerca.
+                new TutorialChallenge { Id = "archive.crystal", Site = ArchiveSite, Sign = "Sign_Archive_1", Sigil = "crystal", SignId = "column", SignCount = 1,
+                    Recipe = "crystal_shard", Guided = true,
+                    Canvas = ChallengeCanvas.PaperUpright, CanvasAt = new Vector3(-4.6f, 1.3f, -3.4f), Aim = new Vector3(-1.17f, 0.06f, 0.47f),
+                    StandAt = new Vector3(-3.67f, 0f, -3.77f), Goal = ChallengeGoal.CrystalBody, AimPoint = new Vector3(-6.18f, 1.17f, -2.07f), PrismFlash = true },
                 // Movimiento (KI-201: nicho girado -195°, a 50°): caja en (4.49, 4.66), plumas en (3.80, 5.23), canasta en (4.70, 5.59); el portal esta en el centro (KI-200).
                 new TutorialChallenge { Id = "archive.levitate", Site = ArchiveSite, Sign = "Sign_Archive_2", Sigil = "wind-directs-air", SignId = "levitation", SignCount = 1,
                     Recipe = "updraft", Guided = true,
@@ -223,6 +234,12 @@ namespace SpellSimulator.World.Map
                     Guided = true,
                     Canvas = ChallengeCanvas.PaperUpright, CanvasAt = new Vector3(-4.31f, 1.3f, 4.98f), Aim = new Vector3(1.12f, -1.0f, 0.93f),   // KI-170/KI-198: subido de 0,9 a 1,3 m; mismo punto de la estaca (y 0,3)
                     StandAt = new Vector3(-4.93f, 0f, 4.24f), Goal = ChallengeGoal.RockThrown },
+
+                // ---- Runas (pedido de Tamara 2026-12-07): al costado de la demo de runas, frente a la tienda. El mismo sello en el papel y en
+                // una runa: en el papel sale al cerrar el anillo; en la runa queda guardado y sale donde pega. Mesita con la runa a la izquierda.
+                new TutorialChallenge { Id = "rune.paper", Site = RuneShopSite, Sign = "Sign_RuneLesson", Sigil = "earth", Guided = true,
+                    Canvas = ChallengeCanvas.PaperFlat, CanvasAt = new Vector3(-2.8f, 0.03f, -2.6f), Aim = up, StandAt = new Vector3(-2.8f, 0f, -3.6f),
+                    Goal = ChallengeGoal.EarthBody, RuneLesson = true },
 
                 // ---- Taller de piedra (grupo B, sin plantilla): muro al fondo en z 5,6, cajas en z 3,5-3,9. «Levitar» salio del cartel (0/10).
                 new TutorialChallenge { Id = "earth.rock", Site = EarthSite, Sign = "Sign_EarthShop_1", Sigil = "earth",

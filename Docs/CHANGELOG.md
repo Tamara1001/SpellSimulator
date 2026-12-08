@@ -5,6 +5,11 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-07 — INFORMACIÓN (PC2): cristal en el atril de la luz y tutorial de runas
+
+- Cristal (pedido de Tamara): `archive.crystal` vuelve como 2.ª página del atril de la luz, con la receta real (`crystal_shard`: sigilo y una columna abajo). Antes no llegaba nunca: medía `EarthBody`, y la esquirla no es un `ExpiringBody` (meta nueva `CrystalBody` en `HarnessTutorials`). El prisma del rincón destella cuando le pasa cerca una esquirla (`PrismFlash`), y el cartel `Sign_Archive_1` explica las dos páginas. Si no llega al 80 % al medirlo, queda solo el cartel corregido.
+- Runas (pedido de Tamara): atril `rune.paper` frente a la tienda de runas. La tierra se calca en el papel y al lado hay una mesita con una runa de piedra que se repone, más el cartel «Sellos en runas». En el papel, el sello sale al cerrar el anillo; en la runa queda guardado y sale donde pega. El farolito de la mesita se prende para siempre cuando una runa dispara cerca (`RuneLessonLamp`, marca en el progreso). Tests `RuneAndPrismLessonTests`. Necesita Build.
+
 ## 2026-12-07 — MODELOS (PC2): palanca de «Saltear tutorial» con modelo WHA
 
 - Pedido de Tamara: la palanca de la terraza de la torre deja las 4 cajas (pilar de piedra, brazo de hierro, perilla roja) y pasa a `SM_Palanca_Salteo` (`Tools/Blender/WHA/palanca.py`): pie de madera oscura con fajas y esquineros de latón, placa de latón arriba del pie, a la altura de la vista, con «SALTEAR / TUTORIAL» en Lora (la serif de la UI del juego), eje entre mejillas de latón y brazo de latón inclinado −22° con mango de madera clara y una perilla teja grande (bola de 11 cm). 2085 tris (texto incluido). Mismo collider, mismo componente y misma nota; si falta el FBX, `MapTutorial.SkipLever` vuelve a las cajas. Necesita Build. Capturas: `Capturas/palanca_salteo_*.png`. Docs: WHA_MODELOS §2c.

@@ -279,6 +279,7 @@ namespace SpellSimulator.EditorTools
             Draw(canvas, s, v, bench);
             var bodies0 = Object.FindObjectsByType<ExpiringBody>(FindObjectsSortMode.None);
             int bodiesBefore = bodies0.Length;
+            int crystalsBefore = Object.FindObjectsByType<CrystalTimedVisual>(FindObjectsSortMode.None).Length;
             var oldBodies = new HashSet<ExpiringBody>(bodies0);
             float rockSpeed = 0f;
             bool burningAtCast = s.Goal == ChallengeGoal.FireOut && s.Targets.Count > 0 && s.Targets[0] != null
@@ -349,6 +350,9 @@ namespace SpellSimulator.EditorTools
                 case ChallengeGoal.EarthBody:
                     int now = Object.FindObjectsByType<ExpiringBody>(FindObjectsSortMode.None).Length;
                     ok = now > bodiesBefore; what = $"cuerpos de tierra {bodiesBefore}->{now}"; break;
+                case ChallengeGoal.CrystalBody:
+                    int crystalsNow = Object.FindObjectsByType<CrystalTimedVisual>(FindObjectsSortMode.None).Length;
+                    ok = crystalsNow > crystalsBefore; what = $"cristales {crystalsBefore}->{crystalsNow}"; break;
                 case ChallengeGoal.RockFloats:
                     ok = RockFloating(out what); break;
                 case ChallengeGoal.TargetsMoved:

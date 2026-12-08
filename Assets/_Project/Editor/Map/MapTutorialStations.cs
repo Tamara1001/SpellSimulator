@@ -181,6 +181,13 @@ namespace SpellSimulator.EditorTools.Map
                 Undo.RegisterCreatedObjectUndo(lamp, lamp.name);
             }
 
+            // Cristal (Archivo): el prisma del rincon destella cuando le pasa cerca una esquirla (PrismFlash). Cuelga del atril.
+            foreach (var p in pages)
+                if (p.PrismFlash) PrismGlow(root, material, rootName, center + site.TransformVector(p.AimPoint - p.CanvasAt));
+            // Runas: mesita a la izquierda de quien dibuja, con una runa de piedra que se repone y el farolito «la runa disparo».
+            foreach (var p in pages)
+                if (p.RuneLesson) RuneTable(root, material, rootName, local, At(site, p.StandAt));
+
             // Blancos del plan: bloque rompible, cajas livianas y la caja apoyada sobre el lienzo acostado. Los juguetes no tocan sus
             // blancos (son de fisica; las tablas del puente recien existen en Play): solo los usa el harness para medir.
             foreach (var p in pages)
@@ -205,6 +212,86 @@ namespace SpellSimulator.EditorTools.Map
             }
             EditorUtility.SetDirty(guide);
             return true;
+        }
+
+        private static readonly Color PrismGlowColor = new Color(1.6f, 2.6f, 3.4f);
+        /// <summary>Distancia (m) de la mesita de las runas al centro del lienzo, a la izquierda de quien dibuja.</summary>
+        public const float RuneTableSide = 0.95f;
+        /// <summary>Segundos para reponer la runa de la mesita (como las de piedra del puesto de suministros).</summary>
+        public const float RuneRestockSeconds = 45f;
+
+        /// <summary>Destello del prisma del rincon del cristal: bipiramide un poco mas grande que la de la malla, apagada, con PrismFlash.</summary>
+        private static void PrismGlow(Transform root, Material material, string rootName, Vector3 at)
+        {
+            var m = new LowPolyMesh();
+            const float radius = 0.13f, half = 0.2f;
+            m.Frustum(Matrix4x4.identity, radius, 0f, 0f, half, 6, PrismGlowColor);
+            m.Frustum(Matrix4x4.identity, 0f, radius, -half, 0f, 6, PrismGlowColor, false);
+            var prism = new GameObject("TutPrism").transform;
+            prism.SetParent(root, false);
+            prism.position = at;
+            var flash = MapBuilder.Place("Flash", prism, MapBuilder.SaveMesh(m.Build("Tut_" + rootName + "_PrismFlash")), material, at, Quaternion.identity);
+            flash.isStatic = false;
+            flash.SetActive(false);
+            prism.gameObject.AddComponent<PrismFlash>().Configure(flash);
+        }
+
+        /// <summary>
+        /// Mesita de las runas (pedido de Tamara 2026-12-07): a la izquierda del lienzo, una runa de piedra que se repone (SupplyPoint, como
+        /// el puesto de suministros), el farolito que se prende para siempre cuando una runa dispara cerca (RuneLessonLamp) y el cartel.
+        /// </summary>
+        private static void RuneTable(Transform root, Material material, string rootName, Vector3 canvasLocal, Vector3 standAt)
+        {
+            const float top = 0.72f, w = 0.6f, d = 0.45f;
+            Vector3 at = new Vector3(canvasLocal.x - RuneTableSide, 0f, canvasLocal.z);
+            var b = new LowPolyMesh();
+            b.Box(Matrix4x4.Translate(at + Vector3.up * (top - 0.025f)), new Vector3(w, 0.05f, d), DarkWood, Wood);
+            foreach (var (sx, sz) in new[] { (-1f, -1f), (1f, -1f), (-1f, 1f), (1f, 1f) })
+                b.Box(Matrix4x4.Translate(at + new Vector3(sx * (w * 0.5f - 0.05f), (top - 0.05f) * 0.5f, sz * (d * 0.5f - 0.05f))), new Vector3(0.05f, top - 0.05f, 0.05f), DarkWood);
+            // Farolito en la esquina de atras, como el de «hecho» pero sobre la mesa.
+            Vector3 lampAt = at + new Vector3(-w * 0.5f + 0.06f, top, d * 0.5f - 0.06f);
+            const float lampH = 0.3f;
+            b.Box(Matrix4x4.Translate(lampAt + Vector3.up * (lampH * 0.5f)), new Vector3(0.03f, lampH, 0.03f), Iron);
+            WhaProps.CocoLanternInto(b, lampAt + Vector3.up * lampH, LanternHeight, GlassOff);
+            var table = MapBuilder.Place("RuneTable", root, MapBuilder.SaveMesh(b.Build("Tut_" + rootName + "_RuneTable")), material, root.position, root.rotation);
+            table.isStatic = true;
+            var col = table.AddComponent<BoxCollider>();
+            col.center = at + Vector3.up * (top * 0.5f);
+            col.size = new Vector3(w, top, d);
+
+            float glassY = WhaProps.CocoGlassCenterY(LanternHeight);
+            var glowMesh = new LowPolyMesh();
+            WhaProps.CocoGlassInto(glowMesh, Vector3.down * glassY, LanternHeight, GlowColor);
+            var glow = MapBuilder.Place("RuneGlow", root, MapBuilder.SaveMesh(glowMesh.Build("Tut_" + rootName + "_RuneGlow")), material,
+                root.TransformPoint(lampAt + Vector3.up * (lampH + glassY)), root.rotation);
+            glow.AddComponent<TutorialLampGlow>();
+            glow.SetActive(false);
+
+            // La runa: plantilla apagada bajo un punto de reposicion en el centro de la mesa (aparece sola y vuelve a aparecer al gastarse).
+            var host = new GameObject("RuneSupply").transform;
+            host.SetParent(root, false);
+            host.localPosition = at + Vector3.up * top;
+            host.localRotation = Quaternion.identity;
+            host.gameObject.AddComponent<RuneLessonLamp>().Configure(glow);
+            var rune = MapContraptions.CreateRune(RuneKind.Stone, "RuneLesson_Stone", host.position, material);
+            if (rune != null)
+            {
+                var anchor = new GameObject("SpawnAnchor").transform;
+                anchor.SetParent(host, false);
+                anchor.localPosition = new Vector3(0.08f, 0.07f, -0.04f);
+                anchor.rotation = Quaternion.Euler(90f, host.eulerAngles.y, 0f);
+                rune.transform.SetParent(host, true);
+                rune.transform.SetPositionAndRotation(anchor.position, anchor.rotation);
+                rune.SetActive(false);
+                host.gameObject.AddComponent<SupplyPoint>().Configure(rune, anchor, RuneRestockSeconds, 1, "rune-lesson");
+            }
+            else Debug.LogWarning("[Tutoriales] sin PaperCanvas: la mesita de las runas queda sin runa.");
+
+            // Cartel al otro lado de la mesa, de cara a quien dibuja.
+            Vector3 signAt = root.TransformPoint(at + Vector3.left * 0.75f);
+            Vector3 toViewer = standAt - signAt; toViewer.y = 0f;
+            CanvasDesigns.Sign(root, material, "Sign_RuneLesson", signAt, toViewer.sqrMagnitude > 1e-4f ? toViewer.normalized : -root.forward,
+                "Sellos en runas", "En el papel, el sello sale\nal cerrar el anillo.\nEn una <b>runa</b> queda guardado:\nagarrala y tirala, sale donde pega.\nProbá la <b>tierra</b> en los dos.");
         }
 
         /// <summary>
