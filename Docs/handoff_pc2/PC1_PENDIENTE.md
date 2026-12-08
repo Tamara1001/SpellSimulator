@@ -334,6 +334,92 @@ no hay tonemapping y se recortan a violeta saturado. `Rendering/LdrGlow` pone `_
     `resuelto 2026-12-xx (PC1, captura webgl_marcos_terraza.png)` y commitear la captura con esa línea. En el Quest (cuando haya build), las
     mismas rejas tienen que verse lavanda.
 
+### Tanda 13 (prueba del 8/12, parte de la PC2; commits `2a2a3991..ddfb6a07`; .md en `pc1/tandas/`, scripts en `pc1/scripts/`)
+
+**Hay que regenerar el mapa** (`MapBuilder.Build`): suavizado13 (normales de las rocas y pasto apoyado en el terreno) y follaje-todos (CC0 Lite y
+pinos con tarjetas de Lucio) salen del Build. Lo demás es código y se ve en el próximo build (PC y Quest). En la PC2: export limpio de HEAD
+compilado (Runtime, Editor y Tests.EditMode OK) y EditMode filtrado a los tests de las 9 tandas: **79/79 en verde** (incluye `VrHandLookTests` y
+`MovementMathTests` de manos13, que nunca se habían corrido). Sin Play, sin smoke y sin Build.
+
+**Tests y smoke (una vez para toda la tanda)**
+
+84. EditMode completo. Tienen que estar en verde, entre otros: `GrabAnchorMathTests` (8), `HeldPoseMathTests`, `VrAimAssistTests`, `VrCanvasViewTests`,
+    `VrHandLookTests` (1), `VrSleeveTests`, `VrFloatingHandsTests`, `MovementMathTests` (2), `PortalTransitMathTests` (5), `PlayerContactMathTests`,
+    `NetPosesTests`, `RemoteBodyYawTests` (14 entre los tres), `BrushbuddyHatMathTests` (6), `FoliageReactionMathTests` (6), `FoliageBurnTests`,
+    `MeshSmoothingTests` (5), `FoliageAllTreesTests` (3) y `HintDwellMathTests` (5).
+85. `HarnessPlaySmoke` completo, mirando en especial la «Matriz de agarre», `HarnessNearGrab`, `HarnessVrHeld` y la vista de frente (agarre13).
+
+**Mapa (suavizado13 y follaje-todos)**
+
+86. Regenerar el mapa. En la consola: `[Suavizado] N mallas con normales suavizadas` con N ≥ 7, y la línea `[Follaje]` con «CC0 con copa de
+    tarjetas: N. Pinos con copa de tarjetas: M.» y «Pinos de la ladera con copa de tarjetas: K».
+87. **1 captura** de un peñasco o del círculo de piedras con luz de costado: `Docs/Capturas/suavizado13_piedras.png` (la luz pasa redondeada, las
+    aristas de los bloques siguen marcadas y el contorno de tinta no cambia).
+88. **Pasto flotante:** desde la ventana del tutorial de la torre (y desde la terraza, donde el Quest mostró flores flotando), mirar si siguen las
+    hojitas o flores en el aire. **Captura** `Docs/Capturas/suavizado13_pasto.png`; si siguen, anotar la posición (x, z) y qué objeto es en la
+    jerarquía (`GrassChunk`, `FoliagePrototype` o ambiente).
+89. **Suelo troceado:** no se encontró la causa leyendo el código. **Captura** `Docs/Capturas/suelo_troceado.png` con el lugar y la distancia desde
+    donde se ve, y anotar en `RESULTADOS_PC1.md` las mallas que falten suavizar y los árboles que sigan con hojas viejas (`Cc0Tree_*`, `Pine_*`, `Oak_*`).
+90. Correr `pc1/scripts/follaje-todos__PresupuestoFollaje.RunCommand.cs` y anotar sus números en `RESULTADOS_PC1.md`: pinos y CC0 tienen que salir
+    con `FoliageBurn` igual a sus piezas de copa. **1 captura** con pinos y un CC0 adelante y la ladera atrás: `Docs/Capturas/follaje_todos.png`
+    (pinos con falda por pisos, ningún árbol con copa facetada).
+91. **Medir en el Quest el follaje completo:** el cálculo da ~106k tris en el mapa (+13k) y **+152 renderers que proyectan sombra**. FPS y ms de GPU
+    frente al bosque y mirando la ladera, antes y después. Si no da, las tres perillas de `Editor/Map/FoliageAllTrees.cs`, de la más barata a la
+    más cara: (1) sacarle la sombra al follaje en el Quest; (2) `MountainPineShape.CardsPerBlob` de 2 a 1 (ladera ~21k → ~10k tris); (3)
+    `PineShape.CardsPerBlob` de 4 a 3 (−25 % en los pinos del valle). Regenerar el mapa después de cada una.
+
+**Agarre VR (agarre13, Quest con mandos)**
+
+92. Agarrar una libreta y una hoja apuntando a una **esquina**: queda tomada de esa esquina, con la tinta hacia los ojos y derecha, en cualquier
+    posición de la muñeca. Dibujar en la libreta con la pluma en la otra mano. Grimorio y lienzo de atril agarrados de atrás: giran de frente.
+    Una caja y una roca con el rayo: tomadas del punto apuntado y, con el stick derecho hacia atrás, se traen hasta ~30 cm. Apuntar a un frasco
+    a 3–4 m: el punto no tiembla; con la estampa o la pluma en la mano el rayo coincide con la punta. Con manos rastreadas, agarrar una libreta
+    por la esquina con el pellizco.
+
+**Manos, cuerpo y movilidad (manos13)**
+
+93. **Logcat del hand tracking:** soltar los mandos, mover los dedos y pasar `adb logcat -s Unity | findstr "VrArmsRig"` (renglones
+    `[VrArmsRig] manos: …`, uno por cambio de estado). Decir si andan el pellizco y el puño. Lectura: «modo mandos» con «mano vista True» = los
+    mandos apoyados seguían rastreados (el blindaje de 1,5 s tiene que resolverlo; el log dice «apoyado»); «modo manos» con «colocada False» =
+    la mano no queda colocada; «colocada True» con error de dedo > 30° = el retarget.
+94. **Ropero:** cambiar el tono de piel y la túnica; las manos y las mangas cambian al instante, en VR y en los brazos de PC.
+95. **Cuerpo:** caminar frente al espejo: la cadera gira con el paso, al revés que los hombros, y parado se mece apenas.
+96. **Movilidad** (PC y Quest): pradera, torre y una rampa; saltar desde un borde justo al salir; girar en seco. No se patina ni da saltitos
+    cuesta abajo.
+
+**Portales con objetos (portales-objetos)**
+
+97. En Play: abrir una ruta y tirar una caja por el disco: sale por el frente del destino con su velocidad. Una pieza de un exhibidor no viaja
+    y un objeto agarrado sigue en la mano al cruzar.
+
+**Multijugador con dos equipos (multiplayer4; A = anfitrión, B = cliente, builds del mismo commit)**
+
+98. **Portales:** B abre con los anillos el código de otro portal: se abre en las dos máquinas, los anillos del origen muestran el código marcado
+    y los del destino el del origen, y los discos toman el color del otro extremo (log de A: `apertura pedida por 1 autorizada`). Lo mismo desde
+    A. B cruza y A lo ve aparecer en el destino sin deslizarse. B a más de 8 m no puede abrir. Entrar tarde con un portal abierto: lo ve
+    abierto. A (y B) tiran una caja por un portal abierto: aparece del otro lado al instante, sin volver al origen.
+99. **Cuerpo VR remoto (B con Quest):** B gira la cabeza sin moverse: el cuerpo acompaña pasados ~50°, nunca la cabeza al revés. B camina
+    mirando a un costado: el cuerpo se alinea. B mira abajo: el pecho se inclina. Manos y dedos como antes. B camina frente a A: la cadera gira
+    con el paso como en su espejo (también con B en PC).
+100. **Brushbuddy** (pradera): cada uno ve el gusano del otro siguiendo a SU jugador (se para a mirarlo, gatea, mueve la cola). Fuego, viento y
+     agua cerca del de B se ven en A; un sello bien lanzado por B lo hace festejar en A. B sale de la sala: en A desaparece su gusano sin errores.
+     **Sombrero** (brushbuddy-sombrero): el gusano de B, visto en A, lleva el sombrero con el color de la capa de B y cambia si B se cambia en el
+     vestidor. En una sola máquina: `pc1/scripts/brushbuddy-sombrero__chequeo.cs` en Play tiene que dar `[brushbuddy-sombrero] OK` y dejar
+     `Docs/Capturas/brushbuddy_sombrero.png` (si está torcido o hundido, ajustar `BrushbuddyHatMath`).
+101. **Golpes** (Libre, «sin daño» apagado): B (Quest) da un manotazo rápido a A: empujón y algo de vida (log de A: `manotazo de 1 a 0`); un toque
+     lento no hace nada. Al revés, también con B en PC. Con «sin daño» encendido empuja pero no lastima. A le tira una caja fuerte a B: empujón
+     y daño **una sola vez**; la caja que B tira hacia adelante no lo golpea a él. B cae encima de una caja compartida: duele como caer al piso.
+     Duelo: solo baja la vida del duelo durante la ronda. Agarrar desde A un objeto detrás del avatar de B: la cápsula no lo impide.
+
+**Follaje que reacciona (follaje-reacciona) y pistas (tooltips13)**
+
+102. Contra un roble y un pino (Build, PC y Quest): viento → hojas verdes viento abajo y copa más rala, sin pelarse; fuego → se ennegrece, suelta
+     hojitas negras y queda pelada; agua → gotea y se oscurece; ~2 min o reinicio → vuelve. FPS en el Quest con viento sobre varios árboles.
+     Opcional en Play: `pc1/scripts/follaje-reacciona__prueba-follaje.cs` (raleo ~0,66, después 0,85 y 0 tras el reinicio).
+103. Pistas: recorrer la pradera girando la vista: no saltan pistas y la mira igual cambia a «selected»; quieto sobre una caja ~1 s sale
+     «E: Agarrar»; una perilla del laboratorio la muestra enseguida. En el Quest, con el temblor normal de la mano, sale a ~1 s (si no sale
+     nunca, subir `HintDwellMath.CalmDegreesPerSecond`).
+
 ## 4. HarnessTutorials, solo los ejercicios nuevos
 
 - `HarnessTutorials.Run("earth.pulverize", true)` y `HarnessTutorials.Run("earth.crush", true)` (info8). Se espera «N blanco(s) roto(s)» y

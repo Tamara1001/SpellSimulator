@@ -344,7 +344,8 @@ namespace SpellSimulator.EditorTools.Map
                     float clump = ValleyShape.Smooth(ClumpLow, ClumpHigh, ValleyShape.Fbm(x * ClumpNoiseScale + 11f, z * ClumpNoiseScale - 5f, 2));
                     float roll = (float)rng.NextDouble();
                     if (roll > clump || !GrassAllowed(x, z)) continue;
-                    Vector3 basePoint = MapBuilder.Ground(x, z) - Vector3.up * 0.02f;
+                    // Sobre el triángulo del terreno que se ve, no sobre la curva (suavizado13: en lomas y barrancas flotaba).
+                    Vector3 basePoint = MapBuilder.Surface(x, z) - Vector3.up * 0.02f;
                     // El mismo tono que el piso en este punto (ValleyShape.GroundWeights.w y _GrassTone del shader del suelo).
                     float tone = ValleyShape.Fbm(x * 0.08f, z * 0.08f, 2);
                     Color root0 = groundGrass * (1f + (tone - 0.5f) * 2f * GroundGrassTone);

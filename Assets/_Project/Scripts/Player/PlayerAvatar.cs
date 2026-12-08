@@ -35,11 +35,15 @@ namespace SpellSimulator.Player
         private int bodyLayerMask;
         private Transform model;
         private AvatarAppearance appearance;
+
+        /// <summary>Modelo del vestidor (asset, sin instanciar). Lo usa el sombrerito del Brushbuddy.</summary>
+        internal GameObject ModelAsset => modelAsset;
         private Transform pelvis;
         private Transform spine;
         private Transform chest;
         private Transform head;
         private Vector3 basePelvis;
+        private Quaternion basePelvisRotation;
         private Quaternion baseSpine;
         private Quaternion baseChest;
         private Quaternion headInPlayer;
@@ -106,6 +110,7 @@ namespace SpellSimulator.Player
         private void OnDestroy()
         {
             if (appearance != null) AvatarAppearance.Changed -= appearance.Apply;
+            LocalBodyPose.Current.Valid = false; // sin cuerpo: el remoto vuelve a derivar el andar
         }
 
         /// <summary>Identificador de rig compartido por la fuente de Blender y el FBX exportado.</summary>
@@ -219,6 +224,7 @@ namespace SpellSimulator.Player
             arms[0] = Arm.Bind(bones, "L");
             arms[1] = Arm.Bind(bones, "R");
             basePelvis = pelvis.localPosition;
+            basePelvisRotation = pelvis.localRotation;
             baseSpine = spine.localRotation;
             baseChest = chest.localRotation;
             headInPlayer = Quaternion.Inverse(transform.rotation) * head.rotation;
@@ -297,7 +303,9 @@ namespace SpellSimulator.Player
             float stepProgress = stepping >= 0 ? legs[stepping].Progress : 0f;
             float midStep = 4f * stepProgress * (1f - stepProgress);
             pelvis.localPosition = basePelvis;
-            pelvis.position += right * (weightShift * 0.022f * visualScale + lateralSupportOffset)
+            pelvis.localRotation = basePelvisRotation;
+            pelvis.position += right * (weightShift * 0.022f * visualScale + lateralSupportOffset
+                    + AvatarBodyMath.IdleSway(Time.time, upright) * visualScale)
                 - Vector3.up * (lowerBody + midStep * gaitWeight * 0.015f * visualScale);
 
             // El apoyo conserva su objetivo; se baja solo la pelvis visual si falta alcance.
@@ -320,11 +328,15 @@ namespace SpellSimulator.Player
             float breathAmount = Mathf.Lerp(Mathf.Lerp(1.5f, 0.45f, speed / 2f), 0.85f, upright);
             float breath = Mathf.Sin(Time.time * (2f * Mathf.PI * IdleBreathHz)) * breathAmount;
             Quaternion chestMotion = AvatarPoseMath.ChestMotion(torsoLean, armSwing, breath, localVelocity.z);
-            Quaternion armFrame = transform.rotation * chestMotion;
+            // manos13: los hombros giran un poco más con el paso y la cadera al revés (antes la cadera no giraba: se veía rígido).
+            Quaternion armFrame = transform.rotation * AvatarBodyMath.ChestCounter(armSwing) * chestMotion;
+            Quaternion pelvisTwist = transform.rotation * AvatarBodyMath.PelvisTwist(armSwing, weightShift) * Quaternion.Inverse(transform.rotation);
+            pelvis.rotation = pelvisTwist * pelvis.rotation;
             float pitch = AvatarPoseMath.TorsoPitch(torsoLean, localVelocity.z);
             Quaternion spineMotion = Quaternion.AngleAxis(pitch * 0.6f, transform.right);
             spine.localRotation = baseSpine;
-            spine.rotation = spineMotion * spine.rotation;
+            // La columna deshace el giro de la cadera (la torsión queda en la cintura) y suma su inclinación.
+            spine.rotation = spineMotion * Quaternion.Inverse(pelvisTwist) * spine.rotation;
             chest.localRotation = baseChest;
             chest.rotation = armFrame * Quaternion.Inverse(transform.rotation) * Quaternion.Inverse(spineMotion) * chest.rotation;
             float armBalance = Mathf.Clamp(torsoLean.x * 0.88f + localVelocity.x * 0.08f, -1f, 1f);
@@ -332,12 +344,27 @@ namespace SpellSimulator.Player
             arms[0].Pose(armFrame, new Vector2(armSwing, armBalance), gaitWeight, forearmBlend);
             arms[1].Pose(armFrame, new Vector2(-armSwing, armBalance), gaitWeight, forearmBlend);
             foreach (Leg leg in legs) leg.Solve(transform);
+            WriteBodyPose();
 
             if (view != null)
             {
                 Quaternion aim = AvatarPoseMath.HeadAim(transform.InverseTransformDirection(view.transform.forward));
                 head.rotation = transform.rotation * aim * headInPlayer;
             }
+        }
+
+        /// <summary>[Red, manos13] Deja cadera, columna y pecho en <see cref="LocalBodyPose"/> para que el cuerpo remoto se mueva igual.</summary>
+        private void WriteBodyPose()
+        {
+            float yaw = transform.eulerAngles.y;
+            Vector3 root = transform.position;
+            AvatarBodyMath.ToPlayerFrame(root, yaw, pelvis.position, pelvis.rotation, out Vector3 pelvisLocal, out Quaternion pelvisRot);
+            AvatarBodyMath.ToPlayerFrame(root, yaw, spine.position, spine.rotation, out _, out Quaternion spineRot);
+            AvatarBodyMath.ToPlayerFrame(root, yaw, chest.position, chest.rotation, out _, out Quaternion chestRot);
+            LocalBodyPose.Current = new BodyPose
+            {
+                PelvisLocal = pelvisLocal, PelvisLocalRot = pelvisRot, SpineLocalRot = spineRot, ChestLocalRot = chestRot, Valid = true,
+            };
         }
 
         private void UpdateContacts(float dt, Vector3 intent, bool grounded, bool reset)

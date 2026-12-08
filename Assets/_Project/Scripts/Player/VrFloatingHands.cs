@@ -211,12 +211,45 @@ namespace SpellSimulator.Player
             sleeveMaterial.SetColor("_BaseColor", SleeveTint(AvatarAppearance.Current(AvatarOption.Tunic)));
             sleeveMaterial.SetFloat("_Smoothness", 0.1f);
             sleeveMaterial.SetFloat("_Metallic", 0f);
-            // Si el jugador cambia la túnica en el ropero, la manga la sigue.
-            AvatarAppearance.Changed += () =>
-            {
-                if (sleeveMaterial != null) sleeveMaterial.SetColor("_BaseColor", SleeveTint(AvatarAppearance.Current(AvatarOption.Tunic)));
-            };
+            // El color de cada jugador va por renderer (TintLook): el material es compartido entre manos locales y remotas.
             return sleeveMaterial;
+        }
+
+        private static MaterialPropertyBlock tintBlock;
+        private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
+
+        /// <summary>Piel de las manos con ese tono del vestidor (manos13; el mismo que el cuerpo del avatar).</summary>
+        public static Color SkinTint(int skinIndex)
+        {
+            int count = AvatarAppearance.Count(AvatarOption.Skin);
+            if (skinIndex < 0 || skinIndex >= count) skinIndex = AvatarAppearance.DefaultSkin;
+            Color tint = AvatarAppearance.Swatch(AvatarOption.Skin, skinIndex);
+            tint.a = 1f;
+            return tint;
+        }
+
+        /// <summary>
+        /// Tiñe las manos (piel) y las mangas (puño de la túnica) de UN jugador por renderer (MaterialPropertyBlock), sin tocar el
+        /// material compartido: el local usa su vestidor; cada remoto, el aspecto que llegó por red. cuffs puede ser null (brazos de PC).
+        /// </summary>
+        public static void TintLook(Renderer skin, Transform[] cuffs, int skinIndex, int tunicIndex)
+        {
+            if (tintBlock == null) tintBlock = new MaterialPropertyBlock();
+            if (skin != null)
+            {
+                skin.GetPropertyBlock(tintBlock);
+                tintBlock.SetColor(BaseColorId, SkinTint(skinIndex));
+                skin.SetPropertyBlock(tintBlock);
+            }
+            if (cuffs == null) return;
+            Color sleeve = SleeveTint(tunicIndex);
+            foreach (Transform cuff in cuffs)
+            {
+                if (cuff == null || !cuff.TryGetComponent(out Renderer renderer)) continue;
+                renderer.GetPropertyBlock(tintBlock);
+                tintBlock.SetColor(BaseColorId, sleeve);
+                renderer.SetPropertyBlock(tintBlock);
+            }
         }
 
         /// <summary>

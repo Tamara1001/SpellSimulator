@@ -175,9 +175,14 @@ namespace SpellSimulator.Player
             if (!pc)
             {
                 LocalVr = this;
-                FloatingHands = VrFloatingHands.Apply(skin, bones, layer) != null;
+                lookCuffs = VrFloatingHands.Apply(skin, bones, layer);
+                FloatingHands = lookCuffs != null;
                 if (!FloatingHands) Debug.LogWarning("[VrArmsRig] No se pudieron armar las manitos flotantes (¿FBX sin Read/Write?): quedan los brazos.", owner);
             }
+            // Piel y mangas con el color del vestidor, y que lo sigan si se cambia en el ropero (manos13).
+            lookSkin = skin;
+            ApplyLocalLook();
+            AvatarAppearance.Changed += ApplyLocalLook;
             left = leftArm;
             right = rightArm;
             sway = camera.rotation;
@@ -189,6 +194,32 @@ namespace SpellSimulator.Player
         private void OnDestroy()
         {
             if (LocalVr == this) LocalVr = null;
+            AvatarAppearance.Changed -= ApplyLocalLook;
+        }
+
+        private Renderer lookSkin;
+        private Transform[] lookCuffs;
+
+        private void ApplyLocalLook() =>
+            VrFloatingHands.TintLook(lookSkin, lookCuffs, AvatarAppearance.Current(AvatarOption.Skin), AvatarAppearance.Current(AvatarOption.Tunic));
+
+        // ---- Diagnóstico de manos (manos13): un renglón en el log cuando cambia el modo o el rastreo de una mano, para el logcat del Quest.
+        private int diagState = -1;
+
+        private void LogHandsState()
+        {
+            VrHandInput source = hands != null ? hands : interactor != null ? interactor.GetComponent<VrHandInput>() : null;
+            if (source == null) return;
+            VrHandInput.Hand l = source.Get(false), r = source.Get(true);
+            int state = (PlatformDetector.HandsActive ? 1 : 0) | (source.AnyHandSeen ? 2 : 0) | (source.AnyControllerSeen ? 4 : 0)
+                        | (l.Tracked ? 8 : 0) | (l.Placed ? 16 : 0) | (r.Tracked ? 32 : 0) | (r.Placed ? 64 : 0) | (HandsDriving ? 128 : 0) | (source.ControllersSeenResting ? 256 : 0);
+            if (state == diagState) return;
+            diagState = state;
+            float errL = HandFollowError(false, out float wristL), errR = HandFollowError(true, out float wristR);
+            Debug.Log($"[VrArmsRig] manos: modo {(PlatformDetector.HandsActive ? "manos" : "mandos")}, mano vista {source.AnyHandSeen}, " +
+                      $"mando rastreado {source.AnyControllerSeen} (apoyado {source.ControllersSeenResting}), brazos siguen manos {HandsDriving}; " +
+                      $"izq rastreada {l.Tracked} colocada {l.Placed} (dedo {errL:0}°, muñeca {wristL * 100f:0.0} cm); " +
+                      $"der rastreada {r.Tracked} colocada {r.Placed} (dedo {errR:0}°, muñeca {wristR * 100f:0.0} cm)");
         }
 
         /// <summary>
@@ -221,6 +252,7 @@ namespace SpellSimulator.Player
             }
             if (!PlatformDetector.IsVR) return;
             FollowTracking();
+            LogHandsState();
             // Con manos rastreadas los dedos los pone FollowTracking (copian los reales); la pose de agarre es solo de mandos.
             if (HandsDriving) return;
             UpdateGrip(left, false);

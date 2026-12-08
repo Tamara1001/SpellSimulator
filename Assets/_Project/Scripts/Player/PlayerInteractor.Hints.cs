@@ -34,6 +34,15 @@ namespace SpellSimulator.Player
         /// <summary>Punto del mundo donde pega el rayo (o la mira) en lo apuntado; vale mientras <see cref="HoverHints"/> no está vacío.</summary>
         public Vector3 HoverPoint => hoverHit.point;
 
+        /// <summary>
+        /// Lo que la HUD muestra de <see cref="HoverHints"/>: vacío hasta que el jugador se frena mirando lo mismo (<see cref="HintDwellMath"/>,
+        /// prueba del 2026-12-08: las pistas salían demasiado). Lo leen la pista junto a la mira (PC) y la de junto al objeto (VR).
+        /// </summary>
+        public string ShownHoverHints { get; private set; } = "";
+
+        private HintDwellState hintDwell;
+        private Vector3 lastAimDirection;
+
         // Superficie mirada que admite vista completa (V): un lienzo, o una parte de una superficie del ambiente.
         private DrawingCanvas viewCanvas;
         private bool viewSurface;
@@ -151,6 +160,8 @@ namespace SpellSimulator.Player
             hoveredInkSource = null;
             StopManipulation();
             HoverHints = "";
+            ShownHoverHints = "";
+            hintDwell = default;
         }
 
         /// <summary>
@@ -207,6 +218,7 @@ namespace SpellSimulator.Player
             HoverPrompt = hoveredPressable != null ? (hoveredPressable.PressWithClick ? "" : hoveredPressable.GetPressPrompt())
                 : currentHovered != null ? currentHovered.GetInteractionPrompt() : "";
             HoverHints = ComputeHoverHints();
+            UpdateShownHints(direction, hit.collider);
 
             // VR: se ven los dos rayos siempre. El de la mano activa es el que interactua (hover de arriba); el de la otra mano
             // solo se dibuja hasta lo que toca (al apretar grip/gatillo en esa mano pasa a ser la activa: cada mano con su rayo).
@@ -220,6 +232,21 @@ namespace SpellSimulator.Player
                 line.SetPosition(1, end);
             }
             if (vrRay) DrawIdleVrRay(!rayRight);
+        }
+
+        /// <summary>
+        /// Deja pasar las pistas a la HUD solo cuando el jugador se frenó mirando lo mismo (<see cref="HintDwellMath"/>). Lo mirado se
+        /// identifica por su collider (moverse sobre un lienzo grande no reinicia la espera); girando una perilla salen enseguida.
+        /// </summary>
+        private void UpdateShownHints(Vector3 aimDirection, Collider hitCollider)
+        {
+            float dt = Time.deltaTime;
+            float degreesPerSecond = dt > 0f && lastAimDirection != Vector3.zero ? Vector3.Angle(lastAimDirection, aimDirection) / dt : 0f;
+            lastAimDirection = aimDirection;
+            bool hasHints = !string.IsNullOrEmpty(HoverHints);
+            int target = hasHints && hitCollider != null ? hitCollider.GetInstanceID() : 0;
+            bool show = HintDwellMath.Step(ref hintDwell, target, degreesPerSecond, dt, activeManipulable != null);
+            ShownHoverHints = show && hasHints ? HoverHints : "";
         }
 
         /// <summary>[VR] Dibuja el rayo de la mano que no esta activa: un raycast solo visual, sin hover ni interacciones.</summary>

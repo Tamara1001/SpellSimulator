@@ -5,6 +5,58 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-08 — HUD (PC2): las pistas de lo apuntado salen solo cuando el jugador se frena
+
+- Las pistas junto a la mira (PC) y junto al objeto (VR) salen después de mirar lo mismo 0,9 s con la mira casi quieta (< 35°/s), siguen mientras se mire lo mismo y se ocultan al cambiar de objeto; girando una perilla salen enseguida. `HintDwellMath` (5 tests); `PlayerInteractor.ShownHoverHints` lo leen `HudController` y `VrWorldHud` (tooltips13).
+
+## 2026-12-08 — Follaje (PC2): CC0 Lite y pinos (valle y ladera) con copa de tarjetas de Lucio
+
+- Todos los árboles con hojas de Lucio. Los CC0 Lite llevan racimos sacados de su copa, los pinos van por pisos siguiendo su falda (hojitas de arbusto en verde frío) y los de la ladera, combinados en 4 piezas. Reaccionan con `FoliageBurn` como el resto. Presupuesto calculado: ~106k tris en el mapa y +152 renderers con sombra (medir en el Quest; perillas en `FoliageAllTrees`). 3 tests EditMode. Necesita regenerar el mapa (follaje-todos). KNOWN_ISSUES: KI-220.
+
+## 2026-12-08 — Build (PC2): normales suavizadas por tipo en piedras, peñascos y menhires, y pasto apoyado en el terreno
+
+- Normales suavizadas con ángulo de corte por tipo en las rocas, peñascos, menhires, la cueva, el santuario y el taller de piedra (`MeshSmoothing`, sin cambiar la forma ni el contorno), y el pasto se apoya en los triángulos del terreno en vez de flotar en las lomas (`TerrainSurface`). 5 tests EditMode. Necesita regenerar el mapa (suavizado13). KNOWN_ISSUES: KI-218, KI-219.
+
+## 2026-12-08 — Física (PC2): las copas de los árboles se ralean con el viento, se queman, gotean y rebrotan
+
+- `FoliageBurn`: el viento arranca hojas (salen volando viento abajo, `LeafBurst.EmitGust`) y ralea la copa subiendo la erosión del shader `StylizedFoliage` (tope 0,85, nunca pelada); el fuego la ralea con el quemado hasta pelarla (apaga los renderers); mojada gotea (`FoliageDrips`, un solo sistema). Vuelve a crecer en 120 s o con el reinicio. Sin `Update` por copa: `TickAll` a 15 Hz desde `MagicWorld`, y la copa sana sin `MaterialPropertyBlock`. Cuentas en `FoliageReactionMath` (6 tests) (follaje-reacciona).
+
+## 2026-12-08 — BRUSHBUDDY (PC2): sombrerito igual al del jugador, con el color de su ropa
+
+- El Brushbuddy lleva una copia chica del sombrero del avatar (nodo `Hat` del modelo del vestidor) en la cabeza: ala de 0,2 m, apoyado en la coronilla y colgado del hueso `Head`, así acompaña los giros, saltos y sustos. Lo tiñe el mismo `AvatarAppearance` que al jugador (copa y forro con el color de la capa, la cinta igual) y cambia en vivo con el vestidor.
+- Nuevos `BrushbuddyHat` (se arma con `BrushbuddySpawner.Spawned` e implementa `IBuddyLook`, contrato con multiplayer4) y `BrushbuddyHatMath` (lógica pura, 6 tests). `PlayerAvatar` expone `ModelAsset`. El gusano de otro jugador recibe el `avatarLook` que NetPlayer ya sincroniza; no viaja nada nuevo por red.
+
+## 2026-12-08 — Multijugador 4 (PC2): portales, Brushbuddy, cuerpo VR y contacto en red
+
+- Portales: un cliente abre rutas con los anillos (lo valida el anfitrión, `pt.open`), `RouteOpened` también en clientes (código y color del otro extremo), los anillos del origen muestran el código marcado, cruce sin deslizarse (teletransporte de `NetworkTransform`) y objetos que viajan por portales sin interpolar (`sw.jump`).
+- Brushbuddy: cada jugador manda su gusano (`NetBuddyPose`, 10 Hz) y los demás ven una copia animada con el mismo rig (`BrushbuddyPuppet`, `IBuddyMotion`); contrato `IBuddyLook` / `BrushbuddySpawner.Spawned` para el sombrero.
+- Cuerpo remoto: el cuerpo sigue a la cabeza con un giro máximo de 50° y el pecho acompaña; cadera, columna y pecho de `LocalBodyPose` (manos13) a 20 Hz (`NetBodyPose`).
+- Contacto: manotazos de VR y objetos tirados; el anfitrión decide cada golpe una vez (`NetContact`) y la víctima aplica el empuje y el daño (o la vida del duelo). 14 tests EditMode (`PlayerContactMathTests`, `NetPosesTests`, `RemoteBodyYawTests`). Docs: GAME_DESIGN (Portales, Brushbuddy, contacto), KNOWN_ISSUES KI-221.
+
+## 2026-12-08 — Portales (PC2): también viajan los objetos sueltos
+
+- Los objetos sueltos también viajan (lo que se tira por un portal abierto sale por el destino con su velocidad y orientación). Lo agarrado y las piezas de los exhibidores no viajan solos. Evento `Portal.BodyTraveled` para la red (multiplayer4). `PortalTransitMath` con 5 tests (portales-objetos).
+
+## 2026-12-08 — Manos (PC2): vestidor en las manos, cadera que gira con el paso y caminar sin patinar
+
+- La piel y las mangas siguen al vestidor (también las de los otros jugadores); log de diagnóstico del hand tracking; la cadera del avatar gira con el paso; caminar sin patinar, con margen al saltar y mejor en pendientes (manos13).
+
+## 2026-12-08 — Agarre VR (agarre13): libros y cuadernos al derecho, tomados del punto apuntado, rayo más preciso y traer cerca
+
+- Prueba de Tamara en el Quest: los libros y cuadernos se agarraban al revés, el agarre no quedaba en el punto apuntado, faltaba
+  precisión y lo que se sostiene a distancia no se podía acercar lo suficiente (una caja quedaba lejos).
+- **Al revés:** al llevar una hoja o un cuaderno en la mano, la cara elegida era la que miraba a la cabeza *después* de pegarlo a la
+  mano (con la rotación del mando), así que según el mando quedaba la tapa adelante. Ahora la cara de la tinta siempre mira a la
+  cabeza, derecha (`PlaceSheetInHand`). Lo que se sostiene a distancia y se lee (el grimorio, los lienzos de atril) también gira al
+  agarrarlo para que su cara mire a los ojos: antes conservaba la rotación del mundo y, agarrado de atrás, quedaba al revés.
+- **Punto de anclaje:** el punto donde el rayo tocó el objeto queda en la mano (en la mano, la hoja un poco delante) o en la punta del
+  rayo (a distancia, `ObjectMover`). Agarrado de una esquina, queda tomado de esa esquina. Sin ese punto (bots, harness) es como antes.
+- **Precisión:** el rayo de cada mando pasa por un filtro «one euro» en el espacio de seguimiento (`VrRayFilter`): con la mano casi
+  quieta suaviza el temblor; al mover rápido casi no se atrasa. Con la herramienta o la estampa en esa mano, el rayo sigue crudo.
+- **Rango:** en VR la distancia mínima de lo sostenido con el rayo baja a 0,3 m del punto agarrado (antes radio × 1,5 + 0,7 m:
+  una caja quedaba a más de 1,3 m). PC no cambia.
+- `GrabAnchorMath` (lógica pura) y `VrRayFilter`, con 8 tests EditMode (`GrabAnchorMathTests`). Compilado fuera de Unity; sin Play.
+
 ## 2026-12-08 — Ajustes → Video (PC1): distancia de sombras, post-proceso, follaje y escala de render del Quest
 
 - Reparto de la prueba del 8/12, punto 2 de la PC1. La página derecha de Ajustes pasa a tener pestañas **Control | Video** (con todo

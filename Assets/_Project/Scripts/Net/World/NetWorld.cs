@@ -27,7 +27,11 @@ namespace SpellSimulator.Net
     public sealed class NetWorld : MonoBehaviour
     {
         private const string MSpawn = "sw.spawn", MRemove = "sw.remove";
-        private const string MPortalState = "pt.state", MPortalCross = "pt.cross", MPortalTp = "pt.tp";
+        private const string MPortalState = "pt.state", MPortalCross = "pt.cross", MPortalTp = "pt.tp", MPortalOpen = "pt.open", MJump = "sw.jump";
+        /// <summary>Un cambio de pose mayor que esto (m) entre dos paquetes es un salto (portal, reposición): se aplica de golpe, sin interpolar.</summary>
+        private const float JumpDistance = 6f;
+        /// <summary>Tras un salto, los paquetes viejos (de antes del salto, llegados tarde) que lo devolverían lejos se ignoran este tiempo (s).</summary>
+        private const float JumpGuard = 0.4f;
         private const float PortalReach = 8f, HoldReach = 12f;
 
         /// <summary>Anti-trampas simple: tope de frecuencia por cliente y canal (solo lo usa el anfitrion).</summary>
@@ -79,6 +83,7 @@ namespace SpellSimulator.Net
         private NetDuel duel;
         private NetReactiveSync reactiveSync;
         private NetEffectsSync effectsSync;
+        private NetContact contact;
 
         /// <summary>Dibujo compartido (trazos de los lienzos); null si no hay sesion.</summary>
         public NetCanvasSync Canvases => canvasSync;
@@ -89,6 +94,11 @@ namespace SpellSimulator.Net
         /// <summary>Mundo reactivo compartido (fuego, humedad, quemado); null si no hay sesion.</summary>
         public NetReactiveSync Reactive => reactiveSync;
         public NetEffectsSync Effects => effectsSync;
+        /// <summary>Contacto entre jugadores (manotazos y objetos); null si no hay sesion.</summary>
+        public NetContact Contact => contact;
+        /// <summary>Aperturas de portal que pidieron clientes y el anfitrion acepto / rechazo (pruebas y diagnostico).</summary>
+        public int PortalOpensApproved { get; private set; }
+        public int PortalOpensDenied { get; private set; }
 
         public bool IsServer => nm != null && nm.IsServer;
         public bool Began => began;
@@ -149,6 +159,9 @@ namespace SpellSimulator.Net
             cm.RegisterNamedMessageHandler(MPortalState, OnPortalStateMessage);
             cm.RegisterNamedMessageHandler(MPortalCross, OnPortalCrossMessage);
             cm.RegisterNamedMessageHandler(MPortalTp, OnPortalTeleportMessage);
+            cm.RegisterNamedMessageHandler(MPortalOpen, OnPortalOpenMessage);
+            cm.RegisterNamedMessageHandler(MJump, OnJumpMessage);
+            Portal.BodyTraveled += OnBodyTraveled;
             MagicWorld.WorldReset += OnWorldReset;
             canvasSync = new NetCanvasSync(nm);
             canvasSync.Begin();
@@ -160,6 +173,8 @@ namespace SpellSimulator.Net
             effectsSync.Begin();
             duel = new NetDuel(nm);
             duel.Begin();
+            contact = new NetContact(nm, Limiter);
+            contact.Begin();
             bool client = !nm.IsServer;
             foreach (var b in bodies)
             {
@@ -178,9 +193,11 @@ namespace SpellSimulator.Net
             began = false;
             if (Active == this) Active = null;
             MagicWorld.WorldReset -= OnWorldReset;
+            Portal.BodyTraveled -= OnBodyTraveled;
             if (reactiveSync != null) { reactiveSync.End(); reactiveSync = null; }
             if (effectsSync != null) { effectsSync.End(); effectsSync = null; }
             if (duel != null) { duel.End(); duel = null; }
+            if (contact != null) { contact.End(); contact = null; }
             if (castSync != null) { castSync.End(); castSync = null; }
             if (canvasSync != null) { canvasSync.End(); canvasSync = null; }
             if (nm != null && nm.CustomMessagingManager != null)
@@ -191,6 +208,8 @@ namespace SpellSimulator.Net
                 cm.UnregisterNamedMessageHandler(MRelease); cm.UnregisterNamedMessageHandler(MReset); cm.UnregisterNamedMessageHandler(MResetReq);
                 cm.UnregisterNamedMessageHandler(MSpawn); cm.UnregisterNamedMessageHandler(MRemove);
                 cm.UnregisterNamedMessageHandler(MPortalState); cm.UnregisterNamedMessageHandler(MPortalCross); cm.UnregisterNamedMessageHandler(MPortalTp);
+                cm.UnregisterNamedMessageHandler(MPortalOpen);
+                cm.UnregisterNamedMessageHandler(MJump);
             }
             applyingNet = true;
             foreach (var b in bodies)
@@ -261,6 +280,7 @@ namespace SpellSimulator.Net
             if (reactiveSync != null) reactiveSync.Tick(Time.fixedDeltaTime);
             if (effectsSync != null) effectsSync.Tick(Time.fixedDeltaTime);
             if (duel != null) duel.Tick(Time.fixedDeltaTime);
+            if (contact != null) contact.Tick(Time.fixedDeltaTime);
             if (nm.IsServer) ServerTick(); else ClientTick();
         }
 
@@ -510,6 +530,14 @@ namespace SpellSimulator.Net
         }
 
         /// <summary>El interactor consulta antes de agarrar: rechaza lo que ya sostiene otro y deja el cuerpo listo para simularse aca.</summary>
+        /// <summary>True en un cliente para un cuerpo compartido (lo simula el anfitrión): sus golpes al jugador los decide el anfitrión.</summary>
+        public static bool IsClientSharedBody(Rigidbody other)
+        {
+            NetWorld w = Active;
+            if (w == null || !w.began || w.mismatch || w.nm.IsServer || other == null) return false;
+            return other.GetComponentInParent<NetBody>() != null;
+        }
+
         public static bool AllowLocalGrab(GameObject target)
         {
             NetWorld w = Active;
@@ -599,6 +627,8 @@ namespace SpellSimulator.Net
         private void ServerFinishHold(NetBody b, Vector3 pos, Quaternion rot, Vector3 vel, Vector3 ang, bool pin)
         {
             Rigidbody rb = b.Rb;
+            b.LastHolder = b.HeldBy;
+            b.ReleasedAt = Time.time;
             if (rb.isKinematic) { rb.position = pos; rb.rotation = rot; b.transform.SetPositionAndRotation(pos, rot); }
             applyingNet = true;
             b.Holdable.Release();
@@ -726,6 +756,43 @@ namespace SpellSimulator.Net
             var target = new List<ulong>(1) { sender };
             SendBlob(MPortalTp, target, EncodePortal(portal.Id, 0, portal.DestinationId, false, 0f));
             Debug.Log($"[Portal] {portal.Id} -> {portal.DestinationId}: cruce de {sender} autorizado");
+        }
+
+        /// <summary>
+        /// Cliente: pide abrir la ruta <paramref name="origin"/> -> <paramref name="target"/> (marcó el código en los anillos). La abre el
+        /// anfitrion si el origen está libre y el cliente está cerca; el estado vuelve a todos por "pt.state".
+        /// </summary>
+        public void RequestPortalOpen(Portal origin, Portal target)
+        {
+            if (!began || nm.IsServer || origin == null || target == null) return;
+            byte[] bytes = EncodePortal(origin.Id, 0, target.Id, false, 0f);
+            using (var w = new FastBufferWriter(4 + bytes.Length + 8, Allocator.Temp))
+            {
+                w.WriteValueSafe(bytes.Length);
+                w.WriteBytesSafe(bytes);
+                nm.CustomMessagingManager.SendNamedMessage(MPortalOpen, NetworkManager.ServerClientId, w, NetworkDelivery.Reliable);
+            }
+        }
+
+        private void OnPortalOpenMessage(ulong sender, FastBufferReader r)
+        {
+            if (!began || !nm.IsServer || !Limiter.Allow(sender, NetChannel.PortalOpen, Time.unscaledTime)) return;
+            byte[] bytes = ReadBlob(r);
+            if (bytes == null) return;
+            string id, destId;
+            try
+            {
+                using (var ms = new System.IO.MemoryStream(bytes))
+                using (var br = new System.IO.BinaryReader(ms)) { id = br.ReadString(); br.ReadByte(); destId = br.ReadString(); }
+            }
+            catch (System.IO.EndOfStreamException) { return; }
+            Portal origin = Portal.Find(id), target = Portal.Find(destId);
+            IPlayerContext opener = PlayerRegistry.ById((int)sender);
+            bool free = origin != null && (origin.State == PortalState.Dormant || origin.State == PortalState.Cooldown);
+            bool near = opener != null && opener.Root != null && origin != null && Vector3.Distance(opener.Root.position, origin.transform.position) <= PortalReach;
+            if (!free || !near || target == null || !origin.RequestRoute(target)) { PortalOpensDenied++; return; }
+            PortalOpensApproved++;
+            Debug.Log($"[Portal] {id} -> {destId}: apertura pedida por {sender} autorizada");
         }
 
         private void OnPortalTeleportMessage(ulong sender, FastBufferReader r)
@@ -912,9 +979,33 @@ namespace SpellSimulator.Net
         {
             if (!byId.TryGetValue(p.id, out NetBody b) || b == null) return;
             if (b.LocalHeld || b.CurrentMode == NetBody.Mode.Simulated) return;
+            bool far = (b.Rb.position - p.pos).sqrMagnitude > JumpDistance * JumpDistance;
+            if (!snap && far && Time.time < b.JumpGuardUntil) return; // paquete viejo de antes de un salto: no lo devuelve
             if (b.gameObject.activeSelf != p.active) b.gameObject.SetActive(p.active);
             if (b.CurrentMode != NetBody.Mode.Follower) b.BecomeFollower();
-            b.SetTarget(p.pos, p.rot, snap);
+            b.SetTarget(p.pos, p.rot, snap || far); // un salto grande (portal, reposición) va de golpe, sin cruzar el mapa
+        }
+
+        /// <summary>Anfitrión: un objeto cruzó un portal (Portal.BodyTraveled, solo lo dispara quien manda): los clientes lo ponen del otro lado ya.</summary>
+        private void OnBodyTraveled(Portal from, Portal to, Rigidbody rb)
+        {
+            if (!began || mismatch || !nm.IsServer || rb == null || !rb.TryGetComponent(out NetBody b) || !byId.ContainsKey(b.Id)) return;
+            List<ulong> targets = ClientTargets();
+            if (targets.Count == 0) return;
+            using (var w = new FastBufferWriter(PoseBytes, Allocator.Temp))
+            {
+                WritePose(w, b);
+                nm.CustomMessagingManager.SendNamedMessage(MJump, targets, w, NetworkDelivery.Reliable);
+            }
+            b.LastSentPos = b.Rb.position; b.LastSentRot = b.Rb.rotation; b.LastSentActive = b.gameObject.activeSelf; b.EverSent = true;
+        }
+
+        private void OnJumpMessage(ulong sender, FastBufferReader r)
+        {
+            if (!began || nm.IsServer || mismatch || sender != NetworkManager.ServerClientId) return;
+            Pose p = ReadPose(r);
+            if (byId.TryGetValue(p.id, out NetBody b) && b != null) b.JumpGuardUntil = Time.time + JumpGuard;
+            ApplyPose(p, true);
         }
 
         private void OnHeldMessage(ulong sender, FastBufferReader r)

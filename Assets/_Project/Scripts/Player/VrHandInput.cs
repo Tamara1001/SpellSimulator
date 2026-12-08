@@ -165,12 +165,22 @@ namespace SpellSimulator.Player
             return null;
         }
 
+        /// <summary>[Diagnóstico, manos13] Último cuadro: el visor rastrea alguna mano / algún mando (el modo manos exige que no haya mando).</summary>
+        public bool AnyHandSeen { get; private set; }
+        public bool AnyControllerSeen { get; private set; }
+
         private void Update()
         {
             if (!PlatformDetector.IsVR || rig == null) return;
             FindSubsystem();
             bool anyHand = subsystem != null && subsystem.running && (subsystem.leftHand.isTracked || subsystem.rightHand.isTracked);
             bool anyController = ControllerTracked(XRNode.LeftHand) || ControllerTracked(XRNode.RightHand);
+            // Mando apoyado que el visor sigue rastreando (Quest 3): si se ven manos y los mandos no se movieron en un rato, mandan las
+            // manos (manos13). Con los mandos en la mano el visor no rastrea manos, así que en ese caso no cambia nada.
+            ControllersSeenResting = anyController && anyHand && ControllersResting(Time.unscaledTime);
+            if (ControllersSeenResting) anyController = false;
+            AnyHandSeen = anyHand;
+            AnyControllerSeen = anyController;
             SelectMode(anyHand, anyController);
             if (!PlatformDetector.HandsActive) return;
 
@@ -199,6 +209,29 @@ namespace SpellSimulator.Player
             SubsystemManager.GetSubsystems(Subsystems);
             for (int i = 0; i < Subsystems.Count; i++)
                 if (Subsystems[i].running) { subsystem = Subsystems[i]; break; }
+        }
+
+        /// <summary>Segundos y metros: un mando que no se movió más que esto en ese tiempo cuenta como apoyado.</summary>
+        public const float ControllerRestSeconds = 1.5f, ControllerRestMeters = 0.01f;
+        private readonly Vector3[] controllerRestAt = new Vector3[2];
+        private float controllersStillSince;
+
+        /// <summary>[Diagnóstico, manos13] Hay mandos rastreados pero quietos y se ven manos: se usan las manos.</summary>
+        public bool ControllersSeenResting { get; private set; }
+
+        private bool ControllersResting(float now)
+        {
+            for (int i = 0; i < 2; i++)
+            {
+                UnityEngine.XR.InputDevice device = InputDevices.GetDeviceAtXRNode(i == 0 ? XRNode.LeftHand : XRNode.RightHand);
+                if (!device.isValid || !device.TryGetFeatureValue(UnityEngine.XR.CommonUsages.devicePosition, out Vector3 position)) continue;
+                if ((position - controllerRestAt[i]).sqrMagnitude > ControllerRestMeters * ControllerRestMeters)
+                {
+                    controllerRestAt[i] = position;
+                    controllersStillSince = now;
+                }
+            }
+            return now - controllersStillSince >= ControllerRestSeconds;
         }
 
         private static bool ControllerTracked(XRNode node)

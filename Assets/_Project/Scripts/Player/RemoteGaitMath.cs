@@ -59,5 +59,51 @@ namespace SpellSimulator.Player
             if (planar.sqrMagnitude > TeleportJump * TeleportJump) return Vector3.zero;
             return Vector3.Lerp(current, planar / dt, 1f - Mathf.Exp(-rate * dt));
         }
+
+        /// <summary>Giro máximo (grados) de la cabeza respecto del cuerpo antes de que el cuerpo la siga sí o sí.</summary>
+        internal const float MaxTwist = 50f;
+        /// <summary>Qué tan rápido el cuerpo se alinea con la cabeza: parado (lento) y caminando (rápido), por segundo.</summary>
+        internal const float AlignStill = 1.2f, AlignWalking = 6f;
+        /// <summary>Fracción del giro cabeza-cuerpo que hace el pecho (el resto lo hace el cuello).</summary>
+        internal const float ChestShare = 0.35f;
+
+        /// <summary>
+        /// Giro (grados, en Y, relativo a la raíz de red) hacia el que mira el cuerpo de un jugador remoto en VR sin pose de cuerpo: la cabeza gira
+        /// libre hasta <see cref="MaxTwist"/> y el cuerpo la va siguiendo, despacio parado y rápido al caminar. En PC la cabeza mira al frente de la
+        /// raíz (giro 0) y el cuerpo también. Devuelve un ángulo en (-180, 180].
+        /// </summary>
+        internal static float FollowYaw(float bodyYaw, float headYaw, float gaitWeight, float dt)
+        {
+            float delta = Mathf.DeltaAngle(bodyYaw, headYaw);
+            if (delta > MaxTwist) { bodyYaw = headYaw - MaxTwist; delta = MaxTwist; }
+            else if (delta < -MaxTwist) { bodyYaw = headYaw + MaxTwist; delta = -MaxTwist; }
+            if (dt > 0f)
+            {
+                float rate = Mathf.Lerp(AlignStill, AlignWalking, Mathf.Clamp01(gaitWeight));
+                bodyYaw += delta * (1f - Mathf.Exp(-rate * dt));
+            }
+            return Wrap(bodyYaw);
+        }
+
+        /// <summary>Giro en Y (grados) de una rotación: hacia dónde apunta su frente proyectado al piso. Mirando recto arriba o abajo: <paramref name="fallback"/>.</summary>
+        internal static float Yaw(Quaternion rotation, float fallback)
+        {
+            Vector3 f = rotation * Vector3.forward;
+            if (f.x * f.x + f.z * f.z < 0.0025f) return fallback;
+            return Mathf.Atan2(f.x, f.z) * Mathf.Rad2Deg;
+        }
+
+        /// <summary>Cabeceo (grados, positivo hacia abajo como en Unity) de una rotación.</summary>
+        internal static float Pitch(Quaternion rotation)
+        {
+            Vector3 f = rotation * Vector3.forward;
+            return -Mathf.Asin(Mathf.Clamp(f.y, -1f, 1f)) * Mathf.Rad2Deg;
+        }
+
+        internal static float Wrap(float degrees)
+        {
+            float a = Mathf.Repeat(degrees + 180f, 360f) - 180f;
+            return a <= -180f ? 180f : a;
+        }
     }
 }

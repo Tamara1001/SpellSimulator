@@ -16,8 +16,6 @@ namespace SpellSimulator.Player
         private const float PickRange = 12f;
         private const float MinDistance = 0.8f;
         private const float MaxDistance = 7f;
-        /// <summary>Un objeto grande se sostiene mas lejos: distancia minima = radio * HoldRadiusFactor + HoldMargin.</summary>
-        private const float HoldRadiusFactor = 1.5f, HoldMargin = 0.7f;
         private const float DistanceStep = 0.35f;
         private const float RollStep = 15f;
         private const float RotateDegreesPerUnit = 0.6f;
@@ -42,6 +40,9 @@ namespace SpellSimulator.Player
         private Holdable heldHoldable;
         private float holdDistance;
         private float minHoldDistance = MinDistance, maxHoldDistance = MaxDistance;
+        // [VR] Punto agarrado (espacio del cuerpo, sin escala): lo sostenido sigue al rayo por ahi y no por su centro (GrabAnchorMath).
+        private bool anchored;
+        private Vector3 anchorOffset;
         private Quaternion relativeRotation;
 
         // Valores originales del objeto genérico (sin IRemoteGrabbable), para restaurarlos al soltar.
@@ -129,11 +130,14 @@ namespace SpellSimulator.Player
                 // Cinematicos conducidos (el grimorio): se llevan con MovePosition/MoveRotation. Los demas (lienzo fijo a la camara) no.
                 if (grabbable != null && grabbable.DriveKinematic)
                 {
-                    held.MovePosition(point);
-                    held.MoveRotation(aimRotation * relativeRotation);
+                    Quaternion driven = aimRotation * relativeRotation;
+                    held.MovePosition(anchored ? GrabAnchorMath.BodyTarget(point, driven, anchorOffset) : point);
+                    held.MoveRotation(driven);
                 }
                 return;
             }
+            // VR: el punto agarrado (no el centro) va a la punta del rayo; con la rotacion actual, asi el ancla converge mientras gira.
+            if (anchored) point = GrabAnchorMath.BodyTarget(point, held.rotation, anchorOffset);
             held.linearVelocity = Vector3.ClampMagnitude((point - held.position) * FollowGain, MaxLinearSpeed);
 
             Quaternion targetRotation = aimRotation * relativeRotation;
@@ -184,24 +188,45 @@ namespace SpellSimulator.Player
         public Rigidbody HeldBody => holding ? held : null;
 
         /// <summary>Empieza a mover el cuerpo a la distancia dada. Devuelve false si ya se esta moviendo algo.</summary>
-        public bool TryBegin(Rigidbody rb, float distance)
+        public bool TryBegin(Rigidbody rb, float distance) => TryBegin(rb, distance, false, Vector3.zero);
+
+        /// <summary>
+        /// Igual, con el punto que toco el rayo (<paramref name="grabPoint"/>, si <paramref name="hasPoint"/>): en VR lo sostenido
+        /// queda tomado de ahi y <paramref name="distance"/> es la distancia de la mano a ese punto.
+        /// </summary>
+        public bool TryBegin(Rigidbody rb, float distance, bool hasPoint, Vector3 grabPoint)
         {
             if (cam == null || !cam.isActiveAndEnabled) cam = Camera.main;
             if (holding || rb == null || cam == null) return false;
-            Begin(rb, distance);
+            Begin(rb, distance, hasPoint, grabPoint);
             return true;
         }
 
         private static readonly System.Collections.Generic.List<Collider> boundsBuffer = new System.Collections.Generic.List<Collider>(16);
 
         /// <summary>Radio aproximado del cuerpo (mitad de la diagonal de sus colliders).</summary>
-        private static float BoundsRadius(Rigidbody rb)
+        private static float BoundsRadius(Rigidbody rb) => BoundsRadius(rb, out _);
+
+        private static float BoundsRadius(Rigidbody rb, out Vector3 center)
         {
+            center = rb.position;
             rb.GetComponentsInChildren(false, boundsBuffer);
             if (boundsBuffer.Count == 0) return 0.3f;
             Bounds b = boundsBuffer[0].bounds;
             for (int i = 1; i < boundsBuffer.Count; i++) b.Encapsulate(boundsBuffer[i].bounds);
+            center = b.center;
             return b.extents.magnitude;
+        }
+
+        /// <summary>
+        /// [VR] Cara que se lee de lo sostenido a distancia (lienzos de atril: la de la tinta; el grimorio: -Z). Al agarrarlo esa cara
+        /// mira a los ojos, derecha: antes conservaba la rotacion del mundo y, agarrado de atras, el libro quedaba al reves.
+        /// </summary>
+        private static bool TryReadableFace(Rigidbody rb, out Vector3 faceLocal)
+        {
+            faceLocal = Vector3.back;
+            if (rb.TryGetComponent(out Canvas.DrawingCanvas sheet)) { faceLocal = sheet.SurfaceNormalLocal; return true; }
+            return rb.GetComponentInParent<Learning.Grimoire>() != null;
         }
 
         /// <summary>Suelta lo que se mueve: cae, o queda flotando donde esta si pin es true.</summary>
@@ -212,22 +237,29 @@ namespace SpellSimulator.Player
             Release();
         }
 
-        private void Begin(Rigidbody rb, float distance)
+        private void Begin(Rigidbody rb, float distance, bool hasPoint, Vector3 grabPoint)
         {
             held = rb;
             holding = true;
             pinRequested = false;
             grabbable = rb.GetComponentInParent<IRemoteGrabbable>();
-            // Objetos grandes (rocas): por defecto quedan lejos y no se atraviesan al caminar; el tope tambien crece un poco con el tamano.
-            float radius = BoundsRadius(rb);
-            float margin = grabbable != null ? 0f : HoldMargin;
-            float minBase = grabbable != null ? 0.6f : MinDistance;
-            minHoldDistance = Mathf.Max(minBase, radius * (grabbable != null ? 1.0f : HoldRadiusFactor) + margin);
+            bool vr = PlatformDetector.IsVR;
+            // PC: lo grande (rocas) queda lejos y no se atraviesa al caminar. VR: se puede traer hasta cerca del cuerpo (Tamara, 2026-12-08).
+            float radius = BoundsRadius(rb, out Vector3 center);
+            minHoldDistance = GrabAnchorMath.MinHoldDistance(vr, radius, grabbable != null);
             maxHoldDistance = Mathf.Max(Mathf.Max(MaxDistance, distance), minHoldDistance + 1.5f);
             holdDistance = Mathf.Clamp(Mathf.Max(distance, minHoldDistance), minHoldDistance, maxHoldDistance);
-            if (PlatformDetector.IsVR && interactor != null) aimRight = interactor.VrRayRight;
+            if (vr && interactor != null) aimRight = interactor.VrRayRight;
             GetAim(out _, out _, out Quaternion aimRotationAtGrab);
-            relativeRotation = Quaternion.Inverse(aimRotationAtGrab) * rb.rotation;
+            Quaternion startRotation = rb.rotation;
+            anchored = vr && hasPoint && GrabAnchorMath.IsUsableAnchor(center, radius, grabPoint);
+            if (vr && TryReadableFace(rb, out Vector3 faceLocal))
+            {
+                Vector3 from = anchored ? grabPoint : center;
+                startRotation = HeldPoseMath.FaceToward(rb.rotation, faceLocal, cam.transform.position - from, Vector3.up);
+            }
+            relativeRotation = Quaternion.Inverse(aimRotationAtGrab) * startRotation;
+            if (anchored) anchorOffset = GrabAnchorMath.BodyOffset(rb.position, rb.rotation, grabPoint);
 
             if (grabbable != null)
             {
@@ -289,6 +321,7 @@ namespace SpellSimulator.Player
             IgnorePlayerCollisions(false);
             holding = false;
             pinRequested = false;
+            anchored = false;
             held = null;
             grabbable = null;
             // Despues de limpiar: quien escuche HeldChanged ve el movedor ya libre.

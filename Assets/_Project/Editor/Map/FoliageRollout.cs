@@ -166,7 +166,8 @@ namespace SpellSimulator.EditorTools.Map
                 Part(extraTree, "LeafLoose", t.Loose, loose[0, 0], t.LooseOffset, t.LooseScale);
             }
             string birch = BirchTest(trees, cards[1, 1], loose[1, 1]);
-            return $"{result} {extra} {birch} {AllBirches(trees)}";
+            string others = FoliageAllTrees.Trees(trees, cards, loose);   // follaje-todos: CC0 Lite y pinos
+            return $"{result} {extra} {birch} {AllBirches(trees)} {others}";
         }
 
         private const string ExtraOakName = "Oak_Lucio";
@@ -396,7 +397,7 @@ namespace SpellSimulator.EditorTools.Map
             r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;
         }
 
-        private static Material TintedMaterial(string name, string texture, float sway, float flutter, float erode, Color tint)
+        internal static Material TintedMaterial(string name, string texture, float sway, float flutter, float erode, Color tint)
         {
             if (!AssetDatabase.IsValidFolder(MaterialFolder)) AssetDatabase.CreateFolder("Assets/_Project/Materials", "Foliage");
             var mat = FoliagePrototype.Material($"{MaterialFolder}/{name}.mat", texture, sway, 5f, flutter,

@@ -1,8 +1,10 @@
 using Unity.Collections;
 using Unity.Netcode;
+using Unity.Netcode.Components;
 using UnityEngine;
 using SpellSimulator.Core;
 using SpellSimulator.Player;
+using SpellSimulator.World.Companion;
 
 namespace SpellSimulator.Net
 {
@@ -10,6 +12,9 @@ namespace SpellSimulator.Net
     /// Avatar de red de un jugador (F1). Cada cliente tiene el suyo: el DUENO lo mueve copiando su cuerpo local (raiz, cabeza y manos) y
     /// los demas lo ven interpolado. En el dueno el avatar esta oculto (se ve con su propio rig). Los demas se registran en
     /// <see cref="PlayerRegistry"/> como jugadores remotos, asi las reglas de mundo (presupuesto, cristal, portales) los cuentan.
+    /// multiplayer4: tambien viajan la pose del cuerpo de VR (cadera y pecho, <see cref="LocalBodyPose"/>) y el Brushbuddy del jugador (los demas
+    /// ven una copia, <see cref="BrushbuddyPuppet"/>). Un salto grande de la raiz (portal, reaparicion) se manda como teletransporte (sin que el
+    /// avatar cruce el mapa deslizandose). En el anfitrion cada avatar remoto lleva una capsula de contacto (<see cref="NetPlayerContact"/>).
     /// </summary>
     [DisallowMultipleComponent]
     public class NetPlayer : NetworkBehaviour
@@ -30,6 +35,14 @@ namespace SpellSimulator.Net
         // Aspecto del vestidor (NetAvatarLook: un byte por opción). 0 = todavía no llegó: se ve la cápsula.
         private readonly NetworkVariable<ulong> avatarLook = new NetworkVariable<ulong>(0UL, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Owner);
         private readonly NetworkVariable<FixedString32Bytes> playerName = new NetworkVariable<FixedString32Bytes>(default, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Owner);
+        // Cadera y pecho del cuerpo de VR, a 20 Hz con las manos. Valid = 0: los demás derivan el cuerpo de la cabeza y del andar.
+        private readonly NetworkVariable<NetBodyPose> bodyPose = new NetworkVariable<NetBodyPose>(default, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Owner);
+        // Brushbuddy del jugador, a 10 Hz. Flags = 0: no tiene (otra escena o apagado).
+        private readonly NetworkVariable<NetBuddyPose> buddyPose = new NetworkVariable<NetBuddyPose>(default, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Owner);
+
+        /// <summary>Un salto de la raíz mayor que esto (m) en un cuadro se manda como teletransporte (portal, reaparición, duelo).</summary>
+        public const float TeleportDistance = 3f;
+        private const float BuddySendInterval = 0.1f;
 
         private RemotePlayerContext remoteContext;
         private Transform driver;           // a quien copia el dueno (null = jugador local del registro)
@@ -45,6 +58,12 @@ namespace SpellSimulator.Net
         private RemoteAvatarPose remotePose;
         private bool remoteModelFailed;
         private readonly int[] lookBuffer = new int[NetAvatarLook.Options];
+        private bool lookKnown;
+        private NetworkTransform netTransform;
+        private float nextBuddySend;
+        private BrushbuddyPuppet buddyPuppet;
+        private bool buddyPuppetFailed;
+        private BodyPose smoothBody;
         private static MaterialPropertyBlock block;
         private static readonly int BaseColor = Shader.PropertyToID("_BaseColor");
 
@@ -59,6 +78,7 @@ namespace SpellSimulator.Net
         public override void OnNetworkSpawn()
         {
             Tint();
+            netTransform = GetComponent<NetworkTransform>();
             if (IsOwner)
             {
                 PlayerRegistry.LocalOwnerId = (int)OwnerClientId;
@@ -79,6 +99,9 @@ namespace SpellSimulator.Net
                 ShowName(playerName.Value.ToString());
                 avatarLook.OnValueChanged += OnLookChanged;
                 ShowLook(avatarLook.Value);
+                buddyPose.OnValueChanged += OnBuddyChanged;
+                ShowBuddy(buddyPose.Value);
+                if (IsServer) NetPlayerContact.Mount(this); // el anfitrión decide los golpes de objetos a este jugador
             }
         }
 
@@ -87,7 +110,9 @@ namespace SpellSimulator.Net
             if (remoteContext != null) { PlayerRegistry.Unregister(remoteContext); remoteContext = null; }
             playerName.OnValueChanged -= OnNameChanged;
             avatarLook.OnValueChanged -= OnLookChanged;
+            buddyPose.OnValueChanged -= OnBuddyChanged;
             AvatarAppearance.Changed -= SendLook;
+            if (buddyPuppet != null) { Destroy(buddyPuppet.gameObject); buddyPuppet = null; }
             if (remoteModel != null) { Destroy(remoteModel.gameObject); remoteModel = null; remotePose = null; remoteAppearance = null; }
             if (IsOwner) PlayerRegistry.LocalOwnerId = 0;
         }
@@ -109,11 +134,19 @@ namespace SpellSimulator.Net
         private void ShowLook(ulong packed)
         {
             if (!NetAvatarLook.Unpack(packed, lookBuffer)) return;
+            lookKnown = true;
+            if (buddyPuppet != null) buddyPuppet.ApplyLook(lookBuffer); // el sombrerito del gusano sigue la ropa del dueño
+            if (remoteHands != null) remoteHands.ApplyLook(lookBuffer); // manos VR del remoto: su piel y su túnica (manos13)
             if (remoteAppearance == null && !remoteModelFailed)
             {
                 PlayerAvatar source = FindFirstObjectByType<PlayerAvatar>(FindObjectsInactive.Include);
-                remoteAppearance = source != null ? source.CreateRemote(transform, out remoteModel, out remotePose) : null;
-                if (remoteAppearance == null) { remoteModelFailed = true; Debug.LogWarning("[Net] No se pudo armar el cuerpo del vestidor del jugador remoto: queda la cápsula.", this); return; }
+                // Pivote del cuerpo: gira en Y hacia donde mira el cuerpo (RemoteAvatarPose) sin mover la raíz de red. La copia cuelga de él.
+                Transform pivot = new GameObject("CuerpoRemoto").transform;
+                pivot.gameObject.layer = gameObject.layer;
+                pivot.SetParent(transform, false);
+                remoteAppearance = source != null ? source.CreateRemote(pivot, out _, out remotePose) : null;
+                remoteModel = pivot;
+                if (remoteAppearance == null) { Destroy(pivot.gameObject); remoteModel = null; remotePose = null; remoteModelFailed = true; Debug.LogWarning("[Net] No se pudo armar el cuerpo del vestidor del jugador remoto: queda la cápsula.", this); return; }
                 HideCapsule();
             }
             if (remoteAppearance != null) remoteAppearance.ApplyLook(lookBuffer);
@@ -167,8 +200,13 @@ namespace SpellSimulator.Net
                 if (local == null || local.Root == null) return;
                 root = local.Root; eyes = local.Head; main = local.MainHand; second = local.SecondaryHand;
             }
-            // el avatar se pega al cuerpo local; la raiz de red lleva posicion y giro en Y (ClientNetworkTransform)
-            transform.SetPositionAndRotation(root.position, Quaternion.Euler(0f, root.eulerAngles.y, 0f));
+            // el avatar se pega al cuerpo local; la raiz de red lleva posicion y giro en Y (ClientNetworkTransform).
+            // Un salto grande (portal, reaparicion) va como teletransporte: los demas no lo ven cruzar el mapa deslizandose.
+            Quaternion yaw = Quaternion.Euler(0f, root.eulerAngles.y, 0f);
+            if (netTransform != null && (root.position - transform.position).sqrMagnitude > TeleportDistance * TeleportDistance)
+                netTransform.Teleport(root.position, yaw, transform.localScale);
+            else transform.SetPositionAndRotation(root.position, yaw);
+            if (driver == null) SendBuddy();
             if (driver == null && UI.MainMenu.IsActive)
             {
                 // en el menu la camara orbita la torre: la cabeza queda en su sitio y las manos al costado
@@ -178,6 +216,7 @@ namespace SpellSimulator.Net
                 secondaryHandPos.Value = new Vector3(-0.3f, 0.2f, 0.3f);
                 leftHandPose.Value = default;
                 rightHandPose.Value = default;
+                bodyPose.Value = default;
                 return;
             }
             headPos.Value = transform.InverseTransformPoint(eyes.position);
@@ -189,7 +228,42 @@ namespace SpellSimulator.Net
                 nextHandSend = Time.unscaledTime + NetHandMath.SendInterval;
                 leftHandPose.Value = ReadHand(false);
                 rightHandPose.Value = ReadHand(true);
+                bodyPose.Value = NetBodyPose.Encode(LocalBodyPose.Current);
             }
+        }
+
+        /// <summary>Dueño: manda su Brushbuddy a 10 Hz (o «no tiene»).</summary>
+        private void SendBuddy()
+        {
+            if (Time.unscaledTime < nextBuddySend) return;
+            nextBuddySend = Time.unscaledTime + BuddySendInterval;
+            Brushbuddy buddy = BrushbuddySpawner.Current;
+            if (buddy == null || !buddy.isActiveAndEnabled) { buddyPose.Value = default; return; }
+            Transform t = buddy.transform;
+            buddyPose.Value = NetBuddyPose.Encode(t.position, t.rotation, (byte)buddy.State, buddy.GroundSpeed, buddy.PlayerStillTime,
+                                                  buddy.PlayerLooking, buddy.Celebrations, buddy.Startles);
+        }
+
+        private void OnBuddyChanged(NetBuddyPose previous, NetBuddyPose now) => ShowBuddy(now);
+
+        /// <summary>Remoto: arma (una vez) la copia del gusano del dueño y le pasa lo que llegó; si el dueño ya no tiene, la saca.</summary>
+        private void ShowBuddy(NetBuddyPose pose)
+        {
+            if (!pose.Valid)
+            {
+                if (buddyPuppet != null) { Destroy(buddyPuppet.gameObject); buddyPuppet = null; }
+                return;
+            }
+            if (buddyPuppet == null)
+            {
+                if (buddyPuppetFailed) return;
+                buddyPuppet = BrushbuddySpawner.SpawnPuppet();
+                if (buddyPuppet == null) { buddyPuppetFailed = true; return; }
+                buddyPuppet.SetOwner(transform, head);
+                if (lookKnown) buddyPuppet.ApplyLook(lookBuffer);
+            }
+            BuddyState state = pose.State <= (byte)BuddyState.Shake ? (BuddyState)pose.State : BuddyState.Idle;
+            buddyPuppet.SetTarget(pose.Position, pose.Rotation, state, pose.GroundSpeed, pose.StillTime, pose.Looking, pose.Celebrations, pose.Startles);
         }
 
         /// <summary>Muñeca (relativa al avatar) y cierre de dedos de una mano local de VR; Valid = 0 si no hay manos de VR.</summary>
@@ -243,7 +317,20 @@ namespace SpellSimulator.Net
             Vector3 leftTarget = left.Valid != 0 ? left.Position : (mainRight ? second : main);
             Vector3 rightTarget = right.Valid != 0 ? right.Position : (mainRight ? main : second);
             Quaternion headLocal = head != null ? head.localRotation : headRot.Value;
-            remotePose.Tick(Time.deltaTime, headLocal, leftTarget, rightTarget, left.Valid != 0, right.Valid != 0);
+            remotePose.Tick(Time.deltaTime, headLocal, leftTarget, rightTarget, left.Valid != 0, right.Valid != 0, SmoothBody(bodyPose.Value.Decode()));
+        }
+
+        /// <summary>La pose del cuerpo llega a 20 Hz: se suaviza como la cabeza (sin escalones).</summary>
+        private BodyPose SmoothBody(BodyPose target)
+        {
+            if (!target.Valid) { smoothBody = default; return target; }
+            if (!smoothBody.Valid) { smoothBody = target; return smoothBody; }
+            float k = 1f - Mathf.Exp(-18f * Time.deltaTime);
+            smoothBody.PelvisLocal = Vector3.Lerp(smoothBody.PelvisLocal, target.PelvisLocal, k);
+            smoothBody.PelvisLocalRot = Quaternion.Slerp(smoothBody.PelvisLocalRot, target.PelvisLocalRot, k);
+            smoothBody.SpineLocalRot = Quaternion.Slerp(smoothBody.SpineLocalRot, target.SpineLocalRot, k);
+            smoothBody.ChestLocalRot = Quaternion.Slerp(smoothBody.ChestLocalRot, target.ChestLocalRot, k);
+            return smoothBody;
         }
 
         private void ApplyHand(bool isRight, NetHandPose pose)

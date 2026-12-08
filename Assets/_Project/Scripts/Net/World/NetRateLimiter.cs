@@ -3,7 +3,7 @@ using System.Collections.Generic;
 namespace SpellSimulator.Net
 {
     /// <summary>Canales de mensajes del cliente al anfitrion con tope de frecuencia.</summary>
-    public enum NetChannel : byte { Grab = 0, Hold = 1, Release = 2, Reset = 3, PortalCross = 4, Strokes = 5, Cast = 6 }
+    public enum NetChannel : byte { Grab = 0, Hold = 1, Release = 2, Reset = 3, PortalCross = 4, Strokes = 5, Cast = 6, Contact = 7, PortalOpen = 8 }
 
     /// <summary>
     /// Anti-trampas simple del anfitrion: un cubo de fichas por (cliente, canal). Cada mensaje gasta una ficha; se recargan con el tiempo y, si no
@@ -15,12 +15,13 @@ namespace SpellSimulator.Net
         private struct Bucket { public float tokens, last; public bool init; }
 
         private readonly Dictionary<ulong, Bucket> buckets = new Dictionary<ulong, Bucket>(16);
+        private const int Channels = 9;
         private readonly float[] perSecond, burst;
         public int Dropped { get; private set; }
 
         public NetRateLimiter()
         {
-            perSecond = new float[7]; burst = new float[7];
+            perSecond = new float[Channels]; burst = new float[Channels];
             Set(NetChannel.Grab, 10f, 20f);
             Set(NetChannel.Hold, 120f, 240f);
             Set(NetChannel.Release, 10f, 20f);
@@ -28,6 +29,8 @@ namespace SpellSimulator.Net
             Set(NetChannel.PortalCross, 4f, 6f);
             Set(NetChannel.Strokes, 120f, 300f);
             Set(NetChannel.Cast, 5f, 8f);
+            Set(NetChannel.Contact, 8f, 10f);
+            Set(NetChannel.PortalOpen, 2f, 4f);
         }
 
         public void Set(NetChannel channel, float refillPerSecond, float maxBurst)
@@ -39,7 +42,7 @@ namespace SpellSimulator.Net
         /// <summary>True si el mensaje pasa (gasta una ficha); false si el cliente se paso de frecuencia.</summary>
         public bool Allow(ulong client, NetChannel channel, float now)
         {
-            ulong key = client * 8UL + (ulong)channel;
+            ulong key = client * 16UL + (ulong)channel;
             int c = (int)channel;
             buckets.TryGetValue(key, out Bucket b);
             if (!b.init) { b.init = true; b.tokens = burst[c]; b.last = now; }
@@ -54,7 +57,7 @@ namespace SpellSimulator.Net
         /// <summary>Olvida a un cliente que se fue.</summary>
         public void Forget(ulong client)
         {
-            for (int c = 0; c < 7; c++) buckets.Remove(client * 8UL + (ulong)c);
+            for (int c = 0; c < Channels; c++) buckets.Remove(client * 16UL + (ulong)c);
         }
     }
 }

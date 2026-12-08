@@ -198,7 +198,7 @@ namespace SpellSimulator.Player
             GameObject held = right == vrMainRight ? inventory.HeldMain : null;
             if (held != null && held.TryGetComponent(out World.PhysicalTool pen) && pen.TryGetPenTip(out _, out Vector3 penDir))
                 return new Ray(hand.position, penDir);
-            Vector3 far = Quaternion.AngleAxis(vrRayPitchOffset, hand.right) * hand.forward;
+            Vector3 far = VrFarDirection(right, hand);
             // Agarre de cerca: con algo agarrable al lado del mando libre, el rayo apunta ahi (ver VrNearGrab).
             Collider near = right ? vrNearR : vrNearL;
             if (near != null && near.enabled && near.gameObject.activeInHierarchy)
@@ -230,12 +230,42 @@ namespace SpellSimulator.Player
         {
             RecordVrHand(vrLeftController, vrMotionL);
             RecordVrHand(vrRightController, vrMotionR);
+            FilterVrRay(false);
+            FilterVrRay(true);
             vrNearL = FindVrNear(false, vrNearL);
             vrNearR = FindVrNear(true, vrNearR);
             vrAssistL = FindVrAssist(false, vrAssistL);
             vrAssistR = FindVrAssist(true, vrAssistR);
             if (inputReader.VrGripDownLeft || inputReader.VrTriggerDownLeft) rayRight = false;
             if (inputReader.VrGripDownRight || inputReader.VrTriggerDownRight) rayRight = true;
+        }
+
+        // [VR mandos] Direccion del rayo de cada mando, suavizada (VrRayFilter; prueba de Tamara del 2026-12-08: mas precision).
+        private readonly VrRayFilter vrRayFilterL = new VrRayFilter(), vrRayFilterR = new VrRayFilter();
+
+        private Vector3 RawVrFar(Transform hand) => Quaternion.AngleAxis(vrRayPitchOffset, hand.right) * hand.forward;
+
+        /// <summary>Una vez por cuadro: filtra el rayo de ese mando en el espacio de seguimiento (el giro del jugador no se suaviza).</summary>
+        private void FilterVrRay(bool right)
+        {
+            VrRayFilter filter = right ? vrRayFilterR : vrRayFilterL;
+            Transform hand = VrController(right);
+            if (hand == null || PlatformDetector.HandsActive) { filter.Reset(); return; }
+            Transform space = hand.parent;
+            Vector3 raw = RawVrFar(hand);
+            filter.Filter(space != null ? space.InverseTransformDirection(raw) : raw, Time.unscaledDeltaTime);
+        }
+
+        /// <summary>
+        /// Direccion del rayo de lejos de ese mando: la filtrada si la mano esta libre o arrastra algo; con la herramienta o la
+        /// estampa en esa mano, la cruda (apuntan con su propio transform, y el rayo visible tiene que coincidir).
+        /// </summary>
+        private Vector3 VrFarDirection(bool right, Transform hand)
+        {
+            VrRayFilter filter = right ? vrRayFilterR : vrRayFilterL;
+            if (!filter.HasValue || (inventory.HeldMain != null && vrMainRight == right)) return RawVrFar(hand);
+            Transform space = hand.parent;
+            return space != null ? space.TransformDirection(filter.Direction) : filter.Direction;
         }
 
         // [VR mandos] Lo agarrable al lado de cada mando (null si no hay): el rayo de esa mano apunta ahi (VrNearGrab).
@@ -256,7 +286,7 @@ namespace SpellSimulator.Player
             if (hand == null || PlatformDetector.HandsActive || IsHandOccupied(right) || (right ? vrNearR : vrNearL) != null
                 || (IsDragging && secondaryRight == right) || VrBeltCanGrab(right)) return null;
             if (inputReader.VrGripHeld(right) && current != null && current.enabled && current.gameObject.activeInHierarchy) return current;
-            var ray = new Ray(hand.position, Quaternion.AngleAxis(vrRayPitchOffset, hand.right) * hand.forward);
+            var ray = new Ray(hand.position, VrFarDirection(right, hand));
             return VrAimAssist.Find(gameObject.scene.GetPhysicsScene(), ray, Reach, transform, current, vrAssistRayHits, vrNearHits);
         }
 
@@ -405,28 +435,46 @@ namespace SpellSimulator.Player
         }
 
         /// <summary>
-        /// [VR] Pose de lo recien agarrado en la mano (KI-176). Un lienzo se lleva como una tabla de dibujo: la cara que el jugador
-        /// estaba viendo mira a la cabeza, derecho, y la mano queda en su borde de abajo (antes iba a distancia, como en PC, con
-        /// fisica). Lo demas pegado a la mano se endereza como siempre.
+        /// [VR] Pose de lo recien agarrado en la mano (KI-176). Un lienzo se lleva como una tabla de dibujo: la cara de la tinta mira
+        /// a la cabeza, derecho. La mano queda en el punto que toco el rayo (si se agarro de una esquina, de ahi; prueba de Tamara
+        /// del 2026-12-08); sin ese punto, en el borde de abajo. Lo demas pegado a la mano se endereza y queda tomado del punto apuntado.
         /// </summary>
         private void PlaceHeldInHandVr(GameObject item, Transform hand)
         {
             if (item == null || hand == null || item.transform.parent != hand) return;
             Camera cam = Camera.main;
-            if (cam == null || !PlaceSheetInHand(item, hand, cam.transform.position)) OrientHeldTowardHead(item, hand);
+            if (cam == null) return;
+            bool anchored = PlatformDetector.IsVR && secondaryAnchored && item == inventory.HandSecondary;
+            if (PlaceSheetInHand(item, hand, cam.transform.position, anchored, secondaryAnchorLocal)) return;
+            OrientHeldTowardHead(item, hand);
+            if (anchored) HeldPoseMath.AnchorAt(item.transform, secondaryAnchorLocal, hand.position);
         }
 
         /// <summary>
         /// Lleva un lienzo a la pose de tabla de dibujo frente a <paramref name="head"/> (mano en el borde de abajo). Devuelve false
         /// si no es un lienzo. Lo usa tambien el harness (KI-176), sin visor.
         /// </summary>
-        internal static bool PlaceSheetInHand(GameObject item, Transform hand, Vector3 head)
+        internal static bool PlaceSheetInHand(GameObject item, Transform hand, Vector3 head) =>
+            PlaceSheetInHand(item, hand, head, false, Vector3.zero);
+
+        /// <summary>
+        /// Igual, tomado del punto <paramref name="anchorLocal"/> (espacio local de la hoja) si <paramref name="anchored"/>: ese punto
+        /// queda en la mano y la hoja un poco delante (la mano la sostiene por detras).
+        /// </summary>
+        internal static bool PlaceSheetInHand(GameObject item, Transform hand, Vector3 head, bool anchored, Vector3 anchorLocal)
         {
             if (item == null || hand == null || !item.TryGetComponent(out Canvas.DrawingCanvas sheet)) return false;
             Transform t = item.transform;
             Vector3 toHead = head - hand.position;
-            float side = Vector3.Dot(sheet.FaceNormal, toHead) >= 0f ? 1f : -1f;
-            t.rotation = HeldPoseMath.FaceToward(t.rotation, sheet.SurfaceNormalLocal * side, toHead, Vector3.up);
+            // La tinta siempre mira a la cabeza. Antes se elegia la cara que miraba a la cabeza DESPUES de pegarla a la mano (con la
+            // rotacion de la mano): segun como estuviera el mando, la libreta quedaba con la tapa adelante (al reves).
+            t.rotation = HeldPoseMath.FaceToward(t.rotation, sheet.SurfaceNormalLocal, toHead, Vector3.up);
+            if (anchored)
+            {
+                HeldPoseMath.AnchorAt(t, anchorLocal, hand.position);
+                t.position += sheet.FaceNormal * HeldPoseMath.HandBehind;
+                return true;
+            }
             if (TryVisualBounds(item, out Bounds bounds))
                 t.position += HeldPoseMath.BottomGripCenter(hand.position, Vector3.up, bounds.extents.y) - bounds.center;
             return true;

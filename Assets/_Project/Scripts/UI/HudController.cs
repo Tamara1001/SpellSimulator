@@ -545,8 +545,9 @@ namespace SpellSimulator.UI
         private void UpdateHover()
         {
             UpdateCrosshair();
-            // Pistas junto a la mira ("E: Agarrar | V: Vista completa | R: Recargar tinta"), con keycaps como el resto de la HUD.
-            string hints = interactor != null && !FocusMode.Active ? interactor.HoverHints : "";
+            // Pistas junto a la mira ("E: Agarrar | V: Vista completa | R: Recargar tinta"), con keycaps como el resto de la HUD. Salen
+            // cuando el jugador se frena mirando lo mismo (ShownHoverHints, tooltips13); antes la mira ya avisa con «selected».
+            string hints = interactor != null && !FocusMode.Active ? interactor.ShownHoverHints : "";
             bool show = !string.IsNullOrEmpty(hints);
             if (show) SetHints(hoverKey, hints, ref hoverHintsShown);
             if (show == hoverShown) return;

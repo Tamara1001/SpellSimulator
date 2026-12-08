@@ -38,11 +38,19 @@ namespace SpellSimulator.Reactions
             for (int i = 0; i < MaxWashed; i++) { washCanvas[i] = null; washValue[i] = 0f; }
             Puffs.Clear();
             LeafBurst.Clear();
+            FoliageDrips.Clear();
         }
 
-        /// <summary>Viento sobre un reactivo: un arbol suelta hojas viento abajo; lo que arde se aviva y suelta brasas.</summary>
+        /// <summary>Viento sobre un reactivo: un arbol suelta hojas viento abajo (y su copa se ralea); lo que arde se aviva y suelta brasas.</summary>
         public static void WindOnReactive(MagicField field, ElementReactive reactive, float intensity)
         {
+            // follaje-reacciona: el viento le arranca hojas a la copa (se ralea y las hojas salen volando; FoliageBurn).
+            bool bare = false;
+            if (reactive.TryGetComponent(out FoliageBurn crown) && crown.ThinsWithElements)
+            {
+                crown.NoteWind(intensity, field.MainDirection);
+                bare = crown.Bare;
+            }
             // F2: el viento fuerte suelta las uniones de los props pre-fracturados (y las piezas salen viento abajo).
             if (!reactive.State.Broken && reactive.TryGetComponent(out FracturedProp prop) && prop.WindLoosens)
             {
@@ -58,6 +66,7 @@ namespace SpellSimulator.Reactions
             Bounds b = reactive.WorldBounds;
             if (profile != null && profile.windShedsLeaves)
             {
+                if (bare) return; // copa pelada: ya no le quedan hojas que soltar
                 var leaves = World.AmbientLeaves.Current;
                 int count = leaves != null ? ElementPhysicsMath.LeafShedCount(intensity, Rendering.ParticleBudget.Scale) : 0;
                 if (count <= 0) return;

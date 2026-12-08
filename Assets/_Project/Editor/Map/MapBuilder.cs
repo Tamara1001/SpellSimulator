@@ -35,6 +35,7 @@ namespace SpellSimulator.EditorTools.Map
             EnsureCanvasTemplate();
             rng = new System.Random(Seed);
             lit = StylizedMaterial();
+            MeshSmoothing.ResetCount();
 
             int manual = MapLayout.CaptureManualEdits(scene);   // lo que se movio a mano desde el ultimo Build se conserva
             DropLegacyTrainingOverrides();
@@ -91,7 +92,8 @@ namespace SpellSimulator.EditorTools.Map
             MapArchivePapers.Build(map, lit);   // papeles que flotan en el Archivo: se agarran y se los lleva el viento (ambiente 6)   // estandartes de los campos que se encienden al leer su libro (paso 11, D27)
             MovablesSetup.Apply(map, lit);
             MapTutorialStations.Build(map, lit);   // atriles de practica del Archivo y de las zonas (Docs/TUTORIALES_PLAN.md); despues de Movables: cajas livianas
-            Debug.Log("[Follaje] " + MapFoliage.Build(map));   // follaje de Lucio (tarjetas): despues de todo lo que tiene colision, antes de FlammableSetup
+            Debug.Log("[Follaje] " + MapFoliage.Build(map));
+            Debug.Log($"[Suavizado] {MeshSmoothing.Count} mallas con normales suavizadas (MeshSmoothing.Rules)");   // suavizado13   // follaje de Lucio (tarjetas): despues de todo lo que tiene colision, antes de FlammableSetup
             InteractionSetup.Apply();
             FlammableSetup.Apply();
             UISetup.Apply();
@@ -120,6 +122,9 @@ namespace SpellSimulator.EditorTools.Map
         }
 
         public static Vector3 Ground(float x, float z) => new Vector3(x, ValleyShape.Height(x, z), z);
+
+        /// <summary>Punto sobre el terreno tal como se dibuja (triángulos de 2,5 m), no sobre la curva: para apoyar el pasto (suavizado13).</summary>
+        public static Vector3 Surface(float x, float z) => new Vector3(x, TerrainSurface.Height(x, z, ValleyShape.HalfSize, ValleyShape.Height), z);
 
         public static Vector3 TowerOrigin() => Ground(ValleyShape.TowerCenter.x, ValleyShape.TowerCenter.y);
 
@@ -186,6 +191,7 @@ namespace SpellSimulator.EditorTools.Map
 
         public static Mesh SaveMesh(Mesh mesh)
         {
+            MeshSmoothing.Apply(mesh);   // suavizado13: piedras, peñascos y menhires con normales suaves (solo los nombres de MeshSmoothing.Rules)
             PackColors(mesh);
             string path = $"{GeneratedFolder}/{mesh.name}.asset";
             var existing = AssetDatabase.LoadAssetAtPath<Mesh>(path);
@@ -239,7 +245,7 @@ namespace SpellSimulator.EditorTools.Map
 
         private static int BuildTerrain(Transform map)
         {
-            const float cell = 2.5f;
+            const float cell = TerrainSurface.Cell;   // la misma grilla que usa MapBuilder.Surface para apoyar el pasto
             float half = ValleyShape.HalfSize;
             int n = Mathf.CeilToInt(half * 2f / cell);
             var b = new LowPolyMesh();
@@ -568,8 +574,16 @@ namespace SpellSimulator.EditorTools.Map
         /// Pinos en la ladera, fuera del area jugable: sin collider y combinados en una malla por cuadrante
         /// (spec_torre_entorno §1.4; place_mountain_pines de torre_entorno.py). rng propio: no mueve arboles ni rocas.
         /// </summary>
+        /// <summary>
+        /// Lugares de los pinos de la ladera de este Build (cuadrante, variante, matriz): con ellos <see cref="FoliageAllTrees.MountainCrowns"/>
+        /// recombina el tronco sin la copa y arma las copas de tarjetas (follaje-todos).
+        /// </summary>
+        public static readonly System.Collections.Generic.List<(int Sector, int Variant, Matrix4x4 Matrix)> MountainPineInstances =
+            new System.Collections.Generic.List<(int, int, Matrix4x4)>();
+
         private static int BuildMountainPines(Transform map)
         {
+            MountainPineInstances.Clear();
             var root = new GameObject("MountainPines").transform;
             root.SetParent(map, false);
             var random = new System.Random(23);
@@ -611,9 +625,12 @@ namespace SpellSimulator.EditorTools.Map
                 float high = ValleyShape.Smooth(0.55f, 0.25f, ValleyShape.Gully(px, pz)) * (1f - ValleyShape.Smooth(28f, 40f, h)) * 0.8f;
                 if (random.NextDouble() > Mathf.Max(low, high)) continue;
 
-                var proto = protos[random.Next(protos.Length)];
+                int protoIndex = random.Next(protos.Length);
+                var proto = protos[protoIndex];
                 var matrix = Matrix4x4.TRS(new Vector3(px, h - 0.3f, pz), Quaternion.Euler(0f, Next(0f, 360f), 0f), Vector3.one * Next(1.3f, 2f));
-                sectors[(px < 0f ? 0 : 1) + (pz < 0f ? 0 : 2)].Add(new CombineInstance { mesh = proto, transform = matrix });
+                int sector = (px < 0f ? 0 : 1) + (pz < 0f ? 0 : 2);
+                sectors[sector].Add(new CombineInstance { mesh = proto, transform = matrix });
+                MountainPineInstances.Add((sector, protoIndex, matrix));
                 count++;
             }
 

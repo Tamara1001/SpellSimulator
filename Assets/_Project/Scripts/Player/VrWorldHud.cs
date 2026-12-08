@@ -135,7 +135,8 @@ namespace SpellSimulator.Player
 
         private void UpdateHint(Vector3 eye, Vector3 forward)
         {
-            string hints = interactor.HoverHints;
+            // Salen cuando el jugador se frena mirando lo mismo (ShownHoverHints, tooltips13).
+            string hints = interactor.ShownHoverHints;
             if (string.IsNullOrEmpty(hints)) { hint.SetVisible(false); HintText = ""; return; }
             string text = VrWorldHudMath.ToGlyphs(hints, !PlatformDetector.HandsActive);
             if (text.Length == 0) { hint.SetVisible(false); HintText = ""; return; }

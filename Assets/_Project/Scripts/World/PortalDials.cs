@@ -134,9 +134,11 @@ namespace SpellSimulator.World
 
         private void OnRouteOpened(Portal from, Portal to)
         {
-            if (to != portal || !ready) return;
-            // El destino muestra el código del origen, como si alguien lo hubiera marcado de este lado.
-            if (!PortalDialMath.DefaultSlots(layout, from.Identity, scratch)) return;
+            if (!ready || (to != portal && from != portal)) return;
+            // El destino muestra el código del origen, como si alguien lo hubiera marcado de este lado. El origen muestra el del destino:
+            // en el que marcó ya está así; en red, los demás jugadores ven los anillos girar al código que se marcó.
+            Portal other = to == portal ? from : to;
+            if (other == null || !PortalDialMath.DefaultSlots(layout, other.Identity, scratch)) return;
             for (int r = 0; r < rings.Length; r++) rings[r].SetSlot(scratch[r], false);
         }
     }
