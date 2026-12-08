@@ -75,6 +75,24 @@ namespace SpellSimulator.Tests
         }
 
         [Test]
+        public void NearestPointOnPane_FullLengthMirror_IsNearAtOneMetre_InVr()
+        {
+            // espejo11: luna de cuerpo entero (0,76 × 1,76 m, de 0,15 a 1,91 m: centro a 1,03 m), ojos a 1,75 m, a 1 m de la luna,
+            // entrando desde lejos (nivel anterior Mid). Al centro hay 1,23 m (Mid); al punto más cercano, 1 m (Near).
+            Vector3 center = new Vector3(0f, 1.03f, 0f), eye = new Vector3(0f, 1.75f, 1f);
+            Vector2 half = new Vector2(0.38f, 0.88f);
+            Vector3 p = MirrorPortalMath.NearestPointOnPane(eye, center, Vector3.right, Vector3.up, half);
+            Assert.AreEqual(1f, Vector3.Distance(eye, p), 1e-4f);
+            Assert.AreEqual(MirrorTier.Mid, MirrorPortalMath.Tier(Vector3.Distance(eye, center), true, MirrorTier.Mid));
+            Assert.AreEqual(MirrorTier.Near, MirrorPortalMath.Tier(Vector3.Distance(eye, p), true, MirrorTier.Mid));
+            // Fuera de la luna (más alto y a un costado) se recorta al borde.
+            Vector3 q = MirrorPortalMath.NearestPointOnPane(new Vector3(1f, 3f, 1f), center, Vector3.right, Vector3.up, half);
+            Assert.AreEqual(0.38f, q.x, 1e-4f);
+            Assert.AreEqual(1.91f, q.y, 1e-4f);
+            Assert.AreEqual(0f, q.z, 1e-4f);
+        }
+
+        [Test]
         public void ShouldRefresh_EveryFrame_OrEveryNth()
         {
             Assert.IsTrue(MirrorPortalMath.ShouldRefresh(10, 9, 1));

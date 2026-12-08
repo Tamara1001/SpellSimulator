@@ -18,6 +18,14 @@ namespace SpellSimulator.Tests
 
         private static float Flat(Vector3 a, Vector3 b) => new Vector2(a.x - b.x, a.z - b.z).magnitude;
 
+        private static void AssertAimsAt(TutorialChallenge c, Vector3 target)
+        {
+            Assert.AreNotEqual(Vector3.forward, c.Aim, c.Id + ": mira explicita");
+            float angle = Vector3.Angle(c.Aim, target - c.CanvasAt);
+            Assert.Less(angle, 5f, $"{c.Id}: la mira pasa a {angle:0}° del centro del blanco");
+            Assert.Less((target - c.CanvasAt).magnitude, 1.6f, c.Id + ": el crush alcanza ~1,7 m de frente");
+        }
+
         [Test]
         public void Romper_RocaYMurito_DosAtrilesConLaRecetaDeAplastar()
         {
@@ -48,6 +56,9 @@ namespace SpellSimulator.Tests
             // El crush actua en una esfera chica delante del sello: el papel va a ~1,5 m del blanco (como archive.crush).
             Assert.Less(Flat(Find("earth.pulverize").CanvasAt, TutorialChallenges.EarthCrushRockAt), 1.8f);
             Assert.Less(Flat(Find("earth.crush").CanvasAt, TutorialChallenges.EarthCrushWallAt), 1.8f);
+            // Tanda 11 (PC1: earth.pulverize 0/2 con la emision a 37°): la mira va explicita al centro del blanco, no depende del Build.
+            AssertAimsAt(Find("earth.pulverize"), TutorialChallenges.EarthCrushRockAt + Vector3.up * (TutorialChallenges.EarthCrushRockSize * 0.85f * 0.5f));
+            AssertAimsAt(Find("earth.crush"), TutorialChallenges.EarthCrushWallAt + Vector3.up * (TutorialChallenges.EarthCrushWallSize.y * 0.52f));
             // Fisica: no cortar la pared del taller (muro del fondo en z 5,6, 0,45 de medio espesor).
             float backFace = 5.6f - 0.45f;
             Assert.GreaterOrEqual(backFace - (TutorialChallenges.EarthCrushWallAt.z + TutorialChallenges.EarthCrushWallSize.z * 0.5f), 0.75f);
@@ -81,10 +92,13 @@ namespace SpellSimulator.Tests
             // Fisica: el crater cae ADELANTE (lejos de quien dibuja), con centro hasta SinkReach m del papel y radio hasta 2,2 m; nada fijo
             // a menos de 1,15 radios de ese centro. Carteles del taller (x ±3,9; z 0,8 y 3,0), pircas del fondo (x ±3,4; z 5,6) y blancos.
             Vector3 ahead = new Vector3(p.x - sink.StandAt.x, 0f, p.z - sink.StandAt.z).normalized;
-            Assert.Greater(ahead.x, 0.9f, "el crater cae hacia afuera del taller (+x)");
+            Assert.Greater(Mathf.Abs(ahead.x), 0.9f, "el crater cae hacia un costado");
+            Assert.AreEqual(Mathf.Sign(p.x), Mathf.Sign(ahead.x), "hacia afuera del taller, no hacia adentro");
+            // Tanda 11: tambien la rampa de los bolos (pie en x 5,2, z 3,7-5,1), su cartel Sign_Bowling (6,0; 2,5) y el papel de arriba.
             foreach (float d in new[] { 0.7f, 1.6f, TutorialChallenges.SinkReach })
                 foreach (var fixedAt in new[] { new Vector3(3.9f, 0f, 0.8f), new Vector3(3.9f, 0f, 3.0f), new Vector3(-3.9f, 0f, 0.8f), new Vector3(-3.9f, 0f, 3.0f),
-                             new Vector3(3.4f, 0f, 5.6f), new Vector3(-3.4f, 0f, 5.6f), TutorialChallenges.EarthCrushWallAt, TutorialChallenges.EarthCrushRockAt })
+                             new Vector3(3.4f, 0f, 5.6f), new Vector3(-3.4f, 0f, 5.6f), TutorialChallenges.EarthCrushWallAt, TutorialChallenges.EarthCrushRockAt,
+                             new Vector3(6.0f, 0f, 2.5f), new Vector3(5.2f, 0f, 3.7f), new Vector3(7.0f, 0f, 3.7f), new Vector3(8.6f, 0f, 3.7f), new Vector3(9.1f, 0f, 4.4f) })
                     Assert.GreaterOrEqual(Flat(p + ahead * d, fixedAt), 2.2f * 1.15f, $"centro a {d} m: {fixedAt}");
             Assert.Greater(Flat(sink.StandAt, p), 0.6f, "quien dibuja no se para encima del papel");
         }

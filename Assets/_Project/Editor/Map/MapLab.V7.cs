@@ -347,7 +347,7 @@ namespace SpellSimulator.EditorTools.Map
         private static void AdvancedPanel(Transform bench, Material material, LabSealBench sealBench)
         {
             Transform s = StandingPanel(bench, material, "LabPanel_Advanced", AdvancedPanelLocal, "Sello avanzado",
-                "Tocá ◀ ▶ para cambiar un paso. PC: también arrastrá o usá la rueda; doble clic vuelve al valor inicial.");
+                "Tocá las flechas para cambiar un paso. PC: también arrastrá o usá la rueda; doble clic vuelve al valor inicial.");
             var items = new (Ctl ctl, string label)[]
             {
                 (new Ctl(LabSealVarId.SigilScale, LabControlKind.Slider, "Tamaño del sigilo"), "Tamaño del sigilo"),
@@ -368,7 +368,7 @@ namespace SpellSimulator.EditorTools.Map
         private static void EnvironmentPanel(Transform bench, Material material, LabSealBench sealBench)
         {
             Transform s = StandingPanel(bench, material, "LabPanel_Environment", EnvironmentPanelLocal, "Objeto elegido y entorno",
-                "Elegí un objeto en el escritorio (P = papel) y movelo con ◀ ▶. Viento y fuego cambian en vivo.");
+                "Elegí un objeto en el escritorio (P = papel) y movelo con las flechas. Viento y fuego cambian en vivo.");
             var items = new (Ctl ctl, string label)[]
             {
                 (new Ctl(LabFieldVar.X, LabControlKind.Slider, "Lado"), "Lado"),

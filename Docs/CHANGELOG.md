@@ -5,6 +5,19 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-08 — Mapa (PC2): el follaje de Lucio sale del Build (follaje-lucio)
+
+- Mapa: el follaje de tarjetas de Lucio sale del Build (`MapFoliage`): robles con copa de hojas desde los datos de sus robles modelo (bajada y escala que ajustó a mano), su roble extra, abedules, arbustos, flores y cabezas de flor del pasto; los CC0 Lite no se tocan. Ya no se pierde al regenerar el mapa (follaje-lucio).
+
+## 2026-12-08 — Espejo (PC2): la calidad se mide al punto más cercano de la luna (espejo11)
+
+- Espejo: la calidad por distancia se mide al punto más cercano de la luna, no a su centro; con la luna de cuerpo entero, en VR a 1 m ya da reflejo por ojo (espejo11). El chequeo de la PC1 pone al jugador en el piso de la torre y endereza la mirada (el Off a 1 m era del script).
+
+## 2026-12-08 — MODELOS (PC2): la linterna de los easter eggs se agarra; las cajas de la torre son 3 (modelos11)
+
+- Resultados de la PC1 (tanda 11): `EasterEgg_Lamp` no tenía Movable ni Respawnable. Ahora se agarra como la pluma, la varita y el libro (`MapEasterEggs`, 0,3 kg, sin perfil de madera: no arde).
+- `Chest_Tower2_A/B` y `Crate_Tower2_A/B` no faltan: son de `TowerProps.Alchemy`, el taller de alquimia del piso 2, que no se arma desde la Torre v2 (42b393e6, 2026-11-18; el piso 2 es el tutorial de mover objetos). modelos4 contó 7 por error: las que volvieron son las 3 de la biblioteca. Corregidos el comentario de `TowerProps.Crate`, el chequeo de modelos4 y KI-191.
+
 ## 2026-12-08 — Video (PC2): perfil liviano de WebGL y ajustes de video sueltos
 
 - 2026-12-08 — Video (PC2): perfil liviano de WebGL (tope 1080p en Media, sin HDR/bloom/MSAA, sombras cortas) y ajustes de video sueltos en Ajustes (resolución 3D, sombras, brillo, contornos, partículas). En WebGL el espejo usa las calidades del visor, el menú va sin Depth of Field y `Time.maximumDeltaTime` = 0,1 s; en PC y en el visor los valores por defecto no cambian (webgl-rendimiento, parte B; tanda webgl-perfil). `GraphicsOptions` (tablas puras), tests `GraphicsOptionsTests`. Docs: GAME_DESIGN.

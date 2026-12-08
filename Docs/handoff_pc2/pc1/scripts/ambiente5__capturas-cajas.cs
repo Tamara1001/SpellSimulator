@@ -22,7 +22,7 @@ internal class CommandScript : IRunCommand
     public void Execute(ExecutionResult result)
     {
         if (!EditorApplication.isPlaying) { result.LogError("correr en Play"); return; }
-        string dir = "C:/Tamara/Unity/SpellSimulator/Logs/ambiente5/cajas/";
+        string dir = "Logs/ambiente5/cajas/";
         System.IO.Directory.CreateDirectory(dir);
 
         var quest = AssetDatabase.LoadAssetAtPath<RenderPipelineAsset>("Assets/Settings/Mobile_RPAsset.asset");

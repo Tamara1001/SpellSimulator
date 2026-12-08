@@ -246,6 +246,48 @@ Sin Build del mapa: todo es código. En la PC2 compila (export limpio) y EditMod
     en **Baja**, (d) este build con **Resolución 3D: Nativa**. Anotar fps, `devicePixelRatio` y GPU; pasar la tabla escena × build.
     **Captura** de la pradera en Media (`Docs/Capturas/webgl_perfil_media.png`): se ven las sombras cerca, la tinta fina y la interfaz nítida.
 
+### Tanda 11 (resultados de la PC1 de las 17:10 + follaje de Lucio; commits `73b469ba..9f59cc0d`; .md en `pc1/tandas/`)
+
+**Hay que regenerar el mapa** (`MapBuilder.Build()`, punto 1): lo piden fisica-viento11, info-tutoriales11, hud-glifos11, modelos11 (la
+linterna) y follaje-lucio. Un solo Build después de mergear, con todo. En la PC2 compila (export limpio de HEAD) y EditMode filtrado da 31/31
+(`WindGardenDummyTests` 2, `EarthCrushLessonTests` 3, `MirrorPortalMathTests` 8, `FoliageRolloutTests` 2, `FoliageCardsTests` + `FoliageBurnTests` 16).
+
+68. **EditMode** con filtro `WindGardenDummyTests|EarthCrushLessonTests|MirrorPortalMathTests|FoliageRolloutTests|FoliageCardsTests|FoliageBurnTests`:
+    todo verde.
+69. **fisica-viento11 (después del Build):** en `HarnessPlaySmoke`, «KI-204: jardín de viento» en verde: el muñeco pasa de ~15–25° con la piedra a
+    menos de 6° al volver. Opcional: `pc1/scripts/fisica-viento11__diagnostico-muneco.cs` (ed. o Play) tiene que decir «no toca nada fijo».
+70. **ambiente11 (Play):** `pc1/scripts/ambiente6__capturas-viento-papeles.cs` tal como dice su encabezado: ~8 s después de entrar, tres veces
+    seguidas (~0,5 s entre la 1ª y la 2ª, ~4 s entre la 2ª y la 3ª). Ya no tiene que decir «bazar False». Capturas en `Logs/ambiente6/papeles/`.
+    Los scripts de ambiente5/6/7 ya no tienen rutas absolutas ni reflexión.
+71. **modelos11 (ed., después del Build):** `pc1/scripts/modelos11__chequeo.cs` tiene que terminar en
+    `[modelos11] OK: 4 easter eggs agarrables y 3 cajas de la biblioteca; sin las del piso 2 (a propósito)`. Opcional: la foto con
+    `pc1/scripts/modelos4__captura_cajas.cs` (corregido: busca 3) → `Docs/Capturas/cajas_torre_despues_biblioteca.png`.
+72. **info-tutoriales11 (después del Build):** re-correr HarnessTutorials, una corrida por ejercicio:
+    - `HarnessTutorials.Run("earth.pulverize", true)`: 2/2, la ideal con la emisión a menos de 10° de la roca y «roto»;
+    - `HarnessTutorials.Run("earth.crush", true)`: 2/2;
+    - `HarnessTutorials.Run("earth.sink", true)`: «CanDig a 1,5 m si». Si dice **NO**, pasar la línea (hay un árbol o camino del lado izquierdo).
+    - Captura `Logs/tutorials/earth.pulverize.png`: el haz baja hacia la roca.
+73. **espejo11 (Play; no necesita Build):** `pc1/scripts/espejo__Espejo.RunCommand.cs` (reemplazado por el de espejo11, ~4 s, consola
+    `[Espejo11]`). Esperado: `cerca=Near(311x720) [vista True, … cámara ~1,6–1,8 m sobre el piso …]`, `lejos=Mid`, `costado=Near` o `Mid`,
+    `espaldas=False`. Si `cerca` da otra cosa, copiar el corchete entero. Captura `Docs/Capturas/espejo11_cerca.png` (la saca el script).
+    En el Quest: a un paso del espejo, reflejo con profundidad (uno por ojo).
+74. **hud-glifos11 (ed., después del Build, Pradera abierta):** `pc1/scripts/hud-glifos11__GlifosTmp.RunCommand.cs` tiene que loguear
+    `[GlifosTmp] textos=N elipsis=0 faltan=0`. Capturas `Docs/Capturas/hud/glifos11_panel_avanzado.png` y `glifos11_panel_entorno.png`: el texto
+    de ayuda dice «las flechas», sin □. En Play, la consola no muestra los avisos de TMP de «Ellipsis» ni de «◀ / ▶».
+75. **follaje-lucio (después del Build):** en la consola, `[Follaje] Robles convertidos: N (…) Roble extra… Abedul de prueba… Abedules
+    convertidos… Arbustos: 8 … Grupos de arbustos: 14 … Flores: … GrassChunks: … cabezas`. Si sale «faltan texturas del follaje», avisar.
+    Después `pc1/scripts/follaje-lucio__Follaje.RunCommand.cs` (ed.): (1) robles y abedules low-poly con copa, «CC0 con LeafCards: 0» y el roble
+    extra plantado (o la razón); (2) ~73 arbustos y 30/30 chunks; (3) ~355 renderers y ~39k tris, **anotar los números exactos**; (4) ~43
+    inflamables y todos los arbustos con FoliageBurn. Capturas `Docs/Capturas/follaje_lucio/robles_lago.png` y `pradera.png`.
+    Commitear con la escena `Art/Generated/Foliage/` (mallas del Build), `Materials/Foliage/` y `Materials/StylizedFoliage_*.mat` si cambiaron.
+76. **Medir en el Quest el follaje de Lucio:** el mapa pasaría de ~54k a ~93k tris y suma ~355 renderers con sombra (copas y arbustos entran
+    también en la pasada de sombras). Fps, CPU y GPU (OVR Metrics o el Profiler) en la pradera mirando al lago, con y sin el follaje. Si no llega
+    a 72 fps, anotarlo con los números del punto 75 para la PC2: se recorta empezando por la sombra del follaje en el Quest y después los
+    grupos de arbustos.
+77. **Smoke completo (una corrida, después del Build):** `HarnessPlaySmoke.Run()` entero, y repetir los chequeos de espejo (punto 73),
+    modelos4 (cajas y huevos: `pc1/scripts/modelos4__captura_cajas.cs`, `modelos4__captura_huevos.cs`) y ambiente6 (punto 70). Pasar las
+    líneas que fallen con sus valores.
+
 ## 4. HarnessTutorials, solo los ejercicios nuevos
 
 - `HarnessTutorials.Run("earth.pulverize", true)` y `HarnessTutorials.Run("earth.crush", true)` (info8). Se espera «N blanco(s) roto(s)» y

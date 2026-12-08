@@ -91,6 +91,7 @@ namespace SpellSimulator.EditorTools.Map
             MapArchivePapers.Build(map, lit);   // papeles que flotan en el Archivo: se agarran y se los lleva el viento (ambiente 6)   // estandartes de los campos que se encienden al leer su libro (paso 11, D27)
             MovablesSetup.Apply(map, lit);
             MapTutorialStations.Build(map, lit);   // atriles de practica del Archivo y de las zonas (Docs/TUTORIALES_PLAN.md); despues de Movables: cajas livianas
+            Debug.Log("[Follaje] " + MapFoliage.Build(map));   // follaje de Lucio (tarjetas): despues de todo lo que tiene colision, antes de FlammableSetup
             InteractionSetup.Apply();
             FlammableSetup.Apply();
             UISetup.Apply();

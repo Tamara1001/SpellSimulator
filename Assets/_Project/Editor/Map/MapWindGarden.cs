@@ -171,6 +171,20 @@ namespace SpellSimulator.EditorTools.Map
 
         // ---------------------------------------------------------------- muñeco de práctica (resorte)
 
+        /// <summary>
+        /// Caja de colision del poste del muñeco (fisica-viento11): empieza a esta altura sobre el pivote, no en el suelo. Con la caja
+        /// apoyada en el pivote, al inclinarse el borde de abajo se metia en el terreno; la junta no deja subir el pivote, asi que el
+        /// contacto frenaba el giro (la piedra lo inclinaba 4° en vez de ~20°). Lo de abajo es la base de piedra (sin collider).
+        /// </summary>
+        public const float DummyPostBottom = 0.16f, DummyPostTop = 0.64f, DummyPostHalfWidth = 0.04f, DummyMaxTilt = 55f;
+
+        /// <summary>Altura (sobre el pivote) de la esquina mas baja del poste inclinado <paramref name="tiltDeg"/> grados. Publico para los tests.</summary>
+        public static float DummyPostLowestCorner(float tiltDeg)
+        {
+            float a = tiltDeg * Mathf.Deg2Rad;
+            return DummyPostBottom * Mathf.Cos(a) - DummyPostHalfWidth * Mathf.Sin(a);
+        }
+
         /// <summary>Muñeco de paja sobre un poste con resorte en la base (tentetieso): el viento lo inclina, una piedra lo hamaca y vuelve.</summary>
         private static void Dummy(LowPolyMesh statics, string name, Vector2 at)
         {
@@ -186,7 +200,7 @@ namespace SpellSimulator.EditorTools.Map
             m.Frustum(Matrix4x4.identity, 0.14f, 0.07f, 1.42f, 1.58f, 8, Sack);
             m.Box(Matrix4x4.Translate(new Vector3(0f, 1.0f, -0.205f)), new Vector3(0.16f, 0.16f, 0.02f), Red);   // blanco en el pecho, hacia el centro
             var go = Body(name, m, Ground(at), FacingCenter(at) * Quaternion.Euler(0f, 180f, 0f), 5f, 0.3f, 1.2f);
-            Box(go, new Vector3(0f, 0.32f, 0f), new Vector3(0.08f, 0.64f, 0.08f));
+            Box(go, new Vector3(0f, (DummyPostBottom + DummyPostTop) * 0.5f, 0f), new Vector3(DummyPostHalfWidth * 2f, DummyPostTop - DummyPostBottom, DummyPostHalfWidth * 2f));
             Box(go, new Vector3(0f, 0.95f, 0f), new Vector3(0.42f, 0.68f, 0.38f));
             Box(go, new Vector3(0f, 1.12f, 0f), new Vector3(0.84f, 0.1f, 0.1f));
             Box(go, new Vector3(0f, 1.44f, 0f), new Vector3(0.26f, 0.28f, 0.26f));
@@ -198,9 +212,9 @@ namespace SpellSimulator.EditorTools.Map
             j.connectedAnchor = Ground(at);
             j.xMotion = j.yMotion = j.zMotion = ConfigurableJointMotion.Locked;
             j.angularXMotion = j.angularYMotion = j.angularZMotion = ConfigurableJointMotion.Limited;
-            j.lowAngularXLimit = new SoftJointLimit { limit = -55f };
-            j.highAngularXLimit = new SoftJointLimit { limit = 55f };
-            j.angularYLimit = new SoftJointLimit { limit = 55f };
+            j.lowAngularXLimit = new SoftJointLimit { limit = -DummyMaxTilt };
+            j.highAngularXLimit = new SoftJointLimit { limit = DummyMaxTilt };
+            j.angularYLimit = new SoftJointLimit { limit = DummyMaxTilt };
             j.angularZLimit = new SoftJointLimit { limit = 40f };
             j.rotationDriveMode = RotationDriveMode.Slerp;
             // 5 kg con el centro a 0,7 m tumba con ~34 N·m/rad: el resorte (160) lo para y lo devuelve; una ráfaga de 10 m/s lo inclina ~20°.
