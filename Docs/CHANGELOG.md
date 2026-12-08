@@ -5,6 +5,10 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-08 — Información (PC2): hundir el piso, tercer ejercicio de romper
+
+- Hundir el piso (info8-suelo): tercer ejercicio de romper en el Taller de piedra, `earth.sink`: el mismo sello Rompepiedras acostado en el pasto de afuera hunde un cráter (fisica-suelo2); meta `GroundSunk` en el harness. Necesita Build. Docs: GAME_DESIGN.
+
 ## 2026-12-08 — Física (PC2): cráteres de roca y de crush, montículo y pasto que sigue el suelo
 
 - fisica-suelo2 (destrucción C + E): la roca pesada que pega en el suelo hunde un cráter chico; el crush de tierra con el sello en el piso hunde uno grande y la re-forma levanta un montículo; donde el suelo no se hunde queda un calco de impacto con polvo; el pasto sigue el cráter y se entierra (ya no flota). Docs: KNOWN_ISSUES (KI-214), GAME_DESIGN.
