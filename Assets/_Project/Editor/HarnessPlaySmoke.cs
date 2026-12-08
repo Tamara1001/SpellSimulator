@@ -1293,6 +1293,51 @@ namespace SpellSimulator.EditorTools
                     $"suelo blando 2: encuentra el suelo ({found}), la re-forma levanta un montículo ({mound}, {soft.OffsetAt(ground):F2} m tras el reinicio), el pasto tiene la textura del suelo ({grassOn}) y en un camino queda un calco ({decal})");
             }
 
+            // --- Estructuras que se rompen de un golpe (fisica-romper1): una cabaña sí (no por el piso), lo que no es blanco no, los exhibidores no
+            if (world != null)
+            {
+                var cabinGo = GameObject.Find("Struct_Cabin_1");
+                var cabin = cabinGo != null ? cabinGo.GetComponent<Breakable>() : null;
+                bool hitWall = false, floorSafe = false, broke = false, otherSafe = true, stockSafe = true, restored = false;
+                string otherName = "-", stallInfo = "sin exhibidor";
+                if (cabin != null)
+                {
+                    Bounds bb = cabin.Bounds;
+                    Vector3 from = new Vector3(bb.center.x + bb.extents.x + 6f, bb.min.y + 1.2f, bb.center.z);
+                    Vector3 to = new Vector3(bb.center.x, bb.min.y + 1.2f, bb.center.z);
+                    hitWall = Physics.Raycast(from, (to - from).normalized, out RaycastHit wallHit, 20f, ~0, QueryTriggerInteraction.Ignore)
+                              && StructureBreak.Find(wallHit.collider) == cabin;
+                    if (hitWall)
+                    {
+                        floorSafe = !StructureBreak.TryImpact(wallHit.collider, wallHit.point, Vector3.up, 2000f, false) && !cabin.IsBroken;
+                        broke = StructureBreak.TryImpact(wallHit.collider, wallHit.point, wallHit.normal, 2000f, false) && cabin.IsBroken;
+                    }
+                }
+                foreach (var b in Breakable.All)
+                {
+                    if (b == null || StructureBreak.IsTarget(b)) continue;
+                    var col = b.GetComponentInChildren<Collider>();
+                    if (col == null) continue;
+                    otherName = b.name;
+                    otherSafe = !StructureBreak.TryImpact(col, b.Bounds.center, Vector3.right, 2000f, false) && !b.IsBroken;
+                    break;
+                }
+                var stock = Object.FindFirstObjectByType<DisplayStock>();
+                if (stock != null && stock.Slots != null && stock.Slots.Count > 0 && stock.Slots[0] != null && stock.transform.parent != null)
+                {
+                    Transform stallFrameT = stock.transform.parent.Find("Frame");
+                    var stallFrame = stallFrameT != null ? stallFrameT.GetComponent<Breakable>() : null;
+                    var blocker = stock.transform.parent.GetComponentInChildren<Collider>();
+                    stallInfo = stallFrame == null ? "puesto sin Breakable" : stock.transform.parent.name;
+                    if (stallFrame != null && blocker != null)
+                        stockSafe = !StructureBreak.TryImpact(blocker, stock.Slots[0].position, Vector3.forward, 2000f, false) && !stallFrame.IsBroken;
+                }
+                world.ResetWorld();
+                restored = cabin != null && !cabin.IsBroken;
+                Check(cabin != null && hitWall && floorSafe && broke && otherSafe && stockSafe && restored,
+                    $"estructuras: un golpe abre un hueco en Struct_Cabin_1 ({broke}; pared encontrada {hitWall}, por el piso no {floorSafe}), {otherName} no se rompe ({otherSafe}), el exhibidor de {stallInfo} queda entero ({stockSafe}) y el reinicio la rearma ({restored})");
+            }
+
             // --- Grimorio
             var book = Grimoire.Instance;
             if (book != null)
