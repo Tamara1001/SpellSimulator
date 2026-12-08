@@ -12,7 +12,7 @@ namespace SpellSimulator.Player
     public class VrControlsPanel : MonoBehaviour
     {
         private const float Distance = 1.1f, PanelWidth = 0.95f, AutoCloseSeconds = 15f, AutoOpenDelay = 3f;
-        private const int PixelWidth = 1100, PixelHeight = 620;
+        private const int PixelWidth = 1100, PixelHeight = 620, HandsPixelHeight = 760;
 
         private const string Title = "<b>CONTROLES VR</b>";
         private const string Left =
@@ -66,7 +66,11 @@ namespace SpellSimulator.Player
             "<b>Cambiar de herramienta</b>: mirá la palma izquierda (como un reloj) y tocá una celda con el\n" +
             "     índice derecho; tocar la que tenés en la mano la guarda (mano libre para pintar). O cerrá la mano en el cinturón\n" +
             "<b>Palma izquierda hacia la cara</b> + pellizco = menú\n" +
-            "<b>Tintas de clase</b>: mojá el índice en un tintero o frasco, o tocá una tinta en la muñeca";
+            "<b>Tintas de clase</b>: mojá el índice en un tintero o frasco, o tocá una tinta en la muñeca\n" +
+            "<b>Atajos</b> (tocá el dorso con el índice de la otra mano):\n" +
+            "     dorso de la muñeca izquierda = deshacer · dorso de la mano derecha = otra herramienta (mantener: arrojar)\n" +
+            "     dorso de la muñeca derecha = recargar (mantener: cambiar tinta)\n" +
+            "<b>Grimorio</b>: juntá las palmas y separalas, como abriendo un libro · <b>Marco</b> con pulgares e índices = vista de frente";
 
         public void Init(PlayerInputReader reader)
         {
@@ -130,7 +134,8 @@ namespace SpellSimulator.Player
         /// <summary>Misma tarjeta de pergamino que el resto de la interfaz (<see cref="VrCard"/>).</summary>
         private void Build()
         {
-            card = VrCard.Create(FindFirstObjectByType<UIDocument>(), "VrControlsPanel", PixelWidth, PixelHeight, PanelWidth);
+            card = VrCard.Create(FindFirstObjectByType<UIDocument>(), "VrControlsPanel", PixelWidth,
+                PlatformDetector.HandsActive ? HandsPixelHeight : PixelHeight, PanelWidth); // manos: + atajos de dos manos (manos4)
             if (card == null) return;
             builtForHands = PlatformDetector.HandsActive;
             if (builtForHands)

@@ -54,6 +54,27 @@ namespace SpellSimulator.Player
             if (Take(VrHandCommand.Grimoire)) IsTogglingBook = true;
             if (Take(VrHandCommand.Reset)) IsResettingWorld = true;
             handCommands = 0;
+            ReadTwoHandGestures(Hands.ConsumeEvents());
+        }
+
+        /// <summary>
+        /// Gestos de dos manos (opción B, Tamara 2026-12-07), los mismos efectos que los botones del mando: dorso de la muñeca derecha =
+        /// A, dorso de la mano derecha = B, dorso de la muñeca izquierda = X, palmas = grimorio (Y), marco = vista de frente.
+        /// </summary>
+        private void ReadTwoHandGestures(HandEvent events)
+        {
+            if (events == HandEvent.None) return;
+            if ((events & HandEvent.Undo) != 0) IsSecondaryUsingTool = true;
+            if ((events & HandEvent.Reload) != 0) IsReloading = true;
+            if ((events & HandEvent.InkCycle) != 0) IsCyclingInk = true;
+            if ((events & HandEvent.Throw) != 0) IsThrowing = true;
+            if ((events & HandEvent.Grimoire) != 0) IsTogglingBook = true;
+            if ((events & HandEvent.Frame) != 0) IsTogglingFocus = true;
+            if ((events & HandEvent.NextOrPin) != 0)
+            {
+                if (SpellSimulator.Learning.Grimoire.Instance != null && SpellSimulator.Learning.Grimoire.Instance.IsOpen) IsTogglingBookFocus = true;
+                else VrSlotDelta = 1;
+            }
         }
 
         /// <summary>

@@ -72,6 +72,8 @@ namespace SpellSimulator.Player
         private float nextSearch, wantSince;
         private bool wantHands;
         private bool menuPressed;
+        private TwoHandState twoHands = TwoHandState.Initial;
+        private HandEvent handEvents;
         private Renderer arms;
 
         /// <summary>True si estan los brazos modelados (BrazosVR): con manos tambien se ven ellos, no los huesos simples.</summary>
@@ -98,6 +100,14 @@ namespace SpellSimulator.Player
             bool pressed = menuPressed;
             menuPressed = false;
             return pressed;
+        }
+
+        /// <summary>Gestos de dos manos (dorso, palmas, marco) desde la última lectura; los borra.</summary>
+        public HandEvent ConsumeEvents()
+        {
+            HandEvent events = handEvents;
+            handEvents = HandEvent.None;
+            return events;
         }
 
         public void Init(PlayerInteractor owner, PlayerInputReader reader, Transform left, Transform right)
@@ -154,6 +164,14 @@ namespace SpellSimulator.Player
             Vector3 headForward = rig.InverseTransformDirection(head.transform.forward);
             UpdateHand(false, headLocal, headForward);
             UpdateHand(true, headLocal, headForward);
+            StepTwoHands();
+        }
+
+        /// <summary>Gestos de dos manos (opción B): tocar el dorso con el índice de la otra mano, juntar y separar las palmas, el marco.</summary>
+        private void StepTwoHands()
+        {
+            Hand left = Get(false), right = Get(true);
+            handEvents |= HandGestureMath.StepTwoHands(left.Sample, left.Tracked, right.Sample, right.Tracked, ref twoHands, Time.unscaledTime);
         }
 
         private void FindSubsystem()
@@ -200,6 +218,8 @@ namespace SpellSimulator.Player
                 hand.Placed = false;
                 hand.Near = null;
             }
+            twoHands = TwoHandState.Initial;
+            handEvents = HandEvent.None;
             // Los brazos modelados siguen a los mandos o, con manos, a la muñeca y los dedos reales (VrArmsRig, KI-172).
             if (HasArmsModel) arms.enabled = true;
             if (handsOn) Hud.Notify("vrhands", "Manos: puño = agarrar · pellizco = usar · mano izquierda: pellizco y arrastrar = caminar (más lejos: correr), señalar = teletransporte", 10f);

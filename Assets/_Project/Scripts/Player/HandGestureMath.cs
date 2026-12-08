@@ -144,5 +144,151 @@ namespace SpellSimulator.Player
         /// <summary>Caminar arrastrando el pellizco: true si la mano se alejó en horizontal más de <see cref="RunRange"/> del ancla (correr).</summary>
         public static bool StickRun(Vector3 anchor, Vector3 hand) =>
             new Vector2(hand.x - anchor.x, hand.z - anchor.z).sqrMagnitude > RunRange * RunRange;
+
+        // ---------------- Gestos de dos manos (opción B, Tamara 2026-12-07) ----------------
+
+        /// <summary>Toque en el dorso: altura (m) sobre el eje muñeca-nudillos hacia el dorso para empezar (min, max) y para seguir (max).</summary>
+        public const float BackMinHeight = -0.005f, BackOnHeight = 0.045f, BackOffHeight = 0.06f;
+        /// <summary>Toque en el dorso: distancia (m) máxima al costado del eje de la mano para empezar / seguir.</summary>
+        public const float BackOnSide = 0.04f, BackOffSide = 0.055f;
+        /// <summary>Palmas juntas: distancia (m) entre centros y coseno entre normales (opuestas) para empezar / seguir.</summary>
+        public const float JoinOnDistance = 0.065f, JoinOffDistance = 0.09f, JoinOnFacing = -0.6f, JoinOffFacing = -0.4f;
+        /// <summary>«Abrir el libro»: juntas al menos JoinMinSeconds y, en OpenSeconds de separarlas, a más de OpenDistance (m).</summary>
+        public const float JoinMinSeconds = 0.1f, OpenSeconds = 0.8f, OpenDistance = 0.18f;
+        /// <summary>Marco: yema del índice contra la del pulgar de la otra mano (m, empezar / seguir); palmas separadas al menos FrameMinPalms.</summary>
+        public const float FrameOn = 0.035f, FrameOff = 0.06f, FrameMinPalms = 0.08f, FrameCooldown = 0.5f;
+        /// <summary>Toque y mantener en el dorso, como los botones del mando: B toque &lt; TapSeconds; A y B mantener ≥ HoldSeconds.</summary>
+        public const float TouchTapSeconds = 0.4f, TouchHoldSeconds = 0.6f;
+
+        /// <summary>
+        /// Dónde toca <paramref name="tip"/> el DORSO de la mano <paramref name="target"/>: <see cref="BackZone.Wrist"/> (muñeca y
+        /// principio del antebrazo) o <see cref="BackZone.Hand"/> (dorso de la mano, hasta los nudillos). Del lado de la palma no
+        /// cuenta (ahí están la barra y los botones de la muñeca). Con histéresis y un hueco entre zonas para no saltar de una a otra.
+        /// </summary>
+        public static BackZone BackTouch(in HandSample target, bool targetRight, Vector3 tip, BackZone previous)
+        {
+            Vector3 axis = target.MiddleKnuckle - target.Wrist;
+            float length = axis.magnitude;
+            if (length < 0.02f) return BackZone.None;
+            axis /= length;
+            Vector3 back = -PalmNormal(target, targetRight);
+            Vector3 d = tip - target.Wrist;
+            float alongMeters = Vector3.Dot(d, axis);
+            float height = Vector3.Dot(d, back);
+            float side = (d - axis * alongMeters - back * height).magnitude;
+            bool held = previous != BackZone.None;
+            if (height < BackMinHeight || height > (held ? BackOffHeight : BackOnHeight) || side > (held ? BackOffSide : BackOnSide))
+                return BackZone.None;
+            float along = alongMeters / length; // 0 = muñeca, 1 = nudillos
+            if (previous == BackZone.Wrist && along > -0.9f && along < 0.35f) return BackZone.Wrist;
+            if (previous == BackZone.Hand && along > 0.25f && along < 1.15f) return BackZone.Hand;
+            if (along > -0.7f && along < 0.2f) return BackZone.Wrist;
+            if (along > 0.4f && along < 1.05f) return BackZone.Hand;
+            return BackZone.None;
+        }
+
+        /// <summary>Índice estirado (para tocar con la yema; con la mano cerrada no cuenta).</summary>
+        public static bool IndexOut(in HandSample s) => Extension(s.Wrist, s.IndexKnuckle, s.IndexTip) > PointOff;
+
+        /// <summary>Palmas juntas, una contra la otra (como para aplaudir o rezar).</summary>
+        public static bool PalmsJoined(in HandSample left, in HandSample right, bool previous)
+        {
+            float distance = Vector3.Distance(Palm(left), Palm(right));
+            float facing = Vector3.Dot(PalmNormal(left, false), PalmNormal(right, true));
+            return distance < (previous ? JoinOffDistance : JoinOnDistance) && facing < (previous ? JoinOffFacing : JoinOnFacing);
+        }
+
+        /// <summary>
+        /// Marco de foto con las dos manos: yema del índice izquierdo contra la del pulgar derecho y la del índice derecho contra la del
+        /// pulgar izquierdo, con los índices estirados y las palmas separadas.
+        /// </summary>
+        public static bool IsFrame(in HandSample left, in HandSample right, bool previous)
+        {
+            float on = previous ? FrameOff : FrameOn;
+            return Vector3.Distance(left.IndexTip, right.ThumbTip) < on && Vector3.Distance(right.IndexTip, left.ThumbTip) < on
+                   && Vector3.Distance(Palm(left), Palm(right)) > FrameMinPalms && IndexOut(left) && IndexOut(right);
+        }
+
+        /// <summary>
+        /// Un cuadro de los gestos de dos manos (espacio de rastreo). Igual que los botones de cada mando: en la mano derecha, el dorso
+        /// de la muñeca = A (toque: recargar; mantener: cambiar tinta) y el dorso de la mano = B (toque: siguiente herramienta o modo
+        /// fijo del grimorio; mantener: arrojar), tocados con el índice izquierdo. En la izquierda, el dorso de la muñeca = X
+        /// (deshacer), tocado con el índice derecho. Juntar y separar las palmas = grimorio; el marco = vista de frente.
+        /// Sin rastreo de alguna mano, todo se cancela sin disparar. Sin allocations.
+        /// </summary>
+        public static HandEvent StepTwoHands(in HandSample left, bool leftTracked, in HandSample right, bool rightTracked,
+                                             ref TwoHandState state, float now)
+        {
+            if (!leftTracked || !rightTracked)
+            {
+                state.LeftOnRight = state.RightOnLeft = BackZone.None;
+                state.Joined = state.Frame = false;
+                state.OpenFrom = -10f;
+                return HandEvent.None;
+            }
+            HandEvent events = HandEvent.None;
+
+            bool frame = IsFrame(left, right, state.Frame);
+            if (frame && !state.Frame && now - state.FrameAt >= FrameCooldown) { events |= HandEvent.Frame; state.FrameAt = now; }
+            state.Frame = frame;
+
+            bool joined = !frame && PalmsJoined(left, right, state.Joined);
+            if (joined && !state.Joined) state.JoinedSince = now;
+            if (!joined && state.Joined) state.OpenFrom = now - state.JoinedSince >= JoinMinSeconds ? now : -10f;
+            state.Joined = joined;
+            if (!joined && state.OpenFrom >= 0f)
+            {
+                if (now - state.OpenFrom > OpenSeconds) state.OpenFrom = -10f;
+                else if (Vector3.Distance(Palm(left), Palm(right)) > OpenDistance) { events |= HandEvent.Grimoire; state.OpenFrom = -10f; }
+            }
+
+            bool free = !frame && !joined;
+            BackZone onLeft = free && IndexOut(right) ? BackTouch(left, false, right.IndexTip, state.RightOnLeft) : BackZone.None;
+            if (onLeft == BackZone.Wrist && state.RightOnLeft != BackZone.Wrist) events |= HandEvent.Undo;
+            state.RightOnLeft = onLeft;
+
+            BackZone onRight = free && IndexOut(left) ? BackTouch(right, true, left.IndexTip, state.LeftOnRight) : BackZone.None;
+            if (onRight != state.LeftOnRight)
+            {
+                if (state.LeftOnRight != BackZone.None && !state.HoldDone)
+                {
+                    float heldFor = now - state.TouchSince;
+                    if (state.LeftOnRight == BackZone.Wrist) events |= HandEvent.Reload;
+                    else if (heldFor < TouchTapSeconds) events |= HandEvent.NextOrPin;
+                }
+                state.TouchSince = now;
+                state.HoldDone = false;
+            }
+            else if (onRight != BackZone.None && !state.HoldDone && now - state.TouchSince >= TouchHoldSeconds)
+            {
+                events |= onRight == BackZone.Wrist ? HandEvent.InkCycle : HandEvent.Throw;
+                state.HoldDone = true;
+            }
+            state.LeftOnRight = onRight;
+            return events;
+        }
+    }
+
+    /// <summary>Zona del dorso que toca la yema de la otra mano.</summary>
+    public enum BackZone { None, Wrist, Hand }
+
+    /// <summary>Lo que dispararon los gestos de dos manos en un cuadro (puede haber más de uno).</summary>
+    [System.Flags]
+    public enum HandEvent
+    {
+        None = 0, Undo = 1, NextOrPin = 2, Throw = 4, Reload = 8, InkCycle = 16, Grimoire = 32, Frame = 64,
+    }
+
+    /// <summary>Estado de los gestos de dos manos entre cuadros (<see cref="HandGestureMath.StepTwoHands"/>).</summary>
+    public struct TwoHandState
+    {
+        /// <summary>Dónde toca el índice izquierdo la mano derecha, y el derecho la izquierda.</summary>
+        public BackZone LeftOnRight, RightOnLeft;
+        public float TouchSince;
+        public bool HoldDone;
+        public bool Joined, Frame;
+        public float JoinedSince, OpenFrom, FrameAt;
+
+        public static TwoHandState Initial => new TwoHandState { OpenFrom = -10f, FrameAt = -10f };
     }
 }
