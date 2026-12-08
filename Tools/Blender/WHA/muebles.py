@@ -1142,6 +1142,7 @@ TABLE_SIZES = [  # (ancho, fondo, quién la usa)
     (2.0, 0.7, "Workbench_Library"), (1.8, 0.9, "LibraryDesk"), (1.3, 0.8, "ReadingTable"), (2.0, 1.0, "StudyTable"),
     (1.5, 0.8, "NotebookTable"), (1.4, 0.7, "WindFieldTable"), (1.6, 0.6, "Archive_AlchemyTable"), (2.4, 0.8, "StallCounter"),
     (1.4, 0.5, "WindTable (estación de viento de la torre)"), (2.2, 1.0, "AlchemyTable (segundo piso de la torre)"),
+    (1.3, 0.55, "Archive_WritingTable (mesa de escritura del Archivo, atriles)"),
 ]
 TB_COLORS = {"WoodFloor": (0.6, 0.41, 0.25), "WoodFloorB": (0.52, 0.34, 0.2), "WoodDark": (0.38, 0.23, 0.14)}
 MV_A, MV_B = (0.45, 0.3, 0.19), (0.33, 0.21, 0.13)
