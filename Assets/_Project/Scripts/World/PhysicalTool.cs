@@ -141,7 +141,7 @@ namespace SpellSimulator.World
             float stabilizer = PlatformDetector.IsVR ? vrStabilizerSpeed : pcStabilizerSpeed;
             switch (kind)
             {
-                case ToolKind.Pen: tool = new PenTool(stabilizer, penWidthMeters); break;
+                case ToolKind.Pen: tool = NewPen(stabilizer); break;
                 case ToolKind.Eraser: tool = new EraserTool((definition != null ? definition.eraseRadius : 0.025f) * StartPreset()); break;
                 default: tool = new RagTool(definition != null ? definition.wipeLengthToClear : 1.2f); break;
             }
@@ -183,8 +183,12 @@ namespace SpellSimulator.World
             inkPerMeter = BrushRules.InkPerMeter(spec.widthMeters);
             Brush = spec;
             float stabilizer = PlatformDetector.IsVR ? vrStabilizerSpeed : pcStabilizerSpeed;
-            tool = new PenTool(stabilizer, penWidthMeters);
+            tool = NewPen(stabilizer);
         }
+
+        /// <summary>Pluma o pincel. En PC (mouse) el trazo pasa por MouseStrokeSmoother; en VR, por el estabilizador de siempre.</summary>
+        private PenTool NewPen(float stabilizer) =>
+            new PenTool(stabilizer, penWidthMeters, PlatformDetector.IsVR ? (MouseSmoothing?)null : MouseSmoothing.Default);
 
         /// <summary>Ultimo pincel aplicado con <see cref="ApplyBrush"/> (nombre vacio = el del ToolDefinition).</summary>
         public BrushSpec Brush { get; private set; }
@@ -230,17 +234,52 @@ namespace SpellSimulator.World
             rb.isKinematic = true;
             col.enabled = false;
             transform.SetParent(holdPoint);
+            PlaceInHand(holdPoint);
+        }
+
+        /// <summary>[VR] Direccion de la punta de la pluma (para que el rayo de esa mano siga a la pluma). False si no es pluma.</summary>
+        public bool TryGetPenTip(out Vector3 position, out Vector3 direction)
+        {
+            bool ok = kind == ToolKind.Pen && raycastOrigin != null && raycastOrigin != transform;
+            position = ok ? raycastOrigin.position : Vector3.zero;
+            direction = ok ? raycastOrigin.forward : Vector3.zero;
+            return ok;
+        }
+
+        /// <summary>
+        /// Acomoda la herramienta en el punto de agarre (al agarrarla y al cambiar de mano). Pluma, lapiz y pincel van en pose de
+        /// escritura y tomados en pinza cerca de la punta (KI-163, ver <see cref="Player.PenGripMath"/>); goma y trapo, como antes.
+        /// </summary>
+        public void PlaceInHand(Transform holdPoint)
+        {
+            if (holdPoint == null) return;
+            if (transform.parent != holdPoint) transform.SetParent(holdPoint, false);
             transform.localPosition = Vector3.zero;
-            if (PlatformDetector.IsVR && raycastOrigin != null && raycastOrigin != transform)
+            bool tip = raycastOrigin != null && raycastOrigin != transform;
+            if (PlatformDetector.IsVR && tip)
             {
-                // VR: la punta va EXACTO por donde apunta el rayo del controlador (el mismo con el que se agarra y se aprietan botones,
-                // que sale a vrRayPitch grados del eje del controlador). Antes iba 'hacia adelante' del controlador y quedaba ~70° torcida
-                // respecto de donde el jugador apunta: el rayo y la punta no llegaban al lienzo.
+                // VR: la punta sale del rayo del controlador (vrRayPitch grados del eje del controlador, el mismo con el que se agarra
+                // y se aprietan botones) y la pluma baja como una lapicera tomada en el puño (antes iba justo a lo largo del rayo).
                 Vector3 tipLocal = transform.InverseTransformDirection(raycastOrigin.forward);
                 Vector3 aimInHand = Quaternion.AngleAxis(Player.PlayerInteractor.VrRayPitch, Vector3.right) * Vector3.forward;
+                if (kind == ToolKind.Pen)
+                {
+                    Vector3 downInHand = holdPoint.InverseTransformDirection(Vector3.down);
+                    aimInHand = Player.PenGripMath.TiltToward(aimInHand, downInHand, Player.PenGripMath.VrDownDegrees);
+                }
                 transform.localRotation = Quaternion.FromToRotation(tipLocal, aimInHand);
             }
+            else if (kind == ToolKind.Pen && tip)
+            {
+                // PC: punta hacia adelante y abajo, un poco hacia el centro, como para escribir (antes 18° bajo la mirada).
+                Vector3 tipLocal = transform.InverseTransformDirection(raycastOrigin.forward);
+                float side = Mathf.Abs(holdPoint.localPosition.x) > 0.01f ? Mathf.Sign(holdPoint.localPosition.x) : 0f;
+                transform.localRotation = Quaternion.FromToRotation(tipLocal, Player.PenGripMath.PcTipDirection(side));
+            }
             else transform.localRotation = Quaternion.Euler(PcHoldPitch, 0f, 0f);
+            // Pinza: el punto de agarre queda a GripFromTip de la punta (antes, la mano tomaba la herramienta por el medio).
+            if (kind == ToolKind.Pen && tip)
+                transform.position += holdPoint.position - Player.PenGripMath.GripPoint(raycastOrigin.position, raycastOrigin.forward);
         }
 
         public void OnDrop()
@@ -335,9 +374,10 @@ namespace SpellSimulator.World
         /// <summary>Secundario: deshacer el ultimo trazo del lienzo apuntado.</summary>
         public void OnSecondaryUseStart()
         {
-            if (!TryShootLaser(out _, out DrawingCanvas canvas)) return;
-            if (!canvas.Session.UndoLastStroke()) return;
+            if (!TryShootLaser(out _, out DrawingCanvas canvas)) { ActionFeedback.Denied(PlayerAction.Undo, "Apuntá a un lienzo"); return; }
+            if (!canvas.Session.UndoLastStroke()) { ActionFeedback.Denied(PlayerAction.Undo, "Nada que deshacer"); return; }
 
+            ActionFeedback.Done(PlayerAction.Undo);
             canvas.Redraw();
             if (spellCaster != null) spellCaster.OnSealEdited(canvas);
         }

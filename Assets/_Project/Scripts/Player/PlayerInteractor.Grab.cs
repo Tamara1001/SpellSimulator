@@ -278,6 +278,8 @@ namespace SpellSimulator.Player
             if (obj == null) return;
             if (mainUsable != null && wasUsingTool) mainUsable.OnUseEnd();
             if (obj.TryGetComponent(out IInteractable interactable)) interactable.OnDrop();
+            // Lo soltado prende su collider adentro de la capsula: sin choque con el jugador hasta separarse (no sale disparado).
+            HeldBodySafety.ReleaseGrace(obj, transform);
             if (throwIt)
             {
                 if (obj.TryGetComponent(out IThrowable throwable)) throwable.Throw(velocity);
@@ -300,8 +302,12 @@ namespace SpellSimulator.Player
             GameObject main = inventory.HeldMain;
             if (main != null)
             {
-                main.transform.SetParent(MainHold, false);
-                main.transform.localPosition = Vector3.zero;
+                if (main.TryGetComponent(out PhysicalTool tool)) tool.PlaceInHand(MainHold); // pose de escritura (KI-163)
+                else
+                {
+                    main.transform.SetParent(MainHold, false);
+                    main.transform.localPosition = Vector3.zero;
+                }
             }
         }
 
@@ -318,15 +324,18 @@ namespace SpellSimulator.Player
             // VR: lo grande (cajas, rocas) y el grimorio no se pegan a la mano (marea): se sostienen a distancia, como en PC.
             Rigidbody bodyOfItem = mb.GetComponentInParent<Rigidbody>();
             bool remote = PlatformDetector.IsVR && mover != null && ObjectMover.PrefersRemote(bodyOfItem);
-            if ((PlatformDetector.IsVR && !remote) || mover == null)
+            // PC: hojas y libretas van en la mano libre (Tab mantenida = posicion de dibujo); lo demas se arrastra (PcHeldMath).
+            bool pcHand = !PlatformDetector.IsVR && bodyOfItem != null
+                          && PcHeldMath.InHand(bodyOfItem.TryGetComponent(out PhysicalCanvas _), ObjectMover.PrefersRemote(bodyOfItem));
+            if ((PlatformDetector.IsVR && !remote) || pcHand || mover == null)
             {
-                // VR: se lleva en la mano que la agarro (o en la otra, si esa lleva la herramienta).
+                // VR: se lleva en la mano que la agarro (o en la otra, si esa lleva la herramienta). PC: en la mano libre.
                 GameObject item = mb.gameObject;
-                Transform holdHand = PlatformDetector.IsVR ? ChooseSecondaryHand() : leftHoldPoint;
+                Transform holdHand = PlatformDetector.IsVR ? ChooseSecondaryHand() : PcFreeHold;
                 inventory.SetHandSecondary(item);
                 Holdable.Mark(item, LocalOwnerId);
                 interactable.OnInteract(holdHand);
-                if (PlatformDetector.IsVR)
+                if (PlatformDetector.IsVR || pcHand)
                 {
                     PlaceHeldInHandVr(item, holdHand);
                     // KI-176: en la mano no choca con nada (ni con el jugador ni con lo que toca), y al soltarlo tampoco con el cuerpo.

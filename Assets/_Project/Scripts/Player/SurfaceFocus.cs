@@ -18,6 +18,12 @@ namespace SpellSimulator.Player
         /// <summary>Fraccion de la vista que ocupa un cuadro fijo del mundo (mapa): un poco mas que un lienzo, para leer la leyenda.</summary>
         public const float PanelFill = 0.9f;
 
+        /// <summary>
+        /// Distancia máxima (m) de la cámara a un lienzo en vista completa: tiene que quedar dentro del alcance de dibujo de PC
+        /// (PhysicalTool.pcMaxDrawDistance = 5 m) hasta las esquinas de un lienzo de 4 x 4 m, que igual entra entero. Antes un lienzo grande del piso quedaba más lejos y no se podía dibujar.
+        /// </summary>
+        public const float MaxCanvasDistance = 3.8f;
+
         private static SurfaceFocus instance;
 
         private Transform cam;
@@ -29,6 +35,7 @@ namespace SpellSimulator.Player
         private float fov, aspect, near;
         private bool active;
         private bool panel;
+        private readonly RaycastHit[] blockHits = new RaycastHit[8];
 
         public static bool IsActive => instance != null && instance.active;
 
@@ -45,6 +52,18 @@ namespace SpellSimulator.Player
             float tan = Mathf.Tan(Mathf.Clamp(verticalFovDeg, 1f, 179f) * 0.5f * Mathf.Deg2Rad);
             fill = Mathf.Max(fill, 1e-3f);
             return Mathf.Max(height / fill / (2f * tan), width / fill / (2f * tan * Mathf.Max(aspect, 1e-3f)));
+        }
+
+        /// <summary>
+        /// Distancia final de la cámara a un lienzo en vista completa: la que lo encuadra (<paramref name="fit"/>), sin pasar de
+        /// <see cref="MaxCanvasDistance"/> (alcance de dibujo) ni quedar detrás de algo que tape (<paramref name="blocked"/>: distancia
+        /// a lo primero que hay entre el lienzo y la cámara, o infinito). Nunca más cerca que <paramref name="minimum"/>. Lógica pura.
+        /// </summary>
+        public static float CanvasDistance(float fit, float minimum, float blocked)
+        {
+            float distance = Mathf.Clamp(fit, minimum, MaxCanvasDistance);
+            if (blocked < distance) distance = Mathf.Max(blocked * 0.85f, minimum);
+            return distance;
         }
 
         /// <summary>Vista completa de un lienzo: encuadra toda la superficie, de frente por el lado donde esta el jugador.</summary>
@@ -169,8 +188,20 @@ namespace SpellSimulator.Player
                 if (Vector3.Dot(normal, viewer - center) < 0f) normal = -normal;
 
                 Vector2 size = canvas.WorldSize;
-                float distance = FitDistance(size.x, size.y, fov, aspect);
-                distance = Mathf.Clamp(distance, Mathf.Max(0.1f, near * 2f), 60f);
+                float fit = FitDistance(size.x, size.y, fov, aspect);
+                float minimum = Mathf.Max(0.1f, near * 2f);
+                // Lienzo en el piso: la cámara sube; si hay un techo (o una mesa) en el medio, se acerca para no quedar del otro lado.
+                float blocked = float.PositiveInfinity;
+                float reach = Mathf.Min(fit, MaxCanvasDistance);
+                int count = Physics.RaycastNonAlloc(center + normal * 0.02f, normal, blockHits, reach, ~0, QueryTriggerInteraction.Ignore);
+                for (int i = 0; i < count; i++)
+                {
+                    Transform other = blockHits[i].collider.transform;
+                    // No cuentan el lienzo ni el jugador (que suele estar parado al lado o encima del lienzo del piso).
+                    if (other.IsChildOf(canvas.transform) || other.IsChildOf(cam.root)) continue;
+                    blocked = Mathf.Min(blocked, blockHits[i].distance);
+                }
+                float distance = CanvasDistance(fit, minimum, blocked);
 
                 Vector3 up = Vector3.ProjectOnPlane(canvas.transform.up, normal);
                 if (up.sqrMagnitude < 1e-4f) up = Vector3.up;

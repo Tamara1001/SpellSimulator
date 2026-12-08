@@ -8,6 +8,42 @@ Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qu
 ## 2026-12-07 — Build de Quest con la tanda 2A de PC2 (`c8d8a002`), sin publicar
 
 - Compilado en la PC1: 1054 tests EditMode en verde, Play smoke con 3 fallos (KI-207); build `PASS` con 0 errores, APK de 96,6 MB en `Builds/Quest/`. Subido a Meta ALPHA (build `1576823898848513`) a pedido de Tamara; sin probar en el visor.
+## 2026-12-07 — HUD (PC2): aviso de botones en VR
+
+- **VR: aviso de botones.** Al apretar X, B, el stick o mojar la pluma, vibra el mando y aparece junto a la mano «[ícono] acción» (1,3 s); si no se puede, vibración doble y cartel gris tachado con el motivo. `ActionFeedback`, `VrActionToast`, `ActionFeedbackMath` (+ tests).
+
+## 2026-12-07 — RECONOCIMIENTO (PC2): vórtice con la columna entera, aguja y remolino, trazo de mouse suave y partición arbitrada barata (R-21, R-34, R-35, KI-020)
+
+- **R-21 (referencia PR #112):** el spin-up de `PlanResolver` deja la puntería en cero: el vórtice toma la columna entera aunque las columnas estén desparejas.
+- **R-34 aguja:** chorro con lente (`Focus > 1`) que apunta hacia arriba (`FlatAim` 0,2, de `plan/columns.ts`) suma `PlanPrimitive.Lance`: chorro más fino, más rápido y con menos abertura (`Output/PlanFormLook`, en `SpellManifestation` y `MagicField`). La lente sola sigue sin chorro (no se porta esa parte).
+- **R-35 remolino:** pull recto (giro ≤ `StraightPull` 0,3 de lo que tira, `plan/forms.ts`) suma `PlanPrimitive.Whirlpool`: succión en disco plano que gira, con un mínimo de giro. Las dos marcas viajan por red en `Primitives`.
+- **Trazo del mouse (solo PC):** `Input/Tools/MouseStrokeSmoother` (filtro One Euro + curva Catmull-Rom remuestreada cada `PenTool.MinPointSpacing`). Lo que se dibuja y lo que se reconoce son los mismos puntos; el final se lleva al punto real (ya no quedan anillos abiertos por el retraso). Sigue en GPU y sin allocations en Update. Tres niveles (suave, medio, fuerte); por defecto medio hasta que Tamara elija. En VR no cambia nada.
+- **KI-020, partición arbitrada barata:** solo se re-particiona si algún trazo del sigilo tiene el centro fuera de la zona del sigilo (`SealParser.HasStrayInk`) y solo sobre los trazos del sigilo (`SealParser.RepartitionSigil`). Sigue apagada hasta medirla.
+- Banco: menús `Run Recognition Bench (suavizado mouse)` y `(arbitrada)`, corridas de ≤ 3 min.
+- Tests EditMode: 7 en `PlanTests` (spin-up, aguja, remolino), `MouseStrokeSmootherTests` (6) y `HasStrayInk_OnlyWhenASigilStrokeSitsOutsideTheSigilZone`.
+- Verificado: (lo completa la tanda del coordinador: compilación, EditMode, smoke, banco). Docs: KNOWN_ISSUES (KI-020, KI-023), REFERENCE, HARNESS, GAME_DESIGN.
+
+## 2026-12-07 — MODELOS (PC2): el Brushbuddy camina como oruga, respira y te mira (KI-160)
+
+- Decidido con Tamara: caminar como oruga (opción A), quieto con vida y mirarte; las reacciones quedan para después. `BrushbuddyMotion` (curvas puras, `BrushbuddyMotionTests`) y `BrushbuddyRig`: una joroba que viaja de la cola a la cabeza con un serpenteo más chico; quieto respira, mira alrededor cada ~3 s y levanta la cabeza de golpe cuando el jugador lo mira; gira cabeza y cuello hacia su cara (también arriba y abajo); mirado a menos de 2,5 m mueve la cola y da un saltito visual (el cuerpo físico no se despega). El signo del cabeceo quedó en una constante (`BrushbuddyRig.UpSign`).
+- `Brushbuddy`: expone `PlayerLooking` y mide los pies del jugador con un rayo (la raíz es el centro de la cápsula: el smoke de la tanda 1 dio −0,98 m). Capturas: `Capturas/brushbuddy_*.png`.
+
+## 2026-12-07 — Manos (PC2): Tab sobre un lienzo grande del piso ya deja dibujar
+
+- La vista completa recorta la distancia de la cámara a 3,8 m como máximo (`SurfaceFocus.MaxCanvasDistance`, dentro del alcance de dibujo de 5 m) y se acerca si hay un techo o una mesa en el medio. Tests `SurfaceFocusTests`.
+
+## 2026-12-07 — Manos (PC2): en red, los demás ven las manitos de VR
+
+- En red, los demás ven las manitos de VR (muñeca y dedos, 20 Hz, 20 bytes por mano): `NetHandPose` en `NetPlayer`, `VrRemoteHands` en el avatar remoto, cierre medido con `VrGripPose.MeasuredCurl`. En PC se manda `Valid = 0` y se siguen viendo las esferas. Tests `NetHandsTests`.
+
+## 2026-12-07 — Manos (PC2): manitos flotantes en VR (KI-186) y pinza del lápiz en PC
+
+- Manitos flotantes en VR (KI-186): solo las manos con puño de manga; se acabaron la muñeca retorcida y el brazo estirado. En PC siguen los brazos. `VrFloatingHands` (nuevo, tests `VrFloatingHandsTests`); `FPS_Arms_VR.fbx` con Read/Write para recortar la malla en la build. Capturas: `Capturas/manos/KI186_manitos_*.png`.
+- PC (KI-163, con agarre): con pluma, lápiz o pincel la mano va en pinza para escribir (punto de agarre entre las yemas del pulgar y el índice).
+
+## 2026-12-07 — INFORMACIÓN (PC2): la lámpara de la luz del Archivo queda prendida para siempre
+
+- Pedido de Tamara: `LightCatchLamp` ya no se apaga a los 45 s. Al prenderla con la luz deja una marca en el progreso (`DiscoveryState.Mark`, `descubrimientos.json` versión 3 con `"marks"`; las partidas viejas cargan igual) y arranca prendida en las partidas siguientes. «Reiniciar progreso» la apaga. Sin cambio de escena. Test `LampProgressTests`.
 
 ## 2026-12-07 — FÍSICAS (PC2): rampa de troncos en el taller de piedra y fogata que arde (KI-203)
 
@@ -16,6 +52,12 @@ Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qu
 ## 2026-12-07 — FÍSICAS (PC2): puente colgante sobre el arroyo (KI-205)
 
 - `RopeBridge` (nuevo) arma en Play una fila de tablas con `ConfigurableJoint` entre dos anclajes: se hamaca con viento, agua o lo que cae, una carga pesada lo corta y el reinicio del mundo lo rearma. Por encima del tope de eslabones (`RopeMath`: 120 PC / 60 Quest), las tablas quedan fijas. El constructor `MapRopes` lo pone sobre el arroyo de la cascada con postes y escalones. Tests `RopeMathTests` y chequeo de smoke. Necesita Build.
+- Arreglos tras la tanda 2A: las juntas del puente van a media cuerda de cada tramo (antes la cadena quedaba tirante y caía 0,88 m) y cortan a 4500 N (con 6000 no se cortaba en el smoke); la fogata calienta con la escala de tick de MagicWorld y el smoke la prende cargando calor por tiempo.
+
+## 2026-12-07 — INFORMACIÓN (PC2): resplandor dorado de lo que hay que tocar en la torre-tutorial (E7, estilo A)
+
+- `World/InteractHint` (se engancha solo a la `TowerTutorial` al cargar la escena; no necesita Build): con el tutorial activo, en el piso del jugador late un contorno de tinta dorada sobre lo del paso actual. Piso 1: pluma y tintero → Tomo II → caballete de la tierra y papeles de calcar. Planta baja: caballete del viento y piedra de la puerta. Piso 2: cajas de la pila y ejercicios opcionales. Cada objeto se apaga al usarlo (agarrar, cargar, leer, mover, cumplir, abrir) y, cumplido el paso, brilla el siguiente.
+- Reglas en datos y lógica pura (`InteractHintRules`: tabla piso → pasos, latido, ancho según tamaño), un solo pulso compartido sin allocations, reusa `OutlineHighlight`. Tests `InteractHintRulesTests` (6) y un chequeo en `HarnessPlaySmoke`. Estilo A elegido por Tamara. Docs: INFORMACION_PLAN §E7.
 
 ## 2026-12-07 — VR (PC2): giro en el lugar, sin saltitos, aparición segura, salto de 1 m, techo con colisión y atriles a 1,3 m (KI-188, 189, 190, 192, 194, 198)
 
@@ -28,6 +70,28 @@ Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qu
 - KI-201 (con la sesión de atriles, aprobado por Tamara): los nichos de movimiento y de forma del Archivo se intercambian girando alrededor del centro (movimiento −195°, forma −181°); `TutorialChallenges` gira `CanvasAt`, `StandAt`, `Aim` y `ArchiveCrushBlockAt` de esos desafíos con la misma rotación en XZ (la altura no cambia).
 - Tests EditMode: `SmoothBodyY_SoftensSteps_ButNeverLagsFarOrOnTeleports`, `StepClimb_ArrivesWithoutOvershoot`, `TurnInPlace_KeepsTheHead_AndNeverMovesTheBody`, `TrackingJump_IsARecenter_NotARealHeadMove`, `FellFromSpawn_OnlyWhenFeetDropWellBelowTheTerraceFloor`, `Jump_ReachesOneMeter_TwentyPercentHigherThanBefore` (nuevo `PlayerJumpTests`). Smoke (`HarnessVrTower`): giros con la cabeza a 80 cm del cuerpo y techo con colisión.
 - Docs: KNOWN_ISSUES (KI-188, 189, 190, 192, 194), GAME_DESIGN (altura de VR fijada una vez, KI-171, giro en el lugar y salto de 1 m).
+
+## 2026-12-07 — Agarre (PC2): agarrar de la mesa en VR y contorno de lo que se puede agarrar
+
+- **VR, lo chico apoyado en la mesa:** con el rayo de lejos rozando una hoja, una pluma o un frasco, el rayo pegaba en la mesa de al lado y no había nada que agarrar. Ahora, si lo primero que toca el rayo no se agarra, busca lo agarrable en un cono de 4° alrededor de ese punto (radio de 5 a 18 cm según la distancia) y el rayo de esa mano apunta al centro del objeto. Gana el de menor ángulo, y lo ya elegido se mantiene para que no parpadee entre dos frascos (`VrAimAssist`). Si el rayo ya toca algo agarrable, o no toca nada, no cambia. La mesa nunca gana: no es agarrable.
+- **VR, agarre de cerca:** el radio pasa de 10 a 12 cm (y el que se mantiene con el Agarre apretado, de 16 a 18 cm). Con las hojas planas sobre la mesa, el mando quedaba justo afuera. Sigue ganando lo más cercano a la palma.
+- **Contorno de lo apuntado (PC y VR):** lo que se apunta y se puede agarrar o usar (con la retícula en PC; con el rayo o la mano en VR) lleva un contorno crema (blanco cálido) con un latido sutil. Es el mismo lenguaje que el resplandor del tutorial (estilo A de INFORMACIÓN), pero en otro color: el dorado es «lo que sigue en el tutorial» y el crema es «lo que estás apuntando», acordado con INFORMACIÓN (`AimOutline`, `AimOutlineMath`, `PlayerInteractor.AimOutlined`). `AimOutline.Current` dice qué se apunta, para que InteractHint apague su dorado ahí y no se vea un borde doble. Tiene cáscaras propias (no toca el contorno de libros y herramientas ni el del tutorial) que se reciclan de un pool. No se muestra en vista completa, leyendo, ni sobre lo que ya se lleva.
+- Tests EditMode `VrAimAssistTests` y `AimOutlineMathTests`. Chequeos de smoke: «VR mandos: lo chico apoyado en la mesa se agarra de cerca y de lejos» (`HarnessNearGrab.RunTable`, copia los objetos reales sobre una mesa) y «contorno de lo apuntado».
+- Docs: GAME_DESIGN (agarrar de cerca, ayuda de puntería y contorno).
+
+## 2026-12-07 — Agarre (PC2): agarre de cerca con mandos, lápiz para escribir, soltar sin disparo y hojas en la mano en PC (matriz de agarre)
+
+- **VR mandos, agarre de cerca:** con el mando encima de un objeto, el rayo (a 90° del mando) no encontraba ninguno de los 11 objetos de la matriz. `Player/VrNearGrab` + `PlayerInteractor.FindVrNear`: si hay algo agarrable a menos de 10 cm del mando libre, el rayo de esa mano apunta ahí y el Agarre lo toma por el camino de siempre. Sin nada cerca, el rayo agarra a distancia. Con el grip apretado se mantiene el objeto elegido hasta 16 cm. Con manos rastreadas sigue `VrHandInput` (KI-172).
+- **Lápiz en pose de escritura (KI-163):** pluma, lápiz y pincel iban casi horizontales (18° bajo la mirada) y tomados por el medio, como un cigarrillo. `Player/PenGripMath` + `PhysicalTool.PlaceInHand`: en PC la punta baja 50° y va 15° hacia el centro; en VR baja 35° respecto del rayo, como una lapicera en el puño, y el rayo de esa mano sale por la punta. En los dos, la herramienta se toma a 3,5 cm de la punta. Cambiar de mano o sacarla del slot respeta la pose. Falta la pinza de la mano en `VrArmsRig` (MANOS).
+- **Soltar sin que salga disparada:** al soltar desde la mano principal, `PhysicalTool.OnDrop` prende el collider adentro de la cápsula del jugador y la depenetración la empujaba. `HeldBodySafety.ReleaseGrace` (lo llama `DropMain` después de `OnDrop`): sin choque con el jugador hasta que se separa del cuerpo (como máximo 2 s), sin volverla trigger. Chequeo de smoke «soltar la herramienta: no sale disparada desde la cápsula» (`HarnessToolDrop`: velocidad de costado sin y con la protección). La corrida 2 de la matriz lo confirma en el juego.
+- **PC: hojas y libretas en la mano (decisión de Tamara):** antes flotaban delante de la cara (las arrastraba el movedor) y Tab las fijaba a la pantalla. Ahora van en la mano libre, como en VR (`PcHeldMath`, `PlayerInteractor.PcFreeHold`). Mientras se mantiene **Tab** pasan a la posición de dibujo delante de la cara, y al soltar Tab vuelven a la mano (`PlayerInputReader.IsFocusHeld`, `ApplyHeldFocus`). Vale también para los lienzos grandes que se arrastran. Para paredes y el mapa, Tab sigue alternando la vista completa. Controles actualizados en GAME_DESIGN, GrimoireTexts y las pistas de la HUD. Test `PcHeldMathTests` y chequeo de smoke «PC: cuaderno en la mano; Tab mantenida lo pone a dibujar y al soltarla vuelve».
+- Tests EditMode `VrNearGrabTests`, `PenGripMathTests`, `HeldBodySafetyTests` y `PcHeldMathTests`. Smoke: «VR mandos: agarre de cerca con la mano encima del objeto» (`HarnessNearGrab`, escena de física aparte con copias de herramientas, hojas y cajas reales) y «PC: lapiz en pose de escritura».
+
+## 2026-12-07 — INFORMACIÓN (PC2): sellos en los libros y grimorio a velocidad pareja (KI-208, KI-209)
+
+- **KI-208:** las páginas de hechizos y de caminos de los libros muestran el sello (`ReaderPage.Strokes`, `BookSealMath`); lector y libro 3D de VR. Tildes en 7 nombres de glifos (`Data/Lore/glifos.json`).
+- **KI-209:** el trazo animado del grimorio va a velocidad fija (0,3 m/s) en vez de durar 2,5 s por glifo, y no suaviza los trazos de pocos puntos (les deformaba las esquinas). Cambio quirúrgico en `Grimoire.cs` (3 líneas): el rework del grimorio va aparte.
+- Docs: KNOWN_ISSUES (KI-208, KI-209).
 
 ## 2026-12-07 — Archivo (PC2): portal en el centro, sin pórtico de tiendas, tutoriales lejos de la salida al bazar y campo de fuego más lejos (KI-199, KI-200, KI-201, KI-202)
 
@@ -68,6 +132,13 @@ Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qu
 - **KI-174 (moverse):** mano libre: pellizco en el aire y arrastrar = caminar; señalar + pulgar al costado del mayor = teletransporte (`VrHandTeleport`, nuevo; no toca `PlayerMovement`). Girar: pellizco del mayor de la mano principal.
 - Tests EditMode: `VrGripBakeTests` (horneado al día, las dos manos cierran, dedos que apuntan como los reales) y señalar/toque en `HandGestureTests`. Smoke `HarnessVrHands`: joystick de aire, giro, señalar y arco de teletransporte (piso libre, ocupado y pared).
 - Docs: `GAME_DESIGN` (manos sin mandos), `KNOWN_ISSUES`.
+
+## 2026-12-07 — VR (PC2): los libros se abren en la mano como libro 3D
+
+- Pedido de Tamara, con la propuesta aprobada: en VR, agarrar un libro de la biblioteca (Agarre o cerrar la mano) lo abre **en esa mano** como modelo 3D: tapas del color del libro, lomo y hojas en V. El libro del atril se oculta y vuelve al soltar. A la izquierda va el glifo trazado, la portada o el título; a la derecha el texto de las mismas páginas del lector de PC, en TMP, partido en más hojas si no entra.
+- Pasar hoja: stick derecho (o el de la mano que lo sostiene), tocar la esquina de abajo con el dedo de la otra mano, o pellizcarla y arrastrarla al otro lado (la hoja gira sobre el lomo). «Aprender este conocimiento» se toca o se aprieta con rayo + Gatillo. A / X de esa mano, o el botón «Ver en panel», lo pasa al lector de siempre en la misma página. Opción en el grimorio (Opciones → Libros: en la mano / en panel). En PC no cambia nada.
+- Archivos: `Player/VrHeldBook` (nuevo), `Player/HeldBookMath` (+11 tests EditMode), `LibraryBook.Press`, `PlayerSettings.VrBooksInHand`, una fila en las opciones del grimorio, `PlayerInputReader.VrPrimaryClaimedLeft/Right` (A / X no saltan ni deshacen mientras se lee), `PlayerLook` (no gira mientras se lee), `BookReaderUI.Dictionary`. Materiales de `RuntimeMaterials` (KI-178). Sin allocations por cuadro: los textos y la paginación se arman al abrir.
+- Letra medida: las mayúsculas del cuerpo ocupan ≥ 0,5° a 40 cm (chequeo del smoke `HarnessHeldBook`: agarrar abre el libro, pasar la hoja cambia el texto, aprender y «Ver en panel»). Capturas en `Docs/Capturas/libro_vr/`. Docs: `GAME_DESIGN` (controles VR). **No necesita Build en PC1.** Sin probar en el visor.
 
 ## 2026-12-07 — AMBIENTE (PC2): estandartes y banderines que flamean (necesita Build)
 

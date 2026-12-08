@@ -200,7 +200,7 @@ namespace SpellSimulator.Player
             HandleUsage();
             if (inputReader.IsReloading) Reload();
             HandleInkCycle();
-            if (inputReader.IsTogglingFocus) ToggleFocus();
+            if (!HandleHeldFocus() && inputReader.IsTogglingFocus) ToggleFocus(); // PC: con una hoja en la mano, Tab se mantiene
         }
 
         private void Changed() => InventoryChanged?.Invoke();
@@ -269,6 +269,11 @@ namespace SpellSimulator.Player
             key = HotbarMath.ClampKey(key, SlotCount);
             if (key < 0) return;
             SelectSlotInternal(key);
+            if (PlatformDetector.IsVR && inputReader.VrSlotDelta != 0)
+            {
+                GameObject now = inventory.HeldMain;
+                ActionFeedback.Done(PlayerAction.NextSlot, now == null ? "Mano libre" : now.TryGetComponent(out IHudInfo info) ? info.HudName : now.name);
+            }
         }
 
         // ---------------------------------------------------------------- entrada: otras acciones
@@ -292,7 +297,9 @@ namespace SpellSimulator.Player
             // VR: B arroja la herramienta de la mano principal hacia donde apunta; lo agarrado se arroja soltando el grip con la mano en movimiento.
             if (PlatformDetector.IsVR)
             {
+                if (inventory.HeldMain == null) { ActionFeedback.Denied(PlayerAction.Throw, "Mano vacía"); return; }
                 DropMain(true, MainThrowVelocity());
+                ActionFeedback.Done(PlayerAction.Throw);
                 return;
             }
             Vector3 velocity = IsDragging || inventory.HandSecondary != null
@@ -333,7 +340,10 @@ namespace SpellSimulator.Player
                 inputReader.VrStickVerticalBusy = IsDragging;
                 int widthStep = inputReader.VrWidthDelta;
                 if (widthStep != 0 && !IsDragging && inventory.HeldMain != null && inventory.HeldMain.TryGetComponent(out IWidthSelectable vrWidths))
+                {
                     vrWidths.CycleWidth(vrWidths.WidthIndex >= vrWidths.WidthCount - 1 ? 1 - vrWidths.WidthCount : 1);
+                    ActionFeedback.Done(PlayerAction.Width, "Grosor " + (vrWidths.WidthIndex + 1));
+                }
                 return;
             }
             float scroll = inputReader.Scroll;
@@ -379,6 +389,7 @@ namespace SpellSimulator.Player
                 else if (wasUsingTool) mainUsable.OnUseEnd();
                 if (inputReader.IsSecondaryUsingTool) mainUsable.OnSecondaryUseStart();
             }
+            else if (inputReader.IsSecondaryUsingTool) ActionFeedback.Denied(PlayerAction.Undo, "Sin herramienta");
             wasUsingTool = using_ && mainUsable != null;
         }
 
@@ -460,7 +471,10 @@ namespace SpellSimulator.Player
             if (SurfaceFocus.IsActive) { SurfaceFocus.Close(); return; }
             GameObject target = SecondaryItem;
             if (target != null && target.TryGetComponent(out IFocusable focusable) && focusable.Focused)
+            {
                 focusable.SetFocus(cameraTransform, false);
+                if (target == inventory.HandSecondary) PlaceHeldInHandVr(target, target.transform.parent); // vuelve a la mano (PC)
+            }
             else FocusMode.ExitCanvasView();
         }
 

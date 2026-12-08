@@ -31,5 +31,30 @@ namespace SpellSimulator.Tests
             Assert.AreEqual(zigzag[0], output[0]);
             Assert.AreEqual(zigzag[19], output[19]);
         }
+
+        [Test]
+        public void SparseStrokes_KeepTheirCorners()
+        {
+            // KI-209: una punta de flecha de 3 puntos no se suaviza (el promedio le comia la punta).
+            var chevron = new List<Vector2> { new Vector2(0f, 0f), new Vector2(0.5f, 1f), new Vector2(1f, 0f) };
+            var output = new List<Vector2>();
+            GrimoireStrokeMath.Smooth(chevron, GrimoireStrokeMath.SmoothRadiusFor(chevron.Count), output);
+            Assert.AreEqual(chevron[1], output[1]);
+            Assert.AreEqual(GrimoireStrokeMath.SmoothRadius, GrimoireStrokeMath.SmoothRadiusFor(200));
+        }
+
+        [Test]
+        public void DrawingSpeed_IsTheSameForShortAndLongStrokes()
+        {
+            // KI-209: el tiempo de dibujo crece con el largo (velocidad constante), no es el mismo para todos.
+            var shortLine = new List<Vector2>();
+            var longLine = new List<Vector2>();
+            GrimoireStrokeMath.Resample(new List<Vector2> { Vector2.zero, new Vector2(0.1f, 0f) }, GrimoireStrokeMath.StepMeters, shortLine);
+            GrimoireStrokeMath.Resample(new List<Vector2> { Vector2.zero, new Vector2(0.4f, 0f) }, GrimoireStrokeMath.StepMeters, longLine);
+            float shortSeconds = shortLine.Count / GrimoireStrokeMath.PointsPerSecond;
+            float longSeconds = longLine.Count / GrimoireStrokeMath.PointsPerSecond;
+            Assert.AreEqual(0.1f / GrimoireStrokeMath.DrawMetersPerSecond, shortSeconds, 0.02f);
+            Assert.AreEqual(4f, longSeconds / shortSeconds, 0.1f);
+        }
     }
 }

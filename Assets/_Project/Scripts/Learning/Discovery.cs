@@ -81,6 +81,16 @@ namespace SpellSimulator.Learning
             return true;
         }
 
+        /// <summary>Deja hecha para siempre una marca del mundo (se guarda; la borra «reiniciar progreso»). Devuelve true si era nueva.</summary>
+        public bool Mark(string id)
+        {
+            if (State == null || !State.Mark(id)) return false;
+            Save();
+            return true;
+        }
+
+        public bool HasMark(string id) => State != null && State.HasMark(id);
+
         private bool IsSpellDiscovered(string spellId) => State != null && State.KnowsSpell(spellId);
 
         /// <summary>

@@ -27,6 +27,10 @@ namespace SpellSimulator.Learning
         public static readonly Color Ink = new Color(0.23f, 0.13f, 0.07f);
         public const string Rubric = "#7a1f14";
         public const string Faded = "#7a5a3a";
+
+        /// <summary>[VR] Pistas al pie del libro abierto en la mano (<see cref="Player.VrHeldBook"/>). Solo acá: info-tutoriales las pasa a íconos.</summary>
+        public const string BookHintTurn = "Stick o esquina: pasá la página";
+        public const string BookHintPanel = "A/X: verlo en el panel";
         public const string Gold = "#c9a24a";
 
         /// <summary>Titulo con inicial grande en rojo y el resto en versalitas.</summary>
@@ -70,7 +74,7 @@ namespace SpellSimulator.Learning
                 "\nPapeles, cuadernos, pizarras y caballetes son superficies para dibujar. Cajas, pesas y piedras se mueven y se arrojan.",
                 "Cómo se usan",
                 "Con <b>E</b> tomás una herramienta y queda en tu barra (<b>1-2-3</b>): <b>clic izquierdo</b> la usa y <b>clic derecho</b> deshace.\n\n" +
-                "Con <b>E</b> sobre una hoja, una caja o este libro, lo arrastrás con la otra mano: la <b>rueda</b> lo acerca, <b>F</b> da vuelta la hoja y <b>Tab</b> la fija a la pantalla para dibujar cómodo."),
+                "Con <b>E</b> sobre una hoja, una caja o este libro, lo tomás con la otra mano (hojas y libretas, en la mano; lo grande, arrastrado): <b>F</b> da vuelta la hoja y, mientras mantenés <b>Tab</b>, la hoja viene delante de tu cara para dibujar cómodo (al soltar Tab vuelve a la mano)."),
             new GrimoireSpread(
                 "El dibujo",
                 "Dibujá el sigilo grande y centrado. Agregá los signos alrededor, sin tocarlo. Cerrá el anillo de un solo trazo: ahí se lanza.\n\n" +
@@ -121,7 +125,7 @@ namespace SpellSimulator.Learning
                 Row("Esc", "menú / grimorio a pantalla") +
                 Row("F3", "depuración") +
                 Row("Rueda / clic", "sobre un anillo de portal: lo gira") +
-                Row("Tab", "vista completa (lienzo, pared, mapa)") +
+                Row("Tab", "vista completa (pared, mapa); mantenida: dibujar en lo sostenido") +
                 Row("Retroceso", "reiniciar el mundo"),
                 "Mano principal",
                 Intro("La barra 1-2-3: el objeto equipado.") +
@@ -139,7 +143,7 @@ namespace SpellSimulator.Learning
                 Row("Clic der.", "gira con el mouse", 44) +
                 Row("Shift + rueda", "inclina", 44) +
                 Row("F", "da vuelta la hoja (sale de la vista completa)", 44) +
-                Row("Tab", "vista completa del lienzo", 44) +
+                Row("Tab mantenida", "la hoja viene a dibujar (al soltar vuelve)", 44) +
                 Row("E (toque)", "lo suelta", 44) +
                 Row("E mantenida / rueda", "lo deja flotando", 44) +
                 Row("Q", "arroja", 44),
@@ -149,6 +153,7 @@ namespace SpellSimulator.Learning
                 Row("Anillo", "agarre y arrastrá: gira el portal", 44) +
                 Row("Cintura", "agarre: saca o guarda; frasco: mojá la pluma", 44) +
                 Row("Muñeca", "girala: barra y tintas; tocá una celda", 44) +
+                Row("Libro", "agarre: se abre en la mano; esquina: página", 44) +
                 Row("A / X", "A: salta; X: deshace", 44) +
                 Row("B", "toque: slot (fija el grimorio si abre); arroja", 44) +
                 Row("Stick der.", "lados: gira/página; abajo: agacharse; arriba: goma", 44) +

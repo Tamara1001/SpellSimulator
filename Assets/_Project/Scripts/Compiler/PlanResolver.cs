@@ -269,7 +269,10 @@ namespace SpellSimulator.Compiler
             return new IntakeSpec { Budget = a.Budget, Draw = a.Convergence, Swirl = a.Circulation, Lateral = a.Lateral };
         }
 
-        /// <summary>R-21: una succion helicoidal que alimenta un chorro de choque se resuelve como un unico vortice.</summary>
+        /// <summary>
+        /// R-21: una succion helicoidal que alimenta un chorro de choque se resuelve como un unico vortice. Toma la columna
+        /// entera (plan/spinUp.ts, PR #112): lo que una mano dejo desparejo no queda como inclinacion lateral del vortice.
+        /// </summary>
         private static bool SpinUp(SpellPlan plan)
         {
             var intake = plan.Intake;
@@ -281,7 +284,7 @@ namespace SpellSimulator.Compiler
 
             float transfer = Mathf.Sign(intake.Swirl) *
                              (Mathf.Abs(intake.Swirl) + SpinClashGain * plan.Aim.z + SpinDrawGain * intake.Draw);
-            plan.Aim = new Vector3(plan.Aim.x, plan.Aim.y, 0f);
+            plan.Aim = Vector3.zero;
             plan.Circulation += transfer;
             plan.Intake = null;
             return true;
@@ -292,6 +295,33 @@ namespace SpellSimulator.Compiler
         /// usa un umbral casi nulo porque su render escala con la magnitud; aca cada pista tiene costo fijo.
         /// </summary>
         public const float MinPrimitiveShare = 0.2f;
+
+        // plan/columns.ts FLAT_AIM: seno de la elevacion bajo la cual un chorro no tiene altura para pararse.
+        public const float FlatAim = 0.2f;
+        // plan/forms.ts STRAIGHT_PULL: seno de la inclinacion bajo la cual un pull todavia traga derecho.
+        public const float StraightPull = 0.3f;
+
+        /// <summary>plan/columns.ts standsUp: el chorro sube del papel (no corre pegado a el).</summary>
+        public static bool StandsUp(Vector3 aim)
+        {
+            float size = aim.magnitude;
+            return size > Negligible && aim.z >= FlatAim * size;
+        }
+
+        /// <summary>
+        /// R-34 (plan/forms.ts isLance): una columna parada bajo el lente es una aguja. La referencia tambien enfoca el gasto
+        /// por defecto de un sello sin nada mas; aca eso queda sin portar (cambiaria lo que hace un lente solo).
+        /// </summary>
+        public static bool IsLance(SpellPlan plan, PlanPrimitive primitives) =>
+            (primitives & PlanPrimitive.Jet) != 0 && plan.Focus > 1f + Negligible && StandsUp(plan.Aim);
+
+        /// <summary>R-35 (plan/forms.ts isWhirlpool): un pull que traga derecho gira mientras drena.</summary>
+        public static bool IsWhirlpool(IntakeSpec intake)
+        {
+            if (intake == null || intake.Draw < -Negligible) return false;
+            float slant = Mathf.Sqrt(intake.Draw * intake.Draw + intake.Swirl * intake.Swirl);
+            return slant <= Negligible || Mathf.Abs(intake.Swirl) <= StraightPull * slant;
+        }
 
         private static PlanPrimitive Primitives(SpellPlan plan)
         {
@@ -304,6 +334,8 @@ namespace SpellSimulator.Compiler
             if (Mathf.Abs(plan.Circulation) > floor) p |= PlanPrimitive.Vortex;
             if (plan.Hold != null) p |= PlanPrimitive.Hold;
             if (plan.Intake != null) p |= PlanPrimitive.Intake;
+            if (IsLance(plan, p)) { p |= PlanPrimitive.Lance; plan.Notes.Add("lance"); }
+            if (IsWhirlpool(plan.Intake)) { p |= PlanPrimitive.Whirlpool; plan.Notes.Add("whirlpool"); }
             if (intakeOnly) plan.Notes.Add("intake-only");
             return p;
         }

@@ -1,0 +1,823 @@
+using System;
+using System.Collections.Generic;
+using TMPro;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using SpellSimulator.Glyphs;
+using SpellSimulator.Interfaces;
+using SpellSimulator.Learning;
+using SpellSimulator.Rendering;
+using SpellSimulator.UI;
+
+namespace SpellSimulator.Player
+{
+    /// <summary>
+    /// [VR] Libro de la biblioteca abierto en la mano: agarrar un <see cref="LibraryBook"/> (Agarre, o cerrar la mano) oculta el libro
+    /// del atril y abre en esa mano un libro 3D (tapas del color del libro, lomo, hojas en V) con las mismas paginas del lector de PC
+    /// (<see cref="ReaderPage"/>): a la izquierda el glifo trazado, la portada o el titulo; a la derecha el texto en TMP, partido en
+    /// varias hojas si no entra. Pasar la hoja: golpe del stick (derecho, o el de la mano que lo sostiene), tocar con el dedo de la
+    /// otra mano la esquina de abajo de la hoja (tocar y retirar), o pellizcarla (Gatillo / pellizco) y arrastrarla al otro lado.
+    /// En la ultima hoja, «Aprender este conocimiento» se toca con el dedo o con el rayo y el Gatillo. «Ver en panel» (o A / X de la
+    /// mano que lo sostiene) lo pasa al lector de siempre (<see cref="BookReaderUI"/> en <see cref="VrUiPanel"/>). Soltar el Agarre lo
+    /// cierra y el libro vuelve a su lugar; un toque corto lo deja en la mano hasta el proximo apretón.
+    /// Se crea solo la primera vez (sin escena ni prefab). Sin allocations por cuadro: los textos se arman al abrir.
+    /// </summary>
+    public class VrHeldBook : MonoBehaviour
+    {
+        // Medidas (m): una pagina, la pila de hojas y la tapa. El libro se ve a ~40 cm.
+        public const float PageWidth = 0.17f, PageHeight = 0.23f;
+        private const float HalfH = PageHeight / 2f;
+        private const float SpreadAngle = 10f;
+        private const float StackDepth = 0.012f, CoverMargin = 0.008f, CoverThickness = 0.005f;
+        /// <summary>Altura del lomo sobre la mano: la mano queda bajo el borde de abajo, como sosteniendo un libro abierto.</summary>
+        private const float HandLift = HalfH + 0.035f;
+        private const float ContentWidth = PageWidth - 0.03f;
+        private const float RayReach = 1.5f;
+
+        // Tamaños de letra (TMP 3D: el em mide ~fontSize/10 m). Cuerpo: mayusculas de ~4 mm, ~0,6 grados a 40 cm (ver HeldBookMath).
+        private const float BodySize = 0.06f, HeadingSize = 0.09f, KickerSize = 0.048f, SmallSize = 0.044f, CoverSize = 0.13f, ButtonSize = 0.052f;
+
+        private static readonly Color PaperColor = new Color(0.95f, 0.91f, 0.8f);
+        private static readonly Color LeafColor = new Color(0.92f, 0.87f, 0.75f);
+        private static readonly Color EdgeColor = new Color(0.88f, 0.82f, 0.68f);
+        private static readonly Color ButtonColor = new Color(0.55f, 0.36f, 0.18f);
+        private static readonly Color ButtonHotColor = new Color(0.78f, 0.55f, 0.24f);
+        private static readonly Color ButtonText = new Color(0.99f, 0.95f, 0.85f);
+
+        private static VrHeldBook instance;
+
+        /// <summary>True mientras hay un libro abierto en la mano.</summary>
+        public static bool IsReading => instance != null && instance.open;
+
+        /// <summary>El libro abierto (null si no hay); para el harness.</summary>
+        public static VrHeldBook Current => IsReading ? instance : null;
+
+        /// <summary>Se abrio (true) o se cerro (false) un libro en la mano.</summary>
+        public static event Action<bool> OpenChanged;
+
+        /// <summary>Se paso una hoja (para el sonido).</summary>
+        public static event Action PageTurned;
+
+        // ---- estado del libro abierto
+        private bool open, built;
+        private GameObject source;
+        private Transform hand;
+        private bool holdRight;
+        private string title;
+        private Action onLearn;
+        private bool learned;
+        private int openFrame;
+        private float openTime;
+        private bool sticky;
+        private readonly List<ReaderPage> pages = new List<ReaderPage>();
+        private readonly List<string> bodyTexts = new List<string>();
+        private readonly List<int> pageOf = new List<int>(), subOf = new List<int>();
+        private readonly List<string> folios = new List<string>();
+        private int spread, shown = -1;
+        private readonly List<Renderer> hiddenRenderers = new List<Renderer>();
+        private readonly List<Collider> hiddenColliders = new List<Collider>();
+        private readonly List<Light> hiddenLights = new List<Light>();
+        private float restoreAt = -1f;
+
+        // ---- hoja que se pasa
+        private enum LeafMode { None, Anim, Drag }
+        private LeafMode leafMode;
+        private int turnFrom, turnTo, turnFinal;
+        private bool turnForward;
+        private float animFrom, animTo, animT, leafAngle;
+
+        // ---- entrada
+        private PlayerInteractor interactor;
+        private PlayerInputReader reader;
+        private InputAction leftStick, primaryLeft, primaryRight;
+        private bool leftStickArmed = true;
+        private bool cornerInside, cornerRight, cornerPinched, wasPinch;
+        private float cornerEnter;
+        private bool buttonArmed = true;
+
+        // ---- modelo
+        private Transform root, leftHalf, rightHalf, leftPage, rightPage, leafPivot;
+        private Material coverMaterial, stackMaterial, paperMaterial, inkMaterial, leafMaterial, buttonMaterial, buttonHotMaterial;
+        private TextMeshPro leftKicker, leftTitle, leftSub, leftCaption, hintText;
+        private TextMeshPro rightKicker, rightHeading, body, folio;
+        private TextMeshPro learnLabel, panelLabel;
+        private MeshRenderer learnButton, panelButton;
+        private MeshFilter glyphFilter;
+        private Mesh glyphMesh;
+        private readonly List<Vector3> glyphVertices = new List<Vector3>(512);
+        private readonly List<int> glyphTriangles = new List<int>(768);
+
+        // Botones en coordenadas de su mitad (X desde el lomo, Y desde el centro de la hoja).
+        private static readonly Vector2 LearnCenter = new Vector2(PageWidth / 2f, -0.088f), LearnSize = new Vector2(0.13f, 0.022f);
+        private static readonly Vector2 PanelCenter = new Vector2(-PageWidth / 2f, -0.088f), PanelSize = new Vector2(0.085f, 0.02f);
+
+        // ---------------------------------------------------------------- API
+
+        /// <summary>
+        /// Abre el libro en la mano que acaba de apretar (la del rayo). Con el mismo libro abierto lo cierra. False si no se puede
+        /// (sin jugador VR): el que llama abre el lector de siempre.
+        /// </summary>
+        public static bool TryOpenFromPress(GameObject book, string bookTitle, Color color, IReadOnlyList<ReaderPage> bookPages, Action learnAction)
+        {
+            var player = FindFirstObjectByType<PlayerInteractor>();
+            if (player == null) return false;
+            bool right = player.VrRayRight;
+            Transform h = player.VrHandTransform(right);
+            if (h == null) return false;
+            return Open(book, bookTitle, color, bookPages, learnAction, h, right);
+        }
+
+        /// <summary>Abre un libro en esa mano (publico para el harness, que pasa una mano de prueba).</summary>
+        public static bool Open(GameObject book, string bookTitle, Color color, IReadOnlyList<ReaderPage> bookPages, Action learnAction, Transform handTransform, bool right)
+        {
+            if (bookPages == null || bookPages.Count == 0 || handTransform == null) return false;
+            if (instance == null) instance = new GameObject("LibroEnLaMano").AddComponent<VrHeldBook>();
+            if (instance.open && instance.source == book && book != null) { instance.Close(); return true; }
+            instance.Show(book, bookTitle, color, bookPages, learnAction, handTransform, right);
+            return true;
+        }
+
+        /// <summary>Doble pagina que se ve y cuantas hay.</summary>
+        public int Spread => spread;
+        public int SpreadCount => pageOf.Count;
+
+        /// <summary>Texto de la pagina derecha que se ve (el cuerpo de esa doble pagina).</summary>
+        public string BodyText => body != null ? body.text : "";
+
+        /// <summary>Hoja del cuerpo que se ve (1 = la primera; TMP parte el texto largo en varias).</summary>
+        public int BodySubPage => body != null ? body.pageToDisplay : 0;
+
+        /// <summary>True si el boton «Aprender este conocimiento» esta a la vista.</summary>
+        public bool LearnVisible => learnButton != null && learnButton.gameObject.activeSelf;
+
+        /// <summary>Raiz del libro (para medir y capturar).</summary>
+        public Transform Root => root;
+
+        /// <summary>Pasa la hoja (+1 / -1) con la animacion. Publico para el harness.</summary>
+        public void Turn(int delta) => StartTurn(delta);
+
+        /// <summary>Termina en el acto la hoja que se esta pasando (el harness no espera la animacion).</summary>
+        public void FinishTurnNow()
+        {
+            if (leafMode == LeafMode.None) return;
+            leafAngle = turnFinal == turnTo ? (turnForward ? 180f : 0f) : (turnForward ? 0f : 180f);
+            EndTurn();
+        }
+
+        /// <summary>Deja la hoja que se esta pasando quieta en <paramref name="angle"/> grados (0..180), para capturarla a mitad de camino.</summary>
+        public void HoldLeafForHarness(float angle)
+        {
+            if (leafMode == LeafMode.None) return;
+            leafAngle = Mathf.Clamp(angle, 0f, 180f);
+            animFrom = leafAngle;
+            animT = 0f;
+            ApplyLeaf();
+        }
+
+        /// <summary>Pasa el libro al lector de siempre (panel en VR), en la misma pagina.</summary>
+        public void ShowAsPanel()
+        {
+            if (!open) return;
+            FinishTurnNow();
+            int page = pageOf.Count > 0 ? pageOf[spread] : 0;
+            string bookTitle = title;
+            Action action = learned ? null : onLearn;
+            var copy = new List<ReaderPage>(pages);
+            Close();
+            if (!BookReaderUI.Open(bookTitle, copy, action)) return;
+            for (int i = 0; i < page; i++) BookReaderUI.Instance.Turn(1);
+        }
+
+        /// <summary>Aprieta «Aprender este conocimiento» (si esta a la vista).</summary>
+        public void PressLearn()
+        {
+            if (!open || !LearnVisible) return;
+            learned = true;
+            Action action = onLearn;
+            onLearn = null;
+            Haptics.Pulse(holdRight ? HandType.Left : HandType.Right, 0.4f, 0.08f);
+            action?.Invoke();
+            Render(spread);
+        }
+
+        /// <summary>
+        /// Altura (m, en el mundo) de las mayusculas del cuerpo, medida sobre la malla de TMP (0 si no hay texto). Para el chequeo
+        /// de legibilidad del smoke.
+        /// </summary>
+        public float MeasureCapHeight()
+        {
+            if (body == null) return 0f;
+            body.ForceMeshUpdate();
+            TMP_TextInfo info = body.textInfo;
+            float best = 0f;
+            for (int i = 0; i < info.characterCount; i++)
+            {
+                TMP_CharacterInfo c = info.characterInfo[i];
+                if (!c.isVisible || "HTEFILNMKXZ".IndexOf(c.character) < 0) continue;
+                best = c.topLeft.y - c.bottomLeft.y;
+                break;
+            }
+            return best * body.transform.lossyScale.y;
+        }
+
+        public void Close()
+        {
+            if (!open) return;
+            FinishTurnNow();
+            open = false;
+            if (root != null)
+            {
+                root.SetParent(transform, false);
+                root.gameObject.SetActive(false);
+            }
+            // El libro del atril vuelve un rato despues: el mismo apretón que cierra no lo vuelve a abrir.
+            restoreAt = Time.unscaledTime + 0.3f;
+            for (int i = 0; i < hiddenRenderers.Count; i++) if (hiddenRenderers[i] != null) hiddenRenderers[i].enabled = true;
+            for (int i = 0; i < hiddenLights.Count; i++) if (hiddenLights[i] != null) hiddenLights[i].enabled = true;
+            hiddenRenderers.Clear();
+            hiddenLights.Clear();
+            SetClaims(false);
+            EnableActions(false);
+            source = null;
+            hand = null;
+            onLearn = null;
+            OpenChanged?.Invoke(false);
+        }
+
+        // ---------------------------------------------------------------- abrir
+
+        private void Show(GameObject book, string bookTitle, Color color, IReadOnlyList<ReaderPage> bookPages, Action learnAction, Transform handTransform, bool right)
+        {
+            if (open) Close();
+            RestoreColliders();
+            if (!built) Build();
+            if (interactor == null) interactor = FindFirstObjectByType<PlayerInteractor>();
+            if (reader == null) reader = FindFirstObjectByType<PlayerInputReader>();
+
+            source = book;
+            hand = handTransform;
+            holdRight = right;
+            title = bookTitle;
+            onLearn = learnAction;
+            learned = learnAction == null;
+            openFrame = Time.frameCount;
+            openTime = Time.unscaledTime;
+            sticky = false;
+            cornerInside = false;
+            buttonArmed = false;
+            leafMode = LeafMode.None;
+            leafPivot.gameObject.SetActive(false);
+
+            pages.Clear();
+            for (int i = 0; i < bookPages.Count; i++) pages.Add(bookPages[i]);
+            coverMaterial.color = color;
+            if (coverMaterial.HasProperty("_BaseColor")) coverMaterial.SetColor("_BaseColor", color);
+
+            // Libro del atril: se oculta mientras esta en la mano.
+            if (book != null)
+            {
+                foreach (Renderer r in book.GetComponentsInChildren<Renderer>(false)) if (r.enabled) { r.enabled = false; hiddenRenderers.Add(r); }
+                foreach (Collider c in book.GetComponentsInChildren<Collider>(false)) if (c.enabled) { c.enabled = false; hiddenColliders.Add(c); }
+                foreach (Light l in book.GetComponentsInChildren<Light>(false)) if (l.enabled) { l.enabled = false; hiddenLights.Add(l); }
+            }
+
+            // En la mano, de frente a los ojos.
+            root.gameObject.SetActive(true);
+            Camera eye = Camera.main;
+            Vector3 position = hand.position + Vector3.up * HandLift;
+            Vector3 away = eye != null ? position - eye.transform.position : hand.forward;
+            away.y *= 0.5f;
+            if (away.sqrMagnitude < 0.0004f) away = Vector3.forward;
+            root.SetParent(hand, true);
+            root.SetPositionAndRotation(position, Quaternion.LookRotation(away, Vector3.up));
+
+            Paginate();
+            spread = 0;
+            shown = -1;
+            Render(0);
+            open = true;
+            SetClaims(true);
+            EnableActions(true);
+            Haptics.Pulse(right ? HandType.Right : HandType.Left, 0.25f, 0.06f);
+            OpenChanged?.Invoke(true);
+        }
+
+        /// <summary>Textos del cuerpo (con la nota al pie) y cuantas hojas ocupa cada uno: una doble pagina por hoja de cuerpo.</summary>
+        private void Paginate()
+        {
+            bodyTexts.Clear();
+            pageOf.Clear();
+            subOf.Clear();
+            folios.Clear();
+            for (int p = 0; p < pages.Count; p++)
+            {
+                ReaderPage page = pages[p];
+                string text = page.Body ?? "";
+                if (!string.IsNullOrEmpty(page.Note))
+                    text = (text.Length > 0 ? text + "\n\n" : "") + $"<i><color={GrimoireTexts.Faded}>{page.Note}</color></i>";
+                bodyTexts.Add(text);
+                body.text = text;
+                body.pageToDisplay = 1;
+                body.ForceMeshUpdate();
+                int count = Mathf.Max(1, body.textInfo.pageCount);
+                for (int s = 0; s < count; s++) { pageOf.Add(p); subOf.Add(s); }
+            }
+            for (int i = 0; i < pageOf.Count; i++) folios.Add($"— {i + 1} / {pageOf.Count} —");
+        }
+
+        // ---------------------------------------------------------------- dibujar una doble pagina
+
+        private void Render(int index)
+        {
+            if (pageOf.Count == 0) return;
+            index = Mathf.Clamp(index, 0, pageOf.Count - 1);
+            shown = index;
+            int p = pageOf[index], sub = subOf[index];
+            ReaderPage page = pages[p];
+            bool last = index == pageOf.Count - 1;
+            GlyphDictionaryAsset dictionary = BookReaderUI.Dictionary;
+            GlyphEntry entry = !string.IsNullOrEmpty(page.GlyphId) && dictionary != null ? dictionary.Dictionary.Get(page.GlyphId) : null;
+            bool isCover = entry == null && !string.IsNullOrEmpty(page.CoverTitle);
+
+            // Izquierda: glifo, portada o titulo grande.
+            if (entry != null)
+            {
+                SetText(leftKicker, entry.Kind == GlyphKind.Sigil ? "SIGILO" : entry.Kind == GlyphKind.Sign ? "SIGNO" : null);
+                SetText(leftTitle, null);
+                SetText(leftSub, null);
+                SetText(leftCaption, page.Heading);
+                DrawGlyph(entry.TemplateStrokes);
+            }
+            else if (page.Strokes != null)
+            {
+                // Sello de un hechizo o de un portal (KI-208): dibujo con su nombre al pie, como un glifo.
+                SetText(leftKicker, page.Kicker);
+                SetText(leftTitle, null);
+                SetText(leftSub, null);
+                SetText(leftCaption, page.Heading);
+                DrawGlyph(page.Strokes);
+            }
+            else
+            {
+                SetText(leftKicker, isCover ? "TRATADO" : page.Kicker);
+                SetText(leftTitle, isCover ? page.CoverTitle : page.Heading);
+                SetText(leftSub, isCover ? page.CoverSubtitle : null);
+                SetText(leftCaption, null);
+                DrawGlyph(null);
+            }
+
+            // Derecha: texto (la hoja que toca del cuerpo).
+            string kicker = !string.IsNullOrEmpty(page.Kicker) ? page.Kicker : entry != null ? (entry.Kind == GlyphKind.Sigil ? "Sigilo" : "Signo") : null;
+            SetText(rightKicker, sub == 0 ? kicker : null);
+            SetText(rightHeading, sub == 0 ? page.Heading : null);
+            body.text = bodyTexts[p];
+            body.pageToDisplay = sub + 1;
+            folio.text = folios[index];
+
+            bool canLearn = last && !learned && onLearn != null;
+            learnButton.gameObject.SetActive(canLearn);
+            learnLabel.text = "Aprender este conocimiento";
+        }
+
+        private static void SetText(TextMeshPro label, string text)
+        {
+            bool on = !string.IsNullOrEmpty(text);
+            if (label.gameObject.activeSelf != on) label.gameObject.SetActive(on);
+            if (on) label.text = text;
+        }
+
+        /// <summary>Trazos de plantilla del glifo como cintas de tinta sobre la pagina izquierda (se arma al cambiar de hoja).</summary>
+        private void DrawGlyph(List<List<Vector2>> strokes)
+        {
+            glyphVertices.Clear();
+            glyphTriangles.Clear();
+            if (strokes != null)
+            {
+                const float Size = 0.11f, Width = 0.0032f;
+                var center = new Vector2(0f, 0.005f);
+                for (int s = 0; s < strokes.Count; s++)
+                {
+                    List<Vector2> stroke = strokes[s];
+                    for (int i = 0; i + 1 < stroke.Count; i++)
+                    {
+                        Vector2 a = center + (stroke[i] - new Vector2(0.5f, 0.5f)) * Size;
+                        Vector2 b = center + (stroke[i + 1] - new Vector2(0.5f, 0.5f)) * Size;
+                        Vector2 dir = b - a;
+                        if (dir.sqrMagnitude < 1e-10f) continue;
+                        Vector2 n = new Vector2(-dir.y, dir.x).normalized * (Width / 2f);
+                        // Se alarga medio ancho en cada punta: las uniones quedan sin huecos.
+                        Vector2 along = dir.normalized * (Width / 2f);
+                        int v = glyphVertices.Count;
+                        glyphVertices.Add(a - along - n);
+                        glyphVertices.Add(a - along + n);
+                        glyphVertices.Add(b + along + n);
+                        glyphVertices.Add(b + along - n);
+                        glyphTriangles.Add(v); glyphTriangles.Add(v + 1); glyphTriangles.Add(v + 2);
+                        glyphTriangles.Add(v); glyphTriangles.Add(v + 2); glyphTriangles.Add(v + 3);
+                    }
+                }
+            }
+            glyphMesh.Clear();
+            glyphMesh.SetVertices(glyphVertices);
+            glyphMesh.SetTriangles(glyphTriangles, 0);
+            glyphMesh.RecalculateBounds();
+            glyphFilter.gameObject.SetActive(glyphVertices.Count > 0);
+        }
+
+        // ---------------------------------------------------------------- cuadro a cuadro
+
+        private void Update()
+        {
+            if (!open)
+            {
+                if (restoreAt > 0f && Time.unscaledTime >= restoreAt) RestoreColliders();
+                return;
+            }
+            if (hand == null || (source == null && !ReferenceEquals(source, null)) || !hand.gameObject.activeInHierarchy) { Close(); return; }
+            UpdateLeaf();
+            if (reader == null || !PlatformDetector.IsVR) return;
+
+            // Agarre de la mano que lo sostiene: soltar cierra; un toque corto lo deja «pegado» hasta el proximo apretón.
+            bool up = holdRight ? reader.VrGripUpRight : reader.VrGripUpLeft;
+            bool down = holdRight ? reader.VrGripDownRight : reader.VrGripDownLeft;
+            if (Time.frameCount != openFrame)
+            {
+                if (sticky && down) { Close(); return; }
+                if (!sticky && (up || !reader.VrGripHeld(holdRight)))
+                {
+                    if (HeldBookMath.ClosesOnRelease(Time.unscaledTime - openTime, sticky)) { Close(); return; }
+                    sticky = true;
+                }
+            }
+
+            // A / X de esa mano: al panel.
+            InputAction primary = holdRight ? primaryRight : primaryLeft;
+            if (primary != null && primary.WasPressedThisFrame()) { ShowAsPanel(); return; }
+
+            // Stick: el derecho siempre (como el grimorio); con el libro en la izquierda, tambien su stick.
+            int delta = reader.VrFlickX;
+            if (delta == 0 && !holdRight && leftStick != null)
+            {
+                Vector2 s = leftStick.ReadValue<Vector2>();
+                if (!leftStickArmed) { if (s.magnitude < 0.35f) leftStickArmed = true; }
+                else if (Mathf.Abs(s.x) > 0.75f && Mathf.Abs(s.x) > Mathf.Abs(s.y)) { leftStickArmed = false; delta = s.x > 0f ? 1 : -1; }
+            }
+            if (delta != 0) StartTurn(delta);
+
+            HandleOtherHand();
+        }
+
+        /// <summary>La otra mano: tocar botones y esquinas con el dedo, pellizcar y arrastrar la hoja, o apuntar y apretar el Gatillo.</summary>
+        private void HandleOtherHand()
+        {
+            if (interactor == null) return;
+            bool other = !holdRight;
+            Vector3 tip = FingerTip(other);
+            float trigger = reader.VrTrigger(other);
+            bool pinch = trigger > 0.5f;
+            bool pinchDown = pinch && !wasPinch;
+            wasPinch = pinch;
+
+            Vector3 inRight = rightHalf.InverseTransformPoint(tip);
+            Vector3 inLeft = leftHalf.InverseTransformPoint(tip);
+
+            // Arrastrando la hoja: sigue a la yema hasta soltar.
+            if (leafMode == LeafMode.Drag)
+            {
+                if (pinch)
+                {
+                    leafAngle = HeldBookMath.LeafAngle(root.InverseTransformPoint(tip));
+                    ApplyLeaf();
+                    return;
+                }
+                ReleaseDrag();
+                return;
+            }
+
+            // Botones: tocar con el dedo (al apoyar) o apuntar con el rayo y apretar el Gatillo.
+            bool touchLearn = LearnVisible && HeldBookMath.Touches(inRight, LearnCenter, LearnSize);
+            bool onPanel = HeldBookMath.Touches(inLeft, PanelCenter, PanelSize);
+            bool rayLearn = false, rayPanel = false;
+            Ray ray = interactor.VrPointerRay(other);
+            if (HeldBookMath.RayOnPage(rightHalf.InverseTransformPoint(ray.origin), rightHalf.InverseTransformDirection(ray.direction), RayReach, out Vector3 hitR))
+                rayLearn = LearnVisible && HeldBookMath.Touches(hitR, LearnCenter, LearnSize);
+            if (HeldBookMath.RayOnPage(leftHalf.InverseTransformPoint(ray.origin), leftHalf.InverseTransformDirection(ray.direction), RayReach, out Vector3 hitL))
+                rayPanel = HeldBookMath.Touches(hitL, PanelCenter, PanelSize);
+            SetHot(learnButton, touchLearn || rayLearn);
+            SetHot(panelButton, onPanel || rayPanel);
+            if (!touchLearn && !onPanel) buttonArmed = true;
+            if ((touchLearn && buttonArmed) || (rayLearn && pinchDown)) { buttonArmed = false; PressLearn(); return; }
+            if ((onPanel && buttonArmed) || (rayPanel && pinchDown)) { buttonArmed = false; ShowAsPanel(); return; }
+
+            // Esquinas: pellizco adentro = arrastrar; tocar y retirar sin pellizcar = pasar la hoja.
+            bool inR = HeldBookMath.InCorner(inRight, true, PageWidth, PageHeight);
+            bool inL = HeldBookMath.InCorner(inLeft, false, PageWidth, PageHeight);
+            bool inside = inR || inL;
+            if (inside && !cornerInside)
+            {
+                cornerInside = true;
+                cornerRight = inR;
+                cornerPinched = false;
+                cornerEnter = Time.unscaledTime;
+            }
+            if (cornerInside && inside && pinchDown && leafMode == LeafMode.None)
+            {
+                cornerPinched = true;
+                BeginDrag(cornerRight);
+                return;
+            }
+            if (cornerInside && !inside)
+            {
+                cornerInside = false;
+                if (!cornerPinched && !pinch && Time.unscaledTime - cornerEnter < 1.2f) StartTurn(cornerRight ? 1 : -1);
+            }
+        }
+
+        private Vector3 FingerTip(bool right)
+        {
+            if (PlatformDetector.HandsActive)
+            {
+                Vector3 tip = interactor.VrIndexTip(right);
+                if (tip != Vector3.zero) return tip;
+            }
+            Transform h = interactor.VrHandTransform(right);
+            return h != null ? h.position + h.forward * 0.07f : new Vector3(0f, -1000f, 0f);
+        }
+
+        private void SetHot(MeshRenderer button, bool hot)
+        {
+            Material want = hot ? buttonHotMaterial : buttonMaterial;
+            if (button.sharedMaterial != want) button.sharedMaterial = want;
+        }
+
+        // ---------------------------------------------------------------- pasar la hoja
+
+        private bool StartTurn(int delta)
+        {
+            if (!open || delta == 0) return false;
+            if (leafMode == LeafMode.Drag) return false;
+            if (leafMode == LeafMode.Anim) FinishTurnNow();
+            int target = HeldBookMath.Step(spread, delta, pageOf.Count);
+            if (target == spread) return false;
+            turnFrom = spread;
+            turnTo = target;
+            turnFinal = target;
+            turnForward = delta > 0;
+            animFrom = turnForward ? 0f : 180f;
+            animTo = turnForward ? 180f : 0f;
+            animT = 0f;
+            leafAngle = animFrom;
+            leafMode = LeafMode.Anim;
+            leafPivot.gameObject.SetActive(true);
+            ApplyLeaf();
+            return true;
+        }
+
+        private void BeginDrag(bool forward)
+        {
+            int target = HeldBookMath.Step(spread, forward ? 1 : -1, pageOf.Count);
+            if (target == spread) return;
+            turnFrom = spread;
+            turnTo = target;
+            turnForward = forward;
+            leafAngle = forward ? 0f : 180f;
+            leafMode = LeafMode.Drag;
+            leafPivot.gameObject.SetActive(true);
+            Haptics.Pulse(holdRight ? HandType.Left : HandType.Right, 0.2f, 0.04f);
+            ApplyLeaf();
+        }
+
+        private void ReleaseDrag()
+        {
+            bool completes = HeldBookMath.Completes(leafAngle, turnForward);
+            turnFinal = completes ? turnTo : turnFrom;
+            animFrom = leafAngle;
+            animTo = completes == turnForward ? 180f : 0f;
+            animT = 0f;
+            leafMode = LeafMode.Anim;
+        }
+
+        private void UpdateLeaf()
+        {
+            if (leafMode != LeafMode.Anim) return;
+            float span = Mathf.Abs(animTo - animFrom) / 180f;
+            animT += span <= 0.001f ? 1f : Time.unscaledDeltaTime / (HeldBookMath.TurnSeconds * span);
+            leafAngle = HeldBookMath.AnimatedAngle(animFrom, animTo, animT);
+            ApplyLeaf();
+            if (animT >= 1f) EndTurn();
+        }
+
+        private void ApplyLeaf()
+        {
+            // La hoja va de una pagina a la otra: a 0 grados apoyada en la derecha (inclinada como ella), a 180 en la izquierda.
+            float display = SpreadAngle + leafAngle * (180f - 2f * SpreadAngle) / 180f;
+            leafPivot.localRotation = Quaternion.Euler(0f, display, 0f);
+            int visible = HeldBookMath.VisibleSpread(turnFrom, turnTo, leafAngle, turnForward);
+            if (visible != shown) Render(visible);
+        }
+
+        private void EndTurn()
+        {
+            bool turned = turnFinal != spread;
+            spread = turnFinal;
+            leafMode = LeafMode.None;
+            leafPivot.gameObject.SetActive(false);
+            if (shown != spread) Render(spread);
+            if (turned)
+            {
+                Haptics.Pulse(holdRight ? HandType.Right : HandType.Left, 0.15f, 0.03f);
+                PageTurned?.Invoke();
+            }
+        }
+
+        // ---------------------------------------------------------------- entrada propia y reclamos
+
+        private void EnableActions(bool on)
+        {
+            if (leftStick == null)
+            {
+                leftStick = new InputAction("LibroStickIzq", InputActionType.Value);
+                leftStick.AddBinding("<XRController>{LeftHand}/thumbstick");
+                primaryLeft = new InputAction("LibroX", InputActionType.Button);
+                primaryLeft.AddBinding("<XRController>{LeftHand}/primaryButton");
+                primaryRight = new InputAction("LibroA", InputActionType.Button);
+                primaryRight.AddBinding("<XRController>{RightHand}/primaryButton");
+            }
+            if (on) { leftStick.Enable(); primaryLeft.Enable(); primaryRight.Enable(); leftStickArmed = false; }
+            else { leftStick.Disable(); primaryLeft.Disable(); primaryRight.Disable(); }
+        }
+
+        /// <summary>Mientras se lee, A / X de la mano que sostiene el libro no saltan ni deshacen (son del libro).</summary>
+        private void SetClaims(bool on)
+        {
+            // Manos: el pellizco de la mano libre no camina mientras se lee (llega como Gatillo, para pellizcar la hoja).
+            VrHandInput.WalkBlocked = on;
+            if (reader == null) return;
+            reader.VrPrimaryClaimedLeft = on && !holdRight;
+            reader.VrPrimaryClaimedRight = on && holdRight;
+        }
+
+        private void RestoreColliders()
+        {
+            restoreAt = -1f;
+            for (int i = 0; i < hiddenColliders.Count; i++) if (hiddenColliders[i] != null) hiddenColliders[i].enabled = true;
+            hiddenColliders.Clear();
+        }
+
+        private void OnDestroy()
+        {
+            if (open) Close();
+            RestoreColliders();
+            leftStick?.Dispose();
+            primaryLeft?.Dispose();
+            primaryRight?.Dispose();
+            if (glyphMesh != null) Destroy(glyphMesh);
+            DestroyMaterial(coverMaterial); DestroyMaterial(stackMaterial); DestroyMaterial(paperMaterial); DestroyMaterial(inkMaterial);
+            DestroyMaterial(leafMaterial); DestroyMaterial(buttonMaterial); DestroyMaterial(buttonHotMaterial);
+            if (instance == this) instance = null;
+        }
+
+        private static void DestroyMaterial(Material m)
+        {
+            if (m != null) Destroy(m);
+        }
+
+        // ---------------------------------------------------------------- modelo (una sola vez)
+
+        private void Build()
+        {
+            built = true;
+            // Materiales que URP dibuja tambien en la build (KI-178): plantillas de Resources. Hojas sin luz, para leerse igual en
+            // la torre a oscuras; son opacas, asi que el texto (TMP, transparente) se dibuja encima y la hoja que se pasa lo tapa.
+            coverMaterial = RuntimeMaterials.Lit(new Color(0.5f, 0.3f, 0.2f), "LibroTapa");
+            stackMaterial = RuntimeMaterials.Lit(EdgeColor, "LibroCanto");
+            paperMaterial = RuntimeMaterials.Unlit(PaperColor, "LibroHoja");
+            inkMaterial = RuntimeMaterials.Unlit(GrimoireTexts.Ink, "LibroTinta");
+            buttonMaterial = RuntimeMaterials.Unlit(ButtonColor, "LibroBoton");
+            buttonHotMaterial = RuntimeMaterials.Unlit(ButtonHotColor, "LibroBotonActivo");
+            leafMaterial = RuntimeMaterials.Unlit(LeafColor, "LibroHojaQueSePasa");
+
+            root = new GameObject("Libro").transform;
+            root.SetParent(transform, false);
+            leftHalf = BuildHalf(false, out leftPage);
+            rightHalf = BuildHalf(true, out rightPage);
+
+            // Lomo.
+            float h = PageHeight + 2f * CoverMargin;
+            Transform spine = Primitive("Lomo", PrimitiveType.Cylinder, root, new Vector3(0f, 0f, StackDepth + CoverThickness * 0.5f),
+                new Vector3(0.03f, h / 2f, 0.018f), coverMaterial);
+            spine.localRotation = Quaternion.identity;
+
+            // Hoja que se pasa: gira sobre el lomo; el dorso es otro quad dado vuelta (el material es de una sola cara).
+            leafPivot = new GameObject("HojaQueSePasa").transform;
+            leafPivot.SetParent(root, false);
+            leafPivot.localPosition = new Vector3(0f, 0f, -0.0025f);
+            Transform leaf = Primitive("Hoja", PrimitiveType.Quad, leafPivot, new Vector3(PageWidth / 2f, 0f, 0f), new Vector3(PageWidth, PageHeight, 1f), leafMaterial);
+            leaf.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            Transform back = Primitive("Dorso", PrimitiveType.Quad, leafPivot, new Vector3(PageWidth / 2f, 0f, 0.0004f), new Vector3(PageWidth, PageHeight, 1f), leafMaterial);
+            back.localRotation = Quaternion.Euler(0f, 180f, 0f);
+            back.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            leafPivot.gameObject.SetActive(false);
+
+            // Pagina izquierda: glifo, portada o titulo, y el boton «Ver en panel».
+            leftKicker = Text("Antetitulo", leftPage, new Vector2(0f, 0.094f), new Vector2(ContentWidth, 0.014f), KickerSize, TextAlignmentOptions.Center, true);
+            leftTitle = Text("Titulo", leftPage, new Vector2(0f, 0.035f), new Vector2(ContentWidth, 0.075f), CoverSize, TextAlignmentOptions.Center, false);
+            leftTitle.enableAutoSizing = true;
+            leftTitle.fontSizeMax = CoverSize;
+            leftTitle.fontSizeMin = CoverSize * 0.5f;
+            leftSub = Text("Subtitulo", leftPage, new Vector2(0f, -0.025f), new Vector2(ContentWidth, 0.03f), SmallSize * 1.15f, TextAlignmentOptions.Center, true);
+            leftCaption = Text("Leyenda", leftPage, new Vector2(0f, -0.06f), new Vector2(ContentWidth, 0.02f), HeadingSize * 0.85f, TextAlignmentOptions.Center, false);
+            hintText = Text("Pista", leftPage, new Vector2(0f, -0.106f), new Vector2(ContentWidth, 0.012f), SmallSize * 0.85f, TextAlignmentOptions.Center, true);
+            hintText.text = GrimoireTexts.BookHintTurn + "  ·  " + GrimoireTexts.BookHintPanel;
+
+            var glyph = new GameObject("Glifo", typeof(MeshFilter), typeof(MeshRenderer));
+            glyph.transform.SetParent(leftPage, false);
+            glyph.transform.localPosition = new Vector3(0f, 0f, -0.0009f);
+            glyphFilter = glyph.GetComponent<MeshFilter>();
+            glyphMesh = new Mesh { name = "GlifoLibro" };
+            glyphMesh.MarkDynamic();
+            glyphFilter.sharedMesh = glyphMesh;
+            var glyphRenderer = glyph.GetComponent<MeshRenderer>();
+            glyphRenderer.sharedMaterial = inkMaterial;
+            glyphRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+
+            panelButton = Button("BotonPanel", leftPage, new Vector2(PanelCenter.x + PageWidth / 2f, PanelCenter.y), PanelSize, out panelLabel);
+            panelLabel.text = "Ver en panel";
+
+            // Pagina derecha: antetitulo, titulo, cuerpo partido en hojas, folio y el boton de aprender.
+            rightKicker = Text("Antetitulo", rightPage, new Vector2(0f, 0.094f), new Vector2(ContentWidth, 0.014f), KickerSize, TextAlignmentOptions.Center, true);
+            rightHeading = Text("Titulo", rightPage, new Vector2(0f, 0.076f), new Vector2(ContentWidth, 0.022f), HeadingSize, TextAlignmentOptions.Center, false);
+            rightHeading.enableAutoSizing = true;
+            rightHeading.fontSizeMax = HeadingSize;
+            rightHeading.fontSizeMin = HeadingSize * 0.6f;
+            rightHeading.textWrappingMode = TextWrappingModes.NoWrap;
+            body = Text("Cuerpo", rightPage, new Vector2(0f, -0.008f), new Vector2(ContentWidth, 0.136f), BodySize, TextAlignmentOptions.TopLeft, false);
+            body.overflowMode = TextOverflowModes.Page;
+            body.lineSpacing = 2f;
+            folio = Text("Folio", rightPage, new Vector2(0f, -0.106f), new Vector2(ContentWidth, 0.012f), SmallSize * 0.9f, TextAlignmentOptions.Center, true);
+            learnButton = Button("BotonAprender", rightPage, new Vector2(LearnCenter.x - PageWidth / 2f, LearnCenter.y), LearnSize, out learnLabel);
+            learnButton.gameObject.SetActive(false);
+
+            root.gameObject.SetActive(false);
+        }
+
+        /// <summary>Una mitad: tapa del color del libro, pila de hojas y la hoja de arriba (z = 0 en su espacio local).</summary>
+        private Transform BuildHalf(bool right, out Transform page)
+        {
+            float sign = right ? 1f : -1f;
+            var half = new GameObject(right ? "MitadDerecha" : "MitadIzquierda").transform;
+            half.SetParent(root, false);
+            half.localRotation = Quaternion.Euler(0f, sign * SpreadAngle, 0f);
+
+            page = new GameObject(right ? "PaginaDerecha" : "PaginaIzquierda").transform;
+            page.SetParent(half, false);
+            page.localPosition = new Vector3(sign * PageWidth / 2f, 0f, 0f);
+            Transform sheet = Primitive("Hoja", PrimitiveType.Quad, page, Vector3.zero, new Vector3(PageWidth, PageHeight, 1f), paperMaterial);
+            sheet.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+
+            Primitive("Hojas", PrimitiveType.Cube, half, new Vector3(sign * PageWidth / 2f, 0f, StackDepth / 2f + 0.0004f),
+                new Vector3(PageWidth - 0.001f, PageHeight - 0.001f, StackDepth), stackMaterial);
+            float coverW = PageWidth + CoverMargin, coverH = PageHeight + 2f * CoverMargin;
+            Primitive("Tapa", PrimitiveType.Cube, half, new Vector3(sign * coverW / 2f, 0f, StackDepth + CoverThickness / 2f + 0.0004f),
+                new Vector3(coverW, coverH, CoverThickness), coverMaterial);
+            return half;
+        }
+
+        private static Transform Primitive(string name, PrimitiveType type, Transform parent, Vector3 local, Vector3 scale, Material material)
+        {
+            var go = GameObject.CreatePrimitive(type);
+            go.name = name;
+            go.transform.SetParent(parent, false);
+            go.transform.localPosition = local;
+            go.transform.localScale = scale;
+            go.GetComponent<Renderer>().sharedMaterial = material;
+            DestroyImmediate(go.GetComponent<Collider>());
+            return go.transform;
+        }
+
+        private static TextMeshPro Text(string name, Transform page, Vector2 at, Vector2 size, float fontSize, TextAlignmentOptions alignment, bool faded)
+        {
+            TextMeshPro t = GrimoireTexts.MakeText(name, page, size, fontSize, alignment, GrimoireTexts.Ink);
+            t.rectTransform.localPosition = new Vector3(at.x, at.y, -0.0012f);
+            if (faded) t.color = new Color(0.48f, 0.35f, 0.23f);
+            t.lineSpacing = 0f;
+            return t;
+        }
+
+        private MeshRenderer Button(string name, Transform page, Vector2 at, Vector2 size, out TextMeshPro label)
+        {
+            Transform quad = Primitive(name, PrimitiveType.Quad, page, new Vector3(at.x, at.y, -0.0008f), new Vector3(size.x, size.y, 1f), buttonMaterial);
+            var rend = quad.GetComponent<MeshRenderer>();
+            rend.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            label = GrimoireTexts.MakeText("Rotulo", page, size, ButtonSize, TextAlignmentOptions.Center, ButtonText);
+            label.rectTransform.localPosition = new Vector3(at.x, at.y, -0.0016f);
+            label.enableAutoSizing = true;
+            label.fontSizeMax = ButtonSize;
+            label.fontSizeMin = ButtonSize * 0.6f;
+            label.textWrappingMode = TextWrappingModes.NoWrap;
+            // El rotulo es hijo del boton: se prende y apaga con el.
+            label.transform.SetParent(quad, true);
+            return rend;
+        }
+    }
+}

@@ -996,7 +996,7 @@ namespace SpellSimulator.Learning
             List<List<Vector2>> strokes = SpellStrokeBuilder.Build(def, TemplateOf);
             for (int s = 0; s < strokes.Count; s++)
             {
-                GrimoireStrokeMath.Smooth(strokes[s], GrimoireStrokeMath.SmoothRadius, tmpSmooth);
+                GrimoireStrokeMath.Smooth(strokes[s], GrimoireStrokeMath.SmoothRadiusFor(strokes[s].Count), tmpSmooth);
                 tmpPath.Clear();
                 for (int i = 0; i < tmpSmooth.Count; i++) tmpPath.Add(tmpSmooth[i] * radiusMeters);
                 tmpResampled.Clear();
@@ -1051,12 +1051,24 @@ namespace SpellSimulator.Learning
                 GraphicsQuality.Current = GraphicsQuality.Next(GraphicsQuality.Current);
                 Refresh();
             });
-            Label(Right, 0f, -0.026f, ContentWidth, 0.02f, GrimoireTexts.Heading("Sonido"), SmallSize * 1.1f, TextAlignmentOptions.Center);
-            Stepper(-0.057f, "General", GrimoireOptions.Percent(GrimoireOptions.MasterVolume), dir =>
+            // VR: como se leen los libros de la biblioteca (en la mano como libro 3D, o en el panel); el sonido se aprieta un poco.
+            bool vrBooks = PlatformDetector.IsVR;
+            if (vrBooks)
+            {
+                RowLabel(-0.022f, "Libros");
+                Place(Right, 0.058f, -0.022f, 0.09f, 0.028f, PlayerSettings.VrBooksInHand ? "En la mano" : "En panel", ButtonSize * 0.9f, () =>
+                {
+                    PlayerSettings.VrBooksInHand = !PlayerSettings.VrBooksInHand;
+                    Refresh();
+                });
+            }
+            float soundY = vrBooks ? -0.050f : -0.026f, soundStep = vrBooks ? 0.025f : 0.032f;
+            Label(Right, 0f, soundY, ContentWidth, 0.02f, GrimoireTexts.Heading("Sonido"), SmallSize * 1.1f, TextAlignmentOptions.Center);
+            Stepper(soundY - soundStep + 0.001f, "General", GrimoireOptions.Percent(GrimoireOptions.MasterVolume), dir =>
                 GrimoireOptions.MasterVolume = GrimoireOptions.StepVolume(GrimoireOptions.MasterVolume, dir));
-            Stepper(-0.089f, "Música", GrimoireOptions.Percent(GrimoireOptions.MusicVolume), dir =>
+            Stepper(soundY - 2f * soundStep + 0.001f, "Música", GrimoireOptions.Percent(GrimoireOptions.MusicVolume), dir =>
                 GrimoireOptions.MusicVolume = GrimoireOptions.StepVolume(GrimoireOptions.MusicVolume, dir));
-            Stepper(-0.121f, "Efectos", GrimoireOptions.Percent(GrimoireOptions.EffectsVolume), dir =>
+            Stepper(soundY - 3f * soundStep + 0.001f, "Efectos", GrimoireOptions.Percent(GrimoireOptions.EffectsVolume), dir =>
                 GrimoireOptions.EffectsVolume = GrimoireOptions.StepVolume(GrimoireOptions.EffectsVolume, dir));
 
             // Abajo a la derecha (la barra de esta pantalla esta libre): volver al menu principal.
@@ -1242,7 +1254,7 @@ namespace SpellSimulator.Learning
             {
                 // Suaviza la escalera de la plantilla y remuestrea por longitud de arco (en metros): misma densidad
                 // de puntos en todos los glifos, asi la velocidad es pareja.
-                GrimoireStrokeMath.Smooth(stroke, GrimoireStrokeMath.SmoothRadius, tmpSmooth);
+                GrimoireStrokeMath.Smooth(stroke, GrimoireStrokeMath.SmoothRadiusFor(stroke.Count), tmpSmooth);
                 tmpPath.Clear();
                 for (int i = 0; i < tmpSmooth.Count; i++) tmpPath.Add(tmpSmooth[i] * size);
                 tmpResampled.Clear();
@@ -1273,8 +1285,8 @@ namespace SpellSimulator.Learning
         private void AnimateStroke()
         {
             if (strokeIndex >= strokeQueue.Count) return;
-            // Duracion fija por glifo: todos los puntos de la cola se reparten en DrawSeconds.
-            if (strokeRate <= 0f) strokeRate = Mathf.Max(1f, strokeQueue.Count / GrimoireStrokeMath.DrawSeconds);
+            // Velocidad fija de la pluma (KI-209): los puntos estan equiespaciados, asi que puntos por segundo = metros por segundo.
+            if (strokeRate <= 0f) strokeRate = GrimoireStrokeMath.PointsPerSecond;
             strokeBudget += strokeRate * Time.deltaTime;
             while (strokeBudget >= 1f && strokeIndex < strokeQueue.Count)
             {

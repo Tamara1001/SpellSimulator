@@ -99,10 +99,10 @@ namespace SpellSimulator.World
             }
         }
         public Color HudColor => new Color(0.93f, 0.85f, 0.6f);
-        public string HudHints => notebook != null ? NotebookHints : "Clic: dibujar con una herramienta | F: dar vuelta | Tab: a pantalla | E: soltar (mantener: flotar) | Q: arrojar";
+        public string HudHints => notebook != null ? NotebookHints : "Clic: dibujar con una herramienta | F: dar vuelta | Tab (mantener): dibujar | E: soltar (mantener: flotar) | Q: arrojar";
         public float HudGauge => -1f;
 
-        private const string NotebookHints = "Z/X: pasar página | F: dar vuelta | Tab: a pantalla | Clic der.+mouse: girar | E: soltar (mantener: flotar)";
+        private const string NotebookHints = "Z/X: pasar página | F: dar vuelta | Tab (mantener): dibujar | Clic der.+mouse: girar | E: soltar (mantener: flotar)";
 
         private void Awake()
         {

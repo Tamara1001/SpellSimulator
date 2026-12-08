@@ -47,7 +47,12 @@ namespace SpellSimulator.Compiler
 
     /// <summary>Primitivas que la manifestacion 3D tiene que ejecutar.</summary>
     [System.Flags]
-    public enum PlanPrimitive { None = 0, Burst = 1, Jet = 2, Fan = 4, Vortex = 8, Hold = 16, Intake = 32 }
+    /// <summary>
+    /// Lance y Whirlpool son formas (plan/forms.ts de la referencia): no agregan presupuesto, cambian como se ve y empuja
+    /// la primitiva que acompanan. Lance va con Jet (R-34, la columna bajo el lente es una aguja) y Whirlpool con Intake
+    /// (R-35, el pull derecho arremolina lo que traga).
+    /// </summary>
+    public enum PlanPrimitive { None = 0, Burst = 1, Jet = 2, Fan = 4, Vortex = 8, Hold = 16, Intake = 32, Lance = 64, Whirlpool = 128 }
 
     /// <summary>
     /// Que hace el hechizo en el espacio (SpellPlan de la referencia, compiler/plan/). Cada familia de signos tiene su

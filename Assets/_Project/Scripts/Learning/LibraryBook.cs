@@ -138,9 +138,19 @@ namespace SpellSimulator.Learning
         {
             var info = Info;
             if (info == null) return;
+            // VR: por defecto se abre en la mano como libro 3D (grimorio → Opciones → Libros); si no se puede, el lector en panel.
+            if (PlatformDetector.IsVR && PlayerSettings.VrBooksInHand
+                && VrHeldBook.TryOpenFromPress(gameObject, info.Title, info.Color, BuildPages(info), Learn)) return;
             if (UI.BookReaderUI.Open(info.Title, BuildPages(info), Learn)) return;
             if (PlatformDetector.IsVR || Discovery.Instance.State.HasRead(bookId)) return;
             Learn();
+        }
+
+        /// <summary>Paginas del lector de este libro (null si no hay datos). Para el harness.</summary>
+        internal List<UI.ReaderPage> HarnessPages()
+        {
+            var info = Info;
+            return info != null && Discovery.Instance != null ? BuildPages(info) : null;
         }
 
         private List<UI.ReaderPage> BuildPages(BookInfo info)
@@ -180,6 +190,7 @@ namespace SpellSimulator.Learning
                 {
                     Kicker = spell != null ? $"{spell.ElementName} · dificultad {spell.Difficulty}" : null,
                     Heading = SpellName(id),
+                    Strokes = spell != null ? SealStrokes(spell) : null,
                     Body = spell != null ? $"{spell.Description}\n\n{spell.HowTo}" : "",
                 });
             }
@@ -190,6 +201,7 @@ namespace SpellSimulator.Learning
                 {
                     Kicker = "Camino",
                     Heading = PortalName(id),
+                    Strokes = portal != null ? PortalStrokes(portal) : null,
                     Body = portal == null ? "" : "Para llegar hasta acá, girá los anillos de otro portal hasta:\n\n" + IdentityText(portal) +
                         "\n\nEl sigilo va al centro del sello y los signos sobre el anillo.",
                 });
@@ -236,6 +248,28 @@ namespace SpellSimulator.Learning
         }
 
         private static string SpellName(string id) => SpellCatalog.Shared?.Get(id)?.Name ?? id;
+
+        /// <summary>
+        /// Sello completo de un hechizo (sigilo, signos y anillo) en [0,1] para la pagina izquierda del lector (KI-208).
+        /// Mismos trazos que la seccion Hechizos del grimorio (<see cref="SpellStrokeBuilder"/>).
+        /// </summary>
+        private static List<List<Vector2>> SealStrokes(SpellDef def)
+        {
+            var dictionary = UI.BookReaderUI.Dictionary;
+            if (dictionary == null) return null;
+            List<List<Vector2>> ring = SpellStrokeBuilder.Build(def, id => dictionary.Dictionary.Get(id)?.TemplateStrokes);
+            return BookSealMath.ToUnitSquare(ring);
+        }
+
+        /// <summary>Sello de un portal: su sigilo al centro y sus signos repartidos sobre el anillo (KI-208).</summary>
+        private static List<List<Vector2>> PortalStrokes(PortalDefinition portal)
+        {
+            if (!portal.Identity.IsValid) return null;
+            var def = new SpellDef { Sigil = portal.Identity.Sigil };
+            string[] signs = portal.Identity.Signs;
+            for (int i = 0; i < signs.Length; i++) def.Signs.Add(new SpellSign(signs[i], BookSealMath.SignAngle(i, signs.Length), 0f));
+            return SealStrokes(def);
+        }
 
         private static string PortalName(string id) => PortalKnowledge.Shared?.Find(id)?.DisplayName ?? id;
 

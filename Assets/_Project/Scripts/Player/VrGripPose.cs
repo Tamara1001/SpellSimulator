@@ -20,6 +20,9 @@ namespace SpellSimulator.Player
         private readonly Quaternion[,] closed = new Quaternion[Digits.Length, Segments];
         private readonly float[] current = new float[Digits.Length];
         private readonly float[] limit = new float[Digits.Length];
+        /// <summary>Doblez (grados entre la primera y la última falange) de cada dedo abierto y cerrado, para medir el cierre.</summary>
+        private readonly float[] openBend = new float[Digits.Length];
+        private readonly float[] closedBend = new float[Digits.Length];
         private readonly List<Collider> colliders = new List<Collider>(16);
         private readonly List<VrGripShape> targets = new List<VrGripShape>(16);
 
@@ -70,8 +73,31 @@ namespace SpellSimulator.Player
         {
             Quaternion[,] pose = isClosed ? closed : open;
             for (int digit = 0; digit < Digits.Length; digit++)
+            {
                 for (int segment = 0; segment < Segments; segment++)
                     pose[digit, segment] = joints[digit, segment].localRotation;
+                (isClosed ? closedBend : openBend)[digit] = Bend(digit);
+            }
+        }
+
+        private float Bend(int digit) =>
+            Vector3.Angle(joints[digit, 1].position - joints[digit, 0].position, joints[digit, 3].position - joints[digit, 2].position);
+
+        /// <summary>
+        /// Cierre del dedo como se ve ahora (0 = abierto, 1 = como la pose cerrada), medido por la geometría: sirve igual con mandos
+        /// y con manos rastreadas. Es lo que se manda por red.
+        /// </summary>
+        internal float MeasuredCurl(int digit)
+        {
+            float range = closedBend[digit] - openBend[digit];
+            return Mathf.Abs(range) < 1f ? 0f : Mathf.Clamp01((Bend(digit) - openBend[digit]) / range);
+        }
+
+        /// <summary>[Avatar remoto] Pone el dedo con el cierre dado (0..1) entre la pose abierta y la cerrada.</summary>
+        internal void SetCurl(int digit, float amount)
+        {
+            current[digit] = amount;
+            Pose(digit, amount);
         }
 
         internal void Update(GameObject held, bool remote, bool grip, float now, float dt, float restGrip = 0f)

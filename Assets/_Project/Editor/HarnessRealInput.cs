@@ -13,7 +13,7 @@ namespace SpellSimulator.EditorTools
 {
     /// <summary>
     /// Prueba con ENTRADA REAL (teclado y mouse virtuales del Input System): agarra un lienzo con E (la misma ruta del interactor),
-    /// aprieta Tab para la vista completa y dibuja con el mouse, igual que una persona. Sirve para cazar bugs de la cadena completa
+    /// mantiene Tab para la posicion de dibujo y dibuja con el mouse, igual que una persona. Sirve para cazar bugs de la cadena completa
     /// (interactor + vista completa + puntero + lapiz) que las pruebas que llaman a las APIs directo no ven.
     /// Menu: SpellSimulator/Harness/Run Real Input Probe. Resultado en Logs/harness-realinput.txt.
     /// </summary>
@@ -147,12 +147,15 @@ namespace SpellSimulator.EditorTools
                 // E: agarrar lo que se mira (misma ruta del interactor)
                 interactor.GrabItem(go);
                 yield return 0.7f;
-                Check(mover.IsHolding && mover.HeldBody == rb, $"{name}: E lo agarra con el movedor");
+                // PC (matriz de agarre punto 5): hojas y libretas van en la mano libre; los lienzos grandes, con el movedor
+                bool inHand = PcHeldMath.InHand(true, ObjectMover.PrefersRemote(rb));
+                if (inHand) Check(interactor.SecondaryItem == go && !mover.IsHolding, $"{name}: E lo pone en la mano libre");
+                else Check(mover.IsHolding && mover.HeldBody == rb, $"{name}: E lo agarra con el movedor");
 
-                // Tab: vista completa (tecla real)
-                Press(Key.Tab); yield return 0.15f; ReleaseKeys();
+                // Tab mantenida (tecla real): posicion de dibujo; se sigue manteniendo mientras se dibuja
+                Press(Key.Tab);
                 yield return 0.5f;
-                Check(pc.Focused && FocusMode.CanvasView, $"{name}: Tab abre la vista completa (enfocado={pc.Focused}, vista={FocusMode.CanvasView}, canvasEnfocado={(FocusMode.FocusedCanvas != null ? FocusMode.FocusedCanvas.name : "-")})");
+                Check(pc.Focused && FocusMode.CanvasView, $"{name}: Tab mantenida lo pone a dibujar (enfocado={pc.Focused}, vista={FocusMode.CanvasView}, canvasEnfocado={(FocusMode.FocusedCanvas != null ? FocusMode.FocusedCanvas.name : "-")})");
 
                 // el rayo del puntero en el centro de pantalla: ¿que ve el lapiz?
                 Vector2 center = new Vector2(Screen.width * 0.5f, Screen.height * 0.5f);
@@ -179,13 +182,18 @@ namespace SpellSimulator.EditorTools
                 MouseAt(center, false);
                 yield return 0.3f;
                 int strokes = canvas.Session.Strokes.Count;
-                Check(strokes > 0, $"{name}: se puede dibujar en vista completa con el mouse (trazos={strokes})");
+                Check(strokes > 0, $"{name}: se puede dibujar con Tab mantenida y el mouse (trazos={strokes})");
 
-                // salir: Tab otra vez y soltar
-                Press(Key.Tab); yield return 0.15f; ReleaseKeys();
+                // salir: soltar Tab (vuelve a la mano o al movedor) y soltar el objeto
+                ReleaseKeys();
                 yield return 0.3f;
-                Check(!pc.Focused && !FocusMode.CanvasView, $"{name}: Tab otra vez cierra la vista completa");
-                mover.End(false);
+                Check(!pc.Focused && !FocusMode.CanvasView, $"{name}: al soltar Tab sale de la posicion de dibujo");
+                if (inHand)
+                {
+                    Check(interactor.SecondaryItem == go && go.transform.parent != null && go.transform.parent != cam, $"{name}: al soltar Tab vuelve a la mano (padre={(go.transform.parent != null ? go.transform.parent.name : "-")})");
+                    interactor.Release(Holdable.LocalOwnerId, false);
+                }
+                else mover.End(false);
                 yield return 0.3f;
                 canvas.Clear();
             }

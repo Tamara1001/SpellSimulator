@@ -650,6 +650,10 @@ namespace SpellSimulator.EditorTools
             string heldWhy = HarnessVrHeld.Run(out string heldReport);
             Debug.Log("[PlaySmoke] agarre VR (KI-176): " + heldReport);
             Check(heldWhy == null, "VR lienzo en la mano: cerca, sin empujar al jugador ni a lo que toca, sin salir disparado al soltar" + (heldWhy != null ? " (" + heldWhy + ")" : ""));
+            // Libros en VR: agarrar abre el libro 3D en la mano, pasar la hoja cambia el texto, letra legible, aprender y «Ver en panel».
+            string bookWhy = HarnessHeldBook.Run(out string bookReport);
+            Debug.Log("[PlaySmoke] libro en la mano (VR): " + bookReport);
+            Check(bookWhy == null, "VR libro en la mano: se abre, pasa la hoja, letra legible, aprender y ver en panel" + (bookWhy != null ? " (" + bookWhy + ")" : ""));
             // Soltar con E: toque = cae, mantener = flota con efecto; se vuelve a agarrar; API del gesto de manos.
             string floatWhy = HarnessReleaseFloat.Run(Object.FindFirstObjectByType<PlayerInteractor>());
             Check(floatWhy == null, "soltar con E: un toque suelta, mantener deja flotando con efecto, se reagarra" + (floatWhy != null ? " (" + floatWhy + ")" : ""));
@@ -657,6 +661,44 @@ namespace SpellSimulator.EditorTools
             string passWhy = HarnessPassThrough.Run(out string passReport);
             Debug.Log("[PlaySmoke] KI-193: " + passReport);
             Check(passWhy == null, "VR: el cuerpo no empuja lienzos ni atriles (KI-193)" + (passWhy != null ? " (" + passWhy + ")" : ""));
+            // Matriz de agarre, punto 3: con el mando encima de un objeto, el rayo cercano lo agarra (el de siempre no lo tocaba).
+            string nearWhy = HarnessNearGrab.Run(out string nearReport);
+            Debug.Log("[PlaySmoke] agarre de cerca: " + nearReport);
+            Check(nearWhy == null, "VR mandos: agarre de cerca con la mano encima del objeto" + (nearWhy != null ? " (" + nearWhy + ")" : ""));
+            // Agarre-vr3: lo chico apoyado en la mesa se agarra de cerca y de lejos (la mesa no se lleva el rayo; VrAimAssist).
+            string tableWhy = HarnessNearGrab.RunTable(out string tableReport);
+            Debug.Log("[PlaySmoke] agarre en la mesa: " + tableReport);
+            Check(tableWhy == null, "VR mandos: lo chico apoyado en la mesa se agarra de cerca y de lejos" + (tableWhy != null ? " (" + tableWhy + ")" : ""));
+            // Agarre-vr3: contorno dorado de lo apuntado (AimOutline): cascaras propias, se van al pool y no rompe si el objeto muere.
+            {
+                var aimOutline = SpellSimulator.Rendering.AimOutline.Create("AimOutlineSmoke");
+                var probe = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+                probe.transform.position = new Vector3(0f, -450f, 0f);
+                bool made = aimOutline != null;
+                int hullsOn = 0, hullsOff = -1;
+                bool own = false, current = false;
+                if (made)
+                {
+                    aimOutline.Show(probe);
+                    hullsOn = aimOutline.HullCount;
+                    current = SpellSimulator.Rendering.AimOutline.Current == probe; // InteractHint lo lee para apagar su dorado
+                    own = probe.GetComponent<SpellSimulator.Rendering.OutlineHighlight>() == null && probe.transform.Find(SpellSimulator.Rendering.OutlineHighlight.HullName) != null;
+                    aimOutline.Show(null);
+                    hullsOff = aimOutline.HullCount;
+                    current &= SpellSimulator.Rendering.AimOutline.Current == null;
+                    aimOutline.Show(probe);
+                    Object.DestroyImmediate(probe);
+                    aimOutline.Show(null);
+                    Object.DestroyImmediate(aimOutline.gameObject);
+                }
+                else Object.DestroyImmediate(probe);
+                Check(made && hullsOn > 0 && hullsOff == 0 && own && current,
+                    $"contorno de lo apuntado: marca con cascaras propias y las saca (shader={made}, cascaras {hullsOn} -> {hullsOff}, propias={own}, Current={current})");
+            }
+            // Matriz de agarre: la herramienta soltada adentro de la capsula no sale disparada (HeldBodySafety.ReleaseGrace).
+            string dropWhy = HarnessToolDrop.Run(out string dropReport);
+            Debug.Log("[PlaySmoke] soltar herramienta: " + dropReport);
+            Check(dropWhy == null, "soltar la herramienta: no sale disparada desde la capsula" + (dropWhy != null ? " (" + dropWhy + ")" : ""));
             // El registro del Laboratorio de la escena no escribe en persistentDataPath durante la prueba (los reinicios de abajo
             // agregarian filas): el bloque del Laboratorio usa uno propio redirigido a Logs/.
             var sceneLabLog = Object.FindFirstObjectByType<LabSessionLog>();
@@ -736,6 +778,24 @@ namespace SpellSimulator.EditorTools
                 var pcArms = PlatformDetector.IsVR ? null : Object.FindFirstObjectByType<VrArmsRig>();
                 float gripError = pcArms != null ? pcArms.PcGripError(SpellSimulator.Player.PlayerSettings.MainHandRight) : 0f;
                 Check(PlatformDetector.IsVR || (gripError >= 0f && gripError < 0.03f), $"PC: la mano sostiene el lapiz (puño a {gripError * 100f:F1} cm del agarre)");
+                // KI-163: el lapiz va como para escribir (punta adelante y abajo) y tomado en pinza cerca de la punta, no de costado.
+                if (!PlatformDetector.IsVR)
+                {
+                    var penTool = pen.GetComponent<SpellSimulator.World.PhysicalTool>();
+                    Transform penCam = Camera.main != null ? Camera.main.transform : null;
+                    Vector3 penTipPos = Vector3.zero, penTipDir = Vector3.zero;
+                    bool hasTip = penTool != null && penCam != null && pen.transform.parent != null
+                                  && penTool.TryGetPenTip(out penTipPos, out penTipDir);
+                    float penBelow = 0f, penPinch = -1f;
+                    if (hasTip)
+                    {
+                        penBelow = Vector3.Angle(Vector3.ProjectOnPlane(penTipDir, penCam.up), penTipDir) * (Vector3.Dot(penTipDir, penCam.up) < 0f ? 1f : -1f);
+                        penPinch = Vector3.Distance(SpellSimulator.Player.PenGripMath.GripPoint(penTipPos, penTipDir), pen.transform.parent.position);
+                        hasTip = Vector3.Dot(penTipDir, penCam.forward) > 0f;
+                    }
+                    Check(hasTip && penBelow > 30f && penPinch >= 0f && penPinch < 0.005f,
+                        $"PC: lapiz en pose de escritura (KI-163: punta {penBelow:F0}° bajo la mirada, pinza a {penPinch * 100f:F1} cm del agarre)");
+                }
             }
             else failures.Add("faltan Pen o Eraser en la escena");
 
@@ -743,7 +803,7 @@ namespace SpellSimulator.EditorTools
             if (notebook != null)
             {
                 interactor.GrabItem(notebook);
-                Check(interactor.SecondaryItem == notebook, "cuaderno en la mano secundaria (arrastrado)");
+                Check(interactor.SecondaryItem == notebook, "cuaderno en la mano secundaria");
                 var pages = notebook.GetComponent<NotebookPages>();
                 Check(pages != null, "cuaderno con paginas");
                 if (pages != null)
@@ -753,8 +813,31 @@ namespace SpellSimulator.EditorTools
                     pages.Turn(-1);
                 }
                 var mover = player.GetComponent<ObjectMover>();
-                if (mover != null) mover.End(false);
-                Check(interactor.SecondaryItem == null, "soltar lo arrastrado");
+                // Matriz de agarre punto 5 (Tamara): en PC el cuaderno va EN LA MANO; Tab mantenida lo lleva a la posicion de
+                // dibujo delante de la cara y al soltar Tab vuelve a la mano.
+                if (!PlatformDetector.IsVR && Camera.main != null)
+                {
+                    Transform eye = Camera.main.transform;
+                    float Off(GameObject go)
+                    {
+                        Renderer r = go.GetComponentInChildren<Renderer>();
+                        Vector3 c = r != null ? r.bounds.center : go.transform.position;
+                        return Vector3.Angle(eye.forward, c - eye.position);
+                    }
+                    bool inHand = (mover == null || !mover.IsHolding) && notebook.transform.parent != null;
+                    float handAngle = Off(notebook);
+                    interactor.ApplyHeldFocus(true);
+                    bool focused = notebook.TryGetComponent(out PhysicalCanvas focusCanvas) && focusCanvas.Focused;
+                    float focusAngle = Off(notebook);
+                    interactor.ApplyHeldFocus(false);
+                    float backAngle = Off(notebook);
+                    bool back = focusCanvas != null && !focusCanvas.Focused && notebook.transform.parent != null && Mathf.Abs(backAngle - handAngle) < 3f;
+                    Check(inHand && handAngle > 15f && focused && focusAngle < 6f && back,
+                        $"PC: cuaderno en la mano; Tab mantenida lo pone a dibujar y al soltarla vuelve (mano {handAngle:F0}° de la mirada, dibujo {focusAngle:F0}°, vuelve {backAngle:F0}°)");
+                }
+                interactor.Release(Holdable.LocalOwnerId, false);
+                if (mover != null && mover.IsHolding) mover.End(false);
+                Check(interactor.SecondaryItem == null, "soltar el cuaderno");
             }
 
             // --- Piso 1 del tutorial: lienzo con plantilla fantasma (lineas aparte, no son trazos) y rayo de apunte
@@ -1560,16 +1643,16 @@ namespace SpellSimulator.EditorTools
                     world.ResetWorld();
                     yield return null;
                     var logs = fire.GetComponent<ElementReactive>();
-                    for (int k = 0; k < 30 && !logs.State.Burning; k++) { logs.AddExposure(new Exposure { Heat = 4f }, 0.2f); yield return null; }
+                    for (float end = Time.realtimeSinceStartup + 3f; Time.realtimeSinceStartup < end && !logs.State.Burning;) { logs.AddExposure(new Exposure { Heat = 10f }, Time.deltaTime * MagicWorld.TickRate); yield return null; }
                     lit2 = fire.Burning;
                     // El farolito se suelta a 1 m sobre la fogata (arriba del calor fuerte): tiene que subir hasta flotar (~1,6 m).
                     Vector3 over = fire.transform.position + Vector3.up * 1.0f;
                     lantern.position = over;
                     lantern.linearVelocity = Vector3.zero;
-                    for (float end = Time.realtimeSinceStartup + 2f; Time.realtimeSinceStartup < end;) yield return null;
+                    for (float end = Time.realtimeSinceStartup + 1.5f; Time.realtimeSinceStartup < end;) yield return null;
                     rise = lantern.position.y - over.y;
                     floats = lit2 && rise > 0.1f;
-                    for (int k = 0; k < 30 && logs.State.Burning; k++) { logs.AddExposure(new Exposure { Wet = 4f }, 0.2f); yield return null; }
+                    for (float end = Time.realtimeSinceStartup + 3f; Time.realtimeSinceStartup < end && logs.State.Burning;) { logs.AddExposure(new Exposure { Wet = 10f }, Time.deltaTime * MagicWorld.TickRate); yield return null; }
                     putOut = !fire.Burning;
                     world.ResetWorld();
                     yield return null;
@@ -1948,6 +2031,23 @@ namespace SpellSimulator.EditorTools
                     tc.Clear();
                 }
                 Check(traceCount == 3 && tracesOk == 3 && tracesBad == 3, $"tutorial piso 1: tres calcos (estaciones {traceCount}, calcados bien {tracesOk}/3, diagonal rechazada {tracesBad}/3)");
+                // --- E7 (info): el resplandor del tutorial (InteractHint) prende lo del paso actual del piso y se apaga sin tutorial.
+                {
+                    var hint = SpellSimulator.World.InteractHint.Instance;
+                    int hintFloor1 = -1, hintFloor0 = -1;
+                    bool hintOff = false;
+                    if (hint != null && tutorial != null)
+                    {
+                        hint.Gather();
+                        hint.Rearm();
+                        SpellSimulator.World.InteractHint.DebugFloor = 1; hint.Refresh(true); hintFloor1 = hint.ShownCount;
+                        SpellSimulator.World.InteractHint.DebugFloor = 0; hint.Refresh(true); hintFloor0 = hint.ShownCount;
+                        hint.Refresh(false); hintOff = hint.ShownCount == 0;
+                        SpellSimulator.World.InteractHint.DebugFloor = -1; hint.Refresh(tutorial.IsActive);
+                    }
+                    Check(hint != null && hintFloor1 > 0 && hintFloor0 > 0 && hintOff,
+                        $"E7: en la torre brilla lo del paso actual (piso 1: {hintFloor1}, planta baja: {hintFloor0}) y se apaga sin tutorial ({hintOff})");
+                }
                 // Faroles de nivel: el del piso 1 y el de la planta baja solo se encienden al agarrar una pluma en su sala (no al llegar).
                 {
                     Vector3 at = tutorial != null ? tutorial.transform.position : Vector3.zero;

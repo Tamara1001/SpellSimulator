@@ -1,6 +1,7 @@
 using SpellSimulator.Canvas;
 using SpellSimulator.Casting;
 using SpellSimulator.Compiler;
+using SpellSimulator.Learning;
 using UnityEngine;
 
 namespace SpellSimulator.World
@@ -8,21 +9,22 @@ namespace SpellSimulator.World
     /// <summary>
     /// Lampara que se prende con un hechizo de luz apuntado a ella (Archivo, rincon de las variantes; Docs/TUTORIALES_PLAN.md). No es una
     /// reaccion fisica: escucha <see cref="SpellCaster.SpellCompiled"/> y decide con <see cref="LightCatchRules"/>. Sin luz real (Quest):
-    /// prende una malla emisiva. Queda prendida <see cref="LitSeconds"/>.
+    /// prende una malla emisiva. Una vez prendida queda prendida para siempre (pedido de Tamara, 2026-12-07): la marca se guarda en el
+    /// progreso (<see cref="Discovery.Mark"/>, descubrimientos.json) y la borra «reiniciar progreso».
     /// </summary>
     public class LightCatchLamp : MonoBehaviour
     {
-        /// <summary>Segundos que la lampara queda prendida.</summary>
-        public const float LitSeconds = 45f;
-
         [SerializeField, Tooltip("Lo que se ve prendido (pantalla emisiva); empieza apagado.")] private GameObject litVisual;
         [SerializeField, Tooltip("Lo que se ve apagado (opcional).")] private GameObject unlitVisual;
 
         private SpellCaster caster;
         private Camera cam;
-        private float litUntil = -1f;
+        private bool lit;
 
-        public bool IsLit => litUntil > Time.time;
+        public bool IsLit => lit;
+
+        /// <summary>Marca del progreso de esta lampara (por nombre: la escena no guarda nada nuevo).</summary>
+        public string ProgressKey => LampProgress.Key(name);
 
         public void Configure(GameObject lit, GameObject unlit)
         {
@@ -34,12 +36,29 @@ namespace SpellSimulator.World
         {
             caster = FindFirstObjectByType<SpellCaster>();
             if (caster != null) caster.SpellCompiled += OnCompiled;
-            Show(false);
+            Discovery.Discovered += OnDiscovered;
+            Restore();
         }
+
+        // Discovery carga el progreso en su Awake: en Start ya esta seguro.
+        private void Start() => Restore();
 
         private void OnDisable()
         {
             if (caster != null) caster.SpellCompiled -= OnCompiled;
+            Discovery.Discovered -= OnDiscovered;
+        }
+
+        // «Reiniciar progreso» avisa con glifo null: si la marca se borro, la lampara se apaga.
+        private void OnDiscovered(string glyph, string source)
+        {
+            if (glyph == null) Restore();
+        }
+
+        private void Restore()
+        {
+            var discovery = Discovery.Instance;
+            Show(discovery != null && discovery.HasMark(ProgressKey));
         }
 
         private void OnCompiled(SpellIR ir, DrawingCanvas canvas)
@@ -49,25 +68,25 @@ namespace SpellSimulator.World
             Vector3 from = canvas.WorldCenter;
             Vector3 viewer = cam != null ? cam.transform.position : from - canvas.transform.forward;
             if (!LightCatchRules.Hits(from, canvas.EmissionNormal(viewer), transform.position)) return;
-            litUntil = Time.time + LitSeconds;
+            if (lit) return;
             Show(true);
-            enabled = true;
+            Discovery.Instance?.Mark(ProgressKey);
         }
 
-        private void Update()
+        private void Show(bool on)
         {
-            if (litUntil > 0f && Time.time > litUntil)
-            {
-                litUntil = -1f;
-                Show(false);
-            }
+            lit = on;
+            if (litVisual != null) litVisual.SetActive(on);
+            if (unlitVisual != null) unlitVisual.SetActive(!on);
         }
+    }
 
-        private void Show(bool lit)
-        {
-            if (litVisual != null) litVisual.SetActive(lit);
-            if (unlitVisual != null) unlitVisual.SetActive(!lit);
-        }
+    /// <summary>Clave de progreso de una lampara de luz (logica pura, la prueba un test).</summary>
+    public static class LampProgress
+    {
+        public const string Prefix = "lampara:";
+
+        public static string Key(string lampName) => Prefix + (lampName ?? string.Empty);
     }
 
     /// <summary>

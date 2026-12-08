@@ -43,6 +43,8 @@ namespace SpellSimulator.Player
         public bool IsFlipping { get; private set; }
         /// <summary>Fijar el lienzo en mano a la camara para dibujar comodo (alterna): V.</summary>
         public bool IsTogglingFocus { get; private set; }
+        /// <summary>Tab mantenida (PC): lo que se sostiene en la mano va a la posicion de dibujo mientras se mantiene.</summary>
+        public bool IsFocusHeld { get; private set; }
         /// <summary>Pasar pagina (cuaderno, grimorio, lector): -1 / +1 (Z / X, flechas, cruceta). Valido solo el frame en que se aprieta.</summary>
         public int PageDelta { get; private set; }
         /// <summary>Pagina anterior (Z, flecha izquierda, cruceta izquierda) en este frame.</summary>
@@ -444,6 +446,7 @@ namespace SpellSimulator.Player
             IsThrowing = throwAction.triggered;
             IsFlipping = flipAction.triggered;
             IsTogglingFocus = focusAction.triggered;
+            IsFocusHeld = focusAction.IsPressed();
             PageDelta = (pageNextAction.triggered ? 1 : 0) - (pagePrevAction.triggered ? 1 : 0);
             Scroll = scrollAction.ReadValue<float>();
             ReadVr();
@@ -481,7 +484,9 @@ namespace SpellSimulator.Player
             prevTriggerRight = VrTriggerRight;
             // Gatillo de la mano de la herramienta, o apoyar la punta contra un lienzo (dibujar / borrar por contacto).
             if (VrTrigger(VrMainRight) > 0.1f || World.PhysicalTool.TipPressing) IsUsingTool = true;
-            if (VrMainRight ? primaryRightAction.WasPressedThisFrame() : primaryLeftAction.WasPressedThisFrame()) IsSecondaryUsingTool = true;
+            // A / X reclamados por un libro abierto en esa mano (VrHeldBook): ni deshacen ni saltan.
+            bool primaryLeft = primaryLeftAction.WasPressedThisFrame() && !VrPrimaryClaimedLeft;
+            bool primaryRight = primaryRightAction.WasPressedThisFrame() && !VrPrimaryClaimedRight;
 
             if (yButtonAction.WasPressedThisFrame()) { yDownAt = Time.unscaledTime; yHoldDone = false; }
             else if (yDownAt >= 0f && !yHoldDone && yButtonAction.IsPressed() && Time.unscaledTime - yDownAt >= VrResetHoldSeconds)
@@ -497,12 +502,12 @@ namespace SpellSimulator.Player
             }
 
             // A (derecha) salta siempre (agachado: se levanta); X (izquierda) deshace. No dependen de la mano de la herramienta.
-            if (primaryRightAction.WasPressedThisFrame())
+            if (primaryRight)
             {
                 if (vrCrouchLatched) SetVrCrouch(false);
                 else IsJumping = true;
             }
-            if (primaryLeftAction.WasPressedThisFrame()) IsSecondaryUsingTool = true;
+            if (primaryLeft) IsSecondaryUsingTool = true;
 
             // Boton de menu izquierdo = grimorio. Ademas del binding de bookAction ("menu" del layout de OpenXR) se lee por el XR
             // clasico: si el perfil del control no expone "menu" al Input System, el grimorio igual abre (en el Quest no abria).
@@ -516,8 +521,8 @@ namespace SpellSimulator.Player
             else if (crouchDownAt >= 0f && crouchToggleAction.IsPressed())
             {
                 float heldFor = Time.unscaledTime - crouchDownAt;
-                if (crouchHoldStage == 0 && heldFor >= VrHoldControlsSeconds) { crouchHoldStage = 1; VrControlsToggle = true; }
-                else if (crouchHoldStage == 1 && heldFor >= VrHoldCalibrateSeconds) { crouchHoldStage = 2; VrRecalibrate = true; }
+                if (crouchHoldStage == 0 && heldFor >= VrHoldControlsSeconds) { crouchHoldStage = 1; VrControlsToggle = true; ActionFeedback.Done(PlayerAction.Controls); }
+                else if (crouchHoldStage == 1 && heldFor >= VrHoldCalibrateSeconds) { crouchHoldStage = 2; VrRecalibrate = true; ActionFeedback.Done(PlayerAction.Recalibrate, "Altura recalibrada"); }
             }
             if (crouchToggleAction.WasReleasedThisFrame()) crouchDownAt = -1f;
 
@@ -555,11 +560,16 @@ namespace SpellSimulator.Player
         private void SetVrCrouch(bool crouched)
         {
             vrCrouchLatched = crouched;
-            Hud.Notify("vrcrouch", crouched ? "Agachado (stick der. abajo o A para levantarte)" : "De pie", 2f);
+            // Aviso junto a la mano (vibración + cartelito) en vez del cartel de la HUD.
+            ActionFeedback.Done(crouched ? PlayerAction.Crouch : PlayerAction.Stand, crouched ? "Agachado (A o stick abajo: levantarte)" : "De pie");
         }
 
         /// <summary>[VR] El stick derecho vertical esta acercando o alejando algo: no agacha. Lo fija el interactor.</summary>
         public bool VrStickVerticalBusy { get; set; }
+
+        /// <summary>[VR] A / X de esa mano son de otro sistema (un libro abierto en esa mano, <see cref="VrHeldBook"/>): no saltan ni deshacen.</summary>
+        public bool VrPrimaryClaimedLeft { get; set; }
+        public bool VrPrimaryClaimedRight { get; set; }
 
         private void ClearVrFrame()
         {
@@ -589,7 +599,7 @@ namespace SpellSimulator.Player
             IsJumping = IsInteracting = IsInteractHeld = IsSecondaryUsingTool = IsReloading = IsCyclingInk = IsResettingWorld = false;
             IsRunning = IsTogglingProne = IsZooming = IsRemoteGrabbing = IsRotateHeld = IsTogglingDebug = false;
             IsTogglingBookFocus = book && bookFocusAction.triggered;
-            IsPinning = IsCrouching = IsThrowing = IsFlipping = IsTogglingFocus = false;
+            IsPinning = IsCrouching = IsThrowing = IsFlipping = IsTogglingFocus = IsFocusHeld = false;
             WidthPreset = -1;
             HotbarKey = -1;
             Scroll = 0f;

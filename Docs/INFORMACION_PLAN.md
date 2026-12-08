@@ -163,6 +163,8 @@ Editor, nunca a mano.
   por objeto: un solo pulso compartido). Se le muestran a Tamara **2 estilos con capturas** para que elija: **A)** contorno de tinta dorada que late;
   **B)** halo suave con destellos de tinta que suben (partículas baratas, presupuesto de Quest). Coordinación: los faroles de los tutorialcitos
   (KI-169) son de vr-tutoriales-perillas, y los cambios de diseño de `TutorialChallenges` necesitan el sí de Tamara; acá solo se resalta, no se cambian pasos ni atriles.
+  **Estado (2026-12-07):** Tamara eligió el **estilo A**. Hecho para la torre-tutorial (`InteractHint` + `InteractHintRules`, tanda «info» §5). Usa
+  `OutlineHighlight.SetStyle` con un pulso compartido. Pendiente: lo de «fuera de los tutoriales», que por ahora cubre el contorno de `OutlineHighlight.AutoApply`.
 - **E6. Smoke:** +1 chequeo en `HarnessPlaySmoke` (cada `InfoSign` resuelve su id y sus tokens en los 3 esquemas), CHANGELOG y UI_ESTETICA.
 
 **Reparto (cambiado el 2026-12-07):** todo el desarrollo pasa a la PC2; la PC1 solo compila builds y prueba. Esta sesión hace también lo que antes era

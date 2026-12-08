@@ -124,6 +124,13 @@ namespace SpellSimulator.Output
                 if (spell.spread > 0.6f) cone = Mathf.Max(cone, 45f); // spread_high ancho de cono notable
                 float coneRadius = SpellVisualModifierMath.CalculateConeRadius(s * 0.35f, spell.spread, plan.Focus);
                 if (spell.spread > 0.6f) coneRadius *= 1.8f;
+                if (plan.Has(PlanPrimitive.Lance))
+                {
+                    // R-34: la aguja es fina y rapida.
+                    coneRadius *= PlanFormLook.LanceRadiusScale;
+                    cone = Mathf.Min(cone, PlanFormLook.LanceMaxConeDeg);
+                    jetSpeed *= PlanFormLook.LanceSpeedGain;
+                }
                 Shape(jet, ParticleSystemShapeType.Cone, coneRadius, cone);
                 Speed(jet, jetSpeed, length / jetSpeed);
                 AddBody(jet, 420f * density * baseDampen, impacts: true);
@@ -171,8 +178,10 @@ namespace SpellSimulator.Output
             if (plan.Has(PlanPrimitive.Intake))
             {
                 var intake = Track("Intake", look, spawnOrigin, frame.Facing(frame.Normal), s, local: true, 0f);
-                float reach = s * 4f;
-                Shape(intake, ParticleSystemShapeType.Sphere, reach, 0f);
+                bool whirlpool = plan.Has(PlanPrimitive.Whirlpool);
+                float reach = whirlpool ? s * PlanFormLook.WhirlpoolRimRings : s * 4f;
+                // R-35: el remolino entra plano, desde un borde a unos dos radios de anillo.
+                Shape(intake, whirlpool ? ParticleSystemShapeType.Circle : ParticleSystemShapeType.Sphere, reach, 0f);
                 var shape = intake.shape;
                 shape.radiusThickness = 0f;
                 float inSpeed = speed * 0.6f * Mathf.Clamp(0.5f + plan.Intake.Draw, 0.5f, 2f);
@@ -180,7 +189,8 @@ namespace SpellSimulator.Output
                 var vel = intake.velocityOverLifetime;
                 vel.enabled = true;
                 vel.space = ParticleSystemSimulationSpace.Local;
-                vel.orbitalZ = new ParticleSystem.MinMaxCurve(Mathf.Clamp(plan.Intake.Swirl, -3f, 3f) * 1.5f);
+                float intakeSwirl = whirlpool ? PlanFormLook.WhirlpoolSwirl(plan.Intake.Swirl) : plan.Intake.Swirl;
+                vel.orbitalZ = new ParticleSystem.MinMaxCurve(Mathf.Clamp(intakeSwirl, -3f, 3f) * 1.5f);
                 AddBody(intake, 260f * density * baseDampen, impacts: false);
             }
 

@@ -50,7 +50,21 @@ namespace SpellSimulator.Player
             if (item != null && item.TryGetComponent(out HeldBodySafety safety)) safety.End();
         }
 
-        private void Begin(Transform playerRoot)
+        /// <summary>
+        /// Llamar DESPUES de <c>OnDrop</c> para lo que se suelta desde la mano principal (herramientas, estampas): el objeto ya
+        /// prendio su collider, muchas veces adentro de la capsula del jugador, y la depenetracion lo disparaba (matriz de agarre).
+        /// No toca los triggers: solo ignora el choque contra el jugador hasta que se separa (o pasan <see cref="GraceSeconds"/>).
+        /// </summary>
+        public static HeldBodySafety ReleaseGrace(GameObject item, Transform playerRoot)
+        {
+            if (item == null || playerRoot == null) return null;
+            if (!item.TryGetComponent(out HeldBodySafety safety)) safety = item.AddComponent<HeldBodySafety>();
+            safety.Begin(playerRoot, false);
+            safety.End();
+            return safety;
+        }
+
+        private void Begin(Transform playerRoot, bool makeTriggers = true)
         {
             SetIgnore(false);
             colliders = GetComponentsInChildren<Collider>(true);
@@ -60,7 +74,7 @@ namespace SpellSimulator.Player
                 Collider c = colliders[i];
                 wasTrigger[i] = c.isTrigger;
                 // Un MeshCollider no convexo no puede ser trigger: ese solo se ignora contra el jugador.
-                if (c is MeshCollider mesh && !mesh.convex) continue;
+                if (!makeTriggers || (c is MeshCollider mesh && !mesh.convex)) continue;
                 c.isTrigger = true;
             }
             playerColliders = null;

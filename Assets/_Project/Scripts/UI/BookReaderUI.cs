@@ -28,6 +28,9 @@ namespace SpellSimulator.UI
 
         public static BookReaderUI Instance { get; private set; }
 
+        /// <summary>Diccionario de glifos del lector (las ilustraciones); lo usa tambien el libro en la mano de VR.</summary>
+        public static GlyphDictionaryAsset Dictionary => Instance != null ? Instance.dictionary : null;
+
         /// <summary>True mientras el libro esta en pantalla (la HUD se oculta).</summary>
         public static bool IsOpen => Instance != null && Instance.open;
 
@@ -265,9 +268,11 @@ namespace SpellSimulator.UI
             SetText(coverTitle, isCover ? page.CoverTitle : null);
             SetText(coverSubtitle, isCover ? page.CoverSubtitle : null);
             coverRule.style.display = isCover ? DisplayStyle.Flex : DisplayStyle.None;
-            SetText(caption, entry != null ? page.Heading : null);
-            sketchHost.EnableInClassList("sketch-host--small", entry == null);
-            sketch.SetStrokes(entry != null ? entry.TemplateStrokes : null);
+            // Sin glifo, el dibujo propio de la pagina: el sello de un hechizo o de un portal (KI-208).
+            List<List<Vector2>> drawing = entry != null ? entry.TemplateStrokes : page.Strokes;
+            SetText(caption, drawing != null ? page.Heading : null);
+            sketchHost.EnableInClassList("sketch-host--small", drawing == null);
+            sketch.SetStrokes(drawing);
 
             // Derecha: texto.
             string kicker = !string.IsNullOrEmpty(page.Kicker) ? page.Kicker : kind;

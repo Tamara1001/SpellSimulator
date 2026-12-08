@@ -43,8 +43,9 @@ El parser (`src/lib/parser`) y el modelo no cambiaron. Todo lo nuevo es del plan
 | `plan/verbs.ts` R-24..R-28: billowing nube, collection lluvia, float suspende, crush rompe y re-forma, repetition rebobina | Hoy pagan «potencia»; la salida usa el Id del signo | ⬜ Rediseño, pedir el sí |
 | `plan/footprint.ts` R-29: columnas opuestas hacen una pared, tres una hélice | Columnas R-05 | ⬜ Rediseño, pedir el sí |
 | `plan/spray.ts` R-33: la dispersión tira arcos que caen | Dispersión como fuga | ⬜ Rediseño, pedir el sí |
-| `plan/forms.ts` R-34..R-43: lo que hacen dos familias juntas (lente + columna = aguja, pull inclinado gira…) | — | ⬜ Rediseño grande, pedir el sí |
-| `plan/spinUp.ts` R-21 (#112): el vórtice toma la columna entera | Spin-up de `PlanResolver` | ⬜ Arreglo chico del plan, pedir el sí |
+| `plan/forms.ts` R-34 aguja (lente + columna que apunta arriba) y R-35 remolino (pull recto) | `PlanResolver.IsLance`/`IsWhirlpool`, `PlanPrimitive.Lance`/`Whirlpool`, `Output/PlanFormLook` | ✅ Portado (2026-12-07); la lente sola sigue sin chorro |
+| `plan/forms.ts` R-36..R-43: el resto de las formas de dos familias | — | ⬜ Rediseño grande, pedir el sí |
+| `plan/spinUp.ts` R-21 (#112): el vórtice toma la columna entera | Spin-up de `PlanResolver` (puntería en cero) | ✅ Portado (2026-12-07) |
 | `src/lib/cast/` (un flujo y un cuerpo por cast, lavado de tinta, residuo) | `Output/` + VFX (3D) | — Render 2D, solo ideas de aspecto |
 
 ## Novedades del pull 2026-10-07 y qué nos sirve
