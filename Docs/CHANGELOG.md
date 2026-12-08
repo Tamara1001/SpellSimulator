@@ -5,6 +5,10 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-08 — Torre (PC2): espejo de cuerpo entero
+
+- Torre: el espejo de la planta baja es de cuerpo entero (luna de 0,76 × 1,76 m desde 15 cm del piso, 2° de inclinación); el reflejo toma la medida nueva solo (arte-mapa6).
+
 ## 2026-12-08 — FÍSICA (PC2): arreglos de la tanda 4 (barquitos, aro, molino y faroles)
 
 - fisica-t3fix2: los barquitos se enderezan solos en el agua; el aro cuenta las pasadas sin depender de los eventos del trigger; el molino gira con más fuerza (el balde sube); los faroles colgados de la torre vuelven a ser fijos (la campana sigue).

@@ -16,14 +16,24 @@ namespace SpellSimulator.EditorTools.Map
         public const string Frame = "WHA_MirrorFrame", Stand = "WHA_MirrorStand";
         public const string MaterialPath = "Assets/_Project/Materials/MirrorSurface.mat";
 
-        /// <summary>Altura del eje del marco sobre el piso (pivote del FBX del marco).</summary>
-        public const float AxleHeight = 1.12f;
+        /// <summary>
+        /// Luna de cuerpo entero (Tamara, 2026-12-08: «el espejo es muy chico… no puedo verme de cuerpo completo»): ancho y alto
+        /// de la luna y altura de su borde de abajo sobre el piso. El FBX (luna de 0,60 × 1,24 m) se escala a esto horneado en las
+        /// mallas (<see cref="FrameScale"/>), sin escala en los transforms: <see cref="PlanarMirror"/> lee la medida de la malla.
+        /// </summary>
+        public const float PaneWidth = 0.76f, PaneHeight = 1.76f, PaneBottom = 0.15f;
 
-        /// <summary>Inclinación del marco hacia atrás (grados), como en el render aprobado.</summary>
-        public const float Tilt = 5f;
+        /// <summary>Altura del eje del marco sobre el piso (el pivote del FBX del marco es el centro de la luna).</summary>
+        public const float AxleHeight = PaneBottom + PaneHeight * 0.5f;
+
+        /// <summary>Altura de los pernos del pie en el FBX (el pie se escala en alto para que lleguen a <see cref="AxleHeight"/>).</summary>
+        private const float StandPinHeight = 1.12f;
+
+        /// <summary>Inclinación del marco hacia atrás (grados). Era 5°; con 2° el reflejo baja hasta los pies.</summary>
+        public const float Tilt = 2f;
 
         /// <summary>Medidas de la caja de colisión (ancho, alto, fondo) del espejo entero.</summary>
-        public static readonly Vector3 ColliderSize = new Vector3(0.84f, 1.86f, 0.28f);
+        public static readonly Vector3 ColliderSize = new Vector3(1.06f, 2.12f, 0.28f);
 
         private const int PaneSegments = 48;
         private const float PaneGap = 0.002f;   // la luna nueva queda 2 mm detrás de la cara de la pintada
@@ -42,11 +52,12 @@ namespace SpellSimulator.EditorTools.Map
             box.size = ColliderSize;
             box.center = new Vector3(0f, ColliderSize.y * 0.5f, 0f);
 
-            var standMesh = Bake(Stand, "Wha_MirrorStand", false, save);
+            Vector2 k = FrameScale();
+            var standMesh = Bake(Stand, "Wha_MirrorStand", false, save, new Vector3(k.x, AxleHeight / StandPinHeight, 1f));
             var stand = MapBuilder.Place("Pie", root.transform, standMesh, material, root.transform.position, root.transform.rotation);
             stand.isStatic = true;
 
-            var frameMesh = Bake(Frame, "Wha_MirrorFrame", true, save);
+            var frameMesh = Bake(Frame, "Wha_MirrorFrame", true, save, new Vector3(k.x, k.y, 1f));
             var frame = new GameObject("Marco");
             frame.transform.SetParent(root.transform, false);
             frame.transform.localPosition = new Vector3(0f, AxleHeight, 0f);
@@ -93,10 +104,14 @@ namespace SpellSimulator.EditorTools.Map
                                                        && material.IndexOf("Shine", StringComparison.Ordinal) < 0;
         private static bool IsShine(string material) => material.StartsWith("WHA_MirrorPaneShine", StringComparison.Ordinal);
 
-        /// <summary>Hornea el FBX con su pivote (sin la luna pintada ni sus brillos modelados si <paramref name="dropPane"/>).</summary>
-        private static Mesh Bake(string model, string meshName, bool dropPane, bool save)
+        /// <summary>
+        /// Hornea el FBX con su pivote, escalado por eje (<paramref name="scale"/>), sin la luna pintada ni sus brillos modelados si
+        /// <paramref name="dropPane"/>.
+        /// </summary>
+        private static Mesh Bake(string model, string meshName, bool dropPane, bool save, Vector3 scale)
         {
             var b = new LowPolyMesh();
+            Matrix4x4 m = Matrix4x4.Scale(scale);
             foreach (var p in WhaProps.Load(model))
             {
                 if (dropPane && (IsPane(p.Material) || IsShine(p.Material))) continue;
@@ -104,18 +119,37 @@ namespace SpellSimulator.EditorTools.Map
                 Color c = p.Color; c.a = 1f;
                 var v = p.Vertices;
                 var t = p.Triangles;
-                for (int i = 0; i < t.Length; i += 3) b.Tri(v[t[i]], v[t[i + 1]], v[t[i + 2]], c);
+                for (int i = 0; i < t.Length; i += 3) b.Tri(m.MultiplyPoint3x4(v[t[i]]), m.MultiplyPoint3x4(v[t[i + 1]]), m.MultiplyPoint3x4(v[t[i + 2]]), c);
             }
             b.ClearDetail();
             var mesh = b.Build(meshName);
             return save ? MapBuilder.SaveMesh(mesh) : mesh;
         }
 
+        /// <summary>Escala (ancho, alto) que lleva la luna del FBX a <see cref="PaneWidth"/> × <see cref="PaneHeight"/>.</summary>
+        public static Vector2 FrameScale()
+        {
+            RawPaneShape(out _, out Vector2 raw, out _);
+            return new Vector2(PaneWidth * 0.5f / raw.x, PaneHeight * 0.5f / raw.y);
+        }
+
         /// <summary>
-        /// Centro (en el espacio del marco), semiejes y cara de la luna pintada del FBX: la cara de adelante es la que tiene los
-        /// brillos. El óvalo nuevo va <see cref="PaneGap"/> detrás de esa cara.
+        /// Centro (en el espacio del marco ya escalado), semiejes y cara de la luna: la de <see cref="RawPaneShape"/> por
+        /// <see cref="FrameScale"/>. Semiejes = <see cref="PaneWidth"/>/2 × <see cref="PaneHeight"/>/2.
         /// </summary>
         public static void PaneShape(out Vector3 center, out Vector2 radii, out bool facesPlusZ)
+        {
+            RawPaneShape(out Vector3 c, out Vector2 r, out facesPlusZ);
+            var k = new Vector2(PaneWidth * 0.5f / r.x, PaneHeight * 0.5f / r.y);
+            center = new Vector3(c.x * k.x, c.y * k.y, c.z);
+            radii = new Vector2(PaneWidth * 0.5f, PaneHeight * 0.5f);
+        }
+
+        /// <summary>
+        /// Centro (en el espacio del marco del FBX), semiejes y cara de la luna pintada del FBX: la cara de adelante es la que tiene
+        /// los brillos. El óvalo nuevo va <see cref="PaneGap"/> detrás de esa cara.
+        /// </summary>
+        private static void RawPaneShape(out Vector3 center, out Vector2 radii, out bool facesPlusZ)
         {
             Bounds pane = default, shine = default;
             bool hasPane = false, hasShine = false;
