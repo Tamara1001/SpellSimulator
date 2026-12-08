@@ -8,6 +8,12 @@ Al resolver uno, no lo borres: marcalo resuelto y explicá cómo.
 
 ## Abiertos
 
+### KI-218
+🟢 `cerrado 2026-12-08 (PC2, suavizado13), falta regenerar el mapa en la PC1` — Piedras, peñascos, menhires y rocas de la cueva y el santuario se veían muy facetados. `MapBuilder.SaveMesh` suaviza las normales con un ángulo de corte por tipo (`Editor/Map/MeshSmoothing.Rules`): las aristas de más de ese ángulo siguen marcadas y el contorno de tinta no cambia.
+
+### KI-219
+🟢 `cerrado 2026-12-08 (PC2, suavizado13), falta regenerar el mapa en la PC1` — El pasto se apoyaba en la curva `ValleyShape.Height` y no en los triángulos de 2,5 m del terreno: flotaba en las lomas y la barranca del lago. Ahora usa `MapBuilder.Surface` (`TerrainSurface`).
+
 ### KI-221
 🟢 `abierto (límites de multiplayer4, 2026-12-08)` — **Lo que la red todavía no cubre:**
 - Marcar el portal dibujando en la **placa** desde un cliente no abre (la placa se evalúa solo en el anfitrión); los anillos sí andan.
