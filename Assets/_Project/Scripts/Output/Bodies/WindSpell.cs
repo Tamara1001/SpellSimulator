@@ -30,7 +30,7 @@ namespace SpellSimulator.Output
             if (upward)
             {
                 var column = spellGo.AddComponent<WindColumn>();
-                column.Init(spell, frame, ink);
+                column.Init(spell, frame, ink, field.Origin);
                 Debug.Log($"[Viento] columna ascendente: altura {column.Height:0.0} m, radio {column.Radius:0.00} m, velocidad {column.MaxSpeed:0.0} m/s (tinta x{ink:0.0})");
             }
             else

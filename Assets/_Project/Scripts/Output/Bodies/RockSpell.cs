@@ -39,7 +39,7 @@ namespace SpellSimulator.Output
             if (plan.Crush > 0f) return;
             if (EarthShapes.IsShape(plan))
             {
-                int pieces = EarthShapes.Spawn(spell, frame, look);
+                int pieces = EarthShapes.Spawn(spell, frame, look, spellGo != null && spellGo.TryGetComponent(out MagicField shapeField) ? shapeField.Origin : null);
                 Debug.Log($"[Roca] forma solida de {pieces} piezas ({(plan.Has(PlanPrimitive.Jet) ? "columna" : "estacas")}){(RockMath.IsPermanent(plan.Focus) ? " fija" : "")}");
                 return;
             }
@@ -80,6 +80,8 @@ namespace SpellSimulator.Output
             go.AddComponent<Reactions.GroundImpact>();   // fisica-suelo2: al caer o pegar fuerte en el suelo hunde un crater
             var forming = go.AddComponent<RockForming>();
             forming.Init(rb, col, radius, formSeconds);
+            // atriles14: mientras siga encimada no choca con el papel ni con su atril (una roca grande caia sobre las patas y lo tiraba).
+            OriginCollisionGuard.Attach(go, col, spellGo != null && spellGo.TryGetComponent(out MagicField rockField) ? rockField.Origin : null);
             // Levitacion: la roca queda flotando donde nace. Region (directed): sale lanzada.
             if (plan.Has(PlanPrimitive.Hold)) forming.Hover();
             else if (plan.Directed > 0f) forming.Launch(LaunchDirection(frame) * RockMath.LaunchSpeed(spell.force));

@@ -202,7 +202,7 @@ namespace SpellSimulator.Output
                 {
                     Transform hitTr = hit.collider.transform;
                     bool isSelf = hitTr.IsChildOf(field.transform)
-                                  || (field.Source != null && hitTr.IsChildOf(field.Source.transform));
+                                  || field.IsFromOrigin(hitTr); // atriles14: tampoco el atril
                     if (!isSelf)
                     {
                         blocked = true;

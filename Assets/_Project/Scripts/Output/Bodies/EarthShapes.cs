@@ -41,6 +41,8 @@ namespace SpellSimulator.Output
 
         private static readonly List<LivePiece> live = new List<LivePiece>();
         private static readonly List<PieceData> batch = new List<PieceData>(16);
+        /// <summary>atriles14: origen del hechizo que se esta armando (las piezas no chocan con su atril mientras sigan encimadas).</summary>
+        private static SpellOrigin spawnOrigin;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetStaticState()
@@ -78,12 +80,13 @@ namespace SpellSimulator.Output
         public static bool IsShape(SpellPlan plan) => plan != null && (plan.Has(PlanPrimitive.Jet) || plan.Has(PlanPrimitive.Fan));
 
         /// <summary>Crea la forma. Devuelve la cantidad de piezas.</summary>
-        public static int Spawn(SpellIR spell, SealFrame frame, ElementLook look)
+        public static int Spawn(SpellIR spell, SealFrame frame, ElementLook look, SpellOrigin origin = null)
         {
             SpellPlan plan = spell.plan;
             bool fixedShape = RockMath.IsPermanent(plan.Focus);
             float ink = Mathf.Max(spell.inkPower, 0.0001f);
             batch.Clear();
+            spawnOrigin = origin;
             int count;
             if (plan.Has(PlanPrimitive.Jet))
             {
@@ -94,6 +97,7 @@ namespace SpellSimulator.Output
             }
             else count = Spikes(frame, look, fixedShape);
             if (batch.Count > 0) Spawned?.Invoke(batch);
+            spawnOrigin = null;
             return count;
         }
 
@@ -202,6 +206,7 @@ namespace SpellSimulator.Output
             col.enabled = rise >= 1f; // mientras emerge no empuja ni se pisa
             if (rise < 1f) go.AddComponent<SolidRise>().Init(go.transform.position, d.final, RiseSeconds * (1f - rise), col);
             Track(go, d.fixedShape, age);
+            if (record) OriginCollisionGuard.Attach(go, col, spawnOrigin); // atriles14
             if (record)
             {
                 live.Add(new LivePiece { data = d, bornAt = Time.time, go = go });

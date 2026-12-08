@@ -5,6 +5,10 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-08 — Física (PC2): los hechizos no empujan, ni prenden, ni rompen el atril del que salen
+
+- `SpellOrigin` reúne el lienzo emisor, el atril donde está acoplado y su sostén (el caballete de tutorial, con el lienzo anidado y cinemático, no se reconocía; resguardos: mide menos de 4 m y nunca es el jugador). Lo consultan el empuje de `MagicField`, el fuego/crush/impacto de `MagicWorld`, `WindColumn`, `WindUnpins`, el chorro de agua y el cristal; la roca y las piezas de tierra no chocan con el atril mientras sigan encimadas (`OriginCollisionGuard`). Test `SpellOriginMathTests` (2). Solo Runtime: no hace falta regenerar el mapa (atriles14).
+
 ## 2026-12-08 — Barreras mágicas con vida (barreras14)
 
 - Las rejas de luz del tutorial (terraza, puerta, rampa y paso al centro de cristal) parecían cilindros violetas: ahora llevan entre los barrotes una cortina con el shader nuevo `SpellSimulator/MagicBarrier`, con runas que suben, ondas, chispas suaves, brillo al pie y borde por fresnel. Es procedural, de un solo pase aditivo y sin texturas ni partículas de CPU (Quest). Sin tonemapping comprime con la `_GlowLdr` de `LdrGlow`. La malla la arma `Rendering/MagicCurtainMesh` (tests `MagicCurtainMeshTests`) y las cortinas `Editor/Map/MapBarrierCurtains`, desde `MapTutorial.Build`. Necesita regenerar el mapa.

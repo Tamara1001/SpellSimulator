@@ -30,6 +30,7 @@ namespace SpellSimulator.World
             {
                 var f = fields[i];
                 if (f == null || f.Element != ElementType.Wind) continue;
+                if (f.IsFromOrigin(transform)) continue; // atriles14: su propio viento no lo desfija
                 float e = f.ExposureAt(at);
                 if (!AmbientFloatMath.ShouldUnpin(e)) continue;
                 Vector3 dir = AmbientFloatMath.PushDirection(at, f.Frame.Origin, f.MainDirection);
