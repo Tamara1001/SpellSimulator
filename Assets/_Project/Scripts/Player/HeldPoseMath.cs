@@ -12,6 +12,13 @@ namespace SpellSimulator.Player
         /// <summary>Hueco (m) entre la mano y el borde de abajo de la hoja.</summary>
         public const float GripMargin = 0.03f;
 
+        /// <summary>Hueco (m) de la hoja delante de la mano cuando se la toma por un punto de la cara (la mano queda por detras).</summary>
+        public const float HandBehind = 0.02f;
+
+        /// <summary>Mueve <paramref name="t"/> (sin rotarlo) para que su punto local <paramref name="anchorLocal"/> quede en <paramref name="hand"/>.</summary>
+        public static void AnchorAt(Transform t, Vector3 anchorLocal, Vector3 hand) =>
+            t.position += hand - t.TransformPoint(anchorLocal);
+
         /// <summary>
         /// Rotacion que lleva la normal local de la cara (<paramref name="faceNormalLocal"/>) hacia <paramref name="towardViewer"/>
         /// y el «arriba» de la hoja (su Y local, o su Z si la Y es la normal) lo mas cerca posible de <paramref name="up"/>.

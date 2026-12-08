@@ -5,6 +5,22 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-08 — Agarre VR (agarre13): libros y cuadernos al derecho, tomados del punto apuntado, rayo más preciso y traer cerca
+
+- Prueba de Tamara en el Quest: los libros y cuadernos se agarraban al revés, el agarre no quedaba en el punto apuntado, faltaba
+  precisión y lo que se sostiene a distancia no se podía acercar lo suficiente (una caja quedaba lejos).
+- **Al revés:** al llevar una hoja o un cuaderno en la mano, la cara elegida era la que miraba a la cabeza *después* de pegarlo a la
+  mano (con la rotación del mando), así que según el mando quedaba la tapa adelante. Ahora la cara de la tinta siempre mira a la
+  cabeza, derecha (`PlaceSheetInHand`). Lo que se sostiene a distancia y se lee (el grimorio, los lienzos de atril) también gira al
+  agarrarlo para que su cara mire a los ojos: antes conservaba la rotación del mundo y, agarrado de atrás, quedaba al revés.
+- **Punto de anclaje:** el punto donde el rayo tocó el objeto queda en la mano (en la mano, la hoja un poco delante) o en la punta del
+  rayo (a distancia, `ObjectMover`). Agarrado de una esquina, queda tomado de esa esquina. Sin ese punto (bots, harness) es como antes.
+- **Precisión:** el rayo de cada mando pasa por un filtro «one euro» en el espacio de seguimiento (`VrRayFilter`): con la mano casi
+  quieta suaviza el temblor; al mover rápido casi no se atrasa. Con la herramienta o la estampa en esa mano, el rayo sigue crudo.
+- **Rango:** en VR la distancia mínima de lo sostenido con el rayo baja a 0,3 m del punto agarrado (antes radio × 1,5 + 0,7 m:
+  una caja quedaba a más de 1,3 m). PC no cambia.
+- `GrabAnchorMath` (lógica pura) y `VrRayFilter`, con 8 tests EditMode (`GrabAnchorMathTests`). Compilado fuera de Unity; sin Play.
+
 ## 2026-12-08 — Menú (PC1): Multijugador, Ajustes, Controles y Créditos como libro abierto
 
 - Tamara: el panel de Multijugador «es horripilante» y Ajustes, Controles y Créditos merecían una UI mejor. Los cuatro pasan a ser un libro

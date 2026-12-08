@@ -336,11 +336,15 @@ namespace SpellSimulator.Player
             // PC: hojas y libretas van en la mano libre (Tab mantenida = posicion de dibujo); lo demas se arrastra (PcHeldMath).
             bool pcHand = !PlatformDetector.IsVR && bodyOfItem != null
                           && PcHeldMath.InHand(bodyOfItem.TryGetComponent(out PhysicalCanvas _), ObjectMover.PrefersRemote(bodyOfItem));
+            // VR: el punto que toco el rayo es el ancla del agarre (se lee antes de que OnInteract lo mueva a la mano).
+            bool hasPoint = TryGrabPoint(bodyOfItem != null ? bodyOfItem.transform : mb.transform, out Vector3 grabPoint);
             if ((PlatformDetector.IsVR && !remote) || pcHand || mover == null)
             {
                 // VR: se lleva en la mano que la agarro (o en la otra, si esa lleva la herramienta). PC: en la mano libre.
                 GameObject item = mb.gameObject;
                 Transform holdHand = PlatformDetector.IsVR ? ChooseSecondaryHand() : PcFreeHold;
+                secondaryAnchored = PlatformDetector.IsVR && hasPoint;
+                if (secondaryAnchored) secondaryAnchorLocal = item.transform.InverseTransformPoint(grabPoint);
                 inventory.SetHandSecondary(item);
                 Holdable.Mark(item, LocalOwnerId);
                 interactable.OnInteract(holdHand);
@@ -363,8 +367,24 @@ namespace SpellSimulator.Player
                 secondaryGrabTime = Time.unscaledTime;
                 secondarySticky = false;
             }
-            // El movedor marca el Holdable del cuerpo (ObjectMover.Begin).
+            // El movedor marca el Holdable del cuerpo (ObjectMover.Begin). VR: tomado del punto apuntado, a la distancia real (puede ser cerca).
+            if (PlatformDetector.IsVR && hasPoint) return mover.TryBegin(rb, distance, true, grabPoint);
             return mover.TryBegin(rb, Mathf.Max(distance, 0.9f));
+        }
+
+        // [VR] Ancla de lo agarrado en la mano: punto apuntado, en el espacio local del objeto (PlaceHeldInHandVr).
+        private bool secondaryAnchored;
+        private Vector3 secondaryAnchorLocal;
+
+        /// <summary>
+        /// [VR] Punto donde el rayo toco <paramref name="target"/> en este agarre (false si el ultimo golpe del rayo no es de ese
+        /// objeto: agarres sin rayo, como los de los bots o el harness).
+        /// </summary>
+        private bool TryGrabPoint(Transform target, out Vector3 point)
+        {
+            point = hoverHit.point;
+            Collider c = hoverHit.collider;
+            return PlatformDetector.IsVR && c != null && target != null && c.transform.IsChildOf(target);
         }
 
         private void DropHandSecondary()
