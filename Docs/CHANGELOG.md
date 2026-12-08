@@ -5,6 +5,17 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-07 — GRIMORIO (PC2): rework E1, Grimoire.cs partido en partials + progreso y diagramación puros
+
+- Plan v2 del rework aprobado por Tamara: el grimorio queda solo con lo aprendido y lo que falta aprender; pausa, opciones y controles
+  pasan al menú principal y a Ajustes (etapas E2–E8). E1 no cambia nada visible.
+- `Grimoire.cs` (1523 líneas) se partió sin tocar lógica en `Grimoire.cs` (campos, ciclo de vida), `.Object` (abrir, agarrar, mano, modo
+  fijo), `.Navigation`, `.Screens`, `.Spells`, `.Settings` (se va en E2), `.Pages` (textos, trazo, pools) y `.Build`. El corte lo hace
+  `Logs/tanda/grimorio-E1/split.mjs` por anclas de texto.
+- Nuevos `GrimoireProgress` (contadores, libro que enseña cada cosa, «Aprendido en», «Aparece en», próximo libro) y `GrimoireLayout`
+  (páginas, filas y grilla calculadas), con `GrimoireProgressTests`.
+- Verificado: compila limpio en el Editor (tanda 3 de la PC2), EditMode 1219/1219 y en el smoke los chequeos del grimorio en verde (abrir, botones, editor de personaje, cerrar).
+
 ## 2026-12-07 — Build de Quest con la tanda 2A de PC2 (`c8d8a002`), sin publicar
 
 - Compilado en la PC1: 1054 tests EditMode en verde, Play smoke con 3 fallos (KI-207); build `PASS` con 0 errores, APK de 96,6 MB en `Builds/Quest/`. Subido a Meta ALPHA (build `1576823898848513`) a pedido de Tamara; sin probar en el visor.
