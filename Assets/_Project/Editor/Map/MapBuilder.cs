@@ -85,7 +85,8 @@ namespace SpellSimulator.EditorTools.Map
             MapSignposts.Build(map, lit);    // postes con flechas del Nexo y del Archivo (despues de MapStructures: usan el piso real)
             MapWhaTiles.Build(map, lit);     // baldosas WHA en el camino Nexo -> laboratorio (ARTE A2; enganche WhaTilePath)
             MapGlowTiles.Attach(map);        // esas baldosas se iluminan al pisarlas (GlowTile, PORTALES)
-            MapBeacons.FieldBanners(map, lit);   // estandartes de los campos que se encienden al leer su libro (paso 11, D27)
+            MapBeacons.FieldBanners(map, lit);
+            MapArchivePapers.Build(map, lit);   // papeles que flotan en el Archivo: se agarran y se los lleva el viento (ambiente 6)   // estandartes de los campos que se encienden al leer su libro (paso 11, D27)
             MovablesSetup.Apply(map, lit);
             MapTutorialStations.Build(map, lit);   // atriles de practica del Archivo y de las zonas (Docs/TUTORIALES_PLAN.md); despues de Movables: cajas livianas
             InteractionSetup.Apply();

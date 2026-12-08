@@ -5,6 +5,12 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-07 — Ambiente 6: el viento se lleva los papeles que flotan, y los del Archivo se agarran
+- Papeles del bazar (decorado): un hechizo de viento los corre hasta 2,5 m a lo largo del viento, los hace girar y vuelven solos en ~5 s (sin física: `AmbientFloatMath`); la brisa los mueve un poco más.
+- Papeles del Archivo: ahora son hojas reales (`ArchivePaper_*`, `MapArchivePapers`) que arrancan flotando (`StartsFloating`), más bajas para alcanzarlas: se agarran, el viento del hechizo las suelta y se las lleva (`WindUnpins`) y vuelven a flotar con el reinicio del mundo.
+- Los libros que orbitan la torre siguen siendo decorado.
+- Smoke «ambiente vivo» chequea los papeles del Archivo; test `AmbientFloatMathTests`. Los papeles los arma el Build (tanda 5).
+
 ## 2026-12-07 — Ambiente 5: los banderines flamean enteros
 - Estandartes y banderines: la tela se movía como una plancha (solo tenía vértices en las esquinas) mientras el emblema y las franjas seguían la onda: parecían flamear a otro ritmo. Ahora la onda es lineal por tramos en filas de 10 cm (`StylizedLit`, `CLOTH_ROW`) y las mallas de tela vienen cortadas en esas filas (`ClothSlicer`, desde `MapCloth`): tela, adornos y Glow se mueven juntos. Sin variantes de shader nuevas.
 - Los dos estandartes de la puerta de la torre habían quedado colgados del Archivo (flotando al sur); el Build de la tanda 5 los regenera en la torre.
