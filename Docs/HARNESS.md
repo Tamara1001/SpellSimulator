@@ -114,7 +114,7 @@ para probar reacciones: fuego → blancos ardiendo; agua → apagado; tierra →
 ## Ejercicios de tutoriales en masa (`HarnessTutorials`)
 Juega los ejercicios de los carteles como lo haría una persona. Catálogo (data pura, con test EditMode): `World/Map/TutorialChallenges.cs`
 (sitio, cartel, sello pedido, dónde va el papel o qué lienzo fijo, dónde se para el jugador, qué tiene que pasar y con qué blancos). La torre
-(tela, pestillo, contrapeso, piedra) la arma el harness con la geometría de `MapTutorial`.
+(tela, pestillo, piedra) la arma el harness con la geometría de `MapTutorial`.
 - Uso: `SpellSimulator.EditorTools.HarnessTutorials.Run("water", false)` (filtro = prefijo de id; `""` = todos; `true` = rápido: solo
   «ideal» y «torpe»). Menú `SpellSimulator/Harness/Run Tutorial Challenges`. Llamarlo directo en un `RunCommand` (un `delayCall` justo
   después de salir de Play o de un refresh se pierde en la recarga). Leer `Logs/harness-tutorials.txt` hasta que empiece con `DONE`

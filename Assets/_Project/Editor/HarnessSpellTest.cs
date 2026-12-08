@@ -86,7 +86,6 @@ namespace SpellSimulator.EditorTools
             var cloth = props.Find(MapTutorial.ClothName).GetComponent<TutorialCloth>();
             var latches = props.Find(MapTutorial.DoorLatchesName);
             var bar = latches.Find("DoorLatch_Bar").GetComponent<TutorialCloth>();
-            var weight = latches.Find("DoorLatch_Weight").GetComponent<TutorialCloth>();
             var stone = GameObject.Find(MapTutorial.DoorStoneName).GetComponent<Breakable>();
 
             // Cada escenario: receta, centro del papel, direccion de emision, quien tiene que ceder.
@@ -99,7 +98,6 @@ namespace SpellSimulator.EditorTools
             clothDir.y = 0f; clothDir.Normalize();
             Vector3 barC = Polar(TowerBuilder.WallRadius(MapTutorial.LatchAngle, 0.12f) - MapTutorial.LatchGap, MapTutorial.LatchAngle, 1.5f);
             Vector3 barIn = (barC - o); barIn.y = 0f; barIn.Normalize();
-            Vector3 weightC = Polar(TowerBuilder.WallRadius(MapTutorial.WeightAngle, 0.36f), MapTutorial.WeightAngle, 1.0f);
             Vector3 stoneC = Polar(TowerBuilder.WallRadius(MapTutorial.StoneAngle, 0.5f), MapTutorial.StoneAngle, 0.5f);
             Vector3 stoneIn = (stoneC - o); stoneIn.y = 0f; stoneIn.Normalize();
 
@@ -113,9 +111,6 @@ namespace SpellSimulator.EditorTools
             foreach (string recipe in new[] { "thrown_rock", "earth_spike", "stone_wall" })
                 foreach (float dist in new[] { 1.0f, 1.8f, 2.6f })
                     foreach (var step in Shoot("puerta+tierra", recipe, clothC - clothDir * dist, clothDir, dist, () => cloth.IsOpen, () => tutorial.Begin(), bench, caster, rebuild)) yield return step;
-            foreach (string recipe in new[] { "updraft", "water_jet", "wind_breath", "gust" })
-                foreach (float dist in new[] { 0.5f, 1.0f })
-                    foreach (var step in Shoot("contrapeso", recipe, weightC - Vector3.up * dist, Vector3.up, dist, () => weight.IsOpen, () => tutorial.Begin(), bench, caster, rebuild)) yield return step;
             foreach (string recipe in new[] { "earth_spike", "stone_wall", "thrown_rock" })
                 foreach (float dist in new[] { 0.8f, 1.5f, 2.5f })
                     foreach (var step in Shoot("piedra+crush", recipe, stoneC - stoneIn * dist, stoneIn, dist, () => stone.IsBroken, () => tutorial.Begin(), bench, caster, rebuild, true)) yield return step;

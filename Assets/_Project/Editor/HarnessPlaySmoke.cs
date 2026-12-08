@@ -2468,7 +2468,7 @@ namespace SpellSimulator.EditorTools
                 Physics.SyncTransforms();
                 bool rehung = cloth != null && !cloth.IsOpen && ClothBlocks();
                 Check(hung && windBook && freed && rehung, $"tutorial piso 1: la tela tapa la bajada, esta el tomo II y al soltarla se libera y se rearma (colgada {hung}, libro {windBook}, libre {freed}, rearmada {rehung})");
-                // Planta baja (T4): la puerta arranca trabada (E no la abre); cada traba (pestillo, contrapeso, piedra) la destraba; saltear la abre.
+                // Planta baja (T4): la puerta arranca trabada (E no la abre); cada traba (pestillo, piedra) la destraba; saltear la abre.
                 var towerDoor = Find("TowerDoor") != null ? Find("TowerDoor").GetComponent<TowerDoor>() : null;
                 bool locked = towerDoor != null && towerDoor.Locked && !towerDoor.IsOpen;
                 if (towerDoor != null) towerDoor.Press();
@@ -2496,8 +2496,8 @@ namespace SpellSimulator.EditorTools
                 bool relocked = towerDoor != null && towerDoor.Locked && !tutorial.DoorLatchReleased();
                 tutorial.Skip();
                 bool skipOpens = towerDoor != null && !towerDoor.Locked && towerDoor.IsOpen;
-                Check(locked && pressIgnored && noneYet && latchBodies.Length == 2 && latchesOk == 2 && stoneBreaks && relocked && skipOpens,
-                    $"tutorial planta baja: la puerta arranca trabada y la destraban pestillo, contrapeso y piedra (trabada {locked}, E ignorada {pressIgnored}, sin soltar {noneYet}, trabas {latchBodies.Length}/{latchesOk}, piedra {stoneBreaks}, rearme {relocked}, salteo abre {skipOpens})");
+                Check(locked && pressIgnored && noneYet && latchBodies.Length == 1 && latchesOk == 1 && stoneBreaks && relocked && skipOpens,
+                    $"tutorial planta baja: la puerta arranca trabada y la destraban pestillo y piedra (trabada {locked}, E ignorada {pressIgnored}, sin soltar {noneYet}, trabas {latchBodies.Length}/{latchesOk}, piedra {stoneBreaks}, rearme {relocked}, salteo abre {skipOpens})");
                 spawn.Begin(false);
                 if (lever != null) lever.Press(); else spawn.Begin(true);
                 bool barrierDown = tutorial != null && !tutorial.IsActive && !tutorial.BarrierUp;

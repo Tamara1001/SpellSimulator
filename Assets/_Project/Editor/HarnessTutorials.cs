@@ -536,7 +536,6 @@ namespace SpellSimulator.EditorTools
             var cloth = props.Find(MapTutorial.ClothName)?.GetComponent<TutorialCloth>();
             var latches = props.Find(MapTutorial.DoorLatchesName);
             var bar = latches?.Find("DoorLatch_Bar")?.GetComponent<TutorialCloth>();
-            var weight = latches?.Find("DoorLatch_Weight")?.GetComponent<TutorialCloth>();
             var stone = GameObject.Find(MapTutorial.DoorStoneName)?.GetComponent<Breakable>();
             const float dist = 1.3f;
 
@@ -552,10 +551,6 @@ namespace SpellSimulator.EditorTools
             Vector3 barIn = barC - o; barIn.y = 0f; barIn.Normalize();
             if (bar != null)
                 yield return Tower("tower.latch", "puerta: pestillo", "wind-directs-air", "column", 2, 0f, barC, barIn, dist, () => bar.IsOpen, "el pestillo cede", tutorial);
-
-            Vector3 weightC = Polar(TowerBuilder.WallRadius(MapTutorial.WeightAngle, 0.36f), MapTutorial.WeightAngle, 1.0f);
-            if (weight != null)
-                yield return Tower("tower.weight", "puerta: contrapeso", "wind-directs-air", "levitation", 1, 270f, weightC, Vector3.up, 0.8f, () => weight.IsOpen, "el contrapeso sube", tutorial);
 
             Vector3 stoneC = Polar(TowerBuilder.WallRadius(MapTutorial.StoneAngle, 0.5f), MapTutorial.StoneAngle, 0.5f);
             Vector3 stoneIn = stoneC - o; stoneIn.y = 0f; stoneIn.Normalize();

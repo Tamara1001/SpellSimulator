@@ -53,7 +53,7 @@ namespace SpellSimulator.EditorTools.Map
         /// Planta baja: la puerta empieza trabada y se destraba de tres formas, en el muro al este de la puerta (270): un pestillo que el viento
         /// corre, un contrapeso que una columna (agua o aire) levanta, o una piedra que la tierra con Crush rompe.
         /// </summary>
-        public const float LatchAngle = 270f, WeightAngle = 288f, StoneAngle = 234f;
+        public const float LatchAngle = 270f, StoneAngle = 234f;
         /// <summary>Separacion (m) entre la barra del pestillo y el muro: la barra cruza la puerta por dentro (la hoja abre hacia adentro y choca con ella).</summary>
         public const float LatchGap = 0.4f;
         public const string DoorLatchesName = "DoorLatches", DoorStoneName = "TutorialDoorStone";
@@ -1054,17 +1054,9 @@ namespace SpellSimulator.EditorTools.Map
             Object.DestroyImmediate(sensorGo.GetComponent<MeshRenderer>());
             Object.DestroyImmediate(sensorGo.GetComponent<MeshFilter>());
 
-            // Contrapeso: un bloque de hierro colgado de una soga hasta el techo; hay que subirlo (columna de agua o de aire).
-            // KI-187: antes era un cubo liso que en el Quest se leía como «cubo gris» de prueba. Ahora es una pesa de hierro (tronco de
-            // pirámide con aro de latón y argolla) que cuelga de la soga. El collider sigue siendo la caja de 0,34 m (LatchBody).
-            var weight = new LowPolyMesh();
-            weight.Frustum(Matrix4x4.identity, 0.2f, 0.13f, -0.17f, 0.12f, 6, Iron, true, true);
-            weight.Frustum(Matrix4x4.identity, 0.205f, 0.2f, -0.13f, -0.09f, 6, Brass, false, false);
-            weight.Frustum(Matrix4x4.identity, 0.135f, 0.11f, 0.12f, 0.17f, 6, Iron * 1.25f, true, false);
-            weight.Box(Matrix4x4.Translate(new Vector3(0f, 0.23f, 0f)), new Vector3(0.12f, 0.1f, 0.025f), Iron * 1.25f);
-            // Soga hasta el techo (el cielorraso esta a ~4,5 m): de la argolla (y 1,0 + 0,28) hasta 4,9.
-            weight.Box(Matrix4x4.Translate(new Vector3(0f, 2.09f, 0f)), new Vector3(0.04f, 3.62f, 0.04f), WoodDark);
-            LatchBody(latches, material, "DoorLatch_Weight", weight, o + TowerBuilder.Polar(TowerBuilder.WallRadius(WeightAngle, 0.36f), WeightAngle, 1.0f), WeightAngle, new Vector3(0.34f, 0.34f, 0.34f), 3f, true);
+            // arte-mapa3 (Tamara): se saca el contrapeso colgado (288°). Sin cartel ni rótulo, en el Quest se leía como un «cuadrado gris»
+            // que no hace nada, aun hecho pesa (KI-187). Quedan el pestillo de viento (la solución con cartel) y la piedra (atajo con Crush);
+            // el muro de 288° queda para el espejo (WhaMirror.TowerAngle).
 
             // Traba de piedra: un bloque contra el muro. La tierra con Crush (Wall Breaker) lo rompe.
             var rock = new LowPolyMesh();

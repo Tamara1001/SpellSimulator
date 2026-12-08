@@ -21,7 +21,7 @@ Cada piso: **un** obstáculo obligatorio, una solución guiada y qué detecta el
 - **Riesgos:** el hechizo se dispara al cerrar el anillo, así que el lienzo debe estar ya orientado (atril inclinado hacia la cortina, o mostrar la flecha de apunte también sobre el atril); la cortina no debe trabarse por la física.
 
 ## Planta baja (la puerta)
-- **Obstáculo:** puerta trabada con tres trabas (pestillo 256°, contrapeso 284°, piedra 296°).
+- **Obstáculo:** puerta trabada con dos trabas (pestillo y piedra; el contrapeso se sacó en arte-mapa3 porque se leía como un cubo que no hace nada).
 - **Solución guiada (la única con cartel):** leer «Los cuatro elementos» (320°), dibujar viento en el lienzo con plantilla (atril 262°) y apuntar al pestillo. Agua y tierra funcionan como atajo, sin cartel ni rótulo.
 - **Detecta:** `TowerDoor.Unlock` con las trabas sueltas; el cruce del vano apaga la barrera y termina el tutorial (documentar en `MAPA_FLUJO_PLAN.md` §17).
-- **Riesgos:** igual que el piso 1 (orden disparo-apunte); contrapeso y piedra no deben leerse como la solución principal.
+- **Riesgos:** igual que el piso 1 (orden disparo-apunte); la piedra no debe leerse como la solución principal.
