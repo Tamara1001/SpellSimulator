@@ -32,7 +32,7 @@ namespace SpellSimulator.Tests
             ("EarthWorkshop", 20f, -50f),   // campo de tierra (paso 5): al sureste del Archivo
             ("WaterLab", -22f, -30.289f),    // campo de agua (paso 4): orilla sur del lago
             ("Laboratory", 20f, -8f),
-            ("FireField", -18f, -50f),    // campos de elemento (paso 6): fijos, el terreno se aplana en ValleyShape.Height
+            ("FireField", -22.5f, -47.5f), // campos de elemento (paso 6): fijos, el terreno se aplana en ValleyShape.Height; fuego alejado del Archivo (KI-202)
             ("WindField", 26f, -34f),
         };
 

@@ -54,8 +54,9 @@ namespace SpellSimulator.World.Map
                 new Arrow("Archivo", ValleyShape.ArchiveCenter, "#C9B27A"),
                 new Arrow("Lago", ValleyShape.LakeCenter, "#2F7FB0"),
             }),
-            // Archivo: adentro de la rotonda, al oeste de la entrada norte (r 6,5), mirando a quien entra.
-            new Post("Archive", ValleyShape.ArchiveCenter + new Vector2(-1.8f, 6.3f), new[]
+            // Archivo: adentro de la rotonda, al sureste (r 5,5, 290 grados), fuera del paso a la salida sur. Antes estaba al oeste de la
+            // entrada norte, donde ahora va el nicho de forma (KI-201).
+            new Post("Archive", ValleyShape.ArchiveCenter + new Vector2(1.88f, -5.17f), new[]
             {
                 new Arrow("Agua", WaterFieldCenter, "#3A9BB5"),
                 new Arrow("Fuego", ValleyShape.FireFieldCenter, "#C8432B"),

@@ -5,9 +5,46 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+<<<<<<< HEAD
 ## 2026-12-07 — Build de Quest con la tanda 1 de PC2 (`b5803ddd`), sin publicar
 
 - Compilado en la PC1: 1021 tests EditMode y Play smoke en verde; build `PASS` con 0 errores, APK de 94,8 MB en `Builds/Quest/`. No se subió a Meta ALPHA ni se probó en el visor.
+=======
+## 2026-12-07 — FÍSICAS (PC2): rampa de troncos en el taller de piedra y fogata que arde (KI-203)
+
+- Rampa de troncos (`RollingFeeder`): cada 7 s baja un tronco y un muro de tierra lo frena o desvía. Fogata (`Campfire`): la leña del pozo del campo de fuego prende, se aviva con viento y se apaga con agua; arriba, una columna de aire caliente levanta farolitos de papel y plumas. Constructor `MapToys`. Tests `RollingFeederMathTests` y `CampfireMathTests`, y 2 chequeos de smoke. Necesita Build.
+
+## 2026-12-07 — FÍSICAS (PC2): puente colgante sobre el arroyo (KI-205)
+
+- `RopeBridge` (nuevo) arma en Play una fila de tablas con `ConfigurableJoint` entre dos anclajes: se hamaca con viento, agua o lo que cae, una carga pesada lo corta y el reinicio del mundo lo rearma. Por encima del tope de eslabones (`RopeMath`: 120 PC / 60 Quest), las tablas quedan fijas. El constructor `MapRopes` lo pone sobre el arroyo de la cascada con postes y escalones. Tests `RopeMathTests` y chequeo de smoke. Necesita Build.
+
+## 2026-12-07 — VR (PC2): giro en el lugar, sin saltitos, aparición segura, salto de 1 m, techo con colisión y atriles a 1,3 m (KI-188, 189, 190, 192, 194, 198)
+
+- KI-188: la vista sigue la altura del cuerpo suavizada (`VrHeadHeight.SmoothBodyY`, ~0,25 s, a lo sumo 35 cm de retraso; un teletransporte se copia). La subida de escalones en VR frena al acercarse a la cima y ya no sigue de largo (`VrHeadHeight.StepClimbSpeed`, en `PlayerMovement.TryStepUp` y `TryStep`).
+- KI-189: el giro por pasos gira al jugador sobre su pivote y corre el XR Origin para que la cabeza no se mueva (`VrRigMath.TurnInPlaceRigShift`, `PlayerLook.TurnInPlace`). Ya no se mueve la cápsula, así que no salta ni atraviesa paredes; se quitó `LiftAboveGround`.
+- KI-190: recentrado sin aviso detectado por el salto de la pose local del visor (`VrRigMath.IsTrackingJump`, en `PlayerSpawn.LateUpdate`); vigilancia de 4 s de la terraza al empezar el tutorial, que lo vuelve a poner si se cae del balcón y deja el diagnóstico en el log (`SpawnRules.FellFromSpawn`, `PlayerSpawn.GuardTerrace`); en VR «Jugar» pregunta siempre por el tutorial (`MainMenu.EnterSandbox`).
+- KI-192: salto de ~1 m (+20 %): `PlayerMovement.JumpHeight` y `JumpSpeed` en vez del campo `jumpForce`.
+- KI-194: `TowerBuilder.BuildRoof` le pone `MeshCollider` al techo (necesita Build).
+- KI-198 (con la sesión de atriles): los papeles parados ofrecidos de los mini tutoriales suben a 1,3 m (`MinUprightCanvasHeight` 1,25) y la puntería explícita se recalculó para el mismo blanco (dispersar, aplastar, región y luz).
+- KI-201 (con la sesión de atriles, aprobado por Tamara): los nichos de movimiento y de forma del Archivo se intercambian girando alrededor del centro (movimiento −195°, forma −181°); `TutorialChallenges` gira `CanvasAt`, `StandAt`, `Aim` y `ArchiveCrushBlockAt` de esos desafíos con la misma rotación en XZ (la altura no cambia).
+- Tests EditMode: `SmoothBodyY_SoftensSteps_ButNeverLagsFarOrOnTeleports`, `StepClimb_ArrivesWithoutOvershoot`, `TurnInPlace_KeepsTheHead_AndNeverMovesTheBody`, `TrackingJump_IsARecenter_NotARealHeadMove`, `FellFromSpawn_OnlyWhenFeetDropWellBelowTheTerraceFloor`, `Jump_ReachesOneMeter_TwentyPercentHigherThanBefore` (nuevo `PlayerJumpTests`). Smoke (`HarnessVrTower`): giros con la cabeza a 80 cm del cuerpo y techo con colisión.
+- Docs: KNOWN_ISSUES (KI-188, 189, 190, 192, 194), GAME_DESIGN (altura de VR fijada una vez, KI-171, giro en el lugar y salto de 1 m).
+
+## 2026-12-07 — Archivo (PC2): portal en el centro, sin pórtico de tiendas, tutoriales lejos de la salida al bazar y campo de fuego más lejos (KI-199, KI-200, KI-201, KI-202)
+
+- KI-199: sale el pórtico «TIENDAS» del camino sur (`MapRestocker.BazaarGate`); la flecha «Tiendas» del poste del Archivo se queda. El smoke del bazar sur ahora pide que el pórtico no esté.
+- KI-200: sale la mesa del centro del Archivo y el portal pasa ahí, mirando a la entrada norte; el tintero y los papeles van a una mesa de escribir al noroeste. Se ajustó el chequeo del smoke del portal del Archivo.
+- KI-201: los nichos de tutoriales de movimiento y de forma pasan de la salida sur al bazar al norte de la rotonda (movimiento a 50°, forma a 115°), fuera de los pasillos y del paso del camino del viento. El cartel de movimiento pasa a 63,5° y el poste de flechas al sureste del centro (`Signposts`). Los datos de los tutoriales (`TutorialChallenges`) los rotó `vr-altura-torre`.
+- KI-202: el campo de fuego se aleja 4 m del Archivo, a (-22,5, -47,5); la calle del bazar arranca en su borde nuevo. Tests `StructureSitesPinTests` y `ValleyShapeTests` actualizados.
+- Necesita Build. Docs: `KNOWN_ISSUES` (KI-199, KI-200, KI-201, KI-202).
+
+## 2026-12-07 — Mapa (PC2): paso libre en la cascada, fogata fuera del lienzo y atriles nuevos para dibujar parado (KI-196, KI-197, KI-198)
+
+- KI-196: las zonas de práctica no se arman a menos de 11 m del arroyo o de la cascada (`CanvasDesigns.Practice.IsFirm`); `Lake3` sale de la entrada de la cascada.
+- KI-197: la fogata del campo de fuego pasa al fondo del claro (z −2,0); ya no tapa el lienzo de `fire.embers` ni el lugar donde se para quien dibuja.
+- KI-198: caballete nuevo para los papeles parados de los tutoriales (`MapTutorialStations.Support` y `Easel`): marco abierto, repisa, parantes con pie y colisión solo en los parantes. La altura (1,30 m al centro del papel) la fija `vr-altura-torre` en `TutorialChallenges` (tanda «altura»); Tamara elige el modelo con las capturas de antes y después.
+- Necesita Build. Docs: `KNOWN_ISSUES` (KI-196, KI-197, KI-198).
+>>>>>>> origin/pc2
 
 ## 2026-12-07 — Render (PC2): sin magenta en Quest para primitivas sin material (KI-178, segunda parte)
 
@@ -30,6 +67,35 @@ Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qu
 - **KI-174 (moverse):** mano libre: pellizco en el aire y arrastrar = caminar; señalar + pulgar al costado del mayor = teletransporte (`VrHandTeleport`, nuevo; no toca `PlayerMovement`). Girar: pellizco del mayor de la mano principal.
 - Tests EditMode: `VrGripBakeTests` (horneado al día, las dos manos cierran, dedos que apuntan como los reales) y señalar/toque en `HandGestureTests`. Smoke `HarnessVrHands`: joystick de aire, giro, señalar y arco de teletransporte (piso libre, ocupado y pared).
 - Docs: `GAME_DESIGN` (manos sin mandos), `KNOWN_ISSUES`.
+
+## 2026-12-07 — AMBIENTE (PC2): estandartes y banderines que flamean (necesita Build)
+
+- Decisión de Tamara (opción B): las telas que estaban fundidas en la malla estática de cada estructura ahora son objetos aparte, no estáticos, con el pivote en su borde de arriba y `World/Ambient/AmbientCloth`. `Editor/Map/MapCloth` las encola y las crea después de colocar la estructura: estandartes del Archivo (`ArcBanner`, 4), de la puerta de la torre (`TowerBuilder.Banner`, 2) y de los campos (`MapBeacons.Banner`: tela y `Glow` con el mismo pivote). Los banderines de la torre (`Pennant_i`) ya eran objetos sueltos: suman la marca y siguen con su bisagra.
+- `StylizedLit.shader`: `ApplyClothOS` ondula la tela en espacio objeto según la distancia al pivote (ondas que bajan por la tela y empuje viento abajo en las ráfagas), en todos los pases. Sin keywords nuevas: `_ClothFlutter = 0` salvo en los clones que `AmbientWind` pone a lo marcado.
+- Quedan quietos: los toldos del bazar, que son parte de los modelos `SM_Tienda`, y el del laboratorio, que está en rework.
+- Smoke «ambiente vivo»: si hay telas marcadas, todas tienen el material que flamea.
+
+## 2026-12-07 — AMBIENTE (PC2): luciérnagas tenues en la orilla del lago (etapa 3)
+
+- `AmbientMotes`: capa de luciérnagas verdosas que titilan (se prenden y apagan tres veces en su vida), siempre encendidas pero tenues, a 1 m del suelo en el punto de la orilla del lago más cercano al jugador (`AmbientWindMath.LakeShorePoint`). Se ven a menos de 14 m de la orilla y se apagan a los 26 m. Reparto del tope: polen 47 %, pétalos 22 %, plumas 6 %, polvo 14 %, luciérnagas 11 %. Sin niebla ni nada más en el lago (decisión de Tamara).
+- `AmbientWind.ViewerOverride`: punto de vista forzado para que las capturas del harness vean el ambiente de una zona sin mover al jugador.
+- Smoke: pide 5 capas. Tests: orilla del lago y reparto entre 5 capas para todos los topes.
+
+## 2026-12-07 — AMBIENTE (PC2): papeles que flotan en el Archivo y el bazar, libros alrededor de la torre y polvo en la luz (etapa 2)
+
+- `World/Ambient/AmbientFloaters`: 3 hojas de papel bajo la pérgola del Archivo y 2 entre los puestos del bazar que giran despacio y se corren con las ráfagas, y 3 libros que orbitan la torre a 6-10,5 m de altura. Son decorado (sin Rigidbody ni collider), con el efecto de «dejado flotando» (`FloatVisual`, de la sesión de agarre) y el mismo vaivén que `PinnedBody`. Se ocultan lejos del jugador (papeles a 40 m del Archivo, libros a 70 m de la torre).
+- `World/Ambient/AmbientMeshes`: mallas de la hoja curvada con renglones y del libro cerrado, con color por vértice para `StylizedLit` y la normal suavizada del contorno de tinta.
+- `AmbientMotes`: capa nueva de polvo dorado en la luz, bajo la pérgola del Archivo y en la puerta de la torre (la caja de emisión va a la zona más cercana). Reparto del tope: polen 52 %, pétalos 25 %, plumas 7 %, polvo 16 %.
+- Smoke «ambiente vivo»: ahora pide 4 capas, 3-5 papeles y 2-4 libros sin física y con `FloatVisual`. Tests de las mallas en `AmbientWindMathTests`.
+- Pendiente: estandartes, banderines y toldos que flamean. Están fundidos en la malla estática de cada estructura, así que no se pueden mover en runtime: necesitan separarse en el Build o un vaivén de tela en el shader.
+
+## 2026-12-07 — AMBIENTE (PC2): viento natural, pasto y copas que se mecen, polen y pétalos en la pradera (etapa 1)
+
+- Pedido de Tamara («darle vida al entorno»), propuesta aprobada: pradera, Archivo y bazar, torre y luciérnagas del lago, intensidad media. Esta etapa: viento base y pradera.
+- `World/Ambient/AmbientWind`: viento solo visual (no toca `MagicField` ni la física de los hechizos). Dirección que deambula ±25° + ráfagas cada 8-20 s. Publica `_AmbientWind` y una grilla de alturas del suelo (`_AmbientGroundTex`, 192×192 half, de `ValleyShape.Height`). Se arma solo al cargar una escena con pasto o árboles (sin `MapBuilder.Build`): clona en runtime el material del pasto y el de las copas con `_WindSway` prendido.
+- `StylizedLit.shader`: vaivén por vértice (`ApplyAmbientSway`) en ForwardLit, DepthNormals, InkOutline y un DepthOnly propio (antes UsePass de URP Lit), para que el contorno y las normales sigan a la malla. Sin keywords nuevas: un `if` uniforme con `_WindSway = 0` en todos los materiales salvo los clones. Las sombras quedan quietas (centímetros).
+- `World/Ambient/AmbientMotes`: polen/motas doradas al sol alrededor del jugador (se apaga fuera de la pradera y dentro de la torre) y pétalos y alguna plumita que trae cada ráfaga. Tope de partículas de ambiente por calidad: Alta 300, Media 150, Baja 100, VR 90 (`AmbientWindMath.ParticleCap`). Las hojas de `AmbientLeaves` siguen ahora la dirección y la fuerza del viento natural y salen con cada ráfaga.
+- Tests: `AmbientWindMathTests`. Smoke: «ambiente vivo» (`HarnessAmbientCheck`: viento, grilla, vaivén, 3 capas y tope, también el de VR forzado). Capturas en `Logs/ambiente/` (antes, después en editor y en Play).
 
 ## 2026-12-07 — MODELOS (PC2): el Brushbuddy ya no desaparece (KI-160)
 

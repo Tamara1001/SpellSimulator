@@ -46,6 +46,16 @@ namespace SpellSimulator.Tests
         }
 
         [Test]
+        public void FellFromSpawn_OnlyWhenFeetDropWellBelowTheTerraceFloor()
+        {
+            // KI-190: el pivote aparece BodyLift sobre el piso; caer hasta el piso (o un escalon) no es caerse del balcon.
+            float spawnY = SpawnRules.Terrace.y, floor = spawnY - SpawnRules.BodyLift;
+            Assert.IsFalse(SpawnRules.FellFromSpawn(spawnY, floor));
+            Assert.IsFalse(SpawnRules.FellFromSpawn(spawnY, floor - 0.5f));
+            Assert.IsTrue(SpawnRules.FellFromSpawn(spawnY, floor - SpawnRules.SpawnGuardDrop - 0.05f));
+        }
+
+        [Test]
         public void MapBoard_IsNextToTheNexusAndOffThePaths()
         {
             Vector2 board = SpawnRules.MapBoard;

@@ -89,7 +89,7 @@ namespace SpellSimulator.Lab
         public void Choose(int value)
         {
             if (bench == null) return;
-            if (NetSession.Exists)
+            if (NetSession.InRoom)
             {
                 Hud.Notify("lab", "Laboratorio: solo en modo Libre", 2.5f);
                 return;

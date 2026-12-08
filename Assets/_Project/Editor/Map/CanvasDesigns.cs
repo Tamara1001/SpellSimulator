@@ -218,6 +218,47 @@ namespace SpellSimulator.EditorTools.Map
             wrapper.gameObject.AddComponent<MeshRenderer>().sharedMaterial = material;
         }
 
+        /// <summary>Cuadernos de Escritura/ y la hoja para la que se modelaron (ancho x alto, m; ver Docs/Arte/modelos_escritura.md).</summary>
+        private static readonly (string model, float w, float h)[] NotebookKit =
+        {
+            ("SM_Notebook_S", 0.18f, 0.24f), ("SM_Notebook_M", 0.24f, 0.32f), ("SM_Notebook_L", 0.36f, 0.48f),
+        };
+
+        /// <summary>Bastidores de Escritura/ y la hoja de CanvasSpec para la que se modelaron.</summary>
+        private static readonly (string model, float w, float h)[] StretcherKit =
+        {
+            ("SM_CanvasStretcher_Square_S", 0.35f, 0.35f), ("SM_CanvasStretcher_Square_M", 0.55f, 0.55f), ("SM_CanvasStretcher_Square_L", 1f, 1f),
+            ("SM_CanvasStretcher_Rect_S", 0.3f, 0.4f), ("SM_CanvasStretcher_Rect_M", 0.5f, 0.7f), ("SM_CanvasStretcher_Rect_L", 1f, 1.4f),
+        };
+
+        /// <summary>
+        /// Hornea el modelo del kit mas parecido a la hoja <paramref name="w"/> x <paramref name="h"/> (el FBX esta centrado en la hoja, que mira
+        /// a -Z, con el vestido detras), estirado en X/Y hasta la medida justa. Las hojas apaisadas usan el modelo vertical girado 90 grados.
+        /// False si falta el FBX (queda el vestido por codigo).
+        /// </summary>
+        private static bool KitDressing(LowPolyMesh b, (string model, float w, float h)[] kit, float w, float h)
+        {
+            bool turned = w > h * 1.05f;
+            float sw = turned ? h : w, sh = turned ? w : h;
+            int best = 0;
+            float bestCost = float.MaxValue;
+            for (int i = 0; i < kit.Length; i++)
+            {
+                float cost = Mathf.Abs(Mathf.Log(kit[i].w / sw)) + Mathf.Abs(Mathf.Log(kit[i].h / sh));
+                if (cost < bestCost) { bestCost = cost; best = i; }
+            }
+            string model = WhaProps.Writing + kit[best].model;
+            if (AssetDatabase.LoadAssetAtPath<GameObject>($"{WhaProps.Folder}/{model}.fbx") == null)
+            {
+                Debug.LogWarning($"[CanvasDesigns] sin {model}.fbx: queda el vestido por codigo");
+                return false;
+            }
+            Matrix4x4 m = Matrix4x4.Scale(new Vector3(sw / kit[best].w, sh / kit[best].h, 1f));
+            if (turned) m = Matrix4x4.Rotate(Quaternion.Euler(0f, 0f, 90f)) * m;
+            WhaProps.BakePieces(b, model, m);
+            return true;
+        }
+
         private static void Dress(GameObject canvas, Material material, Dressing dressing, float w, float h)
         {
             if (dressing == Dressing.None) return;
@@ -225,12 +266,14 @@ namespace SpellSimulator.EditorTools.Map
             switch (dressing)
             {
                 case Dressing.Notebook:
+                    if (KitDressing(b, NotebookKit, w, h)) break;   // FBX de Escritura/ (KI-191); si falta, la de abajo
                     // Tapa de cuero detras de las hojas y espiral a la izquierda.
                     b.Box(Matrix4x4.TRS(new Vector3(0f, 0f, 0.007f), Quaternion.identity, Vector3.one), new Vector3(w + 0.03f, h + 0.03f, 0.01f), Leather);
                     for (float y = -h / 2f + 0.03f; y < h / 2f - 0.02f; y += 0.045f)
                         b.Box(Matrix4x4.TRS(new Vector3(-w / 2f - 0.004f, y, 0.0f), Quaternion.identity, Vector3.one), new Vector3(0.022f, 0.012f, 0.016f), Metal);
                     break;
                 case Dressing.Framed:
+                    if (KitDressing(b, StretcherKit, w, h)) break;
                     // Marco de madera: respaldo mas grande y cuatro listones que sobresalen alrededor de la hoja.
                     b.Box(Matrix4x4.TRS(new Vector3(0f, 0f, 0.012f), Quaternion.identity, Vector3.one), new Vector3(w + 0.1f, h + 0.1f, 0.02f), Wood);
                     float t = 0.045f, d = -0.012f;

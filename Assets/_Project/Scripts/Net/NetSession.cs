@@ -43,7 +43,14 @@ namespace SpellSimulator.Net
             }
         }
 
+        /// <summary>True si ya se creo la sesion (aunque este desconectada): NO sirve para saber si se juega en red, usar <see cref="InRoom"/>.</summary>
         public static bool Exists => instance != null;
+
+        /// <summary>True si esta maquina esta en una sala (conectandose, anfitrion o cliente). Al salir o fallar vuelve a false (modo Libre).</summary>
+        public static bool InRoom => instance != null && (instance.IsConnected || instance.State == NetState.Connecting);
+
+        /// <summary>True mientras <see cref="Leave"/> esta cerrando la sala (lo que pase en ese momento es local, no se le pide al anfitrion).</summary>
+        public static bool IsLeaving => instance != null && instance.leaving;
 
         /// <summary>Perfil de autenticacion (solo letras, numeros, - y _; max. 30). Vacio = el predeterminado. Los bots usan uno cada uno: varios ejecutables en la misma PC comparten el inicio de sesion anonimo guardado y Relay los tomaria por el mismo jugador.</summary>
         public static string AuthProfile { get; set; } = "";
@@ -140,6 +147,38 @@ namespace SpellSimulator.Net
                 WarnIfOffMainThread("JoinAsync");
                 HookSession(session);
                 JoinCode = session.Code ?? code;
+                LastJoinCode = JoinCode;
+                CanReconnect = false;
+                SetState(NetState.Joined);
+                return true;
+            }
+            catch (Exception e) { Fail(e); return false; }
+        }
+
+        /// <summary>
+        /// Se une a la sala abierta mas nueva (con lugar, sin clave), sin escribir el codigo: en el Quest no hay teclado para el campo
+        /// del codigo. Si no hay ninguna, falla con un mensaje claro.
+        /// </summary>
+        public async Task<bool> JoinNewestAsync()
+        {
+            if (!BeginConnect()) return false;
+            try
+            {
+                UseTransport(CreateNetworkManager(), true);
+                await EnsureServicesAsync();
+                QuerySessionsResults found = await MultiplayerService.Instance.QuerySessionsAsync(new QuerySessionsOptions { Count = 20 });
+                ISessionInfo best = null;
+                if (found != null && found.Sessions != null)
+                    foreach (ISessionInfo info in found.Sessions)
+                    {
+                        if (info == null || !NetRoomPick.Joinable(info.IsLocked, info.HasPassword, info.AvailableSlots)) continue;
+                        if (NetRoomPick.Better(info.Created, best != null, best != null ? best.Created : default)) best = info;
+                    }
+                if (best == null) throw new InvalidOperationException("no hay salas abiertas (que el otro cree la sala primero)");
+                session = await MultiplayerService.Instance.JoinSessionByIdAsync(best.Id, new JoinSessionOptions().WithNetworkOptions(WssOptions()));
+                WarnIfOffMainThread("JoinNewestAsync");
+                HookSession(session);
+                JoinCode = session.Code ?? "";
                 LastJoinCode = JoinCode;
                 CanReconnect = false;
                 SetState(NetState.Joined);

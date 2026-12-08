@@ -32,7 +32,7 @@ namespace SpellSimulator.Lab
 
         public void Press()
         {
-            if (NetSession.Exists)
+            if (NetSession.InRoom)
             {
                 Hud.Notify("lab", "Laboratorio: solo en modo Libre", 2.5f);
                 return;

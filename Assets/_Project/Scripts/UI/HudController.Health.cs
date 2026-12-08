@@ -6,8 +6,8 @@ namespace SpellSimulator.UI
 {
     /// <summary>
     /// Barra de vida del jugador (arriba al centro): aparece al recibir daño, muestra en claro lo que sacó el último golpe,
-    /// destella con cada golpe, se pone roja con poca vida y se desvanece cuando la regeneración la llena (o al reaparecer en
-    /// el nexo). Reglas puras en <see cref="VitalityRules"/>. Por frame solo compara la vida cuantizada al 0,1 % (sin GC).
+    /// destella con cada golpe, se pone roja con poca vida y se apaga sola unos segundos después del último golpe, falte vida o
+    /// no (<see cref="VitalityRules.BarHold"/>; KI-173: en VR flotaba fija). Reglas puras en <see cref="VitalityRules"/>. Por frame solo compara la vida cuantizada al 0,1 % (sin GC).
     /// </summary>
     public partial class HudController
     {
@@ -19,7 +19,7 @@ namespace SpellSimulator.UI
         private Label healthLabel;
         private float vitalityRetryTimer;
         private float healthShownFraction = -1f, healthChipFraction = 1f;
-        private float lastHealthDamageAt = -999f, healthFullSince;
+        private float lastHealthDamageAt = -999f, lastHealthLogAt = -999f;
         private int lastHealthQ = -1, lastChipQ = -1, lastHealthNumber = -1;
         private bool healthVisible, healthLow, healthHit;
         private float healthHitUntil;
@@ -84,7 +84,7 @@ namespace SpellSimulator.UI
             healthShownFraction = -1f;
             lastHealthQ = lastChipQ = lastHealthNumber = -1;
             healthVisible = healthLow = healthHit = false;
-            healthFullSince = Time.unscaledTime - VitalityRules.BarLinger;
+            lastHealthDamageAt = -999f;
         }
 
         private void UpdateHealth()
@@ -112,14 +112,19 @@ namespace SpellSimulator.UI
             {
                 lastHealthDamageAt = now;
                 healthHitUntil = now + HitFlashSeconds;
+                // Rastro para la prueba en el visor (KI-173): si la barra no se va es que algo sigue lastimando. Uno cada 2 s.
+                if (now - lastHealthLogAt > 2f)
+                {
+                    lastHealthLogAt = now;
+                    Debug.Log($"[Hud] Vida del jugador {healthShownFraction * 100f:0} -> {fraction * 100f:0} %");
+                }
             }
             // Al reaparecer la vida vuelve llena de golpe: la franja no debe quedar colgando.
             if (healthShownFraction >= 0f && fraction > healthShownFraction + 0.5f) healthChipFraction = fraction;
             healthShownFraction = fraction;
-            if (fraction < 0.999f) healthFullSince = now;
 
             healthChipFraction = VitalityRules.Chip(healthChipFraction, fraction, now - lastHealthDamageAt, Time.unscaledDeltaTime);
-            bool visible = VitalityRules.BarVisible(fraction, now - healthFullSince);
+            bool visible = VitalityRules.BarVisible(now - lastHealthDamageAt);
             if (visible != healthVisible)
             {
                 healthVisible = visible;

@@ -83,7 +83,7 @@ namespace SpellSimulator.World
 
         private bool Blocked()
         {
-            if (!NetSession.Exists) return false;
+            if (!NetSession.InRoom) return false;
             Hud.Notify("restock", "Restocker: solo en modo Libre", 2.5f);
             return true;
         }
@@ -128,7 +128,7 @@ namespace SpellSimulator.World
         /// <summary>Lienzo de exhibicion de una pila (<see cref="CanvasPile"/>): flota sin limite, no cuenta para el tope y no avisa. En red no saca nada.</summary>
         public GameObject SpawnDisplay(CanvasSpec spec, Vector3 position, Quaternion rotation)
         {
-            if (NetSession.Exists || paperTemplate == null) return null;
+            if (NetSession.InRoom || paperTemplate == null) return null;
             GameObject go = CanvasFactory.Spawn(paperTemplate, spec, position, rotation, coverMaterial);
             var physical = go.GetComponent<PhysicalCanvas>();
             if (physical != null) physical.PinUntimed();

@@ -33,9 +33,18 @@ namespace SpellSimulator.EditorTools.Map
         private static readonly Vector2 ArcWindMast = new Vector2(9.6f, 1.9f);
         private static readonly Vector2 ArcWindFlagDir = new Vector2(-0.5f, 0.87f);
         private const float ArcLecternRadius = 4.2f, ArcReaderRadius = 3.3f, ArcSignRadius = 8.1f;
-        private const float ArcVariantsAngle = 202.5f, ArcMotionAngle = 245f, ArcShapeAngle = 296f, ArcRareAngle = 338f;
+        /// <summary>
+        /// Angulos de los nichos. Movimiento y forma estaban al sur (245 y 296), pegados a la salida al bazar; pasaron a la mitad norte (KI-201,
+        /// Tamara): movimiento al noreste (50, entre el paso del camino del viento, ~15-35, y la entrada norte) y forma al noroeste (115, entre
+        /// la entrada norte y el estante NW). Los atriles de TutorialChallenges giran con ellos alrededor del centro.
+        /// </summary>
+        private const float ArcVariantsAngle = 202.5f, ArcMotionAngle = 50f, ArcShapeAngle = 115f, ArcRareAngle = 338f;
+        /// <summary>Cartel del nicho de movimiento: corrido hacia la entrada norte para no pisar el estante NE (35-59,5).</summary>
+        private const float ArcMotionSignAngle = 63.5f;
         /// <summary>Estantes de la memoria contra el anillo (frente 7.9, fondo 8.3; los plintos empiezan en 8.45).</summary>
         private const float ArcShelfRadius = 8.1f, ArcDaisHeight = 0.15f;
+        /// <summary>Mesa de escribir (tintero y papeles, KI-200): contra el anillo entre el estante NW (hasta 145) y el pasillo del agua (desde 169,5).</summary>
+        private const float ArcWritingDeskRadius = 7.2f, ArcWritingDeskAngle = 157f;
         private const string ArcTitleColor = "#3D4F8C";
 
         private static readonly Color ArcSlab = new Color(0.86f, 0.82f, 0.73f);
@@ -68,11 +77,11 @@ namespace SpellSimulator.EditorTools.Map
         /// <summary>
         /// Archivo (Docs/Archivo/ARCHIVO_PLAN.md, Docs/MAPA_FLUJO_PLAN.md §18): rotonda abierta de r = 9 con piso de losas y anillos de
         /// mosaico, pergola anular completa sobre 15 columnas con faroles, vano de entrada norte de 3,2 m, tres estandartes en sus
-        /// vanos (agua, fuego, tierra) y estandarte del viento en un mastil. Adentro: mesa central,
-        /// tintero y papeles; tres nichos de estudio con su libro (variants, motion, shape) y zona de prueba; el rincon de los signos
+        /// vanos (agua, fuego, tierra) y estandarte del viento en un mastil. Adentro: el portal en el centro,
+        /// mesa de escribir con tintero y papeles al noroeste; tres nichos de estudio con su libro (variants, motion, shape) y zona de prueba; el rincon de los signos
         /// raros sobre una tarima con mesa de alquimia; dos estantes de la memoria. Una sola malla estatica (Struct_Archive); libros,
-        /// atriles, mesa de alquimia, caja, plumas y carteles son objetos aparte. Pasillos de >= 2,2 m de cada vano y del portal (sur,
-        /// paso aparte) hasta el centro.
+        /// atriles, mesa de alquimia, caja, plumas y carteles son objetos aparte. Pasillos de >= 2,2 m de cada vano (y de la salida
+        /// sur, hacia el bazar) hasta el centro.
         /// </summary>
         private static void Archive(Transform parent, Site site)
         {
@@ -104,7 +113,7 @@ namespace SpellSimulator.EditorTools.Map
                 float next = i + 1 < cols.Length ? cols[i + 1] : cols[0] + 360f;
                 ArcRafter(b, cols[i], top + ArcBeamHeight);
                 ArcRafter(b, (cols[i] + next) * 0.5f, top + ArcBeamHeight);
-                // Faroles (solo malla, sin luz real: Quest) en cada tramo, salvo los de estandarte, el vano norte y el del portal (sur).
+                // Faroles (solo malla, sin luz real: Quest) en cada tramo, salvo los de estandarte, el vano norte y el de la salida sur.
                 float mid = (cols[i] + next) * 0.5f;
                 if (ArcIsLanternBay(mid))
                     ArcLantern(b, ArcAt(7.95f, mid, top + ArcBeamHeight), 0.85f);
@@ -120,14 +129,14 @@ namespace SpellSimulator.EditorTools.Map
             ArcShapeZone(b, t, floorY);
             ArcRareNook(b, t, floorY, groundMin);
 
-            // 5. Mesa central. 6. Estantes de la memoria contra el anillo, al noreste (entre el pasillo del viento y el
-            // norte) y al noroeste (~3,5 m cada uno).
-            ArcCenter(b, t, floorY);
+            // 5. El centro queda libre para el portal (KI-200: antes habia una mesa redonda). 6. Estantes de la memoria contra el
+            // anillo, al noreste (entre el pasillo del viento y el norte) y al noroeste (~3,5 m cada uno).
             ArcShelf(b, t, "Archive_ShelfNE", 35f, 59.5f, floorY);
             ArcShelf(b, t, "Archive_ShelfNW", 120.5f, 145f, floorY);
 
             report.AppendLine($"  archivo: {b.TriangleCount} triangulos estaticos, piso a {floorY:F2} m (desnivel {groundMax - groundMin:F2} m).");
             Finish(t, b, "Struct_Archive");
+            MapCloth.Flush(t, lit);   // estandartes que flamean (los encolo ArcBanner)
 
             // Libros reales de los nichos.
             StandBook(t, "variants", ArcPolar(ArcLecternRadius, ArcVariantsAngle), ArcPolar(ArcReaderRadius, ArcVariantsAngle), floorY);
@@ -135,20 +144,26 @@ namespace SpellSimulator.EditorTools.Map
             StandBook(t, "shape", ArcPolar(ArcLecternRadius, ArcShapeAngle), ArcPolar(ArcReaderRadius, ArcShapeAngle), floorY);
             StandBook(t, "rare", ArcPolar(6.45f, ArcRareAngle), ArcPolar(5.5f, ArcRareAngle), floorY + ArcDaisHeight);
 
-            // Portal del Archivo (paso 8b): version compacta (como la del estudio) entre los nichos de movimiento y de formas,
-            // mirando al centro; la placa queda del lado oeste para no pisar el arenero.
+            // Portal del Archivo (paso 8b): version compacta (como la del estudio) en el centro de la rotonda, donde estaba la mesa
+            // (KI-200; antes iba al sur, entre los nichos de movimiento y de formas), mirando a la entrada norte.
             Vector3 portalLocal = t.InverseTransformPoint(new Vector3(ValleyShape.ArchivePortal.x, 0f, ValleyShape.ArchivePortal.y));
-            float portalYaw = Mathf.Atan2(-portalLocal.x, -portalLocal.z) * Mathf.Rad2Deg;
+            Vector2 toNorth = ArcPolar(1f, ArcNorthAngle);
+            float portalYaw = Mathf.Atan2(toNorth.x, toNorth.y) * Mathf.Rad2Deg;
             BuildPortal(t, "archive", new Vector3(portalLocal.x, floorY, portalLocal.z), portalYaw, PortalBase.Floor, compact: true);
 
             // Mesa de alquimia (decorativa; sus alambiques y frascos estan en la malla estatica).
             Quaternion rareRot = t.rotation * ArcFacing(ArcRareAngle);
             TowerBuilder.Table(t, lit, "Archive_AlchemyTable", t.rotation * ArcAt(7.45f, ArcRareAngle, floorY + ArcDaisHeight), rareRot.eulerAngles.y, 1.6f, 0.6f);
 
-            // Mesa central: tintero fijo y bandeja de papeles que se repone (como en el taller de tierra).
-            float desk = floorY + 0.8f;
-            FixedInkwell(t, "Inkwell_Archive", t.TransformPoint(new Vector3(-0.65f, desk, -0.3f)), yaw);
-            var tray = Tray(t, "PaperTray_Archive", new Vector3(0.6f, desk, -0.3f));
+            // Mesa de escribir contra el anillo, al noroeste (entre el estante NW y el pasillo del agua, fuera de los pasillos): tintero
+            // fijo y bandeja de papeles que se repone (como en el taller de tierra). Antes estaban en la mesa del centro (KI-200).
+            Quaternion deskRot = ArcFacing(ArcWritingDeskAngle);
+            Vector3 deskAt = ArcAt(ArcWritingDeskRadius, ArcWritingDeskAngle, floorY);
+            TowerBuilder.Table(t, lit, "Archive_WritingTable", t.rotation * deskAt, (t.rotation * deskRot).eulerAngles.y, 1.3f, 0.55f);
+            float desk = floorY + 0.82f;
+            Vector3 deskTop = deskAt + Vector3.up * (desk - floorY);
+            FixedInkwell(t, "Inkwell_Archive", t.TransformPoint(deskTop + deskRot * new Vector3(-0.38f, 0f, 0.02f)), (t.rotation * deskRot).eulerAngles.y);
+            var tray = Tray(t, "PaperTray_Archive", deskTop + deskRot * new Vector3(0.32f, 0f, 0.02f));
             Supply(tray, PaperTemplate("PaperTemplate"), 0.08f, PaperCooldown, 2, "archive-paper");
 
             // Zona de movimiento: caja liviana y plumas en el cuenco.
@@ -238,7 +253,7 @@ namespace SpellSimulator.EditorTools.Map
             return a;
         }
 
-        /// <summary>Tramo con farol: no los de estandarte (agua, fuego, tierra), ni el vano norte, ni el que queda sobre el portal (sur, 269 grados).</summary>
+        /// <summary>Tramo con farol: no los de estandarte (agua, fuego, tierra), ni el vano norte, ni el de la salida sur al bazar (269 grados).</summary>
         private static bool ArcIsLanternBay(float mid)
         {
             float m = Mathf.Repeat(mid, 360f);
@@ -363,15 +378,18 @@ namespace SpellSimulator.EditorTools.Map
                 if (cordTop > barY + 0.01f)
                     b.Box(m * Matrix4x4.Translate(new Vector3(sx * 0.55f, (barY + cordTop) * 0.5f, 0f)), new Vector3(0.015f, cordTop - barY, 0.015f), Iron);
             }
-            float clothTop = barY - 0.03f, clothBottom = clothTop - height;
-            b.Box(m * Matrix4x4.Translate(new Vector3(0f, (clothTop + clothBottom) * 0.5f, 0f)), new Vector3(width, height, 0.025f), cloth);
-            b.Box(m * Matrix4x4.Translate(new Vector3(0f, clothTop - 0.08f, 0f)), new Vector3(width + 0.01f, 0.08f, 0.03f), Brass);
-            b.Box(m * Matrix4x4.TRS(new Vector3(0f, clothBottom + height * 0.45f, 0f), Quaternion.Euler(0f, 0f, 45f), Vector3.one), new Vector3(0.3f, 0.3f, 0.035f), emblem);
+            // La tela va aparte (MapCloth, ambiente vivo): pivote en su borde de arriba y cuelga en -Y, para que flamee.
+            float clothTop = barY - 0.03f;
+            var c = new LowPolyMesh();
+            c.Box(Matrix4x4.Translate(new Vector3(0f, -height * 0.5f, 0f)), new Vector3(width, height, 0.025f), cloth);
+            c.Box(Matrix4x4.Translate(new Vector3(0f, -0.08f, 0f)), new Vector3(width + 0.01f, 0.08f, 0.03f), Brass);
+            c.Box(Matrix4x4.TRS(new Vector3(0f, -height * 0.55f, 0f), Quaternion.Euler(0f, 0f, 45f), Vector3.one), new Vector3(0.3f, 0.3f, 0.035f), emblem);
             float half = width * 0.5f;
-            Vector3 left = new Vector3(-half, clothBottom, 0f), right = new Vector3(half, clothBottom, 0f), point = new Vector3(0f, clothBottom - tip, 0f);
+            Vector3 left = new Vector3(-half, -height, 0f), right = new Vector3(half, -height, 0f), point = new Vector3(0f, -height - tip, 0f);
             Vector3 back = new Vector3(0f, 0f, -0.0126f), front = new Vector3(0f, 0f, 0.0126f);
-            b.Tri(m.MultiplyPoint3x4(left + back), m.MultiplyPoint3x4(right + back), m.MultiplyPoint3x4(point + back), cloth);           // cara -Z
-            b.Tri(m.MultiplyPoint3x4(right + front), m.MultiplyPoint3x4(left + front), m.MultiplyPoint3x4(point + front), cloth * 0.9f); // cara +Z
+            c.Tri(left + back, right + back, point + back, cloth);           // cara -Z
+            c.Tri(right + front, left + front, point + front, cloth * 0.9f); // cara +Z
+            MapCloth.Queue("ArchiveBanner", m * Matrix4x4.Translate(new Vector3(0f, clothTop, 0f)), c);
         }
 
         /// <summary>Estandarte colgado bajo la viga, en el centro del vano (plano tangencial).</summary>
@@ -447,9 +465,11 @@ namespace SpellSimulator.EditorTools.Map
             const float basketZ = -0.5f, rim = 0.9f;
             ArcSolid(b, t, "Archive_BasketPost", z, new Vector3(0f, rim * 0.5f, basketZ), new Vector3(0.08f, rim, 0.08f), WoodB);
             Matrix4x4 basket = z * Matrix4x4.Translate(new Vector3(0f, rim, basketZ));
-            b.Frustum(basket, 0.19f, 0.27f, 0f, 0.26f, 8, ArcWicker, false);
-            b.Frustum(basket, 0.26f, 0.18f, 0.26f, 0f, 8, ArcWicker * 0.7f, false);
-            ArcBox(b, z, new Vector3(0f, rim + 0.012f, basketZ), new Vector3(0.3f, 0.02f, 0.3f), ArcWicker * 0.6f);
+            // Canasta del kit de muebles (SM_Canasta, KI-191) estirada a la medida de la de antes: boca de 0,54 m y 0,26 m de alto. Los colliders no cambian.
+            var basketBounds = PiecesBounds(WhaProps.Furniture + "SM_Canasta");
+            var basketFit = new Vector3(0.54f / basketBounds.size.x, 0.26f / basketBounds.size.y, 0.54f / basketBounds.size.z);
+            WhaProps.BakePieces(b, WhaProps.Furniture + "SM_Canasta", basket * Matrix4x4.Scale(basketFit)
+                * Matrix4x4.Translate(new Vector3(-basketBounds.center.x, -basketBounds.min.y, -basketBounds.center.z)));
             RotCol(t, "Archive_BasketCol_0", z.MultiplyPoint3x4(new Vector3(0f, rim + 0.01f, basketZ)), z.rotation, new Vector3(0.36f, 0.03f, 0.36f));
             for (int k = 0; k < 4; k++)
             {
@@ -546,21 +566,6 @@ namespace SpellSimulator.EditorTools.Map
         // ---------------------------------------------------------------- centro y estantes
 
         /// <summary>Mesa redonda de nogal (r 1,25, collider cuadrado inscripto).</summary>
-        private static void ArcCenter(LowPolyMesh b, Transform t, float floorY)
-        {
-            const float radius = 1.25f, height = 0.8f;
-            Matrix4x4 at = Matrix4x4.Translate(new Vector3(0f, floorY, 0f));
-            b.Frustum(at, radius, radius, height - 0.06f, height, 12, ArcWalnut, true, true);
-            b.Frustum(at, radius - 0.12f, radius - 0.12f, height - 0.14f, height - 0.06f, 12, WoodB, false);
-            b.Frustum(at, 0.22f, 0.16f, 0.08f, height - 0.14f, 8, ArcWalnut, false);
-            b.Box(at * Matrix4x4.Translate(new Vector3(0f, 0.04f, 0f)), new Vector3(1.3f, 0.08f, 0.16f), WoodB);
-            b.Box(at * Matrix4x4.Translate(new Vector3(0f, 0.04f, 0f)), new Vector3(0.16f, 0.08f, 1.3f), WoodB);
-            Col(t, new Vector3(0f, floorY + height * 0.5f, 0f), new Vector3(1.76f, height, 1.76f));
-
-            // El atril vacio decorativo que estaba a 1,25 m de la mesa se saco (KI-180). Si algun dia existe «Primeros hechizos» en
-            // glifos.json: StandBook(t, "primeros-hechizos", new Vector2(0f, 2.75f), new Vector2(0f, 3.55f), floorY) arma su atril con collider.
-        }
-
         /// <summary>Estante curvo bajo de roble (3 tramos de cuerda entre a0 y a1 grados, r = ArcShelfRadius) con dos filas de ranuras vacias.</summary>
         private static void ArcShelf(LowPolyMesh b, Transform t, string name, float a0, float a1, float floorY)
         {
@@ -595,7 +600,7 @@ namespace SpellSimulator.EditorTools.Map
                 Title("Archivo"), "Libros, signos y práctica.\nElegí un arco para ir a un campo:\nagua (oeste), fuego (suroeste),\ntierra (este), viento (noreste).\nTiendas: por el sur.");
             CanvasDesigns.Sign(t, lit, "Sign_Archive_1", Outer(ArcVariantsAngle), Inward(ArcVariantsAngle),
                 Title("Variantes y parientes"), "Leé el libro del atril.\nCalcá la plantilla y lanzá la\n<b>luz</b> a la lámpara del rincón\nen sombra.");
-            CanvasDesigns.Sign(t, lit, "Sign_Archive_2", Outer(ArcMotionAngle), Inward(ArcMotionAngle),
+            CanvasDesigns.Sign(t, lit, "Sign_Archive_2", Outer(ArcMotionSignAngle), Inward(ArcMotionSignAngle),
                 Title("Signos del movimiento"), "Calcá la plantilla y lanzá:\n<b>levitar</b> sube la caja y\n<b>dispersión</b> vuela las plumas.\n¿Llegan a la canasta?");
             CanvasDesigns.Sign(t, lit, "Sign_Archive_3", Outer(ArcShapeAngle), Inward(ArcShapeAngle),
                 Title("Dar forma a la magia"), "Calcá la plantilla y lanzá:\n<b>columna</b>, <b>región</b> y <b>aplastar</b>\nsobre la arena y las estacas.");

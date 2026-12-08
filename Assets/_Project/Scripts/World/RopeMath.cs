@@ -1,0 +1,48 @@
+using UnityEngine;
+
+namespace SpellSimulator.World
+{
+    /// <summary>
+    /// Cuentas puras de puentes colgantes y sogas (KI-205, Docs/FISICAS_PLAN.md «Joints»): donde va cada tabla de un tramo que
+    /// cuelga entre dos anclajes, donde se articulan y el tope global de eslabones con fisica (PC / Quest).
+    /// </summary>
+    public static class RopeMath
+    {
+        /// <summary>Tope de eslabones (tablas, campanas, faroles) con fisica a la vez en PC.</summary>
+        public const int MaxLinksPc = 120;
+        /// <summary>Tope en Quest: la mitad (FISICAS_PLAN, riesgos de CPU del visor).</summary>
+        public const int MaxLinksVr = 60;
+
+        /// <summary>Punto del tramo en la fraccion <paramref name="t"/> (0 = anclaje A, 1 = B), con caida parabolica <paramref name="sag"/> (m) al medio.</summary>
+        public static Vector3 PointAt(Vector3 a, Vector3 b, float sag, float t)
+        {
+            t = Mathf.Clamp01(t);
+            Vector3 p = Vector3.Lerp(a, b, t);
+            p.y -= sag * 4f * t * (1f - t);
+            return p;
+        }
+
+        /// <summary>Centro de la tabla <paramref name="index"/> de <paramref name="count"/>.</summary>
+        public static Vector3 PlankCenter(Vector3 a, Vector3 b, float sag, int index, int count)
+            => PointAt(a, b, sag, (index + 0.5f) / Mathf.Max(1, count));
+
+        /// <summary>Articulacion <paramref name="index"/> (0 = anclaje A, <paramref name="count"/> = anclaje B): el borde entre dos tablas.</summary>
+        public static Vector3 JointPoint(Vector3 a, Vector3 b, float sag, int index, int count)
+            => PointAt(a, b, sag, index / (float)Mathf.Max(1, count));
+
+        /// <summary>Largo de cada tabla a lo largo del tramo, dejando una rendija <paramref name="gap"/> (m) entre tablas.</summary>
+        public static float PlankLength(Vector3 a, Vector3 b, int count, float gap)
+        {
+            Vector2 flat = new Vector2(b.x - a.x, b.z - a.z);
+            return Mathf.Max(0.05f, flat.magnitude / Mathf.Max(1, count) - gap);
+        }
+
+        /// <summary>Cuantas tablas entran en un tramo de <paramref name="span"/> m con tablas de unos <paramref name="plankDepth"/> m (minimo 3).</summary>
+        public static int PlankCount(float span, float plankDepth)
+            => Mathf.Max(3, Mathf.RoundToInt(span / Mathf.Max(0.05f, plankDepth)));
+
+        /// <summary>¿Entran <paramref name="links"/> eslabones mas si ya hay <paramref name="inUse"/>? (tope por plataforma).</summary>
+        public static bool FitsBudget(int inUse, int links, bool vr)
+            => inUse + links <= (vr ? MaxLinksVr : MaxLinksPc);
+    }
+}

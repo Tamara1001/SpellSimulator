@@ -49,6 +49,26 @@ namespace SpellSimulator.Player
         public static Vector3 RigShiftToHead(Vector3 target, Vector3 headPosition)
             => new Vector3(target.x - headPosition.x, 0f, target.z - headPosition.z);
 
+        /// <summary>
+        /// KI-189: giro en el lugar. El jugador gira <paramref name="degrees"/> sobre su propio pivote (<paramref name="root"/>, la capsula
+        /// no se mueve) y este es el corrimiento horizontal del rig para que la cabeza quede donde estaba. Antes se giraba alrededor de la
+        /// cabeza moviendo la capsula sin chequear colisiones: con la cabeza lejos del cuerpo, la capsula saltaba y atravesaba paredes.
+        /// </summary>
+        public static Vector3 TurnInPlaceRigShift(Vector3 root, Vector3 head, float degrees)
+        {
+            Vector3 rotated = root + Quaternion.AngleAxis(degrees, Vector3.up) * (head - root);
+            return new Vector3(head.x - rotated.x, 0f, head.z - rotated.z);
+        }
+
+        /// <summary>
+        /// KI-190: salto horizontal (m) de la pose del visor dentro del espacio de tracking, de un cuadro al otro, a partir del cual
+        /// es un recentrado (o una perdida y recuperacion del tracking) y no un movimiento real: una cabeza no recorre 25 cm en 14 ms.
+        /// </summary>
+        public const float TrackingJump = 0.25f;
+
+        /// <summary>True si la pose local del visor salto como en un recentrado (ver <see cref="TrackingJump"/>). Solo cuenta el plano.</summary>
+        public static bool IsTrackingJump(Vector3 previousLocal, Vector3 currentLocal) => HeadError(previousLocal, currentLocal) > TrackingJump;
+
         /// <summary>Distancia horizontal (m) entre la cabeza y el punto de aparicion.</summary>
         public static float HeadError(Vector3 target, Vector3 headPosition)
             => Mathf.Sqrt((headPosition.x - target.x) * (headPosition.x - target.x) + (headPosition.z - target.z) * (headPosition.z - target.z));

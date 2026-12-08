@@ -62,3 +62,30 @@ Si falla algo de 2 a 4: ¿la ranura se agranda y vibra al acercar la mano? Eso d
 
 Pasos en [QUEST_RECONOCIMIENTO.md](../QUEST_RECONOCIMIENTO.md): dos rondas de los mismos 10 sellos (sin y con segunda opinión), con `adb logcat`.
 Pasale los dos logs y tus anotaciones al coordinador. Si la lectura queda por debajo de ~150 ms y lee mejor los sellos torpes, se enciende en VR.
+
+## Multijugador PC + Quest (tanda `multiplayer`, previsión en [MULTIPLAYER_PREVISION](../MULTIPLAYER_PREVISION.md))
+
+Antes: APK y build de PC **del mismo commit** (si no, cada uno ve su propio mundo y la consola dice «El mundo del anfitrion es distinto del tuyo»).
+Los dos con internet. En el Quest no se puede escribir: el Quest se une con **«Unirse» y el código vacío** (entra a la sala abierta más nueva).
+
+**A. Anfitrión en PC, cliente en Quest**
+1. PC: Multijugador → Crear sala. Se ve el código y se entra al juego.
+2. Quest: Multijugador → Unirse (sin código). Entra; en el cartel del tutorial elegir **Saltear**.
+3. Cada uno ve al otro (cápsula de color con nombre «Mago», cabeza que gira, dos esferas de manos) y se mueve suave.
+4. El del Quest agarra de cerca una hoja y una caja, las suelta flotando y las arroja: el de PC las ve igual. Guardar la pluma en el cinturón y sacarla.
+   Probar agarrar los dos el mismo objeto: gana el primero, al otro se le suelta.
+5. El del Quest dibuja y lanza un hechizo (fuego o agua): el de PC ve el trazo y el efecto, y el efecto mueve/quema cosas del mundo.
+6. El de PC lanza uno: el del Quest lo ve.
+7. Grimorio → Reiniciar desde el Quest: se reinicia el mundo de los dos.
+8. Quest: Grimorio → Menú principal (sale de la sala). **El mundo del PC NO se reinicia** y sus lienzos siguen dibujados (antes se borraban).
+   En el Quest, ya fuera de la sala, el laboratorio y los exhibidores andan (antes quedaban «solo en modo Libre»).
+
+**B. Anfitrión en Quest, cliente en PC**
+9. Quest: Crear sala; anotar el código del cartel. PC: Unirse escribiendo el código (o vacío).
+10. Repetir 3, 4 y 5 al revés (el PC agarra y lanza, el Quest mira).
+11. Quest (anfitrión): Menú principal. El PC vuelve al menú con «La sala se cerró.» y su mundo queda reiniciado. En el Quest, ya solo, los
+    suministros y exhibidores siguen con sus objetos (antes el anfitrión destruía lo creado durante la sala al cerrarla).
+
+Si algo falla, anotar el paso y si el otro jugador se ve o no (si no se ve nadie: conexión; si se ven pero los objetos no coinciden: huella o
+réplica). Esperado y no es error: avatar del vestidor y manitos no viajan todavía (se ven cápsula y esferas), el puente colgante y los papeles
+que vuelan son de cada uno, los dos aparecen en el mismo lugar.

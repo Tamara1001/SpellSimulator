@@ -7,13 +7,13 @@ namespace SpellSimulator.World
     public static class GlowTileMath
     {
         /// <summary>Segundos en llegar al brillo máximo.</summary>
-        public const float RiseSeconds = 0.15f;
+        public const float RiseSeconds = 0.35f;   // KI-195: entra suave, sin «flash»
 
         /// <summary>Segundos a brillo máximo después de pisarla.</summary>
         public const float HoldSeconds = 2.5f;
 
         /// <summary>Segundos que tarda en apagarse.</summary>
-        public const float FadeSeconds = 2f;
+        public const float FadeSeconds = 2.5f;
 
         public const float TotalSeconds = RiseSeconds + HoldSeconds + FadeSeconds;
 

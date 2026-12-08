@@ -217,7 +217,7 @@ namespace SpellSimulator.Lab
         private void Update()
         {
             // En red no se replica nada del laboratorio y el fuego del cliente no simula (riesgo 11).
-            if (NetSession.Exists) return;
+            if (NetSession.InRoom) return;
             sampleTimer += Time.deltaTime;
             if (sampleTimer < SampleInterval) return;
             float dt = sampleTimer;
@@ -392,7 +392,7 @@ namespace SpellSimulator.Lab
         private void OnSpellCompiled(SpellIR spell, DrawingCanvas canvas)
         {
             int id = ExperimentIdForCast(ref castLastFrame, ref castIndexInFrame);
-            if (NetSession.Exists || !spell.valid || !spell.active) return;
+            if (NetSession.InRoom || !spell.valid || !spell.active) return;
 
             bool overlapped = false;
             for (int w = 0; w < MaxCastWindows; w++)

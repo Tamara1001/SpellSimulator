@@ -66,16 +66,17 @@ namespace SpellSimulator.World.Map
         public static readonly Vector2 StudyPortal = new Vector2(6.3f, -10.4f);
 
         /// <summary>
-        /// Portal del Archivo (paso 8b, D17): adentro de la rotonda, al sur (6,6 m del centro, entre los nichos de movimiento y de
-        /// formas), mirando al centro (MapStructures.ArchivePortal). Atajo de vuelta al portal del estudio, frente a la torre.
+        /// Portal del Archivo (paso 8b, D17): en el centro de la rotonda, donde estaba la mesa (KI-200; antes iba al sur, a 6,6 m),
+        /// mirando a la entrada norte (MapStructures.Archive). Atajo de vuelta al portal del estudio, frente a la torre.
         /// </summary>
-        public static readonly Vector2 ArchivePortal = ArchiveCenter + new Vector2(0f, -6.6f);
+        public static readonly Vector2 ArchivePortal = ArchiveCenter;
 
         /// <summary>
         /// Campos de fuego y viento (Docs/MAPA_FLUJO_PLAN.md, paso 6; coordenadas v2): terreno llano en un disco de <see cref="ElementFieldRadius"/>
         /// (plano hasta 70 % y suave hasta el borde, como el entrenamiento). Los caminos de <see cref="Paths"/> terminan en su borde.
+        /// El de fuego se alejo 4 m del Archivo (KI-202: antes en (-18, -50)), para que su fuego no llegue a los papeles.
         /// </summary>
-        public static readonly Vector2 FireFieldCenter = new Vector2(-18f, -50f), WindFieldCenter = new Vector2(26f, -34f);
+        public static readonly Vector2 FireFieldCenter = new Vector2(-22.5f, -47.5f), WindFieldCenter = new Vector2(26f, -34f);
         public const float ElementFieldRadius = 8f;
 
         /// <summary>Radio del aplanado del Archivo (plano hasta 70 %, 12,6 m): la rotonda mide 9 m y las tiendas de la entrada forman un arco a ~13 m.</summary>
@@ -98,7 +99,7 @@ namespace SpellSimulator.World.Map
         /// Caminos de tierra: polilineas en XZ (Docs/MAPA_FLUJO_PLAN.md, paso 2b). Se definen ANTES que los sitios: MapStructures
         /// exige que cada estructura quede lejos de todo camino y CanPlantTree no planta arboles encima. Por eso cada rama
         /// termina en el BORDE de su zona (a radio + ~3,5 m del centro), no en el centro.
-        /// Centros previstos: Archivo (0, -46) r 9; agua (-22, -30) r 5; fuego (-18, -50) r 8; tierra (20, -50) r 6; viento (26, -34) r 8.
+        /// Centros previstos: Archivo (0, -46) r 9; agua (-22, -30) r 5; fuego (-22,5, -47,5) r 8; tierra (20, -50) r 6; viento (26, -34) r 8.
         /// </summary>
         public static readonly Vector2[][] Paths =
         {
@@ -108,8 +109,8 @@ namespace SpellSimulator.World.Map
             new[] { Spawn, new Vector2(-12f, -10f), new Vector2(-21f, -14f) },
             // Archivo -> campo de agua: recto desde el arco oeste.
             new[] { new Vector2(-9f, -46f), new Vector2(-21.5f, -38.5f) },
-            // Calle del bazar: fuego -> frente de los puestos del sur -> tierra.
-            new[] { new Vector2(-12f, -55.5f), new Vector2(-5f, -58f), new Vector2(5f, -58f), new Vector2(12.5f, -56.5f) },
+            // Calle del bazar: fuego -> frente de los puestos del sur -> tierra (arranca en el borde del campo de fuego, KI-202).
+            new[] { new Vector2(-16f, -52.4f), new Vector2(-12f, -55.5f), new Vector2(-5f, -58f), new Vector2(5f, -58f), new Vector2(12.5f, -56.5f) },
             // Puerta sur del Archivo -> calle del bazar.
             new[] { new Vector2(0f, -55.4f), new Vector2(0f, -58f) },
             // Archivo -> campo de tierra.

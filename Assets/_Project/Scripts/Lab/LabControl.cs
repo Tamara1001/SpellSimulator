@@ -177,7 +177,7 @@ namespace SpellSimulator.Lab
         /// <summary>Ajuste fino con el joystick mientras se apunta (sin agarrar). Acumula en continuo para que las muescas avancen.</summary>
         public void FineAdjust(float delta)
         {
-            if (!ready || active || NetSession.Exists) return;
+            if (!ready || active || NetSession.InRoom) return;
             float current = Mathf.Clamp(get(), min, max);
             if (float.IsNaN(fineValue) || Mathf.Abs(current - fineApplied) > 1e-5f * Mathf.Max(1f, Mathf.Abs(current))) fineValue = current;
             lastNorm = Normalized(current);
@@ -191,7 +191,7 @@ namespace SpellSimulator.Lab
         public void BeginManipulation(RaycastHit hit)
         {
             if (!ready) return;
-            if (NetSession.Exists)
+            if (NetSession.InRoom)
             {
                 Hud.Notify("lab", "Laboratorio: solo en modo Libre", 2.5f);
                 return;

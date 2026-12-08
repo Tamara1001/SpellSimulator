@@ -63,6 +63,9 @@ namespace SpellSimulator.Net
 
         private NetworkManager nm;
         private bool began, mismatch;
+        // Rol de ESTA sesion, fijado en Begin: al cerrar, Netcode ya borro el rol (nm.IsServer es false en OnClientStopped/OnServerStopped)
+        // y el anfitrion destruia sus propios cuerpos creados en juego como si fueran copias.
+        private bool sessionIsServer;
         private readonly List<NetBody> bodies = new List<NetBody>(256);
         private readonly Dictionary<ushort, NetBody> byId = new Dictionary<ushort, NetBody>(256);
         private readonly List<NetBody> scratch = new List<NetBody>(64);
@@ -129,6 +132,7 @@ namespace SpellSimulator.Net
             began = true;
             Active = this;
             mismatch = false;
+            sessionIsServer = nm.IsServer;
             BuildRegistry();
             var cm = nm.CustomMessagingManager;
             cm.RegisterNamedMessageHandler(MFull, OnFull);
@@ -200,7 +204,7 @@ namespace SpellSimulator.Net
             applyingNet = false;
             PlayerRegistry.LocalOwnerId = 0;
             // los cuerpos quedan registrados con su Holdable; el siguiente Begin reconstruye la lista
-            bool wasServer = nm != null && nm.IsServer;
+            bool wasServer = sessionIsServer;
             foreach (var b in bodies)
             {
                 if (b == null) continue;
@@ -251,6 +255,8 @@ namespace SpellSimulator.Net
         private void FixedUpdate()
         {
             if (!began || mismatch) return;
+            // Saliendo: el reinicio local (lienzos en blanco, objetos a su lugar) no se manda a la sala (borraba los lienzos del anfitrion).
+            if (NetSession.IsLeaving || nm.ShutdownInProgress) return;
             if (canvasSync != null) canvasSync.Tick(Time.fixedDeltaTime);
             if (reactiveSync != null) reactiveSync.Tick(Time.fixedDeltaTime);
             if (effectsSync != null) effectsSync.Tick(Time.fixedDeltaTime);
@@ -260,7 +266,7 @@ namespace SpellSimulator.Net
 
         private void LateUpdate()
         {
-            if (!began || mismatch || nm.IsServer) return;
+            if (!began || mismatch || nm.IsServer || NetSession.IsLeaving) return;
             // El agarre se suelta antes de arrojar (la velocidad se pone despues): se avisa al final del cuadro con el valor definitivo.
             for (int i = 0; i < bodies.Count; i++)
             {
@@ -954,6 +960,9 @@ namespace SpellSimulator.Net
         {
             NetWorld w = Active;
             if (w == null || !w.began || w.mismatch || w.applyingReset || w.nm.IsServer) return false;
+            // Saliendo de la sala (Leave + ResetWorldAfterNet): el reinicio es solo de esta maquina. Antes se le pedia al anfitrion y un
+            // cliente que volvia al menu le reiniciaba el mundo a todos.
+            if (NetSession.IsLeaving || w.nm.ShutdownInProgress || !w.nm.IsListening) return false;
             using (var wr = new FastBufferWriter(1, Allocator.Temp))
             {
                 wr.WriteValueSafe((byte)1);

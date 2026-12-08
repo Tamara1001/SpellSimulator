@@ -35,13 +35,13 @@ namespace SpellSimulator.UI
             netCode = menu.Q<TextField>("net-code");
             netStatus = menu.Q<Label>("net-status");
 
-            multiplayer.clicked += () => { duelIntent = false; OpenNet(); };
-            netBack.clicked += CloseNet;
+            On(multiplayer, () => { duelIntent = false; OpenNet(); });
+            On(netBack, CloseNet);
             if (netInk != null) netInk.RegisterValueChangedCallback(e => NetCast.CoopInk = e.newValue);
-            netHost.clicked += HostClicked;
-            netJoin.clicked += JoinClicked;
-            netLeave.clicked += LeaveClicked;
-            netReconnect.clicked += ReconnectClicked;
+            On(netHost, HostClicked);
+            On(netJoin, JoinClicked);
+            On(netLeave, LeaveClicked);
+            On(netReconnect, ReconnectClicked);
             menu.Q("net-backdrop").RegisterCallback<ClickEvent>(_ => CloseNet());
             netCode.RegisterValueChangedCallback(e =>
             {
@@ -52,7 +52,12 @@ namespace SpellSimulator.UI
                 b.RegisterCallback<PointerEnterEvent>(_ => { if (b.enabledSelf) b.Focus(); });
         }
 
-        public void OpenDuel() { duelIntent = true; OpenNet(); }
+        public void OpenDuel()
+        {
+            if (!GameFeatures.DuelEnabled) return; // apagado para la entrega
+            duelIntent = true;
+            OpenNet();
+        }
 
         public void OpenNet()
         {
@@ -145,7 +150,7 @@ namespace SpellSimulator.UI
         {
             if (netBusy) return;
             SaveName();
-            NetDuel.WantDuel = duelIntent;
+            NetDuel.WantDuel = duelIntent && GameFeatures.DuelEnabled;
             NetCast.CoopInk = !duelIntent && netInk != null && netInk.value;
             NetSession s = NetSession.Instance;
             s.Changed -= RefreshNetView; s.Changed += RefreshNetView;
@@ -158,12 +163,14 @@ namespace SpellSimulator.UI
         private async void JoinClicked()
         {
             if (netBusy) return;
-            if (string.IsNullOrWhiteSpace(netCode.value)) { netStatus.text = "Escribí el código de la sala."; return; }
+            // Sin codigo: se une a la sala abierta mas nueva. En el Quest el campo del codigo no tiene teclado, asi que es la forma de entrar.
+            bool newest = string.IsNullOrWhiteSpace(netCode.value);
             SaveName();
             NetSession s = NetSession.Instance;
             s.Changed -= RefreshNetView; s.Changed += RefreshNetView;
             netStarted = true;
-            bool ok = await s.JoinAsync(netCode.value);
+            if (newest) netStatus.text = "Buscando la sala abierta más nueva…";
+            bool ok = newest ? await s.JoinNewestAsync() : await s.JoinAsync(netCode.value);
             if (!ok) netStarted = false;
             else if (state == State.Net) EnterGameFromNet();
         }

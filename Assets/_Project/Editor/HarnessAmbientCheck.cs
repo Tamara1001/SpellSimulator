@@ -1,0 +1,56 @@
+using UnityEngine;
+using SpellSimulator.World.Ambient;
+
+namespace SpellSimulator.EditorTools
+{
+    /// <summary>
+    /// Chequeo del ambiente vivo para HarnessPlaySmoke: el viento natural y las capas de particulas existen, el pasto y las
+    /// copas tienen el material con vaiven, el tope de particulas se respeta (tambien el de VR/Quest, probado forzandolo) y
+    /// los papeles y libros que flotan son decorado (sin fisica) con el efecto de FloatVisual.
+    /// Devuelve null si todo esta bien o el motivo de la falla.
+    /// </summary>
+    public static class HarnessAmbientCheck
+    {
+        public static string Run()
+        {
+            var wind = AmbientWind.Current;
+            if (wind == null) return "no hay AmbientWind en la escena";
+            if (!wind.GroundReady) return "sin grilla de alturas del suelo";
+            if (wind.SwayRenderers <= 0) return "ningun pasto ni copa con vaiven";
+            int clothMarks = Object.FindObjectsByType<AmbientCloth>(FindObjectsInactive.Include, FindObjectsSortMode.None).Length;
+            if (clothMarks > 0 && wind.ClothRenderers < clothMarks) return "telas con flameo " + wind.ClothRenderers + "/" + clothMarks;
+            Vector4 g = Shader.GetGlobalVector("_AmbientWind");
+            if (new Vector2(g.x, g.z).sqrMagnitude < 0.5f) return "_AmbientWind sin direccion";
+            var motes = AmbientMotes.Current;
+            if (motes == null) return "no hay AmbientMotes";
+            if (motes.BuiltLayers < 5) return "capas armadas " + motes.BuiltLayers + "/5 (falta material de polen u hojas)";
+            int cap = AmbientMotes.CapNow;
+            if (motes.TotalMaxParticles > cap) return "tope " + motes.TotalMaxParticles + " > " + cap;
+            motes.ApplyCap(AmbientWindMath.CapVr);
+            int vr = motes.TotalMaxParticles;
+            motes.ApplyCap(cap);
+            if (vr > AmbientWindMath.CapVr) return "tope VR " + vr + " > " + AmbientWindMath.CapVr;
+            var floaters = AmbientFloaters.Current;
+            if (floaters == null) return "no hay AmbientFloaters";
+            if (floaters.Papers < 3 || floaters.Papers > 5) return "papeles " + floaters.Papers + " (3-5)";
+            if (floaters.Books < 2 || floaters.Books > 4) return "libros " + floaters.Books + " (2-4)";
+            foreach (Transform child in floaters.transform)
+            {
+                if (!child.gameObject.activeSelf) continue;
+                if (child.GetComponent<SpellSimulator.World.FloatVisual>() == null) return child.name + " sin FloatVisual";
+                if (child.GetComponent<Collider>() != null || child.GetComponent<Rigidbody>() != null) return child.name + " con fisica (debe ser decorado)";
+            }
+            return null;
+        }
+
+        /// <summary>Resumen para el log del smoke.</summary>
+        public static string Summary()
+        {
+            var wind = AmbientWind.Current;
+            var motes = AmbientMotes.Current;
+            return $"vaiven {(wind != null ? wind.SwayRenderers : 0)} renderers, telas {(wind != null ? wind.ClothRenderers : 0)}, capas {(motes != null ? motes.BuiltLayers : 0)}, " +
+                   $"tope {(motes != null ? motes.TotalMaxParticles : 0)}/{AmbientMotes.CapNow} (VR {AmbientWindMath.CapVr}), " +
+                   $"papeles {(AmbientFloaters.Current != null ? AmbientFloaters.Current.Papers : 0)}, libros {(AmbientFloaters.Current != null ? AmbientFloaters.Current.Books : 0)}";
+        }
+    }
+}

@@ -16,8 +16,10 @@ namespace SpellSimulator.World
         private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
 
         [SerializeField] private Renderer target;
-        [SerializeField, Tooltip("Tinte (HDR) a brillo máximo; en reposo el tinte es blanco.")]
-        private Color litTint = new Color(2.2f, 1.5f, 0.7f, 1f);
+        // Tinte a brillo máximo (en reposo, blanco). KI-195: antes (2.2; 1.5; 0.7) dejaba la baldosa naranja-amarilla saturada;
+        // ahora es un amarillo clarito que aclara la piedra sin taparla (multiplica el color de vértice: la textura se sigue viendo).
+        // No es [SerializeField] a propósito: el valor viejo quedó serializado en Pradera.unity y así no hace falta regenerar el mapa.
+        private static readonly Color LitTint = new Color(1.4f, 1.34f, 1.1f, 1f);
 
         private MaterialPropertyBlock block;
         private float steppedAt = -1f;
@@ -65,7 +67,7 @@ namespace SpellSimulator.World
         {
             Level = GlowTileMath.Glow(since);
             if (target == null) return;
-            block.SetColor(BaseColorId, Color.LerpUnclamped(Color.white, litTint, Level));
+            block.SetColor(BaseColorId, Color.LerpUnclamped(Color.white, LitTint, Level));
             target.SetPropertyBlock(block);
         }
     }

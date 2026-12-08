@@ -82,6 +82,29 @@ namespace SpellSimulator.EditorTools
             float endRadius = new Vector2(body.position.x - tower.x, body.position.z - tower.z).magnitude;
             check(lowest > -0.3f && tutorial.Passed == 0 && endRadius < TowerBuilder.TerraceRadius,
                 $"VR torre (KI-168): caminar {WalkSeconds:F0} s por el balcon no tira al jugador (pies como mucho a {lowest:F2} m, r final {endRadius:F2} m, niveles {tutorial.Passed})");
+
+            // KI-189: con la cabeza a 80 cm del cuerpo (paso real en la habitacion), cuatro giros de 45° no mueven la capsula ni la cabeza.
+            var look = spawn.GetComponent<PlayerLook>();
+            // Se corre el rig (no la pose local del visor): un salto de la pose local se tomaria como recentrado (KI-190) y se desharia.
+            Transform rig = headT.parent != null ? headT.parent.parent : null; // CameraVR -> CameraRootVR -> XR Origin
+            if (rig != null) rig.position += new Vector3(body.position.x, headT.position.y, body.position.z) + spawn.transform.right * 0.8f - headT.position;
+            yield return null;
+            float bodyMoved = 0f, headMoved = 0f;
+            for (int i = 0; i < 4 && look != null; i++)
+            {
+                Vector3 b0 = body.position, h0 = headT.position;
+                look.TurnInPlace(PlayerLook.VrSnapTurnDegrees);
+                bodyMoved = Mathf.Max(bodyMoved, Vector3.Distance(b0, body.position));
+                headMoved = Mathf.Max(headMoved, VrRigMath.HeadError(h0, headT.position));
+                yield return null;
+            }
+            check(look != null && rig != null && bodyMoved < 0.02f && headMoved < 0.02f,
+                $"VR giro (KI-189): 4 giros de 45° con la cabeza a 80 cm del cuerpo no mueven la capsula ({bodyMoved * 100f:F1} cm) ni la cabeza ({headMoved * 100f:F1} cm)");
+
+            // KI-194: el techo de la torre tiene colision.
+            var roof = GameObject.Find("TowerRoof");
+            check(roof != null && roof.GetComponent<MeshCollider>() != null && roof.GetComponent<MeshCollider>().sharedMesh != null,
+                "techo de la torre con colision (KI-194)");
         }
     }
 }

@@ -37,7 +37,7 @@ namespace SpellSimulator.EditorTools
         private static int errorLogs;
 
         // Bloque del Laboratorio (varios frames) y su registro CSV redirigido a Logs/.
-        private const float LabTimeoutSeconds = 60f;
+        private const float LabTimeoutSeconds = 150f;
         private static readonly string LabLogPath = Path.GetFullPath(Path.Combine(Application.dataPath, "..", "Logs", "harness-lab-registro.csv"));
         private static IEnumerator labRoutine;
         private static float labDeadline;
@@ -204,6 +204,93 @@ namespace SpellSimulator.EditorTools
         }
 
         private static GameObject Find(string name) => GameObject.Find(name);
+
+        /// <summary>
+        /// KI-167: el puntero de VR (rayo + gatillo de cualquiera de los dos mandos, o pellizco) aprieta los botones del menu real con
+        /// <see cref="VrUiPress"/>, lo mismo que usa <see cref="VrUiPanel"/>: (1) cada boton del menu principal queda bajo el puntero en su
+        /// centro y tiene accion; (2) de punta a punta, Creditos/Volver y Multijugador/Volver cambian el estado del menu. Informa si el
+        /// clic lo dio el boton solo (Clickable) o el respaldo del menu, para saber cual anda. Que el gatillo de cada mando produzca el
+        /// Down/Up lo cubren los tests EditMode de <see cref="VrUiPointerMath.Step"/>.
+        /// </summary>
+        private static void CheckMenuPointer(SpellSimulator.UI.MainMenu menu)
+        {
+            // El documento del menu: hay varios UIDocument en la escena (HUD, menu) y Q solo busca dentro del propio.
+            var doc = menu.Document;
+            var root = doc != null ? doc.rootVisualElement : null;
+            var panel = root != null ? root.panel : null;
+            UnityEngine.UIElements.Button Btn(string n) => root != null ? UnityEngine.UIElements.UQueryExtensions.Q<UnityEngine.UIElements.Button>(root, n) : null;
+            if (panel == null) { Check(false, "menu (KI-167): no hay panel del menu"); return; }
+            panel.Pick(Vector2.zero); // valida estilos y layout antes de leer worldBound
+            Rect layout = panel.visualTree.layout;
+
+            var failed = new System.Collections.Generic.List<string>();
+            int tried = 0;
+            foreach (string n in new[] { "sandbox", "multiplayer", "duel", "info", "credits", "quit" })
+            {
+                var b = Btn(n);
+                if (b == null || b.resolvedStyle.display == UnityEngine.UIElements.DisplayStyle.None) continue;
+                tried++;
+                var under = VrUiPress.ButtonAt(panel, b.worldBound.center);
+                if (under != b) failed.Add($"{n}(apunta a {(under != null ? under.name : "nada")})");
+                else if (!menu.HasAction(b)) failed.Add($"{n}(sin accion)");
+            }
+            Check(tried >= 5 && failed.Count == 0,
+                $"menu (KI-167): el puntero de VR llega a cada boton del menu y tiene accion ({tried} probados, fallan: {(failed.Count == 0 ? "ninguno" : string.Join(", ", failed))}; panel {layout.width:0}x{layout.height:0}, doc {doc.name})");
+
+            var press = new VrUiPress();
+            string how = "";
+            bool Click(UnityEngine.UIElements.Button b)
+            {
+                if (b == null) return false;
+                panel.Pick(Vector2.zero);
+                Vector2 p = b.worldBound.center;
+                press.Move(panel, p);
+                press.Down(panel, p);
+                bool ok = press.Up(panel, p);
+                how += $" {b.name}:{(ok ? (press.LastWasNative ? "boton" : "respaldo") : "nada")}";
+                return ok;
+            }
+            void EndFade(string n)
+            {
+                var sheet = UnityEngine.UIElements.UQueryExtensions.Q(root, n);
+                if (sheet == null || !sheet.ClassListContains("mm-credits--fading")) return;
+                sheet.AddToClassList("mm-credits--hidden"); // lo mismo que MainMenu.HideCreditsNow/HideNetNow al terminar el fundido
+                sheet.RemoveFromClassList("mm-credits--fading");
+            }
+            bool opened = false, closed = false, netOpened = false, netClosed = false;
+            Click(Btn("credits"));
+            opened = menu.CreditsOpen;
+            Click(Btn("credits-back"));
+            closed = !menu.CreditsOpen;
+            EndFade("credits-panel"); // la hoja tarda 0,25 s en irse y mientras tapa los botones: aca no pasan frames
+            Click(Btn("multiplayer"));
+            netOpened = menu.NetOpen;
+            Click(Btn("net-back"));
+            netClosed = !menu.NetOpen;
+            EndFade("net-panel");
+            press.Move(panel, VrUiPointerMath.Outside);
+            Check(opened && closed && netOpened && netClosed,
+                $"menu (KI-167): con el puntero de VR se entra y se vuelve (creditos {opened}/{closed}, multijugador {netOpened}/{netClosed};{how})");
+        }
+
+        /// <summary>
+        /// Duelo oculto para la entrega (<see cref="SpellSimulator.GameFeatures.DuelEnabled"/>): el boton no se ve ni se puede apuntar,
+        /// <c>OpenDuel</c> no abre nada y no queda pedido un duelo para la proxima sala.
+        /// </summary>
+        private static void CheckDuelHidden(SpellSimulator.UI.MainMenu menu)
+        {
+            var root = menu.Document != null ? menu.Document.rootVisualElement : null;
+            var duel = root != null ? UnityEngine.UIElements.UQueryExtensions.Q<UnityEngine.UIElements.Button>(root, "duel") : null;
+            bool hiddenButton = duel != null && duel.resolvedStyle.display == UnityEngine.UIElements.DisplayStyle.None;
+            bool unreachable = duel != null && root.panel != null && VrUiPress.ButtonAt(root.panel, duel.worldBound.center) != duel;
+            bool wasNet = menu.NetOpen;
+            menu.OpenDuel();
+            bool notOpened = menu.NetOpen == wasNet;
+            if (menu.NetOpen && !wasNet) menu.CloseNet();
+            bool noWish = !SpellSimulator.Net.NetDuel.WantDuel;
+            Check(!SpellSimulator.GameFeatures.DuelEnabled && hiddenButton && unreachable && notOpened && noWish,
+                $"duelo oculto: sin boton (oculto {hiddenButton}, no se apunta {unreachable}), OpenDuel no abre nada ({notOpened}) y no hay duelo pedido ({noWish})");
+        }
 
         private static void CheckVrArms()
         {
@@ -546,6 +633,8 @@ namespace SpellSimulator.EditorTools
             CheckVrArms();
             CheckInkOutline();
             CheckWhaProps();
+            // Ambiente vivo: viento natural, vaiven de pasto/copas y capas de la pradera con su tope (tambien el de VR).
+            { string ambientWhy = HarnessAmbientCheck.Run(); Check(ambientWhy == null, "ambiente vivo: " + HarnessAmbientCheck.Summary() + (ambientWhy != null ? " (" + ambientWhy + ")" : "")); }
             // KI-178: el cinturón de VR salía magenta en Quest (CreatePrimitive con el material por defecto). Cinturón, escombros sin
             // material y toda la escena (grimorio, laboratorio...): ver HarnessRuntimeMaterials y el menú «Auditar shaders de runtime».
             string beltWhy = HarnessRuntimeMaterials.CheckBelt(Object.FindFirstObjectByType<PlayerInteractor>(), Object.FindFirstObjectByType<PlayerInputReader>());
@@ -588,6 +677,8 @@ namespace SpellSimulator.EditorTools
                 bool shown = SpellSimulator.UI.MainMenu.IsActive;
                 var reader = Object.FindFirstObjectByType<PlayerInputReader>();
                 bool gated = reader != null && reader.Gate == InputGate.None;
+                CheckMenuPointer(menu);
+                CheckDuelHidden(menu);
                 menu.EnterSandbox();
                 bool handed = !SpellSimulator.UI.MainMenu.IsActive && reader != null && reader.Gate == InputGate.Full;
                 Check(shown && gated && handed, "el menu arranca activo y Sandbox entrega el control");
@@ -986,16 +1077,16 @@ namespace SpellSimulator.EditorTools
                 if (trigger != null && trigger.isTrigger && portal.GetComponent<PortalVisuals>() != null) crossable++;
             }
             Check(crossable == 5, $"portales: {crossable}/5 con trigger para atravesar el disco y PortalVisuals");
-            // Portal del Archivo (paso 8b): adentro de la rotonda (r < 8,5) y su llegada mira al centro, sobre el piso.
+            // Portal del Archivo (paso 8b; KI-200: en el centro de la rotonda, donde estaba la mesa) con la llegada adentro, sobre el piso.
             var archivePortal = Portal.Find("archive");
             if (archivePortal != null)
             {
                 Vector3 ap = archivePortal.transform.position, arr = archivePortal.Arrival != null ? archivePortal.Arrival.position : ap;
                 var center = new Vector3(SpellSimulator.World.Map.ValleyShape.ArchiveCenter.x, ap.y, SpellSimulator.World.Map.ValleyShape.ArchiveCenter.y);
-                bool inside = Vector3.Distance(new Vector3(ap.x, ap.y, ap.z), center) < 8.5f;
-                bool arrivalIn = Vector3.Distance(new Vector3(arr.x, ap.y, arr.z), center) < Vector3.Distance(ap, center);
+                bool inside = Vector3.Distance(ap, center) < 1f;
+                bool arrivalIn = Vector3.Distance(new Vector3(arr.x, ap.y, arr.z), center) < 8.5f;
                 bool floor = Physics.Raycast(arr + Vector3.up * 0.5f, Vector3.down, 1.5f, ~0, QueryTriggerInteraction.Ignore);
-                Check(inside && arrivalIn && floor, $"portal del Archivo: adentro de la rotonda ({Vector3.Distance(ap, center):F1} m), llegada hacia el centro y sobre piso ({floor})");
+                Check(inside && arrivalIn && floor, $"portal del Archivo: en el centro ({Vector3.Distance(ap, center):F1} m), llegada adentro de la rotonda y sobre piso ({floor})");
             }
             CheckPortalDials();
             CheckBrushbuddy();
@@ -1401,6 +1492,90 @@ namespace SpellSimulator.EditorTools
                 while (Time.frameCount < recipesFrame + 2) yield return null;
             }
 
+            // --- KI-205: puente colgante sobre el arroyo. Asienta sin cortarse, cuelga al medio, una carga pesada lo corta y el reinicio lo rearma.
+            {
+                var bridgeGo = GameObject.Find("RopeBridge_Arroyo");
+                var bridge = bridgeGo != null ? bridgeGo.GetComponent<RopeBridge>() : null;
+                bool settled = false, hangs = false, cut = false, rebuilt = false;
+                int planksN = 0, brokenAfterLoad = 0;
+                float midDrop = float.NaN;
+                if (bridge != null && world != null)
+                {
+                    world.ResetWorld();
+                    for (float end = Time.realtimeSinceStartup + 2f; Time.realtimeSinceStartup < end;) yield return null;
+                    planksN = bridge.PlankCount;
+                    settled = bridge.Dynamic && planksN >= 10 && bridge.BrokenJoints == 0;
+                    var midPlank = bridge.Plank(planksN / 2);
+                    float anchorY = (bridge.AnchorA.y + bridge.AnchorB.y) * 0.5f;
+                    midDrop = anchorY - midPlank.position.y;
+                    hangs = midDrop > 0.05f && midDrop < 1.2f;
+                    // Carga: una esfera de 400 kg soltada a 2,5 m sobre la tabla del medio (como una roca grande de tierra).
+                    var load = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+                    load.name = "Smoke_BridgeLoad";
+                    load.transform.position = midPlank.position + Vector3.up * 2.5f;
+                    load.transform.localScale = Vector3.one * 0.8f;
+                    var loadBody = load.AddComponent<Rigidbody>();
+                    loadBody.mass = 400f;
+                    for (float end = Time.realtimeSinceStartup + 1.5f; Time.realtimeSinceStartup < end;) yield return null;
+                    brokenAfterLoad = bridge.BrokenJoints;
+                    cut = brokenAfterLoad > 0;
+                    Object.Destroy(load);
+                    world.ResetWorld();
+                    for (float end = Time.realtimeSinceStartup + 0.5f; Time.realtimeSinceStartup < end;) yield return null;
+                    rebuilt = bridge.PlankCount == planksN && bridge.BrokenJoints == 0;
+                }
+                Check(settled && hangs && cut && rebuilt,
+                    $"KI-205: el puente colgante del arroyo asienta, cuelga y se corta con 400 kg; el reinicio lo rearma (tablas {planksN}, asentado {settled}, caida al medio {midDrop:F2} m, cortes {brokenAfterLoad}, rearmado {rebuilt})");
+            }
+            // --- KI-203: rampa de troncos del taller de piedra: suelta un tronco que baja rodando y el reinicio lo guarda.
+            {
+                var chute = Object.FindFirstObjectByType<RollingFeeder>();
+                bool released = false, rolled = false, stored = false;
+                float travel = float.NaN;
+                if (chute != null && world != null)
+                {
+                    world.ResetWorld();
+                    yield return null;
+                    released = chute.Release(Time.time);
+                    Vector3 start = chute.Log(0).position;
+                    for (float end = Time.realtimeSinceStartup + 2.5f; Time.realtimeSinceStartup < end;) yield return null;
+                    travel = Vector3.Distance(chute.Log(0).position, start);
+                    rolled = travel > 1.5f;
+                    world.ResetWorld();
+                    yield return null;
+                    stored = chute.Active == 0;
+                }
+                Check(released && rolled && stored, $"KI-203: la rampa de troncos suelta uno que baja rodando y el reinicio lo guarda (solto {released}, recorrio {travel:F1} m, guardado {stored})");
+            }
+
+            // --- Fogata: prende con fuego, levanta un farolito de papel y el agua la apaga.
+            {
+                var fire = Object.FindFirstObjectByType<Campfire>();
+                var lanternGo = GameObject.Find("Campfire_Lantern_0");
+                var lantern = lanternGo != null ? lanternGo.GetComponent<Rigidbody>() : null;
+                bool lit2 = false, floats = false, putOut = false;
+                float rise = float.NaN;
+                if (fire != null && lantern != null && world != null)
+                {
+                    world.ResetWorld();
+                    yield return null;
+                    var logs = fire.GetComponent<ElementReactive>();
+                    for (int k = 0; k < 30 && !logs.State.Burning; k++) { logs.AddExposure(new Exposure { Heat = 4f }, 0.2f); yield return null; }
+                    lit2 = fire.Burning;
+                    // El farolito se suelta a 1 m sobre la fogata (arriba del calor fuerte): tiene que subir hasta flotar (~1,6 m).
+                    Vector3 over = fire.transform.position + Vector3.up * 1.0f;
+                    lantern.position = over;
+                    lantern.linearVelocity = Vector3.zero;
+                    for (float end = Time.realtimeSinceStartup + 2f; Time.realtimeSinceStartup < end;) yield return null;
+                    rise = lantern.position.y - over.y;
+                    floats = lit2 && rise > 0.1f;
+                    for (int k = 0; k < 30 && logs.State.Burning; k++) { logs.AddExposure(new Exposure { Wet = 4f }, 0.2f); yield return null; }
+                    putOut = !fire.Burning;
+                    world.ResetWorld();
+                    yield return null;
+                }
+                Check(lit2 && floats && putOut, $"fogata: prende con calor, levanta un farolito ({rise:F2} m) y el agua la apaga (prendio {lit2}, sube {floats}, apagada {putOut})");
+            }
             // --- KI-183: un chorro de agua lanzado desde el lienzo del atril no hace volar al atril (antes se empujaba a si mismo).
             {
                 var fieldEasel = Find("Easel_Field");
@@ -1870,6 +2045,7 @@ namespace SpellSimulator.EditorTools
                 var noDamageLever = Object.FindFirstObjectByType<SpellSimulator.World.NoDamageLever>();
                 bool hadUnlocked = SpellSimulator.Player.NoDamageSetting.Unlocked, hadOn = SpellSimulator.Player.NoDamageSetting.On;
                 bool hurts = false, shielded = false, revived = false, barOnHit = false, faintOnDeath = false, barHidden = false;
+                bool barHurtShown = false, barHurtGone = false; // KI-173
                 if (vitality != null && vitality.Health != null && noDamageLever != null)
                 {
                     var hp = vitality.Health;
@@ -1898,8 +2074,16 @@ namespace SpellSimulator.EditorTools
                         && Vector2.Distance(new Vector2(afterDeath.x, afterDeath.z), SpellSimulator.World.Map.ValleyShape.Spawn) < 1.5f;
                     yield return null;
                     faintOnDeath = vHud != null && (vHud.FaintShown || SpellSimulator.Player.PlatformDetector.IsVR);
-                    for (float barEnd = Time.realtimeSinceStartup + SpellSimulator.Player.VitalityRules.BarLinger + 1.5f; Time.realtimeSinceStartup < barEnd;) yield return null;
+                    for (float barEnd = Time.realtimeSinceStartup + SpellSimulator.Player.VitalityRules.BarHold + 0.5f; Time.realtimeSinceStartup < barEnd;) yield return null;
                     barHidden = vHud != null && !vHud.HealthBarVisible;
+                    // KI-173: con vida a medias (sin llegar a regenerar) la barra igual se apaga sola tras el golpe.
+                    hp.Damage(20f);
+                    yield return null;
+                    yield return null;
+                    barHurtShown = vHud != null && vHud.HealthBarVisible;
+                    for (float barEnd = Time.realtimeSinceStartup + SpellSimulator.Player.VitalityRules.BarHold + 0.5f; Time.realtimeSinceStartup < barEnd;) yield return null;
+                    barHurtGone = vHud != null && !vHud.HealthBarVisible && hp.Fraction < 0.999f;
+                    hp.ResetHealth();
                     vBody.linearVelocity = Vector3.zero;
                     vBody.position = vBack;
                     vitality.transform.SetPositionAndRotation(vBack, vBackRot);
@@ -1910,6 +2094,8 @@ namespace SpellSimulator.EditorTools
                     $"vida en Libre: el daño resta, la palanca del laboratorio lo apaga y al morir reaparece en el nexo con vida llena (vitalidad {vitality != null}, palanca {noDamageLever != null}, daño {hurts}, sin daño {shielded}, reaparece {revived})");
                 Check(barOnHit && faintOnDeath && barHidden,
                     $"barra de vida: aparece con el golpe, al morir hay desmayo y con la vida llena desaparece (barra {barOnHit}, desmayo {faintOnDeath}, se esconde {barHidden})");
+                Check(barHurtShown && barHurtGone,
+                    $"barra de vida (KI-173): aparece al recibir daño y se apaga sola aunque falte vida (aparece {barHurtShown}, se apaga {barHurtGone})");
             }
             var towerMap = Object.FindFirstObjectByType<SpellSimulator.World.Map.TowerMap>();
             Check(towerMap != null && Vector2.Distance(new Vector2(towerMap.transform.position.x, towerMap.transform.position.z),
@@ -1994,7 +2180,8 @@ namespace SpellSimulator.EditorTools
                 Vector2 d = shop != null ? new Vector2(shop.transform.position.x, shop.transform.position.z) - archive : Vector2.zero;
                 if (shop == null || d.y > -8f || d.magnitude < 15f || d.magnitude > 21f) offSouth += n + " ";
             }
-            Check(offSouth.Length == 0 && GameObject.Find("BazaarGate") != null, $"bazar sur: puestos y taller al sur del Archivo (fuera: {offSouth}) y portico «Tiendas»");
+            // KI-199 (Tamara): el portico «TIENDAS» del camino sur se saco; tiene que NO estar.
+            Check(offSouth.Length == 0 && GameObject.Find("BazaarGate") == null, $"bazar sur: puestos y taller al sur del Archivo (fuera: {offSouth}) y sin portico «Tiendas» (KI-199)");
             Check(leftovers.Length == 0 && paperAtWorkshop && runeStocks == 3 && runesNearShop && stampStocks == 5,
                 $"zona de entrenamiento vieja quitada (sobras: {leftovers}), taller del bazar ({paperAtWorkshop}), tienda de runas ({runeStocks}/3, runas al lado {runesNearShop}) y sellos hasta XXL ({stampStocks}/5)");
 

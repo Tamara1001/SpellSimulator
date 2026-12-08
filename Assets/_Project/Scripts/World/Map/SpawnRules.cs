@@ -48,6 +48,15 @@ namespace SpellSimulator.World.Map
             return skipTutorial ? Nexus : Terrace;
         }
 
+        /// <summary>
+        /// KI-190: segundos tras empezar el tutorial en los que se vigila que el jugador siga en la terraza, y cuanto (m) por debajo
+        /// del piso de la aparicion tienen que quedar los pies para dar por hecho que se cayo del balcon.
+        /// </summary>
+        public const float SpawnGuardSeconds = 4f, SpawnGuardDrop = 1f;
+
+        /// <summary>True si, recien aparecido en <paramref name="spawnY"/> (pivote), los pies (<paramref name="feetY"/>) cayeron por debajo del piso (KI-190).</summary>
+        public static bool FellFromSpawn(float spawnY, float feetY) => feetY < spawnY - BodyLift - SpawnGuardDrop;
+
         /// <summary>True si el jugador se cayo del mundo y hay que devolverlo al nexo.</summary>
         public static bool FellOut(float y) => y < FallHeight;
     }

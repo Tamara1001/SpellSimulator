@@ -49,7 +49,13 @@ namespace SpellSimulator.EditorTools.Map
         internal static readonly Color Iron = new Color(0.2f, 0.19f, 0.2f);
         internal static readonly Color Brass = new Color(0.8f, 0.62f, 0.28f);
         private static readonly Color Inlay = new Color(0.32f, 0.36f, 0.62f);
+        private static readonly Color Rope = new Color(0.62f, 0.52f, 0.36f);
+        private static readonly Vector2[] MenhirProfile = { new Vector2(-0.5f, 1f), new Vector2(-0.15f, 0.97f), new Vector2(0.28f, 0.8f), new Vector2(0.42f, 0.52f) };
+        private static readonly Vector2[] MenhirStraight = { new Vector2(-0.5f, 1f), new Vector2(-0.1f, 0.98f), new Vector2(0.34f, 0.93f), new Vector2(0.43f, 0.78f) };
         private static readonly Color Crystal = new Color(0.55f, 0.85f, 0.95f);
+        private static readonly Color CaveCrystal = new Color(0.62f, 0.93f, 1f);
+        private static readonly Color CaveCrystalDeep = new Color(0.42f, 0.74f, 0.92f);
+        private static readonly Color CaveCrystalTip = new Color(0.9f, 0.98f, 1f);
         private static readonly Color Cushion = new Color(0.55f, 0.16f, 0.2f);
         private static readonly Color PortalDark = new Color(0.09f, 0.07f, 0.16f);
 
@@ -380,9 +386,30 @@ namespace SpellSimulator.EditorTools.Map
             foreach (float sx in new[] { -1f, 1f })
                 Col(t, new Vector3(sx * (gap + edge) * 0.5f, deck + railHeight * 0.5f, railAt), new Vector3(edge - gap, railHeight, railThick));
 
-            // Techo a cuatro aguas (cubre del fuego que cae) y remate de laton.
-            b.Frustum(Matrix4x4.TRS(new Vector3(0f, deck + 3.45f, 0f), Quaternion.Euler(0f, 45f, 0f), Vector3.one), 4.3f, 0f, 0f, 1.7f, 4, Roof, false, true);
-            B(b, new Vector3(0f, deck + 5.25f, 0f), new Vector3(0.14f, 0.3f, 0.14f), Brass);
+            // Techo a cuatro aguas (cubre del fuego que cae): cuerpo oscuro y, encima, tejas rojas con el material de la torre.
+            const float eaveRise = 3.45f, roofRise = 1.7f, roofHalf = 3.04f; // 4.3 m al vertice, girado 45 grados
+            b.Frustum(Matrix4x4.TRS(new Vector3(0f, deck + eaveRise, 0f), Quaternion.Euler(0f, 45f, 0f), Vector3.one), 4.3f, 0f, 0f, roofRise, 4, RoofDark, false, true);
+            var apex = new Vector3(0f, deck + eaveRise + roofRise, 0f);
+            var eaves = new[] { new Vector3(-roofHalf, deck + eaveRise, -roofHalf), new Vector3(roofHalf, deck + eaveRise, -roofHalf),
+                new Vector3(roofHalf, deck + eaveRise, roofHalf), new Vector3(-roofHalf, deck + eaveRise, roofHalf) };
+            var tiles = new LowPolyMesh();
+            for (int i = 0; i < 4; i++)
+            {
+                Vector3 e0 = eaves[i], e1 = eaves[(i + 1) % 4];
+                Vector3 n = Vector3.Cross(apex - e0, e1 - e0).normalized;
+                if (n.y < 0f) n = -n;
+                UpTri(tiles, e0 + n * 0.012f, apex + n * 0.012f, e1 + n * 0.012f, Roof);
+                Beam(b, e0 + Vector3.up * 0.04f, apex + Vector3.up * 0.04f, 0.1f, RoofDark); // cumbreras de las cuatro aristas
+                Beam(b, e0 + Vector3.down * 0.07f, e1 + Vector3.down * 0.07f, 0.12f, WoodB);  // tabla del alero
+            }
+            PyramidRoofTiles(t, tiles, "Struct_Watchtower_Tejas", apex.y, roofRise / Mathf.Sqrt(roofRise * roofRise + roofHalf * roofHalf));
+            // Remate de laton: base, bola facetada y aguja.
+            b.Frustum(Matrix4x4.Translate(apex), 0.12f, 0.09f, 0f, 0.12f, 6, Brass);
+            b.Frustum(Matrix4x4.Translate(apex + Vector3.up * 0.12f), 0.07f, 0.11f, 0f, 0.09f, 6, Brass, false);
+            b.Frustum(Matrix4x4.Translate(apex + Vector3.up * 0.21f), 0.11f, 0.06f, 0f, 0.09f, 6, Brass, false);
+            b.Frustum(Matrix4x4.Translate(apex + Vector3.up * 0.3f), 0.06f, 0f, 0f, 0.3f, 6, Brass, false);
+            // Linterna de Coco colgada en el centro, bajo el techo (vidrio HDR, sin luz real): de noche se ve la atalaya de lejos.
+            WhaProps.CocoLanternInto(b, new Vector3(0f, deck + 2.55f, 0f), 0.38f, TowerBuilder.LanternGlow, eaveRise - 2.55f - 0.38f);
 
             // Marco de la pizarra fija, sobre la baranda izquierda.
             Solid(b, t, new Vector3(-edge + 0.06f, deck + 1.3f, -0.6f), new Vector3(0.06f, 0.86f, 1.16f), WoodB);
@@ -460,7 +487,15 @@ namespace SpellSimulator.EditorTools.Map
             B(b, new Vector3(2.5f, f + 1.45f, 0f), new Vector3(0.24f, 0.06f, 1f), WoodB);
             B(b, new Vector3(2.5f, f + 1.45f, 0f), new Vector3(0.24f, 0.9f, 0.06f), WoodB);
             B(b, new Vector3(2.63f, f + 0.97f, 0f), new Vector3(0.14f, 0.06f, 1.15f), WoodB);
-            foreach (float sz in new[] { -1f, 1f }) B(b, new Vector3(2.63f, f + 1.45f, sz * 0.8f), new Vector3(0.04f, 0.95f, 0.55f), Shutter);
+            // Postigos rojos como los de la torre (plan #3) y jardinera con flores bajo la ventana.
+            foreach (float sz in new[] { -1f, 1f }) B(b, new Vector3(2.63f, f + 1.45f, sz * 0.8f), new Vector3(0.04f, 0.95f, 0.55f), CabinShutter);
+            B(b, new Vector3(2.76f, f + 0.86f, 0f), new Vector3(0.22f, 0.16f, 1.05f), WoodB, Soil);
+            for (int k = 0; k < 7; k++)
+            {
+                float z = -0.42f + k * 0.14f, hgt = 0.08f + 0.05f * ((k * 37) % 3);
+                B(b, new Vector3(2.76f, f + 0.94f + hgt * 0.5f, z), new Vector3(0.06f, hgt, 0.04f), Leaf);
+                B(b, new Vector3(2.76f, f + 0.96f + hgt, z), new Vector3(0.09f, 0.06f, 0.09f), Flowers[k % Flowers.Length]);
+            }
             // Vano de la puerta: x en [-0.65, 0.65] y hasta f + 2.1. El marco va metido en el vano (los montantes entran 6 cm en
             // la pared y no comparten cara con ella; el cabezal es menos profundo que los montantes): sin caras coplanares.
             Solid(b, t, new Vector3(-1.6f, wy, 2f), new Vector3(1.9f, wall, 0.2f), Plaster);
@@ -478,6 +513,10 @@ namespace SpellSimulator.EditorTools.Map
                     B(b, new Vector3(sx * 2.55f, wy, sz * 2.05f), new Vector3(0.28f, wall + 0.05f, 0.28f), WoodB);
             foreach (float sz in new[] { -1f, 1f }) B(b, new Vector3(0f, top + 0.06f, sz * 2.05f), new Vector3(5.4f, 0.14f, 0.26f), WoodB);
             foreach (float sx in new[] { -1f, 1f }) B(b, new Vector3(sx * 2.55f, top + 0.055f, 0f), new Vector3(0.22f, 0.12f, 4.3f), WoodB);
+            // Entramado por fuera (plan #3): viga a media altura y cruces en el fondo y en el costado izquierdo. Van 5 cm por fuera
+            // del revoque (la cara de atrás de cada viga queda tapada contra la pared, sin caras coplanares hacia afuera).
+            CabinTimber(b, new Vector3(0f, 0f, -2.1f), Vector3.right, Vector3.back, 4.82f, f, wall);
+            CabinTimber(b, new Vector3(-2.6f, 0f, 0f), Vector3.forward, Vector3.left, 3.82f, f, wall);
 
             // Hastiales (de dos caras) y techo a dos aguas con cumbrera y chimenea.
             foreach (float sx in new[] { -1f, 1f })
@@ -490,17 +529,29 @@ namespace SpellSimulator.EditorTools.Map
             }
             float slope = Mathf.Atan2(rise, 2.1f);
             float len = (2.1f + 0.45f) / Mathf.Cos(slope);
+            // Plan #3: tejas rojas con el material de la torre (StylizedRoof, UV de teja) en una malla aparte, 1,2 cm sobre la losa del techo.
+            var tiles = new LowPolyMesh();
             foreach (float s in new[] { -1f, 1f })
             {
                 var d = new Vector3(0f, -Mathf.Sin(slope), s * Mathf.Cos(slope));
                 Quaternion r = Quaternion.LookRotation(d);
                 Vector3 c = new Vector3(0f, ridge, 0f) + d * (len * 0.5f) + r * new Vector3(0f, 0.08f, 0f);
                 var size = new Vector3(6f, 0.16f, len);
-                b.Box(Matrix4x4.TRS(c, r, Vector3.one), size, RoofDark, Roof);
+                b.Box(Matrix4x4.TRS(c, r, Vector3.one), size, RoofDark, RoofDark);
                 RotCol(t, "RoofCollider", c, r, size);
+                Vector3 T(float x, float z) => c + r * new Vector3(x, 0.08f + 0.012f, z);
+                UpQuad(tiles, T(-3f, -len * 0.5f), T(3f, -len * 0.5f), T(3f, len * 0.5f), T(-3f, len * 0.5f), Roof);
             }
+            CabinRoofTiles(t, tiles, "Struct_" + name + "_Tejas", ridge, slope);
             B(b, new Vector3(0f, ridge + 0.12f, 0f), new Vector3(6.1f, 0.16f, 0.2f), RoofDark);
+            // Chimenea de piedra con remate (losa que sobresale y boca oscura).
             B(b, new Vector3(-1.4f, ridge - 0.2f, -0.9f), new Vector3(0.5f, 1.6f, 0.5f), StoneA);
+            B(b, new Vector3(-1.4f, ridge + 0.66f, -0.9f), new Vector3(0.62f, 0.12f, 0.62f), StoneB);
+            B(b, new Vector3(-1.4f, ridge + 0.73f, -0.9f), new Vector3(0.3f, 0.02f, 0.3f), new Color(0.12f, 0.1f, 0.1f));
+            // Linterna de Coco colgada de un brazo junto a la puerta (vidrio encendido por color HDR, sin luz real: Quest).
+            B(b, new Vector3(0.98f, f + 2.25f, 2.3f), new Vector3(0.05f, 0.05f, 0.42f), WoodB);
+            B(b, new Vector3(0.98f, f + 2.1f, 2.13f), new Vector3(0.06f, 0.36f, 0.06f), WoodB);
+            WhaProps.CocoLanternInto(b, new Vector3(0.98f, f + 1.72f, 2.47f), 0.38f, TowerBuilder.LanternGlow, 0.13f);
 
             // Atril con el libro (mira al centro de la cabana).
             var lectern = Matrix4x4.TRS(new Vector3(1.5f, f, -1.2f), Quaternion.Euler(0f, 180f, 0f), Vector3.one);
@@ -521,6 +572,104 @@ namespace SpellSimulator.EditorTools.Map
             if (!string.IsNullOrEmpty(bookId)) Book(t, bookId, t.TransformPoint(bookAt.GetColumn(3)), t.rotation * bookAt.rotation);
             CanvasDesigns.Sign(t, lit, "Sign_Struct_" + name, t.TransformPoint(new Vector3(2.3f, 0f, 3.4f)), t.forward,
                 title, string.IsNullOrEmpty(bookId) ? "Mesa con tinta\ny papeles." : "Mesa con tinta, papeles\ny un libro de hechizos.");
+        }
+
+        // Plan de estructuras #3 (cabañas): colores y piezas.
+        private static readonly Color CabinShutter = new Color(0.62f, 0.17f, 0.15f);
+        private static readonly Color Soil = new Color(0.3f, 0.2f, 0.13f);
+        private static readonly Color Leaf = new Color(0.27f, 0.5f, 0.24f);
+        private static readonly Color[] Flowers = { new Color(0.86f, 0.36f, 0.42f), new Color(0.95f, 0.82f, 0.36f), new Color(0.6f, 0.5f, 0.85f) };
+        /// <summary>Metros de teja por repetición de la textura (a lo ancho y a lo largo de la caída), parecido a la torre.</summary>
+        private const float CabinTileU = 2.5f, CabinTileV = 1.8f;
+
+        /// <summary>
+        /// Entramado por fuera de una pared (cabaña): viga a media altura y dos cruces, apoyados en el plano <paramref name="face"/>
+        /// (normal <paramref name="normal"/> hacia afuera). Cada pieza tiene otro espesor para que sus caras de afuera no coincidan.
+        /// </summary>
+        private static void CabinTimber(LowPolyMesh b, Vector3 face, Vector3 along, Vector3 normal, float length, float floor, float wall)
+        {
+            Quaternion inWall = Quaternion.LookRotation(-normal, Vector3.up);   // +Z local hacia la pared, +X local a lo largo
+            if (Vector3.Dot(inWall * Vector3.right, along) < 0f) inWall = Quaternion.LookRotation(normal, Vector3.up);
+            Vector3 At(float s, float y, float depth) => face + along * s + Vector3.up * y + normal * (depth * 0.5f);
+            float y0 = floor + 0.12f, y1 = floor + wall - 0.06f, mid = floor + wall * 0.5f;
+            b.Box(Matrix4x4.TRS(At(0f, mid, 0.07f), inWall, Vector3.one), new Vector3(length, 0.14f, 0.07f), WoodB);
+            float q = length * 0.25f;
+            foreach (float cx in new[] { -q, q })
+            {
+                float run = q * 1.7f, diag = Mathf.Sqrt(run * run + (y1 - y0) * (y1 - y0)), angle = Mathf.Atan2(y1 - y0, run) * Mathf.Rad2Deg;
+                for (int k = 0; k < 2; k++)
+                {
+                    float depth = k == 0 ? 0.05f : 0.06f;
+                    var rot = inWall * Quaternion.Euler(0f, 0f, k == 0 ? angle : -angle);
+                    b.Box(Matrix4x4.TRS(At(cx, (y0 + y1) * 0.5f, depth), rot, Vector3.one), new Vector3(diag, 0.11f, depth), WoodB);
+                }
+            }
+        }
+
+        /// <summary>Cuadrilátero de una cara que mira hacia arriba (se invierte el orden si hace falta).</summary>
+        private static void UpQuad(LowPolyMesh b, Vector3 p0, Vector3 p1, Vector3 p2, Vector3 p3, Color color)
+        {
+            if (Vector3.Cross(p2 - p0, p3 - p1).y >= 0f) b.Quad(p0, p1, p2, p3, color);
+            else b.Quad(p0, p3, p2, p1, color);
+        }
+
+        /// <summary>Triángulo de una cara que mira hacia arriba (se invierte el orden si hace falta).</summary>
+        private static void UpTri(LowPolyMesh b, Vector3 p0, Vector3 p1, Vector3 p2, Color color)
+        {
+            if (Vector3.Cross(p1 - p0, p2 - p0).y >= 0f) b.Tri(p0, p1, p2, color);
+            else b.Tri(p0, p2, p1, color);
+        }
+
+        /// <summary>
+        /// Malla de tejas de la cabaña con el material del techo de la torre (StylizedRoof, modo _UV_TEX): UV0.xy en metros/repetición
+        /// (a lo ancho y a lo largo de la caída desde la cumbrera), UV0.z = 1 (teja). Hijo de la raíz, sin collider (los RoofCollider siguen).
+        /// </summary>
+        private static void CabinRoofTiles(Transform t, LowPolyMesh tiles, string name, float ridge, float slope)
+        {
+            Mesh mesh = tiles.Build(name);
+            var v = mesh.vertices;
+            var uv = new List<Vector4>(v.Length);
+            foreach (var p in v)
+            {
+                float down = Mathf.Sqrt((ridge - p.y) * (ridge - p.y) + p.z * p.z);
+                uv.Add(new Vector4(p.x / CabinTileU, down / CabinTileV, 1f, 0f));
+            }
+            RoofTileChild(t, mesh, uv, name);
+        }
+
+        /// <summary>
+        /// Tejas de un techo piramidal (atalaya): por cara, U en metros a lo largo del alero y V en metros por la caída desde el vértice.
+        /// <paramref name="slopeSin"/> es el seno de la pendiente (alto / largo de la caída).
+        /// </summary>
+        private static void PyramidRoofTiles(Transform t, LowPolyMesh tiles, string name, float apexY, float slopeSin)
+        {
+            Mesh mesh = tiles.Build(name);
+            var v = mesh.vertices;
+            var tri = mesh.triangles;
+            var uv = new List<Vector4>(new Vector4[v.Length]);
+            for (int k = 0; k < tri.Length; k += 3)
+            {
+                Vector3 n = Vector3.Cross(v[tri[k + 1]] - v[tri[k]], v[tri[k + 2]] - v[tri[k]]);
+                Vector3 along = Vector3.Cross(Vector3.up, new Vector3(n.x, 0f, n.z)).normalized;
+                for (int j = 0; j < 3; j++)
+                {
+                    Vector3 p = v[tri[k + j]];
+                    uv[tri[k + j]] = new Vector4(Vector3.Dot(p, along) / CabinTileU, (apexY - p.y) / slopeSin / CabinTileV, 1f, 0f);
+                }
+            }
+            RoofTileChild(t, mesh, uv, name);
+        }
+
+        /// <summary>Hijo estático de la raíz con la malla de tejas y el material del techo de la torre (sin collider).</summary>
+        private static void RoofTileChild(Transform t, Mesh mesh, List<Vector4> uv, string name)
+        {
+            mesh.SetUVs(0, uv);
+            var go = new GameObject(name);
+            go.transform.SetParent(t, false);
+            go.AddComponent<MeshFilter>().sharedMesh = MapBuilder.SaveMesh(mesh);
+            var roofMat = AssetDatabase.LoadAssetAtPath<Material>(TowerBuilder.RoofMaterialPath);
+            go.AddComponent<MeshRenderer>().sharedMaterial = roofMat != null ? roofMat : lit;
+            go.isStatic = true;
         }
 
         // ---------------------------------------------------------------- cueva
@@ -576,13 +725,29 @@ namespace SpellSimulator.EditorTools.Map
             Col(t, new Vector3(0f, bot + hb * 0.5f, -8.4f), new Vector3(11f, hb, 3.1f));
             Chunk(b, new Vector3(0f, f + 4.1f, 1.9f), new Vector3(5.2f, 1.6f, 3.8f), 2f, seed + 10, Rock, Moss);
 
-            // Cristales en los rincones (color de vertice, sin emision) y altar del tintero.
-            foreach (var at in new[] { new Vector3(-2.7f, f, -5.4f), new Vector3(2.8f, f, -5.2f), new Vector3(-2.9f, f, -0.5f) })
-                for (int k = 0; k < 3; k++)
-                    b.Frustum(Matrix4x4.TRS(at + new Vector3(0.12f * k - 0.12f, 0f, 0.08f * k), Quaternion.Euler(12f * (k - 1), 40f * k, 8f * k), Vector3.one),
-                        0.09f + 0.03f * k, 0f, 0f, 0.35f + 0.15f * k, 5, Crystal, false);
+            // Estalactitas colgando del techo (conos invertidos, fuera del paso del portal y del altar).
+            var drips = new[] { new Vector3(-2.4f, 0f, -3.9f), new Vector3(-1.6f, 0f, -1.2f), new Vector3(1.4f, 0f, -4.6f), new Vector3(2.2f, 0f, -3.1f),
+                new Vector3(-0.9f, 0f, -5.6f), new Vector3(0.9f, 0f, -0.6f), new Vector3(-2.6f, 0f, -5.5f), new Vector3(2.6f, 0f, -0.9f) };
+            for (int k = 0; k < drips.Length; k++)
+            {
+                float len = 0.35f + 0.25f * ((k * 5) % 4) / 3f, r = 0.1f + 0.05f * (k % 3);
+                var m = Matrix4x4.TRS(new Vector3(drips[k].x, f + 3.32f, drips[k].z), Quaternion.Euler(180f, 37f * k, 0f), Vector3.one);
+                b.Frustum(m, r, 0f, 0f, len, 5, LowPolyMesh.Jitter(CaveWall, 0.04f, seed + 20 + k), false);
+            }
+
+            // Cristales en los rincones: racimos más grandes, celestes con puntas casi blancas (color de vertice, sin emision).
+            foreach (var at in new[] { new Vector3(-2.7f, f, -5.4f), new Vector3(2.8f, f, -5.2f), new Vector3(-2.9f, f, -0.5f), new Vector3(2.9f, f, -3.6f) })
+                for (int k = 0; k < 4; k++)
+                {
+                    var cm = Matrix4x4.TRS(at + new Vector3(0.13f * k - 0.2f, 0f, 0.09f * ((k * 3) % 4) - 0.12f), Quaternion.Euler(14f * (k - 1.5f), 47f * k, 10f * (k % 2 == 0 ? 1 : -1)), Vector3.one);
+                    float cr = 0.1f + 0.035f * k, ch = 0.4f + 0.17f * k;
+                    b.Frustum(cm, cr, cr * 0.85f, 0f, ch * 0.75f, 6, k % 2 == 0 ? CaveCrystal : CaveCrystalDeep, false);
+                    b.Frustum(cm, cr * 0.85f, 0f, ch * 0.75f, ch, 6, CaveCrystalTip, false);
+                }
             Solid(b, t, new Vector3(2.5f, f + 0.4f, -1.6f), new Vector3(0.6f, 0.8f, 0.6f), StoneB, StoneA);
             Steps(b, t, 0f, 3.9f, 2.4f, f, CaveFloor);
+            // Linterna Coco colgada del techo: es la fuente de la CaveLight (cálida), una sola luz.
+            WhaProps.CocoLanternInto(b, new Vector3(0f, f + 2.62f, -2.8f), 0.38f, TowerBuilder.LanternGlow, 0.32f);
             Finish(t, b, "Struct_Cave");
 
             BuildPortal(t, "cave", new Vector3(0f, f, -4.9f), 0f, PortalBase.Floor);
@@ -592,12 +757,12 @@ namespace SpellSimulator.EditorTools.Map
 
             var lightGo = new GameObject("CaveLight");
             lightGo.transform.SetParent(t, false);
-            lightGo.transform.localPosition = new Vector3(0f, f + 2.6f, -2.8f);
+            lightGo.transform.localPosition = new Vector3(0f, f + 2.78f, -2.8f);
             var light = lightGo.AddComponent<Light>();
             light.type = LightType.Point;
-            light.color = new Color(0.72f, 0.8f, 1f);
+            light.color = new Color(1f, 0.76f, 0.5f);
             light.range = 7f;
-            light.intensity = 0.9f;
+            light.intensity = 1.1f;
             light.shadows = LightShadows.None;
 
             CanvasDesigns.Sign(t, lit, "Sign_Struct_Cave", t.TransformPoint(new Vector3(3.6f, 0f, 6.2f)), t.forward,
@@ -641,8 +806,88 @@ namespace SpellSimulator.EditorTools.Map
             for (int i = 0; i < 4; i++)
                 low = Mathf.Min(low, Rel(t, at.x + ((i & 1) == 0 ? -0.5f : 0.5f) * size.x, at.y + ((i & 2) == 0 ? -0.5f : 0.5f) * size.y));
             float bottom = low - 0.4f, top = g + height;
-            Chunk(b, new Vector3(at.x, (top + bottom) * 0.5f, at.y), new Vector3(size.x, top - bottom, size.y), yaw, seed, Rock, Moss);
+            Boulder(b, new Vector3(at.x, (top + bottom) * 0.5f, at.y), new Vector3(size.x, top - bottom, size.y), yaw, seed, Rock, Moss);
             Col(t, new Vector3(at.x, (top - 0.08f + bottom) * 0.5f, at.y), new Vector3(size.x * 0.84f, top - 0.08f - bottom, size.y * 0.84f));
+        }
+
+        /// <summary>
+        /// Roca facetada de los peñascos (plan de estructuras #1): en vez de una caja, un prisma de 7 lados en 4 anillos con ruido
+        /// (pie, panza, hombro y copete) y una cumbre. Panza más clara (estrato), pie más oscuro y musgo en lo que mira para arriba.
+        /// Cabe en la misma caja que la de antes (<paramref name="size"/>), así el collider de RockBlock sigue sirviendo.
+        /// <paramref name="profile"/>: anillos (altura relativa, radio relativo) propios; el último es el copete bajo la cumbre.
+        /// </summary>
+        private static void Boulder(LowPolyMesh b, Vector3 center, Vector3 size, float yaw, int seed, Color side, Color top, Vector2[] profile = null)
+        {
+            const int sides = 7;
+            var rng = new System.Random(seed);
+            float R(float lo, float hi) => lo + (float)rng.NextDouble() * (hi - lo);
+            var rot = Quaternion.Euler(0f, yaw, 0f);
+            Vector3 h = size * 0.5f;
+            // (altura relativa -0,5..0,5, radio relativo) de cada anillo.
+            // Con profile (p. ej. los menhires) se usan esos anillos; si no, el perfil de peñasco.
+            Vector2[] rings = profile ?? new[] { new Vector2(-0.5f, 0.93f), new Vector2(-0.08f, 1f), new Vector2(R(0.22f, 0.32f), R(0.8f, 0.88f)), new Vector2(R(0.4f, 0.46f), R(0.45f, 0.6f)) };
+            float phase = R(0f, 360f);
+            var p = new Vector3[rings.Length, sides];
+            for (int r = 0; r < rings.Length; r++)
+                for (int i = 0; i < sides; i++)
+                {
+                    float a = (phase + i * 360f / sides + R(-14f, 14f)) * Mathf.Deg2Rad;
+                    float k = rings[r].y * R(0.86f, 1f);
+                    float y = rings[r].x + (r == 0 ? 0f : R(-0.05f, 0.05f));
+                    p[r, i] = center + rot * new Vector3(Mathf.Cos(a) * h.x * k, y * size.y, Mathf.Sin(a) * h.z * k);
+                }
+            Vector3 crown = center + rot * new Vector3(R(-0.08f, 0.08f) * h.x, (0.5f + R(-0.03f, 0.02f)) * size.y, R(-0.08f, 0.08f) * h.z);
+            int face = 0;
+            Color Tone(Color c, float k) => LowPolyMesh.Jitter(c * k, 0.08f, seed * 7 + face++);
+            float[] band = { 0.84f, 1.06f, 0.95f };   // pie oscuro, estrato claro, hombro
+            for (int r = 0; r < rings.Length - 1; r++)
+                for (int i = 0; i < sides; i++)
+                {
+                    Vector3 b0 = p[r, i], b1 = p[r, (i + 1) % sides], t0 = p[r + 1, i], t1 = p[r + 1, (i + 1) % sides];
+                    foreach (var (x, y, z) in new[] { (b0, t0, t1), (b0, t1, b1) })
+                    {
+                        float up = Mathf.Abs(Vector3.Cross(y - x, z - x).normalized.y);
+                        Color c = r >= 1 && up > 0.6f ? Tone(top, 1f) : Tone(side, band[r]);
+                        c.a = 1f;
+                        b.Tri(x, y, z, c);
+                    }
+                }
+            Vector3 sole = center + Vector3.down * (0.5f * size.y);
+            for (int i = 0; i < sides; i++)
+            {
+                Color c = Tone(top, 1f);
+                c.a = 1f;
+                b.Tri(p[rings.Length - 1, i], crown, p[rings.Length - 1, (i + 1) % sides], c);
+                // Base cerrada (se ve en las rocas que no están enterradas, como el dintel de la cueva).
+                Color under = Tone(side, 0.7f);
+                under.a = 1f;
+                b.Tri(sole, p[0, i], p[0, (i + 1) % sides], under);
+            }
+        }
+
+        /// <summary>
+        /// Columna del santuario sobre el suelo <paramref name="foot"/>: basa cuadrada con musgo, fuste de 10 caras levemente cónico y,
+        /// si está entera, collarín y capitel hasta <paramref name="shaftTop"/> + 0,25 (donde apoya el dintel). Quebrada: el fuste
+        /// termina en un muñón inclinado con la rotura musgosa.
+        /// </summary>
+        private static void ShrineColumn(LowPolyMesh b, Vector3 foot, float shaftTop, bool whole, int seed)
+        {
+            Color stone = LowPolyMesh.Jitter(StoneA, 0.04f, seed);
+            b.Box(Matrix4x4.Translate(foot + new Vector3(0f, 0.05f, 0f)), new Vector3(0.9f, 0.5f, 0.9f), StoneB, Moss);
+            b.Frustum(Matrix4x4.Translate(foot + new Vector3(0f, 0.3f, 0f)), 0.38f, 0.31f, 0f, 0.12f, 10, StoneB, false);
+            b.Frustum(Matrix4x4.Translate(foot + new Vector3(0f, 0.42f, 0f)), 0.31f, 0.27f, 0f, shaftTop - 0.42f, 10, stone, !whole);
+            if (whole)
+            {
+                b.Frustum(Matrix4x4.Translate(foot + new Vector3(0f, shaftTop, 0f)), 0.29f, 0.29f, 0f, 0.05f, 10, StoneB, false);
+                b.Frustum(Matrix4x4.Translate(foot + new Vector3(0f, shaftTop + 0.05f, 0f)), 0.27f, 0.4f, 0f, 0.1f, 10, stone, false);
+                b.Box(Matrix4x4.Translate(foot + new Vector3(0f, shaftTop + 0.2f, 0f)), new Vector3(0.84f, 0.1f, 0.84f), StoneB, StoneA);
+            }
+            else
+            {
+                var tilt = Quaternion.Euler(14f, 30f, -9f);
+                b.Frustum(Matrix4x4.TRS(foot + new Vector3(0.03f, shaftTop - 0.06f, 0f), tilt, Vector3.one), 0.27f, 0.19f, 0f, 0.36f, 10, stone, false);
+                b.Frustum(Matrix4x4.TRS(foot + new Vector3(0.03f, shaftTop - 0.06f, 0f), tilt, Vector3.one), 0.19f, 0f, 0.36f, 0.44f, 10, Moss, false);
+            }
         }
 
         // ---------------------------------------------------------------- circulo de piedras
@@ -664,7 +909,9 @@ namespace SpellSimulator.EditorTools.Map
                 bool trilith = i >= 2 && i <= 5;
                 float h = trilith ? 2.6f : 1.7f + 0.8f * Mathf.PerlinNoise(i * 0.73f, 3.1f);
                 float yaw = Mathf.Atan2(-Mathf.Cos(a), -Mathf.Sin(a)) * Mathf.Rad2Deg;
-                Chunk(b, new Vector3(p.x, (bottom + g + h) * 0.5f, p.z), new Vector3(0.95f, g + h - bottom, 0.6f), yaw, 6200 + i, StoneA, Moss, trilith ? 0.05f : 0.12f);
+                // Menhir facetado (plan de estructuras #6): más ancho al pie, hombros caídos y musgo en la cumbre; los del trilito, más rectos.
+                Boulder(b, new Vector3(p.x, (bottom + g + h) * 0.5f, p.z), new Vector3(0.95f, g + h - bottom, 0.6f), yaw, 6200 + i, StoneA, Moss,
+                    trilith ? MenhirStraight : MenhirProfile);
                 var cap = t.gameObject.AddComponent<CapsuleCollider>();
                 cap.direction = 1;
                 cap.radius = 0.42f;
@@ -703,20 +950,27 @@ namespace SpellSimulator.EditorTools.Map
             float yaw = t.eulerAngles.y;
             var b = new LowPolyMesh();
 
-            // Pilar entero con el muñon del dintel, pilar quebrado y el dintel caido.
+            // Pilar entero con el muñon del dintel, pilar quebrado y el dintel caido. Columnas con basa y capitel (plan de estructuras #6);
+            // los colliders siguen siendo las mismas cajas.
             float gl = Rel(t, -1.7f, -1.9f), gr = Rel(t, 1.7f, -1.9f);
-            Chunk(b, new Vector3(-1.7f, gl + 1.45f, -1.9f), new Vector3(0.7f, 3.7f, 0.7f), 4f, 6400, StoneA, StoneA, 0.06f);
+            ShrineColumn(b, new Vector3(-1.7f, gl, -1.9f), 3.05f, true, 6400);
             Col(t, new Vector3(-1.7f, gl + 1.45f, -1.9f), new Vector3(0.62f, 3.7f, 0.62f));
             Solid(b, t, new Vector3(-1.15f, gl + 3.52f, -1.9f), new Vector3(1.9f, 0.44f, 0.7f), StoneB, StoneA);
-            Chunk(b, new Vector3(1.7f, gr + 0.6f, -1.9f), new Vector3(0.7f, 2f, 0.7f), -6f, 6401, StoneA, Moss, 0.3f);
+            ShrineColumn(b, new Vector3(1.7f, gr, -1.9f), 1.2f, false, 6401);
             Col(t, new Vector3(1.7f, gr + 0.55f, -1.9f), new Vector3(0.62f, 1.9f, 0.62f));
             float gf = Rel(t, 2.9f, 0.4f);
-            Chunk(b, new Vector3(2.9f, gf + 0.15f, 0.4f), new Vector3(2f, 0.5f, 0.65f), 35f, 6402, StoneB, Moss, 0.15f);
+            Boulder(b, new Vector3(2.9f, gf + 0.15f, 0.4f), new Vector3(2f, 0.5f, 0.65f), 35f, 6402, StoneB, Moss);
             Col(t, new Vector3(2.9f, gf + 0.15f, 0.4f), new Vector3(1.5f, 0.5f, 1.1f));
+            // Tambor de la columna quebrada, caído junto al dintel.
+            float gd = Rel(t, 2.35f, 1.45f);
+            var drumRot = Quaternion.Euler(0f, 35f, 90f);
+            var drumAt = new Vector3(2.35f, gd + 0.24f, 1.45f);
+            b.Frustum(Matrix4x4.TRS(drumAt + drumRot * new Vector3(0f, -0.32f, 0f), drumRot, Vector3.one), 0.29f, 0.28f, 0f, 0.64f, 10, LowPolyMesh.Jitter(StoneA, 0.05f, 6405), true, true);
+            RotCol(t, "DrumCollider", drumAt, Quaternion.Euler(0f, 35f, 0f), new Vector3(0.64f, 0.5f, 0.5f));
             for (int i = 0; i < 3; i++)
             {
                 var at = new Vector2(-2.6f + i * 0.5f, -0.6f + i * 0.7f);
-                Chunk(b, new Vector3(at.x, Rel(t, at.x, at.y) + 0.1f, at.y), new Vector3(0.45f, 0.4f, 0.4f), 20f * i, 6410 + i, StoneB, Moss, 0.2f);
+                Boulder(b, new Vector3(at.x, Rel(t, at.x, at.y) + 0.1f, at.y), new Vector3(0.45f, 0.4f, 0.4f), 20f * i, 6410 + i, StoneB, Moss);
             }
             Finish(t, b, "Struct_Shrine", MapBuilder.RockMaterial());
 
@@ -809,9 +1063,15 @@ namespace SpellSimulator.EditorTools.Map
                     float top = min + h;
                     Col(t, new Vector3(sx * 1.35f, (g - 0.3f + top) * 0.5f, z), new Vector3(0.1f, top - g + 0.3f, 0.1f));
                 }
-            Solid(b, t, new Vector3(-0.9f, Rel(t, -0.9f, -1.1f) + 0.25f, -1.1f), new Vector3(0.5f, 0.5f, 0.5f), WoodA, Plank);
-            Solid(b, t, new Vector3(0.9f, Rel(t, 0.9f, -1.1f) + 0.25f, -1.1f), new Vector3(0.5f, 0.5f, 0.5f), WoodA, Plank);
-            Solid(b, t, new Vector3(0.9f, Rel(t, 0.9f, -1.1f) + 0.7f, -1.1f), new Vector3(0.4f, 0.4f, 0.4f), WoodB, Plank);
+            // Mercadería al costado con el kit de muebles (caja, canasta y barril); los colliders, las mismas cajas de antes.
+            float gc = Rel(t, -0.9f, -1.1f), gk = Rel(t, 0.9f, -1.1f);
+            BakeFitted(b, "SM_Caja_80", 0.5f, new Vector3(-0.9f, gc, -1.1f), 8f);
+            BakeFitted(b, "SM_Canasta", 0.28f, new Vector3(-0.92f, gc + 0.5f, -1.08f), -20f);
+            Col(t, new Vector3(-0.9f, gc + 0.25f, -1.1f), new Vector3(0.5f, 0.5f, 0.5f));
+            BakeFitted(b, "SM_Barril", 0.9f, new Vector3(0.9f, gk, -1.1f), 30f);
+            Col(t, new Vector3(0.9f, gk + 0.45f, -1.1f), new Vector3(0.55f, 0.9f, 0.55f));
+            // Linterna de Coco colgada bajo el toldo, en la esquina del frente (vidrio HDR, sin luz real).
+            WhaProps.CocoLanternInto(b, new Vector3(1.12f, min + 1.72f, 0.8f), 0.34f, TowerBuilder.LanternGlow, 0.12f);
             Finish(t, b, "Struct_SupplyStall");
 
             TowerBuilder.Table(t, lit, "StallCounter", t.rotation * new Vector3(0f, min, 0.15f), yaw, 2.4f, 0.8f);
@@ -838,12 +1098,17 @@ namespace SpellSimulator.EditorTools.Map
             var b = new LowPolyMesh();
             // Muro de practica al fondo (piedra con tapa clara) y dos pilas de piedra bajas a los lados.
             float wg = Rel(t, 0f, 5.6f);
-            Solid(b, t, new Vector3(0f, wg + 1.3f, 5.6f), new Vector3(5.2f, 2.6f, 0.9f), StoneB, StoneA);
+            // Muro de pirca (hiladas de piedras sueltas con tapa de lajas) sobre un núcleo oscuro; el collider es la caja de siempre.
+            StoneCourses(b, new Vector3(0f, wg, 5.6f), new Vector3(5.2f, 2.6f, 0.9f), 6500);
+            Col(t, new Vector3(0f, wg + 1.3f, 5.6f), new Vector3(5.2f, 2.6f, 0.9f));
             foreach (float sx in new[] { -3.4f, 3.4f })
             {
                 float g = Rel(t, sx, 5.6f);
-                Solid(b, t, new Vector3(sx, g + 0.45f, 5.6f), new Vector3(1.1f, 0.9f, 0.9f), StoneA, Moss);
+                Boulder(b, new Vector3(sx, g + 0.45f, 5.6f), new Vector3(1.1f, 0.9f, 0.9f), sx * 9f, 6520 + (sx > 0f ? 1 : 0), StoneA, Moss);
+                Col(t, new Vector3(sx, g + 0.45f, 5.6f), new Vector3(1.1f, 0.9f, 0.9f));
             }
+            // Toldo a rayas sobre el mostrador (como el de las tiendas): dos postes atrás, caída hacia el patio y faldón con picos.
+            StripedAwning(b, t, min, new Vector2(-4.1f, -2.3f), -2.3f, -0.95f, 2.45f, 2.1f);
             Finish(t, b, "Struct_EarthWorkshop");
 
             // Mostrador con papeles y tintero fijo (a la izquierda del patio).
@@ -889,6 +1154,28 @@ namespace SpellSimulator.EditorTools.Map
             var b = new LowPolyMesh();
             Solid(b, t, new Vector3(0f, (f + fb) * 0.5f, 0f), new Vector3(6.4f, f - fb, 5f), StoneB, Plank);
             for (int k = -5; k <= 5; k++) B(b, new Vector3(k * 0.55f, f + 0.002f, 0f), new Vector3(0.02f, 0.006f, 4.9f), WoodB);
+            // Muelle de madera: pilotes alrededor, viga de borde y dos bolardos; farol con linterna de Coco en la esquina izquierda del lago
+            // (fuera de la línea de tiro del caballete, x ~ 0).
+            float pile = f - fb + 0.1f;
+            for (int k = 0; k <= 5; k++)
+            {
+                float x = -3.1f + k * 1.24f, z = -2.4f + k * 0.96f;
+                foreach (float s in new[] { -1f, 1f })
+                {
+                    B(b, new Vector3(x, fb + pile * 0.5f, s * 2.56f), new Vector3(0.2f, pile, 0.2f), LowPolyMesh.Jitter(WoodB, 0.05f, 6540 + k * 2 + (s > 0f ? 1 : 0)));
+                    B(b, new Vector3(s * 3.26f, fb + pile * 0.5f, z), new Vector3(0.2f, pile, 0.2f), LowPolyMesh.Jitter(WoodB, 0.05f, 6560 + k * 2 + (s > 0f ? 1 : 0)));
+                }
+            }
+            foreach (float s in new[] { -1f, 1f })
+            {
+                B(b, new Vector3(0f, f - 0.1f, s * 2.53f), new Vector3(6.5f, 0.16f, 0.1f), WoodA);
+                B(b, new Vector3(s * 3.23f, f - 0.1f, 0f), new Vector3(0.1f, 0.16f, 5.1f), WoodA);
+                b.Frustum(Matrix4x4.Translate(new Vector3(s * 1.4f, f, 2.3f)), 0.12f, 0.1f, 0f, 0.42f, 8, WoodB);
+                b.Frustum(Matrix4x4.Translate(new Vector3(s * 1.4f, f + 0.3f, 2.3f)), 0.135f, 0.135f, 0f, 0.05f, 8, Rope, false);
+            }
+            Solid(b, t, new Vector3(-2.95f, f + 1.05f, 2.2f), new Vector3(0.14f, 2.1f, 0.14f), WoodB);
+            B(b, new Vector3(-2.75f, f + 2.02f, 2.2f), new Vector3(0.5f, 0.08f, 0.08f), WoodB);
+            WhaProps.CocoLanternInto(b, new Vector3(-2.55f, f + 1.56f, 2.2f), 0.34f, TowerBuilder.LanternGlow, 0.08f);
             Finish(t, b, "Struct_WaterLab");
 
             // Caballete INVERTIDO de arranque (un caballete dispara por la cara escrita, hacia quien dibuja): el lienzo mira a tierra (-Z local) y
@@ -925,6 +1212,97 @@ namespace SpellSimulator.EditorTools.Map
                 "Ejercicio 1 · Columna", "Agua + <b>columna</b>: un chorro\nrecto. Dos columnas opuestas lo\nalargan. Con <b>convergencia</b>:\nchorro fino y fuerte.");
             CanvasDesigns.Sign(t, lit, "Sign_WaterLab_3", t.TransformPoint(new Vector3(3.7f, 0f, 2.4f)), toRight,
                 "Ejercicio 2 · Dispersión", "Agua + <b>dispersión</b>: lluvia en\nabanico. Un <b>pull</b> atrae\nel agua.");
+        }
+
+        /// <summary>Caja del FBX multi-pieza (todas sus piezas visibles) en el espacio del modelo.</summary>
+        private static Bounds PiecesBounds(string model)
+        {
+            bool any = false;
+            var bb = new Bounds();
+            foreach (var p in WhaProps.LoadPieces(model))
+                foreach (int i in p.Triangles)
+                {
+                    if (!any) { bb = new Bounds(p.Vertices[i], Vector3.zero); any = true; }
+                    else bb.Encapsulate(p.Vertices[i]);
+                }
+            return bb;
+        }
+
+        /// <summary>Mueble WHA (Muebles/) con la base centrada en <paramref name="at"/>, <paramref name="height"/> m de alto y girado <paramref name="yaw"/>.</summary>
+        private static void BakeFitted(LowPolyMesh b, string model, float height, Vector3 at, float yaw)
+        {
+            string path = WhaProps.Furniture + model;
+            var bb = PiecesBounds(path);
+            float k = height / Mathf.Max(1e-4f, bb.size.y);
+            WhaProps.BakePieces(b, path, Matrix4x4.TRS(at, Quaternion.Euler(0f, yaw, 0f), Vector3.one * k) * Matrix4x4.Translate(new Vector3(-bb.center.x, -bb.min.y, -bb.center.z)));
+        }
+
+        /// <summary>
+        /// Muro de pirca en la caja (<paramref name="foot"/> = centro del pie, <paramref name="size"/>): núcleo oscuro, hiladas de piedras
+        /// de largo y tono variados (cada una un poco más chica que su hueco, así se lee la junta) y una tapa de lajas claras.
+        /// </summary>
+        private static void StoneCourses(LowPolyMesh b, Vector3 foot, Vector3 size, int seed)
+        {
+            var rng = new System.Random(seed);
+            float R(float lo, float hi) => lo + (float)rng.NextDouble() * (hi - lo);
+            const int rows = 6;
+            float capH = 0.16f, rowH = (size.y - capH) / rows, half = size.x * 0.5f;
+            B(b, foot + new Vector3(0f, size.y * 0.5f, 0f), new Vector3(size.x - 0.06f, size.y - 0.04f, size.z - 0.08f), new Color(0.27f, 0.25f, 0.23f));
+            for (int r = 0; r < rows; r++)
+            {
+                float x = -half + (r % 2 == 0 ? 0f : R(0.2f, 0.45f)) - (r % 2 == 0 ? 0f : 0.5f);
+                while (x < half - 0.01f)
+                {
+                    float len = R(0.55f, 1.05f);
+                    float x0 = Mathf.Max(x, -half), x1 = Mathf.Min(x + len, half);
+                    if (x1 - x0 > 0.12f)
+                    {
+                        Color c = LowPolyMesh.Jitter(Color.Lerp(StoneB, StoneA, R(0f, 1f)), 0.05f, seed + r * 31 + (int)(x * 10f));
+                        float d = size.z + R(-0.05f, 0.04f);
+                        B(b, foot + new Vector3((x0 + x1) * 0.5f, (r + 0.5f) * rowH, R(-0.02f, 0.02f)), new Vector3(x1 - x0 - 0.04f, rowH - 0.04f, d), c);
+                    }
+                    x += len;
+                }
+            }
+            for (float x = -half; x < half - 0.01f;)
+            {
+                float len = R(0.7f, 1.2f), x1 = Mathf.Min(x + len, half);
+                B(b, foot + new Vector3((x + x1) * 0.5f, size.y - capH * 0.5f, 0f), new Vector3(x1 - x - 0.03f, capH, size.z + 0.1f),
+                    LowPolyMesh.Jitter(StoneA, 0.04f, seed + 900 + (int)(x * 10f)), Moss);
+                x = x1;
+            }
+        }
+
+        /// <summary>
+        /// Toldo a rayas apoyado en dos postes atrás (x de <paramref name="posts"/>, en z = <paramref name="backZ"/>) que cae hacia
+        /// <paramref name="frontZ"/>: alto <paramref name="backH"/> atrás y <paramref name="frontH"/> adelante (sobre <paramref name="floor"/>),
+        /// con ménsulas, rayas rojas y crema y un faldón con picos. Solo los postes tienen collider.
+        /// </summary>
+        private static void StripedAwning(LowPolyMesh b, Transform t, float floor, Vector2 posts, float backZ, float frontZ, float backH, float frontH)
+        {
+            float top = floor + backH;
+            foreach (float x in new[] { posts.x, posts.y })
+            {
+                float g = Rel(t, x, backZ);
+                Solid(b, t, new Vector3(x, (g - 0.3f + top) * 0.5f, backZ), new Vector3(0.12f, top - g + 0.3f, 0.12f), WoodB);
+                Beam(b, new Vector3(x, top - 0.55f, backZ), new Vector3(x, floor + frontH - 0.04f, frontZ + 0.1f), 0.08f, WoodA);
+            }
+            B(b, new Vector3((posts.x + posts.y) * 0.5f, top - 0.04f, backZ), new Vector3(Mathf.Abs(posts.y - posts.x) + 0.4f, 0.1f, 0.12f), WoodA);
+            float x0 = Mathf.Min(posts.x, posts.y) - 0.25f, x1 = Mathf.Max(posts.x, posts.y) + 0.25f;
+            const int stripes = 8;
+            float w = (x1 - x0) / stripes, yb = top + 0.02f, yf = floor + frontH;
+            for (int i = 0; i < stripes; i++)
+            {
+                float a = x0 + i * w, c = a + w;
+                Color col = i % 2 == 0 ? Cloth : ClothLight;
+                UpQuad(b, new Vector3(a, yb, backZ - 0.05f), new Vector3(c, yb, backZ - 0.05f), new Vector3(c, yf, frontZ), new Vector3(a, yf, frontZ), col);
+                // Faldón: franja que cuelga del borde, con un pico al medio (doble cara para que se vea desde adentro).
+                var p0 = new Vector3(a, yf, frontZ); var p1 = new Vector3(c, yf, frontZ);
+                var q0 = new Vector3(a, yf - 0.14f, frontZ); var q1 = new Vector3(c, yf - 0.14f, frontZ);
+                var tip = new Vector3((a + c) * 0.5f, yf - 0.26f, frontZ);
+                b.Quad(q0, p0, p1, q1, col); b.Quad(q1, p1, p0, q0, col);
+                b.Tri(q0, q1, tip, col); b.Tri(q1, q0, tip, col);
+            }
         }
 
         // ---------------------------------------------------------------- portal del estudio
@@ -1009,11 +1387,13 @@ namespace SpellSimulator.EditorTools.Map
             }
             // Pie: losa baja bajo el final del aro de afuera (no toca los anillos: queda FootGap debajo).
             Solid(b, root, new Vector3(0f, (bottom + FootTop) * 0.5f, 0f), new Vector3(StairWidth + 0.3f, FootTop - bottom, stairEnd * 2f + 0.1f), StoneB, StoneA);
-            // Escalones adelante y atrás hasta el borde del hueco (sobre el pie, fuera del grosor de los anillos).
+            // Escalones adelante y atrás hasta el borde del hueco (sobre el pie, fuera del grosor de los anillos). KI-187: cada escalón es
+            // solo su huella (antes eran cajas encimadas que compartían caras laterales y traseras: parpadeo de colores y detalle).
             foreach (float side in new[] { 1f, -1f })
                 for (int k = 1; k <= stairs; k++)
                 {
-                    float z0 = stairStart, z1 = stairStart + (stairs - k + 1) * StairTread, yTop = FootTop + (sill - FootTop) * k / stairs;
+                    float z1 = stairStart + (stairs - k + 1) * StairTread, z0 = k == stairs ? stairStart : z1 - StairTread;
+                    float yTop = FootTop + (sill - FootTop) * k / stairs;
                     Solid(b, root, new Vector3(0f, (FootTop + yTop) * 0.5f, side * (z0 + z1) * 0.5f), new Vector3(StairWidth, yTop - FootTop, z1 - z0),
                         k % 2 == 0 ? StoneA : StoneB, StoneA);
                 }
