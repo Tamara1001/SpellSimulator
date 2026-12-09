@@ -199,8 +199,9 @@ namespace SpellSimulator.Reactions
             if (source == null || clips == null || clips.Length == 0) return;
             source.transform.position = at;
             float volume = Audio.AudioDirector.EffectsScale;   // audio20: slider de Efectos
+            source.pitch = Random.Range(0.92f, 1.08f);   // audio21: cada rotura suena un poco distinta
             source.PlayOneShot(clips[nextClip % clips.Length], volume);
-            source.PlayOneShot(clips[(nextClip + 2) % clips.Length], 0.7f * volume);
+            if (clips.Length > 1) source.PlayOneShot(clips[(nextClip + 2) % clips.Length], 0.7f * volume);   // con un solo clip (el del equipo) no se dobla
             nextClip = (nextClip + 1) % clips.Length;
         }
 

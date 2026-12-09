@@ -25,13 +25,18 @@ namespace SpellSimulator.EditorTools
             return ClipKind.Effect;
         }
 
+        /// <summary>Fondo de ambiente en 2D (nombre con «_bed»): estereo, como la musica (logica pura).</summary>
+        public static bool IsStereoBed(string assetPath) =>
+            System.IO.Path.GetFileNameWithoutExtension(assetPath.Replace('\\', '/')).ToLowerInvariant().Contains("_bed");
+
         private void OnPreprocessAudio()
         {
             if (!assetPath.Replace('\\', '/').Contains("/_Project/Audio/")) return;
             var importer = (AudioImporter)assetImporter;
             ClipKind kind = KindOf(assetPath);
             // La musica conserva el estereo; ambiente y efectos se espacializan en 3D y van en mono.
-            importer.forceToMono = kind != ClipKind.Music;
+            // audio21: un fondo de ambiente 2D («_bed», el bosque) tambien conserva el estereo: no se espacializa.
+            importer.forceToMono = kind != ClipKind.Music && !IsStereoBed(assetPath);
             importer.loadInBackground = kind == ClipKind.Music;
             var settings = importer.defaultSampleSettings;
             settings.compressionFormat = AudioCompressionFormat.Vorbis;

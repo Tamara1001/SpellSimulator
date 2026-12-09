@@ -5,6 +5,22 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-09 — audio21: sonidos del equipo (Lucio) en el juego
+
+- 22 audios nuevos en `Audio/Equipo` (5 «.wav» eran MP3 por dentro: se importan con su extensión real; `glass_chime2` era copia de `glass_chime`; el recorte del anime `witch-hat-atelier.mp3` queda fuera a propósito).
+- Brushbuddy (solo sonido, sin partículas): gorjeos al alegrarse, susto al sobresaltarse y al huir del fuego (uno solo si llegan juntos), al levantarlo un chillido o gorjeo al azar o nada (25 %), chillido cada 6-12 s mientras te sigue, pasitos al gatear y «cute moves» en el meneo cuando lo mirás de cerca (`BrushbuddySounds`, con test). Al agarrarlo ya no suena el agarre genérico.
+- Reemplazos: paso de madera, páginas (3), puerta al abrir (+ crujido viejo), salpicadura, cascada y fuego de lo que arde. Los sintetizados no se borraron: `AudioSetup.UseSynthInsteadOfTeam` los vuelve a poner; los pajaritos sintetizados se prenden en el `AudioDirector` (`syntheticBirds`, apagado).
+- Fondo 2D: bosque con pájaros, en estéreo (`AudioImportRules.IsStereoBed`, nombre con «_bed»). 3D: viento entre los árboles en las 3 arboledas más tupidas y el arroyo en 2 puntos del río (`MapAmbience`, lo llama `MapBuilder.Build`; menú SpellSimulator/Audio/Emisores de ambiente).
+- Faroles: los del tutorial, la lección de runas y la lámpara de la luz suenan con `lamp_lit` al prenderse (`LampSound`). El carillón del jardín suena con la campanilla del equipo; `BellRinger` ahora varía el pitch al azar en cada toque (antes fijo por clip).
+- Pitch al azar: pasos y páginas ±8 %, golpes, salpicaduras y agarrar ±10 %, Brushbuddy ±12 %, loops sin variación. Escena: solo `Map/AmbienceAudio` y el clip del carillón.
+- Ajuste tras probarlo (Lucio): bosque de fondo 0,4 → 0,15, viento en los árboles 0,55 → 0,25, cascada 0,9 → 0,6 y faroles 0,8 → 0,5. Fuego medido en Play: al iniciar no suena ninguno; el loop se pega solo al objeto que arde (prueba: la fogata) y se corta al apagarse; al lanzar el hechizo suena solo el `cast_fire` corto.
+- **Fuego mientras haya llamas** (Lucio): el hechizo de fuego suena desde el golpe hasta que la llama se achica (`SpellOutputController.ManifestationSpawned`) y el pasto que arde suena con un loop en la llama más cercana al oyente, más fuerte cuanto más pasto arde cerca (`FireAudioMath`, `AudioDirector.SetLoopVolume`); los objetos prendidos ya sonaban. Medido en Play: hechizo, pasto y arbusto suenan juntos; al terminar la llama y apagarse el pasto se cortan (los robles que siguen ardiendo, no). `StopLoop` ahora limpia también el loop de un objeto ya destruido.
+- **Sonidos nuevos:** pasos en pasto (4, reemplazan Kenney), piedra que choca o se rompe (`rock_impact` mezclado con Kenney, pitch ±15 %), «plop» para lo liviano que cae al agua (`GameAudio.SplashCue`, fuerza < 0,35), papel al agarrarlo y al chocar (4 variantes; soltar sigue con cuero; 60 papeles de la escena pasan a `impact_paper`), vidrio de la terraza al romperse (`glass_shatter`, pitch al azar, ya no se dobla con un solo clip) y Brushbuddy que se sacude al mojarse (`buddy_shake`).
+- Verificado: compila limpio, EditMode 1738/1738 (`AudioTests` nuevos).
+- **Mezcla según dónde estás** (Lucio, `AmbienceMix`): con el menú principal abierto la cascada, el arroyo y el viento de los árboles bajan al 15 % (arrancan ya bajos, sin pico al iniciar); dentro de la torre el fondo del bosque (pájaros) baja al 30 %; fundido de 1,2 s. Medido en Play: cascada 0,378 → 0,057 en el menú, pájaros 0,095 → 0,028 en la torre.
+- **Brushbuddy se sacude al salir del agua**: antes solo se sacudía con un hechizo de agua; ahora también al salir del lago o del río apenas pisa tierra (ventana de 4 s, `BrushbuddyBrain.DryOffWindow`), con su sonido `buddy_shake`. Medido en Play. EditMode 1739/1739.
+- Pasos en pasto más bajos (0,35 → 0,22) y con más variación de tono (±8 % → ±14 %). Smoke: 4 FAIL ajenos al audio (linterna de Coco, `Easel_Door_Canvas`, bolos KI-203 y molino KI-204); el del jardín y dos del mapa de la torre fallan a veces (pasaron en la segunda corrida). Sin probar a mano ni en Quest.
+
 ## 2026-12-09 — controles21: el Agarre agarra, el Gatillo usa (VR) y Ctrl+Z / G deshace (PC)
 
 - VR (Tamara): el Agarre (gatillo de abajo) agarra y sostiene todo; el Gatillo (índice) dibuja/borra a distancia y aprieta botones. Mano vacía: el Agarre cierra pulgar, mayor, anular y meñique y el Gatillo el índice (`VrGripPose` por dedo).

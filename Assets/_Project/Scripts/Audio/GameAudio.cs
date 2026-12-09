@@ -5,6 +5,7 @@ using SpellSimulator.Casting;
 using SpellSimulator.Combat;
 using SpellSimulator.Learning;
 using SpellSimulator.Compiler;
+using SpellSimulator.Output;
 using SpellSimulator.Player;
 using SpellSimulator.Reactions;
 using SpellSimulator.World;
@@ -74,6 +75,7 @@ namespace SpellSimulator.Audio
             MeshBreaker.Broke += OnStructureBroke;
             Holdable.AnyHeldChanged += OnHeldChanged;
             BrushbuddySpawner.Spawned += OnBuddySpawned;
+            SpellOutputController.ManifestationSpawned += OnManifestation;   // audio21
             TowerTutorial.LevelPassed += OnLevelPassed;
             TowerTutorial.Completed += OnTutorialCompleted;
         }
@@ -114,16 +116,68 @@ namespace SpellSimulator.Audio
             MeshBreaker.Broke -= OnStructureBroke;
             Holdable.AnyHeldChanged -= OnHeldChanged;
             BrushbuddySpawner.Spawned -= OnBuddySpawned;
+            SpellOutputController.ManifestationSpawned -= OnManifestation;
             TowerTutorial.LevelPassed -= OnLevelPassed;
             TowerTutorial.Completed -= OnTutorialCompleted;
         }
 
         private void Update()
         {
-            if (ragsInUse.Count == 0 || Time.time < nextRag || Director == null) return;
+            if (Director == null) return;
+            TickFireSpells();
+            TickGrassFire();
+            if (ragsInUse.Count == 0 || Time.time < nextRag) return;
             nextRag = Time.time + ragInterval;
             for (int i = 0; i < ragsInUse.Count; i++)
                 if (ragsInUse[i] != null) Director.Play("rag_wipe", ragsInUse[i].transform.position);
+        }
+
+        // ---------------------------------------------------------------- fuego (audio21: suena mientras haya llamas)
+
+        private readonly List<SpellManifestation> fireSpells = new List<SpellManifestation>(8);
+        private readonly Vector3[] grassSamples = new Vector3[FireAudioMath.GrassSamples];
+        private readonly byte[] grassGens = new byte[FireAudioMath.GrassSamples];
+        private Transform grassFireAnchor;
+        private float nextGrassTick;
+
+        private void OnManifestation(SpellManifestation manifestation)
+        {
+            if (manifestation != null && manifestation.Spell.element == ElementType.Fire && !fireSpells.Contains(manifestation))
+                fireSpells.Add(manifestation);
+        }
+
+        /// <summary>El hechizo de fuego suena mientras echa llamas (desde el golpe hasta que la llama se achica).</summary>
+        private void TickFireSpells()
+        {
+            for (int i = fireSpells.Count - 1; i >= 0; i--)
+            {
+                SpellManifestation m = fireSpells[i];
+                if (m == null) { Director.StopLoop(m); fireSpells.RemoveAt(i); continue; }
+                bool flaming = FireAudioMath.SpellFlaming(m.SinceStrike, SpellManifestation.StrikeSeconds, m.BodySeconds, SpellManifestation.ReleaseSeconds);
+                if (flaming) { if (!Director.IsLooping(m)) Director.StartLoop(m, "fire_loop", m.transform); }
+                else if (m.SinceStrike > 0f) { Director.StopLoop(m); fireSpells.RemoveAt(i); }
+            }
+        }
+
+        /// <summary>El pasto que arde: un loop en la llama más cercana al oyente, más fuerte cuanto más pasto arde cerca.</summary>
+        private void TickGrassFire()
+        {
+            if (Time.time < nextGrassTick) return;
+            nextGrassTick = Time.time + FireAudioMath.GrassTick;
+            GrassFire grass = GrassFire.Current;
+            Transform listener = Director.Listener;
+            int count = grass != null && listener != null && grass.BurningCells > 0
+                ? grass.SampleBurning(listener.position, FireAudioMath.GrassHearRadius, grassSamples, grassGens) : 0;
+            if (count == 0)
+            {
+                if (grassFireAnchor != null) Director.StopLoop(grassFireAnchor);
+                return;
+            }
+            if (grassFireAnchor == null) grassFireAnchor = new GameObject("GrassFireAudio").transform;
+            grassFireAnchor.position = grassSamples[FireAudioMath.Nearest(grassSamples, count, listener.position)];
+            float volume = FireAudioMath.GrassVolume(count);
+            if (!Director.IsLooping(grassFireAnchor)) Director.StartLoop(grassFireAnchor, "fire_loop", grassFireAnchor, volume);
+            else Director.SetLoopVolume(grassFireAnchor, volume);
         }
 
         // ---------------------------------------------------------------- sello
@@ -208,15 +262,23 @@ namespace SpellSimulator.Audio
         {
             if (Director == null || item == null) return;
             if (item.TryGetComponent(out PhysicalTool _)) return;   // las herramientas tienen su propio sonido (pickup)
+            if (item.TryGetComponent(out Brushbuddy _)) return;     // audio21: el Brushbuddy habla él (chillido al levantarlo, alegría o susto al aterrizar)
             if (owner != Holdable.NoOwner)
             {
                 lastHeld = item;
                 lastHeldAt = Time.unscaledTime;
-                Director.Play("grab", item.transform.position);
+                Director.Play(IsPaper(item) ? "grab_paper" : "grab", item.transform.position);   // audio21: el papel cruje al agarrarlo
                 return;
             }
             if (item == lastHeld && Time.unscaledTime - lastHeldAt < MinHeldSeconds) return;
             Director.Play("drop_item", item.transform.position);
+        }
+
+        /// <summary>audio21: es de papel (perfil de material «Papel»: lienzos y hojas sueltas).</summary>
+        private static bool IsPaper(Holdable item)
+        {
+            ElementReactive reactive = item.GetComponentInParent<ElementReactive>();
+            return reactive != null && reactive.Profile != null && reactive.Profile.displayName == "Papel";
         }
 
         // ---------------------------------------------------------------- mundo
@@ -239,8 +301,13 @@ namespace SpellSimulator.Audio
 
         private void OnSplash(Vector3 at, float strength)
         {
-            if (Director != null) Director.Play("splash", at, Mathf.Lerp(0.4f, 1f, strength));
+            if (Director != null) Director.Play(SplashCue(strength), at, Mathf.Lerp(0.4f, 1f, strength));
         }
+
+        /// <summary>audio21: lo liviano o lento que cae al agua hace «plop»; lo pesado o rápido, la salpicadura.</summary>
+        public const float PlopBelow = 0.35f;
+
+        public static string SplashCue(float strength) => strength < PlopBelow ? "splash_small" : "splash";
 
         private void OnMarked(ElementType element, Vector3 at)
         {

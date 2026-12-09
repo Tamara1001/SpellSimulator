@@ -66,6 +66,8 @@ namespace SpellSimulator.World.Companion
         public const float LandedSpeed = 0.8f;
         /// <summary>Cuánto se sacude al mojarse.</summary>
         public const float ShakeTime = 1.3f;
+        /// <summary>audio21: segundos despues de salir del agua en los que se sacude apenas pisa tierra firme.</summary>
+        public const float DryOffWindow = 4f;
         /// <summary>
         /// Velocidades de marcha (m/s). Lejos corre (<see cref="DashSpeed"/>) para alcanzar al jugador, que camina a 4,2 m/s en PC
         /// y 2,6 en VR: con el tope viejo de 2,4 siempre quedaba atrás y reaparecía fuera de vista (KI-160, «desaparece al alejarme»).

@@ -10995,7 +10995,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 479c166206f76814c8660308038d812d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: SpellSimulator.Runtime::SpellSimulator.Audio.CollisionAudio
-  cue: impact_wood
+  cue: impact_paper
   minSpeed: 1.2
   cooldown: 0.12
 --- !u!114 &50615296
@@ -14619,7 +14619,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 479c166206f76814c8660308038d812d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: SpellSimulator.Runtime::SpellSimulator.Audio.CollisionAudio
-  cue: impact_wood
+  cue: impact_paper
   minSpeed: 1.2
   cooldown: 0.12
 --- !u!114 &62226853
@@ -31776,7 +31776,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 479c166206f76814c8660308038d812d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: SpellSimulator.Runtime::SpellSimulator.Audio.CollisionAudio
-  cue: impact_wood
+  cue: impact_paper
   minSpeed: 1.2
   cooldown: 0.12
 --- !u!114 &137788909
@@ -35441,7 +35441,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 479c166206f76814c8660308038d812d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: SpellSimulator.Runtime::SpellSimulator.Audio.CollisionAudio
-  cue: impact_wood
+  cue: impact_paper
   minSpeed: 1.2
   cooldown: 0.12
 --- !u!114 &153814753
@@ -43767,7 +43767,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 479c166206f76814c8660308038d812d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: SpellSimulator.Runtime::SpellSimulator.Audio.CollisionAudio
-  cue: impact_wood
+  cue: impact_paper
   minSpeed: 1.2
   cooldown: 0.12
 --- !u!114 &195882469
@@ -60767,7 +60767,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 479c166206f76814c8660308038d812d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: SpellSimulator.Runtime::SpellSimulator.Audio.CollisionAudio
-  cue: impact_wood
+  cue: impact_paper
   minSpeed: 1.2
   cooldown: 0.12
 --- !u!114 &275772877
@@ -66255,7 +66255,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 479c166206f76814c8660308038d812d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: SpellSimulator.Runtime::SpellSimulator.Audio.CollisionAudio
-  cue: impact_wood
+  cue: impact_paper
   minSpeed: 1.2
   cooldown: 0.12
 --- !u!114 &297428467
@@ -68856,11 +68856,7 @@ MonoBehaviour:
   heavyImpulse: 150
   source: {fileID: 311107060}
   clips:
-  - {fileID: 8300000, guid: e84b3283209f4904c8fba30ec623f856, type: 3}
-  - {fileID: 8300000, guid: ee628459f2ead68439047d24a7c1bbe1, type: 3}
-  - {fileID: 8300000, guid: c19b6f4c988a0fb4abf23e83556d5984, type: 3}
-  - {fileID: 8300000, guid: ab61ea85f1f7f3b42bdaabce34410719, type: 3}
-  - {fileID: 8300000, guid: 94b130abcd82de9499cbe3ce46af9f4a, type: 3}
+  - {fileID: 8300000, guid: 79c5174d4e663d1498a1d9ee378d5066, type: 3}
 --- !u!82 &311107060
 AudioSource:
   m_ObjectHideFlags: 0
@@ -70176,7 +70172,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 479c166206f76814c8660308038d812d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: SpellSimulator.Runtime::SpellSimulator.Audio.CollisionAudio
-  cue: impact_wood
+  cue: impact_paper
   minSpeed: 1.2
   cooldown: 0.12
 --- !u!114 &317035898
@@ -70740,6 +70736,52 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 317953173}
   m_Mesh: {fileID: 4300000, guid: 01a526733aef12543a6d814336ddadfa, type: 2}
+--- !u!1 &318496218
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 318496219}
+  - component: {fileID: 318496220}
+  m_Layer: 0
+  m_Name: WindTrees_0
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &318496219
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 318496218}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -46.63255, y: 4.7805796, z: 16.46154}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 846523268}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &318496220
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 318496218}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8e31b22f4c1a1ca42899e1688b66fcbf, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SpellSimulator.Runtime::SpellSimulator.Audio.AmbientEmitter
+  cue: wind_trees
+  volume: 1
 --- !u!1 &318839906
 GameObject:
   m_ObjectHideFlags: 0
@@ -80403,7 +80445,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 479c166206f76814c8660308038d812d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: SpellSimulator.Runtime::SpellSimulator.Audio.CollisionAudio
-  cue: impact_wood
+  cue: impact_paper
   minSpeed: 1.2
   cooldown: 0.12
 --- !u!114 &358612766
@@ -82417,7 +82459,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 479c166206f76814c8660308038d812d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: SpellSimulator.Runtime::SpellSimulator.Audio.CollisionAudio
-  cue: impact_wood
+  cue: impact_paper
   minSpeed: 1.2
   cooldown: 0.12
 --- !u!114 &372152674
@@ -104190,7 +104232,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 479c166206f76814c8660308038d812d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: SpellSimulator.Runtime::SpellSimulator.Audio.CollisionAudio
-  cue: impact_wood
+  cue: impact_paper
   minSpeed: 1.2
   cooldown: 0.12
 --- !u!114 &465411971
@@ -107951,7 +107993,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 479c166206f76814c8660308038d812d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: SpellSimulator.Runtime::SpellSimulator.Audio.CollisionAudio
-  cue: impact_wood
+  cue: impact_paper
   minSpeed: 1.2
   cooldown: 0.12
 --- !u!114 &480248513
@@ -110802,7 +110844,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 479c166206f76814c8660308038d812d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: SpellSimulator.Runtime::SpellSimulator.Audio.CollisionAudio
-  cue: impact_wood
+  cue: impact_paper
   minSpeed: 1.2
   cooldown: 0.12
 --- !u!114 &492421898
@@ -119276,6 +119318,52 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 531640452}
   m_Mesh: {fileID: 4300000, guid: bf00a38ce4906a047a4b3fa348a47559, type: 2}
+--- !u!1 &532149021
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 532149022}
+  - component: {fileID: 532149023}
+  m_Layer: 0
+  m_Name: Stream_0
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &532149022
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 532149021}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -64.05658, y: -0.6999999, z: -30.282162}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 846523268}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &532149023
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 532149021}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8e31b22f4c1a1ca42899e1688b66fcbf, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SpellSimulator.Runtime::SpellSimulator.Audio.AmbientEmitter
+  cue: stream
+  volume: 1
 --- !u!1 &532296461
 GameObject:
   m_ObjectHideFlags: 0
@@ -127315,6 +127403,7 @@ MonoBehaviour:
   minSpeed: 0.6
   fullSpeed: 3
   cooldown: 0.18
+  pitch: {x: 0.92, y: 1.08}
 --- !u!153 &571015767
 ConfigurableJoint:
   m_ObjectHideFlags: 0
@@ -129003,7 +129092,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 479c166206f76814c8660308038d812d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: SpellSimulator.Runtime::SpellSimulator.Audio.CollisionAudio
-  cue: impact_wood
+  cue: impact_paper
   minSpeed: 1.2
   cooldown: 0.12
 --- !u!114 &578829307
@@ -142697,7 +142786,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 479c166206f76814c8660308038d812d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: SpellSimulator.Runtime::SpellSimulator.Audio.CollisionAudio
-  cue: impact_wood
+  cue: impact_paper
   minSpeed: 1.2
   cooldown: 0.12
 --- !u!1 &620856307
@@ -153853,7 +153942,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 479c166206f76814c8660308038d812d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: SpellSimulator.Runtime::SpellSimulator.Audio.CollisionAudio
-  cue: impact_wood
+  cue: impact_paper
   minSpeed: 1.2
   cooldown: 0.12
 --- !u!114 &675346792
@@ -154576,7 +154665,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 479c166206f76814c8660308038d812d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: SpellSimulator.Runtime::SpellSimulator.Audio.CollisionAudio
-  cue: impact_wood
+  cue: impact_paper
   minSpeed: 1.2
   cooldown: 0.12
 --- !u!114 &676972115
@@ -186228,7 +186317,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 479c166206f76814c8660308038d812d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: SpellSimulator.Runtime::SpellSimulator.Audio.CollisionAudio
-  cue: impact_wood
+  cue: impact_paper
   minSpeed: 1.2
   cooldown: 0.12
 --- !u!114 &811512723
@@ -189000,7 +189089,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 479c166206f76814c8660308038d812d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: SpellSimulator.Runtime::SpellSimulator.Audio.CollisionAudio
-  cue: impact_wood
+  cue: impact_paper
   minSpeed: 1.2
   cooldown: 0.12
 --- !u!114 &824389537
@@ -193900,6 +193989,42 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 846227917}
   m_Mesh: {fileID: 4300000, guid: d5c6c8c0da83b4a4392265b711c50cdf, type: 2}
+--- !u!1 &846523267
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 846523268}
+  m_Layer: 0
+  m_Name: AmbienceAudio
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &846523268
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 846523267}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 318496219}
+  - {fileID: 1160839139}
+  - {fileID: 1100097958}
+  - {fileID: 532149022}
+  - {fileID: 942536233}
+  m_Father: {fileID: 1845024522}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &847205287
 GameObject:
   m_ObjectHideFlags: 0
@@ -201964,7 +202089,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 479c166206f76814c8660308038d812d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: SpellSimulator.Runtime::SpellSimulator.Audio.CollisionAudio
-  cue: impact_wood
+  cue: impact_paper
   minSpeed: 1.2
   cooldown: 0.12
 --- !u!1 &887653025
@@ -212739,7 +212864,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 479c166206f76814c8660308038d812d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: SpellSimulator.Runtime::SpellSimulator.Audio.CollisionAudio
-  cue: impact_wood
+  cue: impact_paper
   minSpeed: 1.2
   cooldown: 0.12
 --- !u!114 &931187112
@@ -214565,7 +214690,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 479c166206f76814c8660308038d812d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: SpellSimulator.Runtime::SpellSimulator.Audio.CollisionAudio
-  cue: impact_wood
+  cue: impact_paper
   minSpeed: 1.2
   cooldown: 0.12
 --- !u!114 &937003184
@@ -216183,6 +216308,52 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
+--- !u!1 &942536232
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 942536233}
+  - component: {fileID: 942536234}
+  m_Layer: 0
+  m_Name: Stream_1
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &942536233
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 942536232}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -51.68375, y: -0.6999999, z: -24.262608}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 846523268}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &942536234
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 942536232}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8e31b22f4c1a1ca42899e1688b66fcbf, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SpellSimulator.Runtime::SpellSimulator.Audio.AmbientEmitter
+  cue: stream
+  volume: 1
 --- !u!1 &943559696
 GameObject:
   m_ObjectHideFlags: 0
@@ -220089,7 +220260,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 479c166206f76814c8660308038d812d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: SpellSimulator.Runtime::SpellSimulator.Audio.CollisionAudio
-  cue: impact_wood
+  cue: impact_paper
   minSpeed: 1.2
   cooldown: 0.12
 --- !u!114 &958310392
@@ -222741,7 +222912,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 479c166206f76814c8660308038d812d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: SpellSimulator.Runtime::SpellSimulator.Audio.CollisionAudio
-  cue: impact_wood
+  cue: impact_paper
   minSpeed: 1.2
   cooldown: 0.12
 --- !u!114 &967998046
@@ -238977,7 +239148,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 479c166206f76814c8660308038d812d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: SpellSimulator.Runtime::SpellSimulator.Audio.CollisionAudio
-  cue: impact_wood
+  cue: impact_paper
   minSpeed: 1.2
   cooldown: 0.12
 --- !u!114 &1032246831
@@ -242132,7 +242303,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 479c166206f76814c8660308038d812d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: SpellSimulator.Runtime::SpellSimulator.Audio.CollisionAudio
-  cue: impact_wood
+  cue: impact_paper
   minSpeed: 1.2
   cooldown: 0.12
 --- !u!114 &1051995018
@@ -244160,7 +244331,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 479c166206f76814c8660308038d812d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: SpellSimulator.Runtime::SpellSimulator.Audio.CollisionAudio
-  cue: impact_wood
+  cue: impact_paper
   minSpeed: 1.2
   cooldown: 0.12
 --- !u!114 &1061827782
@@ -251787,7 +251958,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 479c166206f76814c8660308038d812d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: SpellSimulator.Runtime::SpellSimulator.Audio.CollisionAudio
-  cue: impact_wood
+  cue: impact_paper
   minSpeed: 1.2
   cooldown: 0.12
 --- !u!114 &1096332149
@@ -252089,7 +252260,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 479c166206f76814c8660308038d812d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: SpellSimulator.Runtime::SpellSimulator.Audio.CollisionAudio
-  cue: impact_wood
+  cue: impact_paper
   minSpeed: 1.2
   cooldown: 0.12
 --- !u!114 &1097370980
@@ -252623,6 +252794,52 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1100079820}
   m_Mesh: {fileID: 4300000, guid: d0e4452cde7d30345933f6ab6c26431c, type: 2}
+--- !u!1 &1100097957
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1100097958}
+  - component: {fileID: 1100097959}
+  m_Layer: 0
+  m_Name: WindTrees_2
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1100097958
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1100097957}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 48.067947, y: 5.611143, z: -46.07117}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 846523268}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1100097959
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1100097957}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8e31b22f4c1a1ca42899e1688b66fcbf, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SpellSimulator.Runtime::SpellSimulator.Audio.AmbientEmitter
+  cue: wind_trees
+  volume: 1
 --- !u!1 &1100434550
 GameObject:
   m_ObjectHideFlags: 0
@@ -258606,7 +258823,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 479c166206f76814c8660308038d812d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: SpellSimulator.Runtime::SpellSimulator.Audio.CollisionAudio
-  cue: impact_wood
+  cue: impact_paper
   minSpeed: 1.2
   cooldown: 0.12
 --- !u!114 &1131775139
@@ -261412,7 +261629,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 479c166206f76814c8660308038d812d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: SpellSimulator.Runtime::SpellSimulator.Audio.CollisionAudio
-  cue: impact_wood
+  cue: impact_paper
   minSpeed: 1.2
   cooldown: 0.12
 --- !u!114 &1142684158
@@ -265745,6 +265962,52 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1160777576}
   m_Mesh: {fileID: 4300000, guid: 31c6874382ff88248b955f849b3478c0, type: 2}
+--- !u!1 &1160839138
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1160839139}
+  - component: {fileID: 1160839140}
+  m_Layer: 0
+  m_Name: WindTrees_1
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1160839139
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1160839138}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -67.5407, y: 6.4070096, z: 13.35403}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 846523268}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1160839140
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1160839138}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8e31b22f4c1a1ca42899e1688b66fcbf, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SpellSimulator.Runtime::SpellSimulator.Audio.AmbientEmitter
+  cue: wind_trees
+  volume: 1
 --- !u!1 &1161070514
 GameObject:
   m_ObjectHideFlags: 0
@@ -270125,7 +270388,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 479c166206f76814c8660308038d812d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: SpellSimulator.Runtime::SpellSimulator.Audio.CollisionAudio
-  cue: impact_wood
+  cue: impact_paper
   minSpeed: 1.2
   cooldown: 0.12
 --- !u!114 &1174362128
@@ -285436,7 +285699,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 479c166206f76814c8660308038d812d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: SpellSimulator.Runtime::SpellSimulator.Audio.CollisionAudio
-  cue: impact_wood
+  cue: impact_paper
   minSpeed: 1.2
   cooldown: 0.12
 --- !u!114 &1250219633
@@ -293926,7 +294189,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 479c166206f76814c8660308038d812d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: SpellSimulator.Runtime::SpellSimulator.Audio.CollisionAudio
-  cue: impact_wood
+  cue: impact_paper
   minSpeed: 1.2
   cooldown: 0.12
 --- !u!114 &1281323441
@@ -296219,7 +296482,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 479c166206f76814c8660308038d812d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: SpellSimulator.Runtime::SpellSimulator.Audio.CollisionAudio
-  cue: impact_wood
+  cue: impact_paper
   minSpeed: 1.2
   cooldown: 0.12
 --- !u!114 &1288372586
@@ -296528,7 +296791,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 479c166206f76814c8660308038d812d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: SpellSimulator.Runtime::SpellSimulator.Audio.CollisionAudio
-  cue: impact_wood
+  cue: impact_paper
   minSpeed: 1.2
   cooldown: 0.12
 --- !u!114 &1288515402
@@ -308091,7 +308354,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 479c166206f76814c8660308038d812d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: SpellSimulator.Runtime::SpellSimulator.Audio.CollisionAudio
-  cue: impact_wood
+  cue: impact_paper
   minSpeed: 1.2
   cooldown: 0.12
 --- !u!114 &1345061057
@@ -318574,7 +318837,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 479c166206f76814c8660308038d812d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: SpellSimulator.Runtime::SpellSimulator.Audio.CollisionAudio
-  cue: impact_wood
+  cue: impact_paper
   minSpeed: 1.2
   cooldown: 0.12
 --- !u!114 &1391797359
@@ -323976,7 +324239,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 479c166206f76814c8660308038d812d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: SpellSimulator.Runtime::SpellSimulator.Audio.CollisionAudio
-  cue: impact_wood
+  cue: impact_paper
   minSpeed: 1.2
   cooldown: 0.12
 --- !u!114 &1412156832
@@ -336837,7 +337100,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 479c166206f76814c8660308038d812d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: SpellSimulator.Runtime::SpellSimulator.Audio.CollisionAudio
-  cue: impact_wood
+  cue: impact_paper
   minSpeed: 1.2
   cooldown: 0.12
 --- !u!114 &1464886347
@@ -347046,7 +347309,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 479c166206f76814c8660308038d812d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: SpellSimulator.Runtime::SpellSimulator.Audio.CollisionAudio
-  cue: impact_wood
+  cue: impact_paper
   minSpeed: 1.2
   cooldown: 0.12
 --- !u!114 &1511762885
@@ -348057,7 +348320,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 479c166206f76814c8660308038d812d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: SpellSimulator.Runtime::SpellSimulator.Audio.CollisionAudio
-  cue: impact_wood
+  cue: impact_paper
   minSpeed: 1.2
   cooldown: 0.12
 --- !u!114 &1514219333
@@ -350335,7 +350598,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 479c166206f76814c8660308038d812d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: SpellSimulator.Runtime::SpellSimulator.Audio.CollisionAudio
-  cue: impact_wood
+  cue: impact_paper
   minSpeed: 1.2
   cooldown: 0.12
 --- !u!114 &1523495931
@@ -350826,7 +351089,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 479c166206f76814c8660308038d812d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: SpellSimulator.Runtime::SpellSimulator.Audio.CollisionAudio
-  cue: impact_wood
+  cue: impact_paper
   minSpeed: 1.2
   cooldown: 0.12
 --- !u!114 &1526526523
@@ -352726,7 +352989,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 479c166206f76814c8660308038d812d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: SpellSimulator.Runtime::SpellSimulator.Audio.CollisionAudio
-  cue: impact_wood
+  cue: impact_paper
   minSpeed: 1.2
   cooldown: 0.12
 --- !u!114 &1530713765
@@ -355943,7 +356206,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 479c166206f76814c8660308038d812d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: SpellSimulator.Runtime::SpellSimulator.Audio.CollisionAudio
-  cue: impact_wood
+  cue: impact_paper
   minSpeed: 1.2
   cooldown: 0.12
 --- !u!114 &1539559671
@@ -362726,7 +362989,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 479c166206f76814c8660308038d812d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: SpellSimulator.Runtime::SpellSimulator.Audio.CollisionAudio
-  cue: impact_wood
+  cue: impact_paper
   minSpeed: 1.2
   cooldown: 0.12
 --- !u!114 &1570410238
@@ -366369,7 +366632,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 479c166206f76814c8660308038d812d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: SpellSimulator.Runtime::SpellSimulator.Audio.CollisionAudio
-  cue: impact_wood
+  cue: impact_paper
   minSpeed: 1.2
   cooldown: 0.12
 --- !u!114 &1584150632
@@ -368578,7 +368841,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 479c166206f76814c8660308038d812d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: SpellSimulator.Runtime::SpellSimulator.Audio.CollisionAudio
-  cue: impact_wood
+  cue: impact_paper
   minSpeed: 1.2
   cooldown: 0.12
 --- !u!114 &1591312243
@@ -368916,7 +369179,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 479c166206f76814c8660308038d812d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: SpellSimulator.Runtime::SpellSimulator.Audio.CollisionAudio
-  cue: impact_wood
+  cue: impact_paper
   minSpeed: 1.2
   cooldown: 0.12
 --- !u!114 &1591670974
@@ -372076,14 +372339,11 @@ MonoBehaviour:
   m_EditorClassIdentifier: SpellSimulator.Runtime::SpellSimulator.World.BellRinger
   source: {fileID: 1605368202}
   clips:
-  - {fileID: 8300000, guid: aa8f732c7f3baed4da755c8a9e2bf1b5, type: 3}
-  - {fileID: 8300000, guid: 206301fe404ed7b4c961f13eb49b6287, type: 3}
-  - {fileID: 8300000, guid: bff51485bcf550243a0d90685550efb5, type: 3}
-  - {fileID: 8300000, guid: ca88a6622166fa04ea74926f417fb056, type: 3}
-  - {fileID: 8300000, guid: b773551071bc24d45a11cfeec2d36668, type: 3}
+  - {fileID: 8300000, guid: bf55a4ed98f550e4fa81aa3101d0bf15, type: 3}
   minSpeed: 0.25
   fullSpeed: 1.5
   cooldown: 0.18
+  pitch: {x: 0.92, y: 1.08}
 --- !u!82 &1605368202
 AudioSource:
   m_ObjectHideFlags: 0
@@ -377000,7 +377260,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 479c166206f76814c8660308038d812d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: SpellSimulator.Runtime::SpellSimulator.Audio.CollisionAudio
-  cue: impact_wood
+  cue: impact_paper
   minSpeed: 1.2
   cooldown: 0.12
 --- !u!114 &1624020448
@@ -382399,7 +382659,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 479c166206f76814c8660308038d812d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: SpellSimulator.Runtime::SpellSimulator.Audio.CollisionAudio
-  cue: impact_wood
+  cue: impact_paper
   minSpeed: 1.2
   cooldown: 0.12
 --- !u!114 &1649780704
@@ -397530,7 +397790,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 479c166206f76814c8660308038d812d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: SpellSimulator.Runtime::SpellSimulator.Audio.CollisionAudio
-  cue: impact_wood
+  cue: impact_paper
   minSpeed: 1.2
   cooldown: 0.12
 --- !u!1 &1694766394
@@ -410907,7 +411167,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 479c166206f76814c8660308038d812d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: SpellSimulator.Runtime::SpellSimulator.Audio.CollisionAudio
-  cue: impact_wood
+  cue: impact_paper
   minSpeed: 1.2
   cooldown: 0.12
 --- !u!114 &1758289918
@@ -418709,7 +418969,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 479c166206f76814c8660308038d812d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: SpellSimulator.Runtime::SpellSimulator.Audio.CollisionAudio
-  cue: impact_wood
+  cue: impact_paper
   minSpeed: 1.2
   cooldown: 0.12
 --- !u!114 &1790447243
@@ -431847,6 +432107,7 @@ Transform:
   - {fileID: 1236043942}
   - {fileID: 833678742}
   - {fileID: 1641232558}
+  - {fileID: 846523268}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1845673900
@@ -440524,7 +440785,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 479c166206f76814c8660308038d812d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: SpellSimulator.Runtime::SpellSimulator.Audio.CollisionAudio
-  cue: impact_wood
+  cue: impact_paper
   minSpeed: 1.2
   cooldown: 0.12
 --- !u!114 &1881130520
@@ -452284,7 +452545,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 479c166206f76814c8660308038d812d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: SpellSimulator.Runtime::SpellSimulator.Audio.CollisionAudio
-  cue: impact_wood
+  cue: impact_paper
   minSpeed: 1.2
   cooldown: 0.12
 --- !u!114 &1931990418
@@ -466791,7 +467052,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 479c166206f76814c8660308038d812d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: SpellSimulator.Runtime::SpellSimulator.Audio.CollisionAudio
-  cue: impact_wood
+  cue: impact_paper
   minSpeed: 1.2
   cooldown: 0.12
 --- !u!114 &2007776236
@@ -481667,7 +481928,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 479c166206f76814c8660308038d812d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: SpellSimulator.Runtime::SpellSimulator.Audio.CollisionAudio
-  cue: impact_wood
+  cue: impact_paper
   minSpeed: 1.2
   cooldown: 0.12
 --- !u!114 &2053686983
@@ -487246,7 +487507,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 479c166206f76814c8660308038d812d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: SpellSimulator.Runtime::SpellSimulator.Audio.CollisionAudio
-  cue: impact_wood
+  cue: impact_paper
   minSpeed: 1.2
   cooldown: 0.12
 --- !u!114 &2085005718
@@ -508547,6 +508808,7 @@ MonoBehaviour:
   musicCue: music
   windCue: wind
   birdCue: bird
+  syntheticBirds: 0
   birdInterval: {x: 5, y: 14}
   pausedMusic: 0.35
   musicCrossfade: 2.5

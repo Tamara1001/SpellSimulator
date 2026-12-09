@@ -183,7 +183,8 @@ namespace SpellSimulator.EditorTools.Map
         /// quedaba a ~2 cm del poste del carillón: con apenas 3° de giro lo tocaba a los 4-6° de inclinacion y la piedra del smoke lo hamacaba
         /// 4° en vez de ~20° (RESULTADOS_PC1: «muñeco 4° → 2°»). Se corre 0,5 m hacia el centro, lejos del poste y de los tubos.
         /// </summary>
-        public static readonly Vector2 DummyA = new Vector2(2.35f, 3.75f), ChimesAt = new Vector2(3.6f, 3.2f);
+        public const string ChimeClipPath = "Assets/_Project/Audio/Equipo/glass_chime.mp3";
+        public static readonly Vector2 DummyA =new Vector2(2.35f, 3.75f), ChimesAt = new Vector2(3.6f, 3.2f);
         /// <summary>Poste del carillón (corrido en X local desde <see cref="ChimesAt"/>) y travesaño de los brazos del muñeco.</summary>
         public const float ChimePostX = -0.45f, ChimePostHalfWidth = 0.04f, DummyArmHalfLength = 0.42f, DummyArmHalfThick = 0.05f;
 
@@ -311,9 +312,8 @@ namespace SpellSimulator.EditorTools.Map
             source.spatialBlend = 1f;
             source.minDistance = 1.5f;
             source.maxDistance = 20f;
-            var clips = new AudioClip[5];
-            for (int i = 0; i < clips.Length; i++)
-                clips[i] = UnityEditor.AssetDatabase.LoadAssetAtPath<AudioClip>($"Assets/_Project/Audio/Kenney/Impact/impactGlass_light_00{i}.ogg");
+            // audio21: la campanilla de vidrio del equipo (antes golpes de vidrio de Kenney); BellRinger le varía el pitch en cada toque.
+            var clips = new[] { UnityEditor.AssetDatabase.LoadAssetAtPath<AudioClip>(ChimeClipPath) };
             var ringer = clapper.AddComponent<BellRinger>();
             var so = new UnityEditor.SerializedObject(ringer);
             so.FindProperty("source").objectReferenceValue = source;

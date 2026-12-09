@@ -28,6 +28,9 @@ namespace SpellSimulator.Output
         private int maxActive = 6;
 
         private readonly List<SpellManifestation> active = new List<SpellManifestation>();
+
+        /// <summary>audio21: nació la manifestación 3D de un hechizo (el audio sigue al fuego mientras dura la llama).</summary>
+        public static event System.Action<SpellManifestation> ManifestationSpawned;
         private Casting.SpellCaster caster;
 
         private void Awake()
@@ -97,6 +100,7 @@ namespace SpellSimulator.Output
             VfxPool.Learn(spell.element, VfxPool.Taken - takenBefore);
 
             Track(manifestation);
+            ManifestationSpawned?.Invoke(manifestation);
             Debug.Log($"[VFX Output] {spell.element} ({spell.sigilId}) | {spell.plan?.Primitives} | " +
                       $"radio {frame.Radius:F2} m | {manifestation.BodySeconds:F1} s");
             return manifestation;
