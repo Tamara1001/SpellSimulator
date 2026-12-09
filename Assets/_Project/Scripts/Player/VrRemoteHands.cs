@@ -45,6 +45,11 @@ namespace SpellSimulator.Player
         private int lodInterval = 1, lodStagger;
         private bool lodFingers = true;
         private float pendingDt;
+        // opt-faseB-red2: la pose ya llega interpolada por el búfer de NetPlayer; sin este suavizado extra la mano no va ~55 ms atrás de la cabeza.
+        private bool smoothing = true;
+
+        /// <summary>False si los objetivos ya vienen interpolados (búfer de red): la muñeca va directo al objetivo. Los dedos siguen con su tope de velocidad.</summary>
+        public void SetSmoothing(bool on) => smoothing = on;
 
         /// <summary>LOD del remoto: se posan cada <paramref name="interval"/> cuadros (desfasados por <paramref name="stagger"/>) y, sin
         /// <paramref name="fingers"/>, los dedos quedan en su última pose.</summary>
@@ -125,7 +130,7 @@ namespace SpellSimulator.Player
             Transform root = transform.parent != null ? transform.parent : transform;
             float dt = pendingDt;
             pendingDt = 0f;
-            float k = 1f - Mathf.Exp(-FollowRate * dt);
+            float k = smoothing ? 1f - Mathf.Exp(-FollowRate * dt) : 1f;
             Follow(left, root, k, dt, lodFingers);
             Follow(right, root, k, dt, lodFingers);
         }

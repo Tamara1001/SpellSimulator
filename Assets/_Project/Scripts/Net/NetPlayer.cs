@@ -26,10 +26,9 @@ namespace SpellSimulator.Net
         [SerializeField] private TextMesh nameLabel;
         [SerializeField] private Renderer[] bodyRenderers;
 
-        private readonly NetworkVariable<Vector3> headPos = new NetworkVariable<Vector3>(new Vector3(0f, 0.7f, 0f), NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Owner);
-        private readonly NetworkVariable<Quaternion> headRot = new NetworkVariable<Quaternion>(Quaternion.identity, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Owner);
-        private readonly NetworkVariable<Vector3> mainHandPos = new NetworkVariable<Vector3>(new Vector3(0.3f, 0.2f, 0.3f), NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Owner);
-        private readonly NetworkVariable<Vector3> secondaryHandPos = new NetworkVariable<Vector3>(new Vector3(-0.3f, 0.2f, 0.3f), NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Owner);
+        // Cabeza y esferas de las manos, cuantizadas y con la marca de tiempo del dueño (opt-faseB-red2, NetHeadPose). Se escribe a 20 Hz junto
+        // con las manos y el cuerpo, solo si algo cambió. Reemplaza a headPos/headRot/mainHandPos/secondaryHandPos (float, 30 Hz).
+        private readonly NetworkVariable<NetHeadPose> headPose = new NetworkVariable<NetHeadPose>(default, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Owner);
         // Manitos de VR (muñeca + cierre de dedos), a 20 Hz. Valid = 0 en PC: los demás ven las esferas de siempre.
         private readonly NetworkVariable<NetHandPose> leftHandPose = new NetworkVariable<NetHandPose>(default, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Owner);
         private readonly NetworkVariable<NetHandPose> rightHandPose = new NetworkVariable<NetHandPose>(default, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Owner);
@@ -73,7 +72,31 @@ namespace SpellSimulator.Net
         private float nextBuddySend;
         private BrushbuddyPuppet buddyPuppet;
         private bool buddyPuppetFailed;
-        private BodyPose smoothBody;
+        // Búfer de interpolación del remoto (opt-faseB-red2, PoseBufferMath): las muestras llegan con la marca del dueño y se reproducen
+        // 0,1 s atrás de la más nueva, interpolando. Lo que sale de acá (cur*) es lo que se ve: cabeza, esferas, manos de VR y cuerpo.
+        private struct PoseSample
+        {
+            public Vector3 Head, Main, Secondary;
+            public Quaternion HeadRotation;
+            public NetHandPose Left, Right;
+            public NetBodyPose Body;
+        }
+        private readonly double[] bufferTimes = new double[PoseBufferMath.Capacity];
+        private readonly PoseSample[] bufferSamples = new PoseSample[PoseBufferMath.Capacity];
+        private int bufferCount;
+        private bool bufferStarted;
+        private ushort bufferStamp;
+        private double bufferNewest, playTime;
+        private Vector3 curHead = StandingHead, curMain = DefaultMain, curSecondary = DefaultSecondary;
+        private Quaternion curHeadRotation = Quaternion.identity;
+        private bool curLeftValid, curRightValid;
+        private Vector3 curLeftPosition, curRightPosition;
+        private Quaternion curLeftRotation = Quaternion.identity, curRightRotation = Quaternion.identity;
+        private readonly float[] curLeftCurls = new float[NetHandMath.Digits], curRightCurls = new float[NetHandMath.Digits];
+        private readonly float[] curlsA = new float[NetHandMath.Digits], curlsB = new float[NetHandMath.Digits];
+        private BodyPose curBody;
+        // Dueño: últimas esferas conocidas (las pruebas con driver no tienen manos).
+        private Vector3 lastMainLocal = DefaultMain, lastSecondaryLocal = DefaultSecondary;
         private static MaterialPropertyBlock block;
 
         // LOD del remoto (opt-faseB-red, RemoteLodMath): distancia a la cámara local y si se ve; decide cada cuántos cuadros se posan el
@@ -96,6 +119,8 @@ namespace SpellSimulator.Net
         private static readonly int BaseColor = Shader.PropertyToID("_BaseColor");
 
         private static readonly Vector3 StandingHead = new Vector3(0f, 0.7f, 0f);
+        private static readonly Vector3 DefaultMain = new Vector3(0.3f, 0.2f, 0.3f);
+        private static readonly Vector3 DefaultSecondary = new Vector3(-0.3f, 0.2f, 0.3f);
 
         public Transform Head => head;
         public string DisplayName => playerName.Value.ToString();
@@ -125,6 +150,7 @@ namespace SpellSimulator.Net
                 PlayerRegistry.Register(remoteContext);
                 SetVisible(true);
                 remoteHands = VrRemoteHands.Mount(transform);
+                if (remoteHands != null) remoteHands.SetSmoothing(false); // ya llega interpolada por el búfer (opt-faseB-red2)
                 if (handMain != null) handMainRenderer = handMain.GetComponent<Renderer>();
                 if (handSecondary != null) handSecondaryRenderer = handSecondary.GetComponent<Renderer>();
                 playerName.OnValueChanged += OnNameChanged;
@@ -287,29 +313,55 @@ namespace SpellSimulator.Net
                 netTransform.Teleport(root.position, yaw, transform.localScale);
             else transform.SetPositionAndRotation(root.position, yaw);
             if (driver == null) SendBuddy();
+            SendPose(eyes, main, second);
+        }
+
+        /// <summary>
+        /// Dueño, a 20 Hz: cabeza y esferas (NetHeadPose), manos de VR y pose del cuerpo, en el mismo cuadro (viajan en el mismo mensaje) y solo
+        /// si algo cambió. La marca de tiempo nueva le dice al remoto cuándo se tomó la muestra.
+        /// </summary>
+        private void SendPose(Transform eyes, Transform main, Transform second)
+        {
+            if (Time.unscaledTime < nextHandSend) return;
+            nextHandSend = Time.unscaledTime + NetHandMath.SendInterval;
+            Vector3 headLocal, mainLocal, secondLocal;
+            Quaternion headRotation;
+            NetHandPose left = default, right = default;
+            NetBodyPose body = default;
             if (driver == null && UI.MainMenu.IsActive)
             {
                 // en el menu la camara orbita la torre: la cabeza queda en su sitio y las manos al costado
-                headPos.Value = StandingHead;
-                headRot.Value = Quaternion.identity;
-                mainHandPos.Value = new Vector3(0.3f, 0.2f, 0.3f);
-                secondaryHandPos.Value = new Vector3(-0.3f, 0.2f, 0.3f);
-                leftHandPose.Value = default;
-                rightHandPose.Value = default;
-                bodyPose.Value = default;
-                return;
+                headLocal = StandingHead;
+                headRotation = Quaternion.identity;
+                mainLocal = DefaultMain;
+                secondLocal = DefaultSecondary;
             }
-            headPos.Value = transform.InverseTransformPoint(eyes.position);
-            headRot.Value = Quaternion.Inverse(transform.rotation) * eyes.rotation;
-            if (main != null) mainHandPos.Value = transform.InverseTransformPoint(main.position);
-            if (second != null) secondaryHandPos.Value = transform.InverseTransformPoint(second.position);
-            if (driver == null && Time.unscaledTime >= nextHandSend)
+            else
             {
-                nextHandSend = Time.unscaledTime + NetHandMath.SendInterval;
-                leftHandPose.Value = ReadHand(false);
-                rightHandPose.Value = ReadHand(true);
-                bodyPose.Value = NetBodyPose.Encode(LocalBodyPose.Current);
+                headLocal = transform.InverseTransformPoint(eyes.position);
+                headRotation = Quaternion.Inverse(transform.rotation) * eyes.rotation;
+                if (main != null) lastMainLocal = transform.InverseTransformPoint(main.position);
+                if (second != null) lastSecondaryLocal = transform.InverseTransformPoint(second.position);
+                mainLocal = lastMainLocal;
+                secondLocal = lastSecondaryLocal;
+                if (driver == null)
+                {
+                    left = ReadHand(false);
+                    right = ReadHand(true);
+                    body = NetBodyPose.Encode(LocalBodyPose.Current);
+                }
             }
+            // Con las dos manos de VR seguidas, las esferas no hacen falta (los demás no las muestran).
+            bool spheres = left.Valid == 0 || right.Valid == 0;
+            NetHeadPose next = NetHeadPose.Encode(0, headLocal, headRotation, spheres, mainLocal, secondLocal);
+            NetHeadPose current = headPose.Value;
+            if (current.Valid && next.SameContent(current) && left.Equals(leftHandPose.Value) && right.Equals(rightHandPose.Value) && body.Equals(bodyPose.Value))
+                return; // quieto: no se manda nada (el remoto se queda en la última pose)
+            leftHandPose.Value = left;
+            rightHandPose.Value = right;
+            bodyPose.Value = body;
+            next.Stamp = NetHeadPose.StampFor(Time.unscaledTime);
+            headPose.Value = next;
         }
 
         /// <summary>Dueño: manda su Brushbuddy a 10 Hz (o «no tiene»).</summary>
@@ -359,16 +411,17 @@ namespace SpellSimulator.Net
         private void FollowNetwork()
         {
             UpdateLod();
-            float k = 1f - Mathf.Exp(-18f * Time.deltaTime);
-            if (head != null) { head.localPosition = Vector3.Lerp(head.localPosition, headPos.Value, k); head.localRotation = Quaternion.Slerp(head.localRotation, headRot.Value, k); }
-            if (handMain != null) handMain.localPosition = Vector3.Lerp(handMain.localPosition, mainHandPos.Value, k);
-            if (handSecondary != null) handSecondary.localPosition = Vector3.Lerp(handSecondary.localPosition, secondaryHandPos.Value, k);
+            ReceivePose();
+            PlayPose(Time.deltaTime);
+            if (head != null) head.SetLocalPositionAndRotation(curHead, curHeadRotation);
+            if (handMain != null) handMain.localPosition = curMain;
+            if (handSecondary != null) handSecondary.localPosition = curSecondary;
             if (remoteHands != null)
             {
-                ApplyHand(false, leftHandPose.Value);
-                ApplyHand(true, rightHandPose.Value);
+                remoteHands.SetTarget(false, curLeftValid, curLeftPosition, curLeftRotation, curLeftCurls);
+                remoteHands.SetTarget(true, curRightValid, curRightPosition, curRightRotation, curRightCurls);
                 // Con manitos de VR no se muestran las esferas de las manos.
-                bool spheres = !(leftHandPose.Value.Valid != 0 || rightHandPose.Value.Valid != 0);
+                bool spheres = !(curLeftValid || curRightValid);
                 if (handMainRenderer != null) handMainRenderer.enabled = spheres;
                 if (handSecondaryRenderer != null) handSecondaryRenderer.enabled = spheres;
             }
@@ -399,28 +452,104 @@ namespace SpellSimulator.Net
         private void PoseRemoteBody(float dt)
         {
             if (remotePose == null) return;
-            Vector3 main = handMain != null ? handMain.localPosition : mainHandPos.Value;
-            Vector3 second = handSecondary != null ? handSecondary.localPosition : secondaryHandPos.Value;
-            bool mainRight = RemoteGaitMath.MainIsRight(main, second);
-            NetHandPose left = leftHandPose.Value, right = rightHandPose.Value;
-            Vector3 leftTarget = left.Valid != 0 ? left.Position : (mainRight ? second : main);
-            Vector3 rightTarget = right.Valid != 0 ? right.Position : (mainRight ? main : second);
-            Quaternion headLocal = head != null ? head.localRotation : headRot.Value;
-            remotePose.Tick(dt, headLocal, leftTarget, rightTarget, left.Valid != 0, right.Valid != 0, SmoothBody(bodyPose.Value.Decode(), dt));
+            bool mainRight = RemoteGaitMath.MainIsRight(curMain, curSecondary);
+            Vector3 leftTarget = curLeftValid ? curLeftPosition : (mainRight ? curSecondary : curMain);
+            Vector3 rightTarget = curRightValid ? curRightPosition : (mainRight ? curMain : curSecondary);
+            remotePose.Tick(dt, curHeadRotation, leftTarget, rightTarget, curLeftValid, curRightValid, curBody);
         }
 
-        /// <summary>La pose del cuerpo llega a 20 Hz: se suaviza como la cabeza (sin escalones).</summary>
-        private BodyPose SmoothBody(BodyPose target, float dt)
+        // ---------------------------------------------------------------- búfer de interpolación (opt-faseB-red2)
+
+        /// <summary>Remoto: si llegó una muestra nueva (marca distinta), la suma al búfer con las manos y el cuerpo que vinieron con ella.</summary>
+        private void ReceivePose()
         {
-            if (!target.Valid) { smoothBody = default; return target; }
-            if (!smoothBody.Valid) { smoothBody = target; return smoothBody; }
-            float k = 1f - Mathf.Exp(-18f * dt);
-            smoothBody.PelvisLocal = Vector3.Lerp(smoothBody.PelvisLocal, target.PelvisLocal, k);
-            smoothBody.PelvisLocalRot = Quaternion.Slerp(smoothBody.PelvisLocalRot, target.PelvisLocalRot, k);
-            smoothBody.SpineLocalRot = Quaternion.Slerp(smoothBody.SpineLocalRot, target.SpineLocalRot, k);
-            smoothBody.ChestLocalRot = Quaternion.Slerp(smoothBody.ChestLocalRot, target.ChestLocalRot, k);
-            smoothBody.BodyYaw = Mathf.LerpAngle(smoothBody.BodyYaw, target.BodyYaw, k);
-            return smoothBody;
+            NetHeadPose h = headPose.Value;
+            if (!h.Valid || (bufferStarted && h.Stamp == bufferStamp)) return;
+            var sample = new PoseSample
+            {
+                Head = h.Head,
+                HeadRotation = h.HeadRotation,
+                Main = h.HasSpheres ? h.MainHand : (bufferCount > 0 ? bufferSamples[bufferCount - 1].Main : DefaultMain),
+                Secondary = h.HasSpheres ? h.SecondaryHand : (bufferCount > 0 ? bufferSamples[bufferCount - 1].Secondary : DefaultSecondary),
+                Left = leftHandPose.Value,
+                Right = rightHandPose.Value,
+                Body = bodyPose.Value,
+            };
+            double t = bufferStarted ? PoseBufferMath.Unwrap(bufferNewest, bufferStamp, h.Stamp) : 0.0;
+            if (!bufferStarted)
+            {
+                bufferStarted = true;
+                playTime = t - PoseBufferMath.Delay;
+            }
+            else if (bufferCount > 0 && PoseBufferMath.NeedsHold(bufferNewest, t))
+            {
+                // Estuvo quieto (no mandó nada): arranca a moverse ahora, no en cámara lenta desde la pose vieja.
+                PushSample(t - PoseBufferMath.SendInterval, bufferSamples[bufferCount - 1]);
+                playTime = t - PoseBufferMath.Delay;
+            }
+            PushSample(t, sample);
+            bufferStamp = h.Stamp;
+            bufferNewest = t;
+        }
+
+        private void PushSample(double time, PoseSample sample)
+        {
+            if (bufferCount == PoseBufferMath.Capacity)
+            {
+                for (int i = 1; i < bufferCount; i++) { bufferTimes[i - 1] = bufferTimes[i]; bufferSamples[i - 1] = bufferSamples[i]; }
+                bufferCount--;
+            }
+            bufferTimes[bufferCount] = time;
+            bufferSamples[bufferCount] = sample;
+            bufferCount++;
+        }
+
+        /// <summary>Remoto: avanza el reloj de reproducción e interpola la pose que se ve (cur*).</summary>
+        private void PlayPose(float dt)
+        {
+            if (bufferCount == 0) return;
+            playTime = PoseBufferMath.Advance(playTime, bufferNewest, dt, out _);
+            int i = PoseBufferMath.Bracket(bufferTimes, bufferCount, playTime, out float f);
+            PoseSample a = bufferSamples[i];
+            PoseSample b = i + 1 < bufferCount ? bufferSamples[i + 1] : a;
+            if (i + 1 >= bufferCount) f = 0f;
+            curHead = Vector3.Lerp(a.Head, b.Head, f);
+            curHeadRotation = Quaternion.Slerp(a.HeadRotation, b.HeadRotation, f);
+            curMain = Vector3.Lerp(a.Main, b.Main, f);
+            curSecondary = Vector3.Lerp(a.Secondary, b.Secondary, f);
+            BlendHand(a.Left, b.Left, f, out curLeftValid, out curLeftPosition, out curLeftRotation, curLeftCurls);
+            BlendHand(a.Right, b.Right, f, out curRightValid, out curRightPosition, out curRightRotation, curRightCurls);
+            BodyPose ba = a.Body.Decode(), bb = b.Body.Decode();
+            if (ba.Valid && bb.Valid)
+            {
+                curBody.Valid = true;
+                curBody.PelvisLocal = Vector3.Lerp(ba.PelvisLocal, bb.PelvisLocal, f);
+                curBody.PelvisLocalRot = Quaternion.Slerp(ba.PelvisLocalRot, bb.PelvisLocalRot, f);
+                curBody.SpineLocalRot = Quaternion.Slerp(ba.SpineLocalRot, bb.SpineLocalRot, f);
+                curBody.ChestLocalRot = Quaternion.Slerp(ba.ChestLocalRot, bb.ChestLocalRot, f);
+                curBody.BodyYaw = Mathf.LerpAngle(ba.BodyYaw, bb.BodyYaw, f);
+            }
+            else curBody = f < 0.5f ? ba : bb; // la pose aparece o se va: sin mezclar con una que no hay
+        }
+
+        /// <summary>Mezcla dos poses de mano de VR (muñeca y dedos). Si una no tiene seguimiento, se usa la otra tal cual.</summary>
+        private void BlendHand(NetHandPose a, NetHandPose b, float f, out bool valid, out Vector3 position, out Quaternion rotation, float[] curls)
+        {
+            if (a.Valid == 0 || b.Valid == 0)
+            {
+                NetHandPose only = b.Valid != 0 ? b : a;
+                valid = only.Valid != 0;
+                position = valid ? only.Position : Vector3.zero;
+                rotation = valid ? only.Rotation : Quaternion.identity;
+                if (valid) only.ReadCurls(curls);
+                return;
+            }
+            valid = true;
+            position = Vector3.Lerp(a.Position, b.Position, f);
+            rotation = Quaternion.Slerp(a.Rotation, b.Rotation, f);
+            a.ReadCurls(curlsA);
+            b.ReadCurls(curlsB);
+            for (int d = 0; d < curls.Length; d++) curls[d] = Mathf.Lerp(curlsA[d], curlsB[d], f);
         }
 
         // ---------------------------------------------------------------- LOD del remoto (opt-faseB-red)
@@ -519,12 +648,6 @@ namespace SpellSimulator.Net
             lodDirty = true;
         }
 
-        private void ApplyHand(bool isRight, NetHandPose pose)
-        {
-            if (pose.Valid == 0) { remoteHands.SetTarget(isRight, false, Vector3.zero, Quaternion.identity, handCurls); return; }
-            pose.ReadCurls(handCurls);
-            remoteHands.SetTarget(isRight, true, pose.Position, pose.Rotation, handCurls);
-        }
     }
 
     /// <summary>Contexto de un jugador remoto (otro cliente) para <see cref="PlayerRegistry"/>.</summary>

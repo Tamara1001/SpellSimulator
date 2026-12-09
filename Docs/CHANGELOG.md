@@ -5,6 +5,12 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-09 — Cabeza remota cuantizada y búfer de interpolación de 100 ms (opt-faseB-red2)
+
+- `NetHeadPose`: cabeza y esferas de las manos en un solo `NetworkVariable` cuantizado (17 B en VR, 29 B en PC; antes 52 B en cuatro variables), a 20 Hz junto con las manos y el cuerpo y solo si algo cambió; las esferas no viajan si las dos manos de VR tienen seguimiento.
+- Búfer de 100 ms (`PoseBufferMath`) con la marca de tiempo del dueño: cabeza, manos de VR y cuerpo remotos se interpolan entre muestras, alineados con la raíz (`NetworkTransform`), sin tirones por paquetes amontonados. `VrRemoteHands.SetSmoothing(false)` en los remotos. Tests `PoseBufferTests` (6).
+- **Cambian los `NetworkVariable` de `NetPlayer`: todas las builds (PC, Quest, WebGL y bots) tienen que salir del mismo commit.**
+
 ## 2026-12-09 — Presupuestos por cuadro, precalentado de shaders y sello leído en segundo plano (opt-faseB-cpu)
 
 - Presupuestos por cuadro (`FrameBudget`, `FrameBudgetMath`): se aplica por fin el tope global de partículas vivas (`ParticleBudget.MaxAlive`, bajando el `maxParticles` de los sistemas anotados con histéresis), con cuota de emisiones por cuadro (bocanadas, hojas, gotas, agua) y de llamas que arman sus capas (el resto va a una cola), y como mucho 4 hechizos activos en VR.
