@@ -5,6 +5,10 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-09 — Lentes de tinta (PC2): placa en cada lienzo leído y en el objeto mirado (lentes22)
+
+- Lentes de tinta: placa en cada lienzo leído (sigilo, confianza, elemento, signos, forma, potencia y qué sale) y en el objeto mirado (masa, si arde, mojado, se puede escribir…). lentes22
+
 ## 2026-12-09 — Piso 1 de la torre: ronda de la baranda con 7 estaciones, cuerdas, farol y cortina (pisos22)
 
 - Plano v3c aprobado por Tamara (`Docs/Torre/v3c/piso1.svg`). Siete estaciones del lado de adentro de la baranda, en sentido antihorario: 1 mesa frente a la escalera (340°), 2 libro, 3 sigilo, 4 Columna, 5 círculo, 6 borrar y 7 primer hechizo (`TutorialLecternRules`). Cerco de macetas, alfombras, sendero de llegada y dos cuerdas de atajo (322° y 224°).

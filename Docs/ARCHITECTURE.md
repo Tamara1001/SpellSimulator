@@ -151,3 +151,4 @@ Floor
 - **Nueva herramienta**: `IDrawingTool` + `PhysicalTool.ToolKind`.
 - **Reaccionar a hechizos** (sandbox, hápticos, sonido): suscribirse a `SpellCaster.SpellCompiled`.
 - **Mostrar la lectura del sello** (overlays, tutorial, libro): `SpellCaster.SealAnalyzed` trae el `GlyphAST` además del hechizo.
+- **Lentes de tinta** (Lab, lentes22): `InkLensCanvasReadout` consume `SpellCaster.SealAnalyzed`, `SealPhaseChanged` y `NestedCompiled`.

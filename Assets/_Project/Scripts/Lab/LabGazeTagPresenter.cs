@@ -118,9 +118,8 @@ namespace SpellSimulator.Lab
                     boxNumbers[slot] = slot;
                 }
             }
-            LabSketchPad pad = bench != null ? bench.SketchPad : null;
+            // lentes22: el atril ya no lleva etiqueta propia; lo que se lee del dibujo lo muestra InkLensCanvasReadout al costado.
             padIndex = Capacity - 1;
-            if (pad != null && pad.Canvas != null) positions[padIndex] = pad.Canvas.WorldCenter;
             return Capacity;
         }
 
@@ -139,7 +138,14 @@ namespace SpellSimulator.Lab
             else if (index == padIndex)
                 labels[index].SetText(bench.UsesDrawing ? "Dibujo a mano" : "Vista previa");
             else
-                labels[index].SetText("Caja {0} · a {1:0.00} m", boxNumbers[index], Vector3.Distance(positions[index], viewerPosition));
+            {
+                GameObject box = field != null ? field.BoxAt(boxNumbers[index]) : null;
+                Rigidbody body = box != null ? box.GetComponent<Rigidbody>() : null;
+                if (body != null)
+                    labels[index].SetText("Caja {0} · {1:0.0} kg · a {2:0.00} m", boxNumbers[index], body.mass, Vector3.Distance(positions[index], viewerPosition));
+                else
+                    labels[index].SetText("Caja {0} · a {1:0.00} m", boxNumbers[index], Vector3.Distance(positions[index], viewerPosition));
+            }
         }
 
         private bool TryViewer(out Vector3 eye, out Vector3 forward)

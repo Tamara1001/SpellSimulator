@@ -211,7 +211,7 @@ un paso; doble clic: valor inicial). En VR, perillas y selectores se agarran (Ga
 gira hacia el mismo lado que la mano (unos 150° de muñeca recorren todo el rango, KI-175); el Stick derecho ajusta fino apuntando o agarrando. Apuntar cualquier pieza muestra su ayuda arriba del panel. Las **lentes de tinta**
 (soporte en la repisa, E / gatillo) muestran los datos: etiquetas en el mundo y, de cerca y mirándolos, el resultado del
 último lanzamiento (válido, elemento, calidad, estado previsto), la lectura del atril y las mediciones. Cada cambio queda
-en un **registro CSV** de la sesión. El reinicio del mundo borra lo materializado. Solo en modo Libre.
+en un **registro CSV** de la sesión. Con las lentes puestas, cada lienzo leído muestra al costado qué se detectó y qué hechizo sale, y el objeto que mirás muestra su masa y si arde, está mojado o se puede escribir. Siguen puestas fuera del laboratorio hasta reiniciar el mundo. El reinicio del mundo borra lo materializado. Solo en modo Libre.
 Controles del juego: no cambian (el atril usa la lapicera y Tab como cualquier lienzo).
 
 ## Audio (M5)
