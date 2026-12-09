@@ -109,6 +109,9 @@ namespace SpellSimulator.EditorTools
 
             AtlasPopulationMode previous = asset.atlasPopulationMode;
             asset.atlasPopulationMode = AtlasPopulationMode.Dynamic;
+            // Los atlas estaticos no guardan la referencia a la fuente (m_SourceFontFile vacio), solo su GUID: se la presta
+            // mientras se agregan glifos y se saca despues, para que el .ttf no entre al build por Resources.
+            bool borrowed = asset.sourceFontFile == null && BorrowSourceFont(asset, true);
             if (asset.sourceFontFile == null)
             {
                 asset.atlasPopulationMode = previous;
@@ -117,9 +120,29 @@ namespace SpellSimulator.EditorTools
             }
             asset.TryAddCharacters(missing.ToString(), out string stillMissing);
             asset.atlasPopulationMode = previous;
+            if (borrowed) BorrowSourceFont(asset, false);
             PersistAtlases(asset);
             EditorUtility.SetDirty(asset);
             Debug.Log($"[opt-assets] {asset.name}: agregados {missing.Length - (stillMissing?.Length ?? 0)} glifos ({missing}); sin glifo en la fuente: «{stillMissing}»; atlas: {asset.atlasTextures.Length}");
+        }
+
+        /// <summary>Pone (o saca) en el asset la fuente original que indica m_SourceFontFileGUID. True si la pudo poner.</summary>
+        private static bool BorrowSourceFont(TMP_FontAsset asset, bool on)
+        {
+            var so = new SerializedObject(asset);
+            SerializedProperty file = so.FindProperty("m_SourceFontFile");
+            if (file == null) return false;
+            Font font = null;
+            if (on)
+            {
+                string guid = so.FindProperty("m_SourceFontFileGUID")?.stringValue;
+                if (string.IsNullOrEmpty(guid)) return false;
+                font = AssetDatabase.LoadAssetAtPath<Font>(AssetDatabase.GUIDToAssetPath(guid));
+                if (font == null) return false;
+            }
+            file.objectReferenceValue = font;
+            so.ApplyModifiedPropertiesWithoutUndo();
+            return on;
         }
 
         /// <summary>Si el atlas multiple creo texturas nuevas al agregar glifos, las guarda como sub-assets (si no, se pierden al cerrar).</summary>

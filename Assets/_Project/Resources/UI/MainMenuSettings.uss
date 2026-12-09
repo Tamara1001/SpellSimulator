@@ -26,7 +26,7 @@
 .ms-row-name {
     color: var(--ink);
     font-size: 18px;
-    -unity-font-definition: url("project:///Assets/_Project/Art/Fonts/Lora-Regular.ttf");
+    -unity-font-definition: url("project:///Assets/_Project/UI/Fonts/Lora UITK.asset");
     flex-shrink: 1;
     white-space: normal;
 }
@@ -180,6 +180,6 @@
     color: var(--ink);
     font-size: 17px;
     white-space: normal;
-    -unity-font-definition: url("project:///Assets/_Project/Art/Fonts/Lora-Regular.ttf");
+    -unity-font-definition: url("project:///Assets/_Project/UI/Fonts/Lora UITK.asset");
     margin: 0 6px 10px 0;
 }

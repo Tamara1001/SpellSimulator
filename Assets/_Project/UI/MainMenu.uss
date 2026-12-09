@@ -3,7 +3,7 @@
 /* Jerarquia tipografica: Nunito para el cuerpo (ayudas, pie, rotulos en mayuscula, campos) y Lora para titulos y botones
    (.mm-title, .mm-label, .mm-sheet-title, .mm-credit-name). Con -unity-font-definition: -unity-font lo pisa el tema (KI-164). */
 .mm {
-    -unity-font-definition: url("project:///Assets/_Project/Art/Fonts/Nunito-Regular.ttf");
+    -unity-font-definition: url("project:///Assets/_Project/UI/Fonts/Nunito UITK.asset");
     position: absolute;
     left: 0; top: 0; right: 0; bottom: 0;
     opacity: 1;
@@ -158,7 +158,7 @@
 
 /* Titulo del juego en la cabecera (en Lora, la serif de los libros, como el logo de la derecha). */
 .mm-title {
-    -unity-font-definition: url("project:///Assets/_Project/Art/Fonts/Lora-Regular.ttf"); /* font-definition: el tema por defecto la fija y le gana a -unity-font */
+    -unity-font-definition: url("project:///Assets/_Project/UI/Fonts/Lora UITK.asset"); /* font-definition: el tema por defecto la fija y le gana a -unity-font */
     color: var(--gold-light);
     font-size: 54px;
     -unity-font-style: bold;
@@ -352,7 +352,7 @@
 
 /* Botones sin subtitulo: una sola linea en Lora, con sombra; al seleccionar se aclara y se corre un poco hacia la gema. */
 .mm-label {
-    -unity-font-definition: url("project:///Assets/_Project/Art/Fonts/Lora-Regular.ttf"); /* font-definition: el tema por defecto la fija y le gana a -unity-font */
+    -unity-font-definition: url("project:///Assets/_Project/UI/Fonts/Lora UITK.asset"); /* font-definition: el tema por defecto la fija y le gana a -unity-font */
     color: var(--gold-light);
     font-size: 26px;
     -unity-font-style: bold;
@@ -570,7 +570,7 @@
 }
 
 .mm-page-title {
-    -unity-font-definition: url("project:///Assets/_Project/Art/Fonts/Lora-Regular.ttf");
+    -unity-font-definition: url("project:///Assets/_Project/UI/Fonts/Lora UITK.asset");
     color: var(--ink);
     font-size: 38px;
     -unity-font-style: bold;
@@ -652,7 +652,7 @@
 }
 
 .mm-credit-name {
-    -unity-font-definition: url("project:///Assets/_Project/Art/Fonts/Lora-Regular.ttf");
+    -unity-font-definition: url("project:///Assets/_Project/UI/Fonts/Lora UITK.asset");
     color: var(--violet);
     font-size: 27px;
     -unity-font-style: bold;
@@ -804,7 +804,7 @@
 }
 
 .mm-net-toggle .unity-toggle__text {
-    -unity-font-definition: url("project:///Assets/_Project/Art/Fonts/Lora-Regular.ttf");
+    -unity-font-definition: url("project:///Assets/_Project/UI/Fonts/Lora UITK.asset");
     color: var(--ink);
     font-size: 19px;
     -unity-font-style: bold;
@@ -864,7 +864,7 @@
 }
 
 .mm-net-here {
-    -unity-font-definition: url("project:///Assets/_Project/Art/Fonts/Lora-Regular.ttf");
+    -unity-font-definition: url("project:///Assets/_Project/UI/Fonts/Lora UITK.asset");
     color: var(--violet);
     font-size: 27px;
     -unity-font-style: bold;
@@ -955,7 +955,7 @@
     border-width: 2px;
     border-color: var(--gold);
     color: var(--gold-light);
-    -unity-font-definition: url("project:///Assets/_Project/Art/Fonts/Lora-Regular.ttf");
+    -unity-font-definition: url("project:///Assets/_Project/UI/Fonts/Lora UITK.asset");
     font-size: 21px;
     -unity-font-style: bold;
     -unity-text-align: middle-center;
@@ -968,7 +968,7 @@
 }
 
 .mm-room-host {
-    -unity-font-definition: url("project:///Assets/_Project/Art/Fonts/Lora-Regular.ttf");
+    -unity-font-definition: url("project:///Assets/_Project/UI/Fonts/Lora UITK.asset");
     color: var(--ink);
     font-size: 22px;
     -unity-font-style: bold;
@@ -991,7 +991,7 @@
 }
 
 .mm-room-count-num {
-    -unity-font-definition: url("project:///Assets/_Project/Art/Fonts/Lora-Regular.ttf");
+    -unity-font-definition: url("project:///Assets/_Project/UI/Fonts/Lora UITK.asset");
     color: var(--violet);
     font-size: 24px;
     -unity-font-style: bold;

@@ -6,6 +6,24 @@ tags: [handoff, coordinacion]
 Lo escribe la PC1 (RTX 3080) después de cada corrida; la PC2 lo lee al hacer `git fetch`. Formato y reglas en
 [ORQUESTADOR_PC1.md](ORQUESTADOR_PC1.md). La más nueva arriba.
 
+## 2026-12-09 — main 4853a7fa (fase A de optimización y tanda 16, puntos 125–133)
+
+- **126 Mapa regenerado.** `[Legibles] 1007 mallas generadas en la escena; sin Read/Write: 855 (49,6 MB); legibles: suelo 1 (3,1 MB); fuego 93 (5,1 MB);
+  MeshCollider 32 (2,8 MB); Breakable 21 (7,3 MB); puesto del bazar 5 (1,6 MB)`. `[Follaje] 43 LeafLoose sin sombra`. `[Suavizado] 20 mallas`.
+- **127 Menús de opt-assets.** Audio y UI Toolkit OK. «Completar glifos» fallaba en CaveatBrush, Nunito y Lora SDF («no se encontro la fuente
+  original»): los atlas estáticos tienen `m_SourceFontFile` vacío y solo el GUID. `FontBuilder` ahora presta la fuente por GUID mientras agrega
+  los glifos y la vuelve a sacar (el .ttf no entra al build). Resultado: 5 glifos (≥≤‹›•) en cada una. Los `.uss` del menú solo cambian la fuente
+  por la versión «UITK» pre-poblada: revisado.
+- **EditMode:** 1540/1540.
+- **133 Smoke** (editor en Android): verdes «flotantes 3/3 fijados … caja de ejemplo apoyada True» y «agarre de cerca con la mano encima del objeto».
+  FAIL:
+  - `arte A2`: «contorno False». El chequeo lee las tangentes de la malla de las baldosas y opt-mapa le sacó Read/Write: es el chequeo, no el juego.
+  - `VR: la vista de frente`: «Easel_Door_Canvas: un rayo desde los ojos no le pega (no se podria dibujar)». **Nuevo**, para la PC2.
+  - `KI-204 molino`: «giro max 0,0 rad/s, balde 0,00 m». **Antes giraba (15 rad/s)**: ¿opt-batcher A11, reactivos quietos sin repintar?
+  - `KI-203 bolos`, `KI-204 jardín de viento`, `vidrio de la terraza`: los mismos de antes (física).
+  - `bloom adaptativo` y 3 errores de RenderPass (Blit/UIToolkit 784×677 vs 1920×1080): por el editor en Android.
+- **125, 128–132** (mediciones con Profiler, Frame Debugger, OVR Metrics y bots) no se hicieron en esta pasada: se priorizó la build de Quest.
+
 ## 2026-12-08 19:40 — main e55afe19 (tandas 11–13; escena regenerada en bfb30883)
 
 **Builds:** Quest de `d7af3dc1` en Meta ALPHA (build 1578782925319277). El APK real pesa 98,8 MB; el anterior, 97 MB. Los «1774 MB» eran el
