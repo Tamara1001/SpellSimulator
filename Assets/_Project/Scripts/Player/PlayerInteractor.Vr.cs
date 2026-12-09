@@ -75,8 +75,7 @@ namespace SpellSimulator.Player
         // El visual lee el estado del agarre, incluso cuando un toque corto lo deja pegado sin apretar el grip.
         internal void GetVrGripVisual(bool right, out GameObject item, out bool remote, out bool grip)
         {
-            // El grip crudo (sin compuerta): con el menú abierto la mano también se cierra al apretarlo, igual que en el juego (tanda 17).
-            grip = inputReader.VrGripRaw(right) || VrTriggerHolding(right);
+            grip = inputReader.VrGripHeld(right) || VrTriggerHolding(right);
             remote = IsDragging && secondaryRight == right;
             item = vrMainRight == right ? inventory.HeldMain : null;
             if (item == null && secondaryRight == right) item = inventory.HandSecondary;
