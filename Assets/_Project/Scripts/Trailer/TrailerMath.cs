@@ -127,5 +127,42 @@ namespace SpellSimulator.Trailer
                 if (!char.IsLetterOrDigit(chars[i]) && chars[i] != '-' && chars[i] != '_') chars[i] = '-';
             return new string(chars);
         }
+        /// <summary>
+        /// Cuadro grabado que toca en el tiempo <paramref name="t"/> (búsqueda binaria en <paramref name="times"/>, crecientes) y la
+        /// fracción <paramref name="u"/> hacia el siguiente, para interpolar poses. Antes del primero: 0 y u 0; después del último: el último y u 0.
+        /// </summary>
+        public static int FrameAt(IReadOnlyList<float> times, float t, out float u)
+        {
+            u = 0f;
+            int n = times != null ? times.Count : 0;
+            if (n == 0 || t <= times[0]) return 0;
+            if (t >= times[n - 1]) return n - 1;
+            int lo = 0, hi = n - 1;
+            while (hi - lo > 1)
+            {
+                int mid = (lo + hi) / 2;
+                if (times[mid] <= t) lo = mid; else hi = mid;
+            }
+            float span = times[hi] - times[lo];
+            u = span > 1e-6f ? (t - times[lo]) / span : 0f;
+            return lo;
+        }
+
+        /// <summary>
+        /// Cámara estabilizada de una toma de VR: sigue la cabeza con un suavizado exponencial (<paramref name="posRate"/> y
+        /// <paramref name="rotRate"/> por segundo) y sin rolido (el horizonte queda derecho aunque la cabeza se incline).
+        /// </summary>
+        public static Pose Stabilize(Pose current, Vector3 headPosition, Quaternion headRotation, float dt, float posRate, float rotRate)
+        {
+            Vector3 forward = headRotation * Vector3.forward;
+            if (forward.sqrMagnitude < 1e-6f || Mathf.Abs(forward.normalized.y) > 0.999f) forward = current.rotation * Vector3.forward;
+            Quaternion level = Quaternion.LookRotation(forward, Vector3.up);
+            float kp = 1f - Mathf.Exp(-posRate * Mathf.Max(0f, dt));
+            float kr = 1f - Mathf.Exp(-rotRate * Mathf.Max(0f, dt));
+            Quaternion rotation = Quaternion.Slerp(current.rotation, level, kr);
+            // el Slerp entre dos poses sin rolido puede dejar un poco: se rehace con el mismo adelante y el arriba del mundo
+            rotation = Quaternion.LookRotation(rotation * Vector3.forward, Vector3.up);
+            return new Pose(Vector3.Lerp(current.position, headPosition, kp), rotation);
+        }
     }
 }

@@ -8,6 +8,9 @@ Al resolver uno, no lo borres: marcalo resuelto y explicá cómo.
 
 ## Abiertos
 
+### KI-239
+🟢 `hecho 2026-12-09 (trailer)` — **Cuerpos remotos que giran y se encorvan:** sin pose de cuerpo (`BodyPose.Valid` falso), `RemoteAvatarPose.Tick` giraba la columna a partir de su rotación del cuadro anterior; el giro y el cabeceo se acumulaban y el cuerpo terminaba dando vueltas sobre su eje y doblado. Se vio en los actores del trailer; también le pasaba a un remoto online sin pose de cuerpo. Ahora la columna vuelve a su reposo cada cuadro, como el pecho. Falta mirarlo con dos equipos (lo toca también KI-237).
+
 ### KI-238
 🔴 `abierto 2026-12-09 (PC2, opt-faseB-red2)` — **Builds del mismo commit:** `NetPlayer` cambió sus `NetworkVariable` (saca `headPos`, `headRot`, `mainHandPos` y `secondaryHandPos`; agrega `headPose`). Una build con opt-faseB-red2 y una sin él no pueden jugar juntas: Netcode falla al conectar. PC, Quest (APK), WebGL y `Builds/Bot` tienen que salir del mismo commit; rearmar el de bots antes de `HarnessBots`.
 

@@ -120,10 +120,25 @@ namespace SpellSimulator.Player
                 VrArmsRig.MountPc(this, cameraTransform, leftHoldPoint, rightHoldPoint);
                 return;
             }
+            StartVr();
+        }
+
+        private void StartVr()
+        {
             if (vrRightController != null) rightHoldPoint = vrRightController;
             if (vrLeftController != null) leftHoldPoint = vrLeftController;
             if (vrRightController != null) vrPointerLine = CreatePointer(vrRightController.gameObject);
             InitVr();
+        }
+
+        /// <summary>
+        /// [Harness/Trailer, solo Editor] Rig de VR simulado después de <c>Start</c> (<see cref="PlatformDetector.SimulateVrForHarness"/>):
+        /// arma una vez la interacción de VR (mandos, manos, cinturón) que en un visor de verdad se arma al empezar.
+        /// </summary>
+        internal void EnsureVrForHarness()
+        {
+            if (!PlatformDetector.IsVR || vrHands != null) return;
+            StartVr();
         }
 
         private LineRenderer CreatePointer(GameObject host)

@@ -26,6 +26,7 @@ namespace SpellSimulator.Player
         private readonly Transform pelvis;
         private readonly Vector3 pelvisRest;
         private readonly Transform spine;
+        private readonly Quaternion spineRestLocal;
         private readonly Transform chest;
         private readonly Quaternion chestRestLocal;
         private readonly Transform head;
@@ -51,7 +52,7 @@ namespace SpellSimulator.Player
             {
                 pelvisRest = pelvis.localPosition;
             }
-            bones.TryGetValue("Spine", out spine);
+            if (bones.TryGetValue("Spine", out spine)) spineRestLocal = spine.localRotation;
             if (bones.TryGetValue("Chest", out chest)) chestRestLocal = chest.localRotation;
             if (bones.TryGetValue("Head", out head)) headRest = Quaternion.Inverse(netRoot.rotation) * head.rotation;
             leftLeg = Limb.Bind(bones, "Thigh_L", "Shin_L", "Foot_L", "Sole_L", owner, -1f);
@@ -123,6 +124,9 @@ namespace SpellSimulator.Player
                     // El torso hace una parte del giro y del cabeceo de la cabeza respecto del cuerpo, con retardo (multiplayer22): la columna una
                     // parte y el pecho el resto (el cuello, lo que falta).
                     chest.localRotation = chestRestLocal;
+                    // La columna también parte del reposo: si no, el giro y el cabeceo se sumaban cuadro a cuadro y el cuerpo terminaba
+                    // dando vueltas y encorvado (visto en los actores del trailer).
+                    if (spine != null) spine.localRotation = spineRestLocal;
                     FullBodyIkMath.StepTorso(ref torso, Mathf.DeltaAngle(bodyYaw, headYaw), RemoteGaitMath.Pitch(headLocal), dt);
                     float spineShare = FullBodyIkMath.SpineShare, chestShare = 1f - spineShare;
                     Vector3 right = frame * Vector3.right;

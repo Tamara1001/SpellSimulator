@@ -91,7 +91,8 @@ namespace SpellSimulator.Trailer
     {
         /// <summary>
         /// <c>"spectator"</c> (una toma del modo espectador), <c>"path"</c> (recorrido entre poses), <c>"actor"</c> (primera persona de un
-        /// actor) o <c>"player"</c> (la cámara del jugador, para las tomas con entrada grabada).
+        /// actor), <c>"player"</c> (la cámara del jugador, para las tomas con entrada de PC grabada) o <c>"vr"</c> (el rig de VR con la entrada de
+        /// VR grabada; sin visor filma una cámara estabilizada que sigue la cabeza).
         /// </summary>
         public string mode = "spectator";
         /// <summary>spectator: Free, ThirdPerson, FirstPerson, Group, Aerial o Point.</summary>

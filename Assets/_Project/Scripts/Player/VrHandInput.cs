@@ -74,6 +74,13 @@ namespace SpellSimulator.Player
         public static readonly int JointCount = XRHandJointID.EndMarker.ToIndex();
 
         private static readonly List<XRHandSubsystem> Subsystems = new List<XRHandSubsystem>(1);
+
+        // [Trailer, Docs/TRAILER_PLAN.md parte 5] Entrada de VR grabada: mientras ReplayOn, las manos y la elección mandos/manos salen
+        // de acá (las llena TrailerVrInput cada cuadro) y no del visor. Juntas en espacio de rastreo, como Hand.Joints.
+        internal static bool ReplayOn;
+        internal static bool ReplayAnyHand, ReplayAnyController;
+        internal static readonly bool[] ReplayTracked = new bool[2];
+        internal static readonly Vector3[][] ReplayJoints = { new Vector3[JointCount], new Vector3[JointCount] };
         private readonly Collider[] nearHits = new Collider[24];
         private readonly Hand[] hands = { new Hand(), new Hand() };
         private readonly Transform[] controllers = new Transform[2];
@@ -107,6 +114,8 @@ namespace SpellSimulator.Player
         public Hand Get(bool right) => hands[right ? 1 : 0];
         /// <summary>Transform padre comun de la camara y los controles (espacio de rastreo).</summary>
         public Transform Rig => rig;
+        /// <summary>[Trailer] Transform del control izquierdo (0) o derecho (1).</summary>
+        internal Transform Controller(int index) => controllers[index];
         public Ray AimRay(bool right) => new Ray(Get(right).AimOrigin, Get(right).AimDirection);
 
         public bool ConsumeMenu()
@@ -222,13 +231,23 @@ namespace SpellSimulator.Player
         private void Update()
         {
             if (!PlatformDetector.IsVR || rig == null) return;
-            FindSubsystem();
-            bool anyHand = subsystem != null && subsystem.running && (subsystem.leftHand.isTracked || subsystem.rightHand.isTracked);
-            bool anyController = ControllerTracked(XRNode.LeftHand) || ControllerTracked(XRNode.RightHand);
-            // Mando apoyado que el visor sigue rastreando (Quest 3): si se ven manos y los mandos no se movieron en un rato, mandan las
-            // manos (manos13). Con los mandos en la mano el visor no rastrea manos, así que en ese caso no cambia nada.
-            ControllersSeenResting = anyController && anyHand && ControllersResting(Time.unscaledTime);
-            if (ControllersSeenResting) anyController = false;
+            bool anyHand, anyController;
+            if (ReplayOn)
+            {
+                anyHand = ReplayAnyHand;
+                anyController = ReplayAnyController;
+                ControllersSeenResting = false;
+            }
+            else
+            {
+                FindSubsystem();
+                anyHand = subsystem != null && subsystem.running && (subsystem.leftHand.isTracked || subsystem.rightHand.isTracked);
+                anyController = ControllerTracked(XRNode.LeftHand) || ControllerTracked(XRNode.RightHand);
+                // Mando apoyado que el visor sigue rastreando (Quest 3): si se ven manos y los mandos no se movieron en un rato, mandan
+                // las manos (manos13). Con los mandos en la mano el visor no rastrea manos, así que en ese caso no cambia nada.
+                ControllersSeenResting = anyController && anyHand && ControllersResting(Time.unscaledTime);
+                if (ControllersSeenResting) anyController = false;
+            }
             AnyHandSeen = anyHand;
             AnyControllerSeen = anyController;
             SelectMode(anyHand, anyController);
@@ -338,8 +357,36 @@ namespace SpellSimulator.Player
         private void UpdateHand(bool right, Vector3 headLocal, Vector3 headForward)
         {
             Hand hand = Get(right);
+            if (ReplayOn)
+            {
+                int i = right ? 1 : 0;
+                Process(right, ReplayTracked[i] && FromJoints(ReplayJoints[i], hand), headLocal, headForward);
+                return;
+            }
+            if (subsystem == null) { Process(right, false, headLocal, headForward); return; }
             XRHand source = right ? subsystem.rightHand : subsystem.leftHand;
             Process(right, source.isTracked && Read(source, hand), headLocal, headForward);
+        }
+
+        /// <summary>[Trailer] Juntas grabadas → <see cref="Hand.Joints"/> y la muestra de gestos (las mismas juntas que <see cref="Read"/>).</summary>
+        private static bool FromJoints(Vector3[] joints, Hand hand)
+        {
+            System.Array.Copy(joints, hand.Joints, JointCount);
+            hand.Sample = new HandSample
+            {
+                Wrist = joints[XRHandJointID.Wrist.ToIndex()],
+                ThumbTip = joints[XRHandJointID.ThumbTip.ToIndex()],
+                IndexTip = joints[XRHandJointID.IndexTip.ToIndex()],
+                MiddleTip = joints[XRHandJointID.MiddleTip.ToIndex()],
+                RingTip = joints[XRHandJointID.RingTip.ToIndex()],
+                LittleTip = joints[XRHandJointID.LittleTip.ToIndex()],
+                IndexKnuckle = joints[XRHandJointID.IndexProximal.ToIndex()],
+                MiddleKnuckle = joints[XRHandJointID.MiddleProximal.ToIndex()],
+                RingKnuckle = joints[XRHandJointID.RingProximal.ToIndex()],
+                LittleKnuckle = joints[XRHandJointID.LittleProximal.ToIndex()],
+                MiddleMid = joints[XRHandJointID.MiddleIntermediate.ToIndex()],
+            };
+            return true;
         }
 
         /// <summary>
