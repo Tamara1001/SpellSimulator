@@ -16,7 +16,11 @@ namespace SpellSimulator.Lab
     {
         // Rangos y defaults. Origen: SigilOfRadius/SignOfRadius/RingGapDeg en Casting/StampPattern.cs; SignDistance en Learning/SpellStrokeBuilder.cs.
         public static readonly float[] PaperSizes = { 0.35f, 0.45f, 0.55f, 1f, 2f };
-        public const float DefaultPaperSize = 0.45f;
+        /// <summary>
+        /// Lado del papel de prueba al abrir el laboratorio (m). Tanda lab25 (Tamara): la hoja M cuadrada de la tienda
+        /// (CanvasRules.SheetSquare[M]), un tamaño más que el 0,45 de antes. Está en <see cref="PaperSizes"/>.
+        /// </summary>
+        public const float DefaultPaperSize = 0.55f;
         public const float MinRingFill = 0.3f, MaxRingFill = 0.95f;
         /// <summary>Llenado del anillo por defecto; pendiente de verificar con HarnessSeals.</summary>
         public const float DefaultRingFill = 0.8f;
@@ -40,11 +44,16 @@ namespace SpellSimulator.Lab
         public const float MaxPaperX = 4.5f, MinPaperDistance = 0.5f, MaxPaperDistance = 11.5f;
         /// <summary>Altura del centro del papel sobre el piso (m); LabSealBenchMath.PaperCenterHeight evita que se entierre.</summary>
         public const float MaxPaperHeight = 1.5f;
-        public const float DefaultPaperDistance = 3f, DefaultPaperHeight = 1.2f;
+        /// <summary>
+        /// Pose del papel al abrir el laboratorio. Tanda lab25 (Tamara): acostado en el piso, con la cara para dibujar al cielo
+        /// (los mismos valores que el atajo «Piso», <see cref="DefaultPaperPose"/>; un test los compara).
+        /// </summary>
+        public const float DefaultPaperDistance = 2f, DefaultPaperHeight = 0f, DefaultPaperYawDeg = 180f, DefaultPaperTiltDeg = 90f;
         public const int PenWidthCount = 4;
         /// <summary>Atajos de posicion del papel (0..8, ver LabSealBenchMath.PaperPresets); 8 = personalizada (no carga nada).</summary>
         public const int PaperPoseCount = 9;
-        public const int DefaultPaperPose = 0;
+        /// <summary>Atajo con que arranca el papel: 3 = «Piso» (tanda lab25; antes 0 = «Frente»).</summary>
+        public const int DefaultPaperPose = 3;
         public const int FreePaperPose = 8;
 
         public string recipeId;
@@ -99,12 +108,12 @@ namespace SpellSimulator.Lab
                 tremor = 0f,
                 ink = LabInkKind.Normal,
                 paperFace = 1,
-                paperTiltDeg = 0f,
+                paperTiltDeg = DefaultPaperTiltDeg,
                 penWidthIndex = 0,
                 paperPose = DefaultPaperPose,
                 paperX = 0f,
                 paperDistance = DefaultPaperDistance,
-                paperYawDeg = 0f,
+                paperYawDeg = DefaultPaperYawDeg,
                 paperHeight = DefaultPaperHeight,
                 seed = 1
             };

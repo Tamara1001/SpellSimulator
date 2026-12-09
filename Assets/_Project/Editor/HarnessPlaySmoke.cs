@@ -2335,6 +2335,23 @@ namespace SpellSimulator.EditorTools
             Check(bench != null && bench.Canvas != null && GameObject.Find("LabBench") != null, "laboratorio v2: banco de sellos (LabBench) con lienzo de prueba");
             if (bench != null && bench.Canvas != null)
             {
+                // Tanda lab25: el papel de prueba arranca acostado en el piso, con la cara al cielo y del tamaño de la hoja M (0,55 m).
+                // Se vuelve a su arranque con ResetVars de las variables del papel (las mismas del sello por defecto).
+                bench.ResetVars(new[] { LabSealVarId.PaperSize, LabSealVarId.PaperPose, LabSealVarId.PaperX, LabSealVarId.PaperDistance,
+                    LabSealVarId.PaperYaw, LabSealVarId.PaperHeight, LabSealVarId.PaperTilt });
+                bench.Rebuild();
+                var lab25Paper = bench.Canvas;
+                var lab25Renderer = lab25Paper.GetComponent<Renderer>();
+                Vector3 lab25Normal = lab25Paper.transform.TransformDirection(lab25Paper.SurfaceNormalLocal).normalized;
+                float lab25Bottom = lab25Renderer != null ? lab25Renderer.bounds.min.y - bench.PaperGroundWorld.y : -1f;
+                float lab25Side = lab25Renderer != null ? Mathf.Max(lab25Renderer.bounds.size.x, lab25Renderer.bounds.size.z) : 0f;
+                bool lab25Ok = bench.Spec.paperPose == LabSealSpec.DefaultPaperPose && Mathf.Abs(lab25Normal.y) > 0.98f
+                    && bench.PaperEmissionWorld.y > 0.95f && lab25Bottom > -0.01f && lab25Bottom < 0.05f
+                    && Mathf.Abs(lab25Side - LabSealSpec.DefaultPaperSize) < 0.06f;
+                Check(lab25Ok, $"lab25: papel de prueba de arranque acostado en el piso (normal y {lab25Normal.y:F2}, dispara arriba {bench.PaperEmissionWorld.y:F2}, borde a {lab25Bottom * 100f:F1} cm del piso, lado {lab25Side:F2} m)");
+                // Los chequeos del laboratorio que siguen se midieron con el papel de pie («Frente»): se fija acá para no cambiar sus condiciones.
+                bench.SetVar(LabSealVarId.PaperPose, 0f);
+
                 // SetVar cambia GetVar (y deja una fila «sello» en el registro, agrupada como las perillas).
                 float fill = bench.GetVar(LabSealVarId.RingFill);
                 float fillTarget = fill > 0.6f ? 0.5f : 0.7f;
