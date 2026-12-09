@@ -5,6 +5,10 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-08 — Pinos de la ladera y mallas legibles (opt-mapa, A7/A8)
+
+- Optimización A7/A8 (opt-mapa): los pinos de la ladera van en 24 sectores, sin sombra y sin el pase de tinta (`Stylized_SinTinta.mat`, también el cordón lejano); las hojas sueltas no proyectan sombra. Read/Write queda solo en las mallas generadas que el juego lee (suelo, rompibles, lienzos, colliders de malla y forma del fuego; `MeshReadability`), el resto se apaga al final del Build. Necesita Build (PC1). Test `OptMapaTests`.
+
 ## 2026-12-08 — Reserva de efectos para el cuadro del lanzamiento (opt-vfx, A12)
 
 - Reserva de efectos (VfxPool): las pistas de partículas, la floritura y la luz de cada hechizo se crean antes, durante la carga del sello, y el cuadro del lanzamiento las toma hechas (mismo aspecto). El cristal usa un material compartido con MaterialPropertyBlock y AudioDirector busca el listener cada 1 s. Test `VfxPoolTests`.

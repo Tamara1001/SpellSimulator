@@ -180,7 +180,8 @@ namespace SpellSimulator.EditorTools.Map
                 crowns[v] = FoliagePrototype.SaveMesh(FoliageCards.BuildCrown(PineBlobs(v, true), 1600 + v, $"MountainPineCards_{v}", MountainPineShape));
             }
             int pines = 0, tris = 0;
-            for (int s = 0; s < 4; s++)
+            int pieces = 0;
+            for (int s = 0; s < MapBuilder.MountainPineSectors; s++)
             {
                 var sector = root.Find($"MountainPines_{s}");
                 if (sector == null) continue;
@@ -208,10 +209,12 @@ namespace SpellSimulator.EditorTools.Map
                 var old = sector.Find("Crowns");
                 if (old != null) Object.DestroyImmediate(old.gameObject);
                 var go = Part(sector, "Crowns", FoliagePrototype.SaveMesh(crown), mat);
+                MapBuilder.NoShadows(go);   // opt-mapa A7: sin sombra (el alpha test en el mapa de sombras era lo caro)
                 go.isStatic = true;
+                pieces++;
             }
             foreach (var t in trunks) Object.DestroyImmediate(t);
-            return $"Pinos de la ladera con copa de tarjetas: {pines} ({tris} tris de copa en 4 piezas).";
+            return $"Pinos de la ladera con copa de tarjetas: {pines} ({tris} tris de copa en {pieces} piezas, sin sombra).";
         }
 
         /// <summary>Copa y hojas sueltas de un CC0 desde los vértices de su copa facetada (submalla 1). null si no tiene copa.</summary>
@@ -243,6 +246,23 @@ namespace SpellSimulator.EditorTools.Map
                 var old = tree.Find(name);
                 if (old != null) Object.DestroyImmediate(old.gameObject);
             }
+        }
+
+        /// <summary>
+        /// Las hojas sueltas (LeafLoose) no proyectan sombra (opt-mapa A7): son tarjetas chicas y ralas alrededor de la copa, su sombra
+        /// casi no se ve y el alpha test en el mapa de sombras cuesta. La copa (LeafCards) sigue proyectando. Devuelve cuántas cambió.
+        /// </summary>
+        public static int LooseWithoutShadows(Transform map)
+        {
+            int n = 0;
+            if (map == null) return 0;
+            foreach (var r in map.GetComponentsInChildren<MeshRenderer>(true))
+            {
+                if (r.gameObject.name != "LeafLoose") continue;
+                r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                n++;
+            }
+            return n;
         }
 
         private static GameObject Part(Transform parent, string name, Mesh mesh, Material mat)

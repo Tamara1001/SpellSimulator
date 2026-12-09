@@ -32,6 +32,7 @@ namespace SpellSimulator.EditorTools.Map
             if (!File.Exists(ScenePath)) AssetDatabase.CopyAsset(LabScenePath, ScenePath);
             var scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
             Directory.CreateDirectory(GeneratedFolder);
+            MeshReadability.RestoreAll();   // opt-mapa A8: todo legible mientras se arma (el Build relee mallas ya guardadas)
             EnsureCanvasTemplate();
             rng = new System.Random(Seed);
             lit = StylizedMaterial();
@@ -93,6 +94,7 @@ namespace SpellSimulator.EditorTools.Map
             MovablesSetup.Apply(map, lit);
             MapTutorialStations.Build(map, lit);   // atriles de practica del Archivo y de las zonas (Docs/TUTORIALES_PLAN.md); despues de Movables: cajas livianas
             Debug.Log("[Follaje] " + MapFoliage.Build(map));
+            Debug.Log($"[Follaje] {FoliageAllTrees.LooseWithoutShadows(map)} LeafLoose sin sombra (opt-mapa A7)");
             Debug.Log($"[Suavizado] {MeshSmoothing.Count} mallas con normales suavizadas (MeshSmoothing.Rules)");   // suavizado13   // follaje de Lucio (tarjetas): despues de todo lo que tiene colision, antes de FlammableSetup
             InteractionSetup.Apply();
             FlammableSetup.Apply();
@@ -100,6 +102,7 @@ namespace SpellSimulator.EditorTools.Map
 
             int kept = MapLayout.ApplyAndRecord(scene);
             Debug.Log($"[MapLayout] ajustes manuales detectados: {manual}; reaplicados: {kept}");
+            Debug.Log("[Legibles] " + MeshReadability.Apply(scene, false));   // opt-mapa A8: lo ultimo antes de guardar
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene);
             AssetDatabase.SaveAssets();
@@ -598,6 +601,47 @@ namespace SpellSimulator.EditorTools.Map
         public static readonly System.Collections.Generic.List<(int Sector, int Variant, Matrix4x4 Matrix)> MountainPineInstances =
             new System.Collections.Generic.List<(int, int, Matrix4x4)>();
 
+        /// <summary>Sectores (por ángulo) de los pinos de la ladera: piezas de ~20 m, para que la cámara descarte las de atrás (opt-mapa A7).</summary>
+        public const int MountainPineSectors = 24;
+
+        /// <summary>Sector de un pino de la ladera en (x, z): 0..MountainPineSectors-1 por el ángulo alrededor del centro del valle.</summary>
+        public static int MountainPineSector(float x, float z)
+        {
+            float t = Mathf.Atan2(z, x) / (2f * Mathf.PI) + 0.5f;
+            return Mathf.Clamp(Mathf.FloorToInt(t * MountainPineSectors), 0, MountainPineSectors - 1);
+        }
+
+        /// <summary>Copia de Stylized.mat sin el pase de tinta (InkOutline, LightMode SRPDefaultUnlit): para lo que siempre queda a más de
+        /// 40 m, donde el ancho del contorno ya es 0 (_OutlineFadeDist) pero el pase igual se dibujaba (auditoría de render, n.º 2).</summary>
+        public const string FarMaterialPath = "Assets/_Project/Materials/Stylized_SinTinta.mat";
+
+        private static Material FarMaterial()
+        {
+            var m = AssetDatabase.LoadAssetAtPath<Material>(FarMaterialPath);
+            if (m == null)
+            {
+                m = new Material(lit);
+                AssetDatabase.CreateAsset(m, FarMaterialPath);
+            }
+            else
+            {
+                m.shader = lit.shader;
+                m.CopyPropertiesFromMaterial(lit);
+            }
+            m.SetShaderPassEnabled("SRPDefaultUnlit", false);
+            EditorUtility.SetDirty(m);
+            return m;
+        }
+
+        /// <summary>Lejos y fuera del alcance de la sombra (20-60 m): ni proyecta ni recibe.</summary>
+        internal static void NoShadows(GameObject go)
+        {
+            var r = go.GetComponent<MeshRenderer>();
+            if (r == null) return;
+            r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            r.receiveShadows = false;
+        }
+
         private static int BuildMountainPines(Transform map)
         {
             MountainPineInstances.Clear();
@@ -616,7 +660,7 @@ namespace SpellSimulator.EditorTools.Map
                 protos[v].subMeshCount = 1;
                 protos[v].SetTriangles(all, 0);
             }
-            var sectors = new System.Collections.Generic.List<CombineInstance>[4];
+            var sectors = new System.Collections.Generic.List<CombineInstance>[MountainPineSectors];
             for (int s = 0; s < sectors.Length; s++) sectors[s] = new System.Collections.Generic.List<CombineInstance>();
 
             const float spacing = 3.5f, jitter = 1.4f, maxHeight = 42f, maxSlope = 1.8f;
@@ -645,13 +689,14 @@ namespace SpellSimulator.EditorTools.Map
                 int protoIndex = random.Next(protos.Length);
                 var proto = protos[protoIndex];
                 var matrix = Matrix4x4.TRS(new Vector3(px, h - 0.3f, pz), Quaternion.Euler(0f, Next(0f, 360f), 0f), Vector3.one * Next(1.3f, 2f));
-                int sector = (px < 0f ? 0 : 1) + (pz < 0f ? 0 : 2);
+                int sector = MountainPineSector(px, pz);
                 sectors[sector].Add(new CombineInstance { mesh = proto, transform = matrix });
                 MountainPineInstances.Add((sector, protoIndex, matrix));
                 count++;
             }
 
             int tris = 0;
+            var far = FarMaterial();
             for (int s = 0; s < sectors.Length; s++)
             {
                 if (sectors[s].Count == 0) continue;
@@ -662,7 +707,8 @@ namespace SpellSimulator.EditorTools.Map
                 combined.CombineMeshes(sectors[s].ToArray(), true, true);
                 tris += combined.triangles.Length / 3;
                 var mesh = SaveMesh(combined);
-                var go = Place($"MountainPines_{s}", root, mesh, lit, Vector3.zero, Quaternion.identity);
+                var go = Place($"MountainPines_{s}", root, mesh, far, Vector3.zero, Quaternion.identity);
+                NoShadows(go);   // opt-mapa A7: a más de 66 m, la sombra (20 m en Quest, 60 en PC) no llega
                 go.isStatic = true;
             }
             foreach (var proto in protos) Object.DestroyImmediate(proto);
@@ -694,7 +740,7 @@ namespace SpellSimulator.EditorTools.Map
                     b.Tri(v[t[i]], v[t[i + 1]], v[t[i + 2]], color);
             }
             var mesh = SaveMesh(b.Build("FarRange"));
-            var go = Place("FarRange", map, mesh, lit, Vector3.zero, Quaternion.identity);
+            var go = Place("FarRange", map, mesh, FarMaterial(), Vector3.zero, Quaternion.identity);
             var renderer = go.GetComponent<MeshRenderer>();
             renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             renderer.receiveShadows = false;
@@ -762,7 +808,7 @@ namespace SpellSimulator.EditorTools.Map
             RenderSettings.fogStartDistance = 60f;
             RenderSettings.fogEndDistance = 240f;
 
-            foreach (string path in new[] { "Assets/_Project/Materials/Stylized.mat", GroundMaterialPath, RockMaterialPath })
+            foreach (string path in new[] { "Assets/_Project/Materials/Stylized.mat", GroundMaterialPath, RockMaterialPath, FarMaterialPath })
             {
                 var m = AssetDatabase.LoadAssetAtPath<Material>(path);
                 if (m != null) ApplyCelLook(m);
