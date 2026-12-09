@@ -19,11 +19,21 @@ namespace SpellSimulator.World
     /// </summary>
     public static class FakeMirrorMath
     {
-        /// <summary>Hasta cuantos metros delante de la luna se copia el cuarto y se reflejan los avatares.</summary>
-        public const float ReflectRange = 4f;
+        /// <summary>Hasta cuantos metros delante de la luna se copia el cuarto y se reflejan los avatares (espejo21: 4 → 4,5).</summary>
+        public const float ReflectRange = 4.5f;
 
-        /// <summary>Tramo (m detras de la luna) en el que la copia se funde a la niebla del espejo.</summary>
-        public const float FadeStart = 2.5f, FadeEnd = 4f;
+        /// <summary>
+        /// Tramo (m detras de la luna) en el que la copia se funde a la niebla del espejo (espejo21: 2,5–4 → 3,5–4,5: parado a 2 m, el
+        /// cuarto detras del jugador se ve hasta el centro de la torre antes de fundirse).
+        /// </summary>
+        public const float FadeStart = 3.5f, FadeEnd = 4.5f;
+
+        /// <summary>
+        /// Distancia (m) del ojo a la luna hasta la que se prende el reflejo, en PC y en VR (espejo21: antes 4 y 3,5: en VR, al dar
+        /// un paso atrás para verse entero, se apagaba). Con <see cref="ReflectRange"/> y <see cref="ReflectHalfWidth"/> no pasa
+        /// del radio «cerca» del LOD de remotos (RemoteLodMathTests.MirrorReach_IsInsideNear).
+        /// </summary>
+        public const float ShowDistance = 5f, ShowDistanceVr = 4.5f;
 
         /// <summary>Medio ancho (m, a lo largo de la luna) de lo que se refleja.</summary>
         public const float ReflectHalfWidth = 3.5f;
@@ -33,6 +43,23 @@ namespace SpellSimulator.World
 
         /// <summary>Bit del stencil que marca la luna.</summary>
         public const int StencilBit = 64;
+
+        /// <summary>
+        /// Altura sobre el piso del punto de la luna donde se ve un punto a <paramref name="height"/> m de quien se mira con los ojos
+        /// a <paramref name="eye"/> m (espejo vertical): el promedio, sin importar la distancia. Por eso a un espejo plano le alcanza
+        /// medio cuerpo de alto; lo que da el tamaño es cuánto aire queda alrededor.
+        /// </summary>
+        public static float ImageHeight(float eye, float height) => (eye + height) * 0.5f;
+
+        /// <summary>
+        /// Medio ancho (m) de una luna ovalada de <paramref name="width"/> × <paramref name="tall"/> con el borde de abajo a
+        /// <paramref name="bottom"/> m, a <paramref name="height"/> m del piso (0 fuera del óvalo).
+        /// </summary>
+        public static float OvalHalfWidth(float height, float bottom, float width, float tall)
+        {
+            float dy = (height - bottom - tall * 0.5f) / (tall * 0.5f);
+            return dy * dy >= 1f ? 0f : width * 0.5f * Mathf.Sqrt(1f - dy * dy);
+        }
 
         /// <summary>Plano por <paramref name="point"/> con normal <paramref name="normal"/> (se normaliza).</summary>
         public static Vector4 Plane(Vector3 point, Vector3 normal)

@@ -15,8 +15,8 @@ namespace SpellSimulator.World
     /// <see cref="MirrorAvatarCopy"/>). La luna abre el hueco con el stencil (marca, borrado a la niebla del espejo y sello, ver
     /// MirrorPane.shader) y las copias solo se dibujan ahi. Las copias se iluminan en el punto original y se funden a la niebla
     /// entre <see cref="FakeMirrorMath.FadeStart"/> y <see cref="FakeMirrorMath.FadeEnd"/> m: lo de lejos no se copia.</para>
-    /// <para>Costo: nada de camaras ni texturas. Solo se prende con el jugador adelante, cerca (4 m; 3,5 en VR) y la luna en
-    /// vista; ahi se dibujan el cuarto (una malla, un submesh por material) y los cuerpos a menos de 4 m del vidrio (pieles que
+    /// <para>Costo: nada de camaras ni texturas. Solo se prende con el jugador adelante, cerca (5 m; 4,5 en VR, espejo21) y la luna en
+    /// vista; ahi se dibujan el cuarto (una malla, un submesh por material) y los cuerpos a menos de 4,5 m del vidrio (pieles que
     /// comparten huesos: no se copia la pose). Lejos, de espaldas o fuera de vista, la luna queda pintada y todo apagado.</para>
     /// </summary>
     [RequireComponent(typeof(Renderer))]
@@ -27,9 +27,9 @@ namespace SpellSimulator.World
         public const string RoomName = "Reflejo";
 
         [SerializeField, Tooltip("Más lejos que esto (m) el reflejo se apaga y queda el color pintado (PC).")]
-        private float maxDistance = MirrorMath.DefaultMaxDistance;
+        private float maxDistance = FakeMirrorMath.ShowDistance;
         [SerializeField, Tooltip("Lo mismo en VR (m).")]
-        private float maxDistanceVr = MirrorPortalMath.DefaultMaxDistanceVr;
+        private float maxDistanceVr = FakeMirrorMath.ShowDistanceVr;
         [SerializeField, Tooltip("Se reflejan los cuerpos a menos de esto (m) delante del vidrio.")]
         private float reflectRange = FakeMirrorMath.ReflectRange;
         [SerializeField, Tooltip("Niebla del fondo del reflejo: el color del ambiente (ecuador) por este factor.")]

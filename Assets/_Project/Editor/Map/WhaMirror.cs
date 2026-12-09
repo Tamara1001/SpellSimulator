@@ -21,12 +21,13 @@ namespace SpellSimulator.EditorTools.Map
         public const string MaterialPath = "Assets/_Project/Materials/MirrorSurface.mat";
 
         /// <summary>
-        /// Luna de cuerpo entero (Tamara, 2026-12-08: «el espejo es muy chico… no puedo verme de cuerpo completo»; espejo18: más grande
-        /// todavía, 0,90 × 1,90 m desde 0,10 m: de pie a 1–2 m se ve entero un jugador de 1,75 m con sombrero, también en VR): ancho y alto
-        /// de la luna y altura de su borde de abajo sobre el piso. El FBX (luna de 0,60 × 1,24 m) se escala a esto horneado en las
+        /// Luna de cuerpo entero (Tamara, 2026-12-08: «el espejo es muy chico… no puedo verme de cuerpo completo»; espejo18: 0,90 × 1,90 m;
+        /// espejo21, Tamara: «sigue siendo chico»: 1,30 × 2,30 m desde 0,12 m, el marco de 1,49 × 2,62 m entra en la cara de 1,81 m del
+        /// muro de la torre; de pie a 1,5–2 m un jugador de 1,75 m con sombrero se ve entero y con aire alrededor, también en VR): ancho y
+        /// alto de la luna y altura de su borde de abajo sobre el piso (el marco del FBX baja 8 cm más que la luna: queda a 4 cm del piso). El FBX (luna de 0,60 × 1,24 m) se escala a esto horneado en las
         /// mallas (<see cref="FrameScale"/>), sin escala en los transforms: <see cref="PlanarMirror"/> lee la medida de la malla.
         /// </summary>
-        public const float PaneWidth = 0.9f, PaneHeight = 1.9f, PaneBottom = 0.1f;
+        public const float PaneWidth = 1.3f, PaneHeight = 2.3f, PaneBottom = 0.12f;
 
         /// <summary>Altura del eje del marco sobre el piso (el pivote del FBX del marco es el centro de la luna).</summary>
         public const float AxleHeight = PaneBottom + PaneHeight * 0.5f;
@@ -37,8 +38,8 @@ namespace SpellSimulator.EditorTools.Map
         /// <summary>Inclinación del marco hacia atrás (grados). Era 5°; con 2° el reflejo baja hasta los pies.</summary>
         public const float Tilt = 2f;
 
-        /// <summary>Medidas de la caja de colisión (ancho, alto, fondo) del espejo entero.</summary>
-        public static readonly Vector3 ColliderSize = new Vector3(1.22f, 2.3f, 0.28f);
+        /// <summary>Medidas de la caja de colisión (ancho, alto, fondo) del espejo entero (espejo21: marco de 1,49 m de ancho, arriba a 2,66 m).</summary>
+        public static readonly Vector3 ColliderSize = new Vector3(1.6f, 2.75f, 0.28f);
 
         private const int PaneSegments = 48;
         private const float PaneGap = 0.002f;   // la luna nueva queda 2 mm detrás de la cara de la pintada

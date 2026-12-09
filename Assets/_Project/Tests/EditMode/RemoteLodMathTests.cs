@@ -78,8 +78,8 @@ namespace SpellSimulator.Tests
         {
             // Un espejo falso solo se prende con el que mira a ≤ DefaultMaxDistance de la luna y refleja cuerpos a ≤ ReflectRange delante
             // y ≤ ReflectHalfWidth al costado: un remoto reflejado nunca está más lejos que esto, así que nunca queda «fuera de vista».
-            float pane = 0.5f; // media luna (0,90 m de ancho) con margen
-            float reach = MirrorMath.DefaultMaxDistance + pane
+            float pane = 0.75f; // media luna (1,30 m de ancho, espejo21) con margen
+            float reach = Mathf.Max(FakeMirrorMath.ShowDistance, FakeMirrorMath.ShowDistanceVr) + pane
                           + Mathf.Sqrt(FakeMirrorMath.ReflectRange * FakeMirrorMath.ReflectRange + FakeMirrorMath.ReflectHalfWidth * FakeMirrorMath.ReflectHalfWidth);
             Assert.LessOrEqual(reach, RemoteLodMath.NearDistance);
         }

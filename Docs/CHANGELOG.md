@@ -5,6 +5,13 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-09 — Espejo de la torre más grande: luna de 1,30 × 2,30 m y más rango (espejo21)
+
+- Tamara: «sigue siendo chico». La build intermedia 2 (a420f774) sí aplicó la luna de 0,90 × 1,90 m de espejo18 (`Wha_MirrorPane`: semiejes 0,45 × 0,95). Pero es un óvalo: arriba se angosta, y a la altura del sombrero quedaban 27 cm de medio ancho. Además, en VR el reflejo se apagaba a 3,5 m del vidrio.
+- Ahora la luna mide 1,30 × 2,30 m y arranca a 0,12 m del piso. El marco queda de 1,49 m de ancho, entre 0,04 y 2,66 m de alto, y entra en la cara de 288° del muro de la torre. La caja de colisión pasa a 1,6 × 2,75 × 0,28 m.
+- Rango: el reflejo se prende a 5 m (4,5 en VR; antes 4 y 3,5), copia el cuarto y los cuerpos hasta 4,5 m delante del vidrio (antes 4) y se funde a la niebla entre 3,5 y 4,5 m (antes 2,5–4). Se mantiene dentro del radio «cerca» del LOD de remotos.
+- **Pide Build del mapa**: la luna, el marco, el pie y el cuarto reflejado se hornean ahí. Tests `MirrorSizeTests` (5 con los casos: un jugador de 1,75 m con sombrero se ve entero, con 20 cm de aire, con los ojos de PC y de VR); `RemoteLodMathTests` se actualizó.
+
 ## 2026-12-09 — smoke21: dos FAIL del smoke de la PC1 (vista de frente y contorno A2)
 
 - Vista de frente: el chequeo raycasteaba todas las capas contando triggers y fallaba si un trigger ajeno quedaba entre los ojos y `Easel_Door_Canvas`; la pluma solo mira la capa de lienzos. Ahora saltea triggers, falla solo con un collider sólido y dice cuál lo tapa (`HarnessVrCanvasView.EyeRayBlocker`).
