@@ -1,5 +1,31 @@
 # PC1: lo que falta después de mergear main (tandas 5, 6, 7 y 8a de la PC2)
 
+> ## **BUILD INTERMEDIA (Tamara la prueba esta noche)**
+>
+> La PC2 instaló en `pc2` y mergeó en `main` las tandas 16 (física), 17 y 18 (parcial): 21 dueños, un commit cada uno. Detalle y chequeos en
+> «Tandas 16 (física), 17 y 18 (parcial)», puntos 134 a 147. En la PC2: export de HEAD compilado fuera de Unity (Runtime, Editor y
+> Tests.EditMode OK), Refresh sin errores de shader (`StylizedLit`, `StylizedFoliage`, `CrystalGlow`, `MagicBarrier`, `OutlineHighlight`) y
+> EditMode filtrado a los tests de las tandas: 127/128 (el que falla es un test mal planteado de multiplayer6, ver el punto 134).
+>
+> 1. `git fetch` y llevar la copia a `origin/main` (trae el merge «Merge pc2 en main: build intermedia (tandas 16 a 18 parcial)»).
+> 2. `MapBuilder.Build()` y después **`SpellSimulator > Map > Apply Lighting`** (lo pide sin-celshading: sin ese paso los materiales quedan
+>    en Lambert puro y el suelo sube un 11 %). Guardar y commitear la escena, `Art/Generated`, `MapBaseline.json`, `SpellRock.mat` y los
+>    `Stylized*.mat` que reescriba Apply Lighting (`Stylized`, `StylizedGround`, `StylizedRock`, `StylizedRoof`, `StylizedGrass`).
+> 3. Menús pendientes de cada .md: ninguna tanda pide otro menú aparte de Build y Apply Lighting. Las capturas y RunCommand (puntos 136 y
+>    137) pueden esperar a después de la prueba.
+> 4. **Build de Quest** del mismo commit (y de PC si da el tiempo).
+> 5. Qué probar primero en el visor:
+>    - **Agarre:** el gatillo agarra todo (mundo, cinturón, frascos, grimorio) y al soltarlo cae o sale arrojado; el rayo sale del frente del
+>      mando, como el del menú de Meta. Con la pluma, el gatillo la sostiene y se dibuja apoyando la punta o con el Agarre a distancia.
+>    - **Palancas:** la de saltear el tutorial (terraza) y la de «sin daño» (laboratorio) se agarran con el grip y se bajan hasta el tope, con clic.
+>    - **Flotación con física:** dejar algo flotando y pegarle o empujarlo con la palma: sale volando, frena y sigue flotando.
+>    - **Escalera:** soltar el stick a mitad de la escalera de la torre y quedarse 5 s quieto: no baja solo (también con el Brushbuddy detrás).
+>    - **Sprint:** toque del stick izquierdo caminando; sigue corriendo aunque se centre el stick y se apaga al quedarse quieto.
+>    - **Manos sin mandos:** rayo quieto al pellizcar, caminar con pellizco izquierdo y aro, girar con pulgar arriba.
+>    - **Cueva y cristales:** paredes de roca y luz cálida en la cueva; el hechizo de cristal celeste, con facetas y un poco de luz.
+>    - Si en el log aparece **«[Puente] … queda fijo»**, mandar esa línea entera a la PC2 (puente18).
+
+
 > **Respuesta a `PARA_PC2.md` §1 (física del smoke), 2026-12-08:** ya está arreglado en la **tanda 9** (commits `15f9fcc8`, `1f50cf90` y `6826f660`,
 > en main desde `989aebd7`). El smoke de `RESULTADOS_PC1.md` corrió sobre `9858da21`, que es anterior a la tanda 9.
 > - **Bolos:** el murito de crush estaba sobre los bolos A y en la línea de la roca.
@@ -588,6 +614,106 @@ opt-assets.** Física (smoke16-fisica) no entra en esta tanda. Detalle y riesgos
 133. **`HarnessPlaySmoke` completo con la escena regenerada:** «torre 2, piso 2: flotantes 3/3 fijados … caja de ejemplo apoyada True» en verde
      (si dice «ESCENA VIEJA», la escena no es la regenerada) y «VR mandos: agarre de cerca con la mano encima del objeto», que nombra un lienzo
      suelto y uno de atril, también en verde. EditMode `VrNearGrabTests` (+2).
+
+### Tandas 16 (física), 17 y 18 (parcial) (build intermedia; .md en `pc1/tandas/`, RunCommand en `pc1/scripts/`)
+
+Instaladas en este orden, un commit por dueño: smoke16-fisica, opt-romper, menu-manos17, agarre17, palancas17, tutorial17, torre17,
+cueva-tierra18, flotar-fisico, modelos17, escalera17, sprint18, apuntado17, multiplayer6, brushbuddy-agarrar, sin-celshading, cristales18,
+manos18, dibujo-vr18, puente18 y tooltips18. Ninguno se saltó ni se revirtió. En la PC2 no hubo Build del mapa, Play, capturas, builds ni bake.
+KI nuevos: KI-230 a KI-234.
+
+**Ajustes de la PC2 al instalar** (choques de texto, sin cambiar la lógica de nadie):
+- sprint18: `VrControlsPanel` y la fila de correr de `GAME_DESIGN` se portaron a mano encima de agarre17 (solo cambia el texto de correr).
+- apuntado17: un par de `AimOutline` se rebasó sobre `isPartOfStaticBatch` (KI-227, PC1, `b4613aa2`), que se conserva.
+- sin-celshading: en `ElementVfxSetup` se sacó también el `_Bands` del respaldo de la roca de torre17.
+- manos18: `VrControlsPanel` se mezcló a tres vías (base 4853a7fa): quedan los textos de agarre17 y sprint18 y los de manos de manos18.
+- dibujo-vr18, palancas17, tutorial17, torre17, cueva-tierra18, sprint18, apuntado17, multiplayer6, puente18 y tooltips18: la entrada del
+  CHANGELOG la escribió la PC2 con el texto de cada .md.
+
+**Tests y mapa**
+
+134. EditMode, filtro con las clases de las tandas: `Smoke16FisicaTests`, `OptRomperTests`, `VrGrabInputTests`, `VrNearGrabTests`,
+     `PullLeverMathTests`, `Torre17Tests`, `CuevaTierra18Tests`, `FloatSpringMathTests`, `EaselBackingTests`, `BrushbuddyHatMathTests`,
+     `GroundHoldMathTests`, `MovementMathTests`, `SprintLatchTests`, `BodyTurnMathTests`, `NetPosesTests`, `RemoteBodyYawTests`,
+     `BrushbuddyGrabMathTests`, `CrystalGlowMathTests`, `HandAimTests`, `HandGestureTests`, `HandMobilityTests`, `StrokeExitTests`,
+     `TipContactTests`, `RopeBridgeFallbackTests`, `RopeCutTests`, `RopeMathTests`, `HoverHintMathTests` y `ControlHintMathTests`.
+     En la PC2 dio **127/128**. Falla `BodyTurnMathTests.SmallHeadTurn_BodyStaysUntilDwell` (espera > 25°, da 22,45°): el código se detiene
+     a 8° de la cabeza (`DeadZone`, como dice multiplayer6.md) y el test pide 25° de 30°. Es el test, no el juego: pasárselo a multiplayer.
+     Correr también el EditMode completo después del Build.
+135. **Build del mapa** (bloque de arriba). Lo necesitan smoke16-fisica (muñeco A del jardín de viento), palancas17 (mango de la palanca de
+     saltear y `PullLever`), tutorial17 (carteles de la torre y sin el farol del piso 2), torre17 (pasto del talud, macetas y `SpellRock.mat`),
+     cueva-tierra18 (interior de la cueva) y modelos17 (respaldo y repisa de los atriles). sin-celshading pide además **Apply Lighting**.
+     En la consola, sin errores de `StylizedLit`, `StylizedFoliage`, `CrystalGlow`, `MagicBarrier` ni `OutlineHighlight`; Inspector de
+     `StylizedLit` con «SRP Batcher: compatible».
+
+**Smoke y RunCommand**
+
+136. `HarnessPlaySmoke` con la escena regenerada. Tienen que pasar:
+     - smoke16-fisica: «KI-205 … campana suena (True)», «KI-204 jardín de viento … muñeco ≥6° → <6°» y «vidrio de la terraza … vida 100→100».
+       Los dos de **bolos (KI-203) siguen fallando**: el ejercicio 2 necesita el OK de Tamara para el plan (mover los B, recomendado, o dar
+       rebote al muro). Si el vidrio vuelve a dar daño, anotar «jugadores encima» y cuándo llega el golpe.
+     - palancas17: «la palanca de saltear tiene mango que se baja (PullLever True, llego al tope True)» y «la palanca sin daño se baja hasta el
+       tope (enciende True) y se sube (apaga True)», más el salteo del tutorial «bajada hasta el tope True».
+     - apuntado17: «contorno de lo apuntado: tapa el contorno fijo y lo devuelve como estaba» (y el viejo «marca con cascaras propias…»).
+     - flotar-fisico: la estación FLOTAR del piso 2, «un objeto genérico fijado en el aire se puede desfijar» y los papeles del Archivo.
+     - opt-romper: «corte repartido en frames» (pocos frames), «el reinicio rehace lo roto», crush y paredes de la torre.
+     - puente18: KI-205 sin cortes al asentarse y con 400 kg se corta. manos18: `CheckVrHands` con el pulgar arriba nuevo.
+137. RunCommand de `pc1/scripts/` (en Play salvo que se diga): `modelos17__chequeo.cs` (`[modelos17] OK` y 2 capturas del atril de tierra),
+     `brushbuddy-agarrar__chequeo.cs` (Paso = 1, esperar 1 s, Paso = 2; `paso 1 OK`, `paso 2 OK` y `brushbuddy_agarrado.png`),
+     `cristales18__capturas.cs` (dos corridas; «luces de cristal 1») y `apuntado17__CapturasApuntado17.RunCommand.cs` (en Edit, `Phase =
+     "despues"`; la toma «antes» ya no se puede sin volver a un commit viejo). sin-celshading: `HarnessSoftLightCapture.Run("despues")`
+     (la «antes» igual: con un checkout de `7b0319c3`). Capturas sueltas: `informacion/torre_carteles.png` (tutorial17),
+     `torre17/{torre_interior,macetas,rocas_tierra}.png` y `cueva18/{camara,pasillo,rocas_polvo}.png`.
+
+**A mano (PC y Quest; el detalle de cada prueba está en su .md)**
+
+138. agarre17 (10 pruebas del visor) y dibujo-vr18 (9): rayo de la aim pose, gatillo único con histéresis, cinturón, pluma que no dibuja sola,
+     corte del trazo al levantar y punterito. Si el rayo sigue igual que antes, `pointerPosition/Rotation` no llegan: avisar a la PC2.
+139. palancas17 (terraza y laboratorio), escalera17 (quieto 5 s en la rampa, con y sin Brushbuddy), sprint18 (PC: toque de Shift; VR: toque de
+     L3), flotar-fisico (caja flotando: golpe, viento, agarrar y soltar; Physics Profiler quieta) y menu-manos17 (con el menú abierto, el grip
+     cierra el puño).
+140. torre17 y tutorial17 (torre sin hojas flotando, macetas, rocas de tierra marrones que no resbalan la textura, carteles de madera),
+     cueva-tierra18 (paredes, piso, rocas con polvo y peso), cristales18 (placa celeste con facetas; lo cristalizado con borde helado),
+     modelos17 (sombrerito más chico, Brushbuddy en la escalera), brushbuddy-agarrar (agarrarlo, soltarlo y tirarlo) y apuntado17 (palanca,
+     botón, perilla y atril con el borde crema; caja girada 45° en el Quest).
+141. multiplayer6 (VR frente al espejo y con dos equipos; código de sala al entrar, en J y en el grimorio), manos18 (sin mandos: rayo,
+     caminar, girar, teletransporte, anillo de pellizco; `[VrHandTeleport]` en logcat), tooltips18 (ningún «Agarrar» mientras se dibuja) y
+     opt-romper (pared con crush y piedra por el hueco; cristalizar varias cajas y verlas terminar en onda; romper una mesa en VR).
+142. puente18: caminar el puente del arroyo de punta a punta. Si aparece **«[Puente] … queda fijo»** en el log, mandar esa línea entera a la
+     PC2 (dice con qué choca al armarse). Si no aparece, probar la Ráfaga del atril del juguete.
+
+**Para Damián**
+
+143. **Líneas de `PlayerInputReader` que se tocaron** (Tamara lo permitió; avisarle):
+     - menu-manos17 (`e81efb0a`): `PlayerInputReader.cs`, nuevo `VrGripRaw(bool right)` con los campos `vrGripRawLeft/Right` (junto a
+       `VrGripHeld`, ~L139-144) y, en `ReadVr`, las dos líneas que copian `VrGripHeld*` a `vrGripRaw*` (~L498-499).
+       `PlayerInputReader.Hands.cs` L31-32: `vrGripRaw* = left/right.Grip`.
+     - agarre17 (`937c3099`): nueva propiedad `VrToolHeldByTrigger` (~L89-93); en `ReadVr` se quitó
+       `if (VrGripDownLeft || VrGripDownRight) IsInteracting = true;` (~L505) y la línea de `IsUsingTool` pasa a
+       `aimUse = VrToolHeldByTrigger ? VrGripHeld(VrMainRight) : VrTrigger(VrMainRight) > 0.1f` (~L513-515).
+     - sprint18 (`914d576d`): nuevos `SprintCancelled` y `StopSprint()` (~L117-120); en `ReadVr` se borró
+       `if (!moving) vrSprintLatched = false;` y el toque del stick prende o apaga el pestillo (~L572-580).
+144. **Textos de controles** (Damián es el dueño de `GAME_DESIGN` Controles, `GrimoireTexts` y `VrControlsPanel`; revisar que digan esto):
+     - agarre17: el gatillo es el único botón de agarrar (mundo, cinturón, frascos, grimorio, anillo del portal, soporte de la repisa); el
+       Agarre, con la herramienta sostenida por el gatillo, dibuja a distancia; el rayo sale de la aim pose. Tocó `GAME_DESIGN`, `GrimoireTexts`
+       (filas Gatillo, Dibujar, Anillo, Cintura y Libro), `VrControlsPanel` y las pistas de VR de `PhysicalTool`.
+     - sprint18: «Shift (un toque o mantenida: sigue corriendo hasta que te quedás quieto)»; en VR «toque del stick izquierdo mientras
+       caminás (sigue corriendo hasta que te quedás quieto, aunque centres el stick; otro toque vuelve a caminar)»; `GrimoireTexts`: «correr
+       (sigue hasta parar)»; `VrControlsPanel`: «toque en marcha = correr hasta parar».
+     - palancas17: «las palancas se agarran con el grip y se bajan hasta el tope (clic); en PC, E o clic y arrastrar» (en `GAME_DESIGN`,
+       palanca «Sin daño»). Ojo: `VrControlsPanel` dice que el Agarre solo dibuja a distancia, pero palancas y perillas se toman con el grip.
+     - manos18 (no tocó `GAME_DESIGN` ni `GrimoireTexts`): caminar = mano izquierda, pellizco en el aire y arrastrar (aro visible; más allá
+       corre); girar = mano derecha, pulgar arriba y golpe al costado (arriba salta, abajo agacha); teletransporte opcional = señalar con el
+       índice izquierdo y pellizcar; el rayo sale de la mano; deshacer, soltar y recargar se enseñan como botones del reloj (los toques en el
+       dorso siguen pero no se enseñan).
+     - tooltips18: con agarre17, el renglón «[gatillo] Dibujar» de la tarjeta (`ControlHintMath.RowDraw`) debería mostrar `vr_grip` cuando el
+       gatillo sostiene la pluma (falta el dato en `SheetContext`).
+145. **Lo que necesita Damián:** el post-proceso de VR con AO y con bloom igual al de PC, adaptativo.
+
+**Para la PC1**
+
+146. **Menú Sandbox (`MainMenu*`):** no deja cerrar el submenú Tutorial/Nexo para volver.
+147. **FOV:** +5 o configurable en Ajustes.
 
 ## 4. HarnessTutorials, solo los ejercicios nuevos
 
