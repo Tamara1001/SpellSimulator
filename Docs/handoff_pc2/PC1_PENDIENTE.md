@@ -1,6 +1,53 @@
 # PC1: lo que falta después de mergear main (tandas 5, 6, 7 y 8a de la PC2; arriba, las builds intermedias)
 
-> ## **BUILD INTERMEDIA 7**
+> ## **BUILD INTERMEDIA 8 (tanda 21: controles nuevos)**
+>
+> La PC2 instaló en `pc2` y llevó a `main` 15 commits de la tanda 21, uno por dueño: controles21 (`05907dad`), farol21 (`bdd5ec25`),
+> smoke21 (`6f8239a1`), espejo21 (`0d630e4d`), carteles21 (`cdf2d758`), piso-agarre21 (`93bb7345`), fisica21 (`27e5019f`), manos21
+> (`f70fa499`), cinturon21 (`6e7cf3be`), munecas21 (`9e9a0ae4`), cinturon21-munecas (`9329153c`), gamepad21 (`a2f5e4e9`), fisica21b
+> (`9d2bb1be`, con el resorte del muñeco), bolos21 (`a3539508`) y bolos21b (`2ba85f18`). En la PC2: export de HEAD compilado fuera de Unity después de cada commit (Runtime, Editor y
+> Tests.EditMode OK), Refresh sin errores y EditMode: **1777/1777** (completo, con los tests de todas las tandas y `PlayerInputReader*`, `ControlScheme*`, `Grimoire*`, `VrWrist*` y `Hand*`); capturas del cinturón en `Docs/Capturas/cinturon21/` (6 PNG, sin commitear). Sin Play ni Build. Detalle en el punto 216 y en los mensajes de cada commit.
+>
+> 1. `git fetch` y llevar la copia a `origin/main`.
+> 2. **Primero `MapBuilder.Build()` y `SpellSimulator > Map > Apply Lighting`**, y guardar `Pradera.unity`: los necesitan el farol del salto
+>    (farol21), el espejo nuevo (espejo21), los carteles de pared fijos (carteles21), el piso 2 rearmado (piso-agarre21) y el muñeco del
+>    jardín (fisica21b) y el atril y el cartel de los bolos (bolos21 y la pista de bolos21b). Commitear la escena, `Art/Generated` y `Data/MapBaseline.json`.
+> 3. Después: **EditMode completo**, **Play Smoke** y las builds de **Quest, PC, WebGL y bots, todas del mismo commit** (red2).
+> 4. **Calibrar el gesto de «mirar la hora»** (munecas21): en Play con el Quest, RunCommand `SpellSimulator.Player.VrWristGesture.LogPoses = true;`,
+>    mirar la hora con cada muñeca y anotar dorso, mirada y costado. Si el gesto natural da dorso < 0,6 o costado > 0,7, pasarle los números a la PC2.
+> 5. Qué probar:
+>    - **Controles VR nuevos (controles21):** el **grip (Agarre) agarra**: de cerca (contorno celeste, sin rayo) queda pegado en la mano
+>      aunque se suelte el grip, otro toque lo suelta; de lejos (rayo, contorno crema) se sostiene mientras se mantiene y **al soltar se
+>      arroja** con la velocidad de la mano. El **gatillo usa y selecciona** (dibujar o borrar a distancia, botones del grimorio, menú,
+>      laboratorio, pestañas y «Aprender»). **B mantenido flota** (B toque ya no suelta). **Deshacer** con el botón de arriba de la mano no
+>      principal (X si la principal es la derecha; B si es la izquierda). **Caída lenta:** una herramienta o un lienzo soltado sin envión cae
+>      lento ~1,5 s; arrojado fuerte vuela normal. Las herramientas vuelven al cinturón al soltar el grip. Mano vacía: el gatillo cierra el
+>      índice y el grip los otros dedos.
+>    - **En PC:** deshacer con **G o Ctrl+Z**; el **clic derecho solo rota** lo sostenido (ya no deshace); Ctrl solo agacha; zoom en Alt izq.
+>    - **Cinturón nuevo (cinturon21):** el look (correa de cuero con hebilla, fundas con etiqueta, frascos con el nivel de tinta, grimorio en
+>      el aro); Ajustes → Controles → Cinturón con los atajos **De pie / Sentada**; el botón **«Cinturón aquí»** de la muñeca derecha (mano en la
+>      cintura real y agarrar); que **las herramientas vuelvan a su funda** al soltarlas (la etiqueta pasa de apagada a encendida). Con manos,
+>      la notita de gestos se abre con el puño.
+>    - **Muñecas (munecas21):** los mini menús de las dos muñecas con el gesto de mirar la hora (dorso a los ojos; con la palma no abre; uno por
+>      vez): izquierda, la barra de objetos; derecha, Deshacer, Dejar flotando, Recargar, **Fijar grimorio** (y «Soltar grimorio»), Ayuda, Menú
+>      y Cinturón aquí; con manos, además Limpiar dedo, Altura y Reiniciar (mantener). Captura `Docs/Capturas/hud/munecas21_derecha.png`.
+>    - **Lo demás:** el **espejo** de 1,30 × 2,30 m (verse entero a 1,5–2 m y que el reflejo siga hasta ~5 m en PC y ~4,5 m en VR; el marco no
+>      se mete en el muro ni en la jamba); el **farol del salto** cuelga del poste del techo, fuera del paso, y se enciende al saltar; el **piso 2
+>      en orden** (sendero de la escalera a la pila, estaciones 1 a 6, carteles fijos que no tapan, maceta de lejos); con una pluma en la mano el
+>      **rayo sale de la punta y coincide con el trazo** (mandos y manos); la **guía de controles con manos solo en el tutorial** (no en el menú;
+>      se agarra y se mueve; «Controles» la reabre); **movimiento lento** (stick o pellizco a medias = despacio; más lento cerca de atriles);
+>      con manos, soltar quieto deja caer y tirar pide un gesto rápido; y el **gamepad** completo (Start pausa, Select toque / mantenido, X
+>      mantenida = tinta, RB mantenido = zoom, B toque deshace y B mantenido + stick gira, cruceta ▲▼ = rueda y ◀▶ = páginas u objeto).
+>    - **Chequeos nuevos del smoke:** smoke21 (vista de frente de `Easel_Door_Canvas`, que ahora dice qué lo tapa, y contorno A2 sin leer la
+>      malla) y fisica21 (KI-193, empuje de la hoja del piso con escenario fijo), que traen los FAIL del atril de la puerta y del empuje: si
+>      siguen en FAIL, mandar el mensaje entero. fisica21b: el **molino** tiene que dar giro > 1 y balde > 0,3, el **muñeco del jardín** tiene
+>      que quedar quieto a los 3 s, y si el vidrio de la terraza falla, el mensaje ahora dice de dónde viene el daño. El chequeo del piso 2
+>      (piso-agarre21) y el del cinturón (piezas nuevas, KI-178) también son nuevos.
+>    - **Bolos (bolos21):** en el sello de los bolos, tierra + Orbe saca una pelota de piedra que tiene que voltear los bolos A y B.
+>      Con un guardado sin el Orbe, al subir al atril sale la pista del Orbe (bolos21b); si ya se sabe, no sale.
+>    - Lo de las **intermedias 4 a 7** (abajo) sigue pendiente si no se probó.
+
+> ## **BUILD INTERMEDIA 7** (sigue pendiente si no se hizo; el Build de la 8 lo incluye)
 >
 > Suma **laboratorio20 L20d** (`46f57140`) a lo de la 6, que sigue igual abajo: un atril a la izquierda del arco con el botón «Grimorio»,
 > que acopla el grimorio del jugador abierto en Glifos, y «Probar» en la página de cada glifo, que lo pone en el sello del banco. En la PC2:
@@ -529,7 +576,7 @@ compilado (Runtime, Editor y Tests.EditMode OK) y EditMode filtrado a los tests 
 collider de los bolos), flotar14 (caja de ejemplo apoyada) y barreras14 (cortinas de las rejas de luz) salen del Build. atriles14, multiplayer5 y
 tooltips14 son solo código. En la PC2: export limpio de HEAD compilado (Runtime, Editor y Tests.EditMode OK), shaders `StylizedLit`,
 `StylizedFoliage` y `MagicBarrier` sin errores en la consola, y EditMode filtrado a los tests de las 7 tandas: **37/37 en verde**. Sin Play, sin
-smoke y sin Build. **No instalado (de Damián):** la fila «J — en red: lista de jugadores» de los controles en `GrimoireTexts` y en
+smoke y sin Build. **No instalado (era de Damián):** la fila «J — en red: lista de jugadores» de los controles en `GrimoireTexts` y en
 `GAME_DESIGN.md` (diff en `Logs/tanda/multiplayer5-GrimoireTexts-para-Damian.diff`, en la PC2).
 
 **Tests (una vez para toda la tanda)**
@@ -759,7 +806,7 @@ KI nuevos: KI-230 a KI-234.
 142. puente18: caminar el puente del arroyo de punta a punta. Si aparece **«[Puente] … queda fijo»** en el log, mandar esa línea entera a la
      PC2 (dice con qué choca al armarse). Si no aparece, probar la Ráfaga del atril del juguete.
 
-**Para Damián**
+**Para la PC1** (antes «Para Damián»; a Damián ya no se le delega nada)
 
 143. **Líneas de `PlayerInputReader` que se tocaron** (Tamara lo permitió; avisarle):
      - menu-manos17 (`e81efb0a`): `PlayerInputReader.cs`, nuevo `VrGripRaw(bool right)` con los campos `vrGripRawLeft/Right` (junto a
@@ -770,7 +817,7 @@ KI nuevos: KI-230 a KI-234.
        `aimUse = VrToolHeldByTrigger ? VrGripHeld(VrMainRight) : VrTrigger(VrMainRight) > 0.1f` (~L513-515).
      - sprint18 (`914d576d`): nuevos `SprintCancelled` y `StopSprint()` (~L117-120); en `ReadVr` se borró
        `if (!moving) vrSprintLatched = false;` y el toque del stick prende o apaga el pestillo (~L572-580).
-144. **Textos de controles** (Damián es el dueño de `GAME_DESIGN` Controles, `GrimoireTexts` y `VrControlsPanel`; revisar que digan esto):
+144. **Textos de controles** (antes los tenía Damián; ahora los revisa la PC1: que digan esto):
      - agarre17: el gatillo es el único botón de agarrar (mundo, cinturón, frascos, grimorio, anillo del portal, soporte de la repisa); el
        Agarre, con la herramienta sostenida por el gatillo, dibuja a distancia; el rayo sale de la aim pose. Tocó `GAME_DESIGN`, `GrimoireTexts`
        (filas Gatillo, Dibujar, Anillo, Cintura y Libro), `VrControlsPanel` y las pistas de VR de `PhysicalTool`.
@@ -785,7 +832,7 @@ KI nuevos: KI-230 a KI-234.
        dorso siguen pero no se enseñan).
      - tooltips18: con agarre17, el renglón «[gatillo] Dibujar» de la tarjeta (`ControlHintMath.RowDraw`) debería mostrar `vr_grip` cuando el
        gatillo sostiene la pluma (falta el dato en `SheetContext`).
-145. **Lo que necesita Damián:** el post-proceso de VR con AO y con bloom igual al de PC, adaptativo.
+145. **Pendiente (antes de Damián, ya no se le delega):** el post-proceso de VR con AO y con bloom igual al de PC, adaptativo.
 
 **Para la PC1**
 
@@ -852,7 +899,7 @@ se aplicaron los patches sobre el de pc2.
      parejas; **medir OVR Metrics** con el espejo en vista contra el build anterior. E o gatillo sobre el espejo abre Personalizar y el
      reflejo se actualiza.
 
-**Para Damián**
+**Para la PC1** (antes «Para Damián»; a Damián ya no se le delega nada)
 
 160. **Líneas de `PlayerInputReader.cs` que tocó terraza18** (líneas de origin/pc2 45ff2f04; avisarle):
      - L38: doc de `IsCrouching` (ahora solo Ctrl, más el toggle de VR).
@@ -862,7 +909,7 @@ se aplicaron los patches sobre el de pc2.
      - L356, L394 y L406: se borran Enable/Disable de prone y el reset de `crouchKeyHeldAt`.
      - L441 y L455-467: el «mantener C» pasa a `IsTogglingCrouch = crouchKeyAction.triggered; IsCrouching = crouchAction.IsPressed();`.
      - L645: el reset usa `IsTogglingCrouch`.
-     Textos de controles que cambiaron (Damián es el dueño): terraza18 (`GrimoireTexts` «C · agacharse; otro toque, pararse» y «Ctrl ·
+     Textos de controles que cambiaron (antes de Damián; ahora los revisa la PC1): terraza18 (`GrimoireTexts` «C · agacharse; otro toque, pararse» y «Ctrl ·
      agacharse (mantenido)»; `GAME_DESIGN` sin tumbarse), hojear18/18b (`GAME_DESIGN` cuaderno y libro; `GrimoireTexts` filas «Libro»,
      «Hojear», `BookHintTurn`, `PageHintVr`; `VrControlsPanel` líneas «Hojear»). hojear18 no tocó `PlayerInputReader`.
 
@@ -912,7 +959,7 @@ KI-236 (LOD de remotos sin probar con dos equipos).
      de mirar a B (a 20 m) y vuelve: B en su pose actual. Espejo: B detrás de A, cerca, se ve en el espejo moviéndose. B cambia de ropa
      lejos y se acerca: ropa nueva y sombra bien. Profiler en el Quest (B y un bot a 5 m y a 40 m): lejos baja a ~¼.
 
-**Para Damián**
+**Para la PC1** (antes «Para Damián»; a Damián ya no se le delega nada)
 
 172. puno19 cambia `GAME_DESIGN` (Controles, párrafo de las manos: el gatillo con la mano vacía cierra el puño) y menu19 suma la línea del
      menú (B = volver en VR; campo de visión en Ajustes de PC). glifos19 cambia `GrimoireTexts.PageHintVr` (← → en vez de ◀▶). Ninguna
@@ -990,7 +1037,7 @@ el texto de su .md. opt-faseB-red2 se instaló con su `.patch` (idéntico a los 
      **el agua y las partículas siguen tocando al jugador** (fuego y agua contra el propio cuerpo, lluvia: chispas y gotas rebotan).
 188. En red, con dos PC: los escombros de un crush atraviesan al cliente y el anfitrión no le saca vida por escombros.
 
-**Para Damián**
+**Para la PC1** (antes «Para Damián»; a Damián ya no se le delega nada)
 
 189. opt-faseB-red2 cambia los `NetworkVariable` de `NetPlayer` (saca `headPos`, `headRot`, `mainHandPos`, `secondaryHandPos`; agrega
      `headPose`). Si el brazo del modelo va un poco atrás de la manito de VR, sacar el suavizado de muñecas de `RemoteAvatarPose`.
@@ -1061,6 +1108,18 @@ L20c), mapa-nexo20 y piso-dibujo20.
      Glifos (True), Probar pone el sigilo en el sello (True)», con L20a (rumbo del botón nuevo ≈ −68°), L20b y L20c verdes. A mano: el
      atril con el grimorio acoplado, el botón «Probar» y si el libro se lee bien a 1,25 m (si queda chico, avisar a la PC2). Capturas
      `lab20d_*` con el RunCommand de `pc1/tandas/laboratorio20.md`, más una con el grimorio acoplado.
+216. **Tanda 21 (intermedia 8, controles nuevos):** pide Build y Apply Lighting (farol21, espejo21, carteles21, piso-agarre21, fisica21b
+     por el muñeco y bolos21 por el atril y el cartel; entra en el Build del bloque de arriba). Commits: controles21 `05907dad`, farol21
+     `bdd5ec25`, smoke21 `6f8239a1`, espejo21 `0d630e4d`, carteles21 `cdf2d758`, piso-agarre21 `93bb7345`, fisica21 `27e5019f`, manos21
+     `f70fa499`, cinturon21 `6e7cf3be`, munecas21 `9e9a0ae4`, cinturon21-munecas `9329153c`, gamepad21 `a2f5e4e9`, fisica21b `9d2bb1be` y
+     bolos21 `a3539508` y bolos21b `2ba85f18`. EditMode nuevos: `Controles21Tests`, `Farol21Tests`, `MirrorSizeTests`, `GrabFloorRulesTests`, `HandReleaseTests`,
+     `VrInventoryMathTests` (casos del cinturón), `VrWristWatchMathTests`, `GamepadMapTests`, `Fisica21bTests`, `Bolos21Tests` y `Bolos21bTests`; ajustados
+     `VrNearGrabTests`, `ControlSchemeTests`, `VrWorldHudMathTests` y `RemoteLodMathTests`. Smoke: smoke21 (vista de frente y contorno A2),
+     fisica21 (KI-193), fisica21b (molino: giro > 1 y balde > 0,3; muñeco del jardín quieto a los 3 s; diagnóstico del vidrio), piso 2,
+     cinturón (piezas nuevas) y «bolos con el sello de verdad» con tierra + Orbe (A y B) y bolos21b (pista del Orbe en el ejercicio 1). A mano: lo del bloque de arriba, más **en el sello
+     de los bolos, tierra + Orbe saca una pelota de piedra que voltea los bolos A y B**, y en la captura de los bolos el cartel y la plaquita
+     nuevos. Calibrar el gesto de las muñecas con `VrWristGesture.LogPoses` (bloque de arriba). Capturas del cinturón en la PC2:
+     `Docs/Capturas/cinturon21/` (sin commitear; menú «SpellSimulator/Harness/Capturas del cinturón VR (cinturon21)»).
 
 ## 4. HarnessTutorials, solo los ejercicios nuevos
 
