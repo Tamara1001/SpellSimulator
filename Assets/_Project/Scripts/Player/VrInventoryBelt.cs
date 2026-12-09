@@ -1,68 +1,64 @@
-using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.UIElements;
 using SpellSimulator.Core;
 using SpellSimulator.Interfaces;
 using SpellSimulator.Learning;
-using SpellSimulator.Rendering;
 using SpellSimulator.UI;
 
 namespace SpellSimulator.Player
 {
     /// <summary>
-    /// [VR] Cinturón de inventario: ranuras alrededor de la cintura que siguen al CUERPO (rumbo de la cabeza suavizado, sin el
-    /// cabeceo; altura = <see cref="VrBeltMath.HeightRatio"/> de la altura de ojos). Adelante, las 3 ranuras de la barra con la
-    /// miniatura de su objeto (<see cref="ItemIcons"/>); en la cadera derecha un frasco por clase de tinta con cartuchos; en la
-    /// izquierda, el grimorio. Con el Agarre junto a una ranura: el objeto pasa a esa mano (que queda como principal); con la
-    /// herramienta en la mano, el Agarre junto a la cintura la guarda en su ranura. El frasco se sostiene con el Agarre: mojar la
-    /// punta de la pluma en él gasta un uso de cartucho de esa clase (como R en PC). El grimorio se abre en la mano y al soltarlo
-    /// queda flotando (o se cierra si se suelta junto a la cintura). Resaltado y vibración al acercar la mano.
-    /// Es otra cosa que <see cref="World.Belt"/> (el objeto del mundo que permite llevar las tres tintas): si está equipado, las
-    /// ranuras se ven de cuero. Reglas puras en <see cref="VrBeltMath"/>. Sin allocations por cuadro (todo se arma al empezar y la
-    /// apariencia se refresca solo por eventos).
+    /// [VR] Cinturón de inventario (rework cinturon21). Sigue al CUERPO: anclado al cuello (no se mueve al bajar la vista), con el
+    /// rumbo de la cabeza suavizado. La altura sale de la postura (<see cref="PlayerSettings.VrBeltPosture"/>: De pie, Sentada o A
+    /// medida con «Cinturón aquí», <see cref="BeginCalibration"/>). Adelante, 3 fundas con la miniatura de su objeto; en la cadera
+    /// derecha un frasco de vidrio por clase de tinta con cartuchos (muestra el nivel); en la izquierda, el grimorio colgado de un aro
+    /// y, con manos, la notita de gestos. Se ve en <see cref="VrBeltVisual"/>; las reglas puras están en <see cref="VrBeltMath"/>.
+    /// Tomar y guardar con el botón de agarrar de cada mano (<see cref="VrGrabInput"/>: grip con mandos, puño con manos): en una funda
+    /// la herramienta pasa a esa mano y, al soltar, vuelve sola a su funda (lo hace el interactor). Con la herramienta en la mano
+    /// (manos), agarrar junto a la cintura la guarda. Frasco: se sostiene; mojar la punta de la pluma gasta un uso de cartucho.
+    /// Grimorio: se abre en la mano y al soltarlo flota (o se cierra si se suelta junto a la cintura). Notita: se abre como tarjeta en
+    /// la mano (el resumen de vr-manos, VrControlsPanel.HandGestureNote; la guía completa es el botón «Controles» de la muñeca) y al soltarla vuelve. Se resalta (aro, color y vibración) lo que haría el agarre de cada mano. Es otra cosa que
+    /// <see cref="World.Belt"/> (el objeto del mundo que permite llevar las tres tintas): si está equipado, las fundas son de cuero.
+    /// Sin allocations por cuadro (todo se arma al empezar y la apariencia se refresca solo por eventos).
     /// </summary>
     public class VrInventoryBelt : MonoBehaviour
     {
-        private const int Hotbar = VrBeltMath.HotbarSlots;
-        private const int InkKinds = 3;
-        private const int InkBase = Hotbar;
-        private const int BookIndex = InkBase + InkKinds;
-        private const int SlotTotal = BookIndex + 1;
+        private const int Hotbar = VrBeltVisual.Hotbar;
+        private const int InkKinds = VrBeltVisual.InkKinds;
+        private const int InkBase = VrBeltVisual.InkBase;
+        private const int BookIndex = VrBeltVisual.BookIndex;
+        private const int NoteIndex = VrBeltVisual.NoteIndex;
+        private const int SlotTotal = VrBeltVisual.SlotTotal;
 
-        private const float HolderSize = 0.085f, IconSize = 0.075f, IconLift = 0.04f;
-        private const float FlaskWidth = 0.042f, FlaskHalfHeight = 0.03f;
         /// <summary>Distancia (m) de la boca del frasco a la pluma que cuenta como mojarla, y espera entre recargas.</summary>
         private const float DipRadius = 0.05f, DipCooldown = 1f;
-        /// <summary>Ranura al alcance: se agranda, se aclara y la mano vibra (en Quest el 1,25 y el pulso de 0,15 casi no se notaban).</summary>
-        private const float HoverScale = 1.4f, HoverLighten = 0.45f, HoverPulse = 0.3f, HoverPulseTime = 0.05f;
+        /// <summary>Al acercar la mano: la ranura crece, se aclara, se enciende su aro y la mano vibra.</summary>
+        private const float HoverScale = 1.15f, HoverLighten = 0.4f, HoverPulse = 0.3f, HoverPulseTime = 0.05f;
+        /// <summary>Lo que está en la mano: su funda muestra la miniatura apagada (se ve adónde vuelve).</summary>
+        private const float GhostAlpha = 0.3f;
         /// <summary>Sin cuerpo con collider: altura de ojos supuesta (m), la del personaje de VR.</summary>
-        private const float DefaultEyeHeight = 1.65f;
+        private const float DefaultEyeHeight = 1.75f;
+        /// <summary>Tarjeta de gestos en la mano: ancho (m), píxeles y dónde queda respecto de la mano.</summary>
+        private const float NoteCardWidth = 0.26f, NoteCardUp = 0.13f, NoteCardForward = 0.06f;
+        private const int NoteCardPixelsWide = 900, NoteCardPixelsHigh = 720;
 
-        private static readonly Color Leather = new Color(0.42f, 0.27f, 0.16f);
-        private static readonly Color Cloth = new Color(0.66f, 0.6f, 0.5f);
-        private static readonly Color Empty = new Color(0.4f, 0.37f, 0.33f);
-        private static readonly Color Gold = new Color(0.87f, 0.67f, 0.31f);
         private static readonly Color BookCover = new Color(0.45f, 0.16f, 0.14f);
 
-        private enum Held { None, Flask, Book }
-        private enum BeltAction { None, Equip, Stow, Flask, Book }
+        private enum Held { None, Flask, Book, Note }
+        private enum BeltAction { None, Equip, Stow, Flask, Book, Note }
+
+        /// <summary>El cinturón del jugador local (lo usa el botón «Cinturón aquí» de la muñeca).</summary>
+        public static VrInventoryBelt Local { get; private set; }
 
         private PlayerInteractor interactor;
         private PlayerInputReader input;
         private InkSupply inkSupply;
         private Collider bodyCollider;
 
-        private Transform root;
-        private readonly Transform[] pivots = new Transform[SlotTotal];
+        private VrBeltVisual visual;
         private readonly Vector3[] slotWorld = new Vector3[SlotTotal];
         private readonly bool[] slotUsable = new bool[SlotTotal];
-        private readonly Renderer[] holders = new Renderer[Hotbar];
-        private readonly Color[] holderColors = new Color[Hotbar];
-        private readonly Transform[] icons = new Transform[Hotbar];
-        private readonly Material[] iconMaterials = new Material[Hotbar];
-        private readonly List<Object> owned = new List<Object>(24);
-        private GameObject bookVisual;
-        private Transform flaskProp;
-        private Renderer flaskPropRenderer;
+        private readonly Color[] pouchColors = new Color[Hotbar];
 
         private float yaw;
         private bool placed;
@@ -72,10 +68,14 @@ namespace SpellSimulator.Player
         private readonly Held[] held = new Held[2];
         private InkKind flaskKind;
         private int flaskHand = -1;
+        private int noteHand = -1;
         private float nextDipAt;
         private GameObject cachedMain;
         private IInkUser cachedUser;
         private Renderer[] cachedRenderers;
+        private bool handsShown;
+        private float calibrateUntil = -1f;
+        private VrCard noteCard;
 
         public void Init(PlayerInteractor owner, PlayerInputReader reader, InkSupply supply)
         {
@@ -83,49 +83,74 @@ namespace SpellSimulator.Player
             input = reader;
             inkSupply = supply;
             bodyCollider = owner.GetComponent<Collider>();
-            Build();
+            visual = new VrBeltVisual(CurrentReach());
+            for (int i = 0; i < Hotbar; i++) pouchColors[i] = VrBeltVisual.Cloth;
+            Local = this;
             interactor.InventoryChanged += MarkDirty;
             if (inkSupply != null) inkSupply.Cartridges.Changed += MarkDirty;
             Grimoire.Opened += MarkDirty;
             Grimoire.Closed += MarkDirty;
+            PlayerSettings.Changed += MarkDirty;
         }
 
         private void OnDestroy()
         {
+            if (Local == this) Local = null;
             if (interactor != null) interactor.InventoryChanged -= MarkDirty;
             if (inkSupply != null) inkSupply.Cartridges.Changed -= MarkDirty;
             Grimoire.Opened -= MarkDirty;
             Grimoire.Closed -= MarkDirty;
-            if (root != null) Destroy(root.gameObject);
-            if (flaskProp != null) Destroy(flaskProp.gameObject);
-            for (int i = 0; i < owned.Count; i++) if (owned[i] != null) Destroy(owned[i]);
+            PlayerSettings.Changed -= MarkDirty;
+            visual?.Destroy();
+            noteCard?.Destroy();
         }
 
         private void MarkDirty() => dirty = true;
 
+        // ---------------------------------------------------------------- API
+
         /// <summary>
-        /// True si el Agarre de este cuadro es del cinturón (ya actuó o actuaría). Lo consulta el interactor antes de agarrar con el
+        /// «Cinturón aquí» (botón de la muñeca): el próximo agarre de cualquier mano, dentro de
+        /// <see cref="VrBeltMath.CalibrationTimeout"/>, pone el cinturón a la altura y distancia de esa mano y lo guarda (postura A
+        /// medida). Ese agarre no toma nada.
+        /// </summary>
+        public static void BeginCalibration()
+        {
+            if (Local == null || !PlatformDetector.IsVR) return;
+            Local.calibrateUntil = Time.unscaledTime + VrBeltMath.CalibrationTimeout;
+            Hud.Notify("vrbelt", PlatformDetector.HandsActive
+                ? "Llevá una mano a tu cintura y cerrala: el cinturón queda ahí"
+                : "Llevá una mano a tu cintura y apretá el agarre: el cinturón queda ahí", VrBeltMath.CalibrationTimeout);
+        }
+
+        /// <summary>True mientras se espera el agarre de «Cinturón aquí».</summary>
+        public bool Calibrating => calibrateUntil > 0f && Time.unscaledTime < calibrateUntil;
+
+        /// <summary>
+        /// True si el agarre de este cuadro es del cinturón (ya actuó o actuaría). Lo consulta el interactor antes de agarrar con el
         /// rayo; no depende del orden de ejecución entre los dos componentes.
         /// </summary>
         public bool ClaimsGrip()
         {
             if (claimedFrame == Time.frameCount) return true;
             if (input == null) return false;
-            return (VrGrabInput.Down(input, false) && Resolve(false, out _, out _)) || (VrGrabInput.Down(input, true) && Resolve(true, out _, out _));
+            bool left = VrGrabInput.Down(input, false), right = VrGrabInput.Down(input, true);
+            if ((left || right) && Calibrating) return true;
+            return (left && Resolve(false, out _, out _)) || (right && Resolve(true, out _, out _));
         }
 
-        /// <summary>[VR manos] True si un Agarre de esa mano haria algo en el cinturon.</summary>
+        /// <summary>[VR] True si un agarre de esa mano haría algo en el cinturón.</summary>
         public bool CanGrab(bool right) => input != null && Resolve(right, out _, out _);
 
-        /// <summary>[VR manos] La yema del indice toca un frasco (del cinturon o sostenido con la otra mano): gasta un uso.</summary>
+        /// <summary>[VR manos] La yema del índice toca un frasco (del cinturón o sostenido con la otra mano): gasta un uso.</summary>
         public bool TryDipFinger(bool right, Vector3 tip, out InkKind kind)
         {
             kind = default;
-            if (root == null || !root.gameObject.activeSelf || !placed || inkSupply == null || Time.unscaledTime < nextDipAt) return false;
+            if (visual == null || !visual.Root.gameObject.activeSelf || !placed || inkSupply == null || Time.unscaledTime < nextDipAt) return false;
             const float r2 = DipRadius * DipRadius;
-            Vector3 mouth = Vector3.up * FlaskHalfHeight;
+            Vector3 mouth = Vector3.up * (VrBeltVisual.FlaskHeight * 0.5f);
             int found = -1;
-            if (flaskHand >= 0 && flaskHand != (right ? 1 : 0) && (tip - flaskProp.position - mouth).sqrMagnitude <= r2) found = (int)flaskKind;
+            if (flaskHand >= 0 && flaskHand != (right ? 1 : 0) && (tip - visual.HeldFlask.position - mouth).sqrMagnitude <= r2) found = (int)flaskKind;
             for (int k = 0; k < InkKinds && found < 0; k++)
                 if (slotUsable[InkBase + k] && (tip - slotWorld[InkBase + k] - mouth).sqrMagnitude <= r2) found = k;
             if (found < 0) return false;
@@ -133,95 +158,14 @@ namespace SpellSimulator.Player
             return inkSupply.Cartridges.SetActive((InkKind)found) && inkSupply.Cartridges.TryUse(out kind);
         }
 
-        // ---------------------------------------------------------------- armado
-
-        private void Build()
-        {
-            root = new GameObject("VrInventoryBelt").transform;
-            for (int i = 0; i < Hotbar; i++)
-            {
-                Transform pivot = Pivot(i, "Slot" + (i + 1), VrBeltMath.HotbarAngle(i), 0f);
-                GameObject holder = Primitive(PrimitiveType.Cylinder, pivot, new Vector3(HolderSize, 0.004f, HolderSize), Cloth);
-                // Disco casi horizontal, apenas inclinado hacia afuera: se ve de arriba al bajar la vista.
-                holder.transform.localRotation = Quaternion.Euler(25f, 0f, 0f);
-                holders[i] = holder.GetComponent<Renderer>();
-                holderColors[i] = Cloth;
-
-                GameObject icon = GameObject.CreatePrimitive(PrimitiveType.Quad);
-                icon.name = "Icon" + (i + 1);
-                RemoveCollider(icon);
-                icon.transform.SetParent(root, false);
-                icon.transform.localScale = Vector3.one * IconSize;
-                var material = new Material(Shader.Find("Sprites/Default")) { name = "VrBeltIcon" };
-                owned.Add(material);
-                var rend = icon.GetComponent<Renderer>();
-                rend.sharedMaterial = material;
-                rend.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-                rend.receiveShadows = false;
-                icons[i] = icon.transform;
-                iconMaterials[i] = material;
-                slotUsable[i] = true;
-            }
-            for (int k = 0; k < InkKinds; k++)
-            {
-                Transform pivot = Pivot(InkBase + k, "Ink" + k, VrBeltMath.InkAngle(k), 0f);
-                Primitive(PrimitiveType.Cylinder, pivot, new Vector3(FlaskWidth, FlaskHalfHeight, FlaskWidth), InkKindInfo.Color((InkKind)k));
-                Primitive(PrimitiveType.Cylinder, pivot, new Vector3(FlaskWidth * 0.45f, 0.008f, FlaskWidth * 0.45f), Leather)
-                    .transform.localPosition = new Vector3(0f, FlaskHalfHeight + 0.006f, 0f); // corcho
-            }
-            Transform bookPivot = Pivot(BookIndex, "Book", VrBeltMath.BookAngle, VrBeltMath.BookDrop);
-            bookVisual = new GameObject("BookVisual");
-            bookVisual.transform.SetParent(bookPivot, false);
-            Primitive(PrimitiveType.Cube, bookVisual.transform, new Vector3(0.10f, 0.13f, 0.03f), BookCover);
-            Primitive(PrimitiveType.Cube, bookVisual.transform, new Vector3(0.012f, 0.03f, 0.036f), Gold)
-                .transform.localPosition = new Vector3(0.05f, 0f, 0f); // broche
-
-            GameObject flask = Primitive(PrimitiveType.Cylinder, null, new Vector3(FlaskWidth, FlaskHalfHeight, FlaskWidth), Color.white);
-            flask.name = "VrHeldFlask";
-            flaskProp = flask.transform;
-            flaskPropRenderer = flask.GetComponent<Renderer>();
-            flask.SetActive(false);
-        }
-
-        private Transform Pivot(int index, string name, float angle, float drop)
-        {
-            var pivot = new GameObject(name).transform;
-            pivot.SetParent(root, false);
-            pivot.localPosition = VrBeltMath.SlotOffset(angle, drop);
-            pivot.localRotation = Quaternion.Euler(0f, angle, 0f);
-            pivots[index] = pivot;
-            return pivot;
-        }
-
-        /// <summary>Primitiva sin collider (no estorba a la física ni al rayo) con material propio del color pedido.</summary>
-        private GameObject Primitive(PrimitiveType type, Transform parent, Vector3 scale, Color color)
-        {
-            GameObject go = GameObject.CreatePrimitive(type);
-            RemoveCollider(go);
-            if (parent != null) go.transform.SetParent(parent, false);
-            go.transform.localScale = scale;
-            var rend = go.GetComponent<Renderer>();
-            rend.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            // Material propio de Resources: el por defecto de CreatePrimitive sale magenta en la build de Quest (KI-178).
-            Material material = RuntimeMaterials.Lit(color, "VrBelt");
-            rend.sharedMaterial = material;
-            owned.Add(material);
-            return go;
-        }
-
-        private static void RemoveCollider(GameObject go)
-        {
-            var col = go.GetComponent<Collider>();
-            if (col == null) return;
-            col.enabled = false;
-            Destroy(col);
-        }
+        private static float CurrentReach() => VrBeltMath.Reach(PlayerSettings.VrBeltPosture, PlayerSettings.VrBeltReach);
 
         // ---------------------------------------------------------------- cuadro
 
         private void Update()
         {
-            if (!PlatformDetector.IsVR || interactor == null || input == null || root == null) return;
+            if (!PlatformDetector.IsVR || interactor == null || input == null || visual == null) return;
+            if (calibrateUntil > 0f && Time.unscaledTime >= calibrateUntil) calibrateUntil = -1f;
             HandleHand(false);
             HandleHand(true);
             UpdateFlask();
@@ -230,118 +174,146 @@ namespace SpellSimulator.Player
 
         private void LateUpdate()
         {
-            if (!PlatformDetector.IsVR || root == null) return;
+            if (!PlatformDetector.IsVR || visual == null) return;
+            Transform root = visual.Root;
             bool visible = input != null && input.Gate == InputGate.Full && !MainMenu.IsActive;
             if (root.gameObject.activeSelf != visible) root.gameObject.SetActive(visible);
             if (!visible) return;
             Camera cam = Camera.main;
             if (cam == null) return;
+            if (handsShown != PlatformDetector.HandsActive) { handsShown = PlatformDetector.HandsActive; dirty = true; }
             if (dirty) Refresh();
 
             Transform head = cam.transform;
             float headYaw = VrBeltMath.BodyYaw(head.forward, head.up);
             yaw = placed ? VrBeltMath.FollowYaw(yaw, headYaw, Time.unscaledDeltaTime) : headYaw;
             placed = true;
-            Quaternion bodyRotation = Quaternion.Euler(0f, yaw, 0f);
             float feet = bodyCollider != null && bodyCollider.enabled ? bodyCollider.bounds.min.y : head.position.y - DefaultEyeHeight;
-            // Anclado al cuello, no a los ojos: al bajar la vista para buscar una ranura el cinturón no se corre adelante ni abajo.
-            root.SetPositionAndRotation(VrBeltMath.WaistCenter(head.position, head.rotation, feet), bodyRotation);
+            // Anclado al cuello, no a los ojos: al bajar la vista para buscar una funda el cinturón no se corre adelante ni abajo.
+            Vector3 neck = VrBeltMath.NeckPivot(head.position, head.rotation);
+            float drop = VrBeltMath.Drop(PlayerSettings.VrBeltPosture, neck.y + VrBeltMath.NeckDown - feet, PlayerSettings.VrBeltDrop);
+            root.SetPositionAndRotation(VrBeltMath.WaistCenterAtDrop(head.position, head.rotation, drop), Quaternion.Euler(0f, yaw, 0f));
 
-            for (int i = 0; i < SlotTotal; i++) slotWorld[i] = pivots[i].position;
-            for (int i = 0; i < Hotbar; i++)
-            {
-                Vector3 p = slotWorld[i] + Vector3.up * IconLift;
-                Vector3 away = p - head.position;
-                if (away.sqrMagnitude < 1e-4f) continue;
-                icons[i].SetPositionAndRotation(p, Quaternion.LookRotation(away, Vector3.up));
-            }
+            for (int i = 0; i < SlotTotal; i++) slotWorld[i] = visual.Pivots[i].position;
             if (flaskHand >= 0)
             {
                 Transform hand = interactor.VrHandTransform(flaskHand == 1);
-                if (hand != null) flaskProp.SetPositionAndRotation(hand.position + Vector3.up * 0.02f, Quaternion.identity);
+                if (hand != null) visual.HeldFlask.SetPositionAndRotation(hand.position + Vector3.up * 0.02f, Quaternion.Euler(0f, yaw, 0f));
             }
+            if (noteHand >= 0) PlaceNoteCard(head);
         }
 
-        /// <summary>Apariencia de las ranuras: solo cuando cambia el inventario, los cartuchos o el grimorio (eventos).</summary>
+        /// <summary>Apariencia: solo cuando cambia el inventario, los cartuchos, el grimorio, la postura o el modo manos (eventos).</summary>
         private void Refresh()
         {
             dirty = false;
+            visual.Layout(CurrentReach());
             bool belt = interactor.HasBelt;
             int heldSlot = interactor.HeldSlot;
             for (int i = 0; i < Hotbar; i++)
             {
                 GameObject item = interactor.HotbarItem(i);
                 Texture icon = item != null ? ItemIcons.Get(item) : null;
-                iconMaterials[i].mainTexture = icon;
+                Material iconMaterial = visual.IconMaterials[i];
+                iconMaterial.mainTexture = icon;
                 IHudInfo info = item != null && icon == null ? item.GetComponentInParent<IHudInfo>(true) : null;
-                iconMaterials[i].color = info != null ? info.HudColor : Color.white;
-                // Lo que esta en la mano no se ve en la ranura (la ranura queda dorada: es de ahi).
-                icons[i].gameObject.SetActive(item != null && heldSlot != i);
-                holderColors[i] = heldSlot == i ? Gold : item == null ? Empty : belt ? Leather : Cloth;
-                ApplyHoverScale(i);
+                Color tint = info != null ? info.HudColor : Color.white;
+                // Lo que está en la mano: miniatura apagada en su funda (se ve adónde vuelve).
+                tint.a = heldSlot == i ? GhostAlpha : 1f;
+                iconMaterial.color = tint;
+                visual.Icons[i].SetActive(item != null);
+                pouchColors[i] = item == null ? VrBeltVisual.Empty : belt ? VrBeltVisual.Leather : VrBeltVisual.Cloth;
+                ApplyHover(i);
             }
 
             int order = 0;
             for (int k = 0; k < InkKinds; k++)
             {
-                bool has = inkSupply != null && inkSupply.Cartridges.CartridgeCount((InkKind)k) > 0;
-                // El frasco que se sostiene no se ve en el cinturon.
+                var kind = (InkKind)k;
+                bool has = inkSupply != null && inkSupply.Cartridges.CartridgeCount(kind) > 0;
+                // El frasco que se sostiene no se ve en el cinturón.
                 bool inHand = flaskHand >= 0 && (int)flaskKind == k;
                 slotUsable[InkBase + k] = has && !inHand;
-                Transform pivot = pivots[InkBase + k];
-                pivot.gameObject.SetActive(has && !inHand);
+                visual.Pivots[InkBase + k].gameObject.SetActive(has && !inHand);
                 if (!has) continue;
-                float angle = VrBeltMath.InkAngle(order++);
-                pivot.localPosition = VrBeltMath.SlotOffset(angle);
-                pivot.localRotation = Quaternion.Euler(0f, angle, 0f);
+                visual.PlaceFlask(k, order++);
+                visual.SetFlask(k, FlaskLevel(kind), InkKindInfo.Color(kind));
             }
+            if (flaskHand >= 0) visual.SetFlask(InkKinds, FlaskLevel(flaskKind), InkKindInfo.Color(flaskKind));
 
             Grimoire book = Grimoire.Instance;
             slotUsable[BookIndex] = book != null;
-            bookVisual.SetActive(book != null && !book.IsOpen);
+            visual.BookVisual.SetActive(book != null && !book.IsOpen);
+
+            // La notita de gestos: solo con manos, y no mientras se lee.
+            bool note = PlatformDetector.HandsActive && noteHand < 0;
+            slotUsable[NoteIndex] = note;
+            visual.NoteVisual.SetActive(note);
         }
 
-        // ---------------------------------------------------------------- Agarre
+        private float FlaskLevel(InkKind kind)
+        {
+            if (inkSupply == null) return 0f;
+            InkCartridgeStock stock = inkSupply.Cartridges;
+            return VrBeltMath.FlaskLevel(stock.TotalUses(kind), InkCartridgeStock.UsesPerCartridge, stock.MaxCartridges);
+        }
+
+        // ---------------------------------------------------------------- agarre
 
         private void HandleHand(bool right)
         {
             int h = right ? 1 : 0;
             if (held[h] != Held.None)
             {
-                // Gatillo con mandos, gesto de agarre con manos (agarre17: el mismo boton para el mundo y el cinturon).
+                // Grip con mandos, puño con manos (el mismo botón para el mundo y el cinturón).
                 bool up = VrGrabInput.Up(input, right);
                 bool lost = input.Gate == InputGate.Full && !VrGrabInput.Held(input, right);
                 if (up || lost) ReleaseHeld(right);
                 return;
             }
-            bool down = VrGrabInput.Down(input, right);
-            if (!down) return;
+            if (!VrGrabInput.Down(input, right)) return;
+            if (Calibrating) { Calibrate(right); return; }
             if (!Resolve(right, out BeltAction action, out int slot)) { ExplainRefusal(right); return; }
             claimedFrame = Time.frameCount;
             Perform(right, action, slot);
         }
 
+        private void Calibrate(bool right)
+        {
+            Transform hand = interactor.VrHandTransform(right);
+            Camera cam = Camera.main;
+            if (hand == null || cam == null) return;
+            claimedFrame = Time.frameCount;
+            calibrateUntil = -1f;
+            VrBeltMath.Calibrate(cam.transform.position, cam.transform.rotation, hand.position, out float drop, out float reach);
+            PlayerSettings.SetVrBeltCustom(drop, reach);
+            Haptics.Pulse(right ? HandType.Right : HandType.Left, 0.6f, 0.12f);
+            Hud.Notify("vrbelt", "Cinturón ajustado. En Ajustes → Cinturón volvés a De pie o Sentada", 3f);
+        }
+
         /// <summary>
-        /// Agarre junto a un frasco o al grimorio con esa mano ocupada: no hace nada (la pluma va en la otra mano), pero se dice por
-        /// qué; si no, parece que el cinturón no anda.
+        /// Agarre junto a un frasco, al grimorio o a la notita con esa mano ocupada: no hace nada (la pluma va en la otra mano),
+        /// pero se dice por qué; si no, parece que el cinturón no anda.
         /// </summary>
         private void ExplainRefusal(bool right)
         {
-            if (root == null || !root.gameObject.activeSelf || !placed || input.Gate != InputGate.Full || held[right ? 1 : 0] != Held.None) return;
+            if (!visual.Root.gameObject.activeSelf || !placed || input.Gate != InputGate.Full || held[right ? 1 : 0] != Held.None) return;
             Transform hand = interactor.VrHandTransform(right);
             if (hand == null) return;
             int nearest = VrBeltMath.Nearest(hand.position, slotWorld, slotUsable, SlotTotal, VrBeltMath.GrabRadius);
             if (nearest < InkBase) return;
             bool busy = (interactor.MainItem != null && interactor.VrMainIsRight == right) || interactor.VrHandHoldsOther(right);
-            if (busy) Hud.Notify("vrbelt", nearest == BookIndex ? "El grimorio se saca con la mano libre" : "El frasco se saca con la mano libre (la pluma va en la otra)", 2f);
+            if (!busy) return;
+            string what = nearest == BookIndex ? "El grimorio" : nearest == NoteIndex ? "La notita" : "El frasco";
+            Hud.Notify("vrbelt", what + " se saca con la mano libre", 2f);
         }
 
-        /// <summary>Qué haría un Agarre de esa mano ahora (sin hacerlo). False si no le toca al cinturón.</summary>
+        /// <summary>Qué haría un agarre de esa mano ahora (sin hacerlo). False si no le toca al cinturón.</summary>
         private bool Resolve(bool right, out BeltAction action, out int slot)
         {
             action = BeltAction.None;
             slot = -1;
-            if (root == null || !root.gameObject.activeSelf || input.Gate != InputGate.Full || !placed) return false;
+            if (visual == null || !visual.Root.gameObject.activeSelf || input.Gate != InputGate.Full || !placed) return false;
             if (held[right ? 1 : 0] != Held.None) return false;
             Transform hand = interactor.VrHandTransform(right);
             if (hand == null) return false;
@@ -352,14 +324,14 @@ namespace SpellSimulator.Player
             int nearest = VrBeltMath.Nearest(p, slotWorld, slotUsable, SlotTotal, VrBeltMath.GrabRadius);
             if (nearest >= InkBase)
             {
-                // Frascos y grimorio: con la mano libre (la pluma va en la otra para mojarla).
+                // Frascos, grimorio y notita: con la mano libre (la pluma va en la otra para mojarla).
                 if (!holdsMain && !holdsOther)
                 {
-                    action = nearest == BookIndex ? BeltAction.Book : BeltAction.Flask;
+                    action = nearest == BookIndex ? BeltAction.Book : nearest == NoteIndex ? BeltAction.Note : BeltAction.Flask;
                     slot = nearest;
                     return true;
                 }
-                // Con la mano ocupada el frasco no cuenta: que no tape la ranura de al lado (guardar la herramienta).
+                // Con la mano ocupada no cuentan: que no tapen la funda de al lado (guardar la herramienta).
                 nearest = VrBeltMath.Nearest(p, slotWorld, slotUsable, Hotbar, VrBeltMath.GrabRadius);
             }
             bool nearBelt = VrBeltMath.Nearest(p, slotWorld, slotUsable, Hotbar, VrBeltMath.StowRadius) >= 0;
@@ -396,6 +368,10 @@ namespace SpellSimulator.Player
                     held[right ? 1 : 0] = Held.Book;
                     Haptics.Pulse(hand, 0.4f, 0.06f);
                     break;
+                case BeltAction.Note:
+                    TakeNote(right);
+                    Haptics.Pulse(hand, 0.35f, 0.05f);
+                    break;
             }
         }
 
@@ -404,12 +380,45 @@ namespace SpellSimulator.Player
             held[right ? 1 : 0] = Held.Flask;
             flaskHand = right ? 1 : 0;
             flaskKind = kind;
-            flaskPropRenderer.sharedMaterial.color = InkKindInfo.Color(kind);
-            flaskProp.gameObject.SetActive(true);
+            visual.SetFlask(InkKinds, FlaskLevel(kind), InkKindInfo.Color(kind));
+            visual.HeldFlask.gameObject.SetActive(true);
             if (inkSupply != null) inkSupply.Cartridges.SetActive(kind);
             nextDipAt = 0f;
             dirty = true;
             Hud.Notify("inkinfo", $"Frasco de tinta {InkKindInfo.DisplayName(kind)}: mojá la punta de la pluma", 2.5f);
+        }
+
+        private void TakeNote(bool right)
+        {
+            held[right ? 1 : 0] = Held.Note;
+            noteHand = right ? 1 : 0;
+            if (noteCard == null)
+            {
+                noteCard = VrCard.Create(FindFirstObjectByType<UIDocument>(), "VrBeltNoteCard", NoteCardPixelsWide, NoteCardPixelsHigh, NoteCardWidth);
+                if (noteCard != null)
+                {
+                    // El título ya viene en el texto de vr-manos.
+                    var text = new Label(VrControlsPanel.HandGestureNote) { enableRichText = true, pickingMode = PickingMode.Ignore };
+                    text.AddToClassList("vrcard-column");
+                    noteCard.Card.Add(text);
+                }
+            }
+            if (noteCard != null) noteCard.Visible = true;
+            dirty = true;
+        }
+
+        /// <summary>La tarjeta de gestos queda arriba de la mano que la sostiene, de frente a los ojos.</summary>
+        private void PlaceNoteCard(Transform head)
+        {
+            if (noteCard == null) return;
+            Transform hand = interactor.VrHandTransform(noteHand == 1);
+            if (hand == null) return;
+            Vector3 toHead = head.position - hand.position;
+            toHead.y = 0f;
+            Vector3 forward = toHead.sqrMagnitude > 1e-4f ? -toHead.normalized : head.forward;
+            Vector3 center = hand.position + Vector3.up * NoteCardUp + forward * NoteCardForward;
+            // El +Z de la tarjeta se aleja de los ojos (VrCard).
+            noteCard.Transform.SetPositionAndRotation(center, Quaternion.LookRotation(center - head.position, Vector3.up));
         }
 
         private void ReleaseHeld(bool right)
@@ -417,20 +426,28 @@ namespace SpellSimulator.Player
             int h = right ? 1 : 0;
             Held what = held[h];
             held[h] = Held.None;
-            if (what == Held.Flask)
+            switch (what)
             {
-                flaskHand = -1;
-                flaskProp.gameObject.SetActive(false);
-                dirty = true;
-                return;
+                case Held.Flask:
+                    flaskHand = -1;
+                    visual.HeldFlask.gameObject.SetActive(false);
+                    dirty = true;
+                    return;
+                case Held.Note:
+                    // Vuelve sola al cinturón.
+                    noteHand = -1;
+                    if (noteCard != null) noteCard.Visible = false;
+                    dirty = true;
+                    return;
+                case Held.Book:
+                    Grimoire book = Grimoire.Instance;
+                    if (book == null || !book.IsInHand) return;
+                    Transform hand = interactor.VrHandTransform(right);
+                    // Soltado junto a la cintura: vuelve al cinturón (se cierra). Si no, queda flotando abierto.
+                    bool atBelt = hand != null && (hand.position - slotWorld[BookIndex]).sqrMagnitude <= VrBeltMath.StowRadius * VrBeltMath.StowRadius;
+                    book.ReleaseFromHand(atBelt);
+                    return;
             }
-            if (what != Held.Book) return;
-            Grimoire book = Grimoire.Instance;
-            if (book == null || !book.IsInHand) return;
-            Transform hand = interactor.VrHandTransform(right);
-            // Soltado junto a la cintura: vuelve al cinturon (se cierra). Si no, queda flotando abierto.
-            bool atBelt = hand != null && (hand.position - slotWorld[BookIndex]).sqrMagnitude <= VrBeltMath.StowRadius * VrBeltMath.StowRadius;
-            book.ReleaseFromHand(atBelt);
         }
 
         /// <summary>Frasco en una mano y la pluma en la otra: la punta cerca de la boca del frasco recarga (un uso de cartucho).</summary>
@@ -446,7 +463,7 @@ namespace SpellSimulator.Player
             }
             if (cachedUser == null || !cachedUser.UsesInk || cachedRenderers == null) return;
             if (cachedUser.Ink.Missing <= 0.001f && cachedUser.LoadedInk == flaskKind) return;
-            Vector3 mouth = flaskProp.position + Vector3.up * FlaskHalfHeight;
+            Vector3 mouth = visual.HeldFlask.position + Vector3.up * (VrBeltVisual.FlaskHeight * 0.5f);
             const float r2 = DipRadius * DipRadius;
             for (int i = 0; i < cachedRenderers.Length; i++)
             {
@@ -464,9 +481,9 @@ namespace SpellSimulator.Player
         }
 
         /// <summary>
-        /// Se resalta lo que haría el Agarre de cada mano (la misma cuenta que al apretarlo): la ranura a sacar o, con la herramienta
-        /// en la mano, la ranura donde se guarda. Se agranda, se aclara y la mano vibra al llegar. Si no se resalta nada, el Agarre
-        /// no es del cinturón.
+        /// Se resalta lo que haría el agarre de cada mano (la misma cuenta que al apretarlo): la funda a sacar o, con la herramienta
+        /// en la mano, la funda donde se guarda. Se agranda, se aclara, se enciende su aro y la mano vibra al llegar. Si no se
+        /// resalta nada, el agarre no es del cinturón.
         /// </summary>
         private void UpdateHover()
         {
@@ -481,21 +498,26 @@ namespace SpellSimulator.Player
                 if (next == hover[h]) continue;
                 int previous = hover[h];
                 hover[h] = next;
-                ApplyHoverScale(previous);
-                ApplyHoverScale(next);
-                if (next >= 0) Haptics.Pulse(right ? HandType.Right : HandType.Left, HoverPulse, HoverPulseTime);
+                ApplyHover(previous);
+                ApplyHover(next);
+                if (next < 0) continue;
+                Haptics.Pulse(right ? HandType.Right : HandType.Left, HoverPulse, HoverPulseTime);
+                if (next == NoteIndex) Hud.Notify("vrbelt", "Cerrá la mano: los gestos", 1.5f);
             }
         }
 
-        private void ApplyHoverScale(int slot)
+        private void ApplyHover(int slot)
         {
             if (slot < 0) return;
             bool on = hover[0] == slot || hover[1] == slot;
             float s = on ? HoverScale : 1f;
-            pivots[slot].localScale = new Vector3(s, s, s);
-            if (slot >= Hotbar) return;
-            icons[slot].localScale = Vector3.one * (IconSize * s);
-            holders[slot].sharedMaterial.color = on ? Color.Lerp(holderColors[slot], Color.white, HoverLighten) : holderColors[slot];
+            visual.Pivots[slot].localScale = new Vector3(s, s, s);
+            GameObject ring = visual.HoverRings[slot];
+            if (ring != null && ring.activeSelf != on) ring.SetActive(on);
+            if (slot < Hotbar)
+                visual.Pouches[slot].sharedMaterial.color = on ? Color.Lerp(pouchColors[slot], Color.white, HoverLighten) : pouchColors[slot];
+            else if (slot == BookIndex)
+                visual.BookCoverRenderer.sharedMaterial.color = on ? Color.Lerp(BookCover, Color.white, HoverLighten) : BookCover;
         }
     }
 }

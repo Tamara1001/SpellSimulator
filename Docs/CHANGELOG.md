@@ -5,6 +5,14 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-09 — VR (PC2): cinturón nuevo (cinturon21: arreglo, altura sentada o parada, look y notita de gestos)
+
+- **«Las herramientas no vuelven al cinturón»:** al soltar el agarre la herramienta sí se guardaba, pero sin avisar el cambio (`PlayerInteractor.FollowVrTriggerGrab`: `StowMain` sin `RaiseChanged`). El cinturón y la muñeca no se redibujaban y la funda quedaba vacía. Ahora avisa.
+- **Altura (Tamara: «sentada no llega»):** postura en Ajustes → Controles → «Cinturón»: De pie (como antes), Sentada (0,47 m bajo los ojos y 31 cm de radio, para no quedar sobre los muslos) o A medida. «Cinturón aquí» (`VrInventoryBelt.BeginCalibration`, botón de la muñeca derecha de hud-ui) espera el próximo agarre con una mano en la cintura real y guarda esa altura y distancia (`PlayerSettings.VrBeltPosture/Drop/Reach`, `VrBeltMath.Calibrate`).
+- **Look nuevo** (`VrBeltVisual`, mallas en `VrBeltMeshes`): correa de cuero curva con costura y hebilla de bronce; 3 fundas (a −35°, 0° y +35°, 16 cm entre sí) con la miniatura del objeto en una etiqueta redonda que mira a los ojos (la de la herramienta que está en la mano queda apagada: se ve adónde vuelve); frascos de vidrio con el nivel de tinta de su clase; el grimorio colgado de un aro. Al acercar la mano se enciende un aro dorado, la pieza crece y vibra.
+- **Notita de gestos (solo con manos):** papel con lacre metido en la correa (adelante a la izquierda). Con el puño se abre en la mano como tarjeta con los gestos (el resumen de vr-manos, `VrControlsPanel.HandGestureNote`, de manos21; la guía completa es «Controles» en la muñeca) y al abrir la mano vuelve.
+- Tests `VrInventoryMathTests` (postura, calibración, nivel del frasco, menú, disposición y mallas). Smoke: «cinturón VR» ahora pide la correa, la hebilla, las fundas, los frascos, el grimorio y la notita. Capturas: menú *SpellSimulator/Harness/Capturas del cinturón VR (cinturon21)* → `Docs/Capturas/cinturon21/`. Necesita Build.
+
 ## 2026-12-09 — VR con manos (manos21): guía solo en el tutorial, rayo de la pluma desde la punta, pistas de gestos, paso fino y soltar sin lanzar
 
 - La guía de controles con manos ya no sale en el menú: se abre una vez en el tutorial a los 3 s, se agarra y se mueve, y se reabre con «Controles» del reloj (antes «Ayuda») o desde el cinturón (`VrControlsPanel.Toggle`/`Open`; nota de gestos en `VrControlsPanel.HandGestureNote`).

@@ -31,12 +31,94 @@ namespace SpellSimulator.Player
         public const float FollowSpeed = 3f;
 
         public const int HotbarSlots = HotbarMath.BaseSlots;
-        /// <summary>Ranuras de la barra: adelante, de -30° a +30° (0° = al frente, + = a la derecha).</summary>
-        public const float HotbarFirstAngle = -30f, HotbarStep = 30f;
-        /// <summary>El grimorio cuelga de la cadera izquierda; los frascos de tinta, de la derecha.</summary>
-        public const float BookAngle = -72f, InkFirstAngle = 62f, InkStep = 19f;
-        /// <summary>El grimorio cuelga un poco más abajo que el resto (m).</summary>
-        public const float BookDrop = 0.06f;
+        /// <summary>Fundas de la barra: adelante, de -35° a +35° (0° = al frente, + = a la derecha). Separadas: 16 cm entre centros.</summary>
+        public const float HotbarFirstAngle = -35f, HotbarStep = 35f;
+        /// <summary>
+        /// El grimorio cuelga de la cadera izquierda; la notita de gestos (solo con manos), entre el grimorio y la primera funda; los
+        /// frascos de tinta, de la derecha.
+        /// </summary>
+        public const float BookAngle = -84f, NoteAngle = -59f, InkFirstAngle = 62f, InkStep = 19f;
+        /// <summary>
+        /// Cuánto cuelga cada cosa bajo el centro de la correa (m): la ranura (lo que se agarra) es el centro de la funda, del frasco,
+        /// del libro o de la nota. La nota va metida en la correa y asoma por arriba (drop negativo).
+        /// </summary>
+        public const float HolsterDrop = 0.055f, FlaskDrop = 0.045f, BookDrop = 0.1f, NoteDrop = -0.045f;
+
+        // ---------------------------------------------------------------- postura y calibración (cinturon21)
+
+        /// <summary>De pie (como siempre), sentada (más alto y más afuera: no queda sobre los muslos) o a medida («Cinturón aquí»).</summary>
+        public enum Posture { Standing = 0, Seated = 1, Custom = 2 }
+
+        /// <summary>
+        /// Sentada: la cintura queda a esta distancia bajo los ojos (m). La altura del personaje se fija en 1,75 m sentada o parada
+        /// (KI-171), así que de pie la cintura sale 0,42 × 1,75 = 0,74 m bajo los ojos; sentada, la cintura real está a ~0,5 m.
+        /// </summary>
+        public const float SeatedDrop = 0.47f;
+        /// <summary>Sentada, las ranuras van un poco más afuera (m): adelante están los muslos y los brazos se apoyan en ellos.</summary>
+        public const float SeatedRadius = 0.31f;
+        /// <summary>Límites de la calibración (m): una mano mal puesta no deja el cinturón en la cara ni en los pies.</summary>
+        public const float MinDrop = 0.25f, MaxDrop = 0.95f, MinReach = 0.18f, MaxReach = 0.42f;
+        /// <summary>Tiempo para calibrar después de apretar «Cinturón aquí» (s).</summary>
+        public const float CalibrationTimeout = 12f;
+
+        /// <summary>De pie: distancia de los ojos a la cintura (m) para esa altura de ojos sobre los pies.</summary>
+        public static float StandingDrop(float eyeHeight) => (1f - HeightRatio) * Mathf.Clamp(eyeHeight, MinEye, MaxEye);
+
+        /// <summary>Distancia de los ojos (cabeza derecha) a la cintura según la postura.</summary>
+        public static float Drop(Posture posture, float eyeHeight, float customDrop)
+        {
+            switch (posture)
+            {
+                case Posture.Seated: return SeatedDrop;
+                case Posture.Custom: return Mathf.Clamp(customDrop, MinDrop, MaxDrop);
+                default: return StandingDrop(eyeHeight);
+            }
+        }
+
+        /// <summary>Radio de las ranuras alrededor del eje del cuerpo según la postura.</summary>
+        public static float Reach(Posture posture, float customReach)
+        {
+            switch (posture)
+            {
+                case Posture.Seated: return SeatedRadius;
+                case Posture.Custom: return Mathf.Clamp(customReach, MinReach, MaxReach);
+                default: return Radius;
+            }
+        }
+
+        /// <summary>
+        /// «Cinturón aquí»: con la mano puesta en la cintura real, la distancia de los ojos a la mano (vertical) y del eje del cuerpo a
+        /// la mano (horizontal) pasan a ser la altura y el radio del cinturón. Recortados a <see cref="MinDrop"/>..<see cref="MaxReach"/>.
+        /// </summary>
+        public static void Calibrate(Vector3 headPosition, Quaternion headRotation, Vector3 hand, out float drop, out float reach)
+        {
+            Vector3 neck = NeckPivot(headPosition, headRotation);
+            drop = Mathf.Clamp(neck.y + NeckDown - hand.y, MinDrop, MaxDrop);
+            Vector3 flat = hand - neck;
+            flat.y = 0f;
+            reach = Mathf.Clamp(flat.magnitude, MinReach, MaxReach);
+        }
+
+        /// <summary>Centro de la correa (mundo): bajo el cuello, <paramref name="drop"/> metros por debajo de los ojos con la cabeza derecha.</summary>
+        public static Vector3 WaistCenterAtDrop(Vector3 headPosition, Quaternion headRotation, float drop)
+        {
+            Vector3 neck = NeckPivot(headPosition, headRotation);
+            return new Vector3(neck.x, neck.y + NeckDown - drop, neck.z);
+        }
+
+        /// <summary>
+        /// Nivel de tinta del frasco (0..1): todos los usos de esa clase sobre lo que entra en el cinturón. Con algo de tinta nunca
+        /// baja de <see cref="MinVisibleLevel"/> (que se vea que queda).
+        /// </summary>
+        public static float FlaskLevel(int totalUses, int usesPerCartridge, int maxCartridges)
+        {
+            if (totalUses <= 0) return 0f;
+            float capacity = Mathf.Max(1, usesPerCartridge) * Mathf.Max(1, maxCartridges);
+            return Mathf.Clamp(totalUses / capacity, MinVisibleLevel, 1f);
+        }
+
+        /// <summary>Nivel mínimo dibujado de un frasco con tinta.</summary>
+        public const float MinVisibleLevel = 0.12f;
 
         /// <summary>Altura (mundo) de la cintura: <see cref="HeightRatio"/> de la altura de ojos sobre los pies.</summary>
         public static float WaistY(float headY, float feetY)

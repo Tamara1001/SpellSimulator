@@ -15,6 +15,7 @@ namespace SpellSimulator.Player
         private const string SmoothTurnKey = "vrSmoothTurn";
         private const string BooksInHandKey = "vrBooksInHand";
         private const string FieldOfViewKey = "pcFieldOfView";
+        private const string BeltPostureKey = "vrBeltPosture", BeltDropKey = "vrBeltDrop", BeltReachKey = "vrBeltReach";
 
         /// <summary>[PC] Campo de vision (grados verticales): 65 por defecto (antes 60, tanda menu19), de 60 a 100 de a 5.</summary>
         public const float FovDefault = 65f;
@@ -31,6 +32,68 @@ namespace SpellSimulator.Player
         private static int smoothTurn = -1;
         private static int booksInHand = -1;
         private static float fieldOfView = -1f;
+        private static int beltPosture = -1;
+        private static float beltDrop = -1f, beltReach = -1f;
+
+        /// <summary>
+        /// [VR] Postura del cinturón (cinturon21): De pie (por defecto), Sentada o A medida (lo que dejó «Cinturón aquí»). Ajustes →
+        /// Controles la cambia; calibrar la pone en A medida.
+        /// </summary>
+        public static VrBeltMath.Posture VrBeltPosture
+        {
+            get
+            {
+                if (beltPosture < 0) beltPosture = Mathf.Clamp(PlayerPrefs.GetInt(BeltPostureKey, 0), 0, 2);
+                if (beltPosture == (int)VrBeltMath.Posture.Custom && !HasVrBeltCustom) return VrBeltMath.Posture.Standing;
+                return (VrBeltMath.Posture)beltPosture;
+            }
+            set
+            {
+                beltPosture = (int)value;
+                PlayerPrefs.SetInt(BeltPostureKey, beltPosture);
+                Changed?.Invoke();
+            }
+        }
+
+        /// <summary>[VR] Calibración guardada: distancia de los ojos a la cintura (m); 0 si nunca se calibró.</summary>
+        public static float VrBeltDrop
+        {
+            get { if (beltDrop < 0f) beltDrop = PlayerPrefs.GetFloat(BeltDropKey, 0f); return beltDrop; }
+        }
+
+        /// <summary>[VR] Calibración guardada: radio del cinturón (m); 0 si nunca se calibró.</summary>
+        public static float VrBeltReach
+        {
+            get { if (beltReach < 0f) beltReach = PlayerPrefs.GetFloat(BeltReachKey, 0f); return beltReach; }
+        }
+
+        /// <summary>[VR] True si alguna vez se usó «Cinturón aquí».</summary>
+        public static bool HasVrBeltCustom => VrBeltDrop > 0f && VrBeltReach > 0f;
+
+        /// <summary>[VR] Guarda la calibración de «Cinturón aquí» y pasa a la postura A medida.</summary>
+        public static void SetVrBeltCustom(float drop, float reach)
+        {
+            beltDrop = drop;
+            beltReach = reach;
+            PlayerPrefs.SetFloat(BeltDropKey, drop);
+            PlayerPrefs.SetFloat(BeltReachKey, reach);
+            VrBeltPosture = VrBeltMath.Posture.Custom; // guarda y avisa
+        }
+
+        /// <summary>Siguiente postura del menú: De pie → Sentada → A medida (solo si hay calibración) → De pie.</summary>
+        public static VrBeltMath.Posture NextVrBeltPosture(VrBeltMath.Posture current, bool hasCustom)
+        {
+            switch (current)
+            {
+                case VrBeltMath.Posture.Standing: return VrBeltMath.Posture.Seated;
+                case VrBeltMath.Posture.Seated: return hasCustom ? VrBeltMath.Posture.Custom : VrBeltMath.Posture.Standing;
+                default: return VrBeltMath.Posture.Standing;
+            }
+        }
+
+        /// <summary>Nombre de la postura para el menú.</summary>
+        public static string VrBeltPostureLabel(VrBeltMath.Posture posture)
+            => posture == VrBeltMath.Posture.Seated ? "Sentada" : posture == VrBeltMath.Posture.Custom ? "A medida" : "De pie";
 
         /// <summary>
         /// [PC] Campo de vision de la camara (Ajustes → Video). En VR no se usa: el campo de vision lo fija el visor.

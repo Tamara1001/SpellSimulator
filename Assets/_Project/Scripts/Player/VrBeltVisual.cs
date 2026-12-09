@@ -1,0 +1,366 @@
+using System.Collections.Generic;
+using UnityEngine;
+using SpellSimulator.Core;
+using SpellSimulator.Rendering;
+
+namespace SpellSimulator.Player
+{
+    /// <summary>
+    /// [VR] Lo que se VE del cinturón (cinturon21, estilo Witch Hat Atelier low-poly): correa de cuero curva con costura y hebilla de
+    /// bronce, tres fundas con la miniatura del objeto en una etiqueta redonda (mira hacia arriba, a los ojos), frascos de vidrio con
+    /// el nivel de tinta de su clase, el grimorio colgado de un aro y, con manos, la notita de gestos metida en la correa.
+    /// No tiene lógica: <see cref="VrInventoryBelt"/> la mueve, la tiñe y la resalta. Sin colliders (no estorba a la física ni al rayo).
+    /// Materiales URP de Resources (<see cref="RuntimeMaterials"/>: sin el magenta de KI-178). Se puede armar en modo edición para
+    /// las capturas del harness.
+    /// </summary>
+    public sealed class VrBeltVisual
+    {
+        public const int Hotbar = VrBeltMath.HotbarSlots, InkKinds = 3, InkBase = Hotbar, BookIndex = InkBase + InkKinds,
+            NoteIndex = BookIndex + 1, SlotTotal = NoteIndex + 1;
+
+        // Medidas (m).
+        private const float StrapHeight = 0.045f, StrapThickness = 0.012f, StrapInset = 0.03f, StrapFrom = -118f, StrapTo = 118f;
+        private const int StrapSegments = 28;
+        private const float BuckleAngle = 17.5f;
+        private const float PouchWidth = 0.085f, PouchHeight = 0.075f, PouchDepth = 0.036f;
+        /// <summary>La etiqueta (tapa de la funda) mira a los ojos: arriba y 20° hacia adentro.</summary>
+        private const float TagTilt = -20f, TagSize = 0.058f, IconSize = 0.044f;
+        public const float FlaskHeight = 0.07f, FlaskWidth = 0.034f;
+
+        public static readonly Color Leather = new Color(0.42f, 0.25f, 0.14f);
+        public static readonly Color LeatherDark = new Color(0.3f, 0.17f, 0.1f);
+        public static readonly Color Cloth = new Color(0.66f, 0.6f, 0.5f);
+        public static readonly Color Empty = new Color(0.36f, 0.31f, 0.27f);
+        public static readonly Color Brass = new Color(0.86f, 0.66f, 0.3f);
+        private static readonly Color Stitch = new Color(0.86f, 0.74f, 0.52f);
+        private static readonly Color Parchment = new Color(0.93f, 0.87f, 0.72f);
+        private static readonly Color Glass = new Color(0.78f, 0.88f, 0.92f);
+        private static readonly Color Cork = new Color(0.72f, 0.55f, 0.36f);
+        private static readonly Color BookCover = new Color(0.45f, 0.16f, 0.14f);
+        private static readonly Color Pages = new Color(0.95f, 0.91f, 0.8f);
+        private static readonly Color Wax = new Color(0.68f, 0.12f, 0.1f);
+        private static readonly Color Glow = new Color(1f, 0.86f, 0.4f);
+
+        /// <summary>Raíz del cinturón (la mueve el cinturón cada cuadro: centro de la correa, girada con el cuerpo).</summary>
+        public Transform Root { get; }
+        /// <summary>Punto de cada ranura (lo que se agarra), hijo de la raíz; +Z hacia afuera.</summary>
+        public readonly Transform[] Pivots = new Transform[SlotTotal];
+        /// <summary>Cuerpo de cada funda (se tiñe: vacía, llena, resaltada).</summary>
+        public readonly Renderer[] Pouches = new Renderer[Hotbar];
+        public readonly Material[] IconMaterials = new Material[Hotbar];
+        public readonly GameObject[] Icons = new GameObject[Hotbar];
+        /// <summary>Aro que se enciende al acercar la mano (fundas y frascos).</summary>
+        public readonly GameObject[] HoverRings = new GameObject[SlotTotal];
+        public GameObject BookVisual { get; private set; }
+        public Renderer BookCoverRenderer { get; private set; }
+        public GameObject NoteVisual { get; private set; }
+        /// <summary>Frasco que se lleva en la mano (raíz propia, no cuelga del cinturón).</summary>
+        public Transform HeldFlask { get; private set; }
+
+        private readonly Transform[] liquids = new Transform[InkKinds + 1];
+        private readonly Transform[] glasses = new Transform[InkKinds + 1];
+        private readonly Renderer[] liquidRenderers = new Renderer[InkKinds + 1];
+        private readonly List<Object> owned = new List<Object>(48);
+        private readonly Dictionary<Color, Material> shared = new Dictionary<Color, Material>();
+        private Mesh strapMesh, stitchTop, stitchBottom, ringMesh, smallRingMesh;
+        private Transform buckle;
+        private float reach = -1f;
+
+        public VrBeltVisual(float initialReach)
+        {
+            Root = new GameObject("VrInventoryBelt").transform;
+            ringMesh = Own(VrBeltMeshes.Torus(0.036f, 0.003f, 20, 6, "VrBeltRing"));
+            smallRingMesh = Own(VrBeltMeshes.Torus(0.016f, 0.0035f, 14, 6, "VrBeltBookRing"));
+            BuildStrap();
+            for (int i = 0; i < Hotbar; i++) BuildPouch(i);
+            for (int k = 0; k < InkKinds; k++) BuildFlask(k, Pivot(InkBase + k, "Ink" + k), (InkKind)k);
+            BuildBook();
+            BuildNote();
+            var held = new GameObject("VrHeldFlask").transform;
+            HeldFlask = held;
+            BuildFlaskParts(held, InkKinds, InkKindInfo.Color((InkKind)0));
+            held.gameObject.SetActive(false);
+            Layout(initialReach);
+        }
+
+        /// <summary>
+        /// Acomoda todo para ese radio (postura): la correa se rearma solo si el radio cambió. Los frascos se ubican aparte
+        /// (<see cref="PlaceFlask"/>): solo se ven los que tienen cartuchos, uno al lado del otro.
+        /// </summary>
+        public void Layout(float newReach)
+        {
+            if (Mathf.Abs(newReach - reach) < 0.001f) return;
+            reach = newReach;
+            float inner = reach - StrapInset;
+            VrBeltMeshes.FillArc(strapMesh, inner, StrapHeight, StrapThickness, StrapFrom, StrapTo, StrapSegments);
+            float outer = inner + StrapThickness;
+            VrBeltMeshes.FillArc(stitchTop, outer, 0.0025f, 0.0015f, StrapFrom + 2f, StrapTo - 2f, StrapSegments);
+            VrBeltMeshes.FillArc(stitchBottom, outer, 0.0025f, 0.0015f, StrapFrom + 2f, StrapTo - 2f, StrapSegments);
+            buckle.localPosition = VrBeltMath.SlotOffset(BuckleAngle, 0f, outer + 0.003f);
+            for (int i = 0; i < Hotbar; i++) Place(i, VrBeltMath.HotbarAngle(i), VrBeltMath.HolsterDrop);
+            for (int k = 0; k < InkKinds; k++) PlaceFlask(k, k);
+            Place(BookIndex, VrBeltMath.BookAngle, VrBeltMath.BookDrop);
+            Place(NoteIndex, VrBeltMath.NoteAngle, VrBeltMath.NoteDrop);
+        }
+
+        /// <summary>Pone el frasco de esa clase en el lugar <paramref name="order"/> de la cadera derecha.</summary>
+        public void PlaceFlask(int kind, int order) => Place(InkBase + kind, VrBeltMath.InkAngle(order), VrBeltMath.FlaskDrop);
+
+        /// <summary>Nivel de tinta (0..1) del frasco de esa clase; <see cref="InkKinds"/> = el frasco de la mano.</summary>
+        public void SetFlask(int index, float level, Color ink)
+        {
+            float liquidHeight = Mathf.Clamp01(level) * FlaskHeight;
+            float bottom = -FlaskHeight * 0.5f;
+            Transform liquid = liquids[index], glass = glasses[index];
+            liquid.gameObject.SetActive(liquidHeight > 0.0005f);
+            liquid.localScale = new Vector3(FlaskWidth, liquidHeight * 0.5f, FlaskWidth);
+            liquid.localPosition = new Vector3(0f, bottom + liquidHeight * 0.5f, 0f);
+            float glassHeight = FlaskHeight - liquidHeight;
+            glass.gameObject.SetActive(glassHeight > 0.0005f);
+            glass.localScale = new Vector3(FlaskWidth, glassHeight * 0.5f, FlaskWidth);
+            glass.localPosition = new Vector3(0f, bottom + liquidHeight + glassHeight * 0.5f, 0f);
+            liquidRenderers[index].sharedMaterial.color = ink;
+        }
+
+        public void Destroy()
+        {
+            Kill(Root != null ? Root.gameObject : null);
+            Kill(HeldFlask != null ? HeldFlask.gameObject : null);
+            for (int i = 0; i < owned.Count; i++) Kill(owned[i]);
+            owned.Clear();
+            shared.Clear();
+        }
+
+        // ---------------------------------------------------------------- armado
+
+        private void BuildStrap()
+        {
+            strapMesh = Own(new Mesh { name = "VrBeltStrap" });
+            stitchTop = Own(new Mesh { name = "VrBeltStitchTop" });
+            stitchBottom = Own(new Mesh { name = "VrBeltStitchBottom" });
+            MeshPart("Strap", Root, strapMesh, Vector3.zero, Quaternion.identity, Shared(Leather));
+            MeshPart("StitchTop", Root, stitchTop, new Vector3(0f, StrapHeight * 0.5f - 0.006f, 0f), Quaternion.identity, Shared(Stitch));
+            MeshPart("StitchBottom", Root, stitchBottom, new Vector3(0f, -StrapHeight * 0.5f + 0.006f, 0f), Quaternion.identity, Shared(Stitch));
+
+            // Hebilla de bronce: marco, pasador y la punta de la correa que asoma.
+            buckle = new GameObject("Buckle").transform;
+            buckle.SetParent(Root, false);
+            buckle.localRotation = Quaternion.Euler(0f, BuckleAngle, 0f);
+            Material brass = Shared(Brass);
+            Box(buckle, new Vector3(0.007f, 0.056f, 0.006f), new Vector3(-0.0215f, 0f, 0f), brass);
+            Box(buckle, new Vector3(0.007f, 0.056f, 0.006f), new Vector3(0.0215f, 0f, 0f), brass);
+            Box(buckle, new Vector3(0.05f, 0.007f, 0.006f), new Vector3(0f, 0.0245f, 0f), brass);
+            Box(buckle, new Vector3(0.05f, 0.007f, 0.006f), new Vector3(0f, -0.0245f, 0f), brass);
+            Box(buckle, new Vector3(0.036f, 0.004f, 0.004f), new Vector3(0f, 0f, 0.003f), brass); // pasador
+            Box(buckle, new Vector3(0.05f, StrapHeight * 0.92f, 0.004f), new Vector3(0.045f, 0f, -0.002f), Shared(LeatherDark)); // punta
+        }
+
+        private void BuildPouch(int i)
+        {
+            Transform pivot = Pivot(i, "Slot" + (i + 1));
+            GameObject body = Box(pivot, new Vector3(PouchWidth, PouchHeight, PouchDepth), Vector3.zero, null);
+            body.name = "Pouch";
+            Pouches[i] = body.GetComponent<Renderer>();
+            Pouches[i].sharedMaterial = OwnMaterial(RuntimeMaterials.Lit(Leather, "VrBeltPouch"));
+            // Presilla que la cuelga de la correa.
+            Box(pivot, new Vector3(0.024f, 0.056f, 0.006f), new Vector3(0f, 0.05f, -0.01f), Shared(LeatherDark));
+
+            // Tapa con la etiqueta: mira arriba y un poco hacia adentro (a los ojos al bajar la vista).
+            var top = new GameObject("Tag").transform;
+            top.SetParent(pivot, false);
+            top.localPosition = new Vector3(0f, PouchHeight * 0.5f + 0.006f, 0f);
+            top.localRotation = Quaternion.Euler(TagTilt, 0f, 0f);
+            Box(top, new Vector3(PouchWidth + 0.007f, 0.012f, PouchDepth + 0.008f), new Vector3(0f, -0.006f, 0f), Shared(LeatherDark));
+            Cylinder(top, new Vector3(TagSize, 0.00125f, TagSize), new Vector3(0f, 0.0012f, 0f), Shared(Brass));
+            Cylinder(top, new Vector3(TagSize - 0.009f, 0.0013f, TagSize - 0.009f), new Vector3(0f, 0.0016f, 0f), Shared(Parchment));
+
+            GameObject icon = GameObject.CreatePrimitive(PrimitiveType.Quad);
+            icon.name = "Icon" + (i + 1);
+            RemoveCollider(icon);
+            icon.transform.SetParent(top, false);
+            icon.transform.localPosition = new Vector3(0f, 0.0034f, 0f);
+            icon.transform.localRotation = Quaternion.Euler(90f, 0f, 0f); // la cara visible mira a +Y; el arriba de la imagen, hacia afuera
+            icon.transform.localScale = Vector3.one * IconSize;
+            var material = OwnMaterial(new Material(Shader.Find("Sprites/Default")) { name = "VrBeltIcon" });
+            var rend = icon.GetComponent<Renderer>();
+            rend.sharedMaterial = material;
+            NoShadows(rend);
+            IconMaterials[i] = material;
+            Icons[i] = icon;
+
+            HoverRings[i] = Ring(top, ringMesh, new Vector3(0f, 0.004f, 0f), Quaternion.Euler(90f, 0f, 0f));
+        }
+
+        private void BuildFlask(int k, Transform pivot, InkKind kind)
+        {
+            BuildFlaskParts(pivot, k, InkKindInfo.Color(kind));
+            // Funda de cuero en la mitad y lengüeta hasta la correa.
+            Cylinder(pivot, new Vector3(FlaskWidth + 0.005f, 0.006f, FlaskWidth + 0.005f), new Vector3(0f, 0.012f, 0f), Shared(Leather));
+            Box(pivot, new Vector3(0.014f, 0.04f, 0.004f), new Vector3(0f, 0.035f, -FlaskWidth * 0.5f - 0.003f), Shared(Leather));
+            HoverRings[InkBase + k] = Ring(pivot, smallRingMesh, new Vector3(0f, FlaskHeight * 0.5f + 0.004f, 0f), Quaternion.Euler(90f, 0f, 0f), 1.6f);
+        }
+
+        /// <summary>Vidrio (arriba) y tinta (abajo) de alto fijo, cuello y corcho. <paramref name="index"/> = lugar en los arreglos.</summary>
+        private void BuildFlaskParts(Transform parent, int index, Color ink)
+        {
+            GameObject liquid = Cylinder(parent, Vector3.one * FlaskWidth, Vector3.zero, null);
+            liquid.name = "Ink";
+            liquidRenderers[index] = liquid.GetComponent<Renderer>();
+            liquidRenderers[index].sharedMaterial = OwnMaterial(RuntimeMaterials.Lit(ink, "VrBeltInk"));
+            liquids[index] = liquid.transform;
+            GameObject glass = Cylinder(parent, Vector3.one * FlaskWidth, Vector3.zero, Shared(Glass));
+            glass.name = "Glass";
+            glasses[index] = glass.transform;
+            float top = FlaskHeight * 0.5f;
+            Cylinder(parent, new Vector3(0.016f, 0.006f, 0.016f), new Vector3(0f, top + 0.006f, 0f), Shared(Glass));
+            Cylinder(parent, new Vector3(0.018f, 0.006f, 0.018f), new Vector3(0f, top + 0.016f, 0f), Shared(Cork));
+            SetFlask(index, 1f, ink);
+        }
+
+        private void BuildBook()
+        {
+            Transform pivot = Pivot(BookIndex, "Book");
+            BookVisual = new GameObject("BookVisual");
+            Transform book = BookVisual.transform;
+            book.SetParent(pivot, false);
+            GameObject cover = Box(book, new Vector3(0.10f, 0.13f, 0.03f), Vector3.zero, null);
+            BookCoverRenderer = cover.GetComponent<Renderer>();
+            BookCoverRenderer.sharedMaterial = OwnMaterial(RuntimeMaterials.Lit(BookCover, "VrBeltBook"));
+            Box(book, new Vector3(0.092f, 0.122f, 0.032f), new Vector3(0.004f, 0f, 0f), Shared(Pages));
+            Box(book, new Vector3(0.012f, 0.132f, 0.034f), new Vector3(-0.05f, 0f, 0f), Shared(LeatherDark));
+            Box(book, new Vector3(0.014f, 0.03f, 0.036f), new Vector3(0.05f, 0f, 0f), Shared(Brass)); // broche
+            // Aro de bronce que lo cuelga de la correa.
+            var ring = new GameObject("BookRing");
+            ring.transform.SetParent(book, false);
+            ring.transform.localPosition = new Vector3(-0.035f, 0.065f + 0.014f, 0f);
+            ring.AddComponent<MeshFilter>().sharedMesh = smallRingMesh;
+            var rend = ring.AddComponent<MeshRenderer>();
+            rend.sharedMaterial = Shared(Brass);
+            NoShadows(rend);
+        }
+
+        private void BuildNote()
+        {
+            Transform pivot = Pivot(NoteIndex, "GestureNote");
+            NoteVisual = new GameObject("NoteVisual");
+            Transform note = NoteVisual.transform;
+            note.SetParent(pivot, false);
+            // Metida en la correa, asoma por arriba inclinada hacia los ojos.
+            note.localRotation = Quaternion.Euler(25f, 0f, 6f);
+            Box(note, new Vector3(0.075f, 0.095f, 0.003f), Vector3.zero, Shared(Parchment));
+            Box(note, new Vector3(0.075f, 0.002f, 0.0036f), new Vector3(0f, 0.012f, 0f), Shared(Stitch)); // doblez
+            Cylinder(note, new Vector3(0.02f, 0.0015f, 0.02f), new Vector3(0f, 0.025f, -0.002f), Shared(Wax))
+                .transform.localRotation = Quaternion.Euler(-90f, 0f, 0f); // sello de lacre, del lado de los ojos
+        }
+
+        // ---------------------------------------------------------------- piezas
+
+        private Transform Pivot(int index, string name)
+        {
+            var pivot = new GameObject(name).transform;
+            pivot.SetParent(Root, false);
+            Pivots[index] = pivot;
+            return pivot;
+        }
+
+        private void Place(int index, float angle, float drop)
+        {
+            Transform pivot = Pivots[index];
+            pivot.localPosition = VrBeltMath.SlotOffset(angle, drop, reach);
+            pivot.localRotation = Quaternion.Euler(0f, angle, 0f);
+        }
+
+        private GameObject Ring(Transform parent, Mesh mesh, Vector3 position, Quaternion rotation, float scale = 1f)
+        {
+            var ring = new GameObject("HoverRing");
+            ring.transform.SetParent(parent, false);
+            ring.transform.localPosition = position;
+            ring.transform.localRotation = rotation;
+            ring.transform.localScale = Vector3.one * scale;
+            ring.AddComponent<MeshFilter>().sharedMesh = mesh;
+            var rend = ring.AddComponent<MeshRenderer>();
+            rend.sharedMaterial = SharedUnlit(Glow);
+            NoShadows(rend);
+            ring.SetActive(false);
+            return ring;
+        }
+
+        private void MeshPart(string name, Transform parent, Mesh mesh, Vector3 position, Quaternion rotation, Material material)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            go.transform.localPosition = position;
+            go.transform.localRotation = rotation;
+            go.AddComponent<MeshFilter>().sharedMesh = mesh;
+            var rend = go.AddComponent<MeshRenderer>();
+            rend.sharedMaterial = material;
+            NoShadows(rend);
+        }
+
+        private GameObject Box(Transform parent, Vector3 size, Vector3 position, Material material)
+            => Primitive(PrimitiveType.Cube, parent, size, position, material);
+
+        /// <summary>Cilindro de diámetro x/z y medio alto y (como la primitiva de Unity, que mide 2 de alto).</summary>
+        private GameObject Cylinder(Transform parent, Vector3 scale, Vector3 position, Material material)
+            => Primitive(PrimitiveType.Cylinder, parent, scale, position, material);
+
+        private GameObject Primitive(PrimitiveType type, Transform parent, Vector3 scale, Vector3 position, Material material)
+        {
+            GameObject go = GameObject.CreatePrimitive(type);
+            RemoveCollider(go);
+            go.transform.SetParent(parent, false);
+            go.transform.localPosition = position;
+            go.transform.localScale = scale;
+            var rend = go.GetComponent<Renderer>();
+            NoShadows(rend);
+            // Siempre un material propio de Resources: el por defecto de CreatePrimitive sale magenta en Quest (KI-178).
+            rend.sharedMaterial = material != null ? material : RuntimeMaterials.SharedLit;
+            return go;
+        }
+
+        private Material Shared(Color color)
+        {
+            if (!shared.TryGetValue(color, out Material material))
+            {
+                material = OwnMaterial(RuntimeMaterials.Lit(color, "VrBelt"));
+                shared[color] = material;
+            }
+            return material;
+        }
+
+        private Material SharedUnlit(Color color)
+        {
+            Color key = new Color(color.r, color.g, color.b, 0.5f); // otra clave que la de Lit con el mismo color
+            if (!shared.TryGetValue(key, out Material material))
+            {
+                material = OwnMaterial(RuntimeMaterials.Unlit(color, "VrBeltGlow"));
+                shared[key] = material;
+            }
+            return material;
+        }
+
+        private Material OwnMaterial(Material material) { owned.Add(material); return material; }
+        private Mesh Own(Mesh mesh) { owned.Add(mesh); return mesh; }
+
+        private static void NoShadows(Renderer rend)
+        {
+            rend.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            rend.receiveShadows = false;
+        }
+
+        private static void RemoveCollider(GameObject go)
+        {
+            var col = go.GetComponent<Collider>();
+            if (col == null) return;
+            col.enabled = false;
+            Kill(col);
+        }
+
+        private static void Kill(Object o)
+        {
+            if (o == null) return;
+            if (Application.isPlaying) Object.Destroy(o);
+            else Object.DestroyImmediate(o);
+        }
+    }
+}

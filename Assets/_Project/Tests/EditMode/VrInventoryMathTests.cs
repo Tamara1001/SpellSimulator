@@ -124,6 +124,87 @@ namespace SpellSimulator.Tests
             Assert.AreEqual(-1, VrBeltMath.HoverSlot(VrBeltMath.GrabAction.None, 1, 0), "nada que hacer: nada resaltado");
         }
 
+        [Test]
+        public void Postura_SentadaQuedaMasAltaYMasAfueraQueDePie()
+        {
+            float standing = VrBeltMath.Drop(VrBeltMath.Posture.Standing, 1.75f, 0f);
+            Assert.AreEqual((1f - VrBeltMath.HeightRatio) * 1.75f, standing, Eps, "de pie: como siempre");
+            float seated = VrBeltMath.Drop(VrBeltMath.Posture.Seated, 1.75f, 0f);
+            Assert.Less(seated, standing - 0.15f, "sentada: al menos 15 cm más arriba (KI-171 fija la altura en 1,75 m)");
+            Assert.Greater(VrBeltMath.Reach(VrBeltMath.Posture.Seated, 0f), VrBeltMath.Reach(VrBeltMath.Posture.Standing, 0f), "sentada: más afuera (los muslos)");
+            Assert.AreEqual(0.5f, VrBeltMath.Drop(VrBeltMath.Posture.Custom, 1.75f, 0.5f), Eps, "a medida: lo calibrado");
+            Assert.AreEqual(VrBeltMath.MaxDrop, VrBeltMath.Drop(VrBeltMath.Posture.Custom, 1.75f, 3f), Eps, "a medida: recortado");
+            Assert.AreEqual(VrBeltMath.MinReach, VrBeltMath.Reach(VrBeltMath.Posture.Custom, 0.01f), Eps);
+        }
+
+        [Test]
+        public void Calibrar_LaManoEnLaCinturaDaAlturaYRadio()
+        {
+            // Cabeza derecha con el cuello en (0, 1.5, 0): ojos a NeckDown arriba y NeckBack adelante.
+            var neck = new Vector3(0f, 1.5f, 0f);
+            Vector3 eyes = neck + new Vector3(0f, VrBeltMath.NeckDown, VrBeltMath.NeckBack);
+            Quaternion headDown = Quaternion.Euler(50f, 20f, 0f); // mirando la cintura, de costado
+            Vector3 eyesDown = neck + headDown * new Vector3(0f, VrBeltMath.NeckDown, VrBeltMath.NeckBack);
+            var hand = new Vector3(0.1f, 1.5f + VrBeltMath.NeckDown - 0.55f, 0.24f);
+            VrBeltMath.Calibrate(eyesDown, headDown, hand, out float drop, out float reach);
+            Assert.AreEqual(0.55f, drop, 1e-3f, "la mano 55 cm bajo los ojos (con la cabeza derecha)");
+            Assert.AreEqual(new Vector2(0.1f, 0.24f).magnitude, reach, 1e-3f, "distancia horizontal al eje del cuerpo");
+            // Y el cinturón queda donde estaba la mano (a la altura).
+            Vector3 center = VrBeltMath.WaistCenterAtDrop(eyes, Quaternion.identity, drop);
+            Assert.AreEqual(hand.y, center.y, 1e-3f);
+            VrBeltMath.Calibrate(eyes, Quaternion.identity, eyes + Vector3.down * 2f, out drop, out reach);
+            Assert.AreEqual(VrBeltMath.MaxDrop, drop, Eps, "mano en el piso: recortado");
+            Assert.AreEqual(VrBeltMath.MinReach, reach, Eps, "mano pegada al cuerpo: radio mínimo");
+        }
+
+        [Test]
+        public void Frasco_NivelSegunLosUsosQueQuedan()
+        {
+            Assert.AreEqual(0f, VrBeltMath.FlaskLevel(0, 5, 4), Eps, "vacío");
+            Assert.AreEqual(1f, VrBeltMath.FlaskLevel(20, 5, 4), Eps, "lleno");
+            Assert.AreEqual(0.5f, VrBeltMath.FlaskLevel(10, 5, 4), Eps);
+            Assert.AreEqual(VrBeltMath.MinVisibleLevel, VrBeltMath.FlaskLevel(1, 5, 4), Eps, "con algo de tinta se ve");
+            Assert.AreEqual(1f, VrBeltMath.FlaskLevel(30, 5, 4), Eps, "no pasa de lleno");
+        }
+
+        [Test]
+        public void Postura_MenuRecorreDePieSentadaYAMedida()
+        {
+            Assert.AreEqual(VrBeltMath.Posture.Seated, PlayerSettings.NextVrBeltPosture(VrBeltMath.Posture.Standing, false));
+            Assert.AreEqual(VrBeltMath.Posture.Standing, PlayerSettings.NextVrBeltPosture(VrBeltMath.Posture.Seated, false), "sin calibrar no hay «A medida»");
+            Assert.AreEqual(VrBeltMath.Posture.Custom, PlayerSettings.NextVrBeltPosture(VrBeltMath.Posture.Seated, true));
+            Assert.AreEqual(VrBeltMath.Posture.Standing, PlayerSettings.NextVrBeltPosture(VrBeltMath.Posture.Custom, true));
+            Assert.AreEqual("Sentada", PlayerSettings.VrBeltPostureLabel(VrBeltMath.Posture.Seated));
+        }
+
+        [Test]
+        public void Disposicion_NotaEntreGrimorioYFundasYSeparadas()
+        {
+            Assert.Less(VrBeltMath.BookAngle, VrBeltMath.NoteAngle);
+            Assert.Less(VrBeltMath.NoteAngle, VrBeltMath.HotbarAngle(0));
+            float noteToSlot = (VrBeltMath.SlotOffset(VrBeltMath.NoteAngle, VrBeltMath.NoteDrop) - VrBeltMath.SlotOffset(VrBeltMath.HotbarAngle(0), VrBeltMath.HolsterDrop)).magnitude;
+            Assert.Greater(noteToSlot, 0.1f, "la notita no se confunde con la primera funda");
+            Assert.Less(VrBeltMath.NoteDrop, 0f, "la notita asoma por arriba de la correa");
+        }
+
+        [Test]
+        public void Mallas_CorreaYAroTienenLasMedidasPedidas()
+        {
+            var mesh = new Mesh();
+            VrBeltMeshes.FillArc(mesh, 0.25f, 0.045f, 0.012f, -90f, 90f, 12);
+            Assert.AreEqual(VrBeltMeshes.ArcVertexCount(12), mesh.vertexCount);
+            Assert.AreEqual((12 * 4 + 2) * 2, mesh.triangles.Length / 3);
+            Assert.AreEqual(0.262f, mesh.bounds.max.x, 1e-3f, "radio exterior a la derecha");
+            Assert.AreEqual(0.0225f, mesh.bounds.max.y, 1e-4f, "medio alto");
+            Assert.AreEqual(0f, mesh.bounds.min.z, 1e-3f, "de -90° a 90°: nada detrás");
+            Mesh torus = VrBeltMeshes.Torus(0.03f, 0.004f, 16, 6, "t");
+            Assert.AreEqual(VrBeltMeshes.TorusVertexCount(16, 6), torus.vertexCount);
+            Assert.AreEqual(0.034f, torus.bounds.max.x, 1e-3f);
+            Assert.AreEqual(0.004f, torus.bounds.max.z, 1e-3f);
+            Object.DestroyImmediate(mesh);
+            Object.DestroyImmediate(torus);
+        }
+
         // ---------------------------------------------------------------- muñeca
 
         [Test]

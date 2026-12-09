@@ -239,6 +239,10 @@ namespace SpellSimulator.UI
             if (PlatformDetector.IsVR)
                 ValueRow(control, "Libros de la biblioteca", () => PlayerSettings.VrBooksInHand ? "En la mano" : "En panel",
                     _ => PlayerSettings.VrBooksInHand = !PlayerSettings.VrBooksInHand, false);
+            // Cinturón (cinturon21): De pie / Sentada / A medida (esta última aparece después de usar «Cinturón aquí» en la muñeca).
+            if (PlatformDetector.IsVR)
+                ValueRow(control, "Cinturón", () => PlayerSettings.VrBeltPostureLabel(PlayerSettings.VrBeltPosture),
+                    _ => PlayerSettings.VrBeltPosture = PlayerSettings.NextVrBeltPosture(PlayerSettings.VrBeltPosture, PlayerSettings.HasVrBeltCustom), false);
 
             // Video: la calidad pone los valores por defecto (y descarta los sueltos); cada ajuste se cambia aparte. Cada plataforma
             // (PC, navegador, visor) tiene su tabla: la nota dice cuál se está editando.

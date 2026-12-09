@@ -56,6 +56,10 @@ namespace SpellSimulator.EditorTools
                     }
                 }
                 if (count < 10) return $"el cinturón armó solo {count} renderers";
+                // cinturon21: correa, hebilla, las 3 fundas, los 3 frascos, el grimorio y la notita.
+                Transform beltRoot = FindRoot("VrInventoryBelt").transform;
+                foreach (string part in new[] { "Strap", "Buckle", "Slot1", "Slot2", "Slot3", "Ink0", "Ink1", "Ink2", "Book", "GestureNote" })
+                    if (beltRoot.Find(part) == null) return "al cinturón le falta " + part;
                 return bad.Count == 0 ? null : string.Join(", ", bad);
             }
             finally
