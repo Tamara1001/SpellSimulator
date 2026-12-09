@@ -530,7 +530,19 @@ namespace SpellSimulator.UI
             if (NetSession.Exists) NetSession.Instance.Changed -= RefreshNetView;
             HideNetNow();
             state = State.Menu;
-            EnterSandbox();
+            // mpbarrido25: en una sala no se ofrece el tutorial (sus objetos son compartidos); «Volver al juego» va directo.
+            tutorialAsked = true;
+            // En PC, cada jugador aparece en su lugar del nexo y el tutorial queda salteado (puerta destrabada).
+            try
+            {
+                if (!PlatformDetector.IsVR)
+                {
+                    PlayerSpawn spawn = FindFirstObjectByType<PlayerSpawn>();
+                    if (spawn != null) spawn.Begin(true);
+                }
+            }
+            catch (System.Exception e) { Debug.LogException(e, this); }
+            finally { EnterSandbox(); }
         }
     }
 }
