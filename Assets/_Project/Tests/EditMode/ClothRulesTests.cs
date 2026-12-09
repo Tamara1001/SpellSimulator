@@ -31,5 +31,18 @@ namespace SpellSimulator.Tests
 
         [Test]
         public void Player_NeverOpensIt() => Assert.IsFalse(ClothRules.ShouldOpen(2f, 5f, 50f, true));
+
+        [Test]
+        public void Trabada_CedeUnosGrados_YSoloLaAbreUnGolpe()
+        {
+            // piso-dibujo20: la puerta del piso 1 se mueve un poco al empujarla (se nota la fisica) pero no se abre; solo la abre una piedra tirada.
+            Assert.AreEqual(ClothRules.LockedSwing, ClothRules.SwingLimit(true, false, 110f));
+            Assert.Greater(ClothRules.LockedSwing, 1f, "tiene que notarse que se mueve");
+            Assert.Less(ClothRules.LockedSwing, 10f, "pero no tanto como para pasar");
+            Assert.AreEqual(110f, ClothRules.SwingLimit(true, true, 110f), "abierta, el giro completo");
+            Assert.AreEqual(110f, ClothRules.SwingLimit(false, false, 110f), "sin traba, el giro completo");
+            Assert.IsFalse(ClothRules.ShouldOpenLocked(ClothRules.OpenImpulse - 0.5f), "un empujon o el viento no alcanzan");
+            Assert.IsTrue(ClothRules.ShouldOpenLocked(ClothRules.OpenImpulse), "el golpe de una piedra si");
+        }
     }
 }

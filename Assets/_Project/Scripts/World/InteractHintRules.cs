@@ -70,21 +70,21 @@ namespace SpellSimulator.World
 
         /// <summary>
         /// Pasos de cada piso (indice = <see cref="TutorialRules.FloorOf"/>: 0 planta baja, 1 piso 1 «magia», 2 piso 2 «objetos» y terraza).
-        /// Piso 2: mover la pila y, de paso, los ejercicios opcionales. Piso 1 (orden de la sesion tutoriales, 2026-12-07): pluma y tintero,
-        /// RECARGAR, el Tomo II, BORRAR, y el caballete de la tierra con los papeles de calcar. Planta baja: el caballete del viento (la piedra de la puerta se sacó en arte-mapa4b).
+        /// Piso 2: mover la pila y, de paso, los ejercicios opcionales. Piso 1 (piso-dibujo20, 2026-12-09): pluma y tintero, RECARGAR y el libro
+        /// de la mesa 1, los calcos de los atriles 2 a 4, BORRAR (atril 5) y el atril 6 de la tierra. Planta baja: el caballete del viento (la piedra de la puerta se sacó en arte-mapa4b).
         /// </summary>
         public static readonly HintStep[][] Floors =
         {
             new[] { new HintStep(HintKind.Easel, false, HintKind.Easel) },
             new[]
             {
-                // Orden de la tanda tutoriales-torre2 («Seguí los pedestales 1 a 5»): 1 pluma y tinta, 2-4 calcos, 5 borrar; despues el Tomo II
-                // y el caballete de la tierra. El paso de los tinteros sueltos queda para la torre vieja (sin ellos, se saltea).
+                // Orden del camino desde la escalera (piso-dibujo20, Tamara): 1 la mesa larga (pluma, tintero y el libro básico), 2-4 calcos,
+                // 5 borrar y 6 el atril de la tierra. El paso de los tinteros sueltos queda para la torre vieja (sin ellos, se saltea).
                 new HintStep(HintKind.Inkwell, false, HintKind.Tool, HintKind.Inkwell),
                 new HintStep(HintKind.Refill, false, HintKind.Refill, HintKind.Tool),
+                new HintStep(HintKind.Book, false, HintKind.Book),
                 new HintStep(HintKind.Trace, true, HintKind.Trace),
                 new HintStep(HintKind.Erase, false, HintKind.Erase),
-                new HintStep(HintKind.Book, false, HintKind.Book),
                 new HintStep(HintKind.Easel, false, HintKind.Easel, HintKind.Paper),
             },
             new[] { new HintStep(HintKind.Crate, true, HintKind.Crate, HintKind.Paper, HintKind.Target) },

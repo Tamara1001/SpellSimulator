@@ -557,7 +557,7 @@ namespace SpellSimulator.EditorTools
             return s;
         }
 
-        /// <summary>La torre: tela del piso 2 (viento) y pestillo de la puerta (viento). El contrapeso y la piedra se sacaron (arte-mapa3 y 4b).</summary>
+        /// <summary>La torre: pestillo de la puerta (viento). La puerta del piso 1 esta trabada (piso-dibujo20); el contrapeso y la piedra se sacaron (arte-mapa3 y 4b).</summary>
         private static IEnumerable<Setup> TowerSetups()
         {
             var tutorial = TowerTutorial.Instance;
@@ -566,18 +566,12 @@ namespace SpellSimulator.EditorTools
             Vector3 Polar(float r, float a, float y) => o + new Vector3(r * Mathf.Cos(a * Mathf.Deg2Rad), y, r * Mathf.Sin(a * Mathf.Deg2Rad));
             var props = tutorial.transform.Find(MapTutorial.PropsName);
             if (props == null) yield break;
-            var cloth = props.Find(MapTutorial.ClothName)?.GetComponent<TutorialCloth>();
             var latches = props.Find(MapTutorial.DoorLatchesName);
             var bar = latches?.Find("DoorLatch_Bar")?.GetComponent<TutorialCloth>();
             const float dist = 1.3f;
 
-            float y1 = TowerBuilder.FloorHeight;
-            float clothR = (TowerBuilder.RampInner + TowerBuilder.InnerRadius) * 0.5f;
-            Vector3 clothC = Polar(clothR, MapTutorial.ClothAngle, y1 + 1.6f);
-            Vector3 clothDir = Polar(clothR, MapTutorial.ClothAngle - 30f, 0f) - Polar(clothR, MapTutorial.ClothAngle + 30f, 0f);
-            clothDir.y = 0f; clothDir.Normalize();
-            if (cloth != null)
-                yield return Tower("tower.cloth", "piso 2: tela", "wind-directs-air", "column", 2, 0f, clothC, clothDir, dist, () => cloth.IsOpen, "la tela se abre", tutorial);
+            // piso-dibujo20: la puerta del piso 1 (ClothName) esta TRABADA: ni el viento ni un empujon la abren, solo el golpe de una piedra
+            // tirada (lo cubre HarnessSpellTest, «puerta+tierra»). Ya no hay escenario de viento para ella.
 
             Vector3 barC = Polar(TowerBuilder.WallRadius(MapTutorial.LatchAngle, 0.12f) - MapTutorial.LatchGap, MapTutorial.LatchAngle, 1.5f);
             Vector3 barIn = barC - o; barIn.y = 0f; barIn.Normalize();

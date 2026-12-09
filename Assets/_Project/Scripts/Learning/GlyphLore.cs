@@ -15,6 +15,19 @@ namespace SpellSimulator.Learning
         public readonly List<string> Spells = new List<string>();
         /// <summary>Portales (Data/Portals) cuya identidad anota; solo informativo (ADR-035).</summary>
         public readonly List<string> Portals = new List<string>();
+        /// <summary>
+        /// Paginas de texto propias del libro (piso-dibujo20: el libro basico «Sigilo, símbolo y círculo»), en orden. Glyph es opcional: un glifo
+        /// que ilustra la pagina, sin ensenarlo (no se copia al grimorio).
+        /// </summary>
+        public readonly List<BookPage> Pages = new List<BookPage>();
+    }
+
+    /// <summary>Pagina de texto de un libro (Data/Lore/glifos.json, "pages": titulo, cuerpo y glifo de ilustracion opcional).</summary>
+    public class BookPage
+    {
+        public string Heading;
+        public string Body;
+        public string Glyph;
     }
 
     /// <summary>
@@ -45,6 +58,9 @@ namespace SpellSimulator.Learning
                     if (b["glyphs"] is JArray ids) foreach (var id in ids) info.Glyphs.Add((string)id);
                     if (b["spells"] is JArray spells) foreach (var id in spells) info.Spells.Add((string)id);
                     if (b["portals"] is JArray portals) foreach (var id in portals) info.Portals.Add((string)id);
+                    if (b["pages"] is JArray pages)
+                        foreach (var p in pages)
+                            info.Pages.Add(new BookPage { Heading = (string)p["heading"] ?? "", Body = (string)p["body"] ?? "", Glyph = (string)p["glyph"] });
                     lore.Books.Add(info);
                 }
             return lore;

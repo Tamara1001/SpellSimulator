@@ -20,6 +20,20 @@ namespace SpellSimulator.World.Map
         /// <summary>True si el contrapeso, subido <paramref name="rise"/> metros, suelta la traba.</summary>
         public static bool ShouldRelease(float rise) => rise >= LiftDistance;
 
+        /// <summary>
+        /// piso-dibujo20 (Tamara, 2026-12-09): la puerta del piso 1 esta TRABADA (traversaño magico con candado): cede estos grados si el
+        /// jugador la empuja (se nota que tiene fisica) y vuelve con el resorte; ni el viento ni el empujon la abren, solo un golpe.
+        /// </summary>
+        public const float LockedSwing = 4f;
+        /// <summary>Nombre del hijo con el traversaño y el candado (se apaga al abrirse).</summary>
+        public const string LockName = "Lock";
+
+        /// <summary>Tope del giro de la bisagra: trabada y cerrada, <see cref="LockedSwing"/>; si no, <paramref name="free"/>.</summary>
+        public static float SwingLimit(bool locked, bool opened, float free) => locked && !opened ? LockedSwing : free;
+
+        /// <summary>¿La puerta trabada se abre? Solo con el golpe de algo lanzado (una piedra), nunca por desplazamiento, rapidez o viento.</summary>
+        public static bool ShouldOpenLocked(float impulse) => impulse >= OpenImpulse;
+
         /// <summary>True si la tela colgada debe soltarse. Con el jugador tocandola nunca: ahi hace de muro.</summary>
         public static bool ShouldOpen(float displacement, float speed, float impulse, bool playerTouching)
         {

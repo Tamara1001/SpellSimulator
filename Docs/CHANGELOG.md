@@ -5,6 +5,11 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-09 — Piso de dibujo de la torre rearmado (piso-dibujo20)
+
+- Diseño de Tamara: al llegar por la escalera, una mesa larga tapa el paso a propósito (plumas, tintero de RECARGAR, el libro básico nuevo «Sigilo, símbolo y círculo», el Tomo II y el cinturón) y el recorrido sigue en sentido horario por atriles a 45° con su cartel numerado del 1 al 6: sigilo, símbolos, círculo, borrar y el atril de la tierra, cuya piedra cae en un pedestal bajo con borde (`TutorialLecternRules`, con test).
+- La puerta del piso 1 está trabada con candado: cede ±4° al empujarla y solo la abre un golpe fuerte, la piedra tirada (`ClothRules.ShouldOpenLocked`, `TutorialCloth.SetLocked`). Carteles de pared y de la planta baja corregidos; `glifos.json` admite páginas. Necesita Build.
+
 ## 2026-12-09 — Música con los OST y sonidos nuevos (audio20)
 - La música son los 3 OST del equipo (intro una vez, después 2 y 3 alternados); el pad sintetizado sale del build. Los sliders de Música y Efectos actualizan también los loops que ya suenan, el vidrio que se rompe y la campana. El pool de voces tiene prioridad (`VoicePoolMath`): un paso o un golpe no corta un hechizo. Libros, descubrimientos y reinicio suenan en 2D (`Play2D`). La música baja en el menú de pausa y se pausa sin foco.
 - Sonidos nuevos con clips de Kenney que estaban sin usar: carga e impacto del hechizo, portales, puerta (abrir, cerrar, trabada, destrabada), palancas, roturas por material, agarrar y soltar, salto y aterrizaje, daño, Brushbuddy, nivel y tutorial superados, tinta agotada, descubrimiento y libro en la mano en VR.

@@ -644,8 +644,9 @@ namespace SpellSimulator.EditorTools
                 // smoke16: con 4 flotantes y la caja sin apoyar, la escena es anterior a flotar14 (la caja de ejemplo flotaba): regenerar el mapa.
                 (floaters.Length == 4 && !boxRests ? " · ESCENA VIEJA: la caja de ejemplo todavia flota (anterior a flotar14), correr MapBuilder.Build()" : ""));
 
-            // Piso 1: orden de las estaciones (angulos crecientes desde la llegada por el este), pista de la pluma y atril chico.
-            string[] order = { "Tutorial_Refill", "Trace_Earth", "Trace_Column", "Trace_Ring", "Tutorial_Erase" };
+            // Piso 1 (piso-dibujo20): estaciones en el orden del camino desde la escalera (sentido horario desde el este), atriles de 45° con su
+            // cartel detras, pista de la pluma, atril de la tierra con el pedestal de la piedra y la puerta trabada.
+            string[] order = { "Tutorial_Refill", "Trace_Earth", "Trace_Column", "Trace_Ring", "Tutorial_Erase", "Easel_Earth_Canvas" };
             float last = -1f;
             bool ordered = true;
             foreach (string n in order)
@@ -653,10 +654,21 @@ namespace SpellSimulator.EditorTools
                 var go = Find(n);
                 if (go == null) { ordered = false; break; }
                 Vector3 p = t.InverseTransformPoint(go.transform.position);
-                float a = Mathf.Repeat(Mathf.Atan2(p.z, p.x) * Mathf.Rad2Deg, 360f);
-                ordered &= a > last && a < 170f && Mathf.Abs(p.y - fh - 0.9f) < 0.2f;
-                last = a;
+                float along = SpellSimulator.World.Map.TutorialLecternRules.AlongPath(Mathf.Atan2(p.z, p.x) * Mathf.Rad2Deg);
+                ordered &= along > last && along < SpellSimulator.World.Map.TutorialLecternRules.AlongPath(SpellSimulator.EditorTools.Map.MapTutorial.ClothAngle);
+                last = along;
             }
+            int tilted = 0;
+            foreach (string n in new[] { "Trace_Earth_Paper", "Trace_Column_Paper", "Trace_Ring_Paper", "Tutorial_Erase_Paper", "Easel_Earth_Canvas" })
+            {
+                var paper = Find(n);
+                if (paper == null) continue;
+                float up = Vector3.Angle(-paper.transform.forward, Vector3.up);   // la cara con tinta (-Z) mira arriba, a 45°
+                if (Mathf.Abs(up - SpellSimulator.World.Map.TutorialLecternRules.Tilt) < 3f && paper.GetComponent<PhysicalCanvas>() == null) tilted++;
+            }
+            int signs = 0;
+            foreach (string n in new[] { "Note_Tutorial_Refill", "Note_Tutorial_TraceEarth", "Note_Tutorial_TraceColumn", "Note_Tutorial_TraceRing", "Note_Tutorial_Erase", "Note_Tutorial_Final" })
+                if (Find(n) != null) signs++;
             bool dipHint = Object.FindFirstObjectByType<TutorialDipHint>() != null;
             var easel = Find("Easel_Earth");
             var easelCanvas = Find("Easel_Earth_Canvas");
@@ -664,10 +676,12 @@ namespace SpellSimulator.EditorTools
             float easelSide = easelDc != null ? Mathf.Min(easelDc.WorldSize.x, easelDc.WorldSize.y) : 0f;
             float easelY = easelCanvas != null ? t.InverseTransformPoint(easelCanvas.transform.position).y - fh : 0f;
             bool smallEasel = easel != null && easel.GetComponent<Movable>() == null && Mathf.Abs(easelSide - SpellSimulator.EditorTools.Map.MapTutorialStations.CanvasSize) < 0.03f
-                && Mathf.Abs(easelY - 1.3f) < 0.08f && easel.GetComponentsInChildren<BoxCollider>().Length >= 2;
-            Check(ordered && dipHint && smallEasel,
-                $"torre 2, piso 1: estaciones en orden pluma y tinta, calcos, borrar ({ordered}), pluma fantasma en el tintero ({dipHint}), " +
-                $"atril de la tierra KI-198 (lado {easelSide:F2} m, centro a {easelY:F2} m, fijo {smallEasel})");
+                && Mathf.Abs(easelY - SpellSimulator.World.Map.TutorialLecternRules.PaperCenterY) < 0.08f && Find("Easel_Earth_Catch") != null;
+            var lockedDoor = Find(SpellSimulator.EditorTools.Map.MapTutorial.ClothName)?.GetComponent<TutorialCloth>();
+            bool doorLocked = lockedDoor != null && lockedDoor.Locked && lockedDoor.transform.Find(SpellSimulator.World.Map.ClothRules.LockName) != null;
+            Check(ordered && tilted == 5 && signs == 6 && dipHint && smallEasel && doorLocked,
+                $"torre 2, piso 1: estaciones en el orden del camino ({ordered}), atriles a 45° {tilted}/5, carteles {signs}/6, pluma fantasma en el tintero ({dipHint}), " +
+                $"atril de la tierra (lado {easelSide:F2} m, centro a {easelY:F2} m, con pedestal de la piedra {smallEasel}), puerta trabada con candado ({doorLocked})");
         }
 
         /// <summary>
