@@ -23,6 +23,7 @@ namespace SpellSimulator.Player
             internal readonly float[] Curls = new float[VrGripPose.DigitCount];
             internal bool Valid;
             internal bool Placed;
+            internal Quaternion PalmOffset = Quaternion.identity; // brazos25: palma dentro del hueso de la muñeca (VrArmMath.PalmOffset)
         }
 
         private readonly Hand left = new Hand();
@@ -38,9 +39,37 @@ namespace SpellSimulator.Player
         public void ApplyLook(int[] look)
         {
             if (look == null || look.Length <= (int)AvatarOption.Skin) return;
-            VrFloatingHands.TintLook(skin, cuffs, look[(int)AvatarOption.Skin], look[(int)AvatarOption.Tunic]);
+            ApplyLook(look[(int)AvatarOption.Skin], look[(int)AvatarOption.Tunic]);
+        }
+
+        /// <summary>brazos25: piel y mangas por opción (las manitos del espejo del jugador local usan el vestidor propio).</summary>
+        public void ApplyLook(int skinOption, int tunicOption)
+        {
+            VrFloatingHands.TintLook(skin, cuffs, skinOption, tunicOption);
             World.MirrorSubjects.Touch();
         }
+
+        private Vector3 baseScale = Vector3.one;
+
+        /// <summary>brazos25: largo de una manito a escala 1 (de la muñeca a la yema del mayor, abierta; m del modelo).</summary>
+        public float HandLength { get; private set; }
+
+        /// <summary>
+        /// brazos25: agranda (o achica) las manitos respecto de las de primera persona (<see cref="FullBodyIkMath.HandScale"/>): así encajan
+        /// con el cuerpo en el espejo y para los demás. La muñeca sigue yendo al punto que llega por red.
+        /// </summary>
+        public void SetHandScale(float scale)
+        {
+            Vector3 target = baseScale * Mathf.Max(0.01f, scale);
+            if ((transform.localScale - target).sqrMagnitude > 1e-8f) transform.localScale = target;
+        }
+
+        /// <summary>
+        /// brazos25: hacia dónde mira la palma (en el mismo espacio que <paramref name="wristRotation"/>, la rotación de la muñeca que llega por
+        /// red), para el codo y el giro del antebrazo del cuerpo remoto.
+        /// </summary>
+        public Vector3 PalmUp(bool isRight, Quaternion wristRotation) =>
+            wristRotation * Quaternion.Inverse((isRight ? right : left).PalmOffset) * Vector3.up;
         private bool visible = true;
         // LOD (opt-faseB-red): cada cuántos cuadros se posan y si se animan los dedos (lo decide Net.NetPlayer con RemoteLodMath).
         private int lodInterval = 1, lodStagger;
@@ -95,10 +124,17 @@ namespace SpellSimulator.Player
             if (!bones.TryGetValue("hand.L", out left.Wrist) || !bones.TryGetValue("hand.R", out right.Wrist)) return false;
             left.Grip.Capture(false);
             right.Grip.Capture(false);
+            Vector3 openTipL = left.Grip.Joint(1, VrGripPose.SegmentCount).position, openTipR = right.Grip.Joint(1, VrGripPose.SegmentCount).position;
             VrGripBake.Apply(bones, true);
             left.Grip.Capture(true);
             right.Grip.Capture(true);
+            Vector3 closedTipL = left.Grip.Joint(1, VrGripPose.SegmentCount).position, closedTipR = right.Grip.Joint(1, VrGripPose.SegmentCount).position;
             VrGripBake.Apply(bones, false);
+            left.PalmOffset = OpenPalmOffset(left, openTipL, closedTipL);
+            right.PalmOffset = OpenPalmOffset(right, openTipR, closedTipR);
+            baseScale = transform.localScale;
+            float scale = Mathf.Max(1e-4f, transform.lossyScale.x);
+            HandLength = Vector3.Distance(left.Wrist.position, left.Grip.Joint(2, VrGripPose.SegmentCount).position) / scale;
             cuffs = VrFloatingHands.Apply(skin, bones, -1);
             if (cuffs == null) return false;
             this.skin = skin;
@@ -114,6 +150,9 @@ namespace SpellSimulator.Player
             SetVisible(false);
             return true;
         }
+
+        private static Quaternion OpenPalmOffset(Hand hand, Vector3 openTip, Vector3 closedTip) =>
+            VrArmMath.PalmOffset(hand.Wrist.rotation, hand.Wrist.position, hand.Grip.Joint(1, 0).position, hand.Grip.Joint(4, 0).position, openTip, closedTip);
 
         /// <summary>Pose que llegó por red (espacio local de la raíz del avatar). valid = false oculta esa mano.</summary>
         public void SetTarget(bool isRight, bool valid, Vector3 localPosition, Quaternion localRotation, float[] curls)

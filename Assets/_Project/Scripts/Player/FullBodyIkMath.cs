@@ -10,6 +10,10 @@ namespace SpellSimulator.Player
     ///   cadera, con tope; el resto lo hace el cuello. Se reparte entre la columna (<see cref="SpineShare"/>) y el pecho.
     /// - Brazos: IK de dos huesos hacia la mano (<see cref="VrArmMath.Elbow"/>). El peso (<see cref="StepReach"/>) pasa sin saltos de
     ///   «brazo suelto» a «brazo en la mano»: en VR siempre está en la mano; en PC, solo si esa mano sostiene algo.
+    /// brazos25 (Tamara: «los brazos quedan pegados al cuerpo, hacia abajo y separados de la mano»): el brazo llega SIEMPRE a la muñeca
+    /// (<see cref="SolveArm"/>: largo calibrado a la altura del jugador, <see cref="ArmScale"/>, y estirado si igual no alcanza), el codo sale
+    /// según dónde está la mano y hacia dónde mira la palma (<see cref="ElbowPole"/>), el giro de la muñeca se reparte con el antebrazo
+    /// (<see cref="ForearmRoll"/>) y las manitos del espejo y de los remotos van en proporción al cuerpo (<see cref="HandScale"/>).
     /// Lógica pura, sin allocations; la prueban los tests EditMode.
     /// </summary>
     public static class FullBodyIkMath
@@ -35,6 +39,23 @@ namespace SpellSimulator.Player
         public const float HandClearance = 1.25f;
         /// <summary>avatar23: más adelante que esto (en medios anchos de hombros) la mano está delante del cuerpo y no se aparta.</summary>
         public const float FrontFree = 1f;
+        /// <summary>
+        /// brazos25: largo del brazo (hombro a muñeca) por metro de altura de los ojos. Una persona mide ~1,07 veces la altura de sus ojos y su
+        /// brazo (brazo + antebrazo) ~0,33 de su altura: 0,33 × 1,07 ≈ 0,355.
+        /// </summary>
+        public const float ArmPerEyeHeight = 0.355f;
+        /// <summary>brazos25: tope del alargue del brazo del modelo (el cuerpo es más chico que el jugador; más que esto se ve deforme).</summary>
+        public const float MaxArmScale = 1.5f;
+        /// <summary>brazos25: la altura de los ojos calibrada sube rápido (m/s)…</summary>
+        public const float EyeRiseRate = 2f;
+        /// <summary>…y baja despacio (m/s): agacharse un rato no acorta los brazos.</summary>
+        public const float EyeFallRate = 0.03f;
+        /// <summary>brazos25: parte del giro de la muñeca (alrededor del antebrazo) que hace el antebrazo; el resto, la mano.</summary>
+        public const float ForearmTwistShare = 0.5f;
+        /// <summary>brazos25: largo de la mano por largo del antebrazo en una persona (0,108 / 0,146 de la altura), si el modelo no dice otra cosa.</summary>
+        public const float HandPerForearm = 0.74f;
+        /// <summary>brazos25: topes de la escala de las manitos (espejo y remotos) respecto de las de primera persona.</summary>
+        public const float MinHandScale = 0.75f, MaxHandScale = 2.5f;
 
         /// <summary>Giro y cabeceo del torso respecto de la cadera (grados). Vacío: arranca donde está la cabeza.</summary>
         public struct Torso
@@ -102,6 +123,101 @@ namespace SpellSimulator.Player
             float s = side < 0f ? -1f : 1f;
             if (s * local.x < required) local.x = s * required;
             return local;
+        }
+
+        /// <summary>
+        /// brazos25: altura de los ojos calibrada (m sobre los pies). Sube rápido hasta la vista (<see cref="EyeRiseRate"/>) y baja despacio
+        /// (<see cref="EyeFallRate"/>), así agacharse no achica los brazos. <paramref name="calibrated"/> 0 = sin calibrar: toma la vista.
+        /// </summary>
+        public static float TrackEyeHeight(float calibrated, float observed, float dt)
+        {
+            if (observed <= 0f) return calibrated;
+            if (calibrated <= 0f) return observed;
+            float rate = observed > calibrated ? EyeRiseRate : EyeFallRate;
+            return Mathf.MoveTowards(calibrated, observed, rate * Mathf.Max(0f, dt));
+        }
+
+        /// <summary>
+        /// brazos25: cuánto alargar el brazo del modelo (<paramref name="modelReach"/>: brazo + antebrazo, m) para que tenga el largo del brazo
+        /// de un jugador con los ojos a <paramref name="eyeHeight"/>. Nunca lo acorta y topa en <see cref="MaxArmScale"/>; sin datos, 1.
+        /// </summary>
+        public static float ArmScale(float eyeHeight, float modelReach)
+        {
+            if (eyeHeight <= 0f || modelReach <= 0f) return 1f;
+            return Mathf.Clamp(eyeHeight * ArmPerEyeHeight / modelReach, 1f, MaxArmScale);
+        }
+
+        /// <summary>
+        /// brazos25: hacia dónde sale el codo (en el marco del cuerpo: x al costado, y arriba, z adelante; normalizado).
+        /// <paramref name="wristFromShoulder"/>: la muñeca relativa al hombro, en ese marco. <paramref name="palmUp"/>: hacia dónde mira la
+        /// palma, en ese marco (unitario; más corto = menos peso, cero = sin dato). <paramref name="side"/>: −1 izquierdo, +1 derecho.
+        /// <paramref name="reach"/>: largo del brazo. En reposo, abajo, atrás y un poco afuera (como antes). Con la palma arriba y el brazo
+        /// estirado, abajo y afuera (el brazo extendido mostrando la palma); con la palma abajo, más afuera; con la mano alta, al costado;
+        /// con la mano cruzando el cuerpo, afuera.
+        /// </summary>
+        public static Vector3 ElbowPole(Vector3 wristFromShoulder, Vector3 palmUp, float side, float reach)
+        {
+            float s = side < 0f ? -1f : 1f;
+            float r = reach > 0f ? reach : 1f;
+            Vector3 pole = new Vector3(s * 0.4f, -0.6f, -0.7f);
+            float extension = Mathf.Clamp01((wristFromShoulder.magnitude / r - 0.3f) / 0.6f); // 0 doblado, 1 estirado
+            float up = Mathf.Clamp(palmUp.y, -1f, 1f);
+            pole = Vector3.Lerp(pole, new Vector3(s * 0.55f, -1f, -0.05f), Mathf.Max(0f, up) * extension);
+            pole = Vector3.Lerp(pole, new Vector3(s * 0.9f, -0.45f, -0.25f), Mathf.Max(0f, -up) * extension * 0.6f);
+            float raised = Mathf.Clamp01((wristFromShoulder.y / r + 0.1f) / 0.6f);
+            pole = Vector3.Lerp(pole, new Vector3(s * 1f, -0.35f, -0.35f), raised * 0.8f);
+            float cross = Mathf.Clamp01(-s * wristFromShoulder.x / (0.5f * r));
+            pole = Vector3.Lerp(pole, new Vector3(s * 0.8f, -0.6f, 0f), cross * 0.6f);
+            return pole.normalized;
+        }
+
+        /// <summary>
+        /// brazos25: codo de un brazo que llega SIEMPRE a <paramref name="wrist"/>. Los largos del modelo se alargan por <paramref name="scale"/>
+        /// (<see cref="ArmScale"/>) y, si igual no alcanza, los dos huesos se estiran lo justo (<paramref name="stretch"/> ≥ 1) y el brazo queda
+        /// recto hacia la mano: nunca queda un hueco entre el antebrazo y la muñeca. <paramref name="pole"/>: hacia dónde sale el codo (mundo).
+        /// </summary>
+        public static Vector3 SolveArm(Vector3 shoulder, Vector3 wrist, Vector3 pole, float upperLength, float forearmLength, float scale, out float stretch)
+        {
+            float k = Mathf.Max(0.01f, scale);
+            float upper = Mathf.Max(0.0001f, upperLength * k), lower = Mathf.Max(0.0001f, forearmLength * k);
+            float distance = Vector3.Distance(shoulder, wrist);
+            stretch = Mathf.Max(1f, distance / (upper + lower));
+            return VrArmMath.Elbow(shoulder, wrist, pole, Vector3.down, upper * stretch, lower * stretch, out _);
+        }
+
+        /// <summary>
+        /// brazos25: giro (grados) de la muñeca alrededor del antebrazo (<paramref name="axis"/>: del codo a la muñeca), desde la palma «neutra»
+        /// (mirando hacia el cuerpo y un poco abajo: <paramref name="inward"/> hacia el eje del cuerpo, más un poco hacia abajo) hasta la palma
+        /// real <paramref name="palmUp"/>. El que llama reparte <see cref="ForearmTwistShare"/> al antebrazo y el resto a la mano.
+        /// </summary>
+        public static float ForearmRoll(Vector3 axis, Vector3 palmUp, Vector3 inward)
+        {
+            if (axis.sqrMagnitude < 1e-8f || palmUp.sqrMagnitude < 1e-8f) return 0f;
+            Vector3 neutral = Vector3.ProjectOnPlane(inward.normalized + Vector3.down * 0.5f, axis);
+            Vector3 palm = Vector3.ProjectOnPlane(palmUp, axis);
+            if (neutral.sqrMagnitude < 1e-6f || palm.sqrMagnitude < 1e-6f) return 0f;
+            return Vector3.SignedAngle(neutral, palm, axis);
+        }
+
+        /// <summary>
+        /// brazos25: largo de la mano del modelo del cuerpo (m). <paramref name="measured"/>: lo medido en su malla (0 si no se pudo); se acota a
+        /// lo razonable para su antebrazo (<paramref name="forearmLength"/>). Sin medida, la proporción de una persona (<see cref="HandPerForearm"/>).
+        /// </summary>
+        public static float AvatarHandLength(float measured, float forearmLength)
+        {
+            if (forearmLength <= 0f) return Mathf.Max(0f, measured);
+            if (measured <= 0f) return forearmLength * HandPerForearm;
+            return Mathf.Clamp(measured, forearmLength * 0.4f, forearmLength * 1.2f);
+        }
+
+        /// <summary>
+        /// brazos25: escala de las manitos (las mismas de primera persona, <paramref name="floatingHandLength"/> de largo a escala 1) para que
+        /// tengan el largo de la mano del cuerpo (<paramref name="avatarHandLength"/>, ya alargada con el brazo). Con topes; sin datos, 1.
+        /// </summary>
+        public static float HandScale(float avatarHandLength, float floatingHandLength)
+        {
+            if (avatarHandLength <= 0f || floatingHandLength <= 0f) return 1f;
+            return Mathf.Clamp(avatarHandLength / floatingHandLength, MinHandScale, MaxHandScale);
         }
     }
 }

@@ -57,6 +57,7 @@ namespace SpellSimulator.Net
         private Transform driver;           // a quien copia el dueno (null = jugador local del registro)
         private Camera labelCamera;
         private VrRemoteHands remoteHands;
+        private float remoteHandLength; // brazos25: largo de la mano del cuerpo remoto (m), para la escala de sus manitos
         private Renderer handMainRenderer;
         private Renderer handSecondaryRenderer;
         private float nextHandSend;
@@ -276,7 +277,10 @@ namespace SpellSimulator.Net
                 Transform pivot = new GameObject("CuerpoRemoto").transform;
                 pivot.gameObject.layer = gameObject.layer;
                 pivot.SetParent(transform, false);
-                remoteAppearance = source != null ? source.CreateRemote(pivot, out _, out remotePose) : null;
+                Transform copyRoot = null;
+                remoteAppearance = source != null ? source.CreateRemote(pivot, out copyRoot, out remotePose) : null;
+                // brazos25: largo de la mano del cuerpo, para agrandar las manitos de VR en proporción (se ven chicas al lado del cuerpo).
+                if (remotePose != null) remoteHandLength = FullBodyIkMath.AvatarHandLength(PlayerAvatar.HandLength(copyRoot), remotePose.ForearmLength);
                 remoteModel = pivot;
                 if (remoteAppearance == null) { Destroy(pivot.gameObject); remoteModel = null; remotePose = null; remoteModelFailed = true; Debug.LogWarning("[Net] No se pudo armar el cuerpo del vestidor del jugador remoto: queda la cápsula.", this); return; }
                 HideCapsule();
@@ -493,6 +497,12 @@ namespace SpellSimulator.Net
         private void PoseRemoteBody(float dt)
         {
             if (remotePose == null) return;
+            // brazos25: palmas de las manos de VR (codo y giro del antebrazo) y altura de la cabeza (largo del brazo calibrado).
+            bool vr = remoteHands != null && (curLeftValid || curRightValid);
+            remotePose.SetVrHands(curHead.y, vr,
+                vr && curLeftValid ? remoteHands.PalmUp(false, curLeftRotation) : Vector3.zero,
+                vr && curRightValid ? remoteHands.PalmUp(true, curRightRotation) : Vector3.zero, dt);
+            if (vr) remoteHands.SetHandScale(FullBodyIkMath.HandScale(remoteHandLength * remotePose.ArmScale, remoteHands.HandLength));
             bool mainRight = RemoteGaitMath.MainIsRight(curMain, curSecondary);
             Vector3 leftTarget = curLeftValid ? curLeftPosition : (mainRight ? curSecondary : curMain);
             Vector3 rightTarget = curRightValid ? curRightPosition : (mainRight ? curMain : curSecondary);

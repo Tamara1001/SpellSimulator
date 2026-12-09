@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace SpellSimulator.World
 {
-    /// <summary>Tabla de un <see cref="RopeBridge"/> (la crea el puente en Play): le avisa los golpes para que decida si se corta.</summary>
+    /// <summary>Tabla de un <see cref="RopeBridge"/> (la crea el puente en Play): le avisa los golpes para que decida si se corta o se hamaca.</summary>
     [DisallowMultipleComponent]
     public sealed class RopeBridgePlank : MonoBehaviour
     {
@@ -18,12 +18,6 @@ namespace SpellSimulator.World
         private void OnCollisionEnter(Collision collision)
         {
             if (bridge != null) bridge.PlankHit(index, collision);
-        }
-
-        // puente18: PhysX corto una junta de esta tabla por fuerza (no un golpe pesado, que la corta con Destroy y no pasa por aca).
-        private void OnJointBreak(float breakForce)
-        {
-            if (bridge != null) bridge.JointBrokeByForce(index, breakForce);
         }
     }
 }

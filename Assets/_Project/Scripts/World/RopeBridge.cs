@@ -1,72 +1,80 @@
 using UnityEngine;
+using SpellSimulator.Core;
 using SpellSimulator.Player;
 using SpellSimulator.Reactions;
 
 namespace SpellSimulator.World
 {
     /// <summary>
-    /// Puente colgante (KI-205): arma en Play una fila de tablas con fisica entre dos anclajes, unidas por articulaciones que se
-    /// hamacan con el viento, el agua o lo que cae encima, y que se cortan con un golpe fuerte (una roca pesada). El reinicio del
-    /// mundo (<see cref="MagicWorld.WorldReset"/>) lo vuelve a armar entero. La escena solo guarda este componente y los postes:
-    /// las tablas son de runtime. Si se pasa el tope de eslabones (<see cref="RopeMath"/>) las tablas quedan fijas (se puede pasar).
+    /// Puente colgante (KI-205): arma en Play una fila de tablas entre dos anclajes. El reinicio del mundo (<see cref="MagicWorld.WorldReset"/>)
+    /// lo vuelve a armar entero. La escena solo guarda este componente y los postes: las tablas son de runtime.
     ///
-    /// puente18 (Tamara: «el puente aparece siempre tirado en el agua»): si una junta se corta SOLA (por fuerza, sin el golpe pesado de
-    /// <see cref="PlankHit"/>) o una tabla se cae sin que nadie la corte, el puente se rearma FIJO (tablas cinematicas, se camina igual) y
-    /// queda asi hasta salir del juego; en el log queda la causa (junta, fuerza y lo primero que toco cada tabla al armarse).
+    /// puente25 (Tamara: «sigue medio roto, llega a tocar el agua, se tambalea raro y no se puede caminar normal»): las tablas son
+    /// CINEMATICAS y siguen una curva calculada (<see cref="BridgeSwayMath"/>). Ya no es una cadena de juntas: el cuerpo del jugador
+    /// empujaba tablas de 5 kg, el solver las sacudia y entre tabla y tabla quedaban escalones. Ahora el tablero:
+    /// <list type="bullet">
+    /// <item>cuelga poco (<see cref="BridgeSwayMath.RestSag"/>) y nunca baja de <see cref="BridgeSwayMath.LowestDeck"/>;</item>
+    /// <item>se hunde suave bajo quien camina (la carga sigue al jugador local) y rebota apenas, y se hamaca un poco de costado;</item>
+    /// <item>tiene la cara de arriba continua: las tablas se tocan sobre la curva y sus colliders se pisan (sin rendijas ni escalones).</item>
+    /// </list>
+    /// Un golpe fuerte (<see cref="RopeMath.CutsPlank"/>: una roca pesada que cae) sigue cortando la tabla, que cae con lo que tenga encima;
+    /// un golpe mas chico la hamaca. El jugador nunca corta.
     /// </summary>
     [DisallowMultipleComponent]
     public class RopeBridge : MonoBehaviour
     {
         [SerializeField, Tooltip("Anclaje del lado A (local), a la altura del tablero.")] private Vector3 anchorA = new Vector3(0f, 0f, -3.5f);
         [SerializeField, Tooltip("Anclaje del lado B (local).")] private Vector3 anchorB = new Vector3(0f, 0f, 3.5f);
-        [SerializeField, Tooltip("Caida del tablero en el medio (m).")] private float sag = 0.35f;
+        [SerializeField, Tooltip("Caida del tablero en el medio, en reposo (m).")] private float sag = BridgeSwayMath.RestSag;
         [SerializeField, Tooltip("Ancho del tablero (m).")] private float width = 1.1f;
         [SerializeField, Tooltip("Largo aproximado de cada tabla (m).")] private float plankDepth = 0.5f;
-        [SerializeField, Tooltip("Rendija entre tablas (m).")] private float gap = 0.04f;
+        [SerializeField, Tooltip("Rendija visible entre tablas (m); los colliders la cubren.")] private float gap = 0.04f;
         [SerializeField, Tooltip("Espesor de la tabla (m).")] private float thickness = 0.07f;
-        [SerializeField, Tooltip("Masa de cada tabla (kg).")] private float plankMass = 5f;
-        // Campo renombrado (antes breakForce = 9000, que no cortaba ni con 400 kg): asi el valor viejo guardado en la escena no pisa este.
-        [SerializeField, Tooltip("Fuerza (N) que corta una articulacion: el peso propio (~2000 N de tension) y el jugador no llegan; una roca pesada que cae si.")]
-        private float cutForce = 4500f;
+        [SerializeField, Tooltip("Masa de una tabla cortada que cae (kg).")] private float plankMass = 5f;
         [SerializeField, Tooltip("Impulso (kg·m/s) de un golpe que suelta la tabla (roca pesada que cae). El jugador nunca corta.")]
         private float cutImpulse = RopeMath.DefaultCutImpulse;
         [SerializeField, Tooltip("Altura de la baranda de soga (m); 0 = sin baranda.")] private float railHeight = 0.85f;
         [SerializeField, Tooltip("Malla de una tabla (con sus dos parantes y tramos de baranda), a lo largo de +Z, centrada.")] private Mesh plankMesh;
         [SerializeField] private Material plankMaterial;
 
-        /// <summary>Eslabones con fisica de todos los puentes y sogas (tope por plataforma).</summary>
-        public static int LinksInUse { get; private set; }
-
         private Rigidbody[] planks;
-        private ConfigurableJoint[] joints;   // joints[i] une la tabla i con la anterior (o el anclaje A); joints[n] une la ultima con B
-        private bool counted;
-        // puente18: el puente se rompio solo una vez; desde ahi se arma fijo (tambien despues de un reinicio del mundo).
-        private bool fixedFallback;
-        private bool rebuildPending;
-        private bool cutByHit;
-        private float builtAt;
-        private float nextCheck;
-        private Vector3[] restPositions;
-        private string firstContactLog;
-
-        /// <summary>puente18: el puente quedo fijo porque se rompio solo (lo lee el smoke).</summary>
-        public bool FixedFallback => fixedFallback;
+        private bool[] cut;
+        private int cutCount;
+        private float dip, dipVel, loadT = 0.5f, sway, swayVel;
+        private bool playerOn;
 
         public int PlankCount => planks != null ? planks.Length : 0;
-        public bool Dynamic => counted;
+        /// <summary>Armado y animado (antes: con juntas fisicas). Lo lee el smoke.</summary>
+        public bool Dynamic => planks != null;
         public Rigidbody Plank(int i) => planks[i];
         public Vector3 AnchorA => transform.TransformPoint(anchorA);
         public Vector3 AnchorB => transform.TransformPoint(anchorB);
+        /// <summary>Caida de reposo (m) al medio.</summary>
+        public float Sag => sag;
+        /// <summary>Hundimiento actual (m) bajo la carga.</summary>
+        public float Dip => dip;
+        /// <summary>Vaiven de costado actual (m) al medio.</summary>
+        public float Sway => sway;
+        /// <summary>El jugador local esta sobre el tablero.</summary>
+        public bool PlayerOn => playerOn;
 
-        /// <summary>Articulaciones cortadas (Unity destruye la que pasa su <c>breakForce</c>).</summary>
-        public int BrokenJoints
+        /// <summary>Tablas cortadas por un golpe (antes, juntas cortadas: el smoke lo sigue leyendo con este nombre).</summary>
+        public int BrokenJoints => cutCount;
+
+        /// <summary>Altura (m) de la cara de arriba mas baja de las tablas sin cortar (para el smoke: el agua queda abajo).</summary>
+        public float LowestDeckY
         {
             get
             {
-                if (joints == null) return 0;
-                int broken = 0;
-                for (int i = 0; i < joints.Length; i++) if (joints[i] == null) broken++;
-                return broken;
+                float low = float.PositiveInfinity;
+                if (planks == null) return low;
+                for (int i = 0; i < planks.Length; i++)
+                {
+                    if (planks[i] == null || cut[i]) continue;
+                    Transform p = planks[i].transform;
+                    low = Mathf.Min(low, (p.position + p.up * (thickness * 0.5f)).y);
+                }
+                return low;
             }
         }
 
@@ -94,37 +102,27 @@ namespace SpellSimulator.World
             if (!Application.isPlaying) return;
             Vector3 a = AnchorA, b = AnchorB;
             int n = RopeMath.PlankCount(Vector3.Distance(a, b), plankDepth);
-            counted = !fixedFallback && RopeMath.FitsBudget(LinksInUse, n, PlatformDetector.IsVR);
-            if (counted) LinksInUse += n;
-            cutByHit = false;
-            rebuildPending = false;
-            builtAt = Time.time;
-            nextCheck = Time.time + 1f;
-            firstContactLog = null;
-            restPositions = new Vector3[n];
+            dip = dipVel = sway = swayVel = 0f;
+            loadT = 0.5f;
+            playerOn = false;
+            cutCount = 0;
 
             float length = RopeMath.PlankLength(a, b, n, gap);
-            Vector3 along = b - a; along.y = 0f;
-            Quaternion yaw = Quaternion.LookRotation(along.sqrMagnitude > 1e-6f ? along.normalized : transform.forward, Vector3.up);
             planks = new Rigidbody[n];
-            joints = new ConfigurableJoint[n + 1];
+            cut = new bool[n];
             for (int i = 0; i < n; i++)
             {
-                Vector3 back = RopeMath.JointPoint(a, b, sag, i, n), front = RopeMath.JointPoint(a, b, sag, i + 1, n);
-                Vector3 center = (back + front) * 0.5f;   // en la cuerda: las juntas de cada borde coinciden con las de la vecina
-                Quaternion rot = Quaternion.LookRotation(front - back, Vector3.up);
-                if (Vector3.Dot(rot * Vector3.right, yaw * Vector3.right) < 0f) rot = yaw;
                 var go = new GameObject($"{name}_Plank_{i}");
                 go.transform.SetParent(transform, true);
-                go.transform.SetPositionAndRotation(center, rot);
                 go.transform.localScale = Vector3.one;
                 if (plankMesh != null)
                 {
                     go.AddComponent<MeshFilter>().sharedMesh = plankMesh;
                     go.AddComponent<MeshRenderer>().sharedMaterial = plankMaterial;
                 }
+                // El collider cubre la rendija (se pisa con el de la vecina): la cara de arriba queda continua para el cuerpo del jugador.
                 var deck = go.AddComponent<BoxCollider>();
-                deck.size = new Vector3(width, thickness, length);
+                deck.size = new Vector3(width, thickness, length + gap * 2f);
                 if (railHeight > 0f)
                     foreach (float side in new[] { -1f, 1f })
                     {
@@ -134,107 +132,120 @@ namespace SpellSimulator.World
                     }
                 var rb = go.AddComponent<Rigidbody>();
                 rb.mass = plankMass;
-                rb.linearDamping = 0.2f;
-                rb.angularDamping = 1.5f;
-                rb.solverIterations = 12;
+                rb.isKinematic = true;
+                rb.useGravity = false;
                 rb.interpolation = RigidbodyInterpolation.Interpolate;
-                rb.isKinematic = !counted;
                 planks[i] = rb;
-                restPositions[i] = center;
                 go.AddComponent<RopeBridgePlank>().Init(this, i);
+            }
+            Pose(true);
+        }
 
-                // Articulacion en el borde de atras: con la tabla anterior, o con el mundo en la primera. Los anclajes van a media cuerda
-                // del tramo curvo (no del largo plano): asi la forma de reposo es la de la caida pedida y la cadena no queda tirante
-                // (antes la cadena era mas corta que la curva, las juntas se estiraban y el medio caia 0,88 m en vez de 0,35).
-                float half = Vector3.Distance(back, front) * 0.5f;
-                joints[i] = Hinge(go, new Vector3(0f, 0f, -half), i == 0 ? null : planks[i - 1], back);
-                if (i == n - 1) joints[n] = Hinge(go, new Vector3(0f, 0f, half), null, front);
+        private void FixedUpdate()
+        {
+            if (planks == null) return;
+            float dt = Time.fixedDeltaTime;
+            playerOn = LocalPlayerOnDeck(out float playerT, out float lateral);
+            if (playerOn) loadT = playerT;
+            BridgeSwayMath.Spring(ref dip, ref dipVel, playerOn ? BridgeSwayMath.LoadDip : 0f, BridgeSwayMath.DipOmega, BridgeSwayMath.DipZeta, dt);
+            BridgeSwayMath.ClampDip(ref dip, ref dipVel);
+            float swayTarget = (playerOn ? BridgeSwayMath.SwayTarget(lateral) : 0f) + BridgeSwayMath.Ambient(Time.time);
+            BridgeSwayMath.Spring(ref sway, ref swayVel, swayTarget, BridgeSwayMath.SwayOmega, BridgeSwayMath.SwayZeta, dt);
+            BridgeSwayMath.ClampSway(ref sway, ref swayVel);
+            Pose(false);
+        }
+
+        /// <summary>Pone cada tabla sin cortar en su lugar de la curva (cara de arriba sobre la curva). Sin allocations.</summary>
+        private void Pose(bool snap)
+        {
+            Vector3 a = AnchorA, b = AnchorB;
+            Vector3 side = SideAxis(a, b);
+            int n = planks.Length;
+            for (int i = 0; i < n; i++)
+            {
+                if (cut[i] || planks[i] == null) continue;
+                float t0 = i / (float)n, t1 = (i + 1) / (float)n;
+                Vector3 back = BridgeSwayMath.DeckPoint(a, b, side, sag, t0, dip, loadT, sway);
+                Vector3 front = BridgeSwayMath.DeckPoint(a, b, side, sag, t1, dip, loadT, sway);
+                Vector3 dir = front - back;
+                Vector3 up = Quaternion.AngleAxis(BridgeSwayMath.Roll((t0 + t1) * 0.5f, sway), dir) * Vector3.up;
+                Quaternion rot = Quaternion.LookRotation(dir, up);
+                Vector3 center = (back + front) * 0.5f - rot * Vector3.up * (thickness * 0.5f);
+                Rigidbody rb = planks[i];
+                if (snap)
+                {
+                    rb.transform.SetPositionAndRotation(center, rot);
+                    rb.position = center;
+                    rb.rotation = rot;
+                }
+                else
+                {
+                    rb.MovePosition(center);
+                    rb.MoveRotation(rot);
+                }
             }
         }
 
-        private ConfigurableJoint Hinge(GameObject go, Vector3 localAnchor, Rigidbody connected, Vector3 worldPoint)
+        private Vector3 SideAxis(Vector3 a, Vector3 b)
         {
-            if (!counted) return null;
-            var j = go.AddComponent<ConfigurableJoint>();
-            j.axis = Vector3.right;            // bisagra a lo ancho: el tablero se dobla y se hamaca
-            j.secondaryAxis = Vector3.up;
-            j.anchor = localAnchor;
-            j.connectedBody = connected;
-            if (connected == null)
-            {
-                j.autoConfigureConnectedAnchor = false;
-                j.connectedAnchor = worldPoint;
-            }
-            j.xMotion = j.yMotion = j.zMotion = ConfigurableJointMotion.Locked;
-            j.angularXMotion = ConfigurableJointMotion.Limited;
-            j.angularYMotion = ConfigurableJointMotion.Limited;
-            j.angularZMotion = ConfigurableJointMotion.Limited;
-            j.lowAngularXLimit = new SoftJointLimit { limit = -50f };
-            j.highAngularXLimit = new SoftJointLimit { limit = 50f };
-            j.angularYLimit = new SoftJointLimit { limit = 12f };   // vaiven de costado
-            j.angularZLimit = new SoftJointLimit { limit = 18f };   // giro del tablero sobre el tramo
-            j.breakForce = cutForce;
-            j.breakTorque = cutForce;
-            j.enableCollision = false;
-            return j;
+            Vector3 along = b - a;
+            along.y = 0f;
+            if (along.sqrMagnitude < 1e-6f) return transform.right;
+            return Vector3.Cross(Vector3.up, along.normalized);
+        }
+
+        /// <summary>¿El jugador local esta parado sobre el tablero? Devuelve en que fraccion del tramo y cuanto se corre del eje.</summary>
+        private bool LocalPlayerOnDeck(out float t, out float lateral)
+        {
+            t = 0.5f;
+            lateral = 0f;
+            IPlayerContext player = PlayerRegistry.Local;
+            if (player == null || player.Root == null) return false;
+            Vector3 a = AnchorA, b = AnchorB, p = player.Root.position;
+            Vector3 ab = b - a;
+            float len2 = ab.sqrMagnitude;
+            if (len2 < 1e-6f) return false;
+            t = Vector3.Dot(p - a, ab) / len2;
+            if (t <= 0f || t >= 1f) return false;
+            lateral = Vector3.Dot(p - a, SideAxis(a, b));
+            if (Mathf.Abs(lateral) > width * 0.5f + 0.2f) return false;
+            float above = p.y - BridgeSwayMath.DeckPoint(a, b, Vector3.zero, sag, t, dip, loadT, 0f).y;
+            return above > -0.3f && above < 2.5f;
         }
 
         /// <summary>
-        /// Un golpe en la tabla <paramref name="i"/> (lo avisa <see cref="RopeBridgePlank"/>): si es fuerte (<see cref="RopeMath.CutsPlank"/>) se
-        /// cortan las dos sogas de esa tabla y cae con lo que tenga encima. El jugador, las otras tablas y lo cinematico no cortan.
+        /// Un golpe en la tabla <paramref name="i"/> (lo avisa <see cref="RopeBridgePlank"/>): si es fuerte (<see cref="RopeMath.CutsPlank"/>) la
+        /// tabla se suelta y cae con lo que tenga encima; si no, hamaca el tablero donde pego. El jugador, las tablas y lo cinematico no cuentan.
         /// </summary>
         internal void PlankHit(int i, Collision collision)
         {
-            // puente18: en el primer segundo se anota lo primero que toca cada tabla que no sea del puente (diagnostico si despues se rompe solo).
-            if (counted && Time.time - builtAt < 1f && collision.collider != null && !collision.collider.transform.IsChildOf(transform)
-                && (firstContactLog == null || firstContactLog.Length < 400))
-                firstContactLog += $" tabla {i} toca {collision.collider.name} a {collision.relativeVelocity.magnitude:F1} m/s;";
-            if (!counted || joints == null || i < 0 || i + 1 >= joints.Length) return;
+            if (planks == null || i < 0 || i >= planks.Length || cut[i]) return;
             Rigidbody other = collision.rigidbody;
             if (other == null || other.isKinematic) return;
             if (other.GetComponent<RopeBridgePlank>() != null || other.GetComponentInParent<PlayerMovement>() != null) return;
-            if (!RopeMath.CutsPlank(collision.relativeVelocity.magnitude, other.mass, cutImpulse)) return;
-            cutByHit = true;
-            if (joints[i] != null) Destroy(joints[i]);
-            if (joints[i + 1] != null) Destroy(joints[i + 1]);
-        }
-
-        /// <summary>puente18: PhysX corto una junta de la tabla <paramref name="i"/> por fuerza (lo avisa <see cref="RopeBridgePlank"/>).</summary>
-        internal void JointBrokeByForce(int i, float force)
-        {
-            if (!counted || fixedFallback) return;
-            if (!RopeMath.BrokeOnItsOwn(true, cutByHit, 0f)) return;
-            FallBackToFixed($"se corto sola una junta de la tabla {i} ({force:F0} N)");
-        }
-
-        private void FallBackToFixed(string why)
-        {
-            fixedFallback = true;
-            rebuildPending = true;   // se rearma en Update (no dentro del paso de fisica que corto la junta)
-            Debug.LogWarning($"[Puente] {name}: {why} a los {Time.time - builtAt:F1} s de armarse; queda fijo para que se pueda caminar." +
-                (string.IsNullOrEmpty(firstContactLog) ? " Sin contactos al armarse." : " Al armarse:" + firstContactLog), this);
-        }
-
-        private void Update()
-        {
-            if (rebuildPending)
+            float speed = collision.relativeVelocity.magnitude;
+            if (RopeMath.CutsPlank(speed, other.mass, cutImpulse))
             {
-                Rebuild();
+                Cut(i);
                 return;
             }
-            // Cada medio segundo (sin allocations): una tabla que cayo lejos de su lugar sin que nadie la corte tambien cuenta como roto solo.
-            if (!counted || fixedFallback || planks == null || restPositions == null || Time.time < nextCheck) return;
-            nextCheck = Time.time + 0.5f;
-            float worst = 0f;
-            for (int i = 0; i < planks.Length; i++)
-                if (planks[i] != null) worst = Mathf.Max(worst, restPositions[i].y - planks[i].position.y);
-            if (RopeMath.BrokeOnItsOwn(false, cutByHit, worst)) FallBackToFixed($"una tabla cayo {worst:F1} m sin que nadie la corte");
+            if (!playerOn) loadT = (i + 0.5f) / planks.Length;
+            dipVel += BridgeSwayMath.ImpactKick(speed * other.mass);
+        }
+
+        private void Cut(int i)
+        {
+            cut[i] = true;
+            cutCount++;
+            Rigidbody rb = planks[i];
+            rb.isKinematic = false;
+            rb.useGravity = true;
+            rb.interpolation = RigidbodyInterpolation.Interpolate;
+            rb.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
         }
 
         private void Clear()
         {
-            if (counted) LinksInUse = Mathf.Max(0, LinksInUse - PlankCount);
-            counted = false;
             if (planks != null)
                 for (int i = 0; i < planks.Length; i++)
                     if (planks[i] != null)
@@ -244,7 +255,8 @@ namespace SpellSimulator.World
                         Destroy(planks[i].gameObject);
                     }
             planks = null;
-            joints = null;
+            cut = null;
+            cutCount = 0;
         }
 
         private void OnDrawGizmosSelected()

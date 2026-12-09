@@ -308,7 +308,7 @@ namespace SpellSimulator.Tests
             StringAssert.Contains("Sigilo: ninguno", text);
             StringAssert.Contains("Signos: ninguno", text);
             StringAssert.Contains("Tinta: Normal", text);
-            StringAssert.Contains("Papel: 0,45 m · Frente · a 3 m", text);
+            StringAssert.Contains("Papel: 0,55 m · Piso · a 2 m", text);   // lab25: arranca con la hoja M acostada en el piso
             StringAssert.EndsWith("Se lanza: el sello de los controles", text);
             Assert.AreEqual("cerrado", LabSealSummary.Prediction(LabSealSpec.Default()));
         }
@@ -374,7 +374,10 @@ namespace SpellSimulator.Tests
             }
             LabSealVarDef pose = LabSealCatalog.Get(LabSealVarId.PaperPose);
             Assert.AreEqual(LabSealVarKind.List, pose.Kind);
-            Assert.AreEqual(0f, pose.Default);
+            // lab25: el atajo de arranque es «Piso», y la ayuda del atajo lo nombra.
+            Assert.AreEqual(LabSealSpec.DefaultPaperPose, pose.Default);
+            Assert.AreEqual("Piso", LabSealBenchMath.PaperPoseName((int)pose.Default));
+            StringAssert.Contains("Piso", pose.Help);
             Assert.AreEqual(8f, pose.Max);
             Assert.AreEqual(-90f, LabSealCatalog.Get(LabSealVarId.PaperTilt).Min);
         }
@@ -422,7 +425,7 @@ namespace SpellSimulator.Tests
             Assert.AreEqual(baseline.paperSize, r.paperSize);
             Assert.AreEqual(LabSealSpec.DefaultPaperPose, r.paperPose);
             Assert.AreEqual(0f, r.paperX);
-            Assert.AreEqual(0f, r.paperTiltDeg);
+            Assert.AreEqual(LabSealSpec.DefaultPaperTiltDeg, r.paperTiltDeg, "lab25: el arranque es acostado");
             Assert.AreEqual(LabInkKind.Resistant, r.ink, "otro grupo: no cambia");
             Assert.AreEqual(3, r.signCount, "otro grupo: no cambia");
         }

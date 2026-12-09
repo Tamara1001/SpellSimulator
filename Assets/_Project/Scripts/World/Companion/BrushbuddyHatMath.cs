@@ -20,7 +20,25 @@ namespace SpellSimulator.World.Companion
         /// <summary>Cuánto se hunde el borde de abajo del sombrero en la coronilla (m), para que no flote.</summary>
         public const float Sink = 0.025f;   // con el ala más angosta que la cabeza, el borde apoya sin quedar en el aire
 
-        /// <summary>Punto de la coronilla donde apoya el sombrero, en el mundo.</summary>
+        /// <summary>
+        /// brushbuddy23: el gorrito va en la PUNTA de la cabeza, apuntando a lo largo de la cabeza (Tamara: «el gorro está en la parte de
+        /// atrás o arriba de la cabeza, apuntando en la dirección de la cabeza»). Como camina con el cuello erguido, la punta queda arriba.
+        /// Distancia del hueso Head a la punta de la cabeza (m): el largo del hueso (0,125, wha_props.py).
+        /// </summary>
+        public const float TipForward = 0.125f;
+        /// <summary>Cuánto se hunde la base del gorrito en la punta (m), a lo largo de la cabeza.</summary>
+        public const float TipSink = 0.025f;
+        /// <summary>
+        /// Giro (en el espacio de la raíz, cabeza en reposo: acostada) del gorrito montado en la punta: su arriba sigue a la cabeza (+Z de la
+        /// raíz) y su frente mira a la cara, que está en la panza (-Y). Con el cuello erguido 90°, arriba es el cielo y el frente, adelante.
+        /// </summary>
+        public static readonly Quaternion TipFrame = Quaternion.LookRotation(Vector3.down, Vector3.forward);
+
+        /// <summary>Punto de la punta de la cabeza donde apoya la base del gorrito, en el mundo (cabeza en reposo).</summary>
+        public static Vector3 TipMount(Vector3 headBone, Quaternion buddyRoot) =>
+            headBone + buddyRoot * new Vector3(0f, 0f, TipForward - TipSink);
+
+        /// <summary>Punto de la coronilla donde apoya el sombrero, en el mundo (montaje anterior a brushbuddy23, sobre la cabeza acostada).</summary>
         public static Vector3 HeadTop(Vector3 headBone, Quaternion buddyRoot) =>
             headBone + buddyRoot * new Vector3(0f, HeadTopUp - Sink, HeadCenterForward);
 

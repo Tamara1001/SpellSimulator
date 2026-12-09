@@ -76,5 +76,146 @@ namespace SpellSimulator.Tests
             Assert.Greater(mid.x, 0f);
             Assert.Less(mid.x, half * FullBodyIkMath.HandClearance, "entre el costado y adelante, una transición suave");
         }
+
+        // ---- brazos25: el brazo llega siempre a la muñeca, codo según la mano y la palma, giro del antebrazo, largo y manos a escala
+
+        private const float Upper = 0.2f, Lower = 0.18f;
+
+        [Test]
+        public void ElbowPole_RestIsDownBackAndOut()
+        {
+            Vector3 pole = FullBodyIkMath.ElbowPole(new Vector3(0.02f, -0.36f, 0.02f), Vector3.zero, 1f, Upper + Lower);
+            Assert.AreEqual(new Vector3(0.4f, -0.6f, -0.7f).normalized.x, pole.x, 1e-3f, "colgando y sin palma, como antes");
+            Assert.AreEqual(new Vector3(0.4f, -0.6f, -0.7f).normalized.z, pole.z, 1e-3f);
+        }
+
+        [Test]
+        public void ElbowPole_PalmUpFarFromBody_ElbowDownAndOut()
+        {
+            // Tamara: «giro las manos para verme las palmas, lejos del cuerpo»: brazo estirado, codo abajo y afuera (no atrás).
+            Vector3 wrist = new Vector3(0f, -0.08f, 0.36f);
+            Vector3 right = FullBodyIkMath.ElbowPole(wrist, Vector3.up, 1f, Upper + Lower);
+            Assert.Less(right.y, -0.85f, "abajo");
+            Assert.Greater(right.x, 0.3f, "afuera (a la derecha)");
+            Assert.Less(Mathf.Abs(right.z), 0.2f, "ni adelante ni atrás");
+            Vector3 left = FullBodyIkMath.ElbowPole(new Vector3(-wrist.x, wrist.y, wrist.z), Vector3.up, -1f, Upper + Lower);
+            Assert.AreEqual(-right.x, left.x, 1e-4f, "el izquierdo, en espejo");
+            Assert.AreEqual(right.y, left.y, 1e-4f);
+            Vector3 down = FullBodyIkMath.ElbowPole(wrist, Vector3.down, 1f, Upper + Lower);
+            Assert.Greater(down.x, right.x, "con la palma abajo el codo sale más afuera");
+            Vector3 bent = FullBodyIkMath.ElbowPole(new Vector3(0f, -0.05f, 0.08f), Vector3.up, 1f, Upper + Lower);
+            Assert.Less(Vector3.Angle(bent, FullBodyIkMath.ElbowPole(new Vector3(0f, -0.05f, 0.08f), Vector3.zero, 1f, Upper + Lower)), 1f, "doblado, la palma casi no cambia el codo");
+        }
+
+        [Test]
+        public void ElbowPole_RaisedHandGoesOutToTheSide()
+        {
+            Vector3 pole = FullBodyIkMath.ElbowPole(new Vector3(0.1f, 0.3f, 0.15f), Vector3.zero, 1f, Upper + Lower);
+            Assert.Greater(pole.x, 0.8f, "mano arriba: el codo al costado");
+        }
+
+        [Test]
+        public void SolveArm_ForearmAlwaysEndsAtTheWrist()
+        {
+            Vector3 shoulder = new Vector3(0.2f, 1.3f, 0f);
+            Vector3 pole = new Vector3(0.4f, -0.6f, -0.7f).normalized;
+            Vector3[] wrists =
+            {
+                shoulder + new Vector3(0f, -0.3f, 0.1f),      // al alcance
+                shoulder + new Vector3(0.05f, -0.1f, 0.5f),   // un poco lejos
+                shoulder + new Vector3(0.3f, 0.4f, 0.9f),     // muy lejos (cuerpo chico, jugador alto)
+                shoulder + new Vector3(0f, 0f, 0.05f),        // cerca del hombro
+            };
+            foreach (float scale in new[] { 1f, 1.35f })
+            foreach (Vector3 wrist in wrists)
+            {
+                Vector3 elbow = FullBodyIkMath.SolveArm(shoulder, wrist, pole, Upper, Lower, scale, out float stretch);
+                Assert.GreaterOrEqual(stretch, 1f);
+                Assert.AreEqual(Upper * scale * stretch, Vector3.Distance(shoulder, elbow), 1e-4f, "el brazo con su largo (alargado o estirado)");
+                Assert.AreEqual(Lower * scale * stretch, Vector3.Distance(elbow, wrist), 2e-3f, "y el antebrazo termina justo en la muñeca: sin hueco");
+            }
+            FullBodyIkMath.SolveArm(shoulder, shoulder + Vector3.forward * 0.3f, pole, Upper, Lower, 1f, out float near);
+            Assert.AreEqual(1f, near, 1e-6f, "al alcance no se estira");
+            Vector3 bentElbow = FullBodyIkMath.SolveArm(shoulder, shoulder + new Vector3(0f, -0.25f, 0.1f), pole, Upper, Lower, 1f, out _);
+            Vector3 mid = shoulder + new Vector3(0f, -0.25f, 0.1f) * (Upper / (Upper + Lower));
+            Assert.Greater(Vector3.Dot(bentElbow - mid, pole), 0f, "el codo sale hacia el pole");
+        }
+
+        [Test]
+        public void ArmScale_CalibratedToPlayerHeight()
+        {
+            const float model = 0.42f;
+            Assert.AreEqual(1.6f * FullBodyIkMath.ArmPerEyeHeight / model, FullBodyIkMath.ArmScale(1.6f, model), 1e-4f);
+            Assert.AreEqual(1f, FullBodyIkMath.ArmScale(0.9f, model), 1e-6f, "un jugador bajito no acorta el brazo del modelo");
+            Assert.AreEqual(FullBodyIkMath.MaxArmScale, FullBodyIkMath.ArmScale(3f, model), 1e-6f, "con tope");
+            Assert.AreEqual(1f, FullBodyIkMath.ArmScale(0f, model), 1e-6f, "sin dato, el del modelo");
+
+            float eye = FullBodyIkMath.TrackEyeHeight(0f, 1.6f, 0.016f);
+            Assert.AreEqual(1.6f, eye, 1e-6f, "arranca en la vista");
+            for (int i = 0; i < 60; i++) eye = FullBodyIkMath.TrackEyeHeight(eye, 0.9f, 1f / 60f);
+            Assert.AreEqual(1.6f - FullBodyIkMath.EyeFallRate, eye, 1e-3f, "agacharse un segundo casi no la baja");
+            for (int i = 0; i < 30; i++) eye = FullBodyIkMath.TrackEyeHeight(eye, 1.7f, 1f / 60f);
+            Assert.AreEqual(1.7f, eye, 1e-4f, "pararse más alto la sube enseguida");
+        }
+
+        [Test]
+        public void ForearmRoll_SharesWristTurn()
+        {
+            Vector3 hanging = Vector3.down;
+            Assert.AreEqual(0f, FullBodyIkMath.ForearmRoll(hanging, Vector3.left, Vector3.left), 1e-3f, "colgando con la palma hacia el cuerpo: neutra");
+            float right = FullBodyIkMath.ForearmRoll(Vector3.forward, Vector3.up, Vector3.left);
+            float left = FullBodyIkMath.ForearmRoll(Vector3.forward, Vector3.up, Vector3.right);
+            Assert.Greater(Mathf.Abs(right), 90f, "brazo adelante con la palma arriba: la muñeca gira mucho");
+            Assert.AreEqual(-right, left, 1e-3f, "en espejo");
+            Assert.AreEqual(0f, FullBodyIkMath.ForearmRoll(Vector3.forward, Vector3.zero, Vector3.left), 1e-6f, "sin palma no gira");
+            Assert.That(FullBodyIkMath.ForearmTwistShare, Is.GreaterThan(0f).And.LessThan(1f), "se reparte entre antebrazo y mano");
+        }
+
+        [Test]
+        public void HandScale_MatchesTheBodyHand()
+        {
+            Assert.AreEqual(0.27f / 0.18f, FullBodyIkMath.HandScale(0.27f, 0.18f), 1e-4f, "manito agrandada al largo de la mano del cuerpo");
+            Assert.AreEqual(FullBodyIkMath.MaxHandScale, FullBodyIkMath.HandScale(5f, 0.18f), 1e-6f);
+            Assert.AreEqual(FullBodyIkMath.MinHandScale, FullBodyIkMath.HandScale(0.01f, 0.18f), 1e-6f);
+            Assert.AreEqual(1f, FullBodyIkMath.HandScale(0f, 0.18f), 1e-6f, "sin dato, como en primera persona");
+            float scaled = FullBodyIkMath.HandScale(0.2f * 1.3f, 0.18f);
+            Assert.Greater(scaled, FullBodyIkMath.HandScale(0.2f, 0.18f), "con el brazo alargado (jugador más alto), la mano también");
+
+            Assert.AreEqual(0.25f * FullBodyIkMath.HandPerForearm, FullBodyIkMath.AvatarHandLength(0f, 0.25f), 1e-6f, "sin malla, la proporción de una persona");
+            Assert.AreEqual(0.2f, FullBodyIkMath.AvatarHandLength(0.2f, 0.25f), 1e-6f, "medida razonable: tal cual");
+            Assert.AreEqual(0.25f * 1.2f, FullBodyIkMath.AvatarHandLength(2f, 0.25f), 1e-6f, "medida absurda: acotada");
+        }
+
+        [Test]
+        public void KeepClear_NeverPullsTheArmIntoTheBody()
+        {
+            // brazos25: KeepClear solo empuja hacia afuera, y con el brazo en la mano (peso 1) la muñeca es la mano real tal cual.
+            const float half = 0.27f;
+            for (float x = -0.6f; x <= 0.6f; x += 0.05f)
+            for (float z = -0.3f; z <= 0.6f; z += 0.1f)
+            {
+                var p = new Vector3(x, -0.4f, z);
+                Assert.GreaterOrEqual(FullBodyIkMath.KeepClear(p, 1f, half).x, p.x - 1e-6f, "derecha: nunca hacia adentro");
+                Assert.LessOrEqual(FullBodyIkMath.KeepClear(p, -1f, half).x, p.x + 1e-6f, "izquierda: nunca hacia adentro");
+            }
+            Vector3 cleared = FullBodyIkMath.KeepClear(new Vector3(0.05f, -0.5f, 0f), 1f, half);
+            Vector3 hand = new Vector3(0.02f, 0.1f, 0.45f);
+            Assert.AreEqual(hand, Vector3.Lerp(cleared, hand, FullBodyIkMath.Ease(1f)), "en la mano, la muñeca no se aparta");
+        }
+
+        [Test]
+        public void PalmOffset_RecoversThePalmFromTheWristBone()
+        {
+            Quaternion wrist = Quaternion.Euler(10f, 20f, 30f);
+            Vector3 index = new Vector3(0.02f, 0f, 0.08f), pinky = new Vector3(-0.02f, 0f, 0.08f);
+            Vector3 openTip = new Vector3(0.01f, 0f, 0.18f), closedTip = new Vector3(0.01f, -0.05f, 0.1f);
+            Quaternion offset = VrArmMath.PalmOffset(wrist, Vector3.zero, index, pinky, openTip, closedTip);
+            Quaternion palm = wrist * Quaternion.Inverse(offset);
+            Assert.Less(Vector3.Angle(palm * Vector3.up, Vector3.down), 0.01f, "la palma mira hacia donde se cierran los dedos");
+            Assert.Less(Vector3.Angle(palm * Vector3.forward, Vector3.forward), 0.01f, "adelante, los nudillos");
+            Quaternion turn = Quaternion.Euler(0f, 0f, 180f);
+            Quaternion turned = turn * wrist * Quaternion.Inverse(offset);
+            Assert.Less(Vector3.Angle(turned * Vector3.up, Vector3.up), 0.01f, "girando la muñeca, la palma gira con ella");
+        }
     }
 }

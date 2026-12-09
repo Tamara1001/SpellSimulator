@@ -192,7 +192,7 @@ namespace SpellSimulator.Lab
                 "Tinta normal, poderosa o resistente.", 3),
             new LabSealVarDef(LabSealVarId.PaperFace, "Sentido del disparo", "", -1f, 1f, 1f, 2f, LabSealVarKind.Discrete,
                 "Invertido: el hechizo sale por el otro lado del papel.", 3),
-            new LabSealVarDef(LabSealVarId.PaperTilt, "Inclinación", "°", LabSealSpec.MinPaperTiltDeg, LabSealSpec.MaxPaperTiltDeg, 0f, 15f, LabSealVarKind.Discrete,
+            new LabSealVarDef(LabSealVarId.PaperTilt, "Inclinación", "°", LabSealSpec.MinPaperTiltDeg, LabSealSpec.MaxPaperTiltDeg, LabSealSpec.DefaultPaperTiltDeg, 15f, LabSealVarKind.Discrete,
                 "0 de pie, 90 mira arriba, −90 mira abajo.", 5),
             new LabSealVarDef(LabSealVarId.PenWidth, "Grosor de pluma", "", 0f, LabSealSpec.PenWidthCount - 1, 0f, 1f, LabSealVarKind.List,
                 "Grosor de la pluma. Más grueso, trazo más ancho.", 3),
@@ -202,7 +202,7 @@ namespace SpellSimulator.Lab
                 "Mueve el papel a la izquierda o a la derecha de la pista.", 5),
             new LabSealVarDef(LabSealVarId.PaperDistance, "Papel: distancia", "m", LabSealSpec.MinPaperDistance, LabSealSpec.MaxPaperDistance, LabSealSpec.DefaultPaperDistance, 0.1f, LabSealVarKind.Continuous,
                 "Distancia del papel desde el comienzo de la pista.", 5),
-            new LabSealVarDef(LabSealVarId.PaperYaw, "Papel: giro", "°", -180f, 180f, 0f, 15f, LabSealVarKind.Discrete,
+            new LabSealVarDef(LabSealVarId.PaperYaw, "Papel: giro", "°", -180f, 180f, LabSealSpec.DefaultPaperYawDeg, 15f, LabSealVarKind.Discrete,
                 "0 dispara al fondo, 180 hacia vos, ±90 a los lados.", 5),
             new LabSealVarDef(LabSealVarId.PaperHeight, "Papel: altura", "m", 0f, LabSealSpec.MaxPaperHeight, LabSealSpec.DefaultPaperHeight, 0.05f, LabSealVarKind.Continuous,
                 "Altura del centro del papel: desde el piso hasta 1,5 m.", 5)

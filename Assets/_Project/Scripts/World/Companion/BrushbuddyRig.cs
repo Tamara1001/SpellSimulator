@@ -23,8 +23,8 @@ namespace SpellSimulator.World.Companion
         /// </summary>
         public const float UpSign = -1f;
 
-        // Cuánto levanta cada hueso de la columna cuando se para a mirar: BrushbuddyPoseMath.LiftProfile (brushbuddy22: la cabeza ya
-        // no levanta, se endereza; antes terminaba mirando al cielo y el sombrero se iba para atrás).
+        // Cuello siempre erguido (brushbuddy23: la cara al frente, el gorrito arriba) y lo que se para además el cuerpito al mirar
+        // (brushbuddy22: la cabeza lo deshace). BrushbuddyPoseMath.
         private static float[] LiftProfile => BrushbuddyPoseMath.LiftProfile;
 
         private const float HumpAngle = 9f, HumpAngleFlee = 12f;   // joroba de la oruga (grados) a velocidad de marcha
@@ -47,6 +47,14 @@ namespace SpellSimulator.World.Companion
         private Transform[] legs;
         private Quaternion[] spineRest, legRest;
         private Vector3[] spineUp, spineRight, spineForward, legRight;   // ejes de la raíz expresados en cada hueso
+        // brushbuddy23d: cada patita sigue a la piel donde se pega (mismos pesos que el skin, BrushbuddyPoseMath.SkinWeights): su
+        // reposo en cada hueso (legSkinPos/Rot[pata * huesos + hueso]) y el peso de cada hueso. Y para pararse derecha, su reposo
+        // respecto del tronco (legPlantFrom = Spine_3, que no cabecea ni en 4 ni en 2 patas; solo serpentea al caminar).
+        private float[] legSkinW;
+        private Vector3[] legSkinPos;
+        private Quaternion[] legSkinRot;
+        private int[] legPlantFrom;
+        private Quaternion[] legPlantRot;
         private Vector3 modelRest;
         // Agarrado (brushbuddy-agarrar): cuelga de la cabeza. Solo el local (la copia de red no sabe si lo tienen agarrado).
         private Brushbuddy local;
@@ -58,13 +66,15 @@ namespace SpellSimulator.World.Companion
         // serpenteo, vaivén agarrado) barría el cuerpo entero alrededor de la punta de la cola: el «no» de la build intermedia 8.
         private Vector3 legAnchorRest, legAxisRest, headRestLocal;
         private float restSegment;
-        private const int LegBone = BrushbuddyMotion.ShakeFirstBone;   // Spine_6: su pivote está sobre las patitas traseras
+        private const int LegBone = BrushbuddyPoseMath.RearLegBone;   // brushbuddy23b: Spine_5, su pivote está sobre las patitas traseras
         /// <summary>Punto que lleva el movedor: el centro de la cápsula (BrushbuddySpawner: BodyRadius + 5 mm). Ahí queda la cabeza.</summary>
         private static readonly Vector3 HangAnchor = new Vector3(0f, 0.075f, 0f);
         private const float HeldNeckBend = 20f;   // grados por hueso (los 3 del cuello): colgando, la cara mira al jugador
         private const float HeldTailSway = 6f;    // la cola se mece
         private const float HeldLegs = 25f;       // patalea, más tranquilo que en el aire (50)
         private float phase, humpPhase, lift, shiver, wiggle, lookWeight, idleWeight;
+        private float erect = 1f;   // brushbuddy23: nace erguido
+        private float biped;        // brushbuddy23b: 0 en 4 patas, 1 en 2 patas (sigue la transición)
         private float sinceSeen = 99f, sinceHappy = 99f, happyCooldown, sinceStartle = 99f;
         private bool wasSeen, celebrating;
         private BuddyState lastState;
@@ -105,11 +115,29 @@ namespace SpellSimulator.World.Companion
             }
             legRest = new Quaternion[legs.Length];
             legRight = new Vector3[legs.Length];
+            int nb = spine.Length;
+            legSkinW = new float[legs.Length * nb];
+            legSkinPos = new Vector3[legs.Length * nb];
+            legSkinRot = new Quaternion[legs.Length * nb];
+            legPlantFrom = new int[legs.Length];
+            legPlantRot = new Quaternion[legs.Length];
+            float[] w = new float[nb];
+            Vector3 chain = (spine[1].position - spine[0].position).normalized;
+            float segment = Vector3.Distance(spine[1].position, spine[0].position);
             for (int i = 0; i < legs.Length; i++)
             {
+                legPlantFrom[i] = LegBone - 2;
                 if (legs[i] == null) continue;
                 legRest[i] = legs[i].localRotation;
                 legRight[i] = (Quaternion.Inverse(legs[i].rotation) * root.rotation) * Vector3.right;
+                BrushbuddyPoseMath.SkinWeights(Vector3.Dot(legs[i].position - spine[0].position, chain) / segment - 0.5f, w);
+                for (int b = 0; b < nb; b++)
+                {
+                    legSkinW[i * nb + b] = w[b];
+                    legSkinPos[i * nb + b] = spine[b].InverseTransformPoint(legs[i].position);
+                    legSkinRot[i * nb + b] = Quaternion.Inverse(spine[b].rotation) * legs[i].rotation;
+                }
+                legPlantRot[i] = Quaternion.Inverse(spine[legPlantFrom[i]].rotation) * legs[i].rotation;
             }
             return true;
         }
@@ -128,8 +156,11 @@ namespace SpellSimulator.World.Companion
         /// <summary>Alegría actual (0 a 1), para el harness.</summary>
         public float Happiness => BrushbuddyMotion.Happy(sinceHappy);
 
-        /// <summary>Cuánto está parado (0 a 1, sigue la transición): lo usa el sombrero para ir a la punta de la cabeza (brushbuddy22).</summary>
-        public float Stand => BrushbuddyPoseMath.StandWeight(lift);
+        /// <summary>Cuánto lleva erguido el cuello (0 acostado, agarrado; 1 erguido, lo normal). brushbuddy23.</summary>
+        public float Erect => erect;
+
+        /// <summary>Cuánto está en 2 patas (0 en 4 patas, 1 parado en las traseras). brushbuddy23b.</summary>
+        public float Biped => biped;
 
         /// <summary>Hace que se alegre ahora (harness y capturas), sin esperar a que lo miren.</summary>
         public void Cheer()
@@ -185,6 +216,10 @@ namespace SpellSimulator.World.Companion
             if (phase > 1000f) phase -= 1000f;
             if (humpPhase > 1000f) humpPhase -= 1000f;
             lift = Mathf.MoveTowards(lift, idle ? 1f : flee ? 0.55f : air || held ? 0f : 0.2f, dt * 2.5f);
+            erect = Mathf.MoveTowards(erect, held ? 0f : 1f, dt * 2.5f);   // brushbuddy23: siempre erguido, salvo colgando de la mano
+            // brushbuddy23b: en 2 patas cuando se queda a mirarte (o curioseando) y a ratos caminando; huyendo, en el aire o agarrado, en 4.
+            bool standUp = !held && !air && !flee && (idle ? (buddy.PlayerLooking || BrushbuddyPoseMath.BipedBout(t, seed)) : BrushbuddyPoseMath.BipedBout(t, seed));
+            biped = Mathf.MoveTowards(biped, standUp ? 1f : 0f, dt * 1.6f);
             shiver = Mathf.MoveTowards(shiver, flee ? 1f : 0f, dt * 4f);
             wiggle = shake ? BrushbuddyMotion.ShakeEnvelope(buddy.TimeInState) : Mathf.MoveTowards(wiggle, 0f, dt * 3f);
             idleWeight = Mathf.MoveTowards(idleWeight, idle ? 1f : 0f, dt * 2f);
@@ -226,12 +261,13 @@ namespace SpellSimulator.World.Companion
                 look = BrushbuddyMotion.LookAngles(root.InverseTransformPoint(buddy.LookTarget), root.InverseTransformPoint(spine[spine.Length - 1].position));
             const int turnFrom = BrushbuddyMotion.ShakeFirstBone;
             float headYaw = (look.x * lookWeight + BrushbuddyMotion.LookAroundYaw(t, seed) * (1f - lookWeight) * idleWeight) / (spine.Length - turnFrom);
-            float headPitch = Mathf.Min(look.y, BrushbuddyPoseMath.LookPitchMax) * lookWeight / 3f;   // brushbuddy22: los ojos no se van a la frente
+            float headPitch = Mathf.Min(look.y, BrushbuddyPoseMath.LookPitchMax) * lookWeight / 2f;   // brushbuddy22: los ojos no se van a la frente (23b: el cuello son 2 huesos)
             float neckStand = 0f;   // lo que levantó el cuello al pararse: la cabeza lo deshace (BrushbuddyPoseMath.HeadCounterPitch)
+            float pitchSoFar = 0f;  // cabeceo acumulado desde la cola (grados): decide el eje del giro del cuello y la cabeza
 
             for (int i = 0; i < spine.Length; i++)
             {
-                bool neck = i >= 5;
+                bool neck = i >= turnFrom;   // brushbuddy23b: el cuello es Spine_6 + Head (Spine_5 lleva las patitas delanteras)
                 float yaw = BrushbuddyBrain.CrawlAngle(phase, i, sideAmp)
                             + BrushbuddyMotion.ShakeYaw(t, i, wiggle)
                             + shiverNow * 2.5f * Mathf.Sin(t * 47f + i * 2.1f)
@@ -242,26 +278,53 @@ namespace SpellSimulator.World.Companion
                 float stand = LiftProfile[i] * (lift + notice * NoticeLift) * (1f - 0.7f * fright);
                 if (head) stand += BrushbuddyPoseMath.HeadCounterPitch(neckStand);
                 else neckStand += stand;
+                stand += BrushbuddyPoseMath.Erect(i, biped) * erect;
                 float up = stand
                            + BrushbuddyMotion.CaterpillarPitch(humpPhase, i, humpAmp)
                            + BrushbuddyMotion.Breath(t, i) * idleWeight
                            + (neck ? headPitch - BrushbuddyMotion.StartleDuck * fright - (held ? HeldNeckBend : 0f) : 0f);
                 if (air) up += 14f * Mathf.Sin(phase * 0.7f + i * 0.8f);   // se enrosca y estira en el aire
-                // La cabeza cabecea primero y gira después: el «no» y el mirar alrededor van sobre su propio eje vertical (enderezada,
-                // casi el del mundo), no sobre el del cuello inclinado. El resto de la columna, como siempre.
-                Quaternion r = head
-                    ? spineRest[i] * Quaternion.AngleAxis(UpSign * up, spineRight[i]) * Quaternion.AngleAxis(yaw, spineUp[i])
+                // El cuello y la cabeza cabecean primero y giran después: el «no» y el mirar alrededor van sobre el eje que queda vertical
+                // (brushbuddy23b: según lo que ya cabeceó todo lo de atrás, en 4 o en 2 patas; BrushbuddyPoseMath.TwistAxis). El resto, como siempre.
+                pitchSoFar += stand;
+                Quaternion r = neck
+                    ? spineRest[i] * Quaternion.AngleAxis(UpSign * up, spineRight[i])
+                      * Quaternion.AngleAxis(yaw, BrushbuddyPoseMath.TwistAxis(spineUp[i], spineForward[i], pitchSoFar))
                     : spineRest[i] * Quaternion.AngleAxis(yaw, spineUp[i]) * Quaternion.AngleAxis(UpSign * up, spineRight[i]);
-                if (i == spine.Length - 1 && tilt != 0f) r *= Quaternion.AngleAxis(tilt, spineForward[i]);   // ladea la cabeza
+                if (head && tilt != 0f) r *= Quaternion.AngleAxis(tilt, BrushbuddyPoseMath.TiltAxis(spineUp[i], spineForward[i], pitchSoFar));   // ladea la cabeza
                 spine[i].localRotation = r;
             }
 
             float legAmp = held ? HeldLegs : air ? 50f : walk * 35f;
+            float frontUpright = BrushbuddyPoseMath.FrontLegsPlanted(biped, hang, air);
+            float rearUpright = BrushbuddyPoseMath.FrontLegsPlanted(0f, hang, air);
+            int bones = spine.Length;
             for (int i = 0; i < legs.Length; i++)
             {
                 if (legs[i] == null) continue;
                 float a = legAmp * Mathf.Sin(phase * 2f + LegPhase[i]);
-                legs[i].localRotation = legRest[i] * Quaternion.AngleAxis(a, legRight[i]);
+                Quaternion swing = Quaternion.AngleAxis(a, legRight[i]);
+                // brushbuddy23d: la patita va donde va la piel en la que se pega (mismos pesos que el skin), así nunca flota ni deja
+                // hueco: ni de bracito, ni en 4 patas con el cuello levantado o girado, ni en la transición.
+                Vector3 legPos = Vector3.zero;
+                Vector4 q = Vector4.zero;
+                Quaternion first = Quaternion.identity;
+                for (int b = 0; b < bones; b++)
+                {
+                    float wb = legSkinW[i * bones + b];
+                    if (wb <= 0f) continue;
+                    legPos += wb * spine[b].TransformPoint(legSkinPos[i * bones + b]);
+                    Quaternion rb = spine[b].rotation * legSkinRot[i * bones + b];
+                    if (q == Vector4.zero) first = rb;
+                    float s = Quaternion.Dot(first, rb) < 0f ? -wb : wb;
+                    q += new Vector4(rb.x * s, rb.y * s, rb.z * s, rb.w * s);
+                }
+                q.Normalize();
+                Quaternion legRot = new Quaternion(q.x, q.y, q.z, q.w);
+                // Parada derecha (como el tronco de atrás) en el piso; de bracito, gira con la piel.
+                float upright = legs[i].parent == spine[LegBone - 1] ? rearUpright : frontUpright;
+                legRot = Quaternion.Slerp(legRot, spine[legPlantFrom[i]].rotation * legPlantRot[i], upright);
+                legs[i].SetPositionAndRotation(legPos, legRot * swing);
             }
 
             // Saltitos (alegría, festejo, respingo) y rebote de la sacudida: visuales (el cuerpo físico sigue en el piso, así no cuenta como volar).

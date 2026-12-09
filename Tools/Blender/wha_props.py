@@ -387,22 +387,29 @@ def b_profile(s):
     tail_w = 1 - smoothstep(0.02, 0.22, s)                       # la cola se ensancha en el último 20 %
     rb = R_BODY + (R_TAILB - R_BODY) * tail_w
     d_t, d_h = s * B_LEN, (1 - s) * B_LEN
-    r = rb
+    # brushbuddy23b: la cabeza se ensancha de a poco hasta R_HEAD (antes saltaba 3 mm justo donde empieza: con el cuello erguido
+    # se veía un anillo, como una gorra, debajo de la cara).
+    r = rb + (R_HEAD - rb) * smoothstep(R_HEAD * 2.5, R_HEAD * 0.8, d_h)
     if d_t < rb:
         r = rb * math.sqrt(max(0.0, 1 - (1 - d_t / rb) ** 2))
     if d_h < R_HEAD:
-        r = R_HEAD * math.sqrt(max(0.0, 1 - (1 - d_h / R_HEAD) ** 2))
+        r *= math.sqrt(max(0.0, 1 - (1 - d_h / R_HEAD) ** 2))
     return y, r, rb
 
+NAPE_SMOOTH = float(os.environ.get("BB_NAPE", "0.8"))   # brushbuddy23b: cuánto se alisa el pelo de la nuca (0 a 1)
 def fur_amount(p, nrm, s, r, rb):
     """Cuánto pelo lleva un vértice: lisa la cara y la panza, más esponjosa la cola."""
     m = min(1.0, r / (0.4 * rb))                        # se apaga en las puntas
     m *= smoothstep(-0.9, -0.45, nrm.z)                 # panza casi lisa (no atraviesa el piso)
     m *= 1.0 + 0.35 * (1 - smoothstep(0.02, 0.10, s))   # punta de la cola apenas más mechuda (sin cambiar el grosor)
-    rel = p - HEAD_C
-    if rel.length < R_HEAD * 1.4:
-        fwd = -rel.normalized().y                       # 1 = punta de la cara
-        m *= smoothstep(0.7, 0.25, fwd)
+    # brushbuddy23b: la nuca (el lado de arriba del cuello, que se pliega al erguirse) casi lisa: los copos de pelo apretados en el
+    # pliegue hacían escalones. Se apaga en el pliegue (base de la cabeza), solo arriba.
+    u = (y_tail - p.y) / (B_LEN / 8)
+    nape = smoothstep(5.6, 6.3, u) * (1 - smoothstep(7.85, 8.3, u)) * smoothstep(0.0, 0.5, nrm.z)   # 23b: el pliegue ahora es la base de la cabeza
+    m *= 1.0 - NAPE_SMOOTH * nape
+    # brushbuddy23b: el pelo se afina de a poco hacia la punta de la cabeza (antes se cortaba en la cabeza: con el cuello erguido quedaba un
+    # anillo, «la gorra», justo debajo de la cara). La cara (panza de la cabeza) ya es lisa por la regla de la panza.
+    m *= 0.3 + 0.7 * smoothstep(0.02, 0.22, p.y - y_head)
     return m
 
 bm = bmesh.new()
@@ -450,13 +457,25 @@ setmat(bodyb, M["buddy"])
 seg_len = B_LEN / len(CHAIN)
 centers = [y_tail - (i + 0.5) * seg_len for i in range(len(CHAIN))]
 bg = {n: bodyb.vertex_groups.new(name=n) for n in CHAIN}
+# brushbuddy23b (Tamara: «tiene mal la nuca»): con el cuello erguido (Spine_6 50° + Head 40°) el reparto lineal entre dos huesos
+# pellizcaba el lado de adentro de la curva (la nuca). Ahora cada vértice reparte con una campana suave (B-spline cúbica sobre la
+# posición a lo largo de la cadena, hasta 4 huesos): el giro de cada articulación se reparte en ~2 huesos y la nuca queda redonda.
+WEIGHT_K = os.environ.get("BB_WEIGHT", "cubic")
+def bspline(x):
+    x = abs(x)
+    if WEIGHT_K == "linear":
+        return max(0.0, 1.0 - x)
+    if WEIGHT_K == "quad":
+        return 0.75 - x * x if x < 0.5 else (0.5 * (1.5 - x) ** 2 if x < 1.5 else 0.0)
+    return (4 - 6 * x * x + 3 * x ** 3) / 6 if x < 1 else ((2 - x) ** 3 / 6 if x < 2 else 0.0)
 for v in bodyb.data.vertices:
-    y = max(min(v.co.y, centers[0]), centers[-1])
-    t = (centers[0] - y) / seg_len
-    i0 = min(int(t), len(CHAIN) - 2)
-    w1 = t - i0
-    bg[CHAIN[i0]].add([v.index], 1.0 - w1, 'REPLACE')
-    bg[CHAIN[i0 + 1]].add([v.index], w1, 'REPLACE')
+    u = (y_tail - v.co.y) / seg_len - 0.5          # en unidades de hueso: el hueso i tiene el centro en u = i
+    u = max(0.0, min(len(CHAIN) - 1.0, u))
+    ws = [bspline(u - i) for i in range(len(CHAIN))]
+    tot = sum(ws)
+    for i, w in enumerate(ws):
+        if w > 1e-4:
+            bg[CHAIN[i]].add([v.index], w / tot, 'REPLACE')
 
 def rigid(o, group):
     o.vertex_groups.new(name=group).add(list(range(len(o.data.vertices))), 1.0, 'REPLACE')
@@ -471,21 +490,32 @@ parts = [bodyb]
 eye_whites = []
 # ojos chicos y redondos (manga: blanco con pupila grande y un brillito). Las pupilas miran las dos al frente (paralelas),
 # no según la curva de la cabeza: así no queda bizco. Pupila grande y brillo arriba = mirada tierna.
-EYE_FWD = Vector((0, -1, 0.12)).normalized()
+# brushbuddy23 (Tamara, con la referencia del anime): camina SIEMPRE erguido, con la punta de la cabeza arriba (el rig levanta ~90° el
+# cuello). Así que la cara es el lado de la panza de la cabeza: acostado, los ojos mirarían el piso; erguido, miran al frente, y la
+# punta (con el sombrerito, BrushbuddyHatMath.TipMount) queda arriba. FACE lleva una dirección «del gusano erguido» (-Y adelante,
+# +Z arriba) a la cabeza en reposo (acostada): adelante -> panza, arriba -> punta.
+def FACE(v):
+    return Vector((v.x, -v.z, v.y))
+EYE_FWD = FACE(Vector((0, -1, 0.0))).normalized()
 for sx in (-1, 1):
-    d = Vector((sx * 0.40, -0.80, 0.40)).normalized()
+    d = FACE(Vector((sx * 0.40, -0.86, 0.16))).normalized()   # más abajo en la cara que antes (0,40): el ala del gorrito no los tapa
     c = HEAD_C + d * (R_HEAD - 0.004)
     w = aimed(sphere(0.016, c, seg=10, rings=6, m=M["eyewhite"], scale=(1, 1, 0.55)), d)
     p_ = aimed(sphere(0.0128, c + EYE_FWD * 0.0062 + d * 0.001, seg=10, rings=5, m=M["black"], scale=(1, 1, 0.5)), EYE_FWD)
-    up = Vector((0, 0, 1)) - d * d.z
+    U = FACE(Vector((0, 0, 1)))
+    up = U - d * d.dot(U)
     glint = sphere(0.0034, c + EYE_FWD * 0.0128 + up.normalized() * 0.0045 + Vector((sx * 0.003, 0, 0)), seg=6, rings=3, m=M["eyewhite"])
     parts += [rigid(w, "Head"), rigid(p_, "Head"), rigid(glint, "Head")]
     eye_whites.append(w)
 # 4 patitas cortas, todas en el frente (cerca de la cabeza, como bracitos): muñón crema + 3 garritas diminutas
-LEGS = {"Leg_FL": (-0.036, y_head + 0.10), "Leg_FR": (0.036, y_head + 0.10),
-        "Leg_BL": (-0.036, y_head + 0.27), "Leg_BR": (0.036, y_head + 0.27)}
+# brushbuddy23b (Tamara, con el peluche y el anime de referencia): las delanteras atrás de los ojos, con un cuello CORTO (la cabeza, que
+# se levanta sola 90° caminando en 4 patas); 17,5 cm de la punta (Spine_6). Antes: 10 cm («muy cerca de los ojitos») y 26 cm («demasiado
+# cuello»). Las traseras a 22,5 cm de las delanteras (Spine_4), con la cola larga detrás. En 2 patas se para sobre las traseras y endereza
+# Spine_5 + Spine_6: las delanteras quedan de bracitos (BrushbuddyPoseMath).
+LEGS = {"Leg_FL": (-0.036, y_head + 0.175), "Leg_FR": (0.036, y_head + 0.175),
+        "Leg_BL": (-0.036, y_head + 0.40), "Leg_BR": (0.036, y_head + 0.40)}
 for name, (lx, ly) in LEGS.items():
-    parts.append(rigid(cyl(0.013, 0.04, (lx, ly, 0.028), m=M["buddy"], v=8, r2=0.010), name))
+    parts.append(rigid(cyl(0.013, 0.06, (lx, ly, 0.038), m=M["buddy"], v=8, r2=0.010), name))   # 23b: 6 cm (antes 4), la punta de arriba dentro del cuerpo
     for j in (-1, 0, 1):
         cl = sphere(0.0045, (lx + j * 0.0065, ly - 0.009 - (0.002 if j == 0 else 0), 0.0035), seg=6, rings=4, m=M["claw"], scale=(0.8, 1.9, 0.75))
         cl.rotation_euler = (0, 0, j * 0.35)

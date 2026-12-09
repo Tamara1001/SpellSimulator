@@ -97,9 +97,11 @@ namespace SpellSimulator.EditorTools.Map
             var iconMaterial = AssetDatabase.LoadAssetAtPath<Material>(IconMaterialPath);
             if (iconMaterial == null) Debug.LogWarning($"[MapLab] no se encontro {IconMaterialPath}: las fichas de glifos no se veran.");
 
-            // Papel de prueba en el campo («Frente», a 3 m del inicio de la pista; el banco lo reubica en runtime).
+            // Papel de prueba en el campo. Arranca acostado en el piso («Piso», tanda lab25): lo acuesta el banco en runtime (ApplyPaper).
+            // En la escena queda de pie sobre ese punto, sin enterrarse.
             var fieldPaper = Child(root, "LabFieldPaper", Vector3.zero).transform;
-            Vector3 paperAt = trackOrigin.TransformPoint(new Vector3(0f, LabSealSpec.DefaultPaperHeight, TrackStart + LabSealSpec.DefaultPaperDistance));
+            float paperLift = LabSealBenchMath.PaperCenterHeight(LabSealSpec.DefaultPaperHeight, 0f, LabSealSpec.DefaultPaperSize);
+            Vector3 paperAt = trackOrigin.TransformPoint(new Vector3(0f, paperLift, TrackStart + LabSealSpec.DefaultPaperDistance));
             DrawingCanvas paper = ClonePaper(fieldPaper, "LabBenchPaper", LabSealSpec.DefaultPaperSize, paperAt, root.rotation, true);
             if (paper == null) Debug.LogWarning("[MapLab] falta PaperCanvas en la escena: el banco no tiene papel de prueba.");
             Vector3 paperGround = GroundAt(root, new Vector3(0f, 0f, TrackStart + LabSealSpec.DefaultPaperDistance));
