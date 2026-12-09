@@ -54,6 +54,9 @@ namespace SpellSimulator.Player
             // En red, el mismo camino que agarrar y arrojar (PlayerInteractor.TryGrab / Throw): se toma el cuerpo (lo que sostiene otro
             // jugador no se toca), se lanza y se suelta en el mismo cuadro; NetWorld manda la soltada con la velocidad final.
             GameObject body = target.gameObject;
+            // mpbarrido25d: en un cliente lo compartido que sigue al anfitrión (cinemático) no se empuja: el empujón no lo movía y la soltada
+            // llegaba sin la marca de flotar, así que en el anfitrión se caía.
+            if (Net.NetCast.IsClientOnly && target.isKinematic && body.TryGetComponent(out Net.NetBody _)) return;
             if (!Net.NetWorld.AllowLocalGrab(body)) return;
             Holdable.Mark(body, Holdable.LocalOwnerId);
             if (!target.isKinematic)

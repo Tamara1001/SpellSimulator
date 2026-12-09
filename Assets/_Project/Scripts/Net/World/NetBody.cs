@@ -49,6 +49,8 @@ namespace SpellSimulator.Net
         public bool PendingRelease;
         /// <summary>mpbarrido25: el cliente mandó «agarro» y el anfitrión todavía no lo confirmó (un «suelto» viejo que llegue antes se ignora).</summary>
         public bool AwaitingGrabAck;
+        /// <summary>mpbarrido25d: cuándo se mandó el último «agarro» (sin confirmación en <see cref="NetBodyMath.GrabResendSeconds"/>, se repite).</summary>
+        public float GrabSentAt;
         public float GhostUntil;
 
         // Anfitrion: quien lo solto por ultima vez y cuando (contacto entre jugadores: lo recien tirado no golpea a quien lo tiro).

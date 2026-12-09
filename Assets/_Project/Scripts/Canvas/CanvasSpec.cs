@@ -99,6 +99,16 @@ namespace SpellSimulator.Canvas
         /// </summary>
         public static float EffectiveInkSign(float inkSign, bool reversed) => reversed ? -inkSign : inkSign;
 
+        /// <summary>
+        /// mpbarrido25d: en un cliente el lienzo compartido lo mueve el anfitrión; el acople local copia lo que se ve (su centro en el slot del
+        /// atril o no), con histéresis para no parpadear mientras llega a la pose: se acopla a menos de <see cref="NetDockDistance"/> y se
+        /// suelta a más de <see cref="NetUndockDistance"/> (m).
+        /// </summary>
+        public const float NetDockDistance = 0.08f, NetUndockDistance = 0.25f;
+
+        /// <summary>mpbarrido25d: si el lienzo seguidor debe figurar acoplado, sabiendo si ya lo está y a qué distancia (m) está su centro del slot.</summary>
+        public static bool NetDocked(bool docked, float distance) => distance <= (docked ? NetUndockDistance : NetDockDistance);
+
         /// <summary>El lienzo suelto se acopla a un slot si su centro esta a menos de <see cref="SlotSnapDistance"/> de el.</summary>
         public static bool InSnapRange(Vector3 canvasCenter, Vector3 slot) => (canvasCenter - slot).sqrMagnitude <= SlotSnapDistance * SlotSnapDistance;
 

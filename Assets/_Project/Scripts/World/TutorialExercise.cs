@@ -130,10 +130,23 @@ namespace SpellSimulator.World
                 && TutorialExerciseRules.HardEnough(collision.relativeVelocity.magnitude)) Complete();
         }
 
+        /// <summary>mpbarrido25d: se cumplió un ejercicio en esta máquina (Net.NetTutorial, en el anfitrión, les avisa a los demás).</summary>
+        public static event System.Action<TutorialExercise> Completed;
+
+        /// <summary>mpbarrido25d: el ejercicio de esa clase en ese lugar (el que avisó el anfitrión), o null.</summary>
+        public static TutorialExercise Find(Kind mode, Vector3 spot)
+        {
+            for (int i = 0; i < all.Count; i++)
+                if (all[i] != null && all[i].kind == mode && TutorialExerciseRules.SameExercise(all[i].transform.position, spot)) return all[i];
+            return null;
+        }
+
         /// <summary>Marca el ejercicio como cumplido (lo usan el juego y las pruebas).</summary>
         public void Complete()
         {
+            bool was = done;
             done = true;
+            if (!was) Completed?.Invoke(this);
             if (glow != null) glow.SetActive(true);
             if (ghost != null) ghost.SetActive(false);
         }
