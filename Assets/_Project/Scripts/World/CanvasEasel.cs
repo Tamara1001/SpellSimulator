@@ -21,12 +21,16 @@ namespace SpellSimulator.World
         private static readonly List<CanvasEasel> All = new List<CanvasEasel>();
         private static readonly Vector3[] SlotPositions = new Vector3[MaxEasels];
         private static readonly bool[] Occupied = new bool[MaxEasels];
+        private static readonly bool[] Fits = new bool[MaxEasels];
 
         [SerializeField, Tooltip("Lienzo que arranca en el slot (y vuelve a el con el reinicio del mundo).")]
         private PhysicalCanvas startCanvas;
 
         [SerializeField, Tooltip("Arranca invertido: dispara por detras (lejos de quien dibuja). P. ej. el laboratorio del lago.")]
         private bool startReversed;
+
+        [SerializeField, Tooltip("atriles25b: lado maximo (m) del lienzo que acepta el slot; 0 = sin tope. Los caballetes chicos no aceptan la hoja L.")]
+        private float maxCanvasSide;
 
         private PhysicalCanvas occupant;
 
@@ -41,8 +45,9 @@ namespace SpellSimulator.World
         public bool Reversed => reversed;
 
         /// <summary>Lo llama el generador de escena (Editor) despues de AddComponent.</summary>
-        public void Configure(Transform slot, PhysicalCanvas startCanvas, bool startReversed = false)
+        public void Configure(Transform slot, PhysicalCanvas startCanvas, bool startReversed = false, float maxCanvasSide = 0f)
         {
+            this.maxCanvasSide = maxCanvasSide;
             this.slot = slot;
             this.startCanvas = startCanvas;
             this.startReversed = startReversed;
@@ -97,11 +102,20 @@ namespace SpellSimulator.World
                 CanvasEasel e = All[i];
                 SlotPositions[i] = e.slot != null ? e.slot.position : e.transform.position;
                 Occupied[i] = e.Occupant != null && e.Occupant != canvas;
+                Fits[i] = e.Accepts(canvas);
             }
-            int index = CanvasRules.NearestSlot(center, SlotPositions, Occupied, n, true);
+            int index = CanvasRules.NearestSlot(center, SlotPositions, Occupied, Fits, n, true);
             if (index < 0) return false;
             All[index].Place(canvas);
             return true;
+        }
+
+        /// <summary>atriles25b: el lienzo entra en este slot (los caballetes chicos no aceptan la hoja L).</summary>
+        public bool Accepts(PhysicalCanvas canvas)
+        {
+            if (maxCanvasSide <= 0f || canvas == null) return true;
+            var drawing = canvas.GetComponentInChildren<DrawingCanvas>();
+            return drawing == null || CanvasRules.FitsSlot(drawing.WorldSize, maxCanvasSide);
         }
 
         /// <summary>Pone <paramref name="canvas"/> en el slot (el que estaba sale al costado).</summary>

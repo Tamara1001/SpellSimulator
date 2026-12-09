@@ -1,5 +1,6 @@
 using UnityEditor;
 using UnityEngine;
+using SpellSimulator.Canvas;
 using SpellSimulator.World;
 using SpellSimulator.World.Map;
 
@@ -124,7 +125,7 @@ namespace SpellSimulator.EditorTools.Map
             root.AddComponent<MeshFilter>().sharedMesh = MapBuilder.SaveMesh(b.Build($"Stand_{name}"));
             root.AddComponent<MeshRenderer>().sharedMaterial = material;
             MountSlot(root, template, material, name + "_Canvas", local + Vector3.forward * 0.006f, Vector3.forward, Vector3.up, size, size, false,
-                button + Vector3.forward * 0.03f, Quaternion.identity, true, FieldEaselMass);
+                button + Vector3.forward * 0.03f, Quaternion.identity, true, FieldEaselMass, CanvasRules.SmallSlotMaxSide);
             Undo.RegisterCreatedObjectUndo(root, name);
         }
 
@@ -133,10 +134,11 @@ namespace SpellSimulator.EditorTools.Map
         /// <summary>
         /// Lo que tiene todo soporte con slot (A, B y C): el lienzo agarrable acoplado al arrancar en <paramref name="centerLocal"/> (cara hacia
         /// <paramref name="faceLocal"/>, arriba <paramref name="topLocal"/>), el slot de CanvasEasel, el botón de invertir el disparo y las físicas
-        /// de los objetos pesados (rigidbody + Movable: agarrar, empujar, tirar y reinicio).
+        /// de los objetos pesados (rigidbody + Movable: agarrar, empujar, tirar y reinicio). Con <paramref name="maxCanvasSide"/> &gt; 0 el slot no
+        /// acepta lienzos mas grandes (atriles25b: el caballete chico no lleva la hoja L).
         /// </summary>
         private static CanvasEasel MountSlot(GameObject root, GameObject template, Material material, string canvasId, Vector3 centerLocal,
-            Vector3 faceLocal, Vector3 topLocal, float width, float height, bool reversed, Vector3 buttonLocal, Quaternion buttonRot, bool icon, float mass)
+            Vector3 faceLocal, Vector3 topLocal, float width, float height, bool reversed, Vector3 buttonLocal, Quaternion buttonRot, bool icon, float mass, float maxCanvasSide = 0f)
         {
             Quaternion canvasRotation = Quaternion.LookRotation(-(root.transform.rotation * faceLocal), root.transform.rotation * topLocal);
             var canvas = Grabbable(template, material, canvasId, root.transform.TransformPoint(centerLocal), canvasRotation, width, height, Dressing.None);
@@ -149,7 +151,7 @@ namespace SpellSimulator.EditorTools.Map
             slot.localPosition = centerLocal;
             slot.localRotation = Quaternion.LookRotation(faceLocal, topLocal);
             var easel = root.AddComponent<CanvasEasel>();
-            easel.Configure(slot, canvas.GetComponent<PhysicalCanvas>(), reversed);
+            easel.Configure(slot, canvas.GetComponent<PhysicalCanvas>(), reversed, maxCanvasSide);
             ReverseButton(root.transform, easel, buttonLocal, buttonRot, icon);
             MovablesSetup.MakeMovable(root, mass, "atril", MovablesSetup.WoodProfile());
             EditorUtility.SetDirty(easel);

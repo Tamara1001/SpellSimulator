@@ -2225,6 +2225,14 @@ namespace SpellSimulator.EditorTools
                 var giant = Find("Easel_GiantCanvas_Field");
                 var giantMesh = giant != null ? giant.GetComponent<MeshFilter>()?.sharedMesh : null;
                 bool giantWide = giantMesh != null && giantMesh.bounds.size.x > 1.6f && giantMesh.bounds.size.x < 2f;
+                // atriles25b: la hoja L del gigante no entra en un caballete chico, y en el ancho si.
+                var giantEasel = giant != null ? giant.GetComponent<SpellSimulator.World.CanvasEasel>() : null;
+                SpellSimulator.World.CanvasEasel smallEasel = null;
+                foreach (var e in Object.FindObjectsByType<SpellSimulator.World.CanvasEasel>(FindObjectsSortMode.None))
+                    if (e.name.StartsWith("Easel_") && e.name.EndsWith("_A")) { smallEasel = e; break; }
+                var paperL = giantEasel != null ? giantEasel.Occupant : null;
+                Check(paperL != null && smallEasel != null && !smallEasel.Accepts(paperL) && giantEasel.Accepts(paperL),
+                    "atriles25b: la hoja L entra en el caballete ancho y no en el chico");
                 Check(fieldEasels > 0 && fieldOk == fieldEasels && giantWide,
                     $"atriles25: {fieldOk}/{fieldEasels} caballetes sueltos de tutorial exterior con slot, botón y física; el gigante es el ancho ({(giantMesh != null ? giantMesh.bounds.size.x : 0f):F2} m)");
             }

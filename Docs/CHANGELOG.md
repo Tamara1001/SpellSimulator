@@ -5,6 +5,15 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-09 — Los caballetes chicos no aceptan la hoja L (atriles25b)
+
+- Un lienzo de 1 × 1,4 no entra en un caballete de tutorial exterior de 0,55: el caballete chico (`CanvasDesigns.FieldEasel`) tiene tope
+  `CanvasRules.SmallSlotMaxSide` (0,75 m: entran las hojas S y M). La L se acopla solo en los de la familia y en el grande y ancho.
+- `CanvasEasel`: nuevo `maxCanvasSide` (0 = sin tope), `Accepts`, y `TrySnap` saltea los slots donde el lienzo no entra
+  (`CanvasRules.FitsSlot` y `NearestSlot` con `fits`). No se agrega girar el lienzo en el marco (Tamara).
+- Test nuevo `Atriles25TopeTests` y chequeo en `HarnessPlaySmoke` («atriles25b: la hoja L entra en el caballete ancho y no en el chico»).
+- Necesita Build. Docs: este CHANGELOG.
+
 ## 2026-12-09 — Catálogo de caballetes y atriles estándar (atriles25; absorbe estandares24-caballetes)
 
 - Tamara: «siempre caballetes/atriles estándar». El atril alto del laboratorio («lindo pero no estándar») sale de todos los atriles de 24 y 24b
