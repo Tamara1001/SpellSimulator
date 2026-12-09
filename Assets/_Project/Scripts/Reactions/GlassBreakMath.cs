@@ -22,6 +22,19 @@ namespace SpellSimulator.Reactions
         /// <summary>Angulo aureo (grados): reparte las esquirlas parejo sobre el disco sin grilla.</summary>
         public const float GoldenAngle = 137.50776f;
 
+        /// <summary>smoke16: velocidad de caida (m/s) por debajo de la cual el que cayo por el vidrio cuenta como apoyado.</summary>
+        public const float LandedMaxFallSpeed = 1.5f;
+        /// <summary>smoke16: lo minimo (m) que tiene que haber bajado desde donde estaba parado para contar como aterrizado.</summary>
+        public const float LandedMinDrop = 0.3f;
+
+        /// <summary>
+        /// smoke16: ¿el que estaba encima del vidrio ya aterrizo? En el piso, casi sin velocidad de caida y mas abajo que al romperse. Antes
+        /// bastaba con que el control dijera «en el piso» una vez despues de 0,3 s: si eso pasaba en plena caida (apoyado un instante en
+        /// algo que tambien caia), la proteccion vencia antes del golpe contra el piso 2 y la caida de 5 m le sacaba vida (100 → 86).
+        /// </summary>
+        public static bool RiderLanded(bool grounded, float verticalSpeed, float dropped)
+            => grounded && verticalSpeed > -LandedMaxFallSpeed && dropped >= LandedMinDrop;
+
         /// <summary>
         /// ¿Este golpe rompe el vidrio? Lo rompe un objeto rapido con impulso suficiente o uno muy pesado aunque venga lento.
         /// <paramref name="mass"/> es la masa del otro (0 si es estatico: nunca rompe).

@@ -2290,7 +2290,9 @@ namespace SpellSimulator.EditorTools
                 var lampGo = GameObject.Find("Lantern_Wind");
                 var bellGo = GameObject.Find("Tower_Bell");
                 var bell = bellGo != null ? bellGo.GetComponent<Rigidbody>() : null;
-                var ringer = Object.FindFirstObjectByType<BellRinger>();
+                // smoke16: el badajo de ESTA campana. FindFirstObjectByType podia devolver el del carillón del jardín de viento (KI-204 tambien
+                // le puso un BellRinger): se empujaba la campana de la torre y se contaban los toques del carillón.
+                var ringer = bellGo != null ? bellGo.GetComponentInChildren<BellRinger>() : null;
                 bool lampFixed = lampGo != null && lampGo.GetComponent<Rigidbody>() == null, rings = false;
                 if (bell != null && ringer != null)
                 {
