@@ -5,6 +5,17 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-09 — puente25: el puente del arroyo ya no toca el agua y se camina normal
+
+- Causa (Tamara: «llega a tocar el agua, se tambalea raro y no se puede caminar normal»): los anclajes caían en la barranca (suelo −0,8 m): el
+  tablero quedaba a 0,66 m del agua y el medio, con 0,35 m de caída y lo que cedía la cadena de juntas, llegaba al agua. La cadena de tablas
+  de 5 kg con juntas la empujaba el cuerpo del jugador y el solver la sacudía, con escalones entre tablas.
+- `MapRopes`: anclajes a ancho del arroyo + 3 m (arriba de la barranca), caída de reposo 0,15 m y `BridgeSwayMath.DeckHeight` (lo más hundido
+  nunca a menos de 0,8 m del agua). Necesita `MapBuilder.Build()`.
+- `RopeBridge`: tablas cinemáticas sobre una curva calculada (`BridgeSwayMath`, con test): se hunde suave bajo quien camina, se hamaca un poco
+  de costado y la cara de arriba es continua. Una roca pesada sigue cortando una tabla; el reinicio la rearma.
+- Smoke: dos chequeos nuevos (altura mínima sobre el agua con el jugador encima y el jugador cruzando). KNOWN_ISSUES: cerrado el de puente18.
+
 ## 2026-12-09 — BRUSHBUDDY23 (PC2): el Brushbuddy camina erguido en 4 o en 2 patas, con cuello, la cara al frente, la nuca lisa y el gorrito en la punta
 
 - **Ojos y gorrito** (Tamara: «cuando camina tiene los ojos en la frente y el sombrerito en la nuca»): caminando, el cuello casi no se levantaba y los ojos y el gorrito estaban montados para una cabeza acostada. Ahora la cabeza camina siempre vertical, los ojos van en la cara del lado de la panza de la cabeza (`wha_props.py`, `FACE`) y el gorrito en la punta, a lo largo de ella (`BrushbuddyHatMath.TipMount`/`TipFrame`). Se borró el ajuste por pose de brushbuddy22 (`Stand`, `HatForward`/`HatTilt`/`StandWeight`).

@@ -2480,6 +2480,54 @@ namespace SpellSimulator.EditorTools
                 Check(settled && hangs && cut && rebuilt,
                     $"KI-205: el puente colgante del arroyo asienta, cuelga y se corta con 400 kg; el reinicio lo rearma (tablas {planksN}, asentado {settled}, caida al medio {midDrop:F2} m, cortes {brokenAfterLoad}, rearmado {rebuilt})");
             }
+            // --- puente25: el tablero del puente del arroyo queda lejos del agua, tambien con el jugador encima, y el jugador lo cruza
+            // caminando (en el piso todo el cruce: sin trabarse ni rebotar en las tablas).
+            {
+                var bridgeGo = GameObject.Find("RopeBridge_Arroyo");
+                var bridge = bridgeGo != null ? bridgeGo.GetComponent<RopeBridge>() : null;
+                var me = SpellSimulator.Core.PlayerRegistry.Local;
+                var pBody = me != null && me.Root != null ? me.Root.GetComponent<Rigidbody>() : null;
+                var pMove = me != null && me.Root != null ? me.Root.GetComponent<PlayerMovement>() : null;
+                bool crossed = false, wasOn = false;
+                int onFrames = 0, groundedFrames = 0;
+                float minClear = float.PositiveInfinity, maxDip = 0f;
+                if (bridge != null && pBody != null && pMove != null && world != null)
+                {
+                    world.ResetWorld();
+                    for (float end = Time.time + 0.5f; Time.time < end;) yield return null;
+                    Vector3 home = pBody.position;
+                    Vector3 a = bridge.AnchorA, b = bridge.AnchorB, along = b - a;
+                    along.y = 0f;
+                    along.Normalize();
+                    // Parado sobre el escalon del lado A, mirando al puente; despues «camina» a 2,5 m/s hacia B (la velocidad horizontal
+                    // se fija en cada paso de fisica; la vertical, el piso y los escalones los resuelve PlayerMovement como siempre).
+                    Vector3 start = a - along * 0.6f + Vector3.up * (pMove.FeetOffset + 0.05f);
+                    pBody.position = start; pBody.transform.position = start; pBody.linearVelocity = Vector3.zero;
+                    for (float end = Time.time + 0.3f; Time.time < end;) yield return null;
+                    for (float end = Time.time + 9f; Time.time < end && !crossed;)
+                    {
+                        yield return new WaitForFixedUpdate();
+                        Vector3 v = pBody.linearVelocity;
+                        pBody.linearVelocity = new Vector3(along.x * 2.5f, v.y, along.z * 2.5f);
+                        if (bridge.PlayerOn)
+                        {
+                            wasOn = true;
+                            onFrames++;
+                            if (pMove.IsGrounded) groundedFrames++;
+                        }
+                        minClear = Mathf.Min(minClear, bridge.LowestDeckY - SpellSimulator.World.Map.ValleyShape.WaterLevel);
+                        maxDip = Mathf.Max(maxDip, bridge.Dip);
+                        crossed = Vector3.Dot(pBody.position - b, along) > 0.4f;
+                    }
+                    pBody.position = home; pBody.transform.position = home; pBody.linearVelocity = Vector3.zero;
+                    yield return null;
+                }
+                float groundedShare = onFrames > 0 ? groundedFrames / (float)onFrames : 0f;
+                Check(bridge != null && minClear >= BridgeSwayMath.MinClearance && maxDip <= BridgeSwayMath.MaxDip + 1e-4f,
+                    $"puente25: el tablero del puente del arroyo queda lejos del agua, también con el jugador encima (mínimo {minClear:F2} m sobre el agua, pide {BridgeSwayMath.MinClearance:F1}; hundimiento máx {maxDip:F3} m)");
+                Check(crossed && wasOn && groundedShare >= 0.9f,
+                    $"puente25: el jugador cruza el puente caminando sin trabarse (cruzó {crossed}, pisó el tablero {wasOn}, en el piso {groundedShare:P0} de {onFrames} pasos)");
+            }
             // --- KI-203: bolos del taller de piedra. Una roca redonda soltada sobre el papel de arriba rueda por la rampa y voltea los bolos A
             // (farolito prendido, los B quietos); los bolos se paran solos a los 6 s; con un muro en el lugar del ejercicio 2, la roca va a los B.
             {

@@ -6,15 +6,21 @@ namespace SpellSimulator.EditorTools.Map
 {
     /// <summary>
     /// Sogas y articulaciones del mapa (KI-205, aprobado por Tamara el 2026-12-07): por ahora el puente colgante sobre el arroyo de
-    /// la cascada. Los postes son malla estatica; las tablas las arma <see cref="RopeBridge"/> en Play (se cortan y el reinicio las rearma).
+    /// la cascada. Los postes son malla estatica; las tablas las arma <see cref="RopeBridge"/> en Play (cinematicas desde puente25: se hamacan
+    /// con una curva calculada; una roca pesada corta una y el reinicio las rearma).
     /// </summary>
     public static class MapRopes
     {
         /// <summary>Fraccion del tramo WaterfallBase → RiverEnd donde cruza el puente.</summary>
         public const float BridgeT = 0.55f;
-        /// <summary>Distancia (m) del eje del arroyo a cada anclaje.</summary>
-        public const float BridgeHalfSpan = ValleyShape.RiverHalfWidth + 1.5f;
-        private const float DeckWidth = 1.1f, PlankDepth = 0.5f, Gap = 0.04f, Thickness = 0.07f, RailHeight = 0.85f, Sag = 0.35f;
+        /// <summary>
+        /// Distancia (m) del eje del arroyo a cada anclaje. puente25: era el ancho del arroyo + 1,5 m y los anclajes caian en la barranca
+        /// (suelo a −0,8 m): el tablero quedaba a 0,66 m del agua y el medio, con la caida de 0,35 m y lo que cedia la cadena, la tocaba.
+        /// Con + 3 m los anclajes quedan arriba de la barranca (suelo ~0,15 m, 1,45 m sobre el agua).
+        /// </summary>
+        public const float BridgeHalfSpan = ValleyShape.RiverHalfWidth + 3f;
+        // puente25: la caida de reposo es la flecha chica de BridgeSwayMath (antes 0,35 m).
+        private const float DeckWidth = 1.1f, PlankDepth = 0.5f, Gap = 0.04f, Thickness = 0.07f, RailHeight = 0.85f, Sag = BridgeSwayMath.RestSag;
 
         private static readonly Color Rope = new Color(0.78f, 0.66f, 0.45f);
 
@@ -59,7 +65,8 @@ namespace SpellSimulator.EditorTools.Map
             Vector2 endA = center - across * BridgeHalfSpan, endB = center + across * BridgeHalfSpan;
             Vector3 groundA = MapBuilder.Ground(endA.x, endA.y), groundB = MapBuilder.Ground(endB.x, endB.y);
             // Tablero a la altura de la orilla mas alta (+15 cm), asi los dos extremos salen del piso y el medio cuelga sobre el agua.
-            float deckY = Mathf.Max(groundA.y, groundB.y) + 0.15f;
+            // puente25: y nunca tan bajo que lo mas hundido (caida de reposo + hundimiento maximo) quede a menos de 0,8 m del agua.
+            float deckY = BridgeSwayMath.DeckHeight(groundA.y, groundB.y, ValleyShape.WaterLevel, Sag);
             Vector3 mid = new Vector3(center.x, deckY, center.y);
             Quaternion rot = Quaternion.LookRotation(new Vector3(across.x, 0f, across.y), Vector3.up);
 

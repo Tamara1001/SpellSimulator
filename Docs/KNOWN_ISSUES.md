@@ -26,7 +26,7 @@ una calcomanía de tinta (`InscribedDecal`) con collider sólido; si el mueble s
 movía siendo cinemático, la calcomanía quedaba flotando: invisible si estaba vacía, frenaba al jugador y se podía dibujar en ella. Ahora el
 collider es trigger (el rayo de dibujo lo ve, el cuerpo lo atraviesa), sigue siempre a su superficie y se borra si el collider se apaga.
 ### KI-234
-🟢 `abierto 2026-12-08 (PC2, puente18)` — Puente del arroyo: falta la causa de fondo del corte de juntas al armarse en el build (el smoke del Editor pasa). Ahora queda fijo y caminable; la causa la da el log `[Puente] … queda fijo` de la próxima prueba.
+✅ `cerrado 2026-12-09 (PC2, puente25)` — Puente del arroyo: ya no hay juntas que se corten al armarse. Las tablas son cinemáticas sobre una curva calculada (`BridgeSwayMath`), el tablero quedó arriba de la barranca (≥ 0,8 m sobre el agua con el jugador encima) y se camina normal. Era: «falta la causa de fondo del corte de juntas al armarse en el build».
 
 ### KI-232
 🟢 `abierto 2026-12-08 (PC2, cueva-tierra18)` — El polvo al pegar de las rocas de tierra sale solo en el anfitrión: las copias de red son cinemáticas y no chocan. Si hace falta, se puede mandar por `NetEffectsSync`.
