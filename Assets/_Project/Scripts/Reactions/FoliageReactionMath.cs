@@ -21,10 +21,33 @@ namespace SpellSimulator.Reactions
         public const float WindMaxThin = 0.85f;
         /// <summary>Raleo por unidad de quemado: la copa queda sin hojas un poco antes de que el arbol termine de arder.</summary>
         public const float BurnThinGain = 1.15f;
-        /// <summary>Segundos sin viento ni fuego antes de que la copa empiece a crecer de nuevo.</summary>
-        public const float RegrowDelay = 8f;
-        /// <summary>Segundos que tarda en volver a crecer una copa pelada entera (como el rebrote de lo que se rompe).</summary>
-        public const float RegrowSeconds = 120f;
+        /// <summary>
+        /// Segundos sin viento ni fuego, y con el tronco ya limpio de carbon (<see cref="LeavesWait"/>), antes de que la copa empiece a
+        /// crecer de nuevo. follaje18: era 8 s (Tamara: «las hojas rebrotan demasiado rapido»).
+        /// </summary>
+        public const float RegrowDelay = 30f;
+        /// <summary>Segundos que tarda en volver a crecer una copa pelada entera. follaje18: era 120 s.</summary>
+        public const float RegrowSeconds = 180f;
+        /// <summary>follaje18: segundos despues de apagarse el fuego antes de que el carbon del arbol empiece a irse.</summary>
+        public const float CharFadeDelay = 10f;
+        /// <summary>follaje18: segundos que tarda un arbol carbonizado entero en volver a su color (tronco y ramas, de a poco).</summary>
+        public const float CharFadeSeconds = 75f;
+        /// <summary>follaje18: quemado por debajo del cual el tronco cuenta como limpio y las hojas ya pueden volver.</summary>
+        public const float CharClearAt = 0.02f;
+
+        /// <summary>
+        /// follaje18: quemado (lo que se ve carbonizado) despues de un tick de recuperacion. No baja mientras arde ni antes de
+        /// <see cref="CharFadeDelay"/> desde que se apago; despues, un arbol negro entero vuelve a su color en <see cref="CharFadeSeconds"/>.
+        /// Con las hojas que rebrotan recien con el tronco limpio: carbon 1 → limpio a los 85 s, hojas desde los ~115 s, copa entera a los ~5 min.
+        /// </summary>
+        public static float CharFade(float burnProgress, float sinceFire, bool burning, float dt)
+        {
+            if (burnProgress <= 0f || burning || sinceFire < CharFadeDelay) return burnProgress;
+            return Mathf.Max(0f, burnProgress - Mathf.Max(0f, dt) / CharFadeSeconds);
+        }
+
+        /// <summary>follaje18: true si las hojas todavia esperan (el arbol sigue con carbon a la vista).</summary>
+        public static bool LeavesWait(float burnProgress) => burnProgress > CharClearAt;
         /// <summary>Hojitas que salen volando al pelar una copa entera (antes del presupuesto de particulas).</summary>
         public const float LeavesPerThin = 40f;
         /// <summary>Humedad desde la que una copa gotea.</summary>
