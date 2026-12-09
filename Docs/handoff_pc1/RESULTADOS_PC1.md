@@ -6,6 +6,21 @@ tags: [handoff, coordinacion]
 Lo escribe la PC1 (RTX 3080) después de cada corrida; la PC2 lo lee al hacer `git fetch`. Formato y reglas en
 [ORQUESTADOR_PC1.md](ORQUESTADOR_PC1.md). La más nueva arriba.
 
+## 2026-12-09 — main 45ff2f04 (build intermedia: tandas 16 física, 17 y 18 parcial, puntos 134–147)
+
+- **Merge** en PC1 (`e3ae2f27`): solo hubo conflicto en `CHANGELOG.md` y `KNOWN_ISSUES.md` (se dejaron los dos lados). Compila limpio.
+- **Mapa:** `MapBuilder.Build()` + `Apply Lighting` en 68 s, sin errores en consola. Se commitearon la escena, `Art/Generated`,
+  `MapBaseline.json`, `SpellRock.mat` y los cinco `Stylized*.mat` que pide sin-celshading (`c1f67b24`).
+- **EditMode:** 1605/1606. Falla solo `BodyTurnMathTests.SmallHeadTurn_BodyStaysUntilDwell` (multiplayer6, el del punto 134).
+- **Smoke:** los FAIL de «avatar local» (cabeza −100 cm, pierna 180°) y del editor de personaje (pelo, cara, capa y piel en False) eran del
+  chequeo: multiplayer6 puso el cuerpo bajo `CuerpoGiro` y el smoke buscaba `AvatarLocal` como hijo directo. Arreglado en `656865df`; en
+  Play la cabeza queda a 10,9 cm y todo el editor de personaje en True. Siguen los FAIL de antes: arte A2 (contorno, Read/Write de opt-mapa),
+  vista de frente de `Easel_Door_Canvas`, bloom adaptativo (target Android), bolos, molino (giro 0), jardín de viento y vidrio (vida 100→90).
+- **KI-235 (PC1):** «mesa invisible» y dibujo en el aire en la torre. Eran calcomanías de tinta con collider sólido que quedaban flotando
+  al romperse o moverse el mueble (la mesa de trabajo es inscribible por la torre y se rompe). Ahora son trigger, siguen a su superficie y
+  se borran si el collider se apaga (`d9c6cf32`).
+- Capturas y RunCommand de los puntos 136 y 137: pendientes, como dice `PC1_PENDIENTE.md`.
+
 ## 2026-12-09 — main 4853a7fa (fase A de optimización y tanda 16, puntos 125–133)
 
 - **126 Mapa regenerado.** `[Legibles] 1007 mallas generadas en la escena; sin Read/Write: 855 (49,6 MB); legibles: suelo 1 (3,1 MB); fuego 93 (5,1 MB);
