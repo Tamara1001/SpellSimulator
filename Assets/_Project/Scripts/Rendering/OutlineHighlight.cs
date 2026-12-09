@@ -85,6 +85,7 @@ namespace SpellSimulator.Rendering
                 mr.sharedMaterials = mats;
                 mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                 mr.receiveShadows = false;
+                SetHullBounds(mr, mf.sharedMesh);
                 hulls.Add(go);
             }
         }
@@ -94,10 +95,49 @@ namespace SpellSimulator.Rendering
             if (material != null) Destroy(material);
         }
 
+        // Se ve si su dueño lo quiere visible (SetVisible) y el contorno de apuntado no lo está tapando (SetSuppressed).
+        private bool wanted = true, suppressed;
+
         /// <summary>Muestra u oculta el contorno (p. ej. mientras se sostiene el objeto).</summary>
         public void SetVisible(bool visible)
         {
+            wanted = visible;
+            RefreshHulls();
+        }
+
+        /// <summary>
+        /// <see cref="AimOutline"/> lo oculta mientras marca este mismo objeto (dos cascos del mismo ancho se pisan) y lo devuelve al
+        /// dejar de apuntarlo. No cambia lo pedido con <see cref="SetVisible"/>.
+        /// </summary>
+        public void SetSuppressed(bool on)
+        {
+            suppressed = on;
+            RefreshHulls();
+        }
+
+        private void RefreshHulls()
+        {
+            bool visible = wanted && !suppressed;
             for (int i = 0; i < hulls.Count; i++) if (hulls[i] != null) hulls[i].SetActive(visible);
+        }
+
+        private static readonly int HullCenterId = Shader.PropertyToID("_HullCenter");
+        private static readonly int HullExtentId = Shader.PropertyToID("_HullExtent");
+        private static MaterialPropertyBlock hullBlock;
+
+        /// <summary>
+        /// Le pasa al casco la caja local de su malla: el shader empuja desde ahí y el casco queda cerrado y parejo, también girado o
+        /// escalado (apuntado17). Solo al crear o reasignar un casco, no por frame. Lo usan este componente y <see cref="AimOutline"/>.
+        /// </summary>
+        public static void SetHullBounds(MeshRenderer hull, Mesh mesh)
+        {
+            if (hull == null || mesh == null) return;
+            hullBlock ??= new MaterialPropertyBlock();
+            hullBlock.Clear();
+            Bounds b = mesh.bounds;
+            hullBlock.SetVector(HullCenterId, b.center);
+            hullBlock.SetVector(HullExtentId, b.extents);
+            hull.SetPropertyBlock(hullBlock);
         }
 
         /// <summary>Agrega el resaltado a un objeto (idempotente).</summary>

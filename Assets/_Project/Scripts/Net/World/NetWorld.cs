@@ -656,7 +656,7 @@ namespace SpellSimulator.Net
                 if (b.TryGetComponent(out IInteractable interactable)) interactable.OnDrop();
                 if (pin) PinnedBody.Pin(rb, b.OriginalKinematic, b.OriginalGravity);
             }
-            if (!rb.isKinematic) { rb.linearVelocity = vel; rb.angularVelocity = ang; }
+            if (!rb.isKinematic && !pin) { rb.linearVelocity = vel; rb.angularVelocity = ang; }
             b.EverSent = false; // que el proximo cuadro lo mande entero
             SendHeld(b, Holdable.NoOwner);
         }

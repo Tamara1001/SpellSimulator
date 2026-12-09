@@ -44,7 +44,8 @@ namespace SpellSimulator.Tests
             var rows = new List<SheetRow>();
             var ctx = new SheetContext { MainRight = true, HasTool = true, DrewOnce = true, CanSwitchOrThrow = true };
             ControlHintMath.BuildRows(true, ctx, Learned, rows);
-            CollectionAssert.AreEqual(new[] { PlayerAction.Draw, PlayerAction.Grab, PlayerAction.NextSlot, PlayerAction.Jump }, Actions(rows));
+            // Con herramienta en la mano principal no hay «Agarrar» (tooltips18): su gatillo la sostiene o dibuja.
+            CollectionAssert.AreEqual(new[] { PlayerAction.Draw, PlayerAction.NextSlot, PlayerAction.Jump }, Actions(rows));
             ControlHintMath.BuildRows(false, ctx, Learned, rows);
             CollectionAssert.AreEqual(new[] { PlayerAction.Undo, PlayerAction.Grimoire }, Actions(rows));
         }

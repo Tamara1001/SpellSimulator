@@ -19,5 +19,11 @@ namespace SpellSimulator.World
         {
             if (bridge != null) bridge.PlankHit(index, collision);
         }
+
+        // puente18: PhysX corto una junta de esta tabla por fuerza (no un golpe pesado, que la corta con Destroy y no pasa por aca).
+        private void OnJointBreak(float breakForce)
+        {
+            if (bridge != null) bridge.JointBrokeByForce(index, breakForce);
+        }
     }
 }

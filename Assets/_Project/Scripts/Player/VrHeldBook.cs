@@ -127,7 +127,7 @@ namespace SpellSimulator.Player
             if (h == null) return false;
             bool opened = Open(book, bookTitle, color, bookPages, learnAction, h, right);
             if (opened && instance.open && !PlatformDetector.HandsActive && instance.reader != null)
-                instance.openedWithTrigger = instance.reader.VrTrigger(right) > 0.5f;
+                instance.openedWithTrigger = VrGrabInput.Held(instance.reader, right);
             return opened;
         }
 
@@ -448,7 +448,7 @@ namespace SpellSimulator.Player
             if (openedWithTrigger)
             {
                 if (Time.frameCount != openFrame && reader.Gate == InputGate.Full
-                    && (PlatformDetector.HandsActive || reader.VrTrigger(holdRight) <= 0.5f))
+                    && (PlatformDetector.HandsActive || !VrGrabInput.Held(reader, holdRight)))
                 {
                     Close();
                     return;

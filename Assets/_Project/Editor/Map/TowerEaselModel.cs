@@ -23,6 +23,63 @@ namespace SpellSimulator.EditorTools.Map
 
         public static bool Available => AssetDatabase.LoadAssetAtPath<GameObject>($"{WhaProps.Folder}/{Model}.fbx") != null;
 
+        /// <summary>Centro del montante delantero del FBX a <paramref name="y"/> m del piso (marco del FBX, frente a +Z): el de CanvasDesigns.Easel.</summary>
+        public static Vector3 FrontLeg(float side, float y)
+        {
+            float t = Mathf.Clamp01(y / LegTop);
+            return new Vector3(side * Mathf.Lerp(LegHalf, LegHalf - 0.07f, t), y, Mathf.Lerp(FrontBottomZ, FrontTopZ, t));
+        }
+
+        // Montantes delanteros del FBX (CanvasDesigns.Easel con width 0,9): separación abajo, alto total y grosor.
+        private const float LegHalf = 0.9f * 0.5f + 0.12f, LegTop = LegHeight + 0.05f, LegThick = 0.07f;
+
+        /// <summary>
+        /// Respaldo, brazos y repisa del papel de la torre (modelos17, Tamara: «el lienzo parece flotando»): el FBX está hecho para un lienzo de
+        /// 0,9 × 1,2 y el papel es mucho más chico y va parado, así que quedaba suelto entre los montantes y 45 cm sobre el tablero.
+        /// El respaldo es el de los atriles de práctica (listones detrás de los bordes, centro abierto); dos brazos por lado lo atan a los
+        /// montantes y la repisa, bajo el borde de abajo del papel, va de montante a montante. Todo en el marco del FBX, transformado por <paramref name="m"/>.
+        /// </summary>
+        private static void Backing(LowPolyMesh b, Matrix4x4 m, Vector3 paper, float size)
+        {
+            Quaternion rot = m.rotation;
+            // En el marco del FBX el papel mira a +Z (a quien dibuja): su «detrás» es −Z, que es el +Z del marco del papel girado 180°.
+            Quaternion paperRot = rot * Quaternion.Euler(0f, 180f, 0f);
+            Vector3 center = m.MultiplyPoint3x4(paper);
+            MapTutorialStations.PaperBacking(b, center, paperRot, size);
+
+            float half = size * 0.5f;
+            float slatOut = half - MapTutorialStations.BackingOverlap + MapTutorialStations.BackingSlat;   // borde de afuera del respaldo
+            float slatZ = paper.z - 0.002f - MapTutorialStations.BackingThick * 0.5f;
+            foreach (float s in new[] { -1f, 1f })
+                foreach (float dy in new[] { half - 0.06f, -(half - 0.06f) })
+                {
+                    float y = paper.y + dy;
+                    Vector3 leg = FrontLeg(s, y);
+                    Vector3 from = new Vector3(s * (slatOut - 0.02f), y, slatZ);
+                    Vector3 to = new Vector3(leg.x, y, leg.z);
+                    Beam(b, m.MultiplyPoint3x4(from), m.MultiplyPoint3x4(to), 0.035f, Wood);
+                }
+
+            // Repisa: su cara de arriba en el borde de abajo del papel; de montante a montante y de los montantes a 7 cm delante del papel.
+            float yb = paper.y - half - MapTutorialStations.LedgeThick * 0.5f;
+            Vector3 legL = FrontLeg(-1f, yb), legR = FrontLeg(1f, yb);
+            float zBack = Mathf.Min(legL.z, paper.z) - LegThick * 0.5f, zFront = paper.z + 0.07f;
+            float width = legR.x - legL.x + LegThick;
+            Vector3 ledge = new Vector3(0f, yb, (zBack + zFront) * 0.5f);
+            b.Box(Matrix4x4.TRS(m.MultiplyPoint3x4(ledge), rot, Vector3.one), new Vector3(width, MapTutorialStations.LedgeThick, zFront - zBack), Wood, Trim);
+            Vector3 lip = new Vector3(0f, yb + 0.012f, zFront - 0.007f);
+            b.Box(Matrix4x4.TRS(m.MultiplyPoint3x4(lip), rot, Vector3.one), new Vector3(width, 0.03f, 0.014f), DarkWood);
+        }
+
+        private static readonly Color Wood = new Color(0.55f, 0.38f, 0.22f), DarkWood = new Color(0.36f, 0.24f, 0.15f), Trim = new Color(0.68f, 0.5f, 0.3f);
+
+        private static void Beam(LowPolyMesh b, Vector3 a, Vector3 c, float thick, Color color)
+        {
+            Vector3 axis = c - a;
+            if (axis.sqrMagnitude < 1e-8f) return;
+            b.Box(Matrix4x4.TRS((a + c) * 0.5f, Quaternion.FromToRotation(Vector3.right, axis), Vector3.one), new Vector3(axis.magnitude + thick, thick, thick), color);
+        }
+
         /// <summary>
         /// Punto del FBX (su marco, frente a +Z) donde queda el centro de un papel a <paramref name="height"/> m del piso, sobre el plano
         /// del lienzo del caballete.
@@ -40,7 +97,7 @@ namespace SpellSimulator.EditorTools.Map
         /// Hornea el caballete en <paramref name="b"/>, en el marco de <paramref name="root"/> (Y = 0 en el suelo, +Z de quien dibuja hacia el
         /// objetivo), detrás del papel con centro <paramref name="paperLocal"/>, y agrega sus colisiones como hijos «Col_Post» de root.
         /// </summary>
-        public static void Bake(LowPolyMesh b, Transform root, Vector3 paperLocal)
+        public static void Bake(LowPolyMesh b, Transform root, Vector3 paperLocal, float paperSize = 0f)
         {
             // El frente del FBX (+Z) mira a quien dibuja (−Z de root): girado 180°.
             Quaternion turn = Quaternion.Euler(0f, 180f, 0f);
@@ -48,6 +105,7 @@ namespace SpellSimulator.EditorTools.Map
             Vector3 t = new Vector3(paperLocal.x, 0f, paperLocal.z) - turn * new Vector3(onModel.x, 0f, onModel.z);
             Matrix4x4 m = Matrix4x4.TRS(t, turn, Vector3.one);
             WhaProps.BakePieces(b, Model, m);
+            if (paperSize > 0f) Backing(b, m, onModel, paperSize);
 
             var prefab = AssetDatabase.LoadAssetAtPath<GameObject>($"{WhaProps.Folder}/{Model}.fbx");
             foreach (var mf in prefab.GetComponentsInChildren<MeshFilter>(true))

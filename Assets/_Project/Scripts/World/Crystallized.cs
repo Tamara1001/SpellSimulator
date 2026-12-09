@@ -19,6 +19,9 @@ namespace SpellSimulator.World
         private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
         private static readonly int ColorId = Shader.PropertyToID("_Color");
         private static readonly int EmissionId = Shader.PropertyToID("_EmissionColor");
+        private static readonly int CrystalGlowId = Shader.PropertyToID("_CrystalGlow");
+        /// <summary>Brillo helado de StylizedLit (rgb = color, a = fuerza): borde celeste y algo de luz propia (cristales18).</summary>
+        private static readonly Color FrostGlow = new Color(0.55f, 0.88f, 1f, 0.9f);
 
         private static readonly List<Crystallized> active = new List<Crystallized>();
 
@@ -33,6 +36,9 @@ namespace SpellSimulator.World
         private MaterialPropertyBlock scratch;
         private ElementLook look;
         private float remaining;
+        // opt-romper: corrimiento del fin de este cuerpo (los de un mismo cast no terminan todos en el mismo frame).
+        private float stagger;
+        private static int order;
         private bool frozen;
 
         /// <summary>Cristaliza el cuerpo <paramref name="rb"/> durante <paramref name="seconds"/>. Si ya lo estaba, reinicia el tiempo.</summary>
@@ -47,7 +53,8 @@ namespace SpellSimulator.World
 
         private void Begin(float seconds, ElementLook shardLook, Rigidbody rb)
         {
-            remaining = seconds;
+            if (!frozen) stagger = CrystalThawMath.Stagger(order++);
+            remaining = seconds + stagger;
             if (frozen) return;
             // Tope de cuerpos: los mas viejos terminan primero.
             while (active.Count >= MaxActive) active[0].End(false);
@@ -105,6 +112,7 @@ namespace SpellSimulator.World
             scratch.SetColor(BaseColorId, tinted);
             scratch.SetColor(ColorId, tinted);
             scratch.SetColor(EmissionId, IceGlow);
+            scratch.SetColor(CrystalGlowId, FrostGlow);
             r.SetPropertyBlock(scratch);
         }
 

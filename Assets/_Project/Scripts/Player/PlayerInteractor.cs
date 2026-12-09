@@ -217,6 +217,7 @@ namespace SpellSimulator.Player
         {
             if (inkSupply != null) inkSupply.Cartridges.Changed -= RefreshInkCycleHints;
             inventory.Changed -= Changed;
+            vrAim?.Dispose();
         }
 
         // ---------------------------------------------------------------- entrada: E
@@ -271,6 +272,7 @@ namespace SpellSimulator.Player
                 {
                     vrTriggerTool = target.gameObject;
                     vrToolTriggerRight = rayRight;
+                    inputReader.VrToolHeldByTrigger = true;
                 }
                 else
                 {
@@ -390,6 +392,10 @@ namespace SpellSimulator.Player
             // Al soltar el clic se libera la marca; mientras dure, el clic fue de un IPressable y no de la herramienta.
             if (!inputReader.IsUsingTool) clickConsumedByPressable = false;
             bool using_ = inputReader.IsUsingTool && !clickConsumedByPressable;
+            // VR: la herramienta sostenida con el gatillo dibuja apoyando la punta o con el grip (a distancia). El lector ya lo filtra,
+            // pero en el cuadro en que se agarra todavia no sabia que el gatillo era de agarrar y la pluma arrancaba un trazo (agarre17).
+            if (PlatformDetector.IsVR && vrTriggerTool != null && vrTriggerTool == inventory.HeldMain)
+                using_ &= World.PhysicalTool.TipPressing || inputReader.VrGripHeld(vrToolTriggerRight);
             if (mainUsable != null)
             {
                 if (using_ && !wasUsingTool) mainUsable.OnUseStart();

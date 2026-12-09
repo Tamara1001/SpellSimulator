@@ -48,6 +48,9 @@ namespace SpellSimulator.Reactions
         private readonly Health[] riderHealth = new Health[MaxRiders];
         private readonly bool[] shielded = new bool[MaxRiders];
         private readonly float[] landedAt = new float[MaxRiders];
+        // smoke16: cuerpo y altura de cada jugador al romperse (para saber si ya aterrizo de verdad).
+        private readonly Rigidbody[] riderBody = new Rigidbody[MaxRiders];
+        private readonly float[] riderStartY = new float[MaxRiders];
         private int riderCount;
 
         /// <summary>Esta roto (hasta el reinicio del mundo).</summary>
@@ -146,6 +149,8 @@ namespace SpellSimulator.Reactions
                 shielded[riderCount] = health != null;
                 if (health != null) health.AddShield();
                 landedAt[riderCount] = -1f;
+                riderBody[riderCount] = player.GetComponent<Rigidbody>();
+                riderStartY[riderCount] = player.transform.position.y;
                 riderCount++;
             }
             LastRiders = riderCount;
@@ -206,7 +211,12 @@ namespace SpellSimulator.Reactions
             for (int k = 0; k < riderCount; k++)
             {
                 if (riders[k] == null) continue;
-                if (landedAt[k] < 0f && elapsed > 0.3f && riders[k].IsGrounded) landedAt[k] = Time.time;
+                // smoke16: aterrizado = en el piso, casi quieto en vertical y mas abajo que al empezar. Si vuelve a caer (estaba apoyado en algo
+                // que tambien se iba), se espera otra vez: la proteccion solo vence GraceAfterLanding despues del apoyo de verdad.
+                float vy = riderBody[k] != null ? riderBody[k].linearVelocity.y : 0f;
+                bool landed = elapsed > 0.3f && GlassBreakMath.RiderLanded(riders[k].IsGrounded, vy, riderStartY[k] - riders[k].transform.position.y);
+                if (landed) { if (landedAt[k] < 0f) landedAt[k] = Time.time; }
+                else if (vy < -GlassBreakMath.LandedMaxFallSpeed) landedAt[k] = -1f;
                 bool done = elapsed > GraceMax || (landedAt[k] >= 0f && Time.time - landedAt[k] > GraceAfterLanding);
                 if (done) EndGrace(k);
                 else any = true;
@@ -220,6 +230,7 @@ namespace SpellSimulator.Reactions
             shielded[k] = false;
             riders[k] = null;
             riderHealth[k] = null;
+            riderBody[k] = null;
         }
 
         private void EndAllGrace()

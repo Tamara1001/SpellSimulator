@@ -86,6 +86,11 @@ namespace SpellSimulator.Player
 
         /// <summary>[VR] True si la mano principal es la derecha: su gatillo usa la herramienta. Lo fija el interactor.</summary>
         public bool VrMainRight { get; set; } = true;
+        /// <summary>
+        /// [VR mandos] La herramienta de la mano principal esta sostenida con su gatillo (la escribe PlayerInteractor): ese gatillo
+        /// es de agarrar, no de dibujar. Se dibuja apoyando la punta o, a distancia, con el grip de esa mano (agarre17).
+        /// </summary>
+        public bool VrToolHeldByTrigger { get; set; }
         /// <summary>[VR] Grip de cada mano: se apreta este frame / se suelta este frame / esta apretado.</summary>
         public bool VrGripDownLeft { get; private set; }
         public bool VrGripDownRight { get; private set; }
@@ -109,6 +114,10 @@ namespace SpellSimulator.Player
 
         private InputAction bButtonAction, leftStickClickAction;
         private bool vrSprintLatched;
+        /// <summary>[VR] Un cuadro: otro clic del stick izquierdo apagó correr (sprint18; PlayerMovement deja de correr).</summary>
+        public bool SprintCancelled { get; private set; }
+        /// <summary>sprint18: PlayerMovement avisa que el jugador se quedó quieto; el pestillo de correr de VR se suelta.</summary>
+        public void StopSprint() => vrSprintLatched = false;
         private const float VrSprintMoveThresholdSquared = 0.04f;
         private bool vrCrouchLatched;
         private float leftStickDownAt = -1f;
@@ -136,6 +145,12 @@ namespace SpellSimulator.Player
 
         /// <summary>[VR] Grip apretado de esa mano.</summary>
         public bool VrGripHeld(bool right) => right ? VrGripHeldRight : VrGripHeldLeft;
+        /// <summary>
+        /// [VR] Grip apretado tal cual viene del mando (o el puño de la mano rastreada), sin la compuerta: solo para la pose de los
+        /// dedos. Con el menú abierto (Gate = None) <see cref="VrGripHeld"/> da false y las manos no se cerraban (tanda 17).
+        /// </summary>
+        public bool VrGripRaw(bool right) => right ? vrGripRawRight : vrGripRawLeft;
+        private bool vrGripRawLeft, vrGripRawRight;
         /// <summary>[VR] Recorrido del gatillo de esa mano.</summary>
         public float VrTrigger(bool right) => right ? VrTriggerRight : VrTriggerLeft;
 
@@ -489,7 +504,9 @@ namespace SpellSimulator.Player
             VrGripUpRight = gripRightAction.WasReleasedThisFrame();
             VrGripHeldLeft = gripLeftAction.IsPressed();
             VrGripHeldRight = gripRightAction.IsPressed();
-            if (VrGripDownLeft || VrGripDownRight) IsInteracting = true;
+            vrGripRawLeft = VrGripHeldLeft;
+            vrGripRawRight = VrGripHeldRight;
+            // agarre17: el grip ya no agarra ni aprieta (agarrar es solo el gatillo; ver VrGrabInput).
 
             VrTriggerLeft = triggerLeftAction.ReadValue<float>();
             VrTriggerRight = triggerRightAction.ReadValue<float>();
@@ -497,8 +514,9 @@ namespace SpellSimulator.Player
             VrTriggerDownRight = VrTriggerRight > 0.5f && prevTriggerRight <= 0.5f;
             prevTriggerLeft = VrTriggerLeft;
             prevTriggerRight = VrTriggerRight;
-            // Gatillo de la mano de la herramienta, o apoyar la punta contra un lienzo (dibujar / borrar por contacto).
-            if (VrTrigger(VrMainRight) > 0.1f || World.PhysicalTool.TipPressing) IsUsingTool = true;
+            // Gatillo de la mano de la herramienta (o su grip, si el gatillo la sostiene), o apoyar la punta contra un lienzo.
+            bool aimUse = VrToolHeldByTrigger ? VrGripHeld(VrMainRight) : VrTrigger(VrMainRight) > 0.1f;
+            if (aimUse || World.PhysicalTool.TipPressing) IsUsingTool = true;
             // A / X reclamados por un libro abierto en esa mano (VrHeldBook): ni deshacen ni saltan.
             bool primaryLeft = primaryLeftAction.WasPressedThisFrame() && !VrPrimaryClaimedLeft;
             bool primaryRight = primaryRightAction.WasPressedThisFrame() && !VrPrimaryClaimedRight;
@@ -551,11 +569,13 @@ namespace SpellSimulator.Player
                 else if (leftStickHoldStage == 1 && heldFor >= VrHoldCalibrateSeconds) { leftStickHoldStage = 2; VrRecalibrate = true; ActionFeedback.Done(PlayerAction.Recalibrate, "Altura recalibrada"); }
             }
             bool moving = MoveValue.sqrMagnitude >= VrSprintMoveThresholdSquared;
-            if (!moving) vrSprintLatched = false;
+            // sprint18: centrar el stick ya no apaga correr; lo apaga PlayerMovement al quedarse quieto (StopSprint) u otro clic.
+            SprintCancelled = false;
             if (leftStickClickAction.WasReleasedThisFrame())
             {
-                if (moving && leftStickDownAt >= 0f && Time.unscaledTime - leftStickDownAt < VrHoldControlsSeconds)
-                    vrSprintLatched = !vrSprintLatched;
+                bool tap = leftStickDownAt >= 0f && Time.unscaledTime - leftStickDownAt < VrHoldControlsSeconds;
+                if (tap && vrSprintLatched) { vrSprintLatched = false; SprintCancelled = true; }
+                else if (tap && moving) vrSprintLatched = true;
                 leftStickDownAt = -1f;
             }
             if (vrSprintLatched) IsRunning = true;

@@ -30,5 +30,26 @@ namespace SpellSimulator.EditorTools.Map
             go.isStatic = true;
             return heads.Count * 2;
         }
+
+        /// <summary>Forma de los racimos de las macetas: tarjetas densas y casi redondas (un arbustito chico).</summary>
+        public static FoliageCards.CrownShape PotLeaves => new FoliageCards.CrownShape { CardsPerBlob = 12, CardScale = 1.15f, Shell = 0.6f, Squash = 0.85f };
+
+        /// <summary>
+        /// Follaje de maceta (torre17): tarjetas del atlas de hojas de los arbustos de Lucio (StylizedFoliage_BushLeaf, el material de los
+        /// arbustos del mapa) sobre los racimos <paramref name="blobs"/> (centro xyz, radio w, en el espacio de
+        /// <paramref name="position"/>/<paramref name="rotation"/>), en un objeto <paramref name="name"/> (lo rehace). Sin sombras ni
+        /// collider (la maceta tiene el suyo). Devuelve los tris.
+        /// </summary>
+        public static int PlaceLeaves(Transform parent, string name, List<Vector4> blobs, int seed, Vector3 position, Quaternion rotation)
+        {
+            var old = parent.Find(name);
+            if (old != null) Object.DestroyImmediate(old.gameObject);
+            if (blobs.Count == 0 || !FoliagePrototype.EnsureMaterials(out FoliagePrototype.FoliageMaterials mats)) return 0;
+            var mesh = FoliagePrototype.SaveMesh(FoliageCards.BuildCrown(blobs.ToArray(), seed, name, PotLeaves));
+            var go = MapBuilder.Place(name, parent, mesh, mats.BushLeaf, position, rotation);
+            go.GetComponent<MeshRenderer>().shadowCastingMode = ShadowCastingMode.Off;
+            go.isStatic = true;
+            return blobs.Count * PotLeaves.CardsPerBlob * 2;
+        }
     }
 }

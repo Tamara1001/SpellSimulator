@@ -1423,7 +1423,10 @@ namespace SpellSimulator.EditorTools.Map
             var lever = go.AddComponent<SpellSimulator.World.NoDamageLever>();
             Assign(lever, "glow", glow);
             Assign(lever, "handle", handle.transform);
-            CanvasDesigns.Sign(root, material, "Sign_NoDamage", at + go.transform.right * 0.9f, toNexus.normalized, "Sin daño", "E: prender o apagar");
+            // palancas17: en VR se agarra y se mueve hasta el tope (abajo, hacia quien llega, = sin daño); en PC E o clic y arrastrar.
+            go.AddComponent<SpellSimulator.World.PullLever>().Configure(handle.transform, SpellSimulator.World.NoDamageLever.OffAngle,
+                SpellSimulator.World.NoDamageLever.OnAngle, new Vector3(0f, 0.44f, 0f));
+            CanvasDesigns.Sign(root, material, "Sign_NoDamage", at + go.transform.right * 0.9f, toNexus.normalized, "Sin daño", "Bajala: sin daño · subila: con daño");
         }
 
         private static void EntranceSign(Transform root, Material material)

@@ -117,7 +117,8 @@ namespace SpellSimulator.EditorTools
                 walk.ThumbTip = walk.IndexTip + new Vector3(0.01f, 0f, 0f);
                 hands.Feed(false, walk, true, head, forward);
                 if (!l.StickActive || l.Stick.sqrMagnitude > 0f || l.Trigger > 0f) return "pellizco en el aire de la mano libre no ancla el joystick (o usa)";
-                hands.Feed(false, Moved(walk, new Vector3(0f, 0f, 0.06f)), true, head, forward);
+                // manos18: caminar tiene 3 cm de zona muerta y 12 de recorrido (9 cm adelante = 2/3 del stick).
+                hands.Feed(false, Moved(walk, new Vector3(0f, 0f, 0.09f)), true, head, forward);
                 if (l.Stick.y < 0.4f || Mathf.Abs(l.Stick.x) > 0.1f) return $"joystick de aire adelante da {l.Stick}";
                 hands.Feed(false, default, false, head, forward);
                 if (l.StickActive || l.Stick.sqrMagnitude > 0f) return "perder el rastreo deja caminando";
@@ -136,6 +137,16 @@ namespace SpellSimulator.EditorTools
                 hands.Feed(true, Moved(turn, new Vector3(0.07f, 0f, 0f)), true, head, forward);
                 if (!r.StickActive || r.Stick.x < 0.4f) return $"pellizco del mayor derecho no gira ({r.Stick})";
                 hands.Feed(true, Open(true), true, head, forward);
+
+                // manos18: pulgar arriba con la mano principal y golpe al costado = girar, sin agarrar.
+                HandSample thumbUp = Fist(true);
+                thumbUp.ThumbTip = new Vector3(0.0f, 0.09f, 0.075f);
+                hands.Feed(true, thumbUp, true, head, forward);
+                if (!r.ThumbUp || r.Grip) return "el pulgar arriba no se reconoce (o agarra)";
+                hands.Feed(true, Moved(thumbUp, new Vector3(0.07f, 0f, 0f)), true, head, forward);
+                if (!r.StickActive || r.Stick.x < 0.4f) return $"pulgar arriba y golpe al costado no gira ({r.Stick})";
+                hands.Feed(true, Open(true), true, head, forward);
+                if (r.StickActive || r.ThumbUp) return "abrir la mano deja el giro";
 
                 // Señalar con la mano libre (teletransporte) y tocar el costado del mayor con el pulgar.
                 HandSample point = Fist(false);

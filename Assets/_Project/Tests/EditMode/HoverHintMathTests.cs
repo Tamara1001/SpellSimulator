@@ -10,7 +10,7 @@ namespace SpellSimulator.Tests
         [Test]
         public void ConPlumaSobreUnLienzoNoSaleAgarrar()
         {
-            var pen = new HoverHintContext { MarkingTool = true, OnCanvas = true, InkTool = true };
+            var pen = new HoverHintContext { MarkingTool = true, OnCanvas = true, InkTool = true, AimFromToolHand = true };
             Assert.AreEqual(View, HoverHintMath.FilterMask(Grab | View, pen), "queda solo la vista completa");
             Assert.AreEqual(0, HoverHintMath.FilterMask(Grab, pen), "sin vista completa, nada");
         }
@@ -33,7 +33,25 @@ namespace SpellSimulator.Tests
         public void EnVrElLienzoSeAgarraConLaOtraMano()
         {
             var vr = new HoverHintContext { MarkingTool = true, OnCanvas = true, InkTool = true, Vr = true };
-            Assert.AreEqual(Grab, HoverHintMath.FilterMask(Grab, vr));
+            Assert.AreEqual(Grab, HoverHintMath.FilterMask(Grab, vr), "rayo de la mano libre: agarrar la hoja tiene sentido");
+        }
+
+        [Test]
+        public void EnVrConElRayoDeLaManoDeLaPlumaNoSaleAgarrar()
+        {
+            // Dibujar a distancia con el Agarre: el rayo pasa a la mano de la pluma (tooltips18).
+            var vr = new HoverHintContext { MarkingTool = true, OnCanvas = true, InkTool = true, Vr = true, AimFromToolHand = true };
+            Assert.AreEqual(0, HoverHintMath.FilterMask(Grab, vr));
+        }
+
+        [Test]
+        public void ConUnTrazoEnCursoNuncaSaleAgarrar()
+        {
+            var crate = new HoverHintContext { MarkingTool = true, InkTool = true, Stroking = true };
+            Assert.AreEqual(0, HoverHintMath.FilterMask(Grab, crate), "dibujando un sello en una caja");
+            var vrFree = new HoverHintContext { MarkingTool = true, OnCanvas = true, Vr = true, Stroking = true };
+            Assert.AreEqual(0, HoverHintMath.FilterMask(Grab, vrFree), "en VR, aunque apunte la mano libre");
+            Assert.AreEqual(View, HoverHintMath.FilterMask(Grab | View, crate), "la vista completa se queda");
         }
 
         [Test]

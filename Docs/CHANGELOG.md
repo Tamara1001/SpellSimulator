@@ -5,6 +5,93 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-08 — Pistas: ningún «Agarrar» mientras se dibuja (tooltips18)
+
+- Prueba de Tamara: mientras dibujaba seguía saliendo «AGARRAR». Ahora no sale con un trazo en curso (`ToolUseTracker` + el botón de usar), ni con la herramienta apuntando a un lienzo desde su mano, ni en el renglón de la tarjeta de la mano que lleva la herramienta (`ControlHintMath`). Con el rayo de la mano libre en VR la hoja se sigue agarrando. Tests `HoverHintMathTests` (+2) y `ControlHintMathTests`.
+
+## 2026-12-08 — Puente del arroyo: si se rompe solo queda fijo y caminable (puente18)
+
+- Puente colgante del arroyo: si se rompe solo (no por una roca pesada) se rearma fijo y se puede caminar. Antes aparecía tirado en el agua. El log dice con qué chocó al armarse (`[Puente] … queda fijo`). Al reiniciar el mundo las tablas viejas se apagan antes de crear las nuevas. `RopeBridgeFallbackTests` (2). No necesita regenerar el mapa.
+
+## 2026-12-09 — VR: el trazo por contacto corta al levantar la pluma y punterito sobre el lienzo (dibujo-vr18)
+
+- Prueba de Tamara con mandos: al dibujar apoyando la pluma la tinta se pasaba varios cm al terminar un sigilo o una columna (margen de salida de 3,5 cm + 0,15 s). Ahora el trazo corta si la punta se aleja rápido del papel (más de 12 cm/s, a más de 1 cm); el margen de 3,5 cm queda para alejarse despacio (círculos largos). Un cuadro suelto fuera no corta (hacen falta 2 seguidos). Vibración suave al levantar. Lógica en `TipContactMath.StrokeExit` con `StrokeExitTests`.
+- Con mandos y una herramienta en la mano, un punto blanco chico marca dónde cae el trazo al apuntar a un lienzo (el rayo visible a veces se desvanece antes). Cerca del papel lo reemplaza la marca de la punta.
+- Docs: solo este CHANGELOG (los controles no cambian).
+
+## 2026-12-08 — Manos sin mandos: rayo estabilizado, caminar con más margen y menos gestos (manos18)
+
+- Manos sin mandos: rayo estabilizado como el aim de Meta (sale de la mano, hombro que sigue al torso, One Euro, zona muerta de 0,4°, quieto en el clic; `HandAimMath`, 5 tests); caminar con más margen (3 cm de zona muerta, 12 de recorrido) y aro visible; girar con pulgar arriba y golpe al costado; teletransporte confirmado con pellizco; cartel con gestos de base, anillo de pellizco y gesto reconocido (`VrHandFeedback`). Los toques en el dorso siguen andando pero ya no se enseñan.
+
+## 2026-12-08 — Hechizos de cristal celestes y con brillo (cristales18)
+
+- La placa y la esfera del hechizo de cristal usan el shader nuevo `SpellSimulator/CrystalGlow` (Resources): translúcido celeste con facetas que titilan, borde por fresnel, brillo interno y destello del sol, comprimido sin tonemapping. Sigue siendo un solo material compartido con MaterialPropertyBlock. Una sola luz celeste para todos los cristales (`CrystalLight`), sin sombras y con tope de rango e intensidad, más baja en VR (`CrystalGlowMath`, tests). Lo cristalizado tiene borde helado brillante (`_CrystalGlow` de `StylizedLit` por MPB).
+
+## 2026-12-08 — Luz suave: StylizedLit y StylizedFoliage sin bandas toon (sin-celshading)
+
+- sin-celshading (tanda 18): StylizedLit y StylizedFoliage sin bandas toon (luz suave; StylizedLit con `_LightCurve` = 1,6 en los materiales que tenían 2 bandas para conservar el brillo del suelo y las paredes); rim del lado del sol sin corte nítido; `_Bands`/`_Softness` fuera de los shaders y del Editor. Contorno de tinta, LdrGlow, quemado, `_FarFade` y SRP Batcher sin cambios. Pedido de Tamara: la iluminación estaba dispareja. Hace falta `Map > Apply Lighting` (o el Build del mapa) para que los materiales tomen la curva; capturas antes/después con `HarnessSoftLightCapture`.
+
+## 2026-12-08 — BRUSHBUDDY-AGARRAR (PC2): el Brushbuddy se agarra, cuelga de la cabeza y reacciona al caer
+
+- Prueba de Tamara. **Agarrar:** con el gatillo en VR (cerca o con el rayo) y con E/clic en PC, como cualquier objeto (agarre17). Como mide 1 m lo lleva el movedor de objetos en las dos plataformas. Un trigger hijo en la capa Default (`Brushbuddy_Agarre`) es lo que apunta el rayo: desde modelos17 la cápsula está en Ignore Raycast, que el rayo no ve.
+- **Agarrado:** no decide nada ni reaparece. La cápsula queda acostada, girada hacia el jugador, y el modelo cuelga de la cabeza con la cola abajo: se hamaca, mueve la cola, patalea tranquilo y dobla el cuello para mirarte (`BrushbuddyGrabMath.DanglePose`). No empuja al jugador.
+- **Al soltarlo:** cae dando vueltas (estado Airborne) y al tocar el piso se endereza. Dejado con cuidado (menos de 2,5 m/s al salir de la mano) se alegra con dos saltitos; tirado (Q en PC, envión en VR) se asusta. Después vuelve a seguir al jugador. Vuelve a ignorar los colliders del jugador enseguida: el movedor le devolvía el choque.
+- **Multijugador:** cada uno agarra solo el suyo (la copia de red no tiene collider). Los demás ven la copia en el aire, pataleando donde la llevás, y su reacción al caer. `BrushbuddyGrabMathTests` (4 + casos).
+
+## 2026-12-08 — Multijugador 6: el cuerpo acompaña a la cabeza y el código de sala sale del HUD (multiplayer6)
+
+- VR: el cuerpo (en el espejo y en los demás) acompaña a la cabeza. La cabeza gira libre hasta 50°; pasado eso el cuerpo la sigue en el mismo cuadro, y si se queda 2 s mirando a un lado el cuerpo se gira suave hacia ahí, con pasitos. Caminando se alinea enseguida (`BodyTurnMath`, 6 tests). En PC no cambia. `NetBodyPose` suma `BodyYaw` (33 bytes).
+- El código de sala ya no está fijo en el HUD: aparece una vez al entrar (6 s), arriba de la lista J y en el grimorio, página Jugadores.
+
+## 2026-12-08 — Contorno de lo apuntado cerrado y en todo lo interactuable (apuntado17)
+
+- Prueba de Tamara (build 15). El casco de `OutlineHighlight` (contorno de apuntado, de libros y herramientas, y resplandor del tutorial) se extruía por la normal plana y en cajas, libros y herramientas quedaba hecho tiras con huecos en las esquinas. Ahora la dirección sale de la posición dentro de la caja local de la malla (`SetHullBounds`, por bloque de propiedades) y el casco queda cerrado, también girado o escalado.
+- El contorno de apuntado marca también palancas, botones, perillas, atriles y puertas, saltea el texto 3D y oculta el contorno fijo del objeto mientras lo marca (`SetSuppressed`). Sin materiales nuevos ni pases. Chequeo nuevo en el smoke.
+
+## 2026-12-08 — Correr queda prendido hasta quedarse quieto (sprint18)
+
+- Correr queda prendido hasta que el jugador se queda quieto, en PC (Shift) y en VR (toque del stick izquierdo). Antes lo apagaba soltar Shift o centrar el stick. Se apaga con menos de 0,3 m/s y sin input durante 0,25 s, u otro toque del stick en VR (`SprintLatch`, 4 tests).
+
+## 2026-12-08 — El jugador ya no baja solo por la escalera de la torre (escalera17)
+
+- Torre: el jugador ya no baja solo por la escalera (rampa) al soltar el stick. La frenada sin input ahora va sobre la pendiente y, si el suelo se pierde un instante, se sigue sosteniendo (`GroundHoldMath`, 3 tests). Más fricción en la rampa no servía: en VR el cuerpo no tiene fricción para no pegarse a las paredes.
+
+## 2026-12-08 — MODELOS (PC2): sombrerito del Brushbuddy más chico, el Brushbuddy no frena al jugador y los papeles de los atriles con respaldo y repisa
+
+- Prueba de la build 15 (Tamara). **Sombrerito:** ala de 0,13 m en lugar de 0,2 (más angosta que la cabeza, de 0,16), 2,5 cm hundido en la coronilla y 1,5 cm más atrás, sin tapar los ojos.
+- **Brushbuddy en la escalera:** pasa a la capa «Ignore Raycast», así los rayos de piso y de escalón de `PlayerMovement` no lo toman como suelo, e ignora la colisión con todos los colliders del jugador local (renovado cada 2 s). Ya no lo frena ni lo empuja. Coordinado con escalera17.
+- **Atriles «flotando»:** los papeles parados tienen respaldo (cuatro listones pegados detrás de los bordes, el centro abierto para el disparo) y la repisa sube hasta el borde de abajo del papel (antes quedaba 4,6 cm más abajo). En el atril de tierra del piso 1, que usa el caballete FBX de 0,9 × 1,2, el respaldo se ata a los montantes con dos brazos por lado y la repisa va de montante a montante. `EaselBackingTests` (3). Hace falta regenerar el mapa.
+
+## 2026-12-08 — Lo que flota tiene física (flotar-fisico)
+
+- Lo que deja flotando el jugador y los props que flotan (piso 2, papeles del Archivo) ya no quedan anclados: `PinnedBody` los deja dinámicos y sin gravedad, con un resorte amortiguado a su altura y freno de aire y de giro (`FloatSpringMath`, tests `FloatSpringMathTests`). Si les pegás, los empujás o les tirás un hechizo, salen volando, frenan y siguen flotando donde quedan. Quietos, duermen: sin costo de física ni poses por red. Se sacó el vaivén de 3 cm. El empujón de la palma en VR y el viento sobre los papeles del Archivo ya no los desfijan. La meta del ejercicio de flotar, el smoke y la red (`ServerFinishHold`) cuentan «flotando» con `PinnedBody.IsFloating`.
+
+## 2026-12-08 — Cueva con interior de roca y rocas de tierra con polvo, tamaño variable y peso (cueva-tierra18)
+
+- La cueva tiene interior de roca: paredes irregulares con la piedra del mapa (`CaveInterior`, sobre los mismos colliders), piso con relieve, peñascos y piedritas, y luz cálida pintada en los vértices. La colisión no cambia. Necesita regenerar el mapa.
+- Las rocas de tierra levantan polvo al nacer y al caer (`Puffs`), salen de tamaños distintos (0,82–1,22, 6 formas) y caen pesadas, sin rebote (`HeavyRock`, material `RocaPesada`). `CuevaTierra18Tests` (4).
+
+## 2026-12-08 — Torre sin pastitos flotando, macetas con follaje de Lucio y rocas de tierra de piedra (torre17)
+
+- Torre: las hojas del ambiente ya no cruzan la torre (se veían como pastitos flotando en el tutorial; `AmbientLeavesMath.NearTower`, 12 m) y no crece pasto bajo el talud de la base (`MapDetails.TowerGrassClearRadius`, 8,8 m).
+- Las macetas y macetones de la torre tienen follaje de Lucio (tarjetas del atlas de hojas de los arbustos, `TowerDecor_Leaves`).
+- Las rocas de los hechizos de tierra tienen forma de piedra partida (lomos, cortes planos, normales suaves; siguen en 80 triángulos) y el material de las piedras del mapa, mate y con la textura pegada a la roca (`_RockObjectSpace` en `StylizedLit`). `Torre17Tests` (4). Necesita regenerar el mapa (reescribe `SpellRock.mat`).
+
+## 2026-12-08 — Carteles del tutorial de la torre con el estilo de afuera (tutorial17)
+
+- Torre (tutorial17): los carteles del tutorial de adentro usan el estilo de los de afuera (tabla de madera, marco oscuro, letras en Lora); pizarritas y placas también en Lora; sin el farol decorativo apoyado en el piso 2 (era estático y parecía agarrable). Necesita regenerar el mapa.
+
+## 2026-12-08 — Palancas que se bajan con la mano en VR (palancas17)
+
+- Pedido de Tamara (build 15). Las dos palancas del juego (saltear el tutorial en la terraza y «sin daño» en el laboratorio) usan `PullLever`: en VR se agarran con el grip y se tiran hacia abajo siguiendo el arco; al llegar al tope hay clic (`ui_confirm`) y pulso en el mando, y se accionan. Al soltarlas vuelven solas a su reposo. Tocarlas o apuntarles ya no alcanza. En PC sigue E y también clic y arrastrar hacia abajo. La de saltear tiene ahora el brazo como mango aparte (pieza `P_Palanca`, pivote en el eje) y baja 45°. La de «sin daño» es un interruptor de dos topes: abajo, sin daño; arriba, con daño. `PullLeverMath` con 4 tests EditMode y smoke que arrastra las dos palancas. Necesita Build.
+
+## 2026-12-09 — VR: rayo desde la pose de apuntado y gatillo único para agarrar (agarre17)
+
+- Prueba de Tamara de la build de la tanda 15. **Rayo:** salía en una dirección rara. Era el eje de la pose de agarre del mando girado 90° a mano (`vrRayPitchOffset`). Ahora la mano libre usa la pose de apuntado de OpenXR, la «aim pose» que usan Meta y el XR Interaction Toolkit: sale del frente del mando, a la altura del índice. `VrAimPose` la lee del Input System (`pointerPosition`/`pointerRotation`) relativa a la pose de agarre, y sin mando real (editor, harness) queda el rayo de antes. Las herramientas siguen apuntando con su propio eje.
+- **Gatillo único:** el gatillo agarra todo, también las herramientas del cinturón, los frascos y el grimorio. Mientras se lo mantiene queda en la mano. Al soltarlo, la herramienta vuelve al cinturón y lo demás cae, o sale arrojado si la mano venía con envión; antes caía quieto. El grip ya no agarra ni aprieta. Con manos rastreadas, nada cambia.
+- **Sensación:** el gatillo soltaba en el mismo 0,5 con que agarraba, y apoyado ahí soltaba y volvía a agarrar. Ahora agarra al pasar 0,5 y suelta recién debajo de 0,25 (`VrGrabInput`). La pluma sostenida con el gatillo ya no dibuja sola, porque el gatillo también era «dibujar»: se dibuja apoyando la punta o, a distancia, con el Agarre (`PlayerInputReader.VrToolHeldByTrigger`). En VR con mandos se fue el agarre «pegado» del toque corto.
+- Textos: `GAME_DESIGN` (Controles), `GrimoireTexts`, `VrControlsPanel` y las pistas de las herramientas. Tests: `VrGrabInputTests` (5).
+
 ## 2026-12-09 — Quest: sin «coronas» amarillas de contorno y sin ventanas negras en el último piso de la torre (PC1)
 
 - KI-227: en el Quest aparecían triángulos amarillos sueltos (pasto, faroles, objetos) al mirar ciertos lugares. El static batching

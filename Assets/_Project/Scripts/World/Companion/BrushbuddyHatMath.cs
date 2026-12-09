@@ -12,13 +12,13 @@ namespace SpellSimulator.World.Companion
         /// <summary>Altura de la coronilla sobre el hueso Head (m).</summary>
         public const float HeadTopUp = 0.079f;
         /// <summary>Centro de la cabeza, adelante del hueso Head (m).</summary>
-        public const float HeadCenterForward = 0.065f;
+        public const float HeadCenterForward = 0.05f;   // modelos17: un poco más atrás, sin taparle los ojos (antes 0,065)
         /// <summary>Ancho de la cabeza (m).</summary>
         public const float HeadWidth = 0.16f;
-        /// <summary>Ancho del ala: un poco más que la cabeza, como el sombrero del jugador sobre la suya.</summary>
-        public const float HatWidth = 0.2f;
+        /// <summary>Ancho del ala (modelos17, Tamara: «les quedan muy grandes»): un sombrerito más angosto que la cabeza, apoyado en la coronilla. Antes 0,2.</summary>
+        public const float HatWidth = 0.13f;
         /// <summary>Cuánto se hunde el borde de abajo del sombrero en la coronilla (m), para que no flote.</summary>
-        public const float Sink = 0.02f;
+        public const float Sink = 0.025f;   // con el ala más angosta que la cabeza, el borde apoya sin quedar en el aire
 
         /// <summary>Punto de la coronilla donde apoya el sombrero, en el mundo.</summary>
         public static Vector3 HeadTop(Vector3 headBone, Quaternion buddyRoot) =>

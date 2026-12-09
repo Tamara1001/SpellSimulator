@@ -37,18 +37,17 @@ namespace SpellSimulator.EditorTools
             return result;
         }
 
-        /// <summary>Bandas un poco mas nitidas y rim cel suave en el material compartido del mundo.</summary>
+        /// <summary>Luz suave (sin-celshading: curva 1,6, ver MapBuilder.ApplyCelLook) y rim del lado del sol en el material compartido del mundo.</summary>
         public static string ApplyCelLook()
         {
             var m = AssetDatabase.LoadAssetAtPath<Material>(StylizedPath);
             if (m == null) return "Sin " + StylizedPath;
-            m.SetFloat("_Bands", 3f);
-            m.SetFloat("_Softness", 0.06f);
+            m.SetFloat("_LightCurve", Map.MapBuilder.SoftLightCurve);
             m.SetFloat("_RimStrength", 0.12f);
             m.SetFloat("_RimSharpness", 1f);
             m.SetFloat("_RimCut", 0.66f);
             EditorUtility.SetDirty(m);
-            return "Stylized.mat: bandas 3 (suavidad 0.06), rim cel.";
+            return "Stylized.mat: luz suave (curva " + Map.MapBuilder.SoftLightCurve + "), rim del lado del sol.";
         }
 
         private static string AddOrUpdate(UniversalRendererData data, Shader shader, bool mobile)

@@ -11,8 +11,15 @@ namespace SpellSimulator.Player
         public bool ReleasesWithE;
         /// <summary>En la mano principal hay una herramienta que usa tinta (la pluma): R recarga.</summary>
         public bool InkTool;
-        /// <summary>Visor: en VR se dibuja tocando con la punta y la otra mano agarra la hoja con el rayo.</summary>
+        /// <summary>Visor (informativo: las reglas ya no dependen de esto, ver <see cref="AimFromToolHand"/>).</summary>
         public bool Vr;
+        /// <summary>Hay un trazo en curso (dibujar, borrar o limpiar): mientras dure, nada de agarrar (tooltips18).</summary>
+        public bool Stroking;
+        /// <summary>
+        /// Lo apuntado lo apunta la mano de la herramienta: siempre en PC (la mira); en VR, si el rayo sale de la mano que la lleva (al
+        /// dibujar a distancia con el Agarre el rayo pasa a esa mano). Con el rayo de la mano libre, agarrar la hoja sí tiene sentido.
+        /// </summary>
+        public bool AimFromToolHand;
     }
 
     /// <summary>
@@ -27,14 +34,17 @@ namespace SpellSimulator.Player
 
         /// <summary>
         /// Saca de la máscara lo que no corresponde:
-        /// - «E: Agarrar» con algo que marca apuntando a un lienzo (PC): lo probable es dibujar (clic). Queda «Tab: Vista completa».
+        /// - «E: Agarrar» con un trazo en curso (PC y VR): se está dibujando (tooltips18).
+        /// - «E: Agarrar» con algo que marca apuntando a un lienzo desde la mano que lo lleva (PC y VR): lo probable es dibujar. Queda
+        ///   «Tab: Vista completa». Antes en VR no se filtraba y salía mientras se dibujaba a distancia con el Agarre (tooltips18).
         /// - «E: Agarrar» con algo en la mano secundaria (PC): esa E suelta lo que se lleva.
         /// - «R: Recargar tinta» sin una herramienta con tinta en la mano: R no haría nada.
         /// </summary>
         public static int FilterMask(int mask, in HoverHintContext c)
         {
             if (c.ReleasesWithE) mask &= ~Grab;
-            if (c.MarkingTool && c.OnCanvas && !c.Vr) mask &= ~Grab;
+            if (c.Stroking) mask &= ~Grab;
+            if (c.MarkingTool && c.OnCanvas && c.AimFromToolHand) mask &= ~Grab;
             if (!c.InkTool) mask &= ~Reload;
             return mask;
         }

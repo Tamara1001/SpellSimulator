@@ -81,7 +81,7 @@ namespace SpellSimulator.Learning
                 "El hechizo sale por la <b>cara con tinta</b> de la hoja: dala vuelta (<b>F</b>) para apuntarlo.\n\n" +
                 "Cuanto más grande el anillo, más fuerte el hechizo.",
                 "Este libro",
-                "<b>T</b> (en VR, <b>Y</b>, o sacalo de la cintura con el agarre) lo abre y lo cierra. Apuntá y hacé <b>clic</b>; <b>Z / X</b> o <b>flechas</b> pasan páginas. En VR, apuntá a la flecha del libro y apretá el gatillo o tocala con la mano.\n\n" +
+                "<b>T</b> (en VR, <b>Y</b>, o sacalo de la cintura con el gatillo) lo abre y lo cierra. Apuntá y hacé <b>clic</b>; <b>Z / X</b> o <b>flechas</b> pasan páginas. En VR, apuntá a la flecha del libro y apretá el gatillo o tocala con la mano.\n\n" +
                 "<b>E</b> lo mueve o suelta. En VR mantené el gatillo para moverlo. En PC, <b>B</b> lo fija a la vista.\n\n" +
                 "Cada glifo descubierto queda escrito en <b>Glifos</b>."),
         };
@@ -113,7 +113,7 @@ namespace SpellSimulator.Learning
             new GrimoireSpread(
                 "Moverse",
                 Row("W A S D", "caminar") +
-                Row("Shift", "correr") +
+                Row("Shift", "correr (sigue hasta parar)") +
                 Row("C", "tumbarse si la mantenés; un toque, agacharse") +
                 Row("Ctrl", "agacharse") +
                 Row("Espacio", "saltar") +
@@ -149,12 +149,13 @@ namespace SpellSimulator.Learning
                 Row("E mantenida / rueda", "lo deja flotando", 44) +
                 Row("Q", "arroja", 44),
                 "Realidad virtual",
-                Row("Gatillo", "mano libre: agarrá y sostené; con herramienta: dibujá", 44) +
+                Row("Gatillo", "agarrá y sostené: mundo, cintura, frascos", 44) +
                 Row("Soltar gatillo", "la herramienta vuelve al cinturón; el objeto cae", 44) +
-                Row("Anillo", "agarre y arrastrá: gira el portal", 44) +
-                Row("Cintura", "agarre: saca o guarda; frasco: mojá la pluma", 44) +
+                Row("Dibujar", "apoyá la punta; a distancia, apuntá y apretá el agarre", 44) +
+                Row("Anillo", "gatillo y arrastrá: gira el portal", 44) +
+                Row("Cintura", "gatillo: saca; frasco: mojá la pluma", 44) +
                 Row("Muñeca", "girala: barra y tintas; tocá una celda", 44) +
-                Row("Libro", "agarre: se abre en la mano; esquina: página", 44) +
+                Row("Libro", "gatillo: se abre en la mano; esquina: página", 44) +
                 Row("A / X", "A: recarga (mantener: cambia la tinta); X: deshace", 44) +
                 Row("B", "suelta; mantenelo 0,4 s para dejar flotando", 44) +
                 Row("Stick der.", "girá, agachate o saltá; arrastrando: acercá o alejá", 44) +

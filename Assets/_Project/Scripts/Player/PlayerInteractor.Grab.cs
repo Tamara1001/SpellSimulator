@@ -120,7 +120,7 @@ namespace SpellSimulator.Player
                 return;
             }
             bool held = harnessHeld >= 0 ? harnessHeld == 1
-                : direct ? inputReader.VrReleaseHeld : grip ? inputReader.VrGripHeld(secondaryRight) : inputReader.IsInteractHeld;
+                : direct ? inputReader.VrReleaseHeld : grip ? VrGrabInput.Held(inputReader, secondaryRight) : inputReader.IsInteractHeld;
             float seconds = Time.unscaledTime - releasePressAt;
             if (grip && !releasePressMoved
                 && Core.ReleaseHoldMath.IsThrowMotion(VrHandVelocity(secondaryRight).magnitude, vrThrowMinSpeed))

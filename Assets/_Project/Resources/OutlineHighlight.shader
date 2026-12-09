@@ -1,11 +1,28 @@
-// Contorno fino de objetos "resaltados" (OutlineHighlight): casco invertido (caras traseras extruidas a lo largo de la
-// normal, ancho en metros de mundo). Va en Resources/ para que entre en la build sin tocar assets de render.
+// Contorno fino de objetos "resaltados" (OutlineHighlight, AimOutline, InteractHint): casco invertido (caras traseras extruidas,
+// ancho en metros de mundo). Va en Resources/ para que entre en la build sin tocar assets de render.
+//
+// apuntado17: antes se extruia por la normal del vertice. En las mallas low-poly de normales planas (cajas, libros, herramientas)
+// cada cara tiene sus propios vertices, asi que al empujarlas por su normal las caras se separaban: el casco quedaba hecho tiras
+// sueltas con huecos en las esquinas (las «lineas raras» de la prueba de la build 15; en una caja de 0,5 m el contorno de
+// apuntado empuja 2 cm). Ahora la direccion depende solo de la posicion del vertice, asi que los vertices que comparten posicion
+// se mueven igual y el casco queda cerrado:
+// 1) Con la caja local de la malla (_HullCenter/_HullExtent, que pone OutlineHighlight.SetHullBounds por MaterialPropertyBlock):
+//    la posicion relativa al centro dividida por la media caja, llevada al mundo con la ROTACION del objeto (sin su escala). Es la
+//    «normal suavizada» de una caja: en las esquinas de un libro, un lapiz o una caja escalada empuja lo mismo en sus tres ejes, y
+//    sirve igual girado. Abarca la malla entera: una caja de tablas tiene UN borde, no uno por tabla (por eso no se usa la normal
+//    suavizada de LowPolyMesh en tangent, que es por pieza).
+// 2) Sin esos datos: la caja del renderer en el mundo (unity_RendererBounds).
+// 3) Si tampoco hay caja: radial desde el origen del objeto.
+// Ojo: no prender enableInstancing en estos materiales (UnityPerDraw no se instancia: dos cascos de un mismo lote compartirian la
+// caja). multi_compile_instancing queda por el estereo de un solo pase del visor. Revisado con audit-render (2026-12-08).
 Shader "SpellSimulator/OutlineHighlight"
 {
     Properties
     {
         _Color ("Color", Color) = (1, 0.78, 0.45, 1)
         _Width ("Ancho (m)", Float) = 0.004
+        [HideInInspector] _HullCenter ("Centro local de la malla", Vector) = (0, 0, 0, 0)
+        [HideInInspector] _HullExtent ("Media caja local de la malla", Vector) = (0, 0, 0, 0)
     }
     SubShader
     {
@@ -26,6 +43,8 @@ Shader "SpellSimulator/OutlineHighlight"
             CBUFFER_START(UnityPerMaterial)
                 half4 _Color;
                 float _Width;
+                float4 _HullCenter;
+                float4 _HullExtent;
             CBUFFER_END
 
             struct Attributes { float4 positionOS : POSITION; float3 normalOS : NORMAL; UNITY_VERTEX_INPUT_INSTANCE_ID };
@@ -38,7 +57,28 @@ Shader "SpellSimulator/OutlineHighlight"
                 UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(o);
                 float3 posWS = TransformObjectToWorld(i.positionOS.xyz);
                 float3 nWS = normalize(TransformObjectToWorldNormal(i.normalOS));
-                o.positionCS = TransformWorldToHClip(posWS + nWS * _Width);
+                float3 q;
+                if (max(_HullExtent.x, max(_HullExtent.y, _HullExtent.z)) > 1e-5)
+                {
+                    // 1) Caja local de la malla, girada al mundo con los ejes del objeto normalizados (sin escala).
+                    float3 qOS = (i.positionOS.xyz - _HullCenter.xyz) / max(_HullExtent.xyz, 1e-5);
+                    float3x3 m = (float3x3)GetObjectToWorldMatrix();
+                    q = qOS.x * SafeNormalize(m._m00_m10_m20) + qOS.y * SafeNormalize(m._m01_m11_m21) + qOS.z * SafeNormalize(m._m02_m12_m22);
+                }
+                else
+                {
+                    float3 boundsMin = unity_RendererBounds_Min.xyz;
+                    float3 boundsMax = unity_RendererBounds_Max.xyz;
+                    float3 halfSize = (boundsMax - boundsMin) * 0.5;
+                    if (max(halfSize.x, max(halfSize.y, halfSize.z)) > 1e-4)
+                        q = (posWS - (boundsMin + boundsMax) * 0.5) / max(halfSize, 1e-4);   // 2) caja del renderer
+                    else
+                        q = posWS - TransformObjectToWorld(float3(0.0, 0.0, 0.0));           // 3) radial desde el origen
+                }
+                float len2 = dot(q, q);
+                // Un vertice justo en el centro no tiene "afuera": ahi se usa la normal (un solo punto, no abre grietas).
+                float3 dir = len2 > 1e-10 ? q * rsqrt(len2) : nWS;
+                o.positionCS = TransformWorldToHClip(posWS + dir * _Width);
                 return o;
             }
 

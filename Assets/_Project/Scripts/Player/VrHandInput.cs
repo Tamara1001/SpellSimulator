@@ -17,8 +17,8 @@ namespace SpellSimulator.Player
     {
         /// <summary>Segundos que una fuente tiene que mandar antes de cambiar de modo.</summary>
         private const float SwitchSeconds = 0.4f;
-        /// <summary>El rayo arranca esto (m) por detras del nudillo para alcanzar lo que esta pegado a la mano.</summary>
-        private const float RayBack = 0.12f;
+        /// <summary>El rayo arranca esto (m) por detras del punto de la mano (<see cref="HandAimMath.Anchor"/>) para alcanzar lo que esta pegado.</summary>
+        private const float RayBack = 0.06f;
         private const float PoseSharpness = 30f;
         /// <summary>Radio (m) alrededor de la palma en el que algo agarrable atrae el rayo (agarre cercano, KI-172).</summary>
         private const float NearRadius = HandGestureMath.NearRadius;
@@ -28,7 +28,8 @@ namespace SpellSimulator.Player
         private const float WalkGrace = 0.2f;
 
         /// <summary>Grab: el pellizco agarra (lápiz, pluma o pincel al lado de la pinza, o una ranura del cinturón; manos6).</summary>
-        internal enum PinchUse { None, Trigger, Menu, Walk, Grab }
+        /// <summary>Teleport: el pellizco confirmó el arco del teletransporte (manos18); se ignora hasta soltar.</summary>
+        internal enum PinchUse { None, Trigger, Menu, Walk, Grab, Teleport }
 
         public sealed class Hand
         {
@@ -54,6 +55,12 @@ namespace SpellSimulator.Player
             /// <summary>Caminando y arrastrado más allá de <see cref="HandGestureMath.RunRange"/>: corre.</summary>
             public bool Run;
             internal float PinchSeenAt;
+            /// <summary>Filtro del rayo (manos18, <see cref="HandAimMath"/>).</summary>
+            internal HandAimMath.AimFilter Aim = HandAimMath.AimFilter.Initial;
+            /// <summary>Mano principal con el pulgar arriba: joystick de girar / saltar / agacharse (manos18). No agarra.</summary>
+            public bool ThumbUp;
+            /// <summary>El pellizco de esta mano camina (para el aro de <see cref="VrHandFeedback"/>).</summary>
+            public bool Walking => Pinch == PinchUse.Walk && StickActive;
         }
 
         public static readonly int JointCount = XRHandJointID.EndMarker.ToIndex();
@@ -138,12 +145,30 @@ namespace SpellSimulator.Player
             ink.Init(owner, reader, this);
             FingerInk = ink;
             gameObject.AddComponent<VrHandButtons>().Init(owner, reader, this, ink);
-            gameObject.AddComponent<VrHandTeleport>().Init(this, reader);
+            teleport = gameObject.AddComponent<VrHandTeleport>();
+            teleport.Init(this, reader);
+            gameObject.AddComponent<VrHandFeedback>().Init(this);
             gameObject.AddComponent<VrHandPush>().Init(this, owner);
             gameObject.AddComponent<VrHandShake>().Init(this, owner, reader);
         }
 
         public VrFingerInk FingerInk { get; private set; }
+        private VrHandTeleport teleport;
+
+        // Giro del torso para el hombro del rayo (manos18): se calcula una vez por cuadro.
+        private float torsoYaw;
+        private int torsoFrame = -1;
+        private bool torsoReady;
+
+        private float TorsoYaw(Vector3 headForward)
+        {
+            if (torsoFrame == Time.frameCount) return torsoYaw;
+            torsoFrame = Time.frameCount;
+            float head = HandAimMath.Yaw(headForward);
+            torsoYaw = torsoReady ? HandAimMath.StepTorsoYaw(torsoYaw, head, Time.unscaledDeltaTime) : head;
+            torsoReady = true;
+            return torsoYaw;
+        }
 
         /// <summary>
         /// Mientras sea true (p. ej. leyendo un libro en la mano), el pellizco de la mano libre no camina: llega como gatillo para
@@ -267,12 +292,15 @@ namespace SpellSimulator.Player
                 hand.Gesture = default;
                 hand.Placed = false;
                 hand.Near = null;
+                hand.ThumbUp = false;
+                hand.Aim.Ready = false;
             }
+            torsoReady = false;
             twoHands = TwoHandState.Initial;
             handEvents = HandEvent.None;
             // Los brazos modelados siguen a los mandos o, con manos, a la muñeca y los dedos reales (VrArmsRig, KI-172).
             if (HasArmsModel) arms.enabled = true;
-            if (handsOn) Hud.Notify("vrhands", "Manos: puño = agarrar · pellizco = usar · mano izquierda: pellizco y arrastrar = caminar (más lejos: correr), señalar = teletransporte", 10f);
+            if (handsOn) Hud.Notify("vrhands", "Manos: apuntá con la mano · pellizco = usar · puño = agarrar · mano izquierda: pellizco y arrastrar = caminar · pulgar arriba y golpe al costado = girar · mirá la palma izquierda = reloj", 10f);
         }
 
         private void UpdateHand(bool right, Vector3 headLocal, Vector3 headForward)
@@ -314,6 +342,7 @@ namespace SpellSimulator.Player
                 hand.PinchSeenAt = -10f; // el margen de caminar no cruza una perdida de rastreo: si vuelve abierta, no camina
                 hand.Placed = false;
                 hand.Near = null;
+                hand.ThumbUp = false;
                 return;
             }
 
@@ -348,21 +377,24 @@ namespace SpellSimulator.Player
                 controller.localRotation = Quaternion.Slerp(controller.localRotation, rotation, k);
             }
 
-            // Rayo de apuntado: suavizado fuerte quieto, casi sin retraso moviendose.
-            Vector3 aim = rig.TransformDirection(HandGestureMath.AimDirection(headLocal, headForward, right, hand.Sample.IndexKnuckle));
-            if (hand.Placed)
-            {
-                float rate = Vector3.Angle(hand.AimDirection, aim) / Mathf.Max(Time.unscaledDeltaTime, 1e-4f);
-                float sharp = Mathf.Lerp(5f, 35f, Mathf.InverseLerp(10f, 120f, rate));
-                aim = Vector3.Slerp(hand.AimDirection, aim, 1f - Mathf.Exp(-sharp * Time.unscaledDeltaTime));
-            }
+            // Rayo de apuntado como el aim de Meta / XRI (manos18): sale de la mano (entre la muñeca y los nudillos, que no se mueven al
+            // pellizcar) en la dirección hombro → mano; el hombro sigue al torso, no a la cabeza. One Euro + zona muerta + congelado del clic.
+            Vector3 anchor = HandAimMath.Anchor(hand.Sample);
+            Vector3 shoulder = HandAimMath.Shoulder(headLocal, TorsoYaw(headForward), right);
+            Vector3 rawAim = HandAimMath.RawDirection(shoulder, anchor, headForward);
+            if (!hand.Placed) hand.Aim.Ready = false;
+            float pinchGap = Vector3.Distance(hand.Sample.ThumbTip, hand.Sample.IndexTip);
+            Vector3 aimLocal = HandAimMath.Step(ref hand.Aim, rawAim, pinchGap, hand.Gesture.IndexPinch, Time.unscaledTime, Time.unscaledDeltaTime);
+            Vector3 aim = rig.TransformDirection(aimLocal);
             hand.AimDirection = aim;
-            hand.AimOrigin = rig.TransformPoint(hand.Sample.IndexKnuckle) - aim * RayBack;
+            hand.AimOrigin = rig.TransformPoint(anchor) - aim * RayBack;
             hand.IndexTip = rig.TransformPoint(hand.Sample.IndexTip);
             hand.PinchPoint = rig.TransformPoint((hand.Sample.IndexTip + hand.Sample.ThumbTip) * 0.5f);
             hand.Placed = true;
             bool main = right == MainRight;
             bool busy = interactor != null && interactor.IsHandOccupied(right);
+            // Pulgar arriba en la mano principal libre (manos18): es el joystick de girar, no un puño que agarra.
+            hand.ThumbUp = main && !busy && hand.Near == null && HandGestureMath.IsThumbUp(hand.Sample, hand.Gesture.Fist, hand.ThumbUp);
 
             // Pellizco del indice: se decide al empezar que es y se mantiene hasta soltar. Agarrar es solo cerrar la mano
             // (KI-179); en la mano que no es la principal el pellizco es el joystick de caminar (KI-174).
@@ -378,22 +410,26 @@ namespace SpellSimulator.Player
                     hand.Pinch = PinchUse.Menu;
                     menuPressed = true;
                 }
+                // Mano libre con el arco del teletransporte recién a la vista: el pellizco lleva ahí (manos18; el toque del pulgar sigue).
+                else if (!main && !busy && teleport != null && teleport.ConfirmByPinch()) hand.Pinch = PinchUse.Teleport;
                 else if (!busy && TryPinchGrab(right, hand)) hand.Pinch = PinchUse.Grab;
                 else if (!main && !busy && !WalkBlocked) hand.Pinch = PinchUse.Walk;
                 else hand.Pinch = PinchUse.Trigger;
             }
             // Puño = agarrar (KI-179); el pellizco solo agarra lo que se toma así de verdad: un lápiz o una ranura del cinturón.
-            hand.Grip = hand.Gesture.Fist || hand.Pinch == PinchUse.Grab;
+            hand.Grip = (hand.Gesture.Fist && !hand.ThumbUp) || hand.Pinch == PinchUse.Grab;
             hand.Trigger = hand.Pinch == PinchUse.Trigger ? 1f : 0f;
 
             // Joysticks virtuales anclados donde empezo el gesto: caminar = pellizco del indice en el aire (mano libre);
-            // girar / saltar / agacharse = pellizco del mayor de la mano principal (costados y altura).
+            // girar / saltar / agacharse = pulgar arriba de la mano principal y golpe al costado o arriba / abajo (manos18; el pellizco del
+            // mayor sigue andando, ya no está en el cartel). Caminar tiene más margen que girar (WalkStick).
             bool walk = hand.Pinch == PinchUse.Walk;
-            if (walk || (main && hand.Gesture.MiddlePinch))
+            if (walk || (main && (hand.Gesture.MiddlePinch || hand.ThumbUp)))
             {
                 if (!hand.StickActive) { hand.StickActive = true; hand.StickAnchor = palm; }
-                hand.Stick = HandGestureMath.VirtualStick(hand.StickAnchor, palm, headForward, !walk);
-                hand.Run = walk && HandGestureMath.StickRun(hand.StickAnchor, palm);
+                hand.Stick = walk ? HandGestureMath.WalkStick(hand.StickAnchor, palm, headForward)
+                                  : HandGestureMath.VirtualStick(hand.StickAnchor, palm, headForward, true);
+                hand.Run = walk && HandGestureMath.WalkRun(hand.StickAnchor, palm);
             }
             else
             {
@@ -409,7 +445,7 @@ namespace SpellSimulator.Player
             // La búsqueda va un poco hacia donde cierran los dedos (del lado de la palma): agarrando de arriba algo apoyado en la mesa,
             // la palma queda varios cm por encima y antes no lo encontraba (manos6).
             Vector3 probe = palm + HandGestureMath.PalmNormal(hand.Sample, right) * HandGestureMath.NearReach;
-            if (!keep) hand.Near = busy || walk || hand.Gesture.Point ? null : FindNear(rig.TransformPoint(probe));
+            if (!keep) hand.Near = busy || walk || hand.Gesture.Point || hand.ThumbUp ? null : FindNear(rig.TransformPoint(probe));
             if (hand.Near != null && hand.Near.enabled && hand.Near.gameObject.activeInHierarchy)
             {
                 Vector3 from = rig.TransformPoint(palm);

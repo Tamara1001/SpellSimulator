@@ -50,6 +50,7 @@ namespace SpellSimulator.EditorTools.Map
             root.SetParent(tower.transform, false);
             bloomHeads.Clear();
             bloomGroups.Clear();
+            leafBlobs.Clear();
             float h = TowerBuilder.FloorHeight;
             int tris = 0;
 
@@ -101,9 +102,9 @@ namespace SpellSimulator.EditorTools.Map
                 Sconce(b, 306f, y + 2.05f, 0.74f);
                 foreach (float a in new[] { 234f, 288f, 324f })
                     Plant(b, root, Wall(a, 0.42f, y), 0.68f, 15 + (int)a);
-                // Rincon de lectura (200-250, r 2-3): silla mirando al centro, farol en el piso y pila de libros.
+                // Rincon de lectura (200-250, r 2-3): silla mirando al centro y pila de libros. Sin farol en el piso (tutorial17, Tamara: en el
+                // piso del tutorial de agarre era una lampara tiesa, horneada en la malla estatica: parecia agarrable y no se movia).
                 TowerBuilder.Chair(root, material, TowerBuilder.Polar(2.7f, 228f, y), FacingCenterYaw(228f));
-                WhaProps.CocoLanternInto(b, TowerBuilder.Polar(2.9f, 242f, y), 0.5f, TowerBuilder.LanternGlow);
                 BookStack(b, TowerBuilder.Polar(2.85f, 214f, y), 4, 31);
                 tris += Finish(root, b, material, "TowerDecor_Piso2");
             }
@@ -118,6 +119,8 @@ namespace SpellSimulator.EditorTools.Map
             }
             // Flores de las macetas y macetones: sprites de Lucio (piedras-flores14), en el mismo espacio que las mallas de arriba.
             tris += FlowerSprites.Place(root, "TowerDecor_FlowerHeads", bloomHeads, bloomGroups, 41, root.position, root.rotation);
+            // torre17: el follaje de las macetas tambien es de Lucio (tarjetas del atlas de hojas de los arbustos), ya no laminas de color.
+            tris += FlowerSprites.PlaceLeaves(root, "TowerDecor_Leaves", leafBlobs, 43, root.position, root.rotation);
             Debug.Log($"[TowerDecor] ambientacion de la torre: {tris} tris en mallas visuales (mas estantes y sillas)");
         }
 
@@ -262,12 +265,13 @@ namespace SpellSimulator.EditorTools.Map
             b.Frustum(Matrix4x4.Translate(at + Vector3.up * (pot - 0.03f)), r - 0.01f, r - 0.01f, 0f, 0.025f, 10, Soil, true);
             var rng = new System.Random(seed);
             float R(float lo, float hi) => lo + (float)rng.NextDouble() * (hi - lo);
-            int leaves = 9;
-            for (int i = 0; i < leaves; i++)
+            // Mata frondosa: un racimo central y dos chicos corridos (tarjetas de Lucio, ver PlaceLeaves al final del Build).
+            float foliage = height - pot;
+            leafBlobs.Add(new Vector4(at.x, at.y + pot + foliage * 0.42f, at.z, foliage * 0.5f));
+            for (int i = 0; i < 2; i++)
             {
-                float yaw = i * 360f / leaves + R(-15f, 15f), tilt = R(18f, 48f), len = (height - pot) * R(0.75f, 1.1f);
-                var lm = Matrix4x4.TRS(at + Vector3.up * (pot + 0.01f), Quaternion.Euler(0f, yaw, 0f) * Quaternion.Euler(tilt, 0f, 0f), Vector3.one);
-                b.Box(lm * Matrix4x4.Translate(new Vector3(0f, len * 0.5f, 0f)), new Vector3(R(0.07f, 0.1f), len, 0.015f), i % 2 == 0 ? Leaf : LeafLight);
+                float a = R(0f, Mathf.PI * 2f);
+                leafBlobs.Add(new Vector4(at.x + Mathf.Cos(a) * 0.09f, at.y + pot + foliage * R(0.25f, 0.4f), at.z + Mathf.Sin(a) * 0.09f, foliage * 0.32f));
             }
             for (int i = 0; i < 3; i++)
             {
@@ -285,6 +289,8 @@ namespace SpellSimulator.EditorTools.Map
         // Cabezas de flor de las macetas (punto y color de Blooms): van como sprites al final del Build (FlowerSprites).
         private static readonly System.Collections.Generic.List<Vector3> bloomHeads = new System.Collections.Generic.List<Vector3>();
         private static readonly System.Collections.Generic.List<int[]> bloomGroups = new System.Collections.Generic.List<int[]>();
+        // Racimos de hojas de las macetas y macetones (centro xyz, radio w), en el espacio de root (torre17).
+        private static readonly System.Collections.Generic.List<Vector4> leafBlobs = new System.Collections.Generic.List<Vector4>();
 
         private static void Bloom(Vector3 head, int color)
         {
@@ -328,8 +334,13 @@ namespace SpellSimulator.EditorTools.Map
             for (int i = 0; i < 9; i++)
             {
                 float x = -0.34f + 0.085f * i, z = (float)rng.NextDouble() * 0.2f - 0.1f, hh = 0.15f + (float)rng.NextDouble() * 0.15f;
-                b.Box(m * Matrix4x4.Translate(new Vector3(x, 0.45f + hh * 0.5f, z)), new Vector3(0.05f, hh, 0.015f), i % 2 == 0 ? Leaf : LeafLight);
                 Bloom(m.MultiplyPoint3x4(new Vector3(x, 0.45f + hh + 0.02f, z)), i % Blooms.Length);
+            }
+            // Follaje: tres racimos bajos a lo largo del macetón (tarjetas de Lucio).
+            for (int i = 0; i < 3; i++)
+            {
+                Vector3 c = m.MultiplyPoint3x4(new Vector3(-0.27f + 0.27f * i, 0.58f, 0f));
+                leafBlobs.Add(new Vector4(c.x, c.y, c.z, 0.17f));
             }
             var go = new GameObject("TowerDecor_Planter");
             go.transform.SetParent(root, false);

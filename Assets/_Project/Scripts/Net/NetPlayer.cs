@@ -90,6 +90,7 @@ namespace SpellSimulator.Net
             netTransform = GetComponent<NetworkTransform>();
             if (!all.Contains(this)) all.Add(this);
             PlayerRoster.Provider = FillRoster;
+            PlayerRoster.RoomCodeProvider = CurrentRoomCode;
             status.OnValueChanged += OnStatusChanged;
             if (IsOwner)
             {
@@ -121,7 +122,7 @@ namespace SpellSimulator.Net
         {
             if (remoteContext != null) { PlayerRegistry.Unregister(remoteContext); remoteContext = null; }
             all.Remove(this);
-            if (all.Count == 0 && PlayerRoster.Provider == (System.Action<System.Collections.Generic.List<PlayerRosterEntry>>)FillRoster) PlayerRoster.Provider = null;
+            if (all.Count == 0 && PlayerRoster.Provider == (System.Action<System.Collections.Generic.List<PlayerRosterEntry>>)FillRoster) { PlayerRoster.Provider = null; PlayerRoster.RoomCodeProvider = null; }
             status.OnValueChanged -= OnStatusChanged;
             playerName.OnValueChanged -= OnNameChanged;
             avatarLook.OnValueChanged -= OnLookChanged;
@@ -166,6 +167,8 @@ namespace SpellSimulator.Net
                 Faints = faints,
             };
         }
+
+        private static string CurrentRoomCode() => NetSession.Exists && NetSession.Instance != null ? NetSession.Instance.JoinCode : "";
 
         private static void FillRoster(System.Collections.Generic.List<PlayerRosterEntry> into)
         {
@@ -383,6 +386,7 @@ namespace SpellSimulator.Net
             smoothBody.PelvisLocalRot = Quaternion.Slerp(smoothBody.PelvisLocalRot, target.PelvisLocalRot, k);
             smoothBody.SpineLocalRot = Quaternion.Slerp(smoothBody.SpineLocalRot, target.SpineLocalRot, k);
             smoothBody.ChestLocalRot = Quaternion.Slerp(smoothBody.ChestLocalRot, target.ChestLocalRot, k);
+            smoothBody.BodyYaw = Mathf.LerpAngle(smoothBody.BodyYaw, target.BodyYaw, k);
             return smoothBody;
         }
 

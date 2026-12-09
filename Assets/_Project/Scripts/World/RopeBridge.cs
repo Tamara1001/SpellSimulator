@@ -9,6 +9,10 @@ namespace SpellSimulator.World
     /// hamacan con el viento, el agua o lo que cae encima, y que se cortan con un golpe fuerte (una roca pesada). El reinicio del
     /// mundo (<see cref="MagicWorld.WorldReset"/>) lo vuelve a armar entero. La escena solo guarda este componente y los postes:
     /// las tablas son de runtime. Si se pasa el tope de eslabones (<see cref="RopeMath"/>) las tablas quedan fijas (se puede pasar).
+    ///
+    /// puente18 (Tamara: «el puente aparece siempre tirado en el agua»): si una junta se corta SOLA (por fuerza, sin el golpe pesado de
+    /// <see cref="PlankHit"/>) o una tabla se cae sin que nadie la corte, el puente se rearma FIJO (tablas cinematicas, se camina igual) y
+    /// queda asi hasta salir del juego; en el log queda la causa (junta, fuerza y lo primero que toco cada tabla al armarse).
     /// </summary>
     [DisallowMultipleComponent]
     public class RopeBridge : MonoBehaviour
@@ -36,6 +40,17 @@ namespace SpellSimulator.World
         private Rigidbody[] planks;
         private ConfigurableJoint[] joints;   // joints[i] une la tabla i con la anterior (o el anclaje A); joints[n] une la ultima con B
         private bool counted;
+        // puente18: el puente se rompio solo una vez; desde ahi se arma fijo (tambien despues de un reinicio del mundo).
+        private bool fixedFallback;
+        private bool rebuildPending;
+        private bool cutByHit;
+        private float builtAt;
+        private float nextCheck;
+        private Vector3[] restPositions;
+        private string firstContactLog;
+
+        /// <summary>puente18: el puente quedo fijo porque se rompio solo (lo lee el smoke).</summary>
+        public bool FixedFallback => fixedFallback;
 
         public int PlankCount => planks != null ? planks.Length : 0;
         public bool Dynamic => counted;
@@ -79,8 +94,14 @@ namespace SpellSimulator.World
             if (!Application.isPlaying) return;
             Vector3 a = AnchorA, b = AnchorB;
             int n = RopeMath.PlankCount(Vector3.Distance(a, b), plankDepth);
-            counted = RopeMath.FitsBudget(LinksInUse, n, PlatformDetector.IsVR);
+            counted = !fixedFallback && RopeMath.FitsBudget(LinksInUse, n, PlatformDetector.IsVR);
             if (counted) LinksInUse += n;
+            cutByHit = false;
+            rebuildPending = false;
+            builtAt = Time.time;
+            nextCheck = Time.time + 1f;
+            firstContactLog = null;
+            restPositions = new Vector3[n];
 
             float length = RopeMath.PlankLength(a, b, n, gap);
             Vector3 along = b - a; along.y = 0f;
@@ -119,6 +140,7 @@ namespace SpellSimulator.World
                 rb.interpolation = RigidbodyInterpolation.Interpolate;
                 rb.isKinematic = !counted;
                 planks[i] = rb;
+                restPositions[i] = center;
                 go.AddComponent<RopeBridgePlank>().Init(this, i);
 
                 // Articulacion en el borde de atras: con la tabla anterior, o con el mundo en la primera. Los anclajes van a media cuerda
@@ -163,13 +185,50 @@ namespace SpellSimulator.World
         /// </summary>
         internal void PlankHit(int i, Collision collision)
         {
+            // puente18: en el primer segundo se anota lo primero que toca cada tabla que no sea del puente (diagnostico si despues se rompe solo).
+            if (counted && Time.time - builtAt < 1f && collision.collider != null && !collision.collider.transform.IsChildOf(transform)
+                && (firstContactLog == null || firstContactLog.Length < 400))
+                firstContactLog += $" tabla {i} toca {collision.collider.name} a {collision.relativeVelocity.magnitude:F1} m/s;";
             if (!counted || joints == null || i < 0 || i + 1 >= joints.Length) return;
             Rigidbody other = collision.rigidbody;
             if (other == null || other.isKinematic) return;
             if (other.GetComponent<RopeBridgePlank>() != null || other.GetComponentInParent<PlayerMovement>() != null) return;
             if (!RopeMath.CutsPlank(collision.relativeVelocity.magnitude, other.mass, cutImpulse)) return;
+            cutByHit = true;
             if (joints[i] != null) Destroy(joints[i]);
             if (joints[i + 1] != null) Destroy(joints[i + 1]);
+        }
+
+        /// <summary>puente18: PhysX corto una junta de la tabla <paramref name="i"/> por fuerza (lo avisa <see cref="RopeBridgePlank"/>).</summary>
+        internal void JointBrokeByForce(int i, float force)
+        {
+            if (!counted || fixedFallback) return;
+            if (!RopeMath.BrokeOnItsOwn(true, cutByHit, 0f)) return;
+            FallBackToFixed($"se corto sola una junta de la tabla {i} ({force:F0} N)");
+        }
+
+        private void FallBackToFixed(string why)
+        {
+            fixedFallback = true;
+            rebuildPending = true;   // se rearma en Update (no dentro del paso de fisica que corto la junta)
+            Debug.LogWarning($"[Puente] {name}: {why} a los {Time.time - builtAt:F1} s de armarse; queda fijo para que se pueda caminar." +
+                (string.IsNullOrEmpty(firstContactLog) ? " Sin contactos al armarse." : " Al armarse:" + firstContactLog), this);
+        }
+
+        private void Update()
+        {
+            if (rebuildPending)
+            {
+                Rebuild();
+                return;
+            }
+            // Cada medio segundo (sin allocations): una tabla que cayo lejos de su lugar sin que nadie la corte tambien cuenta como roto solo.
+            if (!counted || fixedFallback || planks == null || restPositions == null || Time.time < nextCheck) return;
+            nextCheck = Time.time + 0.5f;
+            float worst = 0f;
+            for (int i = 0; i < planks.Length; i++)
+                if (planks[i] != null) worst = Mathf.Max(worst, restPositions[i].y - planks[i].position.y);
+            if (RopeMath.BrokeOnItsOwn(false, cutByHit, worst)) FallBackToFixed($"una tabla cayo {worst:F1} m sin que nadie la corte");
         }
 
         private void Clear()
@@ -178,7 +237,12 @@ namespace SpellSimulator.World
             counted = false;
             if (planks != null)
                 for (int i = 0; i < planks.Length; i++)
-                    if (planks[i] != null) Destroy(planks[i].gameObject);
+                    if (planks[i] != null)
+                    {
+                        // puente18: se apaga ya (Destroy espera al fin del cuadro): las tablas nuevas nacen en el mismo lugar y no se empujan con las viejas.
+                        planks[i].gameObject.SetActive(false);
+                        Destroy(planks[i].gameObject);
+                    }
             planks = null;
             joints = null;
         }

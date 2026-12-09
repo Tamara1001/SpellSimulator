@@ -17,12 +17,13 @@ namespace SpellSimulator.World
         public static readonly List<Breakable> All = new List<Breakable>();
 
         /// <summary>
-        /// Opcion para Quest (FISICAS_PLAN F0): si es <c>true</c>, el collider del corte se cocina en un job (<c>Physics.BakeMesh</c>) y se
-        /// asigna cuando termina (1-2 frames despues); el frame del corte solo paga sacar triangulos. Mientras tanto el collider viejo sigue
-        /// activo (el hueco tarda un par de frames en dejar pasar). Apagado: todo en el mismo frame, como siempre. Encenderlo si
-        /// <c>[Fisica] BreakableCut</c> pasa de ~10 ms en el visor (ver Docs/FISICAS_PLAN.md, «Medir en Quest»).
+        /// Si es <c>true</c> (por defecto desde opt-romper, A10 de la auditoria de fisica), el collider del corte se cocina en un job
+        /// (<c>Physics.BakeMesh</c>) y se asigna cuando termina; el frame del corte solo paga sacar triangulos. Los cocinados van en cola:
+        /// como mucho UNO nuevo y UNA asignacion por frame entre todos los rompibles, y varios cortes seguidos al mismo rompible se juntan
+        /// en un solo cocinado. Mientras tanto el collider viejo sigue activo (el hueco tarda unos frames en dejar pasar). Apagado: todo en
+        /// el mismo frame, como antes.
         /// </summary>
-        public static bool DeferColliderBake = false;
+        public static bool DeferColliderBake = true;
 
         [SerializeField, Tooltip("Solo se corta lo que se ve: sin collider del corte ni recocinado (cascara de la torre y techo, fisica-romper2). La colision queda en los colliders que ya tenia.")]
         private bool visualOnly;
@@ -41,6 +42,8 @@ namespace SpellSimulator.World
         private bool broken;
         private bool collidersSwapped;
         private bool bakePending;
+        // opt-romper: hay que cocinar el collider con el ultimo corte, pero todavia no se lanzo el job (espera su turno en BakeRunner).
+        private bool bakeQueued;
         private JobHandle bakeHandle;
 
         public bool IsBroken => broken;
@@ -49,8 +52,8 @@ namespace SpellSimulator.World
         /// <summary>Caja que cubre todos los cortes desde que se rompio.</summary>
         public Bounds CutZone { get; private set; }
         public Bounds Bounds => sourceRenderer != null ? sourceRenderer.bounds : new Bounds(transform.position, Vector3.zero);
-        /// <summary>Hay un collider cocinandose en un job (solo con <see cref="DeferColliderBake"/>).</summary>
-        public bool BakePending => bakePending;
+        /// <summary>Hay un collider esperando turno o cocinandose en un job (solo con <see cref="DeferColliderBake"/>).</summary>
+        public bool BakePending => bakePending || bakeQueued;
 
         private void OnEnable() => All.Add(this);
 
@@ -58,6 +61,7 @@ namespace SpellSimulator.World
         {
             All.Remove(this);
             FinishBake(true);
+            bakeQueued = false;
         }
 
         private void Awake()
@@ -102,7 +106,7 @@ namespace SpellSimulator.World
                 Regrowth.Ensure();
                 cutMesh.RecalculateBounds();
                 if (visualOnly) { }   // lo que choca no cambia
-                else if (DeferColliderBake && HasTriangles(cutMesh)) ScheduleBake();
+                else if (DeferColliderBake && HasTriangles(cutMesh)) QueueBake();
                 else ApplyColliderMesh(); // vuelve a cocinar el collider con el hueco en este frame
             }
             return removedTotal;
@@ -125,12 +129,22 @@ namespace SpellSimulator.World
             public void Execute() => Physics.BakeMesh(MeshId, false, Options);
         }
 
-        private void ScheduleBake()
+        /// <summary>Pide un cocinado con la malla actual: lo lanza <see cref="BakeRunner"/> cuando le toca (uno por frame).</summary>
+        private void QueueBake()
         {
+            bakeQueued = true;
+            BakeRunner.Track(this);
+        }
+
+        /// <summary>Lanza el job del cocinado que estaba en cola (lo llama BakeRunner, de a uno por frame).</summary>
+        private void StartQueuedBake()
+        {
+            bakeQueued = false;
+            if (!broken || cutMesh == null || cutCollider == null) return;
+            if (!HasTriangles(cutMesh)) { ApplyColliderMesh(); return; }
             bakeHandle = new BakeJob { MeshId = cutMesh.GetEntityId(), Options = cutCollider.cookingOptions }.Schedule();
             JobHandle.ScheduleBatchedJobs();
             bakePending = true;
-            BakeRunner.Track(this);
         }
 
         /// <summary>
@@ -150,7 +164,10 @@ namespace SpellSimulator.World
             return true;
         }
 
-        /// <summary>Revisa una vez por frame los cocinados pendientes (solo existe si alguna vez se uso <see cref="DeferColliderBake"/>).</summary>
+        /// <summary>
+        /// Revisa una vez por frame los cocinados (solo existe si alguna vez se uso <see cref="DeferColliderBake"/>). opt-romper: en cada frame
+        /// asigna como mucho UN collider ya cocinado y lanza como mucho UN cocinado nuevo, en el orden en que se rompieron.
+        /// </summary>
         private sealed class BakeRunner : MonoBehaviour
         {
             private static readonly List<Breakable> pending = new List<Breakable>();
@@ -167,10 +184,16 @@ namespace SpellSimulator.World
 
             private void LateUpdate()
             {
-                for (int i = pending.Count - 1; i >= 0; i--)
+                bool assigned = false, started = false;
+                int i = 0;
+                while (i < pending.Count)
                 {
                     Breakable b = pending[i];
-                    if (b == null || b.FinishBake(false)) pending.RemoveAt(i);
+                    if (b == null) { pending.RemoveAt(i); continue; }
+                    if (b.bakePending) { if (!assigned && b.FinishBake(false)) assigned = true; }
+                    else if (b.bakeQueued && !started) { b.StartQueuedBake(); started = true; }
+                    if (!b.bakePending && !b.bakeQueued) { pending.RemoveAt(i); continue; }
+                    i++;
                 }
             }
         }
@@ -221,6 +244,7 @@ namespace SpellSimulator.World
         {
             if (!broken) return;
             FinishBake(true);
+            bakeQueued = false;
             broken = false;
             collidersSwapped = false;
             CutZone = default;

@@ -2,6 +2,7 @@ using SpellSimulator.Canvas;
 using SpellSimulator.Casting;
 using SpellSimulator.Compiler;
 using SpellSimulator.Core;
+using SpellSimulator.Interfaces;
 using SpellSimulator.Output;
 using SpellSimulator.Reactions;
 using UnityEngine;
@@ -15,9 +16,13 @@ namespace SpellSimulator.World.Companion
     /// Reacciones (2026-12-08): un hechizo que aparece cerca lo asusta y recula; un sello bien lanzado (SpellCaster.SpellCompiled)
     /// lo hace festejar; si el jugador se queda quieto, se acerca curioso (curvas en <see cref="BrushbuddyMotion"/>).
     /// Es local: en multijugador cada cliente tiene el suyo y lo manda (Net.NetPlayer) para que los demás vean una copia (<see cref="BrushbuddyPuppet"/>).
+    /// Se agarra (brushbuddy-agarrar): como mide 1 m lo lleva el movedor de objetos (ObjectMover), en PC y en VR. Agarrado no decide nada,
+    /// la cápsula queda acostada y el modelo cuelga de la cabeza (<see cref="BrushbuddyRig"/>). Al soltarlo cae dando vueltas (estado
+    /// Airborne) y al tocar el piso se alegra o se asusta (<see cref="BrushbuddyGrabMath.LandingFor"/>). Solo lo agarra su dueño: la copia
+    /// de red no tiene collider.
     /// </summary>
     [RequireComponent(typeof(Rigidbody))]
-    public class Brushbuddy : MonoBehaviour, IBuddyMotion
+    public class Brushbuddy : MonoBehaviour, IBuddyMotion, IInteractable
     {
         private const float SenseInterval = 0.125f;
         private const float Steering = 9f;           // m/s² para alcanzar la velocidad deseada (el viento llega a 45)
@@ -59,6 +64,21 @@ namespace SpellSimulator.World.Companion
         private int nearSpells;
         private Vector3 lastPlayerPos;
         private bool hasLastPlayer;
+        /// <summary>Capa «Ignore Raycast»: los rayos de piso y de escalón del jugador (PlayerMovement.groundLayer) no lo ven.</summary>
+        private const int IgnoreRaycastLayer = 2;
+        /// <summary>Cada cuánto vuelve a ignorar los colliders del jugador (aparecen nuevos: manos de VR, lo que lleva agarrado).</summary>
+        private const float PlayerIgnoreRetry = 2f;
+        private readonly System.Collections.Generic.List<Collider> playerColliders = new System.Collections.Generic.List<Collider>(16);
+        private Collider ownCollider;
+        private float playerIgnoreTimer;
+        // --- agarrar (brushbuddy-agarrar)
+        private const string GrabHandleName = "Brushbuddy_Agarre";
+        private const float GrabHandleExtra = 0.03f;   // un poco más gordo que la cápsula: más fácil de apuntar
+        private Holdable holdable;
+        private bool held, fromHand, measureRelease;
+        private float releaseSpeed, releaseIgnoreUntil;
+        /// <summary>Lo tiene agarrado un jugador (lo lleva el movedor de objetos). Lo lee el rig para colgarlo de la cabeza.</summary>
+        public bool IsHeld => held;
         private const float CasterRetry = 2f;
 
         private BrushbuddyRig Rig => rig != null ? rig : (rig = GetComponent<BrushbuddyRig>());
@@ -74,17 +94,24 @@ namespace SpellSimulator.World.Companion
             body.constraints = RigidbodyConstraints.FreezeRotation;
             senses.DistanceToPlayer = float.PositiveInfinity;
             senses.Grounded = true;
+            // modelos17 (Tamara, build 15: «al bajar la escalera se buguea y frena al jugador»): no es un obstáculo ni un piso para el jugador.
+            gameObject.layer = IgnoreRaycastLayer;
+            ownCollider = GetComponent<Collider>();
+            holdable = Holdable.GetOrAdd(gameObject);
+            CreateGrabHandle();
         }
 
         private void OnEnable()
         {
             MagicWorld.WorldReset += OnWorldReset;
             casterRetry = 0f;
+            if (holdable != null) holdable.HeldChanged += OnHeldChanged;
         }
 
         private void OnDisable()
         {
             MagicWorld.WorldReset -= OnWorldReset;
+            if (holdable != null) holdable.HeldChanged -= OnHeldChanged;
             if (caster != null) caster.SpellCompiled -= OnSpellCompiled;
             caster = null;
         }
@@ -124,6 +151,7 @@ namespace SpellSimulator.World.Companion
                 if (caster != null) caster.SpellCompiled += OnSpellCompiled;
             }
             Sense();
+            if (held) { senses.GotWet = false; PlayerLooking = false; return; }   // en la mano no decide nada ni reaparece
 
             BuddyState next = BrushbuddyBrain.Next(State, TimeInState, senses);
             senses.GotWet = false;
@@ -162,6 +190,7 @@ namespace SpellSimulator.World.Companion
             }
             if (next == BuddyState.Flee || next == BuddyState.Airborne)
                 Debug.Log($"[Brushbuddy] {State} -> {next}");
+            if (fromHand && State == BuddyState.Airborne && next != BuddyState.Airborne) Land();
             State = next;
             TimeInState = 0f;
             stuckTime = 0f;
@@ -180,6 +209,8 @@ namespace SpellSimulator.World.Companion
                 PlayerStillTime = BrushbuddyMotion.PlayerStill(PlayerStillTime, playerSpeed, SenseInterval);
                 lastPlayerPos = player.Root.position;
                 hasLastPlayer = true;
+                // Recién soltado, en cada tick: el movedor (ObjectMover) y la gracia de HeldBodySafety le devuelven el choque con el jugador.
+                if ((playerIgnoreTimer -= SenseInterval) <= 0f || Time.time < releaseIgnoreUntil) { playerIgnoreTimer = PlayerIgnoreRetry; IgnorePlayer(player.Root); }
                 LookTarget = player.Head != null ? player.Head.position : player.Root.position;
             }
             else
@@ -257,6 +288,13 @@ namespace SpellSimulator.World.Companion
         private void FixedUpdate()
         {
             float dt = Time.fixedDeltaTime;
+            if (held) { HoldStep(dt); return; }
+            if (measureRelease)
+            {
+                // LaunchBody le pone la velocidad de la mano DESPUÉS de soltarlo (ObjectMover.End): se mide en el primer paso libre.
+                measureRelease = false;
+                releaseSpeed = body.linearVelocity.magnitude;
+            }
             bool grounded = Physics.Raycast(body.position + Vector3.up * 0.05f, Vector3.down, GroundProbe, ~0, QueryTriggerInteraction.Ignore);
             senses.AirTime = grounded ? 0f : senses.AirTime + dt;
             if (!grounded && State != BuddyState.Airborne && senses.AirTime >= BrushbuddyBrain.AirborneAfter)
@@ -334,6 +372,7 @@ namespace SpellSimulator.World.Companion
             Vector3 f = player.Root.position - p; f.y = 0f;
             if (f.sqrMagnitude > 1e-4f) body.rotation = Quaternion.LookRotation(f.normalized, Vector3.up);
             body.constraints = RigidbodyConstraints.FreezeRotation;
+            fromHand = false;
             State = BuddyState.Idle;
             TimeInState = 0f;
             stuckTime = 0f;
@@ -369,6 +408,85 @@ namespace SpellSimulator.World.Companion
         }
 
         private const float PlayerFeetProbe = 2.5f;
+
+        // ---------------------------------------------------------------- agarrar (brushbuddy-agarrar)
+
+        public HandType PreferredHand => HandType.Both;
+        public string GetInteractionPrompt() => "Agarrar a Brushbuddy";
+        /// <summary>No hace nada: lo lleva el movedor de objetos y el cambio se ve en <see cref="Holdable.HeldChanged"/> (OnHeldChanged).</summary>
+        public void OnInteract(Transform holdPoint) { }
+        public void OnDrop() { }
+
+        /// <summary>
+        /// El rayo de agarrar (PlayerInteractor.interactLayer) no ve la capa Ignore Raycast (modelos17): lo que se apunta es un trigger hijo
+        /// en la capa Default, del tamaño de la cápsula. Al ser trigger no choca con nada, y los rayos de piso y escalón del jugador
+        /// (QueryTriggerInteraction.Ignore) tampoco lo ven. El agarre de cerca (VrNearGrab) encuentra igual la cápsula.
+        /// </summary>
+        private void CreateGrabHandle()
+        {
+            if (!(ownCollider is CapsuleCollider capsule) || transform.Find(GrabHandleName) != null) return;
+            var go = new GameObject(GrabHandleName) { layer = 0 };
+            go.transform.SetParent(transform, false);
+            var handle = go.AddComponent<CapsuleCollider>();
+            handle.direction = capsule.direction;
+            handle.radius = capsule.radius + GrabHandleExtra;
+            handle.height = capsule.height + GrabHandleExtra * 2f;
+            handle.center = capsule.center;
+            handle.isTrigger = true;
+        }
+
+        /// <summary>Lo agarraron o lo soltaron (Holdable, lo marca el movedor de objetos).</summary>
+        private void OnHeldChanged(int owner)
+        {
+            bool now = owner != Holdable.NoOwner;
+            if (now == held) return;
+            held = now;
+            if (held)
+            {
+                fromHand = true;
+                measureRelease = false;
+                Enter(BuddyState.Airborne);   // la copia de red patalea; en la mano no decide nada (Update)
+                body.constraints = RigidbodyConstraints.FreezeRotation;   // la cápsula queda acostada; el modelo cuelga (BrushbuddyRig)
+                return;
+            }
+            body.constraints = RigidbodyConstraints.None;   // cae dando vueltas, como con el viento; al aterrizar se endereza (Enter)
+            measureRelease = true;
+            releaseSpeed = 0f;
+            releaseIgnoreUntil = Time.time + BrushbuddyGrabMath.ReleaseIgnoreWindow;
+            IPlayerContext player = PlayerRegistry.Local;
+            if (player != null && player.Root != null) IgnorePlayer(player.Root);   // ObjectMover acaba de devolverle el choque
+        }
+
+        /// <summary>Agarrado: el movedor lo lleva; acá solo se gira (acostado) para que la panza, y la cara colgando, miren al jugador.</summary>
+        private void HoldStep(float dt)
+        {
+            GroundSpeed = 0f;
+            senses.AirTime = 0f;
+            IPlayerContext player = PlayerRegistry.Local;
+            if (player == null || player.Root == null) return;
+            Transform head = player.Head != null ? player.Head : player.Root;
+            Vector3 face = head.position - body.position; face.y = 0f;
+            if (face.sqrMagnitude > 1e-4f)
+                body.MoveRotation(Quaternion.RotateTowards(body.rotation, Quaternion.LookRotation(face.normalized, Vector3.up), TurnSpeed * dt));
+        }
+
+        /// <summary>Tocó el piso después de que lo soltaron: dejado con cuidado se alegra (dos saltitos); tirado se asusta.</summary>
+        private void Land()
+        {
+            fromHand = false;
+            if (Rig == null) return;
+            if (BrushbuddyGrabMath.LandingFor(releaseSpeed) == BuddyLanding.Startled) { Rig.Startle(); Startles++; }
+            else { Rig.Celebrate(); Celebrations++; }
+        }
+
+        /// <summary>El jugador lo atraviesa (y él al jugador): ignora la colisión con todos los colliders del jugador local.</summary>
+        private void IgnorePlayer(Transform playerRoot)
+        {
+            if (ownCollider == null) return;
+            playerRoot.GetComponentsInChildren(true, playerColliders);
+            for (int i = 0; i < playerColliders.Count; i++)
+                if (playerColliders[i] != null && playerColliders[i] != ownCollider) Physics.IgnoreCollision(ownCollider, playerColliders[i], true);
+        }
 
         private static bool IsPlayer(Collider c)
         {
