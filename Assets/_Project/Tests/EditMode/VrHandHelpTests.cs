@@ -32,10 +32,23 @@ namespace SpellSimulator.Tests
         [Test]
         public void Pluma_SinRenglonDeTinteroYNoPasaElMaximo()
         {
-            var rows = VrHandHelpText.Compose("Clic: a | Clic der.: b | E: c | Q: d | V: e | T: f", true, true, false, false);
+            var rows = VrHandHelpText.Compose("Clic: a | Clic der.: b | E: c | Q: d | V: e | T: f | R: g | Ctrl+Z: h", true, true, false, false);
             Assert.AreEqual(VrHandHelpText.MaxRows, rows.Count);
             foreach (var row in rows) Assert.AreNotEqual("Tintero", row.Key, "recargar es la A (manos3): no se agrega «Tintero»");
             Assert.AreEqual("Gatillo de arriba", rows[0].Key, "las pistas de la herramienta, desde la primera");
+        }
+
+        [Test]
+        public void ConLasManos_LoAgarradoSeExplicaConGestos()
+        {
+            var rows = VrHandHelpText.Compose(null, false, false, true, true, null, true);
+            Assert.AreEqual(3, rows.Count);
+            foreach (var row in rows)
+            {
+                StringAssert.DoesNotContain("Gatillo", row.Key + row.Action);
+                StringAssert.DoesNotContain("mantenido", row.Key);
+            }
+            Assert.AreEqual("Abrir la mano", rows[0].Key);
         }
     }
 }

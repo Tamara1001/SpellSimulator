@@ -33,8 +33,34 @@ namespace SpellSimulator.Learning
         /// <summary>Vuelve a dibujar la pantalla actual sin sonido de pagina (tras cambiar una opcion).</summary>
         private void Refresh() => Show(screen, glyph);
 
-        private void PlaceMenuButton() =>
-            Place(Left, -0.064f, BarY, 0.088f, BarHeight, "Menú", ButtonSize * 0.9f, () => Go(GrimoireScreen.Menu));
+        /// <summary>Separación entre botones de una fila y ancho máximo de un botón de la barra de abajo (ui25).</summary>
+        private const float RowGap = 0.008f, BarButtonMaxWidth = 0.094f;
+
+        /// <summary>Botones extra de la barra de abajo de la página izquierda, que cada pantalla pide antes de <see cref="PlaceMenuButton"/>.</summary>
+        private readonly List<(string label, Action action)> leftBar = new List<(string, Action)>();
+
+        /// <summary>Pide un botón en la barra de abajo de la página izquierda (queda a la derecha de «Índice», sin pisarse).</summary>
+        private void AddLeftBar(string label, Action action) => leftBar.Add((label, action));
+
+        /// <summary>
+        /// Barra de abajo de la página izquierda: «Índice» (vuelve al índice del grimorio; antes «Menú», que en la muñeca es la pausa)
+        /// y lo que pidió la pantalla, repartidos con <see cref="GrimoireLayout.RowButtonX"/> (ui25: antes «Probar» quedaba encima).
+        /// </summary>
+        private void PlaceMenuButton()
+        {
+            leftBar.Insert(0, ("Índice", () => Go(GrimoireScreen.Menu)));
+            ButtonRow(Left, BarY, ContentWidth, BarButtonMaxWidth, ButtonSize * 0.9f, leftBar);
+            leftBar.Clear();
+        }
+
+        /// <summary>Fila de botones iguales centrada en la página, sin superponerse ni salir de <paramref name="width"/>.</summary>
+        private void ButtonRow(int side, float y, float width, float maxWidth, float fontSize, IReadOnlyList<(string label, Action action)> items)
+        {
+            int n = items.Count;
+            float w = GrimoireLayout.RowButtonWidth(n, width, RowGap, maxWidth);
+            for (int i = 0; i < n; i++)
+                Place(side, GrimoireLayout.RowButtonX(i, n, w, RowGap, 0f), y, w, BarHeight, items[i].label, fontSize, items[i].action);
+        }
 
         /// <summary>Paginacion abajo de la pagina derecha: anterior, "i de n" y siguiente.</summary>
         private void Pager(int index, int count, Action previous, Action next)

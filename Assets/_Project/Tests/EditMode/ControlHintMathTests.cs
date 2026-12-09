@@ -103,14 +103,15 @@ namespace SpellSimulator.Tests
         }
 
         [Test]
-        public void ModoManosConLosGestosEnLaManoQueSeToca()
+        public void ModoManosConLosGestosEnLaManoDeSuReloj()
         {
+            // ui25-textos (B7): reloj derecho = Recargar y Deshacer; reloj izquierdo = herramientas; palmas = grimorio.
             var rows = new List<SheetRow>();
             var ctx = new SheetContext { MainRight = true, HasTool = true, DrewOnce = true, CanSwitchOrThrow = true, InkEmpty = true };
             ControlHintMath.BuildHandRows(true, ctx, Learned, rows);
-            CollectionAssert.AreEqual(new[] { PlayerAction.Reload, PlayerAction.NextSlot }, Actions(rows));
+            CollectionAssert.AreEqual(new[] { PlayerAction.Reload, PlayerAction.Undo }, Actions(rows));
             ControlHintMath.BuildHandRows(false, ctx, Learned, rows);
-            CollectionAssert.AreEqual(new[] { PlayerAction.Undo, PlayerAction.Grimoire }, Actions(rows));
+            CollectionAssert.AreEqual(new[] { PlayerAction.NextSlot, PlayerAction.Grimoire }, Actions(rows));
             StringAssert.Contains("hand_palm", rows[1].Text);
         }
 

@@ -351,7 +351,9 @@ namespace SpellSimulator.Player
             handEvents = HandEvent.None;
             // Los brazos modelados siguen a los mandos o, con manos, a la muñeca y los dedos reales (VrArmsRig, KI-172).
             if (HasArmsModel) arms.enabled = true;
-            if (handsOn) Hud.Notify("vrhands", "Manos: apuntá con la mano · pellizco = usar · puño = agarrar · mano izquierda: pellizco y arrastrar = caminar · pulgar arriba y golpe al costado = girar · mirá la palma izquierda = reloj", 10f);
+            // ui25-textos (B4): el reloj se abre girando la muñeca como para mirar la hora (dorso a los ojos); la palma a la cara es el menú.
+            if (handsOn) Hud.Notify("vrhands", "Manos: apuntá con la mano · pellizco = usar · puño = agarrar · mano izquierda: pellizco y arrastrar = caminar · pulgar arriba y golpe al costado = girar · girá la muñeca como para mirar la hora = reloj", 10f);
+            World.VrTutorialTexts.Refresh(); // ui25-textos (B1): los carteles del tutorial pasan a los gestos (o vuelven a los mandos)
         }
 
         private void UpdateHand(bool right, Vector3 headLocal, Vector3 headForward)

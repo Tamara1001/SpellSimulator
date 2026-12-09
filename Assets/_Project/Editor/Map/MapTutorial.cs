@@ -960,7 +960,7 @@ namespace SpellSimulator.EditorTools.Map
         }
 
         /// <summary>
-        /// Atril de 45° (piso de dibujo): papel FIJO inclinado sobre el atril alto del laboratorio (atriles24, MapTutorialStations.LabLectern),
+        /// Atril de 45° (piso de dibujo): papel FIJO inclinado sobre el atril estándar del grimorio (atriles25, D: CanvasDesigns.BookStand),
         /// con la columna bajo el borde de abajo de la tabla (del lado de quien dibuja), y el cartel de madera detras, sobre dos postes.
         /// <paramref name="ground"/> es el pie del atril y <paramref name="aim"/> la direccion (horizontal) de quien dibuja hacia el atril.
         /// Devuelve el lienzo (null sin la plantilla PaperCanvas: el atril del libro). Medidas: <see cref="TutorialLecternRules"/>; la cara con
@@ -979,7 +979,7 @@ namespace SpellSimulator.EditorTools.Map
 
             var b = new LowPolyMesh();
             // Con papel: marco abierto (la piedra del atril 7 sale por detras). El del libro (sin plantilla): tabla maciza.
-            var (postCenter, postSize) = MapTutorialStations.LabLectern(b, Matrix4x4.identity, centerLocal, TutorialLecternRules.Tilt,
+            var (postCenter, postSize) = CanvasDesigns.BookStand(b, Matrix4x4.identity, centerLocal, TutorialLecternRules.Tilt,
                 new Vector2(board, board), template != null ? paper : 0f, -1f, footMaxZ);
             // Postes del cartel.
             float postH = SignY - SignH * 0.5f;
@@ -1529,7 +1529,8 @@ namespace SpellSimulator.EditorTools.Map
             Vector3 toTarget = target - ground;
             toTarget.y = 0f;
             float yaw = Mathf.Atan2(-toTarget.x, -toTarget.z) * Mathf.Rad2Deg;   // el +Z del caballete (cara visible) mira al lado contrario
-            CanvasDesigns.Easel(template, material, name, ground, yaw, false, 0.9f, 1.2f);
+            // estandares24: caballete estandar de 1 × 1,4 (el papel ya salia de esa medida y desbordaba el caballete de 0,9 × 1,2).
+            CanvasDesigns.Easel(template, material, name, ground, yaw, false, 1f, 1.4f);
             var canvas = GameObject.Find(name + "_Canvas");
             // El hechizo sale por el lado contrario a quien dibuja (hacia el objetivo), no por la cara con tinta.
             var dc = canvas != null ? canvas.GetComponent<DrawingCanvas>() : null;

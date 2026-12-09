@@ -168,6 +168,29 @@ namespace SpellSimulator.Learning
         /// <summary>True si esta abierto en modo pantalla completa (fijo a la camara, B): ahi la HUD se oculta.</summary>
         public bool IsFullscreen => IsOpen && focused;
 
+        /// <summary>Cono (grados) dentro del que el grimorio abierto se considera mirado: ahí el stick pasa sus hojas (ui25-vr C2).</summary>
+        public const float StickViewAngle = 35f;
+
+        /// <summary>
+        /// [VR con mandos] El stick derecho es del grimorio: está abierto y se lo sostiene o se lo mira (ui25-vr C2). Así pasa las hojas
+        /// y no gira; si flota lejos o fuera de la vista, el stick vuelve a girar (antes lo bloqueaba siempre que estuviera abierto).
+        /// </summary>
+        public bool WantsStick
+        {
+            get
+            {
+                if (!IsOpen || !PlatformDetector.IsVR || PlatformDetector.HandsActive) return false;
+                if (handHeld || focused) return true;
+                Camera cam = viewer != null ? viewer : Camera.main;
+                if (cam == null) return false;
+                Transform h = cam.transform;
+                return GrimoireStickMath.InView(h.position, h.forward, root.position, StickViewAngle, MaxStickDistance);
+            }
+        }
+
+        /// <summary>Más lejos que esto (m) el grimorio no se queda con el stick aunque se lo mire.</summary>
+        public const float MaxStickDistance = 2.5f;
+
         /// <summary>Glifo de la pantalla de detalle abierta (null en cualquier otra). Lo usan las estampas para cargarse.</summary>
         public string CurrentGlyph => IsOpen && screen == GrimoireScreen.GlyphDetail ? glyph : null;
 
@@ -245,6 +268,8 @@ namespace SpellSimulator.Learning
 
             // En VR las páginas se pasan con los botones del libro, mediante el puntero o la mano.
             if (!PlatformDetector.IsVR && input.PageDelta != 0) Step(input.PageDelta);
+            // ui25-vr C2: con mandos, el stick (golpe a los costados) pasa las hojas si se lo sostiene o se lo mira.
+            else if (input.VrFlickX != 0 && WantsStick) Step(input.VrFlickX);
 
             if (renaming) UpdateRename();
             if (deleteArmed && Time.unscaledTime - deleteArmedAt > DeleteConfirmSeconds)
@@ -277,7 +302,8 @@ namespace SpellSimulator.Learning
 
             awaySeconds = 0f;
             Close();
-            Hud.Notify("book", "El grimorio volvio a tu inventario (T)", 3f);
+            Hud.Notify("book", ControlHintProgress.Text("El grimorio volvió a tu inventario (T)", "El grimorio volvió a tu cintura (Y)",
+                "El grimorio volvió a tu cintura (juntá y separá las palmas)"), 3f); // ui25-textos (A3)
         }
     }
 }

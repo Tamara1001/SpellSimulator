@@ -97,13 +97,18 @@ namespace SpellSimulator.Learning
             SetTitle(Left, spell.Name);
             // El sello completo dibujandose: sigilo, signos y el circulo casi cerrado al final.
             QueueSpell(spell, new Vector2(0.5f, 0.47f), SpellRadius);
-            Place(Left, 0.034f, BarY, 0.088f, BarHeight, "Índice", ButtonSize * 0.9f, () =>
+            AddLeftBar("Hechizos", () =>
             {
                 spellPage = i >= 0 ? i / SpellsPerPage : 0;
                 Go(GrimoireScreen.Spells);
             });
 
             SetTitle(Right, spell.Name);
+            if (spell.Origin == SpellLibrary.PlayerOrigin && namePickFor == spell)
+            {
+                ShowNamePicker(spell);
+                return;
+            }
             SetBody(Right, GrimoireTexts.SpellPage(spell), BodyTop, BodyBottom + 0.04f);
             // Cargar el hechizo completo (circulo con su hueco + glifos) en el sello que se lleva en la mano.
             SpellDef shown = spell;
@@ -115,16 +120,28 @@ namespace SpellSimulator.Learning
             if (spell.Origin == SpellLibrary.PlayerOrigin)
             {
                 SpellDef own = spell;
+                float rowWidth = ContentWidth * 0.86f;
                 if (renaming)
                 {
                     titles[Right].text = renameText + "<color=" + GrimoireTexts.Faded + ">|</color>";
-                    Place(Right, -0.066f, -0.150f, 0.094f, BarHeight, "Aceptar", ButtonSize * 0.85f, () => EndRename(true));
-                    Place(Right, 0.066f, -0.150f, 0.094f, BarHeight, "Cancelar", ButtonSize * 0.85f, () => EndRename(false));
+                    ButtonRow(Right, -0.150f, rowWidth, rowWidth, ButtonSize * 0.85f, new (string, Action)[]
+                    {
+                        ("Aceptar", () => EndRename(true)),
+                        ("Cancelar", () => EndRename(false)),
+                    });
                     return;
                 }
-                if (!PlatformDetector.IsVR)
-                    Place(Left, 0.129f, BarY, 0.088f, BarHeight, "Renombrar", ButtonSize * 0.9f, BeginRename);
-                Place(Right, 0f, -0.150f, ContentWidth * 0.86f, BarHeight, deleteArmed ? "¿Seguro? Tocá de nuevo" : "Borrar hechizo", ButtonSize * 0.9f, () => DeleteSpell(own));
+                // ui25 (D2, C5): «Renombrar» va al lado de «Borrar hechizo», en la misma página y en todos los modos (en VR abre la lista
+                // de nombres). Antes estaba solo en PC, en la barra izquierda, cruzando el lomo encima de «Borrar».
+                // Al pedir confirmación queda solo «¿Seguro? Tocá de nuevo», a todo el ancho (no entra en medio renglón).
+                if (deleteArmed)
+                    Place(Right, 0f, -0.150f, rowWidth, BarHeight, "¿Seguro? Tocá de nuevo", ButtonSize * 0.9f, () => DeleteSpell(own));
+                else
+                    ButtonRow(Right, -0.150f, rowWidth, rowWidth, ButtonSize * 0.85f, new (string, Action)[]
+                    {
+                        ("Renombrar", BeginRename),
+                        ("Borrar hechizo", () => DeleteSpell(own)),
+                    });
                 return;
             }
             Pager(i, spells.Count, () => Step(-1), () => Step(1));
@@ -166,9 +183,64 @@ namespace SpellSimulator.Learning
             Go(GrimoireScreen.Spells);
         }
 
+        // ---------------------------------------------------------------- nombres sugeridos (ui25, C5: renombrar sin teclado)
+
+        /// <summary>Nombres por página en la lista y grilla en que se muestran (2 columnas x 3 filas).</summary>
+        private const int NamePickCount = 6, NamePickColumns = 2, NamePickRows = 3;
+
+        /// <summary>Hechizo para el que está abierta la lista de nombres (null: cerrada).</summary>
+        private SpellDef namePickFor;
+        private int namePickPage;
+
+        /// <summary>
+        /// Página derecha con nombres para elegir: en VR (y sin teclado) no se puede escribir. Un toque elige; «Otros nombres» pasa a
+        /// la siguiente tanda y «Cancelar» vuelve a la página del hechizo. Los nombres salen de <see cref="GrimoireNames"/>.
+        /// </summary>
+        private void ShowNamePicker(SpellDef own)
+        {
+            SetBody(Right, $"<i><color={GrimoireTexts.Faded}>Elegí un nombre nuevo</color></i>", BodyTop, BodyTop - 0.024f);
+            var taken = new List<string>(spells.Count);
+            foreach (SpellDef s in spells) taken.Add(s.Name);
+            List<string> names = GrimoireNames.Suggestions(own.Element, own.Name, taken, NamePickCount, namePickPage);
+            const float top = 0.082f, bottom = -0.128f;
+            Vector2 size = GrimoireLayout.GridCellSize(NamePickColumns, NamePickRows, ContentWidth, top, bottom, RowGap);
+            for (int k = 0; k < names.Count; k++)
+            {
+                string name = names[k];
+                Vector2 c = GrimoireLayout.GridCell(k, NamePickColumns, NamePickRows, ContentWidth, top, bottom);
+                Place(Right, c.x, c.y, size.x, 0.031f, name, ButtonSize * 0.9f, () => PickName(own, name));
+            }
+            float rowWidth = ContentWidth * 0.86f;
+            ButtonRow(Right, -0.150f, rowWidth, rowWidth, ButtonSize * 0.85f, new (string, Action)[]
+            {
+                ("Otros nombres", () => { namePickPage++; Refresh(); }),
+                ("Cancelar", () => { namePickFor = null; Refresh(); }),
+            });
+        }
+
+        private void PickName(SpellDef own, string name)
+        {
+            namePickFor = null;
+            if (library.Rename(own.Id, name))
+            {
+                SpellLibraryStore.Save(library, msg => Debug.LogWarning("[Hechizos] " + msg));
+                Hud.Notify("rename", $"Ahora se llama {own.Name}", 2.5f);
+            }
+            Refresh();
+        }
+
         private void BeginRename()
         {
-            if (spell == null || Keyboard.current == null) return;
+            if (spell == null) return;
+            deleteArmed = false;
+            // Sin teclado para escribir (VR, o un PC sin teclado): lista de nombres para elegir.
+            if (PlatformDetector.IsVR || Keyboard.current == null)
+            {
+                namePickFor = spell;
+                namePickPage = 0;
+                Refresh();
+                return;
+            }
             if (!focused) { Hud.Notify("rename", "Abrí el grimorio a pantalla completa (Esc) para renombrar", 3f); return; }
             renaming = true;
             renameText = spell.Name;

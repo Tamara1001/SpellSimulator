@@ -14,10 +14,13 @@ namespace SpellSimulator.Player
     /// </summary>
     public sealed class VrActionToast : MonoBehaviour
     {
-        private const float FontSize = 0.16f;          // ≈ 1,6 cm de letra: ~2° a 45 cm
+        private const float FontSize = VrTextMath.ToastFont; // ≈ 1,7 cm de letra: 0,94° de altura de x a 50 cm (avisos25)
         private const float Lift = 0.09f, TowardEyes = 0.04f, Rise = 0.03f;
         // Margen del texto dentro del pergamino (el borde dorado ocupa VrPanelStyle.BorderMeters).
         private const float PadX = 0.012f, PadY = 0.008f;
+        /// <summary>Ancho máximo del texto (m): las pistas largas saltan de línea en vez de hacer una placa muy ancha (ui25-vr D5).</summary>
+        public const float MaxTextWidth = 0.24f;
+        private static readonly Vector2 MinPlate = new Vector2(0.02f + PadX * 2f, 0.012f + PadY * 2f);
 
         private static VrActionToast instance;
 
@@ -63,7 +66,7 @@ namespace SpellSimulator.Player
             label.fontSize = FontSize;
             VrPanelStyle.StyleText(label);
             label.alignment = TextAlignmentOptions.Center;
-            label.textWrappingMode = TextWrappingModes.NoWrap;
+            label.textWrappingMode = TextWrappingModes.Normal; // ui25-vr D5: salta de línea a MaxTextWidth
             label.richText = true;
             var icons = Resources.Load<TMP_SpriteAsset>("UI/InfoIcons");
             if (icons != null) label.spriteAsset = icons;
@@ -79,15 +82,23 @@ namespace SpellSimulator.Player
             right = hand != HandType.Left;
             label.color = done ? VrPanelStyle.Ink : VrPanelStyle.WarnInk;
             label.SetText(text);
+            // Visible antes de medir: oculto, ForceMeshUpdate no arma la malla y la placa quedaba con la medida anterior (como
+            // paneles24 en VrWorldLabel). Ancho máximo con salto de línea (ui25-vr D5).
+            gameObject.SetActive(true);
+            Vector2 pref = label.GetPreferredValues(text, MaxTextWidth, 0f);
+            float w = Mathf.Min(pref.x, MaxTextWidth);
+            label.rectTransform.sizeDelta = new Vector2(w + 0.001f, pref.y + 0.001f);
             label.ForceMeshUpdate();
-            Vector2 size = label.GetRenderedValues(false);
+            Bounds b = label.textBounds;
+            Rect r = TooltipLayoutMath.ContainText(new Vector2(0.5f, 0.5f), new Vector2(w, pref.y), true,
+                new Vector2(b.center.x, b.center.y), new Vector2(b.size.x, b.size.y), new Vector2(PadX, PadY), MinPlate);
+            plate.transform.localPosition = new Vector3(r.center.x, r.center.y, 0.003f);
             VrPanelStyle.SetWarn(plate, !done);
-            VrPanelStyle.SetSize(plate, new Vector2(Mathf.Max(size.x, 0.02f) + PadX * 2f, Mathf.Max(size.y, 0.012f) + PadY * 2f));
+            VrPanelStyle.SetSize(plate, r.size);
             shownAt = Time.unscaledTime;
             visible = true;
             secondPulseAt = done ? -1f : Time.unscaledTime + ActionFeedbackMath.DeniedGap;
             secondPulseHand = hand;
-            gameObject.SetActive(true);
             Place(0f);
         }
 

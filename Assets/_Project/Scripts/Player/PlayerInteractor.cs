@@ -256,13 +256,16 @@ namespace SpellSimulator.Player
                 if (!PlatformDetector.IsVR || (IsDragging && !triggerGrab)) return;
             }
 
-            if (hoveredPressable != null) { if (!hoveredPressable.PressWithClick) hoveredPressable.Press(); return; }
+            // ui25-vr C1: con mandos los botones y puertas se aprietan con el Gatillo de arriba (HandleClickPress): el de abajo agarra y,
+            // con la herramienta en la mano, la suelta. Así apuntar una puerta con la pluma ya no la deja caer.
+            if (hoveredPressable != null) { if (!hoveredPressable.PressWithClick && !VrPadPressesWithTrigger) hoveredPressable.Press(); return; }
             if (currentHovered == null || (touch && !triggerGrab)) return;
 
             // Tinteros: los portatiles se guardan como cartucho, los fijos no se levantan.
             if (currentHovered is World.Inkwell inkwell)
             {
-                if (!inkwell.Portable) Hud.Notify("inkinfo", "Tintero fijo: apuntalo y apreta R para recargar", 2f);
+                if (!inkwell.Portable) Hud.Notify("inkinfo", ControlHintProgress.Text("Tintero fijo: apuntalo y apretá R para recargar",
+                    "Tintero fijo: mojá la punta o apuntalo y apretá A", "Tintero fijo: mojá la punta de la pluma o el índice"), 2f); // ui25-textos (A3)
                 else if (inkSupply != null && !inkSupply.Cartridges.CanCarry(inkwell.Kind))
                     Hud.Notify("inkinfo", "Necesitas el cinturon para llevar tintas de distintas clases", 3f);
                 else if (!inkwell.TryPocket(inkSupply)) Hud.Notify("inkinfo", "Sin lugar para mas cartuchos", 2f);
@@ -277,7 +280,9 @@ namespace SpellSimulator.Player
                 else
                 {
                     SetBelt(true);
-                    Hud.Notify("belt", "Cinturon equipado: guarda una clase de tinta por slot (V cambia la activa)", 3f);
+                    Hud.Notify("belt", ControlHintProgress.Text("Cinturón equipado: guarda una clase de tinta por slot (V cambia la activa)",
+                        "Cinturón equipado: guarda una clase de tinta por frasco (A mantenida cambia la activa)",
+                        "Cinturón equipado: guarda una clase de tinta por frasco (tocá la tinta en la muñeca para cambiarla)"), 3f); // ui25-textos (A3)
                     currentHovered = null;
                     Destroy(belt.gameObject);
                 }
@@ -340,11 +345,18 @@ namespace SpellSimulator.Player
             // PC: clic en una pestaña de cuaderno = salta a esa hoja (hojear18b). En VR lo hace VrPageFlip con el gatillo.
             if (!PlatformDetector.IsVR && HandleNotebookTabs(pressed)) { clickConsumedByPressable = true; return; }
             // En la vista completa de un cuadro del mundo (mapa) el clic sobre sus botones SI vale; en el modo dibujo no.
-            if (!pressed || (FocusMode.Active && !SurfaceFocus.IsPanel) || hoveredPressable == null || !hoveredPressable.PressWithClick) return;
+            if (!pressed || (FocusMode.Active && !SurfaceFocus.IsPanel) || hoveredPressable == null
+                || !(hoveredPressable.PressWithClick || VrPadPressesWithTrigger)) return;
             hoveredPressable.Press();
             // Corre antes que HandleUsage en el mismo frame: marca el clic para que la herramienta no lo use.
             clickConsumedByPressable = true;
         }
+
+        /// <summary>
+        /// [VR con mandos] Todo lo que se aprieta (puertas, palancas, botones) va con el Gatillo de arriba, como dice el cartel de controles
+        /// (controles23; ui25-vr C1). Con manos y en PC sigue siendo E / pellizco para lo que no es de clic.
+        /// </summary>
+        private static bool VrPadPressesWithTrigger => PlatformDetector.IsVR && !PlatformDetector.HandsActive;
 
         private World.NotebookTabs pcHotTabs;
 
@@ -514,7 +526,8 @@ namespace SpellSimulator.Player
                 // Tintero apuntado: fijo = recarga (clase del tintero); portatil = hay que guardarlo con E.
                 if (hoveredInkSource is World.Inkwell well && well.Portable)
                 {
-                    Hud.Notify("inkinfo", "Guardalo con E para tener sus cartuchos", 2f);
+                    Hud.Notify("inkinfo", ControlHintProgress.Text("Guardalo con E para tener sus cartuchos", "Agarralo con el gatillo de abajo para tener sus cartuchos",
+                        "Cerrá la mano sobre el frasco para tener sus cartuchos"), 2f); // ui25-textos (A3)
                     return;
                 }
                 if (user.Ink.Missing <= 0f && (!(hoveredInkSource is World.Inkwell same) || user.LoadedInk == same.Kind)) return;

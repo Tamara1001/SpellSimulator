@@ -102,6 +102,27 @@ namespace SpellSimulator.Canvas
         /// <summary>El lienzo suelto se acopla a un slot si su centro esta a menos de <see cref="SlotSnapDistance"/> de el.</summary>
         public static bool InSnapRange(Vector3 canvasCenter, Vector3 slot) => (canvasCenter - slot).sqrMagnitude <= SlotSnapDistance * SlotSnapDistance;
 
+        /// <summary>atriles25b: lado maximo (m) del lienzo que entra en un caballete chico (el de tutorial exterior suelto): las hojas S y M
+        /// (hasta 0,5 × 0,7) entran; la L (1 × 1 o 1 × 1,4) va solo en los caballetes de la familia y en el grande y ancho.</summary>
+        public const float SmallSlotMaxSide = 0.75f;
+
+        /// <summary>atriles25b: un lienzo de <paramref name="canvas"/> (m) entra en un slot con tope <paramref name="maxSide"/> (&lt;= 0: sin tope).</summary>
+        public static bool FitsSlot(Vector2 canvas, float maxSide) => maxSide <= 0f || Mathf.Max(canvas.x, canvas.y) <= maxSide + 0.01f;
+
+        /// <summary>Como la otra, pero salteando los slots donde el lienzo no entra (<paramref name="fits"/> en false; atriles25b).</summary>
+        public static int NearestSlot(Vector3 canvasCenter, Vector3[] slots, bool[] occupied, bool[] fits, int count, bool allowOccupied)
+        {
+            int best = -1;
+            float bestD = SlotSnapDistance * SlotSnapDistance;
+            for (int i = 0; i < count; i++)
+            {
+                if (!fits[i] || (!allowOccupied && occupied[i])) continue;
+                float d = (slots[i] - canvasCenter).sqrMagnitude;
+                if (d <= bestD) { bestD = d; best = i; }
+            }
+            return best;
+        }
+
         /// <summary>Indice del slot mas cercano dentro del alcance (-1 = ninguno). Un slot ocupado cuenta solo si <paramref name="allowOccupied"/> (cambio de lienzo).</summary>
         public static int NearestSlot(Vector3 canvasCenter, Vector3[] slots, bool[] occupied, int count, bool allowOccupied)
         {

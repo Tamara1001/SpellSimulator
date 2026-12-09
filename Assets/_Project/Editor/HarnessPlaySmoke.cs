@@ -426,6 +426,33 @@ namespace SpellSimulator.EditorTools
         /// paneles24: el fondo de un cartel chico de VR cubre todo el texto aunque el texto se le ponga estando oculto (antes salía de
         /// textBounds, vacío con el cartel oculto, y el fondo quedaba en el mínimo). También al mostrarlo y con varias líneas.
         /// </summary>
+        /// <summary>
+        /// avisos25: los carteles 3D de VR usan el material legible (cara engrosada + contorno suave de la tinta) y la altura real de la
+        /// x de Nunito en TMP coincide con lo que supone <see cref="VrTextMath"/> (TmpEmPerFontSize × NunitoXHeight, ±25 %): si no,
+        /// los tamaños mínimos de los tests EditMode estarían mal calculados.
+        /// </summary>
+        private static void CheckVrTextReadable()
+        {
+            var go = new GameObject("HarnessVrText");
+            try
+            {
+                var tmp = go.AddComponent<TMPro.TextMeshPro>();
+                tmp.fontSize = 1f;
+                VrPanelStyle.StyleText(tmp);
+                tmp.SetText("x");
+                tmp.ForceMeshUpdate();
+                float measured = tmp.textBounds.size.y;
+                float expected = VrTextMath.TmpEmPerFontSize * VrTextMath.NunitoXHeight;
+                Material m = tmp.fontSharedMaterial;
+                bool styled = m != null && m == VrPanelStyle.Readable
+                    && m.GetFloat(TMPro.ShaderUtilities.ID_FaceDilate) > 0.1f && m.GetFloat(TMPro.ShaderUtilities.ID_OutlineWidth) > 0.05f;
+                // La cara engrosada suma un poco a la x medida: se acepta hasta +25 %.
+                bool size = measured > expected * 0.75f && measured < expected * 1.35f;
+                Check(styled && size, $"avisos25: texto VR legible (material {(m != null ? m.name : "ninguno")}, engrosado {styled}; x de Nunito a fontSize 1 = {measured:0.0000} m, supuesto {expected:0.0000})");
+            }
+            finally { Object.DestroyImmediate(go); }
+        }
+
         private static void CheckTooltipPlate()
         {
             var label = new VrWorldLabel("HarnessTooltip", 0.14f, TMPro.TextAlignmentOptions.Center, new Vector2(0.5f, 0f));
@@ -1117,6 +1144,7 @@ namespace SpellSimulator.EditorTools
             CheckVrArms();
             CheckPanelWallGuard();
             CheckTooltipPlate();
+            CheckVrTextReadable();
             CheckInkOutline();
             CheckWhaProps();
             // Ambiente vivo: viento natural, vaiven de pasto/copas y capas de la pradera con su tope (tambien el de VR).
@@ -1266,6 +1294,17 @@ namespace SpellSimulator.EditorTools
                 var r4Bg = r4Hover != null ? r4Hover.resolvedStyle.backgroundImage : default;
                 Check(r4 != null && r4.PcHierarchy && !interactor.HasBelt && !r4.CartridgeTrayShown && (r4Bg.texture != null || r4Bg.sprite != null),
                     "HUD de PC (R4): jerarquía puesta, pistas de la mira en pergamino y sin frasco «x0» sin cartuchos");
+            }
+            if (!PlatformDetector.IsVR)
+            {
+                // barras25: la mano derecha centrada, la tarjeta sin pisar la barra y el panel escalando por alto (match 1).
+                var b25 = Object.FindFirstObjectByType<SpellSimulator.UI.HudController>();
+                var b25Doc = b25 != null ? b25.GetComponent<UnityEngine.UIElements.UIDocument>() : null;
+                string b25Why = null;
+                bool b25Ok = b25 != null && b25.BarLayoutOk(out b25Why);
+                bool b25Match = b25Doc != null && b25Doc.panelSettings != null && Mathf.Approximately(b25Doc.panelSettings.match, 1f);
+                Check(b25Ok && b25Match, "barra contextual de PC (barras25): mano derecha centrada, tarjeta sobre la barra y escala por alto"
+                    + (b25Why != null ? " — " + b25Why : "") + (b25Match ? "" : " — SpellPanelSettings.match no es 1"));
             }
 
             // multiplayer6 arma el cuerpo bajo el pivote CuerpoGiro: se busca en toda la jerarquia, no como hijo directo.
@@ -2182,6 +2221,32 @@ namespace SpellSimulator.EditorTools
             var easelBody = easelGo != null ? easelGo.GetComponent<Rigidbody>() : null;
             Check(easelBody != null && !easelBody.isKinematic && easelGo.GetComponent<SpellSimulator.World.Movable>() != null,
                 "lienzos A: el atril es un objeto fisico pesado y agarrable (Rigidbody dinamico + Movable)");
+            // atriles25: catálogo de soportes. Los caballetes de tutorial exterior sueltos (C) de las zonas de práctica tienen slot con su lienzo,
+            // botón de invertir y física de objeto pesado; el gigante es el grande y ancho (marco de 1,4 × 1,6 con el papel L).
+            {
+                int fieldEasels = 0, fieldOk = 0;
+                foreach (var e in Object.FindObjectsByType<SpellSimulator.World.CanvasEasel>(FindObjectsSortMode.None))
+                {
+                    if (!e.name.StartsWith("Easel_") || !e.name.EndsWith("_A")) continue;
+                    fieldEasels++;
+                    var rb = e.GetComponent<Rigidbody>();
+                    if (e.Occupant != null && e.Occupant.Docked && rb != null && !rb.isKinematic && e.GetComponent<SpellSimulator.World.Movable>() != null
+                        && e.GetComponentInChildren<SpellSimulator.World.EaselReverseButton>(true) != null) fieldOk++;
+                }
+                var giant = Find("Easel_GiantCanvas_Field");
+                var giantMesh = giant != null ? giant.GetComponent<MeshFilter>()?.sharedMesh : null;
+                bool giantWide = giantMesh != null && giantMesh.bounds.size.x > 1.6f && giantMesh.bounds.size.x < 2f;
+                // atriles25b: la hoja L del gigante no entra en un caballete chico, y en el ancho si.
+                var giantEasel = giant != null ? giant.GetComponent<SpellSimulator.World.CanvasEasel>() : null;
+                SpellSimulator.World.CanvasEasel smallEasel = null;
+                foreach (var e in Object.FindObjectsByType<SpellSimulator.World.CanvasEasel>(FindObjectsSortMode.None))
+                    if (e.name.StartsWith("Easel_") && e.name.EndsWith("_A")) { smallEasel = e; break; }
+                var paperL = giantEasel != null ? giantEasel.Occupant : null;
+                Check(paperL != null && smallEasel != null && !smallEasel.Accepts(paperL) && giantEasel.Accepts(paperL),
+                    "atriles25b: la hoja L entra en el caballete ancho y no en el chico");
+                Check(fieldEasels > 0 && fieldOk == fieldEasels && giantWide,
+                    $"atriles25: {fieldOk}/{fieldEasels} caballetes sueltos de tutorial exterior con slot, botón y física; el gigante es el ancho ({(giantMesh != null ? giantMesh.bounds.size.x : 0f):F2} m)");
+            }
             var reverseButton = easelGo != null ? easelGo.GetComponentInChildren<SpellSimulator.World.EaselReverseButton>(true) : null;
             if (reverseButton != null && slotted != null && slotted.TryGetComponent(out DrawingCanvas slottedDrawing))
             {

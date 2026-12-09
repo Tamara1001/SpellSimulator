@@ -237,6 +237,7 @@ namespace SpellSimulator.World
         public void Skip()
         {
             progress.Skip();
+            VrTutorialTexts.Apply(); // ui25-textos (A1): salteando el tutorial los carteles de la torre también pasan a VR
             if (door != null && door.Locked) door.Unlock(true, true);
             // El sensor invisible de viento (DoorLatch_Bar) y demas trabas quedaban como colliders en el vano: pared invisible al entrar.
             if (doorLatches != null)

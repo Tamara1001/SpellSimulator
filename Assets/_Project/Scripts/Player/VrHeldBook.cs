@@ -578,7 +578,7 @@ namespace SpellSimulator.Player
 
         /// <summary>Pie del libro en la mano, con mandos y con las manos (libros24: la hoja va con el gatillo de arriba o el pellizco).</summary>
         private const string HeldHintVr = GrimoireTexts.BookHintTurn + "  ·  " + GrimoireTexts.BookHintPanel;
-        private const string HeldHintHands = GrimoireTexts.BookHintTurnHands + "  ·  " + GrimoireTexts.BookHintPanel;
+        private const string HeldHintHands = GrimoireTexts.BookHintTurnHands + "  ·  " + GrimoireTexts.BookHintPanelHands; // ui25-textos (B5)
         private bool hintSet, hintHands;
 
         /// <summary>Pone la pista del pie segun el modo (atril o mano; mandos o manos). Solo cambia el texto si cambio el modo.</summary>

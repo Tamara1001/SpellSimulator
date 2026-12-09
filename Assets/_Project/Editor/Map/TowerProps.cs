@@ -501,9 +501,9 @@ namespace SpellSimulator.EditorTools.Map
             // Alfombra circular chata (3 cm) bajo la mesa y las sillas.
             b.Frustum(Matrix4x4.Translate(new Vector3(0f, y + 0.01f, 0f)), 2.1f, 2.1f, 0f, 0.03f, 24, new Color(0.5f, 0.22f, 0.18f));
 
-            // Atril con libro abierto (decorativo), en el lado noreste. atriles24: el atril alto del laboratorio, como los demas de la torre.
+            // Atril con libro abierto (decorativo), en el lado noreste. atriles25: el atril de libro estándar (D), como los demas de la torre.
             var lectern = Matrix4x4.TRS(new Vector3(0.95f, y, 1.65f), Quaternion.Euler(0f, 240f, 0f), Vector3.one);
-            var (pageAt, pageRot) = MapTutorialStations.BookLectern(b, lectern);
+            var (pageAt, pageRot) = CanvasDesigns.BookLectern(b, lectern);
             var desk = lectern * Matrix4x4.TRS(pageAt, pageRot, Vector3.one);
             b.Box(desk * Matrix4x4.TRS(new Vector3(-0.14f, 0.0125f, 0f), Quaternion.Euler(0f, 0f, 6f), Vector3.one), new Vector3(0.26f, 0.025f, 0.36f), Paper);
             b.Box(desk * Matrix4x4.TRS(new Vector3(0.14f, 0.0125f, 0f), Quaternion.Euler(0f, 0f, -6f), Vector3.one), new Vector3(0.26f, 0.025f, 0.36f), Paper);

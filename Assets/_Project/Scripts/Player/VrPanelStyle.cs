@@ -31,6 +31,12 @@ namespace SpellSimulator.Player
         private static bool fallback;
         private static Material material;
         private static TMP_FontAsset font;
+        private static Material readable;
+
+        /// <summary>Engrosado de la cara del SDF (avisos25: Nunito regular se veía muy fina en el Quest).</summary>
+        public const float FaceDilate = 0.22f;
+        /// <summary>Contorno suave del color de la tinta: engrosa el trazo y lo separa del pergamino sin verse «recortado».</summary>
+        public const float OutlineWidth = 0.14f, OutlineAlpha = 0.55f;
 
         /// <summary>Nunito (la fuente de cuerpo de la interfaz). Null si no está: TMP usa la suya por defecto.</summary>
         public static TMP_FontAsset Font => font != null ? font : (font = Resources.Load<TMP_FontAsset>("Fonts/Nunito SDF"));
@@ -42,8 +48,28 @@ namespace SpellSimulator.Player
         public static void StyleText(TextMeshPro label)
         {
             if (Font != null) label.font = Font;
+            Material m = Readable;
+            if (m != null) { label.fontSharedMaterial = m; label.extraPadding = true; }
             label.color = Ink;
             label.sortingOrder = 1; // por delante de la placa (sortingOrder 0)
+        }
+
+        /// <summary>
+        /// Material compartido de los carteles 3D de VR (avisos25): copia del de Nunito con la cara engrosada y un contorno suave de la
+        /// tinta. Uno solo para todos (cambiarle algo a un cartel no crea otro). Null si no está la fuente.
+        /// </summary>
+        public static Material Readable
+        {
+            get
+            {
+                if (readable != null || Font == null || Font.material == null) return readable;
+                readable = new Material(Font.material) { name = "Nunito SDF VR legible" };
+                readable.SetFloat(ShaderUtilities.ID_FaceDilate, FaceDilate);
+                readable.SetFloat(ShaderUtilities.ID_OutlineWidth, OutlineWidth);
+                readable.SetColor(ShaderUtilities.ID_OutlineColor, new Color(Ink.r, Ink.g, Ink.b, OutlineAlpha));
+                readable.EnableKeyword(ShaderUtilities.Keyword_Outline);
+                return readable;
+            }
         }
 
         /// <summary>Crea la placa de pergamino como hijo de <paramref name="parent"/> (su tamaño lo pone <see cref="SetSize"/>).</summary>
@@ -89,7 +115,7 @@ namespace SpellSimulator.Player
 
         private static void Load()
         {
-            if (loaded) return;
+            if (loaded && parchment != null) return; // un sprite destruido (otra escena o un test) se vuelve a crear
             loaded = true;
             Shader shader = Shader.Find("Sprites/Default");
             if (shader != null) material = new Material(shader) { name = "VrPanelStyle" };

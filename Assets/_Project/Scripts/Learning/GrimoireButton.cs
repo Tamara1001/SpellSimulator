@@ -3,6 +3,8 @@ using TMPro;
 using UnityEngine;
 using SpellSimulator.Rendering;
 using SpellSimulator.Interfaces;
+using SpellSimulator.Lab;
+using SpellSimulator.Player;
 
 namespace SpellSimulator.Learning
 {
@@ -33,6 +35,12 @@ namespace SpellSimulator.Learning
         private bool selectedSwatch;
 
         public bool Hovered { get; private set; }
+
+        // ui25-vr C4: en VR también se aprieta tocándolo con la yema (manos) o con la punta del mando, como los botones del laboratorio
+        // (LabPokeTips / LabPokeMath). Antes la hoja «Este libro» lo decía y no andaba.
+        private const float HapticAmplitude = 0.45f, HapticSeconds = 0.04f, NearRange = 0.08f;
+        private readonly LabPokeState[] poke = new LabPokeState[2];
+        private float width, height;
 
         /// <summary>Crea marco, placa y rotulo (una sola vez, al construir el libro).</summary>
         public void Build(Material gold, Material leather, Material leatherHover)
@@ -67,6 +75,9 @@ namespace SpellSimulator.Learning
         {
             prompt = text;
             action = onPress;
+            this.width = width;
+            this.height = height;
+            poke[0] = poke[1] = default;
             selectedSwatch = false;
             if (swatchMaterial != null)
             {
@@ -120,5 +131,25 @@ namespace SpellSimulator.Learning
         internal void SetPrompt(string text) => prompt = text;
 
         public void Press() => action?.Invoke();
+
+        private void Update()
+        {
+            if (!PlatformDetector.IsVR || action == null) return;
+            int n = LabPokeTips.Count;
+            Vector2 half = new Vector2(width * 0.5f, height * 0.5f);
+            float reach = Mathf.Max(half.x, half.y) + NearRange;
+            Vector3 center = transform.position;
+            for (int i = 0; i < poke.Length; i++)
+            {
+                if (i >= n) { poke[i] = default; continue; }
+                Vector3 tip = LabPokeTips.Tip(i);
+                if ((tip - center).sqrMagnitude > reach * reach) { poke[i].Armed = false; poke[i].Down = false; continue; }
+                if (LabPokeMath.Step(ref poke[i], GrimoireButtonPokeMath.ToPokeSpace(transform.InverseTransformPoint(tip), Depth), half, Time.unscaledTime))
+                {
+                    Haptics.Pulse(LabPokeTips.IsRight(i) ? HandType.Right : HandType.Left, HapticAmplitude, HapticSeconds);
+                    Press();
+                }
+            }
+        }
     }
 }

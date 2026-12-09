@@ -46,7 +46,7 @@ namespace SpellSimulator.Player
             "<color=#6E5238><b>Gatillo de abajo</b> (dedo mayor): agarra todo · <b>Gatillo de arriba</b> (índice): dibuja, borra y aprieta botones.\n" +
             "<b>De cerca</b> (la mano al lado, contorno celeste): queda pegado a la mano; otro toque del Gatillo de abajo lo suelta.\n" +
             "<b>De lejos</b> (con el rayo): mantené el Gatillo de abajo; el stick lo acerca o aleja y al soltar lo arrojás.\n" +
-            "<b>Herramientas</b>: quedan en la mano; otro toque del Gatillo de abajo las suelta (junto a la cintura, a su funda; lejos caen despacio y brillan). Dibujar: apoyá la punta; a distancia, el Gatillo.\n" +
+            "<b>Herramientas</b>: quedan en la mano; otro toque del Gatillo de abajo las suelta (junto a la cintura, a su funda; lejos caen despacio y brillan). Dibujar: apoyá la punta; a distancia, el Gatillo de arriba.\n" +
             "<b>Cintura</b>: con el Gatillo de abajo sacás herramientas, frascos de tinta (mojá la pluma) y el grimorio. <b>Hojear</b> (atril, libro o cuaderno): agarrá el borde\n" +
             "con el Gatillo de arriba y arrastralo (el de abajo agarra el libro), o barré la página sin agarrar (stick a los lados: también pasa); las pestañas de colores se tocan o se apuntan + Gatillo de arriba.</color>";
 
@@ -98,7 +98,7 @@ namespace SpellSimulator.Player
             "<b>Pellizco</b> índice-pulgar: usar · botones · dibujar de lejos\n" +
             "<b>Puño</b>: agarrar · abrir quieta = soltar · tirar rápido = lanzar\n" +
             "<b>Caminar</b>: pellizco izq. en el aire y arrastrar (poco = despacio)\n" +
-            "<b>Girar</b>: pulgar arriba der. y golpe al costado (arriba salta, abajo agacha)\n" +
+            "<b>Girar</b>: pulgar arriba der. y golpe al costado (arriba: saltar · abajo: agacharse)\n" +
             "<b>Reloj</b>: girá la muñeca como para mirar la hora (izq. herramientas · der. botones)\n" +
             "<b>Menú</b>: palma izq. a la cara + pellizco (adentro: pellizcá «Volver»)\n" +
             "<b>Hoja en la mano</b>: pellizcala con la otra mano y arrastrá = alejar / acercar\n" +
@@ -110,13 +110,14 @@ namespace SpellSimulator.Player
             "<b>Pellizco</b> índice-pulgar = usar la herramienta, apretar botones y pintar de lejos (el anillo se cierra antes del clic)\n" +
             "<b>Puño</b> = agarrar: llevá la mano al objeto (se resalta) o apuntalo de lejos y cerrala. Abrir = soltar; abrir moviendo = lanzar\n" +
             "<b>Caminar</b>: mano izquierda, pellizco en el aire y arrastrá (aparece un aro; más allá del aro = correr)\n" +
-            "<b>Girar</b>: mano derecha, pulgar arriba y golpe al costado (arriba salta, abajo agacha)\n" +
+            "<b>Girar</b>: mano derecha, pulgar arriba y golpe al costado · <b>saltar</b>: golpe arriba · <b>agacharse</b>: golpe abajo\n" +
             "<b>Reloj</b>: girá la muñeca como para mirar la hora. Izquierda: herramientas (tocá una celda con el índice derecho).\n" +
-            "     Derecha: deshacer, soltar, recargar, fijar grimorio, ayuda, menú, altura y limpiar dedo · palma izq. a la cara + pellizco = menú\n" +
+            "     Derecha: deshacer, dejar flotando, recargar, fijar grimorio, ayuda, menú, cinturón aquí, altura y limpiar dedo · palma izq. a la cara + pellizco = menú\n" +
             "<b>Pintar</b>: estirá el índice y apoyalo en el lienzo · <b>Tintas de clase</b>: mojá el índice en un tintero\n" +
             "<b>Hoja en la mano</b>: pellizcala con la otra mano y arrastrá hacia adelante = alejarla; hacia vos = acercarla (del todo vuelve a la mano)\n" +
             "     · lo sostenido a distancia: pellizco de la otra mano y arrastrar · <b>menú</b>: pellizcá «Volver» para retroceder\n" +
-            "<b>Extras</b>: teletransporte (señalá con el índice izquierdo y pellizcá) · juntar las palmas y separarlas = grimorio\n" +
+            "<b>Teletransporte</b>: señalá con el índice izquierdo (sale un arco al piso) y tocá el costado del dedo mayor con el pulgar, o pellizcá\n" +
+            "<b>Extras</b>: juntar las palmas y separarlas = grimorio\n" +
             "     · marco con pulgares e índices = vista de frente · empujar o tirar lo que flota con la palma abierta\n" +
             "     · sacudir la mano abierta sobre la hoja = borra el trazo más cercano (lejos: limpia el dedo)\n" +
             "<b>Hojear</b> (atril, libro o cuaderno): pellizcá el borde y arrastralo al otro lado (cerrar la mano agarra el libro), o barré la página con la mano abierta · tocá una pestaña de colores: salta a esa hoja";
@@ -131,12 +132,20 @@ namespace SpellSimulator.Player
             if (owner != null && GetComponent<VrHandHelp>() == null) gameObject.AddComponent<VrHandHelp>().Init(owner, reader);
             openAt = Time.unscaledTime + AutoOpenDelay;
             autoShown = true; // Apertura manual: no tapa la visión al inicio (UI2-05)
-            Hud.Notify("vrcontrols", "Mantené el clic del stick izq.: controles", 8f);
+            // ui25-textos (B3): el aviso sale unos segundos después, cuando ya se sabe si se juega con manos o con mandos.
+            startHintAt = Time.unscaledTime + VrStartHints.Delay;
         }
+
+        private float startHintAt = -1f;
 
         private void Update()
         {
             if (input == null) return;
+            if (startHintAt > 0f && Time.unscaledTime >= startHintAt)
+            {
+                startHintAt = -1f;
+                Hud.Notify("vrcontrols", VrStartHints.Controls(PlatformDetector.HandsActive), 8f);
+            }
             if (!autoShown && Time.unscaledTime >= openAt && Camera.main != null)
             {
                 autoShown = true;

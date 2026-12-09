@@ -52,11 +52,13 @@ namespace SpellSimulator.Player
         public const string RowGrab = "<sprite name=\"vr_grip\"> Agarrar";
         public const string RowReload = "<sprite name=\"vr_a\"> Recargar · mantener: cambiar tinta";
 
-        // Modo manos (manos4): se toca con el índice de la otra mano, del lado del dorso.
-        public const string HandRowUndo = "<sprite name=\"hand_touch\"> Tocá esta muñeca: deshacer";
+        // Modo manos. ui25-textos (B7, Tamara): un solo juego de gestos, el de Docs/GAME_DESIGN.md, igual en la chuleta, el grimorio y el
+        // cartel de controles: girar la muñeca como para mirar la hora abre el reloj de esa mano (izq. herramientas y tintas; der.
+        // botones). Los toques en muñeca y dorso (manos4) siguen andando, pero ya no se enseñan.
+        public const string HandRowUndo = "<sprite name=\"hand_touch\"> Reloj de esta mano: Deshacer";
         public const string HandRowGrimoire = "<sprite name=\"hand_palm\"> Juntá y separá las palmas: grimorio";
-        public const string HandRowSwitch = "<sprite name=\"hand_touch\"> Tocá este dorso: soltar · mantener: arrojar";
-        public const string HandRowReload = "<sprite name=\"hand_touch\"> Tocá esta muñeca: recargar · mantener: cambiar tinta";
+        public const string HandRowSwitch = "<sprite name=\"hand_touch\"> Reloj de esta mano: tocá otra herramienta";
+        public const string HandRowReload = "<sprite name=\"hand_touch\"> Reloj de esta mano: Recargar";
 
         /// <summary>Clave del contador de una acción en un dispositivo («1.Undo»).</summary>
         public static string Key(HintDevice device, PlayerAction action) => ((int)device).ToString() + "." + action.ToString();
@@ -111,17 +113,17 @@ namespace SpellSimulator.Player
         }
 
         /// <summary>
-        /// Renglones pendientes de una mano con las manos rastreadas (manos4): la muñeca izquierda deshace; el dorso derecho cambia de
-        /// objeto sostenido (mantener: arrojar la herramienta); la muñeca derecha recarga; juntar y separar las palmas abre el grimorio.
-        /// Cada renglón va en la mano que se toca.
+        /// Renglones pendientes de una mano con las manos rastreadas (ui25-textos): el reloj derecho (girar la muñeca como para mirar la
+        /// hora) tiene Recargar y Deshacer; el izquierdo, las herramientas; juntar y separar las palmas abre el grimorio. Cada renglón va
+        /// en la mano de su reloj.
         /// </summary>
         public static void BuildHandRows(bool rightHand, SheetContext ctx, Func<PlayerAction, bool> learned, List<SheetRow> into)
         {
             into.Clear();
             if (rightHand && ctx.InkEmpty) Add(into, learned, PlayerAction.Reload, HandRowReload);
-            if (!rightHand && ctx.HasTool && ctx.DrewOnce) Add(into, learned, PlayerAction.Undo, HandRowUndo);
+            if (rightHand && ctx.HasTool && ctx.DrewOnce) Add(into, learned, PlayerAction.Undo, HandRowUndo);
+            if (!rightHand && ctx.CanSwitchOrThrow) Add(into, learned, PlayerAction.NextSlot, HandRowSwitch);
             if (!rightHand) Add(into, learned, PlayerAction.Grimoire, HandRowGrimoire);
-            if (rightHand && ctx.CanSwitchOrThrow) Add(into, learned, PlayerAction.NextSlot, HandRowSwitch);
         }
 
         private static void Add(List<SheetRow> into, Func<PlayerAction, bool> learned, PlayerAction action, string text)

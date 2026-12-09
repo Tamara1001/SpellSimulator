@@ -262,7 +262,7 @@ namespace SpellSimulator.Learning
                     CoverSubtitle = "Fin del tratado",
                     Kicker = "Para anotar",
                     Heading = state.HasRead(bookId) ? "Nada nuevo en estas páginas" : "Anotá los caminos en tu grimorio",
-                    Body = "Al aprender este conocimiento, los caminos quedan anotados en la sección Portales de tu grimorio (T). Es solo una guía: cualquier combinación se puede probar.",
+                    Body = "Al aprender este conocimiento, los caminos quedan anotados en la sección Portales de tu grimorio. Es solo una guía: cualquier combinación se puede probar.",
                 });
                 return pages;
             }
@@ -275,8 +275,8 @@ namespace SpellSimulator.Learning
                     Kicker = "Para aprender",
                     Heading = state.HasRead(bookId) ? "Nada nuevo en estas páginas" : "Copia los hechizos en tu grimorio",
                     Body = state.HasRead(bookId)
-                        ? "Ya conocías los hechizos de este libro. Podés repasarlos en la sección Hechizos de tu grimorio (T)."
-                        : "Al aprender este conocimiento, los hechizos pasan a la sección Hechizos de tu grimorio (T), con el dibujo del sello y cómo hacerlo.",
+                        ? "Ya conocías los hechizos de este libro. Podés repasarlos en la sección Hechizos de tu grimorio."
+                        : "Al aprender este conocimiento, los hechizos pasan a la sección Hechizos de tu grimorio, con el dibujo del sello y cómo hacerlo.",
                 });
                 return pages;
             }
@@ -301,8 +301,8 @@ namespace SpellSimulator.Learning
                 Kicker = "Para aprender",
                 Heading = unknown > 0 ? "Copia los glifos en tu grimorio" : "Nada nuevo en estas páginas",
                 Body = unknown > 0
-                    ? $"Al aprender este conocimiento, {(unknown == 1 ? "el glifo nuevo pasa" : $"los {unknown} glifos nuevos pasan")} a tu grimorio (T). Desde ahí podés repasarlos y cargarlos en un sello."
-                    : "Ya conocías todos los glifos de este libro. Podés repasarlos en tu grimorio (T).",
+                    ? $"Al aprender este conocimiento, {(unknown == 1 ? "el glifo nuevo pasa" : $"los {unknown} glifos nuevos pasan")} a tu grimorio. Desde ahí podés repasarlos y cargarlos en un sello."
+                    : "Ya conocías todos los glifos de este libro. Podés repasarlos en tu grimorio.",
             });
             return pages;
         }
@@ -358,10 +358,11 @@ namespace SpellSimulator.Learning
                 : info.Spells.Count > 0
                 ? string.Join(", ", info.Spells.ConvertAll(SpellName))
                 : string.Join(", ", info.Glyphs.ConvertAll(g => Discovery.Instance.Lore.Name(g)));
-            string where = info.Portals.Count > 0 ? "la seccion Portales del grimorio (T)" : info.Spells.Count > 0 ? "la seccion Hechizos del grimorio (T)" : "el grimorio (T)";
+            // ui25-textos (A8): sin la T, que es de PC.
+            string where = info.Portals.Count > 0 ? "la sección Portales del grimorio" : info.Spells.Count > 0 ? "la sección Hechizos del grimorio" : "el grimorio";
             DiagnosticBus.OnDiagnosticsUpdated?.Invoke(learned > 0
-                ? $"<b>[Libro] {info.Title}</b>\nAprendiste: {names}. Abri {where} para verlos."
-                : $"<b>[Libro] {info.Title}</b>\nYa conocias: {names}.");
+                ? $"<b>[Libro] {info.Title}</b>\nAprendiste: {names}. Abrí {where} para verlos."
+                : $"<b>[Libro] {info.Title}</b>\nYa conocías: {names}.");
             BookRead?.Invoke(this, learned);
         }
     }
