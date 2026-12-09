@@ -5,6 +5,11 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-09 — BRUSHBUDDY-NO20 (PC2): el «no» de Brushbuddy gira solo de las patitas traseras para adelante
+
+- Tamara: «el no se ve raro, está anclado en la cola». La sacudida de mojado (estado Shake) giraba los 8 huesos y la cola era la que más se movía, así que todo el cuerpo pivotaba desde la punta de la cola.
+- Ahora solo giran `Spine_6` (su pivote cae sobre las patitas traseras) y `Head`, con la cabeza un poco atrasada: un «no» con la cabecita. La cola, el lomo y las patitas traseras quedan quietos (`BrushbuddyMotion.ShakeYaw`, `ShakeFirstBone` = 6, 22° por hueso). El rebote y la duración no cambian. Test: `BrushbuddyReactionsTests.Shake_StartsFast_FadesBeforeTheStateEnds_OnlyTheFrontTurns`.
+
 ## 2026-12-09 — Lo que flota responde con más vida (flotar20)
 - `FloatSpringMath`/`PinnedBody`: resortes más blandos con algo de inercia (ζ ≈ 0,5, sin vaivén quieto). Lo que flota vuelve también de costado (correa de 1,5 m: un golpe fuerte lo deja lejos) y de giro (correa de 30°): al empujarlo, tocarlo o con el viento se corre, se inclina y vuelve. El empujón de la palma en VR lo inclina; lo traído con la palma se queda donde frena (`PinnedBody.Drift`). Tests actualizados.
 
