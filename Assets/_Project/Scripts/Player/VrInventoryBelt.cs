@@ -298,7 +298,8 @@ namespace SpellSimulator.Player
 
         /// <summary>
         /// Agarre junto a un frasco, al grimorio o a la notita con esa mano ocupada: no hace nada (la pluma va en la otra mano),
-        /// pero se dice por qué; si no, parece que el cinturón no anda.
+        /// pero se dice por qué; si no, parece que el cinturón no anda. Agarre en una funda vacía con la mano libre: trae de vuelta
+        /// la última herramienta soltada (<see cref="PlayerInteractor.RecallLostTool"/>, controles22).
         /// </summary>
         private void ExplainRefusal(bool right)
         {
@@ -306,7 +307,22 @@ namespace SpellSimulator.Player
             Transform hand = interactor.VrHandTransform(right);
             if (hand == null) return;
             int nearest = VrBeltMath.Nearest(hand.position, slotWorld, slotUsable, SlotTotal, VrBeltMath.GrabRadius);
-            if (nearest < InkBase) return;
+            if (nearest < 0) return;
+            if (nearest < InkBase)
+            {
+                // cinturon22 + controles22: agarre en una funda vacía con la mano libre = vuelve la última herramienta que se soltó lejos.
+                bool free = !(interactor.MainItem != null && interactor.VrMainIsRight == right) && !interactor.VrHandHoldsOther(right);
+                if (!free || interactor.HotbarItem(nearest) != null) return;
+                claimedFrame = Time.frameCount;
+                if (interactor.RecallLostTool())
+                {
+                    Haptics.Pulse(right ? HandType.Right : HandType.Left, 0.5f, 0.08f);
+                    Hud.Notify("vrbelt", "La herramienta que soltaste volvió a su funda", 2f);
+                }
+                else Hud.Notify("vrbelt", PlatformDetector.HandsActive ? "Funda vacía: guardá una herramienta cerrando la mano junto a la cintura"
+                    : "Funda vacía: guardá una herramienta tocando el grip junto a la cintura", 2f);
+                return;
+            }
             bool busy = (interactor.MainItem != null && interactor.VrMainIsRight == right) || interactor.VrHandHoldsOther(right);
             if (!busy) return;
             string what = nearest == BookIndex ? "El grimorio" : nearest == NoteIndex ? "La notita" : "El frasco";
