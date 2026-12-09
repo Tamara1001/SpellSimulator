@@ -777,7 +777,10 @@ Shader "SpellSimulator/StylizedLit"
             {
                 ShadowVaryings output;
                 UNITY_SETUP_INSTANCE_ID(input);
-                float3 positionWS = TransformObjectToWorld(input.positionOS.xyz);
+                // banderas22: la sombra sigue el flameo de la tela (misma onda, fase y filas que los otros pases). Antes la tela y sus
+                // adornos se movian pero su sombra quedaba quieta encima: las manchas de sombra de los adornos se corrian sobre la tela
+                // a otro ritmo. Sin _ClothFlutter (todo lo que no es tela) no cambia nada.
+                float3 positionWS = TransformObjectToWorld(ApplyClothOS(input.positionOS.xyz));
                 float3 normalWS = TransformObjectToWorldNormal(input.normalOS);
                 #if _CASTING_PUNCTUAL_LIGHT_SHADOW
                 float3 lightDirectionWS = normalize(_LightPosition - positionWS);
