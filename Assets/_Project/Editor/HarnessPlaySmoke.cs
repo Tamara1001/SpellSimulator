@@ -2788,6 +2788,21 @@ namespace SpellSimulator.EditorTools
                 Check(labBench != null && total >= 46 && behind == 0 && GameObject.Find("LabLight_Screen") == null,
                     $"laboratorio 20 (L20a): {total} muebles y botones al frente, {behind} detras o fuera del arco (rumbo maximo {widest:F0}°), sin foco sobre la vista previa");
 
+                // Laboratorio 20 (L20b): cada variable con − / + tiene su barra dibujada, la opción elegida queda con la tecla hundida y
+                // LANZAR está listo (late) con su leyenda.
+                var stepRows = Object.FindObjectsByType<LabStepperRow>(FindObjectsInactive.Exclude, FindObjectsSortMode.None);
+                int barsDrawn = 0;
+                foreach (var r in stepRows) if (r.ShownFill >= 0f) barsDrawn++;
+                var optionRows = Object.FindObjectsByType<LabOptionRow>(FindObjectsInactive.Exclude, FindObjectsSortMode.None);
+                int chosenRows = 0, latchedKeys = 0;
+                foreach (var r in optionRows) if (r.Selected >= 0) chosenRows++;
+                foreach (var p in Object.FindObjectsByType<LabPokeButton>(FindObjectsInactive.Exclude, FindObjectsSortMode.None)) if (p.Latched) latchedKeys++;
+                var launchCue = Object.FindFirstObjectByType<LabLaunchCue>();
+                bool launchReady = launchCue != null && launchCue.State == LabLaunchState.Ready;
+                bool plusIcon = windPlus != null && windPlus.transform.Find("Cap/Icon") != null;
+                Check(stepRows.Length >= 24 && barsDrawn == stepRows.Length && chosenRows > 0 && latchedKeys == chosenRows && launchReady && plusIcon,
+                    $"laboratorio 20 (L20b): {barsDrawn}/{stepRows.Length} barras, {latchedKeys}/{chosenRows} opciones elegidas con la tecla hundida, + con icono ({plusIcon}), LANZAR listo ({launchReady})");
+
                 // Cartel «Laboratorio» de la entrada: estetica de los carteles del mundo, de cara a la torre.
                 var labSign = GameObject.Find("Sign_Lab");
                 bool signFacesTower = false;

@@ -85,5 +85,15 @@ namespace SpellSimulator.Lab
             }
             return Mathf.Clamp(next, min, max);
         }
+
+        /// <summary>
+        /// Laboratorio 20 (L20b): cuánto se llena la barra de una variable, 0..1 entre <paramref name="min"/> y <paramref name="max"/>
+        /// (recortado). Con un rango vacío la barra queda llena si hay valor.
+        /// </summary>
+        public static float Fill01(float value, float min, float max)
+        {
+            if (max - min <= 1e-6f) return value >= min ? 1f : 0f;
+            return Mathf.Clamp01((value - min) / (max - min));
+        }
     }
 }

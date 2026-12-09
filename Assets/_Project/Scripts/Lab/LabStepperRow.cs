@@ -10,6 +10,7 @@ namespace SpellSimulator.Lab
     /// (<see cref="LabSealCatalog"/>); las listas dan la vuelta. El texto se reescribe solo cuando cambia el valor.
     /// Con <see cref="control"/> las flechas mueven un <see cref="LabControl"/> (enlazado por <see cref="LabControlBinding"/> a una
     /// variable del sello, del objeto elegido o del entorno) un paso por toque, y la lectura la escribe el control.
+    /// Laboratorio 20 (L20b): <see cref="fill"/> es una barra que se llena según el valor (escala X 0..1, pivote a la izquierda).
     /// </summary>
     public class LabStepperRow : MonoBehaviour
     {
@@ -22,11 +23,14 @@ namespace SpellSimulator.Lab
         private TMP_Text readout;
         [SerializeField, Tooltip("Control al que se le pasan los pasos (opcional: si está, no se usa el banco).")]
         private LabControl control;
+        [SerializeField, Tooltip("L20b: barra que se llena con el valor (escala X 0..1, pivote a la izquierda; opcional).")]
+        private Transform fill;
 
         private Action<LabPokeButton> onMinus, onPlus;
         private Action<LabSealVarId, float, float> onChanged;
         private LabSealBench bound;
         private float shown = float.NaN;
+        private float shownFill = -1f;
         private bool hooked;
 
         /// <summary>Variable de la fila.</summary>
@@ -53,7 +57,31 @@ namespace SpellSimulator.Lab
             readout = null;
         }
 
+        /// <summary>L20b: barra que se llena con el valor (la pone el generador de escena).</summary>
+        public void SetFill(Transform fill)
+        {
+            this.fill = fill;
+            shownFill = -1f;
+        }
+
+        /// <summary>Lo que muestra la barra (0..1; -1 si no hay barra o todavía no se dibujó).</summary>
+        public float ShownFill => shownFill;
+
         private void Start() => Bind();
+
+        private void Update()
+        {
+            // Modo control: el valor también cambia arrastrando, con la rueda o al elegir otro objeto: se sigue al control.
+            if (control != null && fill != null) SetFillValue(control.Value01);
+        }
+
+        private void SetFillValue(float f)
+        {
+            if (Mathf.Abs(f - shownFill) < 1e-4f) return;
+            shownFill = f;
+            Vector3 s = fill.localScale;
+            fill.localScale = new Vector3(Mathf.Max(0.001f, f), s.y, s.z);
+        }
 
         private void OnDestroy() => Unbind();
 
@@ -129,11 +157,17 @@ namespace SpellSimulator.Lab
         /// <summary>Vuelve a leer el valor y reescribe la lectura si cambió.</summary>
         public void Refresh()
         {
-            if (bound == null || readout == null) return;
+            if (bound == null) return;
             float value = bound.GetVar(variable);
             if (value == shown) return;
             shown = value;
-            readout.SetText(bound.FormatVar(variable, value));
+            if (readout != null) readout.SetText(bound.FormatVar(variable, value));
+            if (fill != null)
+            {
+                LabSealVarDef def = LabSealCatalog.Get(variable);
+                float max = def.Kind == LabSealVarKind.List && def.Max <= 0f ? ListMax() : def.Max;
+                SetFillValue(LabPokeMath.Fill01(value, def.Min, max));
+            }
         }
     }
 }

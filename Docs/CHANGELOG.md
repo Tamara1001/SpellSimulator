@@ -5,6 +5,11 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-09 — Laboratorio 20 (L20b): − / + con barra, «elegido» claro, textos grandes y LANZAR que llama la atención
+
+- Las flechas ◀ ▶ pasan a ser − / + con ícono y tapa de color, con una barra dorada que muestra el valor. La opción elegida queda con la tecla hundida, marco dorado y tilde. Textos más grandes y en negrita.
+- LANZAR es un hongo rojo de 14 cm con un aro que late cuando se puede lanzar y una leyenda que dice qué se lanza (dibujo o sello) o por qué no (`LabLaunchCue`). Tests: `LabL20bTests`. Smoke: «laboratorio 20 (L20b)».
+
 ## 2026-12-09 — Mapa del valle ilustrado y tres tableros más (mapa-nexo20)
 
 - El mapa del Nexo pasa a ser cartografía sobre pergamino: borde envejecido, tinta, montañas sombreadas, caminos punteados, rosa de los vientos y título en cinta, todo en Lora.
