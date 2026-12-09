@@ -5,6 +5,24 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-09 — Tanda 25 (PC2): arreglos de Tamara y prueba de multijugador
+
+- **UI (ui25-grimorio, ui25-vr, ui25-textos, avisos25, barras25):** botones del grimorio por toque y sin encimarse, renombrar hechizos en VR,
+  el stick pasa hojas, fundido al desmayarse, avisos legibles en Quest; textos por modo (un solo juego de gestos de manos, sin teclas de PC en VR);
+  barra de herramientas de PC con una sola tarjeta para las dos manos y escalado por alto (`SpellPanelSettings` match 1). Pergamino VR que se
+  vuelve a crear si el sprite cacheado se destruyó (test intermitente).
+- **Atriles (atriles25, atriles25b):** catálogo estándar (familia de caballetes en 5 colores, exterior de tutorial, atril de libro sin palo, ancho
+  y gigante); la hoja L solo entra en el ancho y el gigante.
+- **Mundo (espejo25, puente25, banderas25, lab25, brushbuddy23):** el contorno de apuntado no tapa el reflejo del espejo; puente sobre el agua
+  (entrada aparte); banderines que no entran en la piedra; papel de prueba del lab de 0,55 m acostado en el piso; Brushbuddy erguido en 4 o 2 patas.
+- **Avatar (brazos25, altura25):** el brazo llega siempre a la muñeca (codo según mano y palma, giro repartido), manos a escala del cuerpo, y el
+  cuerpo escalado para que los ojos queden a la altura de ojos del jugador sin mover la cámara (la escala viaja por red).
+- **Multijugador (red25, labred25, mpbarrido25a-c):** sin salas ni jugadores fantasma, el anfitrión caído sale del buscador, rechazo con motivo
+  por versión distinta y motivos de corte en `DiagnosticBus`; laboratorio compartido (`NetLab`); cada jugador en su lugar del nexo, el desmayo
+  suelta lo de la mano, la tecla de reinicio no reinicia la sala, al entrar por red no se ofrece el tutorial, puertas abiertas en sala, agarre
+  rápido sin objetos congelados y reinicio/salida que resincronizan lo guardado. Detalle y chequeos en `Logs/tanda/<tanda>.md`.
+- EditMode completo 2004/2004 en la PC2. Builds y pruebas en juego: `Docs/handoff_pc2/PC1_PENDIENTE.md`.
+
 ## 2026-12-09 — puente25: el puente del arroyo ya no toca el agua y se camina normal
 
 - Causa (Tamara: «llega a tocar el agua, se tambalea raro y no se puede caminar normal»): los anclajes caían en la barranca (suelo −0,8 m): el
