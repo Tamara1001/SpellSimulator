@@ -294,6 +294,26 @@ namespace SpellSimulator.Canvas
             EndDraw();
         }
 
+        /// <summary>
+        /// Estampa los puntos de un trazo desde <paramref name="from"/> hasta el final con un solo cambio de RenderTexture (lo que llega por red:
+        /// cada cambio de destino cuesta en las GPU por tiles del Quest). Cada tramo sale del punto anterior del mismo trazo; si
+        /// <paramref name="from"/> es 0, el primer punto empieza el trazo.
+        /// </summary>
+        public void DrawRange(System.Collections.Generic.List<Vector2> points, int from, float widthMeters = 0f)
+        {
+            if (brushMaterial == null || points == null || from >= points.Count) return;
+            if (from < 0) from = 0;
+            currentWidth = widthMeters;
+            BeginDraw();
+            for (int i = from; i < points.Count; i++)
+            {
+                if (i == 0) { StampTo(points[0], true); continue; }
+                lastDrawPosition = points[i - 1];
+                StampTo(points[i], false);
+            }
+            EndDraw();
+        }
+
         /// <summary>Distancia con signo (m) de un punto al plano del papel: positiva del lado de la cara visible.</summary>
         public float SignedPlaneDistance(Vector3 worldPos) =>
             Vector3.Dot(FaceNormal, worldPos - transform.TransformPoint(meshBounds.center));

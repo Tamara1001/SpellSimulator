@@ -5,6 +5,12 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-08 — Optimización de red, fase A (opt-red: A4, A5, H9, H11)
+
+- `NetCanvasSync` ya no escribe un `Debug.Log` por envío y por recepción de trazos (queda detrás de `VerboseLog`, solo Editor o Development Build) y reutiliza listas, tramos y arreglos en cada tick. `NetReactiveSync` y `NetEffectsSync` reutilizan sus listas.
+- `NetBody`: el seguidor que llega a su pose (< 0,5 mm y < 0,05°) deja de llamar a `MovePosition`/`MoveRotation` para que PhysX lo duerma; ya no tiene `FixedUpdate`, los recorre `NetWorld` en un solo bucle. `NetBodyMath.Arrived` con test (`NetBodySettleTests`).
+- H11: tras aplicar operaciones remotas sin cambios locales pendientes, no se repite el diff entero. H9: lo que llega por red se pinta con `DrawingCanvas.DrawRange` (un cambio de RenderTexture por operación).
+
 ## 2026-12-08 — Optimización fase A: una sola lectura del sello por hechizo, sin salidas de debug en las builds (opt-sello)
 
 - **A1** (`Docs/handoff_pc2/auditoria/cpu.md` A1): con el retardo de carga el sello se leía dos veces, al cerrar el anillo y al lanzar (entre 74 y 418 ms cada lectura, en el hilo principal). Ahora la lectura de `TryStartCharge` se guarda en la carga y `Update` lanza con ella. Si el lienzo cambió en el medio (`SealReadStamp`: revisión de la sesión, trazos, puntos y tamaño del lienzo) se vuelve a leer. Lo barato (tamaño en metros, centro, tinta, amplificación del sello compuesto y la hora de activación) se recalcula al lanzar. También se ahorra la segunda lectura cuando la carga lee un sello que no sale (inválido o inactivo) y se lanza en el mismo cuadro.

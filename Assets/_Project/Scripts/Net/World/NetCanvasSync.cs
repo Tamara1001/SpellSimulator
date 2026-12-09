@@ -65,6 +65,29 @@ namespace SpellSimulator.Net
         private bool mismatch;
         private float tickTimer;
         private readonly List<byte[]> scratchBytes = new List<byte[]>(8);
+        // Reutilizados en cada tick y cada mensaje (antes se alocaban: listas, la copia del tramo y los arreglos de lectura).
+        private readonly List<Known> scratchRemoved = new List<Known>(8);
+        private readonly List<(byte type, Stroke stroke, int from, Known key)> scratchOps = new List<(byte type, Stroke stroke, int from, Known key)>(8);
+        private readonly Stroke scratchExtend = new Stroke();
+        private readonly List<ulong> scratchTargets = new List<ulong>(8);
+        private byte[] scratchRaw = new byte[1024];
+        private byte[] scratchStroke = new byte[1024];
+
+        /// <summary>Log de cada operación de dibujo (mandar y recibir). Solo para depurar: cuesta mucho en el Quest y en builds.</summary>
+        public static bool VerboseLog;
+
+        [System.Diagnostics.Conditional("UNITY_EDITOR"), System.Diagnostics.Conditional("DEVELOPMENT_BUILD")]
+        private static void Trace(string format, object a, object b, object c)
+        {
+            Debug.LogFormat(format, a, b, c); // quien llama ya miró VerboseLog (así no se arman los argumentos)
+        }
+
+        /// <summary>Agranda (si hace falta) un búfer reutilizable para leer <paramref name="len"/> bytes.</summary>
+        private static byte[] Ensure(ref byte[] buffer, int len)
+        {
+            if (buffer.Length < len) buffer = new byte[Mathf.NextPowerOfTwo(len)];
+            return buffer;
+        }
 
         public int CanvasCount => states.Count;
         public bool Mismatch => mismatch;
@@ -230,7 +253,8 @@ namespace SpellSimulator.Net
             var strokes = s.canvas.Session.Strokes;
 
             // Calcula las operaciones comparando con lo ultimo sincronizado.
-            var removed = new List<Known>();
+            var removed = scratchRemoved;
+            removed.Clear();
             for (int i = 0; i < s.known.Count; i++)
             {
                 bool found = false;
@@ -239,7 +263,8 @@ namespace SpellSimulator.Net
             }
             bool clearAll = strokes.Count == 0 && s.known.Count > 0;
 
-            var ops = new List<(byte type, Stroke stroke, int from, Known key)>(4);
+            var ops = scratchOps;
+            ops.Clear();
             if (clearAll) ops.Add((OpClear, null, 0, default));
             else foreach (var k in removed) ops.Add((OpRemove, null, 0, k));
             for (int j = 0; j < strokes.Count; j++)
@@ -252,12 +277,13 @@ namespace SpellSimulator.Net
             }
 
             if (ops.Count > 0) SendOps(s, ops);
+            ops.Clear(); // no retener trazos borrados hasta el próximo cambio
             SnapshotKnown(s);
         }
 
         private void SendOps(State s, List<(byte type, Stroke stroke, int from, Known key)> ops)
         {
-            Debug.Log($"[NetCanvas] envio {ops.Count} operaciones de {s.canvas.name} (id {s.id})");
+            if (VerboseLog) Trace("[NetCanvas] envio {0} operaciones de {1} (id {2})", ops.Count, s.canvas.name, s.id);
             // Primero se codifican los trazos para saber el tamano del mensaje.
             scratchBytes.Clear();
             int size = 2 + 2;
@@ -269,7 +295,9 @@ namespace SpellSimulator.Net
                     Stroke send = op.stroke;
                     if (op.type == OpExtend)
                     {
-                        send = new Stroke { Width = op.stroke.Width, Ink = op.stroke.Ink, OwnerId = op.stroke.OwnerId, StrokeId = op.stroke.StrokeId };
+                        send = scratchExtend;
+                        send.Width = op.stroke.Width; send.Ink = op.stroke.Ink; send.OwnerId = op.stroke.OwnerId; send.StrokeId = op.stroke.StrokeId;
+                        send.Points.Clear();
                         for (int i = op.from; i < op.stroke.Points.Count; i++) send.Points.Add(op.stroke.Points[i]);
                         size += 4;
                     }
@@ -306,20 +334,21 @@ namespace SpellSimulator.Net
         private void OnOps(ulong sender, FastBufferReader r)
         {
             if (mismatch) return;
-            if (!isServer) { ProcessOps(sender, r, null); return; }
+            if (!isServer) { ProcessOps(sender, r, null, 0); return; }
             if (NetWorld.Active != null && !NetWorld.Active.Limiter.Allow(sender, NetChannel.Strokes, Time.unscaledTime)) return;
-            // El servidor lee el mensaje entero a un arreglo (para reenviarlo tal cual) y lo procesa desde una copia.
-            var raw = new byte[r.Length - r.Position];
-            r.ReadBytesSafe(ref raw, raw.Length);
-            using (var copy = new FastBufferReader(raw, Allocator.Temp)) ProcessOps(sender, copy, raw);
+            // El servidor lee el mensaje entero a un búfer (para reenviarlo tal cual) y lo procesa desde una copia.
+            int rawLen = r.Length - r.Position;
+            byte[] raw = Ensure(ref scratchRaw, rawLen);
+            r.ReadBytesSafe(ref raw, rawLen);
+            using (var copy = new FastBufferReader(raw, Allocator.Temp, rawLen)) ProcessOps(sender, copy, raw, rawLen);
         }
 
-        private void ProcessOps(ulong sender, FastBufferReader r, byte[] raw)
+        private void ProcessOps(ulong sender, FastBufferReader r, byte[] raw, int rawLen)
         {
             r.ReadValueSafe(out ushort cid);
             if (!byId.TryGetValue(cid, out State s) || s.canvas == null) return;
             r.ReadValueSafe(out ushort count);
-            Debug.Log($"[NetCanvas] llegan {count} operaciones de {sender} para {s.canvas.name}");
+            if (VerboseLog) Trace("[NetCanvas] llegan {0} operaciones de {1} para {2}", count, sender, s.canvas.name);
 
             if (isServer && !ValidateSender(sender, s.canvas))
             {
@@ -328,7 +357,7 @@ namespace SpellSimulator.Net
             }
             ApplyOps(s, r, count, isServer ? (int)sender : -1, out bool ok);
             if (!ok) return;
-            if (isServer && raw != null) Relay(sender, raw);
+            if (isServer && raw != null) Relay(sender, raw, rawLen);
         }
 
         private bool ValidateSender(ulong sender, DrawingCanvas canvas)
@@ -338,14 +367,16 @@ namespace SpellSimulator.Net
             return Vector3.Distance(p.Root.position, canvas.WorldCenter) <= MaxReach;
         }
 
-        private void Relay(ulong sender, byte[] raw)
+        private void Relay(ulong sender, byte[] raw, int rawLen)
         {
-            var targets = new List<ulong>(nm.ConnectedClientsIds.Count);
-            foreach (ulong id in nm.ConnectedClientsIds) if (id != NetworkManager.ServerClientId && id != sender) targets.Add(id);
+            var targets = scratchTargets;
+            targets.Clear();
+            var ids = nm.ConnectedClientsIds;
+            for (int i = 0; i < ids.Count; i++) if (ids[i] != NetworkManager.ServerClientId && ids[i] != sender) targets.Add(ids[i]);
             if (targets.Count == 0) return;
-            using (var w = new FastBufferWriter(raw.Length + 4, Allocator.Temp))
+            using (var w = new FastBufferWriter(rawLen + 4, Allocator.Temp))
             {
-                w.WriteBytesSafe(raw);
+                w.WriteBytesSafe(raw, rawLen);
                 nm.CustomMessagingManager.SendNamedMessage(MOps, targets, w, NetworkDelivery.ReliableFragmentedSequenced);
             }
         }
@@ -360,7 +391,8 @@ namespace SpellSimulator.Net
                 {
                     if (type == OpExtend) r.ReadValueSafe(out int _);
                     r.ReadValueSafe(out int len);
-                    var bytes = new byte[len];
+                    if (len < 0 || len > 1 << 20) return;
+                    byte[] bytes = Ensure(ref scratchStroke, len);
                     r.ReadBytesSafe(ref bytes, len);
                     Stroke st = StrokeCodec.Decode(bytes);
                     if (st == null) continue;
@@ -395,6 +427,9 @@ namespace SpellSimulator.Net
             DrawingCanvas canvas = s.canvas;
             var session = canvas.Session;
             bool redraw = false;
+            // Si lo local ya estaba mandado, después de aplicar lo remoto se toman las marcas de nuevo: si no, el próximo tick corre el diff
+            // entero sin nada que mandar (H11). Si había cambios locales pendientes, se dejan: el diff los tiene que encontrar.
+            bool synced = !LooksChanged(s);
             for (int n = 0; n < count; n++)
             {
                 r.ReadValueSafe(out byte type);
@@ -421,7 +456,7 @@ namespace SpellSimulator.Net
                         if (type == OpExtend) r.ReadValueSafe(out from);
                         r.ReadValueSafe(out int len);
                         if (len < 0 || len > 1 << 20) { ok = false; return; }
-                        var bytes = new byte[len];
+                        byte[] bytes = Ensure(ref scratchStroke, len);
                         r.ReadBytesSafe(ref bytes, len);
                         Stroke st = StrokeCodec.Decode(bytes);
                         if (st == null || st.Points.Count > MaxPointsPerOp) break;
@@ -435,6 +470,7 @@ namespace SpellSimulator.Net
                 }
             }
             if (redraw && CanDraw(canvas)) canvas.Redraw();
+            if (synced) RememberTrackers(s);
             s.evalAt = Time.unscaledTime + EvalQuiet;
         }
 
@@ -458,7 +494,7 @@ namespace SpellSimulator.Net
             foreach (var existing in session.Strokes) if (existing.OwnerId == st.OwnerId && existing.StrokeId == st.StrokeId) return; // ya estaba
             AddRemote(session, st);
             s.known.Add(new Known { owner = st.OwnerId, id = st.StrokeId, points = st.Points.Count });
-            if (CanDraw(s.canvas)) for (int i = 0; i < st.Points.Count; i++) s.canvas.DrawAt(st.Points[i], i == 0, st.Width);
+            if (CanDraw(s.canvas)) s.canvas.DrawRange(st.Points, 0, st.Width); // un solo cambio de RenderTexture (H9)
         }
 
         private void ApplyExtend(State s, Stroke part, int from)
@@ -469,17 +505,9 @@ namespace SpellSimulator.Net
                 Stroke st = strokes[i];
                 if (st.OwnerId != part.OwnerId || st.StrokeId != part.StrokeId) continue;
                 if (st.Points.Count != from) return; // se perdio algo: la proxima instantanea lo arregla
-                bool draw = CanDraw(s.canvas);
-                for (int p = 0; p < part.Points.Count; p++)
-                {
-                    // Desde el último punto de ESTE trazo (no del último que pintó el lienzo, que puede ser de otro jugador).
-                    if (draw)
-                    {
-                        if (st.Points.Count > 0) s.canvas.DrawSegment(st.Points[st.Points.Count - 1], part.Points[p], st.Width);
-                        else s.canvas.DrawAt(part.Points[p], true, st.Width);
-                    }
-                    st.Points.Add(part.Points[p]);
-                }
+                for (int p = 0; p < part.Points.Count; p++) st.Points.Add(part.Points[p]);
+                // Desde el último punto de ESTE trazo (no del último que pintó el lienzo, que puede ser de otro jugador), todo junto (H9).
+                if (CanDraw(s.canvas)) s.canvas.DrawRange(st.Points, from, st.Width);
                 for (int k = 0; k < s.known.Count; k++)
                     if (s.known[k].owner == st.OwnerId && s.known[k].id == st.StrokeId) { var kk = s.known[k]; kk.points = st.Points.Count; s.known[k] = kk; }
                 return;

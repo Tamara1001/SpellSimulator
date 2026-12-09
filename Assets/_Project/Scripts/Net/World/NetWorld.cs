@@ -274,6 +274,7 @@ namespace SpellSimulator.Net
         private void FixedUpdate()
         {
             if (!began || mismatch) return;
+            StepBodies(Time.fixedDeltaTime);
             // Saliendo: el reinicio local (lienzos en blanco, objetos a su lugar) no se manda a la sala (borraba los lienzos del anfitrion).
             if (NetSession.IsLeaving || nm.ShutdownInProgress) return;
             if (canvasSync != null) canvasSync.Tick(Time.fixedDeltaTime);
@@ -282,6 +283,16 @@ namespace SpellSimulator.Net
             if (duel != null) duel.Tick(Time.fixedDeltaTime);
             if (contact != null) contact.Tick(Time.fixedDeltaTime);
             if (nm.IsServer) ServerTick(); else ClientTick();
+        }
+
+        /// <summary>Un solo bucle para el paso de todos los cuerpos (seguir poses, soltar en el cliente). Los inactivos no se mueven, como antes.</summary>
+        private void StepBodies(float dt)
+        {
+            for (int i = 0; i < bodies.Count; i++)
+            {
+                NetBody b = bodies[i];
+                if (b != null && b.isActiveAndEnabled) b.Step(dt, this);
+            }
         }
 
         private void LateUpdate()

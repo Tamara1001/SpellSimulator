@@ -158,21 +158,30 @@ namespace SpellSimulator.Net
             if (snap && Rb != null) { Rb.position = pos; Rb.rotation = rot; transform.SetPositionAndRotation(pos, rot); }
         }
 
-        private void FixedUpdate()
+        /// <summary>¿El seguidor está quieto (llegó a la última pose y no hace nada hasta la próxima)? Para pruebas y el Profiler.</summary>
+        public bool Settled => CurrentMode == Mode.Follower && !hasTarget;
+
+        /// <summary>
+        /// Un paso de física. Lo llama <see cref="NetWorld"/> en su FixedUpdate para todos los cuerpos (antes cada uno tenía el suyo: ~200
+        /// FixedUpdate por paso en cada cliente).
+        /// </summary>
+        internal void Step(float dt, NetWorld world)
         {
             if (Rb == null) return;
             switch (CurrentMode)
             {
                 case Mode.Follower:
                     if (!hasTarget) break;
-                    MoveToward(NetBodyMath.FollowAlpha(FollowRate, Time.fixedDeltaTime));
+                    // Llegó: se deja en la pose exacta y deja de moverse hasta el próximo SetTarget. Así PhysX lo puede dormir y no recalcula
+                    // sus contactos 50 veces por segundo (antes cada cuerpo quieto seguía con MovePosition para siempre).
+                    if (NetBodyMath.Arrived(Rb.position, Rb.rotation, targetPos, targetRot)) { Rb.MovePosition(targetPos); Rb.MoveRotation(targetRot); hasTarget = false; break; }
+                    MoveToward(NetBodyMath.FollowAlpha(FollowRate, dt));
                     break;
                 case Mode.RemoteDriven:
                     if (hasTarget) MoveToward(0.6f);
                     break;
                 case Mode.Simulated:
                     // Cliente: lo que ya no sostiene vuelve a seguir al servidor tras un instante de simulacion propia.
-                    NetWorld world = NetWorld.Active;
                     if (world != null && !world.IsServer && !LocalHeld && Time.time >= GhostUntil) BecomeFollower();
                     break;
             }
