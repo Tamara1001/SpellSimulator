@@ -98,17 +98,23 @@ Material:
     - _Bands: 2
     - _BumpDetail: 0.9
     - _ClothFlutter: 0
+    - _ClothGapBack: 0.5
+    - _ClothGapFront: 0.5
     - _ClothLength: 1
     - _DetailOn: 1
     - _DetailStrength: 0.85
     - _GrassTone: 0.18
     - _GroundTex: 0
+    - _LightCurve: 1.6
+    - _MirrorCopy: 0
+    - _MirrorStencilComp: 8
     - _Mountain: 0
     - _OutlineWidth: 1.6
     - _RimCut: 0.66
     - _RimSharpness: 1
     - _RimStrength: 0.28
     - _RockNormalStrength: 1
+    - _RockObjectSpace: 0
     - _RockTexOn: 0
     - _ShadowCull: 0
     - _ShadowSaturation: 1.2
@@ -123,6 +129,7 @@ Material:
     - _BurnOrigin: {r: 0, g: 0, b: 0, a: 0}
     - _BurnParams: {r: 0, g: 1, b: 0.25, a: 0}
     - _CharColor: {r: 0.06999998, g: 0.054999977, b: 0.049999982, a: 1}
+    - _CrystalGlow: {r: 0, g: 0, b: 0, a: 0}
     - _DetailFade: {r: 8, g: 35, b: 0.35, a: 0}
     - _DetailScaleA: {r: 1.6, g: 4, b: 3, a: 1.2}
     - _DetailScaleB: {r: 1, g: 0.8, b: 2.4, a: 2.5}

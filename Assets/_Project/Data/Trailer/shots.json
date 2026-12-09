@@ -185,7 +185,8 @@
               "type": "idle",
               "seconds": 6
             }
-          ]
+          ],
+          "buddy": true
         },
         {
           "name": "Bruno",
@@ -333,7 +334,8 @@
               "seconds": 6
             }
           ],
-          "canvasHold": "float"
+          "canvasHold": "float",
+          "buddy": true
         },
         {
           "name": "Dani",
@@ -374,7 +376,8 @@
               "type": "idle",
               "seconds": 8
             }
-          ]
+          ],
+          "buddy": true
         }
       ]
     },

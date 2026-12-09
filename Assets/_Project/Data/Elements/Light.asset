@@ -12,12 +12,18 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 529f1c204d33a9148985493bbf421480, type: 3}
   m_Name: Light
   m_EditorClassIdentifier: SpellSimulator.Runtime::SpellSimulator.Output.ElementLook
-  material: {fileID: 2100000, guid: 29a421594e8e05d438f875fd43dded69, type: 2}
+  material: {fileID: 2100000, guid: 31b6a9ccb9eb5674e9a3883939469803, type: 2}
+  surfaceMaterial: {fileID: 0}
+  surfaceBodyMaterial: {fileID: 0}
+  surfaceBaseMaterial: {fileID: 0}
+  surfaceGlowMaterial: {fileID: 0}
+  surfaceEmberMaterial: {fileID: 0}
+  surfaceSmokeMaterial: {fileID: 0}
   color:
     serializedVersion: 2
-    key0: {r: 1, g: 1, b: 1, a: 1}
-    key1: {r: 1, g: 0.93, b: 0.6, a: 0.9}
-    key2: {r: 1, g: 0.85, b: 0.4, a: 0}
+    key0: {r: 1, g: 0.99, b: 0.92, a: 0}
+    key1: {r: 1, g: 0.9, b: 0.6, a: 1}
+    key2: {r: 1, g: 0.72, b: 0.32, a: 0.85}
     key3: {r: 0, g: 0, b: 0, a: 0}
     key4: {r: 0, g: 0, b: 0, a: 0}
     key5: {r: 0, g: 0, b: 0, a: 0}
@@ -32,9 +38,9 @@ MonoBehaviour:
     ctime6: 0
     ctime7: 0
     atime0: 0
-    atime1: 26214
-    atime2: 65535
-    atime3: 0
+    atime1: 7864
+    atime2: 36044
+    atime3: 65535
     atime4: 0
     atime5: 0
     atime6: 0
@@ -42,14 +48,82 @@ MonoBehaviour:
     m_Mode: 0
     m_ColorSpace: -1
     m_NumColorKeys: 3
-    m_NumAlphaKeys: 3
-  size: 0.16
+    m_NumAlphaKeys: 4
+  size: 0.08
   stretch: 0
-  gravity: -0.05
+  mesh: {fileID: 0}
+  spin: 0
+  sizeOverLife:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0.35
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 0.15
+      value: 1.1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 0.45
+      value: 0.85
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 0.7
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 1
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  maxParticles: 220
+  trails: 0
+  variation: 0.55
+  trailLifetime: 0.4
+  ribbonCount: 0
+  gravity: -0.06
   speed: 0.7
-  lifetime: 1.4
-  turbulence: 0.3
+  lifetime: 1.6
+  turbulence: 0.35
   density: 1
+  layers:
+  - {fileID: 11400000, guid: 324d447ae81f9924fa8442ffdc1029d2, type: 2}
+  impacts: []
+  crumble: 0
+  impactFlat: 0
+  layerRatio: 0.2
+  layerSpeed: 1
+  impactCount: 4
+  impactChance: 0.5
+  crystalline: 0
   emitsLight: 1
   lightColor: {r: 1, g: 0.95, b: 0.75, a: 1}
   lightIntensity: 4

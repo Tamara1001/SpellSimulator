@@ -451,7 +451,7 @@ namespace SpellSimulator.EditorTools.Map
                 for (float wz = -ValleyShape.PlayableRadius; wz <= ValleyShape.PlayableRadius; wz += 6.5f, t++)
                 {
                     float jx = wx + ((t * 13) % 7 - 3) * 0.6f, jz = wz + ((t * 5) % 7 - 3) * 0.6f;
-                    if ((t * 31) % 3 == 0 || !ValleyShape.CanPlantTree(jx, jz)) continue;
+                    if (t % 4 != 0 || !ValleyShape.CanPlantTree(jx, jz)) continue;   // entrega: un cuarto de los arbolitos (estaba recargado)
                     Vector2 p = MapProjection.WorldToTable(jx, jz);
                     if (!MapProjection.InsideTable(p, 0.012f) || Near(p, avoid, MapProjection.MarkerRadius + 0.016f)) continue;
                     Tree(b, p, fz);
@@ -489,7 +489,6 @@ namespace SpellSimulator.EditorTools.Map
         {
             Line(b, p + new Vector2(0f, -0.007f), p, InkLine * 0.6f, fz - InkFront + 0.0005f, 0.001f, Ink);
             Ellipse(b, p + new Vector2(0f, 0.002f), new Vector2(0.0058f, 0.0062f), fz - InkFlat, Forest, 10, 0f);
-            Ring(b, p + new Vector2(0f, 0.002f), new Vector2(0.0058f, 0.0062f), 10, InkLine * 0.45f, fz - InkFront + 0.0005f, Ink);
         }
 
         /// <summary>Tramo de camino punteado (rayitas de tinta), recortado al recuadro.</summary>

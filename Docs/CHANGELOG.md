@@ -22,6 +22,11 @@ Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qu
   y `StaticOnMoving` en Validate Open Scene.
 - **Tests:** `BakePolicyTests`.
 
+## 2026-12-09 — PC1: mapas dibujados más limpios (entrega)
+
+- Los tableros del mapa (nexo y demás) usan `Stylized_SinTinta.mat`: ya no se dibuja el contorno de tinta alrededor de cada piecita.
+- Un cuarto de los arbolitos del valle y sin aro de tinta en cada copa (`MapTowerMap`).
+- Al regenerar, `MapLayout` avisa «54 objetos distintos de la línea base»: son etiquetas que la línea base anota con x=0,185 y la escena centra en 0, no ajustes a mano. No se guardan en los overrides.
 
 ## 2026-12-09 — Tanda 25 (PC2): arreglos de Tamara y prueba de multijugador
 
@@ -65,6 +70,8 @@ Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qu
 - FOV más cerrado: 36° por defecto (`TrailerDirector.DefaultFov`) y cada toma puede pedir el suyo; se devuelve al terminar.
 - Los actores no quedan tiesos: al lanzar giran hacia el blanco (`cast` con `at`), levantan el lienzo derecho y de frente, lanzan, lo sostienen y lo bajan al costado; quietos miran alrededor despacio (`TrailerMath.IdleLook`, distinto por actor).
 - Lienzo del derecho: la cara con tinta mira al actor (antes parecía que dibujaba en el dorso) y su clon emite del lado contrario a quien lanza (`EmissionSide.AwayFromViewer`; el papel de la escena emite por un lado fijo). `"canvasHold": "float"`: el actor suelta el lienzo al empezar a dibujar y queda flotando delante (Cami lo deja ahí y se va).
+- Más magia (pedido de Tamara): tinta de los actores de 2 cm (`InkWidth`; el pincel por defecto de 5 cm se veía grueso), la pluma suelta motas de luz al dibujar y `"buddy": true` les da un Brushbuddy (el títere de red `BrushbuddyPuppet`) que camina a su lado, lo mira cuando está quieto y festeja cada hechizo válido (Ana, Cami y Dani).
+- Lienzo sostenido más alto y de cara a los ojos (20 cm bajo la mirada, inclinado 24°): en primera persona se ve dibujar (pedido de Tamara).
 - Primera persona: toma `09-primera-persona` desde los ojos de Ana (cámara `actor`); la cabeza del actor (`Head`) sigue la mirada, así al dibujar se ve el papel.
 - Hechizos con dirección clara: la toma 1 usa los sellos de las recetas `flame_shot`, `water_jet` y `thrown_rock` (una columna sola desvía el chorro: `PlanResolver.Fold` suma su orientación como desvío lateral) y los tres lanzan hacia adelante, lejos del Archivo.
 - Cámara `orbit` (`TrailerMath.Orbit`): tomas nuevas de la torre por fuera y por dentro, el lago con la cascada, el Archivo vacío, el laboratorio y una toma de costado de los actores. `edit.json` las monta en orden (≈57 s). El montaje comprime con crf 21 (antes 18: 114 MB por minuto).
