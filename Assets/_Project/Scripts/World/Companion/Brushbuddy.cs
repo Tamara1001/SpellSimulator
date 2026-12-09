@@ -59,6 +59,13 @@ namespace SpellSimulator.World.Companion
         private int nearSpells;
         private Vector3 lastPlayerPos;
         private bool hasLastPlayer;
+        /// <summary>Capa «Ignore Raycast»: los rayos de piso y de escalón del jugador (PlayerMovement.groundLayer) no lo ven.</summary>
+        private const int IgnoreRaycastLayer = 2;
+        /// <summary>Cada cuánto vuelve a ignorar los colliders del jugador (aparecen nuevos: manos de VR, lo que lleva agarrado).</summary>
+        private const float PlayerIgnoreRetry = 2f;
+        private readonly System.Collections.Generic.List<Collider> playerColliders = new System.Collections.Generic.List<Collider>(16);
+        private Collider ownCollider;
+        private float playerIgnoreTimer;
         private const float CasterRetry = 2f;
 
         private BrushbuddyRig Rig => rig != null ? rig : (rig = GetComponent<BrushbuddyRig>());
@@ -74,6 +81,9 @@ namespace SpellSimulator.World.Companion
             body.constraints = RigidbodyConstraints.FreezeRotation;
             senses.DistanceToPlayer = float.PositiveInfinity;
             senses.Grounded = true;
+            // modelos17 (Tamara, build 15: «al bajar la escalera se buguea y frena al jugador»): no es un obstáculo ni un piso para el jugador.
+            gameObject.layer = IgnoreRaycastLayer;
+            ownCollider = GetComponent<Collider>();
         }
 
         private void OnEnable()
@@ -180,6 +190,7 @@ namespace SpellSimulator.World.Companion
                 PlayerStillTime = BrushbuddyMotion.PlayerStill(PlayerStillTime, playerSpeed, SenseInterval);
                 lastPlayerPos = player.Root.position;
                 hasLastPlayer = true;
+                if ((playerIgnoreTimer -= SenseInterval) <= 0f) { playerIgnoreTimer = PlayerIgnoreRetry; IgnorePlayer(player.Root); }
                 LookTarget = player.Head != null ? player.Head.position : player.Root.position;
             }
             else
@@ -369,6 +380,15 @@ namespace SpellSimulator.World.Companion
         }
 
         private const float PlayerFeetProbe = 2.5f;
+
+        /// <summary>El jugador lo atraviesa (y él al jugador): ignora la colisión con todos los colliders del jugador local.</summary>
+        private void IgnorePlayer(Transform playerRoot)
+        {
+            if (ownCollider == null) return;
+            playerRoot.GetComponentsInChildren(true, playerColliders);
+            for (int i = 0; i < playerColliders.Count; i++)
+                if (playerColliders[i] != null && playerColliders[i] != ownCollider) Physics.IgnoreCollision(ownCollider, playerColliders[i], true);
+        }
 
         private static bool IsPlayer(Collider c)
         {

@@ -406,6 +406,28 @@ namespace SpellSimulator.EditorTools.Map
 
         /// <summary>Grosor (m) de los listones del caballete y del marco.</summary>
         private const float EaselBar = 0.045f;
+        /// <summary>Respaldo del papel (modelos17): ancho de los listones, cuánto se meten detrás del papel y su grosor (m).</summary>
+        public const float BackingSlat = 0.06f, BackingOverlap = 0.03f, BackingThick = 0.012f;
+        /// <summary>Grosor (m) de la repisa donde se apoya el borde de abajo del papel.</summary>
+        public const float LedgeThick = 0.022f;
+
+        /// <summary>
+        /// Respaldo de un papel parado (modelos17): cuatro listones pegados detrás de sus bordes, que se meten <see cref="BackingOverlap"/>
+        /// bajo el papel y asoman por fuera; el centro queda abierto (el hechizo sale por detrás). En el marco del papel: centro
+        /// <paramref name="local"/>, giro <paramref name="canvasRot"/> (+Z = detrás del papel), lado <paramref name="size"/>.
+        /// </summary>
+        internal static void PaperBacking(LowPolyMesh b, Vector3 local, Quaternion canvasRot, float size)
+        {
+            Vector3 right = canvasRot * Vector3.right, up = canvasRot * Vector3.up, fwd = canvasRot * Vector3.forward;
+            float half = size * 0.5f;
+            float mid = half - BackingOverlap + BackingSlat * 0.5f;           // centro del listón: entra BackingOverlap bajo el papel
+            float outer = 2f * (half - BackingOverlap + BackingSlat);         // largo de los de arriba y abajo
+            Vector3 back = local + fwd * (0.002f + BackingThick * 0.5f);
+            b.Box(Matrix4x4.TRS(back + up * mid, canvasRot, Vector3.one), new Vector3(outer, BackingSlat, BackingThick), DarkWood, Wood);
+            b.Box(Matrix4x4.TRS(back - up * mid, canvasRot, Vector3.one), new Vector3(outer, BackingSlat, BackingThick), DarkWood, Wood);
+            foreach (float s in new[] { -1f, 1f })
+                b.Box(Matrix4x4.TRS(back + right * (s * mid), canvasRot, Vector3.one), new Vector3(BackingSlat, outer - 2f * BackingSlat, BackingThick), DarkWood, Wood);
+        }
         /// <summary>Altura (m) del travesaño bajo entre los parantes.</summary>
         private const float EaselLowBar = 0.32f;
         private static readonly Color EaselTrim = new Color(0.68f, 0.5f, 0.3f);
@@ -434,10 +456,13 @@ namespace SpellSimulator.EditorTools.Map
             foreach (float s in new[] { -1f, 1f })
                 b.Box(Matrix4x4.TRS(back + right * (s * edge), canvasRot, Vector3.one), new Vector3(EaselBar, size + 0.01f, 0.03f), DarkWood, Wood);
 
-            // Repisa con labio, abajo y hacia quien dibuja (donde se apoyaria la tiza).
-            Vector3 ledge = local - up * (half + EaselBar + 0.012f) - fwd * 0.035f;
-            b.Box(Matrix4x4.TRS(ledge, canvasRot, Vector3.one), new Vector3(size + 0.14f, 0.022f, 0.1f), Wood, EaselTrim);
-            b.Box(Matrix4x4.TRS(ledge - fwd * 0.045f + up * 0.02f, canvasRot, Vector3.one), new Vector3(size + 0.14f, 0.03f, 0.014f), DarkWood);
+            // Respaldo y repisa (modelos17, Tamara: «el lienzo parece flotando»): listones pegados detrás de los bordes del papel (el centro
+            // queda abierto: el hechizo sale por ahí) y la repisa con labio justo bajo el borde de abajo, donde el papel se apoya. Antes la
+            // repisa quedaba 4,6 cm más abajo y el marco 2 cm detrás del papel, sin tocarlo.
+            PaperBacking(b, local, canvasRot, size);
+            Vector3 ledge = local - up * (half + LedgeThick * 0.5f) - fwd * 0.035f;
+            b.Box(Matrix4x4.TRS(ledge, canvasRot, Vector3.one), new Vector3(size + 0.14f, LedgeThick, 0.1f), Wood, EaselTrim);
+            b.Box(Matrix4x4.TRS(ledge - fwd * 0.045f + up * 0.012f, canvasRot, Vector3.one), new Vector3(size + 0.14f, 0.03f, 0.014f), DarkWood);
 
             // Parantes verticales a los costados, perillas a la altura del centro, pies y travesaño bajo.
             float postOff = edge + EaselBar;

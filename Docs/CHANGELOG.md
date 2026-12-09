@@ -5,6 +5,12 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-08 — MODELOS (PC2): sombrerito del Brushbuddy más chico, el Brushbuddy no frena al jugador y los papeles de los atriles con respaldo y repisa
+
+- Prueba de la build 15 (Tamara). **Sombrerito:** ala de 0,13 m en lugar de 0,2 (más angosta que la cabeza, de 0,16), 2,5 cm hundido en la coronilla y 1,5 cm más atrás, sin tapar los ojos.
+- **Brushbuddy en la escalera:** pasa a la capa «Ignore Raycast», así los rayos de piso y de escalón de `PlayerMovement` no lo toman como suelo, e ignora la colisión con todos los colliders del jugador local (renovado cada 2 s). Ya no lo frena ni lo empuja. Coordinado con escalera17.
+- **Atriles «flotando»:** los papeles parados tienen respaldo (cuatro listones pegados detrás de los bordes, el centro abierto para el disparo) y la repisa sube hasta el borde de abajo del papel (antes quedaba 4,6 cm más abajo). En el atril de tierra del piso 1, que usa el caballete FBX de 0,9 × 1,2, el respaldo se ata a los montantes con dos brazos por lado y la repisa va de montante a montante. `EaselBackingTests` (3). Hace falta regenerar el mapa.
+
 ## 2026-12-08 — Lo que flota tiene física (flotar-fisico)
 
 - Lo que deja flotando el jugador y los props que flotan (piso 2, papeles del Archivo) ya no quedan anclados: `PinnedBody` los deja dinámicos y sin gravedad, con un resorte amortiguado a su altura y freno de aire y de giro (`FloatSpringMath`, tests `FloatSpringMathTests`). Si les pegás, los empujás o les tirás un hechizo, salen volando, frenan y siguen flotando donde quedan. Quietos, duermen: sin costo de física ni poses por red. Se sacó el vaivén de 3 cm. El empujón de la palma en VR y el viento sobre los papeles del Archivo ya no los desfijan. La meta del ejercicio de flotar, el smoke y la red (`ServerFinishHold`) cuentan «flotando» con `PinnedBody.IsFloating`.
