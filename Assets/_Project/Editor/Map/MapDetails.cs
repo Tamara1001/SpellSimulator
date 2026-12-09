@@ -500,6 +500,12 @@ namespace SpellSimulator.EditorTools.Map
 
         /// <summary>Angulo (muro) del atril de la planta baja con el libro del viento.</summary>
         public const float LecternAngle = 324f;
+        /// <summary>
+        /// atriles24: atriles de libro de la torre (el del viento y el decorativo de la alquimia). Centro de la tabla a la altura del papel de
+        /// los del piso de dibujo (antes 1,15 m), 65° desde la vertical (el libro acostado a 25°, como antes) y tabla de 0,52 × 0,42 m.
+        /// </summary>
+        internal const float BookLecternY = TutorialLecternRules.PaperCenterY, BookLecternTilt = 65f;
+        internal static readonly Vector2 BookLecternBoard = new Vector2(0.52f, 0.42f);
 
         public static void TowerAmbience(Transform tower, Material material, SpellOutputController output)
         {
@@ -509,15 +515,12 @@ namespace SpellSimulator.EditorTools.Map
 
             // Sin velas sueltas (flotaban sobre mesas que ya no existen). Un atril PEGADO al muro (cara de 324 grados), con el libro de los
             // viento mirando al centro. El libro de la tierra va sobre la mesa del centro del piso 1 (no hay atril ahi).
+            // atriles24: el atril alto del laboratorio (MapTutorialStations.LabLectern), con la tabla a la altura de los del piso de dibujo.
             var b = new LowPolyMesh();
-            Color lecternWood = new Color(0.36f, 0.22f, 0.15f);
             foreach (var (angle, y) in new[] { (LecternAngle, 0f) })
             {
                 var lectern = Matrix4x4.TRS(TowerBuilder.Polar(TowerBuilder.WallRadius(angle, 0.5f), angle, y), Quaternion.Euler(0f, 90f - angle, 0f), Vector3.one);
-                b.Frustum(lectern, 0.25f, 0.12f, 0f, 0.1f, 6, lecternWood);
-                b.Box(lectern * Matrix4x4.Translate(new Vector3(0f, 0.6f, 0f)), new Vector3(0.1f, 1.1f, 0.1f), lecternWood);
-                var desk = lectern * Matrix4x4.TRS(new Vector3(0f, 1.15f, 0f), Quaternion.Euler(-25f, 0f, 0f), Vector3.one);
-                b.Box(desk, new Vector3(0.6f, 0.04f, 0.45f), new Color(0.45f, 0.3f, 0.2f));
+                MapTutorialStations.LabLectern(b, lectern, new Vector3(0f, BookLecternY, 0f), BookLecternTilt, BookLecternBoard, 0f);
             }
             var mesh = MapBuilder.SaveMesh(b.Build("TowerProps"));
             MapBuilder.Place("TowerProps", root, mesh, material, o, Quaternion.identity);
@@ -554,7 +557,8 @@ namespace SpellSimulator.EditorTools.Map
             root.SetParent(tower, false);
             Vector3 o = tower.position;
             float floor = TowerBuilder.FloorHeight;
-            Vector3 lecternAt = TowerBuilder.Polar(TowerBuilder.WallRadius(LecternAngle, 0.5f), LecternAngle, 1.168f);
+            // atriles24: el libro del viento apoyado en la cara de la tabla del atril alto (TowerAmbience), que subio de 1,17 a 1,20 m.
+            Vector3 lecternAt = TowerBuilder.Polar(TowerBuilder.WallRadius(LecternAngle, 0.5f), LecternAngle, BookLecternY);
             // pisos22: el libro «Cómo se arma un hechizo» va solo, sobre el atril 2 del piso de dibujo (MapTutorial.BookLectern, mismas medidas):
             // acostado sobre la tabla inclinada, con la tapa hacia quien lee. El tomo de la tierra se saco de la torre (repetia este libro).
             float bookAngle = TutorialLecternRules.BookAngle;

@@ -491,6 +491,66 @@ namespace SpellSimulator.EditorTools.Map
             return button;
         }
 
+        // ---------------------------------------------------------------- atril alto del laboratorio (atriles24)
+
+        // Paleta de los muebles WHA (Tools/Blender/WHA/muebles.py: wood 8F6138, wood_dark 5C3B24, salvia 7E9C6E, brass DBA83F).
+        private static readonly Color LabWood = new Color(0.561f, 0.380f, 0.220f), LabWoodDark = new Color(0.361f, 0.231f, 0.141f);
+        private static readonly Color LabSalvia = new Color(0.494f, 0.612f, 0.431f), LabBrass = new Color(0.859f, 0.659f, 0.247f);
+        /// <summary>Grosor del cabezal (m) y radio del collar de arriba de la columna (TutorialLecternRules.PostHalf).</summary>
+        private const float LabHeadThick = 0.04f, LabCollar = 0.06f;
+
+        /// <summary>
+        /// atriles24 (Tamara: «teníamos un estándar muy lindo, hay unos en el laboratorio»): el atril alto B del laboratorio
+        /// (Tools/Blender/WHA/laboratorio.py easel_B, SM_Lab_AtrilAlto) armado para cualquier inclinación, porque el FBX trae la tabla fija a 15°
+        /// y los de la torre van a 45° (dibujo) o a 65° (libros). Pie en cruz, columna torneada con anillo de latón y collar oscuro, cabezal
+        /// salvia con listones de latón a los costados, repisa con labio abajo y dos perillas de latón arriba.
+        /// Marco <paramref name="frame"/>: origen en el piso al pie del atril, +Z de quien lo usa hacia el atril («afuera»), +Y arriba.
+        /// <paramref name="center"/> es el centro de la cara de la tabla (donde va el papel o se apoya el libro; la madera queda detrás),
+        /// <paramref name="tilt"/> los grados desde la vertical (la cara mira a quien lo usa y hacia arriba) y <paramref name="board"/> el lado
+        /// de la tabla. La columna va en z = <paramref name="columnZ"/>: bajo el borde de abajo deja libre lo de debajo y detrás de la tabla
+        /// (la piedra del atril 7). El pie no pasa de <paramref name="footMaxZ"/> hacia afuera (el pedestal de atrás).
+        /// Devuelve centro y tamaño (en el marco) de la caja de colisión de la columna.
+        /// </summary>
+        internal static (Vector3 center, Vector3 size) LabLectern(LowPolyMesh b, Matrix4x4 frame, Vector3 center, float tilt, Vector2 board,
+            float columnZ, float footMaxZ = float.MaxValue)
+        {
+            Quaternion q = Quaternion.Euler(tilt, 0f, 0f);
+            Vector3 n = q * Vector3.back, up = q * Vector3.up;   // n: la cara, hacia quien lo usa
+            Matrix4x4 Head(Vector3 at) => frame * Matrix4x4.TRS(at, q, Vector3.one);
+            float hw = board.x * 0.5f, hh = board.y * 0.5f;
+
+            // Cabezal salvia (la cara al ras del centro), listones de latón a los costados, repisa con labio y perillas.
+            b.Box(Head(center - n * (LabHeadThick * 0.5f + 0.002f)), new Vector3(board.x, board.y, LabHeadThick), LabSalvia);
+            foreach (float s in new[] { -1f, 1f })
+                b.Box(Head(center + Vector3.right * (s * (hw + 0.0125f)) + n * 0.005f), new Vector3(0.025f, board.y + 0.02f, 0.025f), LabBrass);
+            Vector3 low = center - up * (hh + 0.011f);
+            b.Box(Head(low + n * 0.03f), new Vector3(board.x + 0.02f, 0.022f, 0.07f), LabWoodDark);
+            b.Box(Head(low + n * 0.06f + up * 0.017f), new Vector3(board.x + 0.02f, 0.035f, 0.012f), LabWoodDark);
+            Vector3 top = center + up * hh;
+            foreach (float s in new[] { -1f, 1f })
+                b.Frustum(Head(top + Vector3.right * (s * (hw + 0.0125f))), 0.022f, 0.01f, 0f, 0.05f, 8, LabBrass);
+
+            // Columna: sube hasta la cara de atrás del cabezal justo encima de ella (bajo el borde de abajo si columnZ cae ahí).
+            Vector3 backC = center - n * (LabHeadThick + 0.002f);
+            float sAlong = Mathf.Abs(up.z) > 1e-3f ? (columnZ - backC.z) / up.z : 0f;
+            sAlong = Mathf.Clamp(sAlong, -hh, hh);
+            float topY = (backC + up * sAlong).y - 0.005f;
+            Matrix4x4 At(float y) => frame * Matrix4x4.Translate(new Vector3(0f, y, columnZ));
+            // Pie en cruz (hacia quien lo usa 25 cm, para no pisarlo; hacia afuera mas corto si hay algo atrás) y base torneada.
+            float zBack = Mathf.Min(0.31f, footMaxZ - columnZ), zFront = 0.25f, zMid = (zBack - zFront) * 0.5f;
+            b.Box(frame * Matrix4x4.Translate(new Vector3(0f, 0.035f, columnZ)), new Vector3(0.62f, 0.07f, 0.08f), LabWoodDark);
+            b.Box(frame * Matrix4x4.Translate(new Vector3(0f, 0.035f, columnZ + zMid)), new Vector3(0.08f, 0.07f, zBack + zFront), LabWoodDark);
+            b.Frustum(At(0f), 0.09f, 0.07f, 0.07f, 0.12f, 8, LabWood);
+            // Proporciones del easel_B (columna de 1,12 m): anillo de latón a la mitad, collar oscuro de 7 cm arriba.
+            float k = Mathf.Max(0.3f, topY) / 1.12f;
+            float ring = 0.55f * k, collar = topY - 0.07f;
+            b.Frustum(At(0f), 0.045f, 0.035f, 0.12f, ring, 8, LabWood);
+            b.Frustum(At(0f), 0.05f, 0.05f, ring, ring + 0.05f, 8, LabBrass);
+            b.Frustum(At(0f), 0.035f, 0.04f, ring + 0.05f, collar, 8, LabWood);
+            b.Frustum(At(0f), LabCollar, 0.05f, collar, topY, 8, LabWoodDark);
+            return (new Vector3(0f, topY * 0.5f, columnZ), new Vector3(LabCollar * 2f, topY, LabCollar * 2f));
+        }
+
         /// <summary>
         /// Bloque de piedra rompible del nicho de formas (como la piedra de la puerta de la torre: MeshCollider + Breakable). Si ya existe lo
         /// devuelve. Lo usa tambien HarnessTutorials para medir antes del Build (en Play).

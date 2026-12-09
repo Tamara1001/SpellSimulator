@@ -234,10 +234,6 @@ namespace SpellSimulator.Player
         }
 
         /// <summary>
-        /// [VR] True si esa mano puede agarrar una hoja: no sostiene nada con el gatillo ni con la mano secundaria. Una herramienta
-        /// elegida en la muñeca (que el gatillo no sostiene) no la ocupa: ahi el apretón sobre el borde hojea en vez de dibujar.
-        /// </summary>
-        /// <summary>
         /// True si el rayo llega a <paramref name="distance"/> m sin chocar antes con otra cosa (lo de <paramref name="target"/> no
         /// cuenta). Lo usan las pestañas de los cuadernos, que no tienen collider (hojear18b).
         /// </summary>
@@ -247,8 +243,14 @@ namespace SpellSimulator.Player
             return hit.distance >= distance - 0.01f || hit.collider.transform.IsChildOf(target);
         }
 
+        /// <summary>
+        /// [VR] True si esa mano puede agarrar una hoja: no sostiene nada con el gatillo ni con la mano secundaria. libros24: con
+        /// mandos la hoja se agarra con el Gatillo de arriba, que es el de dibujar, así que la mano con la herramienta tampoco está
+        /// libre (su gatillo dibuja aunque esté sobre el borde). Con las manos rastreadas sigue como antes.
+        /// </summary>
         internal bool VrHandFreeForPage(bool right) =>
-            !VrTriggerHolding(right) && !(inventory.HandSecondary != null && secondaryRight == right) && !(IsDragging && secondaryRight == right);
+            !VrTriggerHolding(right) && !(inventory.HandSecondary != null && secondaryRight == right) && !(IsDragging && secondaryRight == right)
+            && (PlatformDetector.HandsActive || !(inventory.HeldMain != null && vrMainRight == right));
 
         /// <summary>[VR manos] Gasta un cartucho de esa clase y carga con el el indice de esa mano.</summary>
         internal void VrLoadFinger(bool right, Core.InkKind kind)

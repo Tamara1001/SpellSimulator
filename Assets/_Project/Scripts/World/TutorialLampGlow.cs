@@ -16,6 +16,8 @@ namespace SpellSimulator.World
     /// <summary>
     /// Luz de un farol del tutorial (solo malla emisiva, sin luces reales: presupuesto de Quest). Al encenderse suena un campanilla corta
     /// y la llama hace un pulso (crece y se asienta). Sin allocations: solo escala el transform un par de decimas de segundo.
+    /// luz24: si la luz es el vidrio de un farol (shader SpellSimulator/LanternGlass), en vez del pulso desde grande la luz LLENA la
+    /// esfera: nace chica en el centro, crece un poco de mas y se asienta (<see cref="FillScale"/>).
     /// </summary>
     public class TutorialLampGlow : MonoBehaviour
     {
@@ -29,16 +31,38 @@ namespace SpellSimulator.World
             return 1f + (PeakScale - 1f) * k * k;
         }
 
+        /// <summary>Llenado del farol 0..1 -> multiplicador de escala: de <see cref="FillStart"/> crece hasta pasarse un poco y vuelve a 1.</summary>
+        public static float FillScale(float t01)
+        {
+            float t = Mathf.Clamp01(t01);
+            if (t < FillPeakAt)
+            {
+                float k = 1f - t / FillPeakAt;
+                return Mathf.Lerp(FillStart, FillPeak, 1f - k * k);
+            }
+            return Mathf.Lerp(FillPeak, 1f, (t - FillPeakAt) / (1f - FillPeakAt));
+        }
+
+        public const float FillStart = 0.35f, FillPeak = 1.08f, FillPeakAt = 0.7f;
+        private const string GlassShader = "SpellSimulator/LanternGlass";
+
         private Vector3 baseScale = Vector3.one;
-        private bool captured, playing;
+        private bool captured, playing, fills;
         private float t;
 
         private void OnEnable()
         {
-            if (!captured) { baseScale = transform.localScale; captured = true; }
+            if (!captured)
+            {
+                baseScale = transform.localScale;
+                captured = true;
+                if (TryGetComponent(out Renderer r))
+                    foreach (Material m in r.sharedMaterials)
+                        if (m != null && m.shader != null && m.shader.name == GlassShader) fills = true;
+            }
             t = 0f;
             playing = true;
-            transform.localScale = baseScale * PulseScale(0f);
+            transform.localScale = baseScale * Scale(0f);
             LampSound.Play(transform.position, Volume);
         }
 
@@ -53,8 +77,10 @@ namespace SpellSimulator.World
             if (!playing) return;
             t += Time.deltaTime;
             bool end = t >= Duration;
-            transform.localScale = baseScale * PulseScale(end ? 1f : t / Duration);
+            transform.localScale = baseScale * Scale(end ? 1f : t / Duration);
             if (end) playing = false;
         }
+
+        private float Scale(float t01) => fills ? FillScale(t01) : PulseScale(t01);
     }
 }

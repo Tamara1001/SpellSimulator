@@ -1,5 +1,6 @@
 using NUnit.Framework;
 using SpellSimulator.World.Map;
+using UnityEngine;
 
 namespace SpellSimulator.Tests.EditMode
 {
@@ -24,6 +25,22 @@ namespace SpellSimulator.Tests.EditMode
             var p = TutorialLecternRules.RockSpawn(0.3f);
             Assert.Greater(p.x, 0f, "detras del papel (lejos de quien dibuja)");
             Assert.Less(p.y, TutorialLecternRules.PaperCenterY, "debajo del centro del papel");
+        }
+
+        [Test]
+        public void Atril_AlturaParecidaALosTutorialesDeAfuera()
+        {
+            // atriles24 (Tamara): a 1,05 m quedaban muy bajos; los papeles parados de afuera van a 1,25 m o mas.
+            Assert.GreaterOrEqual(TutorialLecternRules.PaperCenterY, TutorialLecternRules.MinPaperCenterY);
+            Assert.LessOrEqual(Mathf.Abs(TutorialLecternRules.PaperCenterY - TutorialChallenges.MinUprightCanvasHeight), 0.1f,
+                "parecido a los papeles parados de los tutoriales de elementos");
+            // El borde de arriba de la tabla (papel de 0,6, el mas grande) no tapa el cartel de atras (SignY 1,75 - SignH/2 = 1,44): mirando
+            // desde 1,6 m a 0,7 m del atril, la linea a la base del cartel pasa por encima.
+            float h = 0.6f * 0.5f + TutorialLecternRules.BoardMargin;
+            float topOut = h * Mathf.Sin(TutorialLecternRules.Tilt * Mathf.Deg2Rad);
+            float topY = TutorialLecternRules.PaperCenterY + h * Mathf.Cos(TutorialLecternRules.Tilt * Mathf.Deg2Rad);
+            float sightY = Mathf.Lerp(1.6f, 1.44f, (topOut + 0.7f) / (0.45f + 0.7f));
+            Assert.Less(topY, sightY, "el atril tapa el cartel de atras");
         }
 
         [Test]

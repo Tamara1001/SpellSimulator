@@ -103,6 +103,7 @@ namespace SpellSimulator.EditorTools.Map
 
             int kept = MapLayout.ApplyAndRecord(scene);
             Debug.Log($"[MapLayout] ajustes manuales detectados: {manual}; reaplicados: {kept}");
+            Debug.Log($"[Faroles] vidrio transparente en {LanternGlassSetup.Apply()} mallas (luz24)");
             Debug.Log("[Espejo] " + WhaMirror.BakeReflections());   // espejo18: cuarto reflejado (con todo ya en su lugar y las mallas legibles)
             Debug.Log("[Legibles] " + MeshReadability.Apply(scene, false));   // opt-mapa A8: lo ultimo antes de guardar
             EditorSceneManager.MarkSceneDirty(scene);

@@ -956,13 +956,14 @@ namespace SpellSimulator.EditorTools.Map
         }
 
         /// <summary>
-        /// Atril de 45° (piso de dibujo): papel FIJO inclinado sobre una tabla sostenida por un solo poste bajo su borde de abajo (del lado de
-        /// quien dibuja), y el cartel de madera detras, sobre dos postes. <paramref name="ground"/> es el pie del atril y <paramref name="aim"/>
-        /// la direccion (horizontal) de quien dibuja hacia el atril. Devuelve el lienzo (null sin la plantilla PaperCanvas: el atril del libro).
-        /// Medidas: <see cref="TutorialLecternRules"/>; la cara con tinta (-Z) mira arriba y a quien dibuja.
+        /// Atril de 45° (piso de dibujo): papel FIJO inclinado sobre el atril alto del laboratorio (atriles24, MapTutorialStations.LabLectern),
+        /// con la columna bajo el borde de abajo de la tabla (del lado de quien dibuja), y el cartel de madera detras, sobre dos postes.
+        /// <paramref name="ground"/> es el pie del atril y <paramref name="aim"/> la direccion (horizontal) de quien dibuja hacia el atril.
+        /// Devuelve el lienzo (null sin la plantilla PaperCanvas: el atril del libro). Medidas: <see cref="TutorialLecternRules"/>; la cara con
+        /// tinta (-Z) mira arriba y a quien dibuja. <paramref name="footMaxZ"/>: hasta donde llega el pie hacia afuera (el pedestal del atril 7).
         /// </summary>
         private static GameObject Lectern(Transform parent, Transform canvasParent, Material material, GameObject template, string name, string canvasName,
-            Vector3 ground, Vector3 aim, float paper, string signName, string signText, float signBehind)
+            Vector3 ground, Vector3 aim, float paper, string signName, string signText, float signBehind, float footMaxZ = float.MaxValue)
         {
             var root = new GameObject(name).transform;
             root.SetParent(parent, true);
@@ -973,12 +974,8 @@ namespace SpellSimulator.EditorTools.Map
             Vector2 edge = TutorialLecternRules.LowerEdge(paper);
 
             var b = new LowPolyMesh();
-            Matrix4x4 boardM = Matrix4x4.TRS(centerLocal + tilt * new Vector3(0f, 0f, 0.03f), tilt, Vector3.one);
-            b.Box(boardM, new Vector3(board, board, 0.03f), Wood, WoodDark);
-            // Listoncito del borde de abajo (donde se apoya la mano) y el poste con su pie.
-            b.Box(Matrix4x4.TRS(centerLocal + tilt * new Vector3(0f, -board * 0.5f, 0.0f), tilt, Vector3.one), new Vector3(board + 0.02f, 0.03f, 0.06f), WoodDark);
-            b.Box(Matrix4x4.Translate(new Vector3(0f, edge.y * 0.5f, edge.x)), new Vector3(0.08f, edge.y, TutorialLecternRules.PostHalf * 2f), WoodDark);
-            b.Box(Matrix4x4.Translate(new Vector3(0f, 0.025f, edge.x)), new Vector3(0.4f, 0.05f, 0.24f), WoodDark);
+            var (postCenter, postSize) = MapTutorialStations.LabLectern(b, Matrix4x4.identity, centerLocal, TutorialLecternRules.Tilt,
+                new Vector2(board, board), edge.x, footMaxZ);
             // Postes del cartel.
             float postH = SignY - SignH * 0.5f;
             foreach (float side in new[] { -1f, 1f })
@@ -987,8 +984,8 @@ namespace SpellSimulator.EditorTools.Map
             // Sin batching: el resplandor del tutorial copia esta malla (KI-227).
             UnityEditor.GameObjectUtility.SetStaticEditorFlags(support, (UnityEditor.StaticEditorFlags)~0 & ~UnityEditor.StaticEditorFlags.BatchingStatic);
             var postCol = support.AddComponent<BoxCollider>();
-            postCol.center = new Vector3(0f, edge.y * 0.5f, edge.x);
-            postCol.size = new Vector3(0.12f, edge.y, TutorialLecternRules.PostHalf * 2f);
+            postCol.center = postCenter;
+            postCol.size = postSize;
             var boardCol = support.AddComponent<BoxCollider>();   // la tabla, en caja: lo que se le apoye no se cae a traves
             boardCol.center = new Vector3(0f, TutorialLecternRules.PaperCenterY, 0.02f);
             boardCol.size = new Vector3(board, 0.05f, 0.05f);
@@ -1113,7 +1110,8 @@ namespace SpellSimulator.EditorTools.Map
             exercise.Configure(TutorialExercise.Kind.Cast, LecternLamp(parent, material, CastName, angle, r, y, SignBehindFinal));
 
             var canvasGo = Lectern(parent, null, material, template, EaselEarthName, EaselEarthName + "_Canvas", ground, aim,
-                MapTutorialStations.CanvasSize, "Note_Tutorial_Final", StationText.Final, SignBehindFinal);
+                MapTutorialStations.CanvasSize, "Note_Tutorial_Final", StationText.Final, SignBehindFinal,
+                TutorialLecternRules.CatchCenter - TutorialLecternRules.CatchHalf - 0.02f);
             Transform root = parent.Find(EaselEarthName);
 
             // Pedestal bajo de atras con borde: la piedra cae adentro y no rueda.

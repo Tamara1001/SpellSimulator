@@ -16,6 +16,8 @@ namespace SpellSimulator.EditorTools.Map
         private readonly List<int> detailIds = new List<int>();
         private readonly List<int> triangles = new List<int>();
         private readonly List<int> submeshStarts = new List<int> { 0 };
+        private readonly List<int> glassTriangles = new List<int>();
+        private bool glass;
 
         private readonly List<Vector4> data = new List<Vector4>();
         private readonly List<Vector3> grains = new List<Vector3>();
@@ -27,7 +29,22 @@ namespace SpellSimulator.EditorTools.Map
         public const float InkNormalMarker = 2f;
         private const float PositionQuantum = 1e4f;
 
-        public int TriangleCount => triangles.Count / 3;
+        public int TriangleCount => (triangles.Count + glassTriangles.Count) / 3;
+
+        /// <summary>
+        /// Marca en UV0.w de los vertices de vidrio (luz24): asi LanternGlassSetup reconoce la submalla de vidrio de los faroles y le
+        /// pone el material transparente, aunque la malla se haya armado junto con otras piezas.
+        /// </summary>
+        public const float GlassMarker = -7.25f;
+
+        /// <summary>
+        /// Lo que se agregue hasta <see cref="EndGlass"/> va a la submalla de vidrio, siempre la ultima de la malla (luz24: vidrio de los
+        /// faroles). Quien arma el renderer pone un solo material; el Build le suma el del vidrio (LanternGlassSetup).
+        /// </summary>
+        public void BeginGlass() => glass = true;
+
+        /// <summary>Vuelve a la submalla normal.</summary>
+        public void EndGlass() => glass = false;
 
         /// <summary>
         /// Todas las normales hacia arriba (vegetacion baja: pastitos y flores se iluminan igual que el piso del que salen,
@@ -54,7 +71,14 @@ namespace SpellSimulator.EditorTools.Map
             colors.Add(color); colors.Add(color); colors.Add(color);
             detailIds.Add(forcedDetail); detailIds.Add(forcedDetail); detailIds.Add(forcedDetail);
             grains.Add(forcedGrain); grains.Add(forcedGrain); grains.Add(forcedGrain);
-            triangles.Add(i); triangles.Add(i + 1); triangles.Add(i + 2);
+            List<int> target = glass ? glassTriangles : triangles;
+            target.Add(i); target.Add(i + 1); target.Add(i + 2);
+            if (glass)
+            {
+                while (data.Count < i) data.Add(Vector4.zero);
+                var mark = new Vector4(0f, 0f, 0f, GlassMarker);
+                data.Add(mark); data.Add(mark); data.Add(mark);
+            }
         }
 
         /// <summary>Triangulo con un color por vertice (p. ej. pasto oscuro en la base y claro en la punta).</summary>
@@ -135,12 +159,13 @@ namespace SpellSimulator.EditorTools.Map
                 mesh.SetUVs(0, data);
             }
             mesh.SetUVs(2, DetailGrain.ComputeUVs(vertices, grains, GrainFallback()));
-            mesh.subMeshCount = submeshStarts.Count;
+            mesh.subMeshCount = submeshStarts.Count + (glassTriangles.Count > 0 ? 1 : 0);
             for (int s = 0; s < submeshStarts.Count; s++)
             {
                 int start = submeshStarts[s], end = s + 1 < submeshStarts.Count ? submeshStarts[s + 1] : triangles.Count;
                 mesh.SetTriangles(triangles.GetRange(start, end - start), s);
             }
+            if (glassTriangles.Count > 0) mesh.SetTriangles(glassTriangles, submeshStarts.Count);
             mesh.RecalculateNormals();
             if (UpNormals)
             {

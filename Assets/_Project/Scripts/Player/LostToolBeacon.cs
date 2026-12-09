@@ -7,7 +7,7 @@ namespace SpellSimulator.Player
     /// controles22 (Tamara, build 8: «las herramientas desaparecen»): una herramienta soltada que queda quieta en el mundo late unos
     /// segundos con su contorno (el de <see cref="OutlineHighlight"/>, mas ancho y claro) y un brillo suave que se ve A TRAVES de lo
     /// que la tape (shader <c>SpellSimulator/LostGlow</c>, ZTest Always). Mientras cae, <see cref="SlowFall"/> deja motas con
-    /// <see cref="EmitMote"/>. Se apaga solo al pasar <see cref="LostBeaconMath.Seconds"/> o si se la vuelve a agarrar.
+    /// <see cref="EmitMote"/> (luz24: motas de luz con halo, destello y parpadeo, y chispitas, de <see cref="LightMotes"/>). Se apaga solo al pasar <see cref="LostBeaconMath.Seconds"/> o si se la vuelve a agarrar.
     /// Sin allocations por cuadro: el quad, el material y el sistema de motas se crean una vez.
     /// </summary>
     public sealed class LostToolBeacon : MonoBehaviour
@@ -18,9 +18,9 @@ namespace SpellSimulator.Player
         private static readonly Color GlowColor = new Color(1f, 0.86f, 0.5f, 1f);
         private static readonly Color PulseColor = new Color(1f, 0.95f, 0.75f, 1f);
 
-        private static Material glowMaterial, moteMaterial;
+        private static Material glowMaterial, moteMaterial, sparkMaterial;
         private static Mesh quad;
-        private static ParticleSystem motes;
+        private static ParticleSystem motes, sparks;
         private static MaterialPropertyBlock block;
 
         private OutlineHighlight outline;
@@ -111,20 +111,34 @@ namespace SpellSimulator.Player
             if (glow != null) Destroy(glow.gameObject);
         }
 
-        /// <summary>Una mota del rastro de la herramienta que cae (sube un poco y se apaga).</summary>
+        /// <summary>
+        /// Una mota del rastro de la herramienta que cae (sube un poco, respira y se apaga amarillando) y, a veces, una chispita que
+        /// sale rapida hacia un costado. Tamaños y vidas variados para que el rastro no se vea como una fila de puntos iguales.
+        /// </summary>
         public static void EmitMote(Vector3 at, Vector3 velocity)
         {
             if (!EnsureShared() || motes == null) return;
             var p = new ParticleSystem.EmitParams
             {
                 applyShapeToPosition = false,
-                position = at + Random.insideUnitSphere * 0.02f,
-                velocity = velocity * 0.1f + Vector3.up * 0.12f + Random.insideUnitSphere * 0.04f,
-                startSize = Random.Range(0.02f, 0.035f),
-                startLifetime = Random.Range(0.9f, 1.4f),
-                startColor = GlowColor,
+                position = at + Random.insideUnitSphere * 0.03f,
+                velocity = velocity * 0.1f + Vector3.up * 0.1f + Random.insideUnitSphere * 0.05f,
+                startSize = Random.value < 0.25f ? Random.Range(0.045f, 0.06f) : Random.Range(0.018f, 0.032f),
+                startLifetime = Random.Range(0.9f, 1.6f),
+                startColor = Color.white,
             };
             motes.Emit(p, 1);
+            if (sparks == null || Random.value > LightMoteRules.SparkChance) return;
+            var s = new ParticleSystem.EmitParams
+            {
+                applyShapeToPosition = false,
+                position = at + Random.insideUnitSphere * 0.02f,
+                velocity = velocity * 0.15f + Random.onUnitSphere * Random.Range(0.25f, 0.5f) + Vector3.up * 0.1f,
+                startSize = Random.Range(0.008f, 0.014f),
+                startLifetime = Random.Range(0.35f, 0.6f),
+                startColor = Color.white,
+            };
+            sparks.Emit(s, 1);
         }
 
         private static bool EnsureShared()
@@ -135,12 +149,20 @@ namespace SpellSimulator.Player
             glowMaterial = new Material(shader) { name = "LostGlow (runtime)", hideFlags = HideFlags.DontSave };
             glowMaterial.SetFloat(ZTestId, (float)UnityEngine.Rendering.CompareFunction.Always);
             glowMaterial.SetColor(ColorId, GlowColor);
-            moteMaterial = new Material(shader) { name = "LostMotes (runtime)", hideFlags = HideFlags.DontSave };
-            moteMaterial.SetFloat(ZTestId, (float)UnityEngine.Rendering.CompareFunction.LessEqual);
-            moteMaterial.SetColor(ColorId, Color.white);
             block = new MaterialPropertyBlock();
             quad = BuildQuad();
-            motes = BuildMotes(moteMaterial);
+            // luz24: motas con la forma de luz de SpellParticle (nucleo, halo y destello que parpadea). Si ese shader no estuviera en
+            // la build, quedan las motas de disco de LostGlow de antes.
+            moteMaterial = LightMotes.CreateMaterial("LostMotes (runtime)", 1.6f);
+            sparkMaterial = LightMotes.CreateMaterial("LostSparks (runtime)", 2.2f);
+            if (moteMaterial == null)
+            {
+                moteMaterial = new Material(shader) { name = "LostMotes (runtime)", hideFlags = HideFlags.DontSave };
+                moteMaterial.SetFloat(ZTestId, (float)UnityEngine.Rendering.CompareFunction.LessEqual);
+                moteMaterial.SetColor(ColorId, GlowColor);
+            }
+            motes = LightMotes.Build("MotasHerramientaPerdida", moteMaterial, LightMoteRules.TrailMotes, false);
+            if (sparkMaterial != null) sparks = LightMotes.Build("ChispasHerramientaPerdida", sparkMaterial, LightMoteRules.TrailSparks, true);
             return true;
         }
 
@@ -154,36 +176,6 @@ namespace SpellSimulator.Player
             m.RecalculateBounds();
             m.bounds = new Bounds(Vector3.zero, Vector3.one);
             return m;
-        }
-
-        private static ParticleSystem BuildMotes(Material material)
-        {
-            var go = new GameObject("MotasHerramientaPerdida");
-            Object.DontDestroyOnLoad(go);
-            var system = go.AddComponent<ParticleSystem>();
-            system.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
-            var main = system.main;
-            main.loop = true;
-            main.playOnAwake = false;
-            main.maxParticles = 120;
-            main.simulationSpace = ParticleSystemSimulationSpace.World;
-            main.gravityModifier = 0f;
-            var emission = system.emission;
-            emission.rateOverTime = 0f;
-            var shape = system.shape;
-            shape.enabled = false;
-            var color = system.colorOverLifetime;
-            color.enabled = true;
-            var g = new Gradient();
-            g.SetKeys(new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) },
-                new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(1f, 0.15f), new GradientAlphaKey(0f, 1f) });
-            color.color = new ParticleSystem.MinMaxGradient(g);
-            var renderer = go.GetComponent<ParticleSystemRenderer>();
-            renderer.sharedMaterial = material;
-            renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            renderer.receiveShadows = false;
-            system.Play();
-            return system;
         }
     }
 

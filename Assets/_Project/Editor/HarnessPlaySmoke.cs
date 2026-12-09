@@ -422,6 +422,28 @@ namespace SpellSimulator.EditorTools
             }
         }
 
+        /// <summary>
+        /// paneles24: el fondo de un cartel chico de VR cubre todo el texto aunque el texto se le ponga estando oculto (antes salía de
+        /// textBounds, vacío con el cartel oculto, y el fondo quedaba en el mínimo). También al mostrarlo y con varias líneas.
+        /// </summary>
+        private static void CheckTooltipPlate()
+        {
+            var label = new VrWorldLabel("HarnessTooltip", 0.14f, TMPro.TextAlignmentOptions.Center, new Vector2(0.5f, 0f));
+            try
+            {
+                label.SetText("Gatillo: agarrar | B mantenido: dejar flotando | A: recargar la tinta");
+                Vector2 hiddenPlate = label.PlateSize, text = label.TextSize;
+                label.SetVisible(true);
+                Vector2 shownPlate = label.PlateSize;
+                label.SetText("Pluma\nTinta 80 %\nGatillo: dibujar\nX: deshacer");
+                Vector2 multi = label.PlateSize, multiText = label.TextSize;
+                bool ok = hiddenPlate.x >= text.x && hiddenPlate.y >= text.y && shownPlate.x >= text.x && shownPlate.y >= text.y
+                    && multi.x >= multiText.x && multi.y >= multiText.y && text.x > 0.1f;
+                Check(ok, $"paneles24: el fondo del cartel VR cubre el texto (oculto {hiddenPlate.x:0.000}x{hiddenPlate.y:0.000} ≥ texto {text.x:0.000}x{text.y:0.000}; visible {shownPlate.x:0.000}; 4 líneas {multi.y:0.000} ≥ {multiText.y:0.000})");
+            }
+            finally { label.Destroy(); }
+        }
+
         private static void CheckVrArms()
         {
             const string path = "VR/FPS_Arms_VR";
@@ -1031,6 +1053,7 @@ namespace SpellSimulator.EditorTools
         {
             CheckVrArms();
             CheckPanelWallGuard();
+            CheckTooltipPlate();
             CheckInkOutline();
             CheckWhaProps();
             // Ambiente vivo: viento natural, vaiven de pasto/copas y capas de la pradera con su tope (tambien el de VR).

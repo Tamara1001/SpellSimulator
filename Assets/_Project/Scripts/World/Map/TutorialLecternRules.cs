@@ -5,19 +5,23 @@ namespace SpellSimulator.World.Map
     /// <summary>
     /// piso-dibujo20 (Tamara, 2026-12-09): atriles del piso de dibujo de la torre, inclinados 45° para dibujar comodo, y el recorrido del
     /// piso en el orden del camino (pisos22: sobre la baranda, con cuerdas y farol en la que sigue). Medidas en el marco del atril: «afuera» = de quien dibuja hacia el atril (m), «alto» = sobre el piso.
-    /// La tabla esta sostenida por UN poste bajo su borde de abajo (del lado de quien dibuja): debajo y detras del papel queda libre, que es
+    /// La tabla esta sostenida por UNA columna bajo su borde de abajo (del lado de quien dibuja): debajo y detras del papel queda libre, que es
     /// donde nace la piedra del atril 7 (el hechizo sale por la cara opuesta a quien dibuja) y cae sobre el pedestal bajo de atras.
+    /// atriles24 (Tamara): el modelo es el del atril alto del laboratorio (MapTutorialStations.LabLectern, de laboratorio.py easel_B) y
+    /// el papel sube a la altura de los tutoriales de afuera.
     /// </summary>
     public static class TutorialLecternRules
     {
         /// <summary>Inclinacion de la tabla (grados desde la vertical; 90 seria acostada).</summary>
         public const float Tilt = 45f;
-        /// <summary>Alto del centro del papel.</summary>
-        public const float PaperCenterY = 1.05f;
+        /// <summary>Alto del centro del papel. atriles24: 1,05 era muy bajo; los papeles parados de afuera van a 1,25-1,30.</summary>
+        public const float PaperCenterY = 1.2f;
+        /// <summary>Alto minimo del centro del papel: parecido a los de los tutoriales de afuera (TutorialChallenges.MinUprightCanvasHeight).</summary>
+        public const float MinPaperCenterY = 1.15f;
         /// <summary>Borde de la tabla alrededor del papel (m, por lado).</summary>
         public const float BoardMargin = 0.05f;
-        /// <summary>Medio ancho del poste (m, en el sentido de «afuera»).</summary>
-        public const float PostHalf = 0.05f;
+        /// <summary>Medio ancho de la columna (m, en el sentido de «afuera»): el collar de arriba (LabLectern), el lugar mas ancho.</summary>
+        public const float PostHalf = 0.06f;
         /// <summary>Separacion de la roca al papel al nacer: la de RockSpell.SpawnGap (privada alla).</summary>
         public const float RockGap = 0.1f;
         /// <summary>Pedestal bajo de atras (atril 7): alto de la tapa, centro hacia afuera y medio lado.</summary>

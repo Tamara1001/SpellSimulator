@@ -298,7 +298,8 @@ namespace SpellSimulator.EditorTools.Map
                 if (!BoxTouches(renderer.bounds, Local, boxMin, boxMax)) continue;
                 Material[] materials = renderer.sharedMaterials;
                 bool allStylized = materials.Length > 0;
-                foreach (Material m in materials) if (m == null || m.shader != stylized) allStylized = false;
+                // luz24: el vidrio de los faroles (submalla transparente) no se copia, pero no saca del reflejo al resto de la malla.
+                foreach (Material m in materials) if (m == null || (m.shader != stylized && !LanternGlassSetup.IsGlass(m))) allStylized = false;
                 if (!allStylized) { skippedShader++; continue; }
                 var filter = renderer.GetComponent<MeshFilter>();
                 Mesh mesh = filter != null ? filter.sharedMesh : null;
@@ -317,7 +318,9 @@ namespace SpellSimulator.EditorTools.Map
                 for (int sub = 0; sub < mesh.subMeshCount; sub++)
                 {
                     if (mesh.GetTopology(sub) != MeshTopology.Triangles) continue;
-                    Material copy = RoomCopy(materials[Mathf.Min(sub, materials.Length - 1)], copies);
+                    Material source = materials[Mathf.Min(sub, materials.Length - 1)];
+                    if (LanternGlassSetup.IsGlass(source)) continue;
+                    Material copy = RoomCopy(source, copies);
                     if (!buckets.TryGetValue(copy, out List<int> indices)) { indices = new List<int>(); buckets[copy] = indices; order.Add(copy); }
                     mesh.GetTriangles(tris, sub);
                     for (int t = 0; t + 2 < tris.Count; t += 3)

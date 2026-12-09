@@ -192,45 +192,149 @@ namespace SpellSimulator.EditorTools.Map
             return MapBuilder.SaveMesh(b.Build(name));
         }
 
-        // ---------------------------------------------------------------- linterna de Coco
+        // ---------------------------------------------------------------- farol de cristal (luz24)
 
         private static readonly Color ChainIron = new Color(0.2f, 0.2f, 0.23f);
+        private static readonly Color LanternGold = new Color(0.86f, 0.66f, 0.24f);
+        private static readonly Color LanternGoldDark = new Color(0.62f, 0.44f, 0.14f);
+
+        /// <summary>Medidas del farol de cristal relativas a su alto (luz24, Docs/Referencias/Faroles/farol_cristal_referencia.png).</summary>
+        public static class CrystalLanternShape
+        {
+            /// <summary>Pie o remate abajo (fraccion del alto); el resto (U) es el cuerpo.</summary>
+            public const float Foot = 0.1f;
+            /// <summary>En fracciones de U: radio de la esfera de vidrio, altura de su centro sobre el pie, plato, banda y cono.</summary>
+            public const float SphereRadius = 0.24f, SphereCenter = 0.29f, DishTop = 0.06f, DishRadius = 0.3f, BandBottom = 0.48f,
+                ConeBottom = 0.55f, ConeTop = 0.86f, ConeRadius = 0.27f, RingRadius = 0.055f, RingTube = 0.013f;
+
+            public static float Body(float height) => height * (1f - Foot);
+            public static float GlassCenterY(float height) => height * Foot + Body(height) * SphereCenter;
+            public static float GlassRadius(float height) => Body(height) * SphereRadius;
+        }
 
         /// <summary>
-        /// Linterna de Coco con la base en <paramref name="baseY"/> y <paramref name="height"/> m de alto, y una cadena de hierro de
-        /// <paramref name="chain"/> m desde el tope (0 = sin cadena). <paramref name="glass"/>: color del vidrio (HDR = encendido).
+        /// Farol con la base en <paramref name="at"/> y <paramref name="height"/> m de alto, y una cadena de hierro de
+        /// <paramref name="chain"/> m desde el aro (0 = sin cadena). luz24 (Tamara: «se debe sentir que tiene un círculo de cristal y se
+        /// llena de luz adentro»): ya no es la linterna de Coco del FBX sino el farol de la referencia, armado acá: esfera de vidrio
+        /// sobre un plato dorado, banda y tapa cónica dorada con collar y aro arriba; abajo, remate en gota si cuelga o un pie si se
+        /// apoya. El vidrio va en la submalla de vidrio (<see cref="LowPolyMesh.BeginGlass"/>: material LanternGlass, transparente);
+        /// <paramref name="glass"/> es la luz de adentro: HDR = encendido, sin HDR = apagado (vidrio solo).
         /// </summary>
         public static void CocoLanternInto(LowPolyMesh b, Vector3 at, float height, Color glass, float chain = 0f)
         {
-            Bake(b, CocoLantern, BaseFit(CocoLantern, height, at, Quaternion.identity), glass);
+            float u = CrystalLanternShape.Body(height), y0 = at.y + height * CrystalLanternShape.Foot;
+            Vector3 axis = new Vector3(at.x, 0f, at.z);
+            Matrix4x4 m = Matrix4x4.Translate(axis);
+            Color gold = LanternGold, dark = LanternGoldDark;
+            b.SetDetail(DetailClassifier.Metal);
+
+            // Abajo: remate en gota (cuelga) o pie torneado (apoyado).
+            float foot = height * CrystalLanternShape.Foot;
+            if (chain > 0.02f)
+            {
+                b.Frustum(m, 0f, foot * 0.35f, at.y, at.y + foot * 0.45f, 10, gold);
+                b.Frustum(m, foot * 0.35f, foot * 0.12f, at.y + foot * 0.45f, at.y + foot * 0.8f, 10, gold);
+                b.Frustum(m, foot * 0.12f, foot * 0.12f, at.y + foot * 0.8f, y0, 8, dark);
+            }
+            else
+            {
+                b.Frustum(m, u * 0.13f, u * 0.13f, at.y, at.y + foot * 0.3f, 14, dark, true, true);
+                b.Frustum(m, u * 0.09f, u * 0.07f, at.y + foot * 0.3f, y0, 12, gold);
+            }
+
+            // Plato con labio, donde se apoya la esfera.
+            float r = u * CrystalLanternShape.DishRadius;
+            b.Frustum(m, u * 0.1f, r, y0, y0 + u * CrystalLanternShape.DishTop, 18, gold, false, true);
+            b.Frustum(m, r, r * 0.95f, y0 + u * CrystalLanternShape.DishTop, y0 + u * (CrystalLanternShape.DishTop + 0.015f), 18, dark, false);
+
+            // Banda arriba de la esfera, tapa cónica, collar y aro.
+            float sr = u * CrystalLanternShape.SphereRadius, cy = y0 + u * CrystalLanternShape.SphereCenter;
+            float bandY = y0 + u * CrystalLanternShape.BandBottom, coneY = y0 + u * CrystalLanternShape.ConeBottom;
+            float bandR = Mathf.Sqrt(Mathf.Max(0f, sr * sr - (bandY - cy) * (bandY - cy)));
+            float cr = u * CrystalLanternShape.ConeRadius;
+            b.Frustum(m, bandR, cr * 0.96f, bandY, coneY - u * 0.015f, 18, dark, false, true);
+            b.Frustum(m, cr, cr, coneY - u * 0.015f, coneY, 18, gold, false, true);
+            b.Frustum(m, cr, u * 0.03f, coneY, y0 + u * CrystalLanternShape.ConeTop, 18, gold, true);
+            b.Frustum(m, u * 0.045f, u * 0.04f, y0 + u * CrystalLanternShape.ConeTop, y0 + u * (CrystalLanternShape.ConeTop + 0.03f), 10, dark, true, true);
+            float ringR = u * CrystalLanternShape.RingRadius, tube = u * CrystalLanternShape.RingTube;
+            Torus(b, new Vector3(at.x, at.y + height - ringR - tube, at.z), ringR, tube, 14, 6, gold);
+            b.ClearDetail();
+
+            // Esfera de vidrio (submalla transparente) con la luz de adentro.
+            b.BeginGlass();
+            Sphere(b, new Vector3(at.x, cy, at.z), sr, 18, 12, glass.maxColorComponent > 1f ? glass : Color.black);
+            b.EndGlass();
+
             if (chain > 0.02f)
                 b.Box(Matrix4x4.Translate(at + Vector3.up * (height + chain * 0.5f)), new Vector3(0.02f, chain, 0.02f), ChainIron);
         }
 
-        /// <summary>Solo el vidrio de la linterna, un poco inflado (la "Glow" que se prende encima del vidrio apagado).</summary>
+        /// <summary>
+        /// Luz encendida del farol (la "Glow" que se prende sobre el farol apagado): una esfera de vidrio apenas mas chica, con la luz
+        /// <paramref name="glow"/> adentro. Su centro es el del vidrio, asi el pulso de TutorialLampGlow la hace crecer desde ahi.
+        /// </summary>
         public static void CocoGlassInto(LowPolyMesh b, Vector3 at, float height, Color glow)
         {
-            var fit = BaseFit(CocoLantern, height, at, Quaternion.identity);
-            var gb = GetBounds(CocoLantern, true);
-            Vector3 c = fit.MultiplyPoint3x4(gb.center);
-            var inflate = Matrix4x4.Translate(c) * Matrix4x4.Scale(Vector3.one * 1.06f) * Matrix4x4.Translate(-c);
-            Bake(b, CocoLantern, inflate * fit, glow, true);
+            b.BeginGlass();
+            Sphere(b, at + Vector3.up * CocoGlassCenterY(height), CrystalLanternShape.GlassRadius(height) * 0.97f, 18, 12, glow);
+            b.EndGlass();
         }
 
-        /// <summary>Altura del centro del vidrio sobre la base, para una linterna de <paramref name="height"/> m (luces y Glow).</summary>
-        public static float CocoGlassCenterY(float height)
-        {
-            var bb = GetBounds(CocoLantern);
-            var gb = GetBounds(CocoLantern, true);
-            return (gb.center.y - bb.min.y) * height / Mathf.Max(1e-4f, bb.size.y);
-        }
+        /// <summary>Altura del centro del vidrio sobre la base, para un farol de <paramref name="height"/> m (luces y Glow).</summary>
+        public static float CocoGlassCenterY(float height) => CrystalLanternShape.GlassCenterY(height);
 
-        /// <summary>Malla guardada de la linterna de Coco (origen en la base), con cadena opcional.</summary>
+        /// <summary>Malla guardada del farol (origen en la base), con cadena opcional.</summary>
         public static Mesh CocoLanternMesh(string name, float height, Color glass, float chain = 0f)
         {
             var b = new LowPolyMesh();
             CocoLanternInto(b, Vector3.zero, height, glass, chain);
             return MapBuilder.SaveMesh(b.Build(name));
+        }
+
+        /// <summary>Esfera (lat-long) con las caras hacia afuera.</summary>
+        private static void Sphere(LowPolyMesh b, Vector3 c, float radius, int lon, int lat, Color color)
+        {
+            Vector3 P(int i, int j)
+            {
+                float th = Mathf.PI * i / lat, ph = Mathf.PI * 2f * j / lon;
+                return c + new Vector3(Mathf.Cos(ph) * Mathf.Sin(th), -Mathf.Cos(th), Mathf.Sin(ph) * Mathf.Sin(th)) * radius;
+            }
+            for (int i = 0; i < lat; i++)
+                for (int j = 0; j < lon; j++)
+                {
+                    Vector3 p00 = P(i, j), p10 = P(i + 1, j), p11 = P(i + 1, j + 1), p01 = P(i, j + 1);
+                    if (i > 0) OutTri(b, p00, p10, p11, c, color);
+                    if (i < lat - 1) OutTri(b, p00, p11, p01, c, color);
+                    else OutTri(b, p00, p10, p01, c, color);
+                }
+        }
+
+        /// <summary>Toro vertical (plano XY) de radio <paramref name="radius"/> y tubo <paramref name="tube"/>: el aro de arriba.</summary>
+        private static void Torus(LowPolyMesh b, Vector3 c, float radius, float tube, int segments, int sides, Color color)
+        {
+            Vector3 Ring(int s) { float a = Mathf.PI * 2f * s / segments; return c + new Vector3(Mathf.Cos(a), Mathf.Sin(a), 0f) * radius; }
+            Vector3 P(int s, int k)
+            {
+                float a = Mathf.PI * 2f * s / segments, t = Mathf.PI * 2f * k / sides;
+                Vector3 out1 = new Vector3(Mathf.Cos(a), Mathf.Sin(a), 0f);
+                return c + out1 * (radius + Mathf.Cos(t) * tube) + Vector3.forward * (Mathf.Sin(t) * tube);
+            }
+            for (int s = 0; s < segments; s++)
+                for (int k = 0; k < sides; k++)
+                {
+                    Vector3 mid = (Ring(s) + Ring(s + 1)) * 0.5f;
+                    OutTri(b, P(s, k), P(s + 1, k), P(s + 1, k + 1), mid, color);
+                    OutTri(b, P(s, k), P(s + 1, k + 1), P(s, k + 1), mid, color);
+                }
+        }
+
+        /// <summary>Triangulo con la cara de frente (normal de Unity) mirando lejos de <paramref name="inside"/>.</summary>
+        private static void OutTri(LowPolyMesh b, Vector3 p0, Vector3 p1, Vector3 p2, Vector3 inside, Color color)
+        {
+            Vector3 n = Vector3.Cross(p1 - p0, p2 - p0);
+            if (n.sqrMagnitude < 1e-14f) return;
+            if (Vector3.Dot(n, (p0 + p1 + p2) / 3f - inside) >= 0f) b.Tri(p0, p1, p2, color);
+            else b.Tri(p0, p2, p1, color);
         }
 
         /// <summary>

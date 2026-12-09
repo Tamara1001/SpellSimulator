@@ -1,6 +1,7 @@
 using UnityEditor;
 using UnityEngine;
 using SpellSimulator.Output;
+using SpellSimulator.Rendering;
 
 namespace SpellSimulator.EditorTools
 {
@@ -34,9 +35,10 @@ namespace SpellSimulator.EditorTools
             SetupWind(leaf, streak);
             SetupEarth(rock, shard, puff);
             SetupCrystal();
+            SetupLight();
 
             AssetDatabase.SaveAssets();
-            Debug.Log("[VFX Setup] Looks de agua, viento y tierra actualizados.");
+            Debug.Log("[VFX Setup] Looks de agua, viento, tierra y luz actualizados.");
         }
 
         // ---------------------------------------------------------------- fuego
@@ -262,6 +264,75 @@ namespace SpellSimulator.EditorTools
         /// Cristal: variante celeste de Tierra (mismo elemento y fisica; el sigilo crystal elige este look). Esquirlas facetadas
         /// de celeste claro a cian con borde claro, motas brillantes, y al chocar fragmentos y destellos. Mismo presupuesto que Tierra.
         /// </summary>
+        // ---------------------------------------------------------------- luz
+
+        [MenuItem("SpellSimulator/VFX/Setup Luz (motas cálidas)")]
+        public static void SetupLightMenu()
+        {
+            if (!AssetDatabase.IsValidFolder(FxDir)) AssetDatabase.CreateFolder(ElementsDir, "Fx");
+            SetupLight();
+            AssetDatabase.SaveAssets();
+            AssetDatabase.Refresh();
+        }
+
+        /// <summary>
+        /// Luz (luz24, Tamara: «son muy simples, parecen las default de Unity»): motas cálidas con núcleo, halo y destello en cruz
+        /// (SpellParticle _Shape 8), que parpadean cada una a su ritmo (_AgeStreams), nacen chicas, se abren y se apagan amarillando;
+        /// y una capa de chispitas rápidas estiradas por la velocidad. Aditivo y con topes bajos (Quest): 220 motas y 60 chispas por pista.
+        /// No toca el color ni la intensidad de la luz real del look.
+        /// </summary>
+        private static void SetupLight()
+        {
+            var mote = LightMaterial("SpellLightMote", 1.7f);
+            var spark = LightMaterial("SpellLightSpark", 2.2f);
+
+            var sparks = Look("LightSpark");
+            Base(sparks, spark, Gradient(
+                new[] { (new Color(1f, 0.98f, 0.9f), 0f), (new Color(1f, 0.82f, 0.42f), 1f) },
+                new[] { (0f, 0f), (1f, 0.1f), (0.7f, 0.5f), (0f, 1f) }), size: 0.022f, gravity: -0.03f, lifetime: 0.55f, turbulence: 0.6f);
+            sparks.stretch = 0.6f;
+            sparks.variation = 0.4f;
+            sparks.sizeOverLife = new AnimationCurve(new Keyframe(0f, 1f), new Keyframe(1f, 0.3f));
+            sparks.layerRatio = 0.25f;
+            sparks.layerSpeed = 1.7f;
+            sparks.maxParticles = LightMoteRules.SparksPerTrack;
+            Save(sparks);
+
+            var light = Load("Light");
+            Base(light, mote, Gradient(
+                new[] { (new Color(1f, 0.99f, 0.92f), 0f), (new Color(1f, 0.9f, 0.6f), 0.4f), (new Color(1f, 0.72f, 0.32f), 1f) },
+                new[] { (0f, 0f), (1f, 0.12f), (0.85f, 0.55f), (0f, 1f) }), size: 0.08f, gravity: -0.06f, lifetime: 1.6f, turbulence: 0.35f);
+            light.variation = 0.55f;
+            light.sizeOverLife = new AnimationCurve(new Keyframe(0f, 0.35f), new Keyframe(0.15f, 1.1f), new Keyframe(0.45f, 0.85f),
+                new Keyframe(0.7f, 1f), new Keyframe(1f, 0f));
+            light.speed = 0.7f;
+            light.maxParticles = LightMoteRules.MotesPerTrack;
+            light.layers = new[] { sparks };
+            Save(light);
+            Debug.Log("[VFX Setup] Look de luz actualizado (motas y chispas).");
+        }
+
+        private static Material LightMaterial(string name, float intensity)
+        {
+            string path = $"{MaterialsDir}/{name}.mat";
+            var mat = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (mat == null)
+            {
+                mat = new Material(AssetDatabase.LoadAssetAtPath<Material>(MaterialsDir + "/SpellParticleAdditive.mat"));
+                AssetDatabase.CreateAsset(mat, path);
+            }
+            mat.SetFloat("_Additive", 1f);
+            mat.SetFloat("_SrcBlend", 1f);
+            mat.SetFloat("_DstBlend", 1f);
+            mat.SetFloat("_UseTex", 0f);
+            mat.SetFloat("_Shape", LightMoteRules.Shape);
+            mat.SetFloat("_AgeStreams", 1f);
+            mat.SetFloat("_Intensity", intensity);
+            mat.SetColor("_RimColor", new Color(1f, 0.98f, 0.9f));
+            EditorUtility.SetDirty(mat);
+            return mat;
+        }
+
         [MenuItem("SpellSimulator/VFX/Setup Cristal (variante celeste de tierra)")]
         public static void SetupCrystalMenu()
         {

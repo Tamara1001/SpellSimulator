@@ -2,7 +2,9 @@
 // _Additive = 1: brillo aditivo (fuego, luz). 0: alfa (agua, tierra, viento, humo). Barato en Quest.
 // _Shape: 0 disco suave, 1 gota (borde claro y brillo), 2 bocanada toon (polvo: arriba clara, borde nitido), 3 hoja,
 // 4 cinta (estelas Trails: u a lo largo, v a lo ancho), 5 llama (lengua con ruido que se erosiona al envejecer: el alfa
-// del color a lo largo de la vida es la edad), 6 humo (bocanada irregular blanda), 7 rizo de aire (arco en C que gira). Rama por uniforme: un solo shader para todos los looks.
+// del color a lo largo de la vida es la edad), 6 humo (bocanada irregular blanda), 7 rizo de aire (arco en C que gira),
+// 8 mota de luz (luz24: nucleo calido, halo suave y destello de cuatro puntas; con _AgeStreams cada mota parpadea a su ritmo).
+// Rama por uniforme: un solo shader para todos los looks.
 // _UseTex = 1: la forma sale de _MainTex (arte pintado, blanco/gris sobre negro o transparente) en vez de la forma procedural;
 // si es un flipbook, _FlipbookTiles = (columnas, filas) y ElementVfx.ConfigureFlipbook arma el Texture Sheet Animation.
 // _TexAlpha = 1: la silueta es el alfa de la imagen (fondo transparente) y el gris solo sombrea; 0: la luminancia (fondo negro).
@@ -250,7 +252,7 @@ Shader "SpellSimulator/SpellParticle"
                         mask = smoothstep(0.0, 0.55, body + (n - 0.5) * 0.5);
                         c.rgb *= 0.82 + 0.3 * saturate(p.y * 0.5 + 0.5) * n;
                     }
-                    else
+                    else if (_Shape < 7.5)
                     {
                         // Rizo de aire: arco en C de trazo que se afina en las puntas; con giro y alfa baja se ven remolinos.
                         float ang = atan2(p.y, p.x);
@@ -259,6 +261,22 @@ Shader "SpellSimulator/SpellParticle"
                         mask = saturate(ring * 1.4) * gap;
                         mask *= mask;
                         c.rgb = lerp(c.rgb, _RimColor.rgb, saturate(ring) * 0.5);
+                    }
+                    else
+                    {
+                        // Mota de luz (luz24, estilo Witch Hat Atelier): nucleo chico casi blanco, halo ancho y tenue, y un destello en
+                        // cruz que gira despacio. Todo cae a 0 antes del borde del quad (sin cuadrado visible). Con _AgeStreams (uv.z =
+                        // azar estable) cada mota parpadea con su fase; sin streams, todas laten juntas pero suave.
+                        float seed = _AgeStreams > 0.5 ? input.uv.z : 0.0;
+                        float ang = _Time.y * 0.6 + seed * 6.2832;
+                        float2 r = float2(p.x * cos(ang) - p.y * sin(ang), p.x * sin(ang) + p.y * cos(ang));
+                        float2 a = abs(r);
+                        float core = exp(-d * d * 30.0);
+                        float halo = exp(-d * d * 5.0) * 0.45;
+                        float star = (exp(-a.x * 26.0) * exp(-a.y * 3.6) + exp(-a.y * 26.0) * exp(-a.x * 3.6)) * 0.4;
+                        float twinkle = 0.62 + 0.38 * sin(_Time.y * (7.0 + seed * 5.0) + seed * 40.0);
+                        mask = saturate(core + (halo + star * twinkle) * (0.75 + 0.25 * twinkle)) * saturate((1.0 - d) / 0.2);
+                        c.rgb = lerp(c.rgb, _RimColor.rgb, saturate(core * 1.3));
                     }
                 }
                 if (_Additive > 0.5)
