@@ -201,12 +201,12 @@ namespace SpellSimulator.EditorTools.Map
             // 6. Carteles: el primero en la entrada (se lee al llegar), los otros dos a la izquierda, de cara al centro.
             Vector2 s1 = gateDir * 4.7f + gatePerp * 1.5f;
             CanvasDesigns.Sign(t, lit, "Sign_FireField_1", t.TransformPoint(new Vector3(s1.x, 0f, s1.y)), t.TransformDirection(new Vector3(gateDir.x, 0f, gateDir.y)),
-                $"<color={FireTitleColor}>Campo de fuego</color>", "Dibujá el círculo con el signo\nde <b>Fuego</b> en el piso (en el\ncentro, sin ceniza) o en un\npapel, y cerralo: se enciende.");
+                $"<color={FireTitleColor}>Campo de fuego</color>", "Dibujá <b>Fuego</b> en el\ncírculo del piso o en\nun papel y cerralo:\nse enciende");
             Vector3 ToCenter(float x, float z) => t.TransformDirection(new Vector3(-x, 0f, -z).normalized);
             CanvasDesigns.Sign(t, lit, "Sign_FireField_2", t.TransformPoint(new Vector3(-4.5f, 0f, 1.7f)), ToCenter(-4.5f, 1.7f),
-                $"<color={FireTitleColor}>Llama y brasas</color>", "Fuego + <b>columna</b>: una llama\ndirigida. Fuego + <b>dispersión</b>:\nun abanico de brasas que\nprende los blancos.");
+                $"<color={FireTitleColor}>Llama y brasas</color>", "Fuego + <b>columna</b>:\nuna llama dirigida.\nFuego + <b>dispersión</b>:\nbrasas en abanico");
             CanvasDesigns.Sign(t, lit, "Sign_FireField_3", t.TransformPoint(new Vector3(-3.0f, 0f, -3.9f)), ToCenter(-3.0f, -3.9f),
-                $"<color={FireTitleColor}>Cuidado</color>", "El fuego prende el pasto y la\nmadera; el <b>agua</b> lo apaga.\nTinta más larga = fuego más\nfuerte. Hay agua en la entrada.");
+                $"<color={FireTitleColor}>Cuidado</color>", "El fuego prende pasto\ny madera; el <b>agua</b> lo apaga.\nMás tinta, más fuego.\nHay agua en la entrada");
         }
     }
 }

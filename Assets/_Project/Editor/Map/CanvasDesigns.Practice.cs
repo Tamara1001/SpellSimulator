@@ -16,21 +16,21 @@ namespace SpellSimulator.EditorTools.Map
         // Angulos (grados desde el centro del lago, 0 = +X) de las zonas de la orilla y su cartel.
         private static readonly (float angle, string title, string hint)[] LakeSpots =
         {
-            (40f, "Orilla este", "Practica agua y hielo\nfrente al lago"),
-            (85f, "Muelle norte", "Dibuja un sello y\nmira como mueve el agua"),
-            (140f, "Orilla oeste", "Zona de practica:\nviento sobre el agua"),
-            (200f, "Playa del lago", "Prueba el rayo\ncerca del agua"),
-            (270f, "Orilla sur", "Zona de practica\ntranquila"),
+            (40f, "Orilla este", "Agua y hielo\nfrente al lago"),
+            (85f, "Muelle norte", "Un sello\nmueve el agua"),
+            (140f, "Orilla oeste", "Viento sobre\nel agua"),
+            (200f, "Playa del lago", "Probá el rayo\ncerca del agua"),
+            (270f, "Orilla sur", "Práctica\ntranquila"),
             (325f, "Piedras del lago", "Fuego y vapor:\ncuidado con el pasto"),
         };
 
         // Zonas junto a senderos: (desde, hasta, t sobre la recta, texto).
         private static readonly (int route, float t, string title, string hint)[] PathSpots =
         {
-            (0, 0.45f, "Camino al lago", "Practica en el camino:\ndibuja y lanza"),
-            (0, 0.75f, "Mirador", "Un lienzo para probar\nglifos nuevos"),
-            (1, 0.4f, "Camino al campo", "Zona de practica\njunto al sendero"),
-            (1, 0.8f, "Entrada del campo", "Aqui empieza el campo\nde practica"),
+            (0, 0.45f, "Camino al lago", "Dibujá y lanzá"),
+            (0, 0.75f, "Mirador", "Probá glifos\nnuevos"),
+            (1, 0.4f, "Camino al campo", "Práctica junto\nal sendero"),
+            (1, 0.8f, "Entrada del campo", "Acá empieza\nel campo de práctica"),
         };
 
         private const float ZoneClearRadius = 3.4f;
@@ -256,8 +256,10 @@ namespace SpellSimulator.EditorTools.Map
             label.enableAutoSizing = true;
             label.fontSizeMin = 0.2f;
             label.fontSizeMax = 0.7f;
+            label.textWrappingMode = TMPro.TextWrappingModes.NoWrap; // textos23: los saltos van escritos; el auto-size achica hasta que entren
             label.color = SignInk;
-            label.text = $"<b>{title}</b>\n{hint}";
+            label.spriteAsset = AssetDatabase.LoadAssetAtPath<TMPro.TMP_SpriteAsset>(InfoIconsBuilder.SpriteAssetPath);
+            label.text = SpellSimulator.UI.ControlScheme.ToRich($"<b>{title}</b>\n{hint}"); // textos23: teclas en rojo
             // iconos23: ícono de la zona o del objeto a la izquierda del tablero (SignIconMath por el nombre); el texto se corre a la derecha.
             float iconWidth = SignIcons.Add(go, material, new Vector3(0f, 1.45f, 0f), 1.0f, 0.55f, -0.025f);
             if (iconWidth > 0f)

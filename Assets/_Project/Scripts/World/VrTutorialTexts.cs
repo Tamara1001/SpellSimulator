@@ -15,25 +15,25 @@ namespace SpellSimulator.World
     {
         private static readonly Dictionary<string, string> Texts = new Dictionary<string, string>
         {
-            { "Note_Tutorial_Skip", "[Agarre] y bajá la palanca · Saltear tutorial\nTirá hasta el tope (clic): vas al Nexo" },
-            { "Note_Tutorial_Move", "[Stick izq.] · Caminar\n[Stick der.] · Girar" },
-            { "Note_Tutorial_Crouch", "[Stick der.] abajo · Agacharse\nPasá bajo la viga" },
+            { "Note_Tutorial_Skip", "<b>Saltear tutorial</b>\n[Gatillo de abajo] en la palanca\nBajala hasta el tope: al Nexo" },
+            { "Note_Tutorial_Move", "<b>Caminar</b> · [Stick izq.]\n<b>Girar</b> · [Stick der.]" },
+            { "Note_Tutorial_Crouch", "<b>Agacharse</b>\n[Stick der.] abajo" },
             // Salto con el stick derecho hacia arriba (aprobado por Tamara el 2026-12-07; vr-manos, tanda manos3). La A ya no salta: recarga la tinta.
-            { "Note_Tutorial_Jump", "[Stick der.] arriba · Saltar\nPasá sobre el muro" },
+            { "Note_Tutorial_Jump", "<b>Saltar</b>\n[Stick der.] arriba" },
             // pisos22: piso 2 en el orden del camino (1 a 5) con el mapeo de controles21 (textos de vr-agarre, 2026-12-09): [Agarre] agarra;
             // de cerca queda pegado (otro toque suelta, con envion arroja); de lejos se sostiene mientras se mantiene y al soltar se arroja;
             // [B] mantenido deja flotando.
-            { "Note_Tutorial_Practice", "Seguí los números: estaciones <b>1</b> a <b>5</b>\nBrilla la que sigue · de cerca queda en la mano · de lejos: mantené y soltá" },
-            { "Note_Tutorial_Grab", "<b>1</b> · Agarrar y soltar · [Agarre]\nDe cerca queda en la mano (otro toque: soltar) · de lejos (la maceta): mantené y soltá" },
-            { "Note_Tutorial_Pin", "<b>2</b> · Dejá algo flotando en el cubo\nMantené [B] (o mantené el [Agarre] en lo que tenés pegado)" },
+            { "Note_Tutorial_Practice", "<b>Estaciones 1 a 5</b>\nBrilla la que sigue\nCerca: queda en la mano\nLejos: mantené y soltá" },
+            { "Note_Tutorial_Grab", "<b>1 · Agarrar y soltar</b>\n[Gatillo de abajo]\nCerca: queda en la mano\nOtro toque: la soltás\nLejos: mantené y soltá" },
+            { "Note_Tutorial_Pin", "<b>2 · Que flote en el cubo</b>\nMantené [B]\no el [Gatillo de abajo]\nen lo que tenés pegado" },
             // piso2-23: alejar / acercar el lienzo (CanvasReachMath y PlayerInteractor.HandReach); acercado del todo vuelve a la mano.
-            { "Note_Tutorial_Upright", "<b>3</b> · Acomodá el lienzo\n[Stick der.] arriba / abajo: alejalo o acercalo (al mínimo vuelve a la mano) · manos: pellizcalo con la otra mano y arrastrá\nLlevalo al fantasma, girá la muñeca y mantené [B]" },
-            { "Note_Tutorial_Target", "<b>4</b> · Tirá una caja a la diana\nDesde la alfombra del centro: [Agarre], envión y soltá" },
-            { "Note_Tutorial_Pile", "<b>5</b> · Mové las cajas con el [Agarre]\nDe lejos, el stick las acerca o aleja" },
+            { "Note_Tutorial_Upright", "<b>3 · Acomodá el lienzo</b>\n[Stick der.] arriba o abajo:\nalejar o acercar\nAl mínimo vuelve a la mano\nManos: pellizcá con la otra\nAl fantasma: girá la muñeca\ny mantené [B]" },
+            { "Note_Tutorial_Target", "<b>4 · Tirá a la diana</b>\nDesde la alfombra:\n[Gatillo de abajo],\nenvión y soltá" },
+            { "Note_Tutorial_Pile", "<b>5 · Mové las cajas</b>\n[Gatillo de abajo]\nDe lejos, el stick las acerca" },
             // pisos22: piso de dibujo, 7 estaciones (los carteles 3 a 5 y el 7 no nombran controles: valen igual en VR).
-            { "Note_Tutorial_Refill", "<b>1</b> · Pluma y tinta\n[Agarre] la pluma y metela en el tintero (o [A] apuntándolo)" },
-            { "Note_Tutorial_Book", "<b>2</b> · Cómo se arma un hechizo\n[Agarre] en el libro del atril: leelo" },
-            { "Note_Tutorial_Erase", "<b>6</b> · Borrar: sacá las dos rayas de más\nGoma: un trazo · [X] con la pluma: deshace · trapo: todo" },
+            { "Note_Tutorial_Refill", "<b>1 · Pluma y tinta</b>\n[Gatillo de abajo]: la pluma\nMetela en el tintero\no apuntalo y [A]" },
+            { "Note_Tutorial_Book", "<b>2 · Cómo es un hechizo</b>\n[Gatillo de abajo]\nen el libro: leelo" },
+            { "Note_Tutorial_Erase", "<b>6 · Borrar</b>\nSacá las dos rayas de más\nGoma: un trazo\n[X] con la pluma: deshacer\nTrapo: todo" },
         };
 
         private static bool applied;
@@ -50,6 +50,8 @@ namespace SpellSimulator.World
             for (int i = 0; i < labels.Length; i++)
             {
                 Transform note = labels[i].transform.parent;
+                // textos23: solo el texto del cartel («Label» y «LabelBack»); el ícono de iconos23 («Icon») es otro TMP hijo y lo maneja SignIcon.
+                if (!labels[i].name.StartsWith("Label", System.StringComparison.Ordinal)) continue;
                 if (note != null && Texts.TryGetValue(note.name, out string text)) labels[i].text = SpellSimulator.UI.ControlScheme.ToRich(text);
             }
         }

@@ -465,7 +465,7 @@ namespace SpellSimulator.EditorTools.Map
             FixedCanvas(t, "Slate_Watchtower", t.TransformPoint(new Vector3(-edge + 0.1f, deck + 1.3f, -0.6f)), t.rotation * Quaternion.LookRotation(Vector3.left),
                 1f, 0.7f, EmissionSide.AwayFromViewer);
             CanvasDesigns.Sign(t, lit, "Sign_Struct_Watchtower", t.TransformPoint(new Vector3(1.9f, 0f, zTop + run + 0.6f)), t.forward,
-                "Torre de vigía", "Subí por la rampa: altura,\nportal y runas de piedra.");
+                "Torre de vigía", "Subí por la rampa:\naltura, portal\ny runas de piedra");
         }
 
         // ---------------------------------------------------------------- cabanas
@@ -604,7 +604,7 @@ namespace SpellSimulator.EditorTools.Map
             Matrix4x4 bookAt = lectern * Matrix4x4.TRS(new Vector3(0f, 1.17f, 0f), Quaternion.Euler(-25f, 0f, 0f), Vector3.one);
             if (!string.IsNullOrEmpty(bookId)) Book(t, bookId, t.TransformPoint(bookAt.GetColumn(3)), t.rotation * bookAt.rotation);
             CanvasDesigns.Sign(t, lit, "Sign_Struct_" + name, t.TransformPoint(new Vector3(2.3f, 0f, 3.4f)), t.forward,
-                title, string.IsNullOrEmpty(bookId) ? "Mesa con tinta\ny papeles." : "Mesa con tinta, papeles\ny un libro de hechizos.");
+                title, string.IsNullOrEmpty(bookId) ? "Mesa con tinta\ny papeles" : "Mesa con tinta,\npapeles y un libro");
         }
 
         // Plan de estructuras #3 (cabañas): colores y piezas.
@@ -906,7 +906,7 @@ namespace SpellSimulator.EditorTools.Map
             light.shadows = LightShadows.None;
 
             CanvasDesigns.Sign(t, lit, "Sign_Struct_Cave", t.TransformPoint(new Vector3(3.6f, 0f, 6.2f)), t.forward,
-                "Cueva", "Portal, tinta y runas\nde metal en la cámara.");
+                "Cueva", "Portal, tinta\ny runas de metal\nen la cámara");
         }
 
         // ---------------------------------------------------------------- peñascos
@@ -1275,7 +1275,7 @@ namespace SpellSimulator.EditorTools.Map
             BuildPortal(t, "field-circle", new Vector3(0f, max + 0.15f, 0f), 0f, PortalBase.Terrain);
             StandBook(t, "portals-valley", new Vector2(-1.9f, -1.9f), Vector2.zero);
             CanvasDesigns.Sign(t, lit, "Sign_Struct_StoneCircle", t.TransformPoint(new Vector3(2.6f, 0f, 6.4f)), t.forward,
-                "Círculo de piedras", "Dibujá el sello del portal\nen la placa para viajar.");
+                "Círculo de piedras", "Dibujá el sello\ndel portal en la placa\npara viajar");
         }
 
         // ---------------------------------------------------------------- santuario
@@ -1380,7 +1380,7 @@ namespace SpellSimulator.EditorTools.Map
 
             StandBook(t, "spells-crystal", new Vector2(3.4f, -2.3f), new Vector2(0.5f, 0f));
             CanvasDesigns.Sign(t, lit, "Sign_Struct_Shrine", t.TransformPoint(new Vector3(-2.6f, 0f, 2.6f)), t.forward,
-                "Santuario", "Dejá en el círculo runas gastadas\no papeles: el altar te da otros.\nEl relicario guarda una runa de oro.");
+                "Santuario", "Dejá runas gastadas\no papeles en el círculo:\nel altar te da otros.\nEl relicario: runa de oro");
         }
 
         // ---------------------------------------------------------------- puesto de suministros
@@ -1419,7 +1419,7 @@ namespace SpellSimulator.EditorTools.Map
             var runeChest = Chest(t, "SupplyChest_Stone", new Vector3(0.6f, counter, 0.15f), 0f, false, out float runeTop);
             Supply(runeChest, MapContraptions.CreateRune(RuneKind.Stone, "RuneTemplate_Stone", runeChest.position, lit), runeTop + 0.07f, StoneCooldown, 2, "stall-stone");
             CanvasDesigns.Sign(t, lit, "Sign_Struct_SupplyStall", t.TransformPoint(new Vector3(2.4f, 0f, 1.6f)), t.forward,
-                "Puesto de suministros", "Papeles y runas de piedra:\nse reponen solos con el tiempo.");
+                "Suministros", "Papeles y runas\nde piedra: se reponen\ncon el tiempo");
         }
 
         // ---------------------------------------------------------------- taller de piedra (tutorial de tierra)
@@ -1467,13 +1467,13 @@ namespace SpellSimulator.EditorTools.Map
             // Carteles a los lados del patio, de cara al centro.
             Vector3 toLeft = t.right, toRight = -t.right;
             CanvasDesigns.Sign(t, lit, "Sign_EarthShop_1", t.TransformPoint(new Vector3(-3.9f, 0f, 0.8f)), toLeft,
-                "1 · Roca", "Dibujá <b>Tierra</b> en el suelo\ny cerrá el anillo: crece una\nroca. Anillo grande, roca grande.");
+                "1 · Roca", "<b>Tierra</b> en el suelo\ny cerrá el anillo:\ncrece una roca.\nAnillo grande, roca grande");
             CanvasDesigns.Sign(t, lit, "Sign_EarthShop_2", t.TransformPoint(new Vector3(-3.9f, 0f, 3.0f)), toLeft,
-                "2 · Muro y puente", "Tierra + <b>columna</b> en el suelo:\nun muro. En una pared: un\npuente. Con <b>convergencia</b> queda\nfijo; si no, se hunde a los 60 s.");
+                "2 · Muro y puente", "Tierra + <b>columna</b>:\nen el suelo, un muro;\nen una pared, un puente.\n<b>Convergencia</b>: queda fijo\n<size=80%>Si no, se hunde en 60 s</size>");
             CanvasDesigns.Sign(t, lit, "Sign_EarthShop_3", t.TransformPoint(new Vector3(3.9f, 0f, 0.8f)), toRight,
-                "3 · Lanzar y flotar", "Tierra + <b>región</b>: la roca sale\ndisparada. Con <b>levitación</b>\nqueda flotando: agarrala (E).");
+                "3 · Lanzar y flotar", "Tierra + <b>región</b>:\nla roca sale disparada.\nCon <b>levitación</b> flota:\nagarrala");
             CanvasDesigns.Sign(t, lit, "Sign_EarthShop_4", t.TransformPoint(new Vector3(3.9f, 0f, 3.0f)), toRight,
-                "4 · Romper", "Tierra + <b>crush</b> apuntado:\nla roca se hace polvo y el\nmurito queda con un hueco.\nAcostado en el pasto de afuera,\nhunde el suelo.\n<size=75%>No rompe libros ni portales.</size>");
+                "4 · Romper", "Tierra + <b>crush</b> apuntado:\nla roca se hace polvo\ny el murito se abre.\nEn el pasto, hunde el suelo\n<size=80%>No rompe libros ni portales</size>");
         }
 
         // ---------------------------------------------------------------- laboratorio del lago (tutorial avanzado de agua)
@@ -1545,11 +1545,11 @@ namespace SpellSimulator.EditorTools.Map
 
             Vector3 toLeft = t.right, toRight = -t.right;
             CanvasDesigns.Sign(t, lit, "Sign_WaterLab_1", t.TransformPoint(new Vector3(-3.7f, 0f, 1.0f)), toLeft,
-                "Laboratorio del lago", "Este caballete está <b>invertido</b>:\nel hechizo sale por detrás. Dibujá\nmirando al lago y giralo (E)\npara apuntar a las cajas.");
+                "Laboratorio del lago", "Caballete <b>invertido</b>:\nel hechizo sale por detrás.\nDibujá mirando al lago\ny giralo hacia las cajas");
             CanvasDesigns.Sign(t, lit, "Sign_WaterLab_2", t.TransformPoint(new Vector3(3.7f, 0f, 0.4f)), toRight,
-                "Ejercicio 1 · Columna", "Agua + <b>columna</b>: un chorro\nrecto. Dos columnas opuestas lo\nalargan. Con <b>convergencia</b>:\nchorro fino y fuerte.");
+                "1 · Columna", "Agua + <b>columna</b>:\nun chorro recto.\nDos opuestas lo alargan.\n<b>Convergencia</b>: más fino");
             CanvasDesigns.Sign(t, lit, "Sign_WaterLab_3", t.TransformPoint(new Vector3(3.7f, 0f, 2.4f)), toRight,
-                "Ejercicio 2 · Dispersión", "Agua + <b>dispersión</b>: lluvia en\nabanico. Un <b>pull</b> atrae\nel agua.");
+                "2 · Dispersión", "Agua + <b>dispersión</b>:\nlluvia en abanico.\nUn <b>pull</b> atrae el agua");
         }
 
         /// <summary>Caja del FBX multi-pieza (todas sus piezas visibles) en el espacio del modelo.</summary>

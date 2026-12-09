@@ -99,11 +99,11 @@ namespace SpellSimulator.EditorTools.Map
             // Carteles (titulo en celeste).
             Vector3 Dir(float x, float z) => t.TransformDirection(new Vector3(x, 0f, z).normalized);
             CanvasDesigns.Sign(t, lit, "Sign_WindField_1", t.TransformPoint(new Vector3(-4.2f, 0f, -4.6f)), Dir(-1.3f, 1.8f),
-                WfTitle("Campo de viento"), "Dibujá el círculo con el signo\nde <b>Viento</b>: sopla hacia\nadelante. Mirá cómo giran las\nveletas y se inflan las mangas.");
+                WfTitle("Campo de viento"), "Dibujá <b>Viento</b> en\nel círculo: sopla\nhacia adelante. Mirá\nveletas y mangas");
             CanvasDesigns.Sign(t, lit, "Sign_WindField_2", t.TransformPoint(new Vector3(-4.4f, 0f, 0.6f)), Dir(1f, -0.1f),
-                WfTitle("Formas del viento"), "Viento + <b>columna</b>: ráfaga que\nempuja las cajas.\nViento + <b>levitación</b>: sostiene\nlos objetos en el aire.");
+                WfTitle("Formas del viento"), "Viento + <b>columna</b>:\nráfaga que empuja.\nViento + <b>levitación</b>:\nsostiene en el aire");
             CanvasDesigns.Sign(t, lit, "Sign_WindField_3", t.TransformPoint(new Vector3(4.4f, 0f, 0f)), Dir(-1f, -0.1f),
-                WfTitle("Para probar"), "Empujá las hojas y las plumas\ny agitá la ropa tendida.");
+                WfTitle("Para probar"), "Empujá hojas y plumas\ny agitá la ropa tendida");
         }
 
         private static string WfTitle(string text) => $"<color=#{ColorUtility.ToHtmlStringRGB(WfSky)}>{text}</color>";

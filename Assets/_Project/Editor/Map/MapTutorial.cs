@@ -205,7 +205,7 @@ namespace SpellSimulator.EditorTools.Map
             handle.isStatic = false;
             go.AddComponent<PullLever>().Configure(handle.transform, 0f, SkipLeverDownAngle, SkipLeverKnob);
             // Cartel contra el parapeto, entre la palanca y la valla (torre23; antes en el poste del techo de al lado, en medio del paso).
-            TerraceCard(parent, material, "Note_Tutorial_Skip", TerraceRules.SkipCardAngle, TowerBuilder.TerraceY, spawn - parent.position, "<b>E</b> · Saltear tutorial", "Ir directo al Nexo");
+            TerraceCard(parent, material, "Note_Tutorial_Skip", TerraceRules.SkipCardAngle, TowerBuilder.TerraceY, spawn - parent.position, "<b>Saltear tutorial</b>", "[E] en la palanca: al Nexo");
         }
 
         // ---------------------------------------------------------------- reja de la terraza
@@ -502,9 +502,9 @@ namespace SpellSimulator.EditorTools.Map
             // Carteles 2-5 (carteles.md), cada uno ANTES de lo que explica y de cara a quien llega por el camino (el 1 va con la palanca).
             Vector3 spawn = SpawnPoint(parent) - o;
             // torre23: parados contra el parapeto, al costado del camino y de su obstáculo (antes clavados en los postes del techo, en medio del paso).
-            TerraceCard(parent, material, "Note_Tutorial_Move", TerraceRules.MoveCardAngle, y, spawn, "<b>WASD</b> · Caminar", "<b>Mouse</b> · Mirar");
-            TerraceCard(parent, material, "Note_Tutorial_Crouch", CrouchCardAngle, y, CrouchCardViewer(y), "<b>C</b> · Agacharse", "Pasá bajo la viga");
-            TerraceCard(parent, material, "Note_Tutorial_Jump", JumpCardAngle, y, JumpCardViewer(y), "<b>Espacio</b> · Saltar", "Pasá sobre el muro");
+            TerraceCard(parent, material, "Note_Tutorial_Move", TerraceRules.MoveCardAngle, y, spawn, "<b>Caminar</b> · [WASD]", "<b>Mirar</b> · [Mouse]");
+            TerraceCard(parent, material, "Note_Tutorial_Crouch", CrouchCardAngle, y, CrouchCardViewer(y), "<b>Agacharse</b>", "[C] · bajo la viga");
+            TerraceCard(parent, material, "Note_Tutorial_Jump", JumpCardAngle, y, JumpCardViewer(y), "<b>Saltar</b>", "[Espacio] · sobre el muro");
         }
 
         // ---------------------------------------------------------------- nivel 2: mover objetos
@@ -539,15 +539,15 @@ namespace SpellSimulator.EditorTools.Map
         /// <summary>Textos de los carteles del piso 2 (PC; en VR los cambia World.VrTutorialTexts por el nombre del cartel).</summary>
         private static class FloorTwoText
         {
-            public const string Arrival1 = "Seguí los números: estaciones <b>1</b> a <b>5</b>";
-            public const string Arrival2 = "Brilla la que sigue · <b>E</b> agarra · <b>Q</b> arroja";
-            public const string Grab = "<b>1</b> · Agarrar y soltar\nApuntá y <b>E</b>: de cerca o de lejos (la maceta) · <b>E</b> otra vez: soltar";
-            public const string Pin = "<b>2</b> · Dejá algo flotando en el cubo\nAgarralo y mantené <b>E</b> (un toque lo suelta)";
+            public const string Arrival1 = "<b>Estaciones 1 a 5</b>";
+            public const string Arrival2 = "Brilla la que sigue\n[E] agarra · [Q] arroja";
+            public const string Grab = "<b>1 · Agarrar y soltar</b>\nApuntá y [E]: agarrás\n[E] otra vez: soltás\nTambién de lejos";
+            public const string Pin = "<b>2 · Que flote en el cubo</b>\nAgarralo y mantené [E]\nUn toque lo suelta";
             // piso2-23 (Tamara): el lienzo agarrado queda pegado a la mano; el cartel enseña a alejarlo y acercarlo (CanvasReachMath).
-            public const string Upright = "<b>3</b> · Acomodá el lienzo\n<b>Rueda</b>: alejalo o acercalo (atrás del todo vuelve a la mano)\nLlevalo al fantasma · <b>Clic der.</b> + mouse: giralo · mantené <b>E</b>";
-            public const string Target = "<b>4</b> · Tirá una caja a la diana\nDesde la alfombra del centro: <b>Q</b> arroja";
-            public const string Pile1 = "<b>5</b> · Mové las cajas (<b>E</b>)";
-            public const string Pile2 = "Despejá la bajada y seguí";
+            public const string Upright = "<b>3 · Acomodá el lienzo</b>\n[Rueda]: alejar o acercar\nAl mínimo vuelve a la mano\n[Clic der.] + mouse: girar\nAl fantasma: mantené [E]";
+            public const string Target = "<b>4 · Tirá a la diana</b>\nDesde la alfombra:\n[Q] arroja la caja";
+            public const string Pile1 = "<b>5 · Mové las cajas</b>";
+            public const string Pile2 = "[E] · despejá la bajada";
         }
 
         // pisos22 (Tamara, 2026-12-09; Docs/Torre/v3c/piso2.svg): como la escena vieja, las estaciones siguen la baranda del hueco, del lado de
@@ -945,14 +945,14 @@ namespace SpellSimulator.EditorTools.Map
         /// </summary>
         private static class StationText
         {
-            public const string Table1 = "<b>1</b> · Pluma y tinta";
-            public const string Table2 = "<b>E</b>: agarrá la pluma · apuntá al tintero y <b>R</b>: cargala";
-            public const string Book = "<b>2</b> · Cómo se arma un hechizo\n<b>E</b>: leé el libro del atril";
-            public const string Sigil = "<b>3</b> · El sigilo\nCalcá el sigilo de <b>Tierra</b>";
-            public const string Signs = "<b>4</b> · Los símbolos\nCalcá la <b>Columna</b> alrededor";
-            public const string Ring = "<b>5</b> · El círculo\nCerralo de un trazo: así se lanza";
-            public const string Erase = "<b>6</b> · Borrar: sacá las dos rayas de más\nGoma: un trazo · <b>Ctrl+Z</b> o <b>G</b>: deshacer · trapo: todo";
-            public const string Final = "<b>7</b> · Tu primer hechizo\nDibujá <b>Tierra</b> sin plantilla: la cortina se abre";
+            public const string Table1 = "<b>1 · Pluma y tinta</b>";
+            public const string Table2 = "[E]: agarrá la pluma\nApuntá al tintero\ny [R]: cargala";
+            public const string Book = "<b>2 · Cómo es un hechizo</b>\n[E]: leé el libro";
+            public const string Sigil = "<b>3 · El sigilo</b>\nCalcá el de <b>Tierra</b>";
+            public const string Signs = "<b>4 · Los símbolos</b>\nCalcá la <b>Columna</b>\nalrededor";
+            public const string Ring = "<b>5 · El círculo</b>\nCerralo de un trazo:\nasí se lanza";
+            public const string Erase = "<b>6 · Borrar</b>\nSacá las dos rayas de más\nGoma: un trazo\n[Ctrl+Z] o [G]: deshacer\nTrapo: todo";
+            public const string Final = "<b>7 · Tu primer hechizo</b>\nDibujá <b>Tierra</b> sin plantilla\ny se abre la cortina";
         }
 
         /// <summary>
@@ -1506,7 +1506,7 @@ namespace SpellSimulator.EditorTools.Map
             // Caballete de la planta baja (lienzo fijo apuntando al pestillo) y el cartel 14. Plantilla fantasma del viento tambien.
             MakeEasel(material, EaselDoorName, o + TowerBuilder.Polar(EaselDoorR, EaselDoorAngle, 0f), latches.Find("DoorLatch_Bar").position, true, "gust", WindGhost);
             // piso-dibujo20: la puerta de abajo no se abre empujando (está trabada hasta que el viento mueve el sensor); el cartel lo dice.
-            WallCard(parent, material, "Note_Tutorial_Door", 342f, 0f, "La puerta está trabada: no se empuja", "Dibujá viento en el lienzo y apuntá a la puerta");
+            WallCard(parent, material, "Note_Tutorial_Door", 342f, 0f, "<b>La puerta está trabada</b>", "Dibujá <b>viento</b> en el lienzo\ny apuntá a la puerta");
         }
 
         private static void LatchBody(Transform parent, Material material, string name, LowPolyMesh mesh, Vector3 at, float angle, Vector3 colliderSize, float mass, bool liftOnly)
@@ -1650,9 +1650,14 @@ namespace SpellSimulator.EditorTools.Map
             label.enableAutoSizing = true;
             label.fontSizeMin = 0.2f;
             label.fontSizeMax = fontMax > 0f ? fontMax : height > 0.4f ? 1.1f : 1.4f;
-            label.textWrappingMode = height > 0.4f ? TMPro.TextWrappingModes.Normal : TMPro.TextWrappingModes.NoWrap;
+            // textos23: los saltos de línea van escritos (título, acción y control, cada uno en su renglón); sin cortes de TMP, el
+            // auto-size achica hasta que entren todos (medido con Tools/pendiente/textos23/medir.mjs).
+            label.textWrappingMode = TMPro.TextWrappingModes.NoWrap;
             label.color = CanvasDesigns.SignInk;
-            label.text = text;
+            // textos23: [E], [Gatillo de abajo]... en negrita y rojo (ControlScheme.ToRich); el sprite asset deja poner íconos en el texto
+            // (los gatillos de VR, que VrTutorialTexts escribe en este mismo label).
+            label.spriteAsset = AssetDatabase.LoadAssetAtPath<TMPro.TMP_SpriteAsset>(InfoIconsBuilder.SpriteAssetPath);
+            label.text = SpellSimulator.UI.ControlScheme.ToRich(text);
             if (bothSides)
             {
                 // Misma leyenda por detras (el texto de TextMeshPro no se ve desde el reves).

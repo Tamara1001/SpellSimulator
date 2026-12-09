@@ -319,7 +319,7 @@ namespace SpellSimulator.EditorTools.Map
             Vector3 signAt = root.TransformPoint(at + Vector3.left * 0.75f);
             Vector3 toViewer = standAt - signAt; toViewer.y = 0f;
             CanvasDesigns.Sign(root, material, "Sign_RuneLesson", signAt, toViewer.sqrMagnitude > 1e-4f ? toViewer.normalized : -root.forward,
-                "Sellos en runas", "En el papel, el sello sale\nal cerrar el anillo.\nEn una <b>runa</b> queda guardado:\nagarrala y tirala, sale donde pega.\nProbá la <b>tierra</b> en los dos.");
+                "Sellos en runas", "En el papel, el sello\nsale al cerrar el anillo.\nEn una <b>runa</b> se guarda:\ntirala y sale donde pega");
         }
 
         /// <summary>

@@ -57,7 +57,7 @@ namespace SpellSimulator.EditorTools.Map
             st.isStatic = true;
 
             CanvasDesigns.Sign(root, lit, "Sign_WindGarden", root.TransformPoint(new Vector3(1.8f, 0f, -0.2f)), root.TransformDirection(new Vector3(-0.5f, 0f, -1f).normalized),
-                "<color=#4D85B3>Jardín de viento</color>", "Soplá con <b>Viento</b> o tirales\npiedras: molinetes, carillón,\npéndulo, banderín, puerta y\nmuñecos. ¡Todo se mueve!");
+                "<color=#4D85B3>Jardín de viento</color>", "Soplá con <b>Viento</b>\no tirales piedras:\n¡todo se mueve!");
             Debug.Log("[Viento] jardín de viento armado.");
         }
 

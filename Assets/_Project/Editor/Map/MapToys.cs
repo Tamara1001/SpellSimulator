@@ -225,7 +225,7 @@ namespace SpellSimulator.EditorTools.Map
             t.gameObject.AddComponent<MeshRenderer>().sharedMaterial = lit;
 
             CanvasDesigns.Sign(t, lit, "Sign_Bowling", t.TransformPoint(new Vector3(6.0f, 0f, 2.5f)), -t.right,
-                "Bolos", "1 · Arriba: tierra + Orbe, una pelota\nde piedra que voltee los bolos.\n2 · Abajo: un muro que la desvíe\nhacia los otros bolos.");
+                "Bolos", "1 · Arriba: tierra + <b>orbe</b>,\nuna pelota que los voltee.\n2 · Abajo: un muro\nque la desvíe");
         }
 
         /// <summary>Seis bolos en triangulo (1-2-3) con la punta hacia la roca que llega por <paramref name="along"/> y su <see cref="BowlingPins"/>, que prende el farolito de <paramref name="guide"/>.</summary>

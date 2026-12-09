@@ -79,5 +79,17 @@ namespace SpellSimulator.Tests
             Assert.AreEqual("<b>1</b> x", ControlScheme.ToRich("[1] x"));
             Assert.AreEqual("sin corchetes", ControlScheme.ToRich("sin corchetes"));
         }
+
+        [Test]
+        public void ToRich_GatillosPorPosicionConIconoYTeclasEnRojo()
+        {
+            // textos23: «Gatillo de abajo» agarra (vr_grip), «Gatillo de arriba» usa (vr_trigger); las teclas de PC también en rojo.
+            Assert.AreEqual("<sprite name=\"vr_grip\"> <b><color=#B83D47>Gatillo de abajo</color></b>: agarrá",
+                ControlScheme.ToRich("[Gatillo de abajo]: agarrá"));
+            Assert.AreEqual("<sprite name=\"vr_trigger\"> <b><color=#B83D47>Gatillo de arriba</color></b>",
+                ControlScheme.ToRich("[Gatillo de arriba]"));
+            Assert.AreEqual("<b><color=#B83D47>E</color></b>: leé", ControlScheme.ToRich("[E]: leé"));
+            Assert.AreEqual("<b><color=#B83D47>Espacio</color></b>", ControlScheme.ToRich("[Espacio]"));
+        }
     }
 }

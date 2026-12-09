@@ -210,7 +210,7 @@ namespace SpellSimulator.EditorTools.Map
 
             Bunting(stations, material, origin, a);
             Sign(stations, material, "Sign_WindStation", origin + TowerBuilder.Polar(3.7f, 306f, 0.05f), origin + new Vector3(0f, 0f, -1.5f),
-                "1 · Estación de viento", "Dibujá el sigilo <b>Viento</b>\nen la pizarra y mirá volar\npapeles, plumas y banderines.");
+                "1 · Estación de viento", "Dibujá <b>Viento</b>\nen la pizarra: vuelan\npapeles y banderines");
         }
 
         /// <summary>Guirnalda sobre la pizarra: soga entre dos ganchos y cinco banderines con bisagra (reaccionan al viento).</summary>
@@ -434,7 +434,7 @@ namespace SpellSimulator.EditorTools.Map
             WaterContainerSetup.Configure(bucketGo);
 
             Sign(stations, material, "Sign_WaterStation", origin + TowerBuilder.Polar(3.45f, 160f, 0.05f), origin + new Vector3(0f, 0f, -1.5f),
-                "2 · Estación de agua", "Dibujá el sigilo <b>Agua</b>\nen la pizarra del muro: el chorro\ncae sobre la pila y mueve el barquito.\n<size=75%>Ojo: el agua borra la tinta.</size>");
+                "2 · Estación de agua", "Dibujá <b>Agua</b> en la\npizarra: el chorro mueve\nel barquito.\n<size=80%>El agua borra la tinta</size>");
         }
 
         // ---------------------------------------------------------------- carteles

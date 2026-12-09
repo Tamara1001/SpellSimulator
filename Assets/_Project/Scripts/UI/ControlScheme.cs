@@ -137,7 +137,28 @@ namespace SpellSimulator.UI
             {
                 case "Agarre": case "Gatillo": case "A": case "B": case "X": case "Y":
                 case "Stick": case "Stick izq.": case "Stick der.":
+                // textos23 (Tamara): nombres de VR por la posición del botón, y las teclas de PC de los carteles, también en rojo.
+                case GripName: case TriggerName:
+                case "E": case "Q": case "R": case "C": case "G": case "V": case "T": case "F": case "Esc": case "Tab":
+                case "Espacio": case "WASD": case "Mouse": case "Clic": case "Clic der.": case "Rueda": case "Ctrl+Z":
                     return ButtonInk;
+                default: return "";
+            }
+        }
+
+        /// <summary>
+        /// textos23 (Tamara): en los carteles, los gatillos de VR se nombran por su posición en el mando. El de abajo (dedo medio) agarra;
+        /// el de arriba (índice) usa. Las claves internas «Agarre» y «Gatillo» (mapas, formas, HUD) no cambian acá: las renombra vr-agarre.
+        /// </summary>
+        public const string GripName = "Gatillo de abajo", TriggerName = "Gatillo de arriba";
+
+        /// <summary>Ícono del mando (sprite de Resources/UI/InfoIcons) que acompaña al botón en los carteles; vacío si no lleva.</summary>
+        public static string IconOf(string name)
+        {
+            switch (name)
+            {
+                case GripName: return "vr_grip";
+                case TriggerName: return "vr_trigger";
                 default: return "";
             }
         }
@@ -159,6 +180,8 @@ namespace SpellSimulator.UI
                 o.Append(text, i, open - i);
                 string name = text.Substring(open + 1, close - open - 1);
                 string color = ColorOf(name);
+                string icon = IconOf(name);
+                if (icon.Length > 0) o.Append("<sprite name=\"").Append(icon).Append("\"> ");
                 o.Append("<b>");
                 if (color.Length > 0) o.Append("<color=#").Append(color).Append('>').Append(name).Append("</color>");
                 else o.Append(name);
