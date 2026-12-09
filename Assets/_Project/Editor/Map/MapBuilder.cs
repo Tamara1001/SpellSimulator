@@ -380,7 +380,6 @@ namespace SpellSimulator.EditorTools.Map
             return m;
         }
 
-        /// <summary>Colores de montaña del suelo y bandas de luz mas suaves (spec_torre_entorno §1.3).</summary>
         /// <summary>Tinte marron de la piedra (rocas sueltas y manchas de roca pintadas en el valle).</summary>
         internal static readonly Color RockBrown = new Color(0.74f, 0.6f, 0.47f);
 
@@ -388,7 +387,6 @@ namespace SpellSimulator.EditorTools.Map
         {
             m.SetFloat("_Mountain", 1f);
             m.SetColor("_RockTint", RockBrown);   // revision-pc1: solo tiñe la roca pintada del valle (SplatValley)
-            m.SetFloat("_Softness", 0.2f);
             EditorUtility.SetDirty(m);
         }
 
@@ -808,7 +806,8 @@ namespace SpellSimulator.EditorTools.Map
             RenderSettings.fogStartDistance = 60f;
             RenderSettings.fogEndDistance = 240f;
 
-            foreach (string path in new[] { "Assets/_Project/Materials/Stylized.mat", GroundMaterialPath, RockMaterialPath, FarMaterialPath })
+            foreach (string path in new[] { "Assets/_Project/Materials/Stylized.mat", GroundMaterialPath, RockMaterialPath, FarMaterialPath, TowerBuilder.RoofMaterialPath,
+                "Assets/_Project/Materials/StylizedGrass.mat" })   // pasto y techo: copia del mundo y material propio (sin-celshading)
             {
                 var m = AssetDatabase.LoadAssetAtPath<Material>(path);
                 if (m != null) ApplyCelLook(m);
@@ -816,13 +815,18 @@ namespace SpellSimulator.EditorTools.Map
         }
 
         /// <summary>
-        /// Look cel (Genshin) del shader StylizedLit: dos tonos de luz con borde limpio, sombra fria y saturada y un
-        /// borde de luz recortado solo del lado del sol.
+        /// sin-celshading (tanda 18): exponente de N·L de los materiales que tenian 2 bandas. Con el sol de Pradera (42 grados) deja el
+        /// suelo plano a +2 % y las paredes a -2 % del brillo que tenian con las bandas (con 1, Lambert puro, el suelo subia ~11 %).
+        /// </summary>
+        public const float SoftLightCurve = 1.6f;
+
+        /// <summary>
+        /// Look del shader StylizedLit en el mundo: luz suave (sin bandas toon desde sin-celshading), sombra fria y saturada y
+        /// un borde de luz ancho solo del lado del sol. El nombre queda por los llamados de siempre.
         /// </summary>
         public static void ApplyCelLook(Material m)
         {
-            m.SetFloat("_Bands", 2f);
-            m.SetFloat("_Softness", 0.06f);
+            m.SetFloat("_LightCurve", SoftLightCurve);
             m.SetColor("_ShadowTint", new Color(0.86f, 0.86f, 0.97f));
             m.SetFloat("_ShadowSaturation", 1.2f);
             m.SetFloat("_RimStrength", 0.28f);
@@ -840,7 +844,7 @@ namespace SpellSimulator.EditorTools.Map
         /// <summary>
         /// Piedra marrón y mate (piedras-flores14, pedido de Tamara: «se ven muy brillantes»). StylizedLit no tiene specular ni
         /// smoothness: el brillo de la roca era el borde de luz recortado (rim) y la textura gris clara a pleno sol. La misma
-        /// textura con su mapa de normales, teñida de marrón y un poco más oscura; rim bajo y suave, bandas de luz menos duras y
+        /// textura con su mapa de normales, teñida de marrón y un poco más oscura; rim bajo y suave y
         /// las grietas del mapa de normales un poco más marcadas (con las normales suaves las caras ya no hacen el relieve).
         /// </summary>
         private static void ApplyRockLook(Material m)
@@ -848,7 +852,6 @@ namespace SpellSimulator.EditorTools.Map
             m.SetColor("_RockTint", RockBrown);
             m.SetFloat("_RimStrength", 0.1f);
             m.SetFloat("_RimSharpness", 0.35f);
-            m.SetFloat("_Softness", 0.14f);
             m.SetFloat("_RockNormalStrength", 0.9f);
         }
 

@@ -5,6 +5,10 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-08 — Luz suave: StylizedLit y StylizedFoliage sin bandas toon (sin-celshading)
+
+- sin-celshading (tanda 18): StylizedLit y StylizedFoliage sin bandas toon (luz suave; StylizedLit con `_LightCurve` = 1,6 en los materiales que tenían 2 bandas para conservar el brillo del suelo y las paredes); rim del lado del sol sin corte nítido; `_Bands`/`_Softness` fuera de los shaders y del Editor. Contorno de tinta, LdrGlow, quemado, `_FarFade` y SRP Batcher sin cambios. Pedido de Tamara: la iluminación estaba dispareja. Hace falta `Map > Apply Lighting` (o el Build del mapa) para que los materiales tomen la curva; capturas antes/después con `HarnessSoftLightCapture`.
+
 ## 2026-12-08 — BRUSHBUDDY-AGARRAR (PC2): el Brushbuddy se agarra, cuelga de la cabeza y reacciona al caer
 
 - Prueba de Tamara. **Agarrar:** con el gatillo en VR (cerca o con el rayo) y con E/clic en PC, como cualquier objeto (agarre17). Como mide 1 m lo lleva el movedor de objetos en las dos plataformas. Un trigger hijo en la capa Default (`Brushbuddy_Agarre`) es lo que apunta el rayo: desde modelos17 la cápsula está en Ignore Raycast, que el rayo no ve.
