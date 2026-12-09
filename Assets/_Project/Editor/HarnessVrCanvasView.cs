@@ -75,9 +75,8 @@ namespace SpellSimulator.EditorTools
             if (distance < VrCanvasViewMath.MinDistance - 0.25f || distance > VrCanvasViewMath.MaxDistance + 0.25f)
                 return $"distancia {distance:F2} m";
             if (Vector3.Dot(canvas.FaceNormal, toEye.normalized) < 0.8f) return "la tinta no mira a los ojos";
-            bool hits = Physics.Raycast(eye, (center - eye).normalized, out RaycastHit hit, 3f, ~0, QueryTriggerInteraction.Collide)
-                        && hit.collider.GetComponentInParent<DrawingCanvas>() == canvas;
-            if (!hits) return "un rayo desde los ojos no le pega (no se podria dibujar)";
+            string blocked = EyeRayBlocker(eye, center, canvas);
+            if (blocked != null) return "un rayo desde los ojos no le pega (no se podria dibujar): " + blocked;
 
             bool tutorial = canvas.GetComponent<TutorialPaperGuide>() != null;
             if (tutorial)
@@ -92,6 +91,38 @@ namespace SpellSimulator.EditorTools
             if ((t.localPosition - localPos).sqrMagnitude > 1e-8f || Quaternion.Angle(t.localRotation, localRot) > 0.01f) return "no volvio exacto";
             if (rb != null && rb.isKinematic != kinematic) return "el cuerpo no quedo como estaba";
             return null;
+        }
+
+        /// <summary>
+        /// smoke21: ¿un rayo de los ojos al centro llega al lienzo como lo hace la pluma? La pluma raycastea solo la capa de lienzos
+        /// (PhysicalTool.canvasLayer), asi que los triggers ajenos (zonas de pista, calcomanias de tinta KI-235, sensores) no la tapan:
+        /// se saltean. Lo que si tapa es un collider SOLIDO antes del lienzo. Devuelve null si llega, o que lo tapa / por que no lo encuentra.
+        /// </summary>
+        private static string EyeRayBlocker(Vector3 eye, Vector3 center, DrawingCanvas canvas)
+        {
+            Vector3 dir = (center - eye).normalized;
+            RaycastHit[] hits = Physics.RaycastAll(eye, dir, 3f, ~0, QueryTriggerInteraction.Collide);
+            System.Array.Sort(hits, (a, b) => a.distance.CompareTo(b.distance));
+            foreach (RaycastHit h in hits)
+            {
+                if (h.collider.GetComponentInParent<DrawingCanvas>() == canvas) return null;
+                if (h.collider.isTrigger) continue;
+                return $"lo tapa {Path(h.collider.transform)} ({h.collider.GetType().Name}, capa {LayerMask.LayerToName(h.collider.gameObject.layer)}, a {h.distance:F2} m)";
+            }
+            // No lo encontro: el estado de sus colliders.
+            var parts = new List<string>();
+            foreach (Collider c in canvas.GetComponentsInChildren<Collider>(true))
+                parts.Add($"{c.GetType().Name} {(c.enabled && c.gameObject.activeInHierarchy ? "prendido" : "APAGADO")}{(c.isTrigger ? " trigger" : "")} " +
+                          $"capa {LayerMask.LayerToName(c.gameObject.layer)}, a {Mathf.Sqrt(c.bounds.SqrDistance(center)):F2} m del centro");
+            return "el rayo no encuentra el lienzo (" + hits.Length + " impactos; colliders del lienzo: " +
+                   (parts.Count > 0 ? string.Join(", ", parts) : "ninguno") + ")";
+        }
+
+        private static string Path(Transform t)
+        {
+            string p = t.name;
+            for (int i = 0; i < 2 && t.parent != null; i++) { t = t.parent; p = t.name + "/" + p; }
+            return p;
         }
 
         private static Vector3 CenterLocal(DrawingCanvas canvas)

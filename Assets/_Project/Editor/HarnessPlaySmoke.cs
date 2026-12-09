@@ -869,8 +869,20 @@ namespace SpellSimulator.EditorTools
             if (tiles > 0 && path.Tiles[0] != null)
             {
                 var mesh = path.Tiles[0].GetComponent<MeshFilter>().sharedMesh;
-                var t = mesh != null && mesh.isReadable ? mesh.tangents : new Vector4[0];
-                outline = t.Length > 0 && Mathf.Abs(Mathf.Abs(t[0].w) - SpellSimulator.EditorTools.Map.LowPolyMesh.InkNormalMarker) < 0.5f;
+                var tileRenderer = path.Tiles[0].GetComponent<MeshRenderer>();
+                if (mesh != null && mesh.isReadable)
+                {
+                    var t = mesh.tangents;
+                    outline = t.Length > 0 && Mathf.Abs(Mathf.Abs(t[0].w) - SpellSimulator.EditorTools.Map.LowPolyMesh.InkNormalMarker) < 0.5f;
+                }
+                else if (mesh != null)
+                {
+                    // smoke21: opt-mapa le saca Read/Write a las baldosas y las tangentes no se pueden leer desde la CPU. Sin leer la malla:
+                    // trae el canal de tangentes (la normal suavizada del contorno va ahi) y su material dibuja el pass del contorno.
+                    var mat = tileRenderer != null ? tileRenderer.sharedMaterial : null;
+                    outline = mesh.HasVertexAttribute(UnityEngine.Rendering.VertexAttribute.Tangent)
+                              && mat != null && (mat.FindPass("InkOutline") >= 0 || mat.FindPass("INKOUTLINE") >= 0);
+                }
             }
             bool tileFound = tiles > 0 && path.TileAt(path.Tiles[tiles / 2].transform.position) == tiles / 2;
             Check(lanternTris > 1000 && tiles >= 6 && outline && tileFound,

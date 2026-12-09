@@ -5,6 +5,11 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-09 — smoke21: dos FAIL del smoke de la PC1 (vista de frente y contorno A2)
+
+- Vista de frente: el chequeo raycasteaba todas las capas contando triggers y fallaba si un trigger ajeno quedaba entre los ojos y `Easel_Door_Canvas`; la pluma solo mira la capa de lienzos. Ahora saltea triggers, falla solo con un collider sólido y dice cuál lo tapa (`HarnessVrCanvasView.EyeRayBlocker`).
+- Contorno A2: opt-mapa saca Read/Write a las baldosas; sin leer la malla se mira el canal de tangentes y el pass `InkOutline` del material (`HarnessPlaySmoke.CheckWhaProps`). Solo Harness; el juego no cambia.
+
 ## 2026-12-09 — farol21: el farol testigo del salto de la terraza cuelga del poste del techo
 
 - Terraza: el farolito `TerraceCheck_Jump` cuelga de un brazo de hierro del poste del techo de al lado (288°), a 2,5 m y a ~1 m de la línea del muro, fuera de la franja del salto. Antes estaba sobre el muro, justo donde se salta y a la altura de la vista. `CheckLamp` suma brazo de largo variable y versión sin poste al piso. Necesita Build del mapa. Test `Farol21Tests` (1).
