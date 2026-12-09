@@ -113,7 +113,7 @@ namespace SpellSimulator.Learning
             new GrimoireSpread(
                 "Moverse",
                 Row("W A S D", "caminar") +
-                Row("Shift", "correr") +
+                Row("Shift", "correr (sigue hasta parar)") +
                 Row("C", "tumbarse si la mantenés; un toque, agacharse") +
                 Row("Ctrl", "agacharse") +
                 Row("Espacio", "saltar") +

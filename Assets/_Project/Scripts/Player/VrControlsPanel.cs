@@ -18,7 +18,7 @@ namespace SpellSimulator.Player
         private const string Left =
             "<b><color=#8A5410>MANO IZQUIERDA</color></b>\n" +
             "<b>Stick</b>: caminar\n" +
-            "<b>Clic del stick</b>: toque en marcha = correr\n" +
+            "<b>Clic del stick</b>: toque en marcha = correr hasta parar\n" +
             "     mantener 0,8 s = controles; 2,5 s = recalibrar altura\n" +
             "<b>Gatillo</b>: agarrar y sostener (mundo, cinturón, frascos)\n" +
             "<b>Agarre</b>: con herramienta, dibujar a distancia\n" +

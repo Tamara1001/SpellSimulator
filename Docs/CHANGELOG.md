@@ -5,6 +5,10 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-08 — Correr queda prendido hasta quedarse quieto (sprint18)
+
+- Correr queda prendido hasta que el jugador se queda quieto, en PC (Shift) y en VR (toque del stick izquierdo). Antes lo apagaba soltar Shift o centrar el stick. Se apaga con menos de 0,3 m/s y sin input durante 0,25 s, u otro toque del stick en VR (`SprintLatch`, 4 tests).
+
 ## 2026-12-08 — El jugador ya no baja solo por la escalera de la torre (escalera17)
 
 - Torre: el jugador ya no baja solo por la escalera (rampa) al soltar el stick. La frenada sin input ahora va sobre la pendiente y, si el suelo se pierde un instante, se sigue sosteniendo (`GroundHoldMath`, 3 tests). Más fricción en la rampa no servía: en VR el cuerpo no tiene fricción para no pegarse a las paredes.

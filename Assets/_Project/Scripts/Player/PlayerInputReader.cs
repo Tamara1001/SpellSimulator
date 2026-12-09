@@ -114,6 +114,10 @@ namespace SpellSimulator.Player
 
         private InputAction bButtonAction, leftStickClickAction;
         private bool vrSprintLatched;
+        /// <summary>[VR] Un cuadro: otro clic del stick izquierdo apagó correr (sprint18; PlayerMovement deja de correr).</summary>
+        public bool SprintCancelled { get; private set; }
+        /// <summary>sprint18: PlayerMovement avisa que el jugador se quedó quieto; el pestillo de correr de VR se suelta.</summary>
+        public void StopSprint() => vrSprintLatched = false;
         private const float VrSprintMoveThresholdSquared = 0.04f;
         private bool vrCrouchLatched;
         private float leftStickDownAt = -1f;
@@ -565,11 +569,13 @@ namespace SpellSimulator.Player
                 else if (leftStickHoldStage == 1 && heldFor >= VrHoldCalibrateSeconds) { leftStickHoldStage = 2; VrRecalibrate = true; ActionFeedback.Done(PlayerAction.Recalibrate, "Altura recalibrada"); }
             }
             bool moving = MoveValue.sqrMagnitude >= VrSprintMoveThresholdSquared;
-            if (!moving) vrSprintLatched = false;
+            // sprint18: centrar el stick ya no apaga correr; lo apaga PlayerMovement al quedarse quieto (StopSprint) u otro clic.
+            SprintCancelled = false;
             if (leftStickClickAction.WasReleasedThisFrame())
             {
-                if (moving && leftStickDownAt >= 0f && Time.unscaledTime - leftStickDownAt < VrHoldControlsSeconds)
-                    vrSprintLatched = !vrSprintLatched;
+                bool tap = leftStickDownAt >= 0f && Time.unscaledTime - leftStickDownAt < VrHoldControlsSeconds;
+                if (tap && vrSprintLatched) { vrSprintLatched = false; SprintCancelled = true; }
+                else if (tap && moving) vrSprintLatched = true;
                 leftStickDownAt = -1f;
             }
             if (vrSprintLatched) IsRunning = true;
