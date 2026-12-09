@@ -7,7 +7,8 @@ namespace SpellSimulator.Player
 {
     /// <summary>
     /// [VR] Lo que se VE del cinturón (cinturon21, estilo Witch Hat Atelier low-poly): correa de cuero curva con costura y hebilla de
-    /// bronce, tres fundas con la miniatura del objeto en una etiqueta redonda (mira hacia arriba, a los ojos), frascos de vidrio con
+    /// bronce, tres fundas de cuero redondeadas con tapa cosida y botón (cinturon21b) y la miniatura del objeto en una etiqueta redonda
+    /// colgada de una argolla (mira a los ojos), frascos de vidrio con
     /// el nivel de tinta de su clase, el grimorio colgado de un aro y, con manos, la notita de gestos metida en la correa.
     /// No tiene lógica: <see cref="VrInventoryBelt"/> la mueve, la tiñe y la resalta. Sin colliders (no estorba a la física ni al rayo).
     /// Materiales URP de Resources (<see cref="RuntimeMaterials"/>: sin el magenta de KI-178). Se puede armar en modo edición para
@@ -23,14 +24,23 @@ namespace SpellSimulator.Player
         private const int StrapSegments = 28;
         private const float BuckleAngle = 17.5f;
         private const float PouchWidth = 0.085f, PouchHeight = 0.075f, PouchDepth = 0.036f;
-        /// <summary>La etiqueta (tapa de la funda) mira a los ojos: arriba y 20° hacia adentro.</summary>
-        private const float TagTilt = -20f, TagSize = 0.058f, IconSize = 0.044f;
+        /// <summary>cinturon21b: la funda se angosta hacia abajo y tiene las esquinas y el fondo redondeados.</summary>
+        private const float PouchTaper = 0.8f, PouchCorner = 0.012f, PouchBottomRadius = 0.012f;
+        /// <summary>Tapa curva: cae por el frente, con costura y botón de bronce.</summary>
+        private const float FlapThickness = 0.004f, FlapDrop = 0.034f, FlapBend = 0.011f, FlapOverhang = 0.006f;
+        /// <summary>
+        /// La etiqueta cuelga de la presilla por una argolla, se apoya en la tapa y mira a los ojos: arriba y 28° hacia
+        /// adentro (entre los ~22° de pie y los ~33° sentada del ángulo con que se la ve al bajar la vista).
+        /// </summary>
+        private const float TagTilt = -28f, TagSize = 0.058f, IconSize = 0.044f;
+        /// <summary>Alto del centro de la etiqueta sobre la tapa: lo justo para que el borde de adentro, inclinado, no la atraviese.</summary>
+        private const float TagLift = 0.016f;
+        /// <summary>Centro de la etiqueta hacia afuera: el borde de adentro queda justo delante de la presilla (no la atraviesa) y el de afuera asoma sobre el frente.</summary>
+        private const float TagForward = 0.0195f;
         public const float FlaskHeight = 0.07f, FlaskWidth = 0.034f;
 
         public static readonly Color Leather = new Color(0.42f, 0.25f, 0.14f);
         public static readonly Color LeatherDark = new Color(0.3f, 0.17f, 0.1f);
-        public static readonly Color Cloth = new Color(0.66f, 0.6f, 0.5f);
-        public static readonly Color Empty = new Color(0.36f, 0.31f, 0.27f);
         public static readonly Color Brass = new Color(0.86f, 0.66f, 0.3f);
         private static readonly Color Stitch = new Color(0.86f, 0.74f, 0.52f);
         private static readonly Color Parchment = new Color(0.93f, 0.87f, 0.72f);
@@ -62,7 +72,7 @@ namespace SpellSimulator.Player
         private readonly Renderer[] liquidRenderers = new Renderer[InkKinds + 1];
         private readonly List<Object> owned = new List<Object>(48);
         private readonly Dictionary<Color, Material> shared = new Dictionary<Color, Material>();
-        private Mesh strapMesh, stitchTop, stitchBottom, ringMesh, smallRingMesh;
+        private Mesh strapMesh, stitchTop, stitchBottom, ringMesh, smallRingMesh, tinyRingMesh, pouchMesh, flapMesh, flapStitchMesh;
         private Transform buckle;
         private float reach = -1f;
 
@@ -71,6 +81,8 @@ namespace SpellSimulator.Player
             Root = new GameObject("VrInventoryBelt").transform;
             ringMesh = Own(VrBeltMeshes.Torus(0.036f, 0.003f, 20, 6, "VrBeltRing"));
             smallRingMesh = Own(VrBeltMeshes.Torus(0.016f, 0.0035f, 14, 6, "VrBeltBookRing"));
+            tinyRingMesh = Own(VrBeltMeshes.Torus(0.0055f, 0.0013f, 10, 5, "VrBeltTagRing"));
+            BuildPouchMeshes();
             BuildStrap();
             for (int i = 0; i < Hotbar; i++) BuildPouch(i);
             for (int k = 0; k < InkKinds; k++) BuildFlask(k, Pivot(InkBase + k, "Ink" + k), (InkKind)k);
@@ -155,30 +167,63 @@ namespace SpellSimulator.Player
             Box(buckle, new Vector3(0.05f, StrapHeight * 0.92f, 0.004f), new Vector3(0.045f, 0f, -0.002f), Shared(LeatherDark)); // punta
         }
 
+        /// <summary>Mallas de las fundas (las tres usan las mismas): cuerpo, tapa y la costura de la tapa.</summary>
+        private void BuildPouchMeshes()
+        {
+            pouchMesh = Own(VrBeltMeshes.Pouch(PouchWidth, PouchHeight, PouchDepth, PouchTaper, PouchCorner, PouchBottomRadius, 3, 3, 3,
+                "VrBeltPouch"));
+            float flapWidth = PouchWidth + FlapOverhang, flapDepth = PouchDepth + FlapOverhang, flapTop = PouchHeight * 0.5f + FlapThickness * 0.5f;
+            flapMesh = Own(VrBeltMeshes.Flap(flapWidth, flapDepth, flapTop, FlapDrop, FlapBend, FlapThickness, 0f, 4, 2, "VrBeltFlap"));
+            // Costura: una tira finita encima de la tapa (se pone dos veces, a cada lado).
+            flapStitchMesh = Own(VrBeltMeshes.Flap(0.0018f, flapDepth, flapTop, FlapDrop - 0.004f, FlapBend, 0.0012f,
+                FlapThickness * 0.5f + 0.0004f, 4, 2, "VrBeltFlapStitch"));
+        }
+
         private void BuildPouch(int i)
         {
             Transform pivot = Pivot(i, "Slot" + (i + 1));
-            GameObject body = Box(pivot, new Vector3(PouchWidth, PouchHeight, PouchDepth), Vector3.zero, null);
-            body.name = "Pouch";
-            Pouches[i] = body.GetComponent<Renderer>();
-            Pouches[i].sharedMaterial = OwnMaterial(RuntimeMaterials.Lit(Leather, "VrBeltPouch"));
+            // Un solo cuero para el cuerpo y la tapa (el material es de la funda: el cinturón lo aclara al resaltarla).
+            Material leather = OwnMaterial(RuntimeMaterials.Lit(Leather, "VrBeltPouch"));
+            var body = new GameObject("Pouch");
+            body.transform.SetParent(pivot, false);
+            body.AddComponent<MeshFilter>().sharedMesh = pouchMesh;
+            Pouches[i] = body.AddComponent<MeshRenderer>();
+            Pouches[i].sharedMaterial = leather;
+            NoShadows(Pouches[i]);
+            MeshPart("Flap", pivot, flapMesh, Vector3.zero, Quaternion.identity, leather);
+            float stitchX = (PouchWidth + FlapOverhang) * 0.5f - 0.006f;
+            MeshPart("FlapStitchL", pivot, flapStitchMesh, new Vector3(-stitchX, 0f, 0f), Quaternion.identity, Shared(Stitch));
+            MeshPart("FlapStitchR", pivot, flapStitchMesh, new Vector3(stitchX, 0f, 0f), Quaternion.identity, Shared(Stitch));
+            // Botón de bronce abajo en el frente de la tapa (cierra sobre el cuerpo).
+            float flapFront = (PouchDepth + FlapOverhang) * 0.5f + FlapThickness * 0.5f;
+            float buttonY = PouchHeight * 0.5f - FlapDrop + 0.008f;
+            GameObject button = Cylinder(pivot, new Vector3(0.012f, 0.0016f, 0.012f), new Vector3(0f, buttonY, flapFront + 0.0015f), Shared(Brass));
+            button.name = "Button";
+            button.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
             // Presilla que la cuelga de la correa.
             Box(pivot, new Vector3(0.024f, 0.056f, 0.006f), new Vector3(0f, 0.05f, -0.01f), Shared(LeatherDark));
 
-            // Tapa con la etiqueta: mira arriba y un poco hacia adentro (a los ojos al bajar la vista).
+            // Etiqueta de frente a los ojos: colgada de la presilla por una argolla en su borde de adentro, apoyada en la tapa.
             var top = new GameObject("Tag").transform;
             top.SetParent(pivot, false);
-            top.localPosition = new Vector3(0f, PouchHeight * 0.5f + 0.006f, 0f);
+            top.localPosition = new Vector3(0f, PouchHeight * 0.5f + FlapThickness + TagLift, TagForward);
             top.localRotation = Quaternion.Euler(TagTilt, 0f, 0f);
-            Box(top, new Vector3(PouchWidth + 0.007f, 0.012f, PouchDepth + 0.008f), new Vector3(0f, -0.006f, 0f), Shared(LeatherDark));
-            Cylinder(top, new Vector3(TagSize, 0.00125f, TagSize), new Vector3(0f, 0.0012f, 0f), Shared(Brass));
-            Cylinder(top, new Vector3(TagSize - 0.009f, 0.0013f, TagSize - 0.009f), new Vector3(0f, 0.0016f, 0f), Shared(Parchment));
+            Cylinder(top, new Vector3(TagSize, 0.0015f, TagSize), Vector3.zero, Shared(Brass));
+            Cylinder(top, new Vector3(TagSize - 0.009f, 0.0013f, TagSize - 0.009f), new Vector3(0f, 0.0006f, 0f), Shared(Parchment));
+            var tagRing = new GameObject("TagRing");
+            tagRing.transform.SetParent(top, false);
+            tagRing.transform.localPosition = new Vector3(0f, 0f, -TagSize * 0.5f - 0.003f);
+            tagRing.transform.localRotation = Quaternion.Euler(0f, 90f, 0f); // agujero hacia X: la argolla pasa por el borde de adentro
+            tagRing.AddComponent<MeshFilter>().sharedMesh = tinyRingMesh;
+            var tagRingRenderer = tagRing.AddComponent<MeshRenderer>();
+            tagRingRenderer.sharedMaterial = Shared(Brass);
+            NoShadows(tagRingRenderer);
 
             GameObject icon = GameObject.CreatePrimitive(PrimitiveType.Quad);
             icon.name = "Icon" + (i + 1);
             RemoveCollider(icon);
             icon.transform.SetParent(top, false);
-            icon.transform.localPosition = new Vector3(0f, 0.0034f, 0f);
+            icon.transform.localPosition = new Vector3(0f, 0.0021f, 0f);
             icon.transform.localRotation = Quaternion.Euler(90f, 0f, 0f); // la cara visible mira a +Y; el arriba de la imagen, hacia afuera
             icon.transform.localScale = Vector3.one * IconSize;
             var material = OwnMaterial(new Material(Shader.Find("Sprites/Default")) { name = "VrBeltIcon" });
@@ -188,7 +233,7 @@ namespace SpellSimulator.Player
             IconMaterials[i] = material;
             Icons[i] = icon;
 
-            HoverRings[i] = Ring(top, ringMesh, new Vector3(0f, 0.004f, 0f), Quaternion.Euler(90f, 0f, 0f));
+            HoverRings[i] = Ring(top, ringMesh, new Vector3(0f, 0.0025f, 0f), Quaternion.Euler(90f, 0f, 0f));
         }
 
         private void BuildFlask(int k, Transform pivot, InkKind kind)

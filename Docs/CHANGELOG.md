@@ -5,6 +5,16 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-09 — VR (PC2): fundas del cinturón pulidas (cinturon21b)
+
+- `VrBeltMeshes.Pouch` y `VrBeltMeshes.Flap` (con test de medidas y de que las caras miran hacia afuera): la funda deja de ser una caja.
+  Se angosta hacia abajo, tiene esquinas y fondo redondeados, y una tapa curva que cae por el frente con dos costuras y un botón de bronce.
+- Etiqueta: cuelga de la presilla por una argolla, se apoya en la tapa y mira a los ojos (28°, entre de pie y sentada); asoma sobre el frente.
+- Un solo cuero para las tres fundas y su tapa: la vacía se nota por la etiqueta sin miniatura y la resaltada se aclara (antes eran
+  tres colores: vacía, con cinturón y sin cinturón).
+- Capturas: menú «Capturas del cinturón VR (cinturon21b)» → `Docs/Capturas/cinturon21b/`, con un primer plano de las fundas.
+  Docs: CHANGELOG.
+
 ## 2026-12-09 — bolos21b: pista del Orbe junto a los bolos
 
 - `GlyphHintSpot` (Learning, con `GlyphHintMath` y test): al acercarse al atril del ejercicio 1 sin saber el Orbe sale una pista de

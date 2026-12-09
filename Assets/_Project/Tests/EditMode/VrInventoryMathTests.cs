@@ -205,6 +205,48 @@ namespace SpellSimulator.Tests
             Object.DestroyImmediate(torus);
         }
 
+        [Test]
+        public void Mallas_FundaRedondeadaYTapaCerradasYDeFrenteAfuera()
+        {
+            Mesh pouch = VrBeltMeshes.Pouch(0.085f, 0.075f, 0.036f, 0.8f, 0.012f, 0.012f, 3, 3, 3, "p");
+            Assert.AreEqual(VrBeltMeshes.PouchVertexCount(3, 3, 3), pouch.vertexCount);
+            Assert.AreEqual(0.0425f, pouch.bounds.max.x, 1e-4f, "ancho arriba");
+            Assert.AreEqual(0.0375f, pouch.bounds.max.y, 1e-4f);
+            Assert.AreEqual(-0.0375f, pouch.bounds.min.y, 1e-4f);
+            float pouchVolume = SignedVolume(pouch), box = 0.085f * 0.075f * 0.036f;
+            Assert.That(pouchVolume, Is.InRange(box * 0.55f, box), "cerrada, con las caras hacia afuera y más chica que la caja");
+            // Convexa: cada cara mira hacia afuera del centro.
+            Vector3[] v = pouch.vertices;
+            int[] t = pouch.triangles;
+            for (int i = 0; i < t.Length; i += 3)
+            {
+                Vector3 a = v[t[i]], b = v[t[i + 1]], c = v[t[i + 2]];
+                Vector3 n = Vector3.Cross(b - a, c - a);
+                if (n.sqrMagnitude < 1e-14f) continue;
+                Assert.Greater(Vector3.Dot(n, (a + b + c) / 3f), 0f, "cara " + i / 3 + " mira para adentro");
+            }
+
+            Mesh flap = VrBeltMeshes.Flap(0.091f, 0.042f, 0.0395f, 0.034f, 0.011f, 0.004f, 0f, 4, 2, "f");
+            Assert.AreEqual(VrBeltMeshes.FlapVertexCount(4, 2), flap.vertexCount);
+            Assert.AreEqual(0.0455f, flap.bounds.max.x, 1e-4f);
+            Assert.AreEqual(0.0415f, flap.bounds.max.y, 1e-4f, "arriba: boca + medio espesor");
+            Assert.AreEqual(0.0055f, flap.bounds.min.y, 1e-4f, "cae 3,4 cm por el frente");
+            Assert.AreEqual(0.023f, flap.bounds.max.z, 1e-4f, "frente + medio espesor");
+            Assert.Greater(SignedVolume(flap), 0f, "tapa cerrada con las caras hacia afuera");
+            Object.DestroyImmediate(pouch);
+            Object.DestroyImmediate(flap);
+        }
+
+        /// <summary>Volumen con signo (positivo si las caras miran hacia afuera con la convención de Unity).</summary>
+        private static float SignedVolume(Mesh mesh)
+        {
+            Vector3[] v = mesh.vertices;
+            int[] t = mesh.triangles;
+            float sum = 0f;
+            for (int i = 0; i < t.Length; i += 3) sum += Vector3.Dot(v[t[i]], Vector3.Cross(v[t[i + 1]], v[t[i + 2]]));
+            return sum / 6f;
+        }
+
         // ---------------------------------------------------------------- muñeca
 
         [Test]
