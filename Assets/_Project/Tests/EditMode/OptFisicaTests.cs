@@ -61,5 +61,42 @@ namespace SpellSimulator.Tests
         {
             Assert.AreEqual(15f, WindCatcher.MaxWakeDistance);
         }
+
+        [Test]
+        public void PlayerLayer_MovesBodyCollidersButNotTriggersOrOwnLayers()
+        {
+            int layer = Player.PlayerLayer.Layer;
+            Assert.GreaterOrEqual(layer, 0, "la capa «Player» existe en el TagManager");
+            var root = new UnityEngine.GameObject("JugadorPrueba");
+            try
+            {
+                root.AddComponent<UnityEngine.CapsuleCollider>();
+                var model = new UnityEngine.GameObject("Model");
+                model.transform.SetParent(root.transform);
+                model.AddComponent<UnityEngine.CapsuleCollider>();
+                var trigger = new UnityEngine.GameObject("Disparo");
+                trigger.transform.SetParent(root.transform);
+                trigger.AddComponent<UnityEngine.SphereCollider>().isTrigger = true;
+                var contact = new UnityEngine.GameObject("Contacto") { layer = 2 };
+                contact.transform.SetParent(root.transform);
+                contact.AddComponent<UnityEngine.CapsuleCollider>();
+
+                Assert.AreEqual(layer, Player.PlayerLayer.Apply(root));
+                Assert.AreEqual(layer, root.layer);
+                Assert.AreEqual(layer, model.layer);
+                Assert.AreEqual(0, trigger.layer, "los triggers quedan en Default");
+                Assert.AreEqual(2, contact.layer, "lo que ya tenia capa propia no se toca");
+            }
+            finally { UnityEngine.Object.DestroyImmediate(root); }
+        }
+
+        [Test]
+        public void WaterGroundMask_StillHitsThePlayer()
+        {
+            // El jugador pasó de Default a «Player»: las partículas y los rayos del agua lo siguen tocando como antes.
+            int layer = Player.PlayerLayer.Layer;
+            Assert.GreaterOrEqual(layer, 0, "la capa «Player» existe en el TagManager");
+            Assert.AreNotEqual(0, WaterPuddleManager.GroundMask & (1 << layer));
+        }
     }
 }

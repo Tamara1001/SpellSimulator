@@ -58,12 +58,12 @@ namespace SpellSimulator.Reactions
             }
         }
 
-        /// <summary>Capas del suelo para los rayos (como la colision de las particulas: sin jugador, UI ni triggers).</summary>
+        /// <summary>Capas del suelo para los rayos (como la colision de las particulas: sin UI ni triggers; el jugador cuenta, como cuando estaba en Default).</summary>
         public static int GroundMask
         {
             get
             {
-                if (groundMask == 0) groundMask = ~LayerMask.GetMask("Ignore Raycast", "Player", "UI", "TransparentFX");
+                if (groundMask == 0) groundMask = ~LayerMask.GetMask("Ignore Raycast", "UI", "TransparentFX");
                 return groundMask;
             }
         }

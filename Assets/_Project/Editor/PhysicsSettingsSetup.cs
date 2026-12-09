@@ -44,7 +44,7 @@ namespace SpellSimulator.EditorTools
             int debris = LayerMask.NameToLayer(DebrisLayer.Name);
             if (debris >= 0 && DebrisLayer.ApplyMatrix(debris))
             {
-                Debug.Log($"[Fisica] Capa «{DebrisLayer.Name}»: sin choques con lienzos, herramientas ni el cuerpo visual (ProjectSettings/DynamicsManager.asset).");
+                Debug.Log($"[Fisica] Capa «{DebrisLayer.Name}»: sin choques con lienzos, herramientas, el cuerpo visual ni el jugador (ProjectSettings/DynamicsManager.asset).");
                 changed = true;
             }
             if (changed) AssetDatabase.SaveAssets();

@@ -1291,6 +1291,13 @@ namespace SpellSimulator.EditorTools
                 Check(capped && DebrisPool.ActiveCount == 0, $"los escombros respetan el tope y el reinicio los vacia (tope {DebrisPool.Capacity})");
                 Check(debrisTotal <= DebrisPool.GlobalCapacity && debrisOnLayer,
                     $"tope global de escombros {debrisTotal}/{DebrisPool.GlobalCapacity} y capa {(debrisLayer < 0 ? "Debris sin crear (correr Aplicar ajustes de fisica)" : "Debris")}");
+                // opt-faseB-fisica2: el cuerpo del jugador esta en la capa Player y esa capa no choca con Debris (el jugador atraviesa escombros).
+                var localMover = Object.FindFirstObjectByType<PlayerMovement>();
+                int playerLayer = PlayerLayer.Layer;
+                bool playerOnLayer = localMover != null && playerLayer >= 0 && localMover.gameObject.layer == playerLayer;
+                bool passesDebris = debrisLayer >= 0 && playerLayer >= 0 && Physics.GetIgnoreLayerCollision(playerLayer, debrisLayer);
+                Check(playerOnLayer && passesDebris,
+                    $"el jugador esta en la capa Player ({(localMover != null ? LayerMask.LayerToName(localMover.gameObject.layer) : "sin jugador")}) y atraviesa los escombros ({passesDebris})");
 
                 // Primer rompible que de verdad se rompe (algunos estan protegidos por libros o portales).
                 Breakable wall = null;

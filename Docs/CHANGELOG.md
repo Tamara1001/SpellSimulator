@@ -5,6 +5,10 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-09 — El jugador atraviesa los escombros (opt-faseB-fisica2)
+
+- Pedido de Tamara. El cuerpo del jugador pasa a la capa «Player» (`PlayerLayer`, al despertar `PlayerMovement`), que ya existía y no se usaba, y esa capa no choca con Debris (`DebrisLayer`). En el anfitrión, el contacto de los avatares remotos ignora los escombros. Para lo demás la capa se comporta como Default (piso, agarre, rayos de hechizos y triggers sin cambio). Las máscaras de partículas de `ElementVfx` y `WaterPuddleManager` ya no excluyen Player, así que nada visible cambia. Tests `PlayerLayer_MovesBodyCollidersButNotTriggersOrOwnLayers` y `WaterGroundMask_StillHitsThePlayer`, y chequeo de smoke. «Aplicar ajustes de física» ya se corrió: la matriz va en `DynamicsManager.asset`.
+
 ## 2026-12-09 — Cabeza remota cuantizada y búfer de interpolación de 100 ms (opt-faseB-red2)
 
 - `NetHeadPose`: cabeza y esferas de las manos en un solo `NetworkVariable` cuantizado (17 B en VR, 29 B en PC; antes 52 B en cuatro variables), a 20 Hz junto con las manos y el cuerpo y solo si algo cambió; las esferas no viajan si las dos manos de VR tienen seguimiento.

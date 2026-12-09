@@ -50,6 +50,9 @@ namespace SpellSimulator.Net
             if (contact == null || player == null || !player.IsSpawned) return;
             Rigidbody rb = other.attachedRigidbody;
             if (rb == null || rb.isKinematic || rb.transform == transform) return;
+            // opt-faseB-fisica2: los escombros atraviesan al jugador real (capa Player), así que tampoco le pegan a su copia en el anfitrión.
+            int debris = Reactions.DebrisLayer.Layer;
+            if (debris >= 0 && rb.gameObject.layer == debris) return;
             if (rb.GetComponentInParent<PlayerMovement>() != null || rb.GetComponentInParent<NetPlayer>() != null) return;
             if (rb.GetComponent<World.Companion.Brushbuddy>() != null) return; // el gusano volando no es un proyectil
             int victim = (int)player.OwnerClientId;
