@@ -46,7 +46,7 @@ namespace SpellSimulator.World
                 Movable m = all[i];
                 if (m == null) continue;
                 Rigidbody body = m.Body;
-                if (body == null || !body.isKinematic || !body.TryGetComponent(out PinnedBody _)) continue;
+                if (!PinnedBody.IsFloating(body)) continue;
                 if (!TutorialExerciseRules.InsideCube(body.worldCenterOfMass, center, yaw, halfSize)) continue;
                 exercise.Complete();
                 return true;

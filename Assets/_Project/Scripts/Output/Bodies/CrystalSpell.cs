@@ -58,16 +58,18 @@ namespace SpellSimulator.Output
             bodies = Mathf.Max(0, Crystallized.ActiveCount - before);
 
             SpawnPlate(center, radius, seconds);
+            CrystalLight.Show(center + Vector3.up * 0.3f, radius, seconds);   // cristales18: una sola luz celeste para todos los cristales
             Debug.Log($"[Cristal] radio {radius:0.0} m, {bodies} cuerpos cristalizados, {waters} aguas congeladas");
         }
 
         /// <summary>
-        /// Material blanco compartido por la esfera y la placa: el color (y el desvanecido) va por MaterialPropertyBlock en cada
-        /// renderer, asi un cast no crea materiales. Mismo shader y mismo color final que el material propio de antes.
+        /// Material compartido por la esfera y la placa: el color (y el desvanecido) va por MaterialPropertyBlock en cada
+        /// renderer, asi un cast no crea materiales. Shader de cristal (cristales18, Resources/CrystalGlow); si faltara, el plano de antes.
         /// </summary>
         private static Material SharedMaterial()
         {
             if (sharedMaterial != null) return sharedMaterial;
+            if (flatShader == null) flatShader = Shader.Find("SpellSimulator/CrystalGlow");
             if (flatShader == null) flatShader = Shader.Find("Sprites/Default");
             sharedMaterial = new Material(flatShader) { name = "Cristal (runtime)", color = Color.white, hideFlags = HideFlags.DontSave };
             return sharedMaterial;
@@ -84,7 +86,7 @@ namespace SpellSimulator.Output
             go.transform.localScale = Vector3.one * radius * 2f;
             var rend = go.GetComponent<MeshRenderer>();
             rend.sharedMaterial = SharedMaterial();
-            go.AddComponent<CrystalTimedVisual>().Setup(CrystalTimedVisual.Mode.FadeOut, RingSeconds, rend, new Color(0.65f, 0.9f, 1f, 0.35f));
+            go.AddComponent<CrystalTimedVisual>().Setup(CrystalTimedVisual.Mode.FadeOut, RingSeconds, rend, new Color(0.6f, 0.88f, 1f, 0.45f));
         }
 
         /// <summary>Placa hexagonal lisa sobre el piso estatico mas cercano bajo el sello.</summary>
@@ -114,7 +116,8 @@ namespace SpellSimulator.Output
             var mc = go.AddComponent<MeshCollider>();
             mc.sharedMesh = mesh;
             mc.convex = true;
-            go.AddComponent<CrystalTimedVisual>().Setup(CrystalTimedVisual.Mode.ShrinkAtEnd, seconds, rend, new Color(0.65f, 0.9f, 1f, 0.9f));
+            rend.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;   // transparente: sin sombra opaca
+            go.AddComponent<CrystalTimedVisual>().Setup(CrystalTimedVisual.Mode.ShrinkAtEnd, seconds, rend, new Color(0.55f, 0.86f, 1f, 0.85f));
         }
 
         /// <summary>Prisma hexagonal de radio 1 y altura 1 centrado en el origen (se escala a la placa).</summary>

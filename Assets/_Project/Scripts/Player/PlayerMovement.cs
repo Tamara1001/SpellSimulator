@@ -53,6 +53,11 @@ namespace SpellSimulator.Player
         private const float VrMoveForce = 14f;
         private const float VrFriction = 0.45f;
         private bool vrTuned;
+        // sprint18: correr queda prendido hasta quedarse quieto (SprintLatch).
+        private readonly SprintLatch sprint = new SprintLatch();
+
+        /// <summary>Corriendo (sprint18: sigue hasta que el jugador se queda quieto).</summary>
+        public bool IsSprinting => sprint.On;
 
         private bool isGrounded;
         /// <summary>Agachado o tumbado (lo lee el tutorial de la terraza).</summary>
@@ -79,6 +84,8 @@ namespace SpellSimulator.Player
         /// <summary>Dirección planar de movimiento solicitada, con la intensidad del stick en VR.</summary>
         public Vector3 MoveIntent { get; private set; }
         private Vector3 groundNormal = Vector3.up;
+        // escalera17: ultima normal de suelo caminable (para sostenerse en la rampa si el suelo se pierde un instante).
+        private Vector3 lastGroundNormal = Vector3.up;
         private bool hasInput;
         private bool readyToJump = true;
         // manos13: suelo con margen y salto con margen (MovementMath).
@@ -141,6 +148,28 @@ namespace SpellSimulator.Player
             CheckGrounded();
             HandleStance();
             HandleJump();
+            UpdateSprint();
+        }
+
+        /// <summary>
+        /// sprint18: Shift o el clic del stick izquierdo (VR) prenden correr y queda prendido hasta que el cuerpo se queda quieto
+        /// (antes lo apagaba centrar el stick o soltar Shift). Otro clic del stick en VR lo apaga. Con manos rastreadas sigue como
+        /// antes: corre mientras el pellizco de caminar está lejos.
+        /// </summary>
+        private void UpdateSprint()
+        {
+            if (inputReader.SprintCancelled) sprint.Stop();
+            bool held = inputReader.IsRunning;
+            if (PlatformDetector.HandsActive || IsHeld)
+            {
+                sprint.Stop();
+                return;
+            }
+            Vector3 v = rb.linearVelocity;
+            float planar = Mathf.Sqrt(v.x * v.x + v.z * v.z);
+            bool moving = inputReader.MoveValue.sqrMagnitude >= 0.01f;
+            bool wasOn = sprint.On;
+            if (!sprint.Step(held, planar, moving, Time.deltaTime) && wasOn) inputReader.StopSprint(); // quieto: tambien el pestillo de VR
         }
 
         // ---- VR: altura de cabeza fija (VrHeadHeight)
@@ -275,13 +304,16 @@ namespace SpellSimulator.Player
             return !Physics.SphereCast(from, radius, Vector3.up, out _, room, groundLayer, QueryTriggerInteraction.Ignore);
         }
 
+        // sprint18: el pestillo (hasta quedarse quieto) o, con manos rastreadas, el pellizco lejos como antes.
+        private bool Running => sprint.On || (PlatformDetector.HandsActive && inputReader.IsRunning);
+
         private float CurrentMaxSpeed
         {
             get
             {
                 if (PlatformDetector.IsVR)
-                    return crouching ? VrCrouchSpeed : inputReader.IsRunning ? VrSprintSpeed : VrWalkSpeed;
-                return prone ? proneSpeed : crouching ? crouchSpeed : inputReader.IsRunning ? runSpeed : walkSpeed;
+                    return crouching ? VrCrouchSpeed : Running ? VrSprintSpeed : VrWalkSpeed;
+                return prone ? proneSpeed : crouching ? crouchSpeed : Running ? runSpeed : walkSpeed;
             }
         }
 
@@ -300,7 +332,11 @@ namespace SpellSimulator.Player
             // manos13: el rayo solo mira bajo el centro; en un borde o entre piedras «no habia suelo» y se resbalaba o no se podia
             // saltar. Una esfera del ancho del cuerpo encuentra el apoyo (si es caminable).
             if (!isGrounded && TryGroundSphere(out Vector3 sphereNormal)) { isGrounded = true; groundNormal = sphereNormal; }
-            if (isGrounded) lastGroundedAt = Time.time;
+            if (isGrounded)
+            {
+                lastGroundedAt = Time.time;
+                if (MovementMath.IsWalkable(groundNormal)) lastGroundNormal = groundNormal;
+            }
         }
 
         private bool TryGroundSphere(out Vector3 normal)
@@ -353,16 +389,24 @@ namespace SpellSimulator.Player
             if (vr) moveDir = Vector3.ClampMagnitude(moveDir, 1f);
             else moveDir.Normalize();
             hasInput = rawMagnitude >= 0.1f;
+            if (!hasInput) moveDir = Vector3.zero;   // escalera17: un stick que deriva (< 0,1) no empuja (en PC se normalizaba a fuerza plena)
             MoveIntent = hasInput ? moveDir : Vector3.zero;
             if (hasInput) TryStepUp(moveDir);
 
             // Velocidad actual plana (ignorando la Y de gravedad)
             Vector3 flatVel = new Vector3(rb.linearVelocity.x, 0f, rb.linearVelocity.z);
 
-            // Counter movement (Friccion custom) para frenar rapido cuando soltamos las teclas
-            if (rawMagnitude < 0.1f)
+            // Counter movement (Friccion custom) para frenar rapido cuando soltamos las teclas.
+            // escalera17: en el suelo (o recien perdido) la frenada va sobre la pendiente y lo lento se para entero: sin input no se
+            // baja solo por la rampa de la torre (en VR el cuerpo no tiene friccion y la frenada solo horizontal no alcanzaba).
+            if (!hasInput)
             {
-                rb.AddForce(-flatVel * force * brake, ForceMode.Acceleration);
+                if (GroundHoldMath.ShouldHold(false, Time.time, lastGroundedAt, jumpedAt, lastGroundNormal))
+                {
+                    rb.linearVelocity = GroundHoldMath.StopIfSlow(rb.linearVelocity, lastGroundNormal);
+                    rb.AddForce(GroundHoldMath.IdleBrake(rb.linearVelocity, lastGroundNormal, force * brake), ForceMode.Acceleration);
+                }
+                else rb.AddForce(-flatVel * force * brake, ForceMode.Acceleration);
             }
 
             // Aplicar fuerza de movimiento
@@ -485,7 +529,10 @@ namespace SpellSimulator.Player
         {
             // Quieto sobre una rampa: la gravedad empuja contra el piso (no a lo largo) para no resbalar.
             Vector3 gravity = Vector3.up * customGravity;
-            if (isGrounded && !hasInput) gravity = -groundNormal * Mathf.Abs(customGravity);
+            // escalera17: tambien un instante despues de perder el suelo (borde, empujon), contra la ultima pendiente caminable:
+            // antes volvia a tirar derecho hacia abajo y, sin friccion (VR), arrancaba a bajar solo.
+            if (GroundHoldMath.ShouldHold(hasInput, Time.time, lastGroundedAt, jumpedAt, lastGroundNormal))
+                gravity = -lastGroundNormal * Mathf.Abs(customGravity);
             // Corriente de aire ascendente (hechizo de viento hacia arriba): planea con poca gravedad y sube suave hasta la velocidad de la columna.
             float updraft = Output.WindColumn.UpdraftAt(rb.position);
             if (updraft > 0f)

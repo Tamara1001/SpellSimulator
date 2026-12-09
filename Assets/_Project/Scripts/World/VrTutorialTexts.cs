@@ -15,7 +15,7 @@ namespace SpellSimulator.World
     {
         private static readonly Dictionary<string, string> Texts = new Dictionary<string, string>
         {
-            { "Note_Tutorial_Skip", "[Agarre] · Saltear tutorial\nAgarre = botón del dedo medio" },
+            { "Note_Tutorial_Skip", "[Agarre] y bajá la palanca · Saltear tutorial\nTirá hasta el tope (clic): vas al Nexo" },
             { "Note_Tutorial_Move", "[Stick izq.] · Caminar\n[Stick der.] · Girar" },
             { "Note_Tutorial_Crouch", "[Stick der.] abajo · Agacharse\nPasá bajo la viga" },
             // Salto con el stick derecho hacia arriba (aprobado por Tamara el 2026-12-07; vr-manos, tanda manos3). La A ya no salta: recarga la tinta.

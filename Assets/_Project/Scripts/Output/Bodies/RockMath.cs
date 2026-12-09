@@ -17,6 +17,32 @@ namespace SpellSimulator.Output
         /// <summary>Maximo de rocas vivas por duenio (anti-agotamiento en multijugador).</summary>
         public const int MaxRocksPerOwner = 4;
 
+        // ---------------------------------------------------------------- peso y polvo (cueva-tierra18)
+
+        /// <summary>Cada roca sale entre 0,82 y 1,22 del radio que pide el anillo (Tamara: «variacion de tamaño»).</summary>
+        public const float SizeJitterMin = 0.82f, SizeJitterMax = 1.22f;
+        /// <summary>Gravedad extra (x g) mientras la roca suelta cae: baja rapido y pega seco, sin flotar.</summary>
+        public const float ExtraGravity = 0.6f;
+        /// <summary>Freno de giro: rueda poco y se asienta (antes rodaba como una pelota).</summary>
+        public const float AngularDamping = 0.8f;
+        /// <summary>Velocidad de choque (m/s) desde la que levanta polvo al pegar contra el suelo o algo fijo.</summary>
+        public const float LandingMinSpeed = 1.6f;
+        /// <summary>Pausa entre bocanadas de polvo de la misma roca (s).</summary>
+        public const float DustCooldown = 0.5f;
+
+        /// <summary>Factor de tamaño para un azar 0..1.</summary>
+        public static float SizeJitter(float u01) => Mathf.Lerp(SizeJitterMin, SizeJitterMax, Mathf.Clamp01(u01));
+
+        /// <summary>Tamaño (m) de la bocanada de polvo de una roca de ese radio.</summary>
+        public static float DustSize(float rockRadius) => Mathf.Clamp(rockRadius * 1.4f, 0.35f, 1.6f);
+
+        /// <summary>Bocanadas de polvo al chocar: 0 si va lento; mas si va rapido o es grande (2 a 7).</summary>
+        public static int LandingDustCount(float speed, float rockRadius) =>
+            speed < LandingMinSpeed ? 0 : Mathf.Clamp(Mathf.RoundToInt(1f + speed * 0.4f + rockRadius * 2f), 2, 7);
+
+        /// <summary>La gravedad extra solo rige cayendo (vy &lt; 0): no acorta la subida de una roca lanzada.</summary>
+        public static bool PullsDown(float verticalSpeed) => verticalSpeed < 0f;
+
         /// <summary>
         /// True si, con esos conteos de rocas vivas, hay que achicar la mas vieja. El tope por duenio solo rige con varios
         /// jugadores (<paramref name="limitPerOwner"/>); en solitario solo cuenta el total.

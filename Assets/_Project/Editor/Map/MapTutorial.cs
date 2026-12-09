@@ -155,20 +155,34 @@ namespace SpellSimulator.EditorTools.Map
         // ---------------------------------------------------------------- palanca de salteo
 
         private const string SkipLeverModel = WhaProps.Furniture + "SM_Palanca_Salteo";
+        /// <summary>Pieza del modelo que es el brazo (varilla, mango y perilla): la que gira.</summary>
+        private const string SkipLeverArmPiece = "P_Palanca";
+        /// <summary>Eje de la palanca (local del pie, m): AXLE de palanca.py.</summary>
+        private static readonly Vector3 SkipLeverAxle = new Vector3(0f, 0.985f, 0f);
+        /// <summary>Perilla en el espacio del mango (m): 0,44 m por ARM_DIR, inclinado 22° hacia quien llega (-Z).</summary>
+        private static readonly Vector3 SkipLeverKnob = new Vector3(0f, 0.44f * 0.927f, -0.44f * 0.375f);
+        /// <summary>Tope de abajo (grados, eje X local): el brazo baja 45° más hacia quien llega (-Z), de -22° a -67° de la vertical.</summary>
+        private const float SkipLeverDownAngle = -45f;
 
         private static void SkipLever(Transform parent, Material material)
         {
             var b = new LowPolyMesh();
+            var hb = new LowPolyMesh();
             // Modelo WHA (Tools/Blender/WHA/palanca.py): pie de madera oscura con fajas de latón, placa «SALTEAR TUTORIAL» del lado del
             // jugador (-Z) y brazo de latón con mango claro, inclinado -22° como el de antes. Entra en el mismo BoxCollider.
+            // palancas17: el brazo (pieza P_Palanca) va en su propio objeto «Handle», con el pivote en el eje, para que PullLever lo baje.
+            Matrix4x4 toAxle = Matrix4x4.Translate(-SkipLeverAxle);
             if (AssetDatabase.LoadAssetAtPath<GameObject>($"{WhaProps.Folder}/{SkipLeverModel}.fbx") != null)
-                WhaProps.BakePieces(b, SkipLeverModel, Matrix4x4.identity);
+            {
+                WhaProps.BakePieces(b, SkipLeverModel, Matrix4x4.identity, null, n => !n.StartsWith(SkipLeverArmPiece, System.StringComparison.Ordinal));
+                WhaProps.BakePieces(hb, SkipLeverModel, toAxle, null, n => n.StartsWith(SkipLeverArmPiece, System.StringComparison.Ordinal));
+            }
             else
             {
                 b.Box(Matrix4x4.Translate(new Vector3(0f, 0.45f, 0f)), new Vector3(0.3f, 0.9f, 0.3f), Stone, Stone * 0.9f);
                 b.Box(Matrix4x4.Translate(new Vector3(0f, 0.93f, 0f)), new Vector3(0.38f, 0.06f, 0.38f), Iron);
-                b.Box(Matrix4x4.TRS(new Vector3(0f, 1.14f, -0.06f), Quaternion.Euler(-22f, 0f, 0f), Vector3.one), new Vector3(0.05f, 0.42f, 0.05f), Iron);
-                b.Box(Matrix4x4.Translate(new Vector3(0f, 1.36f, -0.14f)), new Vector3(0.13f, 0.13f, 0.13f), LeverRed);
+                hb.Box(toAxle * Matrix4x4.TRS(new Vector3(0f, 1.14f, -0.06f), Quaternion.Euler(-22f, 0f, 0f), Vector3.one), new Vector3(0.05f, 0.42f, 0.05f), Iron);
+                hb.Box(toAxle * Matrix4x4.Translate(new Vector3(0f, 1.36f, -0.14f)), new Vector3(0.13f, 0.13f, 0.13f), LeverRed);
             }
             Vector3 at = parent.position + TowerBuilder.Polar(7.4f, 102f, TowerBuilder.TerraceY);
             Vector3 spawn = SpawnPoint(parent);
@@ -181,6 +195,10 @@ namespace SpellSimulator.EditorTools.Map
             col.center = new Vector3(0f, 0.72f, -0.04f);
             col.size = new Vector3(0.42f, 1.46f, 0.46f);
             go.AddComponent<TutorialSkipLever>();
+            var handle = MapBuilder.Place("Handle", go.transform, MapBuilder.SaveMesh(hb.Build("Tutorial_SkipLever_Handle")), material,
+                go.transform.TransformPoint(SkipLeverAxle), go.transform.rotation);
+            handle.isStatic = false;
+            go.AddComponent<PullLever>().Configure(handle.transform, 0f, SkipLeverDownAngle, SkipLeverKnob);
             // Cartel en el poste del techo de al lado (108 grados), no flotando sobre la palanca (Tamara, 2026-12-07).
             PostCard(parent, material, "Note_Tutorial_Skip", 108f, TowerBuilder.TerraceY, spawn - parent.position, "<b>E</b> · Saltear tutorial", "Ir directo al Nexo");
         }
@@ -814,6 +832,7 @@ namespace SpellSimulator.EditorTools.Map
             labelGo.transform.localPosition = boardAt + tilt * new Vector3(0f, 0f, -0.014f);
             labelGo.transform.localRotation = tilt;
             var label = labelGo.AddComponent<TMPro.TextMeshPro>();
+            SignFont(label);
             label.rectTransform.sizeDelta = new Vector2(SlateWidth - 0.05f, SlateBoardH - 0.05f);
             label.alignment = TMPro.TextAlignmentOptions.Center;
             label.enableAutoSizing = true;
@@ -845,6 +864,7 @@ namespace SpellSimulator.EditorTools.Map
             labelGo.transform.SetParent(go.transform, false);
             labelGo.transform.localPosition = new Vector3(0f, 0f, -0.009f);
             var label = labelGo.AddComponent<TMPro.TextMeshPro>();
+            SignFont(label);
             label.rectTransform.sizeDelta = new Vector2(PlateWidth - 0.03f, PlateTall - 0.02f);
             label.alignment = TMPro.TextAlignmentOptions.Center;
             label.enableAutoSizing = true;
@@ -911,6 +931,7 @@ namespace SpellSimulator.EditorTools.Map
             tagGo.transform.SetParent(parent, false);
             tagGo.transform.SetPositionAndRotation(parent.position + matAt + matRot * new Vector3(0f, 0.02f, 0.12f), matRot * Quaternion.Euler(90f, 0f, 0f));
             var tag = tagGo.AddComponent<TMPro.TextMeshPro>();
+            SignFont(tag);
             tag.rectTransform.sizeDelta = new Vector2(ThrowMatW - 0.08f, 0.3f);
             tag.alignment = TMPro.TextAlignmentOptions.Center;
             tag.enableAutoSizing = true;
@@ -1067,7 +1088,7 @@ namespace SpellSimulator.EditorTools.Map
             var b = new LowPolyMesh();
             // Tamara (2026-12-07): el caballete de la torre es el FBX SM_Caballete_Torre, acomodado detrás del papel, que queda donde
             // estaba (1,30 m, KI-198). Sus colisiones (patas y tablero) también se llaman Col_Post. Sin el FBX, el caballete por código.
-            if (TowerEaselModel.Available) TowerEaselModel.Bake(b, root, root.InverseTransformPoint(center));
+            if (TowerEaselModel.Available) TowerEaselModel.Bake(b, root, root.InverseTransformPoint(center), size);   // con respaldo y repisa (modelos17)
             else MapTutorialStations.Easel(b, root, root.InverseTransformPoint(center), Quaternion.Inverse(root.rotation) * rot, size);
             var support = MapBuilder.Place(name + "_Support", root, MapBuilder.SaveMesh(b.Build("Tutorial_" + name + "_Support")), material, root.position, root.rotation);
             // Sin batching: el resplandor del tutorial copia esta malla (KI-227).
@@ -1242,17 +1263,28 @@ namespace SpellSimulator.EditorTools.Map
         /// Es un cuerpo fisico sin gravedad (World.FloatingNote): el viento o un golpe la mueven y vuelve sola a su lugar.
         /// Con <paramref name="floating"/> en false queda fija (sin Rigidbody), como los carteles clavados en los postes de la terraza.
         /// </summary>
+        /// <summary>Espesor del tablero de los carteles de adentro (el texto va 4 mm delante de cada cara).</summary>
+        private const float NoteDepth = 0.03f;
+
+        /// <summary>Letras de los carteles de la torre en Lora, como los de afuera y las tiendas (si la fuente no esta, queda la de TMP).</summary>
+        private static void SignFont(TMPro.TextMeshPro label)
+        {
+            var font = FontBuilder.LoadBookFont();
+            if (font != null) label.font = font;
+        }
+
         private static void Note(Transform parent, Material material, string name, Vector3 at, Vector3 viewer, string text, float width = 0.92f, float height = 0.34f, float fontMax = 0f, bool bothSides = false, bool floating = true)
         {
+            // tutorial17 (Tamara): el mismo estilo que los carteles de madera de afuera (CanvasDesigns.Sign): tablero de madera clara,
+            // marco de la madera oscura del poste y letras en Lora. Antes era una tarjeta de pergamino con un marco finito.
             var b = new LowPolyMesh();
-            b.Box(Matrix4x4.identity, new Vector3(width, height, 0.02f), new Color(0.97f, 0.93f, 0.8f));
-            // Marco de madera fino (cuatro listones) y una cinta arriba: sin borde de color.
-            Color trim = new Color(0.4f, 0.27f, 0.16f);
-            const float t = 0.022f;
-            b.Box(Matrix4x4.Translate(new Vector3(0f, height * 0.5f, 0.004f)), new Vector3(width + t * 2f, t, 0.03f), trim);
-            b.Box(Matrix4x4.Translate(new Vector3(0f, -height * 0.5f, 0.004f)), new Vector3(width + t * 2f, t, 0.03f), trim);
-            b.Box(Matrix4x4.Translate(new Vector3(width * 0.5f, 0f, 0.004f)), new Vector3(t, height, 0.03f), trim);
-            b.Box(Matrix4x4.Translate(new Vector3(-width * 0.5f, 0f, 0.004f)), new Vector3(t, height, 0.03f), trim);
+            b.Box(Matrix4x4.identity, new Vector3(width, height, NoteDepth), CanvasDesigns.SignBoard);
+            Color trim = CanvasDesigns.SignPost;
+            const float t = 0.035f;
+            b.Box(Matrix4x4.Translate(new Vector3(0f, height * 0.5f, 0.004f)), new Vector3(width + t * 2f, t, NoteDepth + 0.012f), trim);
+            b.Box(Matrix4x4.Translate(new Vector3(0f, -height * 0.5f, 0.004f)), new Vector3(width + t * 2f, t, NoteDepth + 0.012f), trim);
+            b.Box(Matrix4x4.Translate(new Vector3(width * 0.5f, 0f, 0.004f)), new Vector3(t, height, NoteDepth + 0.012f), trim);
+            b.Box(Matrix4x4.Translate(new Vector3(-width * 0.5f, 0f, 0.004f)), new Vector3(t, height, NoteDepth + 0.012f), trim);
             Vector3 look = viewer - at;
             look.y = 0f;
             // El texto se lee desde -Z.
@@ -1271,22 +1303,23 @@ namespace SpellSimulator.EditorTools.Map
 
             var labelGo = new GameObject("Label");
             labelGo.transform.SetParent(go.transform, false);
-            labelGo.transform.localPosition = new Vector3(0f, 0f, -0.014f);
+            labelGo.transform.localPosition = new Vector3(0f, 0f, -NoteDepth * 0.5f - 0.004f);
             var label = labelGo.AddComponent<TMPro.TextMeshPro>();
-            label.rectTransform.sizeDelta = new Vector2(width - 0.06f, height - 0.06f);
+            SignFont(label);
+            label.rectTransform.sizeDelta = new Vector2(width - 0.08f, height - 0.08f);
             label.alignment = TMPro.TextAlignmentOptions.Center;
             label.enableAutoSizing = true;
             label.fontSizeMin = 0.2f;
             label.fontSizeMax = fontMax > 0f ? fontMax : height > 0.4f ? 1.1f : 1.4f;
             label.textWrappingMode = height > 0.4f ? TMPro.TextWrappingModes.Normal : TMPro.TextWrappingModes.NoWrap;
-            label.color = new Color(0.14f, 0.08f, 0.04f);
+            label.color = CanvasDesigns.SignInk;
             label.text = text;
             if (bothSides)
             {
                 // Misma leyenda por detras (el texto de TextMeshPro no se ve desde el reves).
                 var back = Object.Instantiate(labelGo, go.transform);
                 back.name = "LabelBack";
-                back.transform.localPosition = new Vector3(0f, 0f, 0.014f);
+                back.transform.localPosition = new Vector3(0f, 0f, NoteDepth * 0.5f + 0.004f);
                 back.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
             }
         }

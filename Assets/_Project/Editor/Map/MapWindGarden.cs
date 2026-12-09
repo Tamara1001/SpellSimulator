@@ -42,12 +42,12 @@ namespace SpellSimulator.EditorTools.Map
 
             var statics = new LowPolyMesh();
             Existing();
-            Dummy(statics, "WindGarden_Dummy_A", new Vector2(2.7f, 3.4f));
+            Dummy(statics, "WindGarden_Dummy_A", DummyA);
             Dummy(statics, "WindGarden_Dummy_B", new Vector2(-2.5f, 8.4f));
             Pinwheel(statics, "WindGarden_Pinwheel_1", new Vector2(1.0f, 3.7f), 1.25f, Red);
             Pinwheel(statics, "WindGarden_Pinwheel_2", new Vector2(0.75f, 4.7f), 1.4f, Blue);
             Pinwheel(statics, "WindGarden_Pinwheel_3", new Vector2(2.2f, 5.1f), 1.55f, Yellow);
-            Chimes(statics, new Vector2(3.6f, 3.2f));
+            Chimes(statics, ChimesAt);
             Gallows(statics, new Vector2(2.7f, 7.6f), new Vector2(4.3f, 7.6f));
             Banner(statics, new Vector2(-1.9f, 3.4f));
             Door(statics, new Vector2(-2.3f, 7.0f));
@@ -178,6 +178,24 @@ namespace SpellSimulator.EditorTools.Map
         /// </summary>
         public const float DummyPostBottom = 0.16f, DummyPostTop = 0.64f, DummyPostHalfWidth = 0.04f, DummyMaxTilt = 55f;
 
+        /// <summary>
+        /// smoke16 (KI-204): lugar del muñeco A y del carillón (espacio local del jardin). En (2,7; 3,4) la punta del travesaño de los brazos
+        /// quedaba a ~2 cm del poste del carillón: con apenas 3° de giro lo tocaba a los 4-6° de inclinacion y la piedra del smoke lo hamacaba
+        /// 4° en vez de ~20° (RESULTADOS_PC1: «muñeco 4° → 2°»). Se corre 0,5 m hacia el centro, lejos del poste y de los tubos.
+        /// </summary>
+        public static readonly Vector2 DummyA = new Vector2(2.35f, 3.75f), ChimesAt = new Vector2(3.6f, 3.2f);
+        /// <summary>Poste del carillón (corrido en X local desde <see cref="ChimesAt"/>) y travesaño de los brazos del muñeco.</summary>
+        public const float ChimePostX = -0.45f, ChimePostHalfWidth = 0.04f, DummyArmHalfLength = 0.42f, DummyArmHalfThick = 0.05f;
+
+        /// <summary>Lugar libre (m, en planta) entre la punta del travesaño de un muñeco en <paramref name="dummy"/> y el poste del carillón, con el muñeco girado como sea. Publico para los tests.</summary>
+        public static float DummyArmClearance(Vector2 dummy)
+        {
+            Vector2 post = ChimesAt + new Vector2(ChimePostX, 0f);
+            float dx = Mathf.Max(0f, Mathf.Abs(dummy.x - post.x) - ChimePostHalfWidth), dz = Mathf.Max(0f, Mathf.Abs(dummy.y - post.y) - ChimePostHalfWidth);
+            float reach = Mathf.Sqrt(DummyArmHalfLength * DummyArmHalfLength + DummyArmHalfThick * DummyArmHalfThick);
+            return Mathf.Sqrt(dx * dx + dz * dz) - reach;
+        }
+
         /// <summary>Altura (sobre el pivote) de la esquina mas baja del poste inclinado <paramref name="tiltDeg"/> grados. Publico para los tests.</summary>
         public static float DummyPostLowestCorner(float tiltDeg)
         {
@@ -194,7 +212,7 @@ namespace SpellSimulator.EditorTools.Map
             m.Box(Matrix4x4.Translate(new Vector3(0f, 0.32f, 0f)), new Vector3(0.07f, 0.64f, 0.07f), DarkWood);
             m.Frustum(Matrix4x4.identity, 0.18f, 0.21f, 0.6f, 0.95f, 8, Straw);
             m.Frustum(Matrix4x4.identity, 0.21f, 0.16f, 0.95f, 1.28f, 8, StrawDark);
-            m.Box(Matrix4x4.Translate(new Vector3(0f, 1.12f, 0f)), new Vector3(0.82f, 0.08f, 0.08f), DarkWood);
+            m.Box(Matrix4x4.Translate(new Vector3(0f, 1.12f, 0f)), new Vector3(DummyArmHalfLength * 2f - 0.02f, 0.08f, 0.08f), DarkWood);
             foreach (float s in new[] { -1f, 1f }) m.Frustum(Matrix4x4.Translate(new Vector3(s * 0.42f, 1.04f, 0f)), 0.06f, 0.05f, 0f, 0.14f, 6, Straw);
             m.Frustum(Matrix4x4.identity, 0.08f, 0.14f, 1.3f, 1.42f, 8, Sack);
             m.Frustum(Matrix4x4.identity, 0.14f, 0.07f, 1.42f, 1.58f, 8, Sack);
@@ -202,7 +220,7 @@ namespace SpellSimulator.EditorTools.Map
             var go = Body(name, m, Ground(at), FacingCenter(at) * Quaternion.Euler(0f, 180f, 0f), 5f, 0.3f, 1.2f);
             Box(go, new Vector3(0f, (DummyPostBottom + DummyPostTop) * 0.5f, 0f), new Vector3(DummyPostHalfWidth * 2f, DummyPostTop - DummyPostBottom, DummyPostHalfWidth * 2f));
             Box(go, new Vector3(0f, 0.95f, 0f), new Vector3(0.42f, 0.68f, 0.38f));
-            Box(go, new Vector3(0f, 1.12f, 0f), new Vector3(0.84f, 0.1f, 0.1f));
+            Box(go, new Vector3(0f, 1.12f, 0f), new Vector3(DummyArmHalfLength * 2f, DummyArmHalfThick * 2f, DummyArmHalfThick * 2f));
             Box(go, new Vector3(0f, 1.44f, 0f), new Vector3(0.26f, 0.28f, 0.26f));
             var rb = go.GetComponent<Rigidbody>();
             rb.centerOfMass = new Vector3(0f, 0.7f, 0f);
@@ -259,7 +277,7 @@ namespace SpellSimulator.EditorTools.Map
         {
             const float top = 2.05f;
             Vector3 g = L(at, 0f);
-            StaticBox(statics, g + new Vector3(-0.45f, top * 0.5f, 0f), new Vector3(0.08f, top + 0.05f, 0.08f), DarkWood);
+            StaticBox(statics, g + new Vector3(ChimePostX, top * 0.5f, 0f), new Vector3(ChimePostHalfWidth * 2f, top + 0.05f, ChimePostHalfWidth * 2f), DarkWood);
             statics.Box(Matrix4x4.Translate(g + new Vector3(-0.2f, top + 0.02f, 0f)), new Vector3(0.6f, 0.06f, 0.06f), DarkWood);
             statics.Frustum(Matrix4x4.Translate(g + new Vector3(0f, top - 0.02f, 0f)), 0.17f, 0.17f, -0.03f, 0.0f, 10, Wood);
             Vector3 center = Ground(at) + Vector3.up * (top - 0.05f);

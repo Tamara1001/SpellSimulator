@@ -38,6 +38,16 @@ namespace SpellSimulator.World.Companion
         private Quaternion[] spineRest, legRest;
         private Vector3[] spineUp, spineRight, spineForward, legRight;   // ejes de la raíz expresados en cada hueso
         private Vector3 modelRest;
+        // Agarrado (brushbuddy-agarrar): cuelga de la cabeza. Solo el local (la copia de red no sabe si lo tienen agarrado).
+        private Brushbuddy local;
+        private Quaternion modelRestRot;
+        private Vector3 headOffset;   // cabeza − modelo, en reposo, en el espacio de la raíz
+        private float hang;
+        /// <summary>Punto que lleva el movedor: el centro de la cápsula (BrushbuddySpawner: BodyRadius + 5 mm). Ahí queda la cabeza.</summary>
+        private static readonly Vector3 HangAnchor = new Vector3(0f, 0.075f, 0f);
+        private const float HeldNeckBend = 20f;   // grados por hueso (los 3 del cuello): colgando, la cara mira al jugador
+        private const float HeldTailSway = 6f;    // la cola se mece
+        private const float HeldLegs = 25f;       // patalea, más tranquilo que en el aire (50)
         private float phase, humpPhase, lift, shiver, wiggle, lookWeight, idleWeight;
         private float sinceSeen = 99f, sinceHappy = 99f, happyCooldown, sinceStartle = 99f;
         private bool wasSeen, celebrating;
@@ -51,12 +61,15 @@ namespace SpellSimulator.World.Companion
             root = transform;
             this.model = model;
             modelRest = model.localPosition;
+            modelRestRot = model.localRotation;
+            local = GetComponent<Brushbuddy>();
             seed = GetInstanceID();
             spine = new Transform[SpineNames.Length];
             legs = new Transform[LegNames.Length];
             for (int i = 0; i < SpineNames.Length; i++) spine[i] = Find(model, SpineNames[i]);
             for (int i = 0; i < LegNames.Length; i++) legs[i] = Find(model, LegNames[i]);
             for (int i = 0; i < spine.Length; i++) if (spine[i] == null) { Debug.LogWarning($"[Brushbuddy] Falta el hueso {SpineNames[i]}"); return false; }
+            headOffset = root.InverseTransformPoint(spine[spine.Length - 1].position) - modelRest;   // el modelo es hijo directo de la raíz
 
             spineRest = new Quaternion[spine.Length];
             spineUp = new Vector3[spine.Length];
@@ -131,6 +144,9 @@ namespace SpellSimulator.World.Companion
             float speed = buddy.GroundSpeed;
 
             bool idle = st == BuddyState.Idle, flee = st == BuddyState.Flee, air = st == BuddyState.Airborne, shake = st == BuddyState.Shake;
+            bool held = local != null && local.IsHeld;
+            if (held) air = false;   // agarrado está en Airborne (para la red), pero cuelga tranquilo
+            hang = Mathf.MoveTowards(hang, held ? 1f : 0f, dt * BrushbuddyGrabMath.BlendSpeed);
             float walk = Mathf.Clamp01(speed / BrushbuddyBrain.FollowSpeed);
             float sideAmp = walk * (flee ? SideAngleFlee : SideAngle);
             float humpAmp = air ? 0f : walk * (flee ? HumpAngleFlee : HumpAngle);
@@ -138,7 +154,7 @@ namespace SpellSimulator.World.Companion
             humpPhase += dt * (3f + speed * 4f);   // la oruga ondula más lento que el serpenteo: se ve cada joroba
             if (phase > 1000f) phase -= 1000f;
             if (humpPhase > 1000f) humpPhase -= 1000f;
-            lift = Mathf.MoveTowards(lift, idle ? 1f : flee ? 0.55f : air ? 0f : 0.2f, dt * 2.5f);
+            lift = Mathf.MoveTowards(lift, idle ? 1f : flee ? 0.55f : air || held ? 0f : 0.2f, dt * 2.5f);
             shiver = Mathf.MoveTowards(shiver, flee ? 1f : 0f, dt * 4f);
             wiggle = shake ? BrushbuddyMotion.ShakeEnvelope(buddy.TimeInState) : Mathf.MoveTowards(wiggle, 0f, dt * 3f);
             idleWeight = Mathf.MoveTowards(idleWeight, idle ? 1f : 0f, dt * 2f);
@@ -181,11 +197,12 @@ namespace SpellSimulator.World.Companion
                             + BrushbuddyMotion.ShakeYaw(t, i, wiggle)
                             + shiverNow * 2.5f * Mathf.Sin(t * 47f + i * 2.1f)
                             + BrushbuddyMotion.Wag(t, i, happy)
+                            + (held ? HeldTailSway * Mathf.Sin(t * 3.1f + i * 0.7f) : 0f)
                             + (neck ? headYaw : 0f);
                 float up = LiftProfile[i] * (lift + notice * NoticeLift) * (1f - 0.7f * fright)
                            + BrushbuddyMotion.CaterpillarPitch(humpPhase, i, humpAmp)
                            + BrushbuddyMotion.Breath(t, i) * idleWeight
-                           + (neck ? headPitch - BrushbuddyMotion.StartleDuck * fright : 0f);
+                           + (neck ? headPitch - BrushbuddyMotion.StartleDuck * fright - (held ? HeldNeckBend : 0f) : 0f);
                 if (air) up += 14f * Mathf.Sin(phase * 0.7f + i * 0.8f);   // se enrosca y estira en el aire
                 Quaternion r = spineRest[i]
                                * Quaternion.AngleAxis(yaw, spineUp[i])
@@ -194,7 +211,7 @@ namespace SpellSimulator.World.Companion
                 spine[i].localRotation = r;
             }
 
-            float legAmp = air ? 50f : walk * 35f;
+            float legAmp = held ? HeldLegs : air ? 50f : walk * 35f;
             for (int i = 0; i < legs.Length; i++)
             {
                 if (legs[i] == null) continue;
@@ -205,7 +222,19 @@ namespace SpellSimulator.World.Companion
             // Saltitos (alegría, festejo, respingo) y rebote de la sacudida: visuales (el cuerpo físico sigue en el piso, así no cuenta como volar).
             float hop = (celebrating ? BrushbuddyMotion.CelebrateHop(sinceHappy) : BrushbuddyMotion.Hop(sinceHappy))
                         + BrushbuddyMotion.StartleHop(sinceStartle) + BrushbuddyMotion.ShakeBob(t, wiggle);
-            if (model != null) model.localPosition = modelRest + Vector3.up * hop;
+            if (model == null) return;
+            Vector3 pos = modelRest + Vector3.up * hop;
+            Quaternion rot = modelRestRot;
+            if (hang > 0f)
+            {
+                // Agarrado: cuelga de la cabeza, con la cola abajo, y se hamaca (BrushbuddyGrabMath). Entra y sale suave.
+                BrushbuddyGrabMath.DanglePose(headOffset, HangAnchor, t, out Vector3 hangPos, out Quaternion hangRot);
+                float w = Mathf.SmoothStep(0f, 1f, hang);
+                pos = Vector3.Lerp(pos, hangPos, w);
+                rot = Quaternion.Slerp(rot, hangRot * modelRestRot, w);
+            }
+            model.localPosition = pos;
+            model.localRotation = rot;
         }
     }
 }

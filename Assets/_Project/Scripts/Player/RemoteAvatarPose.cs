@@ -23,13 +23,13 @@ namespace SpellSimulator.Player
         private readonly Transform owner;     // pivote del cuerpo (hijo de netRoot): gira en Y hacia donde mira el cuerpo
         private readonly Transform pelvis;
         private readonly Vector3 pelvisRest;
-        private readonly Quaternion pelvisRestInRoot;
         private readonly Transform spine;
         private readonly Transform chest;
         private readonly Quaternion chestRestLocal;
         private readonly Transform head;
         private readonly Quaternion headRest;
         private float bodyYaw, headYaw;
+        private BodyTurnMath.State turn; // sin pose de cuerpo: la misma regla que el cuerpo local (multiplayer6)
         private bool yawStarted;
         private readonly Limb leftLeg, rightLeg;
         private readonly Limb leftArm, rightArm;
@@ -48,7 +48,6 @@ namespace SpellSimulator.Player
             if (bones.TryGetValue("Pelvis", out pelvis))
             {
                 pelvisRest = pelvis.localPosition;
-                pelvisRestInRoot = Quaternion.Inverse(netRoot.rotation) * pelvis.rotation;
             }
             bones.TryGetValue("Spine", out spine);
             if (bones.TryGetValue("Chest", out chest)) chestRestLocal = chest.localRotation;
@@ -88,9 +87,14 @@ namespace SpellSimulator.Player
             // Hacia dónde mira el cuerpo: el de la pose de VR o, si no hay, siguiendo a la cabeza.
             headYaw = RemoteGaitMath.Yaw(headLocal, headYaw);
             if (!yawStarted) { bodyYaw = headYaw; yawStarted = true; }
-            // Con pose: el giro en Y de la cadera respecto de su reposo (la rotación que llega es la del hueso, con su orientación de reposo).
-            bodyYaw = body.Valid ? RemoteGaitMath.Wrap(RemoteGaitMath.Yaw(body.PelvisLocalRot * Quaternion.Inverse(pelvisRestInRoot), bodyYaw))
-                                 : RemoteGaitMath.FollowYaw(bodyYaw, headYaw, weight, dt);
+            // Con pose: el giro del cuerpo que manda el dueño (multiplayer6, BodyTurnMath: igual que en su espejo). Sin pose: la misma regla
+            // aplicada acá a la cabeza que llega.
+            if (body.Valid)
+            {
+                bodyYaw = RemoteGaitMath.Wrap(body.BodyYaw);
+                turn.BodyYaw = bodyYaw; turn.AnchorYaw = headYaw; turn.Started = true; // si se pierde la pose, sigue desde acá sin saltar
+            }
+            else bodyYaw = BodyTurnMath.Step(ref turn, headYaw, weight, dt);
             if (owner != netRoot) owner.localRotation = Quaternion.Euler(0f, bodyYaw, 0f);
             Quaternion frame = owner.rotation;
             Quaternion rootFrame = netRoot.rotation;

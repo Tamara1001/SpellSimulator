@@ -28,6 +28,8 @@ namespace SpellSimulator.Player
             VrGripUpRight = !right.Grip && VrGripHeldRight;
             VrGripHeldLeft = left.Grip;
             VrGripHeldRight = right.Grip;
+            vrGripRawLeft = left.Grip;
+            vrGripRawRight = right.Grip;
             if (VrGripDownLeft || VrGripDownRight) IsInteracting = true;
 
             VrTriggerLeft = left.Trigger;

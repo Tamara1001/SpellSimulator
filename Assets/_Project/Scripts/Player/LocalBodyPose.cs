@@ -14,6 +14,11 @@ namespace SpellSimulator.Player
         public Quaternion PelvisLocalRot;
         public Quaternion SpineLocalRot;
         public Quaternion ChestLocalRot;
+        /// <summary>
+        /// multiplayer6: hacia dónde mira el cuerpo respecto de la raíz (grados en Y, <see cref="BodyTurnMath"/>). Ya va adentro de las
+        /// rotaciones de arriba; se manda aparte para que el remoto gire el pivote de las piernas sin deducirlo de la cadera (que se tuerce al caminar).
+        /// </summary>
+        public float BodyYaw;
         public bool Valid;
     }
 

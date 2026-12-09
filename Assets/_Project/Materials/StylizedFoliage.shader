@@ -1,5 +1,5 @@
 // Follaje de tarjetas (copas de arboles, arbustos, flores): atlas pintado con fondo transparente (recorte de alfa), doble
-// cara y la misma luz toon en bandas que StylizedLit. Las normales vienen de la malla (FoliageCards: esfera de la copa), asi
+// cara y la misma luz suave que StylizedLit (sin bandas toon desde sin-celshading). Las normales vienen de la malla (FoliageCards: esfera de la copa), asi
 // el volumen se pinta suave aunque sean planos. Vaiven con el viento de ambiente (mismos globales que el pasto) y un poco
 // de luz que atraviesa las hojas a contraluz. Apto Quest (sin transparencia ni texturas de camara).
 Shader "SpellSimulator/StylizedFoliage"
@@ -10,8 +10,6 @@ Shader "SpellSimulator/StylizedFoliage"
         _BaseColor ("Tint", Color) = (1, 1, 1, 1)
         _Cutoff ("Alpha cutoff", Range(0.05, 0.95)) = 0.5
         _ShadowTint ("Shadow Tint", Color) = (0.8, 0.78, 0.9, 1)
-        _Bands ("Light Bands", Range(1, 6)) = 3
-        _Softness ("Band Softness", Range(0.01, 0.5)) = 0.12
         _ShadowSaturation ("Shadow Saturation", Range(0.5, 2)) = 1.15
         _SelfShadow ("Received shadow strength", Range(0, 1)) = 0.75
         _Translucency ("Back light through leaves", Range(0, 1)) = 0.35
@@ -38,8 +36,6 @@ Shader "SpellSimulator/StylizedFoliage"
             half4 _BaseColor;
             half _Cutoff;
             half4 _ShadowTint;
-            float _Bands;
-            float _Softness;
             float _ShadowSaturation;
             float _SelfShadow;
             float _Translucency;
@@ -250,10 +246,9 @@ Shader "SpellSimulator/StylizedFoliage"
                 float4 shadowCoord = TransformWorldToShadowCoord(input.positionWS);
                 Light light = GetMainLight(shadowCoord);
                 float ndl = saturate(dot(n, light.direction));
-                float x = ndl * _Bands;
-                float band = floor(x) + smoothstep(0.5 - _Softness, 0.5 + _Softness, frac(x));
+                // sin-celshading: luz suave (antes 3 bandas toon; con 3 bandas el brillo medio y el de una cara a 42° de sol son los mismos).
                 float shadow = lerp(1.0, light.shadowAttenuation, _SelfShadow);
-                float lit = saturate(band / _Bands) * shadow;
+                float lit = ndl * shadow;
 
                 half3 ambient = SampleSH(n);
                 half3 shade = albedo * ambient * _ShadowTint.rgb;

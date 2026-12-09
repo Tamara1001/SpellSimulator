@@ -54,5 +54,16 @@ namespace SpellSimulator.World
         /// </summary>
         public static bool CutsPlank(float speed, float mass, float cutImpulse)
             => mass > 0f && speed > 0f && speed * mass >= cutImpulse;
+
+        /// <summary>puente18: cuanto (m) puede bajar una tabla de su lugar de reposo antes de contar como caida (un hamaqueo fuerte no llega).</summary>
+        public const float FallenDrop = 1.2f;
+
+        /// <summary>
+        /// puente18: ¿el puente se rompio solo y tiene que quedar fijo? Si una junta se corto sin un golpe pesado (la corta PhysX por fuerza,
+        /// p. ej. tablas que nacen encimadas con el suelo o el solver que se dispara al armar) o una tabla cayo mas de <see cref="FallenDrop"/>
+        /// sin que nadie la haya cortado.
+        /// </summary>
+        public static bool BrokeOnItsOwn(bool jointBrokeByForce, bool anyCutByHit, float worstDrop)
+            => !anyCutByHit && (jointBrokeByForce || worstDrop > FallenDrop);
     }
 }

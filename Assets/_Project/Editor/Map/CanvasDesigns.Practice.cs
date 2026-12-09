@@ -223,16 +223,21 @@ namespace SpellSimulator.EditorTools.Map
             return GameObject.Find(name);
         }
 
+        /// <summary>Colores de los carteles de madera de afuera: tablero y poste (tutorial17: los carteles de adentro de la torre usan los mismos).</summary>
+        internal static readonly Color SignBoard = new Color(0.72f, 0.57f, 0.38f), SignPost = new Color(0.3f, 0.19f, 0.12f);
+        /// <summary>Color de las letras de los carteles de madera.</summary>
+        internal static readonly Color SignInk = new Color(0.14f, 0.08f, 0.04f);
+
         /// <summary>Cartel de madera sobre un poste, legible desde donde se para quien dibuja (viewer). Lo usa tambien MapStructures.</summary>
         internal static void Sign(Transform root, Material material, string name, Vector3 at, Vector3 viewer, string title, string hint)
         {
             var old = GameObject.Find(name);
             if (old != null) Object.DestroyImmediate(old);
             var b = new LowPolyMesh();
-            var post = new Color(0.3f, 0.19f, 0.12f);
+            var post = SignPost;
             // El poste va DETRAS del tablero (la cara con el texto mira a -Z): si no, tapa el texto del medio.
             b.Box(Matrix4x4.Translate(new Vector3(0f, 0.85f, 0.07f)), new Vector3(0.1f, 1.7f, 0.09f), post);
-            b.Box(Matrix4x4.Translate(new Vector3(0f, 1.45f, 0f)), new Vector3(1.0f, 0.55f, 0.05f), new Color(0.72f, 0.57f, 0.38f));
+            b.Box(Matrix4x4.Translate(new Vector3(0f, 1.45f, 0f)), new Vector3(1.0f, 0.55f, 0.05f), SignBoard);
             var mesh = MapBuilder.SaveMesh(b.Build($"Sign_{name}"));
             // El texto se lee desde -Z: el cartel mira "hacia afuera" del jugador (forward = -viewer).
             var go = MapBuilder.Place(name, root, mesh, material, new Vector3(at.x, MapBuilder.Ground(at.x, at.z).y, at.z), Quaternion.LookRotation(-viewer));
@@ -251,7 +256,7 @@ namespace SpellSimulator.EditorTools.Map
             label.enableAutoSizing = true;
             label.fontSizeMin = 0.2f;
             label.fontSizeMax = 0.7f;
-            label.color = new Color(0.14f, 0.08f, 0.04f);
+            label.color = SignInk;
             label.text = $"<b>{title}</b>\n{hint}";
             Undo.RegisterCreatedObjectUndo(go, name);
         }

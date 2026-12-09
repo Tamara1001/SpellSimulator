@@ -4,7 +4,8 @@ namespace SpellSimulator.Player
 {
     /// <summary>
     /// [VR manos] Teletransporte con la mano libre (la que no es la principal, KI-174): al señalar (indice estirado, los otros
-    /// tres doblados, lejos de un lienzo) sale un arco desde la yema; tocar el costado del dedo mayor con el pulgar lleva al jugador ahi. Solo a piso
+    /// tres doblados, lejos de un lienzo) sale un arco desde la yema; pellizcar enseguida (manos18) o tocar el costado del dedo mayor con
+    /// el pulgar lleva al jugador ahi. Es la opción: lo principal para moverse con las manos es caminar con el pellizco. Solo a piso
     /// caminable (casi horizontal, no algo que se mueve) y con lugar para pararse. Mueve el cuerpo como los portales (no toca
     /// <see cref="PlayerMovement"/>). Sin allocations por cuadro.
     /// </summary>
@@ -22,6 +23,11 @@ namespace SpellSimulator.Player
         /// Antes, si en el cuadro del toque el arco temblaba a un lugar inválido, no pasaba nada.
         /// </summary>
         public const float TapGrace = 0.25f;
+        /// <summary>
+        /// manos18: al pasar de señalar a pellizcar el índice deja de «señalar» antes de que el pellizco cuente; se usa el último destino
+        /// válido de hasta este tiempo (s). El rayo estabilizado no se mueve al doblar el dedo, así que el destino es el que se veía.
+        /// </summary>
+        public const float PinchGrace = 0.35f;
         private static readonly Color Valid = new Color(0.45f, 0.95f, 0.75f, 0.9f);
         private static readonly Color Invalid = new Color(0.95f, 0.45f, 0.4f, 0.6f);
 
@@ -75,7 +81,7 @@ namespace SpellSimulator.Player
                 Show(false);
                 HasTarget = false;
                 wasTap = false;
-                lastValidAt = -10f;
+                // lastValidAt queda: el pellizco que sigue a señalar confirma (ConfirmByPinch, PinchGrace).
                 return;
             }
 
@@ -85,8 +91,21 @@ namespace SpellSimulator.Player
             Draw(count, valid);
             bool tap = hand.Gesture.ThumbTap;
             if (valid) { lastValid = target; lastValidAt = Time.unscaledTime; }
-            if (tap && !wasTap && Time.unscaledTime >= readyAt && Time.unscaledTime - lastValidAt <= TapGrace) Go(lastValid);
+            if (tap && !wasTap && Time.unscaledTime >= readyAt && Time.unscaledTime - lastValidAt <= TapGrace) { lastValidAt = -10f; Go(lastValid); }
             wasTap = tap;
+        }
+
+        /// <summary>
+        /// [manos18] Lo llama <see cref="VrHandInput"/> al empezar un pellizco de la mano libre: si hace menos de <see cref="PinchGrace"/> s
+        /// se veía un destino válido, va ahí y devuelve true (ese pellizco ya no camina).
+        /// </summary>
+        public bool ConfirmByPinch()
+        {
+            float now = Time.unscaledTime;
+            if (now < readyAt || now - lastValidAt > PinchGrace) return false;
+            lastValidAt = -10f;
+            Go(lastValid);
+            return true;
         }
 
         private bool NearCanvas(Vector3 tip)

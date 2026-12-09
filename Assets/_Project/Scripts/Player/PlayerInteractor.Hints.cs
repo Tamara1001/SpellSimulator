@@ -120,6 +120,10 @@ namespace SpellSimulator.Player
                 ReleasesWithE = !PlatformDetector.IsVR && (IsDragging || inventory.HandSecondary != null),
                 InkTool = mainUsable is IInkUser user && user.UsesInk,
                 Vr = PlatformDetector.IsVR,
+                // Trazo en curso: el botón de usar apretado con la herramienta (clic en PC; gatillo, o Agarre con la pluma sostenida
+                // por el gatillo, en VR) o una herramienta dibujando sobre un lienzo (también por contacto de la punta) (tooltips18).
+                Stroking = wasUsingTool || ToolUseTracker.Active,
+                AimFromToolHand = !PlatformDetector.IsVR || rayRight == vrMainRight,
             };
         }
 

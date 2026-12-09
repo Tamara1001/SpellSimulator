@@ -26,6 +26,20 @@ namespace SpellSimulator.Core
 
         public static bool Available => Provider != null;
 
+        /// <summary>Código de la sala para invitar (lo registra la red). multiplayer6: se ve en la lista de jugadores, ya no en el HUD.</summary>
+        public static Func<string> RoomCodeProvider;
+
+        /// <summary>Código de la sala, o vacío sin partida.</summary>
+        public static string RoomCode => RoomCodeProvider != null ? RoomCodeProvider() ?? "" : "";
+
+        /// <summary>Encabezado de la lista: «Sala ABC123  ·  2 jugadores» (sin código: solo la cantidad).</summary>
+        public static string Header(int players)
+        {
+            string count = players == 1 ? "1 jugador" : players + " jugadores";
+            string code = RoomCode;
+            return string.IsNullOrEmpty(code) ? count : "Sala " + code + "  ·  " + count;
+        }
+
         /// <summary>Vacía la lista y la llena con los jugadores, ordenados (<see cref="PlayerListMath.Sort"/>).</summary>
         public static void Fill(List<PlayerRosterEntry> into)
         {
@@ -35,6 +49,6 @@ namespace SpellSimulator.Core
         }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetStatics() => Provider = null;
+        private static void ResetStatics() { Provider = null; RoomCodeProvider = null; }
     }
 }

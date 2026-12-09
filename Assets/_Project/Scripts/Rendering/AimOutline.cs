@@ -19,6 +19,8 @@ namespace SpellSimulator.Rendering
         private static readonly int WidthId = Shader.PropertyToID("_Width");
 
         private readonly List<MeshFilter> filters = new List<MeshFilter>(32);
+        // Contornos fijos (libros, herramientas, tutorial) del objeto marcado: se ocultan mientras dure la marca (apuntado17).
+        private readonly List<OutlineHighlight> suppressed = new List<OutlineHighlight>(4);
         private readonly List<GameObject> pool = new List<GameObject>(8);
         private readonly Material[][] materialArrays = new Material[8][];
         private Material material;
@@ -54,6 +56,8 @@ namespace SpellSimulator.Rendering
             if (go == null || material == null) return;
             Target = go;
             Current = go;
+            go.GetComponentsInChildren(false, suppressed);
+            for (int i = 0; i < suppressed.Count; i++) suppressed[i].SetSuppressed(true);
             go.GetComponentsInChildren(false, filters);
             Bounds bounds = default;
             bool any = false;
@@ -63,6 +67,8 @@ namespace SpellSimulator.Rendering
                 if (mf == null || mf.sharedMesh == null || mf.gameObject.name == OutlineHighlight.HullName) continue;
                 // Static batching (Quest): sharedMesh seria la malla combinada del lote entero (KI-227).
                 if (!mf.TryGetComponent(out MeshRenderer source) || !source.enabled || source.isPartOfStaticBatch) continue;
+                // Texto 3D (rótulos de botones): un casco por letra se ve como cajitas; el resto del objeto alcanza.
+                if (mf.TryGetComponent(out TMPro.TMP_Text _)) continue;
                 Attach(Take(), mf);
                 if (any) bounds.Encapsulate(source.bounds);
                 else { bounds = source.bounds; any = true; }
@@ -84,6 +90,8 @@ namespace SpellSimulator.Rendering
                 hull.transform.SetParent(transform, false);
             }
             used = 0;
+            for (int i = 0; i < suppressed.Count; i++) if (suppressed[i] != null) suppressed[i].SetSuppressed(false);
+            suppressed.Clear();
             if (Current == Target) Current = null;
             Target = null;
         }
@@ -124,7 +132,9 @@ namespace SpellSimulator.Rendering
             hull.layer = source.gameObject.layer;
             hull.transform.SetParent(source.transform, false);
             hull.GetComponent<MeshFilter>().sharedMesh = source.sharedMesh;
-            hull.GetComponent<MeshRenderer>().sharedMaterials = Materials(source.sharedMesh.subMeshCount);
+            var hullRenderer = hull.GetComponent<MeshRenderer>();
+            hullRenderer.sharedMaterials = Materials(source.sharedMesh.subMeshCount);
+            OutlineHighlight.SetHullBounds(hullRenderer, source.sharedMesh); // casco cerrado y parejo (apuntado17)
             hull.SetActive(true);
         }
 

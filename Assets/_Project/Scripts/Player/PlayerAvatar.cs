@@ -35,6 +35,10 @@ namespace SpellSimulator.Player
         private int bodyLayerMask;
         private Transform model;
         private AvatarAppearance appearance;
+        // multiplayer6: pivote del cuerpo, hijo de la raíz. Gira en Y para acompañar a la cabeza (BodyTurnMath): toda la pose (piernas,
+        // pasos, brazos, torso) se arma en su marco. En PC la cámara gira con la raíz y el pivote queda en 0.
+        private Transform frame;
+        private BodyTurnMath.State turn;
 
         /// <summary>Modelo del vestidor (asset, sin instanciar). Lo usa el sombrerito del Brushbuddy.</summary>
         internal GameObject ModelAsset => modelAsset;
@@ -73,7 +77,9 @@ namespace SpellSimulator.Player
                 return;
             }
 
-            model = Instantiate(modelAsset, transform, false).transform;
+            frame = new GameObject("CuerpoGiro").transform;
+            frame.SetParent(transform, false);
+            model = Instantiate(modelAsset, frame, false).transform;
             model.name = VisualName;
             model.localScale *= visualScale;
             Dictionary<string, Transform> bones = MapRig(model, layer);
@@ -212,22 +218,22 @@ namespace SpellSimulator.Player
             // Se deriva el frente del anclaje para tolerar las dos opciones de conversión del FBX.
             Vector3 forward = Vector3.ProjectOnPlane(anchor.position - head.position, Vector3.up);
             if (forward.sqrMagnitude < 0.0001f) return false;
-            float turn = Vector3.SignedAngle(forward, transform.forward, Vector3.up);
+            float turn = Vector3.SignedAngle(forward, frame.forward, Vector3.up);
             model.rotation = Quaternion.AngleAxis(turn, Vector3.up) * model.rotation;
             Vector3 origin = root.position;
             origin.y = (leftSole.position.y + rightSole.position.y) * 0.5f;
-            Vector3 feet = transform.position - Vector3.up * movement.FeetOffset;
+            Vector3 feet = frame.position - Vector3.up * movement.FeetOffset;
             model.position += feet - origin;
 
-            legs[0] = Leg.Bind(bones, "L", transform, leftSole);
-            legs[1] = Leg.Bind(bones, "R", transform, rightSole);
+            legs[0] = Leg.Bind(bones, "L", frame, leftSole);
+            legs[1] = Leg.Bind(bones, "R", frame, rightSole);
             arms[0] = Arm.Bind(bones, "L");
             arms[1] = Arm.Bind(bones, "R");
             basePelvis = pelvis.localPosition;
             basePelvisRotation = pelvis.localRotation;
             baseSpine = spine.localRotation;
             baseChest = chest.localRotation;
-            headInPlayer = Quaternion.Inverse(transform.rotation) * head.rotation;
+            headInPlayer = Quaternion.Inverse(frame.rotation) * head.rotation;
 
             if (model.TryGetComponent(out Animator animator)) animator.enabled = false;
             return legs[0] != null && legs[1] != null && arms[0] != null && arms[1] != null;
@@ -273,16 +279,17 @@ namespace SpellSimulator.Player
 
         private void Pose(float dt)
         {
-            Vector3 displacement = transform.position - previousPosition;
-            bool movedAbruptly = displacement.sqrMagnitude > 1f || Vector3.Dot(previousForward, transform.forward) < 0.5f;
-            previousPosition = transform.position;
-            previousForward = transform.forward;
+            UpdateBodyTurn(dt);
+            Vector3 displacement = frame.position - previousPosition;
+            bool movedAbruptly = displacement.sqrMagnitude > 1f || Vector3.Dot(previousForward, frame.forward) < 0.5f;
+            previousPosition = frame.position;
+            previousForward = frame.forward;
             Vector3 planar = dt > 0f ? Vector3.ProjectOnPlane(displacement, Vector3.up) / dt : Vector3.zero;
             velocity = movedAbruptly ? Vector3.zero : Vector3.Lerp(velocity, planar, 1f - Mathf.Exp(-15f * dt));
 
             bool grounded = movement.IsGrounded && !movement.IsHeld;
             Vector3 intent = grounded && !movedAbruptly ? movement.MoveIntent : Vector3.zero;
-            Vector3 localVelocity = grounded ? transform.InverseTransformDirection(velocity) : Vector3.zero;
+            Vector3 localVelocity = grounded ? frame.InverseTransformDirection(velocity) : Vector3.zero;
             float speed = localVelocity.magnitude;
             float upright = grounded ? AvatarPoseMath.UprightWeight(idleTime) : 0f;
             float bend = movement.IsLow ? LowBend : Mathf.Lerp(AvatarPoseMath.PelvisLowering(speed), 0.004f, upright);
@@ -294,7 +301,7 @@ namespace SpellSimulator.Player
             weightShift = Mathf.Lerp(weightShift, supportSide * gaitWeight, bodyBlend);
 
             float lateralWeight = Mathf.InverseLerp(0.35f, 2.4f, Mathf.Abs(localVelocity.x));
-            Vector3 right = transform.right;
+            Vector3 right = frame.right;
             float offset = grounded && !movedAbruptly
                 ? AvatarPoseMath.LateralSupportOffset(FootLead(legs[0], right), FootLead(legs[1], right), visualScale)
                 : 0f;
@@ -313,57 +320,69 @@ namespace SpellSimulator.Player
             if (grounded)
             {
                 for (int i = 0; i < legs.Length; i++)
-                    if (i != stepping) requiredDrop = Mathf.Max(requiredDrop, legs[i].SupportDrop(transform));
+                    if (i != stepping) requiredDrop = Mathf.Max(requiredDrop, legs[i].SupportDrop(frame));
             }
             supportDrop = movedAbruptly || !grounded ? 0f
                 : Mathf.Max(Mathf.Min(requiredDrop, 0.12f * visualScale), supportDrop - dt * visualScale);
             pelvis.position -= Vector3.up * supportDrop;
 
-            float leftFootLead = Vector3.Dot(legs[0].Contact.Position - legs[1].Contact.Position, transform.forward)
+            float leftFootLead = Vector3.Dot(legs[0].Contact.Position - legs[1].Contact.Position, frame.forward)
                 - (legs[0].RestSole.z - legs[1].RestSole.z);
             float targetSwing = AvatarPoseMath.ArmSwing(leftFootLead, localVelocity.z, speed, visualScale) * gaitWeight;
             armSwing = Mathf.Lerp(armSwing, targetSwing, bodyBlend);
-            Vector3 targetLean = AvatarPoseMath.TorsoLean(localVelocity, transform.InverseTransformDirection(intent));
+            Vector3 targetLean = AvatarPoseMath.TorsoLean(localVelocity, frame.InverseTransformDirection(intent));
             torsoLean = Vector3.Lerp(torsoLean, targetLean, bodyBlend);
             float breathAmount = Mathf.Lerp(Mathf.Lerp(1.5f, 0.45f, speed / 2f), 0.85f, upright);
             float breath = Mathf.Sin(Time.time * (2f * Mathf.PI * IdleBreathHz)) * breathAmount;
             Quaternion chestMotion = AvatarPoseMath.ChestMotion(torsoLean, armSwing, breath, localVelocity.z);
             // manos13: los hombros giran un poco más con el paso y la cadera al revés (antes la cadera no giraba: se veía rígido).
-            Quaternion armFrame = transform.rotation * AvatarBodyMath.ChestCounter(armSwing) * chestMotion;
-            Quaternion pelvisTwist = transform.rotation * AvatarBodyMath.PelvisTwist(armSwing, weightShift) * Quaternion.Inverse(transform.rotation);
+            Quaternion armFrame = frame.rotation * AvatarBodyMath.ChestCounter(armSwing) * chestMotion;
+            Quaternion pelvisTwist = frame.rotation * AvatarBodyMath.PelvisTwist(armSwing, weightShift) * Quaternion.Inverse(frame.rotation);
             pelvis.rotation = pelvisTwist * pelvis.rotation;
             float pitch = AvatarPoseMath.TorsoPitch(torsoLean, localVelocity.z);
-            Quaternion spineMotion = Quaternion.AngleAxis(pitch * 0.6f, transform.right);
+            Quaternion spineMotion = Quaternion.AngleAxis(pitch * 0.6f, frame.right);
             spine.localRotation = baseSpine;
             // La columna deshace el giro de la cadera (la torsión queda en la cintura) y suma su inclinación.
             spine.rotation = spineMotion * Quaternion.Inverse(pelvisTwist) * spine.rotation;
             chest.localRotation = baseChest;
-            chest.rotation = armFrame * Quaternion.Inverse(transform.rotation) * Quaternion.Inverse(spineMotion) * chest.rotation;
+            chest.rotation = armFrame * Quaternion.Inverse(frame.rotation) * Quaternion.Inverse(spineMotion) * chest.rotation;
             float armBalance = Mathf.Clamp(torsoLean.x * 0.88f + localVelocity.x * 0.08f, -1f, 1f);
             float forearmBlend = movedAbruptly ? 1f : 1f - Mathf.Exp(-13f * dt);
             arms[0].Pose(armFrame, new Vector2(armSwing, armBalance), gaitWeight, forearmBlend);
             arms[1].Pose(armFrame, new Vector2(-armSwing, armBalance), gaitWeight, forearmBlend);
-            foreach (Leg leg in legs) leg.Solve(transform);
+            foreach (Leg leg in legs) leg.Solve(frame);
             WriteBodyPose();
 
             if (view != null)
             {
-                Quaternion aim = AvatarPoseMath.HeadAim(transform.InverseTransformDirection(view.transform.forward));
-                head.rotation = transform.rotation * aim * headInPlayer;
+                Quaternion aim = AvatarPoseMath.HeadAim(frame.InverseTransformDirection(view.transform.forward));
+                head.rotation = frame.rotation * aim * headInPlayer;
             }
+        }
+
+        /// <summary>
+        /// multiplayer6: el cuerpo acompaña a la cabeza (VR: giro real de la cabeza; el stick gira la raíz y todo con ella). Pasado el tope gira
+        /// enseguida; mirando un rato hacia un lado, se va girando hacia ahí; caminando se alinea rápido. En PC la cabeza no gira respecto de la raíz.
+        /// </summary>
+        private void UpdateBodyTurn(float dt)
+        {
+            float head = view != null ? BodyTurnMath.YawOf(transform.InverseTransformDirection(view.transform.forward), turn.BodyYaw) : 0f;
+            float gait = Mathf.InverseLerp(WalkingSpeed, 1f, velocity.magnitude);
+            frame.localRotation = Quaternion.Euler(0f, BodyTurnMath.Step(ref turn, head, gait, dt), 0f);
         }
 
         /// <summary>[Red, manos13] Deja cadera, columna y pecho en <see cref="LocalBodyPose"/> para que el cuerpo remoto se mueva igual.</summary>
         private void WriteBodyPose()
         {
-            float yaw = transform.eulerAngles.y;
+            float yaw = transform.eulerAngles.y; // marco de la raíz (el del contrato), no el del pivote: el giro del cuerpo va adentro
             Vector3 root = transform.position;
             AvatarBodyMath.ToPlayerFrame(root, yaw, pelvis.position, pelvis.rotation, out Vector3 pelvisLocal, out Quaternion pelvisRot);
             AvatarBodyMath.ToPlayerFrame(root, yaw, spine.position, spine.rotation, out _, out Quaternion spineRot);
             AvatarBodyMath.ToPlayerFrame(root, yaw, chest.position, chest.rotation, out _, out Quaternion chestRot);
             LocalBodyPose.Current = new BodyPose
             {
-                PelvisLocal = pelvisLocal, PelvisLocalRot = pelvisRot, SpineLocalRot = spineRot, ChestLocalRot = chestRot, Valid = true,
+                PelvisLocal = pelvisLocal, PelvisLocalRot = pelvisRot, SpineLocalRot = spineRot, ChestLocalRot = chestRot,
+                BodyYaw = turn.BodyYaw, Valid = true,
             };
         }
 
@@ -377,7 +396,7 @@ namespace SpellSimulator.Player
                 idleTime = 0f;
                 foreach (Leg leg in legs)
                 {
-                    Vector3 rest = transform.TransformPoint(leg.RestSole);
+                    Vector3 rest = frame.TransformPoint(leg.RestSole);
                     leg.Plant(grounded ? SampleFloor(rest) : new GroundPoint(rest, Vector3.up));
                 }
                 return;
@@ -396,7 +415,7 @@ namespace SpellSimulator.Player
                 bool stopping = !hasIntent && stepSpeed > WalkingSpeed && speed < stepSpeed * 0.65f;
                 if (reversing || stopping)
                 {
-                    Vector3 rest = transform.TransformPoint(swing.RestSole);
+                    Vector3 rest = frame.TransformPoint(swing.RestSole);
                     Vector3 supportPoint = legs[1 - stepping].Contact.Position;
                     Vector3 close = swing.Contact.Position;
                     if (reversing)
@@ -404,7 +423,7 @@ namespace SpellSimulator.Player
                             rest, requested, 0.17f * visualScale);
                     float recoveryReach = swing.HorizontalReach(lowerBody + supportDrop);
                     Vector3 landing = AvatarPoseMath.ReplantPoint(close, rest, recoveryReach);
-                    Vector3 right = transform.right;
+                    Vector3 right = frame.right;
                     if (Mathf.Abs(Vector3.Dot(reversing ? requested : stepDirection, right)) > 0.75f)
                         landing = AvatarPoseMath.SeparateLateralReplant(landing, rest, supportPoint,
                             right * Mathf.Sign(swing.RestSole.x), recoveryReach, 0.10f * visualScale);
@@ -427,16 +446,16 @@ namespace SpellSimulator.Player
                 && Mathf.Abs(leftLead - rightLead) < 0.14f * visualScale;
             float strideThreshold = needsSeparation ? 0.085f : Mathf.Lerp(0.085f, 0.23f, speed / 4.2f);
             int candidate = AvatarPoseMath.TrailingFoot(leftLead, rightLead, nextLeg, 0.035f * visualScale);
-            Vector3 restSole = transform.TransformPoint(legs[candidate].RestSole);
+            Vector3 restSole = frame.TransformPoint(legs[candidate].RestSole);
             if (!NeedsStep(restSole - legs[candidate].Contact.Position, direction, strideThreshold))
             {
                 candidate = 1 - candidate;
-                restSole = transform.TransformPoint(legs[candidate].RestSole);
+                restSole = frame.TransformPoint(legs[candidate].RestSole);
                 if (!NeedsStep(restSole - legs[candidate].Contact.Position, direction, strideThreshold)) return;
             }
 
             Leg support = legs[1 - candidate];
-            Vector3 supportOffset = support.Contact.Position - transform.TransformPoint(support.RestSole);
+            Vector3 supportOffset = support.Contact.Position - frame.TransformPoint(support.RestSole);
             supportOffset.y = 0f;
             float supportLead = Vector3.Dot(supportOffset, direction);
             float supportLateralSqr = supportOffset.sqrMagnitude - supportLead * supportLead;
@@ -454,7 +473,7 @@ namespace SpellSimulator.Player
 
         private float FootLead(Leg leg, Vector3 direction)
         {
-            return Vector3.Dot(leg.Contact.Position - transform.TransformPoint(leg.RestSole), direction);
+            return Vector3.Dot(leg.Contact.Position - frame.TransformPoint(leg.RestSole), direction);
         }
 
         private bool NeedsStep(Vector3 delta, Vector3 direction, float strideThreshold)

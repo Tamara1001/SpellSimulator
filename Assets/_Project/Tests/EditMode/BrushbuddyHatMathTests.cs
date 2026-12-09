@@ -59,7 +59,8 @@ namespace SpellSimulator.Tests
         {
             Assert.AreEqual(BrushbuddyHatMath.HatWidth, 0.34f * BrushbuddyHatMath.Scale(0.34f), Eps);
             Assert.AreEqual(1f, BrushbuddyHatMath.Scale(0f), Eps);
-            Assert.Greater(BrushbuddyHatMath.HatWidth, BrushbuddyHatMath.HeadWidth, "el ala tapa la cabeza");
+            Assert.Less(BrushbuddyHatMath.HatWidth, BrushbuddyHatMath.HeadWidth, "sombrerito: más angosto que la cabeza (modelos17)");
+            Assert.Greater(BrushbuddyHatMath.HatWidth, BrushbuddyHatMath.HeadWidth * 0.6f, "pero que se vea");
         }
 
         [Test]

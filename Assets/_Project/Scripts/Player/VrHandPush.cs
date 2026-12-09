@@ -6,7 +6,7 @@ namespace SpellSimulator.Player
     /// <summary>
     /// [VR manos] G7 (MANOS_QUEST_PLAN §8): con la mano VACÍA y abierta, un empujón hacia donde mira la palma lanza lo que flota
     /// (lo que se dejó flotando con «soltar un ave» o los papeles del ambiente) y un tirón hacia uno lo trae. Busca lo que flota
-    /// delante de la palma, lo desfija y le da velocidad, como un tiro. Detección pura en <see cref="HandGestureMath.PalmPush"/>.
+    /// delante de la palma y le da velocidad, como un tiro: sigue flotando (flotar-fisico), frena con el aire y queda donde para. Detección pura en <see cref="HandGestureMath.PalmPush"/>.
     /// No cuenta con algo en la mano, con un pellizco en uso, con el puño ni mientras se juntan o separan las palmas (grimorio).
     /// Sin allocations por cuadro.
     /// </summary>
@@ -56,8 +56,6 @@ namespace SpellSimulator.Player
             GameObject body = target.gameObject;
             if (!Net.NetWorld.AllowLocalGrab(body)) return;
             Holdable.Mark(body, Holdable.LocalOwnerId);
-            PinnedBody.Unpin(target);
-            FloatVisual.Detach(body);
             if (!target.isKinematic)
             {
                 target.WakeUp();

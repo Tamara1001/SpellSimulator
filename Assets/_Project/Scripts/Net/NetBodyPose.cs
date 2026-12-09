@@ -6,7 +6,7 @@ using SpellSimulator.Player;
 namespace SpellSimulator.Net
 {
     /// <summary>
-    /// <see cref="BodyPose"/> (manos13) para la red (31 bytes, a 20 Hz con las manos): posición de la cadera en mm y los giros de cadera, columna
+    /// <see cref="BodyPose"/> (manos13) para la red (33 bytes con el giro del cuerpo de multiplayer6 en centésimas de grado, a 20 Hz con las manos): posición de la cadera en mm y los giros de cadera, columna
     /// y pecho en 4 shorts cada uno, todo en el marco de la raíz con solo su giro en Y. Valid = 0: el remoto deriva el cuerpo de la cabeza y del
     /// andar (multiplayer3).
     /// </summary>
@@ -16,6 +16,7 @@ namespace SpellSimulator.Net
         public short Px, Py, Pz, Pw;
         public short Sx, Sy, Sz, Sw;
         public short Cx, Cy, Cz, Cw;
+        public short Yaw;
         public byte Valid;
 
         public static NetBodyPose Encode(BodyPose pose)
@@ -26,6 +27,7 @@ namespace SpellSimulator.Net
                 X = NetHandMath.PackMeters(pose.PelvisLocal.x),
                 Y = NetHandMath.PackMeters(pose.PelvisLocal.y),
                 Z = NetHandMath.PackMeters(pose.PelvisLocal.z),
+                Yaw = PackYaw(pose.BodyYaw),
                 Valid = 1,
             };
             NetBodyMath.PackRotation(pose.PelvisLocalRot, out n.Px, out n.Py, out n.Pz, out n.Pw);
@@ -43,9 +45,13 @@ namespace SpellSimulator.Net
                 PelvisLocalRot = NetBodyMath.UnpackRotation(Px, Py, Pz, Pw),
                 SpineLocalRot = NetBodyMath.UnpackRotation(Sx, Sy, Sz, Sw),
                 ChestLocalRot = NetBodyMath.UnpackRotation(Cx, Cy, Cz, Cw),
+                BodyYaw = Yaw * 0.01f,
                 Valid = true,
             };
         }
+
+        /// <summary>Grados a centésimas, en (-180, 180].</summary>
+        public static short PackYaw(float degrees) => (short)Mathf.RoundToInt(BodyTurnMath.Wrap(degrees) * 100f);
 
         public void NetworkSerialize<T>(BufferSerializer<T> serializer) where T : IReaderWriter
         {
@@ -64,16 +70,17 @@ namespace SpellSimulator.Net
             serializer.SerializeValue(ref Cy);
             serializer.SerializeValue(ref Cz);
             serializer.SerializeValue(ref Cw);
+            serializer.SerializeValue(ref Yaw);
             serializer.SerializeValue(ref Valid);
         }
 
         public bool Equals(NetBodyPose o) =>
             X == o.X && Y == o.Y && Z == o.Z && Px == o.Px && Py == o.Py && Pz == o.Pz && Pw == o.Pw &&
             Sx == o.Sx && Sy == o.Sy && Sz == o.Sz && Sw == o.Sw &&
-            Cx == o.Cx && Cy == o.Cy && Cz == o.Cz && Cw == o.Cw && Valid == o.Valid;
+            Cx == o.Cx && Cy == o.Cy && Cz == o.Cz && Cw == o.Cw && Yaw == o.Yaw && Valid == o.Valid;
 
         public override bool Equals(object obj) => obj is NetBodyPose o && Equals(o);
 
-        public override int GetHashCode() => HashCode.Combine(X, Y, Z, Px ^ (Pw << 16), Sx ^ (Sw << 16), Cx ^ (Cw << 16), Valid);
+        public override int GetHashCode() => HashCode.Combine(X, Y, Z, Px ^ (Pw << 16), Sx ^ (Sw << 16), Cx ^ (Cw << 16), Yaw ^ (Valid << 16));
     }
 }

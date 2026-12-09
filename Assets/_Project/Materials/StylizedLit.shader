@@ -1,6 +1,6 @@
-// Low-poly estilizado para URP: color por vertice, luz principal en bandas suaves (toon), sombras de URP, ambiente
-// en tres tonos y niebla. Las normales planas vienen del mesh (vertices sin compartir). Apto Quest.
-// Cel: _RimSharpness 0 = rim suave de siempre, 1 = rim recortado solo del lado iluminado. Pases DepthNormals propios
+// Low-poly estilizado para URP: color por vertice, luz principal suave (N·L con curva _LightCurve, sin bandas toon desde
+// sin-celshading), sombras de URP, ambiente en tres tonos y niebla. Las normales planas vienen del mesh (vertices sin
+// compartir). Apto Quest. _RimSharpness 0 = rim suave de siempre, 1 = rim ancho solo del lado iluminado. Pases DepthNormals propios
 // para el contorno por aristas (OutlineRendererFeature). Con la keyword global _GRASS_BURN pinta el suelo quemado del
 // incendio de pasto (BurntGround.hlsl).
 Shader "SpellSimulator/StylizedLit"
@@ -9,11 +9,12 @@ Shader "SpellSimulator/StylizedLit"
     {
         _BaseColor ("Tint", Color) = (1, 1, 1, 1)
         _ShadowTint ("Shadow Tint", Color) = (0.8, 0.78, 0.9, 1)
-        _Bands ("Light Bands", Range(1, 6)) = 3
-        _Softness ("Band Softness", Range(0.01, 0.5)) = 0.12
+        // sin-celshading: luz suave = pow(N·L, _LightCurve). 1 = Lambert. Los materiales que tenian 2 bandas (mundo, suelo, techo,
+        // roca) van en 1,6 para que el suelo y las paredes no cambien de brillo al sacar las bandas (MapBuilder.ApplyCelLook).
+        _LightCurve ("Light curve (exponente de N·L)", Range(0.5, 3)) = 1
         _RimStrength ("Rim", Range(0, 1)) = 0.15
-        // 0 = rim suave de siempre (pow 4); 1 = rim cel: corte nitido y solo del lado iluminado.
-        _RimSharpness ("Rim Sharpness (cel)", Range(0, 1)) = 0
+        // 0 = rim suave de siempre (pow 4); 1 = rim ancho solo del lado iluminado (sin-celshading: ya sin corte nitido).
+        _RimSharpness ("Rim del lado del sol", Range(0, 1)) = 0
         _RimCut ("Rim Cut", Range(0.3, 0.95)) = 0.62
         // Genshin: la sombra conserva (o sube) la saturacion del color en vez de agrisarse. 1 = como antes.
         _ShadowSaturation ("Shadow Saturation", Range(0.5, 2)) = 1
@@ -40,6 +41,8 @@ Shader "SpellSimulator/StylizedLit"
         _SplatRect ("Splat rect (minX, minZ, 1/sizeX, 1/sizeZ)", Vector) = (-104, -104, 0.0048077, 0.0048077)
         _RockNormalStrength ("Rock normal strength", Range(0, 2)) = 1
         _RockTint ("Rock tint (multiplica la textura de piedra)", Color) = (1, 1, 1, 1)
+        _CrystalGlow ("Crystal glow (MPB de Crystallized: rgb color, a fuerza)", Color) = (0, 0, 0, 0)
+        [Toggle] _RockObjectSpace ("Rock texture follows the object (rocas que se mueven)", Float) = 0
         _GrassTone ("Grass tone variation", Range(0, 0.5)) = 0.18
         _BumpDetail ("Normal map shading (sin bandas)", Range(0, 2)) = 0.9
         // Montañas (solo StylizedGround): color por altura y pendiente fuera del area jugable (spec_torre_entorno §1.3).
@@ -88,8 +91,7 @@ Shader "SpellSimulator/StylizedLit"
         CBUFFER_START(UnityPerMaterial)
             half4 _BaseColor;
             half4 _ShadowTint;
-            float _Bands;
-            float _Softness;
+            float _LightCurve;
             float _RimStrength;
             float _RimSharpness;
             float _RimCut;
@@ -99,6 +101,8 @@ Shader "SpellSimulator/StylizedLit"
             float4 _SplatRect;
             float _RockNormalStrength;
             half4 _RockTint;
+            half4 _CrystalGlow;
+            float _RockObjectSpace;
             float _GrassTone;
             float _UvNormalStrength;
             float _BumpDetail;
@@ -377,7 +381,22 @@ Shader "SpellSimulator/StylizedLit"
                 [branch]
                 if (stoneW > 0.01)
                 {
-                    half3 rock = RockTriplanar(positionWS, n, stoneW) * _RockTint.rgb * (dot(c, lum) / kStoneVertexLum);
+                    // torre17: las rocas de los hechizos de tierra se mueven y giran; con _RockObjectSpace la piedra va pegada al
+                    // objeto (espacio local escalado a metros, normal por la inversa transpuesta) y no «resbala» sobre la roca.
+                    // Las del mapa (estaticas, en batching) siguen en espacio mundo.
+                    float3 p = positionWS;
+                    float3 nr = n;
+                    float3 axisScale = 1;
+                    bool objectSpace = _RockObjectSpace > 0.5;
+                    if (objectSpace)
+                    {
+                        float3x3 m = (float3x3)UNITY_MATRIX_M;
+                        axisScale = max(float3(length(m._m00_m10_m20), length(m._m01_m11_m21), length(m._m02_m12_m22)), 1e-4);
+                        p = mul(UNITY_MATRIX_I_M, float4(positionWS, 1)).xyz * axisScale;
+                        nr = normalize(mul(n, m) / axisScale);
+                    }
+                    half3 rock = RockTriplanar(p, nr, stoneW) * _RockTint.rgb * (dot(c, lum) / kStoneVertexLum);
+                    n = objectSpace ? normalize(mul(nr * axisScale, (float3x3)UNITY_MATRIX_I_M)) : nr;
                     albedo = lerp(albedo, rock, stoneW);
                 }
             }
@@ -625,15 +644,12 @@ Shader "SpellSimulator/StylizedLit"
                 // URP funde la sombra al acercarse al límite de distancia desde el ojo.
                 Light light = GetMainLight(shadowCoord, input.positionWS, half4(1, 1, 1, 1));
 
-                // Luz en bandas suaves (look pintado), multiplicada por la sombra. Las bandas salen de la cara; el relieve
-                // del mapa de normales suma aparte y sin cuantizar (si no, las grietas chicas nunca cruzan una banda y se
-                // pierden). Sin mapa de normales n == faceN y el termino es 0.
+                // Luz suave (sin-celshading: antes bandas toon), multiplicada por la sombra. Sale de la cara; el relieve del
+                // mapa de normales suma aparte. Sin mapa de normales n == faceN y el termino es 0.
                 float ndl = saturate(dot(faceN, light.direction));
-                float x = ndl * _Bands;
-                float band = floor(x) + smoothstep(0.5 - _Softness, 0.5 + _Softness, frac(x));
-                float diffuse = band / _Bands;
+                float diffuse = pow(ndl, _LightCurve);
                 #if defined(_GROUND_TEX)
-                // La iluminación escalonada corta las laderas lejanas en parches grandes.
+                // Las laderas lejanas usan N·L puro, como antes (no cambia el brillo de la montaña).
                 float mountainFade = _Mountain * smoothstep(55.0, 110.0, distance(input.positionWS, GetCameraPositionWS()));
                 diffuse = lerp(diffuse, ndl, mountainFade);
                 #endif
@@ -668,12 +684,16 @@ Shader "SpellSimulator/StylizedLit"
                 float3 view = normalize(GetWorldSpaceViewDir(input.positionWS));
                 float fresnel = 1 - saturate(dot(n, view));
                 float softRim = pow(fresnel, 4);
-                float celRim = smoothstep(_RimCut - 0.03, _RimCut + 0.03, fresnel) * (0.25 + 0.75 * saturate(lit));
-                // KI-165: en caras casi horizontales (el suelo) el corte cel dibujaba un anillo que seguia a la camara a ~2,75 x la
-                // altura del ojo. Ahi vuelve al rim suave: las siluetas (caras de costado) conservan el corte.
+                // sin-celshading: el rim del lado del sol ya no tiene corte nitido (transicion de 0,4 alrededor de _RimCut); conserva
+                // mas o menos la misma energia que el corte de antes para que las siluetas no se apaguen.
+                float sunRim = smoothstep(_RimCut - 0.2, _RimCut + 0.2, fresnel) * (0.25 + 0.75 * saturate(lit));
+                // KI-165: en caras casi horizontales (el suelo) el rim del lado del sol dibujaba un anillo que seguia a la camara.
+                // Ahi vuelve al rim suave.
                 float flatFace = smoothstep(0.7, 0.92, n.y);
-                float rim = lerp(softRim, celRim, _RimSharpness * (1 - flatFace)) * _RimStrength;
+                float rim = lerp(softRim, sunRim, _RimSharpness * (1 - flatFace)) * _RimStrength;
                 col += rim * light.color + emission + burnGlow;
+                // Cristalizado (cristales18): borde celeste por fresnel y un poco de luz propia; sin MPB vale 0.
+                col += _CrystalGlow.rgb * (_CrystalGlow.a * (0.22 + 1.4 * fresnel * fresnel));
 
                 // Brillos (color de vértice HDR) sin tonemapping: 1 - e^-x conserva el tono (lavanda) en vez del violeta saturado plano.
                 half glow = saturate((max(input.color.r, max(input.color.g, input.color.b)) - 1.0) * 4.0) * _GlowLdr;

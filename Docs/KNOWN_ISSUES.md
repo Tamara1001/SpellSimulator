@@ -13,6 +13,20 @@ Al resolver uno, no lo borres: marcalo resuelto y explicá cómo.
 una calcomanía de tinta (`InscribedDecal`) con collider sólido; si el mueble se rompía (la mesa de trabajo cambia su collider por piezas) o se
 movía siendo cinemático, la calcomanía quedaba flotando: invisible si estaba vacía, frenaba al jugador y se podía dibujar en ella. Ahora el
 collider es trigger (el rayo de dibujo lo ve, el cuerpo lo atraviesa), sigue siempre a su superficie y se borra si el collider se apaga.
+### KI-234
+🟢 `abierto 2026-12-08 (PC2, puente18)` — Puente del arroyo: falta la causa de fondo del corte de juntas al armarse en el build (el smoke del Editor pasa). Ahora queda fijo y caminable; la causa la da el log `[Puente] … queda fijo` de la próxima prueba.
+
+### KI-232
+🟢 `abierto 2026-12-08 (PC2, cueva-tierra18)` — El polvo al pegar de las rocas de tierra sale solo en el anfitrión: las copias de red son cinemáticas y no chocan. Si hace falta, se puede mandar por `NetEffectsSync`.
+
+### KI-233
+🟢 `abierto 2026-12-08 (PC2, cueva-tierra18)` — El piso de la cueva se ve con relieve, pero su collider sigue plano (diferencia de hasta 6 cm en el medio y 16 cm junto a las paredes).
+
+### KI-230
+🟢 `abierto 2026-12-08 (PC2, torre17)` — Las hojas de ambiente (`AmbientLeaves`) pueden cruzar otras estructuras (cabañas, Archivo) porque son partículas sin colisión. Solo se cortaron cerca de la torre.
+
+### KI-231
+🟢 `abierto 2026-12-08 (PC2, torre17)` — Las jardineras de las cabañas (piedras-flores14) tienen cabezas de flor de Lucio, pero no se revisó si su follaje sigue siendo de láminas de color.
 
 ### KI-227
 🟢 `resuelto 2026-12-09 (PC1), falta verlo en el Quest` — Triángulos amarillos («coronas», pasto o faroles con borde dorado) que aparecían a veces en VR.
