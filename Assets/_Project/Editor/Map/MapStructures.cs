@@ -1385,6 +1385,10 @@ namespace SpellSimulator.EditorTools.Map
 
         // ---------------------------------------------------------------- puesto de suministros
 
+        /// <summary>Caja y barril sueltos del puesto de suministros (estandares24): nombres y lugar (x, z locales del puesto).</summary>
+        public const string SupplyCrateName = "SupplyStall_Crate", SupplyBarrelName = "SupplyStall_Barrel";
+        public static readonly Vector2 SupplyCrateAt = new Vector2(-0.9f, -1.1f), SupplyBarrelAt = new Vector2(0.9f, -1.1f);
+
         /// <summary>Puesto con toldo a rayas: mostrador con un cofre de papeles y uno de runas de piedra.</summary>
         private static void SupplyStall(Transform parent, Site site)
         {
@@ -1401,13 +1405,13 @@ namespace SpellSimulator.EditorTools.Map
                     float top = min + h;
                     Col(t, new Vector3(sx * 1.35f, (g - 0.3f + top) * 0.5f, z), new Vector3(0.1f, top - g + 0.3f, 0.1f));
                 }
-            // Mercadería al costado con el kit de muebles (caja, canasta y barril); los colliders, las mismas cajas de antes.
-            float gc = Rel(t, -0.9f, -1.1f), gk = Rel(t, 0.9f, -1.1f);
-            BakeFitted(b, "SM_Caja_80", 0.5f, new Vector3(-0.9f, gc, -1.1f), 8f);
-            BakeFitted(b, "SM_Canasta", 0.28f, new Vector3(-0.92f, gc + 0.5f, -1.08f), -20f);
-            Col(t, new Vector3(-0.9f, gc + 0.25f, -1.1f), new Vector3(0.5f, 0.5f, 0.5f));
-            BakeFitted(b, "SM_Barril", 0.9f, new Vector3(0.9f, gk, -1.1f), 30f);
-            Col(t, new Vector3(0.9f, gk + 0.45f, -1.1f), new Vector3(0.55f, 0.9f, 0.55f));
+            // Mercadería al costado. estandares24: la caja y el barril son los estandar (MovablesSetup.Prop: agarrables, con fisica), ya no
+            // horneados en el puesto; la canasta queda horneada en el piso, al lado de la caja.
+            float gc = Rel(t, SupplyCrateAt.x, SupplyCrateAt.y), gk = Rel(t, SupplyBarrelAt.x, SupplyBarrelAt.y);
+            float gb = Rel(t, -0.35f, -1.25f);
+            BakeFitted(b, "SM_Canasta", 0.28f, new Vector3(-0.35f, gb, -1.25f), -20f);
+            MovablesSetup.Prop(parent, lit, SupplyCrateName, MovablesSetup.Kind.SmallBox, t.TransformPoint(new Vector3(SupplyCrateAt.x, gc + 0.02f, SupplyCrateAt.y)), yaw + 8f);
+            MovablesSetup.Prop(parent, lit, SupplyBarrelName, MovablesSetup.Kind.Barrel, t.TransformPoint(new Vector3(SupplyBarrelAt.x, gk + 0.02f, SupplyBarrelAt.y)), yaw + 30f);
             // Linterna de Coco colgada bajo el toldo, en la esquina del frente (vidrio HDR, sin luz real).
             WhaProps.CocoLanternInto(b, new Vector3(1.12f, min + 1.72f, 0.8f), 0.34f, TowerBuilder.LanternGlow, 0.12f);
             Finish(t, b, "Struct_SupplyStall");
@@ -2061,14 +2065,18 @@ namespace SpellSimulator.EditorTools.Map
             return canvas;
         }
 
-        /// <summary>Papel agarrable (clon de PaperCanvas, 45 cm, con fisica y Respawnable): plantilla de reaparicion y de reciclaje.</summary>
+        /// <summary>
+        /// Papel agarrable (clon de PaperCanvas, con fisica y Respawnable): plantilla de reaparicion y de reciclaje. estandares24: hoja S de
+        /// CanvasRules (35 cm), que entra en la bandeja de 50 × 38 (la de 45 cm la desbordaba y no era ningun preset).
+        /// </summary>
         private static GameObject PaperTemplate(string name)
         {
             var src = GameObject.Find("PaperCanvas");
             if (src == null) return null;
             var go = Object.Instantiate(src);
             go.name = name;
-            go.transform.localScale = new Vector3(0.45f, 0.45f, src.transform.localScale.z);
+            float side = CanvasRules.SheetSquare[(int)CanvasSize.S];
+            go.transform.localScale = new Vector3(side, side, src.transform.localScale.z);
             var rb = go.GetComponent<Rigidbody>();
             if (rb != null) { rb.isKinematic = false; rb.useGravity = true; }
             var grab = go.GetComponent<PhysicalCanvas>();

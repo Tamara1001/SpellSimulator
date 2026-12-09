@@ -943,21 +943,26 @@ namespace SpellSimulator.EditorTools.Map
             EditorUtility.SetDirty(grid);
         }
 
-        /// <summary>Dos faroles de pie entre los escritorios y los atriles (solo emisivo + bloom), fuera de la vista de la pista.</summary>
+        /// <summary>
+        /// Dos faroles de pie entre los escritorios y los atriles (solo emisivo + bloom), fuera de la vista de la pista. estandares24: el mismo
+        /// poste con el farol estandar arriba (farol de cristal de luz24, WhaProps.CocoLanternInto: encendido por el vidrio HDR, con pie porque
+        /// se apoya; el vidrio transparente se lo pone LanternGlassSetup al final del Build) en vez del farol viejo de vidrio cubico.
+        /// </summary>
         private static void LampsV7(Transform bench, Material material)
         {
             Mesh lamp = Cached("Lab_BenchLamp", () =>
             {
                 var b = new LowPolyMesh();
                 b.Frustum(Matrix4x4.identity, 0.03f, 0.025f, 0f, 1.85f, 6, WoodB);
-                b.Box(Matrix4x4.Translate(new Vector3(0f, 1.87f, 0f)), new Vector3(0.12f, 0.03f, 0.12f), Iron);
-                b.Box(Matrix4x4.Translate(new Vector3(0f, 1.97f, 0f)), new Vector3(0.09f, 0.17f, 0.09f), TowerBuilder.LanternGlow);
-                b.Frustum(Matrix4x4.Translate(new Vector3(0f, 2.05f, 0f)), 0.1f, 0.02f, 0f, 0.08f, 4, Iron, true, true);
-                b.Frustum(Matrix4x4.Translate(new Vector3(0f, 1.9f, 0f)), 0.075f, 0.075f, 0f, 0.14f, 8, TowerBuilder.LanternGlow * 0.45f, false);
+                b.Box(Matrix4x4.Translate(new Vector3(0f, 1.865f, 0f)), new Vector3(0.12f, 0.03f, 0.12f), Iron);
+                WhaProps.CocoLanternInto(b, new Vector3(0f, LabLampTop, 0f), LabLampHeight, TowerBuilder.LanternGlow);
                 return b;
             });
             foreach (float sx in new[] { -1f, 1f })
                 Part(sx < 0f ? "LabLamp_L" : "LabLamp_R", bench, lamp, material, LabArcLayout.Point(sx * LabArcLayout.LampDeg, LabArcLayout.LampRadius), Quaternion.identity).isStatic = true;
         }
+
+        /// <summary>Base (m, sobre el piso) y alto del farol de cristal de los faroles del laboratorio: apoyado en la chapa del poste.</summary>
+        internal const float LabLampTop = 1.88f, LabLampHeight = 0.38f;
     }
 }

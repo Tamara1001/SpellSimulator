@@ -574,7 +574,7 @@ namespace SpellSimulator.EditorTools.Map
         }
 
         /// <summary>Malla de 1 × 1 × 1 centrada en el origen con el cajón o el baúl de Muebles/ (o cajas de dos tonos si falta).</summary>
-        private static Mesh UnitCrateMesh(bool chest)
+        internal static Mesh UnitCrateMesh(bool chest)
         {
             string meshName = chest ? "TowerChest_Unit" : "TowerCrate_Unit";
             string model = WhaProps.Furniture + (chest ? "SM_Baul_Chico" : "SM_Caja_Unidad");

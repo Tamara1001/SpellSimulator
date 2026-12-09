@@ -138,7 +138,6 @@ namespace SpellSimulator.EditorTools.Map
         /// <summary>Luz calida de faroles y focos.</summary>
         private static readonly Color WarmLight = new Color(1f, 0.8f, 0.55f);
 
-        private const string BoxMaterialPath = "Assets/_Project/Materials/Crate.mat";
         private const string WindMaterialPath = "Assets/_Project/Materials/SpellStreak.mat";
         private const string WindLookPath = "Assets/_Project/Data/Elements/Wind.asset";
         private const string IconMaterialPath = "Assets/_Project/Materials/Canvas.mat";
@@ -225,7 +224,10 @@ namespace SpellSimulator.EditorTools.Map
             Assign(spawner, "windAnchor", windAnchor);
             Assign(spawner, "fireAnchor", fireAnchor);
             Assign(spawner, "fountainAnchor", fountainAnchor);
-            Assign(spawner, "boxMaterial", AssetDatabase.LoadAssetAtPath<Material>(BoxMaterialPath));
+            // estandares24: «+ Caja» crea la caja estandar (SM_Caja_Unidad, la de la biblioteca de la torre) con el material del mapa (color por
+            // vertice); el tinte por masa la aclara u oscurece. Antes era un cubo liso con Crate.mat.
+            Assign(spawner, "boxMaterial", material);
+            Assign(spawner, "boxMesh", TowerProps.UnitCrateMesh(false));
             Assign(spawner, "windParticleMaterial", AssetDatabase.LoadAssetAtPath<Material>(WindMaterialPath));
             CheckFireAnchor(fireAnchor.position, root.position);
 
