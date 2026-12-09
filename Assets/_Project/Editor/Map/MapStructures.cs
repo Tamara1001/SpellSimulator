@@ -699,17 +699,24 @@ namespace SpellSimulator.EditorTools.Map
             var b = new LowPolyMesh();
             int seed = 5300;
 
-            // Piso, paredes y techos interiores (los colliders siguen estas cajas).
+            // Piso, paredes y techos interiores: los colliders siguen siendo estas cajas, pero solo se dibuja la losa del piso (sus costados
+            // asoman bajo la boca). Lo que se ve adentro es la roca de CaveInterior (cueva-tierra18: «nada de cajas visibles»).
             Solid(b, t, new Vector3(0f, (f + bot) * 0.5f, -1.4f), new Vector3(9f, f - bot, 10.6f), CaveWall, CaveFloor);
-            Solid(b, t, new Vector3(0f, f + 1.9f, -6.4f), new Vector3(9f, 3.8f, 1.2f), CaveWall);
+            Col(t, new Vector3(0f, f + 1.9f, -6.4f), new Vector3(9f, 3.8f, 1.2f));
             foreach (float sx in new[] { -1f, 1f })
             {
-                Solid(b, t, new Vector3(sx * 3.8f, f + 1.9f, -2.9f), new Vector3(1.2f, 3.8f, 7f), CaveWall);
-                Solid(b, t, new Vector3(sx * 2.6f, f + 1.9f, 0.5f), new Vector3(2.8f, 3.8f, 1f), CaveWall);
-                Solid(b, t, new Vector3(sx * 1.8f, f + 1.6f, 2.1f), new Vector3(1.2f, 3.2f, 2.2f), CaveWall);
+                Col(t, new Vector3(sx * 3.8f, f + 1.9f, -2.9f), new Vector3(1.2f, 3.8f, 7f));
+                Col(t, new Vector3(sx * 2.6f, f + 1.9f, 0.5f), new Vector3(2.8f, 3.8f, 1f));
+                Col(t, new Vector3(sx * 1.8f, f + 1.6f, 2.1f), new Vector3(1.2f, 3.2f, 2.2f));
             }
-            Solid(b, t, new Vector3(0f, f + 3.8f, -2.9f), new Vector3(8.8f, 1f, 7f), CaveWall);
-            Solid(b, t, new Vector3(0f, f + 3.2f, 1.6f), new Vector3(3.6f, 1f, 3.2f), CaveWall);
+            Col(t, new Vector3(0f, f + 3.8f, -2.9f), new Vector3(8.8f, 1f, 7f));
+            Col(t, new Vector3(0f, f + 3.2f, 1.6f), new Vector3(3.6f, 1f, 3.2f));
+            var caveLantern = new Vector3(0f, f + 2.62f, -2.8f);
+            CaveInterior.Build(b, f, caveLantern, seed, new[]
+            {
+                new Vector2(0f, -4.9f), new Vector2(-2.4f, -2.2f), new Vector2(2.5f, -1.6f),   // portal, cofre, tintero
+                new Vector2(-2.7f, -5.4f), new Vector2(2.8f, -5.2f), new Vector2(-2.9f, -0.5f), new Vector2(2.9f, -3.6f),   // cristales
+            });
 
             // Boca: dos rocas y un dintel.
             foreach (float sx in new[] { -1f, 1f })
@@ -744,8 +751,9 @@ namespace SpellSimulator.EditorTools.Map
             for (int k = 0; k < drips.Length; k++)
             {
                 float len = 0.35f + 0.25f * ((k * 5) % 4) / 3f, r = 0.1f + 0.05f * (k % 3);
-                var m = Matrix4x4.TRS(new Vector3(drips[k].x, f + 3.32f, drips[k].z), Quaternion.Euler(180f, 37f * k, 0f), Vector3.one);
-                b.Frustum(m, r, 0f, 0f, len, 5, LowPolyMesh.Jitter(CaveWall, 0.04f, seed + 20 + k), false);
+                // Nacen dentro de la roca del techo (que se abolla hasta 0,32 m hacia arriba): no quedan colgando sueltas.
+                var m = Matrix4x4.TRS(new Vector3(drips[k].x, f + 3.62f, drips[k].z), Quaternion.Euler(180f, 37f * k, 0f), Vector3.one);
+                b.Frustum(m, r * 1.2f, 0f, 0f, len + 0.3f, 5, LowPolyMesh.Jitter(CaveWall, 0.04f, seed + 20 + k), false);
             }
 
             // Cristales en los rincones: racimos más grandes, celestes con puntas casi blancas (color de vertice, sin emision).
@@ -757,11 +765,15 @@ namespace SpellSimulator.EditorTools.Map
                     b.Frustum(cm, cr, cr * 0.85f, 0f, ch * 0.75f, 6, k % 2 == 0 ? CaveCrystal : CaveCrystalDeep, false);
                     b.Frustum(cm, cr * 0.85f, 0f, ch * 0.75f, ch, 6, CaveCrystalTip, false);
                 }
-            Solid(b, t, new Vector3(2.5f, f + 0.4f, -1.6f), new Vector3(0.6f, 0.8f, 0.6f), StoneB, StoneA);
+            // Pedestal del tintero: un bloque de roca tallada (antes una caja).
+            Chunk(b, new Vector3(2.5f, f + 0.38f, -1.6f), new Vector3(0.66f, 0.84f, 0.62f), 12f, seed + 30, StoneB, StoneA, 0.08f);
+            Col(t, new Vector3(2.5f, f + 0.4f, -1.6f), new Vector3(0.6f, 0.8f, 0.6f));
             Steps(b, t, 0f, 3.9f, 2.4f, f, CaveFloor);
             // Linterna Coco colgada del techo: es la fuente de la CaveLight (cálida), una sola luz.
-            WhaProps.CocoLanternInto(b, new Vector3(0f, f + 2.62f, -2.8f), 0.38f, TowerBuilder.LanternGlow, 0.32f);
-            Finish(t, b, "Struct_Cave");
+            WhaProps.CocoLanternInto(b, caveLantern, 0.38f, TowerBuilder.LanternGlow, 0.32f);
+            // Material de las piedras del mapa: las caras grises toman la piedra marrón con normales, las verdes el musgo; cristales y
+            // linterna (color saturado) quedan igual.
+            Finish(t, b, "Struct_Cave", MapBuilder.RockMaterial());
 
             BuildPortal(t, "cave", new Vector3(0f, f, -4.9f), 0f, PortalBase.Floor);
             FixedInkwell(t, "Inkwell_Cave", t.TransformPoint(new Vector3(2.5f, f + 0.8f, -1.6f)), t.eulerAngles.y);
@@ -774,8 +786,8 @@ namespace SpellSimulator.EditorTools.Map
             var light = lightGo.AddComponent<Light>();
             light.type = LightType.Point;
             light.color = new Color(1f, 0.76f, 0.5f);
-            light.range = 7f;
-            light.intensity = 1.1f;
+            light.range = 8.5f;   // llega a los rincones de la cámara (sigue siendo una sola luz, sin sombras)
+            light.intensity = 1.25f;
             light.shadows = LightShadows.None;
 
             CanvasDesigns.Sign(t, lit, "Sign_Struct_Cave", t.TransformPoint(new Vector3(3.6f, 0f, 6.2f)), t.forward,

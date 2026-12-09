@@ -205,6 +205,9 @@ namespace SpellSimulator.Output
             col.sharedMesh = filter.sharedMesh;
             col.enabled = rise >= 1f; // mientras emerge no empuja ni se pisa
             if (rise < 1f) go.AddComponent<SolidRise>().Init(go.transform.position, d.final, RiseSeconds * (1f - rise), col);
+            // cueva-tierra18: polvo donde la pieza rompe el suelo (una de cada dos, el sistema de Puffs es chico y compartido).
+            if (record && rise < 1f && batch.Count % 2 == 1)
+                Reactions.Puffs.Emit(Reactions.Puffs.Kind.Dust, Vector3.Lerp(d.start, d.final, 0.5f), Mathf.Clamp(Mathf.Max(d.scale.x, d.scale.z) * 2.5f, 0.35f, 1f), 2);
             Track(go, d.fixedShape, age);
             if (record) OriginCollisionGuard.Attach(go, col, spawnOrigin); // atriles14
             if (record)

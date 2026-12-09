@@ -8,6 +8,12 @@ Al resolver uno, no lo borres: marcalo resuelto y explicá cómo.
 
 ## Abiertos
 
+### KI-232
+🟢 `abierto 2026-12-08 (PC2, cueva-tierra18)` — El polvo al pegar de las rocas de tierra sale solo en el anfitrión: las copias de red son cinemáticas y no chocan. Si hace falta, se puede mandar por `NetEffectsSync`.
+
+### KI-233
+🟢 `abierto 2026-12-08 (PC2, cueva-tierra18)` — El piso de la cueva se ve con relieve, pero su collider sigue plano (diferencia de hasta 6 cm en el medio y 16 cm junto a las paredes).
+
 ### KI-230
 🟢 `abierto 2026-12-08 (PC2, torre17)` — Las hojas de ambiente (`AmbientLeaves`) pueden cruzar otras estructuras (cabañas, Archivo) porque son partículas sin colisión. Solo se cortaron cerca de la torre.
 

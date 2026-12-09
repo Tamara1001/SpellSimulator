@@ -14,7 +14,7 @@ namespace SpellSimulator.Output
     /// </summary>
     public static class RockSpell
     {
-        private const int Variants = 4;
+        private const int Variants = 6;   // cueva-tierra18: mas formas distintas (antes 4)
         internal const int VariantCount = Variants;
         private const float SpawnGap = 0.1f;
 
@@ -44,7 +44,8 @@ namespace SpellSimulator.Output
                 Debug.Log($"[Roca] forma solida de {pieces} piezas ({(plan.Has(PlanPrimitive.Jet) ? "columna" : "estacas")}){(RockMath.IsPermanent(plan.Focus) ? " fija" : "")}");
                 return;
             }
-            float radius = RockMath.Radius(frame.Radius, spell.inkPower);
+            // cueva-tierra18: cada roca de un tamaño algo distinto (el radio viaja en RockData, los clientes lo copian).
+            float radius = Mathf.Clamp(RockMath.Radius(frame.Radius, spell.inkPower) * RockMath.SizeJitter(Random.value), RockMath.MinRadius, RockMath.MaxRadius);
             float formSeconds = RockMath.FormSeconds(radius);
             float mass = RockMath.Mass(radius);
             int variant = Random.Range(0, Variants);
@@ -66,10 +67,12 @@ namespace SpellSimulator.Output
             rb.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
             // Una roca pesada que nace solapada con el jugador lo corre despacio, no lo catapulta.
             rb.maxDepenetrationVelocity = 2f;
+            rb.angularDamping = RockMath.AngularDamping;   // cueva-tierra18: rueda poco, se asienta
 
             var col = go.AddComponent<MeshCollider>();
             col.convex = true;
             col.sharedMesh = filter.sharedMesh;
+            col.sharedMaterial = HeavyMaterial;
             col.enabled = false; // mientras se forma no estorba ni se puede agarrar
 
             var movable = go.AddComponent<Movable>();
@@ -79,6 +82,7 @@ namespace SpellSimulator.Output
             expiring.Init(RockMath.LifeSeconds, RockMath.ShrinkSeconds);
 
             go.AddComponent<Reactions.GroundImpact>();   // fisica-suelo2: al caer o pegar fuerte en el suelo hunde un crater
+            go.AddComponent<HeavyRock>();                 // cueva-tierra18: cae pesada y levanta polvo al pegar
             var forming = go.AddComponent<RockForming>();
             forming.Init(rb, col, radius, formSeconds);
             // atriles14: mientras siga encimada no choca con el papel ni con su atril (una roca grande caia sobre las patas y lo tiraba).
@@ -129,6 +133,7 @@ namespace SpellSimulator.Output
             var col = go.AddComponent<MeshCollider>();
             col.convex = true;
             col.sharedMesh = filter.sharedMesh;
+            col.sharedMaterial = HeavyMaterial;
             col.enabled = false;
             go.AddComponent<Movable>().SetName("roca");
             go.AddComponent<RockForming>().InitReplica(col, radius, formSeconds, elapsed);
@@ -170,6 +175,20 @@ namespace SpellSimulator.Output
                 aliveTotal--;
             }
         }
+
+        private static PhysicsMaterial heavyMaterial;
+
+        /// <summary>
+        /// Material fisico de las rocas del hechizo (cueva-tierra18): casi sin rebote y con friccion alta, para que pegue seco y no
+        /// patine. UNO para todas (se crea una vez), como el hielo de WaterMeshes.
+        /// </summary>
+        internal static PhysicsMaterial HeavyMaterial => heavyMaterial != null ? heavyMaterial : heavyMaterial = new PhysicsMaterial("RocaPesada")
+        {
+            bounciness = 0.02f,
+            dynamicFriction = 0.7f,
+            staticFriction = 0.85f,
+            bounceCombine = PhysicsMaterialCombine.Minimum,
+        };
 
         internal static Mesh MeshFor(int variant)
         {

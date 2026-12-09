@@ -5,6 +5,11 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-08 — Cueva con interior de roca y rocas de tierra con polvo, tamaño variable y peso (cueva-tierra18)
+
+- La cueva tiene interior de roca: paredes irregulares con la piedra del mapa (`CaveInterior`, sobre los mismos colliders), piso con relieve, peñascos y piedritas, y luz cálida pintada en los vértices. La colisión no cambia. Necesita regenerar el mapa.
+- Las rocas de tierra levantan polvo al nacer y al caer (`Puffs`), salen de tamaños distintos (0,82–1,22, 6 formas) y caen pesadas, sin rebote (`HeavyRock`, material `RocaPesada`). `CuevaTierra18Tests` (4).
+
 ## 2026-12-08 — Torre sin pastitos flotando, macetas con follaje de Lucio y rocas de tierra de piedra (torre17)
 
 - Torre: las hojas del ambiente ya no cruzan la torre (se veían como pastitos flotando en el tutorial; `AmbientLeavesMath.NearTower`, 12 m) y no crece pasto bajo el talud de la base (`MapDetails.TowerGrassClearRadius`, 8,8 m).

@@ -39,6 +39,7 @@ namespace SpellSimulator.Output
             t = Mathf.Clamp01(elapsed / seconds);
             replica = true;
             transform.localScale = Vector3.one * (radius * Mathf.SmoothStep(0f, 1f, t));
+            if (t < 0.25f) Reactions.Puffs.Emit(Reactions.Puffs.Kind.Dust, transform.position, RockMath.DustSize(radius), 3);
         }
 
         public void Init(Rigidbody body, Collider collider, float rockRadius, float formSeconds)
@@ -51,6 +52,8 @@ namespace SpellSimulator.Output
             phase = Random.value * 6.28f;
             spinAxis = Random.onUnitSphere;
             transform.localScale = Vector3.zero;
+            // cueva-tierra18: la roca junta polvo al nacer (bocanadas compartidas de Puffs, sin objetos nuevos).
+            Reactions.Puffs.Emit(Reactions.Puffs.Kind.Dust, basePos, RockMath.DustSize(radius), 3);
         }
 
         private void Update()
@@ -72,6 +75,8 @@ namespace SpellSimulator.Output
 
             transform.localScale = Vector3.one * radius;
             col.enabled = true;
+            // Al soltarse, un poco de polvo que se le cae (se ve el peso antes de caer).
+            Reactions.Puffs.Emit(Reactions.Puffs.Kind.Dust, transform.position, RockMath.DustSize(radius) * 0.7f, 2);
             if (hover) { Destroy(this); return; } // queda flotando
             rb.isKinematic = false;
             rb.useGravity = true;
