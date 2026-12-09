@@ -11,6 +11,8 @@ namespace SpellSimulator.World
     /// culling lo vea donde se dibuja. Las mallas sueltas (el pelo y lo que cuelgue del cuerpo) se dibujan con
     /// <c>Graphics.RenderMesh</c> cada cuadro. El aspecto (piel, ropa, cara: property blocks de AvatarAppearance) se copia cada
     /// pocos cuadros, y si cambian las partes (otro peinado) el clon se rearma. Sin asignaciones por cuadro.
+    /// avatar23: si cambia el aspecto (<see cref="MirrorSubjects.Version"/>: el vestidor del espejo, lo que llega por red) se rearma y copia en el
+    /// mismo cuadro, sin esperar. Y el bloque que se pone sin índice (el color del pelo) también se copia: antes el pelo no cambiaba de color.
     /// </summary>
     internal sealed class MirrorAvatarCopy
     {
@@ -37,6 +39,7 @@ namespace SpellSimulator.World
         private int signature;
         private int lastScan = int.MinValue / 2, lastBlocks = int.MinValue / 2;
         private bool visible;
+        private int version = int.MinValue;
 
         internal MirrorAvatarCopy(Transform source, Transform parent, int layer)
         {
@@ -113,14 +116,16 @@ namespace SpellSimulator.World
         internal void Sync(Vector4 plane, int frame)
         {
             if (source == null) return;
-            if (frame - lastScan >= ScanInterval)
+            bool touched = version != MirrorSubjects.Version;
+            if (touched || frame - lastScan >= ScanInterval)
             {
+                version = MirrorSubjects.Version;
                 lastScan = frame;
                 if (Signature() != signature) Rebuild();
             }
             visible = true;
             anchor.SetPositionAndRotation(FakeMirrorMath.Reflect(plane, source.position), Quaternion.identity);
-            bool blocks = frame - lastBlocks >= BlockInterval;
+            bool blocks = touched || frame - lastBlocks >= BlockInterval;
             if (blocks) lastBlocks = frame;
 
             for (int i = 0; i < cloneSkins.Count; i++)
@@ -133,7 +138,7 @@ namespace SpellSimulator.World
                 int count = cloneSlots[i];
                 for (int m = 0; m < count; m++)
                 {
-                    src.GetPropertyBlock(block, m);
+                    ReadBlock(src, block, m);
                     clone.SetPropertyBlock(block, m);
                 }
             }
@@ -152,7 +157,7 @@ namespace SpellSimulator.World
                 {
                     Material material = part.Materials[m];
                     if (material == null) continue;
-                    if (blocks) src.GetPropertyBlock(part.Blocks[m], m);
+                    if (blocks) ReadBlock(src, part.Blocks[m], m);
                     var rp = new RenderParams(material)
                     {
                         layer = layer,
@@ -165,6 +170,15 @@ namespace SpellSimulator.World
                     Graphics.RenderMesh(rp, mesh, m, matrix);
                 }
             }
+        }
+
+        /// <summary>
+        /// avatar23: el bloque de un material: el de su índice o, si no tiene, el del renderer entero (AvatarAppearance pinta el pelo sin índice).
+        /// </summary>
+        private static void ReadBlock(Renderer src, MaterialPropertyBlock into, int index)
+        {
+            src.GetPropertyBlock(into, index);
+            if (into.isEmpty) src.GetPropertyBlock(into);
         }
 
         /// <summary>Borra los clones.</summary>

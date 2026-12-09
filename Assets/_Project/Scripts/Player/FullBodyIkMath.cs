@@ -28,6 +28,13 @@ namespace SpellSimulator.Player
         public const float SpineShare = 0.4f;
         /// <summary>Qué tan rápido el brazo pasa de suelto a la mano y al revés (peso por segundo: 4 → 0,25 s).</summary>
         public const float ReachRate = 4f;
+        /// <summary>
+        /// avatar23: distancia mínima de la mano suelta al eje del cuerpo, en medios anchos de hombros (1 = justo debajo del hombro). Con las manos
+        /// pegadas al torso (Tamara) se veía rígido: la mano suelta queda un poco por fuera del hombro.
+        /// </summary>
+        public const float HandClearance = 1.25f;
+        /// <summary>avatar23: más adelante que esto (en medios anchos de hombros) la mano está delante del cuerpo y no se aparta.</summary>
+        public const float FrontFree = 1f;
 
         /// <summary>Giro y cabeceo del torso respecto de la cadera (grados). Vacío: arranca donde está la cabeza.</summary>
         public struct Torso
@@ -79,6 +86,22 @@ namespace SpellSimulator.Player
         /// +1 derecho. <paramref name="reach"/>: largo del brazo (brazo + antebrazo). <paramref name="swing"/>: adelante/atrás al caminar (m).
         /// </summary>
         public static Vector3 RestWrist(float side, float reach, float swing) =>
-            new Vector3(side * 0.07f * reach, -0.9f * reach, 0.08f * reach + swing);
+            new Vector3(side * 0.12f * reach, -0.88f * reach, 0.06f * reach + swing); // avatar23: antes 0,07 de costado (pegada al cuerpo)
+
+        /// <summary>
+        /// avatar23: aparta una mano suelta del torso. <paramref name="local"/>: la muñeca en el marco del cuerpo, relativa al eje del pecho (x al
+        /// costado, z adelante). Al costado del cuerpo la mano queda al menos a <see cref="HandClearance"/> medios anchos de hombros de su lado;
+        /// delante del cuerpo (más de <see cref="FrontFree"/>) queda libre, con una transición suave entre las dos.
+        /// </summary>
+        public static Vector3 KeepClear(Vector3 local, float side, float shoulderHalf)
+        {
+            if (shoulderHalf <= 0f) return local;
+            float front = shoulderHalf * FrontFree;
+            float beside = Mathf.Clamp01((front - local.z) / (front * 0.5f)); // 1 al costado o atrás, 0 bien adelante
+            float required = shoulderHalf * HandClearance * beside;
+            float s = side < 0f ? -1f : 1f;
+            if (s * local.x < required) local.x = s * required;
+            return local;
+        }
     }
 }

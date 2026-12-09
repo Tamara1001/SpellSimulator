@@ -39,6 +39,7 @@ namespace SpellSimulator.Player
         {
             if (look == null || look.Length <= (int)AvatarOption.Skin) return;
             VrFloatingHands.TintLook(skin, cuffs, look[(int)AvatarOption.Skin], look[(int)AvatarOption.Tunic]);
+            World.MirrorSubjects.Touch();
         }
         private bool visible = true;
         // LOD (opt-faseB-red): cada cuántos cuadros se posan y si se animan los dedos (lo decide Net.NetPlayer con RemoteLodMath).
@@ -71,7 +72,12 @@ namespace SpellSimulator.Player
             GameObject model = Instantiate(asset, avatarRoot, false);
             model.name = "ManosRemotas";
             VrRemoteHands hands = model.AddComponent<VrRemoteHands>();
-            if (hands.Bind()) return hands;
+            if (hands.Bind())
+            {
+                // avatar23: el espejo también refleja las manitos (el cuerpo remoto esconde las suyas cuando se ven estas).
+                World.MirrorSubjects.Register(model.transform);
+                return hands;
+            }
             model.SetActive(false);
             Destroy(model);
             return null;

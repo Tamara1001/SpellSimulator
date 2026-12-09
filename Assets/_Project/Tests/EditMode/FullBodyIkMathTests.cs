@@ -57,5 +57,24 @@ namespace SpellSimulator.Tests
             Assert.Less(left.y, -0.5f, "cuelga casi estirado");
             Assert.Less(left.magnitude, 0.6f + 1e-4f, "no pide más largo que el brazo");
         }
+
+        [Test]
+        public void KeepClear_HandBesideBodyStaysOutsideTheShoulder()
+        {
+            // avatar23: la mano suelta pegada al torso (Tamara) se aparta hasta un poco por fuera del hombro, de su lado.
+            const float half = 0.27f;
+            Vector3 left = FullBodyIkMath.KeepClear(new Vector3(-0.1f, -0.6f, 0f), -1f, half);
+            Assert.AreEqual(-half * FullBodyIkMath.HandClearance, left.x, 1e-4f);
+            Assert.AreEqual(-0.6f, left.y, 1e-6f, "solo se corre al costado");
+            Vector3 right = FullBodyIkMath.KeepClear(new Vector3(0.05f, -0.6f, -0.1f), 1f, half);
+            Assert.AreEqual(half * FullBodyIkMath.HandClearance, right.x, 1e-4f);
+            Vector3 wide = new Vector3(0.5f, -0.5f, 0f);
+            Assert.AreEqual(wide, FullBodyIkMath.KeepClear(wide, 1f, half), "si ya está afuera, no se toca");
+            Vector3 ahead = new Vector3(0f, -0.2f, half * 2f);
+            Assert.AreEqual(ahead, FullBodyIkMath.KeepClear(ahead, 1f, half), "delante del cuerpo queda libre");
+            Vector3 mid = FullBodyIkMath.KeepClear(new Vector3(0f, -0.4f, half * 0.75f), 1f, half);
+            Assert.Greater(mid.x, 0f);
+            Assert.Less(mid.x, half * FullBodyIkMath.HandClearance, "entre el costado y adelante, una transición suave");
+        }
     }
 }

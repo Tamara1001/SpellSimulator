@@ -166,6 +166,7 @@ namespace SpellSimulator.Player
                 slot.renderer.SetPropertyBlock(block, slot.index);
             }
             ApplyHair();
+            World.MirrorSubjects.Touch(); // avatar23: el espejo se pone al día en este mismo cuadro
         }
 
         private void ApplyHair()

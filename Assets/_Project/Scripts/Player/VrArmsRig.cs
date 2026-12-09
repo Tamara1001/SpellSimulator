@@ -177,6 +177,8 @@ namespace SpellSimulator.Player
                 LocalVr = this;
                 lookCuffs = VrFloatingHands.Apply(skin, bones, layer);
                 FloatingHands = lookCuffs != null;
+                // avatar23: las manitos que ve el jugador también salen en el espejo (la mano del cuerpo se esconde en su lugar, PlayerAvatar).
+                if (FloatingHands) World.MirrorSubjects.Register(transform);
                 if (!FloatingHands) Debug.LogWarning("[VrArmsRig] No se pudieron armar las manitos flotantes (¿FBX sin Read/Write?): quedan los brazos.", owner);
             }
             // Piel y mangas con el color del vestidor, y que lo sigan si se cambia en el ropero (manos13).
@@ -200,8 +202,11 @@ namespace SpellSimulator.Player
         private Renderer lookSkin;
         private Transform[] lookCuffs;
 
-        private void ApplyLocalLook() =>
+        private void ApplyLocalLook()
+        {
             VrFloatingHands.TintLook(lookSkin, lookCuffs, AvatarAppearance.Current(AvatarOption.Skin), AvatarAppearance.Current(AvatarOption.Tunic));
+            World.MirrorSubjects.Touch();
+        }
 
         // ---- Diagnóstico de manos (manos13): un renglón en el log cuando cambia el modo o el rastreo de una mano, para el logcat del Quest.
         private int diagState = -1;

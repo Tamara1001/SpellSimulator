@@ -46,6 +46,7 @@ namespace SpellSimulator.Player
         private LocalPlayerContext context;
         private Transform rightHold, leftHold;
         private readonly float[] reachWeight = new float[2];
+        private readonly bool[] hideHand = new bool[2]; // avatar23: en VR se ven (y se reflejan) las manitos; la mano del modelo se esconde
         private readonly Vector3[] reachTarget = new Vector3[2];
         private readonly float[] wristCurls = new float[VrGripPose.DigitCount];
 
@@ -367,8 +368,10 @@ namespace SpellSimulator.Player
             arms[0].Pose(armFrame, new Vector2(armSwing, armBalance), gaitWeight, forearmBlend);
             arms[1].Pose(armFrame, new Vector2(-armSwing, armBalance), gaitWeight, forearmBlend);
             UpdateReach(dt);
-            arms[0].Reach(reachTarget[0], reachWeight[0], armFrame);
-            arms[1].Reach(reachTarget[1], reachWeight[1], armFrame);
+            // avatar23: la mano suelta se aparta del torso (estaba pegada) antes de ir, con su peso, hacia la mano real.
+            float shoulderHalf = 0.5f * Vector3.Distance(arms[0].Shoulder, arms[1].Shoulder);
+            arms[0].Reach(reachTarget[0], reachWeight[0], armFrame, chest.position, shoulderHalf, hideHand[0]);
+            arms[1].Reach(reachTarget[1], reachWeight[1], armFrame, chest.position, shoulderHalf, hideHand[1]);
             foreach (Leg leg in legs) leg.Solve(frame);
             WriteBodyPose();
 
@@ -421,10 +424,12 @@ namespace SpellSimulator.Player
             {
                 bool isRight = i == 1;
                 bool reaching = false;
+                hideHand[i] = false;
                 if (rig != null && rig.TryGetHand(isRight, out Vector3 wrist, out _, wristCurls))
                 {
                     reachTarget[i] = wrist;
                     reaching = true;
+                    hideHand[i] = rig.FloatingHands; // las manitos se dibujan ahí (y se reflejan en el espejo)
                 }
                 else if (interactor != null)
                 {
@@ -704,6 +709,7 @@ namespace SpellSimulator.Player
             private readonly Transform hand;
             private readonly Quaternion upperRest;
             private readonly Quaternion forearmRest;
+            private readonly Vector3 handScale;
             private readonly float side;
             private Vector2 forearmMotion;
 
@@ -714,8 +720,12 @@ namespace SpellSimulator.Player
                 this.hand = hand;
                 upperRest = upper.localRotation;
                 forearmRest = forearm.localRotation;
+                handScale = hand.localScale;
                 this.side = side;
             }
+
+            /// <summary>Hombro (posición del brazo), para medir el ancho de hombros.</summary>
+            internal Vector3 Shoulder => upper.position;
 
             internal static Arm Bind(Dictionary<string, Transform> bones, string side)
             {
@@ -742,13 +752,18 @@ namespace SpellSimulator.Player
             /// multiplayer22: IK de dos huesos hacia <paramref name="target"/>, mezclado con la pose de la marcha según <paramref name="weight"/>
             /// (la muñeca va de donde la dejó el balanceo a la mano). El codo sale abajo, atrás y hacia afuera, como en los remotos.
             /// </summary>
-            internal void Reach(Vector3 target, float weight, Quaternion frame)
+            internal void Reach(Vector3 target, float weight, Quaternion frame, Vector3 bodyCenter, float shoulderHalf, bool hide)
             {
-                if (weight <= 0f) return;
+                hand.localScale = hide ? handScale * 0.001f : handScale;
+                // avatar23: la muñeca suelta (la de la marcha) se aparta del torso; con peso, va hacia la mano real tal cual.
+                Vector3 free = Quaternion.Inverse(frame) * (hand.position - bodyCenter);
+                Vector3 cleared = FullBodyIkMath.KeepClear(free, side, shoulderHalf);
+                bool pushed = (cleared - free).sqrMagnitude > 1e-6f;
+                if (weight <= 0f && !pushed) return;
                 float upperLength = Vector3.Distance(upper.position, forearm.position);
                 float forearmLength = Vector3.Distance(forearm.position, hand.position);
                 Vector3 shoulder = upper.position;
-                Vector3 wrist = Vector3.Lerp(hand.position, target, FullBodyIkMath.Ease(weight));
+                Vector3 wrist = Vector3.Lerp(bodyCenter + frame * cleared, target, FullBodyIkMath.Ease(weight));
                 Vector3 bend = frame * new Vector3(side * 0.4f, -0.6f, -0.7f);
                 Vector3 elbow = VrArmMath.Elbow(shoulder, wrist, bend, Vector3.down, upperLength, forearmLength, out _);
                 AimBone(upper, forearm, elbow);

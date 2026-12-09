@@ -211,7 +211,7 @@ namespace SpellSimulator.Player
             {
                 if (weight >= 1f) return hand;
                 float reach = upperLength + lowerLength;
-                Vector3 rest = upper.position + frame * FullBodyIkMath.RestWrist(side, reach, side * swing * 0.18f * reach);
+                Vector3 rest = upper.position + frame * FullBodyIkMath.RestWrist(side, reach, side * swing * 0.18f * reach); // avatar23: más separada del cuerpo
                 return Vector3.Lerp(rest, hand, FullBodyIkMath.Ease(weight));
             }
 

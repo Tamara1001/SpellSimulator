@@ -14,6 +14,15 @@ namespace SpellSimulator.World
         /// <summary>Los cuerpos registrados (puede haber destruidos: comparar con null).</summary>
         public static IReadOnlyList<Transform> All => all;
 
+        /// <summary>
+        /// avatar23: sube cada vez que cambia el aspecto de algún cuerpo (vestidor, aspecto que llega por red, manitos). Las copias del espejo
+        /// lo comparan y se ponen al día en el mismo cuadro (antes esperaban hasta 30 cuadros).
+        /// </summary>
+        public static int Version { get; private set; }
+
+        /// <summary>avatar23: avisa que cambió el aspecto de un cuerpo (lo llaman AvatarAppearance y las manitos).</summary>
+        public static void Touch() => Version++;
+
         /// <summary>Suma un cuerpo (la raiz del modelo, con sus SkinnedMeshRenderer y el pelo colgando).</summary>
         public static void Register(Transform body)
         {
@@ -29,6 +38,6 @@ namespace SpellSimulator.World
         }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetStatics() => all.Clear();
+        private static void ResetStatics() { all.Clear(); Version = 0; }
     }
 }
