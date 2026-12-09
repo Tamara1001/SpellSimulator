@@ -12,7 +12,7 @@ namespace SpellSimulator.UI
     public partial class MainMenu
     {
         private VisualElement tutorialPanel;
-        private Button tutorialPlay, tutorialSkip;
+        private Button tutorialPlay, tutorialSkip, tutorialBack;
         private bool tutorialAsked;
 
         private void OnSandboxClicked()
@@ -63,9 +63,40 @@ namespace SpellSimulator.UI
         private void HandleTutorialKeys(bool back, bool submit, int move)
         {
             if (back) { CloseTutorialPrompt(); return; }
-            bool onSkip = menu.focusController?.focusedElement == tutorialSkip;
-            if (move != 0) { (onSkip ? tutorialPlay : tutorialSkip).Focus(); HoverSound(); }
-            else if (submit) StartInk(() => ChooseTutorial(onSkip));
+            Focusable f = menu.focusController?.focusedElement;
+            // Tres opciones (tanda menu19): hacer, saltear y volver.
+            int i = f == tutorialSkip ? 1 : f == tutorialBack ? 2 : f == tutorialPlay ? 0 : -1;
+            if (move != 0)
+            {
+                i = i < 0 ? 0 : (i + move + 3) % 3;
+                (i == 0 ? tutorialPlay : i == 1 ? tutorialSkip : tutorialBack).Focus();
+                HoverSound();
+            }
+            else if (submit)
+            {
+                if (i == 2) CloseTutorialPrompt();
+                else if (i >= 0) StartInk(() => ChooseTutorial(i == 1));
+                else tutorialPlay.Focus();
+            }
+        }
+
+        /// <summary>
+        /// Clic en el fondo oscuro, fuera del cuadro (tanda menu19): cierra la pregunta y, si cayo sobre otra entrada del menu
+        /// (Multijugador, Ajustes...), la abre. Asi el submenu de Sandbox no traba el resto del menu.
+        /// </summary>
+        private void OnTutorialBackdrop(ClickEvent e)
+        {
+            if (e.target != tutorialPanel || state != State.Tutorial || InkCovering) return;
+            Vector2 at = e.position;
+            CloseTutorialPrompt();
+            for (int i = 0; i < order.Count; i++)
+            {
+                Button b = order[i];
+                if (b == null || b == sandbox || !b.worldBound.Contains(at)) continue;
+                Press(b);
+                TryActivate(b);
+                break;
+            }
         }
 
         private void BuildTutorialPrompt()
@@ -105,8 +136,14 @@ namespace SpellSimulator.UI
             tutorialSkip = new Button { name = "tutorial-skip", text = "Saltear (ir al nexo)" };
             On(tutorialSkip, () => StartInk(() => ChooseTutorial(true)));
             tutorialSkip.AddToClassList("mm-button");
+            // Volver (tanda menu19): sin esto la pregunta no se podia cerrar para ir a Multijugador u otra entrada. Tambien
+            // Esc / B (VR) / circulo del mando y el clic en el fondo.
+            tutorialBack = new Button { name = "tutorial-back", text = "Volver" };
+            On(tutorialBack, CloseTutorialPrompt);
+            tutorialBack.AddToClassList("mm-button");
+            tutorialBack.AddToClassList("mm-button--quiet");
             // Los botones nacen en runtime fuera del arbol con estilo de .mm-label: el texto salia negro (Button por defecto).
-            foreach (Button tb in new[] { tutorialPlay, tutorialSkip })
+            foreach (Button tb in new[] { tutorialPlay, tutorialSkip, tutorialBack })
             {
                 tb.style.color = new Color(0.98f, 0.93f, 0.78f);
                 tb.style.fontSize = 22f;
@@ -121,11 +158,16 @@ namespace SpellSimulator.UI
             tutorialSkip.RegisterCallback<PointerEnterEvent>(_ => tutorialSkip.Focus());
             tutorialPlay.RegisterCallback<PointerLeaveEvent>(_ => tutorialPlay.Blur());
             tutorialSkip.RegisterCallback<PointerLeaveEvent>(_ => tutorialSkip.Blur());
+            tutorialBack.RegisterCallback<PointerEnterEvent>(_ => tutorialBack.Focus());
+            tutorialBack.RegisterCallback<PointerLeaveEvent>(_ => tutorialBack.Blur());
+            tutorialBack.style.marginTop = 10f;
+            tutorialPanel.RegisterCallback<ClickEvent>(OnTutorialBackdrop);
 
             box.Add(title);
             box.Add(hint);
             box.Add(tutorialPlay);
             box.Add(tutorialSkip);
+            box.Add(tutorialBack);
             tutorialPanel.Add(box);
             menu.Add(tutorialPanel);
         }

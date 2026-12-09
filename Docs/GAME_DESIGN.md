@@ -155,6 +155,7 @@ plumas, pinceles, gomas, trapos y tinteros, cajas y baúles.
 > Controles pasaron al menú principal: botón **Ajustes** (Juego: reiniciar el mundo y olvidar lo aprendido, ambos con doble toque, lo roto
 > se rehace solo y mano principal; Control; Video; VR; Sonido) y **Controles y ayuda** (antes «Información»). En el juego, **Esc** abre ese
 > menú como pausa («Volver al juego», sin salir de la sala de red); con el grimorio abierto, Esc lo cierra. Lo de abajo es histórico.
+> **Menú (2026-12-09, menu19):** en VR, **B** del mando derecho es «volver» en todo el menú (en la pausa vuelve al juego, como Esc). La pregunta del Modo Sandbox tiene «Volver» y se cierra con Esc, B o un clic afuera. **PC: Ajustes → Video → «Campo de visión»** de 60 a 100° de a 5 (65 por defecto); en VR no aparece porque lo fija el visor.
 > **Ajustes → Video (2026-12-08, Tamara):** Sonido pasa a la columna izquierda, debajo de Juego. En Video, la **Calidad** (Baja/Media/Alta)
 > pone los valores por defecto y debajo hay 5 filas sueltas que se guardan: **Resolución 3D** (PC 50–100 %, visor 70–115 %, WebGL tope de
 > 720p/1080p/1440p/Nativa), **Sombras** (No/Cerca/Media/Lejos), **Brillo** (bloom, No/Sí), **Contornos** (No/Finos/Completos) y

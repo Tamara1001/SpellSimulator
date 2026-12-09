@@ -14,6 +14,13 @@ namespace SpellSimulator.Player
         private const string InvertYKey = "invertY";
         private const string SmoothTurnKey = "vrSmoothTurn";
         private const string BooksInHandKey = "vrBooksInHand";
+        private const string FieldOfViewKey = "pcFieldOfView";
+
+        /// <summary>[PC] Campo de vision (grados verticales): 65 por defecto (antes 60, tanda menu19), de 60 a 100 de a 5.</summary>
+        public const float FovDefault = 65f;
+        public const float FovMin = 60f;
+        public const float FovMax = 100f;
+        public const float FovStep = 5f;
 
         /// <summary>Cualquier opcion cambio (el interactor y la HUD lo escuchan).</summary>
         public static event Action Changed;
@@ -23,6 +30,29 @@ namespace SpellSimulator.Player
         private static int invertY = -1;
         private static int smoothTurn = -1;
         private static int booksInHand = -1;
+        private static float fieldOfView = -1f;
+
+        /// <summary>
+        /// [PC] Campo de vision de la camara (Ajustes → Video). En VR no se usa: el campo de vision lo fija el visor.
+        /// </summary>
+        public static float FieldOfView
+        {
+            get
+            {
+                if (fieldOfView < 0f) fieldOfView = Mathf.Clamp(PlayerPrefs.GetFloat(FieldOfViewKey, FovDefault), FovMin, FovMax);
+                return fieldOfView;
+            }
+            set
+            {
+                fieldOfView = Mathf.Clamp(value, FovMin, FovMax);
+                PlayerPrefs.SetFloat(FieldOfViewKey, fieldOfView);
+                Changed?.Invoke();
+            }
+        }
+
+        /// <summary>Un paso del campo de vision (dir -1 / +1), redondeado a multiplos de <see cref="FovStep"/> y dentro del rango.</summary>
+        public static float StepFov(float current, int dir)
+            => Mathf.Clamp(Mathf.Round(current / FovStep) * FovStep + Math.Sign(dir) * FovStep, FovMin, FovMax);
 
         /// <summary>[VR] True (por defecto) = agarrar un libro lo abre en la mano como libro 3D; false = en el panel del lector.</summary>
         public static bool VrBooksInHand

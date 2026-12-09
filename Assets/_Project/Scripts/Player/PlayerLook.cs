@@ -45,10 +45,22 @@ namespace SpellSimulator.Player
             mainCamera = Camera.main;
             if (mainCamera != null)
             {
-                baseFov = mainCamera.fieldOfView;
+                // PC: el campo de vision sale de Ajustes → Video (65 por defecto); en VR lo fija el visor y este valor no se usa.
+                baseFov = PlatformDetector.IsVR ? mainCamera.fieldOfView : PlayerSettings.FieldOfView;
                 currentFov = baseFov;
+                if (!PlatformDetector.IsVR) mainCamera.fieldOfView = baseFov;
             }
             if (cameraTransform == null) Debug.LogWarning("[PlayerLook] Falta asignar el CameraTransform.", this);
+        }
+
+        private void OnEnable() => PlayerSettings.Changed += OnSettingsChanged;
+        private void OnDisable() => PlayerSettings.Changed -= OnSettingsChanged;
+
+        /// <summary>Cambio el campo de vision en Ajustes: el zoom vuelve al valor nuevo (se ve en vivo en el menu).</summary>
+        private void OnSettingsChanged()
+        {
+            if (mainCamera == null || PlatformDetector.IsVR) return;
+            baseFov = PlayerSettings.FieldOfView;
         }
 
         private void Update()

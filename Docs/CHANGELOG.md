@@ -5,6 +5,11 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-09 — Menú: la pregunta de Sandbox se cierra y campo de visión en Ajustes de PC (menu19)
+
+- La pregunta «¿Saltear el tutorial?» no recibía teclas (faltaba `State.Tutorial` en `Update`) y no tenía salida. Ahora tiene botón «Volver» (también con el puntero de VR), se cierra con Esc, B del mando derecho en VR o Este del gamepad, y con un clic en el fondo (que además abre la entrada del menú que quedó debajo). B vale como «volver» en todo el menú de VR.
+- PC: campo de visión de 65° por defecto (antes 60), fila «Campo de visión» de 60 a 100 de a 5 en Ajustes → Video, guardada en `PlayerSettings` y aplicada en vivo por `PlayerLook`. En VR no aparece. Tests `FieldOfViewTests`. Docs: GAME_DESIGN.
+
 ## 2026-12-09 — VR: el gatillo con la mano vacía cierra el puño (puno19)
 
 - Decisión de Tamara: con mandos y la mano vacía, los dedos siguen al gatillo de forma analógica (`GrabTriggerMath.FistCurl`, de 5 % a 90 % del recorrido) y se abren al soltarlo. Si hay algo para agarrar, el gatillo lo agarra al pasar la mitad y desde ahí los dedos se apoyan en el objeto, como antes. El grip sigue cerrando la mano entera. Con manos rastreadas no cambia nada.
