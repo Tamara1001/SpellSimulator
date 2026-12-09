@@ -5,6 +5,12 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-09 — PC1: mapas dibujados más limpios (entrega)
+
+- Los tableros del mapa (nexo y demás) usan `Stylized_SinTinta.mat`: ya no se dibuja el contorno de tinta alrededor de cada piecita.
+- Un cuarto de los arbolitos del valle y sin aro de tinta en cada copa (`MapTowerMap`).
+- Al regenerar, `MapLayout` avisa «54 objetos distintos de la línea base»: son etiquetas que la línea base anota con x=0,185 y la escena centra en 0, no ajustes a mano. No se guardan en los overrides.
+
 ## 2026-12-09 — Tanda 25 (PC2): arreglos de Tamara y prueba de multijugador
 
 - **UI (ui25-grimorio, ui25-vr, ui25-textos, avisos25, barras25):** botones del grimorio por toque y sin encimarse, renombrar hechizos en VR,
