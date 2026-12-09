@@ -65,12 +65,16 @@ namespace SpellSimulator.World
             renderer.sharedMaterial = decalMaterial;
             renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             renderer.receiveShadows = false;
-            go.AddComponent<BoxCollider>().size = Vector3.one;
+            // Trigger: el rayo de dibujo lo ve (pide triggers) pero el cuerpo y la fisica lo atraviesan; una calcomania
+            // vacia es invisible y no debe sentirse como una pared o una mesa en el aire (KI-235).
+            var box = go.AddComponent<BoxCollider>();
+            box.size = Vector3.one;
+            box.isTrigger = true;
 
             var canvas = go.AddComponent<DrawingCanvas>();
             canvas.Prepare(Mathf.Clamp(Mathf.RoundToInt(Mathf.Max(pixelsPerMeter * size, 384f)), 128, 1024), brushMaterial, new Color(0f, 0f, 0f, 0f), 0.02f, EmissionSide.InkSide);
             var decal = go.AddComponent<InscribedDecal>();
-            decal.Init(canvas, caster, hit.collider.transform, size);
+            decal.Init(canvas, caster, hit.collider, size);
             decal.SetOwner(this);
             go.SetActive(true);
 

@@ -8,6 +8,12 @@ Al resolver uno, no lo borres: marcalo resuelto y explicá cómo.
 
 ## Abiertos
 
+### KI-235
+🟢 `resuelto 2026-12-09 (PC1), falta verlo en el Quest` — «Mesa invisible» y dibujar en el aire en la torre. Al dibujar sobre un mueble queda
+una calcomanía de tinta (`InscribedDecal`) con collider sólido; si el mueble se rompía (la mesa de trabajo cambia su collider por piezas) o se
+movía siendo cinemático, la calcomanía quedaba flotando: invisible si estaba vacía, frenaba al jugador y se podía dibujar en ella. Ahora el
+collider es trigger (el rayo de dibujo lo ve, el cuerpo lo atraviesa), sigue siempre a su superficie y se borra si el collider se apaga.
+
 ### KI-227
 🟢 `resuelto 2026-12-09 (PC1), falta verlo en el Quest` — Triángulos amarillos («coronas», pasto o faroles con borde dorado) que aparecían a veces en VR.
 Era el resplandor del tutorial copiando la malla combinada del static batching (solo Android). Las cáscaras de contorno saltean

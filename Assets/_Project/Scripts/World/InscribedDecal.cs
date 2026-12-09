@@ -18,9 +18,9 @@ namespace SpellSimulator.World
         private DrawingCanvas canvas;
         private SpellCaster caster;
         private Transform target;
+        private Collider targetCollider;
         private ElementReactive targetReactive;
         private float radius;
-        private bool follows;
         private Vector3 localPosition;
         private Quaternion localRotation;
         private Vector3 lastTargetPosition;
@@ -33,8 +33,10 @@ namespace SpellSimulator.World
         public Inscribable Owner { get; private set; }
         public void SetOwner(Inscribable owner) => Owner = owner;
 
-        public void Init(DrawingCanvas decalCanvas, SpellCaster spellCaster, Transform surface, float size)
+        public void Init(DrawingCanvas decalCanvas, SpellCaster spellCaster, Collider surfaceCollider, float size)
         {
+            targetCollider = surfaceCollider;
+            Transform surface = surfaceCollider != null ? surfaceCollider.transform : null;
             canvas = decalCanvas;
             CreatedAt = Time.time;
             caster = spellCaster;
@@ -42,10 +44,9 @@ namespace SpellSimulator.World
             radius = size * 0.5f;
             targetReactive = surface != null ? surface.GetComponentInParent<ElementReactive>() : null;
 
-            // Solo lo que se mueve necesita seguirlo (el terreno y la torre no).
-            var body = surface != null ? surface.GetComponentInParent<Rigidbody>() : null;
-            follows = body != null && !body.isKinematic;
-            if (follows)
+            // Sigue a su superficie aunque sea cinematica (lo que se lleva en la mano o lo que levanta un ejercicio): una
+            // calcomania que se queda donde estaba el objeto flota en el aire (KI-235).
+            if (surface != null)
             {
                 localPosition = surface.InverseTransformPoint(transform.position);
                 localRotation = Quaternion.Inverse(surface.rotation) * transform.rotation;
@@ -72,8 +73,12 @@ namespace SpellSimulator.World
 
         private void LateUpdate()
         {
-            if (target == null || !target.gameObject.activeInHierarchy) { Destroy(gameObject); return; }
-            if (!follows) return;
+            // Superficie apagada (un mueble roto cambia su collider por piezas): sin ella la calcomania quedaria en el aire.
+            if (target == null || !target.gameObject.activeInHierarchy || targetCollider == null || !targetCollider.enabled)
+            {
+                Destroy(gameObject);
+                return;
+            }
             if (target.position == lastTargetPosition && target.rotation == lastTargetRotation) return;
             lastTargetPosition = target.position;
             lastTargetRotation = target.rotation;
@@ -85,7 +90,7 @@ namespace SpellSimulator.World
         // Un crater, una quemadura o un charco encima del sello lo rompe.
         private void OnGroundMarked(ElementType element, Vector3 point)
         {
-            if (follows) return; // las marcas son del piso
+            if (target != null && target.GetComponentInParent<Rigidbody>() != null) return; // las marcas son del piso
             if (OwnSpellActive()) return; // el hechizo de este sello no lo rompe a si mismo
             if (Vector3.Distance(point, transform.position) < radius * 1.1f) Break($"{Describe(element)} arruino el sello.");
         }

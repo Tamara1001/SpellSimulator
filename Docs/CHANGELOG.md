@@ -5,6 +5,13 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-09 — Torre: sin «mesas invisibles» ni dibujo en el aire por calcomanías sueltas (PC1)
+
+- KI-235: las calcomanías de tinta (`Inscribable.CreateDecal`) tenían collider sólido y solo seguían a superficies con Rigidbody dinámico. Al
+  romper la mesa de trabajo (o mover algo cinemático) quedaban en el aire. Ahora son trigger, siguen siempre a su superficie y se borran
+  cuando su collider se apaga. Probado en Play: la de la mesa rota desaparece y la de la maceta flotante la sigue. EditMode 1540/1540, smoke
+  sin FAIL nuevos.
+
 ## 2026-12-09 — Quest: sin «coronas» amarillas de contorno y sin ventanas negras en el último piso de la torre (PC1)
 
 - KI-227: en el Quest aparecían triángulos amarillos sueltos (pasto, faroles, objetos) al mirar ciertos lugares. El static batching
