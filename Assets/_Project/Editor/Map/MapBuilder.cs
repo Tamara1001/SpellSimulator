@@ -75,7 +75,7 @@ namespace SpellSimulator.EditorTools.Map
             PlaceTierTemplates();
             FieldPortableInkwell();
             TowerProps.Build(map, lit, TowerOrigin());
-            MapTowerMap.Build(map, lit, TowerOrigin());
+            MapTowerMap.Build(map, FarMaterial(), TowerOrigin());   // entrega: sin contorno de tinta en cada piecita del dibujo
             MapTutorial.Build(map, lit, TowerOrigin());   // torre-tutorial: barrera, palanca de salteo, faroles y terraza
             TowerDecor.Build(lit);                        // arte-mapa2: ambientación del interior de la torre
             MapBelt.Build(map, lit, WorkshopGround(WorkshopLayout.ToolTable) + WorkshopLayout.Offset(new Vector3(-0.45f, 0.822f, -0.24f)));   // cinturon en la mesa del taller del bazar
