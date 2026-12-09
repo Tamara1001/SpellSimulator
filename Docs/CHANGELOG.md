@@ -5,6 +5,11 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-09 — Laboratorio 20 (L20c): espejo del atril, guía de 3 pasos y fantasmas del campo
+
+- Un tablero bajo detrás de LANZAR muestra «Así queda tu sello» (el lienzo del atril alto, sin girar la cabeza: `LabCanvasMirror`) y la guía ① Elegí los glifos → ② Dibujá o ajustá → ③ Tocá LANZAR, con el paso actual encendido (`LabStepGuide`).
+- En el campo, una flecha marca hacia dónde y qué tan fuerte va a soplar el viento, y un aro dónde y qué tan grande prende el fuego. Brillan al cambiar (`LabFieldGhosts`). Tests: `LabL20cTests`. Smoke: «laboratorio 20 (L20c)».
+
 ## 2026-12-09 — Piso de dibujo de la torre rearmado (piso-dibujo20)
 
 - Diseño de Tamara: al llegar por la escalera, una mesa larga tapa el paso a propósito (plumas, tintero de RECARGAR, el libro básico nuevo «Sigilo, símbolo y círculo», el Tomo II y el cinturón) y el recorrido sigue en sentido horario por atriles a 45° con su cartel numerado del 1 al 6: sigilo, símbolos, círculo, borrar y el atril de la tierra, cuya piedra cae en un pedestal bajo con borde (`TutorialLecternRules`, con test).

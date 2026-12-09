@@ -2817,6 +2817,27 @@ namespace SpellSimulator.EditorTools
                 Check(stepRows.Length >= 24 && barsDrawn == stepRows.Length && chosenRows > 0 && latchedKeys == chosenRows && launchReady && plusIcon,
                     $"laboratorio 20 (L20b): {barsDrawn}/{stepRows.Length} barras, {latchedKeys}/{chosenRows} opciones elegidas con la tecla hundida, + con icono ({plusIcon}), LANZAR listo ({launchReady})");
 
+                // Laboratorio 20 (L20c): el tablero central refleja el lienzo del atril y tiene la guía de 3 pasos; los fantasmas del
+                // campo siguen al viento (la flecha se alarga al subir la velocidad).
+                var mirrorLink = Object.FindFirstObjectByType<LabCanvasMirror>();
+                var stepGuide = Object.FindFirstObjectByType<LabStepGuide>();
+                var ghosts = Object.FindFirstObjectByType<LabFieldGhosts>();
+                bool ghostOk = false;
+                if (ghosts != null && envParams != null)
+                {
+                    float speedBefore = envParams.Get(LabVariableId.WindSpeed);
+                    envParams.Set(LabVariableId.WindSpeed, 2f);
+                    ghosts.Apply();
+                    float slow = ghosts.WindLength;
+                    envParams.Set(LabVariableId.WindSpeed, 14f);
+                    ghosts.Apply();
+                    ghostOk = ghosts.WindLength > slow + 0.5f && ghosts.FireRadius > 0f;
+                    envParams.Set(LabVariableId.WindSpeed, speedBefore);
+                    ghosts.Apply();
+                }
+                Check(mirrorLink != null && mirrorLink.Linked && stepGuide != null && stepGuide.Current >= 1 && stepGuide.Current <= 3 && ghostOk,
+                    $"laboratorio 20 (L20c): espejo del atril enlazado ({mirrorLink != null && mirrorLink.Linked}), guia en el paso {(stepGuide != null ? stepGuide.Current : 0)}, flecha del viento sigue la velocidad ({ghostOk})");
+
                 // Cartel «Laboratorio» de la entrada: estetica de los carteles del mundo, de cara a la torre.
                 var labSign = GameObject.Find("Sign_Lab");
                 bool signFacesTower = false;

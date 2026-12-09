@@ -121,6 +121,8 @@ namespace SpellSimulator.EditorTools.Map
             SealDesk(bench, material, sealBench, iconMaterial);
             FieldDesk(bench, material, sealBench);
             PreviewStand(bench, material, sealBench, caster);
+            GuideBoard(bench, material, sealBench);
+            FieldGhosts(root, material, spawner);
             AdvancedPanel(bench, material, sealBench);
             EnvironmentPanel(bench, material, sealBench);
             LampsV7(bench, material);
@@ -377,6 +379,140 @@ namespace SpellSimulator.EditorTools.Map
             arrow.GetComponent<MeshRenderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             Assign(display, "paperArrow", arrow.transform);
             EditorUtility.SetDirty(display);
+        }
+
+        // ---------------------------------------------------------------- L20c: tablero central y fantasmas del campo
+
+        private static readonly Color WindGhostGlow = new Color(0.8f, 1.6f, 2.2f), FireGhostGlow = new Color(2.4f, 1.1f, 0.35f);
+        private const float MirrorSize = 0.2f;
+
+        /// <summary>
+        /// L20c: tablero bajo detrás de la vista previa (no tapa el campo: queda por debajo de la línea de la pista). A la izquierda,
+        /// el espejo del lienzo del atril alto (<see cref="LabCanvasMirror"/>: lo que se dibuja o el sello que arman los controles,
+        /// sin girar la cabeza); a la derecha, la guía de 3 pasos (<see cref="LabStepGuide"/>).
+        /// </summary>
+        private static void GuideBoard(Transform bench, Material material, LabSealBench sealBench)
+        {
+            // 0,5 m de ancho: entra entre las esquinas de adelante de los escritorios (x = ±0,275 a z ≈ 1,07).
+            const float width = 0.5f, height = 0.32f, bottom = 0.97f, thickness = 0.025f;
+            float centerY = bottom + height * 0.5f;
+            Quaternion tilt = Quaternion.Euler(12f, 0f, 0f);
+            Vector3 center = new Vector3(0f, centerY, 0f);
+            var b = new LowPolyMesh();
+            foreach (float sx in new[] { -0.235f, 0.235f })
+            {
+                b.Box(Matrix4x4.Translate(new Vector3(sx, centerY * 0.5f, 0.03f)), new Vector3(0.03f, centerY, 0.03f), WoodB);
+                b.Box(Matrix4x4.Translate(new Vector3(sx, 0.015f, 0.03f)), new Vector3(0.06f, 0.03f, 0.16f), WoodB);
+            }
+            b.Box(Matrix4x4.TRS(center, tilt, Vector3.one), new Vector3(width, height, thickness), WoodA, Plank);
+            b.Box(Matrix4x4.TRS(center + tilt * new Vector3(0f, 0f, -thickness * 0.5f - 0.003f), tilt, Vector3.one), new Vector3(width - 0.02f, height - 0.02f, 0.006f), Sage);
+            b.Box(Matrix4x4.TRS(center + tilt * new Vector3(0f, 0f, -thickness * 0.5f - 0.007f), tilt, Vector3.one), new Vector3(width - 0.05f, height - 0.05f, 0.003f), PlaqueCream);
+            var board = Part("LabGuideBoard", bench, Save("Lab20_GuideBoard", b), material, PreviewLocal + new Vector3(0f, 0f, 0.28f), LabArcLayout.Facing(0f));   // detrás del pedestal (fondo a z = 0,96)
+            board.isStatic = true;
+
+            Vector3 n = tilt * Vector3.back, up = tilt * Vector3.up;
+            var face = Child(board.transform, "Face", center + n * (thickness * 0.5f + 0.009f)).transform;
+            face.localRotation = Quaternion.LookRotation(up, n);
+
+            // Espejo del lienzo del atril: misma malla y material que el lienzo, orientado como en el atril (LabCanvasMirror le pasa la
+            // instancia con la RenderTexture en runtime).
+            const float mirrorU = -0.115f, mirrorV = -0.02f;
+            DrawingCanvas source = sealBench != null && sealBench.SketchPad != null ? sealBench.SketchPad.Canvas : null;
+            MeshFilter sourceMf = source != null ? source.GetComponent<MeshFilter>() : null;
+            var sourceRenderer = source != null ? source.GetComponent<MeshRenderer>() : null;
+            if (sourceMf != null && sourceMf.sharedMesh != null && sourceRenderer != null)
+            {
+                var mirror = new GameObject("LabCanvasMirror");
+                mirror.transform.SetParent(face, false);
+                mirror.AddComponent<MeshFilter>().sharedMesh = sourceMf.sharedMesh;
+                var mr = mirror.AddComponent<MeshRenderer>();
+                mr.sharedMaterial = sourceRenderer.sharedMaterial;
+                mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                float k = MirrorSize / EaselCanvasSize;
+                Vector3 world = face.TransformPoint(new Vector3(mirrorU, 0.002f, mirrorV));
+                mirror.transform.localScale = Vector3.one;
+                Vector3 lossy = source.transform.lossyScale * k;
+                Vector3 parentScale = face.lossyScale;
+                mirror.transform.localScale = new Vector3(lossy.x / parentScale.x, lossy.y / parentScale.y, lossy.z / parentScale.z);
+                Quaternion rot = LabSealBenchMath.FaceRotation(SurfaceNormal(sourceMf), face.up, face.forward);
+                mirror.transform.rotation = rot;
+                Vector3 offset = Vector3.Scale(sourceMf.sharedMesh.bounds.center, mirror.transform.lossyScale);
+                mirror.transform.position = world - rot * offset;
+                var link = mirror.AddComponent<LabCanvasMirror>();
+                link.Configure(source);
+                EditorUtility.SetDirty(link);
+            }
+            else Debug.LogWarning("[MapLab] el atril alto no tiene lienzo: el tablero central queda sin espejo.");
+            Text(face, "MirrorTitle", new Vector3(mirrorU, SurfaceTextY, 0.105f), Lying, new Vector2(0.22f, 0.026f), 0.14f, new Color(0.3f, 0.2f, 0.1f), "Así queda tu sello");
+
+            // Guía de 3 pasos.
+            Mesh disk = Cached("Lab20_StepDisk", () =>
+            {
+                var d = new LowPolyMesh();
+                d.Frustum(Matrix4x4.identity, 0.022f, 0.022f, 0f, 0.003f, 16, RingGlow);
+                return d;
+            });
+            var disks = new Renderer[LabStepGuideMath.StepCount];
+            var labels = new TextMeshPro[LabStepGuideMath.StepCount];
+            for (int i = 0; i < LabStepGuideMath.StepCount; i++)
+            {
+                float v = 0.08f - i * 0.08f;
+                var diskGo = Part("Step" + (i + 1), face, disk, material, new Vector3(0.02f, 0f, v), Quaternion.identity);
+                diskGo.GetComponent<MeshRenderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                disks[i] = diskGo.GetComponent<MeshRenderer>();
+                var num = Text(diskGo.transform, "Number", new Vector3(0f, 0.004f, 0f), Lying, new Vector2(0.04f, 0.04f), 0.26f, TextDark, (i + 1).ToString());
+                num.fontStyle = FontStyles.Bold;
+                labels[i] = Text(face, "StepLabel" + (i + 1), new Vector3(0.05f + 0.095f, SurfaceTextY, v), Lying, new Vector2(0.19f, 0.032f), 0.17f, TextDark,
+                    LabStepGuideMath.Labels[i]);
+                labels[i].alignment = TextAlignmentOptions.Left;
+                labels[i].fontStyle = FontStyles.Bold;
+            }
+            var guide = board.AddComponent<LabStepGuide>();
+            guide.Configure(sealBench, disks, labels);
+            EditorUtility.SetDirty(guide);
+        }
+
+        /// <summary>
+        /// L20c: fantasmas del campo (<see cref="LabFieldGhosts"/>): flecha en el piso donde aparece el viento y aro donde prende el
+        /// fuego, con las variables actuales. Solo emisivo, sin sombras ni colliders.
+        /// </summary>
+        private static void FieldGhosts(Transform root, Material material, LabSpawner spawner)
+        {
+            if (spawner == null) return;
+            var sso = new SerializedObject(spawner);
+            var windAnchor = sso.FindProperty("windAnchor").objectReferenceValue as Transform;
+            var fireAnchor = sso.FindProperty("fireAnchor").objectReferenceValue as Transform;
+            if (windAnchor == null || fireAnchor == null) { Debug.LogWarning("[MapLab] el spawner no tiene anclas de viento o fuego: sin fantasmas."); return; }
+            Mesh arrow = Cached("Lab20_WindGhost", () =>
+            {
+                var b = new LowPolyMesh();
+                b.Box(Matrix4x4.Translate(new Vector3(0f, 0.005f, 0.36f)), new Vector3(0.08f, 0.01f, 0.72f), WindGhostGlow);
+                b.Box(Matrix4x4.TRS(new Vector3(-0.07f, 0.005f, 0.86f), Quaternion.Euler(0f, 40f, 0f), Vector3.one), new Vector3(0.07f, 0.01f, 0.26f), WindGhostGlow);
+                b.Box(Matrix4x4.TRS(new Vector3(0.07f, 0.005f, 0.86f), Quaternion.Euler(0f, -40f, 0f), Vector3.one), new Vector3(0.07f, 0.01f, 0.26f), WindGhostGlow);
+                return b;
+            });
+            Mesh ring = Cached("Lab20_FireGhost", () =>
+            {
+                var b = new LowPolyMesh();
+                const int dashes = 20;
+                for (int i = 0; i < dashes; i++)
+                {
+                    float a = i * 360f / dashes;
+                    Quaternion q = Quaternion.Euler(0f, a, 0f);
+                    b.Box(Matrix4x4.TRS(q * new Vector3(0f, 0.005f, 1f), q, Vector3.one), new Vector3(0.17f, 0.01f, 0.05f), FireGhostGlow);
+                }
+                return b;
+            });
+            var windGo = Part("LabGhost_Wind", root, arrow, material, Vector3.zero, Quaternion.identity);
+            var fireGo = Part("LabGhost_Fire", root, ring, material, Vector3.zero, Quaternion.identity);
+            foreach (var go in new[] { windGo, fireGo }) go.GetComponent<MeshRenderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            var ghosts = windGo.AddComponent<LabFieldGhosts>();
+            ghosts.Configure(windAnchor, fireAnchor, windGo.transform, fireGo.transform, windGo.GetComponent<MeshRenderer>(), fireGo.GetComponent<MeshRenderer>());
+            EditorUtility.SetDirty(ghosts);
+            // Pose inicial con los valores por defecto del catálogo (en runtime la pone LabFieldGhosts.Apply).
+            windGo.transform.position = windAnchor.position + Vector3.up * 0.03f;
+            windGo.transform.localScale = new Vector3(1f, 1f, LabGhostMath.WindLength(6f));
+            fireGo.transform.position = fireAnchor.position + Vector3.up * 0.03f;
         }
 
         // ---------------------------------------------------------------- tableros sobre los escritorios
