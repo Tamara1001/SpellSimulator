@@ -665,6 +665,34 @@ namespace SpellSimulator.EditorTools
             Check(grabOrdered && grabSigns == 5 && layout2 && guide2 != null && guide2.StepCount == 5 && lights2 == 5,
                 $"torre 2, piso 2: estaciones en el orden del camino hasta la pila ({grabOrdered}), carteles fijos {grabSigns}/5, estante, cerco y maceta de lejos sin el sendero viejo ({layout2}), " +
                 $"guia ({guide2 != null}, {guide2?.StepCount ?? 0}/5 estaciones), faroles {lights2}/5");
+            // piso2-23 (Tamara probo una build con el piso 2 viejo): una sola estacion de lienzo y las estaciones en los angulos del plano v3c
+            // (Docs/Torre/v3c/piso2.svg), con tolerancia. Los angulos van escritos aca a proposito: si alguien cambia GrabFloorRules sin
+            // actualizar el plano, falla.
+            int paperSteps = 0;
+            foreach (var ex in tutorial.GetComponentsInChildren<TutorialExercise>(true))
+            {
+                float floorY = t.InverseTransformPoint(ex.transform.position).y;
+                if ((ex.Mode == TutorialExercise.Kind.Float || ex.Mode == TutorialExercise.Kind.Upright) && floorY > 9.5f && floorY < 14f) paperSteps++;
+            }
+            int paperSheets = 0;
+            if (props != null)
+                for (int i = 0; i < props.childCount; i++)
+                {
+                    var child = props.GetChild(i);
+                    float floorY = t.InverseTransformPoint(child.position).y;
+                    if (child.name.StartsWith("Exercise_") && child.name.EndsWith("_Paper") && floorY > 9.5f && floorY < 14f) paperSheets++;
+                }
+            string v3cWrong = "";
+            foreach (var (n, angle) in new[] { ("Exercise_Grab_Pedestal", 339f), ("Exercise_Pin", 40f), ("Exercise_Upright", 80f), ("Exercise_Target", 125f), ("TutorialCrate_A", 198f) })
+            {
+                var go = Find(n);
+                if (go == null) { v3cWrong += $" {n}: falta"; continue; }
+                Vector3 p = t.InverseTransformPoint(go.transform.position);
+                float at = Mathf.Repeat(Mathf.Atan2(p.z, p.x) * Mathf.Rad2Deg, 360f);
+                if (Mathf.Abs(Mathf.DeltaAngle(at, angle)) > 6f) v3cWrong += $" {n}: {at:F0}° (plano {angle:F0}°)";
+            }
+            Check(paperSteps == 1 && paperSheets == 1 && v3cWrong.Length == 0,
+                $"torre 2, piso 2 como el plano v3c: estaciones de lienzo {paperSteps}/1, papeles {paperSheets}/1, angulos" + (v3cWrong.Length == 0 ? " ok (±6°)" : ":" + v3cWrong));
             // pisos22 (Tamara): la estacion 1 de cada piso se ve al bajar la escalera: a 1-2 m del pie y a menos de 25° de la direccion de llegada.
             foreach (var (floor, n) in new[] { (1, "StudyTable"), (2, "Exercise_Grab_Pedestal") })
             {

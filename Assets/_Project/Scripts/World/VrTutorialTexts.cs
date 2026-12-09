@@ -26,7 +26,8 @@ namespace SpellSimulator.World
             { "Note_Tutorial_Practice", "Seguí los números: estaciones <b>1</b> a <b>5</b>\nBrilla la que sigue · de cerca queda en la mano · de lejos: mantené y soltá" },
             { "Note_Tutorial_Grab", "<b>1</b> · Agarrar y soltar · [Agarre]\nDe cerca queda en la mano (otro toque: soltar) · de lejos (la maceta): mantené y soltá" },
             { "Note_Tutorial_Pin", "<b>2</b> · Dejá algo flotando en el cubo\nMantené [B] (o mantené el [Agarre] en lo que tenés pegado)" },
-            { "Note_Tutorial_Upright", "<b>3</b> · Acomodá el lienzo\nLlevalo al fantasma, girá la muñeca y mantené [B]" },
+            // piso2-23: alejar / acercar el lienzo (CanvasReachMath y PlayerInteractor.HandReach); acercado del todo vuelve a la mano.
+            { "Note_Tutorial_Upright", "<b>3</b> · Acomodá el lienzo\n[Stick der.] arriba / abajo: alejalo o acercalo (al mínimo vuelve a la mano) · manos: pellizcalo con la otra mano y arrastrá\nLlevalo al fantasma, girá la muñeca y mantené [B]" },
             { "Note_Tutorial_Target", "<b>4</b> · Tirá una caja a la diana\nDesde la alfombra del centro: [Agarre], envión y soltá" },
             { "Note_Tutorial_Pile", "<b>5</b> · Mové las cajas con el [Agarre]\nDe lejos, el stick las acerca o aleja" },
             // pisos22: piso de dibujo, 7 estaciones (los carteles 3 a 5 y el 7 no nombran controles: valen igual en VR).

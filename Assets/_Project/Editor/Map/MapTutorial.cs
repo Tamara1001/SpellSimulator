@@ -548,7 +548,8 @@ namespace SpellSimulator.EditorTools.Map
             public const string Arrival2 = "Brilla la que sigue · <b>E</b> agarra · <b>Q</b> arroja";
             public const string Grab = "<b>1</b> · Agarrar y soltar\nApuntá y <b>E</b>: de cerca o de lejos (la maceta) · <b>E</b> otra vez: soltar";
             public const string Pin = "<b>2</b> · Dejá algo flotando en el cubo\nAgarralo y mantené <b>E</b> (un toque lo suelta)";
-            public const string Upright = "<b>3</b> · Acomodá el lienzo\nLlevalo al fantasma · <b>Clic der.</b> + mouse: giralo · mantené <b>E</b>";
+            // piso2-23 (Tamara): el lienzo agarrado queda pegado a la mano; el cartel enseña a alejarlo y acercarlo (CanvasReachMath).
+            public const string Upright = "<b>3</b> · Acomodá el lienzo\n<b>Rueda</b>: alejalo o acercalo (atrás del todo vuelve a la mano)\nLlevalo al fantasma · <b>Clic der.</b> + mouse: giralo · mantené <b>E</b>";
             public const string Target = "<b>4</b> · Tirá una caja a la diana\nDesde la alfombra del centro: <b>Q</b> arroja";
             public const string Pile1 = "<b>5</b> · Mové las cajas (<b>E</b>)";
             public const string Pile2 = "Despejá la bajada y seguí";
