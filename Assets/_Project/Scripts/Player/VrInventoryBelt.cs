@@ -215,6 +215,10 @@ namespace SpellSimulator.Player
             for (int i = 0; i < Hotbar; i++)
             {
                 GameObject item = interactor.HotbarItem(i);
+                // cinturon22: la maqueta 3D del objeto en la etiqueta (sus propias mallas: se ve igual en el visor). Mientras está en
+                // la mano no hay maqueta y queda la miniatura apagada, para que se vea adónde vuelve.
+                bool model = visual.SetModel(i, item);
+                if (model) visual.Models[i].SetActive(heldSlot != i);
                 Texture icon = item != null ? ItemIcons.Get(item) : null;
                 Material iconMaterial = visual.IconMaterials[i];
                 iconMaterial.mainTexture = icon;
@@ -223,7 +227,7 @@ namespace SpellSimulator.Player
                 // Lo que está en la mano: miniatura apagada en su funda (se ve adónde vuelve).
                 tint.a = heldSlot == i ? GhostAlpha : 1f;
                 iconMaterial.color = tint;
-                visual.Icons[i].SetActive(item != null);
+                visual.Icons[i].SetActive(item != null && (!model || heldSlot == i));
                 ApplyHover(i);
             }
 

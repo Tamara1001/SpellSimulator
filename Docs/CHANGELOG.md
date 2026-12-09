@@ -5,6 +5,15 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-09 — VR (PC2): el cinturón muestra los objetos guardados (cinturon22)
+
+- Bug de la intermedia 8 (Tamara): en las fundas no se veía lo guardado. La etiqueta mostraba solo la miniatura, una foto en RenderTexture de una
+  cámara oculta, pegada 0,2 mm sobre el pergamino. Ahora cada funda llena lleva una **maqueta 3D** del objeto, acostada sobre la etiqueta y de
+  frente a los ojos (hasta 5,2 cm): son sus propias mallas y materiales, los mismos que ya se ven en el mundo (`VrBeltVisual.SetModel`).
+  La miniatura queda para lo que no tiene mallas, y apagada para lo que está en la mano.
+- `VrBeltMath.SortAxes` / `FitScale` con test. Smoke: «cinturón VR: el objeto guardado se ve en su funda» (`HarnessRuntimeMaterials.CheckBeltModel`).
+- Capturas: menú «Capturas del cinturón VR (cinturon22)» con una varita y un sello de ejemplo. Docs: CHANGELOG.
+
 ## 2026-12-09 — controles22: la herramienta queda en la mano y no se pierde (VR)
 
 - Tamara (build intermedia 8): mantener el grip para dibujar cansaba la mano y las herramientas «desaparecían» (volvían solas al cinturón).

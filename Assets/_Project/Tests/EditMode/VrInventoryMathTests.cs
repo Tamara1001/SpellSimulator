@@ -247,6 +247,24 @@ namespace SpellSimulator.Tests
             return sum / 6f;
         }
 
+        [Test]
+        public void Maqueta_AcostadaConLoLargoAncho_YEntraEnLaEtiqueta()
+        {
+            // Varita parada (alta en Y), más gruesa en X que en Z.
+            VrBeltMath.SortAxes(new Vector3(0.03f, 0.25f, 0.02f), out Vector3 longest, out Vector3 middle, out Vector3 shortest);
+            Assert.AreEqual(Vector3.up, longest);
+            Assert.AreEqual(Vector3.right, middle);
+            Assert.AreEqual(Vector3.forward, shortest);
+            VrBeltMath.SortAxes(new Vector3(0.1f, 0.05f, 0.2f), out longest, out middle, out shortest);
+            Assert.AreEqual(Vector3.forward, longest);
+            Assert.AreEqual(Vector3.right, middle);
+            Assert.AreEqual(Vector3.up, shortest);
+            // Una varita de 25 cm queda de 5,2 cm; un sello cúbico de 9 cm, limitado por lo fino (3 cm).
+            Assert.AreEqual(0.052f / 0.25f, VrBeltMath.FitScale(0.25f, 0.03f, 0.02f, 0.052f, 0.04f, 0.03f), 1e-5f);
+            Assert.AreEqual(0.03f / 0.09f, VrBeltMath.FitScale(0.09f, 0.09f, 0.09f, 0.052f, 0.04f, 0.03f), 1e-5f);
+            Assert.Greater(VrBeltMath.FitScale(0f, 0f, 0f, 0.052f, 0.04f, 0.03f), 0f, "sin división por cero");
+        }
+
         // ---------------------------------------------------------------- muñeca
 
         [Test]

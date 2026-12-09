@@ -166,6 +166,24 @@ namespace SpellSimulator.Player
             return Mathf.DeltaAngle(0f, beltYaw);
         }
 
+        /// <summary>
+        /// cinturon22: ejes de la caja de un objeto ordenados por tamaño (vectores unitarios X, Y o Z): para acostar su maqueta en la
+        /// etiqueta con lo largo a lo ancho y lo fino hacia los ojos.
+        /// </summary>
+        public static void SortAxes(Vector3 size, out Vector3 longest, out Vector3 middle, out Vector3 shortest)
+        {
+            Vector3 a = Vector3.right, b = Vector3.up, c = Vector3.forward;
+            float sa = Mathf.Abs(size.x), sb = Mathf.Abs(size.y), sc = Mathf.Abs(size.z);
+            if (sb > sa) { (a, b) = (b, a); (sa, sb) = (sb, sa); }
+            if (sc > sa) { (a, c) = (c, a); (sa, sc) = (sc, sa); }
+            if (sc > sb) { (b, c) = (c, b); }
+            longest = a; middle = b; shortest = c;
+        }
+
+        /// <summary>Escala que hace entrar una caja de lados ordenados (largo ≥ medio ≥ corto) en los máximos dados.</summary>
+        public static float FitScale(float longest, float middle, float shortest, float maxLongest, float maxMiddle, float maxShortest)
+            => Mathf.Min(maxLongest / Mathf.Max(1e-4f, longest), Mathf.Min(maxMiddle / Mathf.Max(1e-4f, middle), maxShortest / Mathf.Max(1e-4f, shortest)));
+
         /// <summary>Angulo (grados) de una ranura de la barra (0 a 2).</summary>
         public static float HotbarAngle(int index) => HotbarFirstAngle + HotbarStep * index;
 

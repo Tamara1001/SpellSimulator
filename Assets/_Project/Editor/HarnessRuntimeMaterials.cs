@@ -71,6 +71,58 @@ namespace SpellSimulator.EditorTools
         }
 
         /// <summary>
+        /// cinturon22 (bug de la intermedia 8: el cinturón no mostraba los objetos guardados): arma el cinturón suelto, guarda en la
+        /// funda 1 una herramienta de la escena (o un cubo si no hay) y exige que su maqueta se vea: activa, con renderers prendidos y
+        /// materiales que URP dibuja, en la capa del cinturón, de 1 a 7 cm y sobre la etiqueta. Null si pasa o el motivo.
+        /// </summary>
+        public static string CheckBeltModel()
+        {
+            if (!RuntimeMaterials.TemplatesPresent) return "faltan las plantillas de RuntimeMaterials";
+            GameObject item = null, spare = null;
+            var tool = Object.FindFirstObjectByType<SpellSimulator.World.PhysicalTool>(FindObjectsInactive.Include);
+            if (tool != null) item = tool.gameObject;
+            else
+            {
+                spare = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                spare.transform.localScale = new Vector3(0.3f, 0.05f, 0.08f);
+                spare.GetComponent<Renderer>().sharedMaterial = RuntimeMaterials.SharedLit;
+                item = spare;
+            }
+            var visual = new VrBeltVisual(VrBeltMath.Radius);
+            try
+            {
+                visual.Root.position = new Vector3(0f, -600f, 0f);
+                if (!visual.SetModel(0, item)) return "no armó la maqueta de " + item.name;
+                GameObject model = visual.Models[0];
+                if (!model.activeInHierarchy) return "la maqueta de " + item.name + " está apagada";
+                var renderers = model.GetComponentsInChildren<Renderer>(true);
+                if (renderers.Length == 0) return "la maqueta de " + item.name + " no tiene renderers";
+                Bounds bounds = renderers[0].bounds;
+                foreach (Renderer r in renderers)
+                {
+                    if (!r.enabled || !r.gameObject.activeInHierarchy) return "renderer apagado en la maqueta: " + r.name;
+                    if (r.gameObject.layer != visual.Root.gameObject.layer) return "maqueta en otra capa que el cinturón: " + r.name;
+                    string why = Why(r);
+                    if (why != null) return "maqueta " + r.name + ": " + why;
+                    bounds.Encapsulate(r.bounds);
+                }
+                float longest = Mathf.Max(bounds.size.x, Mathf.Max(bounds.size.y, bounds.size.z));
+                if (longest < 0.01f || longest > 0.07f) return $"maqueta de {longest * 100f:0.0} cm (va de 1 a 7)";
+                Transform tag = visual.Pivots[0].Find("Tag");
+                if (tag == null) return "la funda 1 no tiene etiqueta";
+                if (Vector3.Distance(bounds.center, tag.position) > 0.06f) return "la maqueta no queda sobre la etiqueta";
+                if (Vector3.Dot(bounds.center - tag.position, tag.up) < 0f) return "la maqueta queda debajo de la etiqueta";
+                visual.SetModel(0, null);
+                return visual.Models[0] == null ? null : "al vaciar la funda la maqueta no se fue";
+            }
+            finally
+            {
+                visual.Destroy();
+                if (spare != null) Object.DestroyImmediate(spare);
+            }
+        }
+
+        /// <summary>
         /// Escombros pedidos sin material (<c>DebrisPool.Spawn(..., null, ...)</c>): deben salir con el plan B de
         /// <see cref="RuntimeMaterials.SharedLit"/>, no con el material por defecto de CreatePrimitive. Null si pasa o el motivo.
         /// </summary>

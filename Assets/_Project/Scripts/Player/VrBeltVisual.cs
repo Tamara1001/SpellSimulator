@@ -59,6 +59,17 @@ namespace SpellSimulator.Player
         public readonly Renderer[] Pouches = new Renderer[Hotbar];
         public readonly Material[] IconMaterials = new Material[Hotbar];
         public readonly GameObject[] Icons = new GameObject[Hotbar];
+        /// <summary>
+        /// cinturon22: maqueta 3D del objeto guardado, apoyada en la etiqueta (sus mallas y materiales, achicados). Null si la funda está
+        /// vacía o el objeto no tiene nada que dibujar (entonces queda la miniatura).
+        /// </summary>
+        public readonly GameObject[] Models = new GameObject[Hotbar];
+        /// <summary>Lo más largo que mide la maqueta (m): entra en la etiqueta de 5,8 cm.</summary>
+        public const float ModelLongest = 0.052f;
+        private const float ModelMiddle = 0.04f, ModelShortest = 0.03f, ModelGap = 0.002f;
+        private readonly GameObject[] modelItems = new GameObject[Hotbar];
+        private readonly Transform[] tags = new Transform[Hotbar];
+        private static readonly List<MeshFilter> modelFilters = new List<MeshFilter>(16);
         /// <summary>Aro que se enciende al acercar la mano (fundas y frascos).</summary>
         public readonly GameObject[] HoverRings = new GameObject[SlotTotal];
         public GameObject BookVisual { get; private set; }
@@ -134,6 +145,21 @@ namespace SpellSimulator.Player
             liquidRenderers[index].sharedMaterial.color = ink;
         }
 
+        /// <summary>
+        /// Pone en la etiqueta de la funda <paramref name="slot"/> la maqueta de <paramref name="item"/> (null = vacía). Se arma solo
+        /// si cambió el objeto; usa sus mallas y materiales tal cual (los mismos que ya se ven en el mundo, sin RenderTexture: anda
+        /// igual en el visor). Devuelve true si hay maqueta.
+        /// </summary>
+        public bool SetModel(int slot, GameObject item)
+        {
+            if (modelItems[slot] == item && (item == null || Models[slot] != null)) return Models[slot] != null;
+            Kill(Models[slot]);
+            Models[slot] = null;
+            modelItems[slot] = item;
+            if (item != null) Models[slot] = BuildModel(item, tags[slot]);
+            return Models[slot] != null;
+        }
+
         public void Destroy()
         {
             Kill(Root != null ? Root.gameObject : null);
@@ -206,6 +232,7 @@ namespace SpellSimulator.Player
             // Etiqueta de frente a los ojos: colgada de la presilla por una argolla en su borde de adentro, apoyada en la tapa.
             var top = new GameObject("Tag").transform;
             top.SetParent(pivot, false);
+            tags[i] = top;
             top.localPosition = new Vector3(0f, PouchHeight * 0.5f + FlapThickness + TagLift, TagForward);
             top.localRotation = Quaternion.Euler(TagTilt, 0f, 0f);
             Cylinder(top, new Vector3(TagSize, 0.0015f, TagSize), Vector3.zero, Shared(Brass));
@@ -328,6 +355,73 @@ namespace SpellSimulator.Player
             NoShadows(rend);
             ring.SetActive(false);
             return ring;
+        }
+
+        /// <summary>
+        /// Copia las mallas visibles del objeto (aunque esté desactivado por estar guardado) bajo la etiqueta: el eje más largo a lo
+        /// ancho, el más corto hacia los ojos, achicado para entrar en la etiqueta y apoyado sobre ella. Null si no hay mallas.
+        /// </summary>
+        private GameObject BuildModel(GameObject item, Transform tag)
+        {
+            item.GetComponentsInChildren(true, modelFilters);
+            Matrix4x4 toItem = item.transform.worldToLocalMatrix;
+            var bounds = new Bounds();
+            bool any = false;
+            for (int i = modelFilters.Count - 1; i >= 0; i--)
+            {
+                MeshFilter mf = modelFilters[i];
+                if (!Drawable(mf, item.transform)) { modelFilters.RemoveAt(i); continue; }
+                Matrix4x4 m = toItem * mf.transform.localToWorldMatrix;
+                Bounds b = mf.sharedMesh.bounds;
+                for (int c = 0; c < 8; c++)
+                {
+                    var corner = new Vector3((c & 1) == 0 ? b.min.x : b.max.x, (c & 2) == 0 ? b.min.y : b.max.y, (c & 4) == 0 ? b.min.z : b.max.z);
+                    Vector3 p = m.MultiplyPoint3x4(corner);
+                    if (!any) { bounds = new Bounds(p, Vector3.zero); any = true; }
+                    else bounds.Encapsulate(p);
+                }
+            }
+            if (!any || bounds.size.sqrMagnitude < 1e-10f) { modelFilters.Clear(); return null; }
+
+            Vector3 size = bounds.size;
+            VrBeltMath.SortAxes(size, out Vector3 longest, out Vector3 middle, out Vector3 shortest);
+            float lengthLong = Vector3.Scale(size, longest).magnitude, lengthShort = Vector3.Scale(size, shortest).magnitude;
+            float scale = VrBeltMath.FitScale(lengthLong, Vector3.Scale(size, middle).magnitude, lengthShort, ModelLongest, ModelMiddle, ModelShortest);
+            // El medio hacia afuera (Z de la etiqueta), el corto hacia los ojos (Y): el largo queda a lo ancho.
+            Quaternion align = Quaternion.Inverse(Quaternion.LookRotation(middle, shortest));
+            float lift = lengthShort * 0.5f * scale + ModelGap;
+            var frame = new GameObject("Model").transform;
+            frame.SetParent(tag, false);
+            frame.localRotation = align;
+            frame.localScale = Vector3.one * scale;
+            frame.localPosition = new Vector3(0f, lift, 0f) - align * (bounds.center * scale);
+            foreach (MeshFilter mf in modelFilters)
+            {
+                Matrix4x4 m = toItem * mf.transform.localToWorldMatrix;
+                var part = new GameObject(mf.name);
+                part.transform.SetParent(frame, false);
+                part.transform.localPosition = m.GetColumn(3);
+                part.transform.localRotation = m.rotation;
+                part.transform.localScale = m.lossyScale;
+                part.AddComponent<MeshFilter>().sharedMesh = mf.sharedMesh;
+                var rend = part.AddComponent<MeshRenderer>();
+                rend.sharedMaterials = mf.GetComponent<MeshRenderer>().sharedMaterials;
+                NoShadows(rend);
+            }
+            modelFilters.Clear();
+            return frame.gameObject;
+        }
+
+        /// <summary>Malla que el objeto dibuja de verdad: renderer prendido, sin el casco del contorno de apuntado y sin partes apagadas a propósito.</summary>
+        private static bool Drawable(MeshFilter mf, Transform item)
+        {
+            if (mf == null || mf.sharedMesh == null || mf.name == OutlineHighlight.HullName) return false;
+            // El objeto guardado está apagado entero: solo cuentan las partes apagadas debajo de él.
+            for (Transform t = mf.transform; t != null && t != item; t = t.parent)
+                if (!t.gameObject.activeSelf) return false;
+            var r = mf.GetComponent<MeshRenderer>();
+            return r != null && r.enabled && r.shadowCastingMode != UnityEngine.Rendering.ShadowCastingMode.ShadowsOnly
+                && r.sharedMaterial != null;
         }
 
         private void MeshPart(string name, Transform parent, Mesh mesh, Vector3 position, Quaternion rotation, Material material)

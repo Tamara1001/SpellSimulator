@@ -922,6 +922,8 @@ namespace SpellSimulator.EditorTools
             // material y toda la escena (grimorio, laboratorio...): ver HarnessRuntimeMaterials y el menú «Auditar shaders de runtime».
             string beltWhy = HarnessRuntimeMaterials.CheckBelt(Object.FindFirstObjectByType<PlayerInteractor>(), Object.FindFirstObjectByType<PlayerInputReader>());
             Check(beltWhy == null, "cinturón VR: materiales que URP dibuja en la build (KI-178)" + (beltWhy != null ? " (" + beltWhy + ")" : ""));
+            string beltModelWhy = HarnessRuntimeMaterials.CheckBeltModel();
+            Check(beltModelWhy == null, "cinturón VR: el objeto guardado se ve en su funda (maqueta 3D, cinturon22)" + (beltModelWhy != null ? " (" + beltModelWhy + ")" : ""));
             var magenta = HarnessRuntimeMaterials.SceneOffenders();
             Check(magenta.Count == 0, "escena: ningún renderer con un material que salga magenta en la build (KI-178)"
                 + (magenta.Count > 0 ? " (" + magenta.Count + ": " + string.Join(" | ", magenta.GetRange(0, Mathf.Min(6, magenta.Count))) + ")" : ""));
