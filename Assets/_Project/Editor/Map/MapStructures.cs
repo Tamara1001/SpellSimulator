@@ -469,20 +469,31 @@ namespace SpellSimulator.EditorTools.Map
 
         // ---------------------------------------------------------------- cabanas
 
-        /// <summary>Cabana de entramado con techo a dos aguas, puerta abierta y una ventana. Adentro: mesa, tintero fijo, bandeja de papeles y un libro.</summary>
+        /// <summary>
+        /// Cabana de entramado con techo a dos aguas, puerta abierta y una ventana. Adentro: mesa, tintero fijo, bandeja de papeles y un libro.
+        /// casitas22 (propuesta B, elegida por Tamara 2026-12-09, estilo casa de Coco): zocalo de piedra, techo mas empinado, ojo de buey
+        /// en el hastial, puerta en arco y una torrecita redonda con techo conico de tejas y banderin en la esquina del frente izquierda.
+        /// </summary>
         private static void Cabin(Transform parent, Site site, int index, string bookId, string title)
         {
             string name = "Cabin_" + index;
             var t = StructRoot(parent, name, site);
             float yaw = t.eulerAngles.y;
-            HeightRange(t, -2.7f, 2.7f, -2.2f, 2.2f, out float min, out float max);
-            const float wall = 2.5f, rise = 1.4f;
+            // La huella incluye la torrecita (sale por la esquina del frente izquierda).
+            HeightRange(t, CabinTowerCenter.x - CabinTowerRadius, 2.7f, -2.2f, CabinTowerCenter.y + CabinTowerRadius, out float min, out float max);
+            const float wall = 2.5f, rise = CabinRoofRise;
             float f = max + 0.2f, top = f + wall, ridge = top + rise, wy = f + wall * 0.5f, fb = min - 0.4f;
             var b = new LowPolyMesh();
 
             // Cimiento de piedra con piso de tablas.
             Solid(b, t, new Vector3(0f, (f + fb) * 0.5f, 0f), new Vector3(5.4f, f - fb, 4.4f), StoneB, Plank);
             for (int k = -4; k <= 4; k++) B(b, new Vector3(k * 0.55f, f + 0.002f, 0f), new Vector3(0.02f, 0.006f, 4f), WoodB);
+            // casitas22: zocalo de piedra por fuera del revoque (4-6 cm, cada lado con otro espesor: sin caras coplanares).
+            float plinthY = f + CabinPlinth * 0.5f;
+            B(b, new Vector3(0f, plinthY, -2.125f), new Vector3(5.0f, CabinPlinth, 0.05f), StoneB, StoneA);
+            B(b, new Vector3(-2.62f, plinthY, 0f), new Vector3(0.04f, CabinPlinth, 3.9f), StoneB, StoneA);
+            B(b, new Vector3(2.62f, plinthY, 0f), new Vector3(0.04f, CabinPlinth, 3.9f), StoneB, StoneA);
+            foreach (float sx in new[] { -1f, 1f }) B(b, new Vector3(sx * 1.575f, plinthY, 2.13f), new Vector3(1.75f, CabinPlinth, 0.06f), StoneB, StoneA);
 
             // Paredes: fondo e izquierda enteras; derecha con ventana; frente con puerta.
             Solid(b, t, new Vector3(0f, wy, -2f), new Vector3(5.2f, wall, 0.2f), Plaster);
@@ -513,6 +524,7 @@ namespace SpellSimulator.EditorTools.Map
             Solid(b, t, new Vector3(0f, f + 2.3f, 2f), new Vector3(1.3f, 0.4f, 0.2f), Plaster);
             foreach (float sx in new[] { -1f, 1f }) B(b, new Vector3(sx * 0.6f, f + 1.08f, 2f), new Vector3(0.13f, 2.16f, 0.28f), WoodB);
             B(b, new Vector3(0f, f + 2.12f, 2f), new Vector3(1.2f, 0.1f, 0.25f), WoodB);
+            CabinDoorArch(b, f);
             // Puerta abierta hacia adentro, contra la pared del frente (bisagra junto al montante derecho).
             Solid(b, t, new Vector3(0.49f, f + 1.03f, 1.35f), new Vector3(0.06f, 2f, 1f), WoodA);
             B(b, new Vector3(0.445f, f + 1f, 0.95f), new Vector3(0.04f, 0.06f, 0.06f), Brass);
@@ -525,8 +537,9 @@ namespace SpellSimulator.EditorTools.Map
             foreach (float sx in new[] { -1f, 1f }) B(b, new Vector3(sx * 2.55f, top + 0.055f, 0f), new Vector3(0.22f, 0.12f, 4.3f), WoodB);
             // Entramado por fuera (plan #3): viga a media altura y cruces en el fondo y en el costado izquierdo. Van 5 cm por fuera
             // del revoque (la cara de atrás de cada viga queda tapada contra la pared, sin caras coplanares hacia afuera).
-            CabinTimber(b, new Vector3(0f, 0f, -2.1f), Vector3.right, Vector3.back, 4.82f, f, wall);
-            CabinTimber(b, new Vector3(-2.6f, 0f, 0f), Vector3.forward, Vector3.left, 3.82f, f, wall);
+            // casitas22: el entramado arranca sobre el zocalo.
+            CabinTimber(b, new Vector3(0f, 0f, -2.1f), Vector3.right, Vector3.back, 4.82f, f + CabinPlinth, wall - CabinPlinth);
+            CabinTimber(b, new Vector3(-2.6f, 0f, 0f), Vector3.forward, Vector3.left, 3.82f, f + CabinPlinth, wall - CabinPlinth);
 
             // Hastiales (de dos caras) y techo a dos aguas con cumbrera y chimenea.
             foreach (float sx in new[] { -1f, 1f })
@@ -537,6 +550,10 @@ namespace SpellSimulator.EditorTools.Map
                 b.Tri(a, p, c, Plaster);
                 b.Tri(c, p, a, Plaster);
             }
+            // casitas22: ojo de buey en el hastial de la ventana (+X): aro de madera y vidrio tibio, por fuera del hastial.
+            var porthole = Matrix4x4.TRS(new Vector3(2.5f, top + rise * 0.4f, 0f), Quaternion.Euler(0f, 0f, -90f), Vector3.one);
+            b.Frustum(porthole, 0.34f, 0.34f, 0f, 0.06f, 8, WoodB);
+            b.Frustum(porthole, 0.24f, 0.24f, 0.06f, 0.075f, 8, CabinGlass);
             float slope = Mathf.Atan2(rise, 2.1f);
             float len = (2.1f + 0.45f) / Mathf.Cos(slope);
             // Plan #3: tejas rojas con el material de la torre (StylizedRoof, UV de teja) en una malla aparte, 1,2 cm sobre la losa del techo.
@@ -555,13 +572,15 @@ namespace SpellSimulator.EditorTools.Map
             CabinRoofTiles(t, tiles, "Struct_" + name + "_Tejas", ridge, slope);
             B(b, new Vector3(0f, ridge + 0.12f, 0f), new Vector3(6.1f, 0.16f, 0.2f), RoofDark);
             // Chimenea de piedra con remate (losa que sobresale y boca oscura).
-            B(b, new Vector3(-1.4f, ridge - 0.2f, -0.9f), new Vector3(0.5f, 1.6f, 0.5f), StoneA);
+            B(b, new Vector3(-1.4f, ridge - 0.45f, -0.9f), new Vector3(0.5f, 2.1f, 0.5f), StoneA);   // casitas22: mas alta, el techo es mas empinado
             B(b, new Vector3(-1.4f, ridge + 0.66f, -0.9f), new Vector3(0.62f, 0.12f, 0.62f), StoneB);
             B(b, new Vector3(-1.4f, ridge + 0.73f, -0.9f), new Vector3(0.3f, 0.02f, 0.3f), new Color(0.12f, 0.1f, 0.1f));
             // Linterna de Coco colgada de un brazo junto a la puerta (vidrio encendido por color HDR, sin luz real: Quest).
             B(b, new Vector3(0.98f, f + 2.25f, 2.3f), new Vector3(0.05f, 0.05f, 0.42f), WoodB);
             B(b, new Vector3(0.98f, f + 2.1f, 2.13f), new Vector3(0.06f, 0.36f, 0.06f), WoodB);
             WhaProps.CocoLanternInto(b, new Vector3(0.98f, f + 1.72f, 2.47f), 0.38f, TowerBuilder.LanternGlow, 0.13f);
+
+            CabinTower(t, b, f, fb, top);
 
             // Atril con el libro (mira al centro de la cabana).
             var lectern = Matrix4x4.TRS(new Vector3(1.5f, f, -1.2f), Quaternion.Euler(0f, 180f, 0f), Vector3.one);
@@ -589,6 +608,101 @@ namespace SpellSimulator.EditorTools.Map
 
         // Plan de estructuras #3 (cabañas): colores y piezas.
         private static readonly Color CabinShutter = new Color(0.62f, 0.17f, 0.15f);
+
+        // ---------------------------------------------------------------- casitas22 (propuesta B: casa de Coco simplificada)
+
+        /// <summary>Alto del techo a dos aguas sobre la solera (antes 1,4 m: el techo de Coco es mas empinado).</summary>
+        public const float CabinRoofRise = 2.1f;
+        /// <summary>Alto del zocalo de piedra por fuera de las paredes.</summary>
+        public const float CabinPlinth = 0.8f;
+        /// <summary>Centro (x, z local) y radio de la torrecita, en la esquina del frente izquierda, por fuera del cuarto.</summary>
+        public static readonly Vector2 CabinTowerCenter = new Vector2(-3.0f, 2.5f);
+        public const float CabinTowerRadius = 0.7f;
+        /// <summary>Cuanto sube el cuerpo de la torrecita sobre la solera, y alto del cono.</summary>
+        public const float CabinTowerAbove = 1.4f, CabinTowerCone = 1.9f;
+        /// <summary>Lados de la torrecita y del cono (barato para el Quest).</summary>
+        public const int CabinTowerSides = 8;
+        /// <summary>Esquina interior del cuarto (revoque de adentro) mas cercana a la torrecita: la torrecita no se mete en el cuarto.</summary>
+        public static readonly Vector2 CabinInnerCorner = new Vector2(-2.4f, 1.9f);
+        /// <summary>Medio ancho del vano de la puerta entre montantes y altura del arranque del arco sobre el piso.</summary>
+        public const float CabinDoorHalf = 0.535f, CabinArchTop = 2.07f;
+        private static readonly Color CabinGlass = new Color(0.98f, 0.82f, 0.48f);
+
+        /// <summary>
+        /// Puerta en arco: enjutas de revoque (escalonadas en tres franjas) en las esquinas de arriba del vano y un arco de madera
+        /// de seis tramos. Solo visual: el paso sigue libre (en el centro, el arco llega a la misma altura que el cabezal).
+        /// </summary>
+        private static void CabinDoorArch(LowPolyMesh b, float f)
+        {
+            float r = CabinDoorHalf, spring = f + CabinArchTop - r;
+            const int bands = 3;
+            for (int k = 0; k < bands; k++)
+            {
+                float y0 = spring + r * k / bands, y1 = spring + r * (k + 1) / bands, dy = (y0 + y1) * 0.5f - spring;
+                float inner = Mathf.Sqrt(Mathf.Max(0f, r * r - dy * dy));
+                foreach (float sx in new[] { -1f, 1f })
+                    B(b, new Vector3(sx * (inner + r) * 0.5f, (y0 + y1) * 0.5f, 2f), new Vector3(r - inner, y1 - y0, 0.16f), Plaster);
+            }
+            const int segs = 6;
+            for (int i = 0; i < segs; i++)
+            {
+                float a0 = Mathf.PI * i / segs, a1 = Mathf.PI * (i + 1) / segs;
+                var p0 = new Vector3(Mathf.Cos(a0) * r, spring + Mathf.Sin(a0) * r, 2.12f);
+                var p1 = new Vector3(Mathf.Cos(a1) * r, spring + Mathf.Sin(a1) * r, 2.12f);
+                b.Box(Matrix4x4.TRS((p0 + p1) * 0.5f, Quaternion.LookRotation(Vector3.forward, Vector3.Cross(Vector3.forward, p1 - p0)), Vector3.one),
+                    new Vector3((p1 - p0).magnitude + 0.03f, 0.07f, 0.05f), WoodB);
+            }
+        }
+
+        /// <summary>
+        /// Torrecita redonda (8 lados) en la esquina del frente izquierda: base de piedra hasta el zocalo, cuerpo de revoque con dos
+        /// ventanitas encendidas (frente y costado), alero de madera, cono de tejas con el material del techo de la torre, remate de
+        /// laton y banderin. Collider: una caja que envuelve el cuerpo (el cono no lo necesita). Sin luces reales.
+        /// </summary>
+        private static void CabinTower(Transform t, LowPolyMesh b, float f, float fb, float top)
+        {
+            var c = new Vector3(CabinTowerCenter.x, 0f, CabinTowerCenter.y);
+            float bodyTop = top + CabinTowerAbove, apexY = bodyTop + CabinTowerCone, r = CabinTowerRadius;
+            var axis = Matrix4x4.TRS(c, Quaternion.Euler(0f, 180f / CabinTowerSides, 0f), Vector3.one);   // caras planas hacia +Z y -X
+            b.Frustum(axis, r + 0.06f, r + 0.06f, fb, f + CabinPlinth, CabinTowerSides, StoneB);
+            b.Frustum(axis, r + 0.08f, r + 0.08f, f + CabinPlinth - 0.06f, f + CabinPlinth + 0.02f, CabinTowerSides, StoneA);
+            b.Frustum(axis, r, r, f + CabinPlinth, bodyTop, CabinTowerSides, Plaster, false);
+            b.Frustum(axis, r + 0.1f, r + 0.1f, bodyTop - 0.12f, bodyTop, CabinTowerSides, WoodB);
+            Col(t, new Vector3(c.x, (fb + bodyTop) * 0.5f, c.z), new Vector3(r * 2f, bodyTop - fb, r * 2f));
+
+            // Ventanitas: marco de madera y vidrio tibio sobre las caras +Z (frente) y -X (costado).
+            float apothem = r * Mathf.Cos(Mathf.PI / CabinTowerSides);
+            foreach (var dir in new[] { Vector3.forward, Vector3.left })
+                foreach (float wy in new[] { f + 1.45f, top + 0.55f })
+                {
+                    var rot = Quaternion.LookRotation(dir);
+                    b.Box(Matrix4x4.TRS(c + dir * (apothem + 0.01f) + Vector3.up * wy, rot, Vector3.one), new Vector3(0.36f, 0.6f, 0.02f), WoodB);
+                    b.Box(Matrix4x4.TRS(c + dir * (apothem + 0.025f) + Vector3.up * wy, rot, Vector3.one), new Vector3(0.24f, 0.46f, 0.02f), CabinGlass);
+                }
+
+            // Cono: cuerpo oscuro y tejas rojas 1,2 cm por encima (material del techo de la torre).
+            float eaveR = r + 0.28f;
+            var coneAxis = Matrix4x4.TRS(c + Vector3.up * bodyTop, Quaternion.Euler(0f, 180f / CabinTowerSides, 0f), Vector3.one);
+            b.Frustum(coneAxis, eaveR, 0f, 0f, CabinTowerCone, CabinTowerSides, RoofDark, false, true);
+            var apex = c + Vector3.up * apexY;
+            var tiles = new LowPolyMesh();
+            for (int i = 0; i < CabinTowerSides; i++)
+            {
+                float a0 = i * Mathf.PI * 2f / CabinTowerSides, a1 = (i + 1) * Mathf.PI * 2f / CabinTowerSides;
+                Vector3 e0 = coneAxis.MultiplyPoint3x4(new Vector3(Mathf.Cos(a0) * eaveR, 0f, Mathf.Sin(a0) * eaveR));
+                Vector3 e1 = coneAxis.MultiplyPoint3x4(new Vector3(Mathf.Cos(a1) * eaveR, 0f, Mathf.Sin(a1) * eaveR));
+                Vector3 n = Vector3.Cross(apex - e0, e1 - e0).normalized;
+                if (n.y < 0f) n = -n;
+                UpTri(tiles, e0 + n * 0.012f, apex + n * 0.012f, e1 + n * 0.012f, Roof);
+            }
+            float slant = Mathf.Sqrt(CabinTowerCone * CabinTowerCone + eaveR * eaveR);
+            PyramidRoofTiles(t, tiles, "Struct_" + t.name + "_TejasTorrecita", apexY, CabinTowerCone / slant);
+            // Remate de laton, mastil y banderin rojo (como la atalaya).
+            b.Frustum(Matrix4x4.Translate(apex), 0.08f, 0.05f, -0.05f, 0.1f, 6, Brass);
+            b.Frustum(Matrix4x4.Translate(apex + Vector3.up * 0.1f), 0.018f, 0.014f, 0f, 0.75f, 5, Brass);
+            Pennant(b, apex + Vector3.up * 0.82f, 0.26f, 0.62f, Cloth);
+            ClearVegetation(t.TransformPoint(c), r + 0.6f);   // la torrecita sale del radio del sitio
+        }
         private static readonly Color Soil = new Color(0.3f, 0.2f, 0.13f);
         private static readonly Color Leaf = new Color(0.27f, 0.5f, 0.24f);
         private static readonly Color[] Flowers = { new Color(0.86f, 0.36f, 0.42f), new Color(0.95f, 0.82f, 0.36f), new Color(0.6f, 0.5f, 0.85f) };
