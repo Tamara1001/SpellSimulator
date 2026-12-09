@@ -155,20 +155,34 @@ namespace SpellSimulator.EditorTools.Map
         // ---------------------------------------------------------------- palanca de salteo
 
         private const string SkipLeverModel = WhaProps.Furniture + "SM_Palanca_Salteo";
+        /// <summary>Pieza del modelo que es el brazo (varilla, mango y perilla): la que gira.</summary>
+        private const string SkipLeverArmPiece = "P_Palanca";
+        /// <summary>Eje de la palanca (local del pie, m): AXLE de palanca.py.</summary>
+        private static readonly Vector3 SkipLeverAxle = new Vector3(0f, 0.985f, 0f);
+        /// <summary>Perilla en el espacio del mango (m): 0,44 m por ARM_DIR, inclinado 22° hacia quien llega (-Z).</summary>
+        private static readonly Vector3 SkipLeverKnob = new Vector3(0f, 0.44f * 0.927f, -0.44f * 0.375f);
+        /// <summary>Tope de abajo (grados, eje X local): el brazo baja 45° más hacia quien llega (-Z), de -22° a -67° de la vertical.</summary>
+        private const float SkipLeverDownAngle = -45f;
 
         private static void SkipLever(Transform parent, Material material)
         {
             var b = new LowPolyMesh();
+            var hb = new LowPolyMesh();
             // Modelo WHA (Tools/Blender/WHA/palanca.py): pie de madera oscura con fajas de latón, placa «SALTEAR TUTORIAL» del lado del
             // jugador (-Z) y brazo de latón con mango claro, inclinado -22° como el de antes. Entra en el mismo BoxCollider.
+            // palancas17: el brazo (pieza P_Palanca) va en su propio objeto «Handle», con el pivote en el eje, para que PullLever lo baje.
+            Matrix4x4 toAxle = Matrix4x4.Translate(-SkipLeverAxle);
             if (AssetDatabase.LoadAssetAtPath<GameObject>($"{WhaProps.Folder}/{SkipLeverModel}.fbx") != null)
-                WhaProps.BakePieces(b, SkipLeverModel, Matrix4x4.identity);
+            {
+                WhaProps.BakePieces(b, SkipLeverModel, Matrix4x4.identity, null, n => !n.StartsWith(SkipLeverArmPiece, System.StringComparison.Ordinal));
+                WhaProps.BakePieces(hb, SkipLeverModel, toAxle, null, n => n.StartsWith(SkipLeverArmPiece, System.StringComparison.Ordinal));
+            }
             else
             {
                 b.Box(Matrix4x4.Translate(new Vector3(0f, 0.45f, 0f)), new Vector3(0.3f, 0.9f, 0.3f), Stone, Stone * 0.9f);
                 b.Box(Matrix4x4.Translate(new Vector3(0f, 0.93f, 0f)), new Vector3(0.38f, 0.06f, 0.38f), Iron);
-                b.Box(Matrix4x4.TRS(new Vector3(0f, 1.14f, -0.06f), Quaternion.Euler(-22f, 0f, 0f), Vector3.one), new Vector3(0.05f, 0.42f, 0.05f), Iron);
-                b.Box(Matrix4x4.Translate(new Vector3(0f, 1.36f, -0.14f)), new Vector3(0.13f, 0.13f, 0.13f), LeverRed);
+                hb.Box(toAxle * Matrix4x4.TRS(new Vector3(0f, 1.14f, -0.06f), Quaternion.Euler(-22f, 0f, 0f), Vector3.one), new Vector3(0.05f, 0.42f, 0.05f), Iron);
+                hb.Box(toAxle * Matrix4x4.Translate(new Vector3(0f, 1.36f, -0.14f)), new Vector3(0.13f, 0.13f, 0.13f), LeverRed);
             }
             Vector3 at = parent.position + TowerBuilder.Polar(7.4f, 102f, TowerBuilder.TerraceY);
             Vector3 spawn = SpawnPoint(parent);
@@ -181,6 +195,10 @@ namespace SpellSimulator.EditorTools.Map
             col.center = new Vector3(0f, 0.72f, -0.04f);
             col.size = new Vector3(0.42f, 1.46f, 0.46f);
             go.AddComponent<TutorialSkipLever>();
+            var handle = MapBuilder.Place("Handle", go.transform, MapBuilder.SaveMesh(hb.Build("Tutorial_SkipLever_Handle")), material,
+                go.transform.TransformPoint(SkipLeverAxle), go.transform.rotation);
+            handle.isStatic = false;
+            go.AddComponent<PullLever>().Configure(handle.transform, 0f, SkipLeverDownAngle, SkipLeverKnob);
             // Cartel en el poste del techo de al lado (108 grados), no flotando sobre la palanca (Tamara, 2026-12-07).
             PostCard(parent, material, "Note_Tutorial_Skip", 108f, TowerBuilder.TerraceY, spawn - parent.position, "<b>E</b> · Saltear tutorial", "Ir directo al Nexo");
         }

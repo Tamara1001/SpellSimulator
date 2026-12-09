@@ -453,6 +453,21 @@ namespace SpellSimulator.EditorTools
         }
 
         /// <summary>
+        /// palancas17: arrastra una <see cref="PullLever"/> como el mouse de PC (clic capturado, <paramref name="mouseY"/> pixeles en
+        /// cuatro pasos; negativo = hacia abajo) y la suelta. Devuelve el recorrido al soltar (0 arriba, 1 abajo).
+        /// </summary>
+        private static float DragLever(PullLever pull, float mouseY)
+        {
+            pull.BeginManipulation(default);
+            for (int i = 0; i < 4; i++)
+                pull.UpdateManipulation(new SpellSimulator.Interfaces.ManipulationInput(new Vector2(0f, mouseY / 4f), Vector3.zero, 0f,
+                    Vector3.zero, Vector3.forward, Vector3.right, 0f, false));
+            float travel = pull.Travel;
+            pull.EndManipulation();
+            return travel;
+        }
+
+        /// <summary>
         /// KI-184: la tinta guia de TODOS los lienzos de tutorial escala con el papel (proporcional al lado menor, con minimo legible)
         /// y es mas fina que el lapiz del jugador (8 mm), asi en los papeles chicos se entiende el dibujo.
         /// </summary>
@@ -2903,10 +2918,14 @@ namespace SpellSimulator.EditorTools
                 Check(locked && pressIgnored && noneYet && latchBodies.Length == 1 && latchesOk == 1 && noStone && relocked && skipOpens,
                     $"tutorial planta baja: la puerta arranca trabada y la destraba el pestillo de viento (trabada {locked}, E ignorada {pressIgnored}, sin soltar {noneYet}, trabas {latchBodies.Length}/{latchesOk}, sin piedra {noStone}, rearme {relocked}, salteo abre {skipOpens})");
                 spawn.Begin(false);
-                if (lever != null) lever.Press(); else spawn.Begin(true);
+                // palancas17: se saltea BAJANDO la palanca (arrastre de PC hasta el tope), no con E.
+                var skipPull = lever != null ? lever.GetComponent<PullLever>() : null;
+                bool skipPulled = false;
+                if (skipPull != null) skipPulled = DragLever(skipPull, -400f) > 0.99f; else if (lever != null) lever.Skip(); else spawn.Begin(true);
                 bool barrierDown = tutorial != null && !tutorial.IsActive && !tutorial.BarrierUp;
                 barrierDown &= !Physics.CheckSphere(outside, 0.2f, ~0, QueryTriggerInteraction.Ignore);
-                Check(barrierUp && caged && barrierDown, $"tutorial: la barrera encierra la torre y la palanca saltea (puesta {barrierUp}, encierra {caged}, apagada {barrierDown})");
+                Check(barrierUp && caged && barrierDown, $"tutorial: la barrera encierra la torre y la palanca saltea (puesta {barrierUp}, encierra {caged}, apagada {barrierDown}, bajada hasta el tope {skipPulled})");
+                Check(skipPulled, $"palancas17: la palanca de saltear tiene mango que se baja (PullLever {skipPull != null}, llego al tope {skipPulled})");
                 Vector3 atNexus = spawn.transform.position;
                 spawnBody.position = new Vector3(0f, SpellSimulator.World.Map.SpawnRules.FallHeight - 5f, 60f);
                 spawn.transform.position = spawnBody.position;
@@ -2941,6 +2960,8 @@ namespace SpellSimulator.EditorTools
                 bool hadUnlocked = SpellSimulator.Player.NoDamageSetting.Unlocked, hadOn = SpellSimulator.Player.NoDamageSetting.On;
                 bool hurts = false, shielded = false, revived = false, barOnHit = false, faintOnDeath = false, barHidden = false;
                 bool barHurtShown = false, barHurtGone = false; // KI-173
+                bool pulledOn = false, pulledOff = false;   // palancas17: se baja (sin daño) y se sube (con daño) arrastrando hasta el tope
+                var ndPull = noDamageLever != null ? noDamageLever.GetComponent<PullLever>() : null;
                 if (vitality != null && vitality.Health != null && noDamageLever != null)
                 {
                     var hp = vitality.Health;
@@ -2955,11 +2976,13 @@ namespace SpellSimulator.EditorTools
                     yield return null;
                     yield return null;
                     barOnHit = vHud != null && vHud.HealthBarVisible;
-                    noDamageLever.Press(); // apagado -> la palanca lo enciende
+                    if (ndPull != null) pulledOn = DragLever(ndPull, -400f) > 0.99f && SpellSimulator.Player.NoDamageSetting.On;
+                    else noDamageLever.Press(); // apagado -> la palanca lo enciende
                     float hpBefore = hp.Current;
                     hp.Damage(30f);
                     shielded = SpellSimulator.Player.NoDamageSetting.On && Mathf.Approximately(hp.Current, hpBefore);
-                    noDamageLever.Press();
+                    if (ndPull != null) pulledOff = DragLever(ndPull, 400f) < 0.01f && !SpellSimulator.Player.NoDamageSetting.On;
+                    else noDamageLever.Press();
                     vBody.position = new Vector3(5f, vBack.y, 40f);
                     vitality.transform.position = vBody.position;
                     Physics.SyncTransforms();
@@ -2987,6 +3010,7 @@ namespace SpellSimulator.EditorTools
                 if (hadUnlocked) SpellSimulator.Player.NoDamageSetting.Set(hadOn); else SpellSimulator.Player.NoDamageSetting.ResetForTests();
                 Check(vitality != null && noDamageLever != null && hurts && shielded && revived,
                     $"vida en Libre: el daño resta, la palanca del laboratorio lo apaga y al morir reaparece en el nexo con vida llena (vitalidad {vitality != null}, palanca {noDamageLever != null}, daño {hurts}, sin daño {shielded}, reaparece {revived})");
+                Check(pulledOn && pulledOff, $"palancas17: la palanca sin daño se baja hasta el tope (enciende {pulledOn}) y se sube (apaga {pulledOff}); PullLever {ndPull != null}");
                 Check(barOnHit && faintOnDeath && barHidden,
                     $"barra de vida: aparece con el golpe, al morir hay desmayo y con la vida llena desaparece (barra {barOnHit}, desmayo {faintOnDeath}, se esconde {barHidden})");
                 Check(barHurtShown && barHurtGone,

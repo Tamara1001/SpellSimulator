@@ -22,7 +22,7 @@ hechizos, la quemadura y los golpes fuertes (caídas de más de ~5 m, piedras y 
 cosas no duele), se recupera solo tras 6 s sin daño y, si llega a 0, se desmaya (pantalla oscura, «Te desmayaste») y reaparece en el
 Nexo con la vida llena. **Barra de vida** arriba al centro: aparece al recibir daño, marca en claro lo que sacó el último golpe, se pone
 roja con poca vida y desaparece cuando se llena. La
-**palanca «Sin daño» del laboratorio** apaga el daño (queda guardado entre partidas). Caerse del mundo también devuelve al Nexo.
+**palanca «Sin daño» del laboratorio** apaga el daño (queda guardado entre partidas): bajala, sin daño; subila, con daño. Las palancas se agarran con el grip y se bajan hasta el tope (clic); en PC, E o clic y arrastrar (palancas17). Caerse del mundo también devuelve al Nexo.
 
 - **Mapa** (muy chico, una sola escena):
   - **La torre**: varios pisos con bibliotecas, mesas de trabajo, atriles con papeles fijos, tinteros, estantes de

@@ -5,6 +5,10 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-08 — Palancas que se bajan con la mano en VR (palancas17)
+
+- Pedido de Tamara (build 15). Las dos palancas del juego (saltear el tutorial en la terraza y «sin daño» en el laboratorio) usan `PullLever`: en VR se agarran con el grip y se tiran hacia abajo siguiendo el arco; al llegar al tope hay clic (`ui_confirm`) y pulso en el mando, y se accionan. Al soltarlas vuelven solas a su reposo. Tocarlas o apuntarles ya no alcanza. En PC sigue E y también clic y arrastrar hacia abajo. La de saltear tiene ahora el brazo como mango aparte (pieza `P_Palanca`, pivote en el eje) y baja 45°. La de «sin daño» es un interruptor de dos topes: abajo, sin daño; arriba, con daño. `PullLeverMath` con 4 tests EditMode y smoke que arrastra las dos palancas. Necesita Build.
+
 ## 2026-12-09 — VR: rayo desde la pose de apuntado y gatillo único para agarrar (agarre17)
 
 - Prueba de Tamara de la build de la tanda 15. **Rayo:** salía en una dirección rara. Era el eje de la pose de agarre del mando girado 90° a mano (`vrRayPitchOffset`). Ahora la mano libre usa la pose de apuntado de OpenXR, la «aim pose» que usan Meta y el XR Interaction Toolkit: sale del frente del mando, a la altura del índice. `VrAimPose` la lee del Input System (`pointerPosition`/`pointerRotation`) relativa a la pose de agarre, y sin mando real (editor, harness) queda el rayo de antes. Las herramientas siguen apuntando con su propio eje.
