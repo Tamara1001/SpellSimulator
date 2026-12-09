@@ -237,6 +237,7 @@ Cada signo dibujado en el anillo hace algo propio (canon: wiki de Witch Hat Atel
 | **Collection** | Junta lo suelto alrededor en un punto. | — |
 | **Billowing** | Nube: lo suelto casi no pesa un rato. | — |
 | **Repetition** | Rebobina: los objetos vuelven a su lugar y se desquema el fuego/agua. | — |
+| **Orbe** | Esfera sobre el sello que junta lo suelto y liviano (hasta 60 kg) y lo deja asentarse adentro (vasija). | **Pelota de piedra**: la roca sale redonda, del tamaño justo, y rueda (ejercicio 1 de los bolos). |
 
 Los muros, puentes y estacas se hunden solos a los 60 s (salvo con convergencia; máximo 48 temporales y 24 fijos). Tutoriales: **Taller de piedra** (tierra; romper: una roca que se pulveriza, un murito que se perfora y, acostado en el pasto, el suelo que se hunde, con tierra + crush) y **Laboratorio del lago** (agua con columnas y un caballete orientable que arranca **invertido**: dispara por detrás, hacia el lago) en el mapa, además de las estaciones de la torre.
 

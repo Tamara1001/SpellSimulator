@@ -2247,12 +2247,12 @@ namespace SpellSimulator.EditorTools
                     Object.Destroy(wall);
                     world.ResetWorld();
                     yield return null;
-                    // 3. Sello de verdad: tierra sola en el papel de arriba → roca que rueda y voltea los A.
+                    // 3. Sello de verdad: tierra + Orbe en el papel de arriba → pelota de piedra que rueda y voltea los A (bolos21).
                     if (bowlCanvas != null && deflectCanvas != null && bowlCaster != null)
                     {
-                        HarnessSeals.Draw(bowlCanvas, "earth");
+                        HarnessSeals.Draw(bowlCanvas, "earth", ("orb", 0f));
                         var rockSpell = bowlCaster.Cast(bowlCanvas);
-                        realRock = rockSpell.valid && rockSpell.element == SpellSimulator.Compiler.ElementType.Earth;
+                        realRock = rockSpell.valid && rockSpell.element == SpellSimulator.Compiler.ElementType.Earth && rockSpell.plan != null && rockSpell.plan.Orb > 0f;
                         for (float end = Time.time + 9f; Time.time < end && !pinsA.Done;) yield return null;
                         realA = pinsA.Done;
                         world.ResetWorld();
@@ -2262,7 +2262,7 @@ namespace SpellSimulator.EditorTools
                         var wallSpell = bowlCaster.Cast(deflectCanvas);
                         realWall = wallSpell.valid && wallSpell.element == SpellSimulator.Compiler.ElementType.Earth;
                         for (float end = Time.time + 2f; Time.time < end;) yield return null;   // el muro termina de subir
-                        HarnessSeals.Draw(bowlCanvas, "earth");
+                        HarnessSeals.Draw(bowlCanvas, "earth", ("orb", 0f));
                         bowlCaster.Cast(bowlCanvas);
                         for (float end = Time.time + 10f; Time.time < end && !pinsB.Done;) yield return null;
                         realB = pinsB.Done;
@@ -2274,7 +2274,7 @@ namespace SpellSimulator.EditorTools
                 Check(stationsOk && lampLit && lampOff,
                     $"KI-203: atriles de los bolos (info4): guía ocre de tierra y placa en los dos ({stationsOk}), el farolito lo prenden los bolos ({lampLit}) y el reinicio lo apaga ({lampOff})");
                 Check(realRock && realA && realWall && realB,
-                    $"KI-203: bolos con el sello de verdad: la roca de tierra baja por la rampa y voltea los A ({realRock}/{realA}); con el muro abajo va a los B ({realWall}/{realB})");
+                    $"KI-203: bolos con el sello de verdad: la pelota de piedra (tierra + Orbe) baja por la rampa y voltea los A ({realRock}/{realA}); con el muro abajo va a los B ({realWall}/{realB})");
                 Check(aDone && bQuiet && stood && bDone,
                     $"KI-203: bolos: la roca rueda por la rampa y voltea los A (hecho {aDone}, {aDown}/6, B quietos {bQuiet}), se paran solos ({stood}) y con el muro va a los B (hecho {bDone}, {bDown}/6)");
             }

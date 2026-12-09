@@ -25,6 +25,13 @@ namespace SpellSimulator.Output
         public const float ExtraGravity = 0.6f;
         /// <summary>Freno de giro: rueda poco y se asienta (antes rodaba como una pelota).</summary>
         public const float AngularDamping = 0.8f;
+        /// <summary>
+        /// bolos21: freno de giro de la pelota de piedra (tierra + Orbe). En la rampa de los bolos (simulada) voltea los A 23 de 24 veces
+        /// y nunca se queda arriba; la roca de siempre, 3 de 24.
+        /// </summary>
+        public const float BallAngularDamping = 0.2f;
+        /// <summary>bolos21: con el signo Orbe en el anillo (largo &gt; 0 en el plan) la piedra sale redonda: una pelota que rueda.</summary>
+        public static bool IsBall(float planOrb) => planOrb > 0f;
         /// <summary>Velocidad de choque (m/s) desde la que levanta polvo al pegar contra el suelo o algo fijo.</summary>
         public const float LandingMinSpeed = 1.6f;
         /// <summary>Pausa entre bocanadas de polvo de la misma roca (s).</summary>

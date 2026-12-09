@@ -67,7 +67,8 @@ Están detalladas en `ground-truth.md`. Las que más impactan el diseño 3D son 
 7. **Pull (acople ambiental):** atrae materia **del mismo elemento** que ya existe en el entorno (agua del lago,
    fuego de una fogata), nunca la propia manifestación.
 8. **Convergencia (lente):** comprime la manifestación hacia una línea o un punto.
-9. **Orbe (contenedor):** encierra la magia en una vasija con gravedad local.
+9. **Orbe (contenedor):** encierra la magia en una vasija con gravedad local. Con tierra, la piedra toma la forma de la esfera:
+   sale una **pelota de piedra** que rueda (bolos21).
 10. **Calidad:** la prolijidad multiplica la potencia. Por debajo de un umbral, el sello "chisporrotea" (sólo la ráfaga).
 
 ## 4. Traducción a reglas de juego

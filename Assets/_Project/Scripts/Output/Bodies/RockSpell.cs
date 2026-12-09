@@ -18,7 +18,12 @@ namespace SpellSimulator.Output
         internal const int VariantCount = Variants;
         private const float SpawnGap = 0.1f;
 
-        private static readonly Mesh[] meshes = new Mesh[Variants];
+        /// <summary>bolos21: la variante despues de las rocas es la pelota de piedra (tierra + Orbe). Viaja en RockData como las otras; EarthShapes no la usa.</summary>
+        internal const int BallVariant = Variants;
+        /// <summary>bolos21: grano de la pelota (fraccion del radio): redonda, pero no una bola de billar.</summary>
+        internal const float BallGrain = 0.012f;
+        private const int BallSeed = 4242;
+        private static readonly Mesh[] meshes = new Mesh[Variants + 1];
         private static readonly List<ExpiringBody> rocks = new List<ExpiringBody>();
         private static readonly List<int> rockOwners = new List<int>(); // paralela a rocks
         // Gris tibio de poca saturacion: StylizedLit (_ROCK_TEX, SpellRock.mat) lo pinta con la textura de piedra (torre17).
@@ -55,11 +60,13 @@ namespace SpellSimulator.Output
                 Debug.Log($"[Roca] forma solida de {pieces} piezas ({(plan.Has(PlanPrimitive.Jet) ? "columna" : "estacas")}){(RockMath.IsPermanent(plan.Focus) ? " fija" : "")}");
                 return;
             }
+            // bolos21: con el signo Orbe (plan.Orb, que sale del diccionario) la piedra es una pelota: redonda, del tamaño justo y que rueda.
+            bool ball = RockMath.IsBall(plan.Orb);
             // cueva-tierra18: cada roca de un tamaño algo distinto (el radio viaja en RockData, los clientes lo copian).
-            float radius = Mathf.Clamp(RockMath.Radius(frame.Radius, spell.inkPower) * RockMath.SizeJitter(Random.value), RockMath.MinRadius, RockMath.MaxRadius);
+            float radius = Mathf.Clamp(RockMath.Radius(frame.Radius, spell.inkPower) * (ball ? 1f : RockMath.SizeJitter(Random.value)), RockMath.MinRadius, RockMath.MaxRadius);
             float formSeconds = RockMath.FormSeconds(radius);
             float mass = RockMath.Mass(radius);
-            int variant = Random.Range(0, Variants);
+            int variant = ball ? BallVariant : Random.Range(0, Variants);
 
             var go = new GameObject("Roca");
             go.transform.SetPositionAndRotation(frame.Origin + frame.Normal * (radius + SpawnGap), Random.rotation);
@@ -78,16 +85,14 @@ namespace SpellSimulator.Output
             rb.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
             // Una roca pesada que nace solapada con el jugador lo corre despacio, no lo catapulta.
             rb.maxDepenetrationVelocity = 2f;
-            rb.angularDamping = RockMath.AngularDamping;   // cueva-tierra18: rueda poco, se asienta
+            // cueva-tierra18: la roca rueda poco y se asienta. bolos21: la pelota rueda.
+            rb.angularDamping = ball ? RockMath.BallAngularDamping : RockMath.AngularDamping;
 
-            var col = go.AddComponent<MeshCollider>();
-            col.convex = true;
-            col.sharedMesh = filter.sharedMesh;
-            col.sharedMaterial = HeavyMaterial;
+            Collider col = AddCollider(go, variant, filter.sharedMesh);
             col.enabled = false; // mientras se forma no estorba ni se puede agarrar
 
             var movable = go.AddComponent<Movable>();
-            movable.SetName("roca");
+            movable.SetName(ball ? "pelota de piedra" : "roca");
 
             var expiring = go.AddComponent<ExpiringBody>();
             expiring.Init(RockMath.LifeSeconds, RockMath.ShrinkSeconds);
@@ -110,7 +115,7 @@ namespace SpellSimulator.Output
                 {
                     pos = go.transform.position, rot = go.transform.rotation, variant = (byte)variant, radius = radius, formSeconds = formSeconds, elapsed = 0f
                 }));
-            Debug.Log($"[Roca] radio {radius:F2} m masa {mass:F0} kg formacion {formSeconds:F1} s tinta x{spell.inkPower:F2}");
+            Debug.Log($"[Roca] {(ball ? "pelota, " : "")}radio {radius:F2} m masa {mass:F0} kg formacion {formSeconds:F1} s tinta x{spell.inkPower:F2}");
         }
 
         /// <summary>Hacia donde sale lanzada: en el piso, lejos de quien dibuja (y un poco arriba); en una pared, hacia afuera del papel.</summary>
@@ -127,7 +132,7 @@ namespace SpellSimulator.Output
         /// </summary>
         public static GameObject BuildReplica(Vector3 position, Quaternion rotation, int variant, float radius, float formSeconds, float elapsed, ElementLook look)
         {
-            variant = Mathf.Clamp(variant, 0, Variants - 1);
+            variant = Mathf.Clamp(variant, 0, BallVariant);
             var go = new GameObject("Roca");
             go.transform.SetPositionAndRotation(position, rotation);
             go.transform.localScale = Vector3.zero;
@@ -141,12 +146,9 @@ namespace SpellSimulator.Output
             rb.isKinematic = true;
             rb.interpolation = RigidbodyInterpolation.Interpolate;
             rb.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
-            var col = go.AddComponent<MeshCollider>();
-            col.convex = true;
-            col.sharedMesh = filter.sharedMesh;
-            col.sharedMaterial = HeavyMaterial;
+            Collider col = AddCollider(go, variant, filter.sharedMesh);
             col.enabled = false;
-            go.AddComponent<Movable>().SetName("roca");
+            go.AddComponent<Movable>().SetName(variant == BallVariant ? "pelota de piedra" : "roca");
             go.AddComponent<RockForming>().InitReplica(col, radius, formSeconds, elapsed);
             return go;
         }
@@ -201,9 +203,33 @@ namespace SpellSimulator.Output
             bounceCombine = PhysicsMaterialCombine.Minimum,
         };
 
+        /// <summary>
+        /// Collider de la piedra con el material pesado: la roca, convexo de su malla; la pelota (bolos21), una esfera de radio 1 (el de su
+        /// malla): rueda pareja, sin las aristas del convexo de 80 caras.
+        /// </summary>
+        private static Collider AddCollider(GameObject go, int variant, Mesh mesh)
+        {
+            Collider col;
+            if (variant == BallVariant)
+            {
+                var sphere = go.AddComponent<SphereCollider>();
+                sphere.radius = 1f;
+                col = sphere;
+            }
+            else
+            {
+                var hull = go.AddComponent<MeshCollider>();
+                hull.convex = true;
+                hull.sharedMesh = mesh;
+                col = hull;
+            }
+            col.sharedMaterial = HeavyMaterial;
+            return col;
+        }
+
         internal static Mesh MeshFor(int variant)
         {
-            if (meshes[variant] == null) meshes[variant] = BuildRock(1000 + variant * 7919);
+            if (meshes[variant] == null) meshes[variant] = variant == BallVariant ? BuildRock(BallSeed, true) : BuildRock(1000 + variant * 7919);
             return meshes[variant];
         }
 
@@ -216,7 +242,8 @@ namespace SpellSimulator.Output
         /// <see cref="EdgeAngle"/> grados, y color gris tibio de poca saturacion: el material compartido (SpellRock.mat, mismo aspecto que
         /// StylizedRock del mapa) le pone encima la textura de piedra con su mapa de normales, teñida de marron y sin el filo de luz.
         /// </summary>
-        internal static Mesh BuildRock(int seed)
+        /// <remarks>bolos21: con <paramref name="ball"/> sale la pelota de piedra: otra subdivision (320 triangulos), sin lomos ni cortes, radio 1 con un grano de <see cref="BallGrain"/>.</remarks>
+        internal static Mesh BuildRock(int seed, bool ball = false)
         {
             var rng = new System.Random(seed);
             float R(float lo, float hi) => lo + (float)rng.NextDouble() * (hi - lo);
@@ -245,6 +272,18 @@ namespace SpellSimulator.Output
                 tri.AddRange(new[] { a, ab, ca, b, bc, ab, c, ca, bc, ab, bc, ca });
             }
 
+            if (ball)
+            {
+                var fine = new List<int>(tri.Count * 4);
+                for (int i = 0; i < tri.Count; i += 3)
+                {
+                    int a = tri[i], b = tri[i + 1], c = tri[i + 2];
+                    int ab = Midpoint(verts, mid, a, b), bc = Midpoint(verts, mid, b, c), ca = Midpoint(verts, mid, c, a);
+                    fine.AddRange(new[] { a, ab, ca, b, bc, ab, c, ca, bc, ab, bc, ca });
+                }
+                tri = fine;
+            }
+
             // Lomos suaves (3 direcciones) y un poco de grano: la forma general deja de ser una esfera.
             var lumps = new Vector3[3];
             var lumpAmp = new float[3];
@@ -253,6 +292,7 @@ namespace SpellSimulator.Output
             for (int i = 0; i < verts.Count; i++)
             {
                 Vector3 v = verts[i];
+                if (ball) { verts[i] = v * (1f + R(-BallGrain, BallGrain)); continue; }
                 float r = 0.86f + R(-0.03f, 0.03f);
                 for (int k = 0; k < lumps.Length; k++)
                 {
@@ -263,7 +303,7 @@ namespace SpellSimulator.Output
                 verts[i] = new Vector3(v.x * squash.x, v.y * squash.y, v.z * squash.z);
             }
             // Cortes planos: todo lo que pasa del plano se aplasta contra el (cara tallada).
-            int cuts = 2 + rng.Next(2);
+            int cuts = ball ? 0 : 2 + rng.Next(2);
             for (int k = 0; k < cuts; k++)
             {
                 Vector3 n = RandomDir();
@@ -317,7 +357,7 @@ namespace SpellSimulator.Output
                     idx[i] = i;
                 }
             }
-            var mesh = new Mesh { name = "RockBody" };
+            var mesh = new Mesh { name = ball ? "RockBall" : "RockBody" };
             mesh.vertices = pos;
             mesh.normals = normals;
             mesh.colors = colors;

@@ -66,3 +66,7 @@ semántica: se reportan como desconocidos (`unknown_class`) y no rompen el hechi
 
 ## Efectos de los signos (octava tanda)
 Los signos del anillo ya no solo suman potencia: cada uno tiene efecto propio (crush, collection, billowing, repetition, weave, región, además de columna, dispersión, levitación, pull y convergencia). Tabla completa en [GAME_DESIGN](GAME_DESIGN.md#signos-y-sus-efectos); implementación en `PlanResolver` (signo -> `SpellPlan`) y `MagicField`/`EarthShapes` (efecto). El significado sigue siendo data del diccionario.
+
+**Tierra + orb (bolos21):** con el signo `orb` (#18) en el anillo, el hechizo de piedra hace una **pelota de piedra** (redonda, sin variacion
+de tamaño, freno de giro 0,2) en vez de una roca facetada. Lo decide `plan.Orb > 0` (`RockMath.IsBall`), que sale de la manifestacion
+`orb` del diccionario (`signs/18-orb.json`); el campo de vasija de `MagicField` sigue igual.

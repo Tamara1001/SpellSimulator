@@ -210,7 +210,8 @@ namespace SpellSimulator.EditorTools.Map
             // Bolos A: en la linea recta de la rampa (la roca baja hacia -X). Bolos B: a donde la manda el muro del ejercicio 2 (PinsBApex).
             Vector3 alongA = Vector3.left;
             // Atriles: papel acostado sobre la plataforma (1, roca) y en el piso (2, muro). Los colliders recien hechos ya cuentan como piso.
-            var doneA = Station(lit, BowlStation, BowlCanvasAt, BowlStandAt, null, 0, null);
+            // bolos21: el ejercicio 1 pide tierra + Orbe (la pelota de piedra que rueda); la plaquita del atril muestra el sello.
+            var doneA = Station(lit, BowlStation, BowlCanvasAt, BowlStandAt, "orb", 1, null);
             var doneB = Station(lit, DeflectStation, DeflectCanvasAt, DeflectStandAt, "column", 2, "stone_wall");
             Pins(t, lit, PinsA, new Vector2(3.65f, ChuteZ), alongA, doneA);
             Pins(t, lit, PinsB, PinsBApex, new Vector3(PinsBAlong.x, 0f, PinsBAlong.y), doneB);
@@ -220,7 +221,7 @@ namespace SpellSimulator.EditorTools.Map
             t.gameObject.AddComponent<MeshRenderer>().sharedMaterial = lit;
 
             CanvasDesigns.Sign(t, lit, "Sign_Bowling", t.TransformPoint(new Vector3(6.0f, 0f, 2.5f)), -t.right,
-                "Bolos", "1 · Arriba: una roca que ruede\npor la rampa y voltee los bolos.\n2 · Abajo: un muro que la desvíe\nhacia los otros bolos.");
+                "Bolos", "1 · Arriba: tierra + Orbe, una pelota\nde piedra que voltee los bolos.\n2 · Abajo: un muro que la desvíe\nhacia los otros bolos.");
         }
 
         /// <summary>Seis bolos en triangulo (1-2-3) con la punta hacia la roca que llega por <paramref name="along"/> y su <see cref="BowlingPins"/>, que prende el farolito de <paramref name="guide"/>.</summary>

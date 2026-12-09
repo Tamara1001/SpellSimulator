@@ -5,6 +5,13 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-09 — bolos21: tierra + Orbe = pelota de piedra
+
+- El hechizo de tierra con el signo Orbe hace una pelota de piedra redonda que rueda (`RockMath.IsBall`, variante `RockSpell.BallVariant`,
+  collider esfera, freno de giro 0,2), en todo el mundo. La roca de cueva-tierra18 se arrastraba y fallaba el ejercicio 1 de los bolos (3/24).
+- Bolos: el ejercicio 1 pide tierra + Orbe (plaquita del atril y cartel); el smoke dibuja ese sello. Simulado: la pelota voltea los A 23/24.
+- Docs: GAME_DESIGN (tabla de signos), MAGIC_SYSTEM (ley 9), GLYPHS.
+
 ## 2026-12-09 — fisica21b: molino con la junta en su eje, resorte del muñeco del jardín y diagnóstico del vidrio
 
 - Molino (KI-204, «giro 0,0 rad/s, balde 0,00 m»): la `ConfigurableJoint` del rotor tenía el ancla 0,9 m arriba del eje (Unity la pone sola y `MapWindToys.Mill` no la corregía); el rotor giraba alrededor de otro punto y las palas se trababan contra el suelo y el poste. `MapWindToys.Mill` pone `anchor = 0` y `Windmill.CenterAxle` (en `Start`) corrige las escenas ya armadas. Ahora gira mucho más con el mismo empuje (50 contra 15 rad/s): si se ve rápido, bajar `spinTorquePerMeter` o subir `angularDamping`.
