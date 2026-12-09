@@ -8,6 +8,9 @@ Al resolver uno, no lo borres: marcalo resuelto y explicá cómo.
 
 ## Abiertos
 
+### KI-234
+🟢 `abierto 2026-12-08 (PC2, puente18)` — Puente del arroyo: falta la causa de fondo del corte de juntas al armarse en el build (el smoke del Editor pasa). Ahora queda fijo y caminable; la causa la da el log `[Puente] … queda fijo` de la próxima prueba.
+
 ### KI-232
 🟢 `abierto 2026-12-08 (PC2, cueva-tierra18)` — El polvo al pegar de las rocas de tierra sale solo en el anfitrión: las copias de red son cinemáticas y no chocan. Si hace falta, se puede mandar por `NetEffectsSync`.
 

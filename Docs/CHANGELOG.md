@@ -5,6 +5,10 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-08 — Puente del arroyo: si se rompe solo queda fijo y caminable (puente18)
+
+- Puente colgante del arroyo: si se rompe solo (no por una roca pesada) se rearma fijo y se puede caminar. Antes aparecía tirado en el agua. El log dice con qué chocó al armarse (`[Puente] … queda fijo`). Al reiniciar el mundo las tablas viejas se apagan antes de crear las nuevas. `RopeBridgeFallbackTests` (2). No necesita regenerar el mapa.
+
 ## 2026-12-09 — VR: el trazo por contacto corta al levantar la pluma y punterito sobre el lienzo (dibujo-vr18)
 
 - Prueba de Tamara con mandos: al dibujar apoyando la pluma la tinta se pasaba varios cm al terminar un sigilo o una columna (margen de salida de 3,5 cm + 0,15 s). Ahora el trazo corta si la punta se aleja rápido del papel (más de 12 cm/s, a más de 1 cm); el margen de 3,5 cm queda para alejarse despacio (círculos largos). Un cuadro suelto fuera no corta (hacen falta 2 seguidos). Vibración suave al levantar. Lógica en `TipContactMath.StrokeExit` con `StrokeExitTests`.
