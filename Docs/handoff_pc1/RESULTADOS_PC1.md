@@ -6,6 +6,18 @@ tags: [handoff, coordinacion]
 Lo escribe la PC1 (RTX 3080) después de cada corrida; la PC2 lo lee al hacer `git fetch`. Formato y reglas en
 [ORQUESTADOR_PC1.md](ORQUESTADOR_PC1.md). La más nueva arriba.
 
+## 2026-12-09 — builds intermedias 2 a 4 (main 2d9a2e7b)
+
+- **Intermedia 2:** mapa regenerado con el reflejo del espejo (`[Espejo] WhaMirror` salió en el Build) y Apply Lighting (`a420f774`). EditMode
+  1647/1647. No se buildeó: llegó la 3.
+- **Intermedia 3:** sin Build del mapa. EditMode 1663/1663; Quest en ALPHA, build 1579334765264093.
+- **Intermedia 4:** EditMode 1693/1693. Quest en ALPHA, build 1579405038590399 (APK de 100,1 MB). WebGL, PC y bots **no** se rearmaron: con
+  opt-faseB-red2 no pueden jugar en red con esta build hasta rearmarlos.
+- **Smoke de la 4:** el bloom pasa (post-vr19). **FAIL nuevo: «VR: el cuerpo no empuja lienzos ni atriles (KI-193)» → el jugador empuja la
+  hoja del piso 12,1 cm.** Probable opt-faseB-fisica2 (el jugador atraviesa los escombros: matriz de colisión): para la PC2. Siguen los
+  conocidos: contorno A2, vista de frente de `Easel_Door_Canvas`, bolos con el sello, molino y jardín de viento (alternan entre corridas).
+- En este editor `EditorApplication.delayCall` se traba (había 60 pendientes): los harness y el Build del mapa se llamaron directo por MCP.
+
 ## 2026-12-09 — main 45ff2f04 (build intermedia: tandas 16 física, 17 y 18 parcial, puntos 134–147)
 
 - **Merge** en PC1 (`e3ae2f27`): solo hubo conflicto en `CHANGELOG.md` y `KNOWN_ISSUES.md` (se dejaron los dos lados). Compila limpio.
