@@ -5,6 +5,10 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-08 — El jugador ya no baja solo por la escalera de la torre (escalera17)
+
+- Torre: el jugador ya no baja solo por la escalera (rampa) al soltar el stick. La frenada sin input ahora va sobre la pendiente y, si el suelo se pierde un instante, se sigue sosteniendo (`GroundHoldMath`, 3 tests). Más fricción en la rampa no servía: en VR el cuerpo no tiene fricción para no pegarse a las paredes.
+
 ## 2026-12-08 — MODELOS (PC2): sombrerito del Brushbuddy más chico, el Brushbuddy no frena al jugador y los papeles de los atriles con respaldo y repisa
 
 - Prueba de la build 15 (Tamara). **Sombrerito:** ala de 0,13 m en lugar de 0,2 (más angosta que la cabeza, de 0,16), 2,5 cm hundido en la coronilla y 1,5 cm más atrás, sin tapar los ojos.

@@ -79,6 +79,8 @@ namespace SpellSimulator.Player
         /// <summary>Dirección planar de movimiento solicitada, con la intensidad del stick en VR.</summary>
         public Vector3 MoveIntent { get; private set; }
         private Vector3 groundNormal = Vector3.up;
+        // escalera17: ultima normal de suelo caminable (para sostenerse en la rampa si el suelo se pierde un instante).
+        private Vector3 lastGroundNormal = Vector3.up;
         private bool hasInput;
         private bool readyToJump = true;
         // manos13: suelo con margen y salto con margen (MovementMath).
@@ -300,7 +302,11 @@ namespace SpellSimulator.Player
             // manos13: el rayo solo mira bajo el centro; en un borde o entre piedras «no habia suelo» y se resbalaba o no se podia
             // saltar. Una esfera del ancho del cuerpo encuentra el apoyo (si es caminable).
             if (!isGrounded && TryGroundSphere(out Vector3 sphereNormal)) { isGrounded = true; groundNormal = sphereNormal; }
-            if (isGrounded) lastGroundedAt = Time.time;
+            if (isGrounded)
+            {
+                lastGroundedAt = Time.time;
+                if (MovementMath.IsWalkable(groundNormal)) lastGroundNormal = groundNormal;
+            }
         }
 
         private bool TryGroundSphere(out Vector3 normal)
@@ -353,16 +359,24 @@ namespace SpellSimulator.Player
             if (vr) moveDir = Vector3.ClampMagnitude(moveDir, 1f);
             else moveDir.Normalize();
             hasInput = rawMagnitude >= 0.1f;
+            if (!hasInput) moveDir = Vector3.zero;   // escalera17: un stick que deriva (< 0,1) no empuja (en PC se normalizaba a fuerza plena)
             MoveIntent = hasInput ? moveDir : Vector3.zero;
             if (hasInput) TryStepUp(moveDir);
 
             // Velocidad actual plana (ignorando la Y de gravedad)
             Vector3 flatVel = new Vector3(rb.linearVelocity.x, 0f, rb.linearVelocity.z);
 
-            // Counter movement (Friccion custom) para frenar rapido cuando soltamos las teclas
-            if (rawMagnitude < 0.1f)
+            // Counter movement (Friccion custom) para frenar rapido cuando soltamos las teclas.
+            // escalera17: en el suelo (o recien perdido) la frenada va sobre la pendiente y lo lento se para entero: sin input no se
+            // baja solo por la rampa de la torre (en VR el cuerpo no tiene friccion y la frenada solo horizontal no alcanzaba).
+            if (!hasInput)
             {
-                rb.AddForce(-flatVel * force * brake, ForceMode.Acceleration);
+                if (GroundHoldMath.ShouldHold(false, Time.time, lastGroundedAt, jumpedAt, lastGroundNormal))
+                {
+                    rb.linearVelocity = GroundHoldMath.StopIfSlow(rb.linearVelocity, lastGroundNormal);
+                    rb.AddForce(GroundHoldMath.IdleBrake(rb.linearVelocity, lastGroundNormal, force * brake), ForceMode.Acceleration);
+                }
+                else rb.AddForce(-flatVel * force * brake, ForceMode.Acceleration);
             }
 
             // Aplicar fuerza de movimiento
@@ -485,7 +499,10 @@ namespace SpellSimulator.Player
         {
             // Quieto sobre una rampa: la gravedad empuja contra el piso (no a lo largo) para no resbalar.
             Vector3 gravity = Vector3.up * customGravity;
-            if (isGrounded && !hasInput) gravity = -groundNormal * Mathf.Abs(customGravity);
+            // escalera17: tambien un instante despues de perder el suelo (borde, empujon), contra la ultima pendiente caminable:
+            // antes volvia a tirar derecho hacia abajo y, sin friccion (VR), arrancaba a bajar solo.
+            if (GroundHoldMath.ShouldHold(hasInput, Time.time, lastGroundedAt, jumpedAt, lastGroundNormal))
+                gravity = -lastGroundNormal * Mathf.Abs(customGravity);
             // Corriente de aire ascendente (hechizo de viento hacia arriba): planea con poca gravedad y sube suave hasta la velocidad de la columna.
             float updraft = Output.WindColumn.UpdraftAt(rb.position);
             if (updraft > 0f)
