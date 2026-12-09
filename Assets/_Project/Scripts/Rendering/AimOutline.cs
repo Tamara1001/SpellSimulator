@@ -72,6 +72,8 @@ namespace SpellSimulator.Rendering
                 if (mf == null || mf.sharedMesh == null || mf.gameObject.name == OutlineHighlight.HullName) continue;
                 // Static batching (Quest): sharedMesh seria la malla combinada del lote entero (KI-227).
                 if (!mf.TryGetComponent(out MeshRenderer source) || !source.enabled || source.isPartOfStaticBatch) continue;
+                // espejo25: ni la luna del espejo ni el cuarto reflejado (van por stencil; el casco del cuarto tapaba todo).
+                if (!OutlineHighlight.CanOutline(source)) continue;
                 // Texto 3D (rótulos de botones): un casco por letra se ve como cajitas; el resto del objeto alcanza.
                 if (mf.TryGetComponent(out TMPro.TMP_Text _)) continue;
                 Attach(Take(), mf);

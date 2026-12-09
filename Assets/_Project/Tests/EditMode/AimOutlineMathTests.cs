@@ -57,6 +57,20 @@ namespace SpellSimulator.Tests
         }
 
         [Test]
+        public void Espejo_SinCascoEnLosPasesDelReflejo()
+        {
+            // espejo25: el cuarto reflejado y los pases de la luna van por stencil; un casco ahi tapaba todo.
+            Assert.IsTrue(AimOutlineMath.SkipsHull(World.FakeMirrorMath.MarkQueue), "marca de la luna");
+            Assert.IsTrue(AimOutlineMath.SkipsHull(World.FakeMirrorMath.ClearQueue), "borrado a la niebla");
+            Assert.IsTrue(AimOutlineMath.SkipsHull(World.FakeMirrorMath.CopyQueue), "cuarto y cuerpos reflejados");
+            Assert.IsTrue(AimOutlineMath.SkipsHull(World.FakeMirrorMath.SealQueue), "sello");
+            Assert.IsFalse(AimOutlineMath.SkipsHull(2000), "opaco comun (marco, pie, lienzos)");
+            Assert.IsFalse(AimOutlineMath.SkipsHull(2001), "el propio casco");
+            Assert.IsFalse(AimOutlineMath.SkipsHull(2450), "alpha test");
+            Assert.IsFalse(AimOutlineMath.SkipsHull(3000), "transparente");
+        }
+
+        [Test]
         public void SeMuestra_SoloSiHayAlgoLibre()
         {
             Assert.IsTrue(AimOutlineMath.Shows(true, false, false));

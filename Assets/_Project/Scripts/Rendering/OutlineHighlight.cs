@@ -69,6 +69,7 @@ namespace SpellSimulator.Rendering
             foreach (MeshFilter mf in go.GetComponentsInChildren<MeshFilter>())
             {
                 if (mf.sharedMesh == null || mf.gameObject.name == HullName) continue;
+                if (!mf.TryGetComponent(out MeshRenderer r) || !CanOutline(r)) continue; // espejo25: el cuarto reflejado no cuenta
                 Vector3 s = mf.transform.lossyScale;
                 Vector3 size = Vector3.Scale(mf.sharedMesh.bounds.size, new Vector3(Mathf.Abs(s.x), Mathf.Abs(s.y), Mathf.Abs(s.z)));
                 float max = Mathf.Max(size.x, Mathf.Max(size.y, size.z));
@@ -90,6 +91,25 @@ namespace SpellSimulator.Rendering
                 flat.SetFloat(CullId, (float)UnityEngine.Rendering.CullMode.Off);
             }
             return flat;
+        }
+
+        private static readonly List<Material> materialScan = new List<Material>(8);
+
+        /// <summary>
+        /// espejo25: ¿esta pieza puede llevar casco? No la luna de un espejo (<see cref="PlanarMirror"/>: cambia sus materiales por los
+        /// pases de stencil al prenderse, aunque al armar el casco este pintada) ni nada con un material de los pases del reflejo
+        /// (<see cref="AimOutlineMath.SkipsHull"/>: el cuarto y los cuerpos reflejados). El resto del objeto (marco, pie) si.
+        /// Solo al armar un contorno, no por cuadro.
+        /// </summary>
+        public static bool CanOutline(MeshRenderer renderer)
+        {
+            if (renderer == null || renderer.TryGetComponent(out PlanarMirror _)) return false;
+            renderer.GetSharedMaterials(materialScan);
+            bool ok = true;
+            for (int i = 0; i < materialScan.Count && ok; i++)
+                if (materialScan[i] != null && AimOutlineMath.SkipsHull(materialScan[i].renderQueue)) ok = false;
+            materialScan.Clear();
+            return ok;
         }
 
         /// <summary>Interpola entre el estilo "ya leido" (0) y el "sin leer" (1).</summary>
@@ -116,7 +136,7 @@ namespace SpellSimulator.Rendering
                 var src = mf.GetComponent<MeshRenderer>();
                 // Con static batching (Quest) sharedMesh es la malla combinada de toda la escena: la cascara pintaria pasto,
                 // faroles y lo que caiga en el lote (KI-227). Esas piezas quedan sin contorno.
-                if (src == null || src.isPartOfStaticBatch) continue;
+                if (src == null || src.isPartOfStaticBatch || !CanOutline(src)) continue;
                 var go = new GameObject(HullName) { layer = mf.gameObject.layer };
                 go.transform.SetParent(mf.transform, false);
                 go.AddComponent<MeshFilter>().sharedMesh = mf.sharedMesh;

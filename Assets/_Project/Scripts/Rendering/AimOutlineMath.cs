@@ -45,6 +45,15 @@ namespace SpellSimulator.Rendering
         public static bool IsFlat(Vector3 extents) => Mathf.Min(extents.x, Mathf.Min(extents.y, extents.z)) < 1e-5f
                                                      && Mathf.Max(extents.x, Mathf.Max(extents.y, extents.z)) > 1e-4f;
 
+        /// <summary>
+        /// espejo25: ¿una pieza con un material en esta cola queda SIN casco? Los pases del espejo falso (marca, borrado, cuarto y cuerpos
+        /// reflejados, sello: <see cref="World.FakeMirrorMath.MarkQueue"/> a <see cref="World.FakeMirrorMath.SealQueue"/>) dependen del
+        /// stencil de la luna. El casco no lo mira: el del cuarto reflejado (una malla del cuarto entero, detras del vidrio) se dibujaba
+        /// como una mole crema encima de todo y tapaba al jugador. Esas piezas no llevan contorno (el marco y el pie del espejo, si).
+        /// </summary>
+        public static bool SkipsHull(int renderQueue) =>
+            renderQueue >= World.FakeMirrorMath.MarkQueue && renderQueue <= World.FakeMirrorMath.SealQueue;
+
         /// <summary>Ancho con el latido aplicado.</summary>
         public static float Width(float baseWidth, float pulse) => baseWidth * Mathf.Lerp(PulseMin, PulseMax, Mathf.Clamp01(pulse));
 
