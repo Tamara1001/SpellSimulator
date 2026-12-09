@@ -5,6 +5,13 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-09 — BRUSHBUDDY22 (PC2): Brushbuddy plantado en las patitas (el «no» ya no gira desde la cola), parado mira al frente y agarrado se apoya en el piso
+
+- **El «no» anclado en la punta de la cola** (build intermedia 8): no era la sacudida (brushbuddy-no20 ya la había corregido) sino la **alegría**. Cada vez que lo mirás de cerca, `BrushbuddyMotion.Wag` giraba `Spine_0` 26° (y `Spine_1`/`Spine_2`), y `Spine_0` es la raíz de la cadena de huesos y tiene el pivote en la punta de la cola: todo el cuerpo barría ±50° alrededor de la cola. Lo mismo, más chico, el serpenteo al caminar, el temblor y el vaivén agarrado. No hay Animator (`BrushbuddySpawner` lo apaga) y la copia de red usa el mismo rig.
+- Ahora el rig lo **planta en las patitas** (`BrushbuddyRig.AnchorAtLegs`): `Spine_6`, sobre las patitas traseras, y el rumbo de `Spine_5` quedan donde estarían en reposo, en el plano del piso. La cola se menea, serpentea y se sacude detrás, y lo de adelante no se mueve. Agarrado, la cabeza queda en la mano aunque la cola se meza.
+- **Agarrado se apoya en el piso** en vez de atravesarlo: si el piso (`Brushbuddy.FloorBelow`) está más cerca que el largo del cuerpo, se dobla donde llega y lo que sigue queda acostado (`BrushbuddyPoseMath.FoldJoint`, 90° repartidos entre dos articulaciones, continuo).
+- **Parado mira al frente** (Tamara: «los ojos en la frente y el gorrito en la nuca»): la cabeza deshace el 75 % de lo que sube el cuello (`HeadCounterPitch`, ~9° arriba en vez de 46°), mirarte la levanta 15° como mucho (antes 40°) y el sombrero se corre 1,5 cm a la cara y se inclina 10° adelante (`BrushbuddyHat`, `BrushbuddyRig.Stand`), todo con la transición. Mirar alrededor y mirar al jugador giran desde `Spine_6` como el «no», y la cabeza gira sobre su propio eje vertical. Test: `BrushbuddyPoseMathTests`. Renders en `Docs/Referencias/WHA/render/brushbuddy22/`.
+
 ## 2026-12-09 — Lentes de tinta (PC2): placa en cada lienzo leído y en el objeto mirado (lentes22)
 
 - Lentes de tinta: placa en cada lienzo leído (sigilo, confianza, elemento, signos, forma, potencia y qué sale) y en el objeto mirado (masa, si arde, mojado, se puede escribir…). lentes22

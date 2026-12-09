@@ -33,6 +33,11 @@ namespace SpellSimulator.World.Companion
 
         private AvatarAppearance appearance;
         private bool remote;
+        // Parado (brushbuddy22): el gorrito se corre a la punta de la cabeza y se inclina adelante, con la transición del rig.
+        private BrushbuddyRig rig;
+        private Vector3 restPos, forwardLocal, rightLocal;
+        private Quaternion restRot;
+        private float lastStand = -1f;
 
         /// <summary>El sombrero armado (null si el modelo del avatar no tiene uno).</summary>
         public Transform Hat { get; private set; }
@@ -80,6 +85,10 @@ namespace SpellSimulator.World.Companion
 
             var component = buddyRoot.AddComponent<BrushbuddyHat>();
             component.Hat = hat.transform;
+            component.restPos = hat.transform.localPosition;
+            component.restRot = hat.transform.localRotation;
+            component.forwardLocal = head.InverseTransformVector(buddyRoot.transform.forward);    // 1 m hacia la cara, en el espacio de la cabeza
+            component.rightLocal = head.InverseTransformDirection(buddyRoot.transform.right);
             component.appearance = new AvatarAppearance(hat.transform, null);
             component.appearance.Apply();
             AvatarAppearance.Changed += component.OnLocalChanged;
@@ -99,6 +108,17 @@ namespace SpellSimulator.World.Companion
         private void OnLocalChanged()
         {
             if (!remote && appearance != null) appearance.Apply();
+        }
+
+        private void LateUpdate()
+        {
+            if (Hat == null) return;
+            if (rig == null && !TryGetComponent(out rig)) return;
+            float w = rig.Stand;
+            if (Mathf.Abs(w - lastStand) < 1e-4f) return;
+            lastStand = w;
+            Hat.localPosition = restPos + forwardLocal * (BrushbuddyPoseMath.HatForward * w);
+            Hat.localRotation = Quaternion.AngleAxis(BrushbuddyPoseMath.HatTilt * w, rightLocal) * restRot;
         }
 
         private void OnDestroy() => AvatarAppearance.Changed -= OnLocalChanged;

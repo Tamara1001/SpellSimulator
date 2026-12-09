@@ -23,9 +23,9 @@ namespace SpellSimulator.World.Companion
         /// </summary>
         public const float UpSign = -1f;
 
-        // Cuánto levanta cada hueso de la columna cuando se para a mirar (grados hacia arriba; los 3 delanteros).
-        // ~60 % del perfil original: con los huesos de 12,5 cm la cara terminaba mirando al cielo (WHA_MODELOS §2).
-        private static readonly float[] LiftProfile = { 0f, 0f, 0f, 0f, 4f, 13f, 18f, 11f };
+        // Cuánto levanta cada hueso de la columna cuando se para a mirar: BrushbuddyPoseMath.LiftProfile (brushbuddy22: la cabeza ya
+        // no levanta, se endereza; antes terminaba mirando al cielo y el sombrero se iba para atrás).
+        private static float[] LiftProfile => BrushbuddyPoseMath.LiftProfile;
 
         private const float HumpAngle = 9f, HumpAngleFlee = 12f;   // joroba de la oruga (grados) a velocidad de marcha
         private const float SideAngle = 5f, SideAngleFlee = 7f;    // serpenteo lateral (antes 11/16: ahora manda la joroba)
@@ -53,6 +53,12 @@ namespace SpellSimulator.World.Companion
         private Quaternion modelRestRot;
         private Vector3 headOffset;   // cabeza − modelo, en reposo, en el espacio de la raíz
         private float hang;
+        // brushbuddy22: dónde están las patitas (todas adelante: el bicho se para ahí y la cola se arrastra) y la cabeza, en reposo,
+        // en el espacio del modelo. Los huesos cuelgan de la punta de la cola (Spine_0): sin esto, todo giro de la cola (alegría,
+        // serpenteo, vaivén agarrado) barría el cuerpo entero alrededor de la punta de la cola: el «no» de la build intermedia 8.
+        private Vector3 legAnchorRest, legAxisRest, headRestLocal;
+        private float restSegment;
+        private const int LegBone = BrushbuddyMotion.ShakeFirstBone;   // Spine_6: su pivote está sobre las patitas traseras
         /// <summary>Punto que lleva el movedor: el centro de la cápsula (BrushbuddySpawner: BodyRadius + 5 mm). Ahí queda la cabeza.</summary>
         private static readonly Vector3 HangAnchor = new Vector3(0f, 0.075f, 0f);
         private const float HeldNeckBend = 20f;   // grados por hueso (los 3 del cuello): colgando, la cara mira al jugador
@@ -80,6 +86,10 @@ namespace SpellSimulator.World.Companion
             for (int i = 0; i < LegNames.Length; i++) legs[i] = Find(model, LegNames[i]);
             for (int i = 0; i < spine.Length; i++) if (spine[i] == null) { Debug.LogWarning($"[Brushbuddy] Falta el hueso {SpineNames[i]}"); return false; }
             headOffset = root.InverseTransformPoint(spine[spine.Length - 1].position) - modelRest;   // el modelo es hijo directo de la raíz
+            legAnchorRest = model.InverseTransformPoint(spine[LegBone].position);
+            legAxisRest = model.InverseTransformDirection(spine[LegBone].position - spine[LegBone - 1].position);
+            headRestLocal = model.InverseTransformPoint(spine[spine.Length - 1].position);
+            restSegment = Vector3.Distance(spine[spine.Length - 1].position, spine[spine.Length - 2].position);
 
             spineRest = new Quaternion[spine.Length];
             spineUp = new Vector3[spine.Length];
@@ -117,6 +127,9 @@ namespace SpellSimulator.World.Companion
 
         /// <summary>Alegría actual (0 a 1), para el harness.</summary>
         public float Happiness => BrushbuddyMotion.Happy(sinceHappy);
+
+        /// <summary>Cuánto está parado (0 a 1, sigue la transición): lo usa el sombrero para ir a la punta de la cabeza (brushbuddy22).</summary>
+        public float Stand => BrushbuddyPoseMath.StandWeight(lift);
 
         /// <summary>Hace que se alegre ahora (harness y capturas), sin esperar a que lo miren.</summary>
         public void Cheer()
@@ -198,14 +211,17 @@ namespace SpellSimulator.World.Companion
             float notice = BrushbuddyMotion.Notice(sinceSeen);
             float happy = BrushbuddyMotion.Happy(sinceHappy);
 
-            // Mirarte (cerca o si lo miran) o, si no, mirar alrededor. Cabeza y cuello: los 3 huesos delanteros.
+            // Mirarte (cerca o si lo miran) o, si no, mirar alrededor. El giro: de las patitas traseras para adelante (Spine_6 y Head, como
+            // el «no»; brushbuddy22). El cabeceo para mirarte: los 3 huesos delanteros.
             bool attend = idle && buddy.LookTarget != Vector3.zero && (looking || dist < BrushbuddyBrain.FollowStart);
             lookWeight = Mathf.MoveTowards(lookWeight, attend ? 1f : 0f, dt * 3f);
             Vector2 look = Vector2.zero;
             if (buddy.LookTarget != Vector3.zero)
                 look = BrushbuddyMotion.LookAngles(root.InverseTransformPoint(buddy.LookTarget), root.InverseTransformPoint(spine[spine.Length - 1].position));
-            float headYaw = (look.x * lookWeight + BrushbuddyMotion.LookAroundYaw(t, seed) * (1f - lookWeight) * idleWeight) / 3f;
-            float headPitch = look.y * lookWeight / 3f;
+            const int turnFrom = BrushbuddyMotion.ShakeFirstBone;
+            float headYaw = (look.x * lookWeight + BrushbuddyMotion.LookAroundYaw(t, seed) * (1f - lookWeight) * idleWeight) / (spine.Length - turnFrom);
+            float headPitch = Mathf.Min(look.y, BrushbuddyPoseMath.LookPitchMax) * lookWeight / 3f;   // brushbuddy22: los ojos no se van a la frente
+            float neckStand = 0f;   // lo que levantó el cuello al pararse: la cabeza lo deshace (BrushbuddyPoseMath.HeadCounterPitch)
 
             for (int i = 0; i < spine.Length; i++)
             {
@@ -215,15 +231,21 @@ namespace SpellSimulator.World.Companion
                             + shiverNow * 2.5f * Mathf.Sin(t * 47f + i * 2.1f)
                             + BrushbuddyMotion.Wag(t, i, happy)
                             + (held ? HeldTailSway * Mathf.Sin(t * 3.1f + i * 0.7f) : 0f)
-                            + (neck ? headYaw : 0f);
-                float up = LiftProfile[i] * (lift + notice * NoticeLift) * (1f - 0.7f * fright)
+                            + (i >= turnFrom ? headYaw : 0f);
+                bool head = i == spine.Length - 1;
+                float stand = LiftProfile[i] * (lift + notice * NoticeLift) * (1f - 0.7f * fright);
+                if (head) stand += BrushbuddyPoseMath.HeadCounterPitch(neckStand);
+                else neckStand += stand;
+                float up = stand
                            + BrushbuddyMotion.CaterpillarPitch(humpPhase, i, humpAmp)
                            + BrushbuddyMotion.Breath(t, i) * idleWeight
                            + (neck ? headPitch - BrushbuddyMotion.StartleDuck * fright - (held ? HeldNeckBend : 0f) : 0f);
                 if (air) up += 14f * Mathf.Sin(phase * 0.7f + i * 0.8f);   // se enrosca y estira en el aire
-                Quaternion r = spineRest[i]
-                               * Quaternion.AngleAxis(yaw, spineUp[i])
-                               * Quaternion.AngleAxis(UpSign * up, spineRight[i]);
+                // La cabeza cabecea primero y gira después: el «no» y el mirar alrededor van sobre su propio eje vertical (enderezada,
+                // casi el del mundo), no sobre el del cuello inclinado. El resto de la columna, como siempre.
+                Quaternion r = head
+                    ? spineRest[i] * Quaternion.AngleAxis(UpSign * up, spineRight[i]) * Quaternion.AngleAxis(yaw, spineUp[i])
+                    : spineRest[i] * Quaternion.AngleAxis(yaw, spineUp[i]) * Quaternion.AngleAxis(UpSign * up, spineRight[i]);
                 if (i == spine.Length - 1 && tilt != 0f) r *= Quaternion.AngleAxis(tilt, spineForward[i]);   // ladea la cabeza
                 spine[i].localRotation = r;
             }
@@ -242,6 +264,7 @@ namespace SpellSimulator.World.Companion
             if (model == null) return;
             Vector3 pos = modelRest + Vector3.up * hop;
             Quaternion rot = modelRestRot;
+            AnchorAtLegs(ref pos, ref rot, 1f - Mathf.SmoothStep(0f, 1f, hang));
             if (hang > 0f)
             {
                 // Agarrado: cuelga de la cabeza, con la cola abajo, y se hamaca (BrushbuddyGrabMath). Entra y sale suave.
@@ -249,9 +272,68 @@ namespace SpellSimulator.World.Companion
                 float w = Mathf.SmoothStep(0f, 1f, hang);
                 pos = Vector3.Lerp(pos, hangPos, w);
                 rot = Quaternion.Slerp(rot, hangRot * modelRestRot, w);
+                // La cabeza queda en la mano aunque la cola se meza o el cuello se doble (antes el vaivén también giraba desde la cola).
+                Vector3 headNow = model.InverseTransformPoint(spine[spine.Length - 1].position);
+                pos -= rot * Vector3.Scale(model.localScale, headNow - headRestLocal) * w;
             }
             model.localPosition = pos;
             model.localRotation = rot;
+            if (hang > 0f) FoldOnFloor(Mathf.SmoothStep(0f, 1f, hang));
+        }
+
+        /// <summary>
+        /// Plantado en las patitas (brushbuddy22): corrige el modelo para que Spine_6 (sobre las patitas traseras) y el rumbo de Spine_5
+        /// queden donde estarían en reposo, en el plano del piso. Así la cola se menea, serpentea y se sacude detrás, y lo de adelante
+        /// (cuello, cabeza, el «no») no barre alrededor de la punta de la cola. No toca la altura ni el cabeceo (pararse, joroba, respirar).
+        /// </summary>
+        private void AnchorAtLegs(ref Vector3 pos, ref Quaternion rot, float weight)
+        {
+            if (weight <= 0f) return;
+            Vector3 scale = model.localScale;
+            Vector3 legNow = model.InverseTransformPoint(spine[LegBone].position);
+            Vector3 axisNow = rot * Vector3.Scale(scale, model.InverseTransformDirection(spine[LegBone].position - spine[LegBone - 1].position));
+            Vector3 axisRest = rot * Vector3.Scale(scale, legAxisRest);
+            axisNow.y = 0f; axisRest.y = 0f;
+            if (axisNow.sqrMagnitude < 1e-8f || axisRest.sqrMagnitude < 1e-8f) return;
+            Quaternion fix = Quaternion.AngleAxis(-Vector3.SignedAngle(axisRest, axisNow, Vector3.up) * weight, Vector3.up);
+            Vector3 move = rot * Vector3.Scale(scale, legAnchorRest) - fix * rot * Vector3.Scale(scale, legNow);
+            move.y = 0f;
+            pos += move * weight;
+            rot = fix * rot;
+        }
+
+        /// <summary>
+        /// Agarrado (brushbuddy22, Tamara: «cuelga lindo pero se entierra en el piso»): si el piso está más cerca que el largo del cuerpo,
+        /// lo dobla donde llega (BrushbuddyPoseMath.FoldJoint) y lo que sigue queda acostado en el piso, hacia donde ya colgaba la cola.
+        /// Gira la parte de la cola alrededor de esa articulación y deja todo lo de adelante (y la cabeza en la mano) como estaba.
+        /// </summary>
+        private void FoldOnFloor(float weight)
+        {
+            if (local == null || weight <= 0f || restSegment <= 0f) return;
+            Transform head = spine[spine.Length - 1];
+            if (!local.FloorBelow(head.position, out float floorY)) return;
+            float segment = restSegment * Mathf.Sin(BrushbuddyGrabMath.HangPitch * Mathf.Deg2Rad);
+            float k = BrushbuddyPoseMath.FoldJoint(head.position.y - floorY - BrushbuddyPoseMath.FloorClearance, segment, spine.Length - 1);
+            if (k <= 0f) return;
+            Vector3 flat = spine[0].position - head.position; flat.y = 0f;
+            if (flat.sqrMagnitude < 1e-6f) { flat = -root.forward; flat.y = 0f; }
+            if (flat.sqrMagnitude < 1e-6f) return;
+            Quaternion lie = Quaternion.FromToRotation(Vector3.down, flat.normalized);
+            int j = Mathf.FloorToInt(k);
+            float f = k - j;
+            BendTail(j + 1, lie, f * weight);          // primero la articulación de adelante
+            BendTail(j, lie, (1f - f) * weight);
+        }
+
+        /// <summary>Gira todo lo que está detrás del hueso <paramref name="joint"/> (hacia la cola) alrededor de su pivote; lo de adelante no se mueve.</summary>
+        private void BendTail(int joint, Quaternion lie, float amount)
+        {
+            if (joint < 1 || joint >= spine.Length || amount <= 0f) return;
+            Quaternion d = Quaternion.Slerp(Quaternion.identity, lie, Mathf.Min(amount, 1f));
+            Vector3 p = spine[joint].position;
+            Quaternion keep = spine[joint].rotation;
+            model.SetPositionAndRotation(p + d * (model.position - p), d * model.rotation);
+            spine[joint].rotation = keep;
         }
     }
 }

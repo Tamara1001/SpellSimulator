@@ -410,6 +410,22 @@ namespace SpellSimulator.World.Companion
 
         private const float PlayerFeetProbe = 2.5f;
 
+        /// <summary>
+        /// Piso debajo de <paramref name="from"/> (brushbuddy22: agarrado, para que el cuerpo colgando se apoye en vez de atravesarlo). No
+        /// ve su propia cápsula (Ignore Raycast) ni los triggers; si lo primero que encuentra es el jugador, no cuenta.
+        /// </summary>
+        public bool FloorBelow(Vector3 from, out float floorY)
+        {
+            floorY = 0f;
+            if (!Physics.Raycast(from + Vector3.up * 0.05f, Vector3.down, out RaycastHit hit, HeldFloorProbe, ~(1 << IgnoreRaycastLayer), QueryTriggerInteraction.Ignore))
+                return false;
+            if (hit.rigidbody == body || IsPlayer(hit.collider)) return false;
+            floorY = hit.point.y;
+            return true;
+        }
+
+        private const float HeldFloorProbe = 3f;
+
         // ---------------------------------------------------------------- agarrar (brushbuddy-agarrar)
 
         public HandType PreferredHand => HandType.Both;
