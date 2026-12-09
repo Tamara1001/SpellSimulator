@@ -5,6 +5,10 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-08 — Espejo falso, sin cámara ni RenderTexture (espejo18)
+
+- espejo18: el espejo de la planta baja pasa a ser un espejo falso, sin cámara ni RenderTexture. Detrás del vidrio va una copia reflejada del cuarto (horneada en el Build, una malla con copias *_Reflejo de los materiales) y de los cuerpos cercanos, el propio y los remotos (clones que comparten malla y huesos, shader MirrorAvatar). La luna abre el hueco con stencil y el fondo se funde a niebla entre 2,5 y 4 m. Luna más grande (0,90 × 1,90 m desde 0,10 m). StylizedLit suma _MirrorCopy (CBUFFER) y stencil por propiedad, sin variantes nuevas. Requiere regenerar el mapa o correr Map > Hornear reflejo del espejo.
+
 ## 2026-12-08 — Cuadernos: pestañas de colores con el número de hoja y pista de cómo pasar de página (hojear18b)
 
 - Pedido de Tamara (referencia: carpeta acordeón): una pestaña por hoja sobre el borde de arriba, escalonadas, con el número; la de la hoja actual sobresale más y va con su color pleno. Tocarla o apuntarla + gatillo (VR, mandos o manos) o hacerle clic (PC) salta a esa hoja. Una malla compartida, un material compartido con una textura de números hecha una vez y color y número por `MaterialPropertyBlock`; sin colliders (se eligen con un rayo a mano: no tocan la física del cuaderno).

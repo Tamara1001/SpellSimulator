@@ -95,6 +95,7 @@ namespace SpellSimulator.Player
             appearance = new AvatarAppearance(model, hairMount);
             appearance.Apply();
             AvatarAppearance.Changed += appearance.Apply;
+            World.MirrorSubjects.Register(model);   // espejo18: el espejo falso refleja el propio cuerpo
 
             foreach (var skin in model.GetComponentsInChildren<SkinnedMeshRenderer>(true))
             {
@@ -199,6 +200,7 @@ namespace SpellSimulator.Player
             copy.position += parent.position - Vector3.up * feetOffset - origin;
             copyRoot = copy;
             pose = RemoteAvatarPose.Bind(bones, parent);
+            World.MirrorSubjects.Register(copy);    // espejo18: y el de los demás jugadores
             bones.TryGetValue("HairMount", out Transform mount);
             return new AvatarAppearance(copy, mount);
         }
