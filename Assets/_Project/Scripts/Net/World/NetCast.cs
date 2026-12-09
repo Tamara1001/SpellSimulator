@@ -210,6 +210,7 @@ namespace SpellSimulator.Net
             ApplyingRemote = true;
             try { output.SpawnSpellEffect(spell, canvas, uv, casterPlayer); }
             finally { ApplyingRemote = false; }
+            SpellActivity.Report((int)sender, canvas.transform.position); // aviso local (director del espectador), no viaja
             Announce(spell, canvas, uv, (int)sender, sender);
         }
 
@@ -250,6 +251,7 @@ namespace SpellSimulator.Net
             ApplyingRemote = true;
             try { output.SpawnSpellEffect(spell, canvas, uv, PlayerRegistry.ById(casterOwner)); }
             finally { ApplyingRemote = false; }
+            SpellActivity.Report(casterOwner, canvas.transform.position); // aviso local (director del espectador), no viaja
             if (caster != null) caster.MarkSpent(canvas);
         }
     }

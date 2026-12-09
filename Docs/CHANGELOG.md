@@ -5,6 +5,15 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-09 — Modo espectador para grabar el multijugador (PC1)
+
+- Pedido de Tamara para el video de entrega: grabar a 2 o 3 jugadores desde afuera. **F8** (en PC o en el Editor, o `-spectator` al abrir) pasa a una cámara sin cuerpo.
+  - Hay 6 tomas: vuelo libre, tercera persona, primera persona (con la cabeza suavizada), grupo (encuadra a todos), aérea y puntos guardados (con un paneo lento).
+  - Las transiciones son suaves y hay director automático (G), que prioriza movimiento y hechizos.
+  - Controles en GAME_DESIGN (Controles → Modo espectador).
+- Sin cambios de protocolo: el avatar propio se estaciona en (0, −400, 0) por el camino del `driver` de las pruebas (`NetPlayer.ApplySpectator`). `NetCast` avisa localmente de los hechizos ajenos (`SpellActivity`). Toma la cámara como el menú (apaga el CinemachineBrain) y cierra la entrada con `InputGate.None`.
+- Tests: `SpectatorMathTests` (10). Smoke: `HarnessSpectator` (entrar, punto guardado, grupo sin jugadores → libre, salir y restaurar). Docs: GAME_DESIGN, STRUCTURE.
+
 ## 2026-12-09 — Libros abiertos en los atriles y pasar la hoja barriendo (libros23)
 
 - Pedido de Tamara: todos los libros de los atriles se ven abiertos en su primera doble página (PC y VR) y se hojean ahí mismo. Cada `LibraryBook` sin Rigidbody arma al despertar un libro 3D abierto con el modelo de `VrHeldBook` (que ahora tiene instancias de atril), acostado sobre la tabla y leído desde el lado bajo; el libro cerrado queda oculto y su collider sigue (agarrarlo lo abre en la mano y el del atril se esconde hasta que vuelve).

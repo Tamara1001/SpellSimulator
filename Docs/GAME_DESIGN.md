@@ -322,6 +322,28 @@ cualquier lienzo que tenga puesto; al sacar el lienzo del atril vuelve a dispara
 **Atriles:** hay UN solo modelo de caballete en todo el mundo (variantes solo de tamaño): un A con dos patas delante y dos atrás. Son caballetes en A (sin base, sin lápices ni herramientas: solo el lugar del lienzo y el botón de invertir), objetos físicos pesados (como las cajas): se agarran, se empujan, caen y los afecta el mundo; el lienzo puesto los sigue. El slot recibe el lienzo
 que se suelta (E) o se deja flotando (E mantenida) a menos de 0,85 m; si ya había otro, se cambian. Los caballetes del tutorial tienen el mismo cuerpo y también se mueven (su lienzo va fijo y apunta a su blanco).
 
+### Modo espectador (PC, para grabar el multijugador) — 2026-12-09
+
+Para el video de entrega: un cliente de PC (o el Editor) entra a la sala, aprieta **F8** y pasa a ser una cámara que mira desde afuera.
+No tiene avatar visible: la red lo estaciona lejos y bajo tierra. También se esconden el HUD y su cuerpo, y la entrada del juego queda cerrada.
+No cambia nada de lo que viaja por la red, así que funciona con las builds ya publicadas. Sigue ocupando un lugar en la lista de jugadores.
+Con `-spectator` al abrir el ejecutable entra solo. En VR no existe.
+
+| Tecla | Acción |
+|---|---|
+| F8 / Esc | Entrar / salir del modo espectador |
+| Tab / Shift+Tab | Siguiente / anterior toma: vuelo libre, tercera persona, primera persona, grupo, aérea, punto guardado |
+| 1–9 | Seguir al jugador N, en tercera persona (o en primera, si ya estabas en primera). 0 = grupo |
+| G | Director automático: cambia de toma y de jugador solo, cada 6–10 s; prioriza a quien se mueve o acaba de lanzar un hechizo y no repite enseguida |
+| WASD + mouse, Q/E, Shift | Vuelo libre con inercia (bajar/subir, rápido). La rueda cambia la velocidad |
+| Mouse / rueda en tomas de seguimiento | Orbitar alrededor del jugador o del grupo / acercar y alejar |
+| P / Shift+P / Ctrl+P | Ir al siguiente punto guardado / guardar la vista actual (hasta 9; se guardan entre sesiones) / borrarlos |
+| [ / ] | Transición más rápida / más lenta (0,2–4 s; por defecto 1,2 s) |
+| H | Ocultar o mostrar el cartelito del espectador (para grabar limpio) |
+
+Las transiciones entre tomas usan una curva suave. En primera persona, la rotación de la cabeza va suavizada para que no maree, sobre todo con jugadores en Quest.
+Para grabar: Unity Recorder (en el Editor) u OBS, a 1080p60. Si faltan personas, se suman bots (ver HARNESS).
+
 ## Decisiones (2026-10-07)
 1. **Auto-activación**: el hechizo se lanza solo al **cerrar el anillo**. El secundario de las herramientas es deshacer.
    Consecuencia de diseño (canon): *el anillo se cierra al final*. Si el anillo ya estaba cerrado y el sello era

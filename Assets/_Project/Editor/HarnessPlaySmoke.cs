@@ -3493,6 +3493,10 @@ namespace SpellSimulator.EditorTools
             parameters.ResetAll();
             if (bench != null) bench.ResetSpec();
 
+            // --- Modo espectador (video de entrega): antes de la torre en VR, que deja al jugador en VR.
+            IEnumerator spectator = HarnessSpectator.Run(Check);
+            while (spectator.MoveNext()) yield return spectator.Current;
+
             // --- KI-168/KI-171: entrar a la torre con el rig de VR simulado. Ultimo: deja al jugador en VR hasta salir de Play.
             IEnumerator vrTower = HarnessVrTower.Run(Check);
             while (vrTower.MoveNext()) yield return vrTower.Current;

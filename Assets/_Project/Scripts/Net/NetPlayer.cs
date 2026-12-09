@@ -132,6 +132,29 @@ namespace SpellSimulator.Net
         /// <summary>Solo pruebas: hace que el dueno copie a este transform en vez de al jugador local.</summary>
         public void SetDriver(Transform t) => driver = t;
 
+        private static Transform spectatorPark;
+
+        /// <summary>
+        /// Dueño en modo espectador: el avatar de red copia un punto lejos y bajo tierra (los demas no lo ven ni le pegan). Usa el
+        /// mismo camino que el driver de las pruebas, asi que no cambia nada de lo que viaja por la red.
+        /// </summary>
+        private void ApplySpectator()
+        {
+            if (!IsOwner) return;
+            if (SpectatorState.Active)
+            {
+                if (spectatorPark == null)
+                {
+                    var go = new GameObject("SpectatorPark") { hideFlags = HideFlags.HideInHierarchy };
+                    DontDestroyOnLoad(go);
+                    go.transform.position = SpectatorState.ParkedPosition;
+                    spectatorPark = go.transform;
+                }
+                if (driver == null) driver = spectatorPark;
+            }
+            else if (driver != null && driver == spectatorPark) driver = null;
+        }
+
         public override void OnNetworkSpawn()
         {
             Tint();
@@ -146,6 +169,8 @@ namespace SpellSimulator.Net
                 playerName.Value = new FixedString32Bytes(NetSession.PlayerName);
                 SendLook();
                 AvatarAppearance.Changed += SendLook;
+                SpectatorState.Changed += ApplySpectator;
+                ApplySpectator();
                 SetVisible(false);
             }
             else
@@ -177,6 +202,7 @@ namespace SpellSimulator.Net
             avatarLook.OnValueChanged -= OnLookChanged;
             buddyPose.OnValueChanged -= OnBuddyChanged;
             AvatarAppearance.Changed -= SendLook;
+            SpectatorState.Changed -= ApplySpectator;
             if (buddyPuppet != null) { Destroy(buddyPuppet.gameObject); buddyPuppet = null; }
             if (remoteModel != null) { Destroy(remoteModel.gameObject); remoteModel = null; remotePose = null; remoteAppearance = null; }
             ClearLod();
