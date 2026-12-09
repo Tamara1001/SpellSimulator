@@ -104,6 +104,8 @@ Material:
     - _GroundTex: 0
     - _GroundTileSize: 4
     - _LightCurve: 1.6
+    - _MirrorCopy: 0
+    - _MirrorStencilComp: 8
     - _Mountain: 0
     - _OutlineWidth: 1.6
     - _RimCut: 0.66
