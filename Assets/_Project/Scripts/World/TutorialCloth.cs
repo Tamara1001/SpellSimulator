@@ -28,6 +28,8 @@ namespace SpellSimulator.World
         private Vector3 hingeAnchor;
         [SerializeField, Tooltip("piso-dibujo20: trabada (traversaño y candado). Cede unos grados al empujarla y solo la abre un golpe (una piedra).")]
         private bool locked;
+        [SerializeField, Tooltip("pisos22: cortina por guion. Nada la mueve (ni viento, ni golpes, ni el jugador): la abre ForceOpen (TutorialFloorGuide, al lanzar el primer hechizo).")]
+        private bool scripted;
         private Transform lockVisual;
         private HingeJoint hinge;
 
@@ -57,6 +59,12 @@ namespace SpellSimulator.World
 
         /// <summary>Lo llama el generador del mapa: puerta trabada (ver <see cref="ClothRules.LockedSwing"/>).</summary>
         public void SetLocked(bool value) => locked = value;
+
+        /// <summary>Lo llama el generador del mapa: cortina por guion (solo la abre <see cref="ForceOpen"/>).</summary>
+        public void SetScripted(bool value) => scripted = value;
+
+        /// <summary>Cortina por guion (pisos22).</summary>
+        public bool Scripted => scripted;
 
         /// <summary>Trabada (con el traversaño puesto).</summary>
         public bool Locked => locked && !opened;
@@ -163,6 +171,15 @@ namespace SpellSimulator.World
                 return;
             }
 
+            if (scripted)
+            {
+                // Cortina por guion: queda colgada en su lugar hasta que la abran (TutorialFloorGuide).
+                body.position = home;
+                body.linearVelocity = Vector3.zero;
+                if (hinged) { body.rotation = homeRotation; body.angularVelocity = Vector3.zero; }
+                impulse = 0f;
+                return;
+            }
             bool touching = Time.time - playerTouch < PlayerHold;
             if (locked)
             {

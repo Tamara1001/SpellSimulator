@@ -45,7 +45,7 @@ namespace SpellSimulator.Tests
         public void StageBooks_ExistInTheLore()
         {
             GlyphLore lore = GlyphLore.FromJson(File.ReadAllText("Assets/_Project/Data/Lore/glifos.json"));
-            foreach (string book in new[] { "wind-primer", "earth-primer", "variants", "motion", "shape", "rare",
+            foreach (string book in new[] { "wind-primer", "basics", "variants", "motion", "shape", "rare",
                          "spells-water", "spells-earth", "spells-fire", "spells-wind" })
                 Assert.IsNotNull(lore.Book(book), "falta el libro " + book);
         }

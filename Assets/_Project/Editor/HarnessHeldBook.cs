@@ -31,7 +31,7 @@ namespace SpellSimulator.EditorTools
             {
                 if (b.HarnessPages() == null) continue;
                 book = b;
-                if (b.BookId == "earth-primer") break;
+                if (b.BookId == "wind-primer") break;
             }
             Camera cam = Camera.main;
             if (book == null || cam == null) { Debug.LogWarning("[LibroVR] sin libro o sin camara"); return "sin libro o sin camara"; }
@@ -83,7 +83,7 @@ namespace SpellSimulator.EditorTools
             {
                 if (b.HarnessPages() == null) continue;
                 book = b;
-                if (b.BookId == "earth-primer") break;   // libro con glifos: ilustracion a la izquierda
+                if (b.BookId == "wind-primer") break;   // libro con glifos: ilustracion a la izquierda
             }
             if (book == null) return "libro en la mano: no hay ningun LibraryBook con paginas";
             Camera cam = Camera.main;

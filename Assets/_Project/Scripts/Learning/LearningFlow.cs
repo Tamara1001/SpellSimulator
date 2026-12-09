@@ -6,14 +6,14 @@ namespace SpellSimulator.Learning
     /// <summary>
     /// Etapa sugerida del recorrido del modo Libre según los libros leídos (Docs/MAPA_FLUJO_PLAN.md §9 y D32). Solo sugiere:
     /// el tablero del mapa hace latir los marcadores de la etapa, nada se bloquea. Adaptado al mapa actual: la torre enseña
-    /// con los tomos I y II (no con «Los cuatro elementos») y no existe todavía el libro de sellos del entrenamiento, así
+    /// con «Cómo se arma un hechizo» y «El viento» (pisos22: sin números; no con «Los cuatro elementos») y no existe todavía el libro de sellos del entrenamiento, así
     /// que al salir de la torre se sugiere el Archivo (el entrenamiento viejo se quito el 2026-12-06: sus runas y sellos estan en los puestos del Archivo).
     /// </summary>
     public static class LearningFlow
     {
         public enum Stage { Tower, TrainingAndArchive, ElementFields, LateGame }
 
-        private static readonly string[] TowerBooks = { "wind-primer", "earth-primer" };
+        private static readonly string[] TowerBooks = { "wind-primer", "basics" };
         private static readonly string[] ArchiveBooks = { "variants", "motion", "shape", "rare" };
         private static readonly string[] ElementSpellBooks = { "spells-water", "spells-earth", "spells-fire", "spells-wind" };
 

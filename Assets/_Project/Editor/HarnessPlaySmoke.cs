@@ -666,9 +666,9 @@ namespace SpellSimulator.EditorTools
                 // smoke16: con 4 flotantes y la caja sin apoyar, la escena es anterior a flotar14 (la caja de ejemplo flotaba): regenerar el mapa.
                 (floaters.Length == 4 && !boxRests ? " · ESCENA VIEJA: la caja de ejemplo todavia flota (anterior a flotar14), correr MapBuilder.Build()" : ""));
 
-            // Piso 1 (piso-dibujo20): estaciones en el orden del camino desde la escalera (sentido horario desde el este), atriles de 45° con su
-            // cartel detras, pista de la pluma, atril de la tierra con el pedestal de la piedra y la puerta trabada.
-            string[] order = { "Tutorial_Refill", "Trace_Earth", "Trace_Column", "Trace_Ring", "Tutorial_Erase", "Easel_Earth_Canvas" };
+            // Piso 1 (pisos22): 7 estaciones en el orden del camino desde la escalera (antihorario, sobre la baranda), atriles de 45° con su
+            // cartel detras, pista de la pluma, atril final con el pedestal de la piedra, cuerdas, faroles de guia y la cortina por guion.
+            string[] order = { "Tutorial_Refill", SpellSimulator.EditorTools.Map.MapTutorial.BookStationName, "Trace_Earth", "Trace_Column", "Trace_Ring", "Tutorial_Erase", "Easel_Earth_Canvas" };
             float last = -1f;
             bool ordered = true;
             foreach (string n in order)
@@ -677,7 +677,7 @@ namespace SpellSimulator.EditorTools
                 if (go == null) { ordered = false; break; }
                 Vector3 p = t.InverseTransformPoint(go.transform.position);
                 float along = SpellSimulator.World.Map.TutorialLecternRules.AlongPath(Mathf.Atan2(p.z, p.x) * Mathf.Rad2Deg);
-                ordered &= along > last && along < SpellSimulator.World.Map.TutorialLecternRules.AlongPath(SpellSimulator.EditorTools.Map.MapTutorial.ClothAngle);
+                ordered &= along > last;
                 last = along;
             }
             int tilted = 0;
@@ -689,7 +689,7 @@ namespace SpellSimulator.EditorTools
                 if (Mathf.Abs(up - SpellSimulator.World.Map.TutorialLecternRules.Tilt) < 3f && paper.GetComponent<PhysicalCanvas>() == null) tilted++;
             }
             int signs = 0;
-            foreach (string n in new[] { "Note_Tutorial_Refill", "Note_Tutorial_TraceEarth", "Note_Tutorial_TraceColumn", "Note_Tutorial_TraceRing", "Note_Tutorial_Erase", "Note_Tutorial_Final" })
+            foreach (string n in new[] { "Note_Tutorial_Refill", "Note_Tutorial_Book", "Note_Tutorial_TraceEarth", "Note_Tutorial_TraceColumn", "Note_Tutorial_TraceRing", "Note_Tutorial_Erase", "Note_Tutorial_Final" })
                 if (Find(n) != null) signs++;
             bool dipHint = Object.FindFirstObjectByType<TutorialDipHint>() != null;
             var easel = Find("Easel_Earth");
@@ -699,11 +699,25 @@ namespace SpellSimulator.EditorTools
             float easelY = easelCanvas != null ? t.InverseTransformPoint(easelCanvas.transform.position).y - fh : 0f;
             bool smallEasel = easel != null && easel.GetComponent<Movable>() == null && Mathf.Abs(easelSide - SpellSimulator.EditorTools.Map.MapTutorialStations.CanvasSize) < 0.03f
                 && Mathf.Abs(easelY - SpellSimulator.World.Map.TutorialLecternRules.PaperCenterY) < 0.08f && Find("Easel_Earth_Catch") != null;
-            var lockedDoor = Find(SpellSimulator.EditorTools.Map.MapTutorial.ClothName)?.GetComponent<TutorialCloth>();
-            bool doorLocked = lockedDoor != null && lockedDoor.Locked && lockedDoor.transform.Find(SpellSimulator.World.Map.ClothRules.LockName) != null;
-            Check(ordered && tilted == 5 && signs == 6 && dipHint && smallEasel && doorLocked,
-                $"torre 2, piso 1: estaciones en el orden del camino ({ordered}), atriles a 45° {tilted}/5, carteles {signs}/6, pluma fantasma en el tintero ({dipHint}), " +
-                $"atril de la tierra (lado {easelSide:F2} m, centro a {easelY:F2} m, con pedestal de la piedra {smallEasel}), puerta trabada con candado ({doorLocked})");
+            var curtain = Find(SpellSimulator.EditorTools.Map.MapTutorial.ClothName)?.GetComponent<TutorialCloth>();
+            bool scripted = curtain != null && curtain.Scripted && !curtain.Locked && curtain.transform.Find(SpellSimulator.World.Map.ClothRules.LockName) == null;
+            bool noTemplate = easelCanvas != null && easelCanvas.GetComponent<SpellSimulator.Lab.TutorialPaperGuide>() == null;
+            var floorGuide = Find(SpellSimulator.EditorTools.Map.MapTutorial.GuideName)?.GetComponent<TutorialFloorGuide>();
+            int ropes = 0, guideLights = 0, skipSigns = floorGuide != null ? floorGuide.HiddenSkipSigns : 0;
+            for (int i = 1; i <= 7; i++)
+            {
+                if (Find($"Tutorial_Rope_1_{i}") != null) ropes++;
+                if (Find($"Tutorial_Guide_1_{i}")?.GetComponent<Light>() != null) guideLights++;
+            }
+            bool oldCardsGone = Find("Note_Tutorial_Ink") == null && Find("Note_Tutorial_Cloth") == null;
+            bool earthGone = true;
+            foreach (var lb in Object.FindObjectsByType<SpellSimulator.Learning.LibraryBook>(FindObjectsSortMode.None)) if (lb.BookId == "earth-primer") earthGone = false;
+            Check(ordered && tilted == 5 && signs == 7 && dipHint && smallEasel && scripted && noTemplate,
+                $"torre 2, piso 1: estaciones en el orden del camino ({ordered}), atriles a 45° {tilted}/5, carteles {signs}/7, pluma fantasma en el tintero ({dipHint}), " +
+                $"atril final (lado {easelSide:F2} m, centro a {easelY:F2} m, con pedestal de la piedra {smallEasel}, sin plantilla {noTemplate}), cortina por guion sin candado ({scripted})");
+            Check(floorGuide != null && floorGuide.StepCount == 7 && ropes == 6 && guideLights == 7 && skipSigns == 7 && oldCardsGone && earthGone,
+                $"torre 2, piso 1: guia ({floorGuide != null}, {floorGuide?.StepCount ?? 0}/7 estaciones), cuerdas {ropes}/6, faroles {guideLights}/7, avisos apagados {skipSigns}/7, " +
+                $"sin los carteles sueltos viejos ({oldCardsGone}), sin el tomo de la tierra ({earthGone})");
         }
 
         /// <summary>
@@ -1170,14 +1184,13 @@ namespace SpellSimulator.EditorTools
                 Check(interactor.SecondaryItem == null, "soltar el cuaderno");
             }
 
-            // --- Piso 1 del tutorial: lienzo con plantilla fantasma (lineas aparte, no son trazos) y rayo de apunte
-            var windPaper = Find("Easel_Earth_Canvas");
+            // --- Piso 1 del tutorial: el calco del sigilo trae plantilla fantasma (lineas aparte, no son trazos); pisos22: el atril final ya no.
+            var windPaper = Find("Trace_Earth_Paper");
             if (windPaper != null)
             {
                 // KI-169: la plantilla ya no son lineas aparte sino una capa pintada en el papel, debajo de la tinta.
                 var windCanvas = windPaper.GetComponent<DrawingCanvas>();
                 int ghostStrokes = windCanvas != null && windCanvas.HasUnderlay ? 2 : 0;
-                bool hasAim = windPaper.transform.Find("AimGuide") != null;
                 bool noInk = windCanvas != null && windCanvas.Session.Strokes.Count == 0;
                 // Captura de la plantilla vista desde arriba (para revisarla a ojo).
                 {
@@ -1201,9 +1214,9 @@ namespace SpellSimulator.EditorTools
                     Object.DestroyImmediate(rt);
                     Object.DestroyImmediate(camGo);
                 }
-                Check(ghostStrokes >= 2 && hasAim && noInk, $"tutorial piso 1: el lienzo trae plantilla fantasma y rayo de apunte, sin trazos propios (trazos fantasma {ghostStrokes}, rayo {hasAim}, sin tinta {noInk})");
+                Check(ghostStrokes >= 2 && noInk, $"tutorial piso 1: el calco del sigilo trae plantilla fantasma, sin trazos propios (trazos fantasma {ghostStrokes}, sin tinta {noInk})");
             }
-            else failures.Add("falta Easel_Earth_Canvas");
+            else failures.Add("falta Trace_Earth_Paper");
 
             // --- Dibujo y reinicio del mundo
             var paper = Find("Paper_S");
@@ -1728,7 +1741,7 @@ namespace SpellSimulator.EditorTools
                 }
                 // Carteles de pared pegados al muro, y la runa de oro fuera de la torre.
                 string farCards = "";
-                foreach (string n in new[] { "Note_Tutorial_Practice", "Note_Tutorial_Pile", "Note_Tutorial_Ink", "Note_Tutorial_Book", "Note_Tutorial_Cloth", "Note_Tutorial_Door" })
+                foreach (string n in new[] { "Note_Tutorial_Practice", "Note_Tutorial_Pile", "Note_Tutorial_Refill", "Note_Tutorial_Door" })
                 {
                     var card = GameObject.Find(n);
                     if (card == null) { farCards += n + "(falta) "; continue; }
@@ -3129,14 +3142,14 @@ namespace SpellSimulator.EditorTools
                 bool ClothBlocks() => Physics.Raycast(clothFrom, clothDir, out RaycastHit ch, 1.5f, ~0, QueryTriggerInteraction.Ignore) && ch.collider.GetComponentInParent<SpellSimulator.World.TutorialCloth>() != null;
                 bool hung = cloth != null && !cloth.IsOpen && ClothBlocks();
                 bool windBook = false;
-                foreach (var lb in Object.FindObjectsByType<SpellSimulator.Learning.LibraryBook>(FindObjectsSortMode.None)) if (lb.BookId == "earth-primer") windBook = true;
+                foreach (var lb in Object.FindObjectsByType<SpellSimulator.Learning.LibraryBook>(FindObjectsSortMode.None)) if (lb.BookId == SpellSimulator.EditorTools.Map.MapTutorial.BasicsBookId) windBook = true;
                 if (cloth != null) cloth.ForceOpen();
                 Physics.SyncTransforms();
                 bool freed = cloth != null && cloth.IsOpen;   // sigue siendo un cuerpo fisico (flota), pero ya no choca con el jugador
                 spawn.Begin(false);
                 Physics.SyncTransforms();
                 bool rehung = cloth != null && !cloth.IsOpen && ClothBlocks();
-                Check(hung && windBook && freed && rehung, $"tutorial piso 1: la tela tapa la bajada, esta el tomo II y al soltarla se libera y se rearma (colgada {hung}, libro {windBook}, libre {freed}, rearmada {rehung})");
+                Check(hung && windBook && freed && rehung, $"tutorial piso 1: la cortina tapa la bajada, esta el libro del atril y al soltarla se libera y se rearma (colgada {hung}, libro {windBook}, libre {freed}, rearmada {rehung})");
                 // Planta baja (T4): la puerta arranca trabada (E no la abre); el pestillo de viento la destraba; saltear la abre (sin piedra: arte-mapa4b).
                 var towerDoor = Find("TowerDoor") != null ? Find("TowerDoor").GetComponent<TowerDoor>() : null;
                 bool locked = towerDoor != null && towerDoor.Locked && !towerDoor.IsOpen;

@@ -30,12 +30,10 @@ namespace SpellSimulator.World
             { "Note_Tutorial_Upright", "<b>4</b> · Lienzo vertical\nGirá la muñeca y mantené [B]" },
             { "Note_Tutorial_Target", "<b>5</b> · Tirá una caja a la diana\n[Agarre] con el rayo, envión y soltá" },
             { "Note_Tutorial_Pile", "<b>6</b> · Mové las cajas con el [Agarre]\nDe lejos, el stick las acerca o aleja" },
-            { "Note_Tutorial_Ink", "Seguí los atriles <b>1</b> a <b>6</b>\nPrimero, la mesa: la pluma, el tintero y el libro" },
-            { "Note_Tutorial_Book", "[Agarre] · Leé los libros de la mesa\nSigilo, símbolo y círculo · Tomo II: la tierra" },
-            { "Note_Tutorial_Refill", "<b>1</b> · Herramientas y tinta\n[Agarre] la pluma y metela en el tintero (o [A] apuntándolo): vacía no dibuja.\n[Agarre] en el libro: sigilo, símbolo y círculo" },
-            { "Note_Tutorial_Erase", "<b>5</b> · Borrar: sacá las dos rayas de más\nGoma: trazo a trazo · [X] con la pluma: deshace · trapo: todo el lienzo" },
-            { "Note_Tutorial_Final", "<b>6</b> · Tierra y círculo: hacé una piedra\n[Agarre] la piedra y arrojala contra la puerta trabada" },
-            { "Note_Tutorial_Cloth", "La puerta está trabada\nArrojale la piedra y se abre" },
+            // pisos22: piso de dibujo, 7 estaciones (los carteles 3 a 5 y el 7 no nombran controles: valen igual en VR).
+            { "Note_Tutorial_Refill", "<b>1</b> · Pluma y tinta\n[Agarre] la pluma y metela en el tintero (o [A] apuntándolo)" },
+            { "Note_Tutorial_Book", "<b>2</b> · Cómo se arma un hechizo\n[Agarre] en el libro del atril: leelo" },
+            { "Note_Tutorial_Erase", "<b>6</b> · Borrar: sacá las dos rayas de más\nGoma: un trazo · [X] con la pluma: deshace · trapo: todo" },
         };
 
         private static bool applied;

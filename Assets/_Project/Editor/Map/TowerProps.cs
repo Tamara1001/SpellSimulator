@@ -95,14 +95,14 @@ namespace SpellSimulator.EditorTools.Map
         }
 
         /// <summary>
-        /// Mesa larga del piso 1 (la crea TowerBuilder.Interior; piso-dibujo20): de punta desde el muro, a <see cref="TutorialLecternRules.TableAngle"/>,
-        /// justo donde se llega por la escalera; tapa el paso a proposito y obliga a rodearla por adentro. Su X local va del centro al muro
-        /// (yaw = -angulo) y su +Z mira al lado de la llegada. 2,4 x 0,8 m: hay mueble de Muebles/ de esa medida (SM_Mesa_240x80).
+        /// Mesa de herramientas del piso 1 (la crea TowerBuilder.Interior; pisos22): tangencial, a <see cref="TutorialLecternRules.TableAngle"/>,
+        /// frente a la salida de la escalera; tapa el paso a proposito pero deja ~1 m hasta el muro para rodearla. Su X local va a lo largo
+        /// (sentido antihorario) y su +Z mira al centro, donde se para quien la usa (yaw = 270 - angulo). 1,3 x 0,55 m: SM_Mesa_130x55.
         /// </summary>
         public static readonly Vector3 StudyTableCenter = TowerBuilder.Polar(StudyTableR, TutorialLecternRules.TableAngle, TowerBuilder.FloorHeight);
-        public const float StudyTableYaw = -TutorialLecternRules.TableAngle + 360f, StudyTableWidth = 2.4f, StudyTableDepth = 0.8f;
-        /// <summary>Radio del centro de la mesa larga: la punta de afuera queda a 0,2 m del muro y la de adentro a 3,2 m del centro.</summary>
-        public const float StudyTableR = 4.4f;
+        public const float StudyTableYaw = 270f - TutorialLecternRules.TableAngle + 360f, StudyTableWidth = 1.3f, StudyTableDepth = 0.55f;
+        /// <summary>Radio del centro de la mesa: el borde de afuera queda a ~1 m del muro y el de adentro a 4,1 m del centro.</summary>
+        public const float StudyTableR = TutorialLecternRules.TableR;
 
         /// <summary>Caja o baul con su fondo contra el muro en ese angulo; lift = altura sobre el piso del nivel (se apila sobre otra).</summary>
         private static void CrateAtWall(Transform map, Material material, string name, Vector3 origin, float angle, float floorY, Vector3 size)

@@ -5,6 +5,13 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-09 — Piso 1 de la torre: ronda de la baranda con 7 estaciones, cuerdas, farol y cortina (pisos22)
+
+- Plano v3c aprobado por Tamara (`Docs/Torre/v3c/piso1.svg`). Siete estaciones del lado de adentro de la baranda, en sentido antihorario: 1 mesa frente a la escalera (340°), 2 libro, 3 sigilo, 4 Columna, 5 círculo, 6 borrar y 7 primer hechizo (`TutorialLecternRules`). Cerco de macetas, alfombras, sendero de llegada y dos cuerdas de atajo (322° y 224°).
+- Guía (`TutorialFloorGuide` + `FloorGuideRules`, con test): solo se prende el farol de la estación que sigue; la cuerda baja de cada tramo cae al cumplir la estación; si te salteás un paso sale «Te salteaste el paso N · Volvé a la estación que brilla» y el farol que falta late.
+- La puerta trabada pasa a ser una cortina por guion que se abre al lanzar el hechizo 7 (`TutorialCloth.SetScripted`/`ForceOpen`, `TutorialExercise.Kind.Read` y `Cast`). Se quitaron el candado, los carteles sueltos Ink, Book y Cloth, y el tomo de la tierra (`earth-primer`); «Tomo I: el viento» pasa a «El viento».
+- PlaySmoke del piso 1 actualizado. **Pide Build del mapa.**
+
 ## 2026-12-09 — Laboratorio 22 (L22a): los botones del banco ya no quedan metidos en la madera
 
 - Los botones se armaban «al ras» de un escritorio macizo: la tapa quedaba en el plano de la madera (titilaba) y al apretarla o elegir una opción se metía adentro con su número; el marco dorado y la marca de «elegido» quedaban enterrados. Ahora se apoyan (marco 8 mm a la vista, cara 2,9 cm arriba) y la marca va sobre la madera. Smoke: «laboratorio 22 (L22a)».

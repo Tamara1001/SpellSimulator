@@ -11,8 +11,9 @@ namespace SpellSimulator.World
     /// </summary>
     public class TutorialExercise : MonoBehaviour
     {
-        /// <summary>Erase y Refill van al final: los valores ya guardados en la escena no cambian.</summary>
-        public enum Kind { Float, Upright, Hit, Trace, Erase, Refill, Pin }
+        /// <summary>Los nuevos van al final: los valores ya guardados en la escena no cambian. Read (leer el libro del piso de dibujo) y Cast
+        /// (lanzar el primer hechizo en el atril final) los completa World.TutorialFloorGuide (pisos22).</summary>
+        public enum Kind { Float, Upright, Hit, Trace, Erase, Refill, Pin, Read, Cast }
 
         [SerializeField] private Kind kind;
         [SerializeField] private GameObject glow;

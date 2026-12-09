@@ -1,0 +1,196 @@
+using SpellSimulator.Canvas;
+using SpellSimulator.Casting;
+using SpellSimulator.Compiler;
+using SpellSimulator.Core;
+using SpellSimulator.Interfaces;
+using SpellSimulator.Learning;
+using SpellSimulator.World.Map;
+using UnityEngine;
+
+namespace SpellSimulator.World
+{
+    /// <summary>
+    /// pisos22 (Tamara, 2026-12-09): guia del piso de dibujo de la torre. Las estaciones van en orden y cada una abre la siguiente:
+    /// <list type="bullet">
+    /// <item>la cuerda baja que va despues de cada estacion cae al terminarla (se puede saltar);</item>
+    /// <item>la estacion que sigue tiene su farol prendido y las demas quedan en sombra;</item>
+    /// <item>si el jugador llega a una estacion con otra anterior sin hacer, sobre esa estacion aparece «Te salteaste el paso N» y el farol de
+    /// la que falta late;</item>
+    /// <item>la estacion del libro se cumple al leerlo y la ultima al lanzar un hechizo desde su atril, que ademas abre la cortina de la bajada.</item>
+    /// </list>
+    /// Fuera del tutorial (salteado o terminado) no hay cuerdas ni faroles y la cortina queda abierta. Reglas en <see cref="FloorGuideRules"/>.
+    /// Sin allocations por cuadro.
+    /// </summary>
+    public class TutorialFloorGuide : MonoBehaviour
+    {
+        private const float CheckPeriod = 0.2f;
+
+        [SerializeField, Tooltip("Ejercicios de las estaciones, en el orden del recorrido.")] private TutorialExercise[] steps = new TutorialExercise[0];
+        [SerializeField, Tooltip("Donde se para quien usa cada estacion (mundo, XZ).")] private Vector2[] stands = new Vector2[0];
+        [SerializeField, Tooltip("Farol (luz) de cada estacion: solo la que sigue esta prendida.")] private Light[] guides = new Light[0];
+        [SerializeField, Tooltip("Cuerda que va despues de cada estacion (cae al terminarla).")] private GameObject[] ropes = new GameObject[0];
+        [SerializeField, Tooltip("Cuerdas fijas que cierran los atajos (solo durante el tutorial).")] private GameObject[] shortcutRopes = new GameObject[0];
+        [SerializeField, Tooltip("Cartel de aviso de cada estacion («Te salteaste el paso N»), apagado.")] private GameObject[] skipSigns = new GameObject[0];
+        [SerializeField, Tooltip("Cortina de la bajada: se abre al lanzar el hechizo de la ultima estacion.")] private TutorialCloth curtain;
+        [SerializeField, Tooltip("Lienzo del atril final: un hechizo lanzado desde el cumple la ultima estacion.")] private DrawingCanvas finalCanvas;
+        [SerializeField, Tooltip("Libro que cumple la estacion del libro al leerlo, y su indice.")] private string bookId = "basics";
+        [SerializeField] private int bookStep = 1;
+
+        private bool[] done = new bool[0];
+        private string[] skipTexts = new string[0];
+        private TMPro.TextMeshPro[] skipLabels = new TMPro.TextMeshPro[0];
+        private float[] baseIntensity = new float[0];
+        private SpellCaster caster;
+        private float checkTimer;
+        private int next = -1, shownAt = -1, missing = -1;
+        private bool active;
+
+        /// <summary>Estacion que sigue (la primera sin hacer); la cantidad de estaciones si estan todas.</summary>
+        public int Next => next;
+        /// <summary>Estacion donde se muestra el aviso de salteo (-1 si ninguna) y estacion que falta.</summary>
+        public int SkipShownAt => shownAt;
+        public int Missing => missing;
+        public int StepCount => steps.Length;
+        public TutorialCloth Curtain => curtain;
+
+        /// <summary>Carteles de aviso que existen y estan apagados (para el smoke).</summary>
+        public int HiddenSkipSigns
+        {
+            get
+            {
+                int n = 0;
+                for (int i = 0; i < skipSigns.Length; i++) if (skipSigns[i] != null && !skipSigns[i].activeSelf) n++;
+                return n;
+            }
+        }
+
+        /// <summary>¿Esta puesta la cuerda que va despues de la estacion i?</summary>
+        public bool RopeUp(int i) => i >= 0 && i < ropes.Length && ropes[i] != null && ropes[i].activeSelf;
+        /// <summary>¿Esta prendido el farol de la estacion i?</summary>
+        public bool GuideOn(int i) => i >= 0 && i < guides.Length && guides[i] != null && guides[i].enabled;
+
+        /// <summary>Lo llama el generador del mapa (MapTutorial).</summary>
+        public void Configure(TutorialExercise[] stepList, Vector2[] standPoints, Light[] guideLights, GameObject[] ropeList, GameObject[] shortcuts,
+            GameObject[] skipList, TutorialCloth cloth, DrawingCanvas lastCanvas, string book, int bookIndex)
+        {
+            steps = stepList;
+            stands = standPoints;
+            guides = guideLights;
+            ropes = ropeList;
+            shortcutRopes = shortcuts;
+            skipSigns = skipList;
+            curtain = cloth;
+            finalCanvas = lastCanvas;
+            bookId = book;
+            bookStep = bookIndex;
+        }
+
+        private void Awake()
+        {
+            done = new bool[steps.Length];
+            skipTexts = new string[steps.Length];
+            for (int i = 0; i < skipTexts.Length; i++) skipTexts[i] = $"Te salteaste el paso {i + 1}\nVolvé a la estación que brilla";
+            skipLabels = new TMPro.TextMeshPro[skipSigns.Length];
+            for (int i = 0; i < skipSigns.Length; i++)
+                if (skipSigns[i] != null) skipLabels[i] = skipSigns[i].GetComponentInChildren<TMPro.TextMeshPro>(true);
+            baseIntensity = new float[guides.Length];
+            for (int i = 0; i < guides.Length; i++) if (guides[i] != null) baseIntensity[i] = guides[i].intensity;
+        }
+
+        private void OnEnable()
+        {
+            caster = FindFirstObjectByType<SpellCaster>();
+            if (caster != null) caster.SpellCompiled += OnCompiled;
+        }
+
+        private void OnDisable()
+        {
+            if (caster != null) caster.SpellCompiled -= OnCompiled;
+            caster = null;
+        }
+
+        private void OnCompiled(SpellIR spell, DrawingCanvas canvas)
+        {
+            if (finalCanvas == null || canvas != finalCanvas || steps.Length == 0) return;
+            var last = steps[steps.Length - 1];
+            if (last != null && !last.Done)
+            {
+                last.Complete();
+                Debug.Log("[Tutorial] primer hechizo lanzado en el atril final: se abre la cortina", this);
+            }
+            checkTimer = CheckPeriod;   // la cortina se abre en el proximo cuadro
+        }
+
+        private void Update()
+        {
+            checkTimer += Time.deltaTime;
+            if (checkTimer >= CheckPeriod)
+            {
+                checkTimer = 0f;
+                Refresh();
+            }
+            // El farol de la estacion que falta late mientras se muestra el aviso.
+            if (missing >= 0 && missing < guides.Length && guides[missing] != null)
+                guides[missing].intensity = baseIntensity[missing] * FloorGuideRules.Pulse(Time.time);
+        }
+
+        /// <summary>Recalcula cuerdas, faroles, aviso y cortina (lo usa tambien el smoke para no esperar).</summary>
+        public void Refresh()
+        {
+            var tutorial = TowerTutorial.Instance;
+            active = tutorial != null && tutorial.IsActive;
+            for (int i = 0; i < steps.Length; i++) done[i] = steps[i] == null || steps[i].Done;
+
+            if (active && bookStep >= 0 && bookStep < steps.Length && !done[bookStep] && steps[bookStep] != null)
+            {
+                var discovery = Discovery.Instance;
+                if (discovery != null && discovery.State != null && discovery.State.HasRead(bookId))
+                {
+                    steps[bookStep].Complete();
+                    done[bookStep] = true;
+                }
+            }
+
+            bool lastDone = steps.Length > 0 && done[steps.Length - 1];
+            if (curtain != null && !curtain.IsOpen && (lastDone || !active)) curtain.ForceOpen();
+
+            next = active ? FloorGuideRules.Next(done) : steps.Length;
+            for (int i = 0; i < ropes.Length; i++) SetActive(ropes[i], active && !FloorGuideRules.RopeOpen(i, done));
+            for (int i = 0; i < shortcutRopes.Length; i++) SetActive(shortcutRopes[i], active);
+
+            int at = active ? FloorGuideRules.Nearest(PlayerXZ(), stands) : -1;
+            int skipped = FloorGuideRules.Skipped(at, done);
+            int prevMissing = missing;
+            missing = active ? skipped : -1;
+            if (prevMissing >= 0 && prevMissing != missing && prevMissing < guides.Length && guides[prevMissing] != null)
+                guides[prevMissing].intensity = baseIntensity[prevMissing];
+            shownAt = missing >= 0 ? at : -1;
+            for (int i = 0; i < skipSigns.Length; i++)
+            {
+                bool show = i == shownAt;
+                if (show && skipLabels[i] != null && missing < skipTexts.Length && !ReferenceEquals(skipLabels[i].text, skipTexts[missing]))
+                    skipLabels[i].text = skipTexts[missing];
+                SetActive(skipSigns[i], show);
+            }
+            for (int i = 0; i < guides.Length; i++)
+            {
+                if (guides[i] == null) continue;
+                bool lit = active && i == next;
+                if (guides[i].enabled != lit) guides[i].enabled = lit;
+            }
+        }
+
+        private Vector2 PlayerXZ()
+        {
+            IPlayerContext local = PlayerRegistry.Local;
+            if (local == null || local.Root == null) return new Vector2(1e6f, 1e6f);
+            Vector3 p = local.Root.position;
+            return new Vector2(p.x, p.z);
+        }
+
+        private static void SetActive(GameObject go, bool on)
+        {
+            if (go != null && go.activeSelf != on) go.SetActive(on);
+        }
+    }
+}

@@ -557,7 +557,7 @@ namespace SpellSimulator.EditorTools
             return s;
         }
 
-        /// <summary>La torre: pestillo de la puerta (viento). La puerta del piso 1 esta trabada (piso-dibujo20); el contrapeso y la piedra se sacaron (arte-mapa3 y 4b).</summary>
+        /// <summary>La torre: pestillo de la puerta (viento). La cortina del piso 1 es por guion (pisos22); el contrapeso y la piedra se sacaron (arte-mapa3 y 4b).</summary>
         private static IEnumerable<Setup> TowerSetups()
         {
             var tutorial = TowerTutorial.Instance;
@@ -570,8 +570,8 @@ namespace SpellSimulator.EditorTools
             var bar = latches?.Find("DoorLatch_Bar")?.GetComponent<TutorialCloth>();
             const float dist = 1.3f;
 
-            // piso-dibujo20: la puerta del piso 1 (ClothName) esta TRABADA: ni el viento ni un empujon la abren, solo el golpe de una piedra
-            // tirada (lo cubre HarnessSpellTest, «puerta+tierra»). Ya no hay escenario de viento para ella.
+            // pisos22: la cortina del piso 1 (ClothName) es por guion: ni el viento ni un golpe la abren, solo el primer hechizo lanzado en el
+            // atril 7 (World.TutorialFloorGuide). Ya no hay escenario de viento para ella.
 
             Vector3 barC = Polar(TowerBuilder.WallRadius(MapTutorial.LatchAngle, 0.12f) - MapTutorial.LatchGap, MapTutorial.LatchAngle, 1.5f);
             Vector3 barIn = barC - o; barIn.y = 0f; barIn.Normalize();

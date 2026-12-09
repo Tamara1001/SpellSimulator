@@ -83,31 +83,19 @@ namespace SpellSimulator.EditorTools
             Vector3 Polar(float r, float a, float y) => o + new Vector3(r * Mathf.Cos(a * Mathf.Deg2Rad), y, r * Mathf.Sin(a * Mathf.Deg2Rad));
 
             var props = tutorial.transform.Find(MapTutorial.PropsName);
-            var cloth = props.Find(MapTutorial.ClothName).GetComponent<TutorialCloth>();
             var latches = props.Find(MapTutorial.DoorLatchesName);
             var bar = latches.Find("DoorLatch_Bar").GetComponent<TutorialCloth>();
 
             // Cada escenario: receta, centro del papel, direccion de emision, quien tiene que ceder.
-            float y1 = TowerBuilder.FloorHeight;
-            // Geometria de la torre v2: todo pegado al muro. La tela esta entre la baranda y el muro; se le dispara desde el lado sur (angulos
-            // mayores), de frente a su cara (tangente), como lo hace quien dibuja en el caballete.
-            float clothR = (TowerBuilder.RampInner + TowerBuilder.InnerRadius) * 0.5f;
-            Vector3 clothC = Polar(clothR, MapTutorial.ClothAngle, y1 + 1.6f);
-            Vector3 clothDir = (Polar(clothR, MapTutorial.ClothAngle - 30f, 0f) - Polar(clothR, MapTutorial.ClothAngle + 30f, 0f)); // tangente hacia el oeste
-            clothDir.y = 0f; clothDir.Normalize();
+            // pisos22: la cortina del piso 1 ya no la abre ni el viento ni una piedra (solo el hechizo del atril 7, TutorialFloorGuide): queda el pestillo.
             Vector3 barC = Polar(TowerBuilder.WallRadius(MapTutorial.LatchAngle, 0.12f) - MapTutorial.LatchGap, MapTutorial.LatchAngle, 1.5f);
             Vector3 barIn = (barC - o); barIn.y = 0f; barIn.Normalize();
 
             foreach (string recipe in new[] { "gust", "wind_fan", "wind_breath" })
                 foreach (float dist in new[] { 0.8f, 1.2f, 1.8f, 2.6f })
                 {
-                    foreach (var step in Shoot("tela", recipe, clothC - clothDir * dist, clothDir, dist, () => cloth.IsOpen, () => tutorial.Begin(), bench, caster, rebuild)) yield return step;
                     foreach (var step in Shoot("pestillo", recipe, barC - barIn * dist, barIn, dist, () => bar.IsOpen, () => tutorial.Begin(), bench, caster, rebuild)) yield return step;
                 }
-            // Piso 1 (tierra): una roca lanzada empuja la puerta de pared a baranda.
-            foreach (string recipe in new[] { "thrown_rock", "earth_spike", "stone_wall" })
-                foreach (float dist in new[] { 1.0f, 1.8f, 2.6f })
-                    foreach (var step in Shoot("puerta+tierra", recipe, clothC - clothDir * dist, clothDir, dist, () => cloth.IsOpen, () => tutorial.Begin(), bench, caster, rebuild)) yield return step;
         }
 
         private static IEnumerable Shoot(string target, string recipe, Vector3 center, Vector3 dir, float dist, System.Func<bool> released, System.Action reset,

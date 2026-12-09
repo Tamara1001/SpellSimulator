@@ -555,21 +555,21 @@ namespace SpellSimulator.EditorTools.Map
             Vector3 o = tower.position;
             float floor = TowerBuilder.FloorHeight;
             Vector3 lecternAt = TowerBuilder.Polar(TowerBuilder.WallRadius(LecternAngle, 0.5f), LecternAngle, 1.168f);
-            // piso-dibujo20: en la mesa larga del piso 1 (estacion 1), en la fila de adelante (+Z, el lado de la llegada) y entre las herramientas
-            // y el cartel: primero el libro basico «Sigilo, símbolo y círculo» y despues el Tomo II de la tierra.
-            Quaternion tableRot = Quaternion.Euler(0f, TowerProps.StudyTableYaw, 0f);
-            Vector3 basicsAt = TowerProps.StudyTableCenter + tableRot * new Vector3(-0.05f, 0.825f, 0.2f);
-            Vector3 earthAt = TowerProps.StudyTableCenter + tableRot * new Vector3(0.4f, 0.825f, 0.2f);
-            // Solo los libros del tutorial (viento en el atril de la planta baja; el basico y la tierra en la mesa del piso 1): los demas
+            // pisos22: el libro «Cómo se arma un hechizo» va solo, sobre el atril 2 del piso de dibujo (MapTutorial.BookLectern, mismas medidas):
+            // acostado sobre la tabla inclinada, con la tapa hacia quien lee. El tomo de la tierra se saco de la torre (repetia este libro).
+            float bookAngle = TutorialLecternRules.BookAngle;
+            Quaternion lectern = Quaternion.LookRotation(TowerBuilder.Polar(1f, bookAngle, 0f)) * Quaternion.Euler(TutorialLecternRules.Tilt, 0f, 0f);
+            Vector3 basicsAt = TowerBuilder.Polar(TutorialLecternRules.BookR, bookAngle, floor + TutorialLecternRules.PaperCenterY)
+                + lectern * new Vector3(0f, 0.02f, -0.005f);
+            // Solo los libros del tutorial (viento en el atril de la planta baja; el basico en el atril del piso 1): los demas
             // (elementos, variantes, movimiento, forma, raro) y su pedestal se quitaron.
-            var spots = new (string id, Vector3 at, float yaw, float tilt)[]
+            var spots = new (string id, Vector3 at, Quaternion rot)[]
             {
-                ("wind-primer", lecternAt, 90f - LecternAngle, -25f),
-                ("basics", basicsAt, TowerProps.StudyTableYaw + 95f, 0f),
-                ("earth-primer", earthAt, TowerProps.StudyTableYaw + 100f, 0f),
+                ("wind-primer", lecternAt, Quaternion.Euler(-25f, 90f - LecternAngle, 0f)),
+                (MapTutorial.BasicsBookId, basicsAt, lectern * Quaternion.Euler(-90f, 0f, 0f)),
             };
 
-            foreach (var (id, at, yaw, tilt) in spots)
+            foreach (var (id, at, rot) in spots)
             {
                 var info = lore.Book(id);
                 if (info == null) continue;
@@ -578,7 +578,7 @@ namespace SpellSimulator.EditorTools.Map
                 b.Box(Matrix4x4.Translate(new Vector3(0.01f, 0.03f, 0f)), new Vector3(0.23f, 0.045f, 0.3f), new Color(0.95f, 0.9f, 0.78f));
                 b.Box(Matrix4x4.Translate(new Vector3(-0.115f, 0.03f, 0f)), new Vector3(0.015f, 0.065f, 0.32f), info.Color * 0.7f);
                 var mesh = MapBuilder.SaveMesh(b.Build($"Book_{id}"));
-                var go = MapBuilder.Place($"Book_{id}", root, mesh, material, o + at, Quaternion.Euler(tilt, yaw, 0f));
+                var go = MapBuilder.Place($"Book_{id}", root, mesh, material, o + at, rot);
                 var col = go.AddComponent<BoxCollider>();
                 col.center = new Vector3(0f, 0.03f, 0f);
                 col.size = new Vector3(0.3f, 0.12f, 0.38f);
