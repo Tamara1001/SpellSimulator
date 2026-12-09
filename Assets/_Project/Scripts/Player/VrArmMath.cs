@@ -28,6 +28,21 @@ namespace SpellSimulator.Player
         }
 
         /// <summary>
+        /// brazos25: rotación de la palma (adelante = nudillos, arriba = hacia donde mira la palma) dentro del hueso de la muñeca, medida en la
+        /// pose abierta: nudillos del índice y del meñique, y la yema del índice abierta y cerrada (al cerrar va hacia la palma). La palma de un
+        /// cuadro es <c>wrist.rotation * Inverse(offset)</c>. Igual que el wristOffset de VrArmsRig, para las manitos remotas.
+        /// </summary>
+        public static Quaternion PalmOffset(Quaternion wristRotation, Vector3 wrist, Vector3 indexKnuckle, Vector3 pinkyKnuckle,
+            Vector3 openTip, Vector3 closedTip)
+        {
+            Vector3 forward = (indexKnuckle + pinkyKnuckle) * 0.5f - wrist;
+            Vector3 palm = Vector3.Cross(indexKnuckle - pinkyKnuckle, forward);
+            if (forward.sqrMagnitude < 1e-10f || palm.sqrMagnitude < 1e-10f) return wristRotation;
+            if (Vector3.Dot(closedTip - openTip, palm) < 0f) palm = -palm;
+            return Quaternion.Inverse(Quaternion.LookRotation(forward, palm)) * wristRotation;
+        }
+
+        /// <summary>
         /// Orientación de la mano (adelante = de la muñeca a los nudillos, arriba = hacia donde mira la palma) que sostiene un mando
         /// con la rotación <paramref name="controller"/> (pose «grip» de OpenXR, la que da el TrackedPoseDriver de los mandos).
         /// En esa pose: +Z = eje del mango (del meñique al pulgar), -Y = hacia donde apunta el rayo (por eso el rayo usa 90° de

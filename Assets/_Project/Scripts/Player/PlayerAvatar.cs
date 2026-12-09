@@ -49,6 +49,13 @@ namespace SpellSimulator.Player
         private readonly bool[] hideHand = new bool[2]; // avatar23: en VR se ven (y se reflejan) las manitos; la mano del modelo se esconde
         private readonly Vector3[] reachTarget = new Vector3[2];
         private readonly float[] wristCurls = new float[VrGripPose.DigitCount];
+        // brazos25: palma de cada mano de VR (codo y giro del antebrazo), altura de los ojos calibrada (largo del brazo) y manitos del espejo.
+        private readonly Vector3[] palmUp = new Vector3[2];
+        private float eyeHeight;
+        private float armScale = 1f;
+        private float avatarHandLength;
+        private VrRemoteHands mirrorHands;
+        private bool mirrorHandsTried;
 
         /// <summary>Modelo del vestidor (asset, sin instanciar). Lo usa el sombrerito del Brushbuddy.</summary>
         internal GameObject ModelAsset => modelAsset;
@@ -108,6 +115,7 @@ namespace SpellSimulator.Player
             appearance.Apply();
             AvatarAppearance.Changed += appearance.Apply;
             World.MirrorSubjects.Register(model);   // espejo18: el espejo falso refleja el propio cuerpo
+            avatarHandLength = FullBodyIkMath.AvatarHandLength(HandLength(model), arms[0].ForearmLength);
 
             foreach (var skin in model.GetComponentsInChildren<SkinnedMeshRenderer>(true))
             {
@@ -129,6 +137,7 @@ namespace SpellSimulator.Player
         private void OnDestroy()
         {
             if (appearance != null) AvatarAppearance.Changed -= appearance.Apply;
+            AvatarAppearance.Changed -= ApplyMirrorHandsLook;
             LocalBodyPose.Current.Valid = false; // sin cuerpo: el remoto vuelve a derivar el andar
         }
 
@@ -370,8 +379,10 @@ namespace SpellSimulator.Player
             UpdateReach(dt);
             // avatar23: la mano suelta se aparta del torso (estaba pegada) antes de ir, con su peso, hacia la mano real.
             float shoulderHalf = 0.5f * Vector3.Distance(arms[0].Shoulder, arms[1].Shoulder);
-            arms[0].Reach(reachTarget[0], reachWeight[0], armFrame, chest.position, shoulderHalf, hideHand[0]);
-            arms[1].Reach(reachTarget[1], reachWeight[1], armFrame, chest.position, shoulderHalf, hideHand[1]);
+            // brazos25: con el largo calibrado a la altura (VR) y el codo según la mano y su palma; el brazo llega siempre a la muñeca.
+            arms[0].Reach(reachTarget[0], reachWeight[0], armFrame, chest.position, shoulderHalf, hideHand[0], armScale, palmUp[0]);
+            arms[1].Reach(reachTarget[1], reachWeight[1], armFrame, chest.position, shoulderHalf, hideHand[1], armScale, palmUp[1]);
+            UpdateMirrorHands();
             foreach (Leg leg in legs) leg.Solve(frame);
             WriteBodyPose();
 
@@ -420,17 +431,32 @@ namespace SpellSimulator.Player
         {
             VrArmsRig rig = VrArmsRig.LocalVr;
             bool mainRight = PlayerSettings.MainHandRight;
+            // brazos25: en VR el brazo se alarga al largo del de un jugador de esa altura (ojos sobre los pies, calibrado); en PC, el del modelo.
+            // Los pies: el apoyo más bajo de las piernas (la raíz del jugador está en el medio de la cápsula, no en el piso).
+            if (rig != null && view != null)
+            {
+                float floor = Mathf.Min(legs[0].Contact.Position.y, legs[1].Contact.Position.y);
+                eyeHeight = FullBodyIkMath.TrackEyeHeight(eyeHeight, view.transform.position.y - floor, dt);
+                armScale = FullBodyIkMath.ArmScale(eyeHeight, arms[0].ModelReach);
+            }
+            else armScale = 1f;
+            bool mirror = rig != null && rig.FloatingHands && EnsureMirrorHands();
             for (int i = 0; i < 2; i++)
             {
                 bool isRight = i == 1;
                 bool reaching = false;
                 hideHand[i] = false;
-                if (rig != null && rig.TryGetHand(isRight, out Vector3 wrist, out _, wristCurls))
+                palmUp[i] = Vector3.zero;
+                if (rig != null && rig.TryGetHand(isRight, out Vector3 wrist, out Quaternion wristRotation, wristCurls))
                 {
                     reachTarget[i] = wrist;
                     reaching = true;
-                    hideHand[i] = rig.FloatingHands; // las manitos se dibujan ahí (y se reflejan en el espejo)
+                    hideHand[i] = rig.FloatingHands; // las manitos se dibujan ahí (y en el espejo, su copia en proporción al cuerpo)
+                    if (rig.TryGetPalmUp(isRight, out Vector3 palm)) palmUp[i] = palm;
+                    if (mirror) mirrorHands.SetTarget(isRight, true, transform.InverseTransformPoint(wrist),
+                        Quaternion.Inverse(transform.rotation) * wristRotation, wristCurls);
                 }
+                else if (mirror) mirrorHands.SetTarget(isRight, false, Vector3.zero, Quaternion.identity, wristCurls);
                 else if (interactor != null)
                 {
                     bool isMain = isRight == mainRight;
@@ -443,6 +469,58 @@ namespace SpellSimulator.Player
                 }
                 reachWeight[i] = FullBodyIkMath.StepReach(reachWeight[i], reaching, dt);
             }
+        }
+
+        /// <summary>
+        /// brazos25: manitos del espejo del jugador de VR. Las de primera persona son de tamaño real y en el cuerpo (más grande, de dibujito) se
+        /// veían chicas: el espejo refleja esta copia (<see cref="VrRemoteHands"/>, la misma de los remotos), en la capa del cuerpo (la cámara
+        /// propia no la ve) y en proporción a la mano del cuerpo. Se arma una vez, la primera vez que hay manitos.
+        /// </summary>
+        private bool EnsureMirrorHands()
+        {
+            if (mirrorHands != null) return true;
+            if (mirrorHandsTried) return false;
+            mirrorHandsTried = true;
+            mirrorHands = VrRemoteHands.Mount(transform);
+            if (mirrorHands == null) return false;
+            mirrorHands.name = "ManosEspejo";
+            mirrorHands.SetSmoothing(false);
+            int layer = model != null ? model.gameObject.layer : LayerMask.NameToLayer(VisualLayer);
+            foreach (Transform part in mirrorHands.GetComponentsInChildren<Transform>(true)) part.gameObject.layer = layer;
+            ApplyMirrorHandsLook();
+            AvatarAppearance.Changed += ApplyMirrorHandsLook;
+            return true;
+        }
+
+        private void ApplyMirrorHandsLook()
+        {
+            if (mirrorHands != null)
+                mirrorHands.ApplyLook(AvatarAppearance.Current(AvatarOption.Skin), AvatarAppearance.Current(AvatarOption.Tunic));
+        }
+
+        /// <summary>brazos25: las manitos del espejo van ya a las muñecas de este cuadro, con el tamaño de la mano del cuerpo (y del brazo alargado).</summary>
+        private void UpdateMirrorHands()
+        {
+            if (mirrorHands == null) return;
+            mirrorHands.SetHandScale(FullBodyIkMath.HandScale(avatarHandLength * armScale, mirrorHands.HandLength));
+            mirrorHands.ApplyNow();
+        }
+
+        /// <summary>
+        /// brazos25: largo de la mano del modelo (m del mundo): el lado mayor de la malla de la mano (HandShell_L/R), con la escala del modelo.
+        /// 0 si el modelo no la trae (se usa la proporción de una persona, <see cref="FullBodyIkMath.AvatarHandLength"/>).
+        /// </summary>
+        internal static float HandLength(Transform modelRoot)
+        {
+            float best = 0f;
+            if (modelRoot == null) return best;
+            foreach (var skin in modelRoot.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+            {
+                if (skin.sharedMesh == null || !skin.name.StartsWith("HandShell", StringComparison.Ordinal)) continue;
+                Vector3 size = Vector3.Scale(skin.sharedMesh.bounds.size, skin.transform.lossyScale);
+                best = Mathf.Max(best, Mathf.Max(Mathf.Abs(size.x), Mathf.Max(Mathf.Abs(size.y), Mathf.Abs(size.z))));
+            }
+            return best;
         }
 
         /// <summary>Punto de agarre de una mano (PC). Se lee una vez del contexto (reflexión) y se guarda.</summary>
@@ -710,6 +788,8 @@ namespace SpellSimulator.Player
             private readonly Quaternion upperRest;
             private readonly Quaternion forearmRest;
             private readonly Vector3 handScale;
+            private readonly Vector3 forearmRestPosition, handRestPosition; // brazos25: el brazo se estira moviendo estos huesos; se vuelven cada cuadro
+            private readonly float upperLength, forearmLength;
             private readonly float side;
             private Vector2 forearmMotion;
 
@@ -721,11 +801,21 @@ namespace SpellSimulator.Player
                 upperRest = upper.localRotation;
                 forearmRest = forearm.localRotation;
                 handScale = hand.localScale;
+                forearmRestPosition = forearm.localPosition;
+                handRestPosition = hand.localPosition;
+                upperLength = Vector3.Distance(upper.position, forearm.position);
+                forearmLength = Vector3.Distance(forearm.position, hand.position);
                 this.side = side;
             }
 
             /// <summary>Hombro (posición del brazo), para medir el ancho de hombros.</summary>
             internal Vector3 Shoulder => upper.position;
+
+            /// <summary>brazos25: largo del brazo del modelo (brazo + antebrazo, m del mundo, ya con la escala del cuerpo).</summary>
+            internal float ModelReach => upperLength + forearmLength;
+
+            /// <summary>brazos25: largo del antebrazo del modelo (m del mundo).</summary>
+            internal float ForearmLength => forearmLength;
 
             internal static Arm Bind(Dictionary<string, Transform> bones, string side)
             {
@@ -740,6 +830,8 @@ namespace SpellSimulator.Player
             {
                 upper.localRotation = upperRest;
                 forearm.localRotation = forearmRest;
+                forearm.localPosition = forearmRestPosition;
+                hand.localPosition = handRestPosition;
                 // El hombro responde primero y el antebrazo sigue con su propio amortiguamiento.
                 forearmMotion = Vector2.Lerp(forearmMotion, motion, forearmBlend);
                 AvatarPoseMath.ArmDirections(side, motion, forearmMotion, gaitWeight,
@@ -750,24 +842,36 @@ namespace SpellSimulator.Player
 
             /// <summary>
             /// multiplayer22: IK de dos huesos hacia <paramref name="target"/>, mezclado con la pose de la marcha según <paramref name="weight"/>
-            /// (la muñeca va de donde la dejó el balanceo a la mano). El codo sale abajo, atrás y hacia afuera, como en los remotos.
+            /// (la muñeca va de donde la dejó el balanceo a la mano).
+            /// brazos25: el brazo se alarga a <paramref name="scale"/> (calibrado a la altura) y, si igual no alcanza, se estira: el antebrazo
+            /// termina SIEMPRE en la muñeca (antes quedaba corto, hacia abajo y separado de la mano). El codo sale según dónde está la mano y hacia
+            /// dónde mira la palma (<paramref name="palm"/>, mundo; cero = sin dato) y el giro de la muñeca se reparte entre antebrazo y mano.
             /// </summary>
-            internal void Reach(Vector3 target, float weight, Quaternion frame, Vector3 bodyCenter, float shoulderHalf, bool hide)
+            internal void Reach(Vector3 target, float weight, Quaternion frame, Vector3 bodyCenter, float shoulderHalf, bool hide, float scale, Vector3 palm)
             {
                 hand.localScale = hide ? handScale * 0.001f : handScale;
-                // avatar23: la muñeca suelta (la de la marcha) se aparta del torso; con peso, va hacia la mano real tal cual.
+                // avatar23: la muñeca suelta (la de la marcha) se aparta del torso; con peso, va hacia la mano real tal cual (KeepClear no la toca).
                 Vector3 free = Quaternion.Inverse(frame) * (hand.position - bodyCenter);
                 Vector3 cleared = FullBodyIkMath.KeepClear(free, side, shoulderHalf);
                 bool pushed = (cleared - free).sqrMagnitude > 1e-6f;
                 if (weight <= 0f && !pushed) return;
-                float upperLength = Vector3.Distance(upper.position, forearm.position);
-                float forearmLength = Vector3.Distance(forearm.position, hand.position);
+                float w = FullBodyIkMath.Ease(weight);
                 Vector3 shoulder = upper.position;
-                Vector3 wrist = Vector3.Lerp(bodyCenter + frame * cleared, target, FullBodyIkMath.Ease(weight));
-                Vector3 bend = frame * new Vector3(side * 0.4f, -0.6f, -0.7f);
-                Vector3 elbow = VrArmMath.Elbow(shoulder, wrist, bend, Vector3.down, upperLength, forearmLength, out _);
+                Vector3 wrist = Vector3.Lerp(bodyCenter + frame * cleared, target, w);
+                float k = Mathf.Lerp(1f, scale, w);
+                Quaternion toBody = Quaternion.Inverse(frame);
+                Vector3 palmInBody = toBody * palm * w;
+                Vector3 pole = FullBodyIkMath.ElbowPole(toBody * (wrist - shoulder), palmInBody, side, (upperLength + forearmLength) * k);
+                Vector3 elbow = FullBodyIkMath.SolveArm(shoulder, wrist, frame * pole, upperLength, forearmLength, k, out _);
                 AimBone(upper, forearm, elbow);
+                forearm.position = elbow;
                 AimBone(forearm, hand, wrist);
+                hand.position = wrist;
+                if (w <= 0f || palm.sqrMagnitude < 1e-6f) return;
+                Vector3 axis = wrist - elbow;
+                float roll = FullBodyIkMath.ForearmRoll(axis, palm, frame * new Vector3(-side, 0f, 0f)) * w;
+                forearm.rotation = Quaternion.AngleAxis(roll * FullBodyIkMath.ForearmTwistShare, axis) * forearm.rotation;
+                hand.rotation = Quaternion.AngleAxis(roll * (1f - FullBodyIkMath.ForearmTwistShare), axis) * hand.rotation;
             }
         }
 

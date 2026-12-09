@@ -177,8 +177,8 @@ namespace SpellSimulator.Player
                 LocalVr = this;
                 lookCuffs = VrFloatingHands.Apply(skin, bones, layer);
                 FloatingHands = lookCuffs != null;
-                // avatar23: las manitos que ve el jugador también salen en el espejo (la mano del cuerpo se esconde en su lugar, PlayerAvatar).
-                if (FloatingHands) World.MirrorSubjects.Register(transform);
+                // brazos25: estas manitos NO van al espejo (son de tamaño real, chicas para el cuerpo): PlayerAvatar arma una copia en proporción
+                // al cuerpo que solo ve el espejo (antes, avatar23, se reflejaban estas).
                 if (!FloatingHands) Debug.LogWarning("[VrArmsRig] No se pudieron armar las manitos flotantes (¿FBX sin Read/Write?): quedan los brazos.", owner);
             }
             // Piel y mangas con el color del vestidor, y que lo sigan si se cambia en el ropero (manos13).
@@ -240,6 +240,19 @@ namespace SpellSimulator.Player
             position = arm.WristPosition;
             rotation = arm.WristRotation;
             for (int digit = 0; digit < VrGripPose.DigitCount; digit++) curls[digit] = arm.Grip.MeasuredCurl(digit);
+            return true;
+        }
+
+        /// <summary>
+        /// brazos25: hacia dónde mira la palma de una mano (mundo, unitario), como se ve ahora. False en PC o sin brazos. Lo usa el cuerpo
+        /// (PlayerAvatar) para sacar el codo y el giro del antebrazo.
+        /// </summary>
+        public bool TryGetPalmUp(bool isRight, out Vector3 palmUp)
+        {
+            palmUp = Vector3.zero;
+            Arm arm = isRight ? right : left;
+            if (pc || arm == null || !isActiveAndEnabled) return false;
+            palmUp = arm.PalmUp;
             return true;
         }
 
@@ -506,6 +519,8 @@ namespace SpellSimulator.Player
             internal Vector3 Shoulder => upper.position;
             internal Vector3 WristPosition => wrist.position;
             internal Quaternion WristRotation => wrist.rotation;
+            /// <summary>brazos25: hacia dónde mira la palma (mundo).</summary>
+            internal Vector3 PalmUp => wrist.rotation * Quaternion.Inverse(wristOffset) * Vector3.up;
 
             private GameObject penItem;
             private bool penHeld;
