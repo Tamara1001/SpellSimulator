@@ -77,6 +77,20 @@ namespace SpellSimulator.Reactions
             hasBurnOrigin = true;
         }
 
+        /// <summary>
+        /// follaje18: el carbon se va de a poco (un arbol quemado que se recupera, <see cref="FoliageBurn"/>). Baja el quemado en
+        /// <paramref name="amount"/> si no esta ardiendo ni roto; con el quemado progresivo el frente de carbon se achica hacia donde
+        /// empezo. Solo el anfitrion (los clientes reciben el estado). Devuelve true si cambio algo.
+        /// </summary>
+        public bool FadeChar(float amount)
+        {
+            if (amount <= 0f || state.Burning || state.Broken || state.BurnProgress <= 0f) return false;
+            state.BurnProgress = Mathf.Max(0f, state.BurnProgress - amount);
+            if (state.BurnProgress <= 0f) hasBurnOrigin = false;
+            QueueLook();
+            return true;
+        }
+
         private Exposure pending;
         private Renderer rend;
         private MaterialPropertyBlock block;

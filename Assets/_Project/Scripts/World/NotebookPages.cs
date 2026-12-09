@@ -32,6 +32,8 @@ namespace SpellSimulator.World
             canvas = GetComponent<DrawingCanvas>();
             pageCount = Mathf.Clamp(pageCount, 1, CanvasRules.MaxPages);
             for (int i = 0; i < pageCount; i++) pages.Add(new DrawingSession());
+            // Pestañas de colores con el numero de hoja sobre el borde de arriba (hojear18b): se ve en que hoja esta y se salta a otra.
+            if (GetComponent<NotebookTabs>() == null) gameObject.AddComponent<NotebookTabs>();
         }
 
         /// <summary>Cambia la cantidad de hojas (1..8) de una libreta recien creada en juego (restocker); vacia todo.</summary>

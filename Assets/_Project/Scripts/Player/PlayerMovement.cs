@@ -32,19 +32,17 @@ namespace SpellSimulator.Player
         [SerializeField, Tooltip("Cuanto baja la camara agachado (m).")] private float crouchCameraDrop = 0.5f;
         [SerializeField, Tooltip("Rapidez de la transicion (1/s).")] private float crouchBlend = 12f;
 
-        [Header("Tumbarse")]
-        [SerializeField, Tooltip("Altura del cuerpo tumbado (m). Se clampa a 2 radios de la capsula.")] private float proneHeight = 0.65f;
-        [SerializeField, Tooltip("Cuanto baja la camara tumbado respecto a de pie (m).")] private float proneCameraDrop = 1.35f;
-        [SerializeField, Tooltip("Velocidad al arrastrarse tumbado (m/s).")] private float proneSpeed = 0.9f;
-
         private Rigidbody rb;
         private PlayerInputReader inputReader;
         private CapsuleCollider body;
         private Transform cameraRoot;
         private float standHeight, standCameraY;
-        private float stanceT; // 0 = de pie, 1 = agachado, 2 = tumbado
+        private float stanceT; // 0 = de pie, 1 = agachado (terraza18: ya no hay tumbado)
         private bool crouching;
-        private bool prone;
+        // terraza18: C (o el clic del stick derecho del mando) alterna agacharse; queda agachado hasta otro toque o Espacio.
+        private bool crouchLatched;
+        // terraza18: quiso pararse y no hay lugar arriba (el aviso sale una vez por intento).
+        private bool standBlocked;
 
         // VR: movimiento mas suave para no marear (aceleracion y frenada graduales y sprint moderado).
         private const float VrWalkSpeed = 2.6f;
@@ -227,8 +225,9 @@ namespace SpellSimulator.Player
         }
 
         /// <summary>
-        /// Postura (PC): de pie (0), agachado (1) o tumbado (2) con un unico valor continuo stanceT.
-        /// C mantenida (~0.35 s) alterna tumbado; agacharse solo se para si hay lugar arriba.
+        /// Postura: de pie (0) o agachado (1) con un unico valor continuo stanceT. terraza18 (Tamara, 2026-12-08): se saco tumbarse
+        /// (mantener C te acostaba y costaba levantarse); C alterna agacharse (<see cref="CrouchRules"/>), Ctrl sigue siendo mantener.
+        /// Pararse solo pasa si hay lugar arriba: si no, sigue agachado, avisa una vez y se para solo al salir de abajo del techo.
         /// </summary>
         private void HandleStance()
         {
@@ -244,22 +243,16 @@ namespace SpellSimulator.Player
                 }
             }
 
-            // C mantenida: si esta tumbado se levanta solo si hay altura libre hasta la altura de pie; si no, queda tumbado.
-            if (inputReader.IsTogglingProne)
-            {
-                if (!prone) prone = true;
-                else if (HasHeadroom(standHeight)) prone = false;
-            }
-
-            float target;
-            if (prone) target = 2f; // tumbado: ignora Ctrl y no se levanta por agacharse
-            else
-            {
-                // VR: agacharse es un estado del personaje (boton/toggle); el cuerpo real ya no cuenta (altura fija).
-                if (inputReader.IsCrouching || crouchToggled) crouching = true;
-                else if (crouching && HasHeadroom(standHeight)) crouching = false;
-                target = crouching ? 1f : 0f;
-            }
+            crouchLatched = CrouchRules.Toggle(crouchLatched, inputReader.IsTogglingCrouch);
+            // VR: agacharse es un estado del personaje (boton/toggle del lector); el cuerpo real ya no cuenta (altura fija).
+            bool wantLow = crouchLatched || inputReader.IsCrouching || crouchToggled;
+            // El SphereCast solo corre cuando esta agachado y quiere pararse.
+            bool headroom = !crouching || wantLow || HasHeadroom(standHeight);
+            bool blocked = CrouchRules.StandBlocked(crouching, wantLow, headroom);
+            if (blocked && !standBlocked) NotifyNoRoomToStand();
+            standBlocked = blocked;
+            crouching = CrouchRules.StaysLow(crouching, wantLow, headroom);
+            float target = crouching ? 1f : 0f;
 
             float previousT = stanceT;
             stanceT = Mathf.MoveTowards(stanceT, target, crouchBlend * Time.deltaTime);
@@ -277,19 +270,17 @@ namespace SpellSimulator.Player
             }
         }
 
-        // La capsula no puede ser mas baja que su diametro.
-        private float ProneHeight => Mathf.Max(proneHeight, body.radius * 2f);
+        /// <summary>Altura de la capsula para la postura t (0 de pie, 1 agachado).</summary>
+        private float StanceHeight(float t) => Mathf.Lerp(standHeight, crouchHeight, t);
 
-        /// <summary>Altura de la capsula para la postura t, interpolada por tramos (de pie-agachado, agachado-tumbado).</summary>
-        private float StanceHeight(float t)
-        {
-            return t <= 1f ? Mathf.Lerp(standHeight, crouchHeight, t) : Mathf.Lerp(crouchHeight, ProneHeight, t - 1f);
-        }
+        /// <summary>Cuanto baja la camara para la postura t.</summary>
+        private float StanceCameraDrop(float t) => crouchCameraDrop * t;
 
-        /// <summary>Cuanto baja la camara para la postura t, interpolado por tramos.</summary>
-        private float StanceCameraDrop(float t)
+        /// <summary>terraza18: aviso de que no hay lugar para pararse (en VR, el cartelito junto a la mano; en PC, la HUD). Solo al pasar.</summary>
+        private static void NotifyNoRoomToStand()
         {
-            return t <= 1f ? crouchCameraDrop * t : Mathf.Lerp(crouchCameraDrop, proneCameraDrop, t - 1f);
+            ActionFeedback.Denied(PlayerAction.Stand, "Sin lugar arriba");
+            if (!PlatformDetector.IsVR) Hud.Notify("stand", "No hay lugar para levantarte: salí de abajo y te parás solo", 2f);
         }
 
         /// <summary>SphereCast hacia arriba desde la cabeza actual: hay lugar si nada bloquea hasta targetHeight.</summary>
@@ -313,7 +304,7 @@ namespace SpellSimulator.Player
             {
                 if (PlatformDetector.IsVR)
                     return crouching ? VrCrouchSpeed : Running ? VrSprintSpeed : VrWalkSpeed;
-                return prone ? proneSpeed : crouching ? crouchSpeed : Running ? runSpeed : walkSpeed;
+                return crouching ? crouchSpeed : Running ? runSpeed : walkSpeed;
             }
         }
 
@@ -441,10 +432,10 @@ namespace SpellSimulator.Player
 
         private void HandleJump()
         {
-            if (prone)
+            if (crouchLatched && inputReader.IsJumping)
             {
-                // Tumbado no se salta: apretar salto solo intenta levantarse (si hay lugar).
-                if (inputReader.IsJumping && HasHeadroom(standHeight)) prone = false;
+                // terraza18: agachado con C, Espacio primero te para (si hay lugar; si no, avisa) y no salta todavia, como en VR.
+                crouchLatched = false;
                 return;
             }
             // manos13: el botón se recuerda un momento (apretar justo antes de tocar el suelo) y se puede saltar justo después de salir

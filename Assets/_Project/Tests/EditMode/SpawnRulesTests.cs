@@ -15,16 +15,21 @@ namespace SpellSimulator.Tests
         }
 
         [Test]
-        public void Tutorial_StartsOnTheNorthBalconyLookingEastSoutheast()
+        public void Tutorial_StartsPastTheStairHoleLookingAtTheBeam()
         {
             Vector3 p = SpawnRules.Start(false, out float yaw);
             Vector2 tower = ValleyShape.TowerCenter;
-            Assert.Less(Vector2.Distance(new Vector2(p.x, p.z), tower), TowerBuilder.TerraceRadius - 0.6f, "tiene que caer dentro de la terraza");
+            Vector2 local = new Vector2(p.x, p.z) - tower;
+            Assert.Less(local.magnitude, TowerBuilder.TerraceRadius - 0.6f, "tiene que caer dentro de la terraza");
             Assert.Greater(p.y, ValleyShape.Height(tower.x, tower.y) + TowerBuilder.TerraceY);
-            Assert.AreEqual(115f, yaw, 0.01f);
-            // Balcon norte (r = 6,8 m): fuera del hueco de la rampa (que llega hasta InnerRadius) y dentro del parapeto.
-            Assert.Greater(Vector2.Distance(new Vector2(p.x, p.z), tower), TowerBuilder.InnerRadius, "el balcon queda por fuera del muro");
-            Assert.Greater(p.z, tower.y, "al norte de la torre");
+            // terraza18 (Tamara, 2026-12-08): ya no en el balcon angosto del norte (r 6,6 a 90, rumbo 115) sino justo donde termina el
+            // hueco de la escalera (r 5,8 a 50 grados), con todo el ancho de la terraza, mirando a la viga (rumbo 160).
+            Assert.AreEqual(160f, yaw, 0.01f);
+            Assert.AreEqual(5.8f, local.magnitude, 0.05f);
+            float angle = Mathf.Repeat(Mathf.Atan2(local.y, local.x) * Mathf.Rad2Deg, 360f);
+            Assert.AreEqual(50f, angle, 0.5f);
+            Assert.Less(angle, MapTutorial.HoleFrom, "fuera del hueco de la escalera");
+            Assert.Greater(local.magnitude, TowerBuilder.RampInner + 1f, "lejos de la baranda interior");
         }
 
         [Test]

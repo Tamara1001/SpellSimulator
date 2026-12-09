@@ -35,7 +35,7 @@ namespace SpellSimulator.Player
 
         /// <summary>Correr: Shift / clic del stick izquierdo. En VR un toque alterna mientras se camina.</summary>
         public bool IsRunning { get; private set; }
-        /// <summary>Agacharse (mantener): Ctrl o C (toque), click del stick derecho.</summary>
+        /// <summary>Agacharse (mantener): Ctrl. En VR, el estado alternado del stick derecho abajo.</summary>
         public bool IsCrouching { get; private set; }
         /// <summary>Arrojar lo que se tiene en la mano: Q, hombro izquierdo.</summary>
         public bool IsThrowing { get; private set; }
@@ -58,8 +58,8 @@ namespace SpellSimulator.Player
         /// <summary>Escape apretado, sin filtrar por la vista completa (la usa el interactor para cerrarla).</summary>
         public bool IsPressingEscapeRaw { get; private set; }
 
-        /// <summary>Tumbarse / levantarse (alterna): mantener C ~0.35 s (o cruceta abajo). Para dibujar en el piso.</summary>
-        public bool IsTogglingProne { get; private set; }
+        /// <summary>terraza18: agacharse / levantarse (alterna, un toque): C o clic del stick derecho del mando. Ya no hay tumbarse.</summary>
+        public bool IsTogglingCrouch { get; private set; }
         /// <summary>Dejar lo que llevas flotando en el aire (en vez de soltarlo): G.</summary>
         public bool IsPinning { get; private set; }
 
@@ -163,14 +163,11 @@ namespace SpellSimulator.Player
         private InputAction debugAction;
         private InputAction bookFocusAction;
         private InputAction[] widthActions;
-        private InputAction proneAction;
         private InputAction pinAction;
         private InputAction runAction;
         private InputAction crouchAction;
         private InputAction crouchKeyAction;
         private InputAction escapeAction;
-        private const float ProneHoldSeconds = 0.35f;
-        private float crouchKeyHeldAt = -1f;
         private InputAction throwAction;
         private InputAction flipAction;
         private InputAction focusAction;
@@ -262,8 +259,6 @@ namespace SpellSimulator.Player
             stickRightAction = new InputAction("StickR", InputActionType.Value, expectedControlType: "Vector2");
             stickRightAction.AddBinding("<XRController>{RightHand}/thumbstick");
 
-            proneAction = new InputAction("Prone", InputActionType.Button);
-            proneAction.AddBinding("<Gamepad>/dpad/down");
             pinAction = new InputAction("Pin", InputActionType.Button);
                 pinAction.AddBinding("<Mouse>/middleButton"); // clic de la rueda: dejar lo que se sostiene donde esta
 
@@ -301,9 +296,9 @@ namespace SpellSimulator.Player
             crouchAction.AddBinding("<Keyboard>/leftCtrl");
             crouchKeyAction = new InputAction("CrouchKey", InputActionType.Button);
             crouchKeyAction.AddBinding("<Keyboard>/c");
+            crouchKeyAction.AddBinding("<Gamepad>/rightStickPress"); // terraza18: el mando tambien alterna (antes era mantener)
             escapeAction = new InputAction("Escape", InputActionType.Button);
             escapeAction.AddBinding("<Keyboard>/escape");
-            crouchAction.AddBinding("<Gamepad>/rightStickPress");
 
             throwAction = new InputAction("Throw", InputActionType.Button);
             throwAction.AddBinding("<Keyboard>/q");
@@ -353,7 +348,6 @@ namespace SpellSimulator.Player
             reloadAction.Enable();
             inkCycleAction.Enable();
             runAction.Enable();
-            proneAction.Enable();
             zoomAction.Enable();
             remoteAction.Enable();
             rotateAction.Enable();
@@ -391,7 +385,6 @@ namespace SpellSimulator.Player
             reloadAction.Disable();
             inkCycleAction.Disable();
             runAction.Disable();
-            proneAction.Disable();
             zoomAction.Disable();
             remoteAction.Disable();
             rotateAction.Disable();
@@ -403,7 +396,6 @@ namespace SpellSimulator.Player
             crouchAction.Disable();
             crouchKeyAction.Disable();
             escapeAction.Disable();
-            crouchKeyHeldAt = -1f;
             throwAction.Disable();
             flipAction.Disable();
             focusAction.Disable();
@@ -438,7 +430,6 @@ namespace SpellSimulator.Player
             IsResettingWorld = resetWorldAction.triggered;
             IsTogglingBook = bookAction.triggered;
             IsRunning = runAction.IsPressed();
-            IsTogglingProne = proneAction.triggered;
             IsPressingEscapeRaw = escapeAction.triggered;
             // Con la vista completa activa Esc la cierra (lo hace el interactor) y NO abre el grimorio.
             IsPressingEscape = IsPressingEscapeRaw && !FocusMode.CanvasView && FocusMode.CanvasViewExitFrame != Time.frameCount;
@@ -452,19 +443,9 @@ namespace SpellSimulator.Player
             HotbarKey = -1;
             for (int i = 0; i < hotbarActions.Length; i++) if (hotbarActions[i].triggered) HotbarKey = i;
             IsPinning = pinAction.triggered;
-            // C: toque = agacharse (mientras se mantiene); mantener ~0.35 s = tumbarse / levantarse (una vez por pulsacion).
-            bool cDown = crouchKeyAction.IsPressed();
-            if (cDown)
-            {
-                if (crouchKeyHeldAt < 0f) crouchKeyHeldAt = Time.unscaledTime;
-                else if (crouchKeyHeldAt < float.MaxValue && Time.unscaledTime - crouchKeyHeldAt >= ProneHoldSeconds)
-                {
-                    IsTogglingProne = true;
-                    crouchKeyHeldAt = float.MaxValue; // ya conmuto: no repite hasta soltar
-                }
-            }
-            else crouchKeyHeldAt = -1f;
-            IsCrouching = crouchAction.IsPressed() || cDown;
+            // terraza18: C alterna agacharse (un toque agacha, otro levanta; lo resuelve PlayerMovement); Ctrl sigue siendo mantener.
+            IsTogglingCrouch = crouchKeyAction.triggered;
+            IsCrouching = crouchAction.IsPressed();
             IsThrowing = throwAction.triggered;
             IsFlipping = flipAction.triggered;
             IsTogglingFocus = focusAction.triggered;
@@ -642,7 +623,7 @@ namespace SpellSimulator.Player
             vrSprintLatched = false;
             ClearVrFrame();
             IsJumping = IsInteracting = IsInteractHeld = IsSecondaryUsingTool = IsReloading = IsCyclingInk = IsResettingWorld = false;
-            IsRunning = IsTogglingProne = IsZooming = IsRemoteGrabbing = IsRotateHeld = IsTogglingDebug = false;
+            IsRunning = IsTogglingCrouch = IsZooming = IsRemoteGrabbing = IsRotateHeld = IsTogglingDebug = false;
             IsTogglingBookFocus = book && bookFocusAction.triggered;
             IsPinning = IsCrouching = IsThrowing = IsFlipping = IsTogglingFocus = IsFocusHeld = false;
             WidthPreset = -1;

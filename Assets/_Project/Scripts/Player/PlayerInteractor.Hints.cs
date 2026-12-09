@@ -43,6 +43,13 @@ namespace SpellSimulator.Player
         private HintDwellState hintDwell;
         private Vector3 lastAimDirection;
 
+        // Primeras veces (tooltips-primeras18): temas de las pistas armadas este cuadro (HintTopics.Bit*), si ya estaban a la vista,
+        // lo agarrable apuntado el cuadro anterior (si ahora está en la mano, fue un agarre) y si ya se contó la vista completa.
+        private int hintBits;
+        private bool hintsWereShown;
+        private GameObject hintGrabCandidate;
+        private bool hintFullViewCounted;
+
         // Superficie mirada que admite vista completa (V): un lienzo, o una parte de una superficie del ambiente.
         private DrawingCanvas viewCanvas;
         private bool viewSurface;
@@ -77,6 +84,7 @@ namespace SpellSimulator.Player
 
         private string ComputeHoverHints()
         {
+            hintBits = 0;
             // Perilla, deslizador o selector: su propia ayuda (cadena cacheada, sin armar nada por frame).
             IManipulable manipulable = activeManipulable ?? hoveredManipulable;
             if (manipulable != null) return manipulable.HelpText ?? "";
@@ -87,6 +95,8 @@ namespace SpellSimulator.Player
                 if (hoveredPressable.PressWithClick) return viewPanel != null ? HoverHintTable[2] : "";
                 // PC con algo en la mano secundaria: esa E lo suelta, no aprieta lo apuntado (tooltips14).
                 if (!HoverHintMath.ShowPressHint(HintContext())) return "";
+                // «E: Abrir», «E: Bajar la palanca»...: solo las primeras veces (tooltips-primeras18).
+                if (!HintTopics.Pending(HintTopics.BitPress)) return "";
                 // Se rearma si cambia lo mirado o su texto (puerta: Abrir/Cerrar). Los textos son constantes cacheadas:
                 // comparar referencias no aloca.
                 string p = hoveredPressable.GetPressPrompt();
@@ -96,6 +106,7 @@ namespace SpellSimulator.Player
                     hintPressablePrompt = p;
                     hintPressableText = string.IsNullOrEmpty(p) ? "E" : "E: " + p;
                 }
+                hintBits = HintTopics.BitPress;
                 return hintPressableText;
             }
             hintPressable = null;
@@ -106,8 +117,17 @@ namespace SpellSimulator.Player
             // Según la mano y la acción probable (tooltips14): sin «E: Agarrar» con la pluma sobre un lienzo ni con algo en la mano
             // secundaria, y sin «R: Recargar» si la mano no tiene una herramienta con tinta.
             HoverHintContext context = HintContext();
-            if (hoveredInkSource is World.Inkwell well) return HoverHintMath.ShowInkwellHint(well.Portable, context) ? InkwellHint(mask, well) : "";
-            return HoverHintTable[HoverHintMath.FilterMask(mask, context)];
+            if (hoveredInkSource is World.Inkwell well)
+            {
+                int wellBit = well.Portable ? HintTopics.BitPocket : HintTopics.BitReload;
+                if (!HoverHintMath.ShowInkwellHint(well.Portable, context) || !HintTopics.Pending(wellBit)) return "";
+                hintBits = wellBit;
+                return InkwellHint(mask, well);
+            }
+            // Y solo las primeras veces: «Agarrar», «Vista completa» y «Recargar» se van tras unos usos (tooltips-primeras18).
+            int shown = HintTopics.FilterMask(HoverHintMath.FilterMask(mask, context));
+            hintBits = shown;
+            return HoverHintTable[shown];
         }
 
         /// <summary>Lo que hay en la mano y lo apuntado, para <see cref="HoverHintMath"/>. Struct: sin allocations.</summary>
@@ -186,6 +206,13 @@ namespace SpellSimulator.Player
             HoverHints = "";
             ShownHoverHints = "";
             hintDwell = default;
+            hintsWereShown = false;
+            // Vista completa de una superficie o un cuadro: cuenta como uso de «Tab: Vista completa» (una vez por vista).
+            if (!hintFullViewCounted && (SurfaceFocus.IsActive || FocusMode.Active))
+            {
+                HintMemory.CountDone(HintTopics.FullView);
+                hintFullViewCounted = true;
+            }
         }
 
         /// <summary>
@@ -266,6 +293,7 @@ namespace SpellSimulator.Player
         /// </summary>
         private void UpdateShownHints(Vector3 aimDirection, Collider hitCollider)
         {
+            TrackHintSuccess();
             float dt = Time.deltaTime;
             float degreesPerSecond = dt > 0f && lastAimDirection != Vector3.zero ? Vector3.Angle(lastAimDirection, aimDirection) / dt : 0f;
             lastAimDirection = aimDirection;
@@ -273,6 +301,30 @@ namespace SpellSimulator.Player
             int target = hasHints && hitCollider != null ? hitCollider.GetInstanceID() : 0;
             bool show = HintDwellMath.Step(ref hintDwell, target, degreesPerSecond, dt, activeManipulable != null);
             ShownHoverHints = show && hasHints ? HoverHints : "";
+            // Al aparecer las pistas (no mientras siguen), una muestra por tema.
+            bool shownNow = ShownHoverHints.Length > 0;
+            if (shownNow && !hintsWereShown) HintTopics.CountShows(hintBits);
+            hintsWereShown = shownNow;
+        }
+
+        /// <summary>
+        /// Éxitos que apagan las pistas de primeras veces (tooltips-primeras18): agarrar lo que se apuntaba, apretar con E lo que se
+        /// aprieta y guardar un tintero portátil. Recargar lo cuenta ActionFeedback y la vista completa, ClearHover. Sin allocations.
+        /// </summary>
+        private void TrackHintSuccess()
+        {
+            hintFullViewCounted = false;
+            if (hintGrabCandidate != null && (IsInMyHands(hintGrabCandidate.transform) || hintGrabCandidate == DraggedObject()))
+            {
+                HintMemory.CountDone(HintTopics.Grab);
+                hintGrabCandidate = null;
+            }
+            if (inputReader != null && inputReader.IsInteracting && !HintContext().ReleasesWithE)
+            {
+                if (hoveredPressable != null && !hoveredPressable.PressWithClick) HintMemory.CountDone(HintTopics.Press);
+                else if (hoveredInkSource is World.Inkwell well && well.Portable) HintMemory.CountDone(HintTopics.PocketInkwell);
+            }
+            hintGrabCandidate = currentHovered is MonoBehaviour mb && mb != null ? mb.gameObject : null;
         }
 
         /// <summary>[VR] Dibuja el rayo de la mano que no esta activa: un raycast solo visual, sin hover ni interacciones.</summary>

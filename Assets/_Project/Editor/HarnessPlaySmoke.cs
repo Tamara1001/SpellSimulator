@@ -780,7 +780,8 @@ namespace SpellSimulator.EditorTools
                 $"Brushbuddy (KI-160): perdido, reaparece junto al jugador ({back:F1} m, altura {dy:F2} m, pared {wall}) y no se apaga por culling");
         }
 
-        /// <summary>Espejo WHA (W4): uno de prueba frente a la camara se arma con su luna y dibuja el reflejo; de espaldas, no.</summary>
+        /// <summary>Espejo WHA (W4): uno de prueba frente a la camara se arma con su luna y prende el reflejo; de espaldas, no. Espejo falso
+        /// (espejo18): sin camaras.</summary>
         private static void CheckMirror()
         {
             Camera cam = Camera.main;
@@ -798,12 +799,12 @@ namespace SpellSimulator.EditorTools
                 if (mirror != null)
                 {
                     for (int i = 0; i < 3; i++) mirror.Prepare();
-                    front = mirror.IsRendering && mirror.Texture != null;
+                    front = mirror.IsRendering && go.GetComponentsInChildren<Camera>(true).Length == 0;
                     go.transform.rotation = Quaternion.LookRotation(fwd);
                     for (int i = 0; i < 40; i++) mirror.Prepare();
                     back = mirror.IsRendering;
                 }
-                Check(mirror != null && front && !back, $"espejo WHA: refleja de frente ({front}) y se apaga de espaldas ({!back})");
+                Check(mirror != null && front && !back, $"espejo WHA: refleja de frente sin camaras ({front}) y se apaga de espaldas ({!back})");
             }
             catch (System.Exception e) { Check(false, "espejo WHA: " + e.Message); }
             finally { if (go != null) Object.Destroy(go); }
@@ -811,8 +812,14 @@ namespace SpellSimulator.EditorTools
             // El de la torre (planta baja, junto a la puerta) solo existe después de regenerar el mapa: si está, que tenga su luna.
             var placed = GameObject.Find(SpellSimulator.EditorTools.Map.WhaMirror.TowerName);
             if (placed != null)
-                Check(placed.GetComponentInChildren<SpellSimulator.World.PlanarMirror>() != null && placed.GetComponent<Collider>() != null,
+            {
+                var towerMirror = placed.GetComponentInChildren<SpellSimulator.World.PlanarMirror>();
+                Check(towerMirror != null && placed.GetComponent<Collider>() != null,
                     "espejo WHA: el de la planta baja de la torre tiene luna con reflejo y colisión");
+                // espejo18: el cuarto reflejado se hornea en el Build; una escena anterior solo refleja los cuerpos (aviso, no falla).
+                if (towerMirror != null && !towerMirror.HasRoom)
+                    Debug.LogWarning("[Smoke] espejo de la torre sin cuarto reflejado: regenerar el mapa o «Map > Hornear reflejo del espejo» (espejo18).");
+            }
         }
 
         /// <summary>Arte a1c: StylizedLit trae el pass InkOutline y las mallas del mapa la normal suavizada (tangent.w = 2) y la veta (UV2).</summary>
@@ -882,6 +889,10 @@ namespace SpellSimulator.EditorTools
             string bookWhy = HarnessHeldBook.Run(out string bookReport);
             Debug.Log("[PlaySmoke] libro en la mano (VR): " + bookReport);
             Check(bookWhy == null, "VR libro en la mano: se abre, pasa la hoja, letra legible, aprender y ver en panel" + (bookWhy != null ? " (" + bookWhy + ")" : ""));
+            // Hojear en VR (hojear18): agarrar el borde de la hoja de un cuaderno y arrastrarla; sin pasar la mitad vuelve.
+            string flipWhy = HarnessPageFlip.Run(out string flipReport);
+            Debug.Log("[PlaySmoke] hojear (VR): " + flipReport);
+            Check(flipWhy == null, "VR hojear un cuaderno: agarrar el borde, pasa si cruza la mitad y si no vuelve" + (flipWhy != null ? " (" + flipWhy + ")" : ""));
             // Soltar con E: toque = cae, mantener = flota con efecto; se vuelve a agarrar; API del gesto de manos.
             string floatWhy = HarnessReleaseFloat.Run(Object.FindFirstObjectByType<PlayerInteractor>());
             Check(floatWhy == null, "soltar con E: un toque suelta, mantener deja flotando con efecto, se reagarra" + (floatWhy != null ? " (" + floatWhy + ")" : ""));
