@@ -42,7 +42,7 @@ namespace SpellSimulator.Tests
         {
             Assert.IsTrue(PauseMenuMath.CanOpenPause(5f, float.NegativeInfinity), "nunca se cerro: abre");
             Assert.IsFalse(PauseMenuMath.CanOpenPause(10.1f, 10f), "Esc repetido justo despues de cerrar: no reabre");
-            Assert.IsTrue(PauseMenuMath.CanOpenPause(10f + PauseMenuMath.ReopenLockSeconds, 10f), "pasado el bloqueo, abre");
+            Assert.IsTrue(PauseMenuMath.CanOpenPause(10f + PauseMenuMath.ReopenLockSeconds + 0.01f, 10f), "pasado el bloqueo, abre (margen por el redondeo de float)");
         }
 
         [Test]
