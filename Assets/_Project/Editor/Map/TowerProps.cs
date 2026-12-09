@@ -95,13 +95,15 @@ namespace SpellSimulator.EditorTools.Map
         }
 
         /// <summary>
-        /// Mesa de herramientas del piso 1 (la crea TowerBuilder.Interior; pisos22): tangencial, a <see cref="TutorialLecternRules.TableAngle"/>,
-        /// frente a la salida de la escalera; tapa el paso a proposito pero deja ~1 m hasta el muro para rodearla. Su X local va a lo largo
-        /// (sentido antihorario) y su +Z mira al centro, donde se para quien la usa (yaw = 270 - angulo). 1,3 x 0,55 m: SM_Mesa_130x55.
+        /// Mesa de herramientas del piso 1 (la crea TowerBuilder.Interior; pisos22): adelante de quien baja la escalera, a
+        /// <see cref="TutorialLecternRules.TableAngle"/>, de punta a lo largo de su linea de vista (TowerArrivalRules); deja ~0,9 m hasta el muro
+        /// y ~2 m hasta el cerco para rodearla. Su X local vuelve hacia la escalera y su +Z mira al centro, donde se para quien la usa.
+        /// 1,3 x 0,55 m: SM_Mesa_130x55.
         /// </summary>
         public static readonly Vector3 StudyTableCenter = TowerBuilder.Polar(StudyTableR, TutorialLecternRules.TableAngle, TowerBuilder.FloorHeight);
-        public const float StudyTableYaw = 270f - TutorialLecternRules.TableAngle + 360f, StudyTableWidth = 1.3f, StudyTableDepth = 0.55f;
-        /// <summary>Radio del centro de la mesa: el borde de afuera queda a ~1 m del muro y el de adentro a 4,1 m del centro.</summary>
+        public static readonly float StudyTableYaw = TutorialLecternRules.TableYaw;
+        public const float StudyTableWidth = TutorialLecternRules.TableLength, StudyTableDepth = TutorialLecternRules.TableDepth;
+        /// <summary>Radio del centro de la mesa (TutorialLecternRules.TableR).</summary>
         public const float StudyTableR = TutorialLecternRules.TableR;
 
         /// <summary>Caja o baul con su fondo contra el muro en ese angulo; lift = altura sobre el piso del nivel (se apila sobre otra).</summary>

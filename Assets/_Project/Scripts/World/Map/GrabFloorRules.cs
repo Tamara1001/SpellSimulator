@@ -3,56 +3,65 @@ using UnityEngine;
 namespace SpellSimulator.World.Map
 {
     /// <summary>
-    /// piso-agarre21 (Tamara, 2026-12-09): el piso 2 de la torre (agarrar y tirar) se recorre en el orden del camino desde la escalera, como el
-    /// piso de dibujo (piso-dibujo20): se llega al este (0°) y se va en sentido horario hasta la bajada, que tapa la pila de cajas (198°).
-    /// Una alfombra-sendero por adentro de las estaciones marca el camino. Grados: 0 = este, 90 = norte; radios en metros desde el eje.
+    /// pisos22 (Tamara, 2026-12-09; plano Docs/Torre/v3c/piso2.svg): el piso 2 de la torre (agarrar y tirar) vuelve al esquema de la escena
+    /// vieja: las estaciones siguen la baranda del hueco, del lado de adentro, en sentido antihorario. Se llega al este (0°) y la estacion 1
+    /// queda adelante, en la linea de vista (TowerArrivalRules); la pila final (198°) queda del otro lado de la ronda y un estante alto (224°)
+    /// impide ir derecho desde la llegada. Guia: farol en la estacion que sigue y numeros, sin cuerdas. Grados: 0 = este, 90 = norte.
     /// </summary>
     public static class GrabFloorRules
     {
         /// <summary>
-        /// Estaciones en orden: 1 agarrar y soltar, 2 dejar flotando (el cubo), 3 lienzo en el aire, 4 lienzo vertical, 5 diana y 6 la pila
-        /// (final: despejar la bajada). La diana cuelga frente a la cara del muro de 216°, sin ventana en este piso (TowerBuilder.WindowSegments).
+        /// Estaciones en orden: 1 agarrar y soltar, 2 dejar flotando (el cubo, bajo la escalera), 3 el lienzo (al fantasma, parado), 4 la diana
+        /// (colgada de la baranda, de cara al centro) y 5 la pila (final: despejar la bajada).
         /// </summary>
-        public const float GrabAngle = 330f, PinAngle = 305f, FloatAngle = 280f, UprightAngle = 255f, TargetAngle = 220f, PileAngle = 198f;
-        /// <summary>Pedestal del objeto «lejos» de la estacion 1 (se agarra apuntando, desde el sendero).</summary>
-        public const float FarGrabAngle = 343f, FarGrabR = 5f;
-        /// <summary>Radio de los pedestales; de la diana y de la alfombra de tiro (adentro, frente a ella).</summary>
-        public const float StationR = 3.6f, TargetR = 5f, ThrowMatR = 3.6f;
-        /// <summary>Medio lado de un pedestal y medio largo (radial) de la alfombra de tiro.</summary>
-        public const float PedestalHalf = 0.33f, ThrowMatHalf = 0.45f;
-        /// <summary>Sendero: radio del tramo largo y ancho.</summary>
-        public const float RunnerR = 2.8f, RunnerWidth = 0.5f;
-
-        /// <summary>
-        /// Puntos del sendero (radio, angulo), en el orden en que se camina: sale de la llegada de la rampa, entra hasta <see cref="RunnerR"/>,
-        /// sigue por adentro de las estaciones y sale hacia la pila al final.
-        /// </summary>
-        public static readonly Vector2[] Runner =
-        {
-            new Vector2(4.9f, 356f), new Vector2(4.2f, 350f), new Vector2(3.4f, 343f), new Vector2(RunnerR, 334f),
-            new Vector2(RunnerR, 318f), new Vector2(RunnerR, 302f), new Vector2(RunnerR, 286f), new Vector2(RunnerR, 270f),
-            new Vector2(RunnerR, 254f), new Vector2(RunnerR, 238f), new Vector2(RunnerR, 224f), new Vector2(RunnerR, 210f),
-            new Vector2(3.4f, 204f), new Vector2(3.85f, 201f),
-        };
+        public const float GrabAngle = 339f, PinAngle = 40f, UprightAngle = 80f, TargetAngle = 125f, PileAngle = 198f;
+        /// <summary>Angulos de las 5 estaciones en el orden del recorrido.</summary>
+        public static readonly float[] StationAngles = { GrabAngle, PinAngle, UprightAngle, TargetAngle, PileAngle };
+        /// <summary>Radio del pedestal 1 (frente a la escalera: ~0,9 m hasta el muro), de los pedestales 2 y 3 y de la diana.</summary>
+        public const float GrabR = 4.55f, StationR = 3.5f, TargetR = 3.85f;
+        /// <summary>Pedestal del objeto «lejos» de la estacion 1 (se agarra apuntando, desde el pedestal 1).</summary>
+        public const float FarGrabAngle = 306f, FarGrabR = 5.1f;
+        /// <summary>Alfombra de tiro: en el centro, frente a la diana (se tira por el hueco del cerco).</summary>
+        public const float ThrowMatR = 0.9f, ThrowMatHalf = 0.45f;
+        /// <summary>Medio lado de un pedestal.</summary>
+        public const float PedestalHalf = 0.33f;
+        /// <summary>Medio del pasillo entre el cerco y la baranda (desde ahi se leen los carteles).</summary>
+        public const float AisleR = 2.9f;
+        /// <summary>Hueco del cerco de macetas frente a la diana (grados): por ahi se tira desde el centro.</summary>
+        public const float FenceGapFrom = 112f, FenceGapTo = 140f;
+        /// <summary>Estante alto que va del cerco al muro y corta el camino directo de la llegada a la pila.</summary>
+        public const float ShelfAngle = 224f, ShelfHeight = 2.2f, ShelfDepth = 0.4f;
+        /// <summary>Angulo donde empieza a medirse el recorrido (antes de la estacion 1).</summary>
+        public const float PathStart = 320f;
 
         /// <summary>Punto del plano (x, z) en ese radio y angulo, como TowerBuilder.Polar sin altura.</summary>
-        public static Vector2 Flat(float r, float angleDeg) =>
-            new Vector2(r * Mathf.Cos(angleDeg * Mathf.Deg2Rad), r * Mathf.Sin(angleDeg * Mathf.Deg2Rad));
+        public static Vector2 Flat(float r, float angleDeg) => TowerArrivalRules.Flat(r, angleDeg);
 
-        /// <summary>Paso horario (grados) desde la llegada (0°): sirve para comprobar el orden.</summary>
-        public static float AlongPath(float angle) => Mathf.Repeat(360f - angle, 360f);
+        /// <summary>Avance (grados, antihorario) desde <see cref="PathStart"/>: sirve para comprobar el orden.</summary>
+        public static float AlongPath(float angle) => Mathf.Repeat(angle - PathStart, 360f);
 
-        /// <summary>Distancia minima del eje del sendero a un punto (muestreado cada 5 cm).</summary>
-        public static float RunnerDistance(Vector2 point)
+        /// <summary>¿Una maceta del cerco en ese angulo cae en el hueco de la diana?</summary>
+        public static bool InFenceGap(float angle)
         {
-            float best = float.MaxValue;
-            for (int i = 0; i + 1 < Runner.Length; i++)
+            float a = Mathf.Repeat(angle, 360f);
+            return a > FenceGapFrom && a < FenceGapTo;
+        }
+
+        /// <summary>Radio y angulo de la estacion i (para el farol de guia).</summary>
+        public static Vector2 Station(int i) =>
+            i == 0 ? new Vector2(GrabR, GrabAngle) : i == 3 ? new Vector2(TargetR, TargetAngle) : i == 4 ? new Vector2(4.95f, PileAngle) : new Vector2(StationR, StationAngles[i]);
+
+        /// <summary>Donde se para quien usa la estacion i (x, z).</summary>
+        public static Vector2 StandXZ(int i)
+        {
+            if (i == 0)
             {
-                Vector2 a = Flat(Runner[i].x, Runner[i].y), b = Flat(Runner[i + 1].x, Runner[i + 1].y);
-                int steps = Mathf.Max(1, Mathf.CeilToInt(Vector2.Distance(a, b) / 0.05f));
-                for (int s = 0; s <= steps; s++) best = Mathf.Min(best, Vector2.Distance(Vector2.Lerp(a, b, s / (float)steps), point));
+                Vector2 grab = Flat(GrabR, GrabAngle);
+                return grab - TowerArrivalRules.Sight(grab) * 0.75f;   // entre la escalera y el pedestal
             }
-            return best;
+            if (i == 3) return Flat(ThrowMatR, TargetAngle);
+            if (i == 4) return Flat(4.3f, 210f);
+            return Flat(AisleR, StationAngles[i]);
         }
     }
 }

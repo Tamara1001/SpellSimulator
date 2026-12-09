@@ -27,14 +27,33 @@ namespace SpellSimulator.World.Map
 
         /// <summary>
         /// pisos22 (Tamara, 2026-12-09): recorrido del piso de dibujo en grados (0 = este, 90 = norte). Se llega por la escalera al este y la
-        /// mesa 1 tapa la salida de la escalera (con 1 m para rodearla); despues los atriles van del lado de ADENTRO de la baranda del hueco, en
+        /// mesa 1 queda adelante, en la linea de vista de quien baja (TowerArrivalRules), con ~1 m para rodearla; despues los atriles van del lado de ADENTRO de la baranda del hueco, en
         /// sentido antihorario (angulos crecientes), hasta el atril 7 junto al final de la baranda y la cortina de la bajada (195°).
         /// </summary>
-        public const float TableAngle = 340f, BookAngle = 40f, SigilAngle = 76f, SignsAngle = 104f, RingAngle = 132f, EraseAngle = 160f, FinalAngle = 200f;
+        public const float TableAngle = 338f, BookAngle = 40f, SigilAngle = 76f, SignsAngle = 104f, RingAngle = 132f, EraseAngle = 160f, FinalAngle = 200f;
         /// <summary>Angulos de las 7 estaciones en el orden del recorrido.</summary>
         public static readonly float[] StationAngles = { TableAngle, BookAngle, SigilAngle, SignsAngle, RingAngle, EraseAngle, FinalAngle };
-        /// <summary>Radio del centro de la mesa 1 (1,3 x 0,55 m, tangencial): queda ~1 m libre hasta el muro y el lado de adentro despejado.</summary>
-        public const float TableR = 4.4f;
+        /// <summary>
+        /// Radio del centro de la mesa 1 y sus medidas (SM_Mesa_130x55). Va a lo largo de la linea de vista desde el pie de la escalera (de
+        /// punta hacia quien llega, <see cref="TableYaw"/>): queda ~0,9 m hasta el muro y ~2 m hasta el cerco. Las herramientas y quien la usa
+        /// van del lado de adentro.
+        /// </summary>
+        public const float TableR = 4.58f, TableLength = 1.3f, TableDepth = 0.55f;
+        /// <summary>Centro de la mesa 1 (x, z).</summary>
+        public static Vector2 TableXZ => TowerArrivalRules.Flat(TableR, TableAngle);
+        /// <summary>Giro de la mesa 1: +Z hacia el centro (donde se para quien la usa), +X hacia la escalera.</summary>
+        public static float TableYaw => TowerArrivalRules.AlongSightYaw(TableXZ);
+        /// <summary>Donde se para quien usa la mesa (x, z): del lado de adentro, al medio.</summary>
+        public static Vector2 TableStandXZ
+        {
+            get
+            {
+                Vector2 u = TowerArrivalRules.Sight(TableXZ);
+                return TableXZ + new Vector2(u.y, -u.x) * (TableDepth * 0.5f + 0.35f);
+            }
+        }
+        /// <summary>Cartel de la mesa 1 (x, z): en postes, pasando la punta de la mesa, sobre la linea de vista.</summary>
+        public static Vector2 TableSignXZ => TableXZ + TowerArrivalRules.Sight(TableXZ) * (TableLength * 0.5f + 0.3f);
         /// <summary>Radio de los atriles 3 a 6, del atril del libro (2, bajo la escalera) y del atril 7 (con su pedestal de la piedra detras).</summary>
         public const float LecternR = 3.5f, BookR = 3.4f, FinalR = 3.0f;
         /// <summary>Goma y trapo del atril 6, en un pedestal al costado (antes de la cuerda que lleva al 7).</summary>
@@ -42,7 +61,7 @@ namespace SpellSimulator.World.Map
         /// <summary>Cerco bajo de macetas alrededor de las alfombras del centro: con la baranda arma el pasillo del recorrido.</summary>
         public const float FenceR = 2.0f, FenceHeight = 0.5f;
         /// <summary>Donde se para quien usa un atril (radio): sirve para el aviso «Te salteaste el paso N».</summary>
-        public const float StandR = 2.8f, TableStandR = 3.6f;
+        public const float StandR = 2.8f;
         /// <summary>
         /// Cuerdas bajas entre estacion y estacion: la de indice i va despues de la estacion i y cae al terminarla (se puede saltar). Del cerco
         /// a la baranda (o a la zanca de la escalera, entre 0 y 61°).
@@ -64,7 +83,7 @@ namespace SpellSimulator.World.Map
         public static float RopeOuter(float angle) => angle < StairEnd ? 3.95f : 4.02f;
 
         /// <summary>Donde se para quien usa la estacion i (radio, angulo).</summary>
-        public static Vector2 Stand(int station) => new Vector2(station == 0 ? TableStandR : StandR, StationAngles[station]);
+        public static Vector2 Stand(int station) => station == 0 ? TowerArrivalRules.ToPolar(TableStandXZ) : new Vector2(StandR, StationAngles[station]);
 
         private static float Sin => Mathf.Sin(Tilt * Mathf.Deg2Rad);
         private static float Cos => Mathf.Cos(Tilt * Mathf.Deg2Rad);

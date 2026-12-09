@@ -20,16 +20,15 @@ namespace SpellSimulator.World
             { "Note_Tutorial_Crouch", "[Stick der.] abajo · Agacharse\nPasá bajo la viga" },
             // Salto con el stick derecho hacia arriba (aprobado por Tamara el 2026-12-07; vr-manos, tanda manos3). La A ya no salta: recarga la tinta.
             { "Note_Tutorial_Jump", "[Stick der.] arriba · Saltar\nPasá sobre el muro" },
-            // piso-agarre21: piso 2 en el orden del camino (1 a 6) con el mapeo de controles21 (textos de vr-agarre, 2026-12-09): [Agarre] agarra;
+            // pisos22: piso 2 en el orden del camino (1 a 5) con el mapeo de controles21 (textos de vr-agarre, 2026-12-09): [Agarre] agarra;
             // de cerca queda pegado (otro toque suelta, con envion arroja); de lejos se sostiene mientras se mantiene y al soltar se arroja;
             // [B] mantenido deja flotando.
-            { "Note_Tutorial_Practice", "Seguí la alfombra: estaciones <b>1</b> a <b>6</b>\nDe cerca queda en la mano (otro toque: soltar) · de lejos: mantené y soltá" },
-            { "Note_Tutorial_Grab", "<b>1</b> · Agarrar y soltar · [Agarre]\nDe cerca queda en la mano (otro toque: soltar) · de lejos: mantené y soltá" },
+            { "Note_Tutorial_Practice", "Seguí los números: estaciones <b>1</b> a <b>5</b>\nBrilla la que sigue · de cerca queda en la mano · de lejos: mantené y soltá" },
+            { "Note_Tutorial_Grab", "<b>1</b> · Agarrar y soltar · [Agarre]\nDe cerca queda en la mano (otro toque: soltar) · de lejos (la maceta): mantené y soltá" },
             { "Note_Tutorial_Pin", "<b>2</b> · Dejá algo flotando en el cubo\nMantené [B] (o mantené el [Agarre] en lo que tenés pegado)" },
-            { "Note_Tutorial_Float", "<b>3</b> · Lienzo en el aire\nLlevalo al fantasma y mantené [B]" },
-            { "Note_Tutorial_Upright", "<b>4</b> · Lienzo vertical\nGirá la muñeca y mantené [B]" },
-            { "Note_Tutorial_Target", "<b>5</b> · Tirá una caja a la diana\n[Agarre] con el rayo, envión y soltá" },
-            { "Note_Tutorial_Pile", "<b>6</b> · Mové las cajas con el [Agarre]\nDe lejos, el stick las acerca o aleja" },
+            { "Note_Tutorial_Upright", "<b>3</b> · Acomodá el lienzo\nLlevalo al fantasma, girá la muñeca y mantené [B]" },
+            { "Note_Tutorial_Target", "<b>4</b> · Tirá una caja a la diana\nDesde la alfombra del centro: [Agarre], envión y soltá" },
+            { "Note_Tutorial_Pile", "<b>5</b> · Mové las cajas con el [Agarre]\nDe lejos, el stick las acerca o aleja" },
             // pisos22: piso de dibujo, 7 estaciones (los carteles 3 a 5 y el 7 no nombran controles: valen igual en VR).
             { "Note_Tutorial_Refill", "<b>1</b> · Pluma y tinta\n[Agarre] la pluma y metela en el tintero (o [A] apuntándolo)" },
             { "Note_Tutorial_Book", "<b>2</b> · Cómo se arma un hechizo\n[Agarre] en el libro del atril: leelo" },

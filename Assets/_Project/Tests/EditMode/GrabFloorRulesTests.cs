@@ -1,48 +1,50 @@
 using NUnit.Framework;
-using UnityEngine;
 using SpellSimulator.World.Map;
+using UnityEngine;
 
 namespace SpellSimulator.Tests.EditMode
 {
-    /// <summary>piso-agarre21: el piso 2 se recorre en orden desde la escalera y el sendero no choca con ninguna estacion.</summary>
+    /// <summary>pisos22: el piso 2 se recorre en orden por la baranda; el cerco se abre frente a la diana y el estante corta el atajo.</summary>
     public class GrabFloorRulesTests
     {
-        private static readonly float[] Stations =
-        {
-            GrabFloorRules.GrabAngle, GrabFloorRules.PinAngle, GrabFloorRules.FloatAngle, GrabFloorRules.UprightAngle,
-            GrabFloorRules.TargetAngle, GrabFloorRules.PileAngle,
-        };
-
         [Test]
-        public void Estaciones_EnElOrdenDelCamino_YLaPilaAlFinal()
+        public void Estaciones_EnElOrdenDelCamino()
         {
-            for (int i = 1; i < Stations.Length; i++)
-                Assert.Greater(GrabFloorRules.AlongPath(Stations[i]), GrabFloorRules.AlongPath(Stations[i - 1]), $"la {i + 1} va despues de la {i}");
-            // La pila tapa la bajada: despues de ella solo esta la rampa (180°).
-            Assert.Greater(GrabFloorRules.AlongPath(180f), GrabFloorRules.AlongPath(GrabFloorRules.PileAngle));
+            float[] st = GrabFloorRules.StationAngles;
+            Assert.AreEqual(5, st.Length);
+            for (int i = 1; i < st.Length; i++)
+                Assert.Greater(GrabFloorRules.AlongPath(st[i]), GrabFloorRules.AlongPath(st[i - 1]), $"la {i + 1} va despues de la {i}");
+            // La llegada (0°) queda entre la 1 y la 2; la pila, despues de la diana y antes del estante.
+            Assert.Less(GrabFloorRules.AlongPath(GrabFloorRules.GrabAngle), GrabFloorRules.AlongPath(5f));
+            Assert.Greater(GrabFloorRules.AlongPath(GrabFloorRules.ShelfAngle), GrabFloorRules.AlongPath(GrabFloorRules.PileAngle));
         }
 
         [Test]
-        public void Sendero_EnOrden_YSinTocarPedestalesNiLaAlfombraDeTiro()
+        public void Cerco_SoloSeAbreFrenteALaDiana()
         {
-            for (int i = 1; i < GrabFloorRules.Runner.Length; i++)
-                Assert.GreaterOrEqual(GrabFloorRules.AlongPath(GrabFloorRules.Runner[i].y), GrabFloorRules.AlongPath(GrabFloorRules.Runner[i - 1].y), $"punto {i} del sendero");
-            float half = GrabFloorRules.RunnerWidth * 0.5f;
-            foreach (float a in new[] { GrabFloorRules.GrabAngle, GrabFloorRules.PinAngle, GrabFloorRules.FloatAngle, GrabFloorRules.UprightAngle })
-                Assert.Greater(GrabFloorRules.RunnerDistance(GrabFloorRules.Flat(GrabFloorRules.StationR, a)), GrabFloorRules.PedestalHalf * Mathf.Sqrt(2f) + half,
-                    $"el sendero pisa el pedestal de {a}°");
-            Assert.Greater(GrabFloorRules.RunnerDistance(GrabFloorRules.Flat(GrabFloorRules.FarGrabR, GrabFloorRules.FarGrabAngle)), GrabFloorRules.PedestalHalf * Mathf.Sqrt(2f) + half);
-            // La alfombra de tiro queda afuera del sendero (no se tira desde el paso).
-            Assert.Greater(GrabFloorRules.ThrowMatR - GrabFloorRules.ThrowMatHalf, GrabFloorRules.RunnerR + half);
+            Assert.IsTrue(GrabFloorRules.InFenceGap(GrabFloorRules.TargetAngle));
+            Assert.IsFalse(GrabFloorRules.InFenceGap(GrabFloorRules.PinAngle));
+            Assert.IsFalse(GrabFloorRules.InFenceGap(GrabFloorRules.ShelfAngle));
+            // El hueco mide al menos 0,9 m en el cerco (entran quien tira y la caja).
+            float gap = (GrabFloorRules.FenceGapTo - GrabFloorRules.FenceGapFrom) * Mathf.Deg2Rad * TutorialLecternRules.FenceR;
+            Assert.GreaterOrEqual(gap, 0.9f);
+            // La alfombra de tiro esta adentro del cerco y la diana a ~3 m.
+            Assert.Less(GrabFloorRules.ThrowMatR + GrabFloorRules.ThrowMatHalf, TutorialLecternRules.FenceR - 0.25f);
+            float shot = GrabFloorRules.TargetR - GrabFloorRules.ThrowMatR;
+            Assert.That(shot, Is.InRange(2.5f, 3.5f));
         }
 
         [Test]
-        public void Sendero_EmpiezaEnLaLlegada_YTerminaAntesDeLaPila()
+        public void Carteles_DelanteDeLaBaranda()
         {
-            Vector2 first = GrabFloorRules.Runner[0], last = GrabFloorRules.Runner[GrabFloorRules.Runner.Length - 1];
-            Assert.Less(GrabFloorRules.AlongPath(first.y), 10f, "arranca en la llegada de la rampa");
-            Assert.Less(GrabFloorRules.AlongPath(last.y), GrabFloorRules.AlongPath(GrabFloorRules.PileAngle), "termina antes de la pila");
-            Assert.Less(GrabFloorRules.AlongPath(GrabFloorRules.PileAngle) - GrabFloorRules.AlongPath(last.y), 6f, "y llega hasta ella");
+            for (int i = 1; i <= 2; i++)
+            {
+                float a = GrabFloorRules.StationAngles[i];
+                float limit = a < TutorialLecternRules.StairEnd ? 3.98f : 4.02f;
+                Assert.Less(GrabFloorRules.StationR + TutorialLecternRules.SignBehind(a) + 0.03f, limit, $"el cartel de {a}° choca");
+            }
+            // Los postes de la diana (14 cm detras del tablero) quedan delante de la baranda.
+            Assert.Less(GrabFloorRules.TargetR + 0.14f + 0.04f, 4.06f);
         }
     }
 }

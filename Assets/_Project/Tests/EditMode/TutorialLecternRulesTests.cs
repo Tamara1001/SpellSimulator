@@ -61,9 +61,7 @@ namespace SpellSimulator.Tests.EditMode
             // Pasillo entre el cerco y la baranda, con lugar para pararse frente a los atriles.
             Assert.GreaterOrEqual(4.1f - TutorialLecternRules.FenceR, 1.9f);
             Assert.Greater(TutorialLecternRules.StandR, TutorialLecternRules.FenceR + 0.5f);
-            // La mesa deja ~1 m hasta el muro para rodearla (Tamara).
-            float wall = SpellSimulator.EditorTools.Map.TowerBuilder.WallRadius(TutorialLecternRules.TableAngle, 0f);
-            Assert.GreaterOrEqual(wall - (TutorialLecternRules.TableR + SpellSimulator.EditorTools.Map.TowerProps.StudyTableDepth * 0.5f), 0.95f);
+            // La mesa se rodea por los dos lados (Tamara: ~1 m): sus esquinas quedan lejos del muro y del cerco (TowerArrivalRulesTests).
             // Los carteles quedan delante de la baranda (4,06) o de la zanca de la escalera (3,98), con sus postes.
             foreach (float a in TutorialLecternRules.StationAngles)
             {

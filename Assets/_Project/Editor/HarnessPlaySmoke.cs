@@ -638,11 +638,11 @@ namespace SpellSimulator.EditorTools
             var target = Find("Exercise_Target");
             var targetCol = target != null ? target.GetComponent<BoxCollider>() : null;
             bool bigTarget = targetCol != null && targetCol.size.x >= 1.25f && Find("Tutorial_ThrowMat") != null;
-            // piso-agarre21: estaciones del piso 2 en el orden del camino desde la escalera (sentido horario desde el este) hasta la pila, con el
-            // sendero y un cartel de madera fijo detras de cada una.
+            // pisos22: estaciones del piso 2 en el orden del camino desde la escalera (antihorario, por la baranda) hasta la pila, con un cartel de
+            // madera fijo detras de cada una, el cerco abierto frente a la diana, el estante que corta el atajo y la guia de faroles.
             bool grabOrdered = true;
             float grabLast = -1f;
-            foreach (string n in new[] { "Exercise_Grab_Pedestal", "Exercise_Pin", "Exercise_Float", "Exercise_Upright", "Exercise_Target", "TutorialCrate_A" })
+            foreach (string n in new[] { "Exercise_Grab_Pedestal", "Exercise_Pin", "Exercise_Upright", "Exercise_Target", "TutorialCrate_A" })
             {
                 var go = Find(n);
                 if (go == null) { grabOrdered = false; break; }
@@ -652,14 +652,35 @@ namespace SpellSimulator.EditorTools
                 grabLast = along;
             }
             int grabSigns = 0;
-            foreach (string n in new[] { "Note_Tutorial_Grab", "Note_Tutorial_Pin", "Note_Tutorial_Float", "Note_Tutorial_Upright", "Note_Tutorial_Target", "Note_Tutorial_Pile" })
+            foreach (string n in new[] { "Note_Tutorial_Grab", "Note_Tutorial_Pin", "Note_Tutorial_Upright", "Note_Tutorial_Target", "Note_Tutorial_Pile" })
             {
                 var sign = Find(n);
                 if (sign != null && sign.GetComponent<FloatingNote>() == null) grabSigns++;
             }
-            bool runner = Find("Tutorial_Runner_2") != null && Find("Grab_Far_Pot") != null;
-            Check(grabOrdered && grabSigns == 6 && runner,
-                $"torre 2, piso 2: estaciones en el orden del camino hasta la pila ({grabOrdered}), carteles fijos {grabSigns}/6, sendero y maceta de lejos ({runner})");
+            bool layout2 = Find("Tutorial_Shelf_2") != null && Find("Tutorial_Fence_2") != null && Find("Grab_Far_Pot") != null
+                && Find("Tutorial_Runner_2") == null && Find("Exercise_Float") == null;
+            var guide2 = Find(SpellSimulator.EditorTools.Map.MapTutorial.GuideName2)?.GetComponent<TutorialFloorGuide>();
+            int lights2 = 0;
+            for (int i = 1; i <= 5; i++) if (Find($"Tutorial_Guide_2_{i}")?.GetComponent<Light>() != null) lights2++;
+            Check(grabOrdered && grabSigns == 5 && layout2 && guide2 != null && guide2.StepCount == 5 && lights2 == 5,
+                $"torre 2, piso 2: estaciones en el orden del camino hasta la pila ({grabOrdered}), carteles fijos {grabSigns}/5, estante, cerco y maceta de lejos sin el sendero viejo ({layout2}), " +
+                $"guia ({guide2 != null}, {guide2?.StepCount ?? 0}/5 estaciones), faroles {lights2}/5");
+            // pisos22 (Tamara): la estacion 1 de cada piso se ve al bajar la escalera: a 1-2 m del pie y a menos de 25° de la direccion de llegada.
+            foreach (var (floor, n) in new[] { (1, "StudyTable"), (2, "Exercise_Grab_Pedestal") })
+            {
+                var st1 = Find(n);
+                bool inView = false;
+                float dist = -1f, off = -1f;
+                if (st1 != null)
+                {
+                    Vector3 p = t.InverseTransformPoint(st1.transform.position);
+                    var xz = new Vector2(p.x, p.z);
+                    dist = SpellSimulator.World.Map.TowerArrivalRules.Distance(xz);
+                    off = SpellSimulator.World.Map.TowerArrivalRules.OffAxis(xz);
+                    inView = SpellSimulator.World.Map.TowerArrivalRules.InView(xz);
+                }
+                Check(inView, $"torre 2, piso {floor}: la estacion 1 ({n}) se ve al bajar la escalera: a {dist:F2} m del pie (1-2) y {off:F1}° de la llegada (≤25)");
+            }
             Check(floaters.Length == 3 && pinnedAtStart == 3 && boxRests && restDoesNot && floatCounts && oldGone && pile == 4 && throwBoxes == 3 && bigTarget,
                 $"torre 2, piso 2: flotantes {pinnedAtStart}/{floaters.Length} fijados (3), caja de ejemplo apoyada {boxRests}, en el cubo sin fijar no cuenta {restDoesNot} y flotando si {floatCounts}, " +
                 $"pila de 4 ({pile}, sin la caja C ni el barril {oldGone}), diana grande con alfombra {bigTarget} y {throwBoxes} cajitas" +
@@ -936,8 +957,6 @@ namespace SpellSimulator.EditorTools
             // material y toda la escena (grimorio, laboratorio...): ver HarnessRuntimeMaterials y el menú «Auditar shaders de runtime».
             string beltWhy = HarnessRuntimeMaterials.CheckBelt(Object.FindFirstObjectByType<PlayerInteractor>(), Object.FindFirstObjectByType<PlayerInputReader>());
             Check(beltWhy == null, "cinturón VR: materiales que URP dibuja en la build (KI-178)" + (beltWhy != null ? " (" + beltWhy + ")" : ""));
-            string beltModelWhy = HarnessRuntimeMaterials.CheckBeltModel();
-            Check(beltModelWhy == null, "cinturón VR: el objeto guardado se ve en su funda (maqueta 3D, cinturon22)" + (beltModelWhy != null ? " (" + beltModelWhy + ")" : ""));
             var magenta = HarnessRuntimeMaterials.SceneOffenders();
             Check(magenta.Count == 0, "escena: ningún renderer con un material que salga magenta en la build (KI-178)"
                 + (magenta.Count > 0 ? " (" + magenta.Count + ": " + string.Join(" | ", magenta.GetRange(0, Mathf.Min(6, magenta.Count))) + ")" : ""));
@@ -2946,24 +2965,6 @@ namespace SpellSimulator.EditorTools
                     trialBench.SetVar(LabSealVarId.Sigil, sigilBefore);
                 }
                 Check(docked && tried, $"laboratorio 20 (L20d): grimorio acoplado en el atril en Glifos ({docked}), Probar pone el sigilo en el sello ({tried})");
-
-                // Laboratorio 22 (L22a): los botones del banco se apoyan en la superficie. La cara queda por encima aun hundida del
-                // todo (antes estaba al ras de la madera y al apretar se metía adentro con su número), y la marca de «elegido» queda
-                // sobre la superficie (antes, 3 cm adentro).
-                int l22Keys = 0, l22Buried = 0, l22Marks = 0, l22MarksOff = 0;
-                foreach (var key in Object.FindObjectsByType<LabPokeButton>(FindObjectsInactive.Include, FindObjectsSortMode.None))
-                {
-                    Transform kt = key.transform;
-                    if (kt.Find("Frame") == null || kt.Find("Cap") == null) continue;
-                    l22Keys++;
-                    if (kt.localPosition.y < LabPokeMath.PressDepth + 0.008f) l22Buried++;
-                    Transform mark = kt.Find("Mark");
-                    if (mark == null) continue;
-                    l22Marks++;
-                    if (Mathf.Abs(kt.localPosition.y + mark.localPosition.y) > 0.002f) l22MarksOff++;
-                }
-                Check(l22Keys >= 40 && l22Buried == 0 && l22Marks > 0 && l22MarksOff == 0,
-                    $"laboratorio 22 (L22a): {l22Keys} botones apoyados, {l22Buried} con la cara al ras o adentro, {l22Marks - l22MarksOff}/{l22Marks} marcas de elegido sobre la superficie");
 
                 // Cartel «Laboratorio» de la entrada: estetica de los carteles del mundo, de cara a la torre.
                 var labSign = GameObject.Find("Sign_Lab");

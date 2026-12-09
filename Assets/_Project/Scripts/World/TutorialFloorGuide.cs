@@ -4,13 +4,15 @@ using SpellSimulator.Compiler;
 using SpellSimulator.Core;
 using SpellSimulator.Interfaces;
 using SpellSimulator.Learning;
+using SpellSimulator.Player;
 using SpellSimulator.World.Map;
 using UnityEngine;
 
 namespace SpellSimulator.World
 {
     /// <summary>
-    /// pisos22 (Tamara, 2026-12-09): guia del piso de dibujo de la torre. Las estaciones van en orden y cada una abre la siguiente:
+    /// pisos22 (Tamara, 2026-12-09): guia de los pisos 1 (dibujo) y 2 (agarrar) de la torre; el piso 2 usa solo los faroles (sin cuerdas,
+    /// avisos ni cortina) y su estacion 1 se cumple al agarrar algo. Las estaciones van en orden y cada una abre la siguiente:
     /// <list type="bullet">
     /// <item>la cuerda baja que va despues de cada estacion cae al terminarla (se puede saltar);</item>
     /// <item>la estacion que sigue tiene su farol prendido y las demas quedan en sombra;</item>
@@ -35,6 +37,8 @@ namespace SpellSimulator.World
         [SerializeField, Tooltip("Lienzo del atril final: un hechizo lanzado desde el cumple la ultima estacion.")] private DrawingCanvas finalCanvas;
         [SerializeField, Tooltip("Libro que cumple la estacion del libro al leerlo, y su indice.")] private string bookId = "basics";
         [SerializeField] private int bookStep = 1;
+        [SerializeField, Tooltip("Objetos que cumplen la estacion de agarrar al tenerlos en la mano (piso 2), y su indice (-1: no hay).")] private Transform[] grabTargets = new Transform[0];
+        [SerializeField] private int grabStep = -1;
 
         private bool[] done = new bool[0];
         private string[] skipTexts = new string[0];
@@ -83,6 +87,13 @@ namespace SpellSimulator.World
             finalCanvas = lastCanvas;
             bookId = book;
             bookStep = bookIndex;
+        }
+
+        /// <summary>Piso 2: la estacion <paramref name="step"/> se cumple al agarrar cualquiera de <paramref name="targets"/>.</summary>
+        public void ConfigureGrab(Transform[] targets, int step)
+        {
+            grabTargets = targets;
+            grabStep = step;
         }
 
         private void Awake()
@@ -150,6 +161,15 @@ namespace SpellSimulator.World
                     done[bookStep] = true;
                 }
             }
+
+            if (active && grabStep >= 0 && grabStep < steps.Length && !done[grabStep] && steps[grabStep] != null)
+                for (int i = 0; i < grabTargets.Length; i++)
+                    if (PlayerHeld.IsHeld(grabTargets[i]))
+                    {
+                        steps[grabStep].Complete();
+                        done[grabStep] = true;
+                        break;
+                    }
 
             bool lastDone = steps.Length > 0 && done[steps.Length - 1];
             if (curtain != null && !curtain.IsOpen && (lastDone || !active)) curtain.ForceOpen();
