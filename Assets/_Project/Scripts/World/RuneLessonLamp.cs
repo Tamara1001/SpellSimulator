@@ -41,6 +41,7 @@ namespace SpellSimulator.World
         {
             if (lit || rune == null || !RuneLessonRules.Counts(rune.transform.position, transform.position)) return;
             Show(true);
+            LampSound.Play(transform.position);   // audio21
             Discovery.Instance?.Mark(ProgressKey);
             Hud.Notify("rune", RuneLessonRules.DoneText, 5f);
         }

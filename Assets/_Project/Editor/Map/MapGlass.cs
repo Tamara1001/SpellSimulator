@@ -44,6 +44,8 @@ namespace SpellSimulator.EditorTools.Map
         /// Vuelve rompible a <paramref name="glass"/>: ElementReactive con el perfil Vidrio, ImpactBreakable y una fuente de sonido 3D
         /// con los golpes de vidrio de Kenney. Idempotente (si ya lo tiene, lo reconfigura).
         /// </summary>
+        public const string ShatterClipPath = "Assets/_Project/Audio/Equipo/glass_shatter.mp3";
+
         public static ImpactBreakable MakeBreakable(GameObject glass)
         {
             var reactive = glass.GetComponent<ElementReactive>();
@@ -62,9 +64,8 @@ namespace SpellSimulator.EditorTools.Map
             source.minDistance = 4f;
             source.maxDistance = 40f;
 
-            var clips = new AudioClip[5];
-            for (int i = 0; i < clips.Length; i++)
-                clips[i] = AssetDatabase.LoadAssetAtPath<AudioClip>($"Assets/_Project/Audio/Kenney/Impact/impactGlass_heavy_00{i}.ogg");
+            // audio21: el vidrio roto del equipo (antes golpes de vidrio de Kenney); ImpactBreakable le varía el pitch.
+            var clips = new[] { AssetDatabase.LoadAssetAtPath<AudioClip>(ShatterClipPath) };
 
             var breakable = glass.GetComponent<ImpactBreakable>();
             if (breakable == null) breakable = glass.AddComponent<ImpactBreakable>();

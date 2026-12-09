@@ -204,7 +204,13 @@ namespace SpellSimulator.World.Companion
             sinceSeen = seen && !wasSeen ? 0f : sinceSeen + dt;
             wasSeen = seen;
             happyCooldown -= dt;
-            if (BrushbuddyMotion.ShouldGetHappy(idle, looking, dist, happyCooldown)) Cheer();
+            if (BrushbuddyMotion.ShouldGetHappy(idle, looking, dist, happyCooldown))
+            {
+                Cheer();
+                // audio21: el meneo de lado a lado cuando lo mirás de cerca suena con «cute moves» del equipo.
+                Audio.AudioDirector director = Audio.AudioDirector.Instance;
+                if (director != null) director.Play("buddy_wiggle", transform.position);
+            }
             sinceHappy += dt;
             if (sinceHappy > 99f) sinceHappy = 99f;
             if (sinceSeen > 99f) sinceSeen = 99f;
