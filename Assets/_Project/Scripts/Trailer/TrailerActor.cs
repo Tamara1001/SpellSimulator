@@ -167,6 +167,7 @@ namespace SpellSimulator.Trailer
                 lookYaw = Mathf.Lerp(lookYaw, wantYaw, h);
                 lookPitch = Mathf.Lerp(lookPitch, wantPitch, 1f - Mathf.Exp(-6f * dt));
                 Quaternion headLocal = Quaternion.Euler(lookPitch, lookYaw, 0f);
+                Head.localRotation = headLocal; // la primera persona del espectador mira por acá: al dibujar, ve el papel
                 pose.Tick(dt, headLocal, leftWrist, rightWrist, false, false, default, Canvas != null, Canvas != null || pen != null);
             }
         }
