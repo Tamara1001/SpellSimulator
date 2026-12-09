@@ -5,6 +5,9 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-09 — Esquirlas de cristal celestes y con brillo (cristales18b)
+- `CrystalShards` (sistema global de opt-romper): cada esquirla toma un celeste entre dos tonos, gira y lleva el brillo helado de StylizedLit (`_CrystalGlow` por MaterialPropertyBlock en el renderer compartido). Cada ráfaga suma unos destellos aditivos en un segundo sistema global, con el material de una capa del mismo aspecto y tope de 64 en PC y 24 en VR. Lógica en `CrystalShardsMath` (tests).
+
 ## 2026-12-09 — Física con topes para muchos jugadores y mucha destrucción (opt-faseB-fisica)
 
 - Fase B de la optimización (auditoría `fisica.md`), aprobada por Tamara. Lo que ya habían hecho opt-red, opt-romper y flotar-fisico (seguidores de red quietos, collider del corte de a uno por cuadro, esquirlas de cristal en un solo sistema, roca rota escalonada, `PinnedBody` físico) no se toca.
