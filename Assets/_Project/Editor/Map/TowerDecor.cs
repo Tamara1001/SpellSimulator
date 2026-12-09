@@ -6,8 +6,8 @@ namespace SpellSimulator.EditorTools.Map
     /// Ambientacion del interior de la torre (pedido de Tamara 2026-12-07: «quedo medio triste»): cuadros, apliques con velas, plantas,
     /// alfombras, estantes con libros, un rincon de lectura y macetones en la terraza. Va despues de TowerProps y MapTutorial.
     /// Reglas (acordadas con las sesiones de tutoriales y de altura):
-    /// - nada en los tutoriales: estaciones del piso 1 y 2 (arco 20-160 grados, r 2,6-3,9), carteles de pared (piso 1: 342, 306 y 234;
-    ///   piso 2: 342 y 216; planta baja: 342), caballetes y sus lineas de tiro, tela de 195, pila de cajas, cajas de practica, diana;
+    /// - nada en los tutoriales: estaciones del piso 1 (arco sur 230-345, r 3-4,6) y del piso 2 (arco sur 198-345, r 2,5-5, con su sendero), carteles de pared (piso 1: 342, 306 y 234;
+    ///   piso 2: 342 y 198; planta baja: 342), caballetes y sus lineas de tiro, tela de 195, pila de cajas, cajas de practica, diana;
     /// - nada en el disco central de paso, en el arco de la puerta (261-279) ni sobre la rampa (r 4,1-5,75 donde pasa);
     /// - sin luces nuevas (Quest): velas y faroles con vidrio HDR (TowerBuilder.LanternGlow), que brillan por el bloom;
     /// - colliders solo de caja, contra el muro, sin salientes a la altura de la cabeza; alfombras y cuadros sin collider.
@@ -94,18 +94,20 @@ namespace SpellSimulator.EditorTools.Map
             {
                 float y = 2f * h;
                 var b = new LowPolyMesh();
-                Rug(b, new Vector3(0f, y + 0.003f, 0f), 1.9f, RugTones[2]);                           // centro libre (las cajas empiezan en r 2,3)
+                Rug(b, new Vector3(0f, y + 0.003f, 0f), 1.9f, RugTones[2]);                           // centro libre (el sendero del tutorial va a r 2,8)
                 TowerBuilder.Shelf(root, material, 270f, y, TowerBuilder.WallRadius(270f, 0.45f));     // pared libre del sur
                 Painting(b, 252f, y + 2.0f, 1.0f, 0.75f, 2, 3);
                 Painting(b, 306f, y + 2.0f, 1.0f, 0.75f, 3, 4);
                 Sconce(b, 252f, y + 2.05f, -0.74f);
                 Sconce(b, 306f, y + 2.05f, 0.74f);
-                foreach (float a in new[] { 234f, 288f, 324f })
+                // piso-agarre21: sin la planta de 234 (ahi va el cartel de la diana, a r 4,9).
+                foreach (float a in new[] { 288f, 324f })
                     Plant(b, root, Wall(a, 0.42f, y), 0.68f, 15 + (int)a);
-                // Rincon de lectura (200-250, r 2-3): silla mirando al centro y pila de libros. Sin farol en el piso (tutorial17, Tamara: en el
-                // piso del tutorial de agarre era una lampara tiesa, horneada en la malla estatica: parecia agarrable y no se movia).
-                TowerBuilder.Chair(root, material, TowerBuilder.Polar(2.7f, 228f, y), FacingCenterYaw(228f));
-                BookStack(b, TowerBuilder.Polar(2.85f, 214f, y), 4, 31);
+                // Rincon de lectura en el disco NORTE (r 2-3), fuera del recorrido del tutorial (piso-agarre21: el sendero y las estaciones van por el
+                // sur, de 0 a 198): silla mirando al centro y pila de libros. Sin farol en el piso (tutorial17, Tamara: era una lampara tiesa,
+                // horneada en la malla estatica: parecia agarrable y no se movia).
+                TowerBuilder.Chair(root, material, TowerBuilder.Polar(2.7f, 100f, y), FacingCenterYaw(100f));
+                BookStack(b, TowerBuilder.Polar(2.85f, 86f, y), 4, 31);
                 tris += Finish(root, b, material, "TowerDecor_Piso2");
             }
 

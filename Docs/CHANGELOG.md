@@ -5,6 +5,11 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-09 — piso-agarre21: el piso de agarrar y tirar de la torre (piso 2), en el orden del camino
+
+- Las estaciones pasan del disco norte al orden del camino (de la escalera, 0°, en sentido horario hasta la bajada, 198°): agarrar y soltar (libro de cerca, maceta de lejos), dejar flotando, lienzo en el aire, lienzo vertical, diana y la pila al final. Alfombra-sendero azul con chevrones (`Tutorial_Runner_2`). Carteles de madera fijos detrás de cada estación (centro a 1,75 m), el de la diana al costado; fuera los carteles flotantes y la mini pizarra. El rincón de lectura de `TowerDecor` pasa al disco norte. Todo en `GrabFloorRules` (lógica pura).
+- Textos VR del piso 2 con el mapeo de controles21 (`VrTutorialTexts`); el cartel 5 del piso 1 dice «Ctrl+Z o G: deshace». Chequeo nuevo en `HarnessPlaySmoke`. Test `GrabFloorRulesTests`. Necesita Build del mapa.
+
 ## 2026-12-09 — Carteles (carteles21): los carteles de pared de la torre quedan fijos
 
 - Revisión de todos los carteles de tutorial contra la línea de juego de cada estación: los de las zonas, el Archivo, los juguetes, el piso de dibujo y la terraza no tapan. Los de pared de la torre (`MapTutorial.WallCard`: `Note_Tutorial_Door`, `Ink`, `Book`, `Cloth`, `Practice`, `Pile`) quedan fijos (antes flotaban a 7 cm y se despegaban). Los del piso 2 los reubica piso-agarre21. Necesita Build del mapa.

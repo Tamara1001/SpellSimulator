@@ -638,6 +638,28 @@ namespace SpellSimulator.EditorTools
             var target = Find("Exercise_Target");
             var targetCol = target != null ? target.GetComponent<BoxCollider>() : null;
             bool bigTarget = targetCol != null && targetCol.size.x >= 1.25f && Find("Tutorial_ThrowMat") != null;
+            // piso-agarre21: estaciones del piso 2 en el orden del camino desde la escalera (sentido horario desde el este) hasta la pila, con el
+            // sendero y un cartel de madera fijo detras de cada una.
+            bool grabOrdered = true;
+            float grabLast = -1f;
+            foreach (string n in new[] { "Exercise_Grab_Pedestal", "Exercise_Pin", "Exercise_Float", "Exercise_Upright", "Exercise_Target", "TutorialCrate_A" })
+            {
+                var go = Find(n);
+                if (go == null) { grabOrdered = false; break; }
+                Vector3 p = t.InverseTransformPoint(go.transform.position);
+                float along = SpellSimulator.World.Map.GrabFloorRules.AlongPath(Mathf.Atan2(p.z, p.x) * Mathf.Rad2Deg);
+                grabOrdered &= along > grabLast;
+                grabLast = along;
+            }
+            int grabSigns = 0;
+            foreach (string n in new[] { "Note_Tutorial_Grab", "Note_Tutorial_Pin", "Note_Tutorial_Float", "Note_Tutorial_Upright", "Note_Tutorial_Target", "Note_Tutorial_Pile" })
+            {
+                var sign = Find(n);
+                if (sign != null && sign.GetComponent<FloatingNote>() == null) grabSigns++;
+            }
+            bool runner = Find("Tutorial_Runner_2") != null && Find("Grab_Far_Pot") != null;
+            Check(grabOrdered && grabSigns == 6 && runner,
+                $"torre 2, piso 2: estaciones en el orden del camino hasta la pila ({grabOrdered}), carteles fijos {grabSigns}/6, sendero y maceta de lejos ({runner})");
             Check(floaters.Length == 3 && pinnedAtStart == 3 && boxRests && restDoesNot && floatCounts && oldGone && pile == 4 && throwBoxes == 3 && bigTarget,
                 $"torre 2, piso 2: flotantes {pinnedAtStart}/{floaters.Length} fijados (3), caja de ejemplo apoyada {boxRests}, en el cubo sin fijar no cuenta {restDoesNot} y flotando si {floatCounts}, " +
                 $"pila de 4 ({pile}, sin la caja C ni el barril {oldGone}), diana grande con alfombra {bigTarget} y {throwBoxes} cajitas" +
