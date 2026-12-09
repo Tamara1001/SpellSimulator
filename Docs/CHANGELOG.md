@@ -5,6 +5,11 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-08 — Contorno de lo apuntado cerrado y en todo lo interactuable (apuntado17)
+
+- Prueba de Tamara (build 15). El casco de `OutlineHighlight` (contorno de apuntado, de libros y herramientas, y resplandor del tutorial) se extruía por la normal plana y en cajas, libros y herramientas quedaba hecho tiras con huecos en las esquinas. Ahora la dirección sale de la posición dentro de la caja local de la malla (`SetHullBounds`, por bloque de propiedades) y el casco queda cerrado, también girado o escalado.
+- El contorno de apuntado marca también palancas, botones, perillas, atriles y puertas, saltea el texto 3D y oculta el contorno fijo del objeto mientras lo marca (`SetSuppressed`). Sin materiales nuevos ni pases. Chequeo nuevo en el smoke.
+
 ## 2026-12-08 — Correr queda prendido hasta quedarse quieto (sprint18)
 
 - Correr queda prendido hasta que el jugador se queda quieto, en PC (Shift) y en VR (toque del stick izquierdo). Antes lo apagaba soltar Shift o centrar el stick. Se apaga con menos de 0,3 m/s y sin input durante 0,25 s, u otro toque del stick en VR (`SprintLatch`, 4 tests).

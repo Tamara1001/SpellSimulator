@@ -923,6 +923,31 @@ namespace SpellSimulator.EditorTools
                 Check(made && hullsOn > 0 && hullsOff == 0 && own && current,
                     $"contorno de lo apuntado: marca con cascaras propias y las saca (shader={made}, cascaras {hullsOn} -> {hullsOff}, propias={own}, Current={current})");
             }
+            // apuntado17: el contorno fijo (libros, herramientas, tutorial) se oculta mientras se apunta el objeto y vuelve como estaba.
+            {
+                var aimOutline = SpellSimulator.Rendering.AimOutline.Create("AimOutlineSmoke17");
+                var probe = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                probe.transform.position = new Vector3(0f, -452f, 0f);
+                var fixedOutline = SpellSimulator.Rendering.OutlineHighlight.Mark(probe);
+                Transform fixedHull = probe.transform.Find(SpellSimulator.Rendering.OutlineHighlight.HullName);
+                bool ok = aimOutline != null && fixedHull != null;
+                bool hidden = false, back = false, keptOff = false;
+                if (ok)
+                {
+                    aimOutline.Show(probe);
+                    hidden = !fixedHull.gameObject.activeSelf;
+                    aimOutline.Show(null);
+                    back = fixedHull.gameObject.activeSelf;
+                    fixedOutline.SetVisible(false);   // como InteractHint fuera de su paso: al dejar de apuntar sigue apagado
+                    aimOutline.Show(probe);
+                    aimOutline.Show(null);
+                    keptOff = !fixedHull.gameObject.activeSelf;
+                }
+                if (aimOutline != null) Object.DestroyImmediate(aimOutline.gameObject);
+                Object.DestroyImmediate(probe);
+                Check(ok && hidden && back && keptOff,
+                    $"contorno de lo apuntado: tapa el contorno fijo y lo devuelve como estaba (armado={ok}, oculto={hidden}, vuelve={back}, sigue apagado={keptOff})");
+            }
             // Agarre-vr5: vista de frente en VR (lienzos reales: tutorial, atril, suelto): de frente, se dibuja y vuelve exacto.
             string viewWhy = HarnessVrCanvasView.Run(out string viewReport);
             Debug.Log("[PlaySmoke] vista de frente VR: " + viewReport);
