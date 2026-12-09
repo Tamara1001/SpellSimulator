@@ -44,4 +44,4 @@ Objetivo: un trailer para YouTube que se vuelve a grabar solo con cada update. L
 - [x] 2 Tomas como datos y menú «Grabar todo» (2026-12-09)
 - [ ] 4 Entrada de PC
 - [ ] 5 Entrada de VR
-- [ ] 6 Montaje
+- [x] 6 Montaje (2026-12-09; sin música hasta elegir una libre de derechos)

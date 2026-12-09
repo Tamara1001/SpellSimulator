@@ -1,0 +1,11 @@
+{
+  "music": "",
+  "musicVolume": 0.8,
+  "gameVolume": 0.6,
+  "fade": 0.4,
+  "width": 1920,
+  "clips": [
+    { "id": "01-aerea-multijugador", "from": 0, "to": 0 },
+    { "id": "02-tercera-persona", "from": 1, "to": 0 }
+  ]
+}

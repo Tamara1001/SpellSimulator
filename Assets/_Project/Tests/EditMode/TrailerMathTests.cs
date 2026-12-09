@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using NUnit.Framework;
 using UnityEngine;
 using SpellSimulator.Trailer;
+using SpellSimulator.EditorTools.Trailer;
 
 namespace SpellSimulator.Tests
 {
@@ -103,6 +104,36 @@ namespace SpellSimulator.Tests
                     foreach (var act in a.actions)
                         Assert.That(new[] { "walk", "face", "draw", "cast", "idle" }, Does.Contain(act.type), s.id + "/" + a.name);
             }
+        }
+
+        [Test]
+        public void MontajeConcatenaConFundidosYMusica()
+        {
+            var clips = new List<(string, float, float)> { ("a.mp4", 0f, 4f), ("b.mp4", 1f, 3f) };
+            var edit = new TrailerEdit { fade = 0.4f, width = 1280, musicVolume = 0.5f, gameVolume = 0.6f };
+            string sin = TrailerMontage.BuildArgs(clips, null, edit, "out.mp4");
+            StringAssert.Contains("[0:v]trim=0:4,", sin);
+            StringAssert.Contains("[1:v]trim=1:3,", sin);
+            StringAssert.Contains("scale=1280:720", sin);
+            StringAssert.Contains("fade=t=out:st=3.6:d=0.4", sin);
+            StringAssert.Contains("fade=t=out:st=1.6:d=0.4", sin, "el fundido usa el largo del corte");
+            StringAssert.Contains("concat=n=2:v=1:a=1", sin);
+            StringAssert.DoesNotContain("amix", sin);
+            string con = TrailerMontage.BuildArgs(clips, "m.mp3", edit, "out.mp4");
+            StringAssert.Contains("-stream_loop -1 -i \"m.mp3\"", con);
+            StringAssert.Contains("[2:a]atrim=0:6,", con);
+            StringAssert.Contains("afade=t=out:st=4.5:d=1.5", con);
+            StringAssert.Contains("amix=inputs=2", con);
+            StringAssert.EndsWith("\"out.mp4\"", con);
+        }
+
+        [Test]
+        public void MontajeDeEjemploSeLee()
+        {
+            string path = System.IO.Path.Combine(Application.dataPath, "_Project/Data/Trailer/edit.json");
+            var edit = JsonUtility.FromJson<TrailerEdit>(System.IO.File.ReadAllText(path));
+            Assert.That(edit.clips.Length, Is.GreaterThan(0));
+            Assert.That(edit.width, Is.GreaterThanOrEqualTo(1280));
         }
     }
 }

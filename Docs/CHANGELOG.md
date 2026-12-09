@@ -5,6 +5,12 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-09 — Trailer regrabable: montaje con ffmpeg (TRAILER_PLAN parte 6)
+
+- `Editor/Trailer/TrailerMontage`: al terminar «Grabar todo» arma `Recordings/Trailer/<commit>/trailer.mp4` con ffmpeg (corre aparte, sin trabar el Editor). `Data/Trailer/edit.json` define el orden, los cortes (`from`/`to`), el fundido a negro de cada clip, el ancho y la música (ruta desde la raíz del proyecto, en bucle y con fundido al final; tiene que ser libre de derechos). Sin lista de clips usa todas las tomas.
+- Menú «Trailer → Armar borrador (clips del commit actual)» para rearmar sin regrabar. ffmpeg se busca en `FFMPEG_DIR`, el PATH o la instalación de winget. Deja `montaje-ffmpeg.txt` (comando) y `montaje-ffmpeg.log`; el resultado va a `Logs/trailer.txt` (`MONTAJE OK`/`FAIL`).
+- Tests: `TrailerMathTests` (+2: argumentos de ffmpeg y `edit.json`). EditMode 1870/1870. Probado sobre las dos tomas de ejemplo: 20 s a 1080p con sonido.
+
 ## 2026-12-09 — Trailer regrabable: grabador, actores y tomas como datos (TRAILER_PLAN partes 1, 2 y 3)
 
 - Pedido de Tamara: un trailer para YouTube que se vuelve a grabar solo con cada update ([TRAILER_PLAN](TRAILER_PLAN.md)).
