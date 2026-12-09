@@ -5,6 +5,10 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-08 — Audio precargado y fuentes pre-pobladas (opt-assets, A9a/A9b/H7/H8)
+
+- Solo código y menús; los corre la PC1. `AudioImportRules`: efectos y loops con precarga, la música en Streaming (menú «Optimizacion/Reimportar audio»). `FontBuilder`: «Completar glifos (sin regenerar)» suma `≥ ≤ ‹ › •` y un SDF de símbolos (`→ ← ↑ ↓ ≡`) como primer fallback. `UiToolkitFonts`: fuentes UI Toolkit pre-pobladas y los USS apuntan al `.asset`. `QuestWeightTrim` no toca la UI ni los logos. `logo_circle_mask.png` (sin referencias) pasa a `ArtSource/UI/`. Test `OptAssetsRulesTests`.
+
 ## 2026-12-08 — Pinos de la ladera y mallas legibles (opt-mapa, A7/A8)
 
 - Optimización A7/A8 (opt-mapa): los pinos de la ladera van en 24 sectores, sin sombra y sin el pase de tinta (`Stylized_SinTinta.mat`, también el cordón lejano); las hojas sueltas no proyectan sombra. Read/Write queda solo en las mallas generadas que el juego lee (suelo, rompibles, lienzos, colliders de malla y forma del fuego; `MeshReadability`), el resto se apaga al final del Build. Necesita Build (PC1). Test `OptMapaTests`.

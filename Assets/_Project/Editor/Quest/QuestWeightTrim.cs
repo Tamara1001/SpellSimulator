@@ -40,6 +40,12 @@ namespace SpellSimulator.EditorTools.Quest
         private static TexRule RuleFor(string path, TextureImporterType type)
         {
             string p = path.Replace('\\', '/');
+            // Opt-assets H8: los sprites chicos de la UI Toolkit (UI/Sprites, 18 a 128 px, 9-slice) quedan sin comprimir: comprimidos salen del
+            // atlas dinamico de la UI (mas draw calls en el HUD) y los bloques ASTC ensucian los bordes del 9-slice, para ahorrar menos de 0,2 MB.
+            // Los logos ya tienen su override propio (ASTC 4x4) y no se bajan a 6x6.
+            if (p.Contains("/_Project/UI/Sprites/") || p.Contains("/Resources/UI/logo_")) return new TexRule { MaxSize = 0, Why = "sin tocar" };
+            // El circulo magico del cast se ve grande en pantalla: 1024 como hoy (el resto de las VFX va a 512).
+            if (p.EndsWith("/Art/VFX/vfx_magic_circle.png")) return new TexRule { MaxSize = 1024, Format = TextureImporterFormat.ASTC_6x6, Why = "vfx grande" };
             if (type == TextureImporterType.NormalMap) return new TexRule { MaxSize = 1024, Format = TextureImporterFormat.ASTC_5x5, Why = "normal" };
             if (p.Contains("/Art/Textures/Ground/") || p.Contains("/Art/Textures/Foliage/"))
                 return new TexRule { MaxSize = 1024, Format = TextureImporterFormat.ASTC_6x6, Why = "suelo/follaje" };
@@ -82,6 +88,7 @@ namespace SpellSimulator.EditorTools.Quest
                     long before = TexBytes(w, h, curMax, curFmt, uncompressed, ti.mipmapEnabled);
 
                     TexRule rule = RuleFor(path, ti.textureType);
+                    if (rule.MaxSize <= 0) { texBefore += before; texAfter += before; continue; }   // regla «sin tocar» (H8)
                     int max = Mathf.Min(rule.MaxSize, Mathf.Max(32, Mathf.Min(curMax, NextPow2(Mathf.Max(w, h)))));
                     long after = TexBytes(w, h, max, rule.Format, false, ti.mipmapEnabled);
                     bool same = cur.overridden && cur.maxTextureSize == max && cur.format == rule.Format;
@@ -121,10 +128,12 @@ namespace SpellSimulator.EditorTools.Quest
                     want.quality = longClip ? 0.5f : Mathf.Min(cur.compressionFormat == AudioCompressionFormat.Vorbis ? cur.quality : 1f, 0.6f);
                     want.loadType = longClip ? AudioClipLoadType.Streaming : AudioClipLoadType.DecompressOnLoad;
                     want.sampleRateSetting = AudioSampleRateSetting.OptimizeSampleRate;
+                    want.preloadAudioData = !longClip;   // opt-assets H3: los efectos cortos se precargan con la escena, igual que en AudioImportRules
                     long after = AudioBytes(len, ch, clip.frequency, want);
 
                     bool same = had && cur.compressionFormat == want.compressionFormat && Mathf.Approximately(cur.quality, want.quality)
-                                && cur.loadType == want.loadType && cur.sampleRateSetting == want.sampleRateSetting;
+                                && cur.loadType == want.loadType && cur.sampleRateSetting == want.sampleRateSetting
+                                && cur.preloadAudioData == want.preloadAudioData;
                     if (same) after = before;
                     audBefore += before;
                     audAfter += after;
