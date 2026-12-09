@@ -5,6 +5,13 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-08 — VR: hojear cuadernos y el libro en la mano agarrando el borde de la hoja (hojear18)
+
+- Pedido de Tamara: con un cuaderno o el libro de la biblioteca en una mano, la otra agarra el borde o una esquina de la hoja (gatillo con mandos, pellizco con las manos) y la arrastra al otro lado. La hoja se ve doblándose (sigue a la mano, en diagonal si se la agarró de una esquina); si pasa de la mitad da vuelta y vibra, si no vuelve sola. Borde derecho = siguiente; borde del espiral (o la página izquierda del libro) = anterior.
+- El stick derecho a los lados sigue pasando de página; el grimorio no cambia. El apretón sobre el borde no agarra otra cosa ni dibuja, y con las manos el pellizco sobre el borde no camina.
+- Código: `PageFlipMath` (zona de agarre y doblez, +8 tests EditMode), `PageLeafMesh` (hoja de malla que se dobla, sin allocations por cuadro), `VrPageFlip` (cuadernos: la hoja lleva una foto de la página), `VrHeldBook` (borde entero, doblez y vibración), reclamos en `PlayerInteractor`; chequeos de smoke en `HarnessHeldBook` y `HarnessPageFlip`.
+- Docs: GAME_DESIGN (controles VR), textos de controles (`GrimoireTexts`, `VrControlsPanel`).
+
 ## 2026-12-08 — Pistas: ningún «Agarrar» mientras se dibuja (tooltips18)
 
 - Prueba de Tamara: mientras dibujaba seguía saliendo «AGARRAR». Ahora no sale con un trazo en curso (`ToolUseTracker` + el botón de usar), ni con la herramienta apuntando a un lienzo desde su mano, ni en el renglón de la tarjeta de la mano que lleva la herramienta (`ControlHintMath`). Con el rayo de la mano libre en VR la hoja se sigue agarrando. Tests `HoverHintMathTests` (+2) y `ControlHintMathTests`.

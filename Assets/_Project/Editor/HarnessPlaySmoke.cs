@@ -882,6 +882,10 @@ namespace SpellSimulator.EditorTools
             string bookWhy = HarnessHeldBook.Run(out string bookReport);
             Debug.Log("[PlaySmoke] libro en la mano (VR): " + bookReport);
             Check(bookWhy == null, "VR libro en la mano: se abre, pasa la hoja, letra legible, aprender y ver en panel" + (bookWhy != null ? " (" + bookWhy + ")" : ""));
+            // Hojear en VR (hojear18): agarrar el borde de la hoja de un cuaderno y arrastrarla; sin pasar la mitad vuelve.
+            string flipWhy = HarnessPageFlip.Run(out string flipReport);
+            Debug.Log("[PlaySmoke] hojear (VR): " + flipReport);
+            Check(flipWhy == null, "VR hojear un cuaderno: agarrar el borde, pasa si cruza la mitad y si no vuelve" + (flipWhy != null ? " (" + flipWhy + ")" : ""));
             // Soltar con E: toque = cae, mantener = flota con efecto; se vuelve a agarrar; API del gesto de manos.
             string floatWhy = HarnessReleaseFloat.Run(Object.FindFirstObjectByType<PlayerInteractor>());
             Check(floatWhy == null, "soltar con E: un toque suelta, mantener deja flotando con efecto, se reagarra" + (floatWhy != null ? " (" + floatWhy + ")" : ""));

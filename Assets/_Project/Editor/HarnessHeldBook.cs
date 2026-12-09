@@ -110,6 +110,13 @@ namespace SpellSimulator.EditorTools
                 held.FinishTurnNow();
                 bool turned = held.Spread == 1 && (held.BodyText != firstText || held.BodySubPage != firstSub);
 
+                // Hojear con la otra mano (hojear18): agarrar el borde y soltar antes de la mitad = vuelve; pasada la mitad = pasa.
+                bool backHeld = held.HarnessDragTo(false, 0f, 120f) && held.Spread == 1;
+                bool backDone = held.HarnessDragTo(false, 1f, 30f) && held.Spread == 0;
+                bool nextHeld = held.HarnessDragTo(true, -1f, 60f) && held.Spread == 0;
+                bool nextDone = held.HarnessDragTo(true, -1f, 130f) && held.Spread == 1;
+                bool dragged = backHeld && backDone && nextHeld && nextDone;
+
                 float cap = held.MeasureCapHeight();
                 float distance = Vector3.Distance(cam.transform.position, held.Root.position);
                 float degrees = HeldBookMath.VisualDegrees(cap, distance);
@@ -135,6 +142,7 @@ namespace SpellSimulator.EditorTools
                 report = $"{held.SpreadCount} dobles paginas ({pages.Count} del lector), mayusculas {cap * 1000f:F1} mm a {distance:F2} m = {degrees:F2} grados";
                 if (!hidden || !inHand) return $"libro en la mano: el libro del atril no se oculto o no quedo en la mano (oculto {hidden}, en la mano {inHand})";
                 if (!turned) return "libro en la mano: pasar la hoja no cambio el texto";
+                if (!dragged) return $"libro en la mano: arrastrar la hoja (atras sin pasar {backHeld}, atras {backDone}, adelante sin pasar {nextHeld}, adelante {nextDone})";
                 if (degrees < HeldBookMath.MinCapDegrees) return $"libro en la mano: letra chica ({degrees:F2} grados, minimo {HeldBookMath.MinCapDegrees})";
                 if (!learnShown || !learnCalled || !learnHidden) return $"libro en la mano: «Aprender» (visible {learnShown}, llamo {learnCalled}, se oculto {learnHidden})";
                 if (!panel) return "libro en la mano: «Ver en panel» no abrio el lector";

@@ -225,7 +225,8 @@ namespace SpellSimulator.Player
         private void HandleInteraction()
         {
             bool touch = PlatformDetector.IsVR && !PlatformDetector.HandsActive;
-            bool triggerGrab = touch && VrTriggerPressed(rayRight) && !IsHandOccupied(rayRight)
+            // El apretón sobre el borde de una hoja (cuaderno o libro en la mano) es para hojear, no para agarrar (hojear18).
+            bool triggerGrab = touch && VrTriggerPressed(rayRight) && !IsHandOccupied(rayRight) && !VrPageFlip.ClaimsGrab(rayRight)
                 && !VrHandHoldsOther(rayRight) && !VrBeltCanGrab(rayRight);
             if ((!inputReader.IsInteracting && !triggerGrab) || IsManipulating || BeltClaimsGrip) return;
 
@@ -384,6 +385,8 @@ namespace SpellSimulator.Player
             if (IsDragging) mover.HeldBody.TryGetComponent(out pages);
             GameObject hand = inventory.HandSecondary;
             if (pages == null && hand != null) pages = hand.GetComponentInParent<IPageable>();
+            // Con una hoja a medio pasar con la mano, el stick no pasa otra encima (hojear18).
+            if (PlatformDetector.IsVR && VrPageFlip.Busy) return;
             pages?.Turn(delta);
         }
 
@@ -396,6 +399,8 @@ namespace SpellSimulator.Player
             // pero en el cuadro en que se agarra todavia no sabia que el gatillo era de agarrar y la pluma arrancaba un trazo (agarre17).
             if (PlatformDetector.IsVR && vrTriggerTool != null && vrTriggerTool == inventory.HeldMain)
                 using_ &= World.PhysicalTool.TipPressing || inputReader.VrGripHeld(vrToolTriggerRight);
+            // El gatillo o el pellizco que agarra el borde de una hoja no dibuja (hojear18).
+            if (PlatformDetector.IsVR && using_ && VrPageFlip.ClaimsGrab(vrMainRight)) using_ = false;
             if (mainUsable != null)
             {
                 if (using_ && !wasUsingTool) mainUsable.OnUseStart();

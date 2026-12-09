@@ -127,6 +127,8 @@ namespace SpellSimulator.Player
             // Sin mandos: manos rastreadas (se activa solo al dejar los mandos).
             vrHands = gameObject.AddComponent<VrHandInput>();
             vrHands.Init(this, inputReader, vrLeftController, vrRightController);
+            // Hojear un cuaderno sostenido con la otra mano: agarrar el borde de la hoja y arrastrarla (hojear18).
+            gameObject.AddComponent<VrPageFlip>().Init(this, inputReader);
         }
 
         private VrHandInput vrHands;
@@ -145,6 +147,37 @@ namespace SpellSimulator.Player
 
         /// <summary>[VR manos] Yema del indice de esa mano.</summary>
         internal Vector3 VrIndexTip(bool right) => vrHands != null ? vrHands.Get(right).IndexTip : Vector3.zero;
+
+        /// <summary>[VR manos] Pellizco indice-pulgar de esa mano, crudo (sin importar para que lo usa VrHandInput): hojear18.</summary>
+        internal bool VrIndexPinching(bool right) => vrHands != null && vrHands.Get(right).Tracked && vrHands.Get(right).Gesture.IndexPinch;
+
+        /// <summary>
+        /// [VR] Punto con que esa mano agarra una hoja (hojear18): con las manos, la pinza entre el pulgar y el indice; con mandos, el
+        /// frente del mando (donde queda el indice sobre el gatillo).
+        /// </summary>
+        internal Vector3 VrGrabPoint(bool right)
+        {
+            if (PlatformDetector.HandsActive && vrHands != null && vrHands.Get(right).Tracked) return vrHands.Get(right).PinchPoint;
+            Transform hand = VrHandTransform(right);
+            return hand != null ? hand.position + hand.forward * 0.07f : new Vector3(0f, -1000f, 0f);
+        }
+
+        /// <summary>[VR] Cuaderno (algo con paginas) que sostiene la mano secundaria y en que mano esta; null si no hay (hojear18).</summary>
+        internal GameObject VrHeldPageable(out bool right)
+        {
+            right = secondaryRight;
+            GameObject hand = inventory.HandSecondary;
+            if (hand == null || IsDragging) return null;
+            var pages = hand.GetComponentInParent<IPageable>() as Component;
+            return pages != null ? pages.gameObject : null;
+        }
+
+        /// <summary>
+        /// [VR] True si esa mano puede agarrar una hoja: no sostiene nada con el gatillo ni con la mano secundaria. Una herramienta
+        /// elegida en la muñeca (que el gatillo no sostiene) no la ocupa: ahi el apretón sobre el borde hojea en vez de dibujar.
+        /// </summary>
+        internal bool VrHandFreeForPage(bool right) =>
+            !VrTriggerHolding(right) && !(inventory.HandSecondary != null && secondaryRight == right) && !(IsDragging && secondaryRight == right);
 
         /// <summary>[VR manos] Gasta un cartucho de esa clase y carga con el el indice de esa mano.</summary>
         internal void VrLoadFinger(bool right, Core.InkKind kind)

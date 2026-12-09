@@ -86,13 +86,17 @@ namespace SpellSimulator.Player
         private int turnFrom, turnTo, turnFinal;
         private bool turnForward;
         private float animFrom, animTo, animT, leafAngle;
+        // Altura agarrada (-1 abajo .. 1 arriba; 0 con el stick) y si la hoja la llevo la mano (vibra mas al pasar): hojear18.
+        private float leafGrab;
+        private bool dragTurn;
+        private PageLeafMesh leafMesh;
 
         // ---- entrada
         private PlayerInteractor interactor;
         private PlayerInputReader reader;
         private InputAction leftStick, primaryLeft, primaryRight;
         private bool leftStickArmed = true;
-        private bool cornerInside, cornerRight, cornerPinched, wasPinch;
+        private bool cornerInside, cornerRight, cornerPinched;
         private float cornerEnter;
         private bool buttonArmed = true;
 
@@ -176,6 +180,23 @@ namespace SpellSimulator.Player
             animFrom = leafAngle;
             animT = 0f;
             ApplyLeaf();
+        }
+
+        /// <summary>
+        /// Harness (hojear18): agarra el borde (derecho si <paramref name="forward"/>) a la altura <paramref name="grab"/>, lleva la hoja a
+        /// <paramref name="angle"/> grados, la suelta y termina en el acto. True si empezo a arrastrar (habia hoja para ese lado).
+        /// </summary>
+        internal bool HarnessDragTo(bool forward, float grab, float angle)
+        {
+            if (!open) return false;
+            FinishTurnNow();
+            BeginDrag(forward, grab);
+            if (leafMode != LeafMode.Drag) return false;
+            leafAngle = Mathf.Clamp(angle, 0f, 180f);
+            ApplyLeaf();
+            ReleaseDrag();
+            FinishTurnNow();
+            return true;
         }
 
         /// <summary>Pasa el libro al lector de siempre (panel en VR), en la misma pagina.</summary>
@@ -481,26 +502,25 @@ namespace SpellSimulator.Player
             HandleOtherHand();
         }
 
-        /// <summary>La otra mano: tocar botones y esquinas con el dedo, pellizcar y arrastrar la hoja, o apuntar y apretar el Gatillo.</summary>
+        /// <summary>
+        /// La otra mano: tocar botones y esquinas con el dedo, apuntar y apretar el Gatillo, o agarrar el borde de una hoja (gatillo con
+        /// mandos, pellizco con las manos) y arrastrarla al otro lado (hojear18): pasa si cruza la mitad, si no vuelve.
+        /// </summary>
         private void HandleOtherHand()
         {
             if (interactor == null) return;
             bool other = !holdRight;
             Vector3 tip = FingerTip(other);
-            float trigger = reader.VrTrigger(other);
-            bool pinch = trigger > 0.5f;
-            bool pinchDown = pinch && !wasPinch;
-            wasPinch = pinch;
+            Vector3 grabPoint = interactor.VrGrabPoint(other);
+            bool pinch = PageGrabInput.Held(interactor, reader, other);
+            bool pinchDown = PageGrabInput.Down(interactor, reader, other);
 
-            Vector3 inRight = rightHalf.InverseTransformPoint(tip);
-            Vector3 inLeft = leftHalf.InverseTransformPoint(tip);
-
-            // Arrastrando la hoja: sigue a la yema hasta soltar.
+            // Arrastrando la hoja: sigue a la mano hasta soltar.
             if (leafMode == LeafMode.Drag)
             {
                 if (pinch)
                 {
-                    leafAngle = HeldBookMath.LeafAngle(root.InverseTransformPoint(tip));
+                    leafAngle = HeldBookMath.LeafAngle(root.InverseTransformPoint(grabPoint));
                     ApplyLeaf();
                     return;
                 }
@@ -508,9 +528,14 @@ namespace SpellSimulator.Player
                 return;
             }
 
-            // Botones: tocar con el dedo (al apoyar) o apuntar con el rayo y apretar el Gatillo.
-            bool touchLearn = LearnVisible && HeldBookMath.Touches(inRight, LearnCenter, LearnSize);
-            bool onPanel = HeldBookMath.Touches(inLeft, PanelCenter, PanelSize);
+            Vector3 inRight = rightHalf.InverseTransformPoint(tip);
+            Vector3 inLeft = leftHalf.InverseTransformPoint(tip);
+            bool edgeR = InEdge(grabPoint, true, out float grabR);
+            bool edgeL = InEdge(grabPoint, false, out float grabL);
+
+            // Botones: tocar con el dedo (al apoyar) o apuntar con el rayo y apretar el Gatillo. Sobre el borde no: ahi se agarra la hoja.
+            bool touchLearn = LearnVisible && !edgeR && HeldBookMath.Touches(inRight, LearnCenter, LearnSize);
+            bool onPanel = !edgeL && HeldBookMath.Touches(inLeft, PanelCenter, PanelSize);
             bool rayLearn = false, rayPanel = false;
             Ray ray = interactor.VrPointerRay(other);
             if (HeldBookMath.RayOnPage(rightHalf.InverseTransformPoint(ray.origin), rightHalf.InverseTransformDirection(ray.direction), RayReach, out Vector3 hitR))
@@ -523,7 +548,15 @@ namespace SpellSimulator.Player
             if ((touchLearn && buttonArmed) || (rayLearn && pinchDown)) { buttonArmed = false; PressLearn(); return; }
             if ((onPanel && buttonArmed) || (rayPanel && pinchDown)) { buttonArmed = false; ShowAsPanel(); return; }
 
-            // Esquinas: pellizco adentro = arrastrar; tocar y retirar sin pellizcar = pasar la hoja.
+            // Borde o esquina de la hoja: agarrar y arrastrar. El derecho pasa a la siguiente, el izquierdo vuelve a la anterior.
+            if (pinchDown && leafMode == LeafMode.None && (edgeR || edgeL))
+            {
+                cornerPinched = true;
+                BeginDrag(edgeR, edgeR ? grabR : grabL);
+                return;
+            }
+
+            // Esquina de abajo: tocar y retirar sin agarrar = pasar la hoja.
             bool inR = HeldBookMath.InCorner(inRight, true, PageWidth, PageHeight);
             bool inL = HeldBookMath.InCorner(inLeft, false, PageWidth, PageHeight);
             bool inside = inR || inL;
@@ -534,17 +567,38 @@ namespace SpellSimulator.Player
                 cornerPinched = false;
                 cornerEnter = Time.unscaledTime;
             }
-            if (cornerInside && inside && pinchDown && leafMode == LeafMode.None)
-            {
-                cornerPinched = true;
-                BeginDrag(cornerRight);
-                return;
-            }
             if (cornerInside && !inside)
             {
                 cornerInside = false;
                 if (!cornerPinched && !pinch && Time.unscaledTime - cornerEnter < 1.2f) StartTurn(cornerRight ? 1 : -1);
             }
+        }
+
+        /// <summary>
+        /// True si el punto esta sobre el borde libre (o una esquina) de la pagina derecha (<paramref name="right"/>) o izquierda y hay
+        /// hoja para pasar hacia ese lado; <paramref name="grab"/> = altura agarrada (-1..1).
+        /// </summary>
+        private bool InEdge(Vector3 world, bool right, out float grab)
+        {
+            grab = 0f;
+            if (right ? spread >= pageOf.Count - 1 : spread <= 0) return false;
+            Vector3 l = (right ? rightHalf : leftHalf).InverseTransformPoint(world);
+            if (!PageFlipMath.InGrabZone(right ? l.x : -l.x, l.y, l.z, PageWidth, HalfH)) return false;
+            grab = PageFlipMath.GrabHeight(l.y, HalfH);
+            return true;
+        }
+
+        /// <summary>
+        /// True si el boton de agarrar de esa mano es de la hoja del libro este cuadro: la esta arrastrando, o lo acaba de apretar sobre
+        /// el borde (hojear18). Lo consulta el interactor (via <see cref="VrPageFlip.ClaimsGrab"/>) para no agarrar ni dibujar con el.
+        /// </summary>
+        public static bool ClaimsGrab(bool right)
+        {
+            if (instance == null || !instance.open || right == instance.holdRight || instance.interactor == null) return false;
+            if (instance.leafMode == LeafMode.Drag) return true;
+            if (!PageGrabInput.Down(instance.interactor, instance.reader, right)) return false;
+            Vector3 p = instance.interactor.VrGrabPoint(right);
+            return instance.InEdge(p, true, out _) || instance.InEdge(p, false, out _);
         }
 
         private Vector3 FingerTip(bool right)
@@ -581,13 +635,15 @@ namespace SpellSimulator.Player
             animTo = turnForward ? 180f : 0f;
             animT = 0f;
             leafAngle = animFrom;
+            leafGrab = 0f;
+            dragTurn = false;
             leafMode = LeafMode.Anim;
             leafPivot.gameObject.SetActive(true);
             ApplyLeaf();
             return true;
         }
 
-        private void BeginDrag(bool forward)
+        private void BeginDrag(bool forward, float grab)
         {
             int target = HeldBookMath.Step(spread, forward ? 1 : -1, pageOf.Count);
             if (target == spread) return;
@@ -595,6 +651,8 @@ namespace SpellSimulator.Player
             turnTo = target;
             turnForward = forward;
             leafAngle = forward ? 0f : 180f;
+            leafGrab = grab;
+            dragTurn = true;
             leafMode = LeafMode.Drag;
             leafPivot.gameObject.SetActive(true);
             Haptics.Pulse(holdRight ? HandType.Left : HandType.Right, 0.2f, 0.04f);
@@ -624,8 +682,8 @@ namespace SpellSimulator.Player
         private void ApplyLeaf()
         {
             // La hoja va de una pagina a la otra: a 0 grados apoyada en la derecha (inclinada como ella), a 180 en la izquierda.
-            float display = SpreadAngle + leafAngle * (180f - 2f * SpreadAngle) / 180f;
-            leafPivot.localRotation = Quaternion.Euler(0f, display, 0f);
+            // La malla se dobla sola (hojear18): el pivote queda quieto en el lomo y cada tramo toma su angulo.
+            leafMesh.Pose(leafAngle, leafGrab, turnForward, SpreadAngle);
             int visible = HeldBookMath.VisibleSpread(turnFrom, turnTo, leafAngle, turnForward);
             if (visible != shown) Render(visible);
         }
@@ -639,7 +697,9 @@ namespace SpellSimulator.Player
             if (shown != spread) Render(spread);
             if (turned)
             {
-                Haptics.Pulse(holdRight ? HandType.Right : HandType.Left, 0.15f, 0.03f);
+                // La hoja que paso la mano vibra en esa mano (hojear18); con el stick, suave en la que sostiene el libro.
+                if (dragTurn) Haptics.Pulse(holdRight ? HandType.Left : HandType.Right, 0.45f, 0.07f);
+                else Haptics.Pulse(holdRight ? HandType.Right : HandType.Left, 0.15f, 0.03f);
                 PageTurned?.Invoke();
             }
         }
@@ -686,6 +746,7 @@ namespace SpellSimulator.Player
             primaryLeft?.Dispose();
             primaryRight?.Dispose();
             if (glyphMesh != null) Destroy(glyphMesh);
+            leafMesh?.Destroy();
             DestroyMaterial(coverMaterial); DestroyMaterial(stackMaterial); DestroyMaterial(paperMaterial); DestroyMaterial(inkMaterial);
             DestroyMaterial(leafMaterial); DestroyMaterial(buttonMaterial); DestroyMaterial(buttonHotMaterial);
             if (instance == this) instance = null;
@@ -722,15 +783,16 @@ namespace SpellSimulator.Player
                 new Vector3(0.03f, h / 2f, 0.018f), coverMaterial);
             spine.localRotation = Quaternion.identity;
 
-            // Hoja que se pasa: gira sobre el lomo; el dorso es otro quad dado vuelta (el material es de una sola cara).
+            // Hoja que se pasa: sale del lomo y se dobla mientras gira (PageLeafMesh); el dorso es la segunda cara de la malla.
             leafPivot = new GameObject("HojaQueSePasa").transform;
             leafPivot.SetParent(root, false);
             leafPivot.localPosition = new Vector3(0f, 0f, -0.0025f);
-            Transform leaf = Primitive("Hoja", PrimitiveType.Quad, leafPivot, new Vector3(PageWidth / 2f, 0f, 0f), new Vector3(PageWidth, PageHeight, 1f), leafMaterial);
-            leaf.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            Transform back = Primitive("Dorso", PrimitiveType.Quad, leafPivot, new Vector3(PageWidth / 2f, 0f, 0.0004f), new Vector3(PageWidth, PageHeight, 1f), leafMaterial);
-            back.localRotation = Quaternion.Euler(0f, 180f, 0f);
-            back.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            // Una malla que se dobla (hojear18): frente y dorso con el mismo papel.
+            leafMesh = new PageLeafMesh("HojaQueSePasa", PageWidth, PageHeight);
+            leafPivot.gameObject.AddComponent<MeshFilter>().sharedMesh = leafMesh.Mesh;
+            var leafRenderer = leafPivot.gameObject.AddComponent<MeshRenderer>();
+            leafRenderer.sharedMaterials = new[] { leafMaterial, leafMaterial };
+            leafRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             leafPivot.gameObject.SetActive(false);
 
             // Pagina izquierda: glifo, portada o titulo, y el boton «Ver en panel».
@@ -743,6 +805,10 @@ namespace SpellSimulator.Player
             leftCaption = Text("Leyenda", leftPage, new Vector2(0f, -0.06f), new Vector2(ContentWidth, 0.02f), HeadingSize * 0.85f, TextAlignmentOptions.Center, false);
             hintText = Text("Pista", leftPage, new Vector2(0f, -0.106f), new Vector2(ContentWidth, 0.012f), SmallSize * 0.85f, TextAlignmentOptions.Center, true);
             hintText.text = GrimoireTexts.BookHintTurn + "  ·  " + GrimoireTexts.BookHintPanel;
+            // La pista crecio con «arrastrá el borde» (hojear18): se achica sola para entrar en una linea.
+            hintText.enableAutoSizing = true;
+            hintText.fontSizeMax = SmallSize * 0.85f;
+            hintText.fontSizeMin = SmallSize * 0.5f;
 
             var glyph = new GameObject("Glifo", typeof(MeshFilter), typeof(MeshRenderer));
             glyph.transform.SetParent(leftPage, false);
