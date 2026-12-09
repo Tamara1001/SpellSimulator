@@ -29,7 +29,10 @@ namespace SpellSimulator.Learning
         public const string Faded = "#7a5a3a";
 
         /// <summary>[VR] Pistas al pie del libro abierto en la mano (<see cref="Player.VrHeldBook"/>). Solo acá: info-tutoriales las pasa a íconos.</summary>
-        public const string BookHintTurn = "Stick o esquina: pasá la página";
+        /// <summary>Pista de primeras veces al agarrar un cuaderno o abrir el libro en la mano (Player.PageHints, hojear18b).</summary>
+        public const string PageHintVr = "Stick ◀▶ o arrastrá la esquina";
+        public const string PageHintPc = "Z / X o flechas: pasá la página";
+        public const string BookHintTurn = "Arrastrá el borde o stick: pasá la página";
         public const string BookHintPanel = "A/X: verlo en el panel";
         public const string Gold = "#c9a24a";
 
@@ -123,6 +126,7 @@ namespace SpellSimulator.Learning
                 Row("T", "abre o cierra el grimorio") +
                 Row("B", "fija el grimorio a la vista (pantalla completa)") +
                 Row("Z / X", "página anterior / siguiente") +
+                Row("Clic en pestaña", "cuaderno: salta a esa hoja") +
                 Row("Esc", "pausa: menú, ajustes y controles") +
                 Row("F3", "depuración") +
                 Row("Rueda / clic", "sobre un anillo de portal: lo gira") +
@@ -155,7 +159,10 @@ namespace SpellSimulator.Learning
                 Row("Anillo", "gatillo y arrastrá: gira el portal", 44) +
                 Row("Cintura", "gatillo: saca; frasco: mojá la pluma", 44) +
                 Row("Muñeca", "girala: barra y tintas; tocá una celda", 44) +
-                Row("Libro", "gatillo: se abre en la mano; esquina: página", 44) +
+                Row("Libro", "gatillo: se abre en la mano", 44) +
+                // hojear18: agarrar el borde de la hoja con la otra mano y arrastrarla (cuadernos y libro en la mano).
+                Row("Hojear", "con la otra mano, gatillo en el borde y arrastrá; stick a los lados también", 44) +
+                Row("Pestañas", "del cuaderno: tocá una o apuntá + gatillo: salta a esa hoja", 44) +
                 Row("A / X", "A: recarga (mantener: cambia la tinta); X: deshace", 44) +
                 Row("B", "suelta; mantenelo 0,4 s para dejar flotando", 44) +
                 Row("Stick der.", "girá, agachate o saltá; arrastrando: acercá o alejá", 44) +
@@ -168,6 +175,7 @@ namespace SpellSimulator.Learning
                 Row("Cerrar la mano", "agarra; abrirla suelta", 44) +
                 // manos6/manos7 de vr-manos: las herramientas de dibujo tambien con pellizco; lo que flota se empuja o se trae.
                 Row("Pellizco", "lápiz, pluma o pincel (también del cinturón)", 44) +
+                Row("Hojear", "pellizcá el borde de la hoja y arrastrala; tocá una pestaña: salta a esa hoja", 44) +
                 Row("Lo que flota", "empujalo con la palma: lo lanza; tirá: lo trae", 44) +
                 // manos8 (G9): sacudir la mano abierta. Deshacer sigue en la muñeca izquierda.
                 Row("Sacudir la mano", "abierta sobre la hoja: borra el trazo más cercano; lejos: limpia la tinta del dedo", 44) +

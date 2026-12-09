@@ -1,29 +1,37 @@
 # PC1: lo que falta después de mergear main (tandas 5, 6, 7 y 8a de la PC2)
 
-> ## **BUILD INTERMEDIA (Tamara la prueba esta noche)**
+> ## **BUILD INTERMEDIA 2 (Tamara la prueba esta noche)**
 >
-> La PC2 instaló en `pc2` y mergeó en `main` las tandas 16 (física), 17 y 18 (parcial): 21 dueños, un commit cada uno. Detalle y chequeos en
-> «Tandas 16 (física), 17 y 18 (parcial)», puntos 134 a 147. En la PC2: export de HEAD compilado fuera de Unity (Runtime, Editor y
-> Tests.EditMode OK), Refresh sin errores de shader (`StylizedLit`, `StylizedFoliage`, `CrystalGlow`, `MagicBarrier`, `OutlineHighlight`) y
-> EditMode filtrado a los tests de las tandas: 127/128 (el que falla es un test mal planteado de multiplayer6, ver el punto 134).
+> La PC2 instaló en `pc2` y llevó a `main` 7 dueños, un commit cada uno: multiplayer6b, tooltips-primeras18, bolos16, hojear18 (con
+> hojear18b), follaje18, terraza18 y espejo18, más un commit con las `.meta` que generó Unity. Ninguno se saltó ni se revirtió. Detalle y
+> chequeos en «Build intermedia 2», puntos 148 a 160. En la PC2: export de HEAD compilado fuera de Unity (Runtime, Editor y Tests.EditMode
+> OK), Refresh sin errores en consola, `StylizedLit`, `MirrorAvatar`, `MirrorPane` y `MirrorClear` sin errores de shader, y EditMode
+> filtrado a los tests de las tandas: **92/94** (los dos que fallan son tests, no el juego: ver el punto 148).
 >
-> 1. `git fetch` y llevar la copia a `origin/main` (trae el merge «Merge pc2 en main: build intermedia (tandas 16 a 18 parcial)»).
-> 2. `MapBuilder.Build()` y después **`SpellSimulator > Map > Apply Lighting`** (lo pide sin-celshading: sin ese paso los materiales quedan
->    en Lambert puro y el suelo sube un 11 %). Guardar y commitear la escena, `Art/Generated`, `MapBaseline.json`, `SpellRock.mat` y los
->    `Stylized*.mat` que reescriba Apply Lighting (`Stylized`, `StylizedGround`, `StylizedRock`, `StylizedRoof`, `StylizedGrass`).
-> 3. Menús pendientes de cada .md: ninguna tanda pide otro menú aparte de Build y Apply Lighting. Las capturas y RunCommand (puntos 136 y
->    137) pueden esperar a después de la prueba.
-> 4. **Build de Quest** del mismo commit (y de PC si da el tiempo).
-> 5. Qué probar primero en el visor:
->    - **Agarre:** el gatillo agarra todo (mundo, cinturón, frascos, grimorio) y al soltarlo cae o sale arrojado; el rayo sale del frente del
->      mando, como el del menú de Meta. Con la pluma, el gatillo la sostiene y se dibuja apoyando la punta o con el Agarre a distancia.
->    - **Palancas:** la de saltear el tutorial (terraza) y la de «sin daño» (laboratorio) se agarran con el grip y se bajan hasta el tope, con clic.
->    - **Flotación con física:** dejar algo flotando y pegarle o empujarlo con la palma: sale volando, frena y sigue flotando.
->    - **Escalera:** soltar el stick a mitad de la escalera de la torre y quedarse 5 s quieto: no baja solo (también con el Brushbuddy detrás).
->    - **Sprint:** toque del stick izquierdo caminando; sigue corriendo aunque se centre el stick y se apaga al quedarse quieto.
->    - **Manos sin mandos:** rayo quieto al pellizcar, caminar con pellizco izquierdo y aro, girar con pulgar arriba.
->    - **Cueva y cristales:** paredes de roca y luz cálida en la cueva; el hechizo de cristal celeste, con facetas y un poco de luz.
->    - Si en el log aparece **«[Puente] … queda fijo»**, mandar esa línea entera a la PC2 (puente18).
+> 1. `git fetch` y llevar la copia a `origin/main` (el último commit es «Handoff PC1: build intermedia 2»; el código termina en
+>    `a66d0a0d`).
+> 2. **`MapBuilder.Build()`** y después **`SpellSimulator > Map > Apply Lighting`**. El Build lo piden bolos16 (muro, papel y bolos B del
+>    ejercicio 2), terraza18 (tutorial de la terraza corrido 36° y spawn nuevo) y espejo18 (luna más grande y **el Build ya hornea el
+>    reflejo del espejo**; si en el log no aparece `[Espejo] WhaMirror: N objetos…`, correr **`SpellSimulator > Map > Hornear reflejo del
+>    espejo`**). Guardar y commitear la escena, `Art/Generated` (incluye `Wha_MirrorReflection_WhaMirror.asset`),
+>    `Materials/Reflejo/*.mat`, `MapBaseline.json` y los `Stylized*.mat` que reescriba Apply Lighting.
+> 3. **Build de Quest** del mismo commit (y de PC si da el tiempo). Lo necesitan para probarse tooltips-primeras18, hojear18, terraza18 y
+>    espejo18.
+> 4. Qué probar primero en el visor:
+>    - **Bolos, ejercicio 2:** el muro, su papel y los bolos B están ahora del lado −Z de la rampa (delante del cartel del taller); la roca
+>      desviada por el muro tiene que voltear al menos 3 B.
+>    - **Ayudas de primeras veces:** «Agarrar», «Vista completa», «Recargar», «E: Abrir»… salen unas veces y después se van (por ejemplo,
+>      tras 3 agarres). En el Índice del grimorio, el botón **«Volver a mostrar ayudas»** las trae de vuelta (se toca con el rayo).
+>    - **Hojear:** con un cuaderno o el libro de la biblioteca en una mano, agarrar el borde de la hoja con la otra (gatillo o pellizco) y
+>      arrastrar: se dobla, pasa si cruza la mitad (vibra) y si no vuelve. **Pestañas de colores** arriba de cada cuaderno: tocarlas o
+>      apuntar + gatillo salta a esa hoja. Ver si el cartel de la pista muestra los glifos **◀▶** en el visor (si sale un cuadradito,
+>      avisar: se cambia por «Stick a los lados»).
+>    - **Terraza:** al aparecer hay más lugar alrededor (spawn donde termina el hueco de la escalera, mirando a la viga).
+>    - **Agacharse (PC):** la **C alterna** (un toque agacha, otro te para) y ya no acuesta; bajo la viga no te parás: avisa y te parás solo
+>      al salir. Ctrl sigue siendo mantener.
+>    - **Espejo** de la planta baja de la torre: te ves entera (con sombrero, a 1–2 m) y el reflejo no tironea al caminar de costado. Con
+>      dos jugadores tienen que verse los dos.
+>    - **Árbol quemado:** el tronco aclara de a poco (limpio cerca del minuto y medio) y las hojas vuelven recién después de los 2 min.
 
 
 > **Respuesta a `PARA_PC2.md` §1 (física del smoke), 2026-12-08:** ya está arreglado en la **tanda 9** (commits `15f9fcc8`, `1f50cf90` y `6826f660`,
@@ -714,6 +722,80 @@ KI nuevos: KI-230 a KI-234.
 
 146. **Menú Sandbox (`MainMenu*`):** no deja cerrar el submenú Tutorial/Nexo para volver.
 147. **FOV:** +5 o configurable en Ajustes.
+
+### Build intermedia 2 (multiplayer6b, tooltips-primeras18, bolos16, hojear18 + hojear18b, follaje18, terraza18 y espejo18; .md en `pc1/tandas/`)
+
+Instaladas en este orden, un commit por dueño: multiplayer6b (`feb727c2`), tooltips-primeras18 (`4bc96aa5`), bolos16 (`e7502f9b`),
+hojear18 (`24279a94`), follaje18 (`147008a8`), terraza18 (`6ec84c55`), hojear18b (`817aa88b`) y espejo18 (`7d4a17c9`), más
+`a66d0a0d` con las `.meta` que creó Unity. Ninguno se saltó ni se revirtió. hojear18b quedó después de terraza18 (aplicó limpio encima).
+En la PC2 no hubo Build del mapa, Play, capturas, builds ni bake. No hay KI nuevos (el último sigue siendo KI-234).
+
+**Ajustes de la PC2 al instalar:** ninguno de código. La entrada del CHANGELOG de terraza18 y espejo18 la escribió la PC2 con el texto de
+su .md. De `Logs/tanda/hojear18/archivos/` no se instaló `VrControlsPanel.cs` de `Tools/pendiente/manos18` (es viejo y deshace agarre17):
+se aplicaron los patches sobre el de pc2.
+
+**Tests y mapa**
+
+148. EditMode, filtro con las clases de las tandas: `BodyTurnMathTests`, `HintMemoryMathTests`, `ControlHintMathTests`, `Bolos16Tests`,
+     `PageFlipMathTests`, `HeldBookMathTests`, `NotebookTabsMathTests`, `Follaje18Tests`, `FoliageReactionMathTests`, `CrouchRulesTests`,
+     `TerraceLayoutTests`, `TerraceRulesTests`, `TerraceCenterTests`, `TerraceCardTests`, `SpawnRulesTests`, `FakeMirrorMathTests` y
+     `MirrorPortalMathTests`. En la PC2 dio **92/94**. `BodyTurnMathTests` ya pasa (multiplayer6b). Fallan dos tests mal planteados:
+     - `HintMemoryMathTests.TopeCeroNoLimita` (tooltips-primeras18): la segunda línea pide `Pending({Shows 0, Dones 50}, 3, 0) == false`,
+       pero con 0 muestras de 3 y sin tope de éxitos la pista sigue pendiente, como dice el código. Pasárselo a tooltips (el caso
+       debería tener 3 muestras o más).
+     - `SpawnRulesTests.Tutorial_StartsOnTheNorthBalconyLookingEastSoutheast`: espera el rumbo viejo 115; terraza18 lo pasó a 160 a
+       propósito (`TerraceLayoutTests` cubre el spawn nuevo). Pasárselo a terraza para actualizar o borrar el test viejo.
+     Correr también el EditMode completo después del Build.
+149. **Build del mapa** (bloque de arriba): bolos16, terraza18 y espejo18. En el log: `[Espejo] WhaMirror: N objetos, M triangulos aprox.,
+     K materiales` (si dice muchos «sin Read/Write» o «sin StylizedLit», avisar a la PC2). Inspector de `StylizedLit` con «SRP Batcher:
+     compatible»; compilan `MirrorPane`, `MirrorClear` y `MirrorAvatar` (en la PC2 compilaron sin errores).
+
+**Smoke y harness**
+
+150. bolos16: `HarnessPlaySmoke` con la escena regenerada; tienen que pasar las tres líneas KI-203: «bolos: … B quietos True … con el muro
+     va a los B (hecho True)», «bolos con el sello de verdad: … (True/True); … (True/True)» y «atriles de los bolos». Si «con el sello» da
+     `realB` False, anotar cuántos B cayeron y dónde quedó la roca. La simulación está en `pc1/scripts/bolos16__simular-bolos.cs`.
+151. hojear18/18b: «VR libro en la mano» (ahora también arrastra la hoja) y el nuevo «VR hojear un cuaderno»; si falla, el log
+     `[PlaySmoke] hojear (VR): …` dice qué pasó.
+152. espejo18: el chequeo del espejo pide «refleja de frente **sin cámaras**» (si la escena es vieja avisa que falta el cuarto reflejado).
+153. terraza18: `HarnessTerraceReach` sigue OK (con agacharse y saltar se llega a la bajada) y `HarnessVrTower` aparece en la terraza con
+     el radio y la altura bien. follaje18: sin chequeos propios, solo que no aparezca nada nuevo en rojo.
+
+**A mano (PC y Quest; el detalle está en cada .md)**
+
+154. tooltips-primeras18 (PC, antes borrar `hintMemory.v1` o usar el botón): caja → «E: Agarrar» se va tras 3 agarres; puerta → «E: Abrir»
+     tras 3 usos; 2 recargas apagan «R: Recargar tinta» en la mira y en el panel; botón «Volver a mostrar ayudas» del Índice; Ajustes →
+     «Ayudas de controles» también reinicia estas pistas. Quest: «Agarrar» se va tras 3 agarres con el gatillo. Capturas
+     `hud/primeras18_indice_boton.png` y `hud/primeras18_sin_agarrar.png`.
+155. bolos16: el papel del ejercicio 2 y su atril quedan junto al pie de la rampa, del lado de la canaleta, sin quedar debajo; los B delante
+     del cartel del taller.
+156. hojear18/18b (visor): cuaderno con mandos (borde derecho → siguiente; espiral → anterior; esquina → doblez en diagonal), con las manos
+     (pellizco en el borde, sin caminar), libro de la biblioteca (stick, esquina, «Aprender» y A/X siguen andando), que no moleste al
+     dibujar cerca del borde, pestañas (tocar / apuntar + gatillo; en PC clic) y los glifos ◀▶ del cartel.
+157. terraza18 (PC): aparecer con lugar, mirando a la viga, WASD a la izquierda y palanca detrás a la izquierda; C bajo la viga → aviso y
+     pararse solo al salir; saltar el muro, entrar al disco por el paso de 234° y bajar por la reja. VR: stick abajo bajo la viga y después
+     arriba → «Sin lugar arriba».
+158. follaje18 (build): quemar un árbol entero y esperar ~5 min (tronco limpio ~1,5 min, hojas después de 2 min, ya verdes); repetir con un
+     árbol apagado a medias. Ojo: un árbol recuperado puede volver a prender.
+159. espejo18: en PC a 1–2 m cuerpo entero con sombrero; caminar de costado sin deslizarse; al fondo niebla, no la pared; a más de 4 m o de
+     espaldas queda la luna pintada con fundido; desde la puerta no aparece el cuarto copiado afuera. Multijugador (2 clientes o
+     `HarnessBots`): el remoto se refleja con su ropa y pose, también a tu espalda, y desaparece sin errores al irse. Quest: las dos vistas
+     parejas; **medir OVR Metrics** con el espejo en vista contra el build anterior. E o gatillo sobre el espejo abre Personalizar y el
+     reflejo se actualiza.
+
+**Para Damián**
+
+160. **Líneas de `PlayerInputReader.cs` que tocó terraza18** (líneas de origin/pc2 45ff2f04; avisarle):
+     - L38: doc de `IsCrouching` (ahora solo Ctrl, más el toggle de VR).
+     - L61-62: `IsTogglingProne` pasa a `IsTogglingCrouch` (C o clic del stick derecho del mando).
+     - L166 y L172-173: se borran `proneAction`, `ProneHoldSeconds` y `crouchKeyHeldAt`; L265-266: se borra la acción «Prone» (cruceta abajo).
+     - L303: `crouchKeyAction` suma `<Gamepad>/rightStickPress`; L306: se saca de `crouchAction`.
+     - L356, L394 y L406: se borran Enable/Disable de prone y el reset de `crouchKeyHeldAt`.
+     - L441 y L455-467: el «mantener C» pasa a `IsTogglingCrouch = crouchKeyAction.triggered; IsCrouching = crouchAction.IsPressed();`.
+     - L645: el reset usa `IsTogglingCrouch`.
+     Textos de controles que cambiaron (Damián es el dueño): terraza18 (`GrimoireTexts` «C · agacharse; otro toque, pararse» y «Ctrl ·
+     agacharse (mantenido)»; `GAME_DESIGN` sin tumbarse), hojear18/18b (`GAME_DESIGN` cuaderno y libro; `GrimoireTexts` filas «Libro»,
+     «Hojear», `BookHintTurn`, `PageHintVr`; `VrControlsPanel` líneas «Hojear»). hojear18 no tocó `PlayerInputReader`.
 
 ## 4. HarnessTutorials, solo los ejercicios nuevos
 

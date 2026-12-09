@@ -1,71 +1,72 @@
+using System.Collections.Generic;
 using SpellSimulator.Player;
 using UnityEngine;
 using UnityEngine.Rendering;
-using UnityEngine.Rendering.Universal;
 
 namespace SpellSimulator.World
 {
     /// <summary>
-    /// Espejo plano (espejo de pie WHA, W4; sirve también de base para «ver el otro lado» de los portales). Va en la malla de la
-    /// luna (óvalo con uv 0–1 en su caja, mirando a +Z local), con material <c>SpellSimulator/MirrorSurface</c>; el plano es el de
-    /// este transform y su normal, <c>transform.forward</c>.
-    /// <para>Cómo dibuja (tanda espejo, 2026-12-07; antes: reflexión de la vista entera, que en el visor se veía mal y pesaba):
-    /// una cámara en el <b>ojo reflejado</b>, mirando perpendicular a la luna, con un frustum descentrado que pasa justo por la
-    /// luna (<see cref="MirrorPortalMath"/>). La textura cubre solo la luna y el shader la lee con la uv de la malla: no depende
-    /// de las matrices del visor, no hay culling invertido y el plano cercano es la luna misma.</para>
-    /// <para>Costo: solo si el jugador está adelante, cerca y la luna entra en su vista. Calidad por distancia: en VR, un
-    /// reflejo por ojo solo de cerca, de lejos una textura chica (borrosa) cada dos cuadros, nunca sombras ni contorno; en PC,
-    /// más resolución. El avatar local (capa LocalAvatar, oculto para la cámara del jugador) sí se ve; los brazos de primera
-    /// persona y la UI, no.</para>
+    /// Espejo de pie WHA (W4), espejo FALSO (espejo18, 2026-12-08; antes: una camara en el ojo reflejado que dibujaba en una
+    /// RenderTexture). Va en la malla de la luna (ovalo con uv 0–1 en su caja, mirando a +Z local); el plano es el de este
+    /// transform y su normal, <c>transform.forward</c>.
+    /// <para>Como se ve: detras del vidrio hay una copia reflejada del cuarto cercano (una sola malla horneada en el Build por
+    /// <c>WhaMirror.BakeReflection</c>: el hijo <see cref="RoomName"/> de la raiz del espejo, con copias <c>*_Reflejo</c> de los
+    /// materiales StylizedLit) y de los cuerpos cercanos (<see cref="MirrorSubjects"/>: el propio y los remotos, con
+    /// <see cref="MirrorAvatarCopy"/>). La luna abre el hueco con el stencil (marca, borrado a la niebla del espejo y sello, ver
+    /// MirrorPane.shader) y las copias solo se dibujan ahi. Las copias se iluminan en el punto original y se funden a la niebla
+    /// entre <see cref="FakeMirrorMath.FadeStart"/> y <see cref="FakeMirrorMath.FadeEnd"/> m: lo de lejos no se copia.</para>
+    /// <para>Costo: nada de camaras ni texturas. Solo se prende con el jugador adelante, cerca (4 m; 3,5 en VR) y la luna en
+    /// vista; ahi se dibujan el cuarto (una malla, un submesh por material) y los cuerpos a menos de 4 m del vidrio (pieles que
+    /// comparten huesos: no se copia la pose). Lejos, de espaldas o fuera de vista, la luna queda pintada y todo apagado.</para>
     /// </summary>
     [RequireComponent(typeof(Renderer))]
+    [DefaultExecutionOrder(1000)]   // despues de las poses del cuadro (PlayerAvatar, NetPlayer): el pelo se dibuja donde quedo
     public class PlanarMirror : MonoBehaviour
     {
+        /// <summary>Nombre del cuarto reflejado horneado (hijo de la raiz del espejo).</summary>
+        public const string RoomName = "Reflejo";
+
         [SerializeField, Tooltip("Más lejos que esto (m) el reflejo se apaga y queda el color pintado (PC).")]
         private float maxDistance = MirrorMath.DefaultMaxDistance;
         [SerializeField, Tooltip("Lo mismo en VR (m).")]
         private float maxDistanceVr = MirrorPortalMath.DefaultMaxDistanceVr;
-        [SerializeField, Tooltip("Corre el plano cercano hacia adelante (m) para que la luna y el marco no se reflejen a sí mismos.")]
-        private float clipOffset = 0.02f;
-        [SerializeField, Tooltip("Profundidad del reflejo detrás de la luna (m).")]
-        private float farClip = 30f;
-        [SerializeField, Tooltip("Lo mismo en VR (m): el cuarto de la torre entra entero.")]
-        private float farClipVr = 10f;
+        [SerializeField, Tooltip("Se reflejan los cuerpos a menos de esto (m) delante del vidrio.")]
+        private float reflectRange = FakeMirrorMath.ReflectRange;
+        [SerializeField, Tooltip("Niebla del fondo del reflejo: el color del ambiente (ecuador) por este factor.")]
+        private float fogDarken = 0.85f;
 
-        private static readonly int MirrorTexL = Shader.PropertyToID("_MirrorTexL");
-        private static readonly int MirrorTexR = Shader.PropertyToID("_MirrorTexR");
         private static readonly int MirrorOn = Shader.PropertyToID("_MirrorOn");
+        private static readonly int MirrorPlane = Shader.PropertyToID("_MirrorPlane");
+        private static readonly int MirrorFogColor = Shader.PropertyToID("_MirrorFogColor");
+        private static readonly int MirrorFade = Shader.PropertyToID("_MirrorFade");
 
-        private readonly Camera[] eyes = new Camera[2];
-        private readonly UniversalAdditionalCameraData[] eyeData = new UniversalAdditionalCameraData[2];
-        private readonly RenderTexture[] targets = new RenderTexture[2];
         private readonly Plane[] frustum = new Plane[6];
+        private readonly Dictionary<Transform, MirrorAvatarCopy> copies = new Dictionary<Transform, MirrorAvatarCopy>();
+        private readonly List<Transform> gone = new List<Transform>();
         private Renderer pane;
+        private Renderer room;
+        private Material[] painted;
         private MaterialPropertyBlock block;
         private Vector3 localCenter;
         private Vector2 localHalf = new Vector2(0.3f, 0.4f);
-        private int avatarMask, hiddenMask;
         private float fade;
-        private int activeEyes;
-        private int lastRenderFrame = int.MinValue / 2;
-        private MirrorTier tier = MirrorTier.Off;
+        private bool active;
 
         /// <summary>¿Se ve el reflejo (en el último cuadro preparado)?</summary>
-        public bool IsRendering => activeEyes > 0;
+        public bool IsRendering => active;
 
-        /// <summary>Textura del reflejo del ojo izquierdo (o la única); null si nunca se dibujó.</summary>
-        public RenderTexture Texture => targets[0];
+        /// <summary>¿Tiene el cuarto reflejado horneado? (sin él solo se reflejan los cuerpos, sobre la niebla).</summary>
+        public bool HasRoom => room != null;
 
-        /// <summary>Nivel de calidad actual (Off si no se dibuja).</summary>
-        public MirrorTier Tier => tier;
+        /// <summary>Cuerpos reflejados en el último cuadro preparado.</summary>
+        public int ReflectedBodies { get; private set; }
 
         private void Awake()
         {
             pane = GetComponent<Renderer>();
             pane.shadowCastingMode = ShadowCastingMode.Off;
+            painted = pane.sharedMaterials;
             block = new MaterialPropertyBlock();
-            avatarMask = MaskOf("LocalAvatar");
-            hiddenMask = MaskOf("FirstPersonArms") | MaskOf("UI");
             var filter = GetComponent<MeshFilter>();
             if (filter != null && filter.sharedMesh != null)
             {
@@ -73,162 +74,136 @@ namespace SpellSimulator.World
                 localCenter = new Vector3(b.center.x, b.center.y, 0f);
                 localHalf = new Vector2(Mathf.Max(0.01f, b.extents.x), Mathf.Max(0.01f, b.extents.y));
             }
+            room = FindRoom();
+            if (room != null) room.enabled = false;
         }
 
-        private static int MaskOf(string layer)
+        private Renderer FindRoom()
         {
-            int i = LayerMask.NameToLayer(layer);
-            return i >= 0 ? 1 << i : 0;
+            for (Transform t = transform.parent; t != null; t = t.parent)
+            {
+                Transform r = t.Find(RoomName);
+                if (r != null) return r.GetComponent<Renderer>();
+            }
+            return null;
         }
-
-        private void OnEnable() => Application.onBeforeRender += Prepare;
 
         private void OnDisable()
         {
-            Application.onBeforeRender -= Prepare;
-            SetEyes(0, false);
+            SetActive(false);
             fade = 0f;
-            tier = MirrorTier.Off;
-            Apply();
         }
 
         private void OnDestroy()
         {
-            for (int i = 0; i < 2; i++)
-            {
-                if (eyes[i] != null) Destroy(eyes[i].gameObject);
-                if (targets[i] != null) { targets[i].Release(); Destroy(targets[i]); }
-            }
+            foreach (var pair in copies) pair.Value.Dispose();
+            copies.Clear();
         }
 
-        /// <summary>Decide y prepara el reflejo de este cuadro (lo llama Unity antes de dibujar, ya con la pose del visor).</summary>
+        private void LateUpdate() => Prepare();
+
+        /// <summary>Decide y prepara el reflejo de este cuadro (lo llama LateUpdate; el harness también, a mano).</summary>
         public void Prepare()
         {
             if (!Application.isPlaying || pane == null) return;
             Camera main = Camera.main;
-            if (main == null) { SetEyes(0, false); return; }
+            if (main == null) { SetActive(false); return; }
 
             bool vr = PlatformDetector.IsVR;
             Vector3 normal = transform.forward;
             Vector3 center = transform.TransformPoint(localCenter);
             GeometryUtility.CalculateFrustumPlanes(main, frustum);
             bool inView = GeometryUtility.TestPlanesAABB(frustum, pane.bounds);
-            Transform head = main.transform;
-            Vector3 viewer = head.position;
+            Vector3 viewer = main.transform.position;
             // Ejes y semiejes de la luna en el mundo (con la escala y la inclinación del marco).
             Vector3 rightW = transform.TransformVector(new Vector3(localHalf.x, 0f, 0f));
             Vector3 upW = transform.TransformVector(new Vector3(0f, localHalf.y, 0f));
             Vector2 half = new Vector2(rightW.magnitude, upW.magnitude);
             Vector3 right = rightW / half.x, up = upW / half.y;
-            // Distancias al punto de la luna más cercano, no al centro (espejo11: la luna de cuerpo entero es alta).
+            // Distancia al punto de la luna más cercano, no al centro (espejo11: la luna de cuerpo entero es alta).
             Vector3 nearest = MirrorPortalMath.NearestPointOnPane(viewer, center, right, up, half);
             bool on = MirrorMath.ShouldRender(viewer, nearest, normal, vr ? maxDistanceVr : maxDistance, inView);
             fade = MirrorMath.Fade(fade, on, Time.unscaledDeltaTime);
             bool draw = fade > 0f && inView && Vector3.Dot(viewer - center, normal) > MirrorMath.MinFrontDistance;
-            tier = draw ? MirrorPortalMath.Tier(Vector3.Distance(viewer, nearest), vr, tier) : MirrorTier.Off;
-            if (tier == MirrorTier.Off) { SetEyes(0, false); Apply(); return; }
+            if (!SetActive(draw)) return;
 
-            // En WebGL, las calidades del visor (textura chica, sin sombras): el navegador corre en un solo hilo.
-            MirrorQuality q = MirrorPortalMath.Quality(tier, vr || PlatformDetector.IsWebGL);
-            bool stereo = q.Stereo && vr && main.stereoEnabled;
-            int count = stereo ? 2 : 1;
-            Vector2Int size = MirrorPortalMath.PortalTextureSize(q.Height, half.x / half.y);
+            Vector4 plane = FakeMirrorMath.Plane(center, normal);
+            Shader.SetGlobalVector(MirrorPlane, plane);
+            Shader.SetGlobalVector(MirrorFade, new Vector4(FakeMirrorMath.FadeStart, FakeMirrorMath.FadeEnd, 0f, 0f));
+            Shader.SetGlobalColor(MirrorFogColor, FogColor());
+            pane.GetPropertyBlock(block);
+            block.SetFloat(MirrorOn, fade);
+            pane.SetPropertyBlock(block);
+            ReflectBodies(plane, center, normal, right);
+        }
 
-            bool fresh = count != activeEyes || NeedsTexture(0, size) || (stereo && NeedsTexture(1, size));
-            bool render = fresh || MirrorPortalMath.ShouldRefresh(Time.frameCount, lastRenderFrame, q.Interval);
-            if (render)
+        /// <summary>Niebla del fondo: el ambiente del ecuador (trilight) o el plano, un poco más oscuro, sin alfa.</summary>
+        private Color FogColor()
+        {
+            Color c = RenderSettings.ambientMode == AmbientMode.Trilight ? RenderSettings.ambientEquatorColor : RenderSettings.ambientLight;
+            c *= fogDarken;
+            c.a = 1f;
+            return c;
+        }
+
+        /// <summary>Prende o apaga el reflejo (materiales de la luna, cuarto y cuerpos). Devuelve si quedó prendido.</summary>
+        private bool SetActive(bool on)
+        {
+            Material[] pass = on ? MirrorMaterials.Pane(painted != null && painted.Length > 0 ? painted[0] : null) : null;
+            if (on && pass == null) on = false;   // faltan los shaders: queda pintada
+            if (on == active) return active;
+            active = on;
+            if (pane != null)
             {
-                lastRenderFrame = Time.frameCount;
-                float separation = main.stereoSeparation > 0.04f ? main.stereoSeparation : MirrorPortalMath.DefaultEyeSeparation;
-                for (int i = 0; i < count; i++)
+                pane.sharedMaterials = on ? pass : painted;
+                if (!on)
                 {
-                    Vector3 eye = stereo ? viewer + head.right * (i == 0 ? -0.5f : 0.5f) * separation : viewer;
-                    RenderEye(i, main, MirrorPortalMath.ReflectPoint(eye, center, normal), center, right, up, normal, half, size, q.Shadows, vr);
+                    pane.GetPropertyBlock(block);
+                    block.SetFloat(MirrorOn, 0f);
+                    pane.SetPropertyBlock(block);
                 }
             }
-            SetEyes(count, render);
-            Apply();
+            if (room != null) room.enabled = on;
+            if (!on)
+            {
+                foreach (var pair in copies) pair.Value.SetVisible(false);
+                ReflectedBodies = 0;
+            }
+            return active;
         }
 
-        private bool NeedsTexture(int i, Vector2Int size) => targets[i] == null || targets[i].width != size.x || targets[i].height != size.y;
-
-        private void RenderEye(int i, Camera main, Vector3 eye, Vector3 center, Vector3 right, Vector3 up, Vector3 normal,
-            Vector2 half, Vector2Int size, bool shadows, bool vr)
+        private void ReflectBodies(Vector4 plane, Vector3 center, Vector3 normal, Vector3 right)
         {
-            Camera cam = EnsureEye(i, vr);
-            if (NeedsTexture(i, size))
+            int shown = 0;
+            int frame = Time.frameCount;
+            IReadOnlyList<Transform> bodies = MirrorSubjects.All;
+            for (int i = 0; i < bodies.Count; i++)
             {
-                cam.targetTexture = null;
-                if (targets[i] != null) { targets[i].Release(); Destroy(targets[i]); }
-                targets[i] = new RenderTexture(size.x, size.y, 16, RenderTextureFormat.ARGB32)
+                Transform body = bodies[i];
+                if (body == null) continue;
+                copies.TryGetValue(body, out MirrorAvatarCopy copy);
+                bool near = body.gameObject.activeInHierarchy
+                            && FakeMirrorMath.InReflectRange(body.position, center, normal, right, reflectRange, FakeMirrorMath.ReflectHalfWidth);
+                if (!near) { copy?.SetVisible(false); continue; }
+                if (copy == null)
                 {
-                    name = $"Espejo_{name}_{i}", hideFlags = HideFlags.DontSave, antiAliasing = 1,
-                    filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp,
-                };
-                targets[i].Create();
+                    copy = new MirrorAvatarCopy(body, transform, gameObject.layer);
+                    copies[body] = copy;
+                }
+                copy.Sync(plane, frame);
+                shown++;
             }
-            cam.targetTexture = targets[i];
+            ReflectedBodies = shown;
 
-            // El ojo reflejado está detrás de la luna y mira hacia adelante (a +normal): ve el lado de acá a través de la luna.
-            // Su derecha (Cross(up, normal)) es el +X local de la luna, así que la textura se lee con la uv de la malla tal cual.
-            cam.transform.SetPositionAndRotation(eye, Quaternion.LookRotation(normal, up));
-            float distance = Mathf.Max(1e-3f, Vector3.Dot(center - eye, normal));
-            float near = distance + clipOffset;
-            float far = near + (vr ? farClipVr : farClip);
-            Vector4 f = MirrorPortalMath.OffAxis(eye, center, right, up, normal, half, near);
-            cam.nearClipPlane = near;
-            cam.farClipPlane = far;
-            cam.projectionMatrix = Matrix4x4.Frustum(f.x, f.y, f.z, f.w, near, far);
-            cam.cullingMask = (main.cullingMask | avatarMask) & ~hiddenMask;
-            cam.backgroundColor = main.backgroundColor;
-            cam.clearFlags = main.clearFlags;
-            eyeData[i].renderShadows = shadows;
-        }
-
-        private Camera EnsureEye(int i, bool vr)
-        {
-            if (eyes[i] != null) return eyes[i];
-            var go = new GameObject($"EspejoCamara_{i}") { hideFlags = HideFlags.HideAndDontSave };
-            go.transform.SetParent(transform, false);
-            var cam = go.AddComponent<Camera>();
-            cam.enabled = false;
-            cam.depth = -50;
-            cam.stereoTargetEye = StereoTargetEyeMask.None;
-            cam.allowHDR = false;
-            cam.allowMSAA = false;
-            cam.useOcclusionCulling = false;
-            // En VR el tipo Reflection saltea el contorno por pantalla (OutlineRendererFeature), que pide profundidad y normales.
-            cam.cameraType = vr ? CameraType.Reflection : CameraType.Game;
-            var data = cam.GetUniversalAdditionalCameraData();
-            data.renderShadows = !vr;
-            data.renderPostProcessing = false;
-            data.requiresColorOption = CameraOverrideOption.Off;
-            data.requiresDepthOption = vr ? CameraOverrideOption.Off : CameraOverrideOption.UsePipelineSettings;
-            data.antialiasing = AntialiasingMode.None;
-            eyes[i] = cam;
-            eyeData[i] = data;
-            return cam;
-        }
-
-        /// <summary><paramref name="count"/> reflejos visibles; las cámaras dibujan solo si <paramref name="render"/> (si no, queda la textura anterior).</summary>
-        private void SetEyes(int count, bool render)
-        {
-            activeEyes = count;
-            for (int i = 0; i < 2; i++)
-                if (eyes[i] != null) eyes[i].enabled = render && i < count;
-        }
-
-        private void Apply()
-        {
-            if (pane == null) return;
-            pane.GetPropertyBlock(block);
-            block.SetFloat(MirrorOn, activeEyes > 0 ? fade : 0f);
-            if (targets[0] != null)
+            // Cuerpos destruidos (jugador que se fue): se borran sus clones.
+            foreach (var pair in copies) if (pair.Key == null) gone.Add(pair.Key);
+            if (gone.Count == 0) return;
+            for (int i = 0; i < gone.Count; i++)
             {
-                block.SetTexture(MirrorTexL, targets[0]);
-                block.SetTexture(MirrorTexR, activeEyes > 1 && targets[1] != null ? targets[1] : targets[0]);
+                if (copies.TryGetValue(gone[i], out MirrorAvatarCopy dead)) dead.Dispose();
+                copies.Remove(gone[i]);
             }
-            pane.SetPropertyBlock(block);
+            gone.Clear();
         }
     }
 }

@@ -37,9 +37,8 @@ namespace SpellSimulator.Reactions
         private float[] baseErode;
         private bool initialized;
 
-        private float thin, lastBurn, sinceDamage = 999f, leafCarry, dripCarry, windPending;
+        private float thin, lastBurn, sinceDamage = 999f, sinceFire = 999f, leafCarry, dripCarry, windPending;
         private Vector3 windDirection = Vector3.forward;
-        private bool fresh;      // la copa se pelo entera: lo que vuelve a crecer es verde (sin carbon)
         private bool painted;    // tiene MaterialPropertyBlock puesto
         private bool hidden;
         private bool crownBoundsReady;
@@ -147,8 +146,7 @@ namespace SpellSimulator.Reactions
 
         private void ResetFoliage()
         {
-            thin = 0f; lastBurn = 0f; sinceDamage = 999f; leafCarry = 0f; dripCarry = 0f; windPending = 0f;
-            fresh = false;
+            thin = 0f; lastBurn = 0f; sinceDamage = 999f; sinceFire = 999f; leafCarry = 0f; dripCarry = 0f; windPending = 0f;
             shownBurn = -1f;
         }
 
@@ -156,6 +154,14 @@ namespace SpellSimulator.Reactions
         {
             if (reactive == null) return;
             ReactiveState s = reactive.State;
+            // follaje18: primero se va el carbon del arbol (tronco y ramas vuelven a su color de a poco); las hojas esperan al tronco
+            // limpio (abajo). Lo baja solo el anfitrion: el cliente recibe el quemado ya bajado (NetReactiveSync).
+            if (s.Burning) sinceFire = 0f; else sinceFire += dt;
+            if (ThinsWithElements && s.BurnProgress > 0f && !Net.NetCast.IsClientOnly)
+            {
+                float faded = FoliageReactionMath.CharFade(s.BurnProgress, sinceFire, s.Burning, dt);
+                if (faded < s.BurnProgress && reactive.FadeChar(s.BurnProgress - faded)) s = reactive.State;
+            }
             float p = s.BurnProgress;
             if (p < lastBurn) lastBurn = p; // reinicio del reactivo
             if (ThinsWithElements)
@@ -171,11 +177,12 @@ namespace SpellSimulator.Reactions
                     sinceDamage = 0f;
                     if (burnt > 0f) EmitBurnt(burnt);
                     if (blown > 0f) EmitBlown(blown);
-                    if (FoliageReactionMath.Hidden(thin)) fresh = true;
                 }
                 else if (thin > 0f)
                 {
-                    sinceDamage += dt;
+                    // follaje18: el retardo del rebrote cuenta desde que el tronco quedo limpio de carbon.
+                    if (FoliageReactionMath.LeavesWait(p)) sinceDamage = 0f;
+                    else sinceDamage += dt;
                     thin = FoliageReactionMath.Regrow(thin, sinceDamage, s.Burning, dt);
                 }
             }
@@ -192,7 +199,7 @@ namespace SpellSimulator.Reactions
         /// <summary>Repinta solo si cambio el quemado, la humedad o el raleo. Copa sana: sin MaterialPropertyBlock.</summary>
         private void Paint(ReactiveState s)
         {
-            float burn = fresh ? 0f : s.BurnProgress;
+            float burn = s.BurnProgress;   // follaje18: las hojas que quedan aclaran con el tronco; las nuevas salen con el tronco limpio
             float wet = s.Wetness;
             if (Mathf.Abs(burn - shownBurn) < 0.01f && Mathf.Abs(wet - shownWet) < 0.02f && Mathf.Abs(thin - shownThin) < 0.004f) return;
             shownBurn = burn; shownWet = wet; shownThin = thin;

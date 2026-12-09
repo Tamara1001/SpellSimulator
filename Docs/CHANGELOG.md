@@ -11,6 +11,29 @@ Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qu
   romper la mesa de trabajo (o mover algo cinemático) quedaban en el aire. Ahora son trigger, siguen siempre a su superficie y se borran
   cuando su collider se apaga. Probado en Play: la de la mesa rota desaparece y la de la maceta flotante la sigue. EditMode 1540/1540, smoke
   sin FAIL nuevos.
+
+## 2026-12-08 — Espejo falso, sin cámara ni RenderTexture (espejo18)
+
+- espejo18: el espejo de la planta baja pasa a ser un espejo falso, sin cámara ni RenderTexture. Detrás del vidrio va una copia reflejada del cuarto (horneada en el Build, una malla con copias *_Reflejo de los materiales) y de los cuerpos cercanos, el propio y los remotos (clones que comparten malla y huesos, shader MirrorAvatar). La luna abre el hueco con stencil y el fondo se funde a niebla entre 2,5 y 4 m. Luna más grande (0,90 × 1,90 m desde 0,10 m). StylizedLit suma _MirrorCopy (CBUFFER) y stencil por propiedad, sin variantes nuevas. Requiere regenerar el mapa o correr Map > Hornear reflejo del espejo.
+
+## 2026-12-08 — Cuadernos: pestañas de colores con el número de hoja y pista de cómo pasar de página (hojear18b)
+
+- Pedido de Tamara (referencia: carpeta acordeón): una pestaña por hoja sobre el borde de arriba, escalonadas, con el número; la de la hoja actual sobresale más y va con su color pleno. Tocarla o apuntarla + gatillo (VR, mandos o manos) o hacerle clic (PC) salta a esa hoja. Una malla compartida, un material compartido con una textura de números hecha una vez y color y número por `MaterialPropertyBlock`; sin colliders (se eligen con un rayo a mano: no tocan la física del cuaderno).
+- Pista de primeras veces al agarrar un cuaderno o abrir el libro en la mano, con la API `Hints` de tooltips-primeras18: VR «Stick ◀▶ o arrastrá la esquina», PC «Z / X o flechas: pasá la página». Deja de salir cuando se pasa una página.
+- Código: `NotebookTabs` + `NotebookTabsMath` (+5 tests EditMode), `PageHints`; `NotebookPages` las agrega al despertar; `VrPageFlip` (tocar / apuntar), `PlayerInteractor` (clic en PC, pista al agarrar). Chequeo de smoke en `HarnessPageFlip`.
+- Docs: GAME_DESIGN (controles), `GrimoireTexts`, `VrControlsPanel`.
+
+## 2026-12-08 — Terraza con lugar al aparecer y agacharse simple (terraza18)
+
+- Terraza: se aparece con lugar, donde termina el hueco de la escalera (todo el tutorial corrido 36°). Agacharse: C alterna (un toque agacha, otro te para), Ctrl mantener; ya no hay tumbarse; bajo un techo no te parás y avisa. Tests `CrouchRulesTests` (3) y `TerraceLayoutTests` (3). Necesita regenerar el mapa (`MapBuilder.Build`).
+
+## 2026-12-08 — VR: hojear cuadernos y el libro en la mano agarrando el borde de la hoja (hojear18)
+
+- Pedido de Tamara: con un cuaderno o el libro de la biblioteca en una mano, la otra agarra el borde o una esquina de la hoja (gatillo con mandos, pellizco con las manos) y la arrastra al otro lado. La hoja se ve doblándose (sigue a la mano, en diagonal si se la agarró de una esquina); si pasa de la mitad da vuelta y vibra, si no vuelve sola. Borde derecho = siguiente; borde del espiral (o la página izquierda del libro) = anterior.
+- El stick derecho a los lados sigue pasando de página; el grimorio no cambia. El apretón sobre el borde no agarra otra cosa ni dibuja, y con las manos el pellizco sobre el borde no camina.
+- Código: `PageFlipMath` (zona de agarre y doblez, +8 tests EditMode), `PageLeafMesh` (hoja de malla que se dobla, sin allocations por cuadro), `VrPageFlip` (cuadernos: la hoja lleva una foto de la página), `VrHeldBook` (borde entero, doblez y vibración), reclamos en `PlayerInteractor`; chequeos de smoke en `HarnessHeldBook` y `HarnessPageFlip`.
+- Docs: GAME_DESIGN (controles VR), textos de controles (`GrimoireTexts`, `VrControlsPanel`).
+
 ## 2026-12-08 — Pistas: ningún «Agarrar» mientras se dibuja (tooltips18)
 
 - Prueba de Tamara: mientras dibujaba seguía saliendo «AGARRAR». Ahora no sale con un trazo en curso (`ToolUseTracker` + el botón de usar), ni con la herramienta apuntando a un lienzo desde su mano, ni en el renglón de la tarjeta de la mano que lleva la herramienta (`ControlHintMath`). Con el rayo de la mano libre en VR la hoja se sigue agarrando. Tests `HoverHintMathTests` (+2) y `ControlHintMathTests`.

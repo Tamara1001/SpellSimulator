@@ -81,6 +81,11 @@ Shader "SpellSimulator/StylizedLit"
         _ClothLength ("Cloth length ref (m)", Range(0.05, 4)) = 1
         // Culling del pase de sombra (opt-batcher). 0 = Off, igual que el UsePass de URP Lit sin _Cull que habia antes.
         [Enum(UnityEngine.Rendering.CullMode)] _ShadowCull ("Shadow cull", Float) = 0
+        // Espejo falso (espejo18, PlanarMirror): solo las copias reflejadas del cuarto (materiales *_Reflejo) las cambian.
+        // _MirrorCopy = 1: se ilumina en el punto original (refleja posicion, normal y vista) y se funde a la niebla del espejo.
+        // _MirrorStencilComp = 3 (Equal): solo se dibuja dentro de la luna. En los demas materiales, 0 y 8 (Always): no cambia nada.
+        [HideInInspector] _MirrorCopy ("Mirror copy", Float) = 0
+        [HideInInspector] _MirrorStencilComp ("Mirror stencil comp", Float) = 8
     }
     SubShader
     {
@@ -123,10 +128,19 @@ Shader "SpellSimulator/StylizedLit"
             float _WindHeight;
             float _ClothFlutter;
             float _ClothLength;
+            float _MirrorCopy;
         CBUFFER_END
 
         // Global de calidad (GraphicsQualityApplier.SetInkOutline): 0 = contorno prendido, 1 = apagado.
         float _InkOutlineOff;
+
+        // Espejo falso (espejo18): globales del espejo activo (PlanarMirror). Plano xyz = normal, w = -dot(normal, punto);
+        // la niebla del fondo del reflejo y el tramo (m detras de la luna) en el que las copias se funden a ella.
+        float4 _MirrorPlane;
+        float4 _MirrorFogColor;
+        float4 _MirrorFade;
+        float3 MirrorReflectPoint(float3 p) { return p - 2.0 * (dot(_MirrorPlane.xyz, p) + _MirrorPlane.w) * _MirrorPlane.xyz; }
+        float3 MirrorReflectDir(float3 d) { return d - 2.0 * dot(_MirrorPlane.xyz, d) * _MirrorPlane.xyz; }
 
         // webgl-marcos (Rendering/LdrGlow, por cámara): 1 = esta cámara no hace tonemapping (sin HDR o sin post-proceso: WebGL en
         // Media, el visor). Los colores de vértice por encima de 1 (rejas de luz, runas, estandartes) se comprimen en vez de recortarse.
@@ -256,6 +270,8 @@ Shader "SpellSimulator/StylizedLit"
         {
             Name "ForwardLit"
             Tags { "LightMode" = "UniversalForward" }
+            // espejo18: la marca de la luna (bit 64). Con Always (todos los materiales salvo las copias *_Reflejo) no cambia nada.
+            Stencil { Ref 64 ReadMask 64 WriteMask 0 Comp [_MirrorStencilComp] }
             HLSLPROGRAM
             #pragma vertex vert
             #pragma fragment frag
@@ -620,6 +636,18 @@ Shader "SpellSimulator/StylizedLit"
             {
                 UNITY_SETUP_INSTANCE_ID(input);
                 UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
+                float3 viewWS = GetWorldSpaceViewDir(input.positionWS);
+                float mirrorDepth = 0;
+                // espejo18: la copia reflejada del cuarto (detras de la luna) se pinta y se ilumina en el punto original, con su
+                // normal y la vista reflejadas: misma sombra, mismas texturas proyectadas en el mundo y mismo rim que el original.
+                [branch]
+                if (_MirrorCopy > 0.5)
+                {
+                    mirrorDepth = -(dot(_MirrorPlane.xyz, input.positionWS) + _MirrorPlane.w);
+                    input.positionWS = MirrorReflectPoint(input.positionWS);
+                    input.normalWS = MirrorReflectDir(input.normalWS);
+                    viewWS = MirrorReflectDir(viewWS);
+                }
                 float3 n = normalize(input.normalWS);
                 float3 faceN = n;
                 half3 albedo = input.color.rgb;
@@ -681,7 +709,7 @@ Shader "SpellSimulator/StylizedLit"
                 #endif
 
                 // Borde iluminado suave para separar siluetas.
-                float3 view = normalize(GetWorldSpaceViewDir(input.positionWS));
+                float3 view = normalize(viewWS);
                 float fresnel = 1 - saturate(dot(n, view));
                 float softRim = pow(fresnel, 4);
                 // sin-celshading: el rim del lado del sol ya no tiene corte nitido (transicion de 0,4 alrededor de _RimCut); conserva
@@ -703,6 +731,8 @@ Shader "SpellSimulator/StylizedLit"
                 col = lerp(col, squeezed, glow);
 
                 col = MixFog(col, input.fog);
+                // espejo18: el fondo del reflejo se funde a la niebla del espejo (lo de lejos no se copia).
+                if (_MirrorCopy > 0.5) col = lerp(col, _MirrorFogColor.rgb, smoothstep(_MirrorFade.x, _MirrorFade.y, mirrorDepth));
                 return half4(col, 1);
             }
             ENDHLSL
@@ -845,6 +875,7 @@ Shader "SpellSimulator/StylizedLit"
         {
             Name "InkOutline"
             Tags { "LightMode" = "SRPDefaultUnlit" }
+            Stencil { Ref 64 ReadMask 64 WriteMask 0 Comp [_MirrorStencilComp] }   // espejo18 (ver ForwardLit)
             Cull Front
             ZWrite On
             ZTest LEqual

@@ -141,6 +141,10 @@ namespace SpellSimulator.Player
                 case "Clic": return PlayerAction.Draw;
                 case "Clic der.": return PlayerAction.Undo;
                 case "Rueda": return PlayerAction.Width;
+                // Primeras veces (tooltips-primeras18): también recargar, arrojar y cambiar tinta. Tab y las de la mira, por su lado.
+                case "R": return PlayerAction.Reload;
+                case "Q": return PlayerAction.Throw;
+                case "V": return PlayerAction.InkCycle;
                 default: return null;
             }
         }

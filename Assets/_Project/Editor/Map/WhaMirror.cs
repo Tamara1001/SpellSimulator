@@ -1,12 +1,16 @@
 using System;
+using System.Collections.Generic;
 using SpellSimulator.World;
 using UnityEditor;
+using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 namespace SpellSimulator.EditorTools.Map
 {
     /// <summary>
-    /// Espejo de pie WHA (W4) con reflejo real (<see cref="PlanarMirror"/>). Pie y marco se hornean como los demás props WHA
+    /// Espejo de pie WHA (W4) con reflejo (<see cref="PlanarMirror"/>: espejo falso desde espejo18, con el cuarto reflejado que hornea
+    /// <see cref="BakeReflections"/>). Pie y marco se hornean como los demás props WHA
     /// (StylizedLit + contorno de tinta); la luna pintada del FBX se reemplaza por un óvalo con el material MirrorSurface. Los
     /// brillos modelados del FBX (WHA_MirrorPaneShine) no se hornean: tapaban el reflejo (Tamara, arte-mapa4b). Lo coloca la PC1 desde el constructor del mapa (cuarto de la torre,
     /// decidido con Tamara): <c>WhaMirror.Place("WhaMirror", root, material, posición, yaw)</c>. Docs/WHA_MODELOS.md §2b.
@@ -17,11 +21,12 @@ namespace SpellSimulator.EditorTools.Map
         public const string MaterialPath = "Assets/_Project/Materials/MirrorSurface.mat";
 
         /// <summary>
-        /// Luna de cuerpo entero (Tamara, 2026-12-08: «el espejo es muy chico… no puedo verme de cuerpo completo»): ancho y alto
+        /// Luna de cuerpo entero (Tamara, 2026-12-08: «el espejo es muy chico… no puedo verme de cuerpo completo»; espejo18: más grande
+        /// todavía, 0,90 × 1,90 m desde 0,10 m: de pie a 1–2 m se ve entero un jugador de 1,75 m con sombrero, también en VR): ancho y alto
         /// de la luna y altura de su borde de abajo sobre el piso. El FBX (luna de 0,60 × 1,24 m) se escala a esto horneado en las
         /// mallas (<see cref="FrameScale"/>), sin escala en los transforms: <see cref="PlanarMirror"/> lee la medida de la malla.
         /// </summary>
-        public const float PaneWidth = 0.76f, PaneHeight = 1.76f, PaneBottom = 0.15f;
+        public const float PaneWidth = 0.9f, PaneHeight = 1.9f, PaneBottom = 0.1f;
 
         /// <summary>Altura del eje del marco sobre el piso (el pivote del FBX del marco es el centro de la luna).</summary>
         public const float AxleHeight = PaneBottom + PaneHeight * 0.5f;
@@ -33,7 +38,7 @@ namespace SpellSimulator.EditorTools.Map
         public const float Tilt = 2f;
 
         /// <summary>Medidas de la caja de colisión (ancho, alto, fondo) del espejo entero.</summary>
-        public static readonly Vector3 ColliderSize = new Vector3(1.06f, 2.12f, 0.28f);
+        public static readonly Vector3 ColliderSize = new Vector3(1.22f, 2.3f, 0.28f);
 
         private const int PaneSegments = 48;
         private const float PaneGap = 0.002f;   // la luna nueva queda 2 mm detrás de la cara de la pintada
@@ -197,6 +202,230 @@ namespace SpellSimulator.EditorTools.Map
             mesh.normals = normals;
             mesh.RecalculateBounds();
             return save ? MapBuilder.SaveMesh(mesh) : mesh;
+        }
+
+        // ---- Cuarto reflejado del espejo falso (espejo18) ----
+
+        /// <summary>Carpeta de las copias <c>*_Reflejo</c> de los materiales StylizedLit (una por material de origen).</summary>
+        public const string ReflectionMaterialFolder = "Assets/_Project/Materials/Reflejo";
+
+        /// <summary>Alto que se copia (m) debajo y encima del piso del espejo.</summary>
+        private const float ReflectBelow = 0.3f, ReflectAbove = 4.6f;
+
+        [MenuItem("SpellSimulator/Map/Hornear reflejo del espejo")]
+        private static void BakeFromMenu()
+        {
+            MeshReadability.RestoreAll();   // el Build deja sin Read/Write las mallas que nadie lee en runtime (opt-mapa A8)
+            string result = BakeReflections();
+            Scene scene = SceneManager.GetActiveScene();
+            Debug.Log("[Legibles] " + MeshReadability.Apply(scene, false));
+            EditorSceneManager.MarkSceneDirty(scene);
+            EditorSceneManager.SaveScene(scene);
+            AssetDatabase.SaveAssets();
+            Debug.Log("[Espejo] " + result);
+        }
+
+        /// <summary>
+        /// Hornea el cuarto reflejado de cada espejo de la escena (lo llama <c>MapBuilder.Build</c> al final, antes de sacar la
+        /// legibilidad, y el menu «Hornear reflejo del espejo»). Devuelve el resumen.
+        /// </summary>
+        public static string BakeReflections()
+        {
+            var summary = new System.Text.StringBuilder();
+            foreach (var mirror in UnityEngine.Object.FindObjectsByType<PlanarMirror>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            {
+                Collider body = mirror.GetComponentInParent<Collider>();
+                Transform root = body != null ? body.transform : mirror.transform.root;
+                if (summary.Length > 0) summary.Append("; ");
+                summary.Append(BakeReflection(root, mirror.transform));
+            }
+            return summary.Length > 0 ? summary.ToString() : "no hay espejos en la escena";
+        }
+
+        /// <summary>
+        /// Arma el hijo <see cref="PlanarMirror.RoomName"/> de <paramref name="root"/>: la geometria StylizedLit que hay hasta
+        /// <see cref="FakeMirrorMath.ReflectRange"/> m delante de la luna <paramref name="pane"/> (sin el espejo ni lo que tiene
+        /// Rigidbody), reflejada en su plano y recortada en el (lo de atras de la luna no se copia), en una sola malla con un
+        /// submesh por material. Cada material va a su copia <c>*_Reflejo</c> (<see cref="MirrorMaterials.ConfigureRoomCopy"/>).
+        /// El renderer queda apagado: lo prende <see cref="PlanarMirror"/> solo con el reflejo en vista.
+        /// </summary>
+        public static string BakeReflection(Transform root, Transform pane)
+        {
+            Transform old = root.Find(PlanarMirror.RoomName);
+            if (old != null) UnityEngine.Object.DestroyImmediate(old.gameObject);
+
+            var paneFilter = pane.GetComponent<MeshFilter>();
+            Bounds paneBounds = paneFilter != null && paneFilter.sharedMesh != null ? paneFilter.sharedMesh.bounds : new Bounds();
+            Vector3 center = pane.TransformPoint(new Vector3(paneBounds.center.x, paneBounds.center.y, 0f));
+            Vector3 normal = pane.forward, right = pane.right;
+            Vector4 plane = FakeMirrorMath.Plane(center, normal);
+            float floor = root.position.y;
+            var boxMin = new Vector3(-FakeMirrorMath.ReflectHalfWidth, -ReflectBelow, -0.05f);
+            var boxMax = new Vector3(FakeMirrorMath.ReflectHalfWidth, ReflectAbove, FakeMirrorMath.ReflectRange + 0.2f);
+            Vector3 Local(Vector3 p) => new Vector3(Vector3.Dot(p - center, right), p.y - floor, Vector3.Dot(p - center, normal));
+
+            var stylized = Shader.Find("SpellSimulator/StylizedLit");
+            var copies = new Dictionary<Material, Material>();
+            var buckets = new Dictionary<Material, List<int>>();
+            var order = new List<Material>();
+            var verts = new List<Vector3>();
+            var normals = new List<Vector3>();
+            var tangents = new List<Vector4>();
+            var colors = new List<Color>();
+            var uvs = new[] { new List<Vector4>(), new List<Vector4>(), new List<Vector4>(), new List<Vector4>() };
+            var clip = new ClipVertex[4];
+            int sources = 0, skippedShader = 0, skippedUnreadable = 0;
+
+            var srcVerts = new List<Vector3>();
+            var srcNormals = new List<Vector3>();
+            var srcTangents = new List<Vector4>();
+            var srcColors = new List<Color>();
+            var srcUvs = new[] { new List<Vector4>(), new List<Vector4>(), new List<Vector4>(), new List<Vector4>() };
+            var tris = new List<int>();
+            var world = new Vector3[3];
+
+            foreach (var renderer in UnityEngine.Object.FindObjectsByType<MeshRenderer>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
+            {
+                if (!renderer.enabled || renderer.transform.IsChildOf(root) || renderer.GetComponentInParent<Rigidbody>() != null) continue;
+                if (!BoxTouches(renderer.bounds, Local, boxMin, boxMax)) continue;
+                Material[] materials = renderer.sharedMaterials;
+                bool allStylized = materials.Length > 0;
+                foreach (Material m in materials) if (m == null || m.shader != stylized) allStylized = false;
+                if (!allStylized) { skippedShader++; continue; }
+                var filter = renderer.GetComponent<MeshFilter>();
+                Mesh mesh = filter != null ? filter.sharedMesh : null;
+                if (mesh == null) continue;
+                if (!mesh.isReadable) { skippedUnreadable++; continue; }
+
+                mesh.GetVertices(srcVerts);
+                mesh.GetNormals(srcNormals);
+                mesh.GetTangents(srcTangents);
+                mesh.GetColors(srcColors);
+                for (int c = 0; c < 4; c++) mesh.GetUVs(c, srcUvs[c]);
+                Matrix4x4 toWorld = renderer.localToWorldMatrix;
+                Matrix4x4 normalToWorld = toWorld.inverse.transpose;
+                int before = verts.Count;
+
+                for (int sub = 0; sub < mesh.subMeshCount; sub++)
+                {
+                    if (mesh.GetTopology(sub) != MeshTopology.Triangles) continue;
+                    Material copy = RoomCopy(materials[Mathf.Min(sub, materials.Length - 1)], copies);
+                    if (!buckets.TryGetValue(copy, out List<int> indices)) { indices = new List<int>(); buckets[copy] = indices; order.Add(copy); }
+                    mesh.GetTriangles(tris, sub);
+                    for (int t = 0; t + 2 < tris.Count; t += 3)
+                    {
+                        Vector3 min = new Vector3(float.MaxValue, float.MaxValue, float.MaxValue), max = -min;
+                        for (int k = 0; k < 3; k++)
+                        {
+                            world[k] = toWorld.MultiplyPoint3x4(srcVerts[tris[t + k]]);
+                            Vector3 l = Local(world[k]);
+                            min = Vector3.Min(min, l);
+                            max = Vector3.Max(max, l);
+                        }
+                        if (!FakeMirrorMath.Overlaps(min, max, boxMin, boxMax)) continue;
+                        int count = FakeMirrorMath.ClipFront(FakeMirrorMath.SignedDistance(plane, world[0]),
+                            FakeMirrorMath.SignedDistance(plane, world[1]), FakeMirrorMath.SignedDistance(plane, world[2]), clip);
+                        if (count < 3) continue;
+                        int first = verts.Count;
+                        for (int k = 0; k < count; k++)
+                        {
+                            int a = tris[t + clip[k].A], b = tris[t + clip[k].B];
+                            float f = clip[k].T;
+                            Vector3 p = Vector3.Lerp(world[clip[k].A], world[clip[k].B], f);
+                            verts.Add(FakeMirrorMath.Reflect(plane, p));
+                            Vector3 n = srcNormals.Count > 0 ? Vector3.Lerp(srcNormals[a], srcNormals[b], f) : Vector3.up;
+                            normals.Add(FakeMirrorMath.ReflectDirection(plane, normalToWorld.MultiplyVector(n).normalized));
+                            if (srcTangents.Count > 0)
+                            {
+                                Vector4 tg = Vector4.Lerp(srcTangents[a], srcTangents[b], f);
+                                Vector3 d = FakeMirrorMath.ReflectDirection(plane, normalToWorld.MultiplyVector(tg).normalized);
+                                tangents.Add(new Vector4(d.x, d.y, d.z, srcTangents[a].w));   // w: marca de normal suavizada (±2)
+                            }
+                            else tangents.Add(Vector4.zero);
+                            colors.Add(srcColors.Count > 0 ? Color.Lerp(srcColors[a], srcColors[b], f) : Color.white);
+                            for (int c = 0; c < 4; c++)
+                                uvs[c].Add(srcUvs[c].Count > 0 ? Vector4.Lerp(srcUvs[c][a], srcUvs[c][b], f) : Vector4.zero);
+                        }
+                        // Abanico con las vueltas invertidas: la reflexion da vuelta el orden de los vertices.
+                        for (int k = 1; k + 1 < count; k++)
+                        {
+                            indices.Add(first);
+                            indices.Add(first + k + 1);
+                            indices.Add(first + k);
+                        }
+                    }
+                }
+                if (verts.Count > before) sources++;
+            }
+
+            string name = $"{root.name}: {sources} objetos, {verts.Count / 3} triangulos aprox.";
+            if (skippedShader > 0) name += $", {skippedShader} sin StylizedLit";
+            if (skippedUnreadable > 0) name += $", {skippedUnreadable} sin Read/Write";
+            if (verts.Count == 0) return name + " (nada que reflejar)";
+
+            var result = new Mesh { name = $"Wha_MirrorReflection_{root.name}" };
+            result.indexFormat = verts.Count > 65000 ? UnityEngine.Rendering.IndexFormat.UInt32 : UnityEngine.Rendering.IndexFormat.UInt16;
+            result.SetVertices(verts);
+            result.SetNormals(normals);
+            result.SetTangents(tangents);
+            result.SetColors(colors);
+            for (int c = 0; c < 4; c++) result.SetUVs(c, uvs[c]);
+            result.subMeshCount = order.Count;
+            for (int i = 0; i < order.Count; i++) result.SetTriangles(buckets[order[i]], i, false);
+            result.RecalculateBounds();
+            string path = $"{MapBuilder.GeneratedFolder}/{result.name}.asset";
+            if (AssetDatabase.LoadAssetAtPath<Mesh>(path) != null) AssetDatabase.DeleteAsset(path);
+            AssetDatabase.CreateAsset(result, path);
+
+            var go = new GameObject(PlanarMirror.RoomName) { layer = root.gameObject.layer };
+            go.transform.SetParent(root, false);
+            go.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
+            GameObjectUtility.SetStaticEditorFlags(go, 0);   // no entra al static batching: el espejo lo prende y apaga
+            go.AddComponent<MeshFilter>().sharedMesh = result;
+            var mr = go.AddComponent<MeshRenderer>();
+            mr.sharedMaterials = order.ToArray();
+            mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            mr.lightProbeUsage = UnityEngine.Rendering.LightProbeUsage.Off;
+            mr.reflectionProbeUsage = UnityEngine.Rendering.ReflectionProbeUsage.Off;
+            mr.enabled = false;
+            return name + $", {order.Count} materiales";
+        }
+
+        /// <summary>¿La caja <paramref name="bounds"/> (mundo) toca la caja del reflejo (en el marco de la luna)?</summary>
+        private static bool BoxTouches(Bounds bounds, Func<Vector3, Vector3> local, Vector3 boxMin, Vector3 boxMax)
+        {
+            Vector3 c = bounds.center, e = bounds.extents;
+            Vector3 min = new Vector3(float.MaxValue, float.MaxValue, float.MaxValue), max = -min;
+            for (int i = 0; i < 8; i++)
+            {
+                Vector3 l = local(new Vector3((i & 1) == 0 ? c.x - e.x : c.x + e.x, (i & 2) == 0 ? c.y - e.y : c.y + e.y, (i & 4) == 0 ? c.z - e.z : c.z + e.z));
+                min = Vector3.Min(min, l);
+                max = Vector3.Max(max, l);
+            }
+            return FakeMirrorMath.Overlaps(min, max, boxMin, boxMax);
+        }
+
+        /// <summary>Copia <c>*_Reflejo</c> (asset) de un material StylizedLit, al dia con el original.</summary>
+        private static Material RoomCopy(Material source, Dictionary<Material, Material> cache)
+        {
+            if (cache.TryGetValue(source, out Material cached)) return cached;
+            if (!AssetDatabase.IsValidFolder(ReflectionMaterialFolder)) AssetDatabase.CreateFolder("Assets/_Project/Materials", "Reflejo");
+            string path = $"{ReflectionMaterialFolder}/{source.name}_Reflejo.mat";
+            var m = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (m == null)
+            {
+                m = new Material(source) { name = source.name + "_Reflejo" };
+                AssetDatabase.CreateAsset(m, path);
+            }
+            else
+            {
+                m.shader = source.shader;
+                m.CopyPropertiesFromMaterial(source);
+            }
+            MirrorMaterials.ConfigureRoomCopy(m);
+            EditorUtility.SetDirty(m);
+            cache[source] = m;
+            return m;
         }
 
         /// <summary>Material de la luna (se crea la primera vez).</summary>

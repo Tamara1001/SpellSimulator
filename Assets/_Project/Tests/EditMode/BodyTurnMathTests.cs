@@ -20,7 +20,10 @@ namespace SpellSimulator.Tests
             var s = new BodyTurnMath.State();
             BodyTurnMath.Step(ref s, 0f, 0f, 0.02f);
             Assert.AreEqual(0f, Run(ref s, 30f, 1.5f), 0.01f, "antes de 2 s el cuerpo no se mueve");
-            Assert.Greater(Run(ref s, 30f, 2f), 25f, "mirando 2 s o más al mismo lado, el cuerpo se gira hacia ahí");
+            // Mirando 2 s o más al mismo lado, el cuerpo se gira hacia ahí y frena a DeadZone (8°) de la cabeza: termina cerca de 22°.
+            float yaw = Run(ref s, 30f, 2f);
+            Assert.Greater(yaw, 15f, "el cuerpo se giró hacia donde mira");
+            Assert.LessOrEqual(Mathf.DeltaAngle(yaw, 30f), BodyTurnMath.DeadZone + 0.5f, "queda a la zona muerta de la cabeza");
         }
 
         [Test]
