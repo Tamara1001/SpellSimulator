@@ -224,7 +224,8 @@ namespace SpellSimulator.World
             if (other == null || other.isKinematic) return;
             if (other.GetComponent<RopeBridgePlank>() != null || other.GetComponentInParent<PlayerMovement>() != null) return;
             float speed = collision.relativeVelocity.magnitude;
-            if (RopeMath.CutsPlank(speed, other.mass, cutImpulse))
+            // mpbarrido25: en red no se cortan tablas (no se sincronizan: el cliente caminaba sobre una tabla que en el anfitrión ya había caído).
+            if (!Net.NetSession.InRoom && RopeMath.CutsPlank(speed, other.mass, cutImpulse))
             {
                 Cut(i);
                 return;

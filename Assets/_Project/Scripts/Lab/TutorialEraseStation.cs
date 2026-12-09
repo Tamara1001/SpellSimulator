@@ -75,6 +75,9 @@ namespace SpellSimulator.Lab
         public void Step()
         {
             if (canvas == null || exercise == null) return;
+            // mpbarrido25: el papel es un lienzo compartido. En un cliente no se siembra ni se evalúa: si las dos máquinas resembraban, cada una
+            // borraba los trazos de la otra y se rearmaba sin parar. Lo arma el anfitrión y los trazos les llegan a todos.
+            if (Net.NetCast.IsClientOnly) return;
             // Reinicio del tutorial: el ejercicio se rearma y el papel vuelve a traer las rayas.
             if (wasDone && !exercise.Done) { wasDone = false; Seed(); return; }
             if (exercise.Done) { wasDone = true; return; }

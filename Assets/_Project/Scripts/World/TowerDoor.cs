@@ -41,6 +41,8 @@ namespace SpellSimulator.World
         /// <summary>La cierra de golpe y la traba.</summary>
         public void Lock()
         {
+            // mpbarrido25: en red la puerta no se sincroniza: queda destrabada y abierta (si no, uno la veía cerrada y el otro abierta).
+            if (Net.NetSession.InRoom) { Locked = false; SetOpen(true, true); return; }
             Locked = true;
             SetOpen(false, true);
         }
@@ -84,6 +86,7 @@ namespace SpellSimulator.World
         public void Press()
         {
             if (Locked) { Sound("door_locked"); return; }   // audio20: suena a trabada (pestillo que golpea)
+            if (Net.NetSession.InRoom) { SetOpen(true, false); return; } // mpbarrido25: en red queda abierta (no se sincroniza)
             SetOpen(!open, false);
         }
 
