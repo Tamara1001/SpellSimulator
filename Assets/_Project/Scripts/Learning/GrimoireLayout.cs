@@ -45,5 +45,27 @@ namespace SpellSimulator.Learning
         /// <summary>Tamano de una celda de esa grilla (ancho, alto) menos <paramref name="gap"/> de separacion.</summary>
         public static Vector2 GridCellSize(int columns, int rows, float width, float top, float bottom, float gap) =>
             new Vector2(Mathf.Max(0f, width / Mathf.Max(1, columns) - gap), Mathf.Max(0f, (top - bottom) / Mathf.Max(1, rows) - gap));
+
+        /// <summary>
+        /// Ancho de cada boton de una fila de <paramref name="count"/> botones iguales que tiene que entrar en <paramref name="width"/>,
+        /// separados <paramref name="gap"/>, sin pasar de <paramref name="maxWidth"/> (ui25: la barra de abajo de una pagina; antes cada
+        /// pantalla ponia su X a mano y «Probar» quedaba encima de «Menú», y «Renombrar» cruzaba el lomo).
+        /// </summary>
+        public static float RowButtonWidth(int count, float width, float gap, float maxWidth)
+        {
+            if (count <= 0) return 0f;
+            return Mathf.Max(0f, Mathf.Min(maxWidth, (width - gap * (count - 1)) / count));
+        }
+
+        /// <summary>
+        /// Centro X del boton <paramref name="index"/> de esa fila: el grupo queda centrado en <paramref name="centerX"/>, de izquierda a
+        /// derecha, con <paramref name="gap"/> entre botones de ancho <paramref name="buttonWidth"/>.
+        /// </summary>
+        public static float RowButtonX(int index, int count, float buttonWidth, float gap, float centerX)
+        {
+            if (count <= 0) return centerX;
+            float total = count * buttonWidth + (count - 1) * gap;
+            return centerX - total / 2f + buttonWidth / 2f + index * (buttonWidth + gap);
+        }
     }
 }

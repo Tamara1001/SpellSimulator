@@ -79,6 +79,7 @@ namespace SpellSimulator.Learning
             // El editor de personaje solo se abre desde el espejo (MirrorWardrobe): el libro no vuelve a abrir ahi.
             if (screen == GrimoireScreen.Character) screen = GrimoireScreen.Menu;
             if (renaming) EndRename(false);
+            namePickFor = null;
             if (handHeld) ReleaseFromHand(false);
             if (!IsOpen) return;
             if (remoteHeld && mover != null) mover.End(true);

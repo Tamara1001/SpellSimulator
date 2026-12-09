@@ -23,7 +23,8 @@ namespace SpellSimulator.Learning
             screen = s;
             glyph = id;
             if (renaming && s != GrimoireScreen.SpellDetail) EndRename(false);
-            if (s != GrimoireScreen.SpellDetail) deleteArmed = false;
+            if (s != GrimoireScreen.SpellDetail) { deleteArmed = false; namePickFor = null; }
+            leftBar.Clear();
             leftCanvas.Clear();
             strokeQueue.Clear();
             strokeIndex = 0;
@@ -214,13 +215,14 @@ namespace SpellSimulator.Learning
             // Izquierda: el glifo dibujandose, con su clase arriba y la posicion abajo.
             SetTitle(Left, sigil ? "Sigilo" : "Signo");
             QueueTemplate(entry.TemplateStrokes, new Vector2(0.5f, 0.5f), 0.19f);
-            Place(Left, 0.034f, BarY, 0.088f, BarHeight, "Índice", ButtonSize * 0.9f, () =>
+            // Barra de abajo (ui25): «Índice» · «Glifos» (vuelve a la lista) · «Probar», repartidos sin pisarse.
+            AddLeftBar("Glifos", () =>
             {
                 indexPage = i >= 0 ? SlotOf(i) / IndexPageSize : 0;
                 Go(GrimoireScreen.GlyphIndex);
             });
             // Laboratorio 20 (L20d): en el puesto del laboratorio, «Probar» elige este glifo en el sello del banco.
-            if (CanTryGlyph(id)) Place(Left, -0.066f, BarY, 0.094f, BarHeight, "Probar", ButtonSize * 0.9f, () => TryGlyph(id));
+            if (CanTryGlyph(id)) AddLeftBar("Probar", () => TryGlyph(id));
 
             // Derecha: nombre, clase, texto y acciones.
             SetTitle(Right, name);
