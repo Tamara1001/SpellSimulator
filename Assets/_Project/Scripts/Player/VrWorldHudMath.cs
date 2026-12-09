@@ -41,8 +41,8 @@ namespace SpellSimulator.Player
             held = false;
             switch (vrKey)
             {
-                case "Agarre": return "vr_grip";
-                case "Gatillo": return "vr_trigger";
+                case ControlScheme.GripName: return "vr_grip";
+                case ControlScheme.TriggerName: return "vr_trigger";
                 case "A": return "vr_a";
                 case "B": return "vr_b";
                 case "X": return "vr_x";

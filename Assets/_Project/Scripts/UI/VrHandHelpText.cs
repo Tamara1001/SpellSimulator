@@ -46,7 +46,7 @@ namespace SpellSimulator.UI
             else if (holding)
             {
                 // controles21: de cerca queda pegado (otro toque del agarre lo suelta); de lejos, soltar el agarre lo arroja.
-                into.Add(new HudText.Hint("Agarre", "De cerca: otro toque suelta · de lejos: soltar lanza"));
+                into.Add(new HudText.Hint(ControlScheme.GripName, "De cerca: otro toque suelta · de lejos: soltar lanza"));
                 into.Add(new HudText.Hint("B mantenido", "Dejar flotando"));
                 if (holdingPageable) into.Add(new HudText.Hint("Stick a los lados", "Pasar página"));
             }

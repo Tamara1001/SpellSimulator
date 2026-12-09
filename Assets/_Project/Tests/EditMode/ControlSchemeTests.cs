@@ -17,8 +17,8 @@ namespace SpellSimulator.Tests
         public void Vr_TraduceTeclasYNoDiceGrip()
         {
             string r = ControlScheme.ConvertHints("Clic: dibujar | E: Agarrar | Q: arrojar | V: cambiar tinta", ControlDevice.Vr);
-            // controles21: agarrar es el Agarre (gatillo de abajo); el Gatillo (índice) usa.
-            Assert.AreEqual("Gatillo: dibujar | Agarre: Agarrar | A mantenida: cambiar tinta", r);
+            // controles21: agarrar es el gatillo de abajo; el de arriba (índice) usa. controles23: se nombran así.
+            Assert.AreEqual("Gatillo de arriba: dibujar | Gatillo de abajo: Agarrar | A mantenida: cambiar tinta", r);
             StringAssert.DoesNotContain("rip", r);
         }
 
@@ -32,7 +32,7 @@ namespace SpellSimulator.Tests
         [Test]
         public void Vr_DejaIntactasLasPistasYaEscritasParaVr()
         {
-            const string h = "Gatillo o apoyar la punta: dibujar | B: otro objeto | Y: tinta";
+            const string h = "Gatillo de arriba o apoyar la punta: dibujar | B: otro objeto | Y: tinta";
             Assert.AreEqual(h, ControlScheme.ConvertHints(h, ControlDevice.Vr));
             // Deshacer es siempre X (A recarga).
             Assert.AreEqual("X: deshacer | X: deshacer", ControlScheme.ConvertHints("A/X: deshacer | Clic der.: deshacer", ControlDevice.Vr));
@@ -67,7 +67,8 @@ namespace SpellSimulator.Tests
         public void Formas()
         {
             Assert.AreEqual(KeyShape.Round, ControlScheme.ShapeOf("A"));
-            Assert.AreEqual(KeyShape.Pill, ControlScheme.ShapeOf("Gatillo"));
+            Assert.AreEqual(KeyShape.Pill, ControlScheme.ShapeOf("Gatillo de arriba"));
+            Assert.AreEqual(KeyShape.Pill, ControlScheme.ShapeOf("Gatillo de abajo"));
             Assert.AreEqual(KeyShape.Pill, ControlScheme.ShapeOf("Stick arriba/abajo"));
             Assert.AreEqual(KeyShape.Key, ControlScheme.ShapeOf("E"));
         }
@@ -75,7 +76,7 @@ namespace SpellSimulator.Tests
         [Test]
         public void ToRich_ColoreBotones()
         {
-            Assert.AreEqual("<b><color=#B83D47>Agarre</color></b> · Saltear", ControlScheme.ToRich("[Agarre] · Saltear"));
+            Assert.AreEqual("<b><color=#B83D47>A</color></b> · Saltear", ControlScheme.ToRich("[A] · Saltear"));
             Assert.AreEqual("<b>1</b> x", ControlScheme.ToRich("[1] x"));
             Assert.AreEqual("sin corchetes", ControlScheme.ToRich("sin corchetes"));
         }

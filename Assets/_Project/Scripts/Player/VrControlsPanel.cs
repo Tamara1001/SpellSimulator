@@ -22,13 +22,13 @@ namespace SpellSimulator.Player
             "<b>Stick</b>: caminar\n" +
             "<b>Clic del stick</b>: toque en marcha = correr hasta parar\n" +
             "     mantener 0,8 s = controles; 2,5 s = recalibrar altura\n" +
-            "<b>Agarre</b> (gatillo de abajo): agarrar y sostener\n" +
-            "<b>Gatillo</b> (índice): usar la herramienta y apretar botones\n" +
+            "<b>Gatillo de abajo</b> (dedo mayor): agarrar y sostener\n" +
+            "<b>Gatillo de arriba</b> (índice): usar la herramienta y apretar botones\n" +
             "<b>X</b>: deshacer el último trazo (mano principal derecha)\n" +
             "<b>Y</b>: grimorio | mantener = reiniciar\n" +
             "<b>Menú</b> (≡): pausa (menú del juego)\n" +
             "<b>Mirar la hora</b> (dorso de la muñeca a los ojos): izquierda, objetos y tintas; derecha, deshacer, fijar grimorio, ayuda, menú\n" +
-            "     (tocá una celda con el otro control, o apuntá + Gatillo)";
+            "     (tocá una celda con el otro control, o apuntá + Gatillo de arriba)";
         private const string Right =
             "<b><color=#2C5C8A>MANO DERECHA</color></b>\n" +
             "<b>Stick</b> a los lados: girar\n" +
@@ -37,23 +37,23 @@ namespace SpellSimulator.Player
             "<b>Stick arriba / abajo</b> con una hoja o algo arrastrado: alejar / acercar\n" +
             "     (acercada del todo, la hoja vuelve a la mano)\n" +
             "<b>Clic del stick</b>: vista de frente del lienzo\n" +
-            "<b>Agarre</b> (gatillo de abajo): agarrar y sostener\n" +
-            "<b>Gatillo</b> (índice): usar la herramienta y apretar botones\n" +
+            "<b>Gatillo de abajo</b> (dedo mayor): agarrar y sostener\n" +
+            "<b>Gatillo de arriba</b> (índice): usar la herramienta y apretar botones\n" +
             "<b>A</b>: recargar la tinta | mantener = cambiar de tinta\n" +
             "<b>B</b>: mantener 0,4 s = dejar flotando\n" +
             "     (mano principal izquierda: un toque de B deshace)";
         private const string Footer =
-            "<color=#6E5238><b>Agarre</b> = gatillo de abajo (dedo mayor): agarra todo · <b>Gatillo</b> = índice: dibuja, borra y aprieta botones.\n" +
-            "<b>De cerca</b> (la mano al lado, contorno celeste): queda pegado a la mano; otro toque del Agarre lo suelta.\n" +
-            "<b>De lejos</b> (con el rayo): mantené el Agarre; el stick lo acerca o aleja y al soltar lo arrojás.\n" +
-            "<b>Herramientas</b>: quedan en la mano; otro toque del Agarre las suelta (junto a la cintura, a su funda; lejos caen despacio y brillan). Dibujar: apoyá la punta; a distancia, el Gatillo.\n" +
-            "<b>Cintura</b>: con el Agarre sacás herramientas, frascos de tinta (mojá la pluma) y el grimorio. <b>Hojear</b> (atril, libro o cuaderno): barré la página\n" +
+            "<color=#6E5238><b>Gatillo de abajo</b> (dedo mayor): agarra todo · <b>Gatillo de arriba</b> (índice): dibuja, borra y aprieta botones.\n" +
+            "<b>De cerca</b> (la mano al lado, contorno celeste): queda pegado a la mano; otro toque del Gatillo de abajo lo suelta.\n" +
+            "<b>De lejos</b> (con el rayo): mantené el Gatillo de abajo; el stick lo acerca o aleja y al soltar lo arrojás.\n" +
+            "<b>Herramientas</b>: quedan en la mano; otro toque del Gatillo de abajo las suelta (junto a la cintura, a su funda; lejos caen despacio y brillan). Dibujar: apoyá la punta; a distancia, el Gatillo.\n" +
+            "<b>Cintura</b>: con el Gatillo de abajo sacás herramientas, frascos de tinta (mojá la pluma) y el grimorio. <b>Hojear</b> (atril, libro o cuaderno): barré la página\n" +
             "con la mano sin agarrar, o agarrá el borde con el gatillo de abajo y arrastralo (stick a los lados: también pasa); las pestañas de colores se tocan o se apuntan + gatillo de arriba.</color>";
 
         private const string HandsFooter =
             "<color=#6E5238>Cerrá la mano sobre este cartel para moverlo. Para volver a verlo: botón «Ayuda» del reloj derecho (dos toques) o la nota del cinturón.</color>";
         private const string PadFooter =
-            "<color=#6E5238>Gatillo con la mano sobre este cartel: moverlo. Para volver a verlo: mantené el clic del stick izq. o tocá la nota del cinturón.</color>";
+            "<color=#6E5238>Gatillo de abajo con la mano sobre este cartel: moverlo. Para volver a verlo: mantené el clic del stick izq. o tocá la nota del cinturón.</color>";
 
         private PlayerInputReader input;
         private VrCard card;
