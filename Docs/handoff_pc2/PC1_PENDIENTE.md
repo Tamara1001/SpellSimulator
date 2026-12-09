@@ -1,5 +1,34 @@
 # PC1: lo que falta después de mergear main (tandas 5, 6, 7 y 8a de la PC2; arriba, las builds intermedias)
 
+> ## **BUILD INTERMEDIA 10 (tandas 23 a 25), `f4de5682` o más nuevo**
+>
+> La PC2 llevó a `main` todo lo de las tandas 24 y 25 desde el último Build de la PC1 (`2a36d5e5`, tanda 23):
+> cinturon24 + paneles24, tooltips/libros24/atriles24/luz24, atriles24b, pisos24 + textos24, estandares24-mapa, avisos25, ui25-grimorio,
+> ui25-vr, ui25-textos, atriles25 + atriles25b (catálogo de atriles estándar) y barras25 (barra de herramientas de PC).
+> En la PC2: compilado fuera de Unity y EditMode completo **1953/1953** después de cada commit. Sin Play ni Build.
+> Faltan y van en una intermedia 11: el ajuste final de **Brushbuddy** (brushbuddy23), el **espejo** de planta baja (espejo25) y los
+> **brazos y manos del avatar** en VR (brazos25).
+>
+> 1. `git fetch` y llevar la copia a `origin/main`.
+> 2. Menú **`SpellSimulator/VFX/Setup Luz (motas cálidas)`** (luz24; escribe `Light.asset` y los materiales de las motas).
+> 3. **`MapBuilder.Build()` y `SpellSimulator > Map > Apply Lighting`**, y guardar `Pradera.unity`. Commitear la escena, `Art/Generated`,
+>    `Materials/LanternGlass.mat` y `Data/MapBaseline.json`.
+> 4. **EditMode completo**, **Play Smoke** y **smoke de espectador**. Después, las builds de **Quest, PC, WebGL y bots, todas del mismo commit**.
+> 5. **Anotar los resultados en `RESULTADOS_PC1.md`** (faltan desde las builds 2-4): tests, smoke, qué se probó y qué falló.
+> 6. Qué probar (el detalle, en cada `Logs/tanda/<tanda>.md`):
+>    - **Atriles (atriles25):** el catálogo estándar en todo el mapa (`atriles25_catalogo.png`): caballetes de la familia en 5 colores, el
+>      exterior de tutorial, el atril de libro más alto y sin palo, el ancho y el gigante. Todos se mueven salvo los de tutorial y los de libro.
+>      La **hoja L solo entra en el ancho y en el gigante**. Smoke: líneas «atriles25», «atriles inclinados», «lienzos A».
+>    - **Barra de herramientas de PC (barras25):** con dos manos ocupadas, una sola tarjeta con las dos lado a lado. La barra centrada en
+>      la mano derecha. En 21:9 la interfaz no crece (escala por alto).
+>    - **Interfaces VR (ui25-vr, ui25-grimorio, ui25-textos, avisos25):** el stick pasa hojas del grimorio y del lector; botones del grimorio
+>      por toque; renombrar hechizos en VR; fundido al desmayarse; avisos de arriba a la derecha legibles en Quest (negrita); textos sin
+>      teclas de PC dentro de VR; con manos rastreadas, un solo juego de gestos (el del reloj).
+>    - **Torre (pisos24, luz24, cinturon24, paneles24, libros24):** pisos despejados, sogas en círculo, faroles de cristal que no se apagan y
+>      se llenan de luz, plantilla de Tierra, puerta trabada que se abre de un piedrazo, motas de luz, soltar cerca de una funda libre guarda
+>      la herramienta, menús delante de la pared, tooltips VR que cubren su texto, hojear con el Gatillo de arriba.
+>    - **Manos espejadas en PC:** comprobar que no salen invertidas.
+>
 > ## **BUILD INTERMEDIA 9 (tanda 22)**
 >
 > La PC2 llevó a `main`, además de lo de la tanda 22 que ya estaba (espejo22 `5ef8c877`, farol22 `f3cd3057`, banderas22 `bb5dc135`,
