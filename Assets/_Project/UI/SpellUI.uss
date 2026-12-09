@@ -190,24 +190,7 @@
     height: 22px;
 }
 
-/* Dos columnas como máximo: con 2 pistas o más, cada una ocupa media fila y el texto largo baja de renglón. */
-.hud--pc .hints--cols {
-    width: 600px;
-    justify-content: flex-start;
-    align-items: flex-start;
-}
-
-.hud--pc .hints--cols .hint {
-    width: 50%;
-    flex-shrink: 1;
-    margin: 2px 0 2px 0;
-    padding-right: 10px;
-}
-
-.hud--pc .hints--cols .hint-text {
-    white-space: normal;
-    flex-shrink: 1;
-}
+/* barras25: las dos columnas de 600 fijas se reemplazaron por la tarjeta al ancho del contenido (final del archivo). */
 
 .hud--pc .hover-key {
     padding: 5px 12px 5px 9px;
@@ -1500,3 +1483,115 @@
 .vrcard-text { color: var(--ink); font-size: 20px; white-space: normal; -unity-font-style: bold; -unity-text-outline-width: 0.3px; -unity-text-outline-color: rgba(52, 34, 22, 0.5); }
 .vrcard-column { width: 500px; margin: 0 8px 0 8px; }
 .vrcard-footer { align-self: center; -unity-text-align: middle-center; margin-top: 10px; }
+
+/* ------------------------------------------------------------ barras25: barra contextual de PC */
+/* Un solo estándar para todo objeto en la mano (pluma, goma, trapo, sello, hoja, cuaderno...). Tokens = SpellSimulator.UI.HudBarLayout
+   (si cambia uno, cambiar el otro; los tests miden que nada se pise). Va al final para ganarle a las reglas base del mismo peso.
+   - Barra: slot de 72 con marco de 64, bandeja 14/12/6, grupos a 20 y 8 dentro del grupo (grimorio · mano izquierda). Los
+     espaciadores .bar-balance (los mide HudController) dejan la mano derecha en el centro exacto de la pantalla.
+   - Nombres bajo los slots: chicos y apagados; el del activo, destacado.
+   - Tarjeta: una sola, con la estética de las bandejas, al ancho de su contenido. Con algo en cada mano, dos columnas lado a lado
+     (la mano izquierda a la izquierda, con una raya dorada en el medio). Las pistas van en fila como chips tecla + verbo. */
+
+.hud--pc .bottom {
+    bottom: 16px;
+}
+
+.hud--pc .context {
+    flex-direction: row-reverse;
+    align-items: flex-start;
+    max-width: none;
+    margin-bottom: 10px;
+    padding: 8px 16px 8px 16px;
+    background-image: url("Sprites/tray.png");
+    -unity-slice-left: 18; -unity-slice-right: 18; -unity-slice-top: 18; -unity-slice-bottom: 18;
+}
+
+.hud--pc .ctx-row {
+    align-items: flex-start;
+    min-height: 0;
+    max-width: 536px;
+}
+
+.hud--pc .context--two .ctx-row {
+    max-width: 416px;
+}
+
+.hud--pc .context--two .ctx-row--sec {
+    max-width: 440px;
+}
+
+/* Columna de la mano izquierda: la raya que separa las dos manos es su borde derecho (12 + 1 + 12 = HudBarLayout.ColumnGap). */
+.hud--pc .ctx-row--sec {
+    border-top-width: 0;
+    margin-top: 0;
+    padding-top: 0;
+    border-right-width: 1px;
+    border-right-color: rgba(222, 172, 78, 0.3);
+    padding-right: 12px;
+    margin-right: 12px;
+}
+
+.hud--pc .ctx-line {
+    justify-content: flex-start;
+    flex-wrap: nowrap;
+    min-height: 24px;
+}
+
+.hud--pc .ctx-name {
+    font-size: 16px;
+    letter-spacing: 0.5px;
+    margin-right: 12px;
+}
+
+.hud--pc .hints {
+    justify-content: flex-start;
+}
+
+.hud--pc .hints .hint {
+    margin: 2px 16px 2px 0;
+}
+
+.hud--pc .slot-tray {
+    padding: 14px 12px 6px 12px;
+}
+
+.hud--pc .slot {
+    width: 72px;
+    margin: 0 2px 0 2px;
+}
+
+.hud--pc .slot-name {
+    font-size: 13px;
+    height: 17px;
+    max-width: 76px;
+    margin-top: 1px;
+    opacity: 0.7;
+}
+
+.hud--pc .slot--active .slot-name {
+    font-size: 14px;
+    opacity: 1;
+}
+
+.hud--pc .slot--empty .slot-name {
+    opacity: 0.35;
+}
+
+.hud--pc .cartridge--mini {
+    width: 58px;
+}
+
+.hud--pc .hand-gap,
+.hud--pc .hand-gap--narrow {
+    width: 20px;
+}
+
+.hud--pc .hand-gap--inner {
+    width: 8px;
+}
+
+.bar-balance {
+    flex-shrink: 0;
+    width: 0;
+}

@@ -84,6 +84,8 @@ namespace SpellSimulator.UI
 
         private UIDocument document;
         private VisualElement hud, hoverKey, context, ctxMain, ctxSec, mainHints, secHints, widths, ink, inkFill, noticesBox;
+        // barras25: barra de abajo, mano derecha y los espaciadores que la centran.
+        private VisualElement bar, mainHand, barBalanceLeft, barBalanceRight;
         private Label mainName, secName, inkPct, pageLabel, widthLabel;
         private readonly Slot[] mainSlots = new Slot[PlayerInteractor.HotbarSlots];
         private Slot secondarySlot, bookSlot;
@@ -289,6 +291,13 @@ namespace SpellSimulator.UI
             lastInkKind = (InkKind)(-1);
             BindCartridge(root);
             pageLabel = root.Q<Label>("page");
+
+            // barras25: la mano derecha queda en el centro de la pantalla (espaciadores medidos al cambiar la barra, nunca por frame).
+            bar = root.Q("bar");
+            mainHand = root.Q("main-hand");
+            barBalanceLeft = root.Q("bar-balance-left");
+            barBalanceRight = root.Q("bar-balance-right");
+            if (bar != null && !PlatformDetector.IsVR) bar.RegisterCallback<GeometryChangedEvent>(OnBarGeometry);
 
             VisualElement mainTray = root.Q("main-slots");
             mainTray.Clear();
@@ -712,6 +721,8 @@ namespace SpellSimulator.UI
                 SetHints(secHints, hints, ref secHintsSource);
             }
             ctxSec.EnableInClassList("ctx-row--sec", main != null);
+            // barras25: con algo en cada mano, una tarjeta de dos columnas (la izquierda a la izquierda).
+            context.EnableInClassList("context--two", main != null && secondary != null);
             context.EnableInClassList("context--empty", main == null && secondary == null);
         }
 
@@ -819,8 +830,37 @@ namespace SpellSimulator.UI
             {
                 row[i].style.display = DisplayStyle.None;
             }
-            // R4: las pistas del panel de contexto van en dos columnas como máximo (las de la mira ya van una debajo de otra).
-            if (row != hoverKey) row.EnableInClassList("hints--cols", count >= 2);
+            // barras25: las pistas del panel van en fila, como chips, y bajan de renglón solo si no entran (SpellUI.uss).
+        }
+
+        /// <summary>
+        /// barras25: el contenido a cada lado de la mano derecha (con los espaciadores afuera) tiene que pesar igual para que quede en el
+        /// centro. Corre cuando la barra cambia de tamaño (cinturón, cartuchos, ventana); el umbral evita rebotes del propio ajuste.
+        /// </summary>
+        private void OnBarGeometry(GeometryChangedEvent evt)
+        {
+            if (bar == null || mainHand == null || barBalanceLeft == null || barBalanceRight == null) return;
+            float leftContent = mainHand.layout.xMin - barBalanceLeft.layout.xMax;
+            float rightContent = barBalanceRight.layout.xMin - mainHand.layout.xMax;
+            if (float.IsNaN(leftContent) || float.IsNaN(rightContent)) return;
+            HudBarLayout.Balance(leftContent, rightContent, out float padLeft, out float padRight);
+            if (Mathf.Abs(barBalanceLeft.resolvedStyle.width - padLeft) > 0.5f) barBalanceLeft.style.width = padLeft;
+            if (Mathf.Abs(barBalanceRight.resolvedStyle.width - padRight) > 0.5f) barBalanceRight.style.width = padRight;
+        }
+
+        /// <summary>
+        /// barras25 (harness): la mano derecha está centrada en la pantalla (±2 px) y la tarjeta no pisa la barra. <paramref name="why"/>
+        /// dice qué falló.
+        /// </summary>
+        public bool BarLayoutOk(out string why)
+        {
+            why = null;
+            if (bar == null || mainHand == null || context == null || hud == null) { why = "faltan elementos del UXML"; return false; }
+            Rect screen = hud.worldBound, hand = mainHand.worldBound, card = context.worldBound, strip = bar.worldBound;
+            float offCenter = hand.center.x - screen.center.x;
+            if (Mathf.Abs(offCenter) > 2f) { why = "mano derecha corrida " + offCenter.ToString("0.0") + " px del centro"; return false; }
+            if (card.height > 0f && card.yMax > strip.yMin + 0.5f) { why = "la tarjeta pisa la barra"; return false; }
+            return true;
         }
 
         /// <summary>R4 (harness): se ve la bandeja de cartuchos (en PC no, sin cinturón ni cartuchos).</summary>

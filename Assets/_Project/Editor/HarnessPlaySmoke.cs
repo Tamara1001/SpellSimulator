@@ -1295,6 +1295,17 @@ namespace SpellSimulator.EditorTools
                 Check(r4 != null && r4.PcHierarchy && !interactor.HasBelt && !r4.CartridgeTrayShown && (r4Bg.texture != null || r4Bg.sprite != null),
                     "HUD de PC (R4): jerarquía puesta, pistas de la mira en pergamino y sin frasco «x0» sin cartuchos");
             }
+            if (!PlatformDetector.IsVR)
+            {
+                // barras25: la mano derecha centrada, la tarjeta sin pisar la barra y el panel escalando por alto (match 1).
+                var b25 = Object.FindFirstObjectByType<SpellSimulator.UI.HudController>();
+                var b25Doc = b25 != null ? b25.GetComponent<UnityEngine.UIElements.UIDocument>() : null;
+                string b25Why = null;
+                bool b25Ok = b25 != null && b25.BarLayoutOk(out b25Why);
+                bool b25Match = b25Doc != null && b25Doc.panelSettings != null && Mathf.Approximately(b25Doc.panelSettings.match, 1f);
+                Check(b25Ok && b25Match, "barra contextual de PC (barras25): mano derecha centrada, tarjeta sobre la barra y escala por alto"
+                    + (b25Why != null ? " — " + b25Why : "") + (b25Match ? "" : " — SpellPanelSettings.match no es 1"));
+            }
 
             // multiplayer6 arma el cuerpo bajo el pivote CuerpoGiro: se busca en toda la jerarquia, no como hijo directo.
             var avatar = System.Array.Find(player.GetComponentsInChildren<Transform>(true), node => node.name == PlayerAvatar.VisualName);

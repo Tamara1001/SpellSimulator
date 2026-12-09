@@ -36,6 +36,8 @@
                 </ui:VisualElement>
 
                 <ui:VisualElement name="bar" class="bar">
+                    <!-- barras25: espaciadores que dejan la mano derecha centrada (los ajusta HudController al medir la barra). -->
+                    <ui:VisualElement name="bar-balance-left" class="bar-balance" />
                     <!-- Distintivo del cinturon equipado (lo muestra HudController con HasBelt): miniatura 3D o tira y hebilla dibujadas. -->
                     <ui:VisualElement name="belt-badge" class="belt-badge">
                         <ui:VisualElement name="belt-badge-icon" class="belt-badge-icon">
@@ -47,12 +49,12 @@
                     <ui:VisualElement class="hand hand--book">
                         <ui:VisualElement name="book-slots" class="slot-tray slot-tray--single" />
                     </ui:VisualElement>
-                    <ui:VisualElement class="hand-gap" />
+                    <ui:VisualElement class="hand-gap hand-gap--inner" />
                     <ui:VisualElement class="hand hand--sec">
                         <ui:VisualElement name="sec-slots" class="slot-tray slot-tray--single" />
                     </ui:VisualElement>
                     <ui:VisualElement class="hand-gap" />
-                    <ui:VisualElement class="hand hand--main">
+                    <ui:VisualElement name="main-hand" class="hand hand--main">
                         <ui:VisualElement name="main-slots" class="slot-tray" />
                     </ui:VisualElement>
                     <ui:VisualElement class="hand-gap hand-gap--narrow" />
@@ -61,6 +63,7 @@
                     <ui:VisualElement class="hand hand--ink">
                         <ui:VisualElement name="cartridge" class="slot-tray slot-tray--single cart-tray" />
                     </ui:VisualElement>
+                    <ui:VisualElement name="bar-balance-right" class="bar-balance" />
                 </ui:VisualElement>
             </ui:VisualElement>
         </ui:VisualElement>
