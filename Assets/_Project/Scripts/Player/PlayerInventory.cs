@@ -70,6 +70,20 @@ namespace SpellSimulator.Player
             return slot >= 0 ? slot : ActiveSlot;
         }
 
+        /// <summary>
+        /// cinturon24: lo de la mano principal pasa a otro slot vacio (y queda elegido). False si no hay nada en la mano o el slot
+        /// esta ocupado por otra cosa. Sin evento: lo emite la operacion que sigue (guardar).
+        /// </summary>
+        public bool MoveMainTo(int slot)
+        {
+            if (HeldMain == null || slot < 0 || slot >= hotbar.Length) return false;
+            if (hotbar[slot] != null && hotbar[slot] != HeldMain) return false;
+            if (hotbar[ActiveSlot] == HeldMain) hotbar[ActiveSlot] = null;
+            hotbar[slot] = HeldMain;
+            ActiveSlot = slot;
+            return true;
+        }
+
         /// <summary>Guarda lo de la mano principal (sigue en su slot). Sin evento: lo emite la operacion que sigue.</summary>
         public void Stow() => HeldMain = null;
 

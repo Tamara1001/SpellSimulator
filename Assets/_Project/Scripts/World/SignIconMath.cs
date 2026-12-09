@@ -27,7 +27,7 @@ namespace SpellSimulator.World
 
     /// <summary>
     /// iconos23 (Tamara): qué ícono lleva cada cartel del mundo, por su nombre de GameObject. Lo consultan los constructores del mapa
-    /// (MapTutorial.Note y CanvasDesigns.Sign) al armar el cartel y <see cref="SignIcon"/> en el juego para cambiarlo según el dispositivo.
+    /// (MapTutorial.Note, CanvasDesigns.Sign y, desde textos24, las notas de las tiendas y la campana) al armar el cartel y <see cref="SignIcon"/> en el juego para cambiarlo según el dispositivo.
     /// Primero los nombres exactos; después los prefijos (terminados en «*»). Sin entrada: el cartel queda sin ícono.
     /// Si cambian los controles: Docs/GAME_DESIGN.md, VrTutorialTexts y esta tabla.
     /// </summary>
@@ -75,6 +75,16 @@ namespace SpellSimulator.World
             Pair("Sign_Struct_StoneCircle", new SignIconSet("dest_portal")),
             Pair("Sign_Struct_Shrine", new SignIconSet("obj_stamp")),
             Pair("Sign_Struct_SupplyStall", new SignIconSet("dest_shops")),
+            // textos24 (auditoría estandares24): cabañas, palanca de daño del laboratorio y cartelito de la campana.
+            Pair("Sign_Struct_Cabin_*", new SignIconSet("obj_inkwell")),
+            Pair("Sign_NoDamage", new SignIconSet("obj_lever")),
+            Pair("Toy_BellSign", new SignIconSet("glyph_wind_directs_air", "hand_palm", "hand_palm")),
+            // textos24: notas del fondo de las tiendas del Archivo (MapRestocker.Note).
+            Pair("Shop_Note_Pens", new SignIconSet("obj_quill")),
+            Pair("Shop_Note_Canvas", new SignIconSet("obj_sheet")),
+            Pair("Shop_Note_Ink", new SignIconSet("obj_bottle")),
+            Pair("Shop_Note_Stamps", new SignIconSet("obj_stamp")),
+            Pair("Shop_Note_Runes", new SignIconSet("obj_rock")),
             Pair("Sign_Lake*", new SignIconSet("obj_easel")),
             Pair("Sign_Path*", new SignIconSet("obj_easel")),
         };

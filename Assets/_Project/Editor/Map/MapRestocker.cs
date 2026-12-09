@@ -49,7 +49,7 @@ namespace SpellSimulator.EditorTools.Map
 
         private struct Palette
         {
-            public Material wood, darkWood, plank, metal, brass, cream, board, cloudA, cloudB, lantern, leather, teal, green, blue;
+            public Material wood, darkWood, plank, metal, brass, cream, board, cloudA, cloudB, lantern, leather, teal, green, blue, signBoard;
         }
 
         // Material estilizado (StylizedLit) y malla de la linterna de Coco para el farol de cada puesto.
@@ -88,6 +88,7 @@ namespace SpellSimulator.EditorTools.Map
                 teal = CanvasFrameMaterials.Solid("ShopTeal", new Color(0.2f, 0.55f, 0.62f)),
                 green = CanvasFrameMaterials.Solid("ShopGreen", new Color(0.3f, 0.66f, 0.36f)),
                 blue = CanvasFrameMaterials.Solid("ShopClothBlue", new Color(0.24f, 0.4f, 0.7f)),
+                signBoard = CanvasFrameMaterials.Solid("ShopSignBoard", CanvasDesigns.SignBoard),   // textos24: madera clara de los carteles
             };
 
             var root = new GameObject(RootName);
@@ -129,7 +130,7 @@ namespace SpellSimulator.EditorTools.Map
             // ---- Tienda de plumas: cinco lapiceros, cada uno con sus plumas reales (se agarran y se reponen) ----
             // Toldos: crema con un acento apagado por puesto (el color viene en cada FBX).
             Frame(penShop, "Plumas", "PLUMAS", p);   // plumas19: ya no hay pinceles
-            TMP_Text brushReadout = Text(penShop, "BrushReadout", new Vector3(0f, 1.72f, 0.42f), "Agarrá la que quieras\nse repone sola", 0.065f, new Color(0.95f, 0.9f, 0.7f), null, new Vector2(1.5f, 0.45f));
+            TMP_Text brushReadout = Note(penShop, "Shop_Note_Pens", "<b>Agarrá la que quieras</b>\nse repone sola");
             Color[] cupColors =
             {
                 new Color(0.78f, 0.3f, 0.3f), new Color(0.3f, 0.5f, 0.78f), new Color(0.35f, 0.65f, 0.4f), new Color(0.85f, 0.65f, 0.25f), new Color(0.6f, 0.38f, 0.7f),
@@ -147,7 +148,7 @@ namespace SpellSimulator.EditorTools.Map
             // ---- Almacen de lienzos ----
             const float canvasShopWidth = 6.5f, canvasCounterWidth = 3.9f;
             Frame(canvasShop, "Lienzos", "LIENZOS Y LIBRETAS", p, canvasShopWidth, canvasCounterWidth);
-            Text(canvasShop, "Note", new Vector3(0f, 1.72f, 0.42f), "Agarrá el que quieras\nse repone solo", 0.065f, new Color(0.95f, 0.9f, 0.7f), null, new Vector2(1.5f, 0.45f));
+            Note(canvasShop, "Shop_Note_Canvas", "<b>Agarrá el que quieras</b>\nse repone solo");
             PaperRolls(canvasShop, p);
             Piles(canvasShop, component, p, canvasShopWidth, canvasCounterWidth);
             Transform canvasOut = Anchor(canvasShop, "CanvasOutput", new Vector3(-0.6f, 1.3f, -0.95f), Quaternion.Euler(0f, 180f, 0f));
@@ -210,8 +211,10 @@ namespace SpellSimulator.EditorTools.Map
             ShopLanternMesh ??= WhaProps.CocoLanternMesh("Shop_Lantern", 0.3f, TowerBuilder.LanternGlow, 0.12f);
             MapBuilder.Place("Lantern", shop, ShopLanternMesh, litMaterial, shop.TransformPoint(new Vector3(width * 0.5f - 0.4f, 1.98f, -0.55f)), shop.rotation);
 
-            // Nombre sobre el cartel colgante del modelo.
-            Text(shop, "SignText", new Vector3(0f, 1.94f, -0.83f), title, 0.095f, p.brass.color, null, new Vector2(1.5f, 0.3f), sign: true);
+            // Nombre sobre el cartel colgante del modelo (tablero oscuro de 1,5 x 0,3 con marco de latón, cara a z -0,82). textos24: como los
+            // demás carteles, tinta oscura sobre una cara de madera clara (antes letras doradas sobre la madera oscura).
+            Part(shop, PrimitiveType.Cube, "SignFace", p.signBoard, new Vector3(0f, 1.94f, -0.824f), new Vector3(1.42f, 0.24f, 0.008f));
+            Text(shop, "SignText", new Vector3(0f, 1.94f, -0.832f), "<b>" + title + "</b>", 0.095f, CanvasDesigns.SignInk, null, new Vector2(1.34f, 0.2f));
         }
 
         /// <summary>Solo el collider de una pieza solida del puesto (lo que se ve es la malla «Frame»).</summary>
@@ -263,7 +266,7 @@ namespace SpellSimulator.EditorTools.Map
         private static void InkStall(Transform shop, Palette p, Transform templateParent, GameObject wellSource, Material body)
         {
             Frame(shop, "Tintas", "TINTAS", p);
-            Text(shop, "Note", new Vector3(0f, 1.72f, 0.42f), "Agarrá un frasco\nse guarda como cartucho", 0.065f, new Color(0.95f, 0.9f, 0.7f), null, new Vector2(1.5f, 0.45f));
+            Note(shop, "Shop_Note_Ink", "<b>Agarrá un frasco</b>\nse guarda como cartucho");
             // Estante del fondo con frascos grandes de adorno.
             Part(shop, PrimitiveType.Cube, "JarShelf", p.darkWood, new Vector3(0f, 1.3f, 0.38f), new Vector3(2.3f, 0.04f, 0.2f));
             Part(shop, PrimitiveType.Cube, "JarBracketL", p.darkWood, new Vector3(-1.05f, 1.22f, 0.4f), new Vector3(0.04f, 0.14f, 0.16f));
@@ -305,7 +308,8 @@ namespace SpellSimulator.EditorTools.Map
             // SM_Tienda_Sellos mide 6,4 m (distribucion anterior al bazar sur); este puesto mide 2,8: mismo modelo que el de runas con toldo ocre.
             var ochre = new Color(0.8f, 0.62f, 0.3f);
             Frame(shop, "Runas", "SELLOS", p, recolor: (material, color) => material.StartsWith("WHA_ClothSlate") ? ochre : color, meshName: "Sellos");
-            Text(shop, "Note", new Vector3(0f, 1.72f, 0.42f), "Se cargan con un glifo\ndesde el grimorio (T)", 0.065f, new Color(0.95f, 0.9f, 0.7f), null, new Vector2(1.5f, 0.45f));
+            // textos24: la T es de PC; en VR el grimorio cuelga del cinturón (DeviceText cambia el texto en el juego).
+            Note(shop, "Shop_Note_Stamps", "<b>Se cargan con un glifo</b>\ndesde el grimorio [T]", "<b>Se cargan con un glifo</b>\ndesde el grimorio del cinturón");
             (string id, string label, float x, int count, float spacing, float width)[] rows =
             {
                 ("Stamp_S_0", "Sello S\n8 cm", -0.92f, 3, 0.14f, 0.52f),
@@ -372,7 +376,7 @@ namespace SpellSimulator.EditorTools.Map
         private static void RuneStall(Transform shop, Palette p, Transform templateParent, Material material)
         {
             Frame(shop, "Runas", "RUNAS", p);
-            Text(shop, "Note", new Vector3(0f, 1.72f, 0.42f), "Dibujale un glifo y golpeala\nse repone sola", 0.065f, new Color(0.95f, 0.9f, 0.7f), null, new Vector2(1.5f, 0.45f));
+            Note(shop, "Shop_Note_Runes", "<b>Dibujale un glifo y golpeala</b>\nse repone sola");
             (RuneKind kind, string label, float x, int count, float spacing, float width)[] rows =
             {
                 (RuneKind.Stone, "Runa de piedra\n26 cm", -0.85f, 3, 0.3f, 0.95f),
@@ -487,8 +491,31 @@ namespace SpellSimulator.EditorTools.Map
         {
             bool twoLines = text.Contains("\n");
             float h = twoLines ? 0.2f : 0.14f;
-            Part(shop, PrimitiveType.Cube, name, p.darkWood, local, new Vector3(width, h, 0.012f));
-            Text(shop, name + "_Text", local + new Vector3(0f, 0f, -0.012f), text, twoLines ? 0.065f : 0.1f, p.cream.color, null, new Vector2(width, h));
+            Part(shop, PrimitiveType.Cube, name, p.signBoard, local, new Vector3(width, h, 0.012f));
+            Text(shop, name + "_Text", local + new Vector3(0f, 0f, -0.008f), text, twoLines ? 0.065f : 0.1f, CanvasDesigns.SignInk, null, new Vector2(width - 0.03f, h - 0.02f));
+        }
+
+        /// <summary>
+        /// textos24: nota del fondo del puesto como un cartel de madera (estándar de CanvasDesigns.Sign): tablero claro contra la pared del
+        /// fondo (de 1,55 a 2,05 m: sobre los rollos de papel y los frascos, bajo los cajoncitos del modelo), ícono de <see cref="SignIconMath"/> por el nombre a la izquierda y texto en Lora con los renglones escritos. Si se pasa
+        /// <paramref name="vrText"/>, el texto cambia según el dispositivo (<see cref="DeviceText"/>). Devuelve el texto (la tienda de plumas
+        /// lo usa para mostrar la pluma elegida).
+        /// </summary>
+        private static TMP_Text Note(Transform shop, string name, string text, string vrText = null)
+        {
+            const float w = 1.6f, h = 0.5f, depth = 0.03f, wallFront = 0.46f;
+            var b = new LowPolyMesh();
+            b.Box(Matrix4x4.identity, new Vector3(w, h, depth), CanvasDesigns.SignBoard);
+            Mesh mesh = MapBuilder.SaveMesh(b.Build("Shop_NoteBoard"));
+            var board = MapBuilder.Place(name, shop, mesh, litMaterial, shop.TransformPoint(new Vector3(0f, 1.8f, wallFront - depth * 0.5f)), shop.rotation);
+            board.isStatic = false;
+            const float faceZ = -depth * 0.5f;
+            float iconWidth = SignIcons.Add(board, litMaterial, Vector3.zero, w, h, faceZ);
+            float textWidth = w - 0.08f - (iconWidth > 0f ? iconWidth - 0.04f : 0f);
+            TMP_Text label = Text(board.transform, "Label", new Vector3(iconWidth > 0f ? (iconWidth - 0.04f) * 0.5f : 0f, 0f, faceZ - 0.004f), text, 0.075f,
+                CanvasDesigns.SignInk, null, new Vector2(textWidth, h - 0.08f));
+            if (!string.IsNullOrEmpty(vrText)) board.AddComponent<DeviceText>().Setup(label, text, vrText);
+            return label;
         }
 
         private static GameObject Part(Transform parent, PrimitiveType type, string name, Material material, Vector3 local, Vector3 size, Vector3? euler = null, bool solid = false)
@@ -531,21 +558,27 @@ namespace SpellSimulator.EditorTools.Map
             return go.transform;
         }
 
-        private static TMP_Text Text(Transform parent, string name, Vector3 local, string text, float fontSize, Color color, Quaternion? rotation, Vector2 size, bool sign = false)
+        /// <summary>
+        /// textos24: todos los textos de los puestos con el formato de los carteles: Lora, renglones escritos (NoWrap) y tamaño automático
+        /// hasta <paramref name="fontSize"/> (m de em), con los controles entre corchetes en rojo tinta (<c>ControlScheme.ToRich</c>).
+        /// </summary>
+        private static TMP_Text Text(Transform parent, string name, Vector3 local, string text, float fontSize, Color color, Quaternion? rotation, Vector2 size)
         {
             var go = new GameObject(name);
             go.transform.SetParent(parent, false);
             go.transform.localPosition = local;
             go.transform.localRotation = rotation ?? Quaternion.identity;
             var label = go.AddComponent<TextMeshPro>();
-            if (sign && SignFont != null) label.font = SignFont; // titulos de cartel en Lora; el resto usa la fuente por defecto (Nunito)
+            if (SignFont != null) label.font = SignFont;
             label.rectTransform.sizeDelta = size;
-            label.enableAutoSizing = false;
-            label.fontSize = fontSize * 10f;
-            label.textWrappingMode = TextWrappingModes.Normal;
+            label.enableAutoSizing = true;
+            label.fontSizeMax = fontSize * 10f;
+            label.fontSizeMin = Mathf.Min(0.2f, fontSize * 10f);
+            label.textWrappingMode = TextWrappingModes.NoWrap;
             label.alignment = TextAlignmentOptions.Center;
             label.color = color;
-            label.text = text;
+            label.spriteAsset = AssetDatabase.LoadAssetAtPath<TMP_SpriteAsset>(InfoIconsBuilder.SpriteAssetPath);
+            label.text = SpellSimulator.UI.ControlScheme.ToRich(text);
             go.GetComponent<MeshRenderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             return label;
         }

@@ -441,7 +441,8 @@ namespace SpellSimulator.Player
             root.gameObject.SetActive(true);
             // Sin «Ver en panel» (en PC se lee con E; en VR, agarrandolo): un barrido no lo aprieta sin querer.
             panelButton.gameObject.SetActive(false);
-            hintText.text = PlatformDetector.IsVR ? GrimoireTexts.LecternHintVr : GrimoireTexts.LecternHintPc;
+            hintSet = false;
+            RefreshHint();
 
             Paginate();
             spread = 0;
@@ -575,8 +576,26 @@ namespace SpellSimulator.Player
 
         // ---------------------------------------------------------------- cuadro a cuadro
 
+        /// <summary>Pie del libro en la mano, con mandos y con las manos (libros24: la hoja va con el gatillo de arriba o el pellizco).</summary>
+        private const string HeldHintVr = GrimoireTexts.BookHintTurn + "  ·  " + GrimoireTexts.BookHintPanel;
+        private const string HeldHintHands = GrimoireTexts.BookHintTurnHands + "  ·  " + GrimoireTexts.BookHintPanel;
+        private bool hintSet, hintHands;
+
+        /// <summary>Pone la pista del pie segun el modo (atril o mano; mandos o manos). Solo cambia el texto si cambio el modo.</summary>
+        private void RefreshHint()
+        {
+            if (hintText == null) return;
+            bool hands = PlatformDetector.HandsActive;
+            if (hintSet && hands == hintHands) return;
+            hintSet = true;
+            hintHands = hands;
+            if (lectern) hintText.text = !PlatformDetector.IsVR ? GrimoireTexts.LecternHintPc : hands ? GrimoireTexts.LecternHintHands : GrimoireTexts.LecternHintVr;
+            else hintText.text = hands ? HeldHintHands : HeldHintVr;
+        }
+
         private void Update()
         {
+            RefreshHint();
             if (lectern) { UpdateLectern(); return; }
             if (!open)
             {
@@ -681,8 +700,9 @@ namespace SpellSimulator.Player
 
         /// <summary>
         /// Una mano libre (la otra, con el libro en la mano; cualquiera, en el atril): tocar botones y esquinas con el dedo, apuntar y
-        /// apretar el Gatillo, agarrar el borde de una hoja (gatillo con mandos, pellizco con las manos) y arrastrarla al otro lado
-        /// (hojear18: pasa si cruza la mitad, si no vuelve) o barrer la pagina sin agarrar (libros23, <see cref="PageSwipe"/>).
+        /// apretar el Gatillo de arriba, agarrar el borde de una hoja (Gatillo de arriba con mandos desde libros24, pellizco con las
+        /// manos; <see cref="LeafGrabRule"/>) y arrastrarla al otro lado (hojear18: pasa si cruza la mitad, si no vuelve) o barrer la
+        /// pagina sin agarrar (libros23, <see cref="PageSwipe"/>). El Gatillo de abajo no pasa por aca: agarra el libro.
         /// </summary>
         private void HandleHand(bool other)
         {
@@ -726,7 +746,7 @@ namespace SpellSimulator.Player
             if ((onPanel && buttonArmed) || (rayPanel && pinchDown)) { buttonArmed = false; ShowAsPanel(); return; }
 
             // Borde o esquina de la hoja: agarrar y arrastrar. El derecho pasa a la siguiente, el izquierdo vuelve a la anterior.
-            if (pinchDown && leafMode == LeafMode.None && (edgeR || edgeL))
+            if (leafMode == LeafMode.None && LeafGrabRule.TakesLeaf(pinchDown, interactor.VrHandFreeForPage(other), edgeR || edgeL))
             {
                 cornerPinched = true;
                 leafHand = other;
@@ -789,7 +809,7 @@ namespace SpellSimulator.Player
         }
 
         /// <summary>
-        /// True si el boton de agarrar de esa mano es de la hoja del libro este cuadro: la esta arrastrando, o lo acaba de apretar sobre
+        /// True si el boton de la hoja de esa mano (Gatillo de arriba, libros24) es de la hoja del libro este cuadro: la esta arrastrando, o lo acaba de apretar sobre
         /// el borde (hojear18). Lo consulta el interactor (via <see cref="VrPageFlip.ClaimsGrab"/>) para no agarrar ni dibujar con el.
         /// </summary>
         public static bool ClaimsGrab(bool right)
@@ -800,17 +820,17 @@ namespace SpellSimulator.Player
             if (instance.leafMode == LeafMode.Drag) return true;
             if (!PageGrabInput.Down(instance.interactor, instance.reader, right)) return false;
             Vector3 p = instance.interactor.VrGrabPoint(right);
-            return instance.InEdge(p, true, out _) || instance.InEdge(p, false, out _);
+            return LeafGrabRule.TakesLeaf(true, instance.interactor.VrHandFreeForPage(right), instance.InEdge(p, true, out _) || instance.InEdge(p, false, out _));
         }
 
-        /// <summary>Libro de atril: el boton de agarrar de esa mano es de la hoja (la arrastra, o lo acaba de apretar sobre el borde).</summary>
+        /// <summary>Libro de atril: el boton de la hoja de esa mano (Gatillo de arriba) es de la hoja (la arrastra, o lo acaba de apretar sobre el borde).</summary>
         private bool LecternClaims(bool right)
         {
             if (!open || interactor == null || !root.gameObject.activeSelf || !PlatformDetector.IsVR) return false;
             if (leafMode == LeafMode.Drag) return right == leafHand;
             if (!PageGrabInput.Down(interactor, reader, right)) return false;
             Vector3 p = interactor.VrGrabPoint(right);
-            return InEdge(p, true, out _) || InEdge(p, false, out _);
+            return LeafGrabRule.TakesLeaf(true, interactor.VrHandFreeForPage(right), InEdge(p, true, out _) || InEdge(p, false, out _));
         }
 
         private Vector3 FingerTip(bool right)
@@ -1028,7 +1048,8 @@ namespace SpellSimulator.Player
             leftSub = Text("Subtitulo", leftPage, new Vector2(0f, -0.025f), new Vector2(ContentWidth, 0.03f), SmallSize * 1.15f, TextAlignmentOptions.Center, true);
             leftCaption = Text("Leyenda", leftPage, new Vector2(0f, -0.06f), new Vector2(ContentWidth, 0.02f), HeadingSize * 0.85f, TextAlignmentOptions.Center, false);
             hintText = Text("Pista", leftPage, new Vector2(0f, -0.106f), new Vector2(ContentWidth, 0.012f), SmallSize * 0.85f, TextAlignmentOptions.Center, true);
-            hintText.text = GrimoireTexts.BookHintTurn + "  ·  " + GrimoireTexts.BookHintPanel;
+            hintSet = false;
+            RefreshHint();
             // La pista crecio con «arrastrá el borde» (hojear18): se achica sola para entrar en una linea.
             hintText.enableAutoSizing = true;
             hintText.fontSizeMax = SmallSize * 0.85f;

@@ -56,6 +56,8 @@ namespace SpellSimulator.Lab
         private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
         private static readonly Color LightBox = new Color(0.93f, 0.8f, 0.55f);
         private static readonly Color HeavyBox = new Color(0.35f, 0.22f, 0.14f);
+        /// <summary>estandares24: tinte de la caja de madera estandar (multiplica el color de la madera): blanco = liviana, oscuro = pesada.</summary>
+        private static readonly Color LightCrateTint = new Color(1f, 1f, 1f), HeavyCrateTint = new Color(0.45f, 0.4f, 0.38f);
 
         /// <summary>Mesa activa (null si no hay laboratorio en la escena).</summary>
         public static LabSpawner Current { get; private set; }
@@ -76,6 +78,8 @@ namespace SpellSimulator.Lab
         [Header("Look (opcional)")]
         [SerializeField, Tooltip("Material de las cajas (vacio = URP/Lit creado en runtime).")]
         private Material boxMaterial;
+        [SerializeField, Tooltip("Malla de la caja estandar (SM_Caja_Unidad, 1 m centrada; la asigna el generador). Vacio = cubo liso.")]
+        private Mesh boxMesh;
         [SerializeField, Tooltip("Material de las rayas del viento (vacio = URP Particles/Unlit creado en runtime).")]
         private Material windParticleMaterial;
 
@@ -238,6 +242,13 @@ namespace SpellSimulator.Lab
             go.transform.SetParent(Root(), false);
             go.transform.SetPositionAndRotation(position, Quaternion.Euler(0f, boxAnchor.eulerAngles.y, 0f));
             go.transform.localScale = Vector3.one * BoxSize;
+            // estandares24: la caja estandar del mundo (la misma de la biblioteca de la torre) en vez del cubo liso; el collider sigue siendo
+            // el del cubo (1 m escalado). Como las otras cajas, no recibe sombra (caras negras en Quest) pero la proyecta.
+            if (boxMesh != null)
+            {
+                go.GetComponent<MeshFilter>().sharedMesh = boxMesh;
+                go.GetComponent<MeshRenderer>().receiveShadows = false;
+            }
 
             var renderer = go.GetComponent<Renderer>();
             Material material = boxMaterial != null ? boxMaterial : BoxFallbackMaterial();
@@ -356,7 +367,8 @@ namespace SpellSimulator.Lab
         private void Tint(Renderer renderer, float mass)
         {
             block.Clear();
-            block.SetColor(BaseColorId, Color.Lerp(LightBox, HeavyBox, LabParameterMath.Normalized(mass, LabCatalog.Get(LabVariableId.Mass))));
+            float t = LabParameterMath.Normalized(mass, LabCatalog.Get(LabVariableId.Mass));
+            block.SetColor(BaseColorId, boxMesh != null ? Color.Lerp(LightCrateTint, HeavyCrateTint, t) : Color.Lerp(LightBox, HeavyBox, t));
             renderer.SetPropertyBlock(block);
         }
 

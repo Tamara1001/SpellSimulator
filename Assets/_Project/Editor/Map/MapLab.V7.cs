@@ -299,8 +299,11 @@ namespace SpellSimulator.EditorTools.Map
 
             // Ayuda en el listón de abajo, de cara al jugador.
             Vector3 ledge = EaselBoard - EaselUp * 0.33f + EaselNormal * 0.075f;
-            Text(easel, "PadHint", ledge, Quaternion.LookRotation(-EaselNormal, EaselUp), new Vector2(0.62f, 0.035f), 0.19f, TextDark,
-                "Dibujá con tu lapicera · PC: Tab = vista completa");
+            // textos24: la Tab es de PC; en VR la vista de frente es el clic del stick derecho (DeviceText cambia el texto en el juego).
+            var padHint = Text(easel, "PadHint", ledge, Quaternion.LookRotation(-EaselNormal, EaselUp), new Vector2(0.62f, 0.035f), 0.19f, TextDark,
+                "Dibujá con tu lapicera · [Tab]: vista completa");
+            padHint.gameObject.AddComponent<SpellSimulator.World.DeviceText>().Setup(padHint, "Dibujá con tu lapicera · [Tab]: vista completa",
+                "Dibujá con tu lapicera · [Stick der.] clic: de frente", "Dibujá con tu lapicera");
 
             var pad = padGo.AddComponent<LabSketchPad>();
             pad.Configure(canvas, caster);
@@ -483,6 +486,8 @@ namespace SpellSimulator.EditorTools.Map
 
         /// <summary>Inclinación del tablero del atril del grimorio (° desde la vertical, hacia atrás): 40° sobre la horizontal.</summary>
         private const float LecternTilt = 50f;
+        /// <summary>Alto del centro del tablero del grimorio: el de los atriles de libro (atriles24; antes 1,0 m).</summary>
+        private const float GrimoireBoardY = MapTutorialStations.BookLecternY;
         /// <summary>Estante del botón «Grimorio» en el marco del atril (la cara de arriba en y).</summary>
         private static readonly Vector3 GrimoireShelfLocal = new Vector3(0.2f, 0.9f, -0.3f);
 
@@ -493,17 +498,13 @@ namespace SpellSimulator.EditorTools.Map
         /// </summary>
         private static void GrimoireLectern(Transform bench, Material material, LabSealBench sealBench)
         {
-            const float boardY = 1.0f, boardThickness = 0.025f;
             Vector2 size = LabArcLayout.GrimoireSize;
             Quaternion tilt = Quaternion.Euler(LecternTilt, 0f, 0f);
-            Vector3 boardCenter = new Vector3(0f, boardY, 0f);
+            Vector3 boardCenter = new Vector3(0f, GrimoireBoardY, 0f);
             Vector3 normal = tilt * Vector3.back;   // cara del tablero: hacia el jugador y arriba
             var b = new LowPolyMesh();
-            b.Box(Matrix4x4.Translate(new Vector3(0f, 0.02f, 0.03f)), new Vector3(0.36f, 0.04f, 0.32f), WoodB);
-            b.Box(Matrix4x4.Translate(new Vector3(0f, boardY * 0.5f, 0.03f)), new Vector3(0.07f, boardY, 0.07f), WoodB);
-            b.Box(Matrix4x4.TRS(boardCenter, tilt, Vector3.one), new Vector3(size.x, size.y, boardThickness), WoodA, Plank);
-            // Tope en el borde de abajo para que el libro «apoye».
-            b.Box(Matrix4x4.TRS(boardCenter + tilt * new Vector3(0f, -size.y * 0.5f, -0.02f), tilt, Vector3.one), new Vector3(size.x, 0.02f, 0.04f), Brass);
+            // atriles24: el atril alto del laboratorio (el mismo de todos los atriles), tabla maciza con repisa abajo donde el libro «apoya».
+            var (colCenter, colSize) = MapTutorialStations.LabLectern(b, Matrix4x4.identity, boardCenter, LecternTilt, size, 0f, 0f);
             // Pie y estante del botón, adelante y hacia el frente del arco (+X local): a ~0,97 m del puesto, fuera del escritorio
             // del sello y por debajo de la línea de la vista al libro.
             b.Box(Matrix4x4.Translate(new Vector3(GrimoireShelfLocal.x, 0.43f, GrimoireShelfLocal.z)), new Vector3(0.04f, 0.86f, 0.04f), WoodB);
@@ -513,8 +514,8 @@ namespace SpellSimulator.EditorTools.Map
                 LabArcLayout.Point(LabArcLayout.GrimoireDeg, LabArcLayout.GrimoireRadius), LabArcLayout.Facing(LabArcLayout.GrimoireDeg));
             lectern.isStatic = true;
             var col = lectern.AddComponent<BoxCollider>();
-            col.center = new Vector3(0f, boardY * 0.5f, 0.03f);
-            col.size = new Vector3(0.2f, boardY, 0.2f);
+            col.center = colCenter;
+            col.size = colSize;
 
             // Pose del libro: centrado sobre el tablero, un poco por encima, inclinado igual (+Z alejándose del jugador).
             var dock = Child(lectern.transform, "GrimoireDock", boardCenter + normal * 0.03f).transform;
@@ -582,7 +583,8 @@ namespace SpellSimulator.EditorTools.Map
         private static void AdvancedPanel(Transform bench, Material material, LabSealBench sealBench)
         {
             Transform s = StandingPanel(bench, material, "LabPanel_Advanced", AdvancedPanelLocal, "Sello avanzado",
-                "Tocá las flechas para cambiar un paso. PC: también arrastrá o usá la rueda; doble clic vuelve al valor inicial.");
+                "Tocá las flechas para cambiar un paso. También arrastrá o usá la [Rueda]; doble [Clic]: valor inicial.",
+                "Tocá las flechas para cambiar un paso.");
             var items = new (Ctl ctl, string label)[]
             {
                 (new Ctl(LabSealVarId.SigilScale, LabControlKind.Slider, "Tamaño del sigilo"), "Tamaño del sigilo"),
@@ -625,7 +627,7 @@ namespace SpellSimulator.EditorTools.Map
         /// Tablero de pie (madera con marco salvia, inclinado 12° hacia atrás, centro a LabArcLayout.HutchCenterY) mirando al jugador, con título arriba y
         /// tira de ayuda abajo (<see cref="LabHelpStrip"/>). Devuelve el marco de su cara: +X a lo ancho, +Z hacia arriba, +Y la normal.
         /// </summary>
-        private static Transform StandingPanel(Transform bench, Material material, string name, Vector3 local, string title, string idle)
+        private static Transform StandingPanel(Transform bench, Material material, string name, Vector3 local, string title, string idle, string idleVr = null)
         {
             // L20a: alzado detrás del escritorio (el borde de abajo pasa por encima del respaldo del escritorio, 1,22 m), pies cortos
             // que no se meten debajo del escritorio.
@@ -663,7 +665,7 @@ namespace SpellSimulator.EditorTools.Map
             var help = Text(face, "Help", new Vector3(0f, SurfaceTextY, -height * 0.5f + 0.045f), Lying, new Vector2(width - 0.12f, 0.045f), 0.15f, TextDark, idle);
             help.textWrappingMode = TextWrappingModes.Normal;
             var strip = panel.AddComponent<LabHelpStrip>();
-            strip.Configure(help, panel.transform, idle);
+            strip.Configure(help, panel.transform, idle, idleVr);
             EditorUtility.SetDirty(strip);
             return face;
         }
@@ -941,21 +943,26 @@ namespace SpellSimulator.EditorTools.Map
             EditorUtility.SetDirty(grid);
         }
 
-        /// <summary>Dos faroles de pie entre los escritorios y los atriles (solo emisivo + bloom), fuera de la vista de la pista.</summary>
+        /// <summary>
+        /// Dos faroles de pie entre los escritorios y los atriles (solo emisivo + bloom), fuera de la vista de la pista. estandares24: el mismo
+        /// poste con el farol estandar arriba (farol de cristal de luz24, WhaProps.CocoLanternInto: encendido por el vidrio HDR, con pie porque
+        /// se apoya; el vidrio transparente se lo pone LanternGlassSetup al final del Build) en vez del farol viejo de vidrio cubico.
+        /// </summary>
         private static void LampsV7(Transform bench, Material material)
         {
             Mesh lamp = Cached("Lab_BenchLamp", () =>
             {
                 var b = new LowPolyMesh();
                 b.Frustum(Matrix4x4.identity, 0.03f, 0.025f, 0f, 1.85f, 6, WoodB);
-                b.Box(Matrix4x4.Translate(new Vector3(0f, 1.87f, 0f)), new Vector3(0.12f, 0.03f, 0.12f), Iron);
-                b.Box(Matrix4x4.Translate(new Vector3(0f, 1.97f, 0f)), new Vector3(0.09f, 0.17f, 0.09f), TowerBuilder.LanternGlow);
-                b.Frustum(Matrix4x4.Translate(new Vector3(0f, 2.05f, 0f)), 0.1f, 0.02f, 0f, 0.08f, 4, Iron, true, true);
-                b.Frustum(Matrix4x4.Translate(new Vector3(0f, 1.9f, 0f)), 0.075f, 0.075f, 0f, 0.14f, 8, TowerBuilder.LanternGlow * 0.45f, false);
+                b.Box(Matrix4x4.Translate(new Vector3(0f, 1.865f, 0f)), new Vector3(0.12f, 0.03f, 0.12f), Iron);
+                WhaProps.CocoLanternInto(b, new Vector3(0f, LabLampTop, 0f), LabLampHeight, TowerBuilder.LanternGlow);
                 return b;
             });
             foreach (float sx in new[] { -1f, 1f })
                 Part(sx < 0f ? "LabLamp_L" : "LabLamp_R", bench, lamp, material, LabArcLayout.Point(sx * LabArcLayout.LampDeg, LabArcLayout.LampRadius), Quaternion.identity).isStatic = true;
         }
+
+        /// <summary>Base (m, sobre el piso) y alto del farol de cristal de los faroles del laboratorio: apoyado en la chapa del poste.</summary>
+        internal const float LabLampTop = 1.88f, LabLampHeight = 0.38f;
     }
 }

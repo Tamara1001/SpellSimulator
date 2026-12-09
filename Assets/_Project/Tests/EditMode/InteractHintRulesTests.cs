@@ -147,7 +147,7 @@ namespace SpellSimulator.Tests
         public void NombresDeLaTorre_CoincidenConElGenerador()
         {
             Assert.AreEqual(MapTutorial.PropsName, TowerTutorialNames.Props);
-            Assert.AreEqual(MapTutorial.ClothName, TowerTutorialNames.Cloth);
+            Assert.AreEqual(MapTutorial.StoneDoorName, TowerTutorialNames.StoneDoor);
             Assert.AreEqual(MapTutorial.EaselEarthName, TowerTutorialNames.EaselEarth);
             Assert.AreEqual(MapTutorial.EaselDoorName, TowerTutorialNames.EaselDoor);
         }

@@ -42,9 +42,21 @@ namespace SpellSimulator.Tests
         [Test]
         public void SinEntrada_SinIcono()
         {
-            Assert.IsFalse(SignIconMath.TryGet("Sign_NoDamage", out _));
+            Assert.IsFalse(SignIconMath.TryGet("Sign_QueNoExiste", out _));
             Assert.IsFalse(SignIconMath.TryGet("", out _));
             Assert.IsFalse(SignIconMath.TryGet(null, out _));
+        }
+
+        [Test]
+        public void Textos24_CartelesQueNoTenianIcono()
+        {
+            foreach (string name in new[] { "Sign_Struct_Cabin_1", "Sign_Struct_Cabin_2", "Sign_NoDamage", "Shop_Note_Pens", "Shop_Note_Canvas",
+                         "Shop_Note_Ink", "Shop_Note_Stamps", "Shop_Note_Runes" })
+                Assert.IsTrue(SignIconMath.TryGet(name, out _), name);
+            Assert.IsTrue(SignIconMath.TryGet("Toy_BellSign", out var bell));
+            Assert.AreEqual("glyph_wind_directs_air", bell.For(HintDevice.Pc), "en PC la campana no se alcanza: Ráfaga");
+            Assert.AreEqual("hand_palm", bell.For(HintDevice.Controllers));
+            Assert.AreEqual("hand_palm", bell.For(HintDevice.Hands));
         }
 
         [Test]

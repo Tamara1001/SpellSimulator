@@ -96,7 +96,7 @@ namespace SpellSimulator.World.Map
         /// juguete. El harness lo mide igual (que el sello salga y el juguete reaccione), pero no se le muestra al jugador.
         /// </summary>
         public bool Toy;
-        /// <summary>Linea del cartelito de un juguete («Probá: …»), debajo de la plaquita con el sello.</summary>
+        /// <summary>Linea del cartelito de un juguete («Probá: …»), debajo de la plaquita con el sello. textos24: tres renglones cortos escritos (el cartelito no corta solo).</summary>
         public string Hint;
         /// <summary>El objeto en <see cref="AimPoint"/> es el prisma del rincon: destella si le pasa cerca un hechizo de cristal (PrismFlash).</summary>
         public bool PrismFlash;
@@ -351,32 +351,32 @@ namespace SpellSimulator.World.Map
                 // ---- Juguetes de fisica (Docs/TUTORIALCITOS_JUGUETES.md, aprobado por Tamara 2026-12-07): sin premio, lugares confirmados con fisica.
                 // Puente colgante del arroyo (mundo): atril de costado en la orilla A, apuntando al centro del cruce (-50,95; -23,98).
                 new TutorialChallenge { Id = "toy.bridge", Toy = true, Site = WorldSite, Sign = "Toy_Bridge", Sigil = "wind-directs-air", SignId = "column", SignCount = 2, SignAngle = 0f,
-                    Recipe = "gust", Hint = "Probá: soplá el puente con <b>Ráfaga</b>. Se hamaca; una roca pesada lo corta.",
+                    Recipe = "gust", Hint = "Probá: soplá el puente\ncon <b>Ráfaga</b>: se hamaca\nUna roca pesada lo corta",
                     Canvas = ChallengeCanvas.PaperUpright, CanvasAt = new Vector3(-47.2f, 1.3f, -28.2f), Aim = new Vector3(-0.66f, -0.15f, 0.75f),
                     StandAt = new Vector3(-46.67f, 0f, -28.8f), Goal = ChallengeGoal.TargetsMoved, Targets = BridgePlanks, Wait = 5f },
                 // Rampa de troncos del taller de piedra: el tronco baja por z 4,4 (x 8,6 → 5,2) y rueda hacia -x; papel acostado al costado.
                 new TutorialChallenge { Id = "toy.chute", Toy = true, Site = EarthSite, Sign = "Toy_LogChute", Sigil = "earth", SignId = "column", SignCount = 2, SignAngle = 0f,
-                    Recipe = "stone_wall", Hint = "Probá: un <b>Muro de piedra</b> en el camino del tronco. Lo frena o lo desvía.",
+                    Recipe = "stone_wall", Hint = "Probá: un <b>Muro de piedra</b>\nen el camino del tronco\nLo frena o lo desvía",
                     Canvas = ChallengeCanvas.PaperFlat, CanvasAt = new Vector3(5.2f, 0.03f, 2.6f), Aim = up, StandAt = new Vector3(5.2f, 0f, 1.8f),
                     Goal = ChallengeGoal.EarthBody },
                 // Fogata del campo de fuego: pozo en (0; -2), columna de aire caliente de 0,8 m, farolitos sobre la mesa (x 2,8..3,1, z -2,75..-3,12).
                 new TutorialChallenge { Id = "toy.campfire", Toy = true, Site = FireSite, Sign = "Toy_Campfire", Sigil = "fire", SignId = "column", SignCount = 1,
-                    Recipe = "small_flame", Hint = "Probá: prendé la leña con <b>Llama pequeña</b>. El aire caliente sube los farolitos.",
+                    Recipe = "small_flame", Hint = "Probá: prendé la leña\ncon <b>Llama pequeña</b>\nEl aire sube los farolitos",
                     Canvas = ChallengeCanvas.PaperUpright, CanvasAt = new Vector3(1.4f, 1.3f, -0.6f), StandAt = new Vector3(2.0f, 0f, 0.05f),
                     Goal = ChallengeGoal.TargetsBurning, Targets = CampfireLogs, Wait = 5f },
                 // Barquitos (mundo): en la orilla, al costado del laboratorio del lago; los botes quedan hacia (-0,64; 0,77) desde el sitio.
                 new TutorialChallenge { Id = "toy.boats", Toy = true, Site = WorldSite, Sign = "Toy_Boats", Sigil = "wind-directs-air", SignId = "column", SignCount = 2, SignAngle = 0f,
-                    Recipe = "gust", Hint = "Probá: soplá las velas con <b>Ráfaga</b>. El <b>Chorro de agua</b> también los empuja.",
+                    Recipe = "gust", Hint = "Probá: soplá las velas\ncon <b>Ráfaga</b> o con\nun <b>Chorro de agua</b>",
                     Canvas = ChallengeCanvas.PaperUpright, CanvasAt = new Vector3(-24.3f, 1.3f, -32.2f), StandAt = new Vector3(-23.79f, 0f, -32.82f),
                     Goal = ChallengeGoal.TargetsMoved, Targets = Boats, Wait = 5f },
                 // Aro que cuenta (campo de viento): de costado, fuera de la linea centro → aro; apunta al aro y empuja la caja C (0; 6,5).
                 new TutorialChallenge { Id = "toy.ring", Toy = true, Site = WindSite, Sign = "Toy_RingCounter", Sigil = "wind-directs-air", SignId = "column", SignCount = 2, SignAngle = 0f,
-                    Recipe = "gust", Hint = "Probá: pasá una caja por el aro con <b>Ráfaga</b>. Cada pasada prende una cuenta.",
+                    Recipe = "gust", Hint = "Probá: pasá una caja\npor el aro con <b>Ráfaga</b>\nCada pasada suma una cuenta",
                     Canvas = ChallengeCanvas.PaperUpright, CanvasAt = new Vector3(1.8f, 1.3f, 7.0f), StandAt = new Vector3(2.34f, 0f, 6.41f),
                     Goal = ChallengeGoal.TargetThroughRing, Targets = WindCrateC, TargetMass = LightCrateMass, Wait = 5f },
                 // Molino (campo de viento): rotor en (-4,2; 10,2) a ~3,1 m; el atril queda al costado, fuera de la linea centro → molino.
                 new TutorialChallenge { Id = "toy.windmill", Toy = true, Site = WindSite, Sign = "Toy_Windmill", Sigil = "wind-directs-air", SignId = "column", SignCount = 2, SignAngle = 0f,
-                    Recipe = "gust", Hint = "Probá: soplá las palas con <b>Ráfaga</b>. El molino gira y sube el balde.",
+                    Recipe = "gust", Hint = "Probá: soplá las palas\ncon <b>Ráfaga</b>: el molino\ngira y sube el balde",
                     Canvas = ChallengeCanvas.PaperUpright, CanvasAt = new Vector3(-5.6f, 1.3f, 8.6f), Aim = new Vector3(1.4f, 1.8f, 1.6f),
                     StandAt = new Vector3(-6.13f, 0f, 8.0f), Goal = ChallengeGoal.TargetsLifted, Targets = MillBucket, Wait = 6f },
             };

@@ -7,7 +7,7 @@ namespace SpellSimulator.Player
 {
     /// <summary>
     /// [VR] Hojear un cuaderno con la otra mano (hojear18, pedido de Tamara). Con el cuaderno en una mano, la otra agarra el borde
-    /// o una esquina de la hoja (gatillo con mandos, pellizco con las manos) y la arrastra al otro lado: la hoja se dobla siguiendo
+    /// o una esquina de la hoja (Gatillo de arriba con mandos desde libros24, pellizco con las manos) y la arrastra al otro lado: la hoja se dobla siguiendo
     /// la mano; si pasa de la mitad da vuelta y vibra, si no vuelve sola. El borde derecho pasa a la siguiente, el del espiral
     /// (izquierdo) trae la anterior. El stick derecho a los lados sigue pasando de pagina (PlayerInteractor.HandlePageKeys).
     /// El libro abierto en la mano tiene su propia hoja (<see cref="VrHeldBook"/>); los dos comparten <see cref="PageFlipMath"/>,
@@ -55,9 +55,10 @@ namespace SpellSimulator.Player
         public static bool Busy => instance != null && instance.state != State.Idle;
 
         /// <summary>
-        /// True si el boton de agarrar de esa mano es de una hoja este cuadro: la esta arrastrando, o lo acaba de apretar sobre el
-        /// borde de un cuaderno sostenido o del libro abierto en la mano. El interactor lo consulta para no agarrar ni dibujar con ese
-        /// mismo apretón; no depende del orden de ejecucion entre componentes.
+        /// True si el boton de la hoja de esa mano (Gatillo de arriba desde libros24; pellizco con las manos) es de una hoja este
+        /// cuadro: la esta arrastrando, o lo acaba de apretar sobre el borde de un cuaderno sostenido, del libro abierto en la mano o de
+        /// un libro de atril. El interactor lo consulta para no dibujar con ese mismo apretón (el Gatillo de abajo ya no se reserva:
+        /// siempre agarra, <see cref="LeafGrabRule"/>); no depende del orden de ejecucion entre componentes.
         /// </summary>
         public static bool ClaimsGrab(bool right) => (instance != null && instance.Claims(right)) || VrHeldBook.ClaimsGrab(right);
 
@@ -121,8 +122,9 @@ namespace SpellSimulator.Player
 
         private void TryBegin(GameObject held, bool free)
         {
-            if (!PageGrabInput.Down(interactor, reader, free) || !interactor.VrHandFreeForPage(free)) return;
-            if (!ZoneAt(held.transform, free, out bool next)) return;
+            if (!PageGrabInput.Down(interactor, reader, free)) return;
+            bool onEdge = ZoneAt(held.transform, free, out bool next);
+            if (!LeafGrabRule.TakesLeaf(true, interactor.VrHandFreeForPage(free), onEdge)) return;
             Begin(held, free, next);
         }
 
@@ -200,7 +202,7 @@ namespace SpellSimulator.Player
             if (VrHeldBook.IsReading) return false;
             GameObject held = interactor.VrHeldPageable(out bool holdRight);
             if (held == null || right == holdRight) return false;
-            return PageGrabInput.Down(interactor, reader, right) && interactor.VrHandFreeForPage(right) && ZoneAt(held.transform, right, out _);
+            return LeafGrabRule.TakesLeaf(PageGrabInput.Down(interactor, reader, right), interactor.VrHandFreeForPage(right), ZoneAt(held.transform, right, out _));
         }
 
         /// <summary>True si la mano libre esta sobre un borde que se puede pasar; <paramref name="next"/>: el derecho (a la siguiente).</summary>
@@ -415,20 +417,34 @@ namespace SpellSimulator.Player
     }
 
     /// <summary>
-    /// [VR] El boton de agarrar una hoja con la otra mano (hojear18): con mandos, el gatillo con histeresis de
-    /// <see cref="VrGrabInput"/> (el mismo de agarrar, agarre17); con las manos, el pellizco del indice (no el puño, que es agarrar,
-    /// manos18). Se calcula una vez por cuadro, la primera vez que alguien pregunta.
+    /// [VR] El boton de agarrar una hoja con la otra mano (hojear18). Con mandos, desde libros24 el <b>Gatillo de arriba</b> (usar,
+    /// indice) con la histeresis de <see cref="GrabTriggerMath"/>: antes era el Gatillo de abajo (agarre) y al errarle al borde se
+    /// agarraba el libro entero (Tamara); ahora el de abajo siempre es del libro (<see cref="LeafGrabRule"/>). Con las manos, el
+    /// pellizco del indice, que ya hace de Gatillo de arriba (no el puño, que es agarrar, manos18). Se calcula una vez por cuadro,
+    /// la primera vez que alguien pregunta.
     /// </summary>
     public static class PageGrabInput
     {
-        private static int frame = -1;
+        private static int frame = -1, triggerFrame = -1;
         private static readonly GrabTriggerMath.State left = new GrabTriggerMath.State(), right = new GrabTriggerMath.State();
+        private static readonly GrabTriggerMath.State triggerLeft = new GrabTriggerMath.State(), triggerRight = new GrabTriggerMath.State();
 
         public static bool Down(PlayerInteractor interactor, PlayerInputReader reader, bool isRight) =>
-            PlatformDetector.HandsActive ? Pinch(interactor, isRight).Down : VrGrabInput.Down(reader, isRight);
+            PlatformDetector.HandsActive ? Pinch(interactor, isRight).Down : Trigger(reader, isRight).Down;
 
         public static bool Held(PlayerInteractor interactor, PlayerInputReader reader, bool isRight) =>
-            PlatformDetector.HandsActive ? Pinch(interactor, isRight).Held : VrGrabInput.Held(reader, isRight);
+            PlatformDetector.HandsActive ? Pinch(interactor, isRight).Held : Trigger(reader, isRight).Held;
+
+        private static GrabTriggerMath.State Trigger(PlayerInputReader reader, bool isRight)
+        {
+            if (triggerFrame != Time.frameCount && reader != null)
+            {
+                triggerFrame = Time.frameCount;
+                triggerLeft.Step(reader.VrTrigger(false));
+                triggerRight.Step(reader.VrTrigger(true));
+            }
+            return isRight ? triggerRight : triggerLeft;
+        }
 
         private static GrabTriggerMath.State Pinch(PlayerInteractor interactor, bool isRight)
         {

@@ -16,6 +16,12 @@ namespace SpellSimulator.UI
         private readonly RenderTexture texture;
         private readonly Material material;
 
+        /// <summary>
+        /// Todas las tarjetas creadas (barra y botones de la muñeca, ayuda de la palma, cartel de controles, nota del cinturón). Los
+        /// carteles chicos de VR las esquivan cuando están visibles: tienen más prioridad (paneles24).
+        /// </summary>
+        public static readonly System.Collections.Generic.List<VrCard> All = new System.Collections.Generic.List<VrCard>();
+
         /// <summary>El pergamino: agregarle titulo y filas.</summary>
         public VisualElement Card { get; }
         /// <summary>Cuadro del mundo (posicion y rotacion las pone quien la usa; su +Z se aleja del jugador).</summary>
@@ -59,6 +65,7 @@ namespace SpellSimulator.UI
             Height = meters * height / width;
             quad.transform.localScale = new Vector3(meters, Height, 1f);
             Visible = false;
+            All.Add(this);
         }
 
         /// <summary>Crea la tarjeta tomando tema y estilos de la interfaz del juego; null si no hay interfaz en la escena.</summary>
@@ -111,6 +118,7 @@ namespace SpellSimulator.UI
 
         public void Destroy()
         {
+            All.Remove(this);
             if (quad != null) Object.Destroy(quad);
             if (documentObject != null) Object.Destroy(documentObject);
             if (settings != null) Object.Destroy(settings);

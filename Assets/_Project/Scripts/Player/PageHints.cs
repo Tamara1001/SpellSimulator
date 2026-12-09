@@ -13,7 +13,9 @@ namespace SpellSimulator.Player
         public const string Topic = "hojear";
         public const float Seconds = 6f;
 
-        public static string Text => PlatformDetector.IsVR ? GrimoireTexts.PageHintVr : GrimoireTexts.PageHintPc;
+        // libros24: con las manos la hoja se agarra con el pellizco; con mandos, con el gatillo de arriba.
+        public static string Text => !PlatformDetector.IsVR ? GrimoireTexts.PageHintPc
+            : PlatformDetector.HandsActive ? GrimoireTexts.PageHintHands : GrimoireTexts.PageHintVr;
 
         /// <summary>Una vez por agarre o apertura, no por cuadro. <paramref name="hand"/>: la que sostiene (el cartel sale al lado).</summary>
         public static bool Show(HandType hand) => Hints.Show(Topic, Text, Seconds, hand);

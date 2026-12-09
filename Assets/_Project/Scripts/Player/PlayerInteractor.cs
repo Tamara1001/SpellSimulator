@@ -242,8 +242,9 @@ namespace SpellSimulator.Player
         private void HandleInteraction()
         {
             bool touch = PlatformDetector.IsVR && !PlatformDetector.HandsActive;
-            // El apretón sobre el borde de una hoja (cuaderno o libro en la mano) es para hojear, no para agarrar (hojear18).
-            bool triggerGrab = touch && VrTriggerPressed(rayRight) && !IsHandOccupied(rayRight) && !VrPageFlip.ClaimsGrab(rayRight)
+            // libros24: el Gatillo de abajo siempre agarra (también sobre el borde de una hoja: levanta el libro del atril); la hoja
+            // se agarra con el Gatillo de arriba (LeafGrabRule). Antes (hojear18) el apretón sobre el borde se reservaba para hojear.
+            bool triggerGrab = touch && VrTriggerPressed(rayRight) && !IsHandOccupied(rayRight)
                 && !VrHandHoldsOther(rayRight) && !VrBeltCanGrab(rayRight);
             if ((!inputReader.IsInteracting && !triggerGrab) || IsManipulating || BeltClaimsGrip) return;
 

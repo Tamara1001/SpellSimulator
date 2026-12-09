@@ -182,8 +182,9 @@ namespace SpellSimulator.EditorTools.Map
                     break;
                 case 1:
                     // Lienzo enmarcado de pie sobre su soporte, banco enfrente y maceta.
-                    // Caballete grande (misma estructura que los demas).
-                    Easel(template, material, $"Easel_{id}_Big", ground, yaw, true, 1.4f, 1.6f, $"Canvas_{id}");
+                    // Caballete grande (misma estructura que los demas). estandares24: el de 100 × 140, la medida del papel (el de 140 × 160
+                    // dejaba 20 cm de aire a cada lado).
+                    Easel(template, material, $"Easel_{id}_Big", ground, yaw, true, 1f, 1.4f, $"Canvas_{id}");
                     Parent(GameObject.Find($"Easel_{id}_Big"), root);
                     MovablesSetup.Prop(root, material, $"Bench_{id}", MovablesSetup.Kind.Bench, At(0f, 2.4f), yaw, true);
                     MovablesSetup.Prop(root, material, $"Pot_{id}", MovablesSetup.Kind.Pot, At(1.7f, 0.3f), 0f, true);

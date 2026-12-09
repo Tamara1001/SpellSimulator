@@ -47,8 +47,8 @@ namespace SpellSimulator.Player
             "<b>De cerca</b> (la mano al lado, contorno celeste): queda pegado a la mano; otro toque del Gatillo de abajo lo suelta.\n" +
             "<b>De lejos</b> (con el rayo): mantené el Gatillo de abajo; el stick lo acerca o aleja y al soltar lo arrojás.\n" +
             "<b>Herramientas</b>: quedan en la mano; otro toque del Gatillo de abajo las suelta (junto a la cintura, a su funda; lejos caen despacio y brillan). Dibujar: apoyá la punta; a distancia, el Gatillo.\n" +
-            "<b>Cintura</b>: con el Gatillo de abajo sacás herramientas, frascos de tinta (mojá la pluma) y el grimorio. <b>Hojear</b> (atril, libro o cuaderno): barré la página\n" +
-            "con la mano sin agarrar, o agarrá el borde con el gatillo de abajo y arrastralo (stick a los lados: también pasa); las pestañas de colores se tocan o se apuntan + gatillo de arriba.</color>";
+            "<b>Cintura</b>: con el Gatillo de abajo sacás herramientas, frascos de tinta (mojá la pluma) y el grimorio. <b>Hojear</b> (atril, libro o cuaderno): agarrá el borde\n" +
+            "con el Gatillo de arriba y arrastralo (el de abajo agarra el libro), o barré la página sin agarrar (stick a los lados: también pasa); las pestañas de colores se tocan o se apuntan + Gatillo de arriba.</color>";
 
         private const string HandsFooter =
             "<color=#6E5238>Cerrá la mano sobre este cartel para moverlo. Para volver a verlo: botón «Ayuda» del reloj derecho (dos toques) o la nota del cinturón.</color>";
@@ -119,7 +119,7 @@ namespace SpellSimulator.Player
             "<b>Extras</b>: teletransporte (señalá con el índice izquierdo y pellizcá) · juntar las palmas y separarlas = grimorio\n" +
             "     · marco con pulgares e índices = vista de frente · empujar o tirar lo que flota con la palma abierta\n" +
             "     · sacudir la mano abierta sobre la hoja = borra el trazo más cercano (lejos: limpia el dedo)\n" +
-            "<b>Hojear</b> (atril, libro o cuaderno): barré la página con la mano abierta, o pellizcá el borde y arrastralo al otro lado · tocá una pestaña de colores: salta a esa hoja";
+            "<b>Hojear</b> (atril, libro o cuaderno): pellizcá el borde y arrastralo al otro lado (cerrar la mano agarra el libro), o barré la página con la mano abierta · tocá una pestaña de colores: salta a esa hoja";
 
         public void Init(PlayerInputReader reader)
         {
@@ -220,12 +220,13 @@ namespace SpellSimulator.Player
             if (card != null && builtForHands != PlatformDetector.HandsActive) { card.Destroy(); card = null; }
             if (card == null) Build();
             if (card == null) return;
-            Vector3 flat = head.transform.forward; flat.y = 0f;
-            if (flat.sqrMagnitude < 0.01f) flat = Vector3.forward;
-            flat.Normalize();
-            Vector3 position = head.transform.position + flat * Distance;
-            position.y = head.transform.position.y - 0.05f;
-            card.Transform.SetPositionAndRotation(position, Quaternion.LookRotation(position - head.transform.position, Vector3.up));
+            // En un interior, delante de la pared (achicado en proporcion) o girado al lado libre (paneles24).
+            Vector3 eye = head.transform.position;
+            PanelSpot spot = PanelWallGuard.Place(eye, PanelPlacementMath.YawOf(head.transform.forward), Distance);
+            Vector3 position = eye + spot.Forward * spot.Distance;
+            position.y = eye.y - 0.05f;
+            card.Transform.SetPositionAndRotation(position, Quaternion.LookRotation(position - eye, Vector3.up));
+            card.Transform.localScale = new Vector3(PanelWidth, card.Height, 1f) * spot.Scale;
             card.Visible = true;
             open = true;
             placedByHand = false;

@@ -501,14 +501,12 @@ namespace SpellSimulator.EditorTools.Map
             // Alfombra circular chata (3 cm) bajo la mesa y las sillas.
             b.Frustum(Matrix4x4.Translate(new Vector3(0f, y + 0.01f, 0f)), 2.1f, 2.1f, 0f, 0.03f, 24, new Color(0.5f, 0.22f, 0.18f));
 
-            // Atril con libro abierto (decorativo), en el lado noreste.
+            // Atril con libro abierto (decorativo), en el lado noreste. atriles24: el atril alto del laboratorio, como los demas de la torre.
             var lectern = Matrix4x4.TRS(new Vector3(0.95f, y, 1.65f), Quaternion.Euler(0f, 240f, 0f), Vector3.one);
-            b.Frustum(lectern, 0.25f, 0.12f, 0f, 0.1f, 6, WoodDark);
-            b.Box(lectern * Matrix4x4.Translate(new Vector3(0f, 0.6f, 0f)), new Vector3(0.1f, 1.1f, 0.1f), WoodDark);
-            var desk = lectern * Matrix4x4.TRS(new Vector3(0f, 1.15f, 0f), Quaternion.Euler(-25f, 0f, 0f), Vector3.one);
-            b.Box(desk, new Vector3(0.6f, 0.04f, 0.45f), WoodLight);
-            b.Box(desk * Matrix4x4.TRS(new Vector3(-0.14f, 0.04f, 0f), Quaternion.Euler(0f, 0f, 6f), Vector3.one), new Vector3(0.26f, 0.025f, 0.36f), Paper);
-            b.Box(desk * Matrix4x4.TRS(new Vector3(0.14f, 0.04f, 0f), Quaternion.Euler(0f, 0f, -6f), Vector3.one), new Vector3(0.26f, 0.025f, 0.36f), Paper);
+            var (pageAt, pageRot) = MapTutorialStations.BookLectern(b, lectern);
+            var desk = lectern * Matrix4x4.TRS(pageAt, pageRot, Vector3.one);
+            b.Box(desk * Matrix4x4.TRS(new Vector3(-0.14f, 0.0125f, 0f), Quaternion.Euler(0f, 0f, 6f), Vector3.one), new Vector3(0.26f, 0.025f, 0.36f), Paper);
+            b.Box(desk * Matrix4x4.TRS(new Vector3(0.14f, 0.0125f, 0f), Quaternion.Euler(0f, 0f, -6f), Vector3.one), new Vector3(0.26f, 0.025f, 0.36f), Paper);
 
             // Matraces y frascos de colores sobre la mesa.
             Flask(b, new Vector3(-0.7f, top, 0.15f), 0.075f, new Color(0.25f, 0.7f, 0.35f));
@@ -576,7 +574,7 @@ namespace SpellSimulator.EditorTools.Map
         }
 
         /// <summary>Malla de 1 × 1 × 1 centrada en el origen con el cajón o el baúl de Muebles/ (o cajas de dos tonos si falta).</summary>
-        private static Mesh UnitCrateMesh(bool chest)
+        internal static Mesh UnitCrateMesh(bool chest)
         {
             string meshName = chest ? "TowerChest_Unit" : "TowerCrate_Unit";
             string model = WhaProps.Furniture + (chest ? "SM_Baul_Chico" : "SM_Caja_Unidad");

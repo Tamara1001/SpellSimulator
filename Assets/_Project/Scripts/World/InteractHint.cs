@@ -44,7 +44,7 @@ namespace SpellSimulator.World
         private readonly int[] total = new int[InteractHintRules.KindCount];
         private readonly int[] used = new int[InteractHintRules.KindCount];
         private TowerDoor door;
-        private TutorialCloth cloth;
+        private StoneDoor stoneDoor;
         private bool gathered, wasActive;
         private int floor = -1, step = -1;
         private float checkTimer;
@@ -131,8 +131,8 @@ namespace SpellSimulator.World
             AddNamed(TowerTutorialNames.EaselEarth, HintKind.Easel);
             AddNamed(TowerTutorialNames.EaselDoor, HintKind.Easel);
             door = FindFirstObjectByType<TowerDoor>();
-            var clothGo = GameObject.Find(TowerTutorialNames.Cloth);
-            cloth = clothGo != null ? clothGo.GetComponent<TutorialCloth>() : null;
+            var stoneDoorGo = GameObject.Find(TowerTutorialNames.StoneDoor);
+            stoneDoor = stoneDoorGo != null ? stoneDoorGo.GetComponent<StoneDoor>() : null;
             Rearm();
         }
 
@@ -226,11 +226,11 @@ namespace SpellSimulator.World
             MarkUsed(tool.gameObject);
         }
 
-        /// <summary>Lo que se mide mirando el mundo (ejercicios, cajas, tela, puerta).</summary>
+        /// <summary>Lo que se mide mirando el mundo (ejercicios, cajas, puertas).</summary>
         private void Poll()
         {
             bool doorOpen = door != null && !door.Locked;
-            bool clothOpen = cloth != null && cloth.IsOpen;
+            bool stoneDoorOpen = stoneDoor != null && !stoneDoor.Latched;   // pisos24: el atril 7 deja de brillar al destrabar la puerta con la piedra
             for (int i = 0; i < entries.Count; i++)
             {
                 Entry e = entries[i];
@@ -243,7 +243,7 @@ namespace SpellSimulator.World
                     case HintKind.Trace:
                     case HintKind.Target: e.Used = e.Exercise != null && e.Exercise.Done; break;
                     case HintKind.Crate: e.Used = (e.Go.transform.position - e.Start).sqrMagnitude > InteractHintRules.CrateMoved * InteractHintRules.CrateMoved; break;
-                    case HintKind.Easel: e.Used = e.Floor == 0 ? doorOpen : clothOpen; break;
+                    case HintKind.Easel: e.Used = e.Floor == 0 ? doorOpen : stoneDoorOpen; break;
                 }
                 entries[i] = e;
             }
@@ -330,7 +330,7 @@ namespace SpellSimulator.World
     /// <summary>Nombres de la torre-tutorial que arma MapTutorial (Editor): copiados aca porque el runtime no ve el ensamblado del Editor.</summary>
     public static class TowerTutorialNames
     {
-        public const string Props = "TutorialProps", Cloth = "TutorialCloth";
+        public const string Props = "TutorialProps", StoneDoor = "TutorialStoneDoor";
         public const string EaselEarth = "Easel_Earth", EaselDoor = "Easel_Door";
         /// <summary>Estaciones RECARGAR y BORRAR del piso 1 (tanda tutoriales-torre; si no estan, esos pasos se saltean).</summary>
         public const string Refill = "Tutorial_Refill", Erase = "Tutorial_Erase", PedestalSuffix = "_Pedestal";

@@ -41,6 +41,10 @@ namespace SpellSimulator.Player
         private readonly List<SheetRow> rows = new List<SheetRow>(ControlHintMath.MaxRows);
         private readonly StringBuilder sb = new StringBuilder(256);
         private bool built;
+        // paneles24: rectángulos ya ocupados en la vista (tarjetas de muñeca y palma, carteles puestos), de más a menos prioridad.
+        private readonly Rect[] taken = new Rect[16];
+        private int takenCount;
+        private const int HandCardOrder = 2, HintOrder = 3;
 
         /// <summary>Lo que muestra cada cartel de mano (para rearmar el texto solo si cambia).</summary>
         private sealed class Hand
@@ -89,6 +93,9 @@ namespace SpellSimulator.Player
             hint = new VrWorldLabel("VrHoverHint", HintFont, TextAlignmentOptions.Center, new Vector2(0.5f, 0f));
             hands[0] = new Hand { Card = new VrWorldLabel("VrHandCardR", CardFont, TextAlignmentOptions.TopLeft, new Vector2(0f, 1f)) };
             hands[1] = new Hand { Card = new VrWorldLabel("VrHandCardL", CardFont, TextAlignmentOptions.TopRight, new Vector2(1f, 1f)) };
+            hint.SetDrawOrder(HintOrder);
+            hands[0].Card.SetDrawOrder(HandCardOrder);
+            hands[1].Card.SetDrawOrder(HandCardOrder);
         }
 
         private bool Resolve()
@@ -129,6 +136,60 @@ namespace SpellSimulator.Player
             SheetContext ctx = Context();
             UpdateHand(true, ctx, head, eye);
             UpdateHand(false, ctx, head, eye);
+            Layout(head);
+        }
+
+        // ---------------------------------------------------------------- que no se pisen (paneles24)
+
+        /// <summary>
+        /// Prioridades: las tarjetas de la muñeca y la palma (barra de objetos, botones, ayuda) mandan; después el cartel de la mano
+        /// derecha, el de la izquierda y por último la pista de lo apuntado. Cada uno, si pisa algo de más prioridad, se corre al costado
+        /// libre más cercano (<see cref="TooltipLayoutMath.Resolve"/>) o, si no hay lugar cerca, se oculta.
+        /// </summary>
+        private void Layout(Transform head)
+        {
+            takenCount = 0;
+            for (int i = 0; i < VrCard.All.Count && takenCount < taken.Length; i++)
+            {
+                VrCard card = VrCard.All[i];
+                if (card != null && card.Visible && CardViewRect(card.Transform, head, out Rect r)) taken[takenCount++] = r;
+            }
+            Fit(hands[0].Card, head, false);
+            Fit(hands[1].Card, head, false);
+            Fit(hint, head, true);
+        }
+
+        private void Fit(VrWorldLabel label, Transform head, bool isHint)
+        {
+            if (label == null || !label.Visible || !label.TryViewRect(head, out Rect r, out float depth)) return;
+            if (!TooltipLayoutMath.Resolve(r, taken, takenCount, TooltipLayoutMath.Gap, TooltipLayoutMath.MaxShift, out Vector2 shift))
+            {
+                label.SetVisible(false);
+                if (isHint) HintText = "";
+                return;
+            }
+            if (shift != Vector2.zero)
+            {
+                label.Nudge((head.right * shift.x + head.up * shift.y) * depth);
+                r.position += shift;
+            }
+            if (takenCount < taken.Length) taken[takenCount++] = r;
+        }
+
+        /// <summary>Rectángulo de un cuadro (Quad de 1×1 escalado) en el plano de la vista a 1 m; false si queda detrás.</summary>
+        private static bool CardViewRect(Transform quad, Transform head, out Rect view)
+        {
+            view = default;
+            float xMin = float.PositiveInfinity, yMin = float.PositiveInfinity, xMax = float.NegativeInfinity, yMax = float.NegativeInfinity;
+            for (int i = 0; i < 4; i++)
+            {
+                Vector3 world = quad.TransformPoint((i & 1) == 0 ? -0.5f : 0.5f, (i & 2) == 0 ? -0.5f : 0.5f, 0f);
+                if (!TooltipLayoutMath.ToView(head.InverseTransformPoint(world), out Vector2 v)) return false;
+                xMin = Mathf.Min(xMin, v.x); xMax = Mathf.Max(xMax, v.x);
+                yMin = Mathf.Min(yMin, v.y); yMax = Mathf.Max(yMax, v.y);
+            }
+            view = Rect.MinMaxRect(xMin, yMin, xMax, yMax);
+            return true;
         }
 
         // ---------------------------------------------------------------- pista junto a lo apuntado

@@ -64,6 +64,10 @@ namespace SpellSimulator.Player
         private bool dirty = true;
         private int claimedFrame = -1;
         private readonly int[] hover = { -1, -1 };
+        /// <summary>cinturon24: la suelta del agarre de esa mano guarda (la mano se alejó del cinturón con la herramienta).</summary>
+        private readonly bool[] armed = new bool[2];
+        private readonly GameObject[] armedTool = new GameObject[2];
+        private readonly bool[] hotbarFree = new bool[Hotbar];
         private readonly Held[] held = new Held[2];
         private InkKind flaskKind;
         private int flaskHand = -1;
@@ -169,6 +173,8 @@ namespace SpellSimulator.Player
         {
             if (!PlatformDetector.IsVR || interactor == null || input == null || visual == null) return;
             if (calibrateUntil > 0f && Time.unscaledTime >= calibrateUntil) calibrateUntil = -1f;
+            UpdateArming(false);
+            UpdateArming(true);
             HandleHand(false);
             HandleHand(true);
             UpdateFlask();
@@ -276,6 +282,13 @@ namespace SpellSimulator.Player
                 if (up || lost) ReleaseHeld(right);
                 return;
             }
+            // cinturon24: soltar el agarre con la herramienta cerca de una funda libre la guarda ahí (si la mano se había alejado).
+            if (VrGrabInput.Up(input, right) && armed[h] && Resolve(right, out BeltAction dropAction, out int dropSlot) && dropAction == BeltAction.Stow)
+            {
+                claimedFrame = Time.frameCount;
+                Perform(right, BeltAction.Stow, dropSlot);
+                return;
+            }
             if (!VrGrabInput.Down(input, right)) return;
             if (Calibrating) { Calibrate(right); return; }
             if (!Resolve(right, out BeltAction action, out int slot)) { ExplainRefusal(right); return; }
@@ -320,7 +333,7 @@ namespace SpellSimulator.Player
                     Hud.Notify("vrbelt", "La herramienta que soltaste volvió a su funda", 2f);
                 }
                 else Hud.Notify("vrbelt", PlatformDetector.HandsActive ? "Funda vacía: guardá una herramienta cerrando la mano junto a la cintura"
-                    : "Funda vacía: guardá una herramienta tocando el grip junto a la cintura", 2f);
+                    : "Funda vacía: guardá una herramienta con el " + SpellSimulator.UI.ControlScheme.GripName.ToLowerInvariant() + " junto a la cintura", 2f); // textos24
                 return;
             }
             bool busy = (interactor.MainItem != null && interactor.VrMainIsRight == right) || interactor.VrHandHoldsOther(right);
@@ -341,6 +354,12 @@ namespace SpellSimulator.Player
             Vector3 p = hand.position;
             bool holdsMain = interactor.MainItem != null && interactor.VrMainIsRight == right;
             bool holdsOther = interactor.VrHandHoldsOther(right);
+            // cinturon24: con la herramienta en la mano, primero la funda libre más cercana (a la mano o a la herramienta).
+            if (holdsMain && !holdsOther)
+            {
+                int drop = DropSlot(p);
+                if (drop >= 0) { action = BeltAction.Stow; slot = drop; return true; }
+            }
 
             int nearest = VrBeltMath.Nearest(p, slotWorld, slotUsable, SlotTotal, VrBeltMath.GrabRadius);
             if (nearest >= InkBase)
@@ -360,7 +379,7 @@ namespace SpellSimulator.Player
             switch (VrBeltMath.Decide(nearest, slotHasItem, holdsMain, interactor.HeldSlot, holdsOther, nearBelt))
             {
                 case VrBeltMath.GrabAction.Equip: action = BeltAction.Equip; slot = nearest; return true;
-                case VrBeltMath.GrabAction.Stow: action = BeltAction.Stow; return true;
+                case VrBeltMath.GrabAction.Stow: action = BeltAction.Stow; slot = interactor.HeldSlot; return true;
                 default: return false;
             }
         }
@@ -375,7 +394,8 @@ namespace SpellSimulator.Player
                     Haptics.Pulse(hand, 0.5f, 0.06f);
                     break;
                 case BeltAction.Stow:
-                    interactor.StowMainToSlot();
+                    if (slot >= 0) interactor.StowMainToSlot(slot);
+                    else interactor.StowMainToSlot();
                     Haptics.Pulse(hand, 0.35f, 0.05f);
                     break;
                 case BeltAction.Flask:
@@ -508,14 +528,20 @@ namespace SpellSimulator.Player
         /// </summary>
         private void UpdateHover()
         {
+            int ghost = -1;
             for (int h = 0; h < 2; h++)
             {
                 bool right = h == 1;
                 int next = -1;
                 if (Resolve(right, out BeltAction action, out int slot))
+                {
                     next = action == BeltAction.Equip ? VrBeltMath.HoverSlot(VrBeltMath.GrabAction.Equip, slot, interactor.HeldSlot)
-                        : action == BeltAction.Stow ? VrBeltMath.HoverSlot(VrBeltMath.GrabAction.Stow, slot, interactor.HeldSlot)
+                        : action == BeltAction.Stow ? (slot >= 0 ? slot : VrBeltMath.HoverSlot(VrBeltMath.GrabAction.Stow, slot, interactor.HeldSlot))
                         : slot;
+                    // Con el agarre apretado, guardar sería al soltarlo: solo si la mano ya se había alejado (si no, no se promete nada).
+                    if (action == BeltAction.Stow && VrGrabInput.Held(input, right) && !armed[h]) next = -1;
+                    if (action == BeltAction.Stow && next >= 0) ghost = next;
+                }
                 if (next == hover[h]) continue;
                 int previous = hover[h];
                 hover[h] = next;
@@ -525,6 +551,34 @@ namespace SpellSimulator.Player
                 Haptics.Pulse(right ? HandType.Right : HandType.Left, HoverPulse, HoverPulseTime);
                 if (next == NoteIndex) Hud.Notify("vrbelt", "Cerrá la mano: los gestos", 1.5f);
             }
+            // cinturon24: el fantasma de la herramienta en la funda donde se guardaría.
+            visual.ShowGhost(ghost, ghost >= 0 ? interactor.MainItem : null);
+        }
+
+        /// <summary>
+        /// cinturon24: funda libre más cercana para guardar lo de la mano principal (a la mano o a la herramienta, la menor).
+        /// La propia de la herramienta cuenta como libre. -1 si no hay ninguna a menos de <see cref="VrBeltMath.DropRadius"/>.
+        /// </summary>
+        private int DropSlot(Vector3 hand)
+        {
+            GameObject tool = interactor.MainItem;
+            if (tool == null) return -1;
+            for (int i = 0; i < Hotbar; i++) hotbarFree[i] = slotUsable[i] && interactor.HotbarItem(i) == null;
+            return VrBeltMath.DropSlot(hand, tool.transform.position, slotWorld, hotbarFree, Hotbar, interactor.HeldSlot);
+        }
+
+        /// <summary>
+        /// cinturon24: la mano que tiene la herramienta queda «armada» (soltar el agarre la guarda) cuando se aleja del cinturón; se
+        /// desarma al cambiar de herramienta o al dejar de tenerla. Así, sacarla y soltar el agarre ahí mismo no la vuelve a guardar.
+        /// </summary>
+        private void UpdateArming(bool right)
+        {
+            int h = right ? 1 : 0;
+            GameObject tool = interactor.MainItem != null && interactor.VrMainIsRight == right ? interactor.MainItem : null;
+            if (tool != armedTool[h]) { armedTool[h] = tool; armed[h] = false; }
+            if (tool == null || !placed) return;
+            Transform hand = interactor.VrHandTransform(right);
+            if (hand != null) armed[h] = VrBeltMath.Arm(armed[h], VrBeltMath.NearestDistance(hand.position, slotWorld, Hotbar));
         }
 
         private void ApplyHover(int slot)

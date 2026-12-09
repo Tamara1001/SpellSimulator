@@ -1,5 +1,6 @@
 using NUnit.Framework;
 using SpellSimulator.World.Map;
+using UnityEngine;
 
 namespace SpellSimulator.Tests.EditMode
 {
@@ -24,6 +25,22 @@ namespace SpellSimulator.Tests.EditMode
             var p = TutorialLecternRules.RockSpawn(0.3f);
             Assert.Greater(p.x, 0f, "detras del papel (lejos de quien dibuja)");
             Assert.Less(p.y, TutorialLecternRules.PaperCenterY, "debajo del centro del papel");
+        }
+
+        [Test]
+        public void Atril_AlturaParecidaALosTutorialesDeAfuera()
+        {
+            // atriles24 (Tamara): a 1,05 m quedaban muy bajos; los papeles parados de afuera van a 1,25 m o mas.
+            Assert.GreaterOrEqual(TutorialLecternRules.PaperCenterY, TutorialLecternRules.MinPaperCenterY);
+            Assert.LessOrEqual(Mathf.Abs(TutorialLecternRules.PaperCenterY - TutorialChallenges.MinUprightCanvasHeight), 0.1f,
+                "parecido a los papeles parados de los tutoriales de elementos");
+            // El borde de arriba de la tabla (papel de 0,6, el mas grande) no tapa el cartel de atras (SignY 1,75 - SignH/2 = 1,44): mirando
+            // desde 1,6 m a 0,7 m del atril, la linea a la base del cartel pasa por encima.
+            float h = 0.6f * 0.5f + TutorialLecternRules.BoardMargin;
+            float topOut = h * Mathf.Sin(TutorialLecternRules.Tilt * Mathf.Deg2Rad);
+            float topY = TutorialLecternRules.PaperCenterY + h * Mathf.Cos(TutorialLecternRules.Tilt * Mathf.Deg2Rad);
+            float sightY = Mathf.Lerp(1.6f, 1.44f, (topOut + 0.7f) / (0.45f + 0.7f));
+            Assert.Less(topY, sightY, "el atril tapa el cartel de atras");
         }
 
         [Test]
@@ -58,9 +75,16 @@ namespace SpellSimulator.Tests.EditMode
         [Test]
         public void Pasillo_Mesa_YCarteles_SinChoques()
         {
-            // Pasillo entre el cerco y la baranda, con lugar para pararse frente a los atriles.
-            Assert.GreaterOrEqual(4.1f - TutorialLecternRules.FenceR, 1.9f);
-            Assert.Greater(TutorialLecternRules.StandR, TutorialLecternRules.FenceR + 0.5f);
+            // pisos24: pasillo entre el circulo de sogas y los atriles de al menos MinAisle (Tamara: «mucho mas lugar para caminar»), con
+            // lugar para pararse frente a cada atril.
+            float reach = TutorialLecternRules.LecternInnerReach(0.5f);
+            foreach (float r in new[] { TutorialLecternRules.LecternR, TutorialLecternRules.BookR })
+                Assert.GreaterOrEqual(r - reach - TutorialLecternRules.RingOuter, TutorialLecternRules.MinAisle, $"pasillo frente al atril a r {r}");
+            float finalReach = TutorialLecternRules.LecternInnerReach(SpellSimulator.EditorTools.Map.MapTutorialStations.CanvasSize);
+            Assert.GreaterOrEqual(TutorialLecternRules.FinalR - finalReach - TutorialLecternRules.RingOuter, TutorialLecternRules.MinAisle, "pasillo frente al atril 7");
+            Assert.Greater(TutorialLecternRules.StandR, TutorialLecternRules.RingOuter + 0.6f);
+            // Tramos cortos de soga (Tamara: «atadas a postecitos»).
+            Assert.Less(2f * Mathf.PI * TutorialLecternRules.RingR / TutorialLecternRules.RingPosts, 0.6f);
             // La mesa se rodea por los dos lados (Tamara: ~1 m): sus esquinas quedan lejos del muro y del cerco (TowerArrivalRulesTests).
             // Los carteles quedan delante de la baranda (4,06) o de la zanca de la escalera (3,98), con sus postes.
             foreach (float a in TutorialLecternRules.StationAngles)

@@ -265,6 +265,57 @@ namespace SpellSimulator.Tests
             Assert.Greater(VrBeltMath.FitScale(0f, 0f, 0f, 0.052f, 0.04f, 0.03f), 0f, "sin división por cero");
         }
 
+        private static Vector3[] HotbarSlots()
+        {
+            var slots = new Vector3[VrBeltMath.HotbarSlots];
+            for (int i = 0; i < slots.Length; i++) slots[i] = VrBeltMath.SlotOffset(VrBeltMath.HotbarAngle(i), VrBeltMath.HolsterDrop);
+            return slots;
+        }
+
+        [Test]
+        public void Soltar_GuardaEnLaFundaLibreMasCercanaHasta24cm()
+        {
+            Vector3[] slots = HotbarSlots();
+            var free = new[] { true, true, true };
+            Vector3 far = new Vector3(5f, 5f, 5f);
+            // 20 cm afuera de la funda del medio: se guarda ahí.
+            Assert.AreEqual(1, VrBeltMath.DropSlot(slots[1] + Vector3.forward * 0.2f, far, slots, free, 3, -1));
+            // 30 cm: cae al piso.
+            Assert.AreEqual(-1, VrBeltMath.DropSlot(slots[1] + Vector3.forward * 0.3f, far, slots, free, 3, -1));
+            // La del medio ocupada: la libre más cercana.
+            free[1] = false;
+            int slot = VrBeltMath.DropSlot(slots[1] + Vector3.forward * 0.05f + Vector3.right * 0.02f, far, slots, free, 3, -1);
+            Assert.AreEqual(2, slot, "la de la derecha está más cerca de una mano corrida a la derecha");
+            // Ocupada pero es la propia (la herramienta está en la mano): cuenta como libre.
+            Assert.AreEqual(1, VrBeltMath.DropSlot(slots[1] + Vector3.forward * 0.05f, far, slots, free, 3, 1));
+        }
+
+        [Test]
+        public void Soltar_MideDesdeLaManoODesdeLaHerramienta_YLaPropiaGanaElEmpate()
+        {
+            Vector3[] slots = HotbarSlots();
+            var free = new[] { true, true, true };
+            // La mano lejos, pero la punta de la herramienta junto a la funda 3: se guarda ahí.
+            Assert.AreEqual(2, VrBeltMath.DropSlot(slots[2] + Vector3.forward * 0.4f, slots[2] + Vector3.forward * 0.03f, slots, free, 3, -1));
+            // Justo entre la 1 y la 2, apenas más cerca de la 2: gana la propia (1) por el desempate.
+            Vector3 between = Vector3.Lerp(slots[0], slots[1], 0.51f);
+            Assert.AreEqual(1, VrBeltMath.DropSlot(between, between, slots, free, 3, -1), "sin propia: la más cercana");
+            Assert.AreEqual(0, VrBeltMath.DropSlot(between, between, slots, free, 3, 0), "con propia a menos de 3 cm de diferencia: la propia");
+            // Ninguna libre: nada.
+            Assert.AreEqual(-1, VrBeltMath.DropSlot(slots[0], slots[0], slots, new[] { false, false, false }, 3, -1));
+        }
+
+        [Test]
+        public void Soltar_ElAgarreGuardaSoloSiLaManoSeAlejoDelCinturon()
+        {
+            Assert.IsFalse(VrBeltMath.Arm(false, 0.1f), "recién sacada, junto a la funda");
+            Assert.IsFalse(VrBeltMath.Arm(false, VrBeltMath.DropRadius + 0.01f), "todavía en el borde");
+            Assert.IsTrue(VrBeltMath.Arm(false, VrBeltMath.DropRadius + VrBeltMath.ArmMargin + 0.01f));
+            Assert.IsTrue(VrBeltMath.Arm(true, 0.05f), "ya armada, al volver sigue armada");
+            Assert.AreEqual(0.2f, VrBeltMath.NearestDistance(new Vector3(0f, 0f, 0.2f), new[] { Vector3.zero, Vector3.one }, 2), 1e-5f);
+            Assert.IsTrue(float.IsPositiveInfinity(VrBeltMath.NearestDistance(Vector3.zero, new Vector3[0], 3)));
+        }
+
         // ---------------------------------------------------------------- muñeca
 
         [Test]

@@ -12,6 +12,70 @@ Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qu
 - Arreglo (visto en el trailer): `RemoteAvatarPose` no devolvía la columna a su reposo sin pose de cuerpo; el giro y el cabeceo se sumaban cuadro a cuadro y los cuerpos remotos terminaban dando vueltas y encorvados. Afectaba también a los jugadores remotos online sin pose de cuerpo.
 - Smoke: 4 chequeos de VR del trailer (`HarnessTrailer.RunVr`, al final, después de la torre de VR). EditMode: `FrameAt`, `Stabilize` y JSON de la grabación de VR. Guía de VR en [TRAILER_PLAN](TRAILER_PLAN.md#guía-para-tamara).
 
+## 2026-12-09 — Torre: más lugar en los pisos de agarre y de dibujo, faroles que no se apagan y puerta que se abre con la piedra (pisos24)
+
+- Pedido de Tamara después de probar. **Piso de agarre (piso 2):**
+  - Se sacó la silla movible que quedaba en el medio del pasillo, junto con su pila de libros (`TowerDecor`).
+  - La caja de ejemplo de la estación 2 (dejar flotando) ahora está apoyada sobre el pedestal del cubo; antes estaba en el piso del pasillo. El cubo fantasma sube a 1,7 m para quedar justo encima.
+  - Se sacó el cerco de macetas verdes que rodeaba las alfombras del centro.
+  - El estante alto pasa de 224° a 240°, desde r 3,3 hasta el muro: queda lejos de la bajada y de la pila de cajas.
+- **Piso de dibujo (piso 1):**
+  - Bug: el farol de la mesa se prendía al llegar y se apagaba al cargar la pluma. Ahora los faroles de las estaciones hechas quedan prendidos, además del de la que sigue (`FloorGuideRules.GuideLit`, para los dos pisos).
+  - Se sacó lo del centro (cerco de macetas, alfombras y la alfombra vieja del estudio). El borde del pasillo es ahora un círculo chico de sogas bajas (r 1,2 m), en tramos cortos atados a 16 postecitos (`Tutorial_RopeRing_1`). Entre ese círculo y los atriles quedan unos 1,3-1,9 m para caminar.
+  - Fase final: la cortina se reemplazó por una puerta de madera (`TutorialStoneDoor`) que se abre usando la piedra del atril 7. Todo es física:
+    - `Rigidbody` + `HingeJoint` anclado al muro, más `Movable` para poder agarrarla.
+    - Trabada, el joint deja 3° de juego: si el jugador la agarra o la empuja, se mueve un poco y no se abre.
+    - La traba es un pasador del lado de atrás. Lo suelta solo un golpe fuerte de la piedra (`OnCollisionEnter`: impulso ≥ 30 N·s, ≥ 2 m/s, ≥ 15 kg, cuerpo no cinemático). El pasador cae al piso con física y la bisagra queda libre (±100°): la abre la piedra o el jugador.
+    - `TowerTutorial.Begin` la vuelve a trabar. Fuera del tutorial queda destrabada y abierta (`World.StoneDoor`, `World.Map.StoneDoorRules`).
+  - El cartel del atril 7 dice que hay que golpear la puerta con la piedra.
+  - El atril 7 (Tierra) no tenía plantilla. Ahora tiene el sello de Tierra dibujado sobre el papel (sigilo + círculo, `TutorialPaperGuide` como en los calcos). El smoke revisa que ninguno de los atriles de dibujo del piso quede sin plantilla: los 3 calcos, el 7 y el de borrar, que trae su dibujo hecho.
+- Tests: `StoneDoorRulesTests` (3, nuevo: umbral, límites y la puerta con su rearme). `FloorGuideRulesTests` suma un test (los faroles de las hechas quedan prendidos). `GrabFloorRulesTests`: el test del cerco se reemplazó por uno del estante lejos de la bajada. El pasillo del piso 1 queda de al menos 1,2 m en `TutorialLecternRulesTests`. `TowerArrivalRulesTests` e `InteractHintRulesTests` cambian de nombres.
+- Smoke:
+  - Chequeos nuevos: en `CheckTowerWalkways`, ninguna silla en el piso 2 y un pasillo libre de 1,2 m por las estaciones de los dos pisos (cápsula a lo largo del recorrido; las cuerdas entre estaciones no cuentan).
+  - Chequeos que cambian: la puerta tapa la bajada, un golpe flojo o liviano no la abre, el de la piedra suelta la traba y el rearme la vuelve a trabar. También cambian los de la caja sobre el pedestal, el piso 2 sin cerco y el piso 1 con la puerta y el círculo de sogas.
+- Necesita Build (MapBuilder) para ver los cambios.
+
+## 2026-12-09 — Motas de luz con halo y faroles de cristal que se llenan de luz (luz24)
+- Tamara: las partículas de luz «son muy simples, parecen las default de Unity». Ahora son motas cálidas y aditivas (`SpellParticle` `_Shape` 8): núcleo casi blanco, halo suave y destello en cruz que gira. Cada mota parpadea a su ritmo, nace chica, se abre y amarillea al apagarse. Las acompañan chispitas estiradas por la velocidad.
+  - **Rastro de la herramienta que cae** (`LostToolBeacon` con el `LightMotes` nuevo): en runtime, sin assets; con tamaños variados, hasta 90 motas y 40 chispas.
+  - **Hechizos de luz:** `ElementVfxSetup.SetupLight` (menú «Setup Luz (motas cálidas)», que también corre en «Setup Element Looks») rehace `Light.asset` con la mota y una capa `LightSpark`. Topes de Quest: 220 motas y 60 chispas por pista.
+- Faroles: «más natural y transparente… un círculo de cristal que se llena de luz adentro». `WhaProps.CocoLanternInto` deja la linterna de Coco del FBX y arma el farol de la referencia (`Docs/Referencias/Faroles`): esfera de vidrio sobre un plato dorado, banda, tapa cónica, collar y aro arriba, y remate en gota si cuelga o pie si se apoya.
+  - El vidrio va en una submalla aparte (`LowPolyMesh.BeginGlass`). Al final del Build, `LanternGlassSetup` le pone el material `LanternGlass` (shader nuevo en Resources): transparente, con fresnel verdoso, reflejo y brillo del sol, y la luz del farol llenando el interior como un volumen, sin disco opaco.
+  - Al encenderse, la luz de los faroles del tutorial crece desde el centro y se asienta (`TutorialLampGlow.FillScale`). El espejo no copia el vidrio, pero sigue reflejando el resto de la malla.
+  - Vale para todos los faroles: torre, terraza, tutoriales, archivo, laboratorio, tienda y casas.
+- **Pide «Setup Luz» y Build del mapa en la PC1.** Tests: `LightMoteTests` y `WhaPropsTests` (farol nuevo).
+
+## 2026-12-09 — Todos los atriles con el modelo del atril alto del laboratorio, y los de la torre más altos (atriles24, estandares24 grupo 2)
+
+- Pedido de Tamara: los atriles de la torre eran muy bajos y feos («teníamos un estándar muy lindo, hay unos en el laboratorio»). La auditoría estandares24 (grupo 2, confirmado por Tamara) lo extendió a TODOS los atriles hechos con cajas.
+- **Un solo generador**: `MapTutorialStations.LabLectern` arma el atril alto B del laboratorio (`Tools/Blender/WHA/laboratorio.py` easel_B: pie en cruz, columna torneada con anillo de latón y collar, cabezal salvia con listones de latón, repisa con labio y perillas) para cualquier giro de la tabla, porque el FBX la trae fija a 15°. Con papel, el cabezal es un marco abierto (el hechizo sale por detrás, modelos17); sin papel es macizo. `BookLectern` es la variante de libro (columna al centro, tabla a 1,20 m y 25° de la horizontal).
+- **Piso de dibujo** (`MapTutorial.Lectern`, 6 atriles, a 45°): el papel sube de 1,05 a 1,20 m (`TutorialLecternRules.PaperCenterY`, mínimo `MinPaperCenterY`). La columna va bajo el borde de abajo: la piedra del atril 7 sigue naciendo libre (`PostCenter`, `PostHalf` 0,06), y el pie no entra en el pedestal.
+- **Tutoriales de afuera** (21 `TutStation_*`, `MapTutorialStations.Support`): el caballete de cajas con parantes se reemplaza por el mismo atril, con la columna bajo el borde de abajo del papel (`Col_Post`). El botón de página va en la columna y la hojita del sello cuelga del listón de latón izquierdo. Alturas y puntería sin cambios (datos de `TutorialChallenges`).
+- **Libros**: los 11 `Lectern_*` de afuera (`MapStructures.StandBook`), el del viento de la planta baja (`MapDetails.TowerAmbience`, la copia del mismo código), el decorativo de la alquimia (`TowerProps`) y el del grimorio del laboratorio (`MapLab.V7.GrimoireLectern`, tabla de 1,0 a 1,20 m, sigue a 50°). Los libros (y el grimorio acoplado) se apoyan en la cara de la tabla nueva.
+- Atriles Lake «Big» (`CanvasDesigns.Practice`): el caballete de 100 × 140, la medida del papel (el de 140 × 160 dejaba 20 cm de aire).
+- Borrado: `MapTutorialStations.Easel`, `PaperBacking` y sus constantes, y `TowerEaselModel.cs` (sin uso).
+- Test nuevo `TutorialLecternRulesTests.Atril_AlturaParecidaALosTutorialesDeAfuera`. `EaselBackingTests` (respaldo, repisa y centro abierto) sigue valiendo con el modelo nuevo.
+- Necesita Build. Docs: este CHANGELOG.
+
+## 2026-12-09 — Hojear con el Gatillo de arriba; el de abajo agarra el libro (libros24)
+
+- Pedido de Tamara: «es difícil pasar de página: sin querer siempre termino agarrando el libro». Con mandos la hoja (libro en la mano, libro de atril y cuadernos) se agarra con el **Gatillo de arriba** y se arrastra; el **Gatillo de abajo** siempre agarra el libro, también sobre el borde de la hoja (en el atril lo levanta). Así se sostiene el libro con una mano y con la otra se pasa la hoja.
+- La mano con una herramienta no hojea con el gatillo: dibuja (`VrHandFreeForPage`). Con las manos no cambia nada: el pellizco ya hacía de Gatillo de arriba (agarra la hoja) y cerrar la mano agarra el libro; queda documentado. El barrido sin agarrar de libros23 sigue (no agarra nada). PC sin cambios.
+- `Player/LeafGrabRule` (pura): qué agarra cada botón según la distancia al borde de la hoja; la usan `VrHeldBook` y `VrPageFlip`. `PageGrabInput` lee el gatillo de arriba con la histéresis de `GrabTriggerMath`. Tests: `LeafGrabRuleTests` (+5).
+- Pistas por modo: «Gatillo de arriba en el borde y arrastrá, o barré la página» (manos: «Pellizcá el borde…»), y al pie del libro en el atril «Gatillo de arriba: la hoja · de abajo: el libro». GrimoireTexts, VrControlsPanel y GAME_DESIGN actualizados.
+
+
+
+## 2026-12-10 — VR (PC2): soltar cerca del cinturón guarda la herramienta (cinturon24)
+
+- Tamara (Quest): «intento soltarlas y caen al piso». Ahora, al soltar una herramienta, va a la **funda libre más cercana** si queda a menos de
+  24 cm de la mano o de la herramienta (`VrBeltMath.DropSlot`). La propia cuenta como libre y gana el desempate de 3 cm. La herramienta puede cambiar
+  de funda (`PlayerInventory.MoveMainTo`, `PlayerInteractor.StowMainToSlot(slot)`).
+- Cuentan las dos sueltas: el toque del gatillo de abajo (controles22, la herramienta queda sostenida) y soltarlo después de haberla traído desde
+  lejos (`VrBeltMath.Arm`). Sacarla y soltar ahí mismo no la vuelve a guardar. Con manos, el puño.
+- Antes de soltar se ve dónde va: la funda se enciende y aparece un fantasma dorado de la herramienta (`VrBeltVisual.ShowGhost`).
+- Agarre del cinturón más generoso: `GrabRadius` pasa de 0,17 a 0,20 (junto al cinturón el rayo lejano ya se apaga: gana el cercano).
+- Tests: `VrInventoryMathTests`, 3 nuevos (umbral, funda ocupada, desde la herramienta, desempate, armado). Docs: GAME_DESIGN y CHANGELOG.
 ## 2026-12-09 — Trailer regrabable: entrada de PC grabada y reproducida (TRAILER_PLAN parte 4)
 
 - `Editor/Trailer/TrailerInput`: graba el estado del teclado y del mouse en cada actualización de entrada del juego (también las vacías) y lo reinyecta en la misma actualización sobre un teclado y un mouse nuevos, con los reales apagados. Todo a 60 cuadros fijos (`Time.captureFramerate`), así la reproducción repite la partida: probado con un teclado virtual, la pose final coincide al centímetro. Se descartó `InputEventTrace`: no guarda los cuadros sin eventos y al reproducir «cuadro a cuadro» juntaba el apretar y el soltar.

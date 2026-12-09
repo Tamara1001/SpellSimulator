@@ -62,7 +62,7 @@ namespace SpellSimulator.EditorTools
             foreach (var (label, level, names) in new[]
             {
                 ("piso 2 (pila)", 2, new[] { "TutorialCrate_A", "TutorialCrate_B", "TutorialCrate_C", "TutorialBox_A", "TutorialBox_B", "TutorialBarrel" }),
-                ("piso 1 (tela)", 1, new[] { MapTutorial.ClothName }),
+                ("piso 1 (puerta)", 1, new[] { MapTutorial.StoneDoorName }),
             })
             {
                 float floor = o.y + TowerBuilder.FloorHeight * level;

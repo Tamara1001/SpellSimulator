@@ -29,6 +29,10 @@ namespace SpellSimulator.Lab
         private Transform scope;
         [SerializeField, Tooltip("Texto cuando no se apunta ningun control de la consola."), TextArea]
         private string idleText = "Apuntá un control para ver qué hace.";
+        [SerializeField, Tooltip("textos24: texto sin control apuntado en VR (vacío = el de PC)."), TextArea]
+        private string idleTextVr;
+
+        private string idleShown;
 
         private static Component focused;
         private static int focusVersion;
@@ -61,17 +65,25 @@ namespace SpellSimulator.Lab
             focusVersion++;
         }
 
-        /// <summary>Lo llama el generador de escena (Editor) despues de AddComponent.</summary>
-        public void Configure(TMP_Text text, Transform scope, string idleText)
+        /// <summary>
+        /// Lo llama el generador de escena (Editor) despues de AddComponent. textos24: <paramref name="idleTextVr"/> es el texto en VR (sin
+        /// teclas de PC); los controles entre corchetes salen en rojo (<c>ControlScheme.ToRich</c>).
+        /// </summary>
+        public void Configure(TMP_Text text, Transform scope, string idleText, string idleTextVr = null)
         {
             this.text = text;
             this.scope = scope;
             if (!string.IsNullOrEmpty(idleText)) this.idleText = idleText;
+            this.idleTextVr = idleTextVr;
+            if (text != null) text.text = SpellSimulator.UI.ControlScheme.ToRich(this.idleText);
         }
 
         private void Awake()
         {
             if (text == null) text = GetComponent<TMP_Text>();
+            // La plataforma no cambia en la partida: se elige y se colorea una sola vez.
+            string idle = SpellSimulator.Player.PlatformDetector.IsVR && !string.IsNullOrEmpty(idleTextVr) ? idleTextVr : idleText;
+            idleShown = SpellSimulator.UI.ControlScheme.ToRich(idle);
         }
 
         private void OnEnable() => seenVersion = -1;
@@ -85,7 +97,7 @@ namespace SpellSimulator.Lab
             Component target = focused != null && (scope == null || focused.transform.IsChildOf(scope)) ? focused : null;
             if (ReferenceEquals(target, shown) && target != null) return;
             shown = target;
-            text.SetText(target != null ? HelpFor(target) : idleText);
+            text.SetText(target != null ? HelpFor(target) : idleShown);
         }
 
         /// <summary>Texto de ayuda de un control o boton (cacheado por instancia: se arma una vez).</summary>

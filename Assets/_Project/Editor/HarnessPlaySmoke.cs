@@ -372,6 +372,78 @@ namespace SpellSimulator.EditorTools
                 $"duelo oculto: sin boton (oculto {hiddenButton}, no se apunta {unreachable}), OpenDuel no abre nada ({notOpened}) y no hay duelo pedido ({noWish})");
         }
 
+        /// <summary>
+        /// paneles24: un panel que aparece delante de la cabeza (menú, controles, grimorio) no queda detrás de una pared. Arma lejos de la
+        /// escena (y = 500) una pared a 0,6 m (se acerca delante de ella y se achica) y después un tabique pegado que tapa el frente y los
+        /// 30° de cada lado (se gira al lado libre). Una caja con Rigidbody delante no cuenta como pared.
+        /// </summary>
+        private static void CheckPanelWallGuard()
+        {
+            Vector3 eye = new Vector3(0f, 500f, 0f);
+            var made = new System.Collections.Generic.List<GameObject>();
+            GameObject Wall(Vector3 center, Vector3 size, bool dynamic = false)
+            {
+                var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                go.name = "HarnessPanelWall";
+                go.transform.position = center;
+                go.transform.localScale = size;
+                if (dynamic) go.AddComponent<Rigidbody>().isKinematic = true;
+                made.Add(go);
+                return go;
+            }
+            try
+            {
+                Physics.SyncTransforms();
+                PanelSpot open = PanelWallGuard.Place(eye, 0f, 1.3f);
+                Wall(eye + new Vector3(0f, 0f, 0.65f), new Vector3(4f, 3f, 0.1f));
+                Physics.SyncTransforms();
+                PanelSpot front = PanelWallGuard.Place(eye, 0f, 1.3f);
+                bool pulled = Mathf.Abs(front.Yaw) < 0.01f && front.Distance < 0.6f && front.Distance >= PanelPlacementMath.MinDistance && front.Scale < 1f;
+                // Rincón: un tabique pegado al frente (a 0,25 m, 0,5 m de ancho) tapa el frente y los 30° de cada lado; a 60° está libre.
+                foreach (GameObject g in made) Object.DestroyImmediate(g);
+                made.Clear();
+                Wall(eye + new Vector3(0f, 0f, 0.3f), new Vector3(0.5f, 3f, 0.1f));
+                Physics.SyncTransforms();
+                PanelSpot corner = PanelWallGuard.Place(eye, 0f, 1.3f);
+                bool turned = Mathf.Abs(corner.Yaw) >= 59f && corner.Distance > 1.0f;
+                foreach (GameObject g in made) Object.DestroyImmediate(g);
+                made.Clear();
+                Wall(eye + new Vector3(0f, 0f, 0.6f), new Vector3(1f, 1f, 0.3f), true);
+                Physics.SyncTransforms();
+                PanelSpot box = PanelWallGuard.Place(eye, 0f, 1.3f);
+                bool ignoresBox = Mathf.Abs(box.Distance - 1.3f) < 0.001f;
+                Check(Mathf.Abs(open.Distance - 1.3f) < 0.001f && pulled && turned && ignoresBox,
+                    $"paneles24: panel delante de la pared (libre {open.Distance:0.00} m; pared a 0,6: {front.Distance:0.00} m x{front.Scale:0.00}; rincón: gira {corner.Yaw:0}° a {corner.Distance:0.00} m; caja con Rigidbody ignorada {ignoresBox})");
+            }
+            finally
+            {
+                foreach (GameObject g in made) if (g != null) Object.DestroyImmediate(g);
+                Physics.SyncTransforms();
+            }
+        }
+
+        /// <summary>
+        /// paneles24: el fondo de un cartel chico de VR cubre todo el texto aunque el texto se le ponga estando oculto (antes salía de
+        /// textBounds, vacío con el cartel oculto, y el fondo quedaba en el mínimo). También al mostrarlo y con varias líneas.
+        /// </summary>
+        private static void CheckTooltipPlate()
+        {
+            var label = new VrWorldLabel("HarnessTooltip", 0.14f, TMPro.TextAlignmentOptions.Center, new Vector2(0.5f, 0f));
+            try
+            {
+                label.SetText("Gatillo: agarrar | B mantenido: dejar flotando | A: recargar la tinta");
+                Vector2 hiddenPlate = label.PlateSize, text = label.TextSize;
+                label.SetVisible(true);
+                Vector2 shownPlate = label.PlateSize;
+                label.SetText("Pluma\nTinta 80 %\nGatillo: dibujar\nX: deshacer");
+                Vector2 multi = label.PlateSize, multiText = label.TextSize;
+                bool ok = hiddenPlate.x >= text.x && hiddenPlate.y >= text.y && shownPlate.x >= text.x && shownPlate.y >= text.y
+                    && multi.x >= multiText.x && multi.y >= multiText.y && text.x > 0.1f;
+                Check(ok, $"paneles24: el fondo del cartel VR cubre el texto (oculto {hiddenPlate.x:0.000}x{hiddenPlate.y:0.000} ≥ texto {text.x:0.000}x{text.y:0.000}; visible {shownPlate.x:0.000}; 4 líneas {multi.y:0.000} ≥ {multiText.y:0.000})");
+            }
+            finally { label.Destroy(); }
+        }
+
         private static void CheckVrArms()
         {
             const string path = "VR/FPS_Arms_VR";
@@ -606,7 +678,9 @@ namespace SpellSimulator.EditorTools
             var exampleBox = props != null ? props.Find(SpellSimulator.EditorTools.Map.MapTutorial.ExampleBoxName) : null;
             bool boxRests = exampleBox != null && exampleBox.GetComponent<StartsFloating>() == null && exampleBox.GetComponent<PinnedBody>() == null
                 && exampleBox.TryGetComponent(out Rigidbody boxRb) && !boxRb.isKinematic && boxRb.useGravity
-                && exampleBox.position.y < pin.transform.position.y - 1.0f;   // el cubo esta a 1,45 m del piso; la caja, apoyada (antes flotaba a 1,25 m)
+                // pisos24 (Tamara): apoyada sobre la tapa del pedestal del cubo (0,9 m), justo debajo del cubo, no en el piso del pasillo.
+                && Mathf.Abs(exampleBox.position.y - (pin.transform.position.y - SpellSimulator.EditorTools.Map.MapTutorial.PinCubeY + 0.9f)) < 0.15f
+                && new Vector2(exampleBox.position.x - pin.transform.position.x, exampleBox.position.z - pin.transform.position.z).magnitude < 0.35f;
             bool restDoesNot = false, floatCounts = false;
             if (floaters.Length > 0)
             {
@@ -660,13 +734,13 @@ namespace SpellSimulator.EditorTools
                 var sign = Find(n);
                 if (sign != null && sign.GetComponent<FloatingNote>() == null) grabSigns++;
             }
-            bool layout2 = Find("Tutorial_Shelf_2") != null && Find("Tutorial_Fence_2") != null && Find("Grab_Far_Pot") != null
+            bool layout2 = Find("Tutorial_Shelf_2") != null && Find("Tutorial_Fence_2") == null && Find("Grab_Far_Pot") != null
                 && Find("Tutorial_Runner_2") == null && Find("Exercise_Float") == null;
             var guide2 = Find(SpellSimulator.EditorTools.Map.MapTutorial.GuideName2)?.GetComponent<TutorialFloorGuide>();
             int lights2 = 0;
             for (int i = 1; i <= 5; i++) if (Find($"Tutorial_Guide_2_{i}")?.GetComponent<Light>() != null) lights2++;
             Check(grabOrdered && grabSigns == 5 && layout2 && guide2 != null && guide2.StepCount == 5 && lights2 == 5,
-                $"torre 2, piso 2: estaciones en el orden del camino hasta la pila ({grabOrdered}), carteles fijos {grabSigns}/5, estante, cerco y maceta de lejos sin el sendero viejo ({layout2}), " +
+                $"torre 2, piso 2: estaciones en el orden del camino hasta la pila ({grabOrdered}), carteles fijos {grabSigns}/5, estante y maceta de lejos, sin cerco ni sendero viejo ({layout2}), " +
                 $"guia ({guide2 != null}, {guide2?.StepCount ?? 0}/5 estaciones), faroles {lights2}/5");
             // piso2-23 (Tamara probo una build con el piso 2 viejo): una sola estacion de lienzo y las estaciones en los angulos del plano v3c
             // (Docs/Torre/v3c/piso2.svg), con tolerancia. Los angulos van escritos aca a proposito: si alguien cambia GrabFloorRules sin
@@ -751,9 +825,23 @@ namespace SpellSimulator.EditorTools
             float easelY = easelCanvas != null ? t.InverseTransformPoint(easelCanvas.transform.position).y - fh : 0f;
             bool smallEasel = easel != null && easel.GetComponent<Movable>() == null && Mathf.Abs(easelSide - SpellSimulator.EditorTools.Map.MapTutorialStations.CanvasSize) < 0.03f
                 && Mathf.Abs(easelY - SpellSimulator.World.Map.TutorialLecternRules.PaperCenterY) < 0.08f && Find("Easel_Earth_Catch") != null;
-            var curtain = Find(SpellSimulator.EditorTools.Map.MapTutorial.ClothName)?.GetComponent<TutorialCloth>();
-            bool scripted = curtain != null && curtain.Scripted && !curtain.Locked && curtain.transform.Find(SpellSimulator.World.Map.ClothRules.LockName) == null;
-            bool noTemplate = easelCanvas != null && easelCanvas.GetComponent<SpellSimulator.Lab.TutorialPaperGuide>() == null;
+            // pisos24: en vez de la cortina, una puerta con bisagra (HingeJoint), traba (pasador) y Movable (se agarra, pero trabada no se abre).
+            var stoneDoorGo = Find(SpellSimulator.EditorTools.Map.MapTutorial.StoneDoorName);
+            var stoneDoor1 = stoneDoorGo != null ? stoneDoorGo.GetComponent<StoneDoor>() : null;
+            bool doorBuilt = stoneDoor1 != null && stoneDoorGo.GetComponent<HingeJoint>() != null && stoneDoor1.Bolt != null && stoneDoorGo.GetComponent<Movable>() != null
+                && Find("TutorialCloth") == null && Find("Tutorial_Fence_1") == null && Find("Tutorial_Rugs_1") == null && Find(SpellSimulator.EditorTools.Map.MapTutorial.RopeRingName) != null;
+            // pisos24 (Tamara): ningun atril de dibujo del piso 1 sin plantilla. Los calcos y el atril 7 llevan TutorialPaperGuide con su glifo
+            // (el 7, el sello de Tierra con su circulo); el de borrar trae el dibujo hecho (TutorialEraseStation).
+            string noTemplate = "";
+            foreach (var (n, glyph) in new[] { ("Trace_Earth_Paper", "earth"), ("Trace_Column_Paper", "column"), ("Trace_Ring_Paper", SpellSimulator.Lab.TutorialPaperGuide.RingId),
+                ("Easel_Earth_Canvas", "earth"), ("Tutorial_Erase_Paper", "") })
+            {
+                var paperGo = Find(n);
+                var pg = paperGo != null ? paperGo.GetComponent<SpellSimulator.Lab.TutorialPaperGuide>() : null;
+                bool ok = glyph.Length == 0 ? paperGo != null && paperGo.GetComponent<SpellSimulator.Lab.TutorialEraseStation>() != null
+                    : pg != null && pg.GlyphId == glyph;
+                if (!ok) noTemplate += " " + n;
+            }
             var floorGuide = Find(SpellSimulator.EditorTools.Map.MapTutorial.GuideName)?.GetComponent<TutorialFloorGuide>();
             int ropes = 0, guideLights = 0, skipSigns = floorGuide != null ? floorGuide.HiddenSkipSigns : 0;
             for (int i = 1; i <= 7; i++)
@@ -764,12 +852,59 @@ namespace SpellSimulator.EditorTools
             bool oldCardsGone = Find("Note_Tutorial_Ink") == null && Find("Note_Tutorial_Cloth") == null;
             bool earthGone = true;
             foreach (var lb in Object.FindObjectsByType<SpellSimulator.Learning.LibraryBook>(FindObjectsSortMode.None)) if (lb.BookId == "earth-primer") earthGone = false;
-            Check(ordered && tilted == 5 && signs == 7 && dipHint && smallEasel && scripted && noTemplate,
+            Check(ordered && tilted == 5 && signs == 7 && dipHint && smallEasel && doorBuilt && noTemplate.Length == 0,
                 $"torre 2, piso 1: estaciones en el orden del camino ({ordered}), atriles a 45° {tilted}/5, carteles {signs}/7, pluma fantasma en el tintero ({dipHint}), " +
-                $"atril final (lado {easelSide:F2} m, centro a {easelY:F2} m, con pedestal de la piedra {smallEasel}, sin plantilla {noTemplate}), cortina por guion sin candado ({scripted})");
+                $"atril final (lado {easelSide:F2} m, centro a {easelY:F2} m, con pedestal de la piedra {smallEasel}), plantillas en todos los atriles" + (noTemplate.Length == 0 ? " ok" : ", faltan:" + noTemplate) + $", puerta con bisagra, traba y circulo de sogas sin macetas ni alfombras ({doorBuilt})");
             Check(floorGuide != null && floorGuide.StepCount == 7 && ropes == 6 && guideLights == 7 && skipSigns == 7 && oldCardsGone && earthGone,
                 $"torre 2, piso 1: guia ({floorGuide != null}, {floorGuide?.StepCount ?? 0}/7 estaciones), cuerdas {ropes}/6, faroles {guideLights}/7, avisos apagados {skipSigns}/7, " +
                 $"sin los carteles sueltos viejos ({oldCardsGone}), sin el tomo de la tierra ({earthGone})");
+            CheckTowerWalkways(t);
+        }
+
+        /// <summary>
+        /// pisos24 (Tamara: «falta lugar para caminar»): en el piso 2 no queda ninguna silla y por las estaciones de los dos pisos hay un pasillo
+        /// libre de al menos 1,2 m (una capsula de 1,2 m de diametro a lo largo del recorrido no toca nada; las cuerdas entre estaciones se saltan
+        /// y caen, no cuentan).
+        /// </summary>
+        private static void CheckTowerWalkways(Transform tower)
+        {
+            int chairs = 0;
+            foreach (var m in Movable.All)
+            {
+                if (m == null || !m.name.StartsWith("Chair")) continue;
+                Vector3 p = tower.InverseTransformPoint(m.transform.position);
+                if (p.y > 9f && p.y < 14.5f && new Vector2(p.x, p.z).magnitude < SpellSimulator.EditorTools.Map.TowerBuilder.InnerRadius) chairs++;
+            }
+            float width = SpellSimulator.World.Map.TutorialLecternRules.MinAisle, fh = SpellSimulator.EditorTools.Map.TowerBuilder.FloorHeight;
+            string floor1 = AisleBlockers(tower, fh, 2.25f, 15f, 185f, width);
+            string floor2 = AisleBlockers(tower, fh * 2f, 2.5f, -20f, 200f, width);
+            Check(chairs == 0 && floor1.Length == 0 && floor2.Length == 0,
+                $"torre 2, pasillos: sin silla en el piso 2 ({chairs}), pasillo libre de {width:F1} m por las estaciones del piso 1" + (floor1.Length == 0 ? " ok" : ":" + floor1) +
+                " y del piso 2" + (floor2.Length == 0 ? " ok" : ":" + floor2) + " (necesita Build)");
+        }
+
+        /// <summary>Lo que toca una capsula de <paramref name="width"/> m de diametro a lo largo del arco de radio r (cada 5°), salvo el jugador y las cuerdas entre estaciones.</summary>
+        private static string AisleBlockers(Transform tower, float floorY, float r, float fromDeg, float toDeg, float width)
+        {
+            float half = width * 0.5f;
+            var seen = new HashSet<Collider>();
+            var sb = new StringBuilder();
+            for (float a = fromDeg; a <= toDeg + 0.01f; a += 5f)
+            {
+                Vector3 c = tower.TransformPoint(SpellSimulator.EditorTools.Map.TowerBuilder.Polar(r, a, floorY));
+                Vector3 p0 = c + Vector3.up * (half + 0.05f), p1 = c + Vector3.up * 1.7f;
+                foreach (var col in Physics.OverlapCapsule(p0, p1, half, ~0, QueryTriggerInteraction.Ignore))
+                {
+                    if (col == null || !seen.Add(col)) continue;
+                    if (col is CharacterController || col.GetComponentInParent<PlayerMovement>() != null) continue;
+                    Transform tr = col.transform;
+                    bool stationRope = false;
+                    for (Transform k = tr; k != null; k = k.parent) if (k.name.StartsWith("Tutorial_Rope_1_")) { stationRope = true; break; }
+                    if (stationRope) continue;
+                    sb.Append(' ').Append(col.name).Append(" a ").Append(Mathf.Repeat(a, 360f).ToString("F0")).Append('°');
+                }
+            }
+            return sb.ToString();
         }
 
         /// <summary>
@@ -980,6 +1115,8 @@ namespace SpellSimulator.EditorTools
         private static void Checks()
         {
             CheckVrArms();
+            CheckPanelWallGuard();
+            CheckTooltipPlate();
             CheckInkOutline();
             CheckWhaProps();
             // Ambiente vivo: viento natural, vaiven de pasto/copas y capas de la pradera con su tope (tambien el de VR).
@@ -3192,22 +3329,24 @@ namespace SpellSimulator.EditorTools
                     bool glowComp = tutorial != null && tutorial.GetComponentInChildren<SpellSimulator.World.TutorialLampGlow>(true) != null;
                     Check(offAtStart && outsideNo && lit1 && lit2 && relit && glowComp, $"tutorial faroles: se encienden al agarrar una pluma en su sala y el rearme los apaga (apagados {offAtStart}, afuera no {outsideNo}, piso 1 {lit1}, planta baja {lit2}, rearme {relit}, pulso {glowComp})");
                 }
-                // Piso 1 (T3): la tela pesada tapa la bajada (un rayo tangente la toca), el libro del viento esta, y al soltarla el paso queda libre y se rearma.
-                var cloth = pileRoot != null ? pileRoot.GetComponentInChildren<SpellSimulator.World.TutorialCloth>(true) : null;
+                // Piso 1 (pisos24): la puerta trabada tapa la bajada (un rayo tangente la toca); un golpe flojo, o fuerte pero de una caja chica, no
+                // la destraba; el de la piedra si (la bisagra queda libre); el rearme la vuelve a trabar. El libro del atril 2 esta.
+                var stoneDoor = pileRoot != null ? pileRoot.GetComponentInChildren<StoneDoor>(true) : null;
                 float floor1 = SpellSimulator.EditorTools.Map.TowerBuilder.FloorHeight;
-                Vector3 clothFrom = towerAt + SpellSimulator.EditorTools.Map.TowerBuilder.Polar(5.5f, SpellSimulator.EditorTools.Map.MapTutorial.ClothAngle + 12f, floor1 + 1.2f);
-                Vector3 clothDir = SpellSimulator.EditorTools.Map.TowerBuilder.Polar(1f, SpellSimulator.EditorTools.Map.MapTutorial.ClothAngle - 90f, 0f);
-                bool ClothBlocks() => Physics.Raycast(clothFrom, clothDir, out RaycastHit ch, 1.5f, ~0, QueryTriggerInteraction.Ignore) && ch.collider.GetComponentInParent<SpellSimulator.World.TutorialCloth>() != null;
-                bool hung = cloth != null && !cloth.IsOpen && ClothBlocks();
+                Vector3 doorFrom = towerAt + SpellSimulator.EditorTools.Map.TowerBuilder.Polar(5.0f, SpellSimulator.EditorTools.Map.MapTutorial.StoneDoorAngle + 12f, floor1 + 1.2f);
+                Vector3 doorDir = SpellSimulator.EditorTools.Map.TowerBuilder.Polar(1f, SpellSimulator.EditorTools.Map.MapTutorial.StoneDoorAngle - 90f, 0f);
+                bool DoorBlocks() => Physics.Raycast(doorFrom, doorDir, out RaycastHit dh, 1.5f, ~0, QueryTriggerInteraction.Ignore) && dh.collider.GetComponentInParent<StoneDoor>() != null;
+                bool latchedPlay = stoneDoor != null && stoneDoor.Latched && Mathf.Abs(stoneDoor.Limit - SpellSimulator.World.Map.StoneDoorRules.LatchedPlay) < 0.01f;
+                bool hung = latchedPlay && DoorBlocks();
                 bool windBook = false;
                 foreach (var lb in Object.FindObjectsByType<SpellSimulator.Learning.LibraryBook>(FindObjectsSortMode.None)) if (lb.BookId == SpellSimulator.EditorTools.Map.MapTutorial.BasicsBookId) windBook = true;
-                if (cloth != null) cloth.ForceOpen();
-                Physics.SyncTransforms();
-                bool freed = cloth != null && cloth.IsOpen;   // sigue siendo un cuerpo fisico (flota), pero ya no choca con el jugador
+                bool holds = stoneDoor != null && !stoneDoor.Hit(10f, 3f, 25f, false, doorFrom) && !stoneDoor.Hit(80f, 8f, 6f, false, doorFrom) && stoneDoor.Latched;
+                bool freed = stoneDoor != null && stoneDoor.Hit(45f, 3f, 25f, false, doorFrom) && !stoneDoor.Latched && stoneDoor.Limit >= 90f;
                 spawn.Begin(false);
                 Physics.SyncTransforms();
-                bool rehung = cloth != null && !cloth.IsOpen && ClothBlocks();
-                Check(hung && windBook && freed && rehung, $"tutorial piso 1: la cortina tapa la bajada, esta el libro del atril y al soltarla se libera y se rearma (colgada {hung}, libro {windBook}, libre {freed}, rearmada {rehung})");
+                bool rehung = stoneDoor != null && stoneDoor.Latched && Mathf.Abs(stoneDoor.Limit - SpellSimulator.World.Map.StoneDoorRules.LatchedPlay) < 0.01f && DoorBlocks();
+                Check(hung && windBook && holds && freed && rehung, $"tutorial piso 1: la puerta trabada tapa la bajada, esta el libro del atril, un golpe flojo o liviano no la abre, el de la piedra suelta la traba y se rearma " +
+                    $"(trabada {hung}, libro {windBook}, aguanta {holds}, suelta {freed}, rearmada {rehung}) (necesita Build)");
                 // Planta baja (T4): la puerta arranca trabada (E no la abre); el pestillo de viento la destraba; saltear la abre (sin piedra: arte-mapa4b).
                 var towerDoor = Find("TowerDoor") != null ? Find("TowerDoor").GetComponent<TowerDoor>() : null;
                 bool locked = towerDoor != null && towerDoor.Locked && !towerDoor.IsOpen;
