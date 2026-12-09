@@ -72,7 +72,9 @@ namespace SpellSimulator.Rendering
                 var mf = filters[i];
                 if (mf.sharedMesh == null || mf.gameObject.name == HullName) continue;
                 var src = mf.GetComponent<MeshRenderer>();
-                if (src == null) continue;
+                // Con static batching (Quest) sharedMesh es la malla combinada de toda la escena: la cascara pintaria pasto,
+                // faroles y lo que caiga en el lote (KI-227). Esas piezas quedan sin contorno.
+                if (src == null || src.isPartOfStaticBatch) continue;
                 var go = new GameObject(HullName) { layer = mf.gameObject.layer };
                 go.transform.SetParent(mf.transform, false);
                 go.AddComponent<MeshFilter>().sharedMesh = mf.sharedMesh;

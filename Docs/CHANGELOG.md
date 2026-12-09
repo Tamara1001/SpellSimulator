@@ -5,6 +5,15 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-09 — Quest: sin «coronas» amarillas de contorno y sin ventanas negras en el último piso de la torre (PC1)
+
+- KI-227: en el Quest aparecían triángulos amarillos sueltos (pasto, faroles, objetos) al mirar ciertos lugares. El static batching
+  (prendido en Android, apagado en WebGL) deja en `sharedMesh` la malla combinada del lote, y el resplandor del tutorial (`OutlineHighlight`)
+  copiaba esa malla entera para la diana y el soporte del caballete de tierra. Ahora `OutlineHighlight` y `AimOutline` saltean las piezas
+  combinadas, y `MapTutorial` saca la diana y el soporte del batching para que conserven el resplandor.
+- KI-228: las ventanas altas del norte del último piso daban al voladizo de la terraza (`TowerTop`) y se veía su cara de abajo, azul oscuro.
+  `TowerBuilder` ya no las abre en el último piso (test `Slits_NotOnTheLastFloor`). Mapa regenerado.
+
 ## 2026-12-08 — Arbustos fijos al regenerar (arbustos-fijos)
 
 - Al regenerar el mapa en la PC2 (ad2acd32), los grupos de arbustos 8 a 13 cambiaron de lugar: `FoliagePrototype.BushGroups` sacaba todo de una sola secuencia aleatoria y un pie distinto en `BushGroup_5` corría a los demás. Ahora cada grupo usa su propia secuencia (`GroupRng`) y cada pie consume siempre lo mismo. Al aplicarlo, los grupos se mueven una vez y después quedan fijos. Necesita Build. Test en `RevisionPc1Tests`.

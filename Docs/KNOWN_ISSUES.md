@@ -8,6 +8,15 @@ Al resolver uno, no lo borres: marcalo resuelto y explicá cómo.
 
 ## Abiertos
 
+### KI-227
+🟢 `resuelto 2026-12-09 (PC1), falta verlo en el Quest` — Triángulos amarillos («coronas», pasto o faroles con borde dorado) que aparecían a veces en VR.
+Era el resplandor del tutorial copiando la malla combinada del static batching (solo Android). Las cáscaras de contorno saltean
+`isPartOfStaticBatch` y la diana y el soporte del caballete salen del batching.
+
+### KI-228
+🟢 `resuelto 2026-12-09 (PC1), falta verlo en el Quest` — Ventanas negras en el último piso de la torre: las altas del norte daban
+contra el voladizo de la terraza. Se quitaron en ese piso.
+
 ### KI-225
 🟢 `cerrado 2026-12-08 (PC2, revision-pc1), falta la captura en la PC1` — Manchas grises «hundidas» en la pradera (15..40, 24..35). Eran la roca pintada (azul) de `tex_ground_splat_02` con la piedra gris y sin pasto 3D. En el valle ahora tienen el borde ondulado, islas de pasto y piedra marrón; el pasto 3D (`GroundSplat`) sigue las mismas cuentas.
 

@@ -885,7 +885,8 @@ namespace SpellSimulator.EditorTools.Map
             b.Box(Matrix4x4.Translate(new Vector3(0.38f, -0.62f, -0.14f)), new Vector3(0.08f, 1.25f, 0.08f), WoodDark);
             b.Box(Matrix4x4.Translate(new Vector3(0f, -0.3f, -0.14f)), new Vector3(0.84f, 0.07f, 0.07f), WoodDark);
             var plate = MapBuilder.Place("Exercise_Target", parent, MapBuilder.SaveMesh(b.Build("Tutorial_Target")), material, at, rot);
-            plate.isStatic = true;
+            // Sin batching: su resplandor (InteractHint) copia la malla y en Quest seria la combinada del lote (KI-227).
+            UnityEditor.GameObjectUtility.SetStaticEditorFlags(plate, (UnityEditor.StaticEditorFlags)~0 & ~UnityEditor.StaticEditorFlags.BatchingStatic);
             var targetCol = plate.AddComponent<BoxCollider>();
             targetCol.center = new Vector3(0f, 0f, 0.02f);
             targetCol.size = new Vector3(1.04f * S, 1.04f * S, 0.2f);
@@ -1068,7 +1069,9 @@ namespace SpellSimulator.EditorTools.Map
             // estaba (1,30 m, KI-198). Sus colisiones (patas y tablero) también se llaman Col_Post. Sin el FBX, el caballete por código.
             if (TowerEaselModel.Available) TowerEaselModel.Bake(b, root, root.InverseTransformPoint(center));
             else MapTutorialStations.Easel(b, root, root.InverseTransformPoint(center), Quaternion.Inverse(root.rotation) * rot, size);
-            MapBuilder.Place(name + "_Support", root, MapBuilder.SaveMesh(b.Build("Tutorial_" + name + "_Support")), material, root.position, root.rotation).isStatic = true;
+            var support = MapBuilder.Place(name + "_Support", root, MapBuilder.SaveMesh(b.Build("Tutorial_" + name + "_Support")), material, root.position, root.rotation);
+            // Sin batching: el resplandor del tutorial copia esta malla (KI-227).
+            UnityEditor.GameObjectUtility.SetStaticEditorFlags(support, (UnityEditor.StaticEditorFlags)~0 & ~UnityEditor.StaticEditorFlags.BatchingStatic);
 
             var paperGuide = canvasGo.AddComponent<TutorialPaperGuide>();
             var gso = new SerializedObject(paperGuide);

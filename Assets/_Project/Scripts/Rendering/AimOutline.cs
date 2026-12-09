@@ -61,7 +61,8 @@ namespace SpellSimulator.Rendering
             {
                 MeshFilter mf = filters[i];
                 if (mf == null || mf.sharedMesh == null || mf.gameObject.name == OutlineHighlight.HullName) continue;
-                if (!mf.TryGetComponent(out MeshRenderer source) || !source.enabled) continue;
+                // Static batching (Quest): sharedMesh seria la malla combinada del lote entero (KI-227).
+                if (!mf.TryGetComponent(out MeshRenderer source) || !source.enabled || source.isPartOfStaticBatch) continue;
                 Attach(Take(), mf);
                 if (any) bounds.Encapsulate(source.bounds);
                 else { bounds = source.bounds; any = true; }

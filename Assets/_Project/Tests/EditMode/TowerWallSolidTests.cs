@@ -42,5 +42,20 @@ namespace SpellSimulator.Tests
             for (int s = 0; s < Sides; s++) anyWindow |= TowerBuilder.WallOpening(s, 3);
             Assert.IsTrue(anyWindow, "las ventanas siguen siendo huecos");
         }
+
+        /// <summary>KI-228: las ventanas altas del norte quedan en los pisos de abajo; en el ultimo daban al voladizo de la terraza.</summary>
+        [Test]
+        public void Slits_NotOnTheLastFloor()
+        {
+            int rowsPerFloor = 8, slitRow = 5, last = TowerBuilder.Floors - 1;
+            bool lower = false, top = false;
+            for (int s = 0; s < Sides; s++)
+            {
+                lower |= TowerBuilder.WallOpening(s, slitRow);
+                top |= TowerBuilder.WallOpening(s, last * rowsPerFloor + slitRow);
+            }
+            Assert.IsTrue(lower, "la planta baja conserva sus ventanas altas");
+            Assert.IsFalse(top, "el ultimo piso no tiene ventanas altas");
+        }
     }
 }

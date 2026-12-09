@@ -290,9 +290,14 @@ namespace SpellSimulator.EditorTools.Map
 
         /// <summary>
         /// Ventanas altas y angostas (filas 5 y 6) en el arco norte, sobre la rampa de ese piso (la rampa pasa por debajo): asi la torre
-        /// tiene luz y ventanas por todos lados sin que ninguna rampa las tape. Todos los pisos.
+        /// tiene luz y ventanas por todos lados sin que ninguna rampa las tape. Todos los pisos menos el ultimo: ahi afuera pasa el
+        /// voladizo de la terraza (TowerTop) y la ventana mostraba su cara de abajo, oscura (KI-228).
         /// </summary>
         private static readonly int[] SlitSegments = { 2, 4, 6 };
+        private static readonly int[] NoSegments = System.Array.Empty<int>();
+
+        /// <summary>Segmentos con ventana alta en ese piso (ninguno en el ultimo, KI-228).</summary>
+        private static int[] SlitsOf(int floor) => floor < Floors - 1 ? SlitSegments : NoSegments;
 
         private const int DoorSegment = 15;
         private const float WindowBottom = Row * 2f, WindowTop = Row * 5f, SlitBottom = Row * 5f, SlitTop = Row * 7f;
@@ -304,7 +309,7 @@ namespace SpellSimulator.EditorTools.Map
             int floor = row / 8, local = row % 8;
             if (floor >= Floors) return false;
             if (local >= 2 && local < 5 && System.Array.IndexOf(WindowSegments[floor], segment) >= 0) return true;
-            return local >= 5 && local < 7 && System.Array.IndexOf(SlitSegments, segment) >= 0;
+            return local >= 5 && local < 7 && System.Array.IndexOf(SlitsOf(floor), segment) >= 0;
         }
 
         /// <summary>Muro de adentro (revoque, cara de fondo, mitad interior de jambas y dinteles y talud). La mitad de afuera va a <paramref name="shell"/>.</summary>
@@ -857,7 +862,7 @@ namespace SpellSimulator.EditorTools.Map
 
             for (int f = 0; f < Floors; f++)
                 for (int pass = 0; pass < 2; pass++)
-                foreach (int s in pass == 0 ? WindowSegments[f] : SlitSegments)
+                foreach (int s in pass == 0 ? WindowSegments[f] : SlitsOf(f))
                 {
                     float c = s * step;
                     float y0 = f * FloorHeight + (pass == 0 ? WindowBottom : SlitBottom), y1 = f * FloorHeight + (pass == 0 ? WindowTop : SlitTop);
