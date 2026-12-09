@@ -33,7 +33,7 @@ namespace SpellSimulator.Player
             {
                 Load();
                 foreach (int n in counts.Values) if (ControlHintMath.IsLearned(n)) return true;
-                return false;
+                return HintMemory.AnyRecorded; // pistas de primeras veces (tooltips-primeras18)
             }
         }
 
@@ -42,6 +42,7 @@ namespace SpellSimulator.Player
 
         public static void Record(PlayerAction action, HintDevice device)
         {
+            HintMemory.CountDone(HintMemory.ActionTopic(action)); // pistas de primeras veces (tooltips-primeras18), en cualquier dispositivo
             Load();
             string key = KeyOf(device, action);
             counts.TryGetValue(key, out int n);
@@ -75,6 +76,7 @@ namespace SpellSimulator.Player
             Load();
             counts.Clear();
             PlayerPrefs.DeleteKey(PrefsKey);
+            HintMemory.ResetAll(); // y las pistas de primeras veces (tooltips-primeras18)
             PlayerPrefs.Save();
             Changed?.Invoke();
         }

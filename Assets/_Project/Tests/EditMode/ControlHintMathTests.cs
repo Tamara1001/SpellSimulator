@@ -93,8 +93,13 @@ namespace SpellSimulator.Tests
             learnedSet.Add(PlayerAction.Width);
             Assert.AreEqual("R: tinta | Q: arrojar", ControlHintMath.FilterPcHints(pen, Learned));
             Assert.AreEqual("Q: arrojar", ControlHintMath.FilterPcHints("Clic: borrar | Clic der.: deshacer | Rueda: tamaño | Q: arrojar", Learned));
-            Assert.IsNull(ControlHintMath.PcFadingAction("R"));
-            Assert.IsNull(ControlHintMath.PcFadingAction("Q"));
+            // Primeras veces (tooltips-primeras18): R, Q y V también se apagan; Tab se queda.
+            Assert.AreEqual(PlayerAction.Reload, ControlHintMath.PcFadingAction("R"));
+            Assert.AreEqual(PlayerAction.Throw, ControlHintMath.PcFadingAction("Q"));
+            Assert.AreEqual(PlayerAction.InkCycle, ControlHintMath.PcFadingAction("V"));
+            Assert.IsNull(ControlHintMath.PcFadingAction("Tab"));
+            learnedSet.Add(PlayerAction.Throw);
+            Assert.AreEqual("R: tinta", ControlHintMath.FilterPcHints(pen, Learned));
         }
 
         [Test]

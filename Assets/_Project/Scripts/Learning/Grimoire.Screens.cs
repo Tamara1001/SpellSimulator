@@ -87,10 +87,21 @@ namespace SpellSimulator.Learning
                 Core.PlayerRoster.Fill(roster);
                 Place(Right, 0f, -0.0395f, w, h, $"{n}VI</color>   Jugadores   <size=75%>({roster.Count})</size>", ButtonSize, () => Go(GrimoireScreen.Players));
             }
+            // Las ayudas de primeras veces y la chuleta de controles se apagan solas: este botón las vuelve a mostrar
+            // (tooltips-primeras18; lo mismo que la fila de Ajustes del menú).
+            if (ControlHintProgress.AnyLearned)
+                Place(Right, 0f, -0.1f, w * 0.8f, 0.022f, $"<color={GrimoireTexts.Faded}>Volver a mostrar ayudas</color>", SmallSize, ShowHintsAgain);
             PlaceOrnament(Right, 0f, -0.145f, 0.1f);
         }
 
         private readonly List<Core.PlayerRosterEntry> roster = new List<Core.PlayerRosterEntry>(8);
+
+        private void ShowHintsAgain()
+        {
+            ControlHintProgress.ResetAll();
+            Hud.Notify("hints-reset", "Las ayudas se vuelven a mostrar", 3f);
+            Refresh();
+        }
 
         /// <summary>Jugadores de la sala, con su vida y sus desmayos tal como estaban al abrir la página (Volver al índice y entrar la refresca).</summary>
         private void ShowPlayers()

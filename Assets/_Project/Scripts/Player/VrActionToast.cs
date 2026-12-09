@@ -30,9 +30,16 @@ namespace SpellSimulator.Player
         private bool visible;
         private float secondPulseAt = -1f;
         private HandType secondPulseHand;
+        // Segundos que el cartel se queda quieto y entero antes de subir y desvanecerse (0 = el aviso corto de siempre).
+        private float holdSeconds;
 
         /// <summary>Muestra el cartelito junto a la mano (lo llama <see cref="ActionFeedback"/>).</summary>
-        public static void Present(string text, HandType hand, bool done)
+        public static void Present(string text, HandType hand, bool done) => Present(text, hand, done, 0f);
+
+        /// <summary>
+        /// Igual, pero el cartel se queda <paramref name="holdSeconds"/> a la vista antes de irse (pistas de <see cref="Hints"/>).
+        /// </summary>
+        public static void Present(string text, HandType hand, bool done, float holdSeconds)
         {
             if (instance == null)
             {
@@ -41,6 +48,7 @@ namespace SpellSimulator.Player
                 instance = go.AddComponent<VrActionToast>();
                 instance.Build();
             }
+            instance.holdSeconds = Mathf.Max(0f, holdSeconds);
             instance.Show(text, hand, done);
         }
 
@@ -92,7 +100,7 @@ namespace SpellSimulator.Player
                 if (!visible) { gameObject.SetActive(false); return; }
             }
             if (!visible) return;
-            float t = Time.unscaledTime - shownAt;
+            float t = Mathf.Max(0f, Time.unscaledTime - shownAt - holdSeconds);
             float a = ActionFeedbackMath.Alpha(t);
             if (a <= 0f && t > 0.1f)
             {
