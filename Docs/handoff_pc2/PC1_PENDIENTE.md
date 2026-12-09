@@ -1,5 +1,26 @@
 # PC1: lo que falta después de mergear main (tandas 5, 6, 7 y 8a de la PC2; arriba, las builds intermedias)
 
+> ## **BUILD INTERMEDIA 11 (arreglos de Tamara), `7d357c15` o más nuevo**
+>
+> Incluye todo lo de la intermedia 10 (si no se hizo, hacer solo esta). Cinco arreglos nuevos, cada uno con su `Logs/tanda/<tanda>.md`.
+> En la PC2: compilado fuera de Unity y EditMode completo **1983/1983**. Sin Play ni Build.
+>
+> 1. `git fetch` y llevar la copia a `origin/main`. Si no se hizo la 10: menú `SpellSimulator/VFX/Setup Luz (motas cálidas)`.
+> 2. **`MapBuilder.Build()` + Apply Lighting** (el puente y el papel del laboratorio lo necesitan) y guardar `Pradera.unity`. Commitear
+>    escena, `Art/Generated` y `Data/MapBaseline.json`.
+> 3. EditMode, Play Smoke (líneas «puente25» y «lab25»), smoke de espectador y builds de **Quest, PC, WebGL y bots del mismo commit**.
+>    Resultados en `RESULTADOS_PC1.md`.
+> 4. Qué probar:
+>    - **Espejo de planta baja (espejo25):** al apuntarlo con el rayo, solo se contornea el marco y el pie; el reflejo y el jugador se siguen viendo.
+>    - **Brazos y manos en VR (brazos25):** frente al espejo, brazos estirados con las palmas arriba: el antebrazo llega a la mano sin hueco,
+>      el brazo extendido y el codo abajo y afuera; manos arriba, el codo al costado; girar la muñeca y la manga acompaña. Las manos del
+>      avatar (en el espejo y vistas por otro jugador) del tamaño del cuerpo. Ver `brazos25.md`.
+>    - **Puente del arroyo (puente25):** nunca toca el agua, se mece poco y suave, y se cruza caminando normal en PC y en VR.
+>    - **Brushbuddy (brushbuddy23):** caminando en 4 y en 2 patas y la transición, quieto mirándote (se para), el «no», agarrado (se apoya en el
+>      piso). Las patitas delanteras pegadas al cuerpo siempre; parado en 2 patas no atraviesa nada.
+>    - **Laboratorio (lab25):** el papel de prueba arranca acostado en el piso, cara al cielo, de 0,55 m. Mirar si el fueguito lanzado desde el
+>      papel en el piso prende el pasto.
+>
 > ## **BUILD INTERMEDIA 10 (tandas 23 a 25), `f4de5682` o más nuevo**
 >
 > La PC2 llevó a `main` todo lo de las tandas 24 y 25 desde el último Build de la PC1 (`2a36d5e5`, tanda 23):
