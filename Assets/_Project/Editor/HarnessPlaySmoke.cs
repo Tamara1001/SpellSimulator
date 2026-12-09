@@ -1139,9 +1139,35 @@ namespace SpellSimulator.EditorTools
                 $"arte A2: linterna de Coco en los faroles (TutorialLamp_1: {lanternTris} tris) y baldosas WHA ({tiles}, contorno {outline}, TileAt {tileFound})");
         }
 
+        /// <summary>
+        /// bake25: nada que se mueva quedó en el static batching (se congelaría en su lugar), ninguna luz quedó horneada, la escena no
+        /// carga lightmaps (StylizedLit no los lee: serían memoria tirada en Quest) y el cuarto reflejado del espejo no se oculta con el
+        /// occlusion culling (está detrás del muro). Las reglas: <see cref="SpellSimulator.EditorTools.Map.BakePolicy"/>.
+        /// </summary>
+        private static void CheckStaticDynamics()
+        {
+            var cache = new Dictionary<Transform, List<string>>();
+            var frozen = new List<string>();
+            foreach (var r in Object.FindObjectsByType<MeshRenderer>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+                if (r.isPartOfStaticBatch && SpellSimulator.EditorTools.Map.BakePolicy.MovesAtRuntime(SpellSimulator.EditorTools.Map.LightingBakeSetup.Chain(r.transform, cache)))
+                    frozen.Add(r.name);
+            int baked = 0;
+            foreach (var light in Object.FindObjectsByType<Light>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+                if (light.bakingOutput.isBaked) baked++;
+            int lightmaps = LightmapSettings.lightmaps != null ? LightmapSettings.lightmaps.Length : 0;
+            int hidable = 0;
+            foreach (var mirror in Object.FindObjectsByType<PlanarMirror>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+                foreach (var r in mirror.GetComponentsInChildren<Renderer>(true))
+                    if (r.allowOcclusionWhenDynamic || (GameObjectUtility.GetStaticEditorFlags(r.gameObject) & StaticEditorFlags.OccludeeStatic) != 0) hidable++;
+            Check(frozen.Count == 0 && baked == 0 && lightmaps == 0 && hidable == 0,
+                $"bake25: nada que se mueva en el static batching ({frozen.Count}{(frozen.Count > 0 ? ": " + string.Join(", ", frozen.GetRange(0, Mathf.Min(6, frozen.Count))) : "")}), "
+                + $"luces horneadas {baked}, lightmaps {lightmaps}, renderers del espejo ocultables por oclusión {hidable}");
+        }
+
         private static void Checks()
         {
             CheckVrArms();
+            CheckStaticDynamics();
             CheckPanelWallGuard();
             CheckTooltipPlate();
             CheckVrTextReadable();

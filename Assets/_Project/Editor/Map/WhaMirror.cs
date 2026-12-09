@@ -398,6 +398,7 @@ namespace SpellSimulator.EditorTools.Map
             mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             mr.lightProbeUsage = UnityEngine.Rendering.LightProbeUsage.Off;
             mr.reflectionProbeUsage = UnityEngine.Rendering.ReflectionProbeUsage.Off;
+            mr.allowOcclusionWhenDynamic = false;   // bake25: el cuarto reflejado esta detras del muro; el occlusion culling lo borraria
             mr.enabled = false;
             return name + $", {order.Count} materiales";
         }

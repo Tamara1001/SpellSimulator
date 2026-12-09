@@ -28,6 +28,7 @@ namespace SpellSimulator.EditorTools
             problems += RequireSingle<PlatformDetector>(report);
             problems += RequireAtLeastOne<DrawingCanvas>(report);
             problems += RequireAtLeastOne<PhysicalTool>(report);
+            problems += StaticOnMoving(report);
 
             foreach (var mb in Object.FindObjectsByType<MonoBehaviour>(FindObjectsInactive.Include, FindObjectsSortMode.None))
             {
@@ -63,6 +64,21 @@ namespace SpellSimulator.EditorTools
             if (Object.FindObjectsByType<T>(FindObjectsInactive.Include, FindObjectsSortMode.None).Length > 0) return 0;
             report.AppendLine($"ERROR falta al menos un {typeof(T).Name}");
             return 1;
+        }
+
+        /// <summary>bake25: ningún objeto que se mueve (o hijo de uno) tiene flags estáticos (ver Map.BakePolicy.MovingComponents).</summary>
+        private static int StaticOnMoving(StringBuilder report)
+        {
+            var cache = new System.Collections.Generic.Dictionary<Transform, System.Collections.Generic.List<string>>();
+            int bad = 0;
+            foreach (var t in Object.FindObjectsByType<Transform>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            {
+                if (GameObjectUtility.GetStaticEditorFlags(t.gameObject) == 0) continue;
+                if (!Map.BakePolicy.MovesAtRuntime(Map.LightingBakeSetup.Chain(t, cache))) continue;
+                if (bad < 8) report.AppendLine($"ERROR estático pero se mueve: {t.name} (Map > Preparar luz y oclusión lo arregla)");
+                bad++;
+            }
+            return bad > 0 ? 1 : 0;
         }
     }
 }

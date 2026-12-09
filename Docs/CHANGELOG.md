@@ -5,6 +5,22 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-09 — bake25: iluminación preparada sin romper lo dinámico
+
+- **Hallazgo:** StylizedLit (casi todo el mundo) no lee lightmaps: no tiene `LIGHTMAP_ON` ni pase Meta, y el ambiente sale de `SampleSH`.
+  Hornear lightmaps no cambiaría la imagen y en Quest solo sumaría memoria. No se hornean.
+- **`Map/LightingBakeSetup` (al final de `MapBuilder.Build` y en el menú «Preparar luz y oclusión»):**
+  - LightingSettings propio (`Settings/PraderaLighting.lighting`) con GI horneado, GI realtime y auto-generate apagados.
+  - Todas las luces en Realtime.
+  - Sin flags estáticos en lo que se mueve (`BakePolicy.MovingComponents`).
+  - Flag de oclusor solo en lo opaco, grande y que no desaparece.
+  - El espejo falso queda fuera de la oclusión.
+  - Se borran los datos de oclusión viejos.
+- **Menús «Hornear oclusión» y «Borrar oclusión»:** el bake lo corre la PC1.
+- **Copias del avatar en el espejo:** `allowOcclusionWhenDynamic = false`, porque el reflejo queda detrás del muro.
+- **Chequeos:** `CheckStaticDynamics` en el smoke (nada que se mueva en el static batching, sin luces horneadas, sin lightmaps, espejo no ocultable)
+  y `StaticOnMoving` en Validate Open Scene.
+- **Tests:** `BakePolicyTests`.
 ## 2026-12-09 — Multijugador: el aviso de «cambio de anfitrión» ya no corta una sala viva (Quest)
 
 - Con la build de red25 dos Quest 3 no podían jugar: el que entraba se veía 1 s y quedaba «El anfitrión dejó de responder».

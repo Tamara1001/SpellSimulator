@@ -8,6 +8,9 @@
 > congela el objeto, el reinicio resincroniza manos e inventario del cliente y lo guardado por quien se va vuelve a su lugar. EditMode **2004/2004**.
 > **mpbarrido25d:** en el cliente el lienzo acoplado lo mueve el anfitrión; diana, papel flotando o parado, fijar y borrar se completan en el
 > cliente (NetTutorial). Ver `mpbarrido25d.md`. EditMode **2008/2008**.
+> **bake25 (iluminación):** el `MapBuilder.Build()` ya deja el GI horneado apagado y nada que se mueva marcado static (revisar la lista
+> «sin estático» del log). Smoke: «bake25: nada que se mueva en el static batching». Opcional: **Map › Hornear oclusión (bake25, PC1)**,
+> midiendo draw calls antes y después (torre, lab, pradera; PC y Quest) según `Logs/tanda/bake25.md`. EditMode **2029/2029**.
 >
 > Incluye las intermedias 10 y 11 (si no se hicieron, alcanza con esta). Sobre la 11 se suman: banderas25 (`23a1884d`), altura25 (`aca899cd`),
 > **red25** (`12b51897`) y **labred25** (`6ff0bd63`). En la PC2: EditMode completo **2003/2003**. Sin Play ni Build.
