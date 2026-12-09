@@ -294,6 +294,7 @@ namespace SpellSimulator.World
             held = false;
             TipPressing = false;
             SetTipMarker(false, default, default, 0f);
+            SetAimDot(false, default, default, 0f);
             transform.SetParent(null);
             rb.isKinematic = false;
             rb.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
@@ -459,6 +460,7 @@ namespace SpellSimulator.World
             TipPressing = false;
             tipCanvas = null;
             SetTipMarker(false, default, default, 0f);
+            SetAimDot(false, default, default, 0f);
         }
 
         /// <summary>
@@ -470,16 +472,27 @@ namespace SpellSimulator.World
         {
             if (!held || !PlatformDetector.IsVR || raycastOrigin == null || transform.parent == null) return;
             transform.localPosition = Vector3.zero;
-            if (TouchCanvas()) return;
-            // Margen breve antes de cortar el trazo por un salto de la mano.
-            if (TipPressing && Time.unscaledTime - tipLostAt <= TipContactMath.Grace) return;
+            if (TouchCanvas())
+            {
+                SetAimDot(false, default, default, 0f);
+                return;
+            }
+            // Un cuadro suelto sin papel (salto de la mano, borde) no corta el trazo; levantar la pluma si (dibujo-vr18).
+            if (TipPressing && !strokeCut && strokeExit.KeepLost(Time.unscaledTime)) return;
+            if (TipPressing) Haptics.Pulse(Haptics.MainHand, TipContactMath.LiftAmplitude, TipContactMath.LiftSeconds);
             TipPressing = false;
             tipCanvas = null;
             PushOutOfWorld();
+            UpdateAimDot();
         }
+
+        // dibujo-vr18: cuando cortar el trazo por contacto (ver TipContactMath.StrokeExit).
+        private readonly TipContactMath.StrokeExit strokeExit = new TipContactMath.StrokeExit();
+        private bool strokeCut;
 
         private bool TouchCanvas()
         {
+            strokeCut = false;
             Vector3 tip = raycastOrigin.position;
             Vector3 back = tip - raycastOrigin.forward * SideProbeBack;
             int n = Physics.OverlapSphereNonAlloc(tip - raycastOrigin.forward * (SideProbeBack * 0.5f), CanvasProbeRadius,
@@ -522,6 +535,17 @@ namespace SpellSimulator.World
                 return false;
             }
             Vector3 normal = best.FaceNormal * bestSide;
+            if (TipPressing && best == tipCanvas)
+            {
+                // Mismo trazo: se corta si la punta se aleja rapido del papel (levantar la pluma) o pasa el margen de 3,5 cm.
+                if (!strokeExit.Keep(bestHeight, Time.unscaledDeltaTime, Time.unscaledTime))
+                {
+                    strokeCut = true;
+                    SetTipMarker(true, bestPoint, normal, TipContactMath.Proximity(bestHeight));
+                    return false;
+                }
+            }
+            else strokeExit.Begin(bestHeight);
             transform.position += normal * TipContactMath.PushOut(bestHeight);
             tipCanvas = best;
             tipUv = best.GetUVFromWorldPosition(bestPoint);
@@ -583,6 +607,65 @@ namespace SpellSimulator.World
         private void OnDestroy()
         {
             if (tipMarker != null) Destroy(tipMarker.gameObject);
+            if (aimDot != null) Destroy(aimDot.gameObject);
+        }
+
+        // ---------------------------------------------------------------- punterito del rayo (dibujo-vr18)
+
+        private Transform aimDot;
+        private Renderer aimDotRenderer;
+        /// <summary>Tamaño del punterito: un angulo fijo visto desde la punta (m por m de distancia), entre un minimo y un maximo.</summary>
+        private const float AimDotPerMeter = 0.0035f, AimDotMin = 0.0025f, AimDotMax = 0.015f, AimDotThickness = 0.0004f;
+
+        /// <summary>
+        /// [VR mandos] Con la herramienta en la mano y la punta lejos del papel, un punterito blanco chico donde caeria el trazo
+        /// (el mismo rayo suavizado con que se dibuja a distancia). El rayo visible a veces se desvanece antes de llegar (Tamara).
+        /// Cerca del papel lo reemplaza la marca de la punta.
+        /// </summary>
+        private void UpdateAimDot()
+        {
+            bool tipMarkerOn = tipMarker != null && tipMarker.gameObject.activeSelf;
+            if (PlatformDetector.HandsActive || tipMarkerOn || kind == ToolKind.Rag)
+            {
+                SetAimDot(false, default, default, 0f);
+                return;
+            }
+            Vector3 origin = raycastOrigin.position, direction = raycastOrigin.forward;
+            Stabilize(ref origin, ref direction);
+            float reach = vrContactDrawing ? vrContactReach : vrMaxDrawDistance;
+            if (Physics.Raycast(origin, direction, out RaycastHit hit, reach, canvasLayer, QueryTriggerInteraction.Collide)
+                && hit.collider.TryGetComponent(out DrawingCanvas _))
+            {
+                Vector3 normal = Vector3.Dot(hit.normal, direction) > 0f ? -hit.normal : hit.normal;
+                SetAimDot(true, hit.point, normal, hit.distance);
+            }
+            else SetAimDot(false, default, default, 0f);
+        }
+
+        private void SetAimDot(bool visible, Vector3 point, Vector3 normal, float distance)
+        {
+            if (aimDot == null)
+            {
+                if (!visible || bodyRenderer == null) return;
+                GameObject go = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+                go.name = "AimDot";
+                Collider dotCollider = go.GetComponent<Collider>();
+                if (dotCollider != null) Destroy(dotCollider);
+                aimDotRenderer = go.GetComponent<Renderer>();
+                aimDotRenderer.sharedMaterial = bodyRenderer.sharedMaterial;
+                aimDotRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                aimDotRenderer.receiveShadows = false;
+                if (markerBlock == null) markerBlock = new MaterialPropertyBlock();
+                aimDot = go.transform;
+            }
+            if (aimDot.gameObject.activeSelf != visible) aimDot.gameObject.SetActive(visible);
+            if (!visible) return;
+            float size = Mathf.Clamp(distance * AimDotPerMeter, AimDotMin, AimDotMax);
+            aimDot.SetPositionAndRotation(point + normal * 0.001f, Quaternion.LookRotation(normal));
+            aimDot.localScale = new Vector3(size, size, AimDotThickness);
+            aimDotRenderer.GetPropertyBlock(markerBlock);
+            markerBlock.SetColor(BaseColorId, Color.white);
+            aimDotRenderer.SetPropertyBlock(markerBlock);
         }
 
         private void PushOutOfWorld()

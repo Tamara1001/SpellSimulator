@@ -5,6 +5,12 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-09 — VR: el trazo por contacto corta al levantar la pluma y punterito sobre el lienzo (dibujo-vr18)
+
+- Prueba de Tamara con mandos: al dibujar apoyando la pluma la tinta se pasaba varios cm al terminar un sigilo o una columna (margen de salida de 3,5 cm + 0,15 s). Ahora el trazo corta si la punta se aleja rápido del papel (más de 12 cm/s, a más de 1 cm); el margen de 3,5 cm queda para alejarse despacio (círculos largos). Un cuadro suelto fuera no corta (hacen falta 2 seguidos). Vibración suave al levantar. Lógica en `TipContactMath.StrokeExit` con `StrokeExitTests`.
+- Con mandos y una herramienta en la mano, un punto blanco chico marca dónde cae el trazo al apuntar a un lienzo (el rayo visible a veces se desvanece antes). Cerca del papel lo reemplaza la marca de la punta.
+- Docs: solo este CHANGELOG (los controles no cambian).
+
 ## 2026-12-08 — Manos sin mandos: rayo estabilizado, caminar con más margen y menos gestos (manos18)
 
 - Manos sin mandos: rayo estabilizado como el aim de Meta (sale de la mano, hombro que sigue al torso, One Euro, zona muerta de 0,4°, quieto en el clic; `HandAimMath`, 5 tests); caminar con más margen (3 cm de zona muerta, 12 de recorrido) y aro visible; girar con pulgar arriba y golpe al costado; teletransporte confirmado con pellizco; cartel con gestos de base, anillo de pellizco y gesto reconocido (`VrHandFeedback`). Los toques en el dorso siguen andando pero ya no se enseñan.
