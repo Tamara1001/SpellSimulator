@@ -79,6 +79,9 @@ Shader "SpellSimulator/StylizedLit"
         // 0 = apagado. Metros que se ondula la punta y largo (m) en el que el flameo llega a pleno.
         _ClothFlutter ("Cloth flutter (m en la punta)", Range(0, 0.5)) = 0
         _ClothLength ("Cloth length ref (m)", Range(0.05, 4)) = 1
+        // banderas25: aire (m) hasta la pared detras (-Z) y delante (+Z) de la tela; 0,5 = sin pared. Lo pone AmbientWind en el clon.
+        _ClothGapBack ("Cloth gap back (m)", Range(0, 0.5)) = 0.5
+        _ClothGapFront ("Cloth gap front (m)", Range(0, 0.5)) = 0.5
         // Culling del pase de sombra (opt-batcher). 0 = Off, igual que el UsePass de URP Lit sin _Cull que habia antes.
         [Enum(UnityEngine.Rendering.CullMode)] _ShadowCull ("Shadow cull", Float) = 0
         // Espejo falso (espejo18, PlanarMirror): solo las copias reflejadas del cuarto (materiales *_Reflejo) las cambian.
@@ -128,6 +131,8 @@ Shader "SpellSimulator/StylizedLit"
             float _WindHeight;
             float _ClothFlutter;
             float _ClothLength;
+            float _ClothGapBack;
+            float _ClothGapFront;
             float _MirrorCopy;
         CBUFFER_END
 
@@ -168,6 +173,8 @@ Shader "SpellSimulator/StylizedLit"
         // de tela vienen cortadas en esas filas (Editor/Map/ClothSlicer), asi la superficie sigue la curva exacta y los adornos
         // (emblema, franjas, el Glow del estandarte) se mueven pegados a la tela. CLOTH_ROW = AmbientCloth.RowStep.
         #define CLOTH_ROW 0.1
+        // banderas25: aire desde el cual no hay pared (= ClothWallMath.FreeGap; lo chequea ClothWallMathTests).
+        #define CLOTH_FREE_GAP 0.5
 
         // (desplazamiento en +Z, subida en +Y) de la fila a la altura y.
         float2 ClothRowOffset(float y, float phase, float t, float gust, float push)
@@ -175,6 +182,21 @@ Shader "SpellSimulator/StylizedLit"
             float w = saturate(-y / _ClothLength);
             float wave = sin(t * 3.1 + phase - y * 4.0) * 0.65 + sin(t * 5.3 + phase * 1.3 - y * 7.0) * 0.35;
             return float2((wave * (0.45 + 0.55 * gust) + push) * w, abs(push) * w * w * 0.5) * _ClothFlutter;
+        }
+
+        // banderas25 (= ClothWallMath.Limit): recorte suave hacia la pared, pendiente 1 al empezar y nunca la alcanza; sin pared, igual.
+        float ClothLimit(float x, float gap)
+        {
+            if (gap >= CLOTH_FREE_GAP) return x;
+            return gap * (1.0 - exp(-x / max(gap, 1e-4)));
+        }
+
+        // banderas25 (= ClothWallMath.Clamp): desplazamiento de una fila con la pared: menos amplitud cerca del muro y hacia el muro recortado
+        // (flamea hacia afuera). Se aplica a cada fila ANTES de interpolar: la tela y sus adornos siguen pegados y la sombra igual (banderas22).
+        float ClothWallClamp(float z)
+        {
+            z *= lerp(0.6, 1.0, saturate(min(_ClothGapBack, _ClothGapFront) / 0.2));
+            return z >= 0.0 ? ClothLimit(z, _ClothGapFront) : -ClothLimit(-z, _ClothGapBack);
         }
 
         float3 ApplyClothOS(float3 positionOS)
@@ -190,7 +212,10 @@ Shader "SpellSimulator/StylizedLit"
                 float push = dot(_AmbientWind.xz, normalWS.xz) * (0.3 + 0.9 * gust);
                 float y0 = floor(positionOS.y / CLOTH_ROW) * CLOTH_ROW;
                 float k = saturate((positionOS.y - y0) / CLOTH_ROW);
-                float2 o = lerp(ClothRowOffset(y0, phase, t, gust, push), ClothRowOffset(y0 + CLOTH_ROW, phase, t, gust, push), k);
+                float2 r0 = ClothRowOffset(y0, phase, t, gust, push), r1 = ClothRowOffset(y0 + CLOTH_ROW, phase, t, gust, push);
+                r0.x = ClothWallClamp(r0.x);
+                r1.x = ClothWallClamp(r1.x);
+                float2 o = lerp(r0, r1, k);
                 positionOS.z += o.x;
                 positionOS.y += o.y;
             }

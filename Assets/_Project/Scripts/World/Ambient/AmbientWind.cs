@@ -31,6 +31,8 @@ namespace SpellSimulator.World.Ambient
         private static readonly int HeightId = Shader.PropertyToID("_WindHeight");
         private static readonly int ClothId = Shader.PropertyToID("_ClothFlutter");
         private static readonly int ClothLengthId = Shader.PropertyToID("_ClothLength");
+        private static readonly int ClothGapBackId = Shader.PropertyToID("_ClothGapBack");
+        private static readonly int ClothGapFrontId = Shader.PropertyToID("_ClothGapFront");
 
         private float nextGust, gustStart, gustLength, gustStrength, clock;
         private Texture2D ground;
@@ -51,6 +53,8 @@ namespace SpellSimulator.World.Ambient
         public int SwayRenderers { get; private set; }
         /// <summary>Telas del mapa (AmbientCloth) a las que se les puso el material que flamea (para el smoke).</summary>
         public int ClothRenderers { get; private set; }
+        /// <summary>Telas con pared cerca (banderas25: su flameo no la atraviesa; para el smoke).</summary>
+        public int WallLimitedCloths { get; private set; }
         /// <summary>True si la grilla de alturas del suelo esta subida.</summary>
         public bool GroundReady => ground != null;
 
@@ -200,20 +204,27 @@ namespace SpellSimulator.World.Ambient
             SwayRenderers = count;
 
             // Telas que flamean (las marca el Build con AmbientCloth; tambien las apagadas, como el Glow de los estandartes).
-            var clothClones = new Dictionary<(Material, AmbientCloth.Kind), Material>();
+            // banderas25: cada tela mide su pared (MeasureWall) y el clon lleva ese aire: las del mismo material, tipo y aire (al cm) lo comparten.
+            Physics.SyncTransforms();
+            var clothClones = new Dictionary<(Material, AmbientCloth.Kind, float, float), Material>();
             int cloths = 0;
+            WallLimitedCloths = 0;
             foreach (var cloth in FindObjectsByType<AmbientCloth>(FindObjectsInactive.Include, FindObjectsSortMode.None))
             {
                 var r = cloth.GetComponent<MeshRenderer>();
                 var src = r != null ? r.sharedMaterial : null;
                 if (src == null || !src.HasProperty(ClothId)) continue;
-                var key = (src, cloth.ClothKind);
+                cloth.MeasureWall();
+                if (cloth.GapBack < ClothWallMath.FreeGap || cloth.GapFront < ClothWallMath.FreeGap) WallLimitedCloths++;
+                var key = (src, cloth.ClothKind, cloth.GapBack, cloth.GapFront);
                 if (!clothClones.TryGetValue(key, out var m))
                 {
                     Vector2 f = AmbientCloth.Flutter(cloth.ClothKind);
                     m = new Material(src) { name = src.name + " (tela)" };
                     m.SetFloat(ClothId, f.x);
                     m.SetFloat(ClothLengthId, f.y);
+                    m.SetFloat(ClothGapBackId, cloth.GapBack);
+                    m.SetFloat(ClothGapFrontId, cloth.GapFront);
                     clothClones[key] = m;
                     swayMaterials.Add(m);
                 }
