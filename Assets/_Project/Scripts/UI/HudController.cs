@@ -280,6 +280,8 @@ namespace SpellSimulator.UI
             inkKindLabel = root.Q<Label>("ink-kind");
             // R4: jerarquía del HUD de PC (SpellUI.uss, «.hud--pc»). En VR el mismo documento va a un panel y queda como estaba.
             hud.EnableInClassList("hud--pc", !PlatformDetector.IsVR);
+            // avisos25: en VR los avisos de arriba a la derecha van más grandes y gruesos (SpellUI.uss, «.hud--vr»; VrTextMath).
+            hud.EnableInClassList("hud--vr", PlatformDetector.IsVR);
             VisualElement cartTray = root.Q("cartridge");
             cartHand = cartTray != null ? cartTray.parent : null;
             cartGap = cartHand != null && cartHand.parent != null && cartHand.parent.IndexOf(cartHand) > 0

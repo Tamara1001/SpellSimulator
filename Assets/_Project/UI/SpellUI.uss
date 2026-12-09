@@ -1064,6 +1064,39 @@
     -unity-font-style: bold;
 }
 
+/* avisos25: en VR el HUD se ve en un panel a 1,6 m (VrUiPanel) y a 16 px la x medía 0,22°: no se leía. Los avisos van a 66 px
+   (0,9° de altura de x en el peor renglón, VrTextMath.VrNoticeFontPx), en negrita, con un contorno suave de la tinta y más adentro
+   de la esquina. Si cambia el tamaño, cambiar también VrTextMath (lo compara un test EditMode). */
+.hud--vr .notices {
+    top: 96px;
+    right: 240px;
+    width: 820px;
+}
+
+.hud--vr .notice {
+    max-width: 820px;
+    min-height: 92px;
+    margin-bottom: 14px;
+    padding: 16px 28px 16px 20px;
+}
+
+.hud--vr .notice-icon {
+    width: 48px;
+    height: 48px;
+    margin-right: 16px;
+}
+
+.hud--vr .notice-text {
+    font-size: 66px;
+    -unity-font-style: bold;
+    -unity-text-outline-width: 0.6px;
+    -unity-text-outline-color: rgba(52, 34, 22, 0.55);
+}
+
+.hud--vr .notice--warn .notice-text {
+    -unity-text-outline-color: rgba(110, 40, 20, 0.55);
+}
+
 /* ------------------------------------------------------------ lector de libros */
 
 .reader {
@@ -1459,10 +1492,11 @@
     margin-bottom: 8px;
 }
 .vrcard .hint { margin: 4px 0 4px 0; flex-shrink: 1; }
-.vrcard .hint-text { color: var(--ink); font-size: 22px; white-space: normal; flex-shrink: 1; }
+/* avisos25: las tarjetas de VR (muñeca, palma, controles) con el mismo trazo grueso que los avisos. */
+.vrcard .hint-text { color: var(--ink); font-size: 22px; white-space: normal; flex-shrink: 1; -unity-font-style: bold; -unity-text-outline-width: 0.3px; -unity-text-outline-color: rgba(52, 34, 22, 0.5); }
 .vrcard .keycap { font-size: 19px; height: 32px; min-width: 32px; color: var(--ink); }
 .vrcard .keycap--round { border-radius: 16px; }
 .vrcard-columns { flex-direction: row; }
-.vrcard-text { color: var(--ink); font-size: 20px; white-space: normal; }
+.vrcard-text { color: var(--ink); font-size: 20px; white-space: normal; -unity-font-style: bold; -unity-text-outline-width: 0.3px; -unity-text-outline-color: rgba(52, 34, 22, 0.5); }
 .vrcard-column { width: 500px; margin: 0 8px 0 8px; }
 .vrcard-footer { align-self: center; -unity-text-align: middle-center; margin-top: 10px; }

@@ -25,7 +25,8 @@ namespace SpellSimulator.Player
     /// </summary>
     public sealed class VrWorldHud : MonoBehaviour
     {
-        private const float HintFont = 0.14f, CardFont = 0.13f;
+        // avisos25: tamaños que llegan a 0,9° de altura de x a su distancia de lectura (VrTextMath; antes 0,14 y 0,13).
+        private const float HintFont = VrTextMath.HintFont, CardFont = VrTextMath.HandCardFont;
         private const float LowInk = 0.2f;
         private const float DrawingAlpha = 0.35f;
         private const float FindPeriod = 1f;

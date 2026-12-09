@@ -14,7 +14,7 @@ namespace SpellSimulator.Player
     /// </summary>
     public sealed class VrActionToast : MonoBehaviour
     {
-        private const float FontSize = 0.16f;          // ≈ 1,6 cm de letra: ~2° a 45 cm
+        private const float FontSize = VrTextMath.ToastFont; // ≈ 1,7 cm de letra: 0,94° de altura de x a 50 cm (avisos25)
         private const float Lift = 0.09f, TowardEyes = 0.04f, Rise = 0.03f;
         // Margen del texto dentro del pergamino (el borde dorado ocupa VrPanelStyle.BorderMeters).
         private const float PadX = 0.012f, PadY = 0.008f;

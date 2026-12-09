@@ -22,7 +22,7 @@ namespace SpellSimulator.Player
         public const float RingShowGap = 0.07f, RingMinRadius = 0.006f, RingMaxRadius = 0.02f;
         /// <summary>Segundos que se ve el cartel del gesto (los últimos 0,2 se desvanece).</summary>
         public const float LabelSeconds = 0.6f;
-        private const float LabelFont = 0.1f, LineWidth = 0.003f, WalkLineWidth = 0.004f;
+        private const float LabelFont = VrTextMath.GestureFont, LineWidth = 0.003f, WalkLineWidth = 0.004f;
 
         private static readonly Color Approach = new Color(1f, 1f, 1f, 0.55f);
         private static readonly Color UseColor = new Color(1f, 0.85f, 0.35f, 0.95f);

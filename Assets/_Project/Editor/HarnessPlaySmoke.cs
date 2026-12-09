@@ -426,6 +426,33 @@ namespace SpellSimulator.EditorTools
         /// paneles24: el fondo de un cartel chico de VR cubre todo el texto aunque el texto se le ponga estando oculto (antes salía de
         /// textBounds, vacío con el cartel oculto, y el fondo quedaba en el mínimo). También al mostrarlo y con varias líneas.
         /// </summary>
+        /// <summary>
+        /// avisos25: los carteles 3D de VR usan el material legible (cara engrosada + contorno suave de la tinta) y la altura real de la
+        /// x de Nunito en TMP coincide con lo que supone <see cref="VrTextMath"/> (TmpEmPerFontSize × NunitoXHeight, ±25 %): si no,
+        /// los tamaños mínimos de los tests EditMode estarían mal calculados.
+        /// </summary>
+        private static void CheckVrTextReadable()
+        {
+            var go = new GameObject("HarnessVrText");
+            try
+            {
+                var tmp = go.AddComponent<TMPro.TextMeshPro>();
+                tmp.fontSize = 1f;
+                VrPanelStyle.StyleText(tmp);
+                tmp.SetText("x");
+                tmp.ForceMeshUpdate();
+                float measured = tmp.textBounds.size.y;
+                float expected = VrTextMath.TmpEmPerFontSize * VrTextMath.NunitoXHeight;
+                Material m = tmp.fontSharedMaterial;
+                bool styled = m != null && m == VrPanelStyle.Readable
+                    && m.GetFloat(TMPro.ShaderUtilities.ID_FaceDilate) > 0.1f && m.GetFloat(TMPro.ShaderUtilities.ID_OutlineWidth) > 0.05f;
+                // La cara engrosada suma un poco a la x medida: se acepta hasta +25 %.
+                bool size = measured > expected * 0.75f && measured < expected * 1.35f;
+                Check(styled && size, $"avisos25: texto VR legible (material {(m != null ? m.name : "ninguno")}, engrosado {styled}; x de Nunito a fontSize 1 = {measured:0.0000} m, supuesto {expected:0.0000})");
+            }
+            finally { Object.DestroyImmediate(go); }
+        }
+
         private static void CheckTooltipPlate()
         {
             var label = new VrWorldLabel("HarnessTooltip", 0.14f, TMPro.TextAlignmentOptions.Center, new Vector2(0.5f, 0f));
@@ -1117,6 +1144,7 @@ namespace SpellSimulator.EditorTools
             CheckVrArms();
             CheckPanelWallGuard();
             CheckTooltipPlate();
+            CheckVrTextReadable();
             CheckInkOutline();
             CheckWhaProps();
             // Ambiente vivo: viento natural, vaiven de pasto/copas y capas de la pradera con su tope (tambien el de VR).
