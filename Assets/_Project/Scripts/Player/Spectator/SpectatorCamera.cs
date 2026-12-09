@@ -34,6 +34,8 @@ namespace SpellSimulator.Player.Spectator
         public bool DirectorOn => director;
         public float BlendSeconds => blendSeconds;
         public int PointCount => points.Count;
+        /// <summary>Cartel de ayuda en pantalla (H). El trailer lo apaga para grabar.</summary>
+        public bool Overlay { get => overlay; set => overlay = value; }
 
         // ---- camara tomada
         private Camera cam;

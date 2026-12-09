@@ -5,6 +5,15 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-09 — Trailer regrabable: grabador, actores y tomas como datos (TRAILER_PLAN partes 1, 2 y 3)
+
+- Pedido de Tamara: un trailer para YouTube que se vuelve a grabar solo con cada update ([TRAILER_PLAN](TRAILER_PLAN.md)).
+- **Grabador** (`Editor/Trailer/TrailerRecorder`): paquete `com.unity.recorder` 5.1.8 (solo Editor). Menús «SpellSimulator → Trailer → Grabar todo», «Grabar todo (4K)», «Grabar toma…» y «Cancelar grabación». Cada toma entra a Play, corre y se graba con Unity Recorder a 1920×1080 y 60 fps con tiempo fijo; los clips van a `Recordings/Trailer/<commit>/<id>.mp4` (ignorado por git) y el resultado a `Logs/trailer.txt` (PASS/FAIL en la primera línea).
+- **Tomas como datos** (`Data/Trailer/shots.json`, `Trailer/TrailerShotData`): id, duración, preroll, ancla (`player` o `world`) y desplazamiento, actores con aspecto, inicio y acciones, cámara (`spectator` con una toma del espectador, `path` con un recorrido Catmull-Rom entre poses, o `actor`), y `actorsFrom` para ver la misma escena con otra cámara. Dos tomas de ejemplo: aérea multijugador y tercera persona.
+- **Actores** (`Trailer/TrailerActor`, `TrailerDirector`): cuerpo del vestidor con aspecto propio (`PlayerAvatar.CreateRemote` + `RemoteAvatarPose`), registrados en `PlayerRegistry` como no locales (el espectador los sigue), con un lienzo y una pluma clonados de la escena sin física ni interacción. Acciones `walk`, `face`, `draw` (sigilo, signos y anillo con las plantillas del diccionario, pluma a velocidad constante), `cast` e `idle`. Se apoyan en el piso con un rayo y no alocan por cuadro salvo al cerrar un trazo.
+- `SpellCaster.Cast(canvas, caster)`: lanzar con la cabeza de otro jugador (decide por qué cara sale el hechizo). `SpectatorCamera.Overlay`: el trailer apaga el cartel de ayuda.
+- Tests: `TrailerMathTests` (8). Smoke: `HarnessTrailer` (registro, cuerpo, lienzo, sello de 9 trazos, hechizo activo, borrado y salida del espectador). EditMode 1868/1868; el smoke solo falla en los 6 chequeos de VR y tutoriales que ya fallaban (KI-214).
+
 ## 2026-12-09 — Modo espectador para grabar el multijugador (PC1)
 
 - Pedido de Tamara para el video de entrega: grabar a 2 o 3 jugadores desde afuera. **F8** (en PC o en el Editor, o `-spectator` al abrir) pasa a una cámara sin cuerpo.

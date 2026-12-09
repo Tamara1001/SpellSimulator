@@ -11,7 +11,9 @@
         "Unity.TextMeshPro",
         "Unity.InputSystem",
         "Unity.Netcode.Runtime",
-        "Unity.Networking.Transport"
+        "Unity.Networking.Transport",
+        "Unity.Recorder.Editor",
+        "Unity.Recorder.Base"
     ],
     "includePlatforms": [
         "Editor"

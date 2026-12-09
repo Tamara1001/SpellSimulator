@@ -3497,6 +3497,10 @@ namespace SpellSimulator.EditorTools
             IEnumerator spectator = HarnessSpectator.Run(Check);
             while (spectator.MoveNext()) yield return spectator.Current;
 
+            // --- Trailer regrabable: un actor dibuja, lanza y se borra (Docs/TRAILER_PLAN.md).
+            IEnumerator trailer = SpellSimulator.EditorTools.Trailer.HarnessTrailer.Run(Check);
+            while (trailer.MoveNext()) yield return trailer.Current;
+
             // --- KI-168/KI-171: entrar a la torre con el rig de VR simulado. Ultimo: deja al jugador en VR hasta salir de Play.
             IEnumerator vrTower = HarnessVrTower.Run(Check);
             while (vrTower.MoveNext()) yield return vrTower.Current;
