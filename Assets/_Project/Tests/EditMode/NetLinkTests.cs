@@ -1,0 +1,71 @@
+using NUnit.Framework;
+using SpellSimulator.Net;
+
+namespace SpellSimulator.Tests
+{
+    /// <summary>red25: saludo de conexión, rechazo por versión y explicaciones de cortes y rechazos.</summary>
+    public class NetLinkTests
+    {
+        private static NetLinkMath.Hello Hello(ushort protocol, string build = "0.9", string player = "abc") =>
+            new NetLinkMath.Hello(protocol, build, "Android", player, "Tamara");
+
+        [Test]
+        public void Hello_RoundTrip_AndSeparatorIsCleaned()
+        {
+            var h = new NetLinkMath.Hello(NetLinkMath.ProtocolVersion, "1.2|x", "WindowsPlayer", "pid-1", "Ma|go");
+            Assert.IsTrue(NetLinkMath.TryDecode(NetLinkMath.Encode(h), out var back));
+            Assert.AreEqual(NetLinkMath.ProtocolVersion, back.Protocol);
+            Assert.AreEqual("1.2/x", back.Build);
+            Assert.AreEqual("WindowsPlayer", back.Platform);
+            Assert.AreEqual("pid-1", back.PlayerId);
+            Assert.AreEqual("Ma/go", back.Name);
+        }
+
+        [Test]
+        public void Decode_RejectsMissingOrForeignPayloads()
+        {
+            Assert.IsFalse(NetLinkMath.TryDecode(null, out _));
+            Assert.IsFalse(NetLinkMath.TryDecode(new byte[0], out _));
+            Assert.IsFalse(NetLinkMath.TryDecode(System.Text.Encoding.UTF8.GetBytes("hola|que|tal|como|va"), out _));
+            Assert.IsFalse(NetLinkMath.TryDecode(System.Text.Encoding.UTF8.GetBytes("SSx|a|b|c|d"), out _));
+        }
+
+        [Test]
+        public void Reject_OnlyWhenProtocolDiffersOrNoHello()
+        {
+            Assert.IsNull(NetLinkMath.RejectReason(Hello(2), true, Hello(2, build: "otra")), "misma versión de red, otra build: pasa");
+            StringAssert.Contains("Versión de red distinta", NetLinkMath.RejectReason(Hello(2), true, Hello(1)));
+            StringAssert.Contains("mismo commit", NetLinkMath.RejectReason(Hello(2), false, default));
+        }
+
+        [Test]
+        public void SameAccount_IgnoresEmptyIds()
+        {
+            Assert.IsTrue(NetLinkMath.SameAccount("abc", "abc"));
+            Assert.IsFalse(NetLinkMath.SameAccount("", ""), "por IP directa no hay cuenta: nunca es fantasma");
+            Assert.IsFalse(NetLinkMath.SameAccount("abc", "abd"));
+        }
+
+        [Test]
+        public void DescribeDrop_ExplainsPauseVersionAndSilence()
+        {
+            StringAssert.Contains("pausa 25 s", NetLinkMath.DescribeDrop("", 60, 25, 3, false));
+            StringAssert.Contains("para todos", NetLinkMath.DescribeDrop("", 60, 25, 3, true));
+            StringAssert.Contains("apenas al entrar", NetLinkMath.DescribeDrop("", 1.5, 0, -1, false), "corte sin motivo al conectar");
+            StringAssert.Contains("dejó de responder", NetLinkMath.DescribeDrop("", 120, 0, -1, false));
+            StringAssert.DoesNotContain("estuvo en pausa", NetLinkMath.DescribeDrop("", 120, 25, 600, false), "una pausa vieja no es la causa");
+            string version = "Versión de red distinta: la sala es v2";
+            Assert.AreEqual(version, NetLinkMath.DescribeDrop(version, 1, 0, -1, false));
+        }
+
+        [Test]
+        public void DescribeJoinFailure_MapsServiceErrors()
+        {
+            StringAssert.Contains("llena", NetLinkMath.DescribeJoinFailure("Lobby is full"));
+            StringAssert.Contains("ya no existe", NetLinkMath.DescribeJoinFailure("lobby not found"));
+            StringAssert.Contains("no responde", NetLinkMath.DescribeJoinFailure("Failed to start the network manager"));
+            StringAssert.Contains("Versión de red", NetLinkMath.DescribeJoinFailure("Versión de red distinta: la sala es v2"));
+            StringAssert.StartsWith("No se pudo entrar", NetLinkMath.DescribeJoinFailure("algo raro"));
+        }
+    }
+}

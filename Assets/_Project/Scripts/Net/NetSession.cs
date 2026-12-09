@@ -29,11 +29,29 @@ namespace SpellSimulator.Net
         private static NetSession instance;
         private ISession session;
         private bool hooked;
+        private string sessionHostId = ""; // red25: anfitrión de la sala al entrar, para notar si el servicio se la pasó a otro
         private int mainThreadId;
         private volatile bool pendingChanged;
         private volatile string pendingLost;
         private bool leaving;
         private DateTime connectedAt; // UTC: SetState puede correr fuera del hilo principal (Time.* no se puede leer ahi)
+
+        // red25: diagnóstico de cortes y rechazos.
+        /// <summary>Intentos de conexión del transporte (1 s cada uno). Lo normal es 60: una sala colgada dejaba «Conectando…» un minuto.</summary>
+        public const int ConnectAttempts = 15;
+        private const int MaxReportedErrors = 5;
+        private NetworkManager hookedManager;
+        private Action transportFailureHandler;
+        private Action<bool> stoppedHandler;
+        private Action<ulong> connectedHandler;
+        private DateTime pausedAt;
+        private bool paused;
+        private double lastPauseSeconds;
+        private DateTime lastPauseEnd = DateTime.MinValue;
+        private int reportedErrors;
+        private string lastErrorText = "";
+        /// <summary>Saludo (cuenta, nombre, plataforma) de cada cliente aceptado, para el anfitrión de la sesión.</summary>
+        private static readonly Dictionary<ulong, NetLinkMath.Hello> hellos = new Dictionary<ulong, NetLinkMath.Hello>(8);
 
         public static NetSession Instance
         {
@@ -105,6 +123,7 @@ namespace SpellSimulator.Net
             // WebGL corre la red en el cuadro principal y a pocos cuadros por segundo: con la cola de 128 paquetes por cuadro de siempre, el
             // estado completo al entrar puede no entrar y se pierden paquetes ("Receive queue is full"). Hipotesis de la caida a los 2 s.
             if (Application.platform == RuntimePlatform.WebGLPlayer) transport.MaxPacketQueueSize = WebGlPacketQueue;
+            transport.MaxConnectAttempts = ConnectAttempts; // red25: una sala colgada falla a los ~15 s con motivo, no al minuto
             var nm = go.AddComponent<NetworkManager>();
             nm.NetworkConfig = new NetworkConfig
             {
@@ -112,14 +131,72 @@ namespace SpellSimulator.Net
                 PlayerPrefab = prefab,
                 EnableSceneManagement = false,
                 TickRate = 30,
+                // red25: cada jugador manda un saludo (versión de red, build, plataforma, cuenta) y el anfitrión rechaza con motivo las
+                // versiones distintas, en vez de que el cliente se caiga «sin motivo» a los pocos segundos.
+                ConnectionApproval = true,
+                ConnectionData = NetLinkMath.Encode(LocalHello("")),
             };
             nm.NetworkConfig.Prefabs.Add(new NetworkPrefab { Prefab = prefab });
+            nm.ConnectionApprovalCallback = (request, response) => Approve(nm, request, response);
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
             if (SimulatedLatencyMs > 0) transport.SetDebugSimulatorParameters(SimulatedLatencyMs, 0, 0);
 #endif
             go.AddComponent<NetWorld>(); // mundo compartido: replica los cuerpos fisicos de la escena
             go.SetActive(true);
             return nm;
+        }
+
+        // ---- Saludo y aprobación (red25) ----
+
+        /// <summary>El saludo de esta máquina. <paramref name="playerId"/> es la cuenta de los servicios (vacía por IP directa).</summary>
+        public static NetLinkMath.Hello LocalHello(string playerId)
+            => new NetLinkMath.Hello(NetLinkMath.ProtocolVersion, Application.version, Application.platform.ToString(), playerId, PlayerName);
+
+        /// <summary>Con la sesión iniciada, el saludo lleva la cuenta: así el anfitrión puede sacar de la sala al que se cae.</summary>
+        private static void StampHello(NetworkManager nm)
+        {
+            string id = AuthenticationService.Instance.IsSignedIn ? AuthenticationService.Instance.PlayerId : "";
+            nm.NetworkConfig.ConnectionData = NetLinkMath.Encode(LocalHello(id));
+        }
+
+        private static void Approve(NetworkManager nm, NetworkManager.ConnectionApprovalRequest request, NetworkManager.ConnectionApprovalResponse response)
+        {
+            bool decoded = NetLinkMath.TryDecode(request.Payload, out NetLinkMath.Hello hello);
+            NetLinkMath.TryDecode(nm.NetworkConfig.ConnectionData, out NetLinkMath.Hello own);
+            string reject = request.ClientNetworkId == NetworkManager.ServerClientId ? null : NetLinkMath.RejectReason(own, decoded, hello);
+            response.Pending = false;
+            response.Approved = reject == null;
+            response.CreatePlayerObject = reject == null;
+            response.Reason = reject ?? "";
+            bool mine = nm == NetworkManager.Singleton;
+            if (reject != null)
+            {
+                Report("rechacé a un jugador (cliente " + request.ClientNetworkId + (decoded ? ", " + hello.Describe() : "") + "): " + reject, mine);
+                return;
+            }
+            if (request.ClientNetworkId == NetworkManager.ServerClientId) return; // el propio anfitrión
+            if (decoded && hello.Build != own.Build)
+                Report("entra " + hello.Describe() + " con otra build que la mía (" + own.Build + "); la versión de red coincide.", mine);
+            if (!mine) return;
+            // Si la misma cuenta ya está conectada, es esa persona reconectándose y el viejo es un fantasma (Netcode tarda hasta 30 s en
+            // darlo por caído): se lo saca para que no quede un avatar duplicado.
+            ulong ghost = ulong.MaxValue;
+            foreach (KeyValuePair<ulong, NetLinkMath.Hello> pair in hellos)
+                if (NetLinkMath.SameAccount(pair.Value.PlayerId, hello.PlayerId)) { ghost = pair.Key; break; }
+            if (ghost != ulong.MaxValue)
+            {
+                Report(hello.Describe() + " volvió a entrar: saco su conexión vieja (cliente " + ghost + ").", true);
+                hellos.Remove(ghost);
+                if (nm.ConnectedClients.ContainsKey(ghost)) nm.DisconnectClient(ghost, "Entraste de nuevo desde otra conexión.");
+            }
+            hellos[request.ClientNetworkId] = hello;
+        }
+
+        /// <summary>Motivo de corte o rechazo: a la consola (Player.log / logcat) y, si es de esta sesión, a la UI de diagnóstico.</summary>
+        private static void Report(string message, bool toUi = true)
+        {
+            Debug.LogWarning("[Net] " + message);
+            if (toUi) SpellSimulator.DebugTools.DiagnosticBus.OnDiagnosticsUpdated?.Invoke("<b>[Red]</b> " + message);
         }
 
         // ---- Relay (internet) ----
@@ -131,6 +208,7 @@ namespace SpellSimulator.Net
             {
                 UseTransport(CreateNetworkManager(), true);
                 await EnsureServicesAsync();
+                StampHello(NetworkManager.Singleton);
                 var options = new SessionOptions { MaxPlayers = maxPlayers, Name = NetRoomPick.RoomName(PlayerName) }.WithRelayNetwork().WithNetworkOptions(WssOptions());
                 session = await MultiplayerService.Instance.CreateSessionAsync(options);
                 WarnIfOffMainThread("HostAsync");
@@ -150,6 +228,7 @@ namespace SpellSimulator.Net
             {
                 UseTransport(CreateNetworkManager(), true);
                 await EnsureServicesAsync();
+                StampHello(NetworkManager.Singleton);
                 session = await MultiplayerService.Instance.JoinSessionByCodeAsync(code.Trim().ToUpperInvariant(), new JoinSessionOptions().WithNetworkOptions(WssOptions()));
                 WarnIfOffMainThread("JoinAsync");
                 HookSession(session);
@@ -159,7 +238,7 @@ namespace SpellSimulator.Net
                 SetState(NetState.Joined);
                 return true;
             }
-            catch (Exception e) { Fail(e); return false; }
+            catch (Exception e) { Fail(e, true); return false; }
         }
 
         /// <summary>Una sala de la lista del buscador (lo que muestra el menú y el id para unirse).</summary>
@@ -208,6 +287,7 @@ namespace SpellSimulator.Net
             {
                 UseTransport(CreateNetworkManager(), true);
                 await EnsureServicesAsync();
+                StampHello(NetworkManager.Singleton);
                 session = await MultiplayerService.Instance.JoinSessionByIdAsync(sessionId, new JoinSessionOptions().WithNetworkOptions(WssOptions()));
                 WarnIfOffMainThread("JoinByIdAsync");
                 HookSession(session);
@@ -217,7 +297,7 @@ namespace SpellSimulator.Net
                 SetState(NetState.Joined);
                 return true;
             }
-            catch (Exception e) { Fail(e); return false; }
+            catch (Exception e) { Fail(e, true); return false; }
         }
 
         // ---- IP directa (pruebas locales sin nube) ----
@@ -267,6 +347,7 @@ namespace SpellSimulator.Net
             if (nm != null && nm.IsListening) nm.Shutdown();
             JoinCode = "";
             pendingLost = null;
+            hellos.Clear();
             leaving = false;
             SetState(NetState.Offline);
         }
@@ -275,15 +356,33 @@ namespace SpellSimulator.Net
         {
             s.RemovedFromSession += OnSessionGone;
             s.Deleted += OnSessionGone;
+            s.SessionHostChanged += OnSessionHostChanged;
+            sessionHostId = s.Host ?? "";
         }
 
         private void UnhookSession(ISession s)
         {
             s.RemovedFromSession -= OnSessionGone;
             s.Deleted -= OnSessionGone;
+            s.SessionHostChanged -= OnSessionHostChanged;
         }
 
         private void OnSessionGone() => Lose(RoomClosedReason);
+
+        /// <summary>
+        /// red25: el servicio de salas (Lobby) le pasa la sala a otro jugador cuando el anfitrión deja de responder (pausa del visor, sin
+        /// internet). Con anfitrión de Netcode eso no sirve (el mundo vive en el anfitrión): la sala está muerta y se avisa por qué.
+        /// </summary>
+        private void OnSessionHostChanged(string newHostId)
+        {
+            ISession s = session;
+            if (s == null || leaving || string.IsNullOrEmpty(newHostId) || newHostId == sessionHostId) return;
+            sessionHostId = newHostId;
+            string me = s.CurrentPlayer != null ? s.CurrentPlayer.Id : "";
+            Report("la sala cambió de anfitrión (" + newHostId + (newHostId == me ? ", ahora yo" : "") + "): el anfitrión anterior dejó de responder.");
+            if (State == NetState.Hosting && newHostId != me) Lose("La sala te dio por caído (estuviste sin conexión o en pausa) y se cerró.");
+            else if (State == NetState.Joined) Lose("El anfitrión dejó de responder (¿visor en pausa, sin internet o cerró la app?).");
+        }
 
         /// <summary>Marca la conexion como perdida; la limpieza y los eventos corren en Update (hilo principal).</summary>
         private void Lose(string reason)
@@ -296,6 +395,9 @@ namespace SpellSimulator.Net
         {
             if (State == NetState.Connecting || IsConnected) return false;
             LastError = "";
+            hellos.Clear();
+            reportedErrors = 0;
+            lastErrorText = "";
             SetState(NetState.Connecting);
             return true;
         }
@@ -322,14 +424,42 @@ namespace SpellSimulator.Net
             if (!AuthenticationService.Instance.IsSignedIn) await AuthenticationService.Instance.SignInAnonymouslyAsync();
         }
 
-        private void Fail(Exception e)
+        private void Fail(Exception e, bool joining = false)
         {
-            LastError = e.Message;
-            Debug.LogWarning("[Net] " + e);
-            session = null;
+            // red25: si el anfitrión rechazó la conexión (versión distinta), el motivo viene de Netcode, no de la excepción de los servicios.
             var nm = NetworkManager.Singleton;
+            string netReason = nm != null ? nm.DisconnectReason : "";
+            string serverSays = ServerPart(netReason);
+            LastError = joining ? NetLinkMath.DescribeJoinFailure(string.IsNullOrEmpty(serverSays) ? e.Message : serverSays) : e.Message;
+            Debug.LogWarning("[Net] " + e);
+            Report((joining ? "no pude entrar a la sala: " : "no pude crear la sala: ") + LastError
+                + (string.IsNullOrEmpty(netReason) ? "" : " | Netcode: " + netReason.Replace('\n', ' ')) + " | " + Application.platform);
+            if (session != null) ReleaseSession(session);
+            session = null;
             if (nm != null && nm.IsListening) nm.Shutdown();
             SetState(NetState.Failed);
+        }
+
+        /// <summary>El motivo que mandó el anfitrión (Netcode lo pone en la segunda línea de <c>DisconnectReason</c>).</summary>
+        private static string ServerPart(string reason)
+        {
+            if (string.IsNullOrEmpty(reason)) return "";
+            int nl = reason.IndexOf('\n');
+            return nl >= 0 && nl + 1 < reason.Length ? reason.Substring(nl + 1).Trim() : "";
+        }
+
+        /// <summary>
+        /// red25: sale de verdad de la sala de los servicios al perder la conexión. Antes solo se apagaba Netcode y el jugador quedaba
+        /// anotado en la sala (fantasma): ocupaba un lugar y al reintentar a veces no lo dejaba entrar. Si quedó como dueño de la sala
+        /// (el servicio se la pasó al caerse el anfitrión), la borra para que no aparezca en el buscador.
+        /// </summary>
+        private static async void ReleaseSession(ISession s)
+        {
+            try
+            {
+                if (s.IsHost) await s.AsHost().DeleteAsync(); else await s.LeaveAsync();
+            }
+            catch (Exception e) { Debug.LogWarning("[Net] al soltar la sala perdida: " + e.Message); }
         }
 
         private void SetState(NetState s)
@@ -341,14 +471,9 @@ namespace SpellSimulator.Net
 
         private void Update()
         {
-            // engancha el callback de desconexion cuando el NetworkManager aparece
+            // engancha los callbacks cuando aparece el NetworkManager (y de nuevo si se reemplazó)
             var nm = NetworkManager.Singleton;
-            if (nm != null && !hooked)
-            {
-                nm.OnClientDisconnectCallback += OnDisconnected;
-                nm.OnTransportFailure += () => Debug.LogWarning("[Net] falla del transporte (" + Application.platform + "), estado " + State);
-                hooked = true;
-            }
+            if (nm != hookedManager) Hook(nm);
 
             string lost = pendingLost;
             if (lost != null)
@@ -364,15 +489,63 @@ namespace SpellSimulator.Net
             }
         }
 
+        private void Hook(NetworkManager nm)
+        {
+            if (hookedManager != null)
+            {
+                hookedManager.OnClientDisconnectCallback -= OnDisconnected;
+                hookedManager.OnClientConnectedCallback -= connectedHandler;
+                hookedManager.OnTransportFailure -= transportFailureHandler;
+                hookedManager.OnServerStopped -= stoppedHandler;
+                hookedManager.OnClientStopped -= stoppedHandler;
+            }
+            hookedManager = nm;
+            hooked = nm != null;
+            if (nm == null) return;
+            if (transportFailureHandler == null) transportFailureHandler = OnTransportFailure;
+            if (stoppedHandler == null) stoppedHandler = OnManagerStopped;
+            if (connectedHandler == null) connectedHandler = OnConnected;
+            nm.OnClientDisconnectCallback += OnDisconnected;
+            nm.OnClientConnectedCallback += connectedHandler;
+            nm.OnTransportFailure += transportFailureHandler;
+            nm.OnServerStopped += stoppedHandler;
+            nm.OnClientStopped += stoppedHandler;
+        }
+
+        private void OnConnected(ulong clientId)
+        {
+            var nm = hookedManager;
+            if (nm == null) return;
+            if (clientId == nm.LocalClientId) { connectedAt = DateTime.UtcNow; Report("conectado (" + State + ", " + Application.platform + ", red v" + NetLinkMath.ProtocolVersion + ", build " + Application.version + ")."); return; }
+            if (nm.IsServer) Report("entró " + (hellos.TryGetValue(clientId, out NetLinkMath.Hello h) ? h.Describe() : "el cliente " + clientId) + ".");
+        }
+
+        private void OnTransportFailure()
+        {
+            Report("falla del transporte (" + Application.platform + ", estado " + State + ")" + PauseNote() + ".");
+            // red25: el anfitrión no se daba por enterado (seguía «Hosting» con la sala listada pero muerta). Ahora se cierra con motivo.
+            Lose(NetLinkMath.DescribeDrop("", SecondsConnected(), lastPauseSeconds, SincePause(), IsHost));
+        }
+
+        /// <summary>Netcode se apagó solo (sin <see cref="Leave"/>): sala perdida.</summary>
+        private void OnManagerStopped(bool wasHost)
+        {
+            if (leaving || !IsConnected) return;
+            Report("Netcode se detuvo sin salir de la sala (" + (wasHost ? "anfitrión" : "cliente") + ")" + PauseNote() + ".");
+            Lose(NetLinkMath.DescribeDrop(hookedManager != null ? ServerPart(hookedManager.DisconnectReason) : "", SecondsConnected(), lastPauseSeconds, SincePause(), IsHost));
+        }
+
         private void DropConnection(string reason)
         {
             // PVP-11: si el anfitrion se va con el duelo en marcha, el cliente que lo jugaba gana por abandono.
             NetDuel duel = NetDuel.Active;
             bool running = duel != null && !duel.IsServer && duel.Match != null && !duel.Match.Over;
             string shown = SpellSimulator.Combat.DuelRulesMath.HostLeftMessage(reason, running, running && duel.IsSpectator);
-            if (session != null) { UnhookSession(session); session = null; }
+            Report("se cortó la sala: " + reason + " | " + State + ", " + SecondsConnected().ToString("0.0") + " s conectado" + PauseNote() + ", " + Application.platform);
+            if (session != null) { var s = session; session = null; UnhookSession(s); ReleaseSession(s); }
             var nm = NetworkManager.Singleton;
             if (nm != null && nm.IsListening) nm.Shutdown();
+            hellos.Clear();
             LastError = shown;
             CanReconnect = State == NetState.Joined && !string.IsNullOrEmpty(LastJoinCode) && reason != RoomClosedReason;
             JoinCode = "";
@@ -385,20 +558,95 @@ namespace SpellSimulator.Net
         private void OnDisconnected(ulong clientId)
         {
             var nm = NetworkManager.Singleton;
-            // Diagnóstico (WebGL se caía a los 2 s): quién se fue, por qué y a qué altura de la sesión. Lo ven el anfitrión y el cliente.
-            if (nm != null)
+            if (nm == null) return;
+            bool me = clientId == nm.LocalClientId;
+            string reason = nm.DisconnectReason;
+            // Diagnóstico: quién se fue, por qué y a qué altura de la sesión. Lo ven el anfitrión y el cliente.
+            string who = hellos.TryGetValue(clientId, out NetLinkMath.Hello h) ? h.Describe() : "cliente " + clientId;
+            Report("desconexión de " + (me ? "mí" : who) + ": " + (string.IsNullOrEmpty(reason) ? "(sin motivo)" : reason.Replace('\n', ' '))
+                + " | estado " + State + ", " + SecondsConnected().ToString("0.0") + " s desde que conecté" + PauseNote() + ", " + Application.platform);
+
+            if (!me && nm.IsServer)
             {
-                string reason = string.IsNullOrEmpty(nm.DisconnectReason) ? "(sin motivo)" : nm.DisconnectReason;
-                Debug.LogWarning("[Net] desconexión del cliente " + clientId + (clientId == nm.LocalClientId ? " (yo)" : "") + ": " + reason
-                    + " | estado " + State + ", " + (DateTime.UtcNow - connectedAt).TotalSeconds.ToString("0.0") + " s desde que conecté, plataforma " + Application.platform);
+                hellos.Remove(clientId);
+                // red25: el que se cae sin salir queda anotado en la sala de los servicios (lugar ocupado, «ya sos miembro» al volver).
+                // El anfitrión lo saca. Si salió bien, ya no está y el servicio responde error: se ignora.
+                if (session != null && session.IsHost && !string.IsNullOrEmpty(h.PlayerId)) RemoveFromSession(session, h.PlayerId);
+                return;
             }
-            if (nm == null || clientId != nm.LocalClientId || State != NetState.Joined) return;
-            Lose("Se perdió la conexión con el anfitrión.");
+            if (!me || State != NetState.Joined) return;
+            Lose(NetLinkMath.DescribeDrop(ServerPart(reason), SecondsConnected(), lastPauseSeconds, SincePause(), false));
+        }
+
+        private static async void RemoveFromSession(ISession s, string playerId)
+        {
+            try { await s.AsHost().RemovePlayerAsync(playerId); }
+            catch (Exception e) { Debug.Log("[Net] sacar de la sala a " + playerId + ": " + e.Message); }
+        }
+
+        private double SecondsConnected() => (DateTime.UtcNow - connectedAt).TotalSeconds;
+        private double SincePause() => lastPauseEnd == DateTime.MinValue ? -1 : (DateTime.UtcNow - lastPauseEnd).TotalSeconds;
+        private string PauseNote()
+        {
+            double since = SincePause();
+            return since >= 0 && since <= NetLinkMath.RecentPauseSeconds ? ", pausa de " + lastPauseSeconds.ToString("0.0") + " s hace " + since.ToString("0") + " s" : "";
+        }
+
+        // ---- Pausa del visor y errores (red25) ----
+
+        /// <summary>
+        /// En Quest la app se pausa al sacarse el visor o con el menú del sistema: no corre nada y no se manda el latido. Relay corta a los
+        /// ~10 s, y si el pausado es el anfitrión se cae la sala para todos. Se anota cuánto duró para explicar el corte.
+        /// </summary>
+        private void OnApplicationPause(bool pause)
+        {
+            if (pause)
+            {
+                if (paused) return;
+                paused = true;
+                pausedAt = DateTime.UtcNow;
+                if (InRoom) Debug.LogWarning("[Net] la app se pausó con la sala abierta (" + State + ").");
+                return;
+            }
+            if (!paused) return;
+            paused = false;
+            lastPauseSeconds = (DateTime.UtcNow - pausedAt).TotalSeconds;
+            lastPauseEnd = DateTime.UtcNow;
+            if (InRoom || State == NetState.Failed)
+                Report("la app estuvo en pausa " + lastPauseSeconds.ToString("0.0") + " s (estado " + State + ")"
+                    + (lastPauseSeconds >= NetLinkMath.RelayIdleSeconds ? ": más de ~10 s sin datos, Relay corta la conexión." : "."));
+        }
+
+        private void OnApplicationFocus(bool focus)
+        {
+            if (InRoom) Debug.Log("[Net] foco " + (focus ? "recuperado" : "perdido") + " (" + State + ").");
+        }
+
+        private void OnEnable() => Application.logMessageReceived += OnLog;
+        private void OnDisable() => Application.logMessageReceived -= OnLog;
+
+        /// <summary>
+        /// red25: las excepciones durante la partida (p. ej. al aparecer el avatar del segundo jugador) van también a la UI de diagnóstico,
+        /// las primeras <see cref="MaxReportedErrors"/> y sin repetir, para que el próximo test las muestre sin tener que sacar el log.
+        /// </summary>
+        private void OnLog(string condition, string stackTrace, LogType type)
+        {
+            if (type != LogType.Exception || !InRoom || reportedErrors >= MaxReportedErrors) return;
+            if (condition == lastErrorText) return;
+            lastErrorText = condition;
+            reportedErrors++;
+            string where = "";
+            if (!string.IsNullOrEmpty(stackTrace))
+            {
+                int nl = stackTrace.IndexOf('\n');
+                where = " en " + (nl > 0 ? stackTrace.Substring(0, nl) : stackTrace);
+            }
+            SpellSimulator.DebugTools.DiagnosticBus.OnDiagnosticsUpdated?.Invoke("<b>[Red]</b> excepción con la sala abierta: " + condition + where);
         }
 
         private void OnDestroy() { if (instance == this) instance = null; }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetStatics() { instance = null; Disconnected = null; }
+        private static void ResetStatics() { instance = null; Disconnected = null; hellos.Clear(); }
     }
 }
