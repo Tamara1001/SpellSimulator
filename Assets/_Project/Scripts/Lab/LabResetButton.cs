@@ -32,11 +32,7 @@ namespace SpellSimulator.Lab
 
         public void Press()
         {
-            if (NetSession.InRoom)
-            {
-                Hud.Notify("lab", "Laboratorio: solo en modo Libre", 2.5f);
-                return;
-            }
+            // labred25: también en red (los valores los comparte Net.NetLab; el fuego lo ajusta el anfitrión).
             LabParameters parameters = LabParameters.Current;
             if (parameters == null) return;
             parameters.ResetAll();

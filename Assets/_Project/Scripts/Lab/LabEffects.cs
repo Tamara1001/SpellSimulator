@@ -15,9 +15,10 @@ namespace SpellSimulator.Lab
     {
         public static void Clear()
         {
-            if (NetSession.InRoom)
+            // labred25: en red los efectos son del anfitrión: un cliente se lo pide (los demás dejan de verlos cuando se apagan solos).
+            if (!LabNetMath.RunsHere(NetSession.InRoom, NetCast.IsClientOnly))
             {
-                Hud.Notify("lab", "Laboratorio: solo en modo Libre", 2.5f);
+                if (NetLab.Request(NetLab.OpClearEffects)) Hud.Notify("lab", "Laboratorio: el anfitrión limpia los efectos", 2f);
                 return;
             }
             var output = Object.FindFirstObjectByType<SpellOutputController>();

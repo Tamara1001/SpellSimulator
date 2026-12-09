@@ -97,15 +97,10 @@ namespace SpellSimulator.Lab
             if (material != null) Destroy(material);
         }
 
-        /// <summary>Elige el valor de una celda (−1 = ninguno). En red no cambia nada.</summary>
+        /// <summary>Elige el valor de una celda (−1 = ninguno). labred25: también en red.</summary>
         public void Choose(int value)
         {
-            if (bench == null) return;
-            if (NetSession.InRoom)
-            {
-                Hud.Notify("lab", "Laboratorio: solo en modo Libre", 2.5f);
-                return;
-            }
+            if (bench == null) return; // labred25: también en red (Net.NetLab comparte el sello)
             bench.SetVar(variable, value);
             nextPoll = 0f;
         }

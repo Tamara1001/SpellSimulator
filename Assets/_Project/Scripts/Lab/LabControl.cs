@@ -119,16 +119,11 @@ namespace SpellSimulator.Lab
 
         /// <summary>
         /// Un paso desde el valor actual (+1 sube, −1 baja): una muesca, o 1/20 del rango si es continuo. Lo usan las flechas ◀ ▶ del
-        /// laboratorio v7 (<see cref="LabStepperRow"/>). En red no cambia nada.
+        /// laboratorio v7 (<see cref="LabStepperRow"/>). labred25: en red también (Net.NetLab comparte el valor).
         /// </summary>
         public void Nudge(int dir)
         {
-            if (!ready || active || dir == 0) return;
-            if (NetSession.InRoom)
-            {
-                Hud.Notify("lab", "Laboratorio: solo en modo Libre", 2.5f);
-                return;
-            }
+            if (!ready || active || dir == 0) return; // labred25: también en red (el estado lo comparte Net.NetLab)
             dragValue = Mathf.Clamp(get(), min, max);
             lastNorm = Normalized(dragValue);
             StepBy(dir > 0 ? 1 : -1);
@@ -200,7 +195,7 @@ namespace SpellSimulator.Lab
         /// <summary>Ajuste fino con el joystick mientras se apunta (sin agarrar). Acumula en continuo para que las muescas avancen.</summary>
         public void FineAdjust(float delta)
         {
-            if (!ready || active || NetSession.InRoom) return;
+            if (!ready || active) return;
             float current = Mathf.Clamp(get(), min, max);
             if (float.IsNaN(fineValue) || Mathf.Abs(current - fineApplied) > 1e-5f * Mathf.Max(1f, Mathf.Abs(current))) fineValue = current;
             lastNorm = Normalized(current);
@@ -214,11 +209,6 @@ namespace SpellSimulator.Lab
         public void BeginManipulation(RaycastHit hit)
         {
             if (!ready) return;
-            if (NetSession.InRoom)
-            {
-                Hud.Notify("lab", "Laboratorio: solo en modo Libre", 2.5f);
-                return;
-            }
             active = true;
             LabHelpStrip.Focus(this);
             startValue = Mathf.Clamp(get(), min, max);

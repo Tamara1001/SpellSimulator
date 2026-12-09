@@ -168,7 +168,7 @@ namespace SpellSimulator.Lab
         /// <summary>Escribe la variable del elegido (recortada a la pista). En red o si no aplica, avisa y no cambia nada.</summary>
         public void Set(LabFieldVar v, float value)
         {
-            if (NetSession.InRoom || bench == null) return;
+            if (bench == null) return; // labred25: también en red (la posición del papel es parte del sello que comparte Net.NetLab)
             if (!Applies(v))
             {
                 Hud.Notify(NoticeId, "Laboratorio: eso solo cambia el papel de prueba", 2f);

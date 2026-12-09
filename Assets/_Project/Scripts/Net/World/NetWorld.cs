@@ -80,6 +80,7 @@ namespace SpellSimulator.Net
         private PlayerInteractor interactor;
         private NetCanvasSync canvasSync;
         private NetCast castSync;
+        private NetLab labSync; // labred25: el laboratorio compartido
         private NetDuel duel;
         private NetReactiveSync reactiveSync;
         private NetEffectsSync effectsSync;
@@ -167,6 +168,8 @@ namespace SpellSimulator.Net
             canvasSync.Begin();
             castSync = new NetCast(nm, canvasSync);
             castSync.Begin();
+            labSync = new NetLab(nm);
+            labSync.Begin();
             reactiveSync = new NetReactiveSync(nm);
             reactiveSync.Begin();
             effectsSync = new NetEffectsSync(nm);
@@ -198,6 +201,7 @@ namespace SpellSimulator.Net
             if (effectsSync != null) { effectsSync.End(); effectsSync = null; }
             if (duel != null) { duel.End(); duel = null; }
             if (contact != null) { contact.End(); contact = null; }
+            if (labSync != null) { labSync.End(); labSync = null; }
             if (castSync != null) { castSync.End(); castSync = null; }
             if (canvasSync != null) { canvasSync.End(); canvasSync = null; }
             if (nm != null && nm.CustomMessagingManager != null)
@@ -278,6 +282,7 @@ namespace SpellSimulator.Net
             // Saliendo: el reinicio local (lienzos en blanco, objetos a su lugar) no se manda a la sala (borraba los lienzos del anfitrion).
             if (NetSession.IsLeaving || nm.ShutdownInProgress) return;
             if (canvasSync != null) canvasSync.Tick(Time.fixedDeltaTime);
+            if (labSync != null) labSync.Tick(Time.fixedDeltaTime);
             if (reactiveSync != null) reactiveSync.Tick(Time.fixedDeltaTime);
             if (effectsSync != null) effectsSync.Tick(Time.fixedDeltaTime);
             if (duel != null) duel.Tick(Time.fixedDeltaTime);
@@ -490,6 +495,7 @@ namespace SpellSimulator.Net
             {
                 SendFull(clientId);
                 if (canvasSync != null) canvasSync.SendFull(clientId);
+                if (labSync != null) labSync.SendFull(clientId);
                 if (reactiveSync != null) reactiveSync.SendFull(clientId);
                 if (effectsSync != null) effectsSync.SendFull(clientId);
                 if (duel != null) duel.OnClientJoined(clientId);
