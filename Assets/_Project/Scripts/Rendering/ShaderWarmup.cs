@@ -38,6 +38,13 @@ namespace SpellSimulator.Rendering
             done = true;
 
             collection = new ShaderVariantCollection { name = "LabWarmup (runtime)" };
+            AddCommon(collection);
+            if (collection.shaderCount > 0 && !collection.isWarmedUp) collection.WarmUp();
+        }
+
+        /// <summary>Agrega los shaders comunes a <paramref name="collection"/> (también los usa <see cref="ShaderPrewarm"/>).</summary>
+        public static void AddCommon(ShaderVariantCollection collection)
+        {
             for (int i = 0; i < ShaderNames.Length; i++)
             {
                 Shader shader = Shader.Find(ShaderNames[i]);
@@ -50,7 +57,6 @@ namespace SpellSimulator.Rendering
                     catch (System.ArgumentException) { }
                 }
             }
-            if (collection.shaderCount > 0 && !collection.isWarmedUp) collection.WarmUp();
         }
     }
 }

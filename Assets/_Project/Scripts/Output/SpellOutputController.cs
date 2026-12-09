@@ -34,6 +34,8 @@ namespace SpellSimulator.Output
         {
             // Reserva de objetos de efecto: se rellena de a poco desde el arranque, asi el primer hechizo ya la encuentra.
             VfxPool.Ensure();
+            // Presupuestos por cuadro y tope global de particulas vivas (opt-faseB-cpu).
+            Rendering.FrameBudget.Ensure();
         }
 
         private void OnEnable()
@@ -104,7 +106,9 @@ namespace SpellSimulator.Output
         {
             active.RemoveAll(m => m == null);
             active.Add(manifestation);
-            while (active.Count > maxActive)
+            // En el visor, como mucho FrameBudgetMath.VrMaxActiveSpells a la vez (opt-faseB-cpu).
+            int limit = Rendering.FrameBudgetMath.MaxActiveSpells(maxActive, Player.PlatformDetector.IsVR);
+            while (active.Count > limit)
             {
                 if (active[0] != null) Destroy(active[0].gameObject);
                 active.RemoveAt(0);

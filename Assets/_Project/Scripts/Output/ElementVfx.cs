@@ -11,8 +11,8 @@ namespace SpellSimulator.Output
     /// </summary>
     public static class ElementVfx
     {
-        /// <summary>Capas que no chocan: el jugador, los triggers y la UI.</summary>
-        private static int CollisionMask => ~LayerMask.GetMask("Ignore Raycast", "Player", "UI", "TransparentFX");
+        /// <summary>Capas que no chocan: los triggers y la UI. El jugador (capa «Player» desde opt-faseB-fisica2) sí choca, como cuando estaba en Default.</summary>
+        private static int CollisionMask => ~LayerMask.GetMask("Ignore Raycast", "UI", "TransparentFX");
 
         public static readonly List<ParticleSystemVertexStream> MeshStreams = new List<ParticleSystemVertexStream>
         {

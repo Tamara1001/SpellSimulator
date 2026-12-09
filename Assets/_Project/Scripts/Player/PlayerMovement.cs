@@ -107,6 +107,8 @@ namespace SpellSimulator.Player
             foreach (var capsule in GetComponentsInChildren<CapsuleCollider>())
                 if (capsule.enabled && !capsule.isTrigger) { body = capsule; break; }
             if (body != null) standHeight = body.height;
+            // opt-faseB-fisica2: el cuerpo va a la capa «Player» (atraviesa los escombros, ver DebrisLayer). groundLayer ya la incluye.
+            PlayerLayer.Apply(gameObject);
             var cam = Camera.main;
             if (cam != null && !PlatformDetector.IsVR && cam.transform.parent != null)
             {

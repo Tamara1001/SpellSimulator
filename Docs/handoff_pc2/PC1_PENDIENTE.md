@@ -1,35 +1,41 @@
 # PC1: lo que falta después de mergear main (tandas 5, 6, 7 y 8a de la PC2)
 
-> ## **BUILD INTERMEDIA 3**
+> ## **BUILD INTERMEDIA 4**
 >
-> La PC2 instaló en `pc2` y llevó a `main` 5 dueños, un commit cada uno: cristales18b (`c709fdde`), puno19 (`68f2c6ec`), menu19
-> (`ce3f09cb`), glifos19 (`83738665`) y opt-faseB-red (`ba1714d9`, solo el LOD de remotos; el plan de DTLS no). En el rango también entró
-> opt-faseB-fisica (`59591c69`, de otra sesión). Ninguno se saltó ni se revirtió. Detalle y chequeos en «Build intermedia 3», puntos 161
-> a 172. En la PC2: export de HEAD compilado fuera de Unity (Runtime, Editor y Tests.EditMode OK), Refresh sin errores en consola (ningún
-> shader con error, tampoco los de cristal) y EditMode filtrado a los tests de las tandas: **26/26**.
+> La PC2 instaló en `pc2` y llevó a `main` 4 dueños, un commit cada uno: post-vr19 (`515f0ca3`, con los cambios de `Mobile_Renderer` y
+> `Mobile_RPAsset` que hace su menú *Post VR*, corrido una vez por MCP), opt-faseB-cpu (`e5fe5073`), opt-faseB-red2 (`375f13c3`) y
+> opt-faseB-fisica2 (`fe873039`, con la matriz de `DynamicsManager.asset` que guarda «Aplicar ajustes de física», corrido una vez por
+> MCP). Ninguno se saltó ni se revirtió. Detalle y chequeos en «Build intermedia 4», puntos 173 a 189. En la PC2: export de HEAD compilado fuera
+> de Unity (Runtime, Editor y Tests.EditMode OK) después de cada dueño, Refresh sin errores en consola (31 shaders, ninguno con error) y
+> EditMode filtrado a las clases de las tandas más reconocimiento (SealFixture, UserCase, Stamp, SealReadStamp, Pose, ModelTemplate,
+> BackgroundSealRead, NetPoses): **108/108**; con opt-faseB-fisica2, `OptFisicaTests` y una segunda pasada: **26/26**.
+>
+> **⚠️ TODAS LAS BUILDS (PC, Quest, WebGL y Bot) TIENEN QUE SALIR DEL MISMO COMMIT.** opt-faseB-red2 cambia los `NetworkVariable` de
+> `NetPlayer`: una build con este main y una vieja no pueden jugar juntas (Netcode falla al conectar). Rearmar también `Builds/Bot` antes de
+> `HarnessBots` (KI-238).
 >
 > 1. `git fetch` y llevar la copia a `origin/main`.
-> 2. **Si todavía no se corrió el Build de la intermedia 2:** **`MapBuilder.Build()`** y después **`SpellSimulator > Map > Apply
->    Lighting`** (lo piden bolos16, terraza18 y espejo18; ver los pasos de la intermedia 2 en el punto 149 y en `git show 59a6d213`).
->    Guardar y commitear la escena, `Art/Generated`, `Materials/Reflejo/*.mat`, `MapBaseline.json` y los `Stylized*.mat`. Las tandas de la
->    intermedia 3 **no piden Build del mapa**.
->    opt-faseB-fisica: al abrir el Editor, `PhysicsSettingsSetup` escribe el paso máximo de física (0,1 s) y la capa `Debris` en
->    `ProjectSettings`: commitear ese cambio.
-> 3. **Build de Quest y de PC** del mismo commit.
+> 2. **El Build y el Apply Lighting de la intermedia 2 ya están en main** (`a420f774`, de la PC1): no hace falta repetirlos. Si en una
+>    copia vieja no estuvieran, `MapBuilder.Build()` y después `SpellSimulator > Map > Apply Lighting` (punto 149). Las tandas de las
+>    intermedias 3 y 4 **no piden Build del mapa**. Si no se hizo lo de opt-faseB-fisica de la intermedia 3 (`PhysicsSettingsSetup` en
+>    `ProjectSettings`), commitearlo. No hace falta volver a correr *Post VR*: es idempotente y su resultado ya está commiteado.
+> 3. **Build de Quest y de PC** (y WebGL y Bot si se usan) **del mismo commit**.
 > 4. Qué probar:
->    - **Esquirlas de cristal** (cristales18b): cristalizar unas cajas y esperar que se descristalicen. Las esquirlas salen celestes, de
->      dos tonos, girando, con borde claro y unos destellos blanco celeste, en onda. En el Quest, sin blanco quemado.
->    - **Puño con la mano vacía** (puno19, Quest con mandos): apretar el gatillo despacio sin nada cerca; a medio gatillo, medio puño; al
->      fondo, puño cerrado; al soltar se abre. Agarrar de cerca, a distancia, el grip y la pluma del cinturón siguen igual.
->    - **Submenú de Sandbox** (menu19): Modo Sandbox abre la pregunta; se cierra con **«Volver»**, con **Esc** (PC) y con **B** (VR), y con
->      un clic en el fondo (si cae sobre Multijugador, además lo abre).
->    - **FOV en Ajustes (PC)** (menu19): Ajustes → Video → «Campo de visión», de 60 a 100 de a 5 (65 por defecto); la vista cambia en vivo y
->      queda guardado al reiniciar. En VR la fila no aparece.
->    - **Glifos** (glifos19): en el Quest, el cartel de hojear dice «Stick ← → o arrastrá la esquina», sin □; en el menú de red, el botón
->      de salas dice «Actualizar».
->    - **LOD de remotos** (opt-faseB-red, con dos equipos): ver el punto 171.
->    - **Si no se probó la intermedia 2:** bolos (ejercicio 2), ayudas de primeras veces, hojear, terraza, agacharse con C (PC), espejo y
->      árbol quemado (puntos 154 a 159).
+>    - **Post-proceso en VR** (post-vr19): en el Quest, en Medio y Alto hay AO (contacto oscuro en esquinas y bajo los objetos, sin halo en
+>      los bordes de las manos); en Bajo no. El bloom se ve igual que en PC (mismo umbral adaptativo y tonemapping), no solo un cambio de
+>      color. Mirar que la UI en el mundo no brille de más en zonas oscuras.
+>    - **Sombras que no dependen de hacia dónde se mira** (post-vr19, bias 0,5/0,5 en Quest y WebGL): patas, postes y piernas con sombra
+>      de contacto de espaldas al sol igual que de frente; mirar que no aparezca acné en las laderas.
+>    - **Reconocer un sello no traba el cuadro** (opt-faseB-cpu): cerrar un anillo (fuego, compuesto y uno chico); en el Profiler, sin el
+>      pico de `SealReader` (antes 74–418 ms) y con el log `[Reconocimiento] lectura en segundo plano: …`.
+>    - **Menos tirones con muchos efectos** (opt-faseB-cpu): incendio grande en Pradera, lluvia de hechizos; en VR no más de 4 activos; el
+>      primer hechizo de cada elemento sin tirón (precalentado de shaders).
+>    - **Remotos** (opt-faseB-red2, dos equipos): cabeza, manos y cuerpo del otro fluidos y alineados al caminar; ver el punto 183.
+>    - **Escombros** (opt-faseB-fisica2): romper una mesa o un muro y caminar entre los escombros sin trabarse ni ser empujado; el agua
+>      (charcos, rayos, lluvia) y las partículas de los hechizos siguen tocando y rebotando en el jugador.
+>    - **GPU con OVR Metrics** en el Quest, en Bajo, Medio y Alto (72 Hz = 13,9 ms). Si Medio no llega en Quest 2:
+>      `VrPostPolicy.AmbientOcclusionMinPost = PostHigh` (AO solo en Alto).
+>    - **Si no se probaron las intermedias 2 y 3:** puntos 154 a 159 y 164 a 171.
 
 
 > **Respuesta a `PARA_PC2.md` §1 (física del smoke), 2026-12-08:** ya está arreglado en la **tanda 9** (commits `15f9fcc8`, `1f50cf90` y `6826f660`,
@@ -846,6 +852,83 @@ KI-236 (LOD de remotos sin probar con dos equipos).
 172. puno19 cambia `GAME_DESIGN` (Controles, párrafo de las manos: el gatillo con la mano vacía cierra el puño) y menu19 suma la línea del
      menú (B = volver en VR; campo de visión en Ajustes de PC). glifos19 cambia `GrimoireTexts.PageHintVr` (← → en vez de ◀▶). Ninguna
      tocó `PlayerInputReader`.
+
+### Build intermedia 4 (post-vr19, opt-faseB-cpu, opt-faseB-red2 y opt-faseB-fisica2; .md en `pc1/tandas/`, scripts en `pc1/scripts/`)
+
+Instaladas en este orden, un commit por dueño: post-vr19 (`515f0ca3`), opt-faseB-cpu (`e5fe5073`), opt-faseB-red2 (`375f13c3`) y
+opt-faseB-fisica2 (`fe873039`). Las
+`.meta` de los `.cs` nuevos de post-vr19 y opt-faseB-red2 las generó Unity con Refresh; las de opt-faseB-cpu venían en el patch. Ninguno
+se saltó ni se revirtió. Ninguna pide Build del mapa. En la PC2 no hubo Build, Play, capturas, builds ni bake. KI nuevos: KI-237 (búfer
+de remotos sin probar con dos equipos) y KI-238 (builds del mismo commit).
+
+**Excepción de ProjectSettings (opt-faseB-fisica2):** la PC2 corrió una vez *SpellSimulator/Optimización/Aplicar ajustes de física* y
+`AssetDatabase.SaveAssets()`. `DynamicsManager.asset` cambió solo en `m_LayerCollisionMatrix` (par Player↔Debris apagado) y va en el
+commit de opt-faseB-fisica2.
+
+**Excepción de RPAsset (post-vr19):** la PC2 corrió una vez *SpellSimulator > Visuales PC > Post VR: AO, bloom adaptativo y sombras
+(post-vr19)* (`PostVrSetup.Apply()`). El diff fue exactamente el que describe el .md y va en el commit de post-vr19:
+- `Mobile_Renderer.asset`: feature «SSAO VR» (Interleaved Gradient, media resolución, After Opaque, Source = Depth, 4 muestras, Kawase,
+  intensidad 0,4, radio 0,3, caída 30, activa) y «Adaptive Bloom» (`AdaptiveBloomRendererFeature`, mismo shader y `PcAdaptiveBloom` que
+  PC_Renderer).
+- `Mobile_RPAsset.asset`: bias de sombras de 1/1 a 0,5/0,5.
+- `ProjectSettings` no cambió.
+
+**Ajustes de la PC2 al instalar:** las entradas del CHANGELOG de opt-faseB-cpu y opt-faseB-red2 y los KI-237/238 los escribió la PC2 con
+el texto de su .md. opt-faseB-red2 se instaló con su `.patch` (idéntico a los 5 `.cs` de la carpeta).
+
+**Tests**
+
+173. EditMode completo. Ya pasaron en la PC2: `VrPostProcessTests`, `GraphicsOptionsTests`, `GraphicsQualityTests`, `AdaptiveBloomTests`,
+     `FrameBudgetMathTests`, `ShaderPrewarmPlanTests`, `BackgroundSealReadTests`, `VfxPoolTests`, `PoseBufferTests`, `NetPosesTests` y los
+     de reconocimiento. Mirar que en la 3080 `BackgroundSealReadTests` (necesita el ONNX) siga en verde.
+174. `HarnessCanvasMatrix` (ahora espera la lectura de fondo) y `HarnessPlaySmoke`.
+175. **Builds del mismo commit** (PC, APK, WebGL y `Builds/Bot`); después `HarnessNetSmoke` y `Run Bots (local)`: lo mismo que antes (el
+     chequeo de la cabeza de Bot2 anda con 100 ms de retraso).
+
+**post-vr19**
+
+176. Capturas antes y después con el harness (`pc1/scripts/post-vr19__capturas_post-vr19.ps1`, o menú *SpellSimulator > Harness >
+     Capturas post-vr19*). Para «antes» hace falta un commit anterior a `515f0ca3` con solo `HarnessPostVrCapture.cs` (ver §5 del .md);
+     si no da el tiempo, alcanza con «despues». Mirar `resumen.csv`: `min_sobre_max` cerca de 1 en plaza, pradera, lago y torre. Las
+     variantes `sin_adapt`, `sombra_x2`, `bias_pc` y `mapa_2048` dicen si la diferencia que quede es del bloom, de la distancia o del bias.
+177. Quest, Medio y Alto: AO visible y sin halo en los bordes de las manos; bloom como en PC. Bajo: sin AO. `AdaptiveBloom.TargetLevel`
+     tiene que moverse entre zonas (si queda siempre en Indoor, la lectura XR del 1×1×2 no anda: avisar).
+178. OVR Metrics (Quest 2 y Quest 3) en Bajo, Medio y Alto. Estimado: Quest 2 ≈3–4 / 6–8 / 6–8 ms; Quest 3 ≈1,5–2 / 3–4 / 3,5–4,5 ms.
+179. Lienzos y menús en el mundo en zonas oscuras: si el blanco brilla de más, avisar (la salida es un piso de umbral solo en el visor).
+
+**opt-faseB-cpu**
+
+180. Sello en segundo plano (build de desarrollo con Profiler): cerrar un anillo de fuego, uno compuesto y uno chico; sin pico de
+     `SealReader` en el cuadro del cierre, con el log `[Reconocimiento] lectura en segundo plano: …`. Repetir con `-lectura-sincronica` y
+     comparar.
+181. Presupuestos (Pradera): incendio grande, ningún cuadro crea más de 2 llamas con capas (`BurnEffect.Create`); `FrameBudget.LastAlive`
+     no pasa de `MaxAlive` más de una muestra; en VR no más de 4 hechizos activos.
+182. Shaders: build de PC en DX12 o Vulkan con `-shaders-grabar`, jugar 5 min con todos los elementos y salir; importar con *SpellSimulator ▸
+     Shaders ▸ Importar estados grabados* (comprobar que Unity lo importa como `GraphicsStateCollection`), otro build y ver el log
+     `[Shaders] Precalentando: estados sí …`; comparar el primer hechizo de cada elemento con `-shaders-sin-precalentar`.
+
+**opt-faseB-red2**
+
+183. Dos equipos (A anfitrión, B cliente en Quest): B mueve cabeza y manos y en A se ve fluido, todo junto con el desplazamiento; B quieto
+     5 s y mueve la cabeza de golpe: arranca enseguida, sin cámara lenta; B con una sola mano seguida: la otra vuelve a la esfera sin
+     saltos; B en PC: cabeza y esferas como siempre; manotazo de B a A empuja igual.
+184. Build de desarrollo con `NetSession.SimulatedLatencyMs` = 100 y jitter (clumsy, 30 ms): parejo, como mucho un salto chico tras un
+     tirón largo.
+185. Network Stats Monitor en el anfitrión con B en VR caminando: `NetPlayer` baja ~25–30 % de bytes por segundo; con B quieto, casi cero.
+
+**opt-faseB-fisica2**
+
+186. EditMode `OptFisicaTests` (8, ya en verde en la PC2) y smoke: «el jugador esta en la capa Player (Player) y atraviesa los
+     escombros (True)»; piso, escalones, agacharse y terraza como antes.
+187. A mano en PC y en VR: romper una mesa y caminar entre las piezas sin trabarse ni ser empujado; caminar, saltar, subir la escalera de
+     la torre y entrar al agua igual que antes; agarrar herramientas, papeles y libros igual; el reflejo del espejo sigue apareciendo;
+     **el agua y las partículas siguen tocando al jugador** (fuego y agua contra el propio cuerpo, lluvia: chispas y gotas rebotan).
+188. En red, con dos PC: los escombros de un crush atraviesan al cliente y el anfitrión no le saca vida por escombros.
+
+**Para Damián**
+
+189. opt-faseB-red2 cambia los `NetworkVariable` de `NetPlayer` (saca `headPos`, `headRot`, `mainHandPos`, `secondaryHandPos`; agrega
+     `headPose`). Si el brazo del modelo va un poco atrás de la manito de VR, sacar el suavizado de muñecas de `RemoteAvatarPose`.
 
 ## 4. HarnessTutorials, solo los ejercicios nuevos
 

@@ -5,6 +5,28 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-09 — El jugador atraviesa los escombros (opt-faseB-fisica2)
+
+- Pedido de Tamara. El cuerpo del jugador pasa a la capa «Player» (`PlayerLayer`, al despertar `PlayerMovement`), que ya existía y no se usaba, y esa capa no choca con Debris (`DebrisLayer`). En el anfitrión, el contacto de los avatares remotos ignora los escombros. Para lo demás la capa se comporta como Default (piso, agarre, rayos de hechizos y triggers sin cambio). Las máscaras de partículas de `ElementVfx` y `WaterPuddleManager` ya no excluyen Player, así que nada visible cambia. Tests `PlayerLayer_MovesBodyCollidersButNotTriggersOrOwnLayers` y `WaterGroundMask_StillHitsThePlayer`, y chequeo de smoke. «Aplicar ajustes de física» ya se corrió: la matriz va en `DynamicsManager.asset`.
+
+## 2026-12-09 — Cabeza remota cuantizada y búfer de interpolación de 100 ms (opt-faseB-red2)
+
+- `NetHeadPose`: cabeza y esferas de las manos en un solo `NetworkVariable` cuantizado (17 B en VR, 29 B en PC; antes 52 B en cuatro variables), a 20 Hz junto con las manos y el cuerpo y solo si algo cambió; las esferas no viajan si las dos manos de VR tienen seguimiento.
+- Búfer de 100 ms (`PoseBufferMath`) con la marca de tiempo del dueño: cabeza, manos de VR y cuerpo remotos se interpolan entre muestras, alineados con la raíz (`NetworkTransform`), sin tirones por paquetes amontonados. `VrRemoteHands.SetSmoothing(false)` en los remotos. Tests `PoseBufferTests` (6).
+- **Cambian los `NetworkVariable` de `NetPlayer`: todas las builds (PC, Quest, WebGL y bots) tienen que salir del mismo commit.**
+
+## 2026-12-09 — Presupuestos por cuadro, precalentado de shaders y sello leído en segundo plano (opt-faseB-cpu)
+
+- Presupuestos por cuadro (`FrameBudget`, `FrameBudgetMath`): se aplica por fin el tope global de partículas vivas (`ParticleBudget.MaxAlive`, bajando el `maxParticles` de los sistemas anotados con histéresis), con cuota de emisiones por cuadro (bocanadas, hojas, gotas, agua) y de llamas que arman sus capas (el resto va a una cola), y como mucho 4 hechizos activos en VR.
+- Precalentado de shaders durante el menú (`ShaderPrewarm`): estados grabados con `-shaders-grabar` (DX12/Vulkan/Metal), colección de variantes si existe y colección armada con los `ElementLook`; `-shaders-sin-precalentar` para medir sin él.
+- La lectura del sello que arranca la carga corre en un hilo de fondo (`SealReadJob`, `AsyncGlyphRelay`); la red la sigue agendando el hilo principal sin bloquear. `-lectura-sincronica` o `SpellCaster.backgroundRead` para volver. Tests `FrameBudgetMathTests` (7), `ShaderPrewarmPlanTests` (4) y `BackgroundSealReadTests` (4, para la PC1).
+
+## 2026-12-09 — VR: post-proceso con AO y bloom de PC; sombras en Quest y WebGL (post-vr19)
+
+- En el visor el post-proceso venía apagado por defecto, y con «Post» prendido y «Brillo» apagado la cámara quedaba sin HDR: el umbral del bloom de VR (1,15–1,3) nunca se alcanzaba y solo se veía el cambio de color. Ahora el visor lleva HDR, brillo y post-proceso Bajo/Medio/Alto según la calidad. Color, tonemapping y rango del bloom son los de la escena, como en PC, y el bloom adaptativo corre también en el visor con el mismo `PcAdaptiveBloom` (`AdaptiveBloomGate`; el píxel de medición es apto para XR). `VrPostProcess` solo baja el costo: bloom a un cuarto de resolución, con 3/4/5 iteraciones.
+- Oclusión ambiental en el visor: la feature «SSAO VR» del Mobile_Renderer (solo profundidad, media resolución, 4 muestras, Kawase, después de los opacos; la agrega *SpellSimulator > Visuales PC > Post VR*). Va en Medio y Alto, no en Bajo (`VrPostPolicy`). En WebGL queda apagada.
+- Sombras: el bias de Mobile_RPAsset pasa de 1/1 a 0,5/0,5, porque borraba la sombra de contacto de lo fino. Para medir la dependencia de la vista hay un harness nuevo, `HarnessPostVrCapture` (+ `Logs/tanda/capturas_post-vr19.ps1`). Tests `VrPostProcessTests` (5); `GraphicsQualityTests` se actualizó.
+
 ## 2026-12-09 — LOD de jugadores remotos (opt-faseB-red)
 
 - Cada máquina anima a los remotos según la distancia y si se ven: cerca todo igual; a media distancia (12–30 m) cada 2 cuadros, sin sombras y con pielado de 2 huesos; lejos cada 4 cuadros, sin dedos y con 1 hueso; fuera de vista cada 8 (`RemoteLodMath`, con histéresis y desfase por jugador). «Cerca» nunca pasa a oculto, por el espejo (espejo18). Manos de VR y Brushbuddy remotos con frecuencia ajustable y tiempo acumulado. Sin cambios de red. Tests `RemoteLodMathTests` (5).

@@ -53,7 +53,8 @@ namespace SpellSimulator.Reactions
         public static void Burst(ParticleSystem ps, Vector3 at, int count, float speed)
         {
             if (ps == null) return;
-            count = Mathf.Max(1, Mathf.RoundToInt(count * ParticleBudget.Scale));
+            count = FrameBudget.Take(BudgetKind.Splash, Mathf.Max(1, Mathf.RoundToInt(count * ParticleBudget.Scale)));
+            if (count <= 0) return;
             var p = new ParticleSystem.EmitParams { applyShapeToPosition = false };
             for (int i = 0; i < count; i++)
             {
@@ -68,7 +69,8 @@ namespace SpellSimulator.Reactions
         public static void Stream(ParticleSystem ps, Vector3 from, Vector3 velocity, float lifetime, int count)
         {
             if (ps == null) return;
-            count = Mathf.Max(1, Mathf.RoundToInt(count * ParticleBudget.Scale));
+            count = FrameBudget.Take(BudgetKind.Splash, Mathf.Max(1, Mathf.RoundToInt(count * ParticleBudget.Scale)));
+            if (count <= 0) return;
             var p = new ParticleSystem.EmitParams { applyShapeToPosition = false, startLifetime = lifetime };
             for (int i = 0; i < count; i++)
             {

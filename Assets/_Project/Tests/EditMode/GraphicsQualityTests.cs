@@ -42,14 +42,15 @@ namespace SpellSimulator.Tests
         }
 
         [Test]
-        public void Presets_VrSinPasesDePantallaCompletaEnNingunNivel()
+        public void Presets_VrConHdrYPostProcesoSinContornoDePantalla()
         {
+            // post-vr19: el visor lleva HDR y post-proceso en los tres niveles (bloom con el rango de PC); el contorno de pantalla no.
             foreach (GraphicsQualityLevel level in System.Enum.GetValues(typeof(GraphicsQualityLevel)))
             {
                 var vr = GraphicsQuality.Get(level, true);
                 Assert.IsFalse(vr.Outline);
-                Assert.IsFalse(vr.Hdr);
-                Assert.IsFalse(vr.PostProcess);
+                Assert.IsTrue(vr.Hdr);
+                Assert.IsTrue(vr.PostProcess);
                 Assert.AreEqual(4, vr.MsaaSamples);
                 Assert.AreEqual(1, vr.ShadowCascades);
             }

@@ -751,6 +751,8 @@ namespace SpellSimulator.EditorTools
             canvas.Clear(); caster.OnSealEdited(canvas);
             HarnessSeals.DrawNested(canvas, 0.46f, fire, wind);
             caster.OnStrokeFinished(canvas);
+            // opt-faseB-cpu: la lectura que arranca la carga corre en segundo plano; la carga empieza cuando termina.
+            while (caster.IsReading(canvas)) yield return 0.02f;
             Check(charging == 1 && chargeSeconds <= Casting.SealCharge.MaxNestedSeconds + 1e-3f && nestedEvents == 0,
                 $"compuesto: cerrar el exterior empieza la carga (cargas={charging}, segundos={chargeSeconds:F2})");
             yield return chargeSeconds + 0.5f;
@@ -781,6 +783,8 @@ namespace SpellSimulator.EditorTools
             canvas.Clear(); caster.OnSealEdited(canvas);
             HarnessSeals.Draw(canvas, "fire");
             caster.OnStrokeFinished(canvas);
+            // opt-faseB-cpu: la lectura que arranca la carga corre en segundo plano; la carga empieza cuando termina.
+            while (caster.IsReading(canvas)) yield return 0.02f;
             Check(caster.IsCharging(canvas) && charging == 1, "cerrar el anillo empieza la carga (evento SealCharging)");
             Check(compiled == 0, "durante la carga todavia no se lanzo");
             yield return 2.6f;
@@ -791,6 +795,8 @@ namespace SpellSimulator.EditorTools
             canvas.Clear(); caster.OnSealEdited(canvas);
             HarnessSeals.Draw(canvas, "fire");
             caster.OnStrokeFinished(canvas);
+            // opt-faseB-cpu: la lectura que arranca la carga corre en segundo plano; la carga empieza cuando termina.
+            while (caster.IsReading(canvas)) yield return 0.02f;
             yield return 0.2f;
             canvas.Clear(); caster.OnSealEdited(canvas);
             yield return 2.6f;

@@ -138,10 +138,9 @@ namespace SpellSimulator.Recognition
             return Mathf.Clamp01(raw / PointDistanceNormalizer);
         }
 
-        private static readonly bool[] Used = new bool[PointCloudSize * 4];
-
         private static float Greedy(Vector2[] a, Vector2[] b)
         {
+            bool[] Used = Buffers.Used;
             Array.Clear(Used, 0, b.Length);
             float total = 0f;
             for (int p = 0; p < a.Length; p++)
@@ -245,22 +244,36 @@ namespace SpellSimulator.Recognition
         // ---------------------------------------------------------------- tinta y chamfer
 
         private const double Unreached = 1e20;
-        private static readonly bool[] Mask = new bool[InkMapSize * InkMapSize];
-        private static readonly double[] Squared = new double[InkMapSize * InkMapSize];
-        private static readonly double[] Line = new double[InkMapSize];
-        private static readonly double[] Transformed = new double[InkMapSize];
-        private static readonly int[] Vertices = new int[InkMapSize];
-        private static readonly double[] Breaks = new double[InkMapSize + 1];
+        /// <summary>
+        /// Buffers de trabajo, uno por hilo (opt-faseB-cpu): la lectura del sello puede correr en un hilo de fondo mientras el
+        /// hilo principal lee otro lienzo (red, laboratorio). Se crean la primera vez que cada hilo los usa y se reutilizan.
+        /// </summary>
+        private sealed class Scratch
+        {
+            public readonly bool[] Used = new bool[PointCloudSize * 4];
+            public readonly bool[] Mask = new bool[InkMapSize * InkMapSize];
+            public readonly double[] Squared = new double[InkMapSize * InkMapSize];
+            public readonly double[] Line = new double[InkMapSize];
+            public readonly double[] Transformed = new double[InkMapSize];
+            public readonly int[] Vertices = new int[InkMapSize];
+            public readonly double[] Breaks = new double[InkMapSize + 1];
+        }
+
+        [ThreadStatic] private static Scratch scratch;
+        private static Scratch Buffers => scratch ??= new Scratch();
 
         private static void Rasterize(List<Vector2[]> strokes, out float[] distanceMap, out int[] inkPixels)
         {
             const int size = InkMapSize;
+            Scratch buffers = Buffers;
+            bool[] Mask = buffers.Mask;
+            double[] Squared = buffers.Squared, Line = buffers.Line, Transformed = buffers.Transformed;
             Array.Clear(Mask, 0, Mask.Length);
             foreach (var stroke in strokes)
             {
                 if (stroke.Length == 1)
                 {
-                    Mark(stroke[0].x, stroke[0].y);
+                    Mark(Mask, stroke[0].x, stroke[0].y);
                     continue;
                 }
                 for (int i = 1; i < stroke.Length; i++)
@@ -270,7 +283,7 @@ namespace SpellSimulator.Recognition
                     for (int k = 0; k <= steps; k++)
                     {
                         float t = (float)k / steps;
-                        Mark(stroke[i - 1].x + dx * t, stroke[i - 1].y + dy * t);
+                        Mark(Mask, stroke[i - 1].x + dx * t, stroke[i - 1].y + dy * t);
                     }
                 }
             }
@@ -294,18 +307,18 @@ namespace SpellSimulator.Recognition
             for (int x = 0; x < size; x++)
             {
                 for (int y = 0; y < size; y++) Line[y] = Squared[y * size + x];
-                LowerEnvelope();
+                LowerEnvelope(buffers);
                 for (int y = 0; y < size; y++) Squared[y * size + x] = Transformed[y];
             }
             for (int y = 0; y < size; y++)
             {
                 for (int x = 0; x < size; x++) Line[x] = Squared[y * size + x];
-                LowerEnvelope();
+                LowerEnvelope(buffers);
                 for (int x = 0; x < size; x++) distanceMap[y * size + x] = Mathf.Min(1f, (float)Math.Sqrt(Transformed[x]) / size);
             }
         }
 
-        private static void Mark(float x, float y)
+        private static void Mark(bool[] Mask, float x, float y)
         {
             int cx = Mathf.RoundToInt(Mathf.Clamp01(x) * (InkMapSize - 1));
             int cy = Mathf.RoundToInt(Mathf.Clamp01(y) * (InkMapSize - 1));
@@ -319,19 +332,21 @@ namespace SpellSimulator.Recognition
                 }
         }
 
-        private static void LowerEnvelope()
+        private static void LowerEnvelope(Scratch buffers)
         {
+            int[] Vertices = buffers.Vertices;
+            double[] Breaks = buffers.Breaks, Line = buffers.Line, Transformed = buffers.Transformed;
             int top = 0;
             Vertices[0] = 0;
             Breaks[0] = -Unreached;
             Breaks[1] = Unreached;
             for (int i = 1; i < InkMapSize; i++)
             {
-                double crossing = Crossing(i, Vertices[top]);
+                double crossing = Crossing(Line, i, Vertices[top]);
                 while (crossing <= Breaks[top])
                 {
                     top--;
-                    crossing = Crossing(i, Vertices[top]);
+                    crossing = Crossing(Line, i, Vertices[top]);
                 }
                 top++;
                 Vertices[top] = i;
@@ -348,7 +363,7 @@ namespace SpellSimulator.Recognition
             }
         }
 
-        private static double Crossing(int index, int vertex) =>
+        private static double Crossing(double[] Line, int index, int vertex) =>
             (Line[index] + (double)index * index - (Line[vertex] + (double)vertex * vertex)) / (2 * index - 2 * vertex);
 
         public static ChamferScore Chamfer(MatchShape candidate, MatchShape template)

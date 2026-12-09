@@ -8,6 +8,12 @@ Al resolver uno, no lo borres: marcalo resuelto y explicá cómo.
 
 ## Abiertos
 
+### KI-238
+🔴 `abierto 2026-12-09 (PC2, opt-faseB-red2)` — **Builds del mismo commit:** `NetPlayer` cambió sus `NetworkVariable` (saca `headPos`, `headRot`, `mainHandPos` y `secondaryHandPos`; agrega `headPose`). Una build con opt-faseB-red2 y una sin él no pueden jugar juntas: Netcode falla al conectar. PC, Quest (APK), WebGL y `Builds/Bot` tienen que salir del mismo commit; rearmar el de bots antes de `HarnessBots`.
+
+### KI-237
+🟠 `hecho 2026-12-09 (PC2, opt-faseB-red2), falta probar con dos equipos y en el Quest` — Búfer de interpolación de remotos (`PoseBufferMath`, 100 ms) sin probar con dos equipos: fluidez, arranque tras 5 s quieto, una sola mano seguida, latencia simulada con jitter y que el manotazo siga empujando igual.
+
 ### KI-236
 🟠 `hecho 2026-12-09 (PC2, opt-faseB-red), falta probar con dos equipos y en el Quest` — LOD de jugadores remotos (`RemoteLodMath`, `NetPlayer.UpdateLod`): sin probar con dos equipos ni en el Quest. Chequeos: sombra que se va a 14 m sin parpadear, dedos quietos a más de 32 m, remoto fuera de vista que vuelve en su pose actual, reflejo del espejo con un remoto cercano a la espalda, cambio de ropa lejos. Si el pielado de 1 hueso marca codos y rodillas, subir `Far` a 2 en `RemoteLodMath.Quality`.
 

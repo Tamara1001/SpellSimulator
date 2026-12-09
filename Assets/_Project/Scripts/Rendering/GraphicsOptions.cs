@@ -135,14 +135,14 @@ namespace SpellSimulator.Rendering
                 case GraphicsSetting.Resolution: return platform == GraphicsPlatform.WebGL ? l : l + 1;
                 case GraphicsSetting.Shadows: return platform == GraphicsPlatform.Vr ? 1 : l + 1;
                 case GraphicsSetting.ShadowDistance: return l;
+                // post-vr19: el visor lleva brillo (y con él HDR) en los tres niveles, como PC.
                 case GraphicsSetting.Bloom:
-                    if (platform == GraphicsPlatform.Pc) return 1;
-                    if (platform == GraphicsPlatform.Vr) return 0;
+                    if (platform == GraphicsPlatform.Pc || platform == GraphicsPlatform.Vr) return 1;
                     return l == 2 ? 1 : 0;
-                // PC: siempre (bajo / medio / alto); visor: apagado (el bloom tapaba lienzos y menús); WebGL: apagado en Baja.
+                // PC y visor: bajo / medio / alto (post-vr19: en el visor el nivel también decide AO y pases, ver VrPostPolicy);
+                // WebGL: apagado en Baja.
                 case GraphicsSetting.PostProcess:
-                    if (platform == GraphicsPlatform.Pc) return l + 1;
-                    if (platform == GraphicsPlatform.Vr) return PostOff;
+                    if (platform == GraphicsPlatform.Pc || platform == GraphicsPlatform.Vr) return l + 1;
                     return l;
                 case GraphicsSetting.Outline:
                     if (platform == GraphicsPlatform.Pc) return l == 0 ? 0 : 2;

@@ -142,12 +142,13 @@ namespace SpellSimulator.Rendering
         }
 
         // VR (Quest, GPU por mosaicos): MSAA 4x es barato, lo caro son los pases a pantalla completa. Sin contorno de pantalla
-        // (pide un prepase de normales), sin HDR ni post-proceso (el bloom tapaba lienzos y menus), tinta mas fina.
+        // (pide un prepase de normales), tinta mas fina. post-vr19: HDR y post-proceso en los tres niveles (bloom con el rango de PC;
+        // la AO y las iteraciones del bloom dependen del nivel, ver VrPostPolicy).
         private static readonly Preset[] VrPresets =
         {
-            new Preset(0.85f, 12f, 1, false, 4, false, ParticleBudget.VrScale, 0f, false, false),
-            new Preset(1f, 20f, 1, false, 4, false, ParticleBudget.VrScale, 0.5f, false, false),
-            new Preset(1.15f, 30f, 1, false, 4, false, ParticleBudget.VrScale, 0.5f, false, false),
+            new Preset(0.85f, 12f, 1, false, 4, false, ParticleBudget.VrScale, 0f, true, true),
+            new Preset(1f, 20f, 1, false, 4, false, ParticleBudget.VrScale, 0.5f, true, true),
+            new Preset(1.15f, 30f, 1, false, 4, false, ParticleBudget.VrScale, 0.5f, true, true),
         };
 
         private static readonly Preset[] Presets =

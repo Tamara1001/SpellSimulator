@@ -185,7 +185,8 @@ namespace SpellSimulator.Casting
         /// SpellIR de cada interior sale tal cual del compilador: metros, UV, tinta y amplificacion los completa SpellCaster.
         /// </summary>
         public static bool TryRead(DrawingSession rawIso, float tolerance, int splineResolution,
-            IGlyphClassifier classifier, GlyphDictionary dictionary, float time, out NestedReading reading)
+            IGlyphClassifier classifier, GlyphDictionary dictionary, float time, out NestedReading reading,
+            RecognitionOptions? options = null)
         {
             reading = null;
             if (rawIso == null || classifier == null || dictionary == null) return false;
@@ -199,7 +200,7 @@ namespace SpellSimulator.Casting
             foreach (var inner in layout.Inners)
             {
                 DrawingSession sub = SubSession(rawIso, inner, out float boost, out Vector2 pivot);
-                SealReading subReading = SealReader.Read(StrokeCleaner.CleanSession(sub, tolerance, splineResolution), classifier, dictionary, time);
+                SealReading subReading = SealReader.Read(StrokeCleaner.CleanSession(sub, tolerance, splineResolution), classifier, dictionary, time, options);
                 anyActive |= subReading.Spell.valid && subReading.Spell.active;
                 radii.Add(inner.Ring.Radius);
                 result.Subs.Add(new NestedSubReading

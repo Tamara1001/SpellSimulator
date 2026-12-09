@@ -4,8 +4,8 @@ namespace SpellSimulator.Reactions
 {
     /// <summary>
     /// Capa de los escombros (optimización fase B, auditoría `fisica.md` §8): las piezas de <see cref="DebrisPool"/> y las sueltas de
-    /// <see cref="FracturedProp"/> no chocan con los lienzos, las herramientas ni los cuerpos visuales del jugador. Siguen chocando con el
-    /// piso, las paredes y entre sí. La capa la crea <c>PhysicsSettingsSetup</c> (Editor); si todavía no existe, todo queda como antes
+    /// <see cref="FracturedProp"/> no chocan con los lienzos, las herramientas, los cuerpos visuales del jugador ni con el jugador mismo
+    /// (capa «Player», <c>PlayerLayer</c>, opt-faseB-fisica2: el jugador los atraviesa). Siguen chocando con el piso, las paredes y entre sí. La capa la crea <c>PhysicsSettingsSetup</c> (Editor); si todavía no existe, todo queda como antes
     /// (capa del objeto, matriz completa). La matriz la guarda el mismo script y la ejecución la vuelve a asegurar una vez.
     /// </summary>
     public static class DebrisLayer
@@ -13,7 +13,7 @@ namespace SpellSimulator.Reactions
         public const string Name = "Debris";
 
         /// <summary>Capas con las que un escombro no choca (las que existan).</summary>
-        private static readonly string[] Ignored = { "Canvas", "Interactable", "LocalAvatar", "FirstPersonArms" };
+        private static readonly string[] Ignored = { "Canvas", "Interactable", "LocalAvatar", "FirstPersonArms", "Player" };
 
         private static bool resolved;
         private static int layer = -1;

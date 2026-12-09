@@ -5,7 +5,23 @@ using static SpellSimulator.Rendering.AdaptiveBloomMath;
 
 namespace SpellSimulator.Rendering
 {
-    /// <summary>Aplica al Volume de la cámara de PC el umbral de bloom que corresponde a la luz medida.</summary>
+    /// <summary>
+    /// Dónde corre el bloom adaptativo (post-vr19): en PC con la propuesta visual y en el visor (mismo PcAdaptiveBloom, mismo rango).
+    /// WebGL no: sin lectura asíncrona de la GPU. En el Editor, el visor también con GraphicsQuality.PlatformOverride (capturas).
+    /// </summary>
+    public static class AdaptiveBloomGate
+    {
+        /// <summary>Lógica pura: ¿hay adaptación en esta plataforma? <paramref name="pcProposal"/> = propuesta visual de PC prendida.</summary>
+        public static bool Allows(GraphicsPlatform platform, bool pcProposal) =>
+            platform == GraphicsPlatform.Vr || (platform == GraphicsPlatform.Pc && pcProposal);
+
+        internal static bool Enabled => Application.isPlaying && Allows(GraphicsQuality.Platform, PcVisuals.ProposalEnabled);
+
+        internal static bool Uses(Camera camera) => Enabled && camera != null
+            && camera.cameraType == CameraType.Game && camera == Camera.main;
+    }
+
+    /// <summary>Aplica al Volume de la cámara (PC y visor) el umbral de bloom que corresponde a la luz medida.</summary>
     [DisallowMultipleComponent]
     public sealed class AdaptiveBloom : MonoBehaviour
     {
@@ -36,7 +52,7 @@ namespace SpellSimulator.Rendering
 
         private void Awake()
         {
-            var host = new GameObject("Bloom adaptativo PC") { hideFlags = HideFlags.DontSave };
+            var host = new GameObject("Bloom adaptativo") { hideFlags = HideFlags.DontSave };
             host.transform.SetParent(transform, false);
             volume = host.AddComponent<Volume>();
             volume.enabled = false;
@@ -50,7 +66,7 @@ namespace SpellSimulator.Rendering
 
         internal void Measure(float luminance, AdaptiveBloomRendererFeature feature)
         {
-            if (!PcVisuals.ProposalEnabled || !isActiveAndEnabled || !feature.AdaptationEnabled) return;
+            if (!AdaptiveBloomGate.Enabled || !isActiveAndEnabled || !feature.AdaptationEnabled) return;
 
             rendererFeature = feature;
             var settings = feature.ActiveSettings;
@@ -79,7 +95,7 @@ namespace SpellSimulator.Rendering
 
         internal bool RefreshVolume()
         {
-            bool proposal = PcVisuals.ProposalEnabled && rendererFeature != null && rendererFeature.AdaptationEnabled;
+            bool proposal = AdaptiveBloomGate.Enabled && rendererFeature != null && rendererFeature.AdaptationEnabled;
             if (proposal && hasSample && Time.unscaledTime - lastSampleTime > SampleTimeout)
                 ResetAdaptation();
 
