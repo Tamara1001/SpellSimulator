@@ -33,11 +33,6 @@ namespace SpellSimulator.World.Companion
 
         private AvatarAppearance appearance;
         private bool remote;
-        // Parado (brushbuddy22): el gorrito se corre a la punta de la cabeza y se inclina adelante, con la transición del rig.
-        private BrushbuddyRig rig;
-        private Vector3 restPos, forwardLocal, rightLocal;
-        private Quaternion restRot;
-        private float lastStand = -1f;
 
         /// <summary>El sombrero armado (null si el modelo del avatar no tiene uno).</summary>
         public Transform Hat { get; private set; }
@@ -68,7 +63,9 @@ namespace SpellSimulator.World.Companion
             // Espacio del avatar: el del asset (en CreateRemote la copia solo gira alrededor de Y), con el frente cabeza → HeadAnchor.
             Vector3 avatarForward = avatarHead != null && anchor != null ? anchor.position - avatarHead.position : Vector3.forward;
             Quaternion hatInAvatar = source.transform.rotation;
-            Quaternion toBuddy = BrushbuddyHatMath.AvatarToBuddy(buddyRoot.transform.rotation, avatarForward);
+            // brushbuddy23: montado en la punta de la cabeza, a lo largo de ella (con el cuello erguido queda arriba). Antes, en la coronilla
+            // de la cabeza acostada: al caminar erguido quedaba en la nuca. Lo sigue el hueso Head; no hace falta corregirlo por pose.
+            Quaternion toBuddy = BrushbuddyHatMath.AvatarToBuddy(buddyRoot.transform.rotation * BrushbuddyHatMath.TipFrame, avatarForward);
             Vector3 baseCenter = BrushbuddyHatMath.BaseCenter(sourceFilter.sharedMesh.bounds, hatInAvatar, out float width);
             float scale = BrushbuddyHatMath.Scale(width);
 
@@ -78,17 +75,13 @@ namespace SpellSimulator.World.Companion
             var hatRenderer = hat.AddComponent<MeshRenderer>();
             hatRenderer.sharedMaterials = source.sharedMaterials;
             hat.transform.SetPositionAndRotation(
-                BrushbuddyHatMath.Position(BrushbuddyHatMath.HeadTop(head.position, buddyRoot.transform.rotation), toBuddy, baseCenter, scale),
+                BrushbuddyHatMath.Position(BrushbuddyHatMath.TipMount(head.position, buddyRoot.transform.rotation), toBuddy, baseCenter, scale),
                 toBuddy * hatInAvatar);
             hat.transform.localScale = Vector3.one * scale;
             hat.transform.SetParent(head, true);   // sigue a la cabeza (giros, saltos, susto)
 
             var component = buddyRoot.AddComponent<BrushbuddyHat>();
             component.Hat = hat.transform;
-            component.restPos = hat.transform.localPosition;
-            component.restRot = hat.transform.localRotation;
-            component.forwardLocal = head.InverseTransformVector(buddyRoot.transform.forward);    // 1 m hacia la cara, en el espacio de la cabeza
-            component.rightLocal = head.InverseTransformDirection(buddyRoot.transform.right);
             component.appearance = new AvatarAppearance(hat.transform, null);
             component.appearance.Apply();
             AvatarAppearance.Changed += component.OnLocalChanged;
@@ -108,17 +101,6 @@ namespace SpellSimulator.World.Companion
         private void OnLocalChanged()
         {
             if (!remote && appearance != null) appearance.Apply();
-        }
-
-        private void LateUpdate()
-        {
-            if (Hat == null) return;
-            if (rig == null && !TryGetComponent(out rig)) return;
-            float w = rig.Stand;
-            if (Mathf.Abs(w - lastStand) < 1e-4f) return;
-            lastStand = w;
-            Hat.localPosition = restPos + forwardLocal * (BrushbuddyPoseMath.HatForward * w);
-            Hat.localRotation = Quaternion.AngleAxis(BrushbuddyPoseMath.HatTilt * w, rightLocal) * restRot;
         }
 
         private void OnDestroy() => AvatarAppearance.Changed -= OnLocalChanged;

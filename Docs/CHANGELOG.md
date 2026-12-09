@@ -5,6 +5,14 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-09 — BRUSHBUDDY23 (PC2): el Brushbuddy camina erguido en 4 o en 2 patas, con cuello, la cara al frente, la nuca lisa y el gorrito en la punta
+
+- **Ojos y gorrito** (Tamara: «cuando camina tiene los ojos en la frente y el sombrerito en la nuca»): caminando, el cuello casi no se levantaba y los ojos y el gorrito estaban montados para una cabeza acostada. Ahora la cabeza camina siempre vertical, los ojos van en la cara del lado de la panza de la cabeza (`wha_props.py`, `FACE`) y el gorrito en la punta, a lo largo de ella (`BrushbuddyHatMath.TipMount`/`TipFrame`). Se borró el ajuste por pose de brushbuddy22 (`Stand`, `HatForward`/`HatTilt`/`StandWeight`).
+- **Nuca** («tiene mal la nuca»): el pellizco con escalones lo causaban los pesos de skin lineales entre dos huesos. Ahora cada vértice reparte con una B-spline cúbica (hasta 4 huesos) y el pelo del pliegue se alisa. Con el cuello a 90° pasó de 4 inversiones de curvatura a 0.
+- **Cuello y patitas** (con el peluche y el anime de referencia): las delanteras a 17,5 cm de la punta de la cabeza (`Spine_6`), con un cuello corto, y las traseras 22,5 cm detrás (`Spine_4`). Mismos huesos. Las 4 patitas van donde va la piel en la que se pegan (mismos pesos que el skin, `SkinWeights`): nunca flotan ni dejan hueco, ni de bracito, ni con el cuello levantado o girado, ni en la transición. En 4 patas se paran derechas (`FrontLegsPlanted`) y `Spine_5` baja un poco para que el cuello no levante la panza de las delanteras. La cabeza se ensancha de a poco (sin anillo debajo de la cara al girar).
+- **En 4 o en 2 patas** (`BrushbuddyPoseMath.ErectQuad`/`ErectBiped`): en 4 patas levanta el cuello (`Spine_6` + `Head`); en 2 se para sobre las traseras y las delanteras quedan de bracitos. Se para cuando lo mirás quieto y a ratos (`BipedBout`); huyendo, en el aire o agarrado, va en 4. El rig se planta en las traseras (`RearLegBone`), y el «no», mirar alrededor y ladear giran sobre el eje que queda vertical en las dos posturas (`TwistAxis`/`TiltAxis`).
+- Tests: `BrushbuddyPoseMathTests`, `BrushbuddyHatMathTests`. Renders in game (Unity, materiales y sombrero reales) en `Docs/Referencias/WHA/render/brushbuddy23/`.
+
 ## 2026-12-09 — Trailer: más cinematográfico, hechizos que se entienden y tomas de lugares (pedido de Tamara)
 
 - FOV más cerrado: 36° por defecto (`TrailerDirector.DefaultFov`) y cada toma puede pedir el suyo; se devuelve al terminar.

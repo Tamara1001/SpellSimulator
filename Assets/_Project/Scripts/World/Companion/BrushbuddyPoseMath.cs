@@ -3,23 +3,92 @@ using UnityEngine;
 namespace SpellSimulator.World.Companion
 {
     /// <summary>
-    /// Pose «parado» del Brushbuddy (tanda brushbuddy22, Tamara: «parado, los ojos miran muy para arriba y el sombrero se le va para
-    /// atrás»). Es cartoon: el cuerpito se para con el cuello, pero la cabeza se endereza y sigue mirando al frente, con el gorrito en la
-    /// punta. Lo usa <see cref="BrushbuddyRig"/> (columna) y <see cref="BrushbuddyHat"/> (sombrero).
+    /// Pose del Brushbuddy. brushbuddy23 (Tamara, con la referencia del anime): camina SIEMPRE con la cabecita levantada, como una foca o
+    /// un gusanito erguido, y la cara mira al frente. brushbuddy23b (Tamara, con el peluche): a veces camina en 4 patas y levanta solo el
+    /// cuello (<see cref="ErectQuad"/>), y a veces se para en las 2 traseras y endereza todo lo de adelante (<see cref="ErectBiped"/>), con
+    /// las delanteras de bracitos. En los dos casos la cabeza queda vertical. Por eso en el modelo
+    /// la cara (ojos) está en el lado de la panza de la cabeza y el gorrito en la punta (<see cref="BrushbuddyHatMath.TipMount"/>): con la
+    /// cabeza acostada los ojos mirarían el piso. Parado a mirar, además se para el cuerpito (<see cref="LiftProfile"/>) y la cabeza lo
+    /// compensa (brushbuddy22). Lo usa <see cref="BrushbuddyRig"/>.
     /// </summary>
     public static class BrushbuddyPoseMath
     {
         /// <summary>
-        /// Cuánto levanta cada hueso de la columna al pararse a mirar (grados hacia arriba; Spine_0 … Head). La cabeza no levanta por su
-        /// cuenta: la endereza <see cref="HeadCounterPitch"/>. Antes la cabeza sumaba 4 + 13 + 18 + 11 = 46° (74° con «te vio»): miraba al cielo.
+        /// En 4 patas (grados hacia arriba por hueso, Spine_0 … Head): solo el cuello corto, Spine_6 + Head, que suman
+        /// <see cref="ErectAngle"/>: la punta de la cabeza queda arriba y la cara al frente. Las patitas delanteras cuelgan de Spine_6
+        /// (17,5 cm de la punta) y siguen a la piel (<see cref="SkinWeights"/>), paradas derechas (<see cref="FrontLegsPlanted"/>). Repartido en dos huesos
+        /// para que la nuca se curve redonda (con un solo hueso a 90° quedaba un pliegue). brushbuddy23d: Spine_5 baja 20° para que la
+        /// panza donde se pegan las delanteras no se levante con el cuello (sin eso las patitas, pegadas a la piel, quedaban 5,6 cm en el
+        /// aire); Spine_6 + Head suben 20° más para que la cabeza siga vertical.
         /// </summary>
-        public static readonly float[] LiftProfile = { 0f, 0f, 0f, 0f, 4f, 13f, 18f, 0f };
+        public static readonly float[] ErectQuad = { 0f, 0f, 0f, 0f, 0f, -20f, 62f, 48f };
+
+        /// <summary>
+        /// En 2 patas: se para sobre las traseras (cuelgan de Spine_4) y Spine_5 + Spine_6 enderezan el tronco. Las delanteras (Spine_6)
+        /// quedan de bracitos y la cabeza sigue derecha (vertical).
+        /// </summary>
+        public static readonly float[] ErectBiped = { 0f, 0f, 0f, 0f, 0f, 50f, 40f, 0f };
+
+        /// <summary>
+        /// Cuánto se paran derechas las patitas delanteras (0: giran con la piel, de bracitos; 1: derechas como el tronco de atrás, aunque
+        /// el cuello se levante o gire). La posición siempre sigue a la piel (<see cref="SkinWeights"/>), así nunca se despegan.
+        /// En 4 patas y en el piso, derechas; en 2 patas, agarrado o en el aire, no.
+        /// </summary>
+        public static float FrontLegsPlanted(float biped, float hang, bool air) => air ? 0f : (1f - Mathf.Clamp01(biped)) * (1f - Mathf.Clamp01(hang));
+
+        /// <summary>Lo que suma cada perfil erguido (grados): con 90 la cabeza queda vertical.</summary>
+        public const float ErectAngle = 90f;
+
+        /// <summary>
+        /// brushbuddy23d: pesos de skin de la piel en un punto del cuerpo, iguales a los de <c>wha_props.py</c> (B-spline cúbica por hueso,
+        /// el hueso i con el centro en u = i). <paramref name="u"/> = distancia desde la cola / largo del hueso − 0,5. Las patitas usan
+        /// estos pesos para moverse exactamente como la piel donde se pegan (Tamara: «las patitas delanteras a veces se separan mucho
+        /// del cuerpo»: eran rígidas de un solo hueso y la piel se repartía entre tres).
+        /// </summary>
+        public static void SkinWeights(float u, float[] weights)
+        {
+            int n = weights.Length;
+            u = Mathf.Clamp(u, 0f, n - 1);
+            float sum = 0f;
+            for (int i = 0; i < n; i++)
+            {
+                float x = Mathf.Abs(u - i);
+                float w = x < 1f ? (4f - 6f * x * x + 3f * x * x * x) / 6f : x < 2f ? (2f - x) * (2f - x) * (2f - x) / 6f : 0f;
+                weights[i] = w;
+                sum += w;
+            }
+            for (int i = 0; i < n; i++) weights[i] /= sum;
+        }
+
+        /// <summary>Hueso cuyo pivote está sobre las patitas traseras (Spine_5; las patitas cuelgan de Spine_4, 2,5 cm atrás): ahí se planta el rig.</summary>
+        public const int RearLegBone = 5;
+
+        /// <summary>Perfil erguido del hueso <paramref name="bone"/> según cuánto camina en 2 patas (0: en 4 patas; 1: en 2 patas).</summary>
+        public static float Erect(int bone, float biped) => Mathf.Lerp(ErectQuad[bone], ErectBiped[bone], Mathf.Clamp01(biped));
+
+        /// <summary>Tramos de <see cref="BoutSeconds"/> s: en una fracción <see cref="BipedChance"/> de ellos camina en 2 patas.</summary>
+        public const float BoutSeconds = 7f, BipedChance = 0.35f;
+
+        /// <summary>¿Camina en 2 patas en este momento? (determinista por tramo y por gusano).</summary>
+        public static bool BipedBout(float time, int seed)
+        {
+            int k = Mathf.FloorToInt(time / BoutSeconds);
+            unchecked
+            {
+                uint h = (uint)(k * 73856093) ^ (uint)(seed * 19349663);
+                h ^= h >> 13; h *= 0x5bd1e995; h ^= h >> 15;
+                return (h & 0xFFFF) / 65535f < BipedChance;
+            }
+        }
+
+        /// <summary>
+        /// Cuánto se para además el cuerpito al pararse a mirar (grados hacia arriba; Spine_0 … Head), con la cabeza compensando
+        /// (<see cref="HeadCounterPitch"/>). Antes de brushbuddy23 incluía a Spine_6 (18°); ahora Spine_6 ya va erguido.
+        /// </summary>
+        public static readonly float[] LiftProfile = { 0f, 0f, 0f, 0f, 0f, 0f, 18f, 0f };   // brushbuddy23b: solo el cuello (las delanteras quedan plantadas)
 
         /// <summary>Fracción del levantamiento del cuello que la cabeza deshace (0: nada, 1: queda horizontal).</summary>
         public const float HeadLevel = 0.75f;
-
-        /// <summary>Sombrero parado: cuánto se corre hacia la cara (m) y cuánto se inclina hacia adelante (grados), con la pose entera.</summary>
-        public const float HatForward = 0.015f, HatTilt = 10f;
 
         /// <summary>
         /// Cuánto puede levantar la cabeza para mirarte (grados, repartidos en los 3 huesos delanteros). Antes 40: con el jugador parado al
@@ -29,9 +98,6 @@ namespace SpellSimulator.World.Companion
 
         /// <summary>Agarrado: el cuerpo se apoya en el piso con este margen (m) entre el eje y el piso (radio del cuerpo 0,06 + 2 cm).</summary>
         public const float FloorClearance = 0.08f;
-
-        /// <summary>Por debajo de este levantamiento (el de caminar, 0,2) no cuenta como parado; a 1, parado del todo.</summary>
-        public const float WalkLift = 0.2f;
 
         /// <summary>Cabeceo (grados, positivo arriba) que la cabeza agrega para enderezarse cuando el cuello levantó <paramref name="neckPitch"/>.</summary>
         public static float HeadCounterPitch(float neckPitch) => -HeadLevel * neckPitch;
@@ -50,11 +116,22 @@ namespace SpellSimulator.World.Companion
             return Mathf.Min(k, lastJoint);
         }
 
-        /// <summary>Cuánto está parado (0 a 1, suave) según el levantamiento del rig (0 tendido, 0,2 caminando, 1 parado a mirar).</summary>
-        public static float StandWeight(float lift)
+        /// <summary>
+        /// Eje vertical del mundo visto desde un hueso que (con todo lo de atrás) ya cabeceó <paramref name="pitch"/> grados hacia arriba:
+        /// para girarlo «a los costados» (el «no», mirar alrededor) después del cabeceo. Acostado es su arriba (<paramref name="up"/>);
+        /// erguido 90°, su eje largo (<paramref name="forward"/>). Sin esto, con el cuello o el tronco erguidos el «no» se volvía un cabeceo.
+        /// </summary>
+        public static Vector3 TwistAxis(Vector3 up, Vector3 forward, float pitch)
         {
-            float u = Mathf.Clamp01((lift - WalkLift) / (1f - WalkLift));
-            return u * u * (3f - 2f * u);
+            float a = pitch * Mathf.Deg2Rad;
+            return (up * Mathf.Cos(a) + forward * Mathf.Sin(a)).normalized;
+        }
+
+        /// <summary>Eje para ladear la cabeza (curiosa): hacia donde mira la cara. Acostada, <paramref name="forward"/>; erguida 90°, la panza (-<paramref name="up"/>).</summary>
+        public static Vector3 TiltAxis(Vector3 up, Vector3 forward, float pitch)
+        {
+            float a = pitch * Mathf.Deg2Rad;
+            return (forward * Mathf.Cos(a) - up * Mathf.Sin(a)).normalized;
         }
     }
 }

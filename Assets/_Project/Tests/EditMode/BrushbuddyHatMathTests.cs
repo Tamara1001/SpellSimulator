@@ -64,6 +64,30 @@ namespace SpellSimulator.Tests
         }
 
         [Test]
+        public void TipMount_EnLaPuntaDeLaCabeza_ALoLargoDeElla()
+        {
+            Vector3 tip = BrushbuddyHatMath.TipMount(new Vector3(1f, 0.1f, 2f), Quaternion.identity);
+            Assert.AreEqual(1f, tip.x, Eps);
+            Assert.AreEqual(0.1f, tip.y, Eps, "a la altura del eje: la punta, no la coronilla");
+            Assert.AreEqual(2f + BrushbuddyHatMath.TipForward - BrushbuddyHatMath.TipSink, tip.z, Eps);
+            Vector3 turned = BrushbuddyHatMath.TipMount(Vector3.zero, Quaternion.Euler(0f, 90f, 0f));
+            Assert.AreEqual(BrushbuddyHatMath.TipForward - BrushbuddyHatMath.TipSink, turned.x, Eps);
+        }
+
+        [Test]
+        public void TipFrame_ArribaSigueALaCabeza_ElFrenteMiraALaPanza()
+        {
+            // Avatar mirando a +Z: el arriba del sombrero va a lo largo de la cabeza y su frente a la cara (panza de la cabeza acostada).
+            Quaternion q = BrushbuddyHatMath.AvatarToBuddy(BrushbuddyHatMath.TipFrame, Vector3.forward);
+            Assert.Greater(Vector3.Dot(q * Vector3.up, Vector3.forward), 0.999f);
+            Assert.Greater(Vector3.Dot(q * Vector3.forward, Vector3.down), 0.999f);
+            // Con el cuello erguido 90° (la cabeza gira hacia arriba sobre el eje X de la raíz): arriba = cielo, frente = adelante.
+            Quaternion erect = Quaternion.AngleAxis(-90f, Vector3.right);
+            Assert.Greater(Vector3.Dot(erect * (q * Vector3.up), Vector3.up), 0.999f);
+            Assert.Greater(Vector3.Dot(erect * (q * Vector3.forward), Vector3.forward), 0.999f);
+        }
+
+        [Test]
         public void Position_PoneLaBaseEscaladaEnLaCoronilla()
         {
             Vector3 top = new Vector3(0.5f, 0.15f, 1f);
