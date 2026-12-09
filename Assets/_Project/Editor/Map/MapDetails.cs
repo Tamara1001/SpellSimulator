@@ -509,12 +509,12 @@ namespace SpellSimulator.EditorTools.Map
 
             // Sin velas sueltas (flotaban sobre mesas que ya no existen). Un atril PEGADO al muro (cara de 324 grados), con el libro de los
             // viento mirando al centro. El libro de la tierra va sobre la mesa del centro del piso 1 (no hay atril ahi).
-            // atriles24: el atril alto del laboratorio (MapTutorialStations.LabLectern), con la tabla a la altura de los del piso de dibujo.
+            // atriles25: el atril de libro estándar (D, CanvasDesigns.BookStand: el del grimorio), con la tabla a la altura del piso de dibujo.
             var b = new LowPolyMesh();
             foreach (var (angle, y) in new[] { (LecternAngle, 0f) })
             {
                 var lectern = Matrix4x4.TRS(TowerBuilder.Polar(TowerBuilder.WallRadius(angle, 0.5f), angle, y), Quaternion.Euler(0f, 90f - angle, 0f), Vector3.one);
-                MapTutorialStations.BookLectern(b, lectern);
+                CanvasDesigns.BookLectern(b, lectern);
             }
             var mesh = MapBuilder.SaveMesh(b.Build("TowerProps"));
             MapBuilder.Place("TowerProps", root, mesh, material, o, Quaternion.identity);
@@ -551,8 +551,8 @@ namespace SpellSimulator.EditorTools.Map
             root.SetParent(tower, false);
             Vector3 o = tower.position;
             float floor = TowerBuilder.FloorHeight;
-            // atriles24: el libro del viento apoyado en la cara de la tabla del atril alto (TowerAmbience), que subio de 1,17 a 1,20 m.
-            Vector3 lecternAt = TowerBuilder.Polar(TowerBuilder.WallRadius(LecternAngle, 0.5f), LecternAngle, MapTutorialStations.BookLecternY);
+            // atriles24: el libro del viento apoyado en la cara de la tabla del atril de libro (TowerAmbience), que subio de 1,17 a 1,20 m.
+            Vector3 lecternAt = TowerBuilder.Polar(TowerBuilder.WallRadius(LecternAngle, 0.5f), LecternAngle, CanvasDesigns.BookLecternY);
             // pisos22: el libro «Cómo se arma un hechizo» va solo, sobre el atril 2 del piso de dibujo (MapTutorial.BookLectern, mismas medidas):
             // acostado sobre la tabla inclinada, con la tapa hacia quien lee. El tomo de la tierra se saco de la torre (repetia este libro).
             float bookAngle = TutorialLecternRules.BookAngle;
@@ -563,7 +563,7 @@ namespace SpellSimulator.EditorTools.Map
             // (elementos, variantes, movimiento, forma, raro) y su pedestal se quitaron.
             var spots = new (string id, Vector3 at, Quaternion rot)[]
             {
-                ("wind-primer", lecternAt, Quaternion.Euler(0f, 90f - LecternAngle, 0f) * MapTutorialStations.BookOnLectern),
+                ("wind-primer", lecternAt, Quaternion.Euler(0f, 90f - LecternAngle, 0f) * CanvasDesigns.BookOnLectern),
                 (MapTutorial.BasicsBookId, basicsAt, lectern * Quaternion.Euler(-90f, 0f, 0f)),
             };
 

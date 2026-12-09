@@ -2210,6 +2210,24 @@ namespace SpellSimulator.EditorTools
             var easelBody = easelGo != null ? easelGo.GetComponent<Rigidbody>() : null;
             Check(easelBody != null && !easelBody.isKinematic && easelGo.GetComponent<SpellSimulator.World.Movable>() != null,
                 "lienzos A: el atril es un objeto fisico pesado y agarrable (Rigidbody dinamico + Movable)");
+            // atriles25: catálogo de soportes. Los caballetes de tutorial exterior sueltos (C) de las zonas de práctica tienen slot con su lienzo,
+            // botón de invertir y física de objeto pesado; el gigante es el grande y ancho (marco de 1,4 × 1,6 con el papel L).
+            {
+                int fieldEasels = 0, fieldOk = 0;
+                foreach (var e in Object.FindObjectsByType<SpellSimulator.World.CanvasEasel>(FindObjectsSortMode.None))
+                {
+                    if (!e.name.StartsWith("Easel_") || !e.name.EndsWith("_A")) continue;
+                    fieldEasels++;
+                    var rb = e.GetComponent<Rigidbody>();
+                    if (e.Occupant != null && e.Occupant.Docked && rb != null && !rb.isKinematic && e.GetComponent<SpellSimulator.World.Movable>() != null
+                        && e.GetComponentInChildren<SpellSimulator.World.EaselReverseButton>(true) != null) fieldOk++;
+                }
+                var giant = Find("Easel_GiantCanvas_Field");
+                var giantMesh = giant != null ? giant.GetComponent<MeshFilter>()?.sharedMesh : null;
+                bool giantWide = giantMesh != null && giantMesh.bounds.size.x > 1.6f && giantMesh.bounds.size.x < 2f;
+                Check(fieldEasels > 0 && fieldOk == fieldEasels && giantWide,
+                    $"atriles25: {fieldOk}/{fieldEasels} caballetes sueltos de tutorial exterior con slot, botón y física; el gigante es el ancho ({(giantMesh != null ? giantMesh.bounds.size.x : 0f):F2} m)");
+            }
             var reverseButton = easelGo != null ? easelGo.GetComponentInChildren<SpellSimulator.World.EaselReverseButton>(true) : null;
             if (reverseButton != null && slotted != null && slotted.TryGetComponent(out DrawingCanvas slottedDrawing))
             {

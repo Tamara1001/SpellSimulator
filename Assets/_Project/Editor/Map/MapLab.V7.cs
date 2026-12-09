@@ -487,9 +487,15 @@ namespace SpellSimulator.EditorTools.Map
         /// <summary>Inclinación del tablero del atril del grimorio (° desde la vertical, hacia atrás): 40° sobre la horizontal.</summary>
         private const float LecternTilt = 50f;
         /// <summary>Alto del centro del tablero del grimorio: el de los atriles de libro (atriles24; antes 1,0 m).</summary>
-        private const float GrimoireBoardY = MapTutorialStations.BookLecternY;
-        /// <summary>Estante del botón «Grimorio» en el marco del atril (la cara de arriba en y).</summary>
-        private static readonly Vector3 GrimoireShelfLocal = new Vector3(0.2f, 0.9f, -0.3f);
+        private const float GrimoireBoardY = CanvasDesigns.BookLecternY;
+        /// <summary>atriles25 (Tamara: «sin el palo del costado»): el botón «Grimorio» va en una ménsula al extremo derecho (+X) de la repisa
+        /// del atril, por fuera de la tabla (el libro no lo tapa) y un poco hacia el jugador. Es la cara de arriba del estante.</summary>
+        private static Vector3 GrimoireShelfLocal(Vector2 size, Quaternion tilt)
+        {
+            Vector3 up = tilt * Vector3.up, normal = tilt * Vector3.back;
+            Vector3 ledge = new Vector3(0f, GrimoireBoardY, 0f) - up * (size.y * 0.5f + 0.011f);
+            return ledge + normal * 0.04f + Vector3.right * (size.x * 0.5f + 0.07f) + Vector3.up * 0.015f;
+        }
 
         /// <summary>
         /// L20d: atril del grimorio a la izquierda del arco (<see cref="LabArcLayout.GrimoireDeg"/>). Tablero inclinado con un tope
@@ -503,13 +509,11 @@ namespace SpellSimulator.EditorTools.Map
             Vector3 boardCenter = new Vector3(0f, GrimoireBoardY, 0f);
             Vector3 normal = tilt * Vector3.back;   // cara del tablero: hacia el jugador y arriba
             var b = new LowPolyMesh();
-            // atriles24: el atril alto del laboratorio (el mismo de todos los atriles), tabla maciza con repisa abajo donde el libro «apoya».
-            var (colCenter, colSize) = MapTutorialStations.LabLectern(b, Matrix4x4.identity, boardCenter, LecternTilt, size, 0f, 0f);
-            // Pie y estante del botón, adelante y hacia el frente del arco (+X local): a ~0,97 m del puesto, fuera del escritorio
-            // del sello y por debajo de la línea de la vista al libro.
-            b.Box(Matrix4x4.Translate(new Vector3(GrimoireShelfLocal.x, 0.43f, GrimoireShelfLocal.z)), new Vector3(0.04f, 0.86f, 0.04f), WoodB);
-            b.Box(Matrix4x4.Translate(new Vector3(GrimoireShelfLocal.x, 0.015f, GrimoireShelfLocal.z)), new Vector3(0.16f, 0.03f, 0.16f), WoodB);
-            b.Box(Matrix4x4.Translate(new Vector3(GrimoireShelfLocal.x, GrimoireShelfLocal.y - 0.025f, GrimoireShelfLocal.z - 0.015f)), new Vector3(0.14f, 0.05f, 0.17f), WoodA, Plank);
+            // atriles25: el atril de libro estándar (D), tabla maciza con repisa abajo donde el libro «apoya».
+            var (colCenter, colSize) = CanvasDesigns.BookStand(b, Matrix4x4.identity, boardCenter, LecternTilt, size, 0f, 0f);
+            // Ménsula del botón al extremo derecho de la repisa (sin pie propio): una tablita horizontal que sale de la repisa.
+            Vector3 shelfAt = GrimoireShelfLocal(size, tilt);
+            b.Box(Matrix4x4.Translate(shelfAt + new Vector3(-0.03f, -0.025f, 0f)), new Vector3(0.2f, 0.05f, 0.13f), WoodA, Plank);
             var lectern = Part("LabGrimoireLectern", bench, Save("Lab20_GrimoireLectern", b), material,
                 LabArcLayout.Point(LabArcLayout.GrimoireDeg, LabArcLayout.GrimoireRadius), LabArcLayout.Facing(LabArcLayout.GrimoireDeg));
             lectern.isStatic = true;
@@ -521,7 +525,7 @@ namespace SpellSimulator.EditorTools.Map
             var dock = Child(lectern.transform, "GrimoireDock", boardCenter + normal * 0.03f).transform;
             dock.localRotation = tilt;
 
-            var shelf = Child(lectern.transform, "ButtonShelf", GrimoireShelfLocal).transform;
+            var shelf = Child(lectern.transform, "ButtonShelf", shelfAt).transform;
             var open = TouchButton(shelf, material, "LabOpenGrimoire", ButtonModel, Vector3.zero, 1f, Sage, out Transform cap);
             var openAction = open.AddComponent<LabBenchButton>();
             openAction.Configure(LabBenchAction.OpenGrimoire, sealBench, cap.GetComponent<MeshRenderer>());

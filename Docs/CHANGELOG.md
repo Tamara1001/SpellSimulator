@@ -5,6 +5,27 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-09 — Catálogo de caballetes y atriles estándar (atriles25; absorbe estandares24-caballetes)
+
+- Tamara: «siempre caballetes/atriles estándar». El atril alto del laboratorio («lindo pero no estándar») sale de todos los atriles de 24 y 24b
+  y se borra su generador (`LabLectern`); queda solo como el mueble del laboratorio (`LabEasel`, con `LabPreview`).
+- **Catálogo** (`CanvasDesigns.Stands.cs`):
+  - **A**: caballete de la familia (`CanvasDesigns.Easel`, FBX de `Muebles/`), del tamaño de su papel (preset de la tienda): 1 × 1,4 y 1 × 1.
+  - **B**: el grande y ancho, el mismo caballete con el marco de 1,4 × 1,6 (`SM_Atril_Pradera_140x160`, salvia) para el papel L.
+  - **C**: el caballete de los tutoriales exteriores (`MapTutorialStations.Easel`, vuelve el de antes de 24b). Suelto, sin hojita ni farolito
+    y con papel M, es `CanvasDesigns.FieldEasel`.
+  - **D**: el atril de libro del grimorio (`CanvasDesigns.BookStand`): base, columna, tabla y tope de latón; con papel a 45°, el del piso de dibujo.
+  - Los soportes con slot (A, B, C) comparten `MountSlot`: lienzo agarrable, `CanvasEasel`, botón de invertir y `MakeMovable`.
+- **Reparto**:
+  - los 21 `TutStation_*` vuelven a C, con la hojita y el farolito;
+  - los 6 del piso de dibujo, los 11 `Lectern_*`, el de la planta baja, el de la alquimia y el del grimorio van con D. El grimorio no tiene
+    más el palo del costado: el botón «Grimorio» pasa a una ménsula en la repisa;
+  - en los pares de práctica, `Easel_<id>_A` es C suelto y `_B` sigue en A (1 × 1,4); los Big, el del taller y el del lago de agua siguen en A;
+  - el gigante pasa a B, y el de la puerta (estandares24-caballetes) a A de 1 × 1,4.
+- Chequeo nuevo en `HarnessPlaySmoke` («atriles25: … caballetes sueltos de tutorial exterior con slot, botón y física; el gigante es el ancho»).
+  El test `Estandares24CaballetesTests` viene de arte-mapa.
+- Necesita Build. Docs: este CHANGELOG.
+
 ## 2026-12-09 — Trailer regrabable: entrada de VR grabada y reproducida (TRAILER_PLAN parte 5)
 
 - `Editor/Trailer/TrailerVrInput`: con el visor por Link graba cada cuadro con su tiempo la cabeza, los dos mandos (botones, ejes y poses de Input System, y la pose de su transform) y las juntas de las manos rastreadas. Al reproducir sin visor, dos `XRController` virtuales (layout `TrailerXRController`, mismos controles que los bindings del juego), cabeza y mandos escritos a mano y manos por `VrHandInput.ReplayOn` (nuevo enganche; `VrHandInput.Controller`). Se reproduce por tiempo (`TrailerMath.FrameAt`), con poses interpoladas.

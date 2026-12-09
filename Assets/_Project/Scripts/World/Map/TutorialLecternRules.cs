@@ -7,7 +7,7 @@ namespace SpellSimulator.World.Map
     /// piso en el orden del camino (pisos22: sobre la baranda, con cuerdas y farol en la que sigue). Medidas en el marco del atril: «afuera» = de quien dibuja hacia el atril (m), «alto» = sobre el piso.
     /// La tabla esta sostenida por UNA columna bajo su borde de abajo (del lado de quien dibuja): debajo y detras del papel queda libre, que es
     /// donde nace la piedra del atril 7 (el hechizo sale por la cara opuesta a quien dibuja) y cae sobre el pedestal bajo de atras.
-    /// atriles24 (Tamara): el modelo es el del atril alto del laboratorio (MapTutorialStations.LabLectern, de laboratorio.py easel_B) y
+    /// atriles24 (Tamara): el modelo es el atril estándar del grimorio (atriles25, D: CanvasDesigns.BookStand) y
     /// el papel sube a la altura de los tutoriales de afuera.
     /// </summary>
     public static class TutorialLecternRules
@@ -20,9 +20,9 @@ namespace SpellSimulator.World.Map
         public const float MinPaperCenterY = 1.15f;
         /// <summary>Borde de la tabla alrededor del papel (m, por lado).</summary>
         public const float BoardMargin = 0.05f;
-        /// <summary>Medio ancho de la columna (m, en el sentido de «afuera»): el collar de arriba (LabLectern), el lugar mas ancho.</summary>
+        /// <summary>Medio ancho de la columna (m, en el sentido de «afuera»): con margen (CanvasDesigns.BookStand).</summary>
         public const float PostHalf = 0.06f;
-        /// <summary>Grosor de la tabla detras de la cara del papel (m): la columna sube hasta la cara de atras (LabLectern).</summary>
+        /// <summary>Grosor de la tabla detras de la cara del papel (m): la columna sube hasta la cara de atras (CanvasDesigns.BookStand).</summary>
         public const float HeadBack = 0.042f;
         /// <summary>Separacion de la roca al papel al nacer: la de RockSpell.SpawnGap (privada alla).</summary>
         public const float RockGap = 0.1f;
@@ -76,10 +76,10 @@ namespace SpellSimulator.World.Map
         public const float MinAisle = 1.2f;
         /// <summary>
         /// Lo mas adentro de un atril de 45° respecto de su pie (m): la columna del atril del laboratorio va bajo el borde de abajo de la tabla y
-        /// su pie en cruz avanza <see cref="FootFront"/> hacia quien lo usa (MapTutorialStations.LabLectern, atriles24), mas 3 cm de margen.
+        /// su base avanza <see cref="FootFront"/> hacia quien lo usa (CanvasDesigns.BookStand), mas 3 cm de margen.
         /// </summary>
         public static float LecternInnerReach(float paper) => -LowerEdge(paper).x + FootFront + 0.03f;
-        /// <summary>Lo que avanza el pie en cruz del atril hacia quien lo usa, desde la columna (m; MapTutorialStations.LabLectern).</summary>
+        /// <summary>Lo que avanza la base del atril hacia quien lo usa, desde la columna (m; CanvasDesigns.BookStand).</summary>
         public const float FootFront = 0.25f;
         /// <summary>Donde se para quien usa un atril (radio): sirve para el aviso «Te salteaste el paso N».</summary>
         public const float StandR = 2.8f;
@@ -123,7 +123,7 @@ namespace SpellSimulator.World.Map
             return new Vector2(d * Cos, PaperCenterY - d * Sin);
         }
 
-        /// <summary>Centro de la columna (afuera): bajo el borde de abajo de la tabla, en su cara de atras (LabLectern, columna a -1).</summary>
+        /// <summary>Centro de la columna (afuera): bajo el borde de abajo de la tabla, en su cara de atras (CanvasDesigns.BookStand, columna a -1).</summary>
         public static float PostCenter(float paper) => LowerEdge(paper).x + HeadBack * Cos;
 
         /// <summary>¿La roca nace sin tocar la columna (que esta bajo el borde de abajo)?</summary>

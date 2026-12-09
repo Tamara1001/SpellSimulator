@@ -173,8 +173,10 @@ namespace SpellSimulator.EditorTools.Map
             switch (variant % 3)
             {
                 case 0:
-                    // Dos caballetes lado a lado + barril y banquito.
-                    Parent(EaselGo(template, material, $"Easel_{id}_A", At(-0.8f, 0f), yaw), root);
+                    // Dos caballetes lado a lado + barril y banquito. atriles25: el de la izquierda es el caballete de tutorial exterior
+                    // suelto (C, papel M) y el de la derecha el de la familia (A, 1 × 1,4): cada zona tiene los dos tamaños.
+                    FieldEasel(template, material, $"Easel_{id}_A", At(-0.8f, 0f), yaw);
+                    Parent(GameObject.Find($"Easel_{id}_A"), root);
                     Parent(EaselGo(template, material, $"Easel_{id}_B", At(0.9f, 0.1f), yaw - 12f), root);
                     MovablesSetup.Prop(root, material, $"Barrel_{id}", MovablesSetup.Kind.Barrel, At(2.3f, -0.9f), 0f, true);
                     MovablesSetup.Prop(root, material, $"Stool_{id}", MovablesSetup.Kind.Stool, At(0.3f, 1.8f), yaw + 20f, true);

@@ -62,8 +62,10 @@ namespace SpellSimulator.EditorTools.Map
             float workshopYaw = WorkshopLayout.YawDegrees;
             Vector3 giantBase = MapBuilder.WorkshopGround(WorkshopLayout.GiantStand);
             Vector3 toField = MapBuilder.WorkshopGround(WorkshopLayout.Facing) - giantBase;
-            // El mismo caballete del resto del mundo, en version grande.
-            Easel(template, material, "Easel_GiantCanvas_Field", giantBase, Mathf.Atan2(toField.x, toField.z) * Mathf.Rad2Deg, true, 3f, 2.2f, "GiantCanvas_Field");
+            // atriles25 (estandares24): el grande y ancho de la familia, marco de 1,4 × 1,6 para el papel L (1 × 1,4, el mas grande de la
+            // tienda). Antes era un caballete de 3 × 2,2 m con el papel de 1 × 1,4 flotando en el medio (Snap recorta el lienzo al preset).
+            Easel(template, material, "Easel_GiantCanvas_Field", giantBase, Mathf.Atan2(toField.x, toField.z) * Mathf.Rad2Deg, true, 1f, 1.4f, "GiantCanvas_Field",
+                frame: new Vector2(1.4f, 1.6f));
             Grabbable(template, material, "GiantPaper_Field", MapBuilder.WorkshopGround(WorkshopLayout.GiantPaper) + new Vector3(0f, 0.15f, 0f),
                 Quaternion.Euler(0f, workshopYaw, 0f) * Quaternion.Euler(90f, 20f, 0f), 3.5f, 3.5f, Dressing.None);
 
@@ -289,7 +291,7 @@ namespace SpellSimulator.EditorTools.Map
         // ---------------------------------------------------------------- soportes
 
         /// <summary>
-        /// UNICO caballete del mundo: A de madera con dos montantes inclinados adelante, DOS patas atras (el hechizo sale entre ellas, sin
+        /// Caballete de la familia (atriles25: estándar A, y con <paramref name="frame"/> el grande y ancho B; ver CanvasDesigns.Stands): A de madera con dos montantes inclinados adelante, DOS patas atras (el hechizo sale entre ellas, sin
         /// tocarlas), travesaños y un tablero abajo. Sin herramientas ni bandeja. Siempre es un objeto fisico pesado (Movable).
         /// Las variantes solo cambian el tamaño (<paramref name="width"/> x <paramref name="height"/> del lienzo), nunca la estructura.
         /// Con <paramref name="slotted"/> trae un slot (CanvasEasel) para poner, sacar y cambiar el lienzo y un boton de flechas circulares
@@ -297,10 +299,17 @@ namespace SpellSimulator.EditorTools.Map
         /// el caballete entero se puede mover.
         /// </summary>
         internal static void Easel(GameObject template, Material material, string name, Vector3 ground, float yaw, bool slotted = true,
-            float width = 1.0f, float height = 1.4f, string canvasName = null, bool reversed = false)
+            float width = 1.0f, float height = 1.4f, string canvasName = null, bool reversed = false, Vector2 frame = default)
         {
             var old = GameObject.Find(name);
             if (old != null) Object.DestroyImmediate(old);
+            // estandares24: el caballete se arma con la medida del papel que de verdad lleva (preset de CanvasRules), asi el lienzo llena el
+            // caballete y el modelo de Muebles/ es el de esa medida. Antes se armaba con la medida pedida y el papel salia recortado.
+            Snap(canvasName ?? name + "_Canvas", ref width, ref height);
+            // atriles25: el grande y ancho (B) es el mismo caballete con el marco mas grande que el papel (<paramref name="frame"/>), para el
+            // papel L parado; el lienzo va centrado en el marco.
+            float paperW = width, paperH = height;
+            if (frame.x > 0f) { width = frame.x; height = frame.y; }
             var root = new GameObject(name);
             root.transform.SetPositionAndRotation(ground, Quaternion.Euler(0f, yaw, 0f));
             var b = new LowPolyMesh();
@@ -367,7 +376,7 @@ namespace SpellSimulator.EditorTools.Map
             float mass = Mathf.Clamp(EaselMass * width * height / 1.4f, 15f, 80f);
             if (!slotted)
             {
-                var fixedCanvas = Fixed(template, material, canvasId, root.transform.TransformPoint(center), canvasRotation, width, height, Dressing.None);
+                var fixedCanvas = Fixed(template, material, canvasId, root.transform.TransformPoint(center), canvasRotation, paperW, paperH, Dressing.None);
                 fixedCanvas.transform.SetParent(root.transform, true);
                 MovablesSetup.MakeMovable(root, mass, "caballete", MovablesSetup.WoodProfile());
                 root.AddComponent<EaselCollisionFilter>(); // el lienzo cinematico anidado no debe empujar a la madera
@@ -375,22 +384,9 @@ namespace SpellSimulator.EditorTools.Map
                 return;
             }
 
-            // Atril con slot: lienzo agarrable (acoplado al arrancar) y el boton de invertir el sentido.
-            var canvas = Grabbable(template, material, canvasId, root.transform.TransformPoint(center), canvasRotation, width, height, Dressing.None);
-            canvas.GetComponent<Rigidbody>().isKinematic = true;
-            canvas.transform.SetParent(root.transform, true);
-            var respawn = canvas.GetComponent<Respawnable>();
-            if (respawn != null) Object.DestroyImmediate(respawn);
-            var slot = new GameObject("Slot").transform;
-            slot.SetParent(root.transform, false);
-            slot.localPosition = center;
-            slot.localRotation = Quaternion.LookRotation(faceLocal, topLocal);
-            var easel = root.AddComponent<CanvasEasel>();
-            easel.Configure(slot, canvas.GetComponent<PhysicalCanvas>(), reversed);
-            ReverseButton(root.transform, easel, OnPlane(0f, 0.45f) + faceLocal * 0.03f, planeRotation, easelModel == null);
-            // Mismas fisicas que las cajas y demas objetos pesados: rigidbody + Movable (agarrable), reaccion de la madera y reinicio.
-            MovablesSetup.MakeMovable(root, mass, "atril", MovablesSetup.WoodProfile());
-            EditorUtility.SetDirty(easel);
+            // Atril con slot: lienzo agarrable (acoplado al arrancar), el boton de invertir el sentido y las fisicas de objeto pesado (MountSlot).
+            MountSlot(root, template, material, canvasId, center, faceLocal, topLocal, paperW, paperH, reversed, OnPlane(0f, 0.45f) + faceLocal * 0.03f,
+                planeRotation, easelModel == null, mass);
             Undo.RegisterCreatedObjectUndo(root, name);
         }
 
@@ -398,8 +394,9 @@ namespace SpellSimulator.EditorTools.Map
         private const float EaselMass = 25f;
 
         /// <summary>
-        /// FBX de atril de Muebles/ para ese lienzo (null si no hay uno de esa medida o falta el archivo). El 0,9 x 1,2 es el caballete de la
-        /// puerta de la torre (MapTutorial.MakeEasel): Tamara eligió el FBX (2026-12-07); el lienzo queda donde estaba.
+        /// FBX de atril de Muebles/ para ese lienzo (null si no hay uno de esa medida o falta el archivo). Solo hay papeles de preset
+        /// (estandares24: Easel ajusta la medida antes): 1 × 1,4 y 1 × 1, y el marco de 1,4 × 1,6 del grande y ancho (atriles25, el papel L parado).
+        /// Los FBX Gigante 300x220 y Torre 90x120 quedaron sin uso.
         /// El FBX trae los acentos de los dos lados (ACC_Frente_ y ACC_Atras_): prenderlos según el sentido de disparo queda pendiente.
         /// </summary>
         private static string EaselModel(string name, float width, float height)
@@ -408,8 +405,6 @@ namespace SpellSimulator.EditorTools.Map
                 Near(width, 1f) && Near(height, 1.4f) ? (name == "Easel_Field" ? "SM_Atril_Taller_100x140" : "SM_Atril_Pradera_100x140")
                 : Near(width, 1.4f) && Near(height, 1.6f) ? "SM_Atril_Pradera_140x160"
                 : Near(width, 1f) && Near(height, 1f) ? "SM_Atril_Lab_100x100"
-                : Near(width, 3f) && Near(height, 2.2f) ? "SM_Caballete_Gigante_300x220"
-                : Near(width, 0.9f) && Near(height, 1.2f) ? "SM_Caballete_Torre_90x120"
                 : null;
             if (model == null) return null;
             model = WhaProps.Furniture + model;

@@ -2130,7 +2130,7 @@ namespace SpellSimulator.EditorTools.Map
         }
 
         /// <summary>
-        /// Atril suelto con un libro encima, apoyado en el terreno: el atril alto del laboratorio (atriles24, MapTutorialStations.BookLectern),
+        /// Atril suelto con un libro encima, apoyado en el terreno: el atril de libro estándar (atriles25, D: CanvasDesigns.BookLectern),
         /// el mismo de todos los libros. local: posicion en la raiz; toward: punto local hacia donde mira quien lee (el atril se gira para
         /// dejarle el libro de frente).
         /// </summary>
@@ -2140,12 +2140,12 @@ namespace SpellSimulator.EditorTools.Map
             Vector2 v = (toward - local).normalized;
             float yaw = Mathf.Atan2(-v.x, -v.y) * Mathf.Rad2Deg;
             var b = new LowPolyMesh();
-            var (bookLocal, bookRot) = MapTutorialStations.BookLectern(b, Matrix4x4.identity);
+            var (bookLocal, bookRot) = CanvasDesigns.BookLectern(b, Matrix4x4.identity);
             var stand = MapBuilder.Place("Lectern_" + id, t, MapBuilder.SaveMesh(b.Build("Lectern_" + id)), lit,
                 t.TransformPoint(new Vector3(local.x, y, local.y)), t.rotation * Quaternion.Euler(0f, yaw, 0f));
             var col = stand.AddComponent<BoxCollider>();
-            col.center = new Vector3(0f, MapTutorialStations.BookLecternY * 0.5f, 0f);
-            col.size = new Vector3(0.5f, MapTutorialStations.BookLecternY, 0.5f);
+            col.center = new Vector3(0f, CanvasDesigns.BookLecternY * 0.5f, 0f);
+            col.size = new Vector3(0.5f, CanvasDesigns.BookLecternY, 0.5f);
             Book(t, id, stand.transform.TransformPoint(bookLocal), stand.transform.rotation * bookRot);
             MapBeacons.BookLantern(t, lit, id, stand.transform);   // farolito que se prende al leerlo (paso 11, D27)
         }
