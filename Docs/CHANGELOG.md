@@ -5,6 +5,13 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-09 — Trailer regrabable: entrada de PC grabada y reproducida (TRAILER_PLAN parte 4)
+
+- `Editor/Trailer/TrailerInput`: graba el estado del teclado y del mouse en cada actualización de entrada del juego (también las vacías) y lo reinyecta en la misma actualización sobre un teclado y un mouse nuevos, con los reales apagados. Todo a 60 cuadros fijos (`Time.captureFramerate`), así la reproducción repite la partida: probado con un teclado virtual, la pose final coincide al centímetro. Se descartó `InputEventTrace`: no guarda los cuadros sin eventos y al reproducir «cuadro a cuadro» juntaba el apretar y el soltar.
+- Menú «Trailer → Grabar entrada de PC…» y «Prueba: entrada de PC» (`HarnessTrailerInput`). Las tomas con `"camera": {"mode": "player"}` usan la cámara del jugador, sin tutorial y desde `playerStart`/`playerYaw` (`PlayerSpawn.PlaceAt`, nuevo). El log anota dónde terminó el jugador y los segundos reales.
+- Toma de prueba `03-pc-prueba` (fuera del montaje). Guía para grabar en [TRAILER_PLAN](TRAILER_PLAN.md#guía-para-tamara).
+- Smoke: `HarnessTrailer` suma la reproducción (30 cuadros de W mueven al jugador 2,5 m y vuelven los teclados reales). Falló una vez «KI-204 jardín de viento» (muñeco a 6° en vez de ~3°), que corre antes y no toca nada de esto.
+
 ## 2026-12-09 — Trailer regrabable: montaje con ffmpeg (TRAILER_PLAN parte 6)
 
 - `Editor/Trailer/TrailerMontage`: al terminar «Grabar todo» arma `Recordings/Trailer/<commit>/trailer.mp4` con ffmpeg (corre aparte, sin trabar el Editor). `Data/Trailer/edit.json` define el orden, los cortes (`from`/`to`), el fundido a negro de cada clip, el ancho y la música (ruta desde la raíz del proyecto, en bucle y con fundido al final; tiene que ser libre de derechos). Sin lista de clips usa todas las tomas.

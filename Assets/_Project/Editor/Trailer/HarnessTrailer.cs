@@ -64,6 +64,30 @@ namespace SpellSimulator.EditorTools.Trailer
             check(PlayerRegistry.Count == before && !SpectatorState.Active && GameObject.Find("Trailer_Smoke") == null,
                 $"trailer: al terminar se borran los actores y sale del espectador (jugadores {PlayerRegistry.Count}/{before}, espectador {SpectatorState.Active})");
             if (SpectatorCamera.Instance != null) SpectatorCamera.Instance.Overlay = true;
+
+            // Entrada de PC grabada: 30 cuadros con W mueven al jugador hacia adelante y al terminar vuelven los dispositivos reales.
+            IPlayerContext local = PlayerRegistry.Local;
+            var spawn = Object.FindFirstObjectByType<SpellSimulator.Player.PlayerSpawn>();
+            if (local == null || local.Root == null || spawn == null) { check(false, "trailer: entrada de PC: falta el jugador"); yield break; }
+            Vector3 start = local.Root.position;
+            Quaternion startRot = local.Root.rotation;
+            var rec = new PcInputRecording();
+            for (int i = 0; i < 30; i++) rec.frames.Add(new PcInputFrame { keys = new[] { (int)UnityEngine.InputSystem.Key.W } });
+            int realBefore = 0;
+            foreach (var d in UnityEngine.InputSystem.InputSystem.devices) if (d is UnityEngine.InputSystem.Keyboard && d.enabled) realBefore++;
+            bool began = TrailerInput.BeginReplay(rec);
+            int guard = 0;
+            while (TrailerInput.Replaying && guard++ < 120) yield return null;
+            for (int i = 0; i < 5; i++) yield return null;
+            float moved = Vector3.ProjectOnPlane(local.Root.position - start, Vector3.up).magnitude;
+            int fed = TrailerInput.Frames;
+            TrailerInput.Stop();
+            yield return null;
+            int realAfter = 0;
+            foreach (var d in UnityEngine.InputSystem.InputSystem.devices) if (d is UnityEngine.InputSystem.Keyboard && d.enabled) realAfter++;
+            check(began && moved > 0.3f && realAfter == realBefore,
+                $"trailer: la entrada de PC grabada mueve al jugador ({moved:0.00} m en {fed} cuadros) y devuelve los teclados reales ({realAfter}/{realBefore})");
+            spawn.PlaceAt(start, startRot.eulerAngles.y);
         }
     }
 }
