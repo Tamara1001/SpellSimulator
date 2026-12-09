@@ -103,6 +103,7 @@ Material:
     - _GrassTone: 0.18
     - _GroundTex: 0
     - _GroundTileSize: 4
+    - _LightCurve: 1.6
     - _Mountain: 0
     - _OutlineWidth: 1.6
     - _RimCut: 0.66
@@ -110,7 +111,9 @@ Material:
     - _RimStrength: 0.1
     - _RockGrain: 0.6
     - _RockNormalStrength: 0.9
+    - _RockObjectSpace: 0
     - _RockTexOn: 1
+    - _ShadowCull: 0
     - _ShadowSaturation: 1.2
     - _Softness: 0.14
     - _UseSplat: 0
@@ -123,6 +126,7 @@ Material:
     - _BurnOrigin: {r: 0, g: 0, b: 0, a: 0}
     - _BurnParams: {r: 0, g: 1, b: 0.25, a: 0}
     - _CharColor: {r: 0.06999998, g: 0.054999977, b: 0.049999982, a: 1}
+    - _CrystalGlow: {r: 0, g: 0, b: 0, a: 0}
     - _DetailFade: {r: 8, g: 35, b: 0.35, a: 0}
     - _DetailScaleA: {r: 0.6, g: 2, b: 1.6, a: 0.5}
     - _DetailScaleB: {r: 0.4, g: 0.3, b: 1, a: 1}
