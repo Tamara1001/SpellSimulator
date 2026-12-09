@@ -17,9 +17,21 @@ namespace SpellSimulator.Player
         public const float Radius = 0.27f;
         /// <summary>
         /// Distancia (m) de la mano a una ranura para agarrar de ella / para guardar lo de la mano. Generosos: la mano no se ve al
-        /// buscar la cintura y el mando queda unos cm delante de la palma (en Quest costaba agarrar con 0,13 / 0,17).
+        /// buscar la cintura y el mando queda unos cm delante de la palma (en Quest costaba agarrar con 0,13 / 0,17; cinturon24: 0,20).
         /// </summary>
-        public const float GrabRadius = 0.17f, StowRadius = 0.22f;
+        public const float GrabRadius = 0.2f, StowRadius = 0.22f;
+        /// <summary>
+        /// cinturon24 (Tamara: «intento soltarlas y caen al piso»): soltar una herramienta a menos de esto (m) de una funda libre la
+        /// guarda ahí. Se mide desde la mano o desde la herramienta, lo que quede más cerca.
+        /// </summary>
+        public const float DropRadius = 0.24f;
+        /// <summary>Si dos fundas quedan a menos de esto (m) una de otra en distancia, gana la propia de la herramienta.</summary>
+        public const float DropTieBreak = 0.03f;
+        /// <summary>
+        /// Soltar el agarre guarda solo si la mano se alejó del cinturón desde que tomó la herramienta (a más de DropRadius + esto):
+        /// sacar una herramienta y soltar el agarre ahí mismo no la vuelve a guardar.
+        /// </summary>
+        public const float ArmMargin = 0.05f;
         /// <summary>
         /// Del ojo al pivote del cuello, en el marco de la cabeza (m): abajo y atrás. Al bajar la vista para mirar el cinturón la
         /// cabeza gira sobre el cuello y los ojos se adelantan y bajan unos 10 cm; anclado al cuello, el cinturón no se escapa.
@@ -213,6 +225,47 @@ namespace SpellSimulator.Player
                 bestSqr = sqr;
                 best = i;
             }
+            return best;
+        }
+
+        /// <summary>
+        /// cinturon24: funda de la barra donde se guarda la herramienta al soltarla. La libre más cercana (vacía, o la propia
+        /// <paramref name="ownSlot"/>, que está vacía mientras la herramienta está en la mano) a menos de <paramref name="maxDistance"/>
+        /// de la mano o de la herramienta (cuenta la menor de las dos). Desempate: si la propia queda a menos de
+        /// <see cref="DropTieBreak"/> de la mejor, gana la propia; entre otras iguales, la de menor índice. -1 si ninguna.
+        /// </summary>
+        public static int DropSlot(Vector3 hand, Vector3 tool, Vector3[] slots, bool[] free, int count, int ownSlot, float maxDistance = DropRadius)
+        {
+            if (slots == null) return -1;
+            int n = Mathf.Min(count, slots.Length);
+            int best = -1;
+            float bestDistance = float.MaxValue, ownDistance = float.MaxValue;
+            for (int i = 0; i < n; i++)
+            {
+                bool isFree = i == ownSlot || (free != null && i < free.Length && free[i]);
+                if (!isFree) continue;
+                float d = Mathf.Min(Vector3.Distance(hand, slots[i]), Vector3.Distance(tool, slots[i]));
+                if (d > maxDistance) continue;
+                if (i == ownSlot) ownDistance = d;
+                if (d < bestDistance) { bestDistance = d; best = i; }
+            }
+            if (best >= 0 && best != ownSlot && ownDistance <= bestDistance + DropTieBreak) return ownSlot;
+            return best;
+        }
+
+        /// <summary>
+        /// cinturon24: la suelta del agarre queda «armada» (guardará) cuando la mano con la herramienta se alejó del cinturón:
+        /// <paramref name="nearestSlotDistance"/> = distancia de la mano a la funda más cercana. Se desarma al tomar otra herramienta.
+        /// </summary>
+        public static bool Arm(bool armed, float nearestSlotDistance) => armed || nearestSlotDistance > DropRadius + ArmMargin;
+
+        /// <summary>Distancia de un punto a la más cercana de las primeras <paramref name="count"/> ranuras (infinito si no hay).</summary>
+        public static float NearestDistance(Vector3 point, Vector3[] slots, int count)
+        {
+            float best = float.PositiveInfinity;
+            if (slots == null) return best;
+            int n = Mathf.Min(count, slots.Length);
+            for (int i = 0; i < n; i++) best = Mathf.Min(best, Vector3.Distance(point, slots[i]));
             return best;
         }
 

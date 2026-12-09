@@ -220,12 +220,13 @@ namespace SpellSimulator.Player
             if (card != null && builtForHands != PlatformDetector.HandsActive) { card.Destroy(); card = null; }
             if (card == null) Build();
             if (card == null) return;
-            Vector3 flat = head.transform.forward; flat.y = 0f;
-            if (flat.sqrMagnitude < 0.01f) flat = Vector3.forward;
-            flat.Normalize();
-            Vector3 position = head.transform.position + flat * Distance;
-            position.y = head.transform.position.y - 0.05f;
-            card.Transform.SetPositionAndRotation(position, Quaternion.LookRotation(position - head.transform.position, Vector3.up));
+            // En un interior, delante de la pared (achicado en proporcion) o girado al lado libre (paneles24).
+            Vector3 eye = head.transform.position;
+            PanelSpot spot = PanelWallGuard.Place(eye, PanelPlacementMath.YawOf(head.transform.forward), Distance);
+            Vector3 position = eye + spot.Forward * spot.Distance;
+            position.y = eye.y - 0.05f;
+            card.Transform.SetPositionAndRotation(position, Quaternion.LookRotation(position - eye, Vector3.up));
+            card.Transform.localScale = new Vector3(PanelWidth, card.Height, 1f) * spot.Scale;
             card.Visible = true;
             open = true;
             placedByHand = false;

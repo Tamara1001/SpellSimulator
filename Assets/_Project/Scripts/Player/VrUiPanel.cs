@@ -21,6 +21,8 @@ namespace SpellSimulator.Player
         private const float HudWidth = 1.7f, HudDistance = 1.6f, MenuWidth = 2.0f, MenuDistance = 1.3f;
         private const float FollowDeadZone = 22f, FollowSpeed = 2.5f;
         private const float MaxPointerDistance = 5f, CursorMeters = 0.022f;
+        /// <summary>Con el menu quieto, cada cuanto se revisa si quedo detras de una pared (el jugador camina en la sala; paneles24).</summary>
+        private const float MenuWallCheckSeconds = 0.25f;
 
         private static VrUiPanel active;
 
@@ -37,6 +39,7 @@ namespace SpellSimulator.Player
         private float yaw;
         private Vector3 position;
         private bool placed, wasMenu;
+        private float menuDistance, nextWallCheck, shownScale = 1f;
         private VisualElement hovered;
 
         // Puntero (KI-167): uno solo, el de la mano que apreto por ultima vez sobre el panel.
@@ -130,22 +133,54 @@ namespace SpellSimulator.Player
 
             if (!placed || menu != wasMenu)
             {
-                // Al abrir el menu (o la primera vez) aparece justo adelante.
-                yaw = headYaw;
-                position = h.position + Quaternion.Euler(0f, yaw, 0f) * Vector3.forward * distance + Vector3.down * 0.05f;
+                // Al abrir el menu (o la primera vez) aparece justo adelante; en un interior, delante de la pared o girado al lado
+                // libre (paneles24).
+                PanelSpot spot = PanelWallGuard.Place(h.position, headYaw, distance);
+                yaw = spot.Yaw;
+                menuDistance = spot.Distance;
+                shownScale = spot.Scale;
+                position = h.position + spot.Forward * spot.Distance + Vector3.down * 0.05f;
+                nextWallCheck = Time.unscaledTime + MenuWallCheckSeconds;
                 placed = true;
             }
             else if (!menu)
             {
                 float delta = Mathf.DeltaAngle(yaw, headYaw);
                 if (Mathf.Abs(delta) > FollowDeadZone) yaw += delta * (1f - Mathf.Exp(-FollowSpeed * dt));
-                Vector3 target = h.position + Quaternion.Euler(0f, yaw, 0f) * Vector3.forward * distance + Vector3.down * 0.05f;
+                // El HUD sigue la mirada: si en el camino queda una pared, se acerca delante de ella (sin girar: va a donde se mira).
+                PanelSpot spot = PanelWallGuard.Place(h.position, yaw, distance, PanelPlacementMath.MinDistance, false);
+                Vector3 target = h.position + spot.Forward * spot.Distance + Vector3.down * 0.05f;
                 position = Vector3.Lerp(position, target, 1f - Mathf.Exp(-6f * dt));
+                shownScale = Mathf.Lerp(shownScale, spot.Scale, 1f - Mathf.Exp(-6f * dt));
+            }
+            else if (Time.unscaledTime >= nextWallCheck)
+            {
+                // Menu quieto: si al caminar en la sala quedo atras de una pared (o la pared ya no esta), se reubica.
+                nextWallCheck = Time.unscaledTime + MenuWallCheckSeconds;
+                Vector3 toPanel = position - h.position;
+                float reach = new Vector2(toPanel.x, toPanel.z).magnitude;
+                float clear = PanelWallGuard.Clearance(h.position, toPanel, reach + PanelPlacementMath.WallMargin);
+                bool blocked = PanelPlacementMath.Room(clear, PanelPlacementMath.WallMargin) < reach - 0.02f;
+                bool roomToGrow = menuDistance < distance - 0.05f;
+                if (blocked || roomToGrow)
+                {
+                    PanelSpot spot = PanelWallGuard.Place(h.position, blocked ? PanelPlacementMath.YawOf(toPanel) : yaw, distance);
+                    if (blocked || spot.Distance > menuDistance + 0.05f)
+                    {
+                        yaw = spot.Yaw;
+                        menuDistance = spot.Distance;
+                        shownScale = spot.Scale;
+                        position = h.position + spot.Forward * spot.Distance + Vector3.down * 0.05f;
+                    }
+                }
             }
             wasMenu = menu;
 
-            float width = menu ? MenuWidth : HudWidth;
-            quad.SetPositionAndRotation(position, Quaternion.LookRotation(position - h.position, Vector3.up));
+            // Acercado delante de una pared se achica en proporcion: se ve del mismo tamaño (paneles24). La escala sale de donde se
+            // ubico, no de la distancia real: acercarse caminando al menu no lo achica.
+            Vector3 fromEye = position - h.position;
+            float width = (menu ? MenuWidth : HudWidth) * shownScale;
+            quad.SetPositionAndRotation(position, Quaternion.LookRotation(fromEye, Vector3.up));
             quad.localScale = new Vector3(width, width * Height / Width, 1f);
         }
 

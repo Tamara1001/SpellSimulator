@@ -17,6 +17,9 @@ namespace SpellSimulator.Learning
     {
         // ---------------------------------------------------------------- abrir / cerrar
 
+        /// <summary>Lo más cerca que se abre el grimorio delante de una pared (más cerca no entra en la vista; paneles24).</summary>
+        private const float OpenMinDistance = 0.45f;
+
         public void Open()
         {
             if (viewer == null) viewer = Camera.main;
@@ -29,10 +32,12 @@ namespace SpellSimulator.Learning
                 body.angularVelocity = Vector3.zero;
                 body.constraints = RigidbodyConstraints.FreezeRotationX | RigidbodyConstraints.FreezeRotationZ;
             }
-            Vector3 flat = Vector3.ProjectOnPlane(cam.forward, Vector3.up).normalized;
-            if (flat.sqrMagnitude < 0.01f) flat = Vector3.forward;
+            // En un interior se acerca delante de la pared o se gira al lado libre (paneles24). No se achica: es un objeto del mundo
+            // que después se agarra; más cerca solo se ve más grande.
+            Player.PanelSpot spot = Player.PanelWallGuard.Place(cam.position, Player.PanelPlacementMath.YawOf(cam.forward), openDistance, OpenMinDistance);
+            Vector3 flat = spot.Forward;
             // A la altura de la vista y un poco abajo: la barra de objetos (abajo al centro) no lo tapa.
-            root.position = cam.position + flat * openDistance + Vector3.down * openDrop;
+            root.position = cam.position + flat * spot.Distance + Vector3.down * openDrop;
             // Abierto hacia el jugador, inclinado como sobre un atril.
             root.rotation = Quaternion.LookRotation(flat, Vector3.up) * Quaternion.Euler(openTilt, 0f, 0f);
             root.gameObject.SetActive(true);

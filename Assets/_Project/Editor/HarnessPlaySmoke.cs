@@ -372,6 +372,56 @@ namespace SpellSimulator.EditorTools
                 $"duelo oculto: sin boton (oculto {hiddenButton}, no se apunta {unreachable}), OpenDuel no abre nada ({notOpened}) y no hay duelo pedido ({noWish})");
         }
 
+        /// <summary>
+        /// paneles24: un panel que aparece delante de la cabeza (menú, controles, grimorio) no queda detrás de una pared. Arma lejos de la
+        /// escena (y = 500) una pared a 0,6 m (se acerca delante de ella y se achica) y después un tabique pegado que tapa el frente y los
+        /// 30° de cada lado (se gira al lado libre). Una caja con Rigidbody delante no cuenta como pared.
+        /// </summary>
+        private static void CheckPanelWallGuard()
+        {
+            Vector3 eye = new Vector3(0f, 500f, 0f);
+            var made = new System.Collections.Generic.List<GameObject>();
+            GameObject Wall(Vector3 center, Vector3 size, bool dynamic = false)
+            {
+                var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                go.name = "HarnessPanelWall";
+                go.transform.position = center;
+                go.transform.localScale = size;
+                if (dynamic) go.AddComponent<Rigidbody>().isKinematic = true;
+                made.Add(go);
+                return go;
+            }
+            try
+            {
+                Physics.SyncTransforms();
+                PanelSpot open = PanelWallGuard.Place(eye, 0f, 1.3f);
+                Wall(eye + new Vector3(0f, 0f, 0.65f), new Vector3(4f, 3f, 0.1f));
+                Physics.SyncTransforms();
+                PanelSpot front = PanelWallGuard.Place(eye, 0f, 1.3f);
+                bool pulled = Mathf.Abs(front.Yaw) < 0.01f && front.Distance < 0.6f && front.Distance >= PanelPlacementMath.MinDistance && front.Scale < 1f;
+                // Rincón: un tabique pegado al frente (a 0,25 m, 0,5 m de ancho) tapa el frente y los 30° de cada lado; a 60° está libre.
+                foreach (GameObject g in made) Object.DestroyImmediate(g);
+                made.Clear();
+                Wall(eye + new Vector3(0f, 0f, 0.3f), new Vector3(0.5f, 3f, 0.1f));
+                Physics.SyncTransforms();
+                PanelSpot corner = PanelWallGuard.Place(eye, 0f, 1.3f);
+                bool turned = Mathf.Abs(corner.Yaw) >= 59f && corner.Distance > 1.0f;
+                foreach (GameObject g in made) Object.DestroyImmediate(g);
+                made.Clear();
+                Wall(eye + new Vector3(0f, 0f, 0.6f), new Vector3(1f, 1f, 0.3f), true);
+                Physics.SyncTransforms();
+                PanelSpot box = PanelWallGuard.Place(eye, 0f, 1.3f);
+                bool ignoresBox = Mathf.Abs(box.Distance - 1.3f) < 0.001f;
+                Check(Mathf.Abs(open.Distance - 1.3f) < 0.001f && pulled && turned && ignoresBox,
+                    $"paneles24: panel delante de la pared (libre {open.Distance:0.00} m; pared a 0,6: {front.Distance:0.00} m x{front.Scale:0.00}; rincón: gira {corner.Yaw:0}° a {corner.Distance:0.00} m; caja con Rigidbody ignorada {ignoresBox})");
+            }
+            finally
+            {
+                foreach (GameObject g in made) if (g != null) Object.DestroyImmediate(g);
+                Physics.SyncTransforms();
+            }
+        }
+
         private static void CheckVrArms()
         {
             const string path = "VR/FPS_Arms_VR";
@@ -980,6 +1030,7 @@ namespace SpellSimulator.EditorTools
         private static void Checks()
         {
             CheckVrArms();
+            CheckPanelWallGuard();
             CheckInkOutline();
             CheckWhaProps();
             // Ambiente vivo: viento natural, vaiven de pasto/copas y capas de la pradera con su tope (tambien el de VR).

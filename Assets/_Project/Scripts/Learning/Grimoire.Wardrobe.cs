@@ -19,10 +19,12 @@ namespace SpellSimulator.Learning
             Open();
             if (!IsOpen || viewer == null) return;
             Transform cam = viewer.transform;
-            Vector3 flat = Vector3.ProjectOnPlane(cam.forward, Vector3.up).normalized;
-            if (flat.sqrMagnitude < 0.01f) flat = Vector3.forward;
+            // Mismo lugar que eligió Open() (delante de la pared o girado; paneles24), corrido al costado del espejo.
+            Vector3 flat = Vector3.ProjectOnPlane(root.position - cam.position, Vector3.up);
+            float along = flat.magnitude;
+            flat = along < 0.01f ? Vector3.forward : flat / along;
             Vector3 right = Vector3.Cross(Vector3.up, flat);
-            root.position = cam.position + flat * openDistance + right * WardrobeSide + Vector3.down * openDrop;
+            root.position = cam.position + flat * along + right * WardrobeSide + Vector3.down * openDrop;
             // Su cara visible es -Z local: el frente mira del jugador hacia el libro, como en Open().
             Vector3 face = Vector3.ProjectOnPlane(root.position - cam.position, Vector3.up).normalized;
             root.rotation = Quaternion.LookRotation(face, Vector3.up) * Quaternion.Euler(openTilt, 0f, 0f);

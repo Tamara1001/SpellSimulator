@@ -5,6 +5,17 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-10 — VR (PC2): soltar cerca del cinturón guarda la herramienta (cinturon24)
+
+- Tamara (Quest): «intento soltarlas y caen al piso». Ahora, al soltar una herramienta, va a la **funda libre más cercana** si queda a menos de
+  24 cm de la mano o de la herramienta (`VrBeltMath.DropSlot`). La propia cuenta como libre y gana el desempate de 3 cm. La herramienta puede cambiar
+  de funda (`PlayerInventory.MoveMainTo`, `PlayerInteractor.StowMainToSlot(slot)`).
+- Cuentan las dos sueltas: el toque del gatillo de abajo (controles22, la herramienta queda sostenida) y soltarlo después de haberla traído desde
+  lejos (`VrBeltMath.Arm`). Sacarla y soltar ahí mismo no la vuelve a guardar. Con manos, el puño.
+- Antes de soltar se ve dónde va: la funda se enciende y aparece un fantasma dorado de la herramienta (`VrBeltVisual.ShowGhost`).
+- Agarre del cinturón más generoso: `GrabRadius` pasa de 0,17 a 0,20 (junto al cinturón el rayo lejano ya se apaga: gana el cercano).
+- Tests: `VrInventoryMathTests`, 3 nuevos (umbral, funda ocupada, desde la herramienta, desempate, armado). Docs: GAME_DESIGN y CHANGELOG.
+
 ## 2026-12-09 — Trailer regrabable: montaje con ffmpeg (TRAILER_PLAN parte 6)
 
 - `Editor/Trailer/TrailerMontage`: al terminar «Grabar todo» arma `Recordings/Trailer/<commit>/trailer.mp4` con ffmpeg (corre aparte, sin trabar el Editor). `Data/Trailer/edit.json` define el orden, los cortes (`from`/`to`), el fundido a negro de cada clip, el ancho y la música (ruta desde la raíz del proyecto, en bucle y con fundido al final; tiene que ser libre de derechos). Sin lista de clips usa todas las tomas.

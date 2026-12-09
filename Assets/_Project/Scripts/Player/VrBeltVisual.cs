@@ -68,6 +68,10 @@ namespace SpellSimulator.Player
         public const float ModelLongest = 0.052f;
         private const float ModelMiddle = 0.04f, ModelShortest = 0.03f, ModelGap = 0.002f;
         private readonly GameObject[] modelItems = new GameObject[Hotbar];
+        /// <summary>cinturon24: fantasma dorado de la herramienta en la funda donde se guardaría al soltarla.</summary>
+        public GameObject Ghost { get; private set; }
+        private GameObject ghostItem;
+        private int ghostSlot = -1;
         private readonly Transform[] tags = new Transform[Hotbar];
         private static readonly List<MeshFilter> modelFilters = new List<MeshFilter>(16);
         /// <summary>Aro que se enciende al acercar la mano (fundas y frascos).</summary>
@@ -156,8 +160,37 @@ namespace SpellSimulator.Player
             Kill(Models[slot]);
             Models[slot] = null;
             modelItems[slot] = item;
-            if (item != null) Models[slot] = BuildModel(item, tags[slot]);
+            if (item != null) Models[slot] = BuildModel(item, tags[slot], null);
             return Models[slot] != null;
+        }
+
+        /// <summary>
+        /// cinturon24: muestra en la funda <paramref name="slot"/> el fantasma de <paramref name="item"/> (la misma maqueta, toda dorada
+        /// y sin sombra), para que se vea dónde se va a guardar al soltar. Slot -1 o item null lo esconde. Se arma una vez por objeto.
+        /// </summary>
+        public void ShowGhost(int slot, GameObject item)
+        {
+            if (slot < 0 || slot >= Hotbar || item == null)
+            {
+                if (Ghost != null && Ghost.activeSelf) Ghost.SetActive(false);
+                ghostSlot = -1;
+                return;
+            }
+            if (ghostItem != item || Ghost == null)
+            {
+                Kill(Ghost);
+                ghostItem = item;
+                ghostSlot = -1;
+                Ghost = BuildModel(item, tags[slot], SharedUnlit(Glow));
+                if (Ghost == null) return;
+                Ghost.name = "Ghost";
+            }
+            if (ghostSlot != slot)
+            {
+                Ghost.transform.SetParent(tags[slot], false);
+                ghostSlot = slot;
+            }
+            if (!Ghost.activeSelf) Ghost.SetActive(true);
         }
 
         public void Destroy()
@@ -361,7 +394,7 @@ namespace SpellSimulator.Player
         /// Copia las mallas visibles del objeto (aunque esté desactivado por estar guardado) bajo la etiqueta: el eje más largo a lo
         /// ancho, el más corto hacia los ojos, achicado para entrar en la etiqueta y apoyado sobre ella. Null si no hay mallas.
         /// </summary>
-        private GameObject BuildModel(GameObject item, Transform tag)
+        private GameObject BuildModel(GameObject item, Transform tag, Material solid)
         {
             item.GetComponentsInChildren(true, modelFilters);
             Matrix4x4 toItem = item.transform.worldToLocalMatrix;
@@ -405,7 +438,14 @@ namespace SpellSimulator.Player
                 part.transform.localScale = m.lossyScale;
                 part.AddComponent<MeshFilter>().sharedMesh = mf.sharedMesh;
                 var rend = part.AddComponent<MeshRenderer>();
-                rend.sharedMaterials = mf.GetComponent<MeshRenderer>().sharedMaterials;
+                if (solid == null) rend.sharedMaterials = mf.GetComponent<MeshRenderer>().sharedMaterials;
+                else
+                {
+                    // Fantasma: el mismo color en todas las submallas.
+                    var mats = new Material[Mathf.Max(1, mf.sharedMesh.subMeshCount)];
+                    for (int k = 0; k < mats.Length; k++) mats[k] = solid;
+                    rend.sharedMaterials = mats;
+                }
                 NoShadows(rend);
             }
             modelFilters.Clear();

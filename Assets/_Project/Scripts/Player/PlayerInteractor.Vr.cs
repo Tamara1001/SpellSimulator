@@ -291,6 +291,17 @@ namespace SpellSimulator.Player
         }
 
         /// <summary>
+        /// cinturon24: guarda lo de la mano principal en ese slot de la barra (el cinturon lo elige: la funda libre mas cercana a la
+        /// mano al soltar). Si el slot no esta libre, en el suyo.
+        /// </summary>
+        public void StowMainToSlot(int slot)
+        {
+            if (inventory.HeldMain == null) return;
+            if (slot != inventory.ActiveSlot && slot >= 0 && slot < SlotCount) inventory.MoveMainTo(slot);
+            StowMainToSlot();
+        }
+
+        /// <summary>
         /// Recarga la herramienta equipada con UN uso de cartucho de la clase activa (lo mismo que R en PC, sin mirar tinteros). No
         /// gasta si la pluma ya esta llena de esa clase. Devuelve true si recargo.
         /// </summary>
