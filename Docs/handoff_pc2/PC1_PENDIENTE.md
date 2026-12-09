@@ -1,51 +1,34 @@
 # PC1: lo que falta después de mergear main (tandas 5, 6, 7 y 8a de la PC2; arriba, las builds intermedias)
 
-> ## **BUILD INTERMEDIA 8 (tanda 21: controles nuevos)**
+> ## **BUILD INTERMEDIA 9 (tanda 22)**
 >
-> La PC2 instaló en `pc2` y llevó a `main` 15 commits de la tanda 21, uno por dueño: controles21 (`05907dad`), farol21 (`bdd5ec25`),
-> smoke21 (`6f8239a1`), espejo21 (`0d630e4d`), carteles21 (`cdf2d758`), piso-agarre21 (`93bb7345`), fisica21 (`27e5019f`), manos21
-> (`f70fa499`), cinturon21 (`6e7cf3be`), munecas21 (`9e9a0ae4`), cinturon21-munecas (`9329153c`), gamepad21 (`a2f5e4e9`), fisica21b
-> (`9d2bb1be`, con el resorte del muñeco), bolos21 (`a3539508`) y bolos21b (`2ba85f18`). En la PC2: export de HEAD compilado fuera de Unity después de cada commit (Runtime, Editor y
-> Tests.EditMode OK), Refresh sin errores y EditMode: **1777/1777** (completo, con los tests de todas las tandas y `PlayerInputReader*`, `ControlScheme*`, `Grimoire*`, `VrWrist*` y `Hand*`); capturas del cinturón en `Docs/Capturas/cinturon21/` (6 PNG, sin commitear). Sin Play ni Build. Detalle en el punto 216 y en los mensajes de cada commit.
+> La PC2 llevó a `main`, además de lo de la tanda 22 que ya estaba (espejo22 `5ef8c877`, farol22 `f3cd3057`, banderas22 `bb5dc135`,
+> destruible22 `565d2743`, casitas22 `52878289` + `2e79e15e`, multiplayer22 `e629e340`), cinco commits nuevos, uno por tanda: controles22
+> (`8b2bce5b`), cinturon22 (`174e02ab`), cinturon22-recuperar (`49bcad8c`), laboratorio22 L22a (`877d19cc`) y pisos22 piso 1 (`f066a42e`).
+> La L22b (rediseño de botones) no entró: espera el sí. En la PC2: índice exportado y compilado fuera de Unity después de cada commit
+> (Runtime, Editor y Tests.EditMode OK), Refresh sin errores y EditMode completo **1803/1803**. Sin Play ni Build.
+> La intermedia 8 ya se construyó (`d9610dab`); lo que no se probó de ella sigue en el punto 216.
 >
 > 1. `git fetch` y llevar la copia a `origin/main`.
-> 2. **Primero `MapBuilder.Build()` y `SpellSimulator > Map > Apply Lighting`**, y guardar `Pradera.unity`: los necesitan el farol del salto
->    (farol21), el espejo nuevo (espejo21), los carteles de pared fijos (carteles21), el piso 2 rearmado (piso-agarre21) y el muñeco del
->    jardín (fisica21b) y el atril y el cartel de los bolos (bolos21 y la pista de bolos21b). Commitear la escena, `Art/Generated` y `Data/MapBaseline.json`.
-> 3. Después: **EditMode completo**, **Play Smoke** y las builds de **Quest, PC, WebGL y bots, todas del mismo commit** (red2).
-> 4. **Calibrar el gesto de «mirar la hora»** (munecas21): en Play con el Quest, RunCommand `SpellSimulator.Player.VrWristGesture.LogPoses = true;`,
->    mirar la hora con cada muñeca y anotar dorso, mirada y costado. Si el gesto natural da dorso < 0,6 o costado > 0,7, pasarle los números a la PC2.
-> 5. Qué probar:
->    - **Controles VR nuevos (controles21):** el **grip (Agarre) agarra**: de cerca (contorno celeste, sin rayo) queda pegado en la mano
->      aunque se suelte el grip, otro toque lo suelta; de lejos (rayo, contorno crema) se sostiene mientras se mantiene y **al soltar se
->      arroja** con la velocidad de la mano. El **gatillo usa y selecciona** (dibujar o borrar a distancia, botones del grimorio, menú,
->      laboratorio, pestañas y «Aprender»). **B mantenido flota** (B toque ya no suelta). **Deshacer** con el botón de arriba de la mano no
->      principal (X si la principal es la derecha; B si es la izquierda). **Caída lenta:** una herramienta o un lienzo soltado sin envión cae
->      lento ~1,5 s; arrojado fuerte vuela normal. Las herramientas vuelven al cinturón al soltar el grip. Mano vacía: el gatillo cierra el
->      índice y el grip los otros dedos.
->    - **En PC:** deshacer con **G o Ctrl+Z**; el **clic derecho solo rota** lo sostenido (ya no deshace); Ctrl solo agacha; zoom en Alt izq.
->    - **Cinturón nuevo (cinturon21):** el look (correa de cuero con hebilla, fundas con etiqueta, frascos con el nivel de tinta, grimorio en
->      el aro); Ajustes → Controles → Cinturón con los atajos **De pie / Sentada**; el botón **«Cinturón aquí»** de la muñeca derecha (mano en la
->      cintura real y agarrar); que **las herramientas vuelvan a su funda** al soltarlas (la etiqueta pasa de apagada a encendida). Con manos,
->      la notita de gestos se abre con el puño.
->    - **Muñecas (munecas21):** los mini menús de las dos muñecas con el gesto de mirar la hora (dorso a los ojos; con la palma no abre; uno por
->      vez): izquierda, la barra de objetos; derecha, Deshacer, Dejar flotando, Recargar, **Fijar grimorio** (y «Soltar grimorio»), Ayuda, Menú
->      y Cinturón aquí; con manos, además Limpiar dedo, Altura y Reiniciar (mantener). Captura `Docs/Capturas/hud/munecas21_derecha.png`.
->    - **Lo demás:** el **espejo** de 1,30 × 2,30 m (verse entero a 1,5–2 m y que el reflejo siga hasta ~5 m en PC y ~4,5 m en VR; el marco no
->      se mete en el muro ni en la jamba); el **farol del salto** cuelga del poste del techo, fuera del paso, y se enciende al saltar; el **piso 2
->      en orden** (sendero de la escalera a la pila, estaciones 1 a 6, carteles fijos que no tapan, maceta de lejos); con una pluma en la mano el
->      **rayo sale de la punta y coincide con el trazo** (mandos y manos); la **guía de controles con manos solo en el tutorial** (no en el menú;
->      se agarra y se mueve; «Controles» la reabre); **movimiento lento** (stick o pellizco a medias = despacio; más lento cerca de atriles);
->      con manos, soltar quieto deja caer y tirar pide un gesto rápido; y el **gamepad** completo (Start pausa, Select toque / mantenido, X
->      mantenida = tinta, RB mantenido = zoom, B toque deshace y B mantenido + stick gira, cruceta ▲▼ = rueda y ◀▶ = páginas u objeto).
->    - **Chequeos nuevos del smoke:** smoke21 (vista de frente de `Easel_Door_Canvas`, que ahora dice qué lo tapa, y contorno A2 sin leer la
->      malla) y fisica21 (KI-193, empuje de la hoja del piso con escenario fijo), que traen los FAIL del atril de la puerta y del empuje: si
->      siguen en FAIL, mandar el mensaje entero. fisica21b: el **molino** tiene que dar giro > 1 y balde > 0,3, el **muñeco del jardín** tiene
->      que quedar quieto a los 3 s, y si el vidrio de la terraza falla, el mensaje ahora dice de dónde viene el daño. El chequeo del piso 2
->      (piso-agarre21) y el del cinturón (piezas nuevas, KI-178) también son nuevos.
->    - **Bolos (bolos21):** en el sello de los bolos, tierra + Orbe saca una pelota de piedra que tiene que voltear los bolos A y B.
->      Con un guardado sin el Orbe, al subir al atril sale la pista del Orbe (bolos21b); si ya se sabe, no sale.
->    - Lo de las **intermedias 4 a 7** (abajo) sigue pendiente si no se probó.
+> 2. **Primero `MapBuilder.Build()` y `SpellSimulator > Map > Apply Lighting`**, y guardar `Pradera.unity`: los necesitan el piso 1 nuevo
+>    (pisos22), los botones del laboratorio (L22a), el farol de la terraza (farol22), las casitas (casitas22) y el espejo. Commitear la escena,
+>    `Art/Generated` y `Data/MapBaseline.json`.
+> 3. Después: **EditMode completo**, **Play Smoke** y las builds de **Quest, PC, WebGL y bots, todas del mismo commit**.
+> 4. Qué probar:
+>    - **Herramientas pegadas al grip (controles22):** la pluma, la goma o el pincel tomados con el Agarre quedan en la mano sin mantenerlo;
+>      **otro toque la suelta**: junto a la cintura vuelve a su funda; lejos cae **lenta** (~1 m/s), deja motas doradas y, quieta, late 6 s
+>      con un **brillo** que se ve a través de lo que la tape. Al volver a agarrarla el brillo se apaga. Con manos rastreadas, como antes.
+>    - **Cinturón (cinturon22 y -recuperar):** cada funda llena muestra el **modelo 3D** del objeto acostado sobre la etiqueta; el de la mano,
+>      la miniatura apagada. Con la mano libre, un agarre en una **funda vacía recupera** la última herramienta soltada (aviso «La herramienta
+>      que soltaste volvió a su funda»). Capturas: menú «Capturas del cinturón VR (cinturon22)».
+>    - **Botones del laboratorio (L22a):** levantados sobre la madera (marco dorado a la vista), sin titilar, el número **legible** también
+>      apretado o elegido, y la marca de «elegido» visible. Smoke «laboratorio 22 (L22a)». Capturas `lab22a_*` (ver `Logs/tanda/laboratorio22.md`).
+>    - **Piso 1 nuevo (pisos22):** la **estación 1 frente a la escalera**, las 7 estaciones por la baranda, las **cuerdas** bajas que caen al
+>      terminar cada estación, el **farol prendido en la siguiente** (aviso «Te salteaste el paso N» si te adelantás) y la **cortina de salida**
+>      que se abre al lanzar el hechizo 7. Sin candado, sin carteles Ink/Book/Cloth ni tomo de la tierra.
+>    - **Lo demás de la tanda 22:** el **farol de la terraza eliminado** (brilla el marco del cartel), el **espejo** a la altura nueva, las
+>      **casitas** detrás de la torre (captura), las **banderas** (la sombra sigue la tela), **«Mundo destruible»** en Ajustes y al crear la sala,
+>      y el **multijugador**: tinta en superficies compartida y el avatar con torso y brazos. Procedimiento con bots en `Logs/tanda/multiplayer22.md`.
 
 > ## **BUILD INTERMEDIA 7** (sigue pendiente si no se hizo; el Build de la 8 lo incluye)
 >
@@ -1120,6 +1103,16 @@ L20c), mapa-nexo20 y piso-dibujo20.
      de los bolos, tierra + Orbe saca una pelota de piedra que voltea los bolos A y B**, y en la captura de los bolos el cartel y la plaquita
      nuevos. Calibrar el gesto de las muñecas con `VrWristGesture.LogPoses` (bloque de arriba). Capturas del cinturón en la PC2:
      `Docs/Capturas/cinturon21/` (sin commitear; menú «SpellSimulator/Harness/Capturas del cinturón VR (cinturon21)»).
+
+217. **Tanda 22 (intermedia 9):** pide Build y Apply Lighting (pisos22 por el piso 1, L22a por los botones, farol22, casitas22 y espejo22;
+     entra en el Build del bloque de arriba). Commits nuevos: controles22 `8b2bce5b`, cinturon22 `174e02ab`, cinturon22-recuperar `49bcad8c`,
+     laboratorio22 L22a `877d19cc` y pisos22 `f066a42e`; antes en main: espejo22 `5ef8c877`, farol22 `f3cd3057`, banderas22 `bb5dc135`,
+     destruible22 `565d2743`, casitas22 `52878289`/`2e79e15e` y multiplayer22 `e629e340`. EditMode en la PC2: **1803/1803**. Nuevos:
+     `Controles22Tests`, `FloorGuideRulesTests` y el caso de la maqueta en `VrInventoryMathTests`; ajustados `TutorialLecternRulesTests` y
+     `LearningFlowTests`. Smoke nuevos: «cinturón VR: el objeto guardado se ve en su funda (maqueta 3D, cinturon22)», «laboratorio 22
+     (L22a)» (N ≥ 40 botones, 0 al ras) y el del piso 1 (7 estaciones en orden, 7 carteles, cortina por guion sin candado, atril 7 sin
+     plantilla, guía con 6 cuerdas y 7 faroles, sin carteles viejos ni tomo de la tierra). A mano: lo del bloque de arriba. Multijugador con
+     bots según `Logs/tanda/multiplayer22.md`. Si algo falla, pasar el log a la PC2 con el nombre de la tanda.
 
 ## 4. HarnessTutorials, solo los ejercicios nuevos
 
