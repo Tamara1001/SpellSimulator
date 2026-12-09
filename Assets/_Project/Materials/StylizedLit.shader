@@ -76,6 +76,8 @@ Shader "SpellSimulator/StylizedLit"
         // 0 = apagado. Metros que se ondula la punta y largo (m) en el que el flameo llega a pleno.
         _ClothFlutter ("Cloth flutter (m en la punta)", Range(0, 0.5)) = 0
         _ClothLength ("Cloth length ref (m)", Range(0.05, 4)) = 1
+        // Culling del pase de sombra (opt-batcher). 0 = Off, igual que el UsePass de URP Lit sin _Cull que habia antes.
+        [Enum(UnityEngine.Rendering.CullMode)] _ShadowCull ("Shadow cull", Float) = 0
     }
     SubShader
     {
@@ -686,8 +688,68 @@ Shader "SpellSimulator/StylizedLit"
             ENDHLSL
         }
 
-        // Sombras: el pase de URP Lit (no usa propiedades del material; la sombra del vaiven queda quieta, son centimetros).
-        UsePass "Universal Render Pipeline/Lit/ShadowCaster"
+        // Sombras propias (opt-batcher): antes era UsePass "Universal Render Pipeline/Lit/ShadowCaster", que trae el CBUFFER de
+        // URP Lit y deja todo el shader fuera del SRP Batcher. Este pase reproduce aquel: mismo sesgo (ApplyShadowBias), mismo
+        // recorte de z y el mismo culling (el Cull [_Cull] de Lit, sin _Cull en estos materiales, daba 0 = Off: _ShadowCull = 0).
+        // La sombra del vaiven sigue quieta, como antes (son centimetros); para que se mueva, pasar positionWS por ApplyAmbientSway.
+        Pass
+        {
+            Name "ShadowCaster"
+            Tags { "LightMode" = "ShadowCaster" }
+            ZWrite On
+            ZTest LEqual
+            ColorMask 0
+            Cull [_ShadowCull]
+
+            HLSLPROGRAM
+            #pragma vertex ShadowVert
+            #pragma fragment ShadowFrag
+            #pragma multi_compile_instancing
+            #pragma multi_compile_vertex _ _CASTING_PUNCTUAL_LIGHT_SHADOW
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Shadows.hlsl"
+
+            float3 _LightDirection;
+            float3 _LightPosition;
+
+            struct ShadowAttributes
+            {
+                float4 positionOS : POSITION;
+                float3 normalOS : NORMAL;
+                UNITY_VERTEX_INPUT_INSTANCE_ID
+            };
+
+            struct ShadowVaryings
+            {
+                float4 positionCS : SV_POSITION;
+            };
+
+            ShadowVaryings ShadowVert(ShadowAttributes input)
+            {
+                ShadowVaryings output;
+                UNITY_SETUP_INSTANCE_ID(input);
+                float3 positionWS = TransformObjectToWorld(input.positionOS.xyz);
+                float3 normalWS = TransformObjectToWorldNormal(input.normalOS);
+                #if _CASTING_PUNCTUAL_LIGHT_SHADOW
+                float3 lightDirectionWS = normalize(_LightPosition - positionWS);
+                #else
+                float3 lightDirectionWS = _LightDirection;
+                #endif
+                float4 positionCS = TransformWorldToHClip(ApplyShadowBias(positionWS, normalWS, lightDirectionWS));
+                #if UNITY_REVERSED_Z
+                positionCS.z = min(positionCS.z, UNITY_NEAR_CLIP_VALUE);
+                #else
+                positionCS.z = max(positionCS.z, UNITY_NEAR_CLIP_VALUE);
+                #endif
+                output.positionCS = positionCS;
+                return output;
+            }
+
+            half4 ShadowFrag(ShadowVaryings input) : SV_Target
+            {
+                return 0;
+            }
+            ENDHLSL
+        }
 
         // Profundidad propia (antes UsePass de URP Lit) para que coincida con el vaiven del viento.
         Pass

@@ -1148,6 +1148,7 @@ namespace SpellSimulator.EditorTools
                     burnable.NoteHeatSource(burnable.WorldBounds.center + Vector3.right * 3f);
                     burnable.AddExposure(new Exposure { Heat = 20f }, 1f);
                     for (int i = 0; i < 6 && burnable.State.BurnProgress < 0.3f; i++) { burnable.Tick(1f); burnable.AddExposure(new Exposure { Heat = 20f }, 1f); }
+                    ElementReactive.FlushAllLooks(); // opt-batcher: el tick encola el repintado
                     var block = new MaterialPropertyBlock();
                     burnable.GetComponentInChildren<Renderer>().GetPropertyBlock(block);
                     bool front = block.GetVector("_BurnParams").x > 0f;

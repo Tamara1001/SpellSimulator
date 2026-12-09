@@ -40,7 +40,19 @@ namespace SpellSimulator.Reactions
         public bool Crystallized
         {
             get => crystallized;
-            set { crystallized = value; pending = default; if (!value) RefreshLook(); }
+            set
+            {
+                crystallized = value;
+                pending = default;
+                if (value) return;
+                // Crystallized devuelve el bloque que habia antes; si era vacio, que no quede un bloque vacio (SRP Batcher).
+                if (!lookApplied && rend != null && rend.HasPropertyBlock())
+                {
+                    rend.GetPropertyBlock(block);
+                    if (block.isEmpty) rend.SetPropertyBlock(null);
+                }
+                RefreshLook();
+            }
         }
         public Bounds WorldBounds => rend != null ? rend.bounds : new Bounds(transform.position, Vector3.one * 0.5f);
 
@@ -81,6 +93,8 @@ namespace SpellSimulator.Reactions
                 baseColor = rend.sharedMaterial.GetColor(BaseColorId);
             shaderBurn = rend != null && rend.sharedMaterial != null && rend.sharedMaterial.HasProperty(BurnParamsId);
             All.Add(this);
+            // Un estado inicial no fresco (carbonizado o mojado de fabrica) se pinta aunque nunca salga del reposo.
+            QueueLook();
         }
 
         private void OnDestroy() => All.Remove(this);
@@ -98,6 +112,8 @@ namespace SpellSimulator.Reactions
         public ReactionEvents Tick(float dt)
         {
             if (profile == null || crystallized) { pending = default; return ReactionEvents.None; }
+            // Quieto y sin exposicion: Step no cambiaria nada, ni el aspecto (opt-batcher, auditoria de CPU B1).
+            if (pending.IsZero && ReactionModel.IsAtRest(state, profile.parameters)) return ReactionEvents.None;
             ReactionEvents events = ReactionModel.Step(ref state, profile.parameters, pending, dt);
             pending = default;
             if (events != ReactionEvents.None)
@@ -105,8 +121,58 @@ namespace SpellSimulator.Reactions
                 Reacted?.Invoke(this, events);
                 AnyReacted?.Invoke(this, events);
             }
-            RefreshLook();
+            QueueLook();
             return events;
+        }
+
+        // Repintado repartido (opt-batcher): el tick de MagicWorld encola y FlushLooks repinta unos pocos por cuadro hasta el
+        // tick siguiente, en vez de todos en el mismo cuadro. El estado y los eventos siguen siendo inmediatos; solo el color llega
+        // unos cuadros despues (menos de 1/15 s).
+        private static readonly Queue<ElementReactive> LookQueue = new Queue<ElementReactive>(256);
+        private static int lookBudget = MinLooksPerFrame;
+        private const int MinLooksPerFrame = 8;
+        private bool lookQueued;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetLookQueue()
+        {
+            LookQueue.Clear();
+            lookBudget = MinLooksPerFrame;
+        }
+
+        private void QueueLook()
+        {
+            if (lookQueued || !tintRenderer || rend == null) return;
+            lookQueued = true;
+            LookQueue.Enqueue(this);
+        }
+
+        /// <summary>MagicWorld, despues de su tick: reparte lo encolado en <paramref name="frames"/> cuadros.</summary>
+        public static void SpreadLooks(int frames)
+        {
+            int n = LookQueue.Count;
+            lookBudget = Mathf.Max(MinLooksPerFrame, (n + Mathf.Max(1, frames) - 1) / Mathf.Max(1, frames));
+        }
+
+        /// <summary>[Harness] Repinta ya todo lo encolado (para leer el aspecto justo despues de un Tick).</summary>
+        public static void FlushAllLooks()
+        {
+            lookBudget = int.MaxValue;
+            FlushLooks();
+            lookBudget = MinLooksPerFrame;
+        }
+
+        /// <summary>Repinta hasta el presupuesto del cuadro. Lo llama MagicWorld en cada cuadro.</summary>
+        public static void FlushLooks()
+        {
+            int n = Mathf.Min(lookBudget, LookQueue.Count);
+            for (int i = 0; i < n; i++)
+            {
+                ElementReactive reactive = LookQueue.Dequeue();
+                if (reactive == null) continue;
+                reactive.lookQueued = false;
+                reactive.RefreshLook();
+            }
         }
 
         /// <summary>Color con carbon y humedad aplicados sobre un color base (lo usa SealFeedback para el papel).</summary>
@@ -152,25 +218,72 @@ namespace SpellSimulator.Reactions
             else if (!on && flames.isPlaying) flames.Stop(true, ParticleSystemStopBehavior.StopEmitting);
         }
 
+        // Lo ultimo que se escribio en el renderer (opt-batcher). Sin bloque propio el renderer queda con el material tal cual y
+        // entra al SRP Batcher; con bloque (tenido, mojado o quemandose) sale, como antes.
+        private const float LookColorEpsilon = 0.0015f;   // por debajo de un escalon de 8 bits (1/255)
+        private const float LookFrontEpsilon = 0.0005f;
+        private const float LookReachEpsilon = 0.005f;    // m
+        private bool lookApplied;
+        private Color lastTint;
+        private Vector4 lastBurn;
+        private Vector3 lastOrigin;
+
         private void RefreshLook()
         {
             if (!tintRenderer || rend == null || crystallized) return;
-            rend.GetPropertyBlock(block);
-            block.SetColor(BaseColorId, Tint(baseColor));
+            Color tint = Tint(baseColor);
+            bool burnLook = false;
+            Vector4 burn = Vector4.zero;
             if (UsesShaderBurn)
             {
                 float front = ElementPhysicsMath.BurnFront(state.BurnProgress);
                 if (front > 0f)
                 {
                     if (!hasBurnOrigin) { burnOrigin = WorldBounds.center; hasBurnOrigin = true; }
+                    burn = new Vector4(front, ElementPhysicsMath.BurnReach(burnOrigin, WorldBounds), 0.25f, 0f);
+                    burnLook = true;
+                }
+            }
+
+            // Sin carbon, humedad ni frente de quemado el aspecto es el del material: sin MaterialPropertyBlock.
+            if (!burnLook && tint == baseColor)
+            {
+                if (lookApplied)
+                {
+                    rend.SetPropertyBlock(null);
+                    lookApplied = false;
+                }
+                return;
+            }
+            if (lookApplied && SameLook(tint, burnLook, burn)) return;
+
+            rend.GetPropertyBlock(block);
+            block.SetColor(BaseColorId, tint);
+            if (UsesShaderBurn)
+            {
+                if (burnLook)
+                {
                     block.SetVector(BurnOriginId, new Vector4(burnOrigin.x, burnOrigin.y, burnOrigin.z, 0f));
-                    block.SetVector(BurnParamsId, new Vector4(front, ElementPhysicsMath.BurnReach(burnOrigin, WorldBounds), 0.25f, 0f));
+                    block.SetVector(BurnParamsId, burn);
                     block.SetColor(EmberColorId, profile.emberColor);
                     block.SetColor(CharColorId, profile.charColor);
                 }
                 else block.SetVector(BurnParamsId, Vector4.zero);
             }
             rend.SetPropertyBlock(block);
+            lookApplied = true;
+            lastTint = tint;
+            lastBurn = burn;
+            lastOrigin = burnOrigin;
+        }
+
+        private bool SameLook(Color tint, bool burnLook, Vector4 burn)
+        {
+            if (Mathf.Abs(tint.r - lastTint.r) > LookColorEpsilon || Mathf.Abs(tint.g - lastTint.g) > LookColorEpsilon
+                || Mathf.Abs(tint.b - lastTint.b) > LookColorEpsilon || Mathf.Abs(tint.a - lastTint.a) > LookColorEpsilon) return false;
+            if (!burnLook) return lastBurn.x <= 0f;
+            return lastBurn.x > 0f && Mathf.Abs(burn.x - lastBurn.x) <= LookFrontEpsilon
+                && Mathf.Abs(burn.y - lastBurn.y) <= LookReachEpsilon && burnOrigin == lastOrigin;
         }
 
         /// <summary>Masa para repartir entre fragmentos.</summary>

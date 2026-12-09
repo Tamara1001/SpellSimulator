@@ -5,6 +5,10 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-08 — SRP Batcher y reactivos quietos (opt-batcher, fase A6/A11)
+
+- StylizedLit con ShadowCaster propio (SRP Batcher compatible, sin UsePass de URP Lit; `_ShadowCull` = Off como antes); ElementReactive solo pone MaterialPropertyBlock si el aspecto difiere del material y solo lo reescribe si cambia; MagicWorld saltea los reactivos quietos (`ReactionModel.IsAtRest`, 4 tests) y reparte el repintado entre ticks. `HarnessPlaySmoke` llama a `ElementReactive.FlushAllLooks()` en el quemado progresivo.
+
 ## 2026-12-08 — Optimización de red, fase A (opt-red: A4, A5, H9, H11)
 
 - `NetCanvasSync` ya no escribe un `Debug.Log` por envío y por recepción de trazos (queda detrás de `VerboseLog`, solo Editor o Development Build) y reutiliza listas, tramos y arreglos en cada tick. `NetReactiveSync` y `NetEffectsSync` reutilizan sus listas.
