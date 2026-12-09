@@ -9,7 +9,7 @@ namespace SpellSimulator.EditorTools.Map
     /// <summary>
     /// Papeles que flotan en el Archivo y se pueden agarrar (ambiente 6, Tamara 2026-12-07). Antes eran decorado de
     /// AmbientFloaters; ahora son objetos reales: Movable liviano (hoja de papel, con revoloteo <see cref="Flutter"/>), que arranca
-    /// flotando fijo (<see cref="StartsFloating"/>), se lo lleva el viento del hechizo (<see cref="WindUnpins"/>: deja de flotar y lo
+    /// flotando (<see cref="StartsFloating"/>; desde flotar-fisico con fisica: el viento del hechizo lo empuja y sigue flotando; <see cref="WindUnpins"/> quedo como marca) (antes: deja de flotar y lo
     /// mueve la fisica) y vuelve a flotar en su lugar con el reinicio del mundo (<see cref="Respawnable"/>). Los arma
     /// <see cref="MapBuilder.Build"/> despues de las estructuras; la tanda los crea en la escena actual con un script.
     /// </summary>

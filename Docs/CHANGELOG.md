@@ -5,6 +5,10 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-08 — Lo que flota tiene física (flotar-fisico)
+
+- Lo que deja flotando el jugador y los props que flotan (piso 2, papeles del Archivo) ya no quedan anclados: `PinnedBody` los deja dinámicos y sin gravedad, con un resorte amortiguado a su altura y freno de aire y de giro (`FloatSpringMath`, tests `FloatSpringMathTests`). Si les pegás, los empujás o les tirás un hechizo, salen volando, frenan y siguen flotando donde quedan. Quietos, duermen: sin costo de física ni poses por red. Se sacó el vaivén de 3 cm. El empujón de la palma en VR y el viento sobre los papeles del Archivo ya no los desfijan. La meta del ejercicio de flotar, el smoke y la red (`ServerFinishHold`) cuentan «flotando» con `PinnedBody.IsFloating`.
+
 ## 2026-12-08 — Cueva con interior de roca y rocas de tierra con polvo, tamaño variable y peso (cueva-tierra18)
 
 - La cueva tiene interior de roca: paredes irregulares con la piedra del mapa (`CaveInterior`, sobre los mismos colliders), piso con relieve, peñascos y piedritas, y luz cálida pintada en los vértices. La colisión no cambia. Necesita regenerar el mapa.

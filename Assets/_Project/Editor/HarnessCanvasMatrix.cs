@@ -284,7 +284,7 @@ namespace SpellSimulator.EditorTools
                         yield return 0.1f;
                         mover.End(true);
                         yield return 0.3f;
-                        Check(rb.isKinematic, name + ": fijado en el aire");
+                        Check(PinnedBody.IsFloating(rb) && !rb.useGravity, name + ": fijado en el aire");
                         mover.TryBegin(rb, 2f);
                         yield return 0.1f;
                         mover.End(false);

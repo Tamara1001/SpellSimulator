@@ -59,7 +59,7 @@ namespace SpellSimulator.EditorTools
 
         /// <summary>
         /// Papeles reales del Archivo (ambiente 6): estan los tres, se agarran (Movable con Rigidbody y collider), flotan fijos
-        /// (PinnedBody, kinematico) y tienen lo que los hace volver (Respawnable, StartsFloating) y soltarse con el viento (WindUnpins).
+        /// (PinnedBody, con fisica desde flotar-fisico) y tienen lo que los hace volver (Respawnable, StartsFloating) y la marca WindUnpins.
         /// </summary>
         private static string ArchivePapersCheck()
         {
@@ -74,7 +74,7 @@ namespace SpellSimulator.EditorTools
                 if (go.GetComponent<SpellSimulator.World.WindUnpins>() == null) return go.name + " sin WindUnpins";
                 var rb = go.GetComponent<Rigidbody>();
                 bool held = SpellSimulator.Player.PlayerHeld.IsAttachedToAnyPlayer(go.transform);
-                if (!held && (rb == null || !rb.isKinematic || go.GetComponent<SpellSimulator.World.PinnedBody>() == null)) return go.name + " no esta flotando (PinnedBody)";
+                if (!held && !SpellSimulator.World.PinnedBody.IsFloating(rb)) return go.name + " no esta flotando (PinnedBody)";
             }
             return found == 3 ? null : "papeles del Archivo " + found + "/3 (correr crear-papeles-archivo.cs o el Build)";
         }

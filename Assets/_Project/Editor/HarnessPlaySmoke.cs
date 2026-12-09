@@ -1454,7 +1454,7 @@ namespace SpellSimulator.EditorTools
                 var probeRb = probe.AddComponent<Rigidbody>();
                 pinMover.TryBegin(probeRb, 2f);
                 pinMover.End(true);
-                bool pinned = probeRb.isKinematic && probe.GetComponent<PinnedBody>() != null;
+                bool pinned = PinnedBody.IsFloating(probeRb) && !probeRb.isKinematic && !probeRb.useGravity;
                 pinMover.TryBegin(probeRb, 2f);
                 pinMover.End(false);
                 Check(pinned && !probeRb.isKinematic && probeRb.useGravity, "un objeto generico fijado en el aire se puede desfijar");
