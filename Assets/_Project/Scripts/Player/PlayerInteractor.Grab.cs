@@ -351,6 +351,7 @@ namespace SpellSimulator.Player
             wasUsingTool = false;
             Holdable.Mark(obj, Holdable.NoOwner);
             inventory.RemoveMain();
+            if (obj.TryGetComponent(out PhysicalTool _)) lastDroppedTool = obj;
             if (obj.TryGetComponent(out Rigidbody dropped)) SlowFall.Begin(dropped, throwIt ? velocity.magnitude : 0f);
         }
 

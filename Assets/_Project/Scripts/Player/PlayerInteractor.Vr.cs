@@ -35,6 +35,54 @@ namespace SpellSimulator.Player
         private bool VrTriggerHolding(bool right) =>
             (vrTriggerTool != null && vrToolTriggerRight == right) || (vrTriggerOther != null && vrOtherTriggerRight == right);
 
+        /// <summary>Cuadro en que la herramienta llego a la mano: ese apreton de grip no la suelta.</summary>
+        private int toolGrabFrame = -1;
+        /// <summary>La ultima herramienta soltada en el mundo (para <see cref="RecallLostTool"/>).</summary>
+        private GameObject lastDroppedTool;
+
+        /// <summary>
+        /// [VR mandos] controles22: con la herramienta en la mano, otro toque del grip de esa mano la suelta. Junto a la cintura el
+        /// cinturon la guarda en su funda (lo reclama antes: VrBeltMath Stow); lejos cae al mundo con la velocidad de la mano y sale
+        /// del slot. Con manos rastreadas no se toca (pellizco y puño, como antes).
+        /// </summary>
+        private void HandleVrToolRelease()
+        {
+            if (!PlatformDetector.IsVR || PlatformDetector.HandsActive || inputReader.Gate != InputGate.Full) return;
+            if (inventory.HeldMain == null || toolGrabFrame == Time.frameCount) return;
+            if (!VrGrabInput.Down(inputReader, vrMainRight) || BeltClaimsGrip) return;
+            Vector3 v = VrHandVelocity(vrMainRight);
+            Rigidbody rb = inventory.HeldMain.GetComponentInParent<Rigidbody>();
+            Vector3 launch = Core.ThrowMath.Launch(v, vrThrowScale, rb != null ? rb.mass : 0f);
+            if (body != null) launch += body.linearVelocity;
+            DropMain(true, launch);
+            Haptics.Pulse(vrMainRight ? HandType.Right : HandType.Left, 0.3f, 0.04f);
+        }
+
+        /// <summary>
+        /// Trae la ultima herramienta soltada (si nadie la tiene) de vuelta a su funda. Para un boton del reloj o del cinturon
+        /// (controles22, opcional). False si no hay ninguna perdida.
+        /// </summary>
+        public bool RecallLostTool()
+        {
+            GameObject tool = lastDroppedTool;
+            if (tool == null || !tool.activeInHierarchy || InHotbar(tool)) { lastDroppedTool = null; return false; }
+            GameObject keep = inventory.HeldMain;
+            // TryGrab elige la mano del rayo como principal (ChooseMainHandForPickup): al terminar se devuelve la que era.
+            bool mainRight = vrMainRight;
+            if (!TryGrab(new GrabRequest(LocalOwnerId, tool, 0f))) return false;
+            lastDroppedTool = null;
+            StowMainToSlot();
+            if (PlatformDetector.IsVR) SetVrMainHand(mainRight);
+            if (keep != null) for (int i = 0; i < SlotCount; i++) if (inventory.HotbarItem(i) == keep) { SelectSlotInternal(i); break; }
+            return true;
+        }
+
+        private bool InHotbar(GameObject item)
+        {
+            for (int i = 0; i < SlotCount; i++) if (inventory.HotbarItem(i) == item) return true;
+            return false;
+        }
+
         private void FollowVrTriggerGrab()
         {
             // Se compara la identidad antes de soltar por si hubo un cambio de inventario, de dueño o de objeto en red.
@@ -230,12 +278,8 @@ namespace SpellSimulator.Player
             if (!PlatformDetector.IsVR) { SelectHotbar(slot); return; }
             SetMainHandVr(right);
             if (inventory.HeldMain == null || inventory.ActiveSlot != slot) SelectSlotInternal(slot);
-            // Sacada del cinturon con el gatillo: queda en la mano mientras se lo mantenga y al soltarlo vuelve (agarre17).
-            if (!PlatformDetector.HandsActive && inventory.HeldMain != null && VrGrabInput.Held(inputReader, right))
-            {
-                vrTriggerTool = inventory.HeldMain;
-                vrToolTriggerRight = right;
-            }
+            // Sacada del cinturon con el grip: queda en la mano (controles22); el mismo apreton no la suelta.
+            toolGrabFrame = Time.frameCount;
         }
 
         /// <summary>Guarda lo de la mano principal en su slot (sigue siendo del jugador; se vuelve a sacar del cinturon o la muñeca).</summary>

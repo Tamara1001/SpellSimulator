@@ -197,6 +197,7 @@ namespace SpellSimulator.Player
             HandleHover();
             HandleInteraction();
             HandleVrRelease();
+            HandleVrToolRelease(); // controles22: otro toque de grip suelta la herramienta (junto a la cintura la guarda el cinturon)
             HandleReleasePress();
             HandlePin();
             HandleClickPress();
@@ -278,9 +279,9 @@ namespace SpellSimulator.Player
             {
                 if (inventory.HeldMain == target.gameObject)
                 {
-                    // Herramientas: el grip las sostiene y al soltarlo vuelven al cinturon (de cerca o de lejos; el indice dibuja).
-                    vrTriggerTool = target.gameObject;
-                    vrToolTriggerRight = rayRight;
+                    // controles22 (Tamara, build 8): la herramienta queda en la mano sin mantener el grip (dolia la mano al dibujar);
+                    // otro toque del grip la suelta (HandleVrToolRelease). Antes volvia sola al cinturon al soltar el grip.
+                    toolGrabFrame = Time.frameCount;
                 }
                 else if (near)
                 {

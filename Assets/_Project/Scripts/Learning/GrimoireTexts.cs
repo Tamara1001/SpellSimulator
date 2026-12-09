@@ -160,7 +160,7 @@ namespace SpellSimulator.Learning
                 Row("Agarre", "gatillo de abajo: agarrá todo (mundo, cintura, frascos, libros, palancas)", 44) +
                 Row("De cerca", "con la mano al lado queda pegado; otro toque del agarre lo suelta", 44) +
                 Row("De lejos", "con el rayo, mantené el agarre; al soltarlo lo arrojás", 44) +
-                Row("Herramienta", "mantené el agarre; al soltarlo vuelve al cinturón", 44) +
+                Row("Herramienta", "queda en la mano; otro toque del agarre la suelta (en la cintura, a su funda)", 44) +
                 Row("Gatillo", "índice: dibujá o borrá a distancia y apretá botones", 44) +
                 Row("Dibujar", "de cerca alcanza con apoyar la punta", 44) +
                 Row("Anillo", "agarre y arrastrá: gira el portal", 44) +

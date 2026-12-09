@@ -46,7 +46,7 @@ namespace SpellSimulator.Player
             "<color=#6E5238><b>Agarre</b> = gatillo de abajo (dedo mayor): agarra todo · <b>Gatillo</b> = índice: dibuja, borra y aprieta botones.\n" +
             "<b>De cerca</b> (la mano al lado, contorno celeste): queda pegado a la mano; otro toque del Agarre lo suelta.\n" +
             "<b>De lejos</b> (con el rayo): mantené el Agarre; el stick lo acerca o aleja y al soltar lo arrojás.\n" +
-            "<b>Herramientas</b>: mantené el Agarre; al soltarlo vuelven a la cintura. Dibujar: apoyá la punta; a distancia, el Gatillo.\n" +
+            "<b>Herramientas</b>: quedan en la mano; otro toque del Agarre las suelta (junto a la cintura, a su funda; lejos caen despacio y brillan). Dibujar: apoyá la punta; a distancia, el Gatillo.\n" +
             "<b>Cintura</b>: con el Agarre sacás herramientas, frascos de tinta (mojá la pluma) y el grimorio. <b>Hojear</b>: con el Agarre de la otra mano\n" +
             "agarrá el borde de la hoja y arrastrala (stick a los lados: también pasa); las pestañas de colores se tocan o se apuntan + Gatillo.</color>";
 

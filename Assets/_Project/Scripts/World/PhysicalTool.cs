@@ -113,13 +113,13 @@ namespace SpellSimulator.World
         public Color HudColor => kind == ToolKind.Pen ? fullInkColor : kind == ToolKind.Eraser ? new Color(0.93f, 0.62f, 0.66f) : new Color(0.92f, 0.87f, 0.74f);
         // controles21: el clic derecho queda solo para rotar lo sostenido; deshacer es Ctrl+Z o G.
         private const string PenHints = "Clic: dibujar | Ctrl+Z: deshacer | R: tinta | Q: arrojar";
-        // VR (controles21, convención del Quest): el Agarre (gatillo de abajo) sostiene la herramienta y al soltarlo vuelve al
-        // cinturón; el Gatillo (índice) dibuja o borra a distancia, y de cerca alcanza con apoyar la punta. B mantenido: flotar.
-        private const string VrPenHints = "Apoyar la punta o Gatillo: dibujar | Soltar Agarre: al cinturón | X: deshacer | A: recargar · mantener: cambiar tinta"
+        // VR (controles21/22): el Agarre (gatillo de abajo) toma la herramienta y queda en la mano sin mantenerlo; otro toque la
+        // suelta (junto a la cintura, a su funda; lejos, cae). El Gatillo (índice) dibuja o borra a distancia. B mantenido: flotar.
+        private const string VrPenHints = "Apoyar la punta o Gatillo: dibujar | Agarre: un toque suelta · en la cintura, guarda | X: deshacer | A: recargar · mantener: cambiar tinta"
             + " | B mantenido: dejar flotando | Stick der. clic: vista de frente";
-        private const string VrEraserHints = "Apoyá la goma o Gatillo: borrar | X: deshacer el último trazo | B mantenido: dejar flotando"
+        private const string VrEraserHints = "Apoyá la goma o Gatillo: borrar | Agarre: un toque suelta · en la cintura, guarda | X: deshacer el último trazo | B mantenido: dejar flotando"
             + " | Stick der. clic: vista de frente";
-        private const string VrCleanerHints = "Gatillo: limpiar el lienzo | B mantenido: dejar flotando";
+        private const string VrCleanerHints = "Gatillo: limpiar el lienzo | Agarre: un toque suelta · en la cintura, guarda";
         private const string PenHintsCycle = "Clic: dibujar | Ctrl+Z: deshacer | R: tinta | V: cambiar tinta | Q: arrojar";
         /// <summary>True si V puede cambiar la tinta (cinturon y cartuchos de 2+ clases). Lo mantiene PlayerInteractor al cambiar el stock.</summary>
         public static bool InkCycleAvailable { get; set; }

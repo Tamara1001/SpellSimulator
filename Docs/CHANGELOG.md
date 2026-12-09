@@ -5,6 +5,14 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-09 — controles22: la herramienta queda en la mano y no se pierde (VR)
+
+- Tamara (build intermedia 8): mantener el grip para dibujar cansaba la mano y las herramientas «desaparecían» (volvían solas al cinturón).
+- Con mandos, la herramienta tomada con el Agarre queda en la mano; otro toque la suelta: junto a la cintura vuelve a su funda (el cinturón), lejos cae al mundo con la velocidad de la mano y sale del slot (`HandleVrToolRelease`). Con manos rastreadas no cambia.
+- Caída lenta: 3 s con arrastre 10 (~1 m/s) y giro amortiguado (`SlowFallMath`). Las herramientas que caen dejan motas y, quietas, su contorno late 6 s con un brillo que se ve a través de lo que las tape (`LostToolBeacon`, shader `Resources/LostGlow.shader`).
+- `PlayerInteractor.RecallLostTool()`: la última herramienta soltada vuelve a su funda (para un botón del reloj o del cinturón).
+- Tests: `Controles22Tests`. Docs: GAME_DESIGN (Mano principal).
+
 ## 2026-12-09 — Espejo de la torre a la altura justa: luna de 0,25 a 2,55 m del piso (espejo22)
 
 - Tamara: «está muy bajo». En main la escena todavía tenía el espejo de espejo18: el Build posterior a espejo21 no se había corrido. La luna iba de 0,05 a 1,95 m sobre las tablas y el marco casi tocaba el piso. Además, la raíz del espejo estaba en la base de la torre, 5 cm por debajo de las tablas de la planta baja.
