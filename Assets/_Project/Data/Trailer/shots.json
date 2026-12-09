@@ -411,6 +411,17 @@
       }
     },
     {
+      "id": "09-primera-persona",
+      "seconds": 9,
+      "preroll": 0.5,
+      "actorsFrom": "01-aerea-multijugador",
+      "camera": {
+        "mode": "actor",
+        "actor": 0,
+        "fov": 55
+      }
+    },
+    {
       "id": "06-archivo",
       "seconds": 6,
       "preroll": 0.5,
