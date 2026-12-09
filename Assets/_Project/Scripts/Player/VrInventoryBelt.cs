@@ -111,7 +111,7 @@ namespace SpellSimulator.Player
         {
             if (claimedFrame == Time.frameCount) return true;
             if (input == null) return false;
-            return (input.VrGripDownLeft && Resolve(false, out _, out _)) || (input.VrGripDownRight && Resolve(true, out _, out _));
+            return (VrGrabInput.Down(input, false) && Resolve(false, out _, out _)) || (VrGrabInput.Down(input, true) && Resolve(true, out _, out _));
         }
 
         /// <summary>[VR manos] True si un Agarre de esa mano haria algo en el cinturon.</summary>
@@ -308,12 +308,13 @@ namespace SpellSimulator.Player
             int h = right ? 1 : 0;
             if (held[h] != Held.None)
             {
-                bool up = right ? input.VrGripUpRight : input.VrGripUpLeft;
-                bool lost = input.Gate == InputGate.Full && !input.VrGripHeld(right);
+                // Gatillo con mandos, gesto de agarre con manos (agarre17: el mismo boton para el mundo y el cinturon).
+                bool up = VrGrabInput.Up(input, right);
+                bool lost = input.Gate == InputGate.Full && !VrGrabInput.Held(input, right);
                 if (up || lost) ReleaseHeld(right);
                 return;
             }
-            bool down = right ? input.VrGripDownRight : input.VrGripDownLeft;
+            bool down = VrGrabInput.Down(input, right);
             if (!down) return;
             if (!Resolve(right, out BeltAction action, out int slot)) { ExplainRefusal(right); return; }
             claimedFrame = Time.frameCount;

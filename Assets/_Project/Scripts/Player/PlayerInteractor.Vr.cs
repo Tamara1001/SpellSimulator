@@ -29,7 +29,8 @@ namespace SpellSimulator.Player
         private GameObject vrTriggerTool, vrTriggerOther;
         private bool vrToolTriggerRight, vrOtherTriggerRight;
 
-        private bool VrTriggerPressed(bool right) => right ? inputReader.VrTriggerDownRight : inputReader.VrTriggerDownLeft;
+        /// <summary>[VR] El boton de agarrar de esa mano se apreto este cuadro (gatillo con mandos; ver VrGrabInput).</summary>
+        private bool VrTriggerPressed(bool right) => VrGrabInput.Down(inputReader, right);
 
         private bool VrTriggerHolding(bool right) =>
             (vrTriggerTool != null && vrToolTriggerRight == right) || (vrTriggerOther != null && vrOtherTriggerRight == right);
@@ -39,18 +40,25 @@ namespace SpellSimulator.Player
             // Se compara la identidad antes de soltar por si hubo un cambio de inventario, de dueño o de objeto en red.
             if (vrTriggerTool != inventory.HeldMain) vrTriggerTool = null;
             if (vrTriggerOther != HeldSecondaryObject()) vrTriggerOther = null;
+            // Herramienta sostenida con el gatillo: el gatillo ya no es «dibujar» (ver PlayerInputReader.VrToolHeldByTrigger).
+            inputReader.VrToolHeldByTrigger = vrTriggerTool != null;
             if (inputReader.Gate != InputGate.Full) return;
 
-            if (vrTriggerTool != null && (PlatformDetector.HandsActive || inputReader.VrTrigger(vrToolTriggerRight) <= 0.5f))
+            if (vrTriggerTool != null && (PlatformDetector.HandsActive || !VrGrabInput.Held(inputReader, vrToolTriggerRight)))
             {
+                // La herramienta vuelve al cinturon (Tamara).
                 vrTriggerTool = null;
+                inputReader.VrToolHeldByTrigger = false;
                 StowMain();
             }
-            if (vrTriggerOther != null && (PlatformDetector.HandsActive || inputReader.VrTrigger(vrOtherTriggerRight) <= 0.5f))
+            if (vrTriggerOther != null && (PlatformDetector.HandsActive || !VrGrabInput.Held(inputReader, vrOtherTriggerRight)))
             {
+                // Soltar el gatillo suelta con la velocidad de la mano: quieta cae, con envion se arroja (agarre-vr4). Antes se
+                // soltaba quieto y lo que se iba a tirar caia a los pies (agarre17).
                 vrTriggerOther = null;
                 secondarySticky = false;
-                Release(LocalOwnerId, false);
+                if (secondaryRight == vrOtherTriggerRight) VrDropWithHandVelocity();
+                else Release(LocalOwnerId, false);
             }
         }
         // Historial de pose de cada mano: al soltar, la velocidad sale de las ultimas muestras (HandMotion), no de un cuadro.
@@ -99,6 +107,8 @@ namespace SpellSimulator.Player
         private void InitVr()
         {
             VrRayPitch = vrRayPitchOffset;
+            vrAim = new VrAimPose();
+            vrAim.Enable();
             SetVrMainHand(PlayerSettings.MainHandRight);
             rayRight = vrMainRight;
             if (vrLeftController != null) vrPointerLineL = CreatePointer(vrLeftController.gameObject);
@@ -120,6 +130,8 @@ namespace SpellSimulator.Player
         }
 
         private VrHandInput vrHands;
+        // [VR mandos] Pose de apuntado de OpenXR de cada mando: de ahi sale el rayo de la mano libre (agarre17).
+        private VrAimPose vrAim;
 
         /// <summary>[VR manos] True si un agarre de esa mano le tocaria al cinturon.</summary>
         internal bool VrBeltCanGrab(bool right) => vrBelt != null && vrBelt.CanGrab(right);
@@ -161,8 +173,14 @@ namespace SpellSimulator.Player
             if (slot < 0 || slot >= SlotCount) return;
             if (!PlatformDetector.IsVR) { SelectHotbar(slot); return; }
             SetMainHandVr(right);
-            if (inventory.HeldMain != null && inventory.ActiveSlot == slot) return;
-            SelectSlotInternal(slot);
+            if (inventory.HeldMain == null || inventory.ActiveSlot != slot) SelectSlotInternal(slot);
+            // Sacada del cinturon con el gatillo: queda en la mano mientras se lo mantenga y al soltarlo vuelve (agarre17).
+            if (!PlatformDetector.HandsActive && inventory.HeldMain != null && VrGrabInput.Held(inputReader, right))
+            {
+                vrTriggerTool = inventory.HeldMain;
+                vrToolTriggerRight = right;
+                inputReader.VrToolHeldByTrigger = true;
+            }
         }
 
         /// <summary>Guarda lo de la mano principal en su slot (sigue siendo del jugador; se vuelve a sacar del cinturon o la muñeca).</summary>
@@ -228,6 +246,7 @@ namespace SpellSimulator.Player
             if (held != null && held.TryGetComponent(out World.PhysicalTool pen) && pen.TryGetPenTip(out _, out Vector3 penDir))
                 return new Ray(hand.position, penDir);
             Vector3 far = VrFarDirection(right, hand);
+            Vector3 origin = VrRayOrigin(right, hand);
             // Agarre de cerca: con algo agarrable al lado del mando libre, el rayo apunta ahi (ver VrNearGrab).
             Collider near = right ? vrNearR : vrNearL;
             if (near != null && near.enabled && near.gameObject.activeInHierarchy)
@@ -235,8 +254,8 @@ namespace SpellSimulator.Player
             // Ayuda de punteria: si el rayo roza algo chico apoyado y pega en la mesa, apunta a ese objeto (ver VrAimAssist).
             Collider assist = right ? vrAssistR : vrAssistL;
             if (assist != null && assist.enabled && assist.gameObject.activeInHierarchy)
-                return VrAimAssist.AimAt(hand.position, assist, far);
-            return new Ray(hand.position, far);
+                return VrAimAssist.AimAt(origin, assist, far);
+            return new Ray(origin, far);
         }
 
         /// <summary>[VR] Cambia la mano principal desde el menu (la herramienta equipada pasa a esa mano).</summary>
@@ -265,14 +284,43 @@ namespace SpellSimulator.Player
             vrNearR = FindVrNear(true, vrNearR);
             vrAssistL = FindVrAssist(false, vrAssistL);
             vrAssistR = FindVrAssist(true, vrAssistR);
-            if (inputReader.VrGripDownLeft || inputReader.VrTriggerDownLeft) rayRight = false;
-            if (inputReader.VrGripDownRight || inputReader.VrTriggerDownRight) rayRight = true;
+            if (VrGrabInput.Down(inputReader, false) || inputReader.VrTriggerDownLeft) rayRight = false;
+            if (VrGrabInput.Down(inputReader, true) || inputReader.VrTriggerDownRight) rayRight = true;
         }
 
         // [VR mandos] Direccion del rayo de cada mando, suavizada (VrRayFilter; prueba de Tamara del 2026-12-08: mas precision).
         private readonly VrRayFilter vrRayFilterL = new VrRayFilter(), vrRayFilterR = new VrRayFilter();
 
-        private Vector3 RawVrFar(Transform hand) => Quaternion.AngleAxis(vrRayPitchOffset, hand.right) * hand.forward;
+        /// <summary>Rayo de las herramientas: el eje del mando girado vrRayPitchOffset (PhysicalTool.PlaceInHand las pone asi).</summary>
+        private Vector3 ToolVrFar(Transform hand) => Quaternion.AngleAxis(vrRayPitchOffset, hand.right) * hand.forward;
+
+        /// <summary>
+        /// Rayo de la mano libre: la pose de apuntado del mando («aim pose» de OpenXR, la que usan Meta y el XR Interaction Toolkit),
+        /// que sale del frente del mando a la altura del indice. Sin ella (editor, harness) el de antes.
+        /// </summary>
+        private bool TryVrAim(bool right, Transform hand, out Ray ray)
+        {
+            if (vrAim != null && vrAim.TryGetLocal(right, out Vector3 local, out Quaternion localRotation))
+            {
+                ray = AimPoseMath.WorldRay(hand.position, hand.rotation, local, localRotation);
+                return true;
+            }
+            ray = new Ray(hand.position, ToolVrFar(hand));
+            return false;
+        }
+
+        private Vector3 RawVrFar(bool right, Transform hand)
+        {
+            TryVrAim(right, hand, out Ray ray);
+            return ray.direction;
+        }
+
+        /// <summary>Herramienta o estampa en esa mano: apuntan con su propio eje (el rayo visible tiene que coincidir).</summary>
+        private bool VrToolInHand(bool right) => inventory.HeldMain != null && vrMainRight == right;
+
+        /// <summary>De donde sale el rayo de esa mano: la pose de apuntado si la mano esta libre; si no, el mando.</summary>
+        private Vector3 VrRayOrigin(bool right, Transform hand) =>
+            !VrToolInHand(right) && TryVrAim(right, hand, out Ray ray) ? ray.origin : hand.position;
 
         /// <summary>Una vez por cuadro: filtra el rayo de ese mando en el espacio de seguimiento (el giro del jugador no se suaviza).</summary>
         private void FilterVrRay(bool right)
@@ -281,7 +329,7 @@ namespace SpellSimulator.Player
             Transform hand = VrController(right);
             if (hand == null || PlatformDetector.HandsActive) { filter.Reset(); return; }
             Transform space = hand.parent;
-            Vector3 raw = RawVrFar(hand);
+            Vector3 raw = RawVrFar(right, hand);
             filter.Filter(space != null ? space.InverseTransformDirection(raw) : raw, Time.unscaledDeltaTime);
         }
 
@@ -292,7 +340,8 @@ namespace SpellSimulator.Player
         private Vector3 VrFarDirection(bool right, Transform hand)
         {
             VrRayFilter filter = right ? vrRayFilterR : vrRayFilterL;
-            if (!filter.HasValue || (inventory.HeldMain != null && vrMainRight == right)) return RawVrFar(hand);
+            if (VrToolInHand(right)) return ToolVrFar(hand);
+            if (!filter.HasValue) return RawVrFar(right, hand);
             Transform space = hand.parent;
             return space != null ? space.TransformDirection(filter.Direction) : filter.Direction;
         }
@@ -315,7 +364,7 @@ namespace SpellSimulator.Player
             if (hand == null || PlatformDetector.HandsActive || IsHandOccupied(right) || (right ? vrNearR : vrNearL) != null
                 || (IsDragging && secondaryRight == right) || VrBeltCanGrab(right)) return null;
             if (VrGrabHeld(right) && current != null && current.enabled && current.gameObject.activeInHierarchy) return current;
-            var ray = new Ray(hand.position, VrFarDirection(right, hand));
+            var ray = new Ray(VrRayOrigin(right, hand), VrFarDirection(right, hand));
             return VrAimAssist.Find(gameObject.scene.GetPhysicsScene(), ray, Reach, transform, current, vrAssistRayHits, vrNearHits);
         }
 
@@ -323,10 +372,7 @@ namespace SpellSimulator.Player
         /// [VR mandos] Boton de agarrar de esa mano apretado: el grip o, con el mapeo nuevo, el gatillo (Damian, entrega del 2026-12-08b).
         /// Mientras esta apretado, lo elegido de cerca o con la ayuda de punteria no salta a otro objeto (antes miraba solo el grip).
         /// </summary>
-        private bool VrGrabHeld(bool right) => inputReader.VrGripHeld(right) || inputReader.VrTrigger(right) > VrTriggerGrabHold;
-
-        /// <summary>Gatillo mas apretado que esto = sigue agarrando (el mismo umbral con el que FollowVrTriggerGrab suelta).</summary>
-        private const float VrTriggerGrabHold = 0.5f;
+        private bool VrGrabHeld(bool right) => VrGrabInput.Held(inputReader, right);
 
         /// <summary>
         /// [VR mandos] Lo agarrable a menos de <see cref="VrNearGrab.Radius"/> de ese mando, si la mano esta libre. Con el grip
@@ -373,8 +419,8 @@ namespace SpellSimulator.Player
         {
             if (!PlatformDetector.IsVR || (inventory.HandSecondary == null && !IsDragging)
                 || vrTriggerOther != null) return;
-            bool up = secondaryRight ? inputReader.VrGripUpRight : inputReader.VrGripUpLeft;
-            bool down = secondaryRight ? inputReader.VrGripDownRight : inputReader.VrGripDownLeft;
+            bool up = VrGrabInput.Up(inputReader, secondaryRight);
+            bool down = VrGrabInput.Down(inputReader, secondaryRight);
             if (secondarySticky)
             {
                 // Agarre «pegado»: otro apretón de grip (no el mismo que lo agarro) es el boton de soltar: un toque lo suelta y
@@ -392,7 +438,7 @@ namespace SpellSimulator.Player
             }
             else
             {
-                bool lost = inputReader.Gate == InputGate.Full && !inputReader.VrGripHeld(secondaryRight) && secondaryGrabFrame != Time.frameCount;
+                bool lost = inputReader.Gate == InputGate.Full && !VrGrabInput.Held(inputReader, secondaryRight) && secondaryGrabFrame != Time.frameCount;
                 if (!up && !lost) return;
             }
             secondarySticky = false;
@@ -424,9 +470,13 @@ namespace SpellSimulator.Player
             return item != null ? item.GetComponentInParent<Rigidbody>() : null;
         }
 
-        /// <summary>El toque corto de grip deja «pegados» lienzos y libros; lo que se tira (cajas, pesas) siempre se suelta al soltar.</summary>
+        /// <summary>
+        /// Con manos rastreadas, el toque corto deja «pegados» lienzos y libros; lo que se tira (cajas, pesas) siempre se suelta al
+        /// soltar. Con mandos nunca: soltar el gatillo suelta lo que se tenga (agarre17).
+        /// </summary>
         private bool AllowsSticky()
         {
+            if (!PlatformDetector.HandsActive) return false;
             Rigidbody held = HeldSecondaryBody();
             return held == null || held.GetComponent<World.Movable>() == null;
         }

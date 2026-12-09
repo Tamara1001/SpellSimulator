@@ -108,12 +108,13 @@ namespace SpellSimulator.World
         public string HudName => toolName;
         public Color HudColor => kind == ToolKind.Pen ? fullInkColor : kind == ToolKind.Eraser ? new Color(0.93f, 0.62f, 0.66f) : new Color(0.92f, 0.87f, 0.74f);
         private const string PenHints = "Clic: dibujar | Clic der.: deshacer | R: tinta | Q: arrojar";
-        // VR (controles del 2026-12-07, manos3): la A ya no salta y la goma no cambia de tamaño.
-        private const string VrPenHints = "Gatillo o apoyar la punta: dibujar | X: deshacer | A: recargar · mantener: cambiar tinta"
+        // VR (controles del 2026-12-07, manos3): la A ya no salta y la goma no cambia de tamaño. agarre17: el gatillo sostiene la
+        // herramienta (al soltarlo vuelve al cinturón); se dibuja apoyando la punta o, a distancia, con el Agarre.
+        private const string VrPenHints = "Apoyar la punta o Agarre: dibujar | Soltar gatillo: al cinturón | X: deshacer | A: recargar · mantener: cambiar tinta"
             + " | B: soltar · mantener: dejar flotando | Stick der. clic: vista de frente";
-        private const string VrEraserHints = "Apoyá la goma o gatillo: borrar | X: deshacer el último trazo | B: soltar · mantener: dejar flotando"
+        private const string VrEraserHints = "Apoyá la goma o Agarre: borrar | X: deshacer el último trazo | B: soltar · mantener: dejar flotando"
             + " | Stick der. clic: vista de frente";
-        private const string VrCleanerHints = "Gatillo: limpiar el lienzo | B: soltar · mantener: dejar flotando";
+        private const string VrCleanerHints = "Agarre: limpiar el lienzo | B: soltar · mantener: dejar flotando";
         private const string PenHintsCycle = "Clic: dibujar | Clic der.: deshacer | R: tinta | V: cambiar tinta | Q: arrojar";
         /// <summary>True si V puede cambiar la tinta (cinturon y cartuchos de 2+ clases). Lo mantiene PlayerInteractor al cambiar el stock.</summary>
         public static bool InkCycleAvailable { get; set; }

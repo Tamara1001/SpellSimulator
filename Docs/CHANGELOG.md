@@ -5,6 +5,13 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-09 — VR: rayo desde la pose de apuntado y gatillo único para agarrar (agarre17)
+
+- Prueba de Tamara de la build de la tanda 15. **Rayo:** salía en una dirección rara. Era el eje de la pose de agarre del mando girado 90° a mano (`vrRayPitchOffset`). Ahora la mano libre usa la pose de apuntado de OpenXR, la «aim pose» que usan Meta y el XR Interaction Toolkit: sale del frente del mando, a la altura del índice. `VrAimPose` la lee del Input System (`pointerPosition`/`pointerRotation`) relativa a la pose de agarre, y sin mando real (editor, harness) queda el rayo de antes. Las herramientas siguen apuntando con su propio eje.
+- **Gatillo único:** el gatillo agarra todo, también las herramientas del cinturón, los frascos y el grimorio. Mientras se lo mantiene queda en la mano. Al soltarlo, la herramienta vuelve al cinturón y lo demás cae, o sale arrojado si la mano venía con envión; antes caía quieto. El grip ya no agarra ni aprieta. Con manos rastreadas, nada cambia.
+- **Sensación:** el gatillo soltaba en el mismo 0,5 con que agarraba, y apoyado ahí soltaba y volvía a agarrar. Ahora agarra al pasar 0,5 y suelta recién debajo de 0,25 (`VrGrabInput`). La pluma sostenida con el gatillo ya no dibuja sola, porque el gatillo también era «dibujar»: se dibuja apoyando la punta o, a distancia, con el Agarre (`PlayerInputReader.VrToolHeldByTrigger`). En VR con mandos se fue el agarre «pegado» del toque corto.
+- Textos: `GAME_DESIGN` (Controles), `GrimoireTexts`, `VrControlsPanel` y las pistas de las herramientas. Tests: `VrGrabInputTests` (5).
+
 ## 2026-12-09 — Quest: sin «coronas» amarillas de contorno y sin ventanas negras en el último piso de la torre (PC1)
 
 - KI-227: en el Quest aparecían triángulos amarillos sueltos (pasto, faroles, objetos) al mirar ciertos lugares. El static batching

@@ -86,6 +86,11 @@ namespace SpellSimulator.Player
 
         /// <summary>[VR] True si la mano principal es la derecha: su gatillo usa la herramienta. Lo fija el interactor.</summary>
         public bool VrMainRight { get; set; } = true;
+        /// <summary>
+        /// [VR mandos] La herramienta de la mano principal esta sostenida con su gatillo (la escribe PlayerInteractor): ese gatillo
+        /// es de agarrar, no de dibujar. Se dibuja apoyando la punta o, a distancia, con el grip de esa mano (agarre17).
+        /// </summary>
+        public bool VrToolHeldByTrigger { get; set; }
         /// <summary>[VR] Grip de cada mano: se apreta este frame / se suelta este frame / esta apretado.</summary>
         public bool VrGripDownLeft { get; private set; }
         public bool VrGripDownRight { get; private set; }
@@ -497,7 +502,7 @@ namespace SpellSimulator.Player
             VrGripHeldRight = gripRightAction.IsPressed();
             vrGripRawLeft = VrGripHeldLeft;
             vrGripRawRight = VrGripHeldRight;
-            if (VrGripDownLeft || VrGripDownRight) IsInteracting = true;
+            // agarre17: el grip ya no agarra ni aprieta (agarrar es solo el gatillo; ver VrGrabInput).
 
             VrTriggerLeft = triggerLeftAction.ReadValue<float>();
             VrTriggerRight = triggerRightAction.ReadValue<float>();
@@ -505,8 +510,9 @@ namespace SpellSimulator.Player
             VrTriggerDownRight = VrTriggerRight > 0.5f && prevTriggerRight <= 0.5f;
             prevTriggerLeft = VrTriggerLeft;
             prevTriggerRight = VrTriggerRight;
-            // Gatillo de la mano de la herramienta, o apoyar la punta contra un lienzo (dibujar / borrar por contacto).
-            if (VrTrigger(VrMainRight) > 0.1f || World.PhysicalTool.TipPressing) IsUsingTool = true;
+            // Gatillo de la mano de la herramienta (o su grip, si el gatillo la sostiene), o apoyar la punta contra un lienzo.
+            bool aimUse = VrToolHeldByTrigger ? VrGripHeld(VrMainRight) : VrTrigger(VrMainRight) > 0.1f;
+            if (aimUse || World.PhysicalTool.TipPressing) IsUsingTool = true;
             // A / X reclamados por un libro abierto en esa mano (VrHeldBook): ni deshacen ni saltan.
             bool primaryLeft = primaryLeftAction.WasPressedThisFrame() && !VrPrimaryClaimedLeft;
             bool primaryRight = primaryRightAction.WasPressedThisFrame() && !VrPrimaryClaimedRight;
