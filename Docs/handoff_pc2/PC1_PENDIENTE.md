@@ -2,12 +2,13 @@
 
 > ## **BUILD INTERMEDIA 4**
 >
-> La PC2 instaló en `pc2` y llevó a `main` 3 dueños, un commit cada uno: post-vr19 (`515f0ca3`, con los cambios de `Mobile_Renderer` y
-> `Mobile_RPAsset` que hace su menú *Post VR*, corrido una vez por MCP), opt-faseB-cpu (`e5fe5073`) y opt-faseB-red2 (`375f13c3`).
-> Ninguno se saltó ni se revirtió. Detalle y chequeos en «Build intermedia 4», puntos 173 a 186. En la PC2: export de HEAD compilado fuera
+> La PC2 instaló en `pc2` y llevó a `main` 4 dueños, un commit cada uno: post-vr19 (`515f0ca3`, con los cambios de `Mobile_Renderer` y
+> `Mobile_RPAsset` que hace su menú *Post VR*, corrido una vez por MCP), opt-faseB-cpu (`e5fe5073`), opt-faseB-red2 (`375f13c3`) y
+> opt-faseB-fisica2 (`fe873039`, con la matriz de `DynamicsManager.asset` que guarda «Aplicar ajustes de física», corrido una vez por
+> MCP). Ninguno se saltó ni se revirtió. Detalle y chequeos en «Build intermedia 4», puntos 173 a 189. En la PC2: export de HEAD compilado fuera
 > de Unity (Runtime, Editor y Tests.EditMode OK) después de cada dueño, Refresh sin errores en consola (31 shaders, ninguno con error) y
 > EditMode filtrado a las clases de las tandas más reconocimiento (SealFixture, UserCase, Stamp, SealReadStamp, Pose, ModelTemplate,
-> BackgroundSealRead, NetPoses): **108/108**.
+> BackgroundSealRead, NetPoses): **108/108**; con opt-faseB-fisica2, `OptFisicaTests` y una segunda pasada: **26/26**.
 >
 > **⚠️ TODAS LAS BUILDS (PC, Quest, WebGL y Bot) TIENEN QUE SALIR DEL MISMO COMMIT.** opt-faseB-red2 cambia los `NetworkVariable` de
 > `NetPlayer`: una build con este main y una vieja no pueden jugar juntas (Netcode falla al conectar). Rearmar también `Builds/Bot` antes de
@@ -30,6 +31,8 @@
 >    - **Menos tirones con muchos efectos** (opt-faseB-cpu): incendio grande en Pradera, lluvia de hechizos; en VR no más de 4 activos; el
 >      primer hechizo de cada elemento sin tirón (precalentado de shaders).
 >    - **Remotos** (opt-faseB-red2, dos equipos): cabeza, manos y cuerpo del otro fluidos y alineados al caminar; ver el punto 183.
+>    - **Escombros** (opt-faseB-fisica2): romper una mesa o un muro y caminar entre los escombros sin trabarse ni ser empujado; el agua
+>      (charcos, rayos, lluvia) y las partículas de los hechizos siguen tocando y rebotando en el jugador.
 >    - **GPU con OVR Metrics** en el Quest, en Bajo, Medio y Alto (72 Hz = 13,9 ms). Si Medio no llega en Quest 2:
 >      `VrPostPolicy.AmbientOcclusionMinPost = PostHigh` (AO solo en Alto).
 >    - **Si no se probaron las intermedias 2 y 3:** puntos 154 a 159 y 164 a 171.
@@ -850,12 +853,17 @@ KI-236 (LOD de remotos sin probar con dos equipos).
      menú (B = volver en VR; campo de visión en Ajustes de PC). glifos19 cambia `GrimoireTexts.PageHintVr` (← → en vez de ◀▶). Ninguna
      tocó `PlayerInputReader`.
 
-### Build intermedia 4 (post-vr19, opt-faseB-cpu y opt-faseB-red2; .md en `pc1/tandas/`, scripts en `pc1/scripts/`)
+### Build intermedia 4 (post-vr19, opt-faseB-cpu, opt-faseB-red2 y opt-faseB-fisica2; .md en `pc1/tandas/`, scripts en `pc1/scripts/`)
 
-Instaladas en este orden, un commit por dueño: post-vr19 (`515f0ca3`), opt-faseB-cpu (`e5fe5073`) y opt-faseB-red2 (`375f13c3`). Las
+Instaladas en este orden, un commit por dueño: post-vr19 (`515f0ca3`), opt-faseB-cpu (`e5fe5073`), opt-faseB-red2 (`375f13c3`) y
+opt-faseB-fisica2 (`fe873039`). Las
 `.meta` de los `.cs` nuevos de post-vr19 y opt-faseB-red2 las generó Unity con Refresh; las de opt-faseB-cpu venían en el patch. Ninguno
 se saltó ni se revirtió. Ninguna pide Build del mapa. En la PC2 no hubo Build, Play, capturas, builds ni bake. KI nuevos: KI-237 (búfer
 de remotos sin probar con dos equipos) y KI-238 (builds del mismo commit).
+
+**Excepción de ProjectSettings (opt-faseB-fisica2):** la PC2 corrió una vez *SpellSimulator/Optimización/Aplicar ajustes de física* y
+`AssetDatabase.SaveAssets()`. `DynamicsManager.asset` cambió solo en `m_LayerCollisionMatrix` (par Player↔Debris apagado) y va en el
+commit de opt-faseB-fisica2.
 
 **Excepción de RPAsset (post-vr19):** la PC2 corrió una vez *SpellSimulator > Visuales PC > Post VR: AO, bloom adaptativo y sombras
 (post-vr19)* (`PostVrSetup.Apply()`). El diff fue exactamente el que describe el .md y va en el commit de post-vr19:
@@ -908,9 +916,18 @@ el texto de su .md. opt-faseB-red2 se instaló con su `.patch` (idéntico a los 
      tirón largo.
 185. Network Stats Monitor en el anfitrión con B en VR caminando: `NetPlayer` baja ~25–30 % de bytes por segundo; con B quieto, casi cero.
 
+**opt-faseB-fisica2**
+
+186. EditMode `OptFisicaTests` (8, ya en verde en la PC2) y smoke: «el jugador esta en la capa Player (Player) y atraviesa los
+     escombros (True)»; piso, escalones, agacharse y terraza como antes.
+187. A mano en PC y en VR: romper una mesa y caminar entre las piezas sin trabarse ni ser empujado; caminar, saltar, subir la escalera de
+     la torre y entrar al agua igual que antes; agarrar herramientas, papeles y libros igual; el reflejo del espejo sigue apareciendo;
+     **el agua y las partículas siguen tocando al jugador** (fuego y agua contra el propio cuerpo, lluvia: chispas y gotas rebotan).
+188. En red, con dos PC: los escombros de un crush atraviesan al cliente y el anfitrión no le saca vida por escombros.
+
 **Para Damián**
 
-186. opt-faseB-red2 cambia los `NetworkVariable` de `NetPlayer` (saca `headPos`, `headRot`, `mainHandPos`, `secondaryHandPos`; agrega
+189. opt-faseB-red2 cambia los `NetworkVariable` de `NetPlayer` (saca `headPos`, `headRot`, `mainHandPos`, `secondaryHandPos`; agrega
      `headPose`). Si el brazo del modelo va un poco atrás de la manito de VR, sacar el suavizado de muñecas de `RemoteAvatarPose`.
 
 ## 4. HarnessTutorials, solo los ejercicios nuevos
