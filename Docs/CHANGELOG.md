@@ -5,6 +5,10 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-08 — Manos sin mandos: rayo estabilizado, caminar con más margen y menos gestos (manos18)
+
+- Manos sin mandos: rayo estabilizado como el aim de Meta (sale de la mano, hombro que sigue al torso, One Euro, zona muerta de 0,4°, quieto en el clic; `HandAimMath`, 5 tests); caminar con más margen (3 cm de zona muerta, 12 de recorrido) y aro visible; girar con pulgar arriba y golpe al costado; teletransporte confirmado con pellizco; cartel con gestos de base, anillo de pellizco y gesto reconocido (`VrHandFeedback`). Los toques en el dorso siguen andando pero ya no se enseñan.
+
 ## 2026-12-08 — Hechizos de cristal celestes y con brillo (cristales18)
 
 - La placa y la esfera del hechizo de cristal usan el shader nuevo `SpellSimulator/CrystalGlow` (Resources): translúcido celeste con facetas que titilan, borde por fresnel, brillo interno y destello del sol, comprimido sin tonemapping. Sigue siendo un solo material compartido con MaterialPropertyBlock. Una sola luz celeste para todos los cristales (`CrystalLight`), sin sombras y con tope de rango e intensidad, más baja en VR (`CrystalGlowMath`, tests). Lo cristalizado tiene borde helado brillante (`_CrystalGlow` de `StylizedLit` por MPB).

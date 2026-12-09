@@ -55,25 +55,20 @@ namespace SpellSimulator.Player
         /// <summary>El cartel de manos se abre solo la primera vez que se pasa a manos (KI-172: los gestos no se entendian).</summary>
         private bool handsShown;
 
+        // manos18: primero los cuatro gestos de base (apuntar, pellizco, puño, reloj de la palma); los extras van aparte. Los toques en el
+        // dorso siguen andando, escondidos: la ayuda enseña los botones del reloj.
         private const string HandsText =
-            "<b>Agarrar</b>: llevá la mano al objeto (se resalta) y cerrala. De lejos: apuntá con la mano y cerrala.\n" +
-            "     Abrir la mano = soltar; abrirla moviéndola = lanzar. Palma arriba y abrirla subiendo suave = flota\n" +
-            "<b>Pintar</b>: estirá el índice y apoyalo en el lienzo (tinta común siempre)\n" +
-            "<b>Usar</b> la herramienta y apretar botones: pellizco índice-pulgar con la mano derecha\n" +
-            "<b>Caminar</b>: mano izquierda, pellizco en el aire y arrastrá hacia donde querés ir (más lejos: correr)\n" +
-            "<b>Teletransporte</b>: señalá con el índice izquierdo (sale un arco al piso) y tocá\n" +
-            "     el costado del dedo mayor con el pulgar\n" +
-            "<b>Girar</b>: mano derecha, pellizco con el dedo mayor y golpe al costado (arriba salta, abajo agacha)\n" +
-            "<b>Cambiar de herramienta</b>: mirá la palma izquierda (como un reloj) y tocá una celda con el\n" +
-            "     índice derecho; tocar la que tenés en la mano la guarda (mano libre para pintar). O cerrá la mano en el cinturón\n" +
-            "<b>Palma izquierda hacia la cara</b> + pellizco = menú\n" +
-            "<b>Tintas de clase</b>: mojá el índice en un tintero o frasco, o tocá una tinta en la muñeca\n" +
-            "<b>Atajos</b> (tocá el dorso con el índice de la otra mano):\n" +
-            "     dorso de la muñeca izquierda = deshacer · dorso de la mano derecha = soltar (mantener: arrojar herramienta)\n" +
-            "     dorso de la muñeca derecha = recargar (mantener: cambiar tinta)\n" +
-            "<b>Grimorio</b>: juntá las palmas y separalas, como abriendo un libro · <b>Marco</b> con pulgares e índices = vista de frente\n" +
-            "<b>Lo que flota</b>: empujalo con la palma abierta para lanzarlo, o tirá hacia vos para traerlo\n" +
-            "<b>Sacudir la mano</b> abierta sobre la hoja = borra el trazo más cercano; lejos de la hoja = limpia la tinta del dedo";
+            "<b>Apuntar</b>: el rayo sale de la mano hacia donde la estirás (se queda quieto al pellizcar)\n" +
+            "<b>Pellizco</b> índice-pulgar = usar la herramienta, apretar botones y pintar de lejos (el anillo se cierra antes del clic)\n" +
+            "<b>Puño</b> = agarrar: llevá la mano al objeto (se resalta) o apuntalo de lejos y cerrala. Abrir = soltar; abrir moviendo = lanzar\n" +
+            "<b>Caminar</b>: mano izquierda, pellizco en el aire y arrastrá (aparece un aro; más allá del aro = correr)\n" +
+            "<b>Girar</b>: mano derecha, pulgar arriba y golpe al costado (arriba salta, abajo agacha)\n" +
+            "<b>Reloj</b>: mirá la palma izquierda: herramientas (tocá una celda con el índice derecho) y botones de\n" +
+            "     deshacer, soltar, recargar, grimorio, ayuda, altura y limpiar dedo · palma izquierda a la cara + pellizco = menú\n" +
+            "<b>Pintar</b>: estirá el índice y apoyalo en el lienzo · <b>Tintas de clase</b>: mojá el índice en un tintero\n" +
+            "<b>Extras</b>: teletransporte (señalá con el índice izquierdo y pellizcá) · juntar las palmas y separarlas = grimorio\n" +
+            "     · marco con pulgares e índices = vista de frente · empujar o tirar lo que flota con la palma abierta\n" +
+            "     · sacudir la mano abierta sobre la hoja = borra el trazo más cercano (lejos: limpia el dedo)";
 
         public void Init(PlayerInputReader reader)
         {

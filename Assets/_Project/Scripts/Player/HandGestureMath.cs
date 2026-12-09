@@ -256,6 +256,49 @@ namespace SpellSimulator.Player
             return raw / length * Mathf.Clamp01((length - StickDeadZone) / (StickRange - StickDeadZone));
         }
 
+        /// <summary>
+        /// manos18 (Tamara: «moverse es súper difícil»): caminar con el pellizco tiene más margen que el joystick de girar, porque el rastreo
+        /// tiembla al arrastrar. Zona muerta y recorrido (m) del caminar, y desde dónde corre.
+        /// </summary>
+        public const float WalkDeadZone = 0.03f, WalkRange = 0.12f, WalkRunRange = 0.17f;
+
+        /// <summary>Joystick virtual de caminar (<see cref="WalkDeadZone"/>, <see cref="WalkRange"/>): x = costados, y = adelante.</summary>
+        public static Vector2 WalkStick(Vector3 anchor, Vector3 hand, Vector3 headForward)
+        {
+            Vector3 flat = new Vector3(headForward.x, 0f, headForward.z);
+            flat = flat.sqrMagnitude < 1e-6f ? Vector3.forward : flat.normalized;
+            Vector3 side = Vector3.Cross(Vector3.up, flat);
+            Vector3 move = hand - anchor;
+            var raw = new Vector2(Vector3.Dot(move, side), Vector3.Dot(move, flat));
+            float length = raw.magnitude;
+            if (length <= WalkDeadZone) return Vector2.zero;
+            return raw / length * Mathf.Clamp01((length - WalkDeadZone) / (WalkRange - WalkDeadZone));
+        }
+
+        /// <summary>Caminando: true si la mano se alejó en horizontal más de <see cref="WalkRunRange"/> del ancla (correr).</summary>
+        public static bool WalkRun(Vector3 anchor, Vector3 hand) =>
+            new Vector2(hand.x - anchor.x, hand.z - anchor.z).sqrMagnitude > WalkRunRange * WalkRunRange;
+
+        /// <summary>Pulgar arriba (manos18, girar): pulgar a más de esto (m) del nudillo del índice para empezar / para seguir.</summary>
+        public const float ThumbOutOn = 0.065f, ThumbOutOff = 0.05f;
+        /// <summary>Y apuntando hacia arriba: componente vertical mínima de la dirección del pulgar (ejes del rig).</summary>
+        public const float ThumbUpOn = 0.7f, ThumbUpOff = 0.5f;
+
+        /// <summary>
+        /// Pulgar arriba: mano cerrada (<paramref name="fist"/>) con el pulgar estirado hacia arriba. El giro es este gesto más un golpe de
+        /// muñeca al costado (reemplaza al pellizco del dedo mayor en el cartel).
+        /// </summary>
+        public static bool IsThumbUp(in HandSample s, bool fist, bool previous)
+        {
+            if (!fist) return false;
+            Vector3 fistCenter = (s.IndexKnuckle + s.LittleKnuckle) * 0.5f;
+            Vector3 thumb = s.ThumbTip - fistCenter;
+            if (thumb.sqrMagnitude < 1e-6f) return false;
+            float up = thumb.normalized.y;
+            float out_ = Vector3.Distance(s.ThumbTip, s.IndexKnuckle);
+            return out_ > (previous ? ThumbOutOff : ThumbOutOn) && up > (previous ? ThumbUpOff : ThumbUpOn);
+        }
+
         /// <summary>Caminar arrastrando el pellizco: true si la mano se alejó en horizontal más de <see cref="RunRange"/> del ancla (correr).</summary>
         public static bool StickRun(Vector3 anchor, Vector3 hand) =>
             new Vector2(hand.x - anchor.x, hand.z - anchor.z).sqrMagnitude > RunRange * RunRange;
