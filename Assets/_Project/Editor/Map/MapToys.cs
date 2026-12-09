@@ -19,10 +19,29 @@ namespace SpellSimulator.EditorTools.Map
         internal const float ChuteZ = 4.4f, ChuteTopX = 8.6f, ChuteFootX = 5.2f, ChuteTopY = 1.4f, ChuteWidth = 1.4f, TopLength = 1.4f;
         /// <summary>Papel del ejercicio 1 (acostado sobre la plataforma) y donde se para quien dibuja (local del taller; para info-tutoriales).</summary>
         public static readonly Vector3 BowlCanvasAt = new Vector3(9.1f, 0.03f, ChuteZ), BowlStandAt = new Vector3(9.65f, 0f, ChuteZ);
-        /// <summary>Muro del ejercicio 2: centro y normal (hacia donde rebota la roca, del lado de la rampa).</summary>
-        public static readonly Vector2 WallCenter = new Vector2(4.2f, ChuteZ), WallNormal = new Vector2(0.79f, 0.61f);
-        /// <summary>Papel del ejercicio 2 (acostado en el piso, el muro nace 0,9 m adelante) y donde se para quien dibuja.</summary>
-        public static readonly Vector3 DeflectCanvasAt = new Vector3(4.91f, 0.03f, 4.95f), DeflectStandAt = new Vector3(5.54f, 0f, 5.44f);
+        /// <summary>
+        /// Muro del ejercicio 2: centro y normal (la cara que mira a la roca que baja, del lado de la rampa). bolos16: espejado hacia −Z.
+        /// Del lado +Z la roca resbalaba por la cara del muro (el material por defecto no rebota) y terminaba contra la caja del taller
+        /// (3,40; 5,60), lejos de los B; del lado −Z no hay nada en el camino y baja derecho hacia los B.
+        /// </summary>
+        public static readonly Vector2 WallCenter = new Vector2(4.2f, ChuteZ), WallNormal = new Vector2(0.79f, -0.61f);
+        /// <summary>Del papel del ejercicio 2 al centro del muro: el sello de tierra en el piso lo levanta 0,9 m adelante (EarthShapes.Wall).</summary>
+        public const float WallFromCanvas = 0.9f, StandFromCanvas = 0.8f;
+        /// <summary>Papel del ejercicio 2 (acostado en el piso, sobre la normal del muro) y donde se para quien dibuja (detras, en la misma linea).</summary>
+        public static readonly Vector3 DeflectCanvasAt = OnWallAxis(WallFromCanvas, 0.03f), DeflectStandAt = OnWallAxis(WallFromCanvas + StandFromCanvas, 0f);
+        /// <summary>
+        /// bolos16: punta y direccion de los bolos B. Con rebote 0 la roca no sale reflejada: resbala por la cara del muro y baja casi
+        /// derecho hacia −Z por x ≈ 4,3–4,6. Simulado sin Play (escena de previsualizacion, colliders del mapa): con el muro girado
+        /// de −6° a +6° voltea 4 a 6 de los 6 B entre 3,4 y 5,6 s. Lejos de la linea recta (los A), del papel de la canaleta y del cartel.
+        /// </summary>
+        public static readonly Vector2 PinsBApex = new Vector2(4.45f, 2.5f), PinsBAlong = new Vector2(0f, -1f);
+
+        /// <summary>Punto sobre la normal del muro, a <paramref name="fromWall"/> m de su centro (local del taller).</summary>
+        public static Vector3 OnWallAxis(float fromWall, float y)
+        {
+            Vector2 p = WallCenter + WallNormal.normalized * fromWall;
+            return new Vector3(p.x, y, p.y);
+        }
         public const string PinsA = "EarthPins_A", PinsB = "EarthPins_B";
         /// <summary>Atriles de los dos ejercicios (fuera del catalogo de TutorialChallenges: <see cref="MapTutorialStations.BuildCustom"/>).</summary>
         public const string BowlStation = "earth.bowl", DeflectStation = "earth.deflect", BowlingSite = "Toy_Bowling";
@@ -188,17 +207,13 @@ namespace SpellSimulator.EditorTools.Map
             kc.size = new Vector3(1.0f, 0.9f, ChuteWidth);
             kick.AddComponent<RampKicker>();
 
-            // Bolos A: en la linea recta de la rampa (la roca baja hacia -X). Bolos B: a donde la manda el muro del ejercicio 2.
+            // Bolos A: en la linea recta de la rampa (la roca baja hacia -X). Bolos B: a donde la manda el muro del ejercicio 2 (PinsBApex).
             Vector3 alongA = Vector3.left;
-            Vector2 n = WallNormal.normalized;
-            Vector2 inDir = Vector2.left;
-            Vector2 outDir = (inDir - 2f * Vector2.Dot(inDir, n) * n).normalized;   // rebote en el muro
             // Atriles: papel acostado sobre la plataforma (1, roca) y en el piso (2, muro). Los colliders recien hechos ya cuentan como piso.
             var doneA = Station(lit, BowlStation, BowlCanvasAt, BowlStandAt, null, 0, null);
             var doneB = Station(lit, DeflectStation, DeflectCanvasAt, DeflectStandAt, "column", 2, "stone_wall");
             Pins(t, lit, PinsA, new Vector2(3.65f, ChuteZ), alongA, doneA);
-            Vector2 apexB = WallCenter + outDir * 1.8f;
-            Pins(t, lit, PinsB, apexB, new Vector3(outDir.x, 0f, outDir.y), doneB);
+            Pins(t, lit, PinsB, PinsBApex, new Vector3(PinsBAlong.x, 0f, PinsBAlong.y), doneB);
 
             var mesh = MapBuilder.SaveMesh(b.Build("Toy_Bowling"));
             t.gameObject.AddComponent<MeshFilter>().sharedMesh = mesh;
