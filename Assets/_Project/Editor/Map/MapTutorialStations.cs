@@ -323,7 +323,7 @@ namespace SpellSimulator.EditorTools.Map
         }
 
         /// <summary>
-        /// Malla del soporte de un atril en el marco de <paramref name="root"/> (Y = 0 en el suelo bajo el papel): caballete (papel parado) o
+        /// Malla del soporte de un atril en el marco de <paramref name="root"/> (Y = 0 en el suelo bajo el papel): atril alto (papel parado) o
         /// tabla baja (acostado), el poste con la linterna de «hecho» y, acostado con varias paginas, la pata del boton. Devuelve la punta
         /// del poste de la linterna y donde va el boton. Publico para las capturas de antes y despues (Logs/tanda/atriles).
         /// </summary>
@@ -335,7 +335,18 @@ namespace SpellSimulator.EditorTools.Map
             if (flat)
                 b.Box(Matrix4x4.Translate(new Vector3(local.x, 0.01f, local.z)), new Vector3(CanvasSize + 0.14f, 0.02f, CanvasSize + 0.14f), DarkWood, Wood);
             else
-                easelButton = Easel(b, root, local, canvasRot, CanvasSize);
+            {
+                // atriles24: el atril alto del laboratorio con el marco abierto (el hechizo sale por detras) y la columna bajo el borde de
+                // abajo. Solo la columna tiene colision («Col_Post»: HarnessTutorials.GroundY la ignora). El boton de pagina va en la columna,
+                // del lado de quien dibuja.
+                float board = CanvasSize + 2f * TutorialLecternRules.BoardMargin;
+                var (colCenter, colSize) = LabLectern(b, Matrix4x4.identity, local, canvasRot, new Vector2(board, board), CanvasSize);
+                var col = new GameObject("Col_Post");
+                col.transform.SetParent(root, false);
+                col.transform.localPosition = colCenter;
+                col.AddComponent<BoxCollider>().size = colSize;
+                easelButton = new Vector3(colCenter.x, Mathf.Clamp(local.y - CanvasSize * 0.5f - 0.18f, 0.6f, 0.95f), colCenter.z - LabCollar - 0.04f);
+            }
             // Farolito de «hecho» al costado: linterna de Coco sobre un poste de hierro, como los faroles de la torre (KI-169: antes era
             // un cubito de 10 cm con el material del mapa, beige y sin brillo, que no se notaba al prenderse). Parado va por fuera del
             // parante derecho del caballete.
@@ -361,9 +372,8 @@ namespace SpellSimulator.EditorTools.Map
         private static readonly Color SheetPaper = new Color(0.96f, 0.93f, 0.82f), Nail = new Color(0.3f, 0.27f, 0.25f);
 
         /// <summary>
-        /// Hojita del sello de un atril de las zonas (en el marco de <paramref name="root"/>). Parado: colgada por fuera del parante izquierdo del
-        /// caballete (el del boton; el farolito va del otro lado) a la altura del centro del lienzo, con un clavo y una grapa de madera que la
-        /// une al parante. Acostado: sobre una estaca baja al pie del lienzo, inclinada hacia quien dibuja. Publico para que otras sesiones
+        /// Hojita del sello de un atril de las zonas (en el marco de <paramref name="root"/>). Parado: colgada por fuera del liston de laton izquierdo
+        /// del atril (el farolito va del otro lado) a la altura del centro del lienzo, con un clavo y una grapa de madera que la une al liston. Acostado: sobre una estaca baja al pie del lienzo, inclinada hacia quien dibuja. Publico para que otras sesiones
         /// (fisica: ejercicios de la rampa de tierra) usen la misma hojita: ver Docs/TRAZA_UNIFICADA_PLAN.md.
         /// </summary>
         public static GameObject TutorialSheet(Transform root, Material material, string rootName, TutorialPaperGuide guide, Vector3 local, Quaternion canvasRotLocal, bool flat)
@@ -387,15 +397,15 @@ namespace SpellSimulator.EditorTools.Map
             }
             else
             {
-                // Mismas cuentas que Easel: el parante izquierdo esta a postOff del centro, en el eje X del lienzo aplanado.
+                // Mismas cuentas que LabLectern: el liston de laton izquierdo esta a railOut del centro, en el eje X del lienzo aplanado.
                 Vector3 right = canvasRotLocal * Vector3.right, fwd = canvasRotLocal * Vector3.forward;
                 Vector3 hr = Flat(right).normalized;
-                float postOff = CanvasSize * 0.5f + EaselBar * 1.5f + 0.005f;
-                float gap = EaselBar * 0.5f + 0.015f;
-                at = local + fwd * 0.02f - hr * (postOff + gap + SheetSize * 0.5f);
+                float railOut = CanvasSize * 0.5f + TutorialLecternRules.BoardMargin + 0.0125f;
+                const float gap = 0.03f;
+                at = local + fwd * 0.02f - hr * (railOut + gap + SheetSize * 0.5f);
                 rotLocal = Quaternion.LookRotation(Flat(fwd).sqrMagnitude > 1e-4f ? Flat(fwd).normalized : Vector3.forward, Vector3.up) * Quaternion.Euler(0f, 0f, SheetTilt);
-                // Grapa: listoncito detras del papel que llega hasta el parante.
-                float arm = gap + EaselBar * 0.5f + 0.02f;
+                // Grapa: listoncito detras del papel que llega hasta el liston de laton.
+                float arm = gap + 0.0125f + 0.02f;
                 m.Box(Matrix4x4.Translate(new Vector3(SheetSize * 0.5f + arm * 0.5f - 0.03f, SheetSize * 0.5f - 0.025f, 0.012f)), new Vector3(arm + 0.06f, 0.03f, 0.016f), DarkWood);
             }
             var go = MapBuilder.Place("SealPlaque", root, MapBuilder.SaveMesh(m.Build("Tut_" + rootName + "_Sheet")), material, root.TransformPoint(at), root.rotation * rotLocal);
@@ -404,92 +414,8 @@ namespace SpellSimulator.EditorTools.Map
             return go;
         }
 
-        /// <summary>Grosor (m) de los listones del caballete y del marco.</summary>
-        private const float EaselBar = 0.045f;
-        /// <summary>Respaldo del papel (modelos17): ancho de los listones, cuánto se meten detrás del papel y su grosor (m).</summary>
-        public const float BackingSlat = 0.06f, BackingOverlap = 0.03f, BackingThick = 0.012f;
-        /// <summary>Grosor (m) de la repisa donde se apoya el borde de abajo del papel.</summary>
-        public const float LedgeThick = 0.022f;
-
-        /// <summary>
-        /// Respaldo de un papel parado (modelos17): cuatro listones pegados detrás de sus bordes, que se meten <see cref="BackingOverlap"/>
-        /// bajo el papel y asoman por fuera; el centro queda abierto (el hechizo sale por detrás). En el marco del papel: centro
-        /// <paramref name="local"/>, giro <paramref name="canvasRot"/> (+Z = detrás del papel), lado <paramref name="size"/>.
-        /// </summary>
-        internal static void PaperBacking(LowPolyMesh b, Vector3 local, Quaternion canvasRot, float size)
-        {
-            Vector3 right = canvasRot * Vector3.right, up = canvasRot * Vector3.up, fwd = canvasRot * Vector3.forward;
-            float half = size * 0.5f;
-            float mid = half - BackingOverlap + BackingSlat * 0.5f;           // centro del listón: entra BackingOverlap bajo el papel
-            float outer = 2f * (half - BackingOverlap + BackingSlat);         // largo de los de arriba y abajo
-            Vector3 back = local + fwd * (0.002f + BackingThick * 0.5f);
-            b.Box(Matrix4x4.TRS(back + up * mid, canvasRot, Vector3.one), new Vector3(outer, BackingSlat, BackingThick), DarkWood, Wood);
-            b.Box(Matrix4x4.TRS(back - up * mid, canvasRot, Vector3.one), new Vector3(outer, BackingSlat, BackingThick), DarkWood, Wood);
-            foreach (float s in new[] { -1f, 1f })
-                b.Box(Matrix4x4.TRS(back + right * (s * mid), canvasRot, Vector3.one), new Vector3(BackingSlat, outer - 2f * BackingSlat, BackingThick), DarkWood, Wood);
-        }
-        /// <summary>Altura (m) del travesaño bajo entre los parantes.</summary>
-        private const float EaselLowBar = 0.32f;
-        private static readonly Color EaselTrim = new Color(0.68f, 0.5f, 0.3f);
-
-        /// <summary>
-        /// Caballete de un papel PARADO (KI-198; antes era un palito de 7 cm con una base cuadrada): marco abierto alrededor del papel
-        /// (el hechizo sale por el medio sin pegarle a nada), repisa con labio abajo, del lado de quien dibuja, y dos parantes verticales a
-        /// los costados con un pie de adelante hacia atras y un travesaño bajo. Si el papel va inclinado (los que apuntan hacia abajo), el
-        /// marco gira sobre dos perillas a la altura del centro, como un atril de exhibicion. Solo los parantes tienen colision («Col_Post»,
-        /// angostos y por fuera del papel: no tapan el disparo ni el lugar donde se para quien dibuja). Todo en el marco de <paramref name="root"/>
-        /// (Y = 0 en el suelo bajo el papel). Devuelve donde va el boton de pagina: en el parante izquierdo, del lado de quien dibuja.
-        /// </summary>
-        internal static Vector3 Easel(LowPolyMesh b, Transform root, Vector3 local, Quaternion canvasRot, float size)
-        {
-            float half = size * 0.5f;
-            Vector3 right = canvasRot * Vector3.right, up = canvasRot * Vector3.up, fwd = canvasRot * Vector3.forward;
-            Vector3 hf = Flat(fwd).sqrMagnitude > 1e-4f ? Flat(fwd).normalized : Flat(-up).normalized;
-            Vector3 hr = Flat(right).normalized;
-
-            // Marco abierto, apenas detras del papel.
-            Vector3 back = local + fwd * 0.02f;
-            float edge = half + EaselBar * 0.5f + 0.005f;
-            Vector3 rail = new Vector3(size + 2f * EaselBar + 0.01f, EaselBar, 0.03f);
-            b.Box(Matrix4x4.TRS(back + up * edge, canvasRot, Vector3.one), rail, DarkWood, Wood);
-            b.Box(Matrix4x4.TRS(back - up * edge, canvasRot, Vector3.one), rail, DarkWood, Wood);
-            foreach (float s in new[] { -1f, 1f })
-                b.Box(Matrix4x4.TRS(back + right * (s * edge), canvasRot, Vector3.one), new Vector3(EaselBar, size + 0.01f, 0.03f), DarkWood, Wood);
-
-            // Respaldo y repisa (modelos17, Tamara: «el lienzo parece flotando»): listones pegados detrás de los bordes del papel (el centro
-            // queda abierto: el hechizo sale por ahí) y la repisa con labio justo bajo el borde de abajo, donde el papel se apoya. Antes la
-            // repisa quedaba 4,6 cm más abajo y el marco 2 cm detrás del papel, sin tocarlo.
-            PaperBacking(b, local, canvasRot, size);
-            Vector3 ledge = local - up * (half + LedgeThick * 0.5f) - fwd * 0.035f;
-            b.Box(Matrix4x4.TRS(ledge, canvasRot, Vector3.one), new Vector3(size + 0.14f, LedgeThick, 0.1f), Wood, EaselTrim);
-            b.Box(Matrix4x4.TRS(ledge - fwd * 0.045f + up * 0.012f, canvasRot, Vector3.one), new Vector3(size + 0.14f, 0.03f, 0.014f), DarkWood);
-
-            // Parantes verticales a los costados, perillas a la altura del centro, pies y travesaño bajo.
-            float postOff = edge + EaselBar;
-            float postTop = local.y + half * Mathf.Max(0.5f, up.y) + 0.12f;
-            Vector3 button = local;
-            var footRot = Quaternion.LookRotation(hf);
-            Vector3[] posts = new Vector3[2];
-            for (int i = 0; i < 2; i++)
-            {
-                float s = i == 0 ? -1f : 1f;
-                Vector3 pin = back + hr * (s * postOff);
-                Vector3 baseAt = new Vector3(pin.x, 0f, pin.z);
-                posts[i] = baseAt;
-                b.Box(Matrix4x4.Translate(baseAt + Vector3.up * (postTop * 0.5f)), new Vector3(EaselBar + 0.005f, postTop, EaselBar + 0.005f), Wood);
-                b.Box(Matrix4x4.Translate(baseAt + Vector3.up * (postTop + 0.02f)), new Vector3(0.065f, 0.04f, 0.065f), DarkWood);
-                b.Box(Matrix4x4.TRS(baseAt + Vector3.up * 0.025f + hf * 0.11f, footRot, Vector3.one), new Vector3(0.065f, 0.05f, 0.64f), DarkWood, Wood);
-                b.Box(Matrix4x4.TRS(pin + hr * (s * (EaselBar * 0.5f + 0.02f)), canvasRot, Vector3.one), new Vector3(0.035f, 0.06f, 0.06f), DarkWood);
-                var col = new GameObject("Col_Post");
-                col.transform.SetParent(root, false);
-                col.transform.localPosition = baseAt + Vector3.up * (postTop * 0.5f);
-                col.AddComponent<BoxCollider>().size = new Vector3(0.07f, postTop, 0.07f);
-                if (i == 0) button = baseAt + Vector3.up * Mathf.Clamp(local.y - half - 0.18f, 0.6f, 0.95f) - hf * 0.06f;
-            }
-            Vector3 low0 = posts[0] + Vector3.up * EaselLowBar, low1 = posts[1] + Vector3.up * EaselLowBar;
-            b.Box(Matrix4x4.TRS((low0 + low1) * 0.5f, Quaternion.LookRotation(hf), Vector3.one), new Vector3(Vector3.Distance(low0, low1), 0.04f, 0.035f), DarkWood);
-            return button;
-        }
+        /// <summary>Cuánto se mete el marco del atril bajo los bordes del papel (m): el centro queda abierto (el hechizo sale por detrás).</summary>
+        public const float BackingOverlap = 0.03f;
 
         // ---------------------------------------------------------------- atril alto del laboratorio (atriles24)
 
@@ -499,56 +425,93 @@ namespace SpellSimulator.EditorTools.Map
         /// <summary>Grosor del cabezal (m) y radio del collar de arriba de la columna (TutorialLecternRules.PostHalf).</summary>
         private const float LabHeadThick = 0.04f, LabCollar = 0.06f;
 
+        /// <summary>Atriles de libro (el del viento, el de la alquimia, los 11 de afuera y el grimorio del laboratorio): alto del centro de la
+        /// tabla (como el papel de los del piso de dibujo), grados desde la vertical (el libro a 25° de la horizontal, como antes) y tabla.</summary>
+        internal const float BookLecternY = TutorialLecternRules.PaperCenterY, BookLecternTilt = 65f;
+        internal static readonly Vector2 BookLecternBoard = new Vector2(0.52f, 0.42f);
+        /// <summary>Giro del libro apoyado en un atril de libro (en el marco del atril): su +Y es la cara de la tabla.</summary>
+        internal static Quaternion BookOnLectern => Quaternion.Euler(BookLecternTilt - 90f, 0f, 0f);
+
         /// <summary>
         /// atriles24 (Tamara: «teníamos un estándar muy lindo, hay unos en el laboratorio»): el atril alto B del laboratorio
-        /// (Tools/Blender/WHA/laboratorio.py easel_B, SM_Lab_AtrilAlto) armado para cualquier inclinación, porque el FBX trae la tabla fija a 15°
-        /// y los de la torre van a 45° (dibujo) o a 65° (libros). Pie en cruz, columna torneada con anillo de latón y collar oscuro, cabezal
+        /// (Tools/Blender/WHA/laboratorio.py easel_B, SM_Lab_AtrilAlto) armado para cualquier giro de la tabla, porque el FBX la trae fija a
+        /// 15° y los demas van parados (tutoriales de afuera), a 45° (piso de dibujo), a 50° (grimorio) o a 65° (libros). Es el UNICO
+        /// generador de atriles de dibujo y de libro del mapa. Pie en cruz, columna torneada con anillo de latón y collar oscuro, cabezal
         /// salvia con listones de latón a los costados, repisa con labio abajo y dos perillas de latón arriba.
-        /// Marco <paramref name="frame"/>: origen en el piso al pie del atril, +Z de quien lo usa hacia el atril («afuera»), +Y arriba.
-        /// <paramref name="center"/> es el centro de la cara de la tabla (donde va el papel o se apoya el libro; la madera queda detrás),
-        /// <paramref name="tilt"/> los grados desde la vertical (la cara mira a quien lo usa y hacia arriba) y <paramref name="board"/> el lado
-        /// de la tabla. La columna va en z = <paramref name="columnZ"/>: bajo el borde de abajo deja libre lo de debajo y detrás de la tabla
-        /// (la piedra del atril 7). El pie no pasa de <paramref name="footMaxZ"/> hacia afuera (el pedestal de atrás).
+        /// Marco <paramref name="frame"/>: origen en el piso al pie del atril, +Z de quien lo usa hacia el atril, +Y arriba.
+        /// <paramref name="center"/> es el centro de la cara de la tabla (papel o libro; la madera queda detrás) y <paramref name="headRot"/> su
+        /// giro, como el de un lienzo: la cara (-Z) mira a quien lo usa. <paramref name="board"/>: ancho y alto de la tabla.
+        /// Con <paramref name="paper"/> &gt; 0 (lado del papel) el cabezal es un marco ABIERTO que entra <see cref="BackingOverlap"/> bajo los
+        /// bordes del papel (el hechizo sale por detrás, modelos17) y la repisa apoya el borde de abajo del papel; sin papel es macizo.
+        /// La columna va bajo el punto de la tabla a <paramref name="columnAlong"/> medias alturas del centro (-1: el borde de abajo, que deja
+        /// libre lo de debajo y detrás, como la piedra del atril 7; 0: el centro). El pie no pasa de <paramref name="footMaxZ"/> hacia afuera.
         /// Devuelve centro y tamaño (en el marco) de la caja de colisión de la columna.
         /// </summary>
-        internal static (Vector3 center, Vector3 size) LabLectern(LowPolyMesh b, Matrix4x4 frame, Vector3 center, float tilt, Vector2 board,
-            float columnZ, float footMaxZ = float.MaxValue)
+        internal static (Vector3 center, Vector3 size) LabLectern(LowPolyMesh b, Matrix4x4 frame, Vector3 center, Quaternion headRot, Vector2 board,
+            float paper = 0f, float columnAlong = -1f, float footMaxZ = float.MaxValue)
         {
-            Quaternion q = Quaternion.Euler(tilt, 0f, 0f);
-            Vector3 n = q * Vector3.back, up = q * Vector3.up;   // n: la cara, hacia quien lo usa
-            Matrix4x4 Head(Vector3 at) => frame * Matrix4x4.TRS(at, q, Vector3.one);
+            Vector3 n = headRot * Vector3.back, up = headRot * Vector3.up, right = headRot * Vector3.right;   // n: la cara, hacia quien lo usa
+            Matrix4x4 Head(Vector3 at) => frame * Matrix4x4.TRS(at, headRot, Vector3.one);
             float hw = board.x * 0.5f, hh = board.y * 0.5f;
 
-            // Cabezal salvia (la cara al ras del centro), listones de latón a los costados, repisa con labio y perillas.
-            b.Box(Head(center - n * (LabHeadThick * 0.5f + 0.002f)), new Vector3(board.x, board.y, LabHeadThick), LabSalvia);
+            // Cabezal salvia (la cara al ras del centro): macizo, o marco abierto alrededor del papel.
+            Vector3 slab = center - n * (LabHeadThick * 0.5f + 0.002f);
+            if (paper <= 0f) b.Box(Head(slab), new Vector3(board.x, board.y, LabHeadThick), LabSalvia);
+            else
+            {
+                float inner = paper * 0.5f - BackingOverlap;
+                float bandX = hw - inner, bandY = hh - inner;
+                foreach (float s in new[] { -1f, 1f })
+                {
+                    b.Box(Head(slab + up * (s * (inner + bandY * 0.5f))), new Vector3(board.x, bandY, LabHeadThick), LabSalvia);
+                    b.Box(Head(slab + right * (s * (inner + bandX * 0.5f))), new Vector3(bandX, inner * 2f, LabHeadThick), LabSalvia);
+                }
+            }
+            // Listones de latón a los costados, repisa con labio (bajo el papel, o bajo la tabla) y perillas arriba.
             foreach (float s in new[] { -1f, 1f })
-                b.Box(Head(center + Vector3.right * (s * (hw + 0.0125f)) + n * 0.005f), new Vector3(0.025f, board.y + 0.02f, 0.025f), LabBrass);
-            Vector3 low = center - up * (hh + 0.011f);
+                b.Box(Head(center + right * (s * (hw + 0.0125f)) + n * 0.005f), new Vector3(0.025f, board.y + 0.02f, 0.025f), LabBrass);
+            Vector3 low = center - up * ((paper > 0f ? paper * 0.5f : hh) + 0.011f);
             b.Box(Head(low + n * 0.03f), new Vector3(board.x + 0.02f, 0.022f, 0.07f), LabWoodDark);
             b.Box(Head(low + n * 0.06f + up * 0.017f), new Vector3(board.x + 0.02f, 0.035f, 0.012f), LabWoodDark);
             Vector3 top = center + up * hh;
             foreach (float s in new[] { -1f, 1f })
-                b.Frustum(Head(top + Vector3.right * (s * (hw + 0.0125f))), 0.022f, 0.01f, 0f, 0.05f, 8, LabBrass);
+                b.Frustum(Head(top + right * (s * (hw + 0.0125f))), 0.022f, 0.01f, 0f, 0.05f, 8, LabBrass);
 
-            // Columna: sube hasta la cara de atrás del cabezal justo encima de ella (bajo el borde de abajo si columnZ cae ahí).
-            Vector3 backC = center - n * (LabHeadThick + 0.002f);
-            float sAlong = Mathf.Abs(up.z) > 1e-3f ? (columnZ - backC.z) / up.z : 0f;
-            sAlong = Mathf.Clamp(sAlong, -hh, hh);
-            float topY = (backC + up * sAlong).y - 0.005f;
-            Matrix4x4 At(float y) => frame * Matrix4x4.Translate(new Vector3(0f, y, columnZ));
-            // Pie en cruz (hacia quien lo usa 25 cm, para no pisarlo; hacia afuera mas corto si hay algo atrás) y base torneada.
-            float zBack = Mathf.Min(0.31f, footMaxZ - columnZ), zFront = 0.25f, zMid = (zBack - zFront) * 0.5f;
-            b.Box(frame * Matrix4x4.Translate(new Vector3(0f, 0.035f, columnZ)), new Vector3(0.62f, 0.07f, 0.08f), LabWoodDark);
-            b.Box(frame * Matrix4x4.Translate(new Vector3(0f, 0.035f, columnZ + zMid)), new Vector3(0.08f, 0.07f, zBack + zFront), LabWoodDark);
+            // Columna: vertical bajo la cara de atrás del cabezal, en el punto elegido de la tabla.
+            Vector3 hold = center - n * (LabHeadThick + 0.002f) + up * (hh * Mathf.Clamp(columnAlong, -1f, 1f));
+            Vector3 foot = new Vector3(hold.x, 0f, hold.z);
+            float topY = hold.y - 0.005f;
+            Matrix4x4 At(float y) => frame * Matrix4x4.Translate(foot + Vector3.up * y);
+            // Pie en cruz, no mas grande que la tabla (el atril entra en su lugar); hacia quien lo usa hasta 25 cm, para no pisarlo, y hacia
+            // afuera mas corto si hay algo atrás.
+            float xHalf = Mathf.Min(0.31f, hw), zBack = Mathf.Min(Mathf.Min(0.31f, hh), footMaxZ - foot.z), zFront = Mathf.Min(0.25f, hh);
+            float zMid = (zBack - zFront) * 0.5f;
+            b.Box(frame * Matrix4x4.Translate(foot + new Vector3(0f, 0.035f, 0f)), new Vector3(xHalf * 2f, 0.07f, 0.08f), LabWoodDark);
+            b.Box(frame * Matrix4x4.Translate(foot + new Vector3(0f, 0.035f, zMid)), new Vector3(0.08f, 0.07f, zBack + zFront), LabWoodDark);
             b.Frustum(At(0f), 0.09f, 0.07f, 0.07f, 0.12f, 8, LabWood);
             // Proporciones del easel_B (columna de 1,12 m): anillo de latón a la mitad, collar oscuro de 7 cm arriba.
-            float k = Mathf.Max(0.3f, topY) / 1.12f;
-            float ring = 0.55f * k, collar = topY - 0.07f;
+            float ring = 0.55f * Mathf.Max(0.3f, topY) / 1.12f, collar = topY - 0.07f;
             b.Frustum(At(0f), 0.045f, 0.035f, 0.12f, ring, 8, LabWood);
             b.Frustum(At(0f), 0.05f, 0.05f, ring, ring + 0.05f, 8, LabBrass);
             b.Frustum(At(0f), 0.035f, 0.04f, ring + 0.05f, collar, 8, LabWood);
             b.Frustum(At(0f), LabCollar, 0.05f, collar, topY, 8, LabWoodDark);
-            return (new Vector3(0f, topY * 0.5f, columnZ), new Vector3(LabCollar * 2f, topY, LabCollar * 2f));
+            return (foot + Vector3.up * (topY * 0.5f), new Vector3(LabCollar * 2f, topY, LabCollar * 2f));
+        }
+
+        /// <summary>Atril con la tabla inclinada <paramref name="tilt"/> grados desde la vertical (hacia atrás); ver la otra sobrecarga.</summary>
+        internal static (Vector3 center, Vector3 size) LabLectern(LowPolyMesh b, Matrix4x4 frame, Vector3 center, float tilt, Vector2 board,
+            float paper = 0f, float columnAlong = -1f, float footMaxZ = float.MaxValue)
+            => LabLectern(b, frame, center, Quaternion.Euler(tilt, 0f, 0f), board, paper, columnAlong, footMaxZ);
+
+        /// <summary>
+        /// Atril de libro (el mismo modelo, columna al centro) en el marco <paramref name="frame"/> (pie en el piso, +Z de quien lee hacia el
+        /// atril). Devuelve la pose del libro apoyado en la tabla, en el mismo marco.
+        /// </summary>
+        internal static (Vector3 at, Quaternion rot) BookLectern(LowPolyMesh b, Matrix4x4 frame)
+        {
+            Vector3 face = new Vector3(0f, BookLecternY, 0f);
+            LabLectern(b, frame, face, BookLecternTilt, BookLecternBoard, 0f, 0f);
+            return (face, BookOnLectern);
         }
 
         /// <summary>

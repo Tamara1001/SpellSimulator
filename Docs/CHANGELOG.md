@@ -14,12 +14,16 @@ Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qu
   - Vale para todos los faroles: torre, terraza, tutoriales, archivo, laboratorio, tienda y casas.
 - **Pide «Setup Luz» y Build del mapa en la PC1.** Tests: `LightMoteTests` y `WhaPropsTests` (farol nuevo).
 
-## 2026-12-09 — Atriles de la torre más altos y con el modelo del atril alto del laboratorio (atriles24)
-- Pedido de Tamara: los atriles de la torre (tutorial de dibujo y libros) eran muy bajos y feos; «teníamos un estándar muy lindo (hay unos en el laboratorio)».
-- **Modelo**: `MapTutorialStations.LabLectern` arma el atril alto B del laboratorio (`Tools/Blender/WHA/laboratorio.py` easel_B: pie en cruz, columna torneada con anillo de latón y collar, cabezal salvia con listones de latón, repisa con labio y perillas) para cualquier inclinación: el FBX trae la tabla fija a 15° y los de la torre van a 45° (dibujo, elegido en piso-dibujo20) o a 65° (libros).
-- **Piso de dibujo** (`MapTutorial.Lectern`, los 6 atriles): la columna va bajo el borde de abajo de la tabla, así la piedra del atril 7 sigue naciendo libre detrás del papel; el pie no entra en el pedestal de atrás. El papel sube de 1,05 a 1,20 m (`TutorialLecternRules.PaperCenterY`, mínimo `MinPaperCenterY` 1,15; los papeles parados de afuera van a 1,25-1,30). `PostHalf` pasa a 0,06 (el collar). La colisión de la columna sale del generador.
-- **Libros**: el atril del libro del viento (planta baja, `MapDetails.TowerAmbience`) y el decorativo de la alquimia (`TowerProps`) usan el mismo modelo, con la tabla a 1,20 m (antes 1,15) y a 25° de la horizontal, como antes. El libro del viento sube con la tabla; el de «Cómo se arma un hechizo» sigue a `PaperCenterY`. El libro abierto en 3D (libros23) se apoya donde esté el libro, así que sigue solo.
-- Test nuevo `TutorialLecternRulesTests.Atril_AlturaParecidaALosTutorialesDeAfuera` (altura y que el borde de arriba no tape el cartel de atrás). El smoke del piso de dibujo ya mide contra `PaperCenterY` y `Tilt`.
+## 2026-12-09 — Todos los atriles con el modelo del atril alto del laboratorio, y los de la torre más altos (atriles24, estandares24 grupo 2)
+
+- Pedido de Tamara: los atriles de la torre eran muy bajos y feos («teníamos un estándar muy lindo, hay unos en el laboratorio»). La auditoría estandares24 (grupo 2, confirmado por Tamara) lo extendió a TODOS los atriles hechos con cajas.
+- **Un solo generador**: `MapTutorialStations.LabLectern` arma el atril alto B del laboratorio (`Tools/Blender/WHA/laboratorio.py` easel_B: pie en cruz, columna torneada con anillo de latón y collar, cabezal salvia con listones de latón, repisa con labio y perillas) para cualquier giro de la tabla, porque el FBX la trae fija a 15°. Con papel, el cabezal es un marco abierto (el hechizo sale por detrás, modelos17); sin papel es macizo. `BookLectern` es la variante de libro (columna al centro, tabla a 1,20 m y 25° de la horizontal).
+- **Piso de dibujo** (`MapTutorial.Lectern`, 6 atriles, a 45°): el papel sube de 1,05 a 1,20 m (`TutorialLecternRules.PaperCenterY`, mínimo `MinPaperCenterY`). La columna va bajo el borde de abajo: la piedra del atril 7 sigue naciendo libre (`PostCenter`, `PostHalf` 0,06), y el pie no entra en el pedestal.
+- **Tutoriales de afuera** (21 `TutStation_*`, `MapTutorialStations.Support`): el caballete de cajas con parantes se reemplaza por el mismo atril, con la columna bajo el borde de abajo del papel (`Col_Post`). El botón de página va en la columna y la hojita del sello cuelga del listón de latón izquierdo. Alturas y puntería sin cambios (datos de `TutorialChallenges`).
+- **Libros**: los 11 `Lectern_*` de afuera (`MapStructures.StandBook`), el del viento de la planta baja (`MapDetails.TowerAmbience`, la copia del mismo código), el decorativo de la alquimia (`TowerProps`) y el del grimorio del laboratorio (`MapLab.V7.GrimoireLectern`, tabla de 1,0 a 1,20 m, sigue a 50°). Los libros (y el grimorio acoplado) se apoyan en la cara de la tabla nueva.
+- Atriles Lake «Big» (`CanvasDesigns.Practice`): el caballete de 100 × 140, la medida del papel (el de 140 × 160 dejaba 20 cm de aire).
+- Borrado: `MapTutorialStations.Easel`, `PaperBacking` y sus constantes, y `TowerEaselModel.cs` (sin uso).
+- Test nuevo `TutorialLecternRulesTests.Atril_AlturaParecidaALosTutorialesDeAfuera`. `EaselBackingTests` (respaldo, repisa y centro abierto) sigue valiendo con el modelo nuevo.
 - Necesita Build. Docs: este CHANGELOG.
 
 ## 2026-12-09 — Hojear con el Gatillo de arriba; el de abajo agarra el libro (libros24)

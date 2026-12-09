@@ -974,8 +974,9 @@ namespace SpellSimulator.EditorTools.Map
             Vector2 edge = TutorialLecternRules.LowerEdge(paper);
 
             var b = new LowPolyMesh();
+            // Con papel: marco abierto (la piedra del atril 7 sale por detras). El del libro (sin plantilla): tabla maciza.
             var (postCenter, postSize) = MapTutorialStations.LabLectern(b, Matrix4x4.identity, centerLocal, TutorialLecternRules.Tilt,
-                new Vector2(board, board), edge.x, footMaxZ);
+                new Vector2(board, board), template != null ? paper : 0f, -1f, footMaxZ);
             // Postes del cartel.
             float postH = SignY - SignH * 0.5f;
             foreach (float side in new[] { -1f, 1f })

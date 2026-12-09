@@ -2122,8 +2122,9 @@ namespace SpellSimulator.EditorTools.Map
         }
 
         /// <summary>
-        /// Atril suelto con un libro encima (mismo modelo que el de la cabana), apoyado en el terreno. local: posicion en la raiz; toward: punto local
-        /// hacia donde mira quien lee (el atril se gira para dejarle el libro de frente).
+        /// Atril suelto con un libro encima, apoyado en el terreno: el atril alto del laboratorio (atriles24, MapTutorialStations.BookLectern),
+        /// el mismo de todos los libros. local: posicion en la raiz; toward: punto local hacia donde mira quien lee (el atril se gira para
+        /// dejarle el libro de frente).
         /// </summary>
         private static void StandBook(Transform t, string id, Vector2 local, Vector2 toward, float? floorY = null)
         {
@@ -2131,16 +2132,13 @@ namespace SpellSimulator.EditorTools.Map
             Vector2 v = (toward - local).normalized;
             float yaw = Mathf.Atan2(-v.x, -v.y) * Mathf.Rad2Deg;
             var b = new LowPolyMesh();
-            b.Frustum(Matrix4x4.identity, 0.25f, 0.12f, 0f, 0.1f, 6, WoodB);
-            b.Box(Matrix4x4.Translate(new Vector3(0f, 0.6f, 0f)), new Vector3(0.1f, 1.1f, 0.1f), WoodB);
-            b.Box(Matrix4x4.TRS(new Vector3(0f, 1.15f, 0f), Quaternion.Euler(-25f, 0f, 0f), Vector3.one), new Vector3(0.6f, 0.04f, 0.45f), WoodA);
+            var (bookLocal, bookRot) = MapTutorialStations.BookLectern(b, Matrix4x4.identity);
             var stand = MapBuilder.Place("Lectern_" + id, t, MapBuilder.SaveMesh(b.Build("Lectern_" + id)), lit,
                 t.TransformPoint(new Vector3(local.x, y, local.y)), t.rotation * Quaternion.Euler(0f, yaw, 0f));
             var col = stand.AddComponent<BoxCollider>();
-            col.center = new Vector3(0f, 0.6f, 0f);
-            col.size = new Vector3(0.5f, 1.2f, 0.5f);
-            Matrix4x4 bookAt = stand.transform.localToWorldMatrix * Matrix4x4.TRS(new Vector3(0f, 1.17f, 0f), Quaternion.Euler(-25f, 0f, 0f), Vector3.one);
-            Book(t, id, bookAt.GetColumn(3), stand.transform.rotation * Quaternion.Euler(-25f, 0f, 0f));
+            col.center = new Vector3(0f, MapTutorialStations.BookLecternY * 0.5f, 0f);
+            col.size = new Vector3(0.5f, MapTutorialStations.BookLecternY, 0.5f);
+            Book(t, id, stand.transform.TransformPoint(bookLocal), stand.transform.rotation * bookRot);
             MapBeacons.BookLantern(t, lit, id, stand.transform);   // farolito que se prende al leerlo (paso 11, D27)
         }
 

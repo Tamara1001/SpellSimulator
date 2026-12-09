@@ -503,8 +503,8 @@ namespace SpellSimulator.EditorTools.Map
 
             // Atril con libro abierto (decorativo), en el lado noreste. atriles24: el atril alto del laboratorio, como los demas de la torre.
             var lectern = Matrix4x4.TRS(new Vector3(0.95f, y, 1.65f), Quaternion.Euler(0f, 240f, 0f), Vector3.one);
-            MapTutorialStations.LabLectern(b, lectern, new Vector3(0f, MapDetails.BookLecternY, 0f), MapDetails.BookLecternTilt, MapDetails.BookLecternBoard, 0f);
-            var desk = lectern * Matrix4x4.TRS(new Vector3(0f, MapDetails.BookLecternY, 0f), Quaternion.Euler(-25f, 0f, 0f), Vector3.one);
+            var (pageAt, pageRot) = MapTutorialStations.BookLectern(b, lectern);
+            var desk = lectern * Matrix4x4.TRS(pageAt, pageRot, Vector3.one);
             b.Box(desk * Matrix4x4.TRS(new Vector3(-0.14f, 0.0125f, 0f), Quaternion.Euler(0f, 0f, 6f), Vector3.one), new Vector3(0.26f, 0.025f, 0.36f), Paper);
             b.Box(desk * Matrix4x4.TRS(new Vector3(0.14f, 0.0125f, 0f), Quaternion.Euler(0f, 0f, -6f), Vector3.one), new Vector3(0.26f, 0.025f, 0.36f), Paper);
 

@@ -483,6 +483,8 @@ namespace SpellSimulator.EditorTools.Map
 
         /// <summary>Inclinación del tablero del atril del grimorio (° desde la vertical, hacia atrás): 40° sobre la horizontal.</summary>
         private const float LecternTilt = 50f;
+        /// <summary>Alto del centro del tablero del grimorio: el de los atriles de libro (atriles24; antes 1,0 m).</summary>
+        private const float GrimoireBoardY = MapTutorialStations.BookLecternY;
         /// <summary>Estante del botón «Grimorio» en el marco del atril (la cara de arriba en y).</summary>
         private static readonly Vector3 GrimoireShelfLocal = new Vector3(0.2f, 0.9f, -0.3f);
 
@@ -493,17 +495,13 @@ namespace SpellSimulator.EditorTools.Map
         /// </summary>
         private static void GrimoireLectern(Transform bench, Material material, LabSealBench sealBench)
         {
-            const float boardY = 1.0f, boardThickness = 0.025f;
             Vector2 size = LabArcLayout.GrimoireSize;
             Quaternion tilt = Quaternion.Euler(LecternTilt, 0f, 0f);
-            Vector3 boardCenter = new Vector3(0f, boardY, 0f);
+            Vector3 boardCenter = new Vector3(0f, GrimoireBoardY, 0f);
             Vector3 normal = tilt * Vector3.back;   // cara del tablero: hacia el jugador y arriba
             var b = new LowPolyMesh();
-            b.Box(Matrix4x4.Translate(new Vector3(0f, 0.02f, 0.03f)), new Vector3(0.36f, 0.04f, 0.32f), WoodB);
-            b.Box(Matrix4x4.Translate(new Vector3(0f, boardY * 0.5f, 0.03f)), new Vector3(0.07f, boardY, 0.07f), WoodB);
-            b.Box(Matrix4x4.TRS(boardCenter, tilt, Vector3.one), new Vector3(size.x, size.y, boardThickness), WoodA, Plank);
-            // Tope en el borde de abajo para que el libro «apoye».
-            b.Box(Matrix4x4.TRS(boardCenter + tilt * new Vector3(0f, -size.y * 0.5f, -0.02f), tilt, Vector3.one), new Vector3(size.x, 0.02f, 0.04f), Brass);
+            // atriles24: el atril alto del laboratorio (el mismo de todos los atriles), tabla maciza con repisa abajo donde el libro «apoya».
+            var (colCenter, colSize) = MapTutorialStations.LabLectern(b, Matrix4x4.identity, boardCenter, LecternTilt, size, 0f, 0f);
             // Pie y estante del botón, adelante y hacia el frente del arco (+X local): a ~0,97 m del puesto, fuera del escritorio
             // del sello y por debajo de la línea de la vista al libro.
             b.Box(Matrix4x4.Translate(new Vector3(GrimoireShelfLocal.x, 0.43f, GrimoireShelfLocal.z)), new Vector3(0.04f, 0.86f, 0.04f), WoodB);
@@ -513,8 +511,8 @@ namespace SpellSimulator.EditorTools.Map
                 LabArcLayout.Point(LabArcLayout.GrimoireDeg, LabArcLayout.GrimoireRadius), LabArcLayout.Facing(LabArcLayout.GrimoireDeg));
             lectern.isStatic = true;
             var col = lectern.AddComponent<BoxCollider>();
-            col.center = new Vector3(0f, boardY * 0.5f, 0.03f);
-            col.size = new Vector3(0.2f, boardY, 0.2f);
+            col.center = colCenter;
+            col.size = colSize;
 
             // Pose del libro: centrado sobre el tablero, un poco por encima, inclinado igual (+Z alejándose del jugador).
             var dock = Child(lectern.transform, "GrimoireDock", boardCenter + normal * 0.03f).transform;

@@ -22,6 +22,8 @@ namespace SpellSimulator.World.Map
         public const float BoardMargin = 0.05f;
         /// <summary>Medio ancho de la columna (m, en el sentido de «afuera»): el collar de arriba (LabLectern), el lugar mas ancho.</summary>
         public const float PostHalf = 0.06f;
+        /// <summary>Grosor de la tabla detras de la cara del papel (m): la columna sube hasta la cara de atras (LabLectern).</summary>
+        public const float HeadBack = 0.042f;
         /// <summary>Separacion de la roca al papel al nacer: la de RockSpell.SpawnGap (privada alla).</summary>
         public const float RockGap = 0.1f;
         /// <summary>Pedestal bajo de atras (atril 7): alto de la tapa, centro hacia afuera y medio lado.</summary>
@@ -106,9 +108,12 @@ namespace SpellSimulator.World.Map
             return new Vector2(d * Cos, PaperCenterY - d * Sin);
         }
 
-        /// <summary>¿La roca nace sin tocar el poste (que esta bajo el borde de abajo)?</summary>
+        /// <summary>Centro de la columna (afuera): bajo el borde de abajo de la tabla, en su cara de atras (LabLectern, columna a -1).</summary>
+        public static float PostCenter(float paper) => LowerEdge(paper).x + HeadBack * Cos;
+
+        /// <summary>¿La roca nace sin tocar la columna (que esta bajo el borde de abajo)?</summary>
         public static bool ClearOfPost(float rockRadius, float paper) =>
-            RockSpawn(rockRadius).x - rockRadius >= LowerEdge(paper).x + PostHalf;
+            RockSpawn(rockRadius).x - rockRadius >= PostCenter(paper) + PostHalf;
 
         /// <summary>¿La roca nace encima del pedestal de atras (cae ahi y no al piso ni entre patas)?</summary>
         public static bool LandsOnCatch(float rockRadius)
@@ -118,7 +123,7 @@ namespace SpellSimulator.World.Map
         }
 
         /// <summary>¿El pedestal de atras queda separado del poste?</summary>
-        public static bool CatchClearOfPost(float paper) => CatchCenter - CatchHalf >= LowerEdge(paper).x + PostHalf;
+        public static bool CatchClearOfPost(float paper) => CatchCenter - CatchHalf >= PostCenter(paper) + PostHalf;
 
         /// <summary>Avance (grados, antihorario) desde <see cref="PathStart"/>: sirve para comprobar el orden del recorrido.</summary>
         public static float AlongPath(float angle) => Mathf.Repeat(angle - PathStart, 360f);
