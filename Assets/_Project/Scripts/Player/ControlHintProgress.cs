@@ -26,6 +26,13 @@ namespace SpellSimulator.Player
         public static HintDevice CurrentDevice =>
             !PlatformDetector.IsVR ? HintDevice.Pc : PlatformDetector.HandsActive ? HintDevice.Hands : HintDevice.Controllers;
 
+        /// <summary>
+        /// ui25-textos: el texto del dispositivo en uso para avisos y pistas (PC, mandos o manos; lo que falta cae al anterior, ver
+        /// <see cref="World.DeviceTextMath"/>). Así los avisos de la HUD no muestran teclas de PC en VR ni gatillos con las manos.
+        /// </summary>
+        public static string Text(string pc, string controllers, string hands = null) =>
+            World.DeviceTextMath.For(CurrentDevice, pc, controllers, hands);
+
         /// <summary>Hay algo aprendido (la fila de Ajustes ofrece «Volver a mostrar»).</summary>
         public static bool AnyLearned
         {

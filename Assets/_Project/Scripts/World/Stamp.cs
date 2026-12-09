@@ -77,7 +77,8 @@ namespace SpellSimulator.World
         // ---- Interfaz (HUD de abajo)
         public string HudName => string.IsNullOrEmpty(glyph) ? $"Sello {sizeName}" : $"Sello {sizeName}: {DisplayName} ({charges})";
         public Color HudColor => new Color(0.65f, 0.4f, 0.85f);
-        public string HudHints => string.IsNullOrEmpty(glyph) ? "Vacia: abri un glifo en el grimorio (T) y 'Cargar en el sello' | Q: arrojar" : "Clic: estampar | Q: arrojar";
+        // ui25-textos (A9): «Vacía» no es una tecla (antes salía dibujada como tecla); el grimorio sin la T, que es de PC.
+        public string HudHints => string.IsNullOrEmpty(glyph) ? "Sello vacío: cargalo desde un glifo del grimorio | Q: arrojar" : "Clic: estampar | Q: arrojar";
         public float HudGauge => -1f;
 
         // En la mano una estampa enorme taparia la camara: se ve a un tamaño comodo (estampa igual al tamaño real).
@@ -147,7 +148,9 @@ namespace SpellSimulator.World
             if (!AimAtCanvas(out RaycastHit hit, out DrawingCanvas canvas)) return;
             if (string.IsNullOrEmpty(glyph) || charges <= 0)
             {
-                Say("El sello esta vacio. Abri el grimorio en un glifo y cargalo (G o Ctrl+Z / A apuntando al libro).");
+                Say(ControlHintProgress.Text("El sello está vacío. Abrí el grimorio (T) en un glifo y apretá «Cargar en el sello».",
+                    "El sello está vacío. Abrí el grimorio (Y) en un glifo y apretá «Cargar en el sello».",
+                    "El sello está vacío. Abrí el grimorio (juntá y separá las palmas) en un glifo y tocá «Cargar en el sello»."));
                 return;
             }
             var entry = spellStrokes == null && dictionary != null ? dictionary.Dictionary.Get(glyph) : null;
@@ -202,8 +205,14 @@ namespace SpellSimulator.World
         public void OnSecondaryUseStart()
         {
             var book = Grimoire.Instance;
-            if (book == null || !book.IsOpen) { Say("Abri el grimorio (T) en un glifo y apreta el boton Cargar en el sello."); return; }
-            if (!Aim(out RaycastHit hit, ~0) || !book.Owns(hit.collider)) { Say("Apunta al grimorio para cargar el sello."); return; }
+            if (book == null || !book.IsOpen)
+            {
+                Say(ControlHintProgress.Text("Abrí el grimorio (T) en un glifo y apretá el botón «Cargar en el sello».",
+                    "Abrí el grimorio (Y) en un glifo y apretá el botón «Cargar en el sello».",
+                    "Abrí el grimorio (juntá y separá las palmas) en un glifo y tocá el botón «Cargar en el sello»."));
+                return;
+            }
+            if (!Aim(out RaycastHit hit, ~0) || !book.Owns(hit.collider)) { Say("Apuntá al grimorio para cargar el sello."); return; }
             string g = book.CurrentGlyph;
             if (g == null) { Say("Abri un glifo en el grimorio y apreta el boton Cargar en el sello."); return; }
             Load(g);

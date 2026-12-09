@@ -120,10 +120,17 @@ namespace SpellSimulator.World
         private const string VrEraserHints = "Apoyá la goma o Gatillo de arriba: borrar | Gatillo de abajo: un toque suelta · en la cintura, guarda | X: deshacer el último trazo | B mantenido: dejar flotando"
             + " | Stick der. clic: vista de frente";
         private const string VrCleanerHints = "Gatillo de arriba: limpiar el lienzo | Gatillo de abajo: un toque suelta · en la cintura, guarda";
+        // ui25-textos (B2): con las manos, gestos (pellizco, abrir la mano, reloj derecho, marco) en vez de gatillos y botones.
+        private const string HandPenHints = "Pellizco o apoyar la punta: dibujar | Abrir la mano: soltar · en la cintura, guarda | Reloj der.: deshacer · recargar"
+            + " | Tinta: mojá la punta en un tintero | Marco con los dedos: vista de frente";
+        private const string HandEraserHints = "Pellizco o apoyar la goma: borrar | Abrir la mano: soltar · en la cintura, guarda | Reloj der.: deshacer"
+            + " | Marco con los dedos: vista de frente";
+        private const string HandCleanerHints = "Pellizco: limpiar el lienzo | Abrir la mano: soltar · en la cintura, guarda";
         private const string PenHintsCycle = "Clic: dibujar | Ctrl+Z: deshacer | R: tinta | V: cambiar tinta | Q: arrojar";
         /// <summary>True si V puede cambiar la tinta (cinturon y cartuchos de 2+ clases). Lo mantiene PlayerInteractor al cambiar el stock.</summary>
         public static bool InkCycleAvailable { get; set; }
-        public string HudHints => PlatformDetector.IsVR ? (kind == ToolKind.Pen ? VrPenHints : kind == ToolKind.Eraser ? VrEraserHints : VrCleanerHints)
+        public string HudHints => PlatformDetector.IsVR && PlatformDetector.HandsActive ? (kind == ToolKind.Pen ? HandPenHints : kind == ToolKind.Eraser ? HandEraserHints : HandCleanerHints)
+            : PlatformDetector.IsVR ? (kind == ToolKind.Pen ? VrPenHints : kind == ToolKind.Eraser ? VrEraserHints : VrCleanerHints)
             : kind == ToolKind.Pen ? (InkCycleAvailable ? PenHintsCycle : PenHints)
             : kind == ToolKind.Eraser ? "Clic: borrar | Ctrl+Z: deshacer | Rueda: tamaño | Q: arrojar" : "Clic: limpiar el lienzo | Q: arrojar";
         public float HudGauge => kind == ToolKind.Pen ? ink.Fraction : -1f;
@@ -449,7 +456,9 @@ namespace SpellSimulator.World
 
         private void ReportNoInk()
         {
-            Hud.Notify("ink", $"Sin tinta ({toolName}): recarga con R junto a un tintero", 0f); // permanente hasta recargar
+            // ui25-textos (A2): el control de recargar del dispositivo en uso.
+            Hud.Notify("ink", $"Sin tinta ({toolName}): " + ControlHintProgress.Text("recargá con R junto a un tintero", "recargá con A o mojá la punta en un tintero",
+                "mojá la punta en un tintero o tocá «Recargar» en el reloj derecho"), 0f); // permanente hasta recargar
             Haptics.Pulse(HandType.Right, 0.5f, 0.15f);
             InkRanOut?.Invoke(this);
         }

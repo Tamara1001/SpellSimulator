@@ -604,7 +604,7 @@ namespace SpellSimulator.Player
         {
             vrCrouchLatched = crouched;
             // Aviso junto a la mano (vibración + cartelito) en vez del cartel de la HUD.
-            ActionFeedback.Done(crouched ? PlayerAction.Crouch : PlayerAction.Stand, crouched ? "Agachado (A o stick abajo: levantarte)" : "De pie");
+            ActionFeedback.Done(crouched ? PlayerAction.Crouch : PlayerAction.Stand, crouched ? "Agachado (stick der. arriba o abajo: levantarte)" : "De pie"); // ui25-textos (A4): la A ya no levanta, recarga
         }
 
         /// <summary>[VR] El stick derecho vertical esta acercando o alejando algo: no agacha. Lo fija el interactor.</summary>

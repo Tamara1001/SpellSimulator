@@ -73,7 +73,8 @@ namespace SpellSimulator.Lab
         private HoverTint tint;
 
         /// <summary>Texto de la pista junto a la mira (constante cacheada: se compara por referencia).</summary>
-        public string HelpText => helpText;
+        public string HelpText => PlatformDetector.IsVR ? (PlatformDetector.HandsActive ? helpHands : helpVr) : helpText;
+        private string helpVr = "", helpHands = "";
         /// <summary>Tipo de control, pieza que gira o se desliza y valor actual normalizado (para el harness).</summary>
         public LabControlKind Kind => kind;
         public Transform Movable => movable;
@@ -105,7 +106,12 @@ namespace SpellSimulator.Lab
             detentLabels = this.detents > 0 ? new string[this.detents] : null;
 
             string verb = kind == LabControlKind.Slider ? "arrastrar" : kind == LabControlKind.Knob ? "girar" : "cambiar";
-            helpText = this.label + " | Clic: " + verb + (PlatformDetector.IsVR ? (kind == LabControlKind.Slider ? " (mové la mano por el riel)" : " (girá la muñeca)") + " | Stick: ajuste fino" : " (mouse) | Rueda: un paso");
+            // ui25-textos (B6): en VR el control se nombra por el dispositivo (Gatillo de arriba con mandos, pellizco con las manos) y con
+            // las manos no hay stick para el ajuste fino.
+            string how = kind == LabControlKind.Slider ? " (mové la mano por el riel)" : " (girá la muñeca)";
+            helpText = this.label + " | Clic: " + verb + " (mouse) | Rueda: un paso";
+            helpVr = this.label + " | " + SpellSimulator.UI.ControlScheme.TriggerName + ": " + verb + how + " | Stick: ajuste fino";
+            helpHands = this.label + " | Pellizco: " + verb + how;
             ready = get != null && set != null;
             shownValue = float.NaN;
             Refresh();

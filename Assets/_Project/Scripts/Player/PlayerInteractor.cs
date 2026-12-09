@@ -264,7 +264,8 @@ namespace SpellSimulator.Player
             // Tinteros: los portatiles se guardan como cartucho, los fijos no se levantan.
             if (currentHovered is World.Inkwell inkwell)
             {
-                if (!inkwell.Portable) Hud.Notify("inkinfo", "Tintero fijo: apuntalo y apreta R para recargar", 2f);
+                if (!inkwell.Portable) Hud.Notify("inkinfo", ControlHintProgress.Text("Tintero fijo: apuntalo y apretá R para recargar",
+                    "Tintero fijo: mojá la punta o apuntalo y apretá A", "Tintero fijo: mojá la punta de la pluma o el índice"), 2f); // ui25-textos (A3)
                 else if (inkSupply != null && !inkSupply.Cartridges.CanCarry(inkwell.Kind))
                     Hud.Notify("inkinfo", "Necesitas el cinturon para llevar tintas de distintas clases", 3f);
                 else if (!inkwell.TryPocket(inkSupply)) Hud.Notify("inkinfo", "Sin lugar para mas cartuchos", 2f);
@@ -279,7 +280,9 @@ namespace SpellSimulator.Player
                 else
                 {
                     SetBelt(true);
-                    Hud.Notify("belt", "Cinturon equipado: guarda una clase de tinta por slot (V cambia la activa)", 3f);
+                    Hud.Notify("belt", ControlHintProgress.Text("Cinturón equipado: guarda una clase de tinta por slot (V cambia la activa)",
+                        "Cinturón equipado: guarda una clase de tinta por frasco (A mantenida cambia la activa)",
+                        "Cinturón equipado: guarda una clase de tinta por frasco (tocá la tinta en la muñeca para cambiarla)"), 3f); // ui25-textos (A3)
                     currentHovered = null;
                     Destroy(belt.gameObject);
                 }
@@ -523,7 +526,8 @@ namespace SpellSimulator.Player
                 // Tintero apuntado: fijo = recarga (clase del tintero); portatil = hay que guardarlo con E.
                 if (hoveredInkSource is World.Inkwell well && well.Portable)
                 {
-                    Hud.Notify("inkinfo", "Guardalo con E para tener sus cartuchos", 2f);
+                    Hud.Notify("inkinfo", ControlHintProgress.Text("Guardalo con E para tener sus cartuchos", "Agarralo con el gatillo de abajo para tener sus cartuchos",
+                        "Cerrá la mano sobre el frasco para tener sus cartuchos"), 2f); // ui25-textos (A3)
                     return;
                 }
                 if (user.Ink.Missing <= 0f && (!(hoveredInkSource is World.Inkwell same) || user.LoadedInk == same.Kind)) return;

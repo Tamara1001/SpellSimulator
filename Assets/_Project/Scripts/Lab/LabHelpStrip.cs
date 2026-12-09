@@ -130,7 +130,8 @@ namespace SpellSimulator.Lab
                 return Line("Objeto elegido · " + def.Label + (boxToo ? "" : " (solo papel)"), def.Help);
             }
             LabVariableDef env = LabCatalog.Get((LabVariableId)binding.Variable);
-            return Line(env.Label, "Doble clic: valor por defecto · Rueda: un paso.");
+            // ui25-textos (A12): en VR no hay doble clic ni rueda; las flechas ◀ ▶ dan un paso.
+            return Line(env.Label, SpellSimulator.Player.PlatformDetector.IsVR ? "Flechas ◀ ▶: un paso." : "Doble clic: valor por defecto · Rueda: un paso.");
         }
 
         /// <summary>Dos renglones: titulo dorado y la ayuda.</summary>

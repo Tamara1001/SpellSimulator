@@ -44,6 +44,8 @@ namespace SpellSimulator.Learning
         public const string LecternHintHands = "Pellizco: la hoja · cerrar la mano: el libro";
         public const string LecternHintPc = "E: leerlo en grande";
         public const string BookHintPanel = "A/X: verlo en el panel";
+        /// <summary>ui25-textos (B5): con las manos no hay A ni X; se toca el botón del libro.</summary>
+        public const string BookHintPanelHands = "tocá «Ver en panel»";
         public const string Gold = "#c9a24a";
 
         /// <summary>Titulo con inicial grande en rojo y el resto en versalitas.</summary>
@@ -82,20 +84,21 @@ namespace SpellSimulator.Learning
                 Row("Pluma gruesa", "trazo ancho, gasta más", 30) +
                 Row("Goma", "borra trazo a trazo", 30) +
                 Row("Trapo", "limpia toda la hoja", 30) +
-                Row("Tintero", "recarga la pluma (R)", 30) +
+                Row("Tintero", "recarga la pluma", 30) +
                 Row("Sello", "copia un glifo del libro", 30) +
                 "\nPapeles, cuadernos, pizarras y caballetes son superficies para dibujar. Cajas, pesas y piedras se mueven y se arrojan.",
                 "Cómo se usan",
-                "Con <b>E</b> tomás una herramienta y queda en tu barra (<b>1-2-3</b>): <b>clic izquierdo</b> la usa y <b>Ctrl+Z</b> o <b>G</b> deshace.\n\n" +
-                "Con <b>E</b> sobre una hoja, una caja o este libro, lo tomás con la otra mano (hojas y libretas, en la mano; lo grande, arrastrado): <b>F</b> da vuelta la hoja y, mientras mantenés <b>Tab</b>, la hoja viene delante de tu cara para dibujar cómodo (al soltar Tab vuelve a la mano)."),
+                "Una herramienta que tomás queda en tu mano principal y en tu barra: con ella dibujás, borrás o limpiás, y siempre podés deshacer el último trazo.\n\n" +
+                "Una hoja, una caja o este libro se toman con la otra mano: las hojas y libretas quedan en la mano y lo grande se arrastra. La hoja se puede dar vuelta y traer delante de la cara para dibujar cómodo.\n\n" +
+                $"<i><color={Faded}>Los controles de cada dispositivo están en Pausa → Controles y ayuda.</color></i>"),
             new GrimoireSpread(
                 "El dibujo",
                 "Dibujá el sigilo grande y centrado. Agregá los signos alrededor, sin tocarlo. Cerrá el anillo de un solo trazo: ahí se lanza.\n\n" +
-                "El hechizo sale por la <b>cara con tinta</b> de la hoja: dala vuelta (<b>F</b>) para apuntarlo.\n\n" +
+                "El hechizo sale por la <b>cara con tinta</b> de la hoja: dala vuelta para apuntarlo.\n\n" +
                 "Cuanto más grande el anillo, más fuerte el hechizo.",
                 "Este libro",
-                "<b>T</b> (en VR, <b>Y</b>, o sacalo de la cintura con el gatillo de abajo) lo abre y lo cierra. Apuntá y hacé <b>clic</b>; <b>Z / X</b> o <b>flechas</b> pasan páginas. En VR, apuntá a la flecha del libro y apretá el gatillo o tocala con la mano.\n\n" +
-                "<b>E</b> lo mueve o suelta. En VR mantené el gatillo de abajo para moverlo. En PC, <b>B</b> lo fija a la vista.\n\n" +
+                "Se abre y se cierra con <b>T</b> en PC; en VR, con <b>Y</b>, juntando y separando las palmas o sacándolo de la cintura. Para pasar páginas apuntá a la flecha del libro: <b>clic</b> en PC (o <b>Z / X</b>), gatillo de arriba con mandos, pellizco con las manos; también podés tocarla con el dedo o la punta del mando.\n\n" +
+                "En PC, <b>E</b> lo mueve o suelta y <b>B</b> lo fija a la vista. En VR se agarra como cualquier objeto.\n\n" +
                 "Cada glifo descubierto queda escrito en <b>Glifos</b>."),
         };
 
@@ -108,8 +111,8 @@ namespace SpellSimulator.Learning
                 "Un sello cerrado se lanza al instante por la cara con tinta. Si el anillo queda <b>abierto</b>, el sello está preparado: brilla y espera a que lo cierres.\n\n" +
                 "También se dibuja sobre el piso, la torre y las cajas: el sello se pega ahí y sale hacia afuera. Un cráter, fuego o agua encima lo rompen.",
                 "Sellos",
-                "Hay sellos en la mesa del campo y en el escritorio. Tomá uno (<b>E</b>), abrí un glifo en <b>Glifos</b> y apretá <b>Cargar en el sello</b>.\n\n" +
-                "Después, <b>clic izquierdo</b> sobre un papel o el piso para estamparlo (5 usos). Un sigilo sale con el anillo abierto: cerralo con la pluma."),
+                "Hay sellos en la mesa del campo y en el escritorio. Tomá uno, abrí un glifo en <b>Glifos</b> y apretá <b>Cargar en el sello</b>.\n\n" +
+                "Después usalo sobre un papel o el piso para estamparlo (5 usos). Un sigilo sale con el anillo abierto: cerralo con la pluma."),
             new GrimoireSpread(
                 "En objetos",
                 "Las <b>piedras de impacto</b> y la <b>placa de presión</b> guardan el sello armado: dibujalo cerrado y se lanza con un golpe fuerte o con peso encima.\n\n" +
@@ -120,6 +123,34 @@ namespace SpellSimulator.Learning
         };
 
         // ---------------------------------------------------------------- Controles
+
+        /// <summary>
+        /// ui25-textos (B7, Tamara): el único juego de gestos con las manos, el de la guía (Docs/GAME_DESIGN.md → «Manos sin mandos»), igual
+        /// que el cartel de controles (<see cref="Player.VrControlsPanel.HandsText"/>) y la chuleta: girar la muñeca como para mirar la hora
+        /// abre los menús de muñeca. Los toques en muñeca y dorso siguen andando, pero ya no se enseñan.
+        /// </summary>
+        public static readonly string Hands =
+            Heading("Con las manos") + "\n" +
+            Intro("Girá la muñeca como para mirar la hora: se abre el reloj de esa mano.") +
+            Row("Apuntar", "el rayo sale de la mano estirada", 44) +
+            Row("Pellizco", "índice y pulgar: usá la herramienta, apretá botones y dibujá de lejos; también toma las plumas", 44) +
+            Row("Cerrar la mano", "agarra; abrirla quieta suelta; tirando rápido, arroja", 44) +
+            Row("Palma arriba", "abrí la mano subiéndola suave: deja flotando lo agarrado", 44) +
+            Row("Caminar", "mano izq.: pellizco en el aire y arrastrá (poco = despacio)", 44) +
+            Row("Teletransporte", "señalá con el índice izq. y tocá el costado del dedo mayor con el pulgar", 44) +
+            Row("Girar", "mano der.: pulgar arriba y golpe al costado", 44) +
+            Row("Saltar", "pulgar arriba der. y golpe hacia arriba", 44) +
+            Row("Agacharse", "pulgar arriba der. y golpe hacia abajo", 44) +
+            Row("Pintar con el dedo", "apoyá el índice en el lienzo; mojalo en un tintero para otra tinta", 44) +
+            Row("Reloj izq.", "herramientas y tintas: tocá una celda con el índice derecho", 44) +
+            Row("Reloj der.", "deshacer, dejar flotando, recargar, fijar grimorio, ayuda, menú, cinturón aquí, altura, limpiar dedo", 44) +
+            Row("Hoja en la mano", "pellizcala con la otra mano y arrastrá: la aleja o la acerca", 44) +
+            Row("Hojear", "pellizcá el borde y arrastralo, o barré la página; tocá una pestaña: salta a esa hoja", 44) +
+            Row("Lo que flota", "empujalo con la palma abierta o tiralo hacia vos", 44) +
+            Row("Sacudir la mano", "abierta sobre la hoja: borra el trazo más cercano; lejos: limpia el dedo", 44) +
+            Row("Palmas", "juntalas y separalas: grimorio", 44) +
+            Row("Marco", "pulgares e índices de las dos manos: lienzo de frente", 44) +
+            Row("Menú", "palma izq. a la cara + pellizco; adentro, pellizcá «Volver»", 44);
 
         public static readonly GrimoireSpread[] Controls =
         {
@@ -184,26 +215,8 @@ namespace SpellSimulator.Learning
                 Row("Clic stick izq.", "toque en marcha: corré; mantené: controles", 44) +
                 Row("Clic stick der.", "vista de frente del lienzo", 44) +
                 Row("Y / Menú", "Y: grimorio (mantener: reinicia); Menú: pausa", 44) +
-                // Modo manos (tanda manos4 de vr-manos): se toca con el indice de la otra mano; muñeca = A/X, dorso de la mano = B.
-                "\n" + Heading("Con las manos") + "\n" +
-                Intro("Tocá con el índice de la otra mano: la muñeca es A/X; el dorso de la mano, B.") +
-                Row("Cerrar la mano", "agarra; abrirla quieta suelta; tirando rápido, arroja", 44) +
-                // manos21 de vr-manos: paso fino al caminar y la hoja (o lo sostenido a distancia) con el pellizco de la otra mano.
-                Row("Caminar", "pellizco izq. en el aire y arrastrá: poco = despacio", 44) +
-                Row("Hoja en la mano", "pellizcala con la otra y arrastrá: la aleja o la acerca", 44) +
-                // manos6/manos7 de vr-manos: las herramientas de dibujo tambien con pellizco; lo que flota se empuja o se trae.
-                Row("Pellizco", "cualquier pluma (también del cinturón)", 44) +
-                Row("Hojear", "pellizcá el borde y arrastralo (cerrar la mano agarra el libro), o barré la página; tocá una pestaña: salta a esa hoja", 44) +
-                Row("Lo que flota", "empujalo con la palma: lo lanza; tirá: lo trae", 44) +
-                // manos8 (G9): sacudir la mano abierta. Deshacer sigue en la muñeca izquierda.
-                Row("Sacudir la mano", "abierta sobre la hoja: borra el trazo más cercano; lejos: limpia la tinta del dedo", 44) +
-                Row("Muñeca izq.", "deshace", 44) +
-                Row("Muñeca der.", "recarga; mantener: cambia la tinta", 44) +
-                Row("Dorso mano der.", "soltá; mantener: arrojá la herramienta", 44) +
-                Row("Palmas", "juntalas y abrilas: grimorio", 44) +
-                Row("Marco", "pulgares e índices: lienzo de frente", 44) +
-                Row("Reloj", "mirá la hora: izq. objetos; der. botones (Ayuda, Fijar grimorio)", 44) +
-                Row("Menú", "palma izq. + pellizco; adentro, pellizcá «Volver»", 44)),
+                // ui25-textos (B7): el juego único de gestos con las manos, compartido con la pausa (Controles y ayuda).
+                "\n" + Hands),
             // tanda gamepad21: el mando completo, coherente con PC (Docs/GAME_DESIGN.md → «Mando»; PlayerInputReader.Gamepad).
             new GrimoireSpread(
                 "Mando",

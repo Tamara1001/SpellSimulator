@@ -36,14 +36,21 @@ namespace SpellSimulator.UI
         /// pistas de la herramienta (manos3, Tamara 2026-12-07); así entran las 5 filas útiles (p. ej. la vista de frente).</param>
         /// <param name="holding">Esta mano lleva algo agarrado (no herramienta).</param>
         /// <param name="holdingPageable">Lo agarrado tiene paginas.</param>
+        /// <param name="hands">ui25-textos (B2): con las manos rastreadas; las filas de lo agarrado explican gestos, no gatillos ni botones.</param>
         public static List<HudText.Hint> Compose(string mainHints, bool mainIsThisHand, bool mainUsesInk, bool holding,
-            bool holdingPageable, List<HudText.Hint> into = null)
+            bool holdingPageable, List<HudText.Hint> into = null, bool hands = false)
         {
             into ??= new List<HudText.Hint>(MaxRows);
             into.Clear();
             if (mainIsThisHand && !string.IsNullOrEmpty(mainHints))
             {
                 HudText.ParseHints(ControlScheme.ConvertHints(mainHints, ControlDevice.Vr), into);
+            }
+            else if (holding && hands)
+            {
+                into.Add(new HudText.Hint("Abrir la mano", "Quieta: soltar · tirando: lanzar"));
+                into.Add(new HudText.Hint("Palma arriba", "Abrila subiendo suave: dejar flotando"));
+                if (holdingPageable) into.Add(new HudText.Hint("Pellizco en el borde", "Pasar página"));
             }
             else if (holding)
             {

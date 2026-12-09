@@ -82,8 +82,11 @@ namespace SpellSimulator.Player
 
             // Boton Menu (≡) del control izquierdo = menu del juego (PlayerInputReader.VrMenuButton). El clic del stick derecho pasa a
             // ser la vista de frente del lienzo (Tamara 2026-12-07).
-            Hud.Notify("vrmenu", "Botón Menú (≡): menú", 6f);
+            // ui25-textos (B3): unos segundos después, con el texto de manos o de mandos.
+            menuHintAt = Time.unscaledTime + VrStartHints.Delay;
         }
+
+        private float menuHintAt = -1f;
 
         private void OnDestroy() => Restore();
         private void OnApplicationQuit() => Restore();
@@ -107,6 +110,11 @@ namespace SpellSimulator.Player
 
         private void Update()
         {
+            if (menuHintAt > 0f && Time.unscaledTime >= menuHintAt)
+            {
+                menuHintAt = -1f;
+                Hud.Notify("vrmenu", VrStartHints.Menu(PlatformDetector.HandsActive), 6f);
+            }
             if (settings == null) return;
             if ((input.VrMenuButton || input.VrMenuGesture) && MainMenu.Instance != null)
             {

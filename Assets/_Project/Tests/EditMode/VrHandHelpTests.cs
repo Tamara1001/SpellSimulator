@@ -37,5 +37,18 @@ namespace SpellSimulator.Tests
             foreach (var row in rows) Assert.AreNotEqual("Tintero", row.Key, "recargar es la A (manos3): no se agrega «Tintero»");
             Assert.AreEqual("Gatillo de arriba", rows[0].Key, "las pistas de la herramienta, desde la primera");
         }
+
+        [Test]
+        public void ConLasManos_LoAgarradoSeExplicaConGestos()
+        {
+            var rows = VrHandHelpText.Compose(null, false, false, true, true, null, true);
+            Assert.AreEqual(3, rows.Count);
+            foreach (var row in rows)
+            {
+                StringAssert.DoesNotContain("Gatillo", row.Key + row.Action);
+                StringAssert.DoesNotContain("mantenido", row.Key);
+            }
+            Assert.AreEqual("Abrir la mano", rows[0].Key);
+        }
     }
 }

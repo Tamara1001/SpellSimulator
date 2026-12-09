@@ -302,7 +302,8 @@ namespace SpellSimulator.Learning
 
             awaySeconds = 0f;
             Close();
-            Hud.Notify("book", "El grimorio volvio a tu inventario (T)", 3f);
+            Hud.Notify("book", ControlHintProgress.Text("El grimorio volvió a tu inventario (T)", "El grimorio volvió a tu cintura (Y)",
+                "El grimorio volvió a tu cintura (juntá y separá las palmas)"), 3f); // ui25-textos (A3)
         }
     }
 }

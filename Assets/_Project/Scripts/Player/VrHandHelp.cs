@@ -74,7 +74,7 @@ namespace SpellSimulator.Player
                 IHudInfo info = main.GetComponent<IHudInfo>();
                 if (info != null) { hints = info.HudHints; usesInk = info.HudGauge >= 0f; }
             }
-            VrHandHelpText.Compose(hints, mainHere, usesInk, holdHere, holdHere && interactor.HoldsPageable, rows);
+            VrHandHelpText.Compose(hints, mainHere, usesInk, holdHere, holdHere && interactor.HoldsPageable, rows, PlatformDetector.HandsActive);
             if (rows.Count == 0) return false;
             if (card == null) card = VrCard.Create(FindFirstObjectByType<UIDocument>(), "VrHandHelp", PixelWidth, PixelHeight, CardWidth);
             if (card == null) return false;

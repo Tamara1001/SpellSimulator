@@ -68,7 +68,10 @@ namespace SpellSimulator.Learning
             string emblem = FirstSigil();
             if (emblem != null) QueueTemplate(dictionary.Dictionary.Get(emblem).TemplateStrokes, center, 0.1f);
             PlaceOrnament(Left, 0f, -0.123f, 0.13f);
-            Label(Left, 0f, BarY, ContentWidth, 0.024f, $"<color={GrimoireTexts.Faded}><i>T</i> cierra   ·   <i>B</i> a pantalla</color>", SmallSize, TextAlignmentOptions.Center);
+            // ui25-textos (A5): la pista de la portada con los controles del dispositivo en uso (T y B son de PC).
+            string coverHint = ControlHintProgress.Text("<i>T</i> cierra   ·   <i>B</i> a pantalla", "<i>Y</i> cierra   ·   «Fijar» lo deja quieto",
+                "juntá y separá las palmas: cierra");
+            Label(Left, 0f, BarY, ContentWidth, 0.024f, $"<color={GrimoireTexts.Faded}>{coverHint}</color>", SmallSize, TextAlignmentOptions.Center);
 
             // Derecha: indice de secciones.
             SetTitle(Right, "Índice");
@@ -232,7 +235,8 @@ namespace SpellSimulator.Learning
             Place(Right, 0f, -0.112f, ContentWidth * 0.86f, 0.031f, "Cargar en el sello", ButtonSize, () =>
             {
                 if (World.Stamp.Held != null) World.Stamp.Held.Load(id);
-                else DebugTools.DiagnosticBus.OnDiagnosticsUpdated?.Invoke("<b>[Sello]</b> Agarra un sello (E) y volve a apretar el boton.");
+                else DebugTools.DiagnosticBus.OnDiagnosticsUpdated?.Invoke("<b>[Sello]</b> " + ControlHintProgress.Text("Agarrá un sello (E) y volvé a apretar el botón.",
+                    "Agarrá un sello (gatillo de abajo) y volvé a apretar el botón.", "Agarrá un sello (cerrá la mano) y volvé a tocar el botón."));
             });
             Pager(i, glyphs.Count, () => Step(-1), () => Step(1));
         }
