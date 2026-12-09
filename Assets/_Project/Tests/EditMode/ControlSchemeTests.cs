@@ -75,7 +75,7 @@ namespace SpellSimulator.Tests
         [Test]
         public void ToRich_ColoreBotones()
         {
-            Assert.AreEqual("<b><color=#FFD27A>Agarre</color></b> · Saltear", ControlScheme.ToRich("[Agarre] · Saltear"));
+            Assert.AreEqual("<b><color=#B83D47>Agarre</color></b> · Saltear", ControlScheme.ToRich("[Agarre] · Saltear"));
             Assert.AreEqual("<b>1</b> x", ControlScheme.ToRich("[1] x"));
             Assert.AreEqual("sin corchetes", ControlScheme.ToRich("sin corchetes"));
         }

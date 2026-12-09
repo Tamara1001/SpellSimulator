@@ -280,8 +280,19 @@ namespace SpellSimulator.World
             Vector3 p = transform.InverseTransformPoint(local.Root.position);
             bool c = !crouched && TerraceRules.Crouched(p, movement.IsLow);
             bool j = !jumped && TerraceRules.Jumped(p, movement.IsGrounded);
+            if (c) Hints.Done(TerraceHints.CrouchTopic); // solo lo que hizo el jugador (no el salteo ni el smoke)
+            if (j) Hints.Done(TerraceHints.JumpTopic);
             if (c || j) MarkTerraceDone(c, j);
+            // iconos23: junto a la viga o al muro unos segundos sin pasarlo → pista de primeras veces con el control del dispositivo.
+            float dt = Time.deltaTime;
+            if (TerraceHints.Tick(ref beamHintTimer, ref beamHintShown, TerraceHints.NearBeam(p), crouched, dt))
+                Hints.Show(TerraceHints.CrouchTopic, TerraceHints.CrouchText(ControlHintProgress.CurrentDevice), TerraceHints.Seconds);
+            if (TerraceHints.Tick(ref wallHintTimer, ref wallHintShown, TerraceHints.NearWall(p), jumped, dt))
+                Hints.Show(TerraceHints.JumpTopic, TerraceHints.JumpText(ControlHintProgress.CurrentDevice), TerraceHints.Seconds);
         }
+
+        private float beamHintTimer, wallHintTimer;
+        private bool beamHintShown, wallHintShown;
 
         private void Apply()
         {

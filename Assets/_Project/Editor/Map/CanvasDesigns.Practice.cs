@@ -258,6 +258,13 @@ namespace SpellSimulator.EditorTools.Map
             label.fontSizeMax = 0.7f;
             label.color = SignInk;
             label.text = $"<b>{title}</b>\n{hint}";
+            // iconos23: ícono de la zona o del objeto a la izquierda del tablero (SignIconMath por el nombre); el texto se corre a la derecha.
+            float iconWidth = SignIcons.Add(go, material, new Vector3(0f, 1.45f, 0f), 1.0f, 0.55f, -0.025f);
+            if (iconWidth > 0f)
+            {
+                label.rectTransform.sizeDelta = new Vector2(1.0f - iconWidth - 0.04f, 0.5f);
+                labelGo.transform.localPosition = new Vector3((iconWidth - 0.04f) * 0.5f, 1.45f, -0.03f);
+            }
             Undo.RegisterCreatedObjectUndo(go, name);
         }
     }

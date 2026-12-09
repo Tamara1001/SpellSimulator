@@ -124,17 +124,20 @@ namespace SpellSimulator.UI
             return KeyShape.Key;
         }
 
-        /// <summary>Color (hex sin #) con el que se resalta un boton en los carteles; vacio si no tiene.</summary>
+        /// <summary>
+        /// Color de los botones en los carteles de madera y pergamino (texto de <see cref="ToRich"/>); en hex, sin #. Vacío si no es un botón.
+        /// iconos23 (Tamara): todos en el rojo tinta de la paleta (RED, el mismo del set InfoIcons). El dorado y los colores pálidos de antes
+        /// no se leían sobre la madera con la iluminación.
+        /// </summary>
+        public const string ButtonInk = "B83D47";
+
         public static string ColorOf(string name)
         {
             switch (name)
             {
-                case "Agarre": case "Gatillo": return "FFD27A";
-                case "A": return "FF9A9A";
-                case "B": return "FFD866";
-                case "X": return "8CC4FF";
-                case "Y": return "9BE8AE";
-                case "Stick": case "Stick izq.": case "Stick der.": return "D9D9D9";
+                case "Agarre": case "Gatillo": case "A": case "B": case "X": case "Y":
+                case "Stick": case "Stick izq.": case "Stick der.":
+                    return ButtonInk;
                 default: return "";
             }
         }

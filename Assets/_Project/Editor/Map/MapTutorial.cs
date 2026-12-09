@@ -1632,7 +1632,7 @@ namespace SpellSimulator.EditorTools.Map
             Vector3 look = viewer - at;
             look.y = 0f;
             // El texto se lee desde -Z.
-            var go = MapBuilder.Place(name, parent, MapBuilder.SaveMesh(b.Build("Tutorial_Note")), material, at, Quaternion.LookRotation(-look.normalized));
+            var go = MapBuilder.Place(name, parent, MapBuilder.SaveMesh(b.Build($"Tutorial_Note_{Mathf.RoundToInt(width * 100f)}x{Mathf.RoundToInt(height * 100f)}")), material, at, Quaternion.LookRotation(-look.normalized));
             go.isStatic = false;
             go.AddComponent<BoxCollider>().size = new Vector3(width, height, 0.04f);
             if (floating)
@@ -1665,6 +1665,14 @@ namespace SpellSimulator.EditorTools.Map
                 back.name = "LabelBack";
                 back.transform.localPosition = new Vector3(0f, 0f, NoteDepth * 0.5f + 0.004f);
                 back.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
+            }
+            // iconos23: ícono de la acción u objeto a la izquierda (SignIconMath por el nombre); el texto se corre a la derecha. La cara de atrás no lo lleva.
+            float iconWidth = SignIcons.Add(go, material, Vector3.zero, width, height, -NoteDepth * 0.5f);
+            if (iconWidth > 0f)
+            {
+                label.rectTransform.sizeDelta = new Vector2(width - iconWidth - 0.04f, height - 0.08f);
+                labelGo.transform.localPosition = new Vector3((iconWidth - 0.04f) * 0.5f, 0f, -NoteDepth * 0.5f - 0.004f);
+                label.alignment = TMPro.TextAlignmentOptions.Left;
             }
             return go;
         }

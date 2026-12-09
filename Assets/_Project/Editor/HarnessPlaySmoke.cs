@@ -1798,6 +1798,17 @@ namespace SpellSimulator.EditorTools
                 bool goldOut = gold == null || Flat(gold.transform.position) > SpellSimulator.EditorTools.Map.TowerBuilder.BaseRadius + 2f;
                 Check(farCards.Length == 0 && goldOut, $"torre v2: carteles pegados al muro (lejos: {farCards}) y runa de oro fuera de la torre ({goldOut})");
                 Check(portalOut && noClutter && hugging, $"torre v2: portal fuera de la torre, sin estaciones ni alquimia y muebles pegados al muro (portal fuera {portalOut}, limpio {noClutter}, sueltos: {loose})");
+                // iconos23: carteles con ícono (saltar y agacharse, con su flecha de mandos; agarrar; uno de afuera).
+                string noIcon = "";
+                foreach (string n in new[] { "Note_Tutorial_Jump", "Note_Tutorial_Crouch", "Note_Tutorial_Grab", "Sign_Lab" })
+                {
+                    var sign = GameObject.Find(n);
+                    if (sign == null || sign.GetComponent<SpellSimulator.World.SignIcon>() == null || sign.transform.Find("Icon") == null) noIcon += n + " ";
+                }
+                var jumpCard = GameObject.Find("Note_Tutorial_Jump");
+                var crouchCard = GameObject.Find("Note_Tutorial_Crouch");
+                bool arrows = jumpCard != null && jumpCard.transform.Find("IconArrowUp") != null && crouchCard != null && crouchCard.transform.Find("IconArrowDown") != null;
+                Check(noIcon.Length == 0 && arrows, $"iconos23: carteles con ícono (sin ícono: {noIcon}; flechas de saltar y agacharse {arrows}) · si falla, correr MapBuilder.Build()");
             }
 
             var columns = new System.Collections.Generic.List<SpellSimulator.Compiler.SignReading>
