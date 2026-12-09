@@ -42,6 +42,9 @@ namespace SpellSimulator.Net
 
         // Vida (0..100), VR y desmayos del jugador (PlayerListMath.PackStatus), para la lista de jugadores y el aviso de desmayo.
         private readonly NetworkVariable<ushort> status = new NetworkVariable<ushort>(PlayerListMath.PackStatus(-1, false, 0), NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Owner);
+        // altura25: altura de los ojos de pie del dueño (mm sobre los pies; 0 = todavía no): su cuerpo se ve con los ojos a esa altura.
+        private readonly NetworkVariable<ushort> standingEye = new NetworkVariable<ushort>(0, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Owner);
+        private float remoteBuiltEye; // altura25: altura de ojos con la que se armó la copia del cuerpo remoto (0 = la escala del prefab)
 
         /// <summary>Jugadores en red de esta máquina (el propio incluido), para la lista de jugadores.</summary>
         private static readonly System.Collections.Generic.List<NetPlayer> all = new System.Collections.Generic.List<NetPlayer>(8);
@@ -164,6 +167,7 @@ namespace SpellSimulator.Net
             PlayerRoster.Provider = FillRoster;
             PlayerRoster.RoomCodeProvider = CurrentRoomCode;
             status.OnValueChanged += OnStatusChanged;
+            standingEye.OnValueChanged += OnStandingEyeChanged;
             if (IsOwner)
             {
                 PlayerRegistry.LocalOwnerId = (int)OwnerClientId;
@@ -199,6 +203,7 @@ namespace SpellSimulator.Net
             all.Remove(this);
             if (all.Count == 0 && PlayerRoster.Provider == (System.Action<System.Collections.Generic.List<PlayerRosterEntry>>)FillRoster) { PlayerRoster.Provider = null; PlayerRoster.RoomCodeProvider = null; }
             status.OnValueChanged -= OnStatusChanged;
+            standingEye.OnValueChanged -= OnStandingEyeChanged;
             playerName.OnValueChanged -= OnNameChanged;
             avatarLook.OnValueChanged -= OnLookChanged;
             buddyPose.OnValueChanged -= OnBuddyChanged;
@@ -219,6 +224,22 @@ namespace SpellSimulator.Net
             int health = v != null && v.Health != null ? PlayerListMath.Percent(v.Health.Fraction) : -1;
             ushort packed = PlayerListMath.PackStatus(health, PlatformDetector.IsVR, v != null ? v.Faints : 0);
             if (packed != status.Value) status.Value = packed;
+            // altura25: y la altura de sus ojos de pie, cuando su cuerpo ya la tiene (cambia casi nunca).
+            ushort eye = FullBodyIkMath.PackEye(PlayerAvatar.LocalStandingEye);
+            if (eye != 0 && eye != standingEye.Value) standingEye.Value = eye;
+        }
+
+        /// <summary>
+        /// altura25: remoto: si la altura de ojos del dueño cambió lo bastante (llegó después de armar el cuerpo, o pasó de PC a VR), el cuerpo
+        /// se rearma con la escala nueva (sus huesos se miden al armarlo).
+        /// </summary>
+        private void OnStandingEyeChanged(ushort previous, ushort now)
+        {
+            if (IsOwner || remoteModel == null || !lookKnown) return;
+            if (!FullBodyIkMath.NeedsRescale(remoteBuiltEye, FullBodyIkMath.UnpackEye(now))) return;
+            Destroy(remoteModel.gameObject);
+            remoteModel = null; remotePose = null; remoteAppearance = null;
+            ShowLook(avatarLook.Value);
         }
 
         /// <summary>Remoto: si sumó un desmayo, se avisa a los demás (el dueño ya ve su propio cartel).</summary>
@@ -278,7 +299,9 @@ namespace SpellSimulator.Net
                 pivot.gameObject.layer = gameObject.layer;
                 pivot.SetParent(transform, false);
                 Transform copyRoot = null;
-                remoteAppearance = source != null ? source.CreateRemote(pivot, out copyRoot, out remotePose) : null;
+                // altura25: con los ojos a la altura de los del dueño (si ya llegó; si no, la escala del prefab y se rearma al llegar).
+                remoteBuiltEye = FullBodyIkMath.UnpackEye(standingEye.Value);
+                remoteAppearance = source != null ? source.CreateRemote(pivot, remoteBuiltEye, out copyRoot, out remotePose) : null;
                 // brazos25: largo de la mano del cuerpo, para agrandar las manitos de VR en proporción (se ven chicas al lado del cuerpo).
                 if (remotePose != null) remoteHandLength = FullBodyIkMath.AvatarHandLength(PlayerAvatar.HandLength(copyRoot), remotePose.ForearmLength);
                 remoteModel = pivot;

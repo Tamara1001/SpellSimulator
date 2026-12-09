@@ -11,6 +11,25 @@ namespace SpellSimulator.EditorTools
     /// </summary>
     public static class HarnessAmbientCheck
     {
+        /// <summary>
+        /// banderas25: los estandartes de la torre cuelgan pegados al muro, asi que tienen que haber medido la pared (aire detras &lt; libre)
+        /// y su material tiene que llevar ese limite; ninguna tela queda con menos aire que el minimo.
+        /// </summary>
+        private static string ClothWallCheck()
+        {
+            foreach (var cloth in Object.FindObjectsByType<AmbientCloth>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            {
+                var r = cloth.GetComponent<MeshRenderer>();
+                if (r == null || r.sharedMaterial == null || !r.sharedMaterial.HasProperty("_ClothGapBack")) continue;
+                float back = r.sharedMaterial.GetFloat("_ClothGapBack"), front = r.sharedMaterial.GetFloat("_ClothGapFront");
+                if (Mathf.Abs(back - cloth.GapBack) > 1e-4f || Mathf.Abs(front - cloth.GapFront) > 1e-4f) return "tela " + cloth.name + " sin el aire de su pared en el material";
+                if (Mathf.Min(back, front) < ClothWallMath.MinGap - 0.011f) return "tela " + cloth.name + " pegada al muro (aire " + Mathf.Min(back, front).ToString("0.00") + " m)";
+                if (!cloth.name.StartsWith("TowerBanner")) continue;
+                if (back >= ClothWallMath.FreeGap) return "estandarte " + cloth.name + " no encontro el muro detras";
+            }
+            return null;
+        }
+
         public static string Run()
         {
             var wind = AmbientWind.Current;
@@ -19,6 +38,8 @@ namespace SpellSimulator.EditorTools
             if (wind.SwayRenderers <= 0) return "ningun pasto ni copa con vaiven";
             int clothMarks = Object.FindObjectsByType<AmbientCloth>(FindObjectsInactive.Include, FindObjectsSortMode.None).Length;
             if (clothMarks > 0 && wind.ClothRenderers < clothMarks) return "telas con flameo " + wind.ClothRenderers + "/" + clothMarks;
+            string wall = ClothWallCheck();
+            if (wall != null) return wall;
             Vector4 g = Shader.GetGlobalVector("_AmbientWind");
             if (new Vector2(g.x, g.z).sqrMagnitude < 0.5f) return "_AmbientWind sin direccion";
             var motes = AmbientMotes.Current;
