@@ -219,7 +219,9 @@ namespace SpellSimulator.Player
             if (go == null) return;
             if (IsDragging && mover.HeldBody != null && mover.HeldBody.gameObject == go) { mover.End(false); return; }
             if (inventory.HeldMain == go) { DropMain(false, Vector3.zero); return; }
-            if (inventory.HandSecondary == go) DropHandSecondary();
+            if (inventory.HandSecondary == go) { DropHandSecondary(); return; }
+            // mpbarrido25: guardado en la barra o el cinturón (inactivo): sale del slot; la pose y si está activo los manda el anfitrión.
+            inventory.RemoveStowed(go);
         }
 
         /// <summary>Pedido de arrojar con esa velocidad: lo arrastrado, si no lo de la mano secundaria (VR), si no lo de la principal.</summary>

@@ -84,6 +84,21 @@ namespace SpellSimulator.Player
             return true;
         }
 
+        /// <summary>mpbarrido25: saca ese objeto de la barra si está guardado ahí (el anfitrión lo reubicó). True si estaba.</summary>
+        public bool RemoveStowed(GameObject item)
+        {
+            if (item == null) return false;
+            for (int i = 0; i < hotbar.Length; i++)
+            {
+                if (hotbar[i] != item) continue;
+                hotbar[i] = null;
+                if (HeldMain == item) HeldMain = null;
+                RaiseChanged();
+                return true;
+            }
+            return false;
+        }
+
         /// <summary>Guarda lo de la mano principal (sigue en su slot). Sin evento: lo emite la operacion que sigue.</summary>
         public void Stow() => HeldMain = null;
 

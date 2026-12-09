@@ -511,7 +511,13 @@ namespace SpellSimulator.Net
             for (int i = 0; i < bodies.Count; i++)
             {
                 NetBody b = bodies[i];
-                if (b != null && b.HeldBy == (int)clientId) ServerFinishHold(b, b.Rb.position, b.Rb.rotation, Vector3.zero, Vector3.zero, false);
+                if (b == null || b.HeldBy != (int)clientId) continue;
+                // mpbarrido25: lo que tenía guardado en la barra o el cinturón llega inactivo: vuelve a su lugar (si no, quedaba perdido: el
+                // reinicio del mundo no encuentra objetos inactivos).
+                bool stowed = !b.gameObject.activeSelf;
+                if (stowed) b.gameObject.SetActive(true);
+                ServerFinishHold(b, b.Rb.position, b.Rb.rotation, Vector3.zero, Vector3.zero, false);
+                if (stowed && b.TryGetComponent(out Respawnable respawnable)) respawnable.Respawn("su dueño se fue de la sala");
             }
         }
 
@@ -532,6 +538,10 @@ namespace SpellSimulator.Net
             {
                 body.LocalHeld = true;
                 body.SuppressRelease = false;
+                // mpbarrido25: soltó y volvió a agarrar antes de avisar (el aviso de soltar sale al final del cuadro): para el anfitrión lo
+                // sigue sosteniendo, no hay nada que mandar.
+                if (body.PendingRelease) { body.PendingRelease = false; return; }
+                body.AwaitingGrabAck = true;
                 using (var w = new FastBufferWriter(2, Allocator.Temp))
                 {
                     w.WriteValueSafe(body.Id);
@@ -575,6 +585,7 @@ namespace SpellSimulator.Net
             body.LocalHeld = false;
             body.PendingRelease = false;
             body.SuppressRelease = false;
+            body.AwaitingGrabAck = false;
             body.BecomeFollower();
         }
 
@@ -601,7 +612,7 @@ namespace SpellSimulator.Net
                 }
                 return;
             }
-            if (body.HeldBy == (int)sender) return; // pedido repetido
+            if (body.HeldBy == (int)sender) { SendHeld(body, (int)sender); return; } // pedido repetido: se confirma igual (mpbarrido25: el cliente espera la confirmación)
             applyingNet = true;
             PinnedBody.Unpin(body.Rb);
             body.Holdable.SetHeldBy((int)sender);
@@ -1038,7 +1049,17 @@ namespace SpellSimulator.Net
         {
             if (!byId.TryGetValue(id, out NetBody b) || b == null) return;
             int me = PlayerRegistry.LocalOwnerId;
-            if (owner == me) return; // confirmacion de lo que ya sostengo
+            if (owner == me)
+            {
+                // Confirmación de lo que sostengo. mpbarrido25: si ya lo solté (lo soltó una respuesta vieja), se lo devuelvo al anfitrión; si no,
+                // quedaba «agarrado para siempre» en su máquina, congelado y sin que nadie lo pudiera agarrar.
+                b.AwaitingGrabAck = false;
+                if (!b.LocalHeld) SendRelease(b);
+                return;
+            }
+            // mpbarrido25: soltar y volver a agarrar rápido: el «suelto» del primer agarre llega después de mandar el segundo «agarro»; se ignora
+            // (la confirmación o el rechazo del segundo llegan detrás).
+            if (owner == Holdable.NoOwner && b.LocalHeld && b.AwaitingGrabAck) return;
             if (b.LocalHeld) ForceRelease(b); // el servidor decidio otra cosa (lo tiene otro, o se reinicio el mundo)
             applyingNet = true;
             if (owner == Holdable.NoOwner) b.Holdable.Release(); else b.Holdable.SetHeldBy(owner);
@@ -1049,7 +1070,9 @@ namespace SpellSimulator.Net
         {
             if (!began || nm.IsServer) return;
             r.ReadValueSafe(out ushort id);
-            if (byId.TryGetValue(id, out NetBody b) && b != null && b.LocalHeld) ForceRelease(b);
+            if (!byId.TryGetValue(id, out NetBody b) || b == null) return;
+            b.AwaitingGrabAck = false;
+            if (b.LocalHeld) ForceRelease(b);
         }
 
         private void OnResetMessage(ulong sender, FastBufferReader r)
@@ -1091,7 +1114,11 @@ namespace SpellSimulator.Net
                 if (b == null) continue;
                 if (b.CurrentMode == NetBody.Mode.RemoteDriven)
                 {
+                    // mpbarrido25: lo guardado (inactivo) vuelve a estar en el mundo para que el reinicio lo reubique, y el cliente se entera
+                    // de que ya no lo tiene (antes no salía ningún aviso y cada máquina lo veía en otro lado).
+                    if (!b.gameObject.activeSelf) b.gameObject.SetActive(true);
                     applyingNet = true; b.Holdable.Release(); applyingNet = false;
+                    SendHeld(b, Holdable.NoOwner);
                     b.BecomeSimulated();
                 }
                 b.EverSent = false;
