@@ -5,6 +5,9 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-09 — Lo que flota responde con más vida (flotar20)
+- `FloatSpringMath`/`PinnedBody`: resortes más blandos con algo de inercia (ζ ≈ 0,5, sin vaivén quieto). Lo que flota vuelve también de costado (correa de 1,5 m: un golpe fuerte lo deja lejos) y de giro (correa de 30°): al empujarlo, tocarlo o con el viento se corre, se inclina y vuelve. El empujón de la palma en VR lo inclina; lo traído con la palma se queda donde frena (`PinnedBody.Drift`). Tests actualizados.
+
 ## 2026-12-09 — Espejo: el vestidor se cierra con E, Esc, B o alejándose (espejo20)
 
 - E sobre el espejo volvía a llamar a `OpenCharacter`, que cierra y reabre el libro, así que el vestidor no se cerraba nunca. Ahora `MirrorWardrobe` alterna: con el vestidor abierto, E (o el gatillo) sobre ese espejo lo cierra, y el cartel dice «Cerrar apariencia». Esc ya lo cerraba el grimorio.

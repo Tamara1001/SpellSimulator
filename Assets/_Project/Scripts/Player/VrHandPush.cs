@@ -62,6 +62,12 @@ namespace SpellSimulator.Player
                 target.linearVelocity = push > 0
                     ? facing * LaunchSpeed + Vector3.up * 0.5f
                     : (palm - target.worldCenterOfMass).normalized * PullSpeed + Vector3.up * 1f;
+                // flotar20: lo que flota se inclina con el empujon y vuelve; lo traido hacia uno se queda donde frena.
+                if (PinnedBody.IsFloating(target))
+                {
+                    if (push > 0) target.angularVelocity += FloatSpringMath.PushTumble(facing);
+                    else PinnedBody.Drift(target);
+                }
             }
             Holdable.Mark(body, Holdable.NoOwner);
             if (target.isKinematic) return;
