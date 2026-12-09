@@ -35,7 +35,7 @@ namespace SpellSimulator.Tests
             var rows = VrHandHelpText.Compose("Clic: a | Clic der.: b | E: c | Q: d | V: e | T: f", true, true, false, false);
             Assert.AreEqual(VrHandHelpText.MaxRows, rows.Count);
             foreach (var row in rows) Assert.AreNotEqual("Tintero", row.Key, "recargar es la A (manos3): no se agrega «Tintero»");
-            Assert.AreEqual("Gatillo", rows[0].Key, "las pistas de la herramienta, desde la primera");
+            Assert.AreEqual("Gatillo de arriba", rows[0].Key, "las pistas de la herramienta, desde la primera");
         }
     }
 }

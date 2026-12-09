@@ -123,7 +123,7 @@ namespace SpellSimulator.Player
             Local.calibrateUntil = Time.unscaledTime + VrBeltMath.CalibrationTimeout;
             Hud.Notify("vrbelt", PlatformDetector.HandsActive
                 ? "Llevá una mano a tu cintura y cerrala: el cinturón queda ahí"
-                : "Llevá una mano a tu cintura y apretá el agarre: el cinturón queda ahí", VrBeltMath.CalibrationTimeout);
+                : "Llevá una mano a tu cintura y apretá el gatillo de abajo: el cinturón queda ahí", VrBeltMath.CalibrationTimeout);
         }
 
         /// <summary>True mientras se espera el agarre de «Cinturón aquí».</summary>

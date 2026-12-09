@@ -14,6 +14,12 @@ Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qu
 - Sin cambios de protocolo: el avatar propio se estaciona en (0, −400, 0) por el camino del `driver` de las pruebas (`NetPlayer.ApplySpectator`). `NetCast` avisa localmente de los hechizos ajenos (`SpellActivity`). Toma la cámara como el menú (apaga el CinemachineBrain) y cierra la entrada con `InputGate.None`.
 - Tests: `SpectatorMathTests` (10). Smoke: `HarnessSpectator` (entrar, punto guardado, grupo sin jugadores → libre, salir y restaurar). Docs: GAME_DESIGN, STRUCTURE.
 
+## 2026-12-09 — controles23: los botones de VR se llaman «Gatillo de abajo» y «Gatillo de arriba»
+
+- Tamara: en vez de «Agarre» y «Gatillo», el nombre dice dónde está el botón: el de abajo (dedo mayor) agarra, el de arriba (índice) usa. Los carteles ya lo decían (textos23); ahora también la HUD, las pistas de las herramientas, la ayuda de la mano, la barra de la muñeca, el cartel de controles, el grimorio, el aviso del cinturón y GAME_DESIGN.
+- Las claves internas de `ControlScheme` (mapa de VR, formas, colores) y `VrWorldHudMath.ButtonSprite` pasan a `GripName` / `TriggerName`; los colores en rojo tinta de iconos23 no cambian.
+- Tests: `ControlSchemeTests`, `VrHandHelpTests`; smoke de controles en `HarnessPlaySmoke`.
+
 ## 2026-12-09 — Libros abiertos en los atriles y pasar la hoja barriendo (libros23)
 
 - Pedido de Tamara: todos los libros de los atriles se ven abiertos en su primera doble página (PC y VR) y se hojean ahí mismo. Cada `LibraryBook` sin Rigidbody arma al despertar un libro 3D abierto con el modelo de `VrHeldBook` (que ahora tiene instancias de atril), acostado sobre la tabla y leído desde el lado bajo; el libro cerrado queda oculto y su collider sigue (agarrarlo lo abre en la mano y el del atril se esconde hasta que vuelve).

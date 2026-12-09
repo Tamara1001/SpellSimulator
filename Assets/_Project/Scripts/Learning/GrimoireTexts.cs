@@ -90,8 +90,8 @@ namespace SpellSimulator.Learning
                 "El hechizo sale por la <b>cara con tinta</b> de la hoja: dala vuelta (<b>F</b>) para apuntarlo.\n\n" +
                 "Cuanto más grande el anillo, más fuerte el hechizo.",
                 "Este libro",
-                "<b>T</b> (en VR, <b>Y</b>, o sacalo de la cintura con el agarre) lo abre y lo cierra. Apuntá y hacé <b>clic</b>; <b>Z / X</b> o <b>flechas</b> pasan páginas. En VR, apuntá a la flecha del libro y apretá el gatillo o tocala con la mano.\n\n" +
-                "<b>E</b> lo mueve o suelta. En VR mantené el agarre (gatillo de abajo) para moverlo. En PC, <b>B</b> lo fija a la vista.\n\n" +
+                "<b>T</b> (en VR, <b>Y</b>, o sacalo de la cintura con el gatillo de abajo) lo abre y lo cierra. Apuntá y hacé <b>clic</b>; <b>Z / X</b> o <b>flechas</b> pasan páginas. En VR, apuntá a la flecha del libro y apretá el gatillo o tocala con la mano.\n\n" +
+                "<b>E</b> lo mueve o suelta. En VR mantené el gatillo de abajo para moverlo. En PC, <b>B</b> lo fija a la vista.\n\n" +
                 "Cada glifo descubierto queda escrito en <b>Glifos</b>."),
         };
 
@@ -160,14 +160,14 @@ namespace SpellSimulator.Learning
                 Row("Q", "arroja", 44),
                 "Realidad virtual",
                 // controles21: el agarre (gatillo de abajo, dedo mayor) agarra; el gatillo (índice) usa y aprieta botones.
-                Row("Agarre", "gatillo de abajo: agarrá todo (mundo, cintura, frascos, libros, palancas)", 44) +
-                Row("De cerca", "con la mano al lado queda pegado; otro toque del agarre lo suelta", 44) +
-                Row("De lejos", "con el rayo, mantené el agarre; al soltarlo lo arrojás", 44) +
-                Row("Herramienta", "queda en la mano; otro toque del agarre la suelta (en la cintura, a su funda)", 44) +
-                Row("Gatillo", "índice: dibujá o borrá a distancia y apretá botones", 44) +
+                Row("Gatillo de abajo", "dedo mayor: agarrá todo (mundo, cintura, frascos, libros, palancas)", 44) +
+                Row("De cerca", "con la mano al lado queda pegado; otro toque del gatillo de abajo lo suelta", 44) +
+                Row("De lejos", "con el rayo, mantené el gatillo de abajo; al soltarlo lo arrojás", 44) +
+                Row("Herramienta", "queda en la mano; otro toque del gatillo de abajo la suelta (en la cintura, a su funda)", 44) +
+                Row("Gatillo de arriba", "índice: dibujá o borrá a distancia y apretá botones", 44) +
                 Row("Dibujar", "de cerca alcanza con apoyar la punta", 44) +
-                Row("Anillo", "agarre y arrastrá: gira el portal", 44) +
-                Row("Cintura", "agarre: saca; frasco: mojá la pluma", 44) +
+                Row("Anillo", "gatillo de abajo y arrastrá: gira el portal", 44) +
+                Row("Cintura", "gatillo de abajo: saca; frasco: mojá la pluma", 44) +
                 Row("Muñeca", "como mirar la hora: izq. objetos, der. acciones", 44) +
                 Row("Libro", "en el atril ya está abierto; gatillo de abajo: se abre en la mano", 44) +
                 // hojear18 + libros23: barrer la pagina con la mano (sin agarrar) o agarrar el borde y arrastrarlo; atril y libro en la mano.

@@ -151,7 +151,7 @@ namespace SpellSimulator.Player
             builtForHands = PlatformDetector.HandsActive;
             // Una sola línea y solo las primeras veces (munecas21): el cinturón y las tintas tienen su propia ayuda.
             card.AddHint(builtForHands ? new HudText.Hint("Tocar", "elegir con el índice derecho")
-                                       : new HudText.Hint("Tocar", "elegir (o apuntar + Gatillo)"));
+                                       : new HudText.Hint("Tocar", "elegir (o apuntar + Gatillo de arriba)"));
             return true;
         }
 

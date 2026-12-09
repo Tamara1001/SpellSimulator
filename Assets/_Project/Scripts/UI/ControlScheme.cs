@@ -11,7 +11,7 @@ namespace SpellSimulator.UI
 
     /// <summary>
     /// Traduccion de controles segun el dispositivo, sin dependencias de escena. Los textos de pistas se escriben una sola vez en
-    /// teclas de PC ("E: Agarrar | Q: arrojar"); aca se pasan a VR ("Gatillo: Agarrar") o gamepad al
+    /// teclas de PC ("E: Agarrar | Q: arrojar"); aca se pasan a VR ("Gatillo de abajo: Agarrar") o gamepad al
     /// dibujarlos. Vocabulario unico de VR: <b>Agarre</b> (boton del dedo medio), <b>Gatillo</b> (dedo indice), A/B/X/Y, Stick.
     /// Si cambian los controles: Docs/GAME_DESIGN.md, Learning/GrimoireTexts.cs y PlayerInputReader.
     /// </summary>
@@ -26,7 +26,7 @@ namespace SpellSimulator.UI
 
         private static readonly Dictionary<string, Map> Vr = new Dictionary<string, Map>
         {
-            { "E", new Map("Agarre") }, // controles21: agarrar es el gatillo de abajo; el de arriba usa
+            { "E", new Map(GripName) }, // controles21: agarrar es el gatillo de abajo; el de arriba usa (nombres: controles23)
             { "Q", new Map(null) },
             { "R", new Map("A") },
             { "V", new Map("A mantenida") },
@@ -35,7 +35,7 @@ namespace SpellSimulator.UI
             { "Tab", new Map("Stick der. clic", "Vista de frente") },
             { "Esc", new Map("Menú") },
             { "F", new Map(null) },
-            { "Clic", new Map("Gatillo") },
+            { "Clic", new Map(TriggerName) },
             { "Clic der.", new Map("X") },
             { "Ctrl+Z", new Map("X") },
             { "A/X", new Map("X") },
@@ -118,7 +118,7 @@ namespace SpellSimulator.UI
             if (string.IsNullOrEmpty(key)) return KeyShape.Key;
             if (key.Length == 1 && (key == "A" || key == "B" || key == "X" || key == "Y")) return KeyShape.Round;
             if (key == "B mantenido" || key == "A mantenida" || key.EndsWith(" mantenido") || key.EndsWith(" mantenida")) return KeyShape.Pill;
-            if (key == "Gatillo" || key == "Agarre" || key == "RT" || key == "LT" || key == "RB" || key == "LB" ||
+            if (key == TriggerName || key == GripName || key == "RT" || key == "LT" || key == "RB" || key == "LB" ||
                 key.StartsWith("Stick") || key.StartsWith("Cruceta") || key == "Start" || key == "Select" || key.StartsWith("B mantenido") || key == "Girar la mano" || key == "Tintero" || key == "Menú" ||
                 key == "Muñeca" || key == "Tocar" || key == "Tinta") return KeyShape.Pill;
             return KeyShape.Key;
@@ -135,7 +135,7 @@ namespace SpellSimulator.UI
         {
             switch (name)
             {
-                case "Agarre": case "Gatillo": case "A": case "B": case "X": case "Y":
+                case "A": case "B": case "X": case "Y":
                 case "Stick": case "Stick izq.": case "Stick der.":
                 // textos23 (Tamara): nombres de VR por la posición del botón, y las teclas de PC de los carteles, también en rojo.
                 case GripName: case TriggerName:
@@ -148,7 +148,7 @@ namespace SpellSimulator.UI
 
         /// <summary>
         /// textos23 (Tamara): en los carteles, los gatillos de VR se nombran por su posición en el mando. El de abajo (dedo medio) agarra;
-        /// el de arriba (índice) usa. Las claves internas «Agarre» y «Gatillo» (mapas, formas, HUD) no cambian acá: las renombra vr-agarre.
+        /// el de arriba (índice) usa. controles23: son también las claves de los mapas, las formas y la HUD (antes «Agarre» y «Gatillo»).
         /// </summary>
         public const string GripName = "Gatillo de abajo", TriggerName = "Gatillo de arriba";
 
@@ -164,7 +164,7 @@ namespace SpellSimulator.UI
         }
 
         /// <summary>
-        /// Carteles 3D (TextMeshPro): reemplaza <c>[Agarre]</c>, <c>[A]</c>, <c>[Stick izq.]</c>... por el nombre en negrita y color.
+        /// Carteles 3D (TextMeshPro): reemplaza <c>[Gatillo de abajo]</c>, <c>[A]</c>, <c>[Stick izq.]</c>... por el nombre en negrita y color.
         /// Un corchete desconocido queda solo en negrita. Se llama una vez al armar el cartel.
         /// </summary>
         public static string ToRich(string text)
