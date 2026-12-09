@@ -5,6 +5,12 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-09 — VR: el gatillo con la mano vacía cierra el puño (puno19)
+
+- Decisión de Tamara: con mandos y la mano vacía, los dedos siguen al gatillo de forma analógica (`GrabTriggerMath.FistCurl`, de 5 % a 90 % del recorrido) y se abren al soltarlo. Si hay algo para agarrar, el gatillo lo agarra al pasar la mitad y desde ahí los dedos se apoyan en el objeto, como antes. El grip sigue cerrando la mano entera. Con manos rastreadas no cambia nada.
+- Multijugador: el cierre de cada dedo ya se mandaba medido de la pose (`VrArmsRig.TryGetHand`), así que el remoto ve el mismo puño sin cambios de red.
+- Docs: GAME_DESIGN (Controles). El grimorio y el cartel de controles no cambian: no es una acción nueva.
+
 ## 2026-12-09 — Esquirlas de cristal celestes y con brillo (cristales18b)
 - `CrystalShards` (sistema global de opt-romper): cada esquirla toma un celeste entre dos tonos, gira y lleva el brillo helado de StylizedLit (`_CrystalGlow` por MaterialPropertyBlock en el renderer compartido). Cada ráfaga suma unos destellos aditivos en un segundo sistema global, con el material de una capa del mismo aspecto y tope de 64 en PC y 24 en VR. Lógica en `CrystalShardsMath` (tests).
 

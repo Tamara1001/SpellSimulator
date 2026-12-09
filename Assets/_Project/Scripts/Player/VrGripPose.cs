@@ -100,7 +100,14 @@ namespace SpellSimulator.Player
             Pose(digit, amount);
         }
 
-        internal void Update(GameObject held, bool remote, bool grip, float now, float dt, float restGrip = 0f)
+        internal void Update(GameObject held, bool remote, bool grip, float now, float dt, float restGrip = 0f) =>
+            Update(held, remote, grip ? 1f : 0f, now, dt, restGrip);
+
+        /// <summary>
+        /// <paramref name="grip"/>: cierre (0..1) de la mano vacía (puno19: el gatillo la cierra de forma analógica). Con algo en la mano
+        /// manda el contacto de cada dedo con el objeto.
+        /// </summary>
+        internal void Update(GameObject held, bool remote, float grip, float now, float dt, float restGrip = 0f)
         {
             GameObject contactItem = remote ? null : held;
             if (contactItem != item)
@@ -121,7 +128,7 @@ namespace SpellSimulator.Player
                     limit[digit] = FindLimit(digit);
             }
 
-            float emptyGrip = remote ? RemoteGrip : (grip ? 1f : restGrip);
+            float emptyGrip = remote ? RemoteGrip : Mathf.Max(grip, restGrip);
             for (int digit = 0; digit < Digits.Length; digit++)
             {
                 float desired = item != null ? limit[digit] : emptyGrip;
