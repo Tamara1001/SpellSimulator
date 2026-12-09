@@ -54,6 +54,9 @@ namespace SpellSimulator.World
                 if (cam == null) return;
                 viewer = cam.transform;
             }
+            // torre17: dentro de la torre (o pegado a ella) no hay rafaga: las hojas cruzaban paredes y pisos y se veian como
+            // pastitos flotando en el tutorial (no tienen colision).
+            if (AmbientLeavesMath.NearTower(viewer.position)) return;
             Gust(viewer.position);
         }
 
@@ -147,6 +150,13 @@ namespace SpellSimulator.World
     /// <summary>Cuentas puras de las rafagas de hojas (testeadas en EditMode).</summary>
     public static class AmbientLeavesMath
     {
+        /// <summary>Radio (m) alrededor del centro de la torre sin rafagas de hojas: la base llega a 8,2 m y la rafaga nace a ~9 m.</summary>
+        public const float TowerClearRadius = 12f;
+
+        /// <summary>True si el punto (mundo) esta dentro de la torre o pegado a ella, a cualquier altura (torre17).</summary>
+        public static bool NearTower(Vector3 position) =>
+            Vector2.Distance(new Vector2(position.x, position.z), Map.ValleyShape.TowerCenter) < TowerClearRadius;
+
         /// <summary>Direccion horizontal normalizada (si es nula, +X).</summary>
         public static Vector3 Flat(Vector3 direction)
         {

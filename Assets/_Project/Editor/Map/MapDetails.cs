@@ -473,6 +473,9 @@ namespace SpellSimulator.EditorTools.Map
         /// <summary>Radio (m) sin pasto alrededor del laboratorio.</summary>
         public const float LabGrassClearRadius = 11f;
 
+        /// <summary>Radio sin pasto alrededor del centro de la torre: el talud de la base (8,2 m) mas un margen de 0,6 m (torre17).</summary>
+        public const float TowerGrassClearRadius = TowerBuilder.BaseRadius + 0.6f;
+
         internal static bool GrassAllowed(float x, float z)
         {
             if (new Vector2(x, z).magnitude > ValleyShape.PlayableRadius - 4f) return false;
@@ -480,7 +483,9 @@ namespace SpellSimulator.EditorTools.Map
             // Con la mascara pintada manda el arte (caminos, arena, roca); si no, los caminos calculados.
             if (GroundSplat.Available) { if (GroundSplat.IsPaintedGround(x, z)) return false; }
             else if (ValleyShape.PathDistance(x, z) < ValleyShape.PathWidth) return false;
-            if (Vector2.Distance(new Vector2(x, z), ValleyShape.TowerCenter) < 6.5f) return false;
+            // torre17: libre hasta el pie del talud de la base (BaseRadius 8,2) y un margen; antes cortaba en 6,5 y las matas entre
+            // 6,5 y 8,2 asomaban por la piedra inclinada del talud y el zaguan de la puerta (pastitos «flotando» desde adentro).
+            if (Vector2.Distance(new Vector2(x, z), ValleyShape.TowerCenter) < TowerGrassClearRadius) return false;
             if (MapStructures.Covers(x, z)) return false;   // pisos de cabanas y cueva: el pasto no los atraviesa
             if (BlockTerrainZone.Covers(x, z)) return false; // terreno por bloques (F3): flotaria sobre el hueco
             // El laboratorio y su alrededor van limpios (pedido de arte: el pasto tapaba las mesas y la plataforma).

@@ -829,7 +829,11 @@ namespace SpellSimulator.EditorTools.Map
             m.SetFloat("_RimSharpness", 1f);
             m.SetFloat("_RimCut", 0.66f);
             if (AssetDatabase.GetAssetPath(m) == GroundMaterialPath) ApplyMountainLook(m);
-            if (AssetDatabase.GetAssetPath(m) == RockMaterialPath) ApplyRockLook(m);
+            if (AssetDatabase.GetAssetPath(m) == RockMaterialPath)
+            {
+                ApplyRockLook(m);
+                ApplySpellRockLook(AssetDatabase.LoadAssetAtPath<Material>(SpellRockMaterialPath), m);   // torre17
+            }
             EditorUtility.SetDirty(m);
         }
 
@@ -846,6 +850,30 @@ namespace SpellSimulator.EditorTools.Map
             m.SetFloat("_RimSharpness", 0.35f);
             m.SetFloat("_Softness", 0.14f);
             m.SetFloat("_RockNormalStrength", 0.9f);
+        }
+
+        /// <summary>Material compartido de las rocas y piezas de los hechizos de tierra (lo usan RockSpell y EarthShapes via ElementLook).</summary>
+        public const string SpellRockMaterialPath = "Assets/_Project/Materials/SpellRock.mat";
+        /// <summary>Filo de luz de las rocas de los hechizos: casi nada (de cerca y en la mano brillaban, torre17).</summary>
+        public const float SpellRockRim = 0.05f;
+
+        /// <summary>
+        /// Rocas de los hechizos de tierra (torre17, Tamara: «feas, muy brillantes y poco piedrosas»): el mismo aspecto que las piedras
+        /// del mapa (<paramref name="rock"/> = StylizedRock: textura de piedra con su mapa de normales, teñida de marrón), con la textura
+        /// pegada al objeto (_RockObjectSpace: la roca se mueve y gira) y casi sin filo de luz. Sigue siendo UN material compartido por
+        /// todos los casts (opt-vfx, opt-romper): esto solo reescribe el asset. Las particulas de tierra que lo usan tienen color
+        /// saturado y el shader no les pone piedra (solo a las caras grises), asi que quedan igual.
+        /// </summary>
+        public static void ApplySpellRockLook(Material spell, Material rock)
+        {
+            if (spell == null || rock == null) return;
+            spell.shader = rock.shader;
+            spell.CopyPropertiesFromMaterial(rock);
+            spell.SetFloat("_RockTexOn", 1f);
+            spell.EnableKeyword("_ROCK_TEX");
+            spell.SetFloat("_RockObjectSpace", 1f);
+            spell.SetFloat("_RimStrength", SpellRockRim);
+            EditorUtility.SetDirty(spell);
         }
 
         // ---------------------------------------------------------------- objetos de juego

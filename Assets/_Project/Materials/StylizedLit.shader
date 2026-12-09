@@ -40,6 +40,7 @@ Shader "SpellSimulator/StylizedLit"
         _SplatRect ("Splat rect (minX, minZ, 1/sizeX, 1/sizeZ)", Vector) = (-104, -104, 0.0048077, 0.0048077)
         _RockNormalStrength ("Rock normal strength", Range(0, 2)) = 1
         _RockTint ("Rock tint (multiplica la textura de piedra)", Color) = (1, 1, 1, 1)
+        [Toggle] _RockObjectSpace ("Rock texture follows the object (rocas que se mueven)", Float) = 0
         _GrassTone ("Grass tone variation", Range(0, 0.5)) = 0.18
         _BumpDetail ("Normal map shading (sin bandas)", Range(0, 2)) = 0.9
         // Montañas (solo StylizedGround): color por altura y pendiente fuera del area jugable (spec_torre_entorno §1.3).
@@ -99,6 +100,7 @@ Shader "SpellSimulator/StylizedLit"
             float4 _SplatRect;
             float _RockNormalStrength;
             half4 _RockTint;
+            float _RockObjectSpace;
             float _GrassTone;
             float _UvNormalStrength;
             float _BumpDetail;
@@ -377,7 +379,22 @@ Shader "SpellSimulator/StylizedLit"
                 [branch]
                 if (stoneW > 0.01)
                 {
-                    half3 rock = RockTriplanar(positionWS, n, stoneW) * _RockTint.rgb * (dot(c, lum) / kStoneVertexLum);
+                    // torre17: las rocas de los hechizos de tierra se mueven y giran; con _RockObjectSpace la piedra va pegada al
+                    // objeto (espacio local escalado a metros, normal por la inversa transpuesta) y no «resbala» sobre la roca.
+                    // Las del mapa (estaticas, en batching) siguen en espacio mundo.
+                    float3 p = positionWS;
+                    float3 nr = n;
+                    float3 axisScale = 1;
+                    bool objectSpace = _RockObjectSpace > 0.5;
+                    if (objectSpace)
+                    {
+                        float3x3 m = (float3x3)UNITY_MATRIX_M;
+                        axisScale = max(float3(length(m._m00_m10_m20), length(m._m01_m11_m21), length(m._m02_m12_m22)), 1e-4);
+                        p = mul(UNITY_MATRIX_I_M, float4(positionWS, 1)).xyz * axisScale;
+                        nr = normalize(mul(n, m) / axisScale);
+                    }
+                    half3 rock = RockTriplanar(p, nr, stoneW) * _RockTint.rgb * (dot(c, lum) / kStoneVertexLum);
+                    n = objectSpace ? normalize(mul(nr * axisScale, (float3x3)UNITY_MATRIX_I_M)) : nr;
                     albedo = lerp(albedo, rock, stoneW);
                 }
             }

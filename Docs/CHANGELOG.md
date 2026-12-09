@@ -5,6 +5,12 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-08 — Torre sin pastitos flotando, macetas con follaje de Lucio y rocas de tierra de piedra (torre17)
+
+- Torre: las hojas del ambiente ya no cruzan la torre (se veían como pastitos flotando en el tutorial; `AmbientLeavesMath.NearTower`, 12 m) y no crece pasto bajo el talud de la base (`MapDetails.TowerGrassClearRadius`, 8,8 m).
+- Las macetas y macetones de la torre tienen follaje de Lucio (tarjetas del atlas de hojas de los arbustos, `TowerDecor_Leaves`).
+- Las rocas de los hechizos de tierra tienen forma de piedra partida (lomos, cortes planos, normales suaves; siguen en 80 triángulos) y el material de las piedras del mapa, mate y con la textura pegada a la roca (`_RockObjectSpace` en `StylizedLit`). `Torre17Tests` (4). Necesita regenerar el mapa (reescribe `SpellRock.mat`).
+
 ## 2026-12-08 — Carteles del tutorial de la torre con el estilo de afuera (tutorial17)
 
 - Torre (tutorial17): los carteles del tutorial de adentro usan el estilo de los de afuera (tabla de madera, marco oscuro, letras en Lora); pizarritas y placas también en Lora; sin el farol decorativo apoyado en el piso 2 (era estático y parecía agarrable). Necesita regenerar el mapa.

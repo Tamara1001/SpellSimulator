@@ -477,11 +477,18 @@ namespace SpellSimulator.EditorTools
                 mat = new Material(Shader.Find("SpellSimulator/StylizedLit"));
                 AssetDatabase.CreateAsset(mat, path);
             }
+            // torre17: mismo aspecto que las piedras del mapa (StylizedRock), sin brillo; lo reescribe tambien el Build del mapa.
+            var mapRock = AssetDatabase.LoadAssetAtPath<Material>(Map.MapBuilder.RockMaterialPath);
+            if (mapRock != null)
+            {
+                Map.MapBuilder.ApplySpellRockLook(mat, mapRock);
+                return mat;
+            }
             mat.SetColor("_BaseColor", Color.white);
             mat.SetColor("_ShadowTint", new Color(0.72f, 0.66f, 0.78f));
             mat.SetFloat("_Bands", 3f);
-            mat.SetFloat("_RimStrength", 0.55f);
-            mat.SetFloat("_RimSharpness", 1f);
+            mat.SetFloat("_RimStrength", 0.1f);
+            mat.SetFloat("_RimSharpness", 0.35f);
             mat.SetFloat("_RimCut", 0.6f);
             EditorUtility.SetDirty(mat);
             return mat;

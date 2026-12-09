@@ -21,7 +21,8 @@ namespace SpellSimulator.Output
         private static readonly Mesh[] meshes = new Mesh[Variants];
         private static readonly List<ExpiringBody> rocks = new List<ExpiringBody>();
         private static readonly List<int> rockOwners = new List<int>(); // paralela a rocks
-        private static readonly Color Low = new Color(0.36f, 0.31f, 0.27f), High = new Color(0.68f, 0.62f, 0.54f);
+        // Gris tibio de poca saturacion: StylizedLit (_ROCK_TEX, SpellRock.mat) lo pinta con la textura de piedra (torre17).
+        internal static readonly Color Low = new Color(0.43f, 0.41f, 0.39f), High = new Color(0.64f, 0.62f, 0.58f);
 
         public static void Spawn(SpellIR spell, SealFrame frame, ElementLook look, DrawingCanvas source, GameObject spellGo)
         {
@@ -176,12 +177,20 @@ namespace SpellSimulator.Output
             return meshes[variant];
         }
 
-        // ---------------------------------------------------------------- malla: icosaedro subdividido y deformado
+        // ---------------------------------------------------------------- malla: icosaedro subdividido, tallado y suave
 
-        /// <summary>Roca de radio ~1 con caras planas (~80 triangulos, apta para collider convexo). Determinista por semilla.</summary>
-        private static Mesh BuildRock(int seed)
+        /// <summary>
+        /// Roca de radio ~1 (80 triangulos, apta para collider convexo). Determinista por semilla (la red manda solo la variante).
+        /// torre17 (Tamara: «feas, muy brillantes y poco piedrosas»): en vez de un radio al azar por vertice (bollo con granos) lleva
+        /// 3 lomos suaves y 2-3 cortes planos (las caras talladas de una piedra partida), normales suaves salvo en las aristas de mas de
+        /// <see cref="EdgeAngle"/> grados, y color gris tibio de poca saturacion: el material compartido (SpellRock.mat, mismo aspecto que
+        /// StylizedRock del mapa) le pone encima la textura de piedra con su mapa de normales, teñida de marron y sin el filo de luz.
+        /// </summary>
+        internal static Mesh BuildRock(int seed)
         {
             var rng = new System.Random(seed);
+            float R(float lo, float hi) => lo + (float)rng.NextDouble() * (hi - lo);
+            Vector3 RandomDir() => new Vector3(R(-1f, 1f), R(-1f, 1f), R(-1f, 1f)).normalized;
             float t = (1f + Mathf.Sqrt(5f)) * 0.5f;
             var verts = new List<Vector3>
             {
@@ -206,36 +215,76 @@ namespace SpellSimulator.Output
                 tri.AddRange(new[] { a, ab, ca, b, bc, ab, c, ca, bc, ab, bc, ca });
             }
 
-            // Radio por vertice (compartido: la malla queda cerrada) y achatado leve.
-            var squash = new Vector3(0.9f + (float)rng.NextDouble() * 0.2f, 0.78f + (float)rng.NextDouble() * 0.2f, 0.9f + (float)rng.NextDouble() * 0.2f);
+            // Lomos suaves (3 direcciones) y un poco de grano: la forma general deja de ser una esfera.
+            var lumps = new Vector3[3];
+            var lumpAmp = new float[3];
+            for (int k = 0; k < lumps.Length; k++) { lumps[k] = RandomDir(); lumpAmp[k] = R(0.12f, 0.24f); }
+            var squash = new Vector3(R(0.92f, 1.12f), R(0.7f, 0.86f), R(0.88f, 1.05f));
             for (int i = 0; i < verts.Count; i++)
             {
-                float r = 0.82f + (float)rng.NextDouble() * 0.28f;
-                Vector3 v = verts[i] * r;
+                Vector3 v = verts[i];
+                float r = 0.86f + R(-0.03f, 0.03f);
+                for (int k = 0; k < lumps.Length; k++)
+                {
+                    float d = Mathf.Max(0f, Vector3.Dot(v, lumps[k]));
+                    r += lumpAmp[k] * d * d;
+                }
+                v *= r;
                 verts[i] = new Vector3(v.x * squash.x, v.y * squash.y, v.z * squash.z);
             }
-
-            int n = tri.Count;
-            var pos = new Vector3[n];
-            var normals = new Vector3[n];
-            var colors = new Color[n];
-            var uvs = new Vector2[n];
-            var idx = new int[n];
-            for (int i = 0; i < n; i += 3)
+            // Cortes planos: todo lo que pasa del plano se aplasta contra el (cara tallada).
+            int cuts = 2 + rng.Next(2);
+            for (int k = 0; k < cuts; k++)
             {
-                Vector3 a = verts[tri[i]], b = verts[tri[i + 1]], c = verts[tri[i + 2]];
-                Vector3 nrm = Vector3.Cross(b - a, c - a).normalized;
-                if (Vector3.Dot(nrm, (a + b + c) / 3f) < 0f) { (b, c) = (c, b); nrm = -nrm; }
-                float up = Mathf.Clamp01(nrm.y * 0.5f + 0.5f);
-                Color face = Color.Lerp(Low, High, up * up) * (0.9f + 0.1f * (i / 3 % 3));
-                face.a = 1f;
-                pos[i] = a; pos[i + 1] = b; pos[i + 2] = c;
+                Vector3 n = RandomDir();
+                float plane = R(0.62f, 0.8f);
+                for (int i = 0; i < verts.Count; i++)
+                {
+                    float over = Vector3.Dot(verts[i], n) - plane;
+                    if (over > 0f) verts[i] -= n * over * 0.9f;
+                }
+            }
+
+            // Normal de cada cara (hacia afuera) y, por vertice compartido, las caras que lo tocan.
+            int faceCount = tri.Count / 3;
+            var faceNormal = new Vector3[faceCount];
+            var touching = new List<int>[verts.Count];
+            for (int i = 0; i < verts.Count; i++) touching[i] = new List<int>(6);
+            for (int f = 0; f < faceCount; f++)
+            {
+                int a = tri[f * 3], b = tri[f * 3 + 1], c = tri[f * 3 + 2];
+                Vector3 nrm = Vector3.Cross(verts[b] - verts[a], verts[c] - verts[a]).normalized;
+                if (Vector3.Dot(nrm, (verts[a] + verts[b] + verts[c]) / 3f) < 0f) { tri[f * 3 + 1] = c; tri[f * 3 + 2] = b; nrm = -nrm; }
+                faceNormal[f] = nrm;
+                touching[a].Add(f); touching[b].Add(f); touching[c].Add(f);
+            }
+            float cut = Mathf.Cos(EdgeAngle * Mathf.Deg2Rad);
+            // Tono gris tibio por vertice (saturacion < 0,08: el shader lo toma como piedra), un poco mas claro arriba.
+            var tone = new float[verts.Count];
+            for (int i = 0; i < verts.Count; i++) tone[i] = Mathf.Clamp01(0.45f + 0.35f * verts[i].normalized.y + R(-0.15f, 0.15f));
+
+            int n3 = tri.Count;
+            var pos = new Vector3[n3];
+            var normals = new Vector3[n3];
+            var colors = new Color[n3];
+            var uvs = new Vector2[n3];
+            var idx = new int[n3];
+            for (int f = 0; f < faceCount; f++)
+            {
+                float faceShade = R(0.95f, 1.05f);
                 for (int k = 0; k < 3; k++)
                 {
-                    normals[i + k] = nrm;
-                    colors[i + k] = face;
-                    uvs[i + k] = new Vector2(k == 1 ? 1f : 0f, k == 2 ? 1f : 0f);
-                    idx[i + k] = i + k;
+                    int i = f * 3 + k, v = tri[i];
+                    Vector3 smooth = Vector3.zero;
+                    foreach (int g in touching[v])
+                        if (Vector3.Dot(faceNormal[g], faceNormal[f]) >= cut) smooth += faceNormal[g];
+                    pos[i] = verts[v];
+                    normals[i] = smooth.sqrMagnitude > 1e-8f ? smooth.normalized : faceNormal[f];
+                    Color c = Color.Lerp(Low, High, tone[v]) * faceShade;
+                    c.a = 1f;
+                    colors[i] = c;
+                    uvs[i] = new Vector2(k == 1 ? 1f : 0f, k == 2 ? 1f : 0f);
+                    idx[i] = i;
                 }
             }
             var mesh = new Mesh { name = "RockBody" };
@@ -247,6 +296,9 @@ namespace SpellSimulator.Output
             mesh.RecalculateBounds();
             return mesh;
         }
+
+        /// <summary>Aristas de mas de este angulo quedan marcadas (cortes); el resto, suave.</summary>
+        internal const float EdgeAngle = 50f;
 
         private static int Midpoint(List<Vector3> verts, Dictionary<long, int> cache, int a, int b)
         {
