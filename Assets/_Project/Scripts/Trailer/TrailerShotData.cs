@@ -52,6 +52,11 @@ namespace SpellSimulator.Trailer
         public float yaw;
         /// <summary>Lienzo de la escena que se clona para sostener (nombre del objeto).</summary>
         public string canvas = "PaperCanvas";
+        /// <summary>
+        /// <c>"hands"</c> (lo sostiene) o <c>"float"</c>: al empezar a dibujar lo suelta y queda flotando derecho delante (fijado en el
+        /// aire, como en el juego); dibuja y lanza desde ahí.
+        /// </summary>
+        public string canvasHold = "hands";
         public TrailerActionSpec[] actions = new TrailerActionSpec[0];
     }
 
@@ -74,6 +79,8 @@ namespace SpellSimulator.Trailer
         public float seconds = 1f;
         /// <summary>walk: velocidad (m/s).</summary>
         public float speed = 1.4f;
+        /// <summary>cast: blanco relativo al ancla (vacío = derecho adelante). El actor gira hacia él y levanta el lienzo de frente.</summary>
+        public float[] at = new float[0];
     }
 
     [Serializable]
@@ -95,6 +102,12 @@ namespace SpellSimulator.Trailer
         /// VR grabada; sin visor filma una cámara estabilizada que sigue la cabeza).
         /// </summary>
         public string mode = "spectator";
+        /// <summary>
+        /// <c>"orbit"</c>: centro (relativo al ancla), radio y altura (m), ángulos de inicio y fin (grados; 0 = al norte del centro, crece
+        /// hacia el este) y altura del punto que mira. Recorre los ángulos durante la toma, con arranque y frenado suaves.
+        /// </summary>
+        public float[] center = new float[0];
+        public float radius = 20f, height = 8f, from, to = 30f, lookHeight = 2f;
         /// <summary>spectator: Free, ThirdPerson, FirstPerson, Group, Aerial o Point.</summary>
         public string shot = "Aerial";
         /// <summary>spectator/actor: índice del actor que se sigue (-1 = ninguno).</summary>

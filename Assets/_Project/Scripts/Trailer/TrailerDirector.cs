@@ -129,7 +129,13 @@ namespace SpellSimulator.Trailer
             enteredSpectator = spectator != null && spectator.Enter();
             cam = Camera.main;
             if (enteredSpectator) { savedOverlay = spectator.Overlay; spectator.Overlay = false; }
-            if (spec.mode == "path" && spec.keys != null && spec.keys.Length > 0)
+            if (spec.mode == "orbit")
+            {
+                orbit = spec;
+                orbitCenter = Anchor + TrailerMath.Vec(spec.center);
+                if (enteredSpectator) spectator.SetShot(SpectatorShot.Free, int.MinValue, 0f);
+            }
+            else if (spec.mode == "path" && spec.keys != null && spec.keys.Length > 0)
             {
                 path = true;
                 for (int i = 0; i < spec.keys.Length; i++)
@@ -147,8 +153,27 @@ namespace SpellSimulator.Trailer
                 spectator.SetShot(shot, owner, 0f);
                 spectator.SetDirector(spec.director);
             }
-            if (cam != null && spec.fov > 1f) cam.fieldOfView = spec.fov;
+            // Más cerrado que el del juego: se ve más cinematográfico (pedido de Tamara, 2026-12-09).
+            fov = spec.fov > 1f ? spec.fov : DefaultFov;
+            if (cam != null) { savedFov = cam.fieldOfView; cam.fieldOfView = fov; }
             if (path) ApplyPath();
+            if (orbit != null) ApplyOrbit();
+        }
+
+        /// <summary>FOV vertical de las tomas que no lo dicen (grados).</summary>
+        public const float DefaultFov = 36f;
+        private float fov, savedFov = -1f;
+        private TrailerCameraSpec orbit;
+        private Vector3 orbitCenter;
+
+        private void ApplyOrbit()
+        {
+            if (cam == null) cam = Camera.main;
+            if (cam == null || Shot == null) return;
+            float u = Mathf.Clamp01((Elapsed - RecordFrom) / Mathf.Max(0.1f, Shot.seconds));
+            float angle = Mathf.Lerp(orbit.from, orbit.to, TrailerMath.Ease(u));
+            Pose p = TrailerMath.Orbit(orbitCenter, orbit.radius, orbit.height, angle, orbit.lookHeight);
+            cam.transform.SetPositionAndRotation(p.position, p.rotation);
         }
 
         private static SpectatorShot ParseShot(string name)
@@ -162,6 +187,8 @@ namespace SpellSimulator.Trailer
         private void LateUpdate()
         {
             if (path) ApplyPath();
+            if (orbit != null) ApplyOrbit();
+            if (cam != null && fov > 1f) cam.fieldOfView = fov; // el espectador puede tocarlo
         }
 
         private void ApplyPath()
@@ -183,6 +210,7 @@ namespace SpellSimulator.Trailer
                 SpectatorCamera.Instance.Exit();
             }
             enteredSpectator = false;
+            if (cam != null && savedFov > 1f) cam.fieldOfView = savedFov;
             if (Current == this) Current = null;
             Destroy(gameObject);
         }
