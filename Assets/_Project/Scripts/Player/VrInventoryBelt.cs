@@ -58,7 +58,6 @@ namespace SpellSimulator.Player
         private VrBeltVisual visual;
         private readonly Vector3[] slotWorld = new Vector3[SlotTotal];
         private readonly bool[] slotUsable = new bool[SlotTotal];
-        private readonly Color[] pouchColors = new Color[Hotbar];
 
         private float yaw;
         private bool placed;
@@ -84,7 +83,6 @@ namespace SpellSimulator.Player
             inkSupply = supply;
             bodyCollider = owner.GetComponent<Collider>();
             visual = new VrBeltVisual(CurrentReach());
-            for (int i = 0; i < Hotbar; i++) pouchColors[i] = VrBeltVisual.Cloth;
             Local = this;
             VrWristActions.BeltCalibration = BeginCalibration; // botón «Cinturón aquí» de la muñeca (munecas21)
             interactor.InventoryChanged += MarkDirty;
@@ -213,7 +211,6 @@ namespace SpellSimulator.Player
         {
             dirty = false;
             visual.Layout(CurrentReach());
-            bool belt = interactor.HasBelt;
             int heldSlot = interactor.HeldSlot;
             for (int i = 0; i < Hotbar; i++)
             {
@@ -227,7 +224,6 @@ namespace SpellSimulator.Player
                 tint.a = heldSlot == i ? GhostAlpha : 1f;
                 iconMaterial.color = tint;
                 visual.Icons[i].SetActive(item != null);
-                pouchColors[i] = item == null ? VrBeltVisual.Empty : belt ? VrBeltVisual.Leather : VrBeltVisual.Cloth;
                 ApplyHover(i);
             }
 
@@ -520,7 +516,8 @@ namespace SpellSimulator.Player
             GameObject ring = visual.HoverRings[slot];
             if (ring != null && ring.activeSelf != on) ring.SetActive(on);
             if (slot < Hotbar)
-                visual.Pouches[slot].sharedMaterial.color = on ? Color.Lerp(pouchColors[slot], Color.white, HoverLighten) : pouchColors[slot];
+                // cinturon21b: un solo cuero; la vacía se nota por la etiqueta sin miniatura.
+                visual.Pouches[slot].sharedMaterial.color = on ? Color.Lerp(VrBeltVisual.Leather, Color.white, HoverLighten) : VrBeltVisual.Leather;
             else if (slot == BookIndex)
                 visual.BookCoverRenderer.sharedMaterial.color = on ? Color.Lerp(BookCover, Color.white, HoverLighten) : BookCover;
         }

@@ -180,7 +180,10 @@ namespace SpellSimulator.Learning
                 // Modo manos (tanda manos4 de vr-manos): se toca con el indice de la otra mano; muñeca = A/X, dorso de la mano = B.
                 "\n" + Heading("Con las manos") + "\n" +
                 Intro("Tocá con el índice de la otra mano: la muñeca es A/X; el dorso de la mano, B.") +
-                Row("Cerrar la mano", "agarra; abrirla suelta", 44) +
+                Row("Cerrar la mano", "agarra; abrirla quieta suelta; tirando rápido, arroja", 44) +
+                // manos21 de vr-manos: paso fino al caminar y la hoja (o lo sostenido a distancia) con el pellizco de la otra mano.
+                Row("Caminar", "pellizco izq. en el aire y arrastrá: poco = despacio", 44) +
+                Row("Hoja en la mano", "pellizcala con la otra y arrastrá: la aleja o la acerca", 44) +
                 // manos6/manos7 de vr-manos: las herramientas de dibujo tambien con pellizco; lo que flota se empuja o se trae.
                 Row("Pellizco", "cualquier pluma (también del cinturón)", 44) +
                 Row("Hojear", "pellizcá el borde de la hoja y arrastrala; tocá una pestaña: salta a esa hoja", 44) +
@@ -192,7 +195,8 @@ namespace SpellSimulator.Learning
                 Row("Dorso mano der.", "soltá; mantener: arrojá la herramienta", 44) +
                 Row("Palmas", "juntalas y abrilas: grimorio", 44) +
                 Row("Marco", "pulgares e índices: lienzo de frente", 44) +
-                Row("Reloj", "mirá la hora: izq. objetos, der. botones · palma izq. + pellizco: menú", 44)),
+                Row("Reloj", "mirá la hora: izq. objetos; der. botones (Ayuda, Fijar grimorio)", 44) +
+                Row("Menú", "palma izq. + pellizco; adentro, pellizcá «Volver»", 44)),
             // tanda gamepad21: el mando completo, coherente con PC (Docs/GAME_DESIGN.md → «Mando»; PlayerInputReader.Gamepad).
             new GrimoireSpread(
                 "Mando",
