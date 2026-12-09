@@ -3093,12 +3093,37 @@ namespace SpellSimulator.EditorTools
                 Check(barHurtShown && barHurtGone,
                     $"barra de vida (KI-173): aparece al recibir daño y se apaga sola aunque falte vida (aparece {barHurtShown}, se apaga {barHurtGone})");
             }
-            var towerMap = Object.FindFirstObjectByType<SpellSimulator.World.Map.TowerMap>();
+            // mapa-nexo20: hay varios tableros con el mapa; el del Nexo conserva el nombre «TowerMap».
+            var towerMapGo = GameObject.Find(SpellSimulator.EditorTools.Map.MapTowerMap.RootName);
+            var towerMap = towerMapGo != null ? towerMapGo.GetComponent<SpellSimulator.World.Map.TowerMap>() : null;
             Check(towerMap != null && Vector2.Distance(new Vector2(towerMap.transform.position.x, towerMap.transform.position.z),
                 SpellSimulator.World.Map.ValleyShape.Spawn) < 8f, "nexo: el tablero del mapa esta junto al nexo");
             Check(towerMap != null && towerMap.ZoneCount > 0 && towerMap.MarkerCount == towerMap.ZoneCount,
                 $"mapa de la torre: {(towerMap != null ? towerMap.MarkerCount : 0)} marcadores = zonas");
-            // Mapa: los rombos de portal son informacion (nadie se teletransporta) y Tab abre la vista completa del cuadro.
+            // mapa-nexo20: los demás tableros (salida de la torre, lago, Archivo) están, completos y con su «Estás aquí» donde se lee.
+            int boards = 0, boardsOk = 0;
+            foreach (var site in SpellSimulator.World.Map.MapBoardSites.All)
+            {
+                var boardGo = GameObject.Find(site.ObjectName);
+                if (boardGo == null) continue;
+                boards++;
+                var board = boardGo.GetComponent<SpellSimulator.World.Map.TowerMap>();
+                var here = boardGo.transform.Find("Here");
+                Vector2 hereAt = SpellSimulator.World.Map.MapProjection.WorldToTable(site.Viewer.x, site.Viewer.y);
+                bool hereOk = here != null && Vector2.Distance(new Vector2(here.localPosition.x, here.localPosition.y), hereAt) < 0.002f;
+                Vector2 at = new Vector2(boardGo.transform.position.x, boardGo.transform.position.z);
+                if (board != null && board.MarkerCount == board.ZoneCount && board.PortalMarkerCount == board.PortalCount && hereOk
+                    && Vector2.Distance(at, site.Position) < 0.5f) boardsOk++;
+            }
+            Check(boards == SpellSimulator.World.Map.MapBoardSites.All.Length && boardsOk == boards,
+                $"mapa-nexo20: tableros del mapa {boardsOk}/{SpellSimulator.World.Map.MapBoardSites.All.Length} (en su lugar, completos, con «Estás aquí»)");
+            // mapa-nexo20: en reposo la columna no tiene textos de ayuda, y los textos son Lora.
+            var infoTmp = towerMap != null ? towerMap.transform.Find("Info")?.GetComponent<TMPro.TextMeshPro>() : null;
+            var titleTmp = towerMap != null ? towerMap.transform.Find("Title")?.GetComponent<TMPro.TextMeshPro>() : null;
+            bool calm = infoTmp != null && towerMap.Selected < 0 && string.IsNullOrEmpty(infoTmp.text);
+            bool lora = titleTmp != null && titleTmp.font != null && titleTmp.font == SpellSimulator.UI.UiFonts.Book;
+            Check(calm && lora, $"mapa-nexo20: sin ayuda en reposo ({calm}) y títulos en Lora ({lora})");
+            // Mapa: los símbolos de portal son informacion (nadie se teletransporta) y Tab abre la vista completa del cuadro.
             var mapCam = Camera.main;
             Vector3 beforeMap = mapCam != null ? mapCam.transform.position : Vector3.zero;
             if (towerMap != null)
@@ -3106,7 +3131,7 @@ namespace SpellSimulator.EditorTools
             yield return null;
             bool noTeleport = mapCam != null && (mapCam.transform.position - beforeMap).sqrMagnitude < 1e-6f
                 && towerMap != null && towerMap.PortalMarkerCount >= 5;
-            Check(noTeleport, "mapa de la torre: presionar los rombos de portal no teletransporta");
+            Check(noTeleport, "mapa de la torre: presionar los símbolos de portal no teletransporta");
             // Paso 9 (D32): el tablero hace latir la etapa sugerida segun los libros leidos.
             var stageHl = towerMap != null ? towerMap.GetComponent<SpellSimulator.Learning.MapStageHighlighter>() : null;
             if (stageHl != null) stageHl.Refresh();

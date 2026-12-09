@@ -5,6 +5,13 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-09 — Mapa del valle ilustrado y tres tableros más (mapa-nexo20)
+
+- El mapa del Nexo pasa a ser cartografía sobre pergamino: borde envejecido, tinta, montañas sombreadas, caminos punteados, rosa de los vientos y título en cinta, todo en Lora.
+- Las zonas son sellos de lacre numerados. Los portales muestran su sigilo dorado (el mismo de sus anillos) y, en la leyenda, su código de glifos.
+- Se fueron los textos de ayuda («el mapa no teletransporta», código, «cruzalos para viajar», «Apuntá…»): en reposo no hay texto y al apuntar se ve solo el nombre y el uso.
+- Hay tres tableros más, del mismo generador: salida de la torre, camino del lago y llegada al Archivo. Cada uno tiene su cruz roja «Estás aquí» (`MapBoardSites`, tests `MapBoardSitesTests`). Necesita Build.
+
 ## 2026-12-09 — Laboratorio 20 (L20a): todo en un arco al frente, nada a la espalda
 
 - Tamara no entendía el laboratorio: los tableros de variables le quedaban detrás y un foco lavaba la vista previa. Ahora todo está en un arco frente al jugador (`LabArcLayout`, con test): vista previa y LANZAR al frente (al alcance), escritorios a ±39°, los tableros «Sello avanzado» y «Objeto elegido y entorno» alzados detrás de cada escritorio (siempre visibles, sin tapar el campo), atril alto a la derecha y lugar para el grimorio a la izquierda.
