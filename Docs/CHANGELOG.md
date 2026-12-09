@@ -5,6 +5,10 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-09 — Laboratorio 22 (L22a): los botones del banco ya no quedan metidos en la madera
+
+- Los botones se armaban «al ras» de un escritorio macizo: la tapa quedaba en el plano de la madera (titilaba) y al apretarla o elegir una opción se metía adentro con su número; el marco dorado y la marca de «elegido» quedaban enterrados. Ahora se apoyan (marco 8 mm a la vista, cara 2,9 cm arriba) y la marca va sobre la madera. Smoke: «laboratorio 22 (L22a)».
+
 ## 2026-12-09 — VR (PC2): el cinturón muestra los objetos guardados (cinturon22)
 
 - Bug de la intermedia 8 (Tamara): en las fundas no se veía lo guardado. La etiqueta mostraba solo la miniatura, una foto en RenderTexture de una

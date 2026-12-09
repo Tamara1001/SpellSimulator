@@ -57,6 +57,14 @@ namespace SpellSimulator.EditorTools.Map
 
         /// <summary>Altura de la cara del botón (tope de la tapa) sobre su base en SM_Lab_Boton / SM_Lab_BotonFlecha.</summary>
         private const float ButtonFaceY = 0.033f;
+        /// <summary>
+        /// L22: cuánto se entierra la base del marco en la superficie (m). El escritorio y los tableros son macizos (sin huecos): con la
+        /// cara al ras, la tapa quedaba en el mismo plano que la madera (z-fighting) y al hundirse se metía adentro con su número; el
+        /// marco dorado no se veía. Ahora el botón se apoya: el marco asoma 8 mm y la tapa hundida del todo queda por encima.
+        /// </summary>
+        private const float FrameSink = 0.004f;
+        /// <summary>L22: altura de la cara del botón sobre la superficie (m, a escala 1).</summary>
+        private const float ButtonLift = ButtonFaceY - FrameSink;
         /// <summary>Media huella del botón a escala 1 (tecla de 0,069 m con marco de 0,074 m).</summary>
         private const float ButtonHalf = 0.037f;
         private const float ArrowScale = 0.86f;
@@ -733,7 +741,8 @@ namespace SpellSimulator.EditorTools.Map
         private static GameObject TouchButton(Transform parent, Material material, string name, string model, Vector3 local, float scale, Color capColor,
             out Transform cap, bool flip = false)
         {
-            var go = Child(parent, name, local);
+            // L22: la cara (y = 0 del objeto, la usa LabPokeButton) queda ButtonLift sobre la superficie; el marco se apoya en ella.
+            var go = Child(parent, name, local + Vector3.up * (ButtonLift * scale));
             var col = go.AddComponent<BoxCollider>();
             col.isTrigger = true;
             float h = (ButtonHalf + 0.004f) * scale;
@@ -876,7 +885,7 @@ namespace SpellSimulator.EditorTools.Map
                 b.Box(Matrix4x4.TRS(at + new Vector3(0.004f, 0f, 0.002f), Quaternion.Euler(0f, 55f, 0f), Vector3.one), new Vector3(0.022f, h, 0.005f), RingGlow);
                 return b;
             });
-            var mark = Part("Mark", button, mesh, material, new Vector3(0f, -ButtonFaceY, 0f), Quaternion.identity);
+            var mark = Part("Mark", button, mesh, material, new Vector3(0f, -ButtonLift, 0f), Quaternion.identity);   // L22: sobre la superficie (antes quedaba 3 cm adentro)
             mark.GetComponent<MeshRenderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             return mark;
         }

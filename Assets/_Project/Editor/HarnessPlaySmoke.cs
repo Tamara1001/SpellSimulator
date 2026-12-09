@@ -2934,6 +2934,24 @@ namespace SpellSimulator.EditorTools
                 }
                 Check(docked && tried, $"laboratorio 20 (L20d): grimorio acoplado en el atril en Glifos ({docked}), Probar pone el sigilo en el sello ({tried})");
 
+                // Laboratorio 22 (L22a): los botones del banco se apoyan en la superficie. La cara queda por encima aun hundida del
+                // todo (antes estaba al ras de la madera y al apretar se metía adentro con su número), y la marca de «elegido» queda
+                // sobre la superficie (antes, 3 cm adentro).
+                int l22Keys = 0, l22Buried = 0, l22Marks = 0, l22MarksOff = 0;
+                foreach (var key in Object.FindObjectsByType<LabPokeButton>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+                {
+                    Transform kt = key.transform;
+                    if (kt.Find("Frame") == null || kt.Find("Cap") == null) continue;
+                    l22Keys++;
+                    if (kt.localPosition.y < LabPokeMath.PressDepth + 0.008f) l22Buried++;
+                    Transform mark = kt.Find("Mark");
+                    if (mark == null) continue;
+                    l22Marks++;
+                    if (Mathf.Abs(kt.localPosition.y + mark.localPosition.y) > 0.002f) l22MarksOff++;
+                }
+                Check(l22Keys >= 40 && l22Buried == 0 && l22Marks > 0 && l22MarksOff == 0,
+                    $"laboratorio 22 (L22a): {l22Keys} botones apoyados, {l22Buried} con la cara al ras o adentro, {l22Marks - l22MarksOff}/{l22Marks} marcas de elegido sobre la superficie");
+
                 // Cartel «Laboratorio» de la entrada: estetica de los carteles del mundo, de cara a la torre.
                 var labSign = GameObject.Find("Sign_Lab");
                 bool signFacesTower = false;
