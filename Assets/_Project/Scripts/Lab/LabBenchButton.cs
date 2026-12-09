@@ -4,7 +4,7 @@ using SpellSimulator.Interfaces;
 namespace SpellSimulator.Lab
 {
     /// <summary>Que hace un boton del banco de sellos. Los valores no se renumeran (estan serializados en la escena).</summary>
-    public enum LabBenchAction { Launch = 0, ResetSeal = 1, ResetGroup = 2, ClearDrawing = 3, DeleteSelected = 4, DeleteAll = 5, ClearEffects = 6 }
+    public enum LabBenchAction { Launch = 0, ResetSeal = 1, ResetGroup = 2, ClearDrawing = 3, DeleteSelected = 4, DeleteAll = 5, ClearEffects = 6, OpenGrimoire = 7 }
 
     /// <summary>
     /// Boton del banco de sellos (Laboratorio v2/v3): «Lanzar» llama a <see cref="LabSealBench.Launch"/>, «Por defecto» a
@@ -62,6 +62,9 @@ namespace SpellSimulator.Lab
                     case LabBenchAction.ClearEffects:
                         helpLine = LabHelpStrip.Line("Limpiar efectos", "Saca los efectos de hechizos: rocas, fuego, agua, marcas. Cajas y papel se quedan.");
                         break;
+                    case LabBenchAction.OpenGrimoire:
+                        helpLine = LabHelpStrip.Line("Grimorio", "Abre tu grimorio en el atril, en Glifos. En cada glifo, «Probar» lo pone en el sello.");
+                        break;
                     case LabBenchAction.DeleteAll:
                         helpLine = LabHelpStrip.Line("Borrar todo", "Saca cajas y viento del campo. El papel se queda.");
                         break;
@@ -110,6 +113,7 @@ namespace SpellSimulator.Lab
                 case LabBenchAction.ClearDrawing: prompt = "Borrar el dibujo del atril"; break;
                 case LabBenchAction.DeleteSelected: prompt = "Borrar el objeto elegido"; break;
                 case LabBenchAction.DeleteAll: prompt = "Borrar todo lo del campo"; break;
+                case LabBenchAction.OpenGrimoire: prompt = "Abrir el grimorio en el atril"; break;
 case LabBenchAction.ClearEffects: prompt = "Limpiar los efectos de hechizos"; break;
                 default: prompt = "Reiniciar " + LabSealCatalog.GroupName(group); break;
             }
@@ -132,6 +136,9 @@ case LabBenchAction.ClearEffects: prompt = "Limpiar los efectos de hechizos"; br
                     return;
                 case LabBenchAction.ClearEffects:
                     LabEffects.Clear();
+                    return;
+                case LabBenchAction.OpenGrimoire:
+                    if (LabGrimoireLectern.Current != null) LabGrimoireLectern.Current.OpenBook();
                     return;
             }
             if (b == null) return;

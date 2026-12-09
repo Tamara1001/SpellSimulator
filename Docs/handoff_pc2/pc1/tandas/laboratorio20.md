@@ -315,3 +315,77 @@ la velocidad del viento, y un aro el radio de semilla del fuego. Brillan
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 ```
 Sin push.
+
+---
+
+# L20d: lista para instalar (con Build)
+Va encima de L20c, ya commiteado (7b0e1021). Todo está fuera de Assets, en `Logs/tanda/laboratorio20/l20d/`.
+Compila fuera de Unity contra HEAD 94b274f6: `node Logs/tanda/laboratorio20/l20d/compilar.mjs <scratch> --head` → Runtime, Editor y Tests **OK**.
+
+## Qué cambia
+- **Atril del grimorio** a la izquierda del arco (−79,5°, 1,25 m, el lugar que reservó L20a):
+  - pie, tablero inclinado (40° sobre la horizontal, centro a 1 m) y un tope de latón abajo;
+  - adelante y hacia el frente, un estante a ~0,97 m del puesto con el botón **«Grimorio»** (tapa salvia). El estante queda fuera del escritorio del sello y por debajo de la línea de la vista al libro.
+- **«Grimorio»** (`LabBenchAction.OpenGrimoire` → `LabGrimoireLectern.OpenBook`) acopla **el mismo grimorio del jugador**, abierto sobre el atril en el índice de **Glifos** (`Grimoire.OpenDocked`, nuevo: `Grimoire.Dock.cs`).
+  - Si estaba abierto (en la mano, a pantalla completa o arrastrado), lo suelta y lo trae.
+  - Queda como un libro abierto normal: se puede agarrar, y vuelve al inventario si te alejás.
+- **«Probar»** en la página de cada glifo (página izquierda, abajo, al lado de «Índice»).
+  - Aparece solo si el jugador está a ≤ 3 m del puesto del laboratorio y el banco tiene ese glifo. El círculo mágico no lo tiene.
+  - Elige ese glifo en el sello del banco (`LabLecternMath.Trial`):
+    - un sigilo pasa a ser el sigilo del sello;
+    - un signo pasa a ser el tipo de signo y, si no había signos, se ponen 4.
+  - Avisa por la HUD: «"X" quedó en el sello. Tocá LANZAR.». Si el atril alto tiene un dibujo, avisa que hay que borrarlo para lanzar el sello.
+  - El libro no conoce al laboratorio: avisa por evento (`Grimoire.GlyphTryRequested` / `GlyphTryAvailable`). Sin oyente, el botón no aparece.
+
+## Archivos
+| Archivo | Cómo se instala |
+|---|---|
+| `Editor/Map/MapLab.V7.cs`, `Editor/HarnessPlaySmoke.cs`, `Scripts/Learning/Grimoire.Screens.cs`, `Scripts/Lab/LabBenchButton.cs` | `git apply Logs/tanda/laboratorio20/l20d/l20d.patch` |
+| `Assets/_Project/Scripts/Learning/Grimoire.Dock.cs` (nuevo) | `cp Logs/tanda/laboratorio20/l20d/work/Grimoire.Dock.cs Assets/_Project/Scripts/Learning/` |
+| `Assets/_Project/Scripts/Lab/LabLecternMath.cs` y `LabGrimoireLectern.cs` (nuevos) | `cp Logs/tanda/laboratorio20/l20d/work/{LabLecternMath,LabGrimoireLectern}.cs Assets/_Project/Scripts/Lab/` |
+| `Assets/_Project/Tests/EditMode/LabL20dTests.cs` (nuevo) | `cp Logs/tanda/laboratorio20/l20d/work/LabL20dTests.cs Assets/_Project/Tests/EditMode/` |
+
+Los `.meta` nuevos los crea Unity. Si `git apply` falla, no forzar: avisame.
+
+## Build
+**Sí** (atril y botón nuevos en la escena).
+
+## Chequeos que corre la PC1 (una vez cada uno)
+1. **Compilación limpia.**
+2. **EditMode, solo `LabL20dTests`** (1 test: sigilo, signo con y sin signos, glifo desconocido).
+3. **Build**: sin warnings `[MapLab]` nuevos.
+4. **Smoke**, una vez. Esperado:
+   - nuevo: `laboratorio 20 (L20d): grimorio acoplado en el atril en Glifos (True), Probar pone el sigilo en el sello (True)`;
+   - siguen verdes L20a, L20b y L20c. L20a debería contar el botón nuevo al frente: rumbo ≈ −68°, dentro de los 85°.
+5. **Capturas** `lab20d_*` con el mismo RunCommand, más una con el grimorio acoplado (`LabGrimoireLectern.Current.OpenBook()` antes de capturar). Quiero ver:
+   - que el libro apoye bien sobre el tablero, sin atravesarlo;
+   - que se lea desde el puesto (está a 1,25 m: si queda chico, en otra tanda lo acerco o lo agrando);
+   - que «Probar» no pise «Índice».
+
+## Commit
+Pathspec:
+```
+Assets/_Project/Editor/Map/MapLab.V7.cs Assets/_Project/Editor/HarnessPlaySmoke.cs Assets/_Project/Scripts/Learning/Grimoire.Screens.cs Assets/_Project/Scripts/Learning/Grimoire.Dock.cs Assets/_Project/Scripts/Learning/Grimoire.Dock.cs.meta Assets/_Project/Scripts/Lab/LabBenchButton.cs Assets/_Project/Scripts/Lab/LabLecternMath.cs Assets/_Project/Scripts/Lab/LabLecternMath.cs.meta Assets/_Project/Scripts/Lab/LabGrimoireLectern.cs Assets/_Project/Scripts/Lab/LabGrimoireLectern.cs.meta Assets/_Project/Tests/EditMode/LabL20dTests.cs Assets/_Project/Tests/EditMode/LabL20dTests.cs.meta Logs/tanda/laboratorio20.md Docs/Capturas/lab20d_*.png
+```
+Más la entrada del CHANGELOG (solo esa entrada):
+```
+## 2026-12-09 — Laboratorio 20 (L20d): atril del grimorio y «Probar»
+
+- A la izquierda del arco hay un atril: su botón «Grimorio» acopla tu mismo grimorio abierto en Glifos (`Grimoire.OpenDocked`, `LabGrimoireLectern`).
+- En el laboratorio, la página de cada glifo tiene «Probar», que lo pone en el sello del banco: un sigilo como sigilo, un signo como tipo de signo (con 4 si no había). El libro avisa por evento (`Grimoire.GlyphTryRequested`). Tests: `LabL20dTests`. Smoke: «laboratorio 20 (L20d)».
+```
+Mensaje:
+```
+Laboratorio 20 (L20d): atril del grimorio y «Probar»
+
+A la izquierda del arco, un atril con el botón «Grimorio» acopla el mismo
+grimorio del jugador, abierto en el índice de Glifos (Grimoire.OpenDocked,
+LabGrimoireLectern). En el puesto del laboratorio, la página de cada glifo
+muestra «Probar», que elige ese glifo en el sello del banco
+(LabLecternMath.Trial). El libro no conoce al laboratorio: avisa por evento
+(Grimoire.GlyphTryRequested / GlyphTryAvailable). Tests LabL20dTests;
+smoke «laboratorio 20 (L20d)».
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+```
+Sin push. Con esto se cierra la tanda 20.

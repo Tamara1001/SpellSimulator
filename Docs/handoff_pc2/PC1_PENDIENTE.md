@@ -1,6 +1,11 @@
 # PC1: lo que falta después de mergear main (tandas 5, 6, 7 y 8a de la PC2; arriba, las builds intermedias)
 
-> ## **BUILD INTERMEDIA 6**
+> ## **BUILD INTERMEDIA 7**
+>
+> Suma **laboratorio20 L20d** (`46f57140`) a lo de la 6, que sigue igual abajo: un atril a la izquierda del arco con el botón «Grimorio»,
+> que acopla el grimorio del jugador abierto en Glifos, y «Probar» en la página de cada glifo, que lo pone en el sello del banco. En la PC2:
+> export de HEAD compilado fuera de Unity (Runtime, Editor y Tests.EditMode OK), Refresh sin errores y EditMode `LabL20dTests`,
+> `LabL20cTests` y `Grimoire*`: **31/31**. Sin Play ni Build. Detalle en el punto 215 y en `pc1/tandas/laboratorio20.md` (sección L20d).
 >
 > La PC2 instaló en `pc2` y llevó a `main` 11 dueños, un commit cada uno: esc20 (`9bf8dea1`, más `0875ed53`, que le da margen de float a su
 > test), espejo20 (`d58d96c9`), flotar20 (`1ba5e301`), brushbuddy-no20 (`bb7a6f7f`), lienzos20 (`51a62594`), laboratorio20 L20a
@@ -12,7 +17,7 @@
 >
 > 1. `git fetch` y llevar la copia a `origin/main`.
 > 2. **`MapBuilder.Build()`** y guardar `Pradera.unity`, si todavía no se corrió: lo pide plumas19 (intermedia 5) y ahora también
->    laboratorio20 (L20a, L20b y L20c), mapa-nexo20 y piso-dibujo20. Después `SpellSimulator > Map > Apply Lighting` y guardar. Commitear lo
+>    laboratorio20 (L20a, L20b, L20c y L20d), mapa-nexo20 y piso-dibujo20. Después `SpellSimulator > Map > Apply Lighting` y guardar. Commitear lo
 >    regenerado, incluido `Data/MapBaseline.json` (mapa-nexo20 suma 3 tableros).
 > 3. **Build de Quest y de PC** (y WebGL y Bot si se usan), **todas del mismo commit**.
 > 4. Qué probar:
@@ -31,6 +36,9 @@
 >      selección clara (tecla hundida, marco y tilde), los textos grandes y el LANZAR rojo que late con su leyenda (L20b); el tablero «Así
 >      queda tu sello» con la guía ①②③ y, en el campo, la flecha del viento y el aro del fuego (L20c). Capturas `lab20a_*`, `lab20b_*` y
 >      `lab20c_*` (RunCommand en `pc1/tandas/laboratorio20.md`): mirar que ningún texto quede cortado.
+>    - **Laboratorio L20d:** el atril a la izquierda del arco con el grimorio acoplado (botón «Grimorio»): que el libro apoye en el
+>      tablero sin atravesarlo y que **se lea bien desde el puesto, a 1,25 m**; el botón «Probar» en la página de un glifo (no pisa
+>      «Índice») pone ese glifo en el sello. Capturas `lab20d_*`, una con el grimorio acoplado (`LabGrimoireLectern.Current.OpenBook()`).
 >    - **Mapa:** el mapa ilustrado con los sigilos de los portales y los 3 tableros nuevos (salida de la torre, lago y Archivo), cada uno con
 >      su «Estás aquí». Capturas con `pc1/scripts/mapa-nexo20__MapaNexo.RunCommand.cs`.
 >    - **Piso de dibujo:** la mesa larga frente a la escalera, los atriles a 45° con sus carteles en orden (1 a 6), la piedra que cae al
@@ -1048,6 +1056,11 @@ L20c), mapa-nexo20 y piso-dibujo20.
      `HarnessSpellTest` («puerta+tierra») `thrown_rock` debería seguir abriéndola. En VR, los textos nuevos de los carteles 1, 5 y 6.
 213. **Audio y piso-dibujo20 juntos:** la puerta trabada del piso de dibujo suena a pestillo al empujarla.
 214. Si algo falla, pasar el log a la PC2 con el nombre del dueño (los .md de cada uno están en `pc1/tandas/`).
+215. **laboratorio20 L20d (intermedia 7, `46f57140`):** pide Build (atril y botón nuevos; entra en el Build del punto 196). EditMode
+     `LabL20dTests` (31/31 con `LabL20cTests` y `Grimoire*` en la PC2). Smoke: «laboratorio 20 (L20d): grimorio acoplado en el atril en
+     Glifos (True), Probar pone el sigilo en el sello (True)», con L20a (rumbo del botón nuevo ≈ −68°), L20b y L20c verdes. A mano: el
+     atril con el grimorio acoplado, el botón «Probar» y si el libro se lee bien a 1,25 m (si queda chico, avisar a la PC2). Capturas
+     `lab20d_*` con el RunCommand de `pc1/tandas/laboratorio20.md`, más una con el grimorio acoplado.
 
 ## 4. HarnessTutorials, solo los ejercicios nuevos
 
