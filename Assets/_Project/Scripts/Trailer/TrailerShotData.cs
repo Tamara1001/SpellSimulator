@@ -57,6 +57,8 @@ namespace SpellSimulator.Trailer
         /// aire, como en el juego); dibuja y lanza desde ahí.
         /// </summary>
         public string canvasHold = "hands";
+        /// <summary>Lo acompaña un Brushbuddy (el gusano de tinta): lo sigue, lo mira y festeja cada hechizo.</summary>
+        public bool buddy;
         public TrailerActionSpec[] actions = new TrailerActionSpec[0];
     }
 

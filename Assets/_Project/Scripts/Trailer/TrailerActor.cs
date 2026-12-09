@@ -26,10 +26,10 @@ namespace SpellSimulator.Trailer
         private static readonly Vector3 RestRight = new Vector3(0.3f, 0.2f, 0.3f);
         private static readonly Vector3 RestLeft = new Vector3(-0.3f, 0.2f, 0.3f);
         /// <summary>Lienzo sostenido: centro respecto de la raíz y lado mayor (m).</summary>
-        private static readonly Vector3 CanvasHold = new Vector3(-0.02f, 0.32f, 0.42f);
+        private static readonly Vector3 CanvasHold = new Vector3(-0.02f, 0.5f, 0.45f);
         private const float CanvasSide = 0.4f;
         /// <summary>Inclinación del lienzo hacia atrás (grados): se ve de frente desde los ojos.</summary>
-        private const float CanvasTilt = 28f;
+        private const float CanvasTilt = 24f;
         /// <summary>Giro máximo al caminar o girar (grados por segundo).</summary>
         private const float TurnSpeed = 240f;
         /// <summary>Distancia de la muñeca a la punta de la pluma (m), hacia el actor y abajo.</summary>
@@ -97,6 +97,19 @@ namespace SpellSimulator.Trailer
             return actor;
         }
 
+        /// <summary>Ancho de la tinta de los actores (m): el pincel por defecto del lienzo (5 cm) se ve grueso en cámara.</summary>
+        private const float InkWidth = 0.02f;
+        /// <summary>Motas de luz por segundo que suelta la pluma al dibujar.</summary>
+        private const float PenMotesPerSecond = 22f;
+        /// <summary>Dónde camina el Brushbuddy respecto del actor (m, en su marco: al costado y un poco atrás).</summary>
+        private static readonly Vector3 BuddyOffset = new Vector3(0.75f, 0f, -0.35f);
+        private const float BuddyStillSpeed = 0.15f;
+
+        private SpellSimulator.World.Companion.BrushbuddyPuppet buddy;
+        private float buddySide = 1f, moteDebt, stillTime;
+        private byte cheers;
+        private Vector3 lastPos;
+
         private void Setup(TrailerActorSpec spec, int ownerId, Vector3 origin)
         {
             OwnerId = ownerId;
@@ -136,6 +149,18 @@ namespace SpellSimulator.Trailer
             if (Canvas != null) Canvas.SetEmissionSide(SpellSimulator.Canvas.EmissionSide.AwayFromViewer);
             pen = ClonePen();
             PlaceCanvas();
+            lastPos = transform.position;
+            if (spec.buddy)
+            {
+                buddy = SpellSimulator.World.Companion.BrushbuddySpawner.SpawnPuppet();
+                if (buddy != null)
+                {
+                    buddy.name = $"Brushbuddy_{spec.name}";
+                    buddy.SetOwner(transform, Head);
+                    buddySide = (ownerId & 1) == 0 ? 1f : -1f;
+                    UpdateBuddy(0f, true);
+                }
+            }
         }
 
         private void OnEnable() => PlayerRegistry.Register(this);
@@ -155,6 +180,8 @@ namespace SpellSimulator.Trailer
             transform.SetPositionAndRotation(Ground(transform.position), Quaternion.Euler(0f, yaw, 0f));
             PlaceCanvas();
             UpdateHands(dt);
+            UpdatePenMotes(dt);
+            UpdateBuddy(dt, false);
             if (pose != null)
             {
                 // Cabeza: mira abajo mientras dibuja, al frente al lanzar (y un rato después, siguiendo el hechizo) y, quieto, mira
@@ -278,7 +305,7 @@ namespace SpellSimulator.Trailer
                 int upTo = drawnStroke < stroke ? pts.Count : points;
                 for (int i = drawnPoints; i < upTo; i++)
                 {
-                    Canvas.DrawAt(pts[i], i == 0);
+                    Canvas.DrawAt(pts[i], i == 0, InkWidth);
                     penUv = pts[i];
                 }
                 drawnPoints = upTo;
@@ -301,6 +328,7 @@ namespace SpellSimulator.Trailer
             Compiler.SpellIR spell = caster.Cast(Canvas, this);
             Casts++;
             LastCastValid = spell.valid && spell.active ? 1 : 0;
+            if (LastCastValid == 1) cheers++; // el Brushbuddy festeja
             Debug.Log($"[Trailer] {name} lanza: valido {spell.valid}, activo {spell.active}, elemento {spell.element}");
         }
 
@@ -484,6 +512,39 @@ namespace SpellSimulator.Trailer
         {
             if (Canvas != null) Destroy(Canvas.gameObject);
             if (pen != null) Destroy(pen.gameObject);
+            if (buddy != null) Destroy(buddy.gameObject);
+        }
+
+        // ================================================================ magia alrededor
+
+        /// <summary>Mientras dibuja, la punta de la pluma suelta motas de luz (las mismas del rastro de la herramienta perdida).</summary>
+        private void UpdatePenMotes(float dt)
+        {
+            if (!drawing || Canvas == null || pen == null) { moteDebt = 0f; return; }
+            moteDebt += PenMotesPerSecond * dt;
+            Vector3 tip = pen.TransformPoint(penTipLocal);
+            while (moteDebt >= 1f)
+            {
+                moteDebt -= 1f;
+                SpellSimulator.Player.LostToolBeacon.EmitMote(tip, Vector3.zero);
+            }
+        }
+
+        /// <summary>El Brushbuddy camina a un costado del actor, se queda mirándolo cuando está quieto y festeja cada hechizo válido.</summary>
+        private void UpdateBuddy(float dt, bool snap)
+        {
+            if (buddy == null) return;
+            Vector3 pos = transform.position;
+            float speed = dt > 0f ? Vector3.ProjectOnPlane(pos - lastPos, Vector3.up).magnitude / dt : 0f;
+            lastPos = pos;
+            stillTime = speed < BuddyStillSpeed ? stillTime + dt : 0f;
+            Vector3 local = new Vector3(BuddyOffset.x * buddySide, 0f, BuddyOffset.z);
+            Vector3 at = GroundBelow(transform.TransformPoint(local), 0f);
+            Vector3 look = stillTime > 0.6f ? Head.position - at : transform.forward;
+            look.y = 0f;
+            Quaternion rot = look.sqrMagnitude > 1e-4f ? Quaternion.LookRotation(look.normalized, Vector3.up) : transform.rotation;
+            var state = speed >= BuddyStillSpeed ? SpellSimulator.World.Companion.BuddyState.Follow : SpellSimulator.World.Companion.BuddyState.Idle;
+            buddy.SetTarget(at, rot, state, speed, stillTime, stillTime > 0.6f, cheers, 0);
         }
     }
 }
