@@ -1,6 +1,43 @@
-# PC1: lo que falta después de mergear main (tandas 5, 6, 7 y 8a de la PC2)
+# PC1: lo que falta después de mergear main (tandas 5, 6, 7 y 8a de la PC2; arriba, las builds intermedias)
 
-> ## **BUILD INTERMEDIA 5**
+> ## **BUILD INTERMEDIA 6**
+>
+> La PC2 instaló en `pc2` y llevó a `main` 11 dueños, un commit cada uno: esc20 (`9bf8dea1`, más `0875ed53`, que le da margen de float a su
+> test), espejo20 (`d58d96c9`), flotar20 (`1ba5e301`), brushbuddy-no20 (`bb7a6f7f`), lienzos20 (`51a62594`), laboratorio20 L20a
+> (`94bbd6e4`), mapa-nexo20 (`026a4237`), laboratorio20 L20b (`9ca9bd8e`), audio20 (`01f8a90a`, con `AudioLibrary.asset` rearmado por
+> `aplicar-audio.cs` en la PC2: 64 cues, 0 sin clips), piso-dibujo20 (`c31d6c91`) y laboratorio20 L20c (`7b0e1021`). Ninguno se saltó ni se
+> revirtió. En la PC2: export de HEAD compilado fuera de Unity (Runtime, Editor y Tests.EditMode OK), Refresh sin errores en consola y
+> EditMode filtrado a las clases de las tandas: **83/83**. Sin Play ni Build. Detalle en «Build intermedia 6», puntos 196 a 214, y en
+> `pc1/tandas/*20.md`.
+>
+> 1. `git fetch` y llevar la copia a `origin/main`.
+> 2. **`MapBuilder.Build()`** y guardar `Pradera.unity`, si todavía no se corrió: lo pide plumas19 (intermedia 5) y ahora también
+>    laboratorio20 (L20a, L20b y L20c), mapa-nexo20 y piso-dibujo20. Después `SpellSimulator > Map > Apply Lighting` y guardar. Commitear lo
+>    regenerado, incluido `Data/MapBaseline.json` (mapa-nexo20 suma 3 tableros).
+> 3. **Build de Quest y de PC** (y WebGL y Bot si se usan), **todas del mismo commit**.
+> 4. Qué probar:
+>    - **Esc repetido** (PC): abre la pausa, la cámara viaja a la torre una sola vez; Esc durante el viaje no hace nada; muchos Esc seguidos
+>      no dejan la cámara en bucle.
+>    - **El menú del espejo se cierra:** E otra vez sobre el espejo, Esc, B en VR (la herramienta sigue en la mano) y alejarse unos 2 m.
+>    - **Lo que flota, más vivo:** empujarlo, tirarle una caja o soplarlo: se corre, se inclina y vuelve, sin quedar bamboleando.
+>    - **El «no» de Brushbuddy** al mojarlo: giran el cuello y la cabeza, la cola y el lomo quedan quietos.
+>    - **Lienzos:** en PC una hoja en la mano se aleja (rueda) y rota (clic derecho + mouse); en VR se aleja con el stick y queda fija en el
+>      lugar (B mantenido). Volver a la mano acercándola del todo.
+>    - **Audio:** desde `10a653ff` los sonidos ya no son punteros LFS: confirmar en una copia limpia (clon nuevo) que el juego suena. Con
+>      audio20: suenan los 3 OST en playlist (intro y después 2 y 3), la música baja en la pausa, los sliders cambian también los loops que
+>      ya suenan (fuego, cascada) y suenan los sonidos nuevos: puertas (abrir, cerrar, trabada), portales, romper, salto y aterrizaje,
+>      daño, Brushbuddy, palancas, tinta agotada. **Los clips se eligieron por nombre: hay que escucharlos.**
+>    - **Laboratorio:** todo en un arco al frente, nada a la espalda y sin el foco que encandilaba (L20a); los − / + con su barra, la
+>      selección clara (tecla hundida, marco y tilde), los textos grandes y el LANZAR rojo que late con su leyenda (L20b); el tablero «Así
+>      queda tu sello» con la guía ①②③ y, en el campo, la flecha del viento y el aro del fuego (L20c). Capturas `lab20a_*`, `lab20b_*` y
+>      `lab20c_*` (RunCommand en `pc1/tandas/laboratorio20.md`): mirar que ningún texto quede cortado.
+>    - **Mapa:** el mapa ilustrado con los sigilos de los portales y los 3 tableros nuevos (salida de la torre, lago y Archivo), cada uno con
+>      su «Estás aquí». Capturas con `pc1/scripts/mapa-nexo20__MapaNexo.RunCommand.cs`.
+>    - **Piso de dibujo:** la mesa larga frente a la escalera, los atriles a 45° con sus carteles en orden (1 a 6), la piedra que cae al
+>      pedestal, la puerta trabada con candado que solo abre la piedra tirada (Q) y el cartel de la planta baja.
+>    - Lo de las **intermedias 4 y 5** (abajo) sigue pendiente si no se probó.
+
+> ## **BUILD INTERMEDIA 5** (sigue pendiente si no se hizo)
 >
 > La PC2 instaló en `pc2` y llevó a `main` **plumas19** (`4b2ec91b`, pedido de Tamara con los renders v2 aprobados): los cinco grosores
 > (pluma fina, lápiz, pincel, pincel plano y brocha) pasan a ser cinco plumas de mojar (`SM_Pluma_Fina`, `_Media`, `_Gruesa`,
@@ -965,6 +1002,52 @@ Instalada en un commit: plumas19 (`4b2ec91b`). Pide Build del mapa.
      de la tinta cargada (normal, poderosa, resistente).
 195. **Punta, rayo y trazo:** el trazo sale de la punta del plumín en los cinco grosores; en VR el rayo sigue saliendo por la punta y el
      grosor del trazo es el de siempre.
+
+### Build intermedia 6 (tanda 20; .md en `pc1/tandas/`)
+
+Instalada en 12 commits (11 dueños; esc20 lleva un segundo commit con el arreglo de su test). Piden Build del mapa: laboratorio20 (L20a, L20b,
+L20c), mapa-nexo20 y piso-dibujo20.
+
+196. `MapBuilder.Build()`, Apply Lighting y commitear lo regenerado (con `Data/MapBaseline.json`). Builds de Quest y PC del mismo commit.
+197. EditMode de la tanda (83/83 en la PC2): `PauseMenuMathTests`, `MirrorWardrobeMathTests`, `FloatSpringMathTests`,
+     `BrushbuddyReactionsTests`, `CanvasReachTests`, `LabArcLayoutTests`, `LabL20bTests`, `LabL20cTests`, `MapBoardSitesTests`,
+     `TowerMapTests`, `VoicePoolMathTests`, `AudioTests`, `InteractHintRulesTests`, `ClothRulesTests` y `TutorialLecternRulesTests`.
+198. **esc20 (PC):** Esc abre la pausa y la cámara viaja a la torre; Esc durante el viaje no hace nada; Esc con la cámara llegada vuelve al
+     juego; Esc muchas veces seguidas no deja la cámara en bucle.
+199. **espejo20:** PC: E abre y E otra vez cierra; Esc cierra sin abrir la pausa; caminar 2 m hacia atrás lo cierra. Quest: gatillo abre y
+     cierra; con la herramienta en la mano, B cierra y la herramienta sigue en la mano; con el vestidor cerrado B suelta como siempre; abierto
+     desde 5-8 m no se cierra solo, retroceder 1,5 m sí.
+200. **flotar20:** caja y banco flotando: empujarlos, tirarles otra caja y un hechizo de viento: se corren, se inclinan y vuelven, sin
+     bamboleo. VR: empujón de palma (sale, se inclina y vuelve casi a su lugar) y tirón (lo trae y queda). Ajustes en `FloatSpringMath`.
+201. **brushbuddy-no20:** mojar a Brushbuddy (PC y Quest): cola y lomo quietos, cuello y cabeza dicen que no. Ajustes: `ShakeAngle`, `ShakeSpeed`.
+202. **lienzos20 (PC):** hoja con E a la mano; rueda adelante la saca a ~0,9 m y la aleja; clic derecho + mouse la rota; E mantenida o clic
+     de la rueda la deja flotando; rueda atrás en el mínimo la devuelve a la mano. Un lienzo de atril sigue a distancia como antes.
+203. **lienzos20 (VR):** stick derecho adelante la aleja siguiendo el rayo (vibra), B mantenido la deja fija en el lugar, stick atrás hasta el
+     mínimo la devuelve a la mano como tabla. Dibujar en el aire (KI-176) igual que antes. En red, el otro la ve en el mismo lugar.
+204. **Audio en copia limpia:** clonar de cero y abrir: los sonidos y la música suenan (desde `10a653ff` ya no son punteros LFS).
+205. **audio20:** arranca la intro del OST y después alternan el 2 y el 3; Esc baja la música y cambiar de ventana la pausa; el slider de
+     Efectos cambia al instante un fuego que ya suena; un paso no corta un lanzamiento. Escuchar los sonidos nuevos (elegidos por nombre):
+     puerta (abrir, cerrar, trabada, destrabada), portales (abrir, viajar, objeto que cruza), romper madera, piedra y tejas, agarrar y soltar,
+     salto y aterrizaje, daño, Brushbuddy (alegría y susto), palancas, tinta agotada, nivel y tutorial superados. Los dudosos: `glitch_` del
+     susto y `cloth` del salto (se cambian en `AudioSetup` y se vuelve a correr `pc1/scripts/audio20__aplicar-audio.cs`).
+206. **L20a:** log del Build `[MapLab] laboratorio en … controles: 21` sin warnings `[MapLab]`/`[WhaProps]` nuevos; smoke «laboratorio 20
+     (L20a)» con N ≥ 46 y 0 detrás. A mano: todo en un arco al frente, nada a la espalda y sin el foco que lavaba la vista previa.
+207. **L20b:** smoke «laboratorio 20 (L20b)» (N ≥ 24 barras). A mano: los − / + con su barra, la tecla elegida hundida con marco y tilde,
+     textos grandes y el LANZAR rojo que late con su leyenda.
+208. **L20c:** smoke «laboratorio 20 (L20c)»; sin los warnings `el atril alto no tiene lienzo` ni `sin fantasmas`. A mano: el tablero «Así
+     queda tu sello» (no espejado ni girado) con la guía ①②③, la flecha del viento y el aro del fuego en el campo.
+209. **Capturas del laboratorio:** `lab20a_*`, `lab20b_*` y `lab20c_*` con el RunCommand de `pc1/tandas/laboratorio20.md` (cambiando el
+     prefijo). Mandarlas a la PC2: hay que revisar que ningún texto quede cortado y que el tablero central no tape la pista.
+210. **mapa-nexo20:** smoke «tableros del mapa 4/4» y «sin ayuda en reposo y títulos en Lora». A mano: el mapa ilustrado con los sigilos de
+     los portales y los 3 tableros nuevos (salida de la torre, lago y Archivo), cada uno con su «Estás aquí»; ninguno choca con puestos o
+     faroles. Capturas con `pc1/scripts/mapa-nexo20__MapaNexo.RunCommand.cs` (`Docs/Capturas/mapa_*.png`).
+211. **piso-dibujo20:** la mesa larga frente a la escalera, los atriles a 45° con sus carteles en orden (1 a 6) legibles desde 1,6 m, la piedra
+     del atril 6 que cae al pedestal con borde, la puerta trabada con candado que cede un poco al empujarla y solo abre con la piedra tirada
+     (Q; si no alcanza el impulso 6, bajar `ClothRules.OpenImpulse` solo para la traba) y el cartel corregido de la planta baja.
+212. **piso-dibujo20 (smoke y VR):** el smoke comprueba el orden del camino, los 5 papeles a 45°, los 6 carteles y la puerta trabada; en
+     `HarnessSpellTest` («puerta+tierra») `thrown_rock` debería seguir abriéndola. En VR, los textos nuevos de los carteles 1, 5 y 6.
+213. **Audio y piso-dibujo20 juntos:** la puerta trabada del piso de dibujo suena a pestillo al empujarla.
+214. Si algo falla, pasar el log a la PC2 con el nombre del dueño (los .md de cada uno están en `pc1/tandas/`).
 
 ## 4. HarnessTutorials, solo los ejercicios nuevos
 
