@@ -5,6 +5,11 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-08 — Multijugador 6: el cuerpo acompaña a la cabeza y el código de sala sale del HUD (multiplayer6)
+
+- VR: el cuerpo (en el espejo y en los demás) acompaña a la cabeza. La cabeza gira libre hasta 50°; pasado eso el cuerpo la sigue en el mismo cuadro, y si se queda 2 s mirando a un lado el cuerpo se gira suave hacia ahí, con pasitos. Caminando se alinea enseguida (`BodyTurnMath`, 6 tests). En PC no cambia. `NetBodyPose` suma `BodyYaw` (33 bytes).
+- El código de sala ya no está fijo en el HUD: aparece una vez al entrar (6 s), arriba de la lista J y en el grimorio, página Jugadores.
+
 ## 2026-12-08 — Contorno de lo apuntado cerrado y en todo lo interactuable (apuntado17)
 
 - Prueba de Tamara (build 15). El casco de `OutlineHighlight` (contorno de apuntado, de libros y herramientas, y resplandor del tutorial) se extruía por la normal plana y en cajas, libros y herramientas quedaba hecho tiras con huecos en las esquinas. Ahora la dirección sale de la posición dentro de la caja local de la malla (`SetHullBounds`, por bloque de propiedades) y el casco queda cerrado, también girado o escalado.

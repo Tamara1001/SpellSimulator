@@ -17,9 +17,10 @@ namespace SpellSimulator.Net
 
         private HudController hud;
         private VisualElement overlay, duelBox, centerBox;
-        private Label roomLabel, headLabel, centerLabel;
+        // multiplayer6: el código de sala ya no queda fijo arriba a la derecha (molestaba). Se ve en la lista (J), en el grimorio y en un aviso
+        // al entrar a la sala.
+        private Label headLabel, centerLabel;
         private VisualElement lifeMine, lifeRival, inkBar, inkTrack;
-        private string roomShown = "";
         private int roomPlayers = -1;
         private string roomCode = "";
         private NetDuel.HudState state;
@@ -31,7 +32,7 @@ namespace SpellSimulator.Net
         private const float RosterRefresh = 0.5f;
         private VisualElement rosterBox;
         private Label rosterLabel;
-        private bool rosterOpen, rosterShown, hintVr;
+        private bool rosterOpen, rosterShown;
         private float rosterRefreshAt;
         private string rosterText = "";
         private readonly List<PlayerRosterEntry> roster = new List<PlayerRosterEntry>(8);
@@ -58,11 +59,16 @@ namespace SpellSimulator.Net
 
             int players = PlayerRegistry.Count;
             bool vr = Player.PlatformDetector.IsVR;
-            if (players != roomPlayers || s.JoinCode != roomCode || vr != hintVr)
+            if (s.JoinCode != roomCode)
             {
-                roomPlayers = players; roomCode = s.JoinCode; hintVr = vr;
-                roomShown = "Sala " + s.JoinCode + "  ·  " + players + (players == 1 ? " jugador" : " jugadores") + (vr ? "" : "  ·  J: lista");
-                roomLabel.text = roomShown;
+                roomCode = s.JoinCode;
+                if (!string.IsNullOrEmpty(roomCode))
+                    Player.Hud.Notify("net.room", "Sala " + roomCode + (vr ? ".\nJugadores y código: grimorio, «Jugadores»." : ".\nJ: jugadores y código de la sala."), 6f);
+                rosterRefreshAt = 0f;
+            }
+            if (players != roomPlayers)
+            {
+                roomPlayers = players;
                 rosterRefreshAt = 0f; // alguien entró o salió: la lista se rearma ya
             }
             UpdateRoster(vr);
@@ -105,7 +111,7 @@ namespace SpellSimulator.Net
             if (!show || Time.unscaledTime < rosterRefreshAt) return;
             rosterRefreshAt = Time.unscaledTime + RosterRefresh;
             PlayerRoster.Fill(roster);
-            string text = PlayerListMath.Text(roster, false);
+            string text = PlayerRoster.Header(roster.Count) + "\n" + PlayerListMath.Text(roster, false);
             if (text == rosterText) return;
             rosterText = text;
             rosterLabel.text = text;
@@ -141,13 +147,9 @@ namespace SpellSimulator.Net
             overlay.style.position = Position.Absolute;
             overlay.style.left = 0; overlay.style.right = 0; overlay.style.top = 0; overlay.style.bottom = 0;
 
-            roomLabel = Text(overlay, 16, TextAnchor.UpperRight);
-            roomLabel.style.position = Position.Absolute;
-            roomLabel.style.right = 14; roomLabel.style.top = 8;
-
             rosterBox = Box("net-roster", overlay);
             rosterBox.style.position = Position.Absolute;
-            rosterBox.style.right = 14; rosterBox.style.top = 34;
+            rosterBox.style.right = 14; rosterBox.style.top = 10;
             rosterBox.style.backgroundColor = new Color(0.08f, 0.05f, 0.12f, 0.72f);
             rosterBox.style.paddingLeft = 10; rosterBox.style.paddingRight = 10; rosterBox.style.paddingTop = 6; rosterBox.style.paddingBottom = 6;
             rosterBox.style.borderTopLeftRadius = 6; rosterBox.style.borderTopRightRadius = 6;

@@ -97,8 +97,10 @@ namespace SpellSimulator.Learning
         {
             Core.PlayerRoster.Fill(roster);
             SetTitle(Left, "Jugadores");
-            SetBody(Left, "Quienes están en la sala con vos.\n\nLa vida y los desmayos son los de cuando abriste esta página: para verlos de nuevo, volvé al índice y entrá otra vez.", BodyTop, BodyBottom);
-            SetTitle(Right, roster.Count == 1 ? "1 jugador" : roster.Count + " jugadores");
+            string code = Core.PlayerRoster.RoomCode;
+            string codeLine = string.IsNullOrEmpty(code) ? "" : "Código de la sala: <b>" + code + "</b> (pasáselo a quien quiera entrar).\n\n";
+            SetBody(Left, codeLine + "Quienes están en la sala con vos.\n\nLa vida y los desmayos son los de cuando abriste esta página: para verlos de nuevo, volvé al índice y entrá otra vez.", BodyTop, BodyBottom);
+            SetTitle(Right, Core.PlayerRoster.Header(roster.Count));
             if (roster.Count == 0) return;
             SetBody(Right, Core.PlayerListMath.Text(roster, false).Replace("\n", "\n\n"), BodyTop, BodyBottom);
         }
