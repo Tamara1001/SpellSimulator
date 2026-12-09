@@ -3671,6 +3671,10 @@ namespace SpellSimulator.EditorTools
             // --- KI-168/KI-171: entrar a la torre con el rig de VR simulado. Ultimo: deja al jugador en VR hasta salir de Play.
             IEnumerator vrTower = HarnessVrTower.Run(Check);
             while (vrTower.MoveNext()) yield return vrTower.Current;
+
+            // --- Trailer, parte 5: entrada de VR grabada sobre el rig simulado (necesita el rig de VR que deja la torre).
+            IEnumerator trailerVr = SpellSimulator.EditorTools.Trailer.HarnessTrailer.RunVr(Check);
+            while (trailerVr.MoveNext()) yield return trailerVr.Current;
         }
 
         /// <summary>Elemento que deberia dar un sigilo (su entrada del diccionario); None si no se puede saber.</summary>

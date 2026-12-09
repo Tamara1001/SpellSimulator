@@ -5,6 +5,13 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-09 — Trailer regrabable: entrada de VR grabada y reproducida (TRAILER_PLAN parte 5)
+
+- `Editor/Trailer/TrailerVrInput`: con el visor por Link graba cada cuadro con su tiempo la cabeza, los dos mandos (botones, ejes y poses de Input System, y la pose de su transform) y las juntas de las manos rastreadas. Al reproducir sin visor, dos `XRController` virtuales (layout `TrailerXRController`, mismos controles que los bindings del juego), cabeza y mandos escritos a mano y manos por `VrHandInput.ReplayOn` (nuevo enganche; `VrHandInput.Controller`). Se reproduce por tiempo (`TrailerMath.FrameAt`), con poses interpoladas.
+- Tomas con `"camera": {"mode": "vr"}`: sin visor, `TrailerDirector` simula el rig (`PlayerInteractor.EnsureVrForHarness`, nuevo: arma la interacción de VR si el rig se simuló después de `Start`) y filma `TrailerStableCamera` (sigue la cabeza suavizada y sin rolido, `TrailerMath.Stabilize`). Menú renombrado a «Trailer → Grabar entrada (PC o VR)…».
+- Arreglo (visto en el trailer): `RemoteAvatarPose` no devolvía la columna a su reposo sin pose de cuerpo; el giro y el cabeceo se sumaban cuadro a cuadro y los cuerpos remotos terminaban dando vueltas y encorvados. Afectaba también a los jugadores remotos online sin pose de cuerpo.
+- Smoke: 4 chequeos de VR del trailer (`HarnessTrailer.RunVr`, al final, después de la torre de VR). EditMode: `FrameAt`, `Stabilize` y JSON de la grabación de VR. Guía de VR en [TRAILER_PLAN](TRAILER_PLAN.md#guía-para-tamara).
+
 ## 2026-12-09 — Torre: más lugar en los pisos de agarre y de dibujo, faroles que no se apagan y puerta que se abre con la piedra (pisos24)
 
 - Pedido de Tamara después de probar. **Piso de agarre (piso 2):**

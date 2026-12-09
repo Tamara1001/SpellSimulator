@@ -35,6 +35,11 @@ namespace SpellSimulator.Trailer
         private bool enteredSpectator;
         private bool savedOverlay = true;
         private Camera cam;
+        private TrailerStableCamera stable;
+
+        /// <summary>Toma de VR sin visor: el rig de VR se simuló (la entrada grabada lo mueve) y filma la cámara estabilizada.</summary>
+        public bool SimulatedVr { get; private set; }
+        public TrailerStableCamera StableCamera => stable;
 
         /// <summary>Arranca una toma (Play Mode). Si ya había una, la termina.</summary>
         public static TrailerDirector Run(TrailerShot shot)
@@ -61,7 +66,9 @@ namespace SpellSimulator.Trailer
             for (int i = 0; i < specs.Length; i++)
                 actors.Add(TrailerActor.Create(specs[i], TrailerActor.FirstOwnerId + i, Anchor, transform));
 
-            if (shot.camera != null && shot.camera.mode == "player") PlacePlayer(shot);
+            bool vr = shot.camera != null && shot.camera.mode == "vr";
+            if (vr && !HeadsetRunning()) SimulateVr();
+            if (shot.camera != null && (shot.camera.mode == "player" || vr)) PlacePlayer(shot);
             SetupCamera(shot.camera ?? new TrailerCameraSpec());
             Debug.Log($"[Trailer] toma «{shot.id}»: {actors.Count} actores, cámara {shot.camera?.mode}/{shot.camera?.shot}, {shot.seconds:0.0} s");
         }
@@ -82,9 +89,42 @@ namespace SpellSimulator.Trailer
             if (look != null) look.ResetPitch();
         }
 
+        /// <summary>Hay un visor de verdad (XR inicializado, p. ej. por Link): se graba con él y no se toca la cabeza.</summary>
+        private static bool HeadsetRunning()
+        {
+            var xr = UnityEngine.XR.Management.XRGeneralSettings.Instance;
+            return xr != null && xr.Manager != null && xr.Manager.isInitializationComplete;
+        }
+
+        /// <summary>Prende el rig de VR sin visor; la cabeza deja de seguir al visor (la mueve la entrada grabada).</summary>
+        private void SimulateVr()
+        {
+            SimulatedVr = PlatformDetector.SimulateVrForHarness();
+            if (SimulatedVr)
+            {
+                var interactor = FindFirstObjectByType<PlayerInteractor>();
+                if (interactor != null) interactor.EnsureVrForHarness();
+            }
+            Camera head = SimulatedVr ? Camera.main : null;
+            if (head == null) return;
+            foreach (Behaviour b in head.GetComponents<Behaviour>())
+                if (b != null && b.GetType().Name == "TrackedPoseDriver") b.enabled = false;
+            head.transform.localPosition = new Vector3(0f, VrStandingEye, 0f);
+            head.transform.localRotation = Quaternion.identity;
+        }
+
+        /// <summary>Altura de la cabeza (m) sobre el piso del rig hasta que llega el primer cuadro grabado.</summary>
+        private const float VrStandingEye = 1.62f;
+
         private void SetupCamera(TrailerCameraSpec spec)
         {
             if (spec.mode == "player") return; // la cámara del jugador, tal cual (con HUD)
+            if (spec.mode == "vr")
+            {
+                // Grabando con el visor puesto se ve lo del visor; reproduciendo sin visor, la cámara estabilizada.
+                if (SimulatedVr) stable = TrailerStableCamera.Create(Camera.main, spec.fov, transform);
+                return;
+            }
             SpectatorCamera spectator = SpectatorCamera.Instance;
             enteredSpectator = spectator != null && spectator.Enter();
             cam = Camera.main;

@@ -135,5 +135,54 @@ namespace SpellSimulator.Tests
             Assert.That(edit.clips.Length, Is.GreaterThan(0));
             Assert.That(edit.width, Is.GreaterThanOrEqualTo(1280));
         }
+        [Test]
+        public void FrameAtBuscaElCuadroYLaFraccion()
+        {
+            var times = new List<float> { 0f, 0.0139f, 0.0278f, 0.0417f };
+            Assert.That(TrailerMath.FrameAt(times, -1f, out float u0), Is.EqualTo(0));
+            Assert.That(u0, Is.EqualTo(0f));
+            Assert.That(TrailerMath.FrameAt(times, 0.0208f, out float u1), Is.EqualTo(1));
+            Assert.That(u1, Is.EqualTo(0.5f).Within(0.01f));
+            Assert.That(TrailerMath.FrameAt(times, 5f, out float u2), Is.EqualTo(3));
+            Assert.That(u2, Is.EqualTo(0f));
+            Assert.That(TrailerMath.FrameAt(new List<float>(), 1f, out _), Is.EqualTo(0));
+        }
+
+        [Test]
+        public void StabilizeSigueLaCabezaSinRolido()
+        {
+            var pose = new Pose(Vector3.zero, Quaternion.identity);
+            Vector3 head = new Vector3(1f, 2f, 3f);
+            Quaternion tilted = Quaternion.Euler(10f, 40f, 25f);
+            for (int i = 0; i < 300; i++)
+            {
+                pose = TrailerMath.Stabilize(pose, head, tilted, 1f / 60f, TrailerStableCamera.PositionRate, TrailerStableCamera.RotationRate);
+                Assert.That(Mathf.Abs(Mathf.DeltaAngle(0f, pose.rotation.eulerAngles.z)), Is.LessThan(0.01f), "sin rolido en ningún cuadro");
+            }
+            Assert.That(Vector3.Distance(pose.position, head), Is.LessThan(0.001f));
+            Vector3 want = tilted * Vector3.forward, got = pose.rotation * Vector3.forward;
+            Assert.That(Vector3.Angle(want, got), Is.LessThan(0.5f), "mira hacia donde mira la cabeza");
+            // un cuadro de temblor de la cabeza mueve la cámara mucho menos
+            Pose shaken = TrailerMath.Stabilize(pose, head + Vector3.right * 0.05f, tilted, 1f / 60f, TrailerStableCamera.PositionRate, TrailerStableCamera.RotationRate);
+            Assert.That(Vector3.Distance(shaken.position, pose.position), Is.LessThan(0.01f));
+        }
+
+        [Test]
+        public void GrabacionVrIdaYVueltaPorJson()
+        {
+            var rec = new VrInputRecording();
+            rec.frames.Add(new VrInputFrame
+            {
+                t = 0.5f, headPos = new Vector3(0f, 1.6f, 0f), headRot = Quaternion.Euler(0f, 30f, 0f), anyHand = true,
+                left = new VrControllerFrame { stickY = 1f, buttons = 17 },
+                rightHand = new VrHandFrame { tracked = true, joints = new[] { Vector3.one, Vector3.up } },
+            });
+            var back = JsonUtility.FromJson<VrInputRecording>(JsonUtility.ToJson(rec));
+            Assert.That(back.frames.Count, Is.EqualTo(1));
+            Assert.That(back.frames[0].t, Is.EqualTo(0.5f));
+            Assert.That(back.frames[0].left.buttons, Is.EqualTo(17));
+            Assert.That(back.frames[0].rightHand.joints.Length, Is.EqualTo(2));
+            Assert.That(back.frames[0].headRot.eulerAngles.y, Is.EqualTo(30f).Within(0.01f));
+        }
     }
 }

@@ -43,7 +43,7 @@ Objetivo: un trailer para YouTube que se vuelve a grabar solo con cada update. L
 - [x] 3 Actores + primera toma aérea de prueba (2026-12-09; clip enviado a Tamara)
 - [x] 2 Tomas como datos y menú «Grabar todo» (2026-12-09)
 - [x] 4 Entrada de PC (2026-12-09; probada con teclado virtual: la reproducción termina en la misma pose)
-- [ ] 5 Entrada de VR
+- [x] 5 Entrada de VR (2026-12-09; probada sin visor con una grabación sintética: camina, pasa a manos, horizonte derecho. Falta grabar una de verdad por Link)
 - [x] 6 Montaje (2026-12-09; sin música hasta elegir una libre de derechos)
 
 ## Guía para Tamara
@@ -56,11 +56,18 @@ Objetivo: un trailer para YouTube que se vuelve a grabar solo con cada update. L
 
 ### Agregar o cambiar una toma
 
-Cada toma es una entrada de `Data/Trailer/shots.json`: `id`, `seconds`, `anchor`/`offset` (dónde pasa), `actors` (cada uno con `look`, `start`, `yaw` y `actions`: `walk`, `face`, `draw`, `cast`, `idle`) y `camera` (`spectator` con `shot` Aerial/Group/ThirdPerson/FirstPerson y `actor`, `path` con `keys` de posición y giro, o `player`). Para probar una sola: **Trailer → Grabar toma…**.
+Cada toma es una entrada de `Data/Trailer/shots.json`: `id`, `seconds`, `anchor`/`offset` (dónde pasa), `actors` (cada uno con `look`, `start`, `yaw` y `actions`: `walk`, `face`, `draw`, `cast`, `idle`) y `camera` (`spectator` con `shot` Aerial/Group/ThirdPerson/FirstPerson y `actor`, `path` con `keys` de posición y giro, `player` o `vr`). Para probar una sola: **Trailer → Grabar toma…**.
 
-### Grabar tu entrada de PC (5–10 s)
+### Grabar tu entrada de PC o de VR (5–10 s)
 
 1. En `shots.json`, una toma con `"camera": { "mode": "player" }`, `"playerStart"` y `"playerYaw"` (dónde arrancás, relativo al `offset`) y `"input": "<nombre>"`. Elegí una zona que cambie poco.
-2. **Trailer → Grabar entrada de PC…** y elegí la toma. Entra a Play, te pone en la pose de inicio y, tras el `preroll`, aparece «Grabando entrada»: desde ahí cuenta todo lo que hagas con teclado y mouse durante `seconds` segundos. El juego corre a 60 cuadros fijos.
+2. **Trailer → Grabar entrada (PC o VR)…** y elegí la toma. Entra a Play, te pone en la pose de inicio y, tras el `preroll`, aparece «Grabando entrada»: desde ahí cuenta todo lo que hagas con teclado y mouse durante `seconds` segundos. El juego corre a 60 cuadros fijos.
 3. Queda en `Data/Trailer/Input/<nombre>.pcinput.json` (commitealo). Desde ahí, «Grabar todo» la reproduce sola en esa toma, cuadro a cuadro. Si algo del mapa cambia donde jugaste, la toma puede salir distinta: volvé a grabarla.
 4. Prueba sin manos: **Trailer → Prueba: entrada de PC** graba la toma `03-pc-prueba` con un teclado virtual; después «Grabar toma… → 03-pc-prueba». En `Logs/trailer.txt` la pose final de «ENTRADA» y la de «OK» tienen que coincidir.
+
+**VR (Quest por Link):**
+
+1. En `shots.json`, una toma igual pero con `"camera": { "mode": "vr", "fov": 70 }` (el `fov` es el de la cámara estabilizada del video) y `"input": "<nombre>"`.
+2. Conectá el visor por Link **antes** de darle Play, ponételo y elegí la toma en **Trailer → Grabar entrada (PC o VR)…** (que alguien la elija en la PC, o elegila y ponete el visor durante el `preroll`). Se graban la cabeza, los dos mandos (botones, sticks, gatillos y poses) y las manos si soltás los mandos. El juego va al ritmo del visor, no a 60 fijos.
+3. Queda en `Data/Trailer/Input/<nombre>.vrinput.json` (commitealo).
+4. Para reproducirla, **desconectá el visor** (o cerrá Link): «Grabar todo» simula el rig de VR, reproduce la entrada por tiempo (no bit a bit: el visor corre a 72–120 Hz y el video a 60) y filma con una cámara que sigue la cabeza suavizada y sin inclinarse. Con el visor conectado la toma se juega en vivo.
