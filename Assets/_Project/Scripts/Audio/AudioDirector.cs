@@ -32,6 +32,9 @@ namespace SpellSimulator.Audio
         private AudioSource musicSource, windSource;
         private float nextBird;
         private Transform listener;
+        // Sin listener (cambio de rig, carga de escena) se busca cada ListenerRetrySeconds, no en cada cuadro.
+        private const float ListenerRetrySeconds = 1f;
+        private float nextListenerSearch;
 
         // Musica en lista (MusicPlaylist): dos fuentes que se pasan la posta con un fundido corto.
         [SerializeField, Tooltip("Segundos de fundido entre un tema y el siguiente.")]
@@ -157,8 +160,9 @@ namespace SpellSimulator.Audio
         private void Update()
         {
             TickPlaylist();
-            if (listener == null)
+            if (listener == null && Time.unscaledTime >= nextListenerSearch)
             {
+                nextListenerSearch = Time.unscaledTime + ListenerRetrySeconds;
                 var l = FindAnyObjectByType<AudioListener>();
                 if (l != null) listener = l.transform;
             }

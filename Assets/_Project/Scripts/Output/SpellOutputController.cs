@@ -28,6 +28,28 @@ namespace SpellSimulator.Output
         private int maxActive = 6;
 
         private readonly List<SpellManifestation> active = new List<SpellManifestation>();
+        private Casting.SpellCaster caster;
+
+        private void Awake()
+        {
+            // Reserva de objetos de efecto: se rellena de a poco desde el arranque, asi el primer hechizo ya la encuentra.
+            VfxPool.Ensure();
+        }
+
+        private void OnEnable()
+        {
+            // Mismo objeto que el lanzador (SystemManagers), como SealGlowDirector. Sin lanzador la reserva igual se rellena.
+            if (caster == null) caster = GetComponent<Casting.SpellCaster>();
+            if (caster != null) caster.SealCharging += OnSealCharging;
+        }
+
+        private void OnDisable()
+        {
+            if (caster != null) caster.SealCharging -= OnSealCharging;
+        }
+
+        /// <summary>Mientras el sello carga (0,5-2 s), la reserva se agranda a lo que usa ese elemento y se rellena mas rapido.</summary>
+        private void OnSealCharging(Casting.SealChargeInfo info) => VfxPool.Prepare(info.element);
 
         /// <param name="ringCenterUV">Centro del anillo en UV del lienzo.</param>
         public SpellManifestation SpawnSpellEffect(SpellIR spell, DrawingCanvas canvas, Vector2 ringCenterUV)
@@ -64,11 +86,13 @@ namespace SpellSimulator.Output
             };
             frame.Scale = frame.Radius * spell.effectScale;
 
+            int takenBefore = VfxPool.Taken;
             var go = new GameObject($"Spell_{spell.element}_{spell.primaryManifestation}");
             var manifestation = go.AddComponent<SpellManifestation>();
             manifestation.Init(spell, frame, look);
             go.AddComponent<MagicField>().Init(spell, frame, look, canvas.gameObject);
             SpellBodies.Spawn(spell, frame, look, canvas, go, visualOnly);
+            VfxPool.Learn(spell.element, VfxPool.Taken - takenBefore);
 
             Track(manifestation);
             Debug.Log($"[VFX Output] {spell.element} ({spell.sigilId}) | {spell.plan?.Primitives} | " +

@@ -5,6 +5,10 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-08 — Reserva de efectos para el cuadro del lanzamiento (opt-vfx, A12)
+
+- Reserva de efectos (VfxPool): las pistas de partículas, la floritura y la luz de cada hechizo se crean antes, durante la carga del sello, y el cuadro del lanzamiento las toma hechas (mismo aspecto). El cristal usa un material compartido con MaterialPropertyBlock y AudioDirector busca el listener cada 1 s. Test `VfxPoolTests`.
+
 ## 2026-12-08 — SRP Batcher y reactivos quietos (opt-batcher, fase A6/A11)
 
 - StylizedLit con ShadowCaster propio (SRP Batcher compatible, sin UsePass de URP Lit; `_ShadowCull` = Off como antes); ElementReactive solo pone MaterialPropertyBlock si el aspecto difiere del material y solo lo reescribe si cambia; MagicWorld saltea los reactivos quietos (`ReactionModel.IsAtRest`, 4 tests) y reparte el repintado entre ticks. `HarnessPlaySmoke` llama a `ElementReactive.FlushAllLooks()` en el quemado progresivo.

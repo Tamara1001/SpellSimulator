@@ -158,10 +158,8 @@ namespace SpellSimulator.Output
         /// </summary>
         private static ParticleSystem MakeSystem(string name, Transform parent, Vector3 position, Quaternion rotation, Material material)
         {
-            var go = new GameObject(name);
-            go.transform.SetParent(parent, false);
-            go.transform.SetPositionAndRotation(position, rotation);
-            var ps = go.AddComponent<ParticleSystem>();
+            var ps = VfxPool.TakeParticleSystem(name, parent, position, rotation);
+            var go = ps.gameObject;
             ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
             var main = ps.main;
             main.playOnAwake = false;
