@@ -38,6 +38,12 @@ namespace SpellSimulator.Learning
         private const float GlowMin = 0.045f, GlowMax = 0.16f, GlowSpeed = 1.6f;
         private Rendering.OutlineHighlight outline;
         private bool wasRead;
+        // Libro abierto sobre el atril (libros23): se arma cuando ya hay datos (Discovery), una sola vez.
+        private VrHeldBook lecternView;
+        private bool lecternTried;
+
+        /// <summary>El libro abierto sobre el atril (null si este libro no esta en un atril). Para el harness.</summary>
+        public VrHeldBook LecternView => lecternView;
 
         /// <summary>Numero de este libro (1..Total) segun el orden de glifos.json.</summary>
         public int Number
@@ -101,8 +107,38 @@ namespace SpellSimulator.Learning
             outline = Rendering.OutlineHighlight.Mark(gameObject, Rendering.OutlineHighlight.BookWidth, Rendering.OutlineHighlight.BookColor);
         }
 
+        private void OnEnable() => BookRead += OnAnyBookRead;
+        private void OnDisable() => BookRead -= OnAnyBookRead;
+
+        /// <summary>Al leerlo, el del atril se rearma con las notas nuevas («Ya leíste este libro»), en la misma hoja.</summary>
+        private void OnAnyBookRead(LibraryBook book, int learned)
+        {
+            if (lecternView == null) return;
+            var info = Info;
+            if (info != null && Discovery.Instance != null) lecternView.Refresh(BuildPages(info));
+        }
+
+        /// <summary>
+        /// Todos los libros que estan en un atril (los que no tienen Rigidbody: no se caen ni se llevan) se ven abiertos en su
+        /// primera doble pagina, en PC y en VR (libros23). Agarrarlo o apretarlo lo sigue abriendo en la mano o en el lector.
+        /// </summary>
+        private void TryOpenOnLectern()
+        {
+            lecternTried = true;
+            if (TryGetComponent<Rigidbody>(out _)) return;
+            var info = Info;
+            if (info == null) { lecternTried = false; return; }
+            lecternView = VrHeldBook.CreateOnLectern(gameObject, info.Title, info.Color, BuildPages(info), Learn);
+        }
+
+        private void OnDestroy()
+        {
+            if (lecternView != null) Destroy(lecternView.gameObject);
+        }
+
         private void Update()
         {
+            if (!lecternTried && Discovery.Instance != null) TryOpenOnLectern();
             // Contorno: sin leer = mas ancho/vivo y pulsando; leido = calmo (se refresca al instante al aprender).
             if (outline != null)
             {

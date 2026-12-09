@@ -46,6 +46,16 @@ namespace SpellSimulator.Player
 
         private static VrHeldBook instance;
 
+        // ---- libros abiertos en los atriles (libros23): una instancia por libro, fija sobre la tabla.
+        private static readonly List<VrHeldBook> lecterns = new List<VrHeldBook>();
+        /// <summary>Libros abiertos en los atriles (para el harness).</summary>
+        public static IReadOnlyList<VrHeldBook> Lecterns => lecterns;
+        /// <summary>Separacion (m) entre la tabla del atril y el plano de las hojas: las tapas quedan apoyadas.</summary>
+        private const float LecternLift = StackDepth + CoverThickness + 0.002f;
+        /// <summary>Desde que distancia (m) de un libro de atril se miran las manos (mas lejos no hay nada que hacer).</summary>
+        private const float LecternReach = 0.6f, LecternHintNear = 0.35f, LecternHintFar = 0.8f;
+        private static readonly float SpreadTan = Mathf.Tan(SpreadAngle * Mathf.Deg2Rad);
+
         /// <summary>True mientras hay un libro abierto en la mano.</summary>
         public static bool IsReading => instance != null && instance.open;
 
@@ -60,6 +70,8 @@ namespace SpellSimulator.Player
 
         // ---- estado del libro abierto
         private bool open, built;
+        private bool lectern, lecternHint, lecternWalk;
+        private float nextFind;
         private GameObject source;
         private Transform hand;
         private bool holdRight;
@@ -90,6 +102,10 @@ namespace SpellSimulator.Player
         private float leafGrab;
         private bool dragTurn;
         private PageLeafMesh leafMesh;
+        // Mano que pasa la hoja (la libre en la mano; en el atril, la que la agarro o barrio) y barrido de cada mano (libros23).
+        private bool leafHand;
+        private readonly PageSwipe swipeLeft = new PageSwipe(), swipeRight = new PageSwipe();
+        private float lastTurnTime = float.NegativeInfinity;
 
         // ---- entrada
         private PlayerInteractor interactor;
@@ -145,6 +161,71 @@ namespace SpellSimulator.Player
             if (instance.open && instance.source == book && book != null) { instance.Close(); return true; }
             instance.Show(book, bookTitle, color, bookPages, learnAction, handTransform, right);
             return true;
+        }
+
+        /// <summary>
+        /// Libro abierto en su primera doble pagina sobre el atril (libros23): reemplaza a la vista el libro cerrado
+        /// <paramref name="book"/> (que sigue ahi: agarrarlo lo abre en la mano y entonces este se esconde). Se pasa la hoja
+        /// barriendo con la mano o agarrando el borde, con cualquiera de las dos manos.
+        /// </summary>
+        public static VrHeldBook CreateOnLectern(GameObject book, string bookTitle, Color color, IReadOnlyList<ReaderPage> bookPages, Action learnAction)
+        {
+            if (book == null || bookPages == null || bookPages.Count == 0) return null;
+            var view = new GameObject("LibroEnElAtril_" + book.name).AddComponent<VrHeldBook>();
+            view.ShowOnLectern(book, bookTitle, color, bookPages, learnAction);
+            return view;
+        }
+
+        /// <summary>True si es un libro de atril (no el de la mano).</summary>
+        public bool IsLectern => lectern;
+
+        /// <summary>Libro de atril cuyo libro esta ahora abierto en la mano (entonces no se ve en el atril).</summary>
+        public bool LecternAway => lectern && instance != null && instance.open && instance.source == source;
+
+        /// <summary>
+        /// Harness (libros23): un barrido sintetico de 20 cm en 0,25 s sobre la doble pagina (derecha a izquierda si
+        /// <paramref name="forward"/>), con el mismo <see cref="PageSwipe"/> que las manos; pasa la hoja en el acto. Devuelve el
+        /// sentido detectado (+1 / -1 / 0).
+        /// </summary>
+        internal int HarnessSwipe(bool forward)
+        {
+            if (!open) return 0;
+            FinishTurnNow();
+            var swipe = new PageSwipe();
+            float from = forward ? 0.1f : -0.1f, to = -from;
+            int result = 0;
+            for (int i = 0; i <= 24 && result == 0; i++)
+                result = swipe.Sample(new Vector3(Mathf.Lerp(from, to, i / 24f), 0f, -0.03f), 100f + i * 0.25f / 24f, false, PageWidth, PageHeight);
+            if (result != 0) { StartTurn(result); FinishTurnNow(); }
+            return result;
+        }
+
+        /// <summary>
+        /// Paginas nuevas (las notas cambian al leerlo) sin perder la hoja ni el estado de «Aprender»: lo usa el libro del atril.
+        /// </summary>
+        public void Refresh(IReadOnlyList<ReaderPage> bookPages)
+        {
+            if (!open || bookPages == null || bookPages.Count == 0) return;
+            FinishTurnNow();
+            pages.Clear();
+            for (int i = 0; i < bookPages.Count; i++) pages.Add(bookPages[i]);
+            Paginate();
+            spread = Mathf.Clamp(spread, 0, pageOf.Count - 1);
+            shown = -1;
+            Render(spread);
+        }
+
+        /// <summary>
+        /// Con las manos, el pellizco sobre el borde de un libro de atril no camina (llega como Gatillo): lo suma
+        /// <see cref="VrPageFlip"/> al bloqueo de caminar.
+        /// </summary>
+        public static bool LecternClaimsWalk
+        {
+            get
+            {
+                for (int i = 0; i < lecterns.Count; i++) if (lecterns[i] != null && lecterns[i].lecternWalk) return true;
+                return false;
+            }
         }
 
         /// <summary>Doble pagina que se ve y cuantas hay.</summary>
@@ -210,7 +291,7 @@ namespace SpellSimulator.Player
             string bookTitle = title;
             Action action = learned ? null : onLearn;
             var copy = new List<ReaderPage>(pages);
-            Close();
+            if (!lectern) Close();
             if (!BookReaderUI.Open(bookTitle, copy, action)) return;
             for (int i = 0; i < page; i++) BookReaderUI.Instance.Turn(1);
         }
@@ -222,7 +303,7 @@ namespace SpellSimulator.Player
             learned = true;
             Action action = onLearn;
             onLearn = null;
-            Haptics.Pulse(holdRight ? HandType.Left : HandType.Right, 0.4f, 0.08f);
+            Haptics.Pulse(leafHand ? HandType.Right : HandType.Left, 0.4f, 0.08f);
             action?.Invoke();
             Render(spread);
         }
@@ -284,6 +365,7 @@ namespace SpellSimulator.Player
             source = book;
             hand = handTransform;
             holdRight = right;
+            leafHand = !right;
             title = bookTitle;
             onLearn = learnAction;
             learned = learnAction == null;
@@ -328,6 +410,45 @@ namespace SpellSimulator.Player
             EnableActions(true);
             Haptics.Pulse(right ? HandType.Right : HandType.Left, 0.25f, 0.06f);
             OpenChanged?.Invoke(true);
+        }
+
+        private void ShowOnLectern(GameObject book, string bookTitle, Color color, IReadOnlyList<ReaderPage> bookPages, Action learnAction)
+        {
+            lectern = true;
+            if (!built) Build();
+            source = book;
+            title = bookTitle;
+            onLearn = learnAction;
+            learned = learnAction == null;
+            leafMode = LeafMode.None;
+            leafPivot.gameObject.SetActive(false);
+            pages.Clear();
+            for (int i = 0; i < bookPages.Count; i++) pages.Add(bookPages[i]);
+            coverMaterial.color = color;
+            if (coverMaterial.HasProperty("_BaseColor")) coverMaterial.SetColor("_BaseColor", color);
+
+            // El libro cerrado (y su contorno) no se ve: en su lugar queda este, abierto. Su collider sigue (agarrarlo lo abre en la mano).
+            foreach (Renderer r in book.GetComponentsInChildren<Renderer>(true)) r.enabled = false;
+
+            // Acostado sobre la tabla: la normal es el «arriba» del libro cerrado que mira al cielo y la hoja se lee desde el lado bajo
+            // de la tabla (donde se para quien lee), con el borde de arriba hacia lo alto.
+            Transform b = book.transform;
+            Vector3 n = b.up.y >= 0f ? b.up : -b.up;
+            Vector3 upSlope = Vector3.ProjectOnPlane(Vector3.up, n);
+            if (upSlope.sqrMagnitude < 1e-4f) upSlope = Vector3.ProjectOnPlane(b.forward, n);
+            root.SetParent(transform, false);
+            root.SetPositionAndRotation(b.position + n * LecternLift, Quaternion.LookRotation(-n, upSlope.normalized));
+            root.gameObject.SetActive(true);
+            // Sin «Ver en panel» (en PC se lee con E; en VR, agarrandolo): un barrido no lo aprieta sin querer.
+            panelButton.gameObject.SetActive(false);
+            hintText.text = PlatformDetector.IsVR ? GrimoireTexts.LecternHintVr : GrimoireTexts.LecternHintPc;
+
+            Paginate();
+            spread = 0;
+            shown = -1;
+            Render(0);
+            open = true;
+            lecterns.Add(this);
         }
 
         /// <summary>Textos del cuerpo (con la nota al pie) y cuantas hojas ocupa cada uno: una doble pagina por hoja de cuerpo.</summary>
@@ -456,6 +577,7 @@ namespace SpellSimulator.Player
 
         private void Update()
         {
+            if (lectern) { UpdateLectern(); return; }
             if (!open)
             {
                 if (restoreAt > 0f && Time.unscaledTime >= restoreAt) RestoreColliders();
@@ -501,17 +623,70 @@ namespace SpellSimulator.Player
             }
             if (delta != 0) StartTurn(delta);
 
-            HandleOtherHand();
+            HandleHand(!holdRight);
         }
 
         /// <summary>
-        /// La otra mano: tocar botones y esquinas con el dedo, apuntar y apretar el Gatillo, o agarrar el borde de una hoja (gatillo con
-        /// mandos, pellizco con las manos) y arrastrarla al otro lado (hojear18): pasa si cruza la mitad, si no vuelve.
+        /// Libro de atril: se esconde mientras esta en la mano; si no, cualquiera de las dos manos lo hojea (barrido o borde) y la
+        /// primera vez que una mano se acerca sale la pista de primeras veces.
         /// </summary>
-        private void HandleOtherHand()
+        private void UpdateLectern()
+        {
+            if (source == null) { Destroy(gameObject); return; }
+            bool away = instance != null && instance.open && instance.source == source;
+            if (root.gameObject.activeSelf == away)
+            {
+                root.gameObject.SetActive(!away);
+                if (away) FinishTurnNow();
+            }
+            if (away) { lecternWalk = false; return; }
+            UpdateLeaf();
+            if (!PlatformDetector.IsVR) return;
+            if (interactor == null || reader == null)
+            {
+                if (Time.unscaledTime < nextFind) return;
+                nextFind = Time.unscaledTime + 1f;
+                if (interactor == null) interactor = FindFirstObjectByType<PlayerInteractor>();
+                if (reader == null) reader = FindFirstObjectByType<PlayerInputReader>();
+                if (interactor == null || reader == null) return;
+            }
+
+            float near = Mathf.Min(Vector3.Distance(FingerTip(false), root.position), Vector3.Distance(FingerTip(true), root.position));
+            if (near > LecternReach && leafMode != LeafMode.Drag)
+            {
+                swipeLeft.Reset();
+                swipeRight.Reset();
+                cornerInside = false;
+                lecternWalk = false;
+                if (near > LecternHintFar) lecternHint = false;
+                return;
+            }
+            if (!lecternHint && near < LecternHintNear)
+            {
+                lecternHint = true;
+                bool closer = Vector3.Distance(FingerTip(true), root.position) <= Vector3.Distance(FingerTip(false), root.position);
+                PageHints.Show(closer ? HandType.Right : HandType.Left);
+            }
+
+            if (leafMode == LeafMode.Drag) HandleHand(leafHand);
+            else
+            {
+                HandleHand(true);
+                if (leafMode != LeafMode.Drag) HandleHand(false);
+            }
+            lecternWalk = PlatformDetector.HandsActive && (leafMode == LeafMode.Drag
+                || InEdge(interactor.VrGrabPoint(true), true, out _) || InEdge(interactor.VrGrabPoint(true), false, out _)
+                || InEdge(interactor.VrGrabPoint(false), true, out _) || InEdge(interactor.VrGrabPoint(false), false, out _));
+        }
+
+        /// <summary>
+        /// Una mano libre (la otra, con el libro en la mano; cualquiera, en el atril): tocar botones y esquinas con el dedo, apuntar y
+        /// apretar el Gatillo, agarrar el borde de una hoja (gatillo con mandos, pellizco con las manos) y arrastrarla al otro lado
+        /// (hojear18: pasa si cruza la mitad, si no vuelve) o barrer la pagina sin agarrar (libros23, <see cref="PageSwipe"/>).
+        /// </summary>
+        private void HandleHand(bool other)
         {
             if (interactor == null) return;
-            bool other = !holdRight;
             Vector3 tip = FingerTip(other);
             Vector3 grabPoint = interactor.VrGrabPoint(other);
             bool pinch = PageGrabInput.Held(interactor, reader, other);
@@ -554,7 +729,22 @@ namespace SpellSimulator.Player
             if (pinchDown && leafMode == LeafMode.None && (edgeR || edgeL))
             {
                 cornerPinched = true;
+                leafHand = other;
                 BeginDrag(edgeR, edgeR ? grabR : grabL);
+                return;
+            }
+
+            // Barrido sin agarrar (libros23): con mandos, solo si esa mano no sostiene nada. La profundidad se mide desde las hojas,
+            // que se abren en V: la de afuera queda mas cerca de los ojos.
+            Vector3 swipeAt = root.InverseTransformPoint(tip);
+            swipeAt.z += Mathf.Abs(swipeAt.x) * SpreadTan;
+            bool grabbing = pinch || (!PlatformDetector.HandsActive && !interactor.VrHandFreeForPage(other));
+            int swipe = (other ? swipeRight : swipeLeft).Sample(swipeAt, Time.unscaledTime, grabbing, PageWidth, PageHeight);
+            if (swipe != 0 && leafMode != LeafMode.Drag)
+            {
+                cornerInside = false;
+                leafHand = other;
+                StartTurn(swipe);
                 return;
             }
 
@@ -572,7 +762,15 @@ namespace SpellSimulator.Player
             if (cornerInside && !inside)
             {
                 cornerInside = false;
-                if (!cornerPinched && !pinch && Time.unscaledTime - cornerEnter < 1.2f) StartTurn(cornerRight ? 1 : -1);
+                // Solo si la mano se retiro de la hoja (no si se deslizo afuera barriendo) y no recien paso otra.
+                Vector3 l = cornerRight ? inRight : inLeft;
+                bool withdrew = HeldBookMath.InCorner(new Vector3(l.x, l.y, 0f), cornerRight, PageWidth, PageHeight);
+                if (withdrew && !cornerPinched && !pinch && Time.unscaledTime - cornerEnter < 1.2f
+                    && cornerEnter - lastTurnTime > PageSwipe.Cooldown)
+                {
+                    leafHand = other;
+                    StartTurn(cornerRight ? 1 : -1);
+                }
             }
         }
 
@@ -596,11 +794,23 @@ namespace SpellSimulator.Player
         /// </summary>
         public static bool ClaimsGrab(bool right)
         {
+            for (int i = 0; i < lecterns.Count; i++)
+                if (lecterns[i] != null && lecterns[i].LecternClaims(right)) return true;
             if (instance == null || !instance.open || right == instance.holdRight || instance.interactor == null) return false;
             if (instance.leafMode == LeafMode.Drag) return true;
             if (!PageGrabInput.Down(instance.interactor, instance.reader, right)) return false;
             Vector3 p = instance.interactor.VrGrabPoint(right);
             return instance.InEdge(p, true, out _) || instance.InEdge(p, false, out _);
+        }
+
+        /// <summary>Libro de atril: el boton de agarrar de esa mano es de la hoja (la arrastra, o lo acaba de apretar sobre el borde).</summary>
+        private bool LecternClaims(bool right)
+        {
+            if (!open || interactor == null || !root.gameObject.activeSelf || !PlatformDetector.IsVR) return false;
+            if (leafMode == LeafMode.Drag) return right == leafHand;
+            if (!PageGrabInput.Down(interactor, reader, right)) return false;
+            Vector3 p = interactor.VrGrabPoint(right);
+            return InEdge(p, true, out _) || InEdge(p, false, out _);
         }
 
         private Vector3 FingerTip(bool right)
@@ -641,6 +851,7 @@ namespace SpellSimulator.Player
             dragTurn = false;
             leafMode = LeafMode.Anim;
             leafPivot.gameObject.SetActive(true);
+            MarkTurn();
             ApplyLeaf();
             return true;
         }
@@ -657,8 +868,17 @@ namespace SpellSimulator.Player
             dragTurn = true;
             leafMode = LeafMode.Drag;
             leafPivot.gameObject.SetActive(true);
-            Haptics.Pulse(holdRight ? HandType.Left : HandType.Right, 0.2f, 0.04f);
+            Haptics.Pulse(leafHand ? HandType.Right : HandType.Left, 0.2f, 0.04f);
+            MarkTurn();
             ApplyLeaf();
+        }
+
+        /// <summary>Paso una hoja (de cualquier forma): los barridos y la esquina esperan un momento para no pasar otra encima.</summary>
+        private void MarkTurn()
+        {
+            lastTurnTime = Time.unscaledTime;
+            swipeLeft.Block(lastTurnTime);
+            swipeRight.Block(lastTurnTime);
         }
 
         private void ReleaseDrag()
@@ -700,7 +920,7 @@ namespace SpellSimulator.Player
             if (turned)
             {
                 // La hoja que paso la mano vibra en esa mano (hojear18); con el stick, suave en la que sostiene el libro.
-                if (dragTurn) Haptics.Pulse(holdRight ? HandType.Left : HandType.Right, 0.45f, 0.07f);
+                if (dragTurn || lectern) Haptics.Pulse(leafHand ? HandType.Right : HandType.Left, dragTurn ? 0.45f : 0.25f, dragTurn ? 0.07f : 0.04f);
                 else Haptics.Pulse(holdRight ? HandType.Right : HandType.Left, 0.15f, 0.03f);
                 PageTurned?.Invoke();
                 if (PlatformDetector.IsVR) PageHints.Done(); // el harness (PC) no la da por aprendida
@@ -743,7 +963,7 @@ namespace SpellSimulator.Player
 
         private void OnDestroy()
         {
-            if (open) Close();
+            if (open && !lectern) Close();
             RestoreColliders();
             leftStick?.Dispose();
             primaryLeft?.Dispose();
@@ -753,6 +973,7 @@ namespace SpellSimulator.Player
             DestroyMaterial(coverMaterial); DestroyMaterial(stackMaterial); DestroyMaterial(paperMaterial); DestroyMaterial(inkMaterial);
             DestroyMaterial(leafMaterial); DestroyMaterial(buttonMaterial); DestroyMaterial(buttonHotMaterial);
             if (instance == this) instance = null;
+            lecterns.Remove(this);
         }
 
         private static void DestroyMaterial(Material m)

@@ -47,8 +47,8 @@ namespace SpellSimulator.Player
             "<b>De cerca</b> (la mano al lado, contorno celeste): queda pegado a la mano; otro toque del Agarre lo suelta.\n" +
             "<b>De lejos</b> (con el rayo): mantené el Agarre; el stick lo acerca o aleja y al soltar lo arrojás.\n" +
             "<b>Herramientas</b>: quedan en la mano; otro toque del Agarre las suelta (junto a la cintura, a su funda; lejos caen despacio y brillan). Dibujar: apoyá la punta; a distancia, el Gatillo.\n" +
-            "<b>Cintura</b>: con el Agarre sacás herramientas, frascos de tinta (mojá la pluma) y el grimorio. <b>Hojear</b>: con el Agarre de la otra mano\n" +
-            "agarrá el borde de la hoja y arrastrala (stick a los lados: también pasa); las pestañas de colores se tocan o se apuntan + Gatillo.</color>";
+            "<b>Cintura</b>: con el Agarre sacás herramientas, frascos de tinta (mojá la pluma) y el grimorio. <b>Hojear</b> (atril, libro o cuaderno): barré la página\n" +
+            "con la mano sin agarrar, o agarrá el borde con el gatillo de abajo y arrastralo (stick a los lados: también pasa); las pestañas de colores se tocan o se apuntan + gatillo de arriba.</color>";
 
         private const string HandsFooter =
             "<color=#6E5238>Cerrá la mano sobre este cartel para moverlo. Para volver a verlo: botón «Ayuda» del reloj derecho (dos toques) o la nota del cinturón.</color>";
@@ -119,7 +119,7 @@ namespace SpellSimulator.Player
             "<b>Extras</b>: teletransporte (señalá con el índice izquierdo y pellizcá) · juntar las palmas y separarlas = grimorio\n" +
             "     · marco con pulgares e índices = vista de frente · empujar o tirar lo que flota con la palma abierta\n" +
             "     · sacudir la mano abierta sobre la hoja = borra el trazo más cercano (lejos: limpia el dedo)\n" +
-            "<b>Hojear</b>: con el cuaderno o el libro en una mano, pellizcá el borde de la hoja con la otra y arrastrala al otro lado · tocá una pestaña de colores: salta a esa hoja";
+            "<b>Hojear</b> (atril, libro o cuaderno): barré la página con la mano abierta, o pellizcá el borde y arrastralo al otro lado · tocá una pestaña de colores: salta a esa hoja";
 
         public void Init(PlayerInputReader reader)
         {

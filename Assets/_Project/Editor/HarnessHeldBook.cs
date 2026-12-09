@@ -89,6 +89,37 @@ namespace SpellSimulator.EditorTools
             Camera cam = Camera.main;
             if (cam == null) return "libro en la mano: no hay camara";
 
+            // Libros abiertos en los atriles (libros23): cada libro sin Rigidbody tiene el suyo, abierto en la primera doble pagina,
+            // acostado sobre la tabla; pasa la hoja con el stick y con el barrido.
+            string lecternFail = null;
+            int lecternCount = 0;
+            foreach (LibraryBook b in Object.FindObjectsByType<LibraryBook>(FindObjectsSortMode.None))
+            {
+                if (b.HarnessPages() == null || b.TryGetComponent<Rigidbody>(out _)) continue;
+                VrHeldBook view = b.LecternView;
+                if (view == null) { lecternFail = $"el libro {b.BookId} del atril no esta abierto"; break; }
+                lecternCount++;
+                Renderer closed = b.GetComponent<Renderer>();
+                bool closedHidden = closed == null || !closed.enabled;
+                bool lying = view.Root.forward.y < -0.3f && Vector3.Distance(view.Root.position, b.transform.position) < 0.06f;
+                bool first = view.Spread == 0 && view.Root.gameObject.activeInHierarchy;
+                view.Turn(1);
+                view.FinishTurnNow();
+                bool stick = view.SpreadCount < 2 || view.Spread == 1;
+                bool swipeBack = view.SpreadCount < 2 || (view.HarnessSwipe(false) == -1 && view.Spread == 0);
+                bool swipeNext = view.SpreadCount < 2 || (view.HarnessSwipe(true) == 1 && view.Spread == 1);
+                view.Turn(-1);
+                view.FinishTurnNow();
+                if (!closedHidden || !lying || !first || !stick || !swipeBack || !swipeNext)
+                {
+                    lecternFail = $"libro {b.BookId} en el atril (cerrado oculto {closedHidden}, acostado en la tabla {lying}, primera hoja {first}, " +
+                                  $"stick {stick}, barrido atras {swipeBack}, barrido adelante {swipeNext})";
+                    break;
+                }
+            }
+            if (lecternFail != null) return "libros en los atriles: " + lecternFail;
+            if (lecternCount == 0) return "libros en los atriles: no hay ninguno abierto";
+
             var hand = new GameObject("ManoDePrueba").transform;
             try
             {
@@ -101,7 +132,9 @@ namespace SpellSimulator.EditorTools
                 VrHeldBook held = VrHeldBook.Current;
                 if (held == null) return "libro en la mano: abrio pero no esta en la mano";
                 Renderer bookRenderer = book.GetComponent<Renderer>();
-                bool hidden = bookRenderer == null || !bookRenderer.enabled;
+                VrHeldBook lecternView = book.LecternView;
+                // Con libro de atril (libros23) el cerrado ya no se ve nunca: lo que se esconde y vuelve es el abierto del atril.
+                bool hidden = (bookRenderer == null || !bookRenderer.enabled) && (lecternView == null || lecternView.LecternAway);
                 bool inHand = held.Root != null && held.Root.parent == hand;
 
                 string firstText = held.BodyText;
@@ -137,9 +170,9 @@ namespace SpellSimulator.EditorTools
                 held.ShowAsPanel();
                 bool panel = !VrHeldBook.IsReading && BookReaderUI.IsOpen;
                 BookReaderUI.CloseReader();
-                bool restored = bookRenderer == null || bookRenderer.enabled;
+                bool restored = lecternView != null ? !lecternView.LecternAway : bookRenderer == null || bookRenderer.enabled;
 
-                report = $"{held.SpreadCount} dobles paginas ({pages.Count} del lector), mayusculas {cap * 1000f:F1} mm a {distance:F2} m = {degrees:F2} grados";
+                report = $"{lecternCount} libros abiertos en atriles; {held.SpreadCount} dobles paginas ({pages.Count} del lector), mayusculas {cap * 1000f:F1} mm a {distance:F2} m = {degrees:F2} grados";
                 if (!hidden || !inHand) return $"libro en la mano: el libro del atril no se oculto o no quedo en la mano (oculto {hidden}, en la mano {inHand})";
                 if (!turned) return "libro en la mano: pasar la hoja no cambio el texto";
                 if (!dragged) return $"libro en la mano: arrastrar la hoja (atras sin pasar {backHeld}, atras {backDone}, adelante sin pasar {nextHeld}, adelante {nextDone})";

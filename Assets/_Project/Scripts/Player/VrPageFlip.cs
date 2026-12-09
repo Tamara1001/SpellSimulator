@@ -110,6 +110,8 @@ namespace SpellSimulator.Player
             // Manos: el pellizco de la mano libre sobre el borde no camina (llega como Gatillo). El libro en la mano ya lo bloquea
             // mientras se lee; aca solo se pide mientras la pinza esta sobre el borde o arrastrando.
             bool want = PlatformDetector.HandsActive && (state == State.Drag || (held != null && ZoneAt(held.transform, !holdRight, out _)));
+            // Libros abiertos en los atriles (libros23): el pellizco sobre su borde tampoco camina.
+            want |= VrHeldBook.LecternClaimsWalk;
             if (want != walkClaim)
             {
                 walkClaim = want;

@@ -5,6 +5,13 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-09 — Libros abiertos en los atriles y pasar la hoja barriendo (libros23)
+
+- Pedido de Tamara: todos los libros de los atriles se ven abiertos en su primera doble página (PC y VR) y se hojean ahí mismo. Cada `LibraryBook` sin Rigidbody arma al despertar un libro 3D abierto con el modelo de `VrHeldBook` (que ahora tiene instancias de atril), acostado sobre la tabla y leído desde el lado bajo; el libro cerrado queda oculto y su collider sigue (agarrarlo lo abre en la mano y el del atril se esconde hasta que vuelve).
+- Gesto nuevo para quienes no logran agarrar la hoja: **barrer** la página sin agarrar (mano abierta, índice o mando), de derecha a izquierda = siguiente y al revés = anterior. `PageSwipe` (lógica pura, +6 tests EditMode): cerca de la hoja (8 cm), recorrido de 10 cm o más en menos de 0,6 s, más de 0,35 m/s, horizontal (2:1) y medio segundo de espera después de cada hoja. Anda en el atril (las dos manos) y en el libro en la mano (la otra mano). La esquina ahora pasa la hoja solo si la mano se retira (no si se desliza barriendo).
+- Pistas: «Barré la página o arrastrá la esquina» (primeras veces al acercarse a un atril o abrir el libro, y al pie del libro); textos de controles con los botones por posición (gatillo de abajo / de arriba) en las filas de libros y hojear.
+- Código: `PageSwipe`, `VrHeldBook` (atril y barrido), `LibraryBook`, `VrPageFlip` (no camina pellizcando el borde de un atril), `GrimoireTexts`, `VrControlsPanel`; chequeo nuevo en `HarnessHeldBook`. Docs: GAME_DESIGN (controles).
+
 ## 2026-12-09 — BRUSHBUDDY22 (PC2): Brushbuddy plantado en las patitas (el «no» ya no gira desde la cola), parado mira al frente y agarrado se apoya en el piso
 
 - **El «no» anclado en la punta de la cola** (build intermedia 8): no era la sacudida (brushbuddy-no20 ya la había corregido) sino la **alegría**. Cada vez que lo mirás de cerca, `BrushbuddyMotion.Wag` giraba `Spine_0` 26° (y `Spine_1`/`Spine_2`), y `Spine_0` es la raíz de la cadena de huesos y tiene el pivote en la punta de la cola: todo el cuerpo barría ±50° alrededor de la cola. Lo mismo, más chico, el serpenteo al caminar, el temblor y el vaivén agarrado. No hay Animator (`BrushbuddySpawner` lo apaga) y la copia de red usa el mismo rig.
