@@ -101,9 +101,9 @@ namespace SpellSimulator.EditorTools.Map
                 Sconce(b, 306f, y + 2.05f, 0.74f);
                 foreach (float a in new[] { 234f, 288f, 324f })
                     Plant(b, root, Wall(a, 0.42f, y), 0.68f, 15 + (int)a);
-                // Rincon de lectura (200-250, r 2-3): silla mirando al centro, farol en el piso y pila de libros.
+                // Rincon de lectura (200-250, r 2-3): silla mirando al centro y pila de libros. Sin farol en el piso (tutorial17, Tamara: en el
+                // piso del tutorial de agarre era una lampara tiesa, horneada en la malla estatica: parecia agarrable y no se movia).
                 TowerBuilder.Chair(root, material, TowerBuilder.Polar(2.7f, 228f, y), FacingCenterYaw(228f));
-                WhaProps.CocoLanternInto(b, TowerBuilder.Polar(2.9f, 242f, y), 0.5f, TowerBuilder.LanternGlow);
                 BookStack(b, TowerBuilder.Polar(2.85f, 214f, y), 4, 31);
                 tris += Finish(root, b, material, "TowerDecor_Piso2");
             }

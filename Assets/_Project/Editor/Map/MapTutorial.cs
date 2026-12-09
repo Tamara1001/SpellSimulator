@@ -832,6 +832,7 @@ namespace SpellSimulator.EditorTools.Map
             labelGo.transform.localPosition = boardAt + tilt * new Vector3(0f, 0f, -0.014f);
             labelGo.transform.localRotation = tilt;
             var label = labelGo.AddComponent<TMPro.TextMeshPro>();
+            SignFont(label);
             label.rectTransform.sizeDelta = new Vector2(SlateWidth - 0.05f, SlateBoardH - 0.05f);
             label.alignment = TMPro.TextAlignmentOptions.Center;
             label.enableAutoSizing = true;
@@ -863,6 +864,7 @@ namespace SpellSimulator.EditorTools.Map
             labelGo.transform.SetParent(go.transform, false);
             labelGo.transform.localPosition = new Vector3(0f, 0f, -0.009f);
             var label = labelGo.AddComponent<TMPro.TextMeshPro>();
+            SignFont(label);
             label.rectTransform.sizeDelta = new Vector2(PlateWidth - 0.03f, PlateTall - 0.02f);
             label.alignment = TMPro.TextAlignmentOptions.Center;
             label.enableAutoSizing = true;
@@ -929,6 +931,7 @@ namespace SpellSimulator.EditorTools.Map
             tagGo.transform.SetParent(parent, false);
             tagGo.transform.SetPositionAndRotation(parent.position + matAt + matRot * new Vector3(0f, 0.02f, 0.12f), matRot * Quaternion.Euler(90f, 0f, 0f));
             var tag = tagGo.AddComponent<TMPro.TextMeshPro>();
+            SignFont(tag);
             tag.rectTransform.sizeDelta = new Vector2(ThrowMatW - 0.08f, 0.3f);
             tag.alignment = TMPro.TextAlignmentOptions.Center;
             tag.enableAutoSizing = true;
@@ -1260,17 +1263,28 @@ namespace SpellSimulator.EditorTools.Map
         /// Es un cuerpo fisico sin gravedad (World.FloatingNote): el viento o un golpe la mueven y vuelve sola a su lugar.
         /// Con <paramref name="floating"/> en false queda fija (sin Rigidbody), como los carteles clavados en los postes de la terraza.
         /// </summary>
+        /// <summary>Espesor del tablero de los carteles de adentro (el texto va 4 mm delante de cada cara).</summary>
+        private const float NoteDepth = 0.03f;
+
+        /// <summary>Letras de los carteles de la torre en Lora, como los de afuera y las tiendas (si la fuente no esta, queda la de TMP).</summary>
+        private static void SignFont(TMPro.TextMeshPro label)
+        {
+            var font = FontBuilder.LoadBookFont();
+            if (font != null) label.font = font;
+        }
+
         private static void Note(Transform parent, Material material, string name, Vector3 at, Vector3 viewer, string text, float width = 0.92f, float height = 0.34f, float fontMax = 0f, bool bothSides = false, bool floating = true)
         {
+            // tutorial17 (Tamara): el mismo estilo que los carteles de madera de afuera (CanvasDesigns.Sign): tablero de madera clara,
+            // marco de la madera oscura del poste y letras en Lora. Antes era una tarjeta de pergamino con un marco finito.
             var b = new LowPolyMesh();
-            b.Box(Matrix4x4.identity, new Vector3(width, height, 0.02f), new Color(0.97f, 0.93f, 0.8f));
-            // Marco de madera fino (cuatro listones) y una cinta arriba: sin borde de color.
-            Color trim = new Color(0.4f, 0.27f, 0.16f);
-            const float t = 0.022f;
-            b.Box(Matrix4x4.Translate(new Vector3(0f, height * 0.5f, 0.004f)), new Vector3(width + t * 2f, t, 0.03f), trim);
-            b.Box(Matrix4x4.Translate(new Vector3(0f, -height * 0.5f, 0.004f)), new Vector3(width + t * 2f, t, 0.03f), trim);
-            b.Box(Matrix4x4.Translate(new Vector3(width * 0.5f, 0f, 0.004f)), new Vector3(t, height, 0.03f), trim);
-            b.Box(Matrix4x4.Translate(new Vector3(-width * 0.5f, 0f, 0.004f)), new Vector3(t, height, 0.03f), trim);
+            b.Box(Matrix4x4.identity, new Vector3(width, height, NoteDepth), CanvasDesigns.SignBoard);
+            Color trim = CanvasDesigns.SignPost;
+            const float t = 0.035f;
+            b.Box(Matrix4x4.Translate(new Vector3(0f, height * 0.5f, 0.004f)), new Vector3(width + t * 2f, t, NoteDepth + 0.012f), trim);
+            b.Box(Matrix4x4.Translate(new Vector3(0f, -height * 0.5f, 0.004f)), new Vector3(width + t * 2f, t, NoteDepth + 0.012f), trim);
+            b.Box(Matrix4x4.Translate(new Vector3(width * 0.5f, 0f, 0.004f)), new Vector3(t, height, NoteDepth + 0.012f), trim);
+            b.Box(Matrix4x4.Translate(new Vector3(-width * 0.5f, 0f, 0.004f)), new Vector3(t, height, NoteDepth + 0.012f), trim);
             Vector3 look = viewer - at;
             look.y = 0f;
             // El texto se lee desde -Z.
@@ -1289,22 +1303,23 @@ namespace SpellSimulator.EditorTools.Map
 
             var labelGo = new GameObject("Label");
             labelGo.transform.SetParent(go.transform, false);
-            labelGo.transform.localPosition = new Vector3(0f, 0f, -0.014f);
+            labelGo.transform.localPosition = new Vector3(0f, 0f, -NoteDepth * 0.5f - 0.004f);
             var label = labelGo.AddComponent<TMPro.TextMeshPro>();
-            label.rectTransform.sizeDelta = new Vector2(width - 0.06f, height - 0.06f);
+            SignFont(label);
+            label.rectTransform.sizeDelta = new Vector2(width - 0.08f, height - 0.08f);
             label.alignment = TMPro.TextAlignmentOptions.Center;
             label.enableAutoSizing = true;
             label.fontSizeMin = 0.2f;
             label.fontSizeMax = fontMax > 0f ? fontMax : height > 0.4f ? 1.1f : 1.4f;
             label.textWrappingMode = height > 0.4f ? TMPro.TextWrappingModes.Normal : TMPro.TextWrappingModes.NoWrap;
-            label.color = new Color(0.14f, 0.08f, 0.04f);
+            label.color = CanvasDesigns.SignInk;
             label.text = text;
             if (bothSides)
             {
                 // Misma leyenda por detras (el texto de TextMeshPro no se ve desde el reves).
                 var back = Object.Instantiate(labelGo, go.transform);
                 back.name = "LabelBack";
-                back.transform.localPosition = new Vector3(0f, 0f, 0.014f);
+                back.transform.localPosition = new Vector3(0f, 0f, NoteDepth * 0.5f + 0.004f);
                 back.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
             }
         }

@@ -5,6 +5,10 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-08 — Carteles del tutorial de la torre con el estilo de afuera (tutorial17)
+
+- Torre (tutorial17): los carteles del tutorial de adentro usan el estilo de los de afuera (tabla de madera, marco oscuro, letras en Lora); pizarritas y placas también en Lora; sin el farol decorativo apoyado en el piso 2 (era estático y parecía agarrable). Necesita regenerar el mapa.
+
 ## 2026-12-08 — Palancas que se bajan con la mano en VR (palancas17)
 
 - Pedido de Tamara (build 15). Las dos palancas del juego (saltear el tutorial en la terraza y «sin daño» en el laboratorio) usan `PullLever`: en VR se agarran con el grip y se tiran hacia abajo siguiendo el arco; al llegar al tope hay clic (`ui_confirm`) y pulso en el mando, y se accionan. Al soltarlas vuelven solas a su reposo. Tocarlas o apuntarles ya no alcanza. En PC sigue E y también clic y arrastrar hacia abajo. La de saltear tiene ahora el brazo como mango aparte (pieza `P_Palanca`, pivote en el eje) y baja 45°. La de «sin daño» es un interruptor de dos topes: abajo, sin daño; arriba, con daño. `PullLeverMath` con 4 tests EditMode y smoke que arrastra las dos palancas. Necesita Build.
