@@ -236,12 +236,11 @@ namespace SpellSimulator.EditorTools.Map
             col.AddComponent<BoxCollider>().size = new Vector3(r1 - r0 + 0.1f, 6f, 0.3f);
             gate = go;
 
-            crouchGlow = CheckLamp(parent, material, "TerraceCheck_Crouch", TowerBuilder.Polar(5.0f, BeamAngle, y + BeamClearance + 0.2f + 0.2f));
-            // farol21: el testigo del salto iba apoyado sobre el muro, en el medio del paso (r 5,0), justo donde se salta y a la altura de
-            // la vista. Ahora cuelga de un brazo del poste del techo de al lado (288°), del lado de después del muro, alto y fuera de la franja.
-            Vector3 jumpLamp = JumpLampLocal(y);
-            Vector3 toPost = TowerBuilder.Polar(TowerBuilder.PostRadius, JumpLampPostAngle, y + JumpLampHeight) - jumpLamp;
-            jumpGlow = CheckLamp(parent, material, "TerraceCheck_Jump", jumpLamp, 0f, toPost, JumpLampHeight, JumpLampArm, false);
+            // farol22 (Tamara, 4.ª vez): ningún farol en la viga, en el muro ni en el paso. Los testigos de agacharse y saltar ya no son
+            // farolitos (estaban sobre la viga y sobre el muro, r 5,0, en medio del paso): son el marco de luz del cartel que explica cada
+            // cosa, clavado en su poste del techo. Se enciende igual (TutorialLampGlow, el mismo GameObject que recibe TowerTutorial).
+            crouchGlow = CardGlow(parent, material, "TerraceCheck_Crouch", CrouchCardPost, y, CrouchCardViewer(y));
+            jumpGlow = CardGlow(parent, material, "TerraceCheck_Jump", JumpCardPost, y, JumpCardViewer(y));
         }
 
         /// <summary>
@@ -296,31 +295,47 @@ namespace SpellSimulator.EditorTools.Map
             return barrier;
         }
 
-        /// <summary>Poste del techo junto al muro de salto (los postes van cada 36°; el muro está a 289°).</summary>
-        public const float JumpLampPostAngle = 288f;
-        /// <summary>Alto del centro del testigo del salto sobre la terraza (m): la base queda a ~2,37 m, fuera del paso y de la vista.</summary>
-        public const float JumpLampHeight = 2.5f;
-        /// <summary>Largo del brazo de hierro desde la cara del poste hasta el farol (m) y radio aproximado del poste.</summary>
-        public const float JumpLampArm = 0.75f, RoofPostHalf = 0.16f;
+        // ---------------------------------------------------------------- carteles de agacharse y saltar (y sus testigos, farol22)
+
+        /// <summary>Postes del techo de los carteles de agacharse (0°) y saltar (324°): terraza18 corrió el recorrido 36° (TutorialShift).</summary>
+        public const float CrouchCardPost = 36f + TerraceRules.TutorialShift, JumpCardPost = 360f + TerraceRules.TutorialShift;
+
+        /// <summary>Desde dónde se lee cada cartel (local a la torre): quien llega por el camino, antes de la viga o del muro.</summary>
+        public static Vector3 CrouchCardViewer(float terraceY) => TowerBuilder.Polar(6.6f, 60f + TerraceRules.TutorialShift, terraceY);
+        public static Vector3 JumpCardViewer(float terraceY) => TowerBuilder.Polar(6.6f, 18f + TerraceRules.TutorialShift, terraceY);
+
+        /// <summary>Marco de luz alrededor del cartel: sobresale esto de cada lado del tablero (m) y tiene este grosor.</summary>
+        public const float CardGlowMargin = 0.07f, CardGlowThick = 0.05f;
+        private const float CardWidth = 1.3f, CardHeight = 0.5f;
 
         /// <summary>
-        /// Centro del testigo del salto (local a la torre): al costado del poste de 288°, del lado de después del muro (ángulos menores, el
-        /// recorrido va de la viga a 349° hacia la reja a 195°), a <see cref="RoofPostHalf"/> + <see cref="JumpLampArm"/> del centro del poste.
+        /// Testigo como marco de luz (vidrio encendido del farol, HDR: brilla por el bloom) detrás del cartel del poste <paramref name="postAngle"/>:
+        /// asoma alrededor del tablero. Apagado al armar, se enciende con la acción (TutorialLampGlow). Sin collider. Devuelve la luz.
         /// </summary>
-        public static Vector3 JumpLampLocal(float terraceY)
+        private static GameObject CardGlow(Transform parent, Material material, string name, float postAngle, float floorY, Vector3 viewerLocal)
         {
-            Vector3 post = TowerBuilder.Polar(TowerBuilder.PostRadius, JumpLampPostAngle, terraceY + JumpLampHeight);
-            Vector3 after = TowerBuilder.Polar(1f, JumpLampPostAngle - 90f, 0f);   // tangente hacia ángulos menores
-            return post + after * (RoofPostHalf + JumpLampArm);
+            Vector3 at = PostCardAt(postAngle, floorY, viewerLocal);
+            Vector3 look = viewerLocal - at;
+            look.y = 0f;
+            float w = CardWidth + 0.07f + CardGlowMargin * 2f, h = CardHeight + 0.07f + CardGlowMargin * 2f, z = NoteDepth * 0.5f + 0.014f, k = CardGlowThick;
+            var b = new LowPolyMesh();
+            b.Box(Matrix4x4.Translate(new Vector3(0f, (h - k) * 0.5f, z)), new Vector3(w, k, 0.01f), LampLit);
+            b.Box(Matrix4x4.Translate(new Vector3(0f, -(h - k) * 0.5f, z)), new Vector3(w, k, 0.01f), LampLit);
+            b.Box(Matrix4x4.Translate(new Vector3((w - k) * 0.5f, 0f, z)), new Vector3(k, h - 2f * k, 0.01f), LampLit);
+            b.Box(Matrix4x4.Translate(new Vector3(-(w - k) * 0.5f, 0f, z)), new Vector3(k, h - 2f * k, 0.01f), LampLit);
+            var root = new GameObject(name);
+            root.transform.SetParent(parent, false);
+            root.transform.position = parent.position + at;
+            var lit = MapBuilder.Place("Glow", root.transform, MapBuilder.SaveMesh(b.Build("Tutorial_" + name + "Glow")), material,
+                parent.position + at, Quaternion.LookRotation(-look.normalized));
+            lit.isStatic = false;
+            lit.AddComponent<TutorialLampGlow>();
+            lit.SetActive(false);
+            return lit;
         }
 
-        /// <summary>
-        /// Farolito apagado con su luz como hijo (se enciende al cumplir la accion). Devuelve la luz. Con <paramref name="hookDir"/>: brazo de
-        /// <paramref name="hookReach"/> m hacia ese lado y cadenita; <paramref name="floorPost"/> = con poste propio hasta el piso (si no, el
-        /// brazo sale de algo que ya está, p. ej. un poste del techo).
-        /// </summary>
-        private static GameObject CheckLamp(Transform parent, Material material, string name, Vector3 local, float pole = 0f, Vector3 hookDir = default, float hookHeight = 0f,
-            float hookReach = HookReach, bool floorPost = true)
+        /// <summary>Farolito apagado con su luz como hijo (se enciende al cumplir la accion). Devuelve la luz.</summary>
+        private static GameObject CheckLamp(Transform parent, Material material, string name, Vector3 local, float pole = 0f, Vector3 hookDir = default, float hookHeight = 0f)
         {
             // Linterna de Coco (modelo WHA, A2) apagada, centrada en el origen; la "Glow" es su vidrio encendido.
             const float height = 0.32f;
@@ -336,21 +351,11 @@ namespace SpellSimulator.EditorTools.Map
             // Gancho de hierro (estaciones de la torre): poste desde el piso a un costado, brazo por encima y una cadenita de la que cuelga.
             if (hookDir.sqrMagnitude > 0.01f && hookHeight > 0.2f)
             {
-                Vector3 side = new Vector3(hookDir.x, 0f, hookDir.z).normalized * hookReach;
+                Vector3 side = new Vector3(hookDir.x, 0f, hookDir.z).normalized * HookReach;
                 float top = HookArmY, postH = hookHeight + top;
-                if (floorPost)
-                {
-                    body.Box(Matrix4x4.Translate(side + new Vector3(0f, top - postH * 0.5f, 0f)), new Vector3(0.045f, postH, 0.045f), Iron);
-                    body.Box(Matrix4x4.Translate(side + new Vector3(0f, -hookHeight + 0.03f, 0f)), new Vector3(0.2f, 0.06f, 0.2f), Iron);
-                }
-                else
-                {
-                    // Abrazadera contra el poste del techo y tornapunta: el brazo no queda volando.
-                    body.Box(Matrix4x4.Translate(side + new Vector3(0f, top, 0f)), new Vector3(0.08f, 0.12f, 0.08f), Iron);
-                    Vector3 low = side + new Vector3(0f, top - 0.32f, 0f), mid = side * 0.45f + new Vector3(0f, top, 0f);
-                    body.Box(Matrix4x4.TRS((low + mid) * 0.5f, Quaternion.LookRotation((mid - low).normalized), Vector3.one), new Vector3(0.03f, 0.03f, Vector3.Distance(low, mid)), Iron);
-                }
-                body.Box(Matrix4x4.TRS(side * 0.5f + new Vector3(0f, top, 0f), Quaternion.LookRotation(side), Vector3.one), new Vector3(0.035f, 0.035f, hookReach + 0.04f), Iron);
+                body.Box(Matrix4x4.Translate(side + new Vector3(0f, top - postH * 0.5f, 0f)), new Vector3(0.045f, postH, 0.045f), Iron);
+                body.Box(Matrix4x4.Translate(side + new Vector3(0f, -hookHeight + 0.03f, 0f)), new Vector3(0.2f, 0.06f, 0.2f), Iron);
+                body.Box(Matrix4x4.TRS(side * 0.5f + new Vector3(0f, top, 0f), Quaternion.LookRotation(side), Vector3.one), new Vector3(0.035f, 0.035f, HookReach + 0.04f), Iron);
                 body.Box(Matrix4x4.Translate(new Vector3(0f, top - 0.02f, 0f)), new Vector3(0.05f, 0.025f, 0.05f), Brass);
                 float chainTop = top - 0.03f, chainBottom = lanternBase.y + height;
                 body.Box(Matrix4x4.Translate(new Vector3(0f, (chainTop + chainBottom) * 0.5f, 0f)), new Vector3(0.014f, chainTop - chainBottom, 0.014f), Iron);
@@ -428,7 +433,7 @@ namespace SpellSimulator.EditorTools.Map
         private static void PostCard(Transform parent, Material material, string name, float postAngle, float floorY, Vector3 viewerLocal, string line1, string line2)
         {
             Vector3 at = PostCardAt(postAngle, floorY, viewerLocal);
-            Note(parent, material, name, parent.position + at, parent.position + viewerLocal, line1 + "\n" + line2, 1.3f, 0.5f, 0.62f, false, false);
+            Note(parent, material, name, parent.position + at, parent.position + viewerLocal, line1 + "\n" + line2, CardWidth, CardHeight, 0.62f, false, false);
         }
 
         /// <summary>Centro (local a la torre) del cartel clavado en el poste de ese angulo, del lado del que mira.</summary>
@@ -504,8 +509,8 @@ namespace SpellSimulator.EditorTools.Map
             // del paso (Tamara, 2026-12-07).
             const float s = TerraceRules.TutorialShift;
             PostCard(parent, material, "Note_Tutorial_Move", 72f + s, y, spawn, "<b>WASD</b> · Caminar", "<b>Mouse</b> · Mirar");
-            PostCard(parent, material, "Note_Tutorial_Crouch", 36f + s, y, TowerBuilder.Polar(6.6f, 60f + s, y), "<b>C</b> · Agacharse", "Pasá bajo la viga");
-            PostCard(parent, material, "Note_Tutorial_Jump", Mathf.Repeat(0f + s, 360f), y, TowerBuilder.Polar(6.6f, 18f + s, y), "<b>Espacio</b> · Saltar", "Pasá sobre el muro");
+            PostCard(parent, material, "Note_Tutorial_Crouch", CrouchCardPost, y, CrouchCardViewer(y), "<b>C</b> · Agacharse", "Pasá bajo la viga");
+            PostCard(parent, material, "Note_Tutorial_Jump", JumpCardPost, y, JumpCardViewer(y), "<b>Espacio</b> · Saltar", "Pasá sobre el muro");
         }
 
         // ---------------------------------------------------------------- nivel 2: mover objetos
