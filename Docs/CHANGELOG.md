@@ -5,6 +5,14 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-09 — Trailer: más cinematográfico, hechizos que se entienden y tomas de lugares (pedido de Tamara)
+
+- FOV más cerrado: 36° por defecto (`TrailerDirector.DefaultFov`) y cada toma puede pedir el suyo; se devuelve al terminar.
+- Los actores no quedan tiesos: al lanzar giran hacia el blanco (`cast` con `at`), levantan el lienzo derecho y de frente, lanzan, lo sostienen y lo bajan al costado; quietos miran alrededor despacio (`TrailerMath.IdleLook`, distinto por actor).
+- Lienzo del derecho: la cara con tinta mira al actor (antes parecía que dibujaba en el dorso) y su clon emite del lado contrario a quien lanza (`EmissionSide.AwayFromViewer`; el papel de la escena emite por un lado fijo). `"canvasHold": "float"`: el actor suelta el lienzo al empezar a dibujar y queda flotando delante (Cami lo deja ahí y se va).
+- Hechizos con dirección clara: la toma 1 usa los sellos de las recetas `flame_shot`, `water_jet` y `thrown_rock` (una columna sola desvía el chorro: `PlanResolver.Fold` suma su orientación como desvío lateral) y los tres lanzan hacia adelante, lejos del Archivo.
+- Cámara `orbit` (`TrailerMath.Orbit`): tomas nuevas de la torre por fuera y por dentro, el lago con la cascada, el Archivo vacío, el laboratorio y una toma de costado de los actores. `edit.json` las monta en orden (≈57 s). El montaje comprime con crf 21 (antes 18: 114 MB por minuto).
+
 ## 2026-12-09 — Trailer regrabable: entrada de VR grabada y reproducida (TRAILER_PLAN parte 5)
 
 - `Editor/Trailer/TrailerVrInput`: con el visor por Link graba cada cuadro con su tiempo la cabeza, los dos mandos (botones, ejes y poses de Input System, y la pose de su transform) y las juntas de las manos rastreadas. Al reproducir sin visor, dos `XRController` virtuales (layout `TrailerXRController`, mismos controles que los bindings del juego), cabeza y mandos escritos a mano y manos por `VrHandInput.ReplayOn` (nuevo enganche; `VrHandInput.Controller`). Se reproduce por tiempo (`TrailerMath.FrameAt`), con poses interpoladas.

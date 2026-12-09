@@ -5,7 +5,45 @@
   "fade": 0.4,
   "width": 1920,
   "clips": [
-    { "id": "01-aerea-multijugador", "from": 0, "to": 0 },
-    { "id": "02-tercera-persona", "from": 1, "to": 0 }
+    {
+      "id": "04-torre",
+      "from": 0,
+      "to": 0
+    },
+    {
+      "id": "05-lago",
+      "from": 0.5,
+      "to": 0
+    },
+    {
+      "id": "01-aerea-multijugador",
+      "from": 0,
+      "to": 0
+    },
+    {
+      "id": "02b-costado",
+      "from": 3,
+      "to": 8
+    },
+    {
+      "id": "02-tercera-persona",
+      "from": 1,
+      "to": 0
+    },
+    {
+      "id": "06-archivo",
+      "from": 0,
+      "to": 0
+    },
+    {
+      "id": "07-laboratorio",
+      "from": 0,
+      "to": 0
+    },
+    {
+      "id": "08-torre-adentro",
+      "from": 0,
+      "to": 0
+    }
   ]
 }

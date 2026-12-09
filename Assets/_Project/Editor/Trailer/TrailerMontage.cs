@@ -147,7 +147,7 @@ namespace SpellSimulator.EditorTools.Trailer
                 sb.Append("[g][mus]amix=inputs=2:duration=first:normalize=0[a]\" ");
             }
             else sb.Append($";[game]volume={edit.gameVolume.ToString("0.##", ci)}[a]\" ");
-            sb.Append("-map \"[v]\" -map \"[a]\" -c:v libx264 -preset slow -crf 18 -pix_fmt yuv420p -c:a aac -b:a 192k -movflags +faststart ");
+            sb.Append("-map \"[v]\" -map \"[a]\" -c:v libx264 -preset slow -crf 21 -pix_fmt yuv420p -c:a aac -b:a 192k -movflags +faststart ");
             sb.Append('"').Append(output).Append('"');
             return sb.ToString();
         }

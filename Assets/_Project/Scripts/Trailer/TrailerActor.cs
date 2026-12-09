@@ -34,6 +34,17 @@ namespace SpellSimulator.Trailer
         private const float TurnSpeed = 240f;
         /// <summary>Distancia de la muñeca a la punta de la pluma (m), hacia el actor y abajo.</summary>
         private const float WristFromTip = 0.11f;
+        /// <summary>
+        /// Lanzar: el lienzo sube derecho y adelante (un poco hacia arriba, así el hechizo sale apenas sobre la horizontal y no al piso),
+        /// se lanza a los <see cref="RaiseSeconds"/>, se sostiene <see cref="CastHold"/> y después baja al costado (suelto, no tieso).
+        /// </summary>
+        private static readonly Vector3 CanvasPresent = new Vector3(0f, 0.42f, 0.55f);
+        private const float PresentTilt = -8f;
+        private static readonly Vector3 CanvasLowered = new Vector3(-0.3f, -0.12f, 0.16f);
+        private const float LoweredTilt = 78f;
+        private const float RaiseSeconds = 0.55f, CastHold = 0.7f;
+        /// <summary>Cuánto tarda el lienzo en cambiar de pose (por segundo) y cuánto mira alrededor la cabeza quieta (grados).</summary>
+        private const float CanvasRate = 7f, IdleLookYaw = 24f, IdleLookPitch = 5f;
 
         public int OwnerId { get; private set; }
         public bool IsLocal => false;
@@ -69,6 +80,11 @@ namespace SpellSimulator.Trailer
         private int drawnStroke, drawnPoints;
         private Vector2 penUv = new Vector2(0.5f, 0.5f);
         private bool drawing;
+        private float present, lowered, presentTarget, loweredTarget;
+        private bool castDone, hasAim;
+        private Vector3 aim;
+        private float alive, sinceCast = 99f, lookYaw, lookPitch;
+        private float seed;
         private Vector3 rightWrist = RestRight, leftWrist = RestLeft;
 
         /// <summary>Arma un actor. <paramref name="anchor"/>: origen de las posiciones de la toma.</summary>
@@ -87,6 +103,8 @@ namespace SpellSimulator.Trailer
             anchor = origin;
             actions = spec.actions ?? new TrailerActionSpec[0];
             yaw = spec.yaw;
+            floatHold = spec.canvasHold == "float";
+            seed = (ownerId - FirstOwnerId) * 2.39f; // cada actor mira alrededor a su ritmo
             var movement = FindFirstObjectByType<PlayerMovement>(FindObjectsInactive.Include);
             if (movement != null) feetOffset = movement.FeetOffset;
             caster = FindFirstObjectByType<SpellCaster>();
@@ -113,6 +131,9 @@ namespace SpellSimulator.Trailer
             else if (spec.look != null && spec.look.Length >= 6) look.ApplyLook(spec.look);
 
             Canvas = CloneCanvas(spec.canvas);
+            // El papel de la escena emite siempre por un lado fijo; el del actor, del lado contrario a quien lanza (sale para adelante
+            // aunque el lienzo esté girado para que la tinta le mire a él).
+            if (Canvas != null) Canvas.SetEmissionSide(SpellSimulator.Canvas.EmissionSide.AwayFromViewer);
             pen = ClonePen();
             PlaceCanvas();
         }
@@ -125,14 +146,27 @@ namespace SpellSimulator.Trailer
         /// <summary>Un paso de la lista de acciones y de la pose del cuerpo.</summary>
         public void Advance(float dt)
         {
+            alive += dt;
+            sinceCast += dt;
             RunAction(dt);
+            float k = 1f - Mathf.Exp(-CanvasRate * dt);
+            present = Mathf.Lerp(present, presentTarget, k);
+            lowered = Mathf.Lerp(lowered, loweredTarget, k);
             transform.SetPositionAndRotation(Ground(transform.position), Quaternion.Euler(0f, yaw, 0f));
             PlaceCanvas();
             UpdateHands(dt);
             if (pose != null)
             {
-                // Cabeza: mira un poco hacia abajo mientras dibuja (el cuerpo sigue a la cabeza).
-                Quaternion headLocal = Quaternion.Euler(drawing ? 24f : 4f, 0f, 0f);
+                // Cabeza: mira abajo mientras dibuja, al frente al lanzar (y un rato después, siguiendo el hechizo) y, quieto, mira
+                // alrededor despacio (el cuerpo sigue a la cabeza): así nadie queda tieso.
+                TrailerMath.IdleLook(alive, seed, out float wanderYaw, out float wanderPitch);
+                bool still = !drawing && present < 0.2f && sinceCast > 1.4f && CurrentAction != "walk";
+                float wantYaw = still ? wanderYaw * IdleLookYaw : 0f;
+                float wantPitch = drawing ? 24f : present > 0.5f || sinceCast < 1.4f ? -2f : 4f + (still ? wanderPitch * IdleLookPitch : 0f);
+                float h = 1f - Mathf.Exp(-3f * dt);
+                lookYaw = Mathf.Lerp(lookYaw, wantYaw, h);
+                lookPitch = Mathf.Lerp(lookPitch, wantPitch, 1f - Mathf.Exp(-6f * dt));
+                Quaternion headLocal = Quaternion.Euler(lookPitch, lookYaw, 0f);
                 pose.Tick(dt, headLocal, leftWrist, rightWrist, false, false, default, Canvas != null, Canvas != null || pen != null);
             }
         }
@@ -165,7 +199,13 @@ namespace SpellSimulator.Trailer
                     done = StepDraw(Mathf.Clamp01(actionTime / Mathf.Max(0.1f, a.seconds)));
                     break;
                 case "cast":
-                    done = true;
+                    if (hasAim)
+                    {
+                        Vector3 dir = aim - transform.position; dir.y = 0f;
+                        if (dir.sqrMagnitude > 0.01f) yaw = TrailerMath.TurnTowards(yaw, TrailerMath.YawOf(dir), TurnSpeed * dt);
+                    }
+                    if (!castDone && actionTime >= RaiseSeconds) { castDone = true; Cast(); sinceCast = 0f; }
+                    done = actionTime >= RaiseSeconds + CastHold;
                     break;
                 default: // idle
                     done = actionTime >= a.seconds;
@@ -179,13 +219,21 @@ namespace SpellSimulator.Trailer
 
         private void Begin(TrailerActionSpec a)
         {
-            if (a.type == "draw") BeginDraw(a);
-            else if (a.type == "cast") Cast();
+            if (a.type == "draw") { presentTarget = 0f; loweredTarget = 0f; ReleaseToFloat(); BeginDraw(a); }
+            else if (a.type == "cast")
+            {
+                castDone = false;
+                hasAim = a.at != null && a.at.Length >= 2;
+                aim = hasAim ? anchor + TrailerMath.Vec(a.at) : Vector3.zero;
+                presentTarget = 1f;
+                loweredTarget = 0f;
+            }
         }
 
         private void End(TrailerActionSpec a)
         {
             if (a.type == "draw") drawing = false;
+            else if (a.type == "cast") { presentTarget = 0f; loweredTarget = 1f; }
         }
 
         // ================================================================ dibujo
@@ -295,28 +343,54 @@ namespace SpellSimulator.Trailer
         {
             if (Canvas == null) return;
             Transform t = Canvas.transform;
-            Quaternion body = Quaternion.Euler(0f, yaw, 0f);
-            t.position = transform.position + body * CanvasHold;
-            // ejes UV del lienzo -> derecha y arriba (inclinado hacia atrás) del actor, en marco local de la malla
-            Vector3 right = body * Vector3.right;
-            Vector3 up = body * (Quaternion.Euler(-CanvasTilt, 0f, 0f) * Vector3.up);
+            Quaternion body = Quaternion.Euler(0f, floating ? floatYaw : yaw, 0f);
+            Vector3 basePos = floating ? floatAt : transform.position;
+            // sostenido para dibujar -> de frente para lanzar -> bajo al costado después; flotando, quieto donde lo soltó
+            Vector3 hold = floating ? Vector3.zero : Vector3.Lerp(Vector3.Lerp(CanvasHold, CanvasPresent, present), CanvasLowered, lowered);
+            float tilt = floating ? FloatTilt : Mathf.Lerp(Mathf.Lerp(CanvasTilt, PresentTilt, present), LoweredTilt, lowered);
+            t.position = basePos + body * hold;
+            // ejes UV del lienzo -> derecha y arriba (inclinado hacia atrás) del actor, en marco local de la malla. La cara con tinta
+            // mira al actor: el eje X de la UV va a su izquierda (con X a la derecha la tinta quedaba del lado de afuera y parecía
+            // que dibujaba en el dorso; visto por Tamara).
+            Vector3 right = body * Vector3.left;
+            Vector3 up = body * (Quaternion.Euler(-tilt, 0f, 0f) * Vector3.up);
             t.rotation = Quaternion.identity;
             Vector3 ux = t.InverseTransformDirection(Canvas.UVToWorld(new Vector2(1f, 0.5f)) - Canvas.UVToWorld(new Vector2(0f, 0.5f)));
             Vector3 uy = t.InverseTransformDirection(Canvas.UVToWorld(new Vector2(0.5f, 1f)) - Canvas.UVToWorld(new Vector2(0.5f, 0f)));
             Quaternion from = Quaternion.LookRotation(Vector3.Cross(ux, uy), uy);
             Quaternion to = Quaternion.LookRotation(Vector3.Cross(right, up), up);
             t.rotation = to * Quaternion.Inverse(from);
-            t.position += transform.position + body * CanvasHold - Canvas.UVToWorld(new Vector2(0.5f, 0.5f));
+            t.position += basePos + body * hold - Canvas.UVToWorld(new Vector2(0.5f, 0.5f));
+        }
+
+        /// <summary>Lienzo flotando: delante del pecho, derecho (un poco hacia atrás), donde estaba el actor al empezar a dibujar.</summary>
+        private static readonly Vector3 FloatOffset = new Vector3(0f, 0.38f, 0.5f);
+        private const float FloatTilt = 8f;
+        private bool floatHold, floating;
+        private Vector3 floatAt;
+        private float floatYaw;
+
+        private void ReleaseToFloat()
+        {
+            if (!floatHold || floating || Canvas == null) return;
+            floating = true;
+            floatYaw = yaw;
+            floatAt = transform.position + Quaternion.Euler(0f, yaw, 0f) * FloatOffset;
         }
 
         private void UpdateHands(float dt)
         {
             Vector3 targetLeft = RestLeft, targetRight = RestRight;
             if (Canvas != null)
-                targetLeft = transform.InverseTransformPoint(Canvas.UVToWorld(new Vector2(0.02f, 0.35f)));
-            Vector3 tipWorld = Canvas != null ? Canvas.UVToWorld(drawing ? penUv : new Vector2(0.85f, 0.2f)) : transform.TransformPoint(RestRight);
+            {
+                // la mano izquierda toma el borde que le queda a la izquierda (la X de la UV va hacia ahí); flotando, cuelga
+                if (!floating) targetLeft = transform.InverseTransformPoint(Canvas.UVToWorld(new Vector2(0.98f, 0.35f)));
+            }
+            // con el lienzo abajo, la mano de la pluma cuelga suelta
+            bool penOnCanvas = Canvas != null && lowered < 0.5f;
+            Vector3 tipWorld = penOnCanvas ? Canvas.UVToWorld(drawing ? penUv : new Vector2(0.15f, 0.2f)) : transform.TransformPoint(RestRight);
             Vector3 toward = (Head.position - tipWorld).normalized;
-            if (Canvas != null)
+            if (penOnCanvas)
             {
                 Vector3 tipOff = tipWorld + toward * (drawing ? 0.0f : 0.06f);
                 targetRight = transform.InverseTransformPoint(tipOff + (toward + Vector3.down * 0.4f).normalized * WristFromTip);

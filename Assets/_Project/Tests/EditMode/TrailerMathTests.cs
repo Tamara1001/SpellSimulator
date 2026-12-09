@@ -100,6 +100,8 @@ namespace SpellSimulator.Tests
             {
                 Assert.IsTrue(ids.Add(s.id), "id repetido: " + s.id);
                 Assert.That(s.seconds, Is.GreaterThan(0f), s.id);
+                Assert.That(new[] { "spectator", "path", "actor", "player", "vr", "orbit" }, Does.Contain(s.camera.mode), s.id);
+                if (s.camera.mode == "orbit") Assert.That(s.camera.radius, Is.GreaterThan(0f), s.id);
                 foreach (var a in s.actors)
                     foreach (var act in a.actions)
                         Assert.That(new[] { "walk", "face", "draw", "cast", "idle" }, Does.Contain(act.type), s.id + "/" + a.name);
@@ -183,6 +185,35 @@ namespace SpellSimulator.Tests
             Assert.That(back.frames[0].left.buttons, Is.EqualTo(17));
             Assert.That(back.frames[0].rightHand.joints.Length, Is.EqualTo(2));
             Assert.That(back.frames[0].headRot.eulerAngles.y, Is.EqualTo(30f).Within(0.01f));
+        }
+        [Test]
+        public void OrbitaMiraAlCentroDesdeElAngulo()
+        {
+            Vector3 center = new Vector3(10f, 0f, -5f);
+            Pose north = TrailerMath.Orbit(center, 20f, 8f, 0f, 2f);
+            Assert.That(Vector3.Distance(north.position, center + new Vector3(0f, 8f, 20f)), Is.LessThan(1e-4f));
+            Pose east = TrailerMath.Orbit(center, 20f, 8f, 90f, 2f);
+            Assert.That(Vector3.Distance(east.position, center + new Vector3(20f, 8f, 0f)), Is.LessThan(1e-4f));
+            Vector3 toCenter = (center + Vector3.up * 2f - east.position).normalized;
+            Assert.That(Vector3.Angle(east.rotation * Vector3.forward, toCenter), Is.LessThan(0.01f));
+            Assert.That(Mathf.Abs(Mathf.DeltaAngle(0f, east.rotation.eulerAngles.z)), Is.LessThan(0.01f), "sin rolido");
+        }
+
+        [Test]
+        public void MiradaQuietaVariaYNoSeSaleDeRango()
+        {
+            float minYaw = 1f, maxYaw = -1f;
+            for (float t = 0f; t < 30f; t += 0.1f)
+            {
+                TrailerMath.IdleLook(t, 2.39f, out float yaw, out float pitch);
+                Assert.That(Mathf.Abs(yaw), Is.LessThanOrEqualTo(1f));
+                Assert.That(Mathf.Abs(pitch), Is.LessThanOrEqualTo(1f));
+                minYaw = Mathf.Min(minYaw, yaw); maxYaw = Mathf.Max(maxYaw, yaw);
+            }
+            Assert.That(maxYaw - minYaw, Is.GreaterThan(1f), "mira a los dos lados");
+            TrailerMath.IdleLook(5f, 0f, out float a, out _);
+            TrailerMath.IdleLook(5f, 2.39f, out float b, out _);
+            Assert.That(a, Is.Not.EqualTo(b).Within(1e-3f), "cada actor a su ritmo");
         }
     }
 }

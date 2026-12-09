@@ -164,5 +164,27 @@ namespace SpellSimulator.Trailer
             rotation = Quaternion.LookRotation(rotation * Vector3.forward, Vector3.up);
             return new Pose(Vector3.Lerp(current.position, headPosition, kp), rotation);
         }
+
+        /// <summary>
+        /// Mirada de alguien quieto: un vaivén lento y suave de la cabeza (yaw y pitch en -1..1), distinto por <paramref name="seed"/>.
+        /// Suma de dos senos de períodos que no se repiten seguido, así no parece un péndulo.
+        /// </summary>
+        public static void IdleLook(float time, float seed, out float yaw, out float pitch)
+        {
+            yaw = 0.7f * Mathf.Sin(time * 0.43f + seed) + 0.3f * Mathf.Sin(time * 1.07f + seed * 1.7f);
+            pitch = 0.6f * Mathf.Sin(time * 0.31f + seed * 0.6f) + 0.4f * Mathf.Sin(time * 0.83f + seed * 2.3f);
+        }
+
+        /// <summary>
+        /// Cámara en órbita: a <paramref name="radius"/> m de <paramref name="center"/> en el plano, a <paramref name="height"/> m sobre él,
+        /// en el ángulo <paramref name="angleDeg"/> (0 = al norte, +Z; crece hacia el este) y mirando al centro a <paramref name="lookHeight"/> m.
+        /// </summary>
+        public static Pose Orbit(Vector3 center, float radius, float height, float angleDeg, float lookHeight)
+        {
+            float a = angleDeg * Mathf.Deg2Rad;
+            Vector3 position = center + new Vector3(Mathf.Sin(a) * radius, height, Mathf.Cos(a) * radius);
+            Vector3 look = center + Vector3.up * lookHeight - position;
+            return new Pose(position, look.sqrMagnitude > 1e-6f ? Quaternion.LookRotation(look, Vector3.up) : Quaternion.identity);
+        }
     }
 }
