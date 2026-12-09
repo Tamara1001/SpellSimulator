@@ -10,7 +10,9 @@ namespace SpellSimulator.Reactions
     /// Al romperse se apaga el original y se sueltan las piezas con impulso desde el golpe (en vez de los cubos de <see cref="Shatter"/>).
     /// Quemar por partes: al prenderse se cambia el original por las piezas quietas (se ven igual) y, a medida que avanza el quemado,
     /// se sueltan de a una empezando por las mas cercanas al foco. El reinicio del mundo deja todo como estaba.
-    /// Tope global de piezas dinamicas (las mas viejas se congelan); una pieza quieta se congela. Sin Instantiate/Destroy ni GC por frame.
+    /// Tope global de piezas dinamicas (las mas viejas se congelan), que tambien respeta el tope comun de escombros
+    /// (<see cref="DebrisPool.TotalWithPhysics"/>); una pieza quieta se congela y, suelta y congelada 20 s, se encoge y se apaga hasta el
+    /// reinicio. Las sueltas van a la capa <see cref="DebrisLayer"/>. Sin Instantiate/Destroy ni GC por frame.
     /// </summary>
     [RequireComponent(typeof(ElementReactive))]
     public sealed class FracturedProp : MonoBehaviour
@@ -35,6 +37,9 @@ namespace SpellSimulator.Reactions
         private Quaternion[] homeRotations;
         private float[] releaseTimes;
         private float[] resting;
+        private float[] frozenFor;      // fase B: segundos que una pieza suelta lleva congelada (a los 20 s se encoge y se apaga)
+        private Vector3[] homeScales;
+        private int[] homeLayers;       // capa original (las sueltas van a DebrisLayer)
         private bool[] dynamic;
         private bool[] released;
         private int[] order;
@@ -129,6 +134,9 @@ namespace SpellSimulator.Reactions
             homeRotations = new Quaternion[n];
             releaseTimes = new float[n];
             resting = new float[n];
+            frozenFor = new float[n];
+            homeScales = new Vector3[n];
+            homeLayers = new int[n];
             dynamic = new bool[n];
             released = new bool[n];
             order = new int[n];
@@ -141,6 +149,8 @@ namespace SpellSimulator.Reactions
                 pieceRenderers[i] = p.GetComponent<Renderer>();
                 homePositions[i] = p.localPosition;
                 homeRotations[i] = p.localRotation;
+                homeScales[i] = p.localScale;
+                homeLayers[i] = p.gameObject.layer;
                 if (bodies[i] != null) { bodies[i].isKinematic = true; TotalMass += bodies[i].mass; }
             }
             piecesRoot.gameObject.SetActive(false);
@@ -183,8 +193,12 @@ namespace SpellSimulator.Reactions
             released[i] = true;
             releasedCount++;
             pieces[i].SetParent(null, true);
+            DebrisLayer.Assign(pieces[i].gameObject); // fase B: suelta no choca con lienzos, herramientas ni el cuerpo visual
+            frozenFor[i] = 0f;
             if (bodies[i] == null) return;
-            if (DynamicCount >= Capacity) FreezeOldest();
+            // Tope propio y tope global de escombros (pool + props + rocas): si no hay lugar se congela la pieza mas vieja.
+            if (DynamicCount >= Capacity || DebrisBudget.MustRecycle(DynamicCount, DebrisPool.TotalWithPhysics, DebrisPool.GlobalCapacity))
+                FreezeOldest();
             bodies[i].isKinematic = false;
             bodies[i].WakeUp();
             dynamic[i] = true;
@@ -258,12 +272,29 @@ namespace SpellSimulator.Reactions
             }
             if (!swapped) return;
             if (!s.Broken) CopyLook();
+            float dt = Time.deltaTime;
             for (int i = 0; i < pieces.Length; i++)
             {
-                if (!dynamic[i]) continue;
                 Rigidbody rb = bodies[i];
-                resting[i] = rb.IsSleeping() || rb.linearVelocity.sqrMagnitude < RestSpeedSqr ? resting[i] + Time.deltaTime : 0f;
-                if (resting[i] >= DebrisBudget.RestSeconds) Freeze(i);
+                if (dynamic[i])
+                {
+                    resting[i] = rb.IsSleeping() || rb.linearVelocity.sqrMagnitude < RestSpeedSqr ? resting[i] + dt : 0f;
+                    if (resting[i] >= DebrisBudget.RestSeconds) Freeze(i);
+                    continue;
+                }
+                // Fase B: la pieza suelta y congelada se encoge a los 20 s y se apaga (vuelve con el reinicio del mundo). La que alguien
+                // agarra o volvio a tener fisica no cuenta.
+                if (!released[i] || rb == null || pieces[i] == null || !pieces[i].gameObject.activeSelf) continue;
+                if (!rb.isKinematic || PlayerHeld.IsHeld(pieces[i]) || PlayerHeld.IsHeldByMover(rb))
+                {
+                    if (frozenFor[i] > DebrisBudget.FrozenPieceSeconds) pieces[i].localScale = homeScales[i];
+                    frozenFor[i] = 0f;
+                    continue;
+                }
+                frozenFor[i] += dt;
+                if (frozenFor[i] < DebrisBudget.FrozenPieceSeconds) continue;
+                if (DebrisBudget.FrozenPieceGone(frozenFor[i])) pieces[i].gameObject.SetActive(false);
+                else pieces[i].localScale = homeScales[i] * DebrisBudget.FrozenPieceScale(frozenFor[i]);
             }
         }
 
@@ -278,6 +309,10 @@ namespace SpellSimulator.Reactions
                 if (bodies[i] != null) { bodies[i].linearVelocity = Vector3.zero; bodies[i].angularVelocity = Vector3.zero; bodies[i].isKinematic = true; }
                 pieces[i].SetParent(piecesRoot, false);
                 pieces[i].SetLocalPositionAndRotation(homePositions[i], homeRotations[i]);
+                pieces[i].localScale = homeScales[i];
+                pieces[i].gameObject.layer = homeLayers[i];
+                if (!pieces[i].gameObject.activeSelf) pieces[i].gameObject.SetActive(true);
+                frozenFor[i] = 0f;
                 released[i] = false;
             }
             releasedCount = 0;

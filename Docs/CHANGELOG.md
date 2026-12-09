@@ -5,6 +5,20 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-09 — Física con topes para muchos jugadores y mucha destrucción (opt-faseB-fisica)
+
+- Fase B de la optimización (auditoría `fisica.md`), aprobada por Tamara. Lo que ya habían hecho opt-red, opt-romper y flotar-fisico (seguidores de red quietos, collider del corte de a uno por cuadro, esquirlas de cristal en un solo sistema, roca rota escalonada, `PinnedBody` físico) no se toca.
+- **Paso máximo de la física a 0,1 s (antes 0,333).** Después de un cuadro lento Unity corre a lo sumo 5 pasos de física, no 16, y el tirón ya no se estira a los cuadros siguientes. Lo deja en `ProjectSettings` el script de Editor `PhysicsSettingsSetup`, que corre solo al abrir el Editor y desde *SpellSimulator/Optimización/Aplicar ajustes de física*. `GraphicsQualityApplier` lo asegura también en ejecución, en todas las plataformas (antes solo en WebGL).
+- **Tope global de escombros con física** de 160 en PC y 80 en VR: pool, piezas sueltas de props rotos y rocas (`DebrisPool.TotalWithPhysics`). Con el tope lleno, el pool recicla su pieza más vieja y los props congelan la suya.
+- **Piezas sueltas de props rotos:** congeladas 20 s, se encogen y se apagan. Vuelven con el reinicio del mundo.
+- **Capa `Debris`:** la crea el mismo script. Escombros del pool y piezas sueltas no chocan con lienzos, herramientas ni el cuerpo visual del jugador. Siguen chocando con el piso, las paredes, el jugador y entre sí.
+- **Placas de cristal con tope** de 12 en PC y 6 en VR: la más vieja empieza a achicarse.
+- **Piedras de muros, puentes y abanicos de tierra:** la que sale del tope deja de chocar apenas empieza a encogerse.
+- **`MagicField`:** si la esfera de un hechizo llena el búfer de colliders (lo estático también cuenta), el búfer se agranda hasta 1024 en vez de dejar cuerpos afuera. Contador `MagicField.SaturatedGathers`.
+- **Juguetes de viento:** la brisa los mueve solo con un jugador a menos de 15 m (antes 35 m), medido a cualquier jugador. Lejos, igual responden al viento de un hechizo.
+- **Relleno del suelo blando:** recocina un trozo por cuadro y cada 0,5 s, a la misma velocidad.
+- Tests: `OptFisicaTests` (6). Smoke: chequeo de tope global y capa en el bloque de escombros. Sin probar en Play: lo mide la PC1 (`Logs/tanda/opt-faseB-fisica.md`).
+
 ## 2026-12-09 — Torre: sin «mesas invisibles» ni dibujo en el aire por calcomanías sueltas (PC1)
 
 - KI-235: las calcomanías de tinta (`Inscribable.CreateDecal`) tenían collider sólido y solo seguían a superficies con Rigidbody dinámico. Al

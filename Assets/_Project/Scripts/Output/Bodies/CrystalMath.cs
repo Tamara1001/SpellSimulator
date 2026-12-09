@@ -11,6 +11,10 @@ namespace SpellSimulator.Output
         public const float MaxRadius = 8f;
         public const float MinSeconds = 8f;
         public const float MaxSeconds = 25f;
+        /// <summary>Placas de piso vivas a la vez (fase B de optimización): al pasarse, la más vieja empieza a achicarse.</summary>
+        public const int MaxPlatesPC = 12, MaxPlatesVR = 6;
+
+        public static int MaxPlates(bool isVR) => isVR ? MaxPlatesVR : MaxPlatesPC;
 
         /// <summary>Radio de la esfera de efecto en metros: crece con el sello y con la raiz de la potencia de tinta.</summary>
         public static float Radius(float sealRadius, float inkPower)

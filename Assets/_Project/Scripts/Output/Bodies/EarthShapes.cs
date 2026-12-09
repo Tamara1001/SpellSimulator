@@ -222,6 +222,7 @@ namespace SpellSimulator.Output
         {
             var expiring = go.AddComponent<ExpiringBody>();
             expiring.Init(fixedShape ? float.MaxValue : Mathf.Max(0.1f, RockMath.SolidLifeSeconds - age), RockMath.SolidShrinkSeconds);
+            expiring.DropCollidersOnExpire = true; // fase B: la que sale del tope deja de chocar ya, no a los 2 s
             List<ExpiringBody> list = fixedShape ? permanent : temporary;
             int cap = fixedShape ? RockMath.MaxPermanentPieces : RockMath.MaxSolidPieces;
             for (int i = list.Count - 1; i >= 0; i--) if (list[i] == null) list.RemoveAt(i);
@@ -279,7 +280,8 @@ namespace SpellSimulator.Output
             t += Time.deltaTime / seconds;
             transform.position = Vector3.Lerp(from, to, Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(t)));
             if (t < 1f) return;
-            if (col != null) col.enabled = true;
+            // Si salio del tope mientras emergia ya no choca (ExpiringBody.DropCollidersOnExpire).
+            if (col != null && !(TryGetComponent(out ExpiringBody body) && body.IsExpiring)) col.enabled = true;
             Destroy(this);
         }
     }

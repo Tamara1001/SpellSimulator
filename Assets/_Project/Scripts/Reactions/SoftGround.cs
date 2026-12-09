@@ -21,9 +21,13 @@ namespace SpellSimulator.Reactions
     public sealed class SoftGround : MonoBehaviour
     {
         public const int MaxFineChunks = 12;
-        public const int MaxBakesPerFrame = 2;
-        /// <summary>Velocidad del relleno (m/s) y cada cuánto se revisa.</summary>
-        public const float RefillSpeed = 0.25f, RegrowTick = 0.25f;
+        /// <summary>Colliders de trozo fino que se recocinan por cuadro (fase B: 1, antes 2; el trozo grueso sigue hasta que el fino está).</summary>
+        public const int MaxBakesPerFrame = 1;
+        /// <summary>
+        /// Velocidad del relleno (m/s) y cada cuánto se revisa. Fase B: cada 0,5 s (antes 0,25): la misma velocidad en pasos del doble,
+        /// así los 12 trozos se recocinan la mitad de veces mientras se rellenan.
+        /// </summary>
+        public const float RefillSpeed = 0.25f, RegrowTick = 0.5f;
         /// <summary>Escombros de tierra que suelta un cráter como mucho (el tope común es del DebrisPool).</summary>
         public const int MaxDebrisPerCrater = 4;
         /// <summary>Cráteres que se recuerdan para quien entra tarde a la partida.</summary>

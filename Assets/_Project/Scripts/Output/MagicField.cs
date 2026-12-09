@@ -17,11 +17,20 @@ namespace SpellSimulator.Output
     [RequireComponent(typeof(SpellManifestation))]
     public class MagicField : MonoBehaviour
     {
-        private const int MaxHits = 256;
-        private static readonly Collider[] hits = new Collider[MaxHits];
-        private static readonly Rigidbody[] bodies = new Rigidbody[MaxHits];
+        private const int StartHits = 256;
+        /// <summary>
+        /// Tope del buffer de Gather (fase B): la esfera con mascara ~0 tambien junta colliders estaticos (terreno, arquitectura) y cerca de
+        /// la torre podia llenar los 256 lugares y dejar afuera cuerpos que si estaban en el radio. Si se llena, el buffer se duplica
+        /// (GC una sola vez, nunca por frame) hasta este tope.
+        /// </summary>
+        private const int MaxHitsCap = 1024;
+        private static Collider[] hits = new Collider[StartHits];
+        private static Rigidbody[] bodies = new Rigidbody[StartHits];
         /// <summary>Caja que cubre los colliders de cada cuerpo de <see cref="bodies"/> que toco el ultimo Gather.</summary>
-        private static readonly Bounds[] bodyBounds = new Bounds[MaxHits];
+        private static Bounds[] bodyBounds = new Bounds[StartHits];
+
+        /// <summary>Veces que un Gather lleno el buffer (aun en el tope): para el harness y el Profiler de la PC1.</summary>
+        public static int SaturatedGathers { get; private set; }
 
         /// <summary>Acople base (1/s): que tan rapido un cuerpo de 1 kg alcanza la velocidad del flujo.</summary>
         public const float BaseCoupling = 2.5f;
@@ -510,6 +519,17 @@ namespace SpellSimulator.Output
         private int Gather(Vector3 center, float radius)
         {
             int count = Physics.OverlapSphereNonAlloc(center, radius, hits, ~0, QueryTriggerInteraction.Ignore);
+            while (count >= hits.Length)
+            {
+                SaturatedGathers++;
+                if (hits.Length >= MaxHitsCap) break;
+                int size = Mathf.Min(hits.Length * 2, MaxHitsCap);
+                Debug.Log($"[Fisica] MagicField: la esfera de {radius:F1} m lleno {hits.Length} colliders; buffer a {size}");
+                hits = new Collider[size];
+                bodies = new Rigidbody[size];
+                bodyBounds = new Bounds[size];
+                count = Physics.OverlapSphereNonAlloc(center, radius, hits, ~0, QueryTriggerInteraction.Ignore);
+            }
             int unique = 0;
             for (int i = 0; i < count; i++)
             {

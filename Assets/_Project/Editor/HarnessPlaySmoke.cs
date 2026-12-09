@@ -1279,11 +1279,18 @@ namespace SpellSimulator.EditorTools
             // --- Escombros con tope y regeneracion (FISICAS_PLAN F0)
             if (world != null)
             {
+                Rigidbody lastDebris = null;
                 for (int i = 0; i < DebrisBudget.CapacityPC + 10; i++)
-                    DebrisPool.Spawn(new Vector3(0f, 50f + i, 0f), Quaternion.identity, Vector3.one * 0.2f, null, Color.gray, 1f);
+                    lastDebris = DebrisPool.Spawn(new Vector3(0f, 50f + i, 0f), Quaternion.identity, Vector3.one * 0.2f, null, Color.gray, 1f);
                 bool capped = DebrisPool.ActiveCount == DebrisPool.Capacity && DebrisPool.Capacity > 0;
+                // opt-faseB-fisica: el total de escombros con fisica respeta el tope global y las piezas van a la capa Debris (si existe).
+                int debrisTotal = DebrisPool.TotalWithPhysics;
+                int debrisLayer = DebrisLayer.Layer;
+                bool debrisOnLayer = debrisLayer < 0 || (lastDebris != null && lastDebris.gameObject.layer == debrisLayer);
                 world.ResetWorld();
                 Check(capped && DebrisPool.ActiveCount == 0, $"los escombros respetan el tope y el reinicio los vacia (tope {DebrisPool.Capacity})");
+                Check(debrisTotal <= DebrisPool.GlobalCapacity && debrisOnLayer,
+                    $"tope global de escombros {debrisTotal}/{DebrisPool.GlobalCapacity} y capa {(debrisLayer < 0 ? "Debris sin crear (correr Aplicar ajustes de fisica)" : "Debris")}");
 
                 // Primer rompible que de verdad se rompe (algunos estan protegidos por libros o portales).
                 Breakable wall = null;
