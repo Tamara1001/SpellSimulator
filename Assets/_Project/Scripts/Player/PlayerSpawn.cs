@@ -198,6 +198,7 @@ namespace SpellSimulator.Player
         public void Begin(bool skipTutorial)
         {
             Vector3 position = SpawnRules.Start(skipTutorial, out float yaw);
+            if (skipTutorial) position = NexusHere(); // mpbarrido25: en red, cada jugador en su lugar del nexo
             Place(position, yaw);
             guardUntil = skipTutorial ? -1f : Time.unscaledTime + SpawnRules.SpawnGuardSeconds;
             guardPoint = position;
@@ -222,7 +223,7 @@ namespace SpellSimulator.Player
         public void HoldAtNexus()
         {
             guardUntil = -1f;
-            Place(SpawnRules.Nexus, SpawnRules.NexusYaw);
+            Place(NexusHere(), SpawnRules.NexusYaw);
             if (movement != null) movement.Hold(true);
         }
 
@@ -230,7 +231,7 @@ namespace SpellSimulator.Player
         public void Respawn()
         {
             guardUntil = -1f;
-            Place(SpawnRules.Nexus, SpawnRules.NexusYaw);
+            Place(NexusHere(), SpawnRules.NexusYaw);
             Debug.Log("[Spawn] el jugador reaparece en el nexo", this);
             Respawned?.Invoke(this);
         }
@@ -241,6 +242,13 @@ namespace SpellSimulator.Player
             guardUntil = -1f;
             Place(position, yaw);
         }
+
+        /// <summary>
+        /// mpbarrido25: el nexo de este jugador. En una sala cada uno aparece corrido según su id (antes todos en el mismo punto: en VR el cuerpo
+        /// del otro tapaba la vista); sin red, el de siempre.
+        /// </summary>
+        private static Vector3 NexusHere() =>
+            Net.NetSession.InRoom ? SpawnRules.NexusFor(Core.PlayerRegistry.LocalOwnerId) : SpawnRules.Nexus;
 
         private void Place(Vector3 position, float yaw)
         {

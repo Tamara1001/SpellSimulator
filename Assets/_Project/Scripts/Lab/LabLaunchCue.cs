@@ -57,7 +57,7 @@ namespace SpellSimulator.Lab
         {
             LabSealBench b = bench != null ? bench : LabSealBench.Current;
             float cooldown = button != null ? button.CooldownLeft : 0f;
-            State = LabLaunchCueMath.State(NetSession.InRoom, cooldown);
+            State = LabLaunchCueMath.State(false, cooldown); // labred25: LANZAR también anda en red (lo lanza el anfitrión)
             bool drawing = b != null && b.UsesDrawing;
             if (caption != null && ((int)State != shownState || drawing != shownDrawing))
             {

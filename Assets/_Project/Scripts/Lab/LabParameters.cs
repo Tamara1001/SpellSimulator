@@ -76,6 +76,20 @@ namespace SpellSimulator.Lab
             Assign(id, next, true);
         }
 
+        /// <summary>labred25: copia los valores (para Net.NetLab, que los manda por red).</summary>
+        internal void CopyValues(float[] into)
+        {
+            int n = Mathf.Min(into.Length, values.Length);
+            for (int i = 0; i < n; i++) into[i] = values[i];
+        }
+
+        /// <summary>labred25: aplica los valores que llegaron por red (un evento por cada uno que cambie; el fuego, solo el anfitrión).</summary>
+        internal void ApplyNetValues(float[] from)
+        {
+            int n = Mathf.Min(from.Length, values.Length);
+            for (int i = 0; i < n; i++) Assign((LabVariableId)i, from[i], true);
+        }
+
         /// <summary>Un paso de la perilla (solo importa el signo de <paramref name="dir"/>).</summary>
         public void Step(LabVariableId id, int dir)
         {
@@ -113,7 +127,7 @@ namespace SpellSimulator.Lab
         /// </summary>
         private void ApplyFire()
         {
-            if (NetSession.InRoom) return;
+            if (!LabNetMath.RunsHere(NetSession.InRoom, NetCast.IsClientOnly)) return; // labred25: en red, el anfitrión (simula el fuego)
             GrassFire grass = GrassFire.Current;
             if (grass == null) return;
             grass.SetTuning(grass.SpreadChance, values[(int)LabVariableId.FireDecay],

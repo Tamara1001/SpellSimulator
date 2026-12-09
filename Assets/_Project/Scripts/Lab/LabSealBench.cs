@@ -130,6 +130,19 @@ namespace SpellSimulator.Lab
         /// <summary>False si la receta cargada no entra exacta en el modelo del banco (signos mezclados o no repartidos parejo).</summary>
         public bool RecipeExact { get; private set; } = true;
 
+        /// <summary>labred25: el sello actual (Net.NetLab lo manda por red).</summary>
+        internal LabSealSpec NetSpec => spec;
+
+        /// <summary>labred25: aplica el sello que llegó por red (un <see cref="VarChanged"/> por variable que cambie y vista previa).</summary>
+        internal void ApplyNetSpec(LabSealSpec next)
+        {
+            EnsureRecipes();
+            EnsureGlyphs();
+            Snapshot();
+            spec = next;
+            EmitChanges(false);
+        }
+
         /// <summary>True si el ultimo lanzamiento compilo un hechizo valido.</summary>
         public bool LastCastValid { get; private set; }
         /// <summary>Elemento del ultimo lanzamiento (None si no fue valido).</summary>
@@ -336,12 +349,16 @@ namespace SpellSimulator.Lab
         public void Rebuild()
         {
             previewDirty = false;
-            if (NetSession.InRoom || !EnsureReady()) return;
+            if (!EnsureReady()) return;
+            // labred25: en red el papel (un lienzo compartido) lo arma solo el anfitrión: sus trazos les llegan a todos. Un cliente solo ubica
+            // el papel y muestra la vista previa en su atril (si armara el papel, sus trazos también viajarían y se pisarían).
+            bool paperHere = LabNetMath.RunsHere(NetSession.InRoom, NetCast.IsClientOnly);
             ApplyPaper();
 
-            canvas.Clear();
+            if (paperHere) canvas.Clear();
             if (UsesDrawing)
             {
+                if (!paperHere) return;
                 CopyDrawing();
                 canvas.Redraw();
                 return;
@@ -357,6 +374,7 @@ namespace SpellSimulator.Lab
                 float padSide = Mathf.Min(sketchPad.Canvas.WorldSize.x, sketchPad.Canvas.WorldSize.y);
                 sketchPad.ShowPreview(strokes, width * padSide / paperSide, ink);
             }
+            if (!paperHere) return;
             for (int k = 0; k < strokes.Count; k++)
             {
                 List<Vector2> points = strokes[k];
@@ -372,9 +390,10 @@ namespace SpellSimulator.Lab
         /// </summary>
         public void Launch()
         {
-            if (NetSession.InRoom)
+            // labred25: en red lanza el anfitrión (con el sello compartido; el hechizo pasa por SpellCaster.Cast y NetCast y lo ven todos).
+            if (!LabNetMath.RunsHere(NetSession.InRoom, NetCast.IsClientOnly))
             {
-                DiagnosticBus.OnDiagnosticsUpdated?.Invoke("<b>[Laboratorio]</b> El banco de sellos no funciona en partidas en red.");
+                if (NetLab.Request(NetLab.OpLaunch)) SpellSimulator.Player.Hud.Notify("lab", "Laboratorio: lanzando (lo lanza el anfitrión)", 1.5f);
                 return;
             }
             if (!EnsureReady()) return;

@@ -266,6 +266,9 @@ namespace SpellSimulator.Player
             {
                 if (!inkwell.Portable) Hud.Notify("inkinfo", ControlHintProgress.Text("Tintero fijo: apuntalo y apretá R para recargar",
                     "Tintero fijo: mojá la punta o apuntalo y apretá A", "Tintero fijo: mojá la punta de la pluma o el índice"), 2f); // ui25-textos (A3)
+                // mpbarrido25: en red un cliente no lo guarda (se destruía solo en su máquina: el anfitrión lo seguía viendo y salían dos cartuchos).
+                else if (Net.NetCast.IsClientOnly && inkwell.TryGetComponent(out Net.NetBody _))
+                    Hud.Notify("inkinfo", "En red, solo el anfitrión guarda tinteros como cartucho: mojá la pluma en él", 3f);
                 else if (inkSupply != null && !inkSupply.Cartridges.CanCarry(inkwell.Kind))
                     Hud.Notify("inkinfo", "Necesitas el cinturon para llevar tintas de distintas clases", 3f);
                 else if (!inkwell.TryPocket(inkSupply)) Hud.Notify("inkinfo", "Sin lugar para mas cartuchos", 2f);

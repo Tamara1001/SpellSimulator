@@ -100,6 +100,8 @@ namespace SpellSimulator.Player
             // los decide el dueño. La red solo lo cuenta: NetPlayer manda Faints y la posición nueva (teletransporte).
             Faints++;
             Hud.Notify("vitality", "Te desmayaste: volvés al Nexo.\nEn el laboratorio hay una palanca para jugar sin daño.", 5f);
+            // mpbarrido25: suelta lo que tenía en las manos donde se desmayó (antes viajaba con él al nexo; en red el anfitrión lo hacía saltar).
+            if (TryGetComponent(out PlayerInteractor hands)) hands.ClearHands();
             spawn.Respawn();
             health.ResetHealth();
             // Si se murio ardiendo, reaparece apagado (si no, el fuego lo vuelve a matar en el nexo).

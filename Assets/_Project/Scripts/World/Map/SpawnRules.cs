@@ -46,6 +46,27 @@ namespace SpellSimulator.World.Map
             }
         }
 
+        /// <summary>mpbarrido25: separación (m) entre jugadores que aparecen en el nexo (en red caían todos en el mismo punto, uno dentro del otro).</summary>
+        public const float NexusSpread = 1.2f;
+
+        /// <summary>
+        /// mpbarrido25: corrimiento horizontal (x, z) del lugar de aparición de un jugador de la sala: el anfitrión (0) en el centro y los demás en
+        /// ronda alrededor (72° entre uno y otro). Sin red, cero.
+        /// </summary>
+        public static Vector2 SpreadOffset(int ownerId)
+        {
+            if (ownerId <= 0) return Vector2.zero;
+            float angle = ((ownerId - 1) * 72f + 30f) * Mathf.Deg2Rad;
+            return new Vector2(Mathf.Sin(angle), Mathf.Cos(angle)) * NexusSpread;
+        }
+
+        /// <summary>mpbarrido25: el nexo para un jugador de la sala (corrido según su id, a la altura del terreno de ese punto).</summary>
+        public static Vector3 NexusFor(int ownerId)
+        {
+            Vector2 spot = ValleyShape.Spawn + SpreadOffset(ownerId);
+            return new Vector3(spot.x, ValleyShape.Height(spot.x, spot.y) + BodyLift, spot.y);
+        }
+
         /// <summary>Posicion y rumbo al empezar una partida: la terraza (tutorial) o el nexo (tutorial salteado).</summary>
         public static Vector3 Start(bool skipTutorial, out float yaw)
         {

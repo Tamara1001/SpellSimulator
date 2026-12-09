@@ -1,5 +1,30 @@
 # PC1: lo que falta después de mergear main (tandas 5, 6, 7 y 8a de la PC2; arriba, las builds intermedias)
 
+> ## **BUILD PRUEBA MULTIJUGADOR (hoy), commit más nuevo de main (con mpbarrido25)**
+>
+> **Sumado después:** mpbarrido25a, b y c (ver sus `.md` en `Logs/tanda`): cada jugador en su lugar del nexo, el desmayo suelta lo
+> de la mano, Backspace ya no reinicia la sala, al entrar por red no se ofrece el tutorial (y en PC aparece en el nexo), puertas de piedra
+> y de la torre abiertas en sala, el puente no corta tablas, la estación de borrar la arma el anfitrión, soltar y reagarrar rápido no
+> congela el objeto, el reinicio resincroniza manos e inventario del cliente y lo guardado por quien se va vuelve a su lugar. EditMode **2004/2004**.
+> Conocido: en el cliente, la diana y el papel flotando del tutorial no se completan (las sogas se saltan).
+>
+> Incluye las intermedias 10 y 11 (si no se hicieron, alcanza con esta). Sobre la 11 se suman: banderas25 (`23a1884d`), altura25 (`aca899cd`),
+> **red25** (`12b51897`) y **labred25** (`6ff0bd63`). En la PC2: EditMode completo **2003/2003**. Sin Play ni Build.
+>
+> 1. Los pasos 1-3 de la intermedia 11 (Setup Luz si falta, `MapBuilder.Build()` + Apply Lighting, tests, smoke).
+> 2. **Todas las builds del mismo commit** (Quest, PC, WebGL, bots): altura25 y red25 cambian lo que viaja por red. Ahora una build de otra
+>    versión es rechazada con el motivo en el menú.
+> 3. Para la prueba: **la PC de anfitrión** y el Quest de cliente.
+> 4. Qué probar:
+>    - **Conexión (red25):** dos jugadores 10+ minutos sin cortarse; salir y volver a entrar a la misma sala; cerrar el anfitrión y que la sala
+>      desaparezca del buscador en ~15 s. Si se corta o no deja entrar: anotar la hora y el mensaje del menú y juntar los logs (Quest:
+>      `adb logcat -d -s Unity > quest_log.txt`; PC: `%USERPROFILE%\AppData\LocalLow\DefaultCompany\SpellSimulator\Player.log`). Ver `red25.md`.
+>    - **Laboratorio en red (labred25):** el cliente elige sigilo, signo, columnas y controles y el anfitrión lo ve (y al revés); mover el papel;
+>      LANZAR desde cualquiera de los dos sale una sola vez en ambos; reiniciar sello y entorno; un cliente que entra tarde ve el estado actual.
+>      Cajas y viento del lab siguen apagados en red. Ver `labred25.md`.
+>    - **Altura (altura25):** frente a otro jugador en VR, sus ojos a la altura de los tuyos; el propio avatar en el espejo con los ojos en la cámara.
+>    - **Banderines (banderas25):** al flamear no entran en la piedra.
+>
 > ## **BUILD INTERMEDIA 11 (arreglos de Tamara), `7d357c15` o más nuevo**
 >
 > Incluye todo lo de la intermedia 10 (si no se hizo, hacer solo esta). Cinco arreglos nuevos, cada uno con su `Logs/tanda/<tanda>.md`.

@@ -23,6 +23,13 @@ namespace SpellSimulator.Reactions
         private void Update()
         {
             if (input == null || world == null || !input.IsResettingWorld) return;
+            // mpbarrido25: en una sala la tecla no reinicia (un toque sin querer de cualquiera le borraba a todos lienzos y objetos). Queda el
+            // botón de Ajustes, con confirmación, y el del grimorio.
+            if (Net.NetSession.InRoom)
+            {
+                Hud.Notify("reset", "En red, el mundo se reinicia desde Ajustes", 2.5f);
+                return;
+            }
             world.ResetWorld();
             DiagnosticBus.OnDiagnosticsUpdated?.Invoke("<b>[Mundo]</b> Reiniciado.");
         }

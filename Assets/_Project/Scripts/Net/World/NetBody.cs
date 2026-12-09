@@ -47,6 +47,8 @@ namespace SpellSimulator.Net
         public bool LocalHeld;
         public bool SuppressRelease;
         public bool PendingRelease;
+        /// <summary>mpbarrido25: el cliente mandó «agarro» y el anfitrión todavía no lo confirmó (un «suelto» viejo que llegue antes se ignora).</summary>
+        public bool AwaitingGrabAck;
         public float GhostUntil;
 
         // Anfitrion: quien lo solto por ultima vez y cuando (contacto entre jugadores: lo recien tirado no golpea a quien lo tiro).

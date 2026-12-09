@@ -174,7 +174,9 @@ namespace SpellSimulator.World
                     }
 
             // pisos24: la puerta la destraba solo el golpe de la piedra (StoneDoor); fuera del tutorial queda destrabada y abierta.
-            if (door != null && door.Latched && !active) door.ReleaseOpen();
+            // mpbarrido25: en red la puerta de piedra queda abierta (no se sincroniza: el golpe de la piedra en el cliente, cinemática, no la
+            // destrababa y el cliente quedaba encerrado en el piso de dibujo).
+            if (door != null && door.Latched && (!active || Net.NetSession.InRoom)) door.ReleaseOpen();
 
             next = active ? FloorGuideRules.Next(done) : steps.Length;
             for (int i = 0; i < ropes.Length; i++) SetActive(ropes[i], active && !FloorGuideRules.RopeOpen(i, done));

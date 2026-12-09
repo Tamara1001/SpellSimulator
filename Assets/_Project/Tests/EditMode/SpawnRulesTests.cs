@@ -69,5 +69,22 @@ namespace SpellSimulator.Tests
             Assert.Greater(ValleyShape.PathDistance(board.x, board.y), ValleyShape.PathWidth * 0.5f + 0.9f, "el tablero pisa un camino");
             Assert.IsFalse(ValleyShape.CanPlantTree(board.x, board.y), "no puede crecer un arbol sobre el tablero");
         }
+
+        [Test]
+        public void NexusFor_SpreadsPlayersOfARoom()
+        {
+            // mpbarrido25: en red cada jugador aparece en su lugar del nexo (antes, uno dentro del otro).
+            Assert.AreEqual(Vector2.zero, SpawnRules.SpreadOffset(0), "el anfitrión, en el centro");
+            for (int a = 1; a <= 5; a++)
+            {
+                Assert.AreEqual(SpawnRules.NexusSpread, SpawnRules.SpreadOffset(a).magnitude, 1e-4f);
+                for (int b = 0; b < a; b++)
+                    Assert.Greater(Vector2.Distance(SpawnRules.SpreadOffset(a), SpawnRules.SpreadOffset(b)), 0.9f, $"jugadores {a} y {b} separados");
+            }
+            Vector3 host = SpawnRules.NexusFor(0);
+            Assert.AreEqual(SpawnRules.Nexus, host, "id 0: el nexo de siempre");
+            Vector3 guest = SpawnRules.NexusFor(1);
+            Assert.AreEqual(ValleyShape.Height(guest.x, guest.z) + SpawnRules.BodyLift, guest.y, 1e-4f, "a la altura del terreno de su punto");
+        }
     }
 }
