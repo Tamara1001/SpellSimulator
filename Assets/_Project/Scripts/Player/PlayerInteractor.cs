@@ -203,6 +203,7 @@ namespace SpellSimulator.Player
             HandleManipulation();
             HandleThrow();
             HandleFlip();
+            HandleCanvasReach(); // lienzos20: rueda / clic derecho / stick sacan la hoja de la mano o la devuelven
             HandleWheel();
             HandlePageKeys();
             HandleUsage();
@@ -378,7 +379,8 @@ namespace SpellSimulator.Player
             if (PlatformDetector.IsVR)
             {
                 // Arrastrando algo a distancia, el stick vertical lo acerca o aleja: no agacha ni salta.
-                inputReader.VrStickVerticalBusy = IsDragging;
+                // lienzos20: con una hoja en la mano tambien (el stick adelante la aleja).
+                inputReader.VrStickVerticalBusy = IsDragging || HandCanvasCanReach(out _);
                 // Con algo con páginas o manipulando una perilla tampoco salta (mismos bloqueos que el giro).
                 inputReader.VrJumpBlocked = HoldsPageable || IsManipulating;
                 return;
@@ -393,7 +395,8 @@ namespace SpellSimulator.Player
 
             // Arrastrando cualquier cosa (tambien un cuaderno) la rueda es del movedor (distancia), salvo en vista completa,
             // donde la distancia no tiene sentido y la rueda vuelve a ser el grosor de la herramienta.
-            if (IsDragging && !inputReader.IsRunning && !FocusMode.CanvasView) return;
+            // lienzos20: con una hoja en la mano tambien: la rueda la saca a distancia (HandleCanvasReach).
+            if ((IsDragging || HandCanvasCanReach(out _)) && !inputReader.IsRunning && !FocusMode.CanvasView) return;
             GameObject main = inventory.HeldMain;
             if (main != null && main.TryGetComponent(out IWidthSelectable widths)) widths.CycleWidth(step);
         }

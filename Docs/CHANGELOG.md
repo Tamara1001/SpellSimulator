@@ -5,6 +5,17 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-09 — Lienzos: una hoja en la mano se puede alejar, rotar y dejar en un lugar concreto (lienzos20)
+
+- Prueba de Tamara: desde que las hojas y libretas van en la mano (PC, 2026-12-07; VR, KI-176) ya no se podían alejar ni rotar. Ahora
+  siguen yendo a la mano al agarrarlas (para dibujar en el aire), pero en PC la rueda hacia adelante o el clic derecho las sacan a
+  distancia, al movedor de antes (rueda: distancia; clic derecho + mouse: rotar; Shift + rueda: inclinar; E mantenida o clic de la
+  rueda: flotar). En VR, el stick derecho hacia adelante la saca, tomada de donde estaba la mano, y la acerca o aleja; se suelta con
+  el gatillo y B mantenido la deja flotando. Acercarla del todo (rueda o stick atrás en la distancia mínima) la devuelve a la mano.
+- El pase no suelta la hoja: no cae, no se acopla a un atril y quien la sostiene (`Holdable`, lo que mira la red) sigue siendo el
+  jugador. `ObjectMover.Transfer`, `PlayerInteractor.CanvasReach`, lógica en `CanvasReachMath` con `CanvasReachTests`.
+- Docs: GAME_DESIGN (Controles), GrimoireTexts y VrControlsPanel.
+
 ## 2026-12-09 — BRUSHBUDDY-NO20 (PC2): el «no» de Brushbuddy gira solo de las patitas traseras para adelante
 
 - Tamara: «el no se ve raro, está anclado en la cola». La sacudida de mojado (estado Shake) giraba los 8 huesos y la cola era la que más se movía, así que todo el cuerpo pivotaba desde la punta de la cola.

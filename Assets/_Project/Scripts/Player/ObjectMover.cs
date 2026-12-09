@@ -55,6 +55,9 @@ namespace SpellSimulator.Player
 
         /// <summary>True mientras se sostiene un objeto a distancia.</summary>
         public bool IsHolding => holding;
+        /// <summary>Distancia (m) actual y minima a la que se sostiene (lienzos20: acercar una hoja del todo la devuelve a la mano).</summary>
+        public float HoldDistance => holdDistance;
+        public float MinHoldDistance => minHoldDistance;
         /// <summary>True si se sostiene y el clic derecho esta apretado: el mouse rota el objeto y no la vista.</summary>
         public bool IsRotating => holding && inputReader.IsRotateHeld;
 
@@ -227,6 +230,24 @@ namespace SpellSimulator.Player
             faceLocal = Vector3.back;
             if (rb.TryGetComponent(out Canvas.DrawingCanvas sheet)) { faceLocal = sheet.SurfaceNormalLocal; return true; }
             return rb.GetComponentInParent<Learning.Grimoire>() != null;
+        }
+
+        /// <summary>
+        /// lienzos20: deja de mover el cuerpo SIN soltarlo (sin OnRemoteRelease: no cae ni se acopla a un atril) y sin liberar quien lo
+        /// sostiene; el interactor lo pasa a la mano en el mismo cuadro. Devuelve el cuerpo (null si no se movia nada).
+        /// </summary>
+        public Rigidbody Transfer()
+        {
+            if (!holding) return null;
+            Rigidbody rb = held;
+            IgnorePlayerCollisions(false);
+            holding = false;
+            pinRequested = false;
+            anchored = false;
+            held = null;
+            grabbable = null;
+            heldHoldable = null; // sigue marcado por el jugador: no se libera
+            return rb;
         }
 
         /// <summary>Suelta lo que se mueve: cae, o queda flotando donde esta si pin es true.</summary>
