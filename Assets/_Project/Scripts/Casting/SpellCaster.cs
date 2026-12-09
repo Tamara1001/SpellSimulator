@@ -560,6 +560,20 @@ namespace SpellSimulator.Casting
         public SpellIR Cast(DrawingCanvas canvas) => CastWith(canvas, default);
 
         /// <summary>
+        /// Como <see cref="Cast(DrawingCanvas)"/>, pero con quien lanza: su cabeza decide por que cara del papel sale el hechizo (en vez de la
+        /// del jugador local). Lo usan los actores del trailer (Trailer.TrailerActor).
+        /// </summary>
+        public SpellIR Cast(DrawingCanvas canvas, IPlayerContext caster)
+        {
+            castBy = caster;
+            try { return CastWith(canvas, default); }
+            finally { castBy = null; }
+        }
+
+        /// <summary>Lanzador de la llamada en curso a <see cref="Cast(DrawingCanvas, IPlayerContext)"/> (null = el jugador local).</summary>
+        private IPlayerContext castBy;
+
+        /// <summary>
         /// Como <see cref="Cast"/>, pero con una lectura ya hecha (la de la carga) si todavia corresponde al lienzo: en ese caso
         /// no se vuelve a leer. Lo barato (tamano en metros, centro, tinta, amplificacion) se recalcula igual, con el lienzo de ahora.
         /// </summary>
@@ -605,7 +619,7 @@ namespace SpellSimulator.Casting
 
             if (spell.valid && spell.active) LastCast = CastSnapshot.Capture(canvas, spell, ringCenterUV);
             if (spell.valid && spell.active && output != null)
-                output.SpawnSpellEffect(spell, canvas, ringCenterUV);
+                output.SpawnSpellEffect(spell, canvas, ringCenterUV, castBy);
             return spell;
         }
 
@@ -743,7 +757,7 @@ namespace SpellSimulator.Casting
                 if (!sub.Launches) continue;
                 launched++;
                 SpellCompiled?.Invoke(sub.Spell, canvas);
-                if (output != null) output.SpawnSpellEffect(sub.Spell, canvas, sub.CenterUV);
+                if (output != null) output.SpawnSpellEffect(sub.Spell, canvas, sub.CenterUV, castBy);
             }
 
             SpellIR primary = nested.Subs[nested.LargestIndex()].Spell;
@@ -761,7 +775,7 @@ namespace SpellSimulator.Casting
             LastSpell = spell;
             SpellCompiled?.Invoke(spell, canvas);
             if (spell.valid && spell.active && output != null)
-                output.SpawnSpellEffect(spell, canvas, ringCenterUV);
+                output.SpawnSpellEffect(spell, canvas, ringCenterUV, castBy);
         }
 
         private SpellIR Analyze(DrawingCanvas canvas, out GlyphAST ast, out GlyphPrediction[] predictions, out Vector2 iso, out Vector2 ringCenterUV)

@@ -1,0 +1,136 @@
+using System.Collections.Generic;
+using UnityEngine;
+using SpellSimulator.Core;
+using SpellSimulator.Player.Spectator;
+using SpellSimulator.UI;
+
+namespace SpellSimulator.Trailer
+{
+    /// <summary>
+    /// Corre UNA toma del trailer en Play (Docs/TRAILER_PLAN.md): cierra el menú, arma los actores, pone la cámara (una toma del modo
+    /// espectador o un recorrido entre poses) y cuenta el tiempo. El grabador (Editor/Trailer/TrailerRecorder) la lanza, graba desde
+    /// <see cref="RecordFrom"/> hasta <see cref="Done"/> y la termina con <see cref="Stop"/>. Corre después del espectador
+    /// (orden 10010) para que el recorrido de cámara mande.
+    /// </summary>
+    [DefaultExecutionOrder(10010)]
+    public sealed class TrailerDirector : MonoBehaviour
+    {
+        public static TrailerDirector Current { get; private set; }
+
+        public TrailerShot Shot { get; private set; }
+        /// <summary>Tiempo de juego desde que arrancó la toma.</summary>
+        public float Elapsed { get; private set; }
+        /// <summary>Desde acá se graba (tras el preroll).</summary>
+        public float RecordFrom => Shot != null ? Mathf.Max(0f, Shot.preroll) : 0f;
+        public bool Done => Shot != null && Elapsed >= RecordFrom + Mathf.Max(0.1f, Shot.seconds);
+        public IReadOnlyList<TrailerActor> Actors => actors;
+        public Vector3 Anchor { get; private set; }
+
+        private readonly List<TrailerActor> actors = new List<TrailerActor>();
+        private readonly List<float> keyTimes = new List<float>();
+        private readonly List<Vector3> keyPositions = new List<Vector3>();
+        private readonly List<Quaternion> keyRotations = new List<Quaternion>();
+        private bool path;
+        private bool enteredSpectator;
+        private bool savedOverlay = true;
+        private Camera cam;
+
+        /// <summary>Arranca una toma (Play Mode). Si ya había una, la termina.</summary>
+        public static TrailerDirector Run(TrailerShot shot)
+        {
+            if (Current != null) Current.Stop();
+            var go = new GameObject("TrailerDirector");
+            var director = go.AddComponent<TrailerDirector>();
+            director.Begin(shot ?? new TrailerShot());
+            return director;
+        }
+
+        private void Begin(TrailerShot shot)
+        {
+            Current = this;
+            Shot = shot;
+            MainMenu menu = MainMenu.Instance;
+            if (MainMenu.IsActive && menu != null) menu.EnterSandbox();
+
+            IPlayerContext local = PlayerRegistry.Local;
+            Vector3 origin = shot.anchor == "world" || local == null || local.Root == null ? Vector3.zero : local.Root.position;
+            Anchor = origin + TrailerMath.Vec(shot.offset);
+
+            var specs = shot.actors ?? new TrailerActorSpec[0];
+            for (int i = 0; i < specs.Length; i++)
+                actors.Add(TrailerActor.Create(specs[i], TrailerActor.FirstOwnerId + i, Anchor, transform));
+
+            SetupCamera(shot.camera ?? new TrailerCameraSpec());
+            Debug.Log($"[Trailer] toma «{shot.id}»: {actors.Count} actores, cámara {shot.camera?.mode}/{shot.camera?.shot}, {shot.seconds:0.0} s");
+        }
+
+        private void SetupCamera(TrailerCameraSpec spec)
+        {
+            SpectatorCamera spectator = SpectatorCamera.Instance;
+            enteredSpectator = spectator != null && spectator.Enter();
+            cam = Camera.main;
+            if (enteredSpectator) { savedOverlay = spectator.Overlay; spectator.Overlay = false; }
+            if (spec.mode == "path" && spec.keys != null && spec.keys.Length > 0)
+            {
+                path = true;
+                for (int i = 0; i < spec.keys.Length; i++)
+                {
+                    keyTimes.Add(spec.keys[i].t);
+                    keyPositions.Add(Anchor + TrailerMath.Vec(spec.keys[i].position));
+                    keyRotations.Add(Quaternion.Euler(TrailerMath.Vec(spec.keys[i].euler)));
+                }
+                if (enteredSpectator) spectator.SetShot(SpectatorShot.Free, int.MinValue, 0f);
+            }
+            else if (enteredSpectator)
+            {
+                SpectatorShot shot = spec.mode == "actor" ? SpectatorShot.FirstPerson : ParseShot(spec.shot);
+                int owner = spec.actor >= 0 && spec.actor < actors.Count ? actors[spec.actor].OwnerId : int.MinValue;
+                spectator.SetShot(shot, owner, 0f);
+                spectator.SetDirector(spec.director);
+            }
+            if (cam != null && spec.fov > 1f) cam.fieldOfView = spec.fov;
+            if (path) ApplyPath();
+        }
+
+        private static SpectatorShot ParseShot(string name)
+        {
+            if (!string.IsNullOrEmpty(name) && System.Enum.TryParse(name, true, out SpectatorShot s)) return s;
+            return SpectatorShot.Aerial;
+        }
+
+        private void Update() => Elapsed += Time.deltaTime;
+
+        private void LateUpdate()
+        {
+            if (path) ApplyPath();
+        }
+
+        private void ApplyPath()
+        {
+            if (cam == null) cam = Camera.main;
+            if (cam == null) return;
+            Pose p = TrailerMath.CameraAt(keyTimes, keyPositions, keyRotations, Elapsed - RecordFrom);
+            cam.transform.SetPositionAndRotation(p.position, p.rotation);
+        }
+
+        /// <summary>Termina la toma: borra los actores y sale del modo espectador.</summary>
+        public void Stop()
+        {
+            for (int i = 0; i < actors.Count; i++) if (actors[i] != null) Destroy(actors[i].gameObject);
+            actors.Clear();
+            if (enteredSpectator && SpectatorCamera.Instance != null)
+            {
+                SpectatorCamera.Instance.Overlay = savedOverlay;
+                SpectatorCamera.Instance.Exit();
+            }
+            enteredSpectator = false;
+            if (Current == this) Current = null;
+            Destroy(gameObject);
+        }
+
+        private void OnDestroy()
+        {
+            if (Current == this) Current = null;
+        }
+    }
+}

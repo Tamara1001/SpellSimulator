@@ -1,0 +1,108 @@
+using System.Collections.Generic;
+using NUnit.Framework;
+using UnityEngine;
+using SpellSimulator.Trailer;
+
+namespace SpellSimulator.Tests
+{
+    public class TrailerMathTests
+    {
+        private static List<List<Vector2>> TwoStrokes() => new List<List<Vector2>>
+        {
+            new List<Vector2> { new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(2f, 0f) },  // largo 2
+            new List<Vector2> { new Vector2(0f, 1f), new Vector2(0f, 2f) },                       // largo 1
+        };
+
+        [Test]
+        public void VecCompletaConCeros()
+        {
+            Assert.AreEqual(new Vector3(1f, 2f, 0f), TrailerMath.Vec(new[] { 1f, 2f }));
+            Assert.AreEqual(Vector3.zero, TrailerMath.Vec(null));
+        }
+
+        [Test]
+        public void AnilloEnElCuadradoCentral()
+        {
+            Vector2 iso = new Vector2(1f, 0.5f); // lienzo apaisado
+            Assert.That(Vector2.Distance(TrailerMath.RingToUv(Vector2.zero, iso), new Vector2(0.5f, 0.5f)), Is.LessThan(1e-5f));
+            // radio 1 hacia arriba: 0,42 del lado menor (0,5) -> 0,21 en iso -> 0,42 en UV vertical
+            Vector2 top = TrailerMath.RingToUv(Vector2.up, iso);
+            Assert.AreEqual(0.5f + 0.42f, top.y, 1e-4f);
+            Vector2 right = TrailerMath.RingToUv(Vector2.right, iso);
+            Assert.AreEqual(0.5f + 0.21f, right.x, 1e-4f);
+        }
+
+        [Test]
+        public void PlumaRecorreLosTrazosAVelocidadConstante()
+        {
+            var s = TwoStrokes();
+            float total = TrailerMath.TotalLength(s);
+            Assert.AreEqual(3f, total, 1e-5f);
+            TrailerMath.PenProgress(s, total, 0f, out int stroke, out int points);
+            Assert.AreEqual((0, 1), (stroke, points));
+            TrailerMath.PenProgress(s, total, 0.4f, out stroke, out points); // 1,2 de 3: segundo punto del primer trazo
+            Assert.AreEqual((0, 2), (stroke, points));
+            TrailerMath.PenProgress(s, total, 0.8f, out stroke, out points); // 2,4: dentro del segundo trazo
+            Assert.AreEqual((1, 1), (stroke, points));
+            TrailerMath.PenProgress(s, total, 1f, out stroke, out points);
+            Assert.AreEqual(2, stroke);
+        }
+
+        [Test]
+        public void CaminarLlegaSinPasarse()
+        {
+            Vector3 p = Vector3.zero, to = new Vector3(0f, 5f, 1f);
+            Assert.IsFalse(TrailerMath.Step(ref p, to, 1f, 0.5f));
+            Assert.AreEqual(0.5f, p.z, 1e-5f);
+            Assert.AreEqual(0f, p.y, 1e-5f, "la altura la pone el piso, no la caminata");
+            Assert.IsTrue(TrailerMath.Step(ref p, to, 1f, 2f));
+            Assert.AreEqual(1f, p.z, 1e-5f);
+        }
+
+        [Test]
+        public void RumboYGiro()
+        {
+            Assert.AreEqual(90f, TrailerMath.YawOf(Vector3.right), 1e-4f);
+            Assert.AreEqual(0f, TrailerMath.YawOf(Vector3.forward), 1e-4f);
+            Assert.AreEqual(10f, TrailerMath.TurnTowards(0f, 90f, 10f), 1e-4f);
+            Assert.AreEqual(-10f, TrailerMath.TurnTowards(0f, 270f, 10f), 1e-4f, "gira por el lado corto");
+        }
+
+        [Test]
+        public void CamaraPasaPorLasClavesYSeQuedaEnLosExtremos()
+        {
+            var times = new List<float> { 0f, 2f, 4f };
+            var pos = new List<Vector3> { Vector3.zero, new Vector3(2f, 0f, 0f), new Vector3(4f, 0f, 0f) };
+            var rot = new List<Quaternion> { Quaternion.identity, Quaternion.Euler(0f, 90f, 0f), Quaternion.Euler(0f, 180f, 0f) };
+            Assert.AreEqual(Vector3.zero, TrailerMath.CameraAt(times, pos, rot, -1f).position);
+            Assert.That(Vector3.Distance(TrailerMath.CameraAt(times, pos, rot, 2f).position, pos[1]), Is.LessThan(1e-4f));
+            Assert.That(Vector3.Distance(TrailerMath.CameraAt(times, pos, rot, 1f).position, new Vector3(1f, 0f, 0f)), Is.LessThan(0.2f));
+            Assert.That(Quaternion.Angle(TrailerMath.CameraAt(times, pos, rot, 9f).rotation, rot[2]), Is.LessThan(0.01f));
+        }
+
+        [Test]
+        public void NombreSeguroParaCarpetas()
+        {
+            Assert.AreEqual("b87961ab", TrailerMath.SafeName("b87961ab"));
+            Assert.AreEqual("a-b-c", TrailerMath.SafeName("a/b c"));
+            Assert.AreEqual("sin-nombre", TrailerMath.SafeName(""));
+        }
+
+        [Test]
+        public void TomasDeEjemploSeLeen()
+        {
+            string path = System.IO.Path.Combine(Application.dataPath, "_Project/Data/Trailer/shots.json");
+            var list = JsonUtility.FromJson<TrailerShotList>(System.IO.File.ReadAllText(path));
+            Assert.That(list.shots.Length, Is.GreaterThan(0));
+            var ids = new HashSet<string>();
+            foreach (var s in list.shots)
+            {
+                Assert.IsTrue(ids.Add(s.id), "id repetido: " + s.id);
+                Assert.That(s.seconds, Is.GreaterThan(0f), s.id);
+                foreach (var a in s.actors)
+                    foreach (var act in a.actions)
+                        Assert.That(new[] { "walk", "face", "draw", "cast", "idle" }, Does.Contain(act.type), s.id + "/" + a.name);
+            }
+        }
+    }
+}

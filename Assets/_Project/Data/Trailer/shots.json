@@ -1,0 +1,66 @@
+{
+  "shots": [
+    {
+      "id": "01-aerea-multijugador",
+      "seconds": 12,
+      "preroll": 0.5,
+      "anchor": "world",
+      "offset": [-6, 0, -33],
+      "camera": {
+        "mode": "path", "fov": 50,
+        "keys": [
+          { "t": 0,  "position": [0, 7, 13],   "euler": [27, 180, 0] },
+          { "t": 6,  "position": [-7, 9, 11],  "euler": [32, 150, 0] },
+          { "t": 12, "position": [-14, 7, 2],  "euler": [27, 105, 0] }
+        ]
+      },
+      "actors": [
+        {
+          "name": "Ana", "look": [1, 1, 2, 1, 0, 1], "start": [-6, 0, -1], "yaw": -60,
+          "actions": [
+            { "type": "walk", "to": [-4, 0, 0], "speed": 1.4 },
+            { "type": "face", "yaw": -70, "seconds": 0.3 },
+            { "type": "draw", "sigil": "fire", "signs": [ { "id": "column", "angle": 270 }, { "id": "column", "angle": 90 } ], "seconds": 4 },
+            { "type": "cast" },
+            { "type": "idle", "seconds": 6 }
+          ]
+        },
+        {
+          "name": "Bruno", "look": [2, 0, 1, 2, 1, 2], "start": [4, 0, -2], "yaw": 70,
+          "actions": [
+            { "type": "idle", "seconds": 0.8 },
+            { "type": "draw", "sigil": "water", "signs": [ { "id": "column", "angle": 270, "turn": 0 } ], "seconds": 4.5 },
+            { "type": "cast" },
+            { "type": "walk", "to": [6, 0, 0], "speed": 1.2 },
+            { "type": "idle", "seconds": 6 }
+          ]
+        },
+        {
+          "name": "Cami", "look": [3, 2, 3, 3, 2, 0], "start": [0, 0, 4], "yaw": 0,
+          "actions": [
+            { "type": "walk", "to": [1, 0, 2.5], "speed": 1.2 },
+            { "type": "face", "yaw": 10, "seconds": 0.3 },
+            { "type": "draw", "sigil": "earth", "signs": [ { "id": "column", "angle": 270 } ], "seconds": 4 },
+            { "type": "cast" },
+            { "type": "idle", "seconds": 6 }
+          ]
+        },
+        {
+          "name": "Dani", "look": [4, 3, 0, 0, 3, 3], "start": [-8, 0, 3], "yaw": 90,
+          "actions": [
+            { "type": "walk", "to": [-2, 0, 4], "speed": 1.6 },
+            { "type": "walk", "to": [5, 0, 3], "speed": 1.6 },
+            { "type": "idle", "seconds": 8 }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "02-tercera-persona",
+      "seconds": 9,
+      "preroll": 0.5,
+      "actorsFrom": "01-aerea-multijugador",
+      "camera": { "mode": "spectator", "shot": "ThirdPerson", "actor": 0 }
+    }
+  ]
+}

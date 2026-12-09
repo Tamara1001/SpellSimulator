@@ -39,9 +39,9 @@ Objetivo: un trailer para YouTube que se vuelve a grabar solo con cada update. L
 ## Estado
 
 - [x] Investigación de las APIs (esta página)
-- [ ] 1 Grabador + paquete
-- [ ] 3 Actores + primera toma aérea de prueba
-- [ ] 2 Tomas como datos y menú «Grabar todo»
+- [x] 1 Grabador + paquete (2026-12-09)
+- [x] 3 Actores + primera toma aérea de prueba (2026-12-09; clip enviado a Tamara)
+- [x] 2 Tomas como datos y menú «Grabar todo» (2026-12-09)
 - [ ] 4 Entrada de PC
 - [ ] 5 Entrada de VR
 - [ ] 6 Montaje
