@@ -177,6 +177,8 @@ namespace SpellSimulator.EditorTools.Map
         /// contacto frenaba el giro (la piedra lo inclinaba 4° en vez de ~20°). Lo de abajo es la base de piedra (sin collider).
         /// </summary>
         public const float DummyPostBottom = 0.16f, DummyPostTop = 0.64f, DummyPostHalfWidth = 0.04f, DummyMaxTilt = 55f;
+        /// <summary>fisica21b: resorte (N·m/rad) y amortiguador del tentetieso. Antes 160 y 7: tardaba mas de 4 s en quedarse quieto.</summary>
+        public const float DummySpring = 250f, DummyDamper = 35f;
 
         /// <summary>
         /// smoke16 (KI-204): lugar del muñeco A y del carillón (espacio local del jardin). En (2,7; 3,4) la punta del travesaño de los brazos
@@ -235,8 +237,10 @@ namespace SpellSimulator.EditorTools.Map
             j.angularYLimit = new SoftJointLimit { limit = DummyMaxTilt };
             j.angularZLimit = new SoftJointLimit { limit = 40f };
             j.rotationDriveMode = RotationDriveMode.Slerp;
-            // 5 kg con el centro a 0,7 m tumba con ~34 N·m/rad: el resorte (160) lo para y lo devuelve; una ráfaga de 10 m/s lo inclina ~20°.
-            j.slerpDrive = new JointDrive { positionSpring = 160f, positionDamper = 7f, maximumForce = float.MaxValue };
+            // 5 kg con el centro a 0,7 m tumba con ~34 N·m/rad: el resorte lo para y lo devuelve. fisica21b: con 160/7 la piedra del smoke
+            // (que desde smoke16 le pega de lleno) lo llevaba al tope de 55° y a los 3 s seguia hamacandose 6-9° (el chequeo pide < 6°,
+            // por eso pasaba una vez si y otra no). Con 250/35 vuelve en ~2 s (< 0,5° a los 3 s) y una rafaga lo inclina algo menos.
+            j.slerpDrive = new JointDrive { positionSpring = DummySpring, positionDamper = DummyDamper, maximumForce = float.MaxValue };
             j.targetRotation = Quaternion.identity;
             Catch(go, rb, new[] { Bluff(new Vector3(0f, 0.95f, 0f), 0.26f), Bluff(new Vector3(0f, 1.44f, 0f), 0.06f) });
         }

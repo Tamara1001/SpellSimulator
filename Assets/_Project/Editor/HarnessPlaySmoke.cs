@@ -2515,6 +2515,9 @@ namespace SpellSimulator.EditorTools
                 bool walkSafe = false, broke = false, restored = false;
                 int shards = 0, riders = 0;
                 float drop = 0f, hp0 = 0f, hp1 = 0f;
+                // fisica21b: si pierde vida, cuando (s desde que se tira la piedra) y como estaba el jugador en ese momento.
+                float hurtAt = -1f, hurtVy = 0f, hurtAmount = 0f;
+                bool hurtGrounded = false;
                 if (glass != null && glassCol != null && pBody != null && pMove != null && pHealth != null && world != null)
                 {
                     Time.timeScale = 4f;   // mismos pasos de fisica, menos tiempo real (fisica8)
@@ -2532,6 +2535,13 @@ namespace SpellSimulator.EditorTools
                     walkSafe = !glass.Broken;
                     // 2. Piedra de 2 kg tirada hacia abajo a 8 m/s, a 1,8 m del jugador: se rompe y el jugador cae.
                     hp0 = pHealth.Current;
+                    float stoneAt = Time.time;
+                    System.Action<SpellSimulator.Combat.Health, float> onHurt = (h, amount) =>
+                    {
+                        if (hurtAt < 0f) { hurtAt = Time.time - stoneAt; hurtVy = pBody.linearVelocity.y; hurtGrounded = pMove.IsGrounded; }
+                        hurtAmount += amount;
+                    };
+                    pHealth.Damaged += onHurt;
                     float y0 = pBody.position.y;
                     var stone = GameObject.CreatePrimitive(PrimitiveType.Sphere);
                     stone.name = "Smoke_GlassStone";
@@ -2547,6 +2557,7 @@ namespace SpellSimulator.EditorTools
                     riders = glass.LastRiders;
                     drop = y0 - pBody.position.y;
                     hp1 = pHealth.Current;
+                    pHealth.Damaged -= onHurt;
                     Object.Destroy(stone);
                     // 3. Reinicio: entero, sólido y el jugador ya no es invulnerable.
                     world.ResetWorld();
@@ -2556,7 +2567,8 @@ namespace SpellSimulator.EditorTools
                     Time.timeScale = 1f;
                 }
                 Check(glass != null && walkSafe && broke && shards > 0 && riders > 0 && drop > 3f && hp1 >= hp0 - 0.01f && restored,
-                    $"vidrio de la terraza: pisar y saltar no lo rompe, una piedra tirada sí, el de encima cae sin daño y vuelve con el reinicio (encontrado {glass != null}, pisar/saltar entero {walkSafe}, piedra rompe {broke}, esquirlas {shards}, jugadores encima {riders}, cayó {drop:F1} m, vida {hp0:F0}→{hp1:F0}, vuelve {restored})");
+                    $"vidrio de la terraza: pisar y saltar no lo rompe, una piedra tirada sí, el de encima cae sin daño y vuelve con el reinicio (encontrado {glass != null}, pisar/saltar entero {walkSafe}, piedra rompe {broke}, esquirlas {shards}, jugadores encima {riders}, cayó {drop:F1} m, vida {hp0:F0}→{hp1:F0}, vuelve {restored})" +
+                    (hurtAt >= 0f ? $" · daño {hurtAmount:F0} a los {hurtAt:F1} s de tirar la piedra (vy {hurtVy:F1} m/s, en el piso {hurtGrounded})" : ""));
             }
 
             // --- KI-183: un chorro de agua lanzado desde el lienzo del atril no hace volar al atril (antes se empujaba a si mismo).

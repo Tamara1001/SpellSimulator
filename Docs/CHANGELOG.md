@@ -5,6 +5,12 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-09 — fisica21b: molino con la junta en su eje, resorte del muñeco del jardín y diagnóstico del vidrio
+
+- Molino (KI-204, «giro 0,0 rad/s, balde 0,00 m»): la `ConfigurableJoint` del rotor tenía el ancla 0,9 m arriba del eje (Unity la pone sola y `MapWindToys.Mill` no la corregía); el rotor giraba alrededor de otro punto y las palas se trababan contra el suelo y el poste. `MapWindToys.Mill` pone `anchor = 0` y `Windmill.CenterAxle` (en `Start`) corrige las escenas ya armadas. Ahora gira mucho más con el mismo empuje (50 contra 15 rad/s): si se ve rápido, bajar `spinTorquePerMeter` o subir `angularDamping`.
+- Jardín de viento: el muñeco A quedaba subamortiguado y a los 3 s se hamacaba 6–9° (el smoke pide < 6°). `MapWindGarden.DummySpring` 250 y `DummyDamper` 35 (antes 160 y 7): se queda quieto en ~2 s; una ráfaga lo inclina algo menos. Necesita Build del mapa.
+- Smoke del vidrio de la terraza: si el jugador pierde vida, el mensaje dice cuánto, a cuántos segundos, la velocidad vertical y si estaba en el piso. Test `Fisica21bTests` (3). Bolos con el sello: sigue pendiente de decisión (plan en `Logs/tanda/fisica21b.md`).
+
 ## 2026-12-09 — Mando completo (gamepad21): Start pausa, Select separado y los atajos que faltaban
 
 - Start = Esc; Select toque = vista completa o fijar el grimorio, mantenido 1,5 s = reiniciar (antes hacía las dos cosas a la vez); X mantenida = cambiar de tinta; RB toque = dar vuelta la hoja, mantenido = zoom; B toque = deshacer, B mantenido + stick der. = girar lo sostenido (como en PC desde controles21); cruceta ▲▼ = rueda; ◀▶ = páginas u objeto de la barra (`HotbarMath.Step`). Lógica de toque/mantener en `GamepadTapHold` y `PlayerInputReader.Gamepad`. Ayuda y grimorio con hoja «Mando»; GAME_DESIGN con la tabla. Tests `GamepadMapTests` (5) y `ControlSchemeTests`.

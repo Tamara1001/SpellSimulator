@@ -131,6 +131,10 @@ namespace SpellSimulator.EditorTools.Map
             rb.angularDamping = 0.6f;
             rb.interpolation = RigidbodyInterpolation.Interpolate;
             var j = rotorGo.AddComponent<ConfigurableJoint>();
+            // fisica21b: el ancla en el eje del rotor. Unity le da a una junta nueva un ancla que no es el centro del cuerpo ((0; 0,90; 0)
+            // en este rotor): el rotor giraba alrededor de un punto 0,9 m arriba del cubo y las palas se trababan contra el suelo y el poste.
+            j.anchor = Vector3.zero;
+            j.autoConfigureConnectedAnchor = true;
             j.axis = Vector3.forward;            // eje del rotor: gira sobre el y se corre a lo largo (el viento)
             j.secondaryAxis = Vector3.up;
             j.xMotion = ConfigurableJointMotion.Free;

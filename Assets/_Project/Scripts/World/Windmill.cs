@@ -32,9 +32,27 @@ namespace SpellSimulator.World
         private void Start()
         {
             if (rotor == null) return;
+            if (rotor.TryGetComponent(out ConfigurableJoint axle)) CenterAxle(axle, rotor.position);   // fisica21b: escenas de antes del arreglo
             restLocal = transform.InverseTransformPoint(rotor.position);
             if (bucket != null) bucketBottomLocal = bucket.localPosition;
             ready = true;
+        }
+
+        /// <summary>
+        /// fisica21b (KI-204, «giro max 0,0 rad/s, balde 0,00 m»): pone el ancla de la junta del rotor en su eje. Unity le da a una junta
+        /// nueva un ancla que no es el centro del cuerpo ((0; 0,90; 0) en el rotor) y MapWindToys no la corregia: el rotor giraba alrededor
+        /// de un punto 0,9 m arriba del cubo (el cubo se corria hasta 1,8 m), las palas barrian el suelo y el poste y se trababa, segun
+        /// como hubiera quedado del giro anterior. Con el ancla en el eje el cubo no se corre y el empuje del smoke lo lleva al tope de
+        /// giro de Unity. Arregla las escenas armadas antes del parche sin regenerar el mapa. Devuelve true si cambio algo.
+        /// </summary>
+        public static bool CenterAxle(ConfigurableJoint joint, Vector3 rotorWorld)
+        {
+            if (joint == null || joint.anchor == Vector3.zero) return false;
+            joint.autoConfigureConnectedAnchor = false;
+            joint.anchor = Vector3.zero;
+            // Sin cuerpo conectado el ancla conectada va en coordenadas de mundo; con cuerpo, en las de ese cuerpo.
+            joint.connectedAnchor = joint.connectedBody != null ? joint.connectedBody.transform.InverseTransformPoint(rotorWorld) : rotorWorld;
+            return true;
         }
 
         private void OnEnable() => MagicWorld.WorldReset += Stop;
