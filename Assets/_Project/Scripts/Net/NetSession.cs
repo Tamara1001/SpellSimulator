@@ -377,11 +377,18 @@ namespace SpellSimulator.Net
         {
             ISession s = session;
             if (s == null || leaving || string.IsNullOrEmpty(newHostId) || newHostId == sessionHostId) return;
+            string previous = sessionHostId;
             sessionHostId = newHostId;
             string me = s.CurrentPlayer != null ? s.CurrentPlayer.Id : "";
-            Report("la sala cambió de anfitrión (" + newHostId + (newHostId == me ? ", ahora yo" : "") + "): el anfitrión anterior dejó de responder.");
+            Report("la sala avisó cambio de anfitrión (" + (string.IsNullOrEmpty(previous) ? "?" : previous) + " -> " + newHostId + (newHostId == me ? ", ahora yo" : "") + ").");
+            // mpfix-entrega: en Quest el servicio avisa «cambio de anfitrión» apenas entra alguien (la sala se cerraba sola en el anfitrión y
+            // el que entraba veía «El anfitrión dejó de responder» al segundo). Solo se corta si Netcode también perdió la conexión: si el
+            // anfitrión de verdad se cae, Netcode lo avisa por su lado (OnDisconnected / falla del transporte).
+            if (string.IsNullOrEmpty(previous)) return;
+            NetworkManager nm = NetworkManager.Singleton;
+            if (nm != null && nm.IsListening && (nm.IsServer || nm.IsConnectedClient)) return;
             if (State == NetState.Hosting && newHostId != me) Lose("La sala te dio por caído (estuviste sin conexión o en pausa) y se cerró.");
-            else if (State == NetState.Joined) Lose("El anfitrión dejó de responder (¿visor en pausa, sin internet o cerró la app?).");
+            else if (State == NetState.Joined) Lose("El servicio de salas dio por caído al anfitrión (¿visor en pausa, sin internet o cerró la app?).");
         }
 
         /// <summary>Marca la conexion como perdida; la limpieza y los eventos corren en Update (hilo principal).</summary>

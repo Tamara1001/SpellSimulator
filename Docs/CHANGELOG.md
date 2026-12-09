@@ -5,6 +5,12 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-09 — Multijugador: el aviso de «cambio de anfitrión» ya no corta una sala viva (Quest)
+
+- Con la build de red25 dos Quest 3 no podían jugar: el que entraba se veía 1 s y quedaba «El anfitrión dejó de responder».
+- `NetSession.OnSessionHostChanged` cortaba la sala ante cualquier aviso de cambio de anfitrión del servicio de salas. Ahora solo corta si ya se conocía un anfitrión y Netcode también perdió la conexión; si no, solo lo anota en [Red].
+- El texto de ese caso pasa a «El servicio de salas dio por caído al anfitrión…» para distinguirlo del corte de Netcode.
+
 ## 2026-12-09 — PC1: mapas dibujados más limpios (entrega)
 
 - Los tableros del mapa (nexo y demás) usan `Stylized_SinTinta.mat`: ya no se dibuja el contorno de tinta alrededor de cada piecita.
