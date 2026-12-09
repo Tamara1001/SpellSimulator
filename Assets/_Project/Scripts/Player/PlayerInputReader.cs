@@ -136,6 +136,12 @@ namespace SpellSimulator.Player
 
         /// <summary>[VR] Grip apretado de esa mano.</summary>
         public bool VrGripHeld(bool right) => right ? VrGripHeldRight : VrGripHeldLeft;
+        /// <summary>
+        /// [VR] Grip apretado tal cual viene del mando (o el puño de la mano rastreada), sin la compuerta: solo para la pose de los
+        /// dedos. Con el menú abierto (Gate = None) <see cref="VrGripHeld"/> da false y las manos no se cerraban (tanda 17).
+        /// </summary>
+        public bool VrGripRaw(bool right) => right ? vrGripRawRight : vrGripRawLeft;
+        private bool vrGripRawLeft, vrGripRawRight;
         /// <summary>[VR] Recorrido del gatillo de esa mano.</summary>
         public float VrTrigger(bool right) => right ? VrTriggerRight : VrTriggerLeft;
 
@@ -489,6 +495,8 @@ namespace SpellSimulator.Player
             VrGripUpRight = gripRightAction.WasReleasedThisFrame();
             VrGripHeldLeft = gripLeftAction.IsPressed();
             VrGripHeldRight = gripRightAction.IsPressed();
+            vrGripRawLeft = VrGripHeldLeft;
+            vrGripRawRight = VrGripHeldRight;
             if (VrGripDownLeft || VrGripDownRight) IsInteracting = true;
 
             VrTriggerLeft = triggerLeftAction.ReadValue<float>();
