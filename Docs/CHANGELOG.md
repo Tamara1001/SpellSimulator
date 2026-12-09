@@ -5,6 +5,13 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-08 — BRUSHBUDDY-AGARRAR (PC2): el Brushbuddy se agarra, cuelga de la cabeza y reacciona al caer
+
+- Prueba de Tamara. **Agarrar:** con el gatillo en VR (cerca o con el rayo) y con E/clic en PC, como cualquier objeto (agarre17). Como mide 1 m lo lleva el movedor de objetos en las dos plataformas. Un trigger hijo en la capa Default (`Brushbuddy_Agarre`) es lo que apunta el rayo: desde modelos17 la cápsula está en Ignore Raycast, que el rayo no ve.
+- **Agarrado:** no decide nada ni reaparece. La cápsula queda acostada, girada hacia el jugador, y el modelo cuelga de la cabeza con la cola abajo: se hamaca, mueve la cola, patalea tranquilo y dobla el cuello para mirarte (`BrushbuddyGrabMath.DanglePose`). No empuja al jugador.
+- **Al soltarlo:** cae dando vueltas (estado Airborne) y al tocar el piso se endereza. Dejado con cuidado (menos de 2,5 m/s al salir de la mano) se alegra con dos saltitos; tirado (Q en PC, envión en VR) se asusta. Después vuelve a seguir al jugador. Vuelve a ignorar los colliders del jugador enseguida: el movedor le devolvía el choque.
+- **Multijugador:** cada uno agarra solo el suyo (la copia de red no tiene collider). Los demás ven la copia en el aire, pataleando donde la llevás, y su reacción al caer. `BrushbuddyGrabMathTests` (4 + casos).
+
 ## 2026-12-08 — Multijugador 6: el cuerpo acompaña a la cabeza y el código de sala sale del HUD (multiplayer6)
 
 - VR: el cuerpo (en el espejo y en los demás) acompaña a la cabeza. La cabeza gira libre hasta 50°; pasado eso el cuerpo la sigue en el mismo cuadro, y si se queda 2 s mirando a un lado el cuerpo se gira suave hacia ahí, con pasitos. Caminando se alinea enseguida (`BodyTurnMath`, 6 tests). En PC no cambia. `NetBodyPose` suma `BodyYaw` (33 bytes).
