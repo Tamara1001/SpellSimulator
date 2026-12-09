@@ -57,6 +57,19 @@ namespace SpellSimulator.Player
         private VrRemoteHands mirrorHands;
         private bool mirrorHandsTried;
 
+        // altura25: la escala del prefab (visualScale antes de ajustarla a los ojos) y la altura de ojos de pie del jugador local.
+        private float configuredScale = -1f;
+        private float ConfiguredScale { get { if (configuredScale < 0f) configuredScale = visualScale; return configuredScale; } }
+
+        /// <summary>
+        /// altura25: altura de los ojos de pie (m sobre los pies) para la que se armó el cuerpo del jugador local: en VR la altura fija del
+        /// personaje (<see cref="VrHeadHeight.StandEye"/>, KI-171), en PC la de la cámara. 0 hasta que se arma. La manda Net.NetPlayer.
+        /// </summary>
+        internal static float LocalStandingEye { get; private set; }
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStatics() => LocalStandingEye = 0f;
+
         /// <summary>Modelo del vestidor (asset, sin instanciar). Lo usa el sombrerito del Brushbuddy.</summary>
         internal GameObject ModelAsset => modelAsset;
         private Transform pelvis;
@@ -100,8 +113,14 @@ namespace SpellSimulator.Player
             frame.SetParent(transform, false);
             model = Instantiate(modelAsset, frame, false).transform;
             model.name = VisualName;
-            model.localScale *= visualScale;
+            float applied = ConfiguredScale;
+            model.localScale *= applied;
             Dictionary<string, Transform> bones = MapRig(model, layer);
+            // altura25: el cuerpo se agranda o achica para que sus ojos queden a la altura de la cámara (antes la vista de VR quedaba en el
+            // cuello). Se escala antes de medir el rig; visualScale pasa a ser esa escala (la marcha la usa como medida del cuerpo).
+            float eye = StandingEyeHeight();
+            visualScale = FitToEye(model, bones, applied, eye);
+            if (eye > 0f) LocalStandingEye = eye;
             if (!Bind(bones))
             {
                 Debug.LogWarning("[PlayerAvatar] El modelo no trae los huesos y anclajes de la pose.", model);
@@ -186,14 +205,27 @@ namespace SpellSimulator.Player
         /// brazos hacia las manos sincronizadas y cabeza), que el que llama avanza cada cuadro.
         /// Null si falta el modelo o el rig. No depende de que este componente haya corrido su Start (en VR puede estar apagado).
         /// </summary>
-        internal AvatarAppearance CreateRemote(Transform parent, out Transform copyRoot, out RemoteAvatarPose pose)
+        internal AvatarAppearance CreateRemote(Transform parent, out Transform copyRoot, out RemoteAvatarPose pose) =>
+            CreateRemote(parent, 0f, out copyRoot, out pose);
+
+        /// <summary>
+        /// altura25: igual, con el cuerpo escalado para que sus ojos queden a <paramref name="standingEye"/> (m sobre los pies: la altura de
+        /// ojos de pie de ESE jugador, que llega por red). 0 = la escala del prefab.
+        /// </summary>
+        internal AvatarAppearance CreateRemote(Transform parent, float standingEye, out Transform copyRoot, out RemoteAvatarPose pose)
         {
             copyRoot = null;
             pose = null;
             if (modelAsset == null || parent == null) return null;
             Transform copy = Instantiate(modelAsset, parent, false).transform;
             copy.name = "AvatarRemoto";
-            copy.localScale *= visualScale;
+            float applied = ConfiguredScale;
+            copy.localScale *= applied;
+            if (standingEye > 0f)
+            {
+                Dictionary<string, Transform> unit = MapRig(copy, parent.gameObject.layer);
+                FitToEye(copy, unit, applied, standingEye);
+            }
             if (copy.TryGetComponent(out Animator animator)) animator.enabled = false;
             foreach (var skin in copy.GetComponentsInChildren<SkinnedMeshRenderer>(true))
             {
@@ -224,6 +256,36 @@ namespace SpellSimulator.Player
             World.MirrorSubjects.Register(copy);    // espejo18: y el de los demás jugadores
             bones.TryGetValue("HairMount", out Transform mount);
             return new AvatarAppearance(copy, mount);
+        }
+
+        /// <summary>
+        /// altura25: altura de los ojos de pie del jugador local (m sobre los pies). VR: la altura fija del personaje (la cámara la sostiene
+        /// ahí, KI-171; el cuerpo se adapta, no la cámara). PC: la de la cámara principal ahora (al aparecer, de pie). 0 si no hay cámara.
+        /// </summary>
+        private float StandingEyeHeight()
+        {
+            if (PlatformDetector.IsVR) return VrHeadHeight.StandEye;
+            if (movement == null) return 0f;
+            foreach (Camera camera in GetComponentsInChildren<Camera>(true))
+                if (camera.CompareTag("MainCamera"))
+                    return camera.transform.position.y - (transform.position.y - movement.FeetOffset);
+            return 0f;
+        }
+
+        /// <summary>
+        /// altura25: re-escala <paramref name="root"/> (ya multiplicado por <paramref name="applied"/>, en su pose de reposo) para que, parado,
+        /// el anclaje del visor quede a <paramref name="targetEye"/> sobre las suelas (<see cref="FullBodyIkMath.BodyScale"/>). Devuelve el
+        /// multiplicador final (el mismo si falta algún hueso o no hay altura).
+        /// </summary>
+        private static float FitToEye(Transform root, Dictionary<string, Transform> bones, float applied, float targetEye)
+        {
+            if (targetEye <= 0f || applied <= 0f || !bones.TryGetValue("HeadAnchor", out Transform anchor) ||
+                !bones.TryGetValue("Sole_L", out Transform leftSole) || !bones.TryGetValue("Sole_R", out Transform rightSole))
+                return applied;
+            float measured = anchor.position.y - (leftSole.position.y + rightSole.position.y) * 0.5f;
+            float scale = FullBodyIkMath.BodyScale(targetEye, measured / applied, AvatarPoseMath.PelvisLowering(0f), applied);
+            if (!Mathf.Approximately(scale, applied)) root.localScale *= scale / applied;
+            return scale;
         }
 
         private bool Bind(Dictionary<string, Transform> bones)

@@ -217,5 +217,49 @@ namespace SpellSimulator.Tests
             Quaternion turned = turn * wrist * Quaternion.Inverse(offset);
             Assert.Less(Vector3.Angle(turned * Vector3.up, Vector3.up), 0.01f, "girando la muñeca, la palma gira con ella");
         }
+
+        // ---- altura25: el cuerpo se escala para que sus ojos queden a la altura de la cámara (sin mover la cámara)
+
+        [Test]
+        public void BodyScale_EyesMatchTheHeadsetFrom140To190()
+        {
+            // Anclaje del visor a 1,32 m sobre las suelas con multiplicador 1 (el modelo de prueba) y la cadera baja 1,2 cm parado.
+            const float unitEye = 1.32f, drop = 0.012f;
+            for (float target = 1.4f; target <= 1.9001f; target += 0.01f)
+            {
+                float scale = FullBodyIkMath.BodyScale(target, unitEye, drop, 1.35f);
+                float eye = FullBodyIkMath.StandingEye(scale, unitEye, drop);
+                Assert.AreEqual(target, eye, 0.02f, $"ojos a {target:0.00} m: ±2 cm");
+                Assert.AreEqual(target, eye, 1e-4f, "(en la cuenta, exactos)");
+                // Lo que viaja por red (mm) tampoco corre los ojos más de 2 cm.
+                float sent = FullBodyIkMath.UnpackEye(FullBodyIkMath.PackEye(target));
+                Assert.AreEqual(target, FullBodyIkMath.StandingEye(FullBodyIkMath.BodyScale(sent, unitEye, drop, 1.35f), unitEye, drop), 0.02f);
+            }
+        }
+
+        [Test]
+        public void BodyScale_VrUsesTheFixedCharacterEye()
+        {
+            // En VR la cámara queda a la altura fija del personaje (KI-171): el cuerpo se ajusta a ella, no al revés.
+            const float unitEye = 1.32f, drop = 0.012f;
+            float scale = FullBodyIkMath.BodyScale(VrHeadHeight.StandEye, unitEye, drop, 1.35f);
+            Assert.AreEqual(VrHeadHeight.StandEye, FullBodyIkMath.StandingEye(scale, unitEye, drop), 0.02f);
+            Assert.Less(FullBodyIkMath.StandingEye(1.35f, unitEye, drop) - VrHeadHeight.StandEye, 0.5f, "(sanidad del modelo de prueba)");
+        }
+
+        [Test]
+        public void BodyScale_FallbackAndRescaleRule()
+        {
+            Assert.AreEqual(1.35f, FullBodyIkMath.BodyScale(0f, 1.32f, 0.012f, 1.35f), 1e-6f, "sin altura: la escala del prefab");
+            Assert.AreEqual(1.35f, FullBodyIkMath.BodyScale(1.7f, 0f, 0f, 1.35f), 1e-6f, "sin modelo medido: la del prefab");
+            Assert.AreEqual(FullBodyIkMath.MaxBodyScale, FullBodyIkMath.BodyScale(9f, 1.32f, 0f, 1.35f), 1e-6f, "con tope");
+            Assert.IsFalse(FullBodyIkMath.NeedsRescale(1.75f, 1.76f), "un centímetro no rearma el cuerpo");
+            Assert.IsTrue(FullBodyIkMath.NeedsRescale(1.75f, 1.6f), "pasar de VR a PC sí");
+            Assert.IsTrue(FullBodyIkMath.NeedsRescale(0f, 1.75f), "armado sin dato y llegó la altura: sí");
+            Assert.IsFalse(FullBodyIkMath.NeedsRescale(1.75f, 0f), "sin dato no se toca");
+            Assert.Less(FullBodyIkMath.EyeRescaleTolerance, 0.02f);
+            Assert.AreEqual(0, FullBodyIkMath.PackEye(0f));
+            Assert.AreEqual(1750, FullBodyIkMath.PackEye(1.75f));
+        }
     }
 }

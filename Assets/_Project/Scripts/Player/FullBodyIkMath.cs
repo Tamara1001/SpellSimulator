@@ -56,6 +56,10 @@ namespace SpellSimulator.Player
         public const float HandPerForearm = 0.74f;
         /// <summary>brazos25: topes de la escala de las manitos (espejo y remotos) respecto de las de primera persona.</summary>
         public const float MinHandScale = 0.75f, MaxHandScale = 2.5f;
+        /// <summary>altura25: topes de la escala del cuerpo (multiplicador del modelo) al ajustarlo a la altura de los ojos.</summary>
+        public const float MinBodyScale = 0.5f, MaxBodyScale = 3f;
+        /// <summary>altura25: diferencia de altura de ojos (m) a partir de la cual se rearma el cuerpo con otra escala (menos que los 2 cm pedidos).</summary>
+        public const float EyeRescaleTolerance = 0.015f;
 
         /// <summary>Giro y cabeceo del torso respecto de la cadera (grados). Vacío: arranca donde está la cabeza.</summary>
         public struct Torso
@@ -209,6 +213,33 @@ namespace SpellSimulator.Player
             if (measured <= 0f) return forearmLength * HandPerForearm;
             return Mathf.Clamp(measured, forearmLength * 0.4f, forearmLength * 1.2f);
         }
+
+        /// <summary>
+        /// altura25 (Tamara: «en VR mi vista queda en el cuello de mi jugador: los demás parecen más altos»): multiplicador del modelo para que,
+        /// parado, sus ojos (el anclaje del visor, HeadAnchor) queden a <paramref name="targetEye"/> sobre los pies, sin mover la cámara.
+        /// <paramref name="unitEye"/>: altura del anclaje sobre las suelas en la pose de reposo, con multiplicador 1. <paramref name="unitStandDrop"/>:
+        /// cuánto baja la cadera al estar parado, también con multiplicador 1 (<c>AvatarPoseMath.PelvisLowering(0)</c>: la cuenta de PlayerAvatar
+        /// la escala igual). Sin datos, <paramref name="fallback"/> (la escala del prefab).
+        /// </summary>
+        public static float BodyScale(float targetEye, float unitEye, float unitStandDrop, float fallback)
+        {
+            float standing = unitEye - Mathf.Max(0f, unitStandDrop);
+            if (targetEye <= 0f || standing <= 0.01f) return fallback;
+            return Mathf.Clamp(targetEye / standing, MinBodyScale, MaxBodyScale);
+        }
+
+        /// <summary>altura25: altura de los ojos del cuerpo parado (m sobre los pies) con el multiplicador <paramref name="scale"/>.</summary>
+        public static float StandingEye(float scale, float unitEye, float unitStandDrop) => scale * (unitEye - Mathf.Max(0f, unitStandDrop));
+
+        /// <summary>altura25: true si el cuerpo, armado para ojos a <paramref name="builtEye"/>, hay que rearmarlo para <paramref name="targetEye"/>.</summary>
+        public static bool NeedsRescale(float builtEye, float targetEye) =>
+            targetEye > 0f && Mathf.Abs(targetEye - builtEye) > EyeRescaleTolerance;
+
+        /// <summary>altura25: altura de ojos (m) para la red, en milímetros (0 = sin dato).</summary>
+        public static ushort PackEye(float meters) => (ushort)Mathf.Clamp(Mathf.RoundToInt(meters * 1000f), 0, ushort.MaxValue);
+
+        /// <summary>altura25: altura de ojos (m) que llegó por red (0 = sin dato).</summary>
+        public static float UnpackEye(ushort millimeters) => millimeters * 0.001f;
 
         /// <summary>
         /// brazos25: escala de las manitos (las mismas de primera persona, <paramref name="floatingHandLength"/> de largo a escala 1) para que
