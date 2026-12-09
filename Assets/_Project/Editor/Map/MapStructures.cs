@@ -1473,7 +1473,7 @@ namespace SpellSimulator.EditorTools.Map
             CanvasDesigns.Sign(t, lit, "Sign_EarthShop_3", t.TransformPoint(new Vector3(3.9f, 0f, 0.8f)), toRight,
                 "3 · Lanzar y flotar", "Tierra + <b>región</b>:\nla roca sale disparada.\nCon <b>levitación</b> flota:\nagarrala");
             CanvasDesigns.Sign(t, lit, "Sign_EarthShop_4", t.TransformPoint(new Vector3(3.9f, 0f, 3.0f)), toRight,
-                "4 · Romper", "Tierra + <b>crush</b> apuntado:\nla roca se hace polvo\ny el murito se abre.\nEn el pasto, hunde el suelo\n<size=80%>No rompe libros ni portales</size>");
+                "4 · Romper", "Tierra + <b>aplastar</b> apuntado:\nla roca se hace polvo\ny el murito se abre.\nEn el pasto, hunde el suelo\n<size=80%>No rompe libros ni portales</size>");
         }
 
         // ---------------------------------------------------------------- laboratorio del lago (tutorial avanzado de agua)
@@ -1549,7 +1549,7 @@ namespace SpellSimulator.EditorTools.Map
             CanvasDesigns.Sign(t, lit, "Sign_WaterLab_2", t.TransformPoint(new Vector3(3.7f, 0f, 0.4f)), toRight,
                 "1 · Columna", "Agua + <b>columna</b>:\nun chorro recto.\nDos opuestas lo alargan.\n<b>Convergencia</b>: más fino");
             CanvasDesigns.Sign(t, lit, "Sign_WaterLab_3", t.TransformPoint(new Vector3(3.7f, 0f, 2.4f)), toRight,
-                "2 · Dispersión", "Agua + <b>dispersión</b>:\nlluvia en abanico.\nUn <b>pull</b> atrae el agua");
+                "2 · Dispersión", "Agua + <b>dispersión</b>:\nlluvia en abanico.\n<b>Atracción</b> trae el agua");
         }
 
         /// <summary>Caja del FBX multi-pieza (todas sus piezas visibles) en el espacio del modelo.</summary>

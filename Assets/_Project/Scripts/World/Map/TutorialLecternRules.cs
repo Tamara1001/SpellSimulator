@@ -34,7 +34,7 @@ namespace SpellSimulator.World.Map
         /// <summary>
         /// pisos22 (Tamara, 2026-12-09): recorrido del piso de dibujo en grados (0 = este, 90 = norte). Se llega por la escalera al este y la
         /// mesa 1 queda adelante, en la linea de vista de quien baja (TowerArrivalRules), con ~1 m para rodearla; despues los atriles van del lado de ADENTRO de la baranda del hueco, en
-        /// sentido antihorario (angulos crecientes), hasta el atril 7 junto al final de la baranda y la cortina de la bajada (195°).
+        /// sentido antihorario (angulos crecientes), hasta el atril 7 junto al final de la baranda y la puerta de la bajada (195°, pisos24).
         /// </summary>
         public const float TableAngle = 338f, BookAngle = 40f, SigilAngle = 76f, SignsAngle = 104f, RingAngle = 132f, EraseAngle = 160f, FinalAngle = 200f;
         /// <summary>Angulos de las 7 estaciones en el orden del recorrido.</summary>
@@ -64,13 +64,28 @@ namespace SpellSimulator.World.Map
         public const float LecternR = 3.5f, BookR = 3.4f, FinalR = 3.0f;
         /// <summary>Goma y trapo del atril 6, en un pedestal al costado (antes de la cuerda que lleva al 7).</summary>
         public const float EraseToolsAngle = 172f;
-        /// <summary>Cerco bajo de macetas alrededor de las alfombras del centro: con la baranda arma el pasillo del recorrido.</summary>
-        public const float FenceR = 2.0f, FenceHeight = 0.5f;
+        /// <summary>
+        /// pisos24 (Tamara: «sacá lo del centro»): ya no hay cerco de macetas ni alfombras en el centro. El borde de adentro del pasillo es un
+        /// circulo de sogas bajas en tramos cortos, atadas a postecitos (<see cref="RingPosts"/>), mucho mas chico: queda lugar para caminar
+        /// entre los atriles. <see cref="RingOuter"/> es por donde pasa lo mas afuera del circulo (postes y collider de la soga).
+        /// </summary>
+        public const float RingR = 1.2f, RingOuter = RingR + 0.08f;
+        /// <summary>Postecitos del circulo de sogas (tramos de ~0,47 m).</summary>
+        public const int RingPosts = 16;
+        /// <summary>Ancho minimo del pasillo entre el circulo de sogas y lo mas adentro de un atril (m): Tamara pidio mucho mas lugar.</summary>
+        public const float MinAisle = 1.2f;
+        /// <summary>
+        /// Lo mas adentro de un atril de 45° respecto de su pie (m): la columna del atril del laboratorio va bajo el borde de abajo de la tabla y
+        /// su pie en cruz avanza <see cref="FootFront"/> hacia quien lo usa (MapTutorialStations.LabLectern, atriles24), mas 3 cm de margen.
+        /// </summary>
+        public static float LecternInnerReach(float paper) => -LowerEdge(paper).x + FootFront + 0.03f;
+        /// <summary>Lo que avanza el pie en cruz del atril hacia quien lo usa, desde la columna (m; MapTutorialStations.LabLectern).</summary>
+        public const float FootFront = 0.25f;
         /// <summary>Donde se para quien usa un atril (radio): sirve para el aviso «Te salteaste el paso N».</summary>
         public const float StandR = 2.8f;
         /// <summary>
-        /// Cuerdas bajas entre estacion y estacion: la de indice i va despues de la estacion i y cae al terminarla (se puede saltar). Del cerco
-        /// a la baranda (o a la zanca de la escalera, entre 0 y 61°).
+        /// Cuerdas bajas entre estacion y estacion: la de indice i va despues de la estacion i y cae al terminarla (se puede saltar). Del circulo
+        /// de sogas a la baranda (o a la zanca de la escalera, entre 0 y 61°).
         /// </summary>
         public static readonly float[] RopeAngles = { 22f, 58f, 90f, 118f, 146f, 181f };
         /// <summary>Cuerdas fijas que cierran el rincon de las ventanas: desde la llegada (detras de la mesa) y hacia la salida.</summary>

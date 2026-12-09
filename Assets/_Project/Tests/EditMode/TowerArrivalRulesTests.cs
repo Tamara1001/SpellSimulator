@@ -36,7 +36,7 @@ namespace SpellSimulator.Tests.EditMode
                 }
             float wall = TowerBuilder.WallRadius(TutorialLecternRules.TableAngle, 0f);
             Assert.GreaterOrEqual(wall - rMax, 0.8f, "pasillo del lado del muro");
-            Assert.GreaterOrEqual(rMin - (TutorialLecternRules.FenceR + 0.22f), 1f, "pasillo del lado del cerco");
+            Assert.GreaterOrEqual(rMin - TutorialLecternRules.RingOuter, 1f, "pasillo del lado del circulo de sogas");
             // El +Z de la mesa mira al centro (ahi estan las herramientas y quien la usa).
             Vector3 front = Quaternion.Euler(0f, TutorialLecternRules.TableYaw, 0f) * Vector3.forward;
             Assert.Less(Vector2.Dot(new Vector2(front.x, front.z), c), 0f);
@@ -50,7 +50,7 @@ namespace SpellSimulator.Tests.EditMode
             Assert.IsTrue(TowerArrivalRules.InView(p), $"pedestal a {TowerArrivalRules.Distance(p):F2} m y {TowerArrivalRules.OffAxis(p):F1}°");
             float half = GrabFloorRules.PedestalHalf;   // el pedestal va derecho (tangencial)
             Assert.GreaterOrEqual(TowerBuilder.WallRadius(GrabFloorRules.GrabAngle, 0f) - (GrabFloorRules.GrabR + half), 0.8f);
-            Assert.GreaterOrEqual(GrabFloorRules.GrabR - half - (TutorialLecternRules.FenceR + 0.22f), 1f);
+            Assert.GreaterOrEqual(GrabFloorRules.GrabR - half - TutorialLecternRules.RingOuter, 1f);
         }
     }
 }

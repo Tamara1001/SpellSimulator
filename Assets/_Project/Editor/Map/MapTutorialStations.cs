@@ -706,7 +706,7 @@ namespace SpellSimulator.EditorTools.Map
         // ---------------------------------------------------------------- juguetes (Docs/TUTORIALCITOS_JUGUETES.md)
 
         /// <summary>Tablita con la linea «Probá: …» de un juguete, encima de la plaquita del sello.</summary>
-        private static readonly Vector3 HintBoard = new Vector3(0.62f, 0.17f, 0.02f);
+        private static readonly Vector3 HintBoard = new Vector3(0.62f, 0.24f, 0.02f); // textos24: 0,24 de alto para tres renglones legibles (antes 0,17)
         private const string InfoIconsPath = "Assets/_Project/Resources/UI/InfoIcons.asset";
         /// <summary>Cartelito de la campana de la torre (no lleva atril: la torre es de los tutoriales de la torre, KI-169).</summary>
         public const string BellSignName = "Toy_BellSign";
@@ -726,12 +726,16 @@ namespace SpellSimulator.EditorTools.Map
             label.enableAutoSizing = true;
             label.fontSizeMin = 0.12f;
             label.fontSizeMax = 0.42f;
-            label.color = new Color(0.14f, 0.08f, 0.04f);
-            label.text = text;
+            label.textWrappingMode = TMPro.TextWrappingModes.NoWrap; // textos24: los saltos vienen escritos en el desafío; el tamaño se achica hasta que entren
+            label.color = CanvasDesigns.SignInk;
+            label.spriteAsset = AssetDatabase.LoadAssetAtPath<TMPro.TMP_SpriteAsset>(InfoIconsPath);
+            label.text = SpellSimulator.UI.ControlScheme.ToRich(text);
         }
 
         /// <summary>
         /// Cartelito «empujala / soplala» junto a la campana de la torre, si fisica6 ya la colgo (si no, no hace nada). El texto mira al centro.
+        /// textos24: con las medidas, la tinta y el ícono de los carteles de madera (CanvasDesigns.Sign), apoyado en el piso de la torre. En PC
+        /// la campana (boca a 2,55 m) no se alcanza con el cuerpo: el texto y el ícono de PC dicen solo Ráfaga; en VR, empujarla con la mano.
         /// </summary>
         private static void ToyBellSign(Material material)
         {
@@ -743,29 +747,37 @@ namespace SpellSimulator.EditorTools.Map
             Vector3 origin = MapBuilder.TowerOrigin();
             Vector3 at = origin + TowerBuilder.Polar(BellSignRadius, BellSignAngle, 0f);
             Vector3 viewer = Flat(origin - at).normalized;
+            // Mismo tablero que CanvasDesigns.Sign (1 x 0,55 sobre un poste de 1,7 m); Sign no sirve tal cual porque apoya el cartel en el
+            // terreno y este va sobre el piso de la torre.
+            const float boardW = 1.0f, boardH = 0.55f, boardY = 1.45f;
             var b = new LowPolyMesh();
-            var post = new Color(0.3f, 0.19f, 0.12f);
-            b.Box(Matrix4x4.Translate(new Vector3(0f, 0.55f, 0.05f)), new Vector3(0.07f, 1.1f, 0.06f), post);
-            b.Box(Matrix4x4.Translate(new Vector3(0f, 1.1f, 0f)), new Vector3(0.6f, 0.3f, 0.04f), new Color(0.72f, 0.57f, 0.38f));
-            var go = MapBuilder.Place(BellSignName, tower.transform, MapBuilder.SaveMesh(b.Build(BellSignName)), material, at, Quaternion.LookRotation(-viewer));
+            b.Box(Matrix4x4.Translate(new Vector3(0f, 0.85f, 0.07f)), new Vector3(0.1f, 1.7f, 0.09f), CanvasDesigns.SignPost);
+            b.Box(Matrix4x4.Translate(new Vector3(0f, boardY, 0f)), new Vector3(boardW, boardH, 0.05f), CanvasDesigns.SignBoard);
+            var go = MapBuilder.Place(BellSignName, tower.transform, MapBuilder.SaveMesh(b.Build(BellSignName + "_v2")), material, at, Quaternion.LookRotation(-viewer));
             var col = go.AddComponent<BoxCollider>();
-            col.center = new Vector3(0f, 0.55f, 0.03f);
-            col.size = new Vector3(0.6f, 1.1f, 0.12f);
+            col.center = new Vector3(0f, 0.85f, 0.04f);
+            col.size = new Vector3(boardW, 1.7f, 0.18f);
             var labelGo = new GameObject("Label");
             labelGo.transform.SetParent(go.transform, false);
-            labelGo.transform.localPosition = new Vector3(0f, 1.1f, -0.025f);
+            labelGo.transform.localPosition = new Vector3(0f, boardY, -0.03f);
             var label = labelGo.AddComponent<TMPro.TextMeshPro>();
             var font = FontBuilder.LoadBookFont();
             if (font != null) label.font = font;
-            var icons = AssetDatabase.LoadAssetAtPath<TMPro.TMP_SpriteAsset>(InfoIconsPath);
-            if (icons != null) label.spriteAsset = icons;
-            label.rectTransform.sizeDelta = new Vector2(0.56f, 0.26f);
+            label.spriteAsset = AssetDatabase.LoadAssetAtPath<TMPro.TMP_SpriteAsset>(InfoIconsPath);
+            label.rectTransform.sizeDelta = new Vector2(boardW - 0.05f, boardH - 0.05f);
             label.alignment = TMPro.TextAlignmentOptions.Center;
             label.enableAutoSizing = true;
-            label.fontSizeMin = 0.12f;
-            label.fontSizeMax = 0.45f;
-            label.color = new Color(0.14f, 0.08f, 0.04f);
-            label.text = (icons != null ? "<sprite name=\"hand_palm\"> " : "") + "<b>Empujala</b>\n<size=75%>o soplala con <b>Ráfaga</b></size>";
+            label.fontSizeMin = 0.2f;
+            label.fontSizeMax = 0.7f;
+            label.textWrappingMode = TMPro.TextWrappingModes.NoWrap;
+            label.color = CanvasDesigns.SignInk;
+            float iconWidth = SignIcons.Add(go, material, new Vector3(0f, boardY, 0f), boardW, boardH, -0.025f);
+            if (iconWidth > 0f)
+            {
+                label.rectTransform.sizeDelta = new Vector2(boardW - iconWidth - 0.04f, boardH - 0.05f);
+                labelGo.transform.localPosition = new Vector3((iconWidth - 0.04f) * 0.5f, boardY, -0.03f);
+            }
+            go.AddComponent<SpellSimulator.World.DeviceText>().Setup(label, "<b>Soplala</b>\ncon <b>Ráfaga</b>", "<b>Empujala</b>\no soplala con <b>Ráfaga</b>");
             Undo.RegisterCreatedObjectUndo(go, BellSignName);
         }
     }

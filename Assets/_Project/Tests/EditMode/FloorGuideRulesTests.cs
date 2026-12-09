@@ -13,7 +13,20 @@ namespace SpellSimulator.Tests.EditMode
             Assert.AreEqual(2, FloorGuideRules.Next(new[] { true, true, false, true, false, false, false }));
             Assert.AreEqual(3, FloorGuideRules.Next(new[] { true, true, true }), "todas hechas");
             Assert.IsTrue(FloorGuideRules.GuideLit(2, new[] { true, true, false, false }));
-            Assert.IsFalse(FloorGuideRules.GuideLit(3, new[] { true, true, false, false }), "solo el farol de la que sigue");
+            Assert.IsFalse(FloorGuideRules.GuideLit(3, new[] { true, true, false, false }), "las que faltan quedan en sombra");
+        }
+
+        [Test]
+        public void Faroles_DeLasHechas_QuedanPrendidos()
+        {
+            // pisos24 (Tamara): el farol de la mesa (tinta) se apagaba al cumplirla.
+            var done = new[] { true, false, false };
+            Assert.IsTrue(FloorGuideRules.GuideLit(0, done), "la mesa hecha sigue prendida");
+            Assert.IsTrue(FloorGuideRules.GuideLit(1, done), "la que sigue");
+            Assert.IsFalse(FloorGuideRules.GuideLit(2, done));
+            Assert.IsTrue(FloorGuideRules.GuideLit(2, new[] { true, false, true }), "una salteada pero hecha tambien");
+            Assert.IsFalse(FloorGuideRules.GuideLit(3, done), "fuera de rango");
+            Assert.IsFalse(FloorGuideRules.GuideLit(0, null));
         }
 
         [Test]

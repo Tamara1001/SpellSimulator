@@ -4,6 +4,30 @@ tags: [doc, changelog]
 # Changelog
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
+
+## 2026-12-09 — Torre: más lugar en los pisos de agarre y de dibujo, faroles que no se apagan y puerta que se abre con la piedra (pisos24)
+
+- Pedido de Tamara después de probar. **Piso de agarre (piso 2):**
+  - Se sacó la silla movible que quedaba en el medio del pasillo, junto con su pila de libros (`TowerDecor`).
+  - La caja de ejemplo de la estación 2 (dejar flotando) ahora está apoyada sobre el pedestal del cubo; antes estaba en el piso del pasillo. El cubo fantasma sube a 1,7 m para quedar justo encima.
+  - Se sacó el cerco de macetas verdes que rodeaba las alfombras del centro.
+  - El estante alto pasa de 224° a 240°, desde r 3,3 hasta el muro: queda lejos de la bajada y de la pila de cajas.
+- **Piso de dibujo (piso 1):**
+  - Bug: el farol de la mesa se prendía al llegar y se apagaba al cargar la pluma. Ahora los faroles de las estaciones hechas quedan prendidos, además del de la que sigue (`FloorGuideRules.GuideLit`, para los dos pisos).
+  - Se sacó lo del centro (cerco de macetas, alfombras y la alfombra vieja del estudio). El borde del pasillo es ahora un círculo chico de sogas bajas (r 1,2 m), en tramos cortos atados a 16 postecitos (`Tutorial_RopeRing_1`). Entre ese círculo y los atriles quedan unos 1,3-1,9 m para caminar.
+  - Fase final: la cortina se reemplazó por una puerta de madera (`TutorialStoneDoor`) que se abre usando la piedra del atril 7. Todo es física:
+    - `Rigidbody` + `HingeJoint` anclado al muro, más `Movable` para poder agarrarla.
+    - Trabada, el joint deja 3° de juego: si el jugador la agarra o la empuja, se mueve un poco y no se abre.
+    - La traba es un pasador del lado de atrás. Lo suelta solo un golpe fuerte de la piedra (`OnCollisionEnter`: impulso ≥ 30 N·s, ≥ 2 m/s, ≥ 15 kg, cuerpo no cinemático). El pasador cae al piso con física y la bisagra queda libre (±100°): la abre la piedra o el jugador.
+    - `TowerTutorial.Begin` la vuelve a trabar. Fuera del tutorial queda destrabada y abierta (`World.StoneDoor`, `World.Map.StoneDoorRules`).
+  - El cartel del atril 7 dice que hay que golpear la puerta con la piedra.
+  - El atril 7 (Tierra) no tenía plantilla. Ahora tiene el sello de Tierra dibujado sobre el papel (sigilo + círculo, `TutorialPaperGuide` como en los calcos). El smoke revisa que ninguno de los atriles de dibujo del piso quede sin plantilla: los 3 calcos, el 7 y el de borrar, que trae su dibujo hecho.
+- Tests: `StoneDoorRulesTests` (3, nuevo: umbral, límites y la puerta con su rearme). `FloorGuideRulesTests` suma un test (los faroles de las hechas quedan prendidos). `GrabFloorRulesTests`: el test del cerco se reemplazó por uno del estante lejos de la bajada. El pasillo del piso 1 queda de al menos 1,2 m en `TutorialLecternRulesTests`. `TowerArrivalRulesTests` e `InteractHintRulesTests` cambian de nombres.
+- Smoke:
+  - Chequeos nuevos: en `CheckTowerWalkways`, ninguna silla en el piso 2 y un pasillo libre de 1,2 m por las estaciones de los dos pisos (cápsula a lo largo del recorrido; las cuerdas entre estaciones no cuentan).
+  - Chequeos que cambian: la puerta tapa la bajada, un golpe flojo o liviano no la abre, el de la piedra suelta la traba y el rearme la vuelve a trabar. También cambian los de la caja sobre el pedestal, el piso 2 sin cerco y el piso 1 con la puerta y el círculo de sogas.
+- Necesita Build (MapBuilder) para ver los cambios.
+
 ## 2026-12-09 — Motas de luz con halo y faroles de cristal que se llenan de luz (luz24)
 - Tamara: las partículas de luz «son muy simples, parecen las default de Unity». Ahora son motas cálidas y aditivas (`SpellParticle` `_Shape` 8): núcleo casi blanco, halo suave y destello en cruz que gira. Cada mota parpadea a su ritmo, nace chica, se abre y amarillea al apagarse. Las acompañan chispitas estiradas por la velocidad.
   - **Rastro de la herramienta que cae** (`LostToolBeacon` con el `LightMotes` nuevo): en runtime, sin assets; con tamaños variados, hasta 90 motas y 40 chispas.

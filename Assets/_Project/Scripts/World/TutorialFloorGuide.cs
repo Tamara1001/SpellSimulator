@@ -12,15 +12,16 @@ namespace SpellSimulator.World
 {
     /// <summary>
     /// pisos22 (Tamara, 2026-12-09): guia de los pisos 1 (dibujo) y 2 (agarrar) de la torre; el piso 2 usa solo los faroles (sin cuerdas,
-    /// avisos ni cortina) y su estacion 1 se cumple al agarrar algo. Las estaciones van en orden y cada una abre la siguiente:
+    /// avisos ni puerta) y su estacion 1 se cumple al agarrar algo. Las estaciones van en orden y cada una abre la siguiente:
     /// <list type="bullet">
     /// <item>la cuerda baja que va despues de cada estacion cae al terminarla (se puede saltar);</item>
-    /// <item>la estacion que sigue tiene su farol prendido y las demas quedan en sombra;</item>
+    /// <item>la estacion que sigue tiene su farol prendido, las hechas lo dejan prendido (pisos24) y las que faltan quedan en sombra;</item>
     /// <item>si el jugador llega a una estacion con otra anterior sin hacer, sobre esa estacion aparece «Te salteaste el paso N» y el farol de
     /// la que falta late;</item>
-    /// <item>la estacion del libro se cumple al leerlo y la ultima al lanzar un hechizo desde su atril, que ademas abre la cortina de la bajada.</item>
+    /// <item>la estacion del libro se cumple al leerlo y la ultima al lanzar un hechizo desde su atril; la piedra que sale abre la puerta de la
+    /// bajada a golpes (pisos24, <see cref="StoneDoor"/>: fisica pura, la guia no la abre).</item>
     /// </list>
-    /// Fuera del tutorial (salteado o terminado) no hay cuerdas ni faroles y la cortina queda abierta. Reglas en <see cref="FloorGuideRules"/>.
+    /// Fuera del tutorial (salteado o terminado) no hay cuerdas ni faroles y la puerta queda destrabada y abierta. Reglas en <see cref="FloorGuideRules"/>.
     /// Sin allocations por cuadro.
     /// </summary>
     public class TutorialFloorGuide : MonoBehaviour
@@ -29,11 +30,11 @@ namespace SpellSimulator.World
 
         [SerializeField, Tooltip("Ejercicios de las estaciones, en el orden del recorrido.")] private TutorialExercise[] steps = new TutorialExercise[0];
         [SerializeField, Tooltip("Donde se para quien usa cada estacion (mundo, XZ).")] private Vector2[] stands = new Vector2[0];
-        [SerializeField, Tooltip("Farol (luz) de cada estacion: solo la que sigue esta prendida.")] private Light[] guides = new Light[0];
+        [SerializeField, Tooltip("Farol (luz) de cada estacion: la que sigue y las hechas estan prendidas.")] private Light[] guides = new Light[0];
         [SerializeField, Tooltip("Cuerda que va despues de cada estacion (cae al terminarla).")] private GameObject[] ropes = new GameObject[0];
         [SerializeField, Tooltip("Cuerdas fijas que cierran los atajos (solo durante el tutorial).")] private GameObject[] shortcutRopes = new GameObject[0];
         [SerializeField, Tooltip("Cartel de aviso de cada estacion («Te salteaste el paso N»), apagado.")] private GameObject[] skipSigns = new GameObject[0];
-        [SerializeField, Tooltip("Cortina de la bajada: se abre al lanzar el hechizo de la ultima estacion.")] private TutorialCloth curtain;
+        [SerializeField, Tooltip("Puerta de la bajada (pisos24): la destraba el golpe de la piedra; fuera del tutorial queda abierta.")] private StoneDoor door;
         [SerializeField, Tooltip("Lienzo del atril final: un hechizo lanzado desde el cumple la ultima estacion.")] private DrawingCanvas finalCanvas;
         [SerializeField, Tooltip("Libro que cumple la estacion del libro al leerlo, y su indice.")] private string bookId = "basics";
         [SerializeField] private int bookStep = 1;
@@ -55,7 +56,8 @@ namespace SpellSimulator.World
         public int SkipShownAt => shownAt;
         public int Missing => missing;
         public int StepCount => steps.Length;
-        public TutorialCloth Curtain => curtain;
+        /// <summary>Puerta de la bajada (piso 1, pisos24); null en el piso 2.</summary>
+        public StoneDoor Door => door;
 
         /// <summary>Carteles de aviso que existen y estan apagados (para el smoke).</summary>
         public int HiddenSkipSigns
@@ -75,7 +77,7 @@ namespace SpellSimulator.World
 
         /// <summary>Lo llama el generador del mapa (MapTutorial).</summary>
         public void Configure(TutorialExercise[] stepList, Vector2[] standPoints, Light[] guideLights, GameObject[] ropeList, GameObject[] shortcuts,
-            GameObject[] skipList, TutorialCloth cloth, DrawingCanvas lastCanvas, string book, int bookIndex)
+            GameObject[] skipList, StoneDoor stoneDoor, DrawingCanvas lastCanvas, string book, int bookIndex)
         {
             steps = stepList;
             stands = standPoints;
@@ -83,7 +85,7 @@ namespace SpellSimulator.World
             ropes = ropeList;
             shortcutRopes = shortcuts;
             skipSigns = skipList;
-            curtain = cloth;
+            door = stoneDoor;
             finalCanvas = lastCanvas;
             bookId = book;
             bookStep = bookIndex;
@@ -127,9 +129,9 @@ namespace SpellSimulator.World
             if (last != null && !last.Done)
             {
                 last.Complete();
-                Debug.Log("[Tutorial] primer hechizo lanzado en el atril final: se abre la cortina", this);
+                Debug.Log("[Tutorial] primer hechizo lanzado en el atril final: ahora la piedra abre la puerta", this);
             }
-            checkTimer = CheckPeriod;   // la cortina se abre en el proximo cuadro
+            checkTimer = CheckPeriod;   // faroles y cuerdas en el proximo cuadro
         }
 
         private void Update()
@@ -145,7 +147,7 @@ namespace SpellSimulator.World
                 guides[missing].intensity = baseIntensity[missing] * FloorGuideRules.Pulse(Time.time);
         }
 
-        /// <summary>Recalcula cuerdas, faroles, aviso y cortina (lo usa tambien el smoke para no esperar).</summary>
+        /// <summary>Recalcula cuerdas, faroles, aviso y puerta (lo usa tambien el smoke para no esperar).</summary>
         public void Refresh()
         {
             var tutorial = TowerTutorial.Instance;
@@ -171,8 +173,8 @@ namespace SpellSimulator.World
                         break;
                     }
 
-            bool lastDone = steps.Length > 0 && done[steps.Length - 1];
-            if (curtain != null && !curtain.IsOpen && (lastDone || !active)) curtain.ForceOpen();
+            // pisos24: la puerta la destraba solo el golpe de la piedra (StoneDoor); fuera del tutorial queda destrabada y abierta.
+            if (door != null && door.Latched && !active) door.ReleaseOpen();
 
             next = active ? FloorGuideRules.Next(done) : steps.Length;
             for (int i = 0; i < ropes.Length; i++) SetActive(ropes[i], active && !FloorGuideRules.RopeOpen(i, done));
@@ -195,7 +197,7 @@ namespace SpellSimulator.World
             for (int i = 0; i < guides.Length; i++)
             {
                 if (guides[i] == null) continue;
-                bool lit = active && i == next;
+                bool lit = active && FloorGuideRules.GuideLit(i, done);
                 if (guides[i].enabled != lit) guides[i].enabled = lit;
             }
         }

@@ -25,7 +25,9 @@ namespace SpellSimulator.World
     /// </summary>
     public class PullLever : MonoBehaviour, IManipulable
     {
-        private const string VrHelp = "Grip: agarrala y bajala hasta el tope";
+        // textos24: el botón de agarrar se llama por su posición en el mando (ControlScheme.GripName); con manos, cerrar la mano.
+        private const string VrHelp = SpellSimulator.UI.ControlScheme.GripName + ": agarrala y bajala hasta el tope";
+        private const string HandsHelp = "Cerrá la mano para agarrarla y bajala hasta el tope";
         private const string PcHelp = "E, o clic y arrastrá hacia abajo";
         /// <summary>Sonido del tope (cue de la biblioteca de audio; si no existe, no suena).</summary>
         private const string StopCue = "lever";
@@ -53,7 +55,7 @@ namespace SpellSimulator.World
         public float DownAngle => downAngle;
         public bool IsHeld => active;
 
-        public string HelpText => PlatformDetector.IsVR ? VrHelp : PcHelp;
+        public string HelpText => PlatformDetector.IsVR ? (PlatformDetector.HandsActive ? HandsHelp : VrHelp) : PcHelp;
 
         /// <summary>Lo arma el mapa (MapTutorial, MapLab).</summary>
         public void Configure(Transform handleTransform, float up, float down, Vector3 knob)

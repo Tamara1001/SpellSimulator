@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace SpellSimulator.Tests.EditMode
 {
-    /// <summary>pisos22: el piso 2 se recorre en orden por la baranda; el cerco se abre frente a la diana y el estante corta el atajo.</summary>
+    /// <summary>pisos22: el piso 2 se recorre en orden por la baranda. pisos24: sin cerco, y el estante deja pasar libre a la bajada.</summary>
     public class GrabFloorRulesTests
     {
         [Test]
@@ -20,18 +20,28 @@ namespace SpellSimulator.Tests.EditMode
         }
 
         [Test]
-        public void Cerco_SoloSeAbreFrenteALaDiana()
+        public void Diana_SeTiraDesdeElCentro()
         {
-            Assert.IsTrue(GrabFloorRules.InFenceGap(GrabFloorRules.TargetAngle));
-            Assert.IsFalse(GrabFloorRules.InFenceGap(GrabFloorRules.PinAngle));
-            Assert.IsFalse(GrabFloorRules.InFenceGap(GrabFloorRules.ShelfAngle));
-            // El hueco mide al menos 0,9 m en el cerco (entran quien tira y la caja).
-            float gap = (GrabFloorRules.FenceGapTo - GrabFloorRules.FenceGapFrom) * Mathf.Deg2Rad * TutorialLecternRules.FenceR;
-            Assert.GreaterOrEqual(gap, 0.9f);
-            // La alfombra de tiro esta adentro del cerco y la diana a ~3 m.
-            Assert.Less(GrabFloorRules.ThrowMatR + GrabFloorRules.ThrowMatHalf, TutorialLecternRules.FenceR - 0.25f);
+            // La alfombra de tiro esta en el centro y la diana a ~3 m.
             float shot = GrabFloorRules.TargetR - GrabFloorRules.ThrowMatR;
             Assert.That(shot, Is.InRange(2.5f, 3.5f));
+        }
+
+        [Test]
+        public void Estante_LejosDeLaBajadaYDeLasCajas()
+        {
+            // pisos24 (Tamara): entre la pila de cajas (198°, cajas grandes de 0,8 m a r 4,58 y 5,34) y el estante se pasa libre.
+            float r = 4.6f;
+            float arc = (GrabFloorRules.ShelfAngle - GrabFloorRules.PileAngle) * Mathf.Deg2Rad * r;
+            Assert.GreaterOrEqual(arc - 0.45f - GrabFloorRules.ShelfDepth * 0.5f, GrabFloorRules.MinPass, "pasillo entre la pila y el estante");
+            // Y entre el final de la baranda del hueco (205°) y el estante, a la altura de la baranda (r 4,1).
+            float rail = (GrabFloorRules.ShelfAngle - 205f) * Mathf.Deg2Rad * 4.1f - GrabFloorRules.ShelfDepth * 0.5f;
+            Assert.GreaterOrEqual(rail, GrabFloorRules.MinPass, "pasillo entre la bajada y el estante");
+            // El estante no entra al pasillo de las estaciones (se para quien usa la pila a r 4,3, 210°).
+            Assert.Greater(GrabFloorRules.ShelfInner, GrabFloorRules.AisleR + 0.3f);
+            Vector2 stand = GrabFloorRules.StandXZ(4);
+            Vector2 shelfMid = GrabFloorRules.Flat((GrabFloorRules.ShelfInner + 5.6f) * 0.5f, GrabFloorRules.ShelfAngle);
+            Assert.Greater((stand - shelfMid).magnitude, 1.2f);
         }
 
         [Test]

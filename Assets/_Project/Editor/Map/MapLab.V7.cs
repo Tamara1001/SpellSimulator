@@ -299,8 +299,11 @@ namespace SpellSimulator.EditorTools.Map
 
             // Ayuda en el listón de abajo, de cara al jugador.
             Vector3 ledge = EaselBoard - EaselUp * 0.33f + EaselNormal * 0.075f;
-            Text(easel, "PadHint", ledge, Quaternion.LookRotation(-EaselNormal, EaselUp), new Vector2(0.62f, 0.035f), 0.19f, TextDark,
-                "Dibujá con tu lapicera · PC: Tab = vista completa");
+            // textos24: la Tab es de PC; en VR la vista de frente es el clic del stick derecho (DeviceText cambia el texto en el juego).
+            var padHint = Text(easel, "PadHint", ledge, Quaternion.LookRotation(-EaselNormal, EaselUp), new Vector2(0.62f, 0.035f), 0.19f, TextDark,
+                "Dibujá con tu lapicera · [Tab]: vista completa");
+            padHint.gameObject.AddComponent<SpellSimulator.World.DeviceText>().Setup(padHint, "Dibujá con tu lapicera · [Tab]: vista completa",
+                "Dibujá con tu lapicera · [Stick der.] clic: de frente", "Dibujá con tu lapicera");
 
             var pad = padGo.AddComponent<LabSketchPad>();
             pad.Configure(canvas, caster);
@@ -580,7 +583,8 @@ namespace SpellSimulator.EditorTools.Map
         private static void AdvancedPanel(Transform bench, Material material, LabSealBench sealBench)
         {
             Transform s = StandingPanel(bench, material, "LabPanel_Advanced", AdvancedPanelLocal, "Sello avanzado",
-                "Tocá las flechas para cambiar un paso. PC: también arrastrá o usá la rueda; doble clic vuelve al valor inicial.");
+                "Tocá las flechas para cambiar un paso. También arrastrá o usá la [Rueda]; doble [Clic]: valor inicial.",
+                "Tocá las flechas para cambiar un paso.");
             var items = new (Ctl ctl, string label)[]
             {
                 (new Ctl(LabSealVarId.SigilScale, LabControlKind.Slider, "Tamaño del sigilo"), "Tamaño del sigilo"),
@@ -623,7 +627,7 @@ namespace SpellSimulator.EditorTools.Map
         /// Tablero de pie (madera con marco salvia, inclinado 12° hacia atrás, centro a LabArcLayout.HutchCenterY) mirando al jugador, con título arriba y
         /// tira de ayuda abajo (<see cref="LabHelpStrip"/>). Devuelve el marco de su cara: +X a lo ancho, +Z hacia arriba, +Y la normal.
         /// </summary>
-        private static Transform StandingPanel(Transform bench, Material material, string name, Vector3 local, string title, string idle)
+        private static Transform StandingPanel(Transform bench, Material material, string name, Vector3 local, string title, string idle, string idleVr = null)
         {
             // L20a: alzado detrás del escritorio (el borde de abajo pasa por encima del respaldo del escritorio, 1,22 m), pies cortos
             // que no se meten debajo del escritorio.
@@ -661,7 +665,7 @@ namespace SpellSimulator.EditorTools.Map
             var help = Text(face, "Help", new Vector3(0f, SurfaceTextY, -height * 0.5f + 0.045f), Lying, new Vector2(width - 0.12f, 0.045f), 0.15f, TextDark, idle);
             help.textWrappingMode = TextWrappingModes.Normal;
             var strip = panel.AddComponent<LabHelpStrip>();
-            strip.Configure(help, panel.transform, idle);
+            strip.Configure(help, panel.transform, idle, idleVr);
             EditorUtility.SetDirty(strip);
             return face;
         }

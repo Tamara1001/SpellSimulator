@@ -33,8 +33,15 @@ namespace SpellSimulator.World.Map
         /// <summary>La cuerda que va despues de la estacion <paramref name="rope"/> esta abierta (caida) si esa estacion esta hecha.</summary>
         public static bool RopeOpen(int rope, bool[] done) => done != null && rope >= 0 && rope < done.Length && done[rope];
 
-        /// <summary>¿Prendido el farol de la estacion i? Solo el de la que sigue.</summary>
-        public static bool GuideLit(int station, bool[] done) => station == Next(done);
+        /// <summary>
+        /// ¿Prendido el farol de la estacion i? El de la que sigue y los de las ya hechas. pisos24 (Tamara probo una build): el farol de la
+        /// mesa se prendia al llegar y se apagaba al cargar la pluma; los de las estaciones hechas quedan prendidos, los que faltan en sombra.
+        /// </summary>
+        public static bool GuideLit(int station, bool[] done)
+        {
+            if (done == null || station < 0 || station >= done.Length) return false;
+            return done[station] || station == Next(done);
+        }
 
         /// <summary>Brillo (PulseMin..1) del latido en el instante <paramref name="time"/> (s).</summary>
         public static float Pulse(float time) =>

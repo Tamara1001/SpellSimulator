@@ -32,6 +32,7 @@ namespace SpellSimulator.World
         [SerializeField] private Breakable doorStone;
 
         private static readonly System.Collections.Generic.List<TutorialCloth> cloths = new System.Collections.Generic.List<TutorialCloth>(2);
+        private static readonly System.Collections.Generic.List<StoneDoor> stoneDoors = new System.Collections.Generic.List<StoneDoor>(1);
 
         [SerializeField, Tooltip("Reja magica que tapa la rampa de la terraza y los testigos de agacharse y saltar (su luz se enciende al hacerlo).")]
         private GameObject terraceGate, crouchGlow, jumpGlow;
@@ -204,6 +205,10 @@ namespace SpellSimulator.World
                 props.GetComponentsInChildren(true, cloths);
                 for (int i = 0; i < cloths.Count; i++) cloths[i].Rearm();
                 cloths.Clear();
+                // pisos24: la puerta de la bajada del piso 1 vuelve a cerrarse y trabarse.
+                props.GetComponentsInChildren(true, stoneDoors);
+                for (int i = 0; i < stoneDoors.Count; i++) stoneDoors[i].Rearm();
+                stoneDoors.Clear();
             }
             if (doorStone != null) doorStone.Restore();
             if (doorLatches != null)

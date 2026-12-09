@@ -333,7 +333,7 @@ namespace SpellSimulator.Player
                     Hud.Notify("vrbelt", "La herramienta que soltaste volvió a su funda", 2f);
                 }
                 else Hud.Notify("vrbelt", PlatformDetector.HandsActive ? "Funda vacía: guardá una herramienta cerrando la mano junto a la cintura"
-                    : "Funda vacía: guardá una herramienta tocando el grip junto a la cintura", 2f);
+                    : "Funda vacía: guardá una herramienta con el " + SpellSimulator.UI.ControlScheme.GripName.ToLowerInvariant() + " junto a la cintura", 2f); // textos24
                 return;
             }
             bool busy = (interactor.MainItem != null && interactor.VrMainIsRight == right) || interactor.VrHandHoldsOther(right);

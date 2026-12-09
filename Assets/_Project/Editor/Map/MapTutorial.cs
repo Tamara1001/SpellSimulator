@@ -14,7 +14,7 @@ namespace SpellSimulator.EditorTools.Map
     /// - un farol por nivel (se enciende al pasarlo; malla emisiva, sin luz);
     /// - nivel 1, la terraza (movilidad basica): barandas en el hueco, un murete para saltar, una viga para pasar agachado y tres carteles fijos en los postes del techo;
     /// - nivel 2, el piso 2 (mover objetos): baranda en el hueco de la rampa, una pila de cajas y un barril sobre el descanso y dos notas;
-/// - nivel 3, el piso 1 (objetos magicos): la misma baranda, una tela pesada que tapa la bajada (se vuela con viento) y tres notas.
+/// - nivel 3, el piso 1 (dibujo): la misma baranda, siete estaciones y una puerta con bisagra y traba que tapa la bajada (la abre la piedra, pisos24).
     /// Angulos como en TowerBuilder: 0 = este, 90 = norte, 270 = sur (puerta).
     /// </summary>
     public static class MapTutorial
@@ -48,11 +48,12 @@ namespace SpellSimulator.EditorTools.Map
         public const string PropsName = "TutorialProps";
 
         /// <summary>
-        /// Piso 1: igual que el piso 2 (misma baranda), pero la bajada la tapa una cortina colgada de una viga en ClothAngle, de pared a baranda
-        /// (pisos22: se abre sola al lanzar el primer hechizo).
+        /// Piso 1: igual que el piso 2 (misma baranda), pero la bajada la tapa una puerta de madera en StoneDoorAngle, de pared a baranda.
+        /// pisos24 (Tamara): antes una cortina que se abria sola al lanzar el primer hechizo; ahora la puerta se abre USANDO la piedra que sale
+        /// del atril 7 (World.StoneDoor): bisagra con fisica y una traba del lado de atras que solo suelta un golpe fuerte de la piedra.
         /// </summary>
-        public const float ClothAngle = 195f, ClothHeight = 2.85f, ClothLift = 0.1f;
-        public const string ClothName = "TutorialCloth";
+        public const float StoneDoorAngle = 195f, StoneDoorHeight = 2.3f, StoneDoorLift = 0.08f, StoneDoorThickness = 0.08f, StoneDoorMass = 60f;
+        public const string StoneDoorName = "TutorialStoneDoor";
 
         /// <summary>
         /// Planta baja: la puerta empieza trabada y se destraba con el viento: un sensor invisible delante de la hoja (el «pestillo», 270).
@@ -551,16 +552,19 @@ namespace SpellSimulator.EditorTools.Map
         }
 
         // pisos22 (Tamara, 2026-12-09; Docs/Torre/v3c/piso2.svg): como la escena vieja, las estaciones siguen la baranda del hueco, del lado de
-        // adentro, cada una con su cartel de madera DETRAS (en la baranda o en la zanca de la escalera). La 1 queda adelante de quien baja. Un
-        // cerco de macetas alrededor de las alfombras del centro arma el pasillo y solo se abre frente a la diana (se tira desde el centro);
-        // un estante alto corta el camino directo de la llegada a la pila. Guia: el farol de la estacion que sigue (World.TutorialFloorGuide).
+        // adentro, cada una con su cartel de madera DETRAS (en la baranda o en la zanca de la escalera). La 1 queda adelante de quien baja.
+        // pisos24 (Tamara: «falta lugar para caminar»): sin el cerco de macetas alrededor de las alfombras del centro ni la silla suelta, y el
+        // estante alto lejos de la bajada y de las cajas. Guia: el farol de la estacion que sigue (World.TutorialFloorGuide).
         // Alrededor de la 2 hay objetos que arrancan flotando sobre el centro: se agarran de lejos y, con un toque de E, caen. La caja de ejemplo
-        // arranca APOYADA en el piso: la deja flotando quien practica (flotar14, Tamara 2026-12-08).
+        // arranca APOYADA (flotar14): pisos24, sobre el pedestal del cubo, para levitarla desde ahi.
         private const float PedestalTop = 0.9f, GhostHeight = 1.55f, PaperSize = 0.5f;
-        /// <summary>Caja de ejemplo de la estacion 2 (DEJAR FLOTANDO): arranca apoyada en el piso, no flotando (flotar14).</summary>
+        /// <summary>Caja de ejemplo de la estacion 2 (DEJAR FLOTANDO): arranca apoyada sobre el pedestal del cubo, no flotando (flotar14, pisos24).</summary>
         public const string ExampleBoxName = "FloatProp_Box_A";
-        /// <summary>Cubo fantasma de la estacion FLOTAR: lado (m) y altura de su centro sobre el piso.</summary>
-        private const float PinCube = 0.5f, PinCubeY = 1.45f;
+        /// <summary>
+        /// Cubo fantasma de la estacion FLOTAR: lado (m) y altura de su centro sobre el piso. pisos24: la caja de ejemplo (0,4 m) esta apoyada
+        /// en el pedestal (tapa a 0,9 m): el cubo va a 1,7 m para que quede justo encima, sin tocarla.
+        /// </summary>
+        public const float PinCube = 0.5f, PinCubeY = 1.7f;
         /// <summary>Alfombra de tiro: ancho / largo (el radio esta en GrabFloorRules.ThrowMatR).</summary>
         private const float ThrowMatW = 0.6f, ThrowMatL = GrabFloorRules.ThrowMatHalf * 2f;
         /// <summary>Colores del pedestal: madera de la torre, madera de los marcos y el dorado de los marcos (los mismos de TowerDecor).</summary>
@@ -577,9 +581,11 @@ namespace SpellSimulator.EditorTools.Map
             var (grabStep, grabTargets) = GrabStation(parent, material, props, y);
             steps[0] = grabStep;
 
-            // Caja de ejemplo de la estacion 2: apoyada en el piso del pasillo, entre la 1 y la 2, sin StartsFloating (flotar14). Apoyada no
-            // cuenta para el cubo: TutorialPinStation solo mira lo fijado con PinnedBody.
-            MovablesSetup.Prop(props, material, ExampleBoxName, MovablesSetup.Kind.SmallBox, At(3.0f, 24f, 0.02f), 30f);
+            // Caja de ejemplo de la estacion 2: apoyada sobre el pedestal del cubo, sin StartsFloating (flotar14). pisos24 (Tamara): estaba en el
+            // piso del pasillo y estorbaba; desde el pedestal se la levanta al cubo de arriba. Apoyada no cuenta para el cubo: TutorialPinStation
+            // solo mira lo fijado con PinnedBody.
+            MovablesSetup.Prop(props, material, ExampleBoxName, MovablesSetup.Kind.SmallBox, At(GrabFloorRules.StationR, GrabFloorRules.PinAngle, PedestalTop + 0.01f),
+                TowerBuilder.TangentYaw(GrabFloorRules.PinAngle) + 8f);
 
             // Objetos que arrancan flotando (World.StartsFloating) sobre las alfombras del centro, frente a la estacion 2 (no se los choca al
             // caminar): se agarran de lejos (E), un toque de E los suelta y caen, y E mantenida los deja flotando otra vez.
@@ -605,8 +611,7 @@ namespace SpellSimulator.EditorTools.Map
             steps[4] = pileGo.AddComponent<TutorialExercise>();
             steps[4].Configure(TutorialExercise.Kind.Clear, null);   // el final: no se cumple, su farol queda prendido hasta bajar
 
-            // Pasillo: cerco de macetas (abierto frente a la diana), alfombras del centro y el estante alto que corta el atajo a la pila.
-            Fence(parent, material, y, "Tutorial_Fence_2", GrabFloorRules.FenceGapFrom, GrabFloorRules.FenceGapTo);
+            // Alfombras del centro y el estante alto (pisos24: sin el cerco de macetas, que tapaba el camino).
             CenterRugs(parent, material, y, "Tutorial_Rugs_2");
             Shelf(parent, material, y);
 
@@ -630,13 +635,13 @@ namespace SpellSimulator.EditorTools.Map
         }
 
         /// <summary>
-        /// Estante alto (piso 2) del cerco al muro en GrabFloorRules.ShelfAngle: corta el camino directo de la llegada a la pila (hay que dar la
-        /// vuelta por las estaciones). Madera con estantes y lomos de libros, con su collider.
+        /// Estante alto (piso 2), radial, de GrabFloorRules.ShelfInner al muro en GrabFloorRules.ShelfAngle. pisos24 (Tamara): lejos de la
+        /// bajada y de las cajas, para que se pase libre. Madera con estantes y lomos de libros, con su collider.
         /// </summary>
         private static void Shelf(Transform parent, Material material, float y)
         {
             float a = GrabFloorRules.ShelfAngle, h = GrabFloorRules.ShelfHeight, d = GrabFloorRules.ShelfDepth;
-            float r0 = TutorialLecternRules.FenceR + 0.2f, r1 = TowerBuilder.WallRadius(a, 0.05f);
+            float r0 = GrabFloorRules.ShelfInner, r1 = TowerBuilder.WallRadius(a, 0.05f);
             float mid = (r0 + r1) * 0.5f, len = r1 - r0;
             Matrix4x4 m = Radial(mid, a, y);
             var b = new LowPolyMesh();
@@ -849,9 +854,10 @@ namespace SpellSimulator.EditorTools.Map
         /// <summary>
         /// pisos22 (Tamara, 2026-12-09; plano Docs/Torre/v3c/piso1.svg): la mesa 1 tapa la salida de la escalera (con 1 m para rodearla) y despues
         /// seis atriles van del lado de ADENTRO de la baranda del hueco, en orden (sentido antihorario): 2 el libro «Cómo se arma un hechizo», 3-5
-        /// los calcos (sigilo de Tierra, Columna, circulo), 6 borrar y 7 el primer hechizo, sin plantilla, que abre la cortina de la bajada. Un cerco
-        /// bajo de macetas alrededor de las alfombras del centro arma el pasillo; entre estacion y estacion hay una cuerda baja que cae al terminar
-        /// la anterior, la estacion que sigue tiene su farol prendido y, si alguien se saltea pasos, se le avisa (World.TutorialFloorGuide).
+        /// los calcos (sigilo de Tierra, Columna, circulo), 6 borrar y 7 el primer hechizo, sin plantilla: su piedra abre la puerta de la bajada
+        /// (pisos24). Un circulo chico de sogas bajas arma el borde de adentro del pasillo (pisos24: sin macetas ni alfombras en el centro); entre
+        /// estacion y estacion hay una cuerda baja que cae al terminar la anterior, la estacion que sigue tiene su farol prendido (y las hechas
+        /// tambien) y, si alguien se saltea pasos, se le avisa (World.TutorialFloorGuide).
         /// Cada cartel va detras de su estacion, en la baranda (o en la pared, el de la mesa). Angulos y radios: TutorialLecternRules.
         /// </summary>
         public const string RefillName = "Tutorial_Refill", EraseName = "Tutorial_Erase", BookStationName = "Tutorial_Book", CastName = "Tutorial_Cast";
@@ -868,8 +874,6 @@ namespace SpellSimulator.EditorTools.Map
         private const float GuideLightY = 2.4f, GuideLightRange = 3.2f, GuideLightIntensity = 2.2f;
         private static readonly Color GuideLightColor = new Color(1f, 0.8f, 0.5f);
         private static readonly Color RopeColor = new Color(0.78f, 0.6f, 0.32f), RopeTassel = new Color(0.62f, 0.17f, 0.15f);
-        private static readonly Color PlanterClay = new Color(0.66f, 0.38f, 0.24f), PlanterLeaf = new Color(0.3f, 0.5f, 0.26f);
-        private static readonly Color CurtainRed = new Color(0.62f, 0.17f, 0.15f), CurtainDark = new Color(0.45f, 0.11f, 0.1f);
         /// <summary>Sendero de la llegada (radio, angulo): de la boca de la escalera dobla hacia el lado de adentro de la mesa 1.</summary>
         private static readonly Vector2[] ArrivalRunner = { new Vector2(4.95f, 6f), new Vector2(4.75f, 354f), new Vector2(4.25f, 349f), new Vector2(3.95f, 338f) };
 
@@ -952,7 +956,7 @@ namespace SpellSimulator.EditorTools.Map
             public const string Signs = "<b>4 · Los símbolos</b>\nCalcá la <b>Columna</b>\nalrededor";
             public const string Ring = "<b>5 · El círculo</b>\nCerralo de un trazo:\nasí se lanza";
             public const string Erase = "<b>6 · Borrar</b>\nSacá las dos rayas de más\nGoma: un trazo\n[Ctrl+Z] o [G]: deshacer\nTrapo: todo";
-            public const string Final = "<b>7 · Tu primer hechizo</b>\nDibujá <b>Tierra</b> sin plantilla\ny se abre la cortina";
+            public const string Final = "<b>7 · Tu primer hechizo</b>\nDibujá <b>Tierra</b> sin plantilla\nCon la piedra, golpeá\nfuerte la puerta";
         }
 
         /// <summary>
@@ -1089,9 +1093,10 @@ namespace SpellSimulator.EditorTools.Map
         }
 
         /// <summary>
-        /// Atril 7 · TU PRIMER HECHIZO (Easel_Earth): papel fijo inclinado SIN plantilla. El hechizo sale por la cara opuesta a quien dibuja
-        /// (AwayFromViewer), abajo y detras del papel, y una piedra cae en el pedestal bajo con borde (Easel_Earth_Catch). Lanzar cualquier hechizo
-        /// desde este papel cumple la estacion y abre la cortina (World.TutorialFloorGuide). Mantiene los nombres Easel_Earth y Easel_Earth_Canvas
+        /// Atril 7 · TU PRIMER HECHIZO (Easel_Earth): papel fijo inclinado con la plantilla del sello de Tierra (sigilo + circulo; pisos24, Tamara:
+        /// «el atril de tierra no tiene la plantilla»). El hechizo sale por la cara opuesta a quien dibuja (AwayFromViewer), abajo y detras del
+        /// papel, y una piedra cae en el pedestal bajo con borde (Easel_Earth_Catch). Lanzar cualquier hechizo desde este papel cumple la estacion;
+        /// con la piedra se abre la puerta de la bajada (World.TutorialFloorGuide, World.StoneDoor). Mantiene los nombres Easel_Earth y Easel_Earth_Canvas
         /// (harness, InteractHint).
         /// </summary>
         private static (TutorialExercise exercise, DrawingCanvas canvas) FinalLectern(Transform parent, Material material, float y)
@@ -1149,29 +1154,60 @@ namespace SpellSimulator.EditorTools.Map
                 so.FindProperty("emissionSide").enumValueIndex = (int)EmissionSide.AwayFromViewer;
                 so.ApplyModifiedProperties();
             }
+            // pisos24: plantilla del sello de Tierra dibujada en el papel, como en los calcos (sigilo de tierra + el circulo que lo lanza: la
+            // piedra comun, la misma del taller de piedra de afuera). Sin paginas: no cuenta aciertos ni fallos, solo se ve.
+            var guide = canvasGo.AddComponent<TutorialPaperGuide>();
+            var gso = new SerializedObject(guide);
+            gso.FindProperty("glyphId").stringValue = "earth";
+            gso.FindProperty("withRing").boolValue = true;
+            gso.FindProperty("showAim").boolValue = false;
+            gso.FindProperty("ghostColor").colorValue = EarthGhost;
+            gso.ApplyModifiedProperties();
+            EditorUtility.SetDirty(guide);
             return (exercise, dc);
         }
 
-        /// <summary>Cerco bajo de macetas (con plantas) alrededor de las alfombras del centro: con la baranda arma el pasillo del recorrido.</summary>
-        private static void Fence(Transform parent, Material material, float y) => Fence(parent, material, y, "Tutorial_Fence_1", 0f, 0f);
+        /// <summary>
+        /// pisos24 (Tamara: «sacá lo del centro; las sogas forman ese circulo, en tramos cortos atados a postecitos»): circulo de sogas bajas
+        /// (TutorialLecternRules.RopeHeight, se saltan) en TutorialLecternRules.RingR, con un postecito cada TutorialLecternRules.RingPosts y la
+        /// soga un poco caida entre poste y poste. Un collider fino por tramo. Es el borde de adentro del pasillo del piso de dibujo.
+        /// </summary>
+        public const string RopeRingName = "Tutorial_RopeRing_1";
 
-        /// <summary>Cerco de macetas <paramref name="name"/>; las macetas entre <paramref name="gapFrom"/> y <paramref name="gapTo"/> (grados) faltan.</summary>
-        private static void Fence(Transform parent, Material material, float y, string name, float gapFrom, float gapTo)
+        private static void RopeRing(Transform parent, Material material, float y)
         {
-            const int pots = 24;
-            float r = TutorialLecternRules.FenceR, h = TutorialLecternRules.FenceHeight;
+            int n = TutorialLecternRules.RingPosts;
+            float r = TutorialLecternRules.RingR, h = TutorialLecternRules.RopeHeight;
+            const float sag = 0.05f;
             var b = new LowPolyMesh();
-            for (int i = 0; i < pots; i++)
+            for (int k = 0; k < n; k++)
             {
-                float a = 360f * i / pots;
-                if (a > gapFrom && a < gapTo) continue;
-                Matrix4x4 m = Radial(r, a, y);
-                b.Box(m * Matrix4x4.Translate(new Vector3(0f, 0.17f, 0f)), new Vector3(0.36f, 0.34f, 0.44f), PlanterClay, PlanterClay * 0.85f);
-                b.Box(m * Matrix4x4.Translate(new Vector3(0f, 0.355f, 0f)), new Vector3(0.4f, 0.035f, 0.48f), PlanterClay * 1.1f);
-                b.Box(m * Matrix4x4.Translate(new Vector3(0f, 0.44f, 0f)), new Vector3(0.28f, 0.14f, 0.38f), PlanterLeaf, PlanterLeaf * 0.8f);
-                Collider(parent, $"{name}_{i + 1}", r, a, y + h * 0.5f, new Vector3(0.4f, h, 0.54f));
+                float a0 = 360f * k / n, a1 = 360f * (k + 1) / n;
+                Vector3 p0 = TowerBuilder.Polar(r, a0, y), p1 = TowerBuilder.Polar(r, a1, y);
+                // Postecito de madera con remate de bronce y pie de hierro.
+                b.Box(Matrix4x4.Translate(p0 + Vector3.up * ((h + 0.06f) * 0.5f)), new Vector3(0.06f, h + 0.06f, 0.06f), WoodDark);
+                b.Box(Matrix4x4.Translate(p0 + Vector3.up * (h + 0.07f)), new Vector3(0.08f, 0.03f, 0.08f), Brass);
+                b.Box(Matrix4x4.Translate(p0 + Vector3.up * 0.015f), new Vector3(0.14f, 0.03f, 0.14f), Iron);
+                // Soga en dos tramos que bajan al medio (atada arriba de cada poste).
+                Vector3 top0 = p0 + Vector3.up * h, top1 = p1 + Vector3.up * h, low = (p0 + p1) * 0.5f + Vector3.up * (h - sag);
+                RopeSpan(b, top0, low);
+                RopeSpan(b, low, top1);
+                Vector3 d = p1 - p0;
+                var col = new GameObject($"{RopeRingName}_{k + 1}");
+                col.transform.SetParent(parent, false);
+                col.transform.localPosition = (p0 + p1) * 0.5f + Vector3.up * (h * 0.5f);
+                col.transform.localRotation = Quaternion.LookRotation(d.normalized);
+                col.AddComponent<BoxCollider>().size = new Vector3(0.1f, h, d.magnitude);
+                col.isStatic = true;
             }
-            MapBuilder.Place(name, parent, MapBuilder.SaveMesh(b.Build(name)), material, parent.position, Quaternion.identity).isStatic = true;
+            MapBuilder.Place(RopeRingName, parent, MapBuilder.SaveMesh(b.Build(RopeRingName)), material, parent.position, Quaternion.identity).isStatic = true;
+        }
+
+        /// <summary>Tramo recto de soga de <paramref name="a"/> a <paramref name="b"/> (un poco mas largo: las juntas no se abren).</summary>
+        private static void RopeSpan(LowPolyMesh mesh, Vector3 a, Vector3 b)
+        {
+            Vector3 d = b - a;
+            mesh.Box(Matrix4x4.TRS((a + b) * 0.5f, Quaternion.LookRotation(d.normalized), Vector3.one), new Vector3(0.03f, 0.03f, d.magnitude + 0.02f), RopeColor);
         }
 
         /// <summary>
@@ -1203,9 +1239,7 @@ namespace SpellSimulator.EditorTools.Map
             return go;
         }
 
-        /// <summary>Alfombras del centro (solo decoracion, sin collider): una grande redonda y cuatro chicas alrededor.</summary>
-        private static void CenterRugs(Transform parent, Material material, float y) => CenterRugs(parent, material, y, "Tutorial_Rugs_1");
-
+        /// <summary>Alfombras del centro del piso 2 (solo decoracion, sin collider): una grande redonda y cuatro chicas alrededor.</summary>
         private static void CenterRugs(Transform parent, Material material, float y, string name)
         {
             var b = new LowPolyMesh();
@@ -1336,41 +1370,9 @@ namespace SpellSimulator.EditorTools.Map
             var rails = new LowPolyMesh();
             HoleRail(rails, parent, material, "Tutorial_Rail_1", y, o);
 
-            // pisos22 (Tamara: «una cortina que se abre sola al lanzar el primer hechizo, sin candado»): una cortina roja de pared a baranda,
-            // colgada de una viga. Es un cuerpo fisico por guion (TutorialCloth.SetScripted): nada la mueve hasta que se lanza el hechizo del
-            // atril 7; entonces se suelta, sube hacia el techo y deja pasar (World.TutorialFloorGuide).
-            float inner = TowerBuilder.RampInner + 0.07f, outer = TowerBuilder.InnerRadius - 0.05f, width = outer - inner;
-            float mid = (inner + outer) * 0.5f;
-            var cloth = new LowPolyMesh();
-            const int folds = 7;
-            for (int i = 0; i < folds; i++)
-            {
-                float w = width / folds;
-                float x = -width * 0.5f + w * (i + 0.5f);
-                float dz = i % 2 == 0 ? 0.035f : -0.035f;
-                float h = ClothHeight - (i % 3) * 0.05f;
-                cloth.Box(Matrix4x4.Translate(new Vector3(x, (ClothHeight - h) * 0.5f, dz)), new Vector3(w * 1.02f, h, 0.04f), i % 2 == 0 ? CurtainRed : CurtainDark);
-            }
-            cloth.Box(Matrix4x4.Translate(new Vector3(0f, -ClothHeight * 0.5f + 0.06f, 0f)), new Vector3(width, 0.06f, 0.1f), Brass);   // fleco dorado
-            cloth.Box(Matrix4x4.Translate(new Vector3(0f, ClothHeight * 0.5f - 0.02f, 0f)), new Vector3(width, 0.04f, 0.09f), WoodDark);
-            Vector3 center = o + TowerBuilder.Polar(mid, ClothAngle, y + ClothLift + ClothHeight * 0.5f);
-            Quaternion rot = Quaternion.Euler(0f, -ClothAngle, 0f);
-            var go = MapBuilder.Place(ClothName, props, MapBuilder.SaveMesh(cloth.Build("Tutorial_Cloth")), material, center, rot);
-            go.isStatic = false;
-            var col = go.AddComponent<BoxCollider>();
-            col.size = new Vector3(width, ClothHeight, 0.12f);
-            var rb = go.AddComponent<Rigidbody>();
-            rb.mass = 18f;
-            rb.useGravity = false;
-            rb.interpolation = RigidbodyInterpolation.Interpolate;
-            var curtain = go.AddComponent<TutorialCloth>();
-            curtain.SetScripted(true);
-
-            // Viga de la que cuelga (fija, sin collider: la tela la cubre).
-            var beam = new LowPolyMesh();
-            Matrix4x4 at = Radial(mid, ClothAngle, y + ClothLift + ClothHeight + 0.05f);
-            beam.Box(at, new Vector3(TowerBuilder.InnerRadius - TowerBuilder.RampInner + 0.1f, 0.14f, 0.16f), Wood, WoodDark);
-            MapBuilder.Place("Tutorial_ClothBeam", parent, MapBuilder.SaveMesh(beam.Build("Tutorial_ClothBeam")), material, o, Quaternion.identity).isStatic = true;
+            // pisos24 (Tamara): la bajada la tapa una puerta con bisagra y traba que se abre USANDO la piedra del atril 7 (antes una cortina
+            // que se abria sola al lanzar el hechizo).
+            StoneDoor stoneDoor = BuildStoneDoor(parent, props, material, y);
 
             // Restos de versiones anteriores que cuelgan de la raiz de la escena o de la torre (no los borra el Build): el caballete del viento
             // viejo y la mesa chica de cuadernos y sus hojas.
@@ -1392,11 +1394,11 @@ namespace SpellSimulator.EditorTools.Map
             var (castStep, finalCanvas) = FinalLectern(parent, material, y);
             steps[6] = castStep;
 
-            // El pasillo: cerco de macetas alrededor de las alfombras del centro, sendero de la llegada y cuerdas.
-            Fence(parent, material, y);
-            CenterRugs(parent, material, y);
+            // El pasillo: circulo chico de sogas en el centro (pisos24: sin macetas ni alfombras), sendero de la llegada y cuerdas, que salen del
+            // circulo y van atadas a sus propios postecitos.
+            RopeRing(parent, material, y);
             Runner(parent, material, y, "Tutorial_Runner_1", ArrivalRunner, 0.5f);
-            float ropeFrom = TutorialLecternRules.FenceR + 0.15f;
+            float ropeFrom = TutorialLecternRules.RingOuter + 0.04f;
             var ropes = new GameObject[TutorialLecternRules.RopeAngles.Length];
             for (int i = 0; i < ropes.Length; i++)
             {
@@ -1434,8 +1436,83 @@ namespace SpellSimulator.EditorTools.Map
             var guideGo = new GameObject(GuideName);
             guideGo.transform.SetParent(parent, false);
             var guide = guideGo.AddComponent<TutorialFloorGuide>();
-            guide.Configure(steps, stands, guides, ropes, shortcuts, skips, curtain, finalCanvas, BasicsBookId, 1);
+            guide.Configure(steps, stands, guides, ropes, shortcuts, skips, stoneDoor, finalCanvas, BasicsBookId, 1);
             EditorUtility.SetDirty(guide);
+        }
+
+        /// <summary>
+        /// pisos24 (Tamara: «la puerta se abre USANDO la piedra, empujandola o tirandola; toda con fisica»): puerta de madera de pared a baranda
+        /// en <see cref="StoneDoorAngle"/>. La hoja es un Rigidbody con HingeJoint de eje vertical anclado al muro (su origen es la bisagra; la hoja
+        /// va por su -X local, hacia la baranda) y lleva Movable: el jugador la agarra o la empuja, pero trabada solo se mueve el juego de la
+        /// bisagra. La traba es un pasador de hierro del lado de atras (-Z, hacia la bajada), en la punta libre, metido en una grapa de la
+        /// baranda: el jugador no llega. La suelta un golpe fuerte de la piedra (World.StoneDoor, StoneDoorRules) y el pasador cae con fisica.
+        /// </summary>
+        private static StoneDoor BuildStoneDoor(Transform parent, Transform props, Material material, float y)
+        {
+            float a = StoneDoorAngle, H = StoneDoorHeight, T = StoneDoorThickness;
+            float hingeR = TowerBuilder.WallRadius(a, 0.1f), freeR = TowerBuilder.RampInner + 0.1f, width = hingeR - freeR;
+            Vector3 o = parent.position;
+            Quaternion rot = Quaternion.Euler(0f, -a, 0f);   // +X radial hacia afuera; +Z hacia los angulos crecientes (el lado de quien llega)
+            Vector3 hinge = o + TowerBuilder.Polar(hingeR, a, y + StoneDoorLift);
+
+            // Hoja: tablas verticales, dos flejes de hierro con sus bisagras y, del lado de quien llega, una chapa con un tirador.
+            var m = new LowPolyMesh();
+            const int planks = 6;
+            float pw = width / planks;
+            for (int i = 0; i < planks; i++)
+                m.Box(Matrix4x4.Translate(new Vector3(-pw * (i + 0.5f), H * 0.5f, 0f)), new Vector3(pw - 0.012f, H - (i % 2) * 0.03f, T), i % 2 == 0 ? Wood : Wood * 0.88f, WoodDark);
+            foreach (float band in new[] { 0.35f, H - 0.35f })
+            {
+                m.Box(Matrix4x4.Translate(new Vector3(-width * 0.5f, band, 0f)), new Vector3(width - 0.03f, 0.08f, T + 0.016f), Iron);
+                m.Box(Matrix4x4.Translate(new Vector3(-0.03f, band, 0f)), new Vector3(0.1f, 0.15f, T + 0.03f), Iron);
+            }
+            m.Box(Matrix4x4.Translate(new Vector3(-width + 0.2f, 1.05f, T * 0.5f + 0.006f)), new Vector3(0.12f, 0.22f, 0.012f), Iron);
+            m.Box(Matrix4x4.Translate(new Vector3(-width + 0.2f, 1.05f, T * 0.5f + 0.04f)), new Vector3(0.04f, 0.14f, 0.04f), Brass);
+            var go = MapBuilder.Place(StoneDoorName, props, MapBuilder.SaveMesh(m.Build("Tutorial_StoneDoor")), material, hinge, rot);
+            go.isStatic = false;
+            var col = go.AddComponent<BoxCollider>();
+            col.center = new Vector3(-width * 0.5f, H * 0.5f, 0f);
+            col.size = new Vector3(width, H, T);
+            var rb = go.AddComponent<Rigidbody>();
+            rb.mass = StoneDoorMass;
+            rb.useGravity = true;
+            rb.angularDamping = 1.2f;
+            rb.interpolation = RigidbodyInterpolation.Interpolate;
+            rb.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
+            var joint = go.AddComponent<HingeJoint>();
+            joint.anchor = Vector3.zero;
+            joint.axis = Vector3.up;
+            joint.autoConfigureConnectedAnchor = true;   // anclada al mundo en la pose cerrada
+            joint.useSpring = false;
+            joint.useLimits = true;
+            joint.limits = new JointLimits { min = -StoneDoorRules.LatchedPlay, max = StoneDoorRules.LatchedPlay };
+
+            // Traba: pasador del lado de atras, en la punta libre; sobresale de la hoja y entra en la grapa de la baranda.
+            var bm = new LowPolyMesh();
+            bm.Box(Matrix4x4.identity, new Vector3(0.26f, 0.05f, 0.05f), Iron);
+            bm.Box(Matrix4x4.Translate(new Vector3(0.06f, 0.05f, 0f)), new Vector3(0.025f, 0.08f, 0.025f), Iron);
+            Vector3 boltLocal = new Vector3(-width + 0.03f, 1.05f, -T * 0.5f - 0.035f);
+            var bolt = MapBuilder.Place(StoneDoorName + "_Bolt", go.transform, MapBuilder.SaveMesh(bm.Build("Tutorial_StoneDoorBolt")), material,
+                go.transform.TransformPoint(boltLocal), rot);
+            bolt.isStatic = false;
+            bolt.AddComponent<BoxCollider>().size = new Vector3(0.26f, 0.09f, 0.06f);   // solo cuando cae (World.StoneDoor la apaga mientras traba)
+
+            // Grapa de la baranda (fija, sin collider) y la viga de arriba (dintel).
+            var fixedParts = new LowPolyMesh();
+            Vector3 staple = go.transform.TransformPoint(new Vector3(-width - 0.05f, 1.05f, -T * 0.5f - 0.035f)) - o;
+            fixedParts.Box(Matrix4x4.TRS(staple, rot, Vector3.one), new Vector3(0.05f, 0.14f, 0.09f), Iron);
+            float mid = (TowerBuilder.RampInner + TowerBuilder.InnerRadius) * 0.5f;
+            fixedParts.Box(Radial(mid, a, y + StoneDoorLift + H + 0.1f), new Vector3(TowerBuilder.InnerRadius - TowerBuilder.RampInner + 0.1f, 0.14f, 0.16f), Wood, WoodDark);
+            MapBuilder.Place(StoneDoorName + "_Frame", parent, MapBuilder.SaveMesh(fixedParts.Build("Tutorial_StoneDoorFrame")), material, o, Quaternion.identity).isStatic = true;
+
+            var movable = go.AddComponent<Movable>();
+            var so = new SerializedObject(movable);
+            so.FindProperty("objectName").stringValue = "puerta";
+            so.ApplyModifiedPropertiesWithoutUndo();
+            var door = go.AddComponent<StoneDoor>();
+            door.Configure(bolt.transform);
+            EditorUtility.SetDirty(door);
+            return door;
         }
 
         /// <summary>Libro del atril 2 del piso de dibujo (glifos.json; lo pone MapDetails.LibraryBooks).</summary>

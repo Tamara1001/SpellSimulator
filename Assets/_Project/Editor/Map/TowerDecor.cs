@@ -86,7 +86,7 @@ namespace SpellSimulator.EditorTools.Map
                 Sconce(b, 252f, y + 1.75f, -0.7f);
                 Plant(b, root, Wall(288f, 0.42f, y), 0.7f, 13);
                 Plant(b, root, Wall(324f, 0.42f, y), 0.65f, 14);
-                Rug(b, new Vector3(0.6f, y + 0.003f, 0.4f), 1.25f, RugTones[0]);                      // bajo la mesa del estudio (llega a r 2,0 < 2,4)
+                // pisos24 (Tamara: «sacá lo del centro»): sin la alfombra que quedaba de la mesa vieja del estudio; el centro es el circulo de sogas.
                 tris += Finish(root, b, material, "TowerDecor_Piso1");
             }
 
@@ -103,11 +103,8 @@ namespace SpellSimulator.EditorTools.Map
                 // piso-agarre21: sin la planta de 234 (ahi va el cartel de la diana, a r 4,9).
                 foreach (float a in new[] { 288f, 324f })
                     Plant(b, root, Wall(a, 0.42f, y), 0.68f, 15 + (int)a);
-                // Rincon de lectura en el disco NORTE (r 2-3), fuera del recorrido del tutorial (piso-agarre21: el sendero y las estaciones van por el
-                // sur, de 0 a 198): silla mirando al centro y pila de libros. Sin farol en el piso (tutorial17, Tamara: era una lampara tiesa,
-                // horneada en la malla estatica: parecia agarrable y no se movia).
-                TowerBuilder.Chair(root, material, TowerBuilder.Polar(2.7f, 100f, y), FacingCenterYaw(100f));
-                BookStack(b, TowerBuilder.Polar(2.85f, 86f, y), 4, 31);
+                // pisos24 (Tamara: «sacá la silla que quedó suelta en el medio»): sin el rincon de lectura (silla movible y pila de libros a r 2,7-2,85,
+                // justo en el pasillo de las estaciones 2 y 3).
                 tris += Finish(root, b, material, "TowerDecor_Piso2");
             }
 
