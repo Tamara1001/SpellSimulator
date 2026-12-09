@@ -29,6 +29,16 @@
 >    - **Lo demás de la tanda 22:** el **farol de la terraza eliminado** (brilla el marco del cartel), el **espejo** a la altura nueva, las
 >      **casitas** detrás de la torre (captura), las **banderas** (la sombra sigue la tela), **«Mundo destruible»** en Ajustes y al crear la sala,
 >      y el **multijugador**: tinta en superficies compartida y el avatar con torso y brazos. Procedimiento con bots en `Logs/tanda/multiplayer22.md`.
+>    - **Piso 2 nuevo y estación 1 frente a la escalera (pisos22 v2, `26491736`):** el piso 2 sobre la baranda, en el orden del camino, y la
+>      estación 1 de los dos pisos frente al pie de la escalera. Entra en el `MapBuilder.Build()` del paso 2.
+>    - **Lentes de tinta (lentes22, `e4aafd92`):** con las lentes puestas, una **placa al costado de cada lienzo leído** (estado del sello,
+>      sigilo y %, elemento, signos, forma, potencia y «→ qué sale») y otra **encima del objeto mirado** (masa, si arde, mojado, se puede
+>      escribir, tintero…). La etiqueta del atril se apaga y la de cada caja suma su masa. Sacarse las lentes: no queda ninguna placa.
+>      Profiler sin GC Alloc por cuadro. Capturas `Docs/Capturas/lab/lentes22_lienzo.png` y `lentes22_objeto.png` (ver `Logs/tanda/lentes22.md`).
+>    - **Brushbuddy (brushbuddy22, `5f4e8ad7`):** el **«no» sale desde las patitas** (al alegrarse solo se menea la cola; mojado dice que no
+>      con la cabecita); **parado mira al frente** con el **sombrero en la punta** de la cabeza; **agarrado, al bajar la mano se apoya en el
+>      piso** (se dobla y acuesta la cola) sin atravesarlo. Si se dobla para el lado feo, invertir `flat` en `FoldOnFloor`; si parado mira
+>      abajo, ajustar `BrushbuddyPoseMath.HeadLevel` (KI-160).
 
 > ## **BUILD INTERMEDIA 7** (sigue pendiente si no se hizo; el Build de la 8 lo incluye)
 >
@@ -1113,6 +1123,10 @@ L20c), mapa-nexo20 y piso-dibujo20.
      (L22a)» (N ≥ 40 botones, 0 al ras) y el del piso 1 (7 estaciones en orden, 7 carteles, cortina por guion sin candado, atril 7 sin
      plantilla, guía con 6 cuerdas y 7 faroles, sin carteles viejos ni tomo de la tierra). A mano: lo del bloque de arriba. Multijugador con
      bots según `Logs/tanda/multiplayer22.md`. Si algo falla, pasar el log a la PC2 con el nombre de la tanda.
+218. **Tanda 22, segunda parte (intermedia 9):** pisos22 v2 `26491736` (piso 2 y estación 1 frente a la escalera; pide el Build del mapa),
+     lentes22 `e4aafd92` y brushbuddy22 `5f4e8ad7` (solo código, entran en las builds del bloque de arriba). EditMode en la PC2:
+     **1824/1824**. Nuevos: `InkLensTextTests` (11) y `BrushbuddyPoseMathTests` (8); confirmar también `BrushbuddyReactionsTests`,
+     `BrushbuddyMotionTests` y `BrushbuddyGrabMathTests`. A mano: lo del bloque de arriba (lentes y Brushbuddy en PC y Quest).
 
 ## 4. HarnessTutorials, solo los ejercicios nuevos
 
