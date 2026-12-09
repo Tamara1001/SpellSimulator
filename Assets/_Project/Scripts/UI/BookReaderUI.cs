@@ -210,7 +210,7 @@ namespace SpellSimulator.UI
             Keyboard keyboard = Keyboard.current;
             if (keyboard != null && keyboard.escapeKey.wasPressedThisFrame) { Close(); return; }
             Gamepad gamepad = Gamepad.current;
-            if (gamepad != null && gamepad.buttonEast.wasPressedThisFrame) { Close(); return; }
+            if (gamepad != null && (gamepad.buttonEast.wasPressedThisFrame || gamepad.startButton.wasPressedThisFrame)) { Close(); return; }
             int delta = input != null ? input.PageDelta : 0;
             if (delta == 0 && gamepad != null)
             {

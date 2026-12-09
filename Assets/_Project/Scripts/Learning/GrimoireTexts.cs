@@ -193,6 +193,26 @@ namespace SpellSimulator.Learning
                 Row("Palmas", "juntalas y abrilas: grimorio", 44) +
                 Row("Marco", "pulgares e índices: lienzo de frente", 44) +
                 Row("Reloj", "mirá la hora: izq. objetos, der. botones · palma izq. + pellizco: menú", 44)),
+            // tanda gamepad21: el mando completo, coherente con PC (Docs/GAME_DESIGN.md → «Mando»; PlayerInputReader.Gamepad).
+            new GrimoireSpread(
+                "Mando",
+                Row("Stick izq.", "caminar; clic: correr", 44) +
+                Row("Stick der.", "mirar; clic: agacharse", 44) +
+                Row("A", "saltar", 44) +
+                Row("RT", "agarrar (E)", 44) +
+                Row("LT", "usar (clic izq.)", 44) +
+                Row("B", "deshacer; mantenido + stick der.: gira lo sostenido", 44) +
+                Row("X", "recargar; mantenida: cambia la tinta", 44) +
+                Row("Y", "grimorio", 44) +
+                Row("LB", "arrojar", 44) +
+                Row("RB", "dar vuelta la hoja; mantenido: zoom", 44),
+                "Mando: menú y vista",
+                Row("Cruceta ▲▼", "acercar o alejar lo sostenido; tamaño de la goma", 44) +
+                Row("Cruceta ◀▶", "páginas; sin páginas a mano: objeto anterior / siguiente", 44) +
+                Row("Select", "vista completa; con el grimorio abierto: lo fija", 44) +
+                Row("Select mantenido", "1,5 s: reiniciar el mundo", 44) +
+                Row("Start", "pausa; en el menú, volver", 44) +
+                Row("En red", "jugadores y código: grimorio, «Jugadores»", 44)),
         };
 
         /// <summary>Texto de la pagina izquierda del indice de glifos.</summary>

@@ -41,8 +41,19 @@ namespace SpellSimulator.Tests
         [Test]
         public void Gamepad_TraduceYOmite()
         {
-            string r = ControlScheme.ConvertHints("Clic: dibujar | Clic der.: deshacer | Rueda: tamaño | E: agarrar", ControlDevice.Gamepad);
-            Assert.AreEqual("LT: dibujar | B: deshacer | RT: agarrar", r);
+            string r = ControlScheme.ConvertHints("Clic: dibujar | Ctrl+Z: deshacer | Rueda: tamaño | E: agarrar", ControlDevice.Gamepad);
+            Assert.AreEqual("LT: dibujar | B: deshacer | Cruceta ▲▼: tamaño | RT: agarrar", r);
+            Assert.AreEqual("Cruceta ▲▼: tamaño", ControlScheme.ConvertHints("Rueda: tamaño | 5-0: grosor", ControlDevice.Gamepad));
+        }
+
+        [Test]
+        public void Gamepad_MapaCompleto_SinHuecosDePc()
+        {
+            // tanda gamepad21: lo que antes se omitia en el mando ahora tiene boton.
+            string r = ControlScheme.ConvertHints("V: tinta | Tab: vista | Esc: pausa | Retroceso: reiniciar | Clic der.+mouse: girar | 1-0: objeto", ControlDevice.Gamepad);
+            Assert.AreEqual("X mantenida: tinta | Select: vista | Start: pausa | Select mantenido: reiniciar | B mantenido + stick der.: girar | Cruceta ◀▶: objeto", r);
+            Assert.AreEqual(KeyShape.Pill, ControlScheme.ShapeOf("Select mantenido"));
+            Assert.AreEqual(KeyShape.Pill, ControlScheme.ShapeOf("Cruceta ▲▼"));
         }
 
         [Test]

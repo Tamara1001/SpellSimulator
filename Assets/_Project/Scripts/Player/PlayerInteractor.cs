@@ -301,7 +301,16 @@ namespace SpellSimulator.Player
         private void HandleHotbarKeys()
         {
             int key = HotbarMath.ClampKey(inputReader.HotbarKey, SlotCount);
+            // Mando: cruceta izquierda / derecha = objeto anterior / siguiente, salvo con paginas a mano (ahi pasa la hoja).
+            if (key < 0 && inputReader.PadSlotStep != 0 && !HoldsPageable && !BookReaderOpenOrGrimoire())
+                key = HotbarMath.Step(inventory.ActiveSlot, inputReader.PadSlotStep, SlotCount);
             if (key >= 0) SelectSlotInternal(key);
+        }
+
+        private static bool BookReaderOpenOrGrimoire()
+        {
+            Learning.Grimoire book = Learning.Grimoire.Instance;
+            return UI.BookReaderUI.IsOpen || (book != null && book.IsOpen);
         }
 
         // ---------------------------------------------------------------- entrada: otras acciones

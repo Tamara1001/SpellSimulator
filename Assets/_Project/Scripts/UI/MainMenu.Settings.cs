@@ -44,7 +44,7 @@ namespace SpellSimulator.UI
 
         // Controles y ayuda.
         private ControlDevice helpDevice;
-        private Button helpPcTab, helpVrTab;
+        private Button helpPcTab, helpVrTab, helpPadTab;
         private Label helpLeft, helpRight;
         private ScrollView helpScroll, helpScrollRight;
 
@@ -325,7 +325,9 @@ namespace SpellSimulator.UI
             tabs.AddToClassList("ms-tabs");
             helpPcTab = SheetButton("Teclado y mouse", "ms-tab", () => ShowHelp(ControlDevice.Pc), helpOrder);
             helpVrTab = SheetButton("Realidad virtual", "ms-tab", () => ShowHelp(ControlDevice.Vr), helpOrder);
+            helpPadTab = SheetButton("Mando", "ms-tab", () => ShowHelp(ControlDevice.Gamepad), helpOrder);
             tabs.Add(helpPcTab);
+            tabs.Add(helpPadTab);
             tabs.Add(helpVrTab);
             head.Add(tabs);
             var rule = new VisualElement { pickingMode = PickingMode.Ignore };
@@ -352,12 +354,21 @@ namespace SpellSimulator.UI
         /// <summary>Llena la hoja de ayuda con los textos de <see cref="GrimoireTexts"/> (fuente unica de los controles, con GAME_DESIGN).</summary>
         private void ShowHelp(ControlDevice device)
         {
-            helpDevice = device == ControlDevice.Vr ? ControlDevice.Vr : ControlDevice.Pc;
+            helpDevice = device;
             bool vr = helpDevice == ControlDevice.Vr;
-            helpPcTab.EnableInClassList("ms-tab--on", !vr);
+            bool pad = helpDevice == ControlDevice.Gamepad;
+            helpPcTab.EnableInClassList("ms-tab--on", !vr && !pad);
             helpVrTab.EnableInClassList("ms-tab--on", vr);
+            helpPadTab.EnableInClassList("ms-tab--on", pad);
             GrimoireSpread moving = GrimoireTexts.Controls[0], hands = GrimoireTexts.Controls[1], objects = GrimoireTexts.Magic[1];
-            if (vr)
+            if (pad)
+            {
+                // tanda gamepad21: la ultima hoja de Controles es la del mando.
+                GrimoireSpread padSpread = GrimoireTexts.Controls[GrimoireTexts.Controls.Length - 1];
+                helpLeft.text = HelpBlock(padSpread.LeftTitle, padSpread.LeftBody);
+                helpRight.text = HelpBlock(padSpread.RightTitle, padSpread.RightBody) + HelpBlock(objects.LeftTitle, objects.LeftBody);
+            }
+            else if (vr)
             {
                 helpLeft.text = HelpBlock(hands.RightTitle, hands.RightBody);
                 helpRight.text = HelpBlock(objects.LeftTitle, objects.LeftBody);
@@ -370,6 +381,14 @@ namespace SpellSimulator.UI
             }
             helpScroll.scrollOffset = Vector2.zero;
             helpScrollRight.scrollOffset = Vector2.zero;
+        }
+
+        /// <summary>Pestañas de ayuda en orden PC → Mando → VR; izquierda / derecha pasan a la vecina (sin dar la vuelta).</summary>
+        private static ControlDevice HelpTabStep(ControlDevice current, int side)
+        {
+            int i = current == ControlDevice.Pc ? 0 : current == ControlDevice.Gamepad ? 1 : 2;
+            i = UnityEngine.Mathf.Clamp(i + (side < 0 ? -1 : 1), 0, 2);
+            return i == 0 ? ControlDevice.Pc : i == 1 ? ControlDevice.Gamepad : ControlDevice.Vr;
         }
 
         private static string HelpBlock(string title, string body) =>
@@ -403,7 +422,7 @@ namespace SpellSimulator.UI
             state = State.Help;
             ShowHelp(PlatformDetector.IsVR ? ControlDevice.Vr : ControlDeviceTracker.Current);
             RevealSheet(helpPanel);
-            (helpDevice == ControlDevice.Vr ? helpVrTab : helpPcTab).Focus();
+            (helpDevice == ControlDevice.Vr ? helpVrTab : helpDevice == ControlDevice.Gamepad ? helpPadTab : helpPcTab).Focus();
         }
 
         public void CloseHelp()
@@ -555,7 +574,7 @@ namespace SpellSimulator.UI
                     ShowSettingsTab(side > 0);
                     (side > 0 ? settingsVideoTab : settingsControlTab).Focus();
                 }
-                else if (!settings) ShowHelp(side < 0 ? ControlDevice.Pc : ControlDevice.Vr);
+                else if (!settings) ShowHelp(HelpTabStep(helpDevice, side));
             }
             else if (!settings && move == 0 && side == 0 && kb != null && helpScroll != null)
             {

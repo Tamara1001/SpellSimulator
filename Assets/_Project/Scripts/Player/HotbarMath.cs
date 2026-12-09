@@ -20,5 +20,14 @@ namespace SpellSimulator.Player
 
         /// <summary>Tecla valida (0..slotCount-1) o -1 si se ignora.</summary>
         public static int ClampKey(int key, int slotCount) => key >= 0 && key < slotCount ? key : -1;
+
+        /// <summary>Slot anterior (dir &lt; 0) o siguiente de la barra, en circulo (cruceta del mando, tanda gamepad21). -1 sin slots.</summary>
+        public static int Step(int active, int dir, int slotCount)
+        {
+            if (slotCount <= 0) return -1;
+            int s = dir > 0 ? 1 : dir < 0 ? -1 : 0;
+            int next = ((active < 0 ? 0 : active) + s) % slotCount;
+            return next < 0 ? next + slotCount : next;
+        }
     }
 }

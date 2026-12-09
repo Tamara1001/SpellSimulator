@@ -536,7 +536,7 @@ namespace SpellSimulator.UI
         {
             Keyboard k = Keyboard.current;
             Gamepad g = Gamepad.current;
-            bool back = (k != null && k.escapeKey.wasPressedThisFrame) || (g != null && g.buttonEast.wasPressedThisFrame)
+            bool back = (k != null && k.escapeKey.wasPressedThisFrame) || (g != null && (g.buttonEast.wasPressedThisFrame || g.startButton.wasPressedThisFrame))
                 || (vrBackAction != null && vrBackAction.WasPressedThisFrame());
             bool submit = (k != null && (k.enterKey.wasPressedThisFrame || k.numpadEnterKey.wasPressedThisFrame || k.spaceKey.wasPressedThisFrame))
                 || (g != null && g.buttonSouth.wasPressedThisFrame);

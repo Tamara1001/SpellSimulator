@@ -5,6 +5,10 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-09 — Mando completo (gamepad21): Start pausa, Select separado y los atajos que faltaban
+
+- Start = Esc; Select toque = vista completa o fijar el grimorio, mantenido 1,5 s = reiniciar (antes hacía las dos cosas a la vez); X mantenida = cambiar de tinta; RB toque = dar vuelta la hoja, mantenido = zoom; B toque = deshacer, B mantenido + stick der. = girar lo sostenido (como en PC desde controles21); cruceta ▲▼ = rueda; ◀▶ = páginas u objeto de la barra (`HotbarMath.Step`). Lógica de toque/mantener en `GamepadTapHold` y `PlayerInputReader.Gamepad`. Ayuda y grimorio con hoja «Mando»; GAME_DESIGN con la tabla. Tests `GamepadMapTests` (5) y `ControlSchemeTests`.
+
 ## 2026-12-09 — VR (munecas21): un mini menú en cada muñeca con el gesto de mirar la hora
 
 - Las dos muñecas abren con el mismo gesto: dorso a los ojos, muñeca en la mirada y de costado, mano quieta y sostenido 0,25 s, una por vez (`VrWristWatchMath`, puro, con `VrWristWatchMathTests`; `VrWristGesture`, con `LogPoses` para calibrar en el Quest). Antes se abría mostrando la palma, al revés de un reloj y en el gesto del sistema del Quest con manos.

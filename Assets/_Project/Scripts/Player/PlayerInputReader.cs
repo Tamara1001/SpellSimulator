@@ -229,7 +229,7 @@ namespace SpellSimulator.Player
 
             // Uso Secundario (Click Derecho, Boton East de Gamepad, o Boton A del controlador VR)
             secondaryUseToolAction = new InputAction("SecondaryUseTool", InputActionType.Button);
-            secondaryUseToolAction.AddBinding("<Gamepad>/buttonEast");
+            // Mando: B toque = deshacer, B mantenido = girar lo sostenido (PlayerInputReader.Gamepad, tanda gamepad21).
             // controles21: el clic derecho queda solo para rotar lo sostenido; deshacer es Ctrl+Z o G (el clic de la rueda deja
             // flotando). VR: X o un toque de B, en la mano que no dibuja (ReadVr).
             secondaryUseToolAction.AddCompositeBinding("ButtonWithOneModifier")
@@ -240,13 +240,13 @@ namespace SpellSimulator.Player
             // Recargar tinta
             reloadAction = new InputAction("Reload", InputActionType.Button);
             reloadAction.AddBinding("<Keyboard>/r");
-            reloadAction.AddBinding("<Gamepad>/buttonWest");
+            // Mando: X toque = recargar, mantenida = cambiar la tinta (PlayerInputReader.Gamepad, tanda gamepad21).
             inkCycleAction = new InputAction("InkCycle", InputActionType.Button);
             inkCycleAction.AddBinding("<Keyboard>/v");
 
             resetWorldAction = new InputAction("ResetWorld", InputActionType.Button);
             resetWorldAction.AddBinding("<Keyboard>/backspace");
-            resetWorldAction.AddBinding("<Gamepad>/select");
+            // Mando: Select mantenido 1,5 s (PlayerInputReader.Gamepad); antes Select reiniciaba y fijaba el grimorio a la vez.
             // VR: Y (izquierda) se lee en Update (toque = grimorio, mantener = reiniciar el mundo).
 
             gripLeftAction = new InputAction("GripL", InputActionType.Button);
@@ -275,7 +275,7 @@ namespace SpellSimulator.Player
 
             zoomAction = new InputAction("Zoom", InputActionType.Button);
             zoomAction.AddBinding("<Keyboard>/leftAlt");
-            zoomAction.AddBinding("<Gamepad>/dpad/up");
+            // Mando: RB mantenido (la cruceta arriba / abajo pasa a ser la rueda).
             remoteAction = new InputAction("RemoteGrab", InputActionType.Button);
             rotateAction = new InputAction("RotateHeld", InputActionType.Button);
             rotateAction.AddBinding("<Mouse>/rightButton");
@@ -283,7 +283,7 @@ namespace SpellSimulator.Player
             debugAction.AddBinding("<Keyboard>/f3");
             bookFocusAction = new InputAction("BookFocus", InputActionType.Button);
             bookFocusAction.AddBinding("<Keyboard>/b");
-            bookFocusAction.AddBinding("<Gamepad>/select");
+            // Mando: Select con el grimorio abierto (PlayerInputReader.Gamepad).
             hotbarActions = new InputAction[3];
             for (int i = 0; i < hotbarActions.Length; i++)
             {
@@ -304,6 +304,7 @@ namespace SpellSimulator.Player
             crouchKeyAction.AddBinding("<Gamepad>/rightStickPress"); // terraza18: el mando tambien alterna (antes era mantener)
             escapeAction = new InputAction("Escape", InputActionType.Button);
             escapeAction.AddBinding("<Keyboard>/escape");
+            escapeAction.AddBinding("<Gamepad>/start"); // pausa / volver (tanda gamepad21)
 
             throwAction = new InputAction("Throw", InputActionType.Button);
             throwAction.AddBinding("<Keyboard>/q");
@@ -312,7 +313,7 @@ namespace SpellSimulator.Player
 
             flipAction = new InputAction("Flip", InputActionType.Button);
             flipAction.AddBinding("<Keyboard>/f");
-            flipAction.AddBinding("<Gamepad>/rightShoulder");
+            // Mando: RB toque (PlayerInputReader.Gamepad; mantenido es zoom).
             // VR: sin atajo (el click del stick derecho abre el menu, ver VrUiPanel).
 
             focusAction = new InputAction("Focus", InputActionType.Button);
@@ -455,6 +456,7 @@ namespace SpellSimulator.Player
             IsFocusHeld = focusAction.IsPressed();
             PageDelta = (pageNextAction.triggered ? 1 : 0) - (pagePrevAction.triggered && !undoCombo ? 1 : 0);
             Scroll = scrollAction.ReadValue<float>();
+            ReadGamepad();
             ReadVr();
             if (IsTogglingBook)
             {
@@ -647,7 +649,8 @@ namespace SpellSimulator.Player
             ClearVrFrame();
             IsJumping = IsInteracting = IsInteractHeld = IsSecondaryUsingTool = IsReloading = IsCyclingInk = IsResettingWorld = false;
             IsRunning = IsTogglingCrouch = IsZooming = IsRemoteGrabbing = IsRotateHeld = IsTogglingDebug = false;
-            IsTogglingBookFocus = book && bookFocusAction.triggered;
+            IsTogglingBookFocus = book && (bookFocusAction.triggered || padBookFocus);
+            PadSlotStep = 0;
             IsPinning = IsCrouching = IsThrowing = IsFlipping = IsTogglingFocus = IsFocusHeld = false;
             HotbarKey = -1;
             Scroll = 0f;

@@ -46,23 +46,29 @@ namespace SpellSimulator.UI
             { "Z/X", new Map("Stick a los lados") },
         };
 
+        // Mando completo (tanda gamepad21): misma tabla que Docs/GAME_DESIGN.md → «Mando» y PlayerInputReader.Gamepad.
         private static readonly Dictionary<string, Map> Pad = new Dictionary<string, Map>
         {
             { "E", new Map("RT") },
             { "Q", new Map("LB") },
             { "R", new Map("X") },
+            { "V", new Map("X mantenida") },
             { "T", new Map("Y") },
             { "F", new Map("RB") },
+            { "Alt", new Map("RB mantenido") },
             { "Tab", new Map("Select") },
+            { "Esc", new Map("Start") },
+            { "Espacio", new Map("A") },
+            { "Retroceso", new Map("Select mantenido") },
             { "Clic", new Map("LT") },
-            { "Clic der.", new Map("B") },
+            { "Clic der.", new Map("B mantenido") },
             { "Ctrl+Z", new Map("B") },
-            { "Z/X", new Map("Cruceta") },
-            { "V", new Map(null) },
-            { "Rueda", new Map(null) },
+            { "Clic der.+mouse", new Map("B mantenido + stick der.") },
+            { "Z/X", new Map("Cruceta ◀▶") },
+            { "Rueda", new Map("Cruceta ▲▼") },
+            { "1-0", new Map("Cruceta ◀▶") },
             { "5-0", new Map(null) },
-            { "1-0", new Map(null) },
-            { "Clic der.+mouse", new Map(null) },
+            { "J", new Map(null) },
         };
 
         private static readonly Dictionary<string, string> cache = new Dictionary<string, string>();
@@ -111,9 +117,9 @@ namespace SpellSimulator.UI
         {
             if (string.IsNullOrEmpty(key)) return KeyShape.Key;
             if (key.Length == 1 && (key == "A" || key == "B" || key == "X" || key == "Y")) return KeyShape.Round;
-            if (key == "B mantenido" || key == "A mantenida") return KeyShape.Pill;
+            if (key == "B mantenido" || key == "A mantenida" || key.EndsWith(" mantenido") || key.EndsWith(" mantenida")) return KeyShape.Pill;
             if (key == "Gatillo" || key == "Agarre" || key == "RT" || key == "LT" || key == "RB" || key == "LB" ||
-                key.StartsWith("Stick") || key == "Cruceta" || key == "Girar la mano" || key == "Tintero" || key == "Menú" ||
+                key.StartsWith("Stick") || key.StartsWith("Cruceta") || key == "Start" || key == "Select" || key.StartsWith("B mantenido") || key == "Girar la mano" || key == "Tintero" || key == "Menú" ||
                 key == "Muñeca" || key == "Tocar" || key == "Tinta") return KeyShape.Pill;
             return KeyShape.Key;
         }
