@@ -164,8 +164,13 @@ namespace SpellSimulator.World.Companion
         /// <summary>Ladea la cabeza cuando está curioso: ángulo (grados) y período (s).</summary>
         public const float CuriousTiltAngle = 16f, CuriousTiltPeriod = 2.6f;
 
-        /// <summary>Sacudida mojado: giro (grados), frecuencia (rad/s), desfase entre huesos (rad) y rebote del cuerpo (m).</summary>
-        public const float ShakeAngle = 30f, ShakeSpeed = 28f, ShakeStep = 0.7f, ShakeBobHeight = 0.025f;
+        /// <summary>Sacudida mojado: giro por hueso (grados), frecuencia (rad/s), desfase entre huesos (rad) y rebote del cuerpo (m).</summary>
+        public const float ShakeAngle = 22f, ShakeSpeed = 28f, ShakeStep = 0.7f, ShakeBobHeight = 0.025f;
+        /// <summary>
+        /// Primer hueso que se sacude (brushbuddy-no20): Spine_6, cuyo pivote cae sobre las patitas traseras (en Spine_5). De ahí para
+        /// adelante gira (cuello y cabeza, con las patitas delanteras); la cola y el lomo se quedan quietos.
+        /// </summary>
+        public const int ShakeFirstBone = 6;
         /// <summary>Sacudida: arranque (s) y cuánto dura (s, igual que el estado Shake del cerebro).</summary>
         public const float ShakeRise = 0.08f, ShakeTime = BrushbuddyBrain.ShakeTime;
 
@@ -248,14 +253,16 @@ namespace SpellSimulator.World.Companion
         }
 
         /// <summary>
-        /// Sacudida: giro (grados) del hueso <paramref name="bone"/> con fuerza <paramref name="envelope"/>. Una ola que va de la cabeza a la
-        /// cola, como un perro mojado; la cola se mueve más que el cuello.
+        /// Sacudida: giro (grados) del hueso <paramref name="bone"/> con fuerza <paramref name="envelope"/>. Un «no» con la cabecita: solo
+        /// giran los huesos desde <see cref="ShakeFirstBone"/> (de las patitas traseras para adelante) y la cabeza va un poco atrasada
+        /// (látigo). Antes giraba todo el cuerpo y la cola era la que más se movía: se veía anclado en la cola (brushbuddy-no20).
         /// </summary>
         public static float ShakeYaw(float time, int bone, float envelope)
         {
-            if (envelope <= 0f) return 0f;
-            float weight = 1f - 0.5f * Mathf.Clamp01(bone / 7f);
-            return envelope * weight * ShakeAngle * Mathf.Sin(time * ShakeSpeed + bone * ShakeStep);
+            if (envelope <= 0f || bone < ShakeFirstBone) return 0f;
+            int k = bone - ShakeFirstBone;
+            float weight = k == 0 ? 1f : 0.8f;
+            return envelope * weight * ShakeAngle * Mathf.Sin(time * ShakeSpeed - k * ShakeStep);
         }
 
         /// <summary>Rebote del cuerpo al sacudirse (m, siempre hacia arriba).</summary>

@@ -8,11 +8,11 @@ using SpellSimulator.Player;
 namespace SpellSimulator.World.Map
 {
     /// <summary>
-    /// Mapa del valle colgado en la planta baja de la torre. Guarda las zonas y los portales del catálogo
-    /// (Data/WorldZones.json, con la posición ya resuelta por el generador MapTowerMap), crea un <see cref="MapZoneMarker"/>
-    /// por zona (círculo numerado) y por portal (rombo) y maneja la columna de texto: la entrada apuntada muestra su nombre y
-    /// su uso; la presionada queda resaltada en la leyenda. Los rombos de portal son solo información: el mapa NO teletransporta
-    /// (para viajar hay que cruzar el portal).
+    /// Tablero con el mapa del valle (el del Nexo y los de MapBoardSites, mapa-nexo20). Guarda las zonas y los portales del
+    /// catálogo (Data/WorldZones.json, con la posición ya resuelta por el generador MapTowerMap), crea un <see cref="MapZoneMarker"/>
+    /// por zona (sello numerado) y por portal (su sigilo) y maneja la columna de texto: la entrada apuntada muestra solo su
+    /// nombre y su uso; la presionada queda resaltada en la leyenda. En reposo la columna queda vacía (sin textos de ayuda).
+    /// Los portales son solo información: el mapa no tiene ninguna acción de viaje.
     ///
     /// Vista completa: es un <see cref="IFocusPanel"/>, igual que cualquier superficie que se mira. Apuntándolo en PC, Tab
     /// (<see cref="SurfaceFocus.ShowPanel"/>) encuadra el cuadro entero de frente y el cursor toca los marcadores; Tab, V o Esc
@@ -29,9 +29,6 @@ namespace SpellSimulator.World.Map
         /// <summary>Latido de los marcadores de la etapa sugerida (D32): crecen hasta +18 % con un ciclo de ~2 s.</summary>
         private const float PulseScale = 0.18f, PulseSpeed = 3f;
 
-        private const string HintPc = "Apuntá un número o un rombo.\nClic: lo resalta en la lista.\nTab: vista completa (Tab o Esc cierra).\nLos rombos son portales: cruzalos para viajar.";
-        private const string HintVr = "Apuntá un número o un rombo con el rayo.\nGatillo: lo resalta en la lista.\nLos rombos son portales: cruzalos para viajar.";
-
         [SerializeField, Tooltip("Zonas con la posición ya resuelta (las guarda MapTowerMap desde Data/WorldZones.json).")]
         private WorldZoneCatalog.Zone[] zones = Array.Empty<WorldZoneCatalog.Zone>();
 
@@ -41,7 +38,7 @@ namespace SpellSimulator.World.Map
         [SerializeField, Tooltip("Portales con la posición de su estructura (Data/WorldZones.json, «portals»).")]
         private WorldZoneCatalog.Zone[] portals = Array.Empty<WorldZoneCatalog.Zone>();
 
-        [SerializeField, Tooltip("Un rombo por portal, en el mismo orden.")]
+        [SerializeField, Tooltip("Un símbolo (sigilo) por portal, en el mismo orden.")]
         private MapZoneMarker[] portalMarkers = Array.Empty<MapZoneMarker>();
 
         [SerializeField, Tooltip("Texto con el nombre y el uso de la entrada apuntada.")]
@@ -59,10 +56,8 @@ namespace SpellSimulator.World.Map
         private int selected = -1;
         private int shownInfo = int.MinValue;
         private int shownBar = int.MinValue;
-        private bool shownHintVr;
         private bool[] suggested = Array.Empty<bool>();
         private bool anySuggested;
-        private bool portalCodesReady;
 
         public int ZoneCount => zones != null ? zones.Length : 0;
         public int MarkerCount => markers != null ? markers.Length : 0;
@@ -98,7 +93,7 @@ namespace SpellSimulator.World.Map
         }
 
         /// <summary>
-        /// Crea (o recrea) un rombo por portal, en <see cref="MapProjection.PortalToTable"/> (corrido del marcador de la zona).
+        /// Crea (o recrea) el símbolo de cada portal, en <see cref="MapProjection.PortalToTable"/> (corrido del marcador de la zona).
         /// <paramref name="symbolMeshes"/> puede ser null (tests).
         /// </summary>
         public void SetupPortals(WorldZoneCatalog.Zone[] resolvedPortals, Mesh[] symbolMeshes, Material material)
@@ -173,7 +168,7 @@ namespace SpellSimulator.World.Map
             TrackHover();
             if (anySuggested) Pulse();
             int info = hovered != null ? EntryOf(hovered) : selected;
-            if (info != shownInfo || (info < 0 && PlatformDetector.IsVR != shownHintVr)) ShowInfo(info);
+            if (info != shownInfo) ShowInfo(info);
             int bar = hovered != null ? EntryOf(hovered) : selected;
             if (bar != shownBar) ShowBar(bar);
         }
@@ -214,11 +209,8 @@ namespace SpellSimulator.World.Map
         private void ShowInfo(int entry)
         {
             shownInfo = entry;
-            shownHintVr = PlatformDetector.IsVR;
             if (infoText == null) return;
-            // El código de cada portal sale de portals.json y de los nombres del lore, que se cargan después de Awake.
-            if (!portalCodesReady && entry >= ZoneCount) BuildTexts();
-            infoText.text = entry >= 0 && entry < infoLines.Length ? infoLines[entry] : (shownHintVr ? HintVr : HintPc);
+            infoText.text = entry >= 0 && entry < infoLines.Length ? infoLines[entry] : string.Empty;
         }
 
         /// <summary>Enciende solo la barra de la fila <paramref name="entry"/> (−1: ninguna).</summary>
@@ -240,32 +232,11 @@ namespace SpellSimulator.World.Map
                 WorldZoneCatalog.Zone zone = zones[i];
                 infoLines[i] = $"<b><color={zone.HtmlColor}>{i + 1}</color>  {zone.name}</b>\n<size=85%>{zone.use}</size>";
             }
-            bool codes = p > 0;
             for (int i = 0; i < p; i++)
             {
                 WorldZoneCatalog.Zone portal = portals[i];
-                string code = PortalCodeLine(portal.id);
-                codes &= code != null;
-                infoLines[n + i] = $"<b><color={portal.HtmlColor}>Portal:</color>  {portal.name}</b>\n<size=85%>{portal.use}\n" +
-                    (code != null ? $"Código: <b>{code}</b>\n" : "") + "El mapa no teletransporta.</size>";
+                infoLines[n + i] = $"<b><color={portal.HtmlColor}>{portal.name}</color></b>\n<size=85%>{portal.use}</size>";
             }
-            portalCodesReady = codes;
-        }
-
-        /// <summary>
-        /// Código del portal (sigilo · signos) con los nombres del lore, como se marca en sus anillos; null si todavía no
-        /// están cargados portals.json o el lore.
-        /// </summary>
-        private static string PortalCodeLine(string id)
-        {
-            var lore = Learning.Discovery.Instance != null ? Learning.Discovery.Instance.Lore : null;
-            Casting.PortalRecipes recipes = Learning.PortalKnowledge.Shared;
-            if (recipes == null) { Portal live = Portal.Find(id); recipes = live != null ? live.Recipes : null; }
-            Casting.PortalDefinition def = recipes != null ? recipes.Find(id) : null;
-            if (lore == null || def == null || !def.Identity.IsValid) return null;
-            var names = new List<string>(def.Identity.Signs.Length);
-            foreach (string sign in def.Identity.Signs) names.Add(lore.Name(sign));
-            return lore.Name(def.Identity.Sigil) + "  ·  " + string.Join(" + ", names);
         }
 
         // ---------------------------------------------------------------- etapa sugerida

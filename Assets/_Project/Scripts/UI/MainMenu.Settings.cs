@@ -495,6 +495,8 @@ namespace SpellSimulator.UI
         private void CheckPauseKey()
         {
             if (input == null || PlatformDetector.IsVR || !input.IsPressingEscape) return;
+            // Recien cerrada la pausa, otro Esc no la reabre (si no, la camara rehacia el viaje a la torre en bucle; tanda esc20).
+            if (!PauseMenuMath.CanOpenPause(Time.unscaledTime, pauseClosedAt)) return;
             int frame = Time.frameCount;
             if (BookReaderUI.IsOpen || frame == BookReaderUI.ClosedFrame || frame == Grimoire.EscapeConsumedFrame) return;
             Grimoire book = Grimoire.Instance;

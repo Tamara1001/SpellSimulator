@@ -36,5 +36,21 @@ namespace SpellSimulator.Tests
             Assert.AreEqual(1, PauseMenuMath.Cycle(0, 3, 5));
             Assert.AreEqual(0, PauseMenuMath.Cycle(0, 0, 1));
         }
+
+        [Test]
+        public void EscReopen_IsLockedRightAfterClosing()
+        {
+            Assert.IsTrue(PauseMenuMath.CanOpenPause(5f, float.NegativeInfinity), "nunca se cerro: abre");
+            Assert.IsFalse(PauseMenuMath.CanOpenPause(10.1f, 10f), "Esc repetido justo despues de cerrar: no reabre");
+            Assert.IsTrue(PauseMenuMath.CanOpenPause(10f + PauseMenuMath.ReopenLockSeconds + 0.01f, 10f), "pasado el bloqueo, abre (margen por el redondeo de float)");
+        }
+
+        [Test]
+        public void EscClose_WaitsForTheCameraToArrive()
+        {
+            Assert.IsFalse(PauseMenuMath.CanClosePause(false, true), "la camara todavia viaja a la torre: no se corta");
+            Assert.IsFalse(PauseMenuMath.CanClosePause(true, false), "la entrada todavia no se mostro");
+            Assert.IsTrue(PauseMenuMath.CanClosePause(false, false));
+        }
     }
 }

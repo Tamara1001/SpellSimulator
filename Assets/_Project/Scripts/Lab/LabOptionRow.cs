@@ -92,6 +92,8 @@ namespace SpellSimulator.Lab
             for (int i = 0; i < values.Length; i++)
                 if (Mathf.Abs(values[i] - value) < 1e-3f) { Selected = i; break; }
             for (int i = 0; i < marks.Length; i++) if (marks[i] != null) marks[i].SetActive(i == Selected);
+            // L20b: la tecla elegida queda hundida.
+            for (int i = 0; i < buttons.Length; i++) if (buttons[i] != null) buttons[i].Latched = i == Selected;
         }
     }
 }

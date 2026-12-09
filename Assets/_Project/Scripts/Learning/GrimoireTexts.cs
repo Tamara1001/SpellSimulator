@@ -147,8 +147,8 @@ namespace SpellSimulator.Learning
             new GrimoireSpread(
                 "Mano secundaria",
                 Intro("Lo agarrado con E se arrastra.") +
-                Row("Rueda", "acerca o aleja lo agarrado", 44) +
-                Row("Clic der.", "gira con el mouse", 44) +
+                Row("Rueda", "acerca o aleja lo agarrado (una hoja sale de la mano; acercala del todo y vuelve)", 44) +
+                Row("Clic der.", "gira con el mouse (una hoja en la mano sale a distancia)", 44) +
                 Row("Shift + rueda", "inclina", 44) +
                 Row("F", "da vuelta la hoja (sale de la vista completa)", 44) +
                 Row("Tab mantenida", "la hoja viene a dibujar (al soltar vuelve)", 44) +
@@ -168,7 +168,7 @@ namespace SpellSimulator.Learning
                 Row("Pestañas", "del cuaderno: tocá una o apuntá + gatillo: salta a esa hoja", 44) +
                 Row("A / X", "A: recarga (mantener: cambia la tinta); X: deshace", 44) +
                 Row("B", "suelta; mantenelo 0,4 s para dejar flotando", 44) +
-                Row("Stick der.", "girá, agachate o saltá; arrastrando: acercá o alejá", 44) +
+                Row("Stick der.", "girá, agachate o saltá; arrastrando o con una hoja en la mano: acercá o alejá", 44) +
                 Row("Clic stick izq.", "toque en marcha: corré; mantené: controles", 44) +
                 Row("Clic stick der.", "vista de frente del lienzo", 44) +
                 Row("Y / Menú", "Y: grimorio (mantener: reinicia); Menú: pausa", 44) +

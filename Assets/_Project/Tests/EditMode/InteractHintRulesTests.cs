@@ -11,7 +11,7 @@ namespace SpellSimulator.Tests
         private static int[] Counts() => new int[InteractHintRules.KindCount];
 
         [Test]
-        public void Piso1_TorreVieja_PlumaYTintero_CalcosLibroYCaballete()
+        public void Piso1_TorreVieja_PlumaYTintero_LibroCalcosYCaballete()
         {
             int[] total = Counts(), used = Counts();
             total[(int)HintKind.Tool] = 2;
@@ -26,42 +26,43 @@ namespace SpellSimulator.Tests
             used[(int)HintKind.Tool] = 1;
             Assert.AreEqual(0, InteractHintRules.CurrentStep(1, total, used), "agarrar la pluma vacia no alcanza: falta cargarla");
             used[(int)HintKind.Inkwell] = 1;
-            Assert.AreEqual(2, InteractHintRules.CurrentStep(1, total, used), "con la pluma cargada, los calcos (sin RECARGAR, ese paso se saltea)");
-            used[(int)HintKind.Trace] = 2;
-            Assert.AreEqual(2, InteractHintRules.CurrentStep(1, total, used), "faltan calcos: brillan los que quedan");
-            used[(int)HintKind.Trace] = 3;
-            Assert.AreEqual(4, InteractHintRules.CurrentStep(1, total, used), "sin BORRAR, el Tomo II");
+            Assert.AreEqual(2, InteractHintRules.CurrentStep(1, total, used), "con la pluma cargada, el libro (sin RECARGAR, ese paso se saltea)");
             used[(int)HintKind.Book] = 1;
-            Assert.AreEqual(5, InteractHintRules.CurrentStep(1, total, used), "el caballete de la tierra");
+            Assert.AreEqual(3, InteractHintRules.CurrentStep(1, total, used), "los calcos");
+            used[(int)HintKind.Trace] = 2;
+            Assert.AreEqual(3, InteractHintRules.CurrentStep(1, total, used), "faltan calcos: brillan los que quedan");
+            used[(int)HintKind.Trace] = 3;
+            Assert.AreEqual(5, InteractHintRules.CurrentStep(1, total, used), "sin BORRAR, el caballete de la tierra");
             used[(int)HintKind.Easel] = 1;
             Assert.AreEqual(-1, InteractHintRules.CurrentStep(1, total, used), "piso cumplido: no brilla nada");
         }
 
         [Test]
-        public void Piso1_TorreNueva_SigueLosPedestales1a5()
+        public void Piso1_PisoDeDibujo_SigueElCamino1a6()
         {
-            // Tanda tutoriales-torre2: el tintero del pedestal 1 es RECARGAR (no hay tinteros sueltos), 2-4 calcos, 5 borrar.
+            // piso-dibujo20: 1 la mesa larga (pluma, tintero RECARGAR y el libro básico), 2-4 calcos, 5 borrar, 6 el atril de la tierra.
             int[] total = Counts(), used = Counts();
             total[(int)HintKind.Tool] = 1;
             total[(int)HintKind.Refill] = 1;
             total[(int)HintKind.Trace] = 3;
             total[(int)HintKind.Erase] = 1;
-            total[(int)HintKind.Book] = 1;
+            total[(int)HintKind.Book] = 2;
             total[(int)HintKind.Easel] = 1;
-            Assert.AreEqual(1, InteractHintRules.CurrentStep(1, total, used), "pedestal 1: pluma y tinta");
+            Assert.AreEqual(1, InteractHintRules.CurrentStep(1, total, used), "mesa 1: pluma y tinta");
             Assert.IsTrue(InteractHintRules.Visible(true, 1, 1, 1, HintKind.Refill, false));
-            Assert.IsTrue(InteractHintRules.Visible(true, 1, 1, 1, HintKind.Tool, false), "la pluma del pedestal brilla junto al tintero");
+            Assert.IsTrue(InteractHintRules.Visible(true, 1, 1, 1, HintKind.Tool, false), "la pluma de la mesa brilla junto al tintero");
             Assert.IsFalse(InteractHintRules.Visible(true, 1, 1, 1, HintKind.Trace, false));
             used[(int)HintKind.Refill] = 1;
-            Assert.AreEqual(2, InteractHintRules.CurrentStep(1, total, used), "pedestales 2 a 4: calcos");
-            Assert.IsTrue(InteractHintRules.Visible(true, 1, 1, 2, HintKind.Trace, false));
-            used[(int)HintKind.Trace] = 3;
-            Assert.AreEqual(3, InteractHintRules.CurrentStep(1, total, used), "pedestal 5: borrar");
-            Assert.IsTrue(InteractHintRules.Visible(true, 1, 1, 3, HintKind.Erase, false));
-            used[(int)HintKind.Erase] = 1;
-            Assert.AreEqual(4, InteractHintRules.CurrentStep(1, total, used), "el Tomo II");
+            Assert.AreEqual(2, InteractHintRules.CurrentStep(1, total, used), "mesa 1: el libro");
+            Assert.IsTrue(InteractHintRules.Visible(true, 1, 1, 2, HintKind.Book, false));
             used[(int)HintKind.Book] = 1;
-            Assert.AreEqual(5, InteractHintRules.CurrentStep(1, total, used), "el caballete de la tierra");
+            Assert.AreEqual(3, InteractHintRules.CurrentStep(1, total, used), "con un libro alcanza: atriles 2 a 4, calcos");
+            Assert.IsTrue(InteractHintRules.Visible(true, 1, 1, 3, HintKind.Trace, false));
+            used[(int)HintKind.Trace] = 3;
+            Assert.AreEqual(4, InteractHintRules.CurrentStep(1, total, used), "atril 5: borrar");
+            Assert.IsTrue(InteractHintRules.Visible(true, 1, 1, 4, HintKind.Erase, false));
+            used[(int)HintKind.Erase] = 1;
+            Assert.AreEqual(5, InteractHintRules.CurrentStep(1, total, used), "atril 6: la tierra");
             Assert.IsTrue(InteractHintRules.Visible(true, 1, 1, 5, HintKind.Easel, false));
         }
 
@@ -70,7 +71,7 @@ namespace SpellSimulator.Tests
         {
             int[] total = Counts(), used = Counts();
             total[(int)HintKind.Book] = 1;   // sin plumas, tinteros, calcos ni borrar en el piso
-            Assert.AreEqual(4, InteractHintRules.CurrentStep(1, total, used));
+            Assert.AreEqual(2, InteractHintRules.CurrentStep(1, total, used));
         }
 
         [Test]

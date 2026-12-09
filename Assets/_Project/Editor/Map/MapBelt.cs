@@ -17,7 +17,9 @@ namespace SpellSimulator.EditorTools.Map
         /// Lugar libre en la cubierta de la mesa de alquimia (local a la mesa, pivote en el piso): extremo +X, lado +Z,
         /// lejos de los frascos (x &lt;= 0.35) y del portatubos (x 0.4-0.8, z -0.3). Ver TowerProps.Alchemy.
         /// </summary>
-        private static readonly Vector3 AlchemyTableLocalSpot = new Vector3(-0.7f, 0.822f, 0f);
+        // piso-dibujo20: la mesa larga del piso de dibujo (X local hacia el muro, +Z hacia la llegada): en la fila de atras, al medio, entre las
+        // herramientas de la punta de adentro (x <= -0.3) y los libros y el cartel (x >= 0.2).
+        private static readonly Vector3 AlchemyTableLocalSpot = new Vector3(-0.05f, 0.822f, -0.18f);
         private const string AlchemyTableName = "StudyTable";
         private const float AlchemyTableYaw = 0f;
         private const float YawOnTable = -35f;

@@ -32,6 +32,8 @@ namespace SpellSimulator.Player
             "<b>Stick</b> a los lados: girar\n" +
             "<b>Stick abajo</b>: agacharse / levantarse\n" +
             "<b>Stick arriba</b>: saltar (agachado: levantarse)\n" +
+            "<b>Stick arriba / abajo</b> con una hoja o algo arrastrado: alejar / acercar\n" +
+            "     (acercada del todo, la hoja vuelve a la mano)\n" +
             "<b>Clic del stick</b>: vista de frente del lienzo\n" +
             "<b>Gatillo</b>: agarrar y sostener (mundo, cinturón, frascos)\n" +
             "<b>Agarre</b>: con herramienta, dibujar a distancia\n" +

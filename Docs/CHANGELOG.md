@@ -5,6 +5,62 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-09 — Laboratorio 20 (L20c): espejo del atril, guía de 3 pasos y fantasmas del campo
+
+- Un tablero bajo detrás de LANZAR muestra «Así queda tu sello» (el lienzo del atril alto, sin girar la cabeza: `LabCanvasMirror`) y la guía ① Elegí los glifos → ② Dibujá o ajustá → ③ Tocá LANZAR, con el paso actual encendido (`LabStepGuide`).
+- En el campo, una flecha marca hacia dónde y qué tan fuerte va a soplar el viento, y un aro dónde y qué tan grande prende el fuego. Brillan al cambiar (`LabFieldGhosts`). Tests: `LabL20cTests`. Smoke: «laboratorio 20 (L20c)».
+
+## 2026-12-09 — Piso de dibujo de la torre rearmado (piso-dibujo20)
+
+- Diseño de Tamara: al llegar por la escalera, una mesa larga tapa el paso a propósito (plumas, tintero de RECARGAR, el libro básico nuevo «Sigilo, símbolo y círculo», el Tomo II y el cinturón) y el recorrido sigue en sentido horario por atriles a 45° con su cartel numerado del 1 al 6: sigilo, símbolos, círculo, borrar y el atril de la tierra, cuya piedra cae en un pedestal bajo con borde (`TutorialLecternRules`, con test).
+- La puerta del piso 1 está trabada con candado: cede ±4° al empujarla y solo la abre un golpe fuerte, la piedra tirada (`ClothRules.ShouldOpenLocked`, `TutorialCloth.SetLocked`). Carteles de pared y de la planta baja corregidos; `glifos.json` admite páginas. Necesita Build.
+
+## 2026-12-09 — Música con los OST y sonidos nuevos (audio20)
+- La música son los 3 OST del equipo (intro una vez, después 2 y 3 alternados); el pad sintetizado sale del build. Los sliders de Música y Efectos actualizan también los loops que ya suenan, el vidrio que se rompe y la campana. El pool de voces tiene prioridad (`VoicePoolMath`): un paso o un golpe no corta un hechizo. Libros, descubrimientos y reinicio suenan en 2D (`Play2D`). La música baja en el menú de pausa y se pausa sin foco.
+- Sonidos nuevos con clips de Kenney que estaban sin usar: carga e impacto del hechizo, portales, puerta (abrir, cerrar, trabada, destrabada), palancas, roturas por material, agarrar y soltar, salto y aterrizaje, daño, Brushbuddy, nivel y tutorial superados, tinta agotada, descubrimiento y libro en la mano en VR.
+
+## 2026-12-09 — Laboratorio 20 (L20b): − / + con barra, «elegido» claro, textos grandes y LANZAR que llama la atención
+
+- Las flechas ◀ ▶ pasan a ser − / + con ícono y tapa de color, con una barra dorada que muestra el valor. La opción elegida queda con la tecla hundida, marco dorado y tilde. Textos más grandes y en negrita.
+- LANZAR es un hongo rojo de 14 cm con un aro que late cuando se puede lanzar y una leyenda que dice qué se lanza (dibujo o sello) o por qué no (`LabLaunchCue`). Tests: `LabL20bTests`. Smoke: «laboratorio 20 (L20b)».
+
+## 2026-12-09 — Mapa del valle ilustrado y tres tableros más (mapa-nexo20)
+
+- El mapa del Nexo pasa a ser cartografía sobre pergamino: borde envejecido, tinta, montañas sombreadas, caminos punteados, rosa de los vientos y título en cinta, todo en Lora.
+- Las zonas son sellos de lacre numerados. Los portales muestran su sigilo dorado (el mismo de sus anillos) y, en la leyenda, su código de glifos.
+- Se fueron los textos de ayuda («el mapa no teletransporta», código, «cruzalos para viajar», «Apuntá…»): en reposo no hay texto y al apuntar se ve solo el nombre y el uso.
+- Hay tres tableros más, del mismo generador: salida de la torre, camino del lago y llegada al Archivo. Cada uno tiene su cruz roja «Estás aquí» (`MapBoardSites`, tests `MapBoardSitesTests`). Necesita Build.
+
+## 2026-12-09 — Laboratorio 20 (L20a): todo en un arco al frente, nada a la espalda
+
+- Tamara no entendía el laboratorio: los tableros de variables le quedaban detrás y un foco lavaba la vista previa. Ahora todo está en un arco frente al jugador (`LabArcLayout`, con test): vista previa y LANZAR al frente (al alcance), escritorios a ±39°, los tableros «Sello avanzado» y «Objeto elegido y entorno» alzados detrás de cada escritorio (siempre visibles, sin tapar el campo), atril alto a la derecha y lugar para el grimorio a la izquierda.
+- Se saca el foco `LabLight_Screen`. Mismas funciones y nombres; smoke «laboratorio 20 (L20a)». Plan completo en `Logs/tanda/laboratorio20.md` (L20b-L20d en camino).
+
+## 2026-12-09 — Lienzos: una hoja en la mano se puede alejar, rotar y dejar en un lugar concreto (lienzos20)
+
+- Prueba de Tamara: desde que las hojas y libretas van en la mano (PC, 2026-12-07; VR, KI-176) ya no se podían alejar ni rotar. Ahora
+  siguen yendo a la mano al agarrarlas (para dibujar en el aire), pero en PC la rueda hacia adelante o el clic derecho las sacan a
+  distancia, al movedor de antes (rueda: distancia; clic derecho + mouse: rotar; Shift + rueda: inclinar; E mantenida o clic de la
+  rueda: flotar). En VR, el stick derecho hacia adelante la saca, tomada de donde estaba la mano, y la acerca o aleja; se suelta con
+  el gatillo y B mantenido la deja flotando. Acercarla del todo (rueda o stick atrás en la distancia mínima) la devuelve a la mano.
+- El pase no suelta la hoja: no cae, no se acopla a un atril y quien la sostiene (`Holdable`, lo que mira la red) sigue siendo el
+  jugador. `ObjectMover.Transfer`, `PlayerInteractor.CanvasReach`, lógica en `CanvasReachMath` con `CanvasReachTests`.
+- Docs: GAME_DESIGN (Controles), GrimoireTexts y VrControlsPanel.
+
+## 2026-12-09 — BRUSHBUDDY-NO20 (PC2): el «no» de Brushbuddy gira solo de las patitas traseras para adelante
+
+- Tamara: «el no se ve raro, está anclado en la cola». La sacudida de mojado (estado Shake) giraba los 8 huesos y la cola era la que más se movía, así que todo el cuerpo pivotaba desde la punta de la cola.
+- Ahora solo giran `Spine_6` (su pivote cae sobre las patitas traseras) y `Head`, con la cabeza un poco atrasada: un «no» con la cabecita. La cola, el lomo y las patitas traseras quedan quietos (`BrushbuddyMotion.ShakeYaw`, `ShakeFirstBone` = 6, 22° por hueso). El rebote y la duración no cambian. Test: `BrushbuddyReactionsTests.Shake_StartsFast_FadesBeforeTheStateEnds_OnlyTheFrontTurns`.
+
+## 2026-12-09 — Lo que flota responde con más vida (flotar20)
+- `FloatSpringMath`/`PinnedBody`: resortes más blandos con algo de inercia (ζ ≈ 0,5, sin vaivén quieto). Lo que flota vuelve también de costado (correa de 1,5 m: un golpe fuerte lo deja lejos) y de giro (correa de 30°): al empujarlo, tocarlo o con el viento se corre, se inclina y vuelve. El empujón de la palma en VR lo inclina; lo traído con la palma se queda donde frena (`PinnedBody.Drift`). Tests actualizados.
+
+## 2026-12-09 — Espejo: el vestidor se cierra con E, Esc, B o alejándose (espejo20)
+
+- E sobre el espejo volvía a llamar a `OpenCharacter`, que cierra y reabre el libro, así que el vestidor no se cerraba nunca. Ahora `MirrorWardrobe` alterna: con el vestidor abierto, E (o el gatillo) sobre ese espejo lo cierra, y el cartel dice «Cerrar apariencia». Esc ya lo cerraba el grimorio.
+- VR: B lo cierra. Mientras está abierto, B queda reclamado (`PlayerInputReader.VrReleaseClaimed`; el pulso llega en `VrBackPressed`) y no suelta ni deja flotando lo que hay en la mano.
+- Alejarse lo cierra: hay que pasar 1,5 m más allá de donde se abrió y estar al menos a 3 m del espejo (`MirrorWardrobeMath`; en VR se abre apuntando desde hasta 8 m). Tests `MirrorWardrobeMathTests` (3). Docs: GAME_DESIGN (Vestidor).
+
 ## 2026-12-09 — PLUMAS19 (PC2): lápiz, pinceles y brocha pasan a ser plumas de mojar, una por grosor, con tubito de tinta
 
 - Pedido de Tamara: «son feas; que sean todas plumas y mucho más lindas». Cinco plumas nuevas hechas en Blender (`Tools/Blender/WHA/plumas19.py`, FBX `SM_Pluma_*`): mango torneado laqueado con latón, plumín corto y chato (el de la pluma de Coco) con ranura, agujero y grabado; remate en gota de latón o, en las gruesas, una virola dorada con pluma de ave (raquis visible, punta con caída). Misma punta, largo, collider y RaycastTool que antes.

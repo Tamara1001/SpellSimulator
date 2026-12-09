@@ -111,6 +111,13 @@ namespace SpellSimulator.Player
         public bool VrReleasePressed { get; private set; }
         /// <summary>[VR] B sigue apretado y permite cargar la acción de dejar flotando.</summary>
         public bool VrReleaseHeld { get; private set; }
+        /// <summary>[VR] Pulso de B (o el dorso derecho) aunque otro sistema lo haya reclamado (<see cref="VrReleaseClaimed"/>): «volver».</summary>
+        public bool VrBackPressed { get; private set; }
+        /// <summary>
+        /// [VR] B es de otro sistema (espejo20: el vestidor del espejo abierto lo usa para cerrar): no suelta ni deja flotando lo que hay
+        /// en la mano. Llega igual en <see cref="VrBackPressed"/>.
+        /// </summary>
+        public bool VrReleaseClaimed { get; set; }
 
         private InputAction bButtonAction, leftStickClickAction;
         private bool vrSprintLatched;
@@ -470,7 +477,7 @@ namespace SpellSimulator.Player
         {
             VrMenuGesture = false;
             VrMenuButton = false;
-            VrReleasePressed = VrReleaseHeld = false;
+            VrReleasePressed = VrReleaseHeld = VrBackPressed = false;
             if (PlatformDetector.HandsActive && Hands != null)
             {
                 vrSprintLatched = false;
@@ -561,8 +568,9 @@ namespace SpellSimulator.Player
             }
             if (vrSprintLatched) IsRunning = true;
 
-            VrReleasePressed = bButtonAction.WasPressedThisFrame();
-            VrReleaseHeld = bButtonAction.IsPressed();
+            VrBackPressed = bButtonAction.WasPressedThisFrame();
+            VrReleasePressed = VrBackPressed && !VrReleaseClaimed;
+            VrReleaseHeld = bButtonAction.IsPressed() && !VrReleaseClaimed;
 
             ReadVrStick(stickRightAction.ReadValue<Vector2>(), false);
         }
@@ -603,7 +611,7 @@ namespace SpellSimulator.Player
             VrGripHeldLeft = VrGripHeldRight = false;
             VrTriggerDownLeft = VrTriggerDownRight = false;
             VrFlickX = 0;
-            VrReleasePressed = VrReleaseHeld = false;
+            VrReleasePressed = VrReleaseHeld = VrBackPressed = false;
             VrStickRight = Vector2.zero;
             VrRecalibrate = false; // el cartel de controles si se puede abrir con el menu abierto
         }

@@ -644,8 +644,9 @@ namespace SpellSimulator.EditorTools
                 // smoke16: con 4 flotantes y la caja sin apoyar, la escena es anterior a flotar14 (la caja de ejemplo flotaba): regenerar el mapa.
                 (floaters.Length == 4 && !boxRests ? " · ESCENA VIEJA: la caja de ejemplo todavia flota (anterior a flotar14), correr MapBuilder.Build()" : ""));
 
-            // Piso 1: orden de las estaciones (angulos crecientes desde la llegada por el este), pista de la pluma y atril chico.
-            string[] order = { "Tutorial_Refill", "Trace_Earth", "Trace_Column", "Trace_Ring", "Tutorial_Erase" };
+            // Piso 1 (piso-dibujo20): estaciones en el orden del camino desde la escalera (sentido horario desde el este), atriles de 45° con su
+            // cartel detras, pista de la pluma, atril de la tierra con el pedestal de la piedra y la puerta trabada.
+            string[] order = { "Tutorial_Refill", "Trace_Earth", "Trace_Column", "Trace_Ring", "Tutorial_Erase", "Easel_Earth_Canvas" };
             float last = -1f;
             bool ordered = true;
             foreach (string n in order)
@@ -653,10 +654,21 @@ namespace SpellSimulator.EditorTools
                 var go = Find(n);
                 if (go == null) { ordered = false; break; }
                 Vector3 p = t.InverseTransformPoint(go.transform.position);
-                float a = Mathf.Repeat(Mathf.Atan2(p.z, p.x) * Mathf.Rad2Deg, 360f);
-                ordered &= a > last && a < 170f && Mathf.Abs(p.y - fh - 0.9f) < 0.2f;
-                last = a;
+                float along = SpellSimulator.World.Map.TutorialLecternRules.AlongPath(Mathf.Atan2(p.z, p.x) * Mathf.Rad2Deg);
+                ordered &= along > last && along < SpellSimulator.World.Map.TutorialLecternRules.AlongPath(SpellSimulator.EditorTools.Map.MapTutorial.ClothAngle);
+                last = along;
             }
+            int tilted = 0;
+            foreach (string n in new[] { "Trace_Earth_Paper", "Trace_Column_Paper", "Trace_Ring_Paper", "Tutorial_Erase_Paper", "Easel_Earth_Canvas" })
+            {
+                var paper = Find(n);
+                if (paper == null) continue;
+                float up = Vector3.Angle(-paper.transform.forward, Vector3.up);   // la cara con tinta (-Z) mira arriba, a 45°
+                if (Mathf.Abs(up - SpellSimulator.World.Map.TutorialLecternRules.Tilt) < 3f && paper.GetComponent<PhysicalCanvas>() == null) tilted++;
+            }
+            int signs = 0;
+            foreach (string n in new[] { "Note_Tutorial_Refill", "Note_Tutorial_TraceEarth", "Note_Tutorial_TraceColumn", "Note_Tutorial_TraceRing", "Note_Tutorial_Erase", "Note_Tutorial_Final" })
+                if (Find(n) != null) signs++;
             bool dipHint = Object.FindFirstObjectByType<TutorialDipHint>() != null;
             var easel = Find("Easel_Earth");
             var easelCanvas = Find("Easel_Earth_Canvas");
@@ -664,10 +676,12 @@ namespace SpellSimulator.EditorTools
             float easelSide = easelDc != null ? Mathf.Min(easelDc.WorldSize.x, easelDc.WorldSize.y) : 0f;
             float easelY = easelCanvas != null ? t.InverseTransformPoint(easelCanvas.transform.position).y - fh : 0f;
             bool smallEasel = easel != null && easel.GetComponent<Movable>() == null && Mathf.Abs(easelSide - SpellSimulator.EditorTools.Map.MapTutorialStations.CanvasSize) < 0.03f
-                && Mathf.Abs(easelY - 1.3f) < 0.08f && easel.GetComponentsInChildren<BoxCollider>().Length >= 2;
-            Check(ordered && dipHint && smallEasel,
-                $"torre 2, piso 1: estaciones en orden pluma y tinta, calcos, borrar ({ordered}), pluma fantasma en el tintero ({dipHint}), " +
-                $"atril de la tierra KI-198 (lado {easelSide:F2} m, centro a {easelY:F2} m, fijo {smallEasel})");
+                && Mathf.Abs(easelY - SpellSimulator.World.Map.TutorialLecternRules.PaperCenterY) < 0.08f && Find("Easel_Earth_Catch") != null;
+            var lockedDoor = Find(SpellSimulator.EditorTools.Map.MapTutorial.ClothName)?.GetComponent<TutorialCloth>();
+            bool doorLocked = lockedDoor != null && lockedDoor.Locked && lockedDoor.transform.Find(SpellSimulator.World.Map.ClothRules.LockName) != null;
+            Check(ordered && tilted == 5 && signs == 6 && dipHint && smallEasel && doorLocked,
+                $"torre 2, piso 1: estaciones en el orden del camino ({ordered}), atriles a 45° {tilted}/5, carteles {signs}/6, pluma fantasma en el tintero ({dipHint}), " +
+                $"atril de la tierra (lado {easelSide:F2} m, centro a {easelY:F2} m, con pedestal de la piedra {smallEasel}), puerta trabada con candado ({doorLocked})");
         }
 
         /// <summary>
@@ -2734,7 +2748,7 @@ namespace SpellSimulator.EditorTools
                     Debug.Log("[PlaySmoke] " + drawReport);
                 }
 
-                // Laboratorio v7 (E3): escritorios, atril alto, vista previa y paneles de atrás, sin paginas ni placas fijas de lentes;
+                // Laboratorio v7 (E3): escritorios, atril alto, vista previa y paneles, sin paginas ni placas fijas de lentes;
                 // los botones se aprietan por toque (LabPokeButton) y la flecha ▶ de un panel mueve su variable un paso.
                 var pageSets = Object.FindObjectsByType<LabPageSet>(FindObjectsInactive.Include, FindObjectsSortMode.None);
                 bool noPages = pageSets.Length == 0 && GameObject.Find("LabLensResult") == null && GameObject.Find("LabLensPad") == null
@@ -2761,6 +2775,68 @@ namespace SpellSimulator.EditorTools
                 }
                 Check(noPages && desksOk && pokes >= 40 && pokeOk,
                     $"laboratorio v7: escritorios, atril alto, vista previa y paneles (10 + 11 controles) {desksOk}, {pokes} botones por toque y ▶ por toque sube el viento ({pokeOk})");
+
+                // Laboratorio 20 (L20a): todo en un arco al frente (LabArcLayout), nada a la espalda, y sin el foco que lavaba la vista previa.
+                var labBench = GameObject.Find("LabBench");
+                int behind = 0, total = 0;
+                float widest = 0f;
+                if (labBench != null)
+                {
+                    Transform bt = labBench.transform;
+                    var stations = new List<Transform>();
+                    foreach (var n in new[] { "LabDesk_Seal", "LabDesk_Field", "LabEasel", "LabPreview", "LabPanel_Advanced", "LabPanel_Environment" })
+                    {
+                        var st = GameObject.Find(n);
+                        if (st != null) stations.Add(st.transform);
+                    }
+                    foreach (var p in labBench.GetComponentsInChildren<LabPokeButton>(true)) stations.Add(p.transform);
+                    foreach (var st in stations)
+                    {
+                        Vector3 local = bt.InverseTransformPoint(st.position);
+                        float bearing = Mathf.Abs(LabArcLayout.Bearing(local));
+                        total++;
+                        widest = Mathf.Max(widest, bearing);
+                        if (local.z <= 0.05f || bearing > LabArcLayout.MaxDeg) behind++;
+                    }
+                }
+                Check(labBench != null && total >= 46 && behind == 0 && GameObject.Find("LabLight_Screen") == null,
+                    $"laboratorio 20 (L20a): {total} muebles y botones al frente, {behind} detras o fuera del arco (rumbo maximo {widest:F0}°), sin foco sobre la vista previa");
+
+                // Laboratorio 20 (L20b): cada variable con − / + tiene su barra dibujada, la opción elegida queda con la tecla hundida y
+                // LANZAR está listo (late) con su leyenda.
+                var stepRows = Object.FindObjectsByType<LabStepperRow>(FindObjectsInactive.Exclude, FindObjectsSortMode.None);
+                int barsDrawn = 0;
+                foreach (var r in stepRows) if (r.ShownFill >= 0f) barsDrawn++;
+                var optionRows = Object.FindObjectsByType<LabOptionRow>(FindObjectsInactive.Exclude, FindObjectsSortMode.None);
+                int chosenRows = 0, latchedKeys = 0;
+                foreach (var r in optionRows) if (r.Selected >= 0) chosenRows++;
+                foreach (var p in Object.FindObjectsByType<LabPokeButton>(FindObjectsInactive.Exclude, FindObjectsSortMode.None)) if (p.Latched) latchedKeys++;
+                var launchCue = Object.FindFirstObjectByType<LabLaunchCue>();
+                bool launchReady = launchCue != null && launchCue.State == LabLaunchState.Ready;
+                bool plusIcon = windPlus != null && windPlus.transform.Find("Cap/Icon") != null;
+                Check(stepRows.Length >= 24 && barsDrawn == stepRows.Length && chosenRows > 0 && latchedKeys == chosenRows && launchReady && plusIcon,
+                    $"laboratorio 20 (L20b): {barsDrawn}/{stepRows.Length} barras, {latchedKeys}/{chosenRows} opciones elegidas con la tecla hundida, + con icono ({plusIcon}), LANZAR listo ({launchReady})");
+
+                // Laboratorio 20 (L20c): el tablero central refleja el lienzo del atril y tiene la guía de 3 pasos; los fantasmas del
+                // campo siguen al viento (la flecha se alarga al subir la velocidad).
+                var mirrorLink = Object.FindFirstObjectByType<LabCanvasMirror>();
+                var stepGuide = Object.FindFirstObjectByType<LabStepGuide>();
+                var ghosts = Object.FindFirstObjectByType<LabFieldGhosts>();
+                bool ghostOk = false;
+                if (ghosts != null && envParams != null)
+                {
+                    float speedBefore = envParams.Get(LabVariableId.WindSpeed);
+                    envParams.Set(LabVariableId.WindSpeed, 2f);
+                    ghosts.Apply();
+                    float slow = ghosts.WindLength;
+                    envParams.Set(LabVariableId.WindSpeed, 14f);
+                    ghosts.Apply();
+                    ghostOk = ghosts.WindLength > slow + 0.5f && ghosts.FireRadius > 0f;
+                    envParams.Set(LabVariableId.WindSpeed, speedBefore);
+                    ghosts.Apply();
+                }
+                Check(mirrorLink != null && mirrorLink.Linked && stepGuide != null && stepGuide.Current >= 1 && stepGuide.Current <= 3 && ghostOk,
+                    $"laboratorio 20 (L20c): espejo del atril enlazado ({mirrorLink != null && mirrorLink.Linked}), guia en el paso {(stepGuide != null ? stepGuide.Current : 0)}, flecha del viento sigue la velocidad ({ghostOk})");
 
                 // Cartel «Laboratorio» de la entrada: estetica de los carteles del mundo, de cara a la torre.
                 var labSign = GameObject.Find("Sign_Lab");
@@ -3067,12 +3143,37 @@ namespace SpellSimulator.EditorTools
                 Check(barHurtShown && barHurtGone,
                     $"barra de vida (KI-173): aparece al recibir daño y se apaga sola aunque falte vida (aparece {barHurtShown}, se apaga {barHurtGone})");
             }
-            var towerMap = Object.FindFirstObjectByType<SpellSimulator.World.Map.TowerMap>();
+            // mapa-nexo20: hay varios tableros con el mapa; el del Nexo conserva el nombre «TowerMap».
+            var towerMapGo = GameObject.Find(SpellSimulator.EditorTools.Map.MapTowerMap.RootName);
+            var towerMap = towerMapGo != null ? towerMapGo.GetComponent<SpellSimulator.World.Map.TowerMap>() : null;
             Check(towerMap != null && Vector2.Distance(new Vector2(towerMap.transform.position.x, towerMap.transform.position.z),
                 SpellSimulator.World.Map.ValleyShape.Spawn) < 8f, "nexo: el tablero del mapa esta junto al nexo");
             Check(towerMap != null && towerMap.ZoneCount > 0 && towerMap.MarkerCount == towerMap.ZoneCount,
                 $"mapa de la torre: {(towerMap != null ? towerMap.MarkerCount : 0)} marcadores = zonas");
-            // Mapa: los rombos de portal son informacion (nadie se teletransporta) y Tab abre la vista completa del cuadro.
+            // mapa-nexo20: los demás tableros (salida de la torre, lago, Archivo) están, completos y con su «Estás aquí» donde se lee.
+            int boards = 0, boardsOk = 0;
+            foreach (var site in SpellSimulator.World.Map.MapBoardSites.All)
+            {
+                var boardGo = GameObject.Find(site.ObjectName);
+                if (boardGo == null) continue;
+                boards++;
+                var board = boardGo.GetComponent<SpellSimulator.World.Map.TowerMap>();
+                var here = boardGo.transform.Find("Here");
+                Vector2 hereAt = SpellSimulator.World.Map.MapProjection.WorldToTable(site.Viewer.x, site.Viewer.y);
+                bool hereOk = here != null && Vector2.Distance(new Vector2(here.localPosition.x, here.localPosition.y), hereAt) < 0.002f;
+                Vector2 at = new Vector2(boardGo.transform.position.x, boardGo.transform.position.z);
+                if (board != null && board.MarkerCount == board.ZoneCount && board.PortalMarkerCount == board.PortalCount && hereOk
+                    && Vector2.Distance(at, site.Position) < 0.5f) boardsOk++;
+            }
+            Check(boards == SpellSimulator.World.Map.MapBoardSites.All.Length && boardsOk == boards,
+                $"mapa-nexo20: tableros del mapa {boardsOk}/{SpellSimulator.World.Map.MapBoardSites.All.Length} (en su lugar, completos, con «Estás aquí»)");
+            // mapa-nexo20: en reposo la columna no tiene textos de ayuda, y los textos son Lora.
+            var infoTmp = towerMap != null ? towerMap.transform.Find("Info")?.GetComponent<TMPro.TextMeshPro>() : null;
+            var titleTmp = towerMap != null ? towerMap.transform.Find("Title")?.GetComponent<TMPro.TextMeshPro>() : null;
+            bool calm = infoTmp != null && towerMap.Selected < 0 && string.IsNullOrEmpty(infoTmp.text);
+            bool lora = titleTmp != null && titleTmp.font != null && titleTmp.font == SpellSimulator.UI.UiFonts.Book;
+            Check(calm && lora, $"mapa-nexo20: sin ayuda en reposo ({calm}) y títulos en Lora ({lora})");
+            // Mapa: los símbolos de portal son informacion (nadie se teletransporta) y Tab abre la vista completa del cuadro.
             var mapCam = Camera.main;
             Vector3 beforeMap = mapCam != null ? mapCam.transform.position : Vector3.zero;
             if (towerMap != null)
@@ -3080,7 +3181,7 @@ namespace SpellSimulator.EditorTools
             yield return null;
             bool noTeleport = mapCam != null && (mapCam.transform.position - beforeMap).sqrMagnitude < 1e-6f
                 && towerMap != null && towerMap.PortalMarkerCount >= 5;
-            Check(noTeleport, "mapa de la torre: presionar los rombos de portal no teletransporta");
+            Check(noTeleport, "mapa de la torre: presionar los símbolos de portal no teletransporta");
             // Paso 9 (D32): el tablero hace latir la etapa sugerida segun los libros leidos.
             var stageHl = towerMap != null ? towerMap.GetComponent<SpellSimulator.Learning.MapStageHighlighter>() : null;
             if (stageHl != null) stageHl.Refresh();

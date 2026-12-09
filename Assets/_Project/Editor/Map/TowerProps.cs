@@ -3,6 +3,7 @@ using UnityEngine;
 using SpellSimulator.Core;
 using SpellSimulator.Reactions;
 using SpellSimulator.World;
+using SpellSimulator.World.Map;
 
 namespace SpellSimulator.EditorTools.Map
 {
@@ -76,16 +77,9 @@ namespace SpellSimulator.EditorTools.Map
             Tools(origin, library, new[] { "Pen", "Pencil", "Brush", "FlatBrush", "Eraser", "Rag", "Inkwell", "Inkwell",
                 PortablePrefix + nameof(InkKind.Powerful), PortablePrefix + nameof(InkKind.Normal) }, 0.25f, 0.4f, material);
 
-            // Estudio (primer piso): la mesa del CENTRO (StudyTable) lleva la pluma, los tinteros y el libro del viento; el cinturon y el
-            // libro van a los costados (MapBelt, MapDetails.LibraryBooks). Una segunda mesa chica tiene cuadernos y hojas (CanvasDesigns).
-            var study = new Desk(StudyTableCenter, StudyTableYaw, StudyTableWidth, StudyTableDepth);
-            // Piso de tinta (tutorial de la tierra): solo lo justo. Mesa del centro: dos plumas, una goma y un tintero normal (a la izquierda queda
-            // el lienzo, MapTutorial.MagicFloor, y a la derecha el libro de la tierra). Mesa chica: dos plumas y su lienzo. Lo demas (pincel, trapo,
-            // tintero resistente, cinturon, cuadernos y hojas) esta en la segunda mesa del campo de entrenamiento (MapBuilder).
-            Tools(origin, study, new[] { "Pen", "Pencil", "Eraser", PortablePrefix + nameof(InkKind.Normal) }, 0.3f, 0.1f, material);
-            var notebookDesk = new Desk(NotebookTableCenter, NotebookTableYaw, NotebookTableWidth, NotebookTableDepth);
-            TowerBuilder.Table(tower.transform, material, NotebookTableName, notebookDesk.Center, notebookDesk.Yaw, notebookDesk.Width, notebookDesk.Depth);
-            Tools(origin, notebookDesk, new[] { "Pencil", "Pen" }, 0.3f, 0.3f, material, 10);
+            // Estudio (primer piso, piso-dibujo20): una sola mesa LARGA de punta desde el muro, la estacion 1 del piso de dibujo. Sus herramientas
+            // (plumas, lapiz y el tintero de RECARGAR) las pone MapTutorial.TableStation; los libros, MapDetails.LibraryBooks; el cinturon, MapBelt.
+            // La mesa chica de cuadernos se saco (MapTutorial borra la de builds anteriores).
 
             // Las estaciones de viento y agua (WindStation/WaterStation) y el taller de alquimia (Alchemy) ya no se arman en la torre:
             // la planta baja enseña UNA sola solucion (Docs/Torre/carteles.md) y el cinturon vive en la mesa del estudio. Las funciones
@@ -100,14 +94,15 @@ namespace SpellSimulator.EditorTools.Map
             WhaMirror.PlaceInTower(tower.transform, material, origin);
         }
 
-        /// <summary>Mesa del centro del piso 1 (la crea TowerBuilder.Interior): centro local, yaw, ancho y fondo.</summary>
-        public static readonly Vector3 StudyTableCenter = new Vector3(0.6f, TowerBuilder.FloorHeight, 0.4f);
-        public const float StudyTableYaw = 75f, StudyTableWidth = 2f, StudyTableDepth = 1f;
-
-        /// <summary>Mesa chica de cuadernos y hojas del piso 1 (sureste del disco central, lejos de la linea caballete-cortina).</summary>
-        public const string NotebookTableName = "NotebookTable";
-        public static readonly Vector3 NotebookTableCenter = new Vector3(1.0f, TowerBuilder.FloorHeight, -2.1f);
-        public const float NotebookTableYaw = 20f, NotebookTableWidth = 1.5f, NotebookTableDepth = 0.8f;
+        /// <summary>
+        /// Mesa larga del piso 1 (la crea TowerBuilder.Interior; piso-dibujo20): de punta desde el muro, a <see cref="TutorialLecternRules.TableAngle"/>,
+        /// justo donde se llega por la escalera; tapa el paso a proposito y obliga a rodearla por adentro. Su X local va del centro al muro
+        /// (yaw = -angulo) y su +Z mira al lado de la llegada. 2,4 x 0,8 m: hay mueble de Muebles/ de esa medida (SM_Mesa_240x80).
+        /// </summary>
+        public static readonly Vector3 StudyTableCenter = TowerBuilder.Polar(StudyTableR, TutorialLecternRules.TableAngle, TowerBuilder.FloorHeight);
+        public const float StudyTableYaw = -TutorialLecternRules.TableAngle + 360f, StudyTableWidth = 2.4f, StudyTableDepth = 0.8f;
+        /// <summary>Radio del centro de la mesa larga: la punta de afuera queda a 0,2 m del muro y la de adentro a 3,2 m del centro.</summary>
+        public const float StudyTableR = 4.4f;
 
         /// <summary>Caja o baul con su fondo contra el muro en ese angulo; lift = altura sobre el piso del nivel (se apila sobre otra).</summary>
         private static void CrateAtWall(Transform map, Material material, string name, Vector3 origin, float angle, float floorY, Vector3 size)

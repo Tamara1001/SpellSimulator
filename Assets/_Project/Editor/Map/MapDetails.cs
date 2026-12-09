@@ -555,13 +555,17 @@ namespace SpellSimulator.EditorTools.Map
             Vector3 o = tower.position;
             float floor = TowerBuilder.FloorHeight;
             Vector3 lecternAt = TowerBuilder.Polar(TowerBuilder.WallRadius(LecternAngle, 0.5f), LecternAngle, 1.168f);
-            // Libro de la tierra: echado sobre la mesa del centro del piso 1, a la derecha de las herramientas.
-            Vector3 earthAt = TowerProps.StudyTableCenter + Quaternion.Euler(0f, TowerProps.StudyTableYaw, 0f) * new Vector3(0.68f, 0.825f, 0f);
-            // Solo los dos libros del tutorial (viento en el atril de la planta baja, tierra en la mesa del piso 1): los demas
+            // piso-dibujo20: en la mesa larga del piso 1 (estacion 1), en la fila de adelante (+Z, el lado de la llegada) y entre las herramientas
+            // y el cartel: primero el libro basico «Sigilo, símbolo y círculo» y despues el Tomo II de la tierra.
+            Quaternion tableRot = Quaternion.Euler(0f, TowerProps.StudyTableYaw, 0f);
+            Vector3 basicsAt = TowerProps.StudyTableCenter + tableRot * new Vector3(-0.05f, 0.825f, 0.2f);
+            Vector3 earthAt = TowerProps.StudyTableCenter + tableRot * new Vector3(0.4f, 0.825f, 0.2f);
+            // Solo los libros del tutorial (viento en el atril de la planta baja; el basico y la tierra en la mesa del piso 1): los demas
             // (elementos, variantes, movimiento, forma, raro) y su pedestal se quitaron.
             var spots = new (string id, Vector3 at, float yaw, float tilt)[]
             {
                 ("wind-primer", lecternAt, 90f - LecternAngle, -25f),
+                ("basics", basicsAt, TowerProps.StudyTableYaw + 95f, 0f),
                 ("earth-primer", earthAt, TowerProps.StudyTableYaw + 100f, 0f),
             };
 

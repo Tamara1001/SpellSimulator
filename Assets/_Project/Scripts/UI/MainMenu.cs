@@ -108,6 +108,8 @@ namespace SpellSimulator.UI
         private Vector3 blendFromPos;
         private Quaternion blendFromRot;
         private float blendStart = -1f;
+        // Cuando se cerro el menu por ultima vez (tanda esc20: Esc no lo reabre enseguida).
+        private float pauseClosedAt = float.NegativeInfinity;
 
         // Motas.
         private readonly VisualElement[] motes = new VisualElement[MoteCount];
@@ -333,6 +335,7 @@ namespace SpellSimulator.UI
             }
             Grimoire book = Grimoire.Instance;
             state = State.Playing;
+            pauseClosedAt = Time.unscaledTime;
             if (book != null && book.IsOpen) book.Close();
             if (input != null) input.Gate = InputGate.Full;
             ReleaseCamera();
@@ -603,7 +606,12 @@ namespace SpellSimulator.UI
                 return;
             }
             // En la pausa, Esc vuelve al juego (como «Volver al juego»).
-            if (back && IsPause && revealAt <= 0f) { EnterSandbox(); return; }
+            // Mientras la camara viaja hasta la torre, Esc no corta la transicion (tanda esc20).
+            if (back && IsPause)
+            {
+                if (PauseMenuMath.CanClosePause(revealAt > 0f, blendStart >= 0f)) EnterSandbox();
+                return;
+            }
             if (revealAt > 0f) return;
             Button focused = Focused();
             if (move != 0)

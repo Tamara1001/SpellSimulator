@@ -28,7 +28,7 @@ namespace SpellSimulator.World
         private const string VrHelp = "Grip: agarrala y bajala hasta el tope";
         private const string PcHelp = "E, o clic y arrastrá hacia abajo";
         /// <summary>Sonido del tope (cue de la biblioteca de audio; si no existe, no suena).</summary>
-        private const string StopCue = "ui_confirm";
+        private const string StopCue = "lever";
 
         [SerializeField, Tooltip("Mango que gira sobre su eje X local; su pivote es el eje de la palanca.")]
         private Transform handle;

@@ -27,13 +27,13 @@ namespace SpellSimulator.World
             { "Note_Tutorial_Float", "<b>2</b> · Lienzo en el aire\nLlevalo al fantasma y mantené el [Agarre]" },
             { "Note_Tutorial_Upright", "<b>3</b> · Lienzo vertical\nGirá la muñeca y mantené el [Agarre]" },
             { "Note_Tutorial_Target", "<b>4</b> · Tirá una caja a la diana\nDesde la alfombra: envión y soltá, o mantené [B]" },
-            { "Note_Tutorial_Ink", "Seguí los pedestales <b>1</b> a <b>5</b>\nPrimero: agarrá la pluma y metela en el tintero" },
-            { "Note_Tutorial_Book", "[Agarre] · Leé el Tomo II\nEn la mesa: es la tierra" },
-            { "Note_Tutorial_Refill", "<b>1</b> · Pluma y tinta: [Agarre] la pluma\nMetela en el tintero o [A] apuntándolo: vacía no dibuja" },
-            { "Note_Tutorial_Erase", "<b>5</b> · Borrar: sacá las dos rayas de más\nGoma + [Gatillo] · o [X] deshace el último trazo" },
-            { "Slate_Tutorial_Refill", "1 [Agarre]: la pluma\n2 metela en el tintero (o [A] apuntándolo)\n3 [Gatillo]: dibujá" },
-            { "Slate_Tutorial_Erase", "Goma + [Gatillo]\n[X] deshace" },
-            { "Note_Tutorial_Cloth", "Calcá la tierra marrón\n[Gatillo] y apuntá a la puerta" },
+            // piso-dibujo20: el piso de dibujo, atriles 1 a 6 en el orden del camino (los de los calcos no nombran controles: no cambian).
+            { "Note_Tutorial_Ink", "Seguí los atriles <b>1</b> a <b>6</b>\nPrimero, la mesa: la pluma, el tintero y el libro" },
+            { "Note_Tutorial_Book", "[Agarre] · Leé los libros de la mesa\nSigilo, símbolo y círculo · Tomo II: la tierra" },
+            { "Note_Tutorial_Refill", "<b>1</b> · Herramientas y tinta\n[Agarre] la pluma y metela en el tintero (o [A] apuntándolo): vacía no dibuja.\n[Agarre] en el libro: sigilo, símbolo y círculo" },
+            { "Note_Tutorial_Erase", "<b>5</b> · Borrar: sacá las dos rayas de más\nGoma: trazo a trazo · [X] con la pluma: deshace · trapo: todo el lienzo" },
+            { "Note_Tutorial_Final", "<b>6</b> · Tierra y círculo: hacé una piedra\n[Agarre] la piedra y arrojala contra la puerta trabada" },
+            { "Note_Tutorial_Cloth", "La puerta está trabada\nArrojale la piedra y se abre" },
         };
 
         private static bool applied;

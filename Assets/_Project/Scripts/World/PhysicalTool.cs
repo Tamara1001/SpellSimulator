@@ -95,6 +95,8 @@ namespace SpellSimulator.World
         public static event System.Action<PhysicalTool> Refilled;
         /// <summary>(herramienta) al agarrarla.</summary>
         public static event System.Action<PhysicalTool> PickedUp;
+        /// <summary>(herramienta) al intentar dibujar sin tinta (audio20; puede llegar seguido: el audio pone tope).</summary>
+        public static event System.Action<PhysicalTool> InkRanOut;
 
         public HandType PreferredHand => HandType.Right;
 
@@ -434,6 +436,7 @@ namespace SpellSimulator.World
         {
             Hud.Notify("ink", $"Sin tinta ({toolName}): recarga con R junto a un tintero", 0f); // permanente hasta recargar
             Haptics.Pulse(HandType.Right, 0.5f, 0.15f);
+            InkRanOut?.Invoke(this);
         }
 
         private void RefreshInkVisual()

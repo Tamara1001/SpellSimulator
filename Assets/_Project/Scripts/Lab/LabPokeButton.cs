@@ -17,6 +17,8 @@ namespace SpellSimulator.Lab
         /// <summary>Más lejos que esto (m) de la huella, la yema no se evalúa.</summary>
         private const float NearRange = 0.2f;
         private const float HapticAmplitude = 0.45f, HapticSeconds = 0.04f;
+        /// <summary>Laboratorio 20 (L20b): cuánto queda hundida la tapa de la opción elegida (m).</summary>
+        public const float LatchDepth = 0.009f;
 
         [SerializeField, Tooltip("Media huella (m) en X y Z locales.")]
         private Vector2 half = new Vector2(0.04f, 0.04f);
@@ -30,6 +32,7 @@ namespace SpellSimulator.Lab
         private readonly LabPokeState[] states = new LabPokeState[2];
         private Vector3 capRest;
         private bool hasCap;
+        private bool latched;
 
         /// <summary>Se dispara en cada toque o clic.</summary>
         public event Action<LabPokeButton> Pressed;
@@ -38,6 +41,21 @@ namespace SpellSimulator.Lab
         public Vector2 Half => half;
         /// <summary>Cuántas veces se apretó (para el harness).</summary>
         public int PressCount { get; private set; }
+
+        /// <summary>
+        /// Laboratorio 20 (L20b): la tecla de la opción elegida queda hundida (<see cref="LatchDepth"/>), así se ve cuál está elegida
+        /// también en PC (donde el Update no corre).
+        /// </summary>
+        public bool Latched
+        {
+            get => latched;
+            set
+            {
+                if (latched == value) return;
+                latched = value;
+                ApplyCap(0f);
+            }
+        }
 
         /// <summary>Lo llama el generador de escena (Editor) o una escena de prueba después de AddComponent.</summary>
         public void Configure(Vector2 half, Transform cap, string prompt, MonoBehaviour forwardTo = null)
@@ -92,7 +110,12 @@ namespace SpellSimulator.Lab
                 }
                 if (states[i].Push > push) push = states[i].Push;
             }
-            if (hasCap) cap.localPosition = capRest - Vector3.up * push;
+            ApplyCap(push);
+        }
+
+        private void ApplyCap(float push)
+        {
+            if (hasCap) cap.localPosition = capRest - Vector3.up * Mathf.Max(push, latched ? LatchDepth : 0f);
         }
 
         /// <summary>[Harness] Simula una yema en coordenadas locales (sin VR) y devuelve true si disparó.</summary>

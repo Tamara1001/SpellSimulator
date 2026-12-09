@@ -7,6 +7,9 @@ namespace SpellSimulator.Audio
     /// Reproduce los sonidos de AudioLibrary: one-shots desde un pool fijo de AudioSources, loops ligados a un objeto
     /// (fuego en una caja, rasgueo de la pluma), musica y viento de fondo, y pajaros al azar cerca del oyente.
     /// Volumen por categoria (musica, ambiente, efectos). Sin GC en Update.
+    /// audio20: el pool elige voz por prioridad (<see cref="VoicePoolMath"/>); los sliders de Opciones refrescan tambien los loops que ya
+    /// suenan; <see cref="Play2D"/> para la interfaz y los libros (sin buscar el oyente); la musica baja en el menu de pausa y se pausa al
+    /// perder el foco; <see cref="EffectsScale"/> para los pocos que tienen su propio AudioSource (vidrio que se rompe, campana).
     /// </summary>
     public class AudioDirector : MonoBehaviour
     {
@@ -25,10 +28,17 @@ namespace SpellSimulator.Audio
         [SerializeField] private string birdCue = "bird";
         [SerializeField, Tooltip("Segundos entre pajaros (min, max).")]
         private Vector2 birdInterval = new Vector2(5f, 14f);
+        [SerializeField, Range(0f, 1f), Tooltip("Volumen de la musica con el menu de pausa abierto (fraccion).")]
+        private float pausedMusic = 0.35f;
 
         private AudioSource[] pool;
+        private bool[] poolBusy;
+        private VoicePriority[] poolPriority;
+        private float[] poolStarted;
         private int next;
-        private readonly Dictionary<Object, AudioSource> loops = new Dictionary<Object, AudioSource>();
+
+        private struct LoopVoice { public AudioSource source; public SoundCue cue; public float scale; }
+        private readonly Dictionary<Object, LoopVoice> loops = new Dictionary<Object, LoopVoice>();
         private AudioSource musicSource, windSource;
         private float nextBird;
         private Transform listener;
@@ -43,13 +53,22 @@ namespace SpellSimulator.Audio
         private SoundCue musicPlaylistCue;
         private int musicActive, musicIndex = -1;
         private float musicFade = -1f;
+        // Pausa (menu) y foco: la musica baja a pausedMusic con un fundido corto; sin foco se pausa.
+        private float duck = 1f, duckTarget = 1f;
+        private bool musicPaused;
 
         public AudioLibrary Library => library;
+
+        /// <summary>Volumen de efectos actual (para los AudioSource propios: vidrio que se rompe, campana).</summary>
+        public static float EffectsScale => Instance != null ? Instance.VolumeOf(SoundCategory.Sfx) : Learning.GrimoireOptions.EffectsVolume;
 
         private void Awake()
         {
             Instance = this;
             pool = new AudioSource[poolSize];
+            poolBusy = new bool[poolSize];
+            poolPriority = new VoicePriority[poolSize];
+            poolStarted = new float[poolSize];
             for (int i = 0; i < poolSize; i++)
             {
                 var go = new GameObject($"Sfx_{i}");
@@ -61,25 +80,59 @@ namespace SpellSimulator.Audio
             nextBird = Time.time + birdInterval.x;
         }
 
-        private void OnEnable() => Learning.GrimoireOptions.VolumesChanged += OnVolumesChanged;
+        private void OnEnable()
+        {
+            Learning.GrimoireOptions.VolumesChanged += OnVolumesChanged;
+            UI.MainMenu.ActiveChanged += OnMenuChanged;
+        }
 
-        private void OnDisable() => Learning.GrimoireOptions.VolumesChanged -= OnVolumesChanged;
+        private void OnDisable()
+        {
+            Learning.GrimoireOptions.VolumesChanged -= OnVolumesChanged;
+            UI.MainMenu.ActiveChanged -= OnMenuChanged;
+        }
 
         private void OnDestroy()
         {
             if (Instance == this) Instance = null;
         }
 
-        /// <summary>Volumenes de musica/efectos de las Opciones del grimorio: refresca la musica y el viento de fondo al instante.</summary>
+        /// <summary>Volumenes de musica/efectos de las Opciones del grimorio: refresca la musica, el fondo y los loops al instante.</summary>
         private void OnVolumesChanged(int category)
         {
-            RefreshBackground(musicSource, musicCue);
-            RefreshBackground(windSource, windCue);
+            RefreshBackground(musicSource, musicCue, duck);
+            RefreshBackground(windSource, windCue, 1f);
             if (musicPlaylistCue != null && musicFade < 0f && musicDeck[musicActive] != null)
                 musicDeck[musicActive].volume = MusicVolume();
+            foreach (var pair in loops)
+            {
+                LoopVoice loop = pair.Value;
+                if (loop.source != null && loop.cue != null) loop.source.volume = loop.cue.volume * loop.scale * VolumeOf(loop.cue.category);
+            }
         }
 
-        private float MusicVolume() => musicPlaylistCue.volume * VolumeOf(musicPlaylistCue.category);
+        /// <summary>Menu abierto en medio del juego (pausa): la musica baja; al volver, sube.</summary>
+        private void OnMenuChanged(bool pausedMenu) => duckTarget = pausedMenu ? pausedMusic : 1f;
+
+        private void OnApplicationFocus(bool focus) => SetMusicPaused(!focus);
+        private void OnApplicationPause(bool paused) => SetMusicPaused(paused);
+
+        private void SetMusicPaused(bool paused)
+        {
+            if (musicPaused == paused) return;
+            musicPaused = paused;
+            for (int i = 0; i < musicDeck.Length; i++) PauseSource(musicDeck[i], paused);
+            PauseSource(musicSource, paused);
+        }
+
+        private static void PauseSource(AudioSource source, bool paused)
+        {
+            if (source == null) return;
+            if (paused) source.Pause();
+            else source.UnPause();
+        }
+
+        private float MusicVolume() => musicPlaylistCue.volume * VolumeOf(musicPlaylistCue.category) * duck;
 
         /// <summary>
         /// Con dos o mas clips en el cue de musica: el primero suena una vez (intro) y despues los demas se alternan en
@@ -99,6 +152,7 @@ namespace SpellSimulator.Audio
                 source.pitch = 1f;
                 source.loop = false;
                 source.playOnAwake = false;
+                source.priority = 0;   // la musica nunca se virtualiza
                 musicDeck[i] = source;
             }
             musicIndex = MusicPlaylist.Next(-1, cue.clips.Length);
@@ -113,7 +167,7 @@ namespace SpellSimulator.Audio
         /// <summary>Pasa al tema siguiente un poco antes de que termine el actual, con fundido cruzado. Sin GC.</summary>
         private void TickPlaylist()
         {
-            if (musicPlaylistCue == null) return;
+            if (musicPlaylistCue == null || musicPaused) return;
             AudioSource current = musicDeck[musicActive];
             if (current == null) return;
             if (musicFade >= 0f)
@@ -145,10 +199,19 @@ namespace SpellSimulator.Audio
             musicFade = 0f;
         }
 
-        private void RefreshBackground(AudioSource source, string id)
+        /// <summary>Fundido de la musica hacia el volumen de pausa o el normal (solo mientras cambia).</summary>
+        private void TickDuck()
+        {
+            if (Mathf.Approximately(duck, duckTarget)) return;
+            duck = Mathf.MoveTowards(duck, duckTarget, Time.unscaledDeltaTime * 1.5f);
+            if (musicPlaylistCue != null && musicFade < 0f && musicDeck[musicActive] != null) musicDeck[musicActive].volume = MusicVolume();
+            RefreshBackground(musicSource, musicCue, duck);
+        }
+
+        private void RefreshBackground(AudioSource source, string id, float scale)
         {
             var cue = library != null ? library.Get(id) : null;
-            if (source != null && cue != null) source.volume = cue.volume * VolumeOf(cue.category);
+            if (source != null && cue != null) source.volume = cue.volume * VolumeOf(cue.category) * scale;
         }
 
         private void Start()
@@ -160,6 +223,7 @@ namespace SpellSimulator.Audio
         private void Update()
         {
             TickPlaylist();
+            TickDuck();
             if (listener == null && Time.unscaledTime >= nextListenerSearch)
             {
                 nextListenerSearch = Time.unscaledTime + ListenerRetrySeconds;
@@ -186,14 +250,25 @@ namespace SpellSimulator.Audio
         }
 
         /// <summary>Sonido suelto en un punto del mundo (o 2D si el cue lo es).</summary>
-        public void Play(string id, Vector3 position, float volumeScale = 1f)
+        public void Play(string id, Vector3 position, float volumeScale = 1f) => PlayCue(id, position, volumeScale, false);
+
+        /// <summary>Sonido de interfaz o de algo que se tiene en la mano (libros, descubrimientos): siempre 2D, sin buscar el oyente.</summary>
+        public void Play2D(string id, float volumeScale = 1f) => PlayCue(id, Vector3.zero, volumeScale, true);
+
+        private void PlayCue(string id, Vector3 position, float volumeScale, bool flat)
         {
             var cue = library != null ? library.Get(id) : null;
             var clip = cue?.Pick();
             if (clip == null) return;
-            var source = pool[next];
-            next = (next + 1) % pool.Length;
+            for (int i = 0; i < pool.Length; i++) poolBusy[i] = pool[i].isPlaying;
+            int slot = VoicePoolMath.Pick(poolBusy, poolPriority, poolStarted, cue.priority, next);
+            if (slot < 0) return;   // todo ocupado con sonidos mas importantes
+            next = (slot + 1) % pool.Length;
+            var source = pool[slot];
+            poolPriority[slot] = cue.priority;
+            poolStarted[slot] = Time.unscaledTime;
             Configure(source, cue, volumeScale);
+            if (flat) source.spatialBlend = 0f;
             source.transform.position = position;
             source.clip = clip;
             source.loop = false;
@@ -203,7 +278,7 @@ namespace SpellSimulator.Audio
         /// <summary>Loop pegado a un objeto (uno por clave). Si ya suena, no hace nada.</summary>
         public void StartLoop(Object key, string id, Transform follow, float volumeScale = 1f)
         {
-            if (key == null || loops.TryGetValue(key, out var existing) && existing != null) return;
+            if (key == null || loops.TryGetValue(key, out var existing) && existing.source != null) return;
             var cue = library != null ? library.Get(id) : null;
             var clip = cue?.Pick();
             if (clip == null || follow == null) return;
@@ -215,14 +290,14 @@ namespace SpellSimulator.Audio
             source.loop = true;
             source.time = Random.Range(0f, clip.length);
             source.Play();
-            loops[key] = source;
+            loops[key] = new LoopVoice { source = source, cue = cue, scale = volumeScale };
         }
 
         public void StopLoop(Object key)
         {
-            if (key == null || !loops.TryGetValue(key, out var source)) return;
+            if (key == null || !loops.TryGetValue(key, out var loop)) return;
             loops.Remove(key);
-            if (source != null) Destroy(source.gameObject);
+            if (loop.source != null) Destroy(loop.source.gameObject);
         }
 
         private AudioSource Background(string id)
@@ -236,6 +311,7 @@ namespace SpellSimulator.Audio
             Configure(source, cue, 1f);
             source.clip = clip;
             source.loop = true;
+            source.priority = 0;
             source.Play();
             return source;
         }
@@ -249,6 +325,7 @@ namespace SpellSimulator.Audio
             source.maxDistance = cue.maxDistance;
             source.rolloffMode = AudioRolloffMode.Linear;
             source.dopplerLevel = 0f;
+            source.priority = VoicePoolMath.UnityPriority(cue.priority);
         }
     }
 }

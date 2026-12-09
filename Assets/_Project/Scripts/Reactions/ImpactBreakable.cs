@@ -198,8 +198,9 @@ namespace SpellSimulator.Reactions
         {
             if (source == null || clips == null || clips.Length == 0) return;
             source.transform.position = at;
-            source.PlayOneShot(clips[nextClip % clips.Length], 1f);
-            source.PlayOneShot(clips[(nextClip + 2) % clips.Length], 0.7f);
+            float volume = Audio.AudioDirector.EffectsScale;   // audio20: slider de Efectos
+            source.PlayOneShot(clips[nextClip % clips.Length], volume);
+            source.PlayOneShot(clips[(nextClip + 2) % clips.Length], 0.7f * volume);
             nextClip = (nextClip + 1) % clips.Length;
         }
 

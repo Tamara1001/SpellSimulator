@@ -157,15 +157,18 @@ namespace SpellSimulator.Learning
         {
             var lore = Discovery.Instance.Lore;
             var state = Discovery.Instance.State;
-            var pages = new List<UI.ReaderPage>(info.Glyphs.Count + 2);
+            var pages = new List<UI.ReaderPage>(info.Glyphs.Count + info.Pages.Count + 2);
             var contents = new StringBuilder();
+            foreach (var p in info.Pages) contents.Append("·  ").Append(p.Heading).Append('\n');
             foreach (var g in info.Glyphs) contents.Append("·  ").Append(lore.Name(g)).Append('\n');
             foreach (var id in info.Spells) contents.Append("·  ").Append(SpellName(id)).Append('\n');
             foreach (var id in info.Portals) contents.Append("·  ").Append(PortalName(id)).Append('\n');
             pages.Add(new UI.ReaderPage
             {
                 CoverTitle = info.Title,
-                CoverSubtitle = $"Libro {Number} de {Total}  ·  " + (info.Portals.Count > 0
+                CoverSubtitle = $"Libro {Number} de {Total}  ·  " + (info.Pages.Count > 0 && info.Glyphs.Count == 0
+                    ? $"{info.Pages.Count} páginas para empezar"
+                    : info.Portals.Count > 0
                     ? $"{info.Portals.Count} caminos anotados"
                     : info.Spells.Count > 0
                     ? $"{info.Spells.Count} hechizos explicados"
@@ -175,6 +178,15 @@ namespace SpellSimulator.Learning
                 Body = contents.ToString().TrimEnd(),
                 Note = (state.HasRead(bookId) ? "Ya leíste este libro. " : "") + (CountUnread() > 0 ? $"Faltan {CountUnread()} de {Total} libros por leer." : "Leíste todos los libros."),
             });
+            // Paginas de texto (libro basico): el glifo solo ilustra, no se aprende.
+            foreach (var p in info.Pages)
+                pages.Add(new UI.ReaderPage
+                {
+                    Kicker = string.IsNullOrEmpty(p.Glyph) ? "Para empezar" : null,
+                    GlyphId = string.IsNullOrEmpty(p.Glyph) ? null : p.Glyph,
+                    Heading = p.Heading,
+                    Body = p.Body,
+                });
             foreach (var g in info.Glyphs)
                 pages.Add(new UI.ReaderPage
                 {
@@ -229,6 +241,18 @@ namespace SpellSimulator.Learning
                     Body = state.HasRead(bookId)
                         ? "Ya conocías los hechizos de este libro. Podés repasarlos en la sección Hechizos de tu grimorio (T)."
                         : "Al aprender este conocimiento, los hechizos pasan a la sección Hechizos de tu grimorio (T), con el dibujo del sello y cómo hacerlo.",
+                });
+                return pages;
+            }
+            if (info.Pages.Count > 0 && info.Glyphs.Count == 0)
+            {
+                pages.Add(new UI.ReaderPage
+                {
+                    CoverTitle = "Colofón",
+                    CoverSubtitle = "Fin del tratado",
+                    Kicker = "Para practicar",
+                    Heading = "Ahora, a dibujar",
+                    Body = "Seguí los atriles: calcá el sigilo, el símbolo y el círculo, aprendé a borrar y, en el último, juntá todo en un sello de verdad.",
                 });
                 return pages;
             }

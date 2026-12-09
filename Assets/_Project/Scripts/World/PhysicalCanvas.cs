@@ -271,6 +271,7 @@ namespace SpellSimulator.World
         public void OnInteract(Transform holdPoint)
         {
             Undock();
+            remoteHeld = false; // lienzos20: puede venir del movedor (acercada del todo vuelve a la mano)
             holdParent = holdPoint;
             floating = false;
             animating = false;

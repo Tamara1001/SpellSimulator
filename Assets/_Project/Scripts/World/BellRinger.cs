@@ -34,7 +34,7 @@ namespace SpellSimulator.World
             if (source == null || clips == null || clips.Length == 0) return;
             next = (next + 1) % clips.Length;
             source.pitch = 0.94f + 0.03f * next;
-            source.PlayOneShot(clips[next], Mathf.Clamp01(volume));
+            source.PlayOneShot(clips[next], Mathf.Clamp01(volume) * Audio.AudioDirector.EffectsScale);   // audio20: slider de Efectos
         }
     }
 }

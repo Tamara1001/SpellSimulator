@@ -71,7 +71,11 @@ namespace SpellSimulator.Player
             if ((events & HandEvent.Throw) != 0) IsThrowing = true;
             if ((events & HandEvent.Grimoire) != 0) IsTogglingBook = true;
             if ((events & HandEvent.Frame) != 0) IsTogglingFocus = true;
-            if ((events & HandEvent.NextOrPin) != 0) VrReleasePressed = true;
+            if ((events & HandEvent.NextOrPin) != 0)
+            {
+                VrBackPressed = true;
+                if (!VrReleaseClaimed) VrReleasePressed = true;
+            }
         }
 
         /// <summary>

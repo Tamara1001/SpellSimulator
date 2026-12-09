@@ -100,21 +100,26 @@ namespace SpellSimulator.Tests
         }
 
         [Test]
-        public void Shake_StartsFast_FadesBeforeTheStateEnds_TailMovesMore()
+        public void Shake_StartsFast_FadesBeforeTheStateEnds_OnlyTheFrontTurns()
         {
             Assert.AreEqual(1f, BrushbuddyMotion.ShakeEnvelope(BrushbuddyMotion.ShakeRise), 1e-4f);
             Assert.Greater(BrushbuddyMotion.ShakeEnvelope(0.3f), BrushbuddyMotion.ShakeEnvelope(0.9f));
             Assert.AreEqual(0f, BrushbuddyMotion.ShakeEnvelope(BrushbuddyBrain.ShakeTime));
-            float tail = 0f, neck = 0f;
+            // brushbuddy-no20: el «no» es de las patitas traseras para adelante; la cola y el lomo (Spine_0 a Spine_5) no giran.
+            float tail = 0f, neck = 0f, head = 0f;
             for (float t = 0f; t < 2f; t += 0.005f)
             {
-                tail = Mathf.Max(tail, Mathf.Abs(BrushbuddyMotion.ShakeYaw(t, 0, 1f)));
-                neck = Mathf.Max(neck, Mathf.Abs(BrushbuddyMotion.ShakeYaw(t, 7, 1f)));
+                for (int b = 0; b < BrushbuddyMotion.ShakeFirstBone; b++) tail = Mathf.Max(tail, Mathf.Abs(BrushbuddyMotion.ShakeYaw(t, b, 1f)));
+                neck = Mathf.Max(neck, Mathf.Abs(BrushbuddyMotion.ShakeYaw(t, 6, 1f)));
+                head = Mathf.Max(head, Mathf.Abs(BrushbuddyMotion.ShakeYaw(t, 7, 1f)));
                 Assert.GreaterOrEqual(BrushbuddyMotion.ShakeBob(t, 1f), 0f);
                 Assert.LessOrEqual(BrushbuddyMotion.ShakeBob(t, 1f), BrushbuddyMotion.ShakeBobHeight + 1e-5f);
             }
-            Assert.Greater(tail, neck);
-            Assert.LessOrEqual(tail, BrushbuddyMotion.ShakeAngle + 1e-3f);
+            Assert.AreEqual(0f, tail, "la cola y el lomo se quedan quietos");
+            Assert.Greater(neck, 10f, "el cuello gira");
+            Assert.Greater(head, 10f, "la cabeza gira");
+            Assert.LessOrEqual(neck, BrushbuddyMotion.ShakeAngle + 1e-3f);
+            Assert.LessOrEqual(neck + head, 2f * BrushbuddyMotion.ShakeAngle + 1e-3f, "un «no», no una vuelta entera");
             Assert.AreEqual(0f, BrushbuddyMotion.ShakeYaw(0.4f, 3, 0f));
         }
     }

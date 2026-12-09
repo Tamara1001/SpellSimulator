@@ -22,6 +22,21 @@ namespace SpellSimulator.Learning
         /// <summary>Rotulo del boton de reinicio segun si esta armado.</summary>
         public static string ResetLabel(bool armed) => armed ? "¿Seguro? Clic de nuevo" : "Reiniciar el mundo";
 
+        /// <summary>
+        /// Segundos despues de cerrar la pausa en que Esc no la vuelve a abrir (tanda esc20): con Esc repetido, cerrar y reabrir
+        /// al instante reiniciaba el viaje de la camara hasta la torre y se veia en bucle.
+        /// </summary>
+        public const float ReopenLockSeconds = 0.4f;
+
+        /// <summary>¿Esc puede abrir la pausa? No durante el bloqueo de <see cref="ReopenLockSeconds"/> tras cerrarla.</summary>
+        public static bool CanOpenPause(float now, float closedAt) => float.IsNegativeInfinity(closedAt) || now - closedAt >= ReopenLockSeconds;
+
+        /// <summary>
+        /// ¿Esc puede cerrar la pausa? Solo con la entrada ya mostrada y la camara llegada a la torre: mientras viaja se ignora
+        /// (no se corta ni se reinicia la transicion).
+        /// </summary>
+        public static bool CanClosePause(bool revealing, bool cameraBlending) => !revealing && !cameraBlending;
+
         /// <summary>Siguiente (dir &gt; 0) o anterior indice de una lista circular de count elementos.</summary>
         public static int Cycle(int index, int count, int dir)
         {

@@ -1122,8 +1122,8 @@ namespace SpellSimulator.EditorTools.Map
             tris += Table(props, material, "ReadingTable", new Vector3(1.85f, 0f, 0.5f), 90f, 1.3f, 0.8f);
             tris += Chair(props, material, new Vector3(0f, 0f, 1.15f), 180f);
             tris += Chair(props, material, new Vector3(1.85f, 0f, -0.55f), 0f);
-            tris += Table(props, material, "StudyTable", new Vector3(0.6f, FloorHeight, 0.4f), 75f, 2f, 1f);
-            tris += Chair(props, material, new Vector3(1.6f, FloorHeight, 0.9f), 255f);
+            // piso-dibujo20: la mesa larga de punta desde el muro, estacion 1 del piso de dibujo (TowerProps); sin silla, se trabaja parado.
+            tris += Table(props, material, "StudyTable", TowerProps.StudyTableCenter, TowerProps.StudyTableYaw, TowerProps.StudyTableWidth, TowerProps.StudyTableDepth);
             return tris;
         }
 

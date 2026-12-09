@@ -19,6 +19,8 @@ namespace SpellSimulator.Audio
         [Range(0f, 1f)] public float spatialBlend = 1f;
         public float minDistance = 1.5f;
         public float maxDistance = 30f;
+        [Tooltip("Prioridad en el pool de voces (audio20): un paso o un golpe no corta un hechizo.")]
+        public VoicePriority priority = VoicePriority.Normal;
 
         public AudioClip Pick() => clips == null || clips.Length == 0 ? null : clips[UnityEngine.Random.Range(0, clips.Length)];
     }

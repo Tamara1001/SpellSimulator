@@ -9,9 +9,10 @@ using SpellSimulator.Lab;
 namespace SpellSimulator.EditorTools.Map
 {
     /// <summary>
-    /// Laboratorio v7, etapa E3 (Docs/LABORATORIO_V7_PLAN.md §2b-§4): reemplaza la consola v6 (dos alas y atril) por los muebles
+    /// Laboratorio v7, etapa E3 (Docs/LABORATORIO_V7_PLAN.md §2b-§4), dispuesto en arco al frente en L20a (<see cref="LabArcLayout"/>,
+    /// Logs/tanda/laboratorio20.md): reemplaza la consola v6 (dos alas y atril) por los muebles
     /// elegidos por Tamara (escritorio B «boticario», atril alto B de columna y vista previa A con LANZAR, FBX de
-    /// Tools/Blender/WHA/laboratorio.py) y dos paneles de pie atrás. Mismas funciones que el v6, todo con botones por toque
+    /// Tools/Blender/WHA/laboratorio.py) y dos tableros alzados detrás de los escritorios. Mismas funciones que el v6, todo con botones por toque
     /// (<see cref="LabPokeButton"/>: dedo en VR, clic en PC):
     /// - escritorio izquierdo: todos los sigilos y todos los signos (fichas), receta, cantidad de signos, tamaño del papel, tinta,
     ///   anillo (hueco) y «Reiniciar sello»;
@@ -19,7 +20,7 @@ namespace SpellSimulator.EditorTools.Map
     ///   «Borrar elegido», «Borrar todo», «Reiniciar entorno» y «Borrar dibujo»;
     /// - atril alto a la derecha: el lienzo de siempre (<see cref="LabSketchPad"/>, lapicera equipada y Tab);
     /// - vista previa al frente: «Vas a lanzar» (<see cref="LabBenchDisplay"/>) y LANZAR;
-    /// - panel avanzado (atrás izquierda) y panel del objeto elegido y el entorno (atrás derecha): flechas ◀ ▶ por variable sobre un
+    /// - panel avanzado (sobre el escritorio del sello) y panel del objeto elegido y el entorno (sobre el del campo): flechas ◀ ▶ por variable sobre un
     ///   <see cref="LabControl"/> enlazado (<see cref="LabControlBinding"/>), que además se puede arrastrar o girar con la rueda.
     /// Los muebles quedan fijos; papel, cajas, viento y fuego se mueven con los controles (y los objetos con la mano, E3b).
     /// Marco del banco: origen donde se para el jugador, +Z hacia la pista. Los nombres de los botones del v6 que mira el smoke
@@ -32,12 +33,13 @@ namespace SpellSimulator.EditorTools.Map
         private const string DeskModel = "SM_Lab_Escritorio", EaselModel = "SM_Lab_AtrilAlto", PreviewModel = "SM_Lab_VistaPrevia";
         private const string ButtonModel = "SM_Lab_Boton", ArrowModel = "SM_Lab_BotonFlecha", TileModel = "SM_Lab_Ficha", PlateModel = "SM_Lab_Rotulo";
 
-        private static readonly Vector3 DeskLeftLocal = new Vector3(-0.78f, 0f, 0.1f), DeskRightLocal = new Vector3(0.78f, 0f, 0.1f);
-        private static readonly Vector3 EaselLocal = new Vector3(1.4f, 0f, 0.62f);
-        private static readonly Vector3 PreviewLocal = new Vector3(0f, 0f, 0.75f);
-        private static readonly Vector3 AdvancedPanelLocal = new Vector3(-0.75f, 0f, -1.15f), EnvironmentPanelLocal = new Vector3(0.75f, 0f, -1.15f);
-        /// <summary>Adonde apunta el foco de la vista previa (desde el punto de pie).</summary>
-        private static readonly Vector3 PreviewSpotTarget = PreviewLocal + new Vector3(0f, 0.95f, 0f);
+        // Laboratorio 20 (L20a): todo en un arco al frente (LabArcLayout), nada detrás; sin foco sobre la vista previa.
+        private static readonly Vector3 DeskLeftLocal = LabArcLayout.Point(-LabArcLayout.DeskDeg, LabArcLayout.DeskRadius);
+        private static readonly Vector3 DeskRightLocal = LabArcLayout.Point(LabArcLayout.DeskDeg, LabArcLayout.DeskRadius);
+        private static readonly Vector3 EaselLocal = LabArcLayout.Point(LabArcLayout.EaselDeg, LabArcLayout.EaselRadius);
+        private static readonly Vector3 PreviewLocal = LabArcLayout.Point(LabArcLayout.PreviewDeg, LabArcLayout.PreviewRadius);
+        private static readonly Vector3 AdvancedPanelLocal = LabArcLayout.Point(-LabArcLayout.DeskDeg, LabArcLayout.HutchRadius);
+        private static readonly Vector3 EnvironmentPanelLocal = LabArcLayout.Point(LabArcLayout.DeskDeg, LabArcLayout.HutchRadius);
 
         // Escritorio B (laboratorio.py desk_B): tablero de 0,9 × 0,55 m inclinado 18°, frente a 0,86 m; superficie centrada en
         // (0, 0,968, −0,006) con normal (0, cos 18°, −sin 18°) y «subida» (0, sin 18°, cos 18°); ancho ±0,45 y fondo ±0,289 m.
@@ -47,17 +49,23 @@ namespace SpellSimulator.EditorTools.Map
         private static readonly Vector3 EaselBoard = new Vector3(0f, 1.45f, 0f);
         private static readonly Vector3 EaselNormal = new Vector3(0f, 0.258819f, -0.965926f), EaselUp = new Vector3(0f, 0.965926f, 0.258819f);
         private const float EaselCanvasSize = 0.52f;
-        // Vista previa A: pergamino centrado en (−0,07, 0,91, 0,03) inclinado 35° y LANZAR (tapa arriba) en (0,24, 0,855, −0,05).
+        // Vista previa A: pergamino centrado en (−0,07, 0,91, 0,03) inclinado 35° y LANZAR (tapa arriba) en (0,24, 0,855, −0,05);
+        // en L20b el LANZAR grande (hongo de 14 cm) va encima del aro del FBX.
         private static readonly Vector3 PreviewParchment = new Vector3(-0.07f, 0.91f, 0.03f);
         private static readonly Vector3 PreviewNormal = new Vector3(0f, 0.819152f, -0.573576f), PreviewUp = new Vector3(0f, 0.573576f, 0.819152f);
         private static readonly Vector3 LaunchFace = new Vector3(0.24f, 0.855f, -0.05f);
-        private static readonly Vector3 LaunchPlate = new Vector3(0.24f, 0.792f, 0.1f);
 
         /// <summary>Altura de la cara del botón (tope de la tapa) sobre su base en SM_Lab_Boton / SM_Lab_BotonFlecha.</summary>
         private const float ButtonFaceY = 0.033f;
         /// <summary>Media huella del botón a escala 1 (tecla de 0,069 m con marco de 0,074 m).</summary>
         private const float ButtonHalf = 0.037f;
         private const float ArrowScale = 0.86f;
+        // L20b: − / + con ícono (en los tableros más grandes que en los escritorios), barra de valor y textos más grandes.
+        private const float StepScaleDesk = 1f, StepScalePanel = 1.15f;
+        private static readonly Color MinusCap = new Color(0.88f, 0.64f, 0.54f), PlusCap = new Color(0.64f, 0.8f, 0.56f);
+        private static readonly Color BarTrack = new Color(0.36f, 0.27f, 0.18f), BarFill = new Color(1f, 0.74f, 0.3f);
+        private const float BarDepth = 0.009f;
+        private const float LaunchRadius = 0.07f;
         /// <summary>Texto sobre las superficies del v7: 5 mm arriba (no titila con el tablero).</summary>
         private const float SurfaceTextY = 0.005f;
         private const float GlyphPitch = 0.066f, GlyphSize = 0.058f;
@@ -113,6 +121,8 @@ namespace SpellSimulator.EditorTools.Map
             SealDesk(bench, material, sealBench, iconMaterial);
             FieldDesk(bench, material, sealBench);
             PreviewStand(bench, material, sealBench, caster);
+            GuideBoard(bench, material, sealBench);
+            FieldGhosts(root, material, spawner);
             AdvancedPanel(bench, material, sealBench);
             EnvironmentPanel(bench, material, sealBench);
             LampsV7(bench, material);
@@ -156,8 +166,9 @@ namespace SpellSimulator.EditorTools.Map
             return s;
         }
 
-        private static Transform Desk(Transform bench, Material material, string name, Vector3 local, float yaw)
-            => Furniture(bench, material, name, DeskModel, local, Quaternion.Euler(0f, yaw, 0f), new Vector3(0f, 0.43f, 0f), new Vector3(0.9f, 0.86f, 0.55f));
+        /// <summary>Escritorio en el arco: <paramref name="deg"/> = su rumbo (mira al jugador).</summary>
+        private static Transform Desk(Transform bench, Material material, string name, Vector3 local, float deg)
+            => Furniture(bench, material, name, DeskModel, local, LabArcLayout.Facing(deg), new Vector3(0f, 0.43f, 0f), new Vector3(0.9f, 0.86f, 0.55f));
 
         /// <summary>
         /// Escritorio izquierdo: el sello básico. Filas (de atrás hacia el jugador): sigilos; signos y receta; cantidad de signos y
@@ -165,19 +176,19 @@ namespace SpellSimulator.EditorTools.Map
         /// </summary>
         private static void SealDesk(Transform bench, Material material, LabSealBench sealBench, Material iconMaterial)
         {
-            Transform desk = Desk(bench, material, "LabDesk_Seal", DeskLeftLocal, -90f);
+            Transform desk = Desk(bench, material, "LabDesk_Seal", DeskLeftLocal, -LabArcLayout.DeskDeg);
             Transform s = DeskSurfaceFrame(desk);
 
             var sigilName = RowTitle(s, "Title_Sigil", -0.37f, 0.225f, "Sigilo");
             GlyphGrid(s, material, LabSealVarId.Sigil, new Vector3(0.08f, 0f, 0.225f), 10, 1, sigilName, "Sigilo", sealBench, iconMaterial);
             var signName = RowTitle(s, "Title_Sign", -0.37f, 0.08f, "Signo");
             GlyphGrid(s, material, LabSealVarId.SignType, new Vector3(-0.06f, 0f, 0.08f), 7, 3, signName, "Signo", sealBench, iconMaterial);
-            BenchStepper(s, material, sealBench, LabSealVarId.BaseRecipe, "Receta", 0.32f, 0.07f, 0.095f, 0.1f);
+            BenchStepper(s, material, sealBench, LabSealVarId.BaseRecipe, "Receta", 0.315f, 0.07f, 0.09f, 0.1f);
 
             RowTitle(s, "Title_Count", -0.37f, -0.085f, "Cantidad");
             OptionRow(s, material, sealBench, LabSealVarId.SignCount, "LabOpt_SignCount", -0.235f, -0.085f, 0.075f,
                 new[] { "0", "1", "2", "3", "4" }, new[] { 0f, 1f, 2f, 3f, 4f }, null, true);
-            BenchStepper(s, material, sealBench, LabSealVarId.PaperSize, "Tamaño del papel", 0.32f, -0.085f, 0.095f, 0.1f);
+            BenchStepper(s, material, sealBench, LabSealVarId.PaperSize, "Tamaño del papel", 0.315f, -0.085f, 0.09f, 0.1f);
 
             RowTitle(s, "Title_Ink", -0.37f, -0.215f, "Tinta");
             OptionRow(s, material, sealBench, LabSealVarId.Ink, "LabOpt_Ink", -0.235f, -0.215f, 0.075f,
@@ -187,7 +198,7 @@ namespace SpellSimulator.EditorTools.Map
             var resetAction = reset.AddComponent<LabBenchButton>();
             resetAction.Configure(LabBenchAction.ResetSeal, sealBench, resetCap.GetComponent<MeshRenderer>());
             Poke(reset, resetCap, 1f, "Reiniciar sello", resetAction);
-            ButtonLabel(s, "LabSealDefault_Label", new Vector3(0.31f, 0f, -0.262f), 0.15f, "Reiniciar sello");
+            ButtonLabel(s, "LabSealDefault_Label", new Vector3(0.31f, 0f, -0.262f), 0.16f, "Reiniciar sello", TextAlignmentOptions.Center, 0.14f);
         }
 
         /// <summary>
@@ -196,7 +207,7 @@ namespace SpellSimulator.EditorTools.Map
         /// </summary>
         private static void FieldDesk(Transform bench, Material material, LabSealBench sealBench)
         {
-            Transform desk = Desk(bench, material, "LabDesk_Field", DeskRightLocal, 90f);
+            Transform desk = Desk(bench, material, "LabDesk_Field", DeskRightLocal, LabArcLayout.DeskDeg);
             Transform s = DeskSurfaceFrame(desk);
 
             RowTitle(s, "Title_Objects", -0.37f, 0.215f, "Objetos");
@@ -214,7 +225,7 @@ namespace SpellSimulator.EditorTools.Map
             var clearAction = clearDrawing.AddComponent<LabBenchButton>();
             clearAction.Configure(LabBenchAction.ClearDrawing, sealBench, clearCap.GetComponent<MeshRenderer>());
             Poke(clearDrawing, clearCap, 1f, "Borrar dibujo", clearAction);
-            ButtonLabel(s, "LabClearDrawing_Label", new Vector3(0.335f, 0f, 0.215f), 0.15f, "Borrar dibujo", TextAlignmentOptions.Left);
+            ButtonLabel(s, "LabClearDrawing_Label", new Vector3(0.2f + 0.045f + 0.1f, 0f, 0.215f), 0.2f, "Borrar dibujo", TextAlignmentOptions.Left);
 
             // Atajos del papel (sin «Personalizada»: esa la pone el banco solo cuando se mueve el papel a mano).
             RowTitle(s, "Title_Poses", -0.37f, 0.06f, "Atajo");
@@ -229,7 +240,7 @@ namespace SpellSimulator.EditorTools.Map
                 poseButtons[i] = Poke(go, cap, 1f, "Atajo: " + LabSealBenchMath.PaperPoseNames[i], null);
                 poseValues[i] = i;
                 poseMarks[i] = OptionMark(go.transform, material);
-                ButtonLabel(s, go.name + "_Label", new Vector3(u + 0.08f, 0f, v), 0.085f, LabSealBenchMath.PaperPoseNames[i], TextAlignmentOptions.Left, 0.1f);
+                ButtonLabel(s, go.name + "_Label", new Vector3(u + 0.04f + 0.0425f, 0f, v), 0.085f, LabSealBenchMath.PaperPoseNames[i], TextAlignmentOptions.Left, 0.13f);
             }
             var poseRow = Child(s, "LabOpt_PaperPose", Vector3.zero).AddComponent<LabOptionRow>();
             poseRow.Configure(sealBench, LabSealVarId.PaperPose, poseButtons, poseValues, poseMarks);
@@ -247,7 +258,7 @@ namespace SpellSimulator.EditorTools.Map
             var resetComp = reset.AddComponent<LabResetButton>();
             Assign(resetComp, "highlight", resetCap.GetComponent<MeshRenderer>());
             Poke(reset, resetCap, 1f, "Reiniciar entorno", resetComp);
-            ButtonLabel(s, "LabReset_Label", new Vector3(0.235f, 0f, -0.225f), 0.15f, "Reiniciar entorno", TextAlignmentOptions.Left);
+            ButtonLabel(s, "LabReset_Label", new Vector3(0.12f + 0.045f + 0.11f, 0f, -0.225f), 0.22f, "Reiniciar entorno", TextAlignmentOptions.Left);
         }
 
         /// <summary>Atril alto (derecha, girado hacia el jugador) con el lienzo de dibujo de siempre en su tablero.</summary>
@@ -279,7 +290,7 @@ namespace SpellSimulator.EditorTools.Map
 
             // Ayuda en el listón de abajo, de cara al jugador.
             Vector3 ledge = EaselBoard - EaselUp * 0.33f + EaselNormal * 0.075f;
-            Text(easel, "PadHint", ledge, Quaternion.LookRotation(-EaselNormal, EaselUp), new Vector2(0.6f, 0.03f), 0.16f, TextDark,
+            Text(easel, "PadHint", ledge, Quaternion.LookRotation(-EaselNormal, EaselUp), new Vector2(0.62f, 0.035f), 0.19f, TextDark,
                 "Dibujá con tu lapicera · PC: Tab = vista completa");
 
             var pad = padGo.AddComponent<LabSketchPad>();
@@ -291,37 +302,66 @@ namespace SpellSimulator.EditorTools.Map
         /// <summary>Vista previa (frente, baja): «Vas a lanzar» en el pergamino y LANZAR al costado.</summary>
         private static void PreviewStand(Transform bench, Material material, LabSealBench sealBench, SpellCaster caster)
         {
-            Transform stand = Furniture(bench, material, "LabPreview", PreviewModel, PreviewLocal, Quaternion.identity,
+            Transform stand = Furniture(bench, material, "LabPreview", PreviewModel, PreviewLocal, LabArcLayout.Facing(LabArcLayout.PreviewDeg),
                 new Vector3(0f, 0.39f, 0f), new Vector3(0.66f, 0.78f, 0.42f), n => !n.StartsWith("P_Lanzar_Tapa", System.StringComparison.Ordinal));
 
-            // LANZAR: la tapa (P_Lanzar_Tapa) se hunde con el dedo.
-            var launch = Child(stand, "LabLaunch", LaunchFace);
+            // L20b: LANZAR grande (hongo rojo de 14 cm con collar dorado) sobre el aro del FBX; la tapa se hunde con el dedo. Un aro
+            // dorado alrededor late cuando se puede lanzar y una leyenda arriba dice qué se lanza o por qué no (LabLaunchCue).
+            var launch = Child(stand, "LabLaunch", LaunchFace + Vector3.up * 0.012f);
             var launchCol = launch.AddComponent<BoxCollider>();
             launchCol.isTrigger = true;
-            launchCol.center = new Vector3(0f, -0.02f, 0f);
-            launchCol.size = new Vector3(0.12f, 0.07f, 0.12f);
-            var cap = Part("Cap", launch.transform, LabMesh(PreviewModel, "Lab7_LaunchCap", n => n.StartsWith("P_Lanzar_Tapa", System.StringComparison.Ordinal)),
-                material, -LaunchFace, Quaternion.identity);
+            launchCol.center = new Vector3(0f, -0.015f, 0f);
+            launchCol.size = new Vector3(LaunchRadius * 2f + 0.02f, 0.08f, LaunchRadius * 2f + 0.02f);
+            Mesh haloMesh = Cached("Lab20_LaunchHalo", () =>
+            {
+                var b = new LowPolyMesh();
+                b.Frustum(Matrix4x4.identity, LaunchRadius + 0.026f, LaunchRadius + 0.026f, -0.036f, -0.033f, 24, RingGlow);   // aro que late
+                return b;
+            });
+            var halo = Part("Halo", launch.transform, haloMesh, material, Vector3.zero, Quaternion.identity);
+            halo.GetComponent<MeshRenderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            Mesh collarMesh = Cached("Lab20_LaunchCollar", () =>
+            {
+                var b = new LowPolyMesh();
+                b.Frustum(Matrix4x4.identity, LaunchRadius + 0.01f, LaunchRadius + 0.006f, -0.034f, -0.022f, 24, Brass);
+                return b;
+            });
+            Part("Collar", launch.transform, collarMesh, material, Vector3.zero, Quaternion.identity);
+            Mesh capMesh = Cached("Lab20_LaunchCap", () =>
+            {
+                var b = new LowPolyMesh();
+                b.Frustum(Matrix4x4.identity, LaunchRadius * 0.62f, LaunchRadius * 0.62f, -0.03f, -0.016f, 16, Brass, false);
+                b.Frustum(Matrix4x4.identity, LaunchRadius, LaunchRadius * 0.86f, -0.016f, -0.002f, 24, LaunchColor);
+                b.Frustum(Matrix4x4.identity, LaunchRadius * 0.86f, LaunchRadius * 0.55f, -0.002f, 0.006f, 24, LaunchColor);
+                return b;
+            });
+            var cap = Part("Cap", launch.transform, capMesh, material, Vector3.zero, Quaternion.identity);
+            var capLabel = Text(cap.transform, "Label", new Vector3(0f, 0.0075f, 0f), Lying, new Vector2(LaunchRadius * 1.6f, 0.04f), 0.26f, TextLight, "LANZAR");
+            capLabel.fontStyle = FontStyles.Bold;
             var launchAction = launch.AddComponent<LabBenchButton>();
             launchAction.Configure(LabBenchAction.Launch, sealBench, cap.GetComponent<MeshRenderer>());
             EditorUtility.SetDirty(launchAction);
-            launch.AddComponent<LabPokeButton>().Configure(new Vector2(0.055f, 0.055f), cap.transform, "LANZAR", launchAction);
-            var launchText = Text(stand, "LaunchLabel", LaunchPlate + Vector3.up * SurfaceTextY, Lying, new Vector2(0.12f, 0.03f), 0.22f, TextDark, "LANZAR");
-            launchText.fontStyle = FontStyles.Bold;
+            launch.AddComponent<LabPokeButton>().Configure(new Vector2(LaunchRadius, LaunchRadius), cap.transform, "LANZAR", launchAction);
+            var caption = Text(launch.transform, "LaunchCaption", new Vector3(0f, 0.06f, 0.085f), Quaternion.Euler(25f, 0f, 0f), new Vector2(0.24f, 0.035f), 0.17f,
+                TextDark, "Lanza el sello armado");
+            caption.fontStyle = FontStyles.Bold;
+            var cue = launch.AddComponent<LabLaunchCue>();
+            cue.Configure(sealBench, launchAction, halo.GetComponent<MeshRenderer>(), caption);
+            EditorUtility.SetDirty(cue);
 
             // Pergamino: encabezado, hechizo grande y los datos (LabSealSummary.ScreenRows), legibles desde el punto de pie.
             var screen = Child(stand, "LabScreen", PreviewParchment + PreviewNormal * 0.02f).transform;
             screen.localRotation = Quaternion.LookRotation(PreviewUp, PreviewNormal);
-            var head = Text(screen, "Title", new Vector3(0f, 0.002f, 0.112f), Lying, new Vector2(0.3f, 0.026f), 0.2f, new Color(0.35f, 0.17f, 0.06f), "Vas a lanzar");
+            var head = Text(screen, "Title", new Vector3(0f, 0.002f, 0.112f), Lying, new Vector2(0.34f, 0.03f), 0.24f, new Color(0.35f, 0.17f, 0.06f), "Vas a lanzar");
             head.fontStyle = FontStyles.Bold | FontStyles.SmallCaps;
-            var spell = Text(screen, "Spell", new Vector3(0f, 0.002f, 0.068f), Lying, new Vector2(0.38f, 0.045f), 0.36f, TextDark, "-");
+            var spell = Text(screen, "Spell", new Vector3(0f, 0.002f, 0.066f), Lying, new Vector2(0.4f, 0.05f), 0.42f, TextDark, "-");
             spell.fontStyle = FontStyles.Bold;
             int[] screenRows = LabSealSummary.ScreenRows;
             float pitch = Mathf.Min(0.036f, 0.15f / Mathf.Max(1, screenRows.Length));
             var rows = new TextMeshPro[screenRows.Length];
             for (int i = 0; i < rows.Length; i++)
             {
-                rows[i] = Text(screen, "Row_" + i, new Vector3(0f, 0.002f, 0.02f - i * pitch), Lying, new Vector2(0.36f, 0.027f), 0.2f, TextDark,
+                rows[i] = Text(screen, "Row_" + i, new Vector3(0f, 0.002f, 0.02f - i * pitch), Lying, new Vector2(0.38f, 0.03f), 0.21f, TextDark,
                     LabSealSummary.RowLabel(screenRows[i]) + "   -");
                 rows[i].alignment = TextAlignmentOptions.Left;
             }
@@ -341,9 +381,143 @@ namespace SpellSimulator.EditorTools.Map
             EditorUtility.SetDirty(display);
         }
 
-        // ---------------------------------------------------------------- paneles de atrás
+        // ---------------------------------------------------------------- L20c: tablero central y fantasmas del campo
 
-        /// <summary>Panel avanzado (atrás izquierda): el resto de las variables del sello, flechas ◀ ▶.</summary>
+        private static readonly Color WindGhostGlow = new Color(0.8f, 1.6f, 2.2f), FireGhostGlow = new Color(2.4f, 1.1f, 0.35f);
+        private const float MirrorSize = 0.2f;
+
+        /// <summary>
+        /// L20c: tablero bajo detrás de la vista previa (no tapa el campo: queda por debajo de la línea de la pista). A la izquierda,
+        /// el espejo del lienzo del atril alto (<see cref="LabCanvasMirror"/>: lo que se dibuja o el sello que arman los controles,
+        /// sin girar la cabeza); a la derecha, la guía de 3 pasos (<see cref="LabStepGuide"/>).
+        /// </summary>
+        private static void GuideBoard(Transform bench, Material material, LabSealBench sealBench)
+        {
+            // 0,5 m de ancho: entra entre las esquinas de adelante de los escritorios (x = ±0,275 a z ≈ 1,07).
+            const float width = 0.5f, height = 0.32f, bottom = 0.97f, thickness = 0.025f;
+            float centerY = bottom + height * 0.5f;
+            Quaternion tilt = Quaternion.Euler(12f, 0f, 0f);
+            Vector3 center = new Vector3(0f, centerY, 0f);
+            var b = new LowPolyMesh();
+            foreach (float sx in new[] { -0.235f, 0.235f })
+            {
+                b.Box(Matrix4x4.Translate(new Vector3(sx, centerY * 0.5f, 0.03f)), new Vector3(0.03f, centerY, 0.03f), WoodB);
+                b.Box(Matrix4x4.Translate(new Vector3(sx, 0.015f, 0.03f)), new Vector3(0.06f, 0.03f, 0.16f), WoodB);
+            }
+            b.Box(Matrix4x4.TRS(center, tilt, Vector3.one), new Vector3(width, height, thickness), WoodA, Plank);
+            b.Box(Matrix4x4.TRS(center + tilt * new Vector3(0f, 0f, -thickness * 0.5f - 0.003f), tilt, Vector3.one), new Vector3(width - 0.02f, height - 0.02f, 0.006f), Sage);
+            b.Box(Matrix4x4.TRS(center + tilt * new Vector3(0f, 0f, -thickness * 0.5f - 0.007f), tilt, Vector3.one), new Vector3(width - 0.05f, height - 0.05f, 0.003f), PlaqueCream);
+            var board = Part("LabGuideBoard", bench, Save("Lab20_GuideBoard", b), material, PreviewLocal + new Vector3(0f, 0f, 0.28f), LabArcLayout.Facing(0f));   // detrás del pedestal (fondo a z = 0,96)
+            board.isStatic = true;
+
+            Vector3 n = tilt * Vector3.back, up = tilt * Vector3.up;
+            var face = Child(board.transform, "Face", center + n * (thickness * 0.5f + 0.009f)).transform;
+            face.localRotation = Quaternion.LookRotation(up, n);
+
+            // Espejo del lienzo del atril: misma malla y material que el lienzo, orientado como en el atril (LabCanvasMirror le pasa la
+            // instancia con la RenderTexture en runtime).
+            const float mirrorU = -0.115f, mirrorV = -0.02f;
+            DrawingCanvas source = sealBench != null && sealBench.SketchPad != null ? sealBench.SketchPad.Canvas : null;
+            MeshFilter sourceMf = source != null ? source.GetComponent<MeshFilter>() : null;
+            var sourceRenderer = source != null ? source.GetComponent<MeshRenderer>() : null;
+            if (sourceMf != null && sourceMf.sharedMesh != null && sourceRenderer != null)
+            {
+                var mirror = new GameObject("LabCanvasMirror");
+                mirror.transform.SetParent(face, false);
+                mirror.AddComponent<MeshFilter>().sharedMesh = sourceMf.sharedMesh;
+                var mr = mirror.AddComponent<MeshRenderer>();
+                mr.sharedMaterial = sourceRenderer.sharedMaterial;
+                mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                float k = MirrorSize / EaselCanvasSize;
+                Vector3 world = face.TransformPoint(new Vector3(mirrorU, 0.002f, mirrorV));
+                mirror.transform.localScale = Vector3.one;
+                Vector3 lossy = source.transform.lossyScale * k;
+                Vector3 parentScale = face.lossyScale;
+                mirror.transform.localScale = new Vector3(lossy.x / parentScale.x, lossy.y / parentScale.y, lossy.z / parentScale.z);
+                Quaternion rot = LabSealBenchMath.FaceRotation(SurfaceNormal(sourceMf), face.up, face.forward);
+                mirror.transform.rotation = rot;
+                Vector3 offset = Vector3.Scale(sourceMf.sharedMesh.bounds.center, mirror.transform.lossyScale);
+                mirror.transform.position = world - rot * offset;
+                var link = mirror.AddComponent<LabCanvasMirror>();
+                link.Configure(source);
+                EditorUtility.SetDirty(link);
+            }
+            else Debug.LogWarning("[MapLab] el atril alto no tiene lienzo: el tablero central queda sin espejo.");
+            Text(face, "MirrorTitle", new Vector3(mirrorU, SurfaceTextY, 0.105f), Lying, new Vector2(0.22f, 0.026f), 0.14f, new Color(0.3f, 0.2f, 0.1f), "Así queda tu sello");
+
+            // Guía de 3 pasos.
+            Mesh disk = Cached("Lab20_StepDisk", () =>
+            {
+                var d = new LowPolyMesh();
+                d.Frustum(Matrix4x4.identity, 0.022f, 0.022f, 0f, 0.003f, 16, RingGlow);
+                return d;
+            });
+            var disks = new Renderer[LabStepGuideMath.StepCount];
+            var labels = new TextMeshPro[LabStepGuideMath.StepCount];
+            for (int i = 0; i < LabStepGuideMath.StepCount; i++)
+            {
+                float v = 0.08f - i * 0.08f;
+                var diskGo = Part("Step" + (i + 1), face, disk, material, new Vector3(0.02f, 0f, v), Quaternion.identity);
+                diskGo.GetComponent<MeshRenderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                disks[i] = diskGo.GetComponent<MeshRenderer>();
+                var num = Text(diskGo.transform, "Number", new Vector3(0f, 0.004f, 0f), Lying, new Vector2(0.04f, 0.04f), 0.26f, TextDark, (i + 1).ToString());
+                num.fontStyle = FontStyles.Bold;
+                labels[i] = Text(face, "StepLabel" + (i + 1), new Vector3(0.05f + 0.095f, SurfaceTextY, v), Lying, new Vector2(0.19f, 0.032f), 0.17f, TextDark,
+                    LabStepGuideMath.Labels[i]);
+                labels[i].alignment = TextAlignmentOptions.Left;
+                labels[i].fontStyle = FontStyles.Bold;
+            }
+            var guide = board.AddComponent<LabStepGuide>();
+            guide.Configure(sealBench, disks, labels);
+            EditorUtility.SetDirty(guide);
+        }
+
+        /// <summary>
+        /// L20c: fantasmas del campo (<see cref="LabFieldGhosts"/>): flecha en el piso donde aparece el viento y aro donde prende el
+        /// fuego, con las variables actuales. Solo emisivo, sin sombras ni colliders.
+        /// </summary>
+        private static void FieldGhosts(Transform root, Material material, LabSpawner spawner)
+        {
+            if (spawner == null) return;
+            var sso = new SerializedObject(spawner);
+            var windAnchor = sso.FindProperty("windAnchor").objectReferenceValue as Transform;
+            var fireAnchor = sso.FindProperty("fireAnchor").objectReferenceValue as Transform;
+            if (windAnchor == null || fireAnchor == null) { Debug.LogWarning("[MapLab] el spawner no tiene anclas de viento o fuego: sin fantasmas."); return; }
+            Mesh arrow = Cached("Lab20_WindGhost", () =>
+            {
+                var b = new LowPolyMesh();
+                b.Box(Matrix4x4.Translate(new Vector3(0f, 0.005f, 0.36f)), new Vector3(0.08f, 0.01f, 0.72f), WindGhostGlow);
+                b.Box(Matrix4x4.TRS(new Vector3(-0.07f, 0.005f, 0.86f), Quaternion.Euler(0f, 40f, 0f), Vector3.one), new Vector3(0.07f, 0.01f, 0.26f), WindGhostGlow);
+                b.Box(Matrix4x4.TRS(new Vector3(0.07f, 0.005f, 0.86f), Quaternion.Euler(0f, -40f, 0f), Vector3.one), new Vector3(0.07f, 0.01f, 0.26f), WindGhostGlow);
+                return b;
+            });
+            Mesh ring = Cached("Lab20_FireGhost", () =>
+            {
+                var b = new LowPolyMesh();
+                const int dashes = 20;
+                for (int i = 0; i < dashes; i++)
+                {
+                    float a = i * 360f / dashes;
+                    Quaternion q = Quaternion.Euler(0f, a, 0f);
+                    b.Box(Matrix4x4.TRS(q * new Vector3(0f, 0.005f, 1f), q, Vector3.one), new Vector3(0.17f, 0.01f, 0.05f), FireGhostGlow);
+                }
+                return b;
+            });
+            var windGo = Part("LabGhost_Wind", root, arrow, material, Vector3.zero, Quaternion.identity);
+            var fireGo = Part("LabGhost_Fire", root, ring, material, Vector3.zero, Quaternion.identity);
+            foreach (var go in new[] { windGo, fireGo }) go.GetComponent<MeshRenderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            var ghosts = windGo.AddComponent<LabFieldGhosts>();
+            ghosts.Configure(windAnchor, fireAnchor, windGo.transform, fireGo.transform, windGo.GetComponent<MeshRenderer>(), fireGo.GetComponent<MeshRenderer>());
+            EditorUtility.SetDirty(ghosts);
+            // Pose inicial con los valores por defecto del catálogo (en runtime la pone LabFieldGhosts.Apply).
+            windGo.transform.position = windAnchor.position + Vector3.up * 0.03f;
+            windGo.transform.localScale = new Vector3(1f, 1f, LabGhostMath.WindLength(6f));
+            fireGo.transform.position = fireAnchor.position + Vector3.up * 0.03f;
+        }
+
+        // ---------------------------------------------------------------- tableros sobre los escritorios
+
+        /// <summary>Panel avanzado (alzado detrás del escritorio del sello): el resto de las variables del sello, flechas ◀ ▶.</summary>
         private static void AdvancedPanel(Transform bench, Material material, LabSealBench sealBench)
         {
             Transform s = StandingPanel(bench, material, "LabPanel_Advanced", AdvancedPanelLocal, "Sello avanzado",
@@ -364,7 +538,7 @@ namespace SpellSimulator.EditorTools.Map
             PanelSteppers(s, material, sealBench, items);
         }
 
-        /// <summary>Panel del objeto elegido y el entorno (atrás derecha): posición del objeto, masa, viento y fuego.</summary>
+        /// <summary>Panel del objeto elegido y el entorno (alzado detrás del escritorio del campo): posición del objeto, masa, viento y fuego.</summary>
         private static void EnvironmentPanel(Transform bench, Material material, LabSealBench sealBench)
         {
             Transform s = StandingPanel(bench, material, "LabPanel_Environment", EnvironmentPanelLocal, "Objeto elegido y entorno",
@@ -387,19 +561,21 @@ namespace SpellSimulator.EditorTools.Map
         }
 
         /// <summary>
-        /// Tablero de pie (madera con marco salvia, inclinado 12° hacia atrás, centro a 1,2 m) mirando al jugador, con título arriba y
+        /// Tablero de pie (madera con marco salvia, inclinado 12° hacia atrás, centro a LabArcLayout.HutchCenterY) mirando al jugador, con título arriba y
         /// tira de ayuda abajo (<see cref="LabHelpStrip"/>). Devuelve el marco de su cara: +X a lo ancho, +Z hacia arriba, +Y la normal.
         /// </summary>
         private static Transform StandingPanel(Transform bench, Material material, string name, Vector3 local, string title, string idle)
         {
-            const float width = 0.98f, height = 0.8f, centerY = 1.2f, thickness = 0.04f;
+            // L20a: alzado detrás del escritorio (el borde de abajo pasa por encima del respaldo del escritorio, 1,22 m), pies cortos
+            // que no se meten debajo del escritorio.
+            const float width = 0.98f, height = 0.8f, centerY = LabArcLayout.HutchCenterY, thickness = 0.04f;
             Quaternion tilt = Quaternion.Euler(12f, 0f, 0f);
             Vector3 center = new Vector3(0f, centerY, 0f);
             var b = new LowPolyMesh();
             foreach (float sx in new[] { -0.42f, 0.42f })
             {
-                b.Box(Matrix4x4.Translate(new Vector3(sx, 0.55f, 0.05f)), new Vector3(0.05f, 1.1f, 0.05f), WoodB);
-                b.Box(Matrix4x4.Translate(new Vector3(sx, 0.02f, 0.05f)), new Vector3(0.08f, 0.04f, 0.38f), WoodB);
+                b.Box(Matrix4x4.Translate(new Vector3(sx, centerY * 0.5f, 0.05f)), new Vector3(0.05f, centerY, 0.05f), WoodB);
+                b.Box(Matrix4x4.Translate(new Vector3(sx, 0.02f, 0.05f)), new Vector3(0.08f, 0.04f, LabArcLayout.HutchSize.y), WoodB);
             }
             b.Box(Matrix4x4.TRS(center, tilt, Vector3.one), new Vector3(width, height, thickness), WoodA, Plank);
             // Marco salvia y cara crema.
@@ -411,18 +587,19 @@ namespace SpellSimulator.EditorTools.Map
                 b.Frustum(Matrix4x4.TRS(center + tilt * new Vector3(sx * (width * 0.5f + 0.01f), height * 0.5f + 0.04f, 0f), tilt, Vector3.one), 0.025f, 0.01f, 0f, 0.05f, 8, Brass);
 
             var panel = Part(name, bench, Save("Lab7_" + name, b), material, local, Quaternion.LookRotation(Flat(local).normalized));
-            var col = panel.AddComponent<BoxCollider>();
-            col.center = new Vector3(0f, 0.4f, 0.05f);
-            col.size = new Vector3(0.9f, 0.8f, 0.1f);
+            var col = panel.AddComponent<BoxCollider>();   // solo las patas (la cara la ocupan los botones por toque)
+            float legs = centerY - height * 0.5f;
+            col.center = new Vector3(0f, legs * 0.5f, 0.05f);
+            col.size = new Vector3(0.9f, legs, 0.1f);
             panel.isStatic = true;
 
             Vector3 n = tilt * Vector3.back, up = tilt * Vector3.up;
             var face = Child(panel.transform, "Face", center + n * (thickness * 0.5f + 0.011f)).transform;
             face.localRotation = Quaternion.LookRotation(up, n);
-            var titleText = Text(face, "Title", new Vector3(0f, SurfaceTextY, height * 0.5f - 0.055f), Lying, new Vector2(width - 0.12f, 0.04f), 0.3f,
+            var titleText = Text(face, "Title", new Vector3(0f, SurfaceTextY, height * 0.5f - 0.055f), Lying, new Vector2(width - 0.12f, 0.045f), 0.34f,
                 new Color(0.3f, 0.2f, 0.1f), title);
             titleText.fontStyle = FontStyles.Bold;
-            var help = Text(face, "Help", new Vector3(0f, SurfaceTextY, -height * 0.5f + 0.045f), Lying, new Vector2(width - 0.12f, 0.04f), 0.13f, TextDark, idle);
+            var help = Text(face, "Help", new Vector3(0f, SurfaceTextY, -height * 0.5f + 0.045f), Lying, new Vector2(width - 0.12f, 0.045f), 0.15f, TextDark, idle);
             help.textWrappingMode = TextWrappingModes.Normal;
             var strip = panel.AddComponent<LabHelpStrip>();
             strip.Configure(help, panel.transform, idle);
@@ -455,19 +632,22 @@ namespace SpellSimulator.EditorTools.Map
             box.size = new Vector3(plateWidth, 0.03f, 0.05f);
             var plate = Part("Plate", ctlGo.transform, LabMesh(PlateModel, "Lab7_Plate"), material, Vector3.zero, Quaternion.identity);
             plate.transform.localScale = new Vector3(plateWidth / 0.14f, 1f, 1.6f);
-            var readout = Text(ctlGo.transform, "Readout", new Vector3(0f, 0.006f + SurfaceTextY, 0f), Lying, new Vector2(plateWidth - 0.01f, 0.04f), 0.2f, TextDark, "-");
+            var readout = Text(ctlGo.transform, "Readout", new Vector3(0f, 0.006f + SurfaceTextY, 0.004f), Lying, new Vector2(plateWidth - 0.01f, 0.04f), 0.24f, TextDark, "-");
             readout.fontStyle = FontStyles.Bold;
-            Text(face, ctlGo.name + "_Label", new Vector3(u, SurfaceTextY, v + 0.047f), Lying, new Vector2(0.4f, 0.024f), 0.16f, new Color(0.3f, 0.2f, 0.1f), label);
+            var title = Text(face, ctlGo.name + "_Label", new Vector3(u, SurfaceTextY, v + 0.05f), Lying, new Vector2(0.24f, 0.03f), 0.19f, new Color(0.3f, 0.2f, 0.1f), label);   // entre el − y el +
+            title.fontStyle = FontStyles.Bold;
+            Transform fill = ValueBar(ctlGo.transform, material, new Vector3(0f, SurfaceTextY, -0.03f), plateWidth);
 
             var binding = ctlGo.AddComponent<LabControlBinding>();
             binding.Configure(c.Source, c.Var, c.Kind, null, null, null, readout, sealBench);
             EditorUtility.SetDirty(binding);
             controlCount++;
 
-            LabPokeButton minus = Arrow(face, material, ctlGo.name + "_Minus", new Vector3(u - half, 0f, v), true, "Bajar: " + label);
-            LabPokeButton plus = Arrow(face, material, ctlGo.name + "_Plus", new Vector3(u + half, 0f, v), false, "Subir: " + label);
+            LabPokeButton minus = Arrow(face, material, ctlGo.name + "_Minus", new Vector3(u - half, 0f, v), true, "Bajar: " + label, StepScalePanel);
+            LabPokeButton plus = Arrow(face, material, ctlGo.name + "_Plus", new Vector3(u + half, 0f, v), false, "Subir: " + label, StepScalePanel);
             var row = ctlGo.AddComponent<LabStepperRow>();
             row.Configure(ctlGo.GetComponent<LabControl>(), minus, plus);
+            row.SetFill(fill);
             EditorUtility.SetDirty(row);
         }
 
@@ -478,13 +658,16 @@ namespace SpellSimulator.EditorTools.Map
             var go = Child(s, "LabStep_" + id, new Vector3(u, 0f, v));
             var plate = Part("Plate", go.transform, LabMesh(PlateModel, "Lab7_Plate"), material, Vector3.zero, Quaternion.identity);
             plate.transform.localScale = new Vector3(plateWidth / 0.14f, 1f, 1.6f);
-            var readout = Text(go.transform, "Readout", new Vector3(0f, 0.006f + SurfaceTextY, 0f), Lying, new Vector2(plateWidth - 0.008f, 0.04f), 0.15f, TextDark, "-");
+            var readout = Text(go.transform, "Readout", new Vector3(0f, 0.006f + SurfaceTextY, 0.004f), Lying, new Vector2(plateWidth - 0.008f, 0.04f), 0.16f, TextDark, "-");
             readout.fontStyle = FontStyles.Bold;
-            Text(s, go.name + "_Label", new Vector3(u, SurfaceTextY, v + 0.05f), Lying, new Vector2(plateWidth + 0.12f, 0.022f), 0.13f, TextDark, label);
-            LabPokeButton minus = Arrow(s, material, go.name + "_Minus", new Vector3(u - half, 0f, v), true, "Bajar: " + label);
-            LabPokeButton plus = Arrow(s, material, go.name + "_Plus", new Vector3(u + half, 0f, v), false, "Subir: " + label);
+            var title = Text(s, go.name + "_Label", new Vector3(u, SurfaceTextY, v + 0.052f), Lying, new Vector2(plateWidth + 0.14f, 0.026f), 0.16f, TextDark, label);
+            title.fontStyle = FontStyles.Bold;
+            Transform fill = ValueBar(go.transform, material, new Vector3(0f, SurfaceTextY, -0.03f), plateWidth);
+            LabPokeButton minus = Arrow(s, material, go.name + "_Minus", new Vector3(u - half, 0f, v), true, "Bajar: " + label, StepScaleDesk);
+            LabPokeButton plus = Arrow(s, material, go.name + "_Plus", new Vector3(u + half, 0f, v), false, "Subir: " + label, StepScaleDesk);
             var row = go.AddComponent<LabStepperRow>();
             row.Configure(sealBench, id, minus, plus, readout);
+            row.SetFill(fill);
             EditorUtility.SetDirty(row);
         }
 
@@ -526,10 +709,51 @@ namespace SpellSimulator.EditorTools.Map
             return poke;
         }
 
-        private static LabPokeButton Arrow(Transform parent, Material material, string name, Vector3 local, bool left, string prompt)
+        /// <summary>
+        /// L20b: botón − (<paramref name="minus"/>) o + con el ícono grabado en la tapa (se hunde con ella) y tapa de color (−
+        /// terracota, + salvia): se entiende qué hace sin leer. Reemplaza a las flechas ◀ ▶.
+        /// </summary>
+        private static LabPokeButton Arrow(Transform parent, Material material, string name, Vector3 local, bool minus, string prompt, float scale)
         {
-            var go = TouchButton(parent, material, name, ArrowModel, local, ArrowScale, CapWood, out Transform cap, left);
-            return Poke(go, cap, ArrowScale, prompt, null);
+            var go = TouchButton(parent, material, name, ButtonModel, local, scale, minus ? MinusCap : PlusCap, out Transform cap);
+            Mesh icon = Cached(minus ? "Lab20_IconMinus" : "Lab20_IconPlus", () =>
+            {
+                var b = new LowPolyMesh();
+                const float len = 0.038f, bar = 0.009f, h = 0.003f;
+                b.Box(Matrix4x4.Translate(new Vector3(0f, h * 0.5f, 0f)), new Vector3(len, h, bar), TextDark);
+                if (!minus) b.Box(Matrix4x4.Translate(new Vector3(0f, h * 0.5f, 0f)), new Vector3(bar, h, len), TextDark);
+                return b;
+            });
+            var iconGo = Part("Icon", cap, icon, material, new Vector3(0f, ButtonFaceY + 0.0005f, 0f), Quaternion.identity);
+            iconGo.GetComponent<MeshRenderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            return Poke(go, cap, scale, prompt, null);
+        }
+
+        /// <summary>
+        /// L20b: barra de valor bajo la lectura: canal oscuro de lado a lado y relleno dorado que crece desde la izquierda
+        /// (<see cref="LabStepperRow"/> escala el relleno en X, 0..1). Devuelve el relleno.
+        /// </summary>
+        private static Transform ValueBar(Transform parent, Material material, Vector3 local, float width)
+        {
+            string key = "Lab20_Bar_" + Mathf.RoundToInt(width * 1000f);
+            Mesh track = Cached(key + "_Track", () =>
+            {
+                var b = new LowPolyMesh();
+                b.Box(Matrix4x4.Translate(new Vector3(0f, 0.001f, 0f)), new Vector3(width, 0.002f, BarDepth), BarTrack);
+                return b;
+            });
+            Mesh fillMesh = Cached(key + "_Fill", () =>
+            {
+                var b = new LowPolyMesh();
+                b.Box(Matrix4x4.Translate(new Vector3(width * 0.5f, 0.0025f, 0f)), new Vector3(width, 0.002f, BarDepth * 0.7f), BarFill);
+                return b;
+            });
+            var trackGo = Part("Bar", parent, track, material, local, Quaternion.identity);
+            trackGo.GetComponent<MeshRenderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            var fillGo = Part("BarFill", parent, fillMesh, material, local + new Vector3(-width * 0.5f, 0f, 0f), Quaternion.identity);
+            fillGo.GetComponent<MeshRenderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            fillGo.transform.localScale = new Vector3(0.5f, 1f, 1f);
+            return fillGo.transform;
         }
 
         private static void MaterializeTouch(Transform s, Material material, LabSpawnKind kind, string text, Color color, float u, float v)
@@ -539,7 +763,7 @@ namespace SpellSimulator.EditorTools.Map
             AssignInt(button, "kind", (int)kind);
             Assign(button, "highlight", cap.GetComponent<MeshRenderer>());
             Poke(go, cap, 1f, text, button);
-            ButtonLabel(s, go.name + "_Label", new Vector3(u + 0.1f, 0f, v), 0.12f, text, TextAlignmentOptions.Left);
+            ButtonLabel(s, go.name + "_Label", new Vector3(u + 0.045f + 0.065f, 0f, v), 0.13f, text, TextAlignmentOptions.Left);
         }
 
         private static void BenchTouch(Transform s, Material material, LabSealBench sealBench, LabBenchAction action, string name, string text, Color color, float u, float v)
@@ -549,7 +773,7 @@ namespace SpellSimulator.EditorTools.Map
             button.Configure(action, sealBench, cap.GetComponent<MeshRenderer>());
             EditorUtility.SetDirty(button);
             Poke(go, cap, 1f, text, button);
-            ButtonLabel(s, name + "_Label", new Vector3(u + 0.11f, 0f, v), 0.15f, text, TextAlignmentOptions.Left);
+            ButtonLabel(s, name + "_Label", new Vector3(u + 0.045f + 0.085f, 0f, v), 0.17f, text, TextAlignmentOptions.Left);
         }
 
         /// <summary>
@@ -571,23 +795,35 @@ namespace SpellSimulator.EditorTools.Map
                 buttons[i] = Poke(go, cap, 1f, LabSealCatalog.Get(id).Label + ": " + text, null);
                 marks[i] = OptionMark(go.transform, material);
                 if (onCap) CapText(cap, text);
-                else ButtonLabel(s, go.name + "_Label", new Vector3(u, 0f, v - 0.062f), pitch - 0.004f, text, TextAlignmentOptions.Center, 0.09f);
+                else ButtonLabel(s, go.name + "_Label", new Vector3(u, 0f, v - 0.062f), pitch - 0.004f, text, TextAlignmentOptions.Center, 0.12f);
             }
             var row = Child(s, name, Vector3.zero).AddComponent<LabOptionRow>();
             row.Configure(sealBench, id, buttons, values, marks);
             EditorUtility.SetDirty(row);
         }
 
-        /// <summary>Rayita dorada encendida (HDR, brilla con el bloom) delante de un botón: marca la opción elegida.</summary>
+        /// <summary>
+        /// L20b: marca de la opción elegida: marco dorado encendido (HDR, brilla con el bloom) alrededor del botón y una tilde en la
+        /// esquina. Junto con la tecla hundida (<see cref="LabPokeButton.Latched"/>) se ve de lejos cuál está elegida.
+        /// </summary>
         private static GameObject OptionMark(Transform button, Material material)
         {
-            Mesh mesh = Cached("Lab7_OptionMark", () =>
+            Mesh mesh = Cached("Lab20_OptionMark", () =>
             {
                 var b = new LowPolyMesh();
-                b.Box(Matrix4x4.Translate(new Vector3(0f, 0.002f, 0f)), new Vector3(0.05f, 0.004f, 0.007f), RingGlow);
+                float c = ButtonHalf * 2f + 0.016f, bar = 0.007f, h = 0.004f;
+                foreach (float k in new[] { -1f, 1f })
+                {
+                    b.Box(Matrix4x4.Translate(new Vector3(0f, h * 0.5f, k * (c * 0.5f - bar * 0.5f))), new Vector3(c, h, bar), RingGlow);
+                    b.Box(Matrix4x4.Translate(new Vector3(k * (c * 0.5f - bar * 0.5f), h * 0.5f, 0f)), new Vector3(bar, h, c), RingGlow);
+                }
+                // Tilde (dos trazos) arriba a la derecha, por fuera del marco.
+                Vector3 at = new Vector3(c * 0.5f + 0.012f, h * 0.5f, c * 0.5f + 0.004f);
+                b.Box(Matrix4x4.TRS(at + new Vector3(-0.006f, 0f, -0.004f), Quaternion.Euler(0f, -45f, 0f), Vector3.one), new Vector3(0.012f, h, 0.005f), RingGlow);
+                b.Box(Matrix4x4.TRS(at + new Vector3(0.004f, 0f, 0.002f), Quaternion.Euler(0f, 55f, 0f), Vector3.one), new Vector3(0.022f, h, 0.005f), RingGlow);
                 return b;
             });
-            var mark = Part("Mark", button, mesh, material, new Vector3(0f, -ButtonFaceY, -ButtonHalf - 0.008f), Quaternion.identity);
+            var mark = Part("Mark", button, mesh, material, new Vector3(0f, -ButtonFaceY, 0f), Quaternion.identity);
             mark.GetComponent<MeshRenderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             return mark;
         }
@@ -595,14 +831,15 @@ namespace SpellSimulator.EditorTools.Map
         /// <summary>Texto en la tapa de un botón (se hunde con ella): números y letras cortas.</summary>
         private static void CapText(Transform cap, string text)
         {
-            var t = Text(cap, "Label", new Vector3(0f, ButtonFaceY + 0.002f, 0f), Lying, new Vector2(0.06f, 0.05f), 0.32f, TextDark, text);
+            var t = Text(cap, "Label", new Vector3(0f, ButtonFaceY + 0.002f, 0f), Lying, new Vector2(0.065f, 0.06f), 0.42f, TextDark, text);
             t.fontStyle = FontStyles.Bold;
         }
 
         private static TextMeshPro ButtonLabel(Transform s, string name, Vector3 local, float width, string text,
-            TextAlignmentOptions alignment = TextAlignmentOptions.Center, float fontSize = 0.12f)
+            TextAlignmentOptions alignment = TextAlignmentOptions.Center, float fontSize = 0.16f)
         {
-            var t = Text(s, name, local + Vector3.up * SurfaceTextY, Lying, new Vector2(width, 0.03f), fontSize, TextDark, text);
+            var t = Text(s, name, local + Vector3.up * SurfaceTextY, Lying, new Vector2(width, 0.034f), fontSize, TextDark, text);
+            t.fontStyle = FontStyles.Bold;
             t.alignment = alignment;
             t.textWrappingMode = TextWrappingModes.Normal;
             t.overflowMode = TextOverflowModes.Truncate;
@@ -612,7 +849,7 @@ namespace SpellSimulator.EditorTools.Map
         /// <summary>Título de una fila del escritorio (izquierda): el de las fichas pasa a mostrar «Sigilo: Fuego».</summary>
         private static TextMeshPro RowTitle(Transform s, string name, float u, float v, string text)
         {
-            var t = Text(s, name, new Vector3(u, SurfaceTextY, v), Lying, new Vector2(0.14f, 0.05f), 0.15f, new Color(0.3f, 0.2f, 0.1f), text);
+            var t = Text(s, name, new Vector3(u, SurfaceTextY, v), Lying, new Vector2(0.15f, 0.05f), 0.18f, new Color(0.3f, 0.2f, 0.1f), text);
             t.fontStyle = FontStyles.Bold;
             t.textWrappingMode = TextWrappingModes.Normal;
             return t;
@@ -623,10 +860,10 @@ namespace SpellSimulator.EditorTools.Map
             string prefix, LabSealBench bench, Material iconMaterial)
         {
             var go = Child(s, "LabGrid_" + variable, center);
-            Mesh frameMesh = Cached("Lab7_GridSelection", () =>
+            Mesh frameMesh = Cached("Lab20_GridSelection", () =>
             {
                 var b = new LowPolyMesh();
-                float c = GlyphPitch, bar = 0.006f, h = 0.004f;
+                float c = GlyphPitch, bar = 0.009f, h = 0.004f;   // L20b: más grueso
                 foreach (float k in new[] { -1f, 1f })
                 {
                     b.Box(Matrix4x4.Translate(new Vector3(0f, h * 0.5f, k * (c * 0.5f - bar * 0.5f))), new Vector3(c, h, bar), RingGlow);
@@ -642,7 +879,7 @@ namespace SpellSimulator.EditorTools.Map
             EditorUtility.SetDirty(grid);
         }
 
-        /// <summary>Dos faroles de pie detrás de los escritorios (solo emisivo + bloom), fuera de la vista de la pista.</summary>
+        /// <summary>Dos faroles de pie entre los escritorios y los atriles (solo emisivo + bloom), fuera de la vista de la pista.</summary>
         private static void LampsV7(Transform bench, Material material)
         {
             Mesh lamp = Cached("Lab_BenchLamp", () =>
@@ -656,7 +893,7 @@ namespace SpellSimulator.EditorTools.Map
                 return b;
             });
             foreach (float sx in new[] { -1f, 1f })
-                Part(sx < 0f ? "LabLamp_L" : "LabLamp_R", bench, lamp, material, new Vector3(sx * 0.62f, 0f, -0.62f), Quaternion.identity).isStatic = true;
+                Part(sx < 0f ? "LabLamp_L" : "LabLamp_R", bench, lamp, material, LabArcLayout.Point(sx * LabArcLayout.LampDeg, LabArcLayout.LampRadius), Quaternion.identity).isStatic = true;
         }
     }
 }

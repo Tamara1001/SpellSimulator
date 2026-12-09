@@ -26,6 +26,9 @@ namespace SpellSimulator.World
         private bool hinged;
         [SerializeField, Tooltip("Ancla de la bisagra en espacio local (el borde pegado a la pared).")]
         private Vector3 hingeAnchor;
+        [SerializeField, Tooltip("piso-dibujo20: trabada (traversaño y candado). Cede unos grados al empujarla y solo la abre un golpe (una piedra).")]
+        private bool locked;
+        private Transform lockVisual;
         private HingeJoint hinge;
 
         private bool drops;
@@ -52,6 +55,12 @@ namespace SpellSimulator.World
             hingeAnchor = localAnchor;
         }
 
+        /// <summary>Lo llama el generador del mapa: puerta trabada (ver <see cref="ClothRules.LockedSwing"/>).</summary>
+        public void SetLocked(bool value) => locked = value;
+
+        /// <summary>Trabada (con el traversaño puesto).</summary>
+        public bool Locked => locked && !opened;
+
         /// <summary>Ajusta en ejecucion la masa y el resorte (k 1/s2, freno 1/s): mas liviano/blando = el viento lo aparta antes.</summary>
         public void Tune(float mass, Vector2 springAndDamping)
         {
@@ -75,6 +84,7 @@ namespace SpellSimulator.World
             scale = transform.localScale;
             body.useGravity = false;
             body.constraints = hinged ? RigidbodyConstraints.None : RigidbodyConstraints.FreezeRotation;
+            lockVisual = transform.Find(ClothRules.LockName);
             if (hinged) CreateHinge();
         }
 
@@ -85,9 +95,17 @@ namespace SpellSimulator.World
             hinge.anchor = hingeAnchor;
             hinge.axis = Vector3.up;
             hinge.useLimits = true;
-            hinge.limits = new JointLimits { min = -HingeLimit, max = HingeLimit };
+            SetSwingLimit();
             SetHingeHeld(true);
             body.angularDamping = 0.5f;
+        }
+
+        /// <summary>Tope del giro: trabada y cerrada cede unos grados; abierta (o sin traba), el giro completo.</summary>
+        private void SetSwingLimit()
+        {
+            if (hinge == null) return;
+            float limit = ClothRules.SwingLimit(locked, opened, HingeLimit);
+            hinge.limits = new JointLimits { min = -limit, max = limit };
         }
 
         /// <summary>Cerrada: resorte flojo que la devuelve; abierta (ya soltada): queda donde la dejaron.</summary>
@@ -112,6 +130,8 @@ namespace SpellSimulator.World
             transform.localScale = scale;
             body.constraints = hinged ? RigidbodyConstraints.None : RigidbodyConstraints.FreezeRotation;
             SetHingeHeld(true);
+            SetSwingLimit();
+            if (lockVisual != null) lockVisual.gameObject.SetActive(true);
             body.linearDamping = 0f;
             body.linearVelocity = Vector3.zero;
             body.angularVelocity = Vector3.zero;
@@ -144,6 +164,13 @@ namespace SpellSimulator.World
             }
 
             bool touching = Time.time - playerTouch < PlayerHold;
+            if (locked)
+            {
+                // Trabada: el jugador la empuja y cede hasta el tope de la bisagra (se nota la fisica), el resorte la vuelve; solo un golpe la abre.
+                if (ClothRules.ShouldOpenLocked(impulse)) Open();
+                impulse = 0f;
+                return;
+            }
             if (touching)
             {
                 // El jugador empuja una tela pesada: no cede.
@@ -193,6 +220,9 @@ namespace SpellSimulator.World
             if (!hinged) SetIgnorePlayer(true);
             if (hinged)
             {
+                // Sin la traba: giro completo y se apaga el traversaño con el candado.
+                SetSwingLimit();
+                if (lockVisual != null) lockVisual.gameObject.SetActive(false);
                 // Al soltarse sigue el empujon (un golpe seco la abre apenas un grado): se le da un giro para que quede abierta de verdad y el
                 // pasillo libre, ya que ahora SI choca con el jugador. Despues sigue siendo fisica pura (limites del giro, rozamiento).
                 float dir = Mathf.Abs(hinge.angle) > 0.5f ? Mathf.Sign(hinge.angle) : -1f;

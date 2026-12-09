@@ -36,6 +36,8 @@ namespace SpellSimulator.Lab
         public LabBenchAction Action => action;
         /// <summary>Grupo que reinicia (solo con <see cref="LabBenchAction.ResetGroup"/>).</summary>
         public int Group => group;
+        /// <summary>Laboratorio 20 (L20b): segundos que faltan para poder volver a lanzar (0 = listo).</summary>
+        public float CooldownLeft => Mathf.Max(0f, nextPress - Time.unscaledTime);
 
         /// <summary>Texto para la tira de ayuda de la consola (cacheado).</summary>
         public string HelpLine
