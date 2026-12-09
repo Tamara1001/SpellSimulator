@@ -70,7 +70,9 @@ MonoBehaviour:
   m_RendererFeatures:
   - {fileID: -6451592042702808773}
   - {fileID: -8792729767205183947}
-  m_RendererFeatureMap: 3b59f61a385777a6355ebbd3dcf2f985
+  - {fileID: 893903256096439271}
+  - {fileID: 1962534563946973075}
+  m_RendererFeatureMap: 3b59f61a385777a6355ebbd3dcf2f985e77b317b46c8670c93477cb7c9523c1b
   m_UseNativeRenderPass: 1
   xrSystemData: {fileID: 0}
   postProcessData: {fileID: 11400000, guid: 41439944d30ece34e96484bdb6645b55, type: 2}
@@ -99,3 +101,46 @@ MonoBehaviour:
   m_DepthTextureFormat: 0
   m_AccurateGbufferNormals: 0
   m_IntermediateTextureMode: 0
+--- !u!114 &893903256096439271
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f62c9c65cf3354c93be831c8bc075510, type: 3}
+  m_Name: SSAO VR
+  m_EditorClassIdentifier: Unity.RenderPipelines.Universal.Runtime::UnityEngine.Rendering.Universal.ScreenSpaceAmbientOcclusion
+  m_Active: 1
+  m_Settings:
+    AOMethod: 1
+    Downsample: 1
+    AfterOpaque: 1
+    Source: 0
+    NormalSamples: 0
+    Intensity: 0.4
+    DirectLightingStrength: 0.25
+    Radius: 0.3
+    Samples: 2
+    BlurQuality: 2
+    Falloff: 30
+    SampleCount: -1
+--- !u!114 &1962534563946973075
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c54f40d839cf07b43b35c1dc970cec41, type: 3}
+  m_Name: Adaptive Bloom
+  m_EditorClassIdentifier: SpellSimulator.Runtime::SpellSimulator.Rendering.AdaptiveBloomRendererFeature
+  m_Active: 1
+  shader: {fileID: 4800000, guid: 1f2e38d897b3ab04782ddc7a55caf471, type: 3}
+  settings: {fileID: 11400000, guid: 5630aa25b7aa91b458448d51b798a66f, type: 2}
+  darkBoundary: 0.12
+  brightBoundary: 0.32

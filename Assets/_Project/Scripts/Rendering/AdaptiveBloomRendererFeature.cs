@@ -7,7 +7,7 @@ using UnityEngine.Rendering.Universal;
 
 namespace SpellSimulator.Rendering
 {
-    /// <summary>Mide luminancia de la imagen de PC antes del postprocesado.</summary>
+    /// <summary>Mide luminancia de la imagen (PC y visor, post-vr19) antes del postprocesado.</summary>
     public sealed class AdaptiveBloomRendererFeature : ScriptableRendererFeature
     {
         private const GraphicsFormat LuminanceFormat = GraphicsFormat.R32_SFloat;
@@ -52,7 +52,7 @@ namespace SpellSimulator.Rendering
             var cameraData = renderingData.cameraData;
             Camera camera = cameraData.camera;
             if (!AdaptationEnabled || pass == null || !pass.CanSample || !cameraData.postProcessEnabled
-                || cameraData.renderType != CameraRenderType.Base || !PcVisuals.UsesProposal(camera))
+                || cameraData.renderType != CameraRenderType.Base || !AdaptiveBloomGate.Uses(camera))
                 return;
 
             if (mainCamera != camera || adaptation == null)
@@ -124,7 +124,9 @@ namespace SpellSimulator.Rendering
                 material.SetFloat(HighlightWeightId, feature.ActiveSettings.HighlightWeight);
                 material.SetFloat(CenterWeightId, feature.ActiveSettings.CenterWeight);
 
-                var pixel = renderGraph.CreateTexture(new TextureDesc(1, 1)
+                // xrReady: en el visor (single pass instanced) la imagen es un arreglo de dos ojos; el píxel también, y se lee el
+                // ojo izquierdo (capa 0). En PC es una textura 2D común.
+                var pixel = renderGraph.CreateTexture(new TextureDesc(1, 1, false, true)
                 {
                     colorFormat = LuminanceFormat,
                     name = "_BloomAdaptationLuminance"

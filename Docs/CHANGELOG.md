@@ -5,6 +5,12 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-09 — VR: post-proceso con AO y bloom de PC; sombras en Quest y WebGL (post-vr19)
+
+- En el visor el post-proceso venía apagado por defecto, y con «Post» prendido y «Brillo» apagado la cámara quedaba sin HDR: el umbral del bloom de VR (1,15–1,3) nunca se alcanzaba y solo se veía el cambio de color. Ahora el visor lleva HDR, brillo y post-proceso Bajo/Medio/Alto según la calidad. Color, tonemapping y rango del bloom son los de la escena, como en PC, y el bloom adaptativo corre también en el visor con el mismo `PcAdaptiveBloom` (`AdaptiveBloomGate`; el píxel de medición es apto para XR). `VrPostProcess` solo baja el costo: bloom a un cuarto de resolución, con 3/4/5 iteraciones.
+- Oclusión ambiental en el visor: la feature «SSAO VR» del Mobile_Renderer (solo profundidad, media resolución, 4 muestras, Kawase, después de los opacos; la agrega *SpellSimulator > Visuales PC > Post VR*). Va en Medio y Alto, no en Bajo (`VrPostPolicy`). En WebGL queda apagada.
+- Sombras: el bias de Mobile_RPAsset pasa de 1/1 a 0,5/0,5, porque borraba la sombra de contacto de lo fino. Para medir la dependencia de la vista hay un harness nuevo, `HarnessPostVrCapture` (+ `Logs/tanda/capturas_post-vr19.ps1`). Tests `VrPostProcessTests` (5); `GraphicsQualityTests` se actualizó.
+
 ## 2026-12-09 — LOD de jugadores remotos (opt-faseB-red)
 
 - Cada máquina anima a los remotos según la distancia y si se ven: cerca todo igual; a media distancia (12–30 m) cada 2 cuadros, sin sombras y con pielado de 2 huesos; lejos cada 4 cuadros, sin dedos y con 1 hueso; fuera de vista cada 8 (`RemoteLodMath`, con histéresis y desfase por jugador). «Cerca» nunca pasa a oculto, por el espejo (espejo18). Manos de VR y Brushbuddy remotos con frecuencia ajustable y tiempo acumulado. Sin cambios de red. Tests `RemoteLodMathTests` (5).
