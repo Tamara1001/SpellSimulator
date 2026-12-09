@@ -2271,6 +2271,9 @@ namespace SpellSimulator.EditorTools
                     }
                 }
                 Time.timeScale = 1f;
+                var orbHint = bowlCanvas != null ? bowlCanvas.GetComponent<SpellSimulator.Learning.GlyphHintSpot>() : null;
+                Check(orbHint != null && orbHint.Glyph == "orb" && orbHint.Text == SpellSimulator.EditorTools.Map.MapToys.OrbHint,
+                    $"bolos21b: pista de primeras veces del Orbe junto al ejercicio 1 (encontrada {orbHint != null})");
                 Check(stationsOk && lampLit && lampOff,
                     $"KI-203: atriles de los bolos (info4): guía ocre de tierra y placa en los dos ({stationsOk}), el farolito lo prenden los bolos ({lampLit}) y el reinicio lo apaga ({lampOff})");
                 Check(realRock && realA && realWall && realB,

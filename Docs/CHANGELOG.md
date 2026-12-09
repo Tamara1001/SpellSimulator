@@ -5,6 +5,11 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-09 — bolos21b: pista del Orbe junto a los bolos
+
+- `GlyphHintSpot` (Learning, con `GlyphHintMath` y test): al acercarse al atril del ejercicio 1 sin saber el Orbe sale una pista de
+  primeras veces (`Hints`: HUD en PC, cartelito en VR) con dónde aprenderlo. Se apaga al aprenderlo o tras 3 llegadas; vuelve con «Volver a mostrar ayudas».
+
 ## 2026-12-09 — bolos21: tierra + Orbe = pelota de piedra
 
 - El hechizo de tierra con el signo Orbe hace una pelota de piedra redonda que rueda (`RockMath.IsBall`, variante `RockSpell.BallVariant`,

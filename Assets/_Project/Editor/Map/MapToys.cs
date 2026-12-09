@@ -43,6 +43,8 @@ namespace SpellSimulator.EditorTools.Map
             return new Vector3(p.x, y, p.y);
         }
         public const string PinsA = "EarthPins_A", PinsB = "EarthPins_B";
+        /// <summary>bolos21b: pista del Orbe junto al ejercicio 1 (la busca el smoke).</summary>
+        public const string OrbHint = "Tierra + Orbe: la piedra sale como una pelota que rueda.\nEl Orbe está en «Signos raros» (Archivo) y en la plaquita del atril.";
         /// <summary>Atriles de los dos ejercicios (fuera del catalogo de TutorialChallenges: <see cref="MapTutorialStations.BuildCustom"/>).</summary>
         public const string BowlStation = "earth.bowl", DeflectStation = "earth.deflect", BowlingSite = "Toy_Bowling";
         /// <summary>Lienzos fijos de los dos ejercicios (los busca el smoke): TutCanvas_earth_bowl y TutCanvas_earth_deflect.</summary>
@@ -212,6 +214,8 @@ namespace SpellSimulator.EditorTools.Map
             // Atriles: papel acostado sobre la plataforma (1, roca) y en el piso (2, muro). Los colliders recien hechos ya cuentan como piso.
             // bolos21: el ejercicio 1 pide tierra + Orbe (la pelota de piedra que rueda); la plaquita del atril muestra el sello.
             var doneA = Station(lit, BowlStation, BowlCanvasAt, BowlStandAt, "orb", 1, null);
+            // bolos21b: si todavia no sabe el Orbe, al acercarse sale una pista de primeras veces (HUD en PC, cartelito en VR) con donde aprenderlo.
+            if (doneA != null) doneA.gameObject.AddComponent<SpellSimulator.Learning.GlyphHintSpot>().Configure("orb", OrbHint, SpellSimulator.Learning.GlyphHintMath.DefaultRadius);
             var doneB = Station(lit, DeflectStation, DeflectCanvasAt, DeflectStandAt, "column", 2, "stone_wall");
             Pins(t, lit, PinsA, new Vector2(3.65f, ChuteZ), alongA, doneA);
             Pins(t, lit, PinsB, PinsBApex, new Vector3(PinsBAlong.x, 0f, PinsBAlong.y), doneB);
