@@ -6,6 +6,9 @@ using SpellSimulator.World;
 namespace SpellSimulator.EditorTools.Map
 {
     /// <summary>
+    /// plumas19 (Tamara: «que sean todas plumas, mucho más lindas»): los cinco grosores son plumas de mojar (SM_Pluma_Fina, _Media,
+    /// _Gruesa, _Cincel, _Cartel, de Tools/Blender/WHA/plumas19.py) con un tubito de tinta que se vacía (InkIndicator con el pivote
+    /// abajo: PhysicalTool lo escala con la tinta). Si falta el FBX nuevo queda el de antes y, si falta ese, la malla por código.
     /// Modelos de las herramientas y el tintero (lowpoly, en metros). Reemplazan los cilindros escalados: pluma de
     /// plumin con un cristal que muestra la tinta, pincel con virola y cerdas, goma con envoltorio, trapo doblado y
     /// tinteros (FIJO de piedra / PORTATIL de vidrio con corcho, ver MakeInkwell). Eje Y a lo largo de la herramienta: la punta de la pluma y el pincel mira a -Y;
@@ -83,6 +86,7 @@ namespace SpellSimulator.EditorTools.Map
         /// <summary>Lapiz de madera hexagonal (8 mm): cuerpo naranja con bandas, punta de grafito, virola de plata y goma rosa.</summary>
         private static void Pencil(GameObject go, Material body)
         {
+            if (FromKit(go, body, "SM_Pluma_Media", "ToolPencil", 0.011f, 0.226f, -0.006f, new Vector3(0f, -0.118f, 0f), level: true)) return;
             if (FromKit(go, body, "SM_ToolPencil", "ToolPencil", 0.011f, 0.226f, -0.006f, new Vector3(0f, -0.118f, 0f))) return;
             var b = new LowPolyMesh();
             var paint = new Color(0.93f, 0.6f, 0.18f);
@@ -103,6 +107,7 @@ namespace SpellSimulator.EditorTools.Map
         /// <summary>Pincel redondo (20 mm): cerdas con panza, virola de plata y mango laqueado verde azulado con un anillo dorado.</summary>
         private static void Brush(GameObject go, Material body)
         {
+            if (FromKit(go, body, "SM_Pluma_Gruesa", "ToolBrush", 0.011f, 0.272f, -0.004f, new Vector3(0f, -0.14f, 0f), level: true)) return;
             if (FromKit(go, body, "SM_ToolBrush", "ToolBrush", 0.011f, 0.272f, -0.004f, new Vector3(0f, -0.14f, 0f))) return;
             var b = new LowPolyMesh();
             var lacquer = new Color(0.16f, 0.45f, 0.5f);
@@ -122,6 +127,7 @@ namespace SpellSimulator.EditorTools.Map
         /// <summary>Pincel plano (40 mm): cerdas planas claras, virola rectangular y mango azul laqueado.</summary>
         private static void FlatBrush(GameObject go, Material body)
         {
+            if (FromKit(go, body, "SM_Pluma_Cincel", "ToolFlatBrush", 0.019f, 0.31f, 0.006f, new Vector3(0f, -0.144f, 0f), level: true)) return;
             if (FromKit(go, body, "SM_ToolFlatBrush", "ToolFlatBrush", 0.019f, 0.31f, 0.006f, new Vector3(0f, -0.144f, 0f))) return;
             var b = new LowPolyMesh();
             var lacquer = new Color(0.22f, 0.36f, 0.68f);
@@ -142,6 +148,7 @@ namespace SpellSimulator.EditorTools.Map
         /// <summary>Brocha (80 mm): cabeza ancha de cerdas, virola de metal con remaches y mango grueso laqueado rojo.</summary>
         private static void BigBrush(GameObject go, Material body)
         {
+            if (FromKit(go, body, "SM_Pluma_Cartel", "ToolBigBrush", 0.038f, 0.34f, 0.028f, new Vector3(0f, -0.145f, 0f), level: true)) return;
             if (FromKit(go, body, "SM_ToolBigBrush", "ToolBigBrush", 0.038f, 0.34f, 0.028f, new Vector3(0f, -0.145f, 0f))) return;
             var b = new LowPolyMesh();
             var lacquer = new Color(0.74f, 0.24f, 0.26f);
@@ -166,6 +173,7 @@ namespace SpellSimulator.EditorTools.Map
         private static void Pen(GameObject go, Material body)
         {
             // Pluma clásica de mojar (elección de Tamara; la de Coco queda como easter egg, ver Docs/Arte/modelos_escritura.md).
+            if (FromKit(go, body, "SM_Pluma_Fina", "ToolPen", 0.011f, 0.205f, 0.001f, new Vector3(0f, -0.1f, 0f), level: true)) return;
             if (FromKit(go, body, "SM_ToolDipPen", "ToolPen", 0.011f, 0.205f, 0.001f, new Vector3(0f, -0.1f, 0f))) return;
             var b = new LowPolyMesh();
             var wood = new Color(0.27f, 0.13f, 0.32f);
@@ -402,7 +410,7 @@ namespace SpellSimulator.EditorTools.Map
         /// colliders y RaycastTool no cambian). El hijo InkIndicator del FBX pasa a ser la ventana de tinta. False (y queda la malla por
         /// codigo) si falta el FBX o, cuando <paramref name="needsInk"/>, su InkIndicator.
         /// </summary>
-        private static bool FromKit(GameObject go, Material body, string model, string meshName, float radius, float height, float centerY, Vector3 tip, bool needsInk = true)
+        private static bool FromKit(GameObject go, Material body, string model, string meshName, float radius, float height, float centerY, Vector3 tip, bool needsInk = true, bool level = false)
         {
             if (!ReadKit(model, out var b, out var window)) return false;
             if (needsInk && window == null)
@@ -411,7 +419,7 @@ namespace SpellSimulator.EditorTools.Map
                 return false;
             }
             Setup(go, body, b, meshName, radius, height, centerY, tip);
-            if (window != null) AddIndicator(go, window, meshName + "Ink");
+            if (window != null) AddIndicator(go, window, meshName + "Ink", level);
             return true;
         }
 
@@ -497,19 +505,35 @@ namespace SpellSimulator.EditorTools.Map
             if (rayOrigin != null) rayOrigin.localPosition = tip;
         }
 
-        private static void AddIndicator(GameObject go, LowPolyMesh model, string name)
+        /// <summary>
+        /// Ventana de tinta (se tiñe por MaterialPropertyBlock). Con <paramref name="level"/> es la columna de un tubito: el pivote va
+        /// abajo de todo y PhysicalTool.inkLevel la escala en Y con la tinta que queda (plumas19).
+        /// </summary>
+        private static void AddIndicator(GameObject go, LowPolyMesh model, string name, bool level = false)
         {
             var old = go.transform.Find("InkIndicator");
             if (old != null) Object.DestroyImmediate(old.gameObject);
             var child = new GameObject("InkIndicator");
             child.transform.SetParent(go.transform, false);
-            child.AddComponent<MeshFilter>().sharedMesh = MapBuilder.SaveMesh(model.Build(name));
+            var mesh = model.Build(name);
+            if (level)
+            {
+                var v = mesh.vertices;
+                float bottom = float.MaxValue;
+                for (int i = 0; i < v.Length; i++) bottom = Mathf.Min(bottom, v[i].y);
+                for (int i = 0; i < v.Length; i++) v[i].y -= bottom;
+                mesh.vertices = v;
+                mesh.RecalculateBounds();
+                child.transform.localPosition = new Vector3(0f, bottom, 0f);
+            }
+            child.AddComponent<MeshFilter>().sharedMesh = MapBuilder.SaveMesh(mesh);
             // Material claro tenible por MaterialPropertyBlock (el del lapiz original).
             var renderer = child.AddComponent<MeshRenderer>();
             renderer.sharedMaterial = AssetDatabase.LoadAssetAtPath<Material>("Assets/_Project/Materials/InkIndicator.mat") ?? CreateIndicatorMaterial();
             var tool = go.GetComponent<PhysicalTool>();
             var so = new SerializedObject(tool);
             so.FindProperty("inkIndicator").objectReferenceValue = renderer;
+            so.FindProperty("inkLevel").objectReferenceValue = level ? child.transform : null;
             so.ApplyModifiedProperties();
         }
 

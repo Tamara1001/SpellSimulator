@@ -72,7 +72,7 @@ namespace SpellSimulator.Learning
             new GrimoireSpread(
                 "Objetos",
                 Row("Pluma", "dibuja con tinta", 30) +
-                Row("Pincel", "trazo grueso, gasta más", 30) +
+                Row("Pluma gruesa", "trazo ancho, gasta más", 30) +
                 Row("Goma", "borra trazo a trazo", 30) +
                 Row("Trapo", "limpia toda la hoja", 30) +
                 Row("Tintero", "recarga la pluma (R)", 30) +
@@ -177,7 +177,7 @@ namespace SpellSimulator.Learning
                 Intro("Tocá con el índice de la otra mano: la muñeca es A/X; el dorso de la mano, B.") +
                 Row("Cerrar la mano", "agarra; abrirla suelta", 44) +
                 // manos6/manos7 de vr-manos: las herramientas de dibujo tambien con pellizco; lo que flota se empuja o se trae.
-                Row("Pellizco", "lápiz, pluma o pincel (también del cinturón)", 44) +
+                Row("Pellizco", "cualquier pluma (también del cinturón)", 44) +
                 Row("Hojear", "pellizcá el borde de la hoja y arrastrala; tocá una pestaña: salta a esa hoja", 44) +
                 Row("Lo que flota", "empujalo con la palma: lo lanza; tirá: lo trae", 44) +
                 // manos8 (G9): sacudir la mano abierta. Deshacer sigue en la muñeca izquierda.

@@ -42,7 +42,7 @@ namespace SpellSimulator.Tests
         {
             BrushSpec s = BrushRules.Sanitize(new BrushSpec(null, 5f));
             Assert.AreEqual(BrushRules.MaxWidth, s.widthMeters);
-            Assert.AreEqual("Pincel", s.name);
+            Assert.AreEqual("Pluma", s.name);
             Assert.AreEqual(1, BrushRules.NearestInCatalog(0.009f));
         }
 

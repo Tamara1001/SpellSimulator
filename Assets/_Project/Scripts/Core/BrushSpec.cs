@@ -42,10 +42,11 @@ namespace SpellSimulator.Core
         public static readonly BrushSpec[] Catalog =
         {
             new BrushSpec("Pluma fina", 0.004f, BrushTip.Fine),
-            new BrushSpec("Lápiz", 0.008f, BrushTip.Round),
-            new BrushSpec("Pincel", 0.02f, BrushTip.Round, BrushShape.Tapered),
-            new BrushSpec("Pincel plano", 0.04f, BrushTip.Flat),
-            new BrushSpec("Brocha", 0.08f, BrushTip.Flat, BrushShape.Tapered),
+            // plumas19 (Tamara): todas son plumas; el nombre dice el plumín (antes lápiz, pincel, pincel plano y brocha).
+            new BrushSpec("Pluma media", 0.008f, BrushTip.Round),
+            new BrushSpec("Pluma gruesa", 0.02f, BrushTip.Round, BrushShape.Tapered),
+            new BrushSpec("Pluma de cincel", 0.04f, BrushTip.Flat),
+            new BrushSpec("Pluma de cartel", 0.08f, BrushTip.Flat, BrushShape.Tapered),
         };
 
         public static float ClampWidth(float meters) => Mathf.Clamp(meters, MinWidth, MaxWidth);
@@ -59,7 +60,7 @@ namespace SpellSimulator.Core
         public static BrushSpec Sanitize(BrushSpec spec)
         {
             spec.widthMeters = ClampWidth(spec.widthMeters);
-            if (string.IsNullOrEmpty(spec.name)) spec.name = "Pincel";
+            if (string.IsNullOrEmpty(spec.name)) spec.name = "Pluma";
             return spec;
         }
 

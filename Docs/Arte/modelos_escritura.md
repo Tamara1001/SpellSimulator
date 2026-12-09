@@ -58,6 +58,7 @@ Así colliders y `RaycastTool` no cambian.
 | SM_InkwellFixed{Normal,Powerful,Resistant} | Tintero fijo | 0 / 0,262 con la pluma (0 / 0,2) | Ø 0,19 | 1812 + 1812 |
 
 - **Pen:** Tamara eligió la pluma clásica de mojar (`SM_ToolDipPen`). La pluma de Coco (`SM_ToolPen_Coco`) queda como easter egg: tiene las mismas medidas y pivote que Pen, así que puede usar la misma lógica de herramienta, pero cómo se consigue es diseño/código de PC1.
+- **plumas19 (2026-12-09):** los cinco grosores usan ahora `SM_Pluma_{Fina,Media,Gruesa,Cincel,Cartel}` (`Tools/Blender/WHA/plumas19.py`), con la misma punta (−0,100 / −0,118 / −0,140 / −0,144 / −0,145), largo y collider que `SM_ToolDipPen`, `SM_ToolPencil`, `SM_ToolBrush`, `SM_ToolFlatBrush` y `SM_ToolBigBrush`, que quedan de respaldo. El `InkIndicator` es la columna del tubito, con el pivote abajo: `PhysicalTool.inkLevel` la escala con `InkGaugeMath`. Renders en `Docs/Referencias/WHA/render/plumas19/`.
 - **Ventana de tinta (`InkIndicator`):**
   - Pluma de Coco: las gemas.
   - Pluma clásica: el cuerpo, en y −0,03..0,02.
