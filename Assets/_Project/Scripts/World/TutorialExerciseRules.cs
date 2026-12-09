@@ -7,6 +7,21 @@ namespace SpellSimulator.World
     /// <summary>Reglas puras de los ejercicios opcionales de la torre (dejar flotando, girar el lienzo, arrojar, borrar, recargar).</summary>
     public static class TutorialExerciseRules
     {
+        /// <summary>
+        /// mpbarrido25d: ejercicios que en red los decide el anfitrión y les avisa a los demás. Son los de física (dejar flotando, parado, la
+        /// diana, fijar en el aire): en un cliente los cuerpos compartidos van cinemáticos y sin flotar propio, así que ahí no se detectaban. Y
+        /// borrar, que en un cliente no se evalúa (el papel lo arma el anfitrión). El resto se cuenta en la máquina de cada jugador.
+        /// </summary>
+        public static bool SharedByHost(TutorialExercise.Kind kind) =>
+            kind == TutorialExercise.Kind.Float || kind == TutorialExercise.Kind.Upright || kind == TutorialExercise.Kind.Hit
+            || kind == TutorialExercise.Kind.Pin || kind == TutorialExercise.Kind.Erase;
+
+        /// <summary>mpbarrido25d: distancia (m) para reconocer en otra máquina el ejercicio que avisó el anfitrión (el mismo, en la misma escena).</summary>
+        public const float NetMatchDistance = 0.5f;
+
+        /// <summary>mpbarrido25d: true si el ejercicio en <paramref name="spot"/> es el que el anfitrión avisó en <paramref name="announced"/>.</summary>
+        public static bool SameExercise(Vector3 spot, Vector3 announced) => (spot - announced).sqrMagnitude <= NetMatchDistance * NetMatchDistance;
+
         /// <summary>Segundos que el lienzo debe quedar quieto dentro del marco para contar.</summary>
         public const float HoldSeconds = 0.4f;
 

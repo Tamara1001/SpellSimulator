@@ -81,6 +81,7 @@ namespace SpellSimulator.Net
         private NetCanvasSync canvasSync;
         private NetCast castSync;
         private NetLab labSync; // labred25: el laboratorio compartido
+        private NetTutorial tutorialSync; // mpbarrido25d: los ejercicios de física del tutorial los avisa el anfitrión
         private NetDuel duel;
         private NetReactiveSync reactiveSync;
         private NetEffectsSync effectsSync;
@@ -170,6 +171,8 @@ namespace SpellSimulator.Net
             castSync.Begin();
             labSync = new NetLab(nm);
             labSync.Begin();
+            tutorialSync = new NetTutorial(nm);
+            tutorialSync.Begin();
             reactiveSync = new NetReactiveSync(nm);
             reactiveSync.Begin();
             effectsSync = new NetEffectsSync(nm);
@@ -202,6 +205,7 @@ namespace SpellSimulator.Net
             if (duel != null) { duel.End(); duel = null; }
             if (contact != null) { contact.End(); contact = null; }
             if (labSync != null) { labSync.End(); labSync = null; }
+            if (tutorialSync != null) { tutorialSync.End(); tutorialSync = null; }
             if (castSync != null) { castSync.End(); castSync = null; }
             if (canvasSync != null) { canvasSync.End(); canvasSync = null; }
             if (nm != null && nm.CustomMessagingManager != null)
@@ -311,6 +315,13 @@ namespace SpellSimulator.Net
                 b.PendingRelease = false;
                 SendRelease(b);
                 b.GhostUntil = Time.time + NetBody.GhostSeconds;
+            }
+            // mpbarrido25d: un «agarro» que el anfitrión descartó (límite de mensajes) dejaba al cliente esperando para siempre: se repite.
+            float now = Time.unscaledTime;
+            for (int i = 0; i < bodies.Count; i++)
+            {
+                NetBody b = bodies[i];
+                if (b != null && NetBodyMath.ShouldResendGrab(b.AwaitingGrabAck, b.LocalHeld, now - b.GrabSentAt)) SendGrab(b);
             }
         }
 
@@ -422,6 +433,16 @@ namespace SpellSimulator.Net
         }
 
         private static bool IsFloatingCanvas(NetBody b) => b.TryGetComponent(out PhysicalCanvas canvas) && canvas.IsFloating;
+
+        private void SendGrab(NetBody body)
+        {
+            body.GrabSentAt = Time.unscaledTime;
+            using (var w = new FastBufferWriter(2, Allocator.Temp))
+            {
+                w.WriteValueSafe(body.Id);
+                nm.CustomMessagingManager.SendNamedMessage(MGrab, NetworkManager.ServerClientId, w, NetworkDelivery.Reliable);
+            }
+        }
 
         private void SendHeld(NetBody b, int owner)
         {
@@ -542,11 +563,7 @@ namespace SpellSimulator.Net
                 // sigue sosteniendo, no hay nada que mandar.
                 if (body.PendingRelease) { body.PendingRelease = false; return; }
                 body.AwaitingGrabAck = true;
-                using (var w = new FastBufferWriter(2, Allocator.Temp))
-                {
-                    w.WriteValueSafe(body.Id);
-                    nm.CustomMessagingManager.SendNamedMessage(MGrab, NetworkManager.ServerClientId, w, NetworkDelivery.Reliable);
-                }
+                SendGrab(body);
             }
             else if (owner == Holdable.NoOwner && body.LocalHeld)
             {

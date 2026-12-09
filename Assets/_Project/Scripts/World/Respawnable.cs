@@ -38,6 +38,9 @@ namespace SpellSimulator.World
 
         private void FixedUpdate()
         {
+            // mpbarrido25d: en un cliente los cuerpos compartidos los mueve el anfitrión (y él los devuelve si se pierden); si no, un instante
+            // bajo el terreno por la interpolación lo devolvía a su lugar (y le borraba el lienzo) solo en esta máquina.
+            if (Net.NetCast.IsClientOnly && TryGetComponent(out Net.NetBody _)) return;
             if (rb.position.y < killHeight)
             {
                 Respawn("cayo por debajo de la altura minima");

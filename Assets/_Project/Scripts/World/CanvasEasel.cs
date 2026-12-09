@@ -71,12 +71,57 @@ namespace SpellSimulator.World
         /// <summary>Si el atril se movio (empujado, agarrado, caido) el lienzo lo sigue en el mismo frame.</summary>
         private void LateUpdate()
         {
+            if (Net.NetCast.IsClientOnly) { NetMirror(); return; } // mpbarrido25d: en un cliente el lienzo compartido lo mueve el anfitrión
             if (slot == null || occupant == null || occupant.Easel != this) return;
             if ((slot.position - lastSlotPosition).sqrMagnitude < 1e-8f && Quaternion.Angle(slot.rotation, lastSlotRotation) < 0.01f) return;
             lastSlotPosition = slot.position;
             lastSlotRotation = slot.rotation;
             occupant.FollowEasel(slot.position, Quaternion.LookRotation(-slot.forward, slot.up));
         }
+
+        private float mirrorTimer;
+
+        /// <summary>
+        /// mpbarrido25d: cliente. El lienzo compartido acoplado lo mueve el anfitrión (antes el atril local también lo movía y temblaba, y el
+        /// acople podía quedar distinto en cada máquina): acá no se mueve; solo se copia si se lo ve en el slot (acoplado) o no.
+        /// Lo que no es compartido (un lienzo local) sigue como sin red.
+        /// </summary>
+        private void NetMirror()
+        {
+            if (slot == null) return;
+            PhysicalCanvas current = Occupant;
+            if (current != null && !IsNetFollower(current))
+            {
+                if ((slot.position - lastSlotPosition).sqrMagnitude < 1e-8f && Quaternion.Angle(slot.rotation, lastSlotRotation) < 0.01f) return;
+                lastSlotPosition = slot.position;
+                lastSlotRotation = slot.rotation;
+                current.FollowEasel(slot.position, Quaternion.LookRotation(-slot.forward, slot.up));
+                return;
+            }
+            mirrorTimer += Time.deltaTime;
+            if (mirrorTimer < 0.2f) return;
+            mirrorTimer = 0f;
+            Vector3 at = slot.position;
+            if (current != null)
+            {
+                if (!CanvasRules.NetDocked(true, Vector3.Distance(current.WorldCenter, at))) current.NetMirrorUndock();
+                return;
+            }
+            IReadOnlyList<PhysicalCanvas> all = PhysicalCanvas.All;
+            for (int i = 0; i < all.Count; i++)
+            {
+                PhysicalCanvas c = all[i];
+                if (c == null || c.Easel != null || c.IsHeld || !IsNetFollower(c)) continue;
+                if (!CanvasRules.NetDocked(false, Vector3.Distance(c.WorldCenter, at))) continue;
+                occupant = c;
+                c.NetMirrorDock(this);
+                ApplyReverse();
+                return;
+            }
+        }
+
+        private static bool IsNetFollower(PhysicalCanvas c) =>
+            c.TryGetComponent(out Net.NetBody body) && body.CurrentMode == Net.NetBody.Mode.Follower;
 
         private void Start()
         {

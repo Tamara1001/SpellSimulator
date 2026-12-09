@@ -16,6 +16,13 @@ namespace SpellSimulator.Net
     {
         /// <summary>Alcance maximo (m) entre el jugador y lo que pide agarrar: el movedor alcanza 12 m, mas margen por el retraso.</summary>
         public const float MaxGrabDistance = 20f;
+
+        /// <summary>mpbarrido25d: segundos sin confirmación del anfitrión tras los que el cliente repite el «agarro» (pudo descartarlo el límite de mensajes).</summary>
+        public const float GrabResendSeconds = 1f;
+
+        /// <summary>mpbarrido25d: el cliente repite el «agarro» si lo sigue sosteniendo, no le llegó la confirmación y ya pasó <see cref="GrabResendSeconds"/>.</summary>
+        public static bool ShouldResendGrab(bool awaitingAck, bool localHeld, float sinceSent) =>
+            awaitingAck && localHeld && sinceSent >= GrabResendSeconds;
         /// <summary>Un cuerpo seguidor mas lejos que esto de su objetivo salta de golpe en vez de deslizarse.</summary>
         public const float SnapDistance = 3f;
         public const float PositionEpsilon = 0.003f;

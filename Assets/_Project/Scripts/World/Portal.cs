@@ -435,6 +435,9 @@ namespace SpellSimulator.World
             return true;
         }
 
+        /// <summary>mpbarrido25d: segundos que un cliente espera la respuesta del anfitrión antes de poder volver a intentar el cruce.</summary>
+        private const float ClientCrossWait = 0.75f;
+
         /// <summary>Lo llama PortalGate cuando algo entra al volumen de cruce. Viaja si el portal esta Open y es el jugador.</summary>
         internal void OnCross(Collider other)
         {
@@ -448,7 +451,10 @@ namespace SpellSimulator.World
             if (Net.NetCast.IsClientOnly)
             {
                 // En red el cruce lo valida el anfitrion (portal abierto, cerca, enfriamiento de este jugador) y el contesta con la orden de teletransportarse.
-                PortalTravelerCooldowns.Mark(ownerId, GameClock.Time, travelerCooldown); // no insistir mientras llega la respuesta
+                // No insistir mientras llega la respuesta. mpbarrido25d: espera corta (antes el enfriamiento entero): si el anfitrión lo rechaza
+                // (por la latencia lo ve más lejos o el portal todavía no abierto), se puede volver a cruzar enseguida. El enfriamiento de
+                // verdad lo marca la orden de teletransporte.
+                PortalTravelerCooldowns.Mark(ownerId, GameClock.Time, Mathf.Min(travelerCooldown, ClientCrossWait));
                 Net.NetWorld.Active.RequestPortalCross(this);
                 return;
             }

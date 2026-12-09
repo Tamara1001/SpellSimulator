@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using SpellSimulator.Canvas;
 using SpellSimulator.Interfaces;
@@ -193,6 +194,20 @@ namespace SpellSimulator.World
             e.Release(this);
         }
 
+        /// <summary>
+        /// mpbarrido25d: un cliente copia el acople que ve (el lienzo lo mueve el anfitrión): solo cambia a qué atril figura puesto (el sentido de
+        /// disparo y el slot ocupado), sin moverlo ni cambiarle la física.
+        /// </summary>
+        internal void NetMirrorDock(CanvasEasel easel)
+        {
+            if (Easel == easel) return;
+            if (Easel != null) Undock();
+            Easel = easel;
+        }
+
+        /// <summary>mpbarrido25d: el lienzo seguidor ya no está en el slot (en el anfitrión lo sacaron): deja de figurar puesto.</summary>
+        internal void NetMirrorUndock() => Undock();
+
         /// <summary>True si esta flotando en el aire (se replica en red).</summary>
         public bool IsFloating => floating;
 
@@ -258,6 +273,15 @@ namespace SpellSimulator.World
         {
             if (startFloating) StartFloating();
         }
+
+        private static readonly List<PhysicalCanvas> all = new List<PhysicalCanvas>(32);
+
+        /// <summary>mpbarrido25d: lienzos activos (los atriles de un cliente buscan cuál ven puesto en su slot).</summary>
+        public static IReadOnlyList<PhysicalCanvas> All => all;
+
+        private void OnEnable() { if (!all.Contains(this)) all.Add(this); }
+
+        private void OnDisable() => all.Remove(this);
 
         // Se arma una vez: el interactor lo pide en cada frame (sin GC).
         public string GetInteractionPrompt()
