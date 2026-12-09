@@ -114,8 +114,8 @@ namespace SpellSimulator.Learning
                 "Moverse",
                 Row("W A S D", "caminar") +
                 Row("Shift", "correr (sigue hasta parar)") +
-                Row("C", "tumbarse si la mantenés; un toque, agacharse") +
-                Row("Ctrl", "agacharse") +
+                Row("C", "agacharse; otro toque, pararse") +
+                Row("Ctrl", "agacharse (mantenido)") +
                 Row("Espacio", "saltar") +
                 Row("J", "en red: lista de jugadores") +
                 Row("Alt izq.", "zoom (mantenido)") +

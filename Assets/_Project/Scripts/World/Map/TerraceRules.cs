@@ -9,8 +9,17 @@ namespace SpellSimulator.World.Map
     /// </summary>
     public static class TerraceRules
     {
-        /// <summary>Angulos (grados, 0 = este) de la viga y del muro bajo.</summary>
-        public const float BeamAngle = 25f, JumpWallAngle = 325f;
+        /// <summary>
+        /// Angulos (grados, 0 = este) de la viga y del muro bajo. terraza18 (Tamara, 2026-12-08): todo el recorrido de la terraza va
+        /// <see cref="TutorialShift"/> grados hacia adelante (antes 25 y 325), para que el arranque quede donde termina el hueco de la escalera.
+        /// </summary>
+        public const float BeamAngle = 349f, JumpWallAngle = 289f;
+        /// <summary>
+        /// terraza18: cuanto se corrio el recorrido (spawn, palanca, valla, carteles, viga, muro y paso al centro). Es un multiplo de 36
+        /// (la separacion de los postes del techo): cada cosa sigue igual de lejos de su poste. La reja de la bajada (<see cref="GateAngle"/>)
+        /// y el hueco de la escalera no se mueven.
+        /// </summary>
+        public const float TutorialShift = -36f;
         /// <summary>Radio de la terraza, medio ancho de la franja que cuenta como «bajo la viga» / «sobre el muro» y altura de la terraza.</summary>
         public const float Radius = 7.7f, StripHalfWidth = 0.55f, TerraceY = 15f;
         /// <summary>Angulo de la reja que tapa la rampa (entre las barandas del hueco).</summary>
@@ -35,9 +44,10 @@ namespace SpellSimulator.World.Map
 
         /// <summary>
         /// Paso al disco central de cristal (Tamara, 2026-12-07): un hueco en la baranda interior, despues del muro y antes de la reja
-        /// (el camino va 90 → 25 viga → 325 muro → 270 → 195 reja). Medio arco en grados: 9 grados a r 4,1 son ~1,3 m de paso.
+        /// (terraza18: el camino va 50 → 349 viga → 289 muro → 234 → 195 reja; antes 90 → 25 → 325 → 270). Medio arco en grados: 9 grados a
+        /// r 4,1 son ~1,3 m de paso.
         /// </summary>
-        public const float CenterGateAngle = 270f, CenterGateHalfArc = 9f;
+        public const float CenterGateAngle = 234f, CenterGateHalfArc = 9f;
 
         /// <summary>
         /// ¿Esta abierto el paso al centro? Fuera del tutorial siempre; durante el tutorial, cuando ya se agacho y salto en esta vuelta

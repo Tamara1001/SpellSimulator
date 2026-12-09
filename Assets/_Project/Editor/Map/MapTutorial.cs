@@ -22,12 +22,13 @@ namespace SpellSimulator.EditorTools.Map
         public const string RootName = "TowerTutorial";
 
         /// <summary>
-        /// Terraza: el hueco de la rampa va de HoleFrom a HoleTo (la rampa llega arriba en 180, al oeste). Se empieza en el balcon, al norte.
+        /// Terraza: el hueco de la rampa va de HoleFrom a HoleTo (la rampa llega arriba en 180, al oeste). Se empieza justo donde termina
+        /// el hueco (terraza18: a 50 grados, con todo el ancho de la terraza; antes en el balcon angosto del norte).
         /// El camino del oeste esta cerrado por una valla alta (FenceAngle); el del este es un recorrido en serie que cruza todo el
         /// ancho de la terraza: primero una viga baja (BeamAngle: hay que agacharse) y despues un muro bajo (JumpWallAngle: hay que saltar).
         /// </summary>
         public const float HoleFrom = 61f, HoleTo = 180f;
-        public const float FenceAngle = 115f, BeamAngle = TerraceRules.BeamAngle, JumpWallAngle = TerraceRules.JumpWallAngle;
+        public const float FenceAngle = 115f + TerraceRules.TutorialShift, BeamAngle = TerraceRules.BeamAngle, JumpWallAngle = TerraceRules.JumpWallAngle;
         /// <summary>La viga y el muro van de la baranda del hueco (al otro lado del centro) hasta el parapeto: no se les da la vuelta por el medio.</summary>
         public const float ObstacleFrom = TowerBuilder.RampInner;
         public const float LowWallHeight = 0.7f, BeamClearance = 1.3f, FenceHeight = 2.4f;
@@ -184,7 +185,7 @@ namespace SpellSimulator.EditorTools.Map
                 hb.Box(toAxle * Matrix4x4.TRS(new Vector3(0f, 1.14f, -0.06f), Quaternion.Euler(-22f, 0f, 0f), Vector3.one), new Vector3(0.05f, 0.42f, 0.05f), Iron);
                 hb.Box(toAxle * Matrix4x4.Translate(new Vector3(0f, 1.36f, -0.14f)), new Vector3(0.13f, 0.13f, 0.13f), LeverRed);
             }
-            Vector3 at = parent.position + TowerBuilder.Polar(7.4f, 102f, TowerBuilder.TerraceY);
+            Vector3 at = parent.position + TowerBuilder.Polar(7.4f, 102f + TerraceRules.TutorialShift, TowerBuilder.TerraceY);
             Vector3 spawn = SpawnPoint(parent);
             Vector3 toSpawn = spawn - at;
             toSpawn.y = 0f;
@@ -199,8 +200,8 @@ namespace SpellSimulator.EditorTools.Map
                 go.transform.TransformPoint(SkipLeverAxle), go.transform.rotation);
             handle.isStatic = false;
             go.AddComponent<PullLever>().Configure(handle.transform, 0f, SkipLeverDownAngle, SkipLeverKnob);
-            // Cartel en el poste del techo de al lado (108 grados), no flotando sobre la palanca (Tamara, 2026-12-07).
-            PostCard(parent, material, "Note_Tutorial_Skip", 108f, TowerBuilder.TerraceY, spawn - parent.position, "<b>E</b> · Saltear tutorial", "Ir directo al Nexo");
+            // Cartel en el poste del techo de al lado (108 grados; terraza18: 72), no flotando sobre la palanca (Tamara, 2026-12-07).
+            PostCard(parent, material, "Note_Tutorial_Skip", 108f + TerraceRules.TutorialShift, TowerBuilder.TerraceY, spawn - parent.position, "<b>E</b> · Saltear tutorial", "Ir directo al Nexo");
         }
 
         // ---------------------------------------------------------------- reja de la terraza
@@ -461,10 +462,12 @@ namespace SpellSimulator.EditorTools.Map
 
             // Carteles 2-5 (carteles.md), cada uno ANTES de lo que explica y de cara a quien llega por el camino (el 1 va con la palanca).
             Vector3 spawn = SpawnPoint(parent) - o;
-            // Clavados en los postes del techo (72, 36 y 0 grados), fijos y a 1,35 m: antes flotaban a 1,60 m en medio del paso (Tamara, 2026-12-07).
-            PostCard(parent, material, "Note_Tutorial_Move", 72f, y, spawn, "<b>WASD</b> · Caminar", "<b>Mouse</b> · Mirar");
-            PostCard(parent, material, "Note_Tutorial_Crouch", 36f, y, TowerBuilder.Polar(6.6f, 60f, y), "<b>C</b> · Agacharse", "Pasá bajo la viga");
-            PostCard(parent, material, "Note_Tutorial_Jump", 0f, y, TowerBuilder.Polar(6.6f, 18f, y), "<b>Espacio</b> · Saltar", "Pasá sobre el muro");
+            // Clavados en los postes del techo (72, 36 y 0 grados; terraza18: 36, 0 y 324), fijos y a 1,35 m: antes flotaban a 1,60 m en medio
+            // del paso (Tamara, 2026-12-07).
+            const float s = TerraceRules.TutorialShift;
+            PostCard(parent, material, "Note_Tutorial_Move", 72f + s, y, spawn, "<b>WASD</b> · Caminar", "<b>Mouse</b> · Mirar");
+            PostCard(parent, material, "Note_Tutorial_Crouch", 36f + s, y, TowerBuilder.Polar(6.6f, 60f + s, y), "<b>C</b> · Agacharse", "Pasá bajo la viga");
+            PostCard(parent, material, "Note_Tutorial_Jump", Mathf.Repeat(0f + s, 360f), y, TowerBuilder.Polar(6.6f, 18f + s, y), "<b>Espacio</b> · Saltar", "Pasá sobre el muro");
         }
 
         // ---------------------------------------------------------------- nivel 2: mover objetos

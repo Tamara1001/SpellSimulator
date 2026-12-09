@@ -5,6 +5,10 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-08 — Terraza con lugar al aparecer y agacharse simple (terraza18)
+
+- Terraza: se aparece con lugar, donde termina el hueco de la escalera (todo el tutorial corrido 36°). Agacharse: C alterna (un toque agacha, otro te para), Ctrl mantener; ya no hay tumbarse; bajo un techo no te parás y avisa. Tests `CrouchRulesTests` (3) y `TerraceLayoutTests` (3). Necesita regenerar el mapa (`MapBuilder.Build`).
+
 ## 2026-12-08 — VR: hojear cuadernos y el libro en la mano agarrando el borde de la hoja (hojear18)
 
 - Pedido de Tamara: con un cuaderno o el libro de la biblioteca en una mano, la otra agarra el borde o una esquina de la hoja (gatillo con mandos, pellizco con las manos) y la arrastra al otro lado. La hoja se ve doblándose (sigue a la mano, en diagonal si se la agarró de una esquina); si pasa de la mitad da vuelta y vibra, si no vuelve sola. Borde derecho = siguiente; borde del espiral (o la página izquierda del libro) = anterior.
