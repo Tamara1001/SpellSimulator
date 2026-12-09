@@ -21,7 +21,7 @@ namespace SpellSimulator.Reactions
             if (system != null || leaves == null || !Application.isPlaying) return;
             var go = new GameObject("LeafBurst");
             Object.DontDestroyOnLoad(go);
-            system = go.AddComponent<ParticleSystem>();
+            system = FrameBudget.Tracked(go.AddComponent<ParticleSystem>());
             system.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
             var main = system.main;
             main.loop = true;
@@ -62,7 +62,8 @@ namespace SpellSimulator.Reactions
         public static void Emit(Vector3 center, Vector3 extents, int count)
         {
             if (system == null) return;
-            count = Mathf.Max(1, Mathf.RoundToInt(count * ParticleBudget.Scale));
+            count = FrameBudget.Take(BudgetKind.Leaves, Mathf.Max(1, Mathf.RoundToInt(count * ParticleBudget.Scale)));
+            if (count <= 0) return;
             var p = new ParticleSystem.EmitParams { applyShapeToPosition = false };
             for (int i = 0; i < count; i++)
             {
@@ -86,7 +87,7 @@ namespace SpellSimulator.Reactions
         public static void EmitGust(Vector3 center, Vector3 extents, int count, Vector3 wind)
         {
             if (system == null) return;
-            count = Mathf.RoundToInt(count * ParticleBudget.Scale);
+            count = FrameBudget.Take(BudgetKind.Leaves, Mathf.RoundToInt(count * ParticleBudget.Scale));
             if (count <= 0) return;
             Vector3 dir = wind.sqrMagnitude > 0.0001f ? wind.normalized : Vector3.forward;
             var p = new ParticleSystem.EmitParams { applyShapeToPosition = false };

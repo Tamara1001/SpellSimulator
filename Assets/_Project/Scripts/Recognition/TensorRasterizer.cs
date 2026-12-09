@@ -18,8 +18,9 @@ namespace SpellSimulator.Recognition
         private const int RenderScale = 2;
         private const int CanvasSize = Size * RenderScale;
 
-        // Buffer de trabajo reutilizado (solo se usa desde el hilo principal).
-        private static readonly bool[] ink = new bool[CanvasSize * CanvasSize];
+        // Buffer de trabajo reutilizado, uno por hilo (opt-faseB-cpu: la lectura del sello puede correr en un hilo de fondo).
+        [System.ThreadStatic] private static bool[] inkBuffer;
+        private static bool[] InkBuffer => inkBuffer ??= new bool[CanvasSize * CanvasSize];
 
         /// <summary>Atajo que aloca un tensor nuevo.</summary>
         public static float[] Rasterize(DrawingSession session, float rotationDeg = 0f)
@@ -35,6 +36,7 @@ namespace SpellSimulator.Recognition
         /// </summary>
         public static void Rasterize(DrawingSession session, float rotationDeg, float[] buffer, int offset)
         {
+            bool[] ink = InkBuffer;
             System.Array.Clear(ink, 0, ink.Length);
 
             if (session.GetBounds(out Vector2 rawMin, out Vector2 rawMax))
@@ -67,13 +69,13 @@ namespace SpellSimulator.Recognition
                     Vector2 prev = Project(Rotate(s.Points[0], pivot, cos, sin), min, max, marginPx, k);
                     if (s.Points.Count == 1)
                     {
-                        StampSegment(prev, prev, dotRadius);
+                        StampSegment(ink, prev, prev, dotRadius);
                         continue;
                     }
                     for (int i = 1; i < s.Points.Count; i++)
                     {
                         Vector2 next = Project(Rotate(s.Points[i], pivot, cos, sin), min, max, marginPx, k);
-                        StampSegment(prev, next, halfWidth);
+                        StampSegment(ink, prev, next, halfWidth);
                         prev = next;
                     }
                 }
@@ -106,7 +108,7 @@ namespace SpellSimulator.Recognition
             return new Vector2(marginPx + (p.x - min.x) * k, marginPx + (max.y - p.y) * k);
         }
 
-        private static void StampSegment(Vector2 a, Vector2 b, float radius)
+        private static void StampSegment(bool[] ink, Vector2 a, Vector2 b, float radius)
         {
             int minX = Mathf.Max(0, Mathf.FloorToInt(Mathf.Min(a.x, b.x) - radius - 1f));
             int maxX = Mathf.Min(CanvasSize - 1, Mathf.CeilToInt(Mathf.Max(a.x, b.x) + radius + 1f));

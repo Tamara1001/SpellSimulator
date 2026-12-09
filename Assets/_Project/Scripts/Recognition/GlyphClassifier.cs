@@ -85,8 +85,14 @@ namespace SpellSimulator.Recognition
         public GlyphPrediction[] Classify(IReadOnlyList<DrawingSession> candidates)
         {
             var predictions = Run(candidates, out float[][] poseOutputs, out float[] rotations);
-            if (canonicalAngles == null || rotations.Length < 2) return predictions;
+            ApplyPose(predictions, poseOutputs, rotations);
+            return predictions;
+        }
 
+        /// <summary>Rotacion de cada glifo respecto de su plantilla, si la pose esta calibrada.</summary>
+        private void ApplyPose(GlyphPrediction[] predictions, float[][] poseOutputs, float[] rotations)
+        {
+            if (canonicalAngles == null || rotations.Length < 2) return;
             for (int c = 0; c < predictions.Length; c++)
             {
                 float canonical = canonicalAngles[predictions[c].BestIndex];
@@ -95,7 +101,6 @@ namespace SpellSimulator.Recognition
                 // Con la equivarianza calibrada: salida = canonica + sign * rotacion real.
                 predictions[c].RotationDeg = PoseMath.Normalize(poseSign * PoseMath.SignedDelta(canonical, pose));
             }
-            return predictions;
         }
 
         /// <summary>
@@ -137,6 +142,8 @@ namespace SpellSimulator.Recognition
             rotations = useRotationTta ? ClassificationMath.TtaRotationsDeg : NoTtaRotations;
             poseOutputs = new float[candidates.Count][];
             if (worker == null || candidates.Count == 0) return new GlyphPrediction[0];
+            // Una inferencia en segundo plano a medio camino comparte las salidas del worker: se termina antes y se guarda.
+            StashPending();
 
             int batch = candidates.Count * rotations.Length;
             int needed = batch * TensorRasterizer.PixelCount;
@@ -168,8 +175,15 @@ namespace SpellSimulator.Recognition
                 }
             }
 
+            return Predict(logits, angles, candidates.Count, rotations, poseOutputs);
+        }
+
+        /// <summary>Salidas de la red -> predicciones (promedio TTA) y pose de cada candidato en cada rotacion.</summary>
+        private static GlyphPrediction[] Predict(float[] logits, float[] angles, int count, float[] rotations, float[][] poseOutputs)
+        {
+            int batch = count * rotations.Length;
             // angle: [batch, 2] = (sin, cos) por render.
-            for (int c = 0; c < candidates.Count; c++)
+            for (int c = 0; c < count; c++)
             {
                 poseOutputs[c] = new float[rotations.Length];
                 for (int r = 0; r < rotations.Length; r++)
@@ -178,8 +192,110 @@ namespace SpellSimulator.Recognition
                     poseOutputs[c][r] = PoseMath.AngleFromSinCos(angles[row], angles[row + 1]);
                 }
             }
+            return ClassificationMath.AggregateTta(logits, count, rotations.Length, logits.Length / batch);
+        }
 
-            return ClassificationMath.AggregateTta(logits, candidates.Count, rotations.Length, logits.Length / batch);
+        // ---------------------------------------------------------------- inferencia en dos mitades (opt-faseB-cpu, fase C)
+        //
+        // La lectura del sello corre en un hilo de fondo (AsyncGlyphRelay): alli se rasteriza el batch; el hilo principal sube la
+        // entrada y agenda la red (BeginInfer) y, cuadros despues, cuando la GPU (o los jobs de la CPU) terminaron, baja las salidas
+        // sin esperar (TryEndInfer). Una sola inferencia a la vez. Si mientras tanto alguien clasifica de forma sincronica, la
+        // pendiente se termina primero (bloqueando) y su resultado queda guardado para su dueno (el ticket lo identifica).
+
+        private int inferTicket;      // ticket de la inferencia en curso (0 = ninguna)
+        private int inferCandidates;
+        private int lastTicket;
+        private int stashedTicket;    // ticket del resultado guardado (0 = ninguno)
+        private GlyphPrediction[] stashed;
+
+        /// <summary>Hay una inferencia en dos mitades sin terminar.</summary>
+        public bool IsInferring => inferTicket != 0;
+
+        public bool UsesRotationTta => useRotationTta;
+
+        /// <summary>Floats de entrada para <paramref name="candidates"/> candidatos (con o sin las rotaciones TTA).</summary>
+        public static int BatchFloats(int candidates, bool useRotationTta) =>
+            candidates * (useRotationTta ? ClassificationMath.TtaRotationsDeg.Length : 1) * TensorRasterizer.PixelCount;
+
+        /// <summary>
+        /// Rasteriza el batch (cada candidato en cada rotacion TTA) en <paramref name="buffer"/>. Logica pura: se puede llamar
+        /// desde cualquier hilo (los buffers de trabajo de TensorRasterizer son por hilo).
+        /// </summary>
+        public static void RasterizeBatch(IReadOnlyList<DrawingSession> candidates, bool useRotationTta, float[] buffer) =>
+            Rasterize(candidates, useRotationTta ? ClassificationMath.TtaRotationsDeg : NoTtaRotations, buffer);
+
+        /// <summary>
+        /// Hilo principal: sube la entrada ya rasterizada (<see cref="RasterizeBatch"/>) y agenda la red, con lectura asincronica
+        /// de las salidas. Devuelve el ticket para <see cref="TryEndInfer"/> (0 si no se pudo). Una inferencia anterior que nadie
+        /// termino (su lectura se cancelo) se descarta.
+        /// </summary>
+        public int BeginInfer(float[] buffer, int candidates)
+        {
+            if (worker == null || candidates <= 0 || buffer == null) return 0;
+            int needed = BatchFloats(candidates, useRotationTta);
+            if (buffer.Length < needed) return 0;
+            if (IsInferring) EndPending(out _);
+            stashed = null;
+            stashedTicket = 0;
+
+            int batch = candidates * RotationCount;
+            EnsureCapacity(batch);
+            NativeArray<float>.Copy(buffer, 0, inputStaging, 0, needed);
+            inputTensor.Reshape(new TensorShape(batch, 1, TensorRasterizer.Size, TensorRasterizer.Size));
+            inputTensor.Upload(inputStaging.GetSubArray(0, needed));
+            worker.Schedule(inputTensor);
+            worker.PeekOutput(LogitsOutput).ReadbackRequest();
+            worker.PeekOutput(AngleOutput).ReadbackRequest();
+
+            lastTicket = lastTicket == int.MaxValue ? 1 : lastTicket + 1;
+            inferTicket = lastTicket;
+            inferCandidates = candidates;
+            return inferTicket;
+        }
+
+        /// <summary>
+        /// Hilo principal: si las salidas del ticket ya llegaron, las baja (sin bloquear) y devuelve las predicciones con su pose.
+        /// Con <paramref name="wait"/> espera lo que falte. False si todavia no estan (o el ticket ya no existe: predictions null).
+        /// </summary>
+        public bool TryEndInfer(int ticket, out GlyphPrediction[] predictions, bool wait = false)
+        {
+            predictions = null;
+            if (ticket == 0) return false;
+            if (stashedTicket == ticket)
+            {
+                predictions = stashed;
+                stashed = null;
+                stashedTicket = 0;
+                return true;
+            }
+            if (inferTicket != ticket) return true; // se descarto: no hay nada que esperar
+            if (!wait && !(worker.PeekOutput(LogitsOutput).IsReadbackRequestDone() && worker.PeekOutput(AngleOutput).IsReadbackRequestDone()))
+                return false;
+            return EndPending(out predictions);
+        }
+
+        /// <summary>Termina la inferencia en curso (bloqueando si hace falta) y la devuelve.</summary>
+        private bool EndPending(out GlyphPrediction[] predictions)
+        {
+            float[] logits = (worker.PeekOutput(LogitsOutput) as Tensor<float>).DownloadToArray();
+            float[] angles = (worker.PeekOutput(AngleOutput) as Tensor<float>).DownloadToArray();
+            float[] rotations = useRotationTta ? ClassificationMath.TtaRotationsDeg : NoTtaRotations;
+            var poseOutputs = new float[inferCandidates][];
+            predictions = Predict(logits, angles, inferCandidates, rotations, poseOutputs);
+            ApplyPose(predictions, poseOutputs, rotations);
+            inferTicket = 0;
+            inferCandidates = 0;
+            return true;
+        }
+
+        /// <summary>Antes de usar el worker de forma sincronica: termina la inferencia pendiente y guarda el resultado para su ticket.</summary>
+        private void StashPending()
+        {
+            if (!IsInferring) return;
+            int ticket = inferTicket;
+            EndPending(out GlyphPrediction[] result);
+            stashed = result;
+            stashedTicket = ticket;
         }
 
         private static void Rasterize(IReadOnlyList<DrawingSession> candidates, float[] rotations, float[] buffer)
@@ -194,6 +310,8 @@ namespace SpellSimulator.Recognition
         {
             worker?.Dispose();
             worker = null;
+            inferTicket = inferCandidates = stashedTicket = 0;
+            stashed = null;
             inputTensor?.Dispose();
             inputTensor = null;
             if (inputStaging.IsCreated) inputStaging.Dispose();

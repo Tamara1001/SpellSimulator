@@ -1,5 +1,7 @@
 using System.Collections.Generic;
 using System.Text;
+using System.Threading;
+using System.Threading.Tasks;
 using UnityEngine;
 using SpellSimulator.Canvas;
 using SpellSimulator.Compiler;
@@ -67,6 +69,9 @@ namespace SpellSimulator.Casting
         [Header("Retardo de lanzamiento")]
         [SerializeField, Tooltip("Los sellos sin disparador cargan 0,5-2 s (segun el tamano del anillo) antes de lanzarse.")]
         private bool castDelayEnabled = true;
+        [SerializeField, Tooltip("La lectura que arranca la carga corre en un hilo de fondo (sin trabar el cuadro); la carga empieza al terminar. " +
+                 "Apagado (o con -lectura-sincronica) se lee en el hilo principal, como antes.")]
+        private bool backgroundRead = true;
 
         [Header("Pruebas")]
         [SerializeField, Tooltip("Guarda cada sello lanzado en persistentDataPath/Sellos para reproducirlo como fixture. Solo en el Editor y en builds de desarrollo.")]
@@ -156,6 +161,7 @@ namespace SpellSimulator.Casting
 
         private void Update()
         {
+            PumpBackgroundRead();
             for (int i = charges.Count - 1; i >= 0; i--)
             {
                 ActiveCharge charge = charges[i];
@@ -177,7 +183,15 @@ namespace SpellSimulator.Casting
             }
         }
 
+        // Despues de Update del resto (y de que la GPU avanzo un poco mas): una vuelta mas por cuadro acorta la lectura de fondo.
+        private void LateUpdate() => PumpBackgroundRead();
+
+        private void OnDisable() => DropBackgroundRead();
+
         public bool IsCharging(DrawingCanvas canvas) => IndexOfCharge(canvas) >= 0;
+
+        /// <summary>El sello del lienzo se esta leyendo en segundo plano (la carga empieza, o el hechizo sale, cuando termine).</summary>
+        public bool IsReading(DrawingCanvas canvas) => canvas != null && background != null && background.canvas == canvas;
 
         private int IndexOfCharge(DrawingCanvas canvas)
         {
@@ -189,6 +203,7 @@ namespace SpellSimulator.Casting
         /// <summary>Cancela la carga de un lienzo (si la hay) y devuelve su fase a Prepared.</summary>
         private void CancelCharge(DrawingCanvas canvas)
         {
+            if (IsReading(canvas)) DropBackgroundRead();
             int index = IndexOfCharge(canvas);
             if (index < 0) return;
             charges.RemoveAt(index);
@@ -206,12 +221,28 @@ namespace SpellSimulator.Casting
             read = default;
             if (!castDelayEnabled || charges.Count >= MaxCharges || classifier == null || dictionary == null) return false;
             SealReadStamp stamp = SealReadStamp.Of(canvas.Session, canvas.UvToIsotropic);
+            if (TryAnalyzeNested(canvas, out NestedReading nested))
+                read = new CachedRead { valid = true, stamp = stamp, nested = nested };
+            else
+            {
+                SealReading single = SealReader.Read(Clean(canvas, out float boost, out Vector2 pivot), classifier, dictionary.Dictionary, GameClock.Time);
+                read = new CachedRead { valid = true, stamp = stamp, reading = single, boost = boost, pivot = pivot };
+            }
+            return ChargeFromRead(canvas, read);
+        }
 
+        /// <summary>
+        /// Con la lectura ya hecha (en este cuadro o en segundo plano): si es valida y activa y hay lugar, empieza la carga y
+        /// devuelve true. En un compuesto, <see cref="FinishNested"/> ya tiene que haber corrido.
+        /// </summary>
+        private bool ChargeFromRead(DrawingCanvas canvas, CachedRead read)
+        {
+            if (!castDelayEnabled || charges.Count >= MaxCharges) return false;
             // Sello compuesto: el retardo es la suma de los interiores (tope 4 s); el brillo usa el anillo EXTERIOR y el
             // elemento del interior mas grande.
-            if (TryAnalyzeNested(canvas, out NestedReading nested))
+            NestedReading nested = read.nested;
+            if (nested != null)
             {
-                read = new CachedRead { valid = true, stamp = stamp, nested = nested };
                 var perInner = new float[nested.Subs.Count];
                 for (int i = 0; i < perInner.Length; i++) perInner[i] = SealCharge.Duration(nested.Subs[i].Spell.sealRadius);
                 NestedSubReading largest = nested.Subs[nested.LargestIndex()];
@@ -222,8 +253,9 @@ namespace SpellSimulator.Casting
                     nested.Layout.Outer.Radius * Mathf.Max(canvas.WorldSize.x, canvas.WorldSize.y), read);
             }
 
-            SealReading reading = SealReader.Read(Clean(canvas, out float boost, out Vector2 pivot), classifier, dictionary.Dictionary, GameClock.Time);
-            read = new CachedRead { valid = true, stamp = stamp, reading = reading, boost = boost, pivot = pivot };
+            SealReading reading = read.reading;
+            float boost = read.boost;
+            Vector2 pivot = read.pivot;
             if (!reading.Spell.valid || !reading.Spell.active) return false;
 
             Vector2 iso = canvas.UvToIsotropic;
@@ -233,6 +265,122 @@ namespace SpellSimulator.Casting
             Vector2 ringCenter = boost > 1f ? pivot + (readRing.Center - pivot) / boost : readRing.Center;
             return StartCharge(canvas, SealCharge.Duration(radiusWorld), reading.Spell.element, reading.Ast.PrimarySigil?.Id,
                 new Vector2(ringCenter.x / Mathf.Max(iso.x, 1e-6f), ringCenter.y / Mathf.Max(iso.y, 1e-6f)), radiusWorld, read);
+        }
+
+        // ---------------------------------------------------------------- lectura en segundo plano (opt-faseB-cpu, fase C)
+
+        /// <summary>Una lectura de sello corriendo en un hilo de fondo (una a la vez).</summary>
+        private sealed class BackgroundRead
+        {
+            public DrawingCanvas canvas;
+            public SealReadStamp stamp;
+            public AsyncGlyphRelay relay;
+            public CancellationTokenSource cancel;
+            public Task<SealReadResult> task;
+            public float startedAt;
+            public int startFrame;
+            public bool measure;
+        }
+
+        private BackgroundRead background;
+
+        /// <summary>
+        /// Arranca la lectura del sello en un hilo de fondo si corresponde (<see cref="SealReadPolicy"/>). Todo lo que depende del
+        /// hilo principal (trazos, hora, opciones, diccionario) se resuelve aca; la red la sigue agendando el hilo principal
+        /// (<see cref="PumpBackgroundRead"/>). Al terminar, <see cref="ContinueCast"/> hace lo mismo que hacia Reevaluate.
+        /// </summary>
+        private bool TryStartBackgroundRead(DrawingCanvas canvas)
+        {
+            if (!SealReadPolicy.ShouldReadInBackground(backgroundRead, SealReadPolicy.ThreadsAvailable, SealReadPolicy.ForcedSync,
+                    Application.isPlaying, castDelayEnabled, charges.Count, MaxCharges, background != null))
+                return false;
+            if (classifier == null || !classifier.IsReady || dictionary == null) return false;
+
+            var cancel = new CancellationTokenSource();
+            AsyncGlyphRelay relay = classifier.CreateRelay(cancel.Token);
+            if (relay == null) return false;
+            Vector2 iso = canvas.UvToIsotropic;
+            DrawingSession scaled = canvas.Session.Scaled(iso);
+            GlyphDictionary glyphs = dictionary.Dictionary;
+            RecognitionOptions options = RecognitionOptions.Default;
+            float time = GameClock.Time;
+            float tolerance = simplificationTolerance;
+            int resolution = splineResolution;
+            background = new BackgroundRead
+            {
+                canvas = canvas,
+                stamp = SealReadStamp.Of(canvas.Session, iso),
+                relay = relay,
+                cancel = cancel,
+                startedAt = Time.realtimeSinceStartup,
+                startFrame = Time.frameCount,
+                measure = RecognitionOptions.Measure,
+            };
+            background.task = Task.Run(() => SealReadJob.Run(scaled, tolerance, resolution, relay, glyphs, time, options), cancel.Token);
+            return true;
+        }
+
+        /// <summary>Hilo principal: avanza la red de la lectura de fondo y, si termino, sigue con la carga o el lanzamiento.</summary>
+        private void PumpBackgroundRead()
+        {
+            BackgroundRead read = background;
+            if (read == null) return;
+            if (read.canvas == null || !read.canvas.isActiveAndEnabled || classifier == null)
+            {
+                DropBackgroundRead();
+                return;
+            }
+            classifier.Pump(read.relay);
+            if (!read.task.IsCompleted) return;
+
+            background = null;
+            if (read.task.IsCanceled) return;
+            DrawingCanvas canvas = read.canvas;
+            if (read.task.IsFaulted)
+            {
+                // Lo que haya fallado en el hilo de fondo se reintenta en el hilo principal, como antes de la fase C.
+                Debug.LogWarning($"[Reconocimiento] la lectura en segundo plano fallo; se lee en el hilo principal: {read.task.Exception?.GetBaseException().Message}");
+                ContinueCast(canvas, default);
+                return;
+            }
+            SealReadResult result = read.task.Result;
+            if (read.measure)
+                Debug.Log($"[Reconocimiento] lectura en segundo plano: {result.Milliseconds:F1} ms de trabajo fuera del cuadro, " +
+                          $"{(Time.realtimeSinceStartup - read.startedAt) * 1000f:F0} ms hasta el resultado ({Time.frameCount - read.startFrame} cuadros, " +
+                          $"{read.relay.Requests} inferencias)");
+
+            var cached = new CachedRead
+            {
+                valid = true, stamp = read.stamp, nested = result.Nested, reading = result.Reading, boost = result.Boost, pivot = result.Pivot
+            };
+            // Si el lienzo cambio sin pasar por Reevaluate (que habria cancelado la lectura), se lee otra vez aca.
+            if (!cached.Matches(canvas)) cached = default;
+            else if (cached.nested != null) FinishNested(canvas, cached.nested);
+            ContinueCast(canvas, cached);
+        }
+
+        /// <summary>
+        /// Lo que hace Reevaluate cuando el sello se lanza: si corresponde, carga; si no, lanza (o falla) ya. Con
+        /// <paramref name="read"/> invalida lee en el hilo principal.
+        /// </summary>
+        private void ContinueCast(DrawingCanvas canvas, CachedRead read)
+        {
+            if (read.valid ? ChargeFromRead(canvas, read) : TryStartCharge(canvas, out read)) return;
+            SpellIR spell = CastWith(canvas, read);
+            SetPhase(canvas, SealActivation.AfterCast(spell.valid && spell.active));
+        }
+
+        /// <summary>
+        /// Cancela la lectura de fondo: el hilo deja de esperar a la red enseguida y su resultado se descarta. Una inferencia que haya
+        /// quedado a medio camino la descarta el clasificador en su proximo uso.
+        /// </summary>
+        private void DropBackgroundRead()
+        {
+            if (background == null) return;
+            background.cancel.Cancel();
+            // Si igual termina con error, se lo da por visto (si no, aparece despues como excepcion sin observar).
+            background.task?.ContinueWith(t => _ = t.Exception, TaskContinuationOptions.OnlyOnFaulted | TaskContinuationOptions.ExecuteSynchronously);
+            background = null;
         }
 
         private bool StartCharge(DrawingCanvas canvas, float seconds, ElementType element, string sigilId, Vector2 ringCenterUV, float radiusWorld,
@@ -341,6 +489,8 @@ namespace SpellSimulator.Casting
 
             if (shouldCast)
             {
+                // opt-faseB-cpu (fase C): la lectura va a un hilo de fondo; la fase queda como estaba hasta que termine.
+                if (TryStartBackgroundRead(canvas)) return;
                 if (TryStartCharge(canvas, out CachedRead read)) return;
                 // Si la carga ya leyo el sello (y no salio valido y activo) se lanza con esa lectura: es el mismo cuadro.
                 SpellIR spell = CastWith(canvas, read);
@@ -396,36 +546,15 @@ namespace SpellSimulator.Casting
             SealPhaseChanged?.Invoke(canvas, phase);
         }
 
-        /// <summary>Extension (espacio isotropico) bajo la cual un dibujo se considera chico y se agranda para leerlo.</summary>
-        private const float SmallDrawingExtent = 0.3f;
-        private const float BoostedExtent = 0.42f;
-        private const float MaxBoost = 8f;
 
         private DrawingSession Clean(DrawingCanvas canvas) => Clean(canvas, out _, out _);
 
         private DrawingSession Clean(DrawingCanvas canvas, out float boost, out Vector2 pivot)
             => Clean(canvas.Session, canvas.UvToIsotropic, out boost, out pivot);
 
+        // Los trazos estan en UV; en un lienzo no cuadrado se pasan a un espacio isotropico (y un dibujo chico se agranda).
         private DrawingSession Clean(DrawingSession session, Vector2 isotropic, out float boost, out Vector2 pivot)
-        {
-            // Los trazos estan en UV; en un lienzo no cuadrado se pasan a un espacio isotropico.
-            var scaled = session.Scaled(isotropic);
-            boost = 1f;
-            pivot = Vector2.zero;
-            if (scaled.GetBounds(out Vector2 min, out Vector2 max))
-            {
-                float extent = Mathf.Max(max.x - min.x, max.y - min.y);
-                if (extent > 1e-4f && extent < SmallDrawingExtent)
-                {
-                    boost = Mathf.Min(BoostedExtent / extent, MaxBoost);
-                    pivot = (min + max) * 0.5f;
-                    foreach (var stroke in scaled.Strokes)
-                        for (int i = 0; i < stroke.Points.Count; i++)
-                            stroke.Points[i] = pivot + (stroke.Points[i] - pivot) * boost;
-                }
-            }
-            return StrokeCleaner.CleanSession(scaled, simplificationTolerance, splineResolution);
-        }
+            => SealReadJob.CleanScaled(session.Scaled(isotropic), simplificationTolerance, splineResolution, out boost, out pivot);
 
         /// <summary>Compila y lanza lo que haya en el lienzo, sin mirar la fase. Lo usan la auto-activacion y los tests.</summary>
         public SpellIR Cast(DrawingCanvas canvas) => CastWith(canvas, default);

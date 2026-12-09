@@ -20,7 +20,7 @@ namespace SpellSimulator.Reactions
             if (system != null || leafMaterial == null || !Application.isPlaying) return;
             var go = new GameObject("FoliageDrips");
             Object.DontDestroyOnLoad(go);
-            system = go.AddComponent<ParticleSystem>();
+            system = FrameBudget.Tracked(go.AddComponent<ParticleSystem>());
             system.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
             var main = system.main;
             main.loop = true;
@@ -48,7 +48,7 @@ namespace SpellSimulator.Reactions
         public static void Emit(Bounds crown, int count)
         {
             if (system == null) return;
-            count = Mathf.RoundToInt(count * ParticleBudget.Scale);
+            count = FrameBudget.Take(BudgetKind.Drips, Mathf.RoundToInt(count * ParticleBudget.Scale));
             if (count <= 0) return;
             var p = new ParticleSystem.EmitParams { applyShapeToPosition = false };
             Vector3 e = crown.extents;

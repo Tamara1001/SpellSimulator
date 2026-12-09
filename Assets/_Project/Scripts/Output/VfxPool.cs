@@ -105,13 +105,13 @@ namespace SpellSimulator.Output
                 var go = new GameObject(name);
                 go.transform.SetParent(parent, false);
                 go.transform.SetPositionAndRotation(position, rotation);
-                return go.AddComponent<ParticleSystem>();
+                return Rendering.FrameBudget.Tracked(go.AddComponent<ParticleSystem>());
             }
             Served++;
             Activate(ps.gameObject, name, parent);
             ps.transform.SetPositionAndRotation(position, rotation);
             ps.gameObject.SetActive(true);
-            return ps;
+            return Rendering.FrameBudget.Tracked(ps);
         }
 
         /// <summary>Igual que el anterior, sin tocar la posicion local (queda en el origen del padre).</summary>
@@ -123,12 +123,12 @@ namespace SpellSimulator.Output
                 Missed++;
                 var go = new GameObject(name);
                 go.transform.SetParent(parent, false);
-                return go.AddComponent<ParticleSystem>();
+                return Rendering.FrameBudget.Tracked(go.AddComponent<ParticleSystem>());
             }
             Served++;
             Activate(ps.gameObject, name, parent);
             ps.gameObject.SetActive(true);
-            return ps;
+            return Rendering.FrameBudget.Tracked(ps);
         }
 
         /// <summary>Una luz nueva (valores por defecto de Unity), hija de <paramref name="parent"/> y activa.</summary>

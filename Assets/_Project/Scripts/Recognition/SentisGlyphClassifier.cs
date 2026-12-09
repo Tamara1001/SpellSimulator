@@ -60,6 +60,21 @@ namespace SpellSimulator.Recognition
             Debug.Log($"[Reconocimiento] Pose calibrada: {classifier.IsPoseCalibrated}");
         }
 
+        /// <summary>Relay para una lectura en segundo plano (opt-faseB-cpu); null si el clasificador no esta listo.</summary>
+        public AsyncGlyphRelay CreateRelay(System.Threading.CancellationToken token) =>
+            classifier != null ? new AsyncGlyphRelay(classifier.UsesRotationTta, token) : null;
+
+        /// <summary>
+        /// Hilo principal: avanza el pedido del relay (sube y agenda la red, o baja las salidas si llegaron). Publica la imagen de
+        /// debug igual que <see cref="Classify"/>.
+        /// </summary>
+        public void Pump(AsyncGlyphRelay relay)
+        {
+            if (classifier == null || relay == null) return;
+            if (relay.Pump(classifier) && publishDebugImage && DevOutputs.Enabled && !relay.LastFirstEmpty)
+                DiagnosticBus.OnTensorImageUpdated?.Invoke(TensorRasterizer.DebugTensorToTexture(relay.LastInput));
+        }
+
         public GlyphPrediction[] Classify(IReadOnlyList<DrawingSession> candidates)
         {
             if (classifier == null) return new GlyphPrediction[0];

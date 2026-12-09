@@ -5,6 +5,12 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-09 — Presupuestos por cuadro, precalentado de shaders y sello leído en segundo plano (opt-faseB-cpu)
+
+- Presupuestos por cuadro (`FrameBudget`, `FrameBudgetMath`): se aplica por fin el tope global de partículas vivas (`ParticleBudget.MaxAlive`, bajando el `maxParticles` de los sistemas anotados con histéresis), con cuota de emisiones por cuadro (bocanadas, hojas, gotas, agua) y de llamas que arman sus capas (el resto va a una cola), y como mucho 4 hechizos activos en VR.
+- Precalentado de shaders durante el menú (`ShaderPrewarm`): estados grabados con `-shaders-grabar` (DX12/Vulkan/Metal), colección de variantes si existe y colección armada con los `ElementLook`; `-shaders-sin-precalentar` para medir sin él.
+- La lectura del sello que arranca la carga corre en un hilo de fondo (`SealReadJob`, `AsyncGlyphRelay`); la red la sigue agendando el hilo principal sin bloquear. `-lectura-sincronica` o `SpellCaster.backgroundRead` para volver. Tests `FrameBudgetMathTests` (7), `ShaderPrewarmPlanTests` (4) y `BackgroundSealReadTests` (4, para la PC1).
+
 ## 2026-12-09 — VR: post-proceso con AO y bloom de PC; sombras en Quest y WebGL (post-vr19)
 
 - En el visor el post-proceso venía apagado por defecto, y con «Post» prendido y «Brillo» apagado la cámara quedaba sin HDR: el umbral del bloom de VR (1,15–1,3) nunca se alcanzaba y solo se veía el cambio de color. Ahora el visor lleva HDR, brillo y post-proceso Bajo/Medio/Alto según la calidad. Color, tonemapping y rango del bloom son los de la escena, como en PC, y el bloom adaptativo corre también en el visor con el mismo `PcAdaptiveBloom` (`AdaptiveBloomGate`; el píxel de medición es apto para XR). `VrPostProcess` solo baja el costo: bloom a un cuarto de resolución, con 3/4/5 iteraciones.

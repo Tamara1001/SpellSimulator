@@ -14,7 +14,7 @@ namespace SpellSimulator.Reactions
             var go = new GameObject("Flames");
             go.transform.SetParent(target, false);
             go.transform.SetPositionAndRotation(bounds.center, Quaternion.identity);
-            var ps = go.AddComponent<ParticleSystem>();
+            var ps = FrameBudget.Tracked(go.AddComponent<ParticleSystem>());
             ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
 
             // Lenguas chicas pegadas a la superficie (no una bola encima): tamanio por el lado mas chico del objeto
@@ -97,13 +97,25 @@ namespace SpellSimulator.Reactions
                 PlantPaintedFlames(ps, renderer, flame * 1.6f, flame * 2.6f);
                 emission.rateOverTime = Mathf.Clamp(area * FlamesPerSquareMeter, 20f, 110f) * scale * PaintedRateFactor;
             }
-            CreateSparks(go.transform, Mathf.Max(e.x, e.z) * 2f, look);
-            go.transform.GetChild(0).rotation = Quaternion.LookRotation(Vector3.up); // las chispas (primer hijo) miran arriba
+            // Capas extra (chispas, cuerpo, brillo, humo): 3-4 objetos mas por llama. Con tope por cuadro (opt-faseB-cpu): si en este
+            // cuadro ya se armaron las que entran, se arman en los proximos (un incendio que se contagia a muchos objetos a la vez
+            // no se paga todo en un cuadro). Si la cola esta llena, se arman ya, como antes.
+            if (FrameBudget.TryTake(BudgetKind.FlameLayers) || !EnqueueLayers(ps, bounds, look, flame))
+                AddLayers(go.transform, bounds, look, flame);
+            return ps;
+        }
+
+        /// <summary>Chispas, cuerpo continuo, brillo y humo de las llamas de un objeto (hijos de <paramref name="flames"/>).</summary>
+        private static void AddLayers(Transform flames, Bounds bounds, ElementLook look, float flame)
+        {
+            Vector3 e = bounds.extents;
+            CreateSparks(flames, Mathf.Max(e.x, e.z) * 2f, look);
+            flames.GetChild(flames.childCount - 1).rotation = Quaternion.LookRotation(Vector3.up); // las chispas miran arriba
             if (look.surfaceBodyMaterial != null)
             {
                 // Cuerpo continuo sobre la cara de arriba del objeto: laminas anchas que se encadenan.
                 float top = Mathf.Max(e.x, e.z);
-                var body = AddFireBody(go.transform, look.surfaceBodyMaterial, top * 0.9f, top * 1.5f, flame * 2.2f, flame * 3.4f,
+                var body = AddFireBody(flames, look.surfaceBodyMaterial, top * 0.9f, top * 1.5f, flame * 2.2f, flame * 3.4f,
                     Mathf.Clamp(top * 6f, 2f, 8f));
                 var bodyShape = body.shape;
                 bodyShape.shapeType = ParticleSystemShapeType.Box;
@@ -111,10 +123,69 @@ namespace SpellSimulator.Reactions
                 bodyShape.scale = new Vector3(bounds.size.x * 0.8f, 0.01f, bounds.size.z * 0.8f);
             }
             if (look.surfaceGlowMaterial != null && RichLayers)
-                AddGlow(go.transform, look.surfaceGlowMaterial, Mathf.Max(e.x, e.z) * 4f, new Vector3(0f, -e.y + 0.04f, 0f));
+                AddGlow(flames, look.surfaceGlowMaterial, Mathf.Max(e.x, e.z) * 4f, new Vector3(0f, -e.y + 0.04f, 0f));
             if (look.surfaceSmokeMaterial != null)
-                AddSmoke(go.transform, look.surfaceSmokeMaterial, Mathf.Max(e.x, e.z) * 2f, e.y + flame * 2f);
-            return ps;
+                AddSmoke(flames, look.surfaceSmokeMaterial, Mathf.Max(e.x, e.z) * 2f, e.y + flame * 2f);
+        }
+
+        // ---------------------------------------------------------------- capas diferidas (tope por cuadro)
+
+        private struct PendingLayers
+        {
+            public ParticleSystem Root;
+            public Bounds Bounds;
+            public ElementLook Look;
+            public float Flame;
+        }
+
+        public const int PendingCapacity = 64;
+        private static readonly PendingLayers[] pending = new PendingLayers[PendingCapacity];
+        private static int pendingHead, pendingCount;
+        private static bool drainHooked;
+
+        /// <summary>Llamas esperando sus capas extra (para medir y para el harness).</summary>
+        public static int PendingLayerCount => pendingCount;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStatics()
+        {
+            System.Array.Clear(pending, 0, pending.Length);
+            pendingHead = pendingCount = 0;
+            drainHooked = false;
+        }
+
+        private static bool EnqueueLayers(ParticleSystem root, Bounds bounds, ElementLook look, float flame)
+        {
+            if (pendingCount >= PendingCapacity) return false;
+            if (!drainHooked)
+            {
+                FrameBudget.Ensure();
+                FrameBudget.FrameStarted += DrainLayers;
+                drainHooked = true;
+            }
+            pending[(pendingHead + pendingCount) % PendingCapacity] = new PendingLayers { Root = root, Bounds = bounds, Look = look, Flame = flame };
+            pendingCount++;
+            return true;
+        }
+
+        /// <summary>Arma las capas pendientes que entran en la cuota de este cuadro (sin alocar: cola circular fija).</summary>
+        private static void DrainLayers()
+        {
+            while (pendingCount > 0)
+            {
+                var job = pending[pendingHead];
+                // Si el objeto ya se destruyo (se rompio o se reinicio el mundo), se descarta sin gastar cuota.
+                if (job.Root != null && job.Look != null)
+                {
+                    if (!FrameBudget.TryTake(BudgetKind.FlameLayers)) return;
+                    AddLayers(job.Root.transform, job.Bounds, job.Look, job.Flame);
+                    // Si la llama ya esta prendida, las capas nuevas arrancan con ella (Play con hijos no reinicia la raiz).
+                    if (job.Root.isPlaying) job.Root.Play(true);
+                }
+                pending[pendingHead] = default;
+                pendingHead = (pendingHead + 1) % PendingCapacity;
+                pendingCount--;
+            }
         }
 
         private const float FlameMinSize = 0.08f;
@@ -137,7 +208,7 @@ namespace SpellSimulator.Reactions
             var go = new GameObject("GrassFlames");
             go.transform.SetParent(parent, false);
             go.transform.rotation = Quaternion.LookRotation(Vector3.up);
-            var ps = go.AddComponent<ParticleSystem>();
+            var ps = FrameBudget.Tracked(go.AddComponent<ParticleSystem>());
             ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
 
             float scale = ParticleBudget.Scale;
@@ -236,7 +307,7 @@ namespace SpellSimulator.Reactions
         {
             var go = new GameObject(name);
             go.transform.SetParent(flames, false);
-            var ps = go.AddComponent<ParticleSystem>();
+            var ps = FrameBudget.Tracked(go.AddComponent<ParticleSystem>());
             ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
 
             var main = ps.main;
@@ -303,7 +374,7 @@ namespace SpellSimulator.Reactions
             var go = new GameObject("FireSmoke");
             go.transform.SetParent(flames, false);
             go.transform.rotation = Quaternion.identity;
-            var ps = go.AddComponent<ParticleSystem>();
+            var ps = FrameBudget.Tracked(go.AddComponent<ParticleSystem>());
             ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
 
             var main = ps.main;
@@ -363,7 +434,7 @@ namespace SpellSimulator.Reactions
         {
             var go = new GameObject("FireGlow");
             go.transform.SetParent(flames, false);
-            var ps = go.AddComponent<ParticleSystem>();
+            var ps = FrameBudget.Tracked(go.AddComponent<ParticleSystem>());
             ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
 
             var main = ps.main;
@@ -456,7 +527,7 @@ namespace SpellSimulator.Reactions
         {
             var go = new GameObject("Sparks");
             go.transform.SetParent(flames, false);
-            var ps = go.AddComponent<ParticleSystem>();
+            var ps = FrameBudget.Tracked(go.AddComponent<ParticleSystem>());
             ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
 
             var main = ps.main;

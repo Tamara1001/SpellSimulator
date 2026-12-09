@@ -22,7 +22,7 @@ namespace SpellSimulator.Reactions
             if (system != null || smoke == null) return;
             var go = new GameObject("Puffs");
             Object.DontDestroyOnLoad(go);
-            system = go.AddComponent<ParticleSystem>();
+            system = FrameBudget.Tracked(go.AddComponent<ParticleSystem>());
             system.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
             var main = system.main;
             main.loop = true;
@@ -54,7 +54,8 @@ namespace SpellSimulator.Reactions
         public static void Emit(Kind kind, Vector3 at, float size, int count)
         {
             if (system == null) return;
-            count = Mathf.Max(1, Mathf.RoundToInt(count * ParticleBudget.Scale));
+            count = FrameBudget.Take(BudgetKind.Puffs, Mathf.Max(1, Mathf.RoundToInt(count * ParticleBudget.Scale)));
+            if (count <= 0) return;
             Color color; Vector3 drift; float life;
             switch (kind)
             {
