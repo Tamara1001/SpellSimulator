@@ -2838,6 +2838,23 @@ namespace SpellSimulator.EditorTools
                 Check(mirrorLink != null && mirrorLink.Linked && stepGuide != null && stepGuide.Current >= 1 && stepGuide.Current <= 3 && ghostOk,
                     $"laboratorio 20 (L20c): espejo del atril enlazado ({mirrorLink != null && mirrorLink.Linked}), guia en el paso {(stepGuide != null ? stepGuide.Current : 0)}, flecha del viento sigue la velocidad ({ghostOk})");
 
+                // Laboratorio 20 (L20d): el botón del atril acopla el MISMO grimorio abierto en Glifos sobre el atril, y «Probar»
+                // pone un sigilo en el sello del banco.
+                var lectern = Object.FindFirstObjectByType<LabGrimoireLectern>();
+                var book = SpellSimulator.Learning.Grimoire.Instance;
+                var trialBench = LabSealBench.Current;
+                bool docked = false, tried = false;
+                if (lectern != null && book != null && trialBench != null && trialBench.SigilIds.Count > 1)
+                {
+                    lectern.OpenBook();
+                    docked = book.IsOpenNear(lectern.Dock.position, 0.05f) && book.CurrentScreen == SpellSimulator.Learning.GrimoireScreen.GlyphIndex;
+                    book.Close();
+                    float sigilBefore = trialBench.GetVar(LabSealVarId.Sigil);
+                    tried = lectern.TryGlyph(trialBench.SigilIds[1]) && Mathf.RoundToInt(trialBench.GetVar(LabSealVarId.Sigil)) == 1;
+                    trialBench.SetVar(LabSealVarId.Sigil, sigilBefore);
+                }
+                Check(docked && tried, $"laboratorio 20 (L20d): grimorio acoplado en el atril en Glifos ({docked}), Probar pone el sigilo en el sello ({tried})");
+
                 // Cartel «Laboratorio» de la entrada: estetica de los carteles del mundo, de cara a la torre.
                 var labSign = GameObject.Find("Sign_Lab");
                 bool signFacesTower = false;

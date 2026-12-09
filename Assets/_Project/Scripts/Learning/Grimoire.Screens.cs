@@ -219,6 +219,8 @@ namespace SpellSimulator.Learning
                 indexPage = i >= 0 ? SlotOf(i) / IndexPageSize : 0;
                 Go(GrimoireScreen.GlyphIndex);
             });
+            // Laboratorio 20 (L20d): en el puesto del laboratorio, «Probar» elige este glifo en el sello del banco.
+            if (CanTryGlyph(id)) Place(Left, -0.066f, BarY, 0.094f, BarHeight, "Probar", ButtonSize * 0.9f, () => TryGlyph(id));
 
             // Derecha: nombre, clase, texto y acciones.
             SetTitle(Right, name);

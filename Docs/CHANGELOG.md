@@ -5,6 +5,11 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-09 — Laboratorio 20 (L20d): atril del grimorio y «Probar»
+
+- A la izquierda del arco hay un atril: su botón «Grimorio» acopla tu mismo grimorio abierto en Glifos (`Grimoire.OpenDocked`, `LabGrimoireLectern`).
+- En el laboratorio, la página de cada glifo tiene «Probar», que lo pone en el sello del banco: un sigilo como sigilo, un signo como tipo de signo (con 4 si no había). El libro avisa por evento (`Grimoire.GlyphTryRequested`). Tests: `LabL20dTests`. Smoke: «laboratorio 20 (L20d)».
+
 ## 2026-12-09 — Laboratorio 20 (L20c): espejo del atril, guía de 3 pasos y fantasmas del campo
 
 - Un tablero bajo detrás de LANZAR muestra «Así queda tu sello» (el lienzo del atril alto, sin girar la cabeza: `LabCanvasMirror`) y la guía ① Elegí los glifos → ② Dibujá o ajustá → ③ Tocá LANZAR, con el paso actual encendido (`LabStepGuide`).
