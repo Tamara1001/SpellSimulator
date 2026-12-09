@@ -115,7 +115,7 @@ namespace SpellSimulator.Player
 
         private static void Load()
         {
-            if (loaded) return;
+            if (loaded && parchment != null) return; // un sprite destruido (otra escena o un test) se vuelve a crear
             loaded = true;
             Shader shader = Shader.Find("Sprites/Default");
             if (shader != null) material = new Material(shader) { name = "VrPanelStyle" };
