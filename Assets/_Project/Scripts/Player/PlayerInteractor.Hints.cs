@@ -277,8 +277,9 @@ namespace SpellSimulator.Player
             // solo se dibuja hasta lo que toca (al apretar grip/gatillo en esa mano pasa a ser la activa: cada mano con su rayo).
             if (vrRay) VrUiPanel.ClipRay(aim, ref end); // con el menu abierto el rayo termina en el panel (KI-167)
             LineRenderer line = vrRay && !rayRight ? vrPointerLineL : vrPointerLine;
-            if (vrPointerLine != null) vrPointerLine.enabled = vrRay;
-            if (vrPointerLineL != null) vrPointerLineL.enabled = vrRay;
+            // controles21: la mano con algo al lado (agarre de cerca) no muestra rayo; lo agarrable se marca con el contorno de cerca.
+            if (vrPointerLine != null) vrPointerLine.enabled = vrRay && !VrNearActive(true);
+            if (vrPointerLineL != null) vrPointerLineL.enabled = vrRay && !VrNearActive(false);
             if (line != null)
             {
                 line.SetPosition(0, aim.origin);

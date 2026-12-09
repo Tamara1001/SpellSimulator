@@ -45,8 +45,9 @@ namespace SpellSimulator.UI
             }
             else if (holding)
             {
-                into.Add(new HudText.Hint("Agarre", "Soltar quieto: queda en el aire"));
-                into.Add(new HudText.Hint("Agarre", "Soltar moviendo: lanzar"));
+                // controles21: de cerca queda pegado (otro toque del agarre lo suelta); de lejos, soltar el agarre lo arroja.
+                into.Add(new HudText.Hint("Agarre", "De cerca: otro toque suelta · de lejos: soltar lanza"));
+                into.Add(new HudText.Hint("B mantenido", "Dejar flotando"));
                 if (holdingPageable) into.Add(new HudText.Hint("Stick a los lados", "Pasar página"));
             }
             if (into.Count > MaxRows) into.RemoveRange(MaxRows, into.Count - MaxRows);

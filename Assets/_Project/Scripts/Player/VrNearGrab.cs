@@ -13,9 +13,9 @@ namespace SpellSimulator.Player
     public static class VrNearGrab
     {
         /// <summary>Distancia maxima del mando a la superficie del objeto para agarrarlo de cerca.</summary>
-        public const float Radius = 0.12f; // 10 cm costaba sobre la mesa (hojas planas, el mando arriba): agarre-vr3
+        public const float Radius = 0.15f; // 10 cm costaba sobre la mesa (agarre-vr3); 15 cm: el agarre de cerca de controles21
         /// <summary>Con el grip apretado, el objeto elegido se mantiene hasta este radio (no salta a otro al cerrar la mano).</summary>
-        public const float KeepRadius = 0.18f;
+        public const float KeepRadius = 0.21f;
         /// <summary>El rayo cercano arranca este tramo antes del objeto (asi el raycast lo toca de frente).</summary>
         public const float Back = 0.06f;
 

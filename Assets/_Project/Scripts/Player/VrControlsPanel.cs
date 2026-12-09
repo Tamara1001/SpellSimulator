@@ -20,9 +20,9 @@ namespace SpellSimulator.Player
             "<b>Stick</b>: caminar\n" +
             "<b>Clic del stick</b>: toque en marcha = correr hasta parar\n" +
             "     mantener 0,8 s = controles; 2,5 s = recalibrar altura\n" +
-            "<b>Gatillo</b>: agarrar y sostener (mundo, cinturón, frascos)\n" +
-            "<b>Agarre</b>: con herramienta, dibujar a distancia\n" +
-            "<b>X</b>: deshacer el último trazo\n" +
+            "<b>Agarre</b> (gatillo de abajo): agarrar y sostener\n" +
+            "<b>Gatillo</b> (índice): usar la herramienta y apretar botones\n" +
+            "<b>X</b>: deshacer el último trazo (mano principal derecha)\n" +
             "<b>Y</b>: grimorio | mantener = reiniciar\n" +
             "<b>Menú</b> (≡): pausa (menú del juego)\n" +
             "<b>Girar la muñeca hacia vos</b>: barra de objetos y tintas\n" +
@@ -35,18 +35,18 @@ namespace SpellSimulator.Player
             "<b>Stick arriba / abajo</b> con una hoja o algo arrastrado: alejar / acercar\n" +
             "     (acercada del todo, la hoja vuelve a la mano)\n" +
             "<b>Clic del stick</b>: vista de frente del lienzo\n" +
-            "<b>Gatillo</b>: agarrar y sostener (mundo, cinturón, frascos)\n" +
-            "<b>Agarre</b>: con herramienta, dibujar a distancia\n" +
-            "<b>Soltar gatillo</b>: la herramienta vuelve al cinturón; el objeto cae\n" +
-            "     Grimorio: apuntá a los botones y apretá el gatillo\n" +
+            "<b>Agarre</b> (gatillo de abajo): agarrar y sostener\n" +
+            "<b>Gatillo</b> (índice): usar la herramienta y apretar botones\n" +
             "<b>A</b>: recargar la tinta | mantener = cambiar de tinta\n" +
-            "<b>B</b>: toque = soltar | mantener 0,4 s = dejar flotando";
+            "<b>B</b>: mantener 0,4 s = dejar flotando\n" +
+            "     (mano principal izquierda: un toque de B deshace)";
         private const string Footer =
-            "<color=#6E5238><b>Gatillo</b> = dedo índice: agarra todo · <b>Agarre</b> = botón del dedo medio. Mirá tu mano: te muestra qué podés hacer.\n" +
-            "Dibujar: apoyá la punta de la pluma en el papel; a distancia, apuntá con la pluma y apretá el Agarre.\n" +
-            "<b>Cintura</b>: con el gatillo sacás herramientas, frascos de tinta (mojá la pluma) y el grimorio;\n" +
-            "mientras lo mantenés quedan en la mano y al soltarlo vuelven. El rayo sale del frente del mando.\n" +
-            "<b>Hojear</b> un cuaderno o el libro en la mano: con el gatillo de la otra mano agarrá el borde de la hoja y arrastrala al otro lado (stick a los lados: también pasa). Las pestañas de colores de arriba del cuaderno saltan a esa hoja (tocala o apuntá + gatillo).</color>";
+            "<color=#6E5238><b>Agarre</b> = gatillo de abajo (dedo mayor): agarra todo · <b>Gatillo</b> = índice: dibuja, borra y aprieta botones.\n" +
+            "<b>De cerca</b> (la mano al lado, contorno celeste): queda pegado a la mano; otro toque del Agarre lo suelta.\n" +
+            "<b>De lejos</b> (con el rayo): mantené el Agarre; el stick lo acerca o aleja y al soltar lo arrojás.\n" +
+            "<b>Herramientas</b>: mantené el Agarre; al soltarlo vuelven a la cintura. Dibujar: apoyá la punta; a distancia, el Gatillo.\n" +
+            "<b>Cintura</b>: con el Agarre sacás herramientas, frascos de tinta (mojá la pluma) y el grimorio. <b>Hojear</b>: con el Agarre de la otra mano\n" +
+            "agarrá el borde de la hoja y arrastrala (stick a los lados: también pasa); las pestañas de colores se tocan o se apuntan + Gatillo.</color>";
 
         private PlayerInputReader input;
         private VrCard card;

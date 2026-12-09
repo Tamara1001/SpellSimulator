@@ -17,7 +17,8 @@ namespace SpellSimulator.Tests
         public void Vr_TraduceTeclasYNoDiceGrip()
         {
             string r = ControlScheme.ConvertHints("Clic: dibujar | E: Agarrar | Q: arrojar | V: cambiar tinta", ControlDevice.Vr);
-            Assert.AreEqual("Gatillo: dibujar | Gatillo: Agarrar | A mantenida: cambiar tinta", r);
+            // controles21: agarrar es el Agarre (gatillo de abajo); el Gatillo (índice) usa.
+            Assert.AreEqual("Gatillo: dibujar | Agarre: Agarrar | A mantenida: cambiar tinta", r);
             StringAssert.DoesNotContain("rip", r);
         }
 

@@ -31,6 +31,11 @@ namespace SpellSimulator.Rendering
         /// <summary>Color con el latido aplicado.</summary>
         public static Color Tint(float pulse) => Color.Lerp(CreamLow, CreamHigh, Mathf.Clamp01(pulse));
 
+        /// <summary>[VR] Agarre de cerca (controles21): blanco frio, para distinguirlo del crema de lo apuntado con el rayo.</summary>
+        public static readonly Color NearLow = new Color(0.72f, 0.9f, 1f, 1f), NearHigh = new Color(0.86f, 0.96f, 1f, 1f);
+
+        public static Color NearTint(float pulse) => Color.Lerp(NearLow, NearHigh, Mathf.Clamp01(pulse));
+
         /// <summary>
         /// Se marca lo apuntado solo si hay algo, no se esta en vista completa ni leyendo, y no es lo que ya se lleva (en la mano o
         /// arrastrado).

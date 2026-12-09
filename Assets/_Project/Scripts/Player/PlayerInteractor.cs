@@ -267,17 +267,29 @@ namespace SpellSimulator.Player
                 return;
             }
 
-            if (currentHovered is MonoBehaviour target && TryGrab(new GrabRequest(LocalOwnerId, target.gameObject, hoverDistance))
-                && triggerGrab)
+            // controles21: de cerca (la mano al lado del objeto) queda pegado con su pose; de lejos se sostiene con el rayo.
+            bool near = triggerGrab && VrNearActive(rayRight);
+            pendingGrab = !triggerGrab ? GrabKind.Default : near ? GrabKind.Near : GrabKind.Far;
+            if (!(currentHovered is MonoBehaviour target)) { pendingGrab = GrabKind.Default; return; }
+            bool grabbed;
+            try { grabbed = TryGrab(new GrabRequest(LocalOwnerId, target.gameObject, hoverDistance)); }
+            finally { pendingGrab = GrabKind.Default; }
+            if (grabbed && triggerGrab)
             {
                 if (inventory.HeldMain == target.gameObject)
                 {
+                    // Herramientas: el grip las sostiene y al soltarlo vuelven al cinturon (de cerca o de lejos; el indice dibuja).
                     vrTriggerTool = target.gameObject;
                     vrToolTriggerRight = rayRight;
-                    inputReader.VrToolHeldByTrigger = true;
+                }
+                else if (near)
+                {
+                    // De cerca: queda tomado aunque se suelte el grip; otro toque del grip lo suelta (mantenerlo: flota). HandleVrRelease.
+                    secondarySticky = true;
                 }
                 else
                 {
+                    // De lejos: se sostiene mientras se mantiene el grip y al soltarlo sale con la velocidad de la mano.
                     vrTriggerOther = HeldSecondaryObject();
                     vrOtherTriggerRight = rayRight;
                 }
@@ -443,10 +455,7 @@ namespace SpellSimulator.Player
             // Al soltar el clic se libera la marca; mientras dure, el clic fue de un IPressable y no de la herramienta.
             if (!inputReader.IsUsingTool) clickConsumedByPressable = false;
             bool using_ = inputReader.IsUsingTool && !clickConsumedByPressable;
-            // VR: la herramienta sostenida con el gatillo dibuja apoyando la punta o con el grip (a distancia). El lector ya lo filtra,
-            // pero en el cuadro en que se agarra todavia no sabia que el gatillo era de agarrar y la pluma arrancaba un trazo (agarre17).
-            if (PlatformDetector.IsVR && vrTriggerTool != null && vrTriggerTool == inventory.HeldMain)
-                using_ &= World.PhysicalTool.TipPressing || inputReader.VrGripHeld(vrToolTriggerRight);
+            // controles21: el grip sostiene la herramienta y el gatillo dibuja (ya no hay que filtrar el cuadro del agarre, agarre17).
             // El gatillo o el pellizco que agarra el borde de una hoja no dibuja (hojear18).
             if (PlatformDetector.IsVR && using_ && VrPageFlip.ClaimsGrab(vrMainRight)) using_ = false;
             if (mainUsable != null)

@@ -10,14 +10,14 @@ namespace SpellSimulator.Tests
         [Test]
         public void PistaDeAgarrarConIconoDelMando()
         {
-            Assert.AreEqual("<sprite name=\"vr_trigger\"> Agarrar", VrWorldHudMath.ToGlyphs("E: Agarrar", true));
+            Assert.AreEqual("<sprite name=\"vr_grip\"> Agarrar", VrWorldHudMath.ToGlyphs("E: Agarrar", true));
         }
 
         [Test]
         public void VariasPistasUnaPorLineaYSinLoQueNoExisteEnVr()
         {
             string s = VrWorldHudMath.ToGlyphs("E: Agarrar | Tab: Vista completa | Q: arrojar", true);
-            Assert.AreEqual("<sprite name=\"vr_trigger\"> Agarrar\n<sprite name=\"vr_stick_click\"> Vista de frente", s);
+            Assert.AreEqual("<sprite name=\"vr_grip\"> Agarrar\n<sprite name=\"vr_stick_click\"> Vista de frente", s);
         }
 
         [Test]

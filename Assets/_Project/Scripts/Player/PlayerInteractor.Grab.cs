@@ -42,13 +42,23 @@ namespace SpellSimulator.Player
         public void Release(int ownerId, bool pin)
         {
             if (ownerId != LocalOwnerId) return;
-            if (IsDragging) { mover.End(pin); return; }
+            if (IsDragging)
+            {
+                Rigidbody dragged = mover.HeldBody;
+                mover.End(pin);
+                if (!pin) SlowFall.Begin(dragged, 0f);
+                return;
+            }
             GameObject hand = inventory.HandSecondary;
             if (hand == null) return;
             IPinnable pinnable = null;
             if (pin) hand.TryGetComponent(out pinnable);
             DropHandSecondary();
-            if (!pin) return;
+            if (!pin)
+            {
+                SlowFall.Begin(hand.GetComponentInParent<Rigidbody>(), 0f);
+                return;
+            }
             // Lo deja flotando el jugador: queda hasta que lo agarren o se reinicie el mundo (Tamara, 2026-12-07).
             if (pinnable is PhysicalCanvas sheet) sheet.PinUntimed();
             else if (pinnable != null) pinnable.Pin();
@@ -148,6 +158,8 @@ namespace SpellSimulator.Player
                     return;
                 default:
                     CancelReleasePress();
+                    // controles21: B solo deja flotando (mantenido). Un toque ya no suelta (con la mano principal izquierda, deshace).
+                    if (direct) return;
                     if (tool) DropMain(false, Vector3.zero);
                     else if (grip) { secondarySticky = false; VrDropWithHandVelocity(); }
                     else
@@ -247,6 +259,7 @@ namespace SpellSimulator.Player
             rb.WakeUp();
             rb.linearVelocity = velocity;
             if (angular != Vector3.zero) rb.angularVelocity = angular;
+            SlowFall.Begin(rb, velocity.magnitude); // soltado sin envion: herramientas y lienzos caen lento (controles21)
         }
 
         /// <summary>Velocidad con que sale lo de la mano principal (Q): hacia la mira, un poco arriba, mas la del jugador.</summary>
@@ -338,6 +351,7 @@ namespace SpellSimulator.Player
             wasUsingTool = false;
             Holdable.Mark(obj, Holdable.NoOwner);
             inventory.RemoveMain();
+            if (obj.TryGetComponent(out Rigidbody dropped)) SlowFall.Begin(dropped, throwIt ? velocity.magnitude : 0f);
         }
 
         private bool lastMainRight = true;
@@ -362,6 +376,14 @@ namespace SpellSimulator.Player
 
         // ---------------------------------------------------------------- mano secundaria (efectos de escena)
 
+        /// <summary>
+        /// [VR mandos] Como se pidio el agarre de este cuadro (controles21): <see cref="GrabKind.Near"/> = la mano al lado del objeto
+        /// (queda pegado con su pose), <see cref="GrabKind.Far"/> = con el rayo (se sostiene a distancia y al soltar se arroja).
+        /// <see cref="GrabKind.Default"/>: manos rastreadas, PC, bots y harness (lo de siempre). Lo fija HandleInteraction.
+        /// </summary>
+        private enum GrabKind { Default, Near, Far }
+        private GrabKind pendingGrab;
+
         /// <summary>Todo lo demas (lienzos, cajas, pesas, el grimorio): se arrastra con fisica (en VR va a la mano izquierda).</summary>
         private bool GrabSecondary(IInteractable interactable, float distance)
         {
@@ -373,6 +395,9 @@ namespace SpellSimulator.Player
             // VR: lo grande (cajas, rocas) y el grimorio no se pegan a la mano (marea): se sostienen a distancia, como en PC.
             Rigidbody bodyOfItem = mb.GetComponentInParent<Rigidbody>();
             bool remote = PlatformDetector.IsVR && mover != null && ObjectMover.PrefersRemote(bodyOfItem);
+            // controles21: de lejos todo se sostiene con el rayo (tambien hojas y cuadernos: acercados del todo vuelven a la mano, lienzos20).
+            bool near = pendingGrab == GrabKind.Near;
+            if (pendingGrab == GrabKind.Far && mover != null && bodyOfItem != null) remote = true;
             // PC: hojas y libretas van en la mano libre (Tab mantenida = posicion de dibujo); lo demas se arrastra (PcHeldMath).
             bool pcHand = !PlatformDetector.IsVR && bodyOfItem != null
                           && PcHeldMath.InHand(bodyOfItem.TryGetComponent(out PhysicalCanvas _), ObjectMover.PrefersRemote(bodyOfItem));
@@ -382,6 +407,9 @@ namespace SpellSimulator.Player
             {
                 // VR: se lleva en la mano que la agarro (o en la otra, si esa lleva la herramienta). PC: en la mano libre.
                 GameObject item = mb.gameObject;
+                // De cerca: la pose que tenia (offset natural respecto de la mano), sin enderezarlo ni llevarlo a la pose de tabla.
+                Vector3 keepPosition = item.transform.position;
+                Quaternion keepRotation = item.transform.rotation;
                 Transform holdHand = PlatformDetector.IsVR ? ChooseSecondaryHand() : PcFreeHold;
                 secondaryAnchored = PlatformDetector.IsVR && hasPoint;
                 if (secondaryAnchored) secondaryAnchorLocal = item.transform.InverseTransformPoint(grabPoint);
@@ -390,7 +418,8 @@ namespace SpellSimulator.Player
                 interactable.OnInteract(holdHand);
                 if (PlatformDetector.IsVR || pcHand)
                 {
-                    PlaceHeldInHandVr(item, holdHand);
+                    if (near && item.transform.parent == holdHand) item.transform.SetPositionAndRotation(keepPosition, keepRotation);
+                    else PlaceHeldInHandVr(item, holdHand);
                     // KI-176: en la mano no choca con nada (ni con el jugador ni con lo que toca), y al soltarlo tampoco con el cuerpo.
                     HeldBodySafety.BeginHold(item, transform);
                 }
@@ -406,6 +435,12 @@ namespace SpellSimulator.Player
                 secondaryGrabFrame = Time.frameCount;
                 secondaryGrabTime = Time.unscaledTime;
                 secondarySticky = false;
+            }
+            // De cerca, lo grande (lienzos de atril, cajas) sigue al mando con la pose que tenia, por fisica (controles21).
+            if (near && remote)
+            {
+                Transform nearHand = VrHandTransform(rayRight);
+                if (nearHand != null) return mover.TryBeginNear(rb, nearHand);
             }
             // El movedor marca el Holdable del cuerpo (ObjectMover.Begin). VR: tomado del punto apuntado, a la distancia real (puede ser cerca).
             if (PlatformDetector.IsVR && hasPoint) return mover.TryBegin(rb, distance, true, grabPoint);

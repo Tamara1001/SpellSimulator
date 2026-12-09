@@ -40,16 +40,14 @@ namespace SpellSimulator.Player
             // Se compara la identidad antes de soltar por si hubo un cambio de inventario, de dueño o de objeto en red.
             if (vrTriggerTool != inventory.HeldMain) vrTriggerTool = null;
             if (vrTriggerOther != HeldSecondaryObject()) vrTriggerOther = null;
-            // Herramienta sostenida con el gatillo: el gatillo ya no es «dibujar» (ver PlayerInputReader.VrToolHeldByTrigger).
-            inputReader.VrToolHeldByTrigger = vrTriggerTool != null;
             if (inputReader.Gate != InputGate.Full) return;
 
             if (vrTriggerTool != null && (PlatformDetector.HandsActive || !VrGrabInput.Held(inputReader, vrToolTriggerRight)))
             {
                 // La herramienta vuelve al cinturon (Tamara).
                 vrTriggerTool = null;
-                inputReader.VrToolHeldByTrigger = false;
                 StowMain();
+                inventory.RaiseChanged(); // el cinturon y la muneca se enteran (si no, la ranura quedaba dorada y sin icono: vr-cinturon)
             }
             if (vrTriggerOther != null && (PlatformDetector.HandsActive || !VrGrabInput.Held(inputReader, vrOtherTriggerRight)))
             {
@@ -81,13 +79,21 @@ namespace SpellSimulator.Player
             (inventory.HeldMain != null && vrMainRight == right) || (inventory.HandSecondary != null && secondaryRight == right);
 
         // El visual lee el estado del agarre, incluso cuando un toque corto lo deja pegado sin apretar el grip.
-        internal void GetVrGripVisual(bool right, out GameObject item, out bool remote, out float grip)
+        internal void GetVrGripVisual(bool right, out GameObject item, out bool remote, out float grip) =>
+            GetVrGripVisual(right, out item, out remote, out grip, out _);
+
+        /// <summary>
+        /// Con mandos y la mano vacía cada gatillo cierra sus dedos de forma analógica (controles21; en puno19 el gatillo cerraba toda la
+        /// mano): <paramref name="grip"/> (gatillo inferior) cierra pulgar, mayor, anular y meñique; <paramref name="index"/> (gatillo
+        /// del índice), el índice. Con algo en la mano mandan los dedos sobre el objeto (VrGripPose). El grip va sin compuerta: con el
+        /// menú abierto la mano también se cierra (tanda 17).
+        /// </summary>
+        internal void GetVrGripVisual(bool right, out GameObject item, out bool remote, out float grip, out float index)
         {
-            // El grip crudo (sin compuerta): con el menú abierto la mano también se cierra al apretarlo, igual que en el juego (tanda 17).
-            // Con mandos y la mano vacía, el gatillo cierra el puño de forma analógica y soltarlo lo abre (puno19). Si hay algo para
-            // agarrar, el gatillo lo agarra al pasar la mitad y desde ahí mandan los dedos sobre el objeto (VrGripPose).
-            if (inputReader.VrGripRaw(right) || VrTriggerHolding(right)) grip = 1f;
-            else grip = PlatformDetector.HandsActive ? 0f : GrabTriggerMath.FistCurl(inputReader.VrTrigger(right));
+            bool tracked = PlatformDetector.HandsActive;
+            if (VrTriggerHolding(right) || (inputReader.VrGripRaw(right) && tracked)) grip = 1f;
+            else grip = tracked ? 0f : GrabTriggerMath.FistCurl(inputReader.VrGripValue(right));
+            index = tracked ? grip : GrabTriggerMath.FistCurl(inputReader.VrTrigger(right));
             remote = IsDragging && secondaryRight == right;
             item = vrMainRight == right ? inventory.HeldMain : null;
             if (item == null && secondaryRight == right) item = inventory.HandSecondary;
@@ -225,7 +231,6 @@ namespace SpellSimulator.Player
             {
                 vrTriggerTool = inventory.HeldMain;
                 vrToolTriggerRight = right;
-                inputReader.VrToolHeldByTrigger = true;
             }
         }
 
@@ -419,6 +424,13 @@ namespace SpellSimulator.Player
         /// Mientras esta apretado, lo elegido de cerca o con la ayuda de punteria no salta a otro objeto (antes miraba solo el grip).
         /// </summary>
         private bool VrGrabHeld(bool right) => VrGrabInput.Held(inputReader, right);
+
+        /// <summary>[VR mandos] Esa mano tiene algo agarrable al lado (agarre de cerca): el grip lo toma pegado a la mano (controles21).</summary>
+        internal bool VrNearActive(bool right)
+        {
+            Collider near = right ? vrNearR : vrNearL;
+            return near != null && near.enabled && near.gameObject.activeInHierarchy;
+        }
 
         /// <summary>
         /// [VR mandos] Lo agarrable a menos de <see cref="VrNearGrab.Radius"/> de ese mando, si la mano esta libre. Con el grip

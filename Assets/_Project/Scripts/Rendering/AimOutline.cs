@@ -29,6 +29,9 @@ namespace SpellSimulator.Rendering
 
         /// <summary>Lo marcado ahora (null si nada).</summary>
         public GameObject Target { get; private set; }
+
+        /// <summary>[VR] Lo marcado se toma de cerca (la mano al lado, controles21): otro color que lo apuntado con el rayo.</summary>
+        public bool Near { get; set; }
         /// <summary>
         /// Lo que el jugador apunta ahora, de cualquier contorno vivo (null si nada). InteractHint apaga su resplandor dorado mientras
         /// el objeto este apuntado, asi no se ven dos cascaras juntas (acordado con INFORMACION).
@@ -107,7 +110,7 @@ namespace SpellSimulator.Rendering
         {
             if (material == null) return;
             float pulse = AimOutlineMath.Pulse(time);
-            material.SetColor(ColorId, AimOutlineMath.Tint(pulse));
+            material.SetColor(ColorId, Near ? AimOutlineMath.NearTint(pulse) : AimOutlineMath.Tint(pulse));
             material.SetFloat(WidthId, AimOutlineMath.Width(baseWidth, pulse));
         }
 

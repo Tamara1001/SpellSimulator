@@ -26,7 +26,7 @@ namespace SpellSimulator.UI
 
         private static readonly Dictionary<string, Map> Vr = new Dictionary<string, Map>
         {
-            { "E", new Map("Gatillo") },
+            { "E", new Map("Agarre") }, // controles21: agarrar es el gatillo de abajo; el de arriba usa
             { "Q", new Map(null) },
             { "R", new Map("A") },
             { "V", new Map("A mantenida") },
@@ -37,6 +37,7 @@ namespace SpellSimulator.UI
             { "F", new Map(null) },
             { "Clic", new Map("Gatillo") },
             { "Clic der.", new Map("X") },
+            { "Ctrl+Z", new Map("X") },
             { "A/X", new Map("X") },
             { "Clic der.+mouse", new Map("Girar la mano") },
             { "Rueda", new Map(null) },
@@ -55,6 +56,7 @@ namespace SpellSimulator.UI
             { "Tab", new Map("Select") },
             { "Clic", new Map("LT") },
             { "Clic der.", new Map("B") },
+            { "Ctrl+Z", new Map("B") },
             { "Z/X", new Map("Cruceta") },
             { "V", new Map(null) },
             { "Rueda", new Map(null) },

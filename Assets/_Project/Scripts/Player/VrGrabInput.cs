@@ -3,11 +3,13 @@ using UnityEngine;
 namespace SpellSimulator.Player
 {
     /// <summary>
-    /// [VR] El boton de agarrar de cada mano, el mismo para todo (agarre17, prueba de Tamara de la build de la tanda 15):
-    /// - con mandos, el gatillo del indice: lo del mundo, las herramientas del cinturon, el frasco y el grimorio;
+    /// [VR] El boton de agarrar de cada mano, el mismo para todo:
+    /// - con mandos, el grip (gatillo inferior, dedo mayor): lo del mundo, las herramientas del cinturon, el frasco, libros, el
+    ///   grimorio y la esquina para hojear. Es la convencion del Quest (controles21, aprobado por Tamara; en agarre17 era el gatillo
+    ///   del indice, que ahora solo usa: dibujar, borrar y apretar botones);
     /// - con manos rastreadas, el gesto de agarre de siempre (el «grip» que arma PlayerInputReader.Hands).
-    /// Con histeresis: agarra al pasar <see cref="GrabTriggerMath.Press"/> y suelta al bajar de <see cref="GrabTriggerMath.Release"/>.
-    /// Antes soltaba en el mismo 0,5 con que agarraba y un gatillo apoyado justo ahi soltaba y volvia a agarrar.
+    /// Con histeresis sobre el recorrido analogico: agarra al pasar <see cref="GrabTriggerMath.Press"/> y suelta al bajar de
+    /// <see cref="GrabTriggerMath.Release"/> (un grip apoyado justo en el umbral no suelta y vuelve a agarrar).
     /// Se calcula una vez por cuadro, la primera vez que alguien pregunta: no depende del orden entre componentes.
     /// </summary>
     public static class VrGrabInput
@@ -40,18 +42,18 @@ namespace SpellSimulator.Player
         private static void Step(PlayerInputReader reader, bool isRight, GrabTriggerMath.State state)
         {
             if (PlatformDetector.HandsActive) state.Set(reader.VrGripHeld(isRight));
-            else state.Step(reader.VrTrigger(isRight));
+            else state.Step(reader.VrGripValue(isRight));
         }
     }
 
-    /// <summary>Gatillo como boton de agarrar, con histeresis (pura, con test EditMode).</summary>
+    /// <summary>Gatillo analogico (desde controles21, el grip) como boton de agarrar, con histeresis, y cierre de los dedos (pura, con test EditMode).</summary>
     public static class GrabTriggerMath
     {
         /// <summary>Gatillo mas apretado que esto = agarra.</summary>
         public const float Press = 0.5f;
         /// <summary>Gatillo menos apretado que esto = suelta.</summary>
         public const float Release = 0.25f;
-        /// <summary>Puño con la mano vacía (puno19): el gatillo por debajo de esto deja la mano abierta y por encima la cierra entera.</summary>
+        /// <summary>Dedos con la mano vacía (puno19; controles21: el grip cierra mayor, anular y meñique, el gatillo el índice): por debajo de esto el dedo queda abierto y por encima cerrado del todo.</summary>
         public const float FistStart = 0.05f, FistFull = 0.9f;
 
         /// <summary>

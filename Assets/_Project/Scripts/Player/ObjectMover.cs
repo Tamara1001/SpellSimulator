@@ -44,6 +44,10 @@ namespace SpellSimulator.Player
         private bool anchored;
         private Vector3 anchorOffset;
         private Quaternion relativeRotation;
+        // [VR] Agarre de cerca de lo grande (controles21): sigue al mando con la pose que tenia al agarrarlo (offset natural).
+        private Transform nearHand;
+        private Vector3 nearLocalPosition;
+        private Quaternion nearLocalRotation;
 
         // Valores originales del objeto genérico (sin IRemoteGrabbable), para restaurarlos al soltar.
         private bool savedGravity, savedKinematic;
@@ -90,6 +94,8 @@ namespace SpellSimulator.Player
 
             if (PlatformDetector.IsVR)
             {
+                // De cerca sigue a la mano: el stick no lo mueve.
+                if (nearHand != null) return;
                 // Stick der. adelante/atras: acerca o aleja lo que se sostiene (analogico, ~2 m/s a fondo).
                 float push = inputReader.VrStickRight.y;
                 if (Mathf.Abs(push) > 0.3f) holdDistance = Mathf.Clamp(holdDistance + push * 2f * Time.deltaTime, minHoldDistance, maxHoldDistance);
@@ -128,12 +134,20 @@ namespace SpellSimulator.Player
             }
             GetAim(out Vector3 aimOrigin, out Vector3 aimDirection, out Quaternion aimRotation);
             Vector3 point = aimOrigin + aimDirection * holdDistance;
+            Quaternion relative = relativeRotation;
+            if (nearHand != null)
+            {
+                // De cerca: el cuerpo va a su lugar respecto del mando (sin ancla ni distancia).
+                point = nearHand.TransformPoint(nearLocalPosition);
+                aimRotation = nearHand.rotation;
+                relative = nearLocalRotation;
+            }
             if (held.isKinematic)
             {
                 // Cinematicos conducidos (el grimorio): se llevan con MovePosition/MoveRotation. Los demas (lienzo fijo a la camara) no.
                 if (grabbable != null && grabbable.DriveKinematic)
                 {
-                    Quaternion driven = aimRotation * relativeRotation;
+                    Quaternion driven = aimRotation * relative;
                     held.MovePosition(anchored ? GrabAnchorMath.BodyTarget(point, driven, anchorOffset) : point);
                     held.MoveRotation(driven);
                 }
@@ -143,7 +157,7 @@ namespace SpellSimulator.Player
             if (anchored) point = GrabAnchorMath.BodyTarget(point, held.rotation, anchorOffset);
             held.linearVelocity = Vector3.ClampMagnitude((point - held.position) * FollowGain, MaxLinearSpeed);
 
-            Quaternion targetRotation = aimRotation * relativeRotation;
+            Quaternion targetRotation = aimRotation * relative;
             Quaternion delta = targetRotation * Quaternion.Inverse(held.rotation);
             delta.ToAngleAxis(out float angle, out Vector3 axis);
             if (angle > 180f) angle -= 360f;
@@ -186,6 +200,28 @@ namespace SpellSimulator.Player
         {
             if (holding) relativeRotation = relativeRotation * Quaternion.Euler(0f, 180f, 0f);
         }
+
+        /// <summary>
+        /// [VR] Agarre de cerca de algo grande (controles21): lo sostiene con fisica siguiendo a <paramref name="hand"/> con la pose
+        /// relativa que tenia (se acomoda un atril o un lienzo grande un poquito, sin que salte ni se enderece). Devuelve false si ya
+        /// se movia algo.
+        /// </summary>
+        public bool TryBeginNear(Rigidbody rb, Transform hand)
+        {
+            if (hand == null) return false;
+            if (cam == null || !cam.isActiveAndEnabled) cam = Camera.main;
+            if (holding || rb == null || cam == null) return false;
+            Vector3 position = rb.position;
+            Quaternion rotation = rb.rotation;
+            Begin(rb, MinDistance, false, Vector3.zero);
+            nearHand = hand;
+            nearLocalPosition = hand.InverseTransformPoint(position);
+            nearLocalRotation = Quaternion.Inverse(hand.rotation) * rotation;
+            return true;
+        }
+
+        /// <summary>True si se sostiene de cerca (sigue al mando; ver <see cref="TryBeginNear"/>).</summary>
+        public bool IsNearHold => holding && nearHand != null;
 
         /// <summary>Cuerpo que se esta moviendo (null si ninguno).</summary>
         public Rigidbody HeldBody => holding ? held : null;
@@ -240,6 +276,7 @@ namespace SpellSimulator.Player
         {
             if (!holding) return null;
             Rigidbody rb = held;
+            nearHand = null;
             IgnorePlayerCollisions(false);
             holding = false;
             pinRequested = false;
@@ -339,6 +376,7 @@ namespace SpellSimulator.Player
         /// <summary>Limpia el estado de sujecion y revierte las colisiones ignoradas. No llama callbacks.</summary>
         private void ClearHeld()
         {
+            nearHand = null;
             IgnorePlayerCollisions(false);
             holding = false;
             pinRequested = false;

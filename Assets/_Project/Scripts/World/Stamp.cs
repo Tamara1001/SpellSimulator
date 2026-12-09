@@ -147,7 +147,7 @@ namespace SpellSimulator.World
             if (!AimAtCanvas(out RaycastHit hit, out DrawingCanvas canvas)) return;
             if (string.IsNullOrEmpty(glyph) || charges <= 0)
             {
-                Say("El sello esta vacio. Abri el grimorio en un glifo y cargalo (clic derecho / A apuntando al libro).");
+                Say("El sello esta vacio. Abri el grimorio en un glifo y cargalo (G o Ctrl+Z / A apuntando al libro).");
                 return;
             }
             var entry = spellStrokes == null && dictionary != null ? dictionary.Dictionary.Get(glyph) : null;

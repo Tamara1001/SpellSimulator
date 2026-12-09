@@ -83,7 +83,8 @@ namespace SpellSimulator.Tests
         [Test]
         public void StillNear_SeMantieneHastaElRadioDeAgarre()
         {
-            Collider c = Box(Origin + new Vector3(0f, 0f, 0.17f), true).GetComponent<Collider>();
+            // controles21: radio 15 cm y 21 cm con el grip apretado; la cara cercana de la caja queda a 17 cm.
+            Collider c = Box(Origin + new Vector3(0f, 0f, 0.19f), true).GetComponent<Collider>();
             Physics.SyncTransforms();
             Assert.IsFalse(VrNearGrab.StillNear(c, Origin, VrNearGrab.Radius), "fuera del radio de busqueda");
             Assert.IsTrue(VrNearGrab.StillNear(c, Origin, VrNearGrab.KeepRadius), "dentro del radio con el grip apretado");

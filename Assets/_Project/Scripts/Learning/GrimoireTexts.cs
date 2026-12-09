@@ -79,7 +79,7 @@ namespace SpellSimulator.Learning
                 Row("Sello", "copia un glifo del libro", 30) +
                 "\nPapeles, cuadernos, pizarras y caballetes son superficies para dibujar. Cajas, pesas y piedras se mueven y se arrojan.",
                 "Cómo se usan",
-                "Con <b>E</b> tomás una herramienta y queda en tu barra (<b>1-2-3</b>): <b>clic izquierdo</b> la usa y <b>clic derecho</b> deshace.\n\n" +
+                "Con <b>E</b> tomás una herramienta y queda en tu barra (<b>1-2-3</b>): <b>clic izquierdo</b> la usa y <b>Ctrl+Z</b> o <b>G</b> deshace.\n\n" +
                 "Con <b>E</b> sobre una hoja, una caja o este libro, lo tomás con la otra mano (hojas y libretas, en la mano; lo grande, arrastrado): <b>F</b> da vuelta la hoja y, mientras mantenés <b>Tab</b>, la hoja viene delante de tu cara para dibujar cómodo (al soltar Tab vuelve a la mano)."),
             new GrimoireSpread(
                 "El dibujo",
@@ -87,8 +87,8 @@ namespace SpellSimulator.Learning
                 "El hechizo sale por la <b>cara con tinta</b> de la hoja: dala vuelta (<b>F</b>) para apuntarlo.\n\n" +
                 "Cuanto más grande el anillo, más fuerte el hechizo.",
                 "Este libro",
-                "<b>T</b> (en VR, <b>Y</b>, o sacalo de la cintura con el gatillo) lo abre y lo cierra. Apuntá y hacé <b>clic</b>; <b>Z / X</b> o <b>flechas</b> pasan páginas. En VR, apuntá a la flecha del libro y apretá el gatillo o tocala con la mano.\n\n" +
-                "<b>E</b> lo mueve o suelta. En VR mantené el gatillo para moverlo. En PC, <b>B</b> lo fija a la vista.\n\n" +
+                "<b>T</b> (en VR, <b>Y</b>, o sacalo de la cintura con el agarre) lo abre y lo cierra. Apuntá y hacé <b>clic</b>; <b>Z / X</b> o <b>flechas</b> pasan páginas. En VR, apuntá a la flecha del libro y apretá el gatillo o tocala con la mano.\n\n" +
+                "<b>E</b> lo mueve o suelta. En VR mantené el agarre (gatillo de abajo) para moverlo. En PC, <b>B</b> lo fija a la vista.\n\n" +
                 "Cada glifo descubierto queda escrito en <b>Glifos</b>."),
         };
 
@@ -120,8 +120,8 @@ namespace SpellSimulator.Learning
                 "Moverse",
                 Row("W A S D", "caminar") +
                 Row("Shift", "correr (sigue hasta parar)") +
-                Row("C", "tumbarse si la mantenés; un toque, agacharse") +
-                Row("Ctrl", "agacharse") +
+                Row("C", "agacharse / levantarse (un toque)") +
+                Row("Ctrl", "agacharse (mantenido)") +
                 Row("Espacio", "saltar") +
                 Row("J", "en red: lista de jugadores") +
                 Row("Alt izq.", "zoom (mantenido)") +
@@ -139,7 +139,7 @@ namespace SpellSimulator.Learning
                 Intro("La barra 1-2-3: el objeto equipado.") +
                 Row("E", "agarra herramientas y sellos a la barra") +
                 Row("Clic izq.", "usa") +
-                Row("Clic der.", "deshace") +
+                Row("Ctrl+Z / G", "deshace") +
                 Row("Rueda", "tamaño de la goma") +
                 Row("R", "recarga tinta") +
                 Row("V", "cambia la tinta activa (cinturón y 2+ clases)") +
@@ -148,7 +148,7 @@ namespace SpellSimulator.Learning
                 "Mano secundaria",
                 Intro("Lo agarrado con E se arrastra.") +
                 Row("Rueda", "acerca o aleja lo agarrado (una hoja sale de la mano; acercala del todo y vuelve)", 44) +
-                Row("Clic der.", "gira con el mouse (una hoja en la mano sale a distancia)", 44) +
+                Row("Clic der.", "solo gira con el mouse (una hoja en la mano sale a distancia)", 44) +
                 Row("Shift + rueda", "inclina", 44) +
                 Row("F", "da vuelta la hoja (sale de la vista completa)", 44) +
                 Row("Tab mantenida", "la hoja viene a dibujar (al soltar vuelve)", 44) +
@@ -156,18 +156,23 @@ namespace SpellSimulator.Learning
                 Row("E mantenida / rueda", "lo deja flotando", 44) +
                 Row("Q", "arroja", 44),
                 "Realidad virtual",
-                Row("Gatillo", "agarrá y sostené: mundo, cintura, frascos", 44) +
-                Row("Soltar gatillo", "la herramienta vuelve al cinturón; el objeto cae", 44) +
-                Row("Dibujar", "apoyá la punta; a distancia, apuntá y apretá el agarre", 44) +
-                Row("Anillo", "gatillo y arrastrá: gira el portal", 44) +
-                Row("Cintura", "gatillo: saca; frasco: mojá la pluma", 44) +
+                // controles21: el agarre (gatillo de abajo, dedo mayor) agarra; el gatillo (índice) usa y aprieta botones.
+                Row("Agarre", "gatillo de abajo: agarrá todo (mundo, cintura, frascos, libros, palancas)", 44) +
+                Row("De cerca", "con la mano al lado queda pegado; otro toque del agarre lo suelta", 44) +
+                Row("De lejos", "con el rayo, mantené el agarre; al soltarlo lo arrojás", 44) +
+                Row("Herramienta", "mantené el agarre; al soltarlo vuelve al cinturón", 44) +
+                Row("Gatillo", "índice: dibujá o borrá a distancia y apretá botones", 44) +
+                Row("Dibujar", "de cerca alcanza con apoyar la punta", 44) +
+                Row("Anillo", "agarre y arrastrá: gira el portal", 44) +
+                Row("Cintura", "agarre: saca; frasco: mojá la pluma", 44) +
                 Row("Muñeca", "girala: barra y tintas; tocá una celda", 44) +
-                Row("Libro", "gatillo: se abre en la mano", 44) +
+                Row("Libro", "agarre: se abre en la mano", 44) +
                 // hojear18: agarrar el borde de la hoja con la otra mano y arrastrarla (cuadernos y libro en la mano).
-                Row("Hojear", "con la otra mano, gatillo en el borde y arrastrá; stick a los lados también", 44) +
+                Row("Hojear", "con la otra mano, agarre en el borde y arrastrá; stick a los lados también", 44) +
                 Row("Pestañas", "del cuaderno: tocá una o apuntá + gatillo: salta a esa hoja", 44) +
-                Row("A / X", "A: recarga (mantener: cambia la tinta); X: deshace", 44) +
-                Row("B", "suelta; mantenelo 0,4 s para dejar flotando", 44) +
+                Row("A", "recarga (mantener: cambia la tinta)", 44) +
+                Row("Deshacer", "X; si la mano principal es la izquierda, un toque de B", 44) +
+                Row("B mantenido", "0,4 s: deja flotando lo que tenés", 44) +
                 Row("Stick der.", "girá, agachate o saltá; arrastrando o con una hoja en la mano: acercá o alejá", 44) +
                 Row("Clic stick izq.", "toque en marcha: corré; mantené: controles", 44) +
                 Row("Clic stick der.", "vista de frente del lienzo", 44) +

@@ -5,6 +5,16 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-09 — controles21: el Agarre agarra, el Gatillo usa (VR) y Ctrl+Z / G deshace (PC)
+
+- VR (Tamara): el Agarre (gatillo de abajo) agarra y sostiene todo; el Gatillo (índice) dibuja/borra a distancia y aprieta botones. Mano vacía: el Agarre cierra pulgar, mayor, anular y meñique y el Gatillo el índice (`VrGripPose` por dedo).
+- De cerca (15 cm, contorno celeste, sin rayo): queda pegado con su pose; otro toque lo suelta (mantener: flota). De lejos: el rayo sostiene mientras se mantiene el Agarre y al soltar se arroja. Herramientas: se sostienen con el Agarre y vuelven al cinturón.
+- B ya no suelta: mantenido deja flotando; deshacer con la mano principal izquierda es un toque de B (X con la derecha).
+- Herramientas y lienzos soltados sin envión caen lento 1,5 s (`SlowFall`).
+- PC: el clic derecho solo gira; deshacer es Ctrl+Z o G (el clic de la rueda ya deja flotando).
+- Paridad docs/código: zoom es Alt izquierdo (no X), «flotar con G» corregido (E mantenida / clic de la rueda), sin «C tumbarse» en el grimorio, fuera las teclas 5-0 de grosor (`WidthPreset`, sin uso). Al soltar una herramienta que vuelve al cinturón se avisa el cambio de inventario (`RaiseChanged`): antes la ranura quedaba dorada y sin ícono.
+- Tests: `Controles21Tests`, `VrNearGrabTests`, `ControlSchemeTests`, `VrWorldHudMathTests`. Docs: GAME_DESIGN (controles).
+
 ## 2026-12-09 — Laboratorio 20 (L20d): atril del grimorio y «Probar»
 
 - A la izquierda del arco hay un atril: su botón «Grimorio» acopla tu mismo grimorio abierto en Glifos (`Grimoire.OpenDocked`, `LabGrimoireLectern`).

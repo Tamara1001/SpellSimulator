@@ -86,11 +86,6 @@ namespace SpellSimulator.Player
 
         /// <summary>[VR] True si la mano principal es la derecha: su gatillo usa la herramienta. Lo fija el interactor.</summary>
         public bool VrMainRight { get; set; } = true;
-        /// <summary>
-        /// [VR mandos] La herramienta de la mano principal esta sostenida con su gatillo (la escribe PlayerInteractor): ese gatillo
-        /// es de agarrar, no de dibujar. Se dibuja apoyando la punta o, a distancia, con el grip de esa mano (agarre17).
-        /// </summary>
-        public bool VrToolHeldByTrigger { get; set; }
         /// <summary>[VR] Grip de cada mano: se apreta este frame / se suelta este frame / esta apretado.</summary>
         public bool VrGripDownLeft { get; private set; }
         public bool VrGripDownRight { get; private set; }
@@ -158,18 +153,23 @@ namespace SpellSimulator.Player
         /// </summary>
         public bool VrGripRaw(bool right) => right ? vrGripRawRight : vrGripRawLeft;
         private bool vrGripRawLeft, vrGripRawRight;
+        /// <summary>
+        /// [VR] Recorrido del grip (gatillo inferior) de esa mano, 0..1, sin compuerta (controles21): es el boton de agarrar
+        /// (<see cref="VrGrabInput"/>) y cierra los dedos mayor, anular y meñique. Con manos rastreadas, 1 con el puño cerrado.
+        /// </summary>
+        public float VrGripValue(bool right) => right ? vrGripValueRight : vrGripValueLeft;
+        private float vrGripValueLeft, vrGripValueRight;
+        // controles21: B de la mano derecha apretado desde (deshacer con un toque si la mano principal es la izquierda).
+        private float bDownAt = -1f;
         /// <summary>[VR] Recorrido del gatillo de esa mano.</summary>
         public float VrTrigger(bool right) => right ? VrTriggerRight : VrTriggerLeft;
 
-        /// <summary>Grosor de la pluma: teclas 5, 6, 7, 8, 9 y 0 (0 a 5). -1 si no se apreto ninguna.</summary>
-        public int WidthPreset { get; private set; } = -1;
 
         private InputAction zoomAction;
         private InputAction remoteAction;
         private InputAction rotateAction;
         private InputAction debugAction;
         private InputAction bookFocusAction;
-        private InputAction[] widthActions;
         private InputAction pinAction;
         private InputAction runAction;
         private InputAction crouchAction;
@@ -229,9 +229,13 @@ namespace SpellSimulator.Player
 
             // Uso Secundario (Click Derecho, Boton East de Gamepad, o Boton A del controlador VR)
             secondaryUseToolAction = new InputAction("SecondaryUseTool", InputActionType.Button);
-            secondaryUseToolAction.AddBinding("<Mouse>/rightButton");
             secondaryUseToolAction.AddBinding("<Gamepad>/buttonEast");
-            // VR: X (control izquierdo) se suma a IsSecondaryUsingTool en ReadVr (deshacer); A (derecho) salta.
+            // controles21: el clic derecho queda solo para rotar lo sostenido; deshacer es Ctrl+Z o G (el clic de la rueda deja
+            // flotando). VR: X o un toque de B, en la mano que no dibuja (ReadVr).
+            secondaryUseToolAction.AddCompositeBinding("ButtonWithOneModifier")
+                .With("Modifier", "<Keyboard>/ctrl")
+                .With("Button", "<Keyboard>/z");
+            secondaryUseToolAction.AddBinding("<Keyboard>/g");
 
             // Recargar tinta
             reloadAction = new InputAction("Reload", InputActionType.Button);
@@ -286,13 +290,7 @@ namespace SpellSimulator.Player
                 hotbarActions[i] = new InputAction("Hotbar" + (i + 1), InputActionType.Button);
                 hotbarActions[i].AddBinding("<Keyboard>/" + (i + 1));
             }
-            string[] widthKeys = { "5", "6", "7", "8", "9", "0" };
-            widthActions = new InputAction[widthKeys.Length];
-            for (int i = 0; i < widthActions.Length; i++)
-            {
-                widthActions[i] = new InputAction("Width" + widthKeys[i], InputActionType.Button);
-                widthActions[i].AddBinding("<Keyboard>/" + widthKeys[i]);
-            }
+            // controles21: las teclas 5-0 de grosor se sacaron (cada pluma tiene su grosor; la goma usa la rueda).
 
             runAction = new InputAction("Run", InputActionType.Button);
             runAction.AddBinding("<Keyboard>/leftShift");
@@ -360,7 +358,6 @@ namespace SpellSimulator.Player
             rotateAction.Enable();
             debugAction.Enable();
             bookFocusAction.Enable();
-            foreach (var w in widthActions) w.Enable();
             foreach (var h in hotbarActions) h.Enable();
             pinAction.Enable();
             crouchAction.Enable();
@@ -397,7 +394,6 @@ namespace SpellSimulator.Player
             rotateAction.Disable();
             debugAction.Disable();
             bookFocusAction.Disable();
-            foreach (var w in widthActions) w.Disable();
             foreach (var h in hotbarActions) h.Disable();
             pinAction.Disable();
             crouchAction.Disable();
@@ -445,19 +441,19 @@ namespace SpellSimulator.Player
             IsRotateHeld = rotateAction.IsPressed();
             IsTogglingDebug = debugAction.triggered;
             IsTogglingBookFocus = bookFocusAction.triggered;
-            WidthPreset = -1;
-            for (int i = 0; i < widthActions.Length; i++) if (widthActions[i].triggered) WidthPreset = i;
             HotbarKey = -1;
             for (int i = 0; i < hotbarActions.Length; i++) if (hotbarActions[i].triggered) HotbarKey = i;
             IsPinning = pinAction.triggered;
             // terraza18: C alterna agacharse (un toque agacha, otro levanta; lo resuelve PlayerMovement); Ctrl sigue siendo mantener.
             IsTogglingCrouch = crouchKeyAction.triggered;
-            IsCrouching = crouchAction.IsPressed();
+            // controles21: Ctrl+Z deshace; mientras se aprieta Z con Ctrl no se agacha ni pasa la pagina hacia atras.
+            bool undoCombo = Keyboard.current != null && Keyboard.current.zKey.isPressed && Keyboard.current.ctrlKey.isPressed;
+            IsCrouching = crouchAction.IsPressed() && !undoCombo;
             IsThrowing = throwAction.triggered;
             IsFlipping = flipAction.triggered;
             IsTogglingFocus = focusAction.triggered;
             IsFocusHeld = focusAction.IsPressed();
-            PageDelta = (pageNextAction.triggered ? 1 : 0) - (pagePrevAction.triggered ? 1 : 0);
+            PageDelta = (pageNextAction.triggered ? 1 : 0) - (pagePrevAction.triggered && !undoCombo ? 1 : 0);
             Scroll = scrollAction.ReadValue<float>();
             ReadVr();
             if (IsTogglingBook)
@@ -494,7 +490,9 @@ namespace SpellSimulator.Player
             VrGripHeldRight = gripRightAction.IsPressed();
             vrGripRawLeft = VrGripHeldLeft;
             vrGripRawRight = VrGripHeldRight;
-            // agarre17: el grip ya no agarra ni aprieta (agarrar es solo el gatillo; ver VrGrabInput).
+            vrGripValueLeft = GripValue(gripLeftAction, VrGripHeldLeft);
+            vrGripValueRight = GripValue(gripRightAction, VrGripHeldRight);
+            // controles21: el grip agarra (VrGrabInput lo lee analogico) pero no es IsInteracting: eso queda para E.
 
             VrTriggerLeft = triggerLeftAction.ReadValue<float>();
             VrTriggerRight = triggerRightAction.ReadValue<float>();
@@ -502,9 +500,9 @@ namespace SpellSimulator.Player
             VrTriggerDownRight = VrTriggerRight > 0.5f && prevTriggerRight <= 0.5f;
             prevTriggerLeft = VrTriggerLeft;
             prevTriggerRight = VrTriggerRight;
-            // Gatillo de la mano de la herramienta (o su grip, si el gatillo la sostiene), o apoyar la punta contra un lienzo.
-            bool aimUse = VrToolHeldByTrigger ? VrGripHeld(VrMainRight) : VrTrigger(VrMainRight) > 0.1f;
-            if (aimUse || World.PhysicalTool.TipPressing) IsUsingTool = true;
+            // controles21: el gatillo de la mano de la herramienta dibuja o borra a distancia (el grip la sostiene); de cerca alcanza
+            // con apoyar la punta contra un lienzo.
+            if (VrTrigger(VrMainRight) > 0.1f || World.PhysicalTool.TipPressing) IsUsingTool = true;
             // A / X reclamados por un libro abierto en esa mano (VrHeldBook): ni deshacen ni saltan.
             bool primaryLeft = primaryLeftAction.WasPressedThisFrame() && !VrPrimaryClaimedLeft;
             bool primaryRight = primaryRightAction.WasPressedThisFrame() && !VrPrimaryClaimedRight;
@@ -537,7 +535,9 @@ namespace SpellSimulator.Player
                 if (aDownAt >= 0f && !aHoldDone) IsReloading = true;
                 aDownAt = -1f;
             }
-            if (primaryLeft) IsSecondaryUsingTool = true;
+            // controles21: deshacer con el boton de la mano que NO dibuja: X si la principal es la derecha; si es la izquierda, un
+            // toque de B (mantener B deja flotando lo sostenido).
+            if (primaryLeft && VrMainRight) IsSecondaryUsingTool = true;
 
             // Boton de menu izquierdo (≡) = menu del juego / pausa (lo abre VrUiPanel). Ademas del binding ("menu" del layout de OpenXR)
             // se lee por el XR clasico: si el perfil del control no expone "menu" al Input System, igual anda (en el Quest no andaba).
@@ -571,8 +571,22 @@ namespace SpellSimulator.Player
             VrBackPressed = bButtonAction.WasPressedThisFrame();
             VrReleasePressed = VrBackPressed && !VrReleaseClaimed;
             VrReleaseHeld = bButtonAction.IsPressed() && !VrReleaseClaimed;
+            if (VrBackPressed) bDownAt = Time.unscaledTime;
+            if (bButtonAction.WasReleasedThisFrame())
+            {
+                if (!VrMainRight && !VrReleaseClaimed && bDownAt >= 0f
+                    && Time.unscaledTime - bDownAt < Core.ReleaseHoldMath.HoldToFloatSeconds) IsSecondaryUsingTool = true;
+                bDownAt = -1f;
+            }
 
             ReadVrStick(stickRightAction.ReadValue<Vector2>(), false);
+        }
+
+        /// <summary>Recorrido analogico del grip; si el perfil solo da el boton, 0 o 1.</summary>
+        private static float GripValue(InputAction action, bool pressed)
+        {
+            float value = action.ReadValue<float>();
+            return pressed ? Mathf.Max(value, 0.75f) : value;
         }
 
         /// <summary>[VR] Boton de menu del control izquierdo por la API XR clasica (sin allocations). False sin visor.</summary>
@@ -634,7 +648,6 @@ namespace SpellSimulator.Player
             IsRunning = IsTogglingCrouch = IsZooming = IsRemoteGrabbing = IsRotateHeld = IsTogglingDebug = false;
             IsTogglingBookFocus = book && bookFocusAction.triggered;
             IsPinning = IsCrouching = IsThrowing = IsFlipping = IsTogglingFocus = IsFocusHeld = false;
-            WidthPreset = -1;
             HotbarKey = -1;
             Scroll = 0f;
             if (typing)

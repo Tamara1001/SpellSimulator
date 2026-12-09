@@ -24,7 +24,10 @@ namespace SpellSimulator.Player
                 aimOutline = Rendering.AimOutline.Create();
                 if (aimOutline == null) return;
             }
-            aimOutline.Show(AimOutlineTarget());
+            GameObject outlined = AimOutlineTarget();
+            // controles21: lo que se toma de cerca (la mano al lado) se marca con otro color que lo apuntado con el rayo.
+            aimOutline.Near = outlined != null && PlatformDetector.IsVR && VrNearActive(rayRight);
+            aimOutline.Show(outlined);
         }
 
         /// <summary>

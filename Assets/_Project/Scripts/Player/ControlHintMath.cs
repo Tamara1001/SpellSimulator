@@ -46,10 +46,10 @@ namespace SpellSimulator.Player
         // Textos de los renglones (mandos). Íconos del sprite asset Resources/UI/InfoIcons.
         public const string RowUndo = "<sprite name=\"vr_x\"> Deshacer el último trazo";
         public const string RowGrimoire = "<sprite name=\"vr_y\"> Grimorio · mantener: reiniciar";
-        public const string RowSwitch = "<sprite name=\"vr_b\"> Soltar · mantener: dejar flotando";
+        public const string RowSwitch = "<sprite name=\"vr_b\"> Mantener: dejar flotando";
         public const string RowJump = "<sprite name=\"vr_stick_updown\"> Arriba: saltar";
         public const string RowDraw = "<sprite name=\"vr_trigger\"> Dibujar";
-        public const string RowGrab = "<sprite name=\"vr_trigger\"> Agarrar";
+        public const string RowGrab = "<sprite name=\"vr_grip\"> Agarrar";
         public const string RowReload = "<sprite name=\"vr_a\"> Recargar · mantener: cambiar tinta";
 
         // Modo manos (manos4): se toca con el índice de la otra mano, del lado del dorso.
@@ -140,6 +140,7 @@ namespace SpellSimulator.Player
             {
                 case "Clic": return PlayerAction.Draw;
                 case "Clic der.": return PlayerAction.Undo;
+                case "Ctrl+Z": return PlayerAction.Undo;
                 case "Rueda": return PlayerAction.Width;
                 // Primeras veces (tooltips-primeras18): también recargar, arrojar y cambiar tinta. Tab y las de la mira, por su lado.
                 case "R": return PlayerAction.Reload;

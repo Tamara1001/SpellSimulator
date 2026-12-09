@@ -461,10 +461,10 @@ namespace SpellSimulator.Player
 
         private void UpdateGrip(Arm arm, bool isRight)
         {
-            interactor.GetVrGripVisual(isRight, out GameObject item, out bool remote, out float grip);
+            interactor.GetVrGripVisual(isRight, out GameObject item, out bool remote, out float grip, out float index);
             // Pluma, lápiz o pincel: la mano los toma en pinza (pulgar, índice y mayor), no en puño (manos5). FollowController lo lee.
             arm.PenInHand = item != null && !remote && arm.HoldsPen(item);
-            arm.Grip.Update(item, remote, grip, Time.unscaledTime, Time.unscaledDeltaTime);
+            arm.Grip.Update(item, remote, grip, index, Time.unscaledTime, Time.unscaledDeltaTime);
         }
 
         private sealed class Arm
