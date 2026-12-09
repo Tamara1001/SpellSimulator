@@ -5,6 +5,12 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-09 — Espejo de la torre a la altura justa: luna de 0,25 a 2,55 m del piso (espejo22)
+
+- Tamara: «está muy bajo». En main la escena todavía tenía el espejo de espejo18: el Build posterior a espejo21 no se había corrido. La luna iba de 0,05 a 1,95 m sobre las tablas y el marco casi tocaba el piso. Además, la raíz del espejo estaba en la base de la torre, 5 cm por debajo de las tablas de la planta baja.
+- Ahora la luna de 1,30 × 2,30 m va de 0,25 a 2,55 m sobre el piso (antes, con espejo21, iba de 0,07 a 2,37 m). El marco queda de 0,17 a 2,79 m y la raíz se apoya sobre las tablas (`WhaMirror.TowerFloorTop`). La caja de colisión mide 2,85 m de alto. Es el único espejo de la torre.
+- **Pide Build del mapa.** Test nuevo: `MirrorSizeTests.AlturaDeMontaje`.
+
 ## 2026-12-09 — VR (PC2): fundas del cinturón pulidas (cinturon21b)
 
 - `VrBeltMeshes.Pouch` y `VrBeltMeshes.Flap` (con test de medidas y de que las caras miran hacia afuera): la funda deja de ser una caja.

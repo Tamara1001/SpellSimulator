@@ -24,10 +24,11 @@ namespace SpellSimulator.EditorTools.Map
         /// Luna de cuerpo entero (Tamara, 2026-12-08: «el espejo es muy chico… no puedo verme de cuerpo completo»; espejo18: 0,90 × 1,90 m;
         /// espejo21, Tamara: «sigue siendo chico»: 1,30 × 2,30 m desde 0,12 m, el marco de 1,49 × 2,62 m entra en la cara de 1,81 m del
         /// muro de la torre; de pie a 1,5–2 m un jugador de 1,75 m con sombrero se ve entero y con aire alrededor, también en VR): ancho y
-        /// alto de la luna y altura de su borde de abajo sobre el piso (el marco del FBX baja 8 cm más que la luna: queda a 4 cm del piso). El FBX (luna de 0,60 × 1,24 m) se escala a esto horneado en las
+        /// alto de la luna y altura de su borde de abajo sobre el piso. espejo22, Tamara: «está muy bajo»: la luna va de 0,25 a 2,55 m
+        /// sobre las tablas (antes 0,07–2,37, y el marco casi en el piso); el marco del FBX queda de 0,17 a 2,79 m. El FBX (luna de 0,60 × 1,24 m) se escala a esto horneado en las
         /// mallas (<see cref="FrameScale"/>), sin escala en los transforms: <see cref="PlanarMirror"/> lee la medida de la malla.
         /// </summary>
-        public const float PaneWidth = 1.3f, PaneHeight = 2.3f, PaneBottom = 0.12f;
+        public const float PaneWidth = 1.3f, PaneHeight = 2.3f, PaneBottom = 0.25f;
 
         /// <summary>Altura del eje del marco sobre el piso (el pivote del FBX del marco es el centro de la luna).</summary>
         public const float AxleHeight = PaneBottom + PaneHeight * 0.5f;
@@ -38,8 +39,8 @@ namespace SpellSimulator.EditorTools.Map
         /// <summary>Inclinación del marco hacia atrás (grados). Era 5°; con 2° el reflejo baja hasta los pies.</summary>
         public const float Tilt = 2f;
 
-        /// <summary>Medidas de la caja de colisión (ancho, alto, fondo) del espejo entero (espejo21: marco de 1,49 m de ancho, arriba a 2,66 m).</summary>
-        public static readonly Vector3 ColliderSize = new Vector3(1.6f, 2.75f, 0.28f);
+        /// <summary>Medidas de la caja de colisión (ancho, alto, fondo) del espejo entero (espejo21: marco de 1,49 m de ancho; espejo22: arriba a 2,79 m).</summary>
+        public static readonly Vector3 ColliderSize = new Vector3(1.6f, 2.85f, 0.28f);
 
         private const int PaneSegments = 48;
         private const float PaneGap = 0.002f;   // la luna nueva queda 2 mm detrás de la cara de la pintada
@@ -95,13 +96,19 @@ namespace SpellSimulator.EditorTools.Map
         public const float TowerWallGap = 0.2f;
         public const string TowerName = "WhaMirror";
 
+        /// <summary>
+        /// Alto de las tablas de la planta baja sobre la base de la torre (TowerBuilder.FloorMesh y Skirting: piso 0 a 0,05 m). Hasta
+        /// espejo22 la raíz del espejo iba en la base y todo quedaba 5 cm hundido en el piso.
+        /// </summary>
+        public const float TowerFloorTop = 0.05f;
+
         /// <summary>Radio del pie del espejo desde el eje de la torre (contra el muro de <see cref="TowerAngle"/>).</summary>
         public static float TowerRadius => TowerBuilder.WallRadius(TowerAngle, ColliderSize.z + TowerWallGap);
 
         /// <summary>Arma el espejo de la torre (<paramref name="origin"/> = base de la torre, piso de la planta baja).</summary>
         public static GameObject PlaceInTower(Transform parent, Material material, Vector3 origin)
         {
-            Vector3 local = TowerBuilder.Polar(TowerRadius, TowerAngle, 0f);
+            Vector3 local = TowerBuilder.Polar(TowerRadius, TowerAngle, TowerFloorTop);
             float yaw = Mathf.Atan2(-local.x, -local.z) * Mathf.Rad2Deg;   // mira al centro: espalda contra el muro
             return Place(TowerName, parent, material, origin + local, yaw);
         }

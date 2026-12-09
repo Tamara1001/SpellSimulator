@@ -26,6 +26,17 @@ namespace SpellSimulator.Tests
         }
 
         [Test]
+        public void AlturaDeMontaje()
+        {
+            // espejo22 (Tamara: «está muy bajo»): la luna de 0,2–0,3 m a 2,4–2,6 m sobre el piso de la planta baja.
+            float top = WhaMirror.PaneBottom + WhaMirror.PaneHeight;
+            Assert.That(WhaMirror.PaneBottom, Is.InRange(0.2f, 0.3f));
+            Assert.That(top, Is.InRange(2.4f, 2.6f));
+            Assert.That(WhaMirror.AxleHeight, Is.EqualTo((WhaMirror.PaneBottom + top) * 0.5f).Within(1e-4f));
+            Assert.Greater(WhaMirror.ColliderSize.y, top + 0.2f, "la caja cubre el marco de arriba");
+        }
+
+        [Test]
         public void LaLunaAnteriorNoDabaAireArriba()
         {
             // 0,90 × 1,90 m desde 0,10 m (espejo18): a la altura del sombrero quedaban 27 cm de medio ancho.
