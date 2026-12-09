@@ -379,10 +379,10 @@ namespace SpellSimulator.EditorTools.Map
                 if (Mathf.Abs(u) >= gap - 0.01f) Baluster(b, new Vector3(u, deck, edge), 1.04f, WoodB);
             }
             foreach (float sx in new[] { -1f, 1f }) B(b, new Vector3(sx * gap, deck + 0.6f, edge), new Vector3(0.12f, 1.2f, 0.12f), WoodB);
-            // Colision de la baranda: mas alta que la madera (1.7 m) para que no se salte (el salto sube ~1.2 m) y mas gruesa
-            // que los listones. El hueco del frente (llegada de la rampa) queda libre.
+            // Colision de la baranda, mas gruesa que los listones. barandas23: a la altura de una baranda que se salta (antes 1,7 m, una
+            // pared invisible sobre la madera de 1,04 m). El hueco del frente (llegada de la rampa) queda libre.
             // La cara de adentro queda donde estaba (edge - 0.06): la pizarra fija sigue delante del collider.
-            const float railHeight = 1.7f, railThick = 0.2f;
+            const float railHeight = TowerBuilder.JumpableRail, railThick = 0.2f;
             float railAt = edge - 0.06f + railThick * 0.5f;
             Col(t, new Vector3(0f, deck + railHeight * 0.5f, -railAt), new Vector3(5.1f, railHeight, railThick));
             Col(t, new Vector3(-railAt, deck + railHeight * 0.5f, 0f), new Vector3(railThick, railHeight, 5.1f));
@@ -443,9 +443,10 @@ namespace SpellSimulator.EditorTools.Map
                 foreach (float s in new[] { 0.25f, len * 0.5f, len - 0.25f })
                     B(b, top + dir * s + side + Vector3.up * 0.47f, new Vector3(0.07f, 0.95f, 0.07f), WoodA);
                 Beam(b, top + dir * 0.25f + side + Vector3.up * 0.95f, top + dir * (len - 0.25f) + side + Vector3.up * 0.95f, 0.07f, WoodA);
-                // Colision del pasamanos (un tramo por lado, 1.2 m sobre la rampa): no se cae por el costado ni bloquea el paso.
-                Vector3 railMid = top + dir * (len * 0.5f) + side + r * new Vector3(0f, 0.6f, 0f);
-                RotCol(t, "RampRailCollider", railMid, r, new Vector3(0.1f, 1.2f, len - 0.5f));
+                // Colision del pasamanos (un tramo por lado): caminando no se cae por el costado; barandas23: a la altura de una baranda
+                // que se salta (antes 1,2 m, sobre el pasamanos de 0,95).
+                Vector3 railMid = top + dir * (len * 0.5f) + side + r * new Vector3(0f, TowerBuilder.JumpableRail * 0.5f, 0f);
+                RotCol(t, "RampRailCollider", railMid, r, new Vector3(0.1f, TowerBuilder.JumpableRail, len - 0.5f));
                 foreach (float s in new[] { len * 0.35f, len * 0.7f })
                 {
                     Vector3 p = top + dir * s + r * new Vector3(sx * 0.8f, -0.14f, 0f);

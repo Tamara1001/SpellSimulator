@@ -10,6 +10,9 @@ namespace SpellSimulator.EditorTools
     /// <summary>
     /// Verifica en la escena (sin Play) que la terraza-tutorial no se puede saltear: inunda una grilla con una capsula de jugador
     /// en tres posturas (de pie, agachado, con salto) y comprueba que la bajada solo se alcanza usando las dos. Resultado en Logs/harness-terrace.txt.
+    /// barandas23 (Tamara, opcion A): las barandas se saltan a proposito (tirarse por el hueco o al centro saltea pasos, y esta bien). Durante
+    /// la inundacion se cuentan como paredes (<see cref="RailsAsWalls"/>), asi el chequeo mide solo la reja, la viga y el muro (y en los pisos,
+    /// la pila y la tela).
     /// </summary>
     public static class HarnessTerraceReach
     {
@@ -29,12 +32,14 @@ namespace SpellSimulator.EditorTools
             Vector3 o = tutorial.transform.position;
             float floor = o.y + TowerBuilder.TerraceY;
             var sb = new StringBuilder();
+            var rails = RailsAsWalls(tutorial.transform);
             bool walk = Reach(o, floor, true, false, false), crouch = Reach(o, floor, true, true, false), jump = Reach(o, floor, true, false, true), all = Reach(o, floor, true, true, true);
             // Sin reja la bajada tiene que ser alcanzable con las dos posturas: si no, el chequeo no mide nada.
             gate.gameObject.SetActive(false);
             Physics.SyncTransforms();
             bool noGate = Reach(o, floor, true, true, true);
             gate.gameObject.SetActive(true);
+            RestoreRails(rails);
             activeRoot.gameObject.SetActive(wasActive);
             sb.AppendLine($"solo caminar: {walk} | agachado: {crouch} | saltando: {jump} | agachado+saltando: {all} | sin reja (agachado+saltando): {noGate}");
             bool ok = !walk && !crouch && !jump && !all && noGate;
@@ -53,6 +58,7 @@ namespace SpellSimulator.EditorTools
             var props = tutorial.transform.Find(MapTutorial.PropsName);
             var sb = new StringBuilder();
             bool ok = true;
+            var rails = RailsAsWalls(tutorial.transform);
             foreach (var (label, level, names) in new[]
             {
                 ("piso 2 (pila)", 2, new[] { "TutorialCrate_A", "TutorialCrate_B", "TutorialCrate_C", "TutorialBox_A", "TutorialBox_B", "TutorialBarrel" }),
@@ -70,6 +76,8 @@ namespace SpellSimulator.EditorTools
                 sb.AppendLine($"{label}: con el obstaculo {blocked} (esperado False) | sin el obstaculo {freed} (esperado True) {(freed ? "" : LastBest)}");
                 ok &= !blocked && freed;
             }
+            RestoreRails(rails);
+            Physics.SyncTransforms();
             return Write2((ok ? "PASS " : "FAIL ") + sb);
         }
 
@@ -121,6 +129,39 @@ namespace SpellSimulator.EditorTools
         }
 
         public static string LastBest = "";
+
+        /// <summary>Alto (m) que toman las barandas mientras se inunda la grilla: mas que cualquier postura (salto + 1,5 m).</summary>
+        private const float RailWallHeight = 3f;
+
+        /// <summary>
+        /// barandas23: estira hacia arriba los colliders de las barandas del tutorial (Tutorial_Rail*, Tutorial_TerraceRail*), con la base
+        /// donde estaba, para que la inundacion no las salte. Devuelve lo necesario para dejarlos como estaban (<see cref="RestoreRails"/>).
+        /// </summary>
+        private static List<(BoxCollider col, Vector3 center, Vector3 size)> RailsAsWalls(Transform tutorial)
+        {
+            var saved = new List<(BoxCollider, Vector3, Vector3)>();
+            foreach (var col in tutorial.GetComponentsInChildren<BoxCollider>(true))
+            {
+                string n = col.gameObject.name;
+                if (!n.StartsWith("Tutorial_Rail") && !n.StartsWith("Tutorial_TerraceRail")) continue;
+                saved.Add((col, col.center, col.size));
+                float bottom = col.center.y - col.size.y * 0.5f;
+                col.size = new Vector3(col.size.x, RailWallHeight, col.size.z);
+                col.center = new Vector3(col.center.x, bottom + RailWallHeight * 0.5f, col.center.z);
+            }
+            Physics.SyncTransforms();
+            return saved;
+        }
+
+        private static void RestoreRails(List<(BoxCollider col, Vector3 center, Vector3 size)> saved)
+        {
+            foreach (var (col, center, size) in saved)
+            {
+                if (col == null) continue;
+                col.center = center;
+                col.size = size;
+            }
+        }
 
         private static string Write2(string text)
         {

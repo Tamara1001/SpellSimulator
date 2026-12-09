@@ -38,8 +38,13 @@ namespace SpellSimulator.EditorTools.Map
         /// La pila tapa el descanso en PileAngle y la baranda cierra el borde del hueco hasta RailEnd: para bajar hay que mover la pila.
         /// </summary>
         public const float PileAngle = 198f, RailEnd = 205f, RailHeight = 1f;
-        /// <summary>El collider de las barandas es mas alto que la baranda visible: no se saltan.</summary>
-        public const float RailColliderHeight = 2.2f;
+        /// <summary>
+        /// barandas23 (Tamara eligio la opcion A, 2026-12-09): las barandas del tutorial se pueden saltar siempre, tambien las del hueco y
+        /// las del centro (antes 2,2 m, paredes invisibles). Quien se tira por el hueco se saltea pasos, y esta bien asi.
+        /// </summary>
+        public const float RailColliderHeight = TowerBuilder.JumpableRail;
+        /// <summary>Collider de la reja del paso al centro (barrotes de ~1,9 m que se ven): esa sigue cerrando hasta agacharse y saltar.</summary>
+        public const float GateColliderHeight = 2.2f;
         public const string PropsName = "TutorialProps";
 
         /// <summary>
@@ -287,8 +292,8 @@ namespace SpellSimulator.EditorTools.Map
             ringGo.SetActive(false);
 
             var col = root.AddComponent<BoxCollider>();
-            col.center = new Vector3(0f, RailColliderHeight * 0.5f, 0f);
-            col.size = new Vector3(width + 0.1f, RailColliderHeight, 0.3f);
+            col.center = new Vector3(0f, GateColliderHeight * 0.5f, 0f);
+            col.size = new Vector3(width + 0.1f, GateColliderHeight, 0.3f);
             var barrier = root.AddComponent<TerraceCenterBarrier>();
             barrier.Configure(barsGo.transform, ringGo.transform, col);
             return barrier;
@@ -1323,8 +1328,8 @@ namespace SpellSimulator.EditorTools.Map
         private static void HoleRail(LowPolyMesh b, Transform parent, Material material, string name, float y, Vector3 origin)
         {
             Rails(b, parent, name, TowerBuilder.RampInner, HoleFrom, RailEnd, y);
-            // El cierre del hueco cruza la rampa que sube por encima (a 61 grados esta 1,7 m sobre el piso): collider solo de la baranda visible.
-            RailSegment(b, parent, name + "_End", TowerBuilder.Polar(TowerBuilder.RampInner, HoleFrom, y), TowerBuilder.Polar(TowerBuilder.InnerRadius, HoleFrom, y), RailHeight);
+            // El cierre del hueco cruza la rampa que sube por encima (a 61 grados esta 1,7 m sobre el piso); barandas23: se salta como las otras.
+            RailSegment(b, parent, name + "_End", TowerBuilder.Polar(TowerBuilder.RampInner, HoleFrom, y), TowerBuilder.Polar(TowerBuilder.InnerRadius, HoleFrom, y));
             var rail = MapBuilder.Place(name, parent, MapBuilder.SaveMesh(b.Build(name)), material, origin, Quaternion.identity);
             rail.isStatic = true;
         }

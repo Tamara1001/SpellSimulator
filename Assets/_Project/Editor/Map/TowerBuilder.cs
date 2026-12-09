@@ -29,7 +29,13 @@ namespace SpellSimulator.EditorTools.Map
         public const float FloorHeight = 5f;
         public const int Floors = 3;
         public const float TerraceY = FloorHeight * Floors;
-        public const float ParapetHeight = 1f;
+        public const float ParapetHeight = JumpableRail;   // barandas23: antes 1 m (el salto, de 1 m, no lo pasaba)
+        /// <summary>
+        /// barandas23 (Tamara, 2026-12-09: «sin paredes invisibles en las barandas»): alto del collider de una baranda o parapeto que se
+        /// puede saltar, 20 cm bajo el salto del jugador (KI-192). La madera que se ve puede ser un poco mas alta (pasamanos a 0,9-1 m):
+        /// el collider llega hasta el travesaño, asi que caminando no se pasa ni se cae nada rodando, y saltando o tirando cosas, si.
+        /// </summary>
+        public const float JumpableRail = SpellSimulator.Player.PlayerMovement.JumpHeight - 0.2f;
         /// <summary>
         /// Silueta (rework 2026-11-17): la torre es mas ancha abajo y arriba que en el medio. El interior no cambia (cilindro de
         /// InnerRadius): abajo hay un talud de piedra hasta BaseRadius y arriba la terraza vuela sobre mensulas hasta TerraceRadius.
@@ -520,7 +526,7 @@ namespace SpellSimulator.EditorTools.Map
             float start = RampStart[floor];
             float baseY = floor * FloorHeight;
             const int steps = 54;
-            const float thickness = 0.5f, rail = 0.9f;
+            const float thickness = 0.5f, rail = JumpableRail;   // barandas23: collider de la baranda de la rampa (antes 0,9; la que se ve sigue a 0,9)
             for (int i = 0; i < steps; i++)
             {
                 float t0 = i / (float)steps, t1 = (i + 1) / (float)steps;
