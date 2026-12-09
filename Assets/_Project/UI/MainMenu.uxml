@@ -197,7 +197,7 @@
                             </ui:VisualElement>
                             <ui:VisualElement class="mm-rooms-bar">
                                 <ui:Label name="net-rooms-title" text="Salas abiertas" class="mm-rooms-title" />
-                                <ui:Button name="net-rooms-refresh" class="mm-rooms-refresh" text="↻ Buscar" />
+                                <ui:Button name="net-rooms-refresh" class="mm-rooms-refresh" text="Actualizar" />
                             </ui:VisualElement>
                             <ui:VisualElement name="net-rooms" class="mm-rooms" />
                             <ui:Label name="net-rooms-empty" text="Cuando alguien cree una sala, va a aparecer acá." class="mm-rooms-empty" />

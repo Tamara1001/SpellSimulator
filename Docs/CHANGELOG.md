@@ -5,6 +5,10 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-09 — UI: sin símbolos que faltan en las fuentes (glifos19)
+
+- ◀ ▶ no están en Nunito, Lora ni Liberation Sans y salían como □ en la pista de hojear de VR: ahora «Stick ← → o arrastrá la esquina» (← → están en Symbols SDF, respaldo de Nunito SDF). El botón «↻ Buscar» de salas en red pasa a «Actualizar» (↻ tampoco está en ninguna fuente). «…» sí está en Nunito: el aviso de Ellipsis de la consola era anterior a hud-glifos11.
+
 ## 2026-12-09 — Menú: la pregunta de Sandbox se cierra y campo de visión en Ajustes de PC (menu19)
 
 - La pregunta «¿Saltear el tutorial?» no recibía teclas (faltaba `State.Tutorial` en `Update`) y no tenía salida. Ahora tiene botón «Volver» (también con el puntero de VR), se cierra con Esc, B del mando derecho en VR o Este del gamepad, y con un clic en el fondo (que además abre la entrada del menú que quedó debajo). B vale como «volver» en todo el menú de VR.
