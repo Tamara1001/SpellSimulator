@@ -5,6 +5,10 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-09 — Smoke de KI-193 con escenario fijo (fisica21)
+
+- El FAIL «el jugador empuja la hoja del piso 12,1 cm» no venía de la matriz: Player choca con lienzos y atriles igual que Default y la protección de VR (`PlayerPassThrough`) ignora por collider, sin depender de la capa. `HarnessPassThrough` copiaba la primera hoja y el primer atril que daba Unity, y con la escena regenerada podía tocarle la hoja gigante del campo o el atril de 80 kg, que arrancaban tocándose: el atril corría la hoja. Ahora elige siempre la hoja de papel más chica y el atril de ~25 kg, los separa, comprueba que la hoja quedó ignorada y nombra los dos en el reporte. Solo Editor; sin ProjectSettings.
+
 ## 2026-12-09 — piso-agarre21: el piso de agarrar y tirar de la torre (piso 2), en el orden del camino
 
 - Las estaciones pasan del disco norte al orden del camino (de la escalera, 0°, en sentido horario hasta la bajada, 198°): agarrar y soltar (libro de cerca, maceta de lejos), dejar flotando, lienzo en el aire, lienzo vertical, diana y la pila al final. Alfombra-sendero azul con chevrones (`Tutorial_Runner_2`). Carteles de madera fijos detrás de cada estación (centro a 1,75 m), el de la diana al costado; fuera los carteles flotantes y la mini pizarra. El rincón de lectura de `TowerDecor` pasa al disco norte. Todo en `GrabFloorRules` (lógica pura).
