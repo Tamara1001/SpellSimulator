@@ -5,6 +5,10 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-08 — Hechizos de cristal celestes y con brillo (cristales18)
+
+- La placa y la esfera del hechizo de cristal usan el shader nuevo `SpellSimulator/CrystalGlow` (Resources): translúcido celeste con facetas que titilan, borde por fresnel, brillo interno y destello del sol, comprimido sin tonemapping. Sigue siendo un solo material compartido con MaterialPropertyBlock. Una sola luz celeste para todos los cristales (`CrystalLight`), sin sombras y con tope de rango e intensidad, más baja en VR (`CrystalGlowMath`, tests). Lo cristalizado tiene borde helado brillante (`_CrystalGlow` de `StylizedLit` por MPB).
+
 ## 2026-12-08 — Luz suave: StylizedLit y StylizedFoliage sin bandas toon (sin-celshading)
 
 - sin-celshading (tanda 18): StylizedLit y StylizedFoliage sin bandas toon (luz suave; StylizedLit con `_LightCurve` = 1,6 en los materiales que tenían 2 bandas para conservar el brillo del suelo y las paredes); rim del lado del sol sin corte nítido; `_Bands`/`_Softness` fuera de los shaders y del Editor. Contorno de tinta, LdrGlow, quemado, `_FarFade` y SRP Batcher sin cambios. Pedido de Tamara: la iluminación estaba dispareja. Hace falta `Map > Apply Lighting` (o el Build del mapa) para que los materiales tomen la curva; capturas antes/después con `HarnessSoftLightCapture`.

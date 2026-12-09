@@ -41,6 +41,7 @@ Shader "SpellSimulator/StylizedLit"
         _SplatRect ("Splat rect (minX, minZ, 1/sizeX, 1/sizeZ)", Vector) = (-104, -104, 0.0048077, 0.0048077)
         _RockNormalStrength ("Rock normal strength", Range(0, 2)) = 1
         _RockTint ("Rock tint (multiplica la textura de piedra)", Color) = (1, 1, 1, 1)
+        _CrystalGlow ("Crystal glow (MPB de Crystallized: rgb color, a fuerza)", Color) = (0, 0, 0, 0)
         [Toggle] _RockObjectSpace ("Rock texture follows the object (rocas que se mueven)", Float) = 0
         _GrassTone ("Grass tone variation", Range(0, 0.5)) = 0.18
         _BumpDetail ("Normal map shading (sin bandas)", Range(0, 2)) = 0.9
@@ -100,6 +101,7 @@ Shader "SpellSimulator/StylizedLit"
             float4 _SplatRect;
             float _RockNormalStrength;
             half4 _RockTint;
+            half4 _CrystalGlow;
             float _RockObjectSpace;
             float _GrassTone;
             float _UvNormalStrength;
@@ -690,6 +692,8 @@ Shader "SpellSimulator/StylizedLit"
                 float flatFace = smoothstep(0.7, 0.92, n.y);
                 float rim = lerp(softRim, sunRim, _RimSharpness * (1 - flatFace)) * _RimStrength;
                 col += rim * light.color + emission + burnGlow;
+                // Cristalizado (cristales18): borde celeste por fresnel y un poco de luz propia; sin MPB vale 0.
+                col += _CrystalGlow.rgb * (_CrystalGlow.a * (0.22 + 1.4 * fresnel * fresnel));
 
                 // Brillos (color de vértice HDR) sin tonemapping: 1 - e^-x conserva el tono (lavanda) en vez del violeta saturado plano.
                 half glow = saturate((max(input.color.r, max(input.color.g, input.color.b)) - 1.0) * 4.0) * _GlowLdr;

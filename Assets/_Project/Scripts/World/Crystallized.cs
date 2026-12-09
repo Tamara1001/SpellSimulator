@@ -19,6 +19,9 @@ namespace SpellSimulator.World
         private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
         private static readonly int ColorId = Shader.PropertyToID("_Color");
         private static readonly int EmissionId = Shader.PropertyToID("_EmissionColor");
+        private static readonly int CrystalGlowId = Shader.PropertyToID("_CrystalGlow");
+        /// <summary>Brillo helado de StylizedLit (rgb = color, a = fuerza): borde celeste y algo de luz propia (cristales18).</summary>
+        private static readonly Color FrostGlow = new Color(0.55f, 0.88f, 1f, 0.9f);
 
         private static readonly List<Crystallized> active = new List<Crystallized>();
 
@@ -109,6 +112,7 @@ namespace SpellSimulator.World
             scratch.SetColor(BaseColorId, tinted);
             scratch.SetColor(ColorId, tinted);
             scratch.SetColor(EmissionId, IceGlow);
+            scratch.SetColor(CrystalGlowId, FrostGlow);
             r.SetPropertyBlock(scratch);
         }
 
