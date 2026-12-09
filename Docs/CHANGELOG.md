@@ -5,6 +5,10 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-08 — Pistas: ningún «Agarrar» mientras se dibuja (tooltips18)
+
+- Prueba de Tamara: mientras dibujaba seguía saliendo «AGARRAR». Ahora no sale con un trazo en curso (`ToolUseTracker` + el botón de usar), ni con la herramienta apuntando a un lienzo desde su mano, ni en el renglón de la tarjeta de la mano que lleva la herramienta (`ControlHintMath`). Con el rayo de la mano libre en VR la hoja se sigue agarrando. Tests `HoverHintMathTests` (+2) y `ControlHintMathTests`.
+
 ## 2026-12-08 — Puente del arroyo: si se rompe solo queda fijo y caminable (puente18)
 
 - Puente colgante del arroyo: si se rompe solo (no por una roca pesada) se rearma fijo y se puede caminar. Antes aparecía tirado en el agua. El log dice con qué chocó al armarse (`[Puente] … queda fijo`). Al reiniciar el mundo las tablas viejas se apagan antes de crear las nuevas. `RopeBridgeFallbackTests` (2). No necesita regenerar el mapa.

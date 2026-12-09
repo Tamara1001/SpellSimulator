@@ -102,7 +102,8 @@ namespace SpellSimulator.Player
             bool main = rightHand == ctx.MainRight;
             if (rightHand && ctx.InkEmpty) Add(into, learned, PlayerAction.Reload, RowReload);
             if (main && ctx.HasTool) Add(into, learned, PlayerAction.Draw, RowDraw);
-            if (main) Add(into, learned, PlayerAction.Grab, RowGrab);
+            // Con herramienta en la mano principal su gatillo no agarra otra cosa (la sostiene o dibuja): sin «Agarrar» (tooltips18).
+            if (main && !ctx.HasTool) Add(into, learned, PlayerAction.Grab, RowGrab);
             if (!rightHand && ctx.HasTool && ctx.DrewOnce) Add(into, learned, PlayerAction.Undo, RowUndo);
             if (!rightHand) Add(into, learned, PlayerAction.Grimoire, RowGrimoire);
             if (rightHand && ctx.CanSwitchOrThrow) Add(into, learned, PlayerAction.NextSlot, RowSwitch);
