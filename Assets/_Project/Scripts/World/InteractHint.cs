@@ -170,7 +170,8 @@ namespace SpellSimulator.World
             if (renderers.Length == 0) return;
             Bounds b = renderers[0].bounds;
             for (int i = 1; i < renderers.Length; i++) b.Encapsulate(renderers[i].bounds);
-            float width = InteractHintRules.BaseWidth(Mathf.Max(b.size.x, Mathf.Max(b.size.y, b.size.z)));
+            // contorno23: en hojas y lienzos (finos) el ancho por lado mayor quedaba como un marco grueso: se recorta.
+            float width = AimOutlineMath.ThinCap(InteractHintRules.BaseWidth(Mathf.Max(b.size.x, Mathf.Max(b.size.y, b.size.z))), OutlineHighlight.PieceSize(go));
             // Contorno propio (si el objeto ya tiene el calido de libros y herramientas, este va aparte y no lo pisa).
             var outline = go.AddComponent<OutlineHighlight>();
             outline.SetStyle(width, InteractHintRules.GoldLow);

@@ -25,6 +25,26 @@ namespace SpellSimulator.Rendering
         /// <summary>Ancho base segun el lado mayor del objeto (m).</summary>
         public static float BaseWidth(float size) => Mathf.Clamp(size * WidthPerMeter, MinWidth, MaxWidth);
 
+        /// <summary>Tope del ancho (m) en objetos finos como una hoja (contorno23): ahi el ancho por lado mayor quedaba como un marco grueso.</summary>
+        public const float ThinMaxWidth = 0.005f;
+        /// <summary>Un objeto es «fino» si su lado menor es menos que esta fraccion del mayor (hojas, lienzos, carteles).</summary>
+        public const float ThinRatio = 0.06f;
+
+        /// <summary>Recorta el ancho de contorno en objetos finos (lado menor / mayor &lt; <see cref="ThinRatio"/>). Lo usan el dorado y el crema.</summary>
+        public static float ThinCap(float width, Vector3 size)
+        {
+            float max = Mathf.Max(size.x, Mathf.Max(size.y, size.z));
+            float min = Mathf.Min(size.x, Mathf.Min(size.y, size.z));
+            return max > 1e-5f && min < max * ThinRatio ? Mathf.Min(width, ThinMaxWidth) : width;
+        }
+
+        /// <summary>
+        /// Malla plana de una sola cara (lado menor de su caja local = 0, como el Quad de los lienzos): su casco no tiene caras de atras
+        /// y necesita dibujarse de los dos lados (contorno23). Una caja fina (con espesor) no cuenta: su casco ya es cerrado.
+        /// </summary>
+        public static bool IsFlat(Vector3 extents) => Mathf.Min(extents.x, Mathf.Min(extents.y, extents.z)) < 1e-5f
+                                                     && Mathf.Max(extents.x, Mathf.Max(extents.y, extents.z)) > 1e-4f;
+
         /// <summary>Ancho con el latido aplicado.</summary>
         public static float Width(float baseWidth, float pulse) => baseWidth * Mathf.Lerp(PulseMin, PulseMax, Mathf.Clamp01(pulse));
 

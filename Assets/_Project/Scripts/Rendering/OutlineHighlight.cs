@@ -48,6 +48,48 @@ namespace SpellSimulator.Rendering
             if (material == null) return;
             material.SetColor(ColorId, newColor);
             material.SetFloat(WidthId, newWidth);
+            if (flatMaterial == null) return;
+            flatMaterial.SetColor(ColorId, newColor);
+            flatMaterial.SetFloat(WidthId, newWidth);
+        }
+
+        // contorno23: los cascos de mallas planas de una cara (el Quad de los lienzos) van con este material, que se dibuja de los dos lados.
+        private Material flatMaterial;
+        private static readonly int CullId = Shader.PropertyToID("_Cull");
+
+        /// <summary>
+        /// Tamaño (m) de la pieza mas grande de <paramref name="go"/> en sus propios ejes (caja local de la malla por la escala), no la caja
+        /// alineada al mundo: una hoja inclinada a 45° tiene una caja de mundo gruesa pero sigue siendo fina (contorno23). Sin mallas, cero.
+        /// Solo al armar un contorno, no por cuadro.
+        /// </summary>
+        public static Vector3 PieceSize(GameObject go)
+        {
+            Vector3 best = Vector3.zero;
+            float bestMax = 0f;
+            foreach (MeshFilter mf in go.GetComponentsInChildren<MeshFilter>())
+            {
+                if (mf.sharedMesh == null || mf.gameObject.name == HullName) continue;
+                Vector3 s = mf.transform.lossyScale;
+                Vector3 size = Vector3.Scale(mf.sharedMesh.bounds.size, new Vector3(Mathf.Abs(s.x), Mathf.Abs(s.y), Mathf.Abs(s.z)));
+                float max = Mathf.Max(size.x, Mathf.Max(size.y, size.z));
+                if (max > bestMax) { bestMax = max; best = size; }
+            }
+            return best;
+        }
+
+        /// <summary>
+        /// Material del casco para esa malla: el comun (Cull Front) o, si la malla es plana de una cara, su gemelo sin culling
+        /// (<paramref name="flat"/>, se crea una vez). Lo usan este componente y <see cref="AimOutline"/>.
+        /// </summary>
+        public static Material HullMaterial(Material normal, ref Material flat, Mesh mesh)
+        {
+            if (normal == null || mesh == null || !AimOutlineMath.IsFlat(mesh.bounds.extents)) return normal;
+            if (flat == null)
+            {
+                flat = new Material(normal) { name = normal.name + " (plano)", hideFlags = HideFlags.DontSave };
+                flat.SetFloat(CullId, (float)UnityEngine.Rendering.CullMode.Off);
+            }
+            return flat;
         }
 
         /// <summary>Interpola entre el estilo "ya leido" (0) y el "sin leer" (1).</summary>
@@ -81,7 +123,8 @@ namespace SpellSimulator.Rendering
                 var mr = go.AddComponent<MeshRenderer>();
                 int subs = Mathf.Max(1, mf.sharedMesh.subMeshCount);
                 var mats = new Material[subs];
-                for (int s = 0; s < subs; s++) mats[s] = material;
+                Material hullMaterial = HullMaterial(material, ref flatMaterial, mf.sharedMesh);
+                for (int s = 0; s < subs; s++) mats[s] = hullMaterial;
                 mr.sharedMaterials = mats;
                 mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                 mr.receiveShadows = false;
@@ -93,6 +136,7 @@ namespace SpellSimulator.Rendering
         private void OnDestroy()
         {
             if (material != null) Destroy(material);
+            if (flatMaterial != null) Destroy(flatMaterial);
         }
 
         // Se ve si su dueño lo quiere visible (SetVisible) y el contorno de apuntado no lo está tapando (SetSuppressed).

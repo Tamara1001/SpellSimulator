@@ -23,6 +23,9 @@ Shader "SpellSimulator/OutlineHighlight"
         _Width ("Ancho (m)", Float) = 0.004
         [HideInInspector] _HullCenter ("Centro local de la malla", Vector) = (0, 0, 0, 0)
         [HideInInspector] _HullExtent ("Media caja local de la malla", Vector) = (0, 0, 0, 0)
+        // contorno23: Front (1) para mallas cerradas; Off (0) para mallas planas de una cara (Quad de los lienzos), que no tienen
+        // caras de atras propias. Lo elige OutlineHighlight.HullMaterial segun la malla (AimOutlineMath.IsFlat).
+        [Enum(UnityEngine.Rendering.CullMode)] _Cull ("Caras que no se dibujan", Float) = 1
     }
     SubShader
     {
@@ -31,9 +34,13 @@ Shader "SpellSimulator/OutlineHighlight"
         {
             Name "Hull"
             Tags { "LightMode" = "UniversalForward" }
-            Cull Front
+            Cull [_Cull]
             ZWrite On
             ZTest LEqual
+            // contorno23: el casco de una hoja (Quad) queda en el MISMO plano que la hoja. Sin esto, visto desde el lado de atras
+            // ganaba el empate de profundidad y pintaba toda la hoja de dorado (relleno teñido, tinta tapada, z-fighting). Corrido
+            // apenas hacia atras, la hoja siempre gana adentro y del casco solo queda el borde que sobresale.
+            Offset 1, 1
             HLSLPROGRAM
             #pragma vertex Vert
             #pragma fragment Frag

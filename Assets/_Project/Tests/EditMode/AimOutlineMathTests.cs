@@ -36,6 +36,27 @@ namespace SpellSimulator.Tests
         }
 
         [Test]
+        public void HojaPlana_SeDibujaDeLosDosLados()
+        {
+            // contorno23: el Quad de los lienzos (media caja 0,5 x 0,5 x 0) no tiene caras de atras: su casco va sin culling.
+            Assert.IsTrue(AimOutlineMath.IsFlat(new Vector3(0.5f, 0.5f, 0f)), "Quad de los lienzos");
+            Assert.IsFalse(AimOutlineMath.IsFlat(new Vector3(0.25f, 0.35f, 0.002f)), "una hoja con espesor ya tiene casco cerrado");
+            Assert.IsFalse(AimOutlineMath.IsFlat(new Vector3(0.2f, 0.2f, 0.2f)), "una caja");
+            Assert.IsFalse(AimOutlineMath.IsFlat(Vector3.zero), "sin malla");
+        }
+
+        [Test]
+        public void HojaFina_ContornoFino()
+        {
+            // Una hoja de 0,5 m: el ancho por lado mayor (como una caja de 0,5 m) se recorta; una caja de 0,5 m no cambia.
+            float wide = 0.016f;
+            Assert.AreEqual(AimOutlineMath.ThinMaxWidth, AimOutlineMath.ThinCap(wide, new Vector3(0.5f, 0.5f, 0f)), 1e-6f, "hoja: borde fino");
+            Assert.AreEqual(wide, AimOutlineMath.ThinCap(wide, new Vector3(0.5f, 0.5f, 0.5f)), 1e-6f, "caja: igual que antes");
+            Assert.AreEqual(0.004f, AimOutlineMath.ThinCap(0.004f, new Vector3(0.5f, 0.5f, 0f)), 1e-6f, "si ya era fino, no se agranda");
+            Assert.AreEqual(wide, AimOutlineMath.ThinCap(wide, Vector3.zero), 1e-6f, "sin tamaño no se toca");
+        }
+
+        [Test]
         public void SeMuestra_SoloSiHayAlgoLibre()
         {
             Assert.IsTrue(AimOutlineMath.Shows(true, false, false));

@@ -23,6 +23,8 @@ namespace SpellSimulator.Rendering
         private readonly List<OutlineHighlight> suppressed = new List<OutlineHighlight>(4);
         private readonly List<GameObject> pool = new List<GameObject>(8);
         private readonly Material[][] materialArrays = new Material[8][];
+        private readonly Material[][] flatArrays = new Material[8][];
+        private Material flatMaterial; // contorno23: cascos de mallas planas de una cara (lienzos), sin culling
         private Material material;
         private int used;
         private float baseWidth;
@@ -78,7 +80,7 @@ namespace SpellSimulator.Rendering
             }
             filters.Clear();
             Vector3 size = any ? bounds.size : Vector3.one * 0.2f;
-            baseWidth = AimOutlineMath.BaseWidth(Mathf.Max(size.x, Mathf.Max(size.y, size.z)));
+            baseWidth = AimOutlineMath.ThinCap(AimOutlineMath.BaseWidth(Mathf.Max(size.x, Mathf.Max(size.y, size.z))), OutlineHighlight.PieceSize(go));
             Apply(Time.time);
         }
 
@@ -112,6 +114,11 @@ namespace SpellSimulator.Rendering
             float pulse = AimOutlineMath.Pulse(time);
             material.SetColor(ColorId, Near ? AimOutlineMath.NearTint(pulse) : AimOutlineMath.Tint(pulse));
             material.SetFloat(WidthId, AimOutlineMath.Width(baseWidth, pulse));
+            if (flatMaterial != null)
+            {
+                flatMaterial.SetColor(ColorId, material.GetColor(ColorId));
+                flatMaterial.SetFloat(WidthId, material.GetFloat(WidthId));
+            }
         }
 
         /// <summary>La proxima cascara libre del pool (crea una si hace falta o si la vieja se destruyo con su objeto).</summary>
@@ -136,20 +143,22 @@ namespace SpellSimulator.Rendering
             hull.transform.SetParent(source.transform, false);
             hull.GetComponent<MeshFilter>().sharedMesh = source.sharedMesh;
             var hullRenderer = hull.GetComponent<MeshRenderer>();
-            hullRenderer.sharedMaterials = Materials(source.sharedMesh.subMeshCount);
+            Material hullMaterial = OutlineHighlight.HullMaterial(material, ref flatMaterial, source.sharedMesh);
+            hullRenderer.sharedMaterials = Materials(source.sharedMesh.subMeshCount, hullMaterial);
             OutlineHighlight.SetHullBounds(hullRenderer, source.sharedMesh); // casco cerrado y parejo (apuntado17)
             hull.SetActive(true);
         }
 
-        private Material[] Materials(int subMeshes)
+        private Material[] Materials(int subMeshes, Material hullMaterial)
         {
             int n = Mathf.Clamp(subMeshes, 1, materialArrays.Length);
-            Material[] array = materialArrays[n - 1];
+            Material[][] arrays = hullMaterial == material ? materialArrays : flatArrays;
+            Material[] array = arrays[n - 1];
             if (array == null)
             {
                 array = new Material[n];
-                for (int i = 0; i < n; i++) array[i] = material;
-                materialArrays[n - 1] = array;
+                for (int i = 0; i < n; i++) array[i] = hullMaterial;
+                arrays[n - 1] = array;
             }
             return array;
         }
@@ -158,6 +167,7 @@ namespace SpellSimulator.Rendering
         {
             Clear();
             if (material != null) Destroy(material);
+            if (flatMaterial != null) Destroy(flatMaterial);
         }
     }
 }
