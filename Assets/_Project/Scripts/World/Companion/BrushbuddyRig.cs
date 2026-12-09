@@ -32,6 +32,16 @@ namespace SpellSimulator.World.Companion
         private const float NoticeLift = 0.6f;                     // «te vio»: cuánto más levanta la cabeza (fracción del perfil)
 
         private IBuddyMotion buddy;
+        // LOD de la copia de red (opt-faseB-red): cada cuántos cuadros se posa; el local queda en 1 (todos).
+        private int lodInterval = 1, lodStagger;
+        private float pendingDt;
+
+        /// <summary>LOD de la copia de un jugador remoto: se posa cada <paramref name="interval"/> cuadros, desfasado por <paramref name="stagger"/>.</summary>
+        public void SetLod(int interval, int stagger)
+        {
+            lodInterval = Mathf.Max(1, interval);
+            lodStagger = stagger;
+        }
         private Transform root, model;
         private Transform[] spine;
         private Transform[] legs;
@@ -138,7 +148,14 @@ namespace SpellSimulator.World.Companion
         private void LateUpdate()
         {
             if (buddy == null || spine == null) return;
-            float dt = Time.deltaTime;
+            pendingDt += Time.deltaTime;
+            if (lodInterval > 1)
+            {
+                int r = (Time.frameCount + lodStagger) % lodInterval;
+                if ((r < 0 ? r + lodInterval : r) != 0) return;
+            }
+            float dt = pendingDt;
+            pendingDt = 0f;
             float t = Time.time;
             BuddyState st = buddy.State;
             float speed = buddy.GroundSpeed;

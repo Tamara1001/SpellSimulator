@@ -5,6 +5,10 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-09 — LOD de jugadores remotos (opt-faseB-red)
+
+- Cada máquina anima a los remotos según la distancia y si se ven: cerca todo igual; a media distancia (12–30 m) cada 2 cuadros, sin sombras y con pielado de 2 huesos; lejos cada 4 cuadros, sin dedos y con 1 hueso; fuera de vista cada 8 (`RemoteLodMath`, con histéresis y desfase por jugador). «Cerca» nunca pasa a oculto, por el espejo (espejo18). Manos de VR y Brushbuddy remotos con frecuencia ajustable y tiempo acumulado. Sin cambios de red. Tests `RemoteLodMathTests` (5).
+
 ## 2026-12-09 — UI: sin símbolos que faltan en las fuentes (glifos19)
 
 - ◀ ▶ no están en Nunito, Lora ni Liberation Sans y salían como □ en la pista de hojear de VR: ahora «Stick ← → o arrastrá la esquina» (← → están en Symbols SDF, respaldo de Nunito SDF). El botón «↻ Buscar» de salas en red pasa a «Actualizar» (↻ tampoco está en ninguna fuente). «…» sí está en Nunito: el aviso de Ellipsis de la consola era anterior a hud-glifos11.

@@ -8,6 +8,9 @@ Al resolver uno, no lo borres: marcalo resuelto y explicá cómo.
 
 ## Abiertos
 
+### KI-236
+🟠 `hecho 2026-12-09 (PC2, opt-faseB-red), falta probar con dos equipos y en el Quest` — LOD de jugadores remotos (`RemoteLodMath`, `NetPlayer.UpdateLod`): sin probar con dos equipos ni en el Quest. Chequeos: sombra que se va a 14 m sin parpadear, dedos quietos a más de 32 m, remoto fuera de vista que vuelve en su pose actual, reflejo del espejo con un remoto cercano a la espalda, cambio de ropa lejos. Si el pielado de 1 hueso marca codos y rodillas, subir `Far` a 2 en `RemoteLodMath.Quality`.
+
 ### KI-235
 🟢 `resuelto 2026-12-09 (PC1), falta verlo en el Quest` — «Mesa invisible» y dibujar en el aire en la torre. Al dibujar sobre un mueble queda
 una calcomanía de tinta (`InscribedDecal`) con collider sólido; si el mueble se rompía (la mesa de trabajo cambia su collider por piezas) o se

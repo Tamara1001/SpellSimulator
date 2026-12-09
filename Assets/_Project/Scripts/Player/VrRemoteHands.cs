@@ -41,6 +41,19 @@ namespace SpellSimulator.Player
             VrFloatingHands.TintLook(skin, cuffs, look[(int)AvatarOption.Skin], look[(int)AvatarOption.Tunic]);
         }
         private bool visible = true;
+        // LOD (opt-faseB-red): cada cuántos cuadros se posan y si se animan los dedos (lo decide Net.NetPlayer con RemoteLodMath).
+        private int lodInterval = 1, lodStagger;
+        private bool lodFingers = true;
+        private float pendingDt;
+
+        /// <summary>LOD del remoto: se posan cada <paramref name="interval"/> cuadros (desfasados por <paramref name="stagger"/>) y, sin
+        /// <paramref name="fingers"/>, los dedos quedan en su última pose.</summary>
+        public void SetLod(int interval, bool fingers, int stagger)
+        {
+            lodInterval = Mathf.Max(1, interval);
+            lodFingers = fingers;
+            lodStagger = stagger;
+        }
 
         /// <summary>True si se ve alguna de las dos manos (el jugador remoto está en VR).</summary>
         public bool Visible => visible;
@@ -106,12 +119,15 @@ namespace SpellSimulator.Player
         {
             bool show = left.Valid || right.Valid;
             if (show != visible) SetVisible(show);
-            if (!show) return;
+            if (!show) { pendingDt = 0f; return; }
+            pendingDt += Time.deltaTime;
+            if (!RemoteLodMath.Due(Time.frameCount, lodInterval, lodStagger)) return;
             Transform root = transform.parent != null ? transform.parent : transform;
-            float dt = Time.deltaTime;
+            float dt = pendingDt;
+            pendingDt = 0f;
             float k = 1f - Mathf.Exp(-FollowRate * dt);
-            Follow(left, root, k, dt);
-            Follow(right, root, k, dt);
+            Follow(left, root, k, dt, lodFingers);
+            Follow(right, root, k, dt, lodFingers);
         }
 
         /// <summary>[Tests / harness] Aplica ya la última pose recibida, sin suavizado.</summary>
@@ -122,8 +138,8 @@ namespace SpellSimulator.Player
             bool show = left.Valid || right.Valid;
             if (show != visible) SetVisible(show);
             Transform root = transform.parent != null ? transform.parent : transform;
-            Follow(left, root, 1f, 0f);
-            Follow(right, root, 1f, 0f);
+            Follow(left, root, 1f, 0f, true);
+            Follow(right, root, 1f, 0f, true);
         }
 
         /// <summary>[Tests / harness] Muñeca y yema del índice de una mano, en mundo.</summary>
@@ -134,7 +150,7 @@ namespace SpellSimulator.Player
             indexTip = hand.Grip.Joint(1, VrGripPose.SegmentCount).position;
         }
 
-        private static void Follow(Hand hand, Transform root, float k, float dt)
+        private static void Follow(Hand hand, Transform root, float k, float dt, bool fingers)
         {
             if (!hand.Valid) return;
             Vector3 position = root.TransformPoint(hand.TargetPosition);
@@ -145,10 +161,13 @@ namespace SpellSimulator.Player
                 rotation = Quaternion.Slerp(hand.Wrist.rotation, rotation, k);
             }
             hand.Wrist.SetPositionAndRotation(position, rotation);
-            for (int digit = 0; digit < VrGripPose.DigitCount; digit++)
+            if (fingers || !hand.Placed) // LOD lejos: los dedos quedan como estaban (son el grueso del costo: ~15 huesos por mano)
             {
-                hand.Curls[digit] = hand.Placed ? Mathf.MoveTowards(hand.Curls[digit], hand.TargetCurls[digit], CurlSpeed * dt) : hand.TargetCurls[digit];
-                hand.Grip.SetCurl(digit, hand.Curls[digit]);
+                for (int digit = 0; digit < VrGripPose.DigitCount; digit++)
+                {
+                    hand.Curls[digit] = hand.Placed ? Mathf.MoveTowards(hand.Curls[digit], hand.TargetCurls[digit], CurlSpeed * dt) : hand.TargetCurls[digit];
+                    hand.Grip.SetCurl(digit, hand.Curls[digit]);
+                }
             }
             hand.Placed = true;
         }
