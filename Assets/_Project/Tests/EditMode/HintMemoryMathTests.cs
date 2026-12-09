@@ -20,7 +20,8 @@ namespace SpellSimulator.Tests
         public void TopeCeroNoLimita()
         {
             Assert.IsTrue(HintMemoryMath.Pending(new HintCount { Shows = 50, Dones = 0 }, 0, 1), "sin tope de muestras");
-            Assert.IsTrue(HintMemoryMath.Pending(new HintCount { Shows = 0, Dones = 50 }, 3, 0) == false, "con tope de muestras igual cuenta las muestras");
+            Assert.IsTrue(HintMemoryMath.Pending(new HintCount { Shows = 0, Dones = 50 }, 3, 0), "sin tope de éxitos: los éxitos no la apagan");
+            Assert.IsFalse(HintMemoryMath.Pending(new HintCount { Shows = 3, Dones = 50 }, 3, 0), "con tope de muestras igual cuenta las muestras");
             Assert.IsTrue(HintMemoryMath.Pending(new HintCount { Shows = 2, Dones = 50 }, 3, 0), "sin tope de éxitos");
         }
 
