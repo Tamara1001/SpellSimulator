@@ -1006,7 +1006,8 @@ namespace SpellSimulator.EditorTools
                     "HUD de PC (R4): jerarquía puesta, pistas de la mira en pergamino y sin frasco «x0» sin cartuchos");
             }
 
-            var avatar = player.transform.Find(PlayerAvatar.VisualName);
+            // multiplayer6 arma el cuerpo bajo el pivote CuerpoGiro: se busca en toda la jerarquia, no como hijo directo.
+            var avatar = System.Array.Find(player.GetComponentsInChildren<Transform>(true), node => node.name == PlayerAvatar.VisualName);
             var view = Camera.main;
             int layer = LayerMask.NameToLayer(PlayerAvatar.VisualLayer);
             Check(avatar != null && avatar.gameObject.activeInHierarchy && avatar.GetComponentInChildren<SkinnedMeshRenderer>() != null
