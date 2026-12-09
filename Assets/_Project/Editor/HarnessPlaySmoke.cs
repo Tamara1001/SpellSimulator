@@ -625,7 +625,9 @@ namespace SpellSimulator.EditorTools
             bool bigTarget = targetCol != null && targetCol.size.x >= 1.25f && Find("Tutorial_ThrowMat") != null;
             Check(floaters.Length == 3 && pinnedAtStart == 3 && boxRests && restDoesNot && floatCounts && oldGone && pile == 4 && throwBoxes == 3 && bigTarget,
                 $"torre 2, piso 2: flotantes {pinnedAtStart}/{floaters.Length} fijados (3), caja de ejemplo apoyada {boxRests}, en el cubo sin fijar no cuenta {restDoesNot} y flotando si {floatCounts}, " +
-                $"pila de 4 ({pile}, sin la caja C ni el barril {oldGone}), diana grande con alfombra {bigTarget} y {throwBoxes} cajitas");
+                $"pila de 4 ({pile}, sin la caja C ni el barril {oldGone}), diana grande con alfombra {bigTarget} y {throwBoxes} cajitas" +
+                // smoke16: con 4 flotantes y la caja sin apoyar, la escena es anterior a flotar14 (la caja de ejemplo flotaba): regenerar el mapa.
+                (floaters.Length == 4 && !boxRests ? " · ESCENA VIEJA: la caja de ejemplo todavia flota (anterior a flotar14), correr MapBuilder.Build()" : ""));
 
             // Piso 1: orden de las estaciones (angulos crecientes desde la llegada por el este), pista de la pluma y atril chico.
             string[] order = { "Tutorial_Refill", "Trace_Earth", "Trace_Column", "Trace_Ring", "Tutorial_Erase" };

@@ -5,6 +5,10 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-08 — Smoke «torre 2, piso 2» y escena vieja (smoke16-piso2)
+
+- El FAIL venía de correr con la escena de `dce50f32`, sin regenerar después de flotar14. El chequeo no cambia; si encuentra 4 flotantes y la caja de ejemplo sin apoyar, agrega «ESCENA VIEJA … correr MapBuilder.Build()».
+
 ## 2026-12-08 — Audio precargado y fuentes pre-pobladas (opt-assets, A9a/A9b/H7/H8)
 
 - Solo código y menús; los corre la PC1. `AudioImportRules`: efectos y loops con precarga, la música en Streaming (menú «Optimizacion/Reimportar audio»). `FontBuilder`: «Completar glifos (sin regenerar)» suma `≥ ≤ ‹ › •` y un SDF de símbolos (`→ ← ↑ ↓ ≡`) como primer fallback. `UiToolkitFonts`: fuentes UI Toolkit pre-pobladas y los USS apuntan al `.asset`. `QuestWeightTrim` no toca la UI ni los logos. `logo_circle_mask.png` (sin referencias) pasa a `ArtSource/UI/`. Test `OptAssetsRulesTests`.
