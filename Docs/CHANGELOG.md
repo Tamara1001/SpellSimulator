@@ -5,6 +5,12 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-09 — Espejo: el vestidor se cierra con E, Esc, B o alejándose (espejo20)
+
+- E sobre el espejo volvía a llamar a `OpenCharacter`, que cierra y reabre el libro, así que el vestidor no se cerraba nunca. Ahora `MirrorWardrobe` alterna: con el vestidor abierto, E (o el gatillo) sobre ese espejo lo cierra, y el cartel dice «Cerrar apariencia». Esc ya lo cerraba el grimorio.
+- VR: B lo cierra. Mientras está abierto, B queda reclamado (`PlayerInputReader.VrReleaseClaimed`; el pulso llega en `VrBackPressed`) y no suelta ni deja flotando lo que hay en la mano.
+- Alejarse lo cierra: hay que pasar 1,5 m más allá de donde se abrió y estar al menos a 3 m del espejo (`MirrorWardrobeMath`; en VR se abre apuntando desde hasta 8 m). Tests `MirrorWardrobeMathTests` (3). Docs: GAME_DESIGN (Vestidor).
+
 ## 2026-12-09 — PLUMAS19 (PC2): lápiz, pinceles y brocha pasan a ser plumas de mojar, una por grosor, con tubito de tinta
 
 - Pedido de Tamara: «son feas; que sean todas plumas y mucho más lindas». Cinco plumas nuevas hechas en Blender (`Tools/Blender/WHA/plumas19.py`, FBX `SM_Pluma_*`): mango torneado laqueado con latón, plumín corto y chato (el de la pluma de Coco) con ranura, agujero y grabado; remate en gota de latón o, en las gruesas, una virola dorada con pluma de ave (raquis visible, punta con caída). Misma punta, largo, collider y RaycastTool que antes.
