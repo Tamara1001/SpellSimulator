@@ -1,6 +1,26 @@
 # PC1: lo que falta después de mergear main (tandas 5, 6, 7 y 8a de la PC2)
 
-> ## **BUILD INTERMEDIA 4**
+> ## **BUILD INTERMEDIA 5**
+>
+> La PC2 instaló en `pc2` y llevó a `main` **plumas19** (`4b2ec91b`, pedido de Tamara con los renders v2 aprobados): los cinco grosores
+> (pluma fina, lápiz, pincel, pincel plano y brocha) pasan a ser cinco plumas de mojar (`SM_Pluma_Fina`, `_Media`, `_Gruesa`,
+> `_Cincel`, `_Cartel`) con un tubito de tinta que se vacía. Cambia `ToolModels` y una línea de `MapRestocker`, así que **hace falta
+> regenerar el mapa**. En la PC2: export de HEAD compilado fuera de Unity (Runtime, Editor y Tests.EditMode OK), Refresh sin errores en
+> consola y EditMode `BrushRulesTests` + `InkGaugeMathTests`: **10/10**. Sin Play ni Build. Detalle en «Build intermedia 5», puntos 190 a 195,
+> y en `pc1/tandas/plumas19.md`.
+>
+> 1. `git fetch` y llevar la copia a `origin/main`.
+> 2. **`MapBuilder.Build()`** y guardar `Pradera.unity`: las plumas cambian los modelos de las herramientas y las plantillas del Restocker.
+> 3. `SpellSimulator > Map > Apply Lighting` y guardar. Commitear lo regenerado (punto 190).
+> 4. **Build de Quest y de PC** (y WebGL y Bot si se usan), **todas del mismo commit** (sigue valiendo el aviso de red de la intermedia 4).
+> 5. Qué probar (puntos 191 a 195):
+>    - **En la mano:** las cinco plumas se ven bien y se distinguen; la pose y el agarre no cambian.
+>    - **En el cinturón:** entran igual y la pluma de ave de las gruesas no molesta.
+>    - **El tubito de tinta:** dibujar hasta gastar: la columna baja y, al recargar (R), vuelve a subir con el color de la tinta cargada.
+>    - **La punta, el rayo y el trazo:** el trazo sale de la punta del plumín y el rayo sale por la punta como antes, en PC y en VR.
+>    - Lo de la **intermedia 4** (abajo) sigue pendiente si no se probó.
+
+> ## **BUILD INTERMEDIA 4** (sigue pendiente si no se hizo)
 >
 > La PC2 instaló en `pc2` y llevó a `main` 4 dueños, un commit cada uno: post-vr19 (`515f0ca3`, con los cambios de `Mobile_Renderer` y
 > `Mobile_RPAsset` que hace su menú *Post VR*, corrido una vez por MCP), opt-faseB-cpu (`e5fe5073`), opt-faseB-red2 (`375f13c3`) y
@@ -929,6 +949,22 @@ el texto de su .md. opt-faseB-red2 se instaló con su `.patch` (idéntico a los 
 
 189. opt-faseB-red2 cambia los `NetworkVariable` de `NetPlayer` (saca `headPos`, `headRot`, `mainHandPos`, `secondaryHandPos`; agrega
      `headPose`). Si el brazo del modelo va un poco atrás de la manito de VR, sacar el suavizado de muñecas de `RemoteAvatarPose`.
+
+### Build intermedia 5 (plumas19; .md en `pc1/tandas/plumas19.md`)
+
+Instalada en un commit: plumas19 (`4b2ec91b`). Pide Build del mapa.
+
+190. `MapBuilder.Build()`, Apply Lighting, y commitear lo que regenere: las mallas `ToolPen`, `ToolPencil`, `ToolBrush`, `ToolFlatBrush`,
+     `ToolBigBrush` y sus `*Ink`, las plantillas del restocker y `Pradera.unity`. Builds de Quest y PC del mismo commit.
+191. EditMode `InkGaugeMathTests` (5) y `BrushRulesTests` en verde (ya lo están en la PC2). El harness de agarre (`HarnessGripMatrix`,
+     `HarnessNearGrab`, `HarnessToolDrop`) tiene que dar igual que antes: collider y punta no cambian.
+192. **En la mano** (PC y Quest): las cinco plumas se ven y se distinguen (plumín, laca, esmalte y la pluma de ave en las gruesas); misma pose
+     y agarre. Tienda «PLUMAS»: las cinco a la vista.
+193. **En el cinturón:** entran y salen igual; la pluma de ave de la gruesa, la de cincel y la de cartel no molesta ni atraviesa el cuerpo.
+194. **Tubito de tinta:** dibujar hasta gastar: la columna baja (con poca tinta queda un fondito); recargar (R) y vuelve a subir con el color
+     de la tinta cargada (normal, poderosa, resistente).
+195. **Punta, rayo y trazo:** el trazo sale de la punta del plumín en los cinco grosores; en VR el rayo sigue saliendo por la punta y el
+     grosor del trazo es el de siempre.
 
 ## 4. HarnessTutorials, solo los ejercicios nuevos
 
