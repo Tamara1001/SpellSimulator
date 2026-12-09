@@ -48,7 +48,7 @@ namespace SpellSimulator.UI
 
         private void OnPlayerDied(Combat.Health h)
         {
-            if (PlatformDetector.IsVR) return;
+            // ui25-vr C7: también en VR (antes solo un aviso): ahí el velo va pegado a la cámara (VrFaintVeil).
             faintStart = Time.unscaledTime;
         }
 
@@ -56,10 +56,17 @@ namespace SpellSimulator.UI
         private void UpdateFaint()
         {
             float t = Time.unscaledTime - faintStart;
-            bool on = t < FaintHold + FaintFade;
+            bool on = FaintFadeMath.Active(t, FaintHold, FaintFade);
             if (!on && !faintShown) return;
             faintShown = on;
-            faint.style.opacity = on ? (t < FaintHold ? 1f : 1f - (t - FaintHold) / FaintFade) : 0f;
+            if (PlatformDetector.IsVR)
+            {
+                // El HUD de VR es un panel flotante: su velo no tapa la vista. Va el de la cámara; el del panel queda apagado.
+                faint.style.opacity = 0f;
+                VrFaintVeil.SetAlpha(FaintFadeMath.Alpha(t, FaintHold, FaintFade, FaintFadeMath.VrMaxAlpha));
+                return;
+            }
+            faint.style.opacity = FaintFadeMath.Alpha(t, FaintHold, FaintFade);
         }
 
         private void OnDestroy()

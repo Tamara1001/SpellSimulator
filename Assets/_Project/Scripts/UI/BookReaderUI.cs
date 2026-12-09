@@ -212,6 +212,8 @@ namespace SpellSimulator.UI
             Gamepad gamepad = Gamepad.current;
             if (gamepad != null && (gamepad.buttonEast.wasPressedThisFrame || gamepad.startButton.wasPressedThisFrame)) { Close(); return; }
             int delta = input != null ? input.PageDelta : 0;
+            // ui25-vr C3: en VR («Ver en panel») el stick derecho a los costados pasa de página, como con el libro en la mano.
+            if (delta == 0 && input != null && PlatformDetector.IsVR) delta = input.VrFlickX;
             if (delta == 0 && gamepad != null)
             {
                 Vector2 stick = gamepad.leftStick.ReadValue();

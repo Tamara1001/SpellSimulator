@@ -9,7 +9,9 @@ namespace SpellSimulator.UI
     /// </summary>
     public static class VrHandHelpText
     {
-        public const int MaxRows = 5;
+        /// <summary>Filas de la ayuda de la palma. 6 (ui25-vr D7): la pluma tiene 6 pistas y «vista de frente» no salía nunca; la tarjeta
+        /// de 480×320 px las contiene (6 filas de ~40 px + márgenes).</summary>
+        public const int MaxRows = 6;
         /// <summary>Palma girada hacia la cara (coseno): para mostrar / para seguir mostrando.</summary>
         public const float ShowPalm = 0.6f, HidePalm = 0.35f;
         /// <summary>Mano en el centro de la mirada (coseno): para mostrar / para seguir mostrando.</summary>

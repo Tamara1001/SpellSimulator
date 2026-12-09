@@ -231,7 +231,8 @@ namespace SpellSimulator.UI
             right.Add(settingsVideoBox);
 
             VisualElement control = settingsControlBox;
-            ValueRow(control, "Sensibilidad", () => GrimoireOptions.Multiplier(PlayerSettings.LookSensitivity),
+            // ui25-vr C6: en VR no hay mouse; la misma opción da la velocidad del giro suave (PlayerLook), con nombre propio.
+            ValueRow(control, PlatformDetector.IsVR ? "Velocidad de giro suave" : "Sensibilidad", () => GrimoireOptions.Multiplier(PlayerSettings.LookSensitivity),
                 dir => PlayerSettings.LookSensitivity = GrimoireOptions.StepSensitivity(PlayerSettings.LookSensitivity, dir), true);
             if (PlatformDetector.IsVR)
                 ValueRow(control, "Giro", () => PlayerSettings.VrSmoothTurn ? "Suave" : "A saltos",

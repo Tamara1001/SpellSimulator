@@ -112,7 +112,8 @@ namespace SpellSimulator.Player
                 Vector2 stick = inputReader.VrStickRight;
                 float x = Mathf.Abs(stick.x);
                 if (x < VrSmoothDeadZone || x < Mathf.Abs(stick.y)) return;
-                degrees = Mathf.Sign(stick.x) * Mathf.InverseLerp(VrSmoothDeadZone, 1f, x) * VrSmoothTurnSpeed * Time.deltaTime;
+                // ui25-vr C6: «Velocidad de giro suave» (la sensibilidad de PC) escala el giro.
+                degrees = Mathf.Sign(stick.x) * Mathf.InverseLerp(VrSmoothDeadZone, 1f, x) * VrSmoothTurnSpeed * PlayerSettings.LookSensitivity * Time.deltaTime;
             }
             else
             {
@@ -120,7 +121,7 @@ namespace SpellSimulator.Player
                 degrees = inputReader.VrFlickX * VrSnapTurnDegrees;
             }
             if ((interactor != null && (interactor.HoldsPageable || interactor.IsManipulating))
-                || (Grimoire.Instance != null && Grimoire.Instance.IsOpen) || VrHeldBook.IsReading) return;
+                || (Grimoire.Instance != null && Grimoire.Instance.WantsStick) || VrHeldBook.IsReading || UI.BookReaderUI.IsOpen) return;
             TurnInPlace(degrees);
         }
 

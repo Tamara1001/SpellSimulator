@@ -256,7 +256,9 @@ namespace SpellSimulator.Player
                 if (!PlatformDetector.IsVR || (IsDragging && !triggerGrab)) return;
             }
 
-            if (hoveredPressable != null) { if (!hoveredPressable.PressWithClick) hoveredPressable.Press(); return; }
+            // ui25-vr C1: con mandos los botones y puertas se aprietan con el Gatillo de arriba (HandleClickPress): el de abajo agarra y,
+            // con la herramienta en la mano, la suelta. Así apuntar una puerta con la pluma ya no la deja caer.
+            if (hoveredPressable != null) { if (!hoveredPressable.PressWithClick && !VrPadPressesWithTrigger) hoveredPressable.Press(); return; }
             if (currentHovered == null || (touch && !triggerGrab)) return;
 
             // Tinteros: los portatiles se guardan como cartucho, los fijos no se levantan.
@@ -340,11 +342,18 @@ namespace SpellSimulator.Player
             // PC: clic en una pestaña de cuaderno = salta a esa hoja (hojear18b). En VR lo hace VrPageFlip con el gatillo.
             if (!PlatformDetector.IsVR && HandleNotebookTabs(pressed)) { clickConsumedByPressable = true; return; }
             // En la vista completa de un cuadro del mundo (mapa) el clic sobre sus botones SI vale; en el modo dibujo no.
-            if (!pressed || (FocusMode.Active && !SurfaceFocus.IsPanel) || hoveredPressable == null || !hoveredPressable.PressWithClick) return;
+            if (!pressed || (FocusMode.Active && !SurfaceFocus.IsPanel) || hoveredPressable == null
+                || !(hoveredPressable.PressWithClick || VrPadPressesWithTrigger)) return;
             hoveredPressable.Press();
             // Corre antes que HandleUsage en el mismo frame: marca el clic para que la herramienta no lo use.
             clickConsumedByPressable = true;
         }
+
+        /// <summary>
+        /// [VR con mandos] Todo lo que se aprieta (puertas, palancas, botones) va con el Gatillo de arriba, como dice el cartel de controles
+        /// (controles23; ui25-vr C1). Con manos y en PC sigue siendo E / pellizco para lo que no es de clic.
+        /// </summary>
+        private static bool VrPadPressesWithTrigger => PlatformDetector.IsVR && !PlatformDetector.HandsActive;
 
         private World.NotebookTabs pcHotTabs;
 

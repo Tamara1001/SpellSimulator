@@ -50,6 +50,8 @@ namespace SpellSimulator.Player
         private Vector3 position;
         private int hover = -1, touched = -1;
         private float touchedAt;
+        // ui25-vr C8: «Reiniciar (mantener)» también con el rayo: apuntarlo y mantener el Gatillo de arriba (o el pellizco) 1,5 s.
+        private float rayResetAt = -1f;
 
         public void Init(PlayerInteractor owner, PlayerInputReader reader)
         {
@@ -216,7 +218,15 @@ namespace SpellSimulator.Player
                 return;
             }
             touched = -1;
-            if (cell >= 0 && !reset && input.VrTriggerDownLeft) Press(actions[cell]);
+            if (cell >= 0 && !reset && input.VrTriggerDownLeft) { rayResetAt = -1f; Press(actions[cell]); return; }
+            bool holding = input.VrTrigger(false) > 0.5f;
+            if (!reset || !holding) { rayResetAt = -1f; return; }
+            if (input.VrTriggerDownLeft) rayResetAt = Time.unscaledTime;
+            else if (rayResetAt >= 0f && Time.unscaledTime - rayResetAt >= HoldSeconds)
+            {
+                rayResetAt = -1f;
+                Press(Action.Reset);
+            }
         }
 
         private static bool Inside(Vector3 local) => Mathf.Abs(local.x) <= 0.5f && Mathf.Abs(local.y) <= 0.5f;

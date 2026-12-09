@@ -62,6 +62,7 @@ namespace SpellSimulator.Player
         private IPressable hintPressable;
         private string hintPressableText = "";
         private string hintPressablePrompt;
+        private bool hintPressableTrigger;
 
         // Pistas del tintero apuntado. Fijo: "Tintero fijo | R: Recargar tinta". Portatil: "<clase> | E: Guardar tintero".
         // Un string por (clase, fijo/portatil), armado la primera vez y reutilizado: sin allocations por frame.
@@ -100,11 +101,16 @@ namespace SpellSimulator.Player
                 // Se rearma si cambia lo mirado o su texto (puerta: Abrir/Cerrar). Los textos son constantes cacheadas:
                 // comparar referencias no aloca.
                 string p = hoveredPressable.GetPressPrompt();
-                if (!ReferenceEquals(hintPressable, hoveredPressable) || !ReferenceEquals(hintPressablePrompt, p))
+                // ui25-vr C1: con mandos se aprieta con el Gatillo de arriba («Clic» → «Gatillo de arriba» en ControlScheme), no con el
+                // de abajo, que con la pluma en la mano la suelta.
+                bool trigger = VrPadPressesWithTrigger;
+                if (!ReferenceEquals(hintPressable, hoveredPressable) || !ReferenceEquals(hintPressablePrompt, p) || trigger != hintPressableTrigger)
                 {
                     hintPressable = hoveredPressable;
                     hintPressablePrompt = p;
-                    hintPressableText = string.IsNullOrEmpty(p) ? "E" : "E: " + p;
+                    hintPressableTrigger = trigger;
+                    string key = trigger ? "Clic" : "E";
+                    hintPressableText = string.IsNullOrEmpty(p) ? key : key + ": " + p;
                 }
                 hintBits = HintTopics.BitPress;
                 return hintPressableText;

@@ -36,7 +36,7 @@ namespace SpellSimulator.Player
         private bool prevClear;
         private Color prevClearColor;
         private Camera head;
-        private float yaw;
+        private float yaw, pitch;
         private Vector3 position;
         private bool placed, wasMenu;
         private float menuDistance, nextWallCheck, shownScale = 1f;
@@ -137,6 +137,7 @@ namespace SpellSimulator.Player
                 // libre (paneles24).
                 PanelSpot spot = PanelWallGuard.Place(h.position, headYaw, distance);
                 yaw = spot.Yaw;
+                pitch = 0f;
                 menuDistance = spot.Distance;
                 shownScale = spot.Scale;
                 position = h.position + spot.Forward * spot.Distance + Vector3.down * 0.05f;
@@ -145,11 +146,12 @@ namespace SpellSimulator.Player
             }
             else if (!menu)
             {
-                float delta = Mathf.DeltaAngle(yaw, headYaw);
-                if (Mathf.Abs(delta) > FollowDeadZone) yaw += delta * (1f - Mathf.Exp(-FollowSpeed * dt));
+                yaw = VrHudFollowMath.Follow(yaw, headYaw, FollowDeadZone, FollowSpeed, dt);
+                // ui25-vr D6 (R1.2): también sigue la inclinación, con zona muerta: mirando el lienzo de la mesa el HUD baja con vos.
+                pitch = VrHudFollowMath.Follow(pitch, VrHudFollowMath.PitchOf(h.forward), VrHudFollowMath.PitchDeadZone, FollowSpeed, dt);
                 // El HUD sigue la mirada: si en el camino queda una pared, se acerca delante de ella (sin girar: va a donde se mira).
                 PanelSpot spot = PanelWallGuard.Place(h.position, yaw, distance, PanelPlacementMath.MinDistance, false);
-                Vector3 target = h.position + spot.Forward * spot.Distance + Vector3.down * 0.05f;
+                Vector3 target = h.position + VrHudFollowMath.Direction(yaw, pitch) * spot.Distance + Vector3.down * 0.05f;
                 position = Vector3.Lerp(position, target, 1f - Mathf.Exp(-6f * dt));
                 shownScale = Mathf.Lerp(shownScale, spot.Scale, 1f - Mathf.Exp(-6f * dt));
             }
