@@ -33,6 +33,9 @@ namespace SpellSimulator.World
         private MaterialPropertyBlock scratch;
         private ElementLook look;
         private float remaining;
+        // opt-romper: corrimiento del fin de este cuerpo (los de un mismo cast no terminan todos en el mismo frame).
+        private float stagger;
+        private static int order;
         private bool frozen;
 
         /// <summary>Cristaliza el cuerpo <paramref name="rb"/> durante <paramref name="seconds"/>. Si ya lo estaba, reinicia el tiempo.</summary>
@@ -47,7 +50,8 @@ namespace SpellSimulator.World
 
         private void Begin(float seconds, ElementLook shardLook, Rigidbody rb)
         {
-            remaining = seconds;
+            if (!frozen) stagger = CrystalThawMath.Stagger(order++);
+            remaining = seconds + stagger;
             if (frozen) return;
             // Tope de cuerpos: los mas viejos terminan primero.
             while (active.Count >= MaxActive) active[0].End(false);
