@@ -235,6 +235,13 @@ namespace SpellSimulator.Player
             Respawned?.Invoke(this);
         }
 
+        /// <summary>Pone al jugador en una pose fija sin la guarda de la terraza (lo usa el trailer: cada toma arranca igual).</summary>
+        public void PlaceAt(Vector3 position, float yaw)
+        {
+            guardUntil = -1f;
+            Place(position, yaw);
+        }
+
         private void Place(Vector3 position, float yaw)
         {
             Quaternion rotation = Quaternion.Euler(0f, yaw, 0f);

@@ -30,8 +30,14 @@ namespace SpellSimulator.Trailer
         /// <summary>Si no está vacío, usa los actores de esa otra toma (la misma escena vista con otra cámara).</summary>
         public string actorsFrom = "";
         public TrailerCameraSpec camera = new TrailerCameraSpec();
-        /// <summary>Entrada grabada (PC o VR) que se reproduce en la toma; vacío = sin entrada.</summary>
+        /// <summary>
+        /// Entrada grabada que se reproduce en la toma (nombre del archivo en <c>Data/Trailer/Input/</c>, sin extensión); vacío = sin
+        /// entrada. Se graba con «Trailer → Grabar entrada…».
+        /// </summary>
         public string input = "";
+        /// <summary>Cámara <c>player</c>: dónde arranca el jugador (relativo al ancla; vacío = donde esté) y hacia dónde mira.</summary>
+        public float[] playerStart = new float[0];
+        public float playerYaw;
     }
 
     [Serializable]
@@ -83,7 +89,10 @@ namespace SpellSimulator.Trailer
     [Serializable]
     public sealed class TrailerCameraSpec
     {
-        /// <summary><c>"spectator"</c> (una toma del modo espectador), <c>"path"</c> (recorrido entre poses) o <c>"actor"</c> (primera persona de un actor).</summary>
+        /// <summary>
+        /// <c>"spectator"</c> (una toma del modo espectador), <c>"path"</c> (recorrido entre poses), <c>"actor"</c> (primera persona de un
+        /// actor) o <c>"player"</c> (la cámara del jugador, para las tomas con entrada grabada).
+        /// </summary>
         public string mode = "spectator";
         /// <summary>spectator: Free, ThirdPerson, FirstPerson, Group, Aerial o Point.</summary>
         public string shot = "Aerial";

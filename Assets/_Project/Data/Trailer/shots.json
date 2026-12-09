@@ -61,6 +61,17 @@
       "preroll": 0.5,
       "actorsFrom": "01-aerea-multijugador",
       "camera": { "mode": "spectator", "shot": "ThirdPerson", "actor": 0 }
+    },
+    {
+      "id": "03-pc-prueba",
+      "seconds": 4,
+      "preroll": 1,
+      "anchor": "world",
+      "offset": [-6, 0, -33],
+      "playerStart": [0, 0, 6],
+      "playerYaw": 180,
+      "camera": { "mode": "player" },
+      "input": "pc-prueba"
     }
   ]
 }

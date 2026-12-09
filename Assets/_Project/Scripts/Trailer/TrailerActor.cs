@@ -273,8 +273,13 @@ namespace SpellSimulator.Trailer
             return GroundFromAbove(p);
         }
 
-        /// <summary>Piso más bajo con cara hacia arriba bajo el punto, mirando desde 60 m (pasa por debajo de copas y techos).</summary>
-        private Vector3 GroundFromAbove(Vector3 p)
+        private Vector3 GroundFromAbove(Vector3 p) => GroundBelow(p, feetOffset);
+
+        /// <summary>
+        /// Piso más bajo con cara hacia arriba bajo el punto, mirando desde 60 m (pasa por debajo de copas y techos), más
+        /// <paramref name="feetOffset"/>. Si no hay piso, devuelve el punto.
+        /// </summary>
+        public static Vector3 GroundBelow(Vector3 p, float feetOffset)
         {
             int n = Physics.RaycastNonAlloc(new Vector3(p.x, p.y + 60f, p.z), Vector3.down, GroundHits, 200f, ~0, QueryTriggerInteraction.Ignore);
             float best = float.PositiveInfinity;

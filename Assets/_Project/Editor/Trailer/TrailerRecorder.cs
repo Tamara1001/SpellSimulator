@@ -34,6 +34,7 @@ namespace SpellSimulator.EditorTools.Trailer
         private const string KeyWidth = "Trailer.Width";
         private const string KeyLog = "Trailer.Log";
         private const string KeyMontage = "Trailer.Montage";
+        private const string KeyInputRec = "Trailer.InputRec";
 
         private static readonly string ProjectRoot = Path.GetFullPath(Path.Combine(Application.dataPath, ".."));
         public static readonly string LogPath = Path.Combine(ProjectRoot, "Logs", "trailer.txt");
@@ -44,9 +45,14 @@ namespace SpellSimulator.EditorTools.Trailer
         private static TrailerDirector director;
         private static float shotDeadline;
         private static int recordedFrames;
+        private static TrailerShot currentShot;
+        private static bool started;
+        private static float startedReal;
 
         /// <summary>Se llama al terminar todas las tomas (lo engancha el montaje). Recibe la carpeta de salida.</summary>
         public static event Action<string> Finished;
+        /// <summary>Cada cuadro mientras se graba una entrada (índice desde 0). Lo usa la prueba HarnessTrailerInput.</summary>
+        public static event Action<int> RecordingFrame;
 
         static TrailerRecorder()
         {
@@ -64,10 +70,15 @@ namespace SpellSimulator.EditorTools.Trailer
         [MenuItem("SpellSimulator/Trailer/Grabar toma…")]
         public static void RecordOneMenu() => TrailerShotPicker.Open();
 
+        [MenuItem("SpellSimulator/Trailer/Grabar entrada de PC…")]
+        public static void RecordInputMenu() => TrailerShotPicker.Open(true);
+
         [MenuItem("SpellSimulator/Trailer/Cancelar grabación")]
         public static void Cancel()
         {
             StopRecorder();
+            TrailerInput.Stop();
+            Time.captureFramerate = 0;
             SessionState.EraseString(KeyPhase);
             AppendLog("CANCELADO a mano");
             if (EditorApplication.isPlaying) EditorApplication.isPlaying = false;
@@ -85,7 +96,18 @@ namespace SpellSimulator.EditorTools.Trailer
         /// <summary>Graba solo la toma <paramref name="id"/> (sin montaje).</summary>
         public static void RecordShot(string id, int width = 1920) => Start(new List<string> { id }, width, false);
 
-        private static void Start(List<string> ids, int width, bool montage)
+        /// <summary>
+        /// Graba la entrada de PC de la toma <paramref name="id"/> (su campo <c>input</c>): entra a Play, arma la toma con la cámara del
+        /// jugador y, tras el preroll, guarda teclado y mouse durante los segundos de la toma. No graba video.
+        /// </summary>
+        public static void RecordInput(string id)
+        {
+            TrailerShot shot = Find(LoadShots(), id);
+            if (shot == null || string.IsNullOrEmpty(shot.input)) { Debug.LogWarning($"[Trailer] La toma {id} no tiene «input»."); return; }
+            Start(new List<string> { id }, 1920, false, true);
+        }
+
+        private static void Start(List<string> ids, int width, bool montage, bool inputRec = false)
         {
             if (Busy) { Debug.LogWarning("[Trailer] Ya hay una grabación en curso (SpellSimulator/Trailer/Cancelar grabación)."); return; }
             if (ids.Count == 0) { Debug.LogWarning("[Trailer] No hay tomas en " + ShotsPath); return; }
@@ -97,6 +119,7 @@ namespace SpellSimulator.EditorTools.Trailer
             SessionState.SetString(KeyOut, outDir);
             SessionState.SetInt(KeyWidth, width);
             SessionState.SetBool(KeyMontage, montage);
+            SessionState.SetBool(KeyInputRec, inputRec);
             SessionState.SetString(KeyLog, $"RUNNING {DateTime.Now:yyyy-MM-dd HH:mm} commit {GitCommit()} -> {outDir}\n");
             File.WriteAllText(LogPath, SessionState.GetString(KeyLog, ""));
             SessionState.SetString(KeyPhase, "enter");
@@ -149,6 +172,9 @@ namespace SpellSimulator.EditorTools.Trailer
                     NextShot(index);
                     return;
                 }
+                Time.captureFramerate = FrameRate; // tiempo fijo desde el arranque: preroll, entrada y video iguales en cada corrida
+                currentShot = shot;
+                started = false;
                 director = TrailerDirector.Run(shot);
                 shotDeadline = Time.realtimeSinceStartup + ShotTimeoutSeconds;
                 recordedFrames = 0;
@@ -165,26 +191,73 @@ namespace SpellSimulator.EditorTools.Trailer
                     NextShot(index);
                     return;
                 }
-                if (controller == null && director.Elapsed >= director.RecordFrom)
-                    StartRecorder(Path.Combine(SessionState.GetString(KeyOut, ""), TrailerMath.SafeName(queue[index])),
-                        SessionState.GetInt(KeyWidth, 1920));
-                if (controller != null) recordedFrames++;
+                bool inputRec = SessionState.GetBool(KeyInputRec, false);
+                if (!started && director.Elapsed >= director.RecordFrom)
+                {
+                    started = true;
+                    startedReal = Time.realtimeSinceStartup;
+                    if (inputRec) BeginInputRecording();
+                    else
+                    {
+                        StartRecorder(Path.Combine(SessionState.GetString(KeyOut, ""), TrailerMath.SafeName(queue[index])),
+                            SessionState.GetInt(KeyWidth, 1920));
+                        if (!string.IsNullOrEmpty(currentShot.input) && !TrailerInput.BeginReplay(currentShot.input))
+                            AppendLog($"AVISO {queue[index]}: falta la entrada grabada «{currentShot.input}» (Trailer → Grabar entrada de PC…); sale sin entrada");
+                    }
+                }
+                if (started)
+                {
+                    if (inputRec) RecordingFrame?.Invoke(recordedFrames);
+                    recordedFrames++;
+                }
                 bool timeout = Time.realtimeSinceStartup > shotDeadline;
                 if (!director.Done && !timeout) return;
                 StopRecorder();
-                string actors = Summary(director);
+                string result;
+                if (inputRec)
+                {
+                    int frames = TrailerInput.EndRecording(currentShot.input);
+                    result = $"ENTRADA {(frames > 0 ? "OK" : "VACÍA")} {queue[index]} -> {TrailerInput.InputDir}/{currentShot.input}.pcinput.json ({frames} cuadros en {Time.realtimeSinceStartup - startedReal:0.0} s reales)";
+                }
+                else result = $"OK {queue[index]} {(TrailerInput.Frames > 0 ? $"entrada {TrailerInput.Frames} cuadros, " : "")}~{recordedFrames} ticks en {Time.realtimeSinceStartup - startedReal:0.0} s reales ({Summary(director)})";
+                if (currentShot.camera != null && currentShot.camera.mode == "player") result += " " + PlayerPose();
+                TrailerInput.Stop();
                 director.Stop();
                 director = null;
-                AppendLog(timeout ? $"FAIL {queue[index]}: tiempo agotado ({actors})" : $"OK {queue[index]} ~{recordedFrames} cuadros ({actors})");
+                AppendLog(timeout ? $"FAIL {queue[index]}: tiempo agotado" : result);
                 NextShot(index);
             }
         }
 
+        /// <summary>Grabar entrada: la vista de juego al frente y un aviso; desde acá cuenta lo que se toque.</summary>
+        private static void BeginInputRecording()
+        {
+            EditorApplication.ExecuteMenuItem("Window/General/Game");
+            EditorWindow game = EditorWindow.focusedWindow;
+            if (game != null) game.ShowNotification(new GUIContent($"Grabando entrada: {currentShot.seconds:0} s"), 2.0);
+            Application.targetFrameRate = FrameRate; // con tiempo fijo, a 60 cuadros reales el juego va a velocidad normal
+            TrailerInput.BeginRecording();
+            AppendLog($"grabando la entrada de {currentShot.id} ({currentShot.seconds:0.#} s)");
+        }
+
         private static void NextShot(int index)
         {
+            Time.captureFramerate = 0;
+            Application.targetFrameRate = -1;
+            TrailerInput.Stop();
             SessionState.SetInt(KeyIndex, index + 1);
             SessionState.SetString(KeyPhase, "next");
             EditorApplication.isPlaying = false;
+        }
+
+        /// <summary>Dónde terminó el jugador (para comparar una entrada grabada con su reproducción).</summary>
+        private static string PlayerPose()
+        {
+            var local = SpellSimulator.Core.PlayerRegistry.Local;
+            if (local == null || local.Root == null) return "";
+            Vector3 p = local.Root.position;
+            float yaw = local.Head != null ? local.Head.eulerAngles.y : local.Root.eulerAngles.y;
+            return string.Format(System.Globalization.CultureInfo.InvariantCulture, "[jugador al final: {0:0.00}, {1:0.00}, {2:0.00}; rumbo {3:0.0}]", p.x, p.y, p.z, yaw);
         }
 
         private static string Summary(TrailerDirector d)
@@ -311,20 +384,30 @@ namespace SpellSimulator.EditorTools.Trailer
     {
         private Vector2 scroll;
         private bool fourK;
+        private bool input;
 
-        public static void Open() => GetWindow<TrailerShotPicker>(true, "Grabar toma", true);
+        public static void Open(bool recordInput = false)
+        {
+            var w = GetWindow<TrailerShotPicker>(true, recordInput ? "Grabar entrada de PC" : "Grabar toma", true);
+            w.input = recordInput;
+        }
 
         private void OnGUI()
         {
             TrailerShotList list = TrailerRecorder.LoadShots();
-            fourK = EditorGUILayout.Toggle("4K", fourK);
+            if (input)
+                EditorGUILayout.HelpBox("Elegí la toma; entra a Play y, tras el preroll, graba teclado y mouse durante la toma. " +
+                    "No toques nada hasta que aparezca «Grabando entrada». Ver la guía en Docs/TRAILER_PLAN.md.", MessageType.Info);
+            else fourK = EditorGUILayout.Toggle("4K", fourK);
             scroll = EditorGUILayout.BeginScrollView(scroll);
             foreach (var s in list.shots)
             {
-                if (s == null) continue;
-                if (GUILayout.Button($"{s.id}  ({s.seconds:0.#} s, {s.actors?.Length ?? 0} actores)"))
+                if (s == null || (input && string.IsNullOrEmpty(s.input))) continue;
+                string extra = string.IsNullOrEmpty(s.input) ? "" : TrailerInput.Exists(s.input) ? ", entrada grabada" : ", SIN entrada";
+                if (GUILayout.Button($"{s.id}  ({s.seconds:0.#} s, {s.actors?.Length ?? 0} actores{extra})"))
                 {
-                    TrailerRecorder.RecordShot(s.id, fourK ? 3840 : 1920);
+                    if (input) TrailerRecorder.RecordInput(s.id);
+                    else TrailerRecorder.RecordShot(s.id, fourK ? 3840 : 1920);
                     Close();
                     GUIUtility.ExitGUI();
                 }

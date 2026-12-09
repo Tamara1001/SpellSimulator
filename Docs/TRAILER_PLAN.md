@@ -42,6 +42,25 @@ Objetivo: un trailer para YouTube que se vuelve a grabar solo con cada update. L
 - [x] 1 Grabador + paquete (2026-12-09)
 - [x] 3 Actores + primera toma aérea de prueba (2026-12-09; clip enviado a Tamara)
 - [x] 2 Tomas como datos y menú «Grabar todo» (2026-12-09)
-- [ ] 4 Entrada de PC
+- [x] 4 Entrada de PC (2026-12-09; probada con teclado virtual: la reproducción termina en la misma pose)
 - [ ] 5 Entrada de VR
 - [x] 6 Montaje (2026-12-09; sin música hasta elegir una libre de derechos)
+
+## Guía para Tamara
+
+### Regrabar todo
+
+1. Con el Editor abierto en Pradera y sin Play: **SpellSimulator → Trailer → Grabar todo** (o «Grabar todo (4K)»). No toques el Editor mientras graba: entra y sale de Play una vez por toma.
+2. Al terminar, los clips y el borrador están en `Recordings/Trailer/<commit>/` (`<toma>.mp4` y `trailer.mp4`). El resultado de cada toma queda en `Logs/trailer.txt`.
+3. Para cambiar el orden, los cortes o la música: `Data/Trailer/edit.json`, y después **Trailer → Armar borrador** (no regraba). La música va en una carpeta fuera de `Assets` (por ejemplo `Trailer/musica.mp3`, con su ruta en `"music"`) y tiene que ser libre de derechos.
+
+### Agregar o cambiar una toma
+
+Cada toma es una entrada de `Data/Trailer/shots.json`: `id`, `seconds`, `anchor`/`offset` (dónde pasa), `actors` (cada uno con `look`, `start`, `yaw` y `actions`: `walk`, `face`, `draw`, `cast`, `idle`) y `camera` (`spectator` con `shot` Aerial/Group/ThirdPerson/FirstPerson y `actor`, `path` con `keys` de posición y giro, o `player`). Para probar una sola: **Trailer → Grabar toma…**.
+
+### Grabar tu entrada de PC (5–10 s)
+
+1. En `shots.json`, una toma con `"camera": { "mode": "player" }`, `"playerStart"` y `"playerYaw"` (dónde arrancás, relativo al `offset`) y `"input": "<nombre>"`. Elegí una zona que cambie poco.
+2. **Trailer → Grabar entrada de PC…** y elegí la toma. Entra a Play, te pone en la pose de inicio y, tras el `preroll`, aparece «Grabando entrada»: desde ahí cuenta todo lo que hagas con teclado y mouse durante `seconds` segundos. El juego corre a 60 cuadros fijos.
+3. Queda en `Data/Trailer/Input/<nombre>.pcinput.json` (commitealo). Desde ahí, «Grabar todo» la reproduce sola en esa toma, cuadro a cuadro. Si algo del mapa cambia donde jugaste, la toma puede salir distinta: volvé a grabarla.
+4. Prueba sin manos: **Trailer → Prueba: entrada de PC** graba la toma `03-pc-prueba` con un teclado virtual; después «Grabar toma… → 03-pc-prueba». En `Logs/trailer.txt` la pose final de «ENTRADA» y la de «OK» tienen que coincidir.

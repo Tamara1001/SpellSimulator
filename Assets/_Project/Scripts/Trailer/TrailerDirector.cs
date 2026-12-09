@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 using SpellSimulator.Core;
+using SpellSimulator.Player;
 using SpellSimulator.Player.Spectator;
 using SpellSimulator.UI;
 
@@ -60,12 +61,30 @@ namespace SpellSimulator.Trailer
             for (int i = 0; i < specs.Length; i++)
                 actors.Add(TrailerActor.Create(specs[i], TrailerActor.FirstOwnerId + i, Anchor, transform));
 
+            if (shot.camera != null && shot.camera.mode == "player") PlacePlayer(shot);
             SetupCamera(shot.camera ?? new TrailerCameraSpec());
             Debug.Log($"[Trailer] toma «{shot.id}»: {actors.Count} actores, cámara {shot.camera?.mode}/{shot.camera?.shot}, {shot.seconds:0.0} s");
         }
 
+        /// <summary>Toma con la cámara del jugador: sin tutorial (barreras y guías apagadas) y en la pose de los datos.</summary>
+        private void PlacePlayer(TrailerShot shot)
+        {
+            World.TowerTutorial tutorial = World.TowerTutorial.Instance;
+            if (tutorial != null) tutorial.Skip();
+            var spawn = FindFirstObjectByType<PlayerSpawn>();
+            if (spawn != null && shot.playerStart != null && shot.playerStart.Length >= 2)
+            {
+                var movement = spawn.GetComponent<PlayerMovement>();
+                Vector3 p = TrailerActor.GroundBelow(Anchor + TrailerMath.Vec(shot.playerStart), movement != null ? movement.FeetOffset : 0.85f);
+                spawn.PlaceAt(p, shot.playerYaw);
+            }
+            var look = FindFirstObjectByType<PlayerLook>();
+            if (look != null) look.ResetPitch();
+        }
+
         private void SetupCamera(TrailerCameraSpec spec)
         {
+            if (spec.mode == "player") return; // la cámara del jugador, tal cual (con HUD)
             SpectatorCamera spectator = SpectatorCamera.Instance;
             enteredSpectator = spectator != null && spectator.Enter();
             cam = Camera.main;
