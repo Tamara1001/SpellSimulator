@@ -448,7 +448,8 @@ namespace SpellSimulator.EditorTools.Map
         {
             Vector3 at = parent.position + TowerBuilder.Polar(TowerBuilder.WallRadius(faceAngle, 0.07f), faceAngle, floorY + height);
             Vector3 viewer = parent.position + new Vector3(0f, floorY + height, 0f);
-            Note(parent, material, name, at, viewer, line1 + "\n" + line2, 1.3f, 0.5f, 0.62f);
+            // carteles21: fijo contra el muro (antes flotaba a 7 cm: un golpe o el viento lo despegaba y quedaba suelto en el paso).
+            Note(parent, material, name, at, viewer, line1 + "\n" + line2, 1.3f, 0.5f, 0.62f, false, false);
         }
 
         /// <summary>Mini-rotulo de estacion opcional (0,90 x 0,28 m, una linea).</summary>

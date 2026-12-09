@@ -5,6 +5,10 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-09 — Carteles (carteles21): los carteles de pared de la torre quedan fijos
+
+- Revisión de todos los carteles de tutorial contra la línea de juego de cada estación: los de las zonas, el Archivo, los juguetes, el piso de dibujo y la terraza no tapan. Los de pared de la torre (`MapTutorial.WallCard`: `Note_Tutorial_Door`, `Ink`, `Book`, `Cloth`, `Practice`, `Pile`) quedan fijos (antes flotaban a 7 cm y se despegaban). Los del piso 2 los reubica piso-agarre21. Necesita Build del mapa.
+
 ## 2026-12-09 — Espejo de la torre más grande: luna de 1,30 × 2,30 m y más rango (espejo21)
 
 - Tamara: «sigue siendo chico». La build intermedia 2 (a420f774) sí aplicó la luna de 0,90 × 1,90 m de espejo18 (`Wha_MirrorPane`: semiejes 0,45 × 0,95). Pero es un óvalo: arriba se angosta, y a la altura del sombrero quedaban 27 cm de medio ancho. Además, en VR el reflejo se apagaba a 3,5 m del vidrio.
