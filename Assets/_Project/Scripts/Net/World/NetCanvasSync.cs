@@ -5,6 +5,8 @@ using UnityEngine;
 using SpellSimulator.Canvas;
 using SpellSimulator.Casting;
 using SpellSimulator.Core;
+using SpellSimulator.Player;
+using SpellSimulator.World;
 
 namespace SpellSimulator.Net
 {
@@ -16,11 +18,19 @@ namespace SpellSimulator.Net
     /// lienzos con trazos. Los trazos se identifican por (duenio, id): dos jugadores dibujando a la vez en el mismo lienzo no chocan.
     /// Lo que llega de la red no dispara un lanzamiento: el lanzamiento lo propone quien cerro el anillo (ver <see cref="NetCast"/>); aca solo se
     /// actualiza la fase del sello (preparado, armado) de forma diferida.
+    /// multiplayer22: también las calcomanías de tinta (<see cref="Inscribable"/>: dibujar o estampar sobre el piso, las paredes, las mesas y
+    /// las cajas). Se crean en juego, así que antes no estaban en la lista: los demás no veían esa tinta y el hechizo de un cliente desde el piso
+    /// quedaba solo en su máquina. Ahora el anfitrión les da un id (rango <see cref="FirstDecalId"/>), todos arman la suya en el mismo lugar
+    /// (con un rayo a la superficie) y los trazos viajan como en cualquier lienzo. Quien entra tarde recibe las vivas antes que los trazos.
     /// </summary>
     public sealed class NetCanvasSync
     {
         // Un sello entero dibujado de golpe pasa de 1264 bytes (maximo de un mensaje Reliable): todo va fragmentado y en orden.
-        private const string MOps = "sc.ops", MFull = "sc.full", MRej = "sc.rej";
+        private const string MOps = "sc.ops", MFull = "sc.full", MRej = "sc.rej", MDecalReq = "sc.dreq", MDecal = "sc.decal";
+        /// <summary>Ids de las calcomanías (multiplayer22): rango propio, lejos de los lienzos de cuerpos creados en juego (NetWorld, desde 1000).</summary>
+        public const ushort FirstDecalId = 30000, LastDecalId = 39999;
+        private const float MinDecalSize = 0.1f, MaxDecalSize = 4f;
+        private const int MaxDecalRecords = 64;
         private const float TickInterval = 0.05f, EvalQuiet = 0.25f;
         private const int MaxPointsPerOp = 20000;
         private const float MaxReach = 15f;
@@ -72,6 +82,16 @@ namespace SpellSimulator.Net
         private readonly List<ulong> scratchTargets = new List<ulong>(8);
         private byte[] scratchRaw = new byte[1024];
         private byte[] scratchStroke = new byte[1024];
+
+        // Calcomanías (multiplayer22).
+        private struct DecalRecord { public Vector3 position; public Quaternion rotation; public float size; }
+        private readonly Dictionary<InscribedDecal, ushort> decalIds = new Dictionary<InscribedDecal, ushort>(16);
+        private readonly Dictionary<ushort, InscribedDecal> pendingDecals = new Dictionary<ushort, InscribedDecal>(8); // cliente: pedidas, sin id todavía
+        private readonly Dictionary<ushort, DecalRecord> decalRecords = new Dictionary<ushort, DecalRecord>(16);      // anfitrión: vivas, para quien entra tarde
+        private readonly RaycastHit[] decalHits = new RaycastHit[8];
+        private ushort nextDecalId = FirstDecalId;
+        private ushort nextDecalRequest = 1;
+        private Inscribable anySurface;
 
         /// <summary>Log de cada operación de dibujo (mandar y recibir). Solo para depurar: cuesta mucho en el Quest y en builds.</summary>
         public static bool VerboseLog;
@@ -130,6 +150,10 @@ namespace SpellSimulator.Net
             cm.RegisterNamedMessageHandler(MOps, OnOps);
             cm.RegisterNamedMessageHandler(MFull, OnFull);
             cm.RegisterNamedMessageHandler(MRej, OnRejected);
+            cm.RegisterNamedMessageHandler(MDecalReq, OnDecalRequest);
+            cm.RegisterNamedMessageHandler(MDecal, OnDecal);
+            Inscribable.DecalCreated += OnDecalCreated;
+            Inscribable.DecalRemoved += OnDecalRemoved;
         }
 
         public void End()
@@ -138,7 +162,11 @@ namespace SpellSimulator.Net
             {
                 var cm = nm.CustomMessagingManager;
                 cm.UnregisterNamedMessageHandler(MOps); cm.UnregisterNamedMessageHandler(MFull); cm.UnregisterNamedMessageHandler(MRej);
+                cm.UnregisterNamedMessageHandler(MDecalReq); cm.UnregisterNamedMessageHandler(MDecal);
             }
+            Inscribable.DecalCreated -= OnDecalCreated;
+            Inscribable.DecalRemoved -= OnDecalRemoved;
+            decalIds.Clear(); pendingDecals.Clear(); decalRecords.Clear();
             foreach (var s in states) if (s.canvas != null) s.canvas.Session.SetOwnerForNewStrokes(0);
             states.Clear(); byId.Clear(); byCanvas.Clear();
         }
@@ -151,7 +179,10 @@ namespace SpellSimulator.Net
         }
 
         /// <summary>Registra el lienzo de un cuerpo creado en juego (clon de suministro, papel reciclado) con un id que ambas maquinas calculan igual.</summary>
-        public void RegisterDynamic(DrawingCanvas canvas, ushort cid)
+        public void RegisterDynamic(DrawingCanvas canvas, ushort cid) => RegisterDynamic(canvas, cid, false);
+
+        /// <param name="sendExisting">True: los trazos que ya tiene se mandan como nuevos (calcomanía propia que se dibujó mientras esperaba su id).</param>
+        private void RegisterDynamic(DrawingCanvas canvas, ushort cid, bool sendExisting)
         {
             if (canvas == null || byId.ContainsKey(cid)) return;
             var s = new State { canvas = canvas, id = cid };
@@ -159,7 +190,7 @@ namespace SpellSimulator.Net
             byId[cid] = s;
             byCanvas[canvas] = s;
             canvas.Session.SetOwnerForNewStrokes(PlayerRegistry.LocalOwnerId);
-            SnapshotKnown(s);
+            if (!sendExisting) SnapshotKnown(s); // si no, known vacío y marcas en -1: el próximo tick manda todo lo suyo
         }
 
         public void UnregisterDynamic(ushort cid)
@@ -416,7 +447,7 @@ namespace SpellSimulator.Net
             for (int i = strokes.Count - 1; i >= 0; i--)
                 if (strokes[i].OwnerId == owner && strokes[i].StrokeId == id) { strokes.RemoveAt(i); s.canvas.Session.MarkChanged(); }
             SnapshotKnown(s);
-            if (CanDraw(s.canvas)) s.canvas.Redraw();
+            RedrawOrMark(s.canvas);
             s.evalAt = Time.unscaledTime + EvalQuiet;
         }
 
@@ -469,7 +500,7 @@ namespace SpellSimulator.Net
                     default: ok = false; return;
                 }
             }
-            if (redraw && CanDraw(canvas)) canvas.Redraw();
+            if (redraw) RedrawOrMark(canvas);
             if (synced) RememberTrackers(s);
             s.evalAt = Time.unscaledTime + EvalQuiet;
         }
@@ -488,6 +519,17 @@ namespace SpellSimulator.Net
 
         private static bool CanDraw(DrawingCanvas c) => c != null && c.isActiveAndEnabled && c.GetRenderTexture() != null;
 
+        /// <summary>
+        /// multiplayer22: pinta ahora o, si el lienzo está apagado o sin textura (papel guardado, recién creado), lo marca para redibujarlo
+        /// entero al prenderse. Antes esos trazos quedaban en la sesión pero no se veían.
+        /// </summary>
+        private static void RedrawOrMark(DrawingCanvas c)
+        {
+            if (c == null) return;
+            if (CanDraw(c)) c.Redraw();
+            else c.MarkStale();
+        }
+
         private void ApplyAdd(State s, Stroke st, ref bool redraw)
         {
             var session = s.canvas.Session;
@@ -495,6 +537,7 @@ namespace SpellSimulator.Net
             AddRemote(session, st);
             s.known.Add(new Known { owner = st.OwnerId, id = st.StrokeId, points = st.Points.Count });
             if (CanDraw(s.canvas)) s.canvas.DrawRange(st.Points, 0, st.Width); // un solo cambio de RenderTexture (H9)
+            else s.canvas.MarkStale();
         }
 
         private void ApplyExtend(State s, Stroke part, int from)
@@ -508,6 +551,7 @@ namespace SpellSimulator.Net
                 for (int p = 0; p < part.Points.Count; p++) st.Points.Add(part.Points[p]);
                 // Desde el último punto de ESTE trazo (no del último que pintó el lienzo, que puede ser de otro jugador), todo junto (H9).
                 if (CanDraw(s.canvas)) s.canvas.DrawRange(st.Points, from, st.Width);
+                else s.canvas.MarkStale();
                 for (int k = 0; k < s.known.Count; k++)
                     if (s.known[k].owner == st.OwnerId && s.known[k].id == st.StrokeId) { var kk = s.known[k]; kk.points = st.Points.Count; s.known[k] = kk; }
                 return;
@@ -519,6 +563,8 @@ namespace SpellSimulator.Net
         /// <summary>Servidor: manda a un cliente nuevo todos los lienzos que tienen trazos.</summary>
         public void SendFull(ulong clientId)
         {
+            // Primero las calcomanías vivas (mismo canal, en orden): cuando lleguen los trazos, el lienzo ya existe allá.
+            foreach (var kv in decalRecords) SendDecal(kv.Key, ulong.MaxValue, 0, kv.Value, clientId);
             var blobs = new List<KeyValuePair<ushort, byte[]>>();
             int size = 4 + 2;
             foreach (var s in states)
@@ -550,6 +596,8 @@ namespace SpellSimulator.Net
             {
                 mismatch = true;
                 Debug.LogError($"[NetCanvas] Los lienzos del anfitrion son distintos de los tuyos (huella {remote:X8} contra {fingerprint:X8}): el dibujo compartido queda apagado.");
+                // multiplayer22: antes solo quedaba en el log y parecía que «no se ve la tinta de los demás».
+                Hud.Notify("net.canvasmismatch", "Tu versión del juego no coincide con la del anfitrión: no vas a ver la tinta de los demás.", 8f);
                 return;
             }
             r.ReadValueSafe(out ushort count);
@@ -564,11 +612,198 @@ namespace SpellSimulator.Net
                 if (decoded == null) continue;
                 s.canvas.Session.Clear();
                 foreach (var st in decoded.Strokes) AddRemote(s.canvas.Session, st);
-                if (CanDraw(s.canvas)) s.canvas.Redraw();
+                RedrawOrMark(s.canvas);
                 SnapshotKnown(s);
                 s.evalAt = Time.unscaledTime + EvalQuiet;
             }
         }
+
+        // ---------------------------------------------------------------- calcomanías (multiplayer22)
+
+        /// <summary>
+        /// Se creó una calcomanía en esta máquina. Anfitrión: le da id, la registra y la anuncia. Cliente: la pide al anfitrión (con un número de
+        /// pedido); los trazos que haga mientras tanto se mandan cuando llega el id.
+        /// </summary>
+        private void OnDecalCreated(InscribedDecal decal)
+        {
+            if (decal == null || decal.Canvas == null || decalIds.ContainsKey(decal)) return;
+            DecalRecord rec = RecordOf(decal);
+            if (isServer)
+            {
+                ushort id = AllocateDecalId();
+                RegisterDynamic(decal.Canvas, id, false);
+                decalIds[decal] = id;
+                Remember(id, rec);
+                SendDecal(id, NetworkManager.ServerClientId, 0, rec, null);
+                return;
+            }
+            // Los trazos que haga antes de tener id ya salen con mi dueño (si no, quedarían con el 0 del anfitrión y él rechazaría sus alargues).
+            decal.Canvas.Session.SetOwnerForNewStrokes(PlayerRegistry.LocalOwnerId);
+            ushort req = nextDecalRequest++;
+            if (nextDecalRequest == 0) nextDecalRequest = 1;
+            pendingDecals[req] = decal;
+            using (var w = new FastBufferWriter(48, Allocator.Temp))
+            {
+                w.WriteValueSafe(req);
+                w.WriteValueSafe(rec.position);
+                w.WriteValueSafe(rec.rotation);
+                w.WriteValueSafe(rec.size);
+                nm.CustomMessagingManager.SendNamedMessage(MDecalReq, NetworkManager.ServerClientId, w, NetworkDelivery.ReliableFragmentedSequenced);
+            }
+        }
+
+        /// <summary>Una calcomanía se destruyó en esta máquina: sale de la lista (cada máquina descarta las suyas; lo que llegue para ella se ignora).</summary>
+        private void OnDecalRemoved(InscribedDecal decal)
+        {
+            if ((object)decal == null) return;
+            if (decalIds.TryGetValue(decal, out ushort id))
+            {
+                decalIds.Remove(decal);
+                UnregisterDynamic(id);
+                decalRecords.Remove(id);
+            }
+            ushort pending = 0;
+            foreach (var kv in pendingDecals) if ((object)kv.Value == (object)decal) { pending = kv.Key; break; }
+            if (pending != 0) pendingDecals.Remove(pending);
+        }
+
+        /// <summary>Anfitrión: un cliente pide una calcomanía. Se valida lo barato, se arma la del anfitrión y se anuncia a todos con su id.</summary>
+        private void OnDecalRequest(ulong sender, FastBufferReader r)
+        {
+            if (!isServer) return;
+            r.ReadValueSafe(out ushort req);
+            r.ReadValueSafe(out Vector3 position);
+            r.ReadValueSafe(out Quaternion rotation);
+            r.ReadValueSafe(out float size);
+            if (!(size >= MinDecalSize && size <= MaxDecalSize) || !IsFinite(position) || decalRecords.Count >= MaxDecalRecords) return;
+            IPlayerContext p = PlayerRegistry.ById((int)sender);
+            if (p != null && p.Root != null && Vector3.Distance(p.Root.position, position) > MaxReach) return;
+            var rec = new DecalRecord { position = position, rotation = Normalized(rotation), size = size };
+            InscribedDecal decal = BuildDecal(rec);
+            if (decal == null) return;
+            ushort id = AllocateDecalId();
+            RegisterDynamic(decal.Canvas, id, false);
+            decalIds[decal] = id;
+            Remember(id, rec);
+            SendDecal(id, sender, req, rec, null);
+        }
+
+        /// <summary>
+        /// Cliente: el anfitrión anunció una calcomanía. Si es la que pedí, la mía toma ese id (y manda lo que ya dibujé); si no, armo una igual.
+        /// </summary>
+        private void OnDecal(ulong sender, FastBufferReader r)
+        {
+            if (isServer) return;
+            r.ReadValueSafe(out ushort id);
+            r.ReadValueSafe(out ulong owner);
+            r.ReadValueSafe(out ushort req);
+            r.ReadValueSafe(out Vector3 position);
+            r.ReadValueSafe(out Quaternion rotation);
+            r.ReadValueSafe(out float size);
+            if (byId.ContainsKey(id)) return;
+            if (owner == nm.LocalClientId && req != 0 && pendingDecals.TryGetValue(req, out InscribedDecal mine))
+            {
+                pendingDecals.Remove(req);
+                if (mine == null || mine.Canvas == null) return; // se descartó mientras esperaba
+                RegisterDynamic(mine.Canvas, id, true);
+                decalIds[mine] = id;
+                return;
+            }
+            if (owner == nm.LocalClientId) return; // la mía, ya descartada
+            InscribedDecal decal = BuildDecal(new DecalRecord { position = position, rotation = Normalized(rotation), size = size });
+            if (decal == null) return;
+            RegisterDynamic(decal.Canvas, id, false);
+            decalIds[decal] = id;
+        }
+
+        private void SendDecal(ushort id, ulong owner, ushort req, DecalRecord rec, ulong? only)
+        {
+            using (var w = new FastBufferWriter(56, Allocator.Temp))
+            {
+                w.WriteValueSafe(id);
+                w.WriteValueSafe(owner);
+                w.WriteValueSafe(req);
+                w.WriteValueSafe(rec.position);
+                w.WriteValueSafe(rec.rotation);
+                w.WriteValueSafe(rec.size);
+                if (only.HasValue) nm.CustomMessagingManager.SendNamedMessage(MDecal, only.Value, w, NetworkDelivery.ReliableFragmentedSequenced);
+                else
+                {
+                    scratchTargets.Clear();
+                    foreach (ulong c in nm.ConnectedClientsIds) if (c != NetworkManager.ServerClientId) scratchTargets.Add(c);
+                    if (scratchTargets.Count > 0) nm.CustomMessagingManager.SendNamedMessage(MDecal, scratchTargets, w, NetworkDelivery.ReliableFragmentedSequenced);
+                }
+            }
+        }
+
+        /// <summary>Arma una calcomanía venida de la red: busca con un rayo la superficie que tiene detrás (para pegarse a ella) y no la vuelve a anunciar.</summary>
+        private InscribedDecal BuildDecal(DecalRecord rec)
+        {
+            Collider collider = FindSurface(rec.position, rec.rotation, out Inscribable surface);
+            if (surface == null)
+            {
+                if (anySurface == null) anySurface = Object.FindFirstObjectByType<Inscribable>();
+                surface = anySurface;
+            }
+            if (surface == null) return null;
+            DrawingCanvas canvas;
+            Inscribable.SuppressDecalEvents = true;
+            try { canvas = surface.CreateDecalAt(rec.position, rec.rotation, rec.size, collider); }
+            finally { Inscribable.SuppressDecalEvents = false; }
+            return canvas != null ? canvas.GetComponent<InscribedDecal>() : null;
+        }
+
+        /// <summary>Superficie dibujable detrás de la calcomanía: su frente apunta a la superficie (está 6 mm afuera).</summary>
+        private Collider FindSurface(Vector3 position, Quaternion rotation, out Inscribable surface)
+        {
+            surface = null;
+            Vector3 into = rotation * Vector3.forward;
+            int n = Physics.RaycastNonAlloc(position - into * 0.05f, into, decalHits, 0.2f, ~0, QueryTriggerInteraction.Ignore);
+            Collider best = null;
+            float bestDistance = float.MaxValue;
+            for (int i = 0; i < n; i++)
+            {
+                Collider c = decalHits[i].collider;
+                if (c == null || decalHits[i].distance >= bestDistance) continue;
+                Inscribable ins = c.GetComponentInParent<Inscribable>();
+                if (ins == null) continue;
+                best = c; surface = ins; bestDistance = decalHits[i].distance;
+            }
+            return best;
+        }
+
+        private ushort AllocateDecalId()
+        {
+            for (int tries = 0; tries <= LastDecalId - FirstDecalId; tries++)
+            {
+                ushort id = nextDecalId;
+                nextDecalId = nextDecalId >= LastDecalId ? FirstDecalId : (ushort)(nextDecalId + 1);
+                if (!byId.ContainsKey(id)) return id;
+            }
+            return nextDecalId;
+        }
+
+        private void Remember(ushort id, DecalRecord rec)
+        {
+            if (decalRecords.Count < MaxDecalRecords) decalRecords[id] = rec;
+        }
+
+        private static DecalRecord RecordOf(InscribedDecal decal)
+        {
+            Transform t = decal.transform;
+            return new DecalRecord { position = t.position, rotation = t.rotation, size = t.localScale.x };
+        }
+
+        private static bool IsFinite(Vector3 v) => !(float.IsNaN(v.x) || float.IsNaN(v.y) || float.IsNaN(v.z) || float.IsInfinity(v.x) || float.IsInfinity(v.y) || float.IsInfinity(v.z));
+
+        private static Quaternion Normalized(Quaternion q)
+        {
+            float m = Mathf.Sqrt(q.x * q.x + q.y * q.y + q.z * q.z + q.w * q.w);
+            return m > 1e-4f && !float.IsNaN(m) ? new Quaternion(q.x / m, q.y / m, q.z / m, q.w / m) : Quaternion.identity;
+        }
+
+        /// <summary>Calcomanías registradas en red en esta máquina (pruebas y diagnóstico).</summary>
+        public int DecalCount => decalIds.Count;
 
         // ---------------------------------------------------------------- consulta (pruebas)
 

@@ -30,6 +30,19 @@ namespace SpellSimulator.World
 
         private static readonly List<InscribedDecal> decals = new List<InscribedDecal>();
 
+        /// <summary>
+        /// multiplayer22: se creó una calcomanía en esta máquina (la sincroniza <c>Net.NetCanvasSync</c>: los demás arman la suya en el mismo
+        /// lugar y los trazos viajan como los de cualquier lienzo). No se avisa mientras <see cref="SuppressDecalEvents"/> (la que vino de la red).
+        /// </summary>
+        public static event System.Action<InscribedDecal> DecalCreated;
+        /// <summary>multiplayer22: una calcomanía se destruyó (descarte, reinicio, superficie rota).</summary>
+        public static event System.Action<InscribedDecal> DecalRemoved;
+        /// <summary>multiplayer22: true mientras la red arma una calcomanía que pidió otra máquina (no se vuelve a anunciar).</summary>
+        public static bool SuppressDecalEvents;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetDecalEvents() { DecalCreated = null; DecalRemoved = null; SuppressDecalEvents = false; }
+
         public static int DecalCount => decals.Count;
 
         public void Configure(float size, Material decal, Material brush, SpellCaster spellCaster)
@@ -54,10 +67,19 @@ namespace SpellSimulator.World
             // Piso: el borde de arriba se aleja de quien mira. Pared: el borde de arriba es arriba.
             if (Mathf.Abs(normal.y) < 0.6f || top.sqrMagnitude < 1e-4f) top = Vector3.up;
             Quaternion rotation = Quaternion.LookRotation(-normal, top);
+            return CreateDecalAt(hit.point + normal * 0.006f, rotation, size, hit.collider);
+        }
 
+        /// <summary>
+        /// multiplayer22: arma una calcomanía con posición y giro ya calculados (su frente apunta a la superficie). La usa
+        /// <see cref="CreateDecal"/> y la red, para copiar la de otro jugador. <paramref name="surface"/>: el collider al que se pega (puede ser null).
+        /// </summary>
+        public DrawingCanvas CreateDecalAt(Vector3 position, Quaternion rotation, float size, Collider surface)
+        {
+            if (decalMaterial == null || brushMaterial == null || size <= 0f) return null;
             var go = new GameObject("InkDecal") { layer = LayerMask.NameToLayer("Canvas") };
             go.SetActive(false); // los componentes se despiertan al activarlo, con todo ya configurado
-            go.transform.SetPositionAndRotation(hit.point + normal * 0.006f, rotation);
+            go.transform.SetPositionAndRotation(position, rotation);
             go.transform.localScale = new Vector3(size, size, 0.02f);
 
             go.AddComponent<MeshFilter>().sharedMesh = Quad();
@@ -74,11 +96,12 @@ namespace SpellSimulator.World
             var canvas = go.AddComponent<DrawingCanvas>();
             canvas.Prepare(Mathf.Clamp(Mathf.RoundToInt(Mathf.Max(pixelsPerMeter * size, 384f)), 128, 1024), brushMaterial, new Color(0f, 0f, 0f, 0f), 0.02f, EmissionSide.InkSide);
             var decal = go.AddComponent<InscribedDecal>();
-            decal.Init(canvas, caster, hit.collider, size);
+            decal.Init(canvas, caster, surface, size);
             decal.SetOwner(this);
             go.SetActive(true);
 
             Register(decal);
+            if (!SuppressDecalEvents) DecalCreated?.Invoke(decal);
             return canvas;
         }
 
@@ -103,7 +126,11 @@ namespace SpellSimulator.World
             }
         }
 
-        internal static void Unregister(InscribedDecal decal) => decals.Remove(decal);
+        internal static void Unregister(InscribedDecal decal)
+        {
+            decals.Remove(decal);
+            DecalRemoved?.Invoke(decal);
+        }
 
         /// <summary>Borra todas las calcomanias (reinicio del mundo).</summary>
         public static void ClearAll()

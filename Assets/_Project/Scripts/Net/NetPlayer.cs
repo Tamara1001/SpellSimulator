@@ -80,12 +80,14 @@ namespace SpellSimulator.Net
             public Quaternion HeadRotation;
             public NetHandPose Left, Right;
             public NetBodyPose Body;
+            public bool HoldsMain, HoldsSecondary; // multiplayer22: qué sostiene cada mano (PC: el brazo va a la esfera o cuelga)
         }
         private readonly double[] bufferTimes = new double[PoseBufferMath.Capacity];
         private readonly PoseSample[] bufferSamples = new PoseSample[PoseBufferMath.Capacity];
         private int bufferCount;
         private bool bufferStarted;
         private ushort bufferStamp;
+        private NetHeadPose bufferHeader; // última cabecera recibida (marca y contenido): una muestra igual no se suma dos veces
         private double bufferNewest, playTime;
         private Vector3 curHead = StandingHead, curMain = DefaultMain, curSecondary = DefaultSecondary;
         private Quaternion curHeadRotation = Quaternion.identity;
@@ -95,6 +97,8 @@ namespace SpellSimulator.Net
         private readonly float[] curLeftCurls = new float[NetHandMath.Digits], curRightCurls = new float[NetHandMath.Digits];
         private readonly float[] curlsA = new float[NetHandMath.Digits], curlsB = new float[NetHandMath.Digits];
         private BodyPose curBody;
+        private bool curHoldsMain = true, curHoldsSecondary = true;
+        private PlayerInteractor localInteractor; // dueño: qué sostiene cada mano (multiplayer22)
         // Dueño: últimas esferas conocidas (las pruebas con driver no tienen manos).
         private Vector3 lastMainLocal = DefaultMain, lastSecondaryLocal = DefaultSecondary;
         private static MaterialPropertyBlock block;
@@ -353,7 +357,7 @@ namespace SpellSimulator.Net
             }
             // Con las dos manos de VR seguidas, las esferas no hacen falta (los demás no las muestran).
             bool spheres = left.Valid == 0 || right.Valid == 0;
-            NetHeadPose next = NetHeadPose.Encode(0, headLocal, headRotation, spheres, mainLocal, secondLocal);
+            NetHeadPose next = NetHeadPose.Encode(0, headLocal, headRotation, spheres, mainLocal, secondLocal, driver == null ? LocalHoldFlags() : (byte)0);
             NetHeadPose current = headPose.Value;
             if (current.Valid && next.SameContent(current) && left.Equals(leftHandPose.Value) && right.Equals(rightHandPose.Value) && body.Equals(bodyPose.Value))
                 return; // quieto: no se manda nada (el remoto se queda en la última pose)
@@ -362,6 +366,17 @@ namespace SpellSimulator.Net
             bodyPose.Value = body;
             next.Stamp = NetHeadPose.StampFor(Time.unscaledTime);
             headPose.Value = next;
+        }
+
+        /// <summary>Dueño (multiplayer22): qué sostiene cada mano, para que los demás sepan si el brazo va a la esfera o cuelga.</summary>
+        private byte LocalHoldFlags()
+        {
+            if (localInteractor == null)
+            {
+                IPlayerContext local = PlayerRegistry.Local;
+                if (local == null || local.Root == null || !local.Root.TryGetComponent(out localInteractor)) return 0;
+            }
+            return NetHeadPose.HoldFlags(localInteractor.MainItem != null, localInteractor.SecondaryItem != null);
         }
 
         /// <summary>Dueño: manda su Brushbuddy a 10 Hz (o «no tiene»).</summary>
@@ -455,7 +470,10 @@ namespace SpellSimulator.Net
             bool mainRight = RemoteGaitMath.MainIsRight(curMain, curSecondary);
             Vector3 leftTarget = curLeftValid ? curLeftPosition : (mainRight ? curSecondary : curMain);
             Vector3 rightTarget = curRightValid ? curRightPosition : (mainRight ? curMain : curSecondary);
-            remotePose.Tick(dt, curHeadRotation, leftTarget, rightTarget, curLeftValid, curRightValid, curBody);
+            // multiplayer22: con mano de VR el brazo va a ella; con esfera (PC), solo si esa mano sostiene algo (si no, cuelga suelto).
+            bool reachLeft = curLeftValid || (mainRight ? curHoldsSecondary : curHoldsMain);
+            bool reachRight = curRightValid || (mainRight ? curHoldsMain : curHoldsSecondary);
+            remotePose.Tick(dt, curHeadRotation, leftTarget, rightTarget, curLeftValid, curRightValid, curBody, reachLeft, reachRight);
         }
 
         // ---------------------------------------------------------------- búfer de interpolación (opt-faseB-red2)
@@ -464,7 +482,8 @@ namespace SpellSimulator.Net
         private void ReceivePose()
         {
             NetHeadPose h = headPose.Value;
-            if (!h.Valid || (bufferStarted && h.Stamp == bufferStamp)) return;
+            // multiplayer22: se compara marca y contenido (antes solo la marca): tras un silencio de justo 65,5 s la marca se repite.
+            if (!h.Valid || (bufferStarted && h.Equals(bufferHeader))) return;
             var sample = new PoseSample
             {
                 Head = h.Head,
@@ -474,6 +493,8 @@ namespace SpellSimulator.Net
                 Left = leftHandPose.Value,
                 Right = rightHandPose.Value,
                 Body = bodyPose.Value,
+                HoldsMain = h.HoldsMain,
+                HoldsSecondary = h.HoldsSecondary,
             };
             double t = bufferStarted ? PoseBufferMath.Unwrap(bufferNewest, bufferStamp, h.Stamp) : 0.0;
             if (!bufferStarted)
@@ -489,6 +510,7 @@ namespace SpellSimulator.Net
             }
             PushSample(t, sample);
             bufferStamp = h.Stamp;
+            bufferHeader = h;
             bufferNewest = t;
         }
 
@@ -517,6 +539,8 @@ namespace SpellSimulator.Net
             curHeadRotation = Quaternion.Slerp(a.HeadRotation, b.HeadRotation, f);
             curMain = Vector3.Lerp(a.Main, b.Main, f);
             curSecondary = Vector3.Lerp(a.Secondary, b.Secondary, f);
+            curHoldsMain = b.HoldsMain;
+            curHoldsSecondary = b.HoldsSecondary;
             BlendHand(a.Left, b.Left, f, out curLeftValid, out curLeftPosition, out curLeftRotation, curLeftCurls);
             BlendHand(a.Right, b.Right, f, out curRightValid, out curRightPosition, out curRightRotation, curRightCurls);
             BodyPose ba = a.Body.Decode(), bb = b.Body.Decode();

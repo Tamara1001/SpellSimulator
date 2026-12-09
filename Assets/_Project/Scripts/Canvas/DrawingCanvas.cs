@@ -149,6 +149,23 @@ namespace SpellSimulator.Canvas
                 if (mesh.normals.Length > 0) surfaceNormalLocal = mesh.normals[0];
             }
             InitializeTexture();
+            if (!Session.IsEmpty) staleTexture = true; // multiplayer22: le llegaron trazos (por red) antes de despertarse
+        }
+
+        // multiplayer22: la sesión tiene trazos que la textura no muestra (llegaron por red con el lienzo apagado o antes de su Awake).
+        private bool staleTexture;
+
+        /// <summary>
+        /// multiplayer22: la sesión cambió y no se pudo pintar (lienzo apagado o sin textura todavía): se redibuja entero al prenderse.
+        /// La usa <c>Net.NetCanvasSync</c> con los trazos que llegan de otros jugadores.
+        /// </summary>
+        public void MarkStale() => staleTexture = true;
+
+        private void OnEnable()
+        {
+            if (!staleTexture || renderTexture == null) return;
+            staleTexture = false;
+            Redraw();
         }
 
         private void OnDestroy()

@@ -94,5 +94,34 @@ namespace SpellSimulator.Tests
             Assert.IsFalse(PoseBufferMath.NeedsHold(1.0, 1.2));
             Assert.IsTrue(PoseBufferMath.NeedsHold(1.0, 1.5), "medio segundo quieto: repetir la última justo antes de la nueva");
         }
+
+        [Test]
+        public void Clock_NeverGoesBackwards()
+        {
+            // multiplayer22: el reloj quedó adelantado (un paquete llegó tarde): la corrección lo frena, pero nunca lo hace volver atrás.
+            double play = 1.0;
+            for (int i = 0; i < 30; i++)
+            {
+                double next = PoseBufferMath.Advance(play, 1.0, 1f / 60f, out _);
+                Assert.GreaterOrEqual(next, play, "no repite una pose vieja");
+                play = next;
+            }
+            double ahead = PoseBufferMath.Advance(1.0, 1.05, 1f / 60f, out bool snapped);
+            Assert.IsFalse(snapped);
+            Assert.GreaterOrEqual(ahead, 1.0);
+        }
+
+        [Test]
+        public void HeadPose_HoldFlags_DefaultToReachingOnOldBuilds()
+        {
+            // multiplayer22: sin el dato (build vieja) los brazos van a la esfera; con el dato, solo la mano que sostiene algo.
+            NetHeadPose old = NetHeadPose.Encode(0, Vector3.up, Quaternion.identity, true, Vector3.zero, Vector3.zero);
+            Assert.IsTrue(old.HoldsMain && old.HoldsSecondary);
+            NetHeadPose mainOnly = NetHeadPose.Encode(0, Vector3.up, Quaternion.identity, true, Vector3.zero, Vector3.zero, NetHeadPose.HoldFlags(true, false));
+            Assert.IsTrue(mainOnly.HoldsMain);
+            Assert.IsFalse(mainOnly.HoldsSecondary);
+            Assert.IsTrue(mainOnly.HasSpheres && mainOnly.Valid, "los bits nuevos no pisan los de siempre");
+            Assert.AreEqual(29, mainOnly.WireBytes, "mismo tamaño");
+        }
     }
 }

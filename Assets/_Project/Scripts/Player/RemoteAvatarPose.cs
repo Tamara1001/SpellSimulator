@@ -11,12 +11,14 @@ namespace SpellSimulator.Player
     /// Cuerpo (multiplayer4): el modelo cuelga de un pivote que gira en Y hacia donde mira el cuerpo. Si llega la pose del cuerpo de VR
     /// (<see cref="BodyPose"/>: cadera, columna y pecho, la escribe PlayerAvatar en la máquina del dueño), se usa tal cual; si no, el cuerpo sigue a la cabeza con un giro máximo
     /// (<see cref="RemoteGaitMath.FollowYaw"/>) y el pecho hace una parte del giro y del cabeceo de la cabeza.
+    /// multiplayer22 (IK de cuerpo completo liviano, <see cref="FullBodyIkMath"/>): sin pose de cuerpo, el torso sigue a la cabeza con retardo
+    /// (columna y pecho); con pose, el torso ya viene del dueño. Cada brazo va a su mano con un peso: en VR siempre; en PC solo si esa mano
+    /// sostiene algo (si no, cuelga y se balancea con la marcha). Las muñecas ya llegan interpoladas por el búfer de red: no se suavizan otra vez.
     /// </summary>
     internal sealed class RemoteAvatarPose
     {
         private const float FootLift = 0.09f;
         private const float BobAmount = 0.025f;
-        private const float TargetRate = 18f;
         private const float VelocityRate = 8f;
 
         private readonly Transform netRoot;   // raíz del avatar de red: marco de la cabeza, las manos y la pose del cuerpo
@@ -38,8 +40,8 @@ namespace SpellSimulator.Player
         private Vector3 velocity;
         private float phase;
         private bool started;
-        private Vector3 leftHand, rightHand;
-        private bool handsStarted;
+        private FullBodyIkMath.Torso torso;
+        private float leftReach = 1f, rightReach = 1f;
 
         private RemoteAvatarPose(Dictionary<string, Transform> bones, Transform netRoot, Transform body)
         {
@@ -72,9 +74,11 @@ namespace SpellSimulator.Player
         /// <summary>
         /// Un cuadro. <paramref name="headLocal"/>: giro de la cabeza relativo a la raíz. <paramref name="leftTarget"/>/<paramref name="rightTarget"/>:
         /// muñecas (locales a la raíz). <paramref name="hideLeftHand"/>/<paramref name="hideRightHand"/>: en VR la manito de red se dibuja ahí,
-        /// así que la mano del modelo se esconde.
+        /// así que la mano del modelo se esconde. <paramref name="reachLeft"/>/<paramref name="reachRight"/>: si el brazo va a esa mano (VR, o PC
+        /// sosteniendo algo) o cuelga suelto.
         /// </summary>
-        internal void Tick(float dt, Quaternion headLocal, Vector3 leftTarget, Vector3 rightTarget, bool hideLeftHand, bool hideRightHand, BodyPose body)
+        internal void Tick(float dt, Quaternion headLocal, Vector3 leftTarget, Vector3 rightTarget, bool hideLeftHand, bool hideRightHand, BodyPose body,
+                           bool reachLeft = true, bool reachRight = true)
         {
             Vector3 position = owner.position;
             if (!started) { lastOwnerPosition = position; started = true; }
@@ -116,22 +120,30 @@ namespace SpellSimulator.Player
                 if (body.Valid) chest.rotation = rootFrame * body.ChestLocalRot;
                 else
                 {
-                    // El pecho hace una parte del giro y del cabeceo de la cabeza respecto del cuerpo (el resto, el cuello).
+                    // El torso hace una parte del giro y del cabeceo de la cabeza respecto del cuerpo, con retardo (multiplayer22): la columna una
+                    // parte y el pecho el resto (el cuello, lo que falta).
                     chest.localRotation = chestRestLocal;
-                    float twist = Mathf.DeltaAngle(bodyYaw, headYaw) * RemoteGaitMath.ChestShare;
-                    float bow = RemoteGaitMath.Pitch(headLocal) * RemoteGaitMath.ChestShare;
-                    chest.rotation = Quaternion.AngleAxis(twist, Vector3.up) * Quaternion.AngleAxis(bow, frame * Vector3.right) * chest.rotation;
+                    FullBodyIkMath.StepTorso(ref torso, Mathf.DeltaAngle(bodyYaw, headYaw), RemoteGaitMath.Pitch(headLocal), dt);
+                    float spineShare = FullBodyIkMath.SpineShare, chestShare = 1f - spineShare;
+                    Vector3 right = frame * Vector3.right;
+                    if (spine != null)
+                    {
+                        spine.rotation = Quaternion.AngleAxis(torso.Twist * spineShare, Vector3.up) * Quaternion.AngleAxis(torso.Bow * spineShare, right) * spine.rotation;
+                        right = Quaternion.AngleAxis(torso.Twist * spineShare, Vector3.up) * right;
+                    }
+                    else chestShare = 1f;
+                    chest.rotation = Quaternion.AngleAxis(torso.Twist * chestShare, Vector3.up) * Quaternion.AngleAxis(torso.Bow * chestShare, right) * chest.rotation;
                 }
             }
             if (leftLeg != null) leftLeg.Walk(owner, frame, travel, phase, 0, weight, stride);
             if (rightLeg != null) rightLeg.Walk(owner, frame, travel, phase, 1, weight, stride);
 
-            float k = 1f - Mathf.Exp(-TargetRate * dt);
-            if (!handsStarted) { leftHand = leftTarget; rightHand = rightTarget; handsStarted = true; }
-            leftHand = Vector3.Lerp(leftHand, leftTarget, k);
-            rightHand = Vector3.Lerp(rightHand, rightTarget, k);
-            if (leftArm != null) leftArm.Reach(netRoot.TransformPoint(leftHand), frame, hideLeftHand);
-            if (rightArm != null) rightArm.Reach(netRoot.TransformPoint(rightHand), frame, hideRightHand);
+            // Brazos: de colgar suelto (con el balanceo de la marcha) a la mano, con peso; la mano ya llega interpolada (búfer de red).
+            leftReach = FullBodyIkMath.StepReach(leftReach, reachLeft, dt);
+            rightReach = FullBodyIkMath.StepReach(rightReach, reachRight, dt);
+            float swing = Mathf.Sin(phase) * weight;
+            if (leftArm != null) leftArm.Reach(leftArm.Blend(netRoot.TransformPoint(leftTarget), leftReach, frame, swing), frame, hideLeftHand);
+            if (rightArm != null) rightArm.Reach(rightArm.Blend(netRoot.TransformPoint(rightTarget), rightReach, frame, swing), frame, hideRightHand);
 
             if (head != null) head.rotation = rootFrame * headLocal * headRest;
         }
@@ -189,6 +201,18 @@ namespace SpellSimulator.Player
                 PlayerAvatar.AimBone(upper, lower, knee);
                 PlayerAvatar.AimBone(lower, end, reached);
                 end.rotation = footRotation;
+            }
+
+            /// <summary>
+            /// multiplayer22: muñeca entre el brazo suelto (colgando, con el balanceo de la marcha opuesto a la pierna del mismo lado) y la mano,
+            /// según el peso. <paramref name="swing"/>: seno de la fase de la marcha por su peso.
+            /// </summary>
+            internal Vector3 Blend(Vector3 hand, float weight, Quaternion frame, float swing)
+            {
+                if (weight >= 1f) return hand;
+                float reach = upperLength + lowerLength;
+                Vector3 rest = upper.position + frame * FullBodyIkMath.RestWrist(side, reach, side * swing * 0.18f * reach);
+                return Vector3.Lerp(rest, hand, FullBodyIkMath.Ease(weight));
             }
 
             /// <summary>Brazo: el codo sale abajo, atrás y hacia afuera, y la muñeca va a la mano sincronizada (si no llega, el brazo queda estirado hacia ella).</summary>

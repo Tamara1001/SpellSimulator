@@ -955,6 +955,7 @@ namespace SpellSimulator.Net
             {
                 mismatch = true;
                 Debug.LogError($"[NetWorld] El mundo del anfitrion es distinto del tuyo (huella {remoteFingerprint:X8} contra {fingerprint:X8}): usen la misma version del juego. La replicacion de objetos queda apagada.");
+                Hud.Notify("net.worldmismatch", "Tu versión del juego no coincide con la del anfitrión: los objetos no se van a sincronizar.", 8f); // multiplayer22
                 return;
             }
             r.ReadValueSafe(out ushort spawnCount);

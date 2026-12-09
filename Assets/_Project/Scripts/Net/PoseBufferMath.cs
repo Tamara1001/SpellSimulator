@@ -36,16 +36,19 @@ namespace SpellSimulator.Net
         /// <summary>
         /// Avanza el reloj de reproducción <paramref name="dt"/> y lo acerca de a poco a <c>newest − Delay</c>. Si quedó muy atrás (un tirón
         /// largo), salta. Si se quedó sin muestras (el dueño está quieto), no pasa de la última: se queda en ella, sin volver atrás.
+        /// multiplayer22: una corrección hacia atrás (llegó tarde un paquete y el reloj quedó adelantado) solo frena el reloj: nunca lo hace
+        /// retroceder, que se vería como repetir una pose vieja.
         /// </summary>
         public static double Advance(double play, double newest, float dt, out bool snapped)
         {
             snapped = false;
+            double before = play;
             play += Math.Max(0f, dt);
             double target = newest - Delay;
             double error = target - play;
             if (error > SnapError) { snapped = true; return target; }
             if (play >= newest) return newest;
-            return play + error * Math.Min(1.0, Correction * Math.Max(0f, dt));
+            return Math.Max(before, play + error * Math.Min(1.0, Correction * Math.Max(0f, dt)));
         }
 
         /// <summary>
