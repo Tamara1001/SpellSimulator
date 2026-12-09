@@ -24,6 +24,8 @@ namespace SpellSimulator.World
 
         /// <summary>Cambio quien lo sostiene; el argumento es el nuevo id (<see cref="NoOwner"/> al soltarlo).</summary>
         public event Action<int> HeldChanged;
+        /// <summary>(objeto, nuevo id) cuando cambia quien sostiene cualquier objeto (audio20: agarrar y soltar suenan).</summary>
+        public static event Action<Holdable, int> AnyHeldChanged;
 
         /// <summary>Id del jugador local (0 en solitario si todavia no hay ninguno registrado).</summary>
         public static int LocalOwnerId
@@ -42,6 +44,7 @@ namespace SpellSimulator.World
             if (heldByOwnerId == ownerId) return;
             heldByOwnerId = ownerId;
             HeldChanged?.Invoke(ownerId);
+            AnyHeldChanged?.Invoke(this, ownerId);
         }
 
         /// <summary>Lo suelta (nadie lo sostiene).</summary>

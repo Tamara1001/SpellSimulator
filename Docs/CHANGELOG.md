@@ -5,6 +5,10 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-09 — Música con los OST y sonidos nuevos (audio20)
+- La música son los 3 OST del equipo (intro una vez, después 2 y 3 alternados); el pad sintetizado sale del build. Los sliders de Música y Efectos actualizan también los loops que ya suenan, el vidrio que se rompe y la campana. El pool de voces tiene prioridad (`VoicePoolMath`): un paso o un golpe no corta un hechizo. Libros, descubrimientos y reinicio suenan en 2D (`Play2D`). La música baja en el menú de pausa y se pausa sin foco.
+- Sonidos nuevos con clips de Kenney que estaban sin usar: carga e impacto del hechizo, portales, puerta (abrir, cerrar, trabada, destrabada), palancas, roturas por material, agarrar y soltar, salto y aterrizaje, daño, Brushbuddy, nivel y tutorial superados, tinta agotada, descubrimiento y libro en la mano en VR.
+
 ## 2026-12-09 — Laboratorio 20 (L20b): − / + con barra, «elegido» claro, textos grandes y LANZAR que llama la atención
 
 - Las flechas ◀ ▶ pasan a ser − / + con ícono y tapa de color, con una barra dorada que muestra el valor. La opción elegida queda con la tecla hundida, marco dorado y tilde. Textos más grandes y en negrita.

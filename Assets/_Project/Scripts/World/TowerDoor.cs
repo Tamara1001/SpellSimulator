@@ -1,4 +1,5 @@
 using UnityEngine;
+using SpellSimulator.Audio;
 using SpellSimulator.Interfaces;
 using SpellSimulator.Reactions;
 
@@ -47,6 +48,7 @@ namespace SpellSimulator.World
         /// <summary>La destraba; si abrir es true, gira hasta quedar abierta (o salta si immediate).</summary>
         public void Unlock(bool openIt, bool immediate)
         {
+            if (Locked && !immediate) Sound("door_unlock");
             Locked = false;
             if (openIt) SetOpen(true, immediate);
         }
@@ -81,7 +83,14 @@ namespace SpellSimulator.World
 
         public void Press()
         {
-            if (!Locked) SetOpen(!open, false);
+            if (Locked) { Sound("door_locked"); return; }   // audio20: suena a trabada (pestillo que golpea)
+            SetOpen(!open, false);
+        }
+
+        private void Sound(string cue)
+        {
+            AudioDirector director = AudioDirector.Instance;
+            if (director != null) director.Play(cue, transform.position);
         }
 
         /// <summary>Reinicio del mundo: abierta y quieta.</summary>
@@ -94,6 +103,7 @@ namespace SpellSimulator.World
         /// <summary>Abre o cierra; immediate salta al final sin animar.</summary>
         public void SetOpen(bool value, bool immediate)
         {
+            bool changed = value != open;
             open = value;
             if (immediate)
             {
@@ -102,6 +112,7 @@ namespace SpellSimulator.World
                 Apply(false);
                 return;
             }
+            if (changed) Sound(open ? "door_open" : "door_close");
             moving = true;
         }
 

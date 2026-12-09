@@ -26,6 +26,8 @@ namespace SpellSimulator.World
 
         /// <summary>(centro, radio) cada vez que se corta algo en esta maquina (la red lo anuncia).</summary>
         public static event Action<Vector3, float> Broke;
+        /// <summary>Estilo de escombro del ultimo corte (audio20: madera, piedra, tejas), valido al recibir <see cref="Broke"/>.</summary>
+        public static StructureBreakMath.Debris LastDebris { get; private set; }
 
         public static readonly List<CutRecord> Log = new List<CutRecord>();
 
@@ -73,6 +75,7 @@ namespace SpellSimulator.World
             SpawnDebris(material, center, style);
             Puffs.Emit(Puffs.Kind.Dust, center, Mathf.Clamp(radius * 0.6f, 0.5f, 1.2f), style == StructureBreakMath.Debris.Default ? 2 : 5);
             if (Log.Count < MaxLoggedCuts) Log.Add(new CutRecord { Center = center, Radius = radius });
+            LastDebris = style;
             if (announce) Broke?.Invoke(center, radius);
             return total;
         }

@@ -127,6 +127,7 @@ namespace SpellSimulator.World.Companion
         {
             if (Rig != null) Rig.Startle();
             Startles++;
+            BuddySound("buddy_startle");
             if (State == BuddyState.Airborne || !senses.Grounded) return;
             Vector3 away = body.position - from; away.y = 0f;
             float d = away.magnitude;
@@ -475,8 +476,14 @@ namespace SpellSimulator.World.Companion
         {
             fromHand = false;
             if (Rig == null) return;
-            if (BrushbuddyGrabMath.LandingFor(releaseSpeed) == BuddyLanding.Startled) { Rig.Startle(); Startles++; }
-            else { Rig.Celebrate(); Celebrations++; }
+            if (BrushbuddyGrabMath.LandingFor(releaseSpeed) == BuddyLanding.Startled) { Rig.Startle(); Startles++; BuddySound("buddy_startle"); }
+            else { Rig.Celebrate(); Celebrations++; BuddySound("buddy_happy"); }
+        }
+
+        private void BuddySound(string cue)
+        {
+            Audio.AudioDirector director = Audio.AudioDirector.Instance;
+            if (director != null) director.Play(cue, transform.position);
         }
 
         /// <summary>El jugador lo atraviesa (y él al jugador): ignora la colisión con todos los colliders del jugador local.</summary>

@@ -41,6 +41,8 @@ namespace SpellSimulator.Combat
         public event Action<Health> Died;
         /// <summary>Cualquier Health de la escena que llega a 0 (audio).</summary>
         public static event Action<Health> AnyDied;
+        /// <summary>(salud, daño) de cualquier Health de la escena (audio20).</summary>
+        public static event Action<Health, float> AnyDamaged;
 
         private float pendingPopup;
         private float nextPopup;
@@ -64,6 +66,7 @@ namespace SpellSimulator.Combat
             Current = Mathf.Max(0f, Current - amount);
             pendingPopup += amount;
             Damaged?.Invoke(this, amount);
+            AnyDamaged?.Invoke(this, amount);
             if (IsDead)
             {
                 FlushPopup();
