@@ -88,6 +88,7 @@ namespace SpellSimulator.World
                     clone.receiveShadows = false;
                     clone.lightProbeUsage = LightProbeUsage.Off;
                     clone.reflectionProbeUsage = ReflectionProbeUsage.Off;
+                    clone.allowOcclusionWhenDynamic = false;   // bake25: el reflejo queda detras del muro y el occlusion culling lo borraria
                     clone.enabled = visible;
                     sourceSkins.Add(skin);
                     cloneSkins.Add(clone);
