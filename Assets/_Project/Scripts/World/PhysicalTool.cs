@@ -249,6 +249,20 @@ namespace SpellSimulator.World
         }
 
         /// <summary>[VR] Direccion de la punta de la pluma (para que el rayo de esa mano siga a la pluma). False si no es pluma.</summary>
+        /// <summary>
+        /// [VR] El rayo con que se dibuja a distancia: sale de la punta con el mismo suavizado (<see cref="Stabilize"/>) que usa el trazo,
+        /// así el rayo que se ve, el punterito y la tinta coinciden (manos21). False si no es una herramienta con punta.
+        /// </summary>
+        public bool TryGetDrawAim(out Ray ray)
+        {
+            bool ok = kind == ToolKind.Pen && raycastOrigin != null && raycastOrigin != transform;
+            if (!ok) { ray = default; return false; }
+            Vector3 origin = raycastOrigin.position, direction = raycastOrigin.forward;
+            Stabilize(ref origin, ref direction);
+            ray = new Ray(origin, direction);
+            return true;
+        }
+
         public bool TryGetPenTip(out Vector3 position, out Vector3 direction)
         {
             bool ok = kind == ToolKind.Pen && raycastOrigin != null && raycastOrigin != transform;
@@ -638,7 +652,8 @@ namespace SpellSimulator.World
         private void UpdateAimDot()
         {
             bool tipMarkerOn = tipMarker != null && tipMarker.gameObject.activeSelf;
-            if (PlatformDetector.HandsActive || tipMarkerOn || kind == ToolKind.Rag)
+            // manos21: también con manos rastreadas (el rayo sale de la punta igual que con mandos).
+            if (tipMarkerOn || kind == ToolKind.Rag)
             {
                 SetAimDot(false, default, default, 0f);
                 return;

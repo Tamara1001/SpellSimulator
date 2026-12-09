@@ -5,6 +5,13 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-09 — VR con manos (manos21): guía solo en el tutorial, rayo de la pluma desde la punta, pistas de gestos, paso fino y soltar sin lanzar
+
+- La guía de controles con manos ya no sale en el menú: se abre una vez en el tutorial a los 3 s, se agarra y se mueve, y se reabre con «Controles» del reloj (antes «Ayuda») o desde el cinturón (`VrControlsPanel.Toggle`/`Open`; nota de gestos en `VrControlsPanel.HandGestureNote`).
+- Con una pluma en la mano el rayo sale de la punta con el mismo suavizado del trazo (`PhysicalTool.TryGetDrawAim`, mandos y manos) y el punterito también sale con manos. Pistas de primeras veces de los gestos (`VrHandHints`).
+- En VR la velocidad sigue a cuánto se empuja (`MovementMath.VrSpeedFraction`, también con mandos) y cerca de lienzos el pellizco camina más lento. Con manos, soltar solo arroja con un gesto claro de tirar (`HandReleaseMath`); si no, cae casi quieto. Con una hoja en la mano, pellizcarla con la otra mano y arrastrar la aleja o la acerca (`PlayerInteractor.HandReach`, también lo sostenido a distancia). Test `HandReleaseTests` (4).
+- Pendiente de docs (GAME_DESIGN «Manos sin mandos» y GrimoireTexts): «Controles» en el reloj, paso fino, soltar quieto / gesto de tirar, pellizco de la otra mano para alejar, «Volver» del menú pellizcando, sacar «dorso = fijar el grimorio» y «mantener el dorso = flotar», giro con pulgar arriba.
+
 ## 2026-12-09 — Smoke de KI-193 con escenario fijo (fisica21)
 
 - El FAIL «el jugador empuja la hoja del piso 12,1 cm» no venía de la matriz: Player choca con lienzos y atriles igual que Default y la protección de VR (`PlayerPassThrough`) ignora por collider, sin depender de la capa. `HarnessPassThrough` copiaba la primera hoja y el primer atril que daba Unity, y con la escena regenerada podía tocarle la hoja gigante del campo o el atril de 80 kg, que arrancaban tocándose: el atril corría la hoja. Ahora elige siempre la hoja de papel más chica y el atril de ~25 kg, los separa, comprueba que la hoja quedó ignorada y nombra los dos en el reporte. Solo Editor; sin ProjectSettings.

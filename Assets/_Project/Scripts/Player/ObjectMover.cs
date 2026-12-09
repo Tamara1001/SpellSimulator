@@ -61,6 +61,13 @@ namespace SpellSimulator.Player
         public bool IsHolding => holding;
         /// <summary>Distancia (m) actual y minima a la que se sostiene (lienzos20: acercar una hoja del todo la devuelve a la mano).</summary>
         public float HoldDistance => holdDistance;
+
+        // manos21: con manos rastreadas la distancia la cambia el pellizco de la otra mano (PlayerInteractor.HandReachMove), no el
+        // joystick de la mano principal (que también salta y agacha).
+        private float handDistanceDelta;
+
+        /// <summary>[VR manos] Suma a la distancia de lo sostenido (m); se aplica en el próximo Update.</summary>
+        public void AddHandDistance(float delta) => handDistanceDelta += delta;
         public float MinHoldDistance => minHoldDistance;
         /// <summary>True si se sostiene y el clic derecho esta apretado: el mouse rota el objeto y no la vista.</summary>
         public bool IsRotating => holding && inputReader.IsRotateHeld;
@@ -95,7 +102,13 @@ namespace SpellSimulator.Player
             if (PlatformDetector.IsVR)
             {
                 // De cerca sigue a la mano: el stick no lo mueve.
-                if (nearHand != null) return;
+                if (nearHand != null) { handDistanceDelta = 0f; return; }
+                if (PlatformDetector.HandsActive)
+                {
+                    if (handDistanceDelta != 0f) holdDistance = Mathf.Clamp(holdDistance + handDistanceDelta, minHoldDistance, maxHoldDistance);
+                    handDistanceDelta = 0f;
+                    return;
+                }
                 // Stick der. adelante/atras: acerca o aleja lo que se sostiene (analogico, ~2 m/s a fondo).
                 float push = inputReader.VrStickRight.y;
                 if (Mathf.Abs(push) > 0.3f) holdDistance = Mathf.Clamp(holdDistance + push * 2f * Time.deltaTime, minHoldDistance, maxHoldDistance);

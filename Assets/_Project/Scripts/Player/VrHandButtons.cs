@@ -21,7 +21,7 @@ namespace SpellSimulator.Player
         private const float BarGap = 0.02f;
         private const int ResetCell = 7;
 
-        private static readonly string[] Names = { "Deshacer", "Soltar flotando", "Recargar", "Grimorio", "Ayuda", "Altura", "Limpiar dedo", "Reiniciar (mantener)" };
+        private static readonly string[] Names = { "Deshacer", "Soltar flotando", "Recargar", "Grimorio", "Controles", "Altura", "Limpiar dedo", "Reiniciar (mantener)" };
 
         private PlayerInteractor interactor;
         private PlayerInputReader input;

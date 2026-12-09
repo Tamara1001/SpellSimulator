@@ -64,6 +64,8 @@ namespace SpellSimulator.Player
         private LineRenderer vrPointerLineL;
 
         private Transform VrController(bool right) => right ? vrRightController : vrLeftController;
+        /// <summary>[VR] Transform del mando (o del mando virtual de la mano rastreada) de ese lado (manos21: para agarrar carteles).</summary>
+        internal Transform VrControllerTransform(bool right) => VrController(right);
         /// <summary>Controlador del que sale el rayo (null sin VR o sin referencias).</summary>
         private Transform VrRayController => PlatformDetector.IsVR ? VrController(rayRight) : null;
         /// <summary>True si la mano principal es la derecha (en VR la que agarro la herramienta; en PC la opcion del jugador).</summary>
@@ -289,13 +291,13 @@ namespace SpellSimulator.Player
         /// <summary>[VR] Rayo de apuntado de una mano (el mismo que se usa para agarrar y apretar botones).</summary>
         public Ray VrPointerRay(bool right)
         {
+            // Con la pluma en la mano el rayo sale de la PUNTA, con el mismo suavizado con que se dibuja a distancia (manos21: antes salía
+            // de la palma con manos, o de la mano con mandos, y el trazo caía en otro lado). Vale para manos y mandos.
+            GameObject held = right == vrMainRight ? inventory.HeldMain : null;
+            if (held != null && held.TryGetComponent(out World.PhysicalTool pen) && pen.TryGetDrawAim(out Ray penRay)) return penRay;
             if (PlatformDetector.HandsActive && vrHands != null) return vrHands.AimRay(right);
             Transform hand = VrController(right);
             if (hand == null) return new Ray(cameraTransform.position, cameraTransform.forward);
-            // Con la pluma en la mano el rayo sale por la pluma (va inclinada como una lapicera; KI-163): punta y rayo coinciden.
-            GameObject held = right == vrMainRight ? inventory.HeldMain : null;
-            if (held != null && held.TryGetComponent(out World.PhysicalTool pen) && pen.TryGetPenTip(out _, out Vector3 penDir))
-                return new Ray(hand.position, penDir);
             Vector3 far = VrFarDirection(right, hand);
             Vector3 origin = VrRayOrigin(right, hand);
             // Agarre de cerca: con algo agarrable al lado del mando libre, el rayo apunta ahi (ver VrNearGrab).
@@ -514,9 +516,13 @@ namespace SpellSimulator.Player
             Transform hand = VrController(secondaryRight);
             Vector3 offset = held != null && hand != null ? held.worldCenterOfMass - hand.position : Vector3.zero;
             Vector3 w = VrHandAngularVelocity(secondaryRight);
-            Vector3 grab = Core.ThrowMath.GrabPointVelocity(VrHandVelocity(secondaryRight), w, offset);
+            Vector3 v = VrHandVelocity(secondaryRight);
+            // Manos rastreadas (manos21): abrir los dedos hace saltar la pose y todo salía volando. Sin un gesto claro de tirar, cae casi
+            // quieto y sin la palanca de la muñeca (HandReleaseMath).
+            if (PlatformDetector.HandsActive) HandReleaseMath.Filter(ref v, ref w, vrHands != null ? vrHands.Get(secondaryRight).ThrowSpeed : v.magnitude);
+            Vector3 grab = Core.ThrowMath.GrabPointVelocity(v, w, offset);
             // Rapida o no, sale con la velocidad que llevaba (nunca queda clavada en el aire).
-            Vector3 launch = Core.ThrowMath.Launch(grab, vrThrowScale, held != null ? held.mass : 0f);
+            Vector3 launch = Core.ThrowMath.Launch(grab, PlatformDetector.HandsActive ? HandReleaseMath.ThrowScale : vrThrowScale, held != null ? held.mass : 0f);
             if (body != null) launch += body.linearVelocity;
             Throw(LocalOwnerId, launch, w);
         }

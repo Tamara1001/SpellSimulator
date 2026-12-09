@@ -19,6 +19,21 @@ namespace SpellSimulator.Player
         /// <summary>Empuje extra hacia abajo (m/s²) al caminar cuesta abajo, para no dar saltitos.</summary>
         public const float DownhillSnap = 8f;
 
+        /// <summary>VR (manos21): debajo de esto el stick no mueve; arriba, la velocidad arranca en <see cref="VrMinFraction"/> del máximo.</summary>
+        public const float VrStickDead = 0.1f, VrMinFraction = 0.12f;
+
+        /// <summary>
+        /// VR: fracción de la velocidad máxima según cuánto se empuja el stick (o se arrastra el pellizco), con curva suave: poco = paso
+        /// lento para acomodarse frente a un lienzo, a fondo = velocidad plena. Antes el stick solo cambiaba la fuerza y siempre se
+        /// llegaba a la velocidad máxima (Tamara: «solo se mueve muy rápido y lejos»).
+        /// </summary>
+        public static float VrSpeedFraction(float stick)
+        {
+            if (stick <= VrStickDead) return 0f;
+            float t = Mathf.Clamp01((stick - VrStickDead) / (1f - VrStickDead));
+            return VrMinFraction + (1f - VrMinFraction) * t * t;
+        }
+
         /// <summary>True si la normal es suelo caminable (no una pared ni una pendiente demasiado parada).</summary>
         public static bool IsWalkable(Vector3 normal) => normal.y >= Mathf.Cos(MaxSlopeDeg * Mathf.Deg2Rad);
 

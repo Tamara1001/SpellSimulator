@@ -109,6 +109,7 @@ namespace SpellSimulator.Player
                 case VrHandInput.PinchUse.Menu: return MenuColor;
                 case VrHandInput.PinchUse.Grab: return GrabColor;
                 case VrHandInput.PinchUse.Teleport: return WalkColor;
+                case VrHandInput.PinchUse.Reach: return MenuColor;
                 default: return UseColor;
             }
         }
@@ -146,6 +147,7 @@ namespace SpellSimulator.Player
                 case VrHandInput.PinchUse.Menu: return "Pellizco: menú";
                 case VrHandInput.PinchUse.Grab: return "Pellizco: agarrar";
                 case VrHandInput.PinchUse.Teleport: return "Pellizco: teletransporte";
+                case VrHandInput.PinchUse.Reach: return "Pellizco: acercar / alejar";
             }
             if (point) return main ? "Índice: pintar" : "Señalar: teletransporte";
             return null;

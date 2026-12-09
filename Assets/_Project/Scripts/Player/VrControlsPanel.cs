@@ -5,14 +5,16 @@ using SpellSimulator.UI;
 namespace SpellSimulator.Player
 {
     /// <summary>
-    /// [VR] Cartel flotante con TODOS los controles explicados simple. Aparece solo al empezar (unos segundos) y se abre / cierra
-    /// manteniendo 0,8 s el clic del stick izquierdo (<see cref="PlayerInputReader.VrControlsToggle"/>). Se planta delante de la cabeza
-    /// al abrirse y se queda quieto (no sigue la mirada), mirando al jugador. Sin interfaz de PC: es texto 3D (TextMeshPro).
+    /// [VR] Cartel flotante con TODOS los controles explicados simple. Se abre / cierra manteniendo 0,8 s el clic del stick izquierdo
+    /// (<see cref="PlayerInputReader.VrControlsToggle"/>), con el botón «Controles» del reloj de la muñeca (manos) o desde el cinturón
+    /// (<see cref="Toggle"/>). Con manos aparece solo una vez, durante el tutorial y a los 3 s de estar en el mundo (manos21: antes salía
+    /// en el menú y lo tapaba). Se planta delante de la cabeza y se queda quieto; se agarra (puño o gatillo con la mano sobre el
+    /// cartel) y se mueve, y una vez movido no se cierra solo. Con el menú del juego abierto se esconde.
     /// </summary>
     public class VrControlsPanel : MonoBehaviour
     {
         private const float Distance = 1.1f, PanelWidth = 0.95f, AutoCloseSeconds = 15f, AutoOpenDelay = 3f;
-        private const int PixelWidth = 1100, PixelHeight = 620, HandsPixelHeight = 840;
+        private const int PixelWidth = 1100, PixelHeight = 680, HandsPixelHeight = 960;
 
         private const string Title = "<b>CONTROLES VR</b>";
         private const string Left =
@@ -48,6 +50,11 @@ namespace SpellSimulator.Player
             "<b>Cintura</b>: con el Agarre sacás herramientas, frascos de tinta (mojá la pluma) y el grimorio. <b>Hojear</b>: con el Agarre de la otra mano\n" +
             "agarrá el borde de la hoja y arrastrala (stick a los lados: también pasa); las pestañas de colores se tocan o se apuntan + Gatillo.</color>";
 
+        private const string HandsFooter =
+            "<color=#6E5238>Cerrá la mano sobre este cartel para moverlo. Para volver a verlo: botón «Controles» del reloj (palma izquierda) o la nota del cinturón.</color>";
+        private const string PadFooter =
+            "<color=#6E5238>Gatillo con la mano sobre este cartel: moverlo. Para volver a verlo: mantené el clic del stick izq. o tocá la nota del cinturón.</color>";
+
         private PlayerInputReader input;
         private VrCard card;
         private bool open;
@@ -57,10 +64,48 @@ namespace SpellSimulator.Player
         private bool builtForHands;
         /// <summary>El cartel de manos se abre solo la primera vez que se pasa a manos (KI-172: los gestos no se entendian).</summary>
         private bool handsShown;
+        /// <summary>manos21: segundos seguidos en el mundo (sin menú) antes de la apertura sola del tutorial.</summary>
+        public const float TutorialOpenDelay = 3f;
+        /// <summary>Distancia (m) desde la mano al cartel para agarrarlo: al plano y por fuera del borde.</summary>
+        public const float GrabDepth = 0.15f, GrabMargin = 0.08f;
+        private float inWorldSince = -1f;
+        private int grabbedBy = -1; // 0 izquierda, 1 derecha
+        private Vector3 grabOffset;
+        private Quaternion grabRotation;
+        private bool placedByHand;
+        private readonly bool[] wasGripping = new bool[2];
+        private PlayerInteractor interactor;
+        private static VrControlsPanel instance;
+        private static int pendingToggles;
+
+        /// <summary>Abre o cierra el cartel (botón del reloj, nota del cinturón). Se aplica en el próximo cuadro.</summary>
+        public static void Toggle() => pendingToggles++;
+
+        /// <summary>Abre el cartel delante del jugador (si ya está abierto, lo trae al frente).</summary>
+        public static void Open()
+        {
+            if (instance != null) { instance.autoShown = true; instance.handsShown = true; instance.Show(); }
+        }
 
         // manos18: primero los cuatro gestos de base (apuntar, pellizco, puño, reloj de la palma); los extras van aparte. Los toques en el
         // dorso siguen andando, escondidos: la ayuda enseña los botones del reloj.
-        private const string HandsText =
+        /// <summary>
+        /// [manos21] Resumen corto de los gestos con manos para la nota del cinturón (vr-cinturon): fuente única junto con
+        /// <see cref="HandsText"/>. Rich text de TMP / UI Toolkit (negritas y saltos de línea).
+        /// </summary>
+        public const string HandGestureNote =
+            "<b>Gestos con las manos</b>\n" +
+            "<b>Pellizco</b> índice-pulgar: usar · botones · dibujar de lejos\n" +
+            "<b>Puño</b>: agarrar · abrir quieta = soltar · tirar rápido = lanzar\n" +
+            "<b>Caminar</b>: pellizco izq. en el aire y arrastrar (poco = despacio)\n" +
+            "<b>Girar</b>: pulgar arriba der. y golpe al costado (arriba salta, abajo agacha)\n" +
+            "<b>Reloj</b>: mirá la palma izq. (herramientas, Controles, Deshacer…)\n" +
+            "<b>Menú</b>: palma izq. a la cara + pellizco (adentro: pellizcá «Volver»)\n" +
+            "<b>Hoja en la mano</b>: pellizcala con la otra mano y arrastrá = alejar / acercar\n" +
+            "<b>Pintar</b>: índice estirado sobre el lienzo";
+
+        /// <summary>Texto completo del cartel de controles con manos (también fuente para otras ayudas).</summary>
+        public const string HandsText =
             "<b>Apuntar</b>: el rayo sale de la mano hacia donde la estirás (se queda quieto al pellizcar)\n" +
             "<b>Pellizco</b> índice-pulgar = usar la herramienta, apretar botones y pintar de lejos (el anillo se cierra antes del clic)\n" +
             "<b>Puño</b> = agarrar: llevá la mano al objeto (se resalta) o apuntalo de lejos y cerrala. Abrir = soltar; abrir moviendo = lanzar\n" +
@@ -69,6 +114,8 @@ namespace SpellSimulator.Player
             "<b>Reloj</b>: mirá la palma izquierda: herramientas (tocá una celda con el índice derecho) y botones de\n" +
             "     deshacer, soltar, recargar, grimorio, ayuda, altura y limpiar dedo · palma izquierda a la cara + pellizco = menú\n" +
             "<b>Pintar</b>: estirá el índice y apoyalo en el lienzo · <b>Tintas de clase</b>: mojá el índice en un tintero\n" +
+            "<b>Hoja en la mano</b>: pellizcala con la otra mano y arrastrá hacia adelante = alejarla; hacia vos = acercarla (del todo vuelve a la mano)\n" +
+            "     · lo sostenido a distancia: pellizco de la otra mano y arrastrar · <b>menú</b>: pellizcá «Volver» para retroceder\n" +
             "<b>Extras</b>: teletransporte (señalá con el índice izquierdo y pellizcá) · juntar las palmas y separarlas = grimorio\n" +
             "     · marco con pulgares e índices = vista de frente · empujar o tirar lo que flota con la palma abierta\n" +
             "     · sacudir la mano abierta sobre la hoja = borra el trazo más cercano (lejos: limpia el dedo)\n" +
@@ -77,8 +124,10 @@ namespace SpellSimulator.Player
         public void Init(PlayerInputReader reader)
         {
             input = reader;
+            instance = this;
             // Ayuda sobre la mano al mirarla (controles de ese momento).
             var owner = GetComponent<PlayerInteractor>();
+            interactor = owner;
             if (owner != null && GetComponent<VrHandHelp>() == null) gameObject.AddComponent<VrHandHelp>().Init(owner, reader);
             openAt = Time.unscaledTime + AutoOpenDelay;
             autoShown = true; // Apertura manual: no tapa la visión al inicio (UI2-05)
@@ -93,21 +142,76 @@ namespace SpellSimulator.Player
                 autoShown = true;
                 if (!open) Show();
             }
-            if (!handsShown && PlatformDetector.HandsActive && Camera.main != null)
+            // Con manos: una sola vez, en el tutorial y a los 3 s de estar en el mundo (no en el menú; manos21).
+            bool inWorld = !UI.MainMenu.IsActive;
+            if (!inWorld) inWorldSince = -1f;
+            else if (inWorldSince < 0f) inWorldSince = Time.unscaledTime;
+            if (open && !inWorld) { ReleaseGrab(); Hide(); }
+            bool tutorial = World.TowerTutorial.Instance != null && World.TowerTutorial.Instance.IsActive;
+            if (!handsShown && PlatformDetector.HandsActive && inWorld && tutorial && Camera.main != null
+                && Time.unscaledTime - inWorldSince >= TutorialOpenDelay)
             {
                 handsShown = true;
                 autoShown = true;
                 Show();
             }
-            if (input.VrControlsToggle)
+            bool toggle = input.VrControlsToggle;
+            if (pendingToggles > 0) { pendingToggles = 0; toggle = true; }
+            if (toggle && inWorld)
             {
                 autoShown = true;
-                if (open) Hide(); else Show();
+                handsShown = true;
+                if (open) { ReleaseGrab(); Hide(); } else Show();
             }
-            if (open && (Time.unscaledTime >= closeAt || input.MoveValue.sqrMagnitude > 0.2f)) Hide();
+            if (open) UpdateGrab();
+            if (open && grabbedBy < 0 && !placedByHand && (Time.unscaledTime >= closeAt || input.MoveValue.sqrMagnitude > 0.2f)) Hide();
         }
 
-        private void OnDestroy() { card?.Destroy(); card = null; }
+        private void OnDestroy()
+        {
+            card?.Destroy();
+            card = null;
+            if (instance == this) instance = null;
+        }
+
+        /// <summary>Agarrar y mover el cartel: puño (manos) o gatillo (mandos) con la mano sobre el cartel; sigue a la mano hasta soltar.</summary>
+        private void UpdateGrab()
+        {
+            if (card == null || interactor == null) return;
+            for (int i = 0; i < 2; i++)
+            {
+                bool right = i == 1;
+                Transform hand = interactor.VrControllerTransform(right);
+                bool grip = PlatformDetector.HandsActive
+                    ? input.Hands != null && input.Hands.Get(right).Tracked && input.Hands.Get(right).Grip
+                    : VrGrabInput.Held(input, right);
+                bool down = grip && !wasGripping[i];
+                wasGripping[i] = grip;
+                if (hand == null) continue;
+                if (grabbedBy == i)
+                {
+                    if (!grip) { ReleaseGrab(); continue; }
+                    card.Transform.SetPositionAndRotation(hand.position + hand.rotation * grabOffset, hand.rotation * grabRotation);
+                }
+                else if (grabbedBy < 0 && down && OverCard(hand.position))
+                {
+                    grabbedBy = i;
+                    grabOffset = Quaternion.Inverse(hand.rotation) * (card.Transform.position - hand.position);
+                    grabRotation = Quaternion.Inverse(hand.rotation) * card.Transform.rotation;
+                    placedByHand = true;
+                }
+            }
+        }
+
+        private bool OverCard(Vector3 point)
+        {
+            Vector3 local = card.Transform.InverseTransformPoint(point);
+            Vector3 scale = card.Transform.lossyScale;
+            float x = Mathf.Abs(local.x) * scale.x, y = Mathf.Abs(local.y) * scale.y, z = Mathf.Abs(local.z) * scale.z;
+            return x <= scale.x * 0.5f + GrabMargin && y <= scale.y * 0.5f + GrabMargin && z <= GrabDepth;
+        }
+
+        private void ReleaseGrab() => grabbedBy = -1;
 
         private void Show()
         {
@@ -124,6 +228,8 @@ namespace SpellSimulator.Player
             card.Transform.SetPositionAndRotation(position, Quaternion.LookRotation(position - head.transform.position, Vector3.up));
             card.Visible = true;
             open = true;
+            placedByHand = false;
+            grabbedBy = -1;
             closeAt = Time.unscaledTime + AutoCloseSeconds;
         }
 
@@ -144,6 +250,7 @@ namespace SpellSimulator.Player
             {
                 card.AddTitle("Controles con las manos");
                 card.Card.Add(Text(HandsText, "vrcard-column"));
+                card.Card.Add(Text(HandsFooter, "vrcard-footer"));
                 return;
             }
             card.AddTitle(Title);
@@ -153,6 +260,7 @@ namespace SpellSimulator.Player
             columns.Add(Text(Right, "vrcard-column"));
             card.Card.Add(columns);
             card.Card.Add(Text(Footer, "vrcard-footer"));
+            card.Card.Add(Text(PadFooter, "vrcard-footer"));
         }
 
         private static Label Text(string text, string style)

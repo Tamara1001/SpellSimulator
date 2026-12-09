@@ -425,6 +425,8 @@ namespace SpellSimulator.Player
             // Limitar velocidad maxima para no acelerar infinitamente
             flatVel = new Vector3(rb.linearVelocity.x, 0f, rb.linearVelocity.z);
             float maxSpeed = CurrentMaxSpeed * Reactions.MudPatches.SpeedFactorAt(transform.position); // barro: frena
+            // VR (manos21): la velocidad sigue a cuánto se empuja (antes solo la fuerza: siempre terminaba a velocidad plena).
+            if (vr && hasInput) maxSpeed *= MovementMath.VrSpeedFraction(rawMagnitude);
             if (flatVel.magnitude > maxSpeed)
             {
                 Vector3 limitedVel = flatVel.normalized * maxSpeed;
