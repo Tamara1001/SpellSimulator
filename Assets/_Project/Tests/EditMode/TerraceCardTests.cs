@@ -25,10 +25,34 @@ namespace SpellSimulator.Tests
             Assert.Greater(Vector3.Dot(facing, toViewer.normalized), 0.5f, "el texto mira hacia quien llega");
             Vector3 inward = -new Vector3(at.x, 0f, at.z).normalized;
             Assert.LessOrEqual(Vector3.Angle(inward, facing), TerraceRules.CardMaxYaw + 0.01f, "girado como mucho CardMaxYaw desde el centro");
-            Vector3 right = Vector3.Cross(Vector3.up, facing) * TerraceRules.CardHalfWidth;
-            foreach (Vector3 corner in new[] { at + right, at - right })
-                Assert.LessOrEqual(new Vector2(corner.x, corner.z).magnitude, TowerBuilder.TerraceRadius - TerraceRules.CardWallGap + 1e-3f, "no se mete en el parapeto");
             Assert.IsFalse(TerraceRules.CardInLane(at, facing, TerraceRules.CardHalfWidth), "fuera del pasillo de juego");
+        }
+
+        /// <summary>
+        /// torre23b: la cara de adentro del parapeto es un poligono (TowerBuilder.Sides caras, vertices en TerraceRadius). Ninguna punta del
+        /// marco de ningun cartel puede pasar el plano de la cara de su segmento (en cualquier angulo y hacia cualquier lado que mire).
+        /// </summary>
+        [Test]
+        public void CardPose_NingunaPuntaDelMarcoTocaLaCaraDelParapeto()
+        {
+            Assert.AreEqual(TowerBuilder.Sides, TerraceRules.ParapetSides, "mismas caras que el parapeto de verdad");
+            float y = TowerBuilder.TerraceY, step = 360f / TowerBuilder.Sides;
+            float apothem = TowerBuilder.TerraceRadius * Mathf.Cos(Mathf.PI / TowerBuilder.Sides);
+            for (float angle = 0f; angle < 360f; angle += 1.5f)
+                foreach (float side in new[] { -60f, 0f, 60f })
+                {
+                    Vector3 viewer = TowerBuilder.Polar(6f, angle + side, y);
+                    Vector3 at = TerraceRules.CardPose(angle, y, viewer, out Vector3 facing);
+                    Vector3 right = Vector3.Cross(Vector3.up, facing) * (TerraceRules.CardHalfWidth + TerraceRules.CardTrim);
+                    foreach (Vector3 corner in new[] { at + right, at - right })
+                    {
+                        float a = Mathf.Repeat(Mathf.Atan2(corner.z, corner.x) * Mathf.Rad2Deg, 360f);
+                        Vector3 normal = TowerBuilder.Polar(1f, Mathf.Round(a / step) * step, 0f);
+                        float intoStone = corner.x * normal.x + corner.z * normal.z - apothem;
+                        Assert.LessOrEqual(intoStone, -TerraceRules.CardWallGap + 1e-3f, $"cartel a {angle}° (quien llega a {side:+0;-0}°): la punta entra al parapeto");
+                    }
+                    Assert.IsFalse(TerraceRules.CardInLane(at, facing, TerraceRules.CardHalfWidth), $"cartel a {angle}°: fuera del pasillo");
+                }
         }
 
         [Test]

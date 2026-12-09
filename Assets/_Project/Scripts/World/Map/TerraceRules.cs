@@ -66,8 +66,20 @@ namespace SpellSimulator.World.Map
         /// alto de su centro sobre el piso (el borde de arriba queda a 1,65 m, bajo los ojos de VR) y separacion del parapeto (m).
         /// </summary>
         public const float CardHalfWidth = 0.65f, CardHeight = 1.4f, CardWallGap = 0.06f;
-        /// <summary>Cuanto gira el tablero, como mucho, desde «de frente al centro» hacia quien llega (grados): mas, y la punta entra al pasillo.</summary>
-        public const float CardMaxYaw = 25f;
+        /// <summary>Lo que el marco de madera sobresale del tablero a cada lado (MapTutorial.Note: 0,035 m).</summary>
+        public const float CardTrim = 0.035f;
+        /// <summary>
+        /// Cuanto gira el tablero, como mucho, desde «de frente al centro» hacia quien llega (grados). torre23b: 20 (antes 25): con el
+        /// cartel corrido para no tocar el parapeto, a 25 la punta de adentro quedaba casi en el borde del pasillo.
+        /// </summary>
+        public const float CardMaxYaw = 20f;
+        /// <summary>
+        /// Caras del parapeto (TowerBuilder.Sides). La cara de adentro es un poligono con los vertices en <see cref="Radius"/>: en el medio
+        /// de cada cara la piedra esta mas cerca, a <see cref="ParapetApothem"/> (torre23b: el cartel metia la esquina 2-7 cm en la piedra).
+        /// </summary>
+        public const int ParapetSides = 20;
+        /// <summary>Distancia mas corta del eje de la torre a la cara de adentro del parapeto (m).</summary>
+        public static float ParapetApothem => Radius * Mathf.Cos(Mathf.PI / ParapetSides);
         /// <summary>
         /// Pasillo de juego (radios desde el eje de la torre): de la baranda del centro (4,1) mas un margen hasta 0,75 m antes del parapeto.
         /// Ningun cartel de la terraza puede tener un punto del tablero adentro.
@@ -83,7 +95,8 @@ namespace SpellSimulator.World.Map
         /// <summary>
         /// Pose de un cartel parado contra el parapeto en <paramref name="angle"/>: <paramref name="facing"/> es hacia donde mira el texto (de
         /// frente al centro, girado hacia <paramref name="viewer"/> hasta <see cref="CardMaxYaw"/>) y el centro se aleja del parapeto lo justo para
-        /// que la punta de atras no lo toque. Todo local al pie de la torre.
+        /// que ninguna punta del marco pase de <see cref="ParapetApothem"/> menos <see cref="CardWallGap"/> (asi no toca ninguna cara del
+        /// poligono, este donde este el cartel). Todo local al pie de la torre.
         /// </summary>
         public static Vector3 CardPose(float angle, float floorY, Vector3 viewer, out Vector3 facing)
         {
@@ -93,7 +106,10 @@ namespace SpellSimulator.World.Map
             toViewer.y = 0f;
             float yaw = toViewer.sqrMagnitude < 1e-6f ? 0f : Mathf.Clamp(Vector3.SignedAngle(-radial, toViewer, Vector3.up), -CardMaxYaw, CardMaxYaw);
             facing = Quaternion.AngleAxis(yaw, Vector3.up) * -radial;
-            float r = Radius - CardWallGap - CardHalfWidth * Mathf.Abs(Mathf.Sin(yaw * Mathf.Deg2Rad));
+            // Punta del marco a (r + w·sen, w·cos) del eje: su radio tiene que ser <= ParapetApothem - CardWallGap.
+            float w = CardHalfWidth + CardTrim, wall = ParapetApothem - CardWallGap;
+            float sin = Mathf.Abs(Mathf.Sin(yaw * Mathf.Deg2Rad)), cos = Mathf.Cos(yaw * Mathf.Deg2Rad);
+            float r = Mathf.Sqrt(wall * wall - w * cos * (w * cos)) - w * sin;
             return radial * r + Vector3.up * (floorY + CardHeight);
         }
 
