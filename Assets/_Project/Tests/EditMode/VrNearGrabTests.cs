@@ -90,5 +90,32 @@ namespace SpellSimulator.Tests
             c.enabled = false;
             Assert.IsFalse(VrNearGrab.StillNear(c, Origin, VrNearGrab.KeepRadius), "un collider apagado no vale");
         }
+
+        [Test]
+        public void TowardCenter_EntraUnPocoSinPasarseDelCentro()
+        {
+            Vector3 edge = new Vector3(0f, 1f, 0f);
+            Assert.AreEqual(0.95f, VrNearGrab.TowardCenter(edge, Vector3.zero, 0.05f).y, 1e-5f);
+            Assert.AreEqual(Vector3.zero, VrNearGrab.TowardCenter(edge, Vector3.zero, 3f), "no pasa del centro");
+        }
+
+        // smoke16-rayo: lienzo de atril (placa finita, inclinada 10°) con el mando 6 cm encima del borde de arriba. El rayo iba al
+        // punto justo del borde, paralelo al papel; ahora entra 1,5 cm hacia el centro y lo cruza.
+        [Test]
+        public void LienzoInclinado_ManoSobreElBorde_ElRayoCercanoLoToca()
+        {
+            GameObject plate = Box(Origin, true, 1f);
+            plate.transform.localScale = new Vector3(1f, 1.4f, 0.002f);
+            plate.transform.rotation = Quaternion.Euler(-10f, 0f, 0f);
+            Physics.SyncTransforms();
+            Collider c = plate.GetComponent<Collider>();
+            Bounds b = c.bounds;
+            Vector3 edge = VrNearGrab.NearestPoint(c, new Vector3(b.center.x, b.max.y, b.center.z));
+            Vector3 palm = edge + Vector3.up * 0.06f;
+            Assert.AreEqual(c, Find(palm), "el agarre de cerca elige el lienzo");
+            Ray ray = VrNearGrab.AimAt(palm, VrNearGrab.AimPoint(c, palm), Vector3.forward);
+            Assert.IsTrue(Physics.Raycast(ray, out RaycastHit hit, 0.5f, ~0, QueryTriggerInteraction.Collide) && hit.collider == c,
+                "el rayo cercano toca el lienzo");
+        }
     }
 }

@@ -104,10 +104,8 @@ namespace SpellSimulator.Output
         public static ParticleSystem Create(string name, Transform parent, ElementLook look, Vector3 position, Quaternion rotation,
             float scale, bool local = false, float? gravityOverride = null)
         {
-            var go = new GameObject(name);
-            go.transform.SetParent(parent, false);
-            go.transform.SetPositionAndRotation(position, rotation);
-            var ps = go.AddComponent<ParticleSystem>();
+            // Objeto recien creado de la reserva (igual que new GameObject + AddComponent, sin pagarlo en el cuadro del lanzamiento).
+            var ps = VfxPool.TakeParticleSystem(name, parent, position, rotation);
             ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
 
             var main = ps.main;

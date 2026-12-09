@@ -14,9 +14,9 @@ namespace SpellSimulator.Reactions
 
         public static ParticleSystem Create(string name, Transform parent, ElementLook look, float lifetime, float gravity)
         {
-            var go = new GameObject(name);
-            go.transform.SetParent(parent, false);
-            var ps = go.AddComponent<ParticleSystem>();
+            // Objeto recien creado de la reserva de efectos (igual que new GameObject + AddComponent).
+            var ps = Output.VfxPool.TakeParticleSystem(name, parent);
+            var go = ps.gameObject;
             ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
 
             float scale = ParticleBudget.Scale;

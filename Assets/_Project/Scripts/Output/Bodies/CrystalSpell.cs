@@ -22,6 +22,7 @@ namespace SpellSimulator.Output
         private static readonly RaycastHit[] rays = new RaycastHit[16];
         private static Mesh hexMesh;
         private static Shader flatShader;
+        private static Material sharedMaterial;
 
         public static void Spawn(SpellIR spell, SealFrame frame, ElementLook look, DrawingCanvas source, GameObject spellGo)
         {
@@ -60,10 +61,16 @@ namespace SpellSimulator.Output
             Debug.Log($"[Cristal] radio {radius:0.0} m, {bodies} cuerpos cristalizados, {waters} aguas congeladas");
         }
 
-        private static Material NewMaterial(Color color)
+        /// <summary>
+        /// Material blanco compartido por la esfera y la placa: el color (y el desvanecido) va por MaterialPropertyBlock en cada
+        /// renderer, asi un cast no crea materiales. Mismo shader y mismo color final que el material propio de antes.
+        /// </summary>
+        private static Material SharedMaterial()
         {
+            if (sharedMaterial != null) return sharedMaterial;
             if (flatShader == null) flatShader = Shader.Find("Sprites/Default");
-            return new Material(flatShader) { name = "Cristal (runtime)", color = color, hideFlags = HideFlags.DontSave };
+            sharedMaterial = new Material(flatShader) { name = "Cristal (runtime)", color = Color.white, hideFlags = HideFlags.DontSave };
+            return sharedMaterial;
         }
 
         /// <summary>Esfera translucida celeste que muestra el alcance y se desvanece en medio segundo.</summary>
@@ -75,9 +82,9 @@ namespace SpellSimulator.Output
             if (col != null) Object.Destroy(col);
             go.transform.position = center;
             go.transform.localScale = Vector3.one * radius * 2f;
-            var mat = NewMaterial(new Color(0.65f, 0.9f, 1f, 0.35f));
-            go.GetComponent<MeshRenderer>().sharedMaterial = mat;
-            go.AddComponent<CrystalTimedVisual>().Setup(CrystalTimedVisual.Mode.FadeOut, RingSeconds, mat);
+            var rend = go.GetComponent<MeshRenderer>();
+            rend.sharedMaterial = SharedMaterial();
+            go.AddComponent<CrystalTimedVisual>().Setup(CrystalTimedVisual.Mode.FadeOut, RingSeconds, rend, new Color(0.65f, 0.9f, 1f, 0.35f));
         }
 
         /// <summary>Placa hexagonal lisa sobre el piso estatico mas cercano bajo el sello.</summary>
@@ -102,12 +109,12 @@ namespace SpellSimulator.Output
             go.transform.localScale = new Vector3(plateRadius, PlateThickness, plateRadius);
             var mesh = HexMesh();
             go.AddComponent<MeshFilter>().sharedMesh = mesh;
-            var mat = NewMaterial(new Color(0.65f, 0.9f, 1f, 0.9f));
-            go.AddComponent<MeshRenderer>().sharedMaterial = mat;
+            var rend = go.AddComponent<MeshRenderer>();
+            rend.sharedMaterial = SharedMaterial();
             var mc = go.AddComponent<MeshCollider>();
             mc.sharedMesh = mesh;
             mc.convex = true;
-            go.AddComponent<CrystalTimedVisual>().Setup(CrystalTimedVisual.Mode.ShrinkAtEnd, seconds, mat);
+            go.AddComponent<CrystalTimedVisual>().Setup(CrystalTimedVisual.Mode.ShrinkAtEnd, seconds, rend, new Color(0.65f, 0.9f, 1f, 0.9f));
         }
 
         /// <summary>Prisma hexagonal de radio 1 y altura 1 centrado en el origen (se escala a la placa).</summary>

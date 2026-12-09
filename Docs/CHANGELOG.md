@@ -14,6 +14,47 @@ Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qu
 - KI-228: las ventanas altas del norte del último piso daban al voladizo de la terraza (`TowerTop`) y se veía su cara de abajo, azul oscuro.
   `TowerBuilder` ya no las abre en el último piso (test `Slits_NotOnTheLastFloor`). Mapa regenerado.
 
+## 2026-12-08 — Rayo cercano y lienzos de atril (smoke16-rayo)
+
+- El smoke volvió a fallar «agarre de cerca: el rayo cercano no toca Easel_Lake0_A_Canvas». No era el mapeo nuevo del mando: `HarnessNearGrab` no lo usa y el fallo es de geometría. Elegía el primer lienzo según el orden de `FindObjectsByType`, que no es fijo, y tras regenerar el mapa entró uno acoplado a un atril. Ese lienzo es trigger, y `TopPalm` solo miraba colliders sólidos: el «mando» quedaba arriba del centro de la caja, a más de 12 cm del borde inclinado. Ahora la muestra se arma por nombre y siempre lleva un lienzo suelto y uno de atril, y `TopPalm` usa el trigger si el objeto no tiene sólidos.
+- `VrNearGrab.AimPoint`: el rayo cercano apunta 1,5 cm hacia el centro del objeto, no al punto justo del borde. Con el mando sobre el borde de arriba de un lienzo inclinado, bajaba paralelo al papel. Lo usan el juego (`VrPointerRay`) y el chequeo.
+- Mapeo de Damián (gatillo para agarrar): con el gatillo apretado, lo elegido de cerca o con la ayuda de puntería ya no salta a otro objeto. Antes `FindVrNear` y `FindVrAssist` miraban solo el grip. `PlayerInputReader` no se tocó.
+- Tests: `VrNearGrabTests` suma 2 (`TowardCenter` y el lienzo inclinado con la mano sobre el borde).
+
+## 2026-12-08 — Smoke «torre 2, piso 2» y escena vieja (smoke16-piso2)
+
+- El FAIL venía de correr con la escena de `dce50f32`, sin regenerar después de flotar14. El chequeo no cambia; si encuentra 4 flotantes y la caja de ejemplo sin apoyar, agrega «ESCENA VIEJA … correr MapBuilder.Build()».
+
+## 2026-12-08 — Audio precargado y fuentes pre-pobladas (opt-assets, A9a/A9b/H7/H8)
+
+- Solo código y menús; los corre la PC1. `AudioImportRules`: efectos y loops con precarga, la música en Streaming (menú «Optimizacion/Reimportar audio»). `FontBuilder`: «Completar glifos (sin regenerar)» suma `≥ ≤ ‹ › •` y un SDF de símbolos (`→ ← ↑ ↓ ≡`) como primer fallback. `UiToolkitFonts`: fuentes UI Toolkit pre-pobladas y los USS apuntan al `.asset`. `QuestWeightTrim` no toca la UI ni los logos. `logo_circle_mask.png` (sin referencias) pasa a `ArtSource/UI/`. Test `OptAssetsRulesTests`.
+
+## 2026-12-08 — Pinos de la ladera y mallas legibles (opt-mapa, A7/A8)
+
+- Optimización A7/A8 (opt-mapa): los pinos de la ladera van en 24 sectores, sin sombra y sin el pase de tinta (`Stylized_SinTinta.mat`, también el cordón lejano); las hojas sueltas no proyectan sombra. Read/Write queda solo en las mallas generadas que el juego lee (suelo, rompibles, lienzos, colliders de malla y forma del fuego; `MeshReadability`), el resto se apaga al final del Build. Necesita Build (PC1). Test `OptMapaTests`.
+
+## 2026-12-08 — Reserva de efectos para el cuadro del lanzamiento (opt-vfx, A12)
+
+- Reserva de efectos (VfxPool): las pistas de partículas, la floritura y la luz de cada hechizo se crean antes, durante la carga del sello, y el cuadro del lanzamiento las toma hechas (mismo aspecto). El cristal usa un material compartido con MaterialPropertyBlock y AudioDirector busca el listener cada 1 s. Test `VfxPoolTests`.
+
+## 2026-12-08 — SRP Batcher y reactivos quietos (opt-batcher, fase A6/A11)
+
+- StylizedLit con ShadowCaster propio (SRP Batcher compatible, sin UsePass de URP Lit; `_ShadowCull` = Off como antes); ElementReactive solo pone MaterialPropertyBlock si el aspecto difiere del material y solo lo reescribe si cambia; MagicWorld saltea los reactivos quietos (`ReactionModel.IsAtRest`, 4 tests) y reparte el repintado entre ticks. `HarnessPlaySmoke` llama a `ElementReactive.FlushAllLooks()` en el quemado progresivo.
+
+## 2026-12-08 — Optimización de red, fase A (opt-red: A4, A5, H9, H11)
+
+- `NetCanvasSync` ya no escribe un `Debug.Log` por envío y por recepción de trazos (queda detrás de `VerboseLog`, solo Editor o Development Build) y reutiliza listas, tramos y arreglos en cada tick. `NetReactiveSync` y `NetEffectsSync` reutilizan sus listas.
+- `NetBody`: el seguidor que llega a su pose (< 0,5 mm y < 0,05°) deja de llamar a `MovePosition`/`MoveRotation` para que PhysX lo duerma; ya no tiene `FixedUpdate`, los recorre `NetWorld` en un solo bucle. `NetBodyMath.Arrived` con test (`NetBodySettleTests`).
+- H11: tras aplicar operaciones remotas sin cambios locales pendientes, no se repite el diff entero. H9: lo que llega por red se pinta con `DrawingCanvas.DrawRange` (un cambio de RenderTexture por operación).
+
+## 2026-12-08 — Optimización fase A: una sola lectura del sello por hechizo, sin salidas de debug en las builds (opt-sello)
+
+- **A1** (`Docs/handoff_pc2/auditoria/cpu.md` A1): con el retardo de carga el sello se leía dos veces, al cerrar el anillo y al lanzar (entre 74 y 418 ms cada lectura, en el hilo principal). Ahora la lectura de `TryStartCharge` se guarda en la carga y `Update` lanza con ella. Si el lienzo cambió en el medio (`SealReadStamp`: revisión de la sesión, trazos, puntos y tamaño del lienzo) se vuelve a leer. Lo barato (tamaño en metros, centro, tinta, amplificación del sello compuesto y la hora de activación) se recalcula al lanzar. También se ahorra la segunda lectura cuando la carga lee un sello que no sale (inválido o inactivo) y se lanza en el mismo cuadro.
+- **A2**: `recordSeals` (JSON en `persistentDataPath/Sellos`) y `publishDebugImage` (una `Texture2D` por `Classify`) solo funcionan en el Editor y en las Development Build (`DevOutputs.Enabled`), aunque `SystemManagers.prefab` los tenga prendidos. `WebGLBuild`, `QuestBuild` y `BotBuild` buildean con Log y Warning sin stack trace (Error y Exception quedan igual) y después restauran el valor, así `ProjectSettings.asset` no cambia.
+- **A3**: `GlyphClassifier` reutiliza la entrada: buffer, copia nativa y un `Tensor<float>` persistente fijado al backend con la capacidad máxima vista, que solo crece de a 4 candidatos (empieza en 8). Antes eran entre 1 y 2 MB nuevos por llamada. La calibración de pose, que corre una vez con todas las plantillas, sigue con su propia entrada para no dejar reservado un batch enorme. Las salidas (`DownloadToArray`, unos KB) quedan como estaban.
+- Lo que se reconoce no cambia. Tests EditMode: `ClassifierReuseTests` (la entrada reutilizada da las mismas probabilidades que un tensor nuevo, con batches de 3, 1, 5, 12, 2, 12 y 1), `SealReadStampTests` y `DevOutputsTests`.
+- Verificado: compila fuera de Unity (Runtime, Editor, Editor.Quest y Tests). Falta la tanda: EditMode completo y el Profiler en la PC1 (`Logs/tanda/opt-sello.md`). Docs: este CHANGELOG.
+
 ## 2026-12-08 — Arbustos fijos al regenerar (arbustos-fijos)
 
 - Al regenerar el mapa en la PC2 (ad2acd32), los grupos de arbustos 8 a 13 cambiaron de lugar: `FoliagePrototype.BushGroups` sacaba todo de una sola secuencia aleatoria y un pie distinto en `BushGroup_5` corría a los demás. Ahora cada grupo usa su propia secuencia (`GroupRng`) y cada pie consume siempre lo mismo. Al aplicarlo, los grupos se mueven una vez y después quedan fijos. Necesita Build. Test en `RevisionPc1Tests`.

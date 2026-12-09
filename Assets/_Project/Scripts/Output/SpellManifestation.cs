@@ -218,10 +218,8 @@ namespace SpellSimulator.Output
 
             if (look.emitsLight)
             {
-                var lightGo = new GameObject("Glow");
-                lightGo.transform.SetParent(transform, false);
-                lightGo.transform.position = spawnOrigin + frame.Normal * s * 0.5f;
-                glow = lightGo.AddComponent<Light>();
+                glow = VfxPool.TakeLight("Glow", transform);
+                glow.transform.position = spawnOrigin + frame.Normal * s * 0.5f;
                 glow.type = LightType.Point;
                 glow.color = look.lightColor;
                 glow.range = s * 6f;

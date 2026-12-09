@@ -52,6 +52,16 @@ namespace SpellSimulator.Net
             return Quaternion.Angle(lastRot, rot) > AngleEpsilon;
         }
 
+        /// <summary>Más cerca que esto (m) del objetivo, un seguidor ya llegó (bastante menos que <see cref="PositionEpsilon"/>, lo mínimo que se manda).</summary>
+        public const float SettleDistance = 0.0005f;
+
+        /// <summary>Ídem en grados (bastante menos que <see cref="AngleEpsilon"/>).</summary>
+        public const float SettleAngle = 0.05f;
+
+        /// <summary>¿Un seguidor llegó a su pose objetivo? Entonces se deja quieto hasta la próxima pose (NetBody.Step).</summary>
+        public static bool Arrived(Vector3 pos, Quaternion rot, Vector3 targetPos, Quaternion targetRot) =>
+            (targetPos - pos).sqrMagnitude <= SettleDistance * SettleDistance && Quaternion.Angle(rot, targetRot) <= SettleAngle;
+
         /// <summary>Valida un pedido de agarre: existe, nadie mas lo tiene (heldBy distinto de requester) y esta al alcance.</summary>
         public static GrabVerdict ValidateGrab(bool bodyExists, int heldBy, int noOwner, int requester, float distance)
         {

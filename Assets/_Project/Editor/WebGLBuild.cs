@@ -86,7 +86,7 @@ namespace SpellSimulator.EditorTools
                 : fast ? UnityEditor.WebGL.WasmCodeOptimization.RuntimeSpeed : UnityEditor.WebGL.WasmCodeOptimization.RuntimeSpeedLTO;
             PlayerSettings.SetIl2CppCompilerConfiguration(UnityEditor.Build.NamedBuildTarget.WebGL,
                 development || fast ? Il2CppCompilerConfiguration.Release : Il2CppCompilerConfiguration.Master);
-            var report = BuildPipeline.BuildPlayer(options);
+            var report = BuildLogTraces.WithoutLogTraces(() => BuildPipeline.BuildPlayer(options));
             var sb = new StringBuilder();
             sb.AppendLine(report.summary.result == BuildResult.Succeeded ? "PASS" : "FAIL " + report.summary.result);
             sb.AppendLine((development ? "tipo=diagnostico (Development, NO medir rendimiento con este)" : fast ? "tipo=rapido (sin LTO, NO publicar)" : "tipo=release")
@@ -96,6 +96,29 @@ namespace SpellSimulator.EditorTools
             sb.AppendLine("salida=" + OutputPath);
             File.WriteAllText(ResultPath, sb.ToString());
             Debug.Log("[WebGLBuild] " + sb);
+        }
+    }
+
+    /// <summary>
+    /// A2 (auditoria de CPU 2026-12-08): en las builds, Log y Warning salen sin stack trace (Error y Exception lo conservan).
+    /// Cada Debug.Log con stack trace cuesta entre 0,2 y 1 ms y asigna memoria. Se cambia solo mientras dura el build y despues
+    /// se vuelve a lo que habia, asi ProjectSettings.asset no queda modificado. Lo usan WebGLBuild y BotBuild; QuestBuild
+    /// tiene su copia (su assembly no ve este).
+    /// </summary>
+    public static class BuildLogTraces
+    {
+        public static T WithoutLogTraces<T>(System.Func<T> build)
+        {
+            StackTraceLogType log = PlayerSettings.GetStackTraceLogType(LogType.Log);
+            StackTraceLogType warning = PlayerSettings.GetStackTraceLogType(LogType.Warning);
+            PlayerSettings.SetStackTraceLogType(LogType.Log, StackTraceLogType.None);
+            PlayerSettings.SetStackTraceLogType(LogType.Warning, StackTraceLogType.None);
+            try { return build(); }
+            finally
+            {
+                PlayerSettings.SetStackTraceLogType(LogType.Log, log);
+                PlayerSettings.SetStackTraceLogType(LogType.Warning, warning);
+            }
         }
     }
 }

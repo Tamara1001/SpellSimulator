@@ -532,6 +532,63 @@ follaje con 137 pinos y 400 de la ladera con copa de tarjetas, 1257 flores en 70
 124. Para iterar en WebGL existe **`SpellSimulator > Build > WebGL (rapido para probar)`** (`023c813e`: sin LTO, IL2CPP Release), aparte del
      build de itch.io.
 
+### Fase A de optimización y tanda 16 (opt-sello, opt-red, opt-batcher, opt-vfx, opt-mapa, opt-assets, smoke16-piso2, smoke16-rayo; .md en `pc1/tandas/`)
+
+En la PC2: export limpio de HEAD compilado (Runtime, Editor y Tests.EditMode OK), `StylizedLit.shader` compilado en el Refresh sin errores y
+EditMode filtrado (ClassifierReuseTests, SealReadStampTests, DevOutputsTests, SealFixtureTests, UserCaseTests, StampTests, PoseTests,
+ModelTemplateTests, NetBodySettleTests, NetBodyMathTests, ReactionTests, VfxPoolTests, OptMapaTests, OptAssetsRulesTests, VrNearGrabTests): **92/92 en verde**. **Sin Build del mapa, sin Play, sin capturas, sin builds y sin correr los menús de
+opt-assets.** Física (smoke16-fisica) no entra en esta tanda. Detalle y riesgos de cada parte en su `.md`.
+
+**Antes de medir**
+
+125. **Captura base antes de instalar nada nuevo** (o con un build de `main` anterior a esta fase, `dcd78441`): las tomas de
+     [OPTIMIZACION_2026-12-08.md](OPTIMIZACION_2026-12-08.md#pc1-cómo-medir) (Nexo mirando la pradera, terraza mirando el bosque, espejo,
+     pasto en llamas, 20 crush seguidos, dos jugadores en el mismo atril), con Profiler (GC Alloc) y, en el Quest, OVR Metrics. Después,
+     la misma toma con esta fase.
+
+**Mapa y assets (los hace la PC1)**
+
+126. **Regenerar el mapa** (`MapBuilder.Build`, opt-mapa: pinos de la ladera en 24 sectores, sin sombra ni tinta, `Stylized_SinTinta.mat`,
+     `LeafLoose` sin sombra y Read/Write por lista blanca). Anotar en RESULTADOS la línea **`[Legibles] N mallas … sin Read/Write: … MB;
+     legibles: …`**, además de `[Follaje] … LeafLoose sin sombra` y «Pinos de la ladera … en N piezas, sin sombra». Commitear escena,
+     `Art/Generated`, `MapBaseline.json` y `Stylized_SinTinta.mat`. EditMode `OptMapaTests` (2).
+127. **Los 3 menús de opt-assets**, en orden: `SpellSimulator/Optimizacion/Reimportar audio` (K = 4 en streaming),
+     `SpellSimulator/Fuentes/Completar glifos (sin regenerar)` y `SpellSimulator/Fuentes/UI Toolkit: fuentes pre-pobladas`. El último cambia
+     `MainMenu.uss`, `SpellUI.uss` y `Resources/UI/MainMenuSettings.uss` (archivos `MainMenu*` de la PC1: revisalo vos). Mirar menú principal y
+     HUD. Commitear `.meta` de audio, SDF de TMP, `Symbols SDF.asset`, `UI/Fonts/*.asset` y los `.uss`. EditMode `OptAssetsRulesTests`.
+
+**Render (opt-batcher)**
+
+128. Inspector de `Materials/StylizedLit.shader`: **«SRP Batcher: compatible»**. Frame Debugger en Pradera: los StylizedLit como «SRP Batch»
+     en `DrawOpaqueObjects` y `MainLightShadow`. Sombras iguales desde un punto fijo con sol rasante (si cambian, `_ShadowCull` = 2).
+     `ReactionTests` (con los 4 `AtRest_*`).
+
+**Cuadro del cast (opt-sello y opt-vfx)**
+
+129. **Profiler en el cuadro del cast, primer hechizo y décimo** (Development Build de Windows o Editor): una sola `SealReader.Read` por
+     hechizo (antes dos), `GlyphClassifier.Run` en KB de GC Alloc (antes 1-2 MB por `Classify`), y bajo `SpawnSpellEffect` aparece
+     `VfxPool.TakeParticleSystem` en vez de `GameObject..ctor`/`AddComponent`. En una build no Development, sin `[Cast] Sello guardado:`.
+130. **El reconocimiento anda en PC con GPU (GPUCompute):** reconocer varios sellos en Play; si aparece `Tensor.Reshape ... fits in the number
+     of elements allocated`, es el `ComputeTensorData.Pin` + `Reshape` de opt-sello (los tests corren en CPU).
+
+**Red (opt-red)**
+
+131. `SpellSimulator/Harness/Run Bots Draw (local)` dibujando también vos en el mismo atril: sin `[NetCanvas] envio …`/`llegan …` en la consola
+     y `NetCanvasSync.Tick` con 0 B de GC Alloc sin dibujo nuevo. `Run Bots World (local)`: ya no aparecen ~200 `NetBody.FixedUpdate`, y en
+     Physics bajan los cuerpos despiertos del cliente. `Run Bots Effects` y `Run Bots Grab` siguen pasando.
+
+**Mallas legibles en build (opt-mapa)**
+
+132. **Una pasada en una build de PC**, después del punto 126: romper el cristal de la terraza y un puesto del bazar, prender fuego un arbusto o
+     una caja (las llamas salen de la forma), un golpe de tierra en el pasto (suelo blando) y dibujar en un papel y unir dos lienzos. En el
+     `Player.log` no tiene que haber ningún «Not allowed to access … on mesh» (KI-229).
+
+**Smoke (tanda 16)**
+
+133. **`HarnessPlaySmoke` completo con la escena regenerada:** «torre 2, piso 2: flotantes 3/3 fijados … caja de ejemplo apoyada True» en verde
+     (si dice «ESCENA VIEJA», la escena no es la regenerada) y «VR mandos: agarre de cerca con la mano encima del objeto», que nombra un lienzo
+     suelto y uno de atril, también en verde. EditMode `VrNearGrabTests` (+2).
+
 ## 4. HarnessTutorials, solo los ejercicios nuevos
 
 - `HarnessTutorials.Run("earth.pulverize", true)` y `HarnessTutorials.Run("earth.crush", true)` (info8). Se espera «N blanco(s) roto(s)» y

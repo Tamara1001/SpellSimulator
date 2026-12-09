@@ -18,6 +18,10 @@ namespace SpellSimulator.World
         private Vector3 baseScale;
         private Material material;
         private Color baseColor;
+        // Material compartido: el color va por MaterialPropertyBlock en este renderer (no se crea ni se destruye material).
+        private Renderer tinted;
+        private MaterialPropertyBlock block;
+        private static readonly int ColorId = Shader.PropertyToID("_Color");
 
         /// <summary>Configura el visual. <paramref name="mat"/> es una instancia propia (se destruye con el objeto) o null.</summary>
         public void Setup(Mode visualMode, float seconds, Material mat)
@@ -27,6 +31,27 @@ namespace SpellSimulator.World
             baseScale = transform.localScale;
             material = mat;
             if (material != null) baseColor = material.color;
+        }
+
+        /// <summary>
+        /// Configura el visual con un material COMPARTIDO en <paramref name="renderer"/>: el color (y su desvanecido) va por
+        /// MaterialPropertyBlock (_Color), asi no se crea un material por cast. El material no se destruye con el objeto.
+        /// </summary>
+        public void Setup(Mode visualMode, float seconds, Renderer renderer, Color color)
+        {
+            Setup(visualMode, seconds, null);
+            tinted = renderer;
+            baseColor = color;
+            block ??= new MaterialPropertyBlock();
+            ApplyTint(color);
+        }
+
+        private void ApplyTint(Color c)
+        {
+            if (tinted == null) return;
+            tinted.GetPropertyBlock(block);
+            block.SetColor(ColorId, c);
+            tinted.SetPropertyBlock(block);
         }
 
         private void OnEnable() => Reactions.MagicWorld.WorldReset += OnWorldReset;
@@ -39,10 +64,11 @@ namespace SpellSimulator.World
             if (elapsed >= life) { Destroy(gameObject); return; }
             if (mode == Mode.FadeOut)
             {
-                if (material == null) return;
+                if (material == null && tinted == null) return;
                 Color c = baseColor;
                 c.a = baseColor.a * (1f - elapsed / life);
-                material.color = c;
+                if (material != null) material.color = c;
+                else ApplyTint(c);
             }
             else
             {

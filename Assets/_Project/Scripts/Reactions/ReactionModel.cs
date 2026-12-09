@@ -110,6 +110,19 @@ namespace SpellSimulator.Reactions
         /// <summary>Lo carbonizado pierde resistencia (hasta este factor).</summary>
         public const float CharWeakening = 0.7f;
 
+        /// <summary>
+        /// Quieto: sin exposicion, <see cref="Step"/> no cambia nada (roto, o sin arder, seco y frio sin poder encenderse solo).
+        /// MagicWorld saltea estos reactivos en su tick (opt-batcher, auditoria de CPU B1).
+        /// </summary>
+        public static bool IsAtRest(in ReactiveState s, in MaterialParams m)
+        {
+            if (s.Broken) return true;
+            if (s.Burning || s.Wetness != 0f || s.Heat != 0f) return false;
+            if (m.dryingPerSecond < 0f || m.coolingPerSecond < 0f) return false;
+            // Con umbral 0 un material inflamable se prende aunque no reciba calor.
+            return !(m.flammable && s.BurnProgress < 1f && m.ignitionHeat <= 0f);
+        }
+
         public static ReactionEvents Step(ref ReactiveState s, in MaterialParams m, in Exposure e, float dt)
         {
             var events = ReactionEvents.None;

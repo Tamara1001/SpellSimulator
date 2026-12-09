@@ -37,10 +37,22 @@ namespace SpellSimulator.Reactions
             accumulator += Time.deltaTime;
             float step = 1f / TickRate;
             // Un tick por frame como maximo: si el juego va lento, el mundo reacciona mas lento (no en rafagas).
-            if (accumulator < step) return;
-            float dt = Mathf.Min(accumulator, step * 3f);
-            accumulator = 0f;
-            Tick(dt);
+            if (accumulator >= step)
+            {
+                float dt = Mathf.Min(accumulator, step * 3f);
+                accumulator = 0f;
+                Tick(dt);
+                // Lo que cambio de aspecto se repinta repartido en los cuadros que hay hasta el proximo tick (opt-batcher).
+                ElementReactive.SpreadLooks(LookFrames(step));
+            }
+            ElementReactive.FlushLooks();
+        }
+
+        /// <summary>Cuadros por tick al ritmo actual (1 a 6), contando el del tick.</summary>
+        private static int LookFrames(float step)
+        {
+            float frame = Mathf.Max(Time.smoothDeltaTime, 1e-4f);
+            return Mathf.Clamp(Mathf.FloorToInt(step / frame), 1, 6);
         }
 
         private void Tick(float dt)

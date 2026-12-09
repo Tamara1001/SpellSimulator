@@ -35,6 +35,8 @@ namespace SpellSimulator.Net
         private readonly bool isServer;
         private readonly PuddleCache[] cache = new PuddleCache[WaterPuddleManager.MaxPuddles];
         private readonly Dictionary<int, FloodZone> zonesById = new Dictionary<int, FloodZone>(4);
+        // Reutilizado a 4 Hz (charcos que cambiaron): antes se alocaba en cada envío.
+        private readonly List<int> scratchPuddles = new List<int>(WaterPuddleManager.MaxPuddles);
         private float timer;
 
         public NetEffectsSync(NetworkManager manager)
@@ -204,7 +206,8 @@ namespace SpellSimulator.Net
 
         private void SendPuddles(ulong? only, bool all)
         {
-            var changed = new List<int>(WaterPuddleManager.MaxPuddles);
+            var changed = scratchPuddles;
+            changed.Clear();
             for (int i = 0; i < WaterPuddleManager.MaxPuddles; i++)
             {
                 WaterPuddleManager.NetRead(i, out bool active, out Vector3 pos, out float liters, out bool frozen);
@@ -217,8 +220,9 @@ namespace SpellSimulator.Net
             using (var w = new FastBufferWriter(1 + changed.Count * 19 + 8, Allocator.Temp))
             {
                 w.WriteValueSafe((byte)changed.Count);
-                foreach (int i in changed)
+                for (int k = 0; k < changed.Count; k++)
                 {
+                    int i = changed[k];
                     WaterPuddleManager.NetRead(i, out bool active, out Vector3 pos, out float liters, out bool frozen);
                     w.WriteValueSafe((byte)i);
                     w.WriteValueSafe((byte)((active ? 1 : 0) | (frozen ? 2 : 0)));

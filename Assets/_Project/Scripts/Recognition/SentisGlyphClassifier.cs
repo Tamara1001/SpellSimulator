@@ -17,7 +17,7 @@ namespace SpellSimulator.Recognition
         private BackendType backend = BackendType.GPUCompute;
         [SerializeField, Tooltip("Promediar 8 rotaciones (como la referencia). Mas robusto, 8x el costo.")]
         private bool useRotationTta = true;
-        [SerializeField, Tooltip("Publica en el DiagnosticBus la imagen que vio la red para el primer candidato.")]
+        [SerializeField, Tooltip("Publica en el DiagnosticBus la imagen que vio la red para el primer candidato. Solo en el Editor y en builds de desarrollo.")]
         private bool publishDebugImage = true;
 
         private GlyphClassifier classifier;
@@ -64,7 +64,8 @@ namespace SpellSimulator.Recognition
         {
             if (classifier == null) return new GlyphPrediction[0];
             var predictions = classifier.Classify(candidates);
-            if (publishDebugImage && candidates.Count > 0 && !candidates[0].IsEmpty)
+            // Fuera del Editor y de las builds de desarrollo no se arma la textura aunque el prefab lo pida (DevOutputs).
+            if (publishDebugImage && DevOutputs.Enabled && candidates.Count > 0 && !candidates[0].IsEmpty)
                 DiagnosticBus.OnTensorImageUpdated?.Invoke(TensorRasterizer.DebugTensorToTexture(classifier.LastInput));
             return predictions;
         }

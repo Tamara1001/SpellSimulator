@@ -37,6 +37,19 @@ namespace SpellSimulator.Player
             return body != null && !body.isKinematic && !c.isTrigger;
         }
 
+        /// <summary>Lo que el rayo cercano entra hacia el centro del objeto desde su punto mas cercano (smoke16-rayo).</summary>
+        public const float Inward = 0.015f;
+
+        /// <summary>
+        /// A donde apunta el rayo cercano: el punto mas cercano de <paramref name="c"/> a la mano, corrido <see cref="Inward"/> hacia
+        /// el centro de su caja. Al punto justo del borde el rayo llegaba rozando: con el mando encima del borde de arriba de un
+        /// lienzo inclinado en un atril (un quad delgado) bajaba paralelo al papel y podia no tocarlo (smoke16-rayo).
+        /// </summary>
+        public static Vector3 AimPoint(Collider c, Vector3 palm) => TowardCenter(NearestPoint(c, palm), c.bounds.center, Inward);
+
+        /// <summary><paramref name="point"/> movido hasta <paramref name="depth"/> hacia <paramref name="center"/>, sin pasarse.</summary>
+        public static Vector3 TowardCenter(Vector3 point, Vector3 center, float depth) => Vector3.MoveTowards(point, center, depth);
+
         /// <summary>Punto del collider mas cercano a <paramref name="point"/> (las mallas no convexas, por su caja).</summary>
         public static Vector3 NearestPoint(Collider c, Vector3 point)
         {

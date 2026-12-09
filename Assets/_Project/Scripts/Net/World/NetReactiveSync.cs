@@ -37,6 +37,9 @@ namespace SpellSimulator.Net
         private readonly NetworkManager nm;
         private readonly bool isServer;
         private readonly List<ElementReactive> reactives = new List<ElementReactive>(128);
+        // Reutilizados a 4 Hz (objetos) y 2 Hz (pasto): antes se alocaban en cada envío y cada recepción.
+        private readonly List<int> scratchChanged = new List<int>(32);
+        private byte[] scratchGrass = new byte[0];
         private Packed[] lastSent;
         private bool[] everSent;
         private float objectsTimer, grassTimer;
@@ -128,7 +131,8 @@ namespace SpellSimulator.Net
         /// <summary>Manda los objetos cuyo estado cambio (o todos, para el que entra tarde).</summary>
         private void SendObjects(bool all, ulong? only)
         {
-            var changed = new List<int>(16);
+            var changed = scratchChanged;
+            changed.Clear();
             for (int i = 0; i < reactives.Count; i++)
             {
                 if (reactives[i] == null) continue;
@@ -186,9 +190,10 @@ namespace SpellSimulator.Net
             if (isServer || mismatch) return;
             r.ReadValueSafe(out int len);
             if (len <= 0 || len > 8192) return;
-            var bytes = new byte[len];
-            r.ReadBytesSafe(ref bytes, len);
-            if (GrassFire.Current != null) GrassFire.Current.NetApplyState(bytes);
+            // NetApplyState lee el arreglo sin guardarlo: se reutiliza (el tamaño es fijo, solo cambia si cambia la grilla).
+            if (scratchGrass.Length != len) scratchGrass = new byte[len];
+            r.ReadBytesSafe(ref scratchGrass, len);
+            if (GrassFire.Current != null) GrassFire.Current.NetApplyState(scratchGrass);
         }
 
         private void OnStates(ulong sender, FastBufferReader r)

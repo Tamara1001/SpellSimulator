@@ -149,5 +149,54 @@ namespace SpellSimulator.Tests
             Object.DestroyImmediate(table);
             Object.DestroyImmediate(paper);
         }
+
+        // opt-batcher: MagicWorld saltea los reactivos quietos; Step no tiene que cambiar nada en ese estado.
+        [Test]
+        public void AtRest_StepWithoutExposureChangesNothing()
+        {
+            foreach (var m in new[] { MaterialParams.Wood, MaterialParams.Stone })
+            {
+                var s = ReactiveState.Fresh;
+                Assert.IsTrue(ReactionModel.IsAtRest(s, m));
+                var before = s;
+                Assert.AreEqual(ReactionEvents.None, Run(ref s, m, default, 5f));
+                Assert.AreEqual(before.Heat, s.Heat);
+                Assert.AreEqual(before.Wetness, s.Wetness);
+                Assert.AreEqual(before.BurnProgress, s.BurnProgress);
+                Assert.AreEqual(before.Integrity, s.Integrity);
+                Assert.AreEqual(before.Burning, s.Burning);
+            }
+        }
+
+        [Test]
+        public void AtRest_FalseWhileSomethingEvolves()
+        {
+            var m = MaterialParams.Wood;
+            Assert.IsFalse(ReactionModel.IsAtRest(new ReactiveState { Integrity = 1f, Wetness = 0.3f }, m));
+            Assert.IsFalse(ReactionModel.IsAtRest(new ReactiveState { Integrity = 1f, Heat = 0.2f }, m));
+            Assert.IsFalse(ReactionModel.IsAtRest(new ReactiveState { Integrity = 1f, Burning = true }, m));
+            Assert.IsTrue(ReactionModel.IsAtRest(new ReactiveState { Integrity = 0f, Broken = true, Burning = true }, m));
+            // Carbonizado y frio: quieto (el aspecto ya quedo pintado).
+            Assert.IsTrue(ReactionModel.IsAtRest(new ReactiveState { Integrity = 1f, BurnProgress = 0.6f }, m));
+        }
+
+        [Test]
+        public void AtRest_FalseIfItWouldIgniteByItself()
+        {
+            var m = MaterialParams.Wood;
+            m.ignitionHeat = 0f;
+            var s = ReactiveState.Fresh;
+            Assert.IsFalse(ReactionModel.IsAtRest(s, m));
+            Assert.IsTrue((ReactionModel.Step(ref s, m, default, Dt) & ReactionEvents.Ignited) != 0);
+        }
+
+        [Test]
+        public void AtRest_ReachedAfterDryingAndCooling()
+        {
+            var m = MaterialParams.Wood;
+            var s = new ReactiveState { Integrity = 1f, Wetness = 0.4f, Heat = 0.5f };
+            Run(ref s, m, default, 30f);
+            Assert.IsTrue(ReactionModel.IsAtRest(s, m), $"humedad {s.Wetness}, calor {s.Heat}");
+        }
     }
 }
