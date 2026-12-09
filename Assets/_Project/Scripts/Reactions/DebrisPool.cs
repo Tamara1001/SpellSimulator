@@ -7,7 +7,9 @@ namespace SpellSimulator.Reactions
     /// <summary>
     /// Escombros reutilizables (FISICAS_PLAN D6): cubos con Rigidbody que se crean una sola vez y se reciclan. Una pieza quieta se
     /// congela (kinematica, deja de costar fisica), al final de su vida se encoge y vuelve al pool. Si no hay lugar se recicla la mas
-    /// vieja. Tope segun plataforma (<see cref="DebrisBudget.Capacity"/>). Sin Instantiate/Destroy en caliente ni GC por frame.
+    /// vieja. Tope segun plataforma (<see cref="DebrisBudget.Capacity"/>) y tope global con las demas fuentes de escombros
+    /// (<see cref="TotalWithPhysics"/>): con el global lleno recicla su pieza mas vieja aunque tenga lugar. Las piezas van a la capa
+    /// <see cref="DebrisLayer"/>. Sin Instantiate/Destroy en caliente ni GC por frame.
     /// Se vacia con el reinicio del mundo.
     /// </summary>
     public static class DebrisPool
@@ -30,12 +32,22 @@ namespace SpellSimulator.Reactions
         public static int Capacity => capacity;
 
         /// <summary>
+        /// Escombros con física de todas las fuentes (pool, piezas sueltas de props rotos y rocas): lo que mira el tope global
+        /// (<see cref="DebrisBudget.GlobalCapacity"/>, optimización fase B).
+        /// </summary>
+        public static int TotalWithPhysics => ActiveCount + FracturedProp.DynamicCount + Output.RockSpell.LiveCount;
+
+        /// <summary>Tope global para la plataforma actual.</summary>
+        public static int GlobalCapacity => DebrisBudget.GlobalCapacity(PlatformDetector.IsVR);
+
+        /// <summary>
         /// Saca una pieza del pool, la ubica y la devuelve lista para recibir fuerzas. Null si el pool no puede existir (capacidad 0).
         /// </summary>
         public static Rigidbody Spawn(Vector3 position, Quaternion rotation, Vector3 scale, Material material, Color color, float mass)
         {
             Ensure();
-            int slot = DebrisBudget.PickSlot(ages, capacity);
+            bool recycle = DebrisBudget.MustRecycle(ActiveCount, TotalWithPhysics, GlobalCapacity);
+            int slot = DebrisBudget.PickSlot(ages, capacity, recycle);
             if (slot < 0) return null;
             if (pieces[slot] == null) Create(slot);
             else if (ages[slot] < 0f) ActiveCount++;
@@ -89,6 +101,7 @@ namespace SpellSimulator.Reactions
         {
             var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
             go.name = "Escombro";
+            DebrisLayer.Assign(go); // fase B: no choca con lienzos, herramientas ni el cuerpo visual
             go.transform.SetParent(runner.transform, false);
             pieces[slot] = go.transform;
             renderers[slot] = go.GetComponent<Renderer>();

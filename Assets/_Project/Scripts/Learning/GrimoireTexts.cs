@@ -28,10 +28,13 @@ namespace SpellSimulator.Learning
         public const string Rubric = "#7a1f14";
         public const string Faded = "#7a5a3a";
 
-        /// <summary>[VR] Pistas al pie del libro abierto en la mano (<see cref="Player.VrHeldBook"/>). Solo acá: info-tutoriales las pasa a íconos.</summary>
-        /// <summary>Pista de primeras veces al agarrar un cuaderno o abrir el libro en la mano (Player.PageHints, hojear18b).</summary>
-        public const string PageHintVr = "Stick ◀▶ o arrastrá la esquina";
+        /// <summary>
+        /// Pista de primeras veces al agarrar un cuaderno o abrir el libro en la mano (Player.PageHints, hojear18b). Flechas ← →, no ◀ ▶:
+        /// esas no están en ninguna fuente del proyecto y salían como □; ← → están en Symbols SDF, respaldo de Nunito SDF (glifos19).
+        /// </summary>
+        public const string PageHintVr = "Stick ← → o arrastrá la esquina";
         public const string PageHintPc = "Z / X o flechas: pasá la página";
+        /// <summary>[VR] Pistas al pie del libro abierto en la mano (<see cref="Player.VrHeldBook"/>). Solo acá: info-tutoriales las pasa a íconos.</summary>
         public const string BookHintTurn = "Arrastrá el borde o stick: pasá la página";
         public const string BookHintPanel = "A/X: verlo en el panel";
         public const string Gold = "#c9a24a";

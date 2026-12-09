@@ -21,8 +21,12 @@ namespace SpellSimulator.Rendering
     {
         /// <summary>Foveated rendering en VR (0 = apagado, 1 = máximo): menos resolución en los bordes del lente.</summary>
         private const float VrFoveationLevel = 0.7f;
-        /// <summary>WebGL: con pocos cuadros, la física no corre más de 5 pasos por cuadro (antes, hasta 16 con 0,333 s).</summary>
-        private const float WebGlMaxDeltaTime = 0.1f;
+        /// <summary>
+        /// Con pocos cuadros, la física no corre más de 5 pasos por cuadro (antes, hasta 16 con 0,333 s): primero solo en WebGL, desde la
+        /// fase B de optimización en todas las plataformas. Es el mismo valor que deja <c>PhysicsSettingsSetup</c> en el TimeManager; acá se
+        /// asegura aunque el asset todavía no se haya actualizado.
+        /// </summary>
+        private const float MaxPhysicsDeltaTime = 0.1f;
         private const float BloomOffPriority = 1000f;
 
         private static int lastWidth, lastHeight;
@@ -100,7 +104,7 @@ namespace SpellSimulator.Rendering
             GraphicsQualityFoliage.SetDistance(p.FoliageDistance);
             OutlineRendererFeature.SetGlobalStrength(p.OutlineStrength);
             SetInkWidth(p.InkWidth);
-            if (isWeb) Time.maximumDeltaTime = WebGlMaxDeltaTime;
+            if (Time.maximumDeltaTime > MaxPhysicsDeltaTime) Time.maximumDeltaTime = MaxPhysicsDeltaTime;
             // En VR y WebGL lo decide el perfil en todas las cámaras; en PC queda como lo pone la escena salvo que el jugador lo apague.
             if (isVr || isWeb) ApplyCameraPostProcess(p.PostProcess);
             else SetPcPostProcess(p.PostProcess);

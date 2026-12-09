@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Unity.Collections;
 using Unity.Netcode;
 using Unity.Netcode.Components;
@@ -74,6 +75,24 @@ namespace SpellSimulator.Net
         private bool buddyPuppetFailed;
         private BodyPose smoothBody;
         private static MaterialPropertyBlock block;
+
+        // LOD del remoto (opt-faseB-red, RemoteLodMath): distancia a la cámara local y si se ve; decide cada cuántos cuadros se posan el
+        // cuerpo, las manos y el gusano, si proyectan sombra y cuántos huesos usa el pielado. Los renderers se anotan con su valor original
+        // al armarse (y al cambiar de ropa) para poder volver a «cerca» tal cual.
+        private RemoteLod lod = RemoteLod.Near;
+        private bool lodDirty = true;
+        private float poseDt;
+        private readonly List<Renderer> lodBody = new List<Renderer>(16);
+        private readonly List<UnityEngine.Rendering.ShadowCastingMode> lodBodyShadow = new List<UnityEngine.Rendering.ShadowCastingMode>(16);
+        private readonly List<SkinnedMeshRenderer> lodSkins = new List<SkinnedMeshRenderer>(8);
+        private readonly List<SkinQuality> lodSkinQuality = new List<SkinQuality>(8);
+        private readonly List<Renderer> lodBuddy = new List<Renderer>(8);
+        private readonly List<UnityEngine.Rendering.ShadowCastingMode> lodBuddyShadow = new List<UnityEngine.Rendering.ShadowCastingMode>(8);
+        private readonly List<SkinnedMeshRenderer> lodBuddySkins = new List<SkinnedMeshRenderer>(2);
+        private BrushbuddyRig buddyRig;
+
+        /// <summary>Nivel de detalle con que esta máquina anima a este jugador remoto (pruebas y diagnóstico).</summary>
+        public RemoteLod Lod => lod;
         private static readonly int BaseColor = Shader.PropertyToID("_BaseColor");
 
         private static readonly Vector3 StandingHead = new Vector3(0f, 0.7f, 0f);
@@ -130,6 +149,7 @@ namespace SpellSimulator.Net
             AvatarAppearance.Changed -= SendLook;
             if (buddyPuppet != null) { Destroy(buddyPuppet.gameObject); buddyPuppet = null; }
             if (remoteModel != null) { Destroy(remoteModel.gameObject); remoteModel = null; remotePose = null; remoteAppearance = null; }
+            ClearLod();
             if (IsOwner) PlayerRegistry.LocalOwnerId = 0;
         }
 
@@ -205,7 +225,11 @@ namespace SpellSimulator.Net
                 if (remoteAppearance == null) { Destroy(pivot.gameObject); remoteModel = null; remotePose = null; remoteModelFailed = true; Debug.LogWarning("[Net] No se pudo armar el cuerpo del vestidor del jugador remoto: queda la cápsula.", this); return; }
                 HideCapsule();
             }
-            if (remoteAppearance != null) remoteAppearance.ApplyLook(lookBuffer);
+            if (remoteAppearance != null)
+            {
+                remoteAppearance.ApplyLook(lookBuffer);
+                CollectBodyLod(); // la ropa nueva puede traer otros renderers (pelo, sombrero)
+            }
         }
 
         /// <summary>Con el cuerpo del vestidor no se ven la cápsula, la cabeza ni la nariz (las manos las maneja FollowNetwork).</summary>
@@ -308,6 +332,7 @@ namespace SpellSimulator.Net
             if (!pose.Valid)
             {
                 if (buddyPuppet != null) { Destroy(buddyPuppet.gameObject); buddyPuppet = null; }
+                lodBuddy.Clear(); lodBuddyShadow.Clear(); lodBuddySkins.Clear(); buddyRig = null;
                 return;
             }
             if (buddyPuppet == null)
@@ -316,6 +341,7 @@ namespace SpellSimulator.Net
                 buddyPuppet = BrushbuddySpawner.SpawnPuppet();
                 if (buddyPuppet == null) { buddyPuppetFailed = true; return; }
                 buddyPuppet.SetOwner(transform, head);
+                CollectBuddyLod();
                 if (lookKnown) buddyPuppet.ApplyLook(lookBuffer);
             }
             BuddyState state = pose.State <= (byte)BuddyState.Shake ? (BuddyState)pose.State : BuddyState.Idle;
@@ -332,6 +358,7 @@ namespace SpellSimulator.Net
 
         private void FollowNetwork()
         {
+            UpdateLod();
             float k = 1f - Mathf.Exp(-18f * Time.deltaTime);
             if (head != null) { head.localPosition = Vector3.Lerp(head.localPosition, headPos.Value, k); head.localRotation = Quaternion.Slerp(head.localRotation, headRot.Value, k); }
             if (handMain != null) handMain.localPosition = Vector3.Lerp(handMain.localPosition, mainHandPos.Value, k);
@@ -345,7 +372,13 @@ namespace SpellSimulator.Net
                 if (handMainRenderer != null) handMainRenderer.enabled = spheres;
                 if (handSecondaryRenderer != null) handSecondaryRenderer.enabled = spheres;
             }
-            PoseRemoteBody();
+            // El cuerpo (IK, marcha, cadera y pecho) se posa según el LOD, con el tiempo acumulado desde la última vez.
+            poseDt += Time.deltaTime;
+            if (RemoteLodMath.Due(Time.frameCount, RemoteLodMath.Interval(lod), LodStagger))
+            {
+                PoseRemoteBody(poseDt);
+                poseDt = 0f;
+            }
             if (nameLabel != null)
             {
                 if (labelCamera == null) { var l = PlayerRegistry.Local; labelCamera = l != null && l.Head != null ? l.Head.GetComponent<Camera>() : Camera.main; }
@@ -363,7 +396,7 @@ namespace SpellSimulator.Net
         /// En VR las muñecas son las de las manos sincronizadas; si no hay (PC, o una mano sin seguimiento), la esfera de esa mano, asignada al
         /// brazo derecho o izquierdo por su lado. Nada extra por red.
         /// </summary>
-        private void PoseRemoteBody()
+        private void PoseRemoteBody(float dt)
         {
             if (remotePose == null) return;
             Vector3 main = handMain != null ? handMain.localPosition : mainHandPos.Value;
@@ -373,21 +406,117 @@ namespace SpellSimulator.Net
             Vector3 leftTarget = left.Valid != 0 ? left.Position : (mainRight ? second : main);
             Vector3 rightTarget = right.Valid != 0 ? right.Position : (mainRight ? main : second);
             Quaternion headLocal = head != null ? head.localRotation : headRot.Value;
-            remotePose.Tick(Time.deltaTime, headLocal, leftTarget, rightTarget, left.Valid != 0, right.Valid != 0, SmoothBody(bodyPose.Value.Decode()));
+            remotePose.Tick(dt, headLocal, leftTarget, rightTarget, left.Valid != 0, right.Valid != 0, SmoothBody(bodyPose.Value.Decode(), dt));
         }
 
         /// <summary>La pose del cuerpo llega a 20 Hz: se suaviza como la cabeza (sin escalones).</summary>
-        private BodyPose SmoothBody(BodyPose target)
+        private BodyPose SmoothBody(BodyPose target, float dt)
         {
             if (!target.Valid) { smoothBody = default; return target; }
             if (!smoothBody.Valid) { smoothBody = target; return smoothBody; }
-            float k = 1f - Mathf.Exp(-18f * Time.deltaTime);
+            float k = 1f - Mathf.Exp(-18f * dt);
             smoothBody.PelvisLocal = Vector3.Lerp(smoothBody.PelvisLocal, target.PelvisLocal, k);
             smoothBody.PelvisLocalRot = Quaternion.Slerp(smoothBody.PelvisLocalRot, target.PelvisLocalRot, k);
             smoothBody.SpineLocalRot = Quaternion.Slerp(smoothBody.SpineLocalRot, target.SpineLocalRot, k);
             smoothBody.ChestLocalRot = Quaternion.Slerp(smoothBody.ChestLocalRot, target.ChestLocalRot, k);
             smoothBody.BodyYaw = Mathf.LerpAngle(smoothBody.BodyYaw, target.BodyYaw, k);
             return smoothBody;
+        }
+
+        // ---------------------------------------------------------------- LOD del remoto (opt-faseB-red)
+
+        /// <summary>Desfase por jugador: los remotos del mismo nivel se posan en cuadros distintos.</summary>
+        private int LodStagger => (int)(OwnerClientId % 8UL);
+
+        /// <summary>Cada cuadro: nivel por distancia a la cámara local y visibilidad del cuerpo; si cambió, aplica el detalle.</summary>
+        private void UpdateLod()
+        {
+            if (labelCamera == null) { var l = PlayerRegistry.Local; labelCamera = l != null && l.Head != null ? l.Head.GetComponent<Camera>() : Camera.main; }
+            float distance = labelCamera != null ? Vector3.Distance(labelCamera.transform.position, transform.position) : float.NaN;
+            RemoteLod next = RemoteLodMath.Level(distance, BodyVisible(), lod);
+            if (next == lod && !lodDirty) return;
+            lod = next;
+            lodDirty = false;
+            ApplyLod();
+        }
+
+        /// <summary>Algún renderer del cuerpo (o del gusano) lo dibuja una cámara este cuadro. Sin cuerpo armado cuenta como visible.</summary>
+        private bool BodyVisible()
+        {
+            if (lodBody.Count == 0) return true;
+            for (int i = 0; i < lodBody.Count; i++) { Renderer r = lodBody[i]; if (r != null && r.enabled && r.isVisible) return true; }
+            for (int i = 0; i < lodBuddy.Count; i++) { Renderer r = lodBuddy[i]; if (r != null && r.enabled && r.isVisible) return true; }
+            return false;
+        }
+
+        private void ApplyLod()
+        {
+            bool shadows = RemoteLodMath.Shadows(lod);
+            for (int i = 0; i < lodBody.Count; i++)
+                if (lodBody[i] != null) lodBody[i].shadowCastingMode = shadows ? lodBodyShadow[i] : UnityEngine.Rendering.ShadowCastingMode.Off;
+            for (int i = 0; i < lodSkins.Count; i++)
+                if (lodSkins[i] != null) lodSkins[i].quality = RemoteLodMath.Quality(lod, lodSkinQuality[i]);
+            for (int i = 0; i < lodBuddy.Count; i++)
+                if (lodBuddy[i] != null) lodBuddy[i].shadowCastingMode = shadows ? lodBuddyShadow[i] : UnityEngine.Rendering.ShadowCastingMode.Off;
+            bool alwaysSkinned = RemoteLodMath.BuddyAlwaysSkinned(lod);
+            for (int i = 0; i < lodBuddySkins.Count; i++) if (lodBuddySkins[i] != null) lodBuddySkins[i].updateWhenOffscreen = alwaysSkinned;
+            int interval = RemoteLodMath.Interval(lod);
+            if (remoteHands != null) remoteHands.SetLod(interval, RemoteLodMath.Fingers(lod), LodStagger);
+            if (buddyRig != null) buddyRig.SetLod(interval, LodStagger);
+        }
+
+        /// <summary>Anota los renderers del cuerpo del vestidor con su sombra y su calidad de pielado originales (al armarse y al cambiar de ropa).</summary>
+        private void CollectBodyLod()
+        {
+            RestoreBodyLod();
+            lodBody.Clear(); lodBodyShadow.Clear(); lodSkins.Clear(); lodSkinQuality.Clear();
+            if (remoteModel == null) return;
+            remoteModel.GetComponentsInChildren(true, lodBody);
+            for (int i = 0; i < lodBody.Count; i++)
+            {
+                lodBodyShadow.Add(lodBody[i].shadowCastingMode);
+                if (lodBody[i] is SkinnedMeshRenderer skin) { lodSkins.Add(skin); lodSkinQuality.Add(skin.quality); }
+            }
+            lodDirty = true;
+        }
+
+        /// <summary>Anota los renderers de la copia del gusano (con el sombrero) y su rig.</summary>
+        private void CollectBuddyLod()
+        {
+            lodBuddy.Clear(); lodBuddyShadow.Clear(); lodBuddySkins.Clear();
+            buddyRig = null;
+            if (buddyPuppet == null) return;
+            buddyRig = buddyPuppet.GetComponent<BrushbuddyRig>();
+            buddyPuppet.GetComponentsInChildren(true, lodBuddy);
+            for (int i = 0; i < lodBuddy.Count; i++)
+            {
+                lodBuddyShadow.Add(lodBuddy[i].shadowCastingMode);
+                if (lodBuddy[i] is SkinnedMeshRenderer skin)
+                {
+                    lodBuddySkins.Add(skin);
+                    // Sin updateWhenOffscreen se recorta con la caja de reposo: se agranda para que no se apague al levantar la cabeza (KI-160).
+                    Bounds b = skin.localBounds;
+                    b.Expand(0.6f);
+                    skin.localBounds = b;
+                }
+            }
+            lodDirty = true;
+        }
+
+        /// <summary>Vuelve el cuerpo a su sombra y pielado originales (antes de volver a anotar).</summary>
+        private void RestoreBodyLod()
+        {
+            for (int i = 0; i < lodBody.Count; i++) if (lodBody[i] != null) lodBody[i].shadowCastingMode = lodBodyShadow[i];
+            for (int i = 0; i < lodSkins.Count; i++) if (lodSkins[i] != null) lodSkins[i].quality = lodSkinQuality[i];
+        }
+
+        private void ClearLod()
+        {
+            lodBody.Clear(); lodBodyShadow.Clear(); lodSkins.Clear(); lodSkinQuality.Clear();
+            lodBuddy.Clear(); lodBuddyShadow.Clear(); lodBuddySkins.Clear();
+            buddyRig = null;
+            lod = RemoteLod.Near;
+            lodDirty = true;
         }
 
         private void ApplyHand(bool isRight, NetHandPose pose)

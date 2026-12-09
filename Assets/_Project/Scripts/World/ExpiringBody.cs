@@ -22,6 +22,12 @@ namespace SpellSimulator.World
         /// <summary>True una vez que empezo a achicarse (ya no cuenta como "viva").</summary>
         public bool IsExpiring => expiring;
 
+        /// <summary>
+        /// Al empezar a achicarse apaga sus colliders (fase B): para las piezas quietas de tierra, que salen del tope y no deben seguir
+        /// chocando los 2 s del encogido. Las rocas sueltas no lo usan (se caerian por el piso).
+        /// </summary>
+        public bool DropCollidersOnExpire { get; set; }
+
         public void Init(float life, float shrink)
         {
             lifeSeconds = life;
@@ -43,6 +49,7 @@ namespace SpellSimulator.World
             shrinkT = 0f;
             shrinkFrom = transform.localScale;
             ReleaseIfHeld();
+            if (DropCollidersOnExpire && TryGetComponent(out Collider col)) col.enabled = false;
         }
 
         private void ReleaseIfHeld()

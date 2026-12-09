@@ -51,6 +51,14 @@ namespace SpellSimulator.Player
         public const float Press = 0.5f;
         /// <summary>Gatillo menos apretado que esto = suelta.</summary>
         public const float Release = 0.25f;
+        /// <summary>Puño con la mano vacía (puno19): el gatillo por debajo de esto deja la mano abierta y por encima la cierra entera.</summary>
+        public const float FistStart = 0.05f, FistFull = 0.9f;
+
+        /// <summary>
+        /// Cierre (0..1) de los dedos de una mano vacía según el gatillo, analógico: apretar cierra el puño y soltar lo abre (Tamara,
+        /// tanda 19). El apoyo del dedo en el gatillo (casi 0) no mueve la mano y el final del recorrido ya es el puño cerrado.
+        /// </summary>
+        public static float FistCurl(float trigger) => Mathf.Clamp01((trigger - FistStart) / (FistFull - FistStart));
 
         public sealed class State
         {

@@ -30,6 +30,9 @@ namespace SpellSimulator.World
         [SerializeField] private float wakeDistance = 35f;
         [SerializeField, Tooltip("Aceleración máxima que el viento le da al cuerpo (m/s²), como MagicField.")] private float maxAcceleration = 45f;
 
+        /// <summary>Distancia maxima a un jugador para que la brisa lo mueva (fase B de optimizacion), aunque la escena diga mas.</summary>
+        public const float MaxWakeDistance = 15f;
+
         private float phase, nextCheck;
         private bool near = true;
         private Transform viewer;
@@ -63,10 +66,18 @@ namespace SpellSimulator.World
             if (Time.time >= nextCheck)
             {
                 nextCheck = Time.time + 0.5f;
-                if (viewer == null && Camera.main != null) viewer = Camera.main.transform;
-                near = viewer == null || (viewer.position - body.position).sqrMagnitude < wakeDistance * wakeDistance;
+                // Fase B: a lo sumo 15 m (antes 35 m: los 29 juguetes quedaban despiertos con la brisa desde casi todo el mapa), medido a
+                // cualquier jugador (en red el anfitrion simula tambien lo que ve otro) y, sin jugadores registrados, a la camara.
+                float wake = Mathf.Min(wakeDistance, MaxWakeDistance);
+                if (Core.PlayerRegistry.Count > 0) near = Core.PlayerRegistry.AnyNear(body.position, wake);
+                else
+                {
+                    if (viewer == null && Camera.main != null) viewer = Camera.main.transform;
+                    near = viewer == null || (viewer.position - body.position).sqrMagnitude < wake * wake;
+                }
             }
-            if (!near && !IgnoreDistance) return;
+            // Lejos solo responde si hay viento de hechizo (un chorro largo puede llegar desde mas alla de 15 m).
+            if (!near && !IgnoreDistance && !AnySpellWind()) return;
 
             Vector3 breeze = Vector3.zero;
             if (breezeSpeed > 0f)
@@ -96,6 +107,13 @@ namespace SpellSimulator.World
         }
 
         /// <summary>Viento (m/s) de todos los hechizos de Viento vivos en un punto, con el alcance generoso de los juguetes.</summary>
+        private static bool AnySpellWind()
+        {
+            var fields = MagicField.Active;
+            for (int i = 0; i < fields.Count; i++) if (fields[i] != null && fields[i].Element == ElementType.Wind) return true;
+            return false;
+        }
+
         public static Vector3 SpellWindAt(Vector3 point)
         {
             var fields = MagicField.Active;

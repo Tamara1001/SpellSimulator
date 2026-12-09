@@ -105,6 +105,7 @@ namespace SpellSimulator.Output
             if (!found) return;
 
             Vector3 normal = best.normal.y > 0.5f ? best.normal : Vector3.up;
+            CrystalTimedVisual.MakeRoomForPlate(CrystalMath.MaxPlates(Player.PlatformDetector.IsVR)); // fase B: 12 en PC, 6 en VR
             float plateRadius = radius * PlateRadiusFactor;
             var go = new GameObject("CristalPlaca");
             go.transform.SetPositionAndRotation(best.point + normal * (PlateThickness * 0.5f), Quaternion.FromToRotation(Vector3.up, normal));

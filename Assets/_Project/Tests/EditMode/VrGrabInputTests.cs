@@ -69,6 +69,19 @@ namespace SpellSimulator.Tests
         }
 
         [Test]
+        public void ManoVacia_ElGatilloCierraElPunoDeFormaAnalogica()
+        {
+            Assert.AreEqual(0f, GrabTriggerMath.FistCurl(0f), "suelto: mano abierta");
+            Assert.AreEqual(0f, GrabTriggerMath.FistCurl(0.03f), "el dedo apoyado no la mueve");
+            float half = GrabTriggerMath.FistCurl(0.5f);
+            Assert.Greater(half, 0.4f);
+            Assert.Less(half, 0.6f, "a medio gatillo, medio puño");
+            Assert.Less(GrabTriggerMath.FistCurl(0.3f), half, "crece con el gatillo");
+            Assert.AreEqual(1f, GrabTriggerMath.FistCurl(0.95f), "al fondo: puño cerrado");
+            Assert.AreEqual(1f, GrabTriggerMath.FistCurl(1f));
+        }
+
+        [Test]
         public void PoseDeApuntado_CuaternionVacio_NoSeUsa()
         {
             Assert.IsFalse(AimPoseMath.IsUsable(new Quaternion(0f, 0f, 0f, 0f)));

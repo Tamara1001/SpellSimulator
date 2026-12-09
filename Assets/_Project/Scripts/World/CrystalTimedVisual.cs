@@ -31,6 +31,7 @@ namespace SpellSimulator.World
             baseScale = transform.localScale;
             material = mat;
             if (material != null) baseColor = material.color;
+            if (mode == Mode.ShrinkAtEnd && !plates.Contains(this)) plates.Add(this);
         }
 
         /// <summary>
@@ -52,6 +53,35 @@ namespace SpellSimulator.World
             tinted.GetPropertyBlock(block);
             block.SetColor(ColorId, c);
             tinted.SetPropertyBlock(block);
+        }
+
+        /// <summary>Placas de piso vivas, de la más vieja a la más nueva (el tope lo pide CrystalSpell con CrystalMath.MaxPlates, fase B).</summary>
+        private static readonly System.Collections.Generic.List<CrystalTimedVisual> plates = new System.Collections.Generic.List<CrystalTimedVisual>();
+
+        /// <summary>Placas que todavía no empezaron a achicarse.</summary>
+        public static int LivePlateCount
+        {
+            get
+            {
+                int n = 0;
+                for (int i = 0; i < plates.Count; i++) if (plates[i] != null && !plates[i].Ending) n++;
+                return n;
+            }
+        }
+
+        private bool Ending => mode == Mode.ShrinkAtEnd && life - elapsed <= ShrinkSeconds;
+
+        /// <summary>Hace lugar para una placa nueva: las más viejas que sobran del tope empiezan a achicarse ya.</summary>
+        public static void MakeRoomForPlate(int maxPlates)
+        {
+            int live = LivePlateCount;
+            for (int i = 0; i < plates.Count && live >= maxPlates; i++)
+            {
+                var p = plates[i];
+                if (p == null || p.Ending) continue;
+                p.elapsed = Mathf.Max(p.elapsed, p.life - ShrinkSeconds);
+                live--;
+            }
         }
 
         private void OnEnable() => Reactions.MagicWorld.WorldReset += OnWorldReset;
@@ -83,6 +113,7 @@ namespace SpellSimulator.World
 
         private void OnDestroy()
         {
+            plates.Remove(this);
             if (material != null) Destroy(material);
         }
     }

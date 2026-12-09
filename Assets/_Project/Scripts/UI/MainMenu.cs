@@ -120,6 +120,8 @@ namespace SpellSimulator.UI
         private const float StickRepeatDelay = 0.35f;
         private const float StickRepeatRate = 0.18f;
         private InputAction navStickAction;
+        // B del mando derecho (VR) = volver en el menu (tanda menu19). La compuerta de entrada borra VrReleasePressed con el menu abierto.
+        private InputAction vrBackAction;
         private float nextStickMove;
         private int lastStickSign;
 
@@ -132,6 +134,8 @@ namespace SpellSimulator.UI
             navStickAction.AddBinding("<Gamepad>/leftStick");
             navStickAction.AddBinding("<XRController>{LeftHand}/thumbstick");
             navStickAction.Enable();
+            vrBackAction = new InputAction("VrBack", InputActionType.Button, "<XRController>{RightHand}/secondaryButton");
+            vrBackAction.Enable();
         }
 
         private void OnEnable()
@@ -151,6 +155,7 @@ namespace SpellSimulator.UI
         private void OnDestroy()
         {
             if (navStickAction != null) { navStickAction.Disable(); navStickAction.Dispose(); navStickAction = null; }
+            if (vrBackAction != null) { vrBackAction.Disable(); vrBackAction.Dispose(); vrBackAction = null; }
             ReleaseLogo();
             ReleaseFx();
             if (Instance == this) Instance = null;
@@ -498,7 +503,9 @@ namespace SpellSimulator.UI
             // Otro sistema pudo soltar el cursor (p. ej. el grimorio al salir de su modo fijo): el menu lo quiere libre.
             if (state != State.Info && !FocusMode.Active) FocusMode.Enter();
             // Mientras la tinta tapa la pantalla (ya se eligio jugar) no se navega.
-            if (!InkCovering && (state == State.Menu || state == State.Credits || state == State.Net || state == State.Settings || state == State.Help))
+            // Tutorial (pregunta de Sandbox) estaba afuera: Esc y las flechas no le llegaban (tanda menu19).
+            if (!InkCovering && (state == State.Menu || state == State.Credits || state == State.Net || state == State.Settings || state == State.Help
+                || state == State.Tutorial))
             {
                 HandleKeys();
             }
@@ -526,7 +533,8 @@ namespace SpellSimulator.UI
         {
             Keyboard k = Keyboard.current;
             Gamepad g = Gamepad.current;
-            bool back = (k != null && k.escapeKey.wasPressedThisFrame) || (g != null && g.buttonEast.wasPressedThisFrame);
+            bool back = (k != null && k.escapeKey.wasPressedThisFrame) || (g != null && g.buttonEast.wasPressedThisFrame)
+                || (vrBackAction != null && vrBackAction.WasPressedThisFrame());
             bool submit = (k != null && (k.enterKey.wasPressedThisFrame || k.numpadEnterKey.wasPressedThisFrame || k.spaceKey.wasPressedThisFrame))
                 || (g != null && g.buttonSouth.wasPressedThisFrame);
             int move = 0;

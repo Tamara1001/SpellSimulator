@@ -5,6 +5,42 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-09 — LOD de jugadores remotos (opt-faseB-red)
+
+- Cada máquina anima a los remotos según la distancia y si se ven: cerca todo igual; a media distancia (12–30 m) cada 2 cuadros, sin sombras y con pielado de 2 huesos; lejos cada 4 cuadros, sin dedos y con 1 hueso; fuera de vista cada 8 (`RemoteLodMath`, con histéresis y desfase por jugador). «Cerca» nunca pasa a oculto, por el espejo (espejo18). Manos de VR y Brushbuddy remotos con frecuencia ajustable y tiempo acumulado. Sin cambios de red. Tests `RemoteLodMathTests` (5).
+
+## 2026-12-09 — UI: sin símbolos que faltan en las fuentes (glifos19)
+
+- ◀ ▶ no están en Nunito, Lora ni Liberation Sans y salían como □ en la pista de hojear de VR: ahora «Stick ← → o arrastrá la esquina» (← → están en Symbols SDF, respaldo de Nunito SDF). El botón «↻ Buscar» de salas en red pasa a «Actualizar» (↻ tampoco está en ninguna fuente). «…» sí está en Nunito: el aviso de Ellipsis de la consola era anterior a hud-glifos11.
+
+## 2026-12-09 — Menú: la pregunta de Sandbox se cierra y campo de visión en Ajustes de PC (menu19)
+
+- La pregunta «¿Saltear el tutorial?» no recibía teclas (faltaba `State.Tutorial` en `Update`) y no tenía salida. Ahora tiene botón «Volver» (también con el puntero de VR), se cierra con Esc, B del mando derecho en VR o Este del gamepad, y con un clic en el fondo (que además abre la entrada del menú que quedó debajo). B vale como «volver» en todo el menú de VR.
+- PC: campo de visión de 65° por defecto (antes 60), fila «Campo de visión» de 60 a 100 de a 5 en Ajustes → Video, guardada en `PlayerSettings` y aplicada en vivo por `PlayerLook`. En VR no aparece. Tests `FieldOfViewTests`. Docs: GAME_DESIGN.
+
+## 2026-12-09 — VR: el gatillo con la mano vacía cierra el puño (puno19)
+
+- Decisión de Tamara: con mandos y la mano vacía, los dedos siguen al gatillo de forma analógica (`GrabTriggerMath.FistCurl`, de 5 % a 90 % del recorrido) y se abren al soltarlo. Si hay algo para agarrar, el gatillo lo agarra al pasar la mitad y desde ahí los dedos se apoyan en el objeto, como antes. El grip sigue cerrando la mano entera. Con manos rastreadas no cambia nada.
+- Multijugador: el cierre de cada dedo ya se mandaba medido de la pose (`VrArmsRig.TryGetHand`), así que el remoto ve el mismo puño sin cambios de red.
+- Docs: GAME_DESIGN (Controles). El grimorio y el cartel de controles no cambian: no es una acción nueva.
+
+## 2026-12-09 — Esquirlas de cristal celestes y con brillo (cristales18b)
+- `CrystalShards` (sistema global de opt-romper): cada esquirla toma un celeste entre dos tonos, gira y lleva el brillo helado de StylizedLit (`_CrystalGlow` por MaterialPropertyBlock en el renderer compartido). Cada ráfaga suma unos destellos aditivos en un segundo sistema global, con el material de una capa del mismo aspecto y tope de 64 en PC y 24 en VR. Lógica en `CrystalShardsMath` (tests).
+
+## 2026-12-09 — Física con topes para muchos jugadores y mucha destrucción (opt-faseB-fisica)
+
+- Fase B de la optimización (auditoría `fisica.md`), aprobada por Tamara. Lo que ya habían hecho opt-red, opt-romper y flotar-fisico (seguidores de red quietos, collider del corte de a uno por cuadro, esquirlas de cristal en un solo sistema, roca rota escalonada, `PinnedBody` físico) no se toca.
+- **Paso máximo de la física a 0,1 s (antes 0,333).** Después de un cuadro lento Unity corre a lo sumo 5 pasos de física, no 16, y el tirón ya no se estira a los cuadros siguientes. Lo deja en `ProjectSettings` el script de Editor `PhysicsSettingsSetup`, que corre solo al abrir el Editor y desde *SpellSimulator/Optimización/Aplicar ajustes de física*. `GraphicsQualityApplier` lo asegura también en ejecución, en todas las plataformas (antes solo en WebGL).
+- **Tope global de escombros con física** de 160 en PC y 80 en VR: pool, piezas sueltas de props rotos y rocas (`DebrisPool.TotalWithPhysics`). Con el tope lleno, el pool recicla su pieza más vieja y los props congelan la suya.
+- **Piezas sueltas de props rotos:** congeladas 20 s, se encogen y se apagan. Vuelven con el reinicio del mundo.
+- **Capa `Debris`:** la crea el mismo script. Escombros del pool y piezas sueltas no chocan con lienzos, herramientas ni el cuerpo visual del jugador. Siguen chocando con el piso, las paredes, el jugador y entre sí.
+- **Placas de cristal con tope** de 12 en PC y 6 en VR: la más vieja empieza a achicarse.
+- **Piedras de muros, puentes y abanicos de tierra:** la que sale del tope deja de chocar apenas empieza a encogerse.
+- **`MagicField`:** si la esfera de un hechizo llena el búfer de colliders (lo estático también cuenta), el búfer se agranda hasta 1024 en vez de dejar cuerpos afuera. Contador `MagicField.SaturatedGathers`.
+- **Juguetes de viento:** la brisa los mueve solo con un jugador a menos de 15 m (antes 35 m), medido a cualquier jugador. Lejos, igual responden al viento de un hechizo.
+- **Relleno del suelo blando:** recocina un trozo por cuadro y cada 0,5 s, a la misma velocidad.
+- Tests: `OptFisicaTests` (6). Smoke: chequeo de tope global y capa en el bloque de escombros. Sin probar en Play: lo mide la PC1 (`Logs/tanda/opt-faseB-fisica.md`).
+
 ## 2026-12-09 — Torre: sin «mesas invisibles» ni dibujo en el aire por calcomanías sueltas (PC1)
 
 - KI-235: las calcomanías de tinta (`Inscribable.CreateDecal`) tenían collider sólido y solo seguían a superficies con Rigidbody dinámico. Al

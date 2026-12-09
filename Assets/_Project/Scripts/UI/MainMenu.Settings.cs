@@ -253,6 +253,11 @@ namespace SpellSimulator.UI
                 GraphicsQuality.Current = GraphicsQuality.Next(GraphicsQuality.Current);
                 for (int i = 0; i < settingsRefresh.Count; i++) settingsRefresh[i]();
             }, false);
+            // Campo de vision (tanda menu19): solo PC; en VR lo fija el visor. De 60 a 100 de a 5, se guarda (PlayerSettings) y
+            // PlayerLook lo aplica a la camara en vivo (tambien a la del menu).
+            if (!PlatformDetector.IsVR)
+                ValueRow(video, "Campo de visión", () => PlayerSettings.FieldOfView.ToString("0") + "°",
+                    dir => PlayerSettings.FieldOfView = PlayerSettings.StepFov(PlayerSettings.FieldOfView, dir), true);
             VideoRow(video, GraphicsSetting.Resolution);
             VideoRow(video, GraphicsSetting.Shadows);
             VideoRow(video, GraphicsSetting.ShadowDistance);

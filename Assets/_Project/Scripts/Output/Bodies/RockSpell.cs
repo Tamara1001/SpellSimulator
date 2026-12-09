@@ -24,6 +24,17 @@ namespace SpellSimulator.Output
         // Gris tibio de poca saturacion: StylizedLit (_ROCK_TEX, SpellRock.mat) lo pinta con la textura de piedra (torre17).
         internal static readonly Color Low = new Color(0.43f, 0.41f, 0.39f), High = new Color(0.64f, 0.62f, 0.58f);
 
+        /// <summary>Rocas vivas que no empezaron a achicarse (cuentan para el tope global de escombros, <c>DebrisBudget</c>). Sin GC.</summary>
+        public static int LiveCount
+        {
+            get
+            {
+                int n = 0;
+                for (int i = 0; i < rocks.Count; i++) if (rocks[i] != null && !rocks[i].IsExpiring) n++;
+                return n;
+            }
+        }
+
         public static void Spawn(SpellIR spell, SealFrame frame, ElementLook look, DrawingCanvas source, GameObject spellGo)
         {
             // Dueno: el del lienzo emisor (el de su ultimo trazo) si lo hay; 0 = jugador local.
