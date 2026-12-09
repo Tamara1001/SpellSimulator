@@ -132,6 +132,8 @@ namespace SpellSimulator.Player
             bool opened = Open(book, bookTitle, color, bookPages, learnAction, h, right);
             if (opened && instance.open && !PlatformDetector.HandsActive && instance.reader != null)
                 instance.openedWithTrigger = VrGrabInput.Held(instance.reader, right);
+            // Pista de primeras veces (hojear18b): solo al abrirlo jugando, no desde el harness (no gasta las muestras).
+            if (opened && instance.open) PageHints.Show(right ? HandType.Right : HandType.Left);
             return opened;
         }
 
@@ -701,6 +703,7 @@ namespace SpellSimulator.Player
                 if (dragTurn) Haptics.Pulse(holdRight ? HandType.Left : HandType.Right, 0.45f, 0.07f);
                 else Haptics.Pulse(holdRight ? HandType.Right : HandType.Left, 0.15f, 0.03f);
                 PageTurned?.Invoke();
+                if (PlatformDetector.IsVR) PageHints.Done(); // el harness (PC) no la da por aprendida
             }
         }
 

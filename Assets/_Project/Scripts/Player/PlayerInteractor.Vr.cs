@@ -176,6 +176,16 @@ namespace SpellSimulator.Player
         /// [VR] True si esa mano puede agarrar una hoja: no sostiene nada con el gatillo ni con la mano secundaria. Una herramienta
         /// elegida en la muñeca (que el gatillo no sostiene) no la ocupa: ahi el apretón sobre el borde hojea en vez de dibujar.
         /// </summary>
+        /// <summary>
+        /// True si el rayo llega a <paramref name="distance"/> m sin chocar antes con otra cosa (lo de <paramref name="target"/> no
+        /// cuenta). Lo usan las pestañas de los cuadernos, que no tienen collider (hojear18b).
+        /// </summary>
+        internal bool RayClearTo(Ray ray, float distance, Transform target)
+        {
+            if (!PickHit(ray.origin, ray.direction, out RaycastHit hit)) return true;
+            return hit.distance >= distance - 0.01f || hit.collider.transform.IsChildOf(target);
+        }
+
         internal bool VrHandFreeForPage(bool right) =>
             !VrTriggerHolding(right) && !(inventory.HandSecondary != null && secondaryRight == right) && !(IsDragging && secondaryRight == right);
 

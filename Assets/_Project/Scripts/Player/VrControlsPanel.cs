@@ -44,7 +44,7 @@ namespace SpellSimulator.Player
             "Dibujar: apoyá la punta de la pluma en el papel; a distancia, apuntá con la pluma y apretá el Agarre.\n" +
             "<b>Cintura</b>: con el gatillo sacás herramientas, frascos de tinta (mojá la pluma) y el grimorio;\n" +
             "mientras lo mantenés quedan en la mano y al soltarlo vuelven. El rayo sale del frente del mando.\n" +
-            "<b>Hojear</b> un cuaderno o el libro en la mano: con el gatillo de la otra mano agarrá el borde de la hoja y arrastrala al otro lado (stick a los lados: también pasa).</color>";
+            "<b>Hojear</b> un cuaderno o el libro en la mano: con el gatillo de la otra mano agarrá el borde de la hoja y arrastrala al otro lado (stick a los lados: también pasa). Las pestañas de colores de arriba del cuaderno saltan a esa hoja (tocala o apuntá + gatillo).</color>";
 
         private PlayerInputReader input;
         private VrCard card;
@@ -70,7 +70,7 @@ namespace SpellSimulator.Player
             "<b>Extras</b>: teletransporte (señalá con el índice izquierdo y pellizcá) · juntar las palmas y separarlas = grimorio\n" +
             "     · marco con pulgares e índices = vista de frente · empujar o tirar lo que flota con la palma abierta\n" +
             "     · sacudir la mano abierta sobre la hoja = borra el trazo más cercano (lejos: limpia el dedo)\n" +
-            "<b>Hojear</b>: con el cuaderno o el libro en una mano, pellizcá el borde de la hoja con la otra y arrastrala al otro lado";
+            "<b>Hojear</b>: con el cuaderno o el libro en una mano, pellizcá el borde de la hoja con la otra y arrastrala al otro lado · tocá una pestaña de colores: salta a esa hoja";
 
         public void Init(PlayerInputReader reader)
         {

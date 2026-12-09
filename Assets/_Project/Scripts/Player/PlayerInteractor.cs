@@ -298,11 +298,37 @@ namespace SpellSimulator.Player
             bool clicking = PointerHeld;
             bool pressed = clicking && !wasClicking;
             wasClicking = clicking;
+            // PC: clic en una pestaña de cuaderno = salta a esa hoja (hojear18b). En VR lo hace VrPageFlip con el gatillo.
+            if (!PlatformDetector.IsVR && HandleNotebookTabs(pressed)) { clickConsumedByPressable = true; return; }
             // En la vista completa de un cuadro del mundo (mapa) el clic sobre sus botones SI vale; en el modo dibujo no.
             if (!pressed || (FocusMode.Active && !SurfaceFocus.IsPanel) || hoveredPressable == null || !hoveredPressable.PressWithClick) return;
             hoveredPressable.Press();
             // Corre antes que HandleUsage en el mismo frame: marca el clic para que la herramienta no lo use.
             clickConsumedByPressable = true;
+        }
+
+        private World.NotebookTabs pcHotTabs;
+
+        /// <summary>
+        /// [PC] Pestañas de colores de los cuadernos (hojear18b): la que mira la retícula se resalta y el clic salta a esa hoja.
+        /// True si el clic de este cuadro fue de una pestaña. No tienen collider: se eligen con <see cref="World.NotebookTabs.Pick"/>.
+        /// </summary>
+        private bool HandleNotebookTabs(bool pressed)
+        {
+            World.NotebookTabs tabs = null;
+            int index = -1;
+            if (!FocusMode.Active && cameraTransform != null)
+            {
+                var ray = new Ray(cameraTransform.position, cameraTransform.forward);
+                if (!World.NotebookTabs.Pick(ray, Reach, out tabs, out index, out float distance) || !RayClearTo(ray, distance, tabs.transform)) tabs = null;
+            }
+            if (pcHotTabs != null && pcHotTabs != tabs) pcHotTabs.SetHot(-1);
+            pcHotTabs = tabs;
+            if (tabs == null) return false;
+            tabs.SetHot(index);
+            if (!pressed) return false;
+            tabs.Jump(index);
+            return true;
         }
 
         /// <summary>Q: arroja lo arrastrado, lo de la mano secundaria (VR) o lo de la mano principal.</summary>
@@ -375,6 +401,7 @@ namespace SpellSimulator.Player
         /// <summary>Z (anterior) / X (siguiente): pasa la pagina del cuaderno agarrado o arrastrado (con el grimorio cerrado).</summary>
         private void HandlePageKeys()
         {
+            TrackPageHint();
             int delta = inputReader.PageDelta;
             // VR: golpe del stick derecho hacia los costados pasa la pagina de lo agarrado (si no tiene paginas, gira la vista: PlayerLook).
             if (delta == 0 && PlatformDetector.IsVR) delta = inputReader.VrFlickX;
@@ -387,7 +414,25 @@ namespace SpellSimulator.Player
             if (pages == null && hand != null) pages = hand.GetComponentInParent<IPageable>();
             // Con una hoja a medio pasar con la mano, el stick no pasa otra encima (hojear18).
             if (PlatformDetector.IsVR && VrPageFlip.Busy) return;
-            pages?.Turn(delta);
+            if (pages == null) return;
+            pages.Turn(delta);
+            PageHints.Done();
+        }
+
+        private GameObject pageHintHeld;
+
+        /// <summary>
+        /// Pista «cómo pasar de página» (hojear18b): sale una vez al agarrar un cuaderno (en la mano o arrastrado) y se va sola. El
+        /// sistema de pistas (Hints) decide si todavía corresponde.
+        /// </summary>
+        private void TrackPageHint()
+        {
+            GameObject held = null;
+            if (IsDragging && mover.HeldBody != null && mover.HeldBody.TryGetComponent(out IPageable _)) held = mover.HeldBody.gameObject;
+            else if (inventory.HandSecondary != null && inventory.HandSecondary.GetComponentInParent<IPageable>() is Component pages) held = pages.gameObject;
+            if (held == pageHintHeld) return;
+            pageHintHeld = held;
+            if (held != null) PageHints.Show(secondaryRight ? HandType.Right : HandType.Left);
         }
 
         private void HandleUsage()

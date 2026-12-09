@@ -1,6 +1,7 @@
 using UnityEngine;
 using SpellSimulator.Canvas;
 using SpellSimulator.Interfaces;
+using SpellSimulator.World;
 
 namespace SpellSimulator.Player
 {
@@ -33,6 +34,11 @@ namespace SpellSimulator.Player
         private bool freeRight, forward;
         private float angle, grab, settleFrom, settleTo, settleT;
         private bool walkClaim;
+        // Pestañas de los cuadernos (hojear18b): la resaltada por el dedo o el rayo, y el toque armado (salta una vez por toque).
+        private NotebookTabs hotTabs;
+        private bool tabTouchArmed = true;
+        /// <summary>Hasta donde se eligen pestañas con el rayo (m).</summary>
+        private const float TabReach = 3f;
 
         // ---- modelo (se arma la primera vez)
         private Transform leafRoot;
@@ -80,10 +86,12 @@ namespace SpellSimulator.Player
                 held = null;
             }
 
+            bool tabUsed = UpdateTabs(held, holdRight);
+
             switch (state)
             {
                 case State.Idle:
-                    if (held != null && !VrHeldBook.IsReading) TryBegin(held, !holdRight);
+                    if (held != null && !VrHeldBook.IsReading && !tabUsed) TryBegin(held, !holdRight);
                     break;
                 case State.Drag:
                     if (!PageGrabInput.Held(interactor, reader, freeRight)) { Release(); break; }
@@ -116,10 +124,78 @@ namespace SpellSimulator.Player
             Begin(held, free, next);
         }
 
+        // ---------------------------------------------------------------- pestañas (hojear18b)
+
+        /// <summary>
+        /// Pestañas de colores: la yema de la mano libre sobre una del cuaderno sostenido salta a esa hoja al tocarla; el rayo de una
+        /// mano libre resalta la que apunta y el gatillo (o el pellizco) la elige, en cualquier cuaderno a la vista. True si este cuadro
+        /// el dedo o el apretón fueron de una pestaña (entonces no empieza a pasar la hoja).
+        /// </summary>
+        private bool UpdateTabs(GameObject held, bool holdRight)
+        {
+            NotebookTabs nextHot = null;
+            int nextIndex = -1;
+            bool used = false;
+            if (state == State.Idle)
+            {
+                // Con mandos, la mano que sostiene algo con el gatillo (la pluma) no salta de hoja al rozar una pestaña.
+                bool canTouch = PlatformDetector.HandsActive || interactor.VrHandFreeForPage(!holdRight);
+                NotebookTabs tabs = held != null && canTouch ? held.GetComponent<NotebookTabs>() : null;
+                int touched = tabs != null ? tabs.PickTouch(TouchPoint(!holdRight)) : -1;
+                if (touched >= 0)
+                {
+                    nextHot = tabs;
+                    nextIndex = touched;
+                    used = true;
+                    if (tabTouchArmed) { tabTouchArmed = false; tabs.Jump(touched); Pulse(!holdRight); }
+                }
+                else tabTouchArmed = true;
+
+                for (int h = 0; h < 2 && nextHot == null; h++)
+                {
+                    bool right = h == 1;
+                    if (!interactor.VrHandFreeForPage(right) || !TabUnderRay(right, out NotebookTabs rayTabs, out int rayIndex)) continue;
+                    bool down = PageGrabInput.Down(interactor, reader, right);
+                    if (right != interactor.VrRayRight && !down) continue;
+                    nextHot = rayTabs;
+                    nextIndex = rayIndex;
+                    if (down) { rayTabs.Jump(rayIndex); Pulse(right); used = true; }
+                }
+            }
+            if (hotTabs != null && hotTabs != nextHot) hotTabs.SetHot(-1);
+            hotTabs = nextHot;
+            if (hotTabs != null) hotTabs.SetHot(nextIndex);
+            return used;
+        }
+
+        /// <summary>Pestaña bajo el rayo de esa mano, sin nada en el medio.</summary>
+        private bool TabUnderRay(bool right, out NotebookTabs tabs, out int index)
+        {
+            Ray ray = interactor.VrPointerRay(right);
+            if (!NotebookTabs.Pick(ray, TabReach, out tabs, out index, out float distance)) return false;
+            return interactor.RayClearTo(ray, distance, tabs.transform);
+        }
+
+        /// <summary>Con las manos, la yema del indice; con mandos, el frente del mando.</summary>
+        private Vector3 TouchPoint(bool right)
+        {
+            if (PlatformDetector.HandsActive)
+            {
+                Vector3 tip = interactor.VrIndexTip(right);
+                if (tip != Vector3.zero) return tip;
+            }
+            return interactor.VrGrabPoint(right);
+        }
+
+        private static void Pulse(bool right) => Haptics.Pulse(right ? HandType.Right : HandType.Left, 0.3f, 0.05f);
+
         private bool Claims(bool right)
         {
             if (state == State.Drag) return right == freeRight;
-            if (state != State.Idle || !PlatformDetector.IsVR || interactor == null || VrHeldBook.IsReading) return false;
+            if (state != State.Idle || !PlatformDetector.IsVR || interactor == null) return false;
+            // Apretón apuntando a una pestaña de cuaderno: es para saltar de hoja, no para agarrar ni dibujar.
+            if (PageGrabInput.Down(interactor, reader, right) && interactor.VrHandFreeForPage(right) && TabUnderRay(right, out _, out _)) return true;
+            if (VrHeldBook.IsReading) return false;
             GameObject held = interactor.VrHeldPageable(out bool holdRight);
             if (held == null || right == holdRight) return false;
             return PageGrabInput.Down(interactor, reader, right) && interactor.VrHandFreeForPage(right) && ZoneAt(held.transform, right, out _);
@@ -209,7 +285,11 @@ namespace SpellSimulator.Player
             if (pagesComponent != null && !completed) pages.Turn(forward ? -1 : 1);
             if (leafRoot != null) leafRoot.gameObject.SetActive(false);
             if (under != null) under.gameObject.SetActive(false);
-            if (completed && state != State.Idle) Haptics.Pulse(freeRight ? HandType.Right : HandType.Left, 0.45f, 0.07f);
+            if (completed && state != State.Idle)
+            {
+                Haptics.Pulse(freeRight ? HandType.Right : HandType.Left, 0.45f, 0.07f);
+                if (PlatformDetector.IsVR) PageHints.Done(); // el harness (PC) no la da por aprendida
+            }
             state = State.Idle;
             if (leafRoot != null && page != null && leafRoot.parent == page) leafRoot.SetParent(transform, false);
             if (under != null && page != null && under.transform.parent == page) under.transform.SetParent(transform, false);

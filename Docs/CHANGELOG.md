@@ -5,6 +5,13 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-08 — Cuadernos: pestañas de colores con el número de hoja y pista de cómo pasar de página (hojear18b)
+
+- Pedido de Tamara (referencia: carpeta acordeón): una pestaña por hoja sobre el borde de arriba, escalonadas, con el número; la de la hoja actual sobresale más y va con su color pleno. Tocarla o apuntarla + gatillo (VR, mandos o manos) o hacerle clic (PC) salta a esa hoja. Una malla compartida, un material compartido con una textura de números hecha una vez y color y número por `MaterialPropertyBlock`; sin colliders (se eligen con un rayo a mano: no tocan la física del cuaderno).
+- Pista de primeras veces al agarrar un cuaderno o abrir el libro en la mano, con la API `Hints` de tooltips-primeras18: VR «Stick ◀▶ o arrastrá la esquina», PC «Z / X o flechas: pasá la página». Deja de salir cuando se pasa una página.
+- Código: `NotebookTabs` + `NotebookTabsMath` (+5 tests EditMode), `PageHints`; `NotebookPages` las agrega al despertar; `VrPageFlip` (tocar / apuntar), `PlayerInteractor` (clic en PC, pista al agarrar). Chequeo de smoke en `HarnessPageFlip`.
+- Docs: GAME_DESIGN (controles), `GrimoireTexts`, `VrControlsPanel`.
+
 ## 2026-12-08 — Terraza con lugar al aparecer y agacharse simple (terraza18)
 
 - Terraza: se aparece con lugar, donde termina el hueco de la escalera (todo el tutorial corrido 36°). Agacharse: C alterna (un toque agacha, otro te para), Ctrl mantener; ya no hay tumbarse; bajo un techo no te parás y avisa. Tests `CrouchRulesTests` (3) y `TerraceLayoutTests` (3). Necesita regenerar el mapa (`MapBuilder.Build`).

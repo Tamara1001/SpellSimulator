@@ -66,13 +66,30 @@ namespace SpellSimulator.EditorTools
                 // En la primera hoja no hay anterior.
                 bool noPrevious = !flip.HarnessBegin(go, false);
 
+                // Pestañas de colores (hojear18b): una por hoja; el rayo que apunta a la última la elige y saltar la deja en esa hoja.
+                var tabs = go.GetComponent<NotebookTabs>();
+                int last = notebook.PageCount - 1;
+                bool tabPicked = false, tabJumped = false;
+                if (tabs != null)
+                {
+                    Vector3 s = go.transform.localScale;
+                    NotebookTabsMath.Layout(last, notebook.PageCount, s.x, s.y * 0.5f, tabs.Round, out float tx, out float ty, out _);
+                    Vector3 target = go.transform.TransformPoint(new Vector3(tx / s.x, (ty + 0.008f) / s.y, NotebookTabs.TabZ / Mathf.Max(1e-4f, s.z)));
+                    var ray = new Ray(target - go.transform.forward * 0.3f, go.transform.forward);
+                    tabPicked = NotebookTabs.Pick(ray, 1f, out NotebookTabs picked, out int pickedIndex, out _) && picked == tabs && pickedIndex == last;
+                    tabs.Jump(last, false);
+                    tabJumped = notebook.Page == last;
+                    tabs.Jump(0, false);
+                }
+
                 report = $"cuaderno «{go.name}» ({notebook.PageCount} hojas): adelante sin pasar {nextHeld}, adelante {nextDone}, atras sin pasar {backHeld}, " +
-                         $"atras {backDone}, hoja visible {leafShown} y escondida {leafHidden}, debajo la siguiente {underNext}";
+                         $"atras {backDone}, hoja visible {leafShown} y escondida {leafHidden}, debajo la siguiente {underNext}, pestañas {tabs != null} (apuntar {tabPicked}, saltar {tabJumped})";
                 if (!began || !underNext) return "hojear: no empezo a pasar la hoja (o el cuaderno no mostro la siguiente debajo)";
                 if (!leafShown || !leafHidden) return $"hojear: la hoja doblada (visible al arrastrar {leafShown}, escondida al terminar {leafHidden})";
                 if (!nextHeld || !nextDone) return $"hojear: hacia adelante (sin pasar vuelve {nextHeld}, pasada la mitad pasa {nextDone})";
                 if (!backHeld || !backDone) return $"hojear: hacia atras (sin pasar vuelve {backHeld}, pasada la mitad pasa {backDone})";
                 if (!noPrevious) return "hojear: en la primera hoja dejo traer una anterior";
+                if (tabs == null || !tabPicked || !tabJumped) return $"pestañas del cuaderno (hay {tabs != null}, el rayo elige la ultima {tabPicked}, salta a esa hoja {tabJumped})";
                 return null;
             }
             finally
