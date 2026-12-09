@@ -5,6 +5,13 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-09 — PLUMAS19 (PC2): lápiz, pinceles y brocha pasan a ser plumas de mojar, una por grosor, con tubito de tinta
+
+- Pedido de Tamara: «son feas; que sean todas plumas y mucho más lindas». Cinco plumas nuevas hechas en Blender (`Tools/Blender/WHA/plumas19.py`, FBX `SM_Pluma_*`): mango torneado laqueado con latón, plumín corto y chato (el de la pluma de Coco) con ranura, agujero y grabado; remate en gota de latón o, en las gruesas, una virola dorada con pluma de ave (raquis visible, punta con caída). Misma punta, largo, collider y RaycastTool que antes.
+- **Se distinguen a simple vista:** el plumín se ensancha (aguja, redondo, cuchara, cincel, cartel), cambia el color de la laca, y de los esmaltes, y las tres gruesas llevan una pluma de ave cada vez más grande. Nombres: Pluma fina, media, gruesa, de cincel y de cartel (`BrushRules.Catalog`, grimorio y el cartel de la tienda).
+- **Tinta visible en la pluma:** un tubito de vidrio en el mango; la columna de tinta (InkIndicator, pivote abajo) baja con la tinta que queda (`PhysicalTool.inkLevel`, `InkGaugeMath`) y conserva el color de la tinta cargada por MaterialPropertyBlock. ~1100 a 1600 tris por pluma, material compartido.
+- Hace falta regenerar el mapa (`ToolModels` arma las herramientas en `MapBuilder.Build`). Renders en `Docs/Referencias/WHA/render/plumas19/`.
+
 ## 2026-12-09 — El jugador atraviesa los escombros (opt-faseB-fisica2)
 
 - Pedido de Tamara. El cuerpo del jugador pasa a la capa «Player» (`PlayerLayer`, al despertar `PlayerMovement`), que ya existía y no se usaba, y esa capa no choca con Debris (`DebrisLayer`). En el anfitrión, el contacto de los avatares remotos ignora los escombros. Para lo demás la capa se comporta como Default (piso, agarre, rayos de hechizos y triggers sin cambio). Las máscaras de partículas de `ElementVfx` y `WaterPuddleManager` ya no excluyen Player, así que nada visible cambia. Tests `PlayerLayer_MovesBodyCollidersButNotTriggersOrOwnLayers` y `WaterGroundMask_StillHitsThePlayer`, y chequeo de smoke. «Aplicar ajustes de física» ya se corrió: la matriz va en `DynamicsManager.asset`.

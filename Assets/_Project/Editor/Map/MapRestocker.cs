@@ -128,7 +128,7 @@ namespace SpellSimulator.EditorTools.Map
 
             // ---- Tienda de plumas: cinco lapiceros, cada uno con sus plumas reales (se agarran y se reponen) ----
             // Toldos: crema con un acento apagado por puesto (el color viene en cada FBX).
-            Frame(penShop, "Plumas", "PLUMAS Y PINCELES", p);
+            Frame(penShop, "Plumas", "PLUMAS", p);   // plumas19: ya no hay pinceles
             TMP_Text brushReadout = Text(penShop, "BrushReadout", new Vector3(0f, 1.72f, 0.42f), "Agarrá la que quieras\nse repone sola", 0.065f, new Color(0.95f, 0.9f, 0.7f), null, new Vector2(1.5f, 0.45f));
             Color[] cupColors =
             {

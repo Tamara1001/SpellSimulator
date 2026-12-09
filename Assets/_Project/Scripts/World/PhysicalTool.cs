@@ -55,6 +55,8 @@ namespace SpellSimulator.World
 
         [SerializeField, Tooltip("Parte del modelo que se tiñe segun la tinta que queda (cristal de la pluma). Si falta, todo el cuerpo.")]
         private Renderer inkIndicator;
+        [SerializeField, Tooltip("Columna del tubito de tinta (plumas19): se escala en Y con la tinta que queda (pivote abajo). La arma ToolModels; sin ella, solo se tiñe.")]
+        private Transform inkLevel;
 
         [Header("Tinta (solo lapiz)")]
         [SerializeField] private InkReservoir ink = new InkReservoir(100f, 100f);
@@ -439,8 +441,15 @@ namespace SpellSimulator.World
             if (!UsesInk || bodyRenderer == null) return;
             bodyRenderer.GetPropertyBlock(block);
             Color full = LoadedInk == InkKind.Normal ? fullInkColor : Color.Lerp(fullInkColor, InkKindInfo.Color(LoadedInk), 0.7f);
-            block.SetColor(BaseColorId, Color.Lerp(emptyInkColor, full, ink.Fraction));
+            // Con tubito la cantidad la dice el alto (la tinta conserva su color); sin tubito, el color se apaga al vaciarse.
+            block.SetColor(BaseColorId, inkLevel != null ? full : Color.Lerp(emptyInkColor, full, ink.Fraction));
             bodyRenderer.SetPropertyBlock(block);
+            if (inkLevel != null)
+            {
+                Vector3 scale = inkLevel.localScale;
+                scale.y = InkGaugeMath.Level(ink.Fraction);
+                inkLevel.localScale = scale;
+            }
         }
 
         private const float TipRadius = 0.004f, TipProbeBack = 0.05f, TipMaxPush = 0.25f;
