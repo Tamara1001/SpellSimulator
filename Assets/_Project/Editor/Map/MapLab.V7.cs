@@ -9,9 +9,10 @@ using SpellSimulator.Lab;
 namespace SpellSimulator.EditorTools.Map
 {
     /// <summary>
-    /// Laboratorio v7, etapa E3 (Docs/LABORATORIO_V7_PLAN.md §2b-§4): reemplaza la consola v6 (dos alas y atril) por los muebles
+    /// Laboratorio v7, etapa E3 (Docs/LABORATORIO_V7_PLAN.md §2b-§4), dispuesto en arco al frente en L20a (<see cref="LabArcLayout"/>,
+    /// Logs/tanda/laboratorio20.md): reemplaza la consola v6 (dos alas y atril) por los muebles
     /// elegidos por Tamara (escritorio B «boticario», atril alto B de columna y vista previa A con LANZAR, FBX de
-    /// Tools/Blender/WHA/laboratorio.py) y dos paneles de pie atrás. Mismas funciones que el v6, todo con botones por toque
+    /// Tools/Blender/WHA/laboratorio.py) y dos tableros alzados detrás de los escritorios. Mismas funciones que el v6, todo con botones por toque
     /// (<see cref="LabPokeButton"/>: dedo en VR, clic en PC):
     /// - escritorio izquierdo: todos los sigilos y todos los signos (fichas), receta, cantidad de signos, tamaño del papel, tinta,
     ///   anillo (hueco) y «Reiniciar sello»;
@@ -19,7 +20,7 @@ namespace SpellSimulator.EditorTools.Map
     ///   «Borrar elegido», «Borrar todo», «Reiniciar entorno» y «Borrar dibujo»;
     /// - atril alto a la derecha: el lienzo de siempre (<see cref="LabSketchPad"/>, lapicera equipada y Tab);
     /// - vista previa al frente: «Vas a lanzar» (<see cref="LabBenchDisplay"/>) y LANZAR;
-    /// - panel avanzado (atrás izquierda) y panel del objeto elegido y el entorno (atrás derecha): flechas ◀ ▶ por variable sobre un
+    /// - panel avanzado (sobre el escritorio del sello) y panel del objeto elegido y el entorno (sobre el del campo): flechas ◀ ▶ por variable sobre un
     ///   <see cref="LabControl"/> enlazado (<see cref="LabControlBinding"/>), que además se puede arrastrar o girar con la rueda.
     /// Los muebles quedan fijos; papel, cajas, viento y fuego se mueven con los controles (y los objetos con la mano, E3b).
     /// Marco del banco: origen donde se para el jugador, +Z hacia la pista. Los nombres de los botones del v6 que mira el smoke
@@ -32,12 +33,13 @@ namespace SpellSimulator.EditorTools.Map
         private const string DeskModel = "SM_Lab_Escritorio", EaselModel = "SM_Lab_AtrilAlto", PreviewModel = "SM_Lab_VistaPrevia";
         private const string ButtonModel = "SM_Lab_Boton", ArrowModel = "SM_Lab_BotonFlecha", TileModel = "SM_Lab_Ficha", PlateModel = "SM_Lab_Rotulo";
 
-        private static readonly Vector3 DeskLeftLocal = new Vector3(-0.78f, 0f, 0.1f), DeskRightLocal = new Vector3(0.78f, 0f, 0.1f);
-        private static readonly Vector3 EaselLocal = new Vector3(1.4f, 0f, 0.62f);
-        private static readonly Vector3 PreviewLocal = new Vector3(0f, 0f, 0.75f);
-        private static readonly Vector3 AdvancedPanelLocal = new Vector3(-0.75f, 0f, -1.15f), EnvironmentPanelLocal = new Vector3(0.75f, 0f, -1.15f);
-        /// <summary>Adonde apunta el foco de la vista previa (desde el punto de pie).</summary>
-        private static readonly Vector3 PreviewSpotTarget = PreviewLocal + new Vector3(0f, 0.95f, 0f);
+        // Laboratorio 20 (L20a): todo en un arco al frente (LabArcLayout), nada detrás; sin foco sobre la vista previa.
+        private static readonly Vector3 DeskLeftLocal = LabArcLayout.Point(-LabArcLayout.DeskDeg, LabArcLayout.DeskRadius);
+        private static readonly Vector3 DeskRightLocal = LabArcLayout.Point(LabArcLayout.DeskDeg, LabArcLayout.DeskRadius);
+        private static readonly Vector3 EaselLocal = LabArcLayout.Point(LabArcLayout.EaselDeg, LabArcLayout.EaselRadius);
+        private static readonly Vector3 PreviewLocal = LabArcLayout.Point(LabArcLayout.PreviewDeg, LabArcLayout.PreviewRadius);
+        private static readonly Vector3 AdvancedPanelLocal = LabArcLayout.Point(-LabArcLayout.DeskDeg, LabArcLayout.HutchRadius);
+        private static readonly Vector3 EnvironmentPanelLocal = LabArcLayout.Point(LabArcLayout.DeskDeg, LabArcLayout.HutchRadius);
 
         // Escritorio B (laboratorio.py desk_B): tablero de 0,9 × 0,55 m inclinado 18°, frente a 0,86 m; superficie centrada en
         // (0, 0,968, −0,006) con normal (0, cos 18°, −sin 18°) y «subida» (0, sin 18°, cos 18°); ancho ±0,45 y fondo ±0,289 m.
@@ -156,8 +158,9 @@ namespace SpellSimulator.EditorTools.Map
             return s;
         }
 
-        private static Transform Desk(Transform bench, Material material, string name, Vector3 local, float yaw)
-            => Furniture(bench, material, name, DeskModel, local, Quaternion.Euler(0f, yaw, 0f), new Vector3(0f, 0.43f, 0f), new Vector3(0.9f, 0.86f, 0.55f));
+        /// <summary>Escritorio en el arco: <paramref name="deg"/> = su rumbo (mira al jugador).</summary>
+        private static Transform Desk(Transform bench, Material material, string name, Vector3 local, float deg)
+            => Furniture(bench, material, name, DeskModel, local, LabArcLayout.Facing(deg), new Vector3(0f, 0.43f, 0f), new Vector3(0.9f, 0.86f, 0.55f));
 
         /// <summary>
         /// Escritorio izquierdo: el sello básico. Filas (de atrás hacia el jugador): sigilos; signos y receta; cantidad de signos y
@@ -165,7 +168,7 @@ namespace SpellSimulator.EditorTools.Map
         /// </summary>
         private static void SealDesk(Transform bench, Material material, LabSealBench sealBench, Material iconMaterial)
         {
-            Transform desk = Desk(bench, material, "LabDesk_Seal", DeskLeftLocal, -90f);
+            Transform desk = Desk(bench, material, "LabDesk_Seal", DeskLeftLocal, -LabArcLayout.DeskDeg);
             Transform s = DeskSurfaceFrame(desk);
 
             var sigilName = RowTitle(s, "Title_Sigil", -0.37f, 0.225f, "Sigilo");
@@ -196,7 +199,7 @@ namespace SpellSimulator.EditorTools.Map
         /// </summary>
         private static void FieldDesk(Transform bench, Material material, LabSealBench sealBench)
         {
-            Transform desk = Desk(bench, material, "LabDesk_Field", DeskRightLocal, 90f);
+            Transform desk = Desk(bench, material, "LabDesk_Field", DeskRightLocal, LabArcLayout.DeskDeg);
             Transform s = DeskSurfaceFrame(desk);
 
             RowTitle(s, "Title_Objects", -0.37f, 0.215f, "Objetos");
@@ -341,9 +344,9 @@ namespace SpellSimulator.EditorTools.Map
             EditorUtility.SetDirty(display);
         }
 
-        // ---------------------------------------------------------------- paneles de atrás
+        // ---------------------------------------------------------------- tableros sobre los escritorios
 
-        /// <summary>Panel avanzado (atrás izquierda): el resto de las variables del sello, flechas ◀ ▶.</summary>
+        /// <summary>Panel avanzado (alzado detrás del escritorio del sello): el resto de las variables del sello, flechas ◀ ▶.</summary>
         private static void AdvancedPanel(Transform bench, Material material, LabSealBench sealBench)
         {
             Transform s = StandingPanel(bench, material, "LabPanel_Advanced", AdvancedPanelLocal, "Sello avanzado",
@@ -364,7 +367,7 @@ namespace SpellSimulator.EditorTools.Map
             PanelSteppers(s, material, sealBench, items);
         }
 
-        /// <summary>Panel del objeto elegido y el entorno (atrás derecha): posición del objeto, masa, viento y fuego.</summary>
+        /// <summary>Panel del objeto elegido y el entorno (alzado detrás del escritorio del campo): posición del objeto, masa, viento y fuego.</summary>
         private static void EnvironmentPanel(Transform bench, Material material, LabSealBench sealBench)
         {
             Transform s = StandingPanel(bench, material, "LabPanel_Environment", EnvironmentPanelLocal, "Objeto elegido y entorno",
@@ -387,19 +390,21 @@ namespace SpellSimulator.EditorTools.Map
         }
 
         /// <summary>
-        /// Tablero de pie (madera con marco salvia, inclinado 12° hacia atrás, centro a 1,2 m) mirando al jugador, con título arriba y
+        /// Tablero de pie (madera con marco salvia, inclinado 12° hacia atrás, centro a LabArcLayout.HutchCenterY) mirando al jugador, con título arriba y
         /// tira de ayuda abajo (<see cref="LabHelpStrip"/>). Devuelve el marco de su cara: +X a lo ancho, +Z hacia arriba, +Y la normal.
         /// </summary>
         private static Transform StandingPanel(Transform bench, Material material, string name, Vector3 local, string title, string idle)
         {
-            const float width = 0.98f, height = 0.8f, centerY = 1.2f, thickness = 0.04f;
+            // L20a: alzado detrás del escritorio (el borde de abajo pasa por encima del respaldo del escritorio, 1,22 m), pies cortos
+            // que no se meten debajo del escritorio.
+            const float width = 0.98f, height = 0.8f, centerY = LabArcLayout.HutchCenterY, thickness = 0.04f;
             Quaternion tilt = Quaternion.Euler(12f, 0f, 0f);
             Vector3 center = new Vector3(0f, centerY, 0f);
             var b = new LowPolyMesh();
             foreach (float sx in new[] { -0.42f, 0.42f })
             {
-                b.Box(Matrix4x4.Translate(new Vector3(sx, 0.55f, 0.05f)), new Vector3(0.05f, 1.1f, 0.05f), WoodB);
-                b.Box(Matrix4x4.Translate(new Vector3(sx, 0.02f, 0.05f)), new Vector3(0.08f, 0.04f, 0.38f), WoodB);
+                b.Box(Matrix4x4.Translate(new Vector3(sx, centerY * 0.5f, 0.05f)), new Vector3(0.05f, centerY, 0.05f), WoodB);
+                b.Box(Matrix4x4.Translate(new Vector3(sx, 0.02f, 0.05f)), new Vector3(0.08f, 0.04f, LabArcLayout.HutchSize.y), WoodB);
             }
             b.Box(Matrix4x4.TRS(center, tilt, Vector3.one), new Vector3(width, height, thickness), WoodA, Plank);
             // Marco salvia y cara crema.
@@ -411,9 +416,10 @@ namespace SpellSimulator.EditorTools.Map
                 b.Frustum(Matrix4x4.TRS(center + tilt * new Vector3(sx * (width * 0.5f + 0.01f), height * 0.5f + 0.04f, 0f), tilt, Vector3.one), 0.025f, 0.01f, 0f, 0.05f, 8, Brass);
 
             var panel = Part(name, bench, Save("Lab7_" + name, b), material, local, Quaternion.LookRotation(Flat(local).normalized));
-            var col = panel.AddComponent<BoxCollider>();
-            col.center = new Vector3(0f, 0.4f, 0.05f);
-            col.size = new Vector3(0.9f, 0.8f, 0.1f);
+            var col = panel.AddComponent<BoxCollider>();   // solo las patas (la cara la ocupan los botones por toque)
+            float legs = centerY - height * 0.5f;
+            col.center = new Vector3(0f, legs * 0.5f, 0.05f);
+            col.size = new Vector3(0.9f, legs, 0.1f);
             panel.isStatic = true;
 
             Vector3 n = tilt * Vector3.back, up = tilt * Vector3.up;
@@ -642,7 +648,7 @@ namespace SpellSimulator.EditorTools.Map
             EditorUtility.SetDirty(grid);
         }
 
-        /// <summary>Dos faroles de pie detrás de los escritorios (solo emisivo + bloom), fuera de la vista de la pista.</summary>
+        /// <summary>Dos faroles de pie entre los escritorios y los atriles (solo emisivo + bloom), fuera de la vista de la pista.</summary>
         private static void LampsV7(Transform bench, Material material)
         {
             Mesh lamp = Cached("Lab_BenchLamp", () =>
@@ -656,7 +662,7 @@ namespace SpellSimulator.EditorTools.Map
                 return b;
             });
             foreach (float sx in new[] { -1f, 1f })
-                Part(sx < 0f ? "LabLamp_L" : "LabLamp_R", bench, lamp, material, new Vector3(sx * 0.62f, 0f, -0.62f), Quaternion.identity).isStatic = true;
+                Part(sx < 0f ? "LabLamp_L" : "LabLamp_R", bench, lamp, material, LabArcLayout.Point(sx * LabArcLayout.LampDeg, LabArcLayout.LampRadius), Quaternion.identity).isStatic = true;
         }
     }
 }

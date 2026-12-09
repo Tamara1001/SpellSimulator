@@ -2734,7 +2734,7 @@ namespace SpellSimulator.EditorTools
                     Debug.Log("[PlaySmoke] " + drawReport);
                 }
 
-                // Laboratorio v7 (E3): escritorios, atril alto, vista previa y paneles de atrás, sin paginas ni placas fijas de lentes;
+                // Laboratorio v7 (E3): escritorios, atril alto, vista previa y paneles, sin paginas ni placas fijas de lentes;
                 // los botones se aprietan por toque (LabPokeButton) y la flecha ▶ de un panel mueve su variable un paso.
                 var pageSets = Object.FindObjectsByType<LabPageSet>(FindObjectsInactive.Include, FindObjectsSortMode.None);
                 bool noPages = pageSets.Length == 0 && GameObject.Find("LabLensResult") == null && GameObject.Find("LabLensPad") == null
@@ -2761,6 +2761,32 @@ namespace SpellSimulator.EditorTools
                 }
                 Check(noPages && desksOk && pokes >= 40 && pokeOk,
                     $"laboratorio v7: escritorios, atril alto, vista previa y paneles (10 + 11 controles) {desksOk}, {pokes} botones por toque y ▶ por toque sube el viento ({pokeOk})");
+
+                // Laboratorio 20 (L20a): todo en un arco al frente (LabArcLayout), nada a la espalda, y sin el foco que lavaba la vista previa.
+                var labBench = GameObject.Find("LabBench");
+                int behind = 0, total = 0;
+                float widest = 0f;
+                if (labBench != null)
+                {
+                    Transform bt = labBench.transform;
+                    var stations = new List<Transform>();
+                    foreach (var n in new[] { "LabDesk_Seal", "LabDesk_Field", "LabEasel", "LabPreview", "LabPanel_Advanced", "LabPanel_Environment" })
+                    {
+                        var st = GameObject.Find(n);
+                        if (st != null) stations.Add(st.transform);
+                    }
+                    foreach (var p in labBench.GetComponentsInChildren<LabPokeButton>(true)) stations.Add(p.transform);
+                    foreach (var st in stations)
+                    {
+                        Vector3 local = bt.InverseTransformPoint(st.position);
+                        float bearing = Mathf.Abs(LabArcLayout.Bearing(local));
+                        total++;
+                        widest = Mathf.Max(widest, bearing);
+                        if (local.z <= 0.05f || bearing > LabArcLayout.MaxDeg) behind++;
+                    }
+                }
+                Check(labBench != null && total >= 46 && behind == 0 && GameObject.Find("LabLight_Screen") == null,
+                    $"laboratorio 20 (L20a): {total} muebles y botones al frente, {behind} detras o fuera del arco (rumbo maximo {widest:F0}°), sin foco sobre la vista previa");
 
                 // Cartel «Laboratorio» de la entrada: estetica de los carteles del mundo, de cara a la torre.
                 var labSign = GameObject.Find("Sign_Lab");

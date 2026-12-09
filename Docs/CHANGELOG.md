@@ -5,6 +5,11 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-09 — Laboratorio 20 (L20a): todo en un arco al frente, nada a la espalda
+
+- Tamara no entendía el laboratorio: los tableros de variables le quedaban detrás y un foco lavaba la vista previa. Ahora todo está en un arco frente al jugador (`LabArcLayout`, con test): vista previa y LANZAR al frente (al alcance), escritorios a ±39°, los tableros «Sello avanzado» y «Objeto elegido y entorno» alzados detrás de cada escritorio (siempre visibles, sin tapar el campo), atril alto a la derecha y lugar para el grimorio a la izquierda.
+- Se saca el foco `LabLight_Screen`. Mismas funciones y nombres; smoke «laboratorio 20 (L20a)». Plan completo en `Logs/tanda/laboratorio20.md` (L20b-L20d en camino).
+
 ## 2026-12-09 — Lienzos: una hoja en la mano se puede alejar, rotar y dejar en un lugar concreto (lienzos20)
 
 - Prueba de Tamara: desde que las hojas y libretas van en la mano (PC, 2026-12-07; VR, KI-176) ya no se podían alejar ni rotar. Ahora

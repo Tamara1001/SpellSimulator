@@ -1271,16 +1271,14 @@ namespace SpellSimulator.EditorTools.Map
         }
 
         /// <summary>
-        /// Tres luces reales calidas, sin sombras y de rango corto: una sobre el banco (bajo el toldo), un foco a la pantalla y un foco
+        /// Dos luces reales calidas, sin sombras y de rango corto: una sobre el banco (bajo el toldo) y un foco
         /// a la pista (donde esta el papel). El resto de la iluminacion son faroles emisivos con bloom.
         /// </summary>
         private static void Lights(Transform root, Material material, float floor)
         {
             Vector3 stand = new Vector3(0f, floor, StandZ);
             NewLight(root, "LabLight_Bench", LightType.Point, stand + new Vector3(0f, 2.15f, 0.35f), Vector3.down, 3.6f, 1.8f, 0f);
-            Vector3 screen = stand + PreviewSpotTarget;
-            Vector3 spotAt = stand + new Vector3(-0.55f, 2.35f, 0.15f);
-            NewLight(root, "LabLight_Screen", LightType.Spot, spotAt, screen - spotAt, 3.2f, 2.4f, 55f);
+            // L20a: sin foco sobre la vista previa (lavaba el pergamino «Vas a lanzar»); la luz del banco alcanza.
             Vector3 beam = new Vector3(0f, CanopyY(PostBackZ) - 0.25f + floor, PostBackZ - 0.1f);
             Vector3 aim = new Vector3(0f, Rel(root, 0f, TrackStart + LabSealSpec.DefaultPaperDistance) + 0.8f, TrackStart + LabSealSpec.DefaultPaperDistance);
             NewLight(root, "LabLight_Track", LightType.Spot, beam, aim - beam, 12f, 5f, 48f);
