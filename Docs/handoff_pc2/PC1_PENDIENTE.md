@@ -1,37 +1,35 @@
 # PC1: lo que falta después de mergear main (tandas 5, 6, 7 y 8a de la PC2)
 
-> ## **BUILD INTERMEDIA 2 (Tamara la prueba esta noche)**
+> ## **BUILD INTERMEDIA 3**
 >
-> La PC2 instaló en `pc2` y llevó a `main` 7 dueños, un commit cada uno: multiplayer6b, tooltips-primeras18, bolos16, hojear18 (con
-> hojear18b), follaje18, terraza18 y espejo18, más un commit con las `.meta` que generó Unity. Ninguno se saltó ni se revirtió. Detalle y
-> chequeos en «Build intermedia 2», puntos 148 a 160. En la PC2: export de HEAD compilado fuera de Unity (Runtime, Editor y Tests.EditMode
-> OK), Refresh sin errores en consola, `StylizedLit`, `MirrorAvatar`, `MirrorPane` y `MirrorClear` sin errores de shader, y EditMode
-> filtrado a los tests de las tandas: **92/94** (los dos que fallan son tests, no el juego: ver el punto 148).
+> La PC2 instaló en `pc2` y llevó a `main` 5 dueños, un commit cada uno: cristales18b (`c709fdde`), puno19 (`68f2c6ec`), menu19
+> (`ce3f09cb`), glifos19 (`83738665`) y opt-faseB-red (`ba1714d9`, solo el LOD de remotos; el plan de DTLS no). En el rango también entró
+> opt-faseB-fisica (`59591c69`, de otra sesión). Ninguno se saltó ni se revirtió. Detalle y chequeos en «Build intermedia 3», puntos 161
+> a 172. En la PC2: export de HEAD compilado fuera de Unity (Runtime, Editor y Tests.EditMode OK), Refresh sin errores en consola (ningún
+> shader con error, tampoco los de cristal) y EditMode filtrado a los tests de las tandas: **26/26**.
 >
-> 1. `git fetch` y llevar la copia a `origin/main` (el último commit es «Handoff PC1: build intermedia 2»; el código termina en
->    `a66d0a0d`).
-> 2. **`MapBuilder.Build()`** y después **`SpellSimulator > Map > Apply Lighting`**. El Build lo piden bolos16 (muro, papel y bolos B del
->    ejercicio 2), terraza18 (tutorial de la terraza corrido 36° y spawn nuevo) y espejo18 (luna más grande y **el Build ya hornea el
->    reflejo del espejo**; si en el log no aparece `[Espejo] WhaMirror: N objetos…`, correr **`SpellSimulator > Map > Hornear reflejo del
->    espejo`**). Guardar y commitear la escena, `Art/Generated` (incluye `Wha_MirrorReflection_WhaMirror.asset`),
->    `Materials/Reflejo/*.mat`, `MapBaseline.json` y los `Stylized*.mat` que reescriba Apply Lighting.
-> 3. **Build de Quest** del mismo commit (y de PC si da el tiempo). Lo necesitan para probarse tooltips-primeras18, hojear18, terraza18 y
->    espejo18.
-> 4. Qué probar primero en el visor:
->    - **Bolos, ejercicio 2:** el muro, su papel y los bolos B están ahora del lado −Z de la rampa (delante del cartel del taller); la roca
->      desviada por el muro tiene que voltear al menos 3 B.
->    - **Ayudas de primeras veces:** «Agarrar», «Vista completa», «Recargar», «E: Abrir»… salen unas veces y después se van (por ejemplo,
->      tras 3 agarres). En el Índice del grimorio, el botón **«Volver a mostrar ayudas»** las trae de vuelta (se toca con el rayo).
->    - **Hojear:** con un cuaderno o el libro de la biblioteca en una mano, agarrar el borde de la hoja con la otra (gatillo o pellizco) y
->      arrastrar: se dobla, pasa si cruza la mitad (vibra) y si no vuelve. **Pestañas de colores** arriba de cada cuaderno: tocarlas o
->      apuntar + gatillo salta a esa hoja. Ver si el cartel de la pista muestra los glifos **◀▶** en el visor (si sale un cuadradito,
->      avisar: se cambia por «Stick a los lados»).
->    - **Terraza:** al aparecer hay más lugar alrededor (spawn donde termina el hueco de la escalera, mirando a la viga).
->    - **Agacharse (PC):** la **C alterna** (un toque agacha, otro te para) y ya no acuesta; bajo la viga no te parás: avisa y te parás solo
->      al salir. Ctrl sigue siendo mantener.
->    - **Espejo** de la planta baja de la torre: te ves entera (con sombrero, a 1–2 m) y el reflejo no tironea al caminar de costado. Con
->      dos jugadores tienen que verse los dos.
->    - **Árbol quemado:** el tronco aclara de a poco (limpio cerca del minuto y medio) y las hojas vuelven recién después de los 2 min.
+> 1. `git fetch` y llevar la copia a `origin/main`.
+> 2. **Si todavía no se corrió el Build de la intermedia 2:** **`MapBuilder.Build()`** y después **`SpellSimulator > Map > Apply
+>    Lighting`** (lo piden bolos16, terraza18 y espejo18; ver los pasos de la intermedia 2 en el punto 149 y en `git show 59a6d213`).
+>    Guardar y commitear la escena, `Art/Generated`, `Materials/Reflejo/*.mat`, `MapBaseline.json` y los `Stylized*.mat`. Las tandas de la
+>    intermedia 3 **no piden Build del mapa**.
+>    opt-faseB-fisica: al abrir el Editor, `PhysicsSettingsSetup` escribe el paso máximo de física (0,1 s) y la capa `Debris` en
+>    `ProjectSettings`: commitear ese cambio.
+> 3. **Build de Quest y de PC** del mismo commit.
+> 4. Qué probar:
+>    - **Esquirlas de cristal** (cristales18b): cristalizar unas cajas y esperar que se descristalicen. Las esquirlas salen celestes, de
+>      dos tonos, girando, con borde claro y unos destellos blanco celeste, en onda. En el Quest, sin blanco quemado.
+>    - **Puño con la mano vacía** (puno19, Quest con mandos): apretar el gatillo despacio sin nada cerca; a medio gatillo, medio puño; al
+>      fondo, puño cerrado; al soltar se abre. Agarrar de cerca, a distancia, el grip y la pluma del cinturón siguen igual.
+>    - **Submenú de Sandbox** (menu19): Modo Sandbox abre la pregunta; se cierra con **«Volver»**, con **Esc** (PC) y con **B** (VR), y con
+>      un clic en el fondo (si cae sobre Multijugador, además lo abre).
+>    - **FOV en Ajustes (PC)** (menu19): Ajustes → Video → «Campo de visión», de 60 a 100 de a 5 (65 por defecto); la vista cambia en vivo y
+>      queda guardado al reiniciar. En VR la fila no aparece.
+>    - **Glifos** (glifos19): en el Quest, el cartel de hojear dice «Stick ← → o arrastrá la esquina», sin □; en el menú de red, el botón
+>      de salas dice «Actualizar».
+>    - **LOD de remotos** (opt-faseB-red, con dos equipos): ver el punto 171.
+>    - **Si no se probó la intermedia 2:** bolos (ejercicio 2), ayudas de primeras veces, hojear, terraza, agacharse con C (PC), espejo y
+>      árbol quemado (puntos 154 a 159).
 
 
 > **Respuesta a `PARA_PC2.md` §1 (física del smoke), 2026-12-08:** ya está arreglado en la **tanda 9** (commits `15f9fcc8`, `1f50cf90` y `6826f660`,
@@ -796,6 +794,58 @@ se aplicaron los patches sobre el de pc2.
      Textos de controles que cambiaron (Damián es el dueño): terraza18 (`GrimoireTexts` «C · agacharse; otro toque, pararse» y «Ctrl ·
      agacharse (mantenido)»; `GAME_DESIGN` sin tumbarse), hojear18/18b (`GAME_DESIGN` cuaderno y libro; `GrimoireTexts` filas «Libro»,
      «Hojear», `BookHintTurn`, `PageHintVr`; `VrControlsPanel` líneas «Hojear»). hojear18 no tocó `PlayerInputReader`.
+
+### Build intermedia 3 (cristales18b, puno19, menu19, glifos19 y opt-faseB-red; .md en `pc1/tandas/`)
+
+Instaladas en este orden, un commit por dueño: cristales18b (`c709fdde`), puno19 (`68f2c6ec`), menu19 (`ce3f09cb`), glifos19
+(`83738665`) y opt-faseB-red (`ba1714d9`). Las `.meta` de los archivos nuevos las generó Unity con Refresh y van en el commit de cada
+dueño. Ninguno se saltó ni se revirtió. Ninguna pide Build del mapa. En la PC2 no hubo Build, Play, capturas, builds ni bake. KI nuevo:
+KI-236 (LOD de remotos sin probar con dos equipos).
+
+**Ajustes de la PC2 al instalar:**
+- menu19: `FieldOfViewTests.StepFov_MovesByFive_AndClamps` esperaba 100 para `StepFov(65, 7)`, pero el código (y su doc) toma solo el
+  signo de `dir`: un paso, 70. Se corrigió el test. La entrada del CHANGELOG y la línea de `GAME_DESIGN` («B = volver en el menú de VR»,
+  «Campo de visión en Ajustes → Video») las escribió la PC2 con el texto del .md.
+- glifos19 y opt-faseB-red: entradas del CHANGELOG (y KI-236) escritas por la PC2 con el texto de su .md. De opt-faseB-red solo se
+  instaló el LOD; el plan de red por DTLS queda en el .md, esperando el sí.
+
+**Tests**
+
+161. EditMode, filtro: `CrystalShardsMathTests`, `VrGrabInputTests`, `FieldOfViewTests`, `RemoteLodMathTests`, `HintMemoryMathTests` y
+     `SpawnRulesTests`. En la PC2 dio **26/26**. Correr también el EditMode completo.
+162. cristales18b, captura en Play (PC): `pc1/scripts/cristales18b__capturas.cs`. Tira 3 ráfagas delante de la cámara y saca
+     `pc_esquirlas.png` y `quest_esquirlas.png` en `Logs/cristales18b/`. El log tiene que mostrar ~36 esquirlas vivas y ~12 destellos
+     vivos. Si los destellos dan `-1`, el aspecto no tiene capa aditiva: avisar a la PC2.
+163. opt-faseB-red: `HarnessNetSmoke` y `Run Bots (local)` como siempre; no tiene que cambiar ningún resultado.
+
+**A mano (PC y Quest; el detalle está en cada .md)**
+
+164. cristales18b: cristalizar cajas y esperar el descristalizado. Esquirlas celestes de dos tonos, que giran, con borde claro, destellos
+     blanco celeste y en onda (la de opt-romper). En `quest_` y en el visor, sin blanco quemado.
+165. puno19 (Quest, mandos): gatillo despacio con la mano vacía → cierre analógico; soltarlo → se abre; con el dedo apoyado sin apretar
+     queda abierta. Agarrar de cerca (los dedos se cierran y al pasar la mitad lo toma), a distancia, el grip (mano entera), la pluma del
+     cinturón (pinza) y los botones del menú siguen igual; al hacer clic con el gatillo la mano se cierra (decidir si a Tamara le gusta).
+     Con dos Quest, el otro ve el puño. Con manos rastreadas, sin cambios.
+166. menu19 (PC): Modo Sandbox → pregunta; Esc, «Volver» o un clic en Multijugador a través del fondo la cierran (el último además abre
+     Multijugador). Flechas y Enter recorren hacer, saltear y volver. Ajustes → Video → «Campo de visión»: cambia la vista en vivo y queda
+     guardado al reiniciar; el zoom con X baja desde ese valor y vuelve a él.
+167. menu19 (VR): la pregunta se cierra con B o con «Volver»; B vuelve atrás en créditos, red, ajustes y ayuda, y en la pausa vuelve al
+     juego. En Ajustes no aparece «Campo de visión».
+168. glifos19 (Quest): agarrar un cuaderno; el cartel dice «Stick ← → o arrastrá la esquina», sin □. Captura
+     `Docs/Capturas/hud/glifos19_hojear_vr.png`.
+169. glifos19 (PC): Play en Pradera; ver si la consola sigue avisando «Ellipsis… [Nunito SDF]» o «◀ / ▶ was not found» y, si avisa, de
+     qué objeto.
+170. glifos19: Menú → Jugar en red; el botón de salas dice «Actualizar», sin □, y entra en su fila.
+171. opt-faseB-red (A anfitrión, B cliente, mejor B en Quest): hasta 12 m igual que antes; entre 14 y 30 m sin sombra de cuerpo ni de
+     gusano y caminando parejo; más de 32 m, dedos quietos; volver → todo cerca sin saltos. Parado a 12–14 m, la sombra no parpadea. A deja
+     de mirar a B (a 20 m) y vuelve: B en su pose actual. Espejo: B detrás de A, cerca, se ve en el espejo moviéndose. B cambia de ropa
+     lejos y se acerca: ropa nueva y sombra bien. Profiler en el Quest (B y un bot a 5 m y a 40 m): lejos baja a ~¼.
+
+**Para Damián**
+
+172. puno19 cambia `GAME_DESIGN` (Controles, párrafo de las manos: el gatillo con la mano vacía cierra el puño) y menu19 suma la línea del
+     menú (B = volver en VR; campo de visión en Ajustes de PC). glifos19 cambia `GrimoireTexts.PageHintVr` (← → en vez de ◀▶). Ninguna
+     tocó `PlayerInputReader`.
 
 ## 4. HarnessTutorials, solo los ejercicios nuevos
 
