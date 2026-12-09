@@ -64,6 +64,11 @@ namespace SpellSimulator.Player
         private bool dirty = true;
         private bool shown;
         private bool builtForHands;
+        // Gesto de mirar el reloj (munecas21): el mismo que la muñeca derecha (VrWristActions); un menú abierto a la vez.
+        private readonly VrWristGesture gesture = new VrWristGesture(false);
+        /// <summary>Tema de la leyenda de primeras veces (HintMemory): sale hasta 5 aperturas o 3 elecciones.</summary>
+        private const string LegendTopic = "muneca.inventario";
+        private const int LegendShows = 5, LegendDones = 3;
         private Vector3 position;
         private int hoverCell = -1, touchedCell = -1;
 
@@ -83,7 +88,8 @@ namespace SpellSimulator.Player
             inkSupply = supply;
             current = this;
             // La chuleta de la mano izquierda (VrWorldHud, hud-ui2) se esconde mientras se ve la barra.
-            VrWorldHud.WristOpen = right => !right && current != null && current.isActiveAndEnabled && current.shown;
+            // munecas21: las dos muñecas tienen menú; la chuleta de esa mano se esconde mientras está abierto.
+            VrWorldHud.WristOpen = VrWristGesture.IsOpen;
             interactor.InventoryChanged += MarkDirty;
             if (inkSupply != null) inkSupply.Cartridges.Changed += MarkDirty;
             Grimoire.Opened += MarkDirty;
@@ -92,6 +98,7 @@ namespace SpellSimulator.Player
 
         private void OnDestroy()
         {
+            gesture.Close();
             if (current == this) current = null;
             if (interactor != null) interactor.InventoryChanged -= MarkDirty;
             if (inkSupply != null) inkSupply.Cartridges.Changed -= MarkDirty;
@@ -142,19 +149,9 @@ namespace SpellSimulator.Player
 
             // Leyenda corta (mismos textos que el cartel de controles y GAME_DESIGN).
             builtForHands = PlatformDetector.HandsActive;
-            if (builtForHands)
-            {
-                card.AddHint(new HudText.Hint("Tocar", "elegir con el índice derecho"));
-                card.AddHint(new HudText.Hint("Puño", "en la cintura: sacar / guardar"));
-                card.AddHint(new HudText.Hint("Tinta", "con la mano libre: carga el índice"));
-            }
-            else
-            {
-                card.AddHint(new HudText.Hint("Tocar", "elegir (o apuntar + Gatillo)"));
-                card.AddHint(new HudText.Hint("Agarre", "en la cintura: sacar / guardar"));
-                card.AddHint(new HudText.Hint("Tinta", "frasco del cinturón: mojá la pluma"));
-                card.AddHint(new HudText.Hint("Y", "grimorio (mantener: reiniciar)"));
-            }
+            // Una sola línea y solo las primeras veces (munecas21): el cinturón y las tintas tienen su propia ayuda.
+            card.AddHint(builtForHands ? new HudText.Hint("Tocar", "elegir con el índice derecho")
+                                       : new HudText.Hint("Tocar", "elegir (o apuntar + Gatillo)"));
             return true;
         }
 
@@ -279,16 +276,12 @@ namespace SpellSimulator.Player
             if (card != null && builtForHands != PlatformDetector.HandsActive) { SetShown(false); card.Destroy(); card = null; }
             Transform head = cam.transform;
 
-            Vector3 to = wrist.position - head.position;
-            float distance = to.magnitude;
-            if (distance < 0.05f) { SetShown(false); return; }
-            to /= distance;
             bool busy = input.Gate != InputGate.Full || MainMenu.IsActive || BookReaderUI.IsOpen;
-            // Mismo eje que la ayuda de la mano (VrHandHelp): +X del control izquierdo hacia los ojos.
-            float face = Vector3.Dot(wrist.right, -to);
-            float gaze = Vector3.Dot(head.forward, to);
-            bool want = VrWristMath.Wants(shown, face, gaze, distance, busy);
-            if (want && card == null && !Build()) return;
+            // Gatillo o agarre de esta mano: está agarrando o usando algo, no mirando la hora (solo impide abrir).
+            bool blockOpen = input.VrTrigger(false) > 0.1f || input.VrGripHeld(false);
+            // Mirar el reloj (munecas21): dorso de la muñeca a los ojos, no la palma (VrWristWatchMath).
+            bool want = gesture.Step(wrist, head, busy, blockOpen, Time.unscaledDeltaTime);
+            if (want && card == null && !Build()) { gesture.Close(); return; }
             if (want != shown) SetShown(want);
             if (!shown) return;
             if (dirty) Refresh();
@@ -316,8 +309,18 @@ namespace SpellSimulator.Player
             {
                 SetHover(-1);
                 touchedCell = -1;
+                gesture.Close();
             }
             card.Visible = on;
+            if (on) ShowLegendIfNew();
+        }
+
+        /// <summary>La leyenda sale solo mientras el tema esté pendiente (primeras veces, HintMemory); cada apertura cuenta una muestra.</summary>
+        private void ShowLegendIfNew()
+        {
+            bool pending = HintMemory.Pending(LegendTopic, LegendShows, LegendDones);
+            if (pending) HintMemory.CountShow(LegendTopic);
+            foreach (VisualElement row in card.Card.Children()) row.style.display = pending ? DisplayStyle.Flex : DisplayStyle.None;
         }
 
         /// <summary>Punto donde va el centro del panel: sobre la muñeca, por encima de la mano (arriba de la vista) y hacia los ojos.</summary>
@@ -406,6 +409,7 @@ namespace SpellSimulator.Player
                     break;
             }
             Haptics.Pulse(HandType.Right, 0.45f, 0.05f);
+            HintMemory.CountDone(LegendTopic);
         }
     }
 }

@@ -5,6 +5,11 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-09 — VR (munecas21): un mini menú en cada muñeca con el gesto de mirar la hora
+
+- Las dos muñecas abren con el mismo gesto: dorso a los ojos, muñeca en la mirada y de costado, mano quieta y sostenido 0,25 s, una por vez (`VrWristWatchMath`, puro, con `VrWristWatchMathTests`; `VrWristGesture`, con `LogPoses` para calibrar en el Quest). Antes se abría mostrando la palma, al revés de un reloj y en el gesto del sistema del Quest con manos.
+- Izquierda: la barra de objetos, con una línea de leyenda de primeras veces. Derecha (`VrWristActions`, absorbe y borra `VrHandButtons`): Deshacer, Dejar flotando, Recargar, **Fijar grimorio** (paridad con la B de PC; `Grimoire.ToggleFocus`), Ayuda (abre `VrHandHelp`, que ya no tiene gesto propio), Menú y Cinturón aquí; con manos además Limpiar dedo, Altura y Reiniciar. Los comandos de los botones andan también con mandos (`PlayerInputReader.ApplyHandCommands`). Docs: GAME_DESIGN (Nombres en VR y manos), grimorio y cartel de controles.
+
 ## 2026-12-09 — VR (PC2): cinturón nuevo (cinturon21: arreglo, altura sentada o parada, look y notita de gestos)
 
 - **«Las herramientas no vuelven al cinturón»:** al soltar el agarre la herramienta sí se guardaba, pero sin avisar el cambio (`PlayerInteractor.FollowVrTriggerGrab`: `StowMain` sin `RaiseChanged`). El cinturón y la muñeca no se redibujaban y la funda quedaba vacía. Ahora avisa.

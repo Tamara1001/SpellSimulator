@@ -165,7 +165,7 @@ namespace SpellSimulator.Learning
                 Row("Dibujar", "de cerca alcanza con apoyar la punta", 44) +
                 Row("Anillo", "agarre y arrastrá: gira el portal", 44) +
                 Row("Cintura", "agarre: saca; frasco: mojá la pluma", 44) +
-                Row("Muñeca", "girala: barra y tintas; tocá una celda", 44) +
+                Row("Muñeca", "como mirar la hora: izq. objetos, der. acciones", 44) +
                 Row("Libro", "agarre: se abre en la mano", 44) +
                 // hojear18: agarrar el borde de la hoja con la otra mano y arrastrarla (cuadernos y libro en la mano).
                 Row("Hojear", "con la otra mano, agarre en el borde y arrastrá; stick a los lados también", 44) +
@@ -192,7 +192,7 @@ namespace SpellSimulator.Learning
                 Row("Dorso mano der.", "soltá; mantener: arrojá la herramienta", 44) +
                 Row("Palmas", "juntalas y abrilas: grimorio", 44) +
                 Row("Marco", "pulgares e índices: lienzo de frente", 44) +
-                Row("Palma izq.", "a la cara: barra y botones; + pellizco: menú", 44)),
+                Row("Reloj", "mirá la hora: izq. objetos, der. botones · palma izq. + pellizco: menú", 44)),
         };
 
         /// <summary>Texto de la pagina izquierda del indice de glifos.</summary>

@@ -55,6 +55,20 @@ namespace SpellSimulator.Learning
             if (IsOpen && !focused) EnterFocus();
         }
 
+        /// <summary>True si el libro está fijo delante de la cámara.</summary>
+        public bool IsFocused => focused;
+
+        /// <summary>
+        /// Fija el libro delante de la cámara o lo suelta, como la B de PC (lo abre si estaba cerrado). Lo usa «Fijar grimorio» del menú
+        /// de la muñeca derecha en VR (VrWristActions, munecas21).
+        /// </summary>
+        public void ToggleFocus()
+        {
+            if (!IsOpen) OpenFullscreen();
+            else if (!focused) EnterFocus();
+            else ExitFocus();
+        }
+
         public void Close()
         {
             // El editor de personaje solo se abre desde el espejo (MirrorWardrobe): el libro no vuelve a abrir ahi.

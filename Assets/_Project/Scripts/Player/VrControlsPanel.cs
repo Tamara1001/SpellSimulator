@@ -27,7 +27,7 @@ namespace SpellSimulator.Player
             "<b>X</b>: deshacer el último trazo (mano principal derecha)\n" +
             "<b>Y</b>: grimorio | mantener = reiniciar\n" +
             "<b>Menú</b> (≡): pausa (menú del juego)\n" +
-            "<b>Girar la muñeca hacia vos</b>: barra de objetos y tintas\n" +
+            "<b>Mirar la hora</b> (dorso de la muñeca a los ojos): izquierda, objetos y tintas; derecha, deshacer, fijar grimorio, ayuda, menú\n" +
             "     (tocá una celda con el otro control, o apuntá + Gatillo)";
         private const string Right =
             "<b><color=#2C5C8A>MANO DERECHA</color></b>\n" +
@@ -51,7 +51,7 @@ namespace SpellSimulator.Player
             "agarrá el borde de la hoja y arrastrala (stick a los lados: también pasa); las pestañas de colores se tocan o se apuntan + Gatillo.</color>";
 
         private const string HandsFooter =
-            "<color=#6E5238>Cerrá la mano sobre este cartel para moverlo. Para volver a verlo: botón «Controles» del reloj (palma izquierda) o la nota del cinturón.</color>";
+            "<color=#6E5238>Cerrá la mano sobre este cartel para moverlo. Para volver a verlo: botón «Ayuda» del reloj derecho (dos toques) o la nota del cinturón.</color>";
         private const string PadFooter =
             "<color=#6E5238>Gatillo con la mano sobre este cartel: moverlo. Para volver a verlo: mantené el clic del stick izq. o tocá la nota del cinturón.</color>";
 
@@ -99,7 +99,7 @@ namespace SpellSimulator.Player
             "<b>Puño</b>: agarrar · abrir quieta = soltar · tirar rápido = lanzar\n" +
             "<b>Caminar</b>: pellizco izq. en el aire y arrastrar (poco = despacio)\n" +
             "<b>Girar</b>: pulgar arriba der. y golpe al costado (arriba salta, abajo agacha)\n" +
-            "<b>Reloj</b>: mirá la palma izq. (herramientas, Controles, Deshacer…)\n" +
+            "<b>Reloj</b>: girá la muñeca como para mirar la hora (izq. herramientas · der. botones)\n" +
             "<b>Menú</b>: palma izq. a la cara + pellizco (adentro: pellizcá «Volver»)\n" +
             "<b>Hoja en la mano</b>: pellizcala con la otra mano y arrastrá = alejar / acercar\n" +
             "<b>Pintar</b>: índice estirado sobre el lienzo";
@@ -111,8 +111,8 @@ namespace SpellSimulator.Player
             "<b>Puño</b> = agarrar: llevá la mano al objeto (se resalta) o apuntalo de lejos y cerrala. Abrir = soltar; abrir moviendo = lanzar\n" +
             "<b>Caminar</b>: mano izquierda, pellizco en el aire y arrastrá (aparece un aro; más allá del aro = correr)\n" +
             "<b>Girar</b>: mano derecha, pulgar arriba y golpe al costado (arriba salta, abajo agacha)\n" +
-            "<b>Reloj</b>: mirá la palma izquierda: herramientas (tocá una celda con el índice derecho) y botones de\n" +
-            "     deshacer, soltar, recargar, grimorio, ayuda, altura y limpiar dedo · palma izquierda a la cara + pellizco = menú\n" +
+            "<b>Reloj</b>: girá la muñeca como para mirar la hora. Izquierda: herramientas (tocá una celda con el índice derecho).\n" +
+            "     Derecha: deshacer, soltar, recargar, fijar grimorio, ayuda, menú, altura y limpiar dedo · palma izq. a la cara + pellizco = menú\n" +
             "<b>Pintar</b>: estirá el índice y apoyalo en el lienzo · <b>Tintas de clase</b>: mojá el índice en un tintero\n" +
             "<b>Hoja en la mano</b>: pellizcala con la otra mano y arrastrá hacia adelante = alejarla; hacia vos = acercarla (del todo vuelve a la mano)\n" +
             "     · lo sostenido a distancia: pellizco de la otra mano y arrastrar · <b>menú</b>: pellizcá «Volver» para retroceder\n" +

@@ -150,7 +150,6 @@ namespace SpellSimulator.Player
             var ink = gameObject.AddComponent<VrFingerInk>();
             ink.Init(owner, reader, this);
             FingerInk = ink;
-            gameObject.AddComponent<VrHandButtons>().Init(owner, reader, this, ink);
             teleport = gameObject.AddComponent<VrHandTeleport>();
             teleport.Init(this, reader);
             gameObject.AddComponent<VrHandFeedback>().Init(this);
@@ -254,7 +253,7 @@ namespace SpellSimulator.Player
             HandEvent events = HandGestureMath.StepTwoHands(left.Sample, left.Tracked, right.Sample, right.Tracked, ref twoHands, Time.unscaledTime);
             // Con el panel de la muñeca a la vista, el índice que aprieta sus botones pasa cerca del dorso: los toques en el dorso no cuentan
             // (manos21, pedido de hud-ui para munecas21).
-            if (VrWristHotbar.ShownPanel != null) events &= ~BackTaps;
+            if (VrWristGesture.IsOpen(false) || VrWristGesture.IsOpen(true)) events &= ~BackTaps; // munecas21: las dos muñecas
             handEvents |= events;
             if (twoHands.Joined) palmsSeenAt = Time.unscaledTime;
         }

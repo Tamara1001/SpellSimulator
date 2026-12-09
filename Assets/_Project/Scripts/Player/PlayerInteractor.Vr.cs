@@ -135,6 +135,8 @@ namespace SpellSimulator.Player
             vrBelt = gameObject.AddComponent<VrInventoryBelt>();
             vrBelt.Init(this, inputReader, inkSupply);
             gameObject.AddComponent<VrWristHotbar>().Init(this, inputReader, inkSupply);
+            // Y en la derecha, acciones (munecas21): mismo gesto de mirar el reloj, un menú por vez.
+            gameObject.AddComponent<VrWristActions>().Init(this, inputReader);
             // Sin mandos: manos rastreadas (se activa solo al dejar los mandos).
             vrHands = gameObject.AddComponent<VrHandInput>();
             vrHands.Init(this, inputReader, vrLeftController, vrRightController);

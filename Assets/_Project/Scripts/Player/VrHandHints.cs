@@ -22,7 +22,7 @@ namespace SpellSimulator.Player
         private const string GrabText = "Cerrá la mano: agarrar";
         private const string ReleaseText = "Abrí la mano quieta: soltar · moviéndola rápido: lanzar";
         private const string DrawText = "Apoyá la punta en la hoja, o apuntá con la pluma y pellizcá: dibujar";
-        private const string WristText = "Mirá tu palma izquierda: reloj con herramientas y botones (Controles, Deshacer…)";
+        private const string WristText = "Girá la muñeca como para mirar la hora: herramientas en la izquierda, botones en la derecha";
         private const string TeleportText = "Pellizcá ahora: teletransporte";
         private const string ReachText = "Pellizcá la hoja con la otra mano y arrastrá: alejarla o acercarla";
 
@@ -96,7 +96,7 @@ namespace SpellSimulator.Player
             }
 
             // Reloj: al rato; se aprende mirándolo.
-            if (VrWristHotbar.ShownPanel != null) Hints.Done(Wrist);
+            if (VrWristGesture.IsOpen(false) || VrWristGesture.IsOpen(true)) Hints.Done(Wrist);
             else if (inWorldFor > WristHintAfter) Try(5, Wrist, WristText, false);
 
             // Teletransporte: con el arco a la vista; se aprende yendo.

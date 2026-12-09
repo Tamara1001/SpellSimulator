@@ -1,7 +1,7 @@
 namespace SpellSimulator.Player
 {
     /// <summary>Pedidos de los botones de la muñeca en modo manos (reemplazan botones del mando).</summary>
-    public enum VrHandCommand { Undo, Throw, Reload, Grimoire, Help, Recalibrate, Reset }
+    public enum VrHandCommand { Undo, Throw, Reload, Grimoire, Help, Recalibrate, Reset, Menu }
 
     /// <summary>
     /// Parte de <see cref="PlayerInputReader"/>: con manos rastreadas (<see cref="VrHandInput"/>) llena las MISMAS entradas de VR que
@@ -18,6 +18,24 @@ namespace SpellSimulator.Player
         public void RequestHandCommand(VrHandCommand command) => handCommands |= 1 << (int)command;
 
         private bool Take(VrHandCommand command) => (handCommands & (1 << (int)command)) != 0;
+
+        /// <summary>
+        /// Comandos pedidos por los botones de las muñecas (<see cref="VrWristActions"/>), con manos y con mandos (munecas21): los mismos
+        /// efectos que los botones del mando. Se piden en LateUpdate y se aplican en la lectura del cuadro siguiente.
+        /// </summary>
+        private void ApplyHandCommands()
+        {
+            if (handCommands == 0) return;
+            if (Take(VrHandCommand.Help)) VrControlsToggle = true;
+            if (Take(VrHandCommand.Recalibrate)) VrRecalibrate = true;
+            if (Take(VrHandCommand.Undo)) IsSecondaryUsingTool = true;
+            if (Take(VrHandCommand.Throw)) IsThrowing = true;
+            if (Take(VrHandCommand.Reload)) IsReloading = true;
+            if (Take(VrHandCommand.Grimoire)) IsTogglingBook = true;
+            if (Take(VrHandCommand.Reset)) IsResettingWorld = true;
+            if (Take(VrHandCommand.Menu)) VrMenuButton = true;
+            handCommands = 0;
+        }
 
         private void ReadVrHands()
         {
@@ -48,15 +66,10 @@ namespace SpellSimulator.Player
             MoveValue = Hands.Get(!mainRight).Stick;
             // Arrastrar el pellizco de caminar más lejos = correr (como Shift en PC).
             if (Hands.Get(!mainRight).Run) IsRunning = true;
-            VrControlsToggle = Take(VrHandCommand.Help);
-            VrRecalibrate = Take(VrHandCommand.Recalibrate);
+            VrControlsToggle = false;
+            VrRecalibrate = false;
             ReadVrStick(Hands.Get(mainRight).Stick, true);
-            if (Take(VrHandCommand.Undo)) IsSecondaryUsingTool = true;
-            if (Take(VrHandCommand.Throw)) IsThrowing = true;
-            if (Take(VrHandCommand.Reload)) IsReloading = true;
-            if (Take(VrHandCommand.Grimoire)) IsTogglingBook = true;
-            if (Take(VrHandCommand.Reset)) IsResettingWorld = true;
-            handCommands = 0;
+            ApplyHandCommands();
             ReadTwoHandGestures(Hands.ConsumeEvents());
         }
 

@@ -481,7 +481,6 @@ namespace SpellSimulator.Player
                 ReadVrHands();
                 return;
             }
-            handCommands = 0;
             VrGripDownLeft = gripLeftAction.WasPressedThisFrame();
             VrGripDownRight = gripRightAction.WasPressedThisFrame();
             VrGripUpLeft = gripLeftAction.WasReleasedThisFrame();
@@ -580,6 +579,8 @@ namespace SpellSimulator.Player
             }
 
             ReadVrStick(stickRightAction.ReadValue<Vector2>(), false);
+            // Botones de las muñecas (VrWristActions, munecas21): después de lo leído de los botones, así no lo pisan.
+            ApplyHandCommands();
         }
 
         /// <summary>Recorrido analogico del grip; si el perfil solo da el boton, 0 o 1.</summary>

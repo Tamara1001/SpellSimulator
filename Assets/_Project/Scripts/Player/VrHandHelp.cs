@@ -7,26 +7,28 @@ using SpellSimulator.UI;
 namespace SpellSimulator.Player
 {
     /// <summary>
-    /// [VR] Ayuda en la mano: al girar la palma hacia la cara (como mirar el reloj) y sostenerlo un instante aparece una tarjeta
-    /// chica de pergamino con lo que se puede hacer ahora. No aparece dibujando, caminando, moviendo la mano ni con menus abiertos,
-    /// y una vez mostrada queda quieta en el mundo (no tiembla con la mano). Reglas puras en <see cref="VrHandHelpText"/>.
-    /// La mano izquierda no la muestra: ahí aparece la barra de la muñeca con su leyenda (<see cref="VrWristHotbar"/>).
+    /// [VR] Ayuda de la mano: tarjeta chica de pergamino con lo que se puede hacer ahora con esa mano (lo que lleva, si sostiene algo).
+    /// Desde munecas21 no tiene gesto propio: la abre el botón «Ayuda» del menú de la muñeca derecha (<see cref="VrWristActions"/>), así
+    /// cada mano tiene un solo gesto (mirar el reloj). Queda quieta en el mundo junto a la mano y se va sola a los
+    /// <see cref="ShowSeconds"/> segundos, al abrir un menú o un libro, o al alejar la mano. Reglas puras en <see cref="VrHandHelpText"/>.
     /// </summary>
     public class VrHandHelp : MonoBehaviour
     {
         private const int PixelWidth = 480, PixelHeight = 320;
         private const float CardWidth = 0.22f;
         private const float Lift = 0.05f;
-        private const float MaxHandSpeed = 0.45f;
+        /// <summary>Segundos a la vista antes de irse sola.</summary>
+        public const float ShowSeconds = 12f;
+        /// <summary>Si la mano se aleja más que esto (m) de donde se abrió, la tarjeta se va.</summary>
+        private const float LeaveDistance = 0.6f;
 
         private PlayerInteractor interactor;
         private PlayerInputReader input;
         private VrCard card;
         private readonly List<HudText.Hint> rows = new List<HudText.Hint>(8);
-        private readonly Vector3[] lastPos = new Vector3[2];
-        private readonly float[] speed = new float[2];
-        private float heldFor;
-        private bool candidateRight, shownRight;
+        private bool shownRight;
+        private float shownAt;
+        private Vector3 shownFrom;
 
         public void Init(PlayerInteractor owner, PlayerInputReader reader)
         {
@@ -36,65 +38,32 @@ namespace SpellSimulator.Player
 
         private void OnDestroy() { card?.Destroy(); card = null; }
 
-        private bool Shown => card != null && card.Visible;
+        /// <summary>True si la tarjeta está a la vista.</summary>
+        public bool Shown => card != null && card.Visible;
 
         private void LateUpdate()
         {
-            if (interactor == null || input == null || !PlatformDetector.IsVR) return;
-            // Con manos, la palma derecha hacia la cara es el gesto del sistema del Quest: sin tarjeta.
-            if (PlatformDetector.HandsActive) { Hide(); return; }
+            if (!Shown) return;
+            if (interactor == null || input == null || !PlatformDetector.IsVR || MainMenu.IsActive || BookReaderUI.IsOpen
+                || Time.unscaledTime - shownAt > ShowSeconds) { Hide(); return; }
+            Transform hand = interactor.VrHandTransform(shownRight);
+            if (hand == null || (hand.position - shownFrom).sqrMagnitude > LeaveDistance * LeaveDistance) Hide();
+        }
+
+        public void Hide()
+        {
+            if (Shown) card.Visible = false;
+        }
+
+        /// <summary>
+        /// Muestra la ayuda de la mano <paramref name="right"/> junto a ella, de frente a los ojos. Devuelve false si no hay nada para
+        /// mostrar (ni interfaz).
+        /// </summary>
+        public bool ShowFor(bool right)
+        {
             Camera head = Camera.main;
-            if (head == null) return;
-            float dt = Time.unscaledDeltaTime;
-            bool busy = MainMenu.IsActive || BookReaderUI.IsOpen || input.VrTrigger(false) > 0.1f || input.VrTrigger(true) > 0.1f
-                        || input.MoveValue.sqrMagnitude > 0.04f;
-
-            int best = -1;
-            float bestGaze = -1f;
-            for (int i = 0; i < 2; i++)
-            {
-                bool right = i == 1;
-                // La muñeca izquierda tiene la barra de objetos con su leyenda (VrWristHotbar): ahí no va esta tarjeta.
-                if (VrWristHotbar.OwnsHand(right)) continue;
-                Transform hand = interactor.VrHandTransform(right);
-                if (hand == null) continue;
-                Vector3 position = hand.position;
-                if (dt > 0f) speed[i] = Mathf.Lerp(speed[i], (position - lastPos[i]).magnitude / dt, 0.3f);
-                lastPos[i] = position;
-
-                Vector3 to = position - head.transform.position;
-                float distance = to.magnitude;
-                if (distance < 0.05f) continue;
-                to /= distance;
-                bool shownHere = Shown && shownRight == right;
-                // La palma mira hacia el cuerpo: +X en el control izquierdo, -X en el derecho.
-                Vector3 palm = right ? -hand.right : hand.right;
-                float gaze = Vector3.Dot(head.transform.forward, to);
-                bool handBusy = busy || (!shownHere && speed[i] > MaxHandSpeed);
-                if (VrHandHelpText.Wants(shownHere, Vector3.Dot(palm, -to), gaze, distance, handBusy) && gaze > bestGaze)
-                {
-                    best = i;
-                    bestGaze = gaze;
-                }
-            }
-
-            if (best < 0) { Hide(); return; }
-            bool bestRight = best == 1;
-            if (Shown && shownRight == bestRight) return; // ya visible: queda quieta
-            if (bestRight != candidateRight) { candidateRight = bestRight; heldFor = 0f; }
-            if (Shown) card.Visible = false;
-            heldFor += dt;
-            if (heldFor >= VrHandHelpText.Dwell) Show(bestRight, head.transform);
-        }
-
-        private void Hide()
-        {
-            heldFor = 0f;
-            if (Shown) card.Visible = false;
-        }
-
-        private void Show(bool right, Transform head)
-        {
+            Transform hand = interactor != null ? interactor.VrHandTransform(right) : null;
+            if (head == null || hand == null) return false;
             GameObject main = interactor.MainItem;
             bool mainHere = main != null && interactor.VrMainIsRight == right;
             bool holdHere = interactor.SecondaryItem != null && interactor.VrSecondaryIsRight == right;
@@ -106,16 +75,18 @@ namespace SpellSimulator.Player
                 if (info != null) { hints = info.HudHints; usesInk = info.HudGauge >= 0f; }
             }
             VrHandHelpText.Compose(hints, mainHere, usesInk, holdHere, holdHere && interactor.HoldsPageable, rows);
-            heldFor = 0f;
-            if (rows.Count == 0) return;
+            if (rows.Count == 0) return false;
             if (card == null) card = VrCard.Create(FindFirstObjectByType<UIDocument>(), "VrHandHelp", PixelWidth, PixelHeight, CardWidth);
-            if (card == null) return;
+            if (card == null) return false;
             card.Card.Clear();
             for (int i = 0; i < rows.Count; i++) card.AddHint(rows[i]);
-            Vector3 position = interactor.VrHandTransform(right).position + Vector3.up * (Lift + card.Height * 0.5f);
-            card.Transform.SetPositionAndRotation(position, Quaternion.LookRotation(position - head.position, Vector3.up));
+            Vector3 position = hand.position + Vector3.up * (Lift + card.Height * 0.5f);
+            card.Transform.SetPositionAndRotation(position, Quaternion.LookRotation(position - head.transform.position, Vector3.up));
             card.Visible = true;
             shownRight = right;
+            shownAt = Time.unscaledTime;
+            shownFrom = hand.position;
+            return true;
         }
     }
 }
