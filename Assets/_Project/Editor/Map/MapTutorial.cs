@@ -237,7 +237,11 @@ namespace SpellSimulator.EditorTools.Map
             gate = go;
 
             crouchGlow = CheckLamp(parent, material, "TerraceCheck_Crouch", TowerBuilder.Polar(5.0f, BeamAngle, y + BeamClearance + 0.2f + 0.2f));
-            jumpGlow = CheckLamp(parent, material, "TerraceCheck_Jump", TowerBuilder.Polar(5.0f, JumpWallAngle, y + LowWallHeight + 0.15f));
+            // farol21: el testigo del salto iba apoyado sobre el muro, en el medio del paso (r 5,0), justo donde se salta y a la altura de
+            // la vista. Ahora cuelga de un brazo del poste del techo de al lado (288°), del lado de después del muro, alto y fuera de la franja.
+            Vector3 jumpLamp = JumpLampLocal(y);
+            Vector3 toPost = TowerBuilder.Polar(TowerBuilder.PostRadius, JumpLampPostAngle, y + JumpLampHeight) - jumpLamp;
+            jumpGlow = CheckLamp(parent, material, "TerraceCheck_Jump", jumpLamp, 0f, toPost, JumpLampHeight, JumpLampArm, false);
         }
 
         /// <summary>
@@ -292,8 +296,31 @@ namespace SpellSimulator.EditorTools.Map
             return barrier;
         }
 
-        /// <summary>Farolito apagado con su luz como hijo (se enciende al cumplir la accion). Devuelve la luz.</summary>
-        private static GameObject CheckLamp(Transform parent, Material material, string name, Vector3 local, float pole = 0f, Vector3 hookDir = default, float hookHeight = 0f)
+        /// <summary>Poste del techo junto al muro de salto (los postes van cada 36°; el muro está a 289°).</summary>
+        public const float JumpLampPostAngle = 288f;
+        /// <summary>Alto del centro del testigo del salto sobre la terraza (m): la base queda a ~2,37 m, fuera del paso y de la vista.</summary>
+        public const float JumpLampHeight = 2.5f;
+        /// <summary>Largo del brazo de hierro desde la cara del poste hasta el farol (m) y radio aproximado del poste.</summary>
+        public const float JumpLampArm = 0.75f, RoofPostHalf = 0.16f;
+
+        /// <summary>
+        /// Centro del testigo del salto (local a la torre): al costado del poste de 288°, del lado de después del muro (ángulos menores, el
+        /// recorrido va de la viga a 349° hacia la reja a 195°), a <see cref="RoofPostHalf"/> + <see cref="JumpLampArm"/> del centro del poste.
+        /// </summary>
+        public static Vector3 JumpLampLocal(float terraceY)
+        {
+            Vector3 post = TowerBuilder.Polar(TowerBuilder.PostRadius, JumpLampPostAngle, terraceY + JumpLampHeight);
+            Vector3 after = TowerBuilder.Polar(1f, JumpLampPostAngle - 90f, 0f);   // tangente hacia ángulos menores
+            return post + after * (RoofPostHalf + JumpLampArm);
+        }
+
+        /// <summary>
+        /// Farolito apagado con su luz como hijo (se enciende al cumplir la accion). Devuelve la luz. Con <paramref name="hookDir"/>: brazo de
+        /// <paramref name="hookReach"/> m hacia ese lado y cadenita; <paramref name="floorPost"/> = con poste propio hasta el piso (si no, el
+        /// brazo sale de algo que ya está, p. ej. un poste del techo).
+        /// </summary>
+        private static GameObject CheckLamp(Transform parent, Material material, string name, Vector3 local, float pole = 0f, Vector3 hookDir = default, float hookHeight = 0f,
+            float hookReach = HookReach, bool floorPost = true)
         {
             // Linterna de Coco (modelo WHA, A2) apagada, centrada en el origen; la "Glow" es su vidrio encendido.
             const float height = 0.32f;
@@ -309,11 +336,21 @@ namespace SpellSimulator.EditorTools.Map
             // Gancho de hierro (estaciones de la torre): poste desde el piso a un costado, brazo por encima y una cadenita de la que cuelga.
             if (hookDir.sqrMagnitude > 0.01f && hookHeight > 0.2f)
             {
-                Vector3 side = new Vector3(hookDir.x, 0f, hookDir.z).normalized * HookReach;
+                Vector3 side = new Vector3(hookDir.x, 0f, hookDir.z).normalized * hookReach;
                 float top = HookArmY, postH = hookHeight + top;
-                body.Box(Matrix4x4.Translate(side + new Vector3(0f, top - postH * 0.5f, 0f)), new Vector3(0.045f, postH, 0.045f), Iron);
-                body.Box(Matrix4x4.Translate(side + new Vector3(0f, -hookHeight + 0.03f, 0f)), new Vector3(0.2f, 0.06f, 0.2f), Iron);
-                body.Box(Matrix4x4.TRS(side * 0.5f + new Vector3(0f, top, 0f), Quaternion.LookRotation(side), Vector3.one), new Vector3(0.035f, 0.035f, HookReach + 0.04f), Iron);
+                if (floorPost)
+                {
+                    body.Box(Matrix4x4.Translate(side + new Vector3(0f, top - postH * 0.5f, 0f)), new Vector3(0.045f, postH, 0.045f), Iron);
+                    body.Box(Matrix4x4.Translate(side + new Vector3(0f, -hookHeight + 0.03f, 0f)), new Vector3(0.2f, 0.06f, 0.2f), Iron);
+                }
+                else
+                {
+                    // Abrazadera contra el poste del techo y tornapunta: el brazo no queda volando.
+                    body.Box(Matrix4x4.Translate(side + new Vector3(0f, top, 0f)), new Vector3(0.08f, 0.12f, 0.08f), Iron);
+                    Vector3 low = side + new Vector3(0f, top - 0.32f, 0f), mid = side * 0.45f + new Vector3(0f, top, 0f);
+                    body.Box(Matrix4x4.TRS((low + mid) * 0.5f, Quaternion.LookRotation((mid - low).normalized), Vector3.one), new Vector3(0.03f, 0.03f, Vector3.Distance(low, mid)), Iron);
+                }
+                body.Box(Matrix4x4.TRS(side * 0.5f + new Vector3(0f, top, 0f), Quaternion.LookRotation(side), Vector3.one), new Vector3(0.035f, 0.035f, hookReach + 0.04f), Iron);
                 body.Box(Matrix4x4.Translate(new Vector3(0f, top - 0.02f, 0f)), new Vector3(0.05f, 0.025f, 0.05f), Brass);
                 float chainTop = top - 0.03f, chainBottom = lanternBase.y + height;
                 body.Box(Matrix4x4.Translate(new Vector3(0f, (chainTop + chainBottom) * 0.5f, 0f)), new Vector3(0.014f, chainTop - chainBottom, 0.014f), Iron);

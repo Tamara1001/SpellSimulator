@@ -5,6 +5,10 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-09 — farol21: el farol testigo del salto de la terraza cuelga del poste del techo
+
+- Terraza: el farolito `TerraceCheck_Jump` cuelga de un brazo de hierro del poste del techo de al lado (288°), a 2,5 m y a ~1 m de la línea del muro, fuera de la franja del salto. Antes estaba sobre el muro, justo donde se salta y a la altura de la vista. `CheckLamp` suma brazo de largo variable y versión sin poste al piso. Necesita Build del mapa. Test `Farol21Tests` (1).
+
 ## 2026-12-09 — controles21: el Agarre agarra, el Gatillo usa (VR) y Ctrl+Z / G deshace (PC)
 
 - VR (Tamara): el Agarre (gatillo de abajo) agarra y sostiene todo; el Gatillo (índice) dibuja/borra a distancia y aprieta botones. Mano vacía: el Agarre cierra pulgar, mayor, anular y meñique y el Gatillo el índice (`VrGripPose` por dedo).
