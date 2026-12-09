@@ -86,6 +86,7 @@ namespace SpellSimulator.Player
             visual = new VrBeltVisual(CurrentReach());
             for (int i = 0; i < Hotbar; i++) pouchColors[i] = VrBeltVisual.Cloth;
             Local = this;
+            VrWristActions.BeltCalibration = BeginCalibration; // botón «Cinturón aquí» de la muñeca (munecas21)
             interactor.InventoryChanged += MarkDirty;
             if (inkSupply != null) inkSupply.Cartridges.Changed += MarkDirty;
             Grimoire.Opened += MarkDirty;
@@ -95,7 +96,11 @@ namespace SpellSimulator.Player
 
         private void OnDestroy()
         {
-            if (Local == this) Local = null;
+            if (Local == this)
+            {
+                Local = null;
+                VrWristActions.BeltCalibration = null;
+            }
             if (interactor != null) interactor.InventoryChanged -= MarkDirty;
             if (inkSupply != null) inkSupply.Cartridges.Changed -= MarkDirty;
             Grimoire.Opened -= MarkDirty;
