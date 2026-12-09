@@ -116,6 +116,7 @@ namespace SpellSimulator.World
         public static bool TryImpact(Collider hit, Vector3 point, Vector3 normal, float impulse, bool checkPlayer = true)
         {
             if (Net.NetCast.IsClientOnly || impulse < StructureBreakMath.MinImpulse) return false;
+            if (!Core.DestructibleWorld.On) return false; // destruible22: mundo no destruible
             Breakable target = Find(hit);
             if (!IsTarget(target)) return false;
             // Cascara y techo de la torre (fisica-romper2): solo se corta lo que se ve, asi que no hace falta cuidar pisos ni al jugador;

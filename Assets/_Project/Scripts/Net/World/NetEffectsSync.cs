@@ -15,10 +15,12 @@ namespace SpellSimulator.Net
     /// - Charcos (<see cref="WaterPuddleManager"/>, pool de 16): los que cambiaron, cada 0,25 s.
     /// - Placas de hielo (<see cref="IceSheet"/>) y zonas inundadas (<see cref="FloodZone"/>): un aviso al crearse (el cliente arma la suya con el tiempo que lleva,
     ///   y la deja correr sola) y, para la zona, otro al congelarse. Quien entra tarde recibe todo lo vivo. Reiniciar el mundo las borra en todos.
+    /// - Ajustes del mundo del anfitrion (<c>fx.mundo</c>, destruible22): «Mundo destruible», al cambiarlo y a quien entra. El cliente lo usa mientras
+    ///   dura la sala (<see cref="Core.DestructibleWorld.ApplyFromHost"/>) y al salir vuelve a su preferencia.
     /// </summary>
     public sealed class NetEffectsSync
     {
-        private const string MPuddles = "fx.pud", MNew = "fx.new", MFreeze = "fx.zf", MSolid = "fx.sol", MCut = "fx.cut", MBlocks = "fx.blk", MCrater = "fx.crt";
+        private const string MPuddles = "fx.pud", MNew = "fx.new", MFreeze = "fx.zf", MSolid = "fx.sol", MCut = "fx.cut", MBlocks = "fx.blk", MCrater = "fx.crt", MWorld = "fx.mundo";
         /// <summary>Tope del estado de una zona de bloques por mensaje (bytes; 64 = 512 bloques).</summary>
         private const int MaxBlockBytes = 64;
         private readonly byte[] blockBuffer = new byte[MaxBlockBytes];
@@ -59,8 +61,10 @@ namespace SpellSimulator.Net
             cm.RegisterNamedMessageHandler(MCut, OnCut);
             cm.RegisterNamedMessageHandler(MBlocks, OnBlocks);
             cm.RegisterNamedMessageHandler(MCrater, OnCrater);
+            cm.RegisterNamedMessageHandler(MWorld, OnWorld);
             if (isServer)
             {
+                Core.DestructibleWorld.Changed += OnWorldChanged;
                 BlockTerrainZone.Changed += OnBlocksChanged;
                 SoftGround.Cratered += OnCratered;
                 EarthShapes.Spawned += OnShapes;
@@ -80,6 +84,8 @@ namespace SpellSimulator.Net
             MeshBreaker.Broke -= OnBroke;
             BlockTerrainZone.Changed -= OnBlocksChanged;
             SoftGround.Cratered -= OnCratered;
+            Core.DestructibleWorld.Changed -= OnWorldChanged;
+            if (!isServer) Core.DestructibleWorld.ClearHost();
             Applying = false;
             if (nm != null && nm.CustomMessagingManager != null)
             {
@@ -90,6 +96,7 @@ namespace SpellSimulator.Net
                 nm.CustomMessagingManager.UnregisterNamedMessageHandler(MCut);
                 nm.CustomMessagingManager.UnregisterNamedMessageHandler(MBlocks);
                 nm.CustomMessagingManager.UnregisterNamedMessageHandler(MCrater);
+                nm.CustomMessagingManager.UnregisterNamedMessageHandler(MWorld);
             }
             zonesById.Clear();
         }
@@ -107,6 +114,7 @@ namespace SpellSimulator.Net
 
         public void SendFull(ulong clientId)
         {
+            SendWorld(clientId); // primero los ajustes del mundo
             SendPuddles(clientId, true);
             foreach (FloodZone z in FloodZone.Zones) if (z != null) SendZone(z, clientId);
             foreach (IceSheet s in IceSheet.All) if (s != null && s.SecondsLeft > 0f) SendIce(s, clientId);
@@ -271,6 +279,19 @@ namespace SpellSimulator.Net
             }
         }
 
+        // destruible22: «Mundo destruible» del anfitrion (1 byte: bit 0).
+        private void OnWorldChanged() => SendWorld(null);
+
+        private void SendWorld(ulong? only)
+        {
+            if (!only.HasValue && nm.ConnectedClientsIds.Count <= 1) return;
+            using (var w = new FastBufferWriter(1, Allocator.Temp))
+            {
+                w.WriteValueSafe(Core.DestructibleWorld.On ? (byte)1 : (byte)0);
+                Send(MWorld, w, only);
+            }
+        }
+
         private void Send(string message, FastBufferWriter w, ulong? only)
         {
             if (only.HasValue) nm.CustomMessagingManager.SendNamedMessage(message, only.Value, w, NetworkDelivery.Reliable);
@@ -346,6 +367,13 @@ namespace SpellSimulator.Net
             r.ReadValueSafe(out Vector3 center); r.ReadValueSafe(out float radius);
             if (float.IsNaN(center.x + center.y + center.z + radius) || radius <= 0f || radius > 30f) return;
             MeshBreaker.Break(center, radius, announce: false);
+        }
+
+        private void OnWorld(ulong sender, FastBufferReader r)
+        {
+            if (isServer) return;
+            r.ReadValueSafe(out byte flags);
+            Core.DestructibleWorld.ApplyFromHost((flags & 1) != 0);
         }
 
         private void OnCrater(ulong sender, FastBufferReader r)

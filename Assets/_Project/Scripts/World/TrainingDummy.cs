@@ -49,7 +49,8 @@ namespace SpellSimulator.World
 
         private void OnDied(Health health)
         {
-            if (reactive != null && body.gameObject.activeSelf)
+            // destruible22: con el mundo no destruible se apaga sin partirse en cubos (y vuelve igual).
+            if (reactive != null && body.gameObject.activeSelf && Core.DestructibleWorld.On)
                 Shatter.Break(reactive, body.Center + Vector3.down * 0.2f, 3f);
             else body.gameObject.SetActive(false);
             Debug.Log($"[Mundo] {name} derribado.");

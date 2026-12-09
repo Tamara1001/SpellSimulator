@@ -189,6 +189,9 @@ namespace SpellSimulator.UI
             left.Add(forgetButton);
             Note(left, "El grimorio vuelve al inicio: solo lo que sabías al empezar.");
             ValueRow(left, "Lo roto se rehace solo", () => World.Regrowth.On ? "Sí (2 min)" : "No", _ => World.Regrowth.Toggle(), false);
+            // destruible22: en una sala ajena muestra lo que decidio el anfitrion y no cambia (Toggle devuelve false).
+            ValueRow(left, "Mundo destruible", () => Core.DestructibleWorld.Label(Core.DestructibleWorld.On, Core.DestructibleWorld.FromHost),
+                _ => Core.DestructibleWorld.Toggle(), false);
             ValueRow(left, "Mano principal", () => PlayerSettings.MainHandRight ? "Derecha" : "Izquierda",
                 _ => PlayerSettings.MainHandRight = !PlayerSettings.MainHandRight, false);
             ValueRow(left, "Ayudas de controles", () => ControlHintProgress.AnyLearned ? "Volver a mostrar" : "Se muestran",

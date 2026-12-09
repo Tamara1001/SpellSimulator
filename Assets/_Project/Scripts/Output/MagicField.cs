@@ -266,7 +266,8 @@ namespace SpellSimulator.Output
             float radius = AreaRadius(plan.Crush);
             Vector3 center = frame.Origin + frame.Outward * radius * 0.7f + Vector3.up * (frame.Normal.y > 0.5f ? radius * 0.3f : 0f);
             if (Net.NetCast.IsClientOnly) return; // en red solo el anfitrion corta; los clientes reciben el corte (NetEffectsSync)
-            int removed = World.MeshBreaker.Break(center, radius);
+            // destruible22: con el mundo no destruible no se corta ninguna estructura (el crater del suelo sigue).
+            int removed = Core.DestructibleWorld.On ? World.MeshBreaker.Break(center, radius) : 0;
             if (removed > 0) Debug.Log($"[Romper] hueco de {radius:F1} m, {removed} triangulos");
             // fisica-suelo2 (destrucción C): con el sello en el piso (papel acostado), el suelo blando se hunde; donde no se puede, calco.
             if (frame.Normal.y > 0.5f && Reactions.SoftGround.FindGround(center + Vector3.up * 0.2f, radius + 0.2f, out Vector3 ground, out Vector3 groundNormal))

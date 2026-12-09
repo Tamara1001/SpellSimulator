@@ -1363,6 +1363,34 @@ namespace SpellSimulator.EditorTools
                 int stillBroken = 0;
                 foreach (var b in breakables) if (b != null && b.IsBroken) stillBroken++;
                 Check(broke && restored, $"el reinicio rehace lo roto ({(wall != null ? wall.name : "ninguno se rompio")}, roto {broke}, siguen rotos {stillBroken})");
+
+                // destruible22: con «Mundo destruible» apagado, un golpe fuerte no corta la pared y un reactivo fracturable no se rompe.
+                bool hadDestructible = SpellSimulator.Core.DestructibleWorld.Saved;
+                try
+                {
+                    SpellSimulator.Core.DestructibleWorld.TrySet(false);
+                    Collider wallCol = wall != null ? wall.GetComponent<Collider>() : null;
+                    bool wallKept = wall != null && wallCol != null
+                        && !StructureBreak.TryImpact(wallCol, wall.Bounds.center, wall.transform.forward, 1e5f, false) && !wall.IsBroken;
+                    ElementReactive fragile = null;
+                    foreach (var r in Object.FindObjectsByType<ElementReactive>(FindObjectsSortMode.None))
+                        if (r != null && r.Profile != null && r.Profile.parameters.fracturable && !r.State.Broken && r.isActiveAndEnabled) { fragile = r; break; }
+                    bool reactiveKept = false;
+                    if (fragile != null)
+                    {
+                        fragile.AddExposure(new Exposure { Impact = 50f }, 1f);
+                        ReactionEvents ev = fragile.Tick(1f);
+                        reactiveKept = (ev & ReactionEvents.Broken) == 0 && !fragile.State.Broken;
+                    }
+                    Check(wallKept && reactiveKept && !SpellSimulator.Core.DestructibleWorld.On,
+                        $"mundo no destruible: el golpe no corta la pared ({wallKept}) y «{(fragile != null ? fragile.name : "sin reactivo fracturable")}» no se rompe ({reactiveKept})");
+                }
+                catch (System.Exception e) { Check(false, "mundo no destruible: " + e.Message); }
+                finally
+                {
+                    SpellSimulator.Core.DestructibleWorld.TrySet(hadDestructible);
+                    world.ResetWorld();
+                }
             }
 
             // --- Suelo blando (fisica-suelo1, destrucción C): un golpe hunde un cráter redondeado; caminos y torre no; el reinicio lo aplana

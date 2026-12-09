@@ -128,7 +128,7 @@ namespace SpellSimulator.Reactions
             if (profile == null || crystallized) { pending = default; return ReactionEvents.None; }
             // Quieto y sin exposicion: Step no cambiaria nada, ni el aspecto (opt-batcher, auditoria de CPU B1).
             if (pending.IsZero && ReactionModel.IsAtRest(state, profile.parameters)) return ReactionEvents.None;
-            ReactionEvents events = ReactionModel.Step(ref state, profile.parameters, pending, dt);
+            ReactionEvents events = ReactionModel.Step(ref state, profile.parameters, pending, dt, Core.DestructibleWorld.On);
             pending = default;
             if (events != ReactionEvents.None)
             {

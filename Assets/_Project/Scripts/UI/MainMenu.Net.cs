@@ -22,6 +22,7 @@ namespace SpellSimulator.UI
         private Button multiplayer, netHost, netJoin, netLeave, netBack, netReconnect, codeToggle;
         private TextField netName, netCode;
         private Toggle netInk;
+        private Toggle netDestructible; // destruible22: «Mundo destruible», armado por codigo debajo de «Tinta limitada»
         private Label netStatus, multiplayerSub, netLeftTitle, netHere, netHereSub, roomPreview;
         private float netRevealAt = -1f, netHideAt = -1f;
         private bool netBusy;
@@ -75,6 +76,7 @@ namespace SpellSimulator.UI
             On(multiplayer, () => { duelIntent = false; OpenNet(); });
             On(netBack, CloseNet);
             if (netInk != null) netInk.RegisterValueChangedCallback(e => NetCast.CoopInk = e.newValue);
+            BuildDestructibleOption();
             On(netHost, HostClicked);
             On(netJoin, JoinClicked);
             On(netLeave, LeaveClicked);
@@ -296,6 +298,30 @@ namespace SpellSimulator.UI
             if (e != null) e.style.display = on ? DisplayStyle.Flex : DisplayStyle.None;
         }
 
+        /// <summary>
+        /// destruible22: opcion «Mundo destruible» al crear la sala, con el mismo formato que «Tinta limitada». Es la misma preferencia
+        /// que la fila de Ajustes; la decide el anfitrion y se replica a los clientes (NetEffectsSync).
+        /// </summary>
+        private void BuildDestructibleOption()
+        {
+            VisualElement inkOption = netInk != null ? netInk.parent : null;
+            VisualElement block = inkOption != null ? inkOption.parent : null;
+            if (block == null) return;
+            var option = new VisualElement();
+            option.AddToClassList("mm-net-option");
+            netDestructible = new Toggle("Mundo destruible") { name = "net-destructible", value = Core.DestructibleWorld.Saved };
+            netDestructible.AddToClassList("mm-net-toggle");
+            var note = new Label("Paredes, muebles y vidrios se rompen en pedazos. Apagado, nada se parte.");
+            note.AddToClassList("mm-net-note");
+            option.Add(netDestructible);
+            option.Add(note);
+            block.Insert(block.IndexOf(inkOption) + 1, option);
+            netDestructible.RegisterValueChangedCallback(e =>
+            {
+                if (!Core.DestructibleWorld.TrySet(e.newValue)) netDestructible.SetValueWithoutNotify(Core.DestructibleWorld.On);
+            });
+        }
+
         private void RefreshNetView()
         {
             NetSession s = NetSession.Exists ? NetSession.Instance : null;
@@ -308,6 +334,11 @@ namespace SpellSimulator.UI
             Show(netCreate, !connected);
             Show(netInRoom, connected);
             Show(netInk != null ? netInk.parent : null, !connected && !duelIntent);
+            if (netDestructible != null)
+            {
+                Show(netDestructible.parent, !connected);
+                netDestructible.SetValueWithoutNotify(Core.DestructibleWorld.Saved);
+            }
             if (netLeftTitle != null) netLeftTitle.text = connected ? "Tu sala" : duelIntent ? "Crear duelo" : "Crear sala";
             netName.SetEnabled(!connected && !connecting);
             netHost.SetEnabled(!connecting);

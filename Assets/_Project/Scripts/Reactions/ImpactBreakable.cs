@@ -92,7 +92,7 @@ namespace SpellSimulator.Reactions
 
         private void OnCollisionEnter(Collision collision)
         {
-            if (Broken) return;
+            if (Broken || !Core.DestructibleWorld.On) return; // destruible22: con el mundo no destruible el vidrio aguanta
             Rigidbody other = collision.rigidbody;
             if (other == null || other.isKinematic) return;
             // El jugador (caminar, saltar, caer encima) y lo que lleva no lo rompen.

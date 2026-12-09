@@ -262,7 +262,8 @@ namespace SpellSimulator.Reactions
         {
             if (!HasPieces) return;
             ReactiveState s = reactive.State;
-            if (burnByParts && s.Burning && !s.Broken)
+            // destruible22: con el mundo no destruible arde entero, sin soltar piezas (las ya sueltas quedan hasta el reinicio).
+            if (burnByParts && s.Burning && !s.Broken && Core.DestructibleWorld.On)
             {
                 Swap();
                 int target = FractureMath.ReleasedCount(s.BurnProgress, pieces.Length);

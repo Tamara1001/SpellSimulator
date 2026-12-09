@@ -123,7 +123,11 @@ namespace SpellSimulator.Reactions
             return !(m.flammable && s.BurnProgress < 1f && m.ignitionHeat <= 0f);
         }
 
-        public static ReactionEvents Step(ref ReactiveState s, in MaterialParams m, in Exposure e, float dt)
+        /// <summary>
+        /// Un paso de la reaccion. Con <paramref name="canBreak"/> en false (mundo no destruible, destruible22) nada pasa a roto:
+        /// lo que se consume quemandose queda carbonizado y los golpes no gastan la integridad.
+        /// </summary>
+        public static ReactionEvents Step(ref ReactiveState s, in MaterialParams m, in Exposure e, float dt, bool canBreak = true)
         {
             var events = ReactionEvents.None;
             if (s.Broken || dt <= 0f) return events;
@@ -162,7 +166,7 @@ namespace SpellSimulator.Reactions
                         s.Burning = false;
                         s.Heat = 0f;
                         events |= ReactionEvents.BurnedOut;
-                        if (m.burnDestroys) Break(ref s, ref events);
+                        if (m.burnDestroys && canBreak) Break(ref s, ref events); // destruible22: apagado queda carbonizado
                     }
                 }
             }
@@ -173,7 +177,8 @@ namespace SpellSimulator.Reactions
             }
 
             // Impacto (tierra, golpes): lo carbonizado aguanta menos.
-            if (m.fracturable && e.Impact > 0f && !s.Broken)
+            // destruible22: con el mundo no destruible los golpes no gastan la integridad (no queda a punto de romperse al prenderlo).
+            if (canBreak && m.fracturable && e.Impact > 0f && !s.Broken)
             {
                 float strength = Mathf.Max(m.strength, 0.01f) * (1f - CharWeakening * s.BurnProgress);
                 s.Integrity -= e.Impact * dt / strength;
