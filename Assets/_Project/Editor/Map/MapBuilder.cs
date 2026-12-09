@@ -55,6 +55,7 @@ namespace SpellSimulator.EditorTools.Map
             tris += TowerTerrace.Build(map.Find("Tower"), lit);   // arte-mapa4: cristal rompible, faroles, araña, banderines y baranda torneada
             var output = Object.FindFirstObjectByType<Output.SpellOutputController>();
             MapDetails.BuildWaterfall(map, output);
+            Debug.Log("[Audio] " + MapAmbience.Build(map));   // audio21: viento en las arboledas y arroyo (despues de arboles y rio)
             WaterShore.Bake();
             tris += MapDetails.BuildGrass(map, lit, rng);
             MapDetails.AmbientLeaves(map);

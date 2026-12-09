@@ -26,6 +26,8 @@ namespace SpellSimulator.Audio
         [SerializeField] private string musicCue = "music";
         [SerializeField] private string windCue = "wind";
         [SerializeField] private string birdCue = "bird";
+        [SerializeField, Tooltip("audio21: pajaritos sintetizados al azar. Apagados: el fondo del bosque del equipo ya trae pajaros (no se borraron).")]
+        private bool syntheticBirds;
         [SerializeField, Tooltip("Segundos entre pajaros (min, max).")]
         private Vector2 birdInterval = new Vector2(5f, 14f);
         [SerializeField, Range(0f, 1f), Tooltip("Volumen de la musica con el menu de pausa abierto (fraccion).")]
@@ -101,13 +103,54 @@ namespace SpellSimulator.Audio
         private void OnVolumesChanged(int category)
         {
             RefreshBackground(musicSource, musicCue, duck);
-            RefreshBackground(windSource, windCue, 1f);
+            RefreshBackground(windSource, windCue, bedMix);
             if (musicPlaylistCue != null && musicFade < 0f && musicDeck[musicActive] != null)
                 musicDeck[musicActive].volume = MusicVolume();
             foreach (var pair in loops)
             {
                 LoopVoice loop = pair.Value;
-                if (loop.source != null && loop.cue != null) loop.source.volume = loop.cue.volume * loop.scale * VolumeOf(loop.cue.category);
+                if (loop.source != null && loop.cue != null) loop.source.volume = LoopVolume(pair.Key, loop);
+            }
+        }
+
+        // ---------------------------------------------------------------- mezcla de ambiente (audio21)
+
+        private float emitterMix = 1f, bedMix = 1f, nextIndoorCheck;
+        private bool indoors, mixSnapped;
+
+        /// <summary>La primera vez el menu fija la mezcla sin fundido: al iniciar el juego la cascada no arranca fuerte y despues baja.</summary>
+        private void SnapAmbienceMix()
+        {
+            if (mixSnapped) return;
+            mixSnapped = true;
+            emitterMix = AmbienceMix.EmittersTarget(UI.MainMenu.IsActive);
+        }
+
+        /// <summary>Volumen de un loop: los emisores del mapa (AmbientEmitter) bajan con el menu abierto.</summary>
+        private float LoopVolume(Object key, LoopVoice loop) =>
+            loop.cue.volume * loop.scale * VolumeOf(loop.cue.category) * (key is AmbientEmitter ? emitterMix : 1f);
+
+        /// <summary>Menu abierto: cascada, arroyo y viento casi no se oyen. Dentro de la torre: el bosque (pajaros) baja. Sin allocations.</summary>
+        private void TickAmbienceMix()
+        {
+            if (listener != null && Time.unscaledTime >= nextIndoorCheck)
+            {
+                nextIndoorCheck = Time.unscaledTime + AmbienceMix.IndoorCheck;
+                var tower = World.TowerTutorial.Instance;
+                indoors = tower != null && World.Map.TutorialRules.InsideTower(tower.transform.InverseTransformPoint(listener.position));
+            }
+            SnapAmbienceMix();
+            float dt = Time.unscaledDeltaTime;
+            float emitters = AmbienceMix.Step(emitterMix, AmbienceMix.EmittersTarget(UI.MainMenu.IsActive), dt);
+            float bed = AmbienceMix.Step(bedMix, AmbienceMix.BedTarget(indoors), dt);
+            if (bed != bedMix) { bedMix = bed; RefreshBackground(windSource, windCue, bedMix); }
+            if (emitters == emitterMix) return;
+            emitterMix = emitters;
+            foreach (var pair in loops)
+            {
+                if (!(pair.Key is AmbientEmitter)) continue;
+                LoopVoice loop = pair.Value;
+                if (loop.source != null && loop.cue != null) loop.source.volume = LoopVolume(pair.Key, loop);
             }
         }
 
@@ -224,13 +267,14 @@ namespace SpellSimulator.Audio
         {
             TickPlaylist();
             TickDuck();
+            TickAmbienceMix();
             if (listener == null && Time.unscaledTime >= nextListenerSearch)
             {
                 nextListenerSearch = Time.unscaledTime + ListenerRetrySeconds;
                 var l = FindAnyObjectByType<AudioListener>();
                 if (l != null) listener = l.transform;
             }
-            if (listener != null && Time.time >= nextBird)
+            if (syntheticBirds && listener != null && Time.time >= nextBird)
             {
                 nextBird = Time.time + Random.Range(birdInterval.x, birdInterval.y);
                 Vector2 r = Random.insideUnitCircle.normalized * Random.Range(8f, 25f);
@@ -286,6 +330,7 @@ namespace SpellSimulator.Audio
             go.transform.SetParent(follow, false);
             var source = go.AddComponent<AudioSource>();
             Configure(source, cue, volumeScale);
+            if (key is AmbientEmitter) { SnapAmbienceMix(); source.volume *= emitterMix; }   // audio21: con el menu abierto nace bajo
             source.clip = clip;
             source.loop = true;
             source.time = Random.Range(0f, clip.length);
@@ -293,9 +338,25 @@ namespace SpellSimulator.Audio
             loops[key] = new LoopVoice { source = source, cue = cue, scale = volumeScale };
         }
 
+        /// <summary>audio21: el loop de <paramref name="key"/> está sonando.</summary>
+        public bool IsLooping(Object key) => key != null && loops.TryGetValue(key, out var loop) && loop.source != null;
+
+        /// <summary>audio21: cambia el volumen de un loop que ya suena (el incendio crece o se achica). Sin allocations.</summary>
+        public void SetLoopVolume(Object key, float volumeScale)
+        {
+            if (key == null || !loops.TryGetValue(key, out var loop) || loop.source == null || loop.cue == null) return;
+            loop.scale = volumeScale;
+            loop.source.volume = LoopVolume(key, loop);
+            loops[key] = loop;
+        }
+
+        /// <summary>audio21: el oyente (camara del jugador), o null mientras no aparece.</summary>
+        public Transform Listener => listener;
+
         public void StopLoop(Object key)
         {
-            if (key == null || !loops.TryGetValue(key, out var loop)) return;
+            // audio21: ReferenceEquals, no ==: si el objeto ya se destruyó igual hay que sacar su entrada (si no, queda colgada).
+            if (ReferenceEquals(key, null) || !loops.TryGetValue(key, out var loop)) return;
             loops.Remove(key);
             if (loop.source != null) Destroy(loop.source.gameObject);
         }

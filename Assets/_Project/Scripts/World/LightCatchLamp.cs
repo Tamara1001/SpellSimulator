@@ -70,6 +70,7 @@ namespace SpellSimulator.World
             if (!LightCatchRules.Hits(from, canvas.EmissionNormal(viewer), transform.position)) return;
             if (lit) return;
             Show(true);
+            LampSound.Play(transform.position);   // audio21
             Discovery.Instance?.Mark(ProgressKey);
         }
 

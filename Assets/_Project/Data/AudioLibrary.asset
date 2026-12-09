@@ -169,10 +169,10 @@ MonoBehaviour:
     priority: 1
   - id: fire_loop
     clips:
-    - {fileID: 8300000, guid: 31537695e2ac9f84db6620dda16c084a, type: 3}
+    - {fileID: 8300000, guid: 940ce952e99361c438d27762a23bc6f6, type: 3}
     category: 1
-    volume: 0.45
-    pitch: {x: 0.95, y: 1.05}
+    volume: 0.5
+    pitch: {x: 1, y: 1}
     spatialBlend: 1
     minDistance: 1.5
     maxDistance: 18
@@ -187,12 +187,22 @@ MonoBehaviour:
     minDistance: 1.5
     maxDistance: 30
     priority: 1
+  - id: splash_small
+    clips:
+    - {fileID: 8300000, guid: 513056557b8322142b72541e16e48d69, type: 3}
+    category: 0
+    volume: 0.7
+    pitch: {x: 0.88, y: 1.12}
+    spatialBlend: 1
+    minDistance: 1.5
+    maxDistance: 30
+    priority: 1
   - id: splash
     clips:
-    - {fileID: 8300000, guid: d321e4b90e6d26c4e8621a4e28e28b72, type: 3}
+    - {fileID: 8300000, guid: 28b652d9303322f4b9770818629287b9, type: 3}
     category: 0
     volume: 0.8
-    pitch: {x: 0.88, y: 1.12}
+    pitch: {x: 0.9, y: 1.1}
     spatialBlend: 1
     minDistance: 1.5
     maxDistance: 30
@@ -220,9 +230,10 @@ MonoBehaviour:
     - {fileID: 8300000, guid: 7c299af1973d5b64e99cc79006a6992c, type: 3}
     - {fileID: 8300000, guid: 278feedc7db4e094682c8eaf1292a4e3, type: 3}
     - {fileID: 8300000, guid: 8aa840d0f78444943aa977f01b589814, type: 3}
+    - {fileID: 8300000, guid: a1ce2e03d5b3e0d4cab2eec0df193a4d, type: 3}
     category: 0
     volume: 0.9
-    pitch: {x: 0.95, y: 1.05}
+    pitch: {x: 0.88, y: 1.12}
     spatialBlend: 1
     minDistance: 1.5
     maxDistance: 30
@@ -293,9 +304,10 @@ MonoBehaviour:
     - {fileID: 8300000, guid: 7c299af1973d5b64e99cc79006a6992c, type: 3}
     - {fileID: 8300000, guid: 278feedc7db4e094682c8eaf1292a4e3, type: 3}
     - {fileID: 8300000, guid: 8aa840d0f78444943aa977f01b589814, type: 3}
+    - {fileID: 8300000, guid: a1ce2e03d5b3e0d4cab2eec0df193a4d, type: 3}
     category: 0
     volume: 0.7
-    pitch: {x: 0.9, y: 1.1}
+    pitch: {x: 0.85, y: 1.15}
     spatialBlend: 1
     minDistance: 1.5
     maxDistance: 30
@@ -316,25 +328,20 @@ MonoBehaviour:
     priority: 0
   - id: step_grass
     clips:
-    - {fileID: 8300000, guid: 5d774828b6251f149b503b8b420ed20f, type: 3}
-    - {fileID: 8300000, guid: 81219907b18b6e04a85f818963d0b744, type: 3}
-    - {fileID: 8300000, guid: 41fbe99220103d54cb87aca51c6bf156, type: 3}
-    - {fileID: 8300000, guid: 8e692118705c35a428f5774922a7f2b7, type: 3}
-    - {fileID: 8300000, guid: 7caf698380521464d819cedd0ef09eb7, type: 3}
+    - {fileID: 8300000, guid: 587823ff41a5b714cbf74235c76e314d, type: 3}
+    - {fileID: 8300000, guid: 4c74b5badb3b099489e369f56c7a19a4, type: 3}
+    - {fileID: 8300000, guid: defe54a9a1e216e4a935c876f7e44af7, type: 3}
+    - {fileID: 8300000, guid: 64b771cc716ad1247b09231f02c885f2, type: 3}
     category: 0
-    volume: 0.35
-    pitch: {x: 0.92, y: 1.08}
+    volume: 0.22
+    pitch: {x: 0.86, y: 1.14}
     spatialBlend: 1
     minDistance: 1.5
     maxDistance: 12
     priority: 0
   - id: step_wood
     clips:
-    - {fileID: 8300000, guid: 60e6bd6c0b3ed4746bade99693ece69e, type: 3}
-    - {fileID: 8300000, guid: 2466cc906f045dc41ba495b8d8c479b0, type: 3}
-    - {fileID: 8300000, guid: d88d139bb2513f441b6f1de5228e148d, type: 3}
-    - {fileID: 8300000, guid: 353a788134130bc41b670c465c8be631, type: 3}
-    - {fileID: 8300000, guid: 1675ea5a946e42b4b97f0f581f95b6d6, type: 3}
+    - {fileID: 8300000, guid: f2eb31f73cee9ae428898d45369eac29, type: 3}
     category: 0
     volume: 0.4
     pitch: {x: 0.92, y: 1.08}
@@ -395,12 +402,12 @@ MonoBehaviour:
     priority: 2
   - id: book_flip
     clips:
-    - {fileID: 8300000, guid: 69097f2fb9c55f2458824b624926e869, type: 3}
-    - {fileID: 8300000, guid: 529fdb0d99e9f7d4189df2b6ab36ee80, type: 3}
-    - {fileID: 8300000, guid: 57aba89bd7bbe6d40bbe1042c1f01ef5, type: 3}
+    - {fileID: 8300000, guid: 5c47e5b360197e44f94f8adceefaa791, type: 3}
+    - {fileID: 8300000, guid: e82cbe6b1425dd34e9ad46e9f19b1d79, type: 3}
+    - {fileID: 8300000, guid: f34d1d70c39cc65499b1c1482c7c478e, type: 3}
     category: 0
     volume: 0.6
-    pitch: {x: 0.9, y: 1.1}
+    pitch: {x: 0.92, y: 1.08}
     spatialBlend: 1
     minDistance: 1.5
     maxDistance: 30
@@ -564,14 +571,11 @@ MonoBehaviour:
     priority: 1
   - id: door_open
     clips:
-    - {fileID: 8300000, guid: 2d9446197a7206d448feb90d67e1fec7, type: 3}
-    - {fileID: 8300000, guid: 3fe9cee4b503eee42be200471bdf30a0, type: 3}
-    - {fileID: 8300000, guid: 7dc0213870bdd10439d6af1990dda62d, type: 3}
-    - {fileID: 8300000, guid: e51de06fbe86f774da2a8a3d8527d225, type: 3}
-    - {fileID: 8300000, guid: 2f4fb346be93ef24796baf8347d102bf, type: 3}
+    - {fileID: 8300000, guid: a49e20b162596fd4ab6e5e8917bd2e0f, type: 3}
+    - {fileID: 8300000, guid: 79b26be4c567d2c46b87bb26205e1e93, type: 3}
     category: 0
     volume: 0.7
-    pitch: {x: 0.94, y: 1.06}
+    pitch: {x: 0.92, y: 1.08}
     spatialBlend: 1
     minDistance: 1.5
     maxDistance: 20
@@ -675,6 +679,32 @@ MonoBehaviour:
     minDistance: 1.5
     maxDistance: 8
     priority: 1
+  - id: grab_paper
+    clips:
+    - {fileID: 8300000, guid: 38c11676233504142a51853f0573a5e3, type: 3}
+    - {fileID: 8300000, guid: 180e1777691ecc04c9b84bd30c1d057c, type: 3}
+    - {fileID: 8300000, guid: f85dd367f6566ce40ae40a10e3d4c600, type: 3}
+    - {fileID: 8300000, guid: 1491a7bea67891640a8755cde17746f8, type: 3}
+    category: 0
+    volume: 0.5
+    pitch: {x: 0.9, y: 1.1}
+    spatialBlend: 1
+    minDistance: 1.5
+    maxDistance: 8
+    priority: 1
+  - id: impact_paper
+    clips:
+    - {fileID: 8300000, guid: 38c11676233504142a51853f0573a5e3, type: 3}
+    - {fileID: 8300000, guid: 180e1777691ecc04c9b84bd30c1d057c, type: 3}
+    - {fileID: 8300000, guid: f85dd367f6566ce40ae40a10e3d4c600, type: 3}
+    - {fileID: 8300000, guid: 1491a7bea67891640a8755cde17746f8, type: 3}
+    category: 0
+    volume: 0.45
+    pitch: {x: 0.88, y: 1.12}
+    spatialBlend: 1
+    minDistance: 1.5
+    maxDistance: 10
+    priority: 0
   - id: drop_item
     clips:
     - {fileID: 8300000, guid: aad028afe4c08f546b0b270da0a6c76e, type: 3}
@@ -744,27 +774,89 @@ MonoBehaviour:
     priority: 2
   - id: buddy_happy
     clips:
-    - {fileID: 8300000, guid: 006b5c98c20c2194f9e8b7e809fc5d55, type: 3}
-    - {fileID: 8300000, guid: 07cf042f533d3c044adcc6c04d6208b0, type: 3}
+    - {fileID: 8300000, guid: 613654c5311e8c34293b8d3a05a4bef4, type: 3}
+    - {fileID: 8300000, guid: da18d4926da3a394c9d5a6c86c918427, type: 3}
+    - {fileID: 8300000, guid: c3ad2806021fc07439d05a4efb179c7f, type: 3}
     category: 0
-    volume: 0.5
-    pitch: {x: 0.85, y: 1.15}
+    volume: 0.55
+    pitch: {x: 0.88, y: 1.12}
     spatialBlend: 1
     minDistance: 1.5
     maxDistance: 15
     priority: 1
   - id: buddy_startle
     clips:
-    - {fileID: 8300000, guid: 48390351f0e9f544da643ba1a3d2c07a, type: 3}
-    - {fileID: 8300000, guid: 8e5612e6635a12b41b940cc41771b84d, type: 3}
-    - {fileID: 8300000, guid: d733c46f3ea9ed64998e31ccab4f095c, type: 3}
-    - {fileID: 8300000, guid: 27f0add4597f5a0498cb9855e0e06dc5, type: 3}
+    - {fileID: 8300000, guid: 2debec5a3f9141b4ab1a0a1ff04ac5e2, type: 3}
     category: 0
-    volume: 0.45
-    pitch: {x: 0.85, y: 1.15}
+    volume: 0.55
+    pitch: {x: 0.88, y: 1.12}
     spatialBlend: 1
     minDistance: 1.5
     maxDistance: 15
+    priority: 1
+  - id: buddy_pickup
+    clips:
+    - {fileID: 8300000, guid: aec854afdac3a5c44abaea0a1659fd85, type: 3}
+    - {fileID: 8300000, guid: 613654c5311e8c34293b8d3a05a4bef4, type: 3}
+    - {fileID: 8300000, guid: da18d4926da3a394c9d5a6c86c918427, type: 3}
+    - {fileID: 8300000, guid: c3ad2806021fc07439d05a4efb179c7f, type: 3}
+    category: 0
+    volume: 0.55
+    pitch: {x: 0.88, y: 1.12}
+    spatialBlend: 1
+    minDistance: 1.5
+    maxDistance: 10
+    priority: 1
+  - id: buddy_squeak
+    clips:
+    - {fileID: 8300000, guid: aec854afdac3a5c44abaea0a1659fd85, type: 3}
+    category: 0
+    volume: 0.45
+    pitch: {x: 0.88, y: 1.12}
+    spatialBlend: 1
+    minDistance: 1.5
+    maxDistance: 12
+    priority: 0
+  - id: buddy_wiggle
+    clips:
+    - {fileID: 8300000, guid: 3b8d97480bc0d0d41a9c73b7b46dfdc2, type: 3}
+    category: 0
+    volume: 0.5
+    pitch: {x: 0.88, y: 1.12}
+    spatialBlend: 1
+    minDistance: 1.5
+    maxDistance: 12
+    priority: 0
+  - id: buddy_shake
+    clips:
+    - {fileID: 8300000, guid: 713fceb4e14c0b24f9dfb070f477c34e, type: 3}
+    category: 0
+    volume: 0.5
+    pitch: {x: 0.88, y: 1.12}
+    spatialBlend: 1
+    minDistance: 1.5
+    maxDistance: 12
+    priority: 1
+  - id: buddy_step
+    clips:
+    - {fileID: 8300000, guid: 4b473b673fe8e824abb60e9257d04dda, type: 3}
+    category: 0
+    volume: 0.25
+    pitch: {x: 0.88, y: 1.12}
+    spatialBlend: 1
+    minDistance: 1.5
+    maxDistance: 8
+    priority: 0
+  - id: lamp_lit
+    clips:
+    - {fileID: 8300000, guid: e9a9d9dd0bfa3cb40b65e42136055583, type: 3}
+    - {fileID: 8300000, guid: d464a0ead38183e4e9caf6708cec127b, type: 3}
+    category: 0
+    volume: 0.5
+    pitch: {x: 0.92, y: 1.08}
+    spatialBlend: 1
+    minDistance: 1.5
+    maxDistance: 20
     priority: 1
   - id: discover
     clips:
@@ -837,9 +929,9 @@ MonoBehaviour:
     priority: 1
   - id: wind
     clips:
-    - {fileID: 8300000, guid: ba133103528f449499dbfb468bb4aee4, type: 3}
+    - {fileID: 8300000, guid: dbcd8e50f05445f40ac2957ac10aff5a, type: 3}
     category: 1
-    volume: 0.35
+    volume: 0.15
     pitch: {x: 1, y: 1}
     spatialBlend: 0
     minDistance: 1.5
@@ -847,13 +939,33 @@ MonoBehaviour:
     priority: 1
   - id: waterfall
     clips:
-    - {fileID: 8300000, guid: 2f3e4afd82fc8d34ca07782a922e2c7a, type: 3}
+    - {fileID: 8300000, guid: d7d24b8255a84ea448cf69bed3531975, type: 3}
     category: 1
-    volume: 0.9
+    volume: 0.6
     pitch: {x: 1, y: 1}
     spatialBlend: 1
     minDistance: 1.5
     maxDistance: 45
+    priority: 1
+  - id: wind_trees
+    clips:
+    - {fileID: 8300000, guid: 40712ff2a861d2b45839f1857b9ad27b, type: 3}
+    category: 1
+    volume: 0.25
+    pitch: {x: 1, y: 1}
+    spatialBlend: 1
+    minDistance: 1.5
+    maxDistance: 35
+    priority: 1
+  - id: stream
+    clips:
+    - {fileID: 8300000, guid: a439c9bb86168c34994bdb3a02a06101, type: 3}
+    category: 1
+    volume: 0.6
+    pitch: {x: 1, y: 1}
+    spatialBlend: 1
+    minDistance: 1.5
+    maxDistance: 22
     priority: 1
   - id: bird
     clips:

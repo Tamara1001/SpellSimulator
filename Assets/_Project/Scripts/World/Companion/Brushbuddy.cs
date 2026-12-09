@@ -71,6 +71,11 @@ namespace SpellSimulator.World.Companion
         private readonly System.Collections.Generic.List<Collider> playerColliders = new System.Collections.Generic.List<Collider>(16);
         private Collider ownCollider;
         private float playerIgnoreTimer;
+        // --- sonidos (audio21, BrushbuddySounds)
+        private float stepTravel, lastStep = -10f, nextSqueak, lastScared = -10f;
+        // --- agua (audio21): al salir del agua se sacude
+        private bool wasInWater;
+        private float dryOffUntil = -10f;
         // --- agarrar (brushbuddy-agarrar)
         private const string GrabHandleName = "Brushbuddy_Agarre";
         private const float GrabHandleExtra = 0.03f;   // un poco más gordo que la cápsula: más fácil de apuntar
@@ -127,7 +132,7 @@ namespace SpellSimulator.World.Companion
         {
             if (Rig != null) Rig.Startle();
             Startles++;
-            BuddySound("buddy_startle");
+            ScaredSound();
             if (State == BuddyState.Airborne || !senses.Grounded) return;
             Vector3 away = body.position - from; away.y = 0f;
             float d = away.magnitude;
@@ -192,6 +197,14 @@ namespace SpellSimulator.World.Companion
             if (next == BuddyState.Flee || next == BuddyState.Airborne)
                 Debug.Log($"[Brushbuddy] {State} -> {next}");
             if (fromHand && State == BuddyState.Airborne && next != BuddyState.Airborne) Land();
+            // audio21: huye del fuego -> susto; arranca a seguirte -> a veces chilla.
+            if (next == BuddyState.Flee && State != BuddyState.Flee) ScaredSound();
+            else if (next == BuddyState.Shake && State != BuddyState.Shake) { BuddySound("buddy_shake"); dryOffUntil = -10f; }   // lo mojaron: se sacude
+            else if (next == BuddyState.Follow && State != BuddyState.Follow)
+            {
+                if (Random.value < BrushbuddySounds.SqueakOnFollowChance && Time.time >= nextSqueak) BuddySound("buddy_squeak");
+                nextSqueak = Time.time + Random.Range(BrushbuddySounds.SqueakMin, BrushbuddySounds.SqueakMax);
+            }
             State = next;
             TimeInState = 0f;
             stuckTime = 0f;
@@ -274,6 +287,22 @@ namespace SpellSimulator.World.Companion
             // --- piso y aire
             senses.Grounded = Physics.Raycast(pos + Vector3.up * 0.05f, Vector3.down, GroundProbe, ~0, QueryTriggerInteraction.Ignore);
             senses.Speed = body.linearVelocity.magnitude;
+
+            // audio21: al salir del lago o del rio tambien se moja (antes solo con hechizos de agua): se sacude apenas pisa tierra.
+            bool inWater = InWater(pos);
+            if (wasInWater && !inWater) dryOffUntil = Time.time + BrushbuddyBrain.DryOffWindow;
+            wasInWater = inWater;
+            if (!inWater && Time.time < dryOffUntil && senses.Grounded && State != BuddyState.Airborne && State != BuddyState.Shake)
+                senses.GotWet = true;
+        }
+
+        /// <summary>Esta dentro de un volumen de agua (lago, rio). Sin allocations.</summary>
+        private static bool InWater(Vector3 pos)
+        {
+            var all = Reactions.WaterVolume.All;
+            for (int i = 0; i < all.Count; i++)
+                if (all[i] != null && all[i].Contains(pos)) return true;
+            return false;
         }
 
         private void AddFire(Vector3 p, Vector3 self, ref float nearest)
@@ -305,6 +334,7 @@ namespace SpellSimulator.World.Companion
             Vector3 v = body.linearVelocity;
             Vector3 flat = new Vector3(v.x, 0f, v.z);
             GroundSpeed = flat.magnitude;
+            if (grounded) CrawlSounds(dt);
 
             float speed = BrushbuddyBrain.SpeedFor(State, senses.DistanceToPlayer);
             if (State == BuddyState.Idle) speed = BrushbuddyMotion.CuriousWalk(PlayerStillTime, senses.DistanceToPlayer);   // se acerca curioso
@@ -460,6 +490,7 @@ namespace SpellSimulator.World.Companion
             held = now;
             if (held)
             {
+                if (BrushbuddySounds.PickupSpeaks(Random.value)) BuddySound("buddy_pickup");   // audio21: chillido o gorjeo, o nada
                 fromHand = true;
                 measureRelease = false;
                 Enter(BuddyState.Airborne);   // la copia de red patalea; en la mano no decide nada (Update)
@@ -492,7 +523,7 @@ namespace SpellSimulator.World.Companion
         {
             fromHand = false;
             if (Rig == null) return;
-            if (BrushbuddyGrabMath.LandingFor(releaseSpeed) == BuddyLanding.Startled) { Rig.Startle(); Startles++; BuddySound("buddy_startle"); }
+            if (BrushbuddyGrabMath.LandingFor(releaseSpeed) == BuddyLanding.Startled) { Rig.Startle(); Startles++; ScaredSound(); }
             else { Rig.Celebrate(); Celebrations++; BuddySound("buddy_happy"); }
         }
 
@@ -500,6 +531,23 @@ namespace SpellSimulator.World.Companion
         {
             Audio.AudioDirector director = Audio.AudioDirector.Instance;
             if (director != null) director.Play(cue, transform.position);
+        }
+
+        /// <summary>audio21: susto (sobresalto o fuego cerca); dos seguidos suenan una vez.</summary>
+        private void ScaredSound()
+        {
+            if (Time.time - lastScared < BrushbuddySounds.ScaredCooldown) return;
+            lastScared = Time.time;
+            BuddySound("buddy_startle");
+        }
+
+        /// <summary>audio21: pasitos al gatear y, mientras te sigue, un chillido cada tanto. Sin allocations (FixedUpdate).</summary>
+        private void CrawlSounds(float dt)
+        {
+            if (BrushbuddySounds.Step(ref stepTravel, GroundSpeed, dt, Time.time, ref lastStep)) BuddySound("buddy_step");
+            if (State != BuddyState.Follow || Time.time < nextSqueak) return;
+            nextSqueak = Time.time + Random.Range(BrushbuddySounds.SqueakMin, BrushbuddySounds.SqueakMax);
+            BuddySound("buddy_squeak");
         }
 
         /// <summary>El jugador lo atraviesa (y él al jugador): ignora la colisión con todos los colliders del jugador local.</summary>
