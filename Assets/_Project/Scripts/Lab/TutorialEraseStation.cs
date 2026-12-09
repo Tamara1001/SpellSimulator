@@ -38,6 +38,12 @@ namespace SpellSimulator.Lab
         private bool wasDone;
         private float timer;
 
+        /// <summary>
+        /// torre23 (Tamara: «la tinta de ejemplo esta demasiado gruesa»): el glifo y las rayas de mas se dibujan con el ancho de la pluma media
+        /// del catalogo (8 mm), como un trazo real; antes salian con el pincel por defecto del lienzo, mucho mas grueso.
+        /// </summary>
+        public const float SeedInkWidth = 0.008f;
+
         public void Configure(TutorialExercise target) => exercise = target;
 
         /// <summary>Ejercicio de la estacion (para el harness).</summary>
@@ -105,7 +111,7 @@ namespace SpellSimulator.Lab
         {
             var points = new List<Vector2>(square.Count);
             for (int i = 0; i < square.Count; i++) points.Add(LabSealBenchMath.SquareToCanvasUv(square[i], iso));
-            var stroke = new Stroke(points);
+            var stroke = new Stroke(points) { Width = SeedInkWidth };
             canvas.Session.AddStroke(stroke);
             return stroke;
         }

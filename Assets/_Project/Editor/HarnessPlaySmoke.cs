@@ -532,6 +532,9 @@ namespace SpellSimulator.EditorTools
             erase.Exercise.Rearm();
             erase.Seed();
             int extras0 = erase.ExtrasLeft, keep0 = erase.KeepLeft;
+            // torre23: la tinta de ejemplo con el ancho de la pluma media (antes, el pincel por defecto: demasiado gruesa).
+            bool thinInk = dc.Session.Strokes.Count > 0;
+            foreach (var st in dc.Session.Strokes) if (Mathf.Abs(st.Width - SpellSimulator.Lab.TutorialEraseStation.SeedInkWidth) > 1e-5f) thinInk = false;
             erase.Step();
             bool pending = !erase.Exercise.Done;
             dc.Session.UndoLastStroke();
@@ -570,8 +573,8 @@ namespace SpellSimulator.EditorTools
                 lit = refill.Exercise.Done;
                 refill.Exercise.Rearm();
             }
-            Check(extras0 == 2 && keep0 > 0 && pending && erased && rearmed && reseeded && lit,
-                $"torre: BORRAR (rayas {extras0}, dibujo {keep0}, pendiente {pending}, deshacer 2 y farolito {erased}, rearme {rearmed}, papel vacio rearma {reseeded}) " +
+            Check(extras0 == 2 && keep0 > 0 && pending && erased && rearmed && reseeded && lit && thinInk,
+                $"torre: BORRAR (rayas {extras0}, dibujo {keep0}, pendiente {pending}, deshacer 2 y farolito {erased}, rearme {rearmed}, papel vacio rearma {reseeded}, tinta de pluma media {thinInk}) " +
                 $"y RECARGAR (pluma {pen != null}, tintero {well != null}, recargo {got:F0}, farolito {lit})");
         }
 
@@ -3109,6 +3112,21 @@ namespace SpellSimulator.EditorTools
                 spawn.Begin(false);
                 bool gateBack = tutorial != null && tutorial.TerraceGateUp && !tutorial.Crouched && !tutorial.JumpedWall;
                 Check(gateUp && halfDone && gateDown && gateBack, $"tutorial terraza: la reja de la bajada se apaga al agacharse y saltar, y se rearma (puesta {gateUp}, con una sola {halfDone}, apagada {gateDown}, rearmada {gateBack})");
+                // torre23: ningun cartel de la terraza dentro del pasillo de juego (TerraceRules.LaneInner..LaneOuter); todos contra el parapeto.
+                string inLane = "";
+                int terraceCards = 0;
+                if (tutorial != null)
+                    foreach (var tr in tutorial.GetComponentsInChildren<Transform>(true))
+                    {
+                        if (!tr.name.StartsWith("Note_") || tr.GetComponent<BoxCollider>() == null) continue;
+                        Vector3 local = tr.position - tutorial.transform.position;
+                        if (local.y < SpellSimulator.World.Map.TerraceRules.TerraceY - 0.5f || local.y > SpellSimulator.World.Map.TerraceRules.TerraceY + 3f) continue;
+                        terraceCards++;
+                        float halfWidth = tr.GetComponent<BoxCollider>().size.x * 0.5f;
+                        if (SpellSimulator.World.Map.TerraceRules.CardInLane(local, -tr.forward, halfWidth))
+                            inLane += $"{tr.name}(r {SpellSimulator.World.Map.TerraceRules.CardInnerRadius(local, -tr.forward, halfWidth):F2}) ";
+                    }
+                Check(terraceCards >= 4 && inLane.Length == 0, $"tutorial terraza: carteles fuera del pasillo de juego, contra el parapeto ({terraceCards} carteles; en el pasillo: {inLane}) · si falla, correr MapBuilder.Build()");
                 // Piso 2 (v2): 3 ejercicios opcionales (flotar, de canto, diana) que encienden su farol y el rearme los apaga; y el lienzo de practica existe.
                 var exercises = tutorial != null ? tutorial.GetComponentsInChildren<SpellSimulator.World.TutorialExercise>(true) : new SpellSimulator.World.TutorialExercise[0];
                 bool threeKinds = exercises.Length == 9;   // piso 2: dejar flotando, flotar, de canto y diana; piso 1: recargar, tres calcos (tierra, columna, circulo) y borrar

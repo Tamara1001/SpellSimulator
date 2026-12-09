@@ -16,14 +16,14 @@ namespace SpellSimulator.Tests
         public void Testigos_EnLosCarteles_LejosDeLaVigaYDelMuro()
         {
             float y = TerraceRules.TerraceY;
-            Vector3 jump = MapTutorial.PostCardAt(MapTutorial.JumpCardPost, y, MapTutorial.JumpCardViewer(y));
-            Vector3 crouch = MapTutorial.PostCardAt(MapTutorial.CrouchCardPost, y, MapTutorial.CrouchCardViewer(y));
+            Vector3 jump = TerraceRules.CardPose(MapTutorial.JumpCardAngle, y, MapTutorial.JumpCardViewer(y), out _);
+            Vector3 crouch = TerraceRules.CardPose(MapTutorial.CrouchCardAngle, y, MapTutorial.CrouchCardViewer(y), out _);
             float margin = TerraceRules.StripHalfWidth + 0.2f;   // franja donde se cuenta el salto / el agacharse
             foreach (Vector3 p in new[] { jump, crouch })
             {
                 Assert.That(Across(p, MapTutorial.JumpWallAngle), Is.GreaterThan(margin), "lejos del muro de salto");
                 Assert.That(Across(p, MapTutorial.BeamAngle), Is.GreaterThan(margin), "lejos de la viga");
-                Assert.AreEqual(TowerBuilder.PostRadius, new Vector2(p.x, p.z).magnitude, MapTutorial.PostCardGap + 0.01f, "clavado en su poste");
+                Assert.AreEqual(TowerBuilder.TerraceRadius, new Vector2(p.x, p.z).magnitude, 0.5f, "contra el parapeto (torre23)");
             }
         }
     }

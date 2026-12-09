@@ -58,6 +58,66 @@ namespace SpellSimulator.World.Map
         /// <summary>Segundos que tarda en abrirse la barrera del centro (los barrotes se hunden y sube un aro de luz).</summary>
         public const float CenterOpenSeconds = 1.1f;
 
+        // ---------------------------------------------------------------- carteles (torre23)
+
+        /// <summary>
+        /// torre23 (Tamara, 2026-12-09: «algunos carteles siguen muy en medio del camino»): los carteles de la terraza ya no van clavados en los
+        /// postes del techo (r 6,1, en medio del paso) sino parados contra el parapeto, al costado de lo que explican. Medio ancho del tablero,
+        /// alto de su centro sobre el piso (el borde de arriba queda a 1,65 m, bajo los ojos de VR) y separacion del parapeto (m).
+        /// </summary>
+        public const float CardHalfWidth = 0.65f, CardHeight = 1.4f, CardWallGap = 0.06f;
+        /// <summary>Cuanto gira el tablero, como mucho, desde «de frente al centro» hacia quien llega (grados): mas, y la punta entra al pasillo.</summary>
+        public const float CardMaxYaw = 25f;
+        /// <summary>
+        /// Pasillo de juego (radios desde el eje de la torre): de la baranda del centro (4,1) mas un margen hasta 0,75 m antes del parapeto.
+        /// Ningun cartel de la terraza puede tener un punto del tablero adentro.
+        /// </summary>
+        public const float LaneInner = 4.4f, LaneOuter = Radius - 0.75f;
+        /// <summary>
+        /// Angulos de los carteles (0 = este): caminar al lado del arranque, saltear entre la palanca y la valla, agacharse 10 grados antes de la
+        /// viga y saltar 10 grados antes del muro (el camino baja de angulo: «antes» es mas grande). 10 grados son ~1,3 m sobre el parapeto.
+        /// </summary>
+        public const float MoveCardAngle = 74f + TutorialShift, SkipCardAngle = 108f + TutorialShift, CrouchCardAngle = BeamAngle + 10f,
+            JumpCardAngle = JumpWallAngle + 10f;
+
+        /// <summary>
+        /// Pose de un cartel parado contra el parapeto en <paramref name="angle"/>: <paramref name="facing"/> es hacia donde mira el texto (de
+        /// frente al centro, girado hacia <paramref name="viewer"/> hasta <see cref="CardMaxYaw"/>) y el centro se aleja del parapeto lo justo para
+        /// que la punta de atras no lo toque. Todo local al pie de la torre.
+        /// </summary>
+        public static Vector3 CardPose(float angle, float floorY, Vector3 viewer, out Vector3 facing)
+        {
+            float a = angle * Mathf.Deg2Rad;
+            var radial = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a));
+            Vector3 toViewer = viewer - radial * (Radius - 0.4f);
+            toViewer.y = 0f;
+            float yaw = toViewer.sqrMagnitude < 1e-6f ? 0f : Mathf.Clamp(Vector3.SignedAngle(-radial, toViewer, Vector3.up), -CardMaxYaw, CardMaxYaw);
+            facing = Quaternion.AngleAxis(yaw, Vector3.up) * -radial;
+            float r = Radius - CardWallGap - CardHalfWidth * Mathf.Abs(Mathf.Sin(yaw * Mathf.Deg2Rad));
+            return radial * r + Vector3.up * (floorY + CardHeight);
+        }
+
+        /// <summary>Radio mas chico del tablero (centro <paramref name="center"/>, texto hacia <paramref name="facing"/>, medio ancho dado).</summary>
+        public static float CardInnerRadius(Vector3 center, Vector3 facing, float halfWidth)
+        {
+            Vector3 right = Vector3.Cross(Vector3.up, new Vector3(facing.x, 0f, facing.z).normalized) * halfWidth;
+            float min = float.MaxValue;
+            for (int i = -2; i <= 2; i++)
+            {
+                Vector3 p = center + right * (i * 0.5f);
+                min = Mathf.Min(min, new Vector2(p.x, p.z).magnitude);
+            }
+            return min;
+        }
+
+        /// <summary>True si algun punto del tablero cae adentro del pasillo de juego (entre <see cref="LaneInner"/> y <see cref="LaneOuter"/>).</summary>
+        public static bool CardInLane(Vector3 center, Vector3 facing, float halfWidth)
+        {
+            float inner = CardInnerRadius(center, facing, halfWidth);
+            float outer = new Vector2(center.x, center.z).magnitude;
+            return inner < LaneOuter && outer > LaneInner;
+        }
+
         /// <summary>Avance suavizado de la apertura (0 cerrada, 1 abierta): arranca rapido y frena al final.</summary>
         public static float CenterOpenEase(float t)
         {

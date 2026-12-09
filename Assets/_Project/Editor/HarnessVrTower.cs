@@ -132,7 +132,7 @@ namespace SpellSimulator.EditorTools
             check(rig != null && headAhead < 0.6f - VrRigMath.HeadRadius + 0.03f && headAhead > 0.2f,
                 $"VR cabeza en la pared: con la cabeza 1,2 m por delante y una pared a 0,6 m, la cabeza queda de este lado ({headAhead:F2} m del cuerpo)");
 
-            // Terraza (altura4): los 4 carteles clavados en un poste del techo, fijos y bajo los ojos; en VR sin «hueco del medio» (no hay pasillo).
+            // Terraza (altura4; torre23): los 4 carteles fijos contra el parapeto, fuera del pasillo y bajo los ojos; en VR sin «hueco del medio».
             Transform tutorialRoot = tutorial.transform;
             string badCards = "";
             foreach (string n in new[] { "Note_Tutorial_Skip", "Note_Tutorial_Move", "Note_Tutorial_Crouch", "Note_Tutorial_Jump" })
@@ -141,19 +141,15 @@ namespace SpellSimulator.EditorTools
                 foreach (var t in tutorialRoot.GetComponentsInChildren<Transform>(true)) if (t.name == n) { card = t; break; }
                 if (card == null) { badCards += n + "(falta) "; continue; }
                 Vector3 local = card.position - tutorialRoot.position;
-                float height = local.y - TowerBuilder.TerraceY, toPost = float.MaxValue;
-                for (int p = 0; p < TowerBuilder.RoofPosts; p++)
-                {
-                    Vector3 post = TowerBuilder.Polar(TowerBuilder.PostRadius, p * 360f / TowerBuilder.RoofPosts, 0f);
-                    toPost = Mathf.Min(toPost, new Vector2(local.x - post.x, local.z - post.z).magnitude);
-                }
+                float height = local.y - TowerBuilder.TerraceY;
+                bool inLane = SpellSimulator.World.Map.TerraceRules.CardInLane(local, -card.forward, SpellSimulator.World.Map.TerraceRules.CardHalfWidth);
                 var label = card.GetComponentInChildren<TMPro.TextMeshPro>(true);
                 bool lies = label != null && label.text.Contains("hueco");
-                if (card.GetComponent<Rigidbody>() != null || height < 1.2f || height > 1.5f || toPost > 0.3f || lies)
-                    badCards += $"{n}(alto {height:F2}, poste {toPost:F2}, rb {card.GetComponent<Rigidbody>() != null}, hueco {lies}) ";
+                if (card.GetComponent<Rigidbody>() != null || height < 1.2f || height > 1.5f || inLane || lies)
+                    badCards += $"{n}(alto {height:F2}, en el pasillo {inLane}, rb {card.GetComponent<Rigidbody>() != null}, hueco {lies}) ";
             }
             bool noBypass = GameObject.Find("Tutorial_BeamBypass") == null && GameObject.Find("Tutorial_JumpWallBypass") == null;
-            check(badCards.Length == 0 && noBypass, $"terraza: carteles fijos en los postes a ~1,35 m y sin pasillo de salteo en VR (mal: {badCards}; sin pasillo {noBypass})");
+            check(badCards.Length == 0 && noBypass, $"terraza: carteles fijos contra el parapeto a ~1,4 m y sin pasillo de salteo en VR (mal: {badCards}; sin pasillo {noBypass})");
 
             // Paso al centro de cristal (altura5): cerrado al empezar, se abre con el efecto al agacharse y saltar, y queda abierto al rearmar.
             var barrier = tutorial.CenterBarrier;

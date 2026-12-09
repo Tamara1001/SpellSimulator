@@ -204,8 +204,8 @@ namespace SpellSimulator.EditorTools.Map
                 go.transform.TransformPoint(SkipLeverAxle), go.transform.rotation);
             handle.isStatic = false;
             go.AddComponent<PullLever>().Configure(handle.transform, 0f, SkipLeverDownAngle, SkipLeverKnob);
-            // Cartel en el poste del techo de al lado (108 grados; terraza18: 72), no flotando sobre la palanca (Tamara, 2026-12-07).
-            PostCard(parent, material, "Note_Tutorial_Skip", 108f + TerraceRules.TutorialShift, TowerBuilder.TerraceY, spawn - parent.position, "<b>E</b> · Saltear tutorial", "Ir directo al Nexo");
+            // Cartel contra el parapeto, entre la palanca y la valla (torre23; antes en el poste del techo de al lado, en medio del paso).
+            TerraceCard(parent, material, "Note_Tutorial_Skip", TerraceRules.SkipCardAngle, TowerBuilder.TerraceY, spawn - parent.position, "<b>E</b> · Saltear tutorial", "Ir directo al Nexo");
         }
 
         // ---------------------------------------------------------------- reja de la terraza
@@ -243,8 +243,8 @@ namespace SpellSimulator.EditorTools.Map
             // farol22 (Tamara, 4.ª vez): ningún farol en la viga, en el muro ni en el paso. Los testigos de agacharse y saltar ya no son
             // farolitos (estaban sobre la viga y sobre el muro, r 5,0, en medio del paso): son el marco de luz del cartel que explica cada
             // cosa, clavado en su poste del techo. Se enciende igual (TutorialLampGlow, el mismo GameObject que recibe TowerTutorial).
-            crouchGlow = CardGlow(parent, material, "TerraceCheck_Crouch", CrouchCardPost, y, CrouchCardViewer(y));
-            jumpGlow = CardGlow(parent, material, "TerraceCheck_Jump", JumpCardPost, y, JumpCardViewer(y));
+            crouchGlow = CardGlow(parent, material, "TerraceCheck_Crouch", CrouchCardAngle, y, CrouchCardViewer(y));
+            jumpGlow = CardGlow(parent, material, "TerraceCheck_Jump", JumpCardAngle, y, JumpCardViewer(y));
         }
 
         /// <summary>
@@ -301,8 +301,8 @@ namespace SpellSimulator.EditorTools.Map
 
         // ---------------------------------------------------------------- carteles de agacharse y saltar (y sus testigos, farol22)
 
-        /// <summary>Postes del techo de los carteles de agacharse (0°) y saltar (324°): terraza18 corrió el recorrido 36° (TutorialShift).</summary>
-        public const float CrouchCardPost = 36f + TerraceRules.TutorialShift, JumpCardPost = 360f + TerraceRules.TutorialShift;
+        /// <summary>Ángulos de los carteles de agacharse y saltar, contra el parapeto 10° antes de la viga y del muro (torre23; antes en los postes 0° y 324°).</summary>
+        public const float CrouchCardAngle = TerraceRules.CrouchCardAngle, JumpCardAngle = TerraceRules.JumpCardAngle;
 
         /// <summary>Desde dónde se lee cada cartel (local a la torre): quien llega por el camino, antes de la viga o del muro.</summary>
         public static Vector3 CrouchCardViewer(float terraceY) => TowerBuilder.Polar(6.6f, 60f + TerraceRules.TutorialShift, terraceY);
@@ -313,14 +313,12 @@ namespace SpellSimulator.EditorTools.Map
         private const float CardWidth = 1.3f, CardHeight = 0.5f;
 
         /// <summary>
-        /// Testigo como marco de luz (vidrio encendido del farol, HDR: brilla por el bloom) detrás del cartel del poste <paramref name="postAngle"/>:
+        /// Testigo como marco de luz (vidrio encendido del farol, HDR: brilla por el bloom) detrás del cartel de la terraza en <paramref name="cardAngle"/>:
         /// asoma alrededor del tablero. Apagado al armar, se enciende con la acción (TutorialLampGlow). Sin collider. Devuelve la luz.
         /// </summary>
-        private static GameObject CardGlow(Transform parent, Material material, string name, float postAngle, float floorY, Vector3 viewerLocal)
+        private static GameObject CardGlow(Transform parent, Material material, string name, float cardAngle, float floorY, Vector3 viewerLocal)
         {
-            Vector3 at = PostCardAt(postAngle, floorY, viewerLocal);
-            Vector3 look = viewerLocal - at;
-            look.y = 0f;
+            Vector3 at = TerraceRules.CardPose(cardAngle, floorY, viewerLocal, out Vector3 look);
             float w = CardWidth + 0.07f + CardGlowMargin * 2f, h = CardHeight + 0.07f + CardGlowMargin * 2f, z = NoteDepth * 0.5f + 0.014f, k = CardGlowThick;
             var b = new LowPolyMesh();
             b.Box(Matrix4x4.Translate(new Vector3(0f, (h - k) * 0.5f, z)), new Vector3(w, k, 0.01f), LampLit);
@@ -425,28 +423,22 @@ namespace SpellSimulator.EditorTools.Map
 
         // ---------------------------------------------------------------- carteles
 
-        /// <summary>Alto del centro de los carteles de la terraza sobre el piso: bajo los ojos (VR 1,75 m), no en la cara (Tamara, 2026-12-07).</summary>
-        public const float PostCardHeight = 1.35f;
-        /// <summary>Separacion entre el eje del poste del techo y la cara de atras del cartel (radio del poste 0,16 m).</summary>
-        public const float PostCardGap = 0.19f;
-
         /// <summary>
-        /// Cartel de la terraza CLAVADO en un poste del techo (<see cref="TowerBuilder.PostRadius"/>, cada 36 grados desde 0), del lado de
-        /// <paramref name="viewerLocal"/> y de cara a ese punto. Fijo: no flota ni lo mueve el viento.
+        /// Cartel de la terraza PARADO contra el parapeto en <paramref name="cardAngle"/>, sobre una estaca, de frente al centro y girado hacia
+        /// <paramref name="viewerLocal"/> (<see cref="TerraceRules.CardPose"/>): al costado del camino, fuera del pasillo de juego (torre23; antes
+        /// clavado en un poste del techo, en medio del paso). Fijo: no flota ni lo mueve el viento.
         /// </summary>
-        private static void PostCard(Transform parent, Material material, string name, float postAngle, float floorY, Vector3 viewerLocal, string line1, string line2)
+        private static void TerraceCard(Transform parent, Material material, string name, float cardAngle, float floorY, Vector3 viewerLocal, string line1, string line2)
         {
-            Vector3 at = PostCardAt(postAngle, floorY, viewerLocal);
-            Note(parent, material, name, parent.position + at, parent.position + viewerLocal, line1 + "\n" + line2, CardWidth, CardHeight, 0.62f, false, false);
-        }
-
-        /// <summary>Centro (local a la torre) del cartel clavado en el poste de ese angulo, del lado del que mira.</summary>
-        public static Vector3 PostCardAt(float postAngle, float floorY, Vector3 viewerLocal)
-        {
-            Vector3 post = TowerBuilder.Polar(TowerBuilder.PostRadius, postAngle, floorY + PostCardHeight);
-            Vector3 toViewer = viewerLocal - post;
-            toViewer.y = 0f;
-            return post + toViewer.normalized * PostCardGap;
+            Vector3 at = TerraceRules.CardPose(cardAngle, floorY, viewerLocal, out Vector3 facing);
+            var card = Note(parent, material, name, parent.position + at, parent.position + at + facing, line1 + "\n" + line2, CardWidth, CardHeight, 0.62f, false, false);
+            // Estaca de la madera oscura del marco, del centro del tablero al piso, por detras del marco de luz del testigo.
+            var stake = new LowPolyMesh();
+            float h = TerraceRules.CardHeight;
+            stake.Box(Matrix4x4.Translate(new Vector3(0f, -h * 0.5f, NoteDepth * 0.5f + 0.05f)), new Vector3(0.08f, h, 0.06f), CanvasDesigns.SignPost);
+            var stakeGo = MapBuilder.Place("Stake", card.transform, MapBuilder.SaveMesh(stake.Build("Tutorial_TerraceCardStake")), material,
+                card.transform.position, card.transform.rotation);
+            stakeGo.isStatic = true;
         }
 
         /// <summary>
@@ -509,12 +501,10 @@ namespace SpellSimulator.EditorTools.Map
 
             // Carteles 2-5 (carteles.md), cada uno ANTES de lo que explica y de cara a quien llega por el camino (el 1 va con la palanca).
             Vector3 spawn = SpawnPoint(parent) - o;
-            // Clavados en los postes del techo (72, 36 y 0 grados; terraza18: 36, 0 y 324), fijos y a 1,35 m: antes flotaban a 1,60 m en medio
-            // del paso (Tamara, 2026-12-07).
-            const float s = TerraceRules.TutorialShift;
-            PostCard(parent, material, "Note_Tutorial_Move", 72f + s, y, spawn, "<b>WASD</b> · Caminar", "<b>Mouse</b> · Mirar");
-            PostCard(parent, material, "Note_Tutorial_Crouch", CrouchCardPost, y, CrouchCardViewer(y), "<b>C</b> · Agacharse", "Pasá bajo la viga");
-            PostCard(parent, material, "Note_Tutorial_Jump", JumpCardPost, y, JumpCardViewer(y), "<b>Espacio</b> · Saltar", "Pasá sobre el muro");
+            // torre23: parados contra el parapeto, al costado del camino y de su obstáculo (antes clavados en los postes del techo, en medio del paso).
+            TerraceCard(parent, material, "Note_Tutorial_Move", TerraceRules.MoveCardAngle, y, spawn, "<b>WASD</b> · Caminar", "<b>Mouse</b> · Mirar");
+            TerraceCard(parent, material, "Note_Tutorial_Crouch", CrouchCardAngle, y, CrouchCardViewer(y), "<b>C</b> · Agacharse", "Pasá bajo la viga");
+            TerraceCard(parent, material, "Note_Tutorial_Jump", JumpCardAngle, y, JumpCardViewer(y), "<b>Espacio</b> · Saltar", "Pasá sobre el muro");
         }
 
         // ---------------------------------------------------------------- nivel 2: mover objetos

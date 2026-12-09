@@ -1,24 +1,42 @@
 using NUnit.Framework;
 using UnityEngine;
 using SpellSimulator.EditorTools.Map;
+using SpellSimulator.World.Map;
 
 namespace SpellSimulator.Tests
 {
-    /// <summary>Carteles de la terraza clavados en los postes del techo, bajo los ojos (Tamara, 2026-12-07: «los carteles voladores molestan»).</summary>
+    /// <summary>
+    /// Carteles de la terraza: fijos y bajo los ojos (Tamara, 2026-12-07: «los carteles voladores molestan») y, desde torre23, parados contra
+    /// el parapeto, fuera del pasillo de juego (2026-12-09: «algunos carteles siguen muy en medio del camino»).
+    /// </summary>
     public class TerraceCardTests
     {
         [Test]
-        public void PostCard_PegadoAlPoste_DelLadoDeQuienLlega_YBajoLosOjos()
+        public void CardPose_ContraElParapeto_DeFrenteAQuienLlega_YBajoLosOjos()
         {
             float y = TowerBuilder.TerraceY;
             Vector3 viewer = TowerBuilder.Polar(6.6f, 90f, y);
-            Vector3 at = MapTutorial.PostCardAt(72f, y, viewer);
-            Vector3 post = TowerBuilder.Polar(TowerBuilder.PostRadius, 72f, y + MapTutorial.PostCardHeight);
+            Vector3 at = TerraceRules.CardPose(72f, y, viewer, out Vector3 facing);
 
-            Assert.AreEqual(y + MapTutorial.PostCardHeight, at.y, 1e-4f, "alto del centro");
-            Assert.Less(MapTutorial.PostCardHeight + 0.25f, 1.65f, "el borde de arriba queda bajo los ojos de VR (1,75 m)");
-            Assert.AreEqual(MapTutorial.PostCardGap, Vector3.Distance(at, post), 1e-4f, "pegado al poste");
-            Assert.Less(Vector3.Distance(at, viewer), Vector3.Distance(post, viewer), "del lado de quien llega");
+            Assert.AreEqual(y + TerraceRules.CardHeight, at.y, 1e-4f, "alto del centro");
+            Assert.Less(TerraceRules.CardHeight + 0.25f, 1.7f, "el borde de arriba queda bajo los ojos de VR (1,75 m)");
+            Vector3 toViewer = viewer - at;
+            toViewer.y = 0f;
+            Assert.Greater(Vector3.Dot(facing, toViewer.normalized), 0.5f, "el texto mira hacia quien llega");
+            Vector3 inward = -new Vector3(at.x, 0f, at.z).normalized;
+            Assert.LessOrEqual(Vector3.Angle(inward, facing), TerraceRules.CardMaxYaw + 0.01f, "girado como mucho CardMaxYaw desde el centro");
+            Vector3 right = Vector3.Cross(Vector3.up, facing) * TerraceRules.CardHalfWidth;
+            foreach (Vector3 corner in new[] { at + right, at - right })
+                Assert.LessOrEqual(new Vector2(corner.x, corner.z).magnitude, TowerBuilder.TerraceRadius - TerraceRules.CardWallGap + 1e-3f, "no se mete en el parapeto");
+            Assert.IsFalse(TerraceRules.CardInLane(at, facing, TerraceRules.CardHalfWidth), "fuera del pasillo de juego");
+        }
+
+        [Test]
+        public void CartelEnUnPosteDelTecho_CaeEnElPasillo()
+        {
+            // Lo que habia antes de torre23: un cartel de 1,3 m clavado en un poste (r 6,1) cae adentro del pasillo de juego.
+            Vector3 onPost = TowerBuilder.Polar(TowerBuilder.PostRadius - 0.19f, 0f, TowerBuilder.TerraceY + 1.35f);
+            Assert.IsTrue(TerraceRules.CardInLane(onPost, Vector3.left, TerraceRules.CardHalfWidth));
         }
     }
 }
