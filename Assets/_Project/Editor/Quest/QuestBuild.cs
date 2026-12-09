@@ -212,7 +212,19 @@ namespace SpellSimulator.EditorTools.Quest
                 options = development ? BuildOptions.Development : BuildOptions.None
             };
             EditorUserBuildSettings.buildAppBundle = false;   // APK para instalar con adb / MQDH.
-            var report = BuildPipeline.BuildPlayer(options);
+            // A2 (auditoria de CPU 2026-12-08): Log y Warning sin stack trace en la build (Error y Exception lo conservan); se
+            // restaura al terminar para no dejar ProjectSettings.asset modificado. Misma regla que BuildLogTraces del assembly Editor.
+            StackTraceLogType logTrace = PlayerSettings.GetStackTraceLogType(LogType.Log);
+            StackTraceLogType warningTrace = PlayerSettings.GetStackTraceLogType(LogType.Warning);
+            PlayerSettings.SetStackTraceLogType(LogType.Log, StackTraceLogType.None);
+            PlayerSettings.SetStackTraceLogType(LogType.Warning, StackTraceLogType.None);
+            BuildReport report;
+            try { report = BuildPipeline.BuildPlayer(options); }
+            finally
+            {
+                PlayerSettings.SetStackTraceLogType(LogType.Log, logTrace);
+                PlayerSettings.SetStackTraceLogType(LogType.Warning, warningTrace);
+            }
             bool ok = report.summary.result == BuildResult.Succeeded;
             var sb = new StringBuilder();
             sb.AppendLine(ok ? "PASS" : "FAIL " + report.summary.result);

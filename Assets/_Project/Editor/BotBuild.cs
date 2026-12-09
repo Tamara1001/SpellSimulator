@@ -37,7 +37,7 @@ namespace SpellSimulator.EditorTools
                 targetGroup = BuildTargetGroup.Standalone,
                 options = BuildOptions.Development
             };
-            var report = BuildPipeline.BuildPlayer(options);
+            var report = BuildLogTraces.WithoutLogTraces(() => BuildPipeline.BuildPlayer(options));
             var sb = new StringBuilder();
             sb.AppendLine(report.summary.result == BuildResult.Succeeded ? "PASS" : "FAIL " + report.summary.result);
             sb.AppendLine($"tamano={report.summary.totalSize / (1024 * 1024)} MB tiempo={report.summary.totalTime.TotalSeconds:0}s errores={report.summary.totalErrors}");

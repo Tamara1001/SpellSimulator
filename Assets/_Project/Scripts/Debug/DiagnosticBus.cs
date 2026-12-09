@@ -27,4 +27,18 @@ namespace SpellSimulator.DebugTools
         /// </summary>
         public static Action<string> OnDiagnosticsUpdated;
     }
+
+    /// <summary>
+    /// Salidas de desarrollo (grabar sellos en disco, imagen de lo que vio la red): solo en el Editor y en las builds de
+    /// desarrollo, aunque el prefab las tenga prendidas. En una build final escribian un JSON y subian una textura en cada cast
+    /// (A2, auditoria de CPU 2026-12-08).
+    /// </summary>
+    public static class DevOutputs
+    {
+        /// <summary>Regla pura (testeable): Editor o build de desarrollo.</summary>
+        public static bool Allowed(bool isEditor, bool isDebugBuild) => isEditor || isDebugBuild;
+
+        /// <summary>True en el Editor y en las Development Build; false en las builds finales.</summary>
+        public static bool Enabled => Allowed(Application.isEditor, Debug.isDebugBuild);
+    }
 }

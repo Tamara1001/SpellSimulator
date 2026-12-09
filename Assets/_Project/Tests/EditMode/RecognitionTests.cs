@@ -208,4 +208,159 @@ namespace SpellSimulator.Tests
             Assert.GreaterOrEqual(hits, Mathf.CeilToInt(entries.Count * 0.85f), $"Fallos:{misses}");
         }
     }
+    /// <summary>
+    /// A3 (auditoria de CPU 2026-12-08): el clasificador reutiliza su entrada (buffer, copia nativa y tensor) entre llamadas de
+    /// distinto tamano. Lo que reconoce tiene que ser lo mismo que una inferencia hecha desde cero con su propio tensor.
+    /// </summary>
+    public class ClassifierReuseTests
+    {
+        private GlyphClassifier classifier;
+        private Worker reference;
+        private List<DrawingSession> templates;
+
+        [OneTimeSetUp]
+        public void LoadModel()
+        {
+            var model = AssetDatabase.LoadAssetAtPath<ModelAsset>(TestAssets.ModelPath);
+            Assert.IsNotNull(model);
+            classifier = new GlyphClassifier(model, BackendType.CPU, useRotationTta: true);
+            reference = new Worker(ModelLoader.Load(model), BackendType.CPU);
+            templates = new List<DrawingSession>();
+            foreach (var entry in TestAssets.Dictionary.Entries)
+                if (entry.TemplateStrokes.Count > 0)
+                    templates.Add(TestStrokes.FromTemplate(entry.TemplateStrokes, new Vector2(0.5f, 0.5f), 0.2f));
+            Assert.GreaterOrEqual(templates.Count, 12, "hacen falta al menos 12 plantillas para pasar la reserva inicial");
+        }
+
+        [OneTimeTearDown]
+        public void DisposeModel()
+        {
+            classifier.Dispose();
+            reference.Dispose();
+        }
+
+        /// <summary>La inferencia de siempre: un array del tamano exacto y un tensor nuevo.</summary>
+        private GlyphPrediction[] FromScratch(List<DrawingSession> sessions)
+        {
+            float[] rotations = ClassificationMath.TtaRotationsDeg;
+            int batch = sessions.Count * rotations.Length;
+            var input = new float[batch * TensorRasterizer.PixelCount];
+            for (int c = 0; c < sessions.Count; c++)
+                for (int r = 0; r < rotations.Length; r++)
+                    TensorRasterizer.Rasterize(sessions[c], rotations[r], input, (c * rotations.Length + r) * TensorRasterizer.PixelCount);
+            using (var tensor = new Tensor<float>(new TensorShape(batch, 1, TensorRasterizer.Size, TensorRasterizer.Size), input))
+            {
+                reference.Schedule(tensor);
+                float[] logits = (reference.PeekOutput("class_logits") as Tensor<float>).DownloadToArray();
+                return ClassificationMath.AggregateTta(logits, sessions.Count, rotations.Length, logits.Length / batch);
+            }
+        }
+
+        [Test]
+        public void ReusedInput_ReadsLikeAFreshTensor_AcrossBatchSizes()
+        {
+            // Tamanos que suben, bajan y pasan la reserva inicial (8 candidatos): lo que quedo de un batch grande no se cuela en uno chico.
+            int[] sizes = { 3, 1, 5, 12, 2, 12, 1 };
+            int offset = 0;
+            foreach (int size in sizes)
+            {
+                var batch = new List<DrawingSession>();
+                for (int i = 0; i < size; i++) batch.Add(templates[(offset + i) % templates.Count]);
+                offset += 3;
+
+                GlyphPrediction[] reused = classifier.Classify(batch);
+                GlyphPrediction[] fresh = FromScratch(batch);
+                Assert.AreEqual(fresh.Length, reused.Length);
+                for (int c = 0; c < fresh.Length; c++)
+                {
+                    Assert.AreEqual(fresh[c].BestIndex, reused[c].BestIndex, $"batch de {size}, candidato {c}");
+                    for (int k = 0; k < fresh[c].Probabilities.Length; k++)
+                        Assert.AreEqual(fresh[c].Probabilities[k], reused[c].Probabilities[k], 1e-5f, $"batch de {size}, candidato {c}, clase {k}");
+                }
+            }
+        }
+
+        [Test]
+        public void Capacity_GrowsInCandidateSteps_AndNeverShrinks()
+        {
+            int rotations = ClassificationMath.TtaRotationsDeg.Length;
+            Assert.GreaterOrEqual(classifier.CapacityImages, GlyphClassifier.InitialCandidateCapacity * rotations);
+            classifier.Classify(templates.GetRange(0, 11));
+            int grown = classifier.CapacityImages;
+            Assert.AreEqual(GlyphClassifier.CapacityFor(11 * rotations, rotations), grown);
+            classifier.Classify(templates.GetRange(0, 1));
+            Assert.AreEqual(grown, classifier.CapacityImages, "un batch chico no achica la reserva");
+        }
+
+        [TestCase(1, 8, 32)]
+        [TestCase(32, 8, 32)]
+        [TestCase(33, 8, 64)]
+        [TestCase(88, 8, 96)]
+        [TestCase(5, 1, 8)]
+        public void CapacityFor_RoundsUpToCandidateSteps(int images, int rotations, int expected) =>
+            Assert.AreEqual(expected, GlyphClassifier.CapacityFor(images, rotations));
+    }
+
+    /// <summary>A1: la firma del lienzo decide si la lectura de la carga sigue valiendo al lanzar.</summary>
+    public class SealReadStampTests
+    {
+        private static readonly Vector2 Iso = new Vector2(1f, 0.75f);
+
+        private static DrawingSession Drawn()
+        {
+            var session = new DrawingSession();
+            session.AddStroke(new Stroke(new List<Vector2> { new Vector2(0.2f, 0.2f), new Vector2(0.8f, 0.2f), new Vector2(0.5f, 0.8f) }));
+            session.AddStroke(new Stroke(new List<Vector2> { new Vector2(0.4f, 0.4f), new Vector2(0.6f, 0.6f) }));
+            return session;
+        }
+
+        [Test]
+        public void SameDrawing_SameStamp()
+        {
+            var session = Drawn();
+            Assert.AreEqual(SpellSimulator.Casting.SealReadStamp.Of(session, Iso), SpellSimulator.Casting.SealReadStamp.Of(session, Iso));
+        }
+
+        [Test]
+        public void AnyEdit_ChangesTheStamp()
+        {
+            var session = Drawn();
+            var before = SpellSimulator.Casting.SealReadStamp.Of(session, Iso);
+
+            session.Strokes[1].AddPoint(new Vector2(0.7f, 0.7f)); // un trazo que crece sin pasar por la API
+            Assert.AreNotEqual(before, SpellSimulator.Casting.SealReadStamp.Of(session, Iso), "punto agregado");
+
+            before = SpellSimulator.Casting.SealReadStamp.Of(session, Iso);
+            session.AddStroke(new Stroke(new List<Vector2> { new Vector2(0.1f, 0.9f), new Vector2(0.2f, 0.9f) }));
+            Assert.AreNotEqual(before, SpellSimulator.Casting.SealReadStamp.Of(session, Iso), "trazo nuevo");
+
+            before = SpellSimulator.Casting.SealReadStamp.Of(session, Iso);
+            session.UndoLastStroke();
+            Assert.AreNotEqual(before, SpellSimulator.Casting.SealReadStamp.Of(session, Iso), "deshacer");
+
+            before = SpellSimulator.Casting.SealReadStamp.Of(session, Iso);
+            session.MarkChanged(); // borrado hecho a mano sobre Strokes (red, goma)
+            Assert.AreNotEqual(before, SpellSimulator.Casting.SealReadStamp.Of(session, Iso), "cambio marcado");
+
+            before = SpellSimulator.Casting.SealReadStamp.Of(session, Iso);
+            Assert.AreNotEqual(before, SpellSimulator.Casting.SealReadStamp.Of(session, new Vector2(1f, 0.5f)), "otro tamano de lienzo");
+
+            session.Clear();
+            Assert.AreNotEqual(before, SpellSimulator.Casting.SealReadStamp.Of(session, Iso), "limpiar");
+        }
+    }
+
+    /// <summary>A2: grabar sellos y la imagen de debug solo en el Editor y en las builds de desarrollo.</summary>
+    public class DevOutputsTests
+    {
+        [TestCase(true, false, true)]
+        [TestCase(false, true, true)]
+        [TestCase(true, true, true)]
+        [TestCase(false, false, false)]
+        public void OnlyEditorOrDevelopmentBuilds(bool isEditor, bool isDebugBuild, bool expected) =>
+            Assert.AreEqual(expected, SpellSimulator.DebugTools.DevOutputs.Allowed(isEditor, isDebugBuild));
+
+        [Test]
+        public void EnabledInTheEditor() => Assert.IsTrue(SpellSimulator.DebugTools.DevOutputs.Enabled);
+    }
 }

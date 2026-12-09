@@ -13,6 +13,40 @@ using SpellSimulator.Recognition;
 namespace SpellSimulator.Casting
 {
     /// <summary>
+    /// Firma barata de lo dibujado en un lienzo: revision de la sesion, cantidad de trazos y de puntos, y el espacio isotropico.
+    /// Si dos firmas son iguales, una lectura del sello hecha con la primera sigue valiendo (A1: la carga lee una vez y el
+    /// lanzamiento reutiliza esa lectura). La revision sube con cada cambio por la API; los puntos cubren un trazo que crece
+    /// sin pasar por ella.
+    /// </summary>
+    public readonly struct SealReadStamp : System.IEquatable<SealReadStamp>
+    {
+        public readonly int Revision;
+        public readonly int Strokes;
+        public readonly int Points;
+        public readonly Vector2 Isotropic;
+
+        public SealReadStamp(int revision, int strokes, int points, Vector2 isotropic)
+        {
+            Revision = revision; Strokes = strokes; Points = points; Isotropic = isotropic;
+        }
+
+        public static SealReadStamp Of(DrawingSession session, Vector2 isotropic)
+        {
+            if (session == null) return new SealReadStamp(-1, 0, 0, isotropic);
+            int points = 0;
+            for (int i = 0; i < session.Strokes.Count; i++) points += session.Strokes[i].Points.Count;
+            return new SealReadStamp(session.Revision, session.Strokes.Count, points, isotropic);
+        }
+
+        public bool Equals(SealReadStamp other) =>
+            Revision == other.Revision && Strokes == other.Strokes && Points == other.Points && Isotropic == other.Isotropic;
+
+        public override bool Equals(object obj) => obj is SealReadStamp other && Equals(other);
+
+        public override int GetHashCode() => System.HashCode.Combine(Revision, Strokes, Points, Isotropic);
+    }
+
+    /// <summary>
     /// Unico punto de entrada para lanzar un hechizo desde un lienzo. Orquesta el pipeline:
     /// limpiar -> parsear (anillo, candidatos) -> reconocer (ONNX) -> armar GlyphAST -> compilar -> salida.
     /// Cada etapa es logica pura salvo el reconocedor y la salida.
@@ -35,7 +69,7 @@ namespace SpellSimulator.Casting
         private bool castDelayEnabled = true;
 
         [Header("Pruebas")]
-        [SerializeField, Tooltip("Guarda cada sello lanzado en persistentDataPath/Sellos para reproducirlo como fixture.")]
+        [SerializeField, Tooltip("Guarda cada sello lanzado en persistentDataPath/Sellos para reproducirlo como fixture. Solo en el Editor y en builds de desarrollo.")]
         private bool recordSeals = true;
 
         /// <summary>Ultimo hechizo compilado (valido o no). Util para UI y tests.</summary>
@@ -85,6 +119,26 @@ namespace SpellSimulator.Casting
             public DrawingCanvas canvas;
             public float startTime;
             public float seconds;
+            /// <summary>La lectura hecha al empezar la carga; al lanzar se usa si el lienzo no cambio.</summary>
+            public CachedRead read;
+        }
+
+        /// <summary>
+        /// A1 (auditoria de CPU 2026-12-08): la lectura del sello que se hizo al empezar la carga, para lanzar con ella en vez de
+        /// leer otra vez (cada lectura cuesta entre 74 y 418 ms en el hilo principal). Solo vale si el lienzo sigue igual
+        /// (<see cref="SealReadStamp"/>); si no, se lee de nuevo.
+        /// </summary>
+        private struct CachedRead
+        {
+            public bool valid;
+            public SealReadStamp stamp;
+            /// <summary>Sello compuesto (no null) o sello simple (null: <see cref="reading"/>, <see cref="boost"/> y <see cref="pivot"/>).</summary>
+            public NestedReading nested;
+            public SealReading reading;
+            public float boost;
+            public Vector2 pivot;
+
+            public bool Matches(DrawingCanvas canvas) => valid && canvas != null && stamp.Equals(SealReadStamp.Of(canvas.Session, canvas.UvToIsotropic));
         }
 
         private const int MaxCharges = 8;
@@ -116,7 +170,8 @@ namespace SpellSimulator.Casting
                 if (GameClock.Time - charge.startTime < charge.seconds) continue;
 
                 charges.RemoveAt(i);
-                SpellIR spell = Cast(charge.canvas);
+                // A1: se lanza con la lectura de la carga; si el lienzo cambio (o la carga no la guardo), Cast lee de nuevo.
+                SpellIR spell = CastWith(charge.canvas, charge.read);
                 SetPhase(charge.canvas, SealActivation.AfterCast(spell.valid && spell.active));
                 SealChargeEnded?.Invoke(charge.canvas, true);
             }
@@ -143,16 +198,20 @@ namespace SpellSimulator.Casting
 
         /// <summary>
         /// Compila la lectura del sello; si es valida y activa y hay lugar, empieza la carga y devuelve true.
-        /// Si no, devuelve false y el llamador lanza (o falla) de inmediato como siempre.
+        /// Si no, devuelve false y el llamador lanza (o falla) de inmediato como siempre, con <paramref name="read"/> (la
+        /// lectura que ya se hizo, si se hizo) para no leer dos veces en el mismo cuadro.
         /// </summary>
-        private bool TryStartCharge(DrawingCanvas canvas)
+        private bool TryStartCharge(DrawingCanvas canvas, out CachedRead read)
         {
+            read = default;
             if (!castDelayEnabled || charges.Count >= MaxCharges || classifier == null || dictionary == null) return false;
+            SealReadStamp stamp = SealReadStamp.Of(canvas.Session, canvas.UvToIsotropic);
 
             // Sello compuesto: el retardo es la suma de los interiores (tope 4 s); el brillo usa el anillo EXTERIOR y el
             // elemento del interior mas grande.
             if (TryAnalyzeNested(canvas, out NestedReading nested))
             {
+                read = new CachedRead { valid = true, stamp = stamp, nested = nested };
                 var perInner = new float[nested.Subs.Count];
                 for (int i = 0; i < perInner.Length; i++) perInner[i] = SealCharge.Duration(nested.Subs[i].Spell.sealRadius);
                 NestedSubReading largest = nested.Subs[nested.LargestIndex()];
@@ -160,10 +219,11 @@ namespace SpellSimulator.Casting
                 Vector2 outerCenter = nested.Layout.Outer.Center;
                 return StartCharge(canvas, SealCharge.NestedDuration(perInner), largest.Spell.element, largest.Reading.Ast.PrimarySigil?.Id,
                     new Vector2(outerCenter.x / Mathf.Max(isoN.x, 1e-6f), outerCenter.y / Mathf.Max(isoN.y, 1e-6f)),
-                    nested.Layout.Outer.Radius * Mathf.Max(canvas.WorldSize.x, canvas.WorldSize.y));
+                    nested.Layout.Outer.Radius * Mathf.Max(canvas.WorldSize.x, canvas.WorldSize.y), read);
             }
 
             SealReading reading = SealReader.Read(Clean(canvas, out float boost, out Vector2 pivot), classifier, dictionary.Dictionary, GameClock.Time);
+            read = new CachedRead { valid = true, stamp = stamp, reading = reading, boost = boost, pivot = pivot };
             if (!reading.Spell.valid || !reading.Spell.active) return false;
 
             Vector2 iso = canvas.UvToIsotropic;
@@ -172,12 +232,13 @@ namespace SpellSimulator.Casting
             float radiusWorld = readRing.Radius * Mathf.Max(worldSize.x, worldSize.y) / boost;
             Vector2 ringCenter = boost > 1f ? pivot + (readRing.Center - pivot) / boost : readRing.Center;
             return StartCharge(canvas, SealCharge.Duration(radiusWorld), reading.Spell.element, reading.Ast.PrimarySigil?.Id,
-                new Vector2(ringCenter.x / Mathf.Max(iso.x, 1e-6f), ringCenter.y / Mathf.Max(iso.y, 1e-6f)), radiusWorld);
+                new Vector2(ringCenter.x / Mathf.Max(iso.x, 1e-6f), ringCenter.y / Mathf.Max(iso.y, 1e-6f)), radiusWorld, read);
         }
 
-        private bool StartCharge(DrawingCanvas canvas, float seconds, ElementType element, string sigilId, Vector2 ringCenterUV, float radiusWorld)
+        private bool StartCharge(DrawingCanvas canvas, float seconds, ElementType element, string sigilId, Vector2 ringCenterUV, float radiusWorld,
+            CachedRead read)
         {
-            charges.Add(new ActiveCharge { canvas = canvas, startTime = GameClock.Time, seconds = seconds });
+            charges.Add(new ActiveCharge { canvas = canvas, startTime = GameClock.Time, seconds = seconds, read = read });
             SetPhase(canvas, SealPhase.Charging);
             SealCharging?.Invoke(new SealChargeInfo
             {
@@ -280,8 +341,9 @@ namespace SpellSimulator.Casting
 
             if (shouldCast)
             {
-                if (TryStartCharge(canvas)) return;
-                SpellIR spell = Cast(canvas);
+                if (TryStartCharge(canvas, out CachedRead read)) return;
+                // Si la carga ya leyo el sello (y no salio valido y activo) se lanza con esa lectura: es el mismo cuadro.
+                SpellIR spell = CastWith(canvas, read);
                 next = SealActivation.AfterCast(spell.valid && spell.active);
             }
             else if (next == SealPhase.Prepared && previous != SealPhase.Prepared)
@@ -366,7 +428,13 @@ namespace SpellSimulator.Casting
         }
 
         /// <summary>Compila y lanza lo que haya en el lienzo, sin mirar la fase. Lo usan la auto-activacion y los tests.</summary>
-        public SpellIR Cast(DrawingCanvas canvas)
+        public SpellIR Cast(DrawingCanvas canvas) => CastWith(canvas, default);
+
+        /// <summary>
+        /// Como <see cref="Cast"/>, pero con una lectura ya hecha (la de la carga) si todavia corresponde al lienzo: en ese caso
+        /// no se vuelve a leer. Lo barato (tamano en metros, centro, tinta, amplificacion) se recalcula igual, con el lienzo de ahora.
+        /// </summary>
+        private SpellIR CastWith(DrawingCanvas canvas, CachedRead read)
         {
             if (canvas == null || canvas.Session.IsEmpty)
             {
@@ -381,13 +449,28 @@ namespace SpellSimulator.Casting
 
             // Sello compuesto (circulos dentro de un gran circulo): cada interior sale a la vez desde su centro. Por aca
             // pasan tambien Trigger (runas), la carga y la union de mitades (CanvasJoinSystem), que llaman a Cast.
-            if (TryAnalyzeNested(canvas, out NestedReading nested)) return CastNested(canvas, nested);
-
-            SpellIR spell = Analyze(canvas, out GlyphAST ast, out GlyphPrediction[] predictions, out Vector2 iso, out Vector2 ringCenterUV);
+            SpellIR spell;
+            GlyphAST ast;
+            GlyphPrediction[] predictions;
+            Vector2 iso, ringCenterUV;
+            if (read.Matches(canvas))
+            {
+                if (read.nested != null)
+                {
+                    FinishNested(canvas, read.nested);
+                    return CastNested(canvas, read.nested);
+                }
+                spell = FinishSingle(canvas, read.reading, read.boost, read.pivot, out ast, out predictions, out iso, out ringCenterUV);
+            }
+            else
+            {
+                if (TryAnalyzeNested(canvas, out NestedReading nested)) return CastNested(canvas, nested);
+                spell = Analyze(canvas, out ast, out predictions, out iso, out ringCenterUV);
+            }
 
             LastSpell = spell;
             string summary = PublishDiagnostics(ast, spell, predictions, dictionary.Dictionary);
-            if (recordSeals) Record(canvas, iso, summary);
+            if (recordSeals && DevOutputs.Enabled) Record(canvas, iso, summary);
             SealAnalyzed?.Invoke(ast, spell, canvas);
             SpellCompiled?.Invoke(spell, canvas);
 
@@ -476,7 +559,18 @@ namespace SpellSimulator.Casting
             if (!NestedSealReader.TryRead(canvas.Session.Scaled(iso), simplificationTolerance, splineResolution,
                     classifier, dictionary.Dictionary, GameClock.Time, out nested))
                 return false;
+            FinishNested(canvas, nested);
+            return true;
+        }
 
+        /// <summary>
+        /// Lo barato de un sello compuesto ya leido: el hechizo final de cada interior (radio en metros, centro en UV, tinta,
+        /// amplificacion y hora de activacion). Parte siempre de <c>sub.Reading.Spell</c>, asi que se puede repetir sobre la
+        /// misma lectura (la carga lo hace al empezar y otra vez al lanzar) sin acumular la amplificacion.
+        /// </summary>
+        private static void FinishNested(DrawingCanvas canvas, NestedReading nested)
+        {
+            Vector2 iso = canvas.UvToIsotropic;
             Vector2 worldSize = canvas.WorldSize;
             float worldScale = Mathf.Max(worldSize.x, worldSize.y);
             float amplification = nested.Amplification;
@@ -496,9 +590,10 @@ namespace SpellSimulator.Casting
                 spell.waterproof = InkKindInfo.IsWaterproof(inkKind);
                 spell.strength *= amplification;
                 spell.effectScale *= NestedMath.EffectScaleFactor(amplification);
+                // Hora en que sale (la lectura pudo hacerse al empezar la carga); es lo que SpellCompiler pone con la hora del cuadro.
+                spell.activatedAt = spell.active ? GameClock.Time : -1f;
                 sub.Spell = spell;
             }
-            return true;
         }
 
         /// <summary>
@@ -526,7 +621,7 @@ namespace SpellSimulator.Casting
             LastSpell = primary;
             string text = summary.ToString();
             DiagnosticBus.OnDiagnosticsUpdated?.Invoke($"<b>[Sello compuesto]</b> {launched} de {nested.Subs.Count} circulos lanzados (x{nested.Amplification:F2})");
-            if (recordSeals) Record(canvas, canvas.UvToIsotropic, text);
+            if (recordSeals && DevOutputs.Enabled) Record(canvas, canvas.UvToIsotropic, text);
             NestedCompiled?.Invoke(canvas, launched);
             return primary;
         }
@@ -543,8 +638,20 @@ namespace SpellSimulator.Casting
         private SpellIR Analyze(DrawingCanvas canvas, out GlyphAST ast, out GlyphPrediction[] predictions, out Vector2 iso, out Vector2 ringCenterUV)
         {
             SealReading reading = SealReader.Read(Clean(canvas, out float boost, out Vector2 pivot), classifier, dictionary.Dictionary, GameClock.Time);
+            return FinishSingle(canvas, reading, boost, pivot, out ast, out predictions, out iso, out ringCenterUV);
+        }
+
+        /// <summary>
+        /// Lo barato de un sello simple ya leido: tamano real, centro del anillo en UV, tinta y hora de activacion. Se puede
+        /// repetir sobre la misma lectura (SealReading.Spell es un struct: cada llamada parte de la copia original).
+        /// </summary>
+        private static SpellIR FinishSingle(DrawingCanvas canvas, SealReading reading, float boost, Vector2 pivot,
+            out GlyphAST ast, out GlyphPrediction[] predictions, out Vector2 iso, out Vector2 ringCenterUV)
+        {
             ast = reading.Ast;
             SpellIR spell = reading.Spell;
+            // Hora en que sale (la lectura pudo hacerse al empezar la carga); es lo que SpellCompiler pone con la hora del cuadro.
+            spell.activatedAt = spell.active ? GameClock.Time : -1f;
 
             // Tamanio real del sello: el pipeline trabaja en espacio isotropico (lado mayor del lienzo = 1).
             iso = canvas.UvToIsotropic;
