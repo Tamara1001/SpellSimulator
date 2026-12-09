@@ -14,11 +14,10 @@
 > `HarnessBots` (KI-238).
 >
 > 1. `git fetch` y llevar la copia a `origin/main`.
-> 2. **Si todavía no se corrió el Build de la intermedia 2:** **`MapBuilder.Build()`** y después **`SpellSimulator > Map > Apply
->    Lighting`** (lo piden bolos16, terraza18 y espejo18; ver el punto 149 y `git show 59a6d213`). Guardar y commitear la escena,
->    `Art/Generated`, `Materials/Reflejo/*.mat`, `MapBaseline.json` y los `Stylized*.mat`. Las tandas de las intermedias 3 y 4 **no piden
->    Build del mapa**. Si no se hizo lo de opt-faseB-fisica de la intermedia 3 (`PhysicsSettingsSetup` en `ProjectSettings`), commitearlo.
->    No hace falta volver a correr *Post VR*: es idempotente y su resultado ya está commiteado.
+> 2. **El Build y el Apply Lighting de la intermedia 2 ya están en main** (`a420f774`, de la PC1): no hace falta repetirlos. Si en una
+>    copia vieja no estuvieran, `MapBuilder.Build()` y después `SpellSimulator > Map > Apply Lighting` (punto 149). Las tandas de las
+>    intermedias 3 y 4 **no piden Build del mapa**. Si no se hizo lo de opt-faseB-fisica de la intermedia 3 (`PhysicsSettingsSetup` en
+>    `ProjectSettings`), commitearlo. No hace falta volver a correr *Post VR*: es idempotente y su resultado ya está commiteado.
 > 3. **Build de Quest y de PC** (y WebGL y Bot si se usan) **del mismo commit**.
 > 4. Qué probar:
 >    - **Post-proceso en VR** (post-vr19): en el Quest, en Medio y Alto hay AO (contacto oscuro en esquinas y bajo los objetos, sin halo en
