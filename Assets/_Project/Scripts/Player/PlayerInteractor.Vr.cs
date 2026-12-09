@@ -75,7 +75,8 @@ namespace SpellSimulator.Player
         // El visual lee el estado del agarre, incluso cuando un toque corto lo deja pegado sin apretar el grip.
         internal void GetVrGripVisual(bool right, out GameObject item, out bool remote, out bool grip)
         {
-            grip = inputReader.VrGripHeld(right) || VrTriggerHolding(right);
+            // El grip crudo (sin compuerta): con el menú abierto la mano también se cierra al apretarlo, igual que en el juego (tanda 17).
+            grip = inputReader.VrGripRaw(right) || VrTriggerHolding(right);
             remote = IsDragging && secondaryRight == right;
             item = vrMainRight == right ? inventory.HeldMain : null;
             if (item == null && secondaryRight == right) item = inventory.HandSecondary;
@@ -230,7 +231,7 @@ namespace SpellSimulator.Player
             // Agarre de cerca: con algo agarrable al lado del mando libre, el rayo apunta ahi (ver VrNearGrab).
             Collider near = right ? vrNearR : vrNearL;
             if (near != null && near.enabled && near.gameObject.activeInHierarchy)
-                return VrNearGrab.AimAt(hand.position, VrNearGrab.NearestPoint(near, hand.position), far);
+                return VrNearGrab.AimAt(hand.position, VrNearGrab.AimPoint(near, hand.position), far);
             // Ayuda de punteria: si el rayo roza algo chico apoyado y pega en la mesa, apunta a ese objeto (ver VrAimAssist).
             Collider assist = right ? vrAssistR : vrAssistL;
             if (assist != null && assist.enabled && assist.gameObject.activeInHierarchy)
@@ -313,10 +314,19 @@ namespace SpellSimulator.Player
             Transform hand = VrController(right);
             if (hand == null || PlatformDetector.HandsActive || IsHandOccupied(right) || (right ? vrNearR : vrNearL) != null
                 || (IsDragging && secondaryRight == right) || VrBeltCanGrab(right)) return null;
-            if (inputReader.VrGripHeld(right) && current != null && current.enabled && current.gameObject.activeInHierarchy) return current;
+            if (VrGrabHeld(right) && current != null && current.enabled && current.gameObject.activeInHierarchy) return current;
             var ray = new Ray(hand.position, VrFarDirection(right, hand));
             return VrAimAssist.Find(gameObject.scene.GetPhysicsScene(), ray, Reach, transform, current, vrAssistRayHits, vrNearHits);
         }
+
+        /// <summary>
+        /// [VR mandos] Boton de agarrar de esa mano apretado: el grip o, con el mapeo nuevo, el gatillo (Damian, entrega del 2026-12-08b).
+        /// Mientras esta apretado, lo elegido de cerca o con la ayuda de punteria no salta a otro objeto (antes miraba solo el grip).
+        /// </summary>
+        private bool VrGrabHeld(bool right) => inputReader.VrGripHeld(right) || inputReader.VrTrigger(right) > VrTriggerGrabHold;
+
+        /// <summary>Gatillo mas apretado que esto = sigue agarrando (el mismo umbral con el que FollowVrTriggerGrab suelta).</summary>
+        private const float VrTriggerGrabHold = 0.5f;
 
         /// <summary>
         /// [VR mandos] Lo agarrable a menos de <see cref="VrNearGrab.Radius"/> de ese mando, si la mano esta libre. Con el grip
@@ -328,7 +338,7 @@ namespace SpellSimulator.Player
             // Con la mano en la cintura manda el cinturon (su ranura resalta y toma el Agarre): sin agarre cercano que compita.
             if (hand == null || PlatformDetector.HandsActive || IsHandOccupied(right) || (IsDragging && secondaryRight == right) || VrBeltCanGrab(right)) return null;
             Vector3 palm = hand.position;
-            if (inputReader.VrGripHeld(right) && VrNearGrab.StillNear(current, palm, VrNearGrab.KeepRadius)) return current;
+            if (VrGrabHeld(right) && VrNearGrab.StillNear(current, palm, VrNearGrab.KeepRadius)) return current;
             return VrNearGrab.Find(gameObject.scene.GetPhysicsScene(), palm, VrNearGrab.Radius, transform, vrNearHits);
         }
 

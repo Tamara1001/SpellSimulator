@@ -5,6 +5,13 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-08 — Rayo cercano y lienzos de atril (smoke16-rayo)
+
+- El smoke volvió a fallar «agarre de cerca: el rayo cercano no toca Easel_Lake0_A_Canvas». No era el mapeo nuevo del mando: `HarnessNearGrab` no lo usa y el fallo es de geometría. Elegía el primer lienzo según el orden de `FindObjectsByType`, que no es fijo, y tras regenerar el mapa entró uno acoplado a un atril. Ese lienzo es trigger, y `TopPalm` solo miraba colliders sólidos: el «mando» quedaba arriba del centro de la caja, a más de 12 cm del borde inclinado. Ahora la muestra se arma por nombre y siempre lleva un lienzo suelto y uno de atril, y `TopPalm` usa el trigger si el objeto no tiene sólidos.
+- `VrNearGrab.AimPoint`: el rayo cercano apunta 1,5 cm hacia el centro del objeto, no al punto justo del borde. Con el mando sobre el borde de arriba de un lienzo inclinado, bajaba paralelo al papel. Lo usan el juego (`VrPointerRay`) y el chequeo.
+- Mapeo de Damián (gatillo para agarrar): con el gatillo apretado, lo elegido de cerca o con la ayuda de puntería ya no salta a otro objeto. Antes `FindVrNear` y `FindVrAssist` miraban solo el grip. `PlayerInputReader` no se tocó.
+- Tests: `VrNearGrabTests` suma 2 (`TowardCenter` y el lienzo inclinado con la mano sobre el borde).
+
 ## 2026-12-08 — Smoke «torre 2, piso 2» y escena vieja (smoke16-piso2)
 
 - El FAIL venía de correr con la escena de `dce50f32`, sin regenerar después de flotar14. El chequeo no cambia; si encuentra 4 flotantes y la caja de ejemplo sin apoyar, agrega «ESCENA VIEJA … correr MapBuilder.Build()».

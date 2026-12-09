@@ -46,7 +46,7 @@ namespace SpellSimulator.EditorTools
                     if (HitsCopy(physics, new Ray(palm, Vector3.forward), copy)) far++;
                     Collider pick = VrNearGrab.Find(physics, palm, VrNearGrab.Radius, null, buffer);
                     bool ok = pick != null && pick.transform.IsChildOf(copy.transform)
-                              && HitsCopy(physics, VrNearGrab.AimAt(palm, VrNearGrab.NearestPoint(pick, palm), Vector3.forward), copy);
+                              && HitsCopy(physics, VrNearGrab.AimAt(palm, VrNearGrab.AimPoint(pick, palm), Vector3.forward), copy);
                     if (ok) near++;
                     else missed.Add(sources[i].name);
                 }
@@ -136,16 +136,27 @@ namespace SpellSimulator.EditorTools
             return near == sources.Count && assisted == sources.Count ? null : "mesa: no agarra " + string.Join(", ", missed);
         }
 
-        /// <summary>Objetos sueltos del mapa que se agarran: herramientas, lienzos y algo con cuerpo dinamico.</summary>
+        /// <summary>
+        /// Objetos sueltos del mapa que se agarran: herramientas, un lienzo suelto, uno acoplado a un atril (su collider es trigger) y
+        /// algo con cuerpo dinamico. Cada grupo se recorre por nombre: el orden de Find no esta fijo y la muestra cambiaba entre
+        /// corridas (smoke16-rayo: tras regenerar el mapa entro Easel_Lake0_A_Canvas, acoplado, y el chequeo no miraba triggers).
+        /// </summary>
         private static List<GameObject> PickSources()
         {
             var list = new List<GameObject>();
             var seen = new HashSet<string>();
-            foreach (PhysicalTool t in Object.FindObjectsByType<PhysicalTool>(FindObjectsSortMode.None)) Add(list, seen, t.gameObject, "tool:" + t.Kind);
-            foreach (PhysicalCanvas c in Object.FindObjectsByType<PhysicalCanvas>(FindObjectsSortMode.None)) Add(list, seen, c.gameObject, "canvas");
-            foreach (Movable m in Object.FindObjectsByType<Movable>(FindObjectsSortMode.None)) Add(list, seen, m.gameObject, "movable");
+            foreach (PhysicalTool t in ByName(Object.FindObjectsByType<PhysicalTool>(FindObjectsSortMode.None))) Add(list, seen, t.gameObject, "tool:" + t.Kind);
+            foreach (PhysicalCanvas c in ByName(Object.FindObjectsByType<PhysicalCanvas>(FindObjectsSortMode.None)))
+                Add(list, seen, c.gameObject, c.Docked ? "canvas:atril" : "canvas");
+            foreach (Movable m in ByName(Object.FindObjectsByType<Movable>(FindObjectsSortMode.None))) Add(list, seen, m.gameObject, "movable");
             list.Sort((x, y) => string.CompareOrdinal(x.name, y.name)); // misma muestra en cada corrida (el orden de Find no esta fijo)
             return list;
+        }
+
+        private static T[] ByName<T>(T[] items) where T : Component
+        {
+            System.Array.Sort(items, (x, y) => string.CompareOrdinal(x.name, y.name));
+            return items;
         }
 
         private static void Add(List<GameObject> list, HashSet<string> seen, GameObject go, string key)
@@ -165,12 +176,19 @@ namespace SpellSimulator.EditorTools
         /// <summary>Lo que entra en la prueba de la mesa: lado mayor de hasta 70 cm (hojas, plumas, frascos, cuadernos).</summary>
         private const float SmallSize = 0.7f;
 
-        /// <summary>Un punto <paramref name="above"/> encima del centro de arriba del collider mas alto del objeto.</summary>
+        /// <summary>
+        /// Un punto <paramref name="above"/> encima del centro de arriba del collider mas alto del objeto. Los solidos primero; si no
+        /// tiene ninguno (un lienzo acoplado a un atril es trigger, y el agarre de cerca igual lo encuentra), el trigger mas alto.
+        /// </summary>
         private static Vector3 TopPalm(GameObject go, float above)
         {
             Collider top = null;
-            foreach (Collider c in go.GetComponentsInChildren<Collider>())
-                if (c.enabled && !c.isTrigger && (top == null || c.bounds.max.y > top.bounds.max.y)) top = c;
+            foreach (bool triggers in new[] { false, true })
+            {
+                foreach (Collider c in go.GetComponentsInChildren<Collider>())
+                    if (c.enabled && c.isTrigger == triggers && (top == null || c.bounds.max.y > top.bounds.max.y)) top = c;
+                if (top != null) break;
+            }
             if (top == null) { TryBounds(go, out Bounds b); return new Vector3(b.center.x, b.max.y + above, b.center.z); }
             Bounds tb = top.bounds;
             // El punto del collider mas cercano al centro de arriba de su caja (en una pata inclinada, la caja tiene aire).
