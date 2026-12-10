@@ -1016,6 +1016,44 @@ namespace SpellSimulator.EditorTools
             return best;
         }
 
+        /// <summary>
+        /// plumas26: cada lienzo de tutorial (atriles de practica con guia, atriles del piso de dibujo y caballetes de la planta baja) tiene una
+        /// pluma a menos de <see cref="SpellSimulator.EditorTools.Map.PenRests.MaxCanvasDistance"/> m, y las plumas de los portaplumas vuelven
+        /// a su lugar (Respawnable) y quedan apoyadas (no cayeron por debajo de su bandeja).
+        /// </summary>
+        private static void CheckTutorialPens()
+        {
+            var pens = new List<Vector3>();
+            int rests = 0, fallen = 0;
+            foreach (var tool in Object.FindObjectsByType<PhysicalTool>(FindObjectsSortMode.None))
+            {
+                if (tool.Kind != PhysicalTool.ToolKind.Pen) continue;
+                pens.Add(tool.transform.position);
+                if (!tool.name.StartsWith(SpellSimulator.EditorTools.Map.PenRests.PenPrefix)) continue;
+                rests++;
+                var rest = GameObject.Find(SpellSimulator.EditorTools.Map.PenRests.RestPrefix + tool.name.Substring(SpellSimulator.EditorTools.Map.PenRests.PenPrefix.Length));
+                bool onTray = rest != null && tool.transform.position.y > rest.transform.position.y - 0.05f
+                    && Vector3.Distance(tool.transform.position, rest.transform.position) < SpellSimulator.EditorTools.Map.PenRests.PostHeight + 0.3f;
+                if (!onTray || tool.GetComponent<Respawnable>() == null) fallen++;
+            }
+            int canvases = 0;
+            var far = new List<string>();
+            foreach (var dc in Object.FindObjectsByType<DrawingCanvas>(FindObjectsSortMode.None))
+            {
+                string n = dc.name;
+                bool tutorial = dc.GetComponent<TutorialPaperGuide>() != null || n.StartsWith("Easel_Earth") || n.StartsWith("Easel_Door")
+                    || (n.EndsWith("_Paper") && (n.StartsWith("Trace_") || n.StartsWith("Tutorial_")));
+                if (!tutorial) continue;
+                canvases++;
+                float best = float.MaxValue;
+                foreach (var p in pens) best = Mathf.Min(best, Vector3.Distance(p, dc.transform.position));
+                if (best > SpellSimulator.EditorTools.Map.PenRests.MaxCanvasDistance) far.Add($"{n} ({(best < float.MaxValue ? best.ToString("F1") : "-")} m)");
+            }
+            Check(canvases > 0 && far.Count == 0, $"plumas26: los {canvases} lienzos de tutorial tienen una pluma a menos de 2 m"
+                + (far.Count > 0 ? "; lejos: " + string.Join(", ", far) : ""));
+            Check(rests > 0 && fallen == 0, $"plumas26: {rests} plumas en portaplumas, apoyadas y con Respawnable (caidas o sin respawn: {fallen})");
+        }
+
         private static void CheckBrushbuddy()
         {
             if (PlayerPrefs.GetInt(SpellSimulator.World.Companion.BrushbuddySpawner.PrefKey, 1) == 0)
@@ -1922,6 +1960,7 @@ namespace SpellSimulator.EditorTools
                 bool floor = Physics.Raycast(arr + Vector3.up * 0.5f, Vector3.down, 1.5f, ~0, QueryTriggerInteraction.Ignore);
                 Check(inside && arrivalIn && floor, $"portal del Archivo: en el centro ({Vector3.Distance(ap, center):F1} m), llegada adentro de la rotonda y sobre piso ({floor})");
             }
+            CheckTutorialPens();
             CheckPortalDials();
             CheckBrushbuddy();
             CheckMirror();

@@ -2127,7 +2127,12 @@ namespace SpellSimulator.EditorTools.Map
             if (respawn != null) Object.DestroyImmediate(respawn);
             clone.AddComponent<Respawnable>();
             clone.transform.SetParent(parent, true);
+            // plumas26: al lado de cada tintero fijo, una pluma en su bandejita (larga hacia el fondo de la mesa, para no salirse del borde).
+            PenRests.OnDesk(parent, lit, name, position + Quaternion.Euler(0f, yaw, 0f) * new Vector3(InkwellPenSide, 0f, 0f), yaw + 90f);
         }
+
+        /// <summary>plumas26: distancia (m) del tintero fijo al centro del portaplumas que lo acompaña.</summary>
+        private const float InkwellPenSide = 0.17f;
 
         /// <summary>
         /// Atril suelto con un libro encima, apoyado en el terreno: el atril de libro estándar (atriles25, D: CanvasDesigns.BookLectern),

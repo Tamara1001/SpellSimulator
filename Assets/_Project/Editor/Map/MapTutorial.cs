@@ -966,6 +966,9 @@ namespace SpellSimulator.EditorTools.Map
         /// Devuelve el lienzo (null sin la plantilla PaperCanvas: el atril del libro). Medidas: <see cref="TutorialLecternRules"/>; la cara con
         /// tinta (-Z) mira arriba y a quien dibuja. <paramref name="footMaxZ"/>: hasta donde llega el pie hacia afuera (el pedestal del atril 7).
         /// </summary>
+        /// <summary>plumas26: portaplumas de los atriles con papel (m desde el pie del atril: al costado y hacia quien dibuja) y del caballete de la puerta.</summary>
+        private const float LecternPenSide = 0.62f, LecternPenFront = 0.2f, EaselPenSide = 0.85f, EaselPenFront = 0.35f;
+
         private static GameObject Lectern(Transform parent, Transform canvasParent, Material material, GameObject template, string name, string canvasName,
             Vector3 ground, Vector3 aim, float paper, string signName, string signText, float signBehind, float footMaxZ = float.MaxValue)
         {
@@ -999,6 +1002,8 @@ namespace SpellSimulator.EditorTools.Map
             Note(parent, material, signName, signAt, root.TransformPoint(new Vector3(0f, SignY, -1f)), signText, SignW, SignH, 0.5f, false, false);
 
             if (template == null) return null;
+            // plumas26: portaplumas con una pluma al costado del atril, del lado de quien dibuja (los postes del cartel quedan detras).
+            PenRests.OnPost(parent, material, name, root.TransformPoint(new Vector3(-LecternPenSide, 0f, -LecternPenFront)), root.eulerAngles.y);
             var canvasGo = CanvasDesigns.FixedAt(template, material, canvasName, root.TransformPoint(centerLocal), root.rotation * tilt, paper, paper);
             canvasGo.transform.SetParent(canvasParent != null ? canvasParent : root, true);
             return canvasGo;
@@ -1531,6 +1536,9 @@ namespace SpellSimulator.EditorTools.Map
             float yaw = Mathf.Atan2(-toTarget.x, -toTarget.z) * Mathf.Rad2Deg;   // el +Z del caballete (cara visible) mira al lado contrario
             // estandares24: caballete estandar de 1 × 1,4 (el papel ya salia de esa medida y desbordaba el caballete de 0,9 × 1,2).
             CanvasDesigns.Easel(template, material, name, ground, yaw, false, 1f, 1.4f);
+            // plumas26: portaplumas al costado del caballete, del lado de quien dibuja (+Z, la cara visible). No cuelga del caballete: es
+            // un cuerpo movible y la bandeja se moveria con el.
+            PenRests.OnPost(null, material, name, ground + Quaternion.Euler(0f, yaw, 0f) * new Vector3(EaselPenSide, 0f, EaselPenFront), yaw);
             var canvas = GameObject.Find(name + "_Canvas");
             // El hechizo sale por el lado contrario a quien dibuja (hacia el objetivo), no por la cara con tinta.
             var dc = canvas != null ? canvas.GetComponent<DrawingCanvas>() : null;
