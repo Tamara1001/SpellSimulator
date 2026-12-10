@@ -8,7 +8,8 @@ namespace SpellSimulator.Player
     /// Mover objetos a distancia estilo Garry's Mod (PC): el interactor (E sobre algo movible) llama a <see cref="TryBegin"/>
     /// y el objeto se sostiene con fisica delante de la camara. Rueda = distancia, Shift + rueda = girar sobre el eje de la
     /// mira, clic derecho + mouse = rotar el objeto (la vista queda quieta). Otra E lo suelta; el clic de la rueda lo deja
-    /// flotando donde esta (<see cref="End"/>). En VR no hace nada.
+    /// flotando donde esta (<see cref="End"/>). En VR no hace nada. Lo que solo gira sobre la vertical (el Brushbuddy, que cuelga de la
+    /// cabeza) gira por su rumbo con esos mismos controles, y en VR con la muñeca (<see cref="HeldYawMath"/>).
     /// </summary>
     [RequireComponent(typeof(PlayerInputReader))]
     public class ObjectMover : MonoBehaviour
@@ -48,6 +49,10 @@ namespace SpellSimulator.Player
         private Transform nearHand;
         private Vector3 nearLocalPosition;
         private Quaternion nearLocalRotation;
+        // brushbuddy26: lo que solo gira sobre la vertical (el Brushbuddy agarrado, HeldYawMath): rumbo = rumbo de la mira + yawOffset.
+        private bool yawOnly;
+        private float yawOffset, aimYaw, wristRoll;
+        private bool wristValid;
 
         // Valores originales del objeto genérico (sin IRemoteGrabbable), para restaurarlos al soltar.
         private bool savedGravity, savedKinematic;
@@ -120,13 +125,19 @@ namespace SpellSimulator.Player
             if (scroll != 0f && !(interactor != null && interactor.WheelOwnedByManipulable))
             {
                 float step = Mathf.Sign(scroll);
-                if (inputReader.IsRunning)
+                if (inputReader.IsRunning && yawOnly)
+                    yawOffset += step * RollStep;   // brushbuddy26: lo que cuelga gira sobre la vertical
+                else if (inputReader.IsRunning)
                     relativeRotation = Quaternion.AngleAxis(step * RollStep, Vector3.forward) * relativeRotation;
                 else if (!FocusMode.CanvasView)
                     holdDistance = Mathf.Clamp(holdDistance + step * DistanceStep, minHoldDistance, maxHoldDistance);
             }
 
-            if (inputReader.IsRotateHeld)
+            if (inputReader.IsRotateHeld && yawOnly)
+            {
+                yawOffset += inputReader.LookValue.x * RotateDegreesPerUnit;   // brushbuddy26: de costado gira; arriba/abajo no (cuelga)
+            }
+            else if (inputReader.IsRotateHeld)
             {
                 Vector2 look = inputReader.LookValue * RotateDegreesPerUnit;
                 // Multiplicar por la izquierda rota alrededor de los ejes de la camara (la rotacion relativa vive en ese espacio).
@@ -170,12 +181,46 @@ namespace SpellSimulator.Player
             if (anchored) point = GrabAnchorMath.BodyTarget(point, held.rotation, anchorOffset);
             held.linearVelocity = Vector3.ClampMagnitude((point - held.position) * FollowGain, MaxLinearSpeed);
 
+            // brushbuddy26: lo que solo gira sobre la vertical (el Brushbuddy agarrado) no puede seguir la rotación completa: se lleva su rumbo.
+            if (HeldYawMath.IsYawOnly(held.constraints))
+            {
+                held.angularVelocity = Vector3.up * HeldYawMath.AngularSpeed(held.rotation.eulerAngles.y, HeldYaw(aimRotation), RotationGain, MaxAngularSpeed);
+                return;
+            }
+            yawOnly = false;
+
             Quaternion targetRotation = aimRotation * relative;
             Quaternion delta = targetRotation * Quaternion.Inverse(held.rotation);
             delta.ToAngleAxis(out float angle, out Vector3 axis);
             if (angle > 180f) angle -= 360f;
             Vector3 angular = axis * (angle * Mathf.Deg2Rad * RotationGain);
             held.angularVelocity = Vector3.ClampMagnitude(angular, MaxAngularSpeed);
+        }
+
+        /// <summary>
+        /// brushbuddy26: rumbo (grados) al que se lleva lo que solo gira sobre la vertical. Sigue a la mira; al empezar mira a quien lo
+        /// sostiene; en VR girar la muñeca lo gira (en PC lo giran clic derecho + mouse y Shift + rueda, en Update).
+        /// </summary>
+        private float HeldYaw(Quaternion aim)
+        {
+            bool hasHeading = HeldYawMath.Heading(aim * Vector3.forward, out float heading);
+            if (!yawOnly)
+            {
+                yawOnly = true;
+                yawOffset = HeldYawMath.FaceHolderOffset;
+                aimYaw = hasHeading ? heading : held.rotation.eulerAngles.y - yawOffset;
+                wristValid = HeldYawMath.WristRoll(aim, out wristRoll);
+                return aimYaw + yawOffset;
+            }
+            if (hasHeading) aimYaw = heading;
+            if (PlatformDetector.IsVR && HeldYawMath.WristRoll(aim, out float roll))
+            {
+                if (wristValid) yawOffset += HeldYawMath.RollToYaw(Mathf.DeltaAngle(wristRoll, roll));
+                wristRoll = roll;
+                wristValid = true;
+            }
+            else wristValid = false;
+            return aimYaw + yawOffset;
         }
 
         private bool aimRight = true;
@@ -211,7 +256,8 @@ namespace SpellSimulator.Player
         /// <summary>Da vuelta lo que se arrastra media vuelta sobre su propio eje vertical (F).</summary>
         public void Flip()
         {
-            if (holding) relativeRotation = relativeRotation * Quaternion.Euler(0f, 180f, 0f);
+            if (holding && yawOnly) yawOffset += 180f;
+            else if (holding) relativeRotation = relativeRotation * Quaternion.Euler(0f, 180f, 0f);
         }
 
         /// <summary>
@@ -394,6 +440,7 @@ namespace SpellSimulator.Player
             holding = false;
             pinRequested = false;
             anchored = false;
+            yawOnly = false;
             held = null;
             grabbable = null;
             // Despues de limpiar: quien escuche HeldChanged ve el movedor ya libre.

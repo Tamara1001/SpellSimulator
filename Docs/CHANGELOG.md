@@ -5,6 +5,20 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-10 — Tanda 26 (PC2): arreglos de la prueba multijugador y pedidos de Tamara
+
+- **ctrlz25:** Ctrl solo agacha si se mantiene 0,2 s sin otra tecla de atajo; Ctrl+Z, Ctrl+Y o Tab no agachan ni mueven los brazos.
+- **altura25b (jugadores gigantes):** en PC la altura del cuerpo se medía de la cámara del menú (~2×). Todos los cuerpos usan 1,75 m y se ignoran alturas fuera de 1,2–2,1 m que lleguen por red.
+- **rendimiento25a:** Quest Media sin SSAO, follaje de Quest y Web un escalón más cerca, sello calculado una vez por tramo.
+- **red25b (desconexiones):** WebGL con `ExplicitlyThrownExceptionsOnly` (antes cualquier excepción de red tiraba «Uncaught» y crasheaba), `.jspre` que filtra el alert «not granted», cola del transporte de 512 también en Quest, detector de congelamientos.
+- **salas26:** salas privadas, fuera del buscador, con código de 6 caracteres para dictar (Tu sala y pausa); teclado en VR.
+- **tiro26:** tiro cargado con Q en PC/WEB: un toque tira cerca, mantener carga hasta 1 s; barrita bajo la mira.
+- **lentes26:** las lentes de tinta leen sin lanzar el lienzo con dibujo más cercano y muestran sigilo y signos con su %.
+- **plumas26:** portaplumas con pluma junto a cada lienzo de tutorial y tintero fijo (smoke: pluma a menos de 2 m).
+- **contorno26:** el contorno de apuntado no pinta dentro de papeles y atriles; ya no tapa la tinta.
+- **archivo26:** la lámpara del Archivo se enciende con el hechizo de luz y alumbra 150 s; `archive.region` se completa.
+- **brushbuddy26:** el Brushbuddy agarrado se puede rotar y cae y rueda recto, sin enterrar la cola.
+- EditMode 2074/2074 en la PC2. Pendiente en la PC1: Build, Generate Lighting (APV), Play y builds.
 ## 2026-12-10 — luz26c: Adaptive Probe Volumes y luces fijas horneadas
 
 - **Shaders:** `StylizedLit` y `StylizedFoliage` samplean las APV por píxel (`ProbeAmbient.hlsl`, variantes `PROBE_VOLUMES_L1/L2`). Sin datos

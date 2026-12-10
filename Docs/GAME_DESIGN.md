@@ -119,6 +119,9 @@ trabado o muy lejos, reaparece detrás del jugador cuando nadie lo mira. En mult
 y los demás ven una copia que lo sigue a él, con los mismos gestos, sustos y festejos.
 Además (2026-12-08): **se asusta** y recula si aparece un hechizo muy cerca de él, **festeja** con dos saltos cuando lanzás bien un
 sello y, si te quedás quieta unos segundos, **se acerca curioso** ladeando la cabeza.
+**Se agarra** como los objetos grandes y cuelga de la cabeza. Agarrado **se gira** (2026-12-10) con los mismos controles que lo demás:
+en PC clic derecho + mouse de costado o Shift + rueda, en VR girando la muñeca. Como cuelga, gira solo sobre la vertical. Al soltarlo
+cae y rueda **recto y estirado**, sin que la cola atraviese el piso.
 
 ## Multijugador: contacto entre jugadores (2026-12-08)
 En VR, un **manotazo** rápido (la mano a 2,2 m/s o más) a otro jugador lo empuja hacia donde iba la mano y, en Libre, le saca un poco de vida.

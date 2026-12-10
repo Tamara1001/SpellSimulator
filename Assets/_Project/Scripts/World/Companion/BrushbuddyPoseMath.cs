@@ -60,6 +60,18 @@ namespace SpellSimulator.World.Companion
             for (int i = 0; i < n; i++) weights[i] /= sum;
         }
 
+        /// <summary>
+        /// brushbuddy26: cae o rueda (lo soltaron, lo tiró el viento): va recto y estirado como la cápsula que rueda, así la cola no atraviesa
+        /// el piso. Agarrado también está en Airborne (para la red), pero cuelga de la mano (BrushbuddyGrabMath.DanglePose): no cuenta.
+        /// </summary>
+        public static bool Tumbling(BuddyState state, bool held) => state == BuddyState.Airborne && !held;
+
+        /// <summary>Qué tan rápido se estira al empezar a caer, y se vuelve a parar al aterrizar (1/s).</summary>
+        public const float TumbleBlend = 8f;
+
+        /// <summary>Cuánto queda de la pose (erguido, serpenteo, mirar, ladear) según <paramref name="tumble"/> (0 = en el piso, 1 = rodando).</summary>
+        public static float TumbleKeep(float tumble) => 1f - Mathf.Clamp01(tumble);
+
         /// <summary>Hueso cuyo pivote está sobre las patitas traseras (Spine_5; las patitas cuelgan de Spine_4, 2,5 cm atrás): ahí se planta el rig.</summary>
         public const int RearLegBone = 5;
 
