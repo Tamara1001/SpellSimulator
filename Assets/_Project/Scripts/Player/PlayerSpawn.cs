@@ -23,6 +23,13 @@ namespace SpellSimulator.Player
         /// <summary>El jugador reaparecio en el nexo.</summary>
         public static event Action<PlayerSpawn> Respawned;
 
+        /// <summary>inicio27: empezo una partida (<see cref="Begin"/>); true si salteo el tutorial. En una sala da el kit inicial (NetStarterKit).</summary>
+        public static event Action<PlayerSpawn, bool> Started;
+
+        /// <summary>inicio27: id con el que se eligio el ultimo lugar del nexo (-1 si no se lo puso en el nexo) y donde quedo.</summary>
+        public int NexusPlacedAs { get; private set; } = -1;
+        public Vector3 NexusPlacedAt { get; private set; }
+
         // VR: durante unos segundos tras ubicar al jugador, la cabeza se mantiene en el punto de aparicion aunque el tracking
         // llegue tarde o se recentre (el visor recien puesto, o el boton de recentrar del casco).
         private const float SettleSeconds = 2.5f, HeadTolerance = 0.05f;
@@ -200,6 +207,7 @@ namespace SpellSimulator.Player
             Vector3 position = SpawnRules.Start(skipTutorial, out float yaw);
             if (skipTutorial) position = NexusHere(); // mpbarrido25: en red, cada jugador en su lugar del nexo
             Place(position, yaw);
+            NoteNexus(skipTutorial);
             guardUntil = skipTutorial ? -1f : Time.unscaledTime + SpawnRules.SpawnGuardSeconds;
             guardPoint = position;
             guardYaw = yaw;
@@ -214,6 +222,7 @@ namespace SpellSimulator.Player
                 else tutorial.Begin();
             }
             Debug.Log(skipTutorial ? "[Spawn] tutorial salteado: el jugador aparece en el nexo" : "[Spawn] el jugador empieza el tutorial en la terraza", this);
+            Started?.Invoke(this, skipTutorial);
         }
 
         /// <summary>
@@ -224,6 +233,7 @@ namespace SpellSimulator.Player
         {
             guardUntil = -1f;
             Place(NexusHere(), SpawnRules.NexusYaw);
+            NoteNexus(true);
             if (movement != null) movement.Hold(true);
         }
 
@@ -232,6 +242,7 @@ namespace SpellSimulator.Player
         {
             guardUntil = -1f;
             Place(NexusHere(), SpawnRules.NexusYaw);
+            NoteNexus(true);
             Debug.Log("[Spawn] el jugador reaparece en el nexo", this);
             Respawned?.Invoke(this);
         }
@@ -241,6 +252,7 @@ namespace SpellSimulator.Player
         {
             guardUntil = -1f;
             Place(position, yaw);
+            NoteNexus(false);
         }
 
         /// <summary>
@@ -249,6 +261,20 @@ namespace SpellSimulator.Player
         /// </summary>
         private static Vector3 NexusHere() =>
             Net.NetSession.InRoom ? SpawnRules.NexusFor(Core.PlayerRegistry.LocalOwnerId) : SpawnRules.Nexus;
+
+        private void NoteNexus(bool atNexus)
+        {
+            NexusPlacedAs = atNexus ? (Net.NetSession.InRoom ? Core.PlayerRegistry.LocalOwnerId : 0) : -1;
+            NexusPlacedAt = transform.position;
+        }
+
+        /// <summary>inicio27: deja al jugador en su lugar del nexo de la sala (o el de siempre, sin red), sin la guarda de la terraza ni avisos.</summary>
+        public void PlaceAtNexus()
+        {
+            guardUntil = -1f;
+            Place(NexusHere(), SpawnRules.NexusYaw);
+            NoteNexus(true);
+        }
 
         private void Place(Vector3 position, float yaw)
         {

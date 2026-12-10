@@ -5,6 +5,11 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-10 — inicio27 y arreglo de la goma (PC2)
+
+- **inicio27:** antes de entrar a una sala el mundo del modo Libre seguía vivo detrás del menú, y al entrar a otra sala se heredaban posición y estado. Ahora se limpia antes de conectar, en VR se aparece en el nexo de la sala y al salir se limpia con la sesión ya cerrada. En multijugador con el tutorial salteado se empieza con pluma y tintero guardados en el inventario.
+- **Goma (rendimiento26b):** el lote de sellos se dibujaba con `Graphics.DrawMeshNow`, que en URP toma la matriz de la última cámara y no la de `GL.LoadPixelMatrix`: según el estado podía no dibujar nada y la goma borraba toda la tinta. Ahora va en modo inmediato (`GL.QUADS`, un solo SetPass); el test de píxeles contra sello por sello pasa.
+- EditMode 2108/2108 en la PC2.
 ## 2026-12-09 — Trailer: grabador de partida y fantasmas que la repiten
 
 - **Grabar partida** (`SpellSimulator/Trailer/Grabar partida`, Docs/TRAILER_GUION.md): en Play, **F10** empieza un acto (o corta y empieza el

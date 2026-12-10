@@ -1,12 +1,11 @@
 using System.Collections.Generic;
 using UnityEngine;
-using UnityEngine.Rendering;
 
 namespace SpellSimulator.Canvas
 {
     /// <summary>
-    /// rendimiento26 (C1 de la auditoría de CPU): junta los sellos de tinta de un redibujo en una sola malla de quads y la dibuja con
-    /// <see cref="Graphics.DrawMeshNow(Mesh, Matrix4x4)"/>, en lugar de un <see cref="Graphics.DrawTexture(Rect, Texture, Material)"/>
+    /// rendimiento26 (C1 de la auditoría de CPU): junta los sellos de tinta de un redibujo en un solo lote de quads dibujado en modo inmediato
+    /// (GL.Begin(GL.QUADS), un solo SetPass), en lugar de un <see cref="Graphics.DrawTexture(Rect, Texture, Material)"/>
     /// por sello (un sello completo son 1.000-3.000 llamadas al borrar con la goma o deshacer). El pincel (SpellSimulator/InkBrush) solo
     /// usa la posición y las UV del quad (disco suave con BlendOp Min/Max), así que la malla da los mismos píxeles: lo compara
     /// <c>InkStampBatchTests</c>. Un material con otro shader (que podría leer <c>_MainTex</c> o el color de vértice que pone
@@ -17,13 +16,11 @@ namespace SpellSimulator.Canvas
     {
         /// <summary>Shader que se puede juntar en una malla.</summary>
         public const string BatchableShader = "SpellSimulator/InkBrush";
-        /// <summary>Sellos por malla: 4 vértices cada uno, por debajo de los 65.535 de los índices de 16 bits.</summary>
+        /// <summary>Sellos por lote antes de vaciarlo.</summary>
         public const int MaxStamps = 16000;
 
         private readonly List<Vector3> vertices = new List<Vector3>(4 * 1024);
         private readonly List<Vector2> uvs = new List<Vector2>(4 * 1024);
-        private readonly List<int> triangles = new List<int>(6 * 1024);
-        private Mesh mesh;
         private Material material;
 
         /// <summary>Sellos juntados que todavía no se dibujaron.</summary>
@@ -49,12 +46,9 @@ namespace SpellSimulator.Canvas
         {
             if (material != m || Pending >= MaxStamps) Flush();
             material = m;
-            int v = vertices.Count;
             Corners(rect, out Vector3 a, out Vector3 b, out Vector3 c, out Vector3 d);
             vertices.Add(a); vertices.Add(b); vertices.Add(c); vertices.Add(d);
             uvs.Add(new Vector2(0f, 0f)); uvs.Add(new Vector2(0f, 1f)); uvs.Add(new Vector2(1f, 1f)); uvs.Add(new Vector2(1f, 0f));
-            triangles.Add(v); triangles.Add(v + 1); triangles.Add(v + 2);
-            triangles.Add(v); triangles.Add(v + 2); triangles.Add(v + 3);
         }
 
         /// <summary>Dibuja lo juntado (con la textura y la matriz que estén activas) y vacía el lote.</summary>
@@ -65,17 +59,19 @@ namespace SpellSimulator.Canvas
                 Clear();
                 return;
             }
-            if (mesh == null)
-            {
-                mesh = new Mesh { name = "SellosDeTinta", indexFormat = IndexFormat.UInt16 };
-                mesh.MarkDynamic();
-            }
-            mesh.Clear();
-            mesh.SetVertices(vertices);
-            mesh.SetUVs(0, uvs);
-            mesh.SetTriangles(triangles, 0, false);
+            // GL inmediato (un SetPass y un solo lote de quads) y no Graphics.DrawMeshNow: en URP, DrawMeshNow toma la matriz de vista y
+            // proyección de la última cámara y no la de GL.LoadPixelMatrix, así que según el estado del Editor no dibujaba nada (la goma
+            // borraba toda la tinta). Lo detectó InkStampBatchTests en la PC2 (2026-12-10).
             material.SetPass(0);
-            Graphics.DrawMeshNow(mesh, Matrix4x4.identity);
+            GL.Begin(GL.QUADS);
+            for (int i = 0; i < vertices.Count; i++)
+            {
+                Vector2 uv = uvs[i];
+                Vector3 p = vertices[i];
+                GL.TexCoord2(uv.x, uv.y);
+                GL.Vertex3(p.x, p.y, p.z);
+            }
+            GL.End();
             Clear();
         }
 
@@ -83,7 +79,6 @@ namespace SpellSimulator.Canvas
         {
             vertices.Clear();
             uvs.Clear();
-            triangles.Clear();
         }
 
         /// <summary>Libera la malla (al destruir el lienzo).</summary>
@@ -91,10 +86,6 @@ namespace SpellSimulator.Canvas
         {
             Clear();
             material = null;
-            if (mesh == null) return;
-            if (Application.isPlaying) Object.Destroy(mesh);
-            else Object.DestroyImmediate(mesh);
-            mesh = null;
         }
     }
 }

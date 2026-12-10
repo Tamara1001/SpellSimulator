@@ -82,6 +82,7 @@ namespace SpellSimulator.Net
         private NetCast castSync;
         private NetLab labSync; // labred25: el laboratorio compartido
         private NetTutorial tutorialSync; // mpbarrido25d: los ejercicios de física del tutorial los avisa el anfitrión
+        private NetStarterKit starterKit; // inicio27: pluma y tintero iniciales en el inventario con el tutorial salteado
         private NetDuel duel;
         private NetReactiveSync reactiveSync;
         private NetEffectsSync effectsSync;
@@ -173,6 +174,8 @@ namespace SpellSimulator.Net
             labSync.Begin();
             tutorialSync = new NetTutorial(nm);
             tutorialSync.Begin();
+            starterKit = new NetStarterKit(nm, this);
+            starterKit.Begin();
             reactiveSync = new NetReactiveSync(nm);
             reactiveSync.Begin();
             effectsSync = new NetEffectsSync(nm);
@@ -206,6 +209,7 @@ namespace SpellSimulator.Net
             if (contact != null) { contact.End(); contact = null; }
             if (labSync != null) { labSync.End(); labSync = null; }
             if (tutorialSync != null) { tutorialSync.End(); tutorialSync = null; }
+            if (starterKit != null) { starterKit.End(); starterKit = null; }
             if (castSync != null) { castSync.End(); castSync = null; }
             if (canvasSync != null) { canvasSync.End(); canvasSync = null; }
             if (nm != null && nm.CustomMessagingManager != null)
@@ -285,6 +289,7 @@ namespace SpellSimulator.Net
             StepBodies(Time.fixedDeltaTime);
             // Saliendo: el reinicio local (lienzos en blanco, objetos a su lugar) no se manda a la sala (borraba los lienzos del anfitrion).
             if (NetSession.IsLeaving || nm.ShutdownInProgress) return;
+            if (starterKit != null) starterKit.Tick();
             if (canvasSync != null) canvasSync.Tick(Time.fixedDeltaTime);
             if (labSync != null) labSync.Tick(Time.fixedDeltaTime);
             if (reactiveSync != null) reactiveSync.Tick(Time.fixedDeltaTime);
@@ -540,6 +545,7 @@ namespace SpellSimulator.Net
                 ServerFinishHold(b, b.Rb.position, b.Rb.rotation, Vector3.zero, Vector3.zero, false);
                 if (stowed && b.TryGetComponent(out Respawnable respawnable)) respawnable.Respawn("su dueño se fue de la sala");
             }
+            if (starterKit != null) starterKit.OnClientLeft(clientId); // inicio27: su pluma del kit no queda suelta
         }
 
         // ---------------------------------------------------------------- agarre (hooks locales)
@@ -1148,6 +1154,16 @@ namespace SpellSimulator.Net
         }
 
         // ---------------------------------------------------------------- consulta (pruebas)
+
+        /// <summary>inicio27: el cuerpo con ese id (false si no hay, por ejemplo si la copia todavía no llegó).</summary>
+        public bool TryGetBodyById(ushort id, out NetBody body) => byId.TryGetValue(id, out body) && body != null;
+
+        /// <summary>inicio27: el cuerpo registrado de ese objeto (false si no es un cuerpo de la sala).</summary>
+        public bool TryGetBodyOf(GameObject go, out NetBody body)
+        {
+            body = go != null ? go.GetComponent<NetBody>() : null;
+            return body != null && byId.TryGetValue(body.Id, out NetBody known) && known == body;
+        }
 
         /// <summary>Posicion del cuerpo con ese nombre (null si no hay): para que los bots y el harness comparen lo que ve cada maquina.</summary>
         public bool TryGetBody(string objectName, out NetBody body)
