@@ -5,6 +5,17 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-10 — luz26b: lejanía con la luz horneada en vértices (StylizedFar)
+
+- Shader nuevo `SpellSimulator/StylizedFar`: color de vértice × tinte + niebla. No tiene luces realtime, sombras, rim ni pase de tinta.
+  Trae los pases DepthOnly y DepthNormals.
+- `FarLightingBake` (al final de Build, antes de `MeshReadability`; menú «Hornear luz de la lejanía»):
+  - Hornea en el color de vértice del cordón `FarRange` y de los `MountainPines_*` la misma luz de StylizedLit: N·L suave, ambiente Trilight, tinte y saturación de la sombra.
+  - Suma la sombra de un raycast al sol (antes la lejanía no tenía sombra: quedaba fuera de la distancia de sombras).
+  - Les pone `StylizedFar.mat`.
+  - Lógica pura en `FarLightingMath`, con `FarLightingTests`.
+- Si el tono no calza con lo cercano, se ajusta con `_Tint` del material, sin rehornear.
+
 ## 2026-12-10 — luz26a: niebla antes y sombras solo donde aportan
 
 - Niebla lineal desde 40 m (antes 60); el final sigue en 240 m (`MapBuilder.FogStart/FogEnd`). Funde de a poco la lejanía de luz26b/d.
