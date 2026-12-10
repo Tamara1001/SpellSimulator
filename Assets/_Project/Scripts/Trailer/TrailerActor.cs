@@ -156,6 +156,7 @@ namespace SpellSimulator.Trailer
 
             Vector3 start = anchor + TrailerMath.Vec(spec.start);
             transform.SetPositionAndRotation(GroundFromAbove(start), Quaternion.Euler(0f, yaw, 0f));
+            if (!string.IsNullOrEmpty(spec.replay)) SetupReplay(spec, start);
 
             Head = new GameObject("Cabeza").transform;
             Head.SetParent(transform, false);
@@ -175,6 +176,7 @@ namespace SpellSimulator.Trailer
             AvatarAppearance look = source != null ? source.CreateRemote(pivot, out _, out pose) : null;
             if (look == null) Debug.LogWarning($"[Trailer] {name}: no se pudo armar el cuerpo del vestidor.", this);
             else if (spec.look != null && spec.look.Length >= 6) look.ApplyLook(spec.look);
+            else if (replay != null) look.ApplyLook(ReplayLook(spec.replayVariant));
 
             Canvas = CloneCanvas(spec.canvas);
             // El papel de la escena emite siempre por un lado fijo; el del actor, del lado contrario a quien lanza (sale para adelante
@@ -206,6 +208,7 @@ namespace SpellSimulator.Trailer
         {
             alive += dt;
             sinceCast += dt;
+            if (replay != null) { AdvanceReplay(dt); return; }
             RunAction(dt);
             float k = 1f - Mathf.Exp(-CanvasRate * dt);
             present = Mathf.Lerp(present, presentTarget, k);
@@ -365,6 +368,185 @@ namespace SpellSimulator.Trailer
             Debug.Log($"[Trailer] {name} lanza: valido {spell.valid}, activo {spell.active}, elemento {spell.element}");
         }
 
+        // ================================================================ repetición de la partida grabada (Docs/TRAILER_GUION.md)
+
+        private TrailerSession replay;
+        private float replayClock, replayEnd, replayTurnDeg, lastInkAt = -99f;
+        private Vector3 replayOrigin, replayPlace;
+        private int replayInk, replayEvent, shownCanvas = -1;
+        private bool replayCanvasOn, replayStarted;
+        /// <summary>Más lejos que esto (m, en el piso) el lienzo grabado era del mundo: el papel del fantasma va a <see cref="ReplayHoldReach"/>.</summary>
+        private const float ReplayMaxReach = 0.7f, ReplayHoldReach = 0.5f;
+        private Vector3 replayCenter, replayRight, replayUp;
+        /// <summary>Trazos de cada lienzo grabado (por índice de lienzo): el fantasma tiene un solo papel y muestra el último que usó.</summary>
+        private readonly List<List<List<Vector2>>> replayStrokes = new List<List<List<Vector2>>>();
+        private readonly List<float> replayWidths = new List<float>();
+
+        /// <summary>Carga la partida y deja al fantasma en su primer cuadro (lo que pasó antes de <c>replayFrom</c> se aplica sin lanzar).</summary>
+        private void SetupReplay(TrailerActorSpec spec, Vector3 start)
+        {
+            string path = System.IO.Path.Combine(Application.dataPath, "..", "Recordings", spec.replay + ".json");
+            replay = TrailerSession.Load(path);
+            if (replay == null || replay.frames.Count == 0)
+            {
+                Debug.LogWarning($"[Trailer] {spec.name}: no está la partida {path}; queda quieto.", this);
+                replay = null;
+                return;
+            }
+            replayClock = Mathf.Max(0f, spec.replayFrom);
+            replayEnd = spec.replayTo > 0f ? spec.replayTo : replay.seconds;
+            replayTurnDeg = spec.replayTurn;
+            SessionFrame f0 = TrailerSessionMath.Sample(replay.frames, replayClock);
+            replayOrigin = f0.root;
+            replayPlace = spec.start != null && spec.start.Length >= 2 ? GroundFromAbove(start) : f0.root;
+            yaw = f0.yaw + replayTurnDeg;
+            transform.SetPositionAndRotation(ReplayPoint(f0.root), Quaternion.Euler(0f, yaw, 0f));
+        }
+
+        private int[] ReplayLook(int variant)
+        {
+            var counts = new int[6];
+            for (int i = 0; i < 6; i++) counts[i] = AvatarAppearance.Count((AvatarOption)i);
+            return TrailerSessionMath.LookVariant(replay.look, variant, counts);
+        }
+
+        /// <summary>Posición grabada llevada al lugar del fantasma (la altura sigue a la grabación: saltos y vuelos incluidos).</summary>
+        private Vector3 ReplayPoint(Vector3 recorded)
+        {
+            Vector3 p = TrailerSessionMath.Relocate(recorded, replayOrigin, replayPlace, replayTurnDeg);
+            p.y = recorded.y + (replayPlace.y - replayOrigin.y);
+            return p;
+        }
+
+        private void AdvanceReplay(float dt)
+        {
+            bool first = !replayStarted;
+            replayStarted = true;
+            if (!first && replayClock < replayEnd) replayClock = Mathf.Min(replayEnd, replayClock + dt);
+            // tinta y eventos hasta ahora (al empezar, lo anterior a replayFrom sin lanzar)
+            while (replayInk < replay.ink.Count || replayEvent < replay.events.Count)
+            {
+                float ti = replayInk < replay.ink.Count ? replay.ink[replayInk].t : float.MaxValue;
+                float te = replayEvent < replay.events.Count ? replay.events[replayEvent].t : float.MaxValue;
+                if (Mathf.Min(ti, te) > replayClock) break;
+                if (ti <= te) ApplyInk(replay.ink[replayInk++]);
+                else ApplyEvent(replay.events[replayEvent++], !first);
+            }
+
+            SessionFrame f = TrailerSessionMath.Sample(replay.frames, replayClock);
+            yaw = f.yaw + replayTurnDeg;
+            Quaternion body = Quaternion.Euler(0f, yaw, 0f);
+            transform.SetPositionAndRotation(ReplayPoint(f.root), body);
+            replayCanvasOn = f.canvas >= 0 && Canvas != null;
+            if (replayCanvasOn)
+            {
+                if (f.canvas != shownCanvas) ShowCanvas(f.canvas);
+                // un atril o un lienzo del mundo queda lejos del cuerpo: el fantasma lo dibuja en su hoja, en las manos, con la misma orientación
+                Vector3 c = f.canvasCenter;
+                var flat = new Vector3(c.x, 0f, c.z);
+                if (flat.magnitude > ReplayMaxReach) { c = flat.normalized * ReplayHoldReach; c.y = Mathf.Clamp(f.canvasCenter.y, 0.2f, 0.65f); }
+                replayCenter = transform.position + body * c;
+                replayRight = body * f.canvasAxisX;
+                replayUp = body * f.canvasAxisY;
+            }
+            drawing = replayClock - lastInkAt < 0.3f;
+            float k = 1f - Mathf.Exp(-CanvasRate * dt);
+            present = 0f;
+            lowered = Mathf.Lerp(lowered, replayCanvasOn ? 0f : 1f, first ? 1f : k);
+            PlaceCanvas();
+            UpdateHands(dt);
+            UpdatePenMotes(dt);
+            UpdateBuddy(dt, first);
+            if (pose != null)
+            {
+                Quaternion headLocal = Quaternion.Euler(f.pitch, f.lookYaw, 0f);
+                Head.localRotation = headLocal;
+                pose.Tick(dt, headLocal, leftWrist, rightWrist, false, false, default, Canvas != null, Canvas != null || pen != null);
+            }
+        }
+
+        private List<List<Vector2>> StrokesOf(int canvas)
+        {
+            while (replayStrokes.Count <= canvas) { replayStrokes.Add(new List<List<Vector2>>()); replayWidths.Add(0f); }
+            return replayStrokes[canvas];
+        }
+
+        private void ApplyInk(SessionInk ink)
+        {
+            List<List<Vector2>> strokes = StrokesOf(ink.canvas);
+            while (strokes.Count <= ink.stroke) strokes.Add(new List<Vector2>());
+            List<Vector2> pts = strokes[ink.stroke];
+            if (ink.from == 0) pts.Clear();
+            else if (pts.Count > ink.from) pts.RemoveRange(ink.from, pts.Count - ink.from);
+            int before = pts.Count;
+            pts.AddRange(ink.points);
+            replayWidths[ink.canvas] = ink.width;
+            lastInkAt = ink.t;
+            if (Canvas == null) return;
+            if (ink.canvas != shownCanvas) { ShowCanvas(ink.canvas); return; } // ShowCanvas ya lo pinta todo
+            float w = ink.width > 0f ? ink.width : InkWidth;
+            for (int i = before; i < pts.Count; i++) Canvas.DrawAt(pts[i], i == 0, w);
+            penUv = pts[pts.Count - 1];
+            SyncSession(ink.canvas);
+        }
+
+        private void ApplyEvent(SessionEvent e, bool live)
+        {
+            if (e.type == "trim" && e.canvas >= 0)
+            {
+                List<List<Vector2>> strokes = StrokesOf(e.canvas);
+                if (strokes.Count > e.keep) strokes.RemoveRange(e.keep, strokes.Count - e.keep);
+                if (e.canvas == shownCanvas) ShowCanvas(e.canvas);
+            }
+            else if (e.type == "cast" && live && e.canvas >= 0)
+            {
+                if (e.canvas != shownCanvas) ShowCanvas(e.canvas);
+                Cast();
+                sinceCast = 0f;
+            }
+        }
+
+        /// <summary>Vuelve a pintar el papel con los trazos del lienzo grabado <paramref name="canvas"/> y arma su sesión.</summary>
+        private void ShowCanvas(int canvas)
+        {
+            shownCanvas = canvas;
+            if (Canvas == null) return;
+            Canvas.Clear();
+            List<List<Vector2>> strokes = StrokesOf(canvas);
+            float w = replayWidths[canvas] > 0f ? replayWidths[canvas] : InkWidth;
+            for (int s = 0; s < strokes.Count; s++)
+                for (int i = 0; i < strokes[s].Count; i++) Canvas.DrawAt(strokes[s][i], i == 0, w);
+            SyncSession(canvas);
+        }
+
+        /// <summary>La sesión del papel (lo que reconoce el lanzamiento) igual a los trazos grabados del lienzo.</summary>
+        private void SyncSession(int canvas)
+        {
+            List<List<Vector2>> strokes = StrokesOf(canvas);
+            DrawingSession session = Canvas.Session;
+            while (session.Strokes.Count > strokes.Count) session.Strokes.RemoveAt(session.Strokes.Count - 1);
+            for (int s = 0; s < strokes.Count; s++)
+            {
+                if (s >= session.Strokes.Count) { var st = new Stroke(); st.Points.AddRange(strokes[s]); session.AddStroke(st); continue; }
+                List<Vector2> have = session.Strokes[s].Points;
+                if (have.Count != strokes[s].Count) { have.Clear(); have.AddRange(strokes[s]); }
+            }
+            session.MarkChanged();
+        }
+
+        /// <summary>Gira el papel para que sus ejes de UV queden como los del lienzo grabado y su centro en <paramref name="center"/>.</summary>
+        private void AlignCanvas(Vector3 center, Vector3 axisX, Vector3 axisY)
+        {
+            Transform t = Canvas.transform;
+            t.rotation = Quaternion.identity;
+            Vector3 ux = t.InverseTransformDirection(Canvas.UVToWorld(new Vector2(1f, 0.5f)) - Canvas.UVToWorld(new Vector2(0f, 0.5f)));
+            Vector3 uy = t.InverseTransformDirection(Canvas.UVToWorld(new Vector2(0.5f, 1f)) - Canvas.UVToWorld(new Vector2(0.5f, 0f)));
+            Quaternion from = Quaternion.LookRotation(Vector3.Cross(ux, uy), uy);
+            Quaternion to = Quaternion.LookRotation(Vector3.Cross(axisX, axisY), axisY);
+            t.rotation = to * Quaternion.Inverse(from);
+            t.position += center - Canvas.UVToWorld(new Vector2(0.5f, 0.5f));
+        }
+
         // ================================================================ cuerpo, lienzo y pluma
 
         /// <summary>
@@ -404,6 +586,7 @@ namespace SpellSimulator.Trailer
         private void PlaceCanvas()
         {
             if (Canvas == null) return;
+            if (replay != null && replayCanvasOn) { AlignCanvas(replayCenter, replayRight, replayUp); return; }
             Transform t = Canvas.transform;
             Quaternion body = Quaternion.Euler(0f, floating ? floatYaw : yaw, 0f);
             Vector3 basePos = floating ? floatAt : transform.position;
