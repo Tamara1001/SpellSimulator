@@ -212,6 +212,7 @@ namespace SpellSimulator.UI
             s.Changed -= RefreshNetView; s.Changed += RefreshNetView;
             netStarted = true;
             currentRoom = roomNames[slot];
+            RoomFreshStart.BeforeConnect(); // inicio27: nada del modo Libre pasa a la sala
             bool ok = await s.JoinByIdAsync(roomIds[slot]);
             if (!ok) { netStarted = false; RefreshRooms(); }
             else if (state == State.Net) EnterGameFromNet();
@@ -493,6 +494,7 @@ namespace SpellSimulator.UI
             s.Changed -= RefreshNetView; s.Changed += RefreshNetView;
             netStarted = true;
             currentRoom = NetRoomPick.RoomName(NetSession.PlayerName);
+            RoomFreshStart.BeforeConnect(); // inicio27: la sala se abre con el mundo inicial, sin lo que se tenía en el modo Libre
             bool ok = await s.HostAsync(NetSession.MaxPlayersCoop, netPrivate != null && netPrivate.value);
             if (!ok) netStarted = false;
             else if (state == State.Net) EnterGameFromNet();
@@ -523,6 +525,7 @@ namespace SpellSimulator.UI
             s.Changed -= RefreshNetView; s.Changed += RefreshNetView;
             netStarted = true;
             currentRoom = null;
+            RoomFreshStart.BeforeConnect(); // inicio27: nada del modo Libre pasa a la sala
             bool ok = await s.JoinAsync(netCode.value);
             if (!ok) netStarted = false;
             else if (state == State.Net) EnterGameFromNet();
@@ -532,7 +535,7 @@ namespace SpellSimulator.UI
         {
             if (NetSession.Exists) NetSession.Instance.Leave();
             currentRoom = null;
-            ResetWorldAfterNet();
+            StartCoroutine(RoomFreshStart.AfterLeave()); // inicio27: cuando la sesión ya se cerró del todo
         }
 
         private void ReconnectClicked()
@@ -546,7 +549,10 @@ namespace SpellSimulator.UI
             currentRoom = room; // es la misma sala de antes
         }
 
-        /// <summary>Al salir de una sala (o perderla) el mundo vuelve a su estado inicial: no hay guardado de partida.</summary>
+        /// <summary>
+        /// Al salir de una sala (o perderla) el mundo vuelve a su estado inicial: no hay guardado de partida. inicio27: el menú usa
+        /// <see cref="RoomFreshStart.AfterLeave"/>, que además espera a que se cierre la sesión y vacía manos y cartuchos.
+        /// </summary>
         public static void ResetWorldAfterNet()
         {
             var world = Object.FindFirstObjectByType<Reactions.MagicWorld>();
@@ -557,7 +563,7 @@ namespace SpellSimulator.UI
         private void OnNetLost(string reason)
         {
             netStarted = false;
-            ResetWorldAfterNet();
+            StartCoroutine(RoomFreshStart.AfterLeave()); // inicio27
             if (state == State.Playing) ShowMenu();
             if (state == State.Menu) OpenNet();
         }
@@ -572,12 +578,16 @@ namespace SpellSimulator.UI
             // mpbarrido25: en una sala no se ofrece el tutorial (sus objetos son compartidos); «Volver al juego» va directo.
             tutorialAsked = true;
             // En PC, cada jugador aparece en su lugar del nexo y el tutorial queda salteado (puerta destrabada).
+            // inicio27: en VR también se lo pone en el nexo de la sala y quieto (antes seguía donde había quedado en la partida anterior);
+            // EnterSandbox le pregunta por el tutorial, como siempre en VR (KI-190), y al elegir PlayerSpawn.Begin lo ubica.
+            // El kit inicial (pluma y tintero guardados) lo da NetStarterKit cuando PlayerSpawn.Begin arranca con el tutorial salteado.
             try
             {
-                if (!PlatformDetector.IsVR)
+                PlayerSpawn spawn = FindFirstObjectByType<PlayerSpawn>();
+                if (spawn != null)
                 {
-                    PlayerSpawn spawn = FindFirstObjectByType<PlayerSpawn>();
-                    if (spawn != null) spawn.Begin(true);
+                    if (PlatformDetector.IsVR && bound) spawn.HoldAtNexus();
+                    else spawn.Begin(true);
                 }
             }
             catch (System.Exception e) { Debug.LogException(e, this); }
