@@ -9,6 +9,9 @@ namespace SpellSimulator.UI
     /// inactivo), lo lleva a un escenario lejano en una capa dedicada y lo fotografia con una camara ortografica oculta
     /// a una RenderTexture de 128x128 con fondo transparente. Funciona en build y con objetos desactivados (guardados en
     /// la barra). Si el objeto no tiene nada que dibujar devuelve null y la HUD usa su color (IHudInfo.HudColor).
+    /// rendimiento26 (C4 de la auditoría de CPU): la foto se guarda por aspecto (<see cref="Signature"/>: mallas, materiales, escala y pose de
+    /// sus partes) y no por instancia. Un objeto que reaparece o se reabastece (SupplyPoint, CanvasRestocker, RecyclingStation) usa la foto de
+    /// otro igual en lugar de volver a instanciar y fotografiar (Camera.Render de URP) en ese cuadro.
     /// </summary>
     public static class ItemIcons
     {
@@ -17,7 +20,12 @@ namespace SpellSimulator.UI
         public const int IconLayer = 31;
 
         private static readonly Vector3 StagePosition = new Vector3(0f, -4000f, 0f);
-        private static readonly Dictionary<GameObject, RenderTexture> cache = new Dictionary<GameObject, RenderTexture>();
+        /// <summary>Aspecto de cada objeto ya visto.</summary>
+        private static readonly Dictionary<GameObject, int> cache = new Dictionary<GameObject, int>();
+        /// <summary>Foto de cada aspecto (null = no tiene nada que dibujar). Es la dueña de las RenderTexture.</summary>
+        private static readonly Dictionary<int, RenderTexture> icons = new Dictionary<int, RenderTexture>();
+        private static readonly List<MeshFilter> filters = new List<MeshFilter>(16);
+        private static readonly List<Material> materials = new List<Material>(8);
         private static readonly List<Component> components = new List<Component>(32);
         private static readonly List<Renderer> renderers = new List<Renderer>(16);
         private static readonly List<GameObject> stale = new List<GameObject>(8);
@@ -29,34 +37,75 @@ namespace SpellSimulator.UI
         public static Texture Get(GameObject item)
         {
             if (item == null) return null;
-            if (cache.TryGetValue(item, out RenderTexture rt))
+            if (!cache.TryGetValue(item, out int signature))
+            {
+                PruneDestroyed();
+                signature = Signature(item);
+                cache[item] = signature;
+            }
+            if (icons.TryGetValue(signature, out RenderTexture rt))
             {
                 if (rt == null) return null;
                 if (rt.IsCreated()) return rt;
             }
-            PruneDestroyed();
             rt = Render(item, rt);
-            cache[item] = rt;
+            icons[signature] = rt;
             return rt;
+        }
+
+        /// <summary>
+        /// Aspecto del objeto: las mallas y materiales de sus MeshRenderer (lo único que se fotografía), la escala del objeto y la pose de
+        /// cada parte respecto de él. Dos objetos con el mismo aspecto comparten la foto. Solo se calcula la primera vez que se ve el objeto.
+        /// </summary>
+        private static int Signature(GameObject item)
+        {
+            Transform root = item.transform;
+            Matrix4x4 toRoot = root.worldToLocalMatrix;
+            item.GetComponentsInChildren(true, filters);
+            unchecked
+            {
+                int h = 17 * 31 + filters.Count;
+                Vector3 s = root.lossyScale;
+                h = h * 31 + Mathf.RoundToInt(s.x * 1000f);
+                h = h * 31 + Mathf.RoundToInt(s.y * 1000f);
+                h = h * 31 + Mathf.RoundToInt(s.z * 1000f);
+                for (int i = 0; i < filters.Count; i++)
+                {
+                    MeshFilter f = filters[i];
+                    h = h * 31 + (f.sharedMesh != null ? f.sharedMesh.GetInstanceID() : 0);
+                    if (f.TryGetComponent(out MeshRenderer r))
+                    {
+                        r.GetSharedMaterials(materials);
+                        for (int m = 0; m < materials.Count; m++) h = h * 31 + (materials[m] != null ? materials[m].GetInstanceID() : 0);
+                        h = h * 31 + (r.enabled ? 1 : 0);
+                    }
+                    Matrix4x4 local = toRoot * f.transform.localToWorldMatrix;
+                    for (int k = 0; k < 12; k++) h = h * 31 + Mathf.RoundToInt(local[k] * 1000f);
+                    h = h * 31 + (f.gameObject.activeSelf ? 1 : 0);
+                }
+                filters.Clear();
+                materials.Clear();
+                return h;
+            }
         }
 
         /// <summary>Vuelve a fotografiar el objeto la proxima vez que se pida (cambio de forma o de material).</summary>
         public static void Invalidate(GameObject item)
         {
-            if (item == null || !cache.TryGetValue(item, out RenderTexture rt)) return;
+            if (item == null || !cache.TryGetValue(item, out int signature)) return;
             cache.Remove(item);
-            if (rt != null) { rt.Release(); Object.Destroy(rt); }
+            // La foto vieja se borra solo si ningún otro objeto tiene ese aspecto.
+            foreach (var pair in cache) if (pair.Value == signature && pair.Key != null) return;
+            if (icons.TryGetValue(signature, out RenderTexture rt) && rt != null) { rt.Release(); Object.Destroy(rt); }
+            icons.Remove(signature);
         }
 
+        /// <summary>Olvida los objetos destruidos (las fotos quedan: las puede usar otro igual que aparezca).</summary>
         private static void PruneDestroyed()
         {
             stale.Clear();
             foreach (var pair in cache) if (pair.Key == null) stale.Add(pair.Key);
-            foreach (var key in stale)
-            {
-                if (cache.TryGetValue(key, out RenderTexture rt) && rt != null) { rt.Release(); Object.Destroy(rt); }
-                cache.Remove(key);
-            }
+            foreach (var key in stale) cache.Remove(key);
         }
 
         private static RenderTexture Render(GameObject item, RenderTexture reuse)

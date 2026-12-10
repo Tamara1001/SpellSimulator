@@ -5,6 +5,11 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-10 — Rendimiento (PC2): menú nuevo de Ajustes › Rendimiento y goma más barata
+
+- **rendimiento26a:** presets Bajo / Medio / Alto / Ultra (Ultra solo en PC) con valores por plataforma; tocar una fila suelta pasa a «Personalizado». 5 grupos plegables (Imagen, Mundo, Efectos, Gente y física, Avanzado), una página por grupo en VR, costo ●/●●/●●● por fila y filas ocultas si la plataforma no las usa. Filas nuevas: FPS 30/60, densidad del pasto, ambiente vivo, espejo (Apagado/Cerca/Normal), foveated, frecuencia del visor (necesita la feature OpenXR «SpellSimulator: frecuencia del visor»), jugadores lejanos, escombros y pausa con la pestaña oculta. Los ajustes guardados se migran. Arregla que el follaje solo se ocultara en BushGroups.
+- **rendimiento26b:** la goma redibuja con una sola malla de quads y como mucho cada 2 cuadros (test de píxeles contra sello por sello); `ItemIcons` cachea por aspecto.
+- EditMode 2094/2094 en la PC2.
 ## 2026-12-10 — Tanda 26 (PC2): arreglos de la prueba multijugador y pedidos de Tamara
 
 - **ctrlz25:** Ctrl solo agacha si se mantiene 0,2 s sin otra tecla de atajo; Ctrl+Z, Ctrl+Y o Tab no agachan ni mueven los brazos.

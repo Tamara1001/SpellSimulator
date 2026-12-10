@@ -41,7 +41,8 @@ namespace SpellSimulator.Input.Tools
                 }
             }
 
-            if (erased) canvas.Redraw();
+            // rendimiento26 (C2): como mucho un redibujo cada 2 cuadros mientras se borra (el trazo borrado se va en el cuadro siguiente).
+            if (erased) canvas.RequestRedraw();
         }
     }
 }

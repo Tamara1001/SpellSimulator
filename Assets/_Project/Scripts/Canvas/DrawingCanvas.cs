@@ -191,6 +191,7 @@ namespace SpellSimulator.Canvas
             }
             if (canvasMaterialInstance != null) Destroy(canvasMaterialInstance);
             if (underlayMaterial != null) Destroy(underlayMaterial);
+            batch.Dispose();
         }
 
         private void InitializeTexture()
@@ -288,17 +289,42 @@ namespace SpellSimulator.Canvas
         /// <summary>Repinta la textura desde la sesion actual (tras borrar o deshacer).</summary>
         public void Redraw()
         {
+            redrawPending = false;
+            lastRedrawFrame = Time.frameCount;
             ClearTexture();
             if (Session.IsEmpty || brushMaterial == null) return;
 
             BeginDraw();
+            // rendimiento26 (C1): todos los sellos del redibujo van en una sola malla (InkStampBatch), no un DrawTexture por sello.
+            BeginBatch(brushMaterial);
             foreach (var stroke in Session.Strokes)
             {
                 currentWidth = stroke.Width;
                 for (int i = 0; i < stroke.Points.Count; i++)
                     StampTo(stroke.Points[i], i == 0);
             }
+            EndBatch();
             EndDraw();
+        }
+
+        /// <summary>
+        /// Pide un redibujo que puede esperar un cuadro (rendimiento26, C2: la goma). Como mucho uno cada <see cref="RedrawEveryFrames"/>
+        /// cuadros por lienzo; si ya se redibujó en el cuadro anterior, queda pendiente y lo hace LateUpdate.
+        /// </summary>
+        public void RequestRedraw()
+        {
+            if (Time.frameCount - lastRedrawFrame >= RedrawEveryFrames) Redraw();
+            else redrawPending = true;
+        }
+
+        /// <summary>Cuadros mínimos entre dos redibujos pedidos con <see cref="RequestRedraw"/>.</summary>
+        public const int RedrawEveryFrames = 2;
+        private bool redrawPending;
+        private int lastRedrawFrame = int.MinValue / 2;
+
+        private void LateUpdate()
+        {
+            if (redrawPending && Time.frameCount - lastRedrawFrame >= RedrawEveryFrames) Redraw();
         }
 
         /// <summary>
@@ -433,7 +459,21 @@ namespace SpellSimulator.Canvas
         {
             float sizeX = stamp.x, sizeY = stamp.y;
             var rect = new Rect(uv.x - sizeX * 0.5f, 1f - uv.y - sizeY * 0.5f, sizeX, sizeY);
-            Graphics.DrawTexture(rect, Texture2D.whiteTexture, stampOverride != null ? stampOverride : brushMaterial);
+            Material material = stampOverride != null ? stampOverride : brushMaterial;
+            if (batchMaterial != null && material == batchMaterial) batch.Add(rect, material);
+            else Graphics.DrawTexture(rect, Texture2D.whiteTexture, material);
+        }
+
+        private readonly InkStampBatch batch = new InkStampBatch();
+        private Material batchMaterial;
+
+        /// <summary>Junta en una malla los sellos que siguen con <paramref name="material"/>, si su shader lo permite.</summary>
+        private void BeginBatch(Material material) => batchMaterial = InkStampBatch.Batchable(material) ? material : null;
+
+        private void EndBatch()
+        {
+            batch.Flush();
+            batchMaterial = null;
         }
 
         private void ClearTexture()
@@ -455,8 +495,12 @@ namespace SpellSimulator.Canvas
             underlayMaterial.SetPass(0);
             GL.PushMatrix();
             GL.LoadPixelMatrix(0, 1, 1, 0);
+            Material outerBatch = batchMaterial;
+            BeginBatch(underlayMaterial);
             foreach (Vector2[] points in underlay)
                 for (int i = 0; i < points.Length; i++) StampTo(points[i], i == 0);
+            EndBatch();
+            batchMaterial = outerBatch;
             GL.PopMatrix();
             stampOverride = null;
             currentWidth = savedWidth;

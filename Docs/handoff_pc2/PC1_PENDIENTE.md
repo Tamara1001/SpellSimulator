@@ -1,5 +1,13 @@
 # PC1: lo que falta después de mergear main (tandas 5, 6, 7 y 8a de la PC2; arriba, las builds intermedias)
 
+> ## **RENDIMIENTO (rendimiento26a/b), encima de la tanda 26**
+>
+> 1. **Prender la feature OpenXR** (Project Settings › XR Plug-in Management › OpenXR › Android › Features › «SpellSimulator: frecuencia del visor»)
+>    y commitear ese cambio de `OpenXRPackageSettings.asset`. Sin eso no aparece la fila «Frecuencia» (el visor queda en 72 Hz).
+> 2. **C7:** Player Settings › Other › Stack Trace: Log y Warning en **None** para las builds (Error/Exception sin cambio).
+> 3. Probar Ajustes › Rendimiento en PC, Web y Quest (presets, «Personalizado», grupos, páginas en VR) y la goma (que borre igual).
+>    Quest: OVR Metrics en Pradera, Medio contra Alto. Ver `Logs/tanda/rendimiento26a.md` y `rendimiento26b.md`.
+>
 > ## **BUILD TANDA 26 (la que pidió Tamara), commit más nuevo de main**
 >
 > Encima de la de prueba multijugador. Cada arreglo tiene su `Logs/tanda/<tanda>.md`. En la PC2: compilado, shaders sin errores
