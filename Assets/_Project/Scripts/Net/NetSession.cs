@@ -100,6 +100,8 @@ namespace SpellSimulator.Net
         /// <summary>True si se perdio la conexion y la sala puede seguir viva (no si el anfitrion la cerro o se salio uno mismo).</summary>
         public bool CanReconnect { get; private set; }
         public bool IsHost => State == NetState.Hosting;
+        /// <summary>salas26: la sala que creó esta máquina es privada (no sale en el buscador; se entra con el código).</summary>
+        public bool IsPrivateRoom { get; private set; }
         public bool IsConnected => State == NetState.Hosting || State == NetState.Joined;
         /// <summary>Se emite al cambiar el estado, el codigo o el error.</summary>
         public event Action Changed;
@@ -207,7 +209,8 @@ namespace SpellSimulator.Net
 
         // ---- Relay (internet) ----
 
-        public async Task<bool> HostAsync(int maxPlayers = MaxPlayersCoop)
+        /// <summary>Crea una sala por Relay. <paramref name="isPrivate"/> (salas26): no aparece en el buscador; se entra solo con el código.</summary>
+        public async Task<bool> HostAsync(int maxPlayers = MaxPlayersCoop, bool isPrivate = false)
         {
             if (!BeginConnect()) return false;
             try
@@ -215,11 +218,12 @@ namespace SpellSimulator.Net
                 UseTransport(CreateNetworkManager(), true);
                 await EnsureServicesAsync();
                 StampHello(NetworkManager.Singleton);
-                var options = new SessionOptions { MaxPlayers = maxPlayers, Name = NetRoomPick.RoomName(PlayerName) }.WithRelayNetwork().WithNetworkOptions(WssOptions());
+                var options = new SessionOptions { MaxPlayers = maxPlayers, Name = NetRoomPick.RoomName(PlayerName), IsPrivate = isPrivate }.WithRelayNetwork().WithNetworkOptions(WssOptions());
                 session = await MultiplayerService.Instance.CreateSessionAsync(options);
                 WarnIfOffMainThread("HostAsync");
                 HookSession(session);
                 JoinCode = session.Code ?? "";
+                IsPrivateRoom = isPrivate;
                 SetState(NetState.Hosting);
                 return true;
             }
@@ -228,14 +232,15 @@ namespace SpellSimulator.Net
 
         public async Task<bool> JoinAsync(string code)
         {
-            if (string.IsNullOrWhiteSpace(code)) { Fail(new ArgumentException("codigo vacio")); return false; }
+            string problem = RoomCodeMath.Problem(code); // salas26: limpia espacios, guiones y minúsculas; frena lo vacío o muy corto
+            if (problem != null) { Fail(new ArgumentException(problem), true); return false; }
             if (!BeginConnect()) return false;
             try
             {
                 UseTransport(CreateNetworkManager(), true);
                 await EnsureServicesAsync();
                 StampHello(NetworkManager.Singleton);
-                session = await MultiplayerService.Instance.JoinSessionByCodeAsync(code.Trim().ToUpperInvariant(), new JoinSessionOptions().WithNetworkOptions(WssOptions()));
+                session = await MultiplayerService.Instance.JoinSessionByCodeAsync(RoomCodeMath.Normalize(code), new JoinSessionOptions().WithNetworkOptions(WssOptions()));
                 WarnIfOffMainThread("JoinAsync");
                 HookSession(session);
                 JoinCode = session.Code ?? code;
@@ -408,6 +413,7 @@ namespace SpellSimulator.Net
         {
             if (State == NetState.Connecting || IsConnected) return false;
             LastError = "";
+            IsPrivateRoom = false;
             hellos.Clear();
             reportedErrors = 0;
             reportedFreezes = 0;

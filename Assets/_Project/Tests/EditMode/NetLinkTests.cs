@@ -62,7 +62,9 @@ namespace SpellSimulator.Tests
         public void DescribeJoinFailure_MapsServiceErrors()
         {
             StringAssert.Contains("llena", NetLinkMath.DescribeJoinFailure("Lobby is full"));
-            StringAssert.Contains("ya no existe", NetLinkMath.DescribeJoinFailure("lobby not found"));
+            StringAssert.Contains("ninguna sala con ese código", NetLinkMath.DescribeJoinFailure("lobby not found"));
+            StringAssert.Contains("Ese código no existe", NetLinkMath.DescribeJoinFailure("lobby code 'LULULU' contains an invalid character 'L'"));
+            StringAssert.Contains("como máximo", NetLinkMath.DescribeJoinFailure("Lobby is full"));
             StringAssert.Contains("no responde", NetLinkMath.DescribeJoinFailure("Failed to start the network manager"));
             StringAssert.Contains("Versión de red", NetLinkMath.DescribeJoinFailure("Versión de red distinta: la sala es v2"));
             StringAssert.StartsWith("No se pudo entrar", NetLinkMath.DescribeJoinFailure("algo raro"));
