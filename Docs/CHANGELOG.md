@@ -5,6 +5,19 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-10 — Trailer: agarre a 45°, primera persona sin choques, pisos de la torre y edición rápida/tranquila
+
+- **Agarre (Tamara: «deberían estar 45 grados hacia afuera»):** al dibujar, el actor sostiene el lienzo abierto 45° hacia afuera del cuerpo
+  (borde izquierdo adelante) y más al costado; desde adelante se ve la cara del dibujo y no el canto. Bajo, al costado, queda casi derecho
+  con el dibujo mirando 45° hacia afuera (antes iba acostado y pegado al cuerpo). `TrailerActor.DrawYaw`, `LoweredYaw`.
+- **Primera persona («clippea con la cámara»):** el director marca al actor de la toma (`FirstPersonView`); sostiene el lienzo más bajo y
+  lejos, en la mitad de abajo del cuadro, mira menos para abajo y su cuerpo queda solo como sombra (el brazo de cerca tapaba el cuadro).
+- **Tomas nuevas:** pisos de la torre por dentro (`08` planta baja, `10` piso 1, `11` piso 2, `12` terraza) y `13-valle` (el valle con la
+  torre desde lejos).
+- **Edición:** parte rápida con cortes secos (aérea, primera persona, costado, tercera persona, los cuatro pisos, laboratorio, Archivo) y
+  parte tranquila con fundidos largos (valle, lago, la torre por afuera); 47 s. El montaje acepta `fade` por clip (`edit.json`).
+- Docs: `TRAILER_PLAN.md` (campo `fade` por clip).
+
 ## 2026-12-10 — Tanda 26 (PC2): arreglos de la prueba multijugador y pedidos de Tamara
 
 - **ctrlz25:** Ctrl solo agacha si se mantiene 0,2 s sin otra tecla de atajo; Ctrl+Z, Ctrl+Y o Tab no agachan ni mueven los brazos.

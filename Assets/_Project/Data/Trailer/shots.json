@@ -246,7 +246,7 @@
                 0,
                 1.5
               ],
-              "speed": 1.0
+              "speed": 1
             },
             {
               "type": "idle",
@@ -313,7 +313,7 @@
             },
             {
               "type": "idle",
-              "seconds": 1.0
+              "seconds": 1
             },
             {
               "type": "walk",
@@ -322,7 +322,7 @@
                 0,
                 1.5
               ],
-              "speed": 1.0
+              "speed": 1
             },
             {
               "type": "face",
@@ -476,13 +476,88 @@
     },
     {
       "id": "08-torre-adentro",
-      "seconds": 6,
+      "seconds": 4,
       "preroll": 0.5,
       "anchor": "world",
       "offset": [
         0,
-        5,
-        14
+        4,
+        16
+      ],
+      "camera": {
+        "mode": "orbit",
+        "fov": 52,
+        "center": [
+          0,
+          0,
+          0
+        ],
+        "radius": 2.6,
+        "height": 1.6,
+        "from": 0,
+        "to": 45,
+        "lookHeight": 0.9
+      }
+    },
+    {
+      "id": "10-torre-piso1",
+      "seconds": 4,
+      "preroll": 0.5,
+      "anchor": "world",
+      "offset": [
+        0,
+        9,
+        16
+      ],
+      "camera": {
+        "mode": "orbit",
+        "fov": 52,
+        "center": [
+          0,
+          0,
+          0
+        ],
+        "radius": 2.6,
+        "height": 1.6,
+        "from": 120,
+        "to": 165,
+        "lookHeight": 0.9
+      }
+    },
+    {
+      "id": "11-torre-piso2",
+      "seconds": 4,
+      "preroll": 0.5,
+      "anchor": "world",
+      "offset": [
+        0,
+        14,
+        16
+      ],
+      "camera": {
+        "mode": "orbit",
+        "fov": 52,
+        "center": [
+          0,
+          0,
+          0
+        ],
+        "radius": 2.6,
+        "height": 1.6,
+        "from": 240,
+        "to": 285,
+        "lookHeight": 0.9
+      }
+    },
+    {
+      "id": "12-torre-terraza",
+      "seconds": 4,
+      "preroll": 0.5,
+      "anchor": "world",
+      "offset": [
+        0,
+        19,
+        16
       ],
       "camera": {
         "mode": "orbit",
@@ -492,11 +567,36 @@
           0,
           0
         ],
-        "radius": 2.5,
-        "height": 1.6,
-        "from": 0,
-        "to": 70,
-        "lookHeight": 0.9
+        "radius": 4.5,
+        "height": 2.4,
+        "from": 300,
+        "to": 345,
+        "lookHeight": 0.6
+      }
+    },
+    {
+      "id": "13-valle",
+      "seconds": 9,
+      "preroll": 0.5,
+      "anchor": "world",
+      "offset": [
+        0,
+        4,
+        16
+      ],
+      "camera": {
+        "mode": "orbit",
+        "fov": 34,
+        "center": [
+          0,
+          0,
+          0
+        ],
+        "radius": 75,
+        "height": 30,
+        "from": 200,
+        "to": 235,
+        "lookHeight": 4
       }
     },
     {

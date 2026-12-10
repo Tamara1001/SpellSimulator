@@ -150,6 +150,7 @@ namespace SpellSimulator.Trailer
             {
                 SpectatorShot shot = spec.mode == "actor" ? SpectatorShot.FirstPerson : ParseShot(spec.shot);
                 int owner = spec.actor >= 0 && spec.actor < actors.Count ? actors[spec.actor].OwnerId : int.MinValue;
+                if (spec.mode == "actor" && owner != int.MinValue) actors[spec.actor].FirstPersonView = true;
                 spectator.SetShot(shot, owner, 0f);
                 spectator.SetDirector(spec.director);
             }

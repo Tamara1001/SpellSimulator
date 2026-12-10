@@ -26,7 +26,12 @@ namespace SpellSimulator.Trailer
         private static readonly Vector3 RestRight = new Vector3(0.3f, 0.2f, 0.3f);
         private static readonly Vector3 RestLeft = new Vector3(-0.3f, 0.2f, 0.3f);
         /// <summary>Lienzo sostenido: centro respecto de la raíz y lado mayor (m).</summary>
-        private static readonly Vector3 CanvasHold = new Vector3(-0.02f, 0.5f, 0.45f);
+        private static readonly Vector3 CanvasHold = new Vector3(-0.1f, 0.5f, 0.48f);
+        /// <summary>
+        /// Giro del lienzo al dibujar (grados, el borde izquierdo hacia adelante): abierto 45° hacia afuera del cuerpo, así desde adelante
+        /// se ve la cara del dibujo y no el canto (Tamara, 2026-12-09: «deberían estar 45 grados hacia afuera»).
+        /// </summary>
+        private const float DrawYaw = 45f;
         private const float CanvasSide = 0.4f;
         /// <summary>Inclinación del lienzo hacia atrás (grados): se ve de frente desde los ojos.</summary>
         private const float CanvasTilt = 24f;
@@ -40,8 +45,18 @@ namespace SpellSimulator.Trailer
         /// </summary>
         private static readonly Vector3 CanvasPresent = new Vector3(0f, 0.42f, 0.55f);
         private const float PresentTilt = -8f;
-        private static readonly Vector3 CanvasLowered = new Vector3(-0.3f, -0.12f, 0.16f);
-        private const float LoweredTilt = 78f;
+        /// <summary>
+        /// Lienzo bajo, al costado izquierdo: girado <see cref="LoweredYaw"/> para que la cara con el dibujo mire 45° hacia afuera y
+        /// adelante, casi derecho (antes quedaba de canto, pegado al cuerpo; pedido de Tamara, 2026-12-09).
+        /// </summary>
+        private static readonly Vector3 CanvasLowered = new Vector3(-0.36f, -0.08f, 0.2f);
+        private const float LoweredTilt = 20f, LoweredYaw = 135f;
+        /// <summary>
+        /// Con la cámara en sus ojos (toma en primera persona): el lienzo más bajo y lejos, inclinado hacia los ojos, y la cabeza menos
+        /// gacha, así el papel ocupa la parte de abajo del cuadro y se ve el mundo detrás (antes la cámara quedaba adentro del papel).
+        /// </summary>
+        private static readonly Vector3 FirstPersonHold = new Vector3(-0.04f, 0.44f, 0.6f);
+        private const float FirstPersonTilt = 30f, FirstPersonDrawPitch = 14f;
         private const float RaiseSeconds = 0.55f, CastHold = 0.7f;
         /// <summary>Cuánto tarda el lienzo en cambiar de pose (por segundo) y cuánto mira alrededor la cabeza quieta (grados).</summary>
         private const float CanvasRate = 7f, IdleLookYaw = 24f, IdleLookPitch = 5f;
@@ -53,6 +68,23 @@ namespace SpellSimulator.Trailer
         public Transform MainHand { get; private set; }
         public Transform SecondaryHand { get; private set; }
         public bool IsAlive => this != null && isActiveAndEnabled;
+        /// <summary>
+        /// La cámara de la toma mira por sus ojos (la pone el director): sostiene el lienzo más bajo y su cuerpo queda solo como sombra
+        /// (el brazo de cerca tapaba el cuadro; visto por Tamara). La pluma, el lienzo y la sombra se siguen viendo.
+        /// </summary>
+        public bool FirstPersonView
+        {
+            get => firstPersonView;
+            set
+            {
+                firstPersonView = value;
+                if (bodyPivot == null) return;
+                foreach (var r in bodyPivot.GetComponentsInChildren<Renderer>(true))
+                    r.shadowCastingMode = value ? UnityEngine.Rendering.ShadowCastingMode.ShadowsOnly : UnityEngine.Rendering.ShadowCastingMode.On;
+            }
+        }
+        private bool firstPersonView;
+        private Transform bodyPivot;
 
         /// <summary>Lienzo que sostiene (clon de la escena; null si no se pudo).</summary>
         public DrawingCanvas Canvas { get; private set; }
@@ -139,6 +171,7 @@ namespace SpellSimulator.Trailer
             PlayerAvatar source = FindFirstObjectByType<PlayerAvatar>(FindObjectsInactive.Include);
             var pivot = new GameObject("CuerpoRemoto").transform;
             pivot.SetParent(transform, false);
+            bodyPivot = pivot;
             AvatarAppearance look = source != null ? source.CreateRemote(pivot, out _, out pose) : null;
             if (look == null) Debug.LogWarning($"[Trailer] {name}: no se pudo armar el cuerpo del vestidor.", this);
             else if (spec.look != null && spec.look.Length >= 6) look.ApplyLook(spec.look);
@@ -189,7 +222,7 @@ namespace SpellSimulator.Trailer
                 TrailerMath.IdleLook(alive, seed, out float wanderYaw, out float wanderPitch);
                 bool still = !drawing && present < 0.2f && sinceCast > 1.4f && CurrentAction != "walk";
                 float wantYaw = still ? wanderYaw * IdleLookYaw : 0f;
-                float wantPitch = drawing ? 24f : present > 0.5f || sinceCast < 1.4f ? -2f : 4f + (still ? wanderPitch * IdleLookPitch : 0f);
+                float wantPitch = drawing ? (FirstPersonView ? FirstPersonDrawPitch : 24f) : present > 0.5f || sinceCast < 1.4f ? -2f : 4f + (still ? wanderPitch * IdleLookPitch : 0f);
                 float h = 1f - Mathf.Exp(-3f * dt);
                 lookYaw = Mathf.Lerp(lookYaw, wantYaw, h);
                 lookPitch = Mathf.Lerp(lookPitch, wantPitch, 1f - Mathf.Exp(-6f * dt));
@@ -375,14 +408,18 @@ namespace SpellSimulator.Trailer
             Quaternion body = Quaternion.Euler(0f, floating ? floatYaw : yaw, 0f);
             Vector3 basePos = floating ? floatAt : transform.position;
             // sostenido para dibujar -> de frente para lanzar -> bajo al costado después; flotando, quieto donde lo soltó
-            Vector3 hold = floating ? Vector3.zero : Vector3.Lerp(Vector3.Lerp(CanvasHold, CanvasPresent, present), CanvasLowered, lowered);
-            float tilt = floating ? FloatTilt : Mathf.Lerp(Mathf.Lerp(CanvasTilt, PresentTilt, present), LoweredTilt, lowered);
+            Vector3 drawHold = FirstPersonView ? FirstPersonHold : CanvasHold;
+            float drawTilt = FirstPersonView ? FirstPersonTilt : CanvasTilt;
+            Vector3 hold = floating ? Vector3.zero : Vector3.Lerp(Vector3.Lerp(drawHold, CanvasPresent, present), CanvasLowered, lowered);
+            float tilt = floating ? FloatTilt : Mathf.Lerp(Mathf.Lerp(drawTilt, PresentTilt, present), LoweredTilt, lowered);
+            float drawYaw = FirstPersonView ? 0f : DrawYaw;
+            Quaternion turn = Quaternion.Euler(0f, floating ? 0f : Mathf.Lerp(Mathf.Lerp(drawYaw, 0f, present), LoweredYaw, lowered), 0f);
             t.position = basePos + body * hold;
             // ejes UV del lienzo -> derecha y arriba (inclinado hacia atrás) del actor, en marco local de la malla. La cara con tinta
             // mira al actor: el eje X de la UV va a su izquierda (con X a la derecha la tinta quedaba del lado de afuera y parecía
             // que dibujaba en el dorso; visto por Tamara).
-            Vector3 right = body * Vector3.left;
-            Vector3 up = body * (Quaternion.Euler(-tilt, 0f, 0f) * Vector3.up);
+            Vector3 right = body * (turn * Vector3.left);
+            Vector3 up = body * (turn * (Quaternion.Euler(-tilt, 0f, 0f) * Vector3.up));
             t.rotation = Quaternion.identity;
             Vector3 ux = t.InverseTransformDirection(Canvas.UVToWorld(new Vector2(1f, 0.5f)) - Canvas.UVToWorld(new Vector2(0f, 0.5f)));
             Vector3 uy = t.InverseTransformDirection(Canvas.UVToWorld(new Vector2(0.5f, 1f)) - Canvas.UVToWorld(new Vector2(0.5f, 0f)));
