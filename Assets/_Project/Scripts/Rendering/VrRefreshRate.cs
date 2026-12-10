@@ -26,6 +26,15 @@ namespace SpellSimulator.Rendering
         /// <summary>¿Se puede cambiar la frecuencia en este visor?</summary>
         public static bool Available => backend != null;
 
+        /// <summary>
+        /// quest2_27: ¿la fila «Frecuencia» tiene algo que elegir? Hace falta el backend y al menos dos de 72 / 80 / 90 / 120 Hz entre las que
+        /// ofrece el visor (el Quest 1 solo tiene 72).
+        /// </summary>
+        public static bool Choosable => backend != null && Supported.Count > 0 && GraphicsOptions.SupportedRefreshCount(Supported) >= 2;
+
+        /// <summary>Frecuencias que ofrece el visor (vacía si no hay backend o no se pudo preguntar).</summary>
+        public static IReadOnlyList<float> SupportedRates => Supported;
+
         /// <summary>Frecuencia pedida por última vez al visor (0 = ninguna).</summary>
         public static float Current { get; private set; }
 
@@ -33,7 +42,9 @@ namespace SpellSimulator.Rendering
         public static void SetBackend(IBackend value)
         {
             backend = value;
+            Supported.Clear();
             if (value == null) Current = 0f;
+            else if (!value.TryGetSupported(Supported)) Supported.Clear();
             Apply();
         }
 
@@ -47,8 +58,7 @@ namespace SpellSimulator.Rendering
         private static void Apply()
         {
             if (backend == null || wanted <= 0f) return;
-            Supported.Clear();
-            if (!backend.TryGetSupported(Supported)) return;
+            if (Supported.Count == 0 && !backend.TryGetSupported(Supported)) { Supported.Clear(); return; }
             float hz = GraphicsOptions.NearestRefreshRate(wanted, Supported);
             if (hz <= 0f || hz == Current) return;
             if (backend.Request(hz)) Current = hz;

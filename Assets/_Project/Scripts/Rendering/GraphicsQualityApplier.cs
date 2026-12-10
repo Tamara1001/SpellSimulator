@@ -297,7 +297,9 @@ namespace SpellSimulator.Rendering
             for (int i = 0; i < Displays.Count; i++)
             {
                 Displays[i].foveatedRenderingLevel = level;
-                Displays[i].foveatedRenderingFlags = level > 0f
+                // quest2_27: el centro nítido sigue la mirada solo si el visor puede tener seguimiento de ojos (Quest Pro, o uno que no se
+                // reconoció); en Quest 2 / 3 / 3S queda fijo al centro sin pedirlo.
+                Displays[i].foveatedRenderingFlags = level > 0f && HeadsetModel.MayHaveEyeTracking(PlatformDetector.Headset)
                     ? XRDisplaySubsystem.FoveatedRenderingFlags.GazeAllowed
                     : XRDisplaySubsystem.FoveatedRenderingFlags.None;
             }

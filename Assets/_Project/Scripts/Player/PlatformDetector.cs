@@ -26,6 +26,12 @@ namespace SpellSimulator.Player
 #else
         public static bool IsWebGL => false;
 #endif
+        /// <summary>
+        /// [VR] Qué visor es (quest2_27): lo usa la calidad para arrancar un Quest 2 en Bajo y el foveated para pedir el seguimiento de ojos solo
+        /// si puede haberlo. <see cref="HeadsetKind.Unknown"/> en PC, en el navegador o si no se pudo saber (no cambia nada).
+        /// </summary>
+        public static HeadsetKind Headset { get; private set; }
+
         /// <summary>[VR] True si la entrada actual son las manos rastreadas (sin mandos). Lo cambia <see cref="VrHandInput"/>.</summary>
         public static bool HandsActive { get; internal set; }
 
@@ -71,8 +77,16 @@ namespace SpellSimulator.Player
                 if (vrCamera != null) vrCamera.tag = "MainCamera";
             }
             SetCursorLocked(!IsVR);
+            Headset = IsVR ? DetectHeadset() : HeadsetKind.Unknown;
 
-            Debug.Log($"[PlatformDetector] Modo: {(IsVR ? "VR" : "PC")}");
+            Debug.Log(IsVR ? $"[PlatformDetector] Modo: VR ({HeadsetModel.Label(Headset)}: {SystemInfo.deviceModel}, {SystemInfo.graphicsDeviceName})" : "[PlatformDetector] Modo: PC");
+        }
+
+        /// <summary>El visor, por el modelo de Android, el nombre del dispositivo de la cabeza y la GPU (ver <see cref="HeadsetModel"/>).</summary>
+        private static HeadsetKind DetectHeadset()
+        {
+            UnityEngine.XR.InputDevice head = InputDevices.GetDeviceAtXRNode(XRNode.Head);
+            return HeadsetModel.Detect(SystemInfo.deviceModel, head.isValid ? head.name : null, SystemInfo.graphicsDeviceName);
         }
 
         private void Update()

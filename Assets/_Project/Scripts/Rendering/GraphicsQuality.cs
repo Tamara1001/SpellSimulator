@@ -191,6 +191,8 @@ namespace SpellSimulator.Rendering
         // ---------------------------------------------------------------- estado guardado
 
         private static int cached = -1;
+        /// <summary>Visor con el que se calculó <see cref="cached"/> (el preset del primer arranque depende de él, quest2_27).</summary>
+        private static HeadsetKind cachedHeadset;
 
         /// <summary>Se dispara al cambiar el nivel o un ajuste (lo aplica <see cref="GraphicsQualityApplier"/>).</summary>
         public static event Action<GraphicsQualityLevel> Changed;
@@ -210,8 +212,15 @@ namespace SpellSimulator.Rendering
         {
             get
             {
-                if (cached < 0)
-                    cached = GraphicsOptions.SanitizePreset(PlayerPrefs.GetInt(PrefKey, -1), Platform, (int)DefaultFor(Application.platform));
+                HeadsetKind headset = PlatformDetector.Headset;
+                if (cached < 0 || headset != cachedHeadset)
+                {
+                    // quest2_27: sin preset guardado, un Quest 2 (o 1) arranca en Bajo; lo que el jugador ya eligió no se toca.
+                    int firstRun = HeadsetModel.FirstRunPreset(Platform == GraphicsPlatform.Vr, headset, (int)DefaultFor(Application.platform));
+                    cached = GraphicsOptions.SanitizePreset(PlayerPrefs.GetInt(PrefKey, -1), Platform, firstRun);
+                    cachedHeadset = headset;
+                    profileValid = false;
+                }
                 return GraphicsOptions.ClampPreset(cached, Platform);
             }
             set
@@ -300,13 +309,25 @@ namespace SpellSimulator.Rendering
         public static int Option(GraphicsSetting setting) => GraphicsOptions.EffectiveAt(setting, Platform, CurrentPreset, Choice(setting));
 
         /// <summary>Texto del valor en uso, para el botón.</summary>
-        public static string OptionLabel(GraphicsSetting setting) => GraphicsOptions.Label(setting, Platform, Option(setting));
+        public static string OptionLabel(GraphicsSetting setting) => GraphicsOptions.Label(setting, Platform, ShownOption(setting));
+
+        /// <summary>La opción que muestra la hoja: la frecuencia, la más cercana que el visor ofrezca (quest2_27).</summary>
+        private static int ShownOption(GraphicsSetting setting)
+        {
+            int option = Option(setting);
+            if (setting == GraphicsSetting.RefreshRate && Platform == GraphicsPlatform.Vr)
+                option = GraphicsOptions.NearestSupportedRefreshOption(option, VrRefreshRate.SupportedRates);
+            return option;
+        }
 
         /// <summary>Pasa a la opción siguiente (o anterior) del ajuste, la guarda y la aplica.</summary>
         public static void StepOption(GraphicsSetting setting, int dir)
         {
             int i = (int)setting;
-            choices[i] = GraphicsOptions.Step(Option(setting), dir, GraphicsOptions.Count(setting, Platform));
+            // quest2_27: la frecuencia saltea las que el visor no ofrece (el Quest 2 no siempre tiene 120 Hz; el Quest 1, solo 72).
+            choices[i] = setting == GraphicsSetting.RefreshRate && Platform == GraphicsPlatform.Vr
+                ? GraphicsOptions.StepRefresh(ShownOption(setting), dir, VrRefreshRate.SupportedRates)
+                : GraphicsOptions.Step(Option(setting), dir, GraphicsOptions.Count(setting, Platform));
             PlayerPrefs.SetInt(ChoiceKeys[i], choices[i]);
             profileValid = false;
             Changed?.Invoke(Current);

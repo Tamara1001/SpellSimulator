@@ -635,6 +635,54 @@ namespace SpellSimulator.Rendering
             return frameRate > 0 ? frameRate : -1;
         }
 
+        /// <summary>Hz de una opción de la fila «Frecuencia» (72 / 80 / 90 / 120).</summary>
+        public static float RefreshRateOf(int option) => VrRefreshRates[Math.Max(0, Math.Min(VrRefreshRates.Length - 1, option))];
+
+        /// <summary>¿El visor ofrece la frecuencia de esa opción? (±1 Hz; lista vacía o null = no se sabe: sí).</summary>
+        public static bool RefreshOptionSupported(int option, IReadOnlyList<float> supported)
+        {
+            if (supported == null || supported.Count == 0) return true;
+            float hz = RefreshRateOf(option);
+            for (int i = 0; i < supported.Count; i++) if (Math.Abs(supported[i] - hz) <= 1f) return true;
+            return false;
+        }
+
+        /// <summary>Cuántas opciones de la fila «Frecuencia» ofrece el visor (con menos de 2 la fila no se muestra).</summary>
+        public static int SupportedRefreshCount(IReadOnlyList<float> supported)
+        {
+            int n = 0;
+            for (int o = 0; o < VrRefreshRates.Length; o++) if (RefreshOptionSupported(o, supported)) n++;
+            return n;
+        }
+
+        /// <summary>quest2_27: la opción siguiente (o anterior) de la frecuencia salteando las que el visor no ofrece.</summary>
+        public static int StepRefresh(int current, int dir, IReadOnlyList<float> supported)
+        {
+            int count = VrRefreshRates.Length, next = Math.Max(0, Math.Min(count - 1, current));
+            for (int k = 0; k < count; k++)
+            {
+                next = Step(next, dir, count);
+                if (RefreshOptionSupported(next, supported)) return next;
+            }
+            return Math.Max(0, Math.Min(count - 1, current));
+        }
+
+        /// <summary>La opción ofrecida por el visor más cercana a <paramref name="option"/> (la misma si está; en empate, la menor).</summary>
+        public static int NearestSupportedRefreshOption(int option, IReadOnlyList<float> supported)
+        {
+            option = Math.Max(0, Math.Min(VrRefreshRates.Length - 1, option));
+            if (RefreshOptionSupported(option, supported)) return option;
+            int best = option;
+            float bestDiff = float.MaxValue, hz = VrRefreshRates[option];
+            for (int o = 0; o < VrRefreshRates.Length; o++)
+            {
+                if (!RefreshOptionSupported(o, supported)) continue;
+                float d = Math.Abs(VrRefreshRates[o] - hz);
+                if (d < bestDiff - 0.01f) { best = o; bestDiff = d; }
+            }
+            return best;
+        }
+
         /// <summary>
         /// La frecuencia del visor más cercana a la pedida entre las que el visor ofrece (<paramref name="supported"/>; vacía = no se toca:
         /// devuelve 0). En empate, la menor.
