@@ -39,12 +39,34 @@ namespace SpellSimulator.Player
         }
 
         /// <summary>Nivel solo por distancia, con histéresis respecto del anterior (Near, Mid o Far).</summary>
-        public static RemoteLod ByDistance(float distance, RemoteLod previous)
+        public static RemoteLod ByDistance(float distance, RemoteLod previous) => ByDistance(distance, previous, 1f);
+
+        /// <summary>
+        /// Nivel para este cuadro con el ajuste «Jugadores lejanos» (rendimiento26, V8): <paramref name=scale/> multiplica la distancia de
+        /// «lejos» (0,66 = se simplifican antes, 1,5 = después). «Cerca» nunca baja de <see cref="NearDistance"/>: cubre el espejo falso.
+        /// </summary>
+        public static RemoteLod Level(float distance, bool visible, RemoteLod previous, float scale)
+        {
+            RemoteLod byDistance = ByDistance(distance, previous == RemoteLod.Hidden ? RemoteLod.Far : previous, scale);
+            if (byDistance == RemoteLod.Near) return RemoteLod.Near;
+            return visible ? byDistance : RemoteLod.Hidden;
+        }
+
+        /// <summary>Distancias (cerca, lejos) con el multiplicador del ajuste; «lejos» queda siempre más allá de «cerca» y su margen.</summary>
+        public static void Distances(float scale, out float near, out float far)
+        {
+            float s = scale > 0f ? scale : 1f;
+            near = s > 1f ? NearDistance * s : NearDistance;
+            far = Mathf.Max(near + 2f * Hysteresis, FarDistance * s);
+        }
+
+        private static RemoteLod ByDistance(float distance, RemoteLod previous, float scale)
         {
             if (float.IsNaN(distance)) return RemoteLod.Near;
-            float nearOut = previous == RemoteLod.Near ? NearDistance + Hysteresis : NearDistance;
+            Distances(scale, out float near, out float far);
+            float nearOut = previous == RemoteLod.Near ? near + Hysteresis : near;
             if (distance <= nearOut) return RemoteLod.Near;
-            float farIn = previous == RemoteLod.Far ? FarDistance : FarDistance + Hysteresis;
+            float farIn = previous == RemoteLod.Far ? far : far + Hysteresis;
             return distance > farIn ? RemoteLod.Far : RemoteLod.Mid;
         }
 

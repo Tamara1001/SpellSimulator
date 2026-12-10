@@ -122,7 +122,9 @@ namespace SpellSimulator.World
             Vector3 right = rightW / half.x, up = upW / half.y;
             // Distancia al punto de la luna más cercano, no al centro (espejo11: la luna de cuerpo entero es alta).
             Vector3 nearest = MirrorPortalMath.NearestPointOnPane(viewer, center, right, up, half);
-            bool on = MirrorMath.ShouldRender(viewer, nearest, normal, vr ? maxDistanceVr : maxDistance, inView);
+            // rendimiento26 (W10 / V11): «Espejo» en Ajustes → Rendimiento acorta el alcance (Cerca) o lo deja siempre pintado (Apagado).
+            float range = Rendering.GraphicsQuality.Profile.MirrorRange;
+            bool on = range > 0f && MirrorMath.ShouldRender(viewer, nearest, normal, (vr ? maxDistanceVr : maxDistance) * range, inView);
             fade = MirrorMath.Fade(fade, on, Time.unscaledDeltaTime);
             bool draw = fade > 0f && inView && Vector3.Dot(viewer - center, normal) > MirrorMath.MinFrontDistance;
             if (!SetActive(draw)) return;

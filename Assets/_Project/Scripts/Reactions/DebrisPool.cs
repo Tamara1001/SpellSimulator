@@ -37,8 +37,8 @@ namespace SpellSimulator.Reactions
         /// </summary>
         public static int TotalWithPhysics => ActiveCount + FracturedProp.DynamicCount + Output.RockSpell.LiveCount;
 
-        /// <summary>Tope global para la plataforma actual.</summary>
-        public static int GlobalCapacity => DebrisBudget.GlobalCapacity(PlatformDetector.IsVR);
+        /// <summary>Tope global: el ajuste «Escombros a la vez» (rendimiento26; antes, 80 en el visor y 160 en PC, que siguen siendo los de Medio).</summary>
+        public static int GlobalCapacity => Rendering.GraphicsQuality.Profile.DebrisCapacity;
 
         /// <summary>
         /// Saca una pieza del pool, la ubica y la devuelve lista para recibir fuerzas. Null si el pool no puede existir (capacidad 0).

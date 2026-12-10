@@ -645,7 +645,7 @@ namespace SpellSimulator.Net
         {
             if (labelCamera == null) { var l = PlayerRegistry.Local; labelCamera = l != null && l.Head != null ? l.Head.GetComponent<Camera>() : Camera.main; }
             float distance = labelCamera != null ? Vector3.Distance(labelCamera.transform.position, transform.position) : float.NaN;
-            RemoteLod next = RemoteLodMath.Level(distance, BodyVisible(), lod);
+            RemoteLod next = RemoteLodMath.Level(distance, BodyVisible(), lod, Rendering.GraphicsQuality.Profile.RemoteLodScale);
             if (next == lod && !lodDirty) return;
             lod = next;
             lodDirty = false;

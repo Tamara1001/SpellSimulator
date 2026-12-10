@@ -183,3 +183,49 @@
     -unity-font-definition: url("project:///Assets/_Project/UI/Fonts/Lora UITK.asset");
     margin: 0 6px 10px 0;
 }
+
+/* Rendimiento (rendimiento26): grupos plegables en PC y el navegador; en el visor, pestañas chicas (una página por grupo). */
+.mm-back.ms-group {
+    margin: 10px 0 0 0;
+    height: 34px;
+    padding: 0 6px 0 4px;
+    background-image: none;
+    background-color: rgba(0, 0, 0, 0);
+    border-width: 0;
+    border-bottom-width: 1px;
+    border-bottom-color: rgba(155, 106, 58, 0.45);
+    border-radius: 0;
+    color: var(--bronze);
+    font-size: 14px;
+    letter-spacing: 3px;
+    -unity-font-style: bold;
+    -unity-text-align: middle-left;
+}
+
+.mm-back.ms-group:hover,
+.mm-back.ms-group:focus,
+.vr-hover.mm-back.ms-group {
+    color: var(--violet);
+    border-bottom-color: var(--gold);
+}
+
+.mm-back.ms-group--open {
+    color: var(--violet);
+}
+
+.ms-group-body {
+    padding-left: 6px;
+}
+
+.ms-group-tabs {
+    flex-wrap: wrap;
+    margin-top: 10px;
+}
+
+.mm-back.ms-tab.ms-group-tab {
+    min-width: 0;
+    height: 36px;
+    margin: 2px 3px 2px 3px;
+    padding: 0 12px 0 12px;
+    font-size: 15px;
+}

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 namespace SpellSimulator.Rendering
 {
@@ -6,14 +7,19 @@ namespace SpellSimulator.Rendering
     public enum GraphicsPlatform { Pc = 0, Vr = 1, WebGL = 2 }
 
     /// <summary>
-    /// Ajustes de video que se cambian sueltos en Ajustes → Video. La calidad (Baja/Media/Alta) pone sus valores por defecto.
-    /// El número es el índice de su clave guardada: los nuevos van al final.
+    /// Ajustes de rendimiento que se cambian sueltos en Ajustes → Rendimiento. El preset (Bajo/Medio/Alto/Ultra) pone sus valores por
+    /// defecto. El número es el índice de su clave guardada: los nuevos van al final (rendimiento26 agregó del 8 en adelante).
     /// </summary>
     public enum GraphicsSetting
     {
         Resolution = 0, Shadows = 1, Bloom = 2, Outline = 3, Particles = 4,
         ShadowDistance = 5, PostProcess = 6, Foliage = 7,
+        FrameRate = 8, RefreshRate = 9, Foveation = 10, GrassDensity = 11, AmbientLife = 12, RemotePlayers = 13, Debris = 14,
+        CanvasResolution = 15, Mirror = 16, Msaa = 17, Background = 18,
     }
+
+    /// <summary>Grupos de la hoja de Rendimiento (en el visor, una página por grupo).</summary>
+    public enum GraphicsGroup { Image = 0, World = 1, Effects = 2, People = 3, Advanced = 4 }
 
     /// <summary>Valores de video ya resueltos (preset + ajustes sueltos) que aplica <see cref="GraphicsQualityApplier"/>.</summary>
     public readonly struct GraphicsProfile
@@ -31,12 +37,34 @@ namespace SpellSimulator.Rendering
         public readonly float OutlineStrength, InkWidth;
         public readonly float ParticleScale;
         public readonly int ParticleMaxAlive;
-        /// <summary>Nivel equivalente de las partículas (topes del ambiente: motas, pétalos).</summary>
+        /// <summary>Nivel equivalente de las partículas de los hechizos.</summary>
         public readonly GraphicsQualityLevel ParticleLevel;
         /// <summary>Calidad del post-proceso: 0 apagado, 1 bajo, 2 medio, 3 alto (ver <see cref="PostProcessPolicy"/>).</summary>
         public readonly int PostQuality;
         /// <summary>Hasta dónde se dibujan el pasto, los arbustos y las flores (m); 0 = todo.</summary>
         public readonly float FoliageDistance;
+
+        // rendimiento26: ajustes nuevos.
+        /// <summary>Tope de cuadros por segundo (PC y navegador); 0 = sin tope (o el de la pantalla).</summary>
+        public readonly int FrameRate;
+        /// <summary>Frecuencia pedida al visor (Hz); 0 = no se toca.</summary>
+        public readonly float RefreshRate;
+        /// <summary>Foveated rendering del visor (0 = apagado, 1 = máximo); fuera del visor no se usa.</summary>
+        public readonly float Foveation;
+        /// <summary>Parte de los arbustos y manchones de flores que se dibuja (0,5 = la mitad, 1 = todo).</summary>
+        public readonly float GrassDensity;
+        /// <summary>Nivel del ambiente vivo (motas, pétalos, luciérnagas), aparte de las partículas de los hechizos.</summary>
+        public readonly GraphicsQualityLevel AmbientLevel;
+        /// <summary>Multiplicador de las distancias del LOD de los jugadores remotos (menor = se simplifican antes).</summary>
+        public readonly float RemoteLodScale;
+        /// <summary>Tope de escombros a la vez en todo el mundo.</summary>
+        public readonly int DebrisCapacity;
+        /// <summary>Resolución de los lienzos nuevos (1 = la de siempre, 0,5 = la mitad).</summary>
+        public readonly float CanvasResolutionScale;
+        /// <summary>Alcance del reflejo del espejo (1 = el de siempre, 0,5 = la mitad de cerca, 0 = espejo apagado: queda pintado).</summary>
+        public readonly float MirrorRange;
+        /// <summary>¿Bajar los cuadros cuando la ventana o la pestaña no tiene el foco? (la red sigue).</summary>
+        public readonly bool BackgroundSaving;
 
         public GraphicsProfile(float renderScale, int pixelCap, int msaa, float shadowDistance, int cascades, bool hdr, bool bloom, bool postProcess,
             float outline, float ink, float particleScale, int particleMaxAlive, GraphicsQualityLevel particleLevel)
@@ -50,21 +78,36 @@ namespace SpellSimulator.Rendering
             Hdr = hdr; Bloom = bloom; PostProcess = postProcess; OutlineStrength = outline; InkWidth = ink;
             ParticleScale = particleScale; ParticleMaxAlive = particleMaxAlive; ParticleLevel = particleLevel;
             PostQuality = postQuality; FoliageDistance = foliageDistance;
+            // Lo de antes de rendimiento26: sin topes nuevos.
+            FrameRate = 0; RefreshRate = 0f; Foveation = 0f; GrassDensity = 1f; AmbientLevel = particleLevel; RemoteLodScale = 1f;
+            DebrisCapacity = GraphicsOptions.DebrisCapacityMax; CanvasResolutionScale = 1f; MirrorRange = 1f; BackgroundSaving = false;
+        }
+
+        /// <summary>El perfil <paramref name="b"/> con los ajustes nuevos de rendimiento26.</summary>
+        public GraphicsProfile(GraphicsProfile b, int frameRate, float refreshRate, float foveation, float grassDensity, GraphicsQualityLevel ambientLevel,
+            float remoteLodScale, int debrisCapacity, float canvasResolutionScale, float mirrorRange, bool backgroundSaving)
+        {
+            this = b;
+            FrameRate = frameRate; RefreshRate = refreshRate; Foveation = foveation; GrassDensity = grassDensity; AmbientLevel = ambientLevel;
+            RemoteLodScale = remoteLodScale; DebrisCapacity = debrisCapacity; CanvasResolutionScale = canvasResolutionScale;
+            MirrorRange = mirrorRange; BackgroundSaving = backgroundSaving;
         }
     }
 
     /// <summary>
-    /// Tablas puras de los ajustes de video sueltos (Tamara, tanda webgl-perfil, 2026-12-08; reparto de la prueba del 8/12, punto 2 de la
-    /// PC1): opciones por plataforma, valor por defecto de cada calidad y resolución del perfil final. Los valores por defecto de PC y del
-    /// visor son los de siempre; WebGL tiene su perfil liviano (tope de píxeles 3D, sin HDR ni MSAA en Media, sombras cortas, contorno fino,
-    /// menos partículas). «Sombras» es la calidad (cascadas) y «Distancia de sombras» el alcance; con los dos en su valor por defecto dan lo
-    /// mismo que el ajuste único de antes. Una elección es un índice en la lista de su ajuste; <see cref="Auto"/> (-1) = lo que pone la calidad.
+    /// Tablas puras de los ajustes de rendimiento (Tamara, tanda webgl-perfil, 2026-12-08; rediseño rendimiento26, aprobado el 2026-12-09):
+    /// opciones por plataforma, valor por defecto de cada preset y resolución del perfil final. Presets: Bajo, Medio, Alto y, solo en PC,
+    /// Ultra (<see cref="PresetCount"/>); Bajo/Medio/Alto equivalen a la calidad Baja/Media/Alta de siempre (<see cref="GraphicsQualityLevel"/>).
+    /// «Sombras» es la calidad (cascadas) y «Distancia de sombras» el alcance. Una elección es un índice en la lista de su ajuste;
+    /// <see cref="Auto"/> (-1) = lo que pone el preset. Los ajustes que la plataforma no usa tienen una sola opción y no se muestran
+    /// (<see cref="Visible"/>).
     /// </summary>
     public static class GraphicsOptions
     {
         public const int Auto = -1;
-        public const int SettingCount = 8;
+        public const int SettingCount = 19;
         public const int PostOff = 0, PostLow = 1, PostMedium = 2, PostHigh = 3;
+        public const int PresetLow = 0, PresetMedium = 1, PresetHigh = 2, PresetUltra = 3;
 
         // Resolución: escala de render (PC y VR) o tope de píxeles 3D (WebGL: el navegador dibuja con el devicePixelRatio de la pantalla).
         private static readonly float[] PcScales = { 0.5f, 0.7f, 0.85f, 1f };
@@ -80,8 +123,9 @@ namespace SpellSimulator.Rendering
         private static readonly int[] WebShadowCascades = { 1, 1, 1, 2 };
         private const int VrShadowCascades = 1;
 
-        // Distancia de sombras (m). Las tres primeras son las de Baja / Media / Alta de siempre; la cuarta, más lejos.
-        private static readonly float[] PcShadowDistance = { 15f, 30f, 60f, 100f };
+        // Distancia de sombras (m). Las tres primeras son las de Baja / Media / Alta de siempre; la cuarta, más lejos (en PC, la de Ultra:
+        // 80 m con 4 cascadas, sugerencia de luz26; antes era 100 m).
+        private static readonly float[] PcShadowDistance = { 15f, 30f, 60f, 80f };
         private static readonly float[] VrShadowDistance = { 12f, 20f, 30f, 40f };
         private static readonly float[] WebShadowDistance = { 12f, 20f, 30f, 45f };
 
@@ -105,13 +149,104 @@ namespace SpellSimulator.Rendering
         private static readonly string[] FoliageLabels = { "Cerca", "Media", "Lejos", "Todo" };
         private static readonly float[] FoliageDistances = { 30f, 50f, 80f, 0f };
 
-        // MSAA no se cambia suelto: lo pone la calidad.
-        private static readonly int[] PcMsaa = { 1, 2, 4 };
-        private static readonly int[] WebMsaa = { 1, 1, 2 };
+        // MSAA (rendimiento26: fila propia; antes lo ponía la calidad). En el visor es fijo: 4x es barato en la GPU por mosaicos.
+        private static readonly int[] PcMsaa = { 1, 2, 4, 8 };
+        private static readonly string[] PcMsaaLabels = { "No", "2x", "4x", "8x" };
+        private static readonly int[] WebMsaa = { 1, 2 };
+        private static readonly string[] WebMsaaLabels = { "No", "2x" };
+        private const int VrMsaa = 4;
 
-        /// <summary>Cuántas opciones tiene el ajuste en esa plataforma.</summary>
+        // Tope de cuadros (W1): en PC y en el navegador. 0 = sin tope / el de la pantalla.
+        private static readonly int[] PcFrameRates = { 30, 60, 90, 120, 0 };
+        private static readonly string[] PcFrameRateLabels = { "30", "60", "90", "120", "Sin límite" };
+        private static readonly int[] WebFrameRates = { 30, 60, 0 };
+        private static readonly string[] WebFrameRateLabels = { "30", "60", "Pantalla" };
+
+        // Frecuencia del visor (V4), Hz.
+        private static readonly float[] VrRefreshRates = { 72f, 80f, 90f, 120f };
+        private static readonly string[] VrRefreshLabels = { "72 Hz", "80 Hz", "90 Hz", "120 Hz" };
+
+        // Foveated del visor (V3): antes, fijo en 0,7.
+        private static readonly float[] Foveations = { 0f, 0.33f, 0.66f, 1f };
+        private static readonly string[] LevelLabels4 = { "No", "Bajo", "Medio", "Alto" };
+
+        // Densidad de matas y flores (W4 / V7): los trozos de pasto no se ralean (mallas de 20 m), los arbustos y flores sí.
+        private static readonly float[] GrassDensities = { 0.5f, 0.75f, 1f };
+        private static readonly string[] GrassLabels = { "50 %", "75 %", "100 %" };
+
+        // Ambiente vivo (W8 / V12): nivel propio de las motas, pétalos y luciérnagas.
+        private static readonly string[] AmbientLabels = { "Poco", "Normal", "Mucho" };
+
+        // Jugadores lejanos (V8): multiplicador de las distancias de RemoteLodMath.
+        private static readonly float[] RemoteLodScales = { 0.66f, 1f, 1.5f };
+        private static readonly string[] RemoteLabels = { "Simples", "Normal", "Detallados" };
+
+        // Escombros a la vez (W11 / V10): tope global; antes, 80 en el visor y 160 en PC.
+        private static readonly int[] DebrisCapacities = { 40, 80, 160 };
+        public const int DebrisCapacityMax = 160;
+
+        // Resolución de los lienzos nuevos: la de siempre o la mitad.
+        private static readonly float[] CanvasScales = { 0.5f, 1f };
+        private static readonly string[] CanvasLabels = { "Media", "Alta" };
+
+        // Espejo (W10 / V11): alcance del reflejo. No es «cada 2 cuadros»: los clones del reflejo comparten los huesos del cuerpo (se pielan
+        // igual cada cuadro) y el pelo se dibuja con RenderMesh en cada cuadro; saltear cuadros haría parpadear el pelo sin ahorrar el pielado.
+        // Lo que ahorra de verdad es prenderlo menos: más cerca, o nunca (la luna queda pintada).
+        private static readonly float[] MirrorRanges = { 0f, 0.5f, 1f };
+        private static readonly string[] MirrorLabels = { "Apagado", "Cerca", "Normal" };
+
+        // Segundo plano (W12): sin foco, la ventana baja a pocos cuadros (la red sigue andando).
+        private static readonly string[] BackgroundLabels = { "Sigue igual", "Ahorra" };
+        /// <summary>Cuadros por segundo con «Ahorra» y la ventana o la pestaña sin foco.</summary>
+        public const int BackgroundFrameRate = 10;
+
+        // ---------------------------------------------------------------- presets
+
+        /// <summary>Presets de la plataforma: Bajo, Medio, Alto y, en PC, Ultra.</summary>
+        public static int PresetCount(GraphicsPlatform platform) => platform == GraphicsPlatform.Pc ? 4 : 3;
+
+        /// <summary>El preset dentro de los de la plataforma.</summary>
+        public static int ClampPreset(int preset, GraphicsPlatform platform) => Math.Max(0, Math.Min(PresetCount(platform) - 1, preset));
+
+        /// <summary>Calidad equivalente del preset (Ultra = Alta).</summary>
+        public static GraphicsQualityLevel LevelOf(int preset) => (GraphicsQualityLevel)Math.Max(0, Math.Min(2, preset));
+
+        private static readonly string[] PresetLabels = { "Bajo", "Medio", "Alto", "Ultra" };
+
+        /// <summary>Nombre del preset para el botón.</summary>
+        public static string PresetLabel(int preset) => PresetLabels[Math.Max(0, Math.Min(3, preset))];
+
+        /// <summary>
+        /// Migración: el preset guardado (clave <c>gfxQuality</c>; antes 0-2 = Baja/Media/Alta, que siguen valiendo igual). Ultra en una
+        /// plataforma sin Ultra queda en Alto; lo que no es un preset cae al <paramref name="fallback"/>.
+        /// </summary>
+        public static int SanitizePreset(int stored, GraphicsPlatform platform, int fallback)
+        {
+            if (stored >= 0 && stored < PresetCount(platform)) return stored;
+            if (stored == PresetUltra) return PresetHigh;
+            return ClampPreset(fallback, platform);
+        }
+
+        // ---------------------------------------------------------------- opciones
+
+        /// <summary>¿La plataforma usa este ajuste? (si no, tiene una sola opción y la hoja no lo muestra).</summary>
+        public static bool Visible(GraphicsSetting setting, GraphicsPlatform platform)
+        {
+            switch (setting)
+            {
+                case GraphicsSetting.RefreshRate:
+                case GraphicsSetting.Foveation: return platform == GraphicsPlatform.Vr;
+                case GraphicsSetting.FrameRate:
+                case GraphicsSetting.Msaa:
+                case GraphicsSetting.Background: return platform != GraphicsPlatform.Vr;
+                default: return true;
+            }
+        }
+
+        /// <summary>Cuántas opciones tiene el ajuste en esa plataforma (1 si no lo usa).</summary>
         public static int Count(GraphicsSetting setting, GraphicsPlatform platform)
         {
+            if (!Visible(setting, platform)) return 1;
             switch (setting)
             {
                 case GraphicsSetting.Resolution: return platform == GraphicsPlatform.WebGL ? WebCapLabels.Length : 4;
@@ -121,48 +256,114 @@ namespace SpellSimulator.Rendering
                 case GraphicsSetting.PostProcess: return PostLabels.Length;
                 case GraphicsSetting.Outline: return OutlineLabels.Length;
                 case GraphicsSetting.Foliage: return FoliageLabels.Length;
+                case GraphicsSetting.FrameRate: return platform == GraphicsPlatform.WebGL ? WebFrameRates.Length : PcFrameRates.Length;
+                case GraphicsSetting.RefreshRate: return VrRefreshRates.Length;
+                case GraphicsSetting.Foveation: return Foveations.Length;
+                case GraphicsSetting.GrassDensity: return GrassDensities.Length;
+                case GraphicsSetting.AmbientLife: return AmbientLabels.Length;
+                case GraphicsSetting.RemotePlayers: return RemoteLodScales.Length;
+                case GraphicsSetting.Debris: return DebrisCapacities.Length;
+                case GraphicsSetting.CanvasResolution: return CanvasScales.Length;
+                case GraphicsSetting.Mirror: return MirrorRanges.Length;
+                case GraphicsSetting.Msaa: return platform == GraphicsPlatform.WebGL ? WebMsaa.Length : PcMsaa.Length;
+                case GraphicsSetting.Background: return BackgroundLabels.Length;
                 default: return ParticleLabels.Length;
             }
         }
 
-        /// <summary>Opción que pone la calidad. PC y visor: los valores de siempre; WebGL: el perfil liviano.</summary>
-        public static int Default(GraphicsSetting setting, GraphicsPlatform platform, GraphicsQualityLevel level)
+        /// <summary>Opción que pone la calidad (Baja/Media/Alta = preset Bajo/Medio/Alto).</summary>
+        public static int Default(GraphicsSetting setting, GraphicsPlatform platform, GraphicsQualityLevel level) =>
+            DefaultAt(setting, platform, (int)level);
+
+        /// <summary>
+        /// Opción que pone el preset (tabla 2.5 de rendimiento25). Bajo/Medio/Alto: los valores de siempre de PC y del visor y el perfil
+        /// liviano de WebGL; Ultra (solo PC): Alto con sombras a 80 m y MSAA 8x.
+        /// </summary>
+        public static int DefaultAt(GraphicsSetting setting, GraphicsPlatform platform, int preset)
         {
-            int l = Math.Max(0, Math.Min(2, (int)level));
+            if (!Visible(setting, platform)) return 0;
+            int p = ClampPreset(preset, platform);
+            int l = Math.Min(2, p);
+            bool pc = platform == GraphicsPlatform.Pc, vr = platform == GraphicsPlatform.Vr;
             switch (setting)
             {
                 // PC 70/85/100 %, visor 85/100/115 %, WebGL 720p/1080p/1440p.
                 case GraphicsSetting.Resolution: return platform == GraphicsPlatform.WebGL ? l : l + 1;
-                case GraphicsSetting.Shadows: return platform == GraphicsPlatform.Vr ? 1 : l + 1;
-                case GraphicsSetting.ShadowDistance: return l;
+                case GraphicsSetting.Shadows: return vr ? 1 : l + 1;
+                case GraphicsSetting.ShadowDistance: return p == PresetUltra ? 3 : l;
                 // post-vr19: el visor lleva brillo (y con él HDR) en los tres niveles, como PC.
                 case GraphicsSetting.Bloom:
-                    if (platform == GraphicsPlatform.Pc || platform == GraphicsPlatform.Vr) return 1;
+                    if (pc || vr) return 1;
                     return l == 2 ? 1 : 0;
-                // PC y visor: bajo / medio / alto (post-vr19: en el visor el nivel también decide AO y pases, ver VrPostPolicy);
+                // PC: bajo / medio / alto; visor (rendimiento25): Bajo en Baja y Media (sin oclusión ambiental), Alto en Alta;
                 // WebGL: apagado en Baja.
-                // rendimiento25: en el visor, Media queda en Bajo (sin oclusion ambiental, 1,5-4 ms en Quest; ver VrPostPolicy); la AO va en Alta.
                 case GraphicsSetting.PostProcess:
-                    if (platform == GraphicsPlatform.Pc) return l + 1;
-                    if (platform == GraphicsPlatform.Vr) return l == 2 ? PostHigh : PostLow;
+                    if (pc) return l + 1;
+                    if (vr) return l == 2 ? PostHigh : PostLow;
                     return l;
                 case GraphicsSetting.Outline:
-                    if (platform == GraphicsPlatform.Pc) return l == 0 ? 0 : 2;
-                    if (platform == GraphicsPlatform.Vr) return l == 0 ? 0 : 1;
+                    if (pc) return l == 0 ? 0 : 2;
+                    if (vr) return l == 0 ? 0 : 1;
                     return l;
-                // PC: Alta dibuja todo, como siempre; Media hasta 80 m y Baja hasta 50 m. rendimiento25: visor y navegador, un escalon
-                // mas cerca (30 / 50 / 80 m): el pasto y las matas son muchos dibujos transparentes y es lo que mas pesa en Quest y WebGL.
-                case GraphicsSetting.Foliage: return platform == GraphicsPlatform.Pc ? l + 1 : l;
+                // PC: Alta dibuja todo; Media hasta 80 m y Baja hasta 50 m. Visor y navegador (rendimiento25): 30 / 50 / 80 m.
+                case GraphicsSetting.Foliage: return pc ? l + 1 : l;
+                // PC sin tope; navegador 30 / 60 / la pantalla (en notebooks, 30 baja el calor y deja los cuadros parejos).
+                case GraphicsSetting.FrameRate: return pc ? PcFrameRates.Length - 1 : l;
+                // Visor: 72 / 72 / 90 Hz.
+                case GraphicsSetting.RefreshRate: return l == 2 ? 2 : 0;
+                // Visor: Alto / Alto / Medio (antes, fijo en 0,7 ≈ Medio).
+                case GraphicsSetting.Foveation: return l == 2 ? 2 : 3;
+                case GraphicsSetting.GrassDensity: return l;
+                // Antes seguía a «Partículas»: PC Poco/Normal/Mucho; navegador Poco/Poco/Normal; visor Poco (ahora Normal en Alta).
+                case GraphicsSetting.AmbientLife: return pc ? l : (l == 2 ? 1 : 0);
+                case GraphicsSetting.RemotePlayers:
+                    if (pc) return l == 2 ? 2 : 1;
+                    return l == 0 ? 0 : 1;
+                // PC 80 / 160 / 160; navegador 40 / 80 / 160; visor 40 / 80 / 80.
+                case GraphicsSetting.Debris:
+                    if (pc) return l == 0 ? 1 : 2;
+                    if (vr) return l == 0 ? 0 : 1;
+                    return l;
+                case GraphicsSetting.CanvasResolution: return 1;
+                // Espejo: PC siempre normal; navegador «Cerca» en Baja; visor «Cerca» en Baja y Media.
+                case GraphicsSetting.Mirror:
+                    if (pc) return 2;
+                    if (vr) return l == 2 ? 2 : 1;
+                    return l == 0 ? 1 : 2;
+                // PC 1/2/4x (Ultra 8x); navegador 1/1/2x.
+                case GraphicsSetting.Msaa: return pc ? p : (l == 2 ? 1 : 0);
+                case GraphicsSetting.Background: return 1;
                 default:
-                    if (platform == GraphicsPlatform.Pc) return l;
-                    if (platform == GraphicsPlatform.Vr) return 0;
+                    if (pc) return l;
+                    if (vr) return 0;
                     return l == 2 ? 1 : 0;
             }
         }
 
         /// <summary>Una elección guardada fuera de rango (o <see cref="Auto"/>) cae al valor de la calidad.</summary>
         public static int Effective(GraphicsSetting setting, GraphicsPlatform platform, GraphicsQualityLevel level, int choice) =>
-            choice >= 0 && choice < Count(setting, platform) ? choice : Default(setting, platform, level);
+            EffectiveAt(setting, platform, (int)level, choice);
+
+        /// <summary>Una elección guardada fuera de rango (o <see cref="Auto"/>) cae al valor del preset.</summary>
+        public static int EffectiveAt(GraphicsSetting setting, GraphicsPlatform platform, int preset, int choice) =>
+            choice >= 0 && choice < Count(setting, platform) ? choice : DefaultAt(setting, platform, preset);
+
+        /// <summary>
+        /// «Personalizado»: ¿alguna elección suelta (visible en la plataforma) cambia lo que pone el preset? Elegir el mismo valor que el
+        /// preset no cuenta.
+        /// </summary>
+        public static bool IsCustom(GraphicsPlatform platform, int preset, IReadOnlyList<int> choices)
+        {
+            if (choices == null) return false;
+            for (int i = 0; i < choices.Count && i < SettingCount; i++)
+            {
+                var setting = (GraphicsSetting)i;
+                int c = choices[i];
+                if (!Visible(setting, platform) || c < 0 || c >= Count(setting, platform)) continue;
+                if (c != DefaultAt(setting, platform, preset)) return true;
+            }
+            return false;
+        }
 
         /// <summary>Siguiente opción en la dirección pedida, dando la vuelta.</summary>
         public static int Step(int current, int dir, int count)
@@ -187,6 +388,21 @@ namespace SpellSimulator.Rendering
                 case GraphicsSetting.PostProcess: return PostLabels[o];
                 case GraphicsSetting.Outline: return OutlineLabels[o];
                 case GraphicsSetting.Foliage: return FoliageLabels[o];
+                case GraphicsSetting.FrameRate:
+                    if (platform == GraphicsPlatform.Vr) return "Del visor";
+                    return (platform == GraphicsPlatform.WebGL ? WebFrameRateLabels : PcFrameRateLabels)[o];
+                case GraphicsSetting.RefreshRate: return platform == GraphicsPlatform.Vr ? VrRefreshLabels[o] : "—";
+                case GraphicsSetting.Foveation: return platform == GraphicsPlatform.Vr ? LevelLabels4[o] : "—";
+                case GraphicsSetting.GrassDensity: return GrassLabels[o];
+                case GraphicsSetting.AmbientLife: return AmbientLabels[o];
+                case GraphicsSetting.RemotePlayers: return RemoteLabels[o];
+                case GraphicsSetting.Debris: return DebrisCapacities[o].ToString();
+                case GraphicsSetting.CanvasResolution: return CanvasLabels[o];
+                case GraphicsSetting.Mirror: return MirrorLabels[o];
+                case GraphicsSetting.Msaa:
+                    if (platform == GraphicsPlatform.Vr) return "4x";
+                    return (platform == GraphicsPlatform.WebGL ? WebMsaaLabels : PcMsaaLabels)[o];
+                case GraphicsSetting.Background: return platform == GraphicsPlatform.Vr ? "—" : BackgroundLabels[o];
                 default: return ParticleLabels[o];
             }
         }
@@ -196,16 +412,97 @@ namespace SpellSimulator.Rendering
         {
             switch (setting)
             {
-                case GraphicsSetting.Resolution: return platform == GraphicsPlatform.Vr ? "Escala de render" : "Resolución 3D";
+                case GraphicsSetting.Resolution:
+                    if (platform == GraphicsPlatform.Vr) return "Escala de render";
+                    return platform == GraphicsPlatform.WebGL ? "Tope de píxeles" : "Resolución 3D";
                 case GraphicsSetting.Shadows: return "Sombras";
                 case GraphicsSetting.ShadowDistance: return "Distancia de sombras";
                 case GraphicsSetting.Bloom: return "Brillo (bloom)";
                 case GraphicsSetting.PostProcess: return "Post-proceso";
                 case GraphicsSetting.Outline: return "Contornos";
                 case GraphicsSetting.Foliage: return "Follaje y pasto";
-                default: return "Partículas";
+                case GraphicsSetting.FrameRate: return "Cuadros por segundo";
+                case GraphicsSetting.RefreshRate: return "Frecuencia";
+                case GraphicsSetting.Foveation: return "Foveated";
+                case GraphicsSetting.GrassDensity: return "Densidad de matas y flores";
+                case GraphicsSetting.AmbientLife: return "Ambiente vivo";
+                case GraphicsSetting.RemotePlayers: return "Jugadores lejanos";
+                case GraphicsSetting.Debris: return "Escombros a la vez";
+                case GraphicsSetting.CanvasResolution: return "Resolución de lienzos";
+                case GraphicsSetting.Mirror: return "Espejo";
+                case GraphicsSetting.Msaa: return "Antialiasing (MSAA)";
+                case GraphicsSetting.Background: return "En segundo plano";
+                default: return "Partículas de hechizos";
             }
         }
+
+        // ---------------------------------------------------------------- hoja: grupos y costo
+
+        private static readonly GraphicsSetting[] ImageRows =
+            { GraphicsSetting.Resolution, GraphicsSetting.Msaa, GraphicsSetting.FrameRate, GraphicsSetting.RefreshRate, GraphicsSetting.Foveation };
+        private static readonly GraphicsSetting[] WorldRows =
+        {
+            GraphicsSetting.Foliage, GraphicsSetting.GrassDensity, GraphicsSetting.Shadows, GraphicsSetting.ShadowDistance,
+            GraphicsSetting.AmbientLife,
+        };
+        private static readonly GraphicsSetting[] EffectsRows =
+            { GraphicsSetting.Particles, GraphicsSetting.Bloom, GraphicsSetting.PostProcess, GraphicsSetting.Outline };
+        private static readonly GraphicsSetting[] PeopleRows = { GraphicsSetting.RemotePlayers, GraphicsSetting.Debris };
+        private static readonly GraphicsSetting[] AdvancedRows =
+            { GraphicsSetting.CanvasResolution, GraphicsSetting.Mirror, GraphicsSetting.Background };
+
+        public const int GroupCount = 5;
+
+        /// <summary>Filas del grupo, en orden (incluye las que la plataforma no muestra: filtrar con <see cref="Visible"/>).</summary>
+        public static IReadOnlyList<GraphicsSetting> Rows(GraphicsGroup group)
+        {
+            switch (group)
+            {
+                case GraphicsGroup.Image: return ImageRows;
+                case GraphicsGroup.World: return WorldRows;
+                case GraphicsGroup.Effects: return EffectsRows;
+                case GraphicsGroup.People: return PeopleRows;
+                default: return AdvancedRows;
+            }
+        }
+
+        /// <summary>Título del grupo.</summary>
+        public static string GroupName(GraphicsGroup group)
+        {
+            switch (group)
+            {
+                case GraphicsGroup.Image: return "Imagen";
+                case GraphicsGroup.World: return "Mundo";
+                case GraphicsGroup.Effects: return "Efectos";
+                case GraphicsGroup.People: return "Gente y física";
+                default: return "Avanzado";
+            }
+        }
+
+        /// <summary>Costo del ajuste en esa plataforma: 1 bajo, 2 medio, 3 alto (qué conviene bajar primero).</summary>
+        public static int Cost(GraphicsSetting setting, GraphicsPlatform platform)
+        {
+            bool pc = platform == GraphicsPlatform.Pc, vr = platform == GraphicsPlatform.Vr;
+            switch (setting)
+            {
+                case GraphicsSetting.Resolution:
+                case GraphicsSetting.FrameRate:
+                case GraphicsSetting.RefreshRate:
+                case GraphicsSetting.Foliage:
+                case GraphicsSetting.Shadows: return 3;
+                case GraphicsSetting.Msaa: return pc ? 2 : 3;
+                case GraphicsSetting.PostProcess: return vr ? 3 : 2;
+                case GraphicsSetting.AmbientLife:
+                case GraphicsSetting.CanvasResolution:
+                case GraphicsSetting.Background: return 1;
+                default: return 2;
+            }
+        }
+
+        private static readonly string[] CostMarks = { "●", "●●", "●●●" };
+
+        /// <summary>Marca del costo (● / ●● / ●●●).</summary>
+        public static string CostMark(GraphicsSetting setting, GraphicsPlatform platform) => CostMarks[Cost(setting, platform) - 1];
 
         /// <summary>Nombre de la plataforma cuyos valores se están editando (nota de la hoja de Ajustes).</summary>
         public static string PlatformName(GraphicsPlatform platform) =>
@@ -214,48 +511,90 @@ namespace SpellSimulator.Rendering
         private static float[] ShadowDistances(GraphicsPlatform platform) =>
             platform == GraphicsPlatform.Vr ? VrShadowDistance : platform == GraphicsPlatform.WebGL ? WebShadowDistance : PcShadowDistance;
 
-        /// <summary>Perfil final con los cinco ajustes de antes; los nuevos (distancia de sombras, post-proceso, follaje) en automático.</summary>
+        // ---------------------------------------------------------------- perfil
+
+        /// <summary>Perfil final con los cinco ajustes de antes; el resto en automático.</summary>
         public static GraphicsProfile Resolve(GraphicsPlatform platform, GraphicsQualityLevel level,
             int resolution, int shadows, int bloom, int outline, int particles) =>
             Resolve(platform, level, resolution, shadows, bloom, outline, particles, Auto, Auto, Auto);
 
-        /// <summary>Perfil final: lo que pone la calidad, con cada ajuste suelto reemplazado si el jugador lo eligió.</summary>
+        /// <summary>Perfil final con los ocho ajustes de antes de rendimiento26; los nuevos en automático.</summary>
         public static GraphicsProfile Resolve(GraphicsPlatform platform, GraphicsQualityLevel level,
             int resolution, int shadows, int bloom, int outline, int particles, int shadowDistance, int postProcess, int foliage)
         {
-            int l = Math.Max(0, Math.Min(2, (int)level));
-            int res = Effective(GraphicsSetting.Resolution, platform, level, resolution);
-            int sh = Effective(GraphicsSetting.Shadows, platform, level, shadows);
-            int sd = Effective(GraphicsSetting.ShadowDistance, platform, level, shadowDistance);
-            bool bl = Effective(GraphicsSetting.Bloom, platform, level, bloom) == 1;
-            int ol = Effective(GraphicsSetting.Outline, platform, level, outline);
-            int pa = Effective(GraphicsSetting.Particles, platform, level, particles);
-            int pp = Effective(GraphicsSetting.PostProcess, platform, level, postProcess);
-            int fo = Effective(GraphicsSetting.Foliage, platform, level, foliage);
+            var choices = new int[SettingCount];
+            for (int i = 0; i < choices.Length; i++) choices[i] = Auto;
+            choices[(int)GraphicsSetting.Resolution] = resolution;
+            choices[(int)GraphicsSetting.Shadows] = shadows;
+            choices[(int)GraphicsSetting.Bloom] = bloom;
+            choices[(int)GraphicsSetting.Outline] = outline;
+            choices[(int)GraphicsSetting.Particles] = particles;
+            choices[(int)GraphicsSetting.ShadowDistance] = shadowDistance;
+            choices[(int)GraphicsSetting.PostProcess] = postProcess;
+            choices[(int)GraphicsSetting.Foliage] = foliage;
+            return Resolve(platform, (int)level, choices);
+        }
 
-            float scale; int cap = 0, msaa, cascades;
+        /// <summary>
+        /// Perfil final: lo que pone el <paramref name="preset"/>, con cada ajuste suelto reemplazado si el jugador lo eligió
+        /// (<paramref name="choices"/>, por índice de <see cref="GraphicsSetting"/>; lo que falta o vale <see cref="Auto"/> = el preset).
+        /// </summary>
+        public static GraphicsProfile Resolve(GraphicsPlatform platform, int preset, IReadOnlyList<int> choices)
+        {
+            int p = ClampPreset(preset, platform);
+            int Pick(GraphicsSetting s)
+            {
+                int i = (int)s;
+                return EffectiveAt(s, platform, p, choices != null && i < choices.Count ? choices[i] : Auto);
+            }
+            int res = Pick(GraphicsSetting.Resolution);
+            int sh = Pick(GraphicsSetting.Shadows);
+            int sd = Pick(GraphicsSetting.ShadowDistance);
+            bool bl = Pick(GraphicsSetting.Bloom) == 1;
+            int ol = Pick(GraphicsSetting.Outline);
+            int pa = Pick(GraphicsSetting.Particles);
+            int pp = Pick(GraphicsSetting.PostProcess);
+            int fo = Pick(GraphicsSetting.Foliage);
+            int ms = Pick(GraphicsSetting.Msaa);
+
+            float scale; int cap = 0, msaa, cascades, frameRate = 0;
+            float refresh = 0f, foveation = 0f;
             switch (platform)
             {
                 case GraphicsPlatform.Vr:
-                    scale = VrScales[res]; msaa = 4;
+                    scale = VrScales[res]; msaa = VrMsaa;
                     cascades = VrShadowCascades;
+                    refresh = VrRefreshRates[Pick(GraphicsSetting.RefreshRate)];
+                    foveation = Foveations[Pick(GraphicsSetting.Foveation)];
                     break;
                 case GraphicsPlatform.WebGL:
-                    scale = 1f; cap = WebCapWidth[res] * WebCapHeight[res]; msaa = WebMsaa[l];
+                    scale = 1f; cap = WebCapWidth[res] * WebCapHeight[res]; msaa = WebMsaa[ms];
                     cascades = WebShadowCascades[sh];
+                    frameRate = WebFrameRates[Pick(GraphicsSetting.FrameRate)];
                     break;
                 default:
-                    scale = PcScales[res]; msaa = PcMsaa[l];
+                    scale = PcScales[res]; msaa = PcMsaa[ms];
                     cascades = PcShadowCascades[sh];
+                    frameRate = PcFrameRates[Pick(GraphicsSetting.FrameRate)];
                     break;
             }
             float distance = sh == 0 ? 0f : ShadowDistances(platform)[sd];
             int maxAlive = platform == GraphicsPlatform.Vr ? ParticleMaxVr[pa] : ParticleMax[pa];
             // Con el brillo prendido hace falta el post-proceso aunque el ajuste lo apague (visor, WebGL en Baja): queda en Bajo.
             int post = bl && pp == PostOff ? PostLow : pp;
-            return new GraphicsProfile(scale, cap, msaa, distance, cascades, bl, bl, post > PostOff,
+            var basic = new GraphicsProfile(scale, cap, msaa, distance, cascades, bl, bl, post > PostOff,
                 OutlineScreen[ol], OutlineInk[ol], ParticleScales[pa], maxAlive, (GraphicsQualityLevel)pa, post, FoliageDistances[fo]);
+            return new GraphicsProfile(basic, frameRate, refresh, foveation,
+                GrassDensities[Pick(GraphicsSetting.GrassDensity)],
+                (GraphicsQualityLevel)Pick(GraphicsSetting.AmbientLife),
+                RemoteLodScales[Pick(GraphicsSetting.RemotePlayers)],
+                DebrisCapacities[Pick(GraphicsSetting.Debris)],
+                CanvasScales[Pick(GraphicsSetting.CanvasResolution)],
+                MirrorRanges[Pick(GraphicsSetting.Mirror)],
+                platform != GraphicsPlatform.Vr && Pick(GraphicsSetting.Background) == 1);
         }
+
+        // ---------------------------------------------------------------- utilidades de los consumidores
 
         /// <summary>
         /// Escala de render para no pasar el tope de píxeles 3D en una pantalla de <paramref name="width"/> × <paramref name="height"/>
@@ -275,5 +614,41 @@ namespace SpellSimulator.Rendering
         /// </summary>
         public static bool FoliageHidden(float sqrDistance, float maxDistance) =>
             maxDistance > 0f && sqrDistance > maxDistance * maxDistance;
+
+        /// <summary>
+        /// Densidad del pasto: ¿se deja de dibujar la mata número <paramref name="index"/>? Reparto estable (un hash del índice, no al azar
+        /// en cada cuadro): con 0,5 se oculta la mitad, siempre las mismas, sin parpadeo al moverse.
+        /// </summary>
+        public static bool GrassThinned(int index, float density)
+        {
+            if (density >= 1f) return false;
+            if (density <= 0f) return true;
+            uint h = (uint)index * 2654435761u;
+            h ^= h >> 16;
+            return (h & 0xFFFF) / 65536f >= density;
+        }
+
+        /// <summary>Cuadros por segundo a pedir (-1 = sin tope): el del ajuste, o pocos si la ventana no tiene el foco y se ahorra.</summary>
+        public static int TargetFrameRate(int frameRate, bool backgroundSaving, bool focused)
+        {
+            if (backgroundSaving && !focused) return BackgroundFrameRate;
+            return frameRate > 0 ? frameRate : -1;
+        }
+
+        /// <summary>
+        /// La frecuencia del visor más cercana a la pedida entre las que el visor ofrece (<paramref name="supported"/>; vacía = no se toca:
+        /// devuelve 0). En empate, la menor.
+        /// </summary>
+        public static float NearestRefreshRate(float wanted, IReadOnlyList<float> supported)
+        {
+            if (supported == null || supported.Count == 0 || wanted <= 0f) return 0f;
+            float best = supported[0];
+            for (int i = 1; i < supported.Count; i++)
+            {
+                float d = Math.Abs(supported[i] - wanted), bd = Math.Abs(best - wanted);
+                if (d < bd - 0.01f || (Math.Abs(d - bd) <= 0.01f && supported[i] < best)) best = supported[i];
+            }
+            return best;
+        }
     }
 }

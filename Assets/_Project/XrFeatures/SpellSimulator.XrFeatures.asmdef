@@ -1,0 +1,17 @@
+{
+    "name": "SpellSimulator.XrFeatures",
+    "rootNamespace": "SpellSimulator.XrFeatures",
+    "references": [
+        "SpellSimulator.Runtime",
+        "Unity.XR.OpenXR"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

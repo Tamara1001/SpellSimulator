@@ -42,6 +42,16 @@ namespace SpellSimulator.UI
         private Button settingsControlTab, settingsVideoTab;
         private VisualElement settingsControlBox, settingsVideoBox;
 
+        // Rendimiento (rendimiento26): preset con confirmación, grupos (plegables, o páginas en el visor) y filas por plataforma.
+        private Button presetValueButton;
+        private float presetArmedAt = PauseMenuMath.Disarmed;
+        private bool videoPages;
+        private int openGroup;
+        private readonly Button[] groupHeaders = new Button[GraphicsOptions.GroupCount];
+        private readonly VisualElement[] groupBodies = new VisualElement[GraphicsOptions.GroupCount];
+        private readonly List<VisualElement> videoRows = new List<VisualElement>(20);
+        private readonly List<GraphicsSetting> videoRowSettings = new List<GraphicsSetting>(20);
+
         // Controles y ayuda.
         private ControlDevice helpDevice;
         private Button helpPcTab, helpVrTab, helpPadTab;
@@ -215,7 +225,7 @@ namespace SpellSimulator.UI
             var tabs = new VisualElement();
             tabs.AddToClassList("ms-tabs");
             settingsControlTab = SheetButton("Control", "ms-tab", () => ShowSettingsTab(false), settingsOrder);
-            settingsVideoTab = SheetButton("Video", "ms-tab", () => ShowSettingsTab(true), settingsOrder);
+            settingsVideoTab = SheetButton("Rendimiento", "ms-tab", () => ShowSettingsTab(true), settingsOrder);
             tabs.Add(settingsControlTab);
             tabs.Add(settingsVideoTab);
             head.Add(tabs);
@@ -248,50 +258,189 @@ namespace SpellSimulator.UI
                 ValueRow(control, "Cinturón", () => PlayerSettings.VrBeltPostureLabel(PlayerSettings.VrBeltPosture),
                     _ => PlayerSettings.VrBeltPosture = PlayerSettings.NextVrBeltPosture(PlayerSettings.VrBeltPosture, PlayerSettings.HasVrBeltCustom), false);
 
-            // Video: la calidad pone los valores por defecto (y descarta los sueltos); cada ajuste se cambia aparte. Cada plataforma
-            // (PC, navegador, visor) tiene su tabla: la nota dice cuál se está editando.
+            // Rendimiento (rendimiento26, aprobado por Tamara el 2026-12-09): arriba el preset (Bajo / Medio / Alto, y Ultra en PC); si se
+            // toca una fila suelta dice «Personalizado» y volver al preset pide un segundo toque. Abajo, cinco grupos con el costo de cada
+            // fila (● poco … ●●● mucho): en PC y el navegador se pliegan (uno abierto a la vez); en el visor son pestañas, una página por
+            // grupo, para no tener que desplazar con el puntero. Las filas que la plataforma no usa no aparecen. Cada plataforma (PC,
+            // navegador, visor) tiene su tabla: la nota dice cuál se está editando.
             VisualElement video = settingsVideoBox;
             var platformNote = new Label();
             platformNote.AddToClassList("ms-note");
             video.Add(platformNote);
             settingsRefresh.Add(() => platformNote.text =
-                $"Valores para {GraphicsOptions.PlatformName(GraphicsQuality.Platform)}. La calidad los pone todos; cada uno se cambia aparte.");
-            ValueRow(video, "Calidad", () => GraphicsQuality.Label(GraphicsQuality.Current), _ =>
-            {
-                GraphicsQuality.Current = GraphicsQuality.Next(GraphicsQuality.Current);
-                for (int i = 0; i < settingsRefresh.Count; i++) settingsRefresh[i]();
-            }, false);
+                $"Valores para {GraphicsOptions.PlatformName(GraphicsQuality.Platform)}. ● cuesta poco, ●●● cuesta mucho: bajá primero lo más caro.");
+            ValueRow(video, "Preset", PresetValueText, StepPreset, true);
+            presetValueButton = video[video.childCount - 1].Q<Button>(className: "ms-value");
             // Campo de vision (tanda menu19): solo PC; en VR lo fija el visor. De 60 a 100 de a 5, se guarda (PlayerSettings) y
             // PlayerLook lo aplica a la camara en vivo (tambien a la del menu).
             if (!PlatformDetector.IsVR)
                 ValueRow(video, "Campo de visión", () => PlayerSettings.FieldOfView.ToString("0") + "°",
                     dir => PlayerSettings.FieldOfView = PlayerSettings.StepFov(PlayerSettings.FieldOfView, dir), true);
-            VideoRow(video, GraphicsSetting.Resolution);
-            VideoRow(video, GraphicsSetting.Shadows);
-            VideoRow(video, GraphicsSetting.ShadowDistance);
-            VideoRow(video, GraphicsSetting.Bloom);
-            VideoRow(video, GraphicsSetting.PostProcess);
-            VideoRow(video, GraphicsSetting.Outline);
-            VideoRow(video, GraphicsSetting.Particles);
-            VideoRow(video, GraphicsSetting.Foliage);
+
+            videoPages = PlatformDetector.IsVR;
+            if (videoPages)
+            {
+                // Visor: las pestañas de los grupos, todas arriba (y primero en el orden del teclado / la cruceta).
+                var groupTabs = new VisualElement();
+                groupTabs.AddToClassList("ms-tabs");
+                groupTabs.AddToClassList("ms-group-tabs");
+                video.Add(groupTabs);
+                for (int g = 0; g < GraphicsOptions.GroupCount; g++)
+                {
+                    int gi = g;
+                    groupHeaders[g] = SheetButton(GraphicsOptions.GroupName((GraphicsGroup)g), "ms-tab", () => ToggleGroup(gi), settingsOrder);
+                    groupHeaders[g].AddToClassList("ms-group-tab");
+                    sheetSteps[groupHeaders[g]] = dir => StepGroupPage(dir);
+                    groupTabs.Add(groupHeaders[g]);
+                }
+            }
+            for (int g = 0; g < GraphicsOptions.GroupCount; g++)
+            {
+                var group = (GraphicsGroup)g;
+                int gi = g;
+                if (!videoPages)
+                {
+                    // PC y navegador: título plegable; izquierda / derecha lo cierran o lo abren.
+                    groupHeaders[g] = SheetButton(GraphicsOptions.GroupName(group), "ms-group", () => ToggleGroup(gi), settingsOrder);
+                    sheetSteps[groupHeaders[g]] = dir => ShowGroup(dir > 0 ? gi : (openGroup == gi ? -1 : openGroup));
+                    video.Add(groupHeaders[g]);
+                }
+                groupBodies[g] = new VisualElement();
+                groupBodies[g].AddToClassList("ms-group-body");
+                video.Add(groupBodies[g]);
+                IReadOnlyList<GraphicsSetting> rows = GraphicsOptions.Rows(group);
+                for (int r = 0; r < rows.Count; r++) VideoRow(groupBodies[g], rows[r]);
+            }
+            settingsRefresh.Add(RefreshVideoLayout);
+            ShowGroup(0);
             ShowSettingsTab(false);
 
             footer.Add(SheetButton("Volver", "mm-book-back", CloseSettings, settingsOrder));
         }
 
         /// <summary>
-        /// Fila de un ajuste de video suelto (<see cref="GraphicsQuality.StepOption"/>): tocar el valor pasa al siguiente. El nombre y las
-        /// opciones dependen de la plataforma (en el visor, «Escala de render»), así que el nombre también se refresca.
+        /// Fila de un ajuste suelto (<see cref="GraphicsQuality.StepOption"/>): tocar el valor pasa al siguiente. El nombre, el costo y las
+        /// opciones dependen de la plataforma (en el visor, «Escala de render»), así que se refrescan; la fila se oculta donde no se usa.
         /// </summary>
         private void VideoRow(VisualElement parent, GraphicsSetting setting)
         {
-            ValueRow(parent, GraphicsOptions.RowName(setting, GraphicsQuality.Platform), () => GraphicsQuality.OptionLabel(setting),
-                dir => GraphicsQuality.StepOption(setting, dir), setting != GraphicsSetting.Bloom);
-            Label name = parent[parent.childCount - 1].Q<Label>(className: "ms-row-name");
-            settingsRefresh.Add(() => name.text = GraphicsOptions.RowName(setting, GraphicsQuality.Platform));
+            ValueRow(parent, VideoRowName(setting), () => GraphicsQuality.OptionLabel(setting), dir =>
+            {
+                GraphicsQuality.StepOption(setting, dir);
+                RefreshPresetText();
+            }, setting != GraphicsSetting.Bloom);
+            VisualElement row = parent[parent.childCount - 1];
+            Label name = row.Q<Label>(className: "ms-row-name");
+            settingsRefresh.Add(() => name.text = VideoRowName(setting));
+            videoRows.Add(row);
+            videoRowSettings.Add(setting);
         }
 
-        /// <summary>Pestañas de la pagina derecha de Ajustes: Control o Video.</summary>
+        /// <summary>Nombre de la fila con su costo en la plataforma (● / ●● / ●●●, en bronce).</summary>
+        private static string VideoRowName(GraphicsSetting setting)
+        {
+            GraphicsPlatform platform = GraphicsQuality.Platform;
+            return GraphicsOptions.RowName(setting, platform) + "  <color=#9a6b3a>" + GraphicsOptions.CostMark(setting, platform) + "</color>";
+        }
+
+        /// <summary>¿Se muestra la fila? La de la frecuencia del visor, solo si el visor deja cambiarla (<see cref="VrRefreshRate"/>).</summary>
+        private static bool VideoRowShown(GraphicsSetting setting) =>
+            GraphicsOptions.Visible(setting, GraphicsQuality.Platform) && (setting != GraphicsSetting.RefreshRate || VrRefreshRate.Available);
+
+        /// <summary>Muestra u oculta filas y grupos según la plataforma (y el harness, que la puede cambiar) y vuelve a abrir el grupo.</summary>
+        private void RefreshVideoLayout()
+        {
+            for (int i = 0; i < videoRows.Count; i++)
+                videoRows[i].style.display = VideoRowShown(videoRowSettings[i]) ? DisplayStyle.Flex : DisplayStyle.None;
+            if (openGroup >= 0 && !GroupHasRows(openGroup)) openGroup = 0;
+            ShowGroup(openGroup);
+        }
+
+        private bool GroupHasRows(int group)
+        {
+            IReadOnlyList<GraphicsSetting> rows = GraphicsOptions.Rows((GraphicsGroup)group);
+            for (int r = 0; r < rows.Count; r++) if (VideoRowShown(rows[r])) return true;
+            return false;
+        }
+
+        /// <summary>Abre el grupo <paramref name="group"/> (-1 = ninguno, solo con los plegables) y cierra los demás.</summary>
+        private void ShowGroup(int group)
+        {
+            if (videoPages && group < 0) group = openGroup >= 0 ? openGroup : 0;
+            openGroup = group;
+            for (int g = 0; g < GraphicsOptions.GroupCount; g++)
+            {
+                if (groupHeaders[g] == null) continue;
+                bool any = GroupHasRows(g);
+                bool open = g == group && any;
+                groupHeaders[g].style.display = any ? DisplayStyle.Flex : DisplayStyle.None;
+                groupBodies[g].style.display = open ? DisplayStyle.Flex : DisplayStyle.None;
+                if (videoPages) groupHeaders[g].EnableInClassList("ms-tab--on", open);
+                else
+                {
+                    groupHeaders[g].text = (open ? "▾  " : "▸  ") + GraphicsOptions.GroupName((GraphicsGroup)g).ToUpperInvariant();
+                    groupHeaders[g].EnableInClassList("ms-group--open", open);
+                }
+            }
+        }
+
+        /// <summary>Tocar un grupo: en el visor pasa a su página; con los plegables lo abre, o lo cierra si ya estaba abierto.</summary>
+        private void ToggleGroup(int group) => ShowGroup(!videoPages && openGroup == group ? -1 : group);
+
+        /// <summary>Izquierda / derecha sobre las pestañas del visor: página anterior o siguiente (salta los grupos vacíos).</summary>
+        private void StepGroupPage(int dir)
+        {
+            int g = openGroup < 0 ? 0 : openGroup;
+            for (int tries = 0; tries < GraphicsOptions.GroupCount; tries++)
+            {
+                g = GraphicsOptions.Step(g, dir, GraphicsOptions.GroupCount);
+                if (GroupHasRows(g)) break;
+            }
+            ShowGroup(g);
+            groupHeaders[g].Focus();
+        }
+
+        /// <summary>Texto del preset: su nombre, «Personalizado», o la pregunta del segundo toque.</summary>
+        private string PresetValueText()
+        {
+            if (PauseMenuMath.IsArmed(presetArmedAt, Time.unscaledTime))
+                return "¿Volver a " + GraphicsOptions.PresetLabel(GraphicsQuality.CurrentPreset) + "?";
+            return GraphicsQuality.PresetText;
+        }
+
+        /// <summary>
+        /// Cambia el preset. Con ajustes sueltos («Personalizado»), el primer toque pregunta y el segundo vuelve al preset (descarta los
+        /// sueltos), para no perderlos sin querer; sin ajustes sueltos pasa al preset siguiente o anterior.
+        /// </summary>
+        private void StepPreset(int dir)
+        {
+            float now = Time.unscaledTime;
+            if (GraphicsQuality.IsCustom)
+            {
+                if (!PauseMenuMath.IsArmed(presetArmedAt, now))
+                {
+                    presetArmedAt = now;
+                    presetValueButton?.schedule.Execute(() =>
+                    {
+                        if (PauseMenuMath.IsArmed(presetArmedAt, Time.unscaledTime)) return;
+                        presetArmedAt = PauseMenuMath.Disarmed;
+                        RefreshPresetText();
+                    }).StartingIn((long)(PauseMenuMath.ConfirmSeconds * 1000f) + 50);
+                    return;
+                }
+                presetArmedAt = PauseMenuMath.Disarmed;
+                GraphicsQuality.CurrentPreset = GraphicsQuality.CurrentPreset;
+            }
+            else GraphicsQuality.CurrentPreset = GraphicsQuality.NextPreset(dir);
+            for (int i = 0; i < settingsRefresh.Count; i++) settingsRefresh[i]();
+        }
+
+        private void RefreshPresetText()
+        {
+            if (presetValueButton != null) presetValueButton.text = PresetValueText();
+        }
+
+        /// <summary>Pestañas de la pagina derecha de Ajustes: Control o Rendimiento.</summary>
         private void ShowSettingsTab(bool video)
         {
             settingsControlBox.style.display = video ? DisplayStyle.None : DisplayStyle.Flex;
@@ -508,7 +657,8 @@ namespace SpellSimulator.UI
 
         private void DisarmConfirms()
         {
-            resetArmedAt = forgetArmedAt = PauseMenuMath.Disarmed;
+            resetArmedAt = forgetArmedAt = presetArmedAt = PauseMenuMath.Disarmed;
+            RefreshPresetText();
             if (resetButton != null) { resetButton.text = PauseMenuMath.ResetLabel(false); resetButton.RemoveFromClassList("ms-action--armed"); }
             if (forgetButton != null) { forgetButton.text = ForgetLabel(false); forgetButton.RemoveFromClassList("ms-action--armed"); }
         }

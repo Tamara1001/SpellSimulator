@@ -139,9 +139,9 @@ namespace SpellSimulator.Tests
         [Test]
         public void DistanciaDeSombras_SeEligeAparteDeLaCalidad()
         {
-            // PC en Baja (sombras bajas, 15 m) con la distancia en «100 m»: una cascada y 100 m.
+            // PC en Baja (sombras bajas, 15 m) con la distancia más lejana (rendimiento26: 80 m, la de Ultra; antes 100 m): una cascada.
             var p = GraphicsOptions.Resolve(GraphicsPlatform.Pc, GraphicsQualityLevel.Low, A, A, A, A, A, 3, A, A);
-            Assert.AreEqual(100f, p.ShadowDistance, 1e-4f);
+            Assert.AreEqual(80f, p.ShadowDistance, 1e-4f);
             Assert.AreEqual(1, p.ShadowCascades);
             // Sombras «Alta» con la distancia corta: 4 cascadas en 15 m.
             p = GraphicsOptions.Resolve(GraphicsPlatform.Pc, GraphicsQualityLevel.High, A, 3, A, A, A, 0, A, A);
@@ -183,7 +183,8 @@ namespace SpellSimulator.Tests
         public void NombresDeFila_EnElVisorEsLaEscalaDeRender()
         {
             Assert.AreEqual("Escala de render", GraphicsOptions.RowName(GraphicsSetting.Resolution, GraphicsPlatform.Vr));
-            Assert.AreEqual("Resolución 3D", GraphicsOptions.RowName(GraphicsSetting.Resolution, GraphicsPlatform.WebGL));
+            Assert.AreEqual("Resolución 3D", GraphicsOptions.RowName(GraphicsSetting.Resolution, GraphicsPlatform.Pc));
+            Assert.AreEqual("Tope de píxeles", GraphicsOptions.RowName(GraphicsSetting.Resolution, GraphicsPlatform.WebGL));
             Assert.AreEqual("Follaje y pasto", GraphicsOptions.RowName(GraphicsSetting.Foliage, GraphicsPlatform.Pc));
             foreach (GraphicsSetting setting in System.Enum.GetValues(typeof(GraphicsSetting)))
                 foreach (GraphicsPlatform platform in System.Enum.GetValues(typeof(GraphicsPlatform)))

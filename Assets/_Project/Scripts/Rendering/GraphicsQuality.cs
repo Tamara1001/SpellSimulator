@@ -192,38 +192,77 @@ namespace SpellSimulator.Rendering
 
         private static int cached = -1;
 
-        /// <summary>Se dispara al cambiar el nivel (lo aplica <see cref="GraphicsQualityApplier"/>).</summary>
+        /// <summary>Se dispara al cambiar el nivel o un ajuste (lo aplica <see cref="GraphicsQualityApplier"/>).</summary>
         public static event Action<GraphicsQualityLevel> Changed;
 
+        /// <summary>Calidad equivalente del preset (Ultra = Alta): la usan los presets de siempre y los harness.</summary>
         public static GraphicsQualityLevel Current
+        {
+            get => GraphicsOptions.LevelOf(CurrentPreset);
+            set => CurrentPreset = (int)value;
+        }
+
+        /// <summary>
+        /// Preset de Ajustes → Rendimiento (rendimiento26): Bajo, Medio, Alto y, en PC, Ultra. Se guarda en la misma clave que la calidad de
+        /// antes (0-2 siguen valiendo igual, ver <see cref="GraphicsOptions.SanitizePreset"/>). Elegirlo descarta los ajustes sueltos.
+        /// </summary>
+        public static int CurrentPreset
         {
             get
             {
                 if (cached < 0)
-                    cached = (int)Sanitize(PlayerPrefs.GetInt(PrefKey, -1), DefaultFor(Application.platform));
-                return (GraphicsQualityLevel)cached;
+                    cached = GraphicsOptions.SanitizePreset(PlayerPrefs.GetInt(PrefKey, -1), Platform, (int)DefaultFor(Application.platform));
+                return GraphicsOptions.ClampPreset(cached, Platform);
             }
             set
             {
-                cached = Clamp((int)value);
+                cached = GraphicsOptions.ClampPreset(value, Platform);
                 PlayerPrefs.SetInt(PrefKey, cached);
-                // La calidad pone los valores por defecto: elegirla descarta los ajustes sueltos.
+                // El preset pone los valores por defecto: elegirlo descarta los ajustes sueltos.
                 for (int i = 0; i < GraphicsOptions.SettingCount; i++)
                 {
                     choices[i] = GraphicsOptions.Auto;
                     PlayerPrefs.DeleteKey(ChoiceKeys[i]);
                 }
                 profileValid = false;
-                Changed?.Invoke((GraphicsQualityLevel)cached);
+                Changed?.Invoke(Current);
             }
         }
 
+        /// <summary>Preset siguiente (o anterior) de la plataforma, dando la vuelta.</summary>
+        public static int NextPreset(int dir) => GraphicsOptions.Step(CurrentPreset, dir, GraphicsOptions.PresetCount(Platform));
+
+        /// <summary>¿Algún ajuste suelto cambia lo que pone el preset? (la hoja muestra «Personalizado»).</summary>
+        public static bool IsCustom
+        {
+            get
+            {
+                for (int i = 0; i < GraphicsOptions.SettingCount; i++) Choice((GraphicsSetting)i);
+                return GraphicsOptions.IsCustom(Platform, CurrentPreset, choices);
+            }
+        }
+
+        /// <summary>Texto del botón del preset: su nombre o «Personalizado».</summary>
+        public static string PresetText => IsCustom ? "Personalizado" : GraphicsOptions.PresetLabel(CurrentPreset);
+
         // ---------------------------------------------------------------- ajustes sueltos (Ajustes → Video)
 
+        // El orden es el de GraphicsSetting (los de rendimiento26, del 8 en adelante).
         private static readonly string[] ChoiceKeys =
-            { "gfxResolution", "gfxShadows", "gfxBloom", "gfxOutline", "gfxParticles", "gfxShadowDistance", "gfxPost", "gfxFoliage" };
+        {
+            "gfxResolution", "gfxShadows", "gfxBloom", "gfxOutline", "gfxParticles", "gfxShadowDistance", "gfxPost", "gfxFoliage",
+            "gfxFrameRate", "gfxRefreshRate", "gfxFoveation", "gfxGrass", "gfxAmbient", "gfxRemote", "gfxDebris", "gfxCanvas",
+            "gfxMirror", "gfxMsaa", "gfxBackground",
+        };
         private const int NotRead = -2;
-        private static readonly int[] choices = { NotRead, NotRead, NotRead, NotRead, NotRead, NotRead, NotRead, NotRead };
+        private static readonly int[] choices = NewChoices();
+
+        private static int[] NewChoices()
+        {
+            var c = new int[GraphicsOptions.SettingCount];
+            for (int i = 0; i < c.Length; i++) c[i] = NotRead;
+            return c;
+        }
         private static GraphicsProfile profile;
         private static GraphicsPlatform profilePlatform;
         private static bool profileValid;
@@ -258,7 +297,7 @@ namespace SpellSimulator.Rendering
         }
 
         /// <summary>Opción en uso del ajuste (la elegida o la de la calidad).</summary>
-        public static int Option(GraphicsSetting setting) => GraphicsOptions.Effective(setting, Platform, Current, Choice(setting));
+        public static int Option(GraphicsSetting setting) => GraphicsOptions.EffectiveAt(setting, Platform, CurrentPreset, Choice(setting));
 
         /// <summary>Texto del valor en uso, para el botón.</summary>
         public static string OptionLabel(GraphicsSetting setting) => GraphicsOptions.Label(setting, Platform, Option(setting));
@@ -281,9 +320,8 @@ namespace SpellSimulator.Rendering
                 GraphicsPlatform platform = Platform;
                 if (!profileValid || platform != profilePlatform)
                 {
-                    profile = GraphicsOptions.Resolve(platform, Current, Choice(GraphicsSetting.Resolution), Choice(GraphicsSetting.Shadows),
-                        Choice(GraphicsSetting.Bloom), Choice(GraphicsSetting.Outline), Choice(GraphicsSetting.Particles),
-                        Choice(GraphicsSetting.ShadowDistance), Choice(GraphicsSetting.PostProcess), Choice(GraphicsSetting.Foliage));
+                    for (int i = 0; i < GraphicsOptions.SettingCount; i++) Choice((GraphicsSetting)i);
+                    profile = GraphicsOptions.Resolve(platform, CurrentPreset, choices);
                     profilePlatform = platform;
                     profileValid = true;
                 }
@@ -291,8 +329,11 @@ namespace SpellSimulator.Rendering
             }
         }
 
-        /// <summary>Nivel equivalente del ajuste de partículas (topes de las motas y pétalos del ambiente).</summary>
+        /// <summary>Nivel equivalente del ajuste de partículas de los hechizos.</summary>
         public static GraphicsQualityLevel ParticleLevel => Profile.ParticleLevel;
+
+        /// <summary>Nivel del ambiente vivo (rendimiento26: topes de las motas, pétalos y luciérnagas, aparte de los hechizos).</summary>
+        public static GraphicsQualityLevel AmbientLevel => Profile.AmbientLevel;
 
         /// <summary>Escala de maxParticles para el nivel actual (ElementVfx.Apply).</summary>
         public static float ParticleScale => ParticleBudget.Scale;

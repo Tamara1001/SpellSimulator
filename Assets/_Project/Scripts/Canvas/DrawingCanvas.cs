@@ -199,8 +199,11 @@ namespace SpellSimulator.Canvas
             float scaleX = Mathf.Max(0.01f, transform.localScale.x);
             float scaleY = Mathf.Max(0.01f, transform.localScale.y);
             // Tope de 2048 para que un lienzo gigante no pida una textura enorme.
-            int width = resolutionIsAbsolute ? resolution : Mathf.Clamp(Mathf.RoundToInt(resolution * scaleX), 16, 2048);
-            int height = resolutionIsAbsolute ? resolution : Mathf.Clamp(Mathf.RoundToInt(resolution * scaleY), 16, 2048);
+            // rendimiento26: «Resolución de lienzos» (Avanzado) baja la de los lienzos nuevos a la mitad; la lectura del sello usa los trazos,
+            // no la textura, así que solo cambia cuán nítida se ve la tinta. Los de resolución fija (papeles con plantilla) no cambian.
+            float perUnit = resolution * Rendering.GraphicsQuality.Profile.CanvasResolutionScale;
+            int width = resolutionIsAbsolute ? resolution : Mathf.Clamp(Mathf.RoundToInt(perUnit * scaleX), 16, 2048);
+            int height = resolutionIsAbsolute ? resolution : Mathf.Clamp(Mathf.RoundToInt(perUnit * scaleY), 16, 2048);
 
             renderTexture = new RenderTexture(width, height, 0, RenderTextureFormat.ARGB32) { filterMode = FilterMode.Bilinear };
             renderTexture.Create();

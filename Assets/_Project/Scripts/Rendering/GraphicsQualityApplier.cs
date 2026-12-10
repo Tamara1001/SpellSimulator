@@ -19,8 +19,6 @@ namespace SpellSimulator.Rendering
     /// </summary>
     public static class GraphicsQualityApplier
     {
-        /// <summary>Foveated rendering en VR (0 = apagado, 1 = máximo): menos resolución en los bordes del lente.</summary>
-        private const float VrFoveationLevel = 0.7f;
         /// <summary>
         /// Con pocos cuadros, la física no corre más de 5 pasos por cuadro (antes, hasta 16 con 0,333 s): primero solo en WebGL, desde la
         /// fase B de optimización en todas las plataformas. Es el mismo valor que deja <c>PhysicsSettingsSetup</c> en el TimeManager; acá se
@@ -64,6 +62,8 @@ namespace SpellSimulator.Rendering
                 GraphicsQuality.Changed += Apply;
                 SceneManager.sceneLoaded += (_, __) => Apply(GraphicsQuality.Current);
                 RenderPipelineManager.beginContextRendering += FollowCanvasSize;
+                // rendimiento26 (W12): sin foco, «En segundo plano: Ahorra» baja los cuadros; la red sigue (el bucle no se para).
+                Application.focusChanged += _ => ApplyFrameRate(GraphicsQuality.Profile);
 #if UNITY_EDITOR
                 UnityEditor.EditorApplication.playModeStateChanged += OnPlayMode;
 #endif
@@ -101,14 +101,29 @@ namespace SpellSimulator.Rendering
             // y parece transparente; en VR marea. Solo queda en PC (ya suave en el perfil).
             SetMotionBlur(PostProcessPolicy.IsActive(PostProcessEffect.MotionBlur, isVr) && !isWeb);
             SetPostTrim(p.PostQuality, isVr);
-            GraphicsQualityFoliage.SetDistance(p.FoliageDistance);
+            GraphicsQualityFoliage.SetFoliage(p.FoliageDistance, p.GrassDensity);
             OutlineRendererFeature.SetGlobalStrength(p.OutlineStrength);
             SetInkWidth(p.InkWidth);
             if (Time.maximumDeltaTime > MaxPhysicsDeltaTime) Time.maximumDeltaTime = MaxPhysicsDeltaTime;
             // En VR y WebGL lo decide el perfil en todas las cámaras; en PC queda como lo pone la escena salvo que el jugador lo apague.
             if (isVr || isWeb) ApplyCameraPostProcess(p.PostProcess);
             else SetPcPostProcess(p.PostProcess);
-            if (isVr) ApplyFoveation();
+            if (isVr)
+            {
+                ApplyFoveation(p.Foveation);
+                VrRefreshRate.Request(p.RefreshRate);
+            }
+            else ApplyFrameRate(p);
+        }
+
+        /// <summary>
+        /// Tope de cuadros (rendimiento26, W1) y ahorro sin foco (W12), fuera del visor (el visor manda con su frecuencia). Los perfiles de
+        /// calidad tienen vSync apagado, así que el tope se cumple.
+        /// </summary>
+        private static void ApplyFrameRate(GraphicsProfile p)
+        {
+            if (PlatformDetector.IsVR) return;
+            Application.targetFrameRate = GraphicsOptions.TargetFrameRate(p.FrameRate, p.BackgroundSaving, Application.isFocused);
         }
 
         /// <summary>Con tope de píxeles (WebGL), si cambia el tamaño del lienzo (ventana, pantalla completa) se recalcula la escala.</summary>
@@ -272,10 +287,20 @@ namespace SpellSimulator.Rendering
                     data.renderPostProcessing = on;
         }
 
-        private static void ApplyFoveation()
+        /// <summary>
+        /// Foveated rendering del visor (rendimiento26, V3: nivel del ajuste; antes fijo en 0,7). Con seguimiento de ojos (Quest Pro) el
+        /// centro nítido sigue la mirada: se permite siempre y el runtime lo usa solo si el visor lo tiene.
+        /// </summary>
+        private static void ApplyFoveation(float level)
         {
             SubsystemManager.GetSubsystems(Displays);
-            for (int i = 0; i < Displays.Count; i++) Displays[i].foveatedRenderingLevel = VrFoveationLevel;
+            for (int i = 0; i < Displays.Count; i++)
+            {
+                Displays[i].foveatedRenderingLevel = level;
+                Displays[i].foveatedRenderingFlags = level > 0f
+                    ? XRDisplaySubsystem.FoveatedRenderingFlags.GazeAllowed
+                    : XRDisplaySubsystem.FoveatedRenderingFlags.None;
+            }
         }
 
 #if UNITY_EDITOR

@@ -10,6 +10,8 @@ namespace SpellSimulator.Rendering
     /// cambiar en runtime, así que el ajuste es de alcance. Usa <see cref="Renderer.forceRenderingOff"/>, que no pisa el
     /// <see cref="Renderer.enabled"/> que usan otros sistemas (follaje que arde, reacciones). Revisa unos cientos por cuadro, sin
     /// allocations; con «Todo» lo muestra todo y se apaga. Lo crea y lo maneja <see cref="GraphicsQualityApplier"/>.
+    /// rendimiento26 (W4 / V7): «Densidad de matas y flores» además deja de dibujar una parte fija de los arbustos y manchones de flores
+    /// (siempre los mismos, por un hash del índice: sin parpadeo). Los trozos de pasto no se ralean: son mallas de 20 m y quedarían peladas.
     /// </summary>
     public sealed class GraphicsQualityFoliage : MonoBehaviour
     {
@@ -19,10 +21,13 @@ namespace SpellSimulator.Rendering
 
         private static GraphicsQualityFoliage instance;
         private static float maxDistance;
+        private static float density = 1f;
+        private static readonly List<Renderer> Found = new List<Renderer>(512);
 
         private readonly List<Renderer> renderers = new List<Renderer>(1024);
         private Bounds[] bounds = new Bounds[0];
         private bool[] hidden = new bool[0];
+        private bool[] thinnable = new bool[0];
         private int cursor;
         private bool collected;
 
@@ -40,13 +45,17 @@ namespace SpellSimulator.Rendering
         }
 
         /// <summary>Hasta dónde se dibuja el follaje (m); 0 = todo.</summary>
-        public static void SetDistance(float distance)
+        public static void SetDistance(float distance) => SetFoliage(distance, density);
+
+        /// <summary>Hasta dónde se dibuja el follaje (m; 0 = todo) y qué parte de los arbustos y flores (1 = todos).</summary>
+        public static void SetFoliage(float distance, float bushDensity)
         {
             maxDistance = distance;
+            density = bushDensity;
             if (!Application.isPlaying) return;
             if (instance == null)
             {
-                if (distance <= 0f) return;   // nunca se ocultó nada
+                if (distance <= 0f && bushDensity >= 1f) return;   // nunca se ocultó nada
                 var go = new GameObject("FollajePorDistancia");
                 DontDestroyOnLoad(go);
                 instance = go.AddComponent<GraphicsQualityFoliage>();
@@ -67,17 +76,28 @@ namespace SpellSimulator.Rendering
         {
             collected = true;
             renderers.Clear();
+            int grassCount = 0;
             for (int r = 0; r < Roots.Length; r++)
             {
+                // rendimiento26: GetComponentsInChildren vacía la lista que recibe; antes cada raíz pisaba a la anterior y solo quedaban
+                // los grupos de arbustos (el pasto, los arbustos sueltos y las flores no se ocultaban por distancia).
                 GameObject root = GameObject.Find(Roots[r]);
-                if (root != null) root.GetComponentsInChildren(true, renderers);
+                if (root != null)
+                {
+                    root.GetComponentsInChildren(true, Found);
+                    renderers.AddRange(Found);
+                    Found.Clear();
+                }
+                if (r == 0) grassCount = renderers.Count;
             }
             bounds = new Bounds[renderers.Count];
             hidden = new bool[renderers.Count];
+            thinnable = new bool[renderers.Count];
             for (int i = 0; i < renderers.Count; i++)
             {
                 bounds[i] = renderers[i].bounds;
                 hidden[i] = renderers[i].forceRenderingOff;
+                thinnable[i] = i >= grassCount;
             }
             cursor = 0;
         }
@@ -85,7 +105,7 @@ namespace SpellSimulator.Rendering
         private void Update()
         {
             if (!collected) Collect();
-            if (maxDistance <= 0f)
+            if (maxDistance <= 0f && density >= 1f)
             {
                 ShowAll();
                 enabled = false;
@@ -100,7 +120,8 @@ namespace SpellSimulator.Rendering
             {
                 if (cursor >= count) cursor = 0;
                 int i = cursor++;
-                bool hide = GraphicsOptions.FoliageHidden(bounds[i].SqrDistance(eye), maxDistance);
+                bool hide = GraphicsOptions.FoliageHidden(bounds[i].SqrDistance(eye), maxDistance) ||
+                    (thinnable[i] && GraphicsOptions.GrassThinned(i, density));
                 if (hide == hidden[i]) continue;
                 Renderer r = renderers[i];
                 if (r == null) continue;
