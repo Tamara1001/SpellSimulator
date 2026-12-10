@@ -1203,7 +1203,11 @@ namespace SpellSimulator.EditorTools
                 $"bake25: nada que se mueva en el static batching ({frozen.Count}{(frozen.Count > 0 ? ": " + string.Join(", ", frozen.GetRange(0, Mathf.Min(6, frozen.Count))) : "")}), "
                 + $"luces que se prenden por script horneadas {baked}, lightmaps {lightmaps}, renderers del espejo ocultables por oclusión {hidable}");
             var apv = GameObject.Find(SpellSimulator.EditorTools.Map.ProbeVolumeSetup.VolumeName);
-            Check(apv != null && apv.GetComponent<ProbeVolume>() != null, "luz26c: volumen de Adaptive Probe Volumes en la zona jugable");
+            if (SpellSimulator.EditorTools.Map.ProbeVolumeSetup.Enabled)
+                Check(apv != null && apv.GetComponent<ProbeVolume>() != null, "luz26c: volumen de Adaptive Probe Volumes en la zona jugable");
+            else
+                Check(apv == null && !SpellSimulator.EditorTools.Map.ProbeVolumeSetup.AnyPipelineUsesApv(),
+                    "luzfix27: APV apagadas (sin volumen y los RPAsset con las light probes de siempre: torre clara y WebGL sin negro/blanco)");
         }
 
         private static void Checks()

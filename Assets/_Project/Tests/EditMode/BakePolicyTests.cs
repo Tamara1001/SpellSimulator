@@ -76,7 +76,7 @@ namespace SpellSimulator.Tests
         public void ModoDeLasLuces()
         {
             Assert.AreEqual(LightmapBakeType.Mixed, BakePolicy.LightModeFor(true, true, false, false), "sol: directa realtime, rebote horneado");
-            Assert.AreEqual(LightmapBakeType.Baked, BakePolicy.LightModeFor(false, true, false, false), "farol fijo de la biblioteca");
+            Assert.AreEqual(LightmapBakeType.Mixed, BakePolicy.LightModeFor(false, true, false, false), "farol fijo de la biblioteca: directa realtime, rebote horneado (luzfix27)");
             Assert.AreEqual(LightmapBakeType.Realtime, BakePolicy.LightModeFor(false, false, false, false), "portal o guía apagados al hornear");
             Assert.AreEqual(LightmapBakeType.Realtime, BakePolicy.LightModeFor(false, true, true, false), "runa que un script anima");
             Assert.AreEqual(LightmapBakeType.Realtime, BakePolicy.LightModeFor(false, true, false, true), "luz colgada de algo que se mueve");

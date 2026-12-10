@@ -94,8 +94,9 @@ namespace SpellSimulator.EditorTools.Map
         /// luz26c: modo de una luz con las Adaptive Probe Volumes.
         /// <list type="bullet">
         /// <item>El sol: Mixed (Baked Indirect): directa y sombras realtime, el rebote horneado en las probes.</item>
-        /// <item>Las fijas (prendidas al hornear, que ningún script guarda y que no se mueven): Baked, salen del costo realtime y su luz
-        /// queda en las probes.</item>
+        /// <item>Las fijas (prendidas al hornear, que ningún script guarda y que no se mueven): Mixed, como el sol. Sin lightmaps una
+        /// luz Baked solo llega por las probes (rebote suave) y la torre por dentro quedaba casi a oscuras (luzfix27): la directa vuelve a
+        /// ser realtime, como antes de luz26c, y el rebote cálido sigue horneado.</item>
         /// <item>El resto (apagadas al hornear, guardadas por un script que las prende o anima, o colgadas de algo que se mueve): Realtime.</item>
         /// </list>
         /// </summary>
@@ -103,7 +104,7 @@ namespace SpellSimulator.EditorTools.Map
         {
             if (directional) return LightmapBakeType.Mixed;
             if (!enabledAtBake || referencedByScript || moves) return LightmapBakeType.Realtime;
-            return LightmapBakeType.Baked;
+            return LightmapBakeType.Mixed;   // luzfix27: Baked sin lightmaps dejaba los interiores sin luz directa (torre casi a oscuras)
         }
 
         /// <summary>luz26a: lado mayor por debajo del cual un objeto quieto no proyecta sombra (su sombra no se distingue y cuesta un draw en el pase de sombras).</summary>

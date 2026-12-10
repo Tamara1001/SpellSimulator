@@ -20,14 +20,27 @@ namespace SpellSimulator.EditorTools.Map
         /// <summary>Margen alrededor del radio jugable y alto mínimo/máximo del volumen, en metros.</summary>
         public const float Margin = 8f, MinHeight = 12f, MaxHeight = 60f;
         /// <summary>LightProbeSystem.ProbeVolumes y ProbeVolumeTextureMemoryBudget.MemoryBudgetLow (los setters de URP son internos).</summary>
-        public const int ProbeVolumesSystem = 1, LowBudget = 512, ShL1 = 1;
+        public const int ProbeVolumesSystem = 1, LowBudget = 512, ShL1 = 1, LegacyProbesSystem = 0;
+
+        /// <summary>
+        /// luzfix27 (Tamara, 2026-12-10): APV apagadas. El ambiente de adentro salía de probes encerradas entre paredes y la torre quedaba
+        /// casi a oscuras (brillo medio 77 contra 122 con el cielo), y en WebGL (sin compute) se veía todo negro o blanco. Con false los
+        /// RPAsset vuelven a las light probes de siempre, se borra el volumen y los shaders usan el SH del cielo, como antes de luz26c.
+        /// </summary>
+        public const bool Enabled = false;
 
         [MenuItem("SpellSimulator/Map/Preparar APV (luz26c)")]
         private static void Menu() => Debug.Log("[APV] " + Apply());
 
-        /// <summary>Crea o ajusta el volumen y los RPAsset. Idempotente.</summary>
+        /// <summary>Crea o ajusta el volumen y los RPAsset (o, con <see cref="Enabled"/> en false, los apaga). Idempotente.</summary>
         public static string Apply()
         {
+            if (!Enabled)
+            {
+                var old = GameObject.Find(VolumeName);
+                if (old != null) Object.DestroyImmediate(old);
+                return "APV apagadas (luzfix27); RPAsset: " + ConfigureRenderPipelines();
+            }
             string rp = ConfigureRenderPipelines();
             Bounds b = PlayableBounds();
             var go = GameObject.Find(VolumeName);
@@ -76,12 +89,31 @@ namespace SpellSimulator.EditorTools.Map
                 found++;
                 var so = new SerializedObject(asset);
                 bool mobile = path.Contains("Mobile");
+                if (!Enabled)
+                {
+                    changed += Set(so, "m_LightProbeSystem", LegacyProbesSystem);
+                    if (so.ApplyModifiedPropertiesWithoutUndo()) EditorUtility.SetDirty(asset);
+                    continue;
+                }
                 changed += Set(so, "m_LightProbeSystem", ProbeVolumesSystem);
                 changed += Set(so, "m_ProbeVolumeSHBands", ShL1);
                 if (mobile) changed += Set(so, "m_ProbeVolumeMemoryBudget", LowBudget);
                 if (so.ApplyModifiedPropertiesWithoutUndo()) EditorUtility.SetDirty(asset);
             }
-            return $"{found} encontrados, {changed} valores cambiados (APV, SH L1, Mobile memoria baja)";
+            return $"{found} encontrados, {changed} valores cambiados ({(Enabled ? "APV, SH L1, Mobile memoria baja" : "light probes de siempre")})";
+        }
+
+        /// <summary>True si algún RPAsset del proyecto sigue con el sistema de APV.</summary>
+        public static bool AnyPipelineUsesApv()
+        {
+            foreach (var path in RenderPipelineAssets)
+            {
+                var asset = AssetDatabase.LoadAssetAtPath<ScriptableObject>(path);
+                if (asset == null) continue;
+                var p = new SerializedObject(asset).FindProperty("m_LightProbeSystem");
+                if (p != null && p.intValue == ProbeVolumesSystem) return true;
+            }
+            return false;
         }
 
         private static int Set(SerializedObject so, string name, int value)

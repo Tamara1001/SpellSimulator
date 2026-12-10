@@ -5,6 +5,12 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-10 — luzfix27 (PC1): la torre vuelve a verse clara y WebGL sin luces negras/blancas
+
+- **APV apagadas** (`ProbeVolumeSetup.Enabled = false`): el ambiente de adentro salía de probes encerradas entre paredes y la torre quedaba casi a oscuras (brillo medio de 6 vistas: 77 con APV, 122 sin APV). En WebGL, sin compute, se veía todo negro o blanco. Los RPAsset vuelven a las light probes de siempre, se borra `APV_Valle` y los shaders usan el SH del cielo, como antes de luz26c.
+- **Luces fijas en Mixed y no en Baked** (`BakePolicy.LightModeFor`): sin lightmaps, una luz Baked solo llegaba como rebote por las probes. Ahora la directa vuelve a ser realtime, como antes.
+- El smoke chequea que las APV estén apagadas. **Pendiente:** los 51 MB de datos APV (`Scenes/Pradera/Pradera Baking Set*`) siguen en el repo y referenciados por la escena: borrarlos en una limpieza aparte.
+
 ## 2026-12-10 — optim27a (PC2): suelo blando horneado, congelar lo lejano y Mundo vivo
 
 - **C1:** los trozos del suelo blando y sus colliders salen del Build del mapa (no se cocinan al cargar) y se prende «Prebake Collision Meshes».
