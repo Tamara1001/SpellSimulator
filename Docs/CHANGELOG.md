@@ -28,6 +28,8 @@ Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qu
 - **Autoprueba** `SpellSimulator/Trailer/Probar grabador de partida` (`Logs/partida-prueba.txt`): juega sola 17 s con la pluma real en un
   atril de la planta baja, lanza, y compara dos fantasmas con lo grabado (PASS: 118 puntos, 1 lanzamiento, pose a menos de 8 cm, los dos
   fantasmas lanzan). Tests `TrailerSessionTests`; Trailer EditMode 20/20.
+- **F11** (pedido de Tamara) muestra o esconde el HUD durante el acto; el registro lo anota (evento `hud`, `TrailerSession.HudVisibleAt`) para
+  montar tomas en primera persona con HUD y sin él. Sin atardecer en el montaje: cierra en la torre con la luz normal. Trailer EditMode 21/21.
 
 ## 2026-12-10 — Rendimiento (PC2): menú nuevo de Ajustes › Rendimiento y goma más barata
 

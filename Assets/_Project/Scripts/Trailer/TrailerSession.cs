@@ -24,6 +24,18 @@ namespace SpellSimulator.Trailer
         public List<SessionInk> ink = new List<SessionInk>();
         public List<SessionEvent> events = new List<SessionEvent>();
 
+        /// <summary>True si el HUD estaba visible en <paramref name="t"/> (según los eventos <c>hud</c>; sin ninguno, visible).</summary>
+        public bool HudVisibleAt(float t)
+        {
+            bool visible = true;
+            foreach (SessionEvent e in events)
+            {
+                if (e.t > t) break;
+                if (e.type == "hud") visible = e.valid;
+            }
+            return visible;
+        }
+
         public static TrailerSession Load(string path)
         {
             if (!File.Exists(path)) return null;
@@ -64,7 +76,10 @@ namespace SpellSimulator.Trailer
         public Vector2[] points;
     }
 
-    /// <summary><c>cast</c> (lanzó el lienzo), <c>trim</c> (el lienzo quedó con <see cref="keep"/> trazos: borrar o deshacer) o <c>mark</c> (F9).</summary>
+    /// <summary>
+    /// <c>cast</c> (lanzó el lienzo), <c>trim</c> (el lienzo quedó con <see cref="keep"/> trazos: borrar o deshacer), <c>mark</c> (F9) o
+    /// <c>hud</c> (F11; <see cref="valid"/> = el HUD quedó visible; el primero, al empezar el acto, es escondido).
+    /// </summary>
     [Serializable]
     public struct SessionEvent
     {

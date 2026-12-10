@@ -193,6 +193,7 @@ namespace SpellSimulator.EditorTools.Trailer
             if (recorded.frames.Count < recorded.seconds * 8f) Line($"FAIL pocos cuadros de pose ({recorded.frames.Count / Mathf.Max(1f, recorded.seconds):0} por segundo)", true);
             if (points < 100) Line("FAIL faltan puntos de tinta (se dibujaron ~118)", true);
             if (casts != 1) Line("FAIL se esperaba 1 lanzamiento", true);
+            if (recorded.HudVisibleAt(1f)) Line("FAIL el registro no dice que el HUD arrancó escondido", true);
             if (withCanvas < 40) Line("FAIL el lienzo no quedó como «el que usa» mientras dibujaba", true);
             foreach (string ext in new[] { "_vista.mp4", "_tercera.mp4" })
                 Line(File.Exists(actPath + ext) ? $"video {ext} OK ({new FileInfo(actPath + ext).Length / 1024} KB)" : $"FAIL falta el video {ext}", !File.Exists(actPath + ext));

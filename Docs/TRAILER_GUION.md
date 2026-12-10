@@ -12,7 +12,8 @@ de la partida (tu pose, la tinta de cada lienzo y cada hechizo) para volver a fi
    el vestidor**: esa ropa es la tuya y los «otros jugadores» salen con paletas cambiadas.
 3. **F10** empieza el acto 1 (el HUD, la mira y los carteles de pantalla se esconden solos; arriba de la ventana Game aparece
    «● Grabando acto 1», que no sale en el video). Al terminar el acto, **F10** otra vez corta y empieza el siguiente;
-   **F12** termina sin empezar otro. **F9** marca un buen momento.
+   **F12** termina sin empezar otro. **F9** marca un buen momento. **F11** muestra o esconde el HUD
+   cuando quieras (queda anotado: en el montaje van tomas en primera persona con HUD y otras sin él).
 4. Un acto por archivo: si algo se traba o sale mal, repetí solo ese acto (F12, volvé al lugar, F10). No hace falta salir de Play entre actos.
 5. Al terminar, salí de Play. Queda todo en `Recordings/Partida/<fecha-hora>/`: por acto, `actoN.json` (el registro: pose, tinta,
    hechizos, marcas), `actoN_vista.mp4` (tu vista con el sonido del juego) y `actoN_tercera.mp4` (la cámara que te sigue).
@@ -51,4 +52,4 @@ Cada uno: dibujar, 1 s quieta, lanzar mirando a algo que reaccione.
 - Tu vista tal cual (primera persona real) y, en vivo, una cámara de tercera persona que te sigue.
 - Con el registro: tu partida repetida como 3-4 jugadores distintos (otra ropa, otro lugar, desfasados en el tiempo) con su tinta y sus
   hechizos, filmada en aérea, órbita y tercera persona. Lo de física (cajas, Brushbuddy) sale de las tomas en vivo.
-- Montaje: torre por fuera → tutoriales bajando → Archivo → ráfaga de hechizos → laboratorio → 4 zonas → multijugador y caos → torre al atardecer.
+- Montaje: torre por fuera → tutoriales bajando → Archivo → ráfaga de hechizos → laboratorio → 4 zonas → multijugador y caos → cierre en la torre con la luz normal del juego.

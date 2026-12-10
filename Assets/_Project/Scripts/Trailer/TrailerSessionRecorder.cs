@@ -13,7 +13,7 @@ namespace SpellSimulator.Trailer
     /// <summary>
     /// Graba la partida de Tamara para el trailer (Docs/TRAILER_GUION.md), un archivo por acto. Lo crea el menú
     /// «SpellSimulator/Trailer/Grabar partida» al entrar en Play. Teclas: <b>F10</b> empieza un acto (o corta el que va y empieza el
-    /// siguiente), <b>F9</b> marca un buen momento, <b>F12</b> termina el acto sin empezar otro. Mientras graba esconde el HUD y los
+    /// siguiente), <b>F9</b> marca un buen momento, <b>F12</b> termina el acto sin empezar otro, <b>F11</b> muestra o esconde el HUD. Al empezar cada acto esconde el HUD y los
     /// carteles de pantalla (vista limpia) y prende la cámara de tercera persona en vivo (<see cref="TrailerFollowCamera"/>). El video de
     /// cada acto lo graba el Editor (TrailerSessionCapture) al recibir <see cref="ActStarted"/>. Guarda el registro cada 20 s: si algo
     /// se cae, se pierde poco y se puede repetir solo ese acto.
@@ -80,6 +80,7 @@ namespace SpellSimulator.Trailer
                 if (kb.f10Key.wasPressedThisFrame) { if (session != null) EndAct(); BeginAct(); }
                 else if (kb.f12Key.wasPressedThisFrame && session != null) EndAct();
                 else if (kb.f9Key.wasPressedThisFrame && session != null) AddEvent("mark", -1, 0, false, "");
+                else if (kb.f11Key.wasPressedThisFrame && session != null) ToggleHud();
             }
             if (session == null) return;
             float t = Time.time - startTime;
@@ -127,6 +128,8 @@ namespace SpellSimulator.Trailer
             if (follow == null) follow = TrailerFollowCamera.Create(transform);
             if (follow != null) follow.gameObject.SetActive(true);
             SetCleanView(true);
+            clean = true;
+            AddEvent("hud", -1, 0, false, ""); // valid = HUD visible: al empezar, escondido
             Debug.Log($"[Partida] acto {Act}: grabando ({actPath}). F10 = acto siguiente, F9 = marca, F12 = terminar.");
             ActStarted?.Invoke(actPath);
         }
@@ -138,7 +141,8 @@ namespace SpellSimulator.Trailer
             Debug.Log($"[Partida] acto {Act} guardado: {session.seconds:0} s, {session.frames.Count} cuadros, {session.ink.Count} tramos de tinta, " +
                       $"{session.events.FindAll(e => e.type == "cast").Count} hechizos, {session.events.FindAll(e => e.type == "mark").Count} marcas.");
             session = null;
-            SetCleanView(false);
+            if (clean) SetCleanView(false);
+            clean = false;
             if (follow != null) follow.gameObject.SetActive(false);
             ActEnded?.Invoke(actPath);
         }
@@ -248,6 +252,17 @@ namespace SpellSimulator.Trailer
         // ================================================================ vista limpia
 
         /// <summary>Esconde (o devuelve) el HUD, la mira y los carteles de pantalla; lo del mundo (carteles en las paredes) queda.</summary>
+        /// <summary>F11: muestra o esconde el HUD durante el acto; el registro guarda el cambio (evento <c>hud</c>, valid = visible).</summary>
+        private void ToggleHud()
+        {
+            clean = !clean;
+            SetCleanView(clean);
+            AddEvent("hud", -1, 0, !clean, "");
+            Debug.Log($"[Partida] HUD {(clean ? "escondido" : "visible")} a {Time.time - startTime:0.0} s");
+        }
+
+        private bool clean;
+
         private void SetCleanView(bool clean)
         {
             if (clean)
@@ -276,7 +291,7 @@ namespace SpellSimulator.Trailer
         private void LateUpdate()
         {
             // el HUD se puede volver a mostrar solo (un cartel nuevo, un panel que se abre): se repasa cada segundo
-            if (session != null && Time.frameCount % 60 == 0) { SetCleanView(false); SetCleanView(true); }
+            if (session != null && clean && Time.frameCount % 60 == 0) { SetCleanView(false); SetCleanView(true); }
         }
     }
 }

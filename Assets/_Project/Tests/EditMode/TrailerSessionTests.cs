@@ -50,6 +50,20 @@ namespace SpellSimulator.Tests
         }
 
         [Test]
+        public void HudVisibleAt_SigueLosCambiosDeF11()
+        {
+            var s = new TrailerSession();
+            Assert.IsTrue(s.HudVisibleAt(5f), "sin eventos, visible");
+            s.events.Add(new SessionEvent { t = 0f, type = "hud", valid = false });
+            s.events.Add(new SessionEvent { t = 3f, type = "mark" });
+            s.events.Add(new SessionEvent { t = 4f, type = "hud", valid = true });
+            s.events.Add(new SessionEvent { t = 9f, type = "hud", valid = false });
+            Assert.IsFalse(s.HudVisibleAt(2f));
+            Assert.IsTrue(s.HudVisibleAt(5f));
+            Assert.IsFalse(s.HudVisibleAt(10f));
+        }
+
+        [Test]
         public void Session_IdaYVueltaPorJson()
         {
             var s = new TrailerSession { look = new[] { 1, 2, 3, 4, 5, 0 }, seconds = 3f };
