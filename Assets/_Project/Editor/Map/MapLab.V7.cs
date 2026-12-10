@@ -137,6 +137,7 @@ namespace SpellSimulator.EditorTools.Map
             AdvancedPanel(bench, material, sealBench);
             EnvironmentPanel(bench, material, sealBench);
             LampsV7(bench, material);
+            ResultsBoard(bench, material, caster);
             return sealBench;
         }
 
@@ -966,6 +967,44 @@ namespace SpellSimulator.EditorTools.Map
             });
             foreach (float sx in new[] { -1f, 1f })
                 Part(sx < 0f ? "LabLamp_L" : "LabLamp_R", bench, lamp, material, LabArcLayout.Point(sx * LabArcLayout.LampDeg, LabArcLayout.LampRadius), Quaternion.identity).isStatic = true;
+        }
+
+        /// <summary>Rumbo (°, - a la izquierda) y radio (m) de la pizarra de hechizos recientes: detrás del farol izquierdo, a la vista girando la cabeza.</summary>
+        private const float ResultsDeg = -72f, ResultsRadius = 2.4f;
+
+        /// <summary>
+        /// mapa28: pizarra de hechizos recientes (<see cref="LabResultsBoard"/>) del lado izquierdo del banco, de pie sobre dos postes, mirando al
+        /// jugador (dentro del arco: ningún mueble pasa de ±85°). Se actualiza con cada lanzamiento del banco.
+        /// </summary>
+        private static void ResultsBoard(Transform bench, Material material, SpellCaster caster)
+        {
+            const float width = 0.82f, height = 0.5f, bottom = 0.9f, thickness = 0.03f;
+            float centerY = bottom + height * 0.5f;
+            Quaternion tilt = Quaternion.Euler(10f, 0f, 0f);
+            var b = new LowPolyMesh();
+            foreach (float sx in new[] { -0.4f, 0.4f })
+            {
+                b.Box(Matrix4x4.Translate(new Vector3(sx, centerY * 0.5f, 0.04f)), new Vector3(0.04f, centerY, 0.04f), WoodB);
+                b.Box(Matrix4x4.Translate(new Vector3(sx, 0.015f, 0.04f)), new Vector3(0.08f, 0.03f, 0.2f), WoodB);
+            }
+            Vector3 center = new Vector3(0f, centerY, 0f);
+            b.Box(Matrix4x4.TRS(center, tilt, Vector3.one), new Vector3(width, height, thickness), WoodA, Plank);
+            b.Box(Matrix4x4.TRS(center + tilt * new Vector3(0f, 0f, -thickness * 0.5f - 0.003f), tilt, Vector3.one), new Vector3(width - 0.03f, height - 0.03f, 0.006f), Sage);
+            b.Box(Matrix4x4.TRS(center + tilt * new Vector3(0f, 0f, -thickness * 0.5f - 0.007f), tilt, Vector3.one), new Vector3(width - 0.07f, height - 0.07f, 0.003f), PlaqueCream);
+            var board = Part("LabResultsBoard", bench, Save("Lab28_ResultsBoard", b), material, LabArcLayout.Point(ResultsDeg, ResultsRadius), LabArcLayout.Facing(ResultsDeg));
+            board.isStatic = true;
+            var col = board.AddComponent<BoxCollider>();
+            col.center = new Vector3(0f, centerY * 0.5f + 0.05f, 0.04f);
+            col.size = new Vector3(width, centerY + 0.1f, 0.2f);
+
+            // Texto en el plano inclinado, de frente al jugador (-Z local del tablero): título y los últimos lanzamientos.
+            Vector3 face = center + tilt * new Vector3(0f, 0f, -thickness * 0.5f - 0.012f);
+            var label = Text(board.transform, "Text", face, tilt, new Vector2(width - 0.1f, height - 0.08f), 0.42f, TextDark, "");
+            label.alignment = TextAlignmentOptions.TopLeft;
+            label.richText = true;
+            var results = board.AddComponent<LabResultsBoard>();
+            results.Configure(caster, label);
+            EditorUtility.SetDirty(results);
         }
 
         /// <summary>Base (m, sobre el piso) y alto del farol de cristal de los faroles del laboratorio: apoyado en la chapa del poste.</summary>

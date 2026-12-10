@@ -27,13 +27,20 @@ namespace SpellSimulator.Player
             Vector2 pad, Vector2 minSize)
         {
             float w = Mathf.Max(preferred.x, 0f), h = Mathf.Max(preferred.y, 0f);
-            float xMin = -pivot.x * w, yMin = -pivot.y * h, xMax = xMin + w, yMax = yMin + h;
+            float xMin, yMin, xMax, yMax;
             if (hasBounds && boundsSize.x > 0f && boundsSize.y > 0f)
             {
-                xMin = Mathf.Min(xMin, boundsCenter.x - boundsSize.x * 0.5f);
-                xMax = Mathf.Max(xMax, boundsCenter.x + boundsSize.x * 0.5f);
-                yMin = Mathf.Min(yMin, boundsCenter.y - boundsSize.y * 0.5f);
-                yMax = Mathf.Max(yMax, boundsCenter.y + boundsSize.y * 0.5f);
+                // avisos28: la malla real manda. Antes se unía con el rectángulo «preferido» supuesto desde el pivote; si el texto no caía
+                // justo ahí (alineación, íconos, línea vacía) el fondo salía más grande que el texto y corrido (el «cuadrado sin acomodar»).
+                // Solo si la malla es más angosta que el tamaño preferido en un eje (TMP recortó algo) se amplía a ese tamaño, centrado.
+                xMin = boundsCenter.x - boundsSize.x * 0.5f; xMax = boundsCenter.x + boundsSize.x * 0.5f;
+                yMin = boundsCenter.y - boundsSize.y * 0.5f; yMax = boundsCenter.y + boundsSize.y * 0.5f;
+                if (w > boundsSize.x * 1.0001f) { float c = (xMin + xMax) * 0.5f; xMin = c - w * 0.5f; xMax = c + w * 0.5f; }
+                if (h > boundsSize.y * 1.0001f) { float c = (yMin + yMax) * 0.5f; yMin = c - h * 0.5f; yMax = c + h * 0.5f; }
+            }
+            else
+            {
+                xMin = -pivot.x * w; yMin = -pivot.y * h; xMax = xMin + w; yMax = yMin + h;
             }
             xMin -= pad.x; xMax += pad.x; yMin -= pad.y; yMax += pad.y;
             float cx = (xMin + xMax) * 0.5f, cy = (yMin + yMax) * 0.5f;

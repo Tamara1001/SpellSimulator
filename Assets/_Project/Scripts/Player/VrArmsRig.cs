@@ -45,6 +45,8 @@ namespace SpellSimulator.Player
         private bool pc;
         private Transform rightHold;
         private Transform leftHold;
+        // Posición local original de los puntos de agarre de PC: se les suma el balanceo cada cuadro, sin acumularlo.
+        private Vector3 leftHoldBase, rightHoldBase;
         private Quaternion sway = Quaternion.identity;
         private Vector3 lastHeadPos;
         private float bobPhase;
@@ -84,6 +86,8 @@ namespace SpellSimulator.Player
             rig.pc = true;
             rig.leftHold = leftHold;
             rig.rightHold = rightHold;
+            rig.leftHoldBase = leftHold.localPosition;
+            rig.rightHoldBase = rightHold.localPosition;
             if (!rig.Bind(interactor, camera, null, null))
             {
                 Debug.LogWarning("[VrArmsRig] El esqueleto de manos está incompleto: en PC no se ven las manos.", interactor);
@@ -395,6 +399,9 @@ namespace SpellSimulator.Player
             if (dt <= 0f) reachShift = wantShift;
             wantShift = 0f;
             Quaternion frame = sway;
+            // Lo agarrado cuelga de estos puntos: llevan el mismo balanceo que la mano (mismo offset y ritmo).
+            ApplyHoldBob(leftHold, leftHoldBase, frame, bob);
+            ApplyHoldBob(rightHold, rightHoldBase, frame, bob);
             transform.SetPositionAndRotation(headPos + frame * new Vector3(0f, -PcShoulderDrop, -PcShoulderBack + reachShift),
                 frame * modelToBody);
             Vector3 camRight = frame * Vector3.right;
@@ -403,6 +410,13 @@ namespace SpellSimulator.Player
 
             UpdatePcArm(left, false, frame, bob, camRight, camForward, camDown, dt);
             UpdatePcArm(right, true, frame, bob, camRight, camForward, camDown, dt);
+        }
+
+        private static void ApplyHoldBob(Transform hold, Vector3 baseLocal, Quaternion frame, Vector2 bob)
+        {
+            if (hold == null) return;
+            Vector3 world = frame * new Vector3(bob.x, bob.y, 0f);
+            hold.localPosition = baseLocal + (hold.parent != null ? hold.parent.InverseTransformVector(world) : world);
         }
 
         private void UpdatePcArm(Arm arm, bool isRight, Quaternion frame, Vector2 bob, Vector3 camRight, Vector3 camForward,
@@ -420,7 +434,9 @@ namespace SpellSimulator.Player
             else
                 target = headPos + frame * (isRight ? PcRestRight : PcRestLeft);
             Vector3 retracted = headPos + frame * new Vector3(PcRetracted.x * side, PcRetracted.y, PcRetracted.z);
-            target = Vector3.Lerp(target, retracted, retract) + frame * new Vector3(bob.x, bob.y, 0f);
+            // Con algo agarrado el balanceo ya viene en el punto de agarre (ApplyHoldBob): no se suma dos veces.
+            target = Vector3.Lerp(target, retracted, retract);
+            if (item == null) target += frame * new Vector3(bob.x, bob.y, 0f);
 
             Vector3 handForward = (camForward - camDown * 0.30f - camRight * (0.12f * side)).normalized;
             Vector3 palmNormal = (-camRight * side - camDown * -0.25f).normalized;

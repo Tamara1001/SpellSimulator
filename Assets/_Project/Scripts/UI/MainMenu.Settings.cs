@@ -38,6 +38,13 @@ namespace SpellSimulator.UI
         private float resetArmedAt = PauseMenuMath.Disarmed, forgetArmedAt = PauseMenuMath.Disarmed;
         private Button resetButton, forgetButton;
 
+        // Volver al inicio del tutorial (menus28): deshabilitado en una sala multijugador, con la explicación en su nota.
+        private Button tutorialRestartButton;
+        private Label tutorialRestartNote;
+
+        // Páginas de Ajustes con desplazamiento (menus28): sin esto las filas se encogían y los textos se tapaban entre sí.
+        private ScrollView settingsLeftScroll;
+
         // Pagina derecha de Ajustes: pestañas Control y Video (con todos los ajustes de video no entraban las dos secciones).
         private Button settingsControlTab, settingsVideoTab;
         private VisualElement settingsControlBox, settingsVideoBox;
@@ -132,6 +139,32 @@ namespace SpellSimulator.UI
             return b;
         }
 
+        /// <summary>
+        /// Contenido desplazable de una página de Ajustes (menus28). Al enfocar un botón (teclado, cruceta o el stick del visor) se lo
+        /// trae a la vista, así en VR se llega a todo sin arrastrar.
+        /// </summary>
+        private static ScrollView SheetScroll(VisualElement page)
+        {
+            var scroll = new ScrollView(ScrollViewMode.Vertical);
+            scroll.AddToClassList("ms-scroll");
+            scroll.AddToClassList("ms-sheet-scroll");
+            scroll.horizontalScrollerVisibility = ScrollerVisibility.Hidden;
+            scroll.verticalScrollerVisibility = ScrollerVisibility.Auto;
+            scroll.RegisterCallback<FocusInEvent>(e => ScrollIntoView(scroll, e.target as VisualElement));
+            page.Add(scroll);
+            return scroll;
+        }
+
+        /// <summary>Trae <paramref name="target"/> a la vista de <paramref name="scroll"/>, solo si ya hay layout (la hoja recién mostrada aún no lo tiene).</summary>
+        private static void ScrollIntoView(ScrollView scroll, VisualElement target)
+        {
+            if (scroll == null || target == null || target == scroll) return;
+            float h = scroll.contentViewport.layout.height;
+            if (float.IsNaN(h) || h <= 0f || float.IsNaN(target.layout.height)) return;
+            if (!scroll.contentContainer.Contains(target)) return;
+            scroll.ScrollTo(target);
+        }
+
         private static void Heading(VisualElement parent, string text)
         {
             var h = new Label(text.ToUpperInvariant());
@@ -192,12 +225,22 @@ namespace SpellSimulator.UI
 
             // Juego: el mundo y el progreso (antes, Opciones del grimorio).
             PageHead(left, "Ajustes", "Juego");
+            // menus28: el contenido de la página va en un ScrollView (el encabezado queda fijo). Antes las filas, que no entraban,
+            // se encogían (flex-shrink) y «Reiniciar el mundo» tapaba «Juego».
+            settingsLeftScroll = SheetScroll(left);
+            left = settingsLeftScroll;
             resetButton = SheetButton(PauseMenuMath.ResetLabel(false), "ms-action", PressResetWorld, settingsOrder);
             left.Add(resetButton);
             Note(left, "Todo vuelve a su lugar.");
             forgetButton = SheetButton(ForgetLabel(false), "ms-action", PressForget, settingsOrder);
             left.Add(forgetButton);
             Note(left, "El grimorio vuelve al inicio: solo lo que sabías al empezar.");
+            // menus28: el mismo camino que «Hacer el tutorial» (TutorialRestart.Restart); en una sala no se puede.
+            tutorialRestartButton = SheetButton("Volver al inicio del tutorial", "ms-action", PressTutorialRestart, settingsOrder);
+            left.Add(tutorialRestartButton);
+            Note(left, "");
+            tutorialRestartNote = (Label)left[left.childCount - 1];
+            settingsRefresh.Add(RefreshTutorialRestart);
             ValueRow(left, "Lo roto se rehace solo", () => World.Regrowth.On ? "Sí (2 min)" : "No", _ => World.Regrowth.Toggle(), false);
             // destruible22: en una sala ajena muestra lo que decidio el anfitrion y no cambia (Toggle devuelve false).
             ValueRow(left, "Mundo destruible", () => Core.DestructibleWorld.Label(Core.DestructibleWorld.On, Core.DestructibleWorld.FromHost),
@@ -235,12 +278,11 @@ namespace SpellSimulator.UI
             rule.AddToClassList("mm-page-rule");
             head.Add(rule);
             right.Add(head);
-            settingsControlBox = new VisualElement();
+            // menus28: cada pestaña desplaza su contenido (Rendimiento con un grupo abierto no entraba y las filas se tapaban).
+            settingsControlBox = SheetScroll(right);
             settingsControlBox.AddToClassList("ms-tab-body");
-            right.Add(settingsControlBox);
-            settingsVideoBox = new VisualElement();
+            settingsVideoBox = SheetScroll(right);
             settingsVideoBox.AddToClassList("ms-tab-body");
-            right.Add(settingsVideoBox);
 
             VisualElement control = settingsControlBox;
             // ui25-vr C6: en VR no hay mouse; la misma opción da la velocidad del giro suave (PlayerLook), con nombre propio.
@@ -457,6 +499,8 @@ namespace SpellSimulator.UI
         /// <summary>Un boton de la hoja se ve si nada de su linea esta oculto (pestaña cerrada).</summary>
         private bool SheetButtonShown(Button b)
         {
+            // menus28: un botón deshabilitado (volver al tutorial en una sala) no toma el foco; sin saltearlo la navegación se trababa.
+            if (!b.enabledSelf) return false;
             for (VisualElement e = b; e != null && e != settingsPanel; e = e.parent)
                 if (e.style.display.value == DisplayStyle.None) return false;
             return true;
@@ -556,6 +600,7 @@ namespace SpellSimulator.UI
             if (state != State.Menu || settingsPanel == null) return;
             state = State.Settings;
             for (int i = 0; i < settingsRefresh.Count; i++) settingsRefresh[i]();
+            if (settingsLeftScroll != null) settingsLeftScroll.scrollOffset = Vector2.zero;
             DisarmConfirms();
             RevealSheet(settingsPanel);
             if (settingsOrder.Count > 0) settingsOrder[0].Focus();
@@ -632,6 +677,33 @@ namespace SpellSimulator.UI
             SetArmed(resetButton, PauseMenuMath.ResetLabel(true));
             resetButton.schedule.Execute(() => { if (!PauseMenuMath.IsArmed(resetArmedAt, Time.unscaledTime)) DisarmConfirms(); })
                 .StartingIn((long)(PauseMenuMath.ConfirmSeconds * 1000f) + 50);
+        }
+
+        /// <summary>Volver al inicio del tutorial (menus28): cierra la hoja y deja al jugador en la terraza con el tutorial rearmado.</summary>
+        private void PressTutorialRestart()
+        {
+            if (!TutorialRestart.Available) { RefreshTutorialRestart(); return; }
+            DisarmConfirms();
+            // Como «Hacer el tutorial»: la tinta tapa la pantalla y recién ahí se lo lleva a la terraza.
+            StartInk(() => TutorialRestart.Restart());
+        }
+
+        /// <summary>En una sala multijugador el botón queda deshabilitado y la nota dice por qué.</summary>
+        private void RefreshTutorialRestart()
+        {
+            bool available = TutorialRestart.Available;
+            tutorialRestartButton?.SetEnabled(available);
+            if (tutorialRestartNote != null)
+                tutorialRestartNote.text = available ? "A la terraza de la torre, con el tutorial desde el principio." : TutorialRestart.BlockedReason;
+        }
+
+        /// <summary>Lo llama <see cref="TutorialRestart.Restart"/>: no se vuelve a preguntar por el tutorial y se entrega el control.</summary>
+        internal void LeaveForTutorialRestart()
+        {
+            tutorialAsked = true;
+            if (state == State.Playing) return;
+            HideSheetsNow();
+            EnterSandbox();
         }
 
         /// <summary>Olvidar lo aprendido, con doble confirmacion (Tamara, pregunta E).</summary>

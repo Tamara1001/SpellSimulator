@@ -187,6 +187,11 @@ namespace SpellSimulator.Net
                 if (remoteHands != null) remoteHands.SetSmoothing(false); // ya llega interpolada por el búfer (opt-faseB-red2)
                 if (handMain != null) handMainRenderer = handMain.GetComponent<Renderer>();
                 if (handSecondary != null) handSecondaryRenderer = handSecondary.GetComponent<Renderer>();
+                if (!ShowHandSpheres)
+                {
+                    if (handMainRenderer != null) handMainRenderer.enabled = false;
+                    if (handSecondaryRenderer != null) handSecondaryRenderer.enabled = false;
+                }
                 playerName.OnValueChanged += OnNameChanged;
                 ShowName(playerName.Value.ToString());
                 avatarLook.OnValueChanged += OnLookChanged;
@@ -327,9 +332,19 @@ namespace SpellSimulator.Net
             }
         }
 
+        /// <summary>Depuración: muestra las dos esferas de color que marcan los objetivos de las manos del avatar remoto. Apagado por defecto.</summary>
+        public static bool ShowHandSpheres;
+
         private void SetVisible(bool on)
         {
-            if (bodyRenderers != null) for (int i = 0; i < bodyRenderers.Length; i++) if (bodyRenderers[i] != null) bodyRenderers[i].enabled = on;
+            if (bodyRenderers != null)
+                for (int i = 0; i < bodyRenderers.Length; i++)
+                {
+                    Renderer r = bodyRenderers[i];
+                    if (r == null) continue;
+                    bool isHandSphere = r == handMainRenderer || r == handSecondaryRenderer;
+                    r.enabled = on && (!isHandSphere || ShowHandSpheres);
+                }
             if (nameLabel != null) nameLabel.gameObject.SetActive(on);
         }
 
@@ -489,7 +504,7 @@ namespace SpellSimulator.Net
                 remoteHands.SetTarget(false, curLeftValid, curLeftPosition, curLeftRotation, curLeftCurls);
                 remoteHands.SetTarget(true, curRightValid, curRightPosition, curRightRotation, curRightCurls);
                 // Con manitos de VR no se muestran las esferas de las manos.
-                bool spheres = !(curLeftValid || curRightValid);
+                bool spheres = ShowHandSpheres && !(curLeftValid || curRightValid);
                 if (handMainRenderer != null) handMainRenderer.enabled = spheres;
                 if (handSecondaryRenderer != null) handSecondaryRenderer.enabled = spheres;
             }

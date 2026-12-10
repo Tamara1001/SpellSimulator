@@ -36,8 +36,7 @@ namespace SpellSimulator.EditorTools
             check(spec.Shot == SpectatorShot.Point && off < 0.5f, $"espectador: la toma de punto guardado lleva la camara ahi ({off:0.00} m)");
 
             spec.SetShot(SpectatorShot.Group);
-            yield return null;
-            yield return null;
+            { int wfEnd = Time.frameCount + 2; while (Time.frameCount < wfEnd) yield return null; } // LateUpdate tiene que correr: cuadros de juego de verdad (smoke28)
             check(spec.Shot == SpectatorShot.Free, $"espectador: sin otros jugadores la toma de grupo pasa a vuelo libre ({spec.Shot})");
 
             spec.Exit();

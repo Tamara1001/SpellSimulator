@@ -24,5 +24,15 @@ namespace SpellSimulator.Tests
             Assert.IsFalse(MapLayout.IsPlausibleManualEdit(MapLayout.MaxManualEdits + 1));
             Assert.IsFalse(MapLayout.IsPlausibleManualEdit(199));  // KI-216
         }
+
+        [Test]
+        public void LosTextosGeneradosDeLosCartelesNoSonOverrides()
+        {
+            // mapa28: «Label» de un cartel lo mueve un paso posterior del Build; no cuenta como ajuste a mano.
+            Assert.IsTrue(MapLayout.IsGeneratedLabelPath("Map/TowerTutorial/TutorialActive/Note_Tutorial_Skip/Label"));
+            Assert.IsTrue(MapLayout.IsGeneratedLabelPath("Map/TowerTutorial/Note_Tutorial_Skip_3/LabelBack"));
+            Assert.IsFalse(MapLayout.IsGeneratedLabelPath("Map/Tower/Stations/WindTable"));
+            Assert.IsFalse(MapLayout.IsGeneratedLabelPath("Label"));   // una raiz con ese nombre no es el texto de un cartel
+        }
     }
 }

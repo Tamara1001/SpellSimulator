@@ -126,7 +126,7 @@ namespace SpellSimulator.EditorTools
             testWall.transform.localScale = new Vector3(3f, 3f, 0.3f);
             Physics.SyncTransforms();
             if (rig != null) rig.position += new Vector3(body.position.x, headT.position.y, body.position.z) + fwd * 1.2f - headT.position;
-            for (int i = 0; i < 3; i++) yield return null;
+            { int wfEnd = Time.frameCount + 3; while (Time.frameCount < wfEnd) yield return null; } // cuadros de juego de verdad (smoke28)
             float headAhead = Vector3.Dot(headT.position - body.position, fwd);
             Object.Destroy(testWall);
             check(rig != null && headAhead < 0.6f - VrRigMath.HeadRadius + 0.03f && headAhead > 0.2f,

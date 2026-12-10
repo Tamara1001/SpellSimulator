@@ -86,6 +86,7 @@ namespace SpellSimulator.EditorTools.Map
                 var byPath = Index(scene);
                 foreach (var kv in overrides)
                 {
+                    if (IsGeneratedLabelPath(kv.Key)) continue;   // mapa28: un texto de cartel generado no se mueve a mano
                     if (!byPath.TryGetValue(kv.Key, out var go) || go == null) continue;
                     go.transform.localPosition = kv.Value.position;
                     go.transform.localRotation = kv.Value.rotation;
@@ -167,7 +168,25 @@ namespace SpellSimulator.EditorTools.Map
             for (var p = t; p != null; p = p.parent)
                 foreach (var ignored in IgnoredRoots)
                     if (p.name == ignored || p.name.StartsWith(ignored + "_")) return false;
+            if (IsGeneratedLabel(t)) return false;
             return t.GetComponent<Camera>() == null && t.GetComponent<Light>() == null;
+        }
+
+        /// <summary>
+        /// mapa28: los textos de los carteles («Label», «LabelBack») los arma el generador y su posicion local la corrigen pasos posteriores
+        /// (el desplazamiento por el icono: la linea base los guardaba en x 0,185 y la escena en x 0). No son ajustes manuales: no se rastrean,
+        /// asi dos Builds seguidos no inventan overrides falsos (z -0,019) ni el aviso de «54 objetos distintos de la linea base».
+        /// </summary>
+        public static bool IsGeneratedLabel(Transform t) =>
+            t.name.StartsWith("Label", System.StringComparison.Ordinal) && t.GetComponent<TMPro.TMP_Text>() != null;
+
+        /// <summary>mapa28: camino de un texto generado (por si quedo en Data/MapOverrides.json de un Build anterior al arreglo).</summary>
+        public static bool IsGeneratedLabelPath(string path)
+        {
+            if (string.IsNullOrEmpty(path)) return false;
+            int slash = path.LastIndexOf('/');
+            string leaf = slash >= 0 ? path.Substring(slash + 1) : path;
+            return leaf.StartsWith("Label", System.StringComparison.Ordinal) && slash > 0;
         }
 
         private static string PathOf(Transform t, Dictionary<Transform, string> cache)

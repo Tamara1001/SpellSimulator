@@ -8,6 +8,15 @@ Al resolver uno, no lo borres: marcalo resuelto y explicá cómo.
 
 ## Abiertos
 
+### KI-240
+🟢 `hecho 2026-12-10 (tanda28, PC1)`: en una sala `DisplayStock.Spawn` volvía sin llenar ningún hueco (8869382e: «en red no se saca nada»), así que la tienda quedaba vacía para todos. Ahora llena los huecos también en una sala, con piezas locales a cada jugador. En modo Libre el smoke da 22/22. Lo de abajo es el análisis de mapa28: — **«En la tienda de PLUMAS desaparecieron todas las que había».** Por lectura no se encontró la causa: la escena commiteada tiene la plantilla `PenTemplate` (malla `ToolPen`, activa=0, `PhysicalTool`), los 5 `Cup*` con su `DisplayStock` apuntando a ella y sus huecos; `DisplayStock`, `CanvasRestocker` y `MapRestocker` no cambiaron desde plumas26/optim27a, y `PenRests` (plumas26) clona la pluma de la mesa sin tocar la plantilla. Las plumas de los lapiceros se clonan en Play (`DisplayStock.Spawn`), así que no hay nada en la escena que se pueda ver vacío: hay que mirar en Play. El smoke trae el chequeo «mapa28: la tienda de plumas tiene una pluma en cada hueco de los lapiceros (n/m; …sala …)»: si falla, el texto dice cuántos huecos quedaron vacíos y si `NetSession.InRoom` estaba activo (`Spawn` no hace nada en una sala).
+
+### KI-241
+🟢 `hecho 2026-12-10 (mapa28)` — **Pizarra de hechizos recientes del laboratorio.** No es una regresión de un commit: la «pizarra de resultados» (`LabResultsBoard`, últimos 5 lanzamientos) estaba en `LABORATORIO_V7_PLAN` pero nunca llegó a existir como código (`git log -S` solo la encuentra en el plan; la pizarra «Mediciones» de v5 se sacó a propósito en v6 y la banda de resultado en 12b40e6a). Ahora existe: `Scripts/Lab/LabResultsBoard.cs` + `MapLab.ResultsBoard` (a −72°, 2,4 m del banco, de pie, mirando al jugador).
+
+### KI-242
+🟢 `hecho 2026-12-10 (mapa28)` — **`MapLayout` guardaba overrides falsos de `Label`.** Los textos de carteles («Label», «LabelBack») los corrige un paso posterior al snapshot de la línea base (x 0,185 en la base, 0 en la escena), así que cada Build veía «54 objetos distintos» y guardaba 8 overrides con z −0,019. Ahora `MapLayout.Tracked` no rastrea los `TMP_Text` llamados `Label*` y `ApplyAndRecord` ignora overrides viejos con ese camino.
+
 ### KI-239
 🟢 `hecho 2026-12-09 (trailer)` — **Cuerpos remotos que giran y se encorvan:** sin pose de cuerpo (`BodyPose.Valid` falso), `RemoteAvatarPose.Tick` giraba la columna a partir de su rotación del cuadro anterior; el giro y el cabeceo se acumulaban y el cuerpo terminaba dando vueltas sobre su eje y doblado. Se vio en los actores del trailer; también le pasaba a un remoto online sin pose de cuerpo. Ahora la columna vuelve a su reposo cada cuadro, como el pecho. Falta mirarlo con dos equipos (lo toca también KI-237).
 

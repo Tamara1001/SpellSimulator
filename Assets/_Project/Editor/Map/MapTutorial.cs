@@ -89,6 +89,7 @@ namespace SpellSimulator.EditorTools.Map
             activeOnly.transform.SetParent(root.transform, false);
             Barrier(activeOnly.transform, material);
             SkipLever(activeOnly.transform, material);
+            RestartLever(root.transform, material);   // mapa28: fuera de TutorialActive, existe siempre
             TerraceGate(activeOnly.transform, material, out var gate, out var crouchGlow, out var jumpGlow);
             TerraceCenterBarrier center = CenterGate(activeOnly.transform, material);
             MapBarrierCurtains.AddAll(root.transform);   // barreras14: velo con runas, ondas y chispas entre los barrotes
@@ -170,17 +171,26 @@ namespace SpellSimulator.EditorTools.Map
         /// <summary>Tope de abajo (grados, eje X local): el brazo baja 45° más hacia quien llega (-Z), de -22° a -67° de la vertical.</summary>
         private const float SkipLeverDownAngle = -45f;
 
-        private static void SkipLever(Transform parent, Material material)
+        /// <summary>Piezas de relieve con el texto «SALTEAR TUTORIAL» de la placa del modelo (palanca.py): la gemela de «Volver al tutorial» no las lleva.</summary>
+        private const string SkipLeverTextPiece = "P_Texto";
+
+        /// <summary>
+        /// Mallas del cuerpo (<paramref name="b"/>) y del brazo con el pivote en el eje (<paramref name="hb"/>) de la palanca WHA. mapa28:
+        /// <paramref name="plaqueText"/> false deja la placa en blanco (la gemela de volver al tutorial no puede decir «SALTEAR TUTORIAL»).
+        /// </summary>
+        private static void LeverMeshes(bool plaqueText, out LowPolyMesh b, out LowPolyMesh hb)
         {
-            var b = new LowPolyMesh();
-            var hb = new LowPolyMesh();
+            b = new LowPolyMesh();
+            hb = new LowPolyMesh();
             // Modelo WHA (Tools/Blender/WHA/palanca.py): pie de madera oscura con fajas de latón, placa «SALTEAR TUTORIAL» del lado del
             // jugador (-Z) y brazo de latón con mango claro, inclinado -22° como el de antes. Entra en el mismo BoxCollider.
             // palancas17: el brazo (pieza P_Palanca) va en su propio objeto «Handle», con el pivote en el eje, para que PullLever lo baje.
             Matrix4x4 toAxle = Matrix4x4.Translate(-SkipLeverAxle);
             if (AssetDatabase.LoadAssetAtPath<GameObject>($"{WhaProps.Folder}/{SkipLeverModel}.fbx") != null)
             {
-                WhaProps.BakePieces(b, SkipLeverModel, Matrix4x4.identity, null, n => !n.StartsWith(SkipLeverArmPiece, System.StringComparison.Ordinal));
+                bool text = plaqueText;
+                WhaProps.BakePieces(b, SkipLeverModel, Matrix4x4.identity, null,
+                    n => !n.StartsWith(SkipLeverArmPiece, System.StringComparison.Ordinal) && (text || !n.StartsWith(SkipLeverTextPiece, System.StringComparison.Ordinal)));
                 WhaProps.BakePieces(hb, SkipLeverModel, toAxle, null, n => n.StartsWith(SkipLeverArmPiece, System.StringComparison.Ordinal));
             }
             else
@@ -190,23 +200,81 @@ namespace SpellSimulator.EditorTools.Map
                 hb.Box(toAxle * Matrix4x4.TRS(new Vector3(0f, 1.14f, -0.06f), Quaternion.Euler(-22f, 0f, 0f), Vector3.one), new Vector3(0.05f, 0.42f, 0.05f), Iron);
                 hb.Box(toAxle * Matrix4x4.Translate(new Vector3(0f, 1.36f, -0.14f)), new Vector3(0.13f, 0.13f, 0.13f), LeverRed);
             }
-            Vector3 at = parent.position + TowerBuilder.Polar(7.4f, 102f + TerraceRules.TutorialShift, TowerBuilder.TerraceY);
-            Vector3 spawn = SpawnPoint(parent);
-            Vector3 toSpawn = spawn - at;
-            toSpawn.y = 0f;
-            var go = MapBuilder.Place("TutorialSkipLever", parent, MapBuilder.SaveMesh(b.Build("Tutorial_SkipLever")), material, at,
-                Quaternion.LookRotation(-toSpawn.normalized));
+        }
+
+        /// <summary>Cuerpo con su BoxCollider y brazo «Handle» de una palanca; el componente de la acción se agrega ANTES de <see cref="PullLever"/> (toma su ILeverTarget en Awake).</summary>
+        private static GameObject PlaceLever(Transform parent, Material material, string name, string meshName, LowPolyMesh b, LowPolyMesh hb, Vector3 at, Quaternion rotation)
+        {
+            var go = MapBuilder.Place(name, parent, MapBuilder.SaveMesh(b.Build(meshName)), material, at, rotation);
             go.isStatic = false;
             var col = go.AddComponent<BoxCollider>();
             col.center = new Vector3(0f, 0.72f, -0.04f);
             col.size = new Vector3(0.42f, 1.46f, 0.46f);
-            go.AddComponent<TutorialSkipLever>();
-            var handle = MapBuilder.Place("Handle", go.transform, MapBuilder.SaveMesh(hb.Build("Tutorial_SkipLever_Handle")), material,
+            return go;
+        }
+
+        private static void AddLeverHandle(GameObject go, Material material, string handleMeshName, LowPolyMesh hb)
+        {
+            var handle = MapBuilder.Place("Handle", go.transform, MapBuilder.SaveMesh(hb.Build(handleMeshName)), material,
                 go.transform.TransformPoint(SkipLeverAxle), go.transform.rotation);
             handle.isStatic = false;
             go.AddComponent<PullLever>().Configure(handle.transform, 0f, SkipLeverDownAngle, SkipLeverKnob);
+        }
+
+        private static void SkipLever(Transform parent, Material material)
+        {
+            LeverMeshes(true, out LowPolyMesh b, out LowPolyMesh hb);
+            Vector3 at = parent.position + TowerBuilder.Polar(7.4f, 102f + TerraceRules.TutorialShift, TowerBuilder.TerraceY);
+            Vector3 spawn = SpawnPoint(parent);
+            Vector3 toSpawn = spawn - at;
+            toSpawn.y = 0f;
+            var go = PlaceLever(parent, material, "TutorialSkipLever", "Tutorial_SkipLever", b, hb, at, Quaternion.LookRotation(-toSpawn.normalized));
+            go.AddComponent<TutorialSkipLever>();
+            AddLeverHandle(go, material, "Tutorial_SkipLever_Handle", hb);
             // Cartel contra el parapeto, entre la palanca y la valla (torre23; antes en el poste del techo de al lado, en medio del paso).
             TerraceCard(parent, material, "Note_Tutorial_Skip", TerraceRules.SkipCardAngle, TowerBuilder.TerraceY, spawn - parent.position, "<b>Saltear tutorial</b>", "[E] en la palanca: al Nexo");
+        }
+
+        // ---------------------------------------------------------------- palanca de «Volver al tutorial» (mapa28)
+
+        public const string RestartLeverName = "TutorialRestartLever", RestartCardName = "Note_Tutorial_Restart";
+        /// <summary>Radio (m) y ángulo (grados, 270 = la puerta) de la palanca de volver al tutorial: a un costado del camino de salida, a 2 m de su eje.</summary>
+        private const float RestartLeverRadius = 7.6f, RestartLeverAngle = TutorialRules.DoorAngle + 15f;
+
+        /// <summary>
+        /// mapa28 (Tamara: «una palanca justo a la salida de la torre que permita volver al tutorial»): copia del modelo y de la función de la palanca de
+        /// saltear, pero FUERA de <c>TutorialActive</c> (existe siempre), sobre el terreno a un costado del camino de salida y de cara a él, con su cartel
+        /// «Volver al tutorial» (ícono de palanca) en un poste detrás. Al bajarla hasta el tope llama a <c>TutorialRestart.Restart()</c>.
+        /// </summary>
+        private static void RestartLever(Transform parent, Material material)
+        {
+            foreach (string stale in new[] { RestartLeverName, RestartCardName })
+            {
+                Transform old = parent.Find(stale);
+                if (old != null) Object.DestroyImmediate(old.gameObject);
+            }
+            LeverMeshes(false, out LowPolyMesh b, out LowPolyMesh hb);
+            Vector3 origin = parent.position;
+            Vector3 flat = TowerBuilder.Polar(RestartLeverRadius, RestartLeverAngle, 0f);
+            Vector3 at = MapBuilder.Ground(origin.x + flat.x, origin.z + flat.z);
+            // De cara al eje del camino de salida (el centro de la puerta, a la misma distancia): quien sale ve la placa y el brazo de perfil.
+            Vector3 path = origin + TowerBuilder.Polar(RestartLeverRadius, TutorialRules.DoorAngle, 0f);
+            Vector3 toPath = path - at;
+            toPath.y = 0f;
+            Quaternion rot = Quaternion.LookRotation(-toPath.normalized);
+            var go = PlaceLever(parent, material, RestartLeverName, "Tutorial_RestartLever", b, hb, at, rot);
+            go.AddComponent<TutorialRestartLever>();
+            AddLeverHandle(go, material, "Tutorial_RestartLever_Handle", hb);
+
+            // Cartel: arriba y 0,4 m detrás de la palanca (por encima del brazo), en un poste que baja hasta el piso.
+            Vector3 back = -toPath.normalized;
+            const float signY = 1.95f, signBack = 0.4f;
+            Vector3 cardAt = at + back * signBack + Vector3.up * signY;
+            var card = Note(parent, material, RestartCardName, cardAt, cardAt + toPath.normalized, "<b>Volver al tutorial</b>\n[E] en la palanca", CardWidth, CardHeight, 0.62f, false, false);
+            var post = new LowPolyMesh();
+            post.Box(Matrix4x4.Translate(new Vector3(0f, -signY * 0.5f, NoteDepth * 0.5f + 0.05f)), new Vector3(0.08f, signY, 0.06f), CanvasDesigns.SignPost);
+            var postGo = MapBuilder.Place("Stake", card.transform, MapBuilder.SaveMesh(post.Build("Tutorial_RestartCardStake")), material, card.transform.position, card.transform.rotation);
+            postGo.isStatic = true;
         }
 
         // ---------------------------------------------------------------- reja de la terraza

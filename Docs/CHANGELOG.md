@@ -5,6 +5,21 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-10 — tanda28 (PC1): menús, carteles VR, manos de PC, mapa y limpieza
+
+Pedido de Tamara (una tanda de arreglos antes de las builds). Se hizo en cuatro sesiones en paralelo (menus28, carteles28, manos28 y mapa28) y PC1 integró y verificó.
+- **Menús** (menus28): «Más opciones» de Crear sala y el panel de Ajustes ya no enciman textos: filas con alto propio y scroll. En Ajustes está **«Volver al inicio del tutorial»** (`TutorialRestart.Restart()`, el mismo camino que «Hacer el tutorial»); en una sala está deshabilitado.
+- **Carteles VR** (carteles28): el fondo 9-slice toma el tamaño real del texto y se recalcula cuando el texto cambia (`TooltipLayoutMath`, `VrWorldLabel`). El chequeo avisos25 pasa.
+- **Manos de PC** (manos28): lo agarrado y las herramientas llevan el mismo balanceo que la mano (`VrArmsRig.ApplyHoldBob`). Las esferas de color de las manos de los jugadores remotos no se ven por defecto (`NetPlayer.ShowHandSpheres`).
+- **Mapa** (mapa28):
+  - Palanca **«Volver al tutorial»** afuera de la puerta de la planta baja (gemela de la de saltear).
+  - Pizarra de hechizos recientes en el laboratorio (KI-241).
+  - `MapLayout` ya no guarda overrides falsos de los `Label` (KI-242): dos Builds seguidos no cambian `MapOverrides.json`.
+- **Tienda de plumas vacía** (KI-240): en una sala `DisplayStock` no llenaba ningún hueco, así que la tienda quedaba vacía. Ahora en una sala cada jugador ve y agarra sus propias piezas, que no se sincronizan.
+- **Limpieza APV:** se borraron el `Pradera Baking Set` (51 MB) y el `ProbeVolumePerSceneData` de la escena.
+- **Smoke (smoke28):** el orbe de agua, la barra de vida, la toma de grupo del espectador, el lienzo acoplado y la cabeza VR en la pared fallaban por tiempos. Un `yield return null` es un tick del Editor y, con los cuadros limitados, no siempre pasa un cuadro del juego. Ahora esos chequeos esperan cuadros de verdad (`Time.frameCount`).
+- EditMode 2173/2173. El smoke queda solo con las fallas conocidas de antes.
+
 ## 2026-12-10 — luzfix27 (PC1): la torre vuelve a verse clara y WebGL sin luces negras/blancas
 
 - **APV apagadas** (`ProbeVolumeSetup.Enabled = false`): el ambiente de adentro salía de probes encerradas entre paredes y la torre quedaba casi a oscuras (brillo medio de 6 vistas: 77 con APV, 122 sin APV). En WebGL, sin compute, se veía todo negro o blanco. Los RPAsset vuelven a las light probes de siempre, se borra `APV_Valle` y los shaders usan el SH del cielo, como antes de luz26c.

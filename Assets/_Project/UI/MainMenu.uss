@@ -555,8 +555,9 @@
     font-size: 20px;
 }
 
-/* Encabezado de pagina: rotulo, titulo en Lora y una linea dorada. */
+/* Encabezado de pagina: rotulo, titulo en Lora y una linea dorada. No se encoge (menus28: lo tapaban las filas de abajo). */
 .mm-page-head {
+    flex-shrink: 0;
     align-items: center;
     margin-bottom: 12px;
 }
@@ -702,6 +703,30 @@
 .mm-net-block {
     align-self: stretch;
     align-items: stretch;
+}
+
+/* menus28: la página izquierda (Crear sala) desplaza; con «Más opciones» abierto no entraba y las tarjetas se encimaban. */
+.mm-net-scroll {
+    flex-grow: 1;
+    flex-shrink: 1;
+}
+
+.mm-net-scroll .unity-scroll-view__content-container {
+    padding: 0 8px 12px 4px;
+}
+
+.mm-net-block,
+.mm-net-option,
+.mm-net-intro,
+.mm-net-label,
+.mm-net-field,
+.mm-net-preview,
+.mm-net-note,
+.mm-net-toggle,
+.mm-net-status,
+.mm-back.mm-net-primary,
+.mm-back.mm-net-secondary {
+    flex-shrink: 0;
 }
 
 .mm-net-intro {

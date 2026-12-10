@@ -46,6 +46,31 @@ namespace SpellSimulator.Tests
         }
 
         [Test]
+        public void Fondo_ConMallaValida_SeCentraEnLaMalla_NoEnElPivoteSupuesto()
+        {
+            // avisos28: la malla real manda; un preferido supuesto desde el pivote que no coincide no agranda ni corre el fondo.
+            Vector2 preferred = new Vector2(0.20f, 0.05f);
+            Rect mesh = new Rect(0.30f, -0.40f, 0.20f, 0.05f);
+            Rect plate = TooltipLayoutMath.ContainText(new Vector2(0.5f, 0f), preferred, true, mesh.center, mesh.size, Pad, Min);
+            Assert.AreEqual(mesh.center.x, plate.center.x, 1e-5f);
+            Assert.AreEqual(mesh.center.y, plate.center.y, 1e-5f);
+            Assert.AreEqual(mesh.width + 2f * Pad.x, plate.width, 1e-5f);
+            Assert.AreEqual(mesh.height + 2f * Pad.y, plate.height, 1e-5f);
+        }
+
+        [Test]
+        public void Fondo_SiLaMallaEsMasChicaQueElPreferido_SeAmplia_Centrado()
+        {
+            Vector2 preferred = new Vector2(0.40f, 0.10f);
+            Rect mesh = new Rect(-0.10f, 0f, 0.20f, 0.04f);
+            Rect plate = TooltipLayoutMath.ContainText(new Vector2(0.5f, 0f), preferred, true, mesh.center, mesh.size, Pad, Min);
+            Assert.AreEqual(mesh.center.x, plate.center.x, 1e-5f);
+            Assert.AreEqual(mesh.center.y, plate.center.y, 1e-5f);
+            Assert.AreEqual(0.40f + 2f * Pad.x, plate.width, 1e-5f);
+            Assert.AreEqual(0.10f + 2f * Pad.y, plate.height, 1e-5f);
+        }
+
+        [Test]
         public void Fondo_TextoVacio_UsaElMinimo()
         {
             Rect plate = TooltipLayoutMath.ContainText(new Vector2(0.5f, 0.5f), Vector2.zero, false, Vector2.zero, Vector2.zero, Pad, Min);

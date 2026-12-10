@@ -164,6 +164,8 @@
                                 <ui:Label name="net-left-title" text="Crear sala" class="mm-page-title" />
                                 <ui:VisualElement class="mm-page-rule" picking-mode="Ignore" />
                             </ui:VisualElement>
+                            <!-- menus28: lo de abajo del encabezado desplaza (con «Más opciones» abierto no entraba y los textos se tapaban). -->
+                            <ui:ScrollView name="net-left-scroll" mode="Vertical" horizontal-scroller-visibility="Hidden" class="ms-scroll mm-net-scroll">
                             <!-- Sin sala: crear una. -->
                             <ui:VisualElement name="net-create" class="mm-net-block">
                                 <ui:Label text="Abrí tu taller y esperá a que entren otros magos." class="mm-net-intro" />
@@ -185,6 +187,7 @@
                             </ui:VisualElement>
                             <ui:Label name="net-status" text="" class="mm-net-status" />
                             <ui:Button name="net-reconnect" class="mm-back mm-net-secondary" text="Volver a la última sala" />
+                            </ui:ScrollView>
                         </ui:VisualElement>
                     </ui:VisualElement>
                     <ui:VisualElement class="page mm-page mm-page--right">

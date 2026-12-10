@@ -76,17 +76,14 @@ namespace SpellSimulator.Player
             // El rectángulo del texto pasa a ser justo el del texto: así el pivote dice de verdad dónde queda.
             label.rectTransform.sizeDelta = new Vector2(preferred.x + 0.001f, preferred.y + 0.001f);
             bool live = Root.gameObject.activeInHierarchy;
-            Vector2 bc = Vector2.zero, bs = Vector2.zero;
-            if (live)
-            {
-                label.ForceMeshUpdate();
-                Bounds b = label.textBounds;
-                Vector3 c = label.rectTransform.localPosition + b.center;
-                bc = new Vector2(c.x, c.y);
-                bs = new Vector2(b.size.x, b.size.y);
-            }
+            // avisos28: la malla se arma también con el cartel oculto (ignoreActiveState + reparseo), así el fondo toma el tamaño real del
+            // texto desde el primer cuadro y no queda el cuadradito por defecto del sprite hasta que se muestre.
+            label.ForceMeshUpdate(true, true);
+            Bounds b = label.textBounds;
+            Vector3 c = label.rectTransform.localPosition + b.center;
+            Vector2 bc = new Vector2(c.x, c.y), bs = new Vector2(b.size.x, b.size.y);
             measuredHidden = !live;
-            plateRect = TooltipLayoutMath.ContainText(pivot, preferred, live, bc, bs, new Vector2(PadX, PadY), MinPlate);
+            plateRect = TooltipLayoutMath.ContainText(pivot, preferred, true, bc, bs, new Vector2(PadX, PadY), MinPlate);
             plate.transform.localPosition = new Vector3(plateRect.center.x, plateRect.center.y, 0.003f); // detrás del texto
             VrPanelStyle.SetSize(plate, plateRect.size);
         }

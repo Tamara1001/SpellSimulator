@@ -41,6 +41,7 @@ namespace SpellSimulator.World
             Pair("Note_Tutorial_Move", new SignIconSet("keys_wasd", "vr_stick_move", "hand_teleport")),
             Pair("Note_Tutorial_Skip", new SignIconSet("obj_lever")),
             Pair("Note_Tutorial_Skip_*", new SignIconSet("obj_lever")),
+            Pair("Note_Tutorial_Restart", new SignIconSet("obj_lever")),   // mapa28: «Volver al tutorial», afuera de la puerta de la torre
             // Piso 2: agarrar
             Pair("Note_Tutorial_Practice", new SignIconSet("key_e", "vr_grip", "hand_fist")),
             Pair("Note_Tutorial_Grab", new SignIconSet("key_e", "vr_grip", "hand_fist")),

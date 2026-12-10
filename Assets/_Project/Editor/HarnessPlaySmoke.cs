@@ -439,9 +439,13 @@ namespace SpellSimulator.EditorTools
                 var tmp = go.AddComponent<TMPro.TextMeshPro>();
                 tmp.fontSize = 1f;
                 VrPanelStyle.StyleText(tmp);
-                tmp.SetText("x");
-                tmp.ForceMeshUpdate();
-                float measured = tmp.textBounds.size.y;
+                // avisos28: textBounds de «x» mide el renglón entero (ascendente + descendente = 0,1364 m a fontSize 1), no la x. Se mide el
+                // glifo real de la x de la fuente (métricas × la escala de TMP 3D: fontSize / pointSize × scale × 0,1).
+                var face = tmp.font.faceInfo;
+                float fontScale = 1f / face.pointSize * face.scale * VrTextMath.TmpEmPerFontSize;
+                float measured = tmp.font.characterLookupTable.TryGetValue('x', out TMPro.TMP_Character xc) && xc.glyph != null
+                    ? xc.glyph.metrics.height * fontScale
+                    : face.meanLine * fontScale;
                 float expected = VrTextMath.TmpEmPerFontSize * VrTextMath.NunitoXHeight;
                 Material m = tmp.fontSharedMaterial;
                 bool styled = m != null && m == VrPanelStyle.Readable
@@ -2464,8 +2468,7 @@ namespace SpellSimulator.EditorTools
                 Vector3 shift = new Vector3(1.5f, 0f, 0.5f);
                 easelGo.transform.position += shift;
                 if (easelBody != null) easelBody.position = easelGo.transform.position;
-                yield return null;
-                yield return null;
+                { int wfEnd = Time.frameCount + 2; while (Time.frameCount < wfEnd) yield return null; } // cuadros de juego de verdad (smoke28)
                 Check(slotted.Docked && (slotted.WorldCenter - easelComp.Slot.position).magnitude < 0.1f && (slotted.WorldCenter - centerBefore).magnitude > 0.5f,
                     $"lienzos A: el lienzo acoplado sigue al atril cuando lo mueven (a {(slotted.WorldCenter - easelComp.Slot.position).magnitude:0.00} m del slot, se movio {(slotted.WorldCenter - centerBefore).magnitude:0.00} m)");
                 easelGo.transform.position -= shift;
@@ -2647,7 +2650,7 @@ namespace SpellSimulator.EditorTools
                         if (orbVisible) break;
                     }
                     world.ResetWorld();
-                    yield return null;
+                    { int wfEnd = Time.frameCount + 2; while (Time.frameCount < wfEnd) yield return null; } // cuadros de juego de verdad (smoke28)
                 }
                 bool orbGone = Object.FindObjectsByType<SpellSimulator.Output.WaterOrb>(FindObjectsSortMode.None).Length == 0;
                 Check(orbRecipe && orbLaunched && orbFloating && orbVisible && orbRadius > 0.05f && orbGone,
@@ -3473,6 +3476,21 @@ namespace SpellSimulator.EditorTools
                     trialBench.SetVar(LabSealVarId.Sigil, sigilBefore);
                 }
                 Check(docked && tried, $"laboratorio 20 (L20d): grimorio acoplado en el atril en Glifos ({docked}), Probar pone el sigilo en el sello ({tried})");
+                // mapa28: pizarra de hechizos recientes en el banco (a la izquierda, dentro del arco), con los ultimos 5 lanzamientos.
+                {
+                    var mp28_results = Object.FindFirstObjectByType<SpellSimulator.Lab.LabResultsBoard>(FindObjectsInactive.Include);
+                    bool mp28_shows = false, mp28_cap = false;
+                    if (mp28_results != null)
+                    {
+                        mp28_results.Clear();
+                        bool mp28_empty = mp28_results.Text.Contains(SpellSimulator.Lab.LabResultsBoard.Title) && mp28_results.Text.Contains(SpellSimulator.Lab.LabResultsBoard.EmptyLine);
+                        for (int i = 0; i < SpellSimulator.Lab.LabResultsBoard.Rows + 2; i++) mp28_results.Add("fuego · lanzado · " + i + ",0 m");
+                        mp28_cap = mp28_results.Count == SpellSimulator.Lab.LabResultsBoard.Rows && !mp28_results.Text.Contains("· 0,0 m") && mp28_results.Text.Contains("· 6,0 m");
+                        mp28_shows = mp28_empty;
+                        mp28_results.Clear();
+                    }
+                    Check(mp28_results != null && mp28_shows && mp28_cap, $"mapa28: pizarra de hechizos recientes en el laboratorio (existe {mp28_results != null}, vacia con titulo {mp28_shows}, tope de {SpellSimulator.Lab.LabResultsBoard.Rows} lineas {mp28_cap})");
+                }
 
                 // Cartel «Laboratorio» de la entrada: estetica de los carteles del mundo, de cara a la torre.
                 var labSign = GameObject.Find("Sign_Lab");
@@ -3706,6 +3724,22 @@ namespace SpellSimulator.EditorTools
                 barrierDown &= !Physics.CheckSphere(outside, 0.2f, ~0, QueryTriggerInteraction.Ignore);
                 Check(barrierUp && caged && barrierDown, $"tutorial: la barrera encierra la torre y la palanca saltea (puesta {barrierUp}, encierra {caged}, apagada {barrierDown}, bajada hasta el tope {skipPulled})");
                 Check(skipPulled, $"palancas17: la palanca de saltear tiene mango que se baja (PullLever {skipPull != null}, llego al tope {skipPulled})");
+                // mapa28: palanca gemela «Volver al tutorial» afuera de la puerta (siempre presente, a un costado del camino, con cartel e ícono);
+                // al bajarla hasta el tope vuelve a la terraza con el tutorial rearmado (TutorialRestart.Restart).
+                {
+                    var mp28_restartLever = Object.FindFirstObjectByType<SpellSimulator.World.TutorialRestartLever>(FindObjectsInactive.Include);
+                    var mp28_restartPull = mp28_restartLever != null ? mp28_restartLever.GetComponent<PullLever>() : null;
+                    var mp28_restartCard = GameObject.Find(SpellSimulator.EditorTools.Map.MapTutorial.RestartCardName);
+                    Vector3 mp28_rl = mp28_restartLever != null && tutorial != null ? mp28_restartLever.transform.position - tutorial.transform.position : Vector3.zero;
+                    float mp28_doorAxis = Mathf.Abs(mp28_rl.x);
+                    bool mp28_placed = mp28_restartLever != null && Mathf.Abs(mp28_rl.z) > SpellSimulator.EditorTools.Map.TowerBuilder.OuterRadius + 0.6f && mp28_doorAxis > 1.2f && mp28_doorAxis < 3.5f
+                        && tutorial != null && !mp28_restartLever.transform.IsChildOf(tutorial.transform.Find("TutorialActive"));
+                    bool mp28_hasSign = mp28_restartCard != null && mp28_restartCard.transform.Find("Icon") != null;
+                    bool mp28_restarted = mp28_restartPull != null && DragLever(mp28_restartPull, -400f) > 0.99f && tutorial != null && tutorial.IsActive;
+                    Check(mp28_placed && mp28_restartPull != null && mp28_hasSign && mp28_restarted,
+                        $"mapa28: palanca «Volver al tutorial» afuera de la puerta (existe {mp28_restartLever != null}, a un costado del camino {mp28_placed}, PullLever {mp28_restartPull != null}, cartel con ícono {mp28_hasSign}, al bajarla rearma el tutorial {mp28_restarted})");
+                    spawn.Begin(true);   // de vuelta al nexo para lo que sigue
+                }
                 Vector3 atNexus = spawn.transform.position;
                 spawnBody.position = new Vector3(0f, SpellSimulator.World.Map.SpawnRules.FallHeight - 5f, 60f);
                 spawn.transform.position = spawnBody.position;
@@ -3753,8 +3787,7 @@ namespace SpellSimulator.EditorTools
                     hp.Damage(30f);
                     hurts = Mathf.Approximately(hp.Current, hp.Max - 30f);
                     var vHud = Object.FindFirstObjectByType<SpellSimulator.UI.HudController>();
-                    yield return null;
-                    yield return null;
+                    { int wfEnd = Time.frameCount + 2; while (Time.frameCount < wfEnd) yield return null; } // cuadros de juego de verdad (smoke28)
                     barOnHit = vHud != null && vHud.HealthBarVisible;
                     if (ndPull != null) pulledOn = DragLever(ndPull, -400f) > 0.99f && SpellSimulator.Player.NoDamageSetting.On;
                     else noDamageLever.Press(); // apagado -> la palanca lo enciende
@@ -3770,14 +3803,13 @@ namespace SpellSimulator.EditorTools
                     Vector3 afterDeath = vBody.position;
                     revived = !hp.IsDead && Mathf.Approximately(hp.Current, hp.Max)
                         && Vector2.Distance(new Vector2(afterDeath.x, afterDeath.z), SpellSimulator.World.Map.ValleyShape.Spawn) < 1.5f;
-                    yield return null;
+                    { int wfEnd = Time.frameCount + 1; while (Time.frameCount < wfEnd) yield return null; } // cuadros de juego de verdad (smoke28)
                     faintOnDeath = vHud != null && (vHud.FaintShown || SpellSimulator.Player.PlatformDetector.IsVR);
                     for (float barEnd = Time.realtimeSinceStartup + SpellSimulator.Player.VitalityRules.BarHold + 0.5f; Time.realtimeSinceStartup < barEnd;) yield return null;
                     barHidden = vHud != null && !vHud.HealthBarVisible;
                     // KI-173: con vida a medias (sin llegar a regenerar) la barra igual se apaga sola tras el golpe.
                     hp.Damage(20f);
-                    yield return null;
-                    yield return null;
+                    { int wfEnd = Time.frameCount + 2; while (Time.frameCount < wfEnd) yield return null; } // cuadros de juego de verdad (smoke28)
                     barHurtShown = vHud != null && vHud.HealthBarVisible;
                     for (float barEnd = Time.realtimeSinceStartup + SpellSimulator.Player.VitalityRules.BarHold + 0.5f; Time.realtimeSinceStartup < barEnd;) yield return null;
                     barHurtGone = vHud != null && !vHud.HealthBarVisible && hp.Fraction < 0.999f;
@@ -3908,6 +3940,25 @@ namespace SpellSimulator.EditorTools
             Check(offSouth.Length == 0 && GameObject.Find("BazaarGate") == null, $"bazar sur: puestos y taller al sur del Archivo (fuera: {offSouth}) y sin portico «Tiendas» (KI-199)");
             Check(leftovers.Length == 0 && paperAtWorkshop && runeStocks == 3 && runesNearShop && stampStocks == 5,
                 $"zona de entrenamiento vieja quitada (sobras: {leftovers}), taller del bazar ({paperAtWorkshop}), tienda de runas ({runeStocks}/3, runas al lado {runesNearShop}) y sellos hasta XXL ({stampStocks}/5)");
+
+            // mapa28 (Tamara: «en la tienda de PLUMAS desaparecieron todas las que habia»): cada hueco de los lapiceros tiene su pluma agarrable
+            // (DisplayStock la clona de la plantilla al arrancar; si la plantilla falta o esta mal, el hueco queda vacio).
+            {
+                var mp28_penShop = GameObject.Find("Tienda de plumas");
+                int mp28_slots = 0, mp28_filled = 0;
+                string mp28_why = "";
+                if (mp28_penShop != null)
+                    foreach (var mp28_stock in mp28_penShop.GetComponentsInChildren<SpellSimulator.World.DisplayStock>(true))
+                    {
+                        if (mp28_stock.Slots == null) { mp28_why += mp28_stock.name + ": sin huecos "; continue; }
+                        foreach (var mp28_slot in mp28_stock.Slots)
+                        {
+                            mp28_slots++;
+                            if (mp28_slot != null && mp28_slot.GetComponentInChildren<PhysicalTool>(false) != null) mp28_filled++;
+                        }
+                    }
+                Check(mp28_slots >= 15 && mp28_filled == mp28_slots, $"mapa28: la tienda de plumas tiene una pluma en cada hueco de los lapiceros ({mp28_filled}/{mp28_slots}; {mp28_why}sala {SpellSimulator.Net.NetSession.InRoom})");
+            }
 
             // Controles: todos enlazados y uno (velocidad del viento) cambia su variable por su delegado set (rueda = un paso).
             // Incluye las paginas ocultas de la consola v5 (se enlazan en el primer frame, con todo activo).

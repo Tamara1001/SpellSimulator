@@ -28,6 +28,8 @@ namespace SpellSimulator.UI
         private Button netMoreToggle, netPlayersMinus, netPlayersPlus, netPlayersValue;
         private VisualElement netMore, netPlayersRow;
         private Toggle netLiving;
+        // menus28: la página izquierda desplaza (MainMenu.uxml, net-left-scroll); con «Más opciones» abierto no entraba.
+        private ScrollView netLeftScroll;
         private Label netStatus, multiplayerSub, netLeftTitle, netHere, netHereSub, roomPreview;
         private float netRevealAt = -1f, netHideAt = -1f;
         private bool netBusy;
@@ -77,6 +79,12 @@ namespace SpellSimulator.UI
             roomsTitle = netPanel.Q<Label>("net-rooms-title");
             roomsEmpty = netPanel.Q<Label>("net-rooms-empty");
             roomsRefresh = netPanel.Q<Button>("net-rooms-refresh");
+            netLeftScroll = netPanel.Q<ScrollView>("net-left-scroll");
+            if (netLeftScroll != null)
+            {
+                // Lo enfocado (teclado, cruceta o el stick del visor) se trae a la vista: en VR se llega a todo sin arrastrar.
+                netLeftScroll.RegisterCallback<FocusInEvent>(e => ScrollIntoView(netLeftScroll, e.target as VisualElement));
+            }
 
             On(multiplayer, () => { duelIntent = false; OpenNet(); });
             On(netBack, CloseNet);
@@ -263,6 +271,7 @@ namespace SpellSimulator.UI
             UpdateRoomPreview(NetSession.PlayerName);
             ShowCodeRow(false);
             RefreshNetView();
+            if (netLeftScroll != null) netLeftScroll.scrollOffset = Vector2.zero;
             if (NetSession.Exists) NetSession.Instance.Changed += RefreshNetView;
             netPanel.RemoveFromClassList("mm-credits--hidden");
             netPanel.AddToClassList("mm-credits--fading");
@@ -370,6 +379,9 @@ namespace SpellSimulator.UI
             On(netMoreToggle, () => ShowMoreOptions(netMore.style.display == DisplayStyle.None));
 
             netMore = new VisualElement { name = "net-more" };
+            // menus28: separado del enlace y sin encogerse (antes las filas se encimaban con el texto de la tarjeta).
+            netMore.style.marginTop = 8;
+            netMore.style.flexShrink = 0;
             // Jugadores: fila «nombre ... [−] valor [+]» como las de Ajustes (MainMenuSettings.uss, cargada en el menú).
             netPlayersRow = new VisualElement();
             var row = new VisualElement();
@@ -390,6 +402,7 @@ namespace SpellSimulator.UI
             netPlayersRow.Add(row);
             var playersNote = new Label("Con un visor de anfitrión, mejor 2 o 3.");
             playersNote.AddToClassList("mm-net-note");
+            playersNote.style.marginLeft = 0; // la fila «Jugadores» no tiene casilla: la nota va alineada al nombre
             netPlayersRow.Add(playersNote);
             netMore.Add(netPlayersRow);
 
@@ -429,6 +442,8 @@ namespace SpellSimulator.UI
             if (netMore == null) return;
             Show(netMore, show);
             netMoreToggle.text = Core.RoomRules.MoreOptionsLabel(show);
+            // menus28: al abrirlo, se desplaza la página para que se vea entero (después del layout, cuando ya tiene alto).
+            if (show && netLeftScroll != null) netLeftScroll.schedule.Execute(() => ScrollIntoView(netLeftScroll, netMore)).StartingIn(30);
         }
 
         private void RefreshNetView()

@@ -112,7 +112,8 @@ namespace SpellSimulator.World
 
         private void Spawn(int i)
         {
-            if (NetSession.InRoom) return; // en red no se saca nada (como el resto del restocker)
+            // tanda28 (KI-240): en una sala tambien se llenan los huecos. Antes no se sacaba nada en red y la tienda de plumas quedaba vacia;
+            // cada jugador ve y agarra sus propias piezas (no se sincronizan, como las herramientas en la mano).
             GameObject go = Instantiate(template, slots[i].position, slots[i].rotation, slots[i]);
             go.name = template.name.Replace("Template", "Display");
             // El reinicio del mundo de las piezas lo maneja el exhibidor (OnWorldReset): sin Respawnable, RespawnAll no las saca del hueco.
