@@ -9,9 +9,9 @@ namespace SpellSimulator.EditorTools.Map
     /// <summary>
     /// Prepara la iluminación de la Pradera para optimizar sin romper lo dinámico (bake25). Las reglas están en <see cref="BakePolicy"/>.
     /// <list type="number">
-    /// <item>GI horneado y realtime apagados en un LightingSettings propio: StylizedLit no lee lightmaps, así que un «Generate Lighting»
-    /// solo hornea el cielo (ambiente y reflejo por defecto) y no gasta minutos ni memoria en lightmaps invisibles.</item>
-    /// <item>Todas las luces de la escena en Realtime: ninguna queda horneada a medias si alguien prende el GI.</item>
+    /// <item>luz26c: GI horneado solo hacia las Adaptive Probe Volumes (<see cref="ProbeVolumeSetup"/>): ningún renderer recibe lightmaps
+    /// (StylizedLit no los lee) y el sol queda en Mixed › Baked Indirect.</item>
+    /// <item>Luces: las fijas horneadas, el sol Mixed y las que un script prende o anima, Realtime (<see cref="BakePolicy.LightModeFor"/>).</item>
     /// <item>Flags estáticos: fuera de todo lo que se mueve; el flag de oclusor solo en lo opaco, grande y que no desaparece; el espejo
     /// falso fuera de la oclusión (su cuarto reflejado está detrás del muro).</item>
     /// <item>Datos de oclusión viejos borrados: <see cref="MapBuilder.Build"/> rehace la escena y los datos ya no le corresponden.</item>
@@ -26,14 +26,16 @@ namespace SpellSimulator.EditorTools.Map
         /// <summary>Resultado del pase, para el log y el smoke.</summary>
         public struct Summary
         {
-            public int LightsToRealtime, Unstatic, OccludersKept, OccludersRemoved, MirrorRenderers, ShadowsOff;
+            public int LightsToRealtime, Unstatic, OccludersKept, OccludersRemoved, MirrorRenderers, ShadowsOff, LightsBaked, ProbesOnly;
             public bool OcclusionCleared;
+            public string Apv;
             public List<string> UnstaticNames;
 
             public override string ToString()
             {
                 var sb = new StringBuilder();
-                sb.Append($"GI horneado apagado; {LightsToRealtime} luces pasadas a Realtime; {Unstatic} objetos que se mueven sin flags estáticos; ");
+                sb.Append($"GI horneado solo a probes (APV, luz26c): {Apv}; {LightsToRealtime} luces con modo nuevo ({LightsBaked} fijas horneadas); ");
+                sb.Append($"{ProbesOnly} renderers a probes sin lightmap; {Unstatic} objetos que se mueven sin flags estáticos; ");
                 sb.Append($"oclusores {OccludersKept} (sacados {OccludersRemoved}); espejo fuera de la oclusión en {MirrorRenderers} renderers");
                 sb.Append($"; {ShadowsOff} renderers chicos o de tarjeta sin sombra (luz26a)");
                 if (OcclusionCleared) sb.Append("; datos de oclusión viejos borrados");
@@ -54,8 +56,10 @@ namespace SpellSimulator.EditorTools.Map
         public static Summary Prepare()
         {
             var summary = new Summary { UnstaticNames = new List<string>() };
-            DisableBakedGI();
-            summary.LightsToRealtime = LightsToRealtime();
+            ConfigureGI();
+            summary.LightsToRealtime = AssignLightModes(out summary.LightsBaked);
+            summary.ProbesOnly = ProbesOnly();
+            summary.Apv = ProbeVolumeSetup.Apply();
             FixStaticFlags(ref summary);
             summary.ShadowsOff = TrimShadowCasters();
             if (StaticOcclusionCulling.umbraDataSize > 0)
@@ -92,7 +96,7 @@ namespace SpellSimulator.EditorTools.Map
             Debug.Log("[Luz] datos de oclusión borrados");
         }
 
-        private static void DisableBakedGI()
+        private static void ConfigureGI()
         {
             if (!Lightmapping.TryGetLightingSettings(out LightingSettings settings) || settings == null)
             {
@@ -105,20 +109,72 @@ namespace SpellSimulator.EditorTools.Map
                 }
                 Lightmapping.lightingSettings = settings;
             }
-            settings.bakedGI = false;
+            // luz26c: GI horneado prendido, pero solo hacia las Adaptive Probe Volumes (ningún renderer recibe lightmaps, ver
+            // ProbesOnly). El sol en Mixed › Baked Indirect: luz directa y sombras realtime, solo el rebote se hornea.
+            settings.bakedGI = true;
             settings.realtimeGI = false;
             settings.autoGenerate = false;
+            settings.mixedBakeMode = MixedLightingMode.IndirectOnly;
+            settings.lightmapper = LightingSettings.Lightmapper.ProgressiveGPU;
+            settings.directionalityMode = LightmapsMode.NonDirectional;
             EditorUtility.SetDirty(settings);
         }
 
-        private static int LightsToRealtime()
+        /// <summary>
+        /// luz26c: el modo de cada luz según <see cref="BakePolicy.LightModeFor"/>. Devuelve cuántas cambiaron; en <paramref name="baked"/>
+        /// cuántas quedaron horneadas (las fijas, que salen del costo realtime).
+        /// </summary>
+        private static int AssignLightModes(out int baked)
         {
             int changed = 0;
+            baked = 0;
+            var referenced = ScriptReferencedLights();
+            var cache = new Dictionary<Transform, List<string>>();
             foreach (var light in Object.FindObjectsByType<Light>(FindObjectsInactive.Include, FindObjectsSortMode.None))
             {
-                if (light.lightmapBakeType == LightmapBakeType.Realtime) continue;
-                light.lightmapBakeType = LightmapBakeType.Realtime;
+                var mode = BakePolicy.LightModeFor(light.type == LightType.Directional, light.enabled && light.gameObject.activeInHierarchy,
+                    referenced.Contains(light), BakePolicy.MovesAtRuntime(Chain(light.transform, cache)));
+                if (mode == LightmapBakeType.Baked) baked++;
+                if (light.lightmapBakeType == mode) continue;
+                light.lightmapBakeType = mode;
                 EditorUtility.SetDirty(light);
+                changed++;
+            }
+            return changed;
+        }
+
+        /// <summary>
+        /// Luces que algún script del proyecto guarda en un campo serializado (las prende, apaga o anima: runas, portales, guías del
+        /// tutorial, faroles que se encienden). Esas tienen que seguir realtime.
+        /// </summary>
+        public static HashSet<Light> ScriptReferencedLights()
+        {
+            var set = new HashSet<Light>();
+            foreach (var mb in Object.FindObjectsByType<MonoBehaviour>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            {
+                if (mb == null || mb.GetType().Namespace == null || !mb.GetType().Namespace.StartsWith("SpellSimulator")) continue;
+                var prop = new SerializedObject(mb).GetIterator();
+                while (prop.NextVisible(true))
+                {
+                    if (prop.propertyType != SerializedPropertyType.ObjectReference || prop.objectReferenceValue == null) continue;
+                    if (prop.objectReferenceValue is Light l) set.Add(l);
+                    else if (prop.objectReferenceValue is GameObject g)
+                        foreach (var gl in g.GetComponentsInChildren<Light>(true)) set.Add(gl);
+                }
+            }
+            return set;
+        }
+
+        /// <summary>luz26c: todo renderer estático recibe el GI de las probes, no de lightmaps (StylizedLit no los lee y en Quest pesan).</summary>
+        private static int ProbesOnly()
+        {
+            int changed = 0;
+            var scene = EditorSceneManager.GetActiveScene();
+            foreach (var r in Object.FindObjectsByType<MeshRenderer>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            {
+                if (r.gameObject.scene != scene || r.receiveGI == ReceiveGI.LightProbes) continue;
+                r.receiveGI = ReceiveGI.LightProbes;
+                EditorUtility.SetDirty(r);
                 changed++;
             }
             return changed;

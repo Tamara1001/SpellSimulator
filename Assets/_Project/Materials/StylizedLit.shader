@@ -307,9 +307,12 @@ Shader "SpellSimulator/StylizedLit"
             #pragma multi_compile _ _CLUSTER_LIGHT_LOOP
             #pragma multi_compile_fog
             #pragma multi_compile_fragment _ _GRASS_BURN
+            // luz26c: variantes de Adaptive Probe Volumes (URP las descarta si el RPAsset no usa APV).
+            #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/ProbeVolumeVariants.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
             #include "BurntGround.hlsl"
+            #include "ProbeAmbient.hlsl"
             #pragma shader_feature_local _ _GROUND_TEX _ROCK_TEX _UV_TEX
             #pragma shader_feature_local_fragment _ _DETAIL_TRIPLANAR
 
@@ -709,8 +712,8 @@ Shader "SpellSimulator/StylizedLit"
                 float bump = (dot(n, light.direction) - dot(faceN, light.direction)) * _BumpDetail;
                 float lit = saturate(diffuse + bump) * light.shadowAttenuation;
 
-                // Ambiente: cielo arriba, suelo abajo (SH de URP).
-                half3 ambient = SampleSH(n);
+                // Ambiente: cielo arriba, suelo abajo (SH de URP); con APV, la luz horneada del lugar (luz26c).
+                half3 ambient = StylizedAmbient(input.positionWS, n, input.positionCS);
                 half3 emission = 0;
                 #if defined(_GRASS_BURN)
                 emission = ApplyBurntGround(input.positionWS, n, albedo);

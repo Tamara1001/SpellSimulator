@@ -184,8 +184,10 @@ Shader "SpellSimulator/StylizedFoliage"
             #pragma multi_compile _ _CLUSTER_LIGHT_LOOP
             #pragma multi_compile_fog
             #pragma multi_compile_fragment _ _GRASS_BURN
+            #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/ProbeVolumeVariants.hlsl"   // luz26c
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
             #include "BurntGround.hlsl"
+            #include "ProbeAmbient.hlsl"
 
             struct Attributes
             {
@@ -250,7 +252,7 @@ Shader "SpellSimulator/StylizedFoliage"
                 float shadow = lerp(1.0, light.shadowAttenuation, _SelfShadow);
                 float lit = ndl * shadow;
 
-                half3 ambient = SampleSH(n);
+                half3 ambient = StylizedAmbient(input.positionWS, n, input.positionCS);   // luz26c: APV en el bosque
                 half3 shade = albedo * ambient * _ShadowTint.rgb;
                 half shadeLum = dot(shade, half3(0.299, 0.587, 0.114));
                 shade = max(0, lerp(shadeLum.xxx, shade, _ShadowSaturation));

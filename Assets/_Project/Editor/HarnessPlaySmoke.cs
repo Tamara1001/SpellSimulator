@@ -1151,9 +1151,11 @@ namespace SpellSimulator.EditorTools
             foreach (var r in Object.FindObjectsByType<MeshRenderer>(FindObjectsInactive.Include, FindObjectsSortMode.None))
                 if (r.isPartOfStaticBatch && SpellSimulator.EditorTools.Map.BakePolicy.MovesAtRuntime(SpellSimulator.EditorTools.Map.LightingBakeSetup.Chain(r.transform, cache)))
                     frozen.Add(r.name);
+            // luz26c: las luces fijas se hornean a propósito (APV); lo que no puede pasar es que se hornee una que un script prende o anima.
             int baked = 0;
+            var toggled = SpellSimulator.EditorTools.Map.LightingBakeSetup.ScriptReferencedLights();
             foreach (var light in Object.FindObjectsByType<Light>(FindObjectsInactive.Include, FindObjectsSortMode.None))
-                if (light.bakingOutput.isBaked) baked++;
+                if (light.bakingOutput.lightmapBakeType == LightmapBakeType.Baked && toggled.Contains(light)) baked++;
             int lightmaps = LightmapSettings.lightmaps != null ? LightmapSettings.lightmaps.Length : 0;
             int hidable = 0;
             foreach (var mirror in Object.FindObjectsByType<PlanarMirror>(FindObjectsInactive.Include, FindObjectsSortMode.None))
@@ -1161,7 +1163,9 @@ namespace SpellSimulator.EditorTools
                     if (r.allowOcclusionWhenDynamic || (GameObjectUtility.GetStaticEditorFlags(r.gameObject) & StaticEditorFlags.OccludeeStatic) != 0) hidable++;
             Check(frozen.Count == 0 && baked == 0 && lightmaps == 0 && hidable == 0,
                 $"bake25: nada que se mueva en el static batching ({frozen.Count}{(frozen.Count > 0 ? ": " + string.Join(", ", frozen.GetRange(0, Mathf.Min(6, frozen.Count))) : "")}), "
-                + $"luces horneadas {baked}, lightmaps {lightmaps}, renderers del espejo ocultables por oclusión {hidable}");
+                + $"luces que se prenden por script horneadas {baked}, lightmaps {lightmaps}, renderers del espejo ocultables por oclusión {hidable}");
+            var apv = GameObject.Find(SpellSimulator.EditorTools.Map.ProbeVolumeSetup.VolumeName);
+            Check(apv != null && apv.GetComponent<ProbeVolume>() != null, "luz26c: volumen de Adaptive Probe Volumes en la zona jugable");
         }
 
         private static void Checks()

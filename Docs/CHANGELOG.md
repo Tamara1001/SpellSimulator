@@ -5,6 +5,19 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-10 — luz26c: Adaptive Probe Volumes y luces fijas horneadas
+
+- **Shaders:** `StylizedLit` y `StylizedFoliage` samplean las APV por píxel (`ProbeAmbient.hlsl`, variantes `PROBE_VOLUMES_L1/L2`). Sin datos
+  horneados siguen con el SH del cielo de siempre.
+- **`LightingBakeSetup`** (aprobado por Tamara: interiores más oscuros y cálidos):
+  - GI horneado solo hacia probes: los renderers estáticos con `receiveGI = LightProbes`, sin lightmaps.
+  - El sol en Mixed › Baked Indirect.
+  - Las luces fijas en Baked; las que un script guarda (runas, portales, guías, faroles que se prenden) siguen Realtime (`BakePolicy.LightModeFor`).
+- **`ProbeVolumeSetup`:** volumen `APV_Valle` sobre la zona jugable, y los RPAsset PC y Mobile pasados a APV por código (SH L1; Mobile con
+  memoria baja). Le avisamos a Damián en `Logs/tanda/luz26c.md`.
+- **Chequeos:** el smoke ya no exige 0 luces horneadas, solo que no se hornee ninguna que se prenda por script, y suma el chequeo del volumen APV.
+- **Pendiente:** el bake (Generate Lighting) lo hace quien tenga Unity.
+
 ## 2026-12-10 — luz26b: lejanía con la luz horneada en vértices (StylizedFar)
 
 - Shader nuevo `SpellSimulator/StylizedFar`: color de vértice × tinte + niebla. No tiene luces realtime, sombras, rim ni pase de tinta.
