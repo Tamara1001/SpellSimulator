@@ -73,6 +73,10 @@ namespace SpellSimulator.Net
         private readonly List<NetBody> bodies = new List<NetBody>(256);
         private readonly Dictionary<ushort, NetBody> byId = new Dictionary<ushort, NetBody>(256);
         private readonly List<NetBody> scratch = new List<NetBody>(64);
+        // optim27b (R1): los elegidos cuando hay más que el tope, y sus urgencias (crecen solo si hay más cuerpos que nunca).
+        private readonly List<NetBody> snapPick = new List<NetBody>(NetBodyMath.MaxBodiesPerSnap);
+        private float[] snapUrgency = new float[256];
+        private bool[] snapPicked = new bool[256];
         private uint fingerprint;
         private float snapTimer, holdTimer, keyframeTimer;
         private int keyframeCursor;
@@ -347,10 +351,18 @@ namespace SpellSimulator.Net
                 bool active = b.gameObject.activeSelf;
                 if (!b.EverSent || active != b.LastSentActive || NetBodyMath.NeedsSend(b.LastSentPos, b.LastSentRot, rb.position, rb.rotation)) scratch.Add(b);
             }
-            if (keyframeTimer >= KeyframeInterval && bodies.Count > 0)
+            // optim27b (R1): más que el tope → van los más urgentes (cerca de un jugador, en la mano, recién aparecidos) y el resto queda
+            // para el envío siguiente, porque su última pose enviada no cambia. Los de refresco solo entran si sobra lugar.
+            if (scratch.Count > NetBodyMath.MaxBodiesPerSnap)
+            {
+                PickUrgentBodies();
+                SendPoses(MSnap, snapPick, NetworkManager.ServerClientId, true);
+                return;
+            }
+            if (keyframeTimer >= KeyframeInterval && bodies.Count > 0 && scratch.Count < NetBodyMath.MaxBodiesPerSnap)
             {
                 keyframeTimer = 0f;
-                for (int k = 0; k < KeyframeBodies; k++)
+                for (int k = 0; k < KeyframeBodies && scratch.Count < NetBodyMath.MaxBodiesPerSnap; k++)
                 {
                     NetBody b = bodies[keyframeCursor % bodies.Count];
                     keyframeCursor++;
@@ -358,6 +370,28 @@ namespace SpellSimulator.Net
                 }
             }
             SendPoses(MSnap, scratch, NetworkManager.ServerClientId, true);
+        }
+
+        /// <summary>optim27b (R1): deja en <see cref="snapPick"/> los <see cref="NetBodyMath.MaxBodiesPerSnap"/> más urgentes de scratch.</summary>
+        private void PickUrgentBodies()
+        {
+            int n = scratch.Count;
+            if (snapUrgency.Length < n) { snapUrgency = new float[n * 2]; snapPicked = new bool[n * 2]; }
+            for (int i = 0; i < n; i++)
+            {
+                NetBody b = scratch[i];
+                bool mustSend = !b.EverSent || b.gameObject.activeSelf != b.LastSentActive;
+                bool held = b.HeldBy != Holdable.NoOwner;
+                PlayerRegistry.Closest(b.Rb.position, out float sqr);
+                snapUrgency[i] = NetBodyMath.SnapUrgency(mustSend, held, sqr, b.SnapsWaiting);
+            }
+            NetBodyMath.PickMostUrgent(snapUrgency, n, NetBodyMath.MaxBodiesPerSnap, snapPicked);
+            snapPick.Clear();
+            for (int i = 0; i < n; i++)
+            {
+                if (snapPicked[i]) snapPick.Add(scratch[i]);
+                else scratch[i].SnapsWaiting++;
+            }
         }
 
         private void ClientTick()
@@ -415,6 +449,7 @@ namespace SpellSimulator.Net
                         if (fromServer)
                         {
                             b.LastSentPos = b.Rb.position; b.LastSentRot = b.Rb.rotation; b.LastSentActive = b.gameObject.activeSelf; b.EverSent = true;
+                            b.SnapsWaiting = 0;
                         }
                     }
                     if (fromServer) nm.CustomMessagingManager.SendNamedMessageToAll(message, w, NetworkDelivery.UnreliableSequenced);

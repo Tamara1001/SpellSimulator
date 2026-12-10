@@ -64,7 +64,8 @@ namespace SpellSimulator.Tests
             StringAssert.Contains("llena", NetLinkMath.DescribeJoinFailure("Lobby is full"));
             StringAssert.Contains("ninguna sala con ese código", NetLinkMath.DescribeJoinFailure("lobby not found"));
             StringAssert.Contains("Ese código no existe", NetLinkMath.DescribeJoinFailure("lobby code 'LULULU' contains an invalid character 'L'"));
-            StringAssert.Contains("como máximo", NetLinkMath.DescribeJoinFailure("Lobby is full"));
+            StringAssert.Contains("eligió el anfitrión", NetLinkMath.DescribeJoinFailure("Lobby is full"));
+            StringAssert.DoesNotContain("4", NetLinkMath.DescribeJoinFailure("Lobby is full"), "optim27b: el máximo es de 2 a 4, sin número fijo");
             StringAssert.Contains("no responde", NetLinkMath.DescribeJoinFailure("Failed to start the network manager"));
             StringAssert.Contains("Versión de red", NetLinkMath.DescribeJoinFailure("Versión de red distinta: la sala es v2"));
             StringAssert.StartsWith("No se pudo entrar", NetLinkMath.DescribeJoinFailure("algo raro"));

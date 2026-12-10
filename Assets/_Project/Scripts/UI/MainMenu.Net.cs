@@ -24,6 +24,10 @@ namespace SpellSimulator.UI
         private Toggle netInk;
         private Toggle netDestructible; // destruible22: «Mundo destruible», armado por codigo debajo de «Tinta limitada»
         private Toggle netPrivate; // salas26: «Sala privada», armado por codigo debajo de «Mundo destruible»
+        // optim27b: «▸ Más opciones» plegado debajo de «Sala privada», con «Jugadores» (− y +) y «Mundo vivo».
+        private Button netMoreToggle, netPlayersMinus, netPlayersPlus, netPlayersValue;
+        private VisualElement netMore, netPlayersRow;
+        private Toggle netLiving;
         private Label netStatus, multiplayerSub, netLeftTitle, netHere, netHereSub, roomPreview;
         private float netRevealAt = -1f, netHideAt = -1f;
         private bool netBusy;
@@ -79,6 +83,7 @@ namespace SpellSimulator.UI
             if (netInk != null) netInk.RegisterValueChangedCallback(e => NetCast.CoopInk = e.newValue);
             BuildDestructibleOption();
             BuildPrivateOption();
+            BuildMoreOptions();
             On(netHost, HostClicked);
             On(netJoin, JoinClicked);
             On(netLeave, LeaveClicked);
@@ -93,7 +98,7 @@ namespace SpellSimulator.UI
             });
             netCode.maxLength = RoomCodeMath.MaxTyped;
             netName.RegisterValueChangedCallback(e => UpdateRoomPreview(e.newValue));
-            foreach (var b in new[] { netHost, netJoin, netLeave, netBack, netReconnect, roomsRefresh, codeToggle })
+            foreach (var b in new[] { netHost, netJoin, netLeave, netBack, netReconnect, roomsRefresh, codeToggle, netMoreToggle, netPlayersMinus, netPlayersValue, netPlayersPlus })
                 HoverFocus(b);
             BuildRoomCards(netPanel.Q("net-rooms"));
             ShowCodeRow(false);
@@ -346,6 +351,86 @@ namespace SpellSimulator.UI
             block.Insert(block.IndexOf(after) + 1, option);
         }
 
+        /// <summary>
+        /// optim27b: «▸ Más opciones» plegado debajo de «Sala privada» (para que el libro no crezca), con el mismo formato de tarjeta.
+        /// Adentro: «Jugadores» con − y + (las pastillas de Ajustes, 2 a 4) y «Mundo vivo». Las dos se guardan en PlayerPrefs
+        /// (<see cref="Core.RoomRules"/>) y valen para las salas que crea este jugador.
+        /// </summary>
+        private void BuildMoreOptions()
+        {
+            VisualElement after = netPrivate != null ? netPrivate.parent : netDestructible != null ? netDestructible.parent : null;
+            VisualElement block = after != null ? after.parent : null;
+            if (block == null) return;
+            var option = new VisualElement();
+            option.AddToClassList("mm-net-option");
+            netMoreToggle = new Button { name = "net-more-toggle", text = Core.RoomRules.MoreOptionsLabel(false) };
+            netMoreToggle.AddToClassList("mm-net-link");
+            netMoreToggle.style.alignSelf = Align.FlexStart;
+            option.Add(netMoreToggle);
+            On(netMoreToggle, () => ShowMoreOptions(netMore.style.display == DisplayStyle.None));
+
+            netMore = new VisualElement { name = "net-more" };
+            // Jugadores: fila «nombre ... [−] valor [+]» como las de Ajustes (MainMenuSettings.uss, cargada en el menú).
+            netPlayersRow = new VisualElement();
+            var row = new VisualElement();
+            row.AddToClassList("ms-row");
+            var name = new Label("Jugadores");
+            name.AddToClassList("ms-row-name");
+            row.Add(name);
+            var box = new VisualElement();
+            box.AddToClassList("ms-value-box");
+            netPlayersMinus = NetStepButton("−", "ms-step", -1);
+            netPlayersValue = NetStepButton(Core.RoomRules.PlayersLabel(Core.RoomRules.SavedMaxPlayers), "ms-value", 1);
+            netPlayersValue.style.minWidth = 70;
+            netPlayersPlus = NetStepButton("+", "ms-step", 1);
+            box.Add(netPlayersMinus);
+            box.Add(netPlayersValue);
+            box.Add(netPlayersPlus);
+            row.Add(box);
+            netPlayersRow.Add(row);
+            var playersNote = new Label("Con un visor de anfitrión, mejor 2 o 3.");
+            playersNote.AddToClassList("mm-net-note");
+            netPlayersRow.Add(playersNote);
+            netMore.Add(netPlayersRow);
+
+            netLiving = new Toggle("Mundo vivo") { name = "net-living", value = Core.RoomRules.SavedLivingWorld };
+            netLiving.AddToClassList("mm-net-toggle");
+            netLiving.style.marginTop = 12;
+            var livingNote = new Label("El fuego se propaga y lo quemado rebrota. Apagado: más liviano.");
+            livingNote.AddToClassList("mm-net-note");
+            netMore.Add(netLiving);
+            netMore.Add(livingNote);
+            netLiving.RegisterValueChangedCallback(e =>
+            {
+                if (!Core.RoomRules.TrySetLivingWorld(e.newValue)) netLiving.SetValueWithoutNotify(Core.RoomRules.SavedLivingWorld);
+            });
+
+            option.Add(netMore);
+            block.Insert(block.IndexOf(after) + 1, option);
+            ShowMoreOptions(false);
+        }
+
+        /// <summary>optim27b: botón de la fila «Jugadores»: − baja, el valor y + suben (hasta 4, sin dar la vuelta).</summary>
+        private Button NetStepButton(string text, string extraClass, int dir)
+        {
+            var b = new Button { text = text };
+            b.AddToClassList("mm-back");
+            b.AddToClassList(extraClass);
+            On(b, () =>
+            {
+                Core.RoomRules.SetMaxPlayers(Core.RoomRules.StepPlayers(Core.RoomRules.SavedMaxPlayers, dir));
+                if (netPlayersValue != null) netPlayersValue.text = Core.RoomRules.PlayersLabel(Core.RoomRules.SavedMaxPlayers);
+            });
+            return b;
+        }
+
+        private void ShowMoreOptions(bool show)
+        {
+            if (netMore == null) return;
+            Show(netMore, show);
+            netMoreToggle.text = Core.RoomRules.MoreOptionsLabel(show);
+        }
+
         private void RefreshNetView()
         {
             NetSession s = NetSession.Exists ? NetSession.Instance : null;
@@ -364,6 +449,14 @@ namespace SpellSimulator.UI
                 netDestructible.SetValueWithoutNotify(Core.DestructibleWorld.Saved);
             }
             if (netPrivate != null) Show(netPrivate.parent, !connected);
+            if (netMoreToggle != null)
+            {
+                Show(netMoreToggle.parent, !connected);
+                Show(netPlayersRow, !duelIntent); // el duelo es de a dos: no se elige
+                if (connected) ShowMoreOptions(false);
+                netLiving.SetValueWithoutNotify(Core.RoomRules.SavedLivingWorld);
+                netPlayersValue.text = Core.RoomRules.PlayersLabel(Core.RoomRules.SavedMaxPlayers);
+            }
             if (netLeftTitle != null) netLeftTitle.text = connected ? "Tu sala" : duelIntent ? "Crear duelo" : "Crear sala";
             netName.SetEnabled(!connected && !connecting);
             netHost.SetEnabled(!connecting);
@@ -419,6 +512,10 @@ namespace SpellSimulator.UI
         private void RebuildNetOrder()
         {
             netOrder.Clear();
+            AddIfShown(netMoreToggle);
+            AddIfShown(netPlayersMinus);
+            AddIfShown(netPlayersValue);
+            AddIfShown(netPlayersPlus);
             AddIfShown(netHost);
             AddIfShown(netLeave);
             AddIfShown(netReconnect);
@@ -495,7 +592,9 @@ namespace SpellSimulator.UI
             netStarted = true;
             currentRoom = NetRoomPick.RoomName(NetSession.PlayerName);
             RoomFreshStart.BeforeConnect(); // inicio27: la sala se abre con el mundo inicial, sin lo que se tenía en el modo Libre
-            bool ok = await s.HostAsync(NetSession.MaxPlayersCoop, netPrivate != null && netPrivate.value);
+            // optim27b: el máximo de «Más opciones» (2 a 4); el duelo sigue con el de siempre.
+            int maxPlayers = duelIntent ? NetSession.MaxPlayersCoop : Core.RoomRules.SavedMaxPlayers;
+            bool ok = await s.HostAsync(maxPlayers, netPrivate != null && netPrivate.value);
             if (!ok) netStarted = false;
             else if (state == State.Net) EnterGameFromNet();
         }

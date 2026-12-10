@@ -202,6 +202,8 @@ namespace SpellSimulator.UI
             // destruible22: en una sala ajena muestra lo que decidio el anfitrion y no cambia (Toggle devuelve false).
             ValueRow(left, "Mundo destruible", () => Core.DestructibleWorld.Label(Core.DestructibleWorld.On, Core.DestructibleWorld.FromHost),
                 _ => Core.DestructibleWorld.Toggle(), false);
+            // optim27b: «Mundo vivo» de las salas propias; en una sala ajena, lo del anfitrión y no cambia (Toggle devuelve false).
+            ValueRow(left, "Mundo vivo", Core.RoomRules.CurrentLabel, _ => Core.RoomRules.ToggleLivingWorld(), false);
             ValueRow(left, "Mano principal", () => PlayerSettings.MainHandRight ? "Derecha" : "Izquierda",
                 _ => PlayerSettings.MainHandRight = !PlayerSettings.MainHandRight, false);
             ValueRow(left, "Ayudas de controles", () => ControlHintProgress.AnyLearned ? "Volver a mostrar" : "Se muestran",

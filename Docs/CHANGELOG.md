@@ -5,6 +5,11 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-10 — Quest 2 y opciones de sala (PC2)
+
+- **quest2_27:** se detecta el modelo del visor (Quest 1/2/Pro/3/3S). Un Quest 2 sin ajustes guardados arranca en Bajo, con foveated Alto y 72 Hz; lo guardado no se pisa. La fila de Hz ofrece solo las frecuencias del visor.
+- **optim27b:** el anfitrión manda como mucho 40 cuerpos por `sw.snap`, con prioridad por distancia. En Crear sala, «▸ Más opciones» plegado con Jugadores 2–4 y Mundo vivo; `RoomRules.LivingWorld` viaja en el bit 1 de `fx.mundo` y en Ajustes el cliente lo ve como «(anfitrión)». El efecto de Mundo vivo en el fuego y el rebrote llega con optim27a.
+- EditMode 2149/2149 en la PC2.
 ## 2026-12-10 — inicio27 y arreglo de la goma (PC2)
 
 - **inicio27:** antes de entrar a una sala el mundo del modo Libre seguía vivo detrás del menú, y al entrar a otra sala se heredaban posición y estado. Ahora se limpia antes de conectar, en VR se aparece en el nexo de la sala y al salir se limpia con la sesión ya cerrada. En multijugador con el tutorial salteado se empieza con pluma y tintero guardados en el inventario.

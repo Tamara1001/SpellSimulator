@@ -25,9 +25,6 @@ namespace SpellSimulator.Net
         /// <summary>Un hueco entre cuadros de al menos esto se anota como congelamiento (red25b): pausa, pestaña oculta o tirón.</summary>
         public const float FreezeSeconds = 2f;
 
-        /// <summary>Tope de jugadores que se menciona en «sala llena» (el de la sesión cooperativa).</summary>
-        public const int MaxPlayersHint = 4; // = NetSession.MaxPlayersCoop (acá sin Unity, para el test)
-
         private const char Sep = '|';
         private const int MaxField = 40;
 
@@ -111,7 +108,8 @@ namespace SpellSimulator.Net
         {
             string m = message ?? "";
             if (Has(m, "versión") || Has(m, "version") || Has(m, "código")) return m; // ya viene explicado (versión, o código mal escrito)
-            if (Has(m, "full")) return "La sala está llena (son " + MaxPlayersHint + " como máximo).";
+            // optim27b: el anfitrión elige de 2 a 4 jugadores, así que el mensaje no dice un número fijo.
+            if (Has(m, "full")) return "La sala está llena: ya entraron todos los que eligió el anfitrión. Probá otra o esperá a que alguien salga.";
             // salas26: el código no corresponde a ninguna sala (Lobby responde «not found»), o tiene un carácter que no existe en los códigos.
             if (Has(m, "invalid") && (Has(m, "code") || Has(m, "character")))
                 return "Ese código no existe: revisá las letras y números (son " + RoomCodeMath.Length + ").";

@@ -42,6 +42,8 @@ namespace SpellSimulator.Net
         public Quaternion LastSentRot = Quaternion.identity;
         public bool LastSentActive = true;
         public bool EverSent;
+        /// <summary>optim27b (R1): envíos seguidos en que se movió pero quedó afuera por el tope (anfitrión). Sube su urgencia.</summary>
+        public int SnapsWaiting;
 
         // Estado de agarre local (cliente).
         public bool LocalHeld;

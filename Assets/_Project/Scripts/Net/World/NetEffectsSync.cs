@@ -16,7 +16,8 @@ namespace SpellSimulator.Net
     /// - Placas de hielo (<see cref="IceSheet"/>) y zonas inundadas (<see cref="FloodZone"/>): un aviso al crearse (el cliente arma la suya con el tiempo que lleva,
     ///   y la deja correr sola) y, para la zona, otro al congelarse. Quien entra tarde recibe todo lo vivo. Reiniciar el mundo las borra en todos.
     /// - Ajustes del mundo del anfitrion (<c>fx.mundo</c>, destruible22): «Mundo destruible», al cambiarlo y a quien entra. El cliente lo usa mientras
-    ///   dura la sala (<see cref="Core.DestructibleWorld.ApplyFromHost"/>) y al salir vuelve a su preferencia.
+    ///   dura la sala (<see cref="Core.DestructibleWorld.ApplyFromHost"/>) y al salir vuelve a su preferencia. optim27b: en el mismo byte va
+    ///   «Mundo vivo» (bit 1 = calmo, <see cref="Core.RoomRules"/>); un anfitrión viejo manda 0 = vivo.
     /// </summary>
     public sealed class NetEffectsSync
     {
@@ -65,6 +66,8 @@ namespace SpellSimulator.Net
             if (isServer)
             {
                 Core.DestructibleWorld.Changed += OnWorldChanged;
+                Core.RoomRules.BeginHosting(); // optim27b: desde ahora vale el «Mundo vivo» de este anfitrión
+                Core.RoomRules.Changed += OnWorldChanged;
                 BlockTerrainZone.Changed += OnBlocksChanged;
                 SoftGround.Cratered += OnCratered;
                 EarthShapes.Spawned += OnShapes;
@@ -86,6 +89,8 @@ namespace SpellSimulator.Net
             SoftGround.Cratered -= OnCratered;
             Core.DestructibleWorld.Changed -= OnWorldChanged;
             if (!isServer) Core.DestructibleWorld.ClearHost();
+            Core.RoomRules.Changed -= OnWorldChanged;
+            Core.RoomRules.EndRoom(); // optim27b: fuera de sala el mundo vuelve a estar vivo
             Applying = false;
             if (nm != null && nm.CustomMessagingManager != null)
             {
@@ -279,7 +284,7 @@ namespace SpellSimulator.Net
             }
         }
 
-        // destruible22: «Mundo destruible» del anfitrion (1 byte: bit 0).
+        // destruible22: «Mundo destruible» del anfitrion (1 byte: bit 0). optim27b: bit 1 = calmo («Mundo vivo» apagado).
         private void OnWorldChanged() => SendWorld(null);
 
         private void SendWorld(ulong? only)
@@ -287,7 +292,7 @@ namespace SpellSimulator.Net
             if (!only.HasValue && nm.ConnectedClientsIds.Count <= 1) return;
             using (var w = new FastBufferWriter(1, Allocator.Temp))
             {
-                w.WriteValueSafe(Core.DestructibleWorld.On ? (byte)1 : (byte)0);
+                w.WriteValueSafe(Core.RoomRules.PackWorldFlags(Core.DestructibleWorld.On, Core.RoomRules.LivingWorld));
                 Send(MWorld, w, only);
             }
         }
@@ -373,7 +378,8 @@ namespace SpellSimulator.Net
         {
             if (isServer) return;
             r.ReadValueSafe(out byte flags);
-            Core.DestructibleWorld.ApplyFromHost((flags & 1) != 0);
+            Core.DestructibleWorld.ApplyFromHost(Core.RoomRules.UnpackDestructible(flags));
+            Core.RoomRules.ApplyFromHost(Core.RoomRules.UnpackLiving(flags));
         }
 
         private void OnCrater(ulong sender, FastBufferReader r)

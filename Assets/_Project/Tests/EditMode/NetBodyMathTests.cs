@@ -122,5 +122,80 @@ namespace SpellSimulator.Tests
             Assert.Less(NetBodyMath.CompareKeys("B", "a"), 0);
             Assert.AreEqual(0, NetBodyMath.CompareKeys("x", "x"));
         }
+
+        // ---- optim27b (R1): tope de cuerpos por sw.snap
+
+        [Test]
+        public void SnapUrgency_NewOrHeldFirst_ThenNearest()
+        {
+            float appeared = NetBodyMath.SnapUrgency(true, false, 100f * 100f, 0);
+            float held = NetBodyMath.SnapUrgency(false, true, 100f * 100f, 0);
+            float near = NetBodyMath.SnapUrgency(false, false, 2f * 2f, 0);
+            float far = NetBodyMath.SnapUrgency(false, false, 80f * 80f, 0);
+            float nobody = NetBodyMath.SnapUrgency(false, false, -1f, 0);
+            Assert.Less(appeared, held, "lo que aparece o se apaga va antes que lo agarrado");
+            Assert.Less(held, near, "lo agarrado va antes que lo cercano");
+            Assert.Less(near, far);
+            Assert.AreEqual(2f, near, 1e-4f, "la urgencia es la distancia en metros");
+            Assert.AreEqual(NetBodyMath.NoPlayerDistance, nobody, 1e-4f, "sin jugadores, todo lejos");
+        }
+
+        [Test]
+        public void SnapUrgency_WaitingBringsFarBodiesForward()
+        {
+            float near = NetBodyMath.SnapUrgency(false, false, 5f * 5f, 0);
+            float farWaited = NetBodyMath.SnapUrgency(false, false, 60f * 60f, 4);
+            Assert.Less(farWaited, near, "60 m que esperó 4 envíos (80 m) pasa adelante de 5 m recién movido");
+            Assert.AreEqual(NetBodyMath.SnapUrgency(false, false, 60f * 60f, 0), NetBodyMath.SnapUrgency(false, false, 60f * 60f, -3), "espera negativa = 0");
+        }
+
+        [Test]
+        public void PickMostUrgent_TakesLowestUpToLimit()
+        {
+            var urg = new[] { 5f, 1f, 9f, 1f, 3f, 0f };
+            var picked = new bool[8];
+            picked[7] = true; // fuera de count: no se toca
+            Assert.AreEqual(3, NetBodyMath.PickMostUrgent(urg, 6, 3, picked));
+            CollectionAssert.AreEqual(new[] { false, true, false, true, false, true }, new[] { picked[0], picked[1], picked[2], picked[3], picked[4], picked[5] });
+            Assert.IsTrue(picked[7]);
+
+            Assert.AreEqual(6, NetBodyMath.PickMostUrgent(urg, 6, 40, picked), "menos que el tope: van todos");
+            Assert.AreEqual(0, NetBodyMath.PickMostUrgent(urg, 6, 0, picked));
+            Assert.IsFalse(picked[1], "con tope 0 no queda ninguno marcado");
+            Assert.AreEqual(0, NetBodyMath.PickMostUrgent(null, 6, 3, picked));
+        }
+
+        [Test]
+        public void PickMostUrgent_TieKeepsLowerIndex()
+        {
+            var urg = new[] { 2f, 2f, 2f };
+            var picked = new bool[3];
+            NetBodyMath.PickMostUrgent(urg, 3, 2, picked);
+            Assert.IsTrue(picked[0] && picked[1] && !picked[2]);
+        }
+
+        [Test]
+        public void SnapCap_FarBodyIsNeverStarved()
+        {
+            // 50 cuerpos cerca que se mueven siempre y uno a 200 m: con tope 40, el lejano entra en pocos envíos.
+            const int count = 51;
+            var urg = new float[count];
+            var picked = new bool[count];
+            var waiting = new int[count];
+            int sentFarAt = -1;
+            for (int snap = 0; snap < 30 && sentFarAt < 0; snap++)
+            {
+                for (int i = 0; i < count; i++)
+                {
+                    float d = i == count - 1 ? 200f : 1f + i * 0.1f;
+                    urg[i] = NetBodyMath.SnapUrgency(false, false, d * d, waiting[i]);
+                }
+                NetBodyMath.PickMostUrgent(urg, count, NetBodyMath.MaxBodiesPerSnap, picked);
+                for (int i = 0; i < count; i++) waiting[i] = picked[i] ? 0 : waiting[i] + 1;
+                if (picked[count - 1]) sentFarAt = snap;
+            }
+            Assert.GreaterOrEqual(sentFarAt, 0, "el cuerpo lejano tiene que llegar");
+            Assert.LessOrEqual(sentFarAt, 15, "en menos de 1 s a 15 Hz");
+        }
     }
 }

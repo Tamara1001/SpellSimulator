@@ -84,6 +84,52 @@ namespace SpellSimulator.Net
         /// <summary>Cuantos mensajes de perPacket hacen falta para count elementos.</summary>
         public static int ChunkCount(int count, int perPacket) => perPacket <= 0 ? 0 : (count + perPacket - 1) / perPacket;
 
+        // ---------------------------------------------------------------- optim27b (R1): tope de cuerpos por sw.snap
+
+        /// <summary>Como mucho esta cantidad de cuerpos por envío del mundo (un paquete). El resto entra en el envío siguiente.</summary>
+        public const int MaxBodiesPerSnap = 40;
+
+        /// <summary>Sin ningún jugador vivo, todo cuenta como a esta distancia (m).</summary>
+        public const float NoPlayerDistance = 1000f;
+
+        /// <summary>Cada envío en que un cuerpo se quedó afuera cuenta como esta cantidad de metros más cerca: lo lejano espera, pero llega.</summary>
+        public const float WaitMetersPerSnap = 20f;
+
+        /// <summary>
+        /// Urgencia de un cuerpo que hay que mandar: menos es antes. Es una distancia (m) al jugador más cercano, menos lo que ya esperó.
+        /// Lo que aparece, se apaga o se prende (<paramref name="mustSend"/>) y lo que alguien tiene en la mano van primero (0 o menos).
+        /// <paramref name="sqrDistToPlayer"/> negativo = no hay jugadores.
+        /// </summary>
+        public static float SnapUrgency(bool mustSend, bool held, float sqrDistToPlayer, int snapsWaiting)
+        {
+            float wait = Mathf.Max(0, snapsWaiting) * WaitMetersPerSnap;
+            if (mustSend) return -2f * NoPlayerDistance - wait;
+            if (held) return -NoPlayerDistance - wait;
+            float d = sqrDistToPlayer < 0f ? NoPlayerDistance : Mathf.Sqrt(sqrDistToPlayer);
+            return d - wait;
+        }
+
+        /// <summary>
+        /// Marca en <paramref name="picked"/> los <paramref name="limit"/> índices de menor urgencia entre los primeros
+        /// <paramref name="count"/>. A igual urgencia, el de índice menor. Devuelve cuántos marcó. Sin allocations
+        /// (O(count · limit), con count de unos cientos a 15 Hz).
+        /// </summary>
+        public static int PickMostUrgent(float[] urgency, int count, int limit, bool[] picked)
+        {
+            if (urgency == null || picked == null) return 0;
+            count = Mathf.Min(count, Mathf.Min(urgency.Length, picked.Length));
+            for (int i = 0; i < count; i++) picked[i] = false;
+            int n = Mathf.Min(Mathf.Max(0, limit), count);
+            for (int k = 0; k < n; k++)
+            {
+                int best = -1;
+                for (int i = 0; i < count; i++)
+                    if (!picked[i] && (best < 0 || urgency[i] < urgency[best])) best = i;
+                picked[best] = true;
+            }
+            return n;
+        }
+
         /// <summary>Huella FNV-1a de la lista de claves (ordenadas): igual en dos maquinas si tienen el mismo mundo.</summary>
         public static uint Fingerprint(IReadOnlyList<string> sortedKeys)
         {
