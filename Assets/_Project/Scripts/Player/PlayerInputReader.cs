@@ -122,6 +122,24 @@ namespace SpellSimulator.Player
         public void StopSprint() => vrSprintLatched = false;
         private const float VrSprintMoveThresholdSquared = 0.04f;
         private bool vrCrouchLatched;
+        private CrouchRules.CtrlCrouchState ctrlCrouch;
+
+        /// <summary>ctrlz25: ¿agacha el Ctrl este cuadro? Solo mira el teclado mientras Ctrl esta apretado y todavia no se decidio (sin allocations).</summary>
+        private bool CtrlCrouches(bool ctrlHeld)
+        {
+            bool shortcut = false;
+            Keyboard kb = Keyboard.current;
+            if (ctrlHeld && kb != null && !ctrlCrouch.Active && !ctrlCrouch.Chord)
+            {
+                var keys = kb.allKeys;
+                for (int i = 0; i < keys.Count && !shortcut; i++)
+                {
+                    var key = keys[i];
+                    if (key != null && key.isPressed && !CrouchRules.CrouchCompatibleKey(key.name)) shortcut = true;
+                }
+            }
+            return CrouchRules.CtrlCrouchStep(ref ctrlCrouch, ctrlHeld, shortcut, Time.unscaledDeltaTime);
+        }
         private float leftStickDownAt = -1f;
         private int leftStickHoldStage;
         private const float VrHoldControlsSeconds = 0.8f, VrHoldCalibrateSeconds = 2.5f;
@@ -449,7 +467,8 @@ namespace SpellSimulator.Player
             IsTogglingCrouch = crouchKeyAction.triggered;
             // controles21: Ctrl+Z deshace; mientras se aprieta Z con Ctrl no se agacha ni pasa la pagina hacia atras.
             bool undoCombo = Keyboard.current != null && Keyboard.current.zKey.isPressed && Keyboard.current.ctrlKey.isPressed;
-            IsCrouching = crouchAction.IsPressed() && !undoCombo;
+            // ctrlz25: Ctrl agacha solo mantenido solo (CrouchRules.CtrlCrouchStep); como modificador de un atajo (Ctrl+Z, Ctrl+Y…) no.
+            IsCrouching = CtrlCrouches(crouchAction.IsPressed());
             IsThrowing = throwAction.triggered;
             IsFlipping = flipAction.triggered;
             IsTogglingFocus = focusAction.triggered;
