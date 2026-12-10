@@ -397,10 +397,37 @@ namespace SpellSimulator.Player
                 ActionFeedback.Done(PlayerAction.Throw);
                 return;
             }
-            Vector3 velocity = IsDragging || inventory.HandSecondary != null
-                ? cameraTransform.forward * throwSpeed + Vector3.up * 1.2f
-                : MainThrowVelocity();
+            // tiro26: tiro cargado. Un toque de Q tira suave y cerca; mantenida carga y sale mas lejos. Lo pesado sale mas lento.
+            // La velocidad viaja como siempre: el anfitrion la recibe en el MRelease (NetWorld.SendRelease) y la aplica.
+            bool hand = !IsDragging && inventory.HandSecondary == null;
+            if (hand && inventory.HeldMain == null) return;
+            Vector3 velocity = Core.ThrowChargeMath.Velocity(cameraTransform.forward, inputReader.ThrowCharge, ThrowTargetMass(), throwSpeed);
+            if (hand && body != null) velocity += body.linearVelocity; // lo de la mano principal hereda el paso del jugador (como antes)
             Throw(LocalOwnerId, velocity);
+        }
+
+        /// <summary>tiro26: masa de lo que arrojaria Q (arrastrado, mano secundaria o principal); 1 kg si no tiene cuerpo.</summary>
+        private float ThrowTargetMass()
+        {
+            Rigidbody rb = null;
+            if (IsDragging) rb = mover.HeldBody;
+            else if (inventory.HandSecondary != null) rb = inventory.HandSecondary.GetComponentInParent<Rigidbody>();
+            else if (inventory.HeldMain != null) inventory.HeldMain.TryGetComponent(out rb);
+            return rb != null ? rb.mass : 1f;
+        }
+
+        /// <summary>
+        /// tiro26: carga del tiro para el indicador bajo la mira (PC): -1 si no se carga, si es todavia un toque o si no hay nada que
+        /// arrojar; si no, 0 a 1.
+        /// </summary>
+        public float ThrowChargeShown
+        {
+            get
+            {
+                if (PlatformDetector.IsVR || inputReader == null || inventory == null) return -1f;
+                if (!IsDragging && inventory.HandSecondary == null && inventory.HeldMain == null) return -1f;
+                return Core.ThrowChargeMath.Indicator(inputReader.ThrowChargeSeconds);
+            }
         }
 
         private void HandleFlip()
