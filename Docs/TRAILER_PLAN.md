@@ -52,7 +52,7 @@ Objetivo: un trailer para YouTube que se vuelve a grabar solo con cada update. L
 
 1. Con el Editor abierto en Pradera y sin Play: **SpellSimulator → Trailer → Grabar todo** (o «Grabar todo (4K)»). No toques el Editor mientras graba: entra y sale de Play una vez por toma.
 2. Al terminar, los clips y el borrador están en `Recordings/Trailer/<commit>/` (`<toma>.mp4` y `trailer.mp4`). El resultado de cada toma queda en `Logs/trailer.txt`.
-3. Para cambiar el orden, los cortes o la música: `Data/Trailer/edit.json`, y después **Trailer → Armar borrador** (no regraba). Cada clip tiene `from`/`to` (segundos dentro de la toma; `to` 0 = hasta el final) y, si querés, `fade`: 0,05 es un corte seco (para la parte rápida) y 0,7 un fundido largo (para la tranquila); sin `fade` usa el general. La música va en una carpeta fuera de `Assets` (por ejemplo `Trailer/musica.mp3`, con su ruta en `"music"`) y tiene que ser libre de derechos.
+3. Para cambiar el orden, los cortes o la música: `Data/Trailer/edit.json`, y después **Trailer → Armar borrador** (no regraba). Cada clip tiene `from`/`to` (segundos dentro de la toma; `to` 0 = hasta el final) y, si querés, `fade`: 0,05 es un corte seco (para la parte rápida) y 0,7 un fundido largo (para la tranquila); sin `fade` usa el general. Cada toma chequea que la cámara no pase a menos de 0,6 m de nada (lámparas y cables incluidos): si choca, sale `FAIL` con el objeto y el segundo; corré o subí la toma. La música va en una carpeta fuera de `Assets` (por ejemplo `Trailer/musica.mp3`, con su ruta en `"music"`) y tiene que ser libre de derechos.
 
 ### Agregar o cambiar una toma
 

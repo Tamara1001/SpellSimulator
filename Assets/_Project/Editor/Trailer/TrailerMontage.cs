@@ -116,6 +116,9 @@ namespace SpellSimulator.EditorTools.Trailer
         /// Argumentos de ffmpeg: cada clip recortado, escalado a 16:9, con fundido de entrada y salida (imagen y sonido), todo concatenado;
         /// si hay música, va debajo en bucle, recortada al largo total y con fundido al final. Puro (lo prueban los tests).
         /// </summary>
+        /// <summary>Fundido de imagen más corto que esto no se aplica (corte seco).</summary>
+        public const float MinVideoFade = 0.1f;
+
         public static string BuildArgs(IReadOnlyList<(string path, float from, float to)> clips, string music, TrailerEdit edit, string output,
             IReadOnlyList<float> fades = null)
         {
@@ -134,7 +137,8 @@ namespace SpellSimulator.EditorTools.Trailer
                 string from = clips[i].from.ToString("0.###", ci), to = clips[i].to.ToString("0.###", ci);
                 string fo = (len - f).ToString("0.###", ci), fs = f.ToString("0.###", ci);
                 sb.Append($"[{i}:v]trim={from}:{to},setpts=PTS-STARTPTS,scale={w}:{h}:force_original_aspect_ratio=decrease,pad={w}:{h}:(ow-iw)/2:(oh-ih)/2,setsar=1,fps=60");
-                if (f > 0f) sb.Append($",fade=t=in:st=0:d={fs},fade=t=out:st={fo}:d={fs}");
+                // un fundido de imagen de menos de 0,1 s es un parpadeo negro en el corte: los cortes secos solo suavizan el sonido
+                if (f >= MinVideoFade) sb.Append($",fade=t=in:st=0:d={fs},fade=t=out:st={fo}:d={fs}");
                 sb.Append($"[v{i}];");
                 sb.Append($"[{i}:a]atrim={from}:{to},asetpts=PTS-STARTPTS,aresample=48000");
                 if (f > 0f) sb.Append($",afade=t=in:st=0:d={fs},afade=t=out:st={fo}:d={fs}");

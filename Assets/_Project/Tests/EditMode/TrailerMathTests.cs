@@ -215,5 +215,16 @@ namespace SpellSimulator.Tests
             TrailerMath.IdleLook(5f, 2.39f, out float b, out _);
             Assert.That(a, Is.Not.EqualTo(b).Within(1e-3f), "cada actor a su ritmo");
         }
+
+        [Test]
+        public void Clearance_SoloLasCajasChicasSeMidenYUnaLamparaCercaToca()
+        {
+            Assert.IsTrue(TrailerClearance.IsSmallProp(new Vector3(0.8f, 1.2f, 0.8f)), "una lámpara colgante se mide por su caja");
+            Assert.IsFalse(TrailerClearance.IsSmallProp(new Vector3(12f, 15f, 12f)), "la torre no: contiene a la cámara sin tocarla");
+            var lamp = new Bounds(new Vector3(0f, 8f, 0f), new Vector3(0.8f, 1.2f, 0.8f));
+            Assert.IsTrue(TrailerClearance.Touches(lamp, new Vector3(0f, 8f, 0f), TrailerClearance.Radius), "la cámara adentro de la pantalla");
+            Assert.IsTrue(TrailerClearance.Touches(lamp, new Vector3(0.9f, 8f, 0f), TrailerClearance.Radius), "a 0,5 m del borde");
+            Assert.IsFalse(TrailerClearance.Touches(lamp, new Vector3(1.2f, 8f, 0f), TrailerClearance.Radius), "a 0,8 m del borde");
+        }
     }
 }

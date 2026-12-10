@@ -5,6 +5,17 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-10 — Trailer: ninguna cámara choca con nada (chequeo en «Grabar todo»)
+
+- **Pedido de Tamara («la cámara choca con una lámpara, fijate de que nada choque con la cámara»):** la toma de la planta baja de la torre
+  pasaba por el farol colgante `Lantern_Wind`. Ahora cada toma corre `TrailerClearanceProbe`: mientras se graba, cada 2 cuadros, nada a
+  menos de 0,6 m de la cámara (colliders con `OverlapSphere` y la caja de los renderers chicos sin collider: lámparas, cables, telas).
+  Ignora lo que arma la toma (actores, lienzos, plumas), al jugador, a los Brushbuddies, los efectos y lo que se mueve con física. Si algo
+  choca, la toma sale como `FAIL … la cámara choca con X a T s` y «Grabar todo» termina «con fallas».
+- La primera pasada encontró la `08-torre-adentro` rozando un tintero del escritorio: la cámara sube a 2,1 m (barrido verificado sin choques).
+- Los cortes secos (`fade` < 0,1 s) ya no fundían la imagen: cada corte tenía un cuadro negro (parpadeo). Ahora solo suavizan el sonido.
+- Test EditMode de las reglas puras (`TrailerClearance`). Docs: `TRAILER_PLAN.md`.
+
 ## 2026-12-10 — Trailer: agarre a 45°, primera persona sin choques, pisos de la torre y edición rápida/tranquila
 
 - **Agarre (Tamara: «deberían estar 45 grados hacia afuera»):** al dibujar, el actor sostiene el lienzo abierto 45° hacia afuera del cuerpo

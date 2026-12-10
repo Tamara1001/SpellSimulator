@@ -229,6 +229,9 @@ namespace SpellSimulator.EditorTools.Trailer
                     result = $"OK {queue[index]} {(inputFrames > 0 ? $"entrada {inputFrames} cuadros, " : "")}~{recordedFrames} ticks en {Time.realtimeSinceStartup - startedReal:0.0} s reales ({Summary(director)})";
                 }
                 if (currentShot.camera != null && (currentShot.camera.mode == "player" || IsVr(currentShot))) result += " " + PlayerPose();
+                // Tamara: «fijate de que nada choque con la cámara». Una toma con la cámara a menos de 0,6 m de algo falla.
+                if (!inputRec && director.CameraHit != null)
+                    result = $"FAIL {queue[index]}: la cámara choca con {director.CameraHit} (a menos de {SpellSimulator.Trailer.TrailerClearance.Radius:0.0} m); correr o subir la toma. {result}";
                 TrailerInput.Stop();
                 TrailerVrInput.Stop();
                 director.Stop();

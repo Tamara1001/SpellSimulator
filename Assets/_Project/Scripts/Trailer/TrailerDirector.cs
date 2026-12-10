@@ -40,6 +40,9 @@ namespace SpellSimulator.Trailer
         /// <summary>Toma de VR sin visor: el rig de VR se simuló (la entrada grabada lo mueve) y filma la cámara estabilizada.</summary>
         public bool SimulatedVr { get; private set; }
         public TrailerStableCamera StableCamera => stable;
+        /// <summary>Primer choque de la cámara con algo de la escena mientras se grababa (o null): el grabador marca la toma como FAIL.</summary>
+        public string CameraHit => clearance.Hit;
+        private readonly TrailerClearanceProbe clearance = new TrailerClearanceProbe();
 
         /// <summary>Arranca una toma (Play Mode). Si ya había una, la termina.</summary>
         public static TrailerDirector Run(TrailerShot shot)
@@ -70,6 +73,7 @@ namespace SpellSimulator.Trailer
             if (vr && !HeadsetRunning()) SimulateVr();
             if (shot.camera != null && (shot.camera.mode == "player" || vr)) PlacePlayer(shot);
             SetupCamera(shot.camera ?? new TrailerCameraSpec());
+            clearance.Begin(transform);
             Debug.Log($"[Trailer] toma «{shot.id}»: {actors.Count} actores, cámara {shot.camera?.mode}/{shot.camera?.shot}, {shot.seconds:0.0} s");
         }
 
@@ -190,6 +194,11 @@ namespace SpellSimulator.Trailer
             if (path) ApplyPath();
             if (orbit != null) ApplyOrbit();
             if (cam != null && fov > 1f) cam.fieldOfView = fov; // el espectador puede tocarlo
+            if (Shot != null && Elapsed >= RecordFrom)
+            {
+                Camera shooting = stable != null && stable.Camera != null ? stable.Camera : cam != null ? cam : Camera.main;
+                if (shooting != null) clearance.Tick(shooting.transform.position, Elapsed - RecordFrom);
+            }
         }
 
         private void ApplyPath()
