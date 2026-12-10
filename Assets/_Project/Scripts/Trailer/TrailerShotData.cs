@@ -60,6 +60,16 @@ namespace SpellSimulator.Trailer
         /// <summary>Lo acompaña un Brushbuddy (el gusano de tinta): lo sigue, lo mira y festeja cada hechizo.</summary>
         public bool buddy;
         public TrailerActionSpec[] actions = new TrailerActionSpec[0];
+        /// <summary>
+        /// Partida grabada que repite en vez de <see cref="actions"/> (Docs/TRAILER_GUION.md): ruta bajo <c>Recordings/</c> sin <c>.json</c>,
+        /// p. ej. <c>"Partida/20261210-1530/acto1"</c>. Repite la pose, la tinta y los hechizos de Tamara desde <see cref="replayFrom"/>
+        /// hasta <see cref="replayTo"/> (s del acto; 0 = hasta el final). Sin <see cref="start"/>, en el mismo lugar; con <see cref="start"/>,
+        /// el recorrido se lleva ahí, girado <see cref="replayTurn"/> grados. Sin <see cref="look"/>, la ropa de Tamara con las paletas
+        /// corridas según <see cref="replayVariant"/> (0 = igual a la suya).
+        /// </summary>
+        public string replay = "";
+        public float replayFrom, replayTo, replayTurn;
+        public int replayVariant;
     }
 
     /// <summary>Una acción de un actor. <see cref="type"/>: walk, face, draw, cast o idle.</summary>

@@ -36,7 +36,7 @@ namespace SpellSimulator.EditorTools.Trailer
         private const string KeyMontage = "Trailer.Montage";
         private const string KeyInputRec = "Trailer.InputRec";
 
-        private static readonly string ProjectRoot = Path.GetFullPath(Path.Combine(Application.dataPath, ".."));
+        public static readonly string ProjectRoot = Path.GetFullPath(Path.Combine(Application.dataPath, ".."));
         public static readonly string LogPath = Path.Combine(ProjectRoot, "Logs", "trailer.txt");
 
         // estado dentro de un Play (se pierde al salir, a propósito)
