@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Text;
 using TMPro;
 using UnityEngine;
@@ -16,6 +17,9 @@ namespace SpellSimulator.Lab
     /// Solo por eventos de <see cref="SpellCaster"/> (SealAnalyzed, que publica junto con SpellCompiled; SealPhaseChanged y
     /// NestedCompiled), sin llamadas a otros modulos: el texto se arma en el evento y LateUpdate solo ubica las placas (10 Hz, sin
     /// allocations). Escucha aunque las lentes esten sacadas, para tener la ultima lectura al ponerselas.
+    /// lentes26: ademas, con las lentes puestas, lee sin lanzar (<see cref="SpellCaster.Inspect"/>) el lienzo con dibujo mas cerca de la
+    /// mirada cuyo dibujo cambio (<see cref="InkLensReadPolicy"/>): uno por vez, cada medio segundo como mucho. Asi la placa sale tambien
+    /// en atriles, el papel del laboratorio y los lienzos de tutorial que todavia no se lanzaron.
     /// </summary>
     public sealed class InkLensCanvasReadout : MonoBehaviour
     {
@@ -31,6 +35,8 @@ namespace SpellSimulator.Lab
         private const float SideGap = 0.05f;
         /// <summary>De esta distancia en adelante la placa crece con la distancia, hasta el doble (se sigue leyendo de lejos).</summary>
         private const float ScaleFromDistance = 1.5f, MaxScale = 2f;
+        /// <summary>Lienzos prendidos que se revisan por pasada para la lectura sin lanzar (lentes26).</summary>
+        private const int ScanCapacity = 32;
 
         private sealed class Entry
         {
@@ -42,6 +48,10 @@ namespace SpellSimulator.Lab
             public float ReadAt;
             public bool Dirty;
             public int Plate = -1;
+            /// <summary>lentes26: lectura sin lanzar (encabezado de vista previa) y dibujo con el que se leyo.</summary>
+            public bool Preview;
+            public bool HasStamp;
+            public SealReadStamp Stamp;
         }
 
         private readonly Entry[] entries = new Entry[Capacity];
@@ -59,6 +69,10 @@ namespace SpellSimulator.Lab
         private Camera cameraCache;
         private Material borderMaterial, faceMaterial;
         private float nextPoll;
+        private float lastPreviewAt = -10f;
+        private readonly DrawingCanvas[] scanCanvas = new DrawingCanvas[ScanCapacity];
+        private readonly Vector3[] scanCenters = new Vector3[ScanCapacity];
+        private readonly bool[] scanStale = new bool[ScanCapacity];
 
         /// <summary>Placas a la vista ahora (pruebas).</summary>
         public int ShownCount { get; private set; }
@@ -115,6 +129,52 @@ namespace SpellSimulator.Lab
             entry.Phase = caster != null ? caster.GetPhase(canvas) : SealPhase.Spent;
             // Mientras se lanza la fase todavia es la anterior: lo leido manda hasta que llegue el cambio de fase.
             if (entry.Phase == SealPhase.Drawing || entry.Phase == SealPhase.Prepared) entry.Phase = SealPhase.Spent;
+            entry.Preview = false;
+            entry.Stamp = SealReadStamp.Of(canvas.Session, canvas.UvToIsotropic);
+            entry.HasStamp = true;
+            entry.Dirty = true;
+        }
+
+        /// <summary>
+        /// lentes26: lee sin lanzar el lienzo con dibujo nuevo mas cerca de la mirada (si toca). Solo aloca cuando de verdad lee
+        /// (como un evento); la revision de los lienzos no aloca.
+        /// </summary>
+        private void ReadOneUnlaunched(Vector3 eye, Vector3 forward)
+        {
+            if (caster == null || !InkLensReadPolicy.ReadDue(Time.unscaledTime, lastPreviewAt)) return;
+            IReadOnlyList<DrawingCanvas> all = DrawingCanvas.Active;
+            int count = Mathf.Min(all.Count, ScanCapacity);
+            for (int i = 0; i < count; i++)
+            {
+                DrawingCanvas c = all[i];
+                scanCanvas[i] = c;
+                scanStale[i] = false;
+                if (c == null) continue;
+                scanCenters[i] = c.WorldCenter;
+                Entry e = Find(c);
+                bool hasReading = e != null && e.HasStamp;
+                bool sameDrawing = hasReading && e.Stamp.Equals(SealReadStamp.Of(c.Session, c.UvToIsotropic));
+                bool busy = caster.IsReading(c) || caster.IsCharging(c);
+                scanStale[i] = InkLensReadPolicy.NeedsRead(c.Session.IsEmpty, busy, hasReading, sameDrawing);
+            }
+            int pick = InkLensReadPolicy.PickNext(eye, forward, scanCenters, scanStale, count);
+            DrawingCanvas canvas = pick >= 0 ? scanCanvas[pick] : null;
+            for (int i = 0; i < count; i++) scanCanvas[i] = null;
+            if (canvas == null) return;
+            lastPreviewAt = Time.unscaledTime;
+            if (!caster.Inspect(canvas, out GlyphAST ast, out SpellIR spell, out int circles) || ast == null) return;
+
+            Entry entry = Find(canvas) ?? Take(canvas);
+            InkLensText.BuildCanvasBody(ast, spell, nameOf, body);
+            entry.Body = body.ToString();
+            entry.Valid = spell.valid;
+            entry.Active = spell.active;
+            entry.Nested = circles;
+            entry.ReadAt = Time.unscaledTime;
+            entry.Phase = caster.GetPhase(canvas);
+            entry.Preview = true;
+            entry.Stamp = SealReadStamp.Of(canvas.Session, canvas.UvToIsotropic);
+            entry.HasStamp = true;
             entry.Dirty = true;
         }
 
@@ -154,6 +214,9 @@ namespace SpellSimulator.Lab
             entry.Canvas = canvas;
             entry.Nested = 1;
             entry.ReadAt = -1f;
+            entry.Body = null;
+            entry.Preview = false;
+            entry.HasStamp = false;
             wasVisible[best] = false;
             return entry;
         }
@@ -172,10 +235,13 @@ namespace SpellSimulator.Lab
             if (Time.unscaledTime < nextPoll) return;
             nextPoll = Time.unscaledTime + PollSeconds;
             if (!LabOverlay.Visible || !LabLensGate.TryGetViewer(ref cameraCache, out Vector3 eye, out Vector3 forward)) { HideAll(); return; }
+            ReadOneUnlaunched(eye, forward);
 
             for (int i = 0; i < Capacity; i++)
             {
                 Entry e = entries[i];
+                // lentes26: un lienzo leido sin lanzar que se borro entero deja de mostrar la placa.
+                if (e.Preview && e.Body != null && e.Canvas != null && e.Canvas.Session.IsEmpty) { e.Body = null; e.HasStamp = false; }
                 positions[i] = e.Canvas != null && e.Body != null ? e.Canvas.WorldCenter : new Vector3(1e4f, 1e4f, 1e4f);
             }
             int count = LabGazeTags.Select(eye, forward, positions, Capacity, wasVisible, selected, scores, MaxShown);
@@ -214,7 +280,7 @@ namespace SpellSimulator.Lab
                 Entry e = entries[index];
                 if (e.Dirty)
                 {
-                    InkLensText.ComposeCanvas(compose, e.Phase, e.Valid, e.Active, e.Nested, e.Body);
+                    InkLensText.ComposeCanvas(compose, e.Phase, e.Valid, e.Active, e.Nested, e.Body, e.Preview);
                     plates[p].SetText(compose);
                     e.Dirty = false;
                 }

@@ -161,8 +161,22 @@ namespace SpellSimulator.Canvas
         /// </summary>
         public void MarkStale() => staleTexture = true;
 
+        private static readonly System.Collections.Generic.List<DrawingCanvas> active = new System.Collections.Generic.List<DrawingCanvas>(32);
+
+        /// <summary>
+        /// lentes26: lienzos prendidos ahora (se anotan en OnEnable y se borran en OnDisable). Las lentes de tinta los recorren para leer
+        /// los que tienen dibujo sin lanzar, sin buscar objetos por escena.
+        /// </summary>
+        public static System.Collections.Generic.IReadOnlyList<DrawingCanvas> Active => active;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetActive() => active.Clear();
+
+        private void OnDisable() => active.Remove(this);
+
         private void OnEnable()
         {
+            if (!active.Contains(this)) active.Add(this);
             if (!staleTexture || renderTexture == null) return;
             staleTexture = false;
             Redraw();

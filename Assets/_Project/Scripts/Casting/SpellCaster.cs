@@ -649,6 +649,33 @@ namespace SpellSimulator.Casting
         }
 
         /// <summary>
+        /// lentes26: lee el lienzo como <see cref="Cast"/> (compuesto o de un solo circulo) sin lanzar nada, sin publicar eventos y sin
+        /// tocar la fase. Devuelve la lectura del circulo (el interior mas grande si es compuesto) y cuantos circulos tiene. La usan las
+        /// lentes de tinta para mostrar lo que se reconoce en un lienzo con dibujo que todavia no se lanzo.
+        /// </summary>
+        public bool Inspect(DrawingCanvas canvas, out GlyphAST ast, out SpellIR spell, out int circles)
+        {
+            ast = null;
+            circles = 0;
+            if (canvas == null || canvas.Session.IsEmpty || classifier == null || dictionary == null)
+            {
+                spell = SpellIR.Invalid("Sin lectura", null);
+                return false;
+            }
+            if (TryAnalyzeNested(canvas, out NestedReading nested))
+            {
+                NestedSubReading largest = nested.Subs[nested.LargestIndex()];
+                ast = largest.Reading.Ast;
+                spell = largest.Spell;
+                circles = nested.Subs.Count;
+                return true;
+            }
+            spell = Analyze(canvas, out ast, out _, out _, out _);
+            circles = 1;
+            return true;
+        }
+
+        /// <summary>
         /// Como <see cref="Compile"/>, pero devuelve TODOS los hechizos que saldrian (un sello compuesto lanza cada interior valido, no solo el mayor).
         /// Lo usa el servidor del duelo para ejecutar su propia lectura completa. Las listas se vacian antes.
         /// </summary>
