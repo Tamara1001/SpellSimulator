@@ -5,6 +5,11 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-10 — inicio27 y arreglo de la goma (PC2)
+
+- **inicio27:** antes de entrar a una sala el mundo del modo Libre seguía vivo detrás del menú, y al entrar a otra sala se heredaban posición y estado. Ahora se limpia antes de conectar, en VR se aparece en el nexo de la sala y al salir se limpia con la sesión ya cerrada. En multijugador con el tutorial salteado se empieza con pluma y tintero guardados en el inventario.
+- **Goma (rendimiento26b):** el lote de sellos se dibujaba con `Graphics.DrawMeshNow`, que en URP toma la matriz de la última cámara y no la de `GL.LoadPixelMatrix`: según el estado podía no dibujar nada y la goma borraba toda la tinta. Ahora va en modo inmediato (`GL.QUADS`, un solo SetPass); el test de píxeles contra sello por sello pasa.
+- EditMode 2108/2108 en la PC2.
 ## 2026-12-10 — Rendimiento (PC2): menú nuevo de Ajustes › Rendimiento y goma más barata
 
 - **rendimiento26a:** presets Bajo / Medio / Alto / Ultra (Ultra solo en PC) con valores por plataforma; tocar una fila suelta pasa a «Personalizado». 5 grupos plegables (Imagen, Mundo, Efectos, Gente y física, Avanzado), una página por grupo en VR, costo ●/●●/●●● por fila y filas ocultas si la plataforma no las usa. Filas nuevas: FPS 30/60, densidad del pasto, ambiente vivo, espejo (Apagado/Cerca/Normal), foveated, frecuencia del visor (necesita la feature OpenXR «SpellSimulator: frecuencia del visor»), jugadores lejanos, escombros y pausa con la pestaña oculta. Los ajustes guardados se migran. Arregla que el follaje solo se ocultara en BushGroups.
