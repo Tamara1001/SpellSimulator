@@ -169,6 +169,8 @@ namespace SpellSimulator.Reactions
 
         private void SpreadFire()
         {
+            // optim27a: con «Mundo vivo» en Calmo el fuego no salta de un objeto a otro.
+            if (!LivingWorldMath.FireSpreadsBetweenObjects(Core.RoomRules.LivingWorld)) return;
             var all = ElementReactive.All;
             for (int i = 0; i < all.Count; i++)
             {
@@ -192,6 +194,9 @@ namespace SpellSimulator.Reactions
                 }
             }
         }
+
+        /// <summary>Solo para el smoke (optim27a): corre un tick del mundo reactivo ya, sin esperar al ritmo de 15 Hz.</summary>
+        public void StepForSmoke(float dt) => Tick(dt);
 
         /// <summary>Red: un cliente reproduce los efectos (llamas, romperse) de un cambio de estado que mando el anfitrion.</summary>
         public void NetHandle(ElementReactive reactive, ReactionEvents events) => Handle(reactive, events);

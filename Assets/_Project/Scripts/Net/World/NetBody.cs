@@ -85,6 +85,7 @@ namespace SpellSimulator.Net
             Id = id;
             Rb = GetComponent<Rigidbody>();
             Holdable = Holdable.GetOrAdd(gameObject);
+            FarFreeze.Thaw(Rb);   // optim27a (F1): no guardar como original un cinemático que es solo de la lejanía
             OriginalKinematic = Rb.isKinematic;
             OriginalGravity = Rb.useGravity;
             originalDrag = Rb.linearDamping;

@@ -1,5 +1,13 @@
 # PC1: lo que falta después de mergear main (tandas 5, 6, 7 y 8a de la PC2; arriba, las builds intermedias)
 
+> ## **TANDA 27 (inicio27, goma, quest2_27, optim27a/b), commit más nuevo de main**
+>
+> 1. Abrir el Editor: `PhysicsSettingsSetup` prende «Prebake Collision Meshes». Commitear `ProjectSettings/ProjectSettings.asset` (`bakeCollisionMeshes: 1`).
+> 2. **`MapBuilder.Build()`** (optim27a: el suelo blando sale horneado en trozos) + Generate Lighting, guardar y commitear. Smoke con sus 3 chequeos nuevos.
+> 3. Builds del mismo commit. Probar: borrar con la goma (que no se lleve toda la tinta), entrar a una sala después de jugar en Libre
+>    (arranca limpio, pluma y tintero en el inventario), Crear sala › Más opciones (Jugadores, Mundo vivo en Calmo: el fuego no se contagia),
+>    objetos lejanos que se congelan y despiertan, y en un **Quest 2** que arranque en Bajo. Ver los `.md` de cada tanda en `Logs/tanda`.
+>
 > ## **RENDIMIENTO (rendimiento26a/b), encima de la tanda 26**
 >
 > 1. **Prender la feature OpenXR** (Project Settings › XR Plug-in Management › OpenXR › Android › Features › «SpellSimulator: frecuencia del visor»)

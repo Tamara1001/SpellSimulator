@@ -484,7 +484,7 @@ namespace SpellSimulator.Reactions
         {
             if (Time.time < nextCheck) return;
             nextCheck = Time.time + RegrowCheck;
-            if (!Regrowth.On || Time.time - lastDig < Regrowth.DefaultDelay) return;
+            if (!Regrowth.Active || Time.time - lastDig < Regrowth.DefaultDelay) return;
             Camera cam = Camera.main;
             Vector2 player = cam != null ? new Vector2(cam.transform.position.x, cam.transform.position.z) : new Vector2(1e6f, 1e6f);
             bool any = false;

@@ -24,6 +24,12 @@ namespace SpellSimulator.World
 
         public static bool On => PlayerPrefs.GetInt(OnKey, 1) == 1;
 
+        /// <summary>
+        /// optim27a: ¿se rehace algo ahora? La preferencia (<see cref="On"/>) y la regla de sala «Mundo vivo» (en Calmo nada vuelve solo;
+        /// <see cref="Reactions.LivingWorldMath.Regrows"/>). Lo usan las paredes, el suelo blando y las zonas de bloques.
+        /// </summary>
+        public static bool Active => Reactions.LivingWorldMath.Regrows(On, Core.RoomRules.LivingWorld);
+
         public static void Set(bool on)
         {
             PlayerPrefs.SetInt(OnKey, on ? 1 : 0);
@@ -58,7 +64,7 @@ namespace SpellSimulator.World
                 wait -= Time.deltaTime;
                 if (wait > 0f) return;
                 wait = CheckInterval;
-                bool enabled = On;
+                bool enabled = Active;
                 if (!enabled) return;
                 Camera cam = Camera.main;
                 if (cam == null) return;

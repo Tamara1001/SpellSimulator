@@ -69,6 +69,7 @@ namespace SpellSimulator.World
         private void OnDisable()
         {
             all.Remove(this);
+            if (rb != null) FarFreeze.Thaw(rb);   // optim27a (F1): si se vuelve a prender, que no quede cinemático
         }
 
         /// <summary>Masa (kg) bajo la cual se considera liviano / mediano; desde ahi es pesado (afecta resorte, velocidad y el hint).</summary>
@@ -107,6 +108,7 @@ namespace SpellSimulator.World
             // Cuanto mas pesado, mas blando el resorte y mas lenta la carga (1 kg: casi pleno; 25 kg: a la mitad; 300 kg: arrastra).
             carryFollow = Mathf.Max(MinFollow, follow / (1f + rb.mass / 25f));
             carrySpeed = Mathf.Max(MinCarrySpeed, maxCarrySpeed / (1f + rb.mass / 40f));
+            FarFreeze.Thaw(rb);   // optim27a (F1): recién llegado (portal, aparición) a un objeto todavía congelado
             wasGravity = rb.useGravity;
             wasDrag = rb.linearDamping;
             wasAngularDrag = rb.angularDamping;

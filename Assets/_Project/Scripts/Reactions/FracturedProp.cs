@@ -181,7 +181,12 @@ namespace SpellSimulator.Reactions
             swapped = true;
             for (int i = 0; i < originals.Length; i++) if (originals[i] != null) originals[i].enabled = false;
             for (int i = 0; i < originalColliders.Length; i++) if (originalColliders[i] != null) originalColliders[i].enabled = false;
-            if (ownBody != null) { ownBodyWasKinematic = ownBody.isKinematic; ownBody.isKinematic = true; }
+            if (ownBody != null)
+            {
+                World.FarFreeze.Thaw(ownBody);   // optim27a (F1): el original es el de antes de congelarlo por lejanía
+                ownBodyWasKinematic = ownBody.isKinematic;
+                ownBody.isKinematic = true;
+            }
             piecesRoot.gameObject.SetActive(true);
             CopyLook();
             SortByBurnOrigin();

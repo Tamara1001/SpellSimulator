@@ -89,11 +89,13 @@ namespace SpellSimulator.Reactions
         /// <summary>Avanza todas las copas y arbustos (lo llama MagicWorld en cada tick, tambien en los clientes de red).</summary>
         public static void TickAll(float dt)
         {
+            // optim27a: «Mundo vivo» se lee una vez por tick (RoomRules lee la preferencia), no una por copa.
+            bool recovers = LivingWorldMath.FoliageRecovers(Core.RoomRules.LivingWorld);
             for (int i = all.Count - 1; i >= 0; i--)
             {
                 var f = all[i];
                 if (f == null) { all.RemoveAt(i); continue; }
-                f.Step(dt);
+                f.Step(dt, recovers);
             }
         }
 
@@ -150,14 +152,15 @@ namespace SpellSimulator.Reactions
             shownBurn = -1f;
         }
 
-        private void Step(float dt)
+        private void Step(float dt, bool recovers)
         {
             if (reactive == null) return;
             ReactiveState s = reactive.State;
             // follaje18: primero se va el carbon del arbol (tronco y ramas vuelven a su color de a poco); las hojas esperan al tronco
             // limpio (abajo). Lo baja solo el anfitrion: el cliente recibe el quemado ya bajado (NetReactiveSync).
             if (s.Burning) sinceFire = 0f; else sinceFire += dt;
-            if (ThinsWithElements && s.BurnProgress > 0f && !Net.NetCast.IsClientOnly)
+            // optim27a: con «Mundo vivo» en Calmo (recovers = false) ni el carbón se va ni la copa vuelve a crecer (hasta el reinicio).
+            if (recovers && ThinsWithElements && s.BurnProgress > 0f && !Net.NetCast.IsClientOnly)
             {
                 float faded = FoliageReactionMath.CharFade(s.BurnProgress, sinceFire, s.Burning, dt);
                 if (faded < s.BurnProgress && reactive.FadeChar(s.BurnProgress - faded)) s = reactive.State;
@@ -178,7 +181,7 @@ namespace SpellSimulator.Reactions
                     if (burnt > 0f) EmitBurnt(burnt);
                     if (blown > 0f) EmitBlown(blown);
                 }
-                else if (thin > 0f)
+                else if (thin > 0f && recovers)
                 {
                     // follaje18: el retardo del rebrote cuenta desde que el tronco quedo limpio de carbon.
                     if (FoliageReactionMath.LeavesWait(p)) sinceDamage = 0f;

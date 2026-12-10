@@ -97,6 +97,8 @@ namespace SpellSimulator.Reactions
         private bool softDirty;
 
         public int FineChunks => active.Count;
+        /// <summary>optim27a (C1): los colliders de los trozos vinieron hechos del Build (no se cocinaron al cargar).</summary>
+        public bool PrebuiltColliders { get; private set; }
 
         // ------------------------------------------------------------------ armado
 
@@ -142,34 +144,19 @@ namespace SpellSimulator.Reactions
             if (srcC.Length != srcV.Length) { srcC = new Color[srcV.Length]; for (int i = 0; i < srcC.Length; i++) srcC[i] = Color.white; }
             srcT = src.triangles;
 
-            int cells = SoftGroundMath.CellsPerSide, chunks = SoftGroundMath.ChunksPerSide;
+            int cells = SoftGroundMath.CellsPerSide;
             cellTri = new int[cells * cells * 2];
             for (int i = 0; i < cellTri.Length; i++) cellTri[i] = -1;
-            int nChunks = chunks * chunks;
-            chunkStart = new int[nChunks];
-            chunkCount = new int[nChunks];
-            var chunkOf = new int[srcT.Length / 3];
-            for (int t = 0; t < srcT.Length; t += 3)
+            for (int t = 0; t + 2 < srcT.Length; t += 3)
             {
                 Vector3 c = (srcV[srcT[t]] + srcV[srcT[t + 1]] + srcV[srcT[t + 2]]) / 3f;
                 Vector2Int cell = SoftGroundMath.CellOf(c.x, c.z);
                 int ci = (cell.y * cells + cell.x) * 2;
                 if (cellTri[ci] < 0) cellTri[ci] = t; else if (cellTri[ci + 1] < 0) cellTri[ci + 1] = t;
-                Vector2Int ch = SoftGroundMath.ChunkOf(c.x, c.z);
-                int k = ch.y * chunks + ch.x;
-                chunkOf[t / 3] = k;
-                chunkCount[k] += 3;
             }
-            for (int k = 1; k < nChunks; k++) chunkStart[k] = chunkStart[k - 1] + chunkCount[k - 1];
-            ordered = new int[srcT.Length];
-            var fill = new int[nChunks];
-            for (int t = 0; t < srcT.Length; t += 3)
-            {
-                int k = chunkOf[t / 3];
-                int at = chunkStart[k] + fill[k];
-                ordered[at] = srcT[t]; ordered[at + 1] = srcT[t + 1]; ordered[at + 2] = srcT[t + 2];
-                fill[k] += 3;
-            }
+            // optim27a: el reparto en trozos es el mismo que usa el Build para dejar los colliders hechos (SoftGroundSplit).
+            SoftGroundSplit.Split(srcV, srcT, out ordered, out chunkStart, out chunkCount);
+            int nChunks = chunkCount.Length;
             holed = new bool[nChunks];
             fine = new Fine[nChunks];
 
@@ -190,25 +177,42 @@ namespace SpellSimulator.Reactions
             copyRend.shadowCastingMode = shadows;
             copyRend.receiveShadows = receiveShadows;
 
-            // Collider partido en trozos (una sola vez): así un cráter recalcula 10 m y no los 208 m del valle.
-            chunkCols = new MeshCollider[nChunks];
-            var verts = new List<Vector3>(256);
-            var idx = new List<int>(256);
-            for (int k = 0; k < nChunks; k++)
+            // Collider partido en trozos: así un cráter recalcula 10 m y no los 208 m del valle. optim27a (C1): si el Build ya los dejó
+            // hechos (SoftGroundColliders, apagados en la escena) se prenden; si no, se arman acá como antes (escena sin el Build nuevo).
+            var prebuilt = GetComponent<SoftGroundColliders>();
+            MeshCollider[] ready = prebuilt != null ? prebuilt.Match(src, chunkCount) : null;
+            PrebuiltColliders = ready != null;
+            if (ready != null)
             {
-                if (chunkCount[k] == 0) continue;
-                verts.Clear(); idx.Clear();
-                for (int i = 0; i < chunkCount[k]; i++) { verts.Add(srcV[ordered[chunkStart[k] + i]]); idx.Add(i); }
-                var m = new Mesh { name = "TerrainCol_" + k };
-                m.SetVertices(verts);
-                m.SetTriangles(idx, 0);
-                var go = new GameObject("TerrainCol_" + (k % chunks) + "_" + (k / chunks));
-                go.layer = gameObject.layer;
-                go.transform.SetParent(transform, false);
-                var mc = go.AddComponent<MeshCollider>();
-                mc.sharedMaterial = col.sharedMaterial;
-                mc.sharedMesh = m;
-                chunkCols[k] = mc;
+                chunkCols = ready;
+                for (int k = 0; k < nChunks; k++) if (chunkCols[k] != null) chunkCols[k].enabled = chunkCount[k] > 0;
+            }
+            else
+            {
+                if (prebuilt != null)
+                {
+                    prebuilt.DisableAll();
+                    Debug.LogWarning("[Suelo] los trozos del suelo hechos en el Build no coinciden con el suelo: se arman al cargar (correr el Build del mapa).");
+                }
+                chunkCols = new MeshCollider[nChunks];
+                var verts = new List<Vector3>(256);
+                var idx = new List<int>(256);
+                var remap = new Dictionary<int, int>(256);
+                for (int k = 0; k < nChunks; k++)
+                {
+                    if (chunkCount[k] == 0) continue;
+                    SoftGroundSplit.ChunkMesh(srcV, ordered, chunkStart[k], chunkCount[k], verts, idx, remap);
+                    var m = new Mesh { name = "TerrainCol_" + k };
+                    m.SetVertices(verts);
+                    m.SetTriangles(idx, 0);
+                    var go = new GameObject(SoftGroundSplit.ColliderName(k));
+                    go.layer = gameObject.layer;
+                    go.transform.SetParent(transform, false);
+                    var mc = go.AddComponent<MeshCollider>();
+                    mc.sharedMaterial = col.sharedMaterial;
+                    mc.sharedMesh = m;
+                    chunkCols[k] = mc;
+                }
             }
             rend.enabled = false;
             col.enabled = false;
@@ -593,7 +597,7 @@ namespace SpellSimulator.Reactions
             if (pendingBake.Count > 0) ProcessBakes(MaxBakesPerFrame);
             if (active.Count == 0 || Time.time < nextTick) return;
             nextTick = Time.time + RegrowTick;
-            if (!Regrowth.On || Time.time - lastDig < Regrowth.DefaultDelay) return;
+            if (!Regrowth.Active || Time.time - lastDig < Regrowth.DefaultDelay) return;
             // Todos los trozos se rellenan juntos y al mismo paso: los bordes compartidos nunca se separan.
             Camera cam = Camera.main;
             if (cam != null && PlayerInCrater(cam.transform.position)) return;
@@ -635,7 +639,8 @@ namespace SpellSimulator.Reactions
             if (renderMesh != null) Destroy(renderMesh);
             Shader.SetGlobalFloat(SoftOnId, 0f);
             if (softTex != null) Destroy(softTex);
-            if (chunkCols != null)
+            // Las mallas de los trozos hechos en el Build son assets: no se destruyen.
+            if (chunkCols != null && !PrebuiltColliders)
                 foreach (var c in chunkCols) if (c != null && c.sharedMesh != null) Destroy(c.sharedMesh);
         }
     }

@@ -535,7 +535,8 @@ namespace SpellSimulator.Output
             for (int i = 0; i < count; i++)
             {
                 var rb = hits[i].attachedRigidbody;
-                if (rb == null || rb.isKinematic) continue;
+                // optim27a (F1): lo congelado por lejanía (FarFreeze) se suelta para que el hechizo lo mueva.
+                if (rb == null || (rb.isKinematic && !World.FarFreeze.Thaw(rb))) continue;
                 if (Origin != null && Origin.Owns(rb)) continue;   // KI-183 / atriles14: ni el papel ni su atril
                 bool seen = false;
                 for (int j = 0; j < unique; j++) if (bodies[j] == rb) { seen = true; bodyBounds[j].Encapsulate(hits[i].bounds); break; }

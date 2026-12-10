@@ -346,6 +346,12 @@ namespace SpellSimulator.Reactions
         }
 
         /// <summary>Enciende la celda que contiene el punto y las celdas cuyo centro esta dentro del radio (m).</summary>
+        /// <summary>Solo para el smoke (optim27a): corre <paramref name="steps"/> pasos de la lógica del pasto ya.</summary>
+        public void StepForSmoke(int steps)
+        {
+            for (int i = 0; i < steps; i++) Step();
+        }
+
         public void Ignite(Vector3 worldPoint, float radius)
         {
             IgniteArea(worldPoint, radius, int.MaxValue);
@@ -447,6 +453,8 @@ namespace SpellSimulator.Reactions
 
         private void Step()
         {
+            // optim27a: «Mundo vivo» se lee una vez por paso (RoomRules lee la preferencia).
+            grassSpreads = LivingWorldMath.FireSpreadsThroughGrass(Core.RoomRules.LivingWorld);
             SampleIgnitionSources();
             BurnStep();
             // Pares: propagacion y llamas (0.5 s). Impares: dano a objetos (0.5 s), desfasado.
@@ -462,6 +470,9 @@ namespace SpellSimulator.Reactions
         }
 
         /// <summary>Hechizos de fuego/agua y objetos ardiendo que tocan el suelo (0.25 s).</summary>
+        /// <summary>optim27a: hay contagio con el pasto en este paso (falso con «Mundo vivo» en Calmo).</summary>
+        private bool grassSpreads = true;
+
         private void SampleIgnitionSources()
         {
             var fields = MagicField.Active;
@@ -488,6 +499,8 @@ namespace SpellSimulator.Reactions
                 }
             }
 
+            // optim27a: con «Mundo vivo» en Calmo un objeto que arde no prende el pasto (el hechizo de arriba sí).
+            if (!grassSpreads) return;
             var all = ElementReactive.All;
             for (int i = 0; i < all.Count; i++)
             {
@@ -539,6 +552,8 @@ namespace SpellSimulator.Reactions
         /// </summary>
         private void SpreadStep()
         {
+            // optim27a: con «Mundo vivo» en Calmo el fuego no se corre de una celda a otra (lo prendido arde y se apaga).
+            if (!grassSpreads) return;
             // Snapshot: las celdas nuevas se agregan al final y arden desde la proxima pasada.
             int count = listCount;
             float now = Time.time;
@@ -575,6 +590,8 @@ namespace SpellSimulator.Reactions
         private void DamageStep()
         {
             if (listCount == 0) return;
+            // optim27a: con «Mundo vivo» en Calmo el pasto que arde no prende objetos.
+            if (!grassSpreads) return;
             int count = Mathf.Min(DamageCellsPerPass, listCount);
             for (int k = 0; k < count; k++)
             {

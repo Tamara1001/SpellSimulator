@@ -5,6 +5,12 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-10 — optim27a (PC2): suelo blando horneado, congelar lo lejano y Mundo vivo
+
+- **C1:** los trozos del suelo blando y sus colliders salen del Build del mapa (no se cocinan al cargar) y se prende «Prebake Collision Meshes».
+- **F1:** los cuerpos dinámicos dormidos a más de 40 m se congelan (nada agarrado, reactivo activo ni sincronizado se toca) y se despiertan al acercarse.
+- **Mundo vivo:** con `RoomRules.LivingWorld` apagado (Calmo) el fuego no salta entre objetos ni al pasto y lo quemado no rebrota.
+- EditMode 2169/2169 en la PC2. Necesita Build del mapa en la PC1.
 ## 2026-12-10 — Quest 2 y opciones de sala (PC2)
 
 - **quest2_27:** se detecta el modelo del visor (Quest 1/2/Pro/3/3S). Un Quest 2 sin ajustes guardados arranca en Bajo, con foveated Alto y 72 Hz; lo guardado no se pisa. La fila de Hz ofrece solo las frecuencias del visor.

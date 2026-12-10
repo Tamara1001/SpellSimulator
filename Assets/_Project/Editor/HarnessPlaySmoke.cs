@@ -1702,6 +1702,132 @@ namespace SpellSimulator.EditorTools
                 }
             }
 
+            // --- optim27a (C1): los trozos del suelo blando vienen hechos del Build (no se cocinan al cargar)
+            {
+                var soft = SoftGround.Instance;
+                var prebuilt = soft != null ? soft.GetComponent<SoftGroundColliders>() : null;
+                if (soft == null) failures.Add("optim27a C1: no hay suelo blando");
+                else if (prebuilt == null)
+                    Debug.LogWarning("[Smoke] optim27a C1: la escena no tiene los trozos del suelo hechos: falta correr el Build del mapa en la PC1 (se arman al cargar, como antes).");
+                else
+                {
+                    // Puede haber pasto, árboles o techos encima: alcanza con que el rayo toque un trozo del suelo.
+                    string hitName = "nada";
+                    bool groundHit = false;
+                    foreach (var h in Physics.RaycastAll(new Vector3(14f, 200f, -2f), Vector3.down, 400f, ~0, QueryTriggerInteraction.Ignore))
+                        if (h.collider.name.StartsWith("TerrainCol_")) { groundHit = true; hitName = h.collider.name; break; }
+                    Check(soft.PrebuiltColliders && groundHit && hitName.StartsWith("TerrainCol_"),
+                        $"suelo blando: los trozos vienen hechos del Build y se pisan (hechos {soft.PrebuiltColliders}, el rayo toca «{hitName}»)");
+                }
+            }
+
+            // --- optim27a (F1): lo lejano y dormido se congela; lo agarrado no; el reinicio lo suelta
+            if (world != null)
+            {
+                Rigidbody far = null;
+                float farthest = 0f;
+                foreach (var m in Movable.All)
+                {
+                    if (m == null) continue;
+                    var rb = m.Body;
+                    if (rb == null || rb.isKinematic || m.GetComponent<PhysicalCanvas>() != null || m.GetComponent<PinnedBody>() != null
+                        || m.GetComponent<CanvasEasel>() != null) continue;
+                    if (m.TryGetComponent(out ElementReactive er) && (er.State.Burning || er.State.Broken)) continue;
+                    SpellSimulator.Core.PlayerRegistry.Closest(rb.position, out float sqr);
+                    if (sqr < 0f && Camera.main != null) sqr = (Camera.main.transform.position - rb.position).sqrMagnitude;
+                    if (sqr > farthest) { farthest = sqr; far = rb; }
+                }
+                if (far == null || farthest < 45f * 45f) failures.Add($"optim27a F1: no hay un objeto que se mueve a más de 45 m (el más lejos a {Mathf.Sqrt(farthest):0} m)");
+                else
+                {
+                    try
+                    {
+                        var holdable = Holdable.GetOrAdd(far.gameObject);
+                        holdable.SetHeldBy(0);
+                        far.Sleep();
+                        FarFreeze.ScanNow();
+                        bool heldKept = !FarFreeze.IsFrozen(far) && !far.isKinematic;
+                        holdable.Release();
+                        far.Sleep();
+                        int count = FarFreeze.ScanNow();
+                        bool frozenNow = FarFreeze.IsFrozen(far) && far.isKinematic;
+                        world.ResetWorld();
+                        bool thawed = !FarFreeze.IsFrozen(far) && !far.isKinematic;
+                        Check(heldKept && frozenNow && thawed,
+                            $"lejos y dormido se congela «{far.name}» a {Mathf.Sqrt(farthest):0} m (agarrado no {heldKept}, congelado {frozenNow}, {count} en total; el reinicio lo suelta {thawed})");
+                    }
+                    catch (System.Exception e) { Check(false, "congelar lo lejano: " + e.Message); }
+                    finally { FarFreeze.ThawAll(); }
+                }
+            }
+
+            // --- optim27a: «Mundo vivo» en Calmo: el fuego no salta entre objetos ni por el pasto, y nada se rehace solo
+            if (world != null)
+            {
+                GameObject neighbourGo = null;
+                var grassFire = GrassFire.Current;
+                try
+                {
+                    // Objetos: uno ardiendo y una copia pegada al lado.
+                    ElementReactive source = null;
+                    foreach (var r in ElementReactive.All)
+                    {
+                        if (r == null || !r.isActiveAndEnabled || r.Profile == null || !r.Profile.parameters.flammable) continue;
+                        if (r.Profile.parameters.spreadHeatPerSecond <= 0f || r.State.Burning || r.GetComponent<FoliageBurn>() != null) continue;
+                        source = r; break;
+                    }
+                    bool objectsOk = false;
+                    string objectsInfo = "sin reactivo inflamable";
+                    if (source != null)
+                    {
+                        Bounds sb = source.WorldBounds;
+                        neighbourGo = Object.Instantiate(source.gameObject, source.transform.position + Vector3.right * (sb.size.x + 0.1f), source.transform.rotation);
+                        var neighbour = neighbourGo.GetComponent<ElementReactive>();
+                        if (neighbourGo.TryGetComponent(out Rigidbody nrb)) nrb.isKinematic = true;
+                        source.AddExposure(new Exposure { Heat = 20f }, 1f);
+                        source.Tick(1f);
+                        SpellSimulator.Core.RoomRules.ApplyFromHost(false);   // Calmo, como si lo mandara un anfitrión
+                        world.StepForSmoke(0.2f);
+                        world.StepForSmoke(0.2f);
+                        float calmHeat = neighbour.State.Heat;
+                        SpellSimulator.Core.RoomRules.ApplyFromHost(true);
+                        world.StepForSmoke(0.2f);
+                        world.StepForSmoke(0.2f);
+                        float livingHeat = neighbour.State.Heat;
+                        objectsOk = source.State.Burning && calmHeat <= 0f && livingHeat > 0f;
+                        objectsInfo = $"«{source.name}» arde {source.State.Burning}, calor del vecino en Calmo {calmHeat:0.###} y vivo {livingHeat:0.###}";
+                    }
+                    // Pasto: con propagación segura, en Calmo no se corre; vivo sí.
+                    bool grassOk = false;
+                    string grassInfo = "sin GrassFire";
+                    if (grassFire != null)
+                    {
+                        grassFire.SetTuning(1f, 1f, 50);
+                        SpellSimulator.Core.RoomRules.ApplyFromHost(false);   // Calmo, como si lo mandara un anfitrión
+                        grassFire.Ignite(new Vector3(14f, 0f, -2f), 0.6f);
+                        int lit = grassFire.BurningCells + grassFire.BurntCells;
+                        grassFire.StepForSmoke(4);
+                        int calm = grassFire.BurningCells + grassFire.BurntCells;
+                        SpellSimulator.Core.RoomRules.ApplyFromHost(true);
+                        grassFire.StepForSmoke(4);
+                        int living = grassFire.BurningCells + grassFire.BurntCells;
+                        grassOk = lit > 0 && calm == lit && living > calm;
+                        grassInfo = $"celdas prendidas {lit}, en Calmo {calm}, vivo {living}";
+                    }
+                    SpellSimulator.Core.RoomRules.ApplyFromHost(false);   // Calmo, como si lo mandara un anfitrión
+                    bool regrowOff = !Regrowth.Active;
+                    Check(objectsOk && grassOk && regrowOff, $"mundo vivo en Calmo: objetos ({objectsInfo}), pasto ({grassInfo}), sin rebrote {regrowOff}");
+                }
+                catch (System.Exception e) { Check(false, "mundo vivo en Calmo: " + e.Message); }
+                finally
+                {
+                    SpellSimulator.Core.RoomRules.EndRoom();   // fuera de sala el mundo vuelve a estar vivo
+                    if (neighbourGo != null) Object.DestroyImmediate(neighbourGo);
+                    if (grassFire != null) grassFire.ApplyDefaults();
+                    world.ResetWorld();
+                }
+            }
+
             // --- Suelo blando (fisica-suelo1, destrucción C): un golpe hunde un cráter redondeado; caminos y torre no; el reinicio lo aplana
             if (world != null)
             {

@@ -89,6 +89,7 @@ namespace SpellSimulator.World
         /// </summary>
         public static void RespawnAll()
         {
+            FarFreeze.ThawAll();   // optim27a (F1): lo congelado por lejanía es cinemático, pero sí vuelve a su lugar
             foreach (var r in FindObjectsByType<Respawnable>(FindObjectsSortMode.None))
             {
                 if (r.rb == null || IsHeldByPlayer(r.transform)) continue;

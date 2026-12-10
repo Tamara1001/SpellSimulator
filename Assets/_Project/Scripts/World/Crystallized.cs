@@ -61,6 +61,7 @@ namespace SpellSimulator.World
 
             body = rb;
             look = shardLook;
+            FarFreeze.Thaw(rb);   // optim27a (F1): el original es el de antes de congelarlo por lejanía
             wasKinematic = rb.isKinematic;
             wasDetection = rb.collisionDetectionMode;
             if (!rb.isKinematic)

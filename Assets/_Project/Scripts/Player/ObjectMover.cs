@@ -386,6 +386,7 @@ namespace SpellSimulator.Player
             {
                 // Si estaba fijado en el aire, se desfija primero: asi savedKinematic guarda el estado original y no "fijo".
                 PinnedBody.Unpin(rb);
+                FarFreeze.Thaw(rb);   // optim27a (F1): idem con lo congelado por lejanía
                 savedGravity = rb.useGravity;
                 savedKinematic = rb.isKinematic;
                 savedLinearDamping = rb.linearDamping;

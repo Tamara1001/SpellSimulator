@@ -13,6 +13,8 @@ namespace SpellSimulator.EditorTools
     /// a lo sumo 5 pasos de física, no 16 (la espiral que estiraba cada tirón).</item>
     /// <item>La capa <see cref="DebrisLayer.Name"/> para los escombros y sus pares apagados en la matriz (los mismos que asegura
     /// <see cref="DebrisLayer"/> en ejecución).</item>
+    /// <item>optim27a (C1): «Prebake Collision Meshes» prendido (Player Settings): la colisión de los MeshCollider de la escena (el suelo
+    /// entero, sus trozos de <c>SoftGroundBake</c>, estructuras y muebles) se cocina al hacer el build y no al abrir el juego.</item>
     /// </list>
     /// Corre solo al abrir el Editor (una vez por sesión, fuera de Play y del modo batch) y desde el menú
     /// SpellSimulator/Optimización/Aplicar ajustes de física. Es idempotente: si ya está todo, no toca nada.
@@ -40,6 +42,7 @@ namespace SpellSimulator.EditorTools
         {
             bool changed = false;
             changed |= ApplyMaxTimestep();
+            changed |= ApplyPrebakeCollision();
             changed |= EnsureLayer(DebrisLayer.Name);
             int debris = LayerMask.NameToLayer(DebrisLayer.Name);
             if (debris >= 0 && DebrisLayer.ApplyMatrix(debris))
@@ -61,6 +64,14 @@ namespace SpellSimulator.EditorTools
             max.floatValue = MaxAllowedTimestep;
             time.ApplyModifiedPropertiesWithoutUndo();
             Debug.Log($"[Fisica] Maximum Allowed Timestep {before:0.###} → {MaxAllowedTimestep:0.###} s (ProjectSettings/TimeManager.asset).");
+            return true;
+        }
+
+        private static bool ApplyPrebakeCollision()
+        {
+            if (PlayerSettings.bakeCollisionMeshes) return false;
+            PlayerSettings.bakeCollisionMeshes = true;
+            Debug.Log("[Fisica] Prebake Collision Meshes prendido: los MeshCollider se cocinan en el build, no al cargar (ProjectSettings/ProjectSettings.asset).");
             return true;
         }
 
