@@ -22,6 +22,8 @@ namespace SpellSimulator.Net
         public const float EarlyDropSeconds = 5f;
         /// <summary>Una pausa de hace menos de esto se toma como causa del corte.</summary>
         public const float RecentPauseSeconds = 90f;
+        /// <summary>Un hueco entre cuadros de al menos esto se anota como congelamiento (red25b): pausa, pestaña oculta o tirón.</summary>
+        public const float FreezeSeconds = 2f;
 
         private const char Sep = '|';
         private const int MaxField = 40;
@@ -91,7 +93,7 @@ namespace SpellSimulator.Net
         {
             bool paused = sincePause >= 0 && sincePause <= RecentPauseSeconds && pauseSeconds >= 2;
             if (paused && pauseSeconds >= RelayIdleSeconds * 0.8)
-                return "La app estuvo en pausa " + pauseSeconds.ToString("0") + " s (visor sacado o menú del sistema): Relay corta a los ~10 s sin datos."
+                return "El juego estuvo en pausa o congelado " + pauseSeconds.ToString("0") + " s (visor sacado, menú del sistema o pestaña del navegador oculta): Relay corta a los ~10 s sin datos."
                     + (host ? " Al ser el anfitrión, la sala se cerró para todos." : "");
             bool noReason = string.IsNullOrEmpty(reason);
             if (!noReason && reason.IndexOf("versión", StringComparison.OrdinalIgnoreCase) >= 0) return reason;

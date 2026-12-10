@@ -66,7 +66,9 @@ namespace SpellSimulator.EditorTools
             PlayerSettings.WebGL.compressionFormat = WebGLCompressionFormat.Gzip;
             PlayerSettings.WebGL.decompressionFallback = false;
             PlayerSettings.WebGL.threadsSupport = false;
-            PlayerSettings.WebGL.exceptionSupport = development ? WebGLExceptionSupport.ExplicitlyThrownExceptionsOnly : WebGLExceptionSupport.None;
+            // red25b: antes la build de entrega iba con None: cualquier excepción de C#, aunque estuviera dentro de un try/catch (los servicios de
+            // red las usan para avisar de errores comunes), cortaba el juego con «Uncaught …» en la página. Ahora se pueden atrapar en las dos.
+            PlayerSettings.WebGL.exceptionSupport = WebGLExceptionSupport.ExplicitlyThrownExceptionsOnly;
             PlayerSettings.WebGL.initialMemorySize = 256;
             PlayerSettings.WebGL.maximumMemorySize = 1024;
             PlayerSettings.WebGL.dataCaching = true;

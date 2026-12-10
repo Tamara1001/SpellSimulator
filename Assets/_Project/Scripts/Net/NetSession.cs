@@ -22,7 +22,7 @@ namespace SpellSimulator.Net
         public const int MaxPlayersCoop = 4;
         public const string RoomClosedReason = "La sala se cerró.";
         public const string AvatarResource = "Net/NetPlayer";
-        /// <summary>Paquetes por cuadro de las colas del transporte en WebGL (lo normal es 128).</summary>
+        /// <summary>Paquetes por cuadro de las colas del transporte, en todas las plataformas desde red25b (lo normal es 128).</summary>
         public const int WebGlPacketQueue = 512;
         private const string NameKey = "net.name";
 
@@ -38,7 +38,7 @@ namespace SpellSimulator.Net
 
         // red25: diagnóstico de cortes y rechazos.
         /// <summary>Intentos de conexión del transporte (1 s cada uno). Lo normal es 60: una sala colgada dejaba «Conectando…» un minuto.</summary>
-        public const int ConnectAttempts = 15;
+        public const int ConnectAttempts = 30; // red25b: 15 s era justo para el Quest (TLS por wss y cuadros largos al entrar)
         private const int MaxReportedErrors = 5;
         private NetworkManager hookedManager;
         private Action transportFailureHandler;
@@ -49,6 +49,9 @@ namespace SpellSimulator.Net
         private double lastPauseSeconds;
         private DateTime lastPauseEnd = DateTime.MinValue;
         private int reportedErrors;
+        private int reportedFreezes;
+        private float lastFrameAt;
+        private const int MaxReportedFreezes = 8;
         private string lastErrorText = "";
         /// <summary>Saludo (cuenta, nombre, plataforma) de cada cliente aceptado, para el anfitrión de la sesión.</summary>
         private static readonly Dictionary<ulong, NetLinkMath.Hello> hellos = new Dictionary<ulong, NetLinkMath.Hello>(8);
@@ -122,8 +125,11 @@ namespace SpellSimulator.Net
             var transport = go.AddComponent<UnityTransport>();
             // WebGL corre la red en el cuadro principal y a pocos cuadros por segundo: con la cola de 128 paquetes por cuadro de siempre, el
             // estado completo al entrar puede no entrar y se pierden paquetes ("Receive queue is full"). Hipotesis de la caida a los 2 s.
-            if (Application.platform == RuntimePlatform.WebGLPlayer) transport.MaxPacketQueueSize = WebGlPacketQueue;
-            transport.MaxConnectAttempts = ConnectAttempts; // red25: una sala colgada falla a los ~15 s con motivo, no al minuto
+            // red25b: lo mismo le pasa al Quest (y al anfitrión que manda ese estado): un cuadro largo al entrar (cientos de objetos que
+            // aparecen) llena la cola de 128 y se pierden paquetes. WebGL, que ya tenía 512, entraba siempre; el Quest, solo a veces. 512 en
+            // todas las plataformas (unos cientos de KB de memoria).
+            transport.MaxPacketQueueSize = WebGlPacketQueue;
+            transport.MaxConnectAttempts = ConnectAttempts; // red25: una sala colgada falla con motivo, no al minuto
             var nm = go.AddComponent<NetworkManager>();
             nm.NetworkConfig = new NetworkConfig
             {
@@ -404,6 +410,7 @@ namespace SpellSimulator.Net
             LastError = "";
             hellos.Clear();
             reportedErrors = 0;
+            reportedFreezes = 0;
             lastErrorText = "";
             SetState(NetState.Connecting);
             return true;
@@ -478,6 +485,13 @@ namespace SpellSimulator.Net
 
         private void Update()
         {
+            // red25b: un hueco entre cuadros es tiempo sin red (visor en pausa, pestaña del navegador oculta, tirón largo al entrar).
+            // Se mide acá porque en WebGL no hay OnApplicationPause: la pestaña oculta simplemente deja de dibujar.
+            float now = Time.realtimeSinceStartup;
+            float gap = lastFrameAt > 0f ? now - lastFrameAt : 0f;
+            lastFrameAt = now;
+            if (gap >= NetLinkMath.FreezeSeconds && (InRoom || State == NetState.Failed)) NoteFreeze(gap);
+
             // engancha los callbacks cuando aparece el NetworkManager (y de nuevo si se reemplazó)
             var nm = NetworkManager.Singleton;
             if (nm != hookedManager) Hook(nm);
@@ -617,11 +631,20 @@ namespace SpellSimulator.Net
             }
             if (!paused) return;
             paused = false;
-            lastPauseSeconds = (DateTime.UtcNow - pausedAt).TotalSeconds;
+            // El reporte lo hace Update al medir el hueco entre cuadros (red25b): así una pausa no se anota dos veces.
+            if (InRoom) Debug.Log("[Net] la app volvió de una pausa de " + (DateTime.UtcNow - pausedAt).TotalSeconds.ToString("0.0") + " s.");
+        }
+
+        /// <summary>Anota un congelamiento (pausa, pestaña oculta o tirón) para explicar un corte que venga después.</summary>
+        private void NoteFreeze(float seconds)
+        {
+            lastPauseSeconds = seconds;
             lastPauseEnd = DateTime.UtcNow;
-            if (InRoom || State == NetState.Failed)
-                Report("la app estuvo en pausa " + lastPauseSeconds.ToString("0.0") + " s (estado " + State + ")"
-                    + (lastPauseSeconds >= NetLinkMath.RelayIdleSeconds ? ": más de ~10 s sin datos, Relay corta la conexión." : "."));
+            if (reportedFreezes >= MaxReportedFreezes) return;
+            reportedFreezes++;
+            Report("el juego estuvo congelado " + seconds.ToString("0.0") + " s (estado " + State + ", " + Application.platform + ")"
+                + (seconds >= NetLinkMath.RelayIdleSeconds ? ": más de ~10 s sin datos, Relay corta la conexión."
+                    : Application.platform == RuntimePlatform.WebGLPlayer ? ": ¿pestaña oculta o cambio de ventana?" : ": ¿visor en pausa o tirón al cargar?"));
         }
 
         private void OnApplicationFocus(bool focus)

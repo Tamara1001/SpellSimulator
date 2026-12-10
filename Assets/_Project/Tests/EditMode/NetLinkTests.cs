@@ -49,11 +49,11 @@ namespace SpellSimulator.Tests
         [Test]
         public void DescribeDrop_ExplainsPauseVersionAndSilence()
         {
-            StringAssert.Contains("pausa 25 s", NetLinkMath.DescribeDrop("", 60, 25, 3, false));
+            StringAssert.Contains("congelado 25 s", NetLinkMath.DescribeDrop("", 60, 25, 3, false));
             StringAssert.Contains("para todos", NetLinkMath.DescribeDrop("", 60, 25, 3, true));
             StringAssert.Contains("apenas al entrar", NetLinkMath.DescribeDrop("", 1.5, 0, -1, false), "corte sin motivo al conectar");
             StringAssert.Contains("dejó de responder", NetLinkMath.DescribeDrop("", 120, 0, -1, false));
-            StringAssert.DoesNotContain("estuvo en pausa", NetLinkMath.DescribeDrop("", 120, 25, 600, false), "una pausa vieja no es la causa");
+            StringAssert.DoesNotContain("congelado", NetLinkMath.DescribeDrop("", 120, 25, 600, false), "una pausa vieja no es la causa");
             string version = "Versión de red distinta: la sala es v2";
             Assert.AreEqual(version, NetLinkMath.DescribeDrop(version, 1, 0, -1, false));
         }
