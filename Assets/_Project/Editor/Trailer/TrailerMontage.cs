@@ -33,6 +33,8 @@ namespace SpellSimulator.EditorTools.Trailer
         /// <summary>Corte: desde y hasta (s dentro del clip; hasta 0 = el final).</summary>
         public float from;
         public float to;
+        /// <summary>Fundido de este clip (s); negativo = el de la edición. Corto (0,05) en la parte rápida: corte seco sin chasquido.</summary>
+        public float fade = -1f;
     }
 
     /// <summary>
@@ -63,6 +65,7 @@ namespace SpellSimulator.EditorTools.Trailer
             if (clips.Count == 0)
                 foreach (var s in TrailerRecorder.LoadShots().shots) if (s != null) clips.Add(new TrailerEditClip { id = s.id });
             var inputs = new List<(string path, float from, float to)>();
+            var fades = new List<float>();
             foreach (var c in clips)
             {
                 string path = Path.Combine(dir, TrailerMath.SafeName(c.id) + ".mp4");
@@ -70,6 +73,7 @@ namespace SpellSimulator.EditorTools.Trailer
                 float to = c.to > 0f ? c.to : Duration(path);
                 if (to <= c.from) { Log($"MONTAJE: corte vacío en {c.id} (se saltea)"); continue; }
                 inputs.Add((path, c.from, to));
+                fades.Add(c.fade);
             }
             if (inputs.Count == 0) { Log("MONTAJE FAIL: no hay clips en " + dir); return false; }
             string ffmpeg = FindTool("ffmpeg");
@@ -77,7 +81,7 @@ namespace SpellSimulator.EditorTools.Trailer
             string music = string.IsNullOrEmpty(edit.music) ? null : Path.Combine(ProjectRoot, edit.music);
             if (music != null && !File.Exists(music)) { Log("MONTAJE: no está la música " + edit.music + " (sigue sin música)"); music = null; }
             string output = Path.Combine(dir, "trailer.mp4");
-            string args = BuildArgs(inputs, music, edit, output);
+            string args = BuildArgs(inputs, music, edit, output, fades);
             File.WriteAllText(Path.Combine(dir, "montaje-ffmpeg.txt"), ffmpeg + " " + args);
             try
             {
@@ -112,7 +116,11 @@ namespace SpellSimulator.EditorTools.Trailer
         /// Argumentos de ffmpeg: cada clip recortado, escalado a 16:9, con fundido de entrada y salida (imagen y sonido), todo concatenado;
         /// si hay música, va debajo en bucle, recortada al largo total y con fundido al final. Puro (lo prueban los tests).
         /// </summary>
-        public static string BuildArgs(IReadOnlyList<(string path, float from, float to)> clips, string music, TrailerEdit edit, string output)
+        /// <summary>Fundido de imagen más corto que esto no se aplica (corte seco).</summary>
+        public const float MinVideoFade = 0.1f;
+
+        public static string BuildArgs(IReadOnlyList<(string path, float from, float to)> clips, string music, TrailerEdit edit, string output,
+            IReadOnlyList<float> fades = null)
         {
             var ci = CultureInfo.InvariantCulture;
             int w = Mathf.Max(320, edit.width) / 2 * 2, h = w * 9 / 16 / 2 * 2;
@@ -124,11 +132,13 @@ namespace SpellSimulator.EditorTools.Trailer
             float total = 0f;
             for (int i = 0; i < clips.Count; i++)
             {
-                float len = clips[i].to - clips[i].from, f = Mathf.Min(fade, len * 0.25f);
+                float own = fades != null && i < fades.Count && fades[i] >= 0f ? fades[i] : fade;
+                float len = clips[i].to - clips[i].from, f = Mathf.Min(own, len * 0.25f);
                 string from = clips[i].from.ToString("0.###", ci), to = clips[i].to.ToString("0.###", ci);
                 string fo = (len - f).ToString("0.###", ci), fs = f.ToString("0.###", ci);
                 sb.Append($"[{i}:v]trim={from}:{to},setpts=PTS-STARTPTS,scale={w}:{h}:force_original_aspect_ratio=decrease,pad={w}:{h}:(ow-iw)/2:(oh-ih)/2,setsar=1,fps=60");
-                if (f > 0f) sb.Append($",fade=t=in:st=0:d={fs},fade=t=out:st={fo}:d={fs}");
+                // un fundido de imagen de menos de 0,1 s es un parpadeo negro en el corte: los cortes secos solo suavizan el sonido
+                if (f >= MinVideoFade) sb.Append($",fade=t=in:st=0:d={fs},fade=t=out:st={fo}:d={fs}");
                 sb.Append($"[v{i}];");
                 sb.Append($"[{i}:a]atrim={from}:{to},asetpts=PTS-STARTPTS,aresample=48000");
                 if (f > 0f) sb.Append($",afade=t=in:st=0:d={fs},afade=t=out:st={fo}:d={fs}");

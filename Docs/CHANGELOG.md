@@ -10,6 +10,30 @@ Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qu
 - **rendimiento26a:** presets Bajo / Medio / Alto / Ultra (Ultra solo en PC) con valores por plataforma; tocar una fila suelta pasa a «Personalizado». 5 grupos plegables (Imagen, Mundo, Efectos, Gente y física, Avanzado), una página por grupo en VR, costo ●/●●/●●● por fila y filas ocultas si la plataforma no las usa. Filas nuevas: FPS 30/60, densidad del pasto, ambiente vivo, espejo (Apagado/Cerca/Normal), foveated, frecuencia del visor (necesita la feature OpenXR «SpellSimulator: frecuencia del visor»), jugadores lejanos, escombros y pausa con la pestaña oculta. Los ajustes guardados se migran. Arregla que el follaje solo se ocultara en BushGroups.
 - **rendimiento26b:** la goma redibuja con una sola malla de quads y como mucho cada 2 cuadros (test de píxeles contra sello por sello); `ItemIcons` cachea por aspecto.
 - EditMode 2094/2094 en la PC2.
+## 2026-12-10 — Trailer: ninguna cámara choca con nada (chequeo en «Grabar todo»)
+
+- **Pedido de Tamara («la cámara choca con una lámpara, fijate de que nada choque con la cámara»):** la toma de la planta baja de la torre
+  pasaba por el farol colgante `Lantern_Wind`. Ahora cada toma corre `TrailerClearanceProbe`: mientras se graba, cada 2 cuadros, nada a
+  menos de 0,6 m de la cámara (colliders con `OverlapSphere` y la caja de los renderers chicos sin collider: lámparas, cables, telas).
+  Ignora lo que arma la toma (actores, lienzos, plumas), al jugador, a los Brushbuddies, los efectos y lo que se mueve con física. Si algo
+  choca, la toma sale como `FAIL … la cámara choca con X a T s` y «Grabar todo» termina «con fallas».
+- La primera pasada encontró la `08-torre-adentro` rozando un tintero del escritorio: la cámara sube a 2,1 m (barrido verificado sin choques).
+- Los cortes secos (`fade` < 0,1 s) ya no fundían la imagen: cada corte tenía un cuadro negro (parpadeo). Ahora solo suavizan el sonido.
+- Test EditMode de las reglas puras (`TrailerClearance`). Docs: `TRAILER_PLAN.md`.
+
+## 2026-12-10 — Trailer: agarre a 45°, primera persona sin choques, pisos de la torre y edición rápida/tranquila
+
+- **Agarre (Tamara: «deberían estar 45 grados hacia afuera»):** al dibujar, el actor sostiene el lienzo abierto 45° hacia afuera del cuerpo
+  (borde izquierdo adelante) y más al costado; desde adelante se ve la cara del dibujo y no el canto. Bajo, al costado, queda casi derecho
+  con el dibujo mirando 45° hacia afuera (antes iba acostado y pegado al cuerpo). `TrailerActor.DrawYaw`, `LoweredYaw`.
+- **Primera persona («clippea con la cámara»):** el director marca al actor de la toma (`FirstPersonView`); sostiene el lienzo más bajo y
+  lejos, en la mitad de abajo del cuadro, mira menos para abajo y su cuerpo queda solo como sombra (el brazo de cerca tapaba el cuadro).
+- **Tomas nuevas:** pisos de la torre por dentro (`08` planta baja, `10` piso 1, `11` piso 2, `12` terraza) y `13-valle` (el valle con la
+  torre desde lejos).
+- **Edición:** parte rápida con cortes secos (aérea, primera persona, costado, tercera persona, los cuatro pisos, laboratorio, Archivo) y
+  parte tranquila con fundidos largos (valle, lago, la torre por afuera); 47 s. El montaje acepta `fade` por clip (`edit.json`).
+- Docs: `TRAILER_PLAN.md` (campo `fade` por clip).
+
 ## 2026-12-10 — Tanda 26 (PC2): arreglos de la prueba multijugador y pedidos de Tamara
 
 - **ctrlz25:** Ctrl solo agacha si se mantiene 0,2 s sin otra tecla de atajo; Ctrl+Z, Ctrl+Y o Tab no agachan ni mueven los brazos.

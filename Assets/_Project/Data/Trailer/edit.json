@@ -6,49 +6,100 @@
   "width": 1920,
   "clips": [
     {
-      "id": "04-torre",
-      "from": 0,
-      "to": 0
-    },
-    {
-      "id": "05-lago",
-      "from": 0.5,
-      "to": 0
-    },
-    {
       "id": "01-aerea-multijugador",
       "from": 0,
-      "to": 0
+      "to": 2.5,
+      "fade": 0.3
+    },
+    {
+      "id": "09-primera-persona",
+      "from": 2,
+      "to": 4.5,
+      "fade": 0.05
     },
     {
       "id": "02b-costado",
       "from": 3,
-      "to": 8
+      "to": 5,
+      "fade": 0.05
     },
     {
       "id": "02-tercera-persona",
-      "from": 1,
-      "to": 0
+      "from": 2.5,
+      "to": 4.5,
+      "fade": 0.05
+    },
+    {
+      "id": "02b-costado",
+      "from": 5.5,
+      "to": 7.5,
+      "fade": 0.05
     },
     {
       "id": "09-primera-persona",
-      "from": 1.5,
-      "to": 7.5
-    },
-    {
-      "id": "06-archivo",
-      "from": 0,
-      "to": 0
-    },
-    {
-      "id": "07-laboratorio",
-      "from": 0,
-      "to": 0
+      "from": 6,
+      "to": 7.6,
+      "fade": 0.05
     },
     {
       "id": "08-torre-adentro",
+      "from": 0.5,
+      "to": 2.2,
+      "fade": 0.05
+    },
+    {
+      "id": "10-torre-piso1",
+      "from": 0.5,
+      "to": 2.2,
+      "fade": 0.05
+    },
+    {
+      "id": "11-torre-piso2",
+      "from": 0.5,
+      "to": 2.2,
+      "fade": 0.05
+    },
+    {
+      "id": "12-torre-terraza",
+      "from": 0.5,
+      "to": 2.5,
+      "fade": 0.05
+    },
+    {
+      "id": "07-laboratorio",
+      "from": 1,
+      "to": 3,
+      "fade": 0.05
+    },
+    {
+      "id": "06-archivo",
+      "from": 1,
+      "to": 3,
+      "fade": 0.05
+    },
+    {
+      "id": "03-pc-prueba",
+      "from": 0.5,
+      "to": 3,
+      "fade": 0.3
+    },
+    {
+      "id": "13-valle",
+      "from": 0.5,
+      "to": 8.5,
+      "fade": 0.7
+    },
+    {
+      "id": "05-lago",
+      "from": 0.5,
+      "to": 6.5,
+      "fade": 0.7
+    },
+    {
+      "id": "04-torre",
       "from": 0,
-      "to": 0
+      "to": 7,
+      "fade": 1
     }
   ]
 }
