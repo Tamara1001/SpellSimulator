@@ -236,10 +236,19 @@ namespace SpellSimulator.Player
             targetEye > 0f && Mathf.Abs(targetEye - builtEye) > EyeRescaleTolerance;
 
         /// <summary>altura25: altura de ojos (m) para la red, en milímetros (0 = sin dato).</summary>
+        /// <summary>
+        /// altura25b: rango (m) de alturas de ojos de pie creíbles para escalar el cuerpo. Fuera de él (p. ej. la cámara del menú orbitando
+        /// la torre a varios metros, que en PC se tomaba como la altura de los ojos y dejaba gigantes a los jugadores) no se escala.
+        /// </summary>
+        public const float MinStandingEye = 1.2f, MaxStandingEye = 2.1f;
+
+        /// <summary>altura25b: la altura de ojos si es creíble (<see cref="MinStandingEye"/>–<see cref="MaxStandingEye"/>); si no, 0 (= la escala del prefab).</summary>
+        public static float PlausibleEye(float meters) => meters >= MinStandingEye && meters <= MaxStandingEye ? meters : 0f;
+
         public static ushort PackEye(float meters) => (ushort)Mathf.Clamp(Mathf.RoundToInt(meters * 1000f), 0, ushort.MaxValue);
 
         /// <summary>altura25: altura de ojos (m) que llegó por red (0 = sin dato).</summary>
-        public static float UnpackEye(ushort millimeters) => millimeters * 0.001f;
+        public static float UnpackEye(ushort millimeters) => PlausibleEye(millimeters * 0.001f); // altura25b: lo no creíble, como sin dato
 
         /// <summary>
         /// brazos25: escala de las manitos (las mismas de primera persona, <paramref name="floatingHandLength"/> de largo a escala 1) para que

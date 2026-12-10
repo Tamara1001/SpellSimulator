@@ -264,12 +264,11 @@ namespace SpellSimulator.Player
         /// </summary>
         private float StandingEyeHeight()
         {
-            if (PlatformDetector.IsVR) return VrHeadHeight.StandEye;
-            if (movement == null) return 0f;
-            foreach (Camera camera in GetComponentsInChildren<Camera>(true))
-                if (camera.CompareTag("MainCamera"))
-                    return camera.transform.position.y - (transform.position.y - movement.FeetOffset);
-            return 0f;
+            // altura25b (Tamara: «los jugadores se ven gigantes, en multijugador y en los espejos»): en PC se leía la cámara en el mundo al
+            // empezar, cuando el menú principal la tiene orbitando la torre a varios metros: el cuerpo salía gigante, y por red también para
+            // los demás. Ahora todos los cuerpos son de la altura del personaje (la de VR, KI-171): a escala humana y, frente a frente, con los
+            // ojos a la misma altura. La cámara de PC no se mueve.
+            return VrHeadHeight.StandEye;
         }
 
         /// <summary>
@@ -279,6 +278,7 @@ namespace SpellSimulator.Player
         /// </summary>
         private static float FitToEye(Transform root, Dictionary<string, Transform> bones, float applied, float targetEye)
         {
+            targetEye = FullBodyIkMath.PlausibleEye(targetEye); // altura25b: una altura no creíble deja la escala del prefab
             if (targetEye <= 0f || applied <= 0f || !bones.TryGetValue("HeadAnchor", out Transform anchor) ||
                 !bones.TryGetValue("Sole_L", out Transform leftSole) || !bones.TryGetValue("Sole_R", out Transform rightSole))
                 return applied;

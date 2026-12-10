@@ -261,5 +261,47 @@ namespace SpellSimulator.Tests
             Assert.AreEqual(0, FullBodyIkMath.PackEye(0f));
             Assert.AreEqual(1750, FullBodyIkMath.PackEye(1.75f));
         }
+
+        // ---- altura25b (Tamara: «los jugadores se ven gigantes, en multijugador y en los espejos»; «la mano de un jugador de PC con algo en
+        // la mano se ve casi en el piso»): en PC la altura de los ojos se tomaba de la cámara del menú, que orbita la torre a varios metros.
+
+        private const float UnitEye = 1.32f, Drop = 0.012f, Prefab = 1.35f; // el modelo de prueba (ver BodyScale_EyesMatchTheHeadsetFrom140To190)
+
+        [Test]
+        public void BodyScale_NormalHumanFor175AndNotGiantFromMenuCamera()
+        {
+            float character = FullBodyIkMath.BodyScale(FullBodyIkMath.PlausibleEye(VrHeadHeight.StandEye), UnitEye, Drop, Prefab);
+            Assert.AreEqual(Prefab, character, Prefab * 0.1f, "1,75 m: escala humana, cerca de la del prefab (±10 %)");
+            // Lo que pasaba: la cámara del menú, a ~4 m sobre los pies, se tomaba como la altura de los ojos (casi el doble de escala).
+            Assert.AreEqual(0f, FullBodyIkMath.PlausibleEye(4.2f), "la cámara orbitando no es una altura de ojos");
+            Assert.Greater(FullBodyIkMath.BodyScale(4.2f, UnitEye, Drop, Prefab), Prefab * 1.8f, "(sin el filtro, el gigante)");
+            Assert.AreEqual(Prefab, FullBodyIkMath.BodyScale(FullBodyIkMath.PlausibleEye(4.2f), UnitEye, Drop, Prefab), 1e-6f, "con el filtro, la del prefab");
+            // Por red: un jugador con la versión vieja manda 4200 mm; acá se toma como sin dato.
+            Assert.AreEqual(0f, FullBodyIkMath.UnpackEye(4200));
+            Assert.AreEqual(1.75f, FullBodyIkMath.UnpackEye(1750), 1e-4f);
+        }
+
+        [Test]
+        public void EyesMatchFaceToFace()
+        {
+            // Frente a frente, parados: el cuerpo propio y el del otro (armado con lo que llega por red) tienen los ojos a la misma altura (±2 cm).
+            float local = FullBodyIkMath.StandingEye(FullBodyIkMath.BodyScale(VrHeadHeight.StandEye, UnitEye, Drop, Prefab), UnitEye, Drop);
+            float sent = FullBodyIkMath.UnpackEye(FullBodyIkMath.PackEye(VrHeadHeight.StandEye));
+            float remote = FullBodyIkMath.StandingEye(FullBodyIkMath.BodyScale(sent, UnitEye, Drop, Prefab), UnitEye, Drop);
+            Assert.AreEqual(local, remote, 0.02f);
+            Assert.AreEqual(VrHeadHeight.StandEye, remote, 0.02f, "a la altura de los ojos del visor");
+        }
+
+        [Test]
+        public void PcHeldHand_StaysAtChestOfTheScaledBody()
+        {
+            // La mano de un jugador de PC con algo agarrado va donde está el objeto (~0,4 m bajo los ojos). Con el cuerpo a escala humana eso
+            // es el pecho: entre el 60 % y el 85 % de la altura de los ojos. Con el cuerpo gigante (ojos de la cámara del menú) caía a las rodillas.
+            float bodyEye = FullBodyIkMath.StandingEye(FullBodyIkMath.BodyScale(VrHeadHeight.StandEye, UnitEye, Drop, Prefab), UnitEye, Drop);
+            float hand = bodyEye - 0.4f;
+            Assert.That(hand / bodyEye, Is.InRange(0.6f, 0.85f), "a la altura del pecho del cuerpo");
+            float giantEye = FullBodyIkMath.StandingEye(FullBodyIkMath.BodyScale(4.2f, UnitEye, Drop, Prefab), UnitEye, Drop);
+            Assert.Less(hand / giantEye, 0.4f, "(con el gigante quedaba por debajo de la cintura)");
+        }
     }
 }
