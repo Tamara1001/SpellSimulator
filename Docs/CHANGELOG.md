@@ -5,6 +5,13 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-10 — luz26a: niebla antes y sombras solo donde aportan
+
+- Niebla lineal desde 40 m (antes 60); el final sigue en 240 m (`MapBuilder.FogStart/FogEnd`). Funde de a poco la lejanía de luz26b/d.
+- `LightingBakeSetup.Prepare` saca la sombra proyectada de lo quieto y chico (&lt; 0,35 m) y de los shaders de tarjeta, brillo, vidrio y agua
+  (`BakePolicy.CastsShadow`). Lo que se mueve sigue con sombra. Test en `BakePolicyTests`.
+- La distancia de sombras ya la acortan los presets de `GraphicsQuality` en runtime (VR 12/20/30 m): no hacía falta tocar los RPAsset.
+
 ## 2026-12-09 — bake25: iluminación preparada sin romper lo dinámico
 
 - **Hallazgo:** StylizedLit (casi todo el mundo) no lee lightmaps: no tiene `LIGHTMAP_ON` ni pase Meta, y el ambiente sale de `SampleSH`.

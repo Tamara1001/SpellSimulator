@@ -90,6 +90,26 @@ namespace SpellSimulator.EditorTools.Map
             return longest >= OccluderMinLongSide && second >= OccluderMinSecondSide;
         }
 
+        /// <summary>luz26a: lado mayor por debajo del cual un objeto quieto no proyecta sombra (su sombra no se distingue y cuesta un draw en el pase de sombras).</summary>
+        public const float SmallCaster = 0.35f;
+
+        /// <summary>luz26a: shaders cuya sombra no aporta (tarjetas de pasto y flores, brillos, vidrio, agua, calcomanías).</summary>
+        public static readonly string[] NoShadowShaders = { "Grass", "Flower", "Sprite", "Particle", "Glow", "Glass", "Water", "Decal", "Fire", "Smoke" };
+
+        /// <summary>
+        /// luz26a: ¿este renderer debería proyectar sombra? Lo que se mueve siempre (la sombra lo apoya en el piso: cajas, herramientas,
+        /// papeles); lo quieto no si es chico (&lt; <see cref="SmallCaster"/>) o si su shader es de los que no aportan sombra.
+        /// </summary>
+        public static bool CastsShadow(Vector3 size, string shaderName, bool moves)
+        {
+            if (moves) return true;
+            if (!string.IsNullOrEmpty(shaderName))
+                foreach (var part in NoShadowShaders)
+                    if (shaderName.IndexOf(part, System.StringComparison.OrdinalIgnoreCase) >= 0) return false;
+            float longest = Mathf.Max(Mathf.Abs(size.x), Mathf.Max(Mathf.Abs(size.y), Mathf.Abs(size.z)));
+            return longest >= SmallCaster;
+        }
+
         /// <summary>
         /// Memoria de un juego de lightmaps, en MB, con mipmaps (+1/3): <paramref name="bitsPerPixel"/> 3,56 para ASTC 6x6 (Quest),
         /// 8 para ASTC 4x4, 4 para DXT1/BC1 (PC). Para el .md de bake25: por qué no se hornean lightmaps en Quest.

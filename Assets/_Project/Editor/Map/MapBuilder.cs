@@ -755,6 +755,9 @@ namespace SpellSimulator.EditorTools.Map
         /// <summary>Horizonte del cielo: la niebla usa el mismo color para que el fondo se funda con el cielo.</summary>
         private static readonly Color SkyHorizon = new Color(0.66f, 0.86f, 0.94f);   // #A8DBF0, el celeste de abajo
 
+        /// <summary>Niebla lineal del mapa, en metros (luz26a: empieza antes para tapar el corte cerca/lejos).</summary>
+        public const float FogStart = 40f, FogEnd = 240f;
+
         /// <summary>
         /// Sol, cielo anime (AnimeSky con las nubes del equipo), ambiente y niebla; y el look cel (Genshin) de los
         /// materiales del mapa. Publico para rehacer solo la luz sin regenerar el mapa (menu Map > Apply Lighting).
@@ -807,8 +810,10 @@ namespace SpellSimulator.EditorTools.Map
             RenderSettings.fog = true;
             RenderSettings.fogMode = FogMode.Linear;
             RenderSettings.fogColor = SkyHorizon;
-            RenderSettings.fogStartDistance = 60f;
-            RenderSettings.fogEndDistance = 240f;
+            // luz26a: la niebla empieza a 40 m (antes 60) para fundir de a poco la lejanía horneada (StylizedFar) y los pinos lejanos
+            // combinados. El final queda en 240 m: el cordón lejano está a 165-245 m y sigue asomando igual que antes.
+            RenderSettings.fogStartDistance = FogStart;
+            RenderSettings.fogEndDistance = FogEnd;
 
             foreach (string path in new[] { "Assets/_Project/Materials/Stylized.mat", GroundMaterialPath, RockMaterialPath, FarMaterialPath, TowerBuilder.RoofMaterialPath,
                 "Assets/_Project/Materials/StylizedGrass.mat" })   // pasto y techo: copia del mundo y material propio (sin-celshading)

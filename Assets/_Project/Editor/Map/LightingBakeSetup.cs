@@ -26,7 +26,7 @@ namespace SpellSimulator.EditorTools.Map
         /// <summary>Resultado del pase, para el log y el smoke.</summary>
         public struct Summary
         {
-            public int LightsToRealtime, Unstatic, OccludersKept, OccludersRemoved, MirrorRenderers;
+            public int LightsToRealtime, Unstatic, OccludersKept, OccludersRemoved, MirrorRenderers, ShadowsOff;
             public bool OcclusionCleared;
             public List<string> UnstaticNames;
 
@@ -35,6 +35,7 @@ namespace SpellSimulator.EditorTools.Map
                 var sb = new StringBuilder();
                 sb.Append($"GI horneado apagado; {LightsToRealtime} luces pasadas a Realtime; {Unstatic} objetos que se mueven sin flags estáticos; ");
                 sb.Append($"oclusores {OccludersKept} (sacados {OccludersRemoved}); espejo fuera de la oclusión en {MirrorRenderers} renderers");
+                sb.Append($"; {ShadowsOff} renderers chicos o de tarjeta sin sombra (luz26a)");
                 if (OcclusionCleared) sb.Append("; datos de oclusión viejos borrados");
                 if (UnstaticNames != null && UnstaticNames.Count > 0)
                     sb.Append(" | sin estático: ").Append(string.Join(", ", UnstaticNames.GetRange(0, Mathf.Min(12, UnstaticNames.Count))));
@@ -56,6 +57,7 @@ namespace SpellSimulator.EditorTools.Map
             DisableBakedGI();
             summary.LightsToRealtime = LightsToRealtime();
             FixStaticFlags(ref summary);
+            summary.ShadowsOff = TrimShadowCasters();
             if (StaticOcclusionCulling.umbraDataSize > 0)
             {
                 StaticOcclusionCulling.Clear();
@@ -172,6 +174,28 @@ namespace SpellSimulator.EditorTools.Map
                 GameObjectUtility.SetStaticEditorFlags(go, flags & ~StaticEditorFlags.OccluderStatic);
                 summary.OccludersRemoved++;
             }
+        }
+
+        /// <summary>
+        /// luz26a: lo quieto y chico (o de tarjeta, brillo, vidrio...) deja de proyectar sombra (<see cref="BakePolicy.CastsShadow"/>). Sigue
+        /// recibiéndola. Lo que se mueve no se toca. Devuelve cuántos renderers cambió.
+        /// </summary>
+        private static int TrimShadowCasters()
+        {
+            var cache = new Dictionary<Transform, List<string>>();
+            var scene = EditorSceneManager.GetActiveScene();
+            int changed = 0;
+            foreach (var r in Object.FindObjectsByType<MeshRenderer>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            {
+                if (r.gameObject.scene != scene || r.shadowCastingMode != UnityEngine.Rendering.ShadowCastingMode.On) continue;
+                var m = r.sharedMaterial;
+                string shader = m != null && m.shader != null ? m.shader.name : null;
+                if (BakePolicy.CastsShadow(r.bounds.size, shader, BakePolicy.MovesAtRuntime(Chain(r.transform, cache)))) continue;
+                r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                EditorUtility.SetDirty(r);
+                changed++;
+            }
+            return changed;
         }
 
         /// <summary>Nombres de los componentes del objeto y de todos sus padres (con cache por transform).</summary>

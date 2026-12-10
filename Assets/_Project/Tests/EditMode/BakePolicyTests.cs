@@ -73,6 +73,16 @@ namespace SpellSimulator.Tests
         }
 
         [Test]
+        public void SombraSoloDondeAporta()
+        {
+            Assert.IsFalse(BakePolicy.CastsShadow(new Vector3(0.2f, 0.25f, 0.15f), "SpellSimulator/StylizedLit", false), "vela o libro quieto");
+            Assert.IsTrue(BakePolicy.CastsShadow(new Vector3(0.2f, 0.25f, 0.15f), "SpellSimulator/StylizedLit", true), "caja chica que se agarra");
+            Assert.IsTrue(BakePolicy.CastsShadow(new Vector3(1.2f, 0.8f, 0.6f), "SpellSimulator/StylizedLit", false), "mesa");
+            Assert.IsFalse(BakePolicy.CastsShadow(new Vector3(2f, 1f, 2f), "SpellSimulator/LanternGlass", false), "vidrio");
+            Assert.IsTrue(BakePolicy.CastsShadow(new Vector3(4f, 6f, 4f), "SpellSimulator/StylizedFoliage", false), "copa de árbol");
+        }
+
+        [Test]
         public void MemoriaDeLightmapsEnQuest()
         {
             // 1024² en ASTC 6x6 (3,56 bpp) con mips: ~0,59 MB por lightmap; 8 de 2048² ~19 MB (más el directional, el doble).
