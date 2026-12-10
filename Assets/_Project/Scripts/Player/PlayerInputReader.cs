@@ -37,8 +37,16 @@ namespace SpellSimulator.Player
         public bool IsRunning { get; private set; }
         /// <summary>Agacharse (mantener): Ctrl. En VR, el estado alternado del stick derecho abajo.</summary>
         public bool IsCrouching { get; private set; }
-        /// <summary>Arrojar lo que se tiene en la mano: Q, hombro izquierdo.</summary>
+        /// <summary>
+        /// Arrojar lo que se tiene en la mano: Q, hombro izquierdo. tiro26: en PC se dispara al SOLTAR la tecla, con la carga en
+        /// <see cref="ThrowCharge"/> (un toque = 0, tiro corto; mantenida hasta 1 s = 1). En VR (boton de la muñeca, gesto) es al instante.
+        /// </summary>
         public bool IsThrowing { get; private set; }
+        /// <summary>tiro26: carga del tiro de este cuadro (0 a 1, <see cref="Core.ThrowChargeMath.Charge"/>); vale cuando IsThrowing.</summary>
+        public float ThrowCharge { get; private set; }
+        /// <summary>tiro26: segundos que lleva apretada Q (o LB) cargando el tiro; -1 si no se esta cargando. Para el indicador.</summary>
+        public float ThrowChargeSeconds { get; private set; } = -1f;
+        private float throwPressedAt = -1f;
         /// <summary>Dar vuelta la hoja en la mano (o la que se mira): F, hombro derecho. En VR se gira con la mano.</summary>
         public bool IsFlipping { get; private set; }
         /// <summary>Fijar el lienzo en mano a la camara para dibujar comodo (alterna): V.</summary>
@@ -123,6 +131,22 @@ namespace SpellSimulator.Player
         private const float VrSprintMoveThresholdSquared = 0.04f;
         private bool vrCrouchLatched;
         private CrouchRules.CtrlCrouchState ctrlCrouch;
+
+        /// <summary>
+        /// tiro26: Q (o LB) carga el tiro mientras se mantiene y arroja al soltarla, con la carga de lo que se mantuvo
+        /// (<see cref="Core.ThrowChargeMath"/>). Apretada y soltada en el mismo cuadro tambien arroja (toque).
+        /// </summary>
+        private void ReadThrowCharge()
+        {
+            IsThrowing = false;
+            if (throwAction.WasPressedThisFrame()) throwPressedAt = Time.unscaledTime;
+            if (throwPressedAt < 0f) { ThrowChargeSeconds = -1f; return; }
+            float held = Time.unscaledTime - throwPressedAt;
+            if (throwAction.IsPressed()) { ThrowChargeSeconds = held; return; }
+            throwPressedAt = ThrowChargeSeconds = -1f;
+            ThrowCharge = Core.ThrowChargeMath.Charge(held);
+            IsThrowing = true;
+        }
 
         /// <summary>ctrlz25: ¿agacha el Ctrl este cuadro? Solo mira el teclado mientras Ctrl esta apretado y todavia no se decidio (sin allocations).</summary>
         private bool CtrlCrouches(bool ctrlHeld)
@@ -325,6 +349,7 @@ namespace SpellSimulator.Player
             escapeAction.AddBinding("<Gamepad>/start"); // pausa / volver (tanda gamepad21)
 
             throwAction = new InputAction("Throw", InputActionType.Button);
+            // tiro26: mantener carga el tiro; arroja al soltar (ReadThrowCharge).
             throwAction.AddBinding("<Keyboard>/q");
             throwAction.AddBinding("<Gamepad>/leftShoulder");
             // VR: B se usa para soltar o dejar flotando. El agarre en movimiento arroja.
@@ -469,7 +494,7 @@ namespace SpellSimulator.Player
             bool undoCombo = Keyboard.current != null && Keyboard.current.zKey.isPressed && Keyboard.current.ctrlKey.isPressed;
             // ctrlz25: Ctrl agacha solo mantenido solo (CrouchRules.CtrlCrouchStep); como modificador de un atajo (Ctrl+Z, Ctrl+Y…) no.
             IsCrouching = CtrlCrouches(crouchAction.IsPressed());
-            IsThrowing = throwAction.triggered;
+            ReadThrowCharge();
             IsFlipping = flipAction.triggered;
             IsTogglingFocus = focusAction.triggered;
             IsFocusHeld = focusAction.IsPressed();
@@ -671,6 +696,7 @@ namespace SpellSimulator.Player
             IsTogglingBookFocus = book && (bookFocusAction.triggered || padBookFocus);
             PadSlotStep = 0;
             IsPinning = IsCrouching = IsThrowing = IsFlipping = IsTogglingFocus = IsFocusHeld = false;
+            throwPressedAt = ThrowChargeSeconds = -1f; // tiro26: con la entrada tomada (libro, texto) se pierde la carga
             HotbarKey = -1;
             Scroll = 0f;
             if (typing)

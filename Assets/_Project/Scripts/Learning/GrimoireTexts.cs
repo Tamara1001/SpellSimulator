@@ -181,7 +181,7 @@ namespace SpellSimulator.Learning
                 Row("Rueda", "tamaño de la goma") +
                 Row("R", "recarga tinta") +
                 Row("V", "cambia la tinta activa (cinturón y 2+ clases)") +
-                Row("Q", "arroja")),
+                Row("Q", "arroja: un toque, cerca; mantenida, carga y va más lejos")),
             new GrimoireSpread(
                 "Mano secundaria",
                 Intro("Lo agarrado con E se arrastra.") +
@@ -192,7 +192,7 @@ namespace SpellSimulator.Learning
                 Row("Tab mantenida", "la hoja viene a dibujar (al soltar vuelve)", 44) +
                 Row("E (toque)", "lo suelta", 44) +
                 Row("E mantenida / rueda", "lo deja flotando", 44) +
-                Row("Q", "arroja", 44),
+                Row("Q", "arroja: un toque, cerca; mantenida, carga y va más lejos", 44),
                 "Realidad virtual",
                 // controles21: el agarre (gatillo de abajo, dedo mayor) agarra; el gatillo (índice) usa y aprieta botones.
                 Row("Gatillo de abajo", "dedo mayor: agarrá todo (mundo, cintura, frascos, libros, palancas)", 44) +
@@ -228,7 +228,7 @@ namespace SpellSimulator.Learning
                 Row("B", "deshacer; mantenido + stick der.: gira lo sostenido", 44) +
                 Row("X", "recargar; mantenida: cambia la tinta", 44) +
                 Row("Y", "grimorio", 44) +
-                Row("LB", "arrojar", 44) +
+                Row("LB", "arrojar (mantenido: carga, más lejos)", 44) +
                 Row("RB", "dar vuelta la hoja; mantenido: zoom", 44),
                 "Mando: menú y vista",
                 Row("Cruceta ▲▼", "acercar o alejar lo sostenido; tamaño de la goma", 44) +

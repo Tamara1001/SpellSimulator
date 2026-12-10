@@ -169,6 +169,52 @@ namespace SpellSimulator.Tests
             Assert.IsFalse(TutorialSealMatch.Matches(Ir("earth", "column"), "earth", null), "sigilo solo con un signo de mas");
             var invalid = Ir("earth", "column"); invalid.valid = false;
             Assert.IsFalse(TutorialSealMatch.Matches(invalid, "earth", "column"), "invalido");
+            // archivo26: «region» deja la manifestacion «directed» (antes archive.region no se daba nunca por hecho).
+            Assert.IsTrue(TutorialSealMatch.Matches(Ir("earth", Manifestations.Directed), "earth", "region"), "region = directed");
+            Assert.IsFalse(TutorialSealMatch.Matches(Ir("earth", "crush"), "earth", "region"), "crush no es region");
+        }
+
+        /// <summary>archivo26: cada signo que pide un ejercicio se reconoce por la manifestacion que le da el diccionario.</summary>
+        [Test]
+        public void SelloPedido_SignoSeReconocePorSuManifestacionDelDiccionario()
+        {
+            string dir = Path.Combine(Application.dataPath, "_Project/Data/Dictionary/signs");
+            var manifestation = new Dictionary<string, string>();
+            foreach (string f in Directory.GetFiles(dir, "*.json"))
+            {
+                string json = File.ReadAllText(f);
+                var id = System.Text.RegularExpressions.Regex.Match(json, "\"id\"\\s*:\\s*\"([^\"]+)\"");
+                var man = System.Text.RegularExpressions.Regex.Match(json, "\"manifestation\"\\s*:\\s*\"([^\"]+)\"");
+                if (id.Success) manifestation[id.Groups[1].Value] = man.Success ? man.Groups[1].Value : id.Groups[1].Value;
+            }
+            foreach (var c in TutorialChallenges.All)
+            {
+                if (string.IsNullOrEmpty(c.SignId)) continue;
+                Assert.IsTrue(manifestation.ContainsKey(c.SignId), c.Id + ": el signo " + c.SignId + " no esta en el diccionario");
+                Assert.AreEqual(manifestation[c.SignId], TutorialSealMatch.ManifestationOf(c.SignId), c.Id + ": manifestacion de " + c.SignId);
+            }
+        }
+
+        /// <summary>archivo26: los tutoriales del Archivo ofrecidos piden sellos que existen y un objetivo que se puede cumplir.</summary>
+        [Test]
+        public void Archivo_CadaTutorialOfrecidoTieneSelloYObjetivo()
+        {
+            var ids = new List<string>();
+            foreach (var c in TutorialChallenges.All)
+            {
+                if (c.Site != TutorialChallenges.ArchiveSite || !c.Offered) continue;
+                ids.Add(c.Id);
+                Assert.IsFalse(string.IsNullOrEmpty(c.Sigil), c.Id);
+                Assert.IsTrue(c.Guided, c.Id + ": el Archivo lleva la plantilla dibujada");
+                if (c.Goal == ChallengeGoal.LampLit)
+                {
+                    Vector3 from = c.CanvasAt, to = c.AimPoint;
+                    Assert.IsTrue(LightCatchRules.Hits(from, c.Aim, to), c.Id + ": el papel apunta a la lampara");
+                }
+                if (c.Goal == ChallengeGoal.TargetsMoved || c.Goal == ChallengeGoal.TargetsLifted || c.Goal == ChallengeGoal.WallBroken)
+                    Assert.Greater(c.Targets.Length, 0, c.Id + ": necesita blancos");
+            }
+            CollectionAssert.AreEquivalent(new[] { "archive.light", "archive.levitate", "archive.disperse", "archive.spike", "archive.crush", "archive.region" }, ids);
         }
 
         [Test]

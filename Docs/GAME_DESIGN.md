@@ -119,6 +119,9 @@ trabado o muy lejos, reaparece detrás del jugador cuando nadie lo mira. En mult
 y los demás ven una copia que lo sigue a él, con los mismos gestos, sustos y festejos.
 Además (2026-12-08): **se asusta** y recula si aparece un hechizo muy cerca de él, **festeja** con dos saltos cuando lanzás bien un
 sello y, si te quedás quieta unos segundos, **se acerca curioso** ladeando la cabeza.
+**Se agarra** como los objetos grandes y cuelga de la cabeza. Agarrado **se gira** (2026-12-10) con los mismos controles que lo demás:
+en PC clic derecho + mouse de costado o Shift + rueda, en VR girando la muñeca. Como cuelga, gira solo sobre la vertical. Al soltarlo
+cae y rueda **recto y estirado**, sin que la cola atraviese el piso.
 
 ## Multijugador: contacto entre jugadores (2026-12-08)
 En VR, un **manotazo** rápido (la mano a 2,2 m/s o más) a otro jugador lo empuja hacia donde iba la mano y, en Libre, le saca un poco de vida.
@@ -262,7 +265,7 @@ Esquema (ADR-032/033). Se repasa en el grimorio (Tab → Controles).
 | | Dar vuelta la hoja (sale de la vista completa) / dibujar en lo sostenido: delante de la cara mientras se mantiene, al soltar vuelve a la mano | F / mantener Tab | — / — |
 | | Menú principal y pausa (Ajustes, Controles y ayuda; en VR, interfaz de PC en un panel flotante, rayo + gatillo de arriba) | Esc | Botón Menú (≡) del control izquierdo (manos3, 2026-12-07; antes, clic del stick derecho). Con manos: palma izquierda a la cara + pellizco |
 | | Vista de frente del lienzo apuntado | Tab (vista completa) | Clic del stick derecho |
-| | Arrojar | Q | Con seguimiento de manos, abrir la mano en movimiento |
+| | Arrojar (tiro26: tiro cargado) | Q: un toque tira suave y cerca; mantenela para cargar (llena en 1 s, la carga se ve bajo la mira) y al soltar sale más lejos y más fuerte. Lo pesado sale más lento | Con seguimiento de manos, abrir la mano en movimiento |
 | Moverse (VR) | Girar la vista | Mouse | Stick derecho a los costados: giro a saltos de 45° (por defecto) o suave (grimorio → Opciones → Giro) |
 | Menú | Grimorio en la mano (T: si quedó lejos, vuelve a tu vista; Esc lo cierra) | T | Y (toque): se abre flotando delante. O Gatillo de abajo en la cadera izquierda: se abre en la mano mientras se lo mantiene; soltado lejos queda flotando, junto a la cintura se cierra |
 | | Fijar el grimorio a la vista (pantalla completa) | B | — |
@@ -285,7 +288,7 @@ Esquema (ADR-032/033). Se repasa en el grimorio (Tab → Controles).
 | Girar lo sostenido (clic der. + mouse) | B mantenido + stick derecho |
 | Recargar (R) / cambiar de tinta (V) | X / X mantenida 0,6 s |
 | Grimorio (T) | Y |
-| Arrojar (Q) | LB |
+| Arrojar (Q; mantenido carga el tiro) | LB |
 | Dar vuelta la hoja (F) / zoom (Alt izq.) | RB / RB mantenido |
 | Acercar o alejar lo sostenido, tamaño de la goma (rueda) | Cruceta arriba / abajo (un paso por toque) |
 | Páginas (Z / X) / objeto de la barra (1-2-3) | Cruceta izquierda / derecha: con páginas a mano (cuaderno, libro, grimorio) pasa la hoja; si no, objeto anterior / siguiente |

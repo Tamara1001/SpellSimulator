@@ -73,6 +73,27 @@ namespace SpellSimulator.Tests
         }
 
         [Test]
+        public void ModoDeLasLuces()
+        {
+            Assert.AreEqual(LightmapBakeType.Mixed, BakePolicy.LightModeFor(true, true, false, false), "sol: directa realtime, rebote horneado");
+            Assert.AreEqual(LightmapBakeType.Baked, BakePolicy.LightModeFor(false, true, false, false), "farol fijo de la biblioteca");
+            Assert.AreEqual(LightmapBakeType.Realtime, BakePolicy.LightModeFor(false, false, false, false), "portal o guía apagados al hornear");
+            Assert.AreEqual(LightmapBakeType.Realtime, BakePolicy.LightModeFor(false, true, true, false), "runa que un script anima");
+            Assert.AreEqual(LightmapBakeType.Realtime, BakePolicy.LightModeFor(false, true, false, true), "luz colgada de algo que se mueve");
+        }
+
+        [Test]
+        public void VolumenApvCubreLaZonaJugable()
+        {
+            var b = ProbeVolumeSetup.FitBounds(76f, -1f, 30f);
+            Assert.AreEqual(152f, b.size.x, 1e-4f);
+            Assert.AreEqual(-3f, b.min.y, 1e-4f);
+            Assert.AreEqual(32f, b.max.y, 1e-4f);
+            Assert.AreEqual(ProbeVolumeSetup.MaxHeight, ProbeVolumeSetup.FitBounds(76f, 0f, 500f).size.y, 1e-4f, "acotado: no sube al cielo");
+            Assert.AreEqual(ProbeVolumeSetup.MinHeight, ProbeVolumeSetup.FitBounds(76f, 0f, 1f).size.y, 1e-4f);
+        }
+
+        [Test]
         public void SombraSoloDondeAporta()
         {
             Assert.IsFalse(BakePolicy.CastsShadow(new Vector3(0.2f, 0.25f, 0.15f), "SpellSimulator/StylizedLit", false), "vela o libro quieto");

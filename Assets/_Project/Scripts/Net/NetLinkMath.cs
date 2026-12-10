@@ -22,6 +22,11 @@ namespace SpellSimulator.Net
         public const float EarlyDropSeconds = 5f;
         /// <summary>Una pausa de hace menos de esto se toma como causa del corte.</summary>
         public const float RecentPauseSeconds = 90f;
+        /// <summary>Un hueco entre cuadros de al menos esto se anota como congelamiento (red25b): pausa, pestaña oculta o tirón.</summary>
+        public const float FreezeSeconds = 2f;
+
+        /// <summary>Tope de jugadores que se menciona en «sala llena» (el de la sesión cooperativa).</summary>
+        public const int MaxPlayersHint = 4; // = NetSession.MaxPlayersCoop (acá sin Unity, para el test)
 
         private const char Sep = '|';
         private const int MaxField = 40;
@@ -91,7 +96,7 @@ namespace SpellSimulator.Net
         {
             bool paused = sincePause >= 0 && sincePause <= RecentPauseSeconds && pauseSeconds >= 2;
             if (paused && pauseSeconds >= RelayIdleSeconds * 0.8)
-                return "La app estuvo en pausa " + pauseSeconds.ToString("0") + " s (visor sacado o menú del sistema): Relay corta a los ~10 s sin datos."
+                return "El juego estuvo en pausa o congelado " + pauseSeconds.ToString("0") + " s (visor sacado, menú del sistema o pestaña del navegador oculta): Relay corta a los ~10 s sin datos."
                     + (host ? " Al ser el anfitrión, la sala se cerró para todos." : "");
             bool noReason = string.IsNullOrEmpty(reason);
             if (!noReason && reason.IndexOf("versión", StringComparison.OrdinalIgnoreCase) >= 0) return reason;
@@ -105,9 +110,13 @@ namespace SpellSimulator.Net
         public static string DescribeJoinFailure(string message)
         {
             string m = message ?? "";
-            if (Has(m, "versión") || Has(m, "version")) return m;
-            if (Has(m, "full")) return "La sala está llena.";
-            if (Has(m, "not found") || Has(m, "404") || Has(m, "does not exist")) return "La sala ya no existe (el anfitrión se fue o el código venció).";
+            if (Has(m, "versión") || Has(m, "version") || Has(m, "código")) return m; // ya viene explicado (versión, o código mal escrito)
+            if (Has(m, "full")) return "La sala está llena (son " + MaxPlayersHint + " como máximo).";
+            // salas26: el código no corresponde a ninguna sala (Lobby responde «not found»), o tiene un carácter que no existe en los códigos.
+            if (Has(m, "invalid") && (Has(m, "code") || Has(m, "character")))
+                return "Ese código no existe: revisá las letras y números (son " + RoomCodeMath.Length + ").";
+            if (Has(m, "not found") || Has(m, "404") || Has(m, "does not exist"))
+                return "No hay ninguna sala con ese código: revisalo, o la sala ya se cerró.";
             if (Has(m, "already a member") || Has(m, "already in")) return "Todavía figurás en esa sala de un intento anterior: esperá unos segundos y probá de nuevo.";
             if (Has(m, "rate") || Has(m, "429") || Has(m, "too many")) return "Demasiados intentos seguidos: esperá unos segundos.";
             if (Has(m, "NetworkManager") || Has(m, "network manager") || Has(m, "timed out") || Has(m, "timeout"))

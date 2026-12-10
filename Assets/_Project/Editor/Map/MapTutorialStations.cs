@@ -19,6 +19,8 @@ namespace SpellSimulator.EditorTools.Map
     public static class MapTutorialStations
     {
         public const string StationPrefix = "TutStation_";
+        /// <summary>plumas26: portaplumas de cada atril, a la derecha de quien dibuja (m desde el centro del lienzo) y hacia quien dibuja.</summary>
+        private const float PenSide = 0.75f, PenFront = 0.35f;
         /// <summary>
         /// Lado REAL del papel de las estaciones (m): el del banco con que se midio (LabSealSpec.DefaultPaperSize, 0,45) ajustado a la hoja
         /// valida mas parecida, como hace CanvasDesigns.FixedAt (cuadrada mediana, 0,55). Antes era 0,45 a secas y el marco, la base y el
@@ -131,6 +133,10 @@ namespace SpellSimulator.EditorTools.Map
             var b = Support(root, local, Quaternion.Inverse(root.rotation) * rot, flat, pages.Count > 1, out Vector3 lampTop, out Vector3 btnLocal, !toy);
             var support = MapBuilder.Place(rootName + "_Support", root, MapBuilder.SaveMesh(b.Build("Tut_" + rootName)), material, root.position, root.rotation);
             support.isStatic = true;
+            // plumas26: portaplumas con una pluma al costado derecho de quien dibuja, un poco adelante del lienzo (la runa va a la izquierda).
+            Vector3 penAt = root.TransformPoint(new Vector3(local.x + PenSide, 0f, local.z - PenFront));
+            penAt.y = GroundY(penAt);
+            PenRests.OnPost(root, material, rootName, penAt, root.eulerAngles.y);
             GameObject glow = null;
             if (!toy)
             {

@@ -56,6 +56,7 @@ namespace SpellSimulator.Rendering
         // contorno23: los cascos de mallas planas de una cara (el Quad de los lienzos) van con este material, que se dibuja de los dos lados.
         private Material flatMaterial;
         private static readonly int CullId = Shader.PropertyToID("_Cull");
+        private static readonly int ClipFaceId = Shader.PropertyToID("_ClipFace");
 
         /// <summary>
         /// Tamaño (m) de la pieza mas grande de <paramref name="go"/> en sus propios ejes (caja local de la malla por la escala), no la caja
@@ -89,6 +90,8 @@ namespace SpellSimulator.Rendering
             {
                 flat = new Material(normal) { name = normal.name + " (plano)", hideFlags = HideFlags.DontSave };
                 flat.SetFloat(CullId, (float)UnityEngine.Rendering.CullMode.Off);
+                // contorno26: el casco plano no pinta adentro de la hoja (tapaba la tinta en PC); solo queda el borde.
+                flat.SetFloat(ClipFaceId, 1f);
             }
             return flat;
         }

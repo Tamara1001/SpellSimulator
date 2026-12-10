@@ -113,6 +113,19 @@ namespace SpellSimulator.Tests
         }
 
         [Test]
+        public void CayendoORodando_VaRecto_AgarradoNo()
+        {
+            Assert.IsTrue(BrushbuddyPoseMath.Tumbling(BuddyState.Airborne, false), "lo soltaron o lo tiró el viento: recto");
+            Assert.IsFalse(BrushbuddyPoseMath.Tumbling(BuddyState.Airborne, true), "agarrado cuelga de la mano");
+            Assert.IsFalse(BrushbuddyPoseMath.Tumbling(BuddyState.Idle, false));
+            Assert.IsFalse(BrushbuddyPoseMath.Tumbling(BuddyState.Flee, false));
+            Assert.AreEqual(0f, BrushbuddyPoseMath.TumbleKeep(1f), 1e-6f, "rodando no queda nada de la pose: el cuerpo estirado");
+            Assert.AreEqual(1f, BrushbuddyPoseMath.TumbleKeep(0f), 1e-6f, "en el piso, la pose entera");
+            Assert.AreEqual(0.5f, BrushbuddyPoseMath.TumbleKeep(0.5f), 1e-6f, "transición continua");
+            Assert.Greater(BrushbuddyPoseMath.TumbleBlend * 0.25f, 1f, "en un cuarto de segundo ya está recto (antes de tocar el piso)");
+        }
+
+        [Test]
         public void ADosPatas_ARatos_NoSiempreNiNunca()
         {
             int on = 0, n = 400;

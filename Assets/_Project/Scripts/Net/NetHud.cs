@@ -63,7 +63,7 @@ namespace SpellSimulator.Net
             {
                 roomCode = s.JoinCode;
                 if (!string.IsNullOrEmpty(roomCode))
-                    Player.Hud.Notify("net.room", "Sala " + roomCode + (vr ? ".\nJugadores y código: grimorio, «Jugadores»." : ".\nJ: jugadores y código de la sala."), 6f);
+                    Player.Hud.Notify("net.room", "Sala " + RoomCodeMath.Display(roomCode) + (vr ? ".\nJugadores y código: grimorio, «Jugadores»." : ".\nJ: jugadores y código de la sala."), 6f);
                 rosterRefreshAt = 0f;
             }
             if (players != roomPlayers)

@@ -23,6 +23,7 @@ namespace SpellSimulator.UI
         private TextField netName, netCode;
         private Toggle netInk;
         private Toggle netDestructible; // destruible22: «Mundo destruible», armado por codigo debajo de «Tinta limitada»
+        private Toggle netPrivate; // salas26: «Sala privada», armado por codigo debajo de «Mundo destruible»
         private Label netStatus, multiplayerSub, netLeftTitle, netHere, netHereSub, roomPreview;
         private float netRevealAt = -1f, netHideAt = -1f;
         private bool netBusy;
@@ -77,6 +78,7 @@ namespace SpellSimulator.UI
             On(netBack, CloseNet);
             if (netInk != null) netInk.RegisterValueChangedCallback(e => NetCast.CoopInk = e.newValue);
             BuildDestructibleOption();
+            BuildPrivateOption();
             On(netHost, HostClicked);
             On(netJoin, JoinClicked);
             On(netLeave, LeaveClicked);
@@ -86,9 +88,10 @@ namespace SpellSimulator.UI
             menu.Q("net-backdrop").RegisterCallback<ClickEvent>(_ => CloseNet());
             netCode.RegisterValueChangedCallback(e =>
             {
-                string up = e.newValue.ToUpperInvariant();
+                string up = RoomCodeMath.Normalize(e.newValue); // salas26: sin espacios, guiones ni minúsculas
                 if (up != e.newValue) netCode.SetValueWithoutNotify(up);
             });
+            netCode.maxLength = RoomCodeMath.MaxTyped;
             netName.RegisterValueChangedCallback(e => UpdateRoomPreview(e.newValue));
             foreach (var b in new[] { netHost, netJoin, netLeave, netBack, netReconnect, roomsRefresh, codeToggle })
                 HoverFocus(b);
@@ -220,7 +223,7 @@ namespace SpellSimulator.UI
             if (!PlatformDetector.IsVR || field == null || !field.enabledInHierarchy || !TouchScreenKeyboard.isSupported) return;
             if (keyboard != null && keyboard.active && keyboardField == field) return;
             keyboardField = field;
-            string hint = field == netCode ? "Código de la sala" : "Tu nombre";
+            string hint = field == netCode ? "Código de la sala (" + RoomCodeMath.Length + " letras y números)" : "Tu nombre";
             keyboard = TouchScreenKeyboard.Open(field.value ?? "", TouchScreenKeyboardType.ASCIICapable, false, false, false, false, hint, field.maxLength);
         }
 
@@ -230,7 +233,7 @@ namespace SpellSimulator.UI
             if (keyboard == null || keyboardField == null) return;
             string text = keyboard.text ?? "";
             if (keyboardField.maxLength > 0 && text.Length > keyboardField.maxLength) text = text.Substring(0, keyboardField.maxLength);
-            if (keyboardField == netCode) text = text.ToUpperInvariant();
+            if (keyboardField == netCode) text = RoomCodeMath.Normalize(text);
             if (text != keyboardField.value) keyboardField.value = text;
             if (keyboard.status == TouchScreenKeyboard.Status.Visible) return;
             if (keyboardField == netName) SaveName();
@@ -322,6 +325,26 @@ namespace SpellSimulator.UI
             });
         }
 
+        /// <summary>
+        /// salas26: opción «Sala privada» al crear la sala, con el mismo formato que «Tinta limitada». La sala privada no aparece en el
+        /// buscador: se entra solo con el código, que el anfitrión ve en «Tu sala» y en el botón de Multijugador del menú de pausa.
+        /// </summary>
+        private void BuildPrivateOption()
+        {
+            VisualElement after = netDestructible != null ? netDestructible.parent : netInk != null ? netInk.parent : null;
+            VisualElement block = after != null ? after.parent : null;
+            if (block == null) return;
+            var option = new VisualElement();
+            option.AddToClassList("mm-net-option");
+            netPrivate = new Toggle("Sala privada") { name = "net-private", value = false };
+            netPrivate.AddToClassList("mm-net-toggle");
+            var note = new Label("No aparece en la lista: entra solo quien tenga el código. Lo vas a ver acá y en la pausa.");
+            note.AddToClassList("mm-net-note");
+            option.Add(netPrivate);
+            option.Add(note);
+            block.Insert(block.IndexOf(after) + 1, option);
+        }
+
         private void RefreshNetView()
         {
             NetSession s = NetSession.Exists ? NetSession.Instance : null;
@@ -339,6 +362,7 @@ namespace SpellSimulator.UI
                 Show(netDestructible.parent, !connected);
                 netDestructible.SetValueWithoutNotify(Core.DestructibleWorld.Saved);
             }
+            if (netPrivate != null) Show(netPrivate.parent, !connected);
             if (netLeftTitle != null) netLeftTitle.text = connected ? "Tu sala" : duelIntent ? "Crear duelo" : "Crear sala";
             netName.SetEnabled(!connected && !connecting);
             netHost.SetEnabled(!connecting);
@@ -362,12 +386,18 @@ namespace SpellSimulator.UI
             string room = !string.IsNullOrEmpty(currentRoom) ? currentRoom : s != null && s.IsHost ? NetRoomPick.RoomName(NetSession.PlayerName) : null;
             if (connected)
             {
-                if (netHere != null) netHere.text = s.IsHost ? "Sos el anfitrión" : room != null ? "Estás en la sala de " + MainMenuRoomText.HostOf(room) : "Estás en una sala";
-                if (netHereSub != null) netHereSub.text = s.IsHost
-                    ? "Tu sala aparece en la lista de los demás como «" + MainMenuRoomText.HostOf(room) + "»."
-                    : "Al salir, el mundo vuelve a su estado inicial.";
+                bool hidden = s.IsHost && s.IsPrivateRoom;
+                string code = RoomCodeMath.Display(s.JoinCode);
+                if (netHere != null) netHere.text = s.IsHost ? (hidden ? "Sos el anfitrión · sala privada" : "Sos el anfitrión")
+                    : room != null ? "Estás en la sala de " + MainMenuRoomText.HostOf(room) : "Estás en una sala";
+                // salas26: el anfitrión ve el código para dictarlo (en la privada es la única forma de entrar).
+                if (netHereSub != null) netHereSub.text = !s.IsHost ? "Al salir, el mundo vuelve a su estado inicial."
+                    : hidden ? RoomCodeMath.HostLine(s.JoinCode, true)
+                    : "Tu sala aparece en la lista de los demás como «" + MainMenuRoomText.HostOf(room) + "»." + (code.Length > 0 ? " Código: " + code : "");
                 netStatus.text = "";
-                SetMultiplayerStatus(room != null ? "En la sala de " + MainMenuRoomText.HostOf(room) + " · tocá para salir" : "En una sala · tocá para salir");
+                // El botón de Multijugador del menú (también en la pausa) lleva el código de la sala privada.
+                SetMultiplayerStatus(hidden && code.Length > 0 ? "Sala privada · código " + code + " · tocá para salir"
+                    : room != null ? "En la sala de " + MainMenuRoomText.HostOf(room) + " · tocá para salir" : "En una sala · tocá para salir");
             }
             else if (connecting) { netStatus.text = "Conectando…"; }
             else if (s != null && s.State == NetState.Failed)
@@ -463,7 +493,7 @@ namespace SpellSimulator.UI
             s.Changed -= RefreshNetView; s.Changed += RefreshNetView;
             netStarted = true;
             currentRoom = NetRoomPick.RoomName(NetSession.PlayerName);
-            bool ok = await s.HostAsync();
+            bool ok = await s.HostAsync(NetSession.MaxPlayersCoop, netPrivate != null && netPrivate.value);
             if (!ok) netStarted = false;
             else if (state == State.Net) EnterGameFromNet();
         }
@@ -475,6 +505,15 @@ namespace SpellSimulator.UI
             if (string.IsNullOrWhiteSpace(netCode.value))
             {
                 netStatus.text = "Elegí una sala de la lista o escribí su código.";
+                Show(netStatus, true);
+                ShowCodeRow(true);
+                return;
+            }
+            // salas26: lo que seguro está mal (muy corto) se avisa sin consultar al servicio.
+            string problem = RoomCodeMath.Problem(netCode.value);
+            if (problem != null)
+            {
+                netStatus.text = problem;
                 Show(netStatus, true);
                 ShowCodeRow(true);
                 return;

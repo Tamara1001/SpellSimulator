@@ -118,6 +118,9 @@ namespace SpellSimulator.UI
         // Mira de Lucio: 0 apagada, 1 idle, 2 selected; -1 sin pintar todavía.
         private VisualElement crosshair;
         private int crosshairState = -1;
+        // tiro26: barrita de carga del tiro (Q mantenida) bajo la mira; se arma por codigo (no toca el UXML).
+        private VisualElement throwBar, throwFill;
+        private int throwShown = -2;
         private float pruneTimer, nameTimer, blinkTimer;
         private bool blinkOn;
 
@@ -267,6 +270,7 @@ namespace SpellSimulator.UI
             hoverHintsShown = null;
             crosshair = root.Q("crosshair");
             crosshairState = -1;
+            BuildThrowBar();
             context = root.Q("context");
             ctxMain = root.Q("ctx-main");
             ctxSec = root.Q("ctx-sec");
@@ -556,6 +560,7 @@ namespace SpellSimulator.UI
         private void UpdateHover()
         {
             UpdateCrosshair();
+            UpdateThrowCharge();
             // Pistas junto a la mira ("E: Agarrar | V: Vista completa | R: Recargar tinta"), con keycaps como el resto de la HUD. Salen
             // cuando el jugador se frena mirando lo mismo (ShownHoverHints, tooltips13); antes la mira ya avisa con «selected».
             string hints = interactor != null && !FocusMode.Active ? interactor.ShownHoverHints : "";
@@ -578,6 +583,59 @@ namespace SpellSimulator.UI
             bool hover = on && interactor != null && (interactor.HoverInteractable || interactor.HoveredObject != null);
             ApplyCrosshair(on ? (hover ? 2 : 1) : 0);
         }
+
+        private const string ThrowBarName = "throw-charge";
+        private const float ThrowBarWidth = 26f, ThrowBarHeight = 3f, ThrowBarGap = 11f;
+
+        /// <summary>tiro26: arma (una vez) la barrita de carga del tiro, centrada bajo la mira, apagada.</summary>
+        private void BuildThrowBar()
+        {
+            throwShown = -2;
+            VisualElement parent = crosshair != null ? crosshair.parent : null;
+            if (parent == null) { throwBar = throwFill = null; return; }
+            throwBar = parent.Q(ThrowBarName);
+            if (throwBar == null)
+            {
+                throwBar = new VisualElement { name = ThrowBarName, pickingMode = PickingMode.Ignore };
+                IStyle s = throwBar.style;
+                s.position = Position.Absolute;
+                s.left = Length.Percent(50f);
+                s.top = Length.Percent(50f);
+                s.width = ThrowBarWidth;
+                s.height = ThrowBarHeight;
+                s.marginLeft = -ThrowBarWidth * 0.5f;
+                s.marginTop = ThrowBarGap;
+                s.backgroundColor = new Color(0f, 0f, 0f, 0.35f);
+                s.borderTopLeftRadius = s.borderTopRightRadius = s.borderBottomLeftRadius = s.borderBottomRightRadius = ThrowBarHeight * 0.5f;
+                s.overflow = Overflow.Hidden;
+                s.display = DisplayStyle.None;
+                var fill = new VisualElement { pickingMode = PickingMode.Ignore };
+                fill.style.height = Length.Percent(100f);
+                fill.style.width = Length.Percent(0f);
+                fill.style.backgroundColor = new Color(1f, 0.95f, 0.82f, 0.9f); // crema, como el contorno de lo apuntado
+                throwBar.Add(fill);
+                parent.Add(throwBar);
+            }
+            throwFill = throwBar.childCount > 0 ? throwBar[0] : null;
+        }
+
+        /// <summary>
+        /// tiro26: con Q mantenida (y algo para arrojar) la barrita bajo la mira se llena con la carga del tiro. Solo toca el estilo
+        /// cuando cambia el valor redondeado (sin GC por frame). Un toque no la muestra. Público para el harness.
+        /// </summary>
+        public void UpdateThrowCharge()
+        {
+            if (throwBar == null || throwFill == null) return;
+            float charge = interactor != null && !FocusMode.Active ? interactor.ThrowChargeShown : -1f;
+            int q = charge < 0f ? -1 : Mathf.RoundToInt(Mathf.Clamp01(charge) * 50f);
+            if (q == throwShown) return;
+            throwShown = q;
+            throwBar.style.display = q < 0 ? DisplayStyle.None : DisplayStyle.Flex;
+            if (q >= 0) throwFill.style.width = Length.Percent(q * 2f);
+        }
+
+        /// <summary>tiro26: carga que muestra la barrita (harness): -1 apagada, si no 0 a 1.</summary>
+        public float ThrowChargeDisplayed => throwShown < 0 ? -1f : throwShown / 50f;
 
         /// <summary>Pinta la mira: 0 apagada, 1 idle, 2 selected. Público para el harness.</summary>
         public void ApplyCrosshair(int state)

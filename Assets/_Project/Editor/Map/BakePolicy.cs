@@ -90,6 +90,22 @@ namespace SpellSimulator.EditorTools.Map
             return longest >= OccluderMinLongSide && second >= OccluderMinSecondSide;
         }
 
+        /// <summary>
+        /// luz26c: modo de una luz con las Adaptive Probe Volumes.
+        /// <list type="bullet">
+        /// <item>El sol: Mixed (Baked Indirect): directa y sombras realtime, el rebote horneado en las probes.</item>
+        /// <item>Las fijas (prendidas al hornear, que ningún script guarda y que no se mueven): Baked, salen del costo realtime y su luz
+        /// queda en las probes.</item>
+        /// <item>El resto (apagadas al hornear, guardadas por un script que las prende o anima, o colgadas de algo que se mueve): Realtime.</item>
+        /// </list>
+        /// </summary>
+        public static LightmapBakeType LightModeFor(bool directional, bool enabledAtBake, bool referencedByScript, bool moves)
+        {
+            if (directional) return LightmapBakeType.Mixed;
+            if (!enabledAtBake || referencedByScript || moves) return LightmapBakeType.Realtime;
+            return LightmapBakeType.Baked;
+        }
+
         /// <summary>luz26a: lado mayor por debajo del cual un objeto quieto no proyecta sombra (su sombra no se distingue y cuesta un draw en el pase de sombras).</summary>
         public const float SmallCaster = 0.35f;
 

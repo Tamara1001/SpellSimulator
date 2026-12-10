@@ -1,5 +1,36 @@
 # PC1: lo que falta después de mergear main (tandas 5, 6, 7 y 8a de la PC2; arriba, las builds intermedias)
 
+> ## **BUILD TANDA 26 (la que pidió Tamara), commit más nuevo de main**
+>
+> Encima de la de prueba multijugador. Cada arreglo tiene su `Logs/tanda/<tanda>.md`. En la PC2: compilado, shaders sin errores
+> en Unity y EditMode completo **2079/2079**. Sin Play ni Build.
+>
+> Qué entra:
+> - **ctrlz25:** Ctrl solo agacha si se mantiene 0,2 s solo; Ctrl+Z/Y y Tab no agachan ni mueven brazos.
+> - **altura25b:** los gigantes. En PC la altura se medía de la cámara del menú (~2×); ahora todos 1,75 m y se ignoran alturas raras por red.
+>   **Para decidir con Tamara:** la cámara de PC sigue a ~2,0 m de los pies (`CameraRootPC`) contra ojos del avatar a 1,75 m.
+> - **red25b:** WebGL con `ExplicitlyThrownExceptionsOnly` (lo que tiraba «Uncaught»), un `.jspre` filtra «not granted», Quest con la cola
+>   de 512 como WebGL, detector de congelamientos.
+> - **salas26:** salas privadas con código. **tiro26:** tiro cargado con Q (PC/WEB). **lentes26:** las lentes leen lienzos sin lanzar.
+> - **contorno26:** el contorno no tapa la tinta en papeles y atriles. **archivo26:** la lámpara se enciende 150 s; `archive.region` se completa.
+> - **brushbuddy26:** se rota agarrado y rueda recto. **plumas26:** portaplumas junto a cada lienzo de tutorial y tintero (necesita Build).
+> - **rendimiento25a:** Quest Media sin SSAO, follaje de Quest/Web más cerca, sello más barato al dibujar.
+> - **Luz (luz26a/b/c):** niebla desde 40 m y menos sombras chicas; la lejanía con luz horneada en vértices (`StylizedFar`); **APV**: el GI
+>   se hornea solo a probes (sin lightmaps), sol en Mixed › Baked Indirect, luces fijas horneadas, las que prende un script siguen realtime.
+>   Los RPAsset PC y Mobile pasan a APV **por código** en el Build (tabla para Damián en `luz26c.md`; ese ruido del RPAsset sí va en el commit).
+>
+> Pasos:
+> 1. `git fetch` y llevar la copia a `origin/main`.
+> 2. **`MapBuilder.Build()`**: en el log, `[Luz] GI horneado solo a probes (APV, luz26c)…` y el horneado lejano de luz26b. Revisar la consola:
+>    **ningún shader magenta** (StylizedLit, StylizedFoliage, StylizedFar, OutlineHighlight).
+> 3. **Lighting › Generate Lighting** (crea el Baking Set la primera vez; valores por defecto). Anotar el tamaño APV (esperado 2–6 MB) y que
+>    no haya lightmaps. Mirar interiores de torre, lab y bosque (más oscuros y cálidos) y que runas, portales y faroles se sigan prendiendo.
+>    Si queda muy oscuro o hay fugas: ver «Riesgos» de `luz26c.md`. Guardar escena y commitear escena, `Art/Generated`, RPAssets y datos APV.
+> 4. EditMode, Play Smoke (líneas «plumas26» y las anteriores) y builds de **Quest, PC, WebGL y bots del mismo commit**.
+> 5. **WebGL a itch:** subirla y recargar con **Ctrl+F5**. Si el Quest se sigue cortando: `adb logcat -d -s Unity > quest_log.txt` (ver `red25b.md`).
+> 6. Probar: Ctrl+Z dibujando, altura de jugadores en red y espejo, mano con objeto vista por otro, salas privadas, tiro con Q,
+>    lentes en el lab, lámpara del Archivo, contorno sobre lienzos de la torre, Brushbuddy rotar/rodar, plumas cerca de cada lienzo.
+>
 > ## **BUILD PRUEBA MULTIJUGADOR (hoy), commit más nuevo de main (con mpbarrido25)**
 >
 > **Sumado después:** mpbarrido25a, b y c (ver sus `.md` en `Logs/tanda`): cada jugador en su lugar del nexo, el desmayo suelta lo

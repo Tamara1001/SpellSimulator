@@ -494,7 +494,10 @@ namespace SpellSimulator.World.Companion
                 fromHand = true;
                 measureRelease = false;
                 Enter(BuddyState.Airborne);   // la copia de red patalea; en la mano no decide nada (Update)
-                body.constraints = RigidbodyConstraints.FreezeRotation;   // la cápsula queda acostada; el modelo cuelga (BrushbuddyRig)
+                // La cápsula queda acostada y el modelo cuelga (BrushbuddyRig). brushbuddy26 (Tamara: «al agarrarlo no se puede rotar»): antes
+                // se congelaba toda la rotación y se lo giraba solo hacia el jugador; ahora gira sobre la vertical y lo gira quien lo sostiene
+                // como a los demás objetos (ObjectMover / Player.HeldYawMath: arranca mirándolo).
+                body.constraints = RigidbodyConstraints.FreezeRotationX | RigidbodyConstraints.FreezeRotationZ;
                 return;
             }
             body.constraints = RigidbodyConstraints.None;   // cae dando vueltas, como con el viento; al aterrizar se endereza (Enter)
@@ -505,17 +508,14 @@ namespace SpellSimulator.World.Companion
             if (player != null && player.Root != null) IgnorePlayer(player.Root);   // ObjectMover acaba de devolverle el choque
         }
 
-        /// <summary>Agarrado: el movedor lo lleva; acá solo se gira (acostado) para que la panza, y la cara colgando, miren al jugador.</summary>
+        /// <summary>
+        /// Agarrado: el movedor lo lleva y lo gira (brushbuddy26: sobre la vertical, con los controles de rotar; arranca mirando a quien
+        /// lo sostiene). Acá no decide nada.
+        /// </summary>
         private void HoldStep(float dt)
         {
             GroundSpeed = 0f;
             senses.AirTime = 0f;
-            IPlayerContext player = PlayerRegistry.Local;
-            if (player == null || player.Root == null) return;
-            Transform head = player.Head != null ? player.Head : player.Root;
-            Vector3 face = head.position - body.position; face.y = 0f;
-            if (face.sqrMagnitude > 1e-4f)
-                body.MoveRotation(Quaternion.RotateTowards(body.rotation, Quaternion.LookRotation(face.normalized, Vector3.up), TurnSpeed * dt));
         }
 
         /// <summary>Tocó el piso después de que lo soltaron: dejado con cuidado se alegra (dos saltitos); tirado se asusta.</summary>

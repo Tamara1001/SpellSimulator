@@ -46,6 +46,21 @@ namespace SpellSimulator.Rendering
                                                      && Mathf.Max(extents.x, Mathf.Max(extents.y, extents.z)) > 1e-4f;
 
         /// <summary>
+        /// contorno26: ¿el pixel del casco de una malla plana se descarta? Si, cuando cae ADENTRO de la malla original (<paramref name="local"/>:
+        /// su posicion local relativa al centro de la caja; <paramref name="extents"/>: la media caja). El casco de una hoja queda en el mismo
+        /// plano que la hoja y el Offset del shader solo lo corre un pelo: en PC, dibujando sobre un papel del tutorial, el dorado a veces
+        /// ganaba el empate de profundidad y tapaba la tinta. Adentro manda la hoja; del casco solo queda el borde que sobresale. El eje sin
+        /// espesor no cuenta; sin caja no se recorta. Es la regla del fragment de OutlineHighlight.shader (_ClipFace), solo en mallas planas.
+        /// </summary>
+        public static bool ClipsFace(Vector3 local, Vector3 extents)
+        {
+            if (Mathf.Max(extents.x, Mathf.Max(extents.y, extents.z)) <= 1e-5f) return false;
+            return Inside(local.x, extents.x) && Inside(local.y, extents.y) && Inside(local.z, extents.z);
+        }
+
+        private static bool Inside(float v, float extent) => extent <= 1e-5f || Mathf.Abs(v) < extent;
+
+        /// <summary>
         /// espejo25: ¿una pieza con un material en esta cola queda SIN casco? Los pases del espejo falso (marca, borrado, cuarto y cuerpos
         /// reflejados, sello: <see cref="World.FakeMirrorMath.MarkQueue"/> a <see cref="World.FakeMirrorMath.SealQueue"/>) dependen del
         /// stencil de la luna. El casco no lo mira: el del cuarto reflejado (una malla del cuarto entero, detras del vidrio) se dibujaba

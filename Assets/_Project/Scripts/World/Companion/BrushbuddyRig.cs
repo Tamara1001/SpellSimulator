@@ -74,6 +74,7 @@ namespace SpellSimulator.World.Companion
         private const float HeldLegs = 25f;       // patalea, más tranquilo que en el aire (50)
         private float phase, humpPhase, lift, shiver, wiggle, lookWeight, idleWeight;
         private float erect = 1f;   // brushbuddy23: nace erguido
+        private float tumble;       // brushbuddy26: 1 = cae o rueda (recto y estirado, BrushbuddyPoseMath.Tumbling)
         private float biped;        // brushbuddy23b: 0 en 4 patas, 1 en 2 patas (sigue la transición)
         private float sinceSeen = 99f, sinceHappy = 99f, happyCooldown, sinceStartle = 99f;
         private bool wasSeen, celebrating;
@@ -208,6 +209,10 @@ namespace SpellSimulator.World.Companion
             bool held = local != null && local.IsHeld;
             if (held) air = false;   // agarrado está en Airborne (para la red), pero cuelga tranquilo
             hang = Mathf.MoveTowards(hang, held ? 1f : 0f, dt * BrushbuddyGrabMath.BlendSpeed);
+            // brushbuddy26 (Tamara: «al caer y rodar no está recto, entonces su cola se entierra»): la cápsula que rueda es recta; el modelo
+            // también, así nada sale de ella ni atraviesa el piso. Se estira rápido (lo tiran y en medio segundo ya toca el piso).
+            tumble = Mathf.MoveTowards(tumble, BrushbuddyPoseMath.Tumbling(st, held) ? 1f : 0f, dt * BrushbuddyPoseMath.TumbleBlend);
+            float keep = BrushbuddyPoseMath.TumbleKeep(tumble);
             float walk = Mathf.Clamp01(speed / BrushbuddyBrain.FollowSpeed);
             float sideAmp = walk * (flee ? SideAngleFlee : SideAngle);
             float humpAmp = air ? 0f : walk * (flee ? HumpAngleFlee : HumpAngle);
@@ -283,7 +288,10 @@ namespace SpellSimulator.World.Companion
                            + BrushbuddyMotion.CaterpillarPitch(humpPhase, i, humpAmp)
                            + BrushbuddyMotion.Breath(t, i) * idleWeight
                            + (neck ? headPitch - BrushbuddyMotion.StartleDuck * fright - (held ? HeldNeckBend : 0f) : 0f);
-                if (air) up += 14f * Mathf.Sin(phase * 0.7f + i * 0.8f);   // se enrosca y estira en el aire
+                // brushbuddy26: en el aire ya no se enrosca (la cola salía de la cápsula); cayendo o rodando va recto.
+                up *= keep;
+                yaw *= keep;
+                stand *= keep;
                 // El cuello y la cabeza cabecean primero y giran después: el «no» y el mirar alrededor van sobre el eje que queda vertical
                 // (brushbuddy23b: según lo que ya cabeceó todo lo de atrás, en 4 o en 2 patas; BrushbuddyPoseMath.TwistAxis). El resto, como siempre.
                 pitchSoFar += stand;
@@ -291,7 +299,7 @@ namespace SpellSimulator.World.Companion
                     ? spineRest[i] * Quaternion.AngleAxis(UpSign * up, spineRight[i])
                       * Quaternion.AngleAxis(yaw, BrushbuddyPoseMath.TwistAxis(spineUp[i], spineForward[i], pitchSoFar))
                     : spineRest[i] * Quaternion.AngleAxis(yaw, spineUp[i]) * Quaternion.AngleAxis(UpSign * up, spineRight[i]);
-                if (head && tilt != 0f) r *= Quaternion.AngleAxis(tilt, BrushbuddyPoseMath.TiltAxis(spineUp[i], spineForward[i], pitchSoFar));   // ladea la cabeza
+                if (head && tilt != 0f) r *= Quaternion.AngleAxis(tilt * keep, BrushbuddyPoseMath.TiltAxis(spineUp[i], spineForward[i], pitchSoFar));   // ladea la cabeza
                 spine[i].localRotation = r;
             }
 

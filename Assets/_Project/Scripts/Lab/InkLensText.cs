@@ -78,12 +78,30 @@ namespace SpellSimulator.Lab
             return valid ? GoodColor : BadColor;
         }
 
+        /// <summary>
+        /// lentes26: encabezado de un lienzo leido sin lanzar (atril, papel del laboratorio, lienzo de tutorial): dice si saldria algo al lanzarlo.
+        /// </summary>
+        public static string PreviewHeading(bool valid, bool active)
+        {
+            if (!valid) return "Lectura sin lanzar · ilegible";
+            return active ? "Lectura sin lanzar · saldría" : "Lectura sin lanzar · no saldría";
+        }
+
         /// <summary>Encabezado + cuerpo ya armado. Limpia <paramref name="sb"/>. <paramref name="nested"/> &gt; 1 = sello compuesto.</summary>
         public static void ComposeCanvas(StringBuilder sb, SealPhase phase, bool valid, bool active, int nested, string body)
+            => ComposeCanvas(sb, phase, valid, active, nested, body, false);
+
+        /// <summary>
+        /// Como el de arriba; con <paramref name="preview"/> (lentes26) la lectura es de un lienzo sin lanzar y el encabezado es
+        /// <see cref="PreviewHeading"/> en vez del de la fase del sello.
+        /// </summary>
+        public static void ComposeCanvas(StringBuilder sb, SealPhase phase, bool valid, bool active, int nested, string body, bool preview)
         {
             if (sb == null) return;
             sb.Clear();
-            sb.Append("<b><color=").Append(HeadingColor(phase, valid)).Append('>').Append(Heading(phase, valid, active)).Append("</color></b>");
+            string heading = preview ? PreviewHeading(valid, active) : Heading(phase, valid, active);
+            string color = preview ? (valid ? GoodColor : BadColor) : HeadingColor(phase, valid);
+            sb.Append("<b><color=").Append(color).Append('>').Append(heading).Append("</color></b>");
             if (nested > 1) { sb.Append("  <color=").Append(LabelColor).Append(">("); AppendInt(sb, nested); sb.Append(" círculos)</color>"); }
             if (!string.IsNullOrEmpty(body)) sb.Append('\n').Append(body);
         }
