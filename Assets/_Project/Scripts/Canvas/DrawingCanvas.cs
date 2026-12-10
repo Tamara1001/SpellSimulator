@@ -381,18 +381,20 @@ namespace SpellSimulator.Canvas
 
         private void StampTo(Vector2 uv, bool isNewStroke)
         {
+            // rendimiento25: el tamanio del sello se calcula una vez por tramo y no por sello (un sello completo son 1.000-3.000
+            // sellos al redibujar; cada calculo leia la escala del transform).
+            Vector2 stamp = StampSizeUV();
             if (isNewStroke)
             {
-                Stamp(uv);
+                Stamp(uv, stamp);
             }
             else
             {
                 // Espaciado entre sellos: el menor entre el fijo y un cuarto del pincel (si no, un trazo rapido o un
                 // pincel ancho queda punteado).
-                Vector2 stamp = StampSizeUV();
                 float spacing = Mathf.Min(1f / lerpStepsPerUnit, Mathf.Max(1e-4f, Mathf.Min(stamp.x, stamp.y) * StampSpacingFraction));
                 int steps = Mathf.Max(1, Mathf.CeilToInt(Vector2.Distance(lastDrawPosition, uv) / spacing));
-                for (int i = 1; i <= steps; i++) Stamp(Vector2.Lerp(lastDrawPosition, uv, (float)i / steps));
+                for (int i = 1; i <= steps; i++) Stamp(Vector2.Lerp(lastDrawPosition, uv, (float)i / steps), stamp);
             }
             lastDrawPosition = uv;
         }
@@ -410,9 +412,8 @@ namespace SpellSimulator.Canvas
             return new Vector2(brushSize / Mathf.Max(0.01f, transform.localScale.x), brushSize / Mathf.Max(0.01f, transform.localScale.y));
         }
 
-        private void Stamp(Vector2 uv)
+        private void Stamp(Vector2 uv, Vector2 stamp)
         {
-            Vector2 stamp = StampSizeUV();
             float sizeX = stamp.x, sizeY = stamp.y;
             var rect = new Rect(uv.x - sizeX * 0.5f, 1f - uv.y - sizeY * 0.5f, sizeX, sizeY);
             Graphics.DrawTexture(rect, Texture2D.whiteTexture, stampOverride != null ? stampOverride : brushMaterial);

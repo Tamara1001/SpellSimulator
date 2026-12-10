@@ -11,13 +11,16 @@ namespace SpellSimulator.Tests
         [Test]
         public void Visor_PorDefectoLlevaBrilloHdrYPostProcesoDelNivel()
         {
-            int expected = GraphicsOptions.PostLow;
+            // rendimiento25: Baja y Media en Bajo (sin oclusion ambiental), Alta en Alto.
+            int[] expected = { GraphicsOptions.PostLow, GraphicsOptions.PostLow, GraphicsOptions.PostHigh };
             foreach (GraphicsQualityLevel level in System.Enum.GetValues(typeof(GraphicsQualityLevel)))
             {
                 var p = GraphicsOptions.Resolve(GraphicsPlatform.Vr, level, A, A, A, A, A);
                 Assert.IsTrue(p.Bloom && p.Hdr && p.PostProcess, level.ToString());
-                Assert.AreEqual(expected++, p.PostQuality, level.ToString());
+                Assert.AreEqual(expected[(int)level], p.PostQuality, level.ToString());
             }
+            Assert.IsFalse(VrPostPolicy.AmbientOcclusion(GraphicsOptions.Resolve(GraphicsPlatform.Vr, GraphicsQualityLevel.Medium, A, A, A, A, A).PostQuality),
+                "en Media la AO queda para quien la pida");
         }
 
         [Test]

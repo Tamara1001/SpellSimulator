@@ -141,15 +141,18 @@ namespace SpellSimulator.Rendering
                     return l == 2 ? 1 : 0;
                 // PC y visor: bajo / medio / alto (post-vr19: en el visor el nivel también decide AO y pases, ver VrPostPolicy);
                 // WebGL: apagado en Baja.
+                // rendimiento25: en el visor, Media queda en Bajo (sin oclusion ambiental, 1,5-4 ms en Quest; ver VrPostPolicy); la AO va en Alta.
                 case GraphicsSetting.PostProcess:
-                    if (platform == GraphicsPlatform.Pc || platform == GraphicsPlatform.Vr) return l + 1;
+                    if (platform == GraphicsPlatform.Pc) return l + 1;
+                    if (platform == GraphicsPlatform.Vr) return l == 2 ? PostHigh : PostLow;
                     return l;
                 case GraphicsSetting.Outline:
                     if (platform == GraphicsPlatform.Pc) return l == 0 ? 0 : 2;
                     if (platform == GraphicsPlatform.Vr) return l == 0 ? 0 : 1;
                     return l;
-                // Alta dibuja todo, como siempre; Media hasta 80 m y Baja hasta 50 m.
-                case GraphicsSetting.Foliage: return l + 1;
+                // PC: Alta dibuja todo, como siempre; Media hasta 80 m y Baja hasta 50 m. rendimiento25: visor y navegador, un escalon
+                // mas cerca (30 / 50 / 80 m): el pasto y las matas son muchos dibujos transparentes y es lo que mas pesa en Quest y WebGL.
+                case GraphicsSetting.Foliage: return platform == GraphicsPlatform.Pc ? l + 1 : l;
                 default:
                     if (platform == GraphicsPlatform.Pc) return l;
                     if (platform == GraphicsPlatform.Vr) return 0;

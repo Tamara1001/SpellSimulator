@@ -130,8 +130,9 @@ namespace SpellSimulator.Tests
                 Assert.AreEqual(before.ShadowCascades, all.ShadowCascades, what);
                 Assert.AreEqual(before.PostProcess, all.PostProcess, what);
                 Assert.AreEqual(before.PostQuality, all.PostQuality, what);
-                Assert.AreEqual(level == GraphicsQualityLevel.High ? 0f : (level == GraphicsQualityLevel.Medium ? 80f : 50f),
-                    all.FoliageDistance, 1e-4f, what + " follaje");
+                // rendimiento25: en PC lo de siempre (50 / 80 m / todo); visor y navegador un escalon mas cerca (30 / 50 / 80 m).
+                float[] foliage = platform == GraphicsPlatform.Pc ? new[] { 50f, 80f, 0f } : new[] { 30f, 50f, 80f };
+                Assert.AreEqual(foliage[(int)level], all.FoliageDistance, 1e-4f, what + " follaje");
             }
         }
 
