@@ -26,6 +26,11 @@ Shader "SpellSimulator/OutlineHighlight"
         // contorno23: Front (1) para mallas cerradas; Off (0) para mallas planas de una cara (Quad de los lienzos), que no tienen
         // caras de atras propias. Lo elige OutlineHighlight.HullMaterial segun la malla (AimOutlineMath.IsFlat).
         [Enum(UnityEngine.Rendering.CullMode)] _Cull ("Caras que no se dibujan", Float) = 1
+        // contorno26: 1 en el gemelo de las mallas planas (lo pone OutlineHighlight.HullMaterial). El casco de una hoja queda en el
+        // MISMO plano que la hoja y el Offset solo lo corre un pelo: en PC, dibujando sobre un papel del tutorial, el dorado a veces
+        // ganaba el empate y tapaba la tinta. Con esto el casco no pinta NADA adentro de la malla original: solo queda el borde que
+        // sobresale (AimOutlineMath.ClipsFace es la misma regla en C#, con test).
+        [HideInInspector] _ClipFace ("Recortar la cara (mallas planas)", Float) = 0
     }
     SubShader
     {
@@ -52,10 +57,12 @@ Shader "SpellSimulator/OutlineHighlight"
                 float _Width;
                 float4 _HullCenter;
                 float4 _HullExtent;
+                float _ClipFace;
             CBUFFER_END
 
             struct Attributes { float4 positionOS : POSITION; float3 normalOS : NORMAL; UNITY_VERTEX_INPUT_INSTANCE_ID };
-            struct Varyings { float4 positionCS : SV_POSITION; UNITY_VERTEX_OUTPUT_STEREO };
+            // faceOS (contorno26): donde cae el pixel del casco en el espacio local de la malla, relativo a su centro.
+            struct Varyings { float4 positionCS : SV_POSITION; float3 faceOS : TEXCOORD0; UNITY_VERTEX_OUTPUT_STEREO };
 
             Varyings Vert(Attributes i)
             {
@@ -85,11 +92,28 @@ Shader "SpellSimulator/OutlineHighlight"
                 float len2 = dot(q, q);
                 // Un vertice justo en el centro no tiene "afuera": ahi se usa la normal (un solo punto, no abre grietas).
                 float3 dir = len2 > 1e-10 ? q * rsqrt(len2) : nWS;
-                o.positionCS = TransformWorldToHClip(posWS + dir * _Width);
+                float3 offsetWS = dir * _Width;
+                o.positionCS = TransformWorldToHClip(posWS + offsetWS);
+                o.faceOS = i.positionOS.xyz + mul((float3x3)GetWorldToObjectMatrix(), offsetWS) - _HullCenter.xyz;
                 return o;
             }
 
-            half4 Frag(Varyings i) : SV_Target { return half4(_Color.rgb, 1); }
+            half4 Frag(Varyings i) : SV_Target
+            {
+                // contorno26 (= AimOutlineMath.ClipsFace): en mallas planas el casco no pinta adentro de la malla original, donde
+                // esta la tinta. El eje sin espesor (el de la normal de la hoja) no cuenta; sin caja no se recorta nada.
+                if (_ClipFace > 0.5)
+                {
+                    float3 e = _HullExtent.xyz;
+                    float3 f = abs(i.faceOS);
+                    // Por eje y sin operadores logicos sobre vectores (FXC y DXC los tratan distinto).
+                    bool inX = e.x <= 1e-5 ? true : f.x < e.x;
+                    bool inY = e.y <= 1e-5 ? true : f.y < e.y;
+                    bool inZ = e.z <= 1e-5 ? true : f.z < e.z;
+                    if (max(e.x, max(e.y, e.z)) > 1e-5 && inX && inY && inZ) discard;
+                }
+                return half4(_Color.rgb, 1);
+            }
             ENDHLSL
         }
     }

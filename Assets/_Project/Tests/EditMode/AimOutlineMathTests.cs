@@ -71,6 +71,19 @@ namespace SpellSimulator.Tests
         }
 
         [Test]
+        public void HojaPlana_ElCascoNoPintaSobreLaTinta()
+        {
+            // contorno26: Quad de 1 x 1 (media caja 0,5 x 0,5 x 0); el casco plano solo deja el borde que sobresale.
+            var quad = new Vector3(0.5f, 0.5f, 0f);
+            Assert.IsTrue(AimOutlineMath.ClipsFace(Vector3.zero, quad), "centro de la hoja: manda la tinta");
+            Assert.IsTrue(AimOutlineMath.ClipsFace(new Vector3(0.49f, -0.49f, 0f), quad), "esquina, todavia adentro");
+            Assert.IsTrue(AimOutlineMath.ClipsFace(new Vector3(0.2f, 0.1f, 0.003f), quad), "el eje sin espesor no cuenta");
+            Assert.IsFalse(AimOutlineMath.ClipsFace(new Vector3(0.505f, 0f, 0f), quad), "borde que sobresale a la derecha");
+            Assert.IsFalse(AimOutlineMath.ClipsFace(new Vector3(0f, -0.51f, 0f), quad), "borde de abajo");
+            Assert.IsFalse(AimOutlineMath.ClipsFace(Vector3.zero, Vector3.zero), "sin caja no se recorta");
+        }
+
+        [Test]
         public void SeMuestra_SoloSiHayAlgoLibre()
         {
             Assert.IsTrue(AimOutlineMath.Shows(true, false, false));
