@@ -16,6 +16,22 @@ namespace SpellSimulator.Net
         /// </summary>
         public const ushort ProtocolVersion = 2;
 
+        /// <summary>Propiedad pública de la sala (Multiplayer Services) con la versión de red del anfitrión: el buscador marca «otra versión».</summary>
+        public const string RoomProtocolKey = "proto";
+
+        /// <summary>
+        /// True si una sala del buscador se puede unir sin chocar de versión: su propiedad <see cref="RoomProtocolKey"/> es igual a la nuestra.
+        /// Una sala sin la propiedad (de una build anterior a este aviso) cuenta como otra versión.
+        /// </summary>
+        public static bool RoomSameVersion(string roomProtocol, ushort own)
+            => ushort.TryParse(roomProtocol, out ushort p) && p == own;
+
+        /// <summary>El aviso que ve el que no puede entrar (o al que el anfitrión rechaza) por tener otra versión de red.</summary>
+        public static string VersionMismatchMessage(string hostVersion, string clientVersion)
+            => "La sala usa otra versión del juego (anfitrión " + hostVersion + ", vos " + clientVersion + "). Actualicen los dos a la misma build.";
+
+        private static string VersionLabel(in Hello h) => "v" + h.Protocol + (string.IsNullOrEmpty(h.Build) ? "" : " · build " + h.Build);
+
         /// <summary>Relay (WSS) corta a un jugador que no manda nada durante ~10 s: una pausa del visor más larga casi seguro lo desconectó.</summary>
         public const float RelayIdleSeconds = 10f;
         /// <summary>Un corte sin motivo a menos de esto de conectar suele ser versión distinta o un error al aparecer el avatar.</summary>
@@ -74,10 +90,9 @@ namespace SpellSimulator.Net
         public static string RejectReason(in Hello host, bool decoded, in Hello client)
         {
             if (!decoded)
-                return "Tu build es de otra versión (no manda el saludo de red). Todas las builds (PC, Quest, WebGL, bots) tienen que salir del mismo commit.";
+                return VersionMismatchMessage(VersionLabel(host), "una build anterior, sin saludo de red");
             if (client.Protocol != host.Protocol)
-                return "Versión de red distinta: la sala es v" + host.Protocol + " (build " + host.Build + ", " + host.Platform + ") y la tuya v" + client.Protocol
-                    + " (build " + client.Build + ", " + client.Platform + "). Todas las builds tienen que salir del mismo commit.";
+                return VersionMismatchMessage(VersionLabel(host), VersionLabel(client));
             return null;
         }
 

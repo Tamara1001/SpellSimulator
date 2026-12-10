@@ -431,6 +431,19 @@ namespace SpellSimulator.Tests
         }
 
         [Test]
+        public void ResetVars_PosicionDelPapel_ConservaElAtajoDeArranque()
+        {
+            // smoke29 (lab25): restablecer las variables del papel una por una no debe dejar el atajo en «Personalizada».
+            LabSealSpec baseline = LabSealSpec.Default();
+            LabSealSpec s = LabSealBenchMath.With(baseline, LabSealVarId.PaperX, 0.7f, Recipes, Sigils, Signs);
+            Assert.AreEqual(LabSealSpec.FreePaperPose, s.paperPose);
+            var ids = new[] { LabSealVarId.PaperSize, LabSealVarId.PaperPose, LabSealVarId.PaperX, LabSealVarId.PaperDistance,
+                LabSealVarId.PaperYaw, LabSealVarId.PaperHeight, LabSealVarId.PaperTilt };
+            LabSealSpec r = LabSealBenchMath.ResetVars(s, baseline, ids, Recipes, Sigils, Signs);
+            Assert.AreEqual(LabSealSpec.DefaultPaperPose, r.paperPose);
+        }
+
+        [Test]
         public void ResetVars_ListaVaciaONull_NoCambiaNada()
         {
             LabSealSpec s = LabSealBenchMath.With(LabSealSpec.Default(), LabSealVarId.PaperPose, 4f, Recipes, Sigils, Signs);

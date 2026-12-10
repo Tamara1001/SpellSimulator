@@ -113,7 +113,9 @@ namespace SpellSimulator.EditorTools
             var parts = new List<string>();
             foreach (Collider c in canvas.GetComponentsInChildren<Collider>(true))
                 parts.Add($"{c.GetType().Name} {(c.enabled && c.gameObject.activeInHierarchy ? "prendido" : "APAGADO")}{(c.isTrigger ? " trigger" : "")} " +
-                          $"capa {LayerMask.LayerToName(c.gameObject.layer)}, a {Mathf.Sqrt(c.bounds.SqrDistance(center)):F2} m del centro");
+                          $"capa {LayerMask.LayerToName(c.gameObject.layer)}, a {Mathf.Sqrt(c.bounds.SqrDistance(center)):F2} m del centro, " +
+                          $"ojos {eye} centro {center} ojos dentro del collider {c.bounds.Contains(eye)}, rayo {(center - eye).magnitude:F2} m, " +
+                          $"punto mas cercano a los ojos {Mathf.Sqrt(c.bounds.SqrDistance(eye)):F2} m, cuerpo {(c.attachedRigidbody != null ? (c.attachedRigidbody.isKinematic ? "cinematico" : "dinamico") : "sin")}");
             return "el rayo no encuentra el lienzo (" + hits.Length + " impactos; colliders del lienzo: " +
                    (parts.Count > 0 ? string.Join(", ", parts) : "ninguno") + ")";
         }
@@ -137,18 +139,23 @@ namespace SpellSimulator.EditorTools
         {
             var list = new List<DrawingCanvas>();
             var names = new List<string>();
-            var guide = Object.FindFirstObjectByType<TutorialPaperGuide>();
-            if (guide != null && guide.TryGetComponent(out DrawingCanvas tc) && tc.isActiveAndEnabled) { list.Add(tc); names.Add("tutorial"); }
+            // smoke29: solo lienzos del mapa. Las copias de HarnessNearGrab/HarnessPassThrough viven en escenas aparte (descarga asincrona: siguen
+            // ahi un rato) con su propia fisica, y un rayo del mundo principal nunca las toca.
+            var mainScene = UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+            TutorialPaperGuide guide = null;
+            foreach (TutorialPaperGuide g in Object.FindObjectsByType<TutorialPaperGuide>(FindObjectsSortMode.None))
+                if (g.gameObject.scene == mainScene && g.isActiveAndEnabled) { guide = g; break; }
+            if (guide != null && guide.TryGetComponent(out DrawingCanvas tc)) { list.Add(tc); names.Add("tutorial"); }
             foreach (CanvasEasel easel in Object.FindObjectsByType<CanvasEasel>(FindObjectsSortMode.None))
             {
-                if (easel.Occupant == null || !easel.Occupant.TryGetComponent(out DrawingCanvas ec) || list.Contains(ec)) continue;
+                if (easel.gameObject.scene != mainScene || easel.Occupant == null || !easel.Occupant.TryGetComponent(out DrawingCanvas ec) || list.Contains(ec)) continue;
                 list.Add(ec);
                 names.Add("atril");
                 break;
             }
             foreach (PhysicalCanvas pc in Object.FindObjectsByType<PhysicalCanvas>(FindObjectsSortMode.None))
             {
-                if (pc.IsHeld || pc.Easel != null || !pc.TryGetComponent(out DrawingCanvas lc) || !lc.isActiveAndEnabled || list.Contains(lc)) continue;
+                if (pc.gameObject.scene != mainScene || pc.IsHeld || pc.Easel != null || !pc.TryGetComponent(out DrawingCanvas lc) || !lc.isActiveAndEnabled || list.Contains(lc)) continue;
                 list.Add(lc);
                 names.Add("suelto");
                 break;

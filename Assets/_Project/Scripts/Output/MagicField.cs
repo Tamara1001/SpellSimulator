@@ -94,6 +94,17 @@ namespace SpellSimulator.Output
         /// <summary>Largo del chorro/cono (m); en el viento escala con la tinta poderosa.</summary>
         public float ConeLength { get; private set; }
 
+        // agua29: el chorro de agua sigue un arco (JetArc) en vez del cono recto; empuje, mojado e impacto salen de ahi.
+        private JetArc arc;
+        /// <summary>Arco del chorro de agua (null si el hechizo no es un chorro de agua). Lo dibuja <see cref="WaterJetTube"/>.</summary>
+        public JetArc Arc => arc;
+        /// <summary>El chorro de agua ya tiene arco calculado.</summary>
+        public bool HasWaterArc => arc != null && arc.Valid;
+        /// <summary>Radio de la salpicadura donde pega el arco (m): ahi tambien empuja y moja.</summary>
+        public float ArcSplashRadius => JetRadius * 2f + 0.3f;
+        /// <summary>Mayor distancia que alcanza el agua desde el sello (para congelar/descongelar por lejania).</summary>
+        public float JetReach => HasWaterArc ? Vector3.Distance(frame.Origin, arc.End) + ArcSplashRadius : ConeLength;
+
         public void Init(SpellIR compiled, SealFrame sealFrame, ElementLook look, GameObject source = null)
         {
             Source = source;
@@ -117,6 +128,14 @@ namespace SpellSimulator.Output
             ConeLength = frame.Scale * (4f + 10f * compiled.range) * inkBoost * elementReach;
             coupling = BaseCoupling * push * areaFactor * Mathf.Lerp(0.6f, 1f, compiled.quality) * elementCoupling;
             ReachRadius = frame.Scale * Mathf.Max(4f + 10f * compiled.range, 6f) * inkBoost * elementReach;
+            arc = compiled.element == ElementType.Water && plan.Has(PlanPrimitive.Jet) ? new JetArc() : null;
+        }
+
+        /// <summary>agua29: recalcula el arco del chorro de agua (un rayo por tramo, sin GC). Lo llama FixedUpdate y, si hace falta antes, el tubo.</summary>
+        public void RefreshArc()
+        {
+            if (arc == null) return;
+            arc.Trace(frame.Origin, MainDirection, ConeLength, InkPower, transform, Origin);
         }
 
         /// <summary>Radio del chorro a una distancia axial. Viento: se abre como cono segun la dispersion (spread).</summary>
@@ -178,7 +197,9 @@ namespace SpellSimulator.Output
             if (!manifestation.InBody) return best;
             float envelope = manifestation.Envelope(t);
 
-            if (plan.Has(PlanPrimitive.Jet))
+            if (plan.Has(PlanPrimitive.Jet) && HasWaterArc)
+                best = Mathf.Max(best, envelope * ArcExposure(point));
+            else if (plan.Has(PlanPrimitive.Jet))
             {
                 Vector3 dir = frame.Direction(plan.Aim);
                 float length = ConeLength;
@@ -214,11 +235,35 @@ namespace SpellSimulator.Output
             return best * Mathf.Lerp(0.5f, 1f, spell.force);
         }
 
+        /// <summary>
+        /// agua29: exposicion (0-1, sin envolvente) del arco de agua en un punto: a lo largo del eje (como el cono de antes) y en la
+        /// salpicadura donde pega, para que el agua moje y apague lo que esta en el piso donde cae.
+        /// </summary>
+        private float ArcExposure(Vector3 point)
+        {
+            float best = 0f;
+            float radius = JetRadius;
+            float total = Mathf.Max(arc.Length, 0.01f);
+            float off = arc.DistanceTo(point, out float along, out _);
+            if (off <= radius) best = (1f - 0.5f * along / total) * (1f - 0.5f * off / radius);
+            if (arc.Hit)
+            {
+                float splash = ArcSplashRadius;
+                float d = Vector3.Distance(point, arc.HitPoint);
+                if (d <= splash) best = Mathf.Max(best, SplashWeight * (1f - 0.5f * d / splash));
+            }
+            return best;
+        }
+
+        /// <summary>Peso de la salpicadura del arco frente al eje del chorro (empuje y mojado).</summary>
+        private const float SplashWeight = 0.7f;
+
         private void FixedUpdate()
         {
             if (manifestation == null || plan == null) return;
             float t = manifestation.SinceStrike;
             if (t < 0f) return;
+            RefreshArc(); // agua29: el arco sigue vivo mientras se ve el tubo (tambien al apagarse)
 
             if (!burstApplied && plan.Has(PlanPrimitive.Burst))
             {
@@ -609,8 +654,64 @@ namespace SpellSimulator.Output
             }
         }
 
+        /// <summary>
+        /// agua29: empuje del chorro de agua a lo largo de su arco (flujo tangente al eje) y en la salpicadura donde pega (hacia afuera
+        /// sobre el piso y en el sentido en que venia el agua). Mismo acople y caida que el cono recto de antes.
+        /// </summary>
+        private void ApplyArcJet(float envelope)
+        {
+            Vector3 start = arc.Points[0];
+            Vector3 end = arc.End;
+            float splash = arc.Hit ? ArcSplashRadius : 0f;
+            float radius = JetRadius;
+            float total = Mathf.Max(arc.Length, 0.01f);
+            // Esfera que cubre la cuerda del arco y su panza (el apice o la caida se alejan de la cuerda a lo sumo media cuerda).
+            Vector3 center = (start + end) * 0.5f;
+            float reach = 0f;
+            for (int i = 0; i < arc.Count; i++) reach = Mathf.Max(reach, (arc.Points[i] - center).magnitude);
+            int n = Gather(center, reach + radius + splash);
+            for (int i = 0; i < n; i++)
+            {
+                var rb = bodies[i];
+                // Punto del cuerpo mas cercano al eje: se prueba la caja contra el tramo mas cercano a su centro.
+                Bounds b = bodyBounds[i];
+                arc.DistanceTo(b.center, out float centerAlong, out Vector3 tangent);
+                Vector3 axis = arc.PointAt(centerAlong, out _);
+                Vector3 near = b.ClosestPoint(axis);
+                float off = arc.DistanceTo(near, out float along, out tangent);
+                if (off <= radius)
+                {
+                    float falloff = (1f - 0.5f * along / total) * (1f - off / radius);
+                    Vector3 flow = tangent;
+                    // Cerca del impacto el agua baja contra el piso: empujar por la tangente aplastaria el cuerpo contra la superficie.
+                    // Ahi el flujo corre sobre la superficie, en el sentido en que venia el agua (smoke agua29: la caja no se movia).
+                    if (arc.Hit && along > total - splash)
+                    {
+                        Vector3 slide = Vector3.ProjectOnPlane(tangent, arc.HitNormal);
+                        if (slide.sqrMagnitude < 1e-4f) slide = Vector3.ProjectOnPlane(arc.EndVelocity, arc.HitNormal);
+                        if (slide.sqrMagnitude > 1e-4f) flow = slide.normalized;
+                    }
+                    Drag(rb, flow * flowSpeed * falloff, envelope * plan.Focus);
+                    continue;
+                }
+                if (splash <= 0f) continue;
+                Vector3 toBody = b.ClosestPoint(arc.HitPoint) - arc.HitPoint;
+                float d = toBody.magnitude;
+                if (d > splash) continue;
+                // Salpicadura: hacia afuera del impacto sobre la superficie, sumado al sentido horizontal del agua que llega.
+                Vector3 flat = Vector3.ProjectOnPlane(toBody, arc.HitNormal);
+                Vector3 incoming = Vector3.ProjectOnPlane(arc.EndVelocity, arc.HitNormal);
+                Vector3 outward = (flat.sqrMagnitude > 1e-4f ? flat.normalized : Vector3.zero) * 0.5f
+                                  + (incoming.sqrMagnitude > 1e-4f ? incoming.normalized : Vector3.zero);
+                if (outward.sqrMagnitude < 1e-4f) outward = tangent;
+                float splashFalloff = SplashWeight * (1f - d / splash);
+                Drag(rb, outward.normalized * flowSpeed * splashFalloff, envelope * plan.Focus);
+            }
+        }
+
         private void ApplyJet(float envelope)
         {
+            if (HasWaterArc) { ApplyArcJet(envelope); return; }
             Vector3 dir = frame.Direction(plan.Aim);
             float length = ConeLength;
             int n = Gather(frame.Origin + dir * length * 0.5f, length * 0.5f + JetMaxRadius);

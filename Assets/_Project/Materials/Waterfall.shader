@@ -9,6 +9,7 @@ Shader "SpellSimulator/Waterfall"
         _Speed ("Speed", Range(0, 4)) = 1.2
         _Streaks ("Streak Density", Range(1, 40)) = 14
         _Length ("Length (m, para escalar las vetas)", Float) = 25
+        _TipFade ("Tip Fade (fraccion del largo que se desvanece; 0 = nada)", Range(0, 1)) = 0
     }
     SubShader
     {
@@ -32,6 +33,7 @@ Shader "SpellSimulator/Waterfall"
                 float _Speed;
                 float _Streaks;
                 float _Length;
+                float _TipFade;
             CBUFFER_END
 
             struct Attributes
@@ -81,6 +83,8 @@ Shader "SpellSimulator/Waterfall"
                 float foam = saturate(streak * 0.7 + foamBottom + edges * 0.5);
                 half4 c = lerp(_Color, _FoamColor, foam);
                 c.a *= (1 - edges * 0.6) * smoothstep(0.0, 0.05, uv.y);
+                // agua29: la punta del chorro se desvanece en vez de verse cortada (0 = cascadas de siempre).
+                c.a *= 1 - smoothstep(1 - _TipFade, 1.0, uv.y) * step(0.001, _TipFade);
                 c.rgb = MixFog(c.rgb, input.fog);
                 return c;
             }

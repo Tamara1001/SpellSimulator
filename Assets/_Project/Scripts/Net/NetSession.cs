@@ -218,7 +218,7 @@ namespace SpellSimulator.Net
                 UseTransport(CreateNetworkManager(), true);
                 await EnsureServicesAsync();
                 StampHello(NetworkManager.Singleton);
-                var options = new SessionOptions { MaxPlayers = maxPlayers, Name = NetRoomPick.RoomName(PlayerName), IsPrivate = isPrivate }.WithRelayNetwork().WithNetworkOptions(WssOptions());
+                var options = new SessionOptions { MaxPlayers = maxPlayers, Name = NetRoomPick.RoomName(PlayerName), IsPrivate = isPrivate, SessionProperties = new Dictionary<string, SessionProperty> { { NetLinkMath.RoomProtocolKey, new SessionProperty(NetLinkMath.ProtocolVersion.ToString(), VisibilityPropertyOptions.Public) } } }.WithRelayNetwork().WithNetworkOptions(WssOptions());
                 session = await MultiplayerService.Instance.CreateSessionAsync(options);
                 WarnIfOffMainThread("HostAsync");
                 HookSession(session);
@@ -257,7 +257,9 @@ namespace SpellSimulator.Net
         {
             public readonly string Id, Name;
             public readonly int Players, MaxPlayers;
-            public RoomInfo(string id, string name, int players, int maxPlayers) { Id = id; Name = name; Players = players; MaxPlayers = maxPlayers; }
+            /// <summary>La sala la abrió una build con otra versión de red: no se puede unir (el anfitrión la rechazaría).</summary>
+            public readonly bool OtherVersion;
+            public RoomInfo(string id, string name, int players, int maxPlayers, bool otherVersion = false) { Id = id; Name = name; Players = players; MaxPlayers = maxPlayers; OtherVersion = otherVersion; }
         }
 
         /// <summary>
@@ -278,7 +280,7 @@ namespace SpellSimulator.Net
                 open.Sort((x, y) => NetRoomPick.Better(x.Created, true, y.Created) ? -1 : (NetRoomPick.Better(y.Created, true, x.Created) ? 1 : 0));
                 var rooms = new List<RoomInfo>(open.Count);
                 foreach (ISessionInfo info in open)
-                    rooms.Add(new RoomInfo(info.Id, info.Name, info.MaxPlayers - info.AvailableSlots, info.MaxPlayers));
+                    rooms.Add(new RoomInfo(info.Id, info.Name, info.MaxPlayers - info.AvailableSlots, info.MaxPlayers, !RoomHasOwnVersion(info)));
                 return rooms;
             }
             catch (Exception e)
@@ -287,6 +289,13 @@ namespace SpellSimulator.Net
                 Debug.LogWarning("[Net] buscador de salas: " + e);
                 return null;
             }
+        }
+
+        private static bool RoomHasOwnVersion(ISessionInfo info)
+        {
+            string value = null;
+            if (info.Properties != null && info.Properties.TryGetValue(NetLinkMath.RoomProtocolKey, out SessionProperty p) && p != null) value = p.Value;
+            return NetLinkMath.RoomSameVersion(value, NetLinkMath.ProtocolVersion);
         }
 
         /// <summary>Se une a la sala elegida en el buscador (por su id; el código no hace falta).</summary>

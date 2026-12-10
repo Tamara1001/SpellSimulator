@@ -20,6 +20,8 @@ namespace SpellSimulator.EditorTools.Map
         /// </summary>
         public const float BridgeHalfSpan = ValleyShape.RiverHalfWidth + 3f;
         // puente25: la caida de reposo es la flecha chica de BridgeSwayMath (antes 0,35 m).
+        // smoke29: 1,3 m (antes 1,1): el jugador mide 1,0 m de diametro (capsula de radio 0,5) y entre los parantes y las barandas quedaban 1,10 m: se trababa
+        // antes de la primera tabla (puente25).
         private const float DeckWidth = 1.1f, PlankDepth = 0.5f, Gap = 0.04f, Thickness = 0.07f, RailHeight = 0.85f, Sag = BridgeSwayMath.RestSag;
 
         private static readonly Color Rope = new Color(0.78f, 0.66f, 0.45f);

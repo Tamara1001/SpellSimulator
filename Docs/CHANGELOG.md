@@ -5,6 +5,24 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-10 — tanda29 (PC1): chorro de agua con arco, fallas viejas del smoke, KI al día y aviso de versión de red
+
+Pedido de Tamara. Se hizo en tres sesiones en paralelo (agua29, smoke29 y docs29) y PC1 integró y verificó.
+- **Chorro de agua con arco** (agua29):
+  - `JetArcMath` y `JetArc` trazan una parábola, con un rayo por tramo y sin GC.
+  - `WaterJetTube` se rehízo: malla de 16 anillos, ondulación y punta que se desvanece.
+  - Final según el ángulo: hacia arriba es corto y termina en una corona de gotas; de costado cae y salpica con espuma y charco; hacia abajo hace anillo de salpicadura y niebla.
+  - **La física sigue el mismo arco:** empuja, moja y apaga a lo largo del arco y en el impacto. En el impacto el agua corre sobre la superficie en vez de aplastar contra el piso (PC1).
+  - Chequeo `agua29` en el smoke y tests EditMode del arco y del tubo. Capturas de los 4 ángulos desde el banco del laboratorio.
+- **Fallas viejas del smoke** (smoke29), 9 de 11 cerradas:
+  - Pruebas viejas o que medían mal: A2, vista de frente en VR, plumas26, altura del avatar, papeles del piso 2, cuerdas del piso 1, cartel Refill, ejercicios del piso 2.
+  - Errores del juego: el atajo del papel de lab25 quedaba en «Personalizada»; `UISetup` volvía `match` a 0,5 (barras25); la pluma de `toy_chute` quedaba sobre la rampa.
+  - Siguen abiertos el puente (KI-244) y los bolos (KI-245).
+  - PC1: la prueba de las cuerdas deja el tutorial como estaba, porque armado rompía la del vidrio. La toma de punto del espectador espera cuadros de verdad.
+- **KNOWN_ISSUES al día** (docs29): 19 entradas de «falta Build» pasan a hecho o a «falta probar en el visor». Resumen de lo abierto en `STATUS.md`.
+- **Aviso de versión de red** (docs29): si los dos equipos tienen builds distintas, el anfitrión rechaza la conexión con «La sala usa otra versión del juego…» y la lista marca esas salas como «otra versión».
+- EditMode 2184/2184. En el smoke solo fallan el puente y los bolos (KI-244 y KI-245).
+
 ## 2026-12-10 — tanda28 (PC1): menús, carteles VR, manos de PC, mapa y limpieza
 
 Pedido de Tamara (una tanda de arreglos antes de las builds). Se hizo en cuatro sesiones en paralelo (menus28, carteles28, manos28 y mapa28) y PC1 integró y verificó.

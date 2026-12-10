@@ -234,7 +234,7 @@ Cada signo dibujado en el anillo hace algo propio (canon: wiki de Witch Hat Atel
 
 | Signo | Efecto general | Con Tierra |
 |---|---|---|
-| **Columna** | Chorro recto (largo, dirección y fuerza). | Muro (en el piso) o puente (en una pared). |
+| **Columna** | Chorro recto (largo, dirección y fuerza). Con **agua** el chorro cae en arco según el ángulo: hacia arriba es corto y se abre en corona que llueve; de costado recorre mucho, cae y salpica (espuma y charco); hacia abajo pega cerca con niebla. Empuja, moja y apaga a lo largo del arco y donde pega. | Muro (en el piso) o puente (en una pared). |
 | **Dispersión** | Abanico o fuga lenta. | Estacas de piedra alrededor. |
 | **Levitación / Flotar** | Sostiene la magia a una altura (orbe). | La roca queda flotando. |
 | **Atracción (pull)** | Atrae materia del mismo elemento. | Atrae piedras. |

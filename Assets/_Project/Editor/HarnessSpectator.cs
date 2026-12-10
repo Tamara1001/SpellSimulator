@@ -31,7 +31,7 @@ namespace SpellSimulator.EditorTools
             Quaternion look = Quaternion.Euler(50f, 20f, 0f);
             spec.AddPointForTest(new Pose(spot, look));
             spec.SetShot(SpectatorShot.Point, int.MinValue, 0f);
-            for (int i = 0; i < 4; i++) yield return null;
+            { int wfEnd = Time.frameCount + 4; while (Time.frameCount < wfEnd) yield return null; } // cuadros de juego de verdad (smoke28)
             float off = (cam.transform.position - spot).magnitude;
             check(spec.Shot == SpectatorShot.Point && off < 0.5f, $"espectador: la toma de punto guardado lleva la camara ahi ({off:0.00} m)");
 

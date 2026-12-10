@@ -272,6 +272,13 @@ namespace SpellSimulator.Lab
                 if (ids[i] == LabSealVarId.BaseRecipe) continue;
                 s = With(s, ids[i], Get(baseline, ids[i], recipes, sigils, signs), recipes, sigils, signs);
             }
+            // smoke29 (lab25): restablecer X, distancia, giro, altura o inclinacion marca el atajo como «Personalizada» (With lo hace con cada una),
+            // aunque el resultado sea exactamente el del arranque. Si la posicion del papel coincide con la de la base, el atajo vuelve a ser el de la base.
+            if (s.paperPose == LabSealSpec.FreePaperPose && baseline.paperPose != LabSealSpec.FreePaperPose
+                && Mathf.Approximately(s.paperX, baseline.paperX) && Mathf.Approximately(s.paperDistance, baseline.paperDistance)
+                && Mathf.Approximately(s.paperYawDeg, baseline.paperYawDeg) && Mathf.Approximately(s.paperHeight, baseline.paperHeight)
+                && Mathf.Approximately(s.paperTiltDeg, baseline.paperTiltDeg))
+                s.paperPose = baseline.paperPose;
             return s;
         }
 

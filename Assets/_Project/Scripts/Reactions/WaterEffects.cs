@@ -65,6 +65,30 @@ namespace SpellSimulator.Reactions
             }
         }
 
+        /// <summary>
+        /// agua29: anillo de gotas que se abre desde <paramref name="at"/> sobre el plano de <paramref name="normal"/> (corona del geiser,
+        /// espuma y salpicadura del chorro). <paramref name="lift"/>: velocidad a lo largo de la normal. Sin allocations.
+        /// </summary>
+        public static void Ring(ParticleSystem ps, Vector3 at, Vector3 normal, int count, float radialSpeed, float lift, float startRadius)
+        {
+            if (ps == null) return;
+            count = FrameBudget.Take(BudgetKind.Splash, Mathf.Max(1, Mathf.RoundToInt(count * ParticleBudget.Scale)));
+            if (count <= 0) return;
+            Vector3 n = normal.sqrMagnitude > 1e-6f ? normal.normalized : Vector3.up;
+            Vector3 u = Vector3.Cross(n, Mathf.Abs(n.y) < 0.9f ? Vector3.up : Vector3.right).normalized;
+            Vector3 v = Vector3.Cross(n, u);
+            float phase = Random.value * Mathf.PI * 2f;
+            var p = new ParticleSystem.EmitParams { applyShapeToPosition = false };
+            for (int i = 0; i < count; i++)
+            {
+                float a = phase + (i + Random.value * 0.5f) * Mathf.PI * 2f / count;
+                Vector3 radial = u * Mathf.Cos(a) + v * Mathf.Sin(a);
+                p.position = at + radial * startRadius + n * 0.02f;
+                p.velocity = radial * radialSpeed * Random.Range(0.75f, 1.15f) + n * lift * Random.Range(0.7f, 1.2f);
+                ps.Emit(p, 1);
+            }
+        }
+
         /// <summary>Chorro de gotas desde un punto con una velocidad dada (succion).</summary>
         public static void Stream(ParticleSystem ps, Vector3 from, Vector3 velocity, float lifetime, int count)
         {

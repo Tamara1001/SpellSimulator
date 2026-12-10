@@ -136,6 +136,25 @@ namespace SpellSimulator.EditorTools.Map
             // plumas26: portaplumas con una pluma al costado derecho de quien dibuja, un poco adelante del lienzo (la runa va a la izquierda).
             Vector3 penAt = root.TransformPoint(new Vector3(local.x + PenSide, 0f, local.z - PenFront));
             penAt.y = GroundY(penAt);
+            // smoke29: en TutStation_toy_chute el suelo del lado derecho es la rampa del juguete (1,7 m mas alto que donde se para quien dibuja)
+            // y la pluma quedaba a 2,7 m del lienzo. Si ese suelo se aleja mas de 0,6 m del de la estacion, se prueban otros lugares cerca
+            // del lienzo y se toma el primero con el suelo a ese nivel y sin nada solido en el poste (ni los bolos): el del lado derecho
+            // de siempre se conserva cuando anda.
+            if (Mathf.Abs(penAt.y - groundAt.y) > 0.6f)
+            {
+                foreach (var offset in new[] { new Vector2(-PenSide, -PenFront), new Vector2(PenSide, -1.1f), new Vector2(-PenSide, -1.1f), new Vector2(PenSide, 0.6f), new Vector2(-PenSide, 0.6f) })
+                {
+                    Vector3 other = root.TransformPoint(new Vector3(local.x + offset.x, 0f, local.z + offset.y));
+                    other.y = GroundY(other);
+                    if (Mathf.Abs(other.y - groundAt.y) > 0.6f) continue;
+                    bool free = true;
+                    foreach (var near in Physics.OverlapSphere(other + Vector3.up * 0.6f, 0.4f, ~0, QueryTriggerInteraction.Ignore))
+                        if (near.name != "Terrain" && !near.name.StartsWith("TerrainCol")) { free = false; break; }
+                    if (!free) continue;
+                    penAt = other;
+                    break;
+                }
+            }
             PenRests.OnPost(root, material, rootName, penAt, root.eulerAngles.y);
             GameObject glow = null;
             if (!toy)

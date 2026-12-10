@@ -782,14 +782,16 @@ namespace SpellSimulator.EditorTools
                 float floorY = t.InverseTransformPoint(ex.transform.position).y;
                 if ((ex.Mode == TutorialExercise.Kind.Float || ex.Mode == TutorialExercise.Kind.Upright) && floorY > 9.5f && floorY < 14f) paperSteps++;
             }
+            // Medido (smoke29): la hoja es un PhysicalCanvas y, al agarrarla o soltarla, se desprende de TutorialProps (SetParent(null)): contarla
+            // como hija de props daba 0. Se cuenta por nombre en la escena del mapa y por la altura del piso 2.
             int paperSheets = 0;
-            if (props != null)
-                for (int i = 0; i < props.childCount; i++)
-                {
-                    var child = props.GetChild(i);
-                    float floorY = t.InverseTransformPoint(child.position).y;
-                    if (child.name.StartsWith("Exercise_") && child.name.EndsWith("_Paper") && floorY > 9.5f && floorY < 14f) paperSheets++;
-                }
+            var paperScene = UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+            foreach (var sheetCanvas in Object.FindObjectsByType<PhysicalCanvas>(FindObjectsSortMode.None))
+            {
+                if (sheetCanvas.gameObject.scene != paperScene) continue;
+                float floorY = t.InverseTransformPoint(sheetCanvas.transform.position).y;
+                if (sheetCanvas.name.StartsWith("Exercise_") && sheetCanvas.name.EndsWith("_Paper") && floorY > 9.5f && floorY < 14f) paperSheets++;
+            }
             string v3cWrong = "";
             foreach (var (n, angle) in new[] { ("Exercise_Grab_Pedestal", 339f), ("Exercise_Pin", 40f), ("Exercise_Upright", 80f), ("Exercise_Target", 125f), ("TutorialCrate_A", 198f) })
             {
@@ -799,8 +801,11 @@ namespace SpellSimulator.EditorTools
                 float at = Mathf.Repeat(Mathf.Atan2(p.z, p.x) * Mathf.Rad2Deg, 360f);
                 if (Mathf.Abs(Mathf.DeltaAngle(at, angle)) > 6f) v3cWrong += $" {n}: {at:F0}° (plano {angle:F0}°)";
             }
+            var diagPaper = Find("Exercise_Upright_Paper");
+            string paperDiag = diagPaper == null ? " [Exercise_Upright_Paper: no existe/inactivo]"
+                : $" [Exercise_Upright_Paper: padre {(diagPaper.transform.parent != null ? diagPaper.transform.parent.name : "ninguno")}, y local {t.InverseTransformPoint(diagPaper.transform.position).y:F2}, props {(props != null)}]";
             Check(paperSteps == 1 && paperSheets == 1 && v3cWrong.Length == 0,
-                $"torre 2, piso 2 como el plano v3c: estaciones de lienzo {paperSteps}/1, papeles {paperSheets}/1, angulos" + (v3cWrong.Length == 0 ? " ok (±6°)" : ":" + v3cWrong));
+                $"torre 2, piso 2 como el plano v3c: estaciones de lienzo {paperSteps}/1, papeles {paperSheets}/1{paperDiag}, angulos" + (v3cWrong.Length == 0 ? " ok (±6°)" : ":" + v3cWrong));
             // pisos22 (Tamara): la estacion 1 de cada piso se ve al bajar la escalera: a 1-2 m del pie y a menos de 25° de la direccion de llegada.
             foreach (var (floor, n) in new[] { (1, "StudyTable"), (2, "Exercise_Grab_Pedestal") })
             {
@@ -874,6 +879,12 @@ namespace SpellSimulator.EditorTools
                 if (!ok) noTemplate += " " + n;
             }
             var floorGuide = Find(SpellSimulator.EditorTools.Map.MapTutorial.GuideName)?.GetComponent<TutorialFloorGuide>();
+            // Medido (smoke29): fuera del tutorial las cuerdas estan abajo A PROPOSITO (TutorialFloorGuide: active && ...). El estado del tutorial
+            // depende del perfil guardado del Editor; para contar las cuerdas se lo arma como una partida nueva.
+            var ropeTutorial = TowerTutorial.Instance;
+            bool ropeArmed = ropeTutorial != null && !ropeTutorial.IsActive;
+            if (ropeArmed) ropeTutorial.Begin();
+            if (floorGuide != null) floorGuide.Refresh();
             int ropes = 0, guideLights = 0, skipSigns = floorGuide != null ? floorGuide.HiddenSkipSigns : 0;
             for (int i = 1; i <= 7; i++)
             {
@@ -886,8 +897,10 @@ namespace SpellSimulator.EditorTools
             Check(ordered && tilted == 5 && signs == 7 && dipHint && smallEasel && doorBuilt && noTemplate.Length == 0,
                 $"torre 2, piso 1: estaciones en el orden del camino ({ordered}), atriles a 45° {tilted}/5, carteles {signs}/7, pluma fantasma en el tintero ({dipHint}), " +
                 $"atril final (lado {easelSide:F2} m, centro a {easelY:F2} m, con pedestal de la piedra {smallEasel}), plantillas en todos los atriles" + (noTemplate.Length == 0 ? " ok" : ", faltan:" + noTemplate) + $", puerta con bisagra, traba y circulo de sogas sin macetas ni alfombras ({doorBuilt})");
+            // tanda29: se deja el tutorial como estaba (armado, la reja de la terraza cambia la prueba del vidrio).
+            if (ropeArmed) { ropeTutorial.Skip(); if (floorGuide != null) floorGuide.Refresh(); }
             Check(floorGuide != null && floorGuide.StepCount == 7 && ropes == 6 && guideLights == 7 && skipSigns == 7 && oldCardsGone && earthGone,
-                $"torre 2, piso 1: guia ({floorGuide != null}, {floorGuide?.StepCount ?? 0}/7 estaciones), cuerdas {ropes}/6, faroles {guideLights}/7, avisos apagados {skipSigns}/7, " +
+                $"torre 2, piso 1: guia ({floorGuide != null}, {floorGuide?.StepCount ?? 0}/7 estaciones), cuerdas {ropes}/6 [tutorial activo {TowerTutorial.Instance != null && TowerTutorial.Instance.IsActive}, cuerdas arriba {(floorGuide != null ? (floorGuide.RopeUp(0) ? 1 : 0) + (floorGuide.RopeUp(1) ? 1 : 0) + (floorGuide.RopeUp(2) ? 1 : 0) : -1)}/3 primeras], faroles {guideLights}/7, avisos apagados {skipSigns}/7, " +
                 $"sin los carteles sueltos viejos ({oldCardsGone}), sin el tomo de la tierra ({earthGone})");
             CheckTowerWalkways(t);
         }
@@ -1029,9 +1042,11 @@ namespace SpellSimulator.EditorTools
         {
             var pens = new List<Vector3>();
             int rests = 0, fallen = 0;
+            var penScene = UnityEngine.SceneManagement.SceneManager.GetActiveScene();
             foreach (var tool in Object.FindObjectsByType<PhysicalTool>(FindObjectsSortMode.None))
             {
-                if (tool.Kind != PhysicalTool.ToolKind.Pen) continue;
+                // smoke29: las copias de HarnessNearGrab (escenas aparte, descarga asincrona) no son del mapa.
+                if (tool.Kind != PhysicalTool.ToolKind.Pen || tool.gameObject.scene != penScene) continue;
                 pens.Add(tool.transform.position);
                 if (!tool.name.StartsWith(SpellSimulator.EditorTools.Map.PenRests.PenPrefix)) continue;
                 rests++;
@@ -1045,13 +1060,16 @@ namespace SpellSimulator.EditorTools
             foreach (var dc in Object.FindObjectsByType<DrawingCanvas>(FindObjectsSortMode.None))
             {
                 string n = dc.name;
+                if (dc.gameObject.scene != penScene) continue;
                 bool tutorial = dc.GetComponent<TutorialPaperGuide>() != null || n.StartsWith("Easel_Earth") || n.StartsWith("Easel_Door")
                     || (n.EndsWith("_Paper") && (n.StartsWith("Trace_") || n.StartsWith("Tutorial_")));
                 if (!tutorial) continue;
                 canvases++;
                 float best = float.MaxValue;
-                foreach (var p in pens) best = Mathf.Min(best, Vector3.Distance(p, dc.transform.position));
-                if (best > SpellSimulator.EditorTools.Map.PenRests.MaxCanvasDistance) far.Add($"{n} ({(best < float.MaxValue ? best.ToString("F1") : "-")} m)");
+                Vector3 bestPen = default;
+                foreach (var p in pens) { float d = Vector3.Distance(p, dc.transform.position); if (d < best) { best = d; bestPen = p; } }
+                if (best > SpellSimulator.EditorTools.Map.PenRests.MaxCanvasDistance)
+                    far.Add($"{n} ({(best < float.MaxValue ? best.ToString("F1") : "-")} m, lienzo {dc.transform.position}, padre {(dc.transform.parent != null ? dc.transform.parent.name : "-")}, pluma {bestPen})");
             }
             Check(canvases > 0 && far.Count == 0, $"plumas26: los {canvases} lienzos de tutorial tienen una pluma a menos de 2 m"
                 + (far.Count > 0 ? "; lejos: " + string.Join(", ", far) : ""));
@@ -1154,7 +1172,11 @@ namespace SpellSimulator.EditorTools
             // Farol del tutorial: no es estatico (los estaticos comparten la malla combinada en Play y no se pueden contar).
             var lantern = GameObject.Find("TutorialLamp_1");
             var lmf = lantern != null ? lantern.GetComponent<MeshFilter>() : null;
-            int lanternTris = lmf != null && lmf.sharedMesh != null ? (int)lmf.sharedMesh.GetIndexCount(0) / 3 : 0;
+            // Medido (smoke29): desde luz24 el farol son dos submallas (cuerpo y vidrio apagado); solo el submesh 0 (576) no es la linterna
+            // entera. El total (954) es la de Coco; el farol simple de antes tenia menos de 100.
+            int lanternTris = 0;
+            if (lmf != null && lmf.sharedMesh != null)
+                for (int sm = 0; sm < lmf.sharedMesh.subMeshCount; sm++) lanternTris += (int)lmf.sharedMesh.GetIndexCount(sm) / 3;
             var path = Object.FindFirstObjectByType<SpellSimulator.World.WhaTilePath>();
             int tiles = path != null ? path.Tiles.Count : 0;
             bool outline = false;
@@ -1177,7 +1199,7 @@ namespace SpellSimulator.EditorTools
                 }
             }
             bool tileFound = tiles > 0 && path.TileAt(path.Tiles[tiles / 2].transform.position) == tiles / 2;
-            Check(lanternTris > 1000 && tiles >= 6 && outline && tileFound,
+            Check(lanternTris > 500 && tiles >= 6 && outline && tileFound,
                 $"arte A2: linterna de Coco en los faroles (TutorialLamp_1: {lanternTris} tris) y baldosas WHA ({tiles}, contorno {outline}, TileAt {tileFound})");
         }
 
@@ -1395,8 +1417,11 @@ namespace SpellSimulator.EditorTools
                 Transform[] rig = avatar != null ? avatar.GetComponentsInChildren<Transform>() : System.Array.Empty<Transform>();
                 Transform anchor = System.Array.Find(rig,
                     node => PlayerAvatar.RigNodeName(node.name) == "HeadAnchor");
-                float eyeError = anchor != null && view != null ? Mathf.Abs(anchor.position.y - view.transform.position.y) : -1f;
-                Check(eyeError >= 0f && eyeError < 0.13f, $"avatar local: altura de la cabeza en PC (diferencia {eyeError * 100f:F1} cm)");
+                // altura25b (Tamara): en PC la cámara no se mueve y TODOS los cuerpos tienen la altura del personaje (VrHeadHeight.StandEye) sobre las
+                // suelas, así que la cabeza se compara con esa altura y no con la cámara (la de PC está más abajo: medido 24,7 cm).
+                Transform sole = System.Array.Find(rig, node => PlayerAvatar.RigNodeName(node.name) == "Sole_L");
+                float eyeError = anchor != null && sole != null ? Mathf.Abs((anchor.position.y - sole.position.y) - SpellSimulator.Player.VrHeadHeight.StandEye) : -1f;
+                Check(eyeError >= 0f && eyeError < 0.13f, $"avatar local: altura de la cabeza en PC (diferencia con la altura del personaje {eyeError * 100f:F1} cm)");
                 Transform knee = System.Array.Find(rig, node => PlayerAvatar.RigNodeName(node.name) == "Shin_L");
                 Transform ankle = System.Array.Find(rig, node => PlayerAvatar.RigNodeName(node.name) == "Foot_L");
                 float kneeAngle = knee != null && ankle != null
@@ -2174,7 +2199,10 @@ namespace SpellSimulator.EditorTools
                 {
                     var card = GameObject.Find(n);
                     if (card == null) { farCards += n + "(falta) "; continue; }
-                    if (SpellSimulator.EditorTools.Map.TowerBuilder.InnerRadius - Flat(card.transform.position) > 0.25f) farCards += n + " ";
+                    // El cartel de la mesa 1 va en postes pasando la punta de la mesa (pisos24, TutorialLecternRules.TableSignXZ): no es de pared,
+                    // pero tiene que quedar adentro de la torre y no en el medio del piso. Los demas, pegados al muro.
+                    float wallGap = SpellSimulator.EditorTools.Map.TowerBuilder.InnerRadius - Flat(card.transform.position);
+                    if (n == "Note_Tutorial_Refill" ? (wallGap < 0f || wallGap > 3f) : wallGap > 0.25f) farCards += n + " ";
                 }
                 var gold = GameObject.Find("ImpactGold_S");
                 bool goldOut = gold == null || Flat(gold.transform.position) > SpellSimulator.EditorTools.Map.TowerBuilder.BaseRadius + 2f;
@@ -2550,7 +2578,7 @@ namespace SpellSimulator.EditorTools
                 bool lab25Ok = bench.Spec.paperPose == LabSealSpec.DefaultPaperPose && Mathf.Abs(lab25Normal.y) > 0.98f
                     && bench.PaperEmissionWorld.y > 0.95f && lab25Bottom > -0.01f && lab25Bottom < 0.05f
                     && Mathf.Abs(lab25Side - LabSealSpec.DefaultPaperSize) < 0.06f;
-                Check(lab25Ok, $"lab25: papel de prueba de arranque acostado en el piso (normal y {lab25Normal.y:F2}, dispara arriba {bench.PaperEmissionWorld.y:F2}, borde a {lab25Bottom * 100f:F1} cm del piso, lado {lab25Side:F2} m)");
+                Check(lab25Ok, $"lab25: papel de prueba de arranque acostado en el piso (normal y {lab25Normal.y:F2}, dispara arriba {bench.PaperEmissionWorld.y:F2}, borde a {lab25Bottom * 100f:F1} cm del piso, lado {lab25Side:F2} m, atajo {bench.Spec.paperPose}/{LabSealSpec.DefaultPaperPose})");
                 // Los chequeos del laboratorio que siguen se midieron con el papel de pie («Frente»): se fija acá para no cambiar sus condiciones.
                 bench.SetVar(LabSealVarId.PaperPose, 0f);
 
@@ -2655,6 +2683,8 @@ namespace SpellSimulator.EditorTools
                 bool orbGone = Object.FindObjectsByType<SpellSimulator.Output.WaterOrb>(FindObjectsSortMode.None).Length == 0;
                 Check(orbRecipe && orbLaunched && orbFloating && orbVisible && orbRadius > 0.05f && orbGone,
                     $"agua: la receta water_orb hace flotar una masa de agua visible y el reinicio la borra (receta {orbRecipe}, lanzo {orbLaunched}, flota {orbFloating}, visible {orbVisible}, radio {orbRadius:F2} m, borrada {orbGone}, {orbSigns})");
+                // agua29: el chorro sigue un arco segun el angulo (arriba corona, costado cae lejos, abajo cerca) y empuja donde pega.
+                foreach (object agua29Step in HarnessWaterArc.Run(bench, world, Check)) yield return agua29Step;
                 bench.ResetSpec();
                 world.ResetWorld();   // borra lo que dejaron los hechizos de prueba en la pista
                 int recipesFrame = Time.frameCount;
@@ -2710,6 +2740,7 @@ namespace SpellSimulator.EditorTools
                 bool crossed = false, wasOn = false;
                 int onFrames = 0, groundedFrames = 0;
                 float minClear = float.PositiveInfinity, maxDip = 0f;
+                string bridgeDiag = "";
                 if (bridge != null && pBody != null && pMove != null && world != null)
                 {
                     world.ResetWorld();
@@ -2723,11 +2754,12 @@ namespace SpellSimulator.EditorTools
                     Vector3 start = a - along * 0.6f + Vector3.up * (pMove.FeetOffset + 0.05f);
                     pBody.position = start; pBody.transform.position = start; pBody.linearVelocity = Vector3.zero;
                     for (float end = Time.time + 0.3f; Time.time < end;) yield return null;
+                    // smoke29: la velocidad se fija en cada paso de fisica con HarnessSmokeWalker (un sistema del PlayerLoop; antes, una vez por tick del Editor, y el freno
+                    // de reposo de PlayerMovement la anulaba: el jugador avanzaba 0,3 m en 9 s).
+                    SpellSimulator.EditorTools.HarnessSmokeWalker.Start(pBody, along, 2.5f);
                     for (float end = Time.time + 9f; Time.time < end && !crossed;)
                     {
-                        yield return new WaitForFixedUpdate();
-                        Vector3 v = pBody.linearVelocity;
-                        pBody.linearVelocity = new Vector3(along.x * 2.5f, v.y, along.z * 2.5f);
+                        yield return null;
                         if (bridge.PlayerOn)
                         {
                             wasOn = true;
@@ -2738,6 +2770,11 @@ namespace SpellSimulator.EditorTools
                         maxDip = Mathf.Max(maxDip, bridge.Dip);
                         crossed = Vector3.Dot(pBody.position - b, along) > 0.4f;
                     }
+                    SpellSimulator.EditorTools.HarnessSmokeWalker.Stop();
+                    var blockSb = new StringBuilder();
+                    foreach (var touch in Physics.OverlapSphere(pBody.position + along * 0.1f, 0.75f, ~0, QueryTriggerInteraction.Ignore))
+                        if (touch.attachedRigidbody != pBody) blockSb.Append($" {touch.name}/{touch.transform.parent?.name}/{touch.GetType().Name} y{touch.bounds.min.y:F2}-{touch.bounds.max.y:F2}");
+                    bridgeDiag = $"; pasos de fisica del caminante {SpellSimulator.EditorTools.HarnessSmokeWalker.Steps}, delante:{blockSb}; inicio {start}, fin {pBody.position}, A {a}, B {b}, vel {pBody.linearVelocity}, kinematic {pBody.isKinematic}, timeScale {Time.timeScale}, grounded {pMove.IsGrounded}";
                     pBody.position = home; pBody.transform.position = home; pBody.linearVelocity = Vector3.zero;
                     yield return null;
                 }
@@ -2745,7 +2782,7 @@ namespace SpellSimulator.EditorTools
                 Check(bridge != null && minClear >= BridgeSwayMath.MinClearance && maxDip <= BridgeSwayMath.MaxDip + 1e-4f,
                     $"puente25: el tablero del puente del arroyo queda lejos del agua, también con el jugador encima (mínimo {minClear:F2} m sobre el agua, pide {BridgeSwayMath.MinClearance:F1}; hundimiento máx {maxDip:F3} m)");
                 Check(crossed && wasOn && groundedShare >= 0.9f,
-                    $"puente25: el jugador cruza el puente caminando sin trabarse (cruzó {crossed}, pisó el tablero {wasOn}, en el piso {groundedShare:P0} de {onFrames} pasos)");
+                    $"puente25: el jugador cruza el puente caminando sin trabarse (cruzó {crossed}, pisó el tablero {wasOn}, en el piso {groundedShare:P0} de {onFrames} pasos{bridgeDiag})");
             }
             // --- KI-203: bolos del taller de piedra. Una roca redonda soltada sobre el papel de arriba rueda por la rampa y voltea los bolos A
             // (farolito prendido, los B quietos); los bolos se paran solos a los 6 s; con un muro en el lugar del ejercicio 2, la roca va a los B.
@@ -2771,6 +2808,7 @@ namespace SpellSimulator.EditorTools
                     && stationA != null && stationA.GetComponentInChildren<SealPlaque>(true) != null
                     && stationB != null && stationB.GetComponentInChildren<SealPlaque>(true) != null;
                 bool lampLit = false, lampOff = false;
+                string bowlDiag = "", bowlDiag1 = "";
                 if (bowl != null && pinsA != null && pinsB != null && world != null)
                 {
                     Time.timeScale = 4f;   // mismos pasos de fisica, menos tiempo real (fisica8)
@@ -2795,6 +2833,10 @@ namespace SpellSimulator.EditorTools
                     aDone = pinsA.Done;
                     lampLit = guideA != null && guideA.Done && glowA != null && glowA.gameObject.activeSelf;
                     aDown = pinsA.Down;
+                    int pinsKin = 0;
+                    foreach (var pinRb in pinsA.GetComponentsInChildren<Rigidbody>()) if (pinRb.isKinematic) pinsKin++;
+                    var rockRb = rock.GetComponent<Rigidbody>();
+                    bowlDiag1 = $"bola {rock.transform.position} v {rockRb.linearVelocity.magnitude:F1}, papel {paper}, cinematicos en A {pinsKin}";
                     bDownStraight = pinsB.Down;
                     bQuiet = bDownStraight == 0;
                     Object.Destroy(rock);
@@ -2839,6 +2881,15 @@ namespace SpellSimulator.EditorTools
                         bowlCaster.Cast(bowlCanvas);
                         for (float end = Time.time + 10f; Time.time < end && !pinsB.Done;) yield return null;
                         realB = pinsB.Done;
+                        var diagSb = new StringBuilder($"A {pinsA.Down}/6, B {pinsB.Down}/6");
+                        foreach (var rbDiag in Object.FindObjectsByType<Rigidbody>(FindObjectsSortMode.None))
+                            if (rbDiag.name.Contains("Rock") || rbDiag.name.Contains("Wall") || rbDiag.name.Contains("Earth"))
+                                diagSb.Append($"; {rbDiag.name} {rbDiag.position} v {rbDiag.linearVelocity.magnitude:F1}");
+                        Vector3 wallProbe = bowl.TransformPoint(new Vector3(SpellSimulator.EditorTools.Map.MapToys.WallCenter.x, 0f, SpellSimulator.EditorTools.Map.MapToys.WallCenter.y));
+                        diagSb.Append($"; muro esperado en {wallProbe} (pins A {pinsA.transform.position}, B {pinsB.transform.position}):");
+                        foreach (var wc2 in Physics.OverlapSphere(wallProbe, 2.5f, ~0, QueryTriggerInteraction.Ignore))
+                            if (wc2.name != "Terrain" && !wc2.name.StartsWith("EarthPins")) diagSb.Append($" {wc2.name}[{wc2.bounds.center.x:F1},{wc2.bounds.center.y:F1},{wc2.bounds.center.z:F1} ext {wc2.bounds.extents.x:F1},{wc2.bounds.extents.y:F1},{wc2.bounds.extents.z:F1}]");
+                        bowlDiag = diagSb.ToString();
                         world.ResetWorld();
                         yield return null;
                     }
@@ -2850,9 +2901,9 @@ namespace SpellSimulator.EditorTools
                 Check(stationsOk && lampLit && lampOff,
                     $"KI-203: atriles de los bolos (info4): guía ocre de tierra y placa en los dos ({stationsOk}), el farolito lo prenden los bolos ({lampLit}) y el reinicio lo apaga ({lampOff})");
                 Check(realRock && realA && realWall && realB,
-                    $"KI-203: bolos con el sello de verdad: la pelota de piedra (tierra + Orbe) baja por la rampa y voltea los A ({realRock}/{realA}); con el muro abajo va a los B ({realWall}/{realB})");
+                    $"KI-203: bolos con el sello de verdad: la pelota de piedra (tierra + Orbe) baja por la rampa y voltea los A ({realRock}/{realA}); con el muro abajo va a los B ({realWall}/{realB}) [{bowlDiag}]");
                 Check(aDone && bQuiet && stood && bDone,
-                    $"KI-203: bolos: la roca rueda por la rampa y voltea los A (hecho {aDone}, {aDown}/6, B quietos {bQuiet}), se paran solos ({stood}) y con el muro va a los B (hecho {bDone}, {bDown}/6)");
+                    $"KI-203: bolos: la roca rueda por la rampa y voltea los A (hecho {aDone}, {aDown}/6, B quietos {bQuiet}), se paran solos ({stood}) y con el muro va a los B (hecho {bDone}, {bDown}/6) [{bowlDiag1}]");
             }
             // --- Fogata: prende con fuego, levanta un farolito de papel y el agua la apaga.
             {
@@ -3613,14 +3664,21 @@ namespace SpellSimulator.EditorTools
                 Check(terraceCards >= 4 && inLane.Length == 0, $"tutorial terraza: carteles fuera del pasillo de juego, contra el parapeto ({terraceCards} carteles; en el pasillo: {inLane}) · si falla, correr MapBuilder.Build()");
                 // Piso 2 (v2): 3 ejercicios opcionales (flotar, de canto, diana) que encienden su farol y el rearme los apaga; y el lienzo de practica existe.
                 var exercises = tutorial != null ? tutorial.GetComponentsInChildren<SpellSimulator.World.TutorialExercise>(true) : new SpellSimulator.World.TutorialExercise[0];
-                bool threeKinds = exercises.Length == 9;   // piso 2: dejar flotando, flotar, de canto y diana; piso 1: recargar, tres calcos (tierra, columna, circulo) y borrar
+                // Medido (smoke29): piso 2 = 5 (agarrar, flotar, de canto, diana y la pila); piso 1 = 7 (recargar, libro, tres calcos, borrar y lanzar), las 7
+                // estaciones de la guia del piso 1. El 9 de antes era de cuando todavia no existian la pila, el libro ni el lanzamiento.
+                int floor2Exercises = 0, floor1Exercises = 0;
+                foreach (var ex in exercises)
+                {
+                    if (tutorial.transform.InverseTransformPoint(ex.transform.position).y > 9.5f) floor2Exercises++; else floor1Exercises++;
+                }
+                bool threeKinds = floor2Exercises == 5 && floor1Exercises == 7;
                 bool noneDone = true, allDone = true, rearmedEx = true;
                 foreach (var ex in exercises) noneDone &= !ex.Done;
                 foreach (var ex in exercises) ex.Complete();
                 foreach (var ex in exercises) allDone &= ex.Done;
                 spawn.Begin(false);
                 foreach (var ex in exercises) rearmedEx &= !ex.Done;
-                Check(threeKinds && noneDone && allDone && rearmedEx, $"tutorial piso 2: ejercicios opcionales (9 ejercicios {threeKinds}, apagados {noneDone}, se cumplen {allDone}, rearme {rearmedEx})");
+                Check(threeKinds && noneDone && allDone && rearmedEx, $"tutorial piso 2: ejercicios opcionales (5 en el piso 2 y 7 en el piso 1: {threeKinds} [{floor2Exercises}/{floor1Exercises}], apagados {noneDone}, se cumplen {allDone}, rearme {rearmedEx})");
                 // Piso 1 (calcos): cada papel de pedestal tiene su plantilla; calcarla la completa (farol) y una diagonal no.
                 int tracesOk = 0, tracesBad = 0, traceCount = 0;
                 foreach (var trace in tutorial != null ? tutorial.GetComponentsInChildren<SpellSimulator.World.TutorialExercise>(true) : new SpellSimulator.World.TutorialExercise[0])

@@ -221,7 +221,7 @@ namespace SpellSimulator.World
                 var f = fields[i];
                 if (f == null) continue;
                 Vector3 o = f.Frame.Origin;
-                float reach = Mathf.Max(f.ReachRadius, f.ConeLength);
+                float reach = Mathf.Max(f.ReachRadius, f.JetReach); // agua29: el arco del agua llega mas lejos que el cono
                 if (FarFreezeMath.InReach(p.x - o.x, p.y - o.y, p.z - o.z, reach)) return true;
             }
             return false;

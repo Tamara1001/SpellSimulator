@@ -209,9 +209,10 @@ namespace SpellSimulator.UI
                     roomInitials[i].text = MainMenuRoomText.Initial(host);
                     roomHosts[i].text = host;
                     roomCounts[i].text = MainMenuRoomText.Count(rooms[i].Players, rooms[i].MaxPlayers);
-                    roomNouns[i].text = MainMenuRoomText.CountNoun(rooms[i].Players);
+                    roomNouns[i].text = MainMenuRoomText.CountNoun(rooms[i].Players) + (rooms[i].OtherVersion ? " · otra versión" : "");
                     shown++;
                 }
+                roomButtons[i].SetEnabled(!has || !rooms[i].OtherVersion); // otra versión de red: el anfitrión la rechazaría
                 roomButtons[i].style.display = has ? DisplayStyle.Flex : DisplayStyle.None;
             }
             if (roomsEmpty != null) roomsEmpty.style.display = shown == 0 && rooms != null ? DisplayStyle.Flex : DisplayStyle.None;

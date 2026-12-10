@@ -252,6 +252,13 @@ namespace SpellSimulator.Reactions
                     float hitExp = field.ExposureAt(hit);
                     if (hitExp > bestExposure) { bestExposure = hitExp; best = hit; }
                 }
+                // agua29: el chorro de agua cae en arco; se prueba donde el arco cruza la superficie.
+                if (field.HasWaterArc && field.Arc.CrossHeight(SurfaceY, out Vector3 arcHit)
+                    && arcHit.x >= water.min.x && arcHit.x <= water.max.x && arcHit.z >= water.min.z && arcHit.z <= water.max.z)
+                {
+                    float arcExp = field.ExposureAt(arcHit);
+                    if (arcExp > bestExposure) { bestExposure = arcExp; best = arcHit; }
+                }
 
                 Vector3 step = water.size / 4f;
                 for (int x = 1; x <= 3; x++)

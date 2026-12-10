@@ -34,8 +34,18 @@ namespace SpellSimulator.Tests
         public void Reject_OnlyWhenProtocolDiffersOrNoHello()
         {
             Assert.IsNull(NetLinkMath.RejectReason(Hello(2), true, Hello(2, build: "otra")), "misma versión de red, otra build: pasa");
-            StringAssert.Contains("Versión de red distinta", NetLinkMath.RejectReason(Hello(2), true, Hello(1)));
-            StringAssert.Contains("mismo commit", NetLinkMath.RejectReason(Hello(2), false, default));
+            StringAssert.Contains("La sala usa otra versión del juego (anfitrión v2", NetLinkMath.RejectReason(Hello(2), true, Hello(1)));
+            StringAssert.Contains("vos v1", NetLinkMath.RejectReason(Hello(2), true, Hello(1)));
+            StringAssert.Contains("Actualicen los dos a la misma build.", NetLinkMath.RejectReason(Hello(2), false, default));
+        }
+
+        [Test]
+        public void RoomSameVersion_OnlyWhenThePropertyMatches()
+        {
+            Assert.IsTrue(NetLinkMath.RoomSameVersion(NetLinkMath.ProtocolVersion.ToString(), NetLinkMath.ProtocolVersion));
+            Assert.IsFalse(NetLinkMath.RoomSameVersion((NetLinkMath.ProtocolVersion + 1).ToString(), NetLinkMath.ProtocolVersion));
+            Assert.IsFalse(NetLinkMath.RoomSameVersion(null, NetLinkMath.ProtocolVersion), "sala de una build sin la propiedad: otra versión");
+            Assert.IsFalse(NetLinkMath.RoomSameVersion("x", NetLinkMath.ProtocolVersion));
         }
 
         [Test]

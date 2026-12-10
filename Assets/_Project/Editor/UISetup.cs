@@ -123,7 +123,7 @@ namespace SpellSimulator.EditorTools
             panel.scaleMode = PanelScaleMode.ScaleWithScreenSize;
             panel.referenceResolution = new Vector2Int(1920, 1080);
             panel.screenMatchMode = PanelScreenMatchMode.MatchWidthOrHeight;
-            panel.match = 0.5f;
+            panel.match = 1f;   // barras25: el panel escala por alto (1080); con 0,5 las barras de PC cambiaban de tamaño según el ancho de la ventana
             panel.sortingOrder = 10;
             panel.clearColor = false;
             EditorUtility.SetDirty(panel);
