@@ -45,6 +45,51 @@ namespace SpellSimulator.World
 
         public static int DecalCount => decals.Count;
 
+        /// <summary>
+        /// Superficie "de reserva": el piso. Cualquier collider solido y estatico del mapa (mesas, rocas, arboles, paredes de las
+        /// estructuras, el espejo) que no tenga su propio <see cref="Inscribable"/> se dibuja con la configuracion de esta. Antes solo
+        /// se podia dibujar en lo marcado a mano (piso, torre, plataforma y movibles) y en el resto no pasaba nada (KI-251).
+        /// </summary>
+        public static Inscribable Fallback { get; private set; }
+
+        private void Awake()
+        {
+            if (Fallback == null || gameObject.name == "Terrain") Fallback = this;
+        }
+
+        private void OnDestroy()
+        {
+            if (Fallback == this) Fallback = null;
+        }
+
+        /// <summary>La superficie que dibuja sobre este collider: la suya (en los padres) o, si es un solido estatico, la de reserva.</summary>
+        public static Inscribable FindFor(Collider collider)
+        {
+            if (collider == null) return null;
+            Inscribable own = collider.GetComponentInParent<Inscribable>();
+            if (own != null) return own;
+            if (collider.isTrigger) return null;
+            // Lo que se mueve o se agarra decide su dueno; un cuerpo cinematico fijo (un banco del laboratorio) cuenta como estatico.
+            Rigidbody body = collider.attachedRigidbody;
+            if (body != null && !body.isKinematic) return null;
+            if (collider.GetComponentInParent<DrawingCanvas>() != null) return null;
+            if (collider.GetComponentInParent<PhysicalTool>() != null || collider.GetComponentInParent<Stamp>() != null ||
+                collider.GetComponentInParent<Inkwell>() != null || collider.GetComponentInParent<Player.PlayerMovement>() != null) return null;
+            string layer = LayerMask.LayerToName(collider.gameObject.layer);
+            if (layer == "Player" || layer == "LocalAvatar" || layer == "FirstPersonArms" || layer == "Debris") return null;
+            return Fallback;
+        }
+
+        /// <summary>Lado de la calcomania para una superficie adoptada: lo que cabe en su cara (0,9 de las dos medidas mayores del collider).</summary>
+        public static float FitSize(Bounds bounds, float maxSize)
+        {
+            Vector3 s = bounds.size;
+            float a = Mathf.Max(s.x, Mathf.Max(s.y, s.z));
+            float c = Mathf.Min(s.x, Mathf.Min(s.y, s.z));
+            float b = s.x + s.y + s.z - a - c; // la del medio
+            return Mathf.Clamp(Mathf.Min(a, b) * 0.9f, 0.3f, maxSize);
+        }
+
         public void Configure(float size, Material decal, Material brush, SpellCaster spellCaster)
         {
             decalSize = size;
@@ -62,12 +107,47 @@ namespace SpellSimulator.World
             float size = sizeOverride > 0f ? sizeOverride : decalSize;
             if (decalMaterial == null || brushMaterial == null) return null;
 
+            // Superficie adoptada (sin Inscribable propio): la calcomania cabe en su cara.
+            if (sizeOverride <= 0f && hit.collider != null && hit.collider.GetComponentInParent<Inscribable>() != this)
+                size = FitSize(hit.collider.bounds, size);
+
+            // Espejo: la tinta va sobre el vidrio (no sobre la caja de colision, que queda detras de la luna).
+            if (TryMirrorDecal(hit, size, out Vector3 mirrorPos, out Quaternion mirrorRot, out float mirrorSize))
+                return CreateDecalAt(mirrorPos, mirrorRot, mirrorSize, hit.collider);
+
             Vector3 normal = hit.normal;
             Vector3 top = Vector3.ProjectOnPlane(viewDirection, normal);
             // Piso: el borde de arriba se aleja de quien mira. Pared: el borde de arriba es arriba.
             if (Mathf.Abs(normal.y) < 0.6f || top.sqrMagnitude < 1e-4f) top = Vector3.up;
             Quaternion rotation = Quaternion.LookRotation(-normal, top);
             return CreateDecalAt(hit.point + normal * 0.006f, rotation, size, hit.collider);
+        }
+
+        /// <summary>
+        /// espejo30: si el collider golpeado es el de un espejo (<see cref="PlanarMirror"/> en sus hijos), calcula la calcomania sobre
+        /// la luna: en su plano, de cara a quien mira, del tamaño que cabe en el vidrio y adentro de sus bordes.
+        /// </summary>
+        public static bool TryMirrorDecal(RaycastHit hit, float requestedSize, out Vector3 position, out Quaternion rotation, out float size)
+        {
+            position = default; rotation = default; size = 0f;
+            Collider col = hit.collider;
+            if (col == null) return false;
+            PlanarMirror mirror = col.GetComponentInChildren<PlanarMirror>();
+            if (mirror == null) return false;
+            var filter = mirror.GetComponent<MeshFilter>();
+            if (filter == null || filter.sharedMesh == null) return false;
+
+            Transform pane = mirror.transform;
+            Bounds b = filter.sharedMesh.bounds;
+            Vector3 paneCenter = pane.TransformPoint(new Vector3(b.center.x, b.center.y, 0f));
+            Vector3 normal = pane.forward;
+            Vector3 right = pane.right, up = pane.up;
+            float halfW = b.extents.x * Mathf.Abs(pane.lossyScale.x), halfH = b.extents.y * Mathf.Abs(pane.lossyScale.y);
+            size = MirrorInkMath.DecalSize(requestedSize, halfW, halfH);
+            Vector3 center = MirrorInkMath.DecalCenter(hit.point, paneCenter, normal);
+            position = MirrorInkMath.KeepInside(center, paneCenter + normal * MirrorInkMath.Lift, right, up, halfW, halfH, size);
+            rotation = Quaternion.LookRotation(-normal, up);
+            return true;
         }
 
         /// <summary>

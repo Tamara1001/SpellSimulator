@@ -440,13 +440,13 @@ namespace SpellSimulator.Player
                 secondarySticky = false;
             }
             // De cerca, lo grande (lienzos de atril, cajas) sigue al mando con la pose que tenia, por fisica (controles21).
-            if (near && remote)
+            if (near && remote && !ObjectMover.IsSwing(rb))   // colgantes30: lo que cuelga de una joint no sigue al mando con su pose
             {
                 Transform nearHand = VrHandTransform(rayRight);
                 if (nearHand != null) return mover.TryBeginNear(rb, nearHand);
             }
             // El movedor marca el Holdable del cuerpo (ObjectMover.Begin). VR: tomado del punto apuntado, a la distancia real (puede ser cerca).
-            if (PlatformDetector.IsVR && hasPoint) return mover.TryBegin(rb, distance, true, grabPoint);
+            if (hasPoint && (PlatformDetector.IsVR || ObjectMover.IsSwing(rb))) return mover.TryBegin(rb, distance, true, grabPoint);
             return mover.TryBegin(rb, Mathf.Max(distance, 0.9f));
         }
 
@@ -462,7 +462,9 @@ namespace SpellSimulator.Player
         {
             point = hoverHit.point;
             Collider c = hoverHit.collider;
-            return PlatformDetector.IsVR && c != null && target != null && c.transform.IsChildOf(target);
+            // colgantes30: en PC tambien para lo que cuelga de una joint (se lo agarra de donde se lo toca).
+            if (c == null || target == null || !c.transform.IsChildOf(target)) return false;
+            return PlatformDetector.IsVR || ObjectMover.IsSwing(target.GetComponentInParent<Rigidbody>());
         }
 
         private void DropHandSecondary()

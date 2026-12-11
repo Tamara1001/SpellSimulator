@@ -115,7 +115,7 @@ namespace SpellSimulator.EditorTools.Map
             // del catalogo; acostado dispara por la cara (hacia arriba).
             Quaternion rot = flat
                 ? Quaternion.LookRotation(Vector3.down, -viewerSide.normalized)
-                : Quaternion.LookRotation(aim, Mathf.Abs(aim.y) > 0.95f ? site.forward : Vector3.up);
+                : Quaternion.LookRotation(aim, Mathf.Abs(aim.y) > 0.95f && c0.AimLift == 0f ? site.forward : Vector3.up);   // tutoext30: con AimLift el «arriba» del papel tiene que ser el de adelante (el chorro sube hacia el)
             var canvasGo = CanvasDesigns.FixedAt(template, material, TutorialChallenges.CanvasName(station), center, rot, CanvasSize, CanvasSize);
             canvasGo.transform.SetParent(root, true);
             var dc = canvasGo.GetComponent<DrawingCanvas>();
@@ -181,6 +181,7 @@ namespace SpellSimulator.EditorTools.Map
                 e.FindPropertyRelative("signId").stringValue = pages[i].SignId ?? "";
                 e.FindPropertyRelative("signCount").intValue = pages[i].SignId != null ? pages[i].SignCount : 0;
                 e.FindPropertyRelative("signAngle").floatValue = pages[i].SignAngle;
+                e.FindPropertyRelative("recipeId").stringValue = pages[i].DrawFromRecipe ? pages[i].Recipe : "";
             }
             gso.FindProperty("page").intValue = 0;
             gso.FindProperty("hiddenUntilFailures").intValue = c0.Guided ? 0 : ZoneHelpAfterFailures;
@@ -198,7 +199,8 @@ namespace SpellSimulator.EditorTools.Map
                 // Juguetes: la tablita de pista va apoyada arriba de la hojita (colgada de ella, no flotando).
                 if (toy && !string.IsNullOrEmpty(c0.Hint))
                 {
-                    Vector3 hintAt = new Vector3(0f, SheetSize * 0.5f + HintBoard.y * 0.5f, 0f);
+                    // tutoext30: la tablita se corre a la izquierda (su borde derecho al ras de la hojita): centrada tapaba el parante del caballete y el texto se cortaba.
+                    Vector3 hintAt = new Vector3(-(HintBoard.x - SheetSize) * 0.5f - 0.08f, SheetSize * 0.5f + HintBoard.y * 0.5f + 0.02f, 0f);
                     var hm = new LowPolyMesh();
                     hm.Box(Matrix4x4.Translate(hintAt + new Vector3(0f, 0f, 0.012f)), HintBoard, new Color(0.72f, 0.57f, 0.38f), Wood);
                     var board = MapBuilder.Place("HintBoard", sheetGo.transform, MapBuilder.SaveMesh(hm.Build("Tut_" + rootName + "_Hint")), material, sheetGo.transform.position, sheetGo.transform.rotation);
@@ -568,7 +570,19 @@ namespace SpellSimulator.EditorTools.Map
         public static GameObject EnsureEarthCrushRock(Transform workshop, Material material)
         {
             var existing = GameObject.Find(TutorialChallenges.EarthCrushRock);
-            if (existing != null) return existing;
+            if (existing != null)
+            {
+                // tutoext30: una roca ya armada con el perfil viejo (Piedra) pasa a «Piedra suelta» (solo en el Editor, fuera de Play).
+                var er = existing.GetComponent<ElementReactive>();
+                var loose = !Application.isPlaying ? LooseStoneProfile() : null;
+                if (er != null && loose != null)
+                {
+                    var rso = new SerializedObject(er);
+                    var prop = rso.FindProperty("profile");
+                    if (prop.objectReferenceValue != loose) { prop.objectReferenceValue = loose; rso.ApplyModifiedProperties(); EditorUtility.SetDirty(er); }
+                }
+                return existing;
+            }
             if (workshop == null) return null;
             float s = TutorialChallenges.EarthCrushRockSize;
             var stone = new Color(0.52f, 0.5f, 0.47f);
@@ -590,7 +604,7 @@ namespace SpellSimulator.EditorTools.Map
             rb.mass = 60f;   // pesada: no la mueven las cajas ni el viento
             go.AddComponent<Respawnable>();
             var reactive = go.AddComponent<ElementReactive>();
-            var profile = AssetDatabase.LoadAssetAtPath<MaterialProfile>("Assets/_Project/Data/Materials/Piedra.asset");
+            var profile = LooseStoneProfile();
             if (profile != null)
             {
                 var so = new SerializedObject(reactive);
@@ -600,6 +614,32 @@ namespace SpellSimulator.EditorTools.Map
             else Debug.LogWarning("[Tutoriales] falta Data/Materials/Piedra.asset: la roca de earth.pulverize no se va a romper.");
             if (!Application.isPlaying) Undo.RegisterCreatedObjectUndo(go, go.name);
             return go;
+        }
+
+
+        /// <summary>
+        /// tutoext30: perfil de la roca suelta del Taller. Con el de Piedra (resistencia 3) un solo «aplastar» (peso 0,4, golpe de 0,32 s) deja
+        /// la integridad en ~0,3 aunque la roca este pegada al papel (medido: integridad 1,00): no se rompia nunca. Es la misma piedra con
+        /// resistencia 0,3 («piedra suelta y agrietada»): se rompe con el papel acostado a 60 cm y no con un empujon. Se crea una vez.
+        /// </summary>
+        public const string LooseStonePath = "Assets/_Project/Data/Materials/PiedraSuelta.asset";
+        private const float LooseStoneStrength = 0.3f;
+        private static MaterialProfile LooseStoneProfile()
+        {
+            var loose = AssetDatabase.LoadAssetAtPath<MaterialProfile>(LooseStonePath);
+            if (loose != null) return loose;
+            var stone = AssetDatabase.LoadAssetAtPath<MaterialProfile>("Assets/_Project/Data/Materials/Piedra.asset");
+            if (stone == null) return null;
+            loose = Object.Instantiate(stone);
+            loose.name = "PiedraSuelta";
+            AssetDatabase.CreateAsset(loose, LooseStonePath);
+            var so = new SerializedObject(loose);
+            so.FindProperty("parameters.strength").floatValue = LooseStoneStrength;
+            so.FindProperty("displayName").stringValue = "Piedra suelta";
+            so.ApplyModifiedPropertiesWithoutUndo();
+            EditorUtility.SetDirty(loose);
+            AssetDatabase.SaveAssets();
+            return loose;
         }
 
         /// <summary>
@@ -653,10 +693,18 @@ namespace SpellSimulator.EditorTools.Map
         /// </summary>
         public static Vector3 AimOf(TutorialChallenge c, Vector3 canvasCenter)
         {
+            Vector3 aim = AimOfRaw(c, canvasCenter);
+            if (c.AimLift != 0f && c.Canvas == ChallengeCanvas.PaperUpright && Mathf.Abs(aim.y) < 0.95f)
+                aim = Quaternion.AngleAxis(c.AimLift, Vector3.Cross(Vector3.up, aim).normalized) * aim;   // tutoext30: baja el papel AimLift° (el chorro sube ese angulo)
+            return aim;
+        }
+
+        private static Vector3 AimOfRaw(TutorialChallenge c, Vector3 canvasCenter)
+        {
             if (c.Canvas == ChallengeCanvas.PaperFlat || c.Aim == Vector3.up) return Vector3.up;
             var siteGo = GameObject.Find(c.Site);
             Transform t = siteGo != null ? siteGo.transform : null;
-            if (t != null && c.Goal == ChallengeGoal.TargetThroughRing)
+            if (t != null && c.Goal == ChallengeGoal.TargetThroughRing && c.Targets.Length == 0)   // tutoext30: con caja, se apunta a la caja (la ráfaga la empuja hacia el aro); si no pasaba 1 m por encima
             {
                 float legX = MapStructures.WfRingRadius + 0.12f;
                 Vector3 g = t.TransformPoint(new Vector3(0f, 0f, MapStructures.WfRingZ));

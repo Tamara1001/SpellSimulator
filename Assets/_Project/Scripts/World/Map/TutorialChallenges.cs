@@ -58,6 +58,11 @@ namespace SpellSimulator.World.Map
         public int SignCount;
         /// <summary>Angulo del primer signo (grados; 270 = abajo del anillo, como en las recetas de un signo).</summary>
         public float SignAngle = 270f;
+        /// <summary>
+        /// El sello (plaquita, plantilla y harness) se dibuja con los trazos de <see cref="Recipe"/> en vez de «un tipo de signo repartido parejo»:
+        /// para los hechizos con signos girados o mezclados (Remolino, Muro de viento, Ola). tutoext30 fase B.
+        /// </summary>
+        public bool DrawFromRecipe;
         public ChallengeCanvas Canvas;
         /// <summary>Nombre del lienzo fijo (solo con <see cref="ChallengeCanvas.Fixed"/>).</summary>
         public string FixedCanvas;
@@ -67,6 +72,12 @@ namespace SpellSimulator.World.Map
         public Vector3 CanvasAt;
         /// <summary>Hacia donde tiene que salir el hechizo (local al sitio). Para un papel acostado, hacia arriba.</summary>
         public Vector3 Aim = Vector3.forward;
+        /// <summary>
+        /// Grados que el papel PARADO se inclina hacia abajo para compensar el chorro de un signo suelto (columna o dispersion sola): el signo
+        /// desvia el chorro ~55° del normal hacia el borde de arriba del dibujo (medido, tutoext30), asi que con el papel mirando al blanco
+        /// el hechizo pasa por encima. 0 = simetrico (dos signos) o sin signo. Lo usa MapTutorialStations.AimOf.
+        /// </summary>
+        public float AimLift;
         /// <summary>Donde se para el jugador (local al sitio; Y sobre el suelo).</summary>
         public Vector3 StandAt;
         public ChallengeGoal Goal;
@@ -156,10 +167,14 @@ namespace SpellSimulator.World.Map
         private static readonly string[] CampfireLogs = { "Campfire_Logs" };
         private static readonly string[] Boats = { "Boat_0", "Boat_1", "Boat_2", "Boat_3" };
         private static readonly string[] WindCrateC = { "WindField_Crate_C" };
+        // tutoext30 fase B: blancos de los ejercicios nuevos de viento (la caja D la arma MapStructures.WindField).
+        private static readonly string[] WindCrateB = { "WindField_Crate_B" }, WindGrassLeaves = { "WindField_Leaf_6", "WindField_Leaf_7", "WindField_Leaf_8", "WindField_Leaf_9" }, WindCrateBC = { "WindField_Crate_B", "WindField_Crate_C" };
+        private static readonly string[] WindFeathers = { "WindField_Feather_0", "WindField_Feather_1", "WindField_Feather_2" };
         private static readonly string[] MillBucket = { "WindField_Windmill_Bucket" };
 
         private static readonly string[] EarthCrates = { "EarthCrate_A", "EarthCrate_B", "EarthCrate_C" };
         private static readonly string[] LakeTargets = { "LabCrate_A", "LabCrate_B", "LabBarrel" };
+        private static readonly string[] LakeCrates = { "LabCrate_A", "LabCrate_B" };
         private static readonly string[] FireTargets = { "FireTarget_Stakes_FireField", "FireTarget_Dummy_FireField", "FireTarget_Woodpile_FireField" };
         private static readonly string[] WindCrates = { "WindField_Crate_A", "WindField_Crate_B", "WindField_Crate_C" };
 
@@ -292,8 +307,10 @@ namespace SpellSimulator.World.Map
                     Recipe = "earth_crush",
                     // Tanda 11 (PC1: 0/2, emision a 37°): el atril apuntaba derecho porque el Build calculaba la mira antes de crear la roca.
                     // Mira explicita al centro de la roca (0,26 m del piso) y papel a 1 m: el crush alcanza ~1,7 m de frente.
-                    Canvas = ChallengeCanvas.PaperUpright, CanvasAt = new Vector3(-2.5f, 1.3f, 3.0f), Aim = new Vector3(0f, -1.05f, 1.0f),
-                    StandAt = new Vector3(-2.5f, 0f, 2.2f),
+                    // tutoext30: el golpe del crush (burst de 0,32 s, alcance 1,3 m, peso 0,4) no llegaba parado a 1,4 m (integridad 1,00): el
+                    // papel va ACOSTADO a 60 cm de la roca (la piedrita ahora es «Piedra suelta», ver MapTutorialStations.LooseStonePath).
+                    Canvas = ChallengeCanvas.PaperFlat, CanvasAt = new Vector3(-2.5f, 0.03f, 3.4f), Aim = up,
+                    StandAt = new Vector3(-2.5f, 0f, 2.4f),
                     Goal = ChallengeGoal.TargetsBroken, Targets = EarthRock },
                 new TutorialChallenge { Id = "earth.crush", Site = EarthSite, Sign = "Sign_EarthShop_4", Sigil = "earth", SignId = "crush", SignCount = 1,
                     Recipe = "earth_crush",
@@ -308,10 +325,12 @@ namespace SpellSimulator.World.Map
                     Goal = ChallengeGoal.GroundSunk },
 
                 // ---- Laboratorio del lago: pizarra fija (caballete orientable por ahora) que dispara hacia el lago (+Z), cajas en la orilla.
-                new TutorialChallenge { Id = "water.jet", Offered = false, Site = WaterSite, Sign = "Sign_WaterLab_2", Sigil = "water", SignId = "column", SignCount = 2, SignAngle = 0f,
+                // tutoext30 fase B (aprobado por Tamara): el laboratorio queda pegado a la orilla y el chorro lleva los barquitos (con farolito).
+                // Papel parado al costado de la pizarra (la pizarra invertida sigue para practicar); apunta al barquito mas cercano.
+                new TutorialChallenge { Id = "water.jet", Site = WaterSite, Sign = "Sign_WaterLab_2", Sigil = "water", SignId = "column", SignCount = 2, SignAngle = 0f,
                     Recipe = "water_jet",
-                    Canvas = ChallengeCanvas.Fixed, FixedCanvas = "Slate_WaterLab", Easel = "Easel_WaterLab", StandAt = new Vector3(0f, 0f, -1.0f),
-                    Goal = ChallengeGoal.TargetsMoved, Targets = LakeTargets },
+                    Canvas = ChallengeCanvas.PaperUpright, CanvasAt = new Vector3(2.4f, 1.3f, 1.8f), StandAt = new Vector3(2.4f, 0f, 1.0f),
+                    Goal = ChallengeGoal.TargetsMoved, Targets = Boats, Wait = 6f },
                 new TutorialChallenge { Id = "water.rain", Offered = false, Site = WaterSite, Sign = "Sign_WaterLab_3", Sigil = "water", SignId = "dispersion", SignCount = 2, SignAngle = 0f,
                     Recipe = "light_rain",
                     Canvas = ChallengeCanvas.PaperUpright, CanvasAt = new Vector3(1.4f, 1.1f, 0.3f), StandAt = new Vector3(1.4f, 0f, -0.7f),
@@ -347,6 +366,36 @@ namespace SpellSimulator.World.Map
                     Recipe = "gust",
                     Canvas = ChallengeCanvas.PaperUpright, CanvasAt = new Vector3(0f, 0.3f, 5.9f), StandAt = new Vector3(0f, 0f, 5.1f),
                     Goal = ChallengeGoal.TargetThroughRing, Targets = WindCrates, TargetMass = LightCrateMass, Wait = 5f },
+                // tutoext30 fase B (Tamara: «todos tienen el mismo dibujo»): Viento que agarra (con farolito: traer las hojas del pasto) y tres
+                // juguetes con otro dibujo cada uno. Posiciones locales al campo de viento (+Z hacia el aro), libres de los atriles de arriba.
+                new TutorialChallenge { Id = "wind.pull", Site = WindSite, Sign = "Sign_WindField_2", Sigil = "wind-directs-air", SignId = "pull", SignCount = 3, SignAngle = 90f,
+                    Recipe = "grasping_wind",
+                    Canvas = ChallengeCanvas.PaperUpright, CanvasAt = new Vector3(3.0f, 1.3f, 2.5f), StandAt = new Vector3(3.0f, 0f, 3.3f),   // encima de las hojas (el pull alcanza ~1,7 m del sello)
+                    // El pull solo atrae materia del mismo elemento (MagicField.ApplyIntake): las hojas del pasto del campo llevan el perfil «Hoja de viento».
+                    Goal = ChallengeGoal.TargetsMoved, Targets = WindGrassLeaves, Wait = 5f },
+                new TutorialChallenge { Id = "toy.whirl", Toy = true, Site = WindSite, Sign = "Toy_Whirl", Sigil = "wind-directs-air", SignId = "column", SignCount = 3, SignAngle = 30f,
+                    Recipe = "whirl", DrawFromRecipe = true, Hint = "Probá: <b>Remolino</b> cerca\nde las cajas: el aire gira\ny arrastra lo que agarra",
+                    // Remolino y Muro (Vortex/Fan de MagicField) actuan alrededor del sello, a ~1 m y a poca altura: el papel va ACOSTADO junto a la caja.
+                    Canvas = ChallengeCanvas.PaperFlat, CanvasAt = new Vector3(-1.5f, 0.03f, 4.0f), Aim = up, StandAt = new Vector3(-1.5f, 0f, 3.1f),
+                    Goal = ChallengeGoal.TargetsMoved, Targets = WindCrateB, TargetMass = LightCrateMass, Wait = 5f },
+                new TutorialChallenge { Id = "toy.breath", Toy = true, Site = WindSite, Sign = "Toy_Breath", Sigil = "wind-directs-air", SignId = "dispersion", SignCount = 1,
+                    Recipe = "wind_breath", Hint = "Probá: <b>Aliento de viento</b>\nsobre la mesita: mueve\nlas plumas sin golpear",
+                    AimLift = 55f,
+                    Canvas = ChallengeCanvas.PaperUpright, CanvasAt = new Vector3(3.0f, 1.3f, -0.1f), StandAt = new Vector3(3.0f, 0f, -0.9f),
+                    Goal = ChallengeGoal.TargetsMoved, Targets = WindFeathers, Wait = 5f },
+                new TutorialChallenge { Id = "toy.wall", Toy = true, Site = WindSite, Sign = "Toy_WindWall", Sigil = "wind-directs-air", SignId = "column", SignCount = 3, SignAngle = 60f,
+                    Recipe = "wind_wall", DrawFromRecipe = true, Hint = "Probá: <b>Muro de viento</b>\nun frente ancho de aire\nque empuja sin girar",
+                    Canvas = ChallengeCanvas.PaperFlat, CanvasAt = new Vector3(0.9f, 0.03f, 6.2f), Aim = up, StandAt = new Vector3(0.9f, 0f, 5.3f),
+                    Goal = ChallengeGoal.TargetsMoved, Targets = WindCrateC, TargetMass = LightCrateMass, Wait = 5f },
+                // Juguetes de agua (fase B): atriles sobre la tarima del laboratorio, en el marco del sitio (+Z hacia el lago).
+                new TutorialChallenge { Id = "toy.downpour", Toy = true, Site = WaterSite, Sign = "Toy_Downpour", Sigil = "water", SignId = "dispersion", SignCount = 3, SignAngle = 30f,
+                    Recipe = "downpour", Hint = "Probá: <b>Aguacero</b> sobre\nel barril: lo empapa\ny apaga cualquier fuego",
+                    Canvas = ChallengeCanvas.PaperUpright, CanvasAt = new Vector3(1.2f, 1.3f, 3.2f), StandAt = new Vector3(1.2f, 0f, 2.4f),   // medido: a 4,8 m del barril no lo apaga
+                    Goal = ChallengeGoal.FireOut, Targets = LakeBarrel, Wait = 5f },
+                new TutorialChallenge { Id = "toy.wave", Toy = true, Site = WaterSite, Sign = "Toy_Wave", Sigil = "water", SignId = "column", SignCount = 1, SignAngle = 180f,
+                    Recipe = "wave", DrawFromRecipe = true, Hint = "Probá: <b>Ola</b> hacia los barquitos:\nempuja y se abre al\navanzar, como el mar",
+                    Canvas = ChallengeCanvas.PaperUpright, CanvasAt = new Vector3(-1.3f, 1.3f, 3.2f), StandAt = new Vector3(-1.3f, 0f, 2.4f),   // medido: a 3,8 m las cajas no se mueven
+                    Goal = ChallengeGoal.TargetsMoved, Targets = Boats, Wait = 6f },
 
                 // ---- Juguetes de fisica (Docs/TUTORIALCITOS_JUGUETES.md, aprobado por Tamara 2026-12-07): sin premio, lugares confirmados con fisica.
                 // Puente colgante del arroyo (mundo): atril de costado en la orilla A, apuntando al centro del cruce (-50,95; -23,98).
@@ -362,17 +411,20 @@ namespace SpellSimulator.World.Map
                 // Fogata del campo de fuego: pozo en (0; -2), columna de aire caliente de 0,8 m, farolitos sobre la mesa (x 2,8..3,1, z -2,75..-3,12).
                 new TutorialChallenge { Id = "toy.campfire", Toy = true, Site = FireSite, Sign = "Toy_Campfire", Sigil = "fire", SignId = "column", SignCount = 1,
                     Recipe = "small_flame", Hint = "Probá: prendé la leña\ncon <b>Llama pequeña</b>\nEl aire sube los farolitos",
+                    AimLift = 55f,
                     Canvas = ChallengeCanvas.PaperUpright, CanvasAt = new Vector3(1.4f, 1.3f, -0.6f), StandAt = new Vector3(2.0f, 0f, 0.05f),
                     Goal = ChallengeGoal.TargetsBurning, Targets = CampfireLogs, Wait = 5f },
                 // Barquitos (mundo): en la orilla, al costado del laboratorio del lago; los botes quedan hacia (-0,64; 0,77) desde el sitio.
-                new TutorialChallenge { Id = "toy.boats", Toy = true, Site = WorldSite, Sign = "Toy_Boats", Sigil = "wind-directs-air", SignId = "column", SignCount = 2, SignAngle = 0f,
+                // tutoext30 fase B: el laboratorio se movio a la orilla, asi que el atril se define en SU marco (a la izquierda de la tarima; antes, coordenadas de mundo).
+                new TutorialChallenge { Id = "toy.boats", Toy = true, Site = WaterSite, Sign = "Toy_Boats", Sigil = "wind-directs-air", SignId = "column", SignCount = 2, SignAngle = 0f,
                     Recipe = "gust", Hint = "Probá: soplá las velas\ncon <b>Ráfaga</b> o con\nun <b>Chorro de agua</b>",
-                    Canvas = ChallengeCanvas.PaperUpright, CanvasAt = new Vector3(-24.3f, 1.3f, -32.2f), StandAt = new Vector3(-23.79f, 0f, -32.82f),
+                    Canvas = ChallengeCanvas.PaperUpright, CanvasAt = new Vector3(-4.8f, 1.3f, 1.4f), StandAt = new Vector3(-4.8f, 0f, 0.6f),
                     Goal = ChallengeGoal.TargetsMoved, Targets = Boats, Wait = 5f },
                 // Aro que cuenta (campo de viento): de costado, fuera de la linea centro → aro; apunta al aro y empuja la caja C (0; 6,5).
                 new TutorialChallenge { Id = "toy.ring", Toy = true, Site = WindSite, Sign = "Toy_RingCounter", Sigil = "wind-directs-air", SignId = "column", SignCount = 2, SignAngle = 0f,
                     Recipe = "gust", Hint = "Probá: pasá una caja\npor el aro con <b>Ráfaga</b>\nCada pasada suma una cuenta",
-                    Canvas = ChallengeCanvas.PaperUpright, CanvasAt = new Vector3(1.8f, 1.3f, 7.0f), StandAt = new Vector3(2.34f, 0f, 6.41f),
+                    // tutoext30: de costado apuntaba al aro y la caja C quedaba a 2 m del eje (no se movia): ahora el papel esta detras de la caja C, en la linea del aro.
+                    Canvas = ChallengeCanvas.PaperUpright, CanvasAt = new Vector3(0f, 1.3f, 3.5f), StandAt = new Vector3(0f, 0f, 2.7f),
                     Goal = ChallengeGoal.TargetThroughRing, Targets = WindCrateC, TargetMass = LightCrateMass, Wait = 5f },
                 // Molino (campo de viento): rotor en (-4,2; 10,2) a ~3,1 m; el atril queda al costado, fuera de la linea centro → molino.
                 new TutorialChallenge { Id = "toy.windmill", Toy = true, Site = WindSite, Sign = "Toy_Windmill", Sigil = "wind-directs-air", SignId = "column", SignCount = 2, SignAngle = 0f,

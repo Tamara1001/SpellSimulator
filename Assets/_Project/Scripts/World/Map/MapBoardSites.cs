@@ -31,14 +31,13 @@ namespace SpellSimulator.World.Map
         /// <summary>
         /// Los tableros, el del Nexo primero.
         /// - Nexo: el de siempre, junto al cruce de caminos (<see cref="SpawnRules.MapBoard"/>); se lee desde el nexo.
-        /// - Salida de la torre: en la meseta, a la izquierda de quien sale por la puerta (al sur), a 2 m del muro.
+        /// - (torre24, Tamara 2026-12-10: se sacó el de la salida de la torre; el generador borra el viejo.)
         /// - Lago: sobre el camino Nexo → orilla este, a 3,7 m del camino (lado norte) y a 1,3 radios del lago: en seco.
         /// - Archivo: junto al arco norte, donde termina la columna vertebral que baja del Nexo.
         /// </summary>
         public static readonly MapBoardSite[] All =
         {
             new MapBoardSite("TowerMap", SpawnRules.MapBoard, ValleyShape.Spawn),
-            new MapBoardSite("TowerMap_TowerExit", new Vector2(2.6f, 8f), new Vector2(0f, 7.2f)),
             new MapBoardSite("TowerMap_Lake", new Vector2(-16.5f, -8f), new Vector2(-15.8f, -11.6f)),
             new MapBoardSite("TowerMap_Archive", new Vector2(-2.6f, -36.2f), new Vector2(0.6f, -37.4f)),
         };

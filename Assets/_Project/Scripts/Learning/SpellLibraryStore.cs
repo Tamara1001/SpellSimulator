@@ -12,7 +12,10 @@ namespace SpellSimulator.Learning
     {
         public const string FileName = "hechizos.json";
 
-        public static string PathOnDisk => Path.Combine(Application.persistentDataPath, FileName);
+        /// <summary>Solo para pruebas (smoke): archivo alternativo para no pisar los hechizos reales.</summary>
+        public static string PathOverride;
+
+        public static string PathOnDisk => PathOverride ?? Path.Combine(Application.persistentDataPath, FileName);
 
         public static SpellLibrary Load(Action<string> onError = null)
         {

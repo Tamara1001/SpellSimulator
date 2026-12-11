@@ -8,25 +8,6 @@ namespace SpellSimulator.Tests
     public class PenGripMathTests
     {
         [Test]
-        public void Pc_PuntaAdelanteYAbajo_NoHorizontal()
-        {
-            Vector3 tip = PenGripMath.PcTipDirection(1f);
-            float below = Vector3.Angle(Vector3.ProjectOnPlane(tip, Vector3.up), tip);
-            Assert.AreEqual(PenGripMath.PcDownDegrees, below, 0.5f, "baja como para escribir");
-            Assert.Greater(below, 30f, "ya no va casi horizontal (antes 18°)");
-            Assert.Greater(tip.z, 0f, "hacia adelante");
-            Assert.Less(tip.y, 0f, "hacia abajo");
-        }
-
-        [Test]
-        public void Pc_ManoDerechaApuntaAlCentro_IzquierdaAlReves()
-        {
-            Assert.Less(PenGripMath.PcTipDirection(1f).x, 0f, "derecha: punta un poco a la izquierda");
-            Assert.Greater(PenGripMath.PcTipDirection(-1f).x, 0f, "izquierda: punta un poco a la derecha");
-            Assert.AreEqual(0f, PenGripMath.PcTipDirection(0f).x, 1e-5f);
-        }
-
-        [Test]
         public void Vr_BajaLaPuntaRespectoDelRayo()
         {
             Vector3 ray = Vector3.forward;

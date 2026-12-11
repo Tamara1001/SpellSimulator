@@ -321,8 +321,19 @@ namespace SpellSimulator.EditorTools.Map
             {
                 float x = table.x - 0.6f + k * 0.4f, z = table.y + 0.9f + WfHash(n, 2) * 0.6f;
                 var local = new Vector3(x, Rel(t, x, z) + 0.02f, z);
-                WfFlutter(WfLightProp(t, $"WindField_Leaf_{n}", WfLeafMesh(n), t.TransformPoint(local), yaw + WfHash(n, 3) * 360f,
+                var grassLeaf = WfFlutter(WfLightProp(t, $"WindField_Leaf_{n}", WfLeafMesh(n), t.TransformPoint(local), yaw + WfHash(n, 3) * 360f,
                     new Vector3(0.12f, 0.012f, 0.09f), new Vector3(0f, 0.006f, 0f), 0.003f, "hoja", 0.2f));
+                // tutoext30 fase B: el Viento que agarra solo atrae materia de viento (MagicField.ApplyIntake): las hojas del pasto llevan el perfil «Hoja de viento».
+                if (grassLeaf != null && grassLeaf.TryGetComponent(out ElementReactive leafReactive))
+                {
+                    var windProfile = WfWindLeafProfile();
+                    if (windProfile != null)
+                    {
+                        var lso = new SerializedObject(leafReactive);
+                        lso.FindProperty("profile").objectReferenceValue = windProfile;
+                        lso.ApplyModifiedPropertiesWithoutUndo();
+                    }
+                }
             }
             for (int i = 0; i < 3; i++)
             {
@@ -330,6 +341,26 @@ namespace SpellSimulator.EditorTools.Map
                 WfFlutter(WfLightProp(t, $"WindField_Feather_{i}", WfFeatherMesh(i), t.TransformPoint(local), yaw + (i - 1) * 8f,
                     new Vector3(0.24f, 0.012f, 0.05f), new Vector3(0f, 0.006f, 0f), 0.004f, "pluma", 0.25f));
             }
+        }
+
+        /// <summary>Perfil «Hoja de viento»: el del papel pero de elemento viento (lo atrae el pull de viento). Se crea una vez.</summary>
+        public const string WfWindLeafProfilePath = "Assets/_Project/Data/Materials/HojaViento.asset";
+        private static MaterialProfile WfWindLeafProfile()
+        {
+            var existing = AssetDatabase.LoadAssetAtPath<MaterialProfile>(WfWindLeafProfilePath);
+            if (existing != null) return existing;
+            var paper = AssetDatabase.LoadAssetAtPath<MaterialProfile>(WfPaperProfilePath);
+            if (paper == null) return null;
+            var leaf = Object.Instantiate(paper);
+            leaf.name = "HojaViento";
+            AssetDatabase.CreateAsset(leaf, WfWindLeafProfilePath);
+            var so = new SerializedObject(leaf);
+            so.FindProperty("element").enumValueIndex = (int)SpellSimulator.Compiler.ElementType.Wind;
+            so.FindProperty("displayName").stringValue = "Hoja de viento";
+            so.ApplyModifiedPropertiesWithoutUndo();
+            EditorUtility.SetDirty(leaf);
+            AssetDatabase.SaveAssets();
+            return leaf;
         }
 
         /// <summary>Numero pseudoaleatorio estable (0..1): la escena se reconstruye igual cada vez.</summary>

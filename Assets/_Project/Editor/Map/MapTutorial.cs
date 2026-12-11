@@ -614,7 +614,7 @@ namespace SpellSimulator.EditorTools.Map
             public const string Pin = "<b>2 · Que flote en el cubo</b>\nAgarralo y mantené [E]\nUn toque lo suelta";
             // piso2-23 (Tamara): el lienzo agarrado queda pegado a la mano; el cartel enseña a alejarlo y acercarlo (CanvasReachMath).
             public const string Upright = "<b>3 · Acomodá el lienzo</b>\n[Rueda]: alejar o acercar\nAl mínimo vuelve a la mano\n[Clic der.] + mouse: girar\nAl fantasma: mantené [E]";
-            public const string Target = "<b>4 · Tirá a la diana</b>\nDesde la alfombra:\n[Q] arroja la caja";
+            public const string Target = "<b>4 · Tirá a la diana</b>\nDesde la alfombra:\n[Q] arroja la caja\nMantené [Q]: más fuerte";
             public const string Pile1 = "<b>5 · Mové las cajas</b>";
             public const string Pile2 = "[E] · despejá la bajada";
         }
@@ -1024,6 +1024,8 @@ namespace SpellSimulator.EditorTools.Map
             public const string Signs = "<b>4 · Los símbolos</b>\nCalcá la <b>Columna</b>\nalrededor";
             public const string Ring = "<b>5 · El círculo</b>\nCerralo de un trazo:\nasí se lanza";
             public const string Erase = "<b>6 · Borrar</b>\nSacá las dos rayas de más\nGoma: un trazo\n[Ctrl+Z] o [G]: deshacer\nTrapo: todo";
+            // torre24 (Tamara, 2026-12-10): cartel arriba de la puerta de madera; uno viene de crear la piedra y se olvida de que se tira.
+            public const string Stone = "<b>Tirá la piedra</b>\n[Q] arroja lo que tenés\nen la mano: ¡a la puerta!";
             public const string Final = "<b>7 · Tu primer hechizo</b>\nDibujá <b>Tierra</b> sin plantilla\nCon la piedra, golpeá\nfuerte la puerta";
         }
 
@@ -1035,6 +1037,8 @@ namespace SpellSimulator.EditorTools.Map
         /// tinta (-Z) mira arriba y a quien dibuja. <paramref name="footMaxZ"/>: hasta donde llega el pie hacia afuera (el pedestal del atril 7).
         /// </summary>
         /// <summary>plumas26: portaplumas de los atriles con papel (m desde el pie del atril: al costado y hacia quien dibuja) y del caballete de la puerta.</summary>
+        /// <summary>torre24: los dos atriles del piso de dibujo que llevan portaplumas (el del sigilo, al empezar a calcar, y el de la piedra, al final).</summary>
+        public static readonly string[] TowerPenLecterns = { "Trace_Earth_Lectern", EaselEarthName };
         private const float LecternPenSide = 0.62f, LecternPenFront = 0.2f, EaselPenSide = 0.85f, EaselPenFront = 0.35f;
 
         private static GameObject Lectern(Transform parent, Transform canvasParent, Material material, GameObject template, string name, string canvasName,
@@ -1071,7 +1075,9 @@ namespace SpellSimulator.EditorTools.Map
 
             if (template == null) return null;
             // plumas26: portaplumas con una pluma al costado del atril, del lado de quien dibuja (los postes del cartel quedan detras).
-            PenRests.OnPost(parent, material, name, root.TransformPoint(new Vector3(-LecternPenSide, 0f, -LecternPenFront)), root.eulerAngles.y);
+            // torre24 (Tamara, 2026-12-10): eran demasiadas (una por atril); queda un par por grupo (TowerPenLecterns).
+            if (System.Array.IndexOf(TowerPenLecterns, name) >= 0)
+                PenRests.OnPost(parent, material, name, root.TransformPoint(new Vector3(-LecternPenSide, 0f, -LecternPenFront)), root.eulerAngles.y);
             var canvasGo = CanvasDesigns.FixedAt(template, material, canvasName, root.TransformPoint(centerLocal), root.rotation * tilt, paper, paper);
             canvasGo.transform.SetParent(canvasParent != null ? canvasParent : root, true);
             return canvasGo;
@@ -1446,6 +1452,7 @@ namespace SpellSimulator.EditorTools.Map
             // pisos24 (Tamara): la bajada la tapa una puerta con bisagra y traba que se abre USANDO la piedra del atril 7 (antes una cortina
             // que se abria sola al lanzar el hechizo).
             StoneDoor stoneDoor = BuildStoneDoor(parent, props, material, y);
+            StoneDoorSign(parent, material, y);
 
             // Restos de versiones anteriores que cuelgan de la raiz de la escena o de la torre (no los borra el Build): el caballete del viento
             // viejo y la mesa chica de cuadernos y sus hojas.
@@ -1588,6 +1595,24 @@ namespace SpellSimulator.EditorTools.Map
             return door;
         }
 
+        /// <summary>torre24: nombre del cartel de arriba de la puerta de madera del piso 1 («Tirá la piedra»; en VR lo cambia World.VrTutorialTexts).</summary>
+        public const string StoneSignName = "Note_Tutorial_Stone";
+
+        /// <summary>
+        /// torre24 (Tamara): cartel fijo arriba de la puerta de madera (apoyado en el dintel), del lado de quien llega desde el atril 7, que recuerda
+        /// que [Q] arroja lo que se tiene en la mano: la piedra se crea en el atril y hay que tirarla contra la puerta.
+        /// </summary>
+        private static void StoneDoorSign(Transform parent, Material material, float y)
+        {
+            float a = StoneDoorAngle, mid = (TowerBuilder.RampInner + TowerBuilder.InnerRadius) * 0.5f;
+            Quaternion rot = Quaternion.Euler(0f, -a, 0f);   // +Z: hacia los angulos crecientes (el lado de quien llega)
+            const float height = 0.5f, width = 1.3f;
+            float cy = y + StoneDoorLift + StoneDoorHeight + 0.1f + 0.07f + height * 0.5f + 0.02f;   // sobre el dintel (0,14 m de alto, a StoneDoorHeight + 0,1)
+            Vector3 at = parent.position + TowerBuilder.Polar(mid, a, cy) + rot * new Vector3(0f, 0f, 0.14f);
+            Vector3 viewer = at + rot * new Vector3(0f, -0.4f, 3f);
+            Note(parent, material, StoneSignName, at, viewer, StationText.Stone, width, height, 0.62f, false, false);
+        }
+
         /// <summary>Libro del atril 2 del piso de dibujo (glifos.json; lo pone MapDetails.LibraryBooks).</summary>
         public const string BasicsBookId = "basics";
 
@@ -1607,6 +1632,8 @@ namespace SpellSimulator.EditorTools.Map
             // plumas26: portaplumas al costado del caballete, del lado de quien dibuja (+Z, la cara visible). No cuelga del caballete: es
             // un cuerpo movible y la bandeja se moveria con el.
             PenRests.OnPost(null, material, name, ground + Quaternion.Euler(0f, yaw, 0f) * new Vector3(EaselPenSide, 0f, EaselPenFront), yaw);
+            // torre24: un par en la planta baja (una pluma a cada lado del caballete).
+            PenRests.OnPost(null, material, name + "_B", ground + Quaternion.Euler(0f, yaw, 0f) * new Vector3(-EaselPenSide, 0f, EaselPenFront), yaw);
             var canvas = GameObject.Find(name + "_Canvas");
             // El hechizo sale por el lado contrario a quien dibuja (hacia el objetivo), no por la cara con tinta.
             var dc = canvas != null ? canvas.GetComponent<DrawingCanvas>() : null;

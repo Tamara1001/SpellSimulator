@@ -30,7 +30,7 @@ namespace SpellSimulator.Tests
             ("Crag_3", 47.750f, -25.701f), // corrido ~1 m por el santuario; mudado al sitio viejo del laboratorio (antes (-6, -40), sobre el Archivo)
             ("Crag_4", 22.750f, 31.299f), // corrido ~1,5 m por el penasco 1
             ("EarthWorkshop", 20f, -50f),   // campo de tierra (paso 5): al sureste del Archivo
-            ("WaterLab", -22f, -30.289f),    // campo de agua (paso 4): orilla sur del lago
+            ("WaterLab", -42.271f, -1.925f),    // campo de agua: pegado a la orilla oeste del lago (tutoext30 fase B; antes -22, -30,289 a ~10 m del agua)
             ("Laboratory", 20f, -8f),
             ("FireField", -22.5f, -47.5f), // campos de elemento (paso 6): fijos, el terreno se aplana en ValleyShape.Height; fuego alejado del Archivo (KI-202)
             ("WindField", 26f, -34f),

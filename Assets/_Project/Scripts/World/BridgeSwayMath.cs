@@ -31,6 +31,14 @@ namespace SpellSimulator.World
         public const float RollPerSway = 60f;
         /// <summary>Hamaqueo de fondo (m) y su periodo (s): el puente nunca queda del todo quieto.</summary>
         public const float AmbientSway = 0.008f, AmbientPeriod = 4.5f;
+        /// <summary>fisica30 (Tamara: «el viento no le afecta al puente»): vaiven de costado maximo (m) que puede imponer el viento al medio del tablero.</summary>
+        public const float MaxWindSway = 0.28f;
+        /// <summary>Vaiven (m) por cada m/s de viento de costado (un chorro de ~8 m/s lo lleva casi al tope).</summary>
+        public const float SwayPerWindSpeed = 0.035f;
+        /// <summary>Giro maximo del tablero (grados): con el vaiven del viento el tablero se inclina pero nunca vuelca.</summary>
+        public const float MaxRoll = 14f;
+        /// <summary>Ráfagas: cuanto varia el viento (0-1) y su periodo (s), para que no sea una inclinación fija.</summary>
+        public const float GustDepth = 0.25f, GustPeriod = 1.7f;
         /// <summary>Velocidad de hundimiento (m/s) por kg·m/s de un golpe que no corta, y su tope.</summary>
         public const float ImpactScale = 0.0025f, MaxImpactSpeed = 0.6f;
         /// <summary>Distancia minima (m) de lo mas bajo del tablero al agua.</summary>
@@ -71,6 +79,20 @@ namespace SpellSimulator.World
             else if (sway < -MaxSway) { sway = -MaxSway; if (v < 0f) v = 0f; }
         }
 
+        /// <summary>Acota el vaiven de costado a <paramref name="max"/> (el del viento es mayor que el del paso).</summary>
+        public static void ClampSway(ref float sway, ref float v, float max)
+        {
+            if (sway > max) { sway = max; if (v > 0f) v = 0f; }
+            else if (sway < -max) { sway = -max; if (v < 0f) v = 0f; }
+        }
+
+        /// <summary>Vaiven buscado por un viento de costado de <paramref name="lateralWind"/> m/s (con signo, acotado) en el instante <paramref name="time"/>.</summary>
+        public static float WindSwayTarget(float lateralWind, float time)
+        {
+            float gust = 1f + GustDepth * Mathf.Sin(time * (2f * Mathf.PI / GustPeriod));
+            return Mathf.Clamp(lateralWind * SwayPerWindSpeed * gust, -MaxWindSway, MaxWindSway);
+        }
+
         /// <summary>Vaiven buscado por alguien corrido <paramref name="lateral"/> m del eje (acotado).</summary>
         public static float SwayTarget(float lateral) => Mathf.Clamp(lateral * SwayPerOffset, -MaxSway, MaxSway);
 
@@ -88,7 +110,7 @@ namespace SpellSimulator.World
             => RopeMath.PointAt(a, b, sag, t) + Vector3.down * (dip * LoadShape(t, loadT)) + side * (sway * SwayShape(t));
 
         /// <summary>Giro del tablero (grados) en la fraccion <paramref name="t"/> con vaiven <paramref name="sway"/>.</summary>
-        public static float Roll(float t, float sway) => sway * RollPerSway * SwayShape(t);
+        public static float Roll(float t, float sway) => Mathf.Clamp(sway * RollPerSway * SwayShape(t), -MaxRoll, MaxRoll);
 
         /// <summary>
         /// Altura del tablero en los anclajes: la orilla mas alta + <see cref="GroundLift"/>, y nunca tan baja que lo mas hundido quede a menos

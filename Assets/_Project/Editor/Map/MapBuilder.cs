@@ -65,7 +65,7 @@ namespace SpellSimulator.EditorTools.Map
             RelocateGameplay();
             MapDetails.Papers(TowerOrigin(), lit, map);
             Vector3 stampSpot = Ground(ValleyShape.ArchiveCenter.x, ValleyShape.ArchiveCenter.y) + new Vector3(0f, -6f, 0f);   // plantillas de sellos: bajo el piso hasta que el puesto las clona
-            MapDetails.Stamps(map, lit, stampSpot, TowerOrigin() + new Vector3(0.5f, 0.9f, 0.3f));
+            MapDetails.Stamps(map, lit, stampSpot);
             MapContraptions.Build(map, lit, MapRestocker.RuneDemoPosition, MapRestocker.RuneDemoRotation);
             // Laboratorio v2 en su sitio de MapStructures (pradera sureste), de cara a la pista.
             if (MapStructures.TryGetSite("Laboratory", out Vector2 labSite, out Vector2 labFront)) MapLab.Build(map, lit, labSite, labFront);
@@ -75,6 +75,7 @@ namespace SpellSimulator.EditorTools.Map
             PlaceTierTemplates();
             FieldPortableInkwell();
             TowerProps.Build(map, lit, TowerOrigin());
+            MapLab.ToolTableTools(lit);                   // lab30: lápices y herramientas de la mesita del laboratorio
             MapTowerMap.Build(map, FarMaterial(), TowerOrigin());   // entrega: sin contorno de tinta en cada piecita del dibujo
             MapTutorial.Build(map, lit, TowerOrigin());   // torre-tutorial: barrera, palanca de salteo, faroles y terraza
             TowerDecor.Build(lit);                        // arte-mapa2: ambientación del interior de la torre
@@ -94,6 +95,7 @@ namespace SpellSimulator.EditorTools.Map
             MapArchivePapers.Build(map, lit);   // papeles que flotan en el Archivo: se agarran y se los lleva el viento (ambiente 6)   // estandartes de los campos que se encienden al leer su libro (paso 11, D27)
             MovablesSetup.Apply(map, lit);
             MapTutorialStations.Build(map, lit);   // atriles de practica del Archivo y de las zonas (Docs/TUTORIALES_PLAN.md); despues de Movables: cajas livianas
+            MapSwingGrab.Apply(map);   // colgantes30: dummies, banderines, molinetes... con joint se agarran del punto tocado
             Debug.Log("[Follaje] " + MapFoliage.Build(map));
             Debug.Log($"[Follaje] {FoliageAllTrees.LooseWithoutShadows(map)} LeafLoose sin sombra (opt-mapa A7)");
             Debug.Log($"[Suavizado] {MeshSmoothing.Count} mallas con normales suavizadas (MeshSmoothing.Rules)");   // suavizado13   // follaje de Lucio (tarjetas): despues de todo lo que tiene colision, antes de FlammableSetup

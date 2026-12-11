@@ -260,7 +260,7 @@ namespace SpellSimulator.World
             // Un boton (del grimorio) delante no deja estampar en lo que tiene detras.
             if (Aim(out RaycastHit front, ~0) && front.collider.GetComponentInParent<IPressable>() != null) return false;
             if (!Aim(out hit, ~0, QueryTriggerInteraction.Ignore)) return false;
-            var surface = hit.collider.GetComponentInParent<Inscribable>();
+            var surface = Inscribable.FindFor(hit.collider);
             if (surface == null) return false;
             Vector3 view = cam != null ? cam.transform.forward : -hit.normal;
             canvas = surface.CreateDecal(hit, view, Mathf.Max(0.6f, diameter * PatternScale * 3f));

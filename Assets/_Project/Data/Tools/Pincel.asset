@@ -22,4 +22,5 @@ MonoBehaviour:
   fullInkColor: {r: 0.12, g: 0.08, b: 0.06, a: 1}
   emptyInkColor: {r: 0.75, g: 0.72, b: 0.68, a: 1}
   eraseRadius: 0.025
+  grip: {fileID: 11400000, guid: a4127e175dbc2834a9936ebee38333ca, type: 2}
   wipeLengthToClear: 1.2

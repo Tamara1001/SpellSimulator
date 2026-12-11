@@ -29,6 +29,17 @@ namespace SpellSimulator.Tests
         }
 
         [Test]
+        public void NombrePorDefectoUsaLaFormaYNoRepite()
+        {
+            var lib = new SpellLibrary();
+            SpellDef a = lib.Add(null, "fire", SomeStrokes(), 34f, "directed");
+            SpellDef b = lib.Add(null, "fire", SomeStrokes(), 34f, "directed");
+            Assert.AreEqual("Fuego · proyectil", a.Name);
+            Assert.AreEqual("Fuego · proyectil 2", b.Name);
+            Assert.AreEqual("Agua propio", lib.Add(null, "water", SomeStrokes(), 34f, "desconocida").Name);
+        }
+
+        [Test]
         public void RenombrarLimpiaYRechazaVacios()
         {
             var lib = new SpellLibrary();

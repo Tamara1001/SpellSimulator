@@ -15,6 +15,8 @@ namespace SpellSimulator.Lab
 
         /// <summary>Separacion (m) del dibujo delante de la cara del papel (-Z), lo justo para no parpadear.</summary>
         public const float InkOffset = -0.004f;
+        /// <summary>Ancho minimo (m) del trazo de la hojita y factor sobre el ancho guia de un papel de su tamaño (tutoext30).</summary>
+        public const float PlaqueMinWidth = 0.0016f, PlaqueInkFactor = 0.7f;
 
         private Material lineMaterial;
         private Transform drawing;
@@ -57,7 +59,9 @@ namespace SpellSimulator.Lab
             drawing.SetParent(transform, false);
             // Mismo color y grosor que la tinta guia del lienzo: un solo sistema de «trazá este hechizo».
             Color ink = guide.GuideColor;
-            float width = guide.GhostWidth / Mathf.Max(1e-4f, Mathf.Abs(transform.lossyScale.x));
+            // tutoext30: el ancho del lienzo (0,55 m, ~4 mm) sobre una hojita de 26 cm tapaba los detalles: proporcional a la hojita.
+            float width = Mathf.Max(PlaqueMinWidth, SpellSimulator.World.TutorialTraceRules.GuideWidth(new Vector2(size, size)) * PlaqueInkFactor)
+                / Mathf.Max(1e-4f, Mathf.Abs(transform.lossyScale.x));
             for (int k = 0; k < strokes.Count; k++)
             {
                 List<Vector2> pts = strokes[k];
@@ -72,10 +76,10 @@ namespace SpellSimulator.Lab
                 line.sharedMaterial = lineMaterial;
                 line.startColor = line.endColor = ink;
                 line.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-                // Cuadrado unidad (0..1, y hacia arriba) -> plano local XY, un poco delante de la cara (-Z). Visto desde -Z, +X queda a la
-                // izquierda: se espeja X para que el sello se lea igual que en el lienzo.
+                // Cuadrado unidad (0..1, y hacia arriba) -> plano local XY, un poco delante de la cara (-Z). Visto desde -Z (Unity, mano izquierda) +X queda a la
+                // DERECHA: sin espejar (tutoext30: antes se espejaba y el sigilo se veia al reves).
                 for (int i = 0; i < pts.Count; i++)
-                    line.SetPosition(i, new Vector3((0.5f - pts[i].x) * size, (pts[i].y - 0.5f) * size, InkOffset));
+                    line.SetPosition(i, new Vector3((pts[i].x - 0.5f) * size, (pts[i].y - 0.5f) * size, InkOffset));
             }
         }
     }

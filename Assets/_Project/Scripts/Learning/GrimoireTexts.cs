@@ -156,43 +156,43 @@ namespace SpellSimulator.Learning
         {
             new GrimoireSpread(
                 "Moverse",
-                Row("W A S D", "caminar") +
-                Row("Shift", "correr (sigue hasta parar)") +
-                Row("C", "agacharse / levantarse (un toque)") +
+                Row("{k:moveup} {k:moveleft} {k:movedown} {k:moveright}", "caminar") +
+                Row("{k:run}", "correr (sigue hasta parar)") +
+                Row("{k:crouch}", "agacharse / levantarse (un toque)") +
                 Row("Ctrl", "agacharse (mantenido)") +
-                Row("Espacio", "saltar") +
+                Row("{k:jump}", "saltar") +
                 Row("J", "en red: lista de jugadores") +
-                Row("Alt izq.", "zoom (mantenido)") +
+                Row("{k:zoom}", "zoom (mantenido)") +
                 "\n" + Heading("Menú") + "\n" +
-                Row("T", "abre o cierra el grimorio") +
-                Row("B", "fija el grimorio a la vista (pantalla completa)") +
-                Row("Z / X", "página anterior / siguiente") +
+                Row("{k:book}", "abre o cierra el grimorio") +
+                Row("{k:bookfocus}", "fija el grimorio a la vista (pantalla completa)") +
+                Row("{k:pageprev} / {k:pagenext}", "página anterior / siguiente") +
                 Row("Clic en pestaña", "cuaderno: salta a esa hoja") +
                 Row("Esc", "pausa: menú, ajustes y controles") +
-                Row("F3", "depuración") +
+                Row("{k:debug}", "depuración") +
                 Row("Rueda / clic", "sobre un anillo de portal: lo gira") +
-                Row("Tab", "vista completa (pared, mapa); mantenida: dibujar en lo sostenido") +
-                Row("Retroceso", "reiniciar el mundo"),
+                Row("{k:focus}", "vista completa (pared, mapa); mantenida: dibujar en lo sostenido") +
+                Row("{k:reset}", "reiniciar el mundo"),
                 "Mano principal",
                 Intro("La barra 1-2-3: el objeto equipado.") +
-                Row("E", "agarra herramientas y sellos a la barra") +
+                Row("{k:interact}", "agarra herramientas y sellos a la barra") +
                 Row("Clic izq.", "usa") +
                 Row("Ctrl+Z / G", "deshace") +
                 Row("Rueda", "tamaño de la goma") +
-                Row("R", "recarga tinta") +
-                Row("V", "cambia la tinta activa (cinturón y 2+ clases)") +
-                Row("Q", "arroja: un toque, cerca; mantenida, carga y va más lejos")),
+                Row("{k:reload}", "recarga tinta") +
+                Row("{k:ink}", "cambia la tinta activa (cinturón y 2+ clases)") +
+                Row("{k:throw}", "arroja: un toque, cerca; mantenida, carga y va más lejos")),
             new GrimoireSpread(
                 "Mano secundaria",
                 Intro("Lo agarrado con E se arrastra.") +
                 Row("Rueda", "acerca o aleja lo agarrado (una hoja sale de la mano; acercala del todo y vuelve)", 44) +
                 Row("Clic der.", "solo gira con el mouse (una hoja en la mano sale a distancia)", 44) +
                 Row("Shift + rueda", "inclina", 44) +
-                Row("F", "da vuelta la hoja (sale de la vista completa)", 44) +
-                Row("Tab mantenida", "la hoja viene a dibujar (al soltar vuelve)", 44) +
-                Row("E (toque)", "lo suelta", 44) +
-                Row("E mantenida / rueda", "lo deja flotando", 44) +
-                Row("Q", "arroja: un toque, cerca; mantenida, carga y va más lejos", 44),
+                Row("{k:flip}", "da vuelta la hoja (sale de la vista completa)", 44) +
+                Row("{k:focus} mantenida", "la hoja viene a dibujar (al soltar vuelve)", 44) +
+                Row("{k:interact} (toque)", "lo suelta", 44) +
+                Row("{k:interact} mantenida / rueda", "lo deja flotando", 44) +
+                Row("{k:throw}", "arroja: un toque, cerca; mantenida, carga y va más lejos", 44),
                 "Realidad virtual",
                 // controles21: el agarre (gatillo de abajo, dedo mayor) agarra; el gatillo (índice) usa y aprieta botones.
                 Row("Gatillo de abajo", "dedo mayor: agarrá todo (mundo, cintura, frascos, libros, palancas)", 44) +

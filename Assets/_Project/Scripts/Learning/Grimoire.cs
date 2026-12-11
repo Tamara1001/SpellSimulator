@@ -87,7 +87,7 @@ namespace SpellSimulator.Learning
 
         /// <summary>Glifos por pagina del indice (2 columnas x 6 filas).</summary>
         private const int IndexColumns = 2, IndexRows = 6, IndexPageSize = IndexColumns * IndexRows;
-        private const int ButtonPool = 20, LabelPool = 20, OrnamentPool = 4;
+        private const int ButtonPool = 36, LabelPool = 20, OrnamentPool = 4;
         private const int Left = 0, Right = 1;
 
         /// <summary>Distancia (m) a la que un grimorio suelto vuelve al inventario (tras GrimoireMath.ReturnSeconds).</summary>
@@ -125,6 +125,8 @@ namespace SpellSimulator.Learning
         private SpellLibrary library;
         private SpellCaster spellCaster;
         private bool renaming;
+        /// <summary>El renombrado usa el teclado virtual del grimorio (VR o PC sin teclado).</summary>
+        private bool virtualKeys;
         private string renameText = "";
         private InputGate gateBeforeRename;
         private bool deleteArmed;
@@ -163,7 +165,7 @@ namespace SpellSimulator.Learning
         public bool IsOpen => root != null && root.gameObject.activeSelf;
 
         /// <summary>¿Se está escribiendo el nombre de un hechizo? Mientras tanto, las letras no son atajos (la J de la lista de jugadores).</summary>
-        public bool IsTyping => renaming;
+        public bool IsTyping => renaming && !virtualKeys;
 
         /// <summary>True si esta abierto en modo pantalla completa (fijo a la camara, B): ahi la HUD se oculta.</summary>
         public bool IsFullscreen => IsOpen && focused;
@@ -202,7 +204,7 @@ namespace SpellSimulator.Learning
 
         public GrimoireScreen CurrentScreen => screen;
 
-        private void Awake() => Instance = this;
+        private void Awake() { if (!labFixed) Instance = this; }
 
         private void Start()
         {
@@ -211,10 +213,10 @@ namespace SpellSimulator.Learning
                 interactor = input.GetComponent<PlayerInteractor>();
                 mover = input.GetComponent<ObjectMover>();
             }
-            GrimoireOptions.ApplyMaster();
-            LoadSpells();
+            if (!labFixed) { GrimoireOptions.ApplyMaster(); LoadSpells(); }
             Build();
-            root.gameObject.SetActive(false);
+            root.gameObject.SetActive(false); // la copia del laboratorio se abre sola en UpdateLabFixed, cuando ya existe el catálogo
+
             Discovery.Discovered += OnDiscovered;
         }
 
@@ -228,6 +230,7 @@ namespace SpellSimulator.Learning
 
         private void Update()
         {
+            if (labFixed) { UpdateLabFixed(); return; }
             if (input == null) return;
             // TAB o ESC abren/cierran el grimorio. ESC no actua si el lector de libros esta abierto o acaba de cerrarse
             // con esa misma pulsacion (el lector se encarga de ESC primero).

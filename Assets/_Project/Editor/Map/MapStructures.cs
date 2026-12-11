@@ -158,7 +158,7 @@ namespace SpellSimulator.EditorTools.Map
             // Campos de tierra y agua (paso 4-5 del rework, Docs/MAPA_FLUJO_PLAN.md): el taller de piedra pasa al sureste del Archivo, de cara al
             // sureste (hacia la montaña: lo que rompe o lanza no apunta al campo de viento ni al Archivo); el laboratorio del lago, a la orilla sur.
             Add("EarthWorkshop", Find(new Vector2(20f, -50f), 6f, 6f, 1.0f, false, taken), new Vector2(44f, -62f), 6f, false);
-            Add("WaterLab", FindLakeside(5f, taken, 300f, 1.42f), ValleyShape.LakeCenter, 5f, false);
+            Add("WaterLab", FindLakeside(5f, taken, 300f, 1.2f, 1.38f), ValleyShape.LakeCenter, 5f, false);   // tutoext30 fase B: pegado a la orilla (k de 1,38 hacia el agua; antes arrancaba en 1,7 y quedaba a ~10 m)
 
             // Laboratorio (al final: no mueve nada): sitio y frente fijos en la pradera; el pasto no atraviesa la plataforma.
             Add("Laboratory", LaboratorySite, LaboratorySite + LaboratoryFacing, LaboratoryRadius, true, LaboratoryPlatformRadius);
@@ -214,12 +214,12 @@ namespace SpellSimulator.EditorTools.Map
         /// Sitio junto a la orilla del lago (los demas sitios se alejan de el): prueba los angulos libres de zonas de practica
         /// (CanvasDesigns.LakeSpots) acercandose al agua hasta encontrar piso firme y plano.
         /// </summary>
-        private static Vector2 FindLakeside(float radius, List<Site> taken, float firstAngle = float.NaN, float minLakeFactor = float.NaN)
+        private static Vector2 FindLakeside(float radius, List<Site> taken, float firstAngle = float.NaN, float minLakeFactor = float.NaN, float startK = 1.7f)
         {
             var angles = new List<float> { 112f, 242f, 300f, 172f, 62f, 12f };
             if (!float.IsNaN(firstAngle)) { angles.Remove(firstAngle); angles.Insert(0, firstAngle); }
             foreach (float angle in angles)
-                for (float k = 1.7f; k >= 1.25f; k -= 0.05f)
+                for (float k = startK; k >= Mathf.Min(1.25f, startK - 0.2f); k -= 0.05f)
                 {
                     float a = angle * Mathf.Deg2Rad;
                     Vector2 p = ValleyShape.LakeCenter + new Vector2(Mathf.Cos(a) * ValleyShape.LakeRadii.x * k, Mathf.Sin(a) * ValleyShape.LakeRadii.y * k);

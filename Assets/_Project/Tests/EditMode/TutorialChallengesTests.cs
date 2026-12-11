@@ -47,7 +47,7 @@ namespace SpellSimulator.Tests
         [Test]
         public void Juguetes_SinPlantilla_ConRecetaYLineaDeAyuda()
         {
-            // Docs/TUTORIALCITOS_JUGUETES.md: un atril sin premio por juguete (6), cada uno con su sello conocido y su «Probá: …».
+            // Docs/TUTORIALCITOS_JUGUETES.md: un atril sin premio por juguete (11), cada uno con su sello conocido y su «Probá: …».
             int toys = 0;
             foreach (var c in TutorialChallenges.All)
             {
@@ -61,7 +61,7 @@ namespace SpellSimulator.Tests
                 Assert.AreNotEqual(Vector3.zero, c.StandAt - c.CanvasAt, c.Id);
                 if (c.Site == TutorialChallenges.WorldSite) Assert.Greater(new Vector2(c.CanvasAt.x, c.CanvasAt.z).magnitude, 10f, c.Id + ": coordenadas de mundo");
             }
-            Assert.AreEqual(6, toys);
+            Assert.AreEqual(11, toys);   // tutoext30 fase B: + remolino, aliento, muro de viento, aguacero y ola
         }
 
         [Test]
@@ -111,6 +111,7 @@ namespace SpellSimulator.Tests
                 SpellDef def = catalog.Get(c.Recipe);
                 Assert.IsNotNull(def, $"{c.Id}: no existe la receta {c.Recipe}");
                 Assert.AreEqual(c.Sigil, def.Sigil, c.Id);
+                if (c.DrawFromRecipe) continue;   // signos girados o mezclados: el sello sale de la receta, no del tipo de signo repartido
                 int count = c.SignId != null ? c.SignCount : 0;
                 Assert.AreEqual(count, def.Signs.Count, c.Id);
                 for (int k = 0; k < count; k++)

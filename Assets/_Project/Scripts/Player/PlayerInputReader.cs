@@ -385,6 +385,8 @@ namespace SpellSimulator.Player
             // Clic del stick derecho = vista de frente del lienzo apuntado (IsTogglingFocus, como la Tab de PC; lo arma agarre).
             frontViewAction = new InputAction("VrFrontView", InputActionType.Button);
             frontViewAction.AddBinding("<XRController>{RightHand}/thumbstickClicked");
+
+            ApplyKeyBindings(); // teclas reasignadas en Ajustes (PlayerInputReader.Rebind)
         }
 
         private void OnEnable()

@@ -111,6 +111,9 @@ namespace SpellSimulator.EditorTools.Map
             }
             Mesh hereMesh = Save("TowerMap_Here", HereMesh);
 
+            // torre24: tablero retirado (el de la salida de la torre); si quedó de un Build anterior, se borra.
+            Transform retired = map.Find("TowerMap_TowerExit");
+            if (retired != null) Object.DestroyImmediate(retired.gameObject);
             TowerMap first = null;
             foreach (MapBoardSite site in MapBoardSites.All)
             {

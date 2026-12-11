@@ -5,6 +5,96 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-10 — Torre: plumas, cartel de la piedra, sin sellos ni mapa en la salida (torre24)
+
+- Plumas: en el piso de dibujo quedan dos (atril del sigilo y atril de la piedra) y en la planta baja una a cada lado del caballete de la puerta (antes una por atril). Los tutoriales externos conservan su pluma por estación (`MapTutorialStations`). El chequeo `plumas26` del smoke pide dentro de la torre una pluma a < 12 m y en el mismo piso.
+- Cartel `Note_Tutorial_Stone` («Tirá la piedra / [Q] arroja lo que tenés en la mano: ¡a la puerta!») sobre la puerta de madera del piso 1, con textos de VR (mandos y manos) y icono `obj_rock`.
+- Se sacaron el sello M de la mesa de la planta baja y el tablero del mapa `TowerMap_TowerExit` junto a la torre (el generador borra los viejos).
+- Sogas del piso 1: al cumplirse la estación se hunden en el piso en 0,8 s (sin collider desde el primer cuadro) en vez de desaparecer de golpe (`TutorialFloorGuide.SetRope/TickDrops`); ver KI-252. Docs: KNOWN_ISSUES, CHANGELOG.
+
+## 2026-12-10 — Dibujar en el suelo, las mesas y el espejo (dibujar30, KI-251)
+
+- **Cualquier sólido estático se puede dibujar** (`Inscribable.FindFor`, calcomanía achicada a su cara): mesas, rocas, árboles, paredes de estructuras. Antes solo lo marcado a mano.
+- **El trazo en el suelo ya no se corta** al salir del cuadro de la calcomanía ni en cuestas: el punto sale de la superficie bajo el puntero y el trazo en curso sigue sobre ella (`PhysicalTool.TryShootRay(..., stroke)`).
+- **Espejo:** se puede dibujar; la tinta queda 6 mm sobre el vidrio (`MirrorInkMath`, `Inscribable.TryMirrorDecal`). No se tocó el render del reflejo.
+- `HarnessDrawSurfaces` (mide empezar/cortar en una grilla del mapa, mesas y espejo), chequeos `dibujar30` en el smoke, `MirrorInkMathTests`. Docs: `KNOWN_ISSUES.md` (KI-251), `GAME_DESIGN.md`.
+
+## 2026-12-10 — Física general: viento, puente, corriente de la cascada y lago reactivo (fisica30)
+
+- **Viento:** masa efectiva (`WindMath.EffectiveMass`) para que lo mediano se mueva sin que lo pesado vuele; `MagicField.WindVelocityAt` expone el aire de un hechizo en un punto.
+- **Puente colgante:** se hamaca con el viento de costado (`BridgeSwayMath.WindSwayTarget`, `MaxWindSway` 0,28 m, giro limitado a 14°).
+- **Agua:** `WaterCurrentMath` (corriente de la cascada hacia el fin del lago) y reacción de `WaterVolume` a los hechizos de agua (olas, nivel, arrastre de lo que flota).
+- Chequeos: `HarnessPhysicsWorld` en el smoke y `PhysicsWorld30Tests` (EditMode). Medido en Play: caja de 5 kg 3,3→4,4 m y de 20 kg 1,3→2,9 m en 0,8 s; puente 0,28 m de vaivén con 9 m/s; jugador +1,3 m en 2 s con la corriente; lago +16 cm. EditMode: 2202 verdes, 2 fallas ajenas (`EarthCrushLessonTests`). Docs: KNOWN_ISSUES (KI-247).
+
+## 2026-12-10 — Tutoriales externos: fase B de rediseño (tutoext30, aprobada por Tamara)
+
+🟢 `hecho 2026-12-10` (medido: harness 2/2 en wind.pull, toy.whirl, toy.breath, toy.wall, water.jet, toy.downpour, toy.wave y toy.boats; EditMode 2204 verdes; smoke PASS) — **Viento:** la Ráfaga queda en `wind.gust` y el aro; con farolito se suma **Viento que agarra** (`wind.pull`: traer las hojas del pasto, que ahora llevan el perfil «Hoja de viento» porque el pull solo atrae materia del mismo elemento; papel parado encima de ellas) y tres juguetes con su tablita «Probá: …»: **Remolino** (`toy.whirl`, caja B; papel acostado: Vortex/Fan solo actúan a ~1 m del sello), **Aliento de viento** (`toy.breath`, las plumas de la mesita; `AimLift` 55°) y **Muro de viento** (`toy.wall`, caja C, papel acostado). **Agua:** el laboratorio se pega a la orilla (`FindLakeside` arranca en k 1,38 en vez de 1,7); `water.jet` pasa a tener atril con farolito y lleva los barquitos; juguetes **Aguacero** (`toy.downpour`, apaga el fuego del barril) y **Ola** (`toy.wave`, los barquitos); `toy.boats` se define ahora en el marco del laboratorio. Los sellos con signos girados o mezclados (Remolino, Muro, Ola) se dibujan con los trazos de la receta (`TutorialChallenge.DrawFromRecipe` → `SealPage.recipeId` → plaquita, plantilla y harness). Tests: `LearnedSealPlanTests`/`TutorialChallengesTests` al día (11 juguetes); smoke `CheckTutorialPhaseB30`. Arreglo de `EarthCrushLessonTests` por la piedrita acostada. Pin de `WaterLab` en `StructureSitesPinTests` a (-42,271; -1,925). Ojo: el harness no repone las cajas entre ejercicios (el muro deja la C lejos y `toy.ring` falla si corre después; solo, 1/2 con la ideal bien). Fuera: la boya «al otro lado» y «subir el nivel del lago» con el aguacero quedaron fuera (dependen de fisica30).
+
+## 2026-12-10 — Tutoriales externos: fase A de bugs (tutoext30)
+
+- **Hojita del sello (`SealPlaque`):** ya no se espeja en X (se veía el sigilo al revés) y la tinta es proporcional a la hojita (0,7 × el ancho guía de un papel de 26 cm, mín. 1,6 mm) en vez del ancho del lienzo de 55 cm.
+- **Tablitas «Probá: …» de los juguetes:** corridas a la izquierda de la hojita; centradas quedaban detrás del parante del caballete y el texto se cortaba.
+- **Fogata (`toy.campfire`):** una columna sola desvía el chorro 55° hacia el «arriba» del papel (medido: dir local arriba 0,82 / normal 0,57). Campo nuevo `TutorialChallenge.AimLift`: el papel se baja ese ángulo y el «arriba» se toma adelante; chorro a 1° de la leña, la leña prende.
+- **Aro (`toy.ring`):** el papel estaba de costado apuntando al centro del aro (la caja C quedaba 2 m fuera del eje). Ahora detrás de la caja C, en la línea del aro, apuntándole a la caja (`AimOf` con blancos); la caja pasa por el aro (el harness cuenta con `RingCounter`).
+- **Piedrita del Taller (`earth.pulverize`):** un aplastar (peso 0,4, golpe de 0,32 s, alcance 1,3 m) no pasaba de integridad 1,00 contra Piedra (resistencia 3). Perfil nuevo `PiedraSuelta.asset` (resistencia 0,3, lo crea `MapTutorialStations.LooseStoneProfile`) y papel acostado a 60 cm: se rompe.
+- **Dispersión de fuego al muñeco (`fire.embers`):** verificado, prende `FireTarget_Dummy_FireField`.
+- `HarnessTutorials`: informa integridad/perfil, origen y dirección del chorro, quién se prendió y el fin del recorrido de la caja del aro. Smoke: `CheckTutorialExternal30`.
+- **Pendiente (otra sesión):** `toy.bridge` y `toy.windmill` no se mueven con la ráfaga (fisica30: fuerza del viento). Los atriles de agua (`water.*`) no se ofrecen (Fase B).
+
+## 2026-12-10 — Manos de PC con el cuerpo y pose de la pluma como data (manos-pc)
+
+- **Manos ancladas al cuerpo:** `VrArmsRig.FollowPc` usa un marco del cuerpo (giro con inercia, 35 % de la inclinación con topes) en vez de la cámara; los puntos de agarre van con él (lo agarrado sigue a la mano). Idle sutil: respiración, vaivén mínimo y dedos que se relajan (`HandToolPoseMath`, `VrGripPose.Drive`). Se mantiene el balanceo al caminar.
+- **Pose de agarre como data:** `ToolGripPose` (nuevo ScriptableObject) + campo `ToolDefinition.grip`; `Data/Tools/Agarres/Pluma.asset` para Lapiz y Pincel. `PhysicalTool.PlaceInHand` y el rig de PC la leen; se borraron los ángulos de `PenGripMath` de PC. Ventana **SpellSimulator/Manos/Posar herramienta** (`ToolGripPoser`) para retocarla a ojo; pose acomodada con capturas (pinza de pulgar e índice cerca de la punta, cuerpo en la membrana hacia la muñeca, punta adelante y abajo).
+- Harness `HarnessHandsView` (capturas arriba/frente/abajo y pluma), `PlayerLook.SetPitch`, `VrArmsRig.PcHandsInView`. Tests `HandToolPoseMathTests`; smoke: manos con el cuerpo y pose desde el asset. Docs: KNOWN_ISSUES, HARNESS.
+
+## 2026-12-10 — Espejo: se ven la mano y lo agarrado, y las cajas sueltas (espejo30)
+
+- **Causa:** el espejo falso (`PlanarMirror`, sin cámaras) solo copiaba los cuerpos registrados en `MirrorSubjects`. Lo agarrado y los objetos sueltos no cuelgan del cuerpo, así que nunca se reflejaban; y en PC la mano vacía del cuerpo colgaba al costado (solo iba a la mano de primera persona si llevaba algo), por lo que el reflejo no mostraba la mano levantada.
+- **Arreglo:** `MirrorSubjects.Held` (lo llena `PlayerAvatar.UpdateReach`, PC y VR) + barrido cada 8 cuadros de cuerpos físicos no cinemáticos en una caja delante del vidrio (máx. 8 copias, se borran 5 s después de dejar de pedirse). Reutilizan `MirrorAvatarCopy` (sin cámaras ni texturas). `MirrorMaterials.Avatar` ignora materiales sin albedo (texto TMP, partículas). En PC el cuerpo sigue siempre la muñeca de los brazos de primera persona (`VrArmsRig.LocalPc/TryGetPcWrist`). La vista normal no cambia (capas intactas).
+- Smoke: chequeo `espejo (espejo30)`. Docs: KNOWN_ISSUES.
+
+## 2026-12-10 — Colgantes: dummies, banderines y molinetes se agarran del punto tocado (colgantes30)
+
+- Lo que cuelga de una joint (bisagra, resorte con límites: puertas, dummy, banderín, molinete, veleta, manga, ropa, aro, molino, carillón) ya no se lleva «por el centro» ni se le fuerza el giro. `ObjectMover` detecta `ObjectMover.IsSwing` (cuerpo dinámico con `Joint`) y lo toma **del punto tocado** (PC y VR): tira con una fuerza en ese punto hacia la mira (`SwingPull`, aceleración acotada) y deja que la joint decida; se inclina/gira, vuelve solo al soltarlo y una caja o el viento lo mueven igual. Conserva gravedad y amortiguación, no se deja flotando (clic de la rueda / B no lo fijan) y en VR nunca va a la mano ni sigue al mando con su pose (`PrefersRemote`).
+- `MapSwingGrab.Apply` (después de `MapTutorialStations`) le da `Movable` a los cuerpos con joint de `WindGarden_*`, `WindField_*`, `Dummy*`, `Banner*`, `Pinwheel*`, `Hoop*` para tener pista de agarre y reinicio. Si el mapa estaba generado antes, regenerar con `MapBuilder.Build`.
+- `HarnessPlaySmoke`: «colgantes30» (dummy y banderín se inclinan al arrastrarlos y vuelven al soltarlos). Docs: `GAME_DESIGN.md`.
+
+## 2026-12-10 — Brushbuddy baja las escaleras (KI-246, buddy-escalera)
+
+- **Causa:** en una rampa/escalera la cápsula horizontal solo apoya la punta de atrás; el rayo de piso (0,15 m desde el vientre) fallaba, el Brushbuddy perdía el impulso y caía en Airborne, quedándose arriba.
+- **Arreglo:** `Brushbuddy.IsGrounded` = contacto físico con superficie caminable (`OnCollisionStay/Enter`, gracia 0,12 s) o el rayo de siempre.
+- **Prueba:** `HarnessBuddyStairs` (menú `SpellSimulator/Harness/Run Buddy Stairs`, serie en `Logs/harness-buddystairs.txt`) y chequeo en `HarnessPlaySmoke`. Antes: 0,18 de 1,99 m en 14 s; después baja y se detiene junto al jugador. Se calificó `SpellSimulator.Player.Hud` en `Grimoire.LabFixed.cs` (faltaba el `using`, bloqueaba la compilación).
+
+## 2026-12-10 — Laboratorio: grimorio fijo en Hechizos, pizarra con más datos y mesita de herramientas (lab30)
+
+- **Sin «Receta»:** se saca el selector del escritorio del sello (`MapLab.V7.SealDesk`). El botón «Grimorio» del atril y su ménsula también salen.
+- **Copia fija del grimorio** (`Grimoire.LabFixed.cs`, campo `labFixed`): mismo libro y misma UI, pero sin `Instance`, sin cerrar, sin agarrar ni volver al inventario; comparte catálogo y biblioteca con el del jugador y se abre sola en Hechizos listando **todo el catálogo** (`RefreshSpells`). «Cargar» por fila y «Cargar en el laboratorio» en la página → evento `Grimoire.LabLoadRequested` → `LabGrimoireLectern.LoadSpell` → `LabSealBench.ApplyRecipe` (nunca lanza). Los propios sin receta avisan. El generador (`MapLab.V7.GrimoireLectern`) la crea copiando los campos del grimorio de la escena (`EditorUtility.CopySerialized`).
+- **Pizarra** `LabResultsBoard` 1,4 × 1 m, 4 entradas de 3 renglones (`DescribeSpell`: hora, elemento, estado, forma; potencia, alcance, duración; foco, dispersión, calidad, glifos). Antes mostraba el alcance 0..1 como metros.
+- **Mesita** de herramientas (`MapLab.V7.ToolTable`, `TowerProps.ToolsAt`) a la derecha del arco.
+- Chequeo `lab30` en `HarnessPlaySmoke` y `LabResultsBoardTests.LaEntradaCompleta…`. Docs: `GAME_DESIGN.md`.
+
+## 2026-12-10 — Pendientes menores: configurar teclas, viento medido y fuente serif (KI-093)
+
+- **Configurar teclas (PC):** Ajustes → pestaña «Teclas» (no en VR). Reasigna 23 teclas (`Core/KeyBindingTable`: caminar, saltar, correr, agacharse, zoom, agarrar, recargar, tinta, arrojar, dar vuelta, vista completa, grimorio y fijarlo, páginas, barra 1-3, reiniciar, depuración). Tocar la fila y apretar la nueva (Esc cancela); una tecla ya usada se intercambia; «Restaurar teclas». Se guarda en `PlayerPrefs` (`SpellSim.KeyBindings`, formato `id=tecla;…`) y se aplica con `ApplyBindingOverride` (`PlayerInputReader.Rebind.cs`). **No se usó `SaveBindingOverridesAsJson`:** las acciones se crean por código y sus ids de binding cambian en cada arranque, así que ese JSON no volvería a coincidir. El grimorio y «Controles y ayuda» muestran la tecla vigente (marcas `{k:id}` en `GrimoireTexts`, `PlayerInputReader.Resolve`). Quedan con la tecla fija en el texto las pistas sueltas (`PageHintPc`, `LecternHintPc`, avisos de la HUD).
+- Chequeo «teclas» en `HarnessPlaySmoke` (reasignar, guardar, recargar, intercambiar, compuesto WASD, restaurar, pestaña) y `KeyBindingTableTests`. EditMode 2193/2193.
+- **Estación de viento medida:** `HarnessSeals.Draw` ahora dibuja en lienzos no cuadrados (cuadrado central → UV, como `DrawNested`) y `HarnessWindProbe` elige el lienzo por nombre (`EditorPrefs HarnessWindProbe.Canvas`) y mide todo lo suelto a menos de 30 m. La estación vieja (`WindSheet_`, `Feather_`, `Pennant_`) ya no existe tras el rework del mapa. Resultado en Play: el sello de viento se reconoce bien en `Slate_Watchtower` (1×0,7) y `Easel_Field_Canvas` (0,71×1) (válido, elemento Viento, dirección +Z); en 4 s se movieron 7 de 38 cuerpos (tintero portátil 3,1 m, lápiz 1,2 m, pinceles y trapo 0,3–1,1 m); papeles, rocas y plantillas no. Sin nada roto. La pizarra de la torre no tiene nada liviano cerca.
+- **KI-093 cerrado:** Lora (OFL) ya estaba integrada en TMP y UI Toolkit; no hizo falta bajar otra fuente.
+- Docs: `GAME_DESIGN.md` (Controles), `KNOWN_ISSUES.md`, `ROADMAP.md`.
+
+## 2026-12-10 — puente30: collider del tablero del puente (KI-244) y diagnóstico de los bolos (KI-245)
+
+- **KI-244 🟢:** `RopeBridge.Build` dejaba el collider de cada tabla 0,42 m arriba (Unity lo ajusta a la malla con los parantes); ahora `deck.center = zero`. El jugador cruza el puente en el smoke.
+- **KI-245 🟢 (bolos30):** ejercicio 2 de los bolos simplificado: sin muro ni rebote, los bolos B van en línea detrás de los A (`MapToys.PinsBApex`), sin atril propio; cartel «una pelota que voltee los bolos en fila». El smoke usa la roca del sello (255 kg): A 6/6, B 3/6. Se sacó `RubbleFreeZone` y `Bolos16Tests`; mapa regenerado.
+
+## 2026-12-10 — Hechizos propios: M6b H1 y H5 (sesión hechizos-propios)
+
+- Auditoría: `SpellLibrary`, `SpellLibraryStore` (escritura atómica `.tmp`, corrupto → `.bak`), `SpellRecording` y la UI de guardar, renombrar y borrar ya existían (F6); se completó lo que faltaba.
+- **Nombre por defecto = resumen** («Fuego · proyectil», con número si se repite): `SpellLibrary.ManifestationLabel` y `Add(..., manifestation)`.
+- **Teclado virtual del grimorio** (`VirtualKeyboard`, lógica pura + `VirtualKeyboardTests`): grilla de 6×5 teclas para renombrar en VR o PC sin teclado; reemplaza a la lista de nombres como camino principal (queda como «Sugerir»). Pool de botones del grimorio 20 → 36.
+- Botón renombrado a «Guardar el último dibujo». `SpellLibraryStore.PathOverride` para pruebas.
+- `HarnessPlaySmoke`: chequeo «hechizos propios» (guardar, recargar, renombrar, borrar en un archivo temporal y teclado virtual).
+- Docs: `GAME_DESIGN.md` (hechizos propios), `ROADMAP.md` (H1 y H5 tildados).
+
 ## 2026-12-10 — tanda29 (PC1): chorro de agua con arco, fallas viejas del smoke, KI al día y aviso de versión de red
 
 Pedido de Tamara. Se hizo en tres sesiones en paralelo (agua29, smoke29 y docs29) y PC1 integró y verificó.

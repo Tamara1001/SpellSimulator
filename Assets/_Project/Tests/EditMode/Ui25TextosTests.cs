@@ -21,7 +21,7 @@ namespace SpellSimulator.Tests
         {
             foreach (string note in new[] { "Note_Tutorial_Skip", "Note_Tutorial_Move", "Note_Tutorial_Crouch", "Note_Tutorial_Jump", "Note_Tutorial_Practice",
                          "Note_Tutorial_Grab", "Note_Tutorial_Pin", "Note_Tutorial_Upright", "Note_Tutorial_Target", "Note_Tutorial_Pile",
-                         "Note_Tutorial_Refill", "Note_Tutorial_Book", "Note_Tutorial_Erase" })
+                         "Note_Tutorial_Refill", "Note_Tutorial_Book", "Note_Tutorial_Erase", "Note_Tutorial_Stone" })
             {
                 NoControllerWords(VrTutorialTexts.TextFor(note, true), note);
                 Assert.IsNotNull(VrTutorialTexts.TextFor(note, false), note + " (mandos)");

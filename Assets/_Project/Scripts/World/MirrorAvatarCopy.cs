@@ -52,6 +52,12 @@ namespace SpellSimulator.World
 
         internal bool IsVisible => visible;
 
+        /// <summary>espejo30: último cuadro en que el espejo lo pidió (los objetos sueltos que ya no se piden se esconden y, pasado un rato, se borran).</summary>
+        internal int Seen;
+
+        /// <summary>espejo30: true si es un objeto suelto o agarrado (no un cuerpo): se borra solo cuando se deja de pedir.</summary>
+        internal bool IsProp;
+
         private int Signature()
         {
             source.GetComponentsInChildren(true, scan);

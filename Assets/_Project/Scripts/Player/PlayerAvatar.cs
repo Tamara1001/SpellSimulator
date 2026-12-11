@@ -528,7 +528,17 @@ namespace SpellSimulator.Player
                         reachTarget[i] = hold.position;
                         reaching = true;
                     }
+                    // espejo30: en PC la mano del cuerpo va siempre a la muñeca de los brazos de primera persona (vacía también: antes colgaba
+                    // al costado y el espejo no mostraba la mano levantada).
+                    else if (VrArmsRig.LocalPc != null && VrArmsRig.LocalPc.TryGetPcWrist(isRight, out Vector3 pcWrist))
+                    {
+                        reachTarget[i] = pcWrist;
+                        reaching = true;
+                    }
                 }
+                // espejo30: lo agarrado no cuelga del cuerpo: el espejo lo refleja aparte.
+                GameObject heldItem = interactor != null ? (isRight == mainRight ? interactor.MainItem : interactor.SecondaryItem) : null;
+                World.MirrorSubjects.SetHeld(i, heldItem != null ? heldItem.transform : null);
                 reachWeight[i] = FullBodyIkMath.StepReach(reachWeight[i], reaching, dt);
             }
         }

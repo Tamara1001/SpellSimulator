@@ -22,6 +22,7 @@ namespace SpellSimulator.Learning
 
         public void Open()
         {
+            if (labFixed) return;
             if (viewer == null) viewer = Camera.main;
             if (viewer == null) return;
             Transform cam = viewer.transform;
@@ -76,6 +77,7 @@ namespace SpellSimulator.Learning
 
         public void Close()
         {
+            if (labFixed) return; // la copia del laboratorio no se cierra
             // El editor de personaje solo se abre desde el espejo (MirrorWardrobe): el libro no vuelve a abrir ahi.
             if (screen == GrimoireScreen.Character) screen = GrimoireScreen.Menu;
             if (renaming) EndRename(false);

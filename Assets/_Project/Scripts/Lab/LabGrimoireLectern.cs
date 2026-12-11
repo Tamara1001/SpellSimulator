@@ -44,11 +44,13 @@ namespace SpellSimulator.Lab
             available ??= CanTry;
             Grimoire.GlyphTryAvailable = available;
             Grimoire.GlyphTryRequested += OnTry;
+            Grimoire.LabLoadRequested += OnLoadSpell;
         }
 
         private void OnDisable()
         {
             Grimoire.GlyphTryRequested -= OnTry;
+            Grimoire.LabLoadRequested -= OnLoadSpell;
             if (Grimoire.GlyphTryAvailable == available) Grimoire.GlyphTryAvailable = null;
             if (Current == this) Current = null;
         }
@@ -73,6 +75,39 @@ namespace SpellSimulator.Lab
         }
 
         private void OnTry(string glyphId) => TryGlyph(glyphId);
+
+        private void OnLoadSpell(SpellDef def) => LoadSpell(def);
+
+        /// <summary>
+        /// «Cargar» de la copia del grimorio del laboratorio: pone el hechizo en el banco de sellos (receta base: sigilo, signos, ángulo y
+        /// giro) por <see cref="LabSealBench.ApplyRecipe"/>; no lanza (LANZAR pasa por <c>SpellCaster.Cast</c>). Si el atril tiene un dibujo a
+        /// mano lo borra para que LANZAR use el sello. Un hechizo propio no tiene receta en el banco: avisa. False si no se pudo.
+        /// </summary>
+        public bool LoadSpell(SpellDef def)
+        {
+            LabSealBench b = Bench();
+            if (def == null || b == null) return false;
+            if (!HasRecipe(b, def.Id))
+            {
+                Hud.Notify("lab", $"«{def.Name}» es un hechizo tuyo: el banco no tiene su receta. Dibujalo en el atril.", 3.5f);
+                return false;
+            }
+            if (b.UsesDrawing && b.SketchPad != null) b.SketchPad.Clear();
+            b.ApplyRecipe(def.Id);
+            LastLoadedSpell = def.Id;
+            Hud.Notify("lab", $"«{def.Name}» quedó cargado en el banco. Tocá LANZAR.", 3f);
+            return true;
+        }
+
+        private static bool HasRecipe(LabSealBench b, string id)
+        {
+            var ids = b.RecipeIds;
+            for (int i = 0; i < ids.Count; i++) if (ids[i] == id) return true;
+            return false;
+        }
+
+        /// <summary>Id del último hechizo cargado desde la copia del grimorio (para el smoke).</summary>
+        public string LastLoadedSpell { get; private set; }
 
         /// <summary>Elige el glifo en el sello del banco y avisa. False si el banco no lo tiene.</summary>
         public bool TryGlyph(string glyphId)

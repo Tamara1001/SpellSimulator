@@ -41,7 +41,8 @@ namespace SpellSimulator.Tests
                 Assert.AreEqual("crush", c.SignId, c.Id);
                 Assert.AreEqual("earth_crush", c.Recipe, c.Id);
                 Assert.IsFalse(c.Guided, c.Id + ": zona, la plantilla aparece tras 2 fallos");
-                Assert.AreEqual(ChallengeCanvas.PaperUpright, c.Canvas, c.Id);
+                // tutoext30: la piedrita se rompe con el papel ACOSTADO a 60 cm (el golpe del crush dura 0,32 s y alcanza 1,3 m); el murito, parado.
+                Assert.AreEqual(c == rock ? ChallengeCanvas.PaperFlat : ChallengeCanvas.PaperUpright, c.Canvas, c.Id);
                 Assert.AreEqual(c.Id, TutorialChallenges.StationOf(c), c.Id + ": atril propio");
             }
             Assert.AreEqual(ChallengeGoal.TargetsBroken, rock.Goal);
@@ -57,7 +58,11 @@ namespace SpellSimulator.Tests
             Assert.Less(Flat(Find("earth.pulverize").CanvasAt, TutorialChallenges.EarthCrushRockAt), 1.8f);
             Assert.Less(Flat(Find("earth.crush").CanvasAt, TutorialChallenges.EarthCrushWallAt), 1.8f);
             // Tanda 11 (PC1: earth.pulverize 0/2 con la emision a 37°): la mira va explicita al centro del blanco, no depende del Build.
-            AssertAimsAt(Find("earth.pulverize"), TutorialChallenges.EarthCrushRockAt + Vector3.up * (TutorialChallenges.EarthCrushRockSize * 0.85f * 0.5f));
+            // tutoext30: la piedrita va con el papel acostado a menos de 1 m (burst de 1,3 m de alcance), sigue apuntando arriba.
+            var rockPage = Find("earth.pulverize");
+            Assert.AreEqual(Vector3.up, rockPage.Aim);
+            Assert.Less(Flat(rockPage.CanvasAt, TutorialChallenges.EarthCrushRockAt), 1.0f, "el papel esta a menos de 1 m de la roca");
+            Assert.Less(Vector3.Distance(rockPage.CanvasAt, TutorialChallenges.EarthCrushRockAt + Vector3.up * 0.26f), 1.0f);
             AssertAimsAt(Find("earth.crush"), TutorialChallenges.EarthCrushWallAt + Vector3.up * (TutorialChallenges.EarthCrushWallSize.y * 0.52f));
             // Fisica: no cortar la pared del taller (muro del fondo en z 5,6, 0,45 de medio espesor).
             float backFace = 5.6f - 0.45f;

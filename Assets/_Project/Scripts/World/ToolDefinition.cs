@@ -31,6 +31,10 @@ namespace SpellSimulator.World
         [Tooltip("Radio de borrado en metros.")]
         public float eraseRadius = 0.025f;
 
+        [Header("Agarre (manos-pc)")]
+        [Tooltip("Como se toma en la mano (posicion, giro y cierre de dedos). Vacio = pose generica. Se ajusta con SpellSimulator/Manos/Posar herramienta.")]
+        public ToolGripPose grip;
+
         [Header("Trapo")]
         [Tooltip("Recorrido (UV, ida y vuelta suma) para limpiar el lienzo entero.")]
         public float wipeLengthToClear = 1.2f;

@@ -51,6 +51,11 @@ namespace SpellSimulator.World
         private Vector2 localHalf = new Vector2(0.3f, 0.4f);
         private float fade;
         private bool active;
+        // espejo30: objetos sueltos reflejados (se buscan cada pocos cuadros, sin asignaciones por cuadro).
+        private const int PropScanInterval = 8, MaxPropCopies = 8, PropForgetFrames = 300;
+        private readonly Collider[] hits = new Collider[48];
+        private readonly Transform[] props = new Transform[MaxPropCopies];
+        private int propCount, propCopies, lastPropScan = int.MinValue / 2, propMask;
 
         /// <summary>¿Se ve el reflejo (en el último cuadro preparado)?</summary>
         public bool IsRendering => active;
@@ -60,6 +65,9 @@ namespace SpellSimulator.World
 
         /// <summary>Cuerpos reflejados en el último cuadro preparado.</summary>
         public int ReflectedBodies { get; private set; }
+
+        /// <summary>espejo30: objetos (agarrados o sueltos) reflejados en el último cuadro preparado.</summary>
+        public int ReflectedProps { get; private set; }
 
         private void Awake()
         {
@@ -170,6 +178,7 @@ namespace SpellSimulator.World
             {
                 foreach (var pair in copies) pair.Value.SetVisible(false);
                 ReflectedBodies = 0;
+                ReflectedProps = 0;
             }
             return active;
         }
@@ -183,29 +192,105 @@ namespace SpellSimulator.World
             {
                 Transform body = bodies[i];
                 if (body == null) continue;
-                copies.TryGetValue(body, out MirrorAvatarCopy copy);
                 bool near = body.gameObject.activeInHierarchy
                             && FakeMirrorMath.InReflectRange(body.position, center, normal, right, reflectRange, FakeMirrorMath.ReflectHalfWidth);
-                if (!near) { copy?.SetVisible(false); continue; }
-                if (copy == null)
-                {
-                    copy = new MirrorAvatarCopy(body, transform, gameObject.layer);
-                    copies[body] = copy;
-                }
-                copy.Sync(plane, frame);
-                shown++;
+                if (ReflectOne(body, near, plane, frame)) shown++;
             }
             ReflectedBodies = shown;
 
-            // Cuerpos destruidos (jugador que se fue): se borran sus clones.
-            foreach (var pair in copies) if (pair.Key == null) gone.Add(pair.Key);
+            // espejo30: lo agarrado (no cuelga del cuerpo) y los objetos sueltos cerca del vidrio.
+            Transform[] held = MirrorSubjects.Held;
+            for (int i = 0; i < held.Length; i++)
+            {
+                Transform item = held[i];
+                if (item == null) continue;
+                bool near = item.gameObject.activeInHierarchy
+                            && FakeMirrorMath.InReflectRange(item.position, center, normal, right, reflectRange, FakeMirrorMath.ReflectHalfWidth);
+                ReflectProp(item, near, plane, frame);
+            }
+            if (frame - lastPropScan >= PropScanInterval || frame < lastPropScan)
+            {
+                lastPropScan = frame;
+                ScanProps(center, normal);
+            }
+            for (int i = 0; i < propCount; i++)
+            {
+                Transform prop = props[i];
+                if (prop == null) continue;
+                bool near = prop.gameObject.activeInHierarchy
+                            && FakeMirrorMath.InReflectRange(prop.position, center, normal, right, reflectRange, FakeMirrorMath.ReflectHalfWidth);
+                ReflectProp(prop, near, plane, frame);
+            }
+
+            int propsShown = 0;
+            foreach (var pair in copies) if (pair.Value.IsProp && pair.Value.Seen == frame) propsShown++;
+            ReflectedProps = propsShown;
+
+            // Lo que ya no se pide: se esconde; los objetos sueltos que llevan un rato sin pedirse (o destruidos) se borran.
+            foreach (var pair in copies)
+            {
+                if (pair.Key == null) { gone.Add(pair.Key); continue; }
+                if (pair.Value.Seen == frame) continue;
+                pair.Value.SetVisible(false);
+                if (pair.Value.IsProp && frame - pair.Value.Seen > PropForgetFrames) gone.Add(pair.Key);
+            }
             if (gone.Count == 0) return;
             for (int i = 0; i < gone.Count; i++)
             {
-                if (copies.TryGetValue(gone[i], out MirrorAvatarCopy dead)) dead.Dispose();
+                if (copies.TryGetValue(gone[i], out MirrorAvatarCopy dead)) { if (dead.IsProp) propCopies--; dead.Dispose(); }
                 copies.Remove(gone[i]);
             }
             gone.Clear();
+        }
+
+        /// <summary>Refleja un cuerpo (o lo esconde si no está cerca). True si quedó a la vista.</summary>
+        private bool ReflectOne(Transform source, bool near, Vector4 plane, int frame)
+        {
+            copies.TryGetValue(source, out MirrorAvatarCopy copy);
+            if (!near) { copy?.SetVisible(false); return false; }
+            if (copy == null)
+            {
+                copy = new MirrorAvatarCopy(source, transform, gameObject.layer);
+                copies[source] = copy;
+            }
+            copy.Seen = frame;
+            copy.Sync(plane, frame);
+            return true;
+        }
+
+        private void ReflectProp(Transform source, bool near, Vector4 plane, int frame)
+        {
+            if (copies.TryGetValue(source, out MirrorAvatarCopy existing) && existing.Seen == frame) return;   // ya está (agarrado y a la vez en el barrido)
+            if (!near) return;
+            if (!copies.ContainsKey(source) && propCopies >= MaxPropCopies) return;
+            bool isNew = !copies.ContainsKey(source);
+            if (ReflectOne(source, true, plane, frame) && isNew)
+            {
+                copies[source].IsProp = true;
+                propCopies++;
+            }
+        }
+
+        /// <summary>espejo30: busca los cuerpos físicos sueltos (cajas, herramientas tiradas) en la caja de adelante del vidrio.</summary>
+        private void ScanProps(Vector3 center, Vector3 normal)
+        {
+            propCount = 0;
+            if (propMask == 0) propMask = ~LayerMask.GetMask("Player", "LocalAvatar", "FirstPersonArms", "Debris", "Canvas", "Ignore Raycast", "UI");
+            Vector3 flat = Vector3.ProjectOnPlane(normal, Vector3.up);
+            if (flat.sqrMagnitude < 1e-4f) flat = normal;
+            Quaternion rot = Quaternion.LookRotation(flat, Vector3.up);
+            Vector3 half = new Vector3(FakeMirrorMath.ReflectHalfWidth, 2.5f, reflectRange * 0.5f);
+            int n = Physics.OverlapBoxNonAlloc(center + flat.normalized * (reflectRange * 0.5f), half, hits, rot, propMask, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < n && propCount < props.Length; i++)
+            {
+                Rigidbody rb = hits[i].attachedRigidbody;
+                if (rb == null || rb.isKinematic || rb.GetComponentInParent<PlayerMovement>() != null) continue;
+                Transform t = rb.transform;
+                bool dup = false;
+                for (int k = 0; k < propCount && !dup; k++) dup = props[k] == t;
+                if (!dup) props[propCount++] = t;
+            }
+            for (int i = 0; i < n; i++) hits[i] = null;
         }
     }
 }

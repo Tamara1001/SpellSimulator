@@ -85,15 +85,15 @@ Estados: ✅ hecho · 🔄 en curso · ⬜ pendiente. `KI-xxx` → [[KNOWN_ISSUE
       y demás lienzos, mesas de trabajo con herramientas nuevas, cielo, grimorio movible con flechas y páginas de ayuda, agua.
 - [x] Borrado por agua (mojar rompe sellos) y por fuego (quemar el papel) — hecho en M4 (`SealBreaker`).
 - [ ] Superficies inscribibles generales (decals en paredes y mesas) y piedra de rayar (sellos permanentes, cooldown y 5 usos).
-- [ ] Semántica para los 6 glifos sin entrada.
+- [x] Semántica para los 6 glifos sin entrada (f7ee8be3: cool, empower, entwine, focus, gather, orb).
 
 ### M6b — Guardar hechizos (ver ADR-034)
 *Objetivo: sección HECHIZOS del grimorio; se guardan trazos, se re-lanzan con una estampa-hechizo vía `SpellCaster.Cast`.*
-- [ ] H1: `SpellRecord` + `SpellLibrary` puros (JSON versionado en `persistentDataPath`, límites, migración) + tests EditMode.
+- [x] H1: `SpellRecord` + `SpellLibrary` puros (JSON versionado en `persistentDataPath`, límites, migración) + tests EditMode.
 - [x] H2: sección HECHIZOS con prearmados de `Data/Spells/*.json` y vista con re-dibujo animado (hecho de forma simplificada: el JSON guarda la composición y `SpellStrokeBuilder` arma los trazos).
 - [x] H3: sello-hechizo (botón «Cargar en el sello» en el detalle del hechizo, `Stamp.LoadSpell`). Falta el chequeo en `HarnessPlaySmoke`.
 - [x] H4: libros de hechizos que desbloquean prearmados.
-- [ ] H5: guardar lo dibujado, renombrar y borrar (PC primero, después entrada de nombre en VR).
+- [x] H5: guardar lo dibujado, renombrar y borrar (PC con teclado; VR con teclado virtual del grimorio) + chequeo en `HarnessPlaySmoke`.
 
 ### M7 — Pulido y entrega del modo Libre
 - [ ] Build Quest estable, perfilado (inferencia TTA ×8 vs ×1, VFX, física).
@@ -141,6 +141,6 @@ Estados: ✅ hecho · 🔄 en curso · ⬜ pendiente. `KI-xxx` → [[KNOWN_ISSUE
 4. **Más hechizos prearmados + descubrirlos todos** y **crear/guardar hechizos propios** (ver `PLAN_OCTAVA_TANDA.md`, «Pendientes agregados»).
 4b. **Guardar hechizos** (M6b H1 y H5, ADR-034): `SpellLibrary` en `persistentDataPath`, guardar lo dibujado, renombrar, borrar.
 5. **Quest** (M7): build, perfilado, UI en world-space (KI-095, KI-085, KI-049, KI-102).
-6. Pendientes menores: estación de viento sin medir en Play (`HarnessWindProbe` necesita un harness que dibuje en lienzos no cuadrados),
-   fuente serif con licencia (KI-093), efectos de 6 glifos sin entrada, configuración de teclas y multijugador (próximamente en el menú).
+6. ~~Pendientes menores~~ hechos 2026-12-10: estación de viento medida (`HarnessWindProbe`), fuente serif (KI-093: Lora) y configurar teclas (Ajustes → Teclas).
+   Queda el multijugador en el menú («próximamente»).
 7. **Modo Duelo** (D1–D3) después del modo Libre.

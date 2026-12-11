@@ -24,5 +24,22 @@ namespace SpellSimulator.UI
         /// <summary>Titulo grande de portada en la pagina izquierda (si no hay glifo).</summary>
         public string CoverTitle;
         public string CoverSubtitle;
+        /// <summary>Nota de la maestra al margen (cuadro propio bajo el cuerpo); null si no hay.</summary>
+        public string Tip;
+        /// <summary>Miniaturas bajo el dibujo de la pagina izquierda (parientes del glifo, lo aprendido en el cierre).</summary>
+        public List<ReaderMini> Related;
+        /// <summary>Color del libro: acentua rotulo, nota y regla. Solo vale con <see cref="HasAccent"/>.</summary>
+        public Color Accent;
+        public bool HasAccent;
+        /// <summary>Capitular: la primera letra del cuerpo grande.</summary>
+        public bool DropCap;
+    }
+
+    /// <summary>Miniatura de la pagina izquierda: un glifo del diccionario o trazos propios (sello), con su nombre.</summary>
+    public class ReaderMini
+    {
+        public string GlyphId;
+        public List<List<Vector2>> Strokes;
+        public string Label;
     }
 }

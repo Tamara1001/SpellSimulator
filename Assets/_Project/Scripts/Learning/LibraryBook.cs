@@ -22,7 +22,7 @@ namespace SpellSimulator.Learning
 
         public string BookId => bookId;
 
-        public void SetBook(string id) => bookId = id;
+        public void SetBook(string id) { bookId = id; info = null; readPrompt = null; hudName = null; }
 
         private BookInfo info;
 
@@ -214,6 +214,8 @@ namespace SpellSimulator.Learning
                 Body = contents.ToString().TrimEnd(),
                 Note = (state.HasRead(bookId) ? "Ya leíste este libro. " : "") + (CountUnread() > 0 ? $"Faltan {CountUnread()} de {Total} libros por leer." : "Leíste todos los libros."),
             });
+            if (!string.IsNullOrEmpty(info.IntroBody))
+                pages.Add(new UI.ReaderPage { Kicker = "Antes de empezar", Heading = info.IntroHeading ?? info.Title, Body = info.IntroBody, DropCap = true });
             // Paginas de texto (libro basico): el glifo solo ilustra, no se aprende.
             foreach (var p in info.Pages)
                 pages.Add(new UI.ReaderPage
@@ -228,8 +230,11 @@ namespace SpellSimulator.Learning
                 {
                     GlyphId = g,
                     Heading = lore.Name(g),
-                    Body = lore.Text(g),
+                    Body = lore.How(g) ?? lore.Text(g),
                     Note = state.Knows(g) ? "Ya conocías este glifo." : null,
+                    Tip = lore.Tip(g),
+                    Related = Minis(lore, lore.Related(g)),
+                    DropCap = lore.How(g) != null,
                 });
             foreach (var id in info.Spells)
             {
@@ -254,57 +259,84 @@ namespace SpellSimulator.Learning
                         "\n\nEl sigilo va al centro del sello y los signos sobre el anillo.",
                 });
             }
+            pages.Add(BuildClosing(info, lore, state));
+            foreach (var pg in pages) { pg.Accent = info.Color; pg.HasAccent = true; }
+            return pages;
+        }
+
+        /// <summary>Ultima hoja: «Lo que aprendiste» con lo del libro dibujado en miniatura, un consejo y el libro que sigue.</summary>
+        private UI.ReaderPage BuildClosing(BookInfo info, GlyphLore lore, DiscoveryState state)
+        {
+            bool read = state.HasRead(bookId);
+            var minis = new List<UI.ReaderMini>();
+            string what, tail;
             if (info.Portals.Count > 0)
             {
-                pages.Add(new UI.ReaderPage
+                what = "los caminos anotados";
+                tail = "Al aprender este conocimiento, los caminos quedan en la sección Portales de tu grimorio. Es solo una guía: cualquier combinación se puede probar.";
+                foreach (var id in info.Portals)
                 {
-                    CoverTitle = "Colofón",
-                    CoverSubtitle = "Fin del tratado",
-                    Kicker = "Para anotar",
-                    Heading = state.HasRead(bookId) ? "Nada nuevo en estas páginas" : "Anotá los caminos en tu grimorio",
-                    Body = "Al aprender este conocimiento, los caminos quedan anotados en la sección Portales de tu grimorio. Es solo una guía: cualquier combinación se puede probar.",
-                });
-                return pages;
+                    PortalDefinition portal = PortalKnowledge.Shared?.Find(id);
+                    if (minis.Count < 4) minis.Add(new UI.ReaderMini { Strokes = portal != null ? PortalStrokes(portal) : null, Label = PortalName(id) });
+                }
             }
-            if (info.Spells.Count > 0)
+            else if (info.Spells.Count > 0)
             {
-                pages.Add(new UI.ReaderPage
+                what = "los hechizos del libro";
+                tail = read ? "Ya los conocías. Podés repasarlos en la sección Hechizos de tu grimorio."
+                    : "Al aprender este conocimiento, los hechizos pasan a la sección Hechizos de tu grimorio, con el dibujo del sello y cómo hacerlo.";
+                foreach (var id in info.Spells)
                 {
-                    CoverTitle = "Colofón",
-                    CoverSubtitle = "Fin del tratado",
-                    Kicker = "Para aprender",
-                    Heading = state.HasRead(bookId) ? "Nada nuevo en estas páginas" : "Copia los hechizos en tu grimorio",
-                    Body = state.HasRead(bookId)
-                        ? "Ya conocías los hechizos de este libro. Podés repasarlos en la sección Hechizos de tu grimorio."
-                        : "Al aprender este conocimiento, los hechizos pasan a la sección Hechizos de tu grimorio, con el dibujo del sello y cómo hacerlo.",
-                });
-                return pages;
+                    var spell = SpellCatalog.Shared?.Get(id);
+                    if (minis.Count < 4) minis.Add(new UI.ReaderMini { Strokes = spell != null ? SealStrokes(spell) : null, Label = SpellName(id) });
+                }
             }
-            if (info.Pages.Count > 0 && info.Glyphs.Count == 0)
+            else if (info.Glyphs.Count == 0)
             {
-                pages.Add(new UI.ReaderPage
+                return new UI.ReaderPage
                 {
-                    CoverTitle = "Colofón",
-                    CoverSubtitle = "Fin del tratado",
+                    CoverTitle = "Lo que aprendiste",
+                    CoverSubtitle = info.Title,
                     Kicker = "Para practicar",
                     Heading = "Ahora, a dibujar",
-                    Body = "Seguí los atriles: calcá el sigilo, el símbolo y el círculo, aprendé a borrar y, en el último, juntá todo en un sello de verdad.",
-                });
-                return pages;
+                    Body = "Seguí los atriles: calcá el sigilo, el símbolo y el círculo, aprendé a borrar y, en el último, juntá todo en un sello de verdad." + NextBookText(info, lore),
+                    Tip = info.Outro,
+                };
             }
-            int unknown = 0;
-            foreach (var g in info.Glyphs) if (!state.Knows(g)) unknown++;
-            pages.Add(new UI.ReaderPage
+            else
             {
-                CoverTitle = "Colofón",
-                CoverSubtitle = "Fin del tratado",
-                Kicker = "Para aprender",
-                Heading = unknown > 0 ? "Copia los glifos en tu grimorio" : "Nada nuevo en estas páginas",
-                Body = unknown > 0
+                int unknown = 0;
+                foreach (var g in info.Glyphs) if (!state.Knows(g)) unknown++;
+                what = "los glifos del libro";
+                tail = unknown > 0
                     ? $"Al aprender este conocimiento, {(unknown == 1 ? "el glifo nuevo pasa" : $"los {unknown} glifos nuevos pasan")} a tu grimorio. Desde ahí podés repasarlos y cargarlos en un sello."
-                    : "Ya conocías todos los glifos de este libro. Podés repasarlos en tu grimorio.",
-            });
-            return pages;
+                    : "Ya los conocías todos. Podés repasarlos en tu grimorio.";
+                foreach (var g in info.Glyphs) if (minis.Count < 4) minis.Add(new UI.ReaderMini { GlyphId = g, Label = lore.Name(g) });
+            }
+            return new UI.ReaderPage
+            {
+                CoverTitle = "Lo que aprendiste",
+                CoverSubtitle = info.Title,
+                Related = minis,
+                Kicker = "Para seguir",
+                Heading = read ? $"Repasaste {what}" : $"Ya tenés {what}",
+                Body = tail + NextBookText(info, lore),
+                Tip = info.Outro,
+            };
+        }
+
+        private string NextBookText(BookInfo info, GlyphLore lore)
+        {
+            int n = Number;
+            return n > 0 && n < lore.Books.Count ? $"\n\nEl próximo libro de la biblioteca: «{lore.Books[n].Title}»." : "";
+        }
+
+        private static List<UI.ReaderMini> Minis(GlyphLore lore, string[] ids)
+        {
+            if (ids == null || ids.Length == 0) return null;
+            var list = new List<UI.ReaderMini>(ids.Length);
+            foreach (var id in ids) list.Add(new UI.ReaderMini { GlyphId = id, Label = lore.Name(id) });
+            return list;
         }
 
         private static string SpellName(string id) => SpellCatalog.Shared?.Get(id)?.Name ?? id;

@@ -34,6 +34,8 @@ namespace SpellSimulator.Lab
             public string signId;
             public int signCount;
             public float signAngle;
+            /// <summary>Si no esta vacio, el sello se dibuja con los trazos de esta receta (signos girados o mezclados).</summary>
+            public string recipeId;
         }
 
         [SerializeField, Tooltip("Ejercicios de este lienzo (Archivo y zonas, Docs/TUTORIALES_PLAN.md). Si hay, mandan sobre receta y glifo.")]
@@ -132,6 +134,7 @@ namespace SpellSimulator.Lab
         public static List<List<Vector2>> PageStrokes(LabSealBench bench, SealPage p)
         {
             if (bench == null || string.IsNullOrEmpty(p.sigil)) return null;
+            if (!string.IsNullOrEmpty(p.recipeId)) return bench.RecipeStrokes(p.recipeId);
             LabSealSpec spec = LabSealSpec.Default();
             spec.recipeId = null;
             spec.sigilId = p.sigil;

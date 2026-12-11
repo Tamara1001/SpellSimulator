@@ -52,7 +52,8 @@ namespace SpellSimulator.EditorTools
             AssetDatabase.SaveAssets();
 
             // Asignar al grimorio de la escena abierta.
-            var grimoire = Object.FindFirstObjectByType<Grimoire>(FindObjectsInactive.Include);
+            Grimoire grimoire = null;
+            foreach (var g in Object.FindObjectsByType<Grimoire>(FindObjectsInactive.Include, FindObjectsSortMode.None)) if (!g.IsLabCopy) grimoire = g;
             if (grimoire == null) return "Materiales listos; no hay Grimoire en la escena abierta (correr Learning > Setup Current Scene).";
             var so = new SerializedObject(grimoire);
             Set(so, "pageMaterial", pageLeft);

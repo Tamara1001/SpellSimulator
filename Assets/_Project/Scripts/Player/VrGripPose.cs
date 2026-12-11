@@ -100,6 +100,16 @@ namespace SpellSimulator.Player
             Pose(digit, amount);
         }
 
+        /// <summary>
+        /// manos-pc: lleva el dedo hacia un cierre fijo (0..1) a la velocidad de siempre, sin buscar contacto. Lo usan la pose de
+        /// agarre de una herramienta (ToolGripPose) y el idle de la mano libre en PC.
+        /// </summary>
+        internal void Drive(int digit, float amount, float dt)
+        {
+            current[digit] = dt <= 0f ? amount : Mathf.MoveTowards(current[digit], amount, PoseSpeed * dt);
+            Pose(digit, current[digit]);
+        }
+
         internal void Update(GameObject held, bool remote, bool grip, float now, float dt, float restGrip = 0f) =>
             Update(held, remote, grip ? 1f : 0f, now, dt, restGrip);
 

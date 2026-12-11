@@ -85,6 +85,7 @@
                             <ui:Label name="cover-subtitle" class="cover-subtitle" />
                             <ui:VisualElement name="sketch-host" class="sketch-host" />
                             <ui:Label name="left-caption" class="caption" />
+                            <ui:VisualElement name="related-host" class="related-host" picking-mode="Ignore" />
                         </ui:VisualElement>
                         <ui:Label name="folio-left" class="folio" picking-mode="Ignore" />
                     </ui:VisualElement>
@@ -95,6 +96,7 @@
                             <ui:Label name="right-heading" class="heading" />
                             <ui:VisualElement class="divider" />
                             <ui:Label name="right-body" class="body" />
+                            <ui:Label name="right-tip" class="tip" />
                             <ui:VisualElement class="page-spacer" />
                             <ui:VisualElement name="right-note" class="note">
                                 <ui:VisualElement class="note-seal" />

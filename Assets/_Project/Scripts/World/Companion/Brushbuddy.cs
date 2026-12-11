@@ -29,6 +29,9 @@ namespace SpellSimulator.World.Companion
         private const float TurnSpeed = 300f;        // grados por segundo
         private const float GroundProbe = 0.1f;
         private const int MaxFires = 24;
+        /// <summary>Contacto con piso (normal hacia arriba más que esto, ~60° de pendiente) que cuenta como «apoyado» durante este tiempo (s).</summary>
+        private const float WalkableNormalY = 0.5f, GroundContactGrace = 0.12f;
+        private float groundContactTime = -10f;
 
         public BuddyState State { get; private set; } = BuddyState.Idle;
         public float TimeInState { get; private set; }
@@ -285,7 +288,7 @@ namespace SpellSimulator.World.Companion
             wetLatch = wet;
 
             // --- piso y aire
-            senses.Grounded = Physics.Raycast(pos + Vector3.up * 0.05f, Vector3.down, GroundProbe, ~0, QueryTriggerInteraction.Ignore);
+            senses.Grounded = IsGrounded(pos);
             senses.Speed = body.linearVelocity.magnitude;
 
             // audio21: al salir del lago o del rio tambien se moja (antes solo con hechizos de agua): se sacude apenas pisa tierra.
@@ -313,6 +316,23 @@ namespace SpellSimulator.World.Companion
             if (d < nearest) nearest = d;
         }
 
+        /// <summary>
+        /// buddy-escalera (Tamara: «no puede bajar escaleras»): la cápsula es horizontal (1 m) y no rota, así que en una rampa o escalera
+        /// apoya solo la punta de atrás y el vientre queda a más de <see cref="GroundProbe"/> del piso: el rayo decía «en el aire», se quedaba
+        /// sin impulso y alternaba con Airborne. Ahora también cuenta el contacto físico con una superficie caminable (<see cref="OnCollisionStay"/>).
+        /// </summary>
+        private bool IsGrounded(Vector3 pos) =>
+            Time.time - groundContactTime < GroundContactGrace
+            || Physics.Raycast(pos + Vector3.up * 0.05f, Vector3.down, GroundProbe, ~0, QueryTriggerInteraction.Ignore);
+
+        private void OnCollisionStay(Collision collision)
+        {
+            for (int i = 0; i < collision.contactCount; i++)
+                if (collision.GetContact(i).normal.y > WalkableNormalY) { groundContactTime = Time.time; return; }
+        }
+
+        private void OnCollisionEnter(Collision collision) => OnCollisionStay(collision);
+
         private static float FlatSq(Vector3 v) => v.x * v.x + v.z * v.z;
 
         private void FixedUpdate()
@@ -325,7 +345,7 @@ namespace SpellSimulator.World.Companion
                 measureRelease = false;
                 releaseSpeed = body.linearVelocity.magnitude;
             }
-            bool grounded = Physics.Raycast(body.position + Vector3.up * 0.05f, Vector3.down, GroundProbe, ~0, QueryTriggerInteraction.Ignore);
+            bool grounded = IsGrounded(body.position);
             senses.AirTime = grounded ? 0f : senses.AirTime + dt;
             if (!grounded && State != BuddyState.Airborne && senses.AirTime >= BrushbuddyBrain.AirborneAfter)
                 Enter(BuddyState.Airborne);   // reacción inmediata al viento, sin esperar el próximo tick

@@ -68,6 +68,8 @@ namespace SpellSimulator.Tests
             { "fire.embers", "Burst, Jet, Spray" },
             { "wind.gust", "Burst, Jet" },
             { "wind.hold", "Burst, Hold" },
+            { "wind.pull", "Intake, Whirlpool" },   // tutoext30 fase B: Viento que agarra con farolito
+            { "water.jet", "Burst, Jet" },   // fase B: el chorro lleva los barquitos
             { "rune.paper", "Burst" },
             { "toy.bridge", "Burst, Jet" },
             { "toy.chute", "Burst, Jet" },
@@ -75,6 +77,11 @@ namespace SpellSimulator.Tests
             { "toy.boats", "Burst, Jet" },
             { "toy.ring", "Burst, Jet" },
             { "toy.windmill", "Burst, Jet" },
+            { "toy.whirl", "Burst, Vortex" },   // fase B: sello de la receta whirl (signos girados)
+            { "toy.breath", "Burst, Jet, Spray" },
+            { "toy.wall", "Burst, Jet, Fan" },   // receta wind_wall (signos mezclados)
+            { "toy.downpour", "Burst, Jet, Spray" },
+            { "toy.wave", "Burst, Jet, Spray" },
         };
 
         private static SignReading Read(GlyphDictionary dictionary, string id, float angleDeg, float turnDeg) => new SignReading
@@ -122,6 +129,13 @@ namespace SpellSimulator.Tests
                 if (!c.Offered) continue;
                 offered++;
                 Assert.IsTrue(ChallengePrimitives.TryGetValue(c.Id, out string primitives), c.Id + ": reto nuevo, sumarlo a la tabla");
+                if (c.DrawFromRecipe)
+                {
+                    // Sello de receta (signos girados o mezclados): el plan es el de la receta, ya cubierto por EveryLearnedSpell.
+                    Assert.IsTrue(RecipePrimitives.TryGetValue(c.Recipe, out string recipePrimitives), c.Id + ": receta " + c.Recipe + " fuera de la tabla");
+                    Assert.AreEqual(recipePrimitives, primitives, c.Id);
+                    continue;
+                }
                 var signs = new List<SignReading>();
                 for (int i = 0; i < c.SignCount; i++) signs.Add(Read(dictionary, c.SignId, c.SignAngle + 360f * i / c.SignCount, 0f));
                 AssertLearned(c.Id, PlanResolver.Resolve(signs, c.Sigil, c.Sigil, 0.9f), primitives);

@@ -157,7 +157,7 @@ namespace SpellSimulator.Learning
             GrimoireSpread sheet = all[spread];
             float size = BodySize;
             SetTitle(Left, sheet.LeftTitle);
-            SetBody(Left, sheet.LeftBody, BodyTop, BodyBottom, size);
+            SetBody(Left, Player.PlayerInputReader.Resolve(sheet.LeftBody), BodyTop, BodyBottom, size);
             SetTitle(Right, sheet.RightTitle);
             float rightBottom = BodyBottom;
             if (s == GrimoireScreen.Seals)
@@ -166,7 +166,7 @@ namespace SpellSimulator.Learning
                 rightBottom = -0.095f;
                 Place(Right, 0f, -0.116f, ContentWidth * 0.7f, 0.03f, "Ir a Glifos", ButtonSize, () => Go(GrimoireScreen.GlyphIndex));
             }
-            SetBody(Right, sheet.RightBody, BodyTop, rightBottom, size);
+            SetBody(Right, Player.PlayerInputReader.Resolve(sheet.RightBody), BodyTop, rightBottom, size);
             Pager(spread, all.Length, () => Step(-1), () => Step(1));
         }
 

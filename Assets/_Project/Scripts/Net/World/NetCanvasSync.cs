@@ -765,7 +765,7 @@ namespace SpellSimulator.Net
             {
                 Collider c = decalHits[i].collider;
                 if (c == null || decalHits[i].distance >= bestDistance) continue;
-                Inscribable ins = c.GetComponentInParent<Inscribable>();
+                Inscribable ins = Inscribable.FindFor(c);
                 if (ins == null) continue;
                 best = c; surface = ins; bestDistance = decalHits[i].distance;
             }

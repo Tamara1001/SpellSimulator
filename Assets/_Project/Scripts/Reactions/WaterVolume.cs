@@ -25,6 +25,22 @@ namespace SpellSimulator.Reactions
         private const int MaxRipples = 16;
         private const float MinIntakeLifetime = 0.45f;
         private const int MaxBodies = 64;
+        // fisica30 (Tamara: «no se ve en lo absoluto que los hechizos de agua afecten al lago»): reaccion visible de la superficie.
+        /// <summary>Cuanto sube la superficie (m) como maximo mientras un chorro de agua le cae encima (solo la malla; el volumen no se mueve).</summary>
+        private const float LevelRiseMax = 0.16f;
+        /// <summary>Velocidad (m/s) a la que sube con exposicion 1 y a la que baja al dejar de caer agua.</summary>
+        private const float LevelRiseSpeed = 0.12f, LevelFallSpeed = 0.05f;
+        /// <summary>Agitacion (0-1): sube rapido con el chorro y baja despacio. Multiplica olas y anillos.</summary>
+        private const float AgitationRise = 4f, AgitationFall = 0.45f;
+        /// <summary>Con agitacion 1 la altura de las olas se multiplica por (1 + esto) y los anillos se ensanchan.</summary>
+        private const float WaveGain = 3.5f, RippleWidthGain = 2.2f, WaveSpeedGain = 1.2f;
+        /// <summary>Aceleracion (m/s2) con que el chorro arrastra lo que flota, en el sentido del chorro, a agitacion 1.</summary>
+        private const float SpellCurrentAcceleration = 2.2f;
+        /// <summary>Segundos que dura la agitacion despues de la ultima vez que el agua toco la superficie.</summary>
+        private const float HitHold = 0.45f;
+        private static readonly int WaveHeightId = Shader.PropertyToID("_WaveHeight");
+        private static readonly int WaveSpeedId = Shader.PropertyToID("_WaveSpeed");
+        private static readonly int RippleWidthId = Shader.PropertyToID("_RippleWidth");
         private static readonly int RipplesId = Shader.PropertyToID("_Ripples");
         private static readonly int RippleCountId = Shader.PropertyToID("_RippleCount");
 
@@ -62,6 +78,15 @@ namespace SpellSimulator.Reactions
         private MaterialPropertyBlock block;
         private ParticleSystem splash, steam, stream;
         private float nextProbe;
+        private float agitation, hitExposure, lastHitTime = -100f, level, baseSurfaceY;
+        private float baseWaveHeight = 0.03f, baseWaveSpeed = 0.6f, baseRippleWidth = 0.12f;
+        private Vector3 spellFlow;
+        private bool visualDirty;
+
+        /// <summary>Agitacion actual (0-1) de la superficie por hechizos de agua (smoke).</summary>
+        public float Agitation => agitation;
+        /// <summary>Cuanto subio la malla de la superficie (m) por hechizos de agua (smoke).</summary>
+        public float LevelOffset => level;
 
         public float SurfaceY => volume.bounds.max.y;
         public Bounds Bounds => volume.bounds;
@@ -79,6 +104,17 @@ namespace SpellSimulator.Reactions
 
         private void Start()
         {
+            if (surface != null)
+            {
+                baseSurfaceY = surface.transform.position.y;
+                var mat = surface.sharedMaterial;
+                if (mat != null)
+                {
+                    if (mat.HasProperty(WaveHeightId)) baseWaveHeight = mat.GetFloat(WaveHeightId);
+                    if (mat.HasProperty(WaveSpeedId)) baseWaveSpeed = mat.GetFloat(WaveSpeedId);
+                    if (mat.HasProperty(RippleWidthId)) baseRippleWidth = mat.GetFloat(RippleWidthId);
+                }
+            }
             if (output == null) return;
             var water = output.LookFor(ElementType.Water);
             var wind = output.LookFor(ElementType.Wind);
@@ -201,6 +237,10 @@ namespace SpellSimulator.Reactions
                 rb.AddForce(-Physics.gravity * buoyancy * submerged, ForceMode.Acceleration);
                 rb.AddForce(-rb.linearVelocity * waterDrag * submerged, ForceMode.Acceleration);
                 rb.AddTorque(-rb.angularVelocity * waterDrag * 0.5f * submerged, ForceMode.Acceleration);
+                // fisica30: corriente del arroyo y del lago (empuja al jugador y a lo que flota hacia el fin del lago) y arrastre del chorro de agua.
+                Vector3 flow = WaterCurrentMath.Flow(rb.worldCenterOfMass);
+                if (flow.sqrMagnitude > 1e-4f) rb.AddForce(WaterCurrentMath.Acceleration(flow, rb.linearVelocity, submerged), ForceMode.Acceleration);
+                if (agitation > 0.05f) rb.AddForce(spellFlow * (SpellCurrentAcceleration * agitation * submerged), ForceMode.Acceleration);
             }
         }
 
@@ -216,9 +256,38 @@ namespace SpellSimulator.Reactions
 
         private void Update()
         {
+            UpdateSurfaceReaction(Time.deltaTime);
             if (Time.time < nextProbe) return;
             nextProbe = Time.time + spellProbeInterval;
             ProbeSpells();
+        }
+
+        /// <summary>
+        /// fisica30: la superficie reacciona al agua que le cae: olas mas altas y anillos mas anchos (propiedades del bloque, sin tocar el
+        /// material), y la malla sube un poco mientras cae el chorro y vuelve a bajar. En reposo no hace nada (costo cero).
+        /// </summary>
+        private void UpdateSurfaceReaction(float dt)
+        {
+            bool driven = Time.time - lastHitTime < HitHold;
+            float target = driven ? hitExposure : 0f;
+            float before = agitation, beforeLevel = level;
+            agitation = Mathf.MoveTowards(agitation, target, dt * (target > agitation ? AgitationRise : AgitationFall));
+            level = driven ? Mathf.Min(LevelRiseMax, level + LevelRiseSpeed * hitExposure * dt) : Mathf.Max(0f, level - LevelFallSpeed * dt);
+            if (!visualDirty && agitation == before && level == beforeLevel) return;
+            visualDirty = agitation > 0f || level > 0f;
+            if (surface == null) return;
+            surface.GetPropertyBlock(block);
+            block.SetFloat(WaveHeightId, baseWaveHeight * (1f + WaveGain * agitation));
+            block.SetFloat(WaveSpeedId, baseWaveSpeed * (1f + WaveSpeedGain * agitation));
+            block.SetFloat(RippleWidthId, baseRippleWidth * (1f + RippleWidthGain * agitation));
+            surface.SetPropertyBlock(block);
+            if (!surface.isPartOfStaticBatch)
+            {
+                Transform t = surface.transform;
+                Vector3 p = t.position;
+                p.y = baseSurfaceY + level;
+                t.position = p;
+            }
         }
 
         /// <summary>Busca donde los hechizos tocan la superficie: ondas, vapor (fuego) y succion (agua + pull).</summary>
@@ -270,11 +339,20 @@ namespace SpellSimulator.Reactions
                 }
                 if (bestExposure <= 0.05f) continue;
 
-                AddRipple(best, bestExposure);
+                bool isWater = field.Element == ElementType.Water;
+                // El agua se nota mas: el anillo sale mas fuerte, y la agitacion y el nivel de la superficie siguen al chorro (UpdateSurfaceReaction).
+                AddRipple(best, isWater ? Mathf.Clamp01(bestExposure * 1.6f) : bestExposure);
+                if (isWater)
+                {
+                    lastHitTime = Time.time;
+                    hitExposure = Mathf.Max(hitExposure * 0.5f, Mathf.Clamp01(bestExposure * 1.4f));
+                    Vector3 flat = Vector3.ProjectOnPlane(field.MainDirection, Vector3.up);
+                    spellFlow = flat.sqrMagnitude > 1e-4f ? flat.normalized : Vector3.zero;
+                }
                 if (field.Element == ElementType.Fire)
                     WaterEffects.Burst(steam, best, Mathf.RoundToInt(6f + 20f * bestExposure), 1.2f);
                 else
-                    WaterEffects.Burst(splash, best, Mathf.RoundToInt(4f + 10f * bestExposure), 1f + 2f * bestExposure);
+                    WaterEffects.Burst(splash, best, Mathf.RoundToInt(isWater ? 10f + 22f * bestExposure : 4f + 10f * bestExposure), 1f + 2f * bestExposure);
             }
         }
 

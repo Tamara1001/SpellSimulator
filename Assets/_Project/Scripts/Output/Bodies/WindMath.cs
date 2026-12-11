@@ -42,6 +42,15 @@ namespace SpellSimulator.Output
             return relative * (acceleration / speed);
         }
 
+        /// <summary>
+        /// fisica30: exponente de la masa que ve el viento (Tamara: «el viento afecta poco a todo, menos al player»). El jugador pesa 1 kg
+        /// y volaba; una caja de 5 kg con la formula pura apenas superaba el roce. Por encima de 1 kg la masa cuenta como masa^exponente.
+        /// </summary>
+        public static float WindMassExponent = 0.5f; // no const: el harness (HarnessPhysicsWorld) lo pone en 1 para medir el «antes» en la misma corrida
+
+        /// <summary>Masa (kg) que usa el viento: lo de 1 kg o menos queda igual; lo pesado pesa menos que en la realidad (se mueve, pero cuesta).</summary>
+        public static float EffectiveMass(float mass) => mass <= 1f ? mass : Mathf.Pow(mass, WindMassExponent);
+
         /// <summary>Area proyectada estimada de una caja: la cara mas grande (m2).</summary>
         public static float ProjectedArea(Vector3 size)
         {

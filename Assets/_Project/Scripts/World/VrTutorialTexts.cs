@@ -34,6 +34,7 @@ namespace SpellSimulator.World
             { "Note_Tutorial_Refill", "<b>1 · Pluma y tinta</b>\n[Gatillo de abajo]: la pluma\nMetela en el tintero\no apuntalo y [A]" },
             { "Note_Tutorial_Book", "<b>2 · Cómo es un hechizo</b>\n[Gatillo de abajo]\nen el libro: leelo" },
             { "Note_Tutorial_Erase", "<b>6 · Borrar</b>\nSacá las dos rayas de más\nGoma: un trazo\n[X] con la pluma: deshacer\nTrapo: todo" },
+            { "Note_Tutorial_Stone", "<b>Tirá la piedra</b>\n[Gatillo de abajo]: envión\ny soltá, ¡a la puerta!" },
         };
 
         /// <summary>
@@ -55,6 +56,7 @@ namespace SpellSimulator.World
             { "Note_Tutorial_Refill", "<b>1 · Pluma y tinta</b>\nPellizcá la pluma\nMetela en el tintero\no «Recargar» del reloj der." },
             { "Note_Tutorial_Book", "<b>2 · Cómo es un hechizo</b>\nCerrá la mano\nen el libro: leelo" },
             { "Note_Tutorial_Erase", "<b>6 · Borrar</b>\nSacá las dos rayas de más\nGoma: un trazo\nDeshacer: reloj derecho\nTrapo: todo" },
+            { "Note_Tutorial_Stone", "<b>Tirá la piedra</b>\nCerrá la mano, envión\ny abrila: ¡a la puerta!" },
         };
 
         /// <summary>Dispositivo con el que se aplicaron los textos (-1: todavía no).</summary>

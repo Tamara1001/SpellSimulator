@@ -138,6 +138,25 @@ namespace SpellSimulator.Output
             arc.Trace(frame.Origin, MainDirection, ConeLength, InkPower, transform, Origin);
         }
 
+        /// <summary>
+        /// fisica30: velocidad del aire (m/s) de este hechizo en un punto, o cero si no es viento o no llega. Mismo cuerpo que ExposureAt:
+        /// chorro hacia donde apunta, abanico radial sobre el plano. Lo leen cosas que no son Rigidbody (el puente colgante).
+        /// </summary>
+        public Vector3 WindVelocityAt(Vector3 point)
+        {
+            if (!isWind) return Vector3.zero;
+            float e = ExposureAt(point);
+            if (e <= 0f) return Vector3.zero;
+            Vector3 dir = MainDirection;
+            if (!HasJet && plan.Has(PlanPrimitive.Fan))
+            {
+                Vector3 radial = Vector3.ProjectOnPlane(point - frame.Origin, frame.Normal);
+                if (radial.sqrMagnitude < 1e-4f) return Vector3.zero;
+                dir = radial.normalized;
+            }
+            return dir * (flowSpeed * e);
+        }
+
         /// <summary>Radio del chorro a una distancia axial. Viento: se abre como cono segun la dispersion (spread).</summary>
         private float JetRadiusAt(float along, float length)
         {
@@ -625,7 +644,7 @@ namespace SpellSimulator.Output
             float area = 0f;
             if (rb.TryGetComponent(out Collider col)) area = WindMath.ProjectedArea(col.bounds.size);
             if (area < 0.01f) area = 0.5f; // collider apagado/sin bounds (p. ej. el jugador): area tipica
-            Vector3 a = WindMath.Drag(windVelocity, rb.linearVelocity, rb.mass, area, WindMath.DefaultCd, MaxAcceleration);
+            Vector3 a = WindMath.Drag(windVelocity, rb.linearVelocity, WindMath.EffectiveMass(rb.mass), area, WindMath.DefaultCd, MaxAcceleration);
             // FIS-01: windGain puede multiplicar hasta ~5.2x y romper el tope de aceleracion; acotamos con MaxWindAcceleration.
             Vector3 effectiveA = WindMath.ClampAcceleration(a * (Mathf.Min(strength, 2f) * windGain), MaxWindAcceleration);
             rb.AddForce(effectiveA, ForceMode.Acceleration);

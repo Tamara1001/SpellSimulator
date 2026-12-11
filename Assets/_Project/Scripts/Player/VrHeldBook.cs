@@ -463,6 +463,8 @@ namespace SpellSimulator.Player
             {
                 ReaderPage page = pages[p];
                 string text = page.Body ?? "";
+                if (!string.IsNullOrEmpty(page.Tip))
+                    text = (text.Length > 0 ? text + "\n\n" : "") + $"<i>{page.Tip}</i>";
                 if (!string.IsNullOrEmpty(page.Note))
                     text = (text.Length > 0 ? text + "\n\n" : "") + $"<i><color={GrimoireTexts.Faded}>{page.Note}</color></i>";
                 bodyTexts.Add(text);

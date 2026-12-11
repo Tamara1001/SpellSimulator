@@ -30,6 +30,17 @@ namespace SpellSimulator.Player
         /// <summary>[VR] Las manos del jugador local (lo que se manda por red a los demás). Null en PC.</summary>
         public static VrArmsRig LocalVr { get; private set; }
 
+        /// <summary>[PC] Los brazos de primera persona del jugador local (espejo30: el cuerpo del espejo sigue sus muñecas). Null en VR.</summary>
+        public static VrArmsRig LocalPc { get; private set; }
+
+        /// <summary>[PC] Muñeca (mundo) de una mano de primera persona, como se ve ahora. False en VR o sin brazos.</summary>
+        public bool TryGetPcWrist(bool isRight, out Vector3 position)
+        {
+            Arm arm = isRight ? right : left;
+            position = arm != null && pc ? arm.WristPosition : Vector3.zero;
+            return arm != null && pc && isActiveAndEnabled;
+        }
+
         /// <summary>Juntas de XR Hands por dedo (pulgar..meñique) y segmento (3 falanges + yema), en el orden de VrGripPose.</summary>
         private static readonly int[,] HandChain =
         {
@@ -45,9 +56,8 @@ namespace SpellSimulator.Player
         private bool pc;
         private Transform rightHold;
         private Transform leftHold;
-        // Posición local original de los puntos de agarre de PC: se les suma el balanceo cada cuadro, sin acumularlo.
+        // Posición local original (respecto de la cámara) de los puntos de agarre de PC: ahora es respecto del cuerpo (manos-pc), más balanceo.
         private Vector3 leftHoldBase, rightHoldBase;
-        private Quaternion sway = Quaternion.identity;
         private Vector3 lastHeadPos;
         private float bobPhase;
         private float bobSpeed;
@@ -55,18 +65,18 @@ namespace SpellSimulator.Player
         private float reachShift;
         private float wantShift;
         private readonly RaycastHit[] castHits = new RaycastHit[6];
-        private const float PcShoulderDrop = 0.20f;
-        private const float PcShoulderBack = 0.10f;
+        internal const float PcShoulderDrop = 0.20f;
+        internal const float PcShoulderBack = 0.10f;
         /// <summary>Tope (m) para adelantar los hombros cuando lo agarrado queda fuera del alcance del brazo.</summary>
         private const float PcMaxShift = 0.22f;
-        private const float PcRestGrip = 0.3f;
+        internal const float PcRestGrip = 0.3f;
         private const float PcReach = 0.97f;
         private const float PcCastLength = 0.85f;
         private const float PcCastRadius = 0.12f;
         /// <summary>Cierre de los dedos (0..1) en el que se mide el punto de pinza (medio entre las yemas del pulgar y el índice).</summary>
         private const float PenPinchClose = 0.55f;
-        private static readonly Vector3 PcRestRight = new Vector3(0.22f, -0.22f, 0.46f);
-        private static readonly Vector3 PcRestLeft = new Vector3(-0.22f, -0.22f, 0.46f);
+        internal static readonly Vector3 PcRestRight = new Vector3(0.22f, -0.22f, 0.46f);
+        internal static readonly Vector3 PcRestLeft = new Vector3(-0.22f, -0.22f, 0.46f);
         private static readonly Vector3 PcRetracted = new Vector3(0.14f, -0.42f, 0.16f);
 
         /// <summary>Manos de PC: reutiliza el modelo de VR colgado de la camara y lo lleva a los puntos de agarre.</summary>
@@ -88,12 +98,16 @@ namespace SpellSimulator.Player
             rig.rightHold = rightHold;
             rig.leftHoldBase = leftHold.localPosition;
             rig.rightHoldBase = rightHold.localPosition;
+            rig.leftHoldRot = leftHold.localRotation;
+            rig.rightHoldRot = rightHold.localRotation;
             if (!rig.Bind(interactor, camera, null, null))
             {
                 Debug.LogWarning("[VrArmsRig] El esqueleto de manos está incompleto: en PC no se ven las manos.", interactor);
                 model.SetActive(false);
                 Destroy(model);
+                return;
             }
+            LocalPc = rig;
         }
 
         internal static void Mount(PlayerInteractor interactor, Transform leftController, Transform rightController)
@@ -191,7 +205,6 @@ namespace SpellSimulator.Player
             AvatarAppearance.Changed += ApplyLocalLook;
             left = leftArm;
             right = rightArm;
-            sway = camera.rotation;
             lastHeadPos = camera.position;
             if (pc) FollowPc(0f); else FollowTracking();
             return true;
@@ -200,6 +213,7 @@ namespace SpellSimulator.Player
         private void OnDestroy()
         {
             if (LocalVr == this) LocalVr = null;
+            if (LocalPc == this) LocalPc = null;
             AvatarAppearance.Changed -= ApplyLocalLook;
         }
 
@@ -380,17 +394,49 @@ namespace SpellSimulator.Player
             return Vector3.Distance(arm.PenInHand ? arm.PinchPoint : arm.FistCenter, arm.ControllerPosition);
         }
 
-        /// <summary>PC: los brazos cuelgan de la camara con un poco de retraso al girar (balanceo) y se recogen ante paredes.</summary>
+        // manos-pc: marco del cuerpo (giro con inercia y solo una parte de la inclinación de la mirada) e idle sutil.
+        private bool bodyReady;
+        private float bodyYaw, bodyPitch, yawVelocity, pitchVelocity, idleTime;
+        private Quaternion leftHoldRot = Quaternion.identity, rightHoldRot = Quaternion.identity;
+
+        /// <summary>[Harness] Manos pegadas a la cámara como antes de manos-pc (solo para las capturas de «antes»).</summary>
+        internal static bool HarnessCameraAnchored;
+
+        /// <summary>[PC] Marco del cuerpo de este cuadro (lo usan los brazos y los puntos de agarre). Para el harness.</summary>
+        public Quaternion PcBodyFrame => HandToolPoseMath.BodyFrame(bodyYaw, bodyPitch);
+
+        /// <summary>
+        /// PC (manos-pc): los brazos y lo agarrado cuelgan del CUERPO, no de la cámara: siguen el giro con un poco de retraso y solo
+        /// una parte de la inclinación de la mirada (mirar arriba las saca de la vista, mirar abajo las muestra). Encima, balanceo al
+        /// caminar, respiración y dedos que se relajan de a poco. Antes iban pegadas a la cámara (Tamara: «un png pegado en el HUD»).
+        /// </summary>
         private void FollowPc(float dt)
         {
             if (left == null || right == null || head == null || interactor == null) return;
-            sway = Quaternion.Slerp(sway, head.rotation, PcArmsMath.Smoothing(14f, dt));
+            Vector3 euler = head.rotation.eulerAngles;
+            float wantPitch = HarnessCameraAnchored ? euler.x : HandToolPoseMath.BodyPitch(euler.x);
+            if (!bodyReady || dt <= 0f || HarnessCameraAnchored)
+            {
+                bodyReady = true;
+                bodyYaw = euler.y;
+                bodyPitch = wantPitch;
+                yawVelocity = pitchVelocity = 0f;
+            }
+            else
+            {
+                bodyYaw = HandToolPoseMath.LagAngle(bodyYaw, euler.y, ref yawVelocity, HandToolPoseMath.YawLagTime, HandToolPoseMath.MaxYawLag, dt);
+                bodyPitch = Mathf.SmoothDamp(bodyPitch, wantPitch, ref pitchVelocity, HandToolPoseMath.PitchLagTime, Mathf.Infinity, dt);
+            }
+            Quaternion frame = HandToolPoseMath.BodyFrame(bodyYaw, bodyPitch);
+            Quaternion yawOnly = Quaternion.Euler(0f, bodyYaw, 0f);
+
             Vector3 headPos = head.position;
             float speed = dt > 0.0001f ? Vector3.ProjectOnPlane(headPos - lastHeadPos, Vector3.up).magnitude / dt : 0f;
             lastHeadPos = headPos;
             bobSpeed = Mathf.Lerp(bobSpeed, Mathf.Clamp01(speed / 5f), PcArmsMath.Smoothing(8f, dt));
             bobPhase += dt * (4f + 6f * bobSpeed);
             Vector2 bob = PcArmsMath.Bob(bobPhase, bobSpeed, 0.012f);
+            idleTime += dt;
 
             retract = Mathf.Lerp(retract, WallRetraction(), PcArmsMath.Smoothing(12f, dt));
 
@@ -398,12 +444,11 @@ namespace SpellSimulator.Player
             reachShift = Mathf.Lerp(reachShift, wantShift, PcArmsMath.Smoothing(10f, dt));
             if (dt <= 0f) reachShift = wantShift;
             wantShift = 0f;
-            Quaternion frame = sway;
-            // Lo agarrado cuelga de estos puntos: llevan el mismo balanceo que la mano (mismo offset y ritmo).
-            ApplyHoldBob(leftHold, leftHoldBase, frame, bob);
-            ApplyHoldBob(rightHold, rightHoldBase, frame, bob);
-            transform.SetPositionAndRotation(headPos + frame * new Vector3(0f, -PcShoulderDrop, -PcShoulderBack + reachShift),
-                frame * modelToBody);
+            // Lo agarrado cuelga de estos puntos: van con el cuerpo y llevan el mismo balanceo que la mano (mismo offset y ritmo).
+            PlaceHold(leftHold, leftHoldBase, leftHoldRot, headPos, frame, bob, HandToolPoseMath.Idle(idleTime, -1f));
+            PlaceHold(rightHold, rightHoldBase, rightHoldRot, headPos, frame, bob, HandToolPoseMath.Idle(idleTime, 1f));
+            transform.SetPositionAndRotation(headPos + yawOnly * new Vector3(0f, -PcShoulderDrop, -PcShoulderBack + reachShift),
+                yawOnly * modelToBody);
             Vector3 camRight = frame * Vector3.right;
             Vector3 camForward = frame * Vector3.forward;
             Vector3 camDown = frame * Vector3.down;
@@ -412,11 +457,11 @@ namespace SpellSimulator.Player
             UpdatePcArm(right, true, frame, bob, camRight, camForward, camDown, dt);
         }
 
-        private static void ApplyHoldBob(Transform hold, Vector3 baseLocal, Quaternion frame, Vector2 bob)
+        /// <summary>Punto de agarre en el marco del cuerpo (su posición original respecto de la cámara) más balanceo e idle.</summary>
+        private void PlaceHold(Transform hold, Vector3 baseLocal, Quaternion baseRot, Vector3 headPos, Quaternion frame, Vector2 bob, Vector3 idle)
         {
             if (hold == null) return;
-            Vector3 world = frame * new Vector3(bob.x, bob.y, 0f);
-            hold.localPosition = baseLocal + (hold.parent != null ? hold.parent.InverseTransformVector(world) : world);
+            hold.SetPositionAndRotation(headPos + frame * (baseLocal + new Vector3(bob.x, bob.y, 0f) + idle), frame * baseRot);
         }
 
         private void UpdatePcArm(Arm arm, bool isRight, Quaternion frame, Vector2 bob, Vector3 camRight, Vector3 camForward,
@@ -425,40 +470,64 @@ namespace SpellSimulator.Player
             interactor.GetPcGripVisual(isRight, out GameObject item, out bool remote, out Transform dragged);
             Transform hold = isRight ? rightHold : leftHold;
             Vector3 headPos = head.position;
-            Vector3 target;
             float side = isRight ? 1f : -1f;
+            Vector3 retracted = headPos + frame * new Vector3(PcRetracted.x * side, PcRetracted.y, PcRetracted.z);
+            Vector3 bend = camRight * (side * 0.6f) + camDown - camForward * 0.2f;
+            Vector3 sway = frame * (new Vector3(bob.x, bob.y, 0f) + HandToolPoseMath.Idle(idleTime, side));
+
+            // manos-pc: herramienta con pose de agarre (data): la muñeca va donde dice la pose y la herramienta, a la mano.
+            World.ToolGripPose pose = item != null ? arm.GripPoseOf(item) : null;
+            if (pose != null)
+            {
+                Vector3 wristLocal = pose.pcWristPosition;
+                Quaternion palmLocal = pose.PcWristRotation;
+                if (!isRight) HandToolPoseMath.Mirror(ref wristLocal, ref palmLocal);
+                Vector3 wristTarget = Vector3.Lerp(headPos + frame * wristLocal, retracted, retract) + sway;
+                arm.Follow(wristTarget, frame * palmLocal, bend, camForward, true);
+                for (int digit = 0; digit < VrGripPose.DigitCount; digit++) arm.Grip.Drive(digit, pose.Curl(digit), dt);
+                ToolInHand(pose, isRight, arm, out Vector3 toolPos, out Quaternion toolRot);
+                item.transform.SetPositionAndRotation(toolPos, toolRot);
+                return;
+            }
+
+            Vector3 target;
             if (item != null)
                 target = hold.position;
             else if (remote && dragged != null)
                 target = dragged.position;
             else
                 target = headPos + frame * (isRight ? PcRestRight : PcRestLeft);
-            Vector3 retracted = headPos + frame * new Vector3(PcRetracted.x * side, PcRetracted.y, PcRetracted.z);
-            // Con algo agarrado el balanceo ya viene en el punto de agarre (ApplyHoldBob): no se suma dos veces.
+            // Con algo agarrado el balanceo ya viene en el punto de agarre (PlaceHold): no se suma dos veces.
             target = Vector3.Lerp(target, retracted, retract);
-            if (item == null) target += frame * new Vector3(bob.x, bob.y, 0f);
+            if (item == null) target += sway;
 
             Vector3 handForward = (camForward - camDown * 0.30f - camRight * (0.12f * side)).normalized;
             Vector3 palmNormal = (-camRight * side - camDown * -0.25f).normalized;
             Quaternion palm = Quaternion.LookRotation(handForward, palmNormal);
-            // KI-163: pluma, lápiz y pincel van en pinza para escribir (dorso arriba-afuera, palma abajo-adentro). Agarre pone la punta
-            // 50° hacia abajo y el punto de agarre en el punto de pinza de la herramienta; acá va ahí el punto de pinza de la mano.
-            bool pen = item != null && arm.HoldsPen(item);
-            if (pen)
-            {
-                Vector3 writeForward = (camForward * 0.8f + camDown * 0.45f - camRight * (0.15f * side)).normalized;
-                Vector3 writePalm = (camDown * 0.75f - camRight * (0.65f * side)).normalized;
-                palm = Quaternion.LookRotation(writeForward, writePalm);
-            }
             if (item != null)
             {
-                // El centro del puño (o la pinza, con pluma) va al punto de agarre; si el brazo no llega, se adelanta el hombro.
-                target -= pen ? arm.PinchOffset(palm) : arm.FistOffset(palm);
+                // El centro del puño va al punto de agarre; si el brazo no llega, se adelanta el hombro.
+                target -= arm.FistOffset(palm);
                 wantShift = Mathf.Max(wantShift, arm.ReachShift(target, reachShift));
             }
-            Vector3 bend = camRight * (side * 0.6f) + camDown - camForward * 0.2f;
             arm.Follow(target, palm, bend, camForward, true);
+            if (item == null && !remote)
+            {
+                // Mano libre: dedos relajados que se mueven apenas, cada uno a su ritmo (idle sutil).
+                for (int digit = 0; digit < VrGripPose.DigitCount; digit++)
+                    arm.Grip.Drive(digit, HandToolPoseMath.IdleCurl(PcRestGrip, idleTime, digit), dt);
+                return;
+            }
             arm.Grip.Update(item, remote, false, Time.unscaledTime, dt, PcRestGrip);
+        }
+
+        /// <summary>Dónde va la herramienta según su pose, sobre la muñeca y la palma como están ahora (la izquierda, en espejo).</summary>
+        private static void ToolInHand(World.ToolGripPose pose, bool isRight, Arm arm, out Vector3 position, out Quaternion rotation)
+        {
+            Vector3 local = pose.toolPosition;
+            Quaternion localRot = pose.ToolRotation;
+            if (!isRight) HandToolPoseMath.Mirror(ref local, ref localRot);
+            HandToolPoseMath.ToWorld(arm.WristPosition, arm.PalmRotation, local, localRot, out position, out rotation);
         }
 
         /// <summary>
@@ -473,7 +542,29 @@ namespace SpellSimulator.Player
             for (int i = 0; i < 3; i++) FollowPc(0f);
             Transform hold = isRight ? rightHold : leftHold;
             Arm arm = isRight ? right : left;
+            World.ToolGripPose pose = arm.GripPoseOf(item);
+            if (pose != null)
+            {
+                // manos-pc: la herramienta va donde dice su pose, medida sobre la muñeca real.
+                ToolInHand(pose, isRight, arm, out Vector3 want, out _);
+                return Vector3.Distance(item.transform.position, want);
+            }
             return Vector3.Distance(arm.HoldsPen(item) ? arm.PinchPoint : arm.FistCenter, hold.position);
+        }
+
+        /// <summary>
+        /// [Harness] PC (manos-pc): acomoda los brazos ya, sin retraso (como el primer cuadro), y cuenta cuántas manos (el medio de los dedos) caen dentro de
+        /// la vista de <paramref name="view"/> (0..2). -1 si no hay brazos de PC.
+        /// </summary>
+        public int PcHandsInView(Camera view)
+        {
+            if (!pc || left == null || interactor == null || view == null) return -1;
+            for (int i = 0; i < 3; i++) FollowPc(0f);
+            int seen = 0;
+            Vector3 l = view.WorldToViewportPoint(left.FistCenter), r = view.WorldToViewportPoint(right.FistCenter);
+            if (l.z > 0f && l.x > 0f && l.x < 1f && l.y > 0f && l.y < 1f) seen++;
+            if (r.z > 0f && r.x > 0f && r.x < 1f && r.y > 0f && r.y < 1f) seen++;
+            return seen;
         }
 
         private float WallRetraction()
@@ -501,7 +592,7 @@ namespace SpellSimulator.Player
             arm.Grip.Update(item, remote, grip, index, Time.unscaledTime, Time.unscaledDeltaTime);
         }
 
-        private sealed class Arm
+        internal sealed class Arm
         {
             internal readonly VrGripPose Grip = new VrGripPose();
             private readonly Transform controller;
@@ -551,6 +642,23 @@ namespace SpellSimulator.Player
                 }
                 return penHeld;
             }
+
+            private GameObject poseItem;
+            private World.ToolGripPose poseOfItem;
+
+            /// <summary>manos-pc: la pose de agarre (data) de lo agarrado, si es una herramienta que la tiene. Se mira una vez por objeto.</summary>
+            internal World.ToolGripPose GripPoseOf(GameObject item)
+            {
+                if (item != poseItem)
+                {
+                    poseItem = item;
+                    poseOfItem = item != null && item.TryGetComponent(out World.PhysicalTool tool) ? tool.GripPose : null;
+                }
+                return poseOfItem;
+            }
+
+            /// <summary>Marco de la palma (mundo): +Z hacia los nudillos, +Y saliendo de la palma. Es el marco de <see cref="World.ToolGripPose"/>.</summary>
+            internal Quaternion PalmRotation => wrist.rotation * Quaternion.Inverse(wristOffset);
 
             /// <summary>Punto de pinza de la mano (entre las yemas del pulgar y el índice a medio cerrar), en mundo.</summary>
             internal Vector3 PinchPoint => wrist.position + wrist.rotation * pinchLocal;

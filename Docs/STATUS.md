@@ -102,10 +102,11 @@ si cambian, tocar los tres (pendiente: generar los textos desde un solo dato).
 Diferidos: KI-106..109, 114, 117, 118 | Volumenes de musica/efectos sin cablear (KI-094) | UI y grimorio solo PC, no VR (KI-095, KI-054) | Quest sin medir (KI-049, KI-085) |
 efectos de 6 glifos | fuente serif (KI-093).
 
-### Lo que queda abierto de verdad (2026-12-10, docs29)
-- Smoke del 2026-12-10 11:25: fallan KI-203 bolos (3 chequeos), torre 2 pisos 1 y 2, puente25 (cruzar), plumas26 (2 lienzos lejos), lab25 y 5 chequeos de UI/avatar; KI-198 (atriles) espera que Tamara elija.
-- Todo lo de VR/Quest (KI-153, 156, 172-179, 186-193, 210) y lo de dos equipos (KI-236..239, 221) sigue «falta probar en el visor»; KI-166 (peso del APK) abierto.
-- Aviso de versión de red (KI-238) hecho sin compilar: probar con dos builds distintas y subir `NetLinkMath.ProtocolVersion` cuando cambie la red.
+### Lo que queda abierto de verdad (2026-12-10, tanda 30)
+- Smoke completo en PASS y EditMode 2204/2204 tras integrar la tanda 30 (puente, bolos, hechizos propios, teclas, Brushbuddy, manos de PC y pose de la pluma como data, espejo, dibujar en terreno/mesas/espejo, laboratorio con grimorio fijo, torre, tutoriales externos rediseñados, física del viento/lago/cascada, juguetes con joint agarrables).
+- Libros: solo «Los cuatro elementos» está rehecho; los otros 14 esperan que Tamara apruebe el libro de prueba (sesión libros30).
+- Todo lo de VR/Quest (KI-153, 156, 172-179, 186-193, 210) y lo de dos equipos (KI-236..239, 221) sigue «falta probar en el visor». Nada de la tanda 30 se probó a mano ni en el visor.
+- Aviso de versión de red (KI-238): probar con dos builds distintas y subir `NetLinkMath.ProtocolVersion` cuando cambie la red.
 
 ## Reglas de trabajo (aprendidas)
 1. Un tema por pedido; los rediseños empiezan con un plan de media pagina aprobado.

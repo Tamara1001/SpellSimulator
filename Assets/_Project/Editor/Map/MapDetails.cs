@@ -586,8 +586,9 @@ namespace SpellSimulator.EditorTools.Map
 
         // ---------------------------------------------------------------- estampas
 
-        /// <summary>Sellos de plantilla S..XXL (el puesto de sellos del Archivo los clona y borra) y una M en el escritorio de la biblioteca.</summary>
-        public static void Stamps(Transform map, Material material, Vector3 templateSpot, Vector3 libraryDesk)
+        /// <summary>Sellos de plantilla S..XXL (el puesto de sellos del Archivo los clona y borra).
+        /// torre24 (Tamara, 2026-12-10): se sacó el sello M que había en la mesa de la planta baja de la torre.</summary>
+        public static void Stamps(Transform map, Material material, Vector3 templateSpot)
         {
             var caster = Object.FindFirstObjectByType<Casting.SpellCaster>();
             var dictionary = AssetDatabase.LoadAssetAtPath<Glyphs.GlyphDictionaryAsset>("Assets/_Project/Data/GlyphDictionary.asset");
@@ -598,8 +599,9 @@ namespace SpellSimulator.EditorTools.Map
                 ("L", 0.34f, templateSpot + new Vector3(4f, 0f, 0f)),
                 ("XL", 0.7f, templateSpot + new Vector3(6f, 0f, 0f)),
                 ("XXL", 1.4f, templateSpot + new Vector3(8f, 0f, 0f)),
-                ("M", 0.2f, libraryDesk),
             };
+            var retiredStamp = GameObject.Find("Stamp_M_5");   // torre24: el de la mesa de la planta baja, de Builds anteriores
+            if (retiredStamp != null) Object.DestroyImmediate(retiredStamp);
             int i = 0;
             foreach (var (name, diameter, at) in sizes)
             {

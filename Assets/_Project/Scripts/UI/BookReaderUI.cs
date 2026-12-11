@@ -41,7 +41,11 @@ namespace SpellSimulator.UI
         public static event Action<bool> OpenChanged;
 
         private UIDocument document;
-        private VisualElement reader, leftContent, rightContent, sketchHost, note, coverRule;
+        private VisualElement reader, leftContent, rightContent, sketchHost, note, coverRule, relatedHost;
+        private Label tip;
+        private readonly List<GlyphSketch> miniSketches = new List<GlyphSketch>();
+        private readonly List<Label> miniLabels = new List<Label>();
+        private readonly List<VisualElement> miniBoxes = new List<VisualElement>();
         private Label leftKicker, coverTitle, coverSubtitle, caption, rightKicker, heading, body, noteText, folioLeft, folioRight, counter;
         private Button learn, prev, next;
         private GlyphSketch sketch;
@@ -106,6 +110,8 @@ namespace SpellSimulator.UI
             sketchHost = reader.Q("sketch-host");
             note = reader.Q("right-note");
             coverRule = reader.Q("cover-rule");
+            relatedHost = reader.Q("related-host");
+            tip = reader.Q<Label>("right-tip");
             leftKicker = reader.Q<Label>("left-kicker");
             coverTitle = reader.Q<Label>("cover-title");
             coverSubtitle = reader.Q<Label>("cover-subtitle");
@@ -266,7 +272,7 @@ namespace SpellSimulator.UI
 
             // Izquierda: glifo, portada u ornamento.
             bool isCover = entry == null && !string.IsNullOrEmpty(page.CoverTitle);
-            SetText(leftKicker, isCover ? "TRATADO" : null);
+            SetText(leftKicker, isCover ? "LIBRO" : null);
             SetText(coverTitle, isCover ? page.CoverTitle : null);
             SetText(coverSubtitle, isCover ? page.CoverSubtitle : null);
             coverRule.style.display = isCover ? DisplayStyle.Flex : DisplayStyle.None;
@@ -276,11 +282,21 @@ namespace SpellSimulator.UI
             sketchHost.EnableInClassList("sketch-host--small", drawing == null);
             sketch.SetStrokes(drawing);
 
+            SetMinis(page.Related);
+            Color accent = page.HasAccent ? Color.Lerp(page.Accent, new Color(0.2f, 0.1f, 0.25f), 0.35f) : new Color(0.36f, 0.23f, 0.49f);
+            leftKicker.style.color = accent;
+            rightKicker.style.color = accent;
+            tip.style.borderLeftColor = accent;
+
             // Derecha: texto.
             string kicker = !string.IsNullOrEmpty(page.Kicker) ? page.Kicker : kind;
             SetText(rightKicker, kicker != null ? kicker.ToUpperInvariant() : null);
             SetText(heading, page.Heading);
-            SetText(body, page.Body);
+            string text = page.Body;
+            if (page.DropCap && !string.IsNullOrEmpty(text) && char.IsLetter(text[0]))
+                text = "<size=46><b>" + text[0] + "</b></size>" + text.Substring(1);
+            SetText(body, text);
+            SetText(tip, page.Tip);
             noteText.text = page.Note ?? "";
             note.style.display = string.IsNullOrEmpty(page.Note) ? DisplayStyle.None : DisplayStyle.Flex;
             learn.style.display = last && onLearn != null ? DisplayStyle.Flex : DisplayStyle.None;
@@ -290,6 +306,35 @@ namespace SpellSimulator.UI
             counter.text = $"{title?.ToUpperInvariant()}   ·   {index + 1} / {pages.Count}";
             prev.EnableInClassList("nav--disabled", index == 0);
             next.EnableInClassList("nav--disabled", last);
+        }
+
+        private void SetMinis(List<ReaderMini> minis)
+        {
+            int n = minis != null ? minis.Count : 0;
+            relatedHost.style.display = n == 0 ? DisplayStyle.None : DisplayStyle.Flex;
+            while (miniBoxes.Count < n)
+            {
+                var box = new VisualElement();
+                box.AddToClassList("mini");
+                box.pickingMode = PickingMode.Ignore;
+                var sk = new GlyphSketch();
+                sk.AddToClassList("mini-sketch");
+                var lb = new Label();
+                lb.AddToClassList("mini-label");
+                lb.pickingMode = PickingMode.Ignore;
+                box.Add(sk); box.Add(lb);
+                relatedHost.Add(box);
+                miniBoxes.Add(box); miniSketches.Add(sk); miniLabels.Add(lb);
+            }
+            for (int i = 0; i < miniBoxes.Count; i++)
+            {
+                miniBoxes[i].style.display = i < n ? DisplayStyle.Flex : DisplayStyle.None;
+                if (i >= n) continue;
+                ReaderMini m = minis[i];
+                GlyphEntry e = !string.IsNullOrEmpty(m.GlyphId) && dictionary != null ? dictionary.Dictionary.Get(m.GlyphId) : null;
+                miniSketches[i].SetStrokes(e != null ? e.TemplateStrokes : m.Strokes, false);
+                miniLabels[i].text = m.Label ?? "";
+            }
         }
 
         private static void SetText(Label label, string text)

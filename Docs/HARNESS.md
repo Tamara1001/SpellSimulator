@@ -144,6 +144,12 @@ En Play, usar `SpellSimulator > Visuales PC > Base (Git)` o `Propuesta PC`. Paus
 
 Para calibrarlo, abrí `SpellSimulator > Visuales PC > Bloom adaptativo` y jugá con **Propuesta PC**. La ventana muestra en vivo el nivel de luz medido, el umbral objetivo y el aplicado. Permite modificar los tres umbrales, los cortes y pesos de la medición, las duraciones y la memoria de luz intensa. Los tiempos se toman al iniciar cada transición. Ambas duraciones en 0 permiten verificar un cambio inmediato. **Guardar ajustes** escribe `Data/PcAdaptiveBloom.asset`, que también se puede abrir en el Inspector.
 
+## Posar herramientas (manos-pc)
+Cómo se toma cada herramienta en PC es data: `ToolGripPose` (`Data/Tools/Agarres/*.asset`, referenciado desde el `ToolDefinition`, campo `grip`).
+- **A ojo:** menú `SpellSimulator/Manos/Posar herramienta`. «Armar» pone en la escena abierta (sin guardarse, arriba en y=120) la mano derecha de primera persona con la herramienta. Seleccionarla y moverla/girarla con W/E; los deslizadores cierran cada dedo; gizmos: ejes de la palma (Z nudillos, Y palma), punta (amarillo) y pinza (celeste). «Guardar pose» escribe el asset. La muñeca de PC (`pcWristPosition/Euler`, marco del cuerpo) se cambia en el Inspector y «Aplicar muñeca». En Play el rig lee el asset cada cuadro: retocarlo en el Inspector se ve al instante.
+- **Por MCP:** `ToolGripPoser.Open(null)`, `SetWrist(pos, euler)`, `SetCurls(p,i,m,a,me)`, `AimTool(dirPunta, 0.03f, corrimiento)`, `Save()`, `Capture(null, prefijo)` (frente, costado del pulgar y primera persona en `Docs/Capturas/manos-pc/`; hornea la malla a doble faz porque en edición no se recalcula y el modelo FPS no tiene caras de atrás), `Teardown()`.
+- **En el juego:** `HarnessHandsView.Run(prefijo, antes)` (menú `Run Hands View`): manos mirando arriba/frente/abajo y la pluma (jugador y desde afuera), con el conteo de manos a la vista en `Logs/manos-pc.txt`. `antes = true` pega las manos a la cámara como antes, para comparar. Ojo: la cámara de `HarnessCapture` recorta a menos de 0,3 m.
+
 ## Captura visual
 `SpellSimulator.EditorTools.HarnessCapture.Capture(ruta, posición, objetivo)` renderiza a PNG con una cámara temporal (la
 cámara del jugador usa Cinemachine y `Unity_Camera_Capture` falla). Para ver un hechizo en pleno cuerpo:

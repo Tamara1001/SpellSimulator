@@ -44,6 +44,10 @@ namespace SpellSimulator.Player
         // [VR] Punto agarrado (espacio del cuerpo, sin escala): lo sostenido sigue al rayo por ahi y no por su centro (GrabAnchorMath).
         private bool anchored;
         private Vector3 anchorOffset;
+        // colgantes30: cuerpo con joint (puertas, dummies, banderines, molinitos): se lo toma del punto tocado y se lo tira con una fuerza
+        // en ese punto (no se le fuerza ni la posicion ni el giro), asi la joint decide como se mueve. swingLateral: el punto en el espacio de la mira.
+        private bool swing;
+        private Vector3 swingLocal, swingLateral;
         private Quaternion relativeRotation;
         // [VR] Agarre de cerca de lo grande (controles21): sigue al mando con la pose que tenia al agarrarlo (offset natural).
         private Transform nearHand;
@@ -177,6 +181,11 @@ namespace SpellSimulator.Player
                 }
                 return;
             }
+            if (swing)
+            {
+                SwingPull(point: aimOrigin + aimRotation * (swingLateral + Vector3.forward * holdDistance));
+                return;
+            }
             // VR: el punto agarrado (no el centro) va a la punta del rayo; con la rotacion actual, asi el ancla converge mientras gira.
             if (anchored) point = GrabAnchorMath.BodyTarget(point, held.rotation, anchorOffset);
             held.linearVelocity = Vector3.ClampMagnitude((point - held.position) * FollowGain, MaxLinearSpeed);
@@ -195,6 +204,20 @@ namespace SpellSimulator.Player
             if (angle > 180f) angle -= 360f;
             Vector3 angular = axis * (angle * Mathf.Deg2Rad * RotationGain);
             held.angularVelocity = Vector3.ClampMagnitude(angular, MaxAngularSpeed);
+        }
+
+        private const float SwingGain = 10f, SwingMaxSpeed = 8f, SwingStiff = 14f, SwingMaxAccel = 140f;
+
+        /// <summary>
+        /// colgantes30: tira del punto agarrado hacia <paramref name="point"/> con una fuerza en ese punto (velocidad deseada menos la
+        /// actual, acotada por una aceleracion maxima): la joint (limites, resorte) decide como se mueve el cuerpo. Sin allocations.
+        /// </summary>
+        private void SwingPull(Vector3 point)
+        {
+            Vector3 at = held.transform.TransformPoint(swingLocal);
+            Vector3 desired = Vector3.ClampMagnitude((point - at) * SwingGain, SwingMaxSpeed);
+            Vector3 force = (desired - held.GetPointVelocity(at)) * (held.mass * SwingStiff);
+            held.AddForceAtPosition(Vector3.ClampMagnitude(force, held.mass * SwingMaxAccel), at, ForceMode.Force);
         }
 
         /// <summary>
@@ -241,10 +264,17 @@ namespace SpellSimulator.Player
             rotation = cam.transform.rotation;
         }
 
+        /// <summary>
+        /// colgantes30: True si el cuerpo cuelga de una joint (puerta, dummy, banderin, molinito): se agarra del punto tocado y se lo
+        /// tira con fuerza, sin forzarle posicion ni giro. Solo cuerpos dinamicos; la joint puede ser de cualquier tipo.
+        /// </summary>
+        public static bool IsSwing(Rigidbody rb) => rb != null && !rb.isKinematic && rb.TryGetComponent(out Joint _);
+
         /// <summary>True si lo que se agarra es grande o un objeto de escena especial (grimorio): en VR no va a la mano, se sostiene a distancia.</summary>
         public static bool PrefersRemote(Rigidbody rb)
         {
             if (rb == null) return false;
+            if (IsSwing(rb)) return true;   // colgantes30: nunca va a la mano (la mano lo sacaria de su joint)
             // KI-176: hojas y cuadernos van a la mano (para dibujar en el aire); solo los lienzos grandes de atril siguen a distancia.
             if (rb.TryGetComponent(out PhysicalCanvas _)) return BoundsRadius(rb) > VrHandCanvasMaxRadius;
             return rb.GetComponentInParent<IRemoteGrabbable>() != null || BoundsRadius(rb) > 0.28f;
@@ -367,10 +397,22 @@ namespace SpellSimulator.Player
             maxHoldDistance = Mathf.Max(Mathf.Max(MaxDistance, distance), minHoldDistance + 1.5f);
             holdDistance = Mathf.Clamp(Mathf.Max(distance, minHoldDistance), minHoldDistance, maxHoldDistance);
             if (vr && interactor != null) aimRight = interactor.VrRayRight;
-            GetAim(out _, out _, out Quaternion aimRotationAtGrab);
+            GetAim(out Vector3 aimOriginAtGrab, out _, out Quaternion aimRotationAtGrab);
             Quaternion startRotation = rb.rotation;
-            anchored = vr && hasPoint && GrabAnchorMath.IsUsableAnchor(center, radius, grabPoint);
-            if (vr && TryReadableFace(rb, out Vector3 faceLocal))
+            swing = IsSwing(rb);
+            anchored = !swing && vr && hasPoint && GrabAnchorMath.IsUsableAnchor(center, radius, grabPoint);
+            if (swing)
+            {
+                // Del punto tocado (o del centro, sin rayo) y a la distancia real; el punto queda fijo a la mira, sin saltos.
+                Vector3 world = hasPoint && GrabAnchorMath.IsUsableAnchor(center, radius, grabPoint) ? grabPoint : center;
+                swingLocal = rb.transform.InverseTransformPoint(world);
+                Vector3 inAim = Quaternion.Inverse(aimRotationAtGrab) * (world - aimOriginAtGrab);
+                swingLateral = new Vector3(inAim.x, inAim.y, 0f);
+                minHoldDistance = Mathf.Min(GrabAnchorMath.VrMinHoldDistance, Mathf.Max(0.05f, inAim.z));
+                maxHoldDistance = Mathf.Max(MaxDistance, inAim.z + 1.5f);
+                holdDistance = Mathf.Clamp(inAim.z, minHoldDistance, maxHoldDistance);
+            }
+            if (!swing && vr && TryReadableFace(rb, out Vector3 faceLocal))
             {
                 Vector3 from = anchored ? grabPoint : center;
                 startRotation = HeldPoseMath.FaceToward(rb.rotation, faceLocal, cam.transform.position - from, Vector3.up);
@@ -381,6 +423,17 @@ namespace SpellSimulator.Player
             if (grabbable != null)
             {
                 grabbable.OnRemoteGrab();
+            }
+            else if (swing)
+            {
+                // colgantes30: conserva gravedad, amortiguacion y la joint tal cual (restaurar es no tocar nada).
+                PinnedBody.Unpin(rb);
+                FarFreeze.Thaw(rb);
+                savedGravity = rb.useGravity;
+                savedKinematic = rb.isKinematic;
+                savedLinearDamping = rb.linearDamping;
+                savedAngularDamping = rb.angularDamping;
+                rb.WakeUp();
             }
             else
             {
@@ -397,7 +450,7 @@ namespace SpellSimulator.Player
                 rb.angularDamping = GenericDamping;
             }
             // Evita que atraviese el piso al chocar fuerte (ver KI de fisicas).
-            if (!rb.isKinematic) rb.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
+            if (!rb.isKinematic && !swing) rb.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
 
             IgnorePlayerCollisions(true);
 
@@ -408,7 +461,7 @@ namespace SpellSimulator.Player
         /// <summary>Suelta el objeto: avisa a IRemoteGrabbable, o restaura los valores originales del generico.</summary>
         private void Release()
         {
-            bool pin = pinRequested;
+            bool pin = pinRequested && !swing;   // colgantes30: lo que cuelga de una joint no se deja flotando
             Rigidbody rb = held;
             IRemoteGrabbable target = grabbable;
             ClearHeld();
@@ -441,6 +494,7 @@ namespace SpellSimulator.Player
             holding = false;
             pinRequested = false;
             anchored = false;
+            swing = false;
             yawOnly = false;
             held = null;
             grabbable = null;

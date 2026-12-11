@@ -62,7 +62,7 @@ Mismo sistema mágico, en una arena de combate.
 | **Tintero** | Cualquiera | Recargar la herramienta (mojar la punta) | — | Se lleva encima. En PC, `R` recarga desde el tintero cargado. Se puede tirar y romper. |
 | **Estampa / sello vacío** (tamaños S, M y L) | Der. | Estampar en una superficie | Cargar: apretarla contra un glifo del libro | Un sello por estampa. El tamaño de la estampa es el tamaño del sello. |
 | **Objetos lanzables** (piedra, papel plegado) | Der. | Lanzar | — | Si tienen un sello, se activan al impactar. |
-| **Mesas, sillas, estantes, paredes** | — | — | — | Destructibles, inflamables y superficies inscribibles. |
+| **Mesas, sillas, estantes, paredes** | — | — | — | Destructibles, inflamables y superficies inscribibles. Se dibuja en cualquier sólido (mesas, rocas, árboles, paredes, el espejo); el trazo sigue sobre la superficie. |
 
 En PC el trazo del mouse se suaviza (filtro One Euro y curva entre puntos, nivel medio): se ve y se reconoce el mismo trazo, y termina donde se soltó el clic. En VR la mano no se suaviza así.
 
@@ -148,6 +148,10 @@ tinta (lienzo transparente de 1,2–1,3 m, o del tamaño del objeto) y el hechiz
 calcomanía sigue al objeto si se mueve y desaparece si se rompe o al reiniciar. Un **cráter, una quemadura o un charco**
 encima del sello lo rompen (menos los de su propio hechizo), igual que mojar o prender fuego el objeto.
 
+## Lo que cuelga de una joint se agarra del punto tocado (colgantes30, 2026-12-10)
+
+Puertas, dummies, banderines, molinetes, veletas, mangas, ropa, aro, molino y carillón de los tutoriales externos son cuerpos con **joint** (bisagra o resorte con límites) anclados a su base: no se llevan enteros. Con **E** (PC) o el grip (VR) se los **toma del punto exacto que tocás** y se tira de ahí: el dummy se inclina y vuelve, el banderín gira y se mece, la puerta se abre; soltarlos los deja volver solos. No se dejan flotando (clic de la rueda / B) ni van a la mano, y una caja tirada, el viento o el empuje de un hechizo los mueven igual. La rueda (o el stick) acerca o aleja el punto agarrado. Detalle técnico: `ObjectMover.IsSwing` / `SwingPull`; lista de objetos en `MapSwingGrab`.
+
 ## Objetos movibles (M6)
 Cajas, bloques, pesas y baúles son `Movable`: E los lleva con un resorte (chocan con el mundo y no empujan al jugador),
 la rueda los acerca o aleja y Q los arroja. Se levantan hasta 600 kg y los grandes se llevan más lejos. La torre tiene mesas de trabajo con
@@ -198,6 +202,13 @@ cargan desde la página de un glifo del grimorio (5 usos por carga). Un **sigilo
 el sello queda preparado y se lanza al cerrarlo con la pluma (el tamaño de la estampa es el tamaño del sello y su
 potencia). Un **signo** se estampa del tamaño del anillo que ya hay en el papel, apuntando a su centro.
 
+**Hechizos propios (ADR-034, M6b).** Se guardan desde el grimorio, sección **Hechizos** → **«Guardar el último dibujo»**: toma los trazos del
+último lienzo lanzado con el anillo cerrado y válido (no hay botón junto al lienzo; hasta 30). El nombre por defecto es el resumen
+(«Fuego · proyectil», con número si se repite). En la página del hechizo propio: **Renombrar** (PC con teclado: se escribe, Enter acepta y Esc cancela;
+VR o PC sin teclado: **teclado virtual** flotante que se toca con el puntero: letras, Esp, Borrar, Aceptar, Cancelar y «Sugerir» para elegir de una lista)
+y **Borrar hechizo** (pide tocar de nuevo para confirmar). Los prearmados y los de libros son de solo lectura. **«Cargar en el sello»** los vuelve a lanzar
+por el camino de siempre (`Stamp.LoadSpell` y cierre del anillo a mano). Máx. 24 caracteres de nombre. Se guardan en `hechizos.json`.
+
 ## Laboratorio y lentes de tinta
 Consola frontal (Laboratorio v6) en la pradera sureste, con una pista de pasto enfrente (estacas de distancia con la cifra
 grande, cada 2 m) y una fogata decorativa al costado, lejos; a la entrada, un cartel de madera de cara a la torre explica
@@ -220,6 +231,7 @@ gira hacia el mismo lado que la mano (unos 150° de muñeca recorren todo el ran
 (soporte en la repisa, E / gatillo de arriba) muestran los datos: etiquetas en el mundo y, de cerca y mirándolos, el resultado del
 último lanzamiento (válido, elemento, calidad, estado previsto), la lectura del atril y las mediciones. Cada cambio queda
 en un **registro CSV** de la sesión. Con las lentes puestas, cada lienzo leído muestra al costado qué se detectó y qué hechizo sale, y el objeto que mirás muestra su masa y si arde, está mojado o se puede escribir. Siguen puestas fuera del laboratorio hasta reiniciar el mundo. El reinicio del mundo borra lo materializado. Solo en modo Libre.
+**Laboratorio 30 (lab30):** el escritorio del sello ya no tiene el selector «Receta». En su lugar, el atril del grimorio (a la izquierda) tiene una **copia propia y fija del grimorio**, siempre abierta en **Hechizos**, que lista **todos** los hechizos (también los que todavía no conocés, y los tuyos); cada fila tiene **Cargar**, y la página de cada hechizo, «Cargar en el laboratorio»: lo pasa al banco de sellos (no lo lanza; LANZAR sigue siendo el único camino a `SpellCaster.Cast`). No se cierra ni se lleva; tu grimorio es otro y sigue igual. Los hechizos propios no tienen receta en el banco: avisa y se dibujan en el atril. La **pizarra de hechizos recientes** (izquierda, más grande) anota los últimos 4 lanzamientos con hora, elemento, estado, forma, potencia, alcance, duración, foco, dispersión, calidad y glifos usados. A la derecha, una **mesita con plumas, lápices, goma, trapo y un tintero** (las mismas herramientas del campo, que se agarran y se reponen).
 Controles del juego: no cambian (el atril usa la lapicera y Tab como cualquier lienzo).
 
 ## Audio (M5)
@@ -247,11 +259,17 @@ Cada signo dibujado en el anillo hace algo propio (canon: wiki de Witch Hat Atel
 | **Repetition** | Rebobina: los objetos vuelven a su lugar y se desquema el fuego/agua. | — |
 | **Orbe** | Esfera sobre el sello que junta lo suelto y liviano (hasta 60 kg) y lo deja asentarse adentro (vasija). | **Pelota de piedra**: la roca sale redonda, del tamaño justo, y rueda (ejercicio 1 de los bolos). |
 
-Los muros, puentes y estacas se hunden solos a los 60 s (salvo con convergencia; máximo 48 temporales y 24 fijos). Tutoriales: **Taller de piedra** (tierra; romper: una roca que se pulveriza, un murito que se perfora y, acostado en el pasto, el suelo que se hunde, con tierra + crush) y **Laboratorio del lago** (agua con columnas y un caballete orientable que arranca **invertido**: dispara por detrás, hacia el lago) en el mapa, además de las estaciones de la torre.
+Los muros, puentes y estacas se hunden solos a los 60 s (salvo con convergencia; máximo 48 temporales y 24 fijos). Tutoriales: **Taller de piedra** (tierra; romper: una roca que se pulveriza, un murito que se perfora y, acostado en el pasto, el suelo que se hunde, con tierra + crush) y **Laboratorio del lago** (agua con columnas y un caballete orientable que arranca **invertido**: dispara por detrás, hacia el lago) en el mapa, además de las estaciones de la torre. El laboratorio del lago está pegado a la orilla: con farolito, el chorro lleva los barquitos; juguetes de agua: Aguacero y Ola. En el campo de viento: Viento que agarra (con farolito), y juguetes Remolino, Aliento de viento y Muro de viento.
 
 ## Controles
 
 Esquema (ADR-032/033). Se repasa en el grimorio (Tab → Controles).
+
+**Configurar teclas (PC, 2026-12-10):** Ajustes → pestaña **Teclas** (no existe en VR) deja reasignar las teclas de PC de la tabla de abajo:
+tocar la fila y apretar la nueva (Esc cancela; si otra acción ya usaba esa tecla se intercambian) y «Restaurar teclas» vuelve a las de
+fábrica. Se guarda en `PlayerPrefs` (`SpellSim.KeyBindings`). Las teclas de fábrica están en `Core/KeyBindingTable` y los textos del grimorio y de
+«Controles y ayuda» las muestran vigentes (marcas `{k:id}` en `GrimoireTexts`). **No se reasignan:** Ctrl (agacharse mantenido), Ctrl+Z / G (deshacer), Esc,
+las flechas, J, el mouse, el mando y VR. Los controles de fábrica siguen siendo los de la tabla.
 
 | Grupo | Acción | PC | VR |
 |---|---|---|---|

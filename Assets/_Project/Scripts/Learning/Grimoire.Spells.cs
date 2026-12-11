@@ -46,7 +46,10 @@ namespace SpellSimulator.Learning
         private void RefreshSpells()
         {
             spells.Clear();
-            if (catalog != null) catalog.Unlocked(bookRead, spells);
+            if (catalog == null) return;
+            // La copia del laboratorio lista todos los hechizos, también los que el jugador todavía no conoce.
+            if (labFixed) { for (int i = 0; i < catalog.All.Count; i++) spells.Add(catalog.All[i]); }
+            else catalog.Unlocked(bookRead, spells);
         }
 
         private int SpellPageCount() => Mathf.Max(1, Mathf.CeilToInt(spells.Count / (float)SpellsPerPage));
@@ -67,9 +70,9 @@ namespace SpellSimulator.Learning
             int total = catalog != null ? catalog.All.Count : 0;
             SetTitle(Left, "Hechizos");
             SetBody(Left, GrimoireTexts.SpellIntro(spells.Count, total) + GrimoireTexts.Rumor(NextRumor()), BodyTop, BodyBottom + 0.04f);
-            Place(Left, 0f, BarY + 0.04f, ContentWidth * 0.9f, BarHeight, "Guardar el último hechizo", ButtonSize * 0.9f, SaveLastCast);
+            Place(Left, 0f, BarY + 0.04f, ContentWidth * 0.9f, BarHeight, "Guardar el último dibujo", ButtonSize * 0.9f, SaveLastCast);
 
-            SetTitle(Right, "Conocidos");
+            SetTitle(Right, labFixed ? "Todos los hechizos" : "Conocidos");
             if (spells.Count == 0)
             {
                 SetBody(Right, GrimoireTexts.NoSpells, BodyTop, BodyBottom);
@@ -83,9 +86,17 @@ namespace SpellSimulator.Learning
                 int index = spellPage * SpellsPerPage + k;
                 if (index >= spells.Count) break;
                 SpellDef def = spells[index];
-                Place(Right, 0f, 0.092f - k * 0.041f, w, 0.031f,
-                    $"{def.Name}   <size=70%><color={GrimoireTexts.Faded}>{def.ElementName}</color></size>", ButtonSize * 0.95f,
-                    () => { spell = def; Go(GrimoireScreen.SpellDetail); });
+                float rowY = 0.092f - k * 0.041f;
+                string rowText = $"{def.Name}   <size=70%><color={GrimoireTexts.Faded}>{def.ElementName}</color></size>";
+                if (labFixed)
+                {
+                    // Copia del laboratorio: el nombre abre la página del hechizo y «Cargar» lo pasa al banco de sellos.
+                    float nameW = w * 0.68f, loadW = w * 0.3f;
+                    Place(Right, -w * 0.5f + nameW * 0.5f, rowY, nameW, 0.031f, rowText, ButtonSize * 0.9f, () => { spell = def; Go(GrimoireScreen.SpellDetail); });
+                    Place(Right, w * 0.5f - loadW * 0.5f, rowY, loadW, 0.031f, "Cargar", ButtonSize * 0.9f, () => RequestLabLoad(def));
+                    continue;
+                }
+                Place(Right, 0f, rowY, w, 0.031f, rowText, ButtonSize * 0.95f, () => { spell = def; Go(GrimoireScreen.SpellDetail); });
             }
             Pager(spellPage, pages, () => Step(-1), () => Step(1));
         }
@@ -104,6 +115,11 @@ namespace SpellSimulator.Learning
             });
 
             SetTitle(Right, spell.Name);
+            if (spell.Origin == SpellLibrary.PlayerOrigin && renaming && virtualKeys)
+            {
+                ShowVirtualKeyboard();
+                return;
+            }
             if (spell.Origin == SpellLibrary.PlayerOrigin && namePickFor == spell)
             {
                 ShowNamePicker(spell);
@@ -112,6 +128,12 @@ namespace SpellSimulator.Learning
             SetBody(Right, GrimoireTexts.SpellPage(spell), BodyTop, BodyBottom + 0.04f);
             // Cargar el hechizo completo (circulo con su hueco + glifos) en el sello que se lleva en la mano.
             SpellDef shown = spell;
+            if (labFixed)
+            {
+                Place(Right, 0f, -0.112f, ContentWidth * 0.86f, 0.031f, "Cargar en el laboratorio", ButtonSize, () => RequestLabLoad(shown));
+                Pager(i, spells.Count, () => Step(-1), () => Step(1));
+                return;
+            }
             Place(Right, 0f, -0.112f, ContentWidth * 0.86f, 0.031f, "Cargar en el sello", ButtonSize, () =>
             {
                 if (World.Stamp.Held == null) { Hud.Notify("stampspell", "Necesitás un sello en la mano", 2.5f); return; }
@@ -158,7 +180,7 @@ namespace SpellSimulator.Learning
             if (!library.CanAdd) { Hud.Notify("savespell", $"Ya tenés {SpellLibrary.MaxSpells} hechizos propios: borrá alguno", 3f); return; }
             const float gap = 34f;
             var strokes = SpellRecording.ToRingUnits(snap.Strokes, snap.RingCenterUV, snap.WorldSize, snap.Spell.sealRadius, gap);
-            SpellDef def = strokes != null ? library.Add(null, SpellRecording.ElementId(snap.Spell.element), strokes, gap) : null;
+            SpellDef def = strokes != null ? library.Add(null, SpellRecording.ElementId(snap.Spell.element), strokes, gap, snap.Spell.primaryManifestation) : null;
             if (def == null) { Hud.Notify("savespell", "No se pudo guardar ese hechizo", 3f); return; }
             catalog.AddPlayer(def);
             SpellLibraryStore.Save(library, msg => Debug.LogWarning("[Hechizos] " + msg));
@@ -218,6 +240,33 @@ namespace SpellSimulator.Learning
             });
         }
 
+        /// <summary>Teclado virtual (VR): grilla de teclas en la pagina derecha; el texto se ve en el titulo. «Sugerir» abre la lista de nombres.</summary>
+        private void ShowVirtualKeyboard()
+        {
+            titles[Right].text = renameText + "<color=" + GrimoireTexts.Faded + ">|</color>";
+            const float top = 0.100f, bottom = -0.132f;
+            int cols = VirtualKeyboard.Columns, rows = VirtualKeyboard.Rows;
+            Vector2 size = GrimoireLayout.GridCellSize(cols, rows, ContentWidth, top, bottom, RowGap);
+            for (int k = 0; k < VirtualKeyboard.KeyCount; k++)
+            {
+                int key = k;
+                Vector2 c = GrimoireLayout.GridCell(k, cols, rows, ContentWidth, top, bottom);
+                bool wide = VirtualKeyboard.KeyAt(k) == VirtualKeyboard.Backspace;
+                Place(Right, c.x, c.y, size.x, size.y, VirtualKeyboard.Label(k), ButtonSize * (wide ? 0.6f : 0.95f), () =>
+                {
+                    renameText = VirtualKeyboard.Press(renameText, key);
+                    if (titles[Right] != null) titles[Right].text = renameText + "<color=" + GrimoireTexts.Faded + ">|</color>";
+                });
+            }
+            float rowWidth = ContentWidth * 0.94f;
+            ButtonRow(Right, BarY, rowWidth, rowWidth, ButtonSize * 0.85f, new (string, Action)[]
+            {
+                ("Aceptar", () => EndRename(true)),
+                ("Sugerir", () => { SpellDef own = spell; EndRename(false); namePickFor = own; namePickPage = 0; Refresh(); }),
+                ("Cancelar", () => EndRename(false)),
+            });
+        }
+
         private void PickName(SpellDef own, string name)
         {
             namePickFor = null;
@@ -233,11 +282,12 @@ namespace SpellSimulator.Learning
         {
             if (spell == null) return;
             deleteArmed = false;
-            // Sin teclado para escribir (VR, o un PC sin teclado): lista de nombres para elegir.
+            // Sin teclado fisico (VR, o un PC sin teclado): teclado virtual flotante que se toca con el puntero.
             if (PlatformDetector.IsVR || Keyboard.current == null)
             {
-                namePickFor = spell;
-                namePickPage = 0;
+                renaming = true;
+                virtualKeys = true;
+                renameText = spell.Name;
                 Refresh();
                 return;
             }
@@ -254,8 +304,12 @@ namespace SpellSimulator.Learning
         {
             if (!renaming) return;
             renaming = false;
-            if (Keyboard.current != null) Keyboard.current.onTextInput -= OnTextInput;
-            if (input != null) input.Gate = gateBeforeRename;
+            if (!virtualKeys)
+            {
+                if (Keyboard.current != null) Keyboard.current.onTextInput -= OnTextInput;
+                if (input != null) input.Gate = gateBeforeRename;
+            }
+            virtualKeys = false;
             if (accept && spell != null && library.Rename(spell.Id, renameText))
             {
                 SpellLibraryStore.Save(library, msg => Debug.LogWarning("[Hechizos] " + msg));
@@ -273,6 +327,7 @@ namespace SpellSimulator.Learning
 
         private void UpdateRename()
         {
+            if (virtualKeys) return;
             Keyboard kb = Keyboard.current;
             if (kb == null) { EndRename(false); return; }
             if (kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame) EndRename(true);

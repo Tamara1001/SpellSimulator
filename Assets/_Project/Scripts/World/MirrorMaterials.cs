@@ -63,6 +63,8 @@ namespace SpellSimulator.World
         {
             if (source == null) return null;
             if (avatar.TryGetValue(source, out Material cached)) return cached;
+            // espejo30: objetos sueltos y herramientas: solo se copian los materiales con albedo (sin él: texto TMP, partículas, brillos).
+            if (!source.HasProperty(BaseMap) && !source.HasProperty(BaseColor)) { avatar[source] = null; return null; }
             Shader shader = Shader.Find(AvatarShader);
             Material m = null;
             if (shader != null)

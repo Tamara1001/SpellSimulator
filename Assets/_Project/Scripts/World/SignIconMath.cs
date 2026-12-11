@@ -60,6 +60,7 @@ namespace SpellSimulator.World
             Pair("Note_Tutorial_Cloth", new SignIconSet("obj_cloth")),
             Pair("Note_Tutorial_Final", new SignIconSet("obj_easel")),
             Pair("Note_Tutorial_Door", new SignIconSet("obj_door")),
+            Pair("Note_Tutorial_Stone", new SignIconSet("obj_rock")),   // torre24: «Tirá la piedra» arriba de la puerta de madera del piso 1
             // Carteles de madera de afuera (CanvasDesigns.Sign)
             Pair("Sign_Archive_0", new SignIconSet("dest_archive")),
             Pair("Sign_Archive_*", new SignIconSet("obj_book")),

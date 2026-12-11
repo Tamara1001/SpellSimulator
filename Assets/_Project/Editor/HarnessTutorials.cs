@@ -89,6 +89,7 @@ namespace SpellSimulator.EditorTools
             public string Id, Sign, Sigil, SignId;
             public int SignCount;
             public float SignAngle;
+            public string DrawRecipe;
             public DrawingCanvas FixedCanvas;
             public Rigidbody Easel;
             public bool Flat, Anchored;
@@ -309,8 +310,11 @@ namespace SpellSimulator.EditorTools
             string cast = spell.valid ? $"{spell.element}{(spell.active ? "" : " (inactivo)")}" : "INVALIDO";
 
             bool hit = false, through = false, burning = false;
+            var burnNames = new List<string>();
+            var ringCounter = s.Goal == ChallengeGoal.TargetThroughRing ? Object.FindFirstObjectByType<RingCounter>() : null;   // tutoext30: el contador real del aro (su hueco) manda sobre la geometria del harness
+            int ringPassesBefore = ringCounter != null ? ringCounter.Passes : 0;
             float maxLift = 0f, maxSpeed = 0f;
-            string shot = null, field = null;
+            string shot = null, field = null, ringTrail = "";
             var last = new List<Vector3>(start);
             float t0 = Time.time;
             while (Time.time - t0 < s.Wait)
@@ -323,8 +327,9 @@ namespace SpellSimulator.EditorTools
                     maxLift = Mathf.Max(maxLift, p.y - start[i].y);
                     if (tr.TryGetComponent(out Rigidbody trb)) maxSpeed = Mathf.Max(maxSpeed, trb.linearVelocity.magnitude);
                     if (s.Goal == ChallengeGoal.TargetThroughRing && CrossesRing(last[i], p, s.RingCenter, s.RingNormal)) through = true;
+                    if (s.Goal == ChallengeGoal.TargetThroughRing) ringTrail = $"fin {(p - s.RingCenter).ToString("0.00")} del centro del aro (fuera de plano: {Vector3.Dot(p - s.RingCenter, s.RingNormal):0.00} m)";
                     var reactive = tr.GetComponentInChildren<ElementReactive>();
-                    if (reactive != null && reactive.State.Burning) burning = true;
+                    if (reactive != null && reactive.State.Burning) { burning = true; if (!burnNames.Contains(tr.name)) burnNames.Add(tr.name); }
                     last[i] = p;
                 }
                 if (s.Custom != null && s.Custom()) hit = true;
@@ -340,7 +345,7 @@ namespace SpellSimulator.EditorTools
                         {
                             var plan = PlanField?.GetValue(f) as SpellPlan;
                             string planText = plan != null ? $"plan {plan.Primitives}/{plan.Mode}, " : "";
-                            field = $"{planText}campo desde {Vector3.Distance(f.Frame.Origin, canvas.transform.position):0.0} m del lienzo, dir a {Vector3.Angle(f.MainDirection, aim):0}° del blanco, largo {f.ConeLength:0.0} m";
+                            field = $"{planText}campo desde {Vector3.Distance(f.Frame.Origin, canvas.transform.position):0.0} m del lienzo, dir a {Vector3.Angle(f.MainDirection, aim):0}° del blanco, largo {f.ConeLength:0.0} m, escala {f.Frame.Scale:0.00} (alcance del golpe {f.Frame.Scale * 3f:0.0} m), aplastar {f.CrushPower:0.0}, dir local al lienzo (der {Vector3.Dot(f.MainDirection, canvas.transform.right):0.00}, arriba {Vector3.Dot(f.MainDirection, canvas.transform.up):0.00}, normal {Vector3.Dot(f.MainDirection, f.Frame.Normal):0.00})";
                             float bestOff = float.MaxValue, bestAlong = 0f;
                             foreach (var tr in s.Targets)
                             {
@@ -349,6 +354,7 @@ namespace SpellSimulator.EditorTools
                                 float along = Vector3.Dot(o, f.MainDirection), off = (o - f.MainDirection * along).magnitude;
                                 if (off < bestOff) { bestOff = off; bestAlong = along; }
                             }
+                            if (s.Targets.Count > 0) field += $", origen {f.Frame.Origin.ToString("0.00")} dir {f.MainDirection.ToString("0.00")} a {Vector3.Angle(f.MainDirection, Pos(s.Targets[0]) - f.Frame.Origin):0}° del primer blanco ({Pos(s.Targets[0]).ToString("0.00")})";
                             if (s.Targets.Count > 0) field += $", blanco mas cerca del eje: a {bestAlong:0.0} m por el eje y {bestOff:0.0} m de costado";
                             break;
                         }
@@ -376,7 +382,7 @@ namespace SpellSimulator.EditorTools
                     int wet = InWater(s.Targets);
                     ok = wet > 0; what = $"{wet} blanco(s) en el agua, el mas movido {MaxMoved(s.Targets, start):0.00} m"; break;
                 case ChallengeGoal.TargetsBurning:
-                    ok = burning; what = burning ? "un blanco se prendio" : "ningun blanco se prendio"; break;
+                    ok = burning; what = burning ? "se prendio: " + string.Join(", ", burnNames) : "ningun blanco se prendio"; break;
                 case ChallengeGoal.FireNear:
                     int grass = GrassFire.Current != null ? GrassFire.Current.BurningCells : 0;
                     bool near = BurningNear(canvas.transform.position, 6f);
@@ -384,7 +390,8 @@ namespace SpellSimulator.EditorTools
                 case ChallengeGoal.TargetsLifted:
                     ok = maxLift >= TutorialChallenges.LiftThreshold; what = $"elevacion maxima {maxLift:0.00} m"; break;
                 case ChallengeGoal.TargetThroughRing:
-                    ok = through; what = through ? "una caja paso por el aro" : $"ninguna paso (la mas movida {MaxMoved(s.Targets, start):0.00} m, subio {maxLift:0.00} m)"; break;
+                    through |= ringCounter != null && ringCounter.Passes > ringPassesBefore;
+                    ok = through; what = through ? "una caja paso por el aro" : $"{ringTrail}; ninguna paso (la mas movida {MaxMoved(s.Targets, start):0.00} m, subio {maxLift:0.00} m)"; break;
                 case ChallengeGoal.LampLit:
                     bool lamp = spell.valid && spell.element == ElementType.Light && LightCatchRules.Hits(canvas.transform.position, emission, s.AimPoint);
                     ok = lamp; what = $"luz {(spell.valid ? spell.element.ToString() : "-")}, lampara a {Vector3.Angle(emission, s.AimPoint - canvas.transform.position):0}° de la salida (max {LightCatchRules.MaxAngle:0})"; break;
@@ -403,7 +410,11 @@ namespace SpellSimulator.EditorTools
                     int shattered = 0;
                     foreach (var tr in s.Targets)
                         if (tr == null || !tr.gameObject.activeInHierarchy || (tr.TryGetComponent(out ElementReactive er2) && er2.State.Broken)) shattered++;
-                    ok = shattered > 0; what = ok ? $"{shattered} blanco(s) roto(s)" : "el blanco sigue entero"; break;
+                    ok = shattered > 0; what = ok ? $"{shattered} blanco(s) roto(s)" : "el blanco sigue entero";
+                    foreach (var tr in s.Targets)
+                        if (tr != null && tr.TryGetComponent(out ElementReactive er3))
+                            what += $" [integridad {er3.State.Integrity:0.00}, perfil {(er3.Profile != null ? er3.Profile.name : "NINGUNO")}, rb {(tr.TryGetComponent(out Rigidbody rb3) ? rb3.mass + " kg" : "-")}]";
+                    break;
                 case ChallengeGoal.GroundSunk:
                     if (SoftGround.Instance == null) { ok = false; what = "no hay suelo blando (SoftGround) en la escena"; break; }
                     float drop = 0f; int dropAt = 0;
@@ -436,7 +447,7 @@ namespace SpellSimulator.EditorTools
             spec.signLength = v.SignLength;
             spec.ringGapDeg = v.RingGapDeg;
             spec.seed = v.Seed;
-            List<List<Vector2>> strokes = LabSealSynth.Build(spec, bench.GlyphTemplate);
+            List<List<Vector2>> strokes = !string.IsNullOrEmpty(s.DrawRecipe) ? bench.RecipeStrokes(s.DrawRecipe) : LabSealSynth.Build(spec, bench.GlyphTemplate);
             canvas.Clear();
             Vector2 iso = canvas.UvToIsotropic;
             foreach (var points in strokes)
@@ -453,7 +464,7 @@ namespace SpellSimulator.EditorTools
         {
             var s = new Setup
             {
-                Id = c.Id, Sign = c.Sign, Sigil = c.Sigil, SignId = c.SignId, SignCount = c.SignCount, SignAngle = c.SignAngle,
+                Id = c.Id, Sign = c.Sign, Sigil = c.Sigil, SignId = c.SignId, SignCount = c.SignCount, SignAngle = c.SignAngle, DrawRecipe = c.DrawFromRecipe ? c.Recipe : null,
                 Flat = c.Canvas == ChallengeCanvas.PaperFlat, Goal = c.Goal, Wait = c.Wait, Anchored = c.Anchored && c.Canvas != ChallengeCanvas.Fixed,
             };
             var site = GameObject.Find(c.Site);

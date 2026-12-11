@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UIElements;
+using SpellSimulator.Core;
 using SpellSimulator.Learning;
 using SpellSimulator.Player;
 using SpellSimulator.Rendering;
@@ -46,8 +47,12 @@ namespace SpellSimulator.UI
         private ScrollView settingsLeftScroll;
 
         // Pagina derecha de Ajustes: pestañas Control y Video (con todos los ajustes de video no entraban las dos secciones).
-        private Button settingsControlTab, settingsVideoTab;
-        private VisualElement settingsControlBox, settingsVideoBox;
+        private Button settingsControlTab, settingsVideoTab, settingsKeysTab;
+        private VisualElement settingsControlBox, settingsVideoBox, settingsKeysBox;
+        // Pestañas en orden (Control, Teclas [solo PC], Rendimiento) y sus páginas; para izquierda / derecha del teclado.
+        private readonly List<Button> settingsTabs = new List<Button>(3);
+        private readonly List<VisualElement> settingsBoxes = new List<VisualElement>(3);
+        private string rebindingId;
 
         // Rendimiento (rendimiento26): preset con confirmación, grupos (plegables, o páginas en el visor) y filas por plataforma.
         private Button presetValueButton;
@@ -269,9 +274,15 @@ namespace SpellSimulator.UI
             head.Add(kicker);
             var tabs = new VisualElement();
             tabs.AddToClassList("ms-tabs");
-            settingsControlTab = SheetButton("Control", "ms-tab", () => ShowSettingsTab(false), settingsOrder);
-            settingsVideoTab = SheetButton("Rendimiento", "ms-tab", () => ShowSettingsTab(true), settingsOrder);
+            settingsControlTab = SheetButton("Control", "ms-tab", () => ShowSettingsTab(settingsControlBox), settingsOrder);
+            settingsVideoTab = SheetButton("Rendimiento", "ms-tab", () => ShowSettingsTab(settingsVideoBox), settingsOrder);
             tabs.Add(settingsControlTab);
+            // Teclas (reasignar las de PC): no existe en el visor.
+            if (!PlatformDetector.IsVR)
+            {
+                settingsKeysTab = SheetButton("Teclas", "ms-tab", () => ShowSettingsTab(settingsKeysBox), settingsOrder);
+                tabs.Add(settingsKeysTab);
+            }
             tabs.Add(settingsVideoTab);
             head.Add(tabs);
             var rule = new VisualElement { pickingMode = PickingMode.Ignore };
@@ -283,6 +294,18 @@ namespace SpellSimulator.UI
             settingsControlBox.AddToClassList("ms-tab-body");
             settingsVideoBox = SheetScroll(right);
             settingsVideoBox.AddToClassList("ms-tab-body");
+            settingsTabs.Add(settingsControlTab);
+            settingsBoxes.Add(settingsControlBox);
+            if (settingsKeysTab != null)
+            {
+                settingsKeysBox = SheetScroll(right);
+                settingsKeysBox.AddToClassList("ms-tab-body");
+                settingsTabs.Add(settingsKeysTab);
+                settingsBoxes.Add(settingsKeysBox);
+                BuildKeysTab(settingsKeysBox);
+            }
+            settingsTabs.Add(settingsVideoTab);
+            settingsBoxes.Add(settingsVideoBox);
 
             VisualElement control = settingsControlBox;
             // ui25-vr C6: en VR no hay mouse; la misma opción da la velocidad del giro suave (PlayerLook), con nombre propio.
@@ -357,7 +380,7 @@ namespace SpellSimulator.UI
             }
             settingsRefresh.Add(RefreshVideoLayout);
             ShowGroup(0);
-            ShowSettingsTab(false);
+            ShowSettingsTab(settingsControlBox);
 
             footer.Add(SheetButton("Volver", "mm-book-back", CloseSettings, settingsOrder));
         }
@@ -485,16 +508,60 @@ namespace SpellSimulator.UI
         }
 
         /// <summary>Pestañas de la pagina derecha de Ajustes: Control o Rendimiento.</summary>
-        private void ShowSettingsTab(bool video)
+        private void ShowSettingsTab(VisualElement box)
         {
-            settingsControlBox.style.display = video ? DisplayStyle.None : DisplayStyle.Flex;
-            settingsVideoBox.style.display = video ? DisplayStyle.Flex : DisplayStyle.None;
-            settingsControlTab.EnableInClassList("ms-tab--on", !video);
-            settingsVideoTab.EnableInClassList("ms-tab--on", video);
+            for (int i = 0; i < settingsBoxes.Count; i++)
+            {
+                bool on = settingsBoxes[i] == box;
+                settingsBoxes[i].style.display = on ? DisplayStyle.Flex : DisplayStyle.None;
+                settingsTabs[i].EnableInClassList("ms-tab--on", on);
+            }
         }
 
         /// <summary>[Harness] Abre la pestaña Video de Ajustes (capturas).</summary>
-        public void ShowVideoSettings() => ShowSettingsTab(true);
+        public void ShowVideoSettings() => ShowSettingsTab(settingsVideoBox);
+
+        /// <summary>[Harness] Abre la pestaña Teclas de Ajustes (capturas); false en el visor.</summary>
+        public bool ShowKeysSettings()
+        {
+            if (settingsKeysBox == null) return false;
+            ShowSettingsTab(settingsKeysBox);
+            return true;
+        }
+
+        // ---------------------------------------------------------------- Teclas (reasignar las de PC)
+
+        /// <summary>Una fila por tecla reasignable: tocar el valor y apretar la nueva (Esc cancela); abajo, «Restaurar teclas».</summary>
+        private void BuildKeysTab(VisualElement box)
+        {
+            Note(box, "Tocá una tecla y apretá la nueva. Esc cancela. Si otra acción ya la usaba, se intercambian. Ctrl, G, Esc, el mouse y el mando no se cambian.");
+            foreach (KeyBindingInfo info in KeyBindingTable.All)
+            {
+                string id = info.Id;
+                ValueRow(box, info.Label, () => rebindingId == id ? "Apretá una tecla…" : PlayerInputReader.KeyLabel(id),
+                    dir => { if (dir > 0) StartKeyRebind(id); }, false);
+            }
+            Button restore = SheetButton("Restaurar teclas", "ms-action", () =>
+            {
+                input?.RestoreKeyBindings();
+                for (int i = 0; i < settingsRefresh.Count; i++) settingsRefresh[i]();
+            }, settingsOrder);
+            box.Add(restore);
+            Note(box, "Vuelven todas a las de fábrica.");
+        }
+
+        private void StartKeyRebind(string id)
+        {
+            if (input == null || input.RebindBusy || settingsKeysBox == null) return;
+            rebindingId = id;
+            // Un instante de espera: así el Enter / clic que abrió la fila no se toma como la tecla nueva.
+            settingsKeysBox.schedule.Execute(() => input.BeginRebind(id, _ =>
+            {
+                rebindingId = null;
+                for (int i = 0; i < settingsRefresh.Count; i++) settingsRefresh[i]();
+            })).StartingIn(150);
+            for (int i = 0; i < settingsRefresh.Count; i++) settingsRefresh[i]();
+        }
 
         /// <summary>Un boton de la hoja se ve si nada de su linea esta oculto (pestaña cerrada).</summary>
         private bool SheetButtonShown(Button b)
@@ -591,7 +658,7 @@ namespace SpellSimulator.UI
         }
 
         private static string HelpBlock(string title, string body) =>
-            $"<size=122%><b><color=#5c3a7c>{title}</color></b></size>\n{body}\n\n";
+            PlayerInputReader.Resolve($"<size=122%><b><color=#5c3a7c>{title}</color></b></size>\n{body}\n\n");
 
         // ---------------------------------------------------------------- abrir / cerrar
 
@@ -767,6 +834,7 @@ namespace SpellSimulator.UI
         private void HandleSheetKeys(bool back, bool submit, int move)
         {
             bool settings = state == State.Settings;
+            if (input != null && input.RebindBusy) return; // reasignando una tecla: el teclado es de eso
             if (back)
             {
                 if (settings) CloseSettings(); else CloseHelp();
@@ -797,10 +865,11 @@ namespace SpellSimulator.UI
             else if (side != 0 && i >= 0)
             {
                 if (sheetSteps.TryGetValue(nav[i], out Action<int> step)) step(side);
-                else if (settings && (nav[i] == settingsControlTab || nav[i] == settingsVideoTab))
+                else if (settings && settingsTabs.Contains(nav[i]))
                 {
-                    ShowSettingsTab(side > 0);
-                    (side > 0 ? settingsVideoTab : settingsControlTab).Focus();
+                    int t = Mathf.Clamp(settingsTabs.IndexOf(nav[i]) + side, 0, settingsTabs.Count - 1);
+                    ShowSettingsTab(settingsBoxes[t]);
+                    settingsTabs[t].Focus();
                 }
                 else if (!settings) ShowHelp(HelpTabStep(helpDevice, side));
             }

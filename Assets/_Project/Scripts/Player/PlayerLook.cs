@@ -93,6 +93,13 @@ namespace SpellSimulator.Player
             cameraTransform.localRotation = Quaternion.Euler(pitch, 0f, 0f);
         }
 
+        /// <summary>[PC, harness] Fija la inclinación de la mirada en grados (+ = abajo), dentro de los topes. Lo usan las capturas de manos-pc.</summary>
+        internal void SetPitch(float degrees)
+        {
+            pitch = Mathf.Clamp(degrees, bottomClamp, topClamp);
+            if (cameraTransform != null && !PlatformDetector.IsVR) cameraTransform.localRotation = Quaternion.Euler(pitch, 0f, 0f);
+        }
+
         /// <summary>Vuelve a mirar al horizonte (lo usa el teletransporte del Duelo, PVP-13).</summary>
         public void ResetPitch()
         {

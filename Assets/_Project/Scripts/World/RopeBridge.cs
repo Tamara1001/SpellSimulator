@@ -1,5 +1,7 @@
 using UnityEngine;
+using SpellSimulator.Compiler;
 using SpellSimulator.Core;
+using SpellSimulator.Output;
 using SpellSimulator.Player;
 using SpellSimulator.Reactions;
 
@@ -42,6 +44,7 @@ namespace SpellSimulator.World
         private int cutCount;
         private float dip, dipVel, loadT = 0.5f, sway, swayVel;
         private bool playerOn;
+        private float windSpeed;
 
         public int PlankCount => planks != null ? planks.Length : 0;
         /// <summary>Armado y animado (antes: con juntas fisicas). Lo lee el smoke.</summary>
@@ -55,6 +58,8 @@ namespace SpellSimulator.World
         public float Dip => dip;
         /// <summary>Vaiven de costado actual (m) al medio.</summary>
         public float Sway => sway;
+        /// <summary>Viento de costado (m/s) que sopla sobre el tablero ahora.</summary>
+        public float WindSpeed => windSpeed;
         /// <summary>El jugador local esta sobre el tablero.</summary>
         public bool PlayerOn => playerOn;
 
@@ -122,6 +127,9 @@ namespace SpellSimulator.World
                 }
                 // El collider cubre la rendija (se pisa con el de la vecina): la cara de arriba queda continua para el cuerpo del jugador.
                 var deck = go.AddComponent<BoxCollider>();
+                // puente25b (KI-244): AddComponent ajusta el collider a la malla de la tabla (que incluye los parantes de la baranda), y deja el
+                // centro 0,42 m arriba: el tablero sólido quedaba a la altura de la rodilla y frenaba al jugador en la tabla 0. Centro explícito.
+                deck.center = Vector3.zero;
                 deck.size = new Vector3(width, thickness, length + gap * 2f);
                 if (railHeight > 0f)
                     foreach (float side in new[] { -1f, 1f })
@@ -149,9 +157,10 @@ namespace SpellSimulator.World
             if (playerOn) loadT = playerT;
             BridgeSwayMath.Spring(ref dip, ref dipVel, playerOn ? BridgeSwayMath.LoadDip : 0f, BridgeSwayMath.DipOmega, BridgeSwayMath.DipZeta, dt);
             BridgeSwayMath.ClampDip(ref dip, ref dipVel);
-            float swayTarget = (playerOn ? BridgeSwayMath.SwayTarget(lateral) : 0f) + BridgeSwayMath.Ambient(Time.time);
+            windSpeed = LateralWind();
+            float swayTarget = (playerOn ? BridgeSwayMath.SwayTarget(lateral) : 0f) + BridgeSwayMath.Ambient(Time.time) + BridgeSwayMath.WindSwayTarget(windSpeed, Time.time);
             BridgeSwayMath.Spring(ref sway, ref swayVel, swayTarget, BridgeSwayMath.SwayOmega, BridgeSwayMath.SwayZeta, dt);
-            BridgeSwayMath.ClampSway(ref sway, ref swayVel);
+            BridgeSwayMath.ClampSway(ref sway, ref swayVel, BridgeSwayMath.MaxWindSway);
             Pose(false);
         }
 
@@ -184,6 +193,35 @@ namespace SpellSimulator.World
                     rb.MoveRotation(rot);
                 }
             }
+        }
+
+        /// <summary>
+        /// fisica30: viento (m/s, con signo) que sopla de costado sobre el tablero, de los hechizos de viento vivos. Se prueban varios puntos
+        /// del tablero y vale el de mayor viento. Sin allocations; sin hechizos de viento no recorre nada.
+        /// </summary>
+        /// <summary>Puntos del tablero donde se prueba el viento (un chorro angosto solo toca alguno) y altura sobre la cara de arriba (m, a media baranda).</summary>
+        private const int WindSamples = 5;
+        private const float WindSampleHeight = 0.4f;
+
+        private float LateralWind()
+        {
+            var fields = MagicField.Active;
+            if (fields.Count == 0) return 0f;
+            Vector3 a = AnchorA, b = AnchorB;
+            Vector3 side = SideAxis(a, b);
+            float best = 0f;
+            for (int f = 0; f < fields.Count; f++)
+            {
+                var field = fields[f];
+                if (field == null || field.Element != ElementType.Wind) continue;
+                for (int k = 1; k <= WindSamples; k++)
+                {
+                    Vector3 p = RopeMath.PointAt(a, b, sag, k / (float)(WindSamples + 1)) + Vector3.up * WindSampleHeight;
+                    float lateralWind = Vector3.Dot(field.WindVelocityAt(p), side);
+                    if (Mathf.Abs(lateralWind) > Mathf.Abs(best)) best = lateralWind;
+                }
+            }
+            return best;
         }
 
         private Vector3 SideAxis(Vector3 a, Vector3 b)

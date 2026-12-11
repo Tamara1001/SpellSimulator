@@ -71,7 +71,7 @@ namespace SpellSimulator.World
         }
 
         /// <summary>¿Esta puesta la cuerda que va despues de la estacion i?</summary>
-        public bool RopeUp(int i) => i >= 0 && i < ropes.Length && ropes[i] != null && ropes[i].activeSelf;
+        public bool RopeUp(int i) => i >= 0 && i < ropes.Length && ropes[i] != null && ropes[i].activeSelf && (i >= dropTime.Length || dropTime[i] < 0f);
         /// <summary>¿Esta prendido el farol de la estacion i?</summary>
         public bool GuideOn(int i) => i >= 0 && i < guides.Length && guides[i] != null && guides[i].enabled;
 
@@ -136,6 +136,7 @@ namespace SpellSimulator.World
 
         private void Update()
         {
+            if (dropping > 0) TickDrops(Time.deltaTime);
             checkTimer += Time.deltaTime;
             if (checkTimer >= CheckPeriod)
             {
@@ -179,7 +180,8 @@ namespace SpellSimulator.World
             if (door != null && door.Latched && (!active || Net.NetSession.InRoom)) door.ReleaseOpen();
 
             next = active ? FloorGuideRules.Next(done) : steps.Length;
-            for (int i = 0; i < ropes.Length; i++) SetActive(ropes[i], active && !FloorGuideRules.RopeOpen(i, done));
+            EnsureRopeState();
+            for (int i = 0; i < ropes.Length; i++) SetRope(i, active && !FloorGuideRules.RopeOpen(i, done), active);
             for (int i = 0; i < shortcutRopes.Length; i++) SetActive(shortcutRopes[i], active);
 
             int at = active ? FloorGuideRules.Nearest(PlayerXZ(), stands) : -1;
@@ -210,6 +212,72 @@ namespace SpellSimulator.World
             if (local == null || local.Root == null) return new Vector2(1e6f, 1e6f);
             Vector3 p = local.Root.position;
             return new Vector2(p.x, p.z);
+        }
+
+        // torre24 (Tamara: las sogas desaparecian de golpe): al cumplirse la estacion la soga se hunde en el piso (postes incluidos, como si se
+        // recogiera) en DropSeconds, sin collider desde el primer cuadro. Fuera del tutorial (salteado/terminado) se apagan de una.
+        private const float DropSeconds = 0.8f, DropDepth = 1.4f;
+        private float[] dropTime = new float[0];          // < 0: sin animacion
+        private Vector3[] ropeHome = new Vector3[0];
+        private Collider[][] ropeColliders = new Collider[0][];
+        private int dropping;
+
+        private void EnsureRopeState()
+        {
+            if (dropTime.Length == ropes.Length) return;
+            dropTime = new float[ropes.Length];
+            ropeHome = new Vector3[ropes.Length];
+            ropeColliders = new Collider[ropes.Length][];
+            for (int i = 0; i < ropes.Length; i++)
+            {
+                dropTime[i] = -1f;
+                if (ropes[i] == null) continue;
+                ropeHome[i] = ropes[i].transform.position;
+                ropeColliders[i] = ropes[i].GetComponentsInChildren<Collider>(true);
+            }
+            dropping = 0;
+        }
+
+        private void SetRope(int i, bool want, bool tutorialActive)
+        {
+            var rope = ropes[i];
+            if (rope == null) return;
+            if (want)
+            {
+                if (dropTime[i] >= 0f) { dropTime[i] = -1f; dropping--; }
+                rope.transform.position = ropeHome[i];
+                SetColliders(i, true);
+                SetActive(rope, true);
+                return;
+            }
+            if (!rope.activeSelf || dropTime[i] >= 0f) return;
+            if (!tutorialActive || !Application.isPlaying) { SetActive(rope, false); return; }
+            dropTime[i] = 0f;
+            dropping++;
+            SetColliders(i, false);
+        }
+
+        private void SetColliders(int i, bool on)
+        {
+            var list = ropeColliders[i];
+            if (list == null) return;
+            for (int k = 0; k < list.Length; k++) if (list[k] != null) list[k].enabled = on;
+        }
+
+        private void TickDrops(float dt)
+        {
+            for (int i = 0; i < dropTime.Length; i++)
+            {
+                if (dropTime[i] < 0f || ropes[i] == null) continue;
+                dropTime[i] += dt;
+                float t = Mathf.Clamp01(dropTime[i] / DropSeconds);
+                ropes[i].transform.position = ropeHome[i] + Vector3.down * (DropDepth * t * t);
+                if (t < 1f) continue;
+                dropTime[i] = -1f;
+                dropping--;
+                ropes[i].SetActive(false);
+                ropes[i].transform.position = ropeHome[i];
+            }
         }
 
         private static void SetActive(GameObject go, bool on)

@@ -1187,7 +1187,7 @@
 
 .kicker {
     color: var(--violet);
-    font-size: 15px;
+    font-size: 19px;
     letter-spacing: 4px;
     -unity-font-style: bold;
     -unity-text-align: middle-center;
@@ -1240,7 +1240,7 @@
 
 .heading {
     color: var(--ink);
-    font-size: 38px;
+    font-size: 44px;
     -unity-font-style: bold;
     white-space: normal;
     margin-bottom: 2px;
@@ -1267,7 +1267,45 @@
 
 .body {
     color: var(--ink);
-    font-size: 20px;
+    font-size: 27px;
+    white-space: normal;
+}
+
+.tip {
+    margin-top: 16px;
+    padding: 10px 14px;
+    font-size: 23px;
+    -unity-font-style: italic;
+    white-space: normal;
+    color: rgb(50, 26, 68);
+    background-color: rgba(246, 234, 206, 0.9);
+    border-left-width: 6px;
+    border-left-color: var(--violet);
+    border-radius: 4px;
+}
+
+.related-host {
+    flex-direction: row;
+    justify-content: center;
+    margin-top: 12px;
+}
+
+.mini {
+    align-items: center;
+    width: 128px;
+    margin: 0 6px;
+}
+
+.mini-sketch {
+    width: 110px;
+    height: 110px;
+}
+
+.mini-label {
+    color: var(--ink);
+    font-size: 19px;
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
     white-space: normal;
 }
 
@@ -1295,7 +1333,7 @@
 
 .note-text {
     color: rgb(50, 26, 68);
-    font-size: 17px;
+    font-size: 21px;
     -unity-font-style: italic;
     white-space: normal;
     flex-shrink: 1;

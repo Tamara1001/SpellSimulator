@@ -194,7 +194,7 @@ namespace SpellSimulator.Player
                 return;
             }
             if (c is TerrainCollider || hit.normal.y > 0.7f) return;
-            if (c.GetComponentInParent<World.Inscribable>() == null) return;
+            if (World.Inscribable.FindFor(c) == null) return;
             viewSurface = true;
             viewPoint = hit.point;
             viewNormal = hit.normal;

@@ -23,13 +23,36 @@ namespace SpellSimulator.Learning
         public bool CanAdd => items.Count < MaxSpells;
 
         /// <summary>Nombre por defecto: «Fuego propio», «Fuego propio 2»... (el primero libre).</summary>
-        public static string DefaultName(string element, IEnumerable<SpellDef> existing)
+        public static string DefaultName(string element, IEnumerable<SpellDef> existing, string manifestation = null)
         {
-            string baseName = SpellDef.ElementLabel(element) + " propio";
+            string shape = ManifestationLabel(manifestation);
+            string baseName = SpellDef.ElementLabel(element) + (shape != null ? " · " + shape : " propio");
             var names = new HashSet<string>(existing.Select(s => s.Name));
             if (!names.Contains(baseName)) return baseName;
             for (int n = 2; n < 1000; n++) if (!names.Contains(baseName + " " + n)) return baseName + " " + n;
             return baseName;
+        }
+
+        /// <summary>Forma del hechizo para el nombre por defecto («Fuego · proyectil»); null si no se conoce (ids de <c>Manifestations</c>).</summary>
+        public static string ManifestationLabel(string manifestation)
+        {
+            switch (manifestation)
+            {
+                case "directed": return "proyectil";
+                case "aura": return "aura";
+                case "column": return "columna";
+                case "dispersion": return "dispersión";
+                case "levitation": return "levitación";
+                case "float": return "flotación";
+                case "pull": return "atracción";
+                case "crush": return "aplastamiento";
+                case "convergence": return "convergencia";
+                case "collection": return "reunión";
+                case "billowing": return "oleaje";
+                case "repetition": return "repetición";
+                case "weave": return "trama";
+                default: return null;
+            }
         }
 
         /// <summary>Quita caracteres de control, recorta espacios y largo; null si queda vacio.</summary>
@@ -43,10 +66,10 @@ namespace SpellSimulator.Learning
         }
 
         /// <summary>Agrega un hechizo propio. Null si no hay lugar o no hay trazos.</summary>
-        public SpellDef Add(string name, string element, List<List<Vector2>> strokes, float gapDeg)
+        public SpellDef Add(string name, string element, List<List<Vector2>> strokes, float gapDeg, string manifestation = null)
         {
             if (!CanAdd || strokes == null || strokes.Count == 0) return null;
-            string clean = CleanName(name) ?? DefaultName(element, items);
+            string clean = CleanName(name) ?? DefaultName(element, items, manifestation);
             var def = new SpellDef
             {
                 Id = "player-" + Guid.NewGuid().ToString("N").Substring(0, 8),

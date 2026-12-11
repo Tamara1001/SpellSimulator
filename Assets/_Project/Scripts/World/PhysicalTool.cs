@@ -106,6 +106,8 @@ namespace SpellSimulator.World
         /// </summary>
         private float PcHoldPitch => kind == ToolKind.Pen ? -72f : 72f;
         public ToolKind Kind => kind;
+        /// <summary>manos-pc: cómo se toma (del ToolDefinition); null = pose genérica.</summary>
+        public ToolGripPose GripPose => definition != null ? definition.grip : null;
         public bool UsesInk => kind == ToolKind.Pen;
 
         // ---- Interfaz (HUD de abajo)
@@ -280,7 +282,7 @@ namespace SpellSimulator.World
 
         /// <summary>
         /// Acomoda la herramienta en el punto de agarre (al agarrarla y al cambiar de mano). Pluma, lapiz y pincel van en pose de
-        /// escritura y tomados en pinza cerca de la punta (KI-163, ver <see cref="Player.PenGripMath"/>); goma y trapo, como antes.
+        /// escritura (VR: KI-163, <see cref="Player.PenGripMath"/>; PC: su <see cref="ToolGripPose"/>); goma y trapo, como antes.
         /// </summary>
         public void PlaceInHand(Transform holdPoint)
         {
@@ -301,16 +303,20 @@ namespace SpellSimulator.World
                 }
                 transform.localRotation = Quaternion.FromToRotation(tipLocal, aimInHand);
             }
-            else if (kind == ToolKind.Pen && tip)
+            else if (GripPose != null)
             {
-                // PC: punta hacia adelante y abajo, un poco hacia el centro, como para escribir (antes 18° bajo la mirada).
-                Vector3 tipLocal = transform.InverseTransformDirection(raycastOrigin.forward);
-                float side = Mathf.Abs(holdPoint.localPosition.x) > 0.01f ? Mathf.Sign(holdPoint.localPosition.x) : 0f;
-                transform.localRotation = Quaternion.FromToRotation(tipLocal, Player.PenGripMath.PcTipDirection(side));
+                // manos-pc: la pose es data (ToolGripPose). Con brazos de PC, VrArmsRig pone la herramienta en la mano cada cuadro;
+                // esto es solo la primera ubicación (y la de siempre si no hay brazos): el punto de agarre hace de muñeca.
+                Vector3 pos = GripPose.toolPosition;
+                Quaternion rot = GripPose.ToolRotation;
+                Quaternion wrist = GripPose.PcWristRotation;
+                if (holdPoint.localPosition.x < -0.01f) Player.HandToolPoseMath.MirrorBoth(ref pos, ref rot, ref wrist);
+                transform.localPosition = wrist * pos;
+                transform.localRotation = wrist * rot;
             }
             else transform.localRotation = Quaternion.Euler(PcHoldPitch, 0f, 0f);
-            // Pinza: el punto de agarre queda a GripFromTip de la punta (antes, la mano tomaba la herramienta por el medio).
-            if (kind == ToolKind.Pen && tip)
+            // Pinza (VR): el punto de agarre queda a GripFromTip de la punta (antes, la mano tomaba la herramienta por el medio).
+            if (kind == ToolKind.Pen && tip && PlatformDetector.IsVR)
                 transform.position += holdPoint.position - Player.PenGripMath.GripPoint(raycastOrigin.position, raycastOrigin.forward);
         }
 
@@ -824,11 +830,11 @@ namespace SpellSimulator.World
                 distance = pcMaxDrawDistance;
             }
 
-            return TryShootRay(ray, distance, out uv, out canvas, allowInscribe);
+            return TryShootRay(ray, distance, out uv, out canvas, allowInscribe, currentCanvas);
         }
 
         /// <summary>Lienzo (y UV) que ve un rayo dado, con las mismas reglas que al dibujar (vista completa incluida). Publico para las pruebas.</summary>
-        public bool TryShootRay(Ray ray, float distance, out Vector2 uv, out DrawingCanvas canvas, bool allowInscribe = false)
+        public bool TryShootRay(Ray ray, float distance, out Vector2 uv, out DrawingCanvas canvas, bool allowInscribe = false, DrawingCanvas stroke = null)
         {
             uv = Vector2.zero;
             canvas = null;
@@ -860,6 +866,17 @@ namespace SpellSimulator.World
                 hit.collider.TryGetComponent(out canvas))
             {
                 uv = canvas.GetUVFromRay(ray, hit.point);
+                RefineDecalUv(ray, distance, canvas, ref uv);
+                return true;
+            }
+            // Un trazo sobre una calcomania que se sale de su plano (cuesta, loma): el rayo ya no toca el cuadro de la calcomania pero
+            // sigue sobre la misma superficie; se sigue por ahi en vez de cortar el trazo (KI-251).
+            if (stroke != null && stroke.TryGetComponent(out InscribedDecal held) && held.Owner != null &&
+                Physics.Raycast(ray, out RaycastHit onSurface, distance, ~0, QueryTriggerInteraction.Ignore) &&
+                Inscribable.FindFor(onSurface.collider) == held.Owner)
+            {
+                canvas = stroke;
+                uv = canvas.GetUVFromWorldPosition(onSurface.point);
                 return true;
             }
             canvas = null;
@@ -869,14 +886,33 @@ namespace SpellSimulator.World
             if (!allowInscribe) return false;
             // Un boton (del grimorio) delante no deja dibujar en lo que tiene detras.
             if (Physics.Raycast(ray, out RaycastHit front, distance, ~0, QueryTriggerInteraction.Collide) &&
-                front.collider.GetComponentInParent<IPressable>() != null) return false;
+                IsBlockingButton(front.collider)) return false;
             if (!Physics.Raycast(ray, out hit, distance, ~0, QueryTriggerInteraction.Ignore)) return false;
-            var surface = hit.collider.GetComponentInParent<Inscribable>();
+            var surface = Inscribable.FindFor(hit.collider);
             if (surface == null) return false;
             canvas = surface.CreateDecal(hit, ray.direction);
             if (canvas == null) return false;
-            uv = canvas.GetUVFromRay(ray, hit.point);
+            uv = canvas.GetUVFromWorldPosition(hit.point);
             return true;
+        }
+
+        /// <summary>Un boton delante tapa lo de atras, salvo el espejo: es un boton (el ropero) pero tambien se dibuja sobre el (espejo30).</summary>
+        private static bool IsBlockingButton(Collider c)
+        {
+            IPressable p = c.GetComponentInParent<IPressable>();
+            return p != null && !(p is Learning.MirrorWardrobe);
+        }
+
+        /// <summary>
+        /// En una calcomania, el punto va donde esta la superficie bajo el puntero (proyectado al plano de la calcomania) y no donde el
+        /// rayo cruza el plano: en una cuesta o una loma las dos cosas se separan y el trazo salia corrido o salta (KI-251).
+        /// </summary>
+        private static void RefineDecalUv(Ray ray, float distance, DrawingCanvas canvas, ref Vector2 uv)
+        {
+            if (!canvas.TryGetComponent(out InscribedDecal decal) || decal.Owner == null) return;
+            if (!Physics.Raycast(ray, out RaycastHit surface, distance, ~0, QueryTriggerInteraction.Ignore)) return;
+            if (Inscribable.FindFor(surface.collider) != decal.Owner) return;
+            uv = canvas.GetUVFromWorldPosition(surface.point);
         }
     }
 }

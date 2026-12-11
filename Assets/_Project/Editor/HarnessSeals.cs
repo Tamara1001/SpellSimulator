@@ -30,17 +30,38 @@ namespace SpellSimulator.EditorTools
         {
             var dictionary = Dictionary();
             var center = new Vector2(0.5f, 0.5f);
-            canvas.Clear();
-            AddTemplate(canvas.Session, dictionary, sigil, center, 0.24f, 0f);
+            // Se arma en un cuadrado y se pasa al lienzo por su lado menor (UvToIsotropic): en uno no cuadrado (pizarra, pared) el
+            // anillo sigue siendo un circulo. En un lienzo cuadrado el resultado es el mismo de siempre.
+            var square = new DrawingSession();
+            AddTemplate(square, dictionary, sigil, center, 0.24f, 0f);
             foreach (var (id, angle) in signs)
             {
                 Vector2 at = center + GeometryUtils.VectorFromAngleDeg(angle) * SignRadius;
                 // Plantilla: abajo del anillo (270) apuntando arriba. Rotarla lleva ese "abajo" a la posicion pedida.
-                AddTemplate(canvas.Session, dictionary, id, at, 0.12f, angle - 270f);
+                AddTemplate(square, dictionary, id, at, 0.12f, angle - 270f);
             }
             var ring = new Stroke();
             for (int i = 0; i <= 64; i++) ring.AddPoint(center + GeometryUtils.VectorFromAngleDeg(i / 64f * 360f) * RingRadius);
-            canvas.Session.AddStroke(ring);
+            square.AddStroke(ring);
+            canvas.Clear();
+            Transfer(canvas, square, center);
+        }
+
+        /// <summary>Pasa un dibujo hecho en el cuadrado central (lado = lado menor del lienzo) a los UV del lienzo y lo redibuja.</summary>
+        private static void Transfer(DrawingCanvas canvas, DrawingSession square, Vector2 center)
+        {
+            Vector2 iso = canvas.UvToIsotropic;
+            float side = Mathf.Min(iso.x, iso.y);
+            foreach (var stroke in square.Strokes)
+            {
+                var uv = new Stroke();
+                foreach (var p in stroke.Points)
+                {
+                    Vector2 q = iso * 0.5f + (p - center) * side;
+                    uv.AddPoint(new Vector2(q.x / iso.x, q.y / iso.y));
+                }
+                canvas.Session.AddStroke(uv);
+            }
             canvas.Redraw();
         }
 
@@ -73,20 +94,8 @@ namespace SpellSimulator.EditorTools
             square.AddStroke(Circle(center, outerRadius, 1f));
 
             // Cuadrado central -> UV del lienzo.
-            Vector2 iso = canvas.UvToIsotropic;
-            float side = Mathf.Min(iso.x, iso.y);
             canvas.Clear();
-            foreach (var stroke in square.Strokes)
-            {
-                var uv = new Stroke();
-                foreach (var p in stroke.Points)
-                {
-                    Vector2 q = iso * 0.5f + (p - center) * side;
-                    uv.AddPoint(new Vector2(q.x / iso.x, q.y / iso.y));
-                }
-                canvas.Session.AddStroke(uv);
-            }
-            canvas.Redraw();
+            Transfer(canvas, square, center);
         }
 
         private static Stroke Circle(Vector2 center, float radius, float coverage)

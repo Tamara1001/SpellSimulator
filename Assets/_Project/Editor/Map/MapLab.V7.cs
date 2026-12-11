@@ -138,6 +138,7 @@ namespace SpellSimulator.EditorTools.Map
             EnvironmentPanel(bench, material, sealBench);
             LampsV7(bench, material);
             ResultsBoard(bench, material, caster);
+            ToolTable(bench, material);
             return sealBench;
         }
 
@@ -195,7 +196,7 @@ namespace SpellSimulator.EditorTools.Map
             GlyphGrid(s, material, LabSealVarId.Sigil, new Vector3(0.08f, 0f, 0.225f), 10, 1, sigilName, "Sigilo", sealBench, iconMaterial);
             var signName = RowTitle(s, "Title_Sign", -0.37f, 0.08f, "Signo");
             GlyphGrid(s, material, LabSealVarId.SignType, new Vector3(-0.06f, 0f, 0.08f), 7, 3, signName, "Signo", sealBench, iconMaterial);
-            BenchStepper(s, material, sealBench, LabSealVarId.BaseRecipe, "Receta", 0.315f, 0.07f, 0.09f, 0.1f);
+            // Tamara (lab30): sin «Receta» en el escritorio; los hechizos se cargan desde la copia del grimorio del atril (LabGrimoireLectern).
 
             RowTitle(s, "Title_Count", -0.37f, -0.085f, "Cantidad");
             OptionRow(s, material, sealBench, LabSealVarId.SignCount, "LabOpt_SignCount", -0.235f, -0.085f, 0.075f,
@@ -514,9 +515,6 @@ namespace SpellSimulator.EditorTools.Map
             var b = new LowPolyMesh();
             // atriles25: el atril de libro estándar (D), tabla maciza con repisa abajo donde el libro «apoya».
             var (colCenter, colSize) = CanvasDesigns.BookStand(b, Matrix4x4.identity, boardCenter, LecternTilt, size, 0f, 0f);
-            // Ménsula del botón al extremo derecho de la repisa (sin pie propio): una tablita horizontal que sale de la repisa.
-            Vector3 shelfAt = GrimoireShelfLocal(size, tilt);
-            b.Box(Matrix4x4.Translate(shelfAt + new Vector3(-0.03f, -0.025f, 0f)), new Vector3(0.2f, 0.05f, 0.13f), WoodA, Plank);
             var lectern = Part("LabGrimoireLectern", bench, Save("Lab20_GrimoireLectern", b), material,
                 LabArcLayout.Point(LabArcLayout.GrimoireDeg, LabArcLayout.GrimoireRadius), LabArcLayout.Facing(LabArcLayout.GrimoireDeg));
             lectern.isStatic = true;
@@ -528,13 +526,19 @@ namespace SpellSimulator.EditorTools.Map
             var dock = Child(lectern.transform, "GrimoireDock", boardCenter + normal * 0.03f).transform;
             dock.localRotation = tilt;
 
-            var shelf = Child(lectern.transform, "ButtonShelf", shelfAt).transform;
-            var open = TouchButton(shelf, material, "LabOpenGrimoire", ButtonModel, Vector3.zero, 1f, Sage, out Transform cap);
-            var openAction = open.AddComponent<LabBenchButton>();
-            openAction.Configure(LabBenchAction.OpenGrimoire, sealBench, cap.GetComponent<MeshRenderer>());
-            EditorUtility.SetDirty(openAction);
-            Poke(open, cap, 1f, "Abrir el grimorio en el atril", openAction);
-            ButtonLabel(shelf, "LabOpenGrimoire_Label", new Vector3(0f, 0f, -0.062f), 0.14f, "Grimorio", TextAlignmentOptions.Center, 0.15f);
+            // lab30: copia propia del grimorio, fija en el atril y siempre abierta en Hechizos (no se lleva ni se cierra). Se copian los
+            // campos del grimorio del jugador (diccionario, hechizos, materiales) y Grimoire.UpdateLabFixed la abre cuando hay catálogo.
+            SpellSimulator.Learning.Grimoire playerBook = null;
+            foreach (var g in Object.FindObjectsByType<SpellSimulator.Learning.Grimoire>(FindObjectsInactive.Include, FindObjectsSortMode.None)) if (!g.IsLabCopy) playerBook = g;
+            if (playerBook != null)
+            {
+                var copyGo = Child(dock, "LabGrimoire", Vector3.zero);
+                var copy = copyGo.AddComponent<SpellSimulator.Learning.Grimoire>();
+                EditorUtility.CopySerialized(playerBook, copy);
+                copy.MarkAsLabCopy();
+                EditorUtility.SetDirty(copy);
+            }
+            else Debug.LogWarning("[MapLab] no hay Grimoire en la escena: el atril del laboratorio queda sin la copia del grimorio.");
 
             var comp = lectern.AddComponent<LabGrimoireLectern>();
             comp.Configure(dock, bench, sealBench);
@@ -978,14 +982,14 @@ namespace SpellSimulator.EditorTools.Map
         /// </summary>
         private static void ResultsBoard(Transform bench, Material material, SpellCaster caster)
         {
-            const float width = 0.82f, height = 0.5f, bottom = 0.9f, thickness = 0.03f;
+            const float width = 1.4f, height = 1f, bottom = 0.75f, thickness = 0.03f; // lab30: más grande (era 0,82 × 0,5) para los datos nuevos
             float centerY = bottom + height * 0.5f;
             Quaternion tilt = Quaternion.Euler(10f, 0f, 0f);
             var b = new LowPolyMesh();
-            foreach (float sx in new[] { -0.4f, 0.4f })
+            foreach (float sx in new[] { -0.66f, 0.66f })
             {
-                b.Box(Matrix4x4.Translate(new Vector3(sx, centerY * 0.5f, 0.04f)), new Vector3(0.04f, centerY, 0.04f), WoodB);
-                b.Box(Matrix4x4.Translate(new Vector3(sx, 0.015f, 0.04f)), new Vector3(0.08f, 0.03f, 0.2f), WoodB);
+                b.Box(Matrix4x4.Translate(new Vector3(sx, centerY * 0.5f, 0.04f)), new Vector3(0.05f, centerY, 0.05f), WoodB);
+                b.Box(Matrix4x4.Translate(new Vector3(sx, 0.015f, 0.04f)), new Vector3(0.1f, 0.03f, 0.3f), WoodB);
             }
             Vector3 center = new Vector3(0f, centerY, 0f);
             b.Box(Matrix4x4.TRS(center, tilt, Vector3.one), new Vector3(width, height, thickness), WoodA, Plank);
@@ -999,12 +1003,42 @@ namespace SpellSimulator.EditorTools.Map
 
             // Texto en el plano inclinado, de frente al jugador (-Z local del tablero): título y los últimos lanzamientos.
             Vector3 face = center + tilt * new Vector3(0f, 0f, -thickness * 0.5f - 0.012f);
-            var label = Text(board.transform, "Text", face, tilt, new Vector2(width - 0.1f, height - 0.08f), 0.42f, TextDark, "");
+            var label = Text(board.transform, "Text", face, tilt, new Vector2(width - 0.12f, height - 0.1f), 0.4f, TextDark, "");
             label.alignment = TextAlignmentOptions.TopLeft;
             label.richText = true;
             var results = board.AddComponent<LabResultsBoard>();
             results.Configure(caster, label);
             EditorUtility.SetDirty(results);
+        }
+
+        /// <summary>Rumbo (°) y radio (m) de la mesita de herramientas: simétrica a la pizarra, a la derecha, detrás del farol.</summary>
+        private const float ToolTableDeg = 72f, ToolTableRadius = 2.4f;
+        private static readonly string[] LabTableTools = { "Pen", "Inkwell", "Pencil", "Eraser", "Pencil", "Rag" };
+
+        /// <summary>
+        /// lab30 (Tamara: «una mesita con algunos lápices y herramientas»): mesa chica del mueble estándar (SM_Mesa) con plumas, lápices, goma,
+        /// trapo y un tintero fijo, clonados del campo con los mismos modelos y la misma reposición que las mesas de la torre
+        /// (<see cref="TowerProps.ToolsAt"/>). Del lado derecho del arco, de cara al jugador.
+        /// </summary>
+        private static void ToolTable(Transform bench, Material material)
+        {
+            const float width = 1.2f, depth = 0.5f;
+            Vector3 at = bench.TransformPoint(LabArcLayout.Point(ToolTableDeg, ToolTableRadius));
+            float yaw = bench.eulerAngles.y + ToolTableDeg;
+            TowerBuilder.Table(bench, material, "LabToolTable", at - bench.position, yaw, width, depth);
+        }
+
+        /// <summary>
+        /// lab30: las herramientas de la mesita. Se clonan DESPUÉS de <c>TowerProps.Build</c> (MapBuilder): ese borra las herramientas sueltas
+        /// con nombre «Pen_n_m» y las plantillas del campo recién existen tras <c>ToolModels.Apply</c>.
+        /// </summary>
+        public static void ToolTableTools(Material material)
+        {
+            var table = GameObject.Find("LabToolTable");
+            if (table == null) return;
+            const float width = 1.2f, depth = 0.5f;
+            Transform bench = table.transform.parent;
+            TowerProps.ToolsAt(table.transform.position, bench.eulerAngles.y + ToolTableDeg, width, depth, LabTableTools, 0.3f, 0f, material, 70);
         }
 
         /// <summary>Base (m, sobre el piso) y alto del farol de cristal de los faroles del laboratorio: apoyado en la chapa del poste.</summary>
