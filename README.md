@@ -26,6 +26,10 @@ Sandbox de hechicería en **Unity 6** donde dibujás círculos y runas en un lie
 
 ---
 
+<p align="center">
+  <img src="docs/capturas/casa-del-hechicero.webp" alt="SpellSimulator: la casa del hechicero" width="100%" />
+</p>
+
 ## Descripción General
 
 **SpellSimulator** es un simulador interactivo **sandbox** de hechicería impulsado por físicas reactivas y reconocimiento de patrones. El usuario dibuja runas o formas geométricas complejas en tiempo real; un modelo de inteligencia artificial local (Sentis) reconoce la geometría trazada y el sistema compila las reglas correspondientes para instanciar proyectiles, efectos físicos y reacciones en cadena.
