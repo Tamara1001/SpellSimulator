@@ -35,6 +35,8 @@ namespace SpellSimulator.Trailer
         /// entrada. Se graba con «Trailer → Grabar entrada…».
         /// </summary>
         public string input = "";
+        /// <summary>Toma grabada en el visor (<c>input</c> termina en .vrtake, ruta bajo <c>Recordings/</c>): segundo desde el que se repite.</summary>
+        public float inputFrom;
         /// <summary>Cámara <c>player</c>: dónde arranca el jugador (relativo al ancla; vacío = donde esté) y hacia dónde mira.</summary>
         public float[] playerStart = new float[0];
         public float playerYaw;

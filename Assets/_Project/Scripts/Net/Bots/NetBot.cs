@@ -83,6 +83,7 @@ namespace SpellSimulator.Net.Bots
             NetSession.PlayerName = options.Name;
             NetSession.AuthProfile = SanitizeProfile(options.Name);
             NetSession.SimulatedLatencyMs = options.LatencyMs;
+            NetSession.ForceWebSockets = options.WebSockets;
 
             // espera al menu principal (se arma en Start)
             float wait = 0f;

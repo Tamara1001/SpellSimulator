@@ -33,6 +33,7 @@ roja con poca vida y desaparece cuando se llena. La
 - **Progresión por descubrimiento**: arrancás con el anillo, un sigilo (fuego) y 1‑2 signos. Leer los libros de la
   biblioteca agrega glifos al libro-menú, con explicación y animación de trazo. Un glifo sin descubrir **igual
   funciona** si lo dibujás bien: al hacerlo se "descubre" y se agrega al libro.
+  **Los libros** (15, data en `Data/Lore/glifos.json`) hablan con voz de maestra: cada glifo trae cómo se dibuja, parientes, una nota al margen cada tanto y los hechizos de ejemplo donde se usa; la última hoja es «Lo que aprendiste» (sin «Colofón») y cada libro tiene el emblema de su elemento.
 - **Reinicio**: un objeto o acción del libro restaura el mundo (mesas, paredes, rocas).
 
 ### Modo Duelo (fase posterior)

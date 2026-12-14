@@ -1271,13 +1271,49 @@
     white-space: normal;
 }
 
-.tip {
-    margin-top: 16px;
-    padding: 10px 14px;
+.tip-text {
     font-size: 23px;
     -unity-font-style: italic;
     white-space: normal;
     color: rgb(50, 26, 68);
+    flex-shrink: 1;
+    flex-grow: 1;
+}
+
+.kicker-row {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.kicker--row {
+    flex-grow: 1;
+}
+
+.emblem-host {
+    width: 70px;
+    height: 70px;
+    margin-bottom: -10px;
+}
+
+.mini-title {
+    color: var(--ink-soft);
+    font-size: 17px;
+    letter-spacing: 3px;
+    -unity-font-style: bold;
+    margin-top: 6px;
+}
+
+.related-host--examples .mini-sketch {
+    width: 90px;
+    height: 90px;
+}
+
+.tip {
+    flex-direction: row;
+    align-items: center;
+    margin-top: 16px;
+    padding: 10px 14px;
     background-color: rgba(246, 234, 206, 0.9);
     border-left-width: 6px;
     border-left-color: var(--violet);

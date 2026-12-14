@@ -41,11 +41,16 @@ namespace SpellSimulator.UI
         public static event Action<bool> OpenChanged;
 
         private UIDocument document;
-        private VisualElement reader, leftContent, rightContent, sketchHost, note, coverRule, relatedHost;
-        private Label tip;
-        private readonly List<GlyphSketch> miniSketches = new List<GlyphSketch>();
-        private readonly List<Label> miniLabels = new List<Label>();
-        private readonly List<VisualElement> miniBoxes = new List<VisualElement>();
+        private VisualElement reader, leftContent, rightContent, sketchHost, note, coverRule, relatedHost, examplesHost, tipBox, emblemHost;
+        private Label tip, examplesTitle;
+        private GlyphSketch emblem;
+        private sealed class MiniRow
+        {
+            public readonly List<GlyphSketch> Sketches = new List<GlyphSketch>();
+            public readonly List<Label> Labels = new List<Label>();
+            public readonly List<VisualElement> Boxes = new List<VisualElement>();
+        }
+        private readonly MiniRow relatedRow = new MiniRow(), examplesRow = new MiniRow();
         private Label leftKicker, coverTitle, coverSubtitle, caption, rightKicker, heading, body, noteText, folioLeft, folioRight, counter;
         private Button learn, prev, next;
         private GlyphSketch sketch;
@@ -112,6 +117,14 @@ namespace SpellSimulator.UI
             coverRule = reader.Q("cover-rule");
             relatedHost = reader.Q("related-host");
             tip = reader.Q<Label>("right-tip");
+            tipBox = reader.Q("right-tip-box");
+            examplesHost = reader.Q("examples-host");
+            examplesTitle = reader.Q<Label>("examples-title");
+            emblemHost = reader.Q("emblem-host");
+            emblemHost.Clear();
+            emblem = new GlyphSketch();
+            emblem.style.flexGrow = 1;
+            emblemHost.Add(emblem);
             leftKicker = reader.Q<Label>("left-kicker");
             coverTitle = reader.Q<Label>("cover-title");
             coverSubtitle = reader.Q<Label>("cover-subtitle");
@@ -282,21 +295,24 @@ namespace SpellSimulator.UI
             sketchHost.EnableInClassList("sketch-host--small", drawing == null);
             sketch.SetStrokes(drawing);
 
-            SetMinis(page.Related);
+            SetMinis(relatedHost, relatedRow, page.Related);
+            SetMinis(examplesHost, examplesRow, page.Examples);
+            SetText(examplesTitle, page.Examples != null && page.Examples.Count > 0 ? "SE USA EN" : null);
+            GlyphEntry emblemEntry = !string.IsNullOrEmpty(page.EmblemGlyph) && dictionary != null ? dictionary.Dictionary.Get(page.EmblemGlyph) : null;
+            emblemHost.style.display = emblemEntry != null ? DisplayStyle.Flex : DisplayStyle.None;
+            emblem.SetStrokes(emblemEntry != null ? emblemEntry.TemplateStrokes : null, false);
             Color accent = page.HasAccent ? Color.Lerp(page.Accent, new Color(0.2f, 0.1f, 0.25f), 0.35f) : new Color(0.36f, 0.23f, 0.49f);
             leftKicker.style.color = accent;
             rightKicker.style.color = accent;
-            tip.style.borderLeftColor = accent;
+            tipBox.style.borderLeftColor = accent;
 
             // Derecha: texto.
             string kicker = !string.IsNullOrEmpty(page.Kicker) ? page.Kicker : kind;
             SetText(rightKicker, kicker != null ? kicker.ToUpperInvariant() : null);
             SetText(heading, page.Heading);
-            string text = page.Body;
-            if (page.DropCap && !string.IsNullOrEmpty(text) && char.IsLetter(text[0]))
-                text = "<size=46><b>" + text[0] + "</b></size>" + text.Substring(1);
-            SetText(body, text);
-            SetText(tip, page.Tip);
+            SetText(body, page.Body);
+            tip.text = page.Tip ?? "";
+            tipBox.style.display = string.IsNullOrEmpty(page.Tip) ? DisplayStyle.None : DisplayStyle.Flex;
             noteText.text = page.Note ?? "";
             note.style.display = string.IsNullOrEmpty(page.Note) ? DisplayStyle.None : DisplayStyle.Flex;
             learn.style.display = last && onLearn != null ? DisplayStyle.Flex : DisplayStyle.None;
@@ -308,10 +324,11 @@ namespace SpellSimulator.UI
             next.EnableInClassList("nav--disabled", last);
         }
 
-        private void SetMinis(List<ReaderMini> minis)
+        private void SetMinis(VisualElement host, MiniRow row, List<ReaderMini> minis)
         {
+            var miniBoxes = row.Boxes; var miniSketches = row.Sketches; var miniLabels = row.Labels;
             int n = minis != null ? minis.Count : 0;
-            relatedHost.style.display = n == 0 ? DisplayStyle.None : DisplayStyle.Flex;
+            host.style.display = n == 0 ? DisplayStyle.None : DisplayStyle.Flex;
             while (miniBoxes.Count < n)
             {
                 var box = new VisualElement();
@@ -323,7 +340,7 @@ namespace SpellSimulator.UI
                 lb.AddToClassList("mini-label");
                 lb.pickingMode = PickingMode.Ignore;
                 box.Add(sk); box.Add(lb);
-                relatedHost.Add(box);
+                host.Add(box);
                 miniBoxes.Add(box); miniSketches.Add(sk); miniLabels.Add(lb);
             }
             for (int i = 0; i < miniBoxes.Count; i++)

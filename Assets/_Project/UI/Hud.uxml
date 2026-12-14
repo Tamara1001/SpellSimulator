@@ -86,17 +86,25 @@
                             <ui:VisualElement name="sketch-host" class="sketch-host" />
                             <ui:Label name="left-caption" class="caption" />
                             <ui:VisualElement name="related-host" class="related-host" picking-mode="Ignore" />
+                            <ui:Label name="examples-title" class="mini-title" />
+                            <ui:VisualElement name="examples-host" class="related-host related-host--examples" picking-mode="Ignore" />
                         </ui:VisualElement>
                         <ui:Label name="folio-left" class="folio" picking-mode="Ignore" />
                     </ui:VisualElement>
                     <ui:VisualElement name="page-right" class="page page--right">
                         <ui:VisualElement class="page-shade page-shade--right" picking-mode="Ignore" />
                         <ui:VisualElement name="right-content" class="page-content page-content--right">
-                            <ui:Label name="right-kicker" class="kicker" />
+                            <ui:VisualElement class="kicker-row" picking-mode="Ignore">
+                                <ui:Label name="right-kicker" class="kicker kicker--row" />
+                                <ui:VisualElement name="emblem-host" class="emblem-host" picking-mode="Ignore" />
+                            </ui:VisualElement>
                             <ui:Label name="right-heading" class="heading" />
                             <ui:VisualElement class="divider" />
                             <ui:Label name="right-body" class="body" />
-                            <ui:Label name="right-tip" class="tip" />
+                            <ui:VisualElement name="right-tip-box" class="tip" picking-mode="Ignore">
+                                <ui:VisualElement class="note-seal" />
+                                <ui:Label name="right-tip" class="tip-text" />
+                            </ui:VisualElement>
                             <ui:VisualElement class="page-spacer" />
                             <ui:VisualElement name="right-note" class="note">
                                 <ui:VisualElement class="note-seal" />

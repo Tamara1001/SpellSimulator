@@ -204,7 +204,7 @@ namespace SpellSimulator.EditorTools.Trailer
                         StartRecorder(Path.Combine(SessionState.GetString(KeyOut, ""), TrailerMath.SafeName(queue[index])),
                             SessionState.GetInt(KeyWidth, 1920));
                         bool vr = IsVr(currentShot);
-                        if (!string.IsNullOrEmpty(currentShot.input) && !(vr ? TrailerVrInput.BeginReplay(currentShot.input) : TrailerInput.BeginReplay(currentShot.input)))
+                        if (!string.IsNullOrEmpty(currentShot.input) && !(vr ? TrailerVrInput.BeginReplay(currentShot.input, currentShot.inputFrom, currentShot.seconds) : TrailerInput.BeginReplay(currentShot.input)))
                             AppendLog($"AVISO {queue[index]}: falta la entrada grabada «{currentShot.input}» (Trailer → Grabar entrada…); sale sin entrada");
                     }
                 }

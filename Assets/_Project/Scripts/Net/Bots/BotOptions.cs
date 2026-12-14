@@ -32,6 +32,9 @@ namespace SpellSimulator.Net.Bots
         /// <summary>Latencia simulada de ida (ms) en el transporte (solo builds de desarrollo): el viaje de ida y vuelta es el doble.</summary>
         public int LatencyMs;
 
+        /// <summary>Va por WebSocket aunque sea PC o Quest (como un navegador), para probar la mezcla de canales en una sala.</summary>
+        public bool WebSockets;
+
         public bool HasTarget => !string.IsNullOrEmpty(JoinCode) || !string.IsNullOrEmpty(DirectIp);
 
         public static BotOptions Parse(string[] args)
@@ -59,6 +62,7 @@ namespace SpellSimulator.Net.Bots
                     case "-botseconds": if (hasValue) o.Seconds = Math.Max(1f, ParseFloat(args[++i], o.Seconds)); break;
                     case "-botexpect": if (hasValue) o.ExpectRemotes = Math.Max(0, (int)ParseFloat(args[++i], 0f)); break;
                     case "-botcycles": if (hasValue) o.Cycles = Math.Max(1, (int)ParseFloat(args[++i], o.Cycles)); break;
+                    case "-botwss": o.WebSockets = true; break;
                     case "-botlog": if (hasValue) o.LogPath = args[++i]; break;
                 }
             }

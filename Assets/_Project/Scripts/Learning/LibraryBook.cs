@@ -209,13 +209,14 @@ namespace SpellSimulator.Learning
                     : info.Spells.Count > 0
                     ? $"{info.Spells.Count} hechizos explicados"
                     : info.Glyphs.Count == 1 ? "un glifo explicado" : $"{info.Glyphs.Count} glifos explicados"),
+                Related = ContentsMinis(info, lore),
                 Kicker = "Contenido",
                 Heading = info.Title,
                 Body = contents.ToString().TrimEnd(),
                 Note = (state.HasRead(bookId) ? "Ya leíste este libro. " : "") + (CountUnread() > 0 ? $"Faltan {CountUnread()} de {Total} libros por leer." : "Leíste todos los libros."),
             });
             if (!string.IsNullOrEmpty(info.IntroBody))
-                pages.Add(new UI.ReaderPage { Kicker = "Antes de empezar", Heading = info.IntroHeading ?? info.Title, Body = info.IntroBody, DropCap = true });
+                pages.Add(new UI.ReaderPage { Kicker = "Antes de empezar", Heading = info.IntroHeading ?? info.Title, Body = info.IntroBody, Related = ContentsMinis(info, lore) });
             // Paginas de texto (libro basico): el glifo solo ilustra, no se aprende.
             foreach (var p in info.Pages)
                 pages.Add(new UI.ReaderPage
@@ -234,7 +235,7 @@ namespace SpellSimulator.Learning
                     Note = state.Knows(g) ? "Ya conocías este glifo." : null,
                     Tip = lore.Tip(g),
                     Related = Minis(lore, lore.Related(g)),
-                    DropCap = lore.How(g) != null,
+                    Examples = Examples(g),
                 });
             foreach (var id in info.Spells)
             {
@@ -245,6 +246,8 @@ namespace SpellSimulator.Learning
                     Heading = SpellName(id),
                     Strokes = spell != null ? SealStrokes(spell) : null,
                     Body = spell != null ? $"{spell.Description}\n\n{spell.HowTo}" : "",
+                    Tip = spell != null && !string.IsNullOrEmpty(spell.Hint) ? spell.Hint : null,
+                    Related = spell != null ? GlyphMinis(lore, spell.GlyphIds()) : null,
                 });
             }
             foreach (var id in info.Portals)
@@ -255,12 +258,13 @@ namespace SpellSimulator.Learning
                     Kicker = "Camino",
                     Heading = PortalName(id),
                     Strokes = portal != null ? PortalStrokes(portal) : null,
+                    Related = portal != null && portal.Identity.IsValid ? GlyphMinis(lore, IdentityIds(portal)) : null,
                     Body = portal == null ? "" : "Para llegar hasta acá, girá los anillos de otro portal hasta:\n\n" + IdentityText(portal) +
                         "\n\nEl sigilo va al centro del sello y los signos sobre el anillo.",
                 });
             }
             pages.Add(BuildClosing(info, lore, state));
-            foreach (var pg in pages) { pg.Accent = info.Color; pg.HasAccent = true; }
+            foreach (var pg in pages) { pg.Accent = info.Color; pg.HasAccent = true; pg.EmblemGlyph = info.Emblem; }
             return pages;
         }
 
@@ -329,6 +333,59 @@ namespace SpellSimulator.Learning
         {
             int n = Number;
             return n > 0 && n < lore.Books.Count ? $"\n\nEl próximo libro de la biblioteca: «{lore.Books[n].Title}»." : "";
+        }
+
+        /// <summary>Hasta dos hechizos del catalogo que usan este glifo, dibujados como sello.</summary>
+        /// <summary>Indice ilustrado: un dibujito por cada glifo, hechizo o camino del libro (hasta cuatro).</summary>
+        private static List<UI.ReaderMini> ContentsMinis(BookInfo info, GlyphLore lore)
+        {
+            var list = new List<UI.ReaderMini>();
+            foreach (var g in info.Glyphs) if (list.Count < 4) list.Add(new UI.ReaderMini { GlyphId = g, Label = lore.Name(g) });
+            foreach (var id in info.Spells)
+            {
+                var spell = SpellCatalog.Shared?.Get(id);
+                if (list.Count < 4 && spell != null) list.Add(new UI.ReaderMini { Strokes = SealStrokes(spell), Label = spell.Name });
+            }
+            foreach (var id in info.Portals)
+            {
+                PortalDefinition portal = PortalKnowledge.Shared?.Find(id);
+                if (list.Count < 4 && portal != null) list.Add(new UI.ReaderMini { Strokes = PortalStrokes(portal), Label = PortalName(id) });
+            }
+            return list.Count > 0 ? list : null;
+        }
+
+        private static List<UI.ReaderMini> Examples(string glyph)
+        {
+            var cat = SpellCatalog.Shared;
+            if (cat == null) return null;
+            List<UI.ReaderMini> list = null;
+            foreach (var spell in cat.All)
+            {
+                bool uses = false;
+                foreach (var id in spell.GlyphIds()) if (id == glyph) { uses = true; break; }
+                if (!uses) continue;
+                var strokes = SealStrokes(spell);
+                if (strokes == null) continue;
+                (list ??= new List<UI.ReaderMini>()).Add(new UI.ReaderMini { Strokes = strokes, Label = spell.Name });
+                if (list.Count >= 2) break;
+            }
+            return list;
+        }
+
+        private static IEnumerable<string> IdentityIds(PortalDefinition portal)
+        {
+            yield return portal.Identity.Sigil;
+            foreach (string s in portal.Identity.Signs) yield return s;
+        }
+
+        /// <summary>Los glifos distintos que usa un sello, en miniatura (hasta cuatro).</summary>
+        private static List<UI.ReaderMini> GlyphMinis(GlyphLore lore, IEnumerable<string> ids)
+        {
+            var list = new List<UI.ReaderMini>();
+            var seen = new HashSet<string>();
+            foreach (var id in ids)
+                if (!string.IsNullOrEmpty(id) && list.Count < 4 && seen.Add(id)) list.Add(new UI.ReaderMini { GlyphId = id, Label = lore.Name(id) });
+            return list.Count > 0 ? list : null;
         }
 
         private static List<UI.ReaderMini> Minis(GlyphLore lore, string[] ids)

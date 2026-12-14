@@ -31,8 +31,10 @@ namespace SpellSimulator.UI
         /// <summary>Color del libro: acentua rotulo, nota y regla. Solo vale con <see cref="HasAccent"/>.</summary>
         public Color Accent;
         public bool HasAccent;
-        /// <summary>Capitular: la primera letra del cuerpo grande.</summary>
-        public bool DropCap;
+        /// <summary>Glifo que se dibuja chico junto al rotulo de la hoja derecha (emblema del libro).</summary>
+        public string EmblemGlyph;
+        /// <summary>«Se usa en»: sellos de hechizos de ejemplo bajo los parientes.</summary>
+        public List<ReaderMini> Examples;
     }
 
     /// <summary>Miniatura de la pagina izquierda: un glifo del diccionario o trazos propios (sello), con su nombre.</summary>

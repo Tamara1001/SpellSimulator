@@ -51,9 +51,9 @@ namespace SpellSimulator.Player
             for (int i = 0; i < 2; i++)
             {
                 if (views[i] == null) continue;
-                Destroy(views[i].Root);
-                Destroy(views[i].Anchor.gameObject);
-                Destroy(views[i].Knob.gameObject);
+                if (views[i].Root != null) Destroy(views[i].Root);
+                if (views[i].Anchor != null) Destroy(views[i].Anchor.gameObject); // al cerrar el juego ya pueden no estar
+                if (views[i].Knob != null) Destroy(views[i].Knob.gameObject);
             }
             if (skin != null) Destroy(skin);
         }

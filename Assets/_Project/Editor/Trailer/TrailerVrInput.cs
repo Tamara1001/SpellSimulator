@@ -11,44 +11,6 @@ using SpellSimulator.Trailer;
 
 namespace SpellSimulator.EditorTools.Trailer
 {
-    /// <summary>Un mando en un cuadro: botones, ejes, poses de Input System y la pose local de su transform en el rig.</summary>
-    [Serializable]
-    public struct VrControllerFrame
-    {
-        public float grip, trigger, stickX, stickY;
-        /// <summary>1 primario (A/X), 2 secundario (B/Y), 4 menú, 8 clic del stick, 16 rastreado.</summary>
-        public int buttons;
-        public Vector3 devicePos, pointerPos, localPos;
-        public Quaternion deviceRot, pointerRot, localRot;
-    }
-
-    /// <summary>Una mano rastreada en un cuadro: juntas en espacio de rastreo (vacío si no se leyó).</summary>
-    [Serializable]
-    public struct VrHandFrame
-    {
-        public bool tracked;
-        public Vector3[] joints;
-    }
-
-    [Serializable]
-    public struct VrInputFrame
-    {
-        /// <summary>Segundos desde que empezó la grabación (reales: el visor no corre a 60 fps).</summary>
-        public float t;
-        public Vector3 headPos;
-        public Quaternion headRot;
-        public bool anyHand, anyController;
-        public VrControllerFrame left, right;
-        public VrHandFrame leftHand, rightHand;
-    }
-
-    [Serializable]
-    public sealed class VrInputRecording
-    {
-        public int version = 1;
-        public List<VrInputFrame> frames = new List<VrInputFrame>();
-    }
-
     /// <summary>
     /// Entrada de VR del trailer (Docs/TRAILER_PLAN.md, parte 5). Graba, con el visor por Link, la cabeza, los dos mandos (botones,
     /// ejes y poses) y las manos rastreadas (juntas), cuadro a cuadro con su tiempo. Al reproducir sin visor (rig de VR simulado) los
@@ -84,6 +46,9 @@ namespace SpellSimulator.EditorTools.Trailer
         private static float[] playTimes;
         private static float playStart = -1f;
         private static int playFrames;
+        private static int nextGrab;
+        /// <summary>Cuánto antes de agarrarlo se deja el objeto donde estaba al grabar (s).</summary>
+        private const float GrabLead = 0.25f;
         private static readonly InputDevice[] playDevices = new InputDevice[2];
 
         public static bool Recording => recordingOn;
@@ -92,7 +57,10 @@ namespace SpellSimulator.EditorTools.Trailer
         public static int Frames => recording != null ? recording.frames.Count : playFrames;
 
         public static string PathOf(string name) => Path.Combine(ProjectRoot, TrailerInput.InputDir, TrailerMath.SafeName(name) + ".vrinput.json");
-        public static bool Exists(string name) => !string.IsNullOrEmpty(name) && File.Exists(PathOf(name));
+        /// <summary>Toma grabada en el propio visor (VrTakeRecorder), bajada a <c>Recordings/</c>: el «input» de la toma es su ruta con .vrtake.</summary>
+        public static bool IsHeadsetTake(string name) => !string.IsNullOrEmpty(name) && name.EndsWith(VrTake.Extension, StringComparison.OrdinalIgnoreCase);
+        private static string TakePath(string name) => Path.Combine(ProjectRoot, "Recordings", name);
+        public static bool Exists(string name) => !string.IsNullOrEmpty(name) && File.Exists(IsHeadsetTake(name) ? TakePath(name) : PathOf(name));
 
         // ================================================================ grabar
 
@@ -109,53 +77,8 @@ namespace SpellSimulator.EditorTools.Trailer
         private static void Capture()
         {
             if (!recordingOn || !Application.isPlaying) return;
-            var frame = new VrInputFrame { t = Time.unscaledTime - recordStart, headRot = Quaternion.identity };
-            Camera head = Camera.main;
-            if (head != null) { frame.headPos = head.transform.localPosition; frame.headRot = head.transform.localRotation; }
-            VrHandInput hands = UnityEngine.Object.FindFirstObjectByType<VrHandInput>();
-            frame.left = ReadController(false, hands != null ? hands.Controller(0) : null);
-            frame.right = ReadController(true, hands != null ? hands.Controller(1) : null);
-            if (hands != null)
-            {
-                frame.anyHand = hands.AnyHandSeen;
-                frame.anyController = hands.AnyControllerSeen;
-                frame.leftHand = ReadHand(hands, false);
-                frame.rightHand = ReadHand(hands, true);
-            }
+            VrInputFrame frame = VrTake.Sample(Time.unscaledTime - recordStart, UnityEngine.Object.FindFirstObjectByType<VrHandInput>(), Camera.main);
             recording.frames.Add(frame);
-        }
-
-        private static VrControllerFrame ReadController(bool right, Transform transform)
-        {
-            var f = new VrControllerFrame { deviceRot = Quaternion.identity, pointerRot = Quaternion.identity, localRot = Quaternion.identity };
-            if (transform != null) { f.localPos = transform.localPosition; f.localRot = transform.localRotation; }
-            XRController device = right ? XRController.rightHand : XRController.leftHand;
-            if (device == null) return f;
-            f.grip = Axis(device, "grip");
-            f.trigger = Axis(device, "trigger");
-            Vector2 stick = device.TryGetChildControl<Vector2Control>("thumbstick")?.ReadValue() ?? Vector2.zero;
-            f.stickX = stick.x; f.stickY = stick.y;
-            if (Axis(device, "primaryButton") > 0.5f) f.buttons |= 1;
-            if (Axis(device, "secondaryButton") > 0.5f) f.buttons |= 2;
-            if (Axis(device, "menu") > 0.5f || Axis(device, "menuButton") > 0.5f) f.buttons |= 4;
-            if (Axis(device, "thumbstickClicked") > 0.5f) f.buttons |= 8;
-            if (Axis(device, "isTracked") > 0.5f) f.buttons |= 16;
-            f.devicePos = device.TryGetChildControl<Vector3Control>("devicePosition")?.ReadValue() ?? Vector3.zero;
-            f.deviceRot = device.TryGetChildControl<QuaternionControl>("deviceRotation")?.ReadValue() ?? Quaternion.identity;
-            f.pointerPos = device.TryGetChildControl<Vector3Control>("pointerPosition")?.ReadValue() ?? f.devicePos;
-            f.pointerRot = device.TryGetChildControl<QuaternionControl>("pointerRotation")?.ReadValue() ?? f.deviceRot;
-            return f;
-        }
-
-        private static float Axis(InputDevice device, string name) => device.TryGetChildControl<AxisControl>(name)?.ReadValue() ?? 0f;
-
-        private static VrHandFrame ReadHand(VrHandInput hands, bool right)
-        {
-            VrHandInput.Hand hand = hands.Get(right);
-            if (!PlatformDetector.HandsActive || !hand.Tracked) return new VrHandFrame { joints = new Vector3[0] };
-            var joints = new Vector3[VrHandInput.JointCount];
-            Array.Copy(hand.Joints, joints, joints.Length);
-            return new VrHandFrame { tracked = true, joints = joints };
         }
 
         public static int EndRecording(string name)
@@ -173,10 +96,11 @@ namespace SpellSimulator.EditorTools.Trailer
 
         // ================================================================ reproducir
 
-        public static bool BeginReplay(string name)
+        public static bool BeginReplay(string name, float from = 0f, float seconds = 0f)
         {
             Stop();
             if (!Exists(name)) return false;
+            if (IsHeadsetTake(name)) return BeginReplay(VrTake.Slice(VrTake.Load(TakePath(name)), from, seconds));
             return BeginReplay(JsonUtility.FromJson<VrInputRecording>(File.ReadAllText(PathOf(name))));
         }
 
@@ -190,6 +114,7 @@ namespace SpellSimulator.EditorTools.Trailer
             for (int i = 0; i < playTimes.Length; i++) playTimes[i] = source.frames[i].t;
             playStart = -1f;
             playFrames = 0;
+            nextGrab = 0;
             InputSystem.RegisterLayout(LayoutJson);
             for (int i = 0; i < 2; i++)
             {
@@ -214,6 +139,8 @@ namespace SpellSimulator.EditorTools.Trailer
 
             VrHandInput hands = UnityEngine.Object.FindFirstObjectByType<VrHandInput>();
             Camera head = Camera.main;
+            if (a.hasSpace && !ended) CorrectBody(head, Vector3.Lerp(a.spacePos, b.hasSpace ? b.spacePos : a.spacePos, u), Mathf.LerpAngle(a.spaceYaw, b.hasSpace ? b.spaceYaw : a.spaceYaw, u));
+            PlaceGrabs(t);
             if (head != null)
             {
                 head.transform.localPosition = Vector3.Lerp(a.headPos, b.headPos, u);
@@ -226,6 +153,46 @@ namespace SpellSimulator.EditorTools.Trailer
             VrHandInput.ReplayAnyController = a.anyController;
             FeedHand(0, a.leftHand, b.leftHand, u);
             FeedHand(1, a.rightHand, b.rightHand, u);
+        }
+
+        /// <summary>
+        /// Lleva el cuerpo a donde estaba al grabar: los sticks lo mueven igual, pero con otra versión del juego (o a otros cuadros por segundo)
+        /// se iría corriendo y la mano no llegaría a las cosas.
+        /// </summary>
+        private static void CorrectBody(Camera head, Vector3 wantPos, float wantYaw)
+        {
+            Transform space = head != null ? head.transform.parent : null;
+            Transform root = SpellSimulator.Core.PlayerRegistry.Local?.Root;
+            if (space == null || root == null) return;
+            VrTake.Correction(root.position, root.eulerAngles.y, space.position, space.eulerAngles.y, wantPos, wantYaw, out Vector3 pos, out float yaw);
+            if ((pos - root.position).sqrMagnitude < 0.000025f && Mathf.Abs(Mathf.DeltaAngle(root.eulerAngles.y, yaw)) < 0.1f) return;
+            Quaternion rot = Quaternion.Euler(0f, yaw, 0f);
+            if (root.TryGetComponent(out Rigidbody body)) { body.position = pos; body.rotation = rot; }
+            root.SetPositionAndRotation(pos, rot);
+        }
+
+        /// <summary>Deja cada objeto donde estaba justo antes de que Tamara lo agarrara (la física no repite igual).</summary>
+        private static void PlaceGrabs(float t)
+        {
+            while (nextGrab < playing.grabs.Count && playing.grabs[nextGrab].t - GrabLead <= t)
+            {
+                VrTakeGrab g = playing.grabs[nextGrab++];
+                Transform best = null;
+                float bestSqr = float.MaxValue;
+                foreach (Rigidbody body in UnityEngine.Object.FindObjectsByType<Rigidbody>(FindObjectsSortMode.None))
+                {
+                    if (!g.path.EndsWith(body.name, StringComparison.Ordinal) || VrTakeRecorder.PathOf(body.transform) != g.path) continue;
+                    float sqr = (body.position - g.position).sqrMagnitude;
+                    if (sqr < bestSqr) { bestSqr = sqr; best = body.transform; }
+                }
+                if (best == null) { Debug.LogWarning("[Trailer] la toma agarra algo que ya no existe: " + g.path); continue; }
+                if (bestSqr < 0.0004f || (best.TryGetComponent(out SpellSimulator.World.Holdable held) && held.IsHeld)) continue;
+                Rigidbody rb = best.GetComponent<Rigidbody>();
+                if (!rb.isKinematic) { rb.linearVelocity = Vector3.zero; rb.angularVelocity = Vector3.zero; }
+                rb.position = g.position;
+                rb.rotation = g.rotation;
+                best.SetPositionAndRotation(g.position, g.rotation);
+            }
         }
 
         private static void FeedController(int index, VrControllerFrame a, VrControllerFrame b, float u, bool ended, Transform transform)

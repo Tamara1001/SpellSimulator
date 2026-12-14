@@ -13,8 +13,8 @@ namespace SpellSimulator.Net
     public enum NetState { Offline, Connecting, Hosting, Joined, Failed }
 
     /// <summary>
-    /// Sesion de red (F1 de MULTIPLAYER_PLAN): crea o se une a una partida por codigo de Relay (transporte WebSocket/wss, para que
-    /// PC, Quest y WebGL jueguen juntos) o por IP directa (pruebas locales sin nube). Crea en tiempo de ejecucion el NetworkManager
+    /// Sesion de red (F1 de MULTIPLAYER_PLAN): crea o se une a una partida por codigo de Relay (red31: UDP cifrado en PC y Quest,
+    /// WebSocket en WebGL; Relay los mezcla en la misma sala) o por IP directa (pruebas locales sin nube). Crea en tiempo de ejecucion el NetworkManager
     /// con el avatar de red de <c>Resources/Net/NetPlayer</c>; no hace falta nada en la escena.
     /// </summary>
     public sealed class NetSession : MonoBehaviour
@@ -79,6 +79,9 @@ namespace SpellSimulator.Net
 
         /// <summary>Perfil de autenticacion (solo letras, numeros, - y _; max. 30). Vacio = el predeterminado. Los bots usan uno cada uno: varios ejecutables en la misma PC comparten el inicio de sesion anonimo guardado y Relay los tomaria por el mismo jugador.</summary>
         public static string AuthProfile { get; set; } = "";
+
+        /// <summary>Obliga a usar WebSocket también en PC y Quest (pruebas de la mezcla de canales; los bots con «-botwss»).</summary>
+        public static bool ForceWebSockets { get; set; }
 
         /// <summary>Latencia simulada de ida (ms) en el transporte, para probar con retraso (solo editor y builds de desarrollo).</summary>
         public static int SimulatedLatencyMs { get; set; }
@@ -215,11 +218,12 @@ namespace SpellSimulator.Net
             if (!BeginConnect()) return false;
             try
             {
-                UseTransport(CreateNetworkManager(), true);
                 await EnsureServicesAsync();
-                StampHello(NetworkManager.Singleton);
-                var options = new SessionOptions { MaxPlayers = maxPlayers, Name = NetRoomPick.RoomName(PlayerName), IsPrivate = isPrivate, SessionProperties = new Dictionary<string, SessionProperty> { { NetLinkMath.RoomProtocolKey, new SessionProperty(NetLinkMath.ProtocolVersion.ToString(), VisibilityPropertyOptions.Public) } } }.WithRelayNetwork().WithNetworkOptions(WssOptions());
-                session = await MultiplayerService.Instance.CreateSessionAsync(options);
+                session = await WithFallbackAsync(webSockets =>
+                {
+                    var options = new SessionOptions { MaxPlayers = maxPlayers, Name = NetRoomPick.RoomName(PlayerName), IsPrivate = isPrivate, SessionProperties = new Dictionary<string, SessionProperty> { { NetLinkMath.RoomProtocolKey, new SessionProperty(NetLinkMath.ProtocolVersion.ToString(), VisibilityPropertyOptions.Public) } } }.WithRelayNetwork().WithNetworkOptions(OptionsFor(webSockets));
+                    return AsSession(MultiplayerService.Instance.CreateSessionAsync(options));
+                });
                 WarnIfOffMainThread("HostAsync");
                 HookSession(session);
                 JoinCode = session.Code ?? "";
@@ -237,10 +241,8 @@ namespace SpellSimulator.Net
             if (!BeginConnect()) return false;
             try
             {
-                UseTransport(CreateNetworkManager(), true);
                 await EnsureServicesAsync();
-                StampHello(NetworkManager.Singleton);
-                session = await MultiplayerService.Instance.JoinSessionByCodeAsync(RoomCodeMath.Normalize(code), new JoinSessionOptions().WithNetworkOptions(WssOptions()));
+                session = await WithFallbackAsync(webSockets => MultiplayerService.Instance.JoinSessionByCodeAsync(RoomCodeMath.Normalize(code), new JoinSessionOptions().WithNetworkOptions(OptionsFor(webSockets))));
                 WarnIfOffMainThread("JoinAsync");
                 HookSession(session);
                 JoinCode = session.Code ?? code;
@@ -305,10 +307,8 @@ namespace SpellSimulator.Net
             if (!BeginConnect()) return false;
             try
             {
-                UseTransport(CreateNetworkManager(), true);
                 await EnsureServicesAsync();
-                StampHello(NetworkManager.Singleton);
-                session = await MultiplayerService.Instance.JoinSessionByIdAsync(sessionId, new JoinSessionOptions().WithNetworkOptions(WssOptions()));
+                session = await WithFallbackAsync(webSockets => MultiplayerService.Instance.JoinSessionByIdAsync(sessionId, new JoinSessionOptions().WithNetworkOptions(OptionsFor(webSockets))));
                 WarnIfOffMainThread("JoinByIdAsync");
                 HookSession(session);
                 JoinCode = session.Code ?? "";
@@ -431,7 +431,7 @@ namespace SpellSimulator.Net
             return true;
         }
 
-        /// <summary>Relay va por WebSocket (wss): el transporte tiene que tenerlo activo antes de arrancar. La IP directa de pruebas va por UDP.</summary>
+        /// <summary>El transporte tiene que saber si va por WebSocket antes de arrancar. La IP directa de pruebas va por UDP.</summary>
         private static void UseTransport(NetworkManager nm, bool webSockets)
         {
             if (nm == null) throw new InvalidOperationException("sin avatar de red");
@@ -439,8 +439,47 @@ namespace SpellSimulator.Net
             t.UseWebSockets = webSockets;
         }
 
-        /// <summary>Todos van por WebSocket seguro (wss): es lo unico que entiende WebGL, y los demas deben usar el mismo transporte.</summary>
-        private static NetworkOptions WssOptions() => new NetworkOptions { RelayProtocol = RelayProtocol.WSS };
+        /// <summary>En WebGL, y en el editor con la plataforma WebGL elegida, el paquete de Unity solo arma salas por WebSocket.</summary>
+#if UNITY_WEBGL
+        public const bool OnlyWebSockets = true;
+#else
+        public const bool OnlyWebSockets = false;
+#endif
+
+        private static async Task<ISession> AsSession(Task<IHostSession> created) => await created;
+
+        private static NetworkOptions OptionsFor(bool webSockets) => new NetworkOptions { RelayProtocol = webSockets ? RelayProtocol.WSS : RelayProtocol.DTLS };
+
+        /// <summary>
+        /// red31: cada máquina habla con Relay por su propio canal y Relay los mezcla en la misma sala. WebGL solo entiende WebSocket; PC y Quest
+        /// van por UDP cifrado (DTLS): por WebSocket el Quest recibía la aceptación del anfitrión cortada y no podía entrar a ninguna sala. Si
+        /// la red bloquea UDP (escuelas, oficinas) se reintenta una vez por WebSocket.
+        /// </summary>
+        private static async Task<ISession> WithFallbackAsync(Func<bool, Task<ISession>> connect)
+        {
+            bool webSockets = NetLinkMath.PrefersWebSockets(OnlyWebSockets, ForceWebSockets);
+            for (int attempt = 0; ; attempt++)
+            {
+                UseTransport(CreateNetworkManager(), webSockets);
+                StampHello(NetworkManager.Singleton);
+                try
+                {
+                    ISession joined = await connect(webSockets);
+                    Debug.Log("[Net] canal de Relay: " + (webSockets ? "WebSocket (WSS)" : "UDP cifrado (DTLS)") + ".");
+                    return joined;
+                }
+                catch (SessionException e) when (NetLinkMath.RetryWithWebSockets(attempt, webSockets, e.Error == SessionError.NetworkManagerStartFailed || e.Error == SessionError.NetworkSetupFailed,
+                    NetworkManager.Singleton != null ? ServerPart(NetworkManager.Singleton.DisconnectReason) : ""))
+                {
+                    Report("no pude conectar por UDP (" + e.Message + "): reintento por WebSocket.");
+                }
+                webSockets = true;
+                // El NetworkManager se apaga en el cuadro siguiente: hay que esperarlo antes de volver a arrancarlo.
+                for (int i = 0; i < 100 && NetworkManager.Singleton != null && (NetworkManager.Singleton.ShutdownInProgress || NetworkManager.Singleton.IsListening); i++)
+                    await Task.Yield();
+                await Task.Delay(Application.platform == RuntimePlatform.WebGLPlayer ? 0 : 1000); // el servicio de salas limita los pedidos seguidos
+            }
+        }
 
         private static async Task EnsureServicesAsync()
         {
@@ -491,6 +530,18 @@ namespace SpellSimulator.Net
             catch (Exception e) { Debug.LogWarning("[Net] al soltar la sala perdida: " + e.Message); }
         }
 
+#if UNITY_WEBGL && !UNITY_EDITOR
+        [System.Runtime.InteropServices.DllImport("__Internal")]
+        private static extern void SpellSim_KeepAlive(int on);
+#endif
+        /// <summary>red31: en el navegador, con sala abierta, el juego sigue andando aunque la pestaña quede oculta (si no, Relay lo corta).</summary>
+        private static void KeepBrowserAlive(bool on)
+        {
+#if UNITY_WEBGL && !UNITY_EDITOR
+            SpellSim_KeepAlive(on ? 1 : 0);
+#endif
+        }
+
         private void SetState(NetState s)
         {
             if (s == NetState.Hosting || s == NetState.Joined) connectedAt = DateTime.UtcNow;
@@ -520,6 +571,7 @@ namespace SpellSimulator.Net
             if (pendingChanged)
             {
                 pendingChanged = false;
+                KeepBrowserAlive(InRoom);
                 if (IsConnected && GetComponent<NetHud>() == null) gameObject.AddComponent<NetHud>();
                 Changed?.Invoke();
             }
@@ -587,6 +639,7 @@ namespace SpellSimulator.Net
             JoinCode = "";
             State = NetState.Failed;
             pendingChanged = false;
+            KeepBrowserAlive(false);
             Changed?.Invoke();
             Disconnected?.Invoke(shown);
         }

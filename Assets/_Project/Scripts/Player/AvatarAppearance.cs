@@ -13,6 +13,9 @@ namespace SpellSimulator.Player
         private static AvatarCatalog catalog;
         private static AvatarCatalog Catalog => catalog != null ? catalog : catalog = AvatarCatalog.Load();
         internal const int DefaultSkin = 2;
+        // Aspecto de fábrica (Tamara, 2026-12-14): pelo negro y corto, y los colores de los aprendices de Witch Hat Atelier
+        // (vestido crema, capa y sombrero verde azulado). Orden de AvatarOption: pelo, cara, color de pelo, túnica, capa, piel.
+        private static readonly int[] Defaults = { 1, 0, 6, 0, 1, DefaultSkin };
         private static readonly string[] Keys =
             { "Avatar.Hair", "Avatar.Face", "Avatar.HairColor", "Avatar.Tunic", "Avatar.Cape", "Avatar.Skin" };
         private static readonly int BaseColor = Shader.PropertyToID("_BaseColor");
@@ -92,7 +95,9 @@ namespace SpellSimulator.Player
         }
 
         internal static int Current(AvatarOption option) =>
-            Mathf.Clamp(PlayerPrefs.GetInt(Keys[(int)option], option == AvatarOption.Skin ? DefaultSkin : 0), 0, Count(option) - 1);
+            Mathf.Clamp(PlayerPrefs.GetInt(Keys[(int)option], Default(option)), 0, Count(option) - 1);
+
+        internal static int Default(AvatarOption option) => Defaults[(int)option];
 
         internal static int Cycle(int current, int direction, int count) =>
             count > 0 ? ((current + direction) % count + count) % count : 0;

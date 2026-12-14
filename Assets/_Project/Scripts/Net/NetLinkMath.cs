@@ -32,7 +32,7 @@ namespace SpellSimulator.Net
 
         private static string VersionLabel(in Hello h) => "v" + h.Protocol + (string.IsNullOrEmpty(h.Build) ? "" : " · build " + h.Build);
 
-        /// <summary>Relay (WSS) corta a un jugador que no manda nada durante ~10 s: una pausa del visor más larga casi seguro lo desconectó.</summary>
+        /// <summary>Relay corta a un jugador que no manda nada durante ~10 s: una pausa del visor más larga casi seguro lo desconectó.</summary>
         public const float RelayIdleSeconds = 10f;
         /// <summary>Un corte sin motivo a menos de esto de conectar suele ser versión distinta o un error al aparecer el avatar.</summary>
         public const float EarlyDropSeconds = 5f;
@@ -40,6 +40,16 @@ namespace SpellSimulator.Net
         public const float RecentPauseSeconds = 90f;
         /// <summary>Un hueco entre cuadros de al menos esto se anota como congelamiento (red25b): pausa, pestaña oculta o tirón.</summary>
         public const float FreezeSeconds = 2f;
+
+        /// <summary>red31: canal con Relay. El navegador solo entiende WebSocket; PC y Quest van por UDP cifrado salvo que se fuerce.</summary>
+        public static bool PrefersWebSockets(bool browser, bool forced) => browser || forced;
+
+        /// <summary>
+        /// ¿Reintentar por WebSocket? Solo tras el primer intento por UDP, si lo que falló fue la conexión (no un código malo) y el anfitrión
+        /// no mandó un motivo de rechazo: insistir con otra versión del juego daría lo mismo.
+        /// </summary>
+        public static bool RetryWithWebSockets(int attempt, bool usedWebSockets, bool connectionFailed, string hostReason)
+            => attempt == 0 && !usedWebSockets && connectionFailed && string.IsNullOrEmpty(hostReason);
 
         private const char Sep = '|';
         private const int MaxField = 40;

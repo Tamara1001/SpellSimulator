@@ -24,6 +24,8 @@ namespace SpellSimulator.Learning
         public string IntroHeading, IntroBody;
         /// <summary>Consejo de cierre opcional («Lo que aprendiste»).</summary>
         public string Outro;
+        /// <summary>Glifo del diccionario que se dibuja chico junto al rotulo de cada hoja (el «sello» del libro).</summary>
+        public string Emblem;
     }
 
     /// <summary>Pagina de texto de un libro (Data/Lore/glifos.json, "pages": titulo, cuerpo y glifo de ilustracion opcional).</summary>
@@ -76,6 +78,7 @@ namespace SpellSimulator.Learning
                     info.IntroHeading = (string)b["introHeading"];
                     info.IntroBody = (string)b["introBody"];
                     info.Outro = (string)b["outro"];
+                    info.Emblem = (string)b["emblem"];
                     if (b["glyphs"] is JArray ids) foreach (var id in ids) info.Glyphs.Add((string)id);
                     if (b["spells"] is JArray spells) foreach (var id in spells) info.Spells.Add((string)id);
                     if (b["portals"] is JArray portals) foreach (var id in portals) info.Portals.Add((string)id);

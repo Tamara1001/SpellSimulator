@@ -238,6 +238,16 @@ namespace SpellSimulator.Rendering
             }
         }
 
+        /// <summary>[Medición, GraphicsBench] Pone un preset y opciones solo en esta corrida: no escribe PlayerPrefs.</summary>
+        internal static void ForceForRun(int preset, int[] forced)
+        {
+            _ = CurrentPreset; // deja anotado el visor: si no, la próxima lectura volvería a lo guardado
+            cached = GraphicsOptions.ClampPreset(preset, Platform);
+            for (int i = 0; i < choices.Length; i++) choices[i] = i < forced.Length ? forced[i] : GraphicsOptions.Auto;
+            profileValid = false;
+            Changed?.Invoke(Current);
+        }
+
         /// <summary>Preset siguiente (o anterior) de la plataforma, dando la vuelta.</summary>
         public static int NextPreset(int dir) => GraphicsOptions.Step(CurrentPreset, dir, GraphicsOptions.PresetCount(Platform));
 

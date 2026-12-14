@@ -8,6 +8,12 @@ Al resolver uno, no lo borres: marcalo resuelto y explicá cómo.
 
 ## Abiertos
 
+### KI-253
+🔴 `abierto 2026-12-14 (red31)` — **El Quest 3 no llega a 72 cuadros y marea.** Medido con `-gfxbench`, placa al 98 %, nexo / pradera: Alto 23 / 19, Medio 34 / 27, Bajo 41 / 32, Medio sin post-proceso 43 / 30, Medio al 70 % de resolución 46 / 33, todo al mínimo 53 / sin medir. No es solo el post-proceso: pesa la escena. Desde la pradera hay ~1600 renderers y 374 mil triángulos en vista, y `InkOutline` los vuelve a dibujar aunque el contorno esté en 0. Falta la segunda medición, por partes (casco de tinta, MSAA, luces, follaje, objetos chicos, shader simple). La primera se cortó: visor a 48 °C y 23 % de batería.
+
+### KI-254
+🟡 `abierto 2026-12-14 (red31)` — **Magenta en el editor con la plataforma en Android.** Una variante de `StylizedLit` da un error interno del compilador D3D11 (X8000, línea 300). En el visor se ve bien. Para renderizar el trailer, probar con la plataforma en PC o WebGL.
+
 ### KI-252
 🟡 `investigado 2026-12-10 (torre24), sin cambio de código` — **Las sogas de los tutoriales de la torre «desaparecen de la nada».** Medido en Play: no las toca `FarFreeze` (solo congela `Rigidbody` de `Movable`; las sogas son mallas sin cuerpo ni LOD), nada las destruye y se quedan quietas con la torre activa (`Begin()`, jugador en la planta baja y en el piso 1, 8 s). Lo único que las apaga es `TutorialFloorGuide.Refresh`: cada soga `i` cae al cumplirse la estación `i` (por diseño) y **todas** caen si `TowerTutorial.IsActive` es falso (tutorial salteado, terminado o sin `Begin()`, como al arrancar con el tutorial ya visto). Sospechosas de caer «solas»: estaciones que se cumplen sin querer (el libro `basics` ya leído en una partida anterior cumple la 2; agarrar cualquiera de los objetos de la estación 1). Falta reproducirlo con Tamara para ver qué paso la dejó sin soga.
 

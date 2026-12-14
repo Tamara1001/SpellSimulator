@@ -5,6 +5,23 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-14 — Red en el Quest, tomas grabadas en el visor, medición gráfica y aspecto por defecto (red31)
+
+- **Red:** PC y Quest van por DTLS (UDP) y reintentan una vez por WebSocket si falla; la web sigue por WSS. Las dos conviven en una sala (`NetSession.WithFallbackAsync`, `NetLinkMath`). Antes el Quest entraba y a los ~10 s se rendía. Probado: Quest (cliente) en sala de la PC, 98 s y 200 s sin cortes. Sin probar: dos visores.
+- **Web:** con sala abierta y la pestaña oculta, un Worker mantiene el juego (`BackgroundKeepAlive`). **Sin probar en el navegador.** `-botwss` fuerza WSS en el bot.
+- **Trailer:** `VrTakeRecorder` graba en el visor cabeza, mandos, manos, posición y agarres (`-grabar` por adb o `grabar.txt`), en `tomas/*.vrtake`. Se bajan a `Recordings/` y la toma usa esa ruta como `input` (con `inputFrom`). Probado con el bot: la repetición terminó en el mismo punto. Sin probar con manos, botones ni agarres.
+- **Medición:** `-gfxbench` recorre lugares y ajustes y escribe `[GfxBench]`; `-gfx "preset=1,Bloom=0"` fuerza ajustes sin guardarlos. Resultados en KI-253.
+- **Aspecto por defecto:** pelo negro corto, túnica crema, capa y sombrero verde azulado (falta que Tamara confirme los colores).
+- Excepción al cerrar el juego en el visor (`VrHandSkeleton.OnDestroy`). EditMode 2210/2210. Smoke sin correr. Docs: KNOWN_ISSUES (KI-253, KI-254).
+
+## 2026-12-14 — Libros: más texto con vida, más dibujitos y sin «Colofón» (libros31)
+
+- Los 15 libros de la biblioteca tienen apertura, texto de la maestra por glifo (`how`), nota al margen cada tanto (`tip`), parientes (`related`), consejo de cierre (`outro`) y emblema (`emblem`) en `Data/Lore/glifos.json` (campos opcionales; el texto corto `text` sigue para el grimorio). Borrador y script de fusión en `Docs/libros_borrador/`.
+- Lector de PC (`BookReaderUI`, `SpellUI.uss`, `Hud.uxml`): letra más grande (cuerpo 27 px, título 44 px), emblema del libro junto al rótulo, miniaturas de parientes y «Se usa en» (sellos de hechizos de ejemplo), índice ilustrado, nota de la maestra con sello y color del libro. Páginas de hechizos y portales muestran los glifos que usan; las de hechizos, la pista del hechizo.
+- Se quitó el «Colofón / Fin del tratado»: la última hoja es «Lo que aprendiste» con lo del libro dibujado, un consejo y el libro que sigue. La portada dice «LIBRO», no «TRATADO».
+- VR: la nota al margen se suma al texto de la hoja; las miniaturas y el tamaño de letra en VR quedan pendientes.
+- `LibraryBook.SetBook` limpia el cache del libro (útil para el harness).
+
 ## 2026-12-10 — Torre: plumas, cartel de la piedra, sin sellos ni mapa en la salida (torre24)
 
 - Plumas: en el piso de dibujo quedan dos (atril del sigilo y atril de la piedra) y en la planta baja una a cada lado del caballete de la puerta (antes una por atril). Los tutoriales externos conservan su pluma por estación (`MapTutorialStations`). El chequeo `plumas26` del smoke pide dentro de la torre una pluma a < 12 m y en el mismo piso.

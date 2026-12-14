@@ -80,5 +80,23 @@ namespace SpellSimulator.Tests
             StringAssert.Contains("Versión de red", NetLinkMath.DescribeJoinFailure("Versión de red distinta: la sala es v2"));
             StringAssert.StartsWith("No se pudo entrar", NetLinkMath.DescribeJoinFailure("algo raro"));
         }
+
+        [Test]
+        public void RelayChannel_BrowserUsesWebSockets_NativeUsesUdp()
+        {
+            Assert.IsTrue(NetLinkMath.PrefersWebSockets(true, false));
+            Assert.IsFalse(NetLinkMath.PrefersWebSockets(false, false));
+            Assert.IsTrue(NetLinkMath.PrefersWebSockets(false, true));
+        }
+
+        [Test]
+        public void RelayChannel_RetriesOnceAndOnlyIfTheConnectionFailed()
+        {
+            Assert.IsTrue(NetLinkMath.RetryWithWebSockets(0, false, true, ""));
+            Assert.IsFalse(NetLinkMath.RetryWithWebSockets(1, true, true, ""), "una sola vez");
+            Assert.IsFalse(NetLinkMath.RetryWithWebSockets(0, true, true, ""), "ya iba por WebSocket");
+            Assert.IsFalse(NetLinkMath.RetryWithWebSockets(0, false, false, ""), "código malo: no es el canal");
+            Assert.IsFalse(NetLinkMath.RetryWithWebSockets(0, false, true, "otra versión"), "el anfitrión lo rechazó");
+        }
     }
 }

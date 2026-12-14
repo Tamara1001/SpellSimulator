@@ -1,0 +1,284 @@
+{
+  "_comment": "Borrador (fuera de Assets) de los textos nuevos de los libros. merge.js lo funde en Assets/_Project/Data/Lore/glifos.json: glyphs -> how/tip/related; books -> introHeading/introBody/outro. Voz: maestra de Atelier, poco texto, una nota al margen cada tanto.",
+  "glyphs": {
+    "magic_circle": {
+      "how": "El círculo es el abrazo del sello: lo encierra todo. Dibujalo primero, casi cerrado y con un huequito. La magia no corre hasta que lo cerrás vos, a mano, de un solo trazo.",
+      "tip": "Nota de la maestra: si el círculo queda abierto, el hechizo se queda dormido. Cerralo al final y recién entonces despierta.",
+      "related": [
+        "column",
+        "fire",
+        "water"
+      ]
+    },
+    "column": {
+      "how": "La columna es el motor del sello. Empuja desde su barra corta hacia la punta. Dos enfrentadas hacia adentro hacen un chorro; hacia afuera, un abanico; en molinete, un remolino.",
+      "tip": "Nota de la maestra: hacia dónde mira la punta importa tanto como dibujarla bien. Si una es más larga, el chorro se inclina.",
+      "related": [
+        "dispersion",
+        "convergence",
+        "levitation"
+      ]
+    },
+    "light": {
+      "how": "La luz es una llama que aprendió a brillar sin quemar. Pariente del fuego: ilumina y calienta apenas. Dibujala con calma, como quien enciende una vela en la mano.",
+      "related": [
+        "fire",
+        "crystal",
+        "aeroform"
+      ]
+    },
+    "crystal": {
+      "how": "El cristal es tierra con paciencia: forma cristales que brillan. Con columnas hacia afuera estalla en esquirlas. Dibujalo con aristas firmes y limpias.",
+      "tip": "Nota de la maestra: el cristal parece frágil, pero cuesta mucho romperlo. Respetalo.",
+      "related": [
+        "earth",
+        "light",
+        "crush"
+      ]
+    },
+    "aeroform": {
+      "how": "La aeroforma crea aire, pero no lo mueve por sí sola: necesita signos que la dirijan. Es como una respiración que espera instrucciones. Acompañala con una columna.",
+      "related": [
+        "wind-directs-air",
+        "column",
+        "wind-underfoot"
+      ]
+    },
+    "wind-underfoot": {
+      "how": "El viento bajo los pies ayuda a sostenerse y a planear. Cómo funciona exactamente todavía es un misterio, hasta para las maestras. Dibujalo suave y probá con cuidado.",
+      "tip": "Nota de la maestra: probalo siempre sobre el pasto, nunca desde un lugar alto.",
+      "related": [
+        "aeroform",
+        "wind-directs-air",
+        "float"
+      ]
+    },
+    "dispersion": {
+      "how": "La dispersión es una columna que no tiene prisa: la magia se derrama despacio. Dura más y empuja menos. Ideal para lluvias suaves y nubes tranquilas.",
+      "related": [
+        "column",
+        "billowing",
+        "float"
+      ]
+    },
+    "levitation": {
+      "how": "La levitación une la magia con los cuerpos. Dos opuestas sostienen un orbe suspendido sobre el papel. Dibujalas parejas, como dos manos que cargan lo mismo.",
+      "tip": "Nota de la maestra: si una queda más grande que la otra, el orbe se inclina. Cuidá la simetría.",
+      "related": [
+        "float",
+        "pull",
+        "column"
+      ]
+    },
+    "pull": {
+      "how": "La atracción llama a la materia del mismo elemento que ya existe: el agua del lago, la piedra suelta, lo que arde. Nunca trae cualquier cosa. Es amable, pero selectiva.",
+      "related": [
+        "gather",
+        "collection",
+        "levitation"
+      ]
+    },
+    "crush": {
+      "how": "Aplastar rompe y desmenuza. Con tierra deshace la roca en polvo y abre huecos en muros y estructuras. Con otros elementos rompe lo frágil y lastima más. No sirve contra libros ni portales.",
+      "tip": "Nota de la maestra: es el signo más brusco que vas a ver. Usalo con intención.",
+      "related": [
+        "earth",
+        "crystal",
+        "column"
+      ]
+    },
+    "float": {
+      "how": "Flotar hace que lo que toca se eleve, sin rumbo, como una hoja en el aire. Funciona como una levitación sin dirección. Dibujalo ligero, sin apretar el trazo.",
+      "related": [
+        "levitation",
+        "wind-underfoot",
+        "dispersion"
+      ]
+    },
+    "region": {
+      "how": "La región es la válvula del sello: decide dónde puede aparecer la magia. Por ahora solo suma potencia, pero ya se nota quién la dibuja con cuidado.",
+      "related": [
+        "convergence",
+        "column",
+        "collection"
+      ]
+    },
+    "convergence": {
+      "how": "La convergencia es una lente: concentra la magia hacia una línea o un punto. El chorro sale más angosto y más fuerte. Dibujala justo donde quieras apuntar.",
+      "tip": "Nota de la maestra: concentrar no es lo mismo que empujar más. Es sacar el desperdicio.",
+      "related": [
+        "column",
+        "region",
+        "focus"
+      ]
+    },
+    "collection": {
+      "how": "La recolección junta material de alrededor del sello para que el hechizo lo use. Por ahora solo suma potencia. Es como pedirle prestado al entorno.",
+      "related": [
+        "gather",
+        "pull",
+        "region"
+      ]
+    },
+    "billowing": {
+      "how": "La nube hace que el hechizo salga como algo esponjoso y blando. Por ahora solo suma potencia. Dibujala con curvas redondas, como si inflaras globos.",
+      "related": [
+        "dispersion",
+        "float",
+        "weave"
+      ]
+    },
+    "repetition": {
+      "how": "La repetición devuelve las cosas a un estado anterior, como rebobinar. Por ahora solo suma potencia. Un signo raro: no te asustes si no lo entendés a la primera.",
+      "related": [
+        "weave",
+        "cool",
+        "empower"
+      ]
+    },
+    "weave": {
+      "how": "El tejido ablanda lo sólido que toca el sello y lo estira como una cinta. Por ahora solo suma potencia. Dibujalo con trazos que se cruzan, como una trenza.",
+      "related": [
+        "entwine",
+        "repetition",
+        "billowing"
+      ]
+    },
+    "cool": {
+      "how": "El frío enfría lo que toca el sello: apaga brasas y baja el calor de lo que arde. Es un signo semi-direccional: importa un poco hacia dónde lo apuntes.",
+      "tip": "Nota de la maestra: contra el fuego, el frío es más suave que el agua y no moja los sellos.",
+      "related": [
+        "fire",
+        "water",
+        "empower"
+      ]
+    },
+    "empower": {
+      "how": "Fortalecer refuerza el hechizo: más caudal y más fuerza. No tiene dirección propia, así que va bien en cualquier lado. Pero ojo con pasarse.",
+      "related": [
+        "repetition",
+        "gather",
+        "cool"
+      ]
+    },
+    "entwine": {
+      "how": "Enroscar hace que la magia se enrosque alrededor de lo que encuentra, girando en torno al eje del sello. Dibujalo como una espiral que se aprieta de a poco.",
+      "related": [
+        "weave",
+        "gather",
+        "focus"
+      ]
+    },
+    "focus": {
+      "how": "La mira fija marca un objetivo delante del sello: lo suelto se orienta hacia el blanco más cercano a la línea de tiro. Es como mirar con los dos ojos bien abiertos.",
+      "related": [
+        "convergence",
+        "entwine",
+        "orb"
+      ]
+    },
+    "gather": {
+      "how": "Reunir atrae material del entorno hacia el sello, con más alcance y empuje que la recolección. Dibujalo grande y abierto, como unos brazos que reciben.",
+      "tip": "Nota de la maestra: no lo confundas con la recolección: reunir llega más lejos y empuja más.",
+      "related": [
+        "collection",
+        "pull",
+        "orb"
+      ]
+    },
+    "orb": {
+      "how": "La esfera forma un espacio redondo sobre el sello que contiene lo suelto y lo deja asentarse en el fondo. Es la más calmada de los signos raros: dibujala sin apuro.",
+      "related": [
+        "gather",
+        "focus",
+        "levitation"
+      ]
+    }
+  },
+  "books": {
+    "wind-primer": {
+      "introHeading": "El viento, el primero que se aprende",
+      "introBody": "Empezamos por el aire porque es el más amable: no rompe nada y te deja equivocarte. Mirá cómo se dibuja el círculo, el sigilo y la columna.",
+      "outro": "Practicalos en el atril, de a uno. Primero el círculo, siempre.",
+      "emblem": "wind-directs-air"
+    },
+    "variants": {
+      "introHeading": "Parientes de los sigilos",
+      "introBody": "Cada elemento tiene familia. La luz, el cristal y el aire que crea aire se parecen a sus primos, pero hacen cosas distintas. Mirá bien en qué se diferencian.",
+      "outro": "Compará cada pariente con su elemento de origen. Las diferencias chicas son las que importan.",
+      "emblem": "crystal"
+    },
+    "motion": {
+      "introHeading": "Cómo se mueve la magia",
+      "introBody": "Un sigilo dice de qué es el hechizo; estos signos dicen cómo se mueve: se derrama, atrae, flota o se eleva. Probá cada uno con una columna al lado.",
+      "outro": "Probá cada signo con un solo sigilo, así notás qué cambia.",
+      "emblem": "float"
+    },
+    "shape": {
+      "introHeading": "Darle forma a la magia",
+      "introBody": "La magia sin forma se desparrama. Estos signos la ordenan: la empujan, la concentran, la limitan o la rompen. Son las herramientas de una hechicera de verdad.",
+      "outro": "Combiná dos de estos signos en un mismo sello y mirá qué sale.",
+      "emblem": "column"
+    },
+    "rare": {
+      "introHeading": "Signos raros",
+      "introBody": "Estos signos casi no se ven. Por ahora la mayoría solo suma potencia, pero cada uno esconde algo. Guardalos: algún día los vas a necesitar.",
+      "outro": "No hace falta aprenderlos todos hoy. Volvé a este libro cuando quieras.",
+      "emblem": "orb"
+    },
+    "spells-water": {
+      "introHeading": "El agua, serena y fuerte",
+      "introBody": "El agua parece mansa, pero empuja, apaga y moja. Estos hechizos van de la llovizna al golpe de lanza. Mirá cómo cambia el sello cuando cambia la intención.",
+      "outro": "Cuidá los sellos: el agua también los borra.",
+      "emblem": "water"
+    },
+    "spells-earth": {
+      "introHeading": "La tierra, firme y paciente",
+      "introBody": "La tierra tarda en decidirse, pero cuando se mueve no hay vuelta atrás. Estos hechizos levantan muros, lanzan rocas y rompen lo que se interpone.",
+      "outro": "Dibujá la tierra con calma. Si te apurás, tiembla.",
+      "emblem": "earth"
+    },
+    "spells-fire": {
+      "introHeading": "El fuego, impaciente y vivo",
+      "introBody": "El fuego es el más ruidoso de los cuatro. Estos hechizos van de una llamita a una pared de brasas. Aprendé a pararlo antes de aprender a encenderlo.",
+      "outro": "Tené agua cerca. Siempre.",
+      "emblem": "fire"
+    },
+    "spells-wind": {
+      "introHeading": "El viento, juguetón",
+      "introBody": "El viento nunca se queda quieto. Estos hechizos empujan, elevan, abanican y atrapan. Fijate en los círculos de las columnas: cambian cómo corre el aire.",
+      "outro": "Probá cada hechizo en un lugar abierto: el viento necesita espacio.",
+      "emblem": "wind-directs-air"
+    },
+    "spells-crystal": {
+      "introHeading": "Cristal y centelleo",
+      "introBody": "Cuando la tierra se queda quieta mucho tiempo, brilla. Estos dos hechizos usan el cristal para atacar y para protegerse.",
+      "outro": "Si un cristal se rompe, no lo pises: las esquirlas cortan.",
+      "emblem": "crystal"
+    },
+    "spells-siege": {
+      "introHeading": "El arte del asedio",
+      "introBody": "Este hechizo no se usa en un paseo: es para cuando necesitás una pared entera de fuego. Leelo con respeto antes de dibujarlo.",
+      "outro": "Practicalo lejos de lo que no querés quemar.",
+      "emblem": "fire"
+    },
+    "portals-valley": {
+      "introHeading": "Los caminos del valle",
+      "introBody": "Los portales no se abren con una llave sino con un sello: un sigilo y unos signos sobre el anillo. Estos son los del valle, los más cercanos a la torre.",
+      "outro": "Anotalos en tu grimorio: ahí quedan a mano.",
+      "emblem": "magic_circle"
+    },
+    "portals-heights": {
+      "introHeading": "Los caminos de las alturas",
+      "introBody": "Arriba el aire es más fino y los caminos, más escondidos. Estos portales llevan a las alturas. Girá los anillos con paciencia hasta dar con la combinación.",
+      "outro": "Si no abre a la primera, probá otra vez. Los portales no se ofenden.",
+      "emblem": "magic_circle"
+    },
+    "basics": {
+      "emblem": "magic_circle"
+    },
+    "elements": {
+      "emblem": "magic_circle"
+    }
+  }
+}

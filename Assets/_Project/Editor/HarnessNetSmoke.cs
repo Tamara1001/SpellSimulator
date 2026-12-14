@@ -16,7 +16,7 @@ namespace SpellSimulator.EditorTools
     /// Pruebas de red de F1 (MULTIPLAYER_PLAN), en Play y sin gente:
     /// - "Run Net Smoke (local)": un anfitrion y un cliente virtuales en el mismo proceso, por loopback (sin nube). Chequea que conecten,
     ///   que cada uno tenga su avatar, que el movimiento del cliente llegue al anfitrion y que al salir se limpie el registro.
-    /// - "Run Net Relay Probe": pide una sala a Relay por WebSocket (necesita Internet y el proyecto de Unity Cloud enlazado) y la cierra.
+    /// - "Run Net Relay Probe": pide una sala a Relay (necesita Internet y el proyecto de Unity Cloud enlazado) y la cierra.
     /// Resultado en Logs/harness-netsmoke.txt.
     /// </summary>
     public static class HarnessNetSmoke
@@ -258,7 +258,7 @@ namespace SpellSimulator.EditorTools
             var utp = nm != null ? nm.GetComponent<UnityTransport>() : null;
             Check(utp != null && utp.Protocol == UnityTransport.ProtocolType.RelayUnityTransport, "el transporte usa Relay");
             notes.Add("codigo=" + session.JoinCode + (utp != null ? " websockets=" + utp.UseWebSockets + " wss=" + utp.UseEncryption : ""));
-            Check(utp != null && utp.UseWebSockets, "el transporte usa WebSocket");
+            Check(utp != null && utp.UseWebSockets == NetSession.OnlyWebSockets, "el transporte va por UDP cifrado salvo en WebGL (red31)");
             session.Leave();
             yield return 2f;
             Check(session.State == NetState.Offline, "al salir vuelve a Offline");
