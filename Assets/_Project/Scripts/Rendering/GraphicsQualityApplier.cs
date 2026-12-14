@@ -104,6 +104,7 @@ namespace SpellSimulator.Rendering
             GraphicsQualityFoliage.SetFoliage(p.FoliageDistance, p.GrassDensity);
             OutlineRendererFeature.SetGlobalStrength(p.OutlineStrength);
             SetInkWidth(p.InkWidth);
+            SetInkPass(p.InkWidth > 0.001f);
             if (Time.maximumDeltaTime > MaxPhysicsDeltaTime) Time.maximumDeltaTime = MaxPhysicsDeltaTime;
             // En VR y WebGL lo decide el perfil en todas las cámaras; en PC queda como lo pone la escena salvo que el jugador lo apague.
             if (isVr || isWeb) ApplyCameraPostProcess(p.PostProcess);
@@ -278,6 +279,27 @@ namespace SpellSimulator.Rendering
         public static void SetInkWidth(float width) => Shader.SetGlobalFloat(InkOutlineOffId, 1f - Mathf.Clamp01(width));
 
         private static readonly int InkOutlineOffId = Shader.PropertyToID("_InkOutlineOff");
+
+        // red31 (KI-253): con el contorno en «No» el casco de tinta se dibujaba igual (pegado detrás de la malla, invisible): cada objeto
+        // se pintaba otra vez. En el Quest 3 eso cuesta ~8-11 cuadros. Apagar el pase del material lo evita. Solo en el juego instalado:
+        // en el Editor SetShaderPassEnabled escribe el .mat.
+        private const string InkPassTag = "SRPDefaultUnlit", InkShaderName = "SpellSimulator/StylizedLit";
+        private static readonly HashSet<Material> InkPassOff = new HashSet<Material>();
+
+        /// <summary>Prende o apaga el pase InkOutline de los StylizedLit; solo vuelve a prender los que apagó él (los «sin tinta» de siempre quedan así).</summary>
+        private static void SetInkPass(bool on)
+        {
+            if (Application.isEditor) return;
+            if (on && InkPassOff.Count == 0) return;
+            Material[] all = Resources.FindObjectsOfTypeAll<Material>();
+            for (int i = 0; i < all.Length; i++)
+            {
+                Material m = all[i];
+                if (m == null || m.shader == null || m.shader.name != InkShaderName) continue;
+                if (on) { if (InkPassOff.Remove(m)) m.SetShaderPassEnabled(InkPassTag, true); }
+                else if (m.GetShaderPassEnabled(InkPassTag)) { m.SetShaderPassEnabled(InkPassTag, false); InkPassOff.Add(m); }
+            }
+        }
 
         private static void ApplyCameraPostProcess(bool on)
         {

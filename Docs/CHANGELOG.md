@@ -7,6 +7,7 @@ Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qu
 
 ## 2026-12-14 — Red en el Quest, tomas grabadas en el visor, medición gráfica y aspecto por defecto (red31)
 
+- **Rendimiento del Quest (KI-253):** MSAA del visor por nivel (Baja 1x, Media 2x, Alta 4x; antes 4x fijo, ~15 cuadros) y el pase de contorno del material se apaga con el contorno en «No» (~7 cuadros; en el Editor no se toca para no escribir el .mat). Banco `-gfxbench` con los casos que importan. Se probó ocultar objetos chicos lejanos: ~1 cuadro, descartado.
 - **Red:** PC y Quest van por DTLS (UDP) y reintentan una vez por WebSocket si falla; la web sigue por WSS. Las dos conviven en una sala (`NetSession.WithFallbackAsync`, `NetLinkMath`). Antes el Quest entraba y a los ~10 s se rendía. Probado: Quest (cliente) en sala de la PC, 98 s y 200 s sin cortes. Sin probar: dos visores.
 - **Web:** con sala abierta y la pestaña oculta, un Worker mantiene el juego (`BackgroundKeepAlive`). **Sin probar en el navegador.** `-botwss` fuerza WSS en el bot.
 - **Trailer:** `VrTakeRecorder` graba en el visor cabeza, mandos, manos, posición y agarres (`-grabar` por adb o `grabar.txt`), en `tomas/*.vrtake`. Se bajan a `Recordings/` y la toma usa esa ruta como `input` (con `inputFrom`). Probado con el bot: la repetición terminó en el mismo punto. Sin probar con manos, botones ni agarres.

@@ -154,7 +154,8 @@ namespace SpellSimulator.Rendering
         private static readonly string[] PcMsaaLabels = { "No", "2x", "4x", "8x" };
         private static readonly int[] WebMsaa = { 1, 2 };
         private static readonly string[] WebMsaaLabels = { "No", "2x" };
-        private const int VrMsaa = 4;
+        // red31 (KI-253): en el Quest 3 el MSAA 4x cuesta ~15 cuadros con este shader: Baja 1x, Media 2x, Alta 4x (medido en el visor).
+        private static readonly int[] VrMsaaByPreset = { 1, 2, 4 };
 
         // Tope de cuadros (W1): en PC y en el navegador. 0 = sin tope / el de la pantalla.
         private static readonly int[] PcFrameRates = { 30, 60, 90, 120, 0 };
@@ -562,7 +563,7 @@ namespace SpellSimulator.Rendering
             switch (platform)
             {
                 case GraphicsPlatform.Vr:
-                    scale = VrScales[res]; msaa = VrMsaa;
+                    scale = VrScales[res]; msaa = VrMsaaByPreset[Math.Min(Math.Max(p, 0), VrMsaaByPreset.Length - 1)];
                     cascades = VrShadowCascades;
                     refresh = VrRefreshRates[Pick(GraphicsSetting.RefreshRate)];
                     foveation = Foveations[Pick(GraphicsSetting.Foveation)];

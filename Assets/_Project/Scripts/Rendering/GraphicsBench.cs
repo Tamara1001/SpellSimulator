@@ -24,11 +24,13 @@ namespace SpellSimulator.Rendering
         /// <summary>Nombre, ajustes y parte de la escena que se apaga en cada prueba; «medio» es el preset Medio.</summary>
         private static readonly string[,] Cases =
         {
-            { "medio", "preset=1", "" }, { "sin-casco", "preset=1", "casco" }, { "msaa1", "preset=1", "msaa1" }, { "msaa2", "preset=1", "msaa2" },
-            { "sin-luces-extra", "preset=1", "luces" }, { "sin-sombras", "preset=1,Shadows=0", "" }, { "sin-follaje", "preset=1", "follaje" },
-            { "sin-chicos", "preset=1", "chicos" }, { "shader-simple", "preset=1", "simple" }, { "shader-simple-sin-casco", "preset=1", "simple,casco" },
-            { "solo-suelo", "preset=1", "todo" }, { "vacio", "preset=1", "vacio" }, { "vacio-sin-post", "preset=1,Bloom=0,PostProcess=0", "vacio" },
-            { "sin-post", "preset=1,Bloom=0,PostProcess=0", "" }, { "res-70", "preset=1,Resolution=0", "" }, { "medio-otra-vez", "preset=1", "" },
+            { "medio", "preset=1", "" }, { "bajo", "preset=0", "" },
+            { "medio-props15", "preset=1,Foliage=0", "" }, { "medio-props25", "preset=1,Foliage=1", "" },
+            { "medio-tinta-no", "preset=1,Outline=0", "" }, { "medio-p25-tinta-no", "preset=1,Foliage=1,Outline=0", "" },
+            { "medio-p25-msaa2", "preset=1,Foliage=1", "msaa2" }, { "medio-p25-tinta-no-msaa2", "preset=1,Foliage=1,Outline=0", "msaa2" },
+            { "medio-p25-tinta-no-msaa1", "preset=1,Foliage=1,Outline=0", "msaa1" },
+            { "bajo-msaa1", "preset=0", "msaa1" }, { "bajo-msaa1-sin-post", "preset=0,Bloom=0,PostProcess=0", "msaa1" },
+            { "alto", "preset=2", "" }, { "medio-otra-vez", "preset=1", "" },
         };
 
         /// <summary>Lugares (pies) y rumbo: nexo, pradera mirando a la torre, feria y lago.</summary>
@@ -117,12 +119,11 @@ namespace SpellSimulator.Rendering
 
         // ---------------------------------------------------------------- apagar partes de la escena
 
-        private const string LitShader = "SpellSimulator/StylizedLit", InkPass = "SRPDefaultUnlit";
+        private const string LitShader = "SpellSimulator/StylizedLit";
         private readonly List<Renderer> hidden = new List<Renderer>();
         private readonly List<Material> lit = new List<Material>();
-        private readonly HashSet<Material> inkless = new HashSet<Material>(); // los que ya venían sin contorno
         private Shader litShader;
-        private int savedMask, savedLights;
+        private int savedMask, savedLights, savedMsaa;
         private bool saved;
 
         /// <summary>Deja todo como estaba y apaga lo pedido (solo en esta corrida de medición).</summary>
@@ -134,25 +135,23 @@ namespace SpellSimulator.Rendering
             {
                 saved = true;
                 if (cam != null) savedMask = cam.cullingMask;
-                if (urp != null) savedLights = urp.maxAdditionalLightsCount;
+                if (urp != null) { savedLights = urp.maxAdditionalLightsCount; savedMsaa = urp.msaaSampleCount; }
                 foreach (Material m in Resources.FindObjectsOfTypeAll<Material>())
-                    if (m != null && m.shader != null && m.shader.name == LitShader) { lit.Add(m); litShader = m.shader; if (!m.GetShaderPassEnabled(InkPass)) inkless.Add(m); }
+                    if (m != null && m.shader != null && m.shader.name == LitShader) { lit.Add(m); litShader = m.shader; }
             }
             foreach (Renderer r in hidden) if (r != null) r.enabled = true;
             hidden.Clear();
             if (cam != null) cam.cullingMask = savedMask;
-            if (urp != null) urp.maxAdditionalLightsCount = savedLights;
+            if (urp != null) { urp.maxAdditionalLightsCount = savedLights; urp.msaaSampleCount = savedMsaa; }
             foreach (Material m in lit)
             {
                 if (m == null) continue;
                 if (m.shader != litShader) m.shader = litShader;
-                m.SetShaderPassEnabled(InkPass, !inkless.Contains(m));
             }
             foreach (string part in what.Split(','))
             {
                 switch (part)
                 {
-                    case "casco": foreach (Material m in lit) if (m != null) m.SetShaderPassEnabled(InkPass, false); break;
                     case "msaa1": if (urp != null) urp.msaaSampleCount = 1; break;
                     case "msaa2": if (urp != null) urp.msaaSampleCount = 2; break;
                     case "luces": if (urp != null) urp.maxAdditionalLightsCount = 0; break;

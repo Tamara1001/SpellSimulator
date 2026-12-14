@@ -69,7 +69,7 @@ namespace SpellSimulator.Tests
             Assert.AreEqual(80, questMedium.DebrisCapacity, "lo de siempre en el visor");
             Assert.AreEqual(0.5f, questMedium.MirrorRange, 1e-4f, "espejo Cerca");
             Assert.AreEqual(GraphicsQualityLevel.Low, questMedium.AmbientLevel);
-            Assert.AreEqual(4, questMedium.MsaaSamples);
+            Assert.AreEqual(2, questMedium.MsaaSamples);
             Assert.AreEqual(0, questMedium.FrameRate, "el visor manda con su frecuencia");
 
             var questHigh = GraphicsOptions.Resolve(GraphicsPlatform.Vr, GraphicsOptions.PresetHigh, AllAuto());

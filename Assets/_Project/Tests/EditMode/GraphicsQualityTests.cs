@@ -51,7 +51,7 @@ namespace SpellSimulator.Tests
                 Assert.IsFalse(vr.Outline);
                 Assert.IsTrue(vr.Hdr);
                 Assert.IsTrue(vr.PostProcess);
-                Assert.AreEqual(4, vr.MsaaSamples);
+                Assert.AreEqual(level == GraphicsQualityLevel.Low ? 1 : level == GraphicsQualityLevel.Medium ? 2 : 4, vr.MsaaSamples);
                 Assert.AreEqual(1, vr.ShadowCascades);
             }
         }
