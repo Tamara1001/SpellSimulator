@@ -49,6 +49,10 @@ namespace SpellSimulator.World
         private Vector3 baseScale = Vector3.one;
         private bool captured, playing, fills;
         private float t;
+        // auditoria-quickwins (#5): el pulso corre colgado del cuadro de FrameBudget solo mientras dura (antes, un Update vivo en los
+        // ~34 faroles encendidos para siempre). No se usa enabled: el pulso lo dispara OnEnable cuando el farol se prende.
+        private System.Action tick;
+        private bool ticking;
 
         private void OnEnable()
         {
@@ -64,21 +68,39 @@ namespace SpellSimulator.World
             playing = true;
             transform.localScale = baseScale * Scale(0f);
             LampSound.Play(transform.position, Volume);
+            StartTick();
+        }
+
+        private void StartTick()
+        {
+            if (ticking || !Application.isPlaying) return;
+            tick ??= Tick;
+            Rendering.FrameBudget.Ensure();
+            Rendering.FrameBudget.FrameStarted += tick;
+            ticking = true;
+        }
+
+        private void StopTick()
+        {
+            if (!ticking) return;
+            Rendering.FrameBudget.FrameStarted -= tick;
+            ticking = false;
         }
 
         private void OnDisable()
         {
             playing = false;
+            StopTick();
             if (captured) transform.localScale = baseScale;
         }
 
-        private void Update()
+        private void Tick()
         {
-            if (!playing) return;
+            if (!playing || this == null) { StopTick(); return; }
             t += Time.deltaTime;
             bool end = t >= Duration;
             transform.localScale = baseScale * Scale(end ? 1f : t / Duration);
-            if (end) playing = false;
+            if (end) { playing = false; StopTick(); }
         }
 
         private float Scale(float t01) => fills ? FillScale(t01) : PulseScale(t01);

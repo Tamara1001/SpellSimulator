@@ -7,7 +7,7 @@ namespace SpellSimulator.World
     /// <summary>
     /// iconos23: ícono de un cartel del mundo que cambia según con qué se juega (teclado, mandos o manos). Lo arma el constructor del mapa
     /// (Editor/Map/SignIcons) con los íconos de <see cref="SignIconMath"/>; la flecha grande (stick arriba o abajo) se ve solo con mandos.
-    /// Las etiquetas se arman una vez; cada cuadro solo compara el dispositivo con el último (sin allocations).
+    /// Las etiquetas se arman una vez; se repinta solo al cambiar el dispositivo (<see cref="PlatformDetector.DeviceChanged"/>).
     /// </summary>
     [DisallowMultipleComponent]
     public class SignIcon : MonoBehaviour
@@ -36,9 +36,17 @@ namespace SpellSimulator.World
             handsTag = SignIconMath.Tag(hands);
         }
 
-        private void OnEnable() => shown = -1;
+        // auditoria-quickwins (#5): sin Update; se repinta al prender y cuando cambia el dispositivo (antes, 69 carteles preguntando cada cuadro).
+        private void OnEnable()
+        {
+            shown = -1;
+            PlatformDetector.DeviceChanged += Refresh;
+            Refresh();
+        }
 
-        private void Update()
+        private void OnDisable() => PlatformDetector.DeviceChanged -= Refresh;
+
+        private void Refresh()
         {
             HintDevice device = ControlHintProgress.CurrentDevice;
             if ((int)device == shown) return;

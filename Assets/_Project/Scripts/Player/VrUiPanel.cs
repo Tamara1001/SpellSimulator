@@ -62,7 +62,8 @@ namespace SpellSimulator.Player
             prevTarget = settings.targetTexture;
             prevClear = settings.clearColor;
             prevClearColor = settings.colorClearValue;
-            texture = new RenderTexture(Width, Height, 24, RenderTextureFormat.ARGB32) { name = "VrUiTexture", antiAliasing = 1 };
+            // auditoria-quickwins (#2): profundidad memoryless (solo en el tile del GPU del visor; UI Toolkit no la lee después del pase).
+            texture = new RenderTexture(Width, Height, 24, RenderTextureFormat.ARGB32) { name = "VrUiTexture", antiAliasing = 1, memorylessMode = RenderTextureMemoryless.Depth };
             texture.Create();
             settings.targetTexture = texture;
             settings.clearColor = true;

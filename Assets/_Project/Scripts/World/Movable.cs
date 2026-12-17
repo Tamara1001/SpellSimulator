@@ -64,11 +64,13 @@ namespace SpellSimulator.World
         private void OnEnable()
         {
             if (!all.Contains(this)) all.Add(this);
+            if (target != null) WorldFixedTicker.StartCarry(this);
         }
 
         private void OnDisable()
         {
             all.Remove(this);
+            WorldFixedTicker.StopCarry(this);
             if (rb != null) FarFreeze.Thaw(rb);   // optim27a (F1): si se vuelve a prender, que no quede cinemático
         }
 
@@ -115,6 +117,7 @@ namespace SpellSimulator.World
             rb.useGravity = false;
             rb.angularDamping = 4f;
             IgnorePlayer(true);
+            if (isActiveAndEnabled) WorldFixedTicker.StartCarry(this);
         }
 
         /// <summary>Radio (m) de la caja que envuelve todos los renderers del objeto. Se calcula al agarrar, no por frame.</summary>
@@ -136,6 +139,7 @@ namespace SpellSimulator.World
         {
             if (target == null) return;
             target = null;
+            WorldFixedTicker.StopCarry(this);
             rb.useGravity = wasGravity;
             rb.linearDamping = wasDrag;
             rb.angularDamping = wasAngularDrag;
@@ -144,7 +148,11 @@ namespace SpellSimulator.World
 
         public void Throw(Vector3 velocity) => rb.linearVelocity = velocity;
 
-        private void FixedUpdate()
+        /// <summary>
+        /// Un paso de acarreo. Lo llama <see cref="WorldFixedTicker"/> solo mientras alguien lo lleva (auditoria-quickwins #5: antes era el
+        /// FixedUpdate de los ~139 movables, que casi siempre salía en la primera línea). No se usa enabled: OnDisable lo descongela.
+        /// </summary>
+        internal void Carry()
         {
             if (target == null) return;
             // Resorte hacia la mano; el giro se frena para que no gire como una hélice.

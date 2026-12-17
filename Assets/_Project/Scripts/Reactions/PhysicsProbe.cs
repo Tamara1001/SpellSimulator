@@ -63,7 +63,7 @@ namespace SpellSimulator.Reactions
             if (peak || ms >= LogThresholdMs)
             {
                 PeakTracker t = trackers[index];
-                UnityEngine.Debug.Log($"[Fisica] {kind}: {ms:F2} ms (pico {t.MaxMs:F2}, prom {t.AverageMs:F2}, n {t.Count}, piezas activas {activePieces})");
+                DebugTools.DevLog.Info($"[Fisica] {kind}: {ms:F2} ms (pico {t.MaxMs:F2}, prom {t.AverageMs:F2}, n {t.Count}, piezas activas {activePieces})");
             }
             return ms;
         }

@@ -336,7 +336,37 @@ namespace SpellSimulator.Canvas
             if (brushMaterial == null) return;
             currentWidth = widthMeters;
             BeginDraw();
+            // auditoria-quickwins (#16): los sellos del tramo van en una malla (como Redraw), no un DrawTexture por sello.
+            BeginBatch(brushMaterial);
             StampTo(uv, isNewStroke);
+            EndBatch();
+            EndDraw();
+        }
+
+        /// <summary>
+        /// Estampa en un solo lote (un cambio de RenderTexture y una malla) los puntos de <paramref name="points"/> desde
+        /// <paramref name="index"/> mientras quede <paramref name="budget"/> (uno por punto); avanza los dos. Es la animación de la pluma
+        /// del grimorio, que antes hacía un DrawAt (cambio de textura activa) por punto (auditoria-quickwins #16).
+        /// </summary>
+        public void DrawQueued(System.Collections.Generic.List<(Vector2 uv, bool start, float width)> points, ref int index, ref float budget)
+        {
+            if (points == null || budget < 1f || index >= points.Count) return;
+            if (brushMaterial == null)
+            {
+                // Como DrawAt sin pincel: no pinta, pero los puntos se consumen igual.
+                while (budget >= 1f && index < points.Count) { index++; budget -= 1f; }
+                return;
+            }
+            BeginDraw();
+            BeginBatch(brushMaterial);
+            while (budget >= 1f && index < points.Count)
+            {
+                var (uv, start, width) = points[index++];
+                currentWidth = width;
+                StampTo(uv, start);
+                budget -= 1f;
+            }
+            EndBatch();
             EndDraw();
         }
 
@@ -349,8 +379,10 @@ namespace SpellSimulator.Canvas
             if (brushMaterial == null) return;
             currentWidth = widthMeters;
             BeginDraw();
+            BeginBatch(brushMaterial);
             lastDrawPosition = from;
             StampTo(to, false);
+            EndBatch();
             EndDraw();
         }
 
@@ -365,12 +397,14 @@ namespace SpellSimulator.Canvas
             if (from < 0) from = 0;
             currentWidth = widthMeters;
             BeginDraw();
+            BeginBatch(brushMaterial);
             for (int i = from; i < points.Count; i++)
             {
                 if (i == 0) { StampTo(points[0], true); continue; }
                 lastDrawPosition = points[i - 1];
                 StampTo(points[i], false);
             }
+            EndBatch();
             EndDraw();
         }
 

@@ -30,6 +30,8 @@ namespace SpellSimulator.Reactions
         public event Action<ElementReactive, ReactionEvents> Reacted;
         /// <summary>Lo mismo para cualquier reactivo de la escena (audio, estadisticas).</summary>
         public static event Action<ElementReactive, ReactionEvents> AnyReacted;
+        /// <summary>Red: llegó el estado del anfitrión (<see cref="NetApply"/>), sin eventos de fase. Lo usa FracturedProp para despertarse.</summary>
+        public event Action<ElementReactive> StateApplied;
 
         public MaterialProfile Profile => profile;
         /// <summary>Lo que arde es fuego; si no, el elemento de su material.</summary>
@@ -210,6 +212,7 @@ namespace SpellSimulator.Reactions
             pending = default;
             if (crystallized != isCrystallized) { crystallized = isCrystallized; }
             RefreshLook();
+            StateApplied?.Invoke(this);
         }
 
         /// <summary>Vuelve a su estado inicial (reinicio del mundo).</summary>

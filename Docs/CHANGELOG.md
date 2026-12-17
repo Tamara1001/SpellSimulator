@@ -5,6 +5,11 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-17 — Rendimiento: quick wins de la auditoría de diseño (auditoria-quickwins, PC2)
+
+- Ticker único para `Respawnable` (ronda de 32 por paso) y el acarreo de `Movable`; herramientas, carteles, faroles y props prefracturados ya no corren `Update` mientras no trabajan; CCD solo en lo chico (especulativo en el visor); botones del laboratorio sin escribir la tapa cada cuadro; papel y plumas vuelven al SRP Batcher (sin MaterialPropertyBlock permanente); cola de spawn con presupuesto para exhibidores, reposición y pilas de lienzos; trazo en lote (vivo, red y grimorio); UI de VR con profundidad memoryless y tarjetas ocultas sin panel activo; sin cámara de espectador en el visor; logs del mundo reactivo y panel de depuración solo en desarrollo.
+- Filas #2, #4, #5, #6, #9, #10, #16, #21, #22 de `Docs/handoff_pc2/auditoria/diseno_optimizacion_2026-12-17.md`. Qué medir en la PC1: `Logs/tanda/auditoria-quickwins.md`.
+
 ## 2026-12-17 — Application SpaceWarp en el visor (spacewarp, KI-253, PC2)
 
 - Fila **«SpaceWarp»** en Ajustes › Rendimiento › Imagen (solo visor; Sí en Bajo y Medio, No en Alto; se esconde si el visor no lo soporta). `AppSpaceWarp` lo prende con la feature «Application SpaceWarp» del paquete OpenXR (sin SDK de Meta), le pasa la pose del rig cada cuadro y lo apaga dos cuadros en cada corte de cámara (teletransporte, reaparición, portal, duelo, escena nueva). `MotionVectorReset` quita la estela de lo que salta (reaparece, pasa un portal, se pega a la mano, Brushbuddy).

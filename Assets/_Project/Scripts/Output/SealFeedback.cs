@@ -33,6 +33,10 @@ namespace SpellSimulator.Output
         private Color flashColor;
         private float flashUntil = -1f;
         private ISurfaceTint surfaceTint;
+        // auditoria-quickwins (#9): el bloque se escribe solo si el tinte cambió, y se saca (null) cuando vuelve al color del material, así
+        // el papel vuelve al SRP Batcher. Antes: Get/SetPropertyBlock cada cuadro en los 83 lienzos y un bloque puesto para siempre.
+        private bool applied;
+        private Color shownTint;
 
         private void Awake()
         {
@@ -86,10 +90,37 @@ namespace SpellSimulator.Output
                 tint = Color.Lerp(tint, preparedColor, pulse * 0.6f);
             }
 
+            switch (SealTintMath.Next(applied, shownTint, tint, baseColor))
+            {
+                case SealTintMath.Action.None:
+                    return;
+                case SealTintMath.Action.Clear:
+                    canvasRenderer.SetPropertyBlock(null);
+                    applied = false;
+                    return;
+            }
             block ??= new MaterialPropertyBlock(); // tras una recarga de scripts en Play el campo queda en null
             canvasRenderer.GetPropertyBlock(block);
             block.SetColor(BaseColorId, tint);
             canvasRenderer.SetPropertyBlock(block);
+            applied = true;
+            shownTint = tint;
+        }
+    }
+
+    /// <summary>Qué hacer con el bloque del papel al cambiar el tinte (auditoria-quickwins #9). Pura (la fija un test).</summary>
+    public static class SealTintMath
+    {
+        public enum Action { None, Clear, Write }
+
+        /// <summary>
+        /// <paramref name="applied"/>: hay un bloque puesto con <paramref name="shown"/>. Igual al color base: sacar el bloque (o nada si no
+        /// había). Igual a lo que ya se ve: nada. Si no: escribir.
+        /// </summary>
+        public static Action Next(bool applied, Color shown, Color tint, Color baseColor)
+        {
+            if (tint == baseColor) return applied ? Action.Clear : Action.None;
+            return applied && tint == shown ? Action.None : Action.Write;
         }
     }
 }

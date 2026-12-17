@@ -33,6 +33,9 @@ namespace SpellSimulator.DebugTools
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Boot()
         {
+            // auditoria-quickwins (#22): en una build final no se arma el panel de depuración (Canvas + 3 elementos y un LateUpdate vivos).
+            // Si una escena ya lo trae, sigue ahí: esto solo evita crearlo.
+            if (!DevOutputs.Enabled) return;
             SceneManager.sceneLoaded -= OnSceneLoaded;
             SceneManager.sceneLoaded += OnSceneLoaded;
             EnsureExists();

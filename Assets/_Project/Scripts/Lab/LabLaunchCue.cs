@@ -42,6 +42,8 @@ namespace SpellSimulator.Lab
             this.caption = caption;
         }
 
+        private float shownGlow = float.NaN;
+
         private void Awake()
         {
             block = new MaterialPropertyBlock();
@@ -67,7 +69,10 @@ namespace SpellSimulator.Lab
             }
             if (halo != null)
             {
+                // auditoria-quickwins (#9): apagado o quieto no se vuelve a escribir el bloque cada cuadro.
                 float glow = LabLaunchCueMath.Glow(State, Time.unscaledTime);
+                if (glow == shownGlow) return;
+                shownGlow = glow;
                 block.SetColor(propertyId, baseColor * glow);
                 halo.SetPropertyBlock(block);
             }

@@ -18,7 +18,18 @@ namespace SpellSimulator.Player
         private GameObject vrRig;
 
         /// <summary>True si el juego corre en un headset VR.</summary>
-        public static bool IsVR { get; private set; }
+        public static bool IsVR
+        {
+            get => isVR;
+            private set { if (isVR == value) return; isVR = value; DeviceChanged?.Invoke(); }
+        }
+        private static bool isVR, handsActive;
+
+        /// <summary>
+        /// auditoria-quickwins (#5): cambió con qué se juega (<see cref="IsVR"/> o <see cref="HandsActive"/>). Así los carteles
+        /// (<c>World.SignIcon</c>) no preguntan el dispositivo en cada cuadro.
+        /// </summary>
+        public static event System.Action DeviceChanged;
 
         /// <summary>True en el build del navegador (WebGL): perfil de video liviano. En el Editor siempre false.</summary>
 #if UNITY_WEBGL && !UNITY_EDITOR
@@ -33,7 +44,11 @@ namespace SpellSimulator.Player
         public static HeadsetKind Headset { get; private set; }
 
         /// <summary>[VR] True si la entrada actual son las manos rastreadas (sin mandos). Lo cambia <see cref="VrHandInput"/>.</summary>
-        public static bool HandsActive { get; internal set; }
+        public static bool HandsActive
+        {
+            get => handsActive;
+            internal set { if (handsActive == value) return; handsActive = value; DeviceChanged?.Invoke(); }
+        }
 
         private static PlatformDetector instance;
 

@@ -101,6 +101,8 @@ namespace SpellSimulator.Player.Spectator
         private static void Bootstrap()
         {
             if (Instance != null || Application.isBatchMode) return;
+            // auditoria-quickwins (#21): en el visor no hay segunda pantalla para el espectador, y su OnGUI hacía correr IMGUI cada cuadro.
+            if (Application.platform == RuntimePlatform.Android) return;
             var go = new GameObject("SpectatorCamera");
             DontDestroyOnLoad(go);
             go.AddComponent<SpectatorCamera>();

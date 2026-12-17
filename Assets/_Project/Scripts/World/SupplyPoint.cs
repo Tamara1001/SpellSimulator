@@ -11,7 +11,7 @@ namespace SpellSimulator.World
     /// mientras exista, aunque el jugador se lo lleve lejos; deja de contar cuando se destruye, se recicla o lo saca el
     /// tope global (<see cref="WorldObjectBudget"/>). El limite <c>maxLive</c> es POR jugador (<c>ownerId</c>, hoy siempre 0).
     /// </summary>
-    public class SupplyPoint : MonoBehaviour
+    public class SupplyPoint : MonoBehaviour, IQueuedSpawner
     {
         /// <summary>Se emite al reponer un objeto (punto, clon). Para sonidos, destellos o el servidor.</summary>
         public static event System.Action<SupplyPoint, GameObject> Supplied;
@@ -37,6 +37,8 @@ namespace SpellSimulator.World
         private float secondsSinceFree;
         private float pruneTimer, budgetTimer;
         private bool filled;
+        // auditoria-quickwins (#10): copias del llenado inicial (o del reinicio) pedidas a SpawnQueue que todavía no se crearon.
+        private int queuedCount;
 
         /// <summary>Objetos de este punto que siguen vivos (de todos los jugadores).</summary>
         public int LiveCount
@@ -160,6 +162,7 @@ namespace SpellSimulator.World
             pruneTimer += GameClock.DeltaTime;
             if (pruneTimer >= PrunePeriod) { pruneTimer = 0f; Prune(); }
 
+            if (queuedCount > 0) return; // el llenado sigue en la cola: no se cuenta enfriamiento ni se repone aparte
             if (live.Count >= maxLive) secondsSinceFree = 0f;
             else secondsSinceFree += GameClock.DeltaTime;
             if (SupplyMath.ShouldSpawn(live.Count, maxLive, secondsSinceFree, cooldownSeconds)) Spawn(0);
@@ -171,7 +174,20 @@ namespace SpellSimulator.World
         private void FillUp()
         {
             Prune();
-            while (live.Count < maxLive) Spawn(0);
+            for (int n = live.Count + queuedCount; n < maxLive; n++)
+            {
+                queuedCount++;
+                SpawnQueue.Enqueue(this, 0, spawnAnchor.position);
+            }
+        }
+
+        /// <summary>Le toca a una copia del llenado (cola de spawn): se crea si todavía falta.</summary>
+        public void SpawnQueued(int ownerId)
+        {
+            if (queuedCount > 0) queuedCount--;
+            if (template == null || spawnAnchor == null || Net.NetCast.IsClientOnly) return;
+            Prune();
+            if (CountOf(ownerId) < maxLive) Spawn(ownerId);
         }
 
         /// <summary>Al reiniciar el mundo se van los clones (menos el que el jugador lleva en la mano) y se repone al instante.</summary>

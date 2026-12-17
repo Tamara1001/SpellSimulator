@@ -77,6 +77,7 @@ namespace SpellSimulator.Lab
         {
             hasCap = cap != null;
             if (hasCap) capRest = cap.localPosition;
+            shownDepth = float.NaN;
         }
 
         public bool PressWithClick => true;
@@ -113,9 +114,17 @@ namespace SpellSimulator.Lab
             ApplyCap(push);
         }
 
+        // auditoria-quickwins (#6): la tapa se escribe solo si cambió su hundimiento. Antes los 77 botones del visor tocaban
+        // cap.localPosition cada cuadro (77 transforms sucios: culling, bounds y TransformChangedDispatch) aunque nadie los apretara.
+        private float shownDepth = float.NaN;
+
         private void ApplyCap(float push)
         {
-            if (hasCap) cap.localPosition = capRest - Vector3.up * Mathf.Max(push, latched ? LatchDepth : 0f);
+            if (!hasCap) return;
+            float depth = Mathf.Max(push, latched ? LatchDepth : 0f);
+            if (depth == shownDepth) return;
+            shownDepth = depth;
+            cap.localPosition = capRest - Vector3.up * depth;
         }
 
         /// <summary>[Harness] Simula una yema en coordenadas locales (sin VR) y devuelve true si disparó.</summary>

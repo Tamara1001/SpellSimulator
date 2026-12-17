@@ -173,12 +173,8 @@ namespace SpellSimulator.Learning
             // Velocidad fija de la pluma (KI-209): los puntos estan equiespaciados, asi que puntos por segundo = metros por segundo.
             if (strokeRate <= 0f) strokeRate = GrimoireStrokeMath.PointsPerSecond;
             strokeBudget += strokeRate * Time.deltaTime;
-            while (strokeBudget >= 1f && strokeIndex < strokeQueue.Count)
-            {
-                var (uv, start, width) = strokeQueue[strokeIndex++];
-                leftCanvas.DrawAt(uv, start, width);
-                strokeBudget -= 1f;
-            }
+            // auditoria-quickwins (#16): todos los puntos del cuadro en un lote (antes, un DrawAt y un cambio de textura por punto).
+            leftCanvas.DrawQueued(strokeQueue, ref strokeIndex, ref strokeBudget);
         }
 
         // ---------------------------------------------------------------- pools

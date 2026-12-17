@@ -15,6 +15,9 @@ namespace SpellSimulator.UI
         private readonly PanelSettings settings;
         private readonly RenderTexture texture;
         private readonly Material material;
+        private readonly UIDocument document;
+        private readonly UIDocument source;
+        private VisualElement preparedRoot;
 
         /// <summary>
         /// Todas las tarjetas creadas (barra y botones de la muñeca, ayuda de la palma, cartel de controles, nota del cinturón). Los
@@ -31,7 +34,9 @@ namespace SpellSimulator.UI
 
         private VrCard(UIDocument source, string name, int width, int height, float meters)
         {
-            texture = new RenderTexture(width, height, 24, RenderTextureFormat.ARGB32) { name = name + "Texture" };
+            // auditoria-quickwins (#2): la profundidad (la usa UI Toolkit para recortar) vive solo en el tile del GPU del visor, sin memoria
+            // ni ida y vuelta a la RAM. Sin MSAA, como antes (el valor por defecto).
+            texture = new RenderTexture(width, height, 24, RenderTextureFormat.ARGB32) { name = name + "Texture", antiAliasing = 1, memorylessMode = RenderTextureMemoryless.Depth };
             texture.Create();
             settings = ScriptableObject.CreateInstance<PanelSettings>();
             settings.themeStyleSheet = source.panelSettings.themeStyleSheet;
@@ -44,15 +49,13 @@ namespace SpellSimulator.UI
 
             documentObject = new GameObject(name + "Document");
             documentObject.SetActive(false);
-            var document = documentObject.AddComponent<UIDocument>();
+            document = documentObject.AddComponent<UIDocument>();
             document.panelSettings = settings;
+            this.source = source;
             documentObject.SetActive(true);
-            VisualElement root = document.rootVisualElement;
-            CopyStyleSheets(source.rootVisualElement, root);
-            root.AddToClassList("vrcard-root");
             Card = new VisualElement { pickingMode = PickingMode.Ignore };
             Card.AddToClassList("vrcard");
-            root.Add(Card);
+            PrepareRoot();
 
             quad = GameObject.CreatePrimitive(PrimitiveType.Quad);
             quad.name = name;
@@ -82,7 +85,26 @@ namespace SpellSimulator.UI
             {
                 quad.SetActive(value);
                 Card.style.display = value ? DisplayStyle.Flex : DisplayStyle.None;
+                // auditoria-quickwins (#2): oculta, sin UIDocument activo: su panel deja de dibujar (y limpiar) la textura cada cuadro.
+                // Antes solo se apagaba el cuadro y el panel seguía trabajando.
+                if (documentObject.activeSelf == value) return;
+                documentObject.SetActive(value);
+                if (value) PrepareRoot();
             }
+        }
+
+        /// <summary>Estilos, clase y tarjeta en la raíz del documento. Si UI Toolkit rehízo la raíz al reactivarlo, se vuelve a armar.</summary>
+        private void PrepareRoot()
+        {
+            VisualElement root = document.rootVisualElement;
+            if (root == null) return;
+            if (root != preparedRoot)
+            {
+                if (source != null && source.rootVisualElement != null) CopyStyleSheets(source.rootVisualElement, root);
+                root.AddToClassList("vrcard-root");
+                preparedRoot = root;
+            }
+            if (Card.parent != root) root.Add(Card);
         }
 
         public void AddTitle(string text)

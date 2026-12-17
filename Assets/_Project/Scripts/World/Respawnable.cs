@@ -26,18 +26,37 @@ namespace SpellSimulator.World
         private Net.NetBody netBody;
         private Vector3 startPosition;
         private Quaternion startRotation;
-        private float checkTimer;
+        private float nextLostCheck;
+
+        // auditoria-quickwins (#5): los revisa en ronda WorldFixedTicker (antes, un FixedUpdate por cuerpo y por paso de física).
+        private static readonly System.Collections.Generic.List<Respawnable> registered = new System.Collections.Generic.List<Respawnable>(320);
+
+        /// <summary>Reposicionables activos y habilitados (alta en OnEnable, baja en OnDisable). Lo recorre <see cref="WorldFixedTicker"/>.</summary>
+        internal static System.Collections.Generic.List<Respawnable> Registered => registered;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetRegistry() => registered.Clear();
 
         private void Awake()
         {
             rb = GetComponent<Rigidbody>();
-            // Deteccion continua: los objetos chicos y rapidos (lapices, piedras) no atraviesan el piso al chocar fuerte.
-            rb.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
+            // Deteccion continua solo en lo chico (lapices, piedras), que si atraviesa el piso al chocar fuerte; en el visor, la especulativa
+            // (auditoria-quickwins #4: antes ContinuousDynamic en los ~277 cuerpos, cajas y lienzos grandes incluidos).
+            rb.collisionDetectionMode = CcdPolicy.For(rb.collisionDetectionMode, CcdPolicy.SizeOf(gameObject), Player.PlatformDetector.IsVR);
             startPosition = transform.position;
             startRotation = transform.rotation;
         }
 
-        private void FixedUpdate()
+        private void OnEnable()
+        {
+            if (!registered.Contains(this)) registered.Add(this);
+            WorldFixedTicker.Ensure();
+        }
+
+        private void OnDisable() => registered.Remove(this);
+
+        /// <summary>Lo que antes hacía FixedUpdate: altura mínima en cada visita y «perdido» cada <see cref="CheckPeriod"/>.</summary>
+        internal void Check(float now)
         {
             // mpbarrido25d: en un cliente los cuerpos compartidos los mueve el anfitrión (y él los devuelve si se pierden); si no, un instante
             // bajo el terreno por la interpolación lo devolvía a su lugar (y le borraba el lienzo) solo en esta máquina.
@@ -53,9 +72,8 @@ namespace SpellSimulator.World
                 Respawn("cayo por debajo de la altura minima");
                 return;
             }
-            checkTimer += Time.fixedDeltaTime;
-            if (checkTimer < CheckPeriod) return;
-            checkTimer = 0f;
+            if (now < nextLostCheck) return;
+            nextLostCheck = now + CheckPeriod;
             if (IsLost(rb.position)) Respawn("se considera perdido (lejos del origen o bajo el terreno)");
         }
 

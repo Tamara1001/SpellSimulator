@@ -166,7 +166,14 @@ namespace SpellSimulator.World
                 default: tool = new RagTool(definition != null ? definition.wipeLengthToClear : 1.2f); break;
             }
             RefreshInkVisual();
+            dropDetection = CcdPolicy.For(CollisionDetectionMode.Discrete, CcdPolicy.SizeOf(gameObject), PlatformDetector.IsVR);
+            // auditoria-quickwins (#5): Update y LateUpdate solo trabajan en la mano; suelta, la herramienta no corre nada (antes ~87 x 2
+            // llamadas por cuadro que salían en la primera línea). OnInteract la prende y OnDrop la apaga.
+            enabled = held;
         }
+
+        /// <summary>Modo de choque al soltarla (#4: continuo solo si es chica; especulativo en el visor).</summary>
+        private CollisionDetectionMode dropDetection = CollisionDetectionMode.ContinuousDynamic;
 
         /// <summary>Multiplicador del grosor inicial (por defecto «fino»).</summary>
         private float StartPreset() =>
@@ -250,6 +257,7 @@ namespace SpellSimulator.World
         public void OnInteract(Transform holdPoint)
         {
             held = true;
+            enabled = true;
             PickedUp?.Invoke(this);
             rb.isKinematic = true;
             col.enabled = false;
@@ -330,8 +338,9 @@ namespace SpellSimulator.World
             SetAimDot(false, default, default, 0f);
             transform.SetParent(null);
             rb.isKinematic = false;
-            rb.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
+            rb.collisionDetectionMode = dropDetection;
             col.enabled = true;
+            enabled = false;
         }
 
         // --- IUsable ---
@@ -473,8 +482,17 @@ namespace SpellSimulator.World
         private void RefreshInkVisual()
         {
             if (!UsesInk || bodyRenderer == null) return;
-            bodyRenderer.GetPropertyBlock(block);
             Color full = LoadedInk == InkKind.Normal ? fullInkColor : Color.Lerp(fullInkColor, InkKindInfo.Color(LoadedInk), 0.7f);
+            // auditoria-quickwins (#9): con tubito el color solo depende de la clase de tinta: material compartido por color (entra en el
+            // SRP Batcher) en vez de un bloque puesto para siempre. Se llama al gastar tinta (cada cuadro de trazo): sin allocations.
+            if (inkLevel != null && inkIndicator != null && UseSharedInk(full))
+            {
+                Vector3 level = inkLevel.localScale;
+                level.y = InkGaugeMath.Level(ink.Fraction);
+                inkLevel.localScale = level;
+                return;
+            }
+            bodyRenderer.GetPropertyBlock(block);
             // Con tubito la cantidad la dice el alto (la tinta conserva su color); sin tubito, el color se apaga al vaciarse.
             block.SetColor(BaseColorId, inkLevel != null ? full : Color.Lerp(emptyInkColor, full, ink.Fraction));
             bodyRenderer.SetPropertyBlock(block);
@@ -484,6 +502,31 @@ namespace SpellSimulator.World
                 scale.y = InkGaugeMath.Level(ink.Fraction);
                 inkLevel.localScale = scale;
             }
+        }
+
+        // Material de la ventana de tinta del asset (sin teñir) y caché de copias teñidas, compartidas entre todas las plumas.
+        private Material inkBaseMaterial;
+        private static readonly System.Collections.Generic.Dictionary<(int, Color), Material> inkMaterials =
+            new System.Collections.Generic.Dictionary<(int, Color), Material>(16);
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetInkMaterials() => inkMaterials.Clear();
+
+        /// <summary>Pone en la ventana el material compartido de ese color. False si el material no tiene _BaseColor (sigue con bloque).</summary>
+        private bool UseSharedInk(Color color)
+        {
+            if (inkBaseMaterial == null) inkBaseMaterial = inkIndicator.sharedMaterial;
+            if (inkBaseMaterial == null || !inkBaseMaterial.HasProperty(BaseColorId)) return false;
+            var key = (inkBaseMaterial.GetInstanceID(), color);
+            if (!inkMaterials.TryGetValue(key, out Material m) || m == null)
+            {
+                m = new Material(inkBaseMaterial) { name = inkBaseMaterial.name + "_Tinta", hideFlags = HideFlags.DontSave };
+                m.SetColor(BaseColorId, color);
+                inkMaterials[key] = m;
+            }
+            if (inkIndicator.sharedMaterial != m) inkIndicator.sharedMaterial = m;
+            if (inkIndicator.HasPropertyBlock()) inkIndicator.SetPropertyBlock(null);
+            return true;
         }
 
         private const float TipRadius = 0.004f, TipProbeBack = 0.05f, TipMaxPush = 0.25f;

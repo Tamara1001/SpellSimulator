@@ -88,6 +88,34 @@ namespace SpellSimulator.Reactions
             block = new MaterialPropertyBlock();
             CollectOriginals();
             CollectPieces();
+            // auditoria-quickwins (#5): dormido (enabled = false, sin Update) hasta que arde o se rompe; despiertan el evento de fase del
+            // reactivo, el estado que llega por red y Swap. Antes, ~37 Update por cuadro que salían en la segunda línea.
+            if (reactive != null)
+            {
+                reactive.Reacted += OnReacted;
+                reactive.StateApplied += OnStateApplied;
+            }
+        }
+
+        private void OnReacted(ElementReactive source, ReactionEvents events)
+        {
+            if ((events & ReactionEvents.Ignited) != 0) Wake();
+        }
+
+        private void OnStateApplied(ElementReactive source)
+        {
+            if (source.State.Burning) Wake();
+        }
+
+        private void Wake()
+        {
+            if (!enabled) enabled = true;
+        }
+
+        /// <summary>Sin piezas sueltas ni fuego no hay nada que mirar. En un cliente no se duerme (el estado llega por red).</summary>
+        private void Sleep()
+        {
+            if (!Net.NetCast.IsClientOnly) enabled = false;
         }
 
         private void OnEnable()
@@ -104,6 +132,11 @@ namespace SpellSimulator.Reactions
         private void OnDestroy()
         {
             All.Remove(this);
+            if (reactive != null)
+            {
+                reactive.Reacted -= OnReacted;
+                reactive.StateApplied -= OnStateApplied;
+            }
             if (pieces == null) return;
             // Las piezas sueltas no son hijas: se van con el prop.
             for (int i = 0; i < pieces.Length; i++)
@@ -179,6 +212,7 @@ namespace SpellSimulator.Reactions
         {
             if (swapped) return;
             swapped = true;
+            Wake();
             for (int i = 0; i < originals.Length; i++) if (originals[i] != null) originals[i].enabled = false;
             for (int i = 0; i < originalColliders.Length; i++) if (originalColliders[i] != null) originalColliders[i].enabled = false;
             if (ownBody != null)
@@ -265,7 +299,7 @@ namespace SpellSimulator.Reactions
 
         private void Update()
         {
-            if (!HasPieces) return;
+            if (!HasPieces) { Sleep(); return; }
             ReactiveState s = reactive.State;
             // destruible22: con el mundo no destruible arde entero, sin soltar piezas (las ya sueltas quedan hasta el reinicio).
             if (burnByParts && s.Burning && !s.Broken && Core.DestructibleWorld.On)
@@ -276,7 +310,11 @@ namespace SpellSimulator.Reactions
                 if (target >= pieces.Length) target = pieces.Length - 1;
                 for (int k = 0; k < pieces.Length && releasedCount < target; k++) Release(order[k]);
             }
-            if (!swapped) return;
+            if (!swapped)
+            {
+                if (!s.Burning) Sleep();
+                return;
+            }
             if (!s.Broken) CopyLook();
             float dt = Time.deltaTime;
             for (int i = 0; i < pieces.Length; i++)

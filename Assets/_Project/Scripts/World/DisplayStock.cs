@@ -9,7 +9,7 @@ namespace SpellSimulator.World
     /// <see cref="template"/>, quieto y agarrable. Cuando el jugador se lo lleva (agarrado, guardado como cartucho o arrojado) el hueco repone
     /// otro igual. Los llevados cuentan para un tope (se borra el mas viejo que nadie sostenga). Sin allocations en Update.
     /// </summary>
-    public class DisplayStock : MonoBehaviour
+    public class DisplayStock : MonoBehaviour, IQueuedSpawner
     {
         [SerializeField, Tooltip("Plantilla desactivada (sin Respawnable) que se clona en cada hueco.")]
         private GameObject template;
@@ -24,6 +24,8 @@ namespace SpellSimulator.World
         private GameObject[] items;
         private float[] refillAt;
         private bool[] spawned;
+        // auditoria-quickwins (#10): el hueco pidió su pieza a SpawnQueue y espera su cuadro (no se vuelve a pedir).
+        private bool[] queued;
         private Rigidbody[] bodies;
         private readonly List<GameObject> loose = new List<GameObject>();
 
@@ -42,6 +44,7 @@ namespace SpellSimulator.World
             items = new GameObject[n];
             refillAt = new float[n];
             spawned = new bool[n];
+            queued = new bool[n];
             bodies = new Rigidbody[n];
         }
 
@@ -106,8 +109,21 @@ namespace SpellSimulator.World
                     spawned[i] = false;
                     refillAt[i] = Time.time + refillDelay;
                 }
-                if (Time.time >= refillAt[i]) Spawn(i);
+                if (!queued[i] && Time.time >= refillAt[i])
+                {
+                    queued[i] = true;
+                    SpawnQueue.Enqueue(this, i, slots[i].position);
+                }
             }
+        }
+
+        /// <summary>Le toca al hueco <paramref name="i"/> (cola de spawn): crea la pieza si todavía falta.</summary>
+        public void SpawnQueued(int i)
+        {
+            if (queued == null || i < 0 || i >= queued.Length) return;
+            queued[i] = false;
+            if (spawned[i] || template == null || slots[i] == null) return;
+            Spawn(i);
         }
 
         private void Spawn(int i)

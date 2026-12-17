@@ -207,14 +207,14 @@ namespace SpellSimulator.Reactions
             if ((events & ReactionEvents.Ignited) != 0)
             {
                 reactive.SetFlames(output != null ? output.LookFor(ElementType.Fire) : null, true);
-                Debug.Log($"[Mundo] {reactive.name} se prendio fuego.");
+                DebugTools.DevLog.Info($"[Mundo] {reactive.name} se prendio fuego."); // #22: solo Editor y Development Build
             }
             if ((events & (ReactionEvents.Extinguished | ReactionEvents.BurnedOut)) != 0)
                 reactive.SetFlames(null, false);
-            if ((events & ReactionEvents.Extinguished) != 0) Debug.Log($"[Mundo] {reactive.name} se apago.");
+            if ((events & ReactionEvents.Extinguished) != 0) DebugTools.DevLog.Info($"[Mundo] {reactive.name} se apago.");
             if ((events & ReactionEvents.Broken) != 0)
             {
-                Debug.Log($"[Mundo] {reactive.name} se rompio.");
+                DebugTools.DevLog.Info($"[Mundo] {reactive.name} se rompio.");
                 Vector3 origin = reactive.WorldBounds.center + Vector3.down * 0.1f;
                 float impulse = shatterImpulse * Mathf.Sqrt(reactive.Mass);
                 // F2: los props pre-fracturados sueltan sus piezas; el resto, la grilla de cubos.
