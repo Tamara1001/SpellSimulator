@@ -100,7 +100,7 @@ namespace SpellSimulator.Rendering
             Shader.SetGlobalFloat(FadeId, ImpostorMath.FadeWidth);
             Shader.SetGlobalFloat(RadiusFactorId, radiusFactor);
             Vector2 ink = ImpostorMath.InkFade(start);
-            Shader.SetGlobalVector(InkFadeId, new Vector4(ink.x, ink.y, 0f, 0f));
+            Shader.SetGlobalVector(InkFadeId, new Vector4(ink.x, ink.y, 1f, 0f));   // z = 1: el casco de tinta más allá del fin se descarta antes de rasterizar (quest-shader)
             cursor = 0;
         }
 

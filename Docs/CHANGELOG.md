@@ -5,6 +5,12 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-17 — Shader liviano del visor y arreglo del magenta (quest-shader, KI-253/KI-254, PC2)
+
+- `StylizedLit` con keyword `_STYLIZED_LITE` (visor Bajo/Medio, navegador Bajo; PC nunca): una sola muestra del detalle triplanar (antes muestreaba las dos ramas), roca y tejas sin mapa de normales, `pow` de la curva de luz por 2 MAD, ambiente SH por vértice, rim en half y brillo solo si el vértice brilla. El contorno se conserva.
+- Pase `InkOutline`: niebla por vértice; global `_InkFadeOverride` (xy corte en m; z = 1 descarta el casco lejano antes de rasterizar). `ImpostorField` lo usa para que la tinta real termine donde arranca el impostor.
+- KI-254 (magenta en el Editor con Android): arreglado en el shader. Banco `-gfxbench` con casos lite/completo y cortes de tinta. Detalle y palancas siguientes (foveated en Legacy con Vulkan) en `Logs/tanda/quest-shader.md`.
+
 ## 2026-12-17 — Impostores lejanos con la tinta pintada (impostores, KI-253, PC2)
 
 - Idea de Tamara: conservar el contorno. Árboles y rocas lejanos (16 firmas, 205 de 217 objetos) pasan a impostores de hemi-octaedro (36 vistas, 160 px) horneados con su material y el pase `InkOutline` real; cerca sigue el objeto real. Cambio por distancia y calidad (visor 22/30/40 m) con tramado, sin LODGroup (`ImpostorField`, `ImpostorMath`, shader `SpellSimulator/Impostor`).

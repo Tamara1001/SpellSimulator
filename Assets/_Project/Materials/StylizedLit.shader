@@ -138,6 +138,10 @@ Shader "SpellSimulator/StylizedLit"
 
         // Global de calidad (GraphicsQualityApplier.SetInkOutline): 0 = contorno prendido, 1 = apagado.
         float _InkOutlineOff;
+        // impostores / quest-shader (KI-253): fundido de la tinta por nivel de calidad (ImpostorField). xy = empieza / termina (m); y <= 0 =
+        // el del material (_OutlineFadeDist). z = 1: mas alla del fin el casco se descarta (no se rasteriza); 0 = como siempre (se dibuja
+        // con grosor 0). Sin setear vale 0: no cambia nada.
+        float4 _InkFadeOverride;
 
         // Espejo falso (espejo18): globales del espejo activo (PlanarMirror). Plano xyz = normal, w = -dot(normal, punto);
         // la niebla del fondo del reflejo y el tramo (m detras de la luna) en el que las copias se funden a ella.
@@ -307,12 +311,32 @@ Shader "SpellSimulator/StylizedLit"
             #pragma multi_compile _ _CLUSTER_LIGHT_LOOP
             #pragma multi_compile_fog
             #pragma multi_compile_fragment _ _GRASS_BURN
+            // KI-253 (quest-shader): variante liviana del visor. Keyword global que prende GraphicsQualityApplier.SetLiteShading por
+            // nivel; solo existe en plataformas moviles (Android / Quest, WebGL): en PC no duplica variantes. Ver STYLIZED_LITE abajo.
+            #if defined(SHADER_API_MOBILE)
+            #pragma multi_compile _ _STYLIZED_LITE
+            #endif
+            #if defined(_STYLIZED_LITE) && defined(_SHADOWS_SOFT)
+            #undef _SHADOWS_SOFT   // liviana: una sola muestra de sombra (el Mobile_RPAsset ya las tiene duras; por si otro asset las prende)
+            #endif
+            // Liviana sin APV (el Mobile_RPAsset no usa APV): el ambiente (SH L2, ~30 operaciones) se calcula por vertice.
+            #if defined(_STYLIZED_LITE) && !defined(PROBE_VOLUMES_L1) && !defined(PROBE_VOLUMES_L2)
+            #define STYLIZED_LITE_VERTEX_SH
+            #endif
             // luz26c: variantes de Adaptive Probe Volumes (URP las descarta si el RPAsset no usa APV).
             #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/ProbeVolumeVariants.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
             #include "BurntGround.hlsl"
             #include "ProbeAmbient.hlsl"
+            // Precision de la luz y el rim: half en la liviana (el doble de rapido en Adreno), float como siempre en la completa.
+            #if defined(_STYLIZED_LITE)
+            #define LREAL half
+            #define LREAL3 half3
+            #else
+            #define LREAL float
+            #define LREAL3 float3
+            #endif
             #pragma shader_feature_local _ _GROUND_TEX _ROCK_TEX _UV_TEX
             #pragma shader_feature_local_fragment _ _DETAIL_TRIPLANAR
 
@@ -348,12 +372,31 @@ Shader "SpellSimulator/StylizedLit"
 
             // Si la malla trae UV2 de detalle (DetailGrain: x = a lo ancho, y = a lo largo de la veta, z = 1) se usa eso: la veta
             // sigue a la pieza y no a los ejes del mundo. Las texturas tienen la veta a lo largo de v.
+            #if defined(_STYLIZED_LITE)
+            // Liviana (KI-253): con el ternario de abajo el compilador hace las DOS muestras (UV2 y plano) y despues elige; aca se elige
+            // la UV y se muestrea una vez. Mismo resultado que el camino movil de DetailSample.
+            half DetailSampleLite(TEXTURE2D_PARAM(tex, smp), float4 duv, float3 positionWS, float3 n, float tile)
+            {
+                float inv = 1.0 / max(tile, 1e-4);
+                float3 p = positionWS * inv;
+                float3 an = abs(n);
+                float2 planar = an.y >= an.x && an.y >= an.z ? p.xz : (an.x >= an.z ? p.zy : p.xy);
+                float2 uv = duv.z > 0.5 ? duv.xy * inv : planar;
+                return SAMPLE_TEXTURE2D(tex, smp, uv).r;
+            }
+            #define DETAIL_SAMPLE(T, tile) DetailSampleLite(TEXTURE2D_ARGS(T, sampler##T), duv, positionWS, n, tile)
+            #else
             #define DETAIL_SAMPLE(T, tile) (duv.z > 0.5                 ? SAMPLE_TEXTURE2D(T, sampler##T, duv.xy / max(tile, 1e-4)).r                 : DetailSample(TEXTURE2D_ARGS(T, sampler##T), positionWS, n, tile))
+            #endif
 
             // Aplica la textura de detalle segun el id (0..15) guardado en el alfa del vertice; 1..8 muestrean y el resto no modifica el albedo.
             void ApplyDetail(float3 positionWS, float3 n, float4 duv, half alpha, inout half3 albedo)
             {
                 int id = clamp((int)floor(alpha * 16.0), 0, 15);
+                // KI-254: la distancia al ojo va ANTES de las ramas. En estereo (instancing de un solo pase) _WorldSpaceCameraPos es
+                // unity_StereoWorldSpaceCameraPos[unity_StereoEyeIndex]; leido despues de la cadena [branch] con return, fxc (D3D11 con
+                // la plataforma en Android, half = min16float) dejaba el indice sin inicializar: X8000 «relative index ... uninitialized».
+                float dist = distance(positionWS, GetCameraPositionWS());
                 half d = 1.0;
                 [branch]
                 if (id == 1) d = DETAIL_SAMPLE(_DetailWood, _DetailScaleA.x);
@@ -373,7 +416,6 @@ Shader "SpellSimulator/StylizedLit"
                 else if (id == 8) d = DETAIL_SAMPLE(_DetailCobble, _DetailScaleB.w);
                 else return;
 
-                float dist = distance(positionWS, _WorldSpaceCameraPos);
                 float k = lerp(1.0, _DetailFade.z, smoothstep(_DetailFade.x, _DetailFade.y, dist));
                 albedo *= lerp(1.0, d, _DetailStrength * k);
             }
@@ -388,6 +430,14 @@ Shader "SpellSimulator/StylizedLit"
             // marca las grietas. weight mezcla la normal de la cara con la de la textura.
             half3 RockTriplanar(float3 positionWS, inout float3 n, half weight)
             {
+                #if defined(_STYLIZED_LITE)
+                // Liviana (KI-253): una sola muestra del plano dominante y sin mapa de normales (6 muestras -> 1). La roca conserva
+                // su pintura; se pierde el relieve de luz de las grietas (_BumpDetail) y la mezcla suave en las aristas a 45°.
+                float3 an = abs(n);
+                float3 pl = positionWS / _GroundTiles.w;
+                float2 uvl = an.y >= an.x && an.y >= an.z ? pl.xz : (an.x >= an.z ? pl.zy : pl.xy);
+                return SAMPLE_TEXTURE2D(_RockTex, sampler_RockTex, uvl).rgb;
+                #else
                 float3 w = pow(abs(n), 4);
                 w /= (w.x + w.y + w.z);
                 float3 p = positionWS / _GroundTiles.w;
@@ -403,6 +453,7 @@ Shader "SpellSimulator/StylizedLit"
                 float3 bumped = normalize(tx.zyx * w.x + ty.xzy * w.y + tz.xyz * w.z);
                 n = normalize(lerp(n, bumped, weight));
                 return rock;
+                #endif
             }
             #endif
 
@@ -440,7 +491,9 @@ Shader "SpellSimulator/StylizedLit"
                         nr = normalize(mul(n, m) / axisScale);
                     }
                     half3 rock = RockTriplanar(p, nr, stoneW) * _RockTint.rgb * (dot(c, lum) / kStoneVertexLum);
+                    #if !defined(_STYLIZED_LITE)   // la liviana no toca la normal (sin mapa de normales)
                     n = objectSpace ? normalize(mul(nr * axisScale, (float3x3)UNITY_MATRIX_I_M)) : nr;
+                    #endif
                     albedo = lerp(albedo, rock, stoneW);
                 }
             }
@@ -457,6 +510,11 @@ Shader "SpellSimulator/StylizedLit"
             {
                 half w = saturate(uv.z);
                 float2 st = uv.xy;
+                #if defined(_STYLIZED_LITE)
+                // Liviana (KI-253): solo el color de las tejas, sin mapa de normales ni base tangente por derivadas.
+                albedo = lerp(albedo, SAMPLE_TEXTURE2D(_UvTex, sampler_UvTex, st).rgb, w);
+                return;
+                #endif
                 // Las derivadas se calculan siempre (fuera de cualquier rama) para que sean validas en todo el quad.
                 float3 dp1 = ddx(positionWS), dp2 = ddy(positionWS);
                 float2 duv1 = ddx(st), duv2 = ddy(st);
@@ -632,6 +690,9 @@ Shader "SpellSimulator/StylizedLit"
                 float4 surface : TEXCOORD3;
                 #endif
                 float4 detailUV : TEXCOORD4;
+                #if defined(STYLIZED_LITE_VERTEX_SH)
+                half3 ambient : TEXCOORD5;   // liviana: SH del cielo por vertice (exacto en caras planas)
+                #endif
                 UNITY_VERTEX_INPUT_INSTANCE_ID
                 UNITY_VERTEX_OUTPUT_STEREO
             };
@@ -657,6 +718,11 @@ Shader "SpellSimulator/StylizedLit"
                 output.surface = input.surface;
                 #endif
                 output.detailUV = input.detailUV;
+                #if defined(STYLIZED_LITE_VERTEX_SH)
+                // La copia del espejo (espejo18) se ilumina con la normal reflejada, igual que en el fragment.
+                float3 ambientN = _MirrorCopy > 0.5 ? MirrorReflectDir(output.normalWS) : output.normalWS;
+                output.ambient = SampleSH(normalize(ambientN));
+                #endif
                 return output;
             }
 
@@ -702,18 +768,32 @@ Shader "SpellSimulator/StylizedLit"
 
                 // Luz suave (sin-celshading: antes bandas toon), multiplicada por la sombra. Sale de la cara; el relieve del
                 // mapa de normales suma aparte. Sin mapa de normales n == faceN y el termino es 0.
-                float ndl = saturate(dot(faceN, light.direction));
+                LREAL ndl = saturate(dot(faceN, light.direction));
+                #if defined(_STYLIZED_LITE)
+                // Liviana: ndl^c ~ ndl * lerp(1, ndl, c - 1), exacta en c = 1 y 2; con la curva de todos los materiales (1,6) el
+                // error maximo es 0,025 (sin log2/exp2 por pixel).
+                LREAL diffuse = ndl * lerp(1.0, ndl, (LREAL)_LightCurve - 1.0);
+                #else
                 float diffuse = pow(ndl, _LightCurve);
+                #endif
                 #if defined(_GROUND_TEX)
                 // Las laderas lejanas usan N·L puro, como antes (no cambia el brillo de la montaña).
                 float mountainFade = _Mountain * smoothstep(55.0, 110.0, distance(input.positionWS, GetCameraPositionWS()));
                 diffuse = lerp(diffuse, ndl, mountainFade);
                 #endif
+                #if defined(_STYLIZED_LITE)
+                LREAL lit = saturate(diffuse) * light.shadowAttenuation;   // liviana: sin mapas de normales, n == faceN
+                #else
                 float bump = (dot(n, light.direction) - dot(faceN, light.direction)) * _BumpDetail;
                 float lit = saturate(diffuse + bump) * light.shadowAttenuation;
+                #endif
 
                 // Ambiente: cielo arriba, suelo abajo (SH de URP); con APV, la luz horneada del lugar (luz26c).
+                #if defined(STYLIZED_LITE_VERTEX_SH)
+                half3 ambient = input.ambient;
+                #else
                 half3 ambient = StylizedAmbient(input.positionWS, n, input.positionCS);
+                #endif
                 half3 emission = 0;
                 #if defined(_GRASS_BURN)
                 emission = ApplyBurntGround(input.positionWS, n, albedo);
@@ -737,26 +817,32 @@ Shader "SpellSimulator/StylizedLit"
                 #endif
 
                 // Borde iluminado suave para separar siluetas.
-                float3 view = normalize(viewWS);
-                float fresnel = 1 - saturate(dot(n, view));
-                float softRim = pow(fresnel, 4);
+                LREAL3 view = normalize(viewWS);
+                LREAL fresnel = 1 - saturate(dot((LREAL3)n, view));
+                LREAL fresnel2 = fresnel * fresnel;
+                LREAL softRim = fresnel2 * fresnel2;
                 // sin-celshading: el rim del lado del sol ya no tiene corte nitido (transicion de 0,4 alrededor de _RimCut); conserva
                 // mas o menos la misma energia que el corte de antes para que las siluetas no se apaguen.
-                float sunRim = smoothstep(_RimCut - 0.2, _RimCut + 0.2, fresnel) * (0.25 + 0.75 * saturate(lit));
+                LREAL sunRim = smoothstep((LREAL)_RimCut - 0.2, (LREAL)_RimCut + 0.2, fresnel) * (0.25 + 0.75 * saturate(lit));
                 // KI-165: en caras casi horizontales (el suelo) el rim del lado del sol dibujaba un anillo que seguia a la camara.
                 // Ahi vuelve al rim suave.
-                float flatFace = smoothstep(0.7, 0.92, n.y);
-                float rim = lerp(softRim, sunRim, _RimSharpness * (1 - flatFace)) * _RimStrength;
+                LREAL flatFace = smoothstep(0.7, 0.92, (LREAL)n.y);
+                LREAL rim = lerp(softRim, sunRim, (LREAL)_RimSharpness * (1 - flatFace)) * (LREAL)_RimStrength;
                 col += rim * light.color + emission + burnGlow;
                 // Cristalizado (cristales18): borde celeste por fresnel y un poco de luz propia; sin MPB vale 0.
-                col += _CrystalGlow.rgb * (_CrystalGlow.a * (0.22 + 1.4 * fresnel * fresnel));
+                col += _CrystalGlow.rgb * (_CrystalGlow.a * (0.22 + 1.4 * fresnel2));
 
                 // Brillos (color de vértice HDR) sin tonemapping: 1 - e^-x conserva el tono (lavanda) en vez del violeta saturado plano.
                 half glow = saturate((max(input.color.r, max(input.color.g, input.color.b)) - 1.0) * 4.0) * _GlowLdr;
-                half3 squeezed = 1.0 - exp(-max(col, 0.0));
-                half peak = max(squeezed.r, max(squeezed.g, squeezed.b));
-                squeezed = lerp(squeezed, peak.xxx, 0.45 * peak);   // nucleo caliente (LdrGlowMath.CoreWhite): se lee como luz, no como pintura
-                col = lerp(col, squeezed, glow);
+                #if defined(_STYLIZED_LITE)
+                [branch] if (glow > 0.0)   // liviana: las tres exp solo en los brillos (rejas, runas), no en todo el mundo
+                #endif
+                {
+                    half3 squeezed = 1.0 - exp(-max(col, 0.0));
+                    half peak = max(squeezed.r, max(squeezed.g, squeezed.b));
+                    squeezed = lerp(squeezed, peak.xxx, 0.45 * peak);   // nucleo caliente (LdrGlowMath.CoreWhite): se lee como luz, no como pintura
+                    col = lerp(col, squeezed, glow);
+                }
 
                 col = MixFog(col, input.fog);
                 // espejo18: el fondo del reflejo se funde a la niebla del espejo (lo de lejos no se copia).
@@ -930,7 +1016,7 @@ Shader "SpellSimulator/StylizedLit"
             struct InkVaryings
             {
                 float4 positionCS : SV_POSITION;
-                float fog : TEXCOORD0;
+                half3 color : TEXCOORD0;   // quest-shader: tinta ya mezclada con la niebla en el vertice (el fragment no calcula nada)
                 UNITY_VERTEX_OUTPUT_STEREO
             };
 
@@ -945,21 +1031,35 @@ Shader "SpellSimulator/StylizedLit"
                 bool smooth = abs(abs(input.tangentOS.w) - 2.0) < 0.5;
                 float3 n = smooth ? input.tangentOS.xyz : input.normalOS;
                 float3 nCS = mul((float3x3)UNITY_MATRIX_VP, TransformObjectToWorldDir(n));
-                float fade = 1.0 - smoothstep(_OutlineFadeDist.x, _OutlineFadeDist.y, distance(positionWS, GetCameraPositionWS()));
+                float eyeDist = distance(positionWS, GetCameraPositionWS());
+                float2 inkFade = _InkFadeOverride.y > 0.0 ? _InkFadeOverride.xy : _OutlineFadeDist.xy;
+                float fade = 1.0 - smoothstep(inkFade.x, inkFade.y, eyeDist);
                 float width = _OutlineWidth * (_ScreenParams.y / 1080.0) * fade * (1.0 - _InkOutlineOff);
                 float2 dir = nCS.xy;
                 // Sin linea el casco queda pegado a la malla (sus caras traseras quedan detras de las delanteras). No se "colapsa"
                 // el vertice: un triangulo con vertices colapsados y otros no se estira sobre toda la pantalla.
                 if (width > 0.0 && dot(dir, dir) > 1e-10)
                     positionCS.xy += normalize(dir) * width * positionCS.w * (2.0 / _ScreenParams.y);
+                // quest-shader: con _InkFadeOverride.z = 1, el casco mas alla del fin del fundido (grosor 0, no aporta linea) se manda
+                // detras del plano lejano: el triangulo entero queda recortado antes de rasterizar. Uno que cruza el limite solo se aleja
+                // (nunca tapa nada). Opcional porque en mallas abiertas vistas de atras el casco de grosor 0 hoy se ve como tinta.
+                if (_InkFadeOverride.z > 0.5 && eyeDist >= inkFade.y)
+                {
+                    #if UNITY_REVERSED_Z
+                    positionCS.z = -positionCS.w;
+                    #else
+                    positionCS.z = 2.0 * positionCS.w;
+                    #endif
+                }
                 output.positionCS = positionCS;
-                output.fog = ComputeFogFactorZ0ToFar(distance(positionWS, GetCameraPositionWS()));   // radial, como el pase principal
+                // Niebla radial, como el pase principal; la mezcla va por vertice (antes por pixel: igual en niebla lineal).
+                output.color = MixFog(_OutlineColor.rgb, ComputeFogFactorZ0ToFar(eyeDist));
                 return output;
             }
 
             half4 InkFrag(InkVaryings input) : SV_Target
             {
-                return half4(MixFog(_OutlineColor.rgb, input.fog), 1);
+                return half4(input.color, 1);
             }
             ENDHLSL
         }

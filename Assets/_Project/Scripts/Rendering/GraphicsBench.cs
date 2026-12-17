@@ -31,6 +31,14 @@ namespace SpellSimulator.Rendering
             { "medio-p25-tinta-no-msaa1", "preset=1,Foliage=1,Outline=0", "msaa1" },
             { "bajo-msaa1", "preset=0", "msaa1" }, { "bajo-msaa1-sin-post", "preset=0,Bloom=0,PostProcess=0", "msaa1" },
             { "alto", "preset=2", "" }, { "medio-otra-vez", "preset=1", "" },
+            // KI-253 (quest-shader): la variante liviana de StylizedLit contra la completa, con todo lo demás igual.
+            { "medio-completo", "preset=1", "completo" }, { "medio-lite", "preset=1", "lite" },
+            { "medio-p25-tinta-no-msaa2-lite", "preset=1,Foliage=1,Outline=0", "msaa2,lite" },
+            { "bajo-completo", "preset=0", "completo" }, { "bajo-lite", "preset=0", "lite" },
+            { "alto-lite", "preset=2", "lite" },
+            // Tinta (se conserva): casco descartado mas alla del fundido del material, y fundido mas corto (para elegir el de ImpostorField).
+            { "medio-lite-tinta-corte", "preset=1", "lite,tintacorte" }, { "medio-lite-tinta25", "preset=1", "lite,tinta25" },
+            { "medio-lite-tinta15", "preset=1", "lite,tinta15" },
         };
 
         /// <summary>Lugares (pies) y rumbo: nexo, pradera mirando a la torre, feria y lago.</summary>
@@ -122,6 +130,8 @@ namespace SpellSimulator.Rendering
         private const string LitShader = "SpellSimulator/StylizedLit";
         private readonly List<Renderer> hidden = new List<Renderer>();
         private readonly List<Material> lit = new List<Material>();
+        private static readonly int InkFadeOverrideId = Shader.PropertyToID("_InkFadeOverride");
+        private Vector4 savedInkFade;
         private Shader litShader;
         private int savedMask, savedLights;
         private bool saved;
@@ -135,6 +145,7 @@ namespace SpellSimulator.Rendering
             {
                 saved = true;
                 if (cam != null) savedMask = cam.cullingMask;
+                savedInkFade = Shader.GetGlobalVector(InkFadeOverrideId);
                 if (urp != null) { savedLights = urp.maxAdditionalLightsCount; }
                 foreach (Material m in Resources.FindObjectsOfTypeAll<Material>())
                     if (m != null && m.shader != null && m.shader.name == LitShader) { lit.Add(m); litShader = m.shader; }
@@ -142,6 +153,7 @@ namespace SpellSimulator.Rendering
             foreach (Renderer r in hidden) if (r != null) r.enabled = true;
             hidden.Clear();
             if (cam != null) cam.cullingMask = savedMask;
+            Shader.SetGlobalVector(InkFadeOverrideId, savedInkFade);
             if (urp != null) { urp.maxAdditionalLightsCount = savedLights; urp.msaaSampleCount = GraphicsQuality.Profile.MsaaSamples; } // el del caso (KI-253: varía por preset)
             foreach (Material m in lit)
             {
@@ -155,6 +167,12 @@ namespace SpellSimulator.Rendering
                     case "msaa1": if (urp != null) urp.msaaSampleCount = 1; break;
                     case "msaa2": if (urp != null) urp.msaaSampleCount = 2; break;
                     case "luces": if (urp != null) urp.maxAdditionalLightsCount = 0; break;
+                    case "lite": GraphicsQualityApplier.SetLiteShading(true); break;
+                    case "completo": GraphicsQualityApplier.SetLiteShading(false); break;
+                    // Fundido de la tinta (_InkFadeOverride: empieza, termina, 1 = descartar el casco más allá).
+                    case "tintacorte": Shader.SetGlobalVector(InkFadeOverrideId, new Vector4(0f, 0f, 1f, 0f)); break;
+                    case "tinta25": Shader.SetGlobalVector(InkFadeOverrideId, new Vector4(8f, 25f, 1f, 0f)); break;
+                    case "tinta15": Shader.SetGlobalVector(InkFadeOverrideId, new Vector4(5f, 15f, 1f, 0f)); break;
                     case "simple":
                         Shader unlit = RuntimeMaterials.Unlit(Color.gray).shader;
                         foreach (Material m in lit) if (m != null) m.shader = unlit;

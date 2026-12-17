@@ -105,6 +105,7 @@ namespace SpellSimulator.Rendering
             OutlineRendererFeature.SetGlobalStrength(p.OutlineStrength);
             SetInkWidth(p.InkWidth);
             SetInkPass(p.InkWidth > 0.001f);
+            SetLiteShading(UsesLiteShading(isVr, isWeb, GraphicsQuality.CurrentPreset));
             if (Time.maximumDeltaTime > MaxPhysicsDeltaTime) Time.maximumDeltaTime = MaxPhysicsDeltaTime;
             // En VR y WebGL lo decide el perfil en todas las cámaras; en PC queda como lo pone la escena salvo que el jugador lo apague.
             if (isVr || isWeb) ApplyCameraPostProcess(p.PostProcess);
@@ -279,6 +280,23 @@ namespace SpellSimulator.Rendering
         public static void SetInkWidth(float width) => Shader.SetGlobalFloat(InkOutlineOffId, 1f - Mathf.Clamp01(width));
 
         private static readonly int InkOutlineOffId = Shader.PropertyToID("_InkOutlineOff");
+
+        /// <summary>
+        /// KI-253 (quest-shader): ¿va la variante liviana de StylizedLit (keyword global <c>_STYLIZED_LITE</c>)? En el visor en Bajo y Medio
+        /// (Alto deja la completa para comparar) y en el navegador en Bajo. La variante solo existe en plataformas móviles (Android, WebGL):
+        /// en PC prender la keyword no cambia nada.
+        /// </summary>
+        public static bool UsesLiteShading(bool isVr, bool isWeb, int preset)
+        {
+            if (isVr) return preset <= GraphicsOptions.PresetMedium;
+            if (isWeb) return preset <= GraphicsOptions.PresetLow;
+            return false;
+        }
+
+        private static readonly GlobalKeyword LiteShadingKeyword = GlobalKeyword.Create("_STYLIZED_LITE");
+
+        /// <summary>Prende o apaga la variante liviana de StylizedLit (también la usa <see cref="GraphicsBench"/> con «lite» / «completo»).</summary>
+        public static void SetLiteShading(bool on) => Shader.SetKeyword(LiteShadingKeyword, on);
 
         // red31 (KI-253): con el contorno en «No» el casco de tinta se dibujaba igual (pegado detrás de la malla, invisible): cada objeto
         // se pintaba otra vez. En el Quest 3 eso cuesta ~8-11 cuadros. Apagar el pase del material lo evita. Solo en el juego instalado:

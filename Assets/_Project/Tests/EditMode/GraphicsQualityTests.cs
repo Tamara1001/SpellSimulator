@@ -122,5 +122,17 @@ namespace SpellSimulator.Tests
             foreach (PostProcessEffect effect in System.Enum.GetValues(typeof(PostProcessEffect)))
                 Assert.IsTrue(PostProcessPolicy.IsActive(effect, false), effect.ToString());
         }
+
+        [Test]
+        public void LiteShading_VisorBajoYMedio_NavegadorBajo_PcNunca()
+        {
+            // KI-253 (quest-shader): variante liviana de StylizedLit.
+            Assert.IsTrue(GraphicsQualityApplier.UsesLiteShading(true, false, GraphicsOptions.PresetLow));
+            Assert.IsTrue(GraphicsQualityApplier.UsesLiteShading(true, false, GraphicsOptions.PresetMedium));
+            Assert.IsFalse(GraphicsQualityApplier.UsesLiteShading(true, false, GraphicsOptions.PresetHigh));
+            Assert.IsTrue(GraphicsQualityApplier.UsesLiteShading(false, true, GraphicsOptions.PresetLow));
+            Assert.IsFalse(GraphicsQualityApplier.UsesLiteShading(false, true, GraphicsOptions.PresetMedium));
+            Assert.IsFalse(GraphicsQualityApplier.UsesLiteShading(false, false, GraphicsOptions.PresetLow));
+        }
     }
 }
