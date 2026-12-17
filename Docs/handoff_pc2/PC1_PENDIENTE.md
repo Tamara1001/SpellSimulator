@@ -1,5 +1,41 @@
 # PC1: lo que falta después de mergear main (tandas 5, 6, 7 y 8a de la PC2; arriba, las builds intermedias)
 
+> ## **TANDA AUDITORÍA-LOOK (auditoría de diseño #7, #13, #17 y M3; aprobadas por Tamara el 2026-12-17)**
+>
+> Detalle, antes/después estimado y riesgos en `Logs/tanda/auditoria-look.md`. En la PC2: C# compilado offline (Runtime, Editor y Tests
+> OK) y `FlameCapMathTests` 7/7 + `SimpleLitRulesTests` 4/5 corridos offline (el `[TestCase]` parametrizado necesita Unity). Sin Unity,
+> sin GPU: ningún material ni malla se tocó todavía (no se editan `.mat` a mano).
+>
+> 1. **Capturas ANTES** (antes de mergear; PC, Editor en Play o build, misma hora del día y Calidad Media): **A** un lienzo de cerca
+>    (0,5 m, de frente y a 45°) con un trazo de tinta; **B** el bazar de frente (puesto de plumas con los lapiceros, puesto de lienzos con
+>    las pilas y rollos, cartel «SELLOS»); **C** un portal dormido y uno cargado (grabados dorados); **D** una pluma en la mano (ventanita de
+>    tinta) y un tintero; **E** un hechizo de fuego/agua lanzado con la cámara pegada al papel; **F** un incendio grande (pasto + varios
+>    arbustos y cajas ardiendo, la toma «pasto en llamas» de `OPTIMIZACION_2026-12-08`). Guardarlas en `Docs/Capturas/auditoria-look/antes_*`.
+> 2. Mergear y abrir el Editor: sin errores. EditMode: `FlameCapMathTests`, `SimpleLitRulesTests`, `DetailClassifierTests`.
+> 3. **`MapBuilder.Build()`**. En la consola: `[SimpleLit] 5 materiales pasados a Simple Lit (…)` (Canvas, InkIndicator, PortalGlyph,
+>    RuneGlowGold, InkwellGlow: mismo asset, mismo GUID, cambia el shader). En `Art/Generated` aparecen mallas `Painted_Cube_*` y
+>    `Painted_Cylinder_*` (una por primitiva y color de los puestos). Commitear los 5 `.mat`, las mallas nuevas y `Pradera.unity`.
+>    `Escena.unity` y el prefab `PaperCanvas` usan `Canvas.mat` y no necesitan nada más. Si hace falta solo el material sin Build:
+>    menú **SpellSimulator › Map › Materiales a Simple Lit (auditoría #7 y M3)**.
+> 4. **Capturas DESPUÉS** (`despues_*`, mismos encuadres) y mirar:
+>    - **A (#7):** el papel sin brillo blanco en ángulo; la tinta igual de negra y nítida; el color crema del papel casi igual (puede
+>      quedar un pelo más claro: sin el 4 % de reflejo del PBR). Página del grimorio, iconos del laboratorio (`LabGlyphGrid`) y
+>      calcomanías también usan `Canvas.mat`: que se vean bien.
+>    - **B (M3):** las piezas de los puestos con contorno de tinta, sombra violeta y la textura de detalle según el color (madera en lo
+>      oscuro), como el resto del mapa. Los colores pueden verse **más claros** que antes (el mapa pone el color del material directo en
+>      el vértice, sin pasarlo a lineal, como `WhaProps`): si alguno desentona, decirle a Tamara cuál. Los cilindros tienen 12 lados (antes 20).
+>      Piezas muy finas (borde y boca de los lapiceros, la banda de los rollos, el inlay del mostrador): que el contorno no las ensucie.
+>    - **C y D (M3):** grabados dorados con brillo y la carga que los enciende; ventanita de tinta que cambia de color con la carga.
+>    - **E (#17):** en el visor ninguna partícula llega a tapar más de un cuarto de la vista (en PC no cambia).
+>    - **F (#13):** con más de 8 (visor) / 16 (PC) objetos ardiendo, solo los más cercanos tienen llamas y humo; los demás se ven con el
+>      carbón y las brasas del shader y prenden llamas al acercarse (sin parpadeo al caminar entre dos).
+> 5. **Medir** (Quest, OVR Metrics «GPU %» + `-gfxbench` como siempre; A/B en el mismo build con los argumentos nuevos):
+>    - #13: toma F con `-e unity "-sintopellamas"` y sin él: GPU ms y partículas vivas (`FrameBudget.LastAlive`); en PC, Profiler.
+>      `ElementReactive.VisibleFlameCount` / `BurningCount` dicen cuántas se ven de cuántas arden.
+>    - #17: lanzar con el papel a 0,5 m con `-e unity "-sintopeparticulas"` y sin él: GPU ms en el cuadro del lanzamiento.
+>    - #7 y M3: build anterior vs. nuevo; dibujando de cerca (#7) y frente a los puestos (M3): GPU ms; en el Editor, Frame Debugger:
+>      SetPass calls frente a los puestos (debería bajar: las piezas entran al SRP Batcher con el resto del mapa).
+
 > ## **TANDA SPACEWARP (KI-253: Application SpaceWarp, el visor dibuja a 36 y muestra 72)**
 >
 > Detalle, decisiones por shader y riesgos en `Logs/tanda/spacewarp.md`. En la PC2: C# compilado offline (Runtime, XrFeatures, Editor,

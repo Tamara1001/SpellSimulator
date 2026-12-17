@@ -154,6 +154,7 @@ namespace SpellSimulator.Output
             ConfigureFlipbook(ps, look.material);
             renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             renderer.receiveShadows = false;
+            renderer.maxParticleSize = ParticleScreenCap.For(Player.PlatformDetector.IsVR && !ParticleScreenCap.Disabled);   // auditoría #17: en el visor, a lo sumo un cuarto de la vista
             renderer.renderMode = ParticleSystemRenderMode.Billboard;
             renderer.alignment = ParticleSystemRenderSpace.View;
 

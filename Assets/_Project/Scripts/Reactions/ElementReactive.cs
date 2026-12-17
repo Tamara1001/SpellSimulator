@@ -113,7 +113,11 @@ namespace SpellSimulator.Reactions
             QueueLook();
         }
 
-        private void OnDestroy() => All.Remove(this);
+        private void OnDestroy()
+        {
+            All.Remove(this);
+            if (wantsFlames) Flaming.Remove(this);
+        }
 
         /// <summary>Asigna el material (objetos creados en runtime, ej. rocas que emergen).</summary>
         public void SetProfile(MaterialProfile material)
@@ -226,13 +230,116 @@ namespace SpellSimulator.Reactions
             RefreshLook();
         }
 
-        /// <summary>Prende o apaga las llamas visibles. MagicWorld pasa el look del fuego.</summary>
+        /// <summary>
+        /// Prende o apaga las llamas visibles. MagicWorld pasa el look del fuego. Auditoría #13: con muchos objetos ardiendo solo los
+        /// <see cref="FlameCapMath.Cap"/> más cercanos al jugador local las muestran (ver <see cref="RebalanceFlames"/>); el resto
+        /// arde igual y se ve con el carbón y las brasas del shader.
+        /// </summary>
         public void SetFlames(Output.ElementLook fireLook, bool on)
         {
-            if (on && flames == null && fireLook != null) flames = BurnEffect.Create(transform, WorldBounds, fireLook);
+            if (fireLook != null) flameLook = fireLook;
+            if (!on)
+            {
+                if (wantsFlames) { wantsFlames = false; Flaming.Remove(this); }
+                ShowFlames(false);
+                return;
+            }
+            if (!wantsFlames)
+            {
+                wantsFlames = true;
+                Flaming.Add(this);
+                HookFlameRebalance();
+            }
+            // Hasta el próximo reparto: se muestra si ya se veía o si queda lugar (un fuego chico arranca sin esperar).
+            if (flameShown || ShownFlameCount() < FlameCap) ShowFlames(true);
+        }
+
+        private void ShowFlames(bool show)
+        {
+            if (show && flames == null && flameLook != null) flames = BurnEffect.Create(transform, WorldBounds, flameLook);
+            flameShown = show && flames != null;
             if (flames == null) return;
-            if (on && !flames.isPlaying) flames.Play();
-            else if (!on && flames.isPlaying) flames.Stop(true, ParticleSystemStopBehavior.StopEmitting);
+            if (show && !flames.isPlaying) flames.Play();
+            else if (!show && flames.isPlaying) flames.Stop(true, ParticleSystemStopBehavior.StopEmitting);
+        }
+
+        // ---------------------------------------------------------------- tope de llamas visibles (auditoría #13)
+
+        /// <summary>Los que arden ahora (con o sin llamas visibles). Alta y baja en SetFlames; se recorre cada 0,25 s.</summary>
+        private static readonly List<ElementReactive> Flaming = new List<ElementReactive>(64);
+        private static float[] flameScores = new float[64];
+        private static bool[] flameChosen = new bool[64];
+        private static float nextFlameRebalance;
+        private static bool flameRebalanceHooked;
+        private Output.ElementLook flameLook;
+        private bool wantsFlames;
+        private bool flameShown;
+
+        /// <summary>Llamas visibles ahora (para medir y para el harness).</summary>
+        public static int VisibleFlameCount => ShownFlameCount();
+
+        /// <summary>Objetos ardiendo ahora, con o sin llamas visibles.</summary>
+        public static int BurningCount => Flaming.Count;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetFlameCap()
+        {
+            Flaming.Clear();
+            nextFlameRebalance = 0f;
+            flameRebalanceHooked = false;
+        }
+
+        private static int FlameCap => FlameCapMath.Disabled ? int.MaxValue : FlameCapMath.Cap(Player.PlatformDetector.IsVR);
+
+        private static int ShownFlameCount()
+        {
+            int n = 0;
+            for (int i = 0; i < Flaming.Count; i++)
+                if (Flaming[i] != null && Flaming[i].flameShown) n++;
+            return n;
+        }
+
+        private static void HookFlameRebalance()
+        {
+            if (flameRebalanceHooked) return;
+            Rendering.FrameBudget.Ensure();
+            Rendering.FrameBudget.FrameStarted += RebalanceFlames;
+            flameRebalanceHooked = true;
+        }
+
+        /// <summary>
+        /// Cada <see cref="FlameCapMath.RebalanceInterval"/> s reparte las llamas entre los que arden más cerca del jugador local
+        /// (también en los clientes: es visual). No aloca salvo que se pase la capacidad de los arreglos (se agrandan una vez).
+        /// </summary>
+        private static void RebalanceFlames()
+        {
+            if (Flaming.Count == 0) return;
+            float now = Time.unscaledTime;
+            if (now < nextFlameRebalance) return;
+            nextFlameRebalance = now + FlameCapMath.RebalanceInterval;
+
+            var viewer = Core.PlayerRegistry.Local;
+            if (viewer == null || viewer.Head == null) return;   // sin jugador local: queda el reparto que hay
+            Vector3 eye = viewer.Head.position;
+
+            for (int i = Flaming.Count - 1; i >= 0; i--)
+                if (Flaming[i] == null) Flaming.RemoveAt(i);
+            int count = Flaming.Count;
+            if (flameScores.Length < count)
+            {
+                int size = Mathf.NextPowerOfTwo(count);
+                flameScores = new float[size];
+                flameChosen = new bool[size];
+            }
+            for (int i = 0; i < count; i++)
+            {
+                var r = Flaming[i];
+                flameScores[i] = FlameCapMath.Score((r.WorldBounds.center - eye).sqrMagnitude, r.flameShown, r.isActiveAndEnabled);
+            }
+            FlameCapMath.SelectNearest(flameScores, count, FlameCap, flameChosen);
+            // Primero se apagan las que salen y después se prenden las que entran.
+            for (int i = 0; i < count; i++) if (!flameChosen[i] && Flaming[i].flameShown) Flaming[i].ShowFlames(false);
+            for (int i = 0; i < count; i++) if (flameChosen[i] && !Flaming[i].flameShown) Flaming[i].ShowFlames(true);
         }
 
         // Lo ultimo que se escribio en el renderer (opt-batcher). Sin bloque propio el renderer queda con el material tal cual y

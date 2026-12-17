@@ -565,13 +565,7 @@ namespace SpellSimulator.EditorTools.Map
         {
             var m = AssetDatabase.LoadAssetAtPath<Material>(GlowMaterialPath);
             if (m != null) return m;
-            m = new Material(Shader.Find("Universal Render Pipeline/Lit")) { name = "RuneGlowGold" };
-            m.SetColor("_BaseColor", GoldGlow);
-            m.EnableKeyword("_EMISSION");
-            m.SetColor("_EmissionColor", GoldGlow * 1.6f);
-            m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
-            AssetDatabase.CreateAsset(m, GlowMaterialPath);
-            return m;
+            return SimpleLitMaterials.Create(GlowMaterialPath, "RuneGlowGold", GoldGlow, GoldGlow * 1.6f);   // auditoría M3: Simple Lit emisivo
         }
 
         /// <summary>Pedestal de piedra con remate de laton y almohadon (decorativo, estatico). Devuelve la altura de su cara superior.</summary>

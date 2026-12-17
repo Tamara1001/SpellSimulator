@@ -5,6 +5,13 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-17 — Auditoría de diseño: papel mate, puestos en el estilo, partículas y llamas con tope (auditoria-look, KI-253, PC2)
+
+- **#7** El papel de los lienzos (`Canvas.mat`) pasa de URP Lit (PBR, especular y reflejos) a URP Simple Lit mate: misma tinta, sin brillo blanco en ángulo, menos costo con el papel llenando la vista. Lo hace `SimpleLitMaterials` desde el `MapBuilder.Build` (mismo asset y GUID).
+- **M3** Las piezas de primitivas de los puestos del bazar con un URP Lit liso pasan a color de vértice sobre `Stylized.mat` (`PaintedPrimitives`: contorno de tinta, detalle y sombras del estilo, SRP Batcher). Los que se tiñen o se encienden en runtime (ventanita de tinta, grabados de portal, brillos de runa y tintero) pasan a Simple Lit.
+- **#17** Partículas de hechizo con tope de tamaño en pantalla: un cuarto de la vista en el visor (`ParticleScreenCap`).
+- **#13** Tope de llamas visibles: con muchos objetos ardiendo solo los 8 (visor) / 16 (PC) más cercanos muestran llamas y humo (`FlameCapMath`, reparto cada 0,25 s con histéresis); el resto se ve con el carbón y las brasas del shader. Argumentos `-sintopellamas` / `-sintopeparticulas` para medir A/B. Tests: `FlameCapMathTests`, `SimpleLitRulesTests`. Build, capturas y medición en la PC1: `Docs/handoff_pc2/PC1_PENDIENTE.md`; detalle en `Logs/tanda/auditoria-look.md`.
+
 ## 2026-12-17 — Rendimiento: quick wins de la auditoría de diseño (auditoria-quickwins, PC2)
 
 - Ticker único para `Respawnable` (ronda de 32 por paso) y el acarreo de `Movable`; herramientas, carteles, faroles y props prefracturados ya no corren `Update` mientras no trabajan; CCD solo en lo chico (especulativo en el visor); botones del laboratorio sin escribir la tapa cada cuadro; papel y plumas vuelven al SRP Batcher (sin MaterialPropertyBlock permanente); cola de spawn con presupuesto para exhibidores, reposición y pilas de lienzos; trazo en lote (vivo, red y grimorio); UI de VR con profundidad memoryless y tarjetas ocultas sin panel activo; sin cámara de espectador en el visor; logs del mundo reactivo y panel de depuración solo en desarrollo.

@@ -2027,15 +2027,9 @@ namespace SpellSimulator.EditorTools.Map
         {
             var m = AssetDatabase.LoadAssetAtPath<Material>(GlyphMaterialPath);
             if (m != null) return m;
-            m = new Material(Shader.Find("Universal Render Pipeline/Lit")) { name = "PortalGlyph" };
-            m.SetColor("_BaseColor", GlyphGold);
-            m.SetFloat("_Smoothness", 0.55f);
-            m.SetFloat("_Metallic", 0.6f);
-            m.EnableKeyword("_EMISSION");
-            m.SetColor("_EmissionColor", new Color(1f, 0.78f, 0.38f) * (2.2f * PortalVisualCurve.DormantGlyphs));
-            m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
-            AssetDatabase.CreateAsset(m, GlyphMaterialPath);
-            return m;
+            // Auditoría M3: Simple Lit con brillo dorado (antes URP Lit metálico); PortalVisuals sube _EmissionColor por MaterialPropertyBlock.
+            return SimpleLitMaterials.Create(GlyphMaterialPath, "PortalGlyph", GlyphGold,
+                new Color(1f, 0.78f, 0.38f) * (2.2f * PortalVisualCurve.DormantGlyphs), specular: true, smoothness: 0.55f);
         }
 
         // ---------------------------------------------------------------- objetos de juego

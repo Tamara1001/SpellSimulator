@@ -393,14 +393,8 @@ namespace SpellSimulator.EditorTools.Map
 
         private static Material CreateGlowMaterial(Color ink)
         {
-            var m = new Material(Shader.Find("Universal Render Pipeline/Lit")) { name = "InkwellGlow" };
             Color bright = Color.Lerp(ink, Color.white, 0.3f);
-            m.SetColor("_BaseColor", bright);
-            m.EnableKeyword("_EMISSION");
-            m.SetColor("_EmissionColor", bright * 2.2f);
-            m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
-            AssetDatabase.CreateAsset(m, GlowMaterialPath);
-            return m;
+            return SimpleLitMaterials.Create(GlowMaterialPath, "InkwellGlow", bright, bright * 2.2f);   // auditoría M3: Simple Lit emisivo
         }
 
         // ---------------------------------------------------------------- FBX del kit de escritura (KI-191)
@@ -539,11 +533,8 @@ namespace SpellSimulator.EditorTools.Map
 
         private static Material CreateIndicatorMaterial()
         {
-            var m = new Material(Shader.Find("Universal Render Pipeline/Lit")) { name = "InkIndicator" };
-            m.SetColor("_BaseColor", new Color(0.12f, 0.08f, 0.06f));
-            m.SetFloat("_Smoothness", 0.7f);
-            AssetDatabase.CreateAsset(m, "Assets/_Project/Materials/InkIndicator.mat");
-            return m;
+            // Auditoría M3: Simple Lit mate (PhysicalTool lo tiñe por MaterialPropertyBlock en _BaseColor).
+            return SimpleLitMaterials.Create(SimpleLitMaterials.InkIndicatorPath, "InkIndicator", new Color(0.12f, 0.08f, 0.06f));
         }
     }
 }

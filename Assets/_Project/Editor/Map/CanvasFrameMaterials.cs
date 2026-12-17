@@ -8,7 +8,11 @@ namespace SpellSimulator.EditorTools.Map
     {
         private const string Folder = "Assets/_Project/Materials";
 
-        /// <summary>Material liso URP/Lit de un color (muebles armados con primitivas: restocker).</summary>
+        /// <summary>
+        /// Material liso URP/Lit de un color (muebles armados con primitivas: restocker). Auditoría M3: ya no llega a la escena; las
+        /// piezas que lo piden pasan a color de vértice sobre Stylized.mat (<see cref="PaintedPrimitives"/>) y el asset queda como
+        /// fuente del color.
+        /// </summary>
         public static Material Solid(string name, Color color)
         {
             string path = $"{Folder}/{name}.mat";

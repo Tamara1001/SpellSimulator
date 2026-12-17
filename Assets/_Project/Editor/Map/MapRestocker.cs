@@ -60,6 +60,7 @@ namespace SpellSimulator.EditorTools.Map
         {
             litMaterial = material;
             ShopLanternMesh = null;
+            PaintedPrimitives.Reset();
             var old = GameObject.Find(RootName);
             if (old != null) Object.DestroyImmediate(old);
             var paper = GameObject.Find("PaperCanvas");
@@ -526,7 +527,14 @@ namespace SpellSimulator.EditorTools.Map
             go.transform.localPosition = local;
             go.transform.localRotation = Quaternion.Euler(euler ?? Vector3.zero);
             go.transform.localScale = size;
-            go.GetComponent<MeshRenderer>().sharedMaterial = material;
+            // Auditoría M3: un URP Lit liso pasa a color de vértice sobre el material del estilo (Stylized.mat), como el resto del mapa.
+            Mesh painted = PaintedPrimitives.IsPlainColor(material) ? PaintedPrimitives.For(type, material) : null;
+            if (painted != null)
+            {
+                go.GetComponent<MeshFilter>().sharedMesh = painted;
+                go.GetComponent<MeshRenderer>().sharedMaterial = litMaterial;
+            }
+            else go.GetComponent<MeshRenderer>().sharedMaterial = material;
             if (!solid) { var c = go.GetComponent<Collider>(); if (c != null) Object.DestroyImmediate(c); }
             return go;
         }

@@ -36,6 +36,7 @@ namespace SpellSimulator.EditorTools.Map
             EnsureCanvasTemplate();
             rng = new System.Random(Seed);
             lit = StylizedMaterial();
+            Debug.Log("[SimpleLit] " + SimpleLitMaterials.ApplyAll());   // auditoría #7 y M3: papel mate y materiales tintados sin PBR
             MeshSmoothing.ResetCount();
 
             int manual = MapLayout.CaptureManualEdits(scene);   // lo que se movio a mano desde el ultimo Build se conserva
