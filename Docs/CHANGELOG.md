@@ -5,6 +5,11 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-17 — Impostores lejanos con la tinta pintada (impostores, KI-253, PC2)
+
+- Idea de Tamara: conservar el contorno. Árboles y rocas lejanos (16 firmas, 205 de 217 objetos) pasan a impostores de hemi-octaedro (36 vistas, 160 px) horneados con su material y el pase `InkOutline` real; cerca sigue el objeto real. Cambio por distancia y calidad (visor 22/30/40 m) con tramado, sin LODGroup (`ImpostorField`, `ImpostorMath`, shader `SpellSimulator/Impostor`).
+- Horneado (GPU) solo en la PC1: SpellSimulator › Map › Impostores. Sin hornear todo queda real. Estimado desde el nexo en Quest: 438 renderers de árboles/rocas → 38 reales + impostores. Atlas ASTC ~13 MiB. Diseño y riesgos en `Logs/tanda/impostores.md`.
+
 ## 2026-12-17 — Revisión de bugs y CPU (bugs-cpu, PC2)
 
 - **Bugs:** `GraphicsBench` reponía el MSAA del primer caso en todas las pruebas (las cifras de KI-253 por nivel salieron sesgadas: volver a medir); cerrar Ajustes esperando una tecla dejaba la próxima tecla asignada sin aviso; el libro en la mano no se volvía a abrir si la mano se destruía con él abierto; lo cinemático que se soltaba dentro del agua no flotaba; la fuente del duelo se levantaba entera con un chorro; el grimorio destruido a mitad de un renombre dejaba al jugador sin moverse (y `LabCopy` sin limpiar); un guardado cortado de hechizos propios dejaba la biblioteca vacía (ahora se lee el `.tmp`); abrir y cerrar el menú en el mismo segundo pisaba la toma grabada.

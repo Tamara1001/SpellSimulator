@@ -1,5 +1,26 @@
 # PC1: lo que falta después de mergear main (tandas 5, 6, 7 y 8a de la PC2; arriba, las builds intermedias)
 
+> ## **TANDA IMPOSTORES (KI-253: lo lejano como fotos con la tinta ya pintada)**
+>
+> Detalle en `Logs/tanda/impostores.md`. En la PC2: compilado offline (Runtime, Editor y Tests OK) y `ImpostorMathTests` 11/13 corridos
+> offline (los 2 que usan `Quaternion.Euler/LookRotation` necesitan Unity). Sin Unity, sin GPU, sin shaders compilados.
+>
+> 1. Abrir el Editor: que `SpellSimulator/Impostor` y `Hidden/SpellSimulator/ImpostorBakeNormals` compilen sin errores (también con la
+>    plataforma en Android). Test Runner › EditMode › `ImpostorMathTests` (13/13).
+> 2. **`MapBuilder.Build()`**: en la consola, `[Impostores] sin atlas horneado…` (la primera vez es normal).
+> 3. Menú **SpellSimulator › Map › Impostores › Probar con 1 malla (PC1, no toca la escena)**. Mirar `Logs/impostor_prueba_color.png`
+>    y `Logs/impostor_prueba_normales.png` (6×6 vistas de un pino): color sin luz ni niebla, fondo transparente, la tinta en el alfa de
+>    las normales (abrir en Photoshop/GIMP y ver el canal alfa). Si el color sale oscuro o con sombra violeta, avisar (falló el «sin luz»).
+> 4. Menú **SpellSimulator › Map › Impostores › Hornear y aplicar (PC1, GPU)**. Log: `[Impostores] atlas 3840×3840 con 16 lugares. 205
+>    objetos con impostor…`. Commitear `Assets/_Project/Art/Generated/Impostors/` (2 PNG, `.mat`, `.json`, mallas) y `Pradera.unity`.
+> 5. **Play en el Editor** (PC): desde el nexo y la pradera, mirar los árboles de 55 m en adelante (PC Medio): que no salten al cambiar,
+>    que la tinta esté, que no queden árboles «dobles» ni huecos. Ajustes › Contornos en «No» y «Finos»: la tinta del impostor se va / afina.
+> 6. **Quest 3, build de Android**: `-gfxbench` como en KI-253 (nexo / pradera, Baja, Media, Alta) antes y después; OVR Metrics.
+>    **Capturas** (a `Docs/Capturas/impostores/`): desde el nexo y la pradera en Media, mirando el bosque del norte y el lago; una caminando
+>    en círculo alrededor de un pino a ~35 m (salto de vista cada 18°); una desde lo alto de la torre mirando abajo; Contornos en «No».
+> 7. Si se ve bien: el coordinador suma a `StylizedLit` el global `_InkFadeOverride` (ver `impostores.md`, «Tinta real») para que la
+>    tinta real termine donde arranca el impostor.
+
 > ## **TANDA 2026-12-17 (buddy-cuello, bugs-cpu), commit f2b5dc5a — sin Build del mapa**
 >
 > 1. EditMode completo (incluye `MirarArriba_ElCuelloNoSePliega_NiLaCabezaSeVaParaAtras`, que offline no corrió) y `HarnessPlaySmoke`.

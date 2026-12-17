@@ -109,6 +109,7 @@ namespace SpellSimulator.EditorTools.Map
             Debug.Log("[Espejo] " + WhaMirror.BakeReflections());   // espejo18: cuarto reflejado (con todo ya en su lugar y las mallas legibles)
             Debug.Log("[Luz] " + LightingBakeSetup.Prepare());
             Debug.Log("[Lejanía] " + FarLightingBake.Apply());   // luz26b: luz horneada en vértices + StylizedFar (antes de sacar Read/Write)   // bake25: sin GI horneado, luces Realtime, nada que se mueva estatico, oclusores sanos
+            Debug.Log("[Impostores] " + ImpostorSetup.Apply(map));   // impostores (KI-253): árboles y rocas lejanos como fotos con su tinta (atlas de ImpostorBaker, PC1)
             Debug.Log("[Suelo] " + SoftGroundBake.Apply(GameObject.Find(Reactions.BlockTerrainZone.TerrainName)));   // optim27a (C1): trozos del suelo hechos, no se cocinan al cargar
             Debug.Log("[Legibles] " + MeshReadability.Apply(scene, false));   // opt-mapa A8: lo ultimo antes de guardar
             EditorSceneManager.MarkSceneDirty(scene);
