@@ -1,5 +1,11 @@
 # PC1: lo que falta después de mergear main (tandas 5, 6, 7 y 8a de la PC2; arriba, las builds intermedias)
 
+> ## **TANDA 2026-12-17 (buddy-cuello, bugs-cpu), commit f2b5dc5a — sin Build del mapa**
+>
+> 1. EditMode completo (incluye `MirarArriba_ElCuelloNoSePliega_NiLaCabezaSeVaParaAtras`, que offline no corrió) y `HarnessPlaySmoke`.
+> 2. Play/visor, Brushbuddy: quedarse quieto al lado y mirarlo, en 4 y en 2 patas, de costado y de atrás; dar la vuelta para que gire la cabeza. La nuca no se tiene que plegar ni la cabeza irse para atrás. Pasos en `Logs/tanda/buddy-cuello.md`.
+> 3. bugs-cpu: filas 3, 4, 7, 11 y 12 de la tabla de `Logs/tanda/bugs-cpu.md` (teclas, libro en la mano, agua, grimorio, tomas) y **volver a correr `-gfxbench`** en el Quest: las cifras anteriores de KI-253 tenían el MSAA fijo del primer caso.
+>
 > ## **TANDA 27 (inicio27, goma, quest2_27, optim27a/b), commit más nuevo de main**
 >
 > 1. Abrir el Editor: `PhysicsSettingsSetup` prende «Prebake Collision Meshes». Commitear `ProjectSettings/ProjectSettings.asset` (`bakeCollisionMeshes: 1`).
