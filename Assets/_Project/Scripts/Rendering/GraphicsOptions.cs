@@ -16,6 +16,8 @@ namespace SpellSimulator.Rendering
         ShadowDistance = 5, PostProcess = 6, Foliage = 7,
         FrameRate = 8, RefreshRate = 9, Foveation = 10, GrassDensity = 11, AmbientLife = 12, RemotePlayers = 13, Debris = 14,
         CanvasResolution = 15, Mirror = 16, Msaa = 17, Background = 18,
+        // spacewarp (KI-253): Application SpaceWarp del visor.
+        SpaceWarp = 19,
     }
 
     /// <summary>Grupos de la hoja de Rendimiento (en el visor, una página por grupo).</summary>
@@ -65,6 +67,8 @@ namespace SpellSimulator.Rendering
         public readonly float MirrorRange;
         /// <summary>¿Bajar los cuadros cuando la ventana o la pestaña no tiene el foco? (la red sigue).</summary>
         public readonly bool BackgroundSaving;
+        /// <summary>spacewarp (KI-253): Application SpaceWarp en el visor (dibuja a la mitad de la frecuencia; el runtime inventa el otro cuadro).</summary>
+        public readonly bool SpaceWarp;
 
         public GraphicsProfile(float renderScale, int pixelCap, int msaa, float shadowDistance, int cascades, bool hdr, bool bloom, bool postProcess,
             float outline, float ink, float particleScale, int particleMaxAlive, GraphicsQualityLevel particleLevel)
@@ -81,6 +85,7 @@ namespace SpellSimulator.Rendering
             // Lo de antes de rendimiento26: sin topes nuevos.
             FrameRate = 0; RefreshRate = 0f; Foveation = 0f; GrassDensity = 1f; AmbientLevel = particleLevel; RemoteLodScale = 1f;
             DebrisCapacity = GraphicsOptions.DebrisCapacityMax; CanvasResolutionScale = 1f; MirrorRange = 1f; BackgroundSaving = false;
+            SpaceWarp = false;
         }
 
         /// <summary>El perfil <paramref name="b"/> con los ajustes nuevos de rendimiento26.</summary>
@@ -91,6 +96,13 @@ namespace SpellSimulator.Rendering
             FrameRate = frameRate; RefreshRate = refreshRate; Foveation = foveation; GrassDensity = grassDensity; AmbientLevel = ambientLevel;
             RemoteLodScale = remoteLodScale; DebrisCapacity = debrisCapacity; CanvasResolutionScale = canvasResolutionScale;
             MirrorRange = mirrorRange; BackgroundSaving = backgroundSaving;
+        }
+
+        /// <summary>spacewarp: el perfil <paramref name="b"/> con Application SpaceWarp.</summary>
+        public GraphicsProfile(GraphicsProfile b, bool spaceWarp)
+        {
+            this = b;
+            SpaceWarp = spaceWarp;
         }
     }
 
@@ -105,7 +117,7 @@ namespace SpellSimulator.Rendering
     public static class GraphicsOptions
     {
         public const int Auto = -1;
-        public const int SettingCount = 19;
+        public const int SettingCount = 20;
         public const int PostOff = 0, PostLow = 1, PostMedium = 2, PostHigh = 3;
         public const int PresetLow = 0, PresetMedium = 1, PresetHigh = 2, PresetUltra = 3;
 
@@ -201,6 +213,10 @@ namespace SpellSimulator.Rendering
         /// <summary>Cuadros por segundo con «Ahorra» y la ventana o la pestaña sin foco.</summary>
         public const int BackgroundFrameRate = 10;
 
+        // SpaceWarp (spacewarp, KI-253): solo en el visor. Prendido en Bajo y Medio (no llegan a 72 sin él), apagado en Alto (a confirmar con
+        // la medición de la PC1). Si el visor no lo soporta, la fila no se muestra (AppSpaceWarp.Available) y no hace nada.
+        private static readonly string[] SpaceWarpLabels = { "No", "Sí" };
+
         // ---------------------------------------------------------------- presets
 
         /// <summary>Presets de la plataforma: Bajo, Medio, Alto y, en PC, Ultra.</summary>
@@ -236,7 +252,8 @@ namespace SpellSimulator.Rendering
             switch (setting)
             {
                 case GraphicsSetting.RefreshRate:
-                case GraphicsSetting.Foveation: return platform == GraphicsPlatform.Vr;
+                case GraphicsSetting.Foveation:
+                case GraphicsSetting.SpaceWarp: return platform == GraphicsPlatform.Vr;
                 case GraphicsSetting.FrameRate:
                 case GraphicsSetting.Msaa:
                 case GraphicsSetting.Background: return platform != GraphicsPlatform.Vr;
@@ -268,6 +285,7 @@ namespace SpellSimulator.Rendering
                 case GraphicsSetting.Mirror: return MirrorRanges.Length;
                 case GraphicsSetting.Msaa: return platform == GraphicsPlatform.WebGL ? WebMsaa.Length : PcMsaa.Length;
                 case GraphicsSetting.Background: return BackgroundLabels.Length;
+                case GraphicsSetting.SpaceWarp: return SpaceWarpLabels.Length;
                 default: return ParticleLabels.Length;
             }
         }
@@ -338,6 +356,8 @@ namespace SpellSimulator.Rendering
                 // PC 1/2/4x (Ultra 8x); navegador 1/1/2x.
                 case GraphicsSetting.Msaa: return pc ? p : (l == 2 ? 1 : 0);
                 case GraphicsSetting.Background: return 1;
+                // Visor: Sí / Sí / No.
+                case GraphicsSetting.SpaceWarp: return l == 2 ? 0 : 1;
                 default:
                     if (pc) return l;
                     if (vr) return 0;
@@ -408,6 +428,7 @@ namespace SpellSimulator.Rendering
                     if (platform == GraphicsPlatform.Vr) return "4x";
                     return (platform == GraphicsPlatform.WebGL ? WebMsaaLabels : PcMsaaLabels)[o];
                 case GraphicsSetting.Background: return platform == GraphicsPlatform.Vr ? "—" : BackgroundLabels[o];
+                case GraphicsSetting.SpaceWarp: return platform == GraphicsPlatform.Vr ? SpaceWarpLabels[o] : "—";
                 default: return ParticleLabels[o];
             }
         }
@@ -437,6 +458,7 @@ namespace SpellSimulator.Rendering
                 case GraphicsSetting.Mirror: return "Espejo";
                 case GraphicsSetting.Msaa: return "Antialiasing (MSAA)";
                 case GraphicsSetting.Background: return "En segundo plano";
+                case GraphicsSetting.SpaceWarp: return "SpaceWarp";
                 default: return "Partículas de hechizos";
             }
         }
@@ -444,7 +466,10 @@ namespace SpellSimulator.Rendering
         // ---------------------------------------------------------------- hoja: grupos y costo
 
         private static readonly GraphicsSetting[] ImageRows =
-            { GraphicsSetting.Resolution, GraphicsSetting.Msaa, GraphicsSetting.FrameRate, GraphicsSetting.RefreshRate, GraphicsSetting.Foveation };
+        {
+            GraphicsSetting.Resolution, GraphicsSetting.Msaa, GraphicsSetting.FrameRate, GraphicsSetting.RefreshRate, GraphicsSetting.Foveation,
+            GraphicsSetting.SpaceWarp,
+        };
         private static readonly GraphicsSetting[] WorldRows =
         {
             GraphicsSetting.Foliage, GraphicsSetting.GrassDensity, GraphicsSetting.Shadows, GraphicsSetting.ShadowDistance,
@@ -493,6 +518,7 @@ namespace SpellSimulator.Rendering
                 case GraphicsSetting.Resolution:
                 case GraphicsSetting.FrameRate:
                 case GraphicsSetting.RefreshRate:
+                case GraphicsSetting.SpaceWarp:
                 case GraphicsSetting.Foliage:
                 case GraphicsSetting.Shadows: return 3;
                 case GraphicsSetting.Msaa: return pc ? 2 : 3;
@@ -589,7 +615,7 @@ namespace SpellSimulator.Rendering
             int post = bl && pp == PostOff ? PostLow : pp;
             var basic = new GraphicsProfile(scale, cap, msaa, distance, cascades, bl, bl, post > PostOff,
                 OutlineScreen[ol], OutlineInk[ol], ParticleScales[pa], maxAlive, (GraphicsQualityLevel)pa, post, FoliageDistances[fo]);
-            return new GraphicsProfile(basic, frameRate, refresh, foveation,
+            var full = new GraphicsProfile(basic, frameRate, refresh, foveation,
                 GrassDensities[Pick(GraphicsSetting.GrassDensity)],
                 (GraphicsQualityLevel)Pick(GraphicsSetting.AmbientLife),
                 RemoteLodScales[Pick(GraphicsSetting.RemotePlayers)],
@@ -597,6 +623,7 @@ namespace SpellSimulator.Rendering
                 CanvasScales[Pick(GraphicsSetting.CanvasResolution)],
                 MirrorRanges[Pick(GraphicsSetting.Mirror)],
                 platform != GraphicsPlatform.Vr && Pick(GraphicsSetting.Background) == 1);
+            return new GraphicsProfile(full, platform == GraphicsPlatform.Vr && Pick(GraphicsSetting.SpaceWarp) == 1);
         }
 
         // ---------------------------------------------------------------- utilidades de los consumidores

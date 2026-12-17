@@ -410,9 +410,13 @@ namespace SpellSimulator.UI
             return GraphicsOptions.RowName(setting, platform) + "  <color=#9a6b3a>" + GraphicsOptions.CostMark(setting, platform) + "</color>";
         }
 
-        /// <summary>¿Se muestra la fila? La de la frecuencia del visor, solo si el visor deja cambiarla y ofrece al menos dos (<see cref="VrRefreshRate.Choosable"/>).</summary>
+        /// <summary>
+        /// ¿Se muestra la fila? La de la frecuencia del visor, solo si el visor deja cambiarla y ofrece al menos dos (<see cref="VrRefreshRate.Choosable"/>);
+        /// la de SpaceWarp, solo si el visor lo soporta (<see cref="AppSpaceWarp.Available"/>).
+        /// </summary>
         private static bool VideoRowShown(GraphicsSetting setting) =>
-            GraphicsOptions.Visible(setting, GraphicsQuality.Platform) && (setting != GraphicsSetting.RefreshRate || VrRefreshRate.Choosable);
+            GraphicsOptions.Visible(setting, GraphicsQuality.Platform) && (setting != GraphicsSetting.RefreshRate || VrRefreshRate.Choosable)
+            && (setting != GraphicsSetting.SpaceWarp || AppSpaceWarp.Available);
 
         /// <summary>Muestra u oculta filas y grupos según la plataforma (y el harness, que la puede cambiar) y vuelve a abrir el grupo.</summary>
         private void RefreshVideoLayout()

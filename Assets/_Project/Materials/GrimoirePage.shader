@@ -11,6 +11,8 @@ Shader "SpellSimulator/GrimoirePage"
         _Tint ("Tinte", Color) = (1, 1, 1, 1)
         _Mirror ("Espejar pergamino", Float) = 0
         _Lit ("Cuanto lo afecta la luz", Range(0, 1)) = 0.35
+        // spacewarp (KI-253): 0 = la página no aporta vectores de movimiento (Application SpaceWarp).
+        [HideInInspector] _XRMotionVectorsPass ("_XRMotionVectorsPass", Float) = 1.0
     }
     SubShader
     {
@@ -63,6 +65,29 @@ Shader "SpellSimulator/GrimoirePage"
                 float3 lit = lerp(float3(1, 1, 1), saturate(lightCol * 0.6 + 0.45), _Lit);
                 return float4(paper.rgb * ink.rgb * _Tint.rgb * lit, 1);
             }
+            ENDHLSL
+        }
+
+        // spacewarp (KI-253): el grimorio va en la mano, cerca de la cara: sin esto la página se movería a medio ritmo con AppSW.
+        Pass
+        {
+            Name "XRMotionVectors"
+            Tags { "LightMode" = "XRMotionVectors" }
+            ColorMask RGBA
+            Stencil { WriteMask 1 Ref 1 Comp Always Pass Replace }
+            HLSLPROGRAM
+            #pragma vertex RigidMotionVert
+            #pragma fragment RigidMotionFrag
+            #pragma multi_compile_instancing
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+            CBUFFER_START(UnityPerMaterial)
+                float4 _BaseMap_ST;
+                float4 _Parchment_ST;
+                float4 _Tint;
+                float _Mirror;
+                float _Lit;
+            CBUFFER_END
+            #include "Include/RigidMotionVectors.hlsl"
             ENDHLSL
         }
     }

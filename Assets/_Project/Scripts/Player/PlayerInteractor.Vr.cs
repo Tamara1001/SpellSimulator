@@ -654,6 +654,7 @@ namespace SpellSimulator.Player
         private void PlaceHeldInHandVr(GameObject item, Transform hand)
         {
             if (item == null || hand == null || item.transform.parent != hand) return;
+            Rendering.MotionVectorReset.Reset(item); // spacewarp: se pega a la mano de un salto, sin estela
             Camera cam = Camera.main;
             if (cam == null) return;
             bool anchored = PlatformDetector.IsVR && secondaryAnchored && item == inventory.HandSecondary;
@@ -713,6 +714,7 @@ namespace SpellSimulator.Player
             if (item.TryGetComponent(out World.PhysicalTool tool)) { tool.PlaceInHand(hold); return; } // pose de escritura (KI-163)
             item.transform.SetParent(hold, false);
             item.transform.localPosition = Vector3.zero;
+            Rendering.MotionVectorReset.Reset(item); // spacewarp: del slot a la mano de un salto, sin estela
         }
     }
 }

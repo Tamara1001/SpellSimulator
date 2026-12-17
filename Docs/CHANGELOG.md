@@ -5,6 +5,11 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-17 — Application SpaceWarp en el visor (spacewarp, KI-253, PC2)
+
+- Fila **«SpaceWarp»** en Ajustes › Rendimiento › Imagen (solo visor; Sí en Bajo y Medio, No en Alto; se esconde si el visor no lo soporta). `AppSpaceWarp` lo prende con la feature «Application SpaceWarp» del paquete OpenXR (sin SDK de Meta), le pasa la pose del rig cada cuadro y lo apaga dos cuadros en cada corte de cámara (teletransporte, reaparición, portal, duelo, escena nueva). `MotionVectorReset` quita la estela de lo que salta (reaparece, pasa un portal, se pega a la mano, Brushbuddy).
+- Pase `XRMotionVectors` (vectores + profundidad) en `StylizedLit` (con el ensanche del contorno de tinta), `StylizedFoliage`, `Impostor`, `GrimoirePage` y `MirrorSurface`; transparentes y partículas sin pase (recomendación de Unity/Meta). Banco `-gfxbench` con casos `*-asw`. Settings y medición en la PC1: `Docs/handoff_pc2/PC1_PENDIENTE.md`; detalle en `Logs/tanda/spacewarp.md`.
+
 ## 2026-12-17 — Visor: Baja sin brillo ni post y Media al 90 % (KI-253, decisión de Tamara)
 
 - Visor en Baja: sin brillo (bloom), HDR ni post-proceso (~5 cuadros medidos); los brillos siguen con el camino LDR de `StylizedLit` y URP puede dibujar directo a la imagen del visor. Se puede volver a prender en Ajustes.

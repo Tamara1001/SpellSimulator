@@ -17,6 +17,8 @@ Shader "SpellSimulator/Impostor"
         _ShadowSaturation ("Shadow Saturation", Range(0.5, 2)) = 1
         _LightCurve ("Light curve (exponente de N·L)", Range(0.5, 3)) = 1
         _InkColor ("Ink color", Color) = (0.118, 0.141, 0.2, 1)
+        // spacewarp (KI-253): 0 = el material no aporta vectores de movimiento (Application SpaceWarp).
+        [HideInInspector] _XRMotionVectorsPass ("_XRMotionVectorsPass", Float) = 1.0
     }
     SubShader
     {
@@ -90,7 +92,8 @@ Shader "SpellSimulator/Impostor"
 
         float3 RotY(float3 v, float s, float c) { return float3(v.x * c + v.z * s, v.y, -v.x * s + v.z * c); }
 
-        Varyings ImpostorVert(Attributes input)
+        // spacewarp (KI-253): también devuelve la posición en el mundo (el pase XRMotionVectors la usa para el cuadro anterior).
+        Varyings ImpostorVertWS(Attributes input, out float3 positionWS)
         {
             Varyings output = (Varyings)0;
             UNITY_SETUP_INSTANCE_ID(input);
@@ -118,7 +121,7 @@ Shader "SpellSimulator/Impostor"
             // Cerca del cambio (o con los impostores apagados) el cuadro se cierra en un punto: no cuesta píxeles.
             float open = fade > 0.0 ? 1.0 : 0.0;
             float3 offset = RotY(right * input.corner.x + up * input.corner.y, s, c) * radius * IMPOSTOR_MARGIN * open;
-            float3 positionWS = center + offset;
+            positionWS = center + offset;
             output.positionCS = TransformWorldToHClip(positionWS);
 
             float slot = input.slot.x;
@@ -130,6 +133,12 @@ Shader "SpellSimulator/Impostor"
             output.yawSC = half2(s, c);
             output.fog = ComputeFogFactorZ0ToFar(dist);
             return output;
+        }
+
+        Varyings ImpostorVert(Attributes input)
+        {
+            float3 positionWS;
+            return ImpostorVertWS(input, positionWS);
         }
 
         // Ruido de gradiente intercalado: tramado estable en pantalla para el cambio real → impostor.
@@ -227,6 +236,60 @@ Shader "SpellSimulator/Impostor"
                 #else
                 return half4(n, 0.0);
                 #endif
+            }
+            ENDHLSL
+        }
+
+        // spacewarp (KI-253): profundidad + movimiento de cámara de los impostores para Application SpaceWarp (sin esto, los árboles
+        // lejanos tomarían la profundidad del cielo y «nadarían» al mover la cabeza). La malla está quieta en el mundo: el cuadro anterior
+        // es el mismo punto con la matriz de vista anterior. Mismo recorte (cobertura, tinta, tramado del cambio) que la profundidad.
+        Pass
+        {
+            Name "XRMotionVectors"
+            Tags { "LightMode" = "XRMotionVectors" }
+            ColorMask RGBA
+            Stencil { WriteMask 1 Ref 1 Comp Always Pass Replace }
+            HLSLPROGRAM
+            #pragma vertex MotionVert
+            #pragma fragment MotionFrag
+            #pragma multi_compile_instancing
+            #include "Include/SpaceWarpMotion.hlsl"
+
+            struct MotionVaryings
+            {
+                float4 positionCS : SV_POSITION;
+                float2 uv : TEXCOORD0;
+                half4 tintFade : TEXCOORD1;
+                float4 currentCS : TEXCOORD2;
+                float4 prevCS : TEXCOORD3;
+                UNITY_VERTEX_OUTPUT_STEREO
+            };
+
+            MotionVaryings MotionVert(Attributes input)
+            {
+                MotionVaryings output = (MotionVaryings)0;
+                float3 positionWS;
+                Varyings v = ImpostorVertWS(input, positionWS);
+                UNITY_SETUP_INSTANCE_ID(input);
+                UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(output);
+                output.currentCS = SpaceWarpCurrentCS(positionWS);
+                output.prevCS = SpaceWarpPrevCS(positionWS);
+                output.positionCS = output.currentCS;
+                output.uv = v.uv;
+                output.tintFade = v.tintFade;
+                return output;
+            }
+
+            float4 MotionFrag(MotionVaryings input) : SV_Target
+            {
+                UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
+                Varyings v = (Varyings)0;
+                v.positionCS = input.positionCS;
+                v.uv = input.uv;
+                v.tintFade = input.tintFade;
+                half4 albedo, normalInk;
+                ImpostorClip(v, albedo, normalInk);
+                return SpaceWarpOutput(input.currentCS, input.prevCS);
             }
             ENDHLSL
         }

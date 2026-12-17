@@ -418,6 +418,7 @@ namespace SpellSimulator.World.Companion
             }
             body.position = p + Vector3.up * 0.02f;
             transform.position = body.position;
+            Rendering.MotionVectorReset.Reset(gameObject); // spacewarp: saltó, sin estela en el cuadro inventado
             body.linearVelocity = Vector3.zero;
             body.angularVelocity = Vector3.zero;
             Vector3 f = player.Root.position - p; f.y = 0f;

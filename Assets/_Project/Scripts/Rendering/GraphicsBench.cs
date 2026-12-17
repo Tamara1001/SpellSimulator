@@ -39,6 +39,11 @@ namespace SpellSimulator.Rendering
             // Tinta (se conserva): casco descartado mas alla del fundido del material, y fundido mas corto (para elegir el de ImpostorField).
             { "medio-lite-tinta-corte", "preset=1", "lite,tintacorte" }, { "medio-lite-tinta25", "preset=1", "lite,tinta25" },
             { "medio-lite-tinta15", "preset=1", "lite,tinta15" },
+            // spacewarp (KI-253): Application SpaceWarp (el juego dibuja a 36 y el visor muestra 72). Los casos de arriba van sin SpaceWarp
+            // (ConSpaceWarp agrega SpaceWarp=0 si el caso no lo nombra) para seguir comparando con las mediciones de antes.
+            { "medio-sin-asw", "preset=1,SpaceWarp=0", "" }, { "medio-asw", "preset=1,SpaceWarp=1", "" },
+            { "bajo-asw", "preset=0,SpaceWarp=1", "" }, { "alto-asw", "preset=2,SpaceWarp=1", "" },
+            { "medio-lite-asw", "preset=1,SpaceWarp=1", "lite" },
         };
 
         /// <summary>Lugares (pies) y rumbo: nexo, pradera mirando a la torre, feria y lago.</summary>
@@ -71,6 +76,10 @@ namespace SpellSimulator.Rendering
             GraphicsQuality.ForceForRun(preset, choices);
         }
 
+        /// <summary>spacewarp: el caso sin SpaceWarp si no lo nombra (las mediciones de antes eran sin él; ahora Bajo y Medio lo prenden).</summary>
+        private static string ConSpaceWarp(string spec) =>
+            spec.IndexOf("SpaceWarp", StringComparison.OrdinalIgnoreCase) >= 0 ? spec : spec + ",SpaceWarp=0";
+
         /// <summary>«preset=1,Bloom=0»: el preset y las opciones sueltas (lo no nombrado queda en automático; lo que no se entiende se saltea).</summary>
         public static void Parse(string spec, ref int preset, int[] choices)
         {
@@ -101,7 +110,7 @@ namespace SpellSimulator.Rendering
                 if (spawn != null) spawn.PlaceAt(Places[p], Places[p].w);
                 for (int c = 0; c < Cases.GetLength(0); c++)
                 {
-                    Force(Cases[c, 1]);
+                    Force(ConSpaceWarp(Cases[c, 1]));
                     Strip(Cases[c, 2]);
                     yield return new WaitForSecondsRealtime(Settle);
                     int frames = 0, gpuFrames = 0;
@@ -118,7 +127,8 @@ namespace SpellSimulator.Rendering
                     float fps = frames / (Time.realtimeSinceStartup - start);
                     int n = Mathf.Max(1, gpuFrames);
                     Vector3 at = PlayerRegistry.Local?.Root != null ? PlayerRegistry.Local.Root.position : Vector3.zero;
-                    Debug.Log($"[GfxBench] lugar {p} {Cases[c, 0]}: {fps:0.0} fps, placa {gpu / n:0.0} ms, hilo principal {cpu / n:0.0} ms, en {at}");
+                    Debug.Log($"[GfxBench] lugar {p} {Cases[c, 0]}: {fps:0.0} fps, placa {gpu / n:0.0} ms, hilo principal {cpu / n:0.0} ms, " +
+                              $"spacewarp {(AppSpaceWarp.Active ? "sí" : "no")}, en {at}");
                 }
             }
             Strip("");

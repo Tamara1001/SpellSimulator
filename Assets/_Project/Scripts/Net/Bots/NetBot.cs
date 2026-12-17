@@ -476,6 +476,7 @@ namespace SpellSimulator.Net.Bots
             if (me.Root.TryGetComponent(out Rigidbody prb)) { prb.position = position; prb.linearVelocity = Vector3.zero; }
             me.Root.position = position;
             Physics.SyncTransforms();
+            SpellSimulator.Rendering.AppSpaceWarp.NotifyCameraCut(); // spacewarp: la cámara saltó (Application SpaceWarp se apaga un par de cuadros)
         }
 
         /// <summary>

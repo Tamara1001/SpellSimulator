@@ -368,6 +368,7 @@ namespace SpellSimulator.Net
             root.SetPositionAndRotation(position, rotation);
             if (root.TryGetComponent(out SpellSimulator.Player.PlayerLook look)) look.ResetPitch(); // PVP-13: llega mirando al horizonte
             Physics.SyncTransforms();
+            SpellSimulator.Rendering.AppSpaceWarp.NotifyCameraCut(); // spacewarp: la cámara saltó (Application SpaceWarp se apaga un par de cuadros)
         }
 
         // ---------------------------------------------------------------- HUD (datos; lo dibuja NetHud con UI Toolkit, PC y VR)

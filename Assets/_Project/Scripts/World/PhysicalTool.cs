@@ -289,6 +289,7 @@ namespace SpellSimulator.World
             if (holdPoint == null) return;
             if (transform.parent != holdPoint) transform.SetParent(holdPoint, false);
             transform.localPosition = Vector3.zero;
+            Rendering.MotionVectorReset.Reset(gameObject); // spacewarp: del cinturón o del piso a la mano de un salto, sin estela
             bool tip = raycastOrigin != null && raycastOrigin != transform;
             if (PlatformDetector.IsVR && tip)
             {

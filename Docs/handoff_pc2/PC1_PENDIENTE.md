@@ -1,5 +1,42 @@
 # PC1: lo que falta después de mergear main (tandas 5, 6, 7 y 8a de la PC2; arriba, las builds intermedias)
 
+> ## **TANDA SPACEWARP (KI-253: Application SpaceWarp, el visor dibuja a 36 y muestra 72)**
+>
+> Detalle, decisiones por shader y riesgos en `Logs/tanda/spacewarp.md`. En la PC2: C# compilado offline (Runtime, XrFeatures, Editor,
+> Tests OK); los pases `XRMotionVectors` compilados con el D3DCompiler del Editor (normal, instancing y estéreo). Sin Unity, sin GPU.
+> La feature viene en el paquete OpenXR que ya está (1.16.1): **no hace falta instalar nada de Meta**.
+>
+> 1. **Settings (no los toca la PC2; commitear SOLO estas líneas, el `OpenXRPackageSettings.asset` tiene ruido del Editor):**
+>    - Project Settings › XR Plug-in Management › OpenXR › pestaña **Android** › All Features: tildar **«Application SpaceWarp»** (Unity).
+>      En su engranaje, **«Use Right Handed NDC» destildado** (Quest = izquierda; derecha es Android XR). En el asset: el bloque
+>      `SpaceWarpFeature Android` pasa a `m_enabled: 1`.
+>    - Meta Quest Support (mismo lugar, engranaje): «Space Warp motion vector texture format» en **RGBA16f** (por defecto). RG16f si falta memoria.
+>    - Player › Android › Other: Graphics APIs **solo Vulkan** (hoy ya está así: `m_APIs: 15000000`). Render Graph prendido (ya: compat. apagado).
+> 2. Abrir el Editor en **Android**: que `StylizedLit`, `StylizedFoliage`, `Impostor`, `GrimoirePage` y `MirrorSurface` compilen sin
+>    errores. EditMode: `AppSpaceWarpTests` + `PerformancePresetsTests` + `GraphicsOptionsTests` (la fila nueva cambia `SettingCount` a 20).
+>    Foveated: si se pasa a SRP Foveation (quest-shader), hacerlo y medirlo **antes** de SpaceWarp (`spacewarp.md` §3b); SpaceWarp no lo requiere.
+> 3. **Build del Quest** (2 y 3). Ajustes › Rendimiento › Imagen: tiene que aparecer la fila **«SpaceWarp»** (Sí en Bajo y Medio, No en Alto).
+>    Si no aparece: la feature no quedó prendida o el runtime no dio `XR_FB_space_warp` (logcat: `[Rendimiento] … SpaceWarp`).
+> 4. **Medir** (Pradera desde el nexo y mirando la torre; misma escena con y sin):
+>    - **OVR Metrics Tool**: con SpaceWarp, «FPS» ≈ 36 y «ASW FPS» ≈ 72, «ASW TYPE» ≠ 0; sin SpaceWarp, FPS como hoy. Anotar GPU %.
+>      `adb logcat -s VrApi` también lo dice (ASW=72, Type=App).
+>    - **`-gfxbench`** (`adb shell am start -n com.spellsimulator.quest/com.unity3d.player.UnityPlayerGameActivity -e unity "-gfxbench"`):
+>      casos nuevos `medio-sin-asw`, `medio-asw`, `bajo-asw`, `alto-asw`, `medio-lite-asw` (los de antes corren sin SpaceWarp para
+>      comparar). Con SpaceWarp «fps» es el del juego (36 = bien); lo que importa es que la placa quede **< 27 ms** y no caiga a 24/18.
+>    - Comparar a ojo contra 36 sin SpaceWarp: `adb shell setprop debug.oculus.sysPropDebug 1` + `setprop debug.oculus.swapInterval 2`.
+> 5. **Buscar estelas** (lo que decide si queda prendido). Vectores visibles: `adb shell setprop debug.oculus.spaceWarpDebug 1`,
+>    `setprop debug.oculus.MVOverlay 4` (1-4), `setprop debug.oculus.MVOverlay.Alpha 0.8`, botón de encendido dos veces; apagar con
+>    `spaceWarpDebug 0`. Mirar:
+>    - **Tinta y contorno**: mover rápido la pluma, la mano con herramienta y algo agarrado delante de un fondo claro; Brushbuddy corriendo.
+>      La línea negra no debe quedar atrás ni duplicarse (el pase de movimiento ensancha la malla igual que el casco: ver `spacewarp.md` §2).
+>    - **Manos** (con mandos y con manos rastreadas) y el **grimorio** en la mano, hojeando.
+>    - **Teletransportes**: portal, reaparecer en el nexo, duelo, sacar la pluma del cinturón, agarrar algo de cerca: sin un cuadro estirado.
+>    - Pasto, copas y banderas con viento; agua y cascada; partículas de hechizos; el espejo; **el HUD y los menús** (texto pegado a la
+>      cara: si tiembla, avisar: hay `AppSpaceWarp.Suspend` para apagarlo con el menú abierto).
+>    - Locomoción con el stick y giro: si el mundo «nada» o deja bordes en los cuadros inventados, probar `-e unity "-aswcamara"`
+>      (pasa la pose de la cámara en vez de la del rig, como el ejemplo de Unity) y anotar cuál va mejor.
+> 6. Con las cifras y lo visto, **Tamara decide** por nivel (propuesta: Sí en Bajo/Medio, No en Alto; en Quest 2 quizás también en Alto).
+
 > ## **QUEST-SHADER (ce1adbc3): StylizedLit liviano, KI-254, corte de tinta**
 >
 > 1. Abrir el Editor con plataforma **Android**: sin magenta (KI-254) y sin errores del shader en consola (ver si acepta el `multi_compile` dentro de `#if SHADER_API_MOBILE`). EditMode (`GraphicsQualityTests`).

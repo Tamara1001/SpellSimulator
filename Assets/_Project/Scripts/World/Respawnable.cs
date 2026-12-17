@@ -85,6 +85,7 @@ namespace SpellSimulator.World
             rb.position = startPosition;
             rb.rotation = startRotation;
             transform.SetPositionAndRotation(startPosition, startRotation);
+            Rendering.MotionVectorReset.Reset(gameObject); // spacewarp: saltó, sin estela en el cuadro inventado
             // Todos los componentes con estado propio (lienzo, cuaderno con paginas, estampa...).
             GetComponents(resettables);
             for (int i = 0; i < resettables.Count; i++) resettables[i].ResetToInitial();

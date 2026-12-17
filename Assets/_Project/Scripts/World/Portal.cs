@@ -501,6 +501,7 @@ namespace SpellSimulator.World
             body.angularVelocity = angular;
             body.transform.SetPositionAndRotation(position, outRotation);
             Physics.SyncTransforms();
+            Rendering.MotionVectorReset.Reset(body.gameObject); // spacewarp: saltó, sin estela en el cuadro inventado
             PortalBodyCooldowns.Mark(body.GetInstanceID(), GameClock.Time, PortalTransitMath.BodyCooldown);
             BodyTraveled?.Invoke(this, dest, body);
         }
@@ -557,6 +558,7 @@ namespace SpellSimulator.World
             }
             player.transform.SetPositionAndRotation(position, rotation);
             Physics.SyncTransforms();
+            Rendering.AppSpaceWarp.NotifyCameraCut(); // spacewarp: la cámara saltó (Application SpaceWarp se apaga un par de cuadros)
         }
     }
 }

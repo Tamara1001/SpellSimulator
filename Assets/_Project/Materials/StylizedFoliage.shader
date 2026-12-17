@@ -23,6 +23,8 @@ Shader "SpellSimulator/StylizedFoliage"
         _GroundBurn ("Burns with the grass (flowers)", Range(0, 1)) = 0
         // revision-pc1: las tarjetas chicas (flores) se borran de lejos (x empieza, y ya no se ven, en m; y = 0 = nunca).
         _FarFade ("Far fade start/end m (flores)", Vector) = (0, 0, 0, 0)
+        // spacewarp (KI-253): 0 = el material no aporta vectores de movimiento (Application SpaceWarp).
+        [HideInInspector] _XRMotionVectorsPass ("_XRMotionVectorsPass", Float) = 1.0
     }
     SubShader
     {
@@ -351,6 +353,62 @@ Shader "SpellSimulator/StylizedFoliage"
             #pragma fragment NormalsFrag
             #pragma multi_compile_instancing
             #pragma multi_compile_fragment _ _GBUFFER_NORMALS_OCT
+            ENDHLSL
+        }
+
+        // spacewarp (KI-253): vectores de movimiento + profundidad para Application SpaceWarp (copas, arbustos, flores). Con el mismo
+        // recorte de alfa que la profundidad (sin AlphaToMask: el buffer de movimiento no tiene MSAA). El viento se aplica igual al
+        // cuadro actual y al anterior: profundidad exacta; el vaivén y el temblor de hojas (lentos, centímetros) quedan a medio ritmo.
+        Pass
+        {
+            Name "XRMotionVectors"
+            Tags { "LightMode" = "XRMotionVectors" }
+            ColorMask RGBA
+            Stencil { WriteMask 1 Ref 1 Comp Always Pass Replace }
+            HLSLPROGRAM
+            #pragma vertex FoliageMotionVert
+            #pragma fragment FoliageMotionFrag
+            #pragma multi_compile_instancing
+            #include "Include/SpaceWarpMotion.hlsl"
+
+            struct FoliageMotionAttributes
+            {
+                float4 positionOS : POSITION;
+                float4 color : COLOR;
+                float2 uv : TEXCOORD0;
+                float3 positionOld : TEXCOORD4;
+                UNITY_VERTEX_INPUT_INSTANCE_ID
+            };
+
+            struct FoliageMotionVaryings
+            {
+                float4 positionCS : SV_POSITION;
+                float4 uv : TEXCOORD0;   // como DepthVaryings: xy atlas, z celda de erosión, w FarFade
+                float4 currentCS : TEXCOORD1;
+                float4 prevCS : TEXCOORD2;
+                UNITY_VERTEX_OUTPUT_STEREO
+            };
+
+            FoliageMotionVaryings FoliageMotionVert(FoliageMotionAttributes input)
+            {
+                FoliageMotionVaryings output = (FoliageMotionVaryings)0;
+                UNITY_SETUP_INSTANCE_ID(input);
+                UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(output);
+                float3 positionWS = ApplyFoliageWind(TransformObjectToWorld(input.positionOS.xyz));
+                float3 prevOS = SpaceWarpPrevPositionOS(input.positionOS.xyz, input.positionOld);
+                output.currentCS = SpaceWarpCurrentCS(positionWS);
+                output.prevCS = SpaceWarpPrevCS(ApplyFoliageWind(SpaceWarpPrevObjectToWorld(prevOS)));
+                output.positionCS = output.currentCS;
+                output.uv = float4(TRANSFORM_TEX(input.uv, _BaseMap), input.color.a, FarFade(positionWS));
+                return output;
+            }
+
+            float4 FoliageMotionFrag(FoliageMotionVaryings input) : SV_Target
+            {
+                UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
+                clip(SampleAlpha(input.uv.xyz) - CutoffAt(input.uv.w));
+                return SpaceWarpOutput(input.currentCS, input.prevCS);
+            }
             ENDHLSL
         }
     }

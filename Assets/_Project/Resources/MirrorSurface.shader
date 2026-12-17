@@ -11,6 +11,8 @@ Shader "SpellSimulator/MirrorSurface"
         _MirrorOn ("Reflejo encendido", Range(0, 1)) = 0
         [NoScaleOffset] _MirrorTexL ("Reflejo (ojo izquierdo o único)", 2D) = "black" {}
         [NoScaleOffset] _MirrorTexR ("Reflejo (ojo derecho)", 2D) = "black" {}
+        // spacewarp (KI-253): 0 = la luna no aporta vectores de movimiento (Application SpaceWarp).
+        [HideInInspector] _XRMotionVectorsPass ("_XRMotionVectorsPass", Float) = 1.0
     }
     SubShader
     {
@@ -88,6 +90,29 @@ Shader "SpellSimulator/MirrorSurface"
                 float3 col = lerp(MixFog(painted, input.fog), refl, saturate(_MirrorOn));
                 return float4(col, 1.0);
             }
+            ENDHLSL
+        }
+
+        // spacewarp (KI-253): profundidad de la luna para el cuadro sintetizado (sin esto el reflejo «nada» como si estuviera en el
+        // fondo al mover la cabeza). El reflejo en sí se actualiza a medio ritmo: lo que se ve adentro no tiene vectores propios.
+        Pass
+        {
+            Name "XRMotionVectors"
+            Tags { "LightMode" = "XRMotionVectors" }
+            ColorMask RGBA
+            Cull Back
+            Stencil { WriteMask 1 Ref 1 Comp Always Pass Replace }
+            HLSLPROGRAM
+            #pragma vertex RigidMotionVert
+            #pragma fragment RigidMotionFrag
+            #pragma multi_compile_instancing
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+            CBUFFER_START(UnityPerMaterial)
+                float4 _BaseColor;
+                float4 _Tint;
+                float _MirrorOn;
+            CBUFFER_END
+            #include "../Materials/Include/RigidMotionVectors.hlsl"
             ENDHLSL
         }
     }

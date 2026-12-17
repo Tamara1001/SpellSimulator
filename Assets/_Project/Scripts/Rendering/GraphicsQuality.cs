@@ -271,7 +271,7 @@ namespace SpellSimulator.Rendering
         {
             "gfxResolution", "gfxShadows", "gfxBloom", "gfxOutline", "gfxParticles", "gfxShadowDistance", "gfxPost", "gfxFoliage",
             "gfxFrameRate", "gfxRefreshRate", "gfxFoveation", "gfxGrass", "gfxAmbient", "gfxRemote", "gfxDebris", "gfxCanvas",
-            "gfxMirror", "gfxMsaa", "gfxBackground",
+            "gfxMirror", "gfxMsaa", "gfxBackground", "gfxSpaceWarp",
         };
         private const int NotRead = -2;
         private static readonly int[] choices = NewChoices();

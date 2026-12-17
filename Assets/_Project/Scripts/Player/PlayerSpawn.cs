@@ -137,6 +137,7 @@ namespace SpellSimulator.Player
             if (rig == null) rig = GetComponentInChildren<Unity.XR.CoreUtils.XROrigin>();
             if (rig != null) rig.transform.position += VrRigMath.RigShiftToHead(target, headPosition);
             Physics.SyncTransforms();
+            Rendering.AppSpaceWarp.NotifyCameraCut(); // spacewarp: la cámara saltó (Application SpaceWarp se apaga un par de cuadros)
         }
 
         private Unity.XR.CoreUtils.XROrigin rig;
@@ -288,6 +289,7 @@ namespace SpellSimulator.Player
             body.rotation = rotation;
             transform.SetPositionAndRotation(position, rotation);
             Physics.SyncTransforms();
+            Rendering.AppSpaceWarp.NotifyCameraCut(); // spacewarp: la cámara saltó (Application SpaceWarp se apaga un par de cuadros)
             if (PlatformDetector.IsVR) SettleHead(position);
         }
 

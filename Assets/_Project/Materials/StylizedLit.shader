@@ -89,6 +89,8 @@ Shader "SpellSimulator/StylizedLit"
         // _MirrorStencilComp = 3 (Equal): solo se dibuja dentro de la luna. En los demas materiales, 0 y 8 (Always): no cambia nada.
         [HideInInspector] _MirrorCopy ("Mirror copy", Float) = 0
         [HideInInspector] _MirrorStencilComp ("Mirror stencil comp", Float) = 8
+        // spacewarp (KI-253): 0 = el material no aporta vectores de movimiento (Application SpaceWarp; URP lo usa como interruptor del pase).
+        [HideInInspector] _XRMotionVectorsPass ("_XRMotionVectorsPass", Float) = 1.0
     }
     SubShader
     {
@@ -1061,6 +1063,23 @@ Shader "SpellSimulator/StylizedLit"
             {
                 return half4(input.color, 1);
             }
+            ENDHLSL
+        }
+
+        // spacewarp (KI-253): vectores de movimiento + profundidad para Application SpaceWarp del visor (URP XRDepthMotionPass). Dibuja la
+        // malla con el viento y la tela, ENSANCHADA como el casco de tinta: el contorno toma el movimiento de su objeto (sin estela de tinta).
+        // Ver Include/StylizedMotionVectors.hlsl.
+        Pass
+        {
+            Name "XRMotionVectors"
+            Tags { "LightMode" = "XRMotionVectors" }
+            ColorMask RGBA
+            Stencil { WriteMask 1 Ref 1 Comp Always Pass Replace }
+            HLSLPROGRAM
+            #pragma vertex StylizedMotionVert
+            #pragma fragment StylizedMotionFrag
+            #pragma multi_compile_instancing
+            #include "Include/StylizedMotionVectors.hlsl"
             ENDHLSL
         }
     }
