@@ -111,7 +111,7 @@ namespace SpellSimulator.Rendering
 
         // Resolución: escala de render (PC y VR) o tope de píxeles 3D (WebGL: el navegador dibuja con el devicePixelRatio de la pantalla).
         private static readonly float[] PcScales = { 0.5f, 0.7f, 0.85f, 1f };
-        private static readonly float[] VrScales = { 0.7f, 0.85f, 1f, 1.15f };
+        private static readonly float[] VrScales = { 0.7f, 0.85f, 0.9f, 1f, 1.15f };   // 2026-12-17 (Tamara, KI-253): 90 % para Media
         private static readonly int[] WebCapWidth = { 1280, 1920, 2560, 0 };
         private static readonly int[] WebCapHeight = { 720, 1080, 1440, 0 };
         private static readonly string[] WebCapLabels = { "720p", "1080p", "1440p", "Nativa" };
@@ -250,7 +250,7 @@ namespace SpellSimulator.Rendering
             if (!Visible(setting, platform)) return 1;
             switch (setting)
             {
-                case GraphicsSetting.Resolution: return platform == GraphicsPlatform.WebGL ? WebCapLabels.Length : 4;
+                case GraphicsSetting.Resolution: return platform == GraphicsPlatform.WebGL ? WebCapLabels.Length : platform == GraphicsPlatform.Vr ? VrScales.Length : 4;
                 case GraphicsSetting.Shadows: return platform == GraphicsPlatform.Vr ? VrShadowLabels.Length : ShadowLabels.Length;
                 case GraphicsSetting.ShadowDistance: return PcShadowDistance.Length;
                 case GraphicsSetting.Bloom: return BloomLabels.Length;
@@ -288,19 +288,23 @@ namespace SpellSimulator.Rendering
             bool pc = platform == GraphicsPlatform.Pc, vr = platform == GraphicsPlatform.Vr;
             switch (setting)
             {
-                // PC 70/85/100 %, visor 85/100/115 %, WebGL 720p/1080p/1440p.
-                case GraphicsSetting.Resolution: return platform == GraphicsPlatform.WebGL ? l : l + 1;
+                // PC 70/85/100 %, visor 85/90/115 % (2026-12-17, Tamara: Media al 90 % por KI-253), WebGL 720p/1080p/1440p.
+                case GraphicsSetting.Resolution:
+                    if (vr) return l == 0 ? 1 : l == 1 ? 2 : 4;
+                    return platform == GraphicsPlatform.WebGL ? l : l + 1;
                 case GraphicsSetting.Shadows: return vr ? 1 : l + 1;
                 case GraphicsSetting.ShadowDistance: return p == PresetUltra ? 3 : l;
-                // post-vr19: el visor lleva brillo (y con él HDR) en los tres niveles, como PC.
+                // post-vr19: el visor lleva brillo (y con él HDR) como PC; 2026-12-17 (Tamara, KI-253): en Baja no (~5 cuadros; los brillos
+                // quedan con el camino LDR de StylizedLit) y sin post-proceso, así URP dibuja directo a la imagen del visor.
                 case GraphicsSetting.Bloom:
-                    if (pc || vr) return 1;
+                    if (vr) return l == 0 ? 0 : 1;
+                    if (pc) return 1;
                     return l == 2 ? 1 : 0;
                 // PC: bajo / medio / alto; visor (rendimiento25): Bajo en Baja y Media (sin oclusión ambiental), Alto en Alta;
                 // WebGL: apagado en Baja.
                 case GraphicsSetting.PostProcess:
                     if (pc) return l + 1;
-                    if (vr) return l == 2 ? PostHigh : PostLow;
+                    if (vr) return l == 2 ? PostHigh : l == 1 ? PostLow : PostOff;   // Baja sin post (2026-12-17, KI-253)
                     return l;
                 case GraphicsSetting.Outline:
                     if (pc) return l == 0 ? 0 : 2;

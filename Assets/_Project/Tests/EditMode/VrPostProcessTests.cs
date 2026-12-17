@@ -11,12 +11,14 @@ namespace SpellSimulator.Tests
         [Test]
         public void Visor_PorDefectoLlevaBrilloHdrYPostProcesoDelNivel()
         {
-            // rendimiento25: Baja y Media en Bajo (sin oclusion ambiental), Alta en Alto.
-            int[] expected = { GraphicsOptions.PostLow, GraphicsOptions.PostLow, GraphicsOptions.PostHigh };
+            // rendimiento25: Media en Bajo (sin oclusion ambiental), Alta en Alto; 2026-12-17 (KI-253): Baja sin brillo, HDR ni post.
+            int[] expected = { GraphicsOptions.PostOff, GraphicsOptions.PostLow, GraphicsOptions.PostHigh };
             foreach (GraphicsQualityLevel level in System.Enum.GetValues(typeof(GraphicsQualityLevel)))
             {
                 var p = GraphicsOptions.Resolve(GraphicsPlatform.Vr, level, A, A, A, A, A);
-                Assert.IsTrue(p.Bloom && p.Hdr && p.PostProcess, level.ToString());
+                bool on = level != GraphicsQualityLevel.Low;
+                Assert.AreEqual(on, p.Bloom && p.Hdr && p.PostProcess, level.ToString());
+                Assert.AreEqual(on, p.Bloom || p.Hdr || p.PostProcess, level.ToString());
                 Assert.AreEqual(expected[(int)level], p.PostQuality, level.ToString());
             }
             Assert.IsFalse(VrPostPolicy.AmbientOcclusion(GraphicsOptions.Resolve(GraphicsPlatform.Vr, GraphicsQualityLevel.Medium, A, A, A, A, A).PostQuality),

@@ -146,8 +146,8 @@ namespace SpellSimulator.Rendering
         // la AO y las iteraciones del bloom dependen del nivel, ver VrPostPolicy).
         private static readonly Preset[] VrPresets =
         {
-            new Preset(0.85f, 12f, 1, false, 1, false, ParticleBudget.VrScale, 0f, true, true),
-            new Preset(1f, 20f, 1, false, 2, false, ParticleBudget.VrScale, 0.5f, true, true),
+            new Preset(0.85f, 12f, 1, false, 1, false, ParticleBudget.VrScale, 0f, false, false),   // 2026-12-17: Baja sin brillo/HDR ni post (KI-253)
+            new Preset(0.9f, 20f, 1, false, 2, false, ParticleBudget.VrScale, 0.5f, true, true),   // 2026-12-17: Media al 90 % (KI-253)
             new Preset(1.15f, 30f, 1, false, 4, false, ParticleBudget.VrScale, 0.5f, true, true),
         };
 

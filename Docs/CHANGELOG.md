@@ -5,6 +5,12 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-17 — Visor: Baja sin brillo ni post y Media al 90 % (KI-253, decisión de Tamara)
+
+- Visor en Baja: sin brillo (bloom), HDR ni post-proceso (~5 cuadros medidos); los brillos siguen con el camino LDR de `StylizedLit` y URP puede dibujar directo a la imagen del visor. Se puede volver a prender en Ajustes.
+- Visor en Media: escala de render 90 % (antes 100 %; ~19 % menos píxeles). La fila «Escala de render» del visor suma la opción 90 % (70/85/90/100/115): un ajuste personalizado guardado de 100 % o 115 % se corre una opción para abajo.
+- Tests: `VrPostProcessTests`, `GraphicsOptionsTests`.
+
 ## 2026-12-17 — Shader liviano del visor y arreglo del magenta (quest-shader, KI-253/KI-254, PC2)
 
 - `StylizedLit` con keyword `_STYLIZED_LITE` (visor Bajo/Medio, navegador Bajo; PC nunca): una sola muestra del detalle triplanar (antes muestreaba las dos ramas), roca y tejas sin mapa de normales, `pow` de la curva de luz por 2 MAD, ambiente SH por vértice, rim en half y brillo solo si el vértice brilla. El contorno se conserva.

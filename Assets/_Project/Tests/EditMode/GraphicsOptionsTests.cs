@@ -101,7 +101,8 @@ namespace SpellSimulator.Tests
             Assert.AreEqual("1080p", GraphicsOptions.Label(GraphicsSetting.Resolution, GraphicsPlatform.WebGL, 1));
             Assert.AreEqual("Nativa", GraphicsOptions.Label(GraphicsSetting.Resolution, GraphicsPlatform.WebGL, 3));
             Assert.AreEqual("85 %", GraphicsOptions.Label(GraphicsSetting.Resolution, GraphicsPlatform.Pc, 2));
-            Assert.AreEqual("115 %", GraphicsOptions.Label(GraphicsSetting.Resolution, GraphicsPlatform.Vr, 3));
+            Assert.AreEqual("115 %", GraphicsOptions.Label(GraphicsSetting.Resolution, GraphicsPlatform.Vr, 4));
+            Assert.AreEqual("90 %", GraphicsOptions.Label(GraphicsSetting.Resolution, GraphicsPlatform.Vr, 2));
             Assert.AreEqual("No", GraphicsOptions.Label(GraphicsSetting.Shadows, GraphicsPlatform.Pc, 0));
             Assert.AreEqual("Finos", GraphicsOptions.Label(GraphicsSetting.Outline, GraphicsPlatform.WebGL, 1));
             Assert.AreEqual("Muchas", GraphicsOptions.Label(GraphicsSetting.Particles, GraphicsPlatform.Pc, 2));
