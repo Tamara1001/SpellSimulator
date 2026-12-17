@@ -555,11 +555,16 @@ namespace SpellSimulator.UI
             if (input == null || input.RebindBusy || settingsKeysBox == null) return;
             rebindingId = id;
             // Un instante de espera: así el Enter / clic que abrió la fila no se toma como la tecla nueva.
-            settingsKeysBox.schedule.Execute(() => input.BeginRebind(id, _ =>
+            settingsKeysBox.schedule.Execute(() =>
             {
-                rebindingId = null;
-                for (int i = 0; i < settingsRefresh.Count; i++) settingsRefresh[i]();
-            })).StartingIn(150);
+                // Se cerró Ajustes (o se pidió otra) en esos 150 ms: no quedarse esperando una tecla con el menú cerrado.
+                if (state != State.Settings || rebindingId != id || input == null) { if (rebindingId == id) rebindingId = null; return; }
+                input.BeginRebind(id, _ =>
+                {
+                    rebindingId = null;
+                    for (int i = 0; i < settingsRefresh.Count; i++) settingsRefresh[i]();
+                });
+            }).StartingIn(150);
             for (int i = 0; i < settingsRefresh.Count; i++) settingsRefresh[i]();
         }
 
@@ -677,6 +682,7 @@ namespace SpellSimulator.UI
         {
             if (state != State.Settings) return;
             state = State.Menu;
+            CancelKeyRebind();
             BackSound();
             DisarmConfirms();
             HideSheet(settingsPanel);
@@ -725,6 +731,14 @@ namespace SpellSimulator.UI
             settingsPanel?.AddToClassList("mm-credits--hidden");
             helpPanel?.AddToClassList("mm-credits--hidden");
             if (state == State.Settings || state == State.Help) state = State.Menu;
+            CancelKeyRebind();
+        }
+
+        /// <summary>Corta la espera de tecla al salir de Ajustes: si no, la próxima tecla que se apriete jugando quedaba asignada sin aviso.</summary>
+        private void CancelKeyRebind()
+        {
+            rebindingId = null;
+            input?.CancelRebind();
         }
 
         // ---------------------------------------------------------------- acciones de Ajustes

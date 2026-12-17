@@ -150,6 +150,7 @@ namespace SpellSimulator.World
                 if (m == null) continue;
                 var rb = m.Body;
                 if (rb == null || frozenSet.Contains(rb)) continue;
+                if (!rb.IsSleeping()) continue; // ShouldFreeze exige dormido: se evita Describe (7 TryGetComponent y la distancia)
                 var b = Describe(rb, nearestFallback, hasViewer);
                 if (!FarFreezeMath.ShouldFreeze(b)) continue;
                 rb.isKinematic = true;   // dormido: la velocidad ya es ~0

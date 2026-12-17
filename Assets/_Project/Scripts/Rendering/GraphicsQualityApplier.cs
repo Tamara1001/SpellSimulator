@@ -285,17 +285,24 @@ namespace SpellSimulator.Rendering
         // en el Editor SetShaderPassEnabled escribe el .mat.
         private const string InkPassTag = "SRPDefaultUnlit", InkShaderName = "SpellSimulator/StylizedLit";
         private static readonly HashSet<Material> InkPassOff = new HashSet<Material>();
+        private static Shader inkShader;
 
         /// <summary>Prende o apaga el pase InkOutline de los StylizedLit; solo vuelve a prender los que apagó él (los «sin tinta» de siempre quedan así).</summary>
         private static void SetInkPass(bool on)
         {
             if (Application.isEditor) return;
+            InkPassOff.RemoveWhere(m => m == null); // materiales ya destruidos (cambio de escena): si no, Count nunca vuelve a 0
             if (on && InkPassOff.Count == 0) return;
             Material[] all = Resources.FindObjectsOfTypeAll<Material>();
             for (int i = 0; i < all.Length; i++)
             {
                 Material m = all[i];
-                if (m == null || m.shader == null || m.shader.name != InkShaderName) continue;
+                if (m == null) continue;
+                Shader sh = m.shader;
+                if (sh == null) continue;
+                // shader.name crea un string por material: se compara por referencia una vez hallado.
+                if (inkShader == null) { if (sh.name != InkShaderName) continue; inkShader = sh; }
+                else if (sh != inkShader) continue;
                 if (on) { if (InkPassOff.Remove(m)) m.SetShaderPassEnabled(InkPassTag, true); }
                 else if (m.GetShaderPassEnabled(InkPassTag)) { m.SetShaderPassEnabled(InkPassTag, false); InkPassOff.Add(m); }
             }

@@ -29,7 +29,7 @@ namespace SpellSimulator.World.Companion
 
         private const float HumpAngle = 9f, HumpAngleFlee = 12f;   // joroba de la oruga (grados) a velocidad de marcha
         private const float SideAngle = 5f, SideAngleFlee = 7f;    // serpenteo lateral (antes 11/16: ahora manda la joroba)
-        private const float NoticeLift = 0.6f;                     // «te vio»: cuánto más levanta la cabeza (fracción del perfil)
+        private const float NoticeLift = BrushbuddyPoseMath.NoticeLift;   // «te vio»: cuánto más levanta la cabeza (fracción del perfil)
 
         private IBuddyMotion buddy;
         // LOD de la copia de red (opt-faseB-red): cada cuántos cuadros se posa; el local queda en 1 (todos).
@@ -46,6 +46,7 @@ namespace SpellSimulator.World.Companion
         private Transform[] spine;
         private Transform[] legs;
         private Quaternion[] spineRest, legRest;
+        private float[] upBuf, yawBuf;   // buddy-cuello: cabeceo y giro de cada hueso, antes de armar las rotaciones (BrushbuddyPoseMath.LimitNeck)
         private Vector3[] spineUp, spineRight, spineForward, legRight;   // ejes de la raíz expresados en cada hueso
         // brushbuddy23d: cada patita sigue a la piel donde se pega (mismos pesos que el skin, BrushbuddyPoseMath.SkinWeights): su
         // reposo en cada hueso (legSkinPos/Rot[pata * huesos + hueso]) y el peso de cada hueso. Y para pararse derecha, su reposo
@@ -103,6 +104,8 @@ namespace SpellSimulator.World.Companion
             restSegment = Vector3.Distance(spine[spine.Length - 1].position, spine[spine.Length - 2].position);
 
             spineRest = new Quaternion[spine.Length];
+            upBuf = new float[spine.Length];
+            yawBuf = new float[spine.Length];
             spineUp = new Vector3[spine.Length];
             spineRight = new Vector3[spine.Length];
             spineForward = new Vector3[spine.Length];
@@ -258,7 +261,7 @@ namespace SpellSimulator.World.Companion
             float happy = BrushbuddyMotion.Happy(sinceHappy);
 
             // Mirarte (cerca o si lo miran) o, si no, mirar alrededor. El giro: de las patitas traseras para adelante (Spine_6 y Head, como
-            // el «no»; brushbuddy22). El cabeceo para mirarte: los 3 huesos delanteros.
+            // el «no»; brushbuddy22). El cabeceo para mirarte: los 2 del cuello (BrushbuddyPoseMath.LimitNeck lo reparte).
             bool attend = idle && buddy.LookTarget != Vector3.zero && (looking || dist < BrushbuddyBrain.FollowStart);
             lookWeight = Mathf.MoveTowards(lookWeight, attend ? 1f : 0f, dt * 3f);
             Vector2 look = Vector2.zero;
@@ -268,7 +271,6 @@ namespace SpellSimulator.World.Companion
             float headYaw = (look.x * lookWeight + BrushbuddyMotion.LookAroundYaw(t, seed) * (1f - lookWeight) * idleWeight) / (spine.Length - turnFrom);
             float headPitch = Mathf.Min(look.y, BrushbuddyPoseMath.LookPitchMax) * lookWeight / 2f;   // brushbuddy22: los ojos no se van a la frente (23b: el cuello son 2 huesos)
             float neckStand = 0f;   // lo que levantó el cuello al pararse: la cabeza lo deshace (BrushbuddyPoseMath.HeadCounterPitch)
-            float pitchSoFar = 0f;  // cabeceo acumulado desde la cola (grados): decide el eje del giro del cuello y la cabeza
 
             for (int i = 0; i < spine.Length; i++)
             {
@@ -289,12 +291,22 @@ namespace SpellSimulator.World.Companion
                            + BrushbuddyMotion.Breath(t, i) * idleWeight
                            + (neck ? headPitch - BrushbuddyMotion.StartleDuck * fright - (held ? HeldNeckBend : 0f) : 0f);
                 // brushbuddy26: en el aire ya no se enrosca (la cola salía de la cápsula); cayendo o rodando va recto.
-                up *= keep;
-                yaw *= keep;
-                stand *= keep;
+                upBuf[i] = up * keep;
+                yawBuf[i] = yaw * keep;
+            }
+            // buddy-cuello (Tamara: «al mirar hacia arriba se veía bug su cuello»): erguido + parado + «te vio» + mirarte se sumaban en
+            // Spine_6 (98°: la nuca se aplastaba) y la cabeza se iba 22° para atrás. Spine_6 dobla como mucho 80° y la cabeza hace el resto.
+            BrushbuddyPoseMath.LimitNeck(upBuf);
+
+            float pitchSoFar = 0f;  // cabeceo acumulado desde la cola (grados): decide el eje del giro del cuello y la cabeza
+            for (int i = 0; i < spine.Length; i++)
+            {
+                bool neck = i >= turnFrom;
+                bool head = i == spine.Length - 1;
+                float up = upBuf[i], yaw = yawBuf[i];
                 // El cuello y la cabeza cabecean primero y giran después: el «no» y el mirar alrededor van sobre el eje que queda vertical
                 // (brushbuddy23b: según lo que ya cabeceó todo lo de atrás, en 4 o en 2 patas; BrushbuddyPoseMath.TwistAxis). El resto, como siempre.
-                pitchSoFar += stand;
+                pitchSoFar += up;   // buddy-cuello: el cabeceo real (antes solo el de pararse: mirarte arriba torcía el giro hasta 15°)
                 Quaternion r = neck
                     ? spineRest[i] * Quaternion.AngleAxis(UpSign * up, spineRight[i])
                       * Quaternion.AngleAxis(yaw, BrushbuddyPoseMath.TwistAxis(spineUp[i], spineForward[i], pitchSoFar))

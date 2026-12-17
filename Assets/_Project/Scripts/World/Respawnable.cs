@@ -23,6 +23,7 @@ namespace SpellSimulator.World
         private static readonly System.Collections.Generic.List<Interfaces.IResettable> resettables = new System.Collections.Generic.List<Interfaces.IResettable>();
 
         private Rigidbody rb;
+        private Net.NetBody netBody;
         private Vector3 startPosition;
         private Quaternion startRotation;
         private float checkTimer;
@@ -40,7 +41,13 @@ namespace SpellSimulator.World
         {
             // mpbarrido25d: en un cliente los cuerpos compartidos los mueve el anfitrión (y él los devuelve si se pierden); si no, un instante
             // bajo el terreno por la interpolación lo devolvía a su lugar (y le borraba el lienzo) solo en esta máquina.
-            if (Net.NetCast.IsClientOnly && TryGetComponent(out Net.NetBody _)) return;
+            if (Net.NetCast.IsClientOnly)
+            {
+                // NetWorld agrega el NetBody en runtime: se busca hasta encontrarlo y después se usa el guardado (antes, un TryGetComponent
+                // por cuerpo y por paso de física en cada cliente).
+                if (netBody == null) TryGetComponent(out netBody);
+                if (netBody != null) return;
+            }
             if (rb.position.y < killHeight)
             {
                 Respawn("cayo por debajo de la altura minima");

@@ -103,10 +103,52 @@ namespace SpellSimulator.World.Companion
         public const float HeadLevel = 0.75f;
 
         /// <summary>
-        /// Cuánto puede levantar la cabeza para mirarte (grados, repartidos en los 3 huesos delanteros). Antes 40: con el jugador parado al
+        /// Cuánto puede levantar la cabeza para mirarte (grados, repartidos en los 2 huesos del cuello). Antes 40: con el jugador parado al
         /// lado (su cabeza a 1,6 m) los ojos terminaban en la frente aunque la pose estuviera bien (build intermedia 8).
         /// </summary>
         public const float LookPitchMax = 15f;
+
+        /// <summary>«Te vio»: cuánto más levanta el cuello (fracción de <see cref="LiftProfile"/>) en el pico del aviso.</summary>
+        public const float NoticeLift = 0.6f;
+
+        /// <summary>
+        /// buddy-cuello (Tamara: «al mirar hacia arriba se veía bug su cuello»): lo más que puede doblarse hacia arriba la articulación
+        /// Spine_5 → Spine_6 (grados, cabeceo local de Spine_6). Medido en Blender con la malla y los pesos reales: hasta 80° la nuca no
+        /// se aplasta con ningún cabeceo de la cabeza (hasta 65°); a 85° ya hay triángulos aplastados, a 90° 10 y a 98° (lo que daba
+        /// erguido + parado + «te vio» + mirarte, todo en Spine_6) 13. Lo que pasa de este tope lo dobla la cabeza (<see cref="LimitNeck"/>).
+        /// </summary>
+        public const float NeckJointMax = 80f;
+
+        /// <summary>Lo más que puede doblarse la articulación Spine_6 → Head (grados). Medido igual: sin aplastar hasta 65°.</summary>
+        public const float HeadJointMax = 60f;
+
+        /// <summary>
+        /// Cabeceo máximo de la cabeza respecto del piso (grados; 90 = vertical, la cara al frente): mirar arriba la echa para atrás
+        /// como mucho <see cref="LookPitchMax"/>. Antes llegaba a 112° (erguido + parado + «te vio» + mirarte se sumaban de más).
+        /// </summary>
+        public const float HeadWorldMax = ErectAngle + LookPitchMax;
+
+        /// <summary>
+        /// Reparte y limita el cabeceo del cuello (<paramref name="up"/>: grados hacia arriba por hueso, Spine_0 … Head; el cuello son
+        /// los dos últimos). Spine_6 no pasa de <see cref="NeckJointMax"/>: lo que sobra lo dobla la cabeza; la cabeza no pasa de
+        /// <see cref="HeadJointMax"/> ni queda más atrás que <see cref="HeadWorldMax"/> respecto del piso. Solo recorta hacia arriba
+        /// (agacharse, el susto y colgar de la mano no cambian).
+        /// </summary>
+        public static void LimitNeck(float[] up)
+        {
+            int head = up.Length - 1, neck = head - 1;
+            if (neck < 0) return;
+            float extra = up[neck] - NeckJointMax;
+            if (extra > 0f)
+            {
+                up[neck] = NeckJointMax;
+                up[head] += extra;
+            }
+            float below = 0f;
+            for (int i = 0; i < head; i++) below += up[i];
+            float cap = Mathf.Clamp(HeadWorldMax - below, -HeadJointMax, HeadJointMax);
+            if (up[head] > cap) up[head] = cap;
+        }
 
         /// <summary>Agarrado: el cuerpo se apoya en el piso con este margen (m) entre el eje y el piso (radio del cuerpo 0,06 + 2 cm).</summary>
         public const float FloorClearance = 0.08f;

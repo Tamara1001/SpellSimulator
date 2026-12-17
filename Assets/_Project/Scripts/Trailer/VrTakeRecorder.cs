@@ -92,7 +92,7 @@ namespace SpellSimulator.Trailer
             {
                 string folder = Path.Combine(Application.persistentDataPath, Folder);
                 Directory.CreateDirectory(folder);
-                file = Path.Combine(folder, "toma-" + DateTime.Now.ToString("yyyyMMdd-HHmmss") + VrTake.Extension);
+                file = Path.Combine(folder, "toma-" + DateTime.Now.ToString("yyyyMMdd-HHmmss-fff") + VrTake.Extension);
                 writer = new BinaryWriter(new FileStream(file, FileMode.Create, FileAccess.Write, FileShare.Read, 1 << 16));
                 VrTake.WriteHeader(writer, AvatarAppearance.LocalLook());
             }

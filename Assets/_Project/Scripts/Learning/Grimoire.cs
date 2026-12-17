@@ -224,8 +224,16 @@ namespace SpellSimulator.Learning
         {
             DestroyAvatarPreview();
             Discovery.Discovered -= OnDiscovered;
+            // Destruido a mitad de un renombre con teclado: soltar onTextInput (si no, el teclado llama a un objeto destruido) y la compuerta.
+            if (renaming && !virtualKeys)
+            {
+                renaming = false;
+                if (Keyboard.current != null) Keyboard.current.onTextInput -= OnTextInput;
+                if (input != null) input.Gate = gateBeforeRename;
+            }
             if (focused) FocusMode.Exit();
             if (Instance == this) Instance = null;
+            if (LabCopy == this) LabCopy = null; // estático: si no, la escena siguiente veía un grimorio destruido
         }
 
         private void Update()

@@ -167,6 +167,9 @@ namespace SpellSimulator.Player
                 .Start();
         }
 
+        /// <summary>Corta una reasignación en curso (dispara su OnCancel: la acción vuelve a quedar prendida y con su tecla).</summary>
+        public void CancelRebind() => rebindOp?.Cancel();
+
         private void FinishRebind(InputAction action, int index)
         {
             rebindOp?.Dispose();

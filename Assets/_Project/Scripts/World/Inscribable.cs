@@ -52,6 +52,9 @@ namespace SpellSimulator.World
         /// </summary>
         public static Inscribable Fallback { get; private set; }
 
+        /// <summary>Capas donde no se dibuja (jugador, avatar local, brazos, escombros); -1 si la capa no existe, que no coincide con ninguna.</summary>
+        private static int[] playerLayers;
+
         private void Awake()
         {
             if (Fallback == null || gameObject.name == "Terrain") Fallback = this;
@@ -75,8 +78,11 @@ namespace SpellSimulator.World
             if (collider.GetComponentInParent<DrawingCanvas>() != null) return null;
             if (collider.GetComponentInParent<PhysicalTool>() != null || collider.GetComponentInParent<Stamp>() != null ||
                 collider.GetComponentInParent<Inkwell>() != null || collider.GetComponentInParent<Player.PlayerMovement>() != null) return null;
-            string layer = LayerMask.LayerToName(collider.gameObject.layer);
-            if (layer == "Player" || layer == "LocalAvatar" || layer == "FirstPersonArms" || layer == "Debris") return null;
+            // LayerToName crea un string por llamada (y FindFor corre cada cuadro al dibujar en una calcomanía): se comparan números.
+            if (playerLayers == null)
+                playerLayers = new[] { LayerMask.NameToLayer("Player"), LayerMask.NameToLayer("LocalAvatar"), LayerMask.NameToLayer("FirstPersonArms"), LayerMask.NameToLayer("Debris") };
+            int l = collider.gameObject.layer;
+            for (int i = 0; i < playerLayers.Length; i++) if (playerLayers[i] == l) return null;
             return Fallback;
         }
 

@@ -604,7 +604,17 @@ namespace SpellSimulator.Player
                 if (restoreAt > 0f && Time.unscaledTime >= restoreAt) RestoreColliders();
                 return;
             }
-            if (hand == null || (source == null && !ReferenceEquals(source, null)) || !hand.gameObject.activeInHierarchy) { Close(); return; }
+            if (hand == null || (source == null && !ReferenceEquals(source, null)) || !hand.gameObject.activeInHierarchy)
+            {
+                // El libro colgaba de la mano: si la mano se destruyó (salir o entrar a una sala, respawn), se llevó root, la hoja y los
+                // textos. Este objeto quedaba con built = true y referencias muertas, y ningún libro se volvía a abrir en la mano. Se
+                // destruye entero: OnDestroy libera lo suyo y suelta instance, y el próximo Open arma uno nuevo.
+                bool lost = root == null;
+                if (lost) leafMode = LeafMode.None; // la hoja ya no existe: Close no la termina de pasar
+                Close();
+                if (lost) Destroy(gameObject);
+                return;
+            }
             UpdateLeaf();
             if (reader == null || !PlatformDetector.IsVR) return;
 

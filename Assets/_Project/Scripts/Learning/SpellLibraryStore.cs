@@ -22,6 +22,8 @@ namespace SpellSimulator.Learning
             string path = PathOnDisk;
             try
             {
+                // Un guardado cortado entre el Delete y el Move deja solo el .tmp (ya completo): se lee ese.
+                if (!File.Exists(path) && File.Exists(path + ".tmp")) path += ".tmp";
                 if (!File.Exists(path)) return new SpellLibrary();
                 return SpellLibrary.FromJson(File.ReadAllText(path), onError);
             }

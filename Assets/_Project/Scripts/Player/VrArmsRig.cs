@@ -231,7 +231,8 @@ namespace SpellSimulator.Player
 
         private void LogHandsState()
         {
-            VrHandInput source = hands != null ? hands : interactor != null ? interactor.GetComponent<VrHandInput>() : null;
+            if (hands == null && interactor != null) hands = interactor.GetComponent<VrHandInput>(); // con mandos quedaba null: un GetComponent por cuadro
+            VrHandInput source = hands;
             if (source == null) return;
             VrHandInput.Hand l = source.Get(false), r = source.Get(true);
             int state = (PlatformDetector.HandsActive ? 1 : 0) | (source.AnyHandSeen ? 2 : 0) | (source.AnyControllerSeen ? 4 : 0)

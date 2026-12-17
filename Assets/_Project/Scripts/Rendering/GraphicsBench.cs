@@ -123,7 +123,7 @@ namespace SpellSimulator.Rendering
         private readonly List<Renderer> hidden = new List<Renderer>();
         private readonly List<Material> lit = new List<Material>();
         private Shader litShader;
-        private int savedMask, savedLights, savedMsaa;
+        private int savedMask, savedLights;
         private bool saved;
 
         /// <summary>Deja todo como estaba y apaga lo pedido (solo en esta corrida de medición).</summary>
@@ -135,14 +135,14 @@ namespace SpellSimulator.Rendering
             {
                 saved = true;
                 if (cam != null) savedMask = cam.cullingMask;
-                if (urp != null) { savedLights = urp.maxAdditionalLightsCount; savedMsaa = urp.msaaSampleCount; }
+                if (urp != null) { savedLights = urp.maxAdditionalLightsCount; }
                 foreach (Material m in Resources.FindObjectsOfTypeAll<Material>())
                     if (m != null && m.shader != null && m.shader.name == LitShader) { lit.Add(m); litShader = m.shader; }
             }
             foreach (Renderer r in hidden) if (r != null) r.enabled = true;
             hidden.Clear();
             if (cam != null) cam.cullingMask = savedMask;
-            if (urp != null) { urp.maxAdditionalLightsCount = savedLights; urp.msaaSampleCount = savedMsaa; }
+            if (urp != null) { urp.maxAdditionalLightsCount = savedLights; urp.msaaSampleCount = GraphicsQuality.Profile.MsaaSamples; } // el del caso (KI-253: varía por preset)
             foreach (Material m in lit)
             {
                 if (m == null) continue;

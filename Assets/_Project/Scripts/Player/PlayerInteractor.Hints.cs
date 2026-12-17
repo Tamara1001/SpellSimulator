@@ -362,11 +362,16 @@ namespace SpellSimulator.Player
                 if (hit.distance >= bestDistance) continue;
                 Collider c = hit.collider;
                 if (c.transform.IsChildOf(transform)) continue;
-                bool pressable = c.GetComponentInParent<IPressable>() != null || c.GetComponentInParent<IManipulable>() != null;
+                // «pressable» solo importa para lo que llevo en la mano y para los triggers: los GetComponentInParent se hacen solo ahí
+                // (en VR PickHit corre dos veces por cuadro, hasta 24 golpes cada vez).
                 bool held = IsInMyHands(c.transform);
-                if (held && !pressable) continue;
-                if (c.isTrigger && !pressable && c.GetComponentInParent<IInteractable>() == null &&
-                    c.GetComponentInParent<IInkSource>() == null && c.GetComponentInParent<IFlippable>() == null) continue;
+                if (held || c.isTrigger)
+                {
+                    bool pressable = c.GetComponentInParent<IPressable>() != null || c.GetComponentInParent<IManipulable>() != null;
+                    if (held && !pressable) continue;
+                    if (c.isTrigger && !pressable && c.GetComponentInParent<IInteractable>() == null &&
+                        c.GetComponentInParent<IInkSource>() == null && c.GetComponentInParent<IFlippable>() == null) continue;
+                }
                 best = hit;
                 bestDistance = hit.distance;
             }

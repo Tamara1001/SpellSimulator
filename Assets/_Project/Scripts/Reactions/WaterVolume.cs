@@ -176,7 +176,9 @@ namespace SpellSimulator.Reactions
         private void OnTriggerEnter(Collider other)
         {
             var rb = other.attachedRigidbody;
-            if (rb == null || rb.isKinematic) return;
+            // Los cinemáticos también se anotan (FixedUpdate los saltea): lo que entra en la mano o manejado por la red y se suelta
+            // adentro no tiene otro OnTriggerEnter, y antes se quedaba sin flotar ni corriente hasta salir y volver a entrar.
+            if (rb == null) return;
             for (int i = 0; i < bodyCount; i++)
             {
                 if (bodies[i] != rb) continue;
@@ -189,6 +191,7 @@ namespace SpellSimulator.Reactions
             bodyColliders[bodyCount] = other;
             bodyColliderCounts[bodyCount] = 1;
             bodyCount++;
+            if (rb.isKinematic) return;
             float speed = -rb.linearVelocity.y;
             if (speed > splashSpeed) Splash(rb.worldCenterOfMass, Mathf.Clamp01(speed / 8f) * Mathf.Clamp(rb.mass, 0.3f, 2f));
         }
@@ -218,7 +221,8 @@ namespace SpellSimulator.Reactions
             {
                 var rb = bodies[i];
                 var col = bodyColliders[i];
-                if (rb == null || !rb.gameObject.activeInHierarchy || rb.isKinematic)
+                if (rb != null && rb.isKinematic && rb.gameObject.activeInHierarchy) continue; // sigue adentro: vuelve a flotar al soltarlo
+                if (rb == null || !rb.gameObject.activeInHierarchy)
                 {
                     bodyCount--;
                     bodies[i] = bodies[bodyCount];
@@ -281,12 +285,14 @@ namespace SpellSimulator.Reactions
             block.SetFloat(WaveSpeedId, baseWaveSpeed * (1f + WaveSpeedGain * agitation));
             block.SetFloat(RippleWidthId, baseRippleWidth * (1f + RippleWidthGain * agitation));
             surface.SetPropertyBlock(block);
-            if (!surface.isPartOfStaticBatch)
+            // La fuente del duelo usa como superficie el mismo cubo del volumen (DuelArena.BuildFountain): moverla levantaba el agua
+            // entera y su trigger. Y un collider estático no se toca si la altura no cambió (PhysX lo reconstruye).
+            if (!surface.isPartOfStaticBatch && surface.transform != transform)
             {
                 Transform t = surface.transform;
                 Vector3 p = t.position;
-                p.y = baseSurfaceY + level;
-                t.position = p;
+                float y = baseSurfaceY + level;
+                if (p.y != y) { p.y = y; t.position = p; }
             }
         }
 

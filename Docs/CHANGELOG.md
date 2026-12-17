@@ -5,6 +5,18 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-17 — Revisión de bugs y CPU (bugs-cpu, PC2)
+
+- **Bugs:** `GraphicsBench` reponía el MSAA del primer caso en todas las pruebas (las cifras de KI-253 por nivel salieron sesgadas: volver a medir); cerrar Ajustes esperando una tecla dejaba la próxima tecla asignada sin aviso; el libro en la mano no se volvía a abrir si la mano se destruía con él abierto; lo cinemático que se soltaba dentro del agua no flotaba; la fuente del duelo se levantaba entera con un chorro; el grimorio destruido a mitad de un renombre dejaba al jugador sin moverse (y `LabCopy` sin limpiar); un guardado cortado de hechizos propios dejaba la biblioteca vacía (ahora se lee el `.tmp`); abrir y cerrar el menú en el mismo segundo pisaba la toma grabada.
+- **CPU por cuadro:** sin `GetComponentInParent` en cada golpe del rayo VR, sin `GetComponent` por cuadro en `VrArmsRig`, sin string de `LayerToName` al dibujar, sin `TryGetComponent<NetBody>` por paso de física en clientes, `FarFreeze` sin armar la descripción, `SetInkPass` sin recorrer todos los materiales cargados.
+- Detalle, dudosos y pasos para la PC1 en `Logs/tanda/bugs-cpu.md`.
+
+## 2026-12-17 — Brushbuddy: el cuello no se pliega al mirar arriba (buddy-cuello, PC2)
+
+- **Causa** (Tamara: «al mirar hacia arriba se veía bug su cuello»): quieto y mirándote, el cabeceo se sumaba en un solo hueso. Spine_6 llevaba erguido (62°) + parado (18°) + «te vio» (10,8°) + mirarte (7,5°) = 98° en una articulación, y la cabeza solo deshacía una parte. Reproducido en Blender con la malla y los pesos reales: desde 85° la nuca se aplasta (a 98°, 13 triángulos; girando la cabeza, 18) y la cabeza quedaba a 112° del piso, echada 22° para atrás, en 4 y en 2 patas. Los pesos B-spline aguantan bien hasta 80°, así que el FBX no cambia.
+- **Arreglo** (`BrushbuddyPoseMath.LimitNeck`): Spine_6 dobla como mucho 80° (`NeckJointMax`) y lo que sobra lo dobla la cabeza (hasta 60°, `HeadJointMax`). La cabeza no pasa de 105° del piso (`HeadWorldMax` = vertical + `LookPitchMax`). Agacharse, el susto y colgar de la mano no cambian. `BrushbuddyRig` arma primero el cabeceo de todos los huesos y después las rotaciones. El eje del giro del cuello usa el cabeceo real (antes solo el de pararse: mirando arriba se torcía hasta 15°).
+- Medido después: 0 triángulos aplastados en las 6 poses (4 y 2 patas; quieto, mirando arriba y mirando arriba con la cabeza girada 60°). Antes y después en `Docs/Capturas/bugs/brushbuddy_cuello_antes_despues.png` (Blender Workbench, sin materiales). Tests: `BrushbuddyPoseMathTests` (+4). **Falta verlo en Play y en el Quest** (KI-160).
+
 ## 2026-12-14 — Red en el Quest, tomas grabadas en el visor, medición gráfica y aspecto por defecto (red31)
 
 - **Rendimiento del Quest (KI-253):** MSAA del visor por nivel (Baja 1x, Media 2x, Alta 4x; antes 4x fijo, ~15 cuadros) y el pase de contorno del material se apaga con el contorno en «No» (~7 cuadros; en el Editor no se toca para no escribir el .mat). Banco `-gfxbench` con los casos que importan. Se probó ocultar objetos chicos lejanos: ~1 cuadro, descartado.

@@ -135,6 +135,73 @@ namespace SpellSimulator.Tests
             Assert.AreEqual(BrushbuddyPoseMath.BipedBout(3.1f, 7), BrushbuddyPoseMath.BipedBout(3.9f, 7), "dentro de un tramo no cambia");
         }
 
+        /// <summary>Cabeceo por hueso como lo arma BrushbuddyRig quieto (lift 1), en el pico de «te vio» y mirando arriba al máximo.</summary>
+        private static float[] PeorMirarArriba(float biped)
+        {
+            int n = BrushbuddyPoseMath.LiftProfile.Length;
+            var up = new float[n];
+            float neckStand = 0f, look = BrushbuddyPoseMath.LookPitchMax / 2f;
+            for (int i = 0; i < n; i++)
+            {
+                float stand = BrushbuddyPoseMath.LiftProfile[i] * (1f + BrushbuddyPoseMath.NoticeLift);
+                if (i == n - 1) stand += BrushbuddyPoseMath.HeadCounterPitch(neckStand);
+                else neckStand += stand;
+                up[i] = stand + BrushbuddyPoseMath.Erect(i, biped) + (i >= n - 2 ? look : 0f);
+            }
+            return up;
+        }
+
+        private static float Suma(float[] a) { float s = 0f; foreach (float x in a) s += x; return s; }
+
+        // buddy-cuello (Tamara: «al mirar hacia arriba se veía bug su cuello»): antes Spine_6 llegaba a 98° (en Blender, 13 triángulos
+        // de la nuca aplastados) y la cabeza a 112° del piso (22° para atrás).
+        [TestCase(0f)]
+        [TestCase(0.5f)]
+        [TestCase(1f)]
+        public void MirarArriba_ElCuelloNoSePliega_NiLaCabezaSeVaParaAtras(float biped)
+        {
+            float[] up = PeorMirarArriba(biped);
+            BrushbuddyPoseMath.LimitNeck(up);
+            int head = up.Length - 1;
+            Assert.LessOrEqual(up[head - 1], BrushbuddyPoseMath.NeckJointMax + 1e-4f, "Spine_6 no se dobla más de lo que aguanta la malla");
+            Assert.LessOrEqual(Mathf.Abs(up[head]), BrushbuddyPoseMath.HeadJointMax + 1e-4f, "la cabeza tampoco");
+            Assert.LessOrEqual(Suma(up), BrushbuddyPoseMath.HeadWorldMax + 1e-3f, "la cabeza no se va para atrás más que mirar arriba");
+            Assert.GreaterOrEqual(Suma(up), BrushbuddyPoseMath.ErectAngle, "pero sigue mirando arriba (la cara al frente o más)");
+        }
+
+        [Test]
+        public void TopesDelCuello_LosMedidosEnBlender()
+        {
+            Assert.LessOrEqual(BrushbuddyPoseMath.NeckJointMax, 80f, "a 85° la nuca ya se aplasta");
+            Assert.LessOrEqual(BrushbuddyPoseMath.HeadJointMax, 65f);
+            Assert.LessOrEqual(BrushbuddyPoseMath.HeadWorldMax, BrushbuddyPoseMath.ErectAngle + 20f, "los ojos no se van a la frente");
+            float quad = BrushbuddyPoseMath.ErectQuad[6] + BrushbuddyPoseMath.LiftProfile[6];
+            Assert.LessOrEqual(quad, BrushbuddyPoseMath.NeckJointMax, "quieto sin mirar no hace falta recortar");
+        }
+
+        [Test]
+        public void LimitarCuello_SinExceso_NoCambiaNada()
+        {
+            var up = new[] { 0f, 0f, 0f, 0f, 0f, -20f, 80f, 34.5f };   // en 4 patas quieto
+            BrushbuddyPoseMath.LimitNeck(up);
+            Assert.AreEqual(80f, up[6], 1e-5f);
+            Assert.AreEqual(34.5f, up[7], 1e-5f);
+            var down = new[] { 0f, 0f, 0f, 0f, 0f, 0f, -34f, -34f };   // agarrado y asustado: agacharse no se recorta
+            BrushbuddyPoseMath.LimitNeck(down);
+            Assert.AreEqual(-34f, down[6], 1e-5f);
+            Assert.AreEqual(-34f, down[7], 1e-5f);
+        }
+
+        [Test]
+        public void LimitarCuello_LoQueSobraLoDoblaLaCabeza()
+        {
+            var up = new[] { 0f, 0f, 0f, 0f, 0f, -20f, 95f, 10f };
+            BrushbuddyPoseMath.LimitNeck(up);
+            Assert.AreEqual(BrushbuddyPoseMath.NeckJointMax, up[6], 1e-5f);
+            Assert.AreEqual(25f, up[7], 1e-5f, "la cabeza dobla los 15° que sobraban");
+            Assert.AreEqual(85f, Suma(up), 1e-4f, "la cabeza queda donde estaba");
+        }
+
         [Test]
         public void GiroDeLaCabeza_ErguidaEsSobreSuEjeLargo()
         {
