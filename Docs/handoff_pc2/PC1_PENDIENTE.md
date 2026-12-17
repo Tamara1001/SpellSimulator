@@ -1,5 +1,11 @@
 # PC1: lo que falta después de mergear main (tandas 5, 6, 7 y 8a de la PC2; arriba, las builds intermedias)
 
+> ## **QUEST-SHADER (ce1adbc3): StylizedLit liviano, KI-254, corte de tinta**
+>
+> 1. Abrir el Editor con plataforma **Android**: sin magenta (KI-254) y sin errores del shader en consola (ver si acepta el `multi_compile` dentro de `#if SHADER_API_MOBILE`). EditMode (`GraphicsQualityTests`).
+> 2. Build del Quest y `-gfxbench`: `medio-completo` vs `medio-lite`, `bajo-completo` vs `bajo-lite`, `alto-lite`, y los cortes de tinta `medio-lite-tinta-corte/25/15`. Pasos en `Logs/tanda/quest-shader.md` §5.
+> 3. **Prioridad 1:** con OVR Metrics, ver si el foveated actúa de verdad (OpenXR está en **Legacy** y el visor dibuja a una intermedia HDR). Si no actúa, pasar a SRP Foveation en el asset de XR y volver a medir.
+>
 > ## **TANDA IMPOSTORES (KI-253: lo lejano como fotos con la tinta ya pintada)**
 >
 > Detalle en `Logs/tanda/impostores.md`. En la PC2: compilado offline (Runtime, Editor y Tests OK) y `ImpostorMathTests` 11/13 corridos
