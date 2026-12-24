@@ -1,0 +1,11 @@
+{
+  "name": "glyph-atelier-itch",
+  "private": true,
+  "description": "Portada animada de itch (portada_gif.cjs)",
+  "scripts": {
+    "portada": "node portada_gif.cjs"
+  },
+  "dependencies": {
+    "sharp": "0.35.6"
+  }
+}
