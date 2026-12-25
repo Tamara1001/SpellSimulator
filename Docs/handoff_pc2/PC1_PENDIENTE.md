@@ -1,5 +1,12 @@
 # PC1: lo que falta después de mergear main (tandas 5, 6, 7 y 8a de la PC2; arriba, las builds intermedias)
 
+> ## **TANDA MODELOS31 (2026-12-25): modelos más livianos. NECESITA REGENERAR EL MAPA**
+>
+> Abrir el Editor (importa los FBX nuevos), correr `MapBuilder.Build`, EditMode y el smoke de Play, y commitear `Pradera.unity` y `Art/Generated`. Hasta entonces el mapa sigue
+> con los modelos de antes. En la PC2 solo se compiló sin Unity y se miraron renders de Blender.
+>
+> - **Faroles y plumas:** agarrar y soltar plumas en PC, visor y con otro jugador (cambian la malla y el contorno); icono de la barra y cinturón; un farol apagado y encendido de cerca. EditMode: `ModelosLivianosTests`, `WhaPropsTests`.
+
 > ## **TANDA FISICA31 + MANOS31 (2026-12-25): jugadores que se pegan y se agarran, manos de PC con manga**
 >
 > En la PC2: compilado sin Unity y tests puros en verde. **Nada se jugó todavía.** Las dos máquinas tienen que tener la misma build.

@@ -5,6 +5,10 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-25 — Modelos más livianos (modelos31, PC2)
+
+- **Faroles, plumas y tinteros:** farol de ~930 a ~325 triángulos; plumas de 1.100–1.560 a 298–356 mientras nadie las sostiene (`RestingModel` pone la completa al agarrarlas, también en red); tintero fijo de 1.812 a 370. Calculado para el mapa: unos 117 mil triángulos menos. Se rehacen con `Tools/Blender/WHA/livianos.py`; láminas en `Docs/Capturas/modelos31`. **Necesita regenerar el mapa.**
+
 ## 2026-12-25 — Los jugadores se pegan, se tiran cosas y se agarran del brazo; manos de PC con manga; itch.io (fisica31, manos31, PC2)
 
 - **Jugadores (KI-255):** los golpes llegaban, pero el freno de `PlayerMovement` los anulaba en 0,1 s. Ahora un golpe deja al jugador tambaleando o en el aire un momento (`KnockMath`, `PlayerMovement.Knock/Blown/Tow`). El manotazo de VR se mide en el puño y respecto del propio cuerpo (caminar no pega). En PC, clic empuja y E agarra del brazo (`PlayerInteractor.Players`). El brazo agarrado se mueve en todas las pantallas (`NetArmGrab`, `ArmReach`, `NetArmReach`); tirar arrastra, saltar zafa. Ráfagas y viento fuertes también se lo llevan.

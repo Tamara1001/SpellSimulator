@@ -7,9 +7,9 @@ Medido sobre la escena commiteada con `Tools/Auditoria/`. El estilo se mantiene;
 Total del mapa: 2.391 renderers y 623 mil triángulos.
 
 ## Pendiente, por impacto
-- [ ] **Faroles:** suman ~58 mil triángulos. Versión liviana de ~300, manteniendo el submesh del vidrio.
+- [x] **Faroles** (hecho, falta regenerar el mapa): suman ~58 mil triángulos. Versión liviana de ~300, manteniendo el submesh del vidrio.
 - [ ] **Mapa de la torre (`TowerMap`):** 132 objetos y 43,8 mil triángulos para algo plano. Pasarlo a textura: menos de 12 renderers y 600 triángulos.
-- [ ] **Plumas en reposo:** 43 copias, 47,6 mil triángulos. Versión liviana para las que nadie tiene en la mano.
+- [x] **Plumas en reposo** (hecho, falta regenerar el mapa): 43 copias, 47,6 mil triángulos. Versión liviana para las que nadie tiene en la mano.
 - [ ] **Laboratorio:** 355 renderers, 152 son botones y sus marcos. Unir los marcos: menos de 180.
 - [ ] **`SM_Mesa_120x50.fbx` no existe:** la mesa de herramientas del laboratorio cae en la caja vieja (`MapLab.V7.cs`, `LabToolTable`).
 - [ ] **Props viejos que desentonan:** libro, olla, vela, pesa, atriles, postes de plumas, carteles, sellos, cueva y peñascos.
