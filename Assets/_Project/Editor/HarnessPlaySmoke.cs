@@ -3743,9 +3743,22 @@ namespace SpellSimulator.EditorTools
                 foreach (var p in Object.FindObjectsByType<LabPokeButton>(FindObjectsInactive.Exclude, FindObjectsSortMode.None)) if (p.Latched) latchedKeys++;
                 var launchCue = Object.FindFirstObjectByType<LabLaunchCue>();
                 bool launchReady = launchCue != null && launchCue.State == LabLaunchState.Ready;
-                bool plusIcon = windPlus != null && windPlus.transform.Find("Cap/Icon") != null;
+                Transform plusCap = windPlus != null ? windPlus.transform.Find("Cap") : null;   // lab31: el ícono va en la malla de la tapa
+                bool plusIcon = plusCap != null && plusCap.GetComponent<MeshFilter>().sharedMesh.name.StartsWith("Lab31_CapPlus");
                 Check(stepRows.Length >= 23 && barsDrawn == stepRows.Length && chosenRows > 0 && latchedKeys == chosenRows && launchReady && plusIcon,
                     $"laboratorio 20 (L20b): {barsDrawn}/{stepRows.Length} barras, {latchedKeys}/{chosenRows} opciones elegidas con la tecla hundida, + con icono ({plusIcon}), LANZAR listo ({launchReady})");
+
+                // lab31: marcos, placas y canales van en la malla de su mueble; cada fila tiene una sola marca y cada tablero una placa encendida.
+                int loose = 0, hoverPlates = 0, rowMarks = 0;
+                if (labBench != null)
+                    foreach (var r in labBench.GetComponentsInChildren<MeshRenderer>(true))
+                    {
+                        if (r.name == "Frame" || r.name == "Plate" || r.name == "Bar" || r.name == "Collar") loose++;
+                        else if (r.name == "HoverPlate") hoverPlates++;
+                        else if (r.name == "Mark") rowMarks++;
+                    }
+                Check(loose == 0 && hoverPlates == 2 && rowMarks == optionRows.Length,
+                    $"lab31: {loose} piezas quietas sueltas, {hoverPlates}/2 placas encendidas, {rowMarks}/{optionRows.Length} marcas de elegido");
 
                 // Laboratorio 20 (L20c): el tablero central refleja el lienzo del atril y tiene la guía de 3 pasos; los fantasmas del
                 // campo siguen al viento (la flecha se alarga al subir la velocidad).

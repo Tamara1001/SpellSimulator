@@ -139,6 +139,7 @@ namespace SpellSimulator.EditorTools.Map
             LampsV7(bench, material);
             ResultsBoard(bench, material, caster);
             ToolTable(bench, material);
+            FoldFixed(bench);   // al final: los muebles ya tienen todas sus piezas quietas
             return sealBench;
         }
 
@@ -245,18 +246,17 @@ namespace SpellSimulator.EditorTools.Map
             int poses = Mathf.Min(8, LabSealBenchMath.PaperPoseNames.Length - 1);
             var poseButtons = new LabPokeButton[poses];
             var poseValues = new float[poses];
-            var poseMarks = new GameObject[poses];
             for (int i = 0; i < poses; i++)
             {
                 float u = -0.22f + (i % 4) * 0.16f, v = i < 4 ? 0.115f : 0.005f;
                 var go = TouchButton(s, material, "LabOpt_PaperPose_" + i, ButtonModel, new Vector3(u, 0f, v), 1f, LabPalette.Paper, out Transform cap);
                 poseButtons[i] = Poke(go, cap, 1f, "Atajo: " + LabSealBenchMath.PaperPoseNames[i], null);
                 poseValues[i] = i;
-                poseMarks[i] = OptionMark(go.transform, material);
                 ButtonLabel(s, go.name + "_Label", new Vector3(u + 0.04f + 0.0425f, 0f, v), 0.085f, LabSealBenchMath.PaperPoseNames[i], TextAlignmentOptions.Left, 0.13f);
             }
             var poseRow = Child(s, "LabOpt_PaperPose", Vector3.zero).AddComponent<LabOptionRow>();
-            poseRow.Configure(sealBench, LabSealVarId.PaperPose, poseButtons, poseValues, poseMarks);
+            poseRow.Configure(sealBench, LabSealVarId.PaperPose, poseButtons, poseValues, null);
+            OptionMark(poseRow, poseButtons[0], material);
             EditorUtility.SetDirty(poseRow);
 
             // Agregar y limpiar.
@@ -342,7 +342,7 @@ namespace SpellSimulator.EditorTools.Map
                 b.Frustum(Matrix4x4.identity, LaunchRadius + 0.01f, LaunchRadius + 0.006f, -0.034f, -0.022f, 24, Brass);
                 return b;
             });
-            Part("Collar", launch.transform, collarMesh, material, Vector3.zero, Quaternion.identity);
+            Fixed(Part("Collar", launch.transform, collarMesh, material, Vector3.zero, Quaternion.identity));
             Mesh capMesh = Cached("Lab20_LaunchCap", () =>
             {
                 var b = new LowPolyMesh();
@@ -685,28 +685,40 @@ namespace SpellSimulator.EditorTools.Map
         /// <summary>Flechas ◀ ▶ en dos columnas y hasta 6 filas sobre la cara de un tablero de pie.</summary>
         private static void PanelSteppers(Transform face, Material material, LabSealBench sealBench, (Ctl ctl, string label)[] items)
         {
+            // Una sola placa encendida por tablero: se muda a la lectura apuntada (LabControl.SetHovered). Apenas más grande que la fija.
+            var hover = Part("HoverPlate", face, LabMesh(PlateModel, "Lab7_Plate"), material, Vector3.zero, Quaternion.identity).GetComponent<MeshRenderer>();
+            hover.transform.localScale = Vector3.Scale(PlateScale(PanelPlateWidth), new Vector3(1.01f, 1.07f, 1.01f));
+            hover.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            hover.enabled = false;
             for (int i = 0; i < items.Length; i++)
             {
                 float u = i % 2 == 0 ? -0.235f : 0.235f;
                 float v = 0.24f - (i / 2) * 0.105f;
-                ControlStepper(face, material, sealBench, items[i].ctl, items[i].label, u, v);
+                ControlStepper(face, material, sealBench, items[i].ctl, items[i].label, u, v, hover);
             }
         }
+
+        /// <summary>Ancho (m) de la ventanita de lectura en los tableros de pie.</summary>
+        private const float PanelPlateWidth = 0.19f;
+
+        /// <summary>Escala de la placa del FBX (0,14 m de ancho) para una lectura de <paramref name="width"/> m.</summary>
+        private static Vector3 PlateScale(float width) => new Vector3(width / 0.14f, 1f, 1.6f);
 
         /// <summary>
         /// Una variable con flechas sobre un <see cref="LabControl"/>: rótulo arriba, ventanita con la lectura (es el control: también
         /// se arrastra o gira con la rueda, doble clic = valor inicial) y ◀ ▶ por toque a los costados.
         /// </summary>
-        private static void ControlStepper(Transform face, Material material, LabSealBench sealBench, Ctl c, string label, float u, float v)
+        private static void ControlStepper(Transform face, Material material, LabSealBench sealBench, Ctl c, string label, float u, float v,
+            Renderer hoverPlate)
         {
-            const float half = 0.165f, plateWidth = 0.19f;
+            const float half = 0.165f, plateWidth = PanelPlateWidth;
             var ctlGo = Child(face, "LabCtl_" + c.Key, new Vector3(u, 0f, v));
             var box = ctlGo.AddComponent<BoxCollider>();
             box.isTrigger = true;
             box.center = new Vector3(0f, 0.015f, 0f);
             box.size = new Vector3(plateWidth, 0.03f, 0.05f);
-            var plate = Part("Plate", ctlGo.transform, LabMesh(PlateModel, "Lab7_Plate"), material, Vector3.zero, Quaternion.identity);
-            plate.transform.localScale = new Vector3(plateWidth / 0.14f, 1f, 1.6f);
+            var plate = Fixed(Part("Plate", ctlGo.transform, LabMesh(PlateModel, "Lab7_Plate"), material, Vector3.zero, Quaternion.identity));
+            plate.transform.localScale = PlateScale(plateWidth);
             var readout = Text(ctlGo.transform, "Readout", new Vector3(0f, 0.006f + SurfaceTextY, 0.004f), Lying, new Vector2(plateWidth - 0.01f, 0.04f), 0.24f, TextDark, "-");
             readout.fontStyle = FontStyles.Bold;
             var title = Text(face, ctlGo.name + "_Label", new Vector3(u, SurfaceTextY, v + 0.05f), Lying, new Vector2(0.24f, 0.03f), 0.19f, new Color(0.3f, 0.2f, 0.1f), label);   // entre el − y el +
@@ -716,6 +728,7 @@ namespace SpellSimulator.EditorTools.Map
             var binding = ctlGo.AddComponent<LabControlBinding>();
             binding.Configure(c.Source, c.Var, c.Kind, null, null, null, readout, sealBench);
             EditorUtility.SetDirty(binding);
+            Assign(ctlGo.GetComponent<LabControl>(), "hoverPlate", hoverPlate);
             controlCount++;
 
             LabPokeButton minus = Arrow(face, material, ctlGo.name + "_Minus", new Vector3(u - half, 0f, v), true, "Bajar: " + label, StepScalePanel);
@@ -731,8 +744,8 @@ namespace SpellSimulator.EditorTools.Map
             float half, float plateWidth)
         {
             var go = Child(s, "LabStep_" + id, new Vector3(u, 0f, v));
-            var plate = Part("Plate", go.transform, LabMesh(PlateModel, "Lab7_Plate"), material, Vector3.zero, Quaternion.identity);
-            plate.transform.localScale = new Vector3(plateWidth / 0.14f, 1f, 1.6f);
+            var plate = Fixed(Part("Plate", go.transform, LabMesh(PlateModel, "Lab7_Plate"), material, Vector3.zero, Quaternion.identity));
+            plate.transform.localScale = PlateScale(plateWidth);
             var readout = Text(go.transform, "Readout", new Vector3(0f, 0.006f + SurfaceTextY, 0.004f), Lying, new Vector2(plateWidth - 0.008f, 0.04f), 0.16f, TextDark, "-");
             readout.fontStyle = FontStyles.Bold;
             var title = Text(s, go.name + "_Label", new Vector3(u, SurfaceTextY, v + 0.052f), Lying, new Vector2(plateWidth + 0.14f, 0.026f), 0.16f, TextDark, label);
@@ -764,8 +777,8 @@ namespace SpellSimulator.EditorTools.Map
             col.size = new Vector3(h * 2f, 0.05f, h * 2f);
             Quaternion turn = flip ? Quaternion.Euler(0f, 180f, 0f) : Quaternion.identity;
             Vector3 below = new Vector3(0f, -ButtonFaceY * scale, 0f);
-            var frame = Part("Frame", go.transform, LabMesh(model, "Lab7_" + model + "_Frame", n => !n.StartsWith("P_Boton_Tapa", System.StringComparison.Ordinal)),
-                material, below, turn);
+            var frame = Fixed(Part("Frame", go.transform, LabMesh(model, "Lab7_" + model + "_Frame", n => !n.StartsWith("P_Boton_Tapa", System.StringComparison.Ordinal)),
+                material, below, turn));
             frame.transform.localScale = Vector3.one * scale;
             string key = "Lab7_" + model + "_Cap_" + ColorUtility.ToHtmlStringRGB(capColor);
             var capGo = Part("Cap", go.transform, LabMesh(model, key, n => n.StartsWith("P_Boton_Tapa", System.StringComparison.Ordinal), capColor),
@@ -792,16 +805,8 @@ namespace SpellSimulator.EditorTools.Map
         private static LabPokeButton Arrow(Transform parent, Material material, string name, Vector3 local, bool minus, string prompt, float scale)
         {
             var go = TouchButton(parent, material, name, ButtonModel, local, scale, minus ? MinusCap : PlusCap, out Transform cap);
-            Mesh icon = Cached(minus ? "Lab20_IconMinus" : "Lab20_IconPlus", () =>
-            {
-                var b = new LowPolyMesh();
-                const float len = 0.038f, bar = 0.009f, h = 0.003f;
-                b.Box(Matrix4x4.Translate(new Vector3(0f, h * 0.5f, 0f)), new Vector3(len, h, bar), TextDark);
-                if (!minus) b.Box(Matrix4x4.Translate(new Vector3(0f, h * 0.5f, 0f)), new Vector3(bar, h, len), TextDark);
-                return b;
-            });
-            var iconGo = Part("Icon", cap, icon, material, new Vector3(0f, ButtonFaceY + 0.0005f, 0f), Quaternion.identity);
-            iconGo.GetComponent<MeshRenderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            var capFilter = cap.GetComponent<MeshFilter>();
+            capFilter.sharedMesh = StepCap(capFilter.sharedMesh, minus);
             return Poke(go, cap, scale, prompt, null);
         }
 
@@ -824,8 +829,7 @@ namespace SpellSimulator.EditorTools.Map
                 b.Box(Matrix4x4.Translate(new Vector3(width * 0.5f, 0.0025f, 0f)), new Vector3(width, 0.002f, BarDepth * 0.7f), BarFill);
                 return b;
             });
-            var trackGo = Part("Bar", parent, track, material, local, Quaternion.identity);
-            trackGo.GetComponent<MeshRenderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            Fixed(Part("Bar", parent, track, material, local, Quaternion.identity));
             var fillGo = Part("BarFill", parent, fillMesh, material, local + new Vector3(-width * 0.5f, 0f, 0f), Quaternion.identity);
             fillGo.GetComponent<MeshRenderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             fillGo.transform.localScale = new Vector3(0.5f, 1f, 1f);
@@ -861,7 +865,6 @@ namespace SpellSimulator.EditorTools.Map
         {
             int n = values.Length;
             var buttons = new LabPokeButton[n];
-            var marks = new GameObject[n];
             for (int i = 0; i < n; i++)
             {
                 float u = u0 + i * pitch;
@@ -869,20 +872,21 @@ namespace SpellSimulator.EditorTools.Map
                 var go = TouchButton(s, material, name + "_" + i, ButtonModel, new Vector3(u, 0f, v), 1f, capColor, out Transform cap);
                 string text = i < labels.Length ? labels[i] : values[i].ToString();
                 buttons[i] = Poke(go, cap, 1f, LabSealCatalog.Get(id).Label + ": " + text, null);
-                marks[i] = OptionMark(go.transform, material);
                 if (onCap) CapText(cap, text);
                 else ButtonLabel(s, go.name + "_Label", new Vector3(u, 0f, v - 0.062f), pitch - 0.004f, text, TextAlignmentOptions.Center, 0.12f);
             }
             var row = Child(s, name, Vector3.zero).AddComponent<LabOptionRow>();
-            row.Configure(sealBench, id, buttons, values, marks);
+            row.Configure(sealBench, id, buttons, values, null);
+            OptionMark(row, buttons[0], material);
             EditorUtility.SetDirty(row);
         }
 
         /// <summary>
         /// L20b: marca de la opción elegida: marco dorado encendido (HDR, brilla con el bloom) alrededor del botón y una tilde en la
-        /// esquina. Junto con la tecla hundida (<see cref="LabPokeButton.Latched"/>) se ve de lejos cuál está elegida.
+        /// esquina. Junto con la tecla hundida (<see cref="LabPokeButton.Latched"/>) se ve de lejos cuál está elegida. lab31: una sola por
+        /// fila, que la fila muda al botón elegido; en la escena queda en <paramref name="first"/>.
         /// </summary>
-        private static GameObject OptionMark(Transform button, Material material)
+        private static void OptionMark(LabOptionRow row, LabPokeButton first, Material material)
         {
             Mesh mesh = Cached("Lab20_OptionMark", () =>
             {
@@ -899,9 +903,10 @@ namespace SpellSimulator.EditorTools.Map
                 b.Box(Matrix4x4.TRS(at + new Vector3(0.004f, 0f, 0.002f), Quaternion.Euler(0f, 55f, 0f), Vector3.one), new Vector3(0.022f, h, 0.005f), RingGlow);
                 return b;
             });
-            var mark = Part("Mark", button, mesh, material, new Vector3(0f, -ButtonLift, 0f), Quaternion.identity);   // L22: sobre la superficie (antes quedaba 3 cm adentro)
+            Vector3 offset = new Vector3(0f, -ButtonLift, 0f);   // L22: sobre la superficie (antes quedaba 3 cm adentro)
+            var mark = Part("Mark", row.transform, mesh, material, first.transform.localPosition + offset, Quaternion.identity);
             mark.GetComponent<MeshRenderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            return mark;
+            row.SetSharedMark(mark.transform, offset);
         }
 
         /// <summary>Texto en la tapa de un botón (se hunde con ella): números y letras cortas.</summary>

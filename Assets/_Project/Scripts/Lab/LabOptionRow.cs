@@ -21,6 +21,10 @@ namespace SpellSimulator.Lab
         private float[] values = Array.Empty<float>();
         [SerializeField, Tooltip("Marca de elegido de cada botón (opcional).")]
         private GameObject[] marks = Array.Empty<GameObject>();
+        [SerializeField, Tooltip("Marca única de la fila: se muda al botón elegido (opcional; reemplaza a una marca por botón).")]
+        private Transform sharedMark;
+        [SerializeField, Tooltip("Lugar de la marca única respecto del botón (m).")]
+        private Vector3 sharedMarkOffset;
 
         private Action<LabPokeButton> onPressed;
         private Action<LabSealVarId, float, float> onChanged;
@@ -41,6 +45,13 @@ namespace SpellSimulator.Lab
             this.buttons = buttons ?? Array.Empty<LabPokeButton>();
             this.values = values ?? Array.Empty<float>();
             this.marks = marks ?? Array.Empty<GameObject>();
+        }
+
+        /// <summary>Una sola marca para toda la fila, a <paramref name="offset"/> del botón elegido. Lo llama el generador de escena.</summary>
+        public void SetSharedMark(Transform mark, Vector3 offset)
+        {
+            sharedMark = mark;
+            sharedMarkOffset = offset;
         }
 
         private void Start() => Bind();
@@ -92,6 +103,12 @@ namespace SpellSimulator.Lab
             for (int i = 0; i < values.Length; i++)
                 if (Mathf.Abs(values[i] - value) < 1e-3f) { Selected = i; break; }
             for (int i = 0; i < marks.Length; i++) if (marks[i] != null) marks[i].SetActive(i == Selected);
+            if (sharedMark != null)
+            {
+                LabPokeButton chosen = Selected >= 0 && Selected < buttons.Length ? buttons[Selected] : null;
+                if (chosen != null) sharedMark.position = chosen.transform.TransformPoint(sharedMarkOffset);
+                sharedMark.gameObject.SetActive(chosen != null);
+            }
             // L20b: la tecla elegida queda hundida.
             for (int i = 0; i < buttons.Length; i++) if (buttons[i] != null) buttons[i].Latched = i == Selected;
         }

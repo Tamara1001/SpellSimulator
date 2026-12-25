@@ -232,7 +232,7 @@ namespace SpellSimulator.EditorTools.Map
         /// El tablero entero en una malla de 114 triángulos: marco, respaldo, postes y alero de madera (color de vértice) y la cara con
         /// la textura. La cara es una grilla de 3 × 3 cuyo cuadro del medio usa el parche «Estás aquí» de este tablero.
         /// </summary>
-        internal static LowPolyMesh BoardMesh(int index, Vector2 here)
+        public static LowPolyMesh BoardMesh(int index, Vector2 here)
         {
             var b = new LowPolyMesh();
             float innerH = Height - 2f * FrameBar, barZ = -0.002f - FrameDepth * 0.5f;
@@ -253,7 +253,7 @@ namespace SpellSimulator.EditorTools.Map
         }
 
         /// <summary>Cara del pergamino en 9 cuadros que comparten bordes (sin costuras); el del medio sale del parche del tablero.</summary>
-        internal static void Face(LowPolyMesh b, int index, Vector2 here)
+        public static void Face(LowPolyMesh b, int index, Vector2 here)
         {
             MapBoardAtlas.Region face = MapBoardAtlas.Face(), patch = MapBoardAtlas.Patch(index, here);
             Vector2 c = MapBoardAtlas.PatchCenter(here);
