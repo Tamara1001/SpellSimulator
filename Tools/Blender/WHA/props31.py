@@ -275,16 +275,16 @@ def atril_libro():
     f = [tuple(range(8)), tuple(range(16, 24))] + [(k * 8 + i, k * 8 + (i + 1) % 8, k * 8 + 8 + (i + 1) % 8, k * 8 + 8 + i) for k in range(2) for i in range(8)]
     solid(p, [v for r in rows for v in r], {"wood_dark": f})
     p = m.piece("P_Zocalo", tint=1.0, ink=False)
-    lathe(p, [(0.036, 0.06, "wood_dark"), (0.055, 0.057, "wood_dark"), (0.105, 0.045, "brass"), (0.125, 0.045, "wood")], 8, phase=0.5, close_bottom=False)
+    lathe(p, [(0.036, 0.06, "wood_dark"), (0.055, 0.057, "wood_dark"), (0.105, 0.045, "brass"), (0.125, 0.045, "wood")], 6, phase=0.5, close_bottom=False, close_top=False)
     p = m.piece("P_Fuste", tint=1.0, ink=False)
-    lathe(p, [(0.0, 0.034, "wood"), (0.3, 0.043, "wood"), (1.0, 0.03, "wood")], 8, phase=0.5, close_bottom=False, close_top=False)
+    lathe(p, [(0.0, 0.034, "wood"), (0.3, 0.043, "wood"), (1.0, 0.03, "wood")], 6, phase=0.5, close_bottom=False, close_top=False)
     p = m.piece("P_Cabezal", tint=1.0, ink=False)
-    lathe(p, [(-0.12, 0.03, "brass"), (-0.112, 0.042, "brass"), (-0.096, 0.042, "wood_dark"), (-0.03, 0.055, "wood_dark"), (0.0, 0.055, "wood_dark")],
-          8, phase=0.5, close_bottom=False)
+    lathe(p, [(-0.12, 0.03, "brass"), (-0.112, 0.042, "brass"), (-0.096, 0.042, "wood_dark"), (0.0, 0.055, "wood_dark")],
+          6, phase=0.5, close_bottom=False)
     p = m.piece("P_Tabla", tint=1.0, ink=False)
     hw, hh, zc = 0.26, 0.21, 0.002 + STAND_THICK / 2
     # copete: el borde de arriba sube 3 cm en arco (silueta de atril y no de tabla); los lados y el borde de abajo, en las medidas de siempre
-    prof = [(-hw, -hh), (hw, -hh), (hw, hh - 0.01), (hw - 0.05, hh), (0.1, hh + 0.022), (0, hh + 0.03), (-0.1, hh + 0.022), (-hw + 0.05, hh), (-hw, hh - 0.01)]
+    prof = [(-hw, -hh), (hw, -hh), (hw, hh - 0.01), (0.12, hh + 0.022), (-0.12, hh + 0.022), (-hw, hh - 0.01)]
     p.prism(UV3(0, 0, zc), X, Y, Z, prof, STAND_THICK, "wood", bevel=0.007)
     p.prism(UV3(0, hh - 0.012, 0.0005), X, Y, Z, [(0, -0.018), (0.026, 0), (0, 0.018), (-0.026, 0)], 0.004, "brass")
     p = m.piece("P_Repisa", tint=1.0, ink=False)
@@ -461,20 +461,27 @@ def bloque_bm(size, rnd, cima=0.16, talud=0.1, esquina=0.8, tajos=2, bisel=0.1):
     lo, hi = min(v.co.y for v in tmp.verts), max(v.co.y for v in tmp.verts)
     for v in tmp.verts:
         v.co = Vector((v.co.x * half[0], ((v.co.y - lo) / (hi - lo) * 2 - 1) * half[1], v.co.z * half[2]))
-    # bisel: todas las aristas menos las del apoyo
+    # bisel: todas las aristas menos las del apoyo. Donde dos biseles se cruzan la malla se pliega: el casco convexo de los puntos la deja
+    # limpia (el bloque es convexo) y las caras del bisel se reconocen porque no son paralelas a ninguna de las caras talladas.
     tmp.normal_update()
+    caras = [f.normal.copy() for f in tmp.faces]
     ed = [e for e in tmp.edges if max(v.co.y for v in e.verts) > -half[1] + 1e-3 and len(e.link_faces) == 2 and e.calc_face_angle(0) > math.radians(28)]
-    if bisel > 0:
-        nuevas = bmesh.ops.bevel(tmp, geom=ed, offset=bisel * min(half), offset_type='OFFSET', segments=1, profile=0.5, affect='EDGES', clamp_overlap=True)["faces"]
-        for f in nuevas:
-            f.tag = True
-    for v in tmp.verts:                 # el bisel se escapa un poco de la caja donde dos planos casi coinciden
-        v.co = Vector([max(-h, min(h, q)) for q, h in zip(v.co, half)])
-    bmesh.ops.remove_doubles(tmp, verts=tmp.verts, dist=0.04 * min(half))
-    bmesh.ops.dissolve_degenerate(tmp, edges=tmp.edges, dist=1e-4)
+    bmesh.ops.bevel(tmp, geom=ed, offset=bisel * min(half), offset_type='OFFSET', segments=1, profile=0.5, affect='EDGES', clamp_overlap=True)
+    puntos = [[max(-h, min(h, q)) for q, h in zip(v.co, half)] for v in tmp.verts]
+    tmp.free()
+    tmp = bmesh.new()
+    for q in puntos:
+        tmp.verts.new(q)
+    bmesh.ops.remove_doubles(tmp, verts=tmp.verts, dist=0.05 * min(half))
+    bmesh.ops.convex_hull(tmp, input=tmp.verts)
+    sueltos = [v for v in tmp.verts if not v.link_faces]
+    bmesh.ops.delete(tmp, geom=sueltos, context='VERTS')
+    bmesh.ops.dissolve_limit(tmp, angle_limit=math.radians(5), verts=tmp.verts, edges=tmp.edges)
     if signed_volume(tmp) < 0:
         bmesh.ops.reverse_faces(tmp, faces=tmp.faces[:])
     tmp.normal_update()
+    for f in tmp.faces:
+        f.tag = max(f.normal.dot(n) for n in caras) < 0.985
     return tmp
 
 
