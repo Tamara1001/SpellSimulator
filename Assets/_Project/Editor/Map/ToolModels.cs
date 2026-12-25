@@ -261,7 +261,10 @@ namespace SpellSimulator.EditorTools.Map
         private static void FixedInkwell(GameObject go, Material body, InkKind kind)
         {
             // FBX de Escritura/ (zócalo, olla esmaltada, boca con tinta, portaplumas y pluma de ganso); si falta, la malla por código.
-            if (ReadKit("SM_InkwellFixed" + kind, out var kit, out _)) { FinishFixedInkwell(go, body, kit, kind); return; }
+            // Primero el liviano (370 triángulos en vez de 1812, livianos.py): es mobiliario, nadie lo tiene en la mano.
+            string model = "SM_InkwellFixed" + kind;
+            if (HasKit(model + "_Liviano")) model += "_Liviano";
+            if (ReadKit(model, out var kit, out _)) { FinishFixedInkwell(go, body, kit, kind); return; }
             var b = new LowPolyMesh();
             Matrix4x4 id = Matrix4x4.identity;
             Color ink = InkKindInfo.Color(kind);
@@ -414,8 +417,32 @@ namespace SpellSimulator.EditorTools.Map
             }
             Setup(go, body, b, meshName, radius, height, centerY, tip);
             if (window != null) AddIndicator(go, window, meshName + "Ink", level);
+            AddResting(go, model, meshName);
             return true;
         }
+
+        /// <summary>
+        /// Malla liviana para cuando nadie tiene la herramienta en la mano (FBX <c>*_Reposo</c>, Tools/Blender/WHA/livianos.py): queda puesta
+        /// en la escena y <see cref="RestingModel"/> pone la completa mientras alguien la sostiene. Sin ese FBX queda siempre la completa.
+        /// </summary>
+        private static void AddResting(GameObject go, string model, string meshName)
+        {
+            var resting = go.GetComponent<RestingModel>();
+            if (!HasKit(model + "_Reposo") || !ReadKit(model + "_Reposo", out var light, out _))
+            {
+                if (resting != null) Object.DestroyImmediate(resting);
+                return;
+            }
+            if (resting == null) resting = go.AddComponent<RestingModel>();
+            var filter = go.GetComponent<MeshFilter>();
+            Mesh inHand = filter.sharedMesh;
+            filter.sharedMesh = MapBuilder.SaveMesh(light.Build(meshName + "_Reposo"));
+            resting.Configure(filter.sharedMesh, inHand);
+            EditorUtility.SetDirty(resting);
+        }
+
+        private static bool HasKit(string model) =>
+            AssetDatabase.LoadAssetAtPath<GameObject>($"{WhaProps.Folder}/{WhaProps.Writing}{model}.fbx") != null;
 
         /// <summary>
         /// Lee un FBX de Escritura/ en espacio de su raiz: todas las piezas visibles en <paramref name="body"/> (color de vertice o del

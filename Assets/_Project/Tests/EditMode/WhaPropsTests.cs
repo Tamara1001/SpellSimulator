@@ -28,7 +28,7 @@ namespace SpellSimulator.Tests
             // luz24: farol de cristal (esfera de vidrio, plato, banda, tapa cónica y aro) con el vidrio en la última submalla.
             var b = new LowPolyMesh();
             WhaProps.CocoLanternInto(b, Vector3.zero, 0.5f, TowerBuilder.LanternGlow, 0.2f);
-            Assert.That(b.TriangleCount, Is.GreaterThan(400));
+            Assert.That(b.TriangleCount, Is.GreaterThan(200));
             var mesh = b.Build("TestCoco");
             Assert.AreEqual(0.7f, mesh.bounds.size.y, 1e-3f, "farol de 0,5 m más 0,2 m de cadena");
             Assert.AreEqual(0f, mesh.bounds.min.y, 1e-3f);

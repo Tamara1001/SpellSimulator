@@ -206,6 +206,11 @@ namespace SpellSimulator.EditorTools.Map
             /// <summary>En fracciones de U: radio de la esfera de vidrio, altura de su centro sobre el pie, plato, banda y cono.</summary>
             public const float SphereRadius = 0.24f, SphereCenter = 0.29f, DishTop = 0.06f, DishRadius = 0.3f, BandBottom = 0.48f,
                 ConeBottom = 0.55f, ConeTop = 0.86f, ConeRadius = 0.27f, RingRadius = 0.055f, RingTube = 0.013f;
+            /// <summary>
+            /// Lados del metal, de las piezas chicas (remate, collar) y de la esfera de vidrio (auditoría de modelos 2026-12-25: de ~950 a
+            /// ~300 triángulos por farol). El vidrio usa la normal suavizada, así que se sigue viendo redondo.
+            /// </summary>
+            public const int Sides = 10, SmallSides = 6, GlassLon = 10, GlassLat = 6;
 
             public static float Body(float height) => height * (1f - Foot);
             public static float GlassCenterY(float height) => height * Foot + Body(height) * SphereCenter;
@@ -223,46 +228,45 @@ namespace SpellSimulator.EditorTools.Map
         public static void CocoLanternInto(LowPolyMesh b, Vector3 at, float height, Color glass, float chain = 0f)
         {
             float u = CrystalLanternShape.Body(height), y0 = at.y + height * CrystalLanternShape.Foot;
-            Vector3 axis = new Vector3(at.x, 0f, at.z);
-            Matrix4x4 m = Matrix4x4.Translate(axis);
+            Matrix4x4 m = Matrix4x4.Translate(new Vector3(at.x, 0f, at.z));
             Color gold = LanternGold, dark = LanternGoldDark;
+            const int sides = CrystalLanternShape.Sides, small = CrystalLanternShape.SmallSides;
             b.SetDetail(DetailClassifier.Metal);
 
             // Abajo: remate en gota (cuelga) o pie torneado (apoyado).
             float foot = height * CrystalLanternShape.Foot;
             if (chain > 0.02f)
             {
-                b.Frustum(m, 0f, foot * 0.35f, at.y, at.y + foot * 0.45f, 10, gold);
-                b.Frustum(m, foot * 0.35f, foot * 0.12f, at.y + foot * 0.45f, at.y + foot * 0.8f, 10, gold);
-                b.Frustum(m, foot * 0.12f, foot * 0.12f, at.y + foot * 0.8f, y0, 8, dark);
+                Spike(b, m, foot * 0.35f, at.y + foot * 0.45f, at.y, small, gold);
+                b.Frustum(m, foot * 0.35f, foot * 0.12f, at.y + foot * 0.45f, y0, small, gold, false);
             }
             else
             {
-                b.Frustum(m, u * 0.13f, u * 0.13f, at.y, at.y + foot * 0.3f, 14, dark, true, true);
-                b.Frustum(m, u * 0.09f, u * 0.07f, at.y + foot * 0.3f, y0, 12, gold);
+                b.Frustum(m, u * 0.13f, u * 0.13f, at.y, at.y + foot * 0.3f, sides, dark);
+                b.Frustum(m, u * 0.09f, u * 0.07f, at.y + foot * 0.3f, y0, small, gold, false);
             }
 
             // Plato con labio, donde se apoya la esfera.
             float r = u * CrystalLanternShape.DishRadius;
-            b.Frustum(m, u * 0.1f, r, y0, y0 + u * CrystalLanternShape.DishTop, 18, gold, false, true);
-            b.Frustum(m, r, r * 0.95f, y0 + u * CrystalLanternShape.DishTop, y0 + u * (CrystalLanternShape.DishTop + 0.015f), 18, dark, false);
+            b.Frustum(m, u * 0.1f, r, y0, y0 + u * CrystalLanternShape.DishTop, sides, gold, false, true);
+            b.Frustum(m, r, r * 0.95f, y0 + u * CrystalLanternShape.DishTop, y0 + u * (CrystalLanternShape.DishTop + 0.015f), sides, dark, false);
 
-            // Banda arriba de la esfera, tapa cónica, collar y aro.
+            // Banda arriba de la esfera, tapa cónica, collar y aro. Sin las tapas que quedan adentro de otra pieza.
             float sr = u * CrystalLanternShape.SphereRadius, cy = y0 + u * CrystalLanternShape.SphereCenter;
             float bandY = y0 + u * CrystalLanternShape.BandBottom, coneY = y0 + u * CrystalLanternShape.ConeBottom;
             float bandR = Mathf.Sqrt(Mathf.Max(0f, sr * sr - (bandY - cy) * (bandY - cy)));
-            float cr = u * CrystalLanternShape.ConeRadius;
-            b.Frustum(m, bandR, cr * 0.96f, bandY, coneY - u * 0.015f, 18, dark, false, true);
-            b.Frustum(m, cr, cr, coneY - u * 0.015f, coneY, 18, gold, false, true);
-            b.Frustum(m, cr, u * 0.03f, coneY, y0 + u * CrystalLanternShape.ConeTop, 18, gold, true);
-            b.Frustum(m, u * 0.045f, u * 0.04f, y0 + u * CrystalLanternShape.ConeTop, y0 + u * (CrystalLanternShape.ConeTop + 0.03f), 10, dark, true, true);
+            float cr = u * CrystalLanternShape.ConeRadius, coneTop = y0 + u * CrystalLanternShape.ConeTop;
+            b.Frustum(m, bandR, cr, bandY, coneY - u * 0.015f, sides, dark, false, true);
+            b.Frustum(m, cr, cr, coneY - u * 0.015f, coneY, sides, gold, false);
+            b.Frustum(m, cr, u * 0.03f, coneY, coneTop, sides, gold, false);
+            b.Frustum(m, u * 0.045f, u * 0.04f, coneTop, coneTop + u * 0.03f, small, dark);
             float ringR = u * CrystalLanternShape.RingRadius, tube = u * CrystalLanternShape.RingTube;
-            Torus(b, new Vector3(at.x, at.y + height - ringR - tube, at.z), ringR, tube, 14, 6, gold);
+            Torus(b, new Vector3(at.x, at.y + height - ringR - tube, at.z), ringR, tube, 8, 3, gold);
             b.ClearDetail();
 
             // Esfera de vidrio (submalla transparente) con la luz de adentro.
             b.BeginGlass();
-            Sphere(b, new Vector3(at.x, cy, at.z), sr, 18, 12, glass.maxColorComponent > 1f ? glass : Color.black);
+            Sphere(b, new Vector3(at.x, cy, at.z), sr, CrystalLanternShape.GlassLon, CrystalLanternShape.GlassLat, glass.maxColorComponent > 1f ? glass : Color.black);
             b.EndGlass();
 
             if (chain > 0.02f)
@@ -276,7 +280,8 @@ namespace SpellSimulator.EditorTools.Map
         public static void CocoGlassInto(LowPolyMesh b, Vector3 at, float height, Color glow)
         {
             b.BeginGlass();
-            Sphere(b, at + Vector3.up * CocoGlassCenterY(height), CrystalLanternShape.GlassRadius(height) * 0.97f, 18, 12, glow);
+            Sphere(b, at + Vector3.up * CocoGlassCenterY(height), CrystalLanternShape.GlassRadius(height) * 0.97f,
+                CrystalLanternShape.GlassLon, CrystalLanternShape.GlassLat, glow);
             b.EndGlass();
         }
 
@@ -307,6 +312,14 @@ namespace SpellSimulator.EditorTools.Map
                     if (i < lat - 1) OutTri(b, p00, p11, p01, c, color);
                     else OutTri(b, p00, p10, p01, c, color);
                 }
+        }
+
+        /// <summary>Punta hacia abajo: abanico desde (0, <paramref name="tipY"/>) hasta el anillo de radio <paramref name="radius"/> en <paramref name="y"/>.</summary>
+        private static void Spike(LowPolyMesh b, Matrix4x4 m, float radius, float y, float tipY, int sides, Color color)
+        {
+            Vector3 P(int i) { float a = i * Mathf.PI * 2f / sides; return m.MultiplyPoint3x4(new Vector3(Mathf.Cos(a) * radius, y, Mathf.Sin(a) * radius)); }
+            Vector3 tip = m.MultiplyPoint3x4(new Vector3(0f, tipY, 0f)), inside = m.MultiplyPoint3x4(new Vector3(0f, y, 0f));
+            for (int i = 0; i < sides; i++) OutTri(b, tip, P(i), P(i + 1), inside, color);
         }
 
         /// <summary>Toro vertical (plano XY) de radio <paramref name="radius"/> y tubo <paramref name="tube"/>: el aro de arriba.</summary>
