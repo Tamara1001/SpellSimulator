@@ -13,7 +13,7 @@ Total del mapa: 2.391 renderers y 623 mil triángulos.
 - [ ] **Laboratorio:** 355 renderers, 152 son botones y sus marcos. Unir los marcos: menos de 180.
 - [ ] **`SM_Mesa_120x50.fbx` no existe:** la mesa de herramientas del laboratorio cae en la caja vieja (`MapLab.V7.cs`, `LabToolTable`).
 - [ ] **Props viejos que desentonan:** libro, olla, vela, pesa, atriles, postes de plumas, carteles, sellos, cueva y peñascos.
-- [ ] **Manos y avatar:** manos con el estilo del juego (hoy son realistas) para que Tamara apruebe; avatar en 1 a 3 mallas; pelos 7 y 9.
+- [ ] **Manos y avatar:** avatar en 3 mallas (eran 15) y pelos 7 y 9 rehechos: listos, falta verlos en Unity. Manos con el estilo del juego: propuesta en `Resources/VR/FPS_Arms_VR_Cartoon.fbx`, falta que Tamara la apruebe (láminas en `Docs/Capturas/modelos31/`).
 
 ## Limpieza
 - [ ] Mallas generadas repetidas: 155 grupos, 457 copias idénticas, 14 MB.

@@ -120,6 +120,16 @@ class Malla:
         return V, T, N
 
 
+def tapado(V, T, borde, nombre):
+    """Que el craneo no asome: mirando desde afuera, hasta 5 grados arriba del borde, lo primero que se ve es pelo."""
+    pelo = BVHTree.FromPolygons([Vector(v) for v in V], [tuple(int(i) for i in t) for t in T])
+    asoma = [(az, el) for az in range(0, 360, 3) for el in range(math.ceil(borde(az)) + 5, 90, 3)
+             for d in [craneo(az, el).normalized()]
+             if (lambda h: h is None or h.length < craneo(az, el).length)(pelo.ray_cast(d * .5, -d)[0])]
+    print(f'{nombre}: el craneo asoma en {len(asoma)} direcciones {asoma[:6]}')
+    assert not asoma
+
+
 def suave(x, a, b):
     t = min(1, max(0, (x - a) / (b - a)))
     return t * t * (3 - 2 * t)
@@ -163,9 +173,11 @@ def pelo9():
     m.casco(cols, filas)
     # flequillo: cinco mechones anchos que salen de abajo del ala y se apoyan en la frente
     for az, w, z, corre in ((-41, .030, .012, -3), (41, .030, .012, 3), (-21, .034, .028, -2), (21, .034, .026, 2), (0, .034, .031, 1)):
-        m.mechon([craneo(az * .8, 50, .010), craneo(az * .95, 33, .021), craneo(az, 21, .023), craneo(az + corre * .5, 12 + z * 100, .018),
-                  craneo(az + corre, 5 + z * 200, .009)], [w * .85, w, w, w * .72], [.010, .013, .012, .009])
-    return m.terminar('Pelo9')
+        m.mechon([craneo(az * .8, 50, .010), craneo(az * .95, 38, .021), craneo(az, 30, .024), craneo(az + corre * .5, 22 + z * 100, .020),
+                  craneo(az + corre, 15 + z * 200, .011)], [w * .85, w, w, w * .72], [.010, .013, .012, .009])
+    malla = m.terminar('Pelo9')
+    tapado(*malla[:2], lambda az: 30 if min(az, 360 - az) < FRENTE + 3 else -25, 'Pelo9')
+    return malla
 
 
 def pelo7():
@@ -175,40 +187,44 @@ def pelo7():
     def borde(az):
         """Altura (elevacion) donde termina: alto en la frente, baja por la patilla y cubre la nuca, con puntas."""
         a = min(az, 360 - az)
-        e = 34 - 40 * suave(a, 42, 75) - 26 * suave(a, 95, 160)
+        e = 34 - 40 * suave(a, 42, 75) - 33 * suave(a, 95, 155)
         return e - (6 if round(az / 15) % 2 else -2) * suave(a, 50, 80)
 
     def filas(az):
         b = borde(az)
         surco = -.005 * (round(az / 15) % 2 == 0)
-        return [craneo(az, 68, .013), craneo(az, 68 + (b - 68) * .4, .019 + surco * .5), craneo(az, 68 + (b - 68) * .75, .021 + surco),
+        return [craneo(az, 68, .015), craneo(az, 68 + (b - 68) * .3, .019 + surco * .5), craneo(az, 68 + (b - 68) * .55, .021 + surco * .7),
+                craneo(az, 68 + (b - 68) * .8, .021 + surco),
                 craneo(az, b, .011), craneo(az, b + 3, -.004)]
     m.casco(cols, filas)
 
     def lado(s):
         # tres mechones por costado, de mayor a menor hacia la cara: salen de la sien, se abren y la punta sube apenas
-        for az, el, largo, cae, w in ((118, 22, .100, .052, .036), (92, 14, .088, .062, .034), (68, 8, .054, .058, .025)):
+        for az, el, largo, cae, w in ((120, 20, .098, .060, .046), (93, 13, .086, .068, .042), (69, 8, .052, .060, .029)):
             a = math.radians(az)
             afuera = Vector((s * math.sin(a), -math.cos(a), 0))
             p0, p1 = craneo(s * az, el + 24, .004), craneo(s * az, el, .016)
             atras = Vector((0, .012, 0))
             p2 = p1 + afuera * largo * .42 + Vector((0, 0, -cae * .55)) + atras * .5
-            p3 = p1 + afuera * largo * .74 + Vector((0, 0, -cae * .88)) + atras
+            p3 = p1 + afuera * largo * .80 + Vector((0, 0, -cae * .92)) + atras
             p4 = p1 + afuera * largo + Vector((0, 0, -cae * .80)) + atras * 1.6
-            m.mechon([p0, p1, p2, p3, p4], [w * .8, w, w * .82, w * .45], [.012, .017, .014, .008])
+            m.mechon([p0, p1, p2, p3, p4], [w * .8, w, w * .88, w * .52], [.013, .020, .018, .011])
         # nuca: dos puntas que se abren
-        for az, w in ((160, .024), (137, .022)):
+        for az, w in ((163, .032), (136, .031)):
             p1 = craneo(s * az, -20, .010)
             d = Vector((p1.x, p1.y, 0)).normalized()
             m.mechon([craneo(s * az, 4, .008), p1, p1 + d * .008 + Vector((0, 0, -.034)), p1 + d * .026 + Vector((0, 0, -.062))],
-                     [w, w, w * .7], [.010, .012, .009])
+                     [w, w, w * .72], [.012, .015, .012])
         # flequillo: puntas a los costados de la del medio
         for az, el, w, corre in ((20, 13, .027, 6), (42, 4, .026, 5)):
             m.mechon([craneo(s * az * .7, 50, .010), craneo(s * az * .9, 33, .022), craneo(s * az, (33 + el) / 2, .022), craneo(s * (az + corre), el - 1, .010)],
                      [w * .8, w, w * .72], [.010, .013, .010])
     espejar(lado)
     m.mechon([craneo(0, 50, .010), craneo(-1, 33, .024), craneo(-2, 21, .024), craneo(-5, 7, .011)], [.022, .027, .019], [.010, .013, .010])
-    return m.terminar('Pelo7')
+    malla = m.terminar('Pelo7')
+    # entre columnas el borde va en linea recta: se toma la mas alta de las vecinas
+    tapado(*malla[:2], lambda az: max(borde(az // 15 * 15), borde((az // 15 + 1) * 15 % 360)), 'Pelo7')
+    return malla
 
 
 def arreglo(id, datos, tipo):

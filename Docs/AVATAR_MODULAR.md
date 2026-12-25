@@ -4,7 +4,7 @@ El modelo editable vive en [Avatares.blend](../ArtSource/Avatars/Avatares.blend)
 
 ## Cuerpo liviano (el que se ve en el juego)
 
-En el juego no se monta `GenericAvatar.fbx` sino [AvatarLiviano.fbx](../Assets/_Project/Resources/Avatar/AvatarLiviano.fbx): el mismo cuerpo, con los mismos huesos, anclas y triángulos, unido en **una malla** más la **cara**. Con el **pelo** son 3 mallas y 3 materiales por jugador (antes 15 mallas y 26 ranuras). `GenericAvatar.fbx` queda como fuente, como respaldo si falta el liviano y para el sombrerito del Brushbuddy.
+En el juego no se monta `GenericAvatar.fbx` sino [AvatarLiviano.fbx](../Assets/_Project/Resources/Avatar/AvatarLiviano.fbx): el mismo cuerpo, con los mismos huesos, anclas y triángulos, unido en **una malla** más la **cara**. Con el **pelo** son 3 mallas y 3 materiales por jugador (antes 15 mallas y 25 materiales). `GenericAvatar.fbx` queda como fuente, como respaldo si falta el liviano y para el sombrerito del Brushbuddy.
 
 - **Rehacerlo** (después de cambiar `GenericAvatar.fbx`): `blender -b --addons io_scene_fbx -P Tools/Blender/Avatar/avatar_liviano.py -- <raíz del repo>`. El script comprueba que huesos y anclas queden en el mismo lugar.
 - **Colores:** el material `Avatar_Paleta` usa una textura de 16 × 1 y cada pieza apunta a su casilla. `AvatarPalette.cs` tiene la tabla (material de origen, opción que lo pinta, tono y color de fábrica) y arma una textura por combinación de túnica, capa y piel, solo al cambiar el aspecto. Si cambiás el color de un `Masculine_*.mat` o el orden de las casillas, cambiá también esa tabla: `AvatarPaletteTests` avisa.
