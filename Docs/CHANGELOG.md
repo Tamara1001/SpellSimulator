@@ -9,6 +9,8 @@ Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qu
 
 - **Faroles, plumas y tinteros:** farol de ~930 a ~325 triángulos; plumas de 1.100–1.560 a 298–356 mientras nadie las sostiene (`RestingModel` pone la completa al agarrarlas, también en red); tintero fijo de 1.812 a 370. Calculado para el mapa: unos 117 mil triángulos menos. Se rehacen con `Tools/Blender/WHA/livianos.py`; láminas en `Docs/Capturas/modelos31`. **Necesita regenerar el mapa.**
 - **Props viejos rehechos:** mesa de herramientas del laboratorio (`SM_Mesa_120x50`, faltaba), libros, maceta, vela, pesa, atriles de libro, portaplumas, carteles, flechas, sellos, peñascos y la cueva por fuera. Mismos pivots, medidas y colliders; si falta un FBX se usa el de antes. Suman algunos triángulos por pieza. Se rehacen con `Tools/Blender/WHA/props31.py`.
+- **Avatar:** el cuerpo pasa de 15 mallas a 3 (cuerpo, cara y pelo) con los mismos huesos y aspecto; ropa y piel salen de una textura de paleta (`AvatarPalette`). Pelos 7 y 9 rehechos. Si falta el modelo nuevo se usa el de antes.
+- **Manos, propuesta sin aprobar:** `Resources/VR/FPS_Arms_VR_Cartoon.fbx`, con el estilo del juego y la mitad de triángulos. No reemplaza a las actuales; cómo activarla o borrarla en `Docs/MANOS_PC.md`.
 
 ## 2026-12-25 — Los jugadores se pegan, se tiran cosas y se agarran del brazo; manos de PC con manga; itch.io (fisica31, manos31, PC2)
 

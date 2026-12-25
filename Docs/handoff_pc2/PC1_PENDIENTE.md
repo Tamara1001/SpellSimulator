@@ -7,6 +7,7 @@
 >
 > - **Faroles y plumas:** agarrar y soltar plumas en PC, visor y con otro jugador (cambian la malla y el contorno); icono de la barra y cinturón; un farol apagado y encendido de cerca. EditMode: `ModelosLivianosTests`, `WhaPropsTests`.
 > - **Props:** mesa de herramientas del laboratorio; textos de carteles y flechas sobre el tablero nuevo; libro y papel apoyados en sus atriles; plumas en sus portaplumas; pesa sobre placas y balanzas; caminar alrededor de la cueva y los peñascos (los colliders son los de antes: que no se atraviese ni se choque con aire).
+> - **Avatar (no necesita regenerar el mapa):** cambiar ropa, piel, cara y pelo en el vestidor; verse en el espejo; ver a otro jugador caminar y agarrar en PC y VR; sombrerito del Brushbuddy; pelos 7 y 9 con y sin sombrero. Correr `AvatarPaletteTests` y `AvatarLightModelTests`.
 
 > ## **TANDA FISICA31 + MANOS31 (2026-12-25): jugadores que se pegan y se agarran, manos de PC con manga**
 >

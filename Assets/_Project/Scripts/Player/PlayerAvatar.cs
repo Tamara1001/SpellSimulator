@@ -13,7 +13,12 @@ namespace SpellSimulator.Player
         public const string VisualLayer = "LocalAvatar";
         public const string VisualName = "AvatarLocal";
 
-        [SerializeField, Tooltip("Modelo con rig de cuerpo completo.")]
+        /// <summary>Cuerpo liviano (3 mallas: cuerpo, cara y pelo) con los mismos huesos que <see cref="modelAsset"/>.</summary>
+        internal const string LightModelResource = "Avatar/AvatarLiviano";
+        // Aire de los límites de la malla (m del modelo): el cuerpo es una sola pieza y las manos pueden quedar a un brazo del torso.
+        private const float BoundsMargin = 1.2f;
+
+        [SerializeField, Tooltip("Modelo por piezas con rig de cuerpo completo. Se usa si falta Resources/Avatar/AvatarLiviano y para el sombrerito del Brushbuddy.")]
         private GameObject modelAsset;
 
         [SerializeField, Min(0.01f), Tooltip("Escala uniforme del cuerpo visual. Se aplica antes de medir el rig.")]
@@ -70,8 +75,33 @@ namespace SpellSimulator.Player
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetStatics() => LocalStandingEye = 0f;
 
-        /// <summary>Modelo del vestidor (asset, sin instanciar). Lo usa el sombrerito del Brushbuddy.</summary>
+        /// <summary>Modelo por piezas (asset, sin instanciar). Lo usa el sombrerito del Brushbuddy, que necesita el sombrero suelto.</summary>
         internal GameObject ModelAsset => modelAsset;
+
+        private GameObject body;
+        /// <summary>Modelo que se ve: el liviano; si falta, el de piezas.</summary>
+        private GameObject Body
+        {
+            get
+            {
+                if (body == null) body = Resources.Load<GameObject>(LightModelResource);
+                return body != null ? body : modelAsset;
+            }
+        }
+
+        /// <summary>Copia del cuerpo. Cada vértice sigue a un solo hueso: se lo dice al motor para que no mezcle cuatro.</summary>
+        private Transform InstantiateBody(Transform parent)
+        {
+            Transform copy = Instantiate(Body, parent, false).transform;
+            foreach (var skin in copy.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+            {
+                skin.quality = SkinQuality.Bone1;
+                Bounds bounds = skin.localBounds;
+                bounds.Expand(BoundsMargin);
+                skin.localBounds = bounds;
+            }
+            return copy;
+        }
         private Transform pelvis;
         private Transform spine;
         private Transform chest;
@@ -103,7 +133,7 @@ namespace SpellSimulator.Player
             interactor = GetComponent<PlayerInteractor>();
             context = GetComponent<LocalPlayerContext>();
             int layer = LayerMask.NameToLayer(VisualLayer);
-            if (modelAsset == null || layer < 0)
+            if (Body == null || layer < 0)
             {
                 Debug.LogWarning("[PlayerAvatar] Falta el modelo o la capa LocalAvatar.", this);
                 return;
@@ -111,7 +141,7 @@ namespace SpellSimulator.Player
 
             frame = new GameObject("CuerpoGiro").transform;
             frame.SetParent(transform, false);
-            model = Instantiate(modelAsset, frame, false).transform;
+            model = InstantiateBody(frame);
             model.name = VisualName;
             float applied = ConfiguredScale;
             model.localScale *= applied;
@@ -135,13 +165,6 @@ namespace SpellSimulator.Player
             AvatarAppearance.Changed += appearance.Apply;
             World.MirrorSubjects.Register(model);   // espejo18: el espejo falso refleja el propio cuerpo
             avatarHandLength = FullBodyIkMath.AvatarHandLength(HandLength(model), arms[0].ForearmLength);
-
-            foreach (var skin in model.GetComponentsInChildren<SkinnedMeshRenderer>(true))
-            {
-                Bounds bounds = skin.localBounds;
-                bounds.Expand(0.45f);
-                skin.localBounds = bounds;
-            }
 
             bodyLayerMask = 1 << layer;
             playerCameras = GetComponentsInChildren<Camera>(true);
@@ -182,7 +205,7 @@ namespace SpellSimulator.Player
         {
             headHeight = 0f;
             if (model == null) return null;
-            Transform copy = Instantiate(modelAsset, stage, false).transform;
+            Transform copy = InstantiateBody(stage);
             copy.localRotation = model.localRotation;
             copy.localScale = model.localScale;
             if (copy.TryGetComponent(out Animator animator)) animator.enabled = false;
@@ -216,8 +239,8 @@ namespace SpellSimulator.Player
         {
             copyRoot = null;
             pose = null;
-            if (modelAsset == null || parent == null) return null;
-            Transform copy = Instantiate(modelAsset, parent, false).transform;
+            if (Body == null || parent == null) return null;
+            Transform copy = InstantiateBody(parent);
             copy.name = "AvatarRemoto";
             float applied = ConfiguredScale;
             copy.localScale *= applied;
@@ -227,12 +250,6 @@ namespace SpellSimulator.Player
                 FitToEye(copy, unit, applied, standingEye);
             }
             if (copy.TryGetComponent(out Animator animator)) animator.enabled = false;
-            foreach (var skin in copy.GetComponentsInChildren<SkinnedMeshRenderer>(true))
-            {
-                Bounds bounds = skin.localBounds;
-                bounds.Expand(0.45f);
-                skin.localBounds = bounds;
-            }
             Dictionary<string, Transform> bones = MapRig(copy, parent.gameObject.layer);
             if (!bones.TryGetValue("Root", out Transform root) || !bones.TryGetValue("Head", out Transform headBone) ||
                 !bones.TryGetValue("HeadAnchor", out Transform anchor) || !bones.TryGetValue("Sole_L", out Transform leftSole) ||
@@ -579,13 +596,21 @@ namespace SpellSimulator.Player
         }
 
         /// <summary>
-        /// brazos25: largo de la mano del modelo (m del mundo): el lado mayor de la malla de la mano (HandShell_L/R), con la escala del modelo.
+        /// brazos25: largo de la mano del modelo (m del mundo), con la escala del modelo: el ancla HandTip_L/R del cuerpo liviano, que está a ese
+        /// largo del hueso de la mano; en el modelo por piezas, el lado mayor de la malla de la mano (HandShell_L/R).
         /// 0 si el modelo no la trae (se usa la proporción de una persona, <see cref="FullBodyIkMath.AvatarHandLength"/>).
         /// </summary>
         internal static float HandLength(Transform modelRoot)
         {
             float best = 0f;
             if (modelRoot == null) return best;
+            foreach (Transform node in modelRoot.GetComponentsInChildren<Transform>(true))
+            {
+                // Con la escala del antebrazo: la del hueso de la mano se achica cuando se esconde.
+                if (!node.name.StartsWith("HandTip", StringComparison.Ordinal) || node.parent == null || node.parent.parent == null) continue;
+                best = Mathf.Max(best, node.localPosition.magnitude * Mathf.Abs(node.parent.parent.lossyScale.x));
+            }
+            if (best > 0f) return best;
             foreach (var skin in modelRoot.GetComponentsInChildren<SkinnedMeshRenderer>(true))
             {
                 if (skin.sharedMesh == null || !skin.name.StartsWith("HandShell", StringComparison.Ordinal)) continue;
