@@ -2546,30 +2546,25 @@ namespace SpellSimulator.EditorTools
                 && serialized.FindProperty("faces").arraySize >= 18;
             var mount = avatar != null ? System.Array.Find(avatar.GetComponentsInChildren<Transform>(false),
                 node => PlayerAvatar.RigNodeName(node.name) == "HairMount") : null;
-            var mantle = avatar != null ? System.Array.Find(avatar.GetComponentsInChildren<Renderer>(false),
-                renderer => PlayerAvatar.RigNodeName(renderer.name) == "Mantle") : null;
+            // La ropa y la piel del cuerpo liviano salen de una textura de paleta (AvatarPalette): se lee la casilla.
+            var bodyMesh = avatar != null ? System.Array.Find(avatar.GetComponentsInChildren<Renderer>(false),
+                renderer => renderer.sharedMaterial != null && renderer.sharedMaterial.name == AvatarPalette.MaterialName) : null;
             var faceMesh = avatar != null ? System.Array.Find(avatar.GetComponentsInChildren<Renderer>(false),
                 renderer => renderer.sharedMaterial != null && renderer.sharedMaterial.name == "Avatar_Face") : null;
-            var skinMesh = avatar != null ? System.Array.Find(avatar.GetComponentsInChildren<Renderer>(false),
-                renderer => renderer.sharedMaterial != null && renderer.sharedMaterial.name == "Masculine_Skin") : null;
             var overrides = new MaterialPropertyBlock();
-            Color MantleColor()
+            Color PaletteColor(int cell)
             {
-                if (mantle == null) return default;
-                mantle.GetPropertyBlock(overrides, 0);
-                return overrides.GetColor("_BaseColor");
+                if (bodyMesh == null) return default;
+                bodyMesh.GetPropertyBlock(overrides, 0);
+                return overrides.GetTexture("_BaseMap") is Texture2D map ? map.GetPixel(cell, 0) : default;
             }
+            Color MantleColor() => PaletteColor(AvatarPalette.CapeCell);
+            Color SkinColor() => PaletteColor(AvatarPalette.SkinCell);
             Texture FaceMap()
             {
                 if (faceMesh == null) return null;
                 faceMesh.GetPropertyBlock(overrides, 0);
                 return overrides.GetTexture("_BaseMap");
-            }
-            Color SkinColor()
-            {
-                if (skinMesh == null) return default;
-                skinMesh.GetPropertyBlock(overrides, 0);
-                return overrides.GetColor("_BaseColor");
             }
             GameObject previousHair = null;
             if (mount != null)
@@ -2613,6 +2608,9 @@ namespace SpellSimulator.EditorTools
                 if (!hadSkin) PlayerPrefs.DeleteKey("Avatar.Skin");
                 PlayerPrefs.Save();
             }
+
+            int bodyMeshes = avatar != null ? avatar.GetComponentsInChildren<Renderer>(false).Length : 0;
+            Check(bodyMeshes > 0 && bodyMeshes <= 3, $"cuerpo liviano: {bodyMeshes} mallas por jugador (hasta 3)");
 
             Button("Listo")?.Press();
             Check(portrait && opened && palette && slider && zoom && variants && hairChanged && faceChanged && mantleChanged && skinChanged

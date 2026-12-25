@@ -6,7 +6,10 @@ namespace SpellSimulator.Player
 {
     internal enum AvatarOption { Hair, Face, HairColor, Tunic, Cape, Skin }
 
-    /// <summary>Opciones cosméticas del perfil local y su aplicación por ranura de material.</summary>
+    /// <summary>
+    /// Opciones cosméticas del perfil local y su aplicación. El cuerpo liviano lleva la ropa y la piel en una textura de paleta
+    /// (<see cref="AvatarPalette"/>); en los modelos con un material por color (el sombrerito del Brushbuddy) se pinta cada ranura.
+    /// </summary>
     internal sealed class AvatarAppearance
     {
         internal static event Action Changed;
@@ -49,6 +52,7 @@ namespace SpellSimulator.Player
         };
 
         private readonly List<(Renderer renderer, int index, Material material, AvatarOption option, float tone)> slots = new();
+        private readonly List<Renderer> paletteRenderers = new();
         private readonly MaterialPropertyBlock block = new();
         private readonly Transform hairMount;
         private GameObject hairObject;
@@ -69,17 +73,19 @@ namespace SpellSimulator.Player
                     Material material = materials[i];
                     if (material == null) continue;
                     string name = material.name;
-                    if (name == "Avatar_Face")
+                    if (name == AvatarPalette.MaterialName)
+                        paletteRenderers.Add(renderer);
+                    else if (name == "Avatar_Face")
                         slots.Add((renderer, i, material, AvatarOption.Face, 1f));
                     else if (name.EndsWith("_Skin", StringComparison.Ordinal))
                         slots.Add((renderer, i, material, AvatarOption.Skin, 1f));
                     else if (name.EndsWith("_Cape", StringComparison.Ordinal) || name.EndsWith("_Hat", StringComparison.Ordinal)
                         || name.EndsWith("_Lining", StringComparison.Ordinal)
                         || (part == "Mantle" && name.EndsWith("_Tunic", StringComparison.Ordinal)))
-                        slots.Add((renderer, i, material, AvatarOption.Cape, name.EndsWith("_Lining", StringComparison.Ordinal) ? 0.66f : 1f));
+                        slots.Add((renderer, i, material, AvatarOption.Cape, name.EndsWith("_Lining", StringComparison.Ordinal) ? AvatarPalette.LiningTone : 1f));
                     else if (part != "Hat" && (name.EndsWith("_Tunic", StringComparison.Ordinal)
                         || name.EndsWith("_Cuff", StringComparison.Ordinal)))
-                        slots.Add((renderer, i, material, AvatarOption.Tunic, name.EndsWith("_Cuff", StringComparison.Ordinal) ? 0.88f : 1f));
+                        slots.Add((renderer, i, material, AvatarOption.Tunic, name.EndsWith("_Cuff", StringComparison.Ordinal) ? AvatarPalette.CuffTone : 1f));
                 }
             }
         }
@@ -145,6 +151,12 @@ namespace SpellSimulator.Player
             int tunic = Value(AvatarOption.Tunic);
             int cape = Value(AvatarOption.Cape);
             int skin = Value(AvatarOption.Skin);
+            foreach (Renderer renderer in paletteRenderers)
+            {
+                renderer.GetPropertyBlock(block, 0);
+                block.SetTexture(BaseMap, AvatarPalette.Texture(tunic, cape, skin));
+                renderer.SetPropertyBlock(block, 0);
+            }
             Texture2D texture = Catalog?.Face(face);
             foreach (var slot in slots)
             {
