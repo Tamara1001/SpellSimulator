@@ -27,7 +27,10 @@ argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 ROOT = argv[0] if argv and not argv[0].startswith("--") else os.getcwd()
 DO_RENDER = "--sin-render" not in argv
 FAMILIAS = ["atriles", "mesas", "estantes", "cajas", "tiendas"]
+SOLO = []            # --solo=SM_Mesa_120x50: exporta solo esos muebles (los demás FBX no se tocan); usar con --sin-render
 for a in argv:
+    if a.startswith("--solo="):
+        SOLO = [n for n in a.split("=", 1)[1].split(",") if n]
     if a.startswith("--familia="):
         FAMILIAS = [f for f in a.split("=", 1)[1].split(",") if f]
 OUT_FBX = os.path.join(ROOT, "Assets", "_Project", "Art", "Models", "WHA", "Muebles")
@@ -1379,6 +1382,8 @@ def drafting_before():
 def familia_mesas():
     models = []
     def add(m):
+        if SOLO and m.name not in SOLO:
+            return None
         m = build(m)
         m.verif = verify(m, export(m))
         set_aside(m)
@@ -1387,6 +1392,11 @@ def familia_mesas():
     tables = [add(table_model(W, D, 0.82, who)) for W, D, who in TABLE_SIZES]
     mov = add(table_model(1.2, 0.7, 0.795, "MovablesSetup.Table (mesa móvil)", "SM_Mesa_Movil_120x70", movable=True))
     chair, stool, bench, draft = add(chair_model()), add(stool_model()), add(bench_model()), add(drafting_model())
+    # modelos31: al final para no correr la secuencia al azar (tono de las patas) de las que ya estaban
+    tables.append(add(table_model(1.2, 0.5, 0.82, "LabToolTable (mesa de herramientas del laboratorio)")))
+    if SOLO:
+        print("SOLO", [(m.name, m.tris, m.verif[0]) for m in models])
+        return
     report(models, "mesas")
     if not DO_RENDER:
         return
