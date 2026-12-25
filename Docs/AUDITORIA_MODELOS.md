@@ -18,6 +18,6 @@ Total del mapa: 2.391 renderers y 623 mil triángulos.
 ## Limpieza
 - [ ] Mallas generadas repetidas: 155 grupos, 457 copias idénticas, 14 MB.
 - [ ] Mallas generadas sin uso: 765, 33 MB.
-- [ ] 15 árboles están dos veces: `Assets/_Project/Art/Models/Trees` y `Tools/Blender/Trees`.
-- [ ] Soldar vértices y usar media precisión al guardar mallas (`LowPolyMesh`, `MapBuilder.SaveMesh`, `MeshReadability`).
+- [x] 15 árboles están dos veces: `Assets/_Project/Art/Models/Trees` y `Tools/Blender/Trees`. Se dejan: son idénticos (git los guarda una sola vez), la copia de `Tools` no entra en el build y es la entrada de `arboles_cc0_lite.py`.
+- [ ] Soldar vértices y usar media precisión al guardar mallas (`LowPolyMesh`, `MapBuilder.SaveMesh`, `MeshReadability`). Medido el 2026-12-25 sobre `Art/Generated` (detalle por malla: `Tools/Auditoria/soldables.mjs`): unir solo los vértices idénticos baja de 1,40 a 1,17 millones (−17 %, 15 MB) sin cambio visual. Pasa por todas las mallas del mapa: hacerlo donde se pueda regenerar y mirar.
 - [x] Créditos de modelos, árboles y texturas en `NOTICE.md`.
