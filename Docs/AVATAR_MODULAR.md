@@ -2,6 +2,14 @@
 
 El modelo editable vive en [Avatares.blend](../ArtSource/Avatars/Avatares.blend). El FBX del cuerpo base es [GenericAvatar.fbx](../Assets/_Project/Art/Avatars/GenericAvatar.fbx). Las variantes pueden reutilizar ese cuerpo con otros materiales, expresiones y peinados.
 
+## Cuerpo liviano (el que se ve en el juego)
+
+En el juego no se monta `GenericAvatar.fbx` sino [AvatarLiviano.fbx](../Assets/_Project/Resources/Avatar/AvatarLiviano.fbx): el mismo cuerpo, con los mismos huesos, anclas y triángulos, unido en **una malla** más la **cara**. Con el **pelo** son 3 mallas y 3 materiales por jugador (antes 15 mallas y 26 ranuras). `GenericAvatar.fbx` queda como fuente, como respaldo si falta el liviano y para el sombrerito del Brushbuddy.
+
+- **Rehacerlo** (después de cambiar `GenericAvatar.fbx`): `blender -b --addons io_scene_fbx -P Tools/Blender/Avatar/avatar_liviano.py -- <raíz del repo>`. El script comprueba que huesos y anclas queden en el mismo lugar.
+- **Colores:** el material `Avatar_Paleta` usa una textura de 16 × 1 y cada pieza apunta a su casilla. `AvatarPalette.cs` tiene la tabla (material de origen, opción que lo pinta, tono y color de fábrica) y arma una textura por combinación de túnica, capa y piel, solo al cambiar el aspecto. Si cambiás el color de un `Masculine_*.mat` o el orden de las casillas, cambiá también esa tabla: `AvatarPaletteTests` avisa.
+- **Mano:** las anclas `HandTip_L/R` guardan el largo de la mano, que antes se medía en `HandShell`.
+
 ## Pintar una cara
 
 1. En el fotograma **1**, seleccioná `NewFace - Masculine` y abrí **Texture Paint**. La ranura activa del material `Avatar_Face` usa el PNG pintado en el modelo. El UV es el de esta malla.
@@ -20,6 +28,8 @@ El original pintado se guarda como [Avatar_Face.png](../Assets/_Project/Art/Avat
 
 `HairMount` usa el centro de la cabeza como origen común. `Head` gira en la unión del cuello y `HeadAnchor` sirve de referencia para el visor.
 
+Los pelos **7** y **9** salen de un script: `Tools/Blender/Avatar/pelos_7_9.py` (mismo comando que el cuerpo liviano). Escribe el FBX del catálogo y la copia de `ArtSource/Avatars`; el `.blend` conserva las versiones viejas.
+
 ## Rig y orientación
 
 - Blender usa metros, `+Z` arriba, `−Y` al frente y `+X` para el lado izquierdo anatómico. Exportá el cuerpo en el fotograma 1, con `Grip = 0` en ambas manos.
@@ -35,7 +45,7 @@ En Quest Link esta vista permite mirar el avatar desde el Editor durante Play. U
 
 ## Pose procedural
 
-- `PlayerAvatar` monta `GenericAvatar.fbx` como hijo visual del jugador. Su campo `Visual Scale` vale 1,35 y se aplica antes de medir huesos, offsets de las suelas y postura de referencia. El origen se ubica a partir de los pies del collider. El vector entre `Head` y `HeadAnchor` define el frente del modelo.
+- `PlayerAvatar` monta `AvatarLiviano.fbx` como hijo visual del jugador. Su campo `Visual Scale` vale 1,35 y se aplica antes de medir huesos, offsets de las suelas y postura de referencia. El origen se ubica a partir de los pies del collider. El vector entre `Head` y `HeadAnchor` define el frente del modelo.
 - El pecho se inclina según la velocidad y la dirección solicitada por `PlayerMovement.MoveIntent`. Así puede anticipar el impulso durante una inversión. La separación de las pisadas mueve el brazo contrario y acompaña el giro del pecho. En reposo las piernas quedan casi rectas. La pelvis baja con la velocidad y desplaza el peso hacia el apoyo. La respiración se mezcla en `Chest` y la cabeza sigue el yaw y pitch de la cámara, sin roll.
 - La marcha prioriza el pie que quedó atrás en la dirección de viaje. El apoyo queda anclado y la otra pierna gana recorrido según el alcance. Al frenar o invertir la marcha, el pie en vuelo puede volver al suelo cerca de su posición actual. Si estaba cruzando el apoyo al invertir, recupera algo de la separación que tenía al despegar. Las huellas se acomodan a reposo tras una pausa sin entrada. Una sonda ajusta altura y normal antes de resolver la IK de dos huesos. Al despegar, reaparecer o girar de golpe se recalculan los apoyos.
 - El pecho tiene un límite lateral de 7°. Si los dos pies quedan desplazados al mismo lado, la pelvis visual se acerca suavemente al apoyo. Al volver a pisar de costado, el pie en vuelo busca recuperar separación con el otro pie dentro de su alcance. Los brazos se abren para equilibrar el desplazamiento lateral, con las manos algo más altas y una respuesta más lenta en el antebrazo.
@@ -54,4 +64,4 @@ En **Pausa**, el retrato y **Personalizar personaje** abren una doble página. A
 
 El catálogo incluye la opción sin pelo, nueve `Pelo*.fbx` y dieciocho `Face*.png`, además de la cara original. Los índices corresponden al orden natural de los archivos. Para sumar una variante, importá el FBX o guardá el PNG en `Assets/_Project/Art/Avatars`. Después ejecutá **SpellSimulator → Player → Preparar catálogo de personaje**. El comando ajusta la importación de los peinados, el alfa de las caras y las referencias del catálogo.
 
-El retrato usa una cámara aislada y comparte el perfil del avatar. La imagen se vuelve a renderizar al abrir la página, cambiar una opción, girar el modelo o cambiar el zoom. La piel se aplica a las ranuras de material con sufijo `_Skin` y la cara conserva su propia textura. La apariencia se guarda en `PlayerPrefs`. La transmisión de las variantes a otros jugadores queda para el avatar de red.
+El retrato usa una cámara aislada y comparte el perfil del avatar. La imagen se vuelve a renderizar al abrir la página, cambiar una opción, girar el modelo o cambiar el zoom. La piel y la ropa se aplican en la textura de paleta y la cara conserva su propia textura. La apariencia se guarda en `PlayerPrefs`. La transmisión de las variantes a otros jugadores queda para el avatar de red.
