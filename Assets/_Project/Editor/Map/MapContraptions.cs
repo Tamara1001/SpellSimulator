@@ -595,7 +595,9 @@ namespace SpellSimulator.EditorTools.Map
             var old = GameObject.Find("Weight");
             if (old != null) Object.DestroyImmediate(old);
             var mesh = new LowPolyMesh();
-            mesh.Box(Matrix4x4.identity, new Vector3(0.45f, 0.45f, 0.45f), new Color(0.42f, 0.42f, 0.45f), new Color(0.55f, 0.55f, 0.58f));
+            // modelos31: pesa de piedra con zuncho y asa, dentro del mismo cubo (pivot al centro, base entera: apoya igual en placas y balanzas).
+            if (TowerBuilder.HasFurniture("SM_Pesa")) WhaProps.BakePieces(mesh, WhaProps.Furniture + "SM_Pesa", Matrix4x4.identity);
+            else mesh.Box(Matrix4x4.identity, new Vector3(0.45f, 0.45f, 0.45f), new Color(0.42f, 0.42f, 0.45f), new Color(0.55f, 0.55f, 0.58f));
             var go = MapBuilder.Place("Weight", map, MapBuilder.SaveMesh(mesh.Build("Weight")), material, position, Quaternion.identity);
             var rb = go.AddComponent<Rigidbody>();
             rb.mass = 6f;

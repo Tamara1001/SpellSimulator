@@ -82,11 +82,11 @@ namespace SpellSimulator.EditorTools
             string label;
             var wood = WoodProfile();
             var profile = wood;
-            Color woodA = new Color(0.45f, 0.3f, 0.19f), woodB = new Color(0.33f, 0.21f, 0.13f);
+            Color woodA = new Color(0.45f, 0.3f, 0.19f), woodB = new Color(0.33f, 0.21f, 0.13f), cover = Color.white;
             switch (kind)
             {
                 case Kind.Book:
-                    Color cover = Color.HSVToRGB(Mathf.Abs(Mathf.Sin(position.x * 12.9f + position.z * 7.3f)), 0.55f, 0.55f);
+                    cover = Color.HSVToRGB(Mathf.Abs(Mathf.Sin(position.x * 12.9f + position.z * 7.3f)), 0.55f, 0.55f);
                     b.Box(Matrix4x4.Translate(new Vector3(0f, 0.025f, 0f)), new Vector3(0.2f, 0.05f, 0.28f), cover);
                     b.Box(Matrix4x4.Translate(new Vector3(0.008f, 0.025f, 0f)), new Vector3(0.19f, 0.04f, 0.27f), new Color(0.95f, 0.9f, 0.78f));
                     colSize = new Vector3(0.2f, 0.05f, 0.28f); colCenter = new Vector3(0f, 0.025f, 0f); mass = BookMass; label = "libro"; break;
@@ -140,6 +140,8 @@ namespace SpellSimulator.EditorTools
             // Quest): PieceOverlap agranda 1,5 mm la pieza mas chica de cada par.
             var mesh = model == null ? MapBuilder.SaveMesh(b.Build($"Prop_{kind}"))
                 : kind == Kind.SmallBox || kind == Kind.BigBox ? PieceOverlap.PiecesMesh(WhaProps.Furniture + model, $"Prop_{kind}")
+                // modelos31: la tapa y el lomo del libro son blanco y gris en el FBX y toman el color del libro, como SM_Book.
+                : kind == Kind.Book ? WhaProps.PiecesMesh(WhaProps.Furniture + model, $"Prop_{kind}", (part, own) => part.StartsWith("WHA_BookCover") ? own * cover : own)
                 : WhaProps.PiecesMesh(WhaProps.Furniture + model, $"Prop_{kind}");
             var go = MapBuilder.Place(name, parent, mesh, material, position, Quaternion.Euler(0f, yaw, 0f));
             var col = go.AddComponent<BoxCollider>();
@@ -162,6 +164,9 @@ namespace SpellSimulator.EditorTools
                 Kind.Barrel => "SM_Barril",
                 Kind.SmallBox => "SM_Caja_40",
                 Kind.BigBox => "SM_Caja_80",
+                Kind.Book => "SM_Libro_Movil",
+                Kind.Candle => "SM_Vela",
+                Kind.Pot => "SM_Maceta",
                 _ => null,
             };
             if (model == null) return null;
