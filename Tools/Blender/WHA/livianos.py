@@ -96,6 +96,10 @@ def light_pen(T):
         rows += [R(fin + 0.10 * h, 0.76, gem), R(fin + 0.28 * h, 0.46, B), R(fin + 0.54 * h, 0.66, B), R(fin + 0.80 * h, 0.22, B),
                  (top, 0.0, 0.0, B)]
     p.append(loft("Shaft", rows, n=PEN_SIDES, cap0=True, cap1=bool(T["feather"])))
+    for i in range(3):      # varillas del tubito, triangulares
+        a = math.radians(90 + 120 * i)
+        p.append(loft("Strut", [(v0, 0.0009, 0.0009, B), (v1, 0.0009, 0.0009, B)], n=3, cap0=False, cap1=False,
+                      center=(math.cos(a) * r * 0.78, math.sin(a) * r * 0.78)))
     return finish_light(p, T["name"] + "_Reposo")
 
 def light_inkwell(kind):

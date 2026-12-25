@@ -11,11 +11,13 @@ KIT = os.path.join(ROOT, "Assets/_Project/Art/Models/WHA/Escritura/")
 def material(name, build):
     m = bpy.data.materials.new(name); m.use_nodes = True; nt = m.node_tree; nt.nodes.clear()
     out = nt.nodes.new("ShaderNodeOutputMaterial"); nt.links.new(build(nt), out.inputs[0]); return m
-def paint(nt):
+def paint(nt, culled=True):
     c = nt.nodes.new("ShaderNodeVertexColor"); c.layer_name = "Col"
     g = nt.nodes.new("ShaderNodeGamma"); g.inputs[1].default_value = 2.2
     b = nt.nodes.new("ShaderNodeBsdfDiffuse"); nt.links.new(c.outputs[0], g.inputs[0]); nt.links.new(g.outputs[0], b.inputs[0])
-    return cull(nt, b.outputs[0])
+    return cull(nt, b.outputs[0]) if culled else b.outputs[0]
+def paint_both(nt):
+    return paint(nt, False)
 def cull(nt, shader, front=True):
     """Como en Unity: las caras de atrás no se dibujan (así se nota una cara dada vuelta)."""
     geo = nt.nodes.new("ShaderNodeNewGeometry"); t = nt.nodes.new("ShaderNodeBsdfTransparent"); mix = nt.nodes.new("ShaderNodeMixShader")
@@ -31,6 +33,7 @@ def glass(nt):
     e = nt.nodes.new("ShaderNodeEmission"); nt.links.new(w.outputs["Facing"], r.inputs[0]); nt.links.new(r.outputs[0], e.inputs[0])
     return cull(nt, e.outputs[0])
 PAINT, GLASS, INK, TEXT = material("p", paint), material("g", glass), material("i", flat((0.013, 0.018, 0.033))), material("t", flat((0.02, 0.02, 0.02)))
+PAINT2 = material("p2", paint_both)
 TINT = material("tinta", flat((0.015, 0.012, 0.05)))
 
 def link(name, me):
@@ -60,7 +63,7 @@ def lantern(path, key, scale=1.0):
 def kit(model, extra=None):
     parts, n = [], 0
     for name in [model] + ([extra] if extra else []):
-        old = set(bpy.data.objects); bpy.ops.wm.fbx_import(filepath=KIT + name + ".fbx", validate_meshes=False)
+        old = set(bpy.data.objects); bpy.ops.wm.fbx_import(filepath=KIT + name + ".fbx")
         for o in [o for o in bpy.data.objects if o not in old]:
             ink = o.name.startswith("InkIndicator")
             if o.type != "MESH" or o.name.endswith("_Tinta") or (name == extra and not ink): o.hide_render = True; continue
@@ -71,7 +74,17 @@ def kit(model, extra=None):
             for p in o.data.polygons: p.use_smooth = False
             o.data.materials.clear(); o.data.materials.append(TINT if ink else PAINT); parts.append(o)
     return parts, n
-def pen(name, light): return kit(name + "_Reposo", name) if light else kit(name)
+# Blender descarta las caras dobles de las plumas de ave al importar: triángulos medidos en las mallas de Unity (ToolBrush, ToolFlatBrush,
+# ToolBigBrush) y material sin recorte de caras de atrás, que es como se ven en el juego.
+DOUBLE_SIDED = {"SM_Pluma_Gruesa": 1508, "SM_Pluma_Cincel": 1524, "SM_Pluma_Cartel": 1560}
+def pen(name, light):
+    if light: return kit(name + "_Reposo", name)
+    parts, n = kit(name)
+    if name in DOUBLE_SIDED:
+        n = DOUBLE_SIDED[name]
+        for o in parts:
+            if o.data.materials[0] == PAINT: o.data.materials[0] = PAINT2
+    return parts, n
 
 PENS = ["Fina", "Media", "Gruesa", "Cincel", "Cartel"]
 # (rótulo, función(liviano) -> piezas, giro, tamaño del objeto en m, distancia de juego en m)
@@ -100,7 +113,10 @@ for i, (label, make, rot, size, dist) in enumerate(ITEMS):
         lo, hi = (Vector(tuple(f(p[k] for p in pts) for k in range(3))) for f in (min, max))
         for o in list(parts):
             o.matrix_world = Matrix.Translation(at) @ Matrix.Scale(s, 4) @ Matrix.Translation(-(lo + hi) / 2) @ R
-            if o.data.materials[0] == PAINT: hull(o, 0.0012 if dist < 2 else 0.0025)
+            if o.data.materials[0] in (PAINT, PAINT2):
+                w = 0.0012 if dist < 2 else 0.0025
+                h = hull(o, w)      # InkOutline ensancha solo en pantalla: acá, el casco va atrás para que no tape nada
+                h.matrix_world = Matrix.Translation(fwd * w * s * 2.5) @ o.matrix_world
         where = "" if near else f" a {dist} m".replace(".", ",")
         text(f"{label}{where}: {'después' if light else 'antes'}, {n}", at - up * 0.53, 0.066 if near else 0.052)
 rows = math.ceil(len(ITEMS) / COLS); W, H = COLS * 2 + 0.05, rows * 1.16 + 0.02
