@@ -47,6 +47,9 @@ namespace SpellSimulator.World.Map
         [SerializeField, Tooltip("Barra de resaltado de cada fila de la leyenda: zonas y después portales (sin el título).")]
         private GameObject[] legendBars = Array.Empty<GameObject>();
 
+        [SerializeField, Tooltip("Capa que dibuja el marcador apuntado, los que laten y la fila encendida (tablero con el dibujo en textura). Vacía: escena anterior, con una malla por marcador y por barra.")]
+        private MapBoardOverlay overlay;
+
         private string[] infoLines = Array.Empty<string>();
 
         private PlayerInteractor interactor;
@@ -58,6 +61,7 @@ namespace SpellSimulator.World.Map
         private int shownBar = int.MinValue;
         private bool[] suggested = Array.Empty<bool>();
         private bool anySuggested;
+        private bool overlayDirty;
 
         public int ZoneCount => zones != null ? zones.Length : 0;
         public int MarkerCount => markers != null ? markers.Length : 0;
@@ -121,6 +125,16 @@ namespace SpellSimulator.World.Map
             ForceShow();
         }
 
+        /// <summary>Conecta la capa que se mueve (mapa31): con ella, los marcadores y las barras no llevan malla propia.</summary>
+        public void SetOverlay(MapBoardOverlay layer)
+        {
+            overlay = layer;
+            overlayDirty = true;
+        }
+
+        /// <summary>Capa que se mueve (null en una escena anterior a mapa31).</summary>
+        public MapBoardOverlay Overlay => overlay;
+
         /// <summary>Marca una zona en la leyenda; presionar la misma otra vez la desmarca.</summary>
         public void Select(int index)
         {
@@ -171,6 +185,7 @@ namespace SpellSimulator.World.Map
             if (info != shownInfo) ShowInfo(info);
             int bar = hovered != null ? EntryOf(hovered) : selected;
             if (bar != shownBar) ShowBar(bar);
+            if (overlayDirty && overlay != null) DrawOverlay();
         }
 
         private int EntryOf(MapZoneMarker marker) => marker.IsPortal ? ZoneCount + marker.Index : marker.Index;
@@ -195,6 +210,7 @@ namespace SpellSimulator.World.Map
                 hovered = marker;
                 hovered.SetHighlighted(true);
             }
+            overlayDirty = true;
         }
 
         // ---------------------------------------------------------------- textos
@@ -218,6 +234,7 @@ namespace SpellSimulator.World.Map
         private void ShowBar(int entry)
         {
             shownBar = entry;
+            overlayDirty = true;
             if (legendBars == null) return;
             for (int i = 0; i < legendBars.Length; i++)
                 if (legendBars[i] != null && legendBars[i].activeSelf != (i == entry)) legendBars[i].SetActive(i == entry);
@@ -259,6 +276,7 @@ namespace SpellSimulator.World.Map
                 anySuggested |= on;
                 if (!on && markers[i] != null && markers[i] != hovered) markers[i].transform.localScale = Vector3.one;
             }
+            overlayDirty = true;
         }
 
         /// <summary>¿La zona <paramref name="i"/> late como etapa sugerida?</summary>
@@ -270,6 +288,30 @@ namespace SpellSimulator.World.Map
             Vector3 v = Vector3.one * scale;
             for (int i = 0; i < suggested.Length && i < markers.Length; i++)
                 if (suggested[i] && markers[i] != null && markers[i] != hovered) markers[i].transform.localScale = v;
+            if (overlay != null && overlay.Visible) overlayDirty = true;   // un tablero que nadie mira no rearma la capa
+        }
+
+        /// <summary>Rearma la capa: fila encendida, marcadores que laten y el apuntado con su aro crema (sin allocations).</summary>
+        private void DrawOverlay()
+        {
+            overlayDirty = false;
+            MapOverlayShapes shapes = overlay.Begin();
+            if (shownBar >= 0)
+                shapes.AddRow(MapProjection.LegendRowOf(shownBar, ZoneCount), MapProjection.LegendRowHeight(MapProjection.LegendRows(ZoneCount, PortalCount)));
+            if (hovered != null)
+            {
+                Transform t = hovered.transform;
+                shapes.AddHalo(t.localPosition, t.localScale.x, MapOverlayShapes.HaloLift);
+                shapes.AddDisc(t.localPosition, t.localScale.x, MapOverlayShapes.HoverLift);
+            }
+            int pulsing = 0;
+            for (int i = 0; i < suggested.Length && i < markers.Length; i++)
+            {
+                if (!suggested[i] || markers[i] == null || markers[i] == hovered) continue;
+                Transform t = markers[i].transform;
+                if (!shapes.AddDisc(t.localPosition, t.localScale.x, MapOverlayShapes.DiscLift + MapOverlayShapes.DiscStep * pulsing++)) break;
+            }
+            overlay.End();
         }
 
         // ---------------------------------------------------------------- marcadores

@@ -3741,9 +3741,22 @@ namespace SpellSimulator.EditorTools
                 foreach (var p in Object.FindObjectsByType<LabPokeButton>(FindObjectsInactive.Exclude, FindObjectsSortMode.None)) if (p.Latched) latchedKeys++;
                 var launchCue = Object.FindFirstObjectByType<LabLaunchCue>();
                 bool launchReady = launchCue != null && launchCue.State == LabLaunchState.Ready;
-                bool plusIcon = windPlus != null && windPlus.transform.Find("Cap/Icon") != null;
+                Transform plusCap = windPlus != null ? windPlus.transform.Find("Cap") : null;   // lab31: el ícono va en la malla de la tapa
+                bool plusIcon = plusCap != null && plusCap.GetComponent<MeshFilter>().sharedMesh.name.StartsWith("Lab31_CapPlus");
                 Check(stepRows.Length >= 23 && barsDrawn == stepRows.Length && chosenRows > 0 && latchedKeys == chosenRows && launchReady && plusIcon,
                     $"laboratorio 20 (L20b): {barsDrawn}/{stepRows.Length} barras, {latchedKeys}/{chosenRows} opciones elegidas con la tecla hundida, + con icono ({plusIcon}), LANZAR listo ({launchReady})");
+
+                // lab31: marcos, placas y canales van en la malla de su mueble; cada fila tiene una sola marca y cada tablero una placa encendida.
+                int loose = 0, hoverPlates = 0, rowMarks = 0;
+                if (labBench != null)
+                    foreach (var r in labBench.GetComponentsInChildren<MeshRenderer>(true))
+                    {
+                        if (r.name == "Frame" || r.name == "Plate" || r.name == "Bar" || r.name == "Collar") loose++;
+                        else if (r.name == "HoverPlate") hoverPlates++;
+                        else if (r.name == "Mark") rowMarks++;
+                    }
+                Check(loose == 0 && hoverPlates == 2 && rowMarks == optionRows.Length,
+                    $"lab31: {loose} piezas quietas sueltas, {hoverPlates}/2 placas encendidas, {rowMarks}/{optionRows.Length} marcas de elegido");
 
                 // Laboratorio 20 (L20c): el tablero central refleja el lienzo del atril y tiene la guía de 3 pasos; los fantasmas del
                 // campo siguen al viento (la flecha se alarga al subir la velocidad).
@@ -4214,10 +4227,15 @@ namespace SpellSimulator.EditorTools
                 $"mapa-nexo20: tableros del mapa {boardsOk}/{SpellSimulator.World.Map.MapBoardSites.All.Length} (en su lugar, completos, con «Estás aquí»)");
             // mapa-nexo20: en reposo la columna no tiene textos de ayuda, y los textos son Lora.
             var infoTmp = towerMap != null ? towerMap.transform.Find("Info")?.GetComponent<TMPro.TextMeshPro>() : null;
-            var titleTmp = towerMap != null ? towerMap.transform.Find("Title")?.GetComponent<TMPro.TextMeshPro>() : null;
             bool calm = infoTmp != null && towerMap.Selected < 0 && string.IsNullOrEmpty(infoTmp.text);
-            bool lora = titleTmp != null && titleTmp.font != null && titleTmp.font == SpellSimulator.UI.UiFonts.Book;
-            Check(calm && lora, $"mapa-nexo20: sin ayuda en reposo ({calm}) y títulos en Lora ({lora})");
+            bool lora = infoTmp != null && infoTmp.font != null && infoTmp.font == SpellSimulator.UI.UiFonts.Book;
+            Check(calm && lora, $"mapa-nexo20: sin ayuda en reposo ({calm}) y texto en Lora ({lora})");
+            // mapa31: el dibujo va en una textura; cada tablero es una malla, la capa que se mueve y el texto de lo apuntado.
+            int mapParts = towerMap != null ? towerMap.GetComponentsInChildren<MeshRenderer>(true).Length : 0;
+            var mapLayer = towerMap != null ? towerMap.Overlay : null;
+            var mapPaint = towerMap != null ? towerMap.GetComponent<MeshRenderer>().sharedMaterial : null;
+            Check(mapParts == 3 && mapLayer != null && mapPaint != null && mapPaint.GetTexture("_UvTex") != null,
+                $"mapa31: tablero en una malla con textura ({mapParts} renderers, capa {mapLayer != null})");
             // Mapa: los símbolos de portal son informacion (nadie se teletransporta) y Tab abre la vista completa del cuadro.
             var mapCam = Camera.main;
             Vector3 beforeMap = mapCam != null ? mapCam.transform.position : Vector3.zero;
@@ -4232,6 +4250,9 @@ namespace SpellSimulator.EditorTools
             if (stageHl != null) stageHl.Refresh();
             int pulsing = 0;
             if (towerMap != null) for (int i = 0; i < towerMap.ZoneCount; i++) if (towerMap.IsSuggested(i)) pulsing++;
+            yield return null;
+            int layerTriangles = mapLayer != null ? mapLayer.TriangleCount : 0;
+            Check(layerTriangles >= pulsing * 12 && layerTriangles <= 200, $"mapa31: la capa dibuja lo que late ({layerTriangles} triángulos)");
             Check(stageHl != null && stageHl.Shown != null && pulsing > 0, $"mapa de la torre: late la etapa sugerida ({(stageHl != null ? stageHl.Shown?.ToString() : "sin MapStageHighlighter")}, {pulsing} marcadores)");
             // Paso 9 (D31): postes con flechas en el Nexo y en el Archivo.
             int posts = 0, words = 0;

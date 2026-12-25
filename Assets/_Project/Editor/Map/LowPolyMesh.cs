@@ -97,6 +97,14 @@ namespace SpellSimulator.EditorTools.Map
             data.Add(extra); data.Add(extra); data.Add(extra);
         }
 
+        /// <summary>Triangulo con un UV0 por vertice (caras con textura: xy = uv, z = 1).</summary>
+        public void Tri(Vector3 a, Vector3 b, Vector3 c, Color color, Vector4 uvA, Vector4 uvB, Vector4 uvC)
+        {
+            Tri(a, b, c, color, uvA);
+            data[data.Count - 2] = uvB;
+            data[data.Count - 1] = uvC;
+        }
+
         /// <summary>Cuadrilatero a-b-c-d en sentido horario visto desde afuera.</summary>
         public void Quad(Vector3 a, Vector3 b, Vector3 c, Vector3 d, Color color)
         {

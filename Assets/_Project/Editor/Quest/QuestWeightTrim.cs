@@ -46,6 +46,8 @@ namespace SpellSimulator.EditorTools.Quest
             if (p.Contains("/_Project/UI/Sprites/") || p.Contains("/Resources/UI/logo_")) return new TexRule { MaxSize = 0, Why = "sin tocar" };
             // El circulo magico del cast se ve grande en pantalla: 1024 como hoy (el resto de las VFX va a 512).
             if (p.EndsWith("/Art/VFX/vfx_magic_circle.png")) return new TexRule { MaxSize = 1024, Format = TextureImporterFormat.ASTC_6x6, Why = "vfx grande" };
+            // El mapa de la torre lleva el dibujo y los nombres pintados (MapTowerMap.TexturePath): a 1024 no se leen en el visor.
+            if (p.Contains("/Art/Textures/Map/")) return new TexRule { MaxSize = 4096, Format = TextureImporterFormat.ASTC_6x6, Why = "mapa con texto" };
             if (type == TextureImporterType.NormalMap) return new TexRule { MaxSize = 1024, Format = TextureImporterFormat.ASTC_5x5, Why = "normal" };
             if (p.Contains("/Art/Textures/Ground/") || p.Contains("/Art/Textures/Foliage/"))
                 return new TexRule { MaxSize = 1024, Format = TextureImporterFormat.ASTC_6x6, Why = "suelo/follaje" };

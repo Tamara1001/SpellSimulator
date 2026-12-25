@@ -41,6 +41,9 @@ namespace SpellSimulator.Lab
         /// <summary>Sonido de la muesca (cue de la biblioteca de audio; si no existe, no suena).</summary>
         private const string ClickCue = "ui_select";
 
+        [SerializeField, Tooltip("Placa encendida que comparten los controles del tablero: se muda al apuntado. Vacía = se tiñe la pieza propia.")]
+        private Renderer hoverPlate;
+
         private LabControlKind kind;
         private string label = "";
         private Func<float> get;
@@ -164,7 +167,7 @@ namespace SpellSimulator.Lab
             size.y = Mathf.Max(size.y, MinColliderSide / Mathf.Max(1e-4f, Mathf.Abs(scale.y)));
             size.z = Mathf.Max(size.z, MinColliderSide / Mathf.Max(1e-4f, Mathf.Abs(scale.z)));
             box.size = size;
-            tint.Init(GetComponentInChildren<Renderer>());
+            tint.Init(hoverPlate != null ? hoverPlate : GetComponentInChildren<Renderer>());
         }
 
         private void Update()
@@ -178,7 +181,7 @@ namespace SpellSimulator.Lab
         {
             active = false;
             hovered = false;
-            tint.Set(false);
+            Highlight(false);
             LabHelpStrip.Unfocus(this);
         }
 
@@ -186,10 +189,29 @@ namespace SpellSimulator.Lab
         public void SetHovered(bool on)
         {
             hovered = on;
-            tint.Set(on);
+            Highlight(on);
             if (on) LabHelpStrip.Focus(this);
             else if (!active) LabHelpStrip.Unfocus(this);
             fineValue = float.NaN;
+        }
+
+        /// <summary>
+        /// Enciende la pieza propia o, si el tablero tiene una sola placa encendida (lab31), la trae acá. Al apagar solo la suelta si
+        /// sigue acá: otro control pudo haberla tomado.
+        /// </summary>
+        private void Highlight(bool on)
+        {
+            if (hoverPlate == null) { tint.Set(on); return; }
+            Transform plate = hoverPlate.transform;
+            if (!on)
+            {
+                if (plate.parent == transform) hoverPlate.enabled = false;
+                return;
+            }
+            if (plate.parent != transform) plate.SetParent(transform, false);
+            hoverPlate.enabled = true;
+            tint.Set(true);
+            Rendering.AimOutline.Refresh(gameObject);   // el contorno crema se armó antes de que llegara la placa
         }
 
         /// <summary>Ajuste fino con el joystick mientras se apunta (sin agarrar). Acumula en continuo para que las muescas avancen.</summary>

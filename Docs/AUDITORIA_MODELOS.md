@@ -8,9 +8,9 @@ Total del mapa: 2.391 renderers y 623 mil triángulos.
 
 ## Pendiente, por impacto
 - [x] **Faroles** (hecho, falta regenerar el mapa): suman ~58 mil triángulos. Versión liviana de ~300, manteniendo el submesh del vidrio.
-- [ ] **Mapa de la torre (`TowerMap`):** 132 objetos y 43,8 mil triángulos para algo plano. Pasarlo a textura: menos de 12 renderers y 600 triángulos.
+- [x] **Mapa de la torre (`TowerMap`)** (hecho, falta regenerar el mapa): el dibujo va en una textura; de 132 objetos a 3 por escena, más la capa que se mueve.
 - [x] **Plumas en reposo** (hecho, falta regenerar el mapa): 43 copias, 47,6 mil triángulos. Versión liviana para las que nadie tiene en la mano.
-- [ ] **Laboratorio:** 355 renderers, 152 son botones y sus marcos. Unir los marcos: menos de 180.
+- [x] **Laboratorio** (hecho, falta regenerar el mapa): marcos, placas, canales y estacas van en la malla de su mueble; cerca de la mitad de objetos.
 - [x] **`SM_Mesa_120x50.fbx`:** creada (modelos31); la mesa de herramientas del laboratorio la toma en el próximo Build.
 - [x] **Props viejos que desentonan:** rehechos (modelos31, `Tools/Blender/WHA/props31.py`, láminas en `Docs/Capturas/modelos31/`); falta el Build y verlos en Unity.
 - [ ] **Manos y avatar:** avatar en 3 mallas (eran 15) y pelos 7 y 9 rehechos: listos, falta verlos en Unity. Manos con el estilo del juego: propuesta en `Resources/VR/FPS_Arms_VR_Cartoon.fbx`, falta que Tamara la apruebe (láminas en `Docs/Capturas/modelos31/`).

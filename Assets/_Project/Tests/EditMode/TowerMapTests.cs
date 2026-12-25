@@ -209,7 +209,7 @@ namespace SpellSimulator.Tests
             Assert.AreEqual(zones + portals + 1, rows, "una fila por zona, el título «Portales» y una por portal");
             float rowH = MapProjection.LegendRowHeight(rows);
             Assert.Greater(rowH, 0.03f, "las filas quedaron demasiado bajas para leerse");
-            float inner = MapProjection.BoardHeight * 0.5f - MapProjection.FrameBar;
+            float inner = MapProjection.SheetHalfHeight;   // la hoja clara, por dentro del borde envejecido
             Assert.Less(MapProjection.LegendTop, inner);
             Assert.GreaterOrEqual(MapProjection.LegendBottom, -inner);
             int last = MapProjection.LegendRowOf(zones + portals - 1, zones);

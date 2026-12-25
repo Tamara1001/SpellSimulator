@@ -39,6 +39,8 @@ namespace SpellSimulator.Rendering
         /// el objeto este apuntado, asi no se ven dos cascaras juntas (acordado con INFORMACION).
         /// </summary>
         public static GameObject Current { get; private set; }
+        /// <summary>El contorno que marcó <see cref="Current"/>.</summary>
+        private static AimOutline shown;
         /// <summary>Cantidad de cascaras activas (para el harness).</summary>
         public int HullCount => used;
 
@@ -61,6 +63,7 @@ namespace SpellSimulator.Rendering
             if (go == null || material == null) return;
             Target = go;
             Current = go;
+            shown = this;
             go.GetComponentsInChildren(false, suppressed);
             for (int i = 0; i < suppressed.Count; i++) suppressed[i].SetSuppressed(true);
             go.GetComponentsInChildren(false, filters);
@@ -84,6 +87,15 @@ namespace SpellSimulator.Rendering
             Vector3 size = any ? bounds.size : Vector3.one * 0.2f;
             baseWidth = AimOutlineMath.ThinCap(AimOutlineMath.BaseWidth(Mathf.Max(size.x, Mathf.Max(size.y, size.z))), OutlineHighlight.PieceSize(go));
             Apply(Time.time);
+        }
+
+        /// <summary>Rearma el contorno de <paramref name="go"/> si es el marcado: lo llama el que le agregó una pieza al ser apuntado.</summary>
+        public static void Refresh(GameObject go)
+        {
+            if (go == null || Current != go || shown == null || shown.Target != go) return;
+            AimOutline outline = shown;
+            outline.Clear();
+            outline.Show(go);
         }
 
         /// <summary>Saca el contorno (las cascaras vuelven al pool).</summary>

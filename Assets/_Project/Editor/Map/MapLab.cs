@@ -196,6 +196,7 @@ namespace SpellSimulator.EditorTools.Map
         public static void Build(Transform map, Material material, Vector2 site, Vector2 front)
         {
             meshes.Clear();
+            fixedPieces.Clear();
             controlCount = 0;
             var root = new GameObject(RootName).transform;
             root.SetParent(map, false);
@@ -1465,7 +1466,11 @@ namespace SpellSimulator.EditorTools.Map
             s.Box(Matrix4x4.Translate(new Vector3(0f, StakePlateY, 0.026f)), new Vector3(StakePlateWidth + 0.04f, StakePlateHeight + 0.04f, 0.024f), WoodB);
             s.Box(Matrix4x4.Translate(new Vector3(0f, StakePlateY, 0f)), new Vector3(StakePlateWidth, StakePlateHeight, 0.03f), PlaqueCream, Parchment);
             s.Box(Matrix4x4.Translate(new Vector3(0f, StakePlateY + StakePlateHeight * 0.5f + 0.045f, 0.05f)), new Vector3(0.09f, 0.05f, 0.09f), Cloth);
-            Mesh stake = Save("Lab_Stake_v6", s);
+            // lab31: estacas y postes no se mueven, van todos en una malla; cada LabStake_* queda como lugar de su número.
+            Mesh stake = s.Build("Stake");
+            MeshPieces.Data stakeData = MeshPieces.Read(stake);
+            Object.DestroyImmediate(stake);
+            var posts = new List<MeshPieces.Piece>();
             Vector3 stand = new Vector3(0f, 0f, StandZ);
             float paperZ = StandZ; // distancias desde donde se para el jugador
             for (float d = FirstStake; paperZ + d <= TrackStart + TrackLength + 0.01f; d += StakeEvery)
@@ -1474,8 +1479,10 @@ namespace SpellSimulator.EditorTools.Map
                     var local = new Vector3(side * TrackWidth * 0.5f, 0f, paperZ + d);
                     Vector3 away = Flat(local - stand);
                     Quaternion facing = root.rotation * Quaternion.LookRotation(away.normalized); // +Z de la estaca = lejos del banco
-                    var go = MapBuilder.Place($"LabStake_{(side < 0f ? "L" : "R")}{d:00}", root, stake, material, GroundAt(root, local) + Vector3.down * 0.08f, facing);
+                    var go = Child(root, $"LabStake_{(side < 0f ? "L" : "R")}{d:00}", Vector3.zero);
+                    go.transform.SetPositionAndRotation(GroundAt(root, local) + Vector3.down * 0.08f, facing);
                     go.isStatic = true;
+                    posts.Add(new MeshPieces.Piece(stakeData, LocalTo(root, go.transform)));
                     // La cara de la chapa esta en z = −0.015: el numero va 6 mm adelante.
                     var t = Text(go.transform, "Label", new Vector3(0f, StakePlateY, -0.015f - LabPanelLayout.TextLift), Quaternion.identity,
                         new Vector2(StakePlateWidth - 0.03f, StakePlateHeight - 0.02f), StakeFontSize, TextDark, $"{d:0} m");
@@ -1487,14 +1494,16 @@ namespace SpellSimulator.EditorTools.Map
             Vector3 top = new Vector3(0f, 1.15f, 0f);
             c.Tri(top, top + new Vector3(0f, -0.2f, 0f), top + new Vector3(0f, -0.1f, 0.3f), Cloth);
             c.Tri(top + new Vector3(0f, -0.2f, 0f), top, top + new Vector3(0f, -0.1f, 0.3f), Cloth);
-            Mesh corner = Save("Lab_TrackCorner", c);
+            Mesh corner = c.Build("Corner");
+            MeshPieces.Data cornerData = MeshPieces.Read(corner);
+            Object.DestroyImmediate(corner);
             foreach (float side in new[] { -1f, 1f })
                 foreach (float z in new[] { TrackStart, TrackStart + TrackLength })
                 {
                     var local = new Vector3(side * TrackWidth * 0.5f, 0f, z);
-                    string name = $"LabTrackCorner_{(z > TrackStart ? "B" : "F")}{(side < 0f ? "L" : "R")}";
-                    MapBuilder.Place(name, root, corner, material, GroundAt(root, local), root.rotation * Quaternion.Euler(0f, side * 90f, 0f)).isStatic = true;
+                    posts.Add(new MeshPieces.Piece(cornerData, Matrix4x4.TRS(root.InverseTransformPoint(GroundAt(root, local)), Quaternion.Euler(0f, side * 90f, 0f), Vector3.one)));
                 }
+            Part("LabTrackPosts", root, SaveMerged("Lab31_TrackPosts", posts), material, Vector3.zero, Quaternion.identity).isStatic = true;
         }
 
         /// <summary>
