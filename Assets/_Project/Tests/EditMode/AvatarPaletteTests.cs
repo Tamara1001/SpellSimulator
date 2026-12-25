@@ -45,7 +45,7 @@ namespace SpellSimulator.Tests.EditMode
         {
             for (int i = 0; i < AvatarPalette.Cells.Length; i++)
             {
-                Color expected = i == AvatarPalette.SkinCell ? AvatarAppearance.Swatch(AvatarOption.Skin, 0) : AvatarPalette.Cells[i].Factory;
+                Color expected = i == AvatarPalette.SkinCell ? AvatarPalette.Swatch(AvatarOption.Skin, 0) : AvatarPalette.Cells[i].Factory;
                 Same(expected, AvatarPalette.ColorOf(i, 0, 0, 0), $"casilla {i}");
             }
         }
@@ -53,13 +53,13 @@ namespace SpellSimulator.Tests.EditMode
         [Test]
         public void CadaOpcion_PintaSoloSusCasillas_ConElTonoDeLaPieza()
         {
-            Color tunic = AvatarAppearance.Swatch(AvatarOption.Tunic, 5), cape = AvatarAppearance.Swatch(AvatarOption.Cape, 7);
+            Color tunic = AvatarPalette.Swatch(AvatarOption.Tunic, 5), cape = AvatarPalette.Swatch(AvatarOption.Cape, 7);
             Same(tunic, AvatarPalette.ColorOf(1, 5, 7, 3), "túnica");
             Same(tunic * 0.88f, AvatarPalette.ColorOf(2, 5, 7, 3), "puños");
             Same(cape, AvatarPalette.ColorOf(AvatarPalette.CapeCell, 5, 7, 3), "capa");
             Same(cape, AvatarPalette.ColorOf(4, 5, 7, 3), "sombrero");
             Same(cape * 0.66f, AvatarPalette.ColorOf(5, 5, 7, 3), "forro");
-            Same(AvatarAppearance.Swatch(AvatarOption.Skin, 3), AvatarPalette.ColorOf(AvatarPalette.SkinCell, 5, 7, 3), "piel");
+            Same(AvatarPalette.Swatch(AvatarOption.Skin, 3), AvatarPalette.ColorOf(AvatarPalette.SkinCell, 5, 7, 3), "piel");
             for (int i = 6; i < AvatarPalette.Cells.Length; i++) Same(AvatarPalette.Cells[i].Factory, AvatarPalette.ColorOf(i, 5, 7, 3), $"fija {i}");
         }
 
@@ -69,7 +69,7 @@ namespace SpellSimulator.Tests.EditMode
             var pixels = new Color32[AvatarPalette.Width];
             AvatarPalette.Fill(pixels, 3, 4, 5);
             foreach (Color32 p in pixels) Assert.AreEqual(255, p.a);
-            Color32 skin = AvatarAppearance.Swatch(AvatarOption.Skin, 5);
+            Color32 skin = AvatarPalette.Swatch(AvatarOption.Skin, 5);
             Assert.AreEqual(skin.r, pixels[AvatarPalette.SkinCell].r);
             var keys = new HashSet<int>();
             for (int t = 0; t < 12; t++)

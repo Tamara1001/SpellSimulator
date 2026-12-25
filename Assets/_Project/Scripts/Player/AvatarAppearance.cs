@@ -24,33 +24,6 @@ namespace SpellSimulator.Player
         private static readonly int BaseColor = Shader.PropertyToID("_BaseColor");
         private static readonly int BaseMap = Shader.PropertyToID("_BaseMap");
 
-        private static readonly Color32[] HairColors =
-        {
-            new(102, 81, 110, 255), new(74, 65, 65, 255), new(150, 100, 72, 255), new(213, 190, 121, 255),
-            new(212, 214, 218, 255), new(70, 77, 102, 255), new(26, 23, 34, 255), new(177, 86, 52, 255),
-            new(223, 254, 138, 255), new(255, 195, 181, 255), new(166, 226, 239, 255), new(224, 29, 75, 255)
-        };
-
-        private static readonly Color32[] TunicColors =
-        {
-            new(237, 223, 194, 255), new(197, 184, 209, 255), new(201, 211, 178, 255), new(217, 173, 173, 255),
-            new(121, 125, 145, 255), new(65, 67, 74, 255), new(233, 193, 142, 255), new(181, 209, 209, 255),
-            new(159, 193, 162, 255), new(184, 193, 128, 255), new(166, 183, 209, 255), new(119, 111, 105, 255)
-        };
-
-        private static readonly Color32[] CapeColors =
-        {
-            new(99, 122, 156, 255), new(67, 138, 134, 255), new(148, 107, 162, 255), new(166, 91, 96, 255),
-            new(120, 141, 87, 255), new(67, 67, 76, 255), new(70, 47, 95, 255), new(134, 51, 71, 255),
-            new(163, 103, 55, 255), new(181, 146, 66, 255), new(86, 117, 128, 255), new(66, 81, 117, 255)
-        };
-
-        private static readonly Color32[] SkinColors =
-        {
-            new(241, 221, 203, 255), new(236, 195, 156, 255), new(222, 170, 128, 255),
-            new(173, 132, 89, 255), new(131, 68, 32, 255), new(83, 64, 55, 255)
-        };
-
         private readonly List<(Renderer renderer, int index, Material material, AvatarOption option, float tone)> slots = new();
         private readonly List<Renderer> paletteRenderers = new();
         private readonly MaterialPropertyBlock block = new();
@@ -96,7 +69,7 @@ namespace SpellSimulator.Player
             {
                 case AvatarOption.Hair: return (Catalog?.HairCount ?? 0) + 1;
                 case AvatarOption.Face: return (Catalog?.FaceCount ?? 0) + 1;
-                default: return Palette(option).Length;
+                default: return AvatarPalette.Swatches(option).Length;
             }
         }
 
@@ -117,15 +90,7 @@ namespace SpellSimulator.Player
             Changed?.Invoke();
         }
 
-        private static Color32[] Palette(AvatarOption option) => option switch
-        {
-            AvatarOption.HairColor => HairColors,
-            AvatarOption.Tunic => TunicColors,
-            AvatarOption.Skin => SkinColors,
-            _ => CapeColors
-        };
-
-        internal static Color Swatch(AvatarOption option, int index) => Palette(option)[index];
+        internal static Color Swatch(AvatarOption option, int index) => AvatarPalette.Swatch(option, index);
 
         /// <summary>Las 6 opciones del perfil local, en el orden de <see cref="AvatarOption"/> (para mandarlas por red).</summary>
         internal static int[] LocalLook()

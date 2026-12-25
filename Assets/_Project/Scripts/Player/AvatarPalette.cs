@@ -11,6 +11,44 @@ namespace SpellSimulator.Player
     /// </summary>
     internal static class AvatarPalette
     {
+        // Colores elegibles del vestidor (el pelo no va en la textura: tiene su propio material).
+        private static readonly Color32[] HairColors =
+        {
+            new(102, 81, 110, 255), new(74, 65, 65, 255), new(150, 100, 72, 255), new(213, 190, 121, 255),
+            new(212, 214, 218, 255), new(70, 77, 102, 255), new(26, 23, 34, 255), new(177, 86, 52, 255),
+            new(223, 254, 138, 255), new(255, 195, 181, 255), new(166, 226, 239, 255), new(224, 29, 75, 255)
+        };
+
+        private static readonly Color32[] TunicColors =
+        {
+            new(237, 223, 194, 255), new(197, 184, 209, 255), new(201, 211, 178, 255), new(217, 173, 173, 255),
+            new(121, 125, 145, 255), new(65, 67, 74, 255), new(233, 193, 142, 255), new(181, 209, 209, 255),
+            new(159, 193, 162, 255), new(184, 193, 128, 255), new(166, 183, 209, 255), new(119, 111, 105, 255)
+        };
+
+        private static readonly Color32[] CapeColors =
+        {
+            new(99, 122, 156, 255), new(67, 138, 134, 255), new(148, 107, 162, 255), new(166, 91, 96, 255),
+            new(120, 141, 87, 255), new(67, 67, 76, 255), new(70, 47, 95, 255), new(134, 51, 71, 255),
+            new(163, 103, 55, 255), new(181, 146, 66, 255), new(86, 117, 128, 255), new(66, 81, 117, 255)
+        };
+
+        private static readonly Color32[] SkinColors =
+        {
+            new(241, 221, 203, 255), new(236, 195, 156, 255), new(222, 170, 128, 255),
+            new(173, 132, 89, 255), new(131, 68, 32, 255), new(83, 64, 55, 255)
+        };
+
+        internal static Color32[] Swatches(AvatarOption option) => option switch
+        {
+            AvatarOption.HairColor => HairColors,
+            AvatarOption.Tunic => TunicColors,
+            AvatarOption.Skin => SkinColors,
+            _ => CapeColors
+        };
+
+        internal static Color Swatch(AvatarOption option, int index) => Swatches(option)[index];
+
         internal const string MaterialName = "Avatar_Paleta";
         /// <summary>Casillas de la textura (las del FBX: sobran para agregar piezas).</summary>
         internal const int Width = 16;
@@ -58,9 +96,9 @@ namespace SpellSimulator.Player
             Color color;
             switch (c.Source)
             {
-                case Source.Skin: color = AvatarAppearance.Swatch(AvatarOption.Skin, skin); break;
-                case Source.Tunic: color = tunic == 0 ? c.Factory : AvatarAppearance.Swatch(AvatarOption.Tunic, tunic) * c.Tone; break;
-                case Source.Cape: color = cape == 0 ? c.Factory : AvatarAppearance.Swatch(AvatarOption.Cape, cape) * c.Tone; break;
+                case Source.Skin: color = Swatch(AvatarOption.Skin, skin); break;
+                case Source.Tunic: color = tunic == 0 ? c.Factory : Swatch(AvatarOption.Tunic, tunic) * c.Tone; break;
+                case Source.Cape: color = cape == 0 ? c.Factory : Swatch(AvatarOption.Cape, cape) * c.Tone; break;
                 default: color = c.Factory; break;
             }
             color.a = 1f;
