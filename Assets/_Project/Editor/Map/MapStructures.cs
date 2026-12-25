@@ -833,32 +833,45 @@ namespace SpellSimulator.EditorTools.Map
                 new Vector2(-2.7f, -5.4f), new Vector2(2.8f, -5.2f), new Vector2(-2.9f, -0.5f), new Vector2(2.9f, -3.6f),   // cristales
             });
 
+            // modelos31: por fuera, la cueva es un solo modelo (SM_Cueva_Monte: peñas talladas en las mismas cajas que estos bloques, con el pie
+            // enterrado). Los colliders no cambian. Sin el FBX quedan los bloques.
+            bool mountain = TowerBuilder.HasFurniture("SM_Cueva_Monte");
+            void Outside(LowPolyMesh mesh, Vector3 center, Vector3 size, float yaw, int chunkSeed, Color side, Color top)
+            {
+                if (!mountain) Chunk(mesh, center, size, yaw, chunkSeed, side, top);
+            }
+            if (mountain)
+            {
+                WhaProps.BakePieces(b, WhaProps.Furniture + "SM_Cueva_Monte", Matrix4x4.Translate(new Vector3(0f, f, 0f)));
+                if (f - bot > CaveRockDepth) Debug.LogWarning($"[Estructuras] las rocas de la cueva bajan {CaveRockDepth} m y hacen falta {f - bot:0.0}: subir CUEVA_PIE en props31.py.");
+            }
+
             // Boca: dos rocas y un dintel.
             foreach (float sx in new[] { -1f, 1f })
             {
                 float h = f + 3.4f - bot;
-                Chunk(b, new Vector3(sx * 2f, bot + h * 0.5f, 3.7f), new Vector3(1.6f, h, 1.4f), sx * 6f, seed + (sx > 0f ? 1 : 2), Rock, Moss);
+                Outside(b, new Vector3(sx * 2f, bot + h * 0.5f, 3.7f), new Vector3(1.6f, h, 1.4f), sx * 6f, seed + (sx > 0f ? 1 : 2), Rock, Moss);
                 Col(t, new Vector3(sx * 2f, bot + h * 0.5f, 3.7f), new Vector3(1.3f, h, 1.1f));
             }
-            Chunk(b, new Vector3(0f, f + 3.3f, 3.7f), new Vector3(5.6f, 1.4f, 1.7f), 0f, seed + 3, Rock, Moss);
+            Outside(b, new Vector3(0f, f + 3.3f, 3.7f), new Vector3(5.6f, 1.4f, 1.7f), 0f, seed + 3, Rock, Moss);
             Col(t, new Vector3(0f, f + 3.4f, 3.7f), new Vector3(5f, 1.2f, 1.4f));
 
             // Monte: rocas grandes que tapan las cajas y se apoyan en la ladera.
-            Chunk(b, new Vector3(0f, f + 4.9f, -2.6f), new Vector3(10.5f, 2.2f, 9.6f), 4f, seed + 4, Rock, Moss);
+            Outside(b, new Vector3(0f, f + 4.9f, -2.6f), new Vector3(10.5f, 2.2f, 9.6f), 4f, seed + 4, Rock, Moss);
             Col(t, new Vector3(0f, f + 4.9f, -2.6f), new Vector3(9.2f, 2f, 8.4f));
             foreach (float sx in new[] { -1f, 1f })
             {
                 float h = f + 4.8f - bot;
-                Chunk(b, new Vector3(sx * 5.7f, bot + h * 0.5f, -2.4f), new Vector3(3.6f, h, 10f), sx * 3f, seed + (sx > 0f ? 5 : 6), Rock, Moss);
+                Outside(b, new Vector3(sx * 5.7f, bot + h * 0.5f, -2.4f), new Vector3(3.6f, h, 10f), sx * 3f, seed + (sx > 0f ? 5 : 6), Rock, Moss);
                 Col(t, new Vector3(sx * 5.7f, bot + h * 0.5f, -2.4f), new Vector3(3.1f, h, 8.8f));
                 float hs = f + 3f - bot;
-                Chunk(b, new Vector3(sx * 4.3f, bot + hs * 0.5f, 2.2f), new Vector3(2.8f, hs, 3.2f), sx * 10f, seed + (sx > 0f ? 7 : 8), Rock, Moss);
+                Outside(b, new Vector3(sx * 4.3f, bot + hs * 0.5f, 2.2f), new Vector3(2.8f, hs, 3.2f), sx * 10f, seed + (sx > 0f ? 7 : 8), Rock, Moss);
                 Col(t, new Vector3(sx * 4.3f, bot + hs * 0.5f, 2.2f), new Vector3(2.4f, hs, 2.7f));
             }
             float hb = f + 5f - bot;
-            Chunk(b, new Vector3(0f, bot + hb * 0.5f, -8.4f), new Vector3(12.5f, hb, 3.6f), -3f, seed + 9, Rock, Moss);
+            Outside(b, new Vector3(0f, bot + hb * 0.5f, -8.4f), new Vector3(12.5f, hb, 3.6f), -3f, seed + 9, Rock, Moss);
             Col(t, new Vector3(0f, bot + hb * 0.5f, -8.4f), new Vector3(11f, hb, 3.1f));
-            Chunk(b, new Vector3(0f, f + 4.1f, 1.9f), new Vector3(5.2f, 1.6f, 3.8f), 2f, seed + 10, Rock, Moss);
+            Outside(b, new Vector3(0f, f + 4.1f, 1.9f), new Vector3(5.2f, 1.6f, 3.8f), 2f, seed + 10, Rock, Moss);
 
             // Estalactitas colgando del techo (conos invertidos, fuera del paso del portal y del altar).
             var drips = new[] { new Vector3(-2.4f, 0f, -3.9f), new Vector3(-1.6f, 0f, -1.2f), new Vector3(1.4f, 0f, -4.6f), new Vector3(2.2f, 0f, -3.1f),
@@ -909,6 +922,9 @@ namespace SpellSimulator.EditorTools.Map
                 "Cueva", "Portal, tinta\ny runas de metal\nen la cámara");
         }
 
+        /// <summary>Cuánto bajan las rocas de SM_Cueva_Monte por debajo del piso (CUEVA_PIE en Tools/Blender/WHA/props31.py).</summary>
+        private const float CaveRockDepth = 3f;
+
         // ---------------------------------------------------------------- peñascos
 
         /// <summary>Peñasco de cobertura: roca grande escalonada (se sube saltando) y un muro bajo de piedra al costado.</summary>
@@ -917,36 +933,58 @@ namespace SpellSimulator.EditorTools.Map
             var t = StructRoot(parent, "Crag_" + index, site);
             float k = 1f + 0.12f * (index % 3);
             int seed = 7100 + index * 131;
+            int turn = index % 2 * 180;   // modelos31: el mismo juego de peñas, de frente o de espaldas
             var b = new LowPolyMesh();
-            RockBlock(b, t, new Vector2(0f, 0f), new Vector2(3.4f * k, 2.8f * k), 2.8f * k, 8f, seed);
-            RockBlock(b, t, new Vector2(2f * k, 1f * k), new Vector2(1.6f, 1.6f), 1.8f * k, -12f, seed + 1);
-            RockBlock(b, t, new Vector2(3f * k, 2.1f * k), new Vector2(1.3f, 1.3f), 0.9f, 20f, seed + 2);
-            RockBlock(b, t, new Vector2(-1.3f * k, -1.7f * k), new Vector2(1.6f, 1.4f), 1.4f, 30f, seed + 3);
+            RockBlock(b, t, new Vector2(0f, 0f), new Vector2(3.4f * k, 2.8f * k), 2.8f * k, 8f, seed, 'A', turn);
+            RockBlock(b, t, new Vector2(2f * k, 1f * k), new Vector2(1.6f, 1.6f), 1.8f * k, -12f, seed + 1, 'B', 90 + turn);
+            RockBlock(b, t, new Vector2(3f * k, 2.1f * k), new Vector2(1.3f, 1.3f), 0.9f, 20f, seed + 2, 'C', 180 + turn);
+            RockBlock(b, t, new Vector2(-1.3f * k, -1.7f * k), new Vector2(1.6f, 1.4f), 1.4f, 30f, seed + 3, 'C', turn);
 
             // Muro bajo (dos hiladas) del lado izquierdo.
             float x0 = -1.9f * k - 0.3f;
             for (int i = 0; i < 4; i++)
             {
                 float x = x0 - 0.42f - i * 0.82f;
-                Chunk(b, new Vector3(x, Rel(t, x, 2f) + 0.2f, 2f), new Vector3(0.8f, 0.8f, 0.62f), 3f * i, seed + 10 + i, StoneB, StoneA, 0.08f);
+                WallStone(b, new Vector3(x, Rel(t, x, 2f) + 0.2f, 2f), new Vector3(0.8f, 0.8f, 0.62f), 3f * i, i, seed + 10 + i, StoneA);
             }
             for (int i = 0; i < 3; i++)
             {
                 float x = x0 - 0.83f - i * 0.82f;
-                Chunk(b, new Vector3(x, Rel(t, x, 2f) + 0.82f, 2f), new Vector3(0.78f, 0.45f, 0.56f), -4f * i, seed + 20 + i, StoneB, Moss, 0.08f);
+                WallStone(b, new Vector3(x, Rel(t, x, 2f) + 0.82f, 2f), new Vector3(0.78f, 0.45f, 0.56f), -4f * i, i, seed + 20 + i, Moss);
             }
             float wallMid = x0 - 1.65f;
             Col(t, new Vector3(wallMid, Rel(t, wallMid, 2f) + 0.35f, 2f), new Vector3(3.3f, 1.4f, 0.6f));
             Finish(t, b, "Struct_Crag_" + index, MapBuilder.RockMaterial());
         }
 
-        private static void RockBlock(LowPolyMesh b, Transform t, Vector2 at, Vector2 size, float height, float yaw, int seed)
+        /// <summary>Piedra del muro bajo: SM_Penasco_D (una sí y una no, de espaldas) o el bloque de antes.</summary>
+        private static void WallStone(LowPolyMesh b, Vector3 center, Vector3 size, float yaw, int i, int seed, Color top)
+        {
+            if (!CarvedRock(b, 'D', center, size, yaw, i % 2 * 180, StoneB, top)) Chunk(b, center, size, yaw, seed, StoneB, top, 0.08f);
+        }
+
+        /// <summary>
+        /// modelos31: peña tallada SM_Penasco_A..D (caja unidad centrada) estirada a la caja pedida; <paramref name="spin"/> (múltiplo de 90)
+        /// la muestra de otro lado sin cambiar la caja. El tono de cada cara (pie, bisel) se conserva sobre el color pedido. False si no está el FBX.
+        /// </summary>
+        private static bool CarvedRock(LowPolyMesh b, char kind, Vector3 center, Vector3 size, float yaw, int spin, Color side, Color top)
+        {
+            string model = "SM_Penasco_" + kind;
+            if (!TowerBuilder.HasFurniture(model)) return false;
+            Vector3 box = spin % 180 != 0 ? new Vector3(size.z, size.y, size.x) : size;
+            WhaProps.BakePieces(b, WhaProps.Furniture + model, Matrix4x4.TRS(center, Quaternion.Euler(0f, yaw + spin, 0f), box),
+                (part, own) => part.StartsWith("WHA_Musgo") ? top * (own.g / Moss.g) : side * (own.r / Rock.r));
+            return true;
+        }
+
+        private static void RockBlock(LowPolyMesh b, Transform t, Vector2 at, Vector2 size, float height, float yaw, int seed, char kind, int spin)
         {
             float g = Rel(t, at.x, at.y), low = g;
             for (int i = 0; i < 4; i++)
                 low = Mathf.Min(low, Rel(t, at.x + ((i & 1) == 0 ? -0.5f : 0.5f) * size.x, at.y + ((i & 2) == 0 ? -0.5f : 0.5f) * size.y));
             float bottom = low - 0.4f, top = g + height;
-            Boulder(b, new Vector3(at.x, (top + bottom) * 0.5f, at.y), new Vector3(size.x, top - bottom, size.y), yaw, seed, Rock, Moss);
+            Vector3 center = new Vector3(at.x, (top + bottom) * 0.5f, at.y), box = new Vector3(size.x, top - bottom, size.y);
+            if (!CarvedRock(b, kind, center, box, yaw, spin, Rock, Moss)) Boulder(b, center, box, yaw, seed, Rock, Moss);
             Col(t, new Vector3(at.x, (top - 0.08f + bottom) * 0.5f, at.y), new Vector3(size.x * 0.84f, top - 0.08f - bottom, size.y * 0.84f));
         }
 
