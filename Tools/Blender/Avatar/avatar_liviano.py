@@ -12,6 +12,9 @@ import sys
 import bpy
 from mathutils import Matrix, Vector
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import fbx_crudo as crudo  # noqa: E402
+
 RAIZ = sys.argv[sys.argv.index('--') + 1]
 ORIGEN = os.path.join(RAIZ, 'Assets/_Project/Art/Avatars/GenericAvatar.fbx')
 SALIDA = os.path.join(RAIZ, 'Assets/_Project/Resources/Avatar/AvatarLiviano.fbx')
@@ -92,6 +95,22 @@ os.makedirs(os.path.dirname(SALIDA), exist_ok=True)
 bpy.ops.export_scene.fbx(filepath=SALIDA, object_types={'ARMATURE', 'EMPTY', 'MESH'}, apply_unit_scale=True,
                          apply_scale_options='FBX_SCALE_UNITS', axis_forward='-Z', axis_up='Y', bake_space_transform=False,
                          add_leaf_bones=False, bake_anim=False, use_armature_deform_only=False, mesh_smooth_type='OFF')
+
+# el exportador guarda la carpeta de esta PC (SrcSaveFile y texturas): el repo es publico, queda solo el nombre del archivo
+nodos_fbx, version = crudo.abrir(SALIDA)
+
+
+def sin_carpetas(n):
+    for v in n.valores:
+        if isinstance(v[1], bytes) and (b':\\' in v[1] or b':/' in v[1]):
+            v[1] = v[1].replace(b'\\', b'/').rsplit(b'/', 1)[1]
+    for h in n.hijos:
+        sin_carpetas(h)
+
+
+for n in nodos_fbx:
+    sin_carpetas(n)
+crudo.guardar(SALIDA, nodos_fbx, version)
 
 # ---------------------------------------------------------------- comprobacion sobre el archivo exportado
 arm = abrir(SALIDA)
