@@ -30,7 +30,8 @@ namespace SpellSimulator.Tests
             Assert.AreEqual(sphere, glow.TriangleCount);
         }
 
-        private const int CrystalSphere = 2 * WhaProps.CrystalLanternShape.GlassLon * (WhaProps.CrystalLanternShape.GlassLat - 1);
+        /// <summary>La esfera va abierta abajo (falta una vuelta de triángulos): ese casquete lo tapa el plato.</summary>
+        private const int CrystalSphere = WhaProps.CrystalLanternShape.GlassLon * (2 * WhaProps.CrystalLanternShape.GlassLat - 3);
 
         [Test]
         public void Pluma_CompletaEnLaManoYLivianaAlSoltarla()

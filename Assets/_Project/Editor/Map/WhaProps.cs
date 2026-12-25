@@ -210,7 +210,7 @@ namespace SpellSimulator.EditorTools.Map
             /// Lados del metal, de las piezas chicas (remate, collar) y de la esfera de vidrio (auditoría de modelos 2026-12-25: de ~950 a
             /// ~300 triángulos por farol). El vidrio usa la normal suavizada, así que se sigue viendo redondo.
             /// </summary>
-            public const int Sides = 10, SmallSides = 6, GlassLon = 10, GlassLat = 6;
+            public const int Sides = 12, SmallSides = 6, GlassLon = 10, GlassLat = 6;
 
             public static float Body(float height) => height * (1f - Foot);
             public static float GlassCenterY(float height) => height * Foot + Body(height) * SphereCenter;
@@ -242,13 +242,14 @@ namespace SpellSimulator.EditorTools.Map
             }
             else
             {
-                b.Frustum(m, u * 0.13f, u * 0.13f, at.y, at.y + foot * 0.3f, sides, dark);
+                b.Frustum(m, u * 0.13f, u * 0.13f, at.y, at.y + foot * 0.3f, 8, dark);
                 b.Frustum(m, u * 0.09f, u * 0.07f, at.y + foot * 0.3f, y0, small, gold, false);
             }
 
             // Plato con labio, donde se apoya la esfera.
             float r = u * CrystalLanternShape.DishRadius;
-            b.Frustum(m, u * 0.1f, r, y0, y0 + u * CrystalLanternShape.DishTop, sides, gold, false, true);
+            bool hangs = chain > 0.02f;   // apoyado, el pie tapa el fondo del plato
+            b.Frustum(m, u * (hangs ? 0.1f : 0.07f), r, y0, y0 + u * CrystalLanternShape.DishTop, sides, gold, false, hangs);
             b.Frustum(m, r, r * 0.95f, y0 + u * CrystalLanternShape.DishTop, y0 + u * (CrystalLanternShape.DishTop + 0.015f), sides, dark, false);
 
             // Banda arriba de la esfera, tapa cónica, collar y aro. Sin las tapas que quedan adentro de otra pieza.
@@ -296,7 +297,7 @@ namespace SpellSimulator.EditorTools.Map
             return MapBuilder.SaveMesh(b.Build(name));
         }
 
-        /// <summary>Esfera (lat-long) con las caras hacia afuera.</summary>
+        /// <summary>Esfera (lat-long) con las caras hacia afuera, abierta en el casquete de abajo (en el farol lo tapa el plato).</summary>
         private static void Sphere(LowPolyMesh b, Vector3 c, float radius, int lon, int lat, Color color)
         {
             Vector3 P(int i, int j)

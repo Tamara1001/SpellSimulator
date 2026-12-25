@@ -28,10 +28,10 @@ def feather_loft(name, rings, m_right, m_left):
         a, b_ = i * 4, i * 4 + 4
         for k in range(4):
             k1 = (k + 1) % 4
-            faces.append((a + k, b_ + k, b_ + k1, a + k1))
+            faces.append((a + k, a + k1, b_ + k1, b_ + k))
             fm.append(0 if k in (0, 1) else 1)
     last_ = (len(rings) - 1) * 4
-    faces.append((last_, last_ + 3, last_ + 2, last_ + 1)); fm.append(0)
+    faces.append((last_, last_ + 1, last_ + 2, last_ + 3)); fm.append(0)
     return mesh_from(name, verts, faces, [m_right, m_left], fm)
 
 def light_feather(L, W, z0, bare=0.14, droop=1.15):
@@ -56,16 +56,16 @@ def light_feather(L, W, z0, bare=0.14, droop=1.15):
 def light_pen(T):
     tip, top, L, w, r = T["tip"], T["top"], T["nib_len"], T["nib_w"], T["r"]
     lac = mat("WHA_PenLaca_" + T["name"][9:], T["lac"])
+    lac_d = mat("WHA_PenLacaDark_" + T["name"][9:], tuple(c * 0.62 for c in T["lac"]))
     gem = mat("WHA_PenGem_" + T["name"][9:], T["gem"])
     enamel = mat("WHA_PenEnamel_" + T["name"][9:], tuple(min(1.0, c * 0.9 + 0.05) for c in T["gem"]))
     length = top - tip
-    # Radio que conserva el ancho medio de la caña de doce lados.
+    # Agranda el hexágono para que se vea tan ancho como la caña de doce lados. El tubito (0.64) queda adentro de la tinta (0.72).
     k = 1.0 / math.cos(math.pi / PEN_SIDES) ** 0.5
     p = []
-    # Plumín: punta, ancho máximo, hombro y base del original.
+    # Plumín: cuatro de los anillos del original (punta, cuerpo, hombro y base).
     full = nib_rings(T["nib"], tip, L, w)
-    wide = max(range(1, len(full) - 1), key=lambda i: full[i][1])
-    nib = loft("Nib", [full[i] for i in sorted({0, wide, len(full) - 1})], n=PEN_SIDES, cap1=False)
+    nib = loft("Nib", [full[i] for i in (0, 2, 3, len(full) - 1)], n=PEN_SIDES, cap1=False)
     for v in nib.data.vertices:
         if v.co.y > 0:
             v.co.y *= 0.3
@@ -85,8 +85,9 @@ def light_pen(T):
     rows = [(z - 0.0015, c0 * k, max(top_ry * 1.35, 0.0044) * k, B),
             R(z + 0.010, 0.80, B), R(grip0, 0.80, lac), R(grip0 + 0.45 * grip, 0.66, lac),
             R(grip0 + 0.90 * grip, 0.86, enamel), R(grip0 + 0.97 * grip, 0.88, B), R(v0 - 0.0005, 0.92, B),
-            R(v0, 0.70, M["vial"]), R(v1, 0.70, BD), R(v1 + 0.0005, 0.92, B), R(up, 0.90, lac),
-            R(up + 0.35 * up_len, 1.00, lac), R(fin - 0.003, 0.70, B)]
+            R(v0, 0.64, M["vial"]), R(v1, 0.64, BD), R(v1 + 0.0005, 0.92, B), R(up, 0.90, lac),
+            R(up + 0.10 * up_len, 0.97, B), R(up + 0.10 * up_len + 0.0022, 0.98, lac),
+            R(up + 0.55 * up_len, 0.97, lac_d), R(up + 0.64 * up_len, 0.95, B), R(up + 0.64 * up_len + 0.0022, 0.94, lac), R(fin - 0.003, 0.70, B)]
     if T["feather"]:
         rows += [R(fin + 0.10 * h, 0.76, gem), R(fin + 0.26 * h, 0.66, B), R(fin + 0.66 * h, 0.36, B), R(top, 0.42, BD)]
         fl, fw = T["feather"]
