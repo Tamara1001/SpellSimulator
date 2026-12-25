@@ -181,6 +181,15 @@ namespace SpellSimulator.Player
         }
 
         /// <summary>Cadena de dos huesos (pierna o brazo) con sus reposos.</summary>
+        /// <summary>fisica31: codo y muñeca (mundo) de un brazo como se ven ahora. False si falta el brazo.</summary>
+        internal bool TryGetForearm(bool right, out Vector3 elbow, out Vector3 wrist)
+        {
+            Limb arm = right ? rightArm : leftArm;
+            elbow = arm != null ? arm.Middle : Vector3.zero;
+            wrist = arm != null ? arm.Tip : Vector3.zero;
+            return arm != null;
+        }
+
         private sealed class Limb
         {
             private readonly Transform upper, lower, end;
@@ -194,6 +203,8 @@ namespace SpellSimulator.Player
             private readonly float side;
 
             /// <summary>brazos25: altura de la suela en reposo, en el marco del pivote del cuerpo (los pies quedan por debajo de la raíz).</summary>
+            internal Vector3 Middle => lower.position;
+            internal Vector3 Tip => end.position;
             internal float RestSoleY => restSole.y;
             internal float UpperLength => upperLength;
             internal float LowerLength => lowerLength;

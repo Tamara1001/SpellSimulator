@@ -15,6 +15,11 @@ namespace SpellSimulator.Player
         public const float ArmWeightCut = 0.5f;
         /// <summary>Largo (m) de la manga, cuánto tapa de la mano y ancho en la boca respecto de la muñeca (manos9b).</summary>
         public const float CuffLength = 0.085f;
+        /// <summary>
+        /// Largo (m) de la manga en PC (manos31): más larga que en VR, así al mirar para abajo se ve ropa hasta el borde de la vista y no el
+        /// brazo cortado por la cámara.
+        /// </summary>
+        public const float PcSleeveLength = 0.2f;
         public const float CuffOverlap = 0.018f;
         public const float CuffInflate = 1.15f;
         /// <summary>Cuánto más ancha es la manga del lado del codo que en la boca (se abre hacia el codo).</summary>
@@ -165,7 +170,7 @@ namespace SpellSimulator.Player
         /// Deja solo las manos en <paramref name="skin"/> y agrega un puño de manga en cada muñeca. Devuelve los dos puños
         /// (izquierdo, derecho); null si el esqueleto no tiene las muñecas esperadas.
         /// </summary>
-        public static Transform[] Apply(SkinnedMeshRenderer skin, Dictionary<string, Transform> bones, int layer)
+        public static Transform[] Apply(SkinnedMeshRenderer skin, Dictionary<string, Transform> bones, int layer, float sleeveLength = CuffLength)
         {
             Mesh source = skin.sharedMesh;
             // En la build hace falta Read/Write en el FBX (FPS_Arms_VR.fbx: isReadable); si no, quedan los brazos.
@@ -177,23 +182,23 @@ namespace SpellSimulator.Player
             if (trimmedCache == null || trimmedSource != source) { trimmedCache = TrimArms(source, skinBones); trimmedSource = source; }
             Mesh trimmed = trimmedCache;
             var cuffs = new Transform[2];
-            cuffs[0] = Cuff(source, trimmed, skinBones, wristL, foreL, layer);
-            cuffs[1] = Cuff(source, trimmed, skinBones, wristR, foreR, layer);
+            cuffs[0] = Cuff(source, trimmed, skinBones, wristL, foreL, layer, sleeveLength);
+            cuffs[1] = Cuff(source, trimmed, skinBones, wristR, foreR, layer, sleeveLength);
             skin.sharedMesh = trimmed;
             return cuffs;
         }
 
-        private static Transform Cuff(Mesh source, Mesh trimmed, Transform[] bones, Transform wrist, Transform forearm, int layer)
+        private static Transform Cuff(Mesh source, Mesh trimmed, Transform[] bones, Transform wrist, Transform forearm, int layer, float length)
         {
             if (!CutRing(source, trimmed, bones, wrist, forearm, out Vector3 center, out float radius, out Vector3 towardElbow)) return null;
             var go = new GameObject("Puño_" + wrist.name);
             if (layer >= 0) go.layer = layer;
             Transform cuff = go.transform;
             cuff.SetParent(wrist, false);
-            cuff.localPosition = center + towardElbow * (CuffLength * 0.5f - CuffOverlap);
+            cuff.localPosition = center + towardElbow * (length * 0.5f - CuffOverlap);
             cuff.localRotation = Quaternion.FromToRotation(Vector3.up, towardElbow);
             float width = radius * CuffInflate;
-            cuff.localScale = new Vector3(width, CuffLength, width);
+            cuff.localScale = new Vector3(width, length, width);
             go.AddComponent<MeshFilter>().sharedMesh = CuffMesh();
             var renderer = go.AddComponent<MeshRenderer>();
             renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;

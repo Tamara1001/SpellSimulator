@@ -1,0 +1,408 @@
+diff --git a/Assets/_Project/Scripts/Lab/TutorialPaperGuide.cs b/Assets/_Project/Scripts/Lab/TutorialPaperGuide.cs
+index 87b23807..0a5b0b05 100644
+--- a/Assets/_Project/Scripts/Lab/TutorialPaperGuide.cs
++++ b/Assets/_Project/Scripts/Lab/TutorialPaperGuide.cs
+@@ -42,6 +42,8 @@ namespace SpellSimulator.Lab
+         [SerializeField, Tooltip("0 = plantilla siempre visible (Archivo). N > 0 = oculta hasta N lanzamientos fallidos en este lienzo (zonas).")]
+         private int hiddenUntilFailures;
+         [SerializeField, Tooltip("Farolito que se prende al lanzar el sello pedido.")] private GameObject doneGlow;
++        [SerializeField, Tooltip("El farolito lo prende otro sistema con MarkDone (p. ej. los bolos de la zona de tierra), no el sello: el sello correcto no cuenta como fallo.")]
++        private bool doneExternally;
+ 
+         private SpellCaster caster;
+         private List<List<Vector2>> ghostUv;
+@@ -58,7 +60,9 @@ namespace SpellSimulator.Lab
+         public bool GhostVisible => ghostShown;
+         public SealPage CurrentPage => pages.Length > 0 ? pages[Mathf.Clamp(page, 0, pages.Length - 1)] : default;
+ 
+-        [SerializeField, Tooltip("Color de la plantilla fantasma (azul para el viento, marron para la tierra).")]
++        [SerializeField, Tooltip("Sigilo de la leccion (color de la tinta guia, TraceGuidePalette). Vacio = el de la pagina, el del glifo o el de la receta.")]
++        private string sigil = "";
++        [SerializeField, Tooltip("Color viejo de la plantilla: solo si no se puede saber el sigilo (la paleta unica manda, Docs/TRAZA_UNIFICADA_PLAN.md).")]
+         private Color ghostColor = new Color(0.25f, 0.5f, 0.95f, 0.75f);
+         private static readonly Color AimColor = new Color(0.45f, 0.8f, 1f, 0.7f);
+ 
+@@ -96,7 +100,7 @@ namespace SpellSimulator.Lab
+         {
+             if (pages.Length == 0 || source == null || source != canvas) return;
+             SealPage p = CurrentPage;
+-            if (TutorialSealMatch.Matches(ir, p.sigil, p.signId)) SetDone(true);
++            if (TutorialSealMatch.Matches(ir, p.sigil, p.signId)) { if (!doneExternally) SetDone(true); }
+             else if (!done)
+             {
+                 failures++;
+@@ -105,6 +109,16 @@ namespace SpellSimulator.Lab
+             Changed?.Invoke();
+         }
+ 
++        /// <summary>Prende o apaga el «hecho» desde afuera (ejercicios cuyo objetivo no es lanzar el sello, sino lo que pasa despues).</summary>
++        public void MarkDone(bool value)
++        {
++            if (done == value) return;
++            SetDone(value);
++            Changed?.Invoke();
++        }
++
++        public bool DoneExternally => doneExternally;
++
+         private void SetDone(bool value)
+         {
+             done = value;
+@@ -227,6 +241,9 @@ namespace SpellSimulator.Lab
+             if (canvas == null) return;
+             if (strokes != null)
+             {
++                // Puntitos de los signos con un diametro minimo legible (el cuadrado unidad mide el lado menor del papel).
++                Vector2 ws = canvas.WorldSize;
++                strokes = TutorialTraceRules.WithVisibleDots(ToReadOnly(strokes), Mathf.Min(ws.x, ws.y), GhostWidth);
+                 Vector2 iso = canvas.UvToIsotropic;
+                 ghostUv = new List<List<Vector2>>(strokes.Count);
+                 foreach (List<Vector2> pts in strokes)
+@@ -247,7 +264,34 @@ namespace SpellSimulator.Lab
+             if (!ghostShown) { canvas.ClearUnderlay(); return; }
+             var ro = new List<IReadOnlyList<Vector2>>(ghostUv.Count);
+             foreach (var s in ghostUv) ro.Add(s);
+-            canvas.SetUnderlay(ro, new Color(ghostColor.r * GhostShade, ghostColor.g * GhostShade, ghostColor.b * GhostShade, 1f), GhostWidth);
++            canvas.SetUnderlay(ro, GuideColor, GhostWidth);
++        }
++
++        /// <summary>
++        /// Sigilo del hechizo que ensenia este lienzo: el campo <see cref="sigil"/>, si no el de la pagina, si no la leccion del glifo suelto
++        /// (columna y anillo son de tierra), si no el de la receta. Null si no se sabe.
++        /// </summary>
++        public string GuideSigil
++        {
++            get
++            {
++                if (!string.IsNullOrEmpty(sigil)) return sigil;
++                if (pages.Length > 0) return CurrentPage.sigil;
++                if (!string.IsNullOrEmpty(glyphId)) return TraceGuidePalette.LessonOfGlyph(glyphId);
++                var bench = FindFirstObjectByType<LabSealBench>();
++                return bench != null && !string.IsNullOrEmpty(recipeId) ? bench.RecipeSigil(recipeId) : null;
++            }
++        }
++
++        /// <summary>Color de la tinta guia (en el papel y en la hojita de las zonas): la paleta unica por sigilo; el color viejo, oscurecido, si no hay sigilo.</summary>
++        public Color GuideColor
++        {
++            get
++            {
++                string s = GuideSigil;
++                if (TraceGuidePalette.Known(s)) return TraceGuidePalette.For(s);
++                return new Color(ghostColor.r * GhostShade, ghostColor.g * GhostShade, ghostColor.b * GhostShade, 1f);
++            }
+         }
+ 
+         /// <summary>Ancho (m) del trazo de la plantilla: escala con el papel y es mas fino que el lapiz (KI-184).</summary>
+diff --git a/Assets/_Project/Scripts/Lab/SealPlaque.cs b/Assets/_Project/Scripts/Lab/SealPlaque.cs
+index daa5418c..a3f8a9d1 100644
+--- a/Assets/_Project/Scripts/Lab/SealPlaque.cs
++++ b/Assets/_Project/Scripts/Lab/SealPlaque.cs
+@@ -4,15 +4,17 @@ using UnityEngine;
+ namespace SpellSimulator.Lab
+ {
+     /// <summary>
+-    /// Plaquita «el sello» junto a un atril de practica de las zonas (Docs/TUTORIALES_PLAN.md): dibuja en tinta oscura el sello de la pagina
+-    /// actual del lienzo (<see cref="TutorialPaperGuide.PageStrokes"/>, los mismos trazos que la solucion probada) para copiarlo a mano.
++    /// Hojita «el sello» clavada al caballete de un atril de practica de las zonas (Docs/TRAZA_UNIFICADA_PLAN.md, opcion a): dibuja el sello de
++    /// la pagina actual con la MISMA tinta guia que el lienzo (color del sigilo y grosor de <see cref="TutorialPaperGuide"/>), sacado (<see cref="TutorialPaperGuide.PageStrokes"/>, los mismos trazos que la solucion probada) para copiarlo a mano.
+     /// La cara dibujada es -Z local, como la de los lienzos; el cuadrado unidad ocupa <see cref="size"/> metros.
+     /// </summary>
+     public class SealPlaque : MonoBehaviour
+     {
+         [SerializeField] private TutorialPaperGuide guide;
+         [SerializeField] private float size = 0.26f;
+-        [SerializeField] private Color ink = new Color(0.12f, 0.1f, 0.14f, 1f);
++
++        /// <summary>Separacion (m) del dibujo delante de la cara del papel (-Z), lo justo para no parpadear.</summary>
++        public const float InkOffset = -0.004f;
+ 
+         private Material lineMaterial;
+         private Transform drawing;
+@@ -42,6 +44,9 @@ namespace SpellSimulator.Lab
+             var bench = FindFirstObjectByType<LabSealBench>();
+             List<List<Vector2>> strokes = TutorialPaperGuide.PageStrokes(bench, guide.CurrentPage);
+             if (strokes == null) return;
++            var ro = new List<IReadOnlyList<Vector2>>(strokes.Count);
++            foreach (var s in strokes) ro.Add(s);
++            strokes = SpellSimulator.World.TutorialTraceRules.WithVisibleDots(ro, size, guide.GhostWidth);
+             if (lineMaterial == null)
+             {
+                 Shader shader = Shader.Find("Sprites/Default");
+@@ -50,7 +55,9 @@ namespace SpellSimulator.Lab
+             }
+             drawing = new GameObject("Seal").transform;
+             drawing.SetParent(transform, false);
+-            float width = 0.006f / Mathf.Max(1e-4f, Mathf.Abs(transform.lossyScale.x));
++            // Mismo color y grosor que la tinta guia del lienzo: un solo sistema de «trazá este hechizo».
++            Color ink = guide.GuideColor;
++            float width = guide.GhostWidth / Mathf.Max(1e-4f, Mathf.Abs(transform.lossyScale.x));
+             for (int k = 0; k < strokes.Count; k++)
+             {
+                 List<Vector2> pts = strokes[k];
+@@ -68,7 +75,7 @@ namespace SpellSimulator.Lab
+                 // Cuadrado unidad (0..1, y hacia arriba) -> plano local XY, un poco delante de la cara (-Z). Visto desde -Z, +X queda a la
+                 // izquierda: se espeja X para que el sello se lea igual que en el lienzo.
+                 for (int i = 0; i < pts.Count; i++)
+-                    line.SetPosition(i, new Vector3((0.5f - pts[i].x) * size, (pts[i].y - 0.5f) * size, -0.012f));
++                    line.SetPosition(i, new Vector3((0.5f - pts[i].x) * size, (pts[i].y - 0.5f) * size, InkOffset));
+             }
+         }
+     }
+diff --git a/Assets/_Project/Scripts/Lab/LabSealBench.cs b/Assets/_Project/Scripts/Lab/LabSealBench.cs
+index d58b2c7d..ac066663 100644
+--- a/Assets/_Project/Scripts/Lab/LabSealBench.cs
++++ b/Assets/_Project/Scripts/Lab/LabSealBench.cs
+@@ -247,6 +247,14 @@ namespace SpellSimulator.Lab
+             return LabSealSynth.Build(s, templateOf);
+         }
+ 
++        /// <summary>Sigilo de una receta de Data/Spells (para el color de la tinta guia, TraceGuidePalette). Null si el id no existe.</summary>
++        public string RecipeSigil(string recipeId)
++        {
++            EnsureRecipes();
++            int index = recipeIds.IndexOf(recipeId);
++            return index < 0 ? null : LabSealBenchMath.FromRecipe(LabSealSpec.Default(), recipeDefs[index], out _).sigilId;
++        }
++
+         /// <summary>
+         /// «Reiniciar sello» (v4): vuelve todos los controles del sello (grupos 1–4) a la receta elegida en su forma base (sigilo,
+         /// signos y geometria del canon; tinta, pluma, sentido, temblor y semilla por defecto). La posicion y el tamaño del papel
+diff --git a/Assets/_Project/Scripts/World/TutorialTraceRules.cs b/Assets/_Project/Scripts/World/TutorialTraceRules.cs
+index 9a97034b..28d53ab3 100644
+--- a/Assets/_Project/Scripts/World/TutorialTraceRules.cs
++++ b/Assets/_Project/Scripts/World/TutorialTraceRules.cs
+@@ -41,6 +41,48 @@ namespace SpellSimulator.World
+             return Mathf.Clamp(side * GuideWidthFraction, GuideMinWidth, GuideMaxWidth);
+         }
+ 
++        /// <summary>
++        /// Diametro minimo (m) con que se ve un puntito de signo en la tinta guia (y en la hojita de las zonas). Los puntos son trazos de un
++        /// punto o casi: con el ancho de la guia (2,5-6,5 mm, KI-184) quedaban como una mota. 12 mm se lee a la distancia de dibujo y sigue
++        /// siendo un punto, no una mancha. Solo agranda lo que se MUESTRA: la plantilla con que se compara (TutorialTraceStation) no cambia.
++        /// </summary>
++        public const float DotMinDiameter = 0.012f;
++        /// <summary>Puntos de cada anillo con que se rellena un puntito agrandado.</summary>
++        public const int DotRingPoints = 12;
++
++        /// <summary>
++        /// Copia de los trazos donde cada trazo mas chico que <see cref="DotMinDiameter"/> (un puntito) pasa a ser un disco de ese diametro,
++        /// relleno con anillos concentricos del ancho de la guia. <paramref name="metersPerUnit"/>: metros que mide una unidad de los trazos.
++        /// </summary>
++        public static List<List<Vector2>> WithVisibleDots(IReadOnlyList<IReadOnlyList<Vector2>> strokes, float metersPerUnit, float widthMeters)
++        {
++            var result = new List<List<Vector2>>();
++            if (strokes == null) return result;
++            float unit = Mathf.Max(1e-6f, metersPerUnit);
++            float dot = DotMinDiameter / unit, w = Mathf.Max(1e-6f, widthMeters / unit);
++            foreach (var s in strokes)
++            {
++                if (s == null || s.Count == 0) continue;
++                Vector2 min = s[0], max = s[0];
++                for (int i = 1; i < s.Count; i++) { min = Vector2.Min(min, s[i]); max = Vector2.Max(max, s[i]); }
++                if ((max - min).magnitude >= dot) { result.Add(new List<Vector2>(s)); continue; }
++                Vector2 c = (min + max) * 0.5f;
++                // Anillos de afuera hacia adentro, separados un poco menos que el ancho (se pisan: queda lleno), y un trazo cortito al centro.
++                for (float r = (dot - w) * 0.5f; r > w * 0.5f; r -= w * 0.9f)
++                {
++                    var ring = new List<Vector2>(DotRingPoints + 1);
++                    for (int k = 0; k <= DotRingPoints; k++)
++                    {
++                        float a = k / (float)DotRingPoints * Mathf.PI * 2f;
++                        ring.Add(c + new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * r);
++                    }
++                    result.Add(ring);
++                }
++                result.Add(new List<Vector2> { c - new Vector2(w * 0.25f, 0f), c + new Vector2(w * 0.25f, 0f) });
++            }
++            return result;
++        }
++
+         /// <summary>Circulo cerrado (cuadrado unidad, centro 0,5 y radio 0,5), un solo trazo.</summary>
+         public static List<List<Vector2>> Circle(int points = 48)
+         {
+diff --git a/Assets/_Project/Tests/EditMode/TutorialTraceRulesTests.cs b/Assets/_Project/Tests/EditMode/TutorialTraceRulesTests.cs
+index b7b417cd..889ccfdf 100644
+--- a/Assets/_Project/Tests/EditMode/TutorialTraceRulesTests.cs
++++ b/Assets/_Project/Tests/EditMode/TutorialTraceRulesTests.cs
+@@ -97,6 +97,31 @@ namespace SpellSimulator.Tests
+             Assert.IsFalse(TutorialTraceRules.Matches(Ro(drawn), Ro(TutorialTraceRules.Circle()), out _));
+         }
+ 
++        [Test]
++        public void Puntitos_SeAgrandanAlMinimo_YLasLineasNoCambian()
++        {
++            // Papel de 0,55 m (la unidad mide 0,55 m), guia de 4,1 mm: un trazo de un punto y uno de 1 mm pasan a discos de 12 mm.
++            const float paper = 0.55f, width = 0.0041f;
++            var line = new List<Vector2> { new Vector2(0.1f, 0.5f), new Vector2(0.9f, 0.5f) };
++            var dot = new List<Vector2> { new Vector2(0.3f, 0.3f) };
++            var tiny = new List<Vector2> { new Vector2(0.7f, 0.7f), new Vector2(0.7f + 0.001f / paper, 0.7f) };
++            var outStrokes = TutorialTraceRules.WithVisibleDots(Ro(new List<List<Vector2>> { line, dot, tiny }), paper, width);
++            Assert.AreEqual(line, outStrokes[0], "las lineas quedan igual");
++            Vector2 min = Vector2.positiveInfinity, max = Vector2.negativeInfinity;
++            int fromDot = 0;
++            for (int i = 1; i < outStrokes.Count; i++)
++            {
++                bool nearDot = (outStrokes[i][0] - dot[0]).magnitude < 0.05f;
++                if (!nearDot) continue;
++                fromDot++;
++                foreach (var p in outStrokes[i]) { min = Vector2.Min(min, p); max = Vector2.Max(max, p); }
++            }
++            Assert.Greater(fromDot, 1, "el punto se rellena con varios anillos");
++            float diameterMeters = (max.x - min.x) * paper + width;
++            Assert.AreEqual(TutorialTraceRules.DotMinDiameter, diameterMeters, 0.0015f, "el disco dibujado mide el minimo");
++            Assert.Greater(outStrokes.Count, 3, "el trazo de 1 mm tambien se agranda");
++        }
++
+         [Test]
+         public void SinTrazos_NoCuenta()
+         {
+diff --git a/Assets/_Project/Editor/Map/MapTutorialStations.cs b/Assets/_Project/Editor/Map/MapTutorialStations.cs
+index 5acd6f22..b1c2d3f6 100644
+--- a/Assets/_Project/Editor/Map/MapTutorialStations.cs
++++ b/Assets/_Project/Editor/Map/MapTutorialStations.cs
+@@ -53,6 +53,28 @@ namespace SpellSimulator.EditorTools.Map
+             ToyBellSign(material);
+         }
+ 
++        /// <summary>
++        /// Arma un atril de practica que NO esta en el catalogo (<see cref="TutorialChallenges"/>; HarnessTutorials no lo mide): lo usan otras
++        /// sesiones para ejercicios propios con el mismo sistema de «trazá este hechizo» (lienzo, guia por sigilo, hojita, farolito, boton de
++        /// pagina). <paramref name="doneExternally"/>: el farolito lo prende el ejercicio con <see cref="TutorialPaperGuide.MarkDone"/>, no el
++        /// sello. Devuelve la guia del lienzo, o null si falta el sitio o la plantilla.
++        /// </summary>
++        public static TutorialPaperGuide BuildCustom(Material material, string station, List<TutorialChallenge> pages, bool doneExternally)
++        {
++            var template = GameObject.Find("PaperCanvas");
++            if (template == null || pages == null || pages.Count == 0) return null;
++            Physics.SyncTransforms();
++            if (!BuildStation(template, material, station, pages)) return null;
++            var canvasGo = GameObject.Find(TutorialChallenges.CanvasName(station));
++            var guide = canvasGo != null ? canvasGo.GetComponent<TutorialPaperGuide>() : null;
++            if (guide == null) return null;
++            var gso = new SerializedObject(guide);
++            gso.FindProperty("doneExternally").boolValue = doneExternally;
++            gso.ApplyModifiedProperties();
++            EditorUtility.SetDirty(guide);
++            return guide;
++        }
++
+         private static bool BuildStation(GameObject template, Material material, string station, List<TutorialChallenge> pages)
+         {
+             TutorialChallenge c0 = pages[0];
+@@ -132,25 +154,24 @@ namespace SpellSimulator.EditorTools.Map
+             gso.FindProperty("doneGlow").objectReferenceValue = glow;
+             gso.FindProperty("showAim").boolValue = !flat;
+             gso.FindProperty("aimLength").floatValue = 2.2f;
+-            gso.FindProperty("ghostColor").colorValue = GhostColor(c0.Sigil);
++            gso.FindProperty("sigil").stringValue = c0.Sigil ?? "";
+             gso.ApplyModifiedProperties();
+ 
+-            // Zonas: plaquita con el sello de la pagina actual (la plantilla del lienzo aparece recien tras 2 fallos).
++            // Zonas: hojita con el sello de la pagina actual, clavada al parante izquierdo del caballete (o a una estaca baja si el papel va
++            // acostado), en la misma tinta guia que el lienzo (Docs/TRAZA_UNIFICADA_PLAN.md, opcion a). La plantilla del lienzo aparece tras 2 fallos.
+             if (!c0.Guided)
+             {
+-                const float plaque = 0.32f;
+-                Vector3 plaqueLocal = flat ? new Vector3(local.x, 0.75f, local.z + CanvasSize * 0.5f + 0.2f) : new Vector3(local.x, local.y + CanvasSize * 0.5f + plaque * 0.5f + 0.08f, local.z + 0.05f);
+-                var pm = new LowPolyMesh();
+-                pm.Box(Matrix4x4.Translate(new Vector3(0f, 0f, 0.012f)), new Vector3(plaque + 0.04f, plaque + 0.04f, 0.02f), new Color(0.93f, 0.89f, 0.78f), Wood);
+-                if (flat) pm.Box(Matrix4x4.Translate(new Vector3(0f, -plaqueLocal.y * 0.5f, 0.03f)), new Vector3(0.05f, plaqueLocal.y, 0.05f), Wood);
+-                bool hint = toy && !string.IsNullOrEmpty(c0.Hint);
+-                Vector3 hintAt = new Vector3(0f, plaque * 0.5f + 0.02f + HintBoard.y * 0.5f, 0f);
+-                if (hint) pm.Box(Matrix4x4.Translate(hintAt + new Vector3(0f, 0f, 0.012f)), HintBoard, new Color(0.72f, 0.57f, 0.38f), Wood);
+-                Quaternion plaqueRot = flat ? root.rotation : rot;
+-                var plaqueGo = MapBuilder.Place("SealPlaque", root, MapBuilder.SaveMesh(pm.Build("Tut_" + rootName + "_Plaque")), material, root.TransformPoint(plaqueLocal), plaqueRot);
+-                plaqueGo.isStatic = false;
+-                plaqueGo.AddComponent<SealPlaque>().Configure(guide, plaque - 0.04f);
+-                if (hint) HintLabel(plaqueGo.transform, hintAt, c0.Hint);
++                var sheetGo = TutorialSheet(root, material, rootName, guide, local, Quaternion.Inverse(root.rotation) * rot, flat);
++                // Juguetes: la tablita de pista va apoyada arriba de la hojita (colgada de ella, no flotando).
++                if (toy && !string.IsNullOrEmpty(c0.Hint))
++                {
++                    Vector3 hintAt = new Vector3(0f, SheetSize * 0.5f + HintBoard.y * 0.5f, 0f);
++                    var hm = new LowPolyMesh();
++                    hm.Box(Matrix4x4.Translate(hintAt + new Vector3(0f, 0f, 0.012f)), HintBoard, new Color(0.72f, 0.57f, 0.38f), Wood);
++                    var board = MapBuilder.Place("HintBoard", sheetGo.transform, MapBuilder.SaveMesh(hm.Build("Tut_" + rootName + "_Hint")), material, sheetGo.transform.position, sheetGo.transform.rotation);
++                    board.isStatic = false;
++                    HintLabel(sheetGo.transform, hintAt, c0.Hint);
++                }
+             }
+ 
+             // Boton de pagina (solo si hay varios ejercicios en este lienzo).
+@@ -239,6 +260,56 @@ namespace SpellSimulator.EditorTools.Map
+             return b;
+         }
+ 
++        /// <summary>Lado (m) de la hojita del sello de las zonas, y de su dibujo.</summary>
++        public const float SheetSize = 0.3f, SheetDrawing = 0.26f;
++        /// <summary>Giro (grados) de la hojita sobre su clavo: apenas torcida, como un papel clavado a mano.</summary>
++        public const float SheetTilt = -4f;
++        private static readonly Color SheetPaper = new Color(0.96f, 0.93f, 0.82f), Nail = new Color(0.3f, 0.27f, 0.25f);
++
++        /// <summary>
++        /// Hojita del sello de un atril de las zonas (en el marco de <paramref name="root"/>). Parado: colgada por fuera del parante izquierdo del
++        /// caballete (el del boton; el farolito va del otro lado) a la altura del centro del lienzo, con un clavo y una grapa de madera que la
++        /// une al parante. Acostado: sobre una estaca baja al pie del lienzo, inclinada hacia quien dibuja. Publico para que otras sesiones
++        /// (fisica: ejercicios de la rampa de tierra) usen la misma hojita: ver Docs/TRAZA_UNIFICADA_PLAN.md.
++        /// </summary>
++        public static GameObject TutorialSheet(Transform root, Material material, string rootName, TutorialPaperGuide guide, Vector3 local, Quaternion canvasRotLocal, bool flat)
++        {
++            Vector3 at;
++            Quaternion rotLocal;
++            var m = new LowPolyMesh();
++            // Papel fino (la cara dibujada es -Z, como la de los lienzos) y el clavo arriba al centro.
++            m.Box(Matrix4x4.Translate(new Vector3(0f, 0f, 0.002f)), new Vector3(SheetSize, SheetSize, 0.004f), SheetPaper);
++            m.Box(Matrix4x4.Translate(new Vector3(0f, SheetSize * 0.5f - 0.025f, -0.004f)), new Vector3(0.022f, 0.022f, 0.01f), Nail);
++            if (flat)
++            {
++                // Estaca baja delante del lienzo acostado, del lado de quien dibuja (-Z del root), con la hojita inclinada 35 grados hacia el.
++                const float stakeH = 0.7f;
++                at = new Vector3(local.x - CanvasSize * 0.5f - SheetSize * 0.5f - 0.1f, stakeH, local.z - CanvasSize * 0.5f);
++                rotLocal = Quaternion.Euler(35f, 0f, SheetTilt);
++                var stake = new LowPolyMesh();
++                stake.Box(Matrix4x4.Translate(new Vector3(at.x, stakeH * 0.5f, at.z + 0.03f)), new Vector3(0.045f, stakeH, 0.045f), Wood);
++                var stakeGo = MapBuilder.Place(rootName + "_SheetStake", root, MapBuilder.SaveMesh(stake.Build("Tut_" + rootName + "_SheetStake")), material, root.position, root.rotation);
++                stakeGo.isStatic = true;
++            }
++            else
++            {
++                // Mismas cuentas que Easel: el parante izquierdo esta a postOff del centro, en el eje X del lienzo aplanado.
++                Vector3 right = canvasRotLocal * Vector3.right, fwd = canvasRotLocal * Vector3.forward;
++                Vector3 hr = Flat(right).normalized;
++                float postOff = CanvasSize * 0.5f + EaselBar * 1.5f + 0.005f;
++                float gap = EaselBar * 0.5f + 0.015f;
++                at = local + fwd * 0.02f - hr * (postOff + gap + SheetSize * 0.5f);
++                rotLocal = Quaternion.LookRotation(Flat(fwd).sqrMagnitude > 1e-4f ? Flat(fwd).normalized : Vector3.forward, Vector3.up) * Quaternion.Euler(0f, 0f, SheetTilt);
++                // Grapa: listoncito detras del papel que llega hasta el parante.
++                float arm = gap + EaselBar * 0.5f + 0.02f;
++                m.Box(Matrix4x4.Translate(new Vector3(SheetSize * 0.5f + arm * 0.5f - 0.03f, SheetSize * 0.5f - 0.025f, 0.012f)), new Vector3(arm + 0.06f, 0.03f, 0.016f), DarkWood);
++            }
++            var go = MapBuilder.Place("SealPlaque", root, MapBuilder.SaveMesh(m.Build("Tut_" + rootName + "_Sheet")), material, root.TransformPoint(at), root.rotation * rotLocal);
++            go.isStatic = false;
++            go.AddComponent<SealPlaque>().Configure(guide, SheetDrawing);
++            return go;
++        }
++
+         /// <summary>Grosor (m) de los listones del caballete y del marco.</summary>
+         private const float EaselBar = 0.045f;
+         /// <summary>Altura (m) del travesaño bajo entre los parantes.</summary>
+@@ -457,18 +528,5 @@ namespace SpellSimulator.EditorTools.Map
+             label.text = (icons != null ? "<sprite name=\"hand_palm\"> " : "") + "<b>Empujala</b>\n<size=75%>o soplala con <b>Ráfaga</b></size>";
+             Undo.RegisterCreatedObjectUndo(go, BellSignName);
+         }
+-
+-        private static Color GhostColor(string sigil)
+-        {
+-            switch (sigil)
+-            {
+-                case "earth": return new Color(0.62f, 0.4f, 0.18f, 0.85f);
+-                case "crystal": return new Color(0.35f, 0.7f, 0.85f, 0.85f);
+-                case "fire": return new Color(0.9f, 0.4f, 0.15f, 0.85f);
+-                case "water": return new Color(0.2f, 0.45f, 0.9f, 0.8f);
+-                case "light": return new Color(0.85f, 0.7f, 0.2f, 0.9f);
+-                default: return new Color(0.25f, 0.5f, 0.95f, 0.75f);
+-            }
+-        }
+     }
+ }

@@ -1,0 +1,101 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="1080 330 800 210" font-family="Nunito, 'Segoe UI', sans-serif">
+<!-- barras25: goma en la mano (PC). Unidades de la HUD de PC (referencia 1920x1080) dibujadas a escala 0,5. Generado por gen.mjs. -->
+<g><g>
+<rect x="0.0" y="0.0" width="960.0" height="540.0" fill="#5f7d8c" />
+<rect x="0.0" y="320.0" width="960.0" height="220.0" fill="#6b5a42" />
+<rect x="380.0" y="150.0" width="200.0" height="150.0" fill="#efe3c6" stroke="#6b4a2a" stroke-width="4"/>
+<circle cx="480" cy="270" r="3" fill="#fff"/>
+<rect x="313.0" y="475.0" width="55.0" height="56.0" fill="#3a2a1e" rx="10" stroke="#20150d" stroke-width="2"/>
+<rect x="324.5" y="484.0" width="32.0" height="32.0" fill="#5a4632" rx="6" stroke="#2a1d14" stroke-width="2"/>
+<rect x="332.5" y="492.0" width="16.0" height="16.0" fill="#7a4b2a" rx="16"/>
+<text x="340.5" y="525.0" font-size="8.0" fill="#F6EACE" text-anchor="middle" >Grimorio</text>
+<rect x="381.0" y="475.0" width="55.0" height="56.0" fill="#3a2a1e" rx="10" stroke="#20150d" stroke-width="2"/>
+<rect x="392.5" y="484.0" width="32.0" height="32.0" fill="#5a4632" rx="6" stroke="#2a1d14" stroke-width="2"/>
+<rect x="449.0" y="475.0" width="137.0" height="56.0" fill="#3a2a1e" rx="10" stroke="#20150d" stroke-width="2"/>
+<rect x="460.5" y="484.0" width="32.0" height="32.0" fill="#5a4632" rx="6" stroke="#2a1d14" stroke-width="2"/>
+<rect x="468.5" y="492.0" width="16.0" height="16.0" fill="#9668D2" rx="16"/>
+<text x="476.5" y="525.0" font-size="8.0" fill="#F6EACE" text-anchor="middle" >Pluma</text>
+<rect x="501.5" y="484.0" width="32.0" height="32.0" fill="#7a5a36" rx="6" stroke="#F2CF7E" stroke-width="3"/>
+<rect x="509.5" y="492.0" width="16.0" height="16.0" fill="#ee9fa8" rx="16"/>
+<text x="517.5" y="525.0" font-size="8.0" fill="#F2CF7E" text-anchor="middle" font-weight="700">Goma</text>
+<rect x="542.5" y="484.0" width="32.0" height="32.0" fill="#5a4632" rx="6" stroke="#2a1d14" stroke-width="2"/>
+<rect x="550.5" y="492.0" width="16.0" height="16.0" fill="#ebdfbd" rx="16"/>
+<text x="558.5" y="525.0" font-size="8.0" fill="#F6EACE" text-anchor="middle" >Trapo</text>
+<rect x="592.0" y="475.0" width="55.0" height="56.0" fill="#3a2a1e" rx="10" stroke="#20150d" stroke-width="2"/>
+<rect x="603.5" y="484.0" width="32.0" height="32.0" fill="#5a4632" rx="6" stroke="#2a1d14" stroke-width="2"/>
+<rect x="611.5" y="492.0" width="16.0" height="16.0" fill="#1f244d" rx="16"/>
+<text x="619.5" y="525.0" font-size="8.0" fill="#F6EACE" text-anchor="middle" >Tinta</text>
+<rect x="321.0" y="424.0" width="318.0" height="46.0" fill="#1d1626" rx="12" fill-opacity="0.92" stroke="#DEAC4E" stroke-opacity="0.35" stroke-width="2"/>
+<text x="425.1" y="437.0" font-size="9.0" fill="#F2CF7E" font-weight="700">Goma</text>
+<rect x="456.4" y="433.5" width="4.0" height="1.0" fill="#f6eace59" rx="2"/>
+<rect x="466.4" y="432.5" width="5.0" height="3.0" fill="#f6eace59" rx="2"/>
+<rect x="476.4" y="431.5" width="6.0" height="5.0" fill="#F2CF7E" rx="2"/>
+<rect x="486.4" y="430.5" width="7.0" height="7.0" fill="#f6eace59" rx="2"/>
+<text x="497.9" y="436.5" font-size="8.0" fill="#F2CF7E" font-style="italic">mediana</text>
+<rect x="330.0" y="441.5" width="20.6" height="11.0" fill="#efe2c4" rx="3"/>
+<text x="340.3" y="449.5" font-size="7.0" fill="#2b1d3a" text-anchor="middle" font-weight="700">Clic</text>
+<text x="353.1" y="449.5" font-size="7.0" fill="#F6EACE" >borrar</text>
+<rect x="480.0" y="441.5" width="27.8" height="11.0" fill="#efe2c4" rx="3"/>
+<text x="493.9" y="449.5" font-size="7.0" fill="#2b1d3a" text-anchor="middle" font-weight="700">Ctrl+Z</text>
+<text x="510.3" y="449.5" font-size="7.0" fill="#F6EACE" >deshacer</text>
+<rect x="330.0" y="454.5" width="24.2" height="11.0" fill="#efe2c4" rx="3"/>
+<text x="342.1" y="462.5" font-size="7.0" fill="#2b1d3a" text-anchor="middle" font-weight="700">Rueda</text>
+<text x="356.7" y="462.5" font-size="7.0" fill="#F6EACE" >tamaño</text>
+<rect x="480.0" y="454.5" width="11.0" height="11.0" fill="#efe2c4" rx="3"/>
+<text x="485.5" y="462.5" font-size="7.0" fill="#2b1d3a" text-anchor="middle" font-weight="700">Q</text>
+<text x="493.5" y="462.5" font-size="7.0" fill="#F6EACE" >arrojar</text>
+<line x1="654" y1="424" x2="654" y2="540" stroke="#ff6a5a" stroke-width="1.5" stroke-dasharray="3 2"/>
+<text x="658.0" y="485.0" font-size="11.0" fill="#ff6a5a" font-weight="700">21 % del alto (232 px)</text>
+</g>
+<rect x="0.0" y="0.0" width="960.0" height="32.0" fill="#000000aa" />
+<text x="12.0" y="21.0" font-size="15.0" fill="#fff" font-weight="700">ANTES · goma en la mano (PC)</text>
+<text x="948.0" y="21.0" font-size="11.0" fill="#ddd" text-anchor="end">main c15b2240 · 1920×1080 (referencia)</text></g>
+<g transform="translate(980 0)"><rect x="0.0" y="0.0" width="960.0" height="540.0" fill="#5f7d8c" />
+<rect x="0.0" y="320.0" width="960.0" height="220.0" fill="#6b5a42" />
+<rect x="380.0" y="150.0" width="200.0" height="150.0" fill="#efe3c6" stroke="#6b4a2a" stroke-width="4"/>
+<circle cx="480" cy="270" r="3" fill="#fff"/>
+<rect x="310.0" y="481.0" width="48.0" height="51.0" fill="#3a2a1e" rx="10" stroke="#20150d" stroke-width="2"/>
+<rect x="318.0" y="487.0" width="32.0" height="32.0" fill="#5a4632" rx="6" stroke="#2a1d14" stroke-width="2"/>
+<rect x="326.0" y="495.0" width="16.0" height="16.0" fill="#7a4b2a" rx="16"/>
+<text x="334.0" y="528.0" font-size="8.0" fill="#F6EACE" text-anchor="middle" >Grimorio</text>
+<rect x="362.0" y="481.0" width="48.0" height="51.0" fill="#3a2a1e" rx="10" stroke="#20150d" stroke-width="2"/>
+<rect x="370.0" y="487.0" width="32.0" height="32.0" fill="#5a4632" rx="6" stroke="#2a1d14" stroke-width="2"/>
+<rect x="420.0" y="481.0" width="120.0" height="51.0" fill="#3a2a1e" rx="10" stroke="#20150d" stroke-width="2"/>
+<rect x="428.0" y="487.0" width="32.0" height="32.0" fill="#5a4632" rx="6" stroke="#2a1d14" stroke-width="2"/>
+<rect x="436.0" y="495.0" width="16.0" height="16.0" fill="#9668D2" rx="16"/>
+<text x="444.0" y="528.0" font-size="8.0" fill="#F6EACE" text-anchor="middle" >Pluma</text>
+<rect x="464.0" y="487.0" width="32.0" height="32.0" fill="#7a5a36" rx="6" stroke="#F2CF7E" stroke-width="3"/>
+<rect x="472.0" y="495.0" width="16.0" height="16.0" fill="#ee9fa8" rx="16"/>
+<text x="480.0" y="528.0" font-size="8.0" fill="#F2CF7E" text-anchor="middle" font-weight="700">Goma</text>
+<rect x="500.0" y="487.0" width="32.0" height="32.0" fill="#5a4632" rx="6" stroke="#2a1d14" stroke-width="2"/>
+<rect x="508.0" y="495.0" width="16.0" height="16.0" fill="#ebdfbd" rx="16"/>
+<text x="516.0" y="528.0" font-size="8.0" fill="#F6EACE" text-anchor="middle" >Trapo</text>
+<rect x="550.0" y="481.0" width="48.0" height="51.0" fill="#3a2a1e" rx="10" stroke="#20150d" stroke-width="2"/>
+<rect x="558.0" y="487.0" width="32.0" height="32.0" fill="#5a4632" rx="6" stroke="#2a1d14" stroke-width="2"/>
+<rect x="566.0" y="495.0" width="16.0" height="16.0" fill="#1f244d" rx="16"/>
+<text x="574.0" y="528.0" font-size="8.0" fill="#F6EACE" text-anchor="middle" >Tinta</text>
+<rect x="366.1" y="445.0" width="227.9" height="31.0" fill="#1d1626" rx="12" fill-opacity="0.92" stroke="#DEAC4E" stroke-opacity="0.35" stroke-width="2"/>
+<text x="372.1" y="457.0" font-size="8.0" fill="#F2CF7E" font-weight="700">Goma</text>
+<rect x="396.2" y="454.0" width="4.0" height="1.0" fill="#f6eace59" rx="2"/>
+<rect x="406.2" y="453.0" width="5.0" height="3.0" fill="#f6eace59" rx="2"/>
+<rect x="416.2" y="452.0" width="6.0" height="5.0" fill="#F2CF7E" rx="2"/>
+<rect x="426.2" y="451.0" width="7.0" height="7.0" fill="#f6eace59" rx="2"/>
+<text x="437.7" y="457.0" font-size="8.0" fill="#F2CF7E" font-style="italic">mediana</text>
+<rect x="372.1" y="461.0" width="20.6" height="11.0" fill="#efe2c4" rx="3"/>
+<text x="382.3" y="469.0" font-size="7.0" fill="#2b1d3a" text-anchor="middle" font-weight="700">Clic</text>
+<text x="395.1" y="469.0" font-size="7.0" fill="#F6EACE" >borrar</text>
+<rect x="425.0" y="461.0" width="27.8" height="11.0" fill="#efe2c4" rx="3"/>
+<text x="438.9" y="469.0" font-size="7.0" fill="#2b1d3a" text-anchor="middle" font-weight="700">Ctrl+Z</text>
+<text x="455.3" y="469.0" font-size="7.0" fill="#F6EACE" >deshacer</text>
+<rect x="492.4" y="461.0" width="24.2" height="11.0" fill="#efe2c4" rx="3"/>
+<text x="504.5" y="469.0" font-size="7.0" fill="#2b1d3a" text-anchor="middle" font-weight="700">Rueda</text>
+<text x="519.1" y="469.0" font-size="7.0" fill="#F6EACE" >tamaño</text>
+<rect x="549.0" y="461.0" width="11.0" height="11.0" fill="#efe2c4" rx="3"/>
+<text x="554.5" y="469.0" font-size="7.0" fill="#2b1d3a" text-anchor="middle" font-weight="700">Q</text>
+<text x="562.5" y="469.0" font-size="7.0" fill="#F6EACE" >arrojar</text>
+<line x1="625" y1="445" x2="625" y2="540" stroke="#ff6a5a" stroke-width="1.5" stroke-dasharray="3 2"/>
+<text x="629.0" y="495.5" font-size="11.0" fill="#ff6a5a" font-weight="700">18 % del alto (190 px)</text>
+<rect x="0.0" y="0.0" width="960.0" height="32.0" fill="#000000aa" />
+<text x="12.0" y="21.0" font-size="15.0" fill="#fff" font-weight="700">DESPUÉS · estándar barras25</text>
+<text x="948.0" y="21.0" font-size="11.0" fill="#ddd" text-anchor="end">misma escena</text></g>
+</svg>

@@ -1,0 +1,616 @@
+diff --git a/Assets/_Project/Editor/HarnessPlaySmoke.cs b/Assets/_Project/Editor/HarnessPlaySmoke.cs
+index 402a151..1e3cf2b 100644
+--- a/Assets/_Project/Editor/HarnessPlaySmoke.cs
++++ b/Assets/_Project/Editor/HarnessPlaySmoke.cs
+@@ -1798,6 +1798,17 @@ namespace SpellSimulator.EditorTools
+                 bool goldOut = gold == null || Flat(gold.transform.position) > SpellSimulator.EditorTools.Map.TowerBuilder.BaseRadius + 2f;
+                 Check(farCards.Length == 0 && goldOut, $"torre v2: carteles pegados al muro (lejos: {farCards}) y runa de oro fuera de la torre ({goldOut})");
+                 Check(portalOut && noClutter && hugging, $"torre v2: portal fuera de la torre, sin estaciones ni alquimia y muebles pegados al muro (portal fuera {portalOut}, limpio {noClutter}, sueltos: {loose})");
++                // iconos23: carteles con ícono (saltar y agacharse, con su flecha de mandos; agarrar; uno de afuera).
++                string noIcon = "";
++                foreach (string n in new[] { "Note_Tutorial_Jump", "Note_Tutorial_Crouch", "Note_Tutorial_Grab", "Sign_Lab" })
++                {
++                    var sign = GameObject.Find(n);
++                    if (sign == null || sign.GetComponent<SpellSimulator.World.SignIcon>() == null || sign.transform.Find("Icon") == null) noIcon += n + " ";
++                }
++                var jumpCard = GameObject.Find("Note_Tutorial_Jump");
++                var crouchCard = GameObject.Find("Note_Tutorial_Crouch");
++                bool arrows = jumpCard != null && jumpCard.transform.Find("IconArrowUp") != null && crouchCard != null && crouchCard.transform.Find("IconArrowDown") != null;
++                Check(noIcon.Length == 0 && arrows, $"iconos23: carteles con ícono (sin ícono: {noIcon}; flechas de saltar y agacharse {arrows}) · si falla, correr MapBuilder.Build()");
+             }
+ 
+             var columns = new System.Collections.Generic.List<SpellSimulator.Compiler.SignReading>
+diff --git a/Assets/_Project/Editor/Map/CanvasDesigns.Practice.cs b/Assets/_Project/Editor/Map/CanvasDesigns.Practice.cs
+index ab326ef..68c751f 100644
+--- a/Assets/_Project/Editor/Map/CanvasDesigns.Practice.cs
++++ b/Assets/_Project/Editor/Map/CanvasDesigns.Practice.cs
+@@ -258,6 +258,13 @@ namespace SpellSimulator.EditorTools.Map
+             label.fontSizeMax = 0.7f;
+             label.color = SignInk;
+             label.text = $"<b>{title}</b>\n{hint}";
++            // iconos23: ícono de la zona o del objeto a la izquierda del tablero (SignIconMath por el nombre); el texto se corre a la derecha.
++            float iconWidth = SignIcons.Add(go, material, new Vector3(0f, 1.45f, 0f), 1.0f, 0.55f, -0.025f);
++            if (iconWidth > 0f)
++            {
++                label.rectTransform.sizeDelta = new Vector2(1.0f - iconWidth - 0.04f, 0.5f);
++                labelGo.transform.localPosition = new Vector3((iconWidth - 0.04f) * 0.5f, 1.45f, -0.03f);
++            }
+             Undo.RegisterCreatedObjectUndo(go, name);
+         }
+     }
+diff --git a/Assets/_Project/Editor/Map/MapTutorial.cs b/Assets/_Project/Editor/Map/MapTutorial.cs
+index 67b0dc2..1729582 100644
+--- a/Assets/_Project/Editor/Map/MapTutorial.cs
++++ b/Assets/_Project/Editor/Map/MapTutorial.cs
+@@ -1632,7 +1632,7 @@ namespace SpellSimulator.EditorTools.Map
+             Vector3 look = viewer - at;
+             look.y = 0f;
+             // El texto se lee desde -Z.
+-            var go = MapBuilder.Place(name, parent, MapBuilder.SaveMesh(b.Build("Tutorial_Note")), material, at, Quaternion.LookRotation(-look.normalized));
++            var go = MapBuilder.Place(name, parent, MapBuilder.SaveMesh(b.Build($"Tutorial_Note_{Mathf.RoundToInt(width * 100f)}x{Mathf.RoundToInt(height * 100f)}")), material, at, Quaternion.LookRotation(-look.normalized));
+             go.isStatic = false;
+             go.AddComponent<BoxCollider>().size = new Vector3(width, height, 0.04f);
+             if (floating)
+@@ -1666,6 +1666,14 @@ namespace SpellSimulator.EditorTools.Map
+                 back.transform.localPosition = new Vector3(0f, 0f, NoteDepth * 0.5f + 0.004f);
+                 back.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
+             }
++            // iconos23: ícono de la acción u objeto a la izquierda (SignIconMath por el nombre); el texto se corre a la derecha. La cara de atrás no lo lleva.
++            float iconWidth = SignIcons.Add(go, material, Vector3.zero, width, height, -NoteDepth * 0.5f);
++            if (iconWidth > 0f)
++            {
++                label.rectTransform.sizeDelta = new Vector2(width - iconWidth - 0.04f, height - 0.08f);
++                labelGo.transform.localPosition = new Vector3((iconWidth - 0.04f) * 0.5f, 0f, -NoteDepth * 0.5f - 0.004f);
++                label.alignment = TMPro.TextAlignmentOptions.Left;
++            }
+             return go;
+         }
+     }
+diff --git a/Assets/_Project/Editor/Map/SignIcons.cs b/Assets/_Project/Editor/Map/SignIcons.cs
+new file mode 100644
+index 0000000..bc69575
+--- /dev/null
++++ b/Assets/_Project/Editor/Map/SignIcons.cs
+@@ -0,0 +1,88 @@
++using UnityEditor;
++using UnityEngine;
++using SpellSimulator.World;
++
++namespace SpellSimulator.EditorTools.Map
++{
++    /// <summary>
++    /// iconos23 (Tamara): ícono del set InfoIcons a la izquierda de un cartel del mundo, sobre un recuadro de pergamino; el texto queda a la
++    /// derecha. El ícono sale de <see cref="SignIconMath"/> por el nombre del cartel y en el juego lo cambia <see cref="SignIcon"/> según el
++    /// dispositivo. Con flecha (saltar / agacharse) se arma también una flecha dorada que solo se ve con mandos.
++    /// </summary>
++    internal static class SignIcons
++    {
++        private static readonly Color Back = new Color(0.91f, 0.84f, 0.68f), Gold = new Color(0.86f, 0.66f, 0.25f);
++        private const float Margin = 0.05f, Gap = 0.04f;
++
++        /// <summary>
++        /// Pone el ícono del cartel <paramref name="board"/> (su nombre decide cuál). El tablero mide <paramref name="width"/> x
++        /// <paramref name="height"/>, centrado en <paramref name="center"/> (local) y con la cara del texto en z = <paramref name="faceZ"/>
++        /// (negativa: se lee desde -Z). Devuelve el ancho que ocupa a la izquierda (0 si el cartel no lleva ícono), para correr el texto.
++        /// </summary>
++        internal static float Add(GameObject board, Material material, Vector3 center, float width, float height, float faceZ)
++        {
++            if (!SignIconMath.TryGet(board.name, out var set)) return 0f;
++            var icons = AssetDatabase.LoadAssetAtPath<TMPro.TMP_SpriteAsset>(InfoIconsBuilder.SpriteAssetPath);
++            if (icons == null) return 0f; // sin atlas (InfoIconsBuilder no corrió): el cartel queda como antes
++            float size = SignIconMath.IconSize(width, height, set.Big);
++            if (size < 0.1f) return 0f;
++            float x = center.x - width * 0.5f + Margin + size * 0.5f;
++
++            var bb = new LowPolyMesh();
++            bb.Box(Matrix4x4.identity, new Vector3(size, size, 0.004f), Back);
++            var back = MapBuilder.Place("IconBack", board.transform, MapBuilder.SaveMesh(bb.Build($"SignIcon_Back_{Cm(size)}")), material,
++                Vector3.zero, Quaternion.identity);
++            back.transform.localPosition = new Vector3(x, center.y, faceZ - 0.002f);
++            back.transform.localRotation = Quaternion.identity;
++            back.isStatic = board.isStatic;
++
++            var labelGo = new GameObject("Icon");
++            labelGo.transform.SetParent(board.transform, false);
++            labelGo.transform.localPosition = new Vector3(x, center.y, faceZ - 0.006f);
++            var label = labelGo.AddComponent<TMPro.TextMeshPro>();
++            label.spriteAsset = icons;
++            label.rectTransform.sizeDelta = new Vector2(size * 0.92f, size * 0.92f);
++            label.alignment = TMPro.TextAlignmentOptions.Center;
++            label.textWrappingMode = TMPro.TextWrappingModes.NoWrap;
++            label.enableAutoSizing = true;
++            label.fontSizeMin = 0.1f;
++            label.fontSizeMax = 20f;
++            label.color = Color.white; // el sprite no se tiñe
++
++            float used = Margin + size + Gap;
++            GameObject arrow = null;
++            if (set.Arrow != SignArrow.None)
++            {
++                float w = size * 0.32f;
++                arrow = Arrow(board, material, set.Arrow == SignArrow.Up, new Vector3(x + size * 0.5f + Gap + w * 0.5f, center.y, faceZ - 0.004f), w, size * 0.8f);
++                used += w + Gap;
++            }
++            board.AddComponent<SignIcon>().Setup(label, arrow, set);
++            return used;
++        }
++
++        /// <summary>Flecha dorada (palo y punta) de <paramref name="w"/> x <paramref name="h"/>, apuntando arriba o abajo.</summary>
++        private static GameObject Arrow(GameObject board, Material material, bool up, Vector3 at, float w, float h)
++        {
++            var b = new LowPolyMesh();
++            float t = w * 0.28f, head = w * 0.75f;
++            b.Box(Matrix4x4.identity, new Vector3(t, h - t, 0.004f), Gold);
++            Vector3 tip = new Vector3(0f, (up ? 1f : -1f) * (h * 0.5f - t * 0.5f), 0f);
++            Vector3 back = up ? Vector3.down : Vector3.up;
++            for (int side = -1; side <= 1; side += 2)
++            {
++                // Cada brazo de la punta sale de la punta hacia atrás, abierto 40 grados.
++                Quaternion r = Quaternion.Euler(0f, 0f, side * 40f);
++                b.Box(Matrix4x4.TRS(tip + r * back * (head * 0.5f), r, Vector3.one), new Vector3(t, head, 0.004f), Gold);
++            }
++            var go = MapBuilder.Place(up ? "IconArrowUp" : "IconArrowDown", board.transform,
++                MapBuilder.SaveMesh(b.Build($"SignIcon_Arrow{(up ? "Up" : "Down")}_{Cm(w)}x{Cm(h)}")), material, Vector3.zero, Quaternion.identity);
++            go.transform.localPosition = at;
++            go.transform.localRotation = Quaternion.identity;
++            go.isStatic = false; // se prende y apaga según el dispositivo
++            return go;
++        }
++
++        private static int Cm(float meters) => Mathf.RoundToInt(meters * 100f);
++    }
++}
+diff --git a/Assets/_Project/Scripts/UI/ControlScheme.cs b/Assets/_Project/Scripts/UI/ControlScheme.cs
+index e8457cb..61cd7bb 100644
+--- a/Assets/_Project/Scripts/UI/ControlScheme.cs
++++ b/Assets/_Project/Scripts/UI/ControlScheme.cs
+@@ -124,17 +124,20 @@ namespace SpellSimulator.UI
+             return KeyShape.Key;
+         }
+ 
+-        /// <summary>Color (hex sin #) con el que se resalta un boton en los carteles; vacio si no tiene.</summary>
++        /// <summary>
++        /// Color de los botones en los carteles de madera y pergamino (texto de <see cref="ToRich"/>); en hex, sin #. Vacío si no es un botón.
++        /// iconos23 (Tamara): todos en el rojo tinta de la paleta (RED, el mismo del set InfoIcons). El dorado y los colores pálidos de antes
++        /// no se leían sobre la madera con la iluminación.
++        /// </summary>
++        public const string ButtonInk = "B83D47";
++
+         public static string ColorOf(string name)
+         {
+             switch (name)
+             {
+-                case "Agarre": case "Gatillo": return "FFD27A";
+-                case "A": return "FF9A9A";
+-                case "B": return "FFD866";
+-                case "X": return "8CC4FF";
+-                case "Y": return "9BE8AE";
+-                case "Stick": case "Stick izq.": case "Stick der.": return "D9D9D9";
++                case "Agarre": case "Gatillo": case "A": case "B": case "X": case "Y":
++                case "Stick": case "Stick izq.": case "Stick der.":
++                    return ButtonInk;
+                 default: return "";
+             }
+         }
+diff --git a/Assets/_Project/Scripts/World/Map/TerraceHints.cs b/Assets/_Project/Scripts/World/Map/TerraceHints.cs
+new file mode 100644
+index 0000000..66912f9
+--- /dev/null
++++ b/Assets/_Project/Scripts/World/Map/TerraceHints.cs
+@@ -0,0 +1,59 @@
++using UnityEngine;
++using SpellSimulator.Player;
++
++namespace SpellSimulator.World.Map
++{
++    /// <summary>
++    /// iconos23 (Tamara): pista de primeras veces en la terraza. Si el jugador está junto a la viga (o al muro bajo) unos segundos y no se
++    /// agacha (o no salta), sale cómo hacerlo con el control del dispositivo en uso. La muestra <see cref="TowerTutorial"/> con
++    /// <see cref="Hints"/>; acá solo la lógica pura (zonas, demora y textos).
++    /// </summary>
++    public static class TerraceHints
++    {
++        public const string CrouchTopic = "terraza.agacharse", JumpTopic = "terraza.saltar";
++        /// <summary>Segundos junto al obstáculo sin pasarlo antes de que salga la pista.</summary>
++        public const float Delay = 4f;
++        /// <summary>Cuánto más ancha que la franja de la viga o el muro es la zona de «estar junto a» (m a cada lado).</summary>
++        public const float NearMargin = 1.4f;
++        public const float Seconds = 6f;
++
++        /// <summary>Está junto a la viga (punto en coordenadas de la torre).</summary>
++        public static bool NearBeam(Vector3 local) => TerraceRules.OnLine(local, TerraceRules.BeamAngle, TerraceRules.StripHalfWidth + NearMargin);
++
++        /// <summary>Está junto al muro bajo.</summary>
++        public static bool NearWall(Vector3 local) => TerraceRules.OnLine(local, TerraceRules.JumpWallAngle, TerraceRules.StripHalfWidth + 0.2f + NearMargin);
++
++        /// <summary>
++        /// Suma el tiempo junto al obstáculo (vuelve a 0 al alejarse o si ya lo pasó). True una sola vez por visita, al cumplirse
++        /// <see cref="Delay"/>: ahí se muestra la pista.
++        /// </summary>
++        public static bool Tick(ref float timer, ref bool shown, bool near, bool done, float dt)
++        {
++            if (done || !near) { timer = 0f; shown = false; return false; }
++            timer += dt;
++            if (shown || timer < Delay) return false;
++            shown = true;
++            return true;
++        }
++
++        public static string CrouchText(HintDevice device)
++        {
++            switch (device)
++            {
++                case HintDevice.Controllers: return "<sprite name=\"vr_stick_updown\"> Stick derecho <b>abajo</b>: agacharse y pasar bajo la viga";
++                case HintDevice.Hands: return "<sprite name=\"hand_crouch\"> Puño con el pulgar arriba y un golpe <b>hacia abajo</b>: agacharse";
++                default: return "<b>C</b>: agacharse y pasar bajo la viga";
++            }
++        }
++
++        public static string JumpText(HintDevice device)
++        {
++            switch (device)
++            {
++                case HintDevice.Controllers: return "<sprite name=\"vr_stick_updown\"> Stick derecho <b>arriba</b>: saltar el muro";
++                case HintDevice.Hands: return "<sprite name=\"hand_jump\"> Puño con el pulgar arriba y un golpe <b>hacia arriba</b>: saltar";
++                default: return "<b>Espacio</b>: saltar el muro";
++            }
++        }
++    }
++}
+diff --git a/Assets/_Project/Scripts/World/SignIcon.cs b/Assets/_Project/Scripts/World/SignIcon.cs
+new file mode 100644
+index 0000000..af1d9f3
+--- /dev/null
++++ b/Assets/_Project/Scripts/World/SignIcon.cs
+@@ -0,0 +1,50 @@
++using TMPro;
++using UnityEngine;
++using SpellSimulator.Player;
++
++namespace SpellSimulator.World
++{
++    /// <summary>
++    /// iconos23: ícono de un cartel del mundo que cambia según con qué se juega (teclado, mandos o manos). Lo arma el constructor del mapa
++    /// (Editor/Map/SignIcons) con los íconos de <see cref="SignIconMath"/>; la flecha grande (stick arriba o abajo) se ve solo con mandos.
++    /// Las etiquetas se arman una vez; cada cuadro solo compara el dispositivo con el último (sin allocations).
++    /// </summary>
++    [DisallowMultipleComponent]
++    public class SignIcon : MonoBehaviour
++    {
++        [SerializeField] private TMP_Text icon;
++        [SerializeField] private GameObject arrow;
++        [SerializeField] private string pc, controllers, hands;
++
++        private string pcTag, controllersTag, handsTag;
++        private int shown = -1;
++
++        /// <summary>Lo llama el constructor del mapa al armar el cartel.</summary>
++        public void Setup(TMP_Text label, GameObject arrowGo, SignIconSet set)
++        {
++            icon = label;
++            arrow = arrowGo;
++            pc = set.Pc; controllers = set.Controllers; hands = set.Hands;
++            if (icon != null) icon.text = SignIconMath.Tag(pc);
++            if (arrow != null) arrow.SetActive(false);
++        }
++
++        private void Awake()
++        {
++            pcTag = SignIconMath.Tag(pc);
++            controllersTag = SignIconMath.Tag(controllers);
++            handsTag = SignIconMath.Tag(hands);
++        }
++
++        private void OnEnable() => shown = -1;
++
++        private void Update()
++        {
++            HintDevice device = ControlHintProgress.CurrentDevice;
++            if ((int)device == shown) return;
++            shown = (int)device;
++            if (icon != null) icon.text = device == HintDevice.Hands ? handsTag : device == HintDevice.Controllers ? controllersTag : pcTag;
++            if (arrow != null) arrow.SetActive(device == HintDevice.Controllers);
++        }
++    }
++}
+diff --git a/Assets/_Project/Scripts/World/SignIconMath.cs b/Assets/_Project/Scripts/World/SignIconMath.cs
+new file mode 100644
+index 0000000..14abc20
+--- /dev/null
++++ b/Assets/_Project/Scripts/World/SignIconMath.cs
+@@ -0,0 +1,117 @@
++using System.Collections.Generic;
++using SpellSimulator.Player;
++
++namespace SpellSimulator.World
++{
++    /// <summary>Flecha grande al lado del ícono (solo con mandos: el stick derecho arriba o abajo).</summary>
++    public enum SignArrow { None = 0, Up = 1, Down = 2 }
++
++    /// <summary>Íconos de un cartel (nombres de sprite de Resources/UI/InfoIcons) para cada dispositivo.</summary>
++    public readonly struct SignIconSet
++    {
++        public readonly string Pc, Controllers, Hands;
++        public readonly SignArrow Arrow;
++        /// <summary>El ícono es lo principal del cartel (saltar y agacharse en la terraza): ocupa todo el alto.</summary>
++        public readonly bool Big;
++
++        public SignIconSet(string pc, string controllers, string hands, SignArrow arrow = SignArrow.None, bool big = false)
++        {
++            Pc = pc; Controllers = controllers; Hands = hands; Arrow = arrow; Big = big;
++        }
++
++        /// <summary>Un solo ícono para todos los dispositivos (objetos, destinos y glifos).</summary>
++        public SignIconSet(string all) : this(all, all, all) { }
++
++        public string For(HintDevice device) => device == HintDevice.Hands ? Hands : device == HintDevice.Controllers ? Controllers : Pc;
++    }
++
++    /// <summary>
++    /// iconos23 (Tamara): qué ícono lleva cada cartel del mundo, por su nombre de GameObject. Lo consultan los constructores del mapa
++    /// (MapTutorial.Note y CanvasDesigns.Sign) al armar el cartel y <see cref="SignIcon"/> en el juego para cambiarlo según el dispositivo.
++    /// Primero los nombres exactos; después los prefijos (terminados en «*»). Sin entrada: el cartel queda sin ícono.
++    /// Si cambian los controles: Docs/GAME_DESIGN.md, VrTutorialTexts y esta tabla.
++    /// </summary>
++    public static class SignIconMath
++    {
++        private static readonly KeyValuePair<string, SignIconSet>[] table =
++        {
++            // Terraza (nivel 1)
++            Pair("Note_Tutorial_Jump", new SignIconSet("key_space", "vr_stick_updown", "hand_jump", SignArrow.Up, true)),
++            Pair("Note_Tutorial_Crouch", new SignIconSet("key_c", "vr_stick_updown", "hand_crouch", SignArrow.Down, true)),
++            Pair("Note_Tutorial_Move", new SignIconSet("keys_wasd", "vr_stick_move", "hand_teleport")),
++            Pair("Note_Tutorial_Skip", new SignIconSet("obj_lever")),
++            Pair("Note_Tutorial_Skip_*", new SignIconSet("obj_lever")),
++            // Piso 2: agarrar
++            Pair("Note_Tutorial_Practice", new SignIconSet("key_e", "vr_grip", "hand_fist")),
++            Pair("Note_Tutorial_Grab", new SignIconSet("key_e", "vr_grip", "hand_fist")),
++            Pair("Note_Tutorial_Pin", new SignIconSet("key_e", "vr_b", "hand_fist")),
++            Pair("Note_Tutorial_Upright", new SignIconSet("mouse_wheel", "vr_stick_updown", "hand_pinch_move")),
++            Pair("Note_Tutorial_Target", new SignIconSet("obj_target")),
++            Pair("Note_Tutorial_Pile", new SignIconSet("obj_box")),
++            // Piso 1: dibujo
++            Pair("Note_Tutorial_Refill", new SignIconSet("obj_inkwell")),
++            Pair("Note_Tutorial_Ink", new SignIconSet("obj_inkwell")),
++            Pair("Note_Tutorial_Book", new SignIconSet("obj_book")),
++            Pair("Note_Tutorial_TraceEarth", new SignIconSet("glyph_earth")),
++            Pair("Note_Tutorial_TraceColumn", new SignIconSet("glyph_column")),
++            Pair("Note_Tutorial_TraceRing", new SignIconSet("glyph_magic_circle")),
++            Pair("Note_Tutorial_Erase", new SignIconSet("obj_eraser")),
++            Pair("Note_Tutorial_Cloth", new SignIconSet("obj_cloth")),
++            Pair("Note_Tutorial_Final", new SignIconSet("obj_easel")),
++            Pair("Note_Tutorial_Door", new SignIconSet("obj_door")),
++            // Carteles de madera de afuera (CanvasDesigns.Sign)
++            Pair("Sign_Archive_0", new SignIconSet("dest_archive")),
++            Pair("Sign_Archive_*", new SignIconSet("obj_book")),
++            Pair("Sign_Lab", new SignIconSet("dest_lab")),
++            Pair("Sign_WaterLab_*", new SignIconSet("glyph_water")),
++            Pair("Sign_WindField_*", new SignIconSet("glyph_wind_directs_air")),
++            Pair("Sign_WindGarden", new SignIconSet("glyph_wind_directs_air")),
++            Pair("Sign_FireField_*", new SignIconSet("glyph_fire")),
++            Pair("Sign_EarthShop_*", new SignIconSet("glyph_earth")),
++            Pair("Sign_Bowling", new SignIconSet("obj_rock")),
++            Pair("Sign_RuneLesson", new SignIconSet("obj_stamp")),
++            Pair("Sign_Struct_Watchtower", new SignIconSet("dest_tower")),
++            Pair("Sign_Struct_Cave", new SignIconSet("dest_portal")),
++            Pair("Sign_Struct_StoneCircle", new SignIconSet("dest_portal")),
++            Pair("Sign_Struct_Shrine", new SignIconSet("obj_stamp")),
++            Pair("Sign_Struct_SupplyStall", new SignIconSet("dest_shops")),
++            Pair("Sign_Lake*", new SignIconSet("obj_easel")),
++            Pair("Sign_Path*", new SignIconSet("obj_easel")),
++        };
++
++        private static KeyValuePair<string, SignIconSet> Pair(string name, SignIconSet set) => new KeyValuePair<string, SignIconSet>(name, set);
++
++        /// <summary>Todas las entradas (para los tests: cada ícono tiene que existir en el atlas).</summary>
++        public static IReadOnlyList<KeyValuePair<string, SignIconSet>> Entries => table;
++
++        /// <summary>Íconos del cartel con ese nombre. Se llama al armar el mapa y una vez al despertar el cartel, no por frame.</summary>
++        public static bool TryGet(string signName, out SignIconSet set)
++        {
++            set = default;
++            if (string.IsNullOrEmpty(signName)) return false;
++            for (int i = 0; i < table.Length; i++)
++                if (!IsPrefix(table[i].Key) && table[i].Key == signName) { set = table[i].Value; return true; }
++            for (int i = 0; i < table.Length; i++)
++            {
++                string key = table[i].Key;
++                if (IsPrefix(key) && signName.StartsWith(key.Substring(0, key.Length - 1), System.StringComparison.Ordinal)) { set = table[i].Value; return true; }
++            }
++            return false;
++        }
++
++        private static bool IsPrefix(string key) => key.EndsWith("*", System.StringComparison.Ordinal);
++
++        /// <summary>Texto TMP del ícono (con el sprite asset InfoIcons puesto en el label).</summary>
++        public static string Tag(string sprite) => string.IsNullOrEmpty(sprite) ? "" : "<sprite name=\"" + sprite + "\">";
++
++        /// <summary>
++        /// Tamaño (m) del ícono en un tablero de <paramref name="width"/> x <paramref name="height"/>: los grandes ocupan casi todo el alto;
++        /// los demás, hasta 0,32 m, para que el texto siga entrando.
++        /// </summary>
++        public static float IconSize(float width, float height, bool big)
++        {
++            float max = big ? height - 0.05f : System.Math.Min(height - 0.08f, 0.32f);
++            return System.Math.Max(0f, System.Math.Min(max, width * 0.4f));
++        }
++    }
++}
+diff --git a/Assets/_Project/Scripts/World/TowerTutorial.cs b/Assets/_Project/Scripts/World/TowerTutorial.cs
+index 1b45ca3..39e1be9 100644
+--- a/Assets/_Project/Scripts/World/TowerTutorial.cs
++++ b/Assets/_Project/Scripts/World/TowerTutorial.cs
+@@ -280,9 +280,20 @@ namespace SpellSimulator.World
+             Vector3 p = transform.InverseTransformPoint(local.Root.position);
+             bool c = !crouched && TerraceRules.Crouched(p, movement.IsLow);
+             bool j = !jumped && TerraceRules.Jumped(p, movement.IsGrounded);
++            if (c) Hints.Done(TerraceHints.CrouchTopic); // solo lo que hizo el jugador (no el salteo ni el smoke)
++            if (j) Hints.Done(TerraceHints.JumpTopic);
+             if (c || j) MarkTerraceDone(c, j);
++            // iconos23: junto a la viga o al muro unos segundos sin pasarlo → pista de primeras veces con el control del dispositivo.
++            float dt = Time.deltaTime;
++            if (TerraceHints.Tick(ref beamHintTimer, ref beamHintShown, TerraceHints.NearBeam(p), crouched, dt))
++                Hints.Show(TerraceHints.CrouchTopic, TerraceHints.CrouchText(ControlHintProgress.CurrentDevice), TerraceHints.Seconds);
++            if (TerraceHints.Tick(ref wallHintTimer, ref wallHintShown, TerraceHints.NearWall(p), jumped, dt))
++                Hints.Show(TerraceHints.JumpTopic, TerraceHints.JumpText(ControlHintProgress.CurrentDevice), TerraceHints.Seconds);
+         }
+ 
++        private float beamHintTimer, wallHintTimer;
++        private bool beamHintShown, wallHintShown;
++
+         private void Apply()
+         {
+             if (terraceGate != null) terraceGate.SetActive(progress.Active && !(crouched && jumped));
+diff --git a/Assets/_Project/Tests/EditMode/ControlSchemeTests.cs b/Assets/_Project/Tests/EditMode/ControlSchemeTests.cs
+index 5096ead..976c4fe 100644
+--- a/Assets/_Project/Tests/EditMode/ControlSchemeTests.cs
++++ b/Assets/_Project/Tests/EditMode/ControlSchemeTests.cs
+@@ -75,7 +75,7 @@ namespace SpellSimulator.Tests
+         [Test]
+         public void ToRich_ColoreBotones()
+         {
+-            Assert.AreEqual("<b><color=#FFD27A>Agarre</color></b> · Saltear", ControlScheme.ToRich("[Agarre] · Saltear"));
++            Assert.AreEqual("<b><color=#B83D47>Agarre</color></b> · Saltear", ControlScheme.ToRich("[Agarre] · Saltear"));
+             Assert.AreEqual("<b>1</b> x", ControlScheme.ToRich("[1] x"));
+             Assert.AreEqual("sin corchetes", ControlScheme.ToRich("sin corchetes"));
+         }
+diff --git a/Assets/_Project/Tests/EditMode/SignIconMathTests.cs b/Assets/_Project/Tests/EditMode/SignIconMathTests.cs
+new file mode 100644
+index 0000000..775dcb6
+--- /dev/null
++++ b/Assets/_Project/Tests/EditMode/SignIconMathTests.cs
+@@ -0,0 +1,76 @@
++using System.IO;
++using NUnit.Framework;
++using SpellSimulator.Player;
++using SpellSimulator.World;
++
++namespace SpellSimulator.Tests
++{
++    /// <summary>iconos23: íconos de los carteles del mundo por nombre y dispositivo.</summary>
++    public class SignIconMathTests
++    {
++        private const string ManifestPath = "Assets/_Project/Art/Icons/InfoIcons.json";
++
++        [Test]
++        public void SaltarYAgacharse_IconoGrandePorDispositivo()
++        {
++            Assert.IsTrue(SignIconMath.TryGet("Note_Tutorial_Jump", out var jump));
++            Assert.AreEqual("key_space", jump.For(HintDevice.Pc));
++            Assert.AreEqual("vr_stick_updown", jump.For(HintDevice.Controllers));
++            Assert.AreEqual("hand_jump", jump.For(HintDevice.Hands));
++            Assert.AreEqual(SignArrow.Up, jump.Arrow);
++            Assert.IsTrue(jump.Big);
++
++            Assert.IsTrue(SignIconMath.TryGet("Note_Tutorial_Crouch", out var crouch));
++            Assert.AreEqual("key_c", crouch.For(HintDevice.Pc));
++            Assert.AreEqual("vr_stick_updown", crouch.For(HintDevice.Controllers));
++            Assert.AreEqual("hand_crouch", crouch.For(HintDevice.Hands));
++            Assert.AreEqual(SignArrow.Down, crouch.Arrow);
++            Assert.IsTrue(crouch.Big);
++        }
++
++        [Test]
++        public void NombreExactoGanaAlPrefijo()
++        {
++            Assert.IsTrue(SignIconMath.TryGet("Sign_Archive_0", out var welcome));
++            Assert.AreEqual("dest_archive", welcome.Pc);
++            Assert.IsTrue(SignIconMath.TryGet("Sign_Archive_3", out var other));
++            Assert.AreEqual("obj_book", other.Pc);
++            Assert.IsTrue(SignIconMath.TryGet("Note_Tutorial_Skip_2", out var skip));
++            Assert.AreEqual("obj_lever", skip.Pc);
++        }
++
++        [Test]
++        public void SinEntrada_SinIcono()
++        {
++            Assert.IsFalse(SignIconMath.TryGet("Sign_NoDamage", out _));
++            Assert.IsFalse(SignIconMath.TryGet("", out _));
++            Assert.IsFalse(SignIconMath.TryGet(null, out _));
++        }
++
++        [Test]
++        public void TodosLosIconosExistenEnElAtlas()
++        {
++            Assert.IsTrue(File.Exists(ManifestPath), ManifestPath);
++            string manifest = File.ReadAllText(ManifestPath);
++            foreach (var entry in SignIconMath.Entries)
++                foreach (string sprite in new[] { entry.Value.Pc, entry.Value.Controllers, entry.Value.Hands })
++                    StringAssert.Contains("\"name\": \"" + sprite + "\"", manifest, entry.Key + " usa un ícono que no está en el atlas: " + sprite);
++        }
++
++        [Test]
++        public void TamanoDelIcono_DejaLugarAlTexto()
++        {
++            Assert.AreEqual(0.32f, SignIconMath.IconSize(1.3f, 0.5f, false), 1e-4f);
++            Assert.AreEqual(0.45f, SignIconMath.IconSize(1.3f, 0.5f, true), 1e-4f);
++            Assert.LessOrEqual(SignIconMath.IconSize(0.6f, 0.5f, true), 0.6f * 0.4f + 1e-4f);
++            Assert.AreEqual(0.2f, SignIconMath.IconSize(0.9f, 0.28f, false), 1e-4f);
++        }
++
++        [Test]
++        public void Tag_EsUnSpriteDeTmp()
++        {
++            Assert.AreEqual("<sprite name=\"key_e\">", SignIconMath.Tag("key_e"));
++            Assert.AreEqual("", SignIconMath.Tag(null));
++        }
++    }
++}
+diff --git a/Assets/_Project/Tests/EditMode/TerraceHintsTests.cs b/Assets/_Project/Tests/EditMode/TerraceHintsTests.cs
+new file mode 100644
+index 0000000..f1e8dc6
+--- /dev/null
++++ b/Assets/_Project/Tests/EditMode/TerraceHintsTests.cs
+@@ -0,0 +1,52 @@
++using NUnit.Framework;
++using UnityEngine;
++using SpellSimulator.Player;
++using SpellSimulator.World.Map;
++
++namespace SpellSimulator.Tests
++{
++    /// <summary>iconos23: pista de primeras veces junto a la viga y al muro de la terraza.</summary>
++    public class TerraceHintsTests
++    {
++        private static Vector3 OnLineAt(float angle, float along, float lateral)
++        {
++            float a = angle * Mathf.Deg2Rad;
++            float cos = Mathf.Cos(a), sin = Mathf.Sin(a);
++            // Inversa de TerraceRules.OnLine: along = x cos + z sin; lateral = x sin - z cos.
++            return new Vector3(along * cos + lateral * sin, TerraceRules.TerraceY, along * sin - lateral * cos);
++        }
++
++        [Test]
++        public void JuntoALaViga_SiLejos_No()
++        {
++            Assert.IsTrue(TerraceHints.NearBeam(OnLineAt(TerraceRules.BeamAngle, 5f, TerraceRules.StripHalfWidth + 1f)));
++            Assert.IsFalse(TerraceHints.NearBeam(OnLineAt(TerraceRules.BeamAngle, 5f, TerraceRules.StripHalfWidth + 2.5f)));
++            Assert.IsTrue(TerraceHints.NearWall(OnLineAt(TerraceRules.JumpWallAngle, 5f, 1.2f)));
++            Assert.IsFalse(TerraceHints.NearWall(OnLineAt(TerraceRules.JumpWallAngle, 5f, 3f)));
++        }
++
++        [Test]
++        public void Tick_UnaVezPorVisitaDespuesDeLaDemora()
++        {
++            float timer = 0f; bool shown = false;
++            Assert.IsFalse(TerraceHints.Tick(ref timer, ref shown, true, false, TerraceHints.Delay - 0.5f));
++            Assert.IsTrue(TerraceHints.Tick(ref timer, ref shown, true, false, 1f));
++            Assert.IsFalse(TerraceHints.Tick(ref timer, ref shown, true, false, 10f), "una sola vez mientras sigue ahí");
++            Assert.IsFalse(TerraceHints.Tick(ref timer, ref shown, false, false, 0.1f)); // se alejó
++            Assert.IsFalse(shown);
++            Assert.IsFalse(TerraceHints.Tick(ref timer, ref shown, true, true, 10f), "ya lo pasó: no sale");
++        }
++
++        [Test]
++        public void Textos_ConElControlDelDispositivo()
++        {
++            StringAssert.Contains("Espacio", TerraceHints.JumpText(HintDevice.Pc));
++            StringAssert.Contains("vr_stick_updown", TerraceHints.JumpText(HintDevice.Controllers));
++            StringAssert.Contains("arriba", TerraceHints.JumpText(HintDevice.Controllers));
++            StringAssert.Contains("hand_jump", TerraceHints.JumpText(HintDevice.Hands));
++            StringAssert.Contains("<b>C</b>", TerraceHints.CrouchText(HintDevice.Pc));
++            StringAssert.Contains("abajo", TerraceHints.CrouchText(HintDevice.Controllers));
++            StringAssert.Contains("hand_crouch", TerraceHints.CrouchText(HintDevice.Hands));
++        }
++    }
++}

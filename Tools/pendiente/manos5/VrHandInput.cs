@@ -1,0 +1,448 @@
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.XR;
+using UnityEngine.XR.Hands;
+using SpellSimulator.Interfaces;
+
+namespace SpellSimulator.Player
+{
+    /// <summary>
+    /// [VR] Manos rastreadas (XR Hands). Cambia solo entre mandos y manos segun que se rastrea, escribe en los transforms de los
+    /// controles una pose de «mando virtual» sacada de la mano (asi cinturon, muñeca, herramientas y lanzamiento siguen iguales),
+    /// calcula el rayo de apuntado y traduce los gestos (<see cref="HandGestureMath"/>) a agarre, gatillo, joysticks virtuales y menu.
+    /// Perder el rastreo nunca suelta lo agarrado. Sin allocations por cuadro.
+    /// </summary>
+    [DefaultExecutionOrder(-80)]
+    public class VrHandInput : MonoBehaviour
+    {
+        /// <summary>Segundos que una fuente tiene que mandar antes de cambiar de modo.</summary>
+        private const float SwitchSeconds = 0.4f;
+        /// <summary>El rayo arranca esto (m) por detras del nudillo para alcanzar lo que esta pegado a la mano.</summary>
+        private const float RayBack = 0.12f;
+        private const float PoseSharpness = 30f;
+        /// <summary>Radio (m) alrededor de la palma en el que algo agarrable atrae el rayo (agarre cercano, KI-172).</summary>
+        private const float NearRadius = 0.09f;
+        /// <summary>Con agarre cercano, el rayo arranca esto (m) antes del punto mas cercano del objeto.</summary>
+        private const float NearBack = 0.08f;
+        /// <summary>Caminando, un pellizco que se abre por menos de esto (s) no corta la caminata (el rastreo tiembla al arrastrar).</summary>
+        private const float WalkGrace = 0.2f;
+
+        internal enum PinchUse { None, Trigger, Menu, Walk }
+
+        public sealed class Hand
+        {
+            public bool Tracked;
+            public HandSample Sample;
+            public HandGestureState Gesture;
+            /// <summary>Juntas en espacio de rastreo, por <c>XRHandJointID.ToIndex()</c>.</summary>
+            public readonly Vector3[] Joints = new Vector3[JointCount];
+            public bool Grip;
+            public float Trigger;
+            public Vector2 Stick;
+            public bool StickActive;
+            public Vector3 StickAnchor;
+            public Vector3 AimOrigin, AimDirection = Vector3.forward;
+            public Vector3 IndexTip, PinchPoint;
+            internal PinchUse Pinch;
+            internal bool Placed;
+            /// <summary>Lo agarrable que tiene al lado la palma (el rayo apunta ahi); null si no hay.</summary>
+            public Collider Near;
+            /// <summary>Velocidad suavizada de la palma (m/s, ejes del rig: sin la caminata).</summary>
+            public Vector3 PalmVelocity;
+            internal Vector3 LastPalm;
+            /// <summary>Caminando y arrastrado más allá de <see cref="HandGestureMath.RunRange"/>: corre.</summary>
+            public bool Run;
+            internal float PinchSeenAt;
+        }
+
+        public static readonly int JointCount = XRHandJointID.EndMarker.ToIndex();
+
+        private static readonly List<XRHandSubsystem> Subsystems = new List<XRHandSubsystem>(1);
+        private readonly Collider[] nearHits = new Collider[24];
+        private readonly Hand[] hands = { new Hand(), new Hand() };
+        private readonly Transform[] controllers = new Transform[2];
+        private readonly Behaviour[] drivers = new Behaviour[2];
+
+        private PlayerInteractor interactor;
+        private PlayerInputReader reader;
+        private Collider lastHinted;
+        private float nextHint;
+        private Transform rig;
+        private XRHandSubsystem subsystem;
+        private float nextSearch, wantSince;
+        private bool wantHands;
+        private bool menuPressed;
+        private TwoHandState twoHands = TwoHandState.Initial;
+        private HandEvent handEvents;
+        private Renderer arms;
+
+        /// <summary>True si estan los brazos modelados (BrazosVR): con manos tambien se ven ellos, no los huesos simples.</summary>
+        public bool HasArmsModel
+        {
+            get
+            {
+                if (arms == null && rig != null)
+                {
+                    Transform found = rig.Find("BrazosVR");
+                    if (found != null) arms = found.GetComponentInChildren<SkinnedMeshRenderer>(true);
+                }
+                return arms != null;
+            }
+        }
+
+        public Hand Get(bool right) => hands[right ? 1 : 0];
+        /// <summary>Transform padre comun de la camara y los controles (espacio de rastreo).</summary>
+        public Transform Rig => rig;
+        public Ray AimRay(bool right) => new Ray(Get(right).AimOrigin, Get(right).AimDirection);
+
+        public bool ConsumeMenu()
+        {
+            bool pressed = menuPressed;
+            menuPressed = false;
+            return pressed;
+        }
+
+        /// <summary>Gestos de dos manos (dorso, palmas, marco) desde la última lectura; los borra.</summary>
+        public HandEvent ConsumeEvents()
+        {
+            HandEvent events = handEvents;
+            handEvents = HandEvent.None;
+            return events;
+        }
+
+        public void Init(PlayerInteractor owner, PlayerInputReader reader, Transform left, Transform right)
+        {
+            interactor = owner;
+            this.reader = reader;
+            controllers[0] = left;
+            controllers[1] = right;
+            rig = left != null ? left.parent : null;
+            for (int i = 0; i < 2; i++) drivers[i] = FindPoseDriver(controllers[i]);
+            reader.Hands = this;
+            gameObject.AddComponent<VrHandSkeleton>().Init(this, reader);
+            var ink = gameObject.AddComponent<VrFingerInk>();
+            ink.Init(owner, reader, this);
+            FingerInk = ink;
+            gameObject.AddComponent<VrHandButtons>().Init(owner, reader, this, ink);
+            gameObject.AddComponent<VrHandTeleport>().Init(this, reader);
+        }
+
+        public VrFingerInk FingerInk { get; private set; }
+
+        /// <summary>
+        /// Mientras sea true (p. ej. leyendo un libro en la mano), el pellizco de la mano libre no camina: llega como gatillo para
+        /// pellizcar la esquina de la hoja o apretar botones. Lo pone quien lo necesita; se lee al empezar cada pellizco.
+        /// </summary>
+        public static bool WalkBlocked { get; set; }
+
+        private void OnDisable()
+        {
+            if (PlatformDetector.HandsActive) Apply(false);
+        }
+
+        /// <summary>El driver viejo de pose del control (sin referenciar su ensamblado).</summary>
+        private static Behaviour FindPoseDriver(Transform controller)
+        {
+            if (controller == null) return null;
+            foreach (Behaviour behaviour in controller.GetComponents<Behaviour>())
+                if (behaviour.GetType().Name == "TrackedPoseDriver") return behaviour;
+            return null;
+        }
+
+        private void Update()
+        {
+            if (!PlatformDetector.IsVR || rig == null) return;
+            FindSubsystem();
+            bool anyHand = subsystem != null && subsystem.running && (subsystem.leftHand.isTracked || subsystem.rightHand.isTracked);
+            bool anyController = ControllerTracked(XRNode.LeftHand) || ControllerTracked(XRNode.RightHand);
+            SelectMode(anyHand, anyController);
+            if (!PlatformDetector.HandsActive) return;
+
+            Camera head = Camera.main;
+            if (head == null) return;
+            Vector3 headLocal = rig.InverseTransformPoint(head.transform.position);
+            Vector3 headForward = rig.InverseTransformDirection(head.transform.forward);
+            UpdateHand(false, headLocal, headForward);
+            UpdateHand(true, headLocal, headForward);
+            StepTwoHands();
+        }
+
+        /// <summary>Gestos de dos manos (opción B): tocar el dorso con el índice de la otra mano, juntar y separar las palmas, el marco.</summary>
+        private void StepTwoHands()
+        {
+            Hand left = Get(false), right = Get(true);
+            handEvents |= HandGestureMath.StepTwoHands(left.Sample, left.Tracked, right.Sample, right.Tracked, ref twoHands, Time.unscaledTime);
+        }
+
+        private void FindSubsystem()
+        {
+            if (subsystem != null && subsystem.running) return;
+            if (Time.unscaledTime < nextSearch) return;
+            nextSearch = Time.unscaledTime + 1f;
+            SubsystemManager.GetSubsystems(Subsystems);
+            for (int i = 0; i < Subsystems.Count; i++)
+                if (Subsystems[i].running) { subsystem = Subsystems[i]; break; }
+        }
+
+        private static bool ControllerTracked(XRNode node)
+        {
+            UnityEngine.XR.InputDevice device = InputDevices.GetDeviceAtXRNode(node);
+            return device.isValid && (device.characteristics & InputDeviceCharacteristics.Controller) != 0
+                   && device.TryGetFeatureValue(UnityEngine.XR.CommonUsages.isTracked, out bool tracked) && tracked;
+        }
+
+        private void SelectMode(bool anyHand, bool anyController)
+        {
+            // Manos si se ve alguna y ningun mando; mandos si hay alguno rastreado; sin nada, se queda como estaba.
+            bool want = anyController ? false : anyHand || PlatformDetector.HandsActive;
+            if (want != wantHands) { wantHands = want; wantSince = Time.unscaledTime; }
+            if (want == PlatformDetector.HandsActive || Time.unscaledTime - wantSince < SwitchSeconds) return;
+            Apply(want);
+            Debug.Log($"[VrHandInput] Entrada: {(want ? "manos" : "mandos")} (mano rastreada {anyHand}, mando rastreado {anyController}).");
+        }
+
+        private void Apply(bool handsOn)
+        {
+            PlatformDetector.HandsActive = handsOn;
+            for (int i = 0; i < 2; i++)
+            {
+                if (drivers[i] != null) drivers[i].enabled = !handsOn;
+                Hand hand = hands[i];
+                hand.Grip = false;
+                hand.Trigger = 0f;
+                hand.Stick = Vector2.zero;
+                hand.StickActive = false;
+                hand.Run = false;
+                hand.Pinch = PinchUse.None;
+                hand.Gesture = default;
+                hand.Placed = false;
+                hand.Near = null;
+            }
+            twoHands = TwoHandState.Initial;
+            handEvents = HandEvent.None;
+            // Los brazos modelados siguen a los mandos o, con manos, a la muñeca y los dedos reales (VrArmsRig, KI-172).
+            if (HasArmsModel) arms.enabled = true;
+            if (handsOn) Hud.Notify("vrhands", "Manos: puño = agarrar · pellizco = usar · mano izquierda: pellizco y arrastrar = caminar (más lejos: correr), señalar = teletransporte", 10f);
+        }
+
+        private void UpdateHand(bool right, Vector3 headLocal, Vector3 headForward)
+        {
+            Hand hand = Get(right);
+            XRHand source = right ? subsystem.rightHand : subsystem.leftHand;
+            Process(right, source.isTracked && Read(source, hand), headLocal, headForward);
+        }
+
+        /// <summary>
+        /// [Harness] Fuente de manos falsa: arma la instancia sin jugador ni subsistema (no cambia de modo ni toca la escena) para
+        /// pasarle muestras con <see cref="Feed"/>. Ver <c>HarnessPlaySmoke.CheckVrHands</c>.
+        /// </summary>
+        public void InitProbe(Transform left, Transform right)
+        {
+            controllers[0] = left;
+            controllers[1] = right;
+            rig = left != null ? left.parent : null;
+        }
+
+        /// <summary>[Harness] Procesa una muestra como si viniera del visor (tracked = false simula perder el rastreo).</summary>
+        public void Feed(bool right, in HandSample sample, bool tracked, Vector3 headLocal, Vector3 headForward)
+        {
+            if (tracked) Get(right).Sample = sample;
+            Process(right, tracked, headLocal, headForward);
+        }
+
+        private void Process(bool right, bool tracked, Vector3 headLocal, Vector3 headForward)
+        {
+            Hand hand = Get(right);
+            hand.Tracked = tracked;
+            if (!hand.Tracked)
+            {
+                // Sin rastreo: nada se usa ni camina, pero lo agarrado se queda en la mano.
+                hand.Trigger = 0f;
+                hand.Stick = Vector2.zero;
+                hand.StickActive = false;
+                hand.Run = false;
+                hand.PinchSeenAt = -10f; // el margen de caminar no cruza una perdida de rastreo: si vuelve abierta, no camina
+                hand.Placed = false;
+                hand.Near = null;
+                return;
+            }
+
+            HandGestureState previous = hand.Gesture;
+            hand.Gesture = HandGestureMath.Evaluate(hand.Sample, previous);
+
+            // Pose de mando virtual.
+            Transform controller = controllers[right ? 1 : 0];
+            Vector3 palm = HandGestureMath.Palm(hand.Sample);
+            float dt = Mathf.Max(Time.unscaledDeltaTime, 1e-4f);
+            Vector3 velocity = hand.Placed ? (palm - hand.LastPalm) / dt : Vector3.zero;
+            hand.PalmVelocity = hand.Placed ? Vector3.Lerp(hand.PalmVelocity, velocity, 1f - Mathf.Exp(-20f * dt)) : Vector3.zero;
+            hand.LastPalm = palm;
+
+            // «Soltar un ave»: abrir la mano con la palma hacia arriba subiendola suave deja flotando lo agarrado. Va antes que el
+            // interactor (orden -80), asi el soltar de siempre ya no encuentra nada que dejar caer o arrojar.
+            if (previous.Fist && !hand.Gesture.Fist && interactor != null && interactor.VrHandHoldsOther(right)
+                && HandGestureMath.IsFloatRelease(rig.TransformDirection(HandGestureMath.PalmNormal(hand.Sample, right)),
+                    rig.TransformDirection(hand.PalmVelocity)))
+            {
+                if (interactor.ReleaseFloating(right)) Debug.Log("[VrHandInput] Soltar un ave: queda flotando.");
+            }
+            Quaternion rotation = HandGestureMath.GripRotation(hand.Sample);
+            float k = hand.Placed ? 1f - Mathf.Exp(-PoseSharpness * Time.unscaledDeltaTime) : 1f;
+            // Con pluma, lápiz o pincel el mando virtual (donde agarre pone el punto de pinza de la herramienta) va entre las yemas del
+            // pulgar y el índice, no en la palma: la herramienta queda en la pinza de los dedos reales (manos5).
+            Vector3 hold = HoldsPen(right) ? HandGestureMath.PenPinch(hand.Sample) : palm;
+            if (controller != null)
+            {
+                controller.localPosition = Vector3.Lerp(controller.localPosition, hold, k);
+                controller.localRotation = Quaternion.Slerp(controller.localRotation, rotation, k);
+            }
+
+            // Rayo de apuntado: suavizado fuerte quieto, casi sin retraso moviendose.
+            Vector3 aim = rig.TransformDirection(HandGestureMath.AimDirection(headLocal, headForward, right, hand.Sample.IndexKnuckle));
+            if (hand.Placed)
+            {
+                float rate = Vector3.Angle(hand.AimDirection, aim) / Mathf.Max(Time.unscaledDeltaTime, 1e-4f);
+                float sharp = Mathf.Lerp(5f, 35f, Mathf.InverseLerp(10f, 120f, rate));
+                aim = Vector3.Slerp(hand.AimDirection, aim, 1f - Mathf.Exp(-sharp * Time.unscaledDeltaTime));
+            }
+            hand.AimDirection = aim;
+            hand.AimOrigin = rig.TransformPoint(hand.Sample.IndexKnuckle) - aim * RayBack;
+            hand.IndexTip = rig.TransformPoint(hand.Sample.IndexTip);
+            hand.PinchPoint = rig.TransformPoint((hand.Sample.IndexTip + hand.Sample.ThumbTip) * 0.5f);
+            hand.Placed = true;
+            bool main = right == MainRight;
+            bool busy = interactor != null && interactor.IsHandOccupied(right);
+
+            // Pellizco del indice: se decide al empezar que es y se mantiene hasta soltar. Agarrar es solo cerrar la mano
+            // (KI-179); en la mano que no es la principal el pellizco es el joystick de caminar (KI-174).
+            if (hand.Gesture.IndexPinch) hand.PinchSeenAt = Time.unscaledTime;
+            if (!hand.Gesture.IndexPinch)
+            {
+                if (hand.Pinch != PinchUse.Walk || Time.unscaledTime - hand.PinchSeenAt > WalkGrace) hand.Pinch = PinchUse.None;
+            }
+            else if (!previous.IndexPinch && hand.Pinch != PinchUse.Walk)
+            {
+                if (!right && HandGestureMath.IsPalmFacing(hand.Sample, false, headLocal))
+                {
+                    hand.Pinch = PinchUse.Menu;
+                    menuPressed = true;
+                }
+                else if (!main && !busy && !WalkBlocked) hand.Pinch = PinchUse.Walk;
+                else hand.Pinch = PinchUse.Trigger;
+            }
+            hand.Grip = hand.Gesture.Fist;
+            hand.Trigger = hand.Pinch == PinchUse.Trigger ? 1f : 0f;
+
+            // Joysticks virtuales anclados donde empezo el gesto: caminar = pellizco del indice en el aire (mano libre);
+            // girar / saltar / agacharse = pellizco del mayor de la mano principal (costados y altura).
+            bool walk = hand.Pinch == PinchUse.Walk;
+            if (walk || (main && hand.Gesture.MiddlePinch))
+            {
+                if (!hand.StickActive) { hand.StickActive = true; hand.StickAnchor = palm; }
+                hand.Stick = HandGestureMath.VirtualStick(hand.StickAnchor, palm, headForward, !walk);
+                hand.Run = walk && HandGestureMath.StickRun(hand.StickAnchor, palm);
+            }
+            else
+            {
+                hand.StickActive = false;
+                hand.Stick = Vector2.zero;
+                hand.Run = false;
+            }
+
+            // Agarre cercano: si la palma esta al lado de algo agarrable, el rayo de esa mano apunta ahi (asi el puño lo agarra
+            // por el camino de siempre y se ve resaltado). Antes el rayo salia del nudillo hacia adelante
+            // y casi nunca pasaba por lo que tocaba la mano (KI-172).
+            bool keep = hand.Grip && hand.Near != null && !busy;
+            if (!keep) hand.Near = busy || walk || hand.Gesture.Point ? null : FindNear(rig.TransformPoint(palm));
+            if (hand.Near != null && hand.Near.enabled && hand.Near.gameObject.activeInHierarchy)
+            {
+                Vector3 from = rig.TransformPoint(palm);
+                Vector3 target = NearestPoint(hand.Near, from);
+                Vector3 toward = target - from;
+                Vector3 dir = toward.sqrMagnitude > 1e-6f ? toward.normalized : hand.AimDirection;
+                hand.AimDirection = dir;
+                hand.AimOrigin = target - dir * NearBack;
+                if (hand.Near != lastHinted && Time.unscaledTime >= nextHint && interactor != null)
+                {
+                    lastHinted = hand.Near;
+                    nextHint = Time.unscaledTime + 4f;
+                    Hud.Notify("vrgrab", "Cerrá la mano para agarrar", 2f);
+                }
+            }
+            else hand.Near = null;
+        }
+
+        private readonly GameObject[] penItem = new GameObject[2];
+        private readonly bool[] penHeld = new bool[2];
+
+        /// <summary>True si esa mano lleva una herramienta de dibujo (pluma, lápiz, pincel). Se mira una vez por objeto.</summary>
+        private bool HoldsPen(bool right)
+        {
+            if (interactor == null) return false;
+            interactor.GetVrGripVisual(right, out GameObject item, out bool remote, out _);
+            int i = right ? 1 : 0;
+            if (item != penItem[i])
+            {
+                penItem[i] = item;
+                penHeld[i] = item != null && item.TryGetComponent(out World.PhysicalTool tool) && tool.Kind == World.PhysicalTool.ToolKind.Pen;
+            }
+            return penHeld[i] && !remote;
+        }
+
+        /// <summary>True si la mano derecha es la principal (la de la herramienta); la otra camina y se teletransporta.</summary>
+        public bool MainRight => reader == null || reader.VrMainRight;
+
+        /// <summary>Lo agarrable mas cercano a la palma dentro de <see cref="NearRadius"/> (null si no hay).</summary>
+        private Collider FindNear(Vector3 point)
+        {
+            int count = Physics.OverlapSphereNonAlloc(point, NearRadius, nearHits, ~0, QueryTriggerInteraction.Collide);
+            Transform self = transform;
+            Collider best = null;
+            float bestDistance = float.MaxValue;
+            for (int i = 0; i < count; i++)
+            {
+                Collider c = nearHits[i];
+                if (c.transform.IsChildOf(self)) continue;
+                bool grabbable = c.GetComponentInParent<IInteractable>() != null
+                                 || (c.attachedRigidbody != null && !c.attachedRigidbody.isKinematic && !c.isTrigger);
+                if (!grabbable) continue;
+                float distance = (NearestPoint(c, point) - point).sqrMagnitude;
+                if (distance < bestDistance) { bestDistance = distance; best = c; }
+            }
+            return best;
+        }
+
+        private static Vector3 NearestPoint(Collider c, Vector3 point)
+        {
+            bool exact = c is BoxCollider || c is SphereCollider || c is CapsuleCollider || (c is MeshCollider mesh && mesh.convex);
+            return exact ? c.ClosestPoint(point) : c.bounds.ClosestPoint(point);
+        }
+
+        private static bool Read(XRHand source, Hand hand)
+        {
+            for (int i = 0; i < JointCount; i++)
+                if (source.GetJoint(XRHandJointIDUtility.FromIndex(i)).TryGetPose(out Pose pose)) hand.Joints[i] = pose.position;
+            HandSample s = default;
+            bool ok = Pick(source, XRHandJointID.Wrist, out s.Wrist)
+                      && Pick(source, XRHandJointID.ThumbTip, out s.ThumbTip)
+                      && Pick(source, XRHandJointID.IndexTip, out s.IndexTip)
+                      && Pick(source, XRHandJointID.MiddleTip, out s.MiddleTip)
+                      && Pick(source, XRHandJointID.RingTip, out s.RingTip)
+                      && Pick(source, XRHandJointID.LittleTip, out s.LittleTip)
+                      && Pick(source, XRHandJointID.IndexProximal, out s.IndexKnuckle)
+                      && Pick(source, XRHandJointID.MiddleProximal, out s.MiddleKnuckle)
+                      && Pick(source, XRHandJointID.RingProximal, out s.RingKnuckle)
+                      && Pick(source, XRHandJointID.LittleProximal, out s.LittleKnuckle)
+                      && Pick(source, XRHandJointID.MiddleIntermediate, out s.MiddleMid);
+            if (ok) hand.Sample = s;
+            return ok;
+        }
+
+        private static bool Pick(XRHand source, XRHandJointID id, out Vector3 position)
+        {
+            bool ok = source.GetJoint(id).TryGetPose(out Pose pose);
+            position = pose.position;
+            return ok;
+        }
+    }
+}

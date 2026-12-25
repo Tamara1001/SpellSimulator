@@ -1,0 +1,508 @@
+diff --git a/Assets/_Project/Editor/Map/CanvasDesigns.Practice.cs b/Assets/_Project/Editor/Map/CanvasDesigns.Practice.cs
+index 68c751f..e9f6d08 100644
+--- a/Assets/_Project/Editor/Map/CanvasDesigns.Practice.cs
++++ b/Assets/_Project/Editor/Map/CanvasDesigns.Practice.cs
+@@ -16,21 +16,21 @@ namespace SpellSimulator.EditorTools.Map
+         // Angulos (grados desde el centro del lago, 0 = +X) de las zonas de la orilla y su cartel.
+         private static readonly (float angle, string title, string hint)[] LakeSpots =
+         {
+-            (40f, "Orilla este", "Practica agua y hielo\nfrente al lago"),
+-            (85f, "Muelle norte", "Dibuja un sello y\nmira como mueve el agua"),
+-            (140f, "Orilla oeste", "Zona de practica:\nviento sobre el agua"),
+-            (200f, "Playa del lago", "Prueba el rayo\ncerca del agua"),
+-            (270f, "Orilla sur", "Zona de practica\ntranquila"),
++            (40f, "Orilla este", "Agua y hielo\nfrente al lago"),
++            (85f, "Muelle norte", "Un sello\nmueve el agua"),
++            (140f, "Orilla oeste", "Viento sobre\nel agua"),
++            (200f, "Playa del lago", "Probá el rayo\ncerca del agua"),
++            (270f, "Orilla sur", "Práctica\ntranquila"),
+             (325f, "Piedras del lago", "Fuego y vapor:\ncuidado con el pasto"),
+         };
+ 
+         // Zonas junto a senderos: (desde, hasta, t sobre la recta, texto).
+         private static readonly (int route, float t, string title, string hint)[] PathSpots =
+         {
+-            (0, 0.45f, "Camino al lago", "Practica en el camino:\ndibuja y lanza"),
+-            (0, 0.75f, "Mirador", "Un lienzo para probar\nglifos nuevos"),
+-            (1, 0.4f, "Camino al campo", "Zona de practica\njunto al sendero"),
+-            (1, 0.8f, "Entrada del campo", "Aqui empieza el campo\nde practica"),
++            (0, 0.45f, "Camino al lago", "Dibujá y lanzá"),
++            (0, 0.75f, "Mirador", "Probá glifos\nnuevos"),
++            (1, 0.4f, "Camino al campo", "Práctica junto\nal sendero"),
++            (1, 0.8f, "Entrada del campo", "Acá empieza\nel campo de práctica"),
+         };
+ 
+         private const float ZoneClearRadius = 3.4f;
+@@ -256,8 +256,10 @@ namespace SpellSimulator.EditorTools.Map
+             label.enableAutoSizing = true;
+             label.fontSizeMin = 0.2f;
+             label.fontSizeMax = 0.7f;
++            label.textWrappingMode = TMPro.TextWrappingModes.NoWrap; // textos23: los saltos van escritos; el auto-size achica hasta que entren
+             label.color = SignInk;
+-            label.text = $"<b>{title}</b>\n{hint}";
++            label.spriteAsset = AssetDatabase.LoadAssetAtPath<TMPro.TMP_SpriteAsset>(InfoIconsBuilder.SpriteAssetPath);
++            label.text = SpellSimulator.UI.ControlScheme.ToRich($"<b>{title}</b>\n{hint}"); // textos23: teclas en rojo
+             // iconos23: ícono de la zona o del objeto a la izquierda del tablero (SignIconMath por el nombre); el texto se corre a la derecha.
+             float iconWidth = SignIcons.Add(go, material, new Vector3(0f, 1.45f, 0f), 1.0f, 0.55f, -0.025f);
+             if (iconWidth > 0f)
+diff --git a/Assets/_Project/Editor/Map/MapLab.cs b/Assets/_Project/Editor/Map/MapLab.cs
+index 7a381a2..d580a20 100644
+--- a/Assets/_Project/Editor/Map/MapLab.cs
++++ b/Assets/_Project/Editor/Map/MapLab.cs
+@@ -1424,7 +1424,7 @@ namespace SpellSimulator.EditorTools.Map
+             // palancas17: en VR se agarra y se mueve hasta el tope (abajo, hacia quien llega, = sin daño); en PC E o clic y arrastrar.
+             go.AddComponent<SpellSimulator.World.PullLever>().Configure(handle.transform, SpellSimulator.World.NoDamageLever.OffAngle,
+                 SpellSimulator.World.NoDamageLever.OnAngle, new Vector3(0f, 0.44f, 0f));
+-            CanvasDesigns.Sign(root, material, "Sign_NoDamage", at + go.transform.right * 0.9f, toNexus.normalized, "Sin daño", "Bajala: sin daño · subila: con daño");
++            CanvasDesigns.Sign(root, material, "Sign_NoDamage", at + go.transform.right * 0.9f, toNexus.normalized, "Sin daño", "Bajala: sin daño\nSubila: con daño");
+         }
+ 
+         private static void EntranceSign(Transform root, Material material)
+@@ -1447,11 +1447,7 @@ namespace SpellSimulator.EditorTools.Map
+                 at = root.position + dir * (PlatformRadius + SignOutside) + side * SignSideOffset;
+             }
+             CanvasDesigns.Sign(root, material, SignName, at, dir, "Laboratorio",
+-                "Probá hechizos y medí qué pasa.\n" +
+-                "<size=80%>1 Elegí un hechizo y ajustá los controles\n" +
+-                "2 Mirá la vista previa en el atril\n" +
+-                "3 Tocá LANZAR\n" +
+-                "4 Mirá el resultado con los lentes</size>");
++                "1 Elegí un hechizo\n2 Ajustá los controles\n3 Tocá LANZAR\n4 Mirá con los lentes");
+         }
+ 
+         // ---------------------------------------------------------------- pista, manga y fogon
+diff --git a/Assets/_Project/Editor/Map/MapStructures.Archive.cs b/Assets/_Project/Editor/Map/MapStructures.Archive.cs
+index 95511cf..60c1f8a 100644
+--- a/Assets/_Project/Editor/Map/MapStructures.Archive.cs
++++ b/Assets/_Project/Editor/Map/MapStructures.Archive.cs
+@@ -597,15 +597,15 @@ namespace SpellSimulator.EditorTools.Map
+ 
+             // Afuera de la entrada, al oeste del camino, de cara a quien llega por el (rumbo de salida del camino: (0.51, 0.86)).
+             CanvasDesigns.Sign(t, lit, "Sign_Archive_0", t.TransformPoint(new Vector3(ArcWelcomeSign.x, 0f, ArcWelcomeSign.y)), t.TransformDirection(new Vector3(0.8f, 0f, 0.6f).normalized),
+-                Title("Archivo"), "Libros, signos y práctica.\nElegí un arco para ir a un campo:\nagua (oeste), fuego (suroeste),\ntierra (este), viento (noreste).\nTiendas: por el sur.");
++                Title("Archivo"), "Libros, signos y práctica.\nAgua: oeste · Fuego: suroeste\nTierra: este · Viento: noreste\nTiendas: sur");
+             CanvasDesigns.Sign(t, lit, "Sign_Archive_1", Outer(ArcVariantsAngle), Inward(ArcVariantsAngle),
+-                Title("Variantes y parientes"), "Leé el libro del atril.\nCalcá la plantilla y lanzá la\n<b>luz</b> a la lámpara del rincón.\nQueda prendida para siempre.");
++                Title("Variantes y parientes"), "Leé el libro del atril.\nCalcá y lanzá la <b>luz</b>\na la lámpara del rincón");
+             CanvasDesigns.Sign(t, lit, "Sign_Archive_2", Outer(ArcMotionSignAngle), Inward(ArcMotionSignAngle),
+-                Title("Signos del movimiento"), "Calcá la plantilla y lanzá:\n<b>levitar</b> sube la caja y\n<b>dispersión</b> vuela las plumas.\n¿Llegan a la canasta?");
++                Title("Signos del movimiento"), "Calcá y lanzá:\n<b>levitar</b> sube la caja,\n<b>dispersión</b> vuela plumas.\n¿Llegan a la canasta?");
+             CanvasDesigns.Sign(t, lit, "Sign_Archive_3", Outer(ArcShapeAngle), Inward(ArcShapeAngle),
+-                Title("Dar forma a la magia"), "Calcá la plantilla y lanzá:\n<b>columna</b>, <b>región</b> y <b>aplastar</b>\nsobre la arena y las estacas.");
++                Title("Dar forma a la magia"), "Calcá y lanzá:\n<b>columna</b>, <b>región</b> y\n<b>aplastar</b> sobre la arena");
+             CanvasDesigns.Sign(t, lit, "Sign_Archive_4", t.TransformPoint(ArcAt(8.2f, ArcRareAngle, 0f)), Inward(ArcRareAngle),
+-                Title("Signos raros"), "Diez signos poco comunes.\nLeelos con calma: varios\nse entienden mejor\ncombinados.");
++                Title("Signos raros"), "Diez signos poco comunes.\nVarios se entienden\nmejor combinados");
+         }
+     }
+ }
+diff --git a/Assets/_Project/Editor/Map/MapStructures.FireField.cs b/Assets/_Project/Editor/Map/MapStructures.FireField.cs
+index e1700d8..d544907 100644
+--- a/Assets/_Project/Editor/Map/MapStructures.FireField.cs
++++ b/Assets/_Project/Editor/Map/MapStructures.FireField.cs
+@@ -201,12 +201,12 @@ namespace SpellSimulator.EditorTools.Map
+             // 6. Carteles: el primero en la entrada (se lee al llegar), los otros dos a la izquierda, de cara al centro.
+             Vector2 s1 = gateDir * 4.7f + gatePerp * 1.5f;
+             CanvasDesigns.Sign(t, lit, "Sign_FireField_1", t.TransformPoint(new Vector3(s1.x, 0f, s1.y)), t.TransformDirection(new Vector3(gateDir.x, 0f, gateDir.y)),
+-                $"<color={FireTitleColor}>Campo de fuego</color>", "Dibujá el círculo con el signo\nde <b>Fuego</b> en el piso (en el\ncentro, sin ceniza) o en un\npapel, y cerralo: se enciende.");
++                $"<color={FireTitleColor}>Campo de fuego</color>", "Dibujá <b>Fuego</b> en el\ncírculo del piso o en\nun papel y cerralo:\nse enciende");
+             Vector3 ToCenter(float x, float z) => t.TransformDirection(new Vector3(-x, 0f, -z).normalized);
+             CanvasDesigns.Sign(t, lit, "Sign_FireField_2", t.TransformPoint(new Vector3(-4.5f, 0f, 1.7f)), ToCenter(-4.5f, 1.7f),
+-                $"<color={FireTitleColor}>Llama y brasas</color>", "Fuego + <b>columna</b>: una llama\ndirigida. Fuego + <b>dispersión</b>:\nun abanico de brasas que\nprende los blancos.");
++                $"<color={FireTitleColor}>Llama y brasas</color>", "Fuego + <b>columna</b>:\nuna llama dirigida.\nFuego + <b>dispersión</b>:\nbrasas en abanico");
+             CanvasDesigns.Sign(t, lit, "Sign_FireField_3", t.TransformPoint(new Vector3(-3.0f, 0f, -3.9f)), ToCenter(-3.0f, -3.9f),
+-                $"<color={FireTitleColor}>Cuidado</color>", "El fuego prende el pasto y la\nmadera; el <b>agua</b> lo apaga.\nTinta más larga = fuego más\nfuerte. Hay agua en la entrada.");
++                $"<color={FireTitleColor}>Cuidado</color>", "El fuego prende pasto\ny madera; el <b>agua</b> lo apaga.\nMás tinta, más fuego.\nHay agua en la entrada");
+         }
+     }
+ }
+diff --git a/Assets/_Project/Editor/Map/MapStructures.WindField.cs b/Assets/_Project/Editor/Map/MapStructures.WindField.cs
+index beb9e92..1265f22 100644
+--- a/Assets/_Project/Editor/Map/MapStructures.WindField.cs
++++ b/Assets/_Project/Editor/Map/MapStructures.WindField.cs
+@@ -99,11 +99,11 @@ namespace SpellSimulator.EditorTools.Map
+             // Carteles (titulo en celeste).
+             Vector3 Dir(float x, float z) => t.TransformDirection(new Vector3(x, 0f, z).normalized);
+             CanvasDesigns.Sign(t, lit, "Sign_WindField_1", t.TransformPoint(new Vector3(-4.2f, 0f, -4.6f)), Dir(-1.3f, 1.8f),
+-                WfTitle("Campo de viento"), "Dibujá el círculo con el signo\nde <b>Viento</b>: sopla hacia\nadelante. Mirá cómo giran las\nveletas y se inflan las mangas.");
++                WfTitle("Campo de viento"), "Dibujá <b>Viento</b> en\nel círculo: sopla\nhacia adelante. Mirá\nveletas y mangas");
+             CanvasDesigns.Sign(t, lit, "Sign_WindField_2", t.TransformPoint(new Vector3(-4.4f, 0f, 0.6f)), Dir(1f, -0.1f),
+-                WfTitle("Formas del viento"), "Viento + <b>columna</b>: ráfaga que\nempuja las cajas.\nViento + <b>levitación</b>: sostiene\nlos objetos en el aire.");
++                WfTitle("Formas del viento"), "Viento + <b>columna</b>:\nráfaga que empuja.\nViento + <b>levitación</b>:\nsostiene en el aire");
+             CanvasDesigns.Sign(t, lit, "Sign_WindField_3", t.TransformPoint(new Vector3(4.4f, 0f, 0f)), Dir(-1f, -0.1f),
+-                WfTitle("Para probar"), "Empujá las hojas y las plumas\ny agitá la ropa tendida.");
++                WfTitle("Para probar"), "Empujá hojas y plumas\ny agitá la ropa tendida");
+         }
+ 
+         private static string WfTitle(string text) => $"<color=#{ColorUtility.ToHtmlStringRGB(WfSky)}>{text}</color>";
+diff --git a/Assets/_Project/Editor/Map/MapStructures.cs b/Assets/_Project/Editor/Map/MapStructures.cs
+index 660fb4b..301bc28 100644
+--- a/Assets/_Project/Editor/Map/MapStructures.cs
++++ b/Assets/_Project/Editor/Map/MapStructures.cs
+@@ -465,7 +465,7 @@ namespace SpellSimulator.EditorTools.Map
+             FixedCanvas(t, "Slate_Watchtower", t.TransformPoint(new Vector3(-edge + 0.1f, deck + 1.3f, -0.6f)), t.rotation * Quaternion.LookRotation(Vector3.left),
+                 1f, 0.7f, EmissionSide.AwayFromViewer);
+             CanvasDesigns.Sign(t, lit, "Sign_Struct_Watchtower", t.TransformPoint(new Vector3(1.9f, 0f, zTop + run + 0.6f)), t.forward,
+-                "Torre de vigía", "Subí por la rampa: altura,\nportal y runas de piedra.");
++                "Torre de vigía", "Subí por la rampa:\naltura, portal\ny runas de piedra");
+         }
+ 
+         // ---------------------------------------------------------------- cabanas
+@@ -604,7 +604,7 @@ namespace SpellSimulator.EditorTools.Map
+             Matrix4x4 bookAt = lectern * Matrix4x4.TRS(new Vector3(0f, 1.17f, 0f), Quaternion.Euler(-25f, 0f, 0f), Vector3.one);
+             if (!string.IsNullOrEmpty(bookId)) Book(t, bookId, t.TransformPoint(bookAt.GetColumn(3)), t.rotation * bookAt.rotation);
+             CanvasDesigns.Sign(t, lit, "Sign_Struct_" + name, t.TransformPoint(new Vector3(2.3f, 0f, 3.4f)), t.forward,
+-                title, string.IsNullOrEmpty(bookId) ? "Mesa con tinta\ny papeles." : "Mesa con tinta, papeles\ny un libro de hechizos.");
++                title, string.IsNullOrEmpty(bookId) ? "Mesa con tinta\ny papeles" : "Mesa con tinta,\npapeles y un libro");
+         }
+ 
+         // Plan de estructuras #3 (cabañas): colores y piezas.
+@@ -906,7 +906,7 @@ namespace SpellSimulator.EditorTools.Map
+             light.shadows = LightShadows.None;
+ 
+             CanvasDesigns.Sign(t, lit, "Sign_Struct_Cave", t.TransformPoint(new Vector3(3.6f, 0f, 6.2f)), t.forward,
+-                "Cueva", "Portal, tinta y runas\nde metal en la cámara.");
++                "Cueva", "Portal, tinta\ny runas de metal\nen la cámara");
+         }
+ 
+         // ---------------------------------------------------------------- peñascos
+@@ -1275,7 +1275,7 @@ namespace SpellSimulator.EditorTools.Map
+             BuildPortal(t, "field-circle", new Vector3(0f, max + 0.15f, 0f), 0f, PortalBase.Terrain);
+             StandBook(t, "portals-valley", new Vector2(-1.9f, -1.9f), Vector2.zero);
+             CanvasDesigns.Sign(t, lit, "Sign_Struct_StoneCircle", t.TransformPoint(new Vector3(2.6f, 0f, 6.4f)), t.forward,
+-                "Círculo de piedras", "Dibujá el sello del portal\nen la placa para viajar.");
++                "Círculo de piedras", "Dibujá el sello\ndel portal en la placa\npara viajar");
+         }
+ 
+         // ---------------------------------------------------------------- santuario
+@@ -1380,7 +1380,7 @@ namespace SpellSimulator.EditorTools.Map
+ 
+             StandBook(t, "spells-crystal", new Vector2(3.4f, -2.3f), new Vector2(0.5f, 0f));
+             CanvasDesigns.Sign(t, lit, "Sign_Struct_Shrine", t.TransformPoint(new Vector3(-2.6f, 0f, 2.6f)), t.forward,
+-                "Santuario", "Dejá en el círculo runas gastadas\no papeles: el altar te da otros.\nEl relicario guarda una runa de oro.");
++                "Santuario", "Dejá runas gastadas\no papeles en el círculo:\nel altar te da otros.\nEl relicario: runa de oro");
+         }
+ 
+         // ---------------------------------------------------------------- puesto de suministros
+@@ -1419,7 +1419,7 @@ namespace SpellSimulator.EditorTools.Map
+             var runeChest = Chest(t, "SupplyChest_Stone", new Vector3(0.6f, counter, 0.15f), 0f, false, out float runeTop);
+             Supply(runeChest, MapContraptions.CreateRune(RuneKind.Stone, "RuneTemplate_Stone", runeChest.position, lit), runeTop + 0.07f, StoneCooldown, 2, "stall-stone");
+             CanvasDesigns.Sign(t, lit, "Sign_Struct_SupplyStall", t.TransformPoint(new Vector3(2.4f, 0f, 1.6f)), t.forward,
+-                "Puesto de suministros", "Papeles y runas de piedra:\nse reponen solos con el tiempo.");
++                "Suministros", "Papeles y runas\nde piedra: se reponen\ncon el tiempo");
+         }
+ 
+         // ---------------------------------------------------------------- taller de piedra (tutorial de tierra)
+@@ -1467,13 +1467,13 @@ namespace SpellSimulator.EditorTools.Map
+             // Carteles a los lados del patio, de cara al centro.
+             Vector3 toLeft = t.right, toRight = -t.right;
+             CanvasDesigns.Sign(t, lit, "Sign_EarthShop_1", t.TransformPoint(new Vector3(-3.9f, 0f, 0.8f)), toLeft,
+-                "1 · Roca", "Dibujá <b>Tierra</b> en el suelo\ny cerrá el anillo: crece una\nroca. Anillo grande, roca grande.");
++                "1 · Roca", "<b>Tierra</b> en el suelo\ny cerrá el anillo:\ncrece una roca.\nAnillo grande, roca grande");
+             CanvasDesigns.Sign(t, lit, "Sign_EarthShop_2", t.TransformPoint(new Vector3(-3.9f, 0f, 3.0f)), toLeft,
+-                "2 · Muro y puente", "Tierra + <b>columna</b> en el suelo:\nun muro. En una pared: un\npuente. Con <b>convergencia</b> queda\nfijo; si no, se hunde a los 60 s.");
++                "2 · Muro y puente", "Tierra + <b>columna</b>:\nen el suelo, un muro;\nen una pared, un puente.\n<b>Convergencia</b>: queda fijo\n<size=80%>Si no, se hunde en 60 s</size>");
+             CanvasDesigns.Sign(t, lit, "Sign_EarthShop_3", t.TransformPoint(new Vector3(3.9f, 0f, 0.8f)), toRight,
+-                "3 · Lanzar y flotar", "Tierra + <b>región</b>: la roca sale\ndisparada. Con <b>levitación</b>\nqueda flotando: agarrala (E).");
++                "3 · Lanzar y flotar", "Tierra + <b>región</b>:\nla roca sale disparada.\nCon <b>levitación</b> flota:\nagarrala");
+             CanvasDesigns.Sign(t, lit, "Sign_EarthShop_4", t.TransformPoint(new Vector3(3.9f, 0f, 3.0f)), toRight,
+-                "4 · Romper", "Tierra + <b>crush</b> apuntado:\nla roca se hace polvo y el\nmurito queda con un hueco.\nAcostado en el pasto de afuera,\nhunde el suelo.\n<size=75%>No rompe libros ni portales.</size>");
++                "4 · Romper", "Tierra + <b>crush</b> apuntado:\nla roca se hace polvo\ny el murito se abre.\nEn el pasto, hunde el suelo\n<size=80%>No rompe libros ni portales</size>");
+         }
+ 
+         // ---------------------------------------------------------------- laboratorio del lago (tutorial avanzado de agua)
+@@ -1545,11 +1545,11 @@ namespace SpellSimulator.EditorTools.Map
+ 
+             Vector3 toLeft = t.right, toRight = -t.right;
+             CanvasDesigns.Sign(t, lit, "Sign_WaterLab_1", t.TransformPoint(new Vector3(-3.7f, 0f, 1.0f)), toLeft,
+-                "Laboratorio del lago", "Este caballete está <b>invertido</b>:\nel hechizo sale por detrás. Dibujá\nmirando al lago y giralo (E)\npara apuntar a las cajas.");
++                "Laboratorio del lago", "Caballete <b>invertido</b>:\nel hechizo sale por detrás.\nDibujá mirando al lago\ny giralo hacia las cajas");
+             CanvasDesigns.Sign(t, lit, "Sign_WaterLab_2", t.TransformPoint(new Vector3(3.7f, 0f, 0.4f)), toRight,
+-                "Ejercicio 1 · Columna", "Agua + <b>columna</b>: un chorro\nrecto. Dos columnas opuestas lo\nalargan. Con <b>convergencia</b>:\nchorro fino y fuerte.");
++                "1 · Columna", "Agua + <b>columna</b>:\nun chorro recto.\nDos opuestas lo alargan.\n<b>Convergencia</b>: más fino");
+             CanvasDesigns.Sign(t, lit, "Sign_WaterLab_3", t.TransformPoint(new Vector3(3.7f, 0f, 2.4f)), toRight,
+-                "Ejercicio 2 · Dispersión", "Agua + <b>dispersión</b>: lluvia en\nabanico. Un <b>pull</b> atrae\nel agua.");
++                "2 · Dispersión", "Agua + <b>dispersión</b>:\nlluvia en abanico.\nUn <b>pull</b> atrae el agua");
+         }
+ 
+         /// <summary>Caja del FBX multi-pieza (todas sus piezas visibles) en el espacio del modelo.</summary>
+diff --git a/Assets/_Project/Editor/Map/MapToys.cs b/Assets/_Project/Editor/Map/MapToys.cs
+index 145eb78..6db5ed5 100644
+--- a/Assets/_Project/Editor/Map/MapToys.cs
++++ b/Assets/_Project/Editor/Map/MapToys.cs
+@@ -225,7 +225,7 @@ namespace SpellSimulator.EditorTools.Map
+             t.gameObject.AddComponent<MeshRenderer>().sharedMaterial = lit;
+ 
+             CanvasDesigns.Sign(t, lit, "Sign_Bowling", t.TransformPoint(new Vector3(6.0f, 0f, 2.5f)), -t.right,
+-                "Bolos", "1 · Arriba: tierra + Orbe, una pelota\nde piedra que voltee los bolos.\n2 · Abajo: un muro que la desvíe\nhacia los otros bolos.");
++                "Bolos", "1 · Arriba: tierra + <b>orbe</b>,\nuna pelota que los voltee.\n2 · Abajo: un muro\nque la desvíe");
+         }
+ 
+         /// <summary>Seis bolos en triangulo (1-2-3) con la punta hacia la roca que llega por <paramref name="along"/> y su <see cref="BowlingPins"/>, que prende el farolito de <paramref name="guide"/>.</summary>
+diff --git a/Assets/_Project/Editor/Map/MapTutorial.cs b/Assets/_Project/Editor/Map/MapTutorial.cs
+index fcaf3bf..34eb113 100644
+--- a/Assets/_Project/Editor/Map/MapTutorial.cs
++++ b/Assets/_Project/Editor/Map/MapTutorial.cs
+@@ -205,7 +205,7 @@ namespace SpellSimulator.EditorTools.Map
+             handle.isStatic = false;
+             go.AddComponent<PullLever>().Configure(handle.transform, 0f, SkipLeverDownAngle, SkipLeverKnob);
+             // Cartel contra el parapeto, entre la palanca y la valla (torre23; antes en el poste del techo de al lado, en medio del paso).
+-            TerraceCard(parent, material, "Note_Tutorial_Skip", TerraceRules.SkipCardAngle, TowerBuilder.TerraceY, spawn - parent.position, "<b>E</b> · Saltear tutorial", "Ir directo al Nexo");
++            TerraceCard(parent, material, "Note_Tutorial_Skip", TerraceRules.SkipCardAngle, TowerBuilder.TerraceY, spawn - parent.position, "<b>Saltear tutorial</b>", "[E] en la palanca: al Nexo");
+         }
+ 
+         // ---------------------------------------------------------------- reja de la terraza
+@@ -502,9 +502,9 @@ namespace SpellSimulator.EditorTools.Map
+             // Carteles 2-5 (carteles.md), cada uno ANTES de lo que explica y de cara a quien llega por el camino (el 1 va con la palanca).
+             Vector3 spawn = SpawnPoint(parent) - o;
+             // torre23: parados contra el parapeto, al costado del camino y de su obstáculo (antes clavados en los postes del techo, en medio del paso).
+-            TerraceCard(parent, material, "Note_Tutorial_Move", TerraceRules.MoveCardAngle, y, spawn, "<b>WASD</b> · Caminar", "<b>Mouse</b> · Mirar");
+-            TerraceCard(parent, material, "Note_Tutorial_Crouch", CrouchCardAngle, y, CrouchCardViewer(y), "<b>C</b> · Agacharse", "Pasá bajo la viga");
+-            TerraceCard(parent, material, "Note_Tutorial_Jump", JumpCardAngle, y, JumpCardViewer(y), "<b>Espacio</b> · Saltar", "Pasá sobre el muro");
++            TerraceCard(parent, material, "Note_Tutorial_Move", TerraceRules.MoveCardAngle, y, spawn, "<b>Caminar</b> · [WASD]", "<b>Mirar</b> · [Mouse]");
++            TerraceCard(parent, material, "Note_Tutorial_Crouch", CrouchCardAngle, y, CrouchCardViewer(y), "<b>Agacharse</b>", "[C] · bajo la viga");
++            TerraceCard(parent, material, "Note_Tutorial_Jump", JumpCardAngle, y, JumpCardViewer(y), "<b>Saltar</b>", "[Espacio] · sobre el muro");
+         }
+ 
+         // ---------------------------------------------------------------- nivel 2: mover objetos
+@@ -539,15 +539,15 @@ namespace SpellSimulator.EditorTools.Map
+         /// <summary>Textos de los carteles del piso 2 (PC; en VR los cambia World.VrTutorialTexts por el nombre del cartel).</summary>
+         private static class FloorTwoText
+         {
+-            public const string Arrival1 = "Seguí los números: estaciones <b>1</b> a <b>5</b>";
+-            public const string Arrival2 = "Brilla la que sigue · <b>E</b> agarra · <b>Q</b> arroja";
+-            public const string Grab = "<b>1</b> · Agarrar y soltar\nApuntá y <b>E</b>: de cerca o de lejos (la maceta) · <b>E</b> otra vez: soltar";
+-            public const string Pin = "<b>2</b> · Dejá algo flotando en el cubo\nAgarralo y mantené <b>E</b> (un toque lo suelta)";
++            public const string Arrival1 = "<b>Estaciones 1 a 5</b>";
++            public const string Arrival2 = "Brilla la que sigue\n[E] agarra · [Q] arroja";
++            public const string Grab = "<b>1 · Agarrar y soltar</b>\nApuntá y [E]: agarrás\n[E] otra vez: soltás\nTambién de lejos";
++            public const string Pin = "<b>2 · Que flote en el cubo</b>\nAgarralo y mantené [E]\nUn toque lo suelta";
+             // piso2-23 (Tamara): el lienzo agarrado queda pegado a la mano; el cartel enseña a alejarlo y acercarlo (CanvasReachMath).
+-            public const string Upright = "<b>3</b> · Acomodá el lienzo\n<b>Rueda</b>: alejalo o acercalo (atrás del todo vuelve a la mano)\nLlevalo al fantasma · <b>Clic der.</b> + mouse: giralo · mantené <b>E</b>";
+-            public const string Target = "<b>4</b> · Tirá una caja a la diana\nDesde la alfombra del centro: <b>Q</b> arroja";
+-            public const string Pile1 = "<b>5</b> · Mové las cajas (<b>E</b>)";
+-            public const string Pile2 = "Despejá la bajada y seguí";
++            public const string Upright = "<b>3 · Acomodá el lienzo</b>\n[Rueda]: alejar o acercar\nAl mínimo vuelve a la mano\n[Clic der.] + mouse: girar\nAl fantasma: mantené [E]";
++            public const string Target = "<b>4 · Tirá a la diana</b>\nDesde la alfombra:\n[Q] arroja la caja";
++            public const string Pile1 = "<b>5 · Mové las cajas</b>";
++            public const string Pile2 = "[E] · despejá la bajada";
+         }
+ 
+         // pisos22 (Tamara, 2026-12-09; Docs/Torre/v3c/piso2.svg): como la escena vieja, las estaciones siguen la baranda del hueco, del lado de
+@@ -945,14 +945,14 @@ namespace SpellSimulator.EditorTools.Map
+         /// </summary>
+         private static class StationText
+         {
+-            public const string Table1 = "<b>1</b> · Pluma y tinta";
+-            public const string Table2 = "<b>E</b>: agarrá la pluma · apuntá al tintero y <b>R</b>: cargala";
+-            public const string Book = "<b>2</b> · Cómo se arma un hechizo\n<b>E</b>: leé el libro del atril";
+-            public const string Sigil = "<b>3</b> · El sigilo\nCalcá el sigilo de <b>Tierra</b>";
+-            public const string Signs = "<b>4</b> · Los símbolos\nCalcá la <b>Columna</b> alrededor";
+-            public const string Ring = "<b>5</b> · El círculo\nCerralo de un trazo: así se lanza";
+-            public const string Erase = "<b>6</b> · Borrar: sacá las dos rayas de más\nGoma: un trazo · <b>Ctrl+Z</b> o <b>G</b>: deshacer · trapo: todo";
+-            public const string Final = "<b>7</b> · Tu primer hechizo\nDibujá <b>Tierra</b> sin plantilla: la cortina se abre";
++            public const string Table1 = "<b>1 · Pluma y tinta</b>";
++            public const string Table2 = "[E]: agarrá la pluma\nApuntá al tintero\ny [R]: cargala";
++            public const string Book = "<b>2 · Cómo es un hechizo</b>\n[E]: leé el libro";
++            public const string Sigil = "<b>3 · El sigilo</b>\nCalcá el de <b>Tierra</b>";
++            public const string Signs = "<b>4 · Los símbolos</b>\nCalcá la <b>Columna</b>\nalrededor";
++            public const string Ring = "<b>5 · El círculo</b>\nCerralo de un trazo:\nasí se lanza";
++            public const string Erase = "<b>6 · Borrar</b>\nSacá las dos rayas de más\nGoma: un trazo\n[Ctrl+Z] o [G]: deshacer\nTrapo: todo";
++            public const string Final = "<b>7 · Tu primer hechizo</b>\nDibujá <b>Tierra</b> sin plantilla\ny se abre la cortina";
+         }
+ 
+         /// <summary>
+@@ -1506,7 +1506,7 @@ namespace SpellSimulator.EditorTools.Map
+             // Caballete de la planta baja (lienzo fijo apuntando al pestillo) y el cartel 14. Plantilla fantasma del viento tambien.
+             MakeEasel(material, EaselDoorName, o + TowerBuilder.Polar(EaselDoorR, EaselDoorAngle, 0f), latches.Find("DoorLatch_Bar").position, true, "gust", WindGhost);
+             // piso-dibujo20: la puerta de abajo no se abre empujando (está trabada hasta que el viento mueve el sensor); el cartel lo dice.
+-            WallCard(parent, material, "Note_Tutorial_Door", 342f, 0f, "La puerta está trabada: no se empuja", "Dibujá viento en el lienzo y apuntá a la puerta");
++            WallCard(parent, material, "Note_Tutorial_Door", 342f, 0f, "<b>La puerta está trabada</b>", "Dibujá <b>viento</b> en el lienzo\ny apuntá a la puerta");
+         }
+ 
+         private static void LatchBody(Transform parent, Material material, string name, LowPolyMesh mesh, Vector3 at, float angle, Vector3 colliderSize, float mass, bool liftOnly)
+@@ -1650,9 +1650,14 @@ namespace SpellSimulator.EditorTools.Map
+             label.enableAutoSizing = true;
+             label.fontSizeMin = 0.2f;
+             label.fontSizeMax = fontMax > 0f ? fontMax : height > 0.4f ? 1.1f : 1.4f;
+-            label.textWrappingMode = height > 0.4f ? TMPro.TextWrappingModes.Normal : TMPro.TextWrappingModes.NoWrap;
++            // textos23: los saltos de línea van escritos (título, acción y control, cada uno en su renglón); sin cortes de TMP, el
++            // auto-size achica hasta que entren todos (medido con Tools/pendiente/textos23/medir.mjs).
++            label.textWrappingMode = TMPro.TextWrappingModes.NoWrap;
+             label.color = CanvasDesigns.SignInk;
+-            label.text = text;
++            // textos23: [E], [Gatillo de abajo]... en negrita y rojo (ControlScheme.ToRich); el sprite asset deja poner íconos en el texto
++            // (los gatillos de VR, que VrTutorialTexts escribe en este mismo label).
++            label.spriteAsset = AssetDatabase.LoadAssetAtPath<TMPro.TMP_SpriteAsset>(InfoIconsBuilder.SpriteAssetPath);
++            label.text = SpellSimulator.UI.ControlScheme.ToRich(text);
+             if (bothSides)
+             {
+                 // Misma leyenda por detras (el texto de TextMeshPro no se ve desde el reves).
+diff --git a/Assets/_Project/Editor/Map/MapTutorialStations.cs b/Assets/_Project/Editor/Map/MapTutorialStations.cs
+index 470fb6b..550b0bb 100644
+--- a/Assets/_Project/Editor/Map/MapTutorialStations.cs
++++ b/Assets/_Project/Editor/Map/MapTutorialStations.cs
+@@ -319,7 +319,7 @@ namespace SpellSimulator.EditorTools.Map
+             Vector3 signAt = root.TransformPoint(at + Vector3.left * 0.75f);
+             Vector3 toViewer = standAt - signAt; toViewer.y = 0f;
+             CanvasDesigns.Sign(root, material, "Sign_RuneLesson", signAt, toViewer.sqrMagnitude > 1e-4f ? toViewer.normalized : -root.forward,
+-                "Sellos en runas", "En el papel, el sello sale\nal cerrar el anillo.\nEn una <b>runa</b> queda guardado:\nagarrala y tirala, sale donde pega.\nProbá la <b>tierra</b> en los dos.");
++                "Sellos en runas", "En el papel, el sello\nsale al cerrar el anillo.\nEn una <b>runa</b> se guarda:\ntirala y sale donde pega");
+         }
+ 
+         /// <summary>
+diff --git a/Assets/_Project/Editor/Map/MapWindGarden.cs b/Assets/_Project/Editor/Map/MapWindGarden.cs
+index 28f6895..454a93c 100644
+--- a/Assets/_Project/Editor/Map/MapWindGarden.cs
++++ b/Assets/_Project/Editor/Map/MapWindGarden.cs
+@@ -57,7 +57,7 @@ namespace SpellSimulator.EditorTools.Map
+             st.isStatic = true;
+ 
+             CanvasDesigns.Sign(root, lit, "Sign_WindGarden", root.TransformPoint(new Vector3(1.8f, 0f, -0.2f)), root.TransformDirection(new Vector3(-0.5f, 0f, -1f).normalized),
+-                "<color=#4D85B3>Jardín de viento</color>", "Soplá con <b>Viento</b> o tirales\npiedras: molinetes, carillón,\npéndulo, banderín, puerta y\nmuñecos. ¡Todo se mueve!");
++                "<color=#4D85B3>Jardín de viento</color>", "Soplá con <b>Viento</b>\no tirales piedras:\n¡todo se mueve!");
+             Debug.Log("[Viento] jardín de viento armado.");
+         }
+ 
+diff --git a/Assets/_Project/Editor/Map/TowerProps.cs b/Assets/_Project/Editor/Map/TowerProps.cs
+index 85ce1e3..470379f 100644
+--- a/Assets/_Project/Editor/Map/TowerProps.cs
++++ b/Assets/_Project/Editor/Map/TowerProps.cs
+@@ -210,7 +210,7 @@ namespace SpellSimulator.EditorTools.Map
+ 
+             Bunting(stations, material, origin, a);
+             Sign(stations, material, "Sign_WindStation", origin + TowerBuilder.Polar(3.7f, 306f, 0.05f), origin + new Vector3(0f, 0f, -1.5f),
+-                "1 · Estación de viento", "Dibujá el sigilo <b>Viento</b>\nen la pizarra y mirá volar\npapeles, plumas y banderines.");
++                "1 · Estación de viento", "Dibujá <b>Viento</b>\nen la pizarra: vuelan\npapeles y banderines");
+         }
+ 
+         /// <summary>Guirnalda sobre la pizarra: soga entre dos ganchos y cinco banderines con bisagra (reaccionan al viento).</summary>
+@@ -434,7 +434,7 @@ namespace SpellSimulator.EditorTools.Map
+             WaterContainerSetup.Configure(bucketGo);
+ 
+             Sign(stations, material, "Sign_WaterStation", origin + TowerBuilder.Polar(3.45f, 160f, 0.05f), origin + new Vector3(0f, 0f, -1.5f),
+-                "2 · Estación de agua", "Dibujá el sigilo <b>Agua</b>\nen la pizarra del muro: el chorro\ncae sobre la pila y mueve el barquito.\n<size=75%>Ojo: el agua borra la tinta.</size>");
++                "2 · Estación de agua", "Dibujá <b>Agua</b> en la\npizarra: el chorro mueve\nel barquito.\n<size=80%>El agua borra la tinta</size>");
+         }
+ 
+         // ---------------------------------------------------------------- carteles
+diff --git a/Assets/_Project/Scripts/UI/ControlScheme.cs b/Assets/_Project/Scripts/UI/ControlScheme.cs
+index 61cd7bb..7ea382d 100644
+--- a/Assets/_Project/Scripts/UI/ControlScheme.cs
++++ b/Assets/_Project/Scripts/UI/ControlScheme.cs
+@@ -137,11 +137,32 @@ namespace SpellSimulator.UI
+             {
+                 case "Agarre": case "Gatillo": case "A": case "B": case "X": case "Y":
+                 case "Stick": case "Stick izq.": case "Stick der.":
++                // textos23 (Tamara): nombres de VR por la posición del botón, y las teclas de PC de los carteles, también en rojo.
++                case GripName: case TriggerName:
++                case "E": case "Q": case "R": case "C": case "G": case "V": case "T": case "F": case "Esc": case "Tab":
++                case "Espacio": case "WASD": case "Mouse": case "Clic": case "Clic der.": case "Rueda": case "Ctrl+Z":
+                     return ButtonInk;
+                 default: return "";
+             }
+         }
+ 
++        /// <summary>
++        /// textos23 (Tamara): en los carteles, los gatillos de VR se nombran por su posición en el mando. El de abajo (dedo medio) agarra;
++        /// el de arriba (índice) usa. Las claves internas «Agarre» y «Gatillo» (mapas, formas, HUD) no cambian acá: las renombra vr-agarre.
++        /// </summary>
++        public const string GripName = "Gatillo de abajo", TriggerName = "Gatillo de arriba";
++
++        /// <summary>Ícono del mando (sprite de Resources/UI/InfoIcons) que acompaña al botón en los carteles; vacío si no lleva.</summary>
++        public static string IconOf(string name)
++        {
++            switch (name)
++            {
++                case GripName: return "vr_grip";
++                case TriggerName: return "vr_trigger";
++                default: return "";
++            }
++        }
++
+         /// <summary>
+         /// Carteles 3D (TextMeshPro): reemplaza <c>[Agarre]</c>, <c>[A]</c>, <c>[Stick izq.]</c>... por el nombre en negrita y color.
+         /// Un corchete desconocido queda solo en negrita. Se llama una vez al armar el cartel.
+@@ -159,6 +180,8 @@ namespace SpellSimulator.UI
+                 o.Append(text, i, open - i);
+                 string name = text.Substring(open + 1, close - open - 1);
+                 string color = ColorOf(name);
++                string icon = IconOf(name);
++                if (icon.Length > 0) o.Append("<sprite name=\"").Append(icon).Append("\"> ");
+                 o.Append("<b>");
+                 if (color.Length > 0) o.Append("<color=#").Append(color).Append('>').Append(name).Append("</color>");
+                 else o.Append(name);
+diff --git a/Assets/_Project/Scripts/World/VrTutorialTexts.cs b/Assets/_Project/Scripts/World/VrTutorialTexts.cs
+index 62b8563..3e5852d 100644
+--- a/Assets/_Project/Scripts/World/VrTutorialTexts.cs
++++ b/Assets/_Project/Scripts/World/VrTutorialTexts.cs
+@@ -15,25 +15,25 @@ namespace SpellSimulator.World
+     {
+         private static readonly Dictionary<string, string> Texts = new Dictionary<string, string>
+         {
+-            { "Note_Tutorial_Skip", "[Agarre] y bajá la palanca · Saltear tutorial\nTirá hasta el tope (clic): vas al Nexo" },
+-            { "Note_Tutorial_Move", "[Stick izq.] · Caminar\n[Stick der.] · Girar" },
+-            { "Note_Tutorial_Crouch", "[Stick der.] abajo · Agacharse\nPasá bajo la viga" },
++            { "Note_Tutorial_Skip", "<b>Saltear tutorial</b>\n[Gatillo de abajo] en la palanca\nBajala hasta el tope: al Nexo" },
++            { "Note_Tutorial_Move", "<b>Caminar</b> · [Stick izq.]\n<b>Girar</b> · [Stick der.]" },
++            { "Note_Tutorial_Crouch", "<b>Agacharse</b>\n[Stick der.] abajo" },
+             // Salto con el stick derecho hacia arriba (aprobado por Tamara el 2026-12-07; vr-manos, tanda manos3). La A ya no salta: recarga la tinta.
+-            { "Note_Tutorial_Jump", "[Stick der.] arriba · Saltar\nPasá sobre el muro" },
++            { "Note_Tutorial_Jump", "<b>Saltar</b>\n[Stick der.] arriba" },
+             // pisos22: piso 2 en el orden del camino (1 a 5) con el mapeo de controles21 (textos de vr-agarre, 2026-12-09): [Agarre] agarra;
+             // de cerca queda pegado (otro toque suelta, con envion arroja); de lejos se sostiene mientras se mantiene y al soltar se arroja;
+             // [B] mantenido deja flotando.
+-            { "Note_Tutorial_Practice", "Seguí los números: estaciones <b>1</b> a <b>5</b>\nBrilla la que sigue · de cerca queda en la mano · de lejos: mantené y soltá" },
+-            { "Note_Tutorial_Grab", "<b>1</b> · Agarrar y soltar · [Agarre]\nDe cerca queda en la mano (otro toque: soltar) · de lejos (la maceta): mantené y soltá" },
+-            { "Note_Tutorial_Pin", "<b>2</b> · Dejá algo flotando en el cubo\nMantené [B] (o mantené el [Agarre] en lo que tenés pegado)" },
++            { "Note_Tutorial_Practice", "<b>Estaciones 1 a 5</b>\nBrilla la que sigue\nCerca: queda en la mano\nLejos: mantené y soltá" },
++            { "Note_Tutorial_Grab", "<b>1 · Agarrar y soltar</b>\n[Gatillo de abajo]\nCerca: queda en la mano\nOtro toque: la soltás\nLejos: mantené y soltá" },
++            { "Note_Tutorial_Pin", "<b>2 · Que flote en el cubo</b>\nMantené [B]\no el [Gatillo de abajo]\nen lo que tenés pegado" },
+             // piso2-23: alejar / acercar el lienzo (CanvasReachMath y PlayerInteractor.HandReach); acercado del todo vuelve a la mano.
+-            { "Note_Tutorial_Upright", "<b>3</b> · Acomodá el lienzo\n[Stick der.] arriba / abajo: alejalo o acercalo (al mínimo vuelve a la mano) · manos: pellizcalo con la otra mano y arrastrá\nLlevalo al fantasma, girá la muñeca y mantené [B]" },
+-            { "Note_Tutorial_Target", "<b>4</b> · Tirá una caja a la diana\nDesde la alfombra del centro: [Agarre], envión y soltá" },
+-            { "Note_Tutorial_Pile", "<b>5</b> · Mové las cajas con el [Agarre]\nDe lejos, el stick las acerca o aleja" },
++            { "Note_Tutorial_Upright", "<b>3 · Acomodá el lienzo</b>\n[Stick der.] arriba o abajo:\nalejar o acercar\nAl mínimo vuelve a la mano\nManos: pellizcá con la otra\nAl fantasma: girá la muñeca\ny mantené [B]" },
++            { "Note_Tutorial_Target", "<b>4 · Tirá a la diana</b>\nDesde la alfombra:\n[Gatillo de abajo],\nenvión y soltá" },
++            { "Note_Tutorial_Pile", "<b>5 · Mové las cajas</b>\n[Gatillo de abajo]\nDe lejos, el stick las acerca" },
+             // pisos22: piso de dibujo, 7 estaciones (los carteles 3 a 5 y el 7 no nombran controles: valen igual en VR).
+-            { "Note_Tutorial_Refill", "<b>1</b> · Pluma y tinta\n[Agarre] la pluma y metela en el tintero (o [A] apuntándolo)" },
+-            { "Note_Tutorial_Book", "<b>2</b> · Cómo se arma un hechizo\n[Agarre] en el libro del atril: leelo" },
+-            { "Note_Tutorial_Erase", "<b>6</b> · Borrar: sacá las dos rayas de más\nGoma: un trazo · [X] con la pluma: deshace · trapo: todo" },
++            { "Note_Tutorial_Refill", "<b>1 · Pluma y tinta</b>\n[Gatillo de abajo]: la pluma\nMetela en el tintero\no apuntalo y [A]" },
++            { "Note_Tutorial_Book", "<b>2 · Cómo es un hechizo</b>\n[Gatillo de abajo]\nen el libro: leelo" },
++            { "Note_Tutorial_Erase", "<b>6 · Borrar</b>\nSacá las dos rayas de más\nGoma: un trazo\n[X] con la pluma: deshacer\nTrapo: todo" },
+         };
+ 
+         private static bool applied;
+@@ -50,6 +50,8 @@ namespace SpellSimulator.World
+             for (int i = 0; i < labels.Length; i++)
+             {
+                 Transform note = labels[i].transform.parent;
++                // textos23: solo el texto del cartel («Label» y «LabelBack»); el ícono de iconos23 («Icon») es otro TMP hijo y lo maneja SignIcon.
++                if (!labels[i].name.StartsWith("Label", System.StringComparison.Ordinal)) continue;
+                 if (note != null && Texts.TryGetValue(note.name, out string text)) labels[i].text = SpellSimulator.UI.ControlScheme.ToRich(text);
+             }
+         }
+diff --git a/Assets/_Project/Tests/EditMode/ControlSchemeTests.cs b/Assets/_Project/Tests/EditMode/ControlSchemeTests.cs
+index 976c4fe..3154fdd 100644
+--- a/Assets/_Project/Tests/EditMode/ControlSchemeTests.cs
++++ b/Assets/_Project/Tests/EditMode/ControlSchemeTests.cs
+@@ -79,5 +79,17 @@ namespace SpellSimulator.Tests
+             Assert.AreEqual("<b>1</b> x", ControlScheme.ToRich("[1] x"));
+             Assert.AreEqual("sin corchetes", ControlScheme.ToRich("sin corchetes"));
+         }
++
++        [Test]
++        public void ToRich_GatillosPorPosicionConIconoYTeclasEnRojo()
++        {
++            // textos23: «Gatillo de abajo» agarra (vr_grip), «Gatillo de arriba» usa (vr_trigger); las teclas de PC también en rojo.
++            Assert.AreEqual("<sprite name=\"vr_grip\"> <b><color=#B83D47>Gatillo de abajo</color></b>: agarrá",
++                ControlScheme.ToRich("[Gatillo de abajo]: agarrá"));
++            Assert.AreEqual("<sprite name=\"vr_trigger\"> <b><color=#B83D47>Gatillo de arriba</color></b>",
++                ControlScheme.ToRich("[Gatillo de arriba]"));
++            Assert.AreEqual("<b><color=#B83D47>E</color></b>: leé", ControlScheme.ToRich("[E]: leé"));
++            Assert.AreEqual("<b><color=#B83D47>Espacio</color></b>", ControlScheme.ToRich("[Espacio]"));
++        }
+     }
+ }

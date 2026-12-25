@@ -173,6 +173,11 @@ namespace SpellSimulator.Player
             }
             inventory.PollSecondary();
 
+            playerClickClaims = false;
+            // fisica31: con el brazo agarrado, saltar zafa; leer o dibujar en vista completa, también (antes de los cortes de abajo).
+            if (Net.NetArmGrab.Active != null)
+                Net.NetArmGrab.Active.LocalFrame(inputReader.IsJumping || UI.BookReaderUI.IsOpen || SurfaceFocus.IsActive || FocusMode.Active);
+
             // Con el lector de libros abierto el juego no recibe clics, rueda ni teclas de mano.
             if (UI.BookReaderUI.IsOpen)
             {
@@ -210,6 +215,7 @@ namespace SpellSimulator.Player
 
             HandleHotbarKeys();
             HandleHover();
+            HandlePlayerTouch(); // fisica31: empujar o agarrar del brazo a otro jugador (antes que E y el clic de siempre)
             HandleInteraction();
             HandleVrRelease();
             HandleVrToolRelease(); // controles22: otro toque de grip suelta la herramienta (junto a la cintura la guarda el cinturon)
@@ -247,6 +253,7 @@ namespace SpellSimulator.Player
             bool triggerGrab = touch && VrTriggerPressed(rayRight) && !IsHandOccupied(rayRight)
                 && !VrHandHoldsOther(rayRight) && !VrBeltCanGrab(rayRight);
             if ((!inputReader.IsInteracting && !triggerGrab) || IsManipulating || BeltClaimsGrip) return;
+            if (playerTouchClaims) return; // esa E o ese gatillo fue para el brazo de otro jugador
 
             // Otra E: un toque suelta (cae) y mantenerla deja flotando lo sostenido (HandleReleasePress). En VR lo decide el
             // Gatillo de esa mano (FollowVrTriggerGrab) o gesto de agarre (HandleVrRelease).
@@ -345,6 +352,7 @@ namespace SpellSimulator.Player
             bool clicking = PointerHeld;
             bool pressed = clicking && !wasClicking;
             wasClicking = clicking;
+            if (playerClickClaims) return;
             // PC: clic en una pestaña de cuaderno = salta a esa hoja (hojear18b). En VR lo hace VrPageFlip con el gatillo.
             if (!PlatformDetector.IsVR && HandleNotebookTabs(pressed)) { clickConsumedByPressable = true; return; }
             // En la vista completa de un cuadro del mundo (mapa) el clic sobre sus botones SI vale; en el modo dibujo no.

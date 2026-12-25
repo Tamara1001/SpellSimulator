@@ -1,0 +1,43 @@
+42 textos; 0 con letra < 0,3 o sin entrar. Letra = fontSize de TMP (1 = 10 cm de em).
+ok    letra 0.75  tienda   Shop_Note_Pens          | Agarrá la que quieras ⏎ se repone sola
+ok    letra 0.75  tienda   Shop_Note_Canvas        | Agarrá el que quieras ⏎ se repone solo
+ok    letra 0.75  tienda   Shop_Note_Ink           | Agarrá un frasco ⏎ se guarda como cartucho
+ok    letra 0.75  tienda   Shop_Note_Stamps        | Se cargan con un glifo ⏎ desde el grimorio [T]
+ok    letra 0.75  tienda   Shop_Note_Stamps (VR)   | Se cargan con un glifo ⏎ desde el grimorio del cinturón
+ok    letra 0.75  tienda   Shop_Note_Runes         | Dibujale un glifo y golpeala ⏎ se repone sola
+ok    letra 0.95  título   PLUMAS                  | PLUMAS
+ok    letra 0.95  título   LIENZOS Y LIBRETAS      | LIENZOS Y LIBRETAS
+ok    letra 0.95  título   TINTAS                  | TINTAS
+ok    letra 0.95  título   SELLOS                  | SELLOS
+ok    letra 0.95  título   RUNAS                   | RUNAS
+ok    letra 0.65  plaquita Pluma fina              | Pluma fina ⏎ 4 mm
+ok    letra 0.65  plaquita Pluma media             | Pluma media ⏎ 8 mm
+ok    letra 0.65  plaquita Pluma gruesa            | Pluma gruesa ⏎ 20 mm
+ok    letra 0.56  plaquita Pluma de cincel         | Pluma de cincel ⏎ 40 mm
+ok    letra 0.56  plaquita Pluma de cartel         | Pluma de cartel ⏎ 80 mm
+ok    letra 0.65  plaquita Tinta                   | Tinta ⏎ la de siempre
+ok    letra 0.65  plaquita Poderosa                | Poderosa ⏎ ×2,5 de potencia
+ok    letra 0.65  plaquita Resistente              | Resistente ⏎ sirve bajo el agua
+ok    letra 0.65  plaquita Sello S                 | Sello S ⏎ 8 cm
+ok    letra 0.65  plaquita Sello M                 | Sello M ⏎ 20 cm
+ok    letra 0.65  plaquita Sello XXL               | Sello XXL ⏎ 140 cm
+ok    letra 0.65  plaquita Runa de piedra          | Runa de piedra ⏎ 26 cm
+ok    letra 0.65  plaquita Runa de metal           | Runa de metal ⏎ 30 cm
+ok    letra 0.65  plaquita Runa de oro             | Runa de oro ⏎ 18 cm
+ok    letra 0.65  plaquita Libreta S               | Libreta S ⏎ 30×40 cm
+ok    letra 0.65  plaquita Hoja S rect.            | Hoja S rect. ⏎ 30×40 cm
+ok    letra 0.65  plaquita Hoja M rect.            | Hoja M rect. ⏎ 50×70 cm
+ok    letra 0.65  plaquita Hoja L rect.            | Hoja L rect. ⏎ 100×140 cm
+ok    letra 0.42  juguete  toy.bridge              | Probá: soplá el puente ⏎ con Ráfaga: se hamaca ⏎ Una roca pesada lo corta
+ok    letra 0.42  juguete  toy.chute               | Probá: un Muro de piedra ⏎ en el camino del tronco ⏎ Lo frena o lo desvía
+ok    letra 0.42  juguete  toy.campfire            | Probá: prendé la leña ⏎ con Llama pequeña ⏎ El aire sube los farolitos
+ok    letra 0.42  juguete  toy.boats               | Probá: soplá las velas ⏎ con Ráfaga o con ⏎ un Chorro de agua
+ok    letra 0.41  juguete  toy.ring                | Probá: pasá una caja ⏎ por el aro con Ráfaga ⏎ Cada pasada suma una cuenta
+ok    letra 0.42  juguete  toy.windmill            | Probá: soplá las palas ⏎ con Ráfaga: el molino ⏎ gira y sube el balde
+ok    letra 0.70  campana  Toy_BellSign (PC)       | Soplala ⏎ con Ráfaga
+ok    letra 0.56  campana  Toy_BellSign (VR)       | Empujala ⏎ o soplala con Ráfaga
+ok    letra 0.42  afuera   Sign_EarthShop_4        | 4 · Romper ⏎ Tierra + aplastar apuntado: ⏎ la roca se hace polvo ⏎ y el murito se abre. ⏎ En el pasto, hunde el suelo ⏎ No rompe libros ni portales
+ok    letra 0.50  afuera   Sign_WaterLab_3         | 2 · Dispersión ⏎ Agua + dispersión: ⏎ lluvia en abanico. ⏎ Atracción trae el agua
+ok    letra 0.60  afuera   Sign_Struct_Cabin_1     | Cabaña del norte ⏎ Mesa con tinta ⏎ y papeles
+ok    letra 0.55  afuera   Sign_Struct_Cabin_2     | Cabaña del bosque ⏎ Mesa con tinta, ⏎ papeles y un libro
+ok    letra 0.70  afuera   Sign_NoDamage           | Sin daño ⏎ Bajala: sin daño ⏎ Subila: con daño

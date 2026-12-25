@@ -5,6 +5,15 @@ tags: [doc, changelog]
 
 Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qué, docs tocadas.
 
+## 2026-12-25 — Los jugadores se pegan, se tiran cosas y se agarran del brazo; manos de PC con manga; itch.io (fisica31, manos31, PC2)
+
+- **Jugadores (KI-255):** los golpes llegaban, pero el freno de `PlayerMovement` los anulaba en 0,1 s. Ahora un golpe deja al jugador tambaleando o en el aire un momento (`KnockMath`, `PlayerMovement.Knock/Blown/Tow`). El manotazo de VR se mide en el puño y respecto del propio cuerpo (caminar no pega). En PC, clic empuja y E agarra del brazo (`PlayerInteractor.Players`). El brazo agarrado se mueve en todas las pantallas (`NetArmGrab`, `ArmReach`, `NetArmReach`); tirar arrastra, saltar zafa. Ráfagas y viento fuertes también se lo llevan.
+- **Cambia la red:** todos tienen que jugar con la misma build.
+- **Manos de PC:** cada una se ve solo mientras agarra algo, cortada en la muñeca y con manga como en VR.
+- **itch.io:** portada, banner, hero, logo, favicon, imagen para redes, fondos, capturas, descripción en español e inglés y pasos para subir, en `Docs/Itch`. Se rehacen con `Tools/Promo/armar_itch.cjs`.
+- **Herramientas:** `Tools/Offline` (compilar y probar sin Unity) y `Tools/Auditoria` (medir modelos). Docs: `AUDITORIA_MODELOS`, `PASAR_A_OTRA_PC`. Créditos completos en `NOTICE.md`.
+- Tests: `KnockMathTests` y ampliación de `PlayerContactMathTests`. **Sin probar en juego:** pasos en `handoff_pc2/PC1_PENDIENTE.md`, tanda FISICA31.
+
 ## 2026-12-17 — Auditoría de diseño: papel mate, puestos en el estilo, partículas y llamas con tope (auditoria-look, KI-253, PC2)
 
 - **#7** El papel de los lienzos (`Canvas.mat`) pasa de URP Lit (PBR, especular y reflejos) a URP Simple Lit mate: misma tinta, sin brillo blanco en ángulo, menos costo con el papel llenando la vista. Lo hace `SimpleLitMaterials` desde el `MapBuilder.Build` (mismo asset y GUID).

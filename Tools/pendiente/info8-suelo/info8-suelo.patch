@@ -1,0 +1,161 @@
+diff --git a/Assets/_Project/Scripts/World/Map/TutorialChallenges.cs b/Assets/_Project/Scripts/World/Map/TutorialChallenges.cs
+index 2aeb3d79..bed20ea3 100644
+--- a/Assets/_Project/Scripts/World/Map/TutorialChallenges.cs
++++ b/Assets/_Project/Scripts/World/Map/TutorialChallenges.cs
+@@ -34,6 +34,8 @@ namespace SpellSimulator.World.Map
+         CrystalBody,
+         /// <summary>Alguno de los blancos (objeto suelto con ElementReactive fracturable) se rompe: <c>State.Broken</c>, o desaparece.</summary>
+         TargetsBroken,
++        /// <summary>El suelo blando bajo el papel acostado se hunde (SoftGround.OffsetAt) al menos <see cref="TutorialChallenges.SinkDepth"/>.</summary>
++        GroundSunk,
+     }
+ 
+     /// <summary>Como se pone el lienzo: un papel que el jugador acomoda (parado o acostado) o un lienzo fijo del sitio.</summary>
+@@ -190,6 +192,17 @@ namespace SpellSimulator.World.Map
+         /// <summary>Murito aparte (no la pared del taller: fisica pide no cortar el edificio) a 1,2 m delante del muro del fondo.</summary>
+         public static readonly Vector3 EarthCrushWallAt = new Vector3(2.7f, 0f, 4.2f), EarthCrushWallSize = new Vector3(1.2f, 1.1f, 0.3f);
+         private static readonly string[] EarthRock = { EarthCrushRock }, EarthWallTarget = { EarthCrushWall };
++        /// <summary>
++        /// Papel acostado del piso que se hunde (info8-suelo): AFUERA del taller, del lado derecho, en el pasto, y quien dibuja del lado
++        /// del taller: con el sello en el piso el crater NO cae debajo del papel sino ADELANTE (SealFrame.Outward = el borde de arriba del
++        /// dibujo, lejos de quien dibuja; centro a 0,7 radios de la esfera del crush, radio del crater 1 a 2,2 m), o sea hacia +x, lejos del
++        /// taller. Fisica: el crater no se hace con algo fijo con collider a menos de ~1,15 radios de su centro.
++        /// </summary>
++        public static readonly Vector3 EarthSinkAt = new Vector3(7.0f, 0.03f, 2.0f), EarthSinkStand = new Vector3(5.8f, 0f, 2.0f);
++        /// <summary>Hasta donde (m, delante del papel) puede caer el centro del crater; el harness mide en esa linea.</summary>
++        public const float SinkReach = 2.6f;
++        /// <summary>Hundimiento minimo (m) para dar por hecho el ejercicio (fisica: el crater del crush tiene 0,6-0,9 m de hondo).</summary>
++        public const float SinkDepth = 0.3f;
+         private static readonly string[] LakeBarrel = { "LabBarrel" };
+         private static readonly string[] FireWoodpile = { "FireTarget_Woodpile_FireField" };
+         private static readonly string[] WindCrateA = { "WindField_Crate_A" };
+@@ -280,6 +293,11 @@ namespace SpellSimulator.World.Map
+                     Recipe = "earth_crush",
+                     Canvas = ChallengeCanvas.PaperUpright, CanvasAt = new Vector3(2.7f, 1.3f, 2.8f), StandAt = new Vector3(2.7f, 0f, 2.0f),
+                     Goal = ChallengeGoal.WallBroken, Targets = EarthWallTarget },
++                // Hundir el piso (info8-suelo, fisica-suelo2): el mismo sello acostado en el pasto hunde un crater en el suelo blando.
++                new TutorialChallenge { Id = "earth.sink", Site = EarthSite, Sign = "Sign_EarthShop_4", Sigil = "earth", SignId = "crush", SignCount = 1,
++                    Recipe = "earth_crush",
++                    Canvas = ChallengeCanvas.PaperFlat, CanvasAt = EarthSinkAt, Aim = up, StandAt = EarthSinkStand,
++                    Goal = ChallengeGoal.GroundSunk },
+ 
+                 // ---- Laboratorio del lago: pizarra fija (caballete orientable por ahora) que dispara hacia el lago (+Z), cajas en la orilla.
+                 new TutorialChallenge { Id = "water.jet", Offered = false, Site = WaterSite, Sign = "Sign_WaterLab_2", Sigil = "water", SignId = "column", SignCount = 2, SignAngle = 0f,
+diff --git a/Assets/_Project/Editor/HarnessTutorials.cs b/Assets/_Project/Editor/HarnessTutorials.cs
+index d6dfac08..203f0248 100644
+--- a/Assets/_Project/Editor/HarnessTutorials.cs
++++ b/Assets/_Project/Editor/HarnessTutorials.cs
+@@ -288,6 +288,16 @@ namespace SpellSimulator.EditorTools
+             bool burningAtCast = s.Goal == ChallengeGoal.FireOut && s.Targets.Count > 0 && s.Targets[0] != null
+                 && s.Targets[0].GetComponentInChildren<ElementReactive>() is ElementReactive er0 && er0.State.Burning;
+             int grassBefore = GrassFire.Current != null ? GrassFire.Current.BurningCells : 0;
++            // Piso que se hunde (info8-suelo): el crater cae ADELANTE del papel acostado (SealFrame.Outward: el borde de arriba del dibujo,
++            // lejos de quien dibuja), no debajo (el papel queda en el borde levantado). Se mide en 5 puntos de esa linea, antes y despues.
++            bool sinking = s.Goal == ChallengeGoal.GroundSunk && SoftGround.Instance != null;
++            Vector3 sinkDir = Flat(canvas.transform.up);
++            if (sinkDir.sqrMagnitude < 1e-4f) sinkDir = Flat(canvas.transform.position - standAt);
++            sinkDir = sinkDir.sqrMagnitude > 1e-4f ? sinkDir.normalized : Vector3.forward;
++            var sinkBefore = new float[SinkSamples];
++            for (int k = 0; k < SinkSamples; k++) sinkBefore[k] = sinking ? SoftGround.Instance.OffsetAt(SinkPoint(canvas.transform.position, sinkDir, k)) : 0f;
++            Vector3 digAt = canvas.transform.position + sinkDir * 1.5f;
++            bool canDig = sinking && SoftGround.Instance.CanDig(digAt, 1.5f);
+             var start = new List<Vector3>();
+             RefreshTargets(s);
+             foreach (var tr in s.Targets) start.Add(tr != null ? Pos(tr) : Vector3.zero);
+@@ -394,6 +404,16 @@ namespace SpellSimulator.EditorTools
+                     foreach (var tr in s.Targets)
+                         if (tr == null || !tr.gameObject.activeInHierarchy || (tr.TryGetComponent(out ElementReactive er2) && er2.State.Broken)) shattered++;
+                     ok = shattered > 0; what = ok ? $"{shattered} blanco(s) roto(s)" : "el blanco sigue entero"; break;
++                case ChallengeGoal.GroundSunk:
++                    if (SoftGround.Instance == null) { ok = false; what = "no hay suelo blando (SoftGround) en la escena"; break; }
++                    float drop = 0f; int dropAt = 0;
++                    for (int k = 0; k < SinkSamples; k++)
++                    {
++                        float d = SoftGround.Instance.OffsetAt(SinkPoint(canvas.transform.position, sinkDir, k)) - sinkBefore[k];
++                        if (d < drop) { drop = d; dropAt = k; }
++                    }
++                    ok = drop <= -TutorialChallenges.SinkDepth;
++                    what = $"el suelo bajo {-drop:0.00} m a {SinkDistance(dropAt):0.0} m delante del papel (min {TutorialChallenges.SinkDepth:0.0}), CanDig a 1,5 m {(canDig ? "si" : "NO: algo fijo cerca o fuera del pasto")}"; break;
+                 default: ok = false; what = "?"; break;
+             }
+             float aimErr = Vector3.Angle(emission, aim);
+@@ -675,6 +695,11 @@ namespace SpellSimulator.EditorTools
+             }
+         }
+ 
++        // ---- piso que se hunde (info8-suelo): puntos a 0,5 / 1 / 1,5 / 2 / 2,5 m delante del papel acostado
++        private const int SinkSamples = 5;
++        private static float SinkDistance(int k) => 0.5f * (k + 1);
++        private static Vector3 SinkPoint(Vector3 paper, Vector3 dir, int k) => paper + dir * SinkDistance(k);
++
+         /// <summary>Centro de un blanco: el de masa si es un cuerpo, el de sus renderers si es estatico.</summary>
+         private static Vector3 Pos(Transform t)
+         {
+diff --git a/Assets/_Project/Editor/Map/MapStructures.cs b/Assets/_Project/Editor/Map/MapStructures.cs
+index c4cdbea7..3e09bbad 100644
+--- a/Assets/_Project/Editor/Map/MapStructures.cs
++++ b/Assets/_Project/Editor/Map/MapStructures.cs
+@@ -1342,7 +1342,7 @@ namespace SpellSimulator.EditorTools.Map
+             CanvasDesigns.Sign(t, lit, "Sign_EarthShop_3", t.TransformPoint(new Vector3(3.9f, 0f, 0.8f)), toRight,
+                 "3 · Lanzar y flotar", "Tierra + <b>región</b>: la roca sale\ndisparada. Con <b>levitación</b>\nqueda flotando: agarrala (E).");
+             CanvasDesigns.Sign(t, lit, "Sign_EarthShop_4", t.TransformPoint(new Vector3(3.9f, 0f, 3.0f)), toRight,
+-                "4 · Romper", "Tierra + <b>crush</b> apuntado:\nla roca se hace polvo y el\nmurito queda con un hueco\n(no rompe libros ni portales).\n<size=75%>Backspace lo reconstruye.</size>");
++                "4 · Romper", "Tierra + <b>crush</b> apuntado:\nla roca se hace polvo y el\nmurito queda con un hueco.\nAcostado en el pasto de afuera,\nhunde el suelo.\n<size=75%>No rompe libros ni portales.</size>");
+         }
+ 
+         // ---------------------------------------------------------------- laboratorio del lago (tutorial avanzado de agua)
+diff --git a/Assets/_Project/Tests/EditMode/LearnedSealPlanTests.cs b/Assets/_Project/Tests/EditMode/LearnedSealPlanTests.cs
+index baa56398..e724d51d 100644
+--- a/Assets/_Project/Tests/EditMode/LearnedSealPlanTests.cs
++++ b/Assets/_Project/Tests/EditMode/LearnedSealPlanTests.cs
+@@ -64,6 +64,7 @@ namespace SpellSimulator.Tests
+             { "earth.wall", "Burst, Jet" },
+             { "earth.pulverize", "Burst" },   // info8: el mismo sello que archive.crush
+             { "earth.crush", "Burst" },
++            { "earth.sink", "Burst" },   // info8-suelo: el mismo sello, acostado
+             { "fire.embers", "Burst, Jet, Spray" },
+             { "wind.gust", "Burst, Jet" },
+             { "wind.hold", "Burst, Hold" },
+diff --git a/Assets/_Project/Tests/EditMode/EarthCrushLessonTests.cs b/Assets/_Project/Tests/EditMode/EarthCrushLessonTests.cs
+index f260b434..a44e5719 100644
+--- a/Assets/_Project/Tests/EditMode/EarthCrushLessonTests.cs
++++ b/Assets/_Project/Tests/EditMode/EarthCrushLessonTests.cs
+@@ -56,12 +56,37 @@ namespace SpellSimulator.Tests
+             foreach (var c in TutorialChallenges.All)
+             {
+                 if (!c.Offered || c.Site != TutorialChallenges.EarthSite) continue;
+-                if (c.Id == "earth.pulverize" || c.Id == "earth.crush") continue;
++                if (c.Id == "earth.pulverize" || c.Id == "earth.crush" || c.Id == "earth.sink") continue;
+                 Assert.Greater(Flat(c.CanvasAt, Find("earth.pulverize").CanvasAt), 1.2f, c.Id);
+                 Assert.Greater(Flat(c.CanvasAt, Find("earth.crush").CanvasAt), 1.2f, c.Id);
+             }
+             Assert.Greater(Mathf.Abs(TutorialChallenges.EarthCrushRockAt.x) - 1.3f, 0.6f, "la roca no toca la caja A");
+             Assert.Greater(TutorialChallenges.EarthCrushWallAt.x - TutorialChallenges.EarthCrushWallSize.x * 0.5f - 1.6f, 0.3f, "el murito no toca la caja C");
+         }
++
++        [Test]
++        public void HundirElPiso_AcostadoAfueraEnElPasto_LejosDeLoFijo()
++        {
++            // info8-suelo (fisica-suelo2): el crater solo sale con el sello en el piso y nada fijo a menos de ~1,15 radios (radio hasta 2,2 m).
++            var sink = Find("earth.sink");
++            Assert.IsNotNull(sink);
++            Assert.IsTrue(sink.Offered);
++            Assert.AreEqual(ChallengeCanvas.PaperFlat, sink.Canvas);
++            Assert.AreEqual(Vector3.up, sink.Aim);
++            Assert.AreEqual("earth_crush", sink.Recipe);
++            Assert.AreEqual(ChallengeGoal.GroundSunk, sink.Goal);
++            Assert.AreEqual(sink.Id, TutorialChallenges.StationOf(sink), "atril propio");
++            Vector3 p = sink.CanvasAt;
++            Assert.IsTrue(Mathf.Abs(p.x) > 4f + 2.5f || p.z < -3f - 2.5f || p.z > 6.5f + 2.5f, "afuera del taller (x -4..4, z -3..6,5) con margen");
++            // Fisica: el crater cae ADELANTE (lejos de quien dibuja), con centro hasta SinkReach m del papel y radio hasta 2,2 m; nada fijo
++            // a menos de 1,15 radios de ese centro. Carteles del taller (x ±3,9; z 0,8 y 3,0), pircas del fondo (x ±3,4; z 5,6) y blancos.
++            Vector3 ahead = new Vector3(p.x - sink.StandAt.x, 0f, p.z - sink.StandAt.z).normalized;
++            Assert.Greater(ahead.x, 0.9f, "el crater cae hacia afuera del taller (+x)");
++            foreach (float d in new[] { 0.7f, 1.6f, TutorialChallenges.SinkReach })
++                foreach (var fixedAt in new[] { new Vector3(3.9f, 0f, 0.8f), new Vector3(3.9f, 0f, 3.0f), new Vector3(-3.9f, 0f, 0.8f), new Vector3(-3.9f, 0f, 3.0f),
++                             new Vector3(3.4f, 0f, 5.6f), new Vector3(-3.4f, 0f, 5.6f), TutorialChallenges.EarthCrushWallAt, TutorialChallenges.EarthCrushRockAt })
++                    Assert.GreaterOrEqual(Flat(p + ahead * d, fixedAt), 2.2f * 1.15f, $"centro a {d} m: {fixedAt}");
++            Assert.Greater(Flat(sink.StandAt, p), 0.6f, "quien dibuja no se para encima del papel");
++        }
+     }
+ }

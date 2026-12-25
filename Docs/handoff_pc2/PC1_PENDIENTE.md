@@ -1,5 +1,20 @@
 # PC1: lo que falta después de mergear main (tandas 5, 6, 7 y 8a de la PC2; arriba, las builds intermedias)
 
+> ## **TANDA FISICA31 + MANOS31 (2026-12-25): jugadores que se pegan y se agarran, manos de PC con manga**
+>
+> En la PC2: compilado sin Unity y tests puros en verde. **Nada se jugó todavía.** Las dos máquinas tienen que tener la misma build.
+>
+> 1. Abrir el Editor (crea los `.meta` de los scripts nuevos si faltan) y correr EditMode: `KnockMathTests`, `PlayerContactMathTests`, `PcArmsMathTests`,
+>    `NetRateLimiterTests`, `VrFloatingHandsTests`, `MovementMathTests`. Smoke de Play (cambió «manos con el cuerpo»: mirando abajo se ve 1 mano).
+> 2. **Un jugador, PC:** caminar, correr, saltar y rampas igual que antes. Manos vacías: no se ve ninguna, tampoco mirando abajo. Con pluma, cuaderno,
+>    caja arrastrada: solo esa mano, con manga y sin corte a la vista (mirar abajo, girar rápido, pegarse a una pared). Viento fuerte de frente: se lo lleva.
+> 3. **Dos jugadores, PC + PC, en los dos sentidos (anfitrión y cliente):** clic mirando al otro de cerca (parado y corriendo); tirarle un libro, una caja y
+>    una piedra, de lejos y a quemarropa; E para agarrarle el brazo, caminar y tirar de él, soltar con E, zafarse saltando, alejarse, abrir el menú, desconectarse
+>    con el brazo agarrado. El brazo se tiene que ver moverse en las dos pantallas.
+> 4. **PC + visor y visor + visor:** manotazo (flojo, medio, fuerte), agarrar el antebrazo y la mano con el Gatillo de abajo, darse la mano, tirar fuerte.
+>    Mareo al recibir un empujón: si molesta, bajar `KnockMath.MaxFlatVr` (4,5) y `ArmGrabMath.TowMaxVr` (2,2).
+> 5. En el log: `[Contacto] manotazo…`, `objeto contra…`, `agarra del brazo a…`.
+
 > ## **TANDA AUDITORÍA-LOOK (auditoría de diseño #7, #13, #17 y M3; aprobadas por Tamara el 2026-12-17)**
 >
 > Detalle, antes/después estimado y riesgos en `Logs/tanda/auditoria-look.md`. En la PC2: C# compilado offline (Runtime, Editor y Tests

@@ -6,6 +6,9 @@ tags: [doc, manos, pc, handoff]
 Estado: **hecho el mínimo viable**, verificado solo con tests, smoke y capturas del Harness. **No se probó a mano con teclado y mouse reales** (KI-163).
 Commits: `f453059` (manos), `849b51a` (piel rosada). Relacionado: [MANOS_QUEST_PLAN](MANOS_QUEST_PLAN.md) (manos rastreadas del Quest), KI-157 y KI-159.
 
+> **manos31 (2026-12-25):** las manos vacías ya no se ven. Cada una sube cuando agarra algo y se guarda al soltar (`PcArmsMath.StepShown`), cortada en la
+> muñeca y con la misma manga que en VR (`VrFloatingHands`), así no se ve el corte del brazo contra la cámara. Lo de abajo sobre la mano vacía vale para el espejo.
+
 ## Qué hay
 
 - **Mismo modelo que VR:** `Resources/VR/FPS_Arms_VR.fbx` (Rigify, clip `VR_Grip_Reference`, crédito CC-BY de mrgyarmati, pendiente de poner).

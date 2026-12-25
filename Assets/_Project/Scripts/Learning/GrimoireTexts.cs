@@ -181,7 +181,11 @@ namespace SpellSimulator.Learning
                 Row("Rueda", "tamaño de la goma") +
                 Row("{k:reload}", "recarga tinta") +
                 Row("{k:ink}", "cambia la tinta activa (cinturón y 2+ clases)") +
-                Row("{k:throw}", "arroja: un toque, cerca; mantenida, carga y va más lejos")),
+                Row("{k:throw}", "arroja: un toque, cerca; mantenida, carga y va más lejos") +
+                "\n" + Heading("Otro jugador, de cerca") + "\n" +
+                Row("Clic izq.", "lo empuja") +
+                Row("{k:interact}", "le agarra el brazo; otra vez, lo suelta") +
+                Row("{k:jump}", "si te agarran, te zafás")),
             new GrimoireSpread(
                 "Mano secundaria",
                 Intro("Lo agarrado con E se arrastra.") +
@@ -197,6 +201,7 @@ namespace SpellSimulator.Learning
                 // controles21: el agarre (gatillo de abajo, dedo mayor) agarra; el gatillo (índice) usa y aprieta botones.
                 Row("Gatillo de abajo", "dedo mayor: agarrá todo (mundo, cintura, frascos, libros, palancas)", 44) +
                 Row("De cerca", "con la mano al lado queda pegado; otro toque del gatillo de abajo lo suelta", 44) +
+                Row("Otro jugador", "mano rápida: lo empujás; gatillo de abajo en su brazo: lo agarrás; saltar zafa", 44) +
                 Row("De lejos", "con el rayo, mantené el gatillo de abajo; al soltarlo lo arrojás", 44) +
                 Row("Herramienta", "queda en la mano; otro toque del gatillo de abajo la suelta (en la cintura, a su funda)", 44) +
                 Row("Gatillo de arriba", "índice: dibujá o borrá a distancia y apretá botones", 44) +

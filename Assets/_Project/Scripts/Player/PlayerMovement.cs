@@ -312,9 +312,10 @@ namespace SpellSimulator.Player
 
         private void FixedUpdate()
         {
-            if (IsHeld) return;
+            if (IsHeld) { knockLeft = 0f; LastVelocity = Vector3.zero; return; }
             HandleMovement();
             ApplyCustomGravity();
+            LastVelocity = rb.linearVelocity;
         }
 
         private void CheckGrounded()
@@ -354,6 +355,75 @@ namespace SpellSimulator.Player
             return found;
         }
 
+        // ---- fisica31: golpes, empujones y tirones de afuera (KnockMath). Sin esto el freno y el tope de velocidad se los comían.
+        private float knockTotal, knockLeft, knockSpeed;
+        private float blownUntil = -1f, towUntil = -1f;
+        private Vector3 tow;
+        /// <summary>Control del jugador con viento fuerte o mientras lo arrastran del brazo, y tope de velocidad del viento (m/s).</summary>
+        private const float BlownGrip = 0.4f, TowGrip = 0.35f, BlownMaxPc = 7f, BlownMaxVr = 3.5f, BlownAccel = 10f, TowAccel = 25f;
+
+        /// <summary>Velocidad al terminar el último paso físico (antes de los choques de este paso).</summary>
+        public Vector3 LastVelocity { get; private set; }
+        /// <summary>True mientras se tambalea o vuela por un golpe.</summary>
+        public bool IsKnocked => knockLeft > 0f;
+
+        /// <summary>
+        /// Lo empujaron (otro jugador, un objeto, una explosión): lleva el cuerpo a esa velocidad y por un momento lo deja tambalear o volar.
+        /// Devuelve false si fue un roce o el cuerpo está en espera.
+        /// </summary>
+        public bool Knock(Vector3 push)
+        {
+            if (rb == null || IsHeld || rb.isKinematic) return false;
+            push = KnockMath.Shape(push, PlatformDetector.IsVR);
+            float size = push.magnitude;
+            if (size <= 0f) return false;
+            rb.WakeUp();
+            rb.linearVelocity = KnockMath.Raise(rb.linearVelocity, push);
+            float seconds = KnockMath.Seconds(size);
+            if (seconds >= knockLeft) { knockTotal = knockLeft = seconds; knockSpeed = new Vector2(push.x, push.z).magnitude; }
+            return true;
+        }
+
+        /// <summary>Viento, agua o magia que lo empuja en este paso (aceleración en m/s²): si es fuerte, pierde pie y lo lleva.</summary>
+        public void Blown(Vector3 acceleration)
+        {
+            if (acceleration.sqrMagnitude > BlownAccel * BlownAccel) blownUntil = Time.time + 0.1f;
+        }
+
+        /// <summary>Lo arrastran (del brazo) con esa velocidad horizontal. Renovar mientras dure.</summary>
+        public void Tow(Vector3 planarVelocity)
+        {
+            tow = new Vector3(planarVelocity.x, 0f, planarVelocity.z);
+            towUntil = Time.time + 0.1f;
+        }
+
+        /// <summary>Control (0..1) que le queda al jugador este paso y tope de velocidad mientras algo de afuera lo mueve.</summary>
+        private float OutsideGrip(bool vr, out float speedCap)
+        {
+            speedCap = 0f;
+            float grip = 1f;
+            if (knockLeft > 0f)
+            {
+                grip = KnockMath.Grip(knockLeft, knockTotal);
+                speedCap = knockSpeed;
+                knockLeft = KnockMath.Step(knockLeft, isGrounded, Time.fixedDeltaTime);
+            }
+            if (Time.time < blownUntil) { grip = Mathf.Min(grip, BlownGrip); speedCap = Mathf.Max(speedCap, vr ? BlownMaxVr : BlownMaxPc); }
+            if (Time.time < towUntil)
+            {
+                grip = Mathf.Min(grip, TowGrip);
+                float speed = tow.magnitude;
+                speedCap = Mathf.Max(speedCap, speed);
+                if (speed > 0.01f)
+                {
+                    Vector3 dir = tow / speed;
+                    float missing = speed - Vector3.Dot(rb.linearVelocity, dir);
+                    if (missing > 0f) rb.AddForce(dir * Mathf.Min(missing, TowAccel * Time.fixedDeltaTime), ForceMode.VelocityChange);
+                }
+            }
+            return grip;
+        }
+
         private void HandleMovement()
         {
             // Direccion
@@ -364,6 +434,8 @@ namespace SpellSimulator.Player
             if (vr) input *= rawMagnitude;
             float force = vr ? VrMoveForce : moveForce;
             float brake = vr ? VrFriction : friction;
+            float grip = OutsideGrip(vr, out float outsideCap);
+            force *= grip; // el freno es force * brake: también afloja
 
             // Usar la camara principal como referencia para saber hacia donde estamos mirando
             Transform refTransform = Camera.main != null ? Camera.main.transform : transform;
@@ -396,7 +468,7 @@ namespace SpellSimulator.Player
             {
                 if (GroundHoldMath.ShouldHold(false, Time.time, lastGroundedAt, jumpedAt, lastGroundNormal))
                 {
-                    rb.linearVelocity = GroundHoldMath.StopIfSlow(rb.linearVelocity, lastGroundNormal);
+                    if (grip >= 1f) rb.linearVelocity = GroundHoldMath.StopIfSlow(rb.linearVelocity, lastGroundNormal);
                     rb.AddForce(GroundHoldMath.IdleBrake(rb.linearVelocity, lastGroundNormal, force * brake), ForceMode.Acceleration);
                 }
                 else rb.AddForce(-flatVel * force * brake, ForceMode.Acceleration);
@@ -427,6 +499,7 @@ namespace SpellSimulator.Player
             float maxSpeed = CurrentMaxSpeed * Reactions.MudPatches.SpeedFactorAt(transform.position); // barro: frena
             // VR (manos21): la velocidad sigue a cuánto se empuja (antes solo la fuerza: siempre terminaba a velocidad plena).
             if (vr && hasInput) maxSpeed *= MovementMath.VrSpeedFraction(rawMagnitude);
+            maxSpeed = Mathf.Max(maxSpeed, outsideCap);
             if (flatVel.magnitude > maxSpeed)
             {
                 Vector3 limitedVel = flatVel.normalized * maxSpeed;

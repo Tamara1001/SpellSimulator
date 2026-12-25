@@ -44,6 +44,32 @@ namespace SpellSimulator.Tests
             Assert.AreEqual(Vector3.up, PlayerContactMath.Direction(Vector3.down * 5f), "cayendo recto: hacia arriba");
         }
 
+        /// <summary>fisica31: antes un libro tirado daba 0,14 m/s, por debajo de lo que el movimiento frena en el acto (0,35).</summary>
+        [Test]
+        public void Objeto_UnLibroSeNotaYUnaRocaTira()
+        {
+            float book = PlayerContactMath.ObjectPush(Vector3.forward * 10f, 1f).magnitude;
+            Assert.Greater(book, SpellSimulator.Player.GroundHoldMath.StopSpeed * 2f, "un libro a 10 m/s hace trastabillar");
+            Vector3 rock = PlayerContactMath.ObjectPush(Vector3.forward * 10f, 20f);
+            Assert.Greater(rock.magnitude, 5f, "una roca tira");
+            Assert.Greater(rock.y / rock.z, PlayerContactMath.UpLift, "lo fuerte levanta más que lo flojo");
+        }
+
+        [Test]
+        public void Mira_PegaEnElCuerpoYNoAlLado()
+        {
+            Vector3 eye = Root + new Vector3(0f, 0.7f, -1.5f);
+            Assert.IsTrue(PlayerContactMath.AimHits(eye, Vector3.forward, Root, 2.1f, out float along));
+            Assert.AreEqual(1.5f - PlayerContactMath.BodyRadius, along, 1e-3f);
+            Assert.IsFalse(PlayerContactMath.AimHits(eye, Vector3.back, Root, 2.1f, out _), "de espaldas");
+            Assert.IsFalse(PlayerContactMath.AimHits(eye, Vector3.forward, Root, 1f, out _), "lejos");
+            Assert.IsFalse(PlayerContactMath.AimHits(eye + Vector3.right * 0.6f, Vector3.forward, Root, 2.1f, out _), "al costado");
+            Assert.IsFalse(PlayerContactMath.AimHits(eye, new Vector3(0f, 0.8f, 0.6f), Root, 2.1f, out _), "por arriba");
+            Vector3 close = Root + Vector3.back * 0.2f;
+            Assert.IsTrue(PlayerContactMath.AimHits(close, Vector3.forward, Root, 2.1f, out along) && along == 0f, "encimados, mirándolo");
+            Assert.IsFalse(PlayerContactMath.AimHits(close, Vector3.back, Root, 2.1f, out _), "encimados, mirando para otro lado");
+        }
+
         [Test]
         public void Enfriamiento_PorParYClaves()
         {

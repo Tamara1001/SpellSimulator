@@ -25,6 +25,16 @@ namespace SpellSimulator.Player
             return new Vector2(Mathf.Sin(phase) * s * 0.5f, Mathf.Cos(phase * 2f) * s);
         }
 
+        /// <summary>Segundos en subir la mano al agarrar algo y en guardarla al soltarlo (manos31).</summary>
+        public const float ShowSeconds = 0.14f, HideSeconds = 0.2f;
+
+        /// <summary>Cuánto está a la vista la mano (0..1), un paso después. Con <paramref name="dt"/> 0 (armado, harness) va directo.</summary>
+        public static float StepShown(float shown, bool wanted, float dt)
+        {
+            if (dt <= 0f) return wanted ? 1f : 0f;
+            return Mathf.MoveTowards(shown, wanted ? 1f : 0f, dt / (wanted ? ShowSeconds : HideSeconds));
+        }
+
         /// <summary>Recorta la muneca a lo que alcanza el brazo (una fraccion del largo total) desde el hombro.</summary>
         public static Vector3 ClampReach(Vector3 shoulder, Vector3 target, float armLength, float fraction)
         {

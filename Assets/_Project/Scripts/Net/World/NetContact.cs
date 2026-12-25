@@ -20,14 +20,15 @@ namespace SpellSimulator.Net
     /// El anfitrión, que simula los objetos, se lastima con sus choques reales como siempre.</item>
     /// </list>
     /// Manotazo: lo detecta el atacante (sus manos son exactas en su máquina) cuando una mano de VR rápida entra al cuerpo de otro jugador.
-    /// En PC no hay manotazo (no hay botón libre sin tocar <c>PlayerInputReader</c>): en PC se golpea tirando objetos.
+    /// fisica31: en PC se pega con el clic mirando a otro jugador de cerca (<see cref="TryPunch"/>, lo pide <c>PlayerInteractor</c>) o tirando
+    /// objetos. El empuje va por <see cref="PlayerMovement.Knock"/>: antes se sumaba como fuerza y el freno del movimiento se lo comía.
     /// </summary>
     public sealed class NetContact
     {
         private const string MHit = "pc.hit", MApply = "pc.apply";
         private const byte KindSlap = 0, KindObject = 1;
         private const float HandVelocityRate = 30f;
-        private const float HandMargin = 0.04f;
+        private const float HandMargin = 0.07f;
         /// <summary>Tolerancia (m) del anfitrión entre la mano que informa el atacante y el cuerpo de la víctima en su copia (latencia).</summary>
         private const float ServerHandSlack = 0.7f;
         /// <summary>Velocidad de mano máxima que se acepta (m/s); más es un error o una trampa.</summary>
@@ -42,9 +43,10 @@ namespace SpellSimulator.Net
         private readonly Dictionary<ulong, float> lastHit = new Dictionary<ulong, float>(16);      // anfitrión: (atacante, víctima)
         private readonly Dictionary<ulong, float> lastObjectHit = new Dictionary<ulong, float>(32); // anfitrión: (objeto, víctima)
         private readonly Dictionary<ulong, float> localTries = new Dictionary<ulong, float>(8);    // atacante: no insistir
-        private readonly float[] curls = new float[NetHandMath.Digits];
         private readonly Vector3[] handPrev = new Vector3[2];
         private readonly Vector3[] handVel = new Vector3[2];
+        /// <summary>Más rápido que esto (m/s) no es un brazo: es el giro por pasos o un traslado.</summary>
+        private const float HandJump = 15f;
         private readonly bool[] handSeen = new bool[2];
         private Rigidbody localBody;
         private PlayerMovement localMovement;
@@ -90,21 +92,72 @@ namespace SpellSimulator.Net
         /// <summary>Cada paso físico: mira si una mano de VR local entró rápido al cuerpo de otro jugador.</summary>
         public void Tick(float dt)
         {
-            VrArmsRig rig = PlatformDetector.IsVR ? VrArmsRig.LocalVr : null;
+            VrArmsRig rig = PlatformDetector.IsVR && ResolveLocal() ? VrArmsRig.LocalVr : null;
+            NetArmGrab arms = NetArmGrab.Active;
             for (int h = 0; h < 2; h++)
             {
                 bool right = h == 1;
-                if (rig == null || !rig.TryGetHand(right, out Vector3 hand, out _, curls)) { handSeen[h] = false; continue; }
-                if (!handSeen[h]) { handPrev[h] = hand; handVel[h] = Vector3.zero; handSeen[h] = true; continue; }
-                handVel[h] = PlayerContactMath.SmoothVelocity(handVel[h], handPrev[h], hand, dt, HandVelocityRate);
-                handPrev[h] = hand;
+                // fisica31: el puño, no la muñeca (quedaba ~10 cm atrás y casi nunca entraba al cuerpo del otro).
+                if (rig == null || !rig.TryGetFist(right, out Vector3 hand)) { handSeen[h] = false; continue; }
+                // La mano respecto del propio cuerpo: caminar hacia alguien no es pegarle. Un salto brusco (giro por pasos, traslado) tampoco.
+                Vector3 local = localRoot.InverseTransformPoint(hand);
+                if (handSeen[h] && (local - handPrev[h]).sqrMagnitude > HandJump * HandJump * dt * dt) handSeen[h] = false;
+                if (!handSeen[h]) { handPrev[h] = local; handVel[h] = Vector3.zero; handSeen[h] = true; continue; }
+                handVel[h] = PlayerContactMath.SmoothVelocity(handVel[h], handPrev[h], local, dt, HandVelocityRate);
+                Vector3 middle = localRoot.TransformPoint((handPrev[h] + local) * 0.5f);
+                handPrev[h] = local;
+                if (arms != null && (arms.Holding(right) || arms.IsPulled)) continue; // la mano que lleva un brazo, o a la que llevan, no pega
                 float speed = handVel[h].magnitude;
                 if (PlayerContactMath.SlapStrength(speed) <= 0f) continue;
-                TrySlap(hand, handVel[h], right);
+                Vector3 velocity = localRoot.TransformDirection(handVel[h]);
+                if (!TrySlap(hand, velocity, right)) TrySlap(middle, velocity, right); // un golpe rápido cruza el cuerpo entre dos pasos
             }
         }
 
-        private void TrySlap(Vector3 hand, Vector3 velocity, bool right)
+        /// <summary>PC (fisica31): el jugador que está en la mira a menos de <paramref name="reach"/> m (el más cercano), o -1.</summary>
+        public int AimPlayer(Ray ray, float reach, out float distance)
+        {
+            var players = PlayerRegistry.Players;
+            int best = -1;
+            distance = reach;
+            for (int i = 0; i < players.Count; i++)
+            {
+                IPlayerContext p = players[i];
+                if (p == null || p.IsLocal || p.Root == null || p.OwnerId < 0) continue;
+                if (!PlayerContactMath.AimHits(ray.origin, ray.direction, p.Root.position, distance, out float along)) continue;
+                best = p.OwnerId;
+                distance = along;
+            }
+            return best;
+        }
+
+        /// <summary>
+        /// PC (fisica31): empujón con el puño a ese jugador, por el mismo camino que el manotazo de VR. Correr hacia él pega más fuerte.
+        /// False si todavía no pasó el enfriamiento.
+        /// </summary>
+        public bool TryPunch(int victimId, Ray ray, float distance)
+        {
+            if (victimId < 0 || !ResolveLocal()) return false;
+            ulong me = (ulong)PlayerRegistry.LocalOwnerId, victim = (ulong)victimId;
+            ulong key = PlayerContactMath.PairKey(me, victim);
+            float now = Time.time;
+            if (!PlayerContactMath.PairReady(localTries.TryGetValue(key, out float last) ? last : -1f, now)) return false;
+            localTries[key] = now;
+            float run = localBody != null ? Mathf.Max(0f, Vector3.Dot(localBody.linearVelocity, ray.direction)) : 0f;
+            Vector3 velocity = ray.direction * Mathf.Min(PlayerContactMath.PunchSpeed + run * 0.4f, PlayerContactMath.PunchMaxSpeed);
+            Vector3 point = ray.GetPoint(distance);
+            if (nm.IsServer) ServerSlap(me, victim, point, velocity);
+            else SendHit(victim, point, velocity);
+            HitSound(point, 0.8f);
+            return true;
+        }
+
+        private static void HitSound(Vector3 at, float volume)
+        {
+            if (Audio.AudioDirector.Instance != null) Audio.AudioDirector.Instance.Play("impact_wood", at, volume);
+        }
+
+        private bool TrySlap(Vector3 hand, Vector3 velocity, bool right)
         {
             var players = PlayerRegistry.Players;
             ulong me = (ulong)PlayerRegistry.LocalOwnerId;
@@ -121,8 +174,10 @@ namespace SpellSimulator.Net
                 Haptics.Pulse(right ? Interfaces.HandType.Right : Interfaces.HandType.Left, 0.5f, 0.06f);
                 if (nm.IsServer) ServerSlap(me, victim, hand, velocity);
                 else SendHit(victim, hand, velocity);
-                return; // una mano golpea a uno por paso
+                HitSound(hand, 0.8f);
+                return true; // una mano golpea a uno por paso
             }
+            return false;
         }
 
         private void SendHit(ulong victim, Vector3 hand, Vector3 velocity)
@@ -233,11 +288,7 @@ namespace SpellSimulator.Net
         {
             if (!ResolveLocal()) return;
             HitsReceived++;
-            if (localBody != null && !localBody.isKinematic && (localMovement == null || !localMovement.IsHeld) && push.sqrMagnitude < 100f)
-            {
-                localBody.WakeUp();
-                localBody.AddForce(push, ForceMode.VelocityChange);
-            }
+            if (localMovement != null && push.sqrMagnitude < 100f && localMovement.Knock(push)) HitSound(localRoot.position, 0.9f);
             if (!duelHandled)
             {
                 if (kind == KindSlap) { if (localHealth != null) localHealth.Damage(PlayerContactMath.SlapDamage(speed)); }

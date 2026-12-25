@@ -91,6 +91,7 @@ namespace SpellSimulator.Net
         private NetReactiveSync reactiveSync;
         private NetEffectsSync effectsSync;
         private NetContact contact;
+        private NetArmGrab armGrab;
 
         /// <summary>Dibujo compartido (trazos de los lienzos); null si no hay sesion.</summary>
         public NetCanvasSync Canvases => canvasSync;
@@ -188,6 +189,8 @@ namespace SpellSimulator.Net
             duel.Begin();
             contact = new NetContact(nm, Limiter);
             contact.Begin();
+            armGrab = new NetArmGrab(nm, Limiter);
+            armGrab.Begin();
             bool client = !nm.IsServer;
             foreach (var b in bodies)
             {
@@ -211,6 +214,7 @@ namespace SpellSimulator.Net
             if (effectsSync != null) { effectsSync.End(); effectsSync = null; }
             if (duel != null) { duel.End(); duel = null; }
             if (contact != null) { contact.End(); contact = null; }
+            if (armGrab != null) { armGrab.End(); armGrab = null; }
             if (labSync != null) { labSync.End(); labSync = null; }
             if (tutorialSync != null) { tutorialSync.End(); tutorialSync = null; }
             if (starterKit != null) { starterKit.End(); starterKit = null; }
@@ -300,6 +304,7 @@ namespace SpellSimulator.Net
             if (effectsSync != null) effectsSync.Tick(Time.fixedDeltaTime);
             if (duel != null) duel.Tick(Time.fixedDeltaTime);
             if (contact != null) contact.Tick(Time.fixedDeltaTime);
+            if (armGrab != null) armGrab.Tick();
             if (nm.IsServer) ServerTick(); else ClientTick();
         }
 

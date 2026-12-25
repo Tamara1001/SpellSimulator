@@ -37,7 +37,7 @@ namespace SpellSimulator.Player
         public bool TryGetPcWrist(bool isRight, out Vector3 position)
         {
             Arm arm = isRight ? right : left;
-            position = arm != null && pc ? arm.WristPosition : Vector3.zero;
+            position = arm != null && pc ? arm.BodyWrist : Vector3.zero;
             return arm != null && pc && isActiveAndEnabled;
         }
 
@@ -189,11 +189,13 @@ namespace SpellSimulator.Player
                 skin.gameObject.layer = layer;
                 if (camera.TryGetComponent(out Camera view)) view.cullingMask |= 1 << layer;
             }
-            // KI-186 (Tamara): en VR solo las manos, con puño de manga; en PC siguen los brazos.
+            // KI-186 (Tamara): solo las manos, con puño de manga. manos31 (Tamara): en PC también, con la manga más larga y cada mano a la
+            // vista solo mientras agarra algo; antes el brazo entero se veía cortado por la cámara al mirar para abajo.
+            lookCuffs = VrFloatingHands.Apply(skin, bones, layer, pc ? VrFloatingHands.PcSleeveLength : VrFloatingHands.CuffLength);
+            if (lookCuffs != null) { leftArm.Sleeve = SleeveRenderer(lookCuffs[0]); rightArm.Sleeve = SleeveRenderer(lookCuffs[1]); }
             if (!pc)
             {
                 LocalVr = this;
-                lookCuffs = VrFloatingHands.Apply(skin, bones, layer);
                 FloatingHands = lookCuffs != null;
                 // brazos25: estas manitos NO van al espejo (son de tamaño real, chicas para el cuerpo): PlayerAvatar arma una copia en proporción
                 // al cuerpo que solo ve el espejo (antes, avatar23, se reflejaban estas).
@@ -209,6 +211,8 @@ namespace SpellSimulator.Player
             if (pc) FollowPc(0f); else FollowTracking();
             return true;
         }
+
+        private static Renderer SleeveRenderer(Transform cuff) => cuff != null ? cuff.GetComponent<Renderer>() : null;
 
         private void OnDestroy()
         {
@@ -262,6 +266,15 @@ namespace SpellSimulator.Player
             return true;
         }
 
+        /// <summary>fisica31: centro del puño (mundo) de una mano de VR, como se ve ahora: con lo que se pega y se agarra. False en PC o sin brazos.</summary>
+        public bool TryGetFist(bool isRight, out Vector3 center)
+        {
+            Arm arm = isRight ? right : left;
+            bool ok = !pc && arm != null && isActiveAndEnabled;
+            center = ok ? arm.FistCenter : Vector3.zero;
+            return ok;
+        }
+
         /// <summary>
         /// brazos25: hacia dónde mira la palma de una mano (mundo, unitario), como se ve ahora. False en PC o sin brazos. Lo usa el cuerpo
         /// (PlayerAvatar) para sacar el codo y el giro del antebrazo.
@@ -313,10 +326,26 @@ namespace SpellSimulator.Player
                 // Mano sin rastreo: queda quieta en la ultima pose (no salta al mando virtual).
                 FollowHand(left, false, -bodyRight, forward);
                 FollowHand(right, true, bodyRight, forward);
-                return;
             }
-            left.FollowController(-bodyRight, forward);
-            right.FollowController(bodyRight, forward);
+            else
+            {
+                left.FollowController(-bodyRight, forward);
+                right.FollowController(bodyRight, forward);
+            }
+            Pulled(left, false, -bodyRight, forward);
+            Pulled(right, true, bodyRight, forward);
+        }
+
+        /// <summary>fisica31: lo máximo (m) que la mano que se ve se separa de la real cuando otro jugador la mueve; más allá, arrastra el cuerpo.</summary>
+        private const float VrPullMax = 0.3f;
+
+        /// <summary>[VR] Otro jugador le agarró el brazo (<see cref="ArmReach"/>): la mano que se ve va hacia donde la llevan.</summary>
+        private static void Pulled(Arm arm, bool isRight, Vector3 outward, Vector3 forward)
+        {
+            if (!ArmReach.TryGet(isRight, out Vector3 point, out float weight)) return;
+            Vector3 wrist = arm.WristPosition;
+            arm.Follow(wrist + Vector3.ClampMagnitude(point - wrist, VrPullMax) * weight, arm.PalmRotation,
+                outward * 0.6f - Vector3.up - forward * 0.2f, forward, false);
         }
 
         /// <summary>True si los brazos siguen manos rastreadas en vez de mandos.</summary>
@@ -456,6 +485,18 @@ namespace SpellSimulator.Player
 
             UpdatePcArm(left, false, frame, bob, camRight, camForward, camDown, dt);
             UpdatePcArm(right, true, frame, bob, camRight, camForward, camDown, dt);
+            bool any = left.Shown > 0f || right.Shown > 0f;
+            if (lookSkin != null && lookSkin.enabled != any) lookSkin.enabled = any;
+        }
+
+        /// <summary>
+        /// [PC] manos31: la mano se ve solo mientras agarra algo (o la estira para empujar o agarrar a otro jugador, o se la agarran). Sube
+        /// desde abajo de la vista al agarrar y vuelve a bajar al soltar.
+        /// </summary>
+        private static void ShowPcHand(Arm arm, bool wanted, float dt)
+        {
+            arm.Shown = PcArmsMath.StepShown(arm.Shown, wanted, dt);
+            arm.SetVisible(arm.Shown > 0f);
         }
 
         /// <summary>Punto de agarre en el marco del cuerpo (su posición original respecto de la cámara) más balanceo e idle.</summary>
@@ -475,6 +516,10 @@ namespace SpellSimulator.Player
             Vector3 retracted = headPos + frame * new Vector3(PcRetracted.x * side, PcRetracted.y, PcRetracted.z);
             Vector3 bend = camRight * (side * 0.6f) + camDown - camForward * 0.2f;
             Vector3 sway = frame * (new Vector3(bob.x, bob.y, 0f) + HandToolPoseMath.Idle(idleTime, side));
+            bool reaching = ArmReach.TryGet(isRight, out Vector3 reachPoint, out float reachWeight); // fisica31
+            ShowPcHand(arm, item != null || remote || reaching, dt);
+            // Guardada: baja al costado, fuera de la vista. Con algo en la mano sube en un instante.
+            float away = Mathf.Max(retract, 1f - Mathf.SmoothStep(0f, 1f, arm.Shown));
 
             // manos-pc: herramienta con pose de agarre (data): la muñeca va donde dice la pose y la herramienta, a la mano.
             World.ToolGripPose pose = item != null ? arm.GripPoseOf(item) : null;
@@ -483,7 +528,9 @@ namespace SpellSimulator.Player
                 Vector3 wristLocal = pose.pcWristPosition;
                 Quaternion palmLocal = pose.PcWristRotation;
                 if (!isRight) HandToolPoseMath.Mirror(ref wristLocal, ref palmLocal);
-                Vector3 wristTarget = Vector3.Lerp(headPos + frame * wristLocal, retracted, retract) + sway;
+                Vector3 wristTarget = Vector3.Lerp(headPos + frame * wristLocal, retracted, away) + sway;
+                if (reaching) wristTarget = Vector3.Lerp(wristTarget, reachPoint, reachWeight);
+                arm.BodyWrist = wristTarget;
                 arm.Follow(wristTarget, frame * palmLocal, bend, camForward, true);
                 for (int digit = 0; digit < VrGripPose.DigitCount; digit++) arm.Grip.Drive(digit, pose.Curl(digit), dt);
                 ToolInHand(pose, isRight, arm, out Vector3 toolPos, out Quaternion toolRot);
@@ -499,8 +546,15 @@ namespace SpellSimulator.Player
             else
                 target = headPos + frame * (isRight ? PcRestRight : PcRestLeft);
             // Con algo agarrado el balanceo ya viene en el punto de agarre (PlaceHold): no se suma dos veces.
-            target = Vector3.Lerp(target, retracted, retract);
+            // El cuerpo del espejo sigue la mano como si estuviera a la vista (espejo30), aunque en primera persona esté guardada.
+            arm.BodyWrist = Vector3.Lerp(target, retracted, retract);
+            target = Vector3.Lerp(target, retracted, away);
             if (item == null) target += sway;
+            if (reaching)
+            {
+                target = Vector3.Lerp(target, reachPoint, reachWeight);
+                arm.BodyWrist = Vector3.Lerp(arm.BodyWrist, reachPoint, reachWeight);
+            }
 
             Vector3 handForward = (camForward - camDown * 0.30f - camRight * (0.12f * side)).normalized;
             Vector3 palmNormal = (-camRight * side - camDown * -0.25f).normalized;
@@ -516,10 +570,11 @@ namespace SpellSimulator.Player
             {
                 // Mano libre: dedos relajados que se mueven apenas, cada uno a su ritmo (idle sutil).
                 for (int digit = 0; digit < VrGripPose.DigitCount; digit++)
-                    arm.Grip.Drive(digit, HandToolPoseMath.IdleCurl(PcRestGrip, idleTime, digit), dt);
+                    arm.Grip.Drive(digit, reaching ? 0.9f : HandToolPoseMath.IdleCurl(PcRestGrip, idleTime, digit), dt); // empujar o agarrar a otro: puño
                 return;
             }
-            arm.Grip.Update(item, remote, false, Time.unscaledTime, dt, PcRestGrip);
+            // Mientras la mano sube todavía no toca el objeto: los dedos se ajustan a él al llegar.
+            arm.Grip.Update(item, remote || arm.Shown < 1f, false, Time.unscaledTime, dt, PcRestGrip);
         }
 
         /// <summary>Dónde va la herramienta según su pose, sobre la muñeca y la palma como están ahora (la izquierda, en espejo).</summary>
@@ -563,8 +618,8 @@ namespace SpellSimulator.Player
             for (int i = 0; i < 3; i++) FollowPc(0f);
             int seen = 0;
             Vector3 l = view.WorldToViewportPoint(left.FistCenter), r = view.WorldToViewportPoint(right.FistCenter);
-            if (l.z > 0f && l.x > 0f && l.x < 1f && l.y > 0f && l.y < 1f) seen++;
-            if (r.z > 0f && r.x > 0f && r.x < 1f && r.y > 0f && r.y < 1f) seen++;
+            if (left.Shown > 0f && l.z > 0f && l.x > 0f && l.x < 1f && l.y > 0f && l.y < 1f) seen++;
+            if (right.Shown > 0f && r.z > 0f && r.x > 0f && r.x < 1f && r.y > 0f && r.y < 1f) seen++;
             return seen;
         }
 
@@ -626,6 +681,23 @@ namespace SpellSimulator.Player
 
             internal Vector3 Shoulder => upper.position;
             internal Vector3 WristPosition => wrist.position;
+            /// <summary>[PC] Muñeca para el cuerpo del espejo (aunque la mano esté guardada).</summary>
+            internal Vector3 BodyWrist;
+            /// <summary>[PC] Cuánto está a la vista (0 = guardada, 1 = en su lugar).</summary>
+            internal float Shown;
+            internal Renderer Sleeve;
+            private bool visible = true;
+            private Vector3 wristScale;
+
+            /// <summary>[PC] Muestra o esconde esta mano. Las dos comparten la malla: la guardada se encoge a nada en su muñeca.</summary>
+            internal void SetVisible(bool on)
+            {
+                if (visible == on) return;
+                visible = on;
+                if (wristScale == Vector3.zero) wristScale = wrist.localScale;
+                wrist.localScale = on ? wristScale : wristScale * 1e-4f;
+                if (Sleeve != null) Sleeve.enabled = on;
+            }
             internal Quaternion WristRotation => wrist.rotation;
             /// <summary>brazos25: hacia dónde mira la palma (mundo).</summary>
             internal Vector3 PalmUp => wrist.rotation * Quaternion.Inverse(wristOffset) * Vector3.up;

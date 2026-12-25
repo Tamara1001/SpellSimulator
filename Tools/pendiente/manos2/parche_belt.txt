@@ -1,0 +1,3 @@
+# VrInventoryBelt.cs (de vr-cinturon, con cambios sin commitear): par rep que se aplica sobre el archivo tal como esté.
+# Lo guardado está desactivado: sin (true) GetComponentInParent saltea el IHudInfo y sale el nombre de Unity en inglés (hud-ui2, bug B).
+rep('''item.GetComponentInParent<IHudInfo>() : null;''', '''item.GetComponentInParent<IHudInfo>(true) : null;''')

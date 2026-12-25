@@ -3,7 +3,7 @@ using System.Collections.Generic;
 namespace SpellSimulator.Net
 {
     /// <summary>Canales de mensajes del cliente al anfitrion con tope de frecuencia.</summary>
-    public enum NetChannel : byte { Grab = 0, Hold = 1, Release = 2, Reset = 3, PortalCross = 4, Strokes = 5, Cast = 6, Contact = 7, PortalOpen = 8 }
+    public enum NetChannel : byte { Grab = 0, Hold = 1, Release = 2, Reset = 3, PortalCross = 4, Strokes = 5, Cast = 6, Contact = 7, PortalOpen = 8, ArmGrab = 9 }
 
     /// <summary>
     /// Anti-trampas simple del anfitrion: un cubo de fichas por (cliente, canal). Cada mensaje gasta una ficha; se recargan con el tiempo y, si no
@@ -15,7 +15,7 @@ namespace SpellSimulator.Net
         private struct Bucket { public float tokens, last; public bool init; }
 
         private readonly Dictionary<ulong, Bucket> buckets = new Dictionary<ulong, Bucket>(16);
-        private const int Channels = 9;
+        private const int Channels = 10;
         private readonly float[] perSecond, burst;
         public int Dropped { get; private set; }
 
@@ -31,6 +31,7 @@ namespace SpellSimulator.Net
             Set(NetChannel.Cast, 5f, 8f);
             Set(NetChannel.Contact, 8f, 10f);
             Set(NetChannel.PortalOpen, 2f, 4f);
+            Set(NetChannel.ArmGrab, 60f, 80f); // dos manos a 20 Hz, con margen
         }
 
         public void Set(NetChannel channel, float refillPerSecond, float maxBurst)

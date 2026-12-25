@@ -44,12 +44,21 @@ namespace SpellSimulator.Net
             return contact;
         }
 
-        private void OnTriggerEnter(Collider other)
+        private void OnTriggerEnter(Collider other) => Check(other);
+
+        /// <summary>
+        /// fisica31: también mientras está adentro. Lo tirado a quemarropa entra a la cápsula todavía agarrado (cinemático) y el aviso de entrada
+        /// ya no se repite al soltarlo. El enfriamiento por objeto evita que cuente dos veces.
+        /// </summary>
+        private void OnTriggerStay(Collider other) => Check(other);
+
+        private void Check(Collider other)
         {
             NetContact contact = NetContact.Active;
             if (contact == null || player == null || !player.IsSpawned) return;
             Rigidbody rb = other.attachedRigidbody;
             if (rb == null || rb.isKinematic || rb.transform == transform) return;
+            if (rb.linearVelocity.sqrMagnitude < PlayerContactMath.ObjectMinSpeed * PlayerContactMath.ObjectMinSpeed) return;
             // opt-faseB-fisica2: los escombros atraviesan al jugador real (capa Player), así que tampoco le pegan a su copia en el anfitrión.
             int debris = Reactions.DebrisLayer.Layer;
             if (debris >= 0 && rb.gameObject.layer == debris) return;
@@ -60,6 +69,7 @@ namespace SpellSimulator.Net
             if (body != null && (body.HeldBy == victim || (body.LastHolder == victim && Time.time - body.ReleasedAt < OwnThrowGrace))) return;
             Vector3 velocity = rb.linearVelocity;
             Vector3 toward = transform.position - rb.worldCenterOfMass;
+            if (Vector3.Dot(velocity, toward) <= 0f) return; // se aleja: no es un golpe
             toward.y = 0f;
             if (toward.sqrMagnitude < 1e-4f) toward = velocity;
             ulong source = body != null ? body.Id : (ulong)(uint)rb.GetInstanceID();

@@ -1,0 +1,23 @@
+// === Tanda info4 · HarnessPlaySmoke.cs ===
+// (1) Debajo de la llamada «CheckTutorialGuideWidth();» agregar:  CheckTraceGuideColors();
+// (2) Debajo del metodo CheckTutorialGuideWidth() agregar este metodo:
+
+        /// <summary>
+        /// Traza unificada (Docs/TRAZA_UNIFICADA_PLAN.md): cada lienzo de tutorial sabe que sigilo ensenia y usa el color de esa sigilo de la
+        /// paleta unica; cada atril de las zonas tiene su hojita (SealPlaque) con la misma tinta.
+        /// </summary>
+        private static void CheckTraceGuideColors()
+        {
+            int n = 0, bad = 0;
+            string firstBad = "";
+            foreach (var g in Object.FindObjectsByType<SpellSimulator.Lab.TutorialPaperGuide>(FindObjectsSortMode.None))
+            {
+                n++;
+                string s = g.GuideSigil;
+                bool ok = SpellSimulator.World.TraceGuidePalette.Known(s) && g.GuideColor == SpellSimulator.World.TraceGuidePalette.For(s);
+                if (!ok) { bad++; if (firstBad.Length == 0) firstBad = $"{g.name} (sigilo «{s}»)"; }
+            }
+            int sheets = Object.FindObjectsByType<SpellSimulator.Lab.SealPlaque>(FindObjectsSortMode.None).Length;
+            Check(n > 0 && bad == 0 && sheets > 0, $"traza unificada: {n} lienzos con el color de su sigilo, {sheets} hojitas en las zonas" +
+                (bad > 0 ? $", sin color de la paleta: {bad} (primero {firstBad})" : ""));
+        }

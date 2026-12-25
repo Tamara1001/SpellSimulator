@@ -1,0 +1,88 @@
+ok    letra 0.62 (sin cortes 0.62, max 0.62) cortes 0  torre                  Note_Tutorial_Skip                 | Saltear tutorial ⏎ E en la palanca: al Nexo
+ok    letra 0.62 (sin cortes 0.62, max 0.62) cortes 0  torre                  Note_Tutorial_Move                 | Caminar · WASD ⏎ Mirar · Mouse
+ok    letra 0.62 (sin cortes 0.62, max 0.62) cortes 0  torre                  Note_Tutorial_Crouch               | Agacharse ⏎ C · bajo la viga
+ok    letra 0.47 (sin cortes 0.47, max 0.62) cortes 0  torre                  Note_Tutorial_Jump                 | Saltar ⏎ Espacio · sobre el muro
+ok    letra 0.62 (sin cortes 0.62, max 0.62) cortes 0  torre                  Note_Tutorial_Practice             | Estaciones 1 a 5 ⏎ Brilla la que sigue ⏎ E agarra · Q arroja
+ok    letra 0.62 (sin cortes 0.62, max 0.62) cortes 0  torre                  Note_Tutorial_Pile                 | 5 · Mové las cajas ⏎ E · despejá la bajada
+ok    letra 0.50 (sin cortes 0.50, max 0.5) cortes 0  torre                  Note_Tutorial_Grab                 | 1 · Agarrar y soltar ⏎ Apuntá y E: agarrás ⏎ E otra vez: soltás ⏎ También de lejos
+ok    letra 0.48 (sin cortes 0.48, max 0.5) cortes 0  torre                  Note_Tutorial_Pin                  | 2 · Que flote en el cubo ⏎ Agarralo y mantené E ⏎ Un toque lo suelta
+ok    letra 0.50 (sin cortes 0.50, max 0.5) cortes 0  torre                  Note_Tutorial_Refill               | 1 · Pluma y tinta ⏎ E: agarrá la pluma ⏎ Apuntá al tintero ⏎ y R: cargala
+ok    letra 0.50 (sin cortes 0.50, max 0.5) cortes 0  torre                  Note_Tutorial_Target               | 4 · Tirá a la diana ⏎ Desde la alfombra: ⏎ Q arroja la caja
+ok    letra 0.62 (sin cortes 0.62, max 0.62) cortes 0  torre                  Note_Tutorial_Door                 | La puerta está trabada ⏎ Dibujá viento en el lienzo ⏎ y apuntá a la puerta
+ok    letra 0.47 (sin cortes 0.47, max 0.5) cortes 0  torre                  Note_Tutorial_Upright              | 3 · Acomodá el lienzo ⏎ Rueda: alejar o acercar ⏎ Al mínimo vuelve a la mano ⏎ Clic der. + mouse: girar ⏎ Al fantasma: mantené E
+ok    letra 0.48 (sin cortes 0.48, max 0.5) cortes 0  torre                  Note_Tutorial_Book                 | 2 · Cómo es un hechizo ⏎ E: leé el libro
+ok    letra 0.50 (sin cortes 0.50, max 0.5) cortes 0  torre                  Note_Tutorial_Erase                | 6 · Borrar ⏎ Sacá las dos rayas de más ⏎ Goma: un trazo ⏎ Ctrl+Z o G: deshacer ⏎ Trapo: todo
+ok    letra 0.49 (sin cortes 0.49, max 0.5) cortes 0  torre                  Note_Tutorial_Final                | 7 · Tu primer hechizo ⏎ Dibujá Tierra sin plantilla ⏎ Con la piedra, golpeá ⏎ fuerte la puerta
+ok    letra 0.50 (sin cortes 0.50, max 0.5) cortes 0  torre                  Note_Tutorial_TraceEarth           | 3 · El sigilo ⏎ Calcá el de Tierra
+ok    letra 0.50 (sin cortes 0.50, max 0.5) cortes 0  torre                  Note_Tutorial_TraceColumn          | 4 · Los símbolos ⏎ Calcá la Columna ⏎ alrededor
+ok    letra 0.50 (sin cortes 0.50, max 0.5) cortes 0  torre                  Note_Tutorial_TraceRing            | 5 · El círculo ⏎ Cerralo de un trazo: ⏎ así se lanza
+ok    letra 0.45 (sin cortes 0.45, max 0.45) cortes 0  torre                  Note_Tutorial_Skip_1               | Te salteaste un paso
+ok    letra 0.53 (sin cortes 0.53, max 0.62) cortes 0  vr                     Note_Tutorial_Skip (VR)            | Saltear tutorial ⏎  Gatillo de abajo en la palanca ⏎ Bajala hasta el tope: al Nexo
+ok    letra 0.62 (sin cortes 0.62, max 0.62) cortes 0  vr                     Note_Tutorial_Move (VR)            | Caminar · Stick izq. ⏎ Girar · Stick der.
+ok    letra 0.62 (sin cortes 0.62, max 0.62) cortes 0  vr                     Note_Tutorial_Crouch (VR)          | Agacharse ⏎ Stick der. abajo
+ok    letra 0.62 (sin cortes 0.62, max 0.62) cortes 0  vr                     Note_Tutorial_Jump (VR)            | Saltar ⏎ Stick der. arriba
+ok    letra 0.62 (sin cortes 0.62, max 0.62) cortes 0  vr                     Note_Tutorial_Practice (VR)        | Estaciones 1 a 5 ⏎ Brilla la que sigue ⏎ Cerca: queda en la mano ⏎ Lejos: mantené y soltá
+ok    letra 0.50 (sin cortes 0.50, max 0.5) cortes 0  vr                     Note_Tutorial_Grab (VR)            | 1 · Agarrar y soltar ⏎  Gatillo de abajo ⏎ Cerca: queda en la mano ⏎ Otro toque: la soltás ⏎ Lejos: mantené y soltá
+ok    letra 0.48 (sin cortes 0.48, max 0.5) cortes 0  vr                     Note_Tutorial_Pin (VR)             | 2 · Que flote en el cubo ⏎ Mantené B ⏎ o el  Gatillo de abajo ⏎ en lo que tenés pegado
+ok    letra 0.47 (sin cortes 0.47, max 0.5) cortes 0  vr                     Note_Tutorial_Upright (VR)         | 3 · Acomodá el lienzo ⏎ Stick der. arriba o abajo: ⏎ alejar o acercar ⏎ Al mínimo vuelve a la mano ⏎ Manos: pellizcá con la otra ⏎ Al fantasma: girá la muñeca ⏎ y mantené B
+ok    letra 0.50 (sin cortes 0.50, max 0.5) cortes 0  vr                     Note_Tutorial_Target (VR)          | 4 · Tirá a la diana ⏎ Desde la alfombra: ⏎  Gatillo de abajo, ⏎ envión y soltá
+ok    letra 0.62 (sin cortes 0.62, max 0.62) cortes 0  vr                     Note_Tutorial_Pile (VR)            | 5 · Mové las cajas ⏎  Gatillo de abajo ⏎ De lejos, el stick las acerca
+ok    letra 0.42 (sin cortes 0.42, max 0.5) cortes 0  vr                     Note_Tutorial_Refill (VR)          | 1 · Pluma y tinta ⏎  Gatillo de abajo: la pluma ⏎ Metela en el tintero ⏎ o apuntalo y A
+ok    letra 0.48 (sin cortes 0.48, max 0.5) cortes 0  vr                     Note_Tutorial_Book (VR)            | 2 · Cómo es un hechizo ⏎  Gatillo de abajo ⏎ en el libro: leelo
+ok    letra 0.50 (sin cortes 0.50, max 0.5) cortes 0  vr                     Note_Tutorial_Erase (VR)           | 6 · Borrar ⏎ Sacá las dos rayas de más ⏎ Goma: un trazo ⏎ X con la pluma: deshacer ⏎ Trapo: todo
+ok    letra 0.62 (sin cortes 0.62, max 0.62) cortes 0  vr                     Note_Tutorial_Skip (manos)         | Saltear tutorial ⏎ Cerrá la mano en la palanca ⏎ Bajala hasta el tope: al Nexo
+ok    letra 0.62 (sin cortes 0.62, max 0.62) cortes 0  vr                     Note_Tutorial_Move (manos)         | Caminar · pellizco izq. ⏎ en el aire y arrastrá ⏎ Girar · pulgar arriba der. ⏎ y golpe al costado
+ok    letra 0.61 (sin cortes 0.61, max 0.62) cortes 0  vr                     Note_Tutorial_Crouch (manos)       | Agacharse ⏎ Pulgar arriba der. ⏎ y golpe hacia abajo
+ok    letra 0.59 (sin cortes 0.59, max 0.62) cortes 0  vr                     Note_Tutorial_Jump (manos)         | Saltar ⏎ Pulgar arriba der. ⏎ y golpe hacia arriba
+ok    letra 0.62 (sin cortes 0.62, max 0.62) cortes 0  vr                     Note_Tutorial_Practice (manos)     | Estaciones 1 a 5 ⏎ Brilla la que sigue ⏎ Cerrá la mano: agarrar ⏎ Abrila quieta: soltar
+ok    letra 0.50 (sin cortes 0.50, max 0.5) cortes 0  vr                     Note_Tutorial_Grab (manos)         | 1 · Agarrar y soltar ⏎ Cerrá la mano: agarrar ⏎ Abrila quieta: soltar ⏎ De lejos: apuntá y cerrala
+ok    letra 0.48 (sin cortes 0.48, max 0.5) cortes 0  vr                     Note_Tutorial_Pin (manos)          | 2 · Que flote en el cubo ⏎ Palma arriba: abrí la mano ⏎ subiéndola suave ⏎ O «Dejar flotando» ⏎ en el reloj derecho
+ok    letra 0.46 (sin cortes 0.46, max 0.5) cortes 0  vr                     Note_Tutorial_Upright (manos)      | 3 · Acomodá el lienzo ⏎ Pellizcalo con la otra mano ⏎ y arrastrá: alejar o acercar ⏎ Al mínimo vuelve a la mano ⏎ Al fantasma: girá la muñeca ⏎ y abrí la mano, palma arriba
+ok    letra 0.50 (sin cortes 0.50, max 0.5) cortes 0  vr                     Note_Tutorial_Target (manos)       | 4 · Tirá a la diana ⏎ Desde la alfombra: ⏎ cerrá la mano, envión ⏎ y abrila tirando
+ok    letra 0.62 (sin cortes 0.62, max 0.62) cortes 0  vr                     Note_Tutorial_Pile (manos)         | 5 · Mové las cajas ⏎ Cerrá la mano ⏎ De lejos: pellizco de la otra ⏎ y arrastrá para acercarlas
+ok    letra 0.49 (sin cortes 0.49, max 0.5) cortes 0  vr                     Note_Tutorial_Refill (manos)       | 1 · Pluma y tinta ⏎ Pellizcá la pluma ⏎ Metela en el tintero ⏎ o «Recargar» del reloj der.
+ok    letra 0.48 (sin cortes 0.48, max 0.5) cortes 0  vr                     Note_Tutorial_Book (manos)         | 2 · Cómo es un hechizo ⏎ Cerrá la mano ⏎ en el libro: leelo
+ok    letra 0.50 (sin cortes 0.50, max 0.5) cortes 0  vr                     Note_Tutorial_Erase (manos)        | 6 · Borrar ⏎ Sacá las dos rayas de más ⏎ Goma: un trazo ⏎ Deshacer: reloj derecho ⏎ Trapo: todo
+ok    letra 0.70 (sin cortes 0.70, max 0.7) cortes 0  zonas                  Sign_Zona0 Orilla este             | Orilla este ⏎ Agua y hielo ⏎ frente al lago
+ok    letra 0.70 (sin cortes 0.70, max 0.7) cortes 0  zonas                  Sign_Zona1 Muelle norte            | Muelle norte ⏎ Un sello ⏎ mueve el agua
+ok    letra 0.70 (sin cortes 0.70, max 0.7) cortes 0  zonas                  Sign_Zona2 Orilla oeste            | Orilla oeste ⏎ Viento sobre ⏎ el agua
+ok    letra 0.70 (sin cortes 0.70, max 0.7) cortes 0  zonas                  Sign_Zona3 Playa del lago          | Playa del lago ⏎ Probá el rayo ⏎ cerca del agua
+ok    letra 0.70 (sin cortes 0.70, max 0.7) cortes 0  zonas                  Sign_Zona4 Orilla sur              | Orilla sur ⏎ Práctica ⏎ tranquila
+ok    letra 0.57 (sin cortes 0.57, max 0.7) cortes 0  zonas                  Sign_Zona5 Piedras del lago        | Piedras del lago ⏎ Fuego y vapor: ⏎ cuidado con el pasto
+ok    letra 0.70 (sin cortes 0.70, max 0.7) cortes 0  zonas                  Sign_Zona6 Camino al lago          | Camino al lago ⏎ Dibujá y lanzá
+ok    letra 0.70 (sin cortes 0.70, max 0.7) cortes 0  zonas                  Sign_Zona7 Mirador                 | Mirador ⏎ Probá glifos ⏎ nuevos
+ok    letra 0.60 (sin cortes 0.60, max 0.7) cortes 0  zonas                  Sign_Zona8 Camino al campo         | Camino al campo ⏎ Práctica junto ⏎ al sendero
+ok    letra 0.55 (sin cortes 0.55, max 0.7) cortes 0  zonas                  Sign_Zona9 Entrada del campo       | Entrada del campo ⏎ Acá empieza ⏎ el campo de práctica
+ok    letra 0.70 (sin cortes 0.70, max 0.7) cortes 0  MapLab                 Sign_NoDamage                      | Sin daño ⏎ Bajala: sin daño ⏎ Subila: con daño
+ok    letra 0.55 (sin cortes 0.55, max 0.7) cortes 0  MapLab                 Sign_Lab                           | Laboratorio ⏎ 1 Elegí un hechizo ⏎ 2 Ajustá los controles ⏎ 3 Tocá LANZAR ⏎ 4 Mirá con los lentes
+ok    letra 0.40 (sin cortes 0.40, max 0.7) cortes 0  MapStructures.Archive  Sign_Archive_0                     | Archivo ⏎ Libros, signos y práctica. ⏎ Agua: oeste · Fuego: suroeste ⏎ Tierra: este · Viento: noreste ⏎ Tiendas: sur
+ok    letra 0.48 (sin cortes 0.48, max 0.7) cortes 0  MapStructures.Archive  Sign_Archive_1                     | Variantes y parientes ⏎ Leé el libro del atril. ⏎ Calcá y lanzá la luz ⏎ a la lámpara del rincón
+ok    letra 0.45 (sin cortes 0.45, max 0.7) cortes 0  MapStructures.Archive  Sign_Archive_2                     | Signos del movimiento ⏎ Calcá y lanzá: ⏎ levitar sube la caja, ⏎ dispersión vuela plumas. ⏎ ¿Llegan a la canasta?
+ok    letra 0.49 (sin cortes 0.49, max 0.7) cortes 0  MapStructures.Archive  Sign_Archive_3                     | Dar forma a la magia ⏎ Calcá y lanzá: ⏎ columna, región y ⏎ aplastar sobre la arena
+ok    letra 0.43 (sin cortes 0.43, max 0.7) cortes 0  MapStructures.Archive  Sign_Archive_4                     | Signos raros ⏎ Diez signos poco comunes. ⏎ Varios se entienden ⏎ mejor combinados
+ok    letra 0.65 (sin cortes 0.65, max 0.7) cortes 0  MapStructures          Sign_Struct_Watchtower             | Torre de vigía ⏎ Subí por la rampa: ⏎ altura, portal ⏎ y runas de piedra
+ok    letra 0.70 (sin cortes 0.70, max 0.7) cortes 0  MapStructures          Sign_Struct_                       |  ⏎ Mesa con tinta ⏎ y papelesMesa con tinta, ⏎ papeles y un libro
+ok    letra 0.70 (sin cortes 0.70, max 0.7) cortes 0  MapStructures          Sign_Struct_Cave                   | Cueva ⏎ Portal, tinta ⏎ y runas de metal ⏎ en la cámara
+ok    letra 0.56 (sin cortes 0.56, max 0.7) cortes 0  MapStructures          Sign_Struct_StoneCircle            | Círculo de piedras ⏎ Dibujá el sello ⏎ del portal en la placa ⏎ para viajar
+ok    letra 0.50 (sin cortes 0.50, max 0.7) cortes 0  MapStructures          Sign_Struct_Shrine                 | Santuario ⏎ Dejá runas gastadas ⏎ o papeles en el círculo: ⏎ el altar te da otros. ⏎ El relicario: runa de oro
+ok    letra 0.54 (sin cortes 0.54, max 0.7) cortes 0  MapStructures          Sign_Struct_SupplyStall            | Suministros ⏎ Papeles y runas ⏎ de piedra: se reponen ⏎ con el tiempo
+ok    letra 0.44 (sin cortes 0.44, max 0.7) cortes 0  MapStructures          Sign_EarthShop_1                   | 1 · Roca ⏎ Tierra en el suelo ⏎ y cerrá el anillo: ⏎ crece una roca. ⏎ Anillo grande, roca grande
+ok    letra 0.44 (sin cortes 0.44, max 0.7) cortes 0  MapStructures          Sign_EarthShop_2                   | 2 · Muro y puente ⏎ Tierra + columna: ⏎ en el suelo, un muro; ⏎ en una pared, un puente. ⏎ Convergencia: queda fijo ⏎ Si no, se hunde en 60 s
+ok    letra 0.53 (sin cortes 0.53, max 0.7) cortes 0  MapStructures          Sign_EarthShop_3                   | 3 · Lanzar y flotar ⏎ Tierra + región: ⏎ la roca sale disparada. ⏎ Con levitación flota: ⏎ agarrala
+ok    letra 0.42 (sin cortes 0.42, max 0.7) cortes 0  MapStructures          Sign_EarthShop_4                   | 4 · Romper ⏎ Tierra + aplastar apuntado: ⏎ la roca se hace polvo ⏎ y el murito se abre. ⏎ En el pasto, hunde el suelo ⏎ No rompe libros ni portales
+ok    letra 0.45 (sin cortes 0.45, max 0.7) cortes 0  MapStructures          Sign_WaterLab_1                    | Laboratorio del lago ⏎ Caballete invertido: ⏎ el hechizo sale por detrás. ⏎ Dibujá mirando al lago ⏎ y giralo hacia las cajas
+ok    letra 0.47 (sin cortes 0.47, max 0.7) cortes 0  MapStructures          Sign_WaterLab_2                    | 1 · Columna ⏎ Agua + columna: ⏎ un chorro recto. ⏎ Dos opuestas lo alargan. ⏎ Convergencia: más fino
+ok    letra 0.50 (sin cortes 0.50, max 0.7) cortes 0  MapStructures          Sign_WaterLab_3                    | 2 · Dispersión ⏎ Agua + dispersión: ⏎ lluvia en abanico. ⏎ Atracción trae el agua
+ok    letra 0.58 (sin cortes 0.58, max 0.7) cortes 0  MapStructures.FireField Sign_FireField_1                   | Campo de fuego ⏎ Dibujá Fuego en el ⏎ círculo del piso o en ⏎ un papel y cerralo: ⏎ se enciende
+ok    letra 0.56 (sin cortes 0.56, max 0.7) cortes 0  MapStructures.FireField Sign_FireField_2                   | Llama y brasas ⏎ Fuego + columna: ⏎ una llama dirigida. ⏎ Fuego + dispersión: ⏎ brasas en abanico
+ok    letra 0.43 (sin cortes 0.43, max 0.7) cortes 0  MapStructures.FireField Sign_FireField_3                   | Cuidado ⏎ El fuego prende pasto ⏎ y madera; el agua lo apaga. ⏎ Más tinta, más fuego. ⏎ Hay agua en la entrada
+ok    letra 0.58 (sin cortes 0.58, max 0.7) cortes 0  MapStructures.WindField Sign_WindField_1                   | Campo de viento ⏎ Dibujá Viento en ⏎ el círculo: sopla ⏎ hacia adelante. Mirá ⏎ veletas y mangas
+ok    letra 0.57 (sin cortes 0.57, max 0.7) cortes 0  MapStructures.WindField Sign_WindField_2                   | Formas del viento ⏎ Viento + columna: ⏎ ráfaga que empuja. ⏎ Viento + levitación: ⏎ sostiene en el aire
+ok    letra 0.52 (sin cortes 0.52, max 0.7) cortes 0  MapStructures.WindField Sign_WindField_3                   | Para probar ⏎ Empujá hojas y plumas ⏎ y agitá la ropa tendida
+ok    letra 0.46 (sin cortes 0.46, max 0.7) cortes 0  MapToys                Sign_Bowling                       | Bolos ⏎ 1 · Arriba: tierra + orbe, ⏎ una pelota que los voltee. ⏎ 2 · Abajo: un muro ⏎ que la desvíe
+ok    letra 0.50 (sin cortes 0.50, max 0.7) cortes 0  MapTutorialStations    Sign_RuneLesson                    | Sellos en runas ⏎ En el papel, el sello ⏎ sale al cerrar el anillo. ⏎ En una runa se guarda: ⏎ tirala y sale donde pega
+ok    letra 0.64 (sin cortes 0.64, max 0.7) cortes 0  MapWindGarden          Sign_WindGarden                    | Jardín de viento ⏎ Soplá con Viento ⏎ o tirales piedras: ⏎ ¡todo se mueve!
+ok    letra 0.70 (sin cortes 0.70, max 0.7) cortes 0  TowerProps             Sign_WindStation                   | 1 · Estación de viento ⏎ Dibujá Viento ⏎ en la pizarra: vuelan ⏎ papeles y banderines
+ok    letra 0.70 (sin cortes 0.70, max 0.7) cortes 0  TowerProps             Sign_WaterStation                  | 2 · Estación de agua ⏎ Dibujá Agua en la ⏎ pizarra: el chorro mueve ⏎ el barquito. ⏎ El agua borra la tinta
+
+86 carteles; 0 con cortes de TMP o letra < 0.3. Letra = fontSize de TMP (1 = 10 cm de em); ok >= 0.4.

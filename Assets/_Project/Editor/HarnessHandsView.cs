@@ -95,7 +95,7 @@ namespace SpellSimulator.EditorTools
             {
                 look.SetPitch(pitches[i]);
                 for (int f = 0; f < 45; f++) yield return null;
-                Line($"manos vacías {names[i]}: manos a la vista {Seen(rig, cam)} -> {Shot(cam, $"{prefix}_manos_{names[i]}")}");
+                Line($"manos vacías {names[i]} (manos31: tienen que ser 0): manos a la vista {Seen(rig, cam)} -> {Shot(cam, $"{prefix}_manos_{names[i]}")}");
             }
 
             GameObject pen = GameObject.Find("Pen");

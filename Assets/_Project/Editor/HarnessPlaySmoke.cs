@@ -1682,7 +1682,7 @@ namespace SpellSimulator.EditorTools
                 float gripError = pcArms != null ? pcArms.PcGripError(SpellSimulator.Player.PlayerSettings.MainHandRight) : 0f;
                 Check(PlatformDetector.IsVR || (gripError >= 0f && gripError < 0.005f), $"PC: el lapiz va en la mano según su pose (a {gripError * 100f:F2} cm)");
                 // manos-pc: la pose de la pluma sale del asset (ToolGripPose), no de ángulos en código; las manos van con el cuerpo:
-                // mirando arriba no se ven, mirando abajo sí.
+                // mirando arriba no se ven, mirando abajo sí. manos31: solo la que agarra (con la pluma, una).
                 if (!PlatformDetector.IsVR)
                 {
                     var penTool = pen.GetComponent<SpellSimulator.World.PhysicalTool>();
@@ -1699,7 +1699,7 @@ namespace SpellSimulator.EditorTools
                         int frontSeen = pcArms.PcHandsInView(penCam);
                         bool tipOk = penTool != null && penTool.TryGetPenTip(out _, out Vector3 tipDir)
                                      && Vector3.Dot(tipDir, penCam.transform.forward) > 0f && Vector3.Dot(tipDir, penCam.transform.up) < 0f;
-                        Check(upSeen == 0 && downSeen == 2 && frontSeen >= 1 && tipOk,
+                        Check(upSeen == 0 && downSeen == 1 && frontSeen >= 1 && tipOk,
                             $"PC: manos con el cuerpo (manos a la vista: arriba {upSeen}, abajo {downSeen}, frente {frontSeen}; punta adelante y abajo {tipOk})");
                     }
                     else failures.Add("PC: faltan brazos, PlayerLook o cámara para el chequeo de manos-pc");

@@ -26,6 +26,13 @@ realizados desde agosto de 2026:
 Los cambios están registrados en [`Docs/CHANGELOG.md`](Docs/CHANGELOG.md).
 
 ## Otros materiales
+- Manos en primera persona (`Assets/_Project/Resources/VR/FPS_Arms_VR.fbx`): modelo de brazos de **mrgyarmati**, licencia
+  [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Modificado: esqueleto y pose de agarre propios, normales recalculadas y, en el juego,
+  recortado en la muñeca con mangas propias.
+- Árboles de fondo (`Assets/_Project/Art/Models/Trees`): [Quaternius](https://quaternius.com) (CC0), simplificados.
+- Texturas de detalle: fotos de [Poly Haven](https://polyhaven.com) (CC0) estilizadas (lista en `Tools/Art/source/polyhaven/LICENSE.md`).
+- Tipografías Lora y Nunito (SIL Open Font License).
+- Íconos de manos adaptados de [Tabler Icons](https://tabler.io/icons) (MIT, © Paweł Kuna).
 - Sonidos: paquetes de [Kenney](https://kenney.nl) (CC0) y audio sintetizado por scripts propios (`Tools/Audio`).
 - *Witch Hat Atelier* y sus nombres, símbolos y marcas pertenecen a sus titulares. Este proyecto es no oficial, hecho por
   fans, y no está afiliado, respaldado ni patrocinado por sus creadores ni editores.

@@ -1,0 +1,128 @@
+diff --git a/Assets/_Project/Scripts/World/Map/TutorialChallenges.cs b/Assets/_Project/Scripts/World/Map/TutorialChallenges.cs
+index 999efcf6..9d88944e 100644
+--- a/Assets/_Project/Scripts/World/Map/TutorialChallenges.cs
++++ b/Assets/_Project/Scripts/World/Map/TutorialChallenges.cs
+@@ -195,12 +195,13 @@ namespace SpellSimulator.World.Map
+         public static readonly Vector3 EarthCrushWallAt = new Vector3(2.7f, 0f, 3.4f), EarthCrushWallSize = new Vector3(1.2f, 1.1f, 0.3f);
+         private static readonly string[] EarthRock = { EarthCrushRock }, EarthWallTarget = { EarthCrushWall };
+         /// <summary>
+-        /// Papel acostado del piso que se hunde (info8-suelo): AFUERA del taller, del lado derecho, en el pasto, y quien dibuja del lado
++        /// Papel acostado del piso que se hunde (info8-suelo): AFUERA del taller, del lado IZQUIERDO, en el pasto, y quien dibuja del lado
+         /// del taller: con el sello en el piso el crater NO cae debajo del papel sino ADELANTE (SealFrame.Outward = el borde de arriba del
+-        /// dibujo, lejos de quien dibuja; centro a 0,7 radios de la esfera del crush, radio del crater 1 a 2,2 m), o sea hacia +x, lejos del
+-        /// taller. Fisica: el crater no se hace con algo fijo con collider a menos de ~1,15 radios de su centro.
++        /// dibujo, lejos de quien dibuja; centro a 0,7 radios de la esfera del crush, radio del crater 1 a 2,2 m), o sea hacia -x, lejos del
++        /// taller. Fisica: el crater no se hace con algo fijo con collider a menos de ~1,15 radios de su centro. Tanda 11: el lado derecho
++        /// esta ocupado por la rampa de los bolos (z 3,7-5,1 desde x 5,2) y el cartel Sign_Bowling (6,0; 2,5).
+         /// </summary>
+-        public static readonly Vector3 EarthSinkAt = new Vector3(7.0f, 0.03f, 2.0f), EarthSinkStand = new Vector3(5.8f, 0f, 2.0f);
++        public static readonly Vector3 EarthSinkAt = new Vector3(-7.0f, 0.03f, 2.0f), EarthSinkStand = new Vector3(-5.8f, 0f, 2.0f);
+         /// <summary>Hasta donde (m, delante del papel) puede caer el centro del crater; el harness mide en esa linea.</summary>
+         public const float SinkReach = 2.6f;
+         /// <summary>Hundimiento minimo (m) para dar por hecho el ejercicio (fisica: el crater del crush tiene 0,6-0,9 m de hondo).</summary>
+@@ -289,11 +290,16 @@ namespace SpellSimulator.World.Map
+                 // apunta al blanco. La roca se deshace (fisica: Shatter, y polvo con fisica-suelo2); el murito queda con un hueco (MeshBreaker).
+                 new TutorialChallenge { Id = "earth.pulverize", Site = EarthSite, Sign = "Sign_EarthShop_4", Sigil = "earth", SignId = "crush", SignCount = 1,
+                     Recipe = "earth_crush",
+-                    Canvas = ChallengeCanvas.PaperUpright, CanvasAt = new Vector3(-2.5f, 1.3f, 2.6f), StandAt = new Vector3(-2.5f, 0f, 1.8f),
++                    // Tanda 11 (PC1: 0/2, emision a 37°): el atril apuntaba derecho porque el Build calculaba la mira antes de crear la roca.
++                    // Mira explicita al centro de la roca (0,26 m del piso) y papel a 1 m: el crush alcanza ~1,7 m de frente.
++                    Canvas = ChallengeCanvas.PaperUpright, CanvasAt = new Vector3(-2.5f, 1.3f, 3.0f), Aim = new Vector3(0f, -1.05f, 1.0f),
++                    StandAt = new Vector3(-2.5f, 0f, 2.2f),
+                     Goal = ChallengeGoal.TargetsBroken, Targets = EarthRock },
+                 new TutorialChallenge { Id = "earth.crush", Site = EarthSite, Sign = "Sign_EarthShop_4", Sigil = "earth", SignId = "crush", SignCount = 1,
+                     Recipe = "earth_crush",
+-                    Canvas = ChallengeCanvas.PaperUpright, CanvasAt = new Vector3(2.7f, 1.3f, 2.0f), StandAt = new Vector3(2.7f, 0f, 1.2f),
++                    // Tanda 11 (PC1: 1/2): mira explicita al centro del murito (0,57 m) y papel a 1 m (estaba a 1,4 m, apuntando derecho).
++                    Canvas = ChallengeCanvas.PaperUpright, CanvasAt = new Vector3(2.7f, 1.3f, 2.4f), Aim = new Vector3(0f, -0.73f, 1.0f),
++                    StandAt = new Vector3(2.7f, 0f, 1.6f),
+                     Goal = ChallengeGoal.WallBroken, Targets = EarthWallTarget },
+                 // Hundir el piso (info8-suelo, fisica-suelo2): el mismo sello acostado en el pasto hunde un crater en el suelo blando.
+                 new TutorialChallenge { Id = "earth.sink", Site = EarthSite, Sign = "Sign_EarthShop_4", Sigil = "earth", SignId = "crush", SignCount = 1,
+diff --git a/Assets/_Project/Editor/Map/MapTutorialStations.cs b/Assets/_Project/Editor/Map/MapTutorialStations.cs
+index ac896946..221e0bde 100644
+--- a/Assets/_Project/Editor/Map/MapTutorialStations.cs
++++ b/Assets/_Project/Editor/Map/MapTutorialStations.cs
+@@ -95,6 +95,9 @@ namespace SpellSimulator.EditorTools.Map
+ 
+             bool flat = c0.Canvas == ChallengeCanvas.PaperFlat;
+             Vector3 center = At(site, c0.CanvasAt);
++            // Los blancos que arma este Build van ANTES de la mira (tanda 11: earth.pulverize apuntaba derecho porque AimOf no encontraba la
++            // roca, que recien se creaba al final, y la emision quedaba a 37° del blanco).
++            foreach (var p in pages) EnsureTargets(site, material, p);
+             Vector3 aim = AimOf(c0, center);
+             Vector3 groundAt = At(site, new Vector3(c0.CanvasAt.x, 0f, c0.CanvasAt.z));
+             Vector3 viewerSide = Flat(At(site, c0.StandAt) - center);
+@@ -221,9 +224,6 @@ namespace SpellSimulator.EditorTools.Map
+                 if (p.Toy) continue;
+                 for (int i = 0; i < p.Targets.Length; i++)
+                 {
+-                    if (p.Targets[i] == TutorialChallenges.ArchiveCrushBlock) EnsureCrushBlock(site, material);
+-                    if (p.Targets[i] == TutorialChallenges.EarthCrushRock) EnsureEarthCrushRock(site, material);
+-                    if (p.Targets[i] == TutorialChallenges.EarthCrushWall) EnsureEarthCrushWall(site, material);
+                     var target = GameObject.Find(p.Targets[i]);
+                     if (target == null) { Debug.LogWarning($"[Tutoriales] {p.Id}: falta el blanco {p.Targets[i]}."); continue; }
+                     var rb = target.GetComponent<Rigidbody>();
+@@ -498,6 +498,17 @@ namespace SpellSimulator.EditorTools.Map
+             return go;
+         }
+ 
++        /// <summary>Blancos que arma el Build de los atriles (bloque del Archivo, roca y murito del Taller); los demas ya estan en el mapa.</summary>
++        private static void EnsureTargets(Transform site, Material material, TutorialChallenge p)
++        {
++            foreach (string name in p.Targets)
++            {
++                if (name == TutorialChallenges.ArchiveCrushBlock) EnsureCrushBlock(site, material);
++                else if (name == TutorialChallenges.EarthCrushRock) EnsureEarthCrushRock(site, material);
++                else if (name == TutorialChallenges.EarthCrushWall) EnsureEarthCrushWall(site, material);
++            }
++        }
++
+         /// <summary>
+         /// Roca suelta del Taller de piedra que la tierra con crush pulveriza (info8). Armado que paso fisica (como hara
+         /// <c>CrushTargets.MakeRock</c> de fisica-suelo2): Rigidbody, collider y ElementReactive con el perfil Piedra (fracturable,
+diff --git a/Assets/_Project/Tests/EditMode/EarthCrushLessonTests.cs b/Assets/_Project/Tests/EditMode/EarthCrushLessonTests.cs
+index a44e5719..59192b4f 100644
+--- a/Assets/_Project/Tests/EditMode/EarthCrushLessonTests.cs
++++ b/Assets/_Project/Tests/EditMode/EarthCrushLessonTests.cs
+@@ -18,6 +18,14 @@ namespace SpellSimulator.Tests
+ 
+         private static float Flat(Vector3 a, Vector3 b) => new Vector2(a.x - b.x, a.z - b.z).magnitude;
+ 
++        private static void AssertAimsAt(TutorialChallenge c, Vector3 target)
++        {
++            Assert.AreNotEqual(Vector3.forward, c.Aim, c.Id + ": mira explicita");
++            float angle = Vector3.Angle(c.Aim, target - c.CanvasAt);
++            Assert.Less(angle, 5f, $"{c.Id}: la mira pasa a {angle:0}° del centro del blanco");
++            Assert.Less((target - c.CanvasAt).magnitude, 1.6f, c.Id + ": el crush alcanza ~1,7 m de frente");
++        }
++
+         [Test]
+         public void Romper_RocaYMurito_DosAtrilesConLaRecetaDeAplastar()
+         {
+@@ -48,6 +56,9 @@ namespace SpellSimulator.Tests
+             // El crush actua en una esfera chica delante del sello: el papel va a ~1,5 m del blanco (como archive.crush).
+             Assert.Less(Flat(Find("earth.pulverize").CanvasAt, TutorialChallenges.EarthCrushRockAt), 1.8f);
+             Assert.Less(Flat(Find("earth.crush").CanvasAt, TutorialChallenges.EarthCrushWallAt), 1.8f);
++            // Tanda 11 (PC1: earth.pulverize 0/2 con la emision a 37°): la mira va explicita al centro del blanco, no depende del Build.
++            AssertAimsAt(Find("earth.pulverize"), TutorialChallenges.EarthCrushRockAt + Vector3.up * (TutorialChallenges.EarthCrushRockSize * 0.85f * 0.5f));
++            AssertAimsAt(Find("earth.crush"), TutorialChallenges.EarthCrushWallAt + Vector3.up * (TutorialChallenges.EarthCrushWallSize.y * 0.52f));
+             // Fisica: no cortar la pared del taller (muro del fondo en z 5,6, 0,45 de medio espesor).
+             float backFace = 5.6f - 0.45f;
+             Assert.GreaterOrEqual(backFace - (TutorialChallenges.EarthCrushWallAt.z + TutorialChallenges.EarthCrushWallSize.z * 0.5f), 0.75f);
+@@ -81,10 +92,13 @@ namespace SpellSimulator.Tests
+             // Fisica: el crater cae ADELANTE (lejos de quien dibuja), con centro hasta SinkReach m del papel y radio hasta 2,2 m; nada fijo
+             // a menos de 1,15 radios de ese centro. Carteles del taller (x ±3,9; z 0,8 y 3,0), pircas del fondo (x ±3,4; z 5,6) y blancos.
+             Vector3 ahead = new Vector3(p.x - sink.StandAt.x, 0f, p.z - sink.StandAt.z).normalized;
+-            Assert.Greater(ahead.x, 0.9f, "el crater cae hacia afuera del taller (+x)");
++            Assert.Greater(Mathf.Abs(ahead.x), 0.9f, "el crater cae hacia un costado");
++            Assert.AreEqual(Mathf.Sign(p.x), Mathf.Sign(ahead.x), "hacia afuera del taller, no hacia adentro");
++            // Tanda 11: tambien la rampa de los bolos (pie en x 5,2, z 3,7-5,1), su cartel Sign_Bowling (6,0; 2,5) y el papel de arriba.
+             foreach (float d in new[] { 0.7f, 1.6f, TutorialChallenges.SinkReach })
+                 foreach (var fixedAt in new[] { new Vector3(3.9f, 0f, 0.8f), new Vector3(3.9f, 0f, 3.0f), new Vector3(-3.9f, 0f, 0.8f), new Vector3(-3.9f, 0f, 3.0f),
+-                             new Vector3(3.4f, 0f, 5.6f), new Vector3(-3.4f, 0f, 5.6f), TutorialChallenges.EarthCrushWallAt, TutorialChallenges.EarthCrushRockAt })
++                             new Vector3(3.4f, 0f, 5.6f), new Vector3(-3.4f, 0f, 5.6f), TutorialChallenges.EarthCrushWallAt, TutorialChallenges.EarthCrushRockAt,
++                             new Vector3(6.0f, 0f, 2.5f), new Vector3(5.2f, 0f, 3.7f), new Vector3(7.0f, 0f, 3.7f), new Vector3(8.6f, 0f, 3.7f), new Vector3(9.1f, 0f, 4.4f) })
+                     Assert.GreaterOrEqual(Flat(p + ahead * d, fixedAt), 2.2f * 1.15f, $"centro a {d} m: {fixedAt}");
+             Assert.Greater(Flat(sink.StandAt, p), 0.6f, "quien dibuja no se para encima del papel");
+         }

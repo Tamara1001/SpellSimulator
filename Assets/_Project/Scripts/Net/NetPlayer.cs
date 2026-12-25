@@ -40,6 +40,13 @@ namespace SpellSimulator.Net
         // Brushbuddy del jugador, a 10 Hz. Flags = 0: no tiene (otra escena o apagado).
         private readonly NetworkVariable<NetBuddyPose> buddyPose = new NetworkVariable<NetBuddyPose>(default, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Owner);
 
+        // fisica31: brazos de un jugador de PC que van a un punto (se los agarraron, empuja o agarra a otro), a 20 Hz. En VR viaja en la mano.
+        private readonly NetworkVariable<NetArmReach> armReach = new NetworkVariable<NetArmReach>(default, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Owner);
+        private float nextReachSend;
+        private readonly Vector3[] reachPoint = new Vector3[2];
+        private readonly float[] reachWeight = new float[2];
+        private const float ReachBlendRate = 9f, ReachFollowRate = 18f;
+
         // Vida (0..100), VR y desmayos del jugador (PlayerListMath.PackStatus), para la lista de jugadores y el aviso de desmayo.
         private readonly NetworkVariable<ushort> status = new NetworkVariable<ushort>(PlayerListMath.PackStatus(-1, false, 0), NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Owner);
         // altura25: altura de los ojos de pie del dueño (mm sobre los pies; 0 = todavía no): su cuerpo se ve con los ojos a esa altura.
@@ -368,6 +375,49 @@ namespace SpellSimulator.Net
             if (IsOwner) { DriveFromSource(); SendStatus(); } else FollowNetwork();
         }
 
+        /// <summary>Jugador de red de ese dueño (null si no está).</summary>
+        public static NetPlayer ByOwner(ulong owner)
+        {
+            for (int i = 0; i < all.Count; i++) if (all[i] != null && all[i].OwnerClientId == owner) return all[i];
+            return null;
+        }
+
+        /// <summary>fisica31: codo y muñeca (mundo) de un brazo de este jugador remoto como se ve acá. False sin cuerpo armado.</summary>
+        public bool TryGetForearm(bool right, out Vector3 elbow, out Vector3 wrist)
+        {
+            elbow = wrist = Vector3.zero;
+            return !IsOwner && remotePose != null && remotePose.TryGetForearm(right, out elbow, out wrist);
+        }
+
+        /// <summary>Dueño en PC: a dónde van sus brazos por <see cref="ArmReach"/> (recortado al largo del brazo), solo si cambia.</summary>
+        private void SendReach(Transform eyes)
+        {
+            if (Time.unscaledTime < nextReachSend) return;
+            nextReachSend = Time.unscaledTime + NetHandMath.SendInterval;
+            NetArmReach next = default;
+            if (!PlatformDetector.IsVR && eyes != null)
+                for (int h = 0; h < 2; h++)
+                {
+                    bool right = h == 1;
+                    if (!ArmReach.TryGet(right, out Vector3 world, out float weight) || weight < 0.05f) continue;
+                    Vector3 shoulder = ArmGrabMath.Shoulder(eyes.position, transform.right, right);
+                    next.Set(right, transform.InverseTransformPoint(ArmGrabMath.ClampReach(shoulder, world, ArmGrabMath.ArmLength)));
+                }
+            if (!next.Equals(armReach.Value)) armReach.Value = next;
+        }
+
+        /// <summary>Remoto: acerca (suave) el objetivo de cada brazo al punto que manda su dueño.</summary>
+        private void BlendReach(bool right, ref Vector3 target, ref bool reach, float dt)
+        {
+            int h = right ? 1 : 0;
+            bool active = armReach.Value.TryGet(right, out Vector3 point);
+            if (active) reachPoint[h] = reachWeight[h] <= 0f ? point : Vector3.Lerp(reachPoint[h], point, 1f - Mathf.Exp(-ReachFollowRate * dt));
+            reachWeight[h] = Mathf.MoveTowards(reachWeight[h], active ? 1f : 0f, ReachBlendRate * dt);
+            if (reachWeight[h] <= 0f) return;
+            target = reach ? Vector3.Lerp(target, reachPoint[h], reachWeight[h]) : reachPoint[h];
+            reach |= active; // al terminar, StepReach lo devuelve a colgar
+        }
+
         private void DriveFromSource()
         {
             Transform root, eyes, main = null, second = null;
@@ -386,6 +436,7 @@ namespace SpellSimulator.Net
             else transform.SetPositionAndRotation(root.position, yaw);
             if (driver == null) SendBuddy();
             SendPose(eyes, main, second);
+            if (driver == null) SendReach(eyes);
         }
 
         /// <summary>
@@ -547,6 +598,8 @@ namespace SpellSimulator.Net
             // multiplayer22: con mano de VR el brazo va a ella; con esfera (PC), solo si esa mano sostiene algo (si no, cuelga suelto).
             bool reachLeft = curLeftValid || (mainRight ? curHoldsSecondary : curHoldsMain);
             bool reachRight = curRightValid || (mainRight ? curHoldsMain : curHoldsSecondary);
+            BlendReach(false, ref leftTarget, ref reachLeft, dt);
+            BlendReach(true, ref rightTarget, ref reachRight, dt);
             remotePose.Tick(dt, curHeadRotation, leftTarget, rightTarget, curLeftValid, curRightValid, curBody, reachLeft, reachRight);
         }
 

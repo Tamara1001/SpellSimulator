@@ -633,6 +633,7 @@ namespace SpellSimulator.Output
                 if (rb.mass > Reactions.ElementPhysicsMath.WaterNoLiftMass && accel.y > 0f) accel.y = 0f;
             }
             rb.AddForce(accel, ForceMode.Acceleration);
+            if (rb.TryGetComponent(out Player.PlayerMovement player)) player.Blown(accel); // fisica31: un chorro fuerte se lleva al jugador
         }
 
         /// <summary>
@@ -648,13 +649,17 @@ namespace SpellSimulator.Output
             // FIS-01: windGain puede multiplicar hasta ~5.2x y romper el tope de aceleracion; acotamos con MaxWindAcceleration.
             Vector3 effectiveA = WindMath.ClampAcceleration(a * (Mathf.Min(strength, 2f) * windGain), MaxWindAcceleration);
             rb.AddForce(effectiveA, ForceMode.Acceleration);
-            if (effectiveA.sqrMagnitude < 1e-6f || IsPlayerBody(rb)) return;
+            if (effectiveA.sqrMagnitude < 1e-6f) return;
+            if (rb.TryGetComponent(out Player.PlayerMovement player)) { player.Blown(effectiveA); return; } // fisica31
             // F1: el viento despierta lo dormido y lo hace rodar (torque por material; sin variar entre frames: fase fija por cuerpo).
             if (rb.IsSleeping()) rb.WakeUp();
             float gain = rb.TryGetComponent(out Reactions.ElementReactive reactive) && reactive.Profile != null ? reactive.Profile.windTorque : 1f;
             float phase = (rb.GetInstanceID() & 0xFF) / 255f;
             rb.AddTorque(Reactions.ElementPhysicsMath.WindTorque(windVelocity, rb.mass, Mathf.Min(strength, 2f), gain, phase), ForceMode.Acceleration);
         }
+
+        /// <summary>fisica31: desde esta velocidad (m/s) la ráfaga hace volar a un jugador.</summary>
+        private const float KnockBurst = 3f;
 
         private void ApplyBurst()
         {
@@ -669,6 +674,8 @@ namespace SpellSimulator.Output
                 float falloff = 1f - Mathf.Clamp01(offset.magnitude / radius);
                 Vector3 dir = offset.sqrMagnitude > 1e-4f ? offset.normalized : frame.Normal;
                 float dv = Mathf.Min(4f * spell.force * push * Mathf.Sqrt(areaFactor), MaxBurstDeltaV) * falloff * MassFactor(rb);
+                // fisica31: la fuerte lo tira. La floja (la que siente quien lanza su propio sello) y la que va para arriba (trampolín) siguen como antes.
+                if (dv >= KnockBurst && dir.y < 0.8f && rb.TryGetComponent(out Player.PlayerMovement player)) { player.Knock(dir * dv); continue; }
                 rb.AddForce(dir * dv, ForceMode.VelocityChange);
             }
         }

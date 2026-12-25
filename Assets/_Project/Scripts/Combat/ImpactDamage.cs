@@ -15,14 +15,40 @@ namespace SpellSimulator.Combat
         private void Awake()
         {
             health = GetComponent<Health>();
-            isPlayer = GetComponent<Player.PlayerMovement>() != null;
+            movement = GetComponent<Player.PlayerMovement>();
+            isPlayer = movement != null;
             body = GetComponent<Rigidbody>();
         }
 
         private Rigidbody body;
 
+        private Player.PlayerMovement movement;
+
+        /// <summary>
+        /// fisica31: un objeto que viene volando empuja al jugador (antes el freno del movimiento se comía el choque). En red, a un cliente lo
+        /// golpea lo que decide el anfitrión (NetContact): acá solo cuenta lo que simula esta máquina.
+        /// </summary>
+        private void KnockPlayer(Collision collision)
+        {
+            Rigidbody other = collision.rigidbody;
+            if (movement == null || other == null || other.isKinematic || body == null) return;
+            if (Player.PlayerHeld.IsHeld(other.transform) || Player.PlayerHeld.IsHeldByMover(other)) return;
+            if (SpellSimulator.Net.NetWorld.IsClientSharedBody(other)) return;
+            if (collision.contactCount > 0 && collision.GetContact(0).point.y < transform.position.y - LandingBelow) return; // lo pisó
+            Vector3 toward = body.worldCenterOfMass - other.worldCenterOfMass;
+            toward.y = 0f;
+            if (toward.sqrMagnitude < 1e-4f) return;
+            toward.Normalize();
+            // Solo lo que pone el objeto: caminar contra una caja quieta no empuja al que camina.
+            float approach = Mathf.Max(0f, -Vector3.Dot(movement.LastVelocity, toward));
+            // Y solo lo que viene hacia él: rozar algo de costado o cayendo no cuenta como golpe del objeto.
+            float speed = Mathf.Abs(Vector3.Dot(collision.relativeVelocity, toward)) - approach;
+            movement.Knock(SpellSimulator.Net.PlayerContactMath.ObjectPush(toward * Mathf.Max(0f, speed), other.mass));
+        }
+
         private void OnCollisionEnter(Collision collision)
         {
+            if (isPlayer) KnockPlayer(collision);
             if (SpellSimulator.Net.NetDuel.Active != null && SpellSimulator.Net.NetDuel.Active.IsDuelHealth(health))
             {
                 if (SpellSimulator.Net.NetDuel.Active.IsServer)

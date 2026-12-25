@@ -1,0 +1,67 @@
+using NUnit.Framework;
+using UnityEngine;
+using SpellSimulator.World.Map;
+
+namespace SpellSimulator.Tests
+{
+    /// <summary>
+    /// Romper en el Taller de piedra (info8, pedido de Tamara 2026-12-08): tierra + crush, el unico signo de romper del diccionario.
+    /// Una roca que se pulveriza y un murito que se perfora, cada uno con su atril.
+    /// </summary>
+    public class EarthCrushLessonTests
+    {
+        private static TutorialChallenge Find(string id)
+        {
+            foreach (var c in TutorialChallenges.All) if (c.Id == id) return c;
+            return null;
+        }
+
+        private static float Flat(Vector3 a, Vector3 b) => new Vector2(a.x - b.x, a.z - b.z).magnitude;
+
+        [Test]
+        public void Romper_RocaYMurito_DosAtrilesConLaRecetaDeAplastar()
+        {
+            var rock = Find("earth.pulverize");
+            var wall = Find("earth.crush");
+            Assert.IsNotNull(rock);
+            Assert.IsNotNull(wall);
+            foreach (var c in new[] { rock, wall })
+            {
+                Assert.IsTrue(c.Offered, c.Id);
+                Assert.AreEqual(TutorialChallenges.EarthSite, c.Site, c.Id);
+                Assert.AreEqual("earth", c.Sigil, c.Id);
+                Assert.AreEqual("crush", c.SignId, c.Id);
+                Assert.AreEqual("earth_crush", c.Recipe, c.Id);
+                Assert.IsFalse(c.Guided, c.Id + ": zona, la plantilla aparece tras 2 fallos");
+                Assert.AreEqual(ChallengeCanvas.PaperUpright, c.Canvas, c.Id);
+                Assert.AreEqual(c.Id, TutorialChallenges.StationOf(c), c.Id + ": atril propio");
+            }
+            Assert.AreEqual(ChallengeGoal.TargetsBroken, rock.Goal);
+            CollectionAssert.AreEqual(new[] { TutorialChallenges.EarthCrushRock }, rock.Targets);
+            Assert.AreEqual(ChallengeGoal.WallBroken, wall.Goal);
+            CollectionAssert.AreEqual(new[] { TutorialChallenges.EarthCrushWall }, wall.Targets, "con blanco, el harness solo cuenta el murito");
+        }
+
+        [Test]
+        public void Romper_BlancosAlAlcanceYLejosDelEdificio()
+        {
+            // El crush actua en una esfera chica delante del sello: el papel va a ~1,5 m del blanco (como archive.crush).
+            Assert.Less(Flat(Find("earth.pulverize").CanvasAt, TutorialChallenges.EarthCrushRockAt), 1.8f);
+            Assert.Less(Flat(Find("earth.crush").CanvasAt, TutorialChallenges.EarthCrushWallAt), 1.8f);
+            // Fisica: no cortar la pared del taller (muro del fondo en z 5,6, 0,45 de medio espesor).
+            float backFace = 5.6f - 0.45f;
+            Assert.GreaterOrEqual(backFace - (TutorialChallenges.EarthCrushWallAt.z + TutorialChallenges.EarthCrushWallSize.z * 0.5f), 0.75f);
+            Assert.GreaterOrEqual(backFace - (TutorialChallenges.EarthCrushRockAt.z + TutorialChallenges.EarthCrushRockSize * 0.5f), 0.75f);
+            // Ni encima de las cajas del patio (x -1,3 a 1,6, z 3,5-3,9) ni de los otros atriles del taller.
+            foreach (var c in TutorialChallenges.All)
+            {
+                if (!c.Offered || c.Site != TutorialChallenges.EarthSite) continue;
+                if (c.Id == "earth.pulverize" || c.Id == "earth.crush") continue;
+                Assert.Greater(Flat(c.CanvasAt, Find("earth.pulverize").CanvasAt), 1.2f, c.Id);
+                Assert.Greater(Flat(c.CanvasAt, Find("earth.crush").CanvasAt), 1.2f, c.Id);
+            }
+            Assert.Greater(Mathf.Abs(TutorialChallenges.EarthCrushRockAt.x) - 1.3f, 0.6f, "la roca no toca la caja A");
+            Assert.Greater(TutorialChallenges.EarthCrushWallAt.x - TutorialChallenges.EarthCrushWallSize.x * 0.5f - 1.6f, 0.3f, "el murito no toca la caja C");
+        }
+    }
+}

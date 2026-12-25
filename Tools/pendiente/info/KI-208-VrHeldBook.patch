@@ -1,0 +1,20 @@
+diff --git a/Assets/_Project/Scripts/Player/VrHeldBook.cs b/Assets/_Project/Scripts/Player/VrHeldBook.cs
+index 72db99e..3d97470 100644
+--- a/Assets/_Project/Scripts/Player/VrHeldBook.cs
++++ b/Assets/_Project/Scripts/Player/VrHeldBook.cs
+@@ -338,6 +338,15 @@ namespace SpellSimulator.Player
+                 SetText(leftCaption, page.Heading);
+                 DrawGlyph(entry.TemplateStrokes);
+             }
++            else if (page.Strokes != null)
++            {
++                // Sello de un hechizo o de un portal (KI-208): dibujo con su nombre al pie, como un glifo.
++                SetText(leftKicker, page.Kicker);
++                SetText(leftTitle, null);
++                SetText(leftSub, null);
++                SetText(leftCaption, page.Heading);
++                DrawGlyph(page.Strokes);
++            }
+             else
+             {
+                 SetText(leftKicker, isCover ? "TRATADO" : page.Kicker);

@@ -1,0 +1,257 @@
+diff --git a/Assets/_Project/Scripts/World/Map/TutorialChallenges.cs b/Assets/_Project/Scripts/World/Map/TutorialChallenges.cs
+index 65f582f8..2aeb3d79 100644
+--- a/Assets/_Project/Scripts/World/Map/TutorialChallenges.cs
++++ b/Assets/_Project/Scripts/World/Map/TutorialChallenges.cs
+@@ -32,6 +32,8 @@ namespace SpellSimulator.World.Map
+         RockThrown,
+         /// <summary>Aparece un cristal nuevo (esquirla o cupula: <see cref="CrystalTimedVisual"/>; no son ExpiringBody).</summary>
+         CrystalBody,
++        /// <summary>Alguno de los blancos (objeto suelto con ElementReactive fracturable) se rompe: <c>State.Broken</c>, o desaparece.</summary>
++        TargetsBroken,
+     }
+ 
+     /// <summary>Como se pone el lienzo: un papel que el jugador acomoda (parado o acostado) o un lienzo fijo del sitio.</summary>
+@@ -177,6 +179,17 @@ namespace SpellSimulator.World.Map
+         /// <summary>Donde va el bloque (local al Archivo; Y = base sobre el suelo) y su tamaño.</summary>
+         public static readonly Vector3 ArchiveCrushBlockAt = new Vector3(-3.20f, 0f, 5.91f), ArchiveCrushBlockSize = new Vector3(0.3f, 0.4f, 0.3f);
+         private static readonly string[] ArchiveStake = { ArchiveCrushBlock };
++
++        // Destruccion en el Taller de piedra (info8, pedido de Tamara 2026-12-08): tierra + crush, el unico signo de romper del diccionario.
++        // Coordenadas del marco del taller (x derecha, z hacia el muro del fondo, que esta en z 5,6). Los blancos los arma
++        // MapTutorialStations (EnsureEarthCrushRock / EnsureEarthCrushWall) con los componentes que paso fisica.
++        public const string EarthCrushRock = "Tut_Earth_CrushRock", EarthCrushWall = "Tut_Earth_CrushWall";
++        /// <summary>Roca suelta (centro en el piso) que se pulveriza: a la izquierda del patio, delante de las cajas.</summary>
++        public static readonly Vector3 EarthCrushRockAt = new Vector3(-2.5f, 0f, 4.0f);
++        public const float EarthCrushRockSize = 0.6f;
++        /// <summary>Murito aparte (no la pared del taller: fisica pide no cortar el edificio) a 1,2 m delante del muro del fondo.</summary>
++        public static readonly Vector3 EarthCrushWallAt = new Vector3(2.7f, 0f, 4.2f), EarthCrushWallSize = new Vector3(1.2f, 1.1f, 0.3f);
++        private static readonly string[] EarthRock = { EarthCrushRock }, EarthWallTarget = { EarthCrushWall };
+         private static readonly string[] LakeBarrel = { "LabBarrel" };
+         private static readonly string[] FireWoodpile = { "FireTarget_Woodpile_FireField" };
+         private static readonly string[] WindCrateA = { "WindField_Crate_A" };
+@@ -257,9 +270,16 @@ namespace SpellSimulator.World.Map
+                 new TutorialChallenge { Id = "earth.throw", Offered = false, Site = EarthSite, Sign = "Sign_EarthShop_3", Sigil = "earth", SignId = "region", SignCount = 1,
+                     Canvas = ChallengeCanvas.PaperUpright, CanvasAt = new Vector3(0.2f, 1.1f, 2.2f), StandAt = new Vector3(0.2f, 0f, 1.2f),
+                     Goal = ChallengeGoal.TargetsMoved, Targets = EarthCrates },
+-                new TutorialChallenge { Id = "earth.crush", Offered = false, Site = EarthSite, Sign = "Sign_EarthShop_4", Sigil = "earth", SignId = "crush", SignCount = 1,
+-                    Canvas = ChallengeCanvas.PaperUpright, CanvasAt = new Vector3(-2.1f, 1.2f, 3.8f), StandAt = new Vector3(-2.1f, 0f, 2.8f),
+-                    Goal = ChallengeGoal.WallBroken },
++                // Romper (info8): tierra + crush abajo (receta earth_crush). Papel parado a ~1,5 m del blanco; Aim = adelante: el harness
++                // apunta al blanco. La roca se deshace (fisica: Shatter, y polvo con fisica-suelo2); el murito queda con un hueco (MeshBreaker).
++                new TutorialChallenge { Id = "earth.pulverize", Site = EarthSite, Sign = "Sign_EarthShop_4", Sigil = "earth", SignId = "crush", SignCount = 1,
++                    Recipe = "earth_crush",
++                    Canvas = ChallengeCanvas.PaperUpright, CanvasAt = new Vector3(-2.5f, 1.3f, 2.6f), StandAt = new Vector3(-2.5f, 0f, 1.8f),
++                    Goal = ChallengeGoal.TargetsBroken, Targets = EarthRock },
++                new TutorialChallenge { Id = "earth.crush", Site = EarthSite, Sign = "Sign_EarthShop_4", Sigil = "earth", SignId = "crush", SignCount = 1,
++                    Recipe = "earth_crush",
++                    Canvas = ChallengeCanvas.PaperUpright, CanvasAt = new Vector3(2.7f, 1.3f, 2.8f), StandAt = new Vector3(2.7f, 0f, 2.0f),
++                    Goal = ChallengeGoal.WallBroken, Targets = EarthWallTarget },
+ 
+                 // ---- Laboratorio del lago: pizarra fija (caballete orientable por ahora) que dispara hacia el lago (+Z), cajas en la orilla.
+                 new TutorialChallenge { Id = "water.jet", Offered = false, Site = WaterSite, Sign = "Sign_WaterLab_2", Sigil = "water", SignId = "column", SignCount = 2, SignAngle = 0f,
+diff --git a/Assets/_Project/Editor/Map/MapTutorialStations.cs b/Assets/_Project/Editor/Map/MapTutorialStations.cs
+index 5ee80852..ac896946 100644
+--- a/Assets/_Project/Editor/Map/MapTutorialStations.cs
++++ b/Assets/_Project/Editor/Map/MapTutorialStations.cs
+@@ -3,6 +3,7 @@ using UnityEditor;
+ using UnityEngine;
+ using SpellSimulator.Canvas;
+ using SpellSimulator.Lab;
++using SpellSimulator.Reactions;
+ using SpellSimulator.World;
+ using SpellSimulator.World.Map;
+ 
+@@ -221,6 +222,8 @@ namespace SpellSimulator.EditorTools.Map
+                 for (int i = 0; i < p.Targets.Length; i++)
+                 {
+                     if (p.Targets[i] == TutorialChallenges.ArchiveCrushBlock) EnsureCrushBlock(site, material);
++                    if (p.Targets[i] == TutorialChallenges.EarthCrushRock) EnsureEarthCrushRock(site, material);
++                    if (p.Targets[i] == TutorialChallenges.EarthCrushWall) EnsureEarthCrushWall(site, material);
+                     var target = GameObject.Find(p.Targets[i]);
+                     if (target == null) { Debug.LogWarning($"[Tutoriales] {p.Id}: falta el blanco {p.Targets[i]}."); continue; }
+                     var rb = target.GetComponent<Rigidbody>();
+@@ -495,6 +498,93 @@ namespace SpellSimulator.EditorTools.Map
+             return go;
+         }
+ 
++        /// <summary>
++        /// Roca suelta del Taller de piedra que la tierra con crush pulveriza (info8). Armado que paso fisica (como hara
++        /// <c>CrushTargets.MakeRock</c> de fisica-suelo2): Rigidbody, collider y ElementReactive con el perfil Piedra (fracturable,
++        /// fuerza 3); Respawnable para volver con el reinicio. Si ya existe la devuelve. Tambien la usa HarnessTutorials en Play.
++        /// </summary>
++        public static GameObject EnsureEarthCrushRock(Transform workshop, Material material)
++        {
++            var existing = GameObject.Find(TutorialChallenges.EarthCrushRock);
++            if (existing != null) return existing;
++            if (workshop == null) return null;
++            float s = TutorialChallenges.EarthCrushRockSize;
++            var stone = new Color(0.52f, 0.5f, 0.47f);
++            var b = new LowPolyMesh();
++            // Bocha irregular: dos troncos de cono de 7 lados, el de arriba girado y corrido (low-poly, como las piedras del mapa).
++            b.Frustum(Matrix4x4.identity, s * 0.42f, s * 0.5f, 0f, s * 0.45f, 7, stone, false, true);
++            b.Frustum(Matrix4x4.TRS(new Vector3(0.03f, 0f, -0.02f), Quaternion.Euler(0f, 26f, 0f), Vector3.one), s * 0.5f, s * 0.22f, s * 0.45f, s * 0.85f, 7, stone * 1.08f);
++            Mesh mesh = b.Build("Tut_Earth_CrushRock");
++            if (!Application.isPlaying) mesh = MapBuilder.SaveMesh(mesh);
++            var go = new GameObject(TutorialChallenges.EarthCrushRock);
++            go.transform.SetParent(workshop, true);
++            go.transform.SetPositionAndRotation(At(workshop, TutorialChallenges.EarthCrushRockAt), workshop.rotation * Quaternion.Euler(0f, 17f, 0f));
++            go.AddComponent<MeshFilter>().sharedMesh = mesh;
++            go.AddComponent<MeshRenderer>().sharedMaterial = material;
++            var col = go.AddComponent<MeshCollider>();
++            col.sharedMesh = mesh;
++            col.convex = true;
++            var rb = go.AddComponent<Rigidbody>();
++            rb.mass = 60f;   // pesada: no la mueven las cajas ni el viento
++            go.AddComponent<Respawnable>();
++            var reactive = go.AddComponent<ElementReactive>();
++            var profile = AssetDatabase.LoadAssetAtPath<MaterialProfile>("Assets/_Project/Data/Materials/Piedra.asset");
++            if (profile != null)
++            {
++                var so = new SerializedObject(reactive);
++                so.FindProperty("profile").objectReferenceValue = profile;
++                so.ApplyModifiedProperties();
++            }
++            else Debug.LogWarning("[Tutoriales] falta Data/Materials/Piedra.asset: la roca de earth.pulverize no se va a romper.");
++            if (!Application.isPlaying) Undo.RegisterCreatedObjectUndo(go, go.name);
++            return go;
++        }
++
++        /// <summary>
++        /// Murito de piedra aparte del Taller (info8) que la tierra con crush perfora: MeshCollider + Breakable, sin batching estatico, como
++        /// el bloque del Archivo (fisica: <c>CrushTargets.MakeWall</c>). Va 1,2 m delante del muro del fondo para no cortar el edificio.
++        /// </summary>
++        public static GameObject EnsureEarthCrushWall(Transform workshop, Material material)
++        {
++            var existing = GameObject.Find(TutorialChallenges.EarthCrushWall);
++            if (existing != null) return existing;
++            if (workshop == null) return null;
++            Vector3 size = TutorialChallenges.EarthCrushWallSize;
++            var stone = new Color(0.58f, 0.55f, 0.5f);
++            var b = new LowPolyMesh();
++            // Tres hiladas de bloques corridos y una tapa de laja: se lee como pirca chica y el hueco del corte se nota.
++            int rows = 3;
++            float h = size.y / rows;
++            for (int r = 0; r < rows; r++)
++            {
++                float shift = (r % 2 == 0 ? 0f : 0.5f) * (size.x / 4f);
++                for (int k = 0; k < 4; k++)
++                {
++                    float x0 = -size.x * 0.5f + k * size.x / 4f + shift, x1 = Mathf.Min(x0 + size.x / 4f, size.x * 0.5f);
++                    x0 = Mathf.Max(x0, -size.x * 0.5f);
++                    if (x1 - x0 < 0.05f) continue;
++                    var c = LowPolyMesh.Jitter(stone, 0.06f, 7100 + r * 8 + k);
++                    b.Box(Matrix4x4.Translate(new Vector3((x0 + x1) * 0.5f, h * (r + 0.5f), 0f)), new Vector3(x1 - x0 - 0.01f, h - 0.01f, size.z), c, c * 1.06f);
++                }
++            }
++            b.Box(Matrix4x4.Translate(new Vector3(0f, size.y + 0.03f, 0f)), new Vector3(size.x + 0.08f, 0.06f, size.z + 0.08f), stone * 1.12f);
++            Mesh mesh = b.Build("Tut_Earth_CrushWall");
++            if (!Application.isPlaying) mesh = MapBuilder.SaveMesh(mesh);
++            var go = new GameObject(TutorialChallenges.EarthCrushWall);
++            go.transform.SetParent(workshop, true);
++            go.transform.SetPositionAndRotation(At(workshop, TutorialChallenges.EarthCrushWallAt), workshop.rotation);
++            go.AddComponent<MeshFilter>().sharedMesh = mesh;
++            go.AddComponent<MeshRenderer>().sharedMaterial = material;
++            go.AddComponent<MeshCollider>().sharedMesh = mesh;
++            go.AddComponent<Breakable>();
++            if (!Application.isPlaying)
++            {
++                GameObjectUtility.SetStaticEditorFlags(go, (StaticEditorFlags)~0 & ~StaticEditorFlags.BatchingStatic);
++                Undo.RegisterCreatedObjectUndo(go, go.name);
++            }
++            return go;
++        }
++
+         /// <summary>
+         /// Hacia donde sale el hechizo de un ejercicio (mundo): arriba si el papel va acostado; si el catalogo deja Aim = adelante y hay
+         /// blancos, hacia el blanco mas cercano (o el centro del aro); si no, Aim llevado al marco del sitio. Lo usa tambien el harness.
+diff --git a/Assets/_Project/Editor/HarnessTutorials.cs b/Assets/_Project/Editor/HarnessTutorials.cs
+index 4ce4ed6f..d6dfac08 100644
+--- a/Assets/_Project/Editor/HarnessTutorials.cs
++++ b/Assets/_Project/Editor/HarnessTutorials.cs
+@@ -384,8 +384,16 @@ namespace SpellSimulator.EditorTools
+                 case ChallengeGoal.RockThrown:
+                     ok = rockSpeed >= TutorialChallenges.ThrowSpeed; what = $"roca nueva a {rockSpeed:0.0} m/s (min {TutorialChallenges.ThrowSpeed:0})"; break;
+                 case ChallengeGoal.WallBroken:
+-                    foreach (var tr in s.Targets) if (tr != null && tr.TryGetComponent(out Breakable brk) && brk.IsBroken) broke = true;
+-                    ok = broke; what = broke ? $"rompio a {Vector3.Distance(brokeAt, s.CanvasAt):0.0} m del papel" : "no rompio nada"; break;
++                    bool targetBroke = false;
++                    foreach (var tr in s.Targets) if (tr != null && tr.TryGetComponent(out Breakable brk) && brk.IsBroken) targetBroke = true;
++                    // Con blanco, cuenta solo el blanco (info8: un corte en la pared del edificio de al lado no es el ejercicio).
++                    ok = s.Targets.Count > 0 ? targetBroke : broke;
++                    what = ok ? (s.Targets.Count > 0 ? "rompio el blanco" : $"rompio a {Vector3.Distance(brokeAt, s.CanvasAt):0.0} m del papel") : broke ? "rompio otra cosa, no el blanco" : "no rompio nada"; break;
++                case ChallengeGoal.TargetsBroken:
++                    int shattered = 0;
++                    foreach (var tr in s.Targets)
++                        if (tr == null || !tr.gameObject.activeInHierarchy || (tr.TryGetComponent(out ElementReactive er2) && er2.State.Broken)) shattered++;
++                    ok = shattered > 0; what = ok ? $"{shattered} blanco(s) roto(s)" : "el blanco sigue entero"; break;
+                 default: ok = false; what = "?"; break;
+             }
+             float aimErr = Vector3.Angle(emission, aim);
+@@ -459,6 +467,11 @@ namespace SpellSimulator.EditorTools
+                 // El bloque rompible del Archivo lo arma el Build de los atriles; antes de eso se crea aca (en Play) para poder medir.
+                 if (go == null && name == TutorialChallenges.ArchiveCrushBlock)
+                     go = MapTutorialStations.EnsureCrushBlock(t, t.GetComponentInChildren<MeshRenderer>()?.sharedMaterial);
++                // Blancos de romper del Taller (info8): igual, se arman en Play si el Build todavia no los trajo.
++                if (go == null && name == TutorialChallenges.EarthCrushRock)
++                    go = MapTutorialStations.EnsureEarthCrushRock(t, t.GetComponentInChildren<MeshRenderer>()?.sharedMaterial);
++                if (go == null && name == TutorialChallenges.EarthCrushWall)
++                    go = MapTutorialStations.EnsureEarthCrushWall(t, t.GetComponentInChildren<MeshRenderer>()?.sharedMaterial);
+                 if (go == null) s.Missing.Add(name); else s.Targets.Add(go.transform);
+             }
+             // Preparacion del plan (TUTORIALES_PLAN): cajas livianas, la caja sobre el lienzo acostado y el blanco que arranca prendido.
+diff --git a/Assets/_Project/Editor/Map/MapStructures.cs b/Assets/_Project/Editor/Map/MapStructures.cs
+index 32b4901e..c4cdbea7 100644
+--- a/Assets/_Project/Editor/Map/MapStructures.cs
++++ b/Assets/_Project/Editor/Map/MapStructures.cs
+@@ -1342,7 +1342,7 @@ namespace SpellSimulator.EditorTools.Map
+             CanvasDesigns.Sign(t, lit, "Sign_EarthShop_3", t.TransformPoint(new Vector3(3.9f, 0f, 0.8f)), toRight,
+                 "3 · Lanzar y flotar", "Tierra + <b>región</b>: la roca sale\ndisparada. Con <b>levitación</b>\nqueda flotando: agarrala (E).");
+             CanvasDesigns.Sign(t, lit, "Sign_EarthShop_4", t.TransformPoint(new Vector3(3.9f, 0f, 3.0f)), toRight,
+-                "4 · Romper", "Tierra + <b>crush</b> abre un hueco\nen paredes y estructuras\n(menos libros y portales).\n<size=75%>Backspace lo reconstruye.</size>");
++                "4 · Romper", "Tierra + <b>crush</b> apuntado:\nla roca se hace polvo y el\nmurito queda con un hueco\n(no rompe libros ni portales).\n<size=75%>Backspace lo reconstruye.</size>");
+         }
+ 
+         // ---------------------------------------------------------------- laboratorio del lago (tutorial avanzado de agua)
+diff --git a/Assets/_Project/Data/Lore/glifos.json b/Assets/_Project/Data/Lore/glifos.json
+index 1b11fed8..4467754e 100644
+--- a/Assets/_Project/Data/Lore/glifos.json
++++ b/Assets/_Project/Data/Lore/glifos.json
+@@ -14,7 +14,7 @@
+     "dispersion": { "name": "Dispersión", "text": "Como una columna, pero la magia se derrama despacio: dura mas y empuja menos." },
+     "levitation": { "name": "Levitación", "text": "Une la magia con los cuerpos. Dos opuestas sostienen un orbe suspendido sobre el papel." },
+     "pull": { "name": "Atracción", "text": "Atrae materia del mismo elemento que ya existe: el agua del lago, la piedra suelta, lo que arde. Nunca cualquier cosa." },
+-    "crush": { "name": "Aplastar", "text": "Rompe y desmenuza. Hoy suma potencia al sello; su efecto propio llegara mas adelante." },
++    "crush": { "name": "Aplastar", "text": "Rompe y desmenuza. Con tierra deshace la roca en polvo y abre huecos en muros y estructuras (no en libros ni portales). Con otros elementos rompe lo fragil y lastima mas." },
+     "float": { "name": "Flotar", "text": "Hace flotar lo que toca, sin direccion. Funciona como una levitacion sin rumbo." },
+     "region": { "name": "Región", "text": "La valvula del sello: decide donde puede aparecer la magia. Todavia solo suma potencia." },
+     "convergence": { "name": "Convergencia", "text": "Una lente: concentra la magia hacia una linea o un punto. El chorro sale mas angosto y mas fuerte." },
+@@ -39,7 +39,7 @@
+     { "id": "shape", "title": "Dar forma a la magia", "color": [0.62, 0.5, 0.2], "glyphs": [ "column", "convergence", "region", "crush" ] },
+     { "id": "rare", "title": "Signos raros", "color": [0.42, 0.24, 0.52], "glyphs": [ "collection", "billowing", "repetition", "weave", "cool", "empower", "entwine", "focus", "gather", "orb" ] },
+     { "id": "spells-water", "title": "Hechizos de agua", "color": [0.16, 0.42, 0.7], "glyphs": [], "spells": [ "light_rain", "downpour", "wave", "water_lance", "water_draw", "water_orb" ] },
+-    { "id": "spells-earth", "title": "Hechizos de tierra", "color": [0.48, 0.34, 0.2], "glyphs": [], "spells": [ "earth_spike", "stone_wall", "wall_bend", "thrown_rock" ] },
++    { "id": "spells-earth", "title": "Hechizos de tierra", "color": [0.48, 0.34, 0.2], "glyphs": [], "spells": [ "earth_spike", "stone_wall", "wall_bend", "thrown_rock", "earth_crush" ] },
+     { "id": "spells-fire", "title": "Hechizos de fuego", "color": [0.72, 0.28, 0.16], "glyphs": [], "spells": [ "small_flame", "blaze", "pyreball", "ring_of_fire", "flame_shot" ] },
+     { "id": "spells-wind", "title": "Hechizos de viento", "color": [0.45, 0.62, 0.68], "glyphs": [], "spells": [ "wind_fan", "whirl", "updraft", "wind_breath", "grasping_wind", "wind_wall" ] },
+     { "id": "spells-crystal", "title": "Cristal y centelleo", "color": [0.5, 0.72, 0.8], "glyphs": [], "spells": [ "crystal_shard", "crystal_dome" ] },
+diff --git a/Assets/_Project/Tests/EditMode/LearnedSealPlanTests.cs b/Assets/_Project/Tests/EditMode/LearnedSealPlanTests.cs
+index 5844eed0..db8c31ef 100644
+--- a/Assets/_Project/Tests/EditMode/LearnedSealPlanTests.cs
++++ b/Assets/_Project/Tests/EditMode/LearnedSealPlanTests.cs
+@@ -27,6 +27,7 @@ namespace SpellSimulator.Tests
+             { "crystal_dome", "Burst, Jet, Spray" },
+             { "crystal_shard", "Burst, Jet" },
+             { "downpour", "Burst, Jet, Spray" },
++            { "earth_crush", "Burst" },   // info8: tierra + crush (rompe, no crea)
+             { "earth_spike", "Burst, Jet" },
+             { "fire_wall", "Burst, Jet, Spray" },
+             { "flame_shot", "Burst, Jet" },
+@@ -61,6 +62,8 @@ namespace SpellSimulator.Tests
+             { "archive.region", "Burst" },
+             { "earth.rock", "Burst" },
+             { "earth.wall", "Burst, Jet" },
++            { "earth.pulverize", "Burst" },   // info8: el mismo sello que archive.crush
++            { "earth.crush", "Burst" },
+             { "fire.embers", "Burst, Jet, Spray" },
+             { "wind.gust", "Burst, Jet" },
+             { "wind.hold", "Burst, Hold" },

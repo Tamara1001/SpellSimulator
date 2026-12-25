@@ -13,6 +13,9 @@ Al resolver uno, no lo borres: marcalo resuelto y explicá cómo.
 
 **Avance (2026-12-14, 2.ª tanda):** lo que pesa es el shader principal por píxel, no la geometría: con un shader simple en todo el Quest llega a 72. Medido (promedio de 3 lugares): MSAA 4x → 1x suma ~15 cuadros, el pase de contorno 7–8 (con el contorno en «No» se dibujaba igual: ahora se apaga el pase), el post-proceso ~5; sombras, luces extra, follaje y ocultar objetos chicos lejanos casi nada (~1). Cambios: MSAA del visor por nivel (Baja 1x, Media 2x, Alta 4x) y pase de contorno apagado cuando el grosor es 0. Medido antes de esos cambios: Baja + MSAA 1x = 72, Medio sin contorno + MSAA 1x = 66, Medio sin contorno + MSAA 2x = 57. **Falta** confirmar en el visor la build final y decidir con Tamara cuánto contorno/MSAA se sacrifica (un shader de píxel más liviano para el visor sería lo siguiente).
 
+### KI-255
+🟡 `arreglado en código 2026-12-25 (fisica31, PC2), falta probarlo con dos jugadores` — **Pegarle, tirarle cosas o agarrar a otro jugador no hacía nada, ni en VR ni en PC** (Tamara). Causas: (1) el golpe llegaba, pero `PlayerMovement` lo frenaba en 0,1 s: por cálculo, el manotazo más fuerte corría al otro 34 cm y un libro de 1 kg a 10 m/s, 0 (daba 0,14 m/s y lo que va a menos de 0,35 se para en el acto); (2) en VR se medía la muñeca y no el puño, así que casi nunca «entraba» al cuerpo; (3) lo tirado a quemarropa no avisaba (entraba a la cápsula todavía agarrado); (4) en PC no había golpe y agarrar del brazo no existía. Ahora: `KnockMath` + `PlayerMovement.Knock/Blown/Tow`, `NetContact.TryPunch`, `NetArmGrab` + `ArmReach`. Prueba: PC1_PENDIENTE, tanda FISICA31.
+
 ### KI-254
 🟡 `abierto 2026-12-14 (red31)` — **Magenta en el editor con la plataforma en Android.** Una variante de `StylizedLit` da un error interno del compilador D3D11 (X8000, línea 300). En el visor se ve bien. Para renderizar el trailer, probar con la plataforma en PC o WebGL.
 
@@ -131,7 +134,7 @@ contra el voladizo de la terraza. Se quitaron en ese piso.
 🟢 `abierto (límites de multiplayer4, 2026-12-08)` — **Lo que la red todavía no cubre:**
 - Marcar el portal dibujando en la **placa** desde un cliente no abre (la placa se evalúa solo en el anfitrión); los anillos sí andan.
 - Los anillos no se ven girar en vivo en las otras máquinas: saltan al código cuando se abre la ruta.
-- No hay manotazo en PC (haría falta un botón en `PlayerInputReader`, que es de Damián). Pregunta abierta para Tamara.
+- ~~No hay manotazo en PC~~ (fisica31, 2026-12-25: clic mirando a otro de cerca; ver KI-255).
 - El raleo de las copas por viento (follaje-reacciona) solo se ve en el anfitrión; el fuego y el agua sí los ven todos.
 
 ### KI-217
