@@ -11,8 +11,8 @@ Total del mapa: 2.391 renderers y 623 mil triángulos.
 - [ ] **Mapa de la torre (`TowerMap`):** 132 objetos y 43,8 mil triángulos para algo plano. Pasarlo a textura: menos de 12 renderers y 600 triángulos.
 - [x] **Plumas en reposo** (hecho, falta regenerar el mapa): 43 copias, 47,6 mil triángulos. Versión liviana para las que nadie tiene en la mano.
 - [ ] **Laboratorio:** 355 renderers, 152 son botones y sus marcos. Unir los marcos: menos de 180.
-- [ ] **`SM_Mesa_120x50.fbx` no existe:** la mesa de herramientas del laboratorio cae en la caja vieja (`MapLab.V7.cs`, `LabToolTable`).
-- [ ] **Props viejos que desentonan:** libro, olla, vela, pesa, atriles, postes de plumas, carteles, sellos, cueva y peñascos.
+- [x] **`SM_Mesa_120x50.fbx`:** creada (modelos31); la mesa de herramientas del laboratorio la toma en el próximo Build.
+- [x] **Props viejos que desentonan:** rehechos (modelos31, `Tools/Blender/WHA/props31.py`, láminas en `Docs/Capturas/modelos31/`); falta el Build y verlos en Unity.
 - [ ] **Manos y avatar:** manos con el estilo del juego (hoy son realistas) para que Tamara apruebe; avatar en 1 a 3 mallas; pelos 7 y 9.
 
 ## Limpieza

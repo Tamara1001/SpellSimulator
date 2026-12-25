@@ -571,11 +571,10 @@ namespace SpellSimulator.EditorTools.Map
             {
                 var info = lore.Book(id);
                 if (info == null) continue;
-                var b = new LowPolyMesh();
-                b.Box(Matrix4x4.Translate(new Vector3(0f, 0.03f, 0f)), new Vector3(0.24f, 0.06f, 0.32f), info.Color);
-                b.Box(Matrix4x4.Translate(new Vector3(0.01f, 0.03f, 0f)), new Vector3(0.23f, 0.045f, 0.3f), new Color(0.95f, 0.9f, 0.78f));
-                b.Box(Matrix4x4.Translate(new Vector3(-0.115f, 0.03f, 0f)), new Vector3(0.015f, 0.065f, 0.32f), info.Color * 0.7f);
-                var mesh = MapBuilder.SaveMesh(b.Build($"Book_{id}"));
+                // modelos31: el mismo tomo que los demás libros del mapa (MapStructures.Book), con la tapa del color del libro; antes, tres cajas.
+                Color cover = info.Color;
+                var mesh = WhaProps.PiecesMesh(WhaProps.Writing + "SM_Book", $"Book_{id}",
+                    (part, own) => part.StartsWith("WHA_BookCover") ? own * cover : own);
                 var go = MapBuilder.Place($"Book_{id}", root, mesh, material, o + at, rot);
                 var col = go.AddComponent<BoxCollider>();
                 col.center = new Vector3(0f, 0.03f, 0f);
@@ -616,8 +615,12 @@ namespace SpellSimulator.EditorTools.Map
                 float r = Mathf.Max(diameter * 0.5f, 0.04f);
                 var b = new LowPolyMesh();
                 // La base del FBX tiene radio 1 en X/Z; el mango es de tamaño fijo. Mismo origen.
-                WhaProps.BakePieces(b, WhaProps.Writing + "SM_StampBase", Matrix4x4.Scale(new Vector3(r, 1f, r)));
-                WhaProps.BakePieces(b, WhaProps.Writing + "SM_StampHandle", Matrix4x4.identity);
+                // modelos31: SM_Sello tiene colores de vértice (los de antes llegaban lavados) y un tercio de los triángulos; mismas alturas.
+                bool seal = TowerBuilder.HasFurniture("SM_Sello");
+                string baseModel = seal ? WhaProps.Furniture + "SM_Sello" : WhaProps.Writing + "SM_StampBase";
+                string handleModel = seal ? WhaProps.Furniture + "SM_Sello" : WhaProps.Writing + "SM_StampHandle";
+                WhaProps.BakePieces(b, baseModel, Matrix4x4.Scale(new Vector3(r, 1f, r)), null, part => !seal || part == "P_SelloBase");
+                WhaProps.BakePieces(b, handleModel, Matrix4x4.identity, null, part => !seal || part == "P_SelloMango");
                 var mesh = MapBuilder.SaveMesh(b.Build($"Stamp_{name}"));
                 var visual = new GameObject("Visual");
                 visual.transform.SetParent(root.transform, false);

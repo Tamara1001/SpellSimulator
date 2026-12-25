@@ -1185,7 +1185,7 @@ namespace SpellSimulator.EditorTools.Map
         }
 
         /// <summary>True si existe el FBX <paramref name="model"/> en Art/Models/WHA/Muebles (KI-191).</summary>
-        private static bool HasFurniture(string model) =>
+        internal static bool HasFurniture(string model) =>
             model != null && UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>($"{WhaProps.Folder}/{WhaProps.Furniture}{model}.fbx") != null;
 
         public static int Table(Transform parent, Material material, string name, Vector3 local, float yaw, float width, float depth)

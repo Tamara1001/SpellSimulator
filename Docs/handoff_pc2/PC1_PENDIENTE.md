@@ -6,6 +6,7 @@
 > con los modelos de antes. En la PC2 solo se compiló sin Unity y se miraron renders de Blender.
 >
 > - **Faroles y plumas:** agarrar y soltar plumas en PC, visor y con otro jugador (cambian la malla y el contorno); icono de la barra y cinturón; un farol apagado y encendido de cerca. EditMode: `ModelosLivianosTests`, `WhaPropsTests`.
+> - **Props:** mesa de herramientas del laboratorio; textos de carteles y flechas sobre el tablero nuevo; libro y papel apoyados en sus atriles; plumas en sus portaplumas; pesa sobre placas y balanzas; caminar alrededor de la cueva y los peñascos (los colliders son los de antes: que no se atraviese ni se choque con aire).
 
 > ## **TANDA FISICA31 + MANOS31 (2026-12-25): jugadores que se pegan y se agarran, manos de PC con manga**
 >

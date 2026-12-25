@@ -51,6 +51,7 @@ namespace SpellSimulator.EditorTools.Map
             Vector3 n = headRot * Vector3.back, up = headRot * Vector3.up, right = headRot * Vector3.right;   // n: la cara, hacia quien lo usa
             Matrix4x4 Head(Vector3 at) => frame * Matrix4x4.TRS(at, headRot, Vector3.one);
             float hw = board.x * 0.5f, hh = board.y * 0.5f;
+            if (TowerBuilder.HasFurniture(StandKit)) return BookStandKit(b, frame, center, headRot, board, paper, columnAlong, footMaxZ);
 
             // Tabla (la cara al ras del centro): maciza, o marco abierto alrededor del papel.
             Vector3 slab = center - n * (StandBoardThick * 0.5f + 0.002f);
@@ -78,6 +79,48 @@ namespace SpellSimulator.EditorTools.Map
             // Base: placa como la del grimorio, no mas ancha que la tabla; hacia quien lo usa hasta FootFront y hacia afuera mas corta si hay algo.
             float xHalf = Mathf.Min(0.2f, hw), zBack = Mathf.Min(Mathf.Min(0.2f, hh), footMaxZ - foot.z), zFront = Mathf.Min(TutorialLecternRules.FootFront, hh);
             b.Box(frame * Matrix4x4.Translate(foot + new Vector3(0f, 0.02f, (zBack - zFront) * 0.5f)), new Vector3(xHalf * 2f, 0.04f, zBack + zFront), StandDark);
+            return (foot + Vector3.up * (topY * 0.5f), new Vector3(TutorialLecternRules.PostHalf * 2f, topY, TutorialLecternRules.PostHalf * 2f));
+        }
+
+        private const string StandKit = "SM_Atril_Libro";
+        /// <summary>Medidas nominales de las piezas de SM_Atril_Libro (Tools/Blender/WHA/props31.py): tabla, listón, base, y dónde empieza y termina el fuste.</summary>
+        private const float KitBoardW = 0.52f, KitBoardH = 0.42f, KitSlat = 0.08f, KitBase = 0.4f, KitShaftFrom = 0.115f, KitShaftBelowTop = 0.1f;
+
+        /// <summary>
+        /// modelos31: el mismo atril con las piezas del FBX (tabla con copete, repisa, columna torneada y base ochavada), en las posiciones y
+        /// medidas de <see cref="BookStand(LowPolyMesh, Matrix4x4, Vector3, Quaternion, Vector2, float, float, float)"/>. Devuelve el mismo collider.
+        /// </summary>
+        private static (Vector3 center, Vector3 size) BookStandKit(LowPolyMesh b, Matrix4x4 frame, Vector3 center, Quaternion headRot, Vector2 board,
+            float paper, float columnAlong, float footMaxZ)
+        {
+            Vector3 n = headRot * Vector3.back, up = headRot * Vector3.up, right = headRot * Vector3.right;
+            float hw = board.x * 0.5f, hh = board.y * 0.5f;
+            void Piece(string name, Vector3 at, Quaternion rot, Vector3 scale) =>
+                WhaProps.BakePieces(b, WhaProps.Furniture + StandKit, frame * Matrix4x4.TRS(at, rot, scale), null, part => part == name);
+
+            if (paper <= 0f) Piece("P_Tabla", center, headRot, new Vector3(board.x / KitBoardW, board.y / KitBoardH, 1f));
+            else
+            {
+                float inner = paper * 0.5f - MapTutorialStations.BackingOverlap;
+                float bandX = hw - inner, bandY = hh - inner;
+                Quaternion upright = headRot * Quaternion.Euler(0f, 0f, 90f);
+                foreach (float s in new[] { -1f, 1f })
+                {
+                    Piece("P_Liston", center + up * (s * (inner + bandY * 0.5f)), headRot, new Vector3(board.x, bandY / KitSlat, 1f));
+                    Piece("P_Liston", center + right * (s * (inner + bandX * 0.5f)), upright, new Vector3(inner * 2f, bandX / KitSlat, 1f));
+                }
+            }
+            Piece("P_Repisa", center - up * ((paper > 0f ? paper * 0.5f : hh) + 0.011f), headRot, new Vector3(board.x / KitBoardW, 1f, 1f));
+
+            Vector3 hold = center - n * (StandBoardThick + 0.002f) + up * (hh * Mathf.Clamp(columnAlong, -1f, 1f));
+            Vector3 foot = new Vector3(hold.x, 0f, hold.z);
+            float topY = hold.y - 0.005f;
+            float xHalf = Mathf.Min(0.2f, hw), zBack = Mathf.Min(Mathf.Min(0.2f, hh), footMaxZ - foot.z), zFront = Mathf.Min(TutorialLecternRules.FootFront, hh);
+            Quaternion id = Quaternion.identity;
+            Piece("P_Base", foot + new Vector3(0f, 0f, (zBack - zFront) * 0.5f), id, new Vector3(xHalf * 2f / KitBase, 1f, (zBack + zFront) / KitBase));
+            Piece("P_Zocalo", foot, id, Vector3.one);
+            Piece("P_Fuste", foot + Vector3.up * KitShaftFrom, id, new Vector3(1f, topY - KitShaftFrom - KitShaftBelowTop, 1f));
+            Piece("P_Cabezal", foot + Vector3.up * topY, id, Vector3.one);
             return (foot + Vector3.up * (topY * 0.5f), new Vector3(TutorialLecternRules.PostHalf * 2f, topY, TutorialLecternRules.PostHalf * 2f));
         }
 

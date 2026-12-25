@@ -84,6 +84,14 @@ namespace SpellSimulator.EditorTools.Map
         /// <summary>Malla de la bandeja (y del poste, con su base) compartida por todos los portaplumas de la misma altura.</summary>
         private static Mesh RestMesh(float post)
         {
+            // modelos31: la bandeja y el pie del FBX, con el mismo hueco y bordes que los colliders; en las mesas, solo la bandeja.
+            if (TowerBuilder.HasFurniture("SM_Portaplumas"))
+            {
+                var kit = new LowPolyMesh();
+                WhaProps.BakePieces(kit, WhaProps.Furniture + "SM_Portaplumas", Matrix4x4.Translate(new Vector3(0f, post - PostHeight, 0f)), null,
+                    part => post > 0f || part == "P_Bandeja");
+                return MapBuilder.SaveMesh(kit.Build(post > 0f ? "PenRest_Post" : "PenRest_Desk"));
+            }
             var b = new LowPolyMesh();
             float y0 = post;
             if (post > 0f)
