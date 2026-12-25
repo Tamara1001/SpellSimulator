@@ -29,6 +29,8 @@ Los cambios están registrados en [`Docs/CHANGELOG.md`](Docs/CHANGELOG.md).
 - Manos en primera persona (`Assets/_Project/Resources/VR/FPS_Arms_VR.fbx`): modelo de brazos de **mrgyarmati**, licencia
   [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Modificado: esqueleto y pose de agarre propios, normales recalculadas y, en el juego,
   recortado en la muñeca con mangas propias.
+  La propuesta de estilo de dibujo (`FPS_Arms_VR_Cartoon.fbx`) tiene malla propia, hecha con `Tools/Blender/Avatar/manos_cartoon.py`, y conserva el
+  esqueleto, la pose y el clip de ese modelo: lleva el mismo crédito.
 - Árboles de fondo (`Assets/_Project/Art/Models/Trees`): [Quaternius](https://quaternius.com) (CC0), simplificados.
 - Texturas de detalle: fotos de [Poly Haven](https://polyhaven.com) (CC0) estilizadas (lista en `Tools/Art/source/polyhaven/LICENSE.md`).
 - Tipografías Lora y Nunito (SIL Open Font License).
