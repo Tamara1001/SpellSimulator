@@ -13,15 +13,15 @@ namespace SpellSimulator.Player
     {
         /// <summary>Un vértice con este peso (o más) en huesos del brazo se descarta.</summary>
         public const float ArmWeightCut = 0.5f;
-        /// <summary>Largo (m) de la manga, cuánto tapa de la mano y ancho en la boca respecto de la muñeca (manos9b).</summary>
+        /// <summary>Largo (m) de la manga (manos9b).</summary>
         public const float CuffLength = 0.085f;
         /// <summary>
         /// Largo (m) de la manga en PC (manos31): más larga que en VR, así al mirar para abajo se ve ropa hasta el borde de la vista y no el
         /// brazo cortado por la cámara.
         /// </summary>
         public const float PcSleeveLength = 0.2f;
-        public const float CuffOverlap = 0.018f;
-        public const float CuffInflate = 1.15f;
+        /// <summary>Cuánto pasa (m) la boca de la manga del punto del corte más cercano a los dedos: el hueco del corte nunca queda a la vista.</summary>
+        public const float CuffOverlap = 0.004f;
         /// <summary>Cuánto más ancha es la manga del lado del codo que en la boca (se abre hacia el codo).</summary>
         public const float SleeveFlare = 1.45f;
         private const int CuffSegments = 18;
@@ -36,7 +36,7 @@ namespace SpellSimulator.Player
         /// </summary>
         private static readonly Vector2[] SleeveProfile =
         {
-            new Vector2(0.86f, -0.22f), new Vector2(0.88f, -0.44f), new Vector2(0.92f, -0.5f), new Vector2(1.04f, -0.52f),
+            new Vector2(SleeveFitMath.InnerRadius, -0.22f), new Vector2(0.88f, -0.44f), new Vector2(0.92f, -0.5f), new Vector2(1.04f, -0.52f),
             new Vector2(1.12f, -0.47f), new Vector2(1.1f, -0.4f), new Vector2(1.02f, -0.36f), new Vector2(1.15f, -0.15f),
             new Vector2(1.3f, 0.15f), new Vector2(SleeveFlare, 0.4f), new Vector2(1.3f, 0.48f), new Vector2(0.8f, 0.53f),
             new Vector2(0f, 0.55f),
@@ -109,13 +109,14 @@ namespace SpellSimulator.Player
         }
 
         /// <summary>
-        /// Borde del corte en una mano: centro y radio en el espacio local del hueso de la muñeca, y la dirección (local) hacia el
-        /// codo. <paramref name="trimmed"/> es la malla de <see cref="TrimArms"/>; <paramref name="source"/> la original. False si no hay borde.
+        /// Borde del corte en una mano, en el espacio local del hueso de la muñeca: su centro, a la altura del punto más cercano a los dedos, la
+        /// dirección hacia el codo y la piel que queda de esa mano. <paramref name="trimmed"/> es la malla de <see cref="TrimArms"/>;
+        /// <paramref name="source"/> la original. False si no hay borde.
         /// </summary>
         public static bool CutRing(Mesh source, Mesh trimmed, Transform[] bones, Transform wrist, Transform forearm,
-            out Vector3 center, out float radius, out Vector3 towardElbow)
+            out Vector3 center, out Vector3 towardElbow, List<Vector3> skin)
         {
-            center = Vector3.zero; radius = 0f;
+            center = Vector3.zero;
             towardElbow = wrist.InverseTransformDirection(forearm.position - wrist.position).normalized;
             int wristIndex = System.Array.IndexOf(bones, wrist);
             if (wristIndex < 0) return false;
@@ -152,9 +153,17 @@ namespace SpellSimulator.Player
             if (points.Count < 3) return false;
             for (int i = 0; i < points.Count; i++) center += points[i];
             center /= points.Count;
-            for (int i = 0; i < points.Count; i++) radius += Vector3.ProjectOnPlane(points[i] - center, towardElbow).magnitude;
-            radius /= points.Count;
-            return radius > 1e-4f;
+            float nearest = float.MaxValue;
+            for (int i = 0; i < points.Count; i++) nearest = Mathf.Min(nearest, Vector3.Dot(points[i] - center, towardElbow));
+            center += towardElbow * nearest;
+
+            for (int v = 0; v < kept.Length; v++)
+            {
+                if (!kept[v]) continue;
+                Transform main = bones[MainBone(original[v])];
+                if (main != null && main.name.EndsWith(side)) skin.Add(toWrist.MultiplyPoint3x4(vertices[v]));
+            }
+            return true;
         }
 
         private static int MainBone(BoneWeight w)
@@ -173,7 +182,7 @@ namespace SpellSimulator.Player
         public static Transform[] Apply(SkinnedMeshRenderer skin, Dictionary<string, Transform> bones, int layer, float sleeveLength = CuffLength)
         {
             Mesh source = skin.sharedMesh;
-            // En la build hace falta Read/Write en el FBX (FPS_Arms_VR.fbx: isReadable); si no, quedan los brazos.
+            // En la build hace falta Read/Write en el FBX (VrArmsRig.ModelResource: isReadable); si no, quedan los brazos.
             if (source == null || !source.isReadable) return null;
             if (!bones.TryGetValue("hand.L", out Transform wristL) || !bones.TryGetValue("forearm.L", out Transform foreL) ||
                 !bones.TryGetValue("hand.R", out Transform wristR) || !bones.TryGetValue("forearm.R", out Transform foreR)) return null;
@@ -190,15 +199,27 @@ namespace SpellSimulator.Player
 
         private static Transform Cuff(Mesh source, Mesh trimmed, Transform[] bones, Transform wrist, Transform forearm, int layer, float length)
         {
-            if (!CutRing(source, trimmed, bones, wrist, forearm, out Vector3 center, out float radius, out Vector3 towardElbow)) return null;
+            var skin = new List<Vector3>();
+            if (!CutRing(source, trimmed, bones, wrist, forearm, out Vector3 center, out Vector3 towardElbow, skin)) return null;
+            // La manga se mide con la piel que tiene que tapar (SleeveFitMath): la muñeca es ovalada y con un círculo asomaba por los costados.
+            Vector3 across = Vector3.Cross(towardElbow, Mathf.Abs(towardElbow.y) < 0.9f ? Vector3.up : Vector3.right).normalized;
+            Vector3 along = Vector3.Cross(towardElbow, across);
+            var covered = new List<Vector2>();
+            foreach (Vector3 p in skin)
+            {
+                Vector3 d = p - center;
+                if (Vector3.Dot(d, towardElbow) > -CuffOverlap - 0.002f) covered.Add(new Vector2(Vector3.Dot(d, across), Vector3.Dot(d, along)));
+            }
+            if (!SleeveFitMath.Fit(covered, out Vector2 middle, out float angle, out Vector2 radii)) return null;
+            center += across * middle.x + along * middle.y;
+            Vector3 wide = across * Mathf.Cos(angle) + along * Mathf.Sin(angle);
             var go = new GameObject("Puño_" + wrist.name);
             if (layer >= 0) go.layer = layer;
             Transform cuff = go.transform;
             cuff.SetParent(wrist, false);
             cuff.localPosition = center + towardElbow * (length * 0.5f - CuffOverlap);
-            cuff.localRotation = Quaternion.FromToRotation(Vector3.up, towardElbow);
-            float width = radius * CuffInflate;
-            cuff.localScale = new Vector3(width, length, width);
+            cuff.localRotation = Quaternion.LookRotation(Vector3.Cross(wide, towardElbow), towardElbow);   // X de la manga = lado ancho
+            cuff.localScale = new Vector3(radii.x, length, radii.y);
             go.AddComponent<MeshFilter>().sharedMesh = CuffMesh();
             var renderer = go.AddComponent<MeshRenderer>();
             renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;

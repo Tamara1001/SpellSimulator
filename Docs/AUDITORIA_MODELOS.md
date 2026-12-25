@@ -13,7 +13,7 @@ Total del mapa: 2.391 renderers y 623 mil triángulos.
 - [x] **Laboratorio** (hecho, falta regenerar el mapa): marcos, placas, canales y estacas van en la malla de su mueble; cerca de la mitad de objetos.
 - [x] **`SM_Mesa_120x50.fbx`:** creada (modelos31); la mesa de herramientas del laboratorio la toma en el próximo Build.
 - [x] **Props viejos que desentonan:** rehechos (modelos31, `Tools/Blender/WHA/props31.py`, láminas en `Docs/Capturas/modelos31/`); falta el Build y verlos en Unity.
-- [ ] **Manos y avatar:** avatar en 3 mallas (eran 15) y pelos 7 y 9 rehechos: listos, falta verlos en Unity. Manos con el estilo del juego: propuesta en `Resources/VR/FPS_Arms_VR_Cartoon.fbx`, falta que Tamara la apruebe (láminas en `Docs/Capturas/modelos31/`).
+- [x] **Manos y avatar** (hecho, falta verlos en Unity): avatar en 3 mallas (eran 15) y manos con el estilo del juego, con la manga a medida. Los pelos 7 y 9 se rehicieron y Tamara prefirió los de antes: quedan como estaban.
 
 ## Limpieza
 - [ ] Mallas generadas repetidas: 155 grupos, 457 copias idénticas, 14 MB.

@@ -11,7 +11,8 @@ namespace SpellSimulator.Player
     public sealed class VrArmsRig : MonoBehaviour
     {
         public const string FirstPersonLayer = "FirstPersonArms";
-        public const string ModelResource = "VR/FPS_Arms_VR";
+        /// <summary>Manos con el estilo del juego (manos32, elegidas por Tamara). Las realistas de antes: «VR/FPS_Arms_VR» (mismos huesos, pose y clip).</summary>
+        public const string ModelResource = "VR/FPS_Arms_VR_Cartoon";
         public const string GripClip = "VR_Grip_Reference";
         private const float ShoulderDrop = 0.22f;
         private const float ShoulderBack = 0.09f;

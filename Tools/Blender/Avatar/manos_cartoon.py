@@ -1,4 +1,4 @@
-"""Manos de dibujo (propuesta): rehace FPS_Arms_VR_Cartoon.fbx.
+"""Manos con el estilo del juego: rehace FPS_Arms_VR_Cartoon.fbx.
 
   blender -b --addons io_scene_fbx -P Tools/Blender/Avatar/manos_cartoon.py -- <raiz del repo> [triangulos por mano]
 
@@ -31,7 +31,7 @@ DEDOS = {
     'f_pinky': (0.0106, 0.0102, 0.0097, 0.0092),
 }
 DORSO = 0.0014          # el eje de los dedos se corre hacia el dorso: lo que engorda no entra en lo agarrado
-PASO = 0.0022           # grilla de la superficie (despues cada vertice se apoya en la superficie exacta)
+PASO = 0.0015           # grilla de la superficie (despues cada vertice se apoya en la superficie exacta)
 LARGO_ANTEBRAZO = 0.24  # hasta casi el codo; en el juego se corta en la muneca
 
 
@@ -87,22 +87,23 @@ class Mano:
         D = None
         for d, r in (('f_index', .0142), ('f_middle', .0148), ('f_ring', .0142), ('f_pinky', .0128)):
             k = B[d + '.01']
-            a = w + fw * .012 + s * (((k - w) @ s) * .55) - n * .001
-            c = cono(P, a, k - fw * .004 - n * .001, .0145, r)
+            a = w + fw * .016 + s * (((k - w) @ s) * .36) - n * .001
+            c = cono(P, a, k - fw * .004 - n * .001, .0120, r)
             D = c if D is None else suave(D, c, .010)
         # eminencia del pulgar y almohadilla del menique
         t1, t2 = B['thumb.01'], B['thumb.02']
-        D = suave(D, cono(P, w + fw * .022 + s * .012 + n * .003, t2 - (t2 - t1) * .15, .0155, .0120), .010)
+        D = suave(D, cono(P, w + fw * .030 + s * .011 + n * .003, t2 - (t2 - t1) * .15, .0135, .0120), .010)
         pk = B['f_pinky.01']
-        D = suave(D, cono(P, w + fw * .02 - s * .014 + n * .003, pk - fw * .022 + n * .003, .0142, .0120), .010)
+        D = suave(D, cono(P, w + fw * .030 - s * .010 + n * .003, pk - fw * .022 + n * .003, .0125, .0120), .010)
         return D
 
     def brazo(self, P):
+        """Muneca fina y casi redonda: tiene que entrar en la manga (VrFloatingHands)."""
         w, s, a = self.w, self.s, self.arm
         D = None
         for q in (-1, 1):
-            c = cono(P, w + self.fw * .006 + s * (.0085 * q), w + a * .05 + s * (.0100 * q), .0150, .0185)
-            c = suave(c, cono(P, w + a * .05 + s * (.0100 * q), w + a * LARGO_ANTEBRAZO + s * (.012 * q), .0185, .032), .01)
+            c = cono(P, w + self.fw * .010 + s * (.0050 * q), w + a * .05 + s * (.0080 * q), .0125, .0165)
+            c = suave(c, cono(P, w + a * .05 + s * (.0080 * q), w + a * LARGO_ANTEBRAZO + s * (.012 * q), .0165, .032), .01)
             D = c if D is None else suave(D, c, .012)
         return D
 
@@ -152,8 +153,8 @@ class Mano:
             suma(f'{d}.01', m * (1 - c[0]))
             suma(f'{d}.02', m * c[0] * (1 - c[1]))
             suma(f'{d}.03', m * c[0] * c[1])
-        # muneca: la mano se separa del antebrazo en una franja de 2,4 cm
-        y = np.clip(((P - w) @ unit(self.fw - self.arm) + .012) / .024, 0, 1)
+        # muneca: la mano se separa del antebrazo en una franja de 2,4 cm, 8 mm hacia el codo (ahi se corta y lo tapa la manga)
+        y = np.clip(((P - w) @ unit(self.fw - self.arm) + .020) / .024, 0, 1)
         y = y * y * (3 - 2 * y)
         suma('hand', (1 - resto) * y)
         suma('forearm', (1 - resto) * (1 - y))
@@ -250,6 +251,37 @@ def simplificar(V, Q, tris):
     return V, T
 
 
+def pliegues(V, T, N):
+    """Por cara, cuanto mira hacia donde miran sus vertices: 1 = igual, menos de 0 = dada vuelta."""
+    f = np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]])
+    f /= np.maximum(np.linalg.norm(f, axis=1, keepdims=True), 1e-12)
+    return (f * N[T].sum(1)).sum(1) / np.maximum(np.linalg.norm(N[T].sum(1), axis=1), 1e-9)
+
+
+def desplegar(m, V, T, veces=60):
+    """Al reducir quedan caras plegadas (se ven como tajitos): sus vertices van al promedio de sus vecinos y se apoyan de nuevo."""
+    vec = [set() for _ in V]
+    for a, b, c in T:
+        vec[a] |= {b, c}
+        vec[b] |= {a, c}
+        vec[c] |= {a, b}
+    mejor, cual = V, 1e9
+    for _ in range(veces):
+        q = pliegues(V, T, m.normal(V))
+        malas = q < .35
+        if malas.sum() < cual:
+            mejor, cual = V, malas.sum()
+        if not malas.any():
+            break
+        i = np.unique(T[malas])
+        P = np.array([V[list(vec[k])].mean(0) for k in i])
+        P = V[i] + .6 * (P - V[i])
+        W = V.copy()
+        W[i] = P - np.clip(m.sdf(P), -.0008, .0008)[:, None] * m.normal(P)
+        V = W
+    return mejor
+
+
 # ------------------------------------------------------------------ esqueleto, tal como lo ve la malla del FBX
 bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.ops.wm.fbx_import(filepath=ORIGEN)
@@ -266,14 +298,25 @@ VV, TT, NN, PESOS = [], [], [], {}
 base = 0
 for lado in 'RL':
     m = Mano(B, lado, cerr[lado])
-    V, Q = m.malla()
-    V, T = simplificar(V, Q, TRIS)
-    V = m.apoyar(V, 3)
+    if lado == 'R':
+        V, Q = m.malla()
+        V, T = simplificar(V, Q, TRIS)
+        V = m.apoyar(V, 3)
+    else:
+        # la izquierda es el espejo de la derecha: cada vertice acompana a sus huesos (difieren hasta 1,6 mm) y se apoya en su superficie
+        nom, M = der.pesos(VV[0])
+        espejo = np.array([-1, 1, 1])
+        corre = np.stack([B[h[:-1] + 'L'] - B[h] * espejo for h in nom])
+        V, T = m.apoyar(VV[0] * espejo + M @ corre, 3), TT[0]
+    der = m
     N = m.normal(V)
     # sentido de las caras: hacia afuera
     f = np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]])
     if ((f * N[T].sum(1)).sum(1) > 0).mean() < .5:
         T = T[:, ::-1]
+    V = desplegar(m, V, T)
+    N = m.normal(V)
+    print(f'mano {lado}: pliegues que quedan: {(pliegues(V, T, N) < .2).sum()}, peor cara {pliegues(V, T, N).min():.2f}')
     nom, M = m.pesos(V)
     for j, h in enumerate(nom):
         i = np.nonzero(M[:, j])[0]

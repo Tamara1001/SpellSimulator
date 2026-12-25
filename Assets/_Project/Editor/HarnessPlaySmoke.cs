@@ -503,7 +503,7 @@ namespace SpellSimulator.EditorTools
 
         private static void CheckVrArms()
         {
-            const string path = "VR/FPS_Arms_VR";
+            const string path = VrArmsRig.ModelResource;
             var asset = Resources.Load<GameObject>(path);
             var clips = Resources.LoadAll<AnimationClip>(path);
             var model = asset != null ? asset.GetComponentInChildren<SkinnedMeshRenderer>() : null;

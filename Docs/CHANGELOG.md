@@ -11,8 +11,9 @@ Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qu
 - **Props viejos rehechos:** mesa de herramientas del laboratorio (`SM_Mesa_120x50`, faltaba), libros, maceta, vela, pesa, atriles de libro, portaplumas, carteles, flechas, sellos, peñascos y la cueva por fuera. Mismos pivots, medidas y colliders; si falta un FBX se usa el de antes. Suman algunos triángulos por pieza. Se rehacen con `Tools/Blender/WHA/props31.py`.
 - **Mapa de la torre:** el dibujo y los nombres pasan a una textura (`tex_mapa_valle.png`, la pinta `MapBoardPaint`); de 132 objetos a 3 por escena, más una capa para lo que se mueve. La leyenda entra entera en la hoja clara (la última fila caía sobre el borde) y el arroyo se corta en el recuadro.
 - **Laboratorio:** marcos, placas, canales y estacas van en la malla de su mueble; una sola marca de elegido por fila y una sola placa encendida por tablero.
-- **Avatar:** el cuerpo pasa de 15 mallas a 3 (cuerpo, cara y pelo) con los mismos huesos y aspecto; ropa y piel salen de una textura de paleta (`AvatarPalette`). Pelos 7 y 9 rehechos. Si falta el modelo nuevo se usa el de antes.
-- **Manos, propuesta sin aprobar:** `Resources/VR/FPS_Arms_VR_Cartoon.fbx`, con el estilo del juego y la mitad de triángulos. No reemplaza a las actuales; cómo activarla o borrarla en `Docs/MANOS_PC.md`.
+- **Avatar:** el cuerpo pasa de 15 mallas a 3 (cuerpo, cara y pelo) con los mismos huesos y aspecto; ropa y piel salen de una textura de paleta (`AvatarPalette`). Si falta el modelo nuevo se usa el de antes.
+- **Manos nuevas (manos32):** `Resources/VR/FPS_Arms_VR_Cartoon.fbx`, con el estilo del juego y la mitad de triángulos, en PC, VR y las de los demás jugadores. Mismos huesos, pose y clip que las de antes; para volver, `VrArmsRig.ModelResource`.
+- **Manga (manos32):** la piel ya no asoma. La manga era un círculo con el radio promedio de una muñeca que es ovalada; ahora es el óvalo que encierra toda la piel que queda adentro (`SleeveFitMath`, tests `SleeveFitMathTests` y `VrFloatingHandsTests`). Las manos nuevas tienen la muñeca más fina y sin caras plegadas.
 
 ## 2026-12-25 — Los jugadores se pegan, se tiran cosas y se agarran del brazo; manos de PC con manga; itch.io (fisica31, manos31, PC2)
 

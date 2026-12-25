@@ -11,10 +11,9 @@ Commits: `f453059` (manos), `849b51a` (piel rosada). Relacionado: [MANOS_QUEST_P
 
 ## Qué hay
 
-- **Mismo modelo que VR:** `Resources/VR/FPS_Arms_VR.fbx` (Rigify, clip `VR_Grip_Reference`, crédito CC-BY de mrgyarmati, pendiente de poner).
-- **Propuesta de dibujo, sin aprobar:** `Resources/VR/FPS_Arms_VR_Cartoon.fbx` tiene los mismos huesos, escala, pose y clip. Para usarla, cambiar
-  `VrArmsRig.ModelResource` a `VR/FPS_Arms_VR_Cartoon`. Láminas: `Docs/Capturas/modelos31/manos_cartoon*.png`. Se rehace con
-  `Tools/Blender/Avatar/manos_cartoon.py`. Si no se aprueba, borrar el FBX: por estar en `Resources` entra en los builds.
+- **Mismo modelo que VR:** `Resources/VR/FPS_Arms_VR_Cartoon.fbx` (manos32, elegidas por Tamara): malla propia con el estilo del juego sobre el esqueleto, la pose y el clip `VR_Grip_Reference` de `FPS_Arms_VR.fbx` (mrgyarmati, CC-BY).
+  Se rehace con `Tools/Blender/Avatar/manos_cartoon.py`; láminas en `Docs/Capturas/modelos31/manos_cartoon*.png` (`lamina_manos.py`). Para volver a las de antes, `VrArmsRig.ModelResource` = `VR/FPS_Arms_VR`.
+- **Manga a medida:** `SleeveFitMath` calcula el óvalo que encierra toda la piel que queda adentro; sirve para cualquier modelo de manos.
 - `VrArmsRig.MountPc(interactor, cámara, manoIzq, manoDer)` se llama desde `PlayerInteractor.Start` cuando `PlatformDetector.IsVR` es falso. Instancia `BrazosPC` colgado del padre de la cámara. No es un componente nuevo: es el mismo `VrArmsRig` con `pc = true`.
 - **Cada frame (`FollowPc`, en `LateUpdate`):** el hombro cuelga de la cámara con un retraso al girar (`sway`, slerp) y un balanceo al caminar (`PcArmsMath.Bob`). Cada muñeca va a:
   1. `rightHoldPoint`/`leftHoldPoint` si la mano lleva algo de modo que el **centro del puño** (falanges medias, medido con la mano cerrada) caiga en el punto de agarre; como esos puntos quedan más lejos que el brazo del modelo, los hombros se adelantan lo que falte (`PcArmsMath.ReachShift`, tope `PcMaxShift` 0,22 m);

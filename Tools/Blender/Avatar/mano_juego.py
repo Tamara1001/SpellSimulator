@@ -12,6 +12,24 @@ DEDOS = ('thumb', 'f_index', 'f_middle', 'f_ring', 'f_pinky')
 PLUMA = {'pos': (.0508, .0245, .0565), 'euler': (302.5, 175.4, 182.5), 'cierre': (.45, .5, .6, .75, .85)}
 
 
+SOLAPE = .004              # cuanto pasa la boca de la manga del punto del corte mas cercano a los dedos (CuffOverlap)
+BOCA, AIRE = .86, 1.05      # radio de la tela de adentro de la boca (primer punto del perfil) y holgura: igual que SleeveFitMath
+
+
+def ovalo(P):
+    """(centro, giro, semiejes de la manga) del ovalo que encierra los puntos 2D. Mismo calculo que SleeveFitMath.Fit."""
+    n = len(P)
+    mx, my = sum(p[0] for p in P) / n, sum(p[1] for p in P) / n
+    xx, yy = sum((p[0] - mx) ** 2 for p in P), sum((p[1] - my) ** 2 for p in P)
+    giro = .5 * math.atan2(2 * sum((p[0] - mx) * (p[1] - my) for p in P), xx - yy)
+    co, si = math.cos(giro), math.sin(giro)
+    Q = [(p[0] * co + p[1] * si, p[1] * co - p[0] * si) for p in P]
+    (x0, x1), (y0, y1) = ((min(q[k] for q in Q), max(q[k] for q in Q)) for k in (0, 1))
+    cx, cy, a, b = (x0 + x1) / 2, (y0 + y1) / 2, (x1 - x0) / 2, (y1 - y0) / 2
+    k = max(math.hypot((q[0] - cx) / a, (q[1] - cy) / b) for q in Q) * AIRE / BOCA
+    return (cx * co - cy * si, cx * si + cy * co), giro, a * k, b * k
+
+
 def a_unity(v):
     return Vector((-v[0], v[2], -v[1]))
 
@@ -111,13 +129,29 @@ class Modelo:
         eje = (codo - w).normalized()
         P = [co[i] for i in borde]
         c = sum(P, Vector()) / len(P)
-        radio = sum(((p - c) - eje * (p - c).dot(eje)).length for p in P) / len(P)
-        self.radio = radio
-        centro, ancho = c + eje * (largo_manga * .5 - .018), radio * 1.15
+        c += eje * min((p - c).dot(eje) for p in P)     # a la altura del punto del corte mas cercano a los dedos
+        # como SleeveFitMath: ovalo que encierra toda la piel que queda dentro de la manga (medido con la mano abierta)
+        if not hasattr(self, 'ovalo'):
+            self.ovalo = {}
         u = eje.orthogonal().normalized()
         x = eje.cross(u)
-        S = [centro + (u * math.cos(a) + x * math.sin(a)) * ancho * r + eje * largo_manga * h
+        if lado not in self.ovalo:
+            self.posar((0,) * 5)
+            e0 = self.mesh.evaluated_get(bpy.context.evaluated_depsgraph_get()).to_mesh()
+            c0 = [mw @ v.co for v in e0.vertices]
+            tapada = [c0[i] for i in usados if (c0[i] - c).dot(eje) > -SOLAPE - .002]
+            self.ovalo[lado] = ovalo([((p - c).dot(u), (p - c).dot(x)) for p in tapada])
+            self.posar(cierre)
+        (cx, cy), giro, sx, sy = self.ovalo[lado]
+        c = c + u * cx + x * cy
+        u, x = u * math.cos(giro) + x * math.sin(giro), x * math.cos(giro) - u * math.sin(giro)
+        centro = c + eje * (largo_manga * .5 - SOLAPE)
+        S = [centro + (u * math.cos(a) * sx + x * math.sin(a) * sy) * r + eje * largo_manga * h
              for r, h in PERFIL for a in (k * math.tau / 18 for k in range(18))]
+        # cuanto asoma la piel: 1 = toca la tela de adentro de la boca
+        dentro = [co[i] - centro for i in usados if (co[i] - centro).dot(eje) > -.5 * largo_manga]
+        self.asoma = max(math.hypot(p.dot(u) / sx, p.dot(x) / sy) for p in dentro) / BOCA
+        self.anchos = sx, sy
         ST = []
         for r in range(len(PERFIL) - 1):
             for k in range(18):

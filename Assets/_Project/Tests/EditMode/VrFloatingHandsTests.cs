@@ -31,6 +31,7 @@ namespace SpellSimulator.Tests
 
                 bool[] arm = VrFloatingHands.ArmMask(skin.bones);
                 BoneWeight[] weights = trimmed.boneWeights;
+                Vector3[] positions = trimmed.vertices;
                 foreach (int v in trimmed.triangles)
                     Assert.Less(VrFloatingHands.ArmWeight(weights[v], arm), 0.001f, "Un vértice que queda lo sigue moviendo el brazo (se estiraría)");
 
@@ -43,6 +44,16 @@ namespace SpellSimulator.Tests
                     float radius = cuffs[i].localScale.x;
                     Assert.That(radius, Is.InRange(0.015f, 0.08f), "Radio de puño raro: " + radius);
                     Assert.Less(cuffs[i].localPosition.magnitude, 0.09f, "El puño quedó lejos de la muñeca");
+
+                    // manos32: ninguna piel de esta mano que quede de la boca para adentro asoma por la tela.
+                    int wristIndex = System.Array.IndexOf(skin.bones, wrist);
+                    Matrix4x4 toCuff = Matrix4x4.TRS(cuffs[i].localPosition, cuffs[i].localRotation, cuffs[i].localScale).inverse * trimmed.bindposes[wristIndex];
+                    foreach (int v in trimmed.triangles.Distinct())
+                    {
+                        if (!skin.bones[weights[v].boneIndex0].name.EndsWith(sides[i])) continue;
+                        Vector3 p = toCuff.MultiplyPoint3x4(positions[v]);
+                        if (p.y > -0.5f) Assert.LessOrEqual(new Vector2(p.x, p.z).magnitude, SleeveFitMath.InnerRadius + 1e-3f, "La piel asoma de la manga " + sides[i]);
+                    }
                 }
                 // Espejo: los dos puños del mismo tamaño.
                 Assert.AreEqual(cuffs[0].localScale.x, cuffs[1].localScale.x, 0.01f);

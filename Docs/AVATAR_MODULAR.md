@@ -28,8 +28,6 @@ El original pintado se guarda como [Avatar_Face.png](../Assets/_Project/Art/Avat
 
 `HairMount` usa el centro de la cabeza como origen común. `Head` gira en la unión del cuello y `HeadAnchor` sirve de referencia para el visor.
 
-Los pelos **7** y **9** salen de un script: `Tools/Blender/Avatar/pelos_7_9.py` (mismo comando que el cuerpo liviano). Escribe el FBX del catálogo y la copia de `ArtSource/Avatars`; el `.blend` conserva las versiones viejas.
-
 ## Rig y orientación
 
 - Blender usa metros, `+Z` arriba, `−Y` al frente y `+X` para el lado izquierdo anatómico. Exportá el cuerpo en el fotograma 1, con `Grip = 0` en ambas manos.

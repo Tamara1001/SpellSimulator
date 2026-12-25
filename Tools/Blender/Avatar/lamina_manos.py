@@ -1,6 +1,6 @@
-"""Lamina de manos (actual arriba, propuesta abajo): palma, dorso, puno y agarrando la pluma. Cycles por CPU.
+"""Lamina de manos (las de antes arriba, las del juego abajo): palma, dorso, puno y agarrando la pluma. Cycles por CPU.
   blender -b -P Tools/Blender/Avatar/lamina_manos.py -- <raiz> <salida.png> [muestras] [px por celda] [jugador]
-Con 'jugador': como la ve quien juega en PC (muneca y giro de Pluma.asset, manga larga), actual a la izquierda y propuesta a la derecha."""
+Con 'jugador': como la ve quien juega en PC (muneca y giro de Pluma.asset, manga larga), antes a la izquierda y ahora a la derecha."""
 import os
 import sys
 
@@ -98,12 +98,12 @@ def texto(s, x, z, tam=.011, izq=False):
     sc.collection.objects.link(o)
 
 
-CW, CH = .235, .295
+CW, CH = .235, .315
 JUGADOR = len(arg) > 4 and arg[4] == 'jugador'
 ABIERTA, PUNO = (0,) * 5, (1,) * 5
 CASOS = [('Palma', ABIERTA, 0, 0), ('Dorso', ABIERTA, 180, 0), ('Puño', PUNO, 40, 12), ('Con la pluma', mj.PLUMA['cierre'], 65, 18),
          ('Con la pluma, por el dorso', mj.PLUMA['cierre'], 200, 25)]
-MODELOS = (('Actual', 'FPS_Arms_VR.fbx'), ('Propuesta', 'FPS_Arms_VR_Cartoon.fbx'))
+MODELOS = (('Antes', 'FPS_Arms_VR.fbx'), ('Ahora', 'FPS_Arms_VR_Cartoon.fbx'))
 for fila, (nombre, fbx) in enumerate(MODELOS):
     md = mj.Modelo(os.path.join(VR, fbx))
     md.arm.hide_render = md.mesh.hide_render = True
@@ -135,7 +135,7 @@ for fila, (nombre, fbx) in enumerate(MODELOS):
                 objeto(V, F, M, None, False, .0006, C)
         if fila == 0:
             texto(etq, col * CW, CH * .5 + .004)
-    texto(f'{nombre} ({md.tris} triángulos el par)', -CW * .47, -fila * CH - CH * .5 + .012, izq=True)
+    texto(f'{nombre} ({md.tris} triángulos el par)', -CW * .47, -fila * CH - CH * .5 + .008, izq=True)
 
 n = len(CASOS)
 cam = bpy.data.cameras.new('c')
