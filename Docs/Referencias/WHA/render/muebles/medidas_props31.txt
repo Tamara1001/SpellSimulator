@@ -1,0 +1,104 @@
+# Medidas de la familia «props31» (releídas del FBX; coordenadas de Unity, metros; pivot = origen del FBX)
+
+## SM_Libro_Movil — Libro suelto
+control al reimportar: cascos sobre su pieza (desvío máx. 0.0 mm)
+tamaño 0.200 x 0.051 x 0.282  min (-0.099, -0.000, -0.141)  max (+0.101, +0.051, +0.141)
+triángulos: cuerpo 116, contorno 0; piezas P_ 3, trozos F_ 0 (máx. 0 tris), COL_ 1
+piezas: P_Tapas 76, P_Hojas 12, P_Herrajes 28
+  COL_Libro: centro (+0.000, +0.025, +0.000) tamaño (0.200, 0.050, 0.280)
+  lomo a -x; WHA_BookCover* se tiñe con el color del libro
+
+## SM_Maceta — Maceta
+control al reimportar: cascos sobre su pieza (desvío máx. 0.0 mm)
+tamaño 0.326 x 0.419 x 0.314  min (-0.169, -0.000, -0.157)  max (+0.157, +0.419, +0.157)
+triángulos: cuerpo 180, contorno 0; piezas P_ 2, trozos F_ 0 (máx. 0 tris), COL_ 1
+piezas: P_Maceta 108, P_Planta 72
+  COL_Maceta: centro (+0.000, +0.150, +0.000) tamaño (0.340, 0.300, 0.340)
+
+## SM_Vela — Vela con palmatoria
+control al reimportar: cascos sobre su pieza (desvío máx. 0.0 mm)
+tamaño 0.171 x 0.170 x 0.163  min (-0.081, -0.000, -0.081)  max (+0.090, +0.170, +0.081)
+triángulos: cuerpo 232, contorno 0; piezas P_ 3, trozos F_ 0 (máx. 0 tris), COL_ 1
+piezas: P_Palmatoria 144, P_Cera 76, P_Mecha 12
+  COL_Vela: centro (+0.000, +0.085, +0.000) tamaño (0.090, 0.170, 0.090)
+
+## SM_Pesa — Pesa de piedra
+control al reimportar: cascos sobre su pieza (desvío máx. 0.0 mm)
+tamaño 0.450 x 0.450 x 0.450  min (-0.225, -0.225, -0.225)  max (+0.225, +0.225, +0.225)
+triángulos: cuerpo 214, contorno 0; piezas P_ 4, trozos F_ 0 (máx. 0 tris), COL_ 1
+piezas: P_Cuerpo 60, P_Zuncho 64, P_Asa 66, P_Marca 24
+  COL_Pesa: centro (+0.000, +0.000, +0.000) tamaño (0.450, 0.450, 0.450)
+
+## SM_Atril_Libro — Atril de libro (kit)
+control al reimportar: cascos sobre su pieza (desvío máx. 0.0 mm)
+tamaño 1.000 x 1.210 x 0.400  min (-0.500, -0.210, -0.200)  max (+0.500, +1.000, +0.200)
+triángulos: cuerpo 308, contorno 0; piezas P_ 7, trozos F_ 0 (máx. 0 tris), COL_ 0
+piezas: P_Base 44, P_Zocalo 36, P_Fuste 24, P_Cabezal 40, P_Tabla 80, P_Repisa 56, P_Liston 28
+  kit: el código coloca cada pieza (CanvasDesigns.BookStand); no usar entero
+
+## SM_Portaplumas — Portaplumas de pie
+control al reimportar: cascos sobre su pieza (desvío máx. 0.0 mm)
+tamaño 0.280 x 0.940 x 0.242  min (-0.140, -0.000, -0.121)  max (+0.140, +0.940, +0.121)
+triángulos: cuerpo 164, contorno 0; piezas P_ 2, trozos F_ 0 (máx. 0 tris), COL_ 0
+piezas: P_Bandeja 76, P_Pie 88
+  bandeja con el fondo a 0,9 m; en las mesas el código usa solo P_Bandeja, bajada 0,9
+
+## SM_Cartel — Cartel con poste
+control al reimportar: cascos sobre su pieza (desvío máx. 0.0 mm)
+tamaño 1.035 x 1.970 x 0.167  min (-0.517, -0.120, -0.037)  max (+0.517, +1.850, +0.130)
+triángulos: cuerpo 146, contorno 0; piezas P_ 2, trozos F_ 0 (máx. 0 tris), COL_ 1
+piezas: P_Tablero 100, P_Poste 46
+  COL_Cartel: centro (+0.000, +0.850, +0.040) tamaño (1.000, 1.700, 0.180)
+  cara del texto en z = -0,025 (mira a -z), centro a 1,45 m: el ícono y el texto de CanvasDesigns.Sign no se mueven
+
+## SM_Cartel_Tienda — Cartel del fondo del puesto
+control al reimportar: cascos sobre su pieza (desvío máx. 0.0 mm)
+tamaño 1.635 x 0.535 x 0.037  min (-0.817, -0.268, -0.022)  max (+0.817, +0.268, +0.015)
+triángulos: cuerpo 76, contorno 0; piezas P_ 1, trozos F_ 0 (máx. 0 tris), COL_ 0
+piezas: P_Tablero 76
+  cara del texto en z = -0,015, como la caja de antes
+
+## SM_Flecha — Poste de flechas (kit)
+control al reimportar: cascos sobre su pieza (desvío máx. 0.0 mm)
+tamaño 0.222 x 2.805 x 1.220  min (-0.111, -0.145, -0.120)  max (+0.111, +2.660, +1.100)
+triángulos: cuerpo 184, contorno 0; piezas P_ 2, trozos F_ 0 (máx. 0 tris), COL_ 0
+piezas: P_Flecha 60, P_PosteFlechas 124
+  kit: el código repite P_Flecha por destino, teñida con su color; la cara queda a x = ±0,0225 (ArrowThickness / 2)
+
+## SM_Sello — Sello (base de radio 1 + mango)
+control al reimportar: cascos sobre su pieza (desvío máx. 0.0 mm)
+tamaño 1.977 x 0.178 x 1.977  min (-0.989, -0.008, -0.989)  max (+0.989, +0.170, +0.989)
+triángulos: cuerpo 386, contorno 0; piezas P_ 2, trozos F_ 0 (máx. 0 tris), COL_ 0
+piezas: P_SelloBase 252, P_SelloMango 134
+  mismas alturas que SM_StampBase y SM_StampHandle: la etiqueta y el collider no cambian
+
+## SM_Penasco_A — Peñasco A (caja unidad)
+control al reimportar: cascos sobre su pieza (desvío máx. 0.0 mm)
+tamaño 1.017 x 1.000 x 1.020  min (-0.500, -0.500, -0.500)  max (+0.517, +0.500, +0.520)
+triángulos: cuerpo 164, contorno 0; piezas P_ 1, trozos F_ 0 (máx. 0 tris), COL_ 0
+piezas: P_Roca 164
+
+## SM_Penasco_B — Peñasco B (caja unidad)
+control al reimportar: cascos sobre su pieza (desvío máx. 0.0 mm)
+tamaño 1.000 x 1.000 x 1.000  min (-0.500, -0.500, -0.500)  max (+0.500, +0.500, +0.500)
+triángulos: cuerpo 157, contorno 0; piezas P_ 1, trozos F_ 0 (máx. 0 tris), COL_ 0
+piezas: P_Roca 157
+
+## SM_Penasco_C — Peñasco C (caja unidad)
+control al reimportar: cascos sobre su pieza (desvío máx. 0.0 mm)
+tamaño 1.000 x 0.998 x 1.000  min (-0.500, -0.500, -0.500)  max (+0.500, +0.498, +0.500)
+triángulos: cuerpo 92, contorno 0; piezas P_ 1, trozos F_ 0 (máx. 0 tris), COL_ 0
+piezas: P_Roca 92
+
+## SM_Penasco_D — Peñasco D (caja unidad)
+control al reimportar: cascos sobre su pieza (desvío máx. 0.0 mm)
+tamaño 1.000 x 1.000 x 1.000  min (-0.500, -0.500, -0.500)  max (+0.500, +0.500, +0.500)
+triángulos: cuerpo 42, contorno 0; piezas P_ 1, trozos F_ 0 (máx. 0 tris), COL_ 0
+piezas: P_Roca 42
+
+## SM_Cueva_Monte — Monte de la cueva
+control al reimportar: cascos sobre su pieza (desvío máx. 0.0 mm)
+tamaño 15.486 x 9.900 x 15.110  min (-7.661, -3.000, -10.515)  max (+7.824, +6.900, +4.595)
+triángulos: cuerpo 1036, contorno 0; piezas P_ 1, trozos F_ 0 (máx. 0 tris), COL_ 0
+piezas: P_Monte 1036
+  y = 0 es el piso de la cueva; las rocas bajan 3.0 m para quedar enterradas

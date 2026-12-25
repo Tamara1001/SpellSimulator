@@ -132,3 +132,28 @@ Lo que tiene que hacer el cargador de PC1 (punto 1):
 - **Contorno:** usar el pase `InkOutline` y descartar los `_Tinta`, que duplican los tris. Si se dejan los cascos, fundirlos también
   en una malla.
 - **Estáticos:** los muebles que no se mueven (tiendas, estantes, mesas de la torre) van `isStatic`, para que Unity los agrupe.
+
+## modelos31: props sueltos, carteles y rocas (2026-12-25)
+
+Lo que seguía siendo cajas y conos por código. Script: `Tools/Blender/WHA/props31.py` (usa las piezas y la paleta de `muebles.py`):
+`blender -b -P Tools/Blender/WHA/props31.py -- <raíz del repo> [--solo=SM_Vela,...]`. Láminas antes/después: `Docs/Capturas/modelos31/`,
+con `props31_laminas.py` (Cycles por CPU). Mismo pivot, medidas y colliders que antes; si falta un FBX, el código usa la malla de antes.
+
+| FBX | Quién lo usa | Tris antes → después |
+|---|---|---|
+| `SM_Mesa_120x50` (`muebles.py --familia=mesas --solo=SM_Mesa_120x50`) | `MapLab` LabToolTable | 120 → 744 |
+| `SM_Libro_Movil`, `SM_Maceta`, `SM_Vela` | `MovablesSetup.Prop` | 24 → 116, 42 → 180, 36 → 232 |
+| `SM_Pesa` (pivot al centro) | `MapContraptions.Weight` | 12 → 214 |
+| `SM_Atril_Libro` (kit) | `CanvasDesigns.BookStand` | 60 → 280 (con papel 312) |
+| `SM_Portaplumas` | `PenRests` | 108 → 164; en mesa 60 → 76 |
+| `SM_Cartel`, `SM_Cartel_Tienda` | `CanvasDesigns.Sign`, `MapRestocker.Note` | 24 → 146, 12 → 76 |
+| `SM_Flecha` (kit) | `MapSignposts` | 104 → 364 (4 flechas) |
+| `SM_Sello` (base de radio 1 y mango) | `MapDetails.Stamps` | 1254 → 386 |
+| `SM_Penasco_A..D` (caja unidad) | `MapStructures.Crag` | 322 → 799 el conjunto |
+| `SM_Cueva_Monte` (solo lo de afuera) | `MapStructures.Cave` | 2767 → 3649 con el interior |
+
+- **Kit:** el FBX trae piezas sueltas y el código las coloca y estira; no poner el modelo entero en la escena.
+- **Rocas:** bloques convexos con caras planas y bisel, porque `MeshSmoothing` pesa las normales por área: así se ven talladas. Se quitan
+  los triángulos que no se ven desde afuera. La cueva baja 3 m bajo su piso; si el terreno cambia y no alcanza, el Build avisa.
+- **Se dejaron como estaban** (ya tienen el estilo): `Rock_*`, el círculo de piedras, `SM_Book`, los carteles con marco del tutorial, los
+  caballetes y el interior de la cueva.

@@ -7,6 +7,7 @@ Miden lo que hay en el proyecto y en la escena commiteada. No modifican nada. De
 | `medir_fbx.py` | Triángulos, materiales, escala, pivots y repetidos de cada FBX (`lista.txt`: una ruta por renglón) | `blender -b -P Tools/Auditoria/medir_fbx.py -- SALIDA/fbx.json SALIDA/lista.txt` |
 | `laminas.py` | Lámina de miniaturas (Cycles por CPU) | `blender -b -P Tools/Auditoria/laminas.py -- <modo> <fuente> SALIDA/lamina.png <columnas>` |
 | `escena.mjs` | Objetos, triángulos y mallas de `Pradera.unity` (va primero) | `node Tools/Auditoria/escena.mjs SALIDA` |
+| `volcar_generadas.mjs` | Geometría de las mallas de `Art/Generated` cuyo nombre cumple una regex, para `laminas.py gen` y `props31_laminas.py` | `node Tools/Auditoria/volcar_generadas.mjs SALIDA "<regex>" SALIDA/antes.json` |
 | `generadas.mjs` | Mallas de `Art/Generated` repetidas o sin uso | `node Tools/Auditoria/generadas.mjs SALIDA` |
 | `soldables.mjs` | Vértices que se podrían soldar sin cambiar nada | `node Tools/Auditoria/soldables.mjs SALIDA` |
 
