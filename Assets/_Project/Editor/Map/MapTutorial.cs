@@ -1851,7 +1851,8 @@ namespace SpellSimulator.EditorTools.Map
             if (iconWidth > 0f)
             {
                 label.rectTransform.sizeDelta = new Vector2(width - iconWidth - 0.04f, height - 0.08f);
-                labelGo.transform.localPosition = new Vector3((iconWidth - 0.04f) * 0.5f, 0f, -NoteDepth * 0.5f - 0.004f);
+                // anchoredPosition3D y no transform.localPosition: los carteles que quedan apagados se guardaron en x 0, encima del ícono.
+                label.rectTransform.anchoredPosition3D = new Vector3((iconWidth - 0.04f) * 0.5f, 0f, -NoteDepth * 0.5f - 0.004f);
                 label.alignment = TMPro.TextAlignmentOptions.Left;
             }
             return go;

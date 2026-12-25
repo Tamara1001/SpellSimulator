@@ -19,5 +19,6 @@ tags: [doc]
 |---|---|
 | `Tools/Offline` | Compilar y correr tests puros sin abrir Unity |
 | `Tools/Auditoria` | Medir modelos, escena y mallas |
+| `Tools/medir_textos.mjs` | Buscar textos que se salen de su cartel |
 | `Tools/Promo` | Rehacer el material de itch.io |
 | `Tools/Blender`, `Tools/Art`, `Tools/Audio`, `Tools/Icons` | Rehacer los assets |

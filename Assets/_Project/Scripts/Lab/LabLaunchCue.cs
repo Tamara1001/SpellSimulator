@@ -6,7 +6,7 @@ namespace SpellSimulator.Lab
 {
     /// <summary>
     /// Laboratorio 20 (L20b): hace que LANZAR llame la atención. El aro dorado alrededor del botón late suave cuando se puede lanzar
-    /// (y queda tenue si no), y la leyenda de abajo dice qué se va a lanzar o por qué no se puede (<see cref="LabLaunchCueMath"/>).
+    /// (y queda tenue si no), y la leyenda de su tarjeta (<see cref="LabCaptionCard"/>) dice qué se va a lanzar o por qué no se puede (<see cref="LabLaunchCueMath"/>).
     /// El color del aro va por MaterialPropertyBlock (sin instanciar materiales). El texto se reescribe solo cuando cambia el estado.
     /// Sin allocations por frame.
     /// </summary>
@@ -47,6 +47,7 @@ namespace SpellSimulator.Lab
         private void Awake()
         {
             block = new MaterialPropertyBlock();
+            LabCaptionCard.Build(caption);
             Material m = halo != null ? halo.sharedMaterial : null;
             if (m != null)
             {
@@ -66,6 +67,7 @@ namespace SpellSimulator.Lab
                 shownState = (int)State;
                 shownDrawing = drawing;
                 caption.SetText(LabLaunchCueMath.Caption(State, drawing));
+                SpellSimulator.World.WorldTextFit.Fit(caption);
             }
             if (halo != null)
             {

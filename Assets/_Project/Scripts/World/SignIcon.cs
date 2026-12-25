@@ -16,6 +16,9 @@ namespace SpellSimulator.World
         [SerializeField] private GameObject arrow;
         [SerializeField] private string pc, controllers, hands;
 
+        /// <summary>Parte del recuadro que ocupa el ícono y ancho de la flecha respecto del recuadro (Editor/Map/SignIcons).</summary>
+        private const float IconFill = 0.92f, ArrowWidth = 0.32f;
+
         private string pcTag, controllersTag, handsTag;
         private int shown = -1;
 
@@ -34,6 +37,22 @@ namespace SpellSimulator.World
             pcTag = SignIconMath.Tag(pc);
             controllersTag = SignIconMath.Tag(controllers);
             handsTag = SignIconMath.Tag(hands);
+            KeepLabelClear();
+        }
+
+        /// <summary>
+        /// Los carteles que el constructor del mapa deja apagados (los del salteo del tutorial) quedaron en la escena con el texto en el medio
+        /// del tablero, encima del ícono: si el texto lo pisa, se corre a su derecha. Una vez, al despertar.
+        /// </summary>
+        private void KeepLabelClear()
+        {
+            if (icon == null || !(transform.Find("Label") is RectTransform label)) return;
+            RectTransform iconRect = icon.rectTransform;
+            float size = iconRect.rect.width / IconFill, right = iconRect.anchoredPosition.x + size * 0.5f;
+            if (arrow != null) right = Mathf.Max(right, arrow.transform.localPosition.x + size * ArrowWidth * 0.5f);
+            Vector2 at = label.anchoredPosition;
+            float x = TextFitMath.LabelX(at.x, label.rect.width, right);
+            if (x != at.x) label.anchoredPosition = new Vector2(x, at.y);
         }
 
         // auditoria-quickwins (#5): sin Update; se repinta al prender y cuando cambia el dispositivo (antes, 69 carteles preguntando cada cuadro).

@@ -151,6 +151,7 @@ namespace SpellSimulator.Lab
                     LabSealSummary.BuildRow(spec, LabSealSummary.RowRecipe, row, nameOf, false);
                     spellText.SetText(row);
                 }
+                SpellSimulator.World.WorldTextFit.Fit(spellText);
             }
             if (rowTexts == null) return;
             int[] screen = LabSealSummary.ScreenRows;
@@ -167,6 +168,7 @@ namespace SpellSimulator.Lab
                 sb.Clear();
                 sb.Append(rowPrefixes[i]).Append(row);
                 rowTexts[i].SetText(sb);
+                SpellSimulator.World.WorldTextFit.Fit(rowTexts[i]);
             }
         }
 
@@ -186,6 +188,7 @@ namespace SpellSimulator.Lab
                 sb.Append(strokes).Append(strokes == 1 ? " trazo" : " trazos").Append(" · anillo ").Append(closed ? "cerrado" : "abierto");
             }
             padInfoText.SetText(sb);
+            SpellSimulator.World.WorldTextFit.Fit(padInfoText);
         }
 
         /// <summary>Nombre visible de una receta, un sigilo o un signo (solo al rearmar el cartel, no por frame).</summary>

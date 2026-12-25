@@ -352,7 +352,7 @@ namespace SpellSimulator.EditorTools.Map
                 return b;
             });
             var cap = Part("Cap", launch.transform, capMesh, material, Vector3.zero, Quaternion.identity);
-            var capLabel = Text(cap.transform, "Label", new Vector3(0f, 0.0075f, 0f), Lying, new Vector2(LaunchRadius * 1.6f, 0.04f), 0.26f, TextLight, "LANZAR");
+            var capLabel = Text(cap.transform, "Label", new Vector3(0f, 0.0075f, 0f), Lying, new Vector2(LaunchRadius * 1.6f, 0.04f), 0.235f, TextLight, "LANZAR");
             capLabel.fontStyle = FontStyles.Bold;
             var launchAction = launch.AddComponent<LabBenchButton>();
             launchAction.Configure(LabBenchAction.Launch, sealBench, cap.GetComponent<MeshRenderer>());
@@ -361,6 +361,7 @@ namespace SpellSimulator.EditorTools.Map
             var caption = Text(launch.transform, "LaunchCaption", new Vector3(0f, 0.06f, 0.085f), Quaternion.Euler(25f, 0f, 0f), new Vector2(0.24f, 0.035f), 0.17f,
                 TextDark, "Lanza el sello armado");
             caption.fontStyle = FontStyles.Bold;
+            LabCaptionCard.Place(caption); // la tarjeta la arma LabLaunchCue al despertar
             var cue = launch.AddComponent<LabLaunchCue>();
             cue.Configure(sealBench, launchAction, halo.GetComponent<MeshRenderer>(), caption);
             EditorUtility.SetDirty(cue);
@@ -368,9 +369,9 @@ namespace SpellSimulator.EditorTools.Map
             // Pergamino: encabezado, hechizo grande y los datos (LabSealSummary.ScreenRows), legibles desde el punto de pie.
             var screen = Child(stand, "LabScreen", PreviewParchment + PreviewNormal * 0.02f).transform;
             screen.localRotation = Quaternion.LookRotation(PreviewUp, PreviewNormal);
-            var head = Text(screen, "Title", new Vector3(0f, 0.002f, 0.112f), Lying, new Vector2(0.34f, 0.03f), 0.24f, new Color(0.35f, 0.17f, 0.06f), "Vas a lanzar");
+            var head = Text(screen, "Title", new Vector3(0f, 0.002f, 0.112f), Lying, new Vector2(0.34f, 0.035f), 0.24f, new Color(0.35f, 0.17f, 0.06f), "Vas a lanzar");
             head.fontStyle = FontStyles.Bold | FontStyles.SmallCaps;
-            var spell = Text(screen, "Spell", new Vector3(0f, 0.002f, 0.066f), Lying, new Vector2(0.4f, 0.05f), 0.42f, TextDark, "-");
+            var spell = Text(screen, "Spell", new Vector3(0f, 0.002f, 0.066f), Lying, new Vector2(0.4f, 0.06f), 0.42f, TextDark, "-");
             spell.fontStyle = FontStyles.Bold;
             int[] screenRows = LabSealSummary.ScreenRows;
             float pitch = Mathf.Min(0.036f, 0.15f / Mathf.Max(1, screenRows.Length));
@@ -670,7 +671,7 @@ namespace SpellSimulator.EditorTools.Map
             Vector3 n = tilt * Vector3.back, up = tilt * Vector3.up;
             var face = Child(panel.transform, "Face", center + n * (thickness * 0.5f + 0.011f)).transform;
             face.localRotation = Quaternion.LookRotation(up, n);
-            var titleText = Text(face, "Title", new Vector3(0f, SurfaceTextY, height * 0.5f - 0.055f), Lying, new Vector2(width - 0.12f, 0.045f), 0.34f,
+            var titleText = Text(face, "Title", new Vector3(0f, SurfaceTextY, height * 0.5f - 0.055f), Lying, new Vector2(width - 0.12f, 0.048f), 0.34f,
                 new Color(0.3f, 0.2f, 0.1f), title);
             titleText.fontStyle = FontStyles.Bold;
             var help = Text(face, "Help", new Vector3(0f, SurfaceTextY, -height * 0.5f + 0.045f), Lying, new Vector2(width - 0.12f, 0.045f), 0.15f, TextDark, idle);

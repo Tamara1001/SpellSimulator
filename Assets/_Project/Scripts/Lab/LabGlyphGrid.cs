@@ -210,7 +210,9 @@ namespace SpellSimulator.Lab
                 selectionFrame.localPosition = new Vector3(local.x, selectionFrame.localPosition.y, local.z);
             }
             // Solo al cambiar la eleccion (no por frame).
-            if (nameText != null) nameText.SetText(string.IsNullOrEmpty(namePrefix) ? bench.FormatVar(variable, value) : namePrefix + ": " + bench.FormatVar(variable, value));
+            if (nameText == null) return;
+            nameText.SetText(string.IsNullOrEmpty(namePrefix) ? bench.FormatVar(variable, value) : namePrefix + ": " + bench.FormatVar(variable, value));
+            SpellSimulator.World.WorldTextFit.Fit(nameText);
         }
     }
 

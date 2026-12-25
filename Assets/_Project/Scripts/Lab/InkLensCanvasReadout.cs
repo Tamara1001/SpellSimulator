@@ -29,7 +29,7 @@ namespace SpellSimulator.Lab
         public const int MaxShown = 3;
         private const float PollSeconds = 0.1f;
         /// <summary>Placa en metros y tamano TMP (≈ 3 cm por linea, ~40 caracteres por linea).</summary>
-        private static readonly Vector2 PlateSize = new Vector2(0.64f, 0.29f);
+        private static readonly Vector2 PlateSize = new Vector2(0.64f, 0.32f);
         private const float TextSize = 0.28f;
         /// <summary>Separacion entre el borde del lienzo y la placa (m).</summary>
         private const float SideGap = 0.05f;

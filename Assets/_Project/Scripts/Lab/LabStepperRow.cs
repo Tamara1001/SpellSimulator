@@ -161,7 +161,11 @@ namespace SpellSimulator.Lab
             float value = bound.GetVar(variable);
             if (value == shown) return;
             shown = value;
-            if (readout != null) readout.SetText(bound.FormatVar(variable, value));
+            if (readout != null)
+            {
+                readout.SetText(bound.FormatVar(variable, value));
+                SpellSimulator.World.WorldTextFit.Fit(readout);
+            }
             if (fill != null)
             {
                 LabSealVarDef def = LabSealCatalog.Get(variable);

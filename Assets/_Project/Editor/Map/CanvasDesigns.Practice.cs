@@ -268,7 +268,7 @@ namespace SpellSimulator.EditorTools.Map
             if (iconWidth > 0f)
             {
                 label.rectTransform.sizeDelta = new Vector2(1.0f - iconWidth - 0.04f, 0.5f);
-                labelGo.transform.localPosition = new Vector3((iconWidth - 0.04f) * 0.5f, 1.45f, -0.03f);
+                label.rectTransform.anchoredPosition3D = new Vector3((iconWidth - 0.04f) * 0.5f, 1.45f, -0.03f);
             }
             Undo.RegisterCreatedObjectUndo(go, name);
         }

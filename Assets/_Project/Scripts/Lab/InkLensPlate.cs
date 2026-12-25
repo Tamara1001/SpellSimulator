@@ -53,11 +53,18 @@ namespace SpellSimulator.Lab
             return new Material(shader) { color = color };
         }
 
-        public void SetText(StringBuilder text) => label.SetText(text);
+        /// <summary>Escribe el texto y lo achica si no entra (con Truncate se perdían los últimos renglones). Solo al cambiar.</summary>
+        public void SetText(StringBuilder text)
+        {
+            label.SetText(text);
+            SpellSimulator.World.WorldTextFit.Fit(label);
+        }
 
         public void Show(bool on)
         {
-            if (root.activeSelf != on) root.SetActive(on);
+            if (root.activeSelf == on) return;
+            root.SetActive(on);
+            if (on) SpellSimulator.World.WorldTextFit.Fit(label); // el texto se escribe con la placa apagada: recién acá se puede medir
         }
 
         /// <summary>Ubica la placa en <paramref name="position"/> mirando al ojo.</summary>

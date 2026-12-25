@@ -11,6 +11,7 @@ Entradas más nuevas arriba. Una por tarea/commit relevante: fecha, qué, por qu
 - **Cambia la red:** todos tienen que jugar con la misma build.
 - **Manos de PC:** cada una se ve solo mientras agarra algo, cortada en la muñeca y con manga como en VR.
 - **itch.io:** portada, banner, hero, logo, favicon, imagen para redes, fondos, capturas, descripción en español e inglés y pasos para subir, en `Docs/Itch`. Se rehacen con `Tools/Promo/armar_itch.cjs`.
+- **Textos que se salían de su cartel o botón:** el cartel de la palanca de saltear el tutorial (y los 7 avisos de paso salteado) ya no pisa su ícono; la leyenda de encima de LANZAR tiene tarjeta propia y va en dos renglones; las lecturas del laboratorio, las estacas y las placas de las lentes ajustan la letra a su lugar (`TextFitMath`, `WorldTextFit`: al cargar la escena y al cambiar el texto). No hace falta regenerar el mapa. `Tools/medir_textos.mjs` mide todos sin abrir Unity: de 31 salidos y 8 sobre su ícono, a 0.
 - **Herramientas:** `Tools/Offline` (compilar y probar sin Unity) y `Tools/Auditoria` (medir modelos). Docs: `AUDITORIA_MODELOS`, `PASAR_A_OTRA_PC`. Créditos completos en `NOTICE.md`.
 - Tests: `KnockMathTests` y ampliación de `PlayerContactMathTests`. **Sin probar en juego:** pasos en `handoff_pc2/PC1_PENDIENTE.md`, tanda FISICA31.
 

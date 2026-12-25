@@ -76,7 +76,7 @@ namespace SpellSimulator.EditorTools.Map
         private const float TrackLength = MapStructures.LaboratoryTrackLength, TrackWidth = MapStructures.LaboratoryTrackWidth;
         private const float StakeEvery = 2f, FirstStake = 6f;
         /// <summary>Chapa de las estacas: centro sobre el suelo, ancho y alto (m) y tamaño de letra (1,5 ≈ 15 cm de cuerpo, ≥ 10 cm de mayuscula).</summary>
-        private const float StakePlateY = 0.62f, StakePlateWidth = 0.4f, StakePlateHeight = 0.22f, StakeFontSize = 1.5f;
+        private const float StakePlateY = 0.62f, StakePlateWidth = 0.4f, StakePlateHeight = 0.22f, StakeFontSize = 1.3f;
         /// <summary>Distancia minima (m) del parche de fuego al banco (riesgo 12: que el banco no se queme).</summary>
         private const float MinFireDistance = 8f;
 
@@ -1458,7 +1458,7 @@ namespace SpellSimulator.EditorTools.Map
         private static void Track(Transform root, Material material)
         {
             // Estaca legible (v6, B.5): poste y chapa crema grande (40 × 22 cm) con marco de madera; el numero va en relieve, ≥ 6 mm
-            // delante de la chapa (sin coplanar), oscuro sobre crema y de ≥ 10 cm de alto. La chapa mira hacia -Z (el texto TMP se lee
+            // delante de la chapa (sin coplanar), oscuro sobre crema y de ~9 cm de alto (a 1,5 «10 m» no entraba). La chapa mira hacia -Z (el texto TMP se lee
             // desde -Z): cada estaca se gira para mirar a la zona de pie.
             var s = new LowPolyMesh();
             s.Box(Matrix4x4.Translate(new Vector3(0f, 0.3f, 0.05f)), new Vector3(0.07f, 0.9f, 0.07f), WoodA);

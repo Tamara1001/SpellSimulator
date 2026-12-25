@@ -826,7 +826,7 @@ namespace SpellSimulator.EditorTools.Map
             if (iconWidth > 0f)
             {
                 label.rectTransform.sizeDelta = new Vector2(boardW - iconWidth - 0.04f, boardH - 0.05f);
-                labelGo.transform.localPosition = new Vector3((iconWidth - 0.04f) * 0.5f, boardY, -0.03f);
+                label.rectTransform.anchoredPosition3D = new Vector3((iconWidth - 0.04f) * 0.5f, boardY, -0.03f);
             }
             go.AddComponent<SpellSimulator.World.DeviceText>().Setup(label, "<b>Soplala</b>\ncon <b>Ráfaga</b>", "<b>Empujala</b>\no soplala con <b>Ráfaga</b>");
             Undo.RegisterCreatedObjectUndo(go, BellSignName);

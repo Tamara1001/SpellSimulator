@@ -380,6 +380,7 @@ namespace SpellSimulator.Lab
             }
             else text = format(value);
             readout.SetText(text);
+            SpellSimulator.World.WorldTextFit.Fit(readout);
         }
 
         /// <summary>

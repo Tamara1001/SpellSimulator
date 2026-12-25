@@ -13,7 +13,9 @@
 >    con el brazo agarrado. El brazo se tiene que ver moverse en las dos pantallas.
 > 4. **PC + visor y visor + visor:** manotazo (flojo, medio, fuerte), agarrar el antebrazo y la mano con el Gatillo de abajo, darse la mano, tirar fuerte.
 >    Mareo al recibir un empujón: si molesta, bajar `KnockMath.MaxFlatVr` (4,5) y `ArmGrabMath.TowMaxVr` (2,2).
-> 5. En el log: `[Contacto] manotazo…`, `objeto contra…`, `agarra del brazo a…`.
+> 5. **Textos:** el cartel de la palanca de saltear el tutorial y la tarjeta nueva encima de LANZAR (que no tape ni atraviese nada), en PC y visor. En el visor,
+>    si se lee «44° (preparado)»: es la letra más chica. EditMode: `TextFitMathTests`.
+> 6. En el log: `[Contacto] manotazo…`, `objeto contra…`, `agarra del brazo a…`.
 
 > ## **TANDA AUDITORÍA-LOOK (auditoría de diseño #7, #13, #17 y M3; aprobadas por Tamara el 2026-12-17)**
 >

@@ -142,6 +142,7 @@ namespace SpellSimulator.Lab
             // El más nuevo arriba.
             for (int i = count - 1; i >= 0; i--) builder.Append("\n<size=35%> </size>\n").Append(lines[i]);
             text.text = builder.ToString();
+            SpellSimulator.World.WorldTextFit.Fit(text);
         }
 
         /// <summary>Una línea de la pizarra: «fuego · lanzado · 6,5 m», «luz · sin activar» o «no válido». Lógica pura (test).</summary>

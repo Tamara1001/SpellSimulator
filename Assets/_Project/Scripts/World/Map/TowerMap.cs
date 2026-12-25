@@ -211,6 +211,7 @@ namespace SpellSimulator.World.Map
             shownInfo = entry;
             if (infoText == null) return;
             infoText.text = entry >= 0 && entry < infoLines.Length ? infoLines[entry] : string.Empty;
+            SpellSimulator.World.WorldTextFit.Fit(infoText);
         }
 
         /// <summary>Enciende solo la barra de la fila <paramref name="entry"/> (−1: ninguna).</summary>

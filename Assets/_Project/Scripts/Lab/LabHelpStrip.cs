@@ -98,6 +98,7 @@ namespace SpellSimulator.Lab
             if (ReferenceEquals(target, shown) && target != null) return;
             shown = target;
             text.SetText(target != null ? HelpFor(target) : idleShown);
+            SpellSimulator.World.WorldTextFit.Fit(text);
         }
 
         /// <summary>Texto de ayuda de un control o boton (cacheado por instancia: se arma una vez).</summary>
