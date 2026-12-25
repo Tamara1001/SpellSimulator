@@ -60,7 +60,7 @@ def lantern(path, key, scale=1.0):
 def kit(model, extra=None):
     parts, n = [], 0
     for name in [model] + ([extra] if extra else []):
-        old = set(bpy.data.objects); bpy.ops.wm.fbx_import(filepath=KIT + name + ".fbx")
+        old = set(bpy.data.objects); bpy.ops.wm.fbx_import(filepath=KIT + name + ".fbx", validate_meshes=False)
         for o in [o for o in bpy.data.objects if o not in old]:
             ink = o.name.startswith("InkIndicator")
             if o.type != "MESH" or o.name.endswith("_Tinta") or (name == extra and not ink): o.hide_render = True; continue
@@ -104,7 +104,7 @@ for i, (label, make, rot, size, dist) in enumerate(ITEMS):
         where = "" if near else f" a {dist} m".replace(".", ",")
         text(f"{label}{where}: {'después' if light else 'antes'}, {n}", at - up * 0.53, 0.066 if near else 0.052)
 rows = math.ceil(len(ITEMS) / COLS); W, H = COLS * 2 + 0.05, rows * 1.16 + 0.02
-cam = link("cam", bpy.data.cameras.new("cam")); cam.data.type = "ORTHO"; cam.data.ortho_scale = W; cam.data.clip_end = 100
+cam = link("cam", bpy.data.cameras.new("cam")); cam.data.type = "ORTHO"; cam.data.ortho_scale = max(W, H); cam.data.clip_end = 100
 cam.matrix_world = Matrix.Translation(right * ((COLS * 2 - 1) / 2 - 0.01) - up * ((rows - 1) * 0.58 + 0.02) - fwd * 20) @ face; sc.camera = cam
 sun = link("sun", bpy.data.lights.new("sun", "SUN")); sun.data.energy = 3; sun.rotation_euler = (math.radians(48), 0, math.radians(-30))
 sc.world = bpy.data.worlds.new("w"); sc.world.use_nodes = True

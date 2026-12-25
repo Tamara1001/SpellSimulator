@@ -26,10 +26,10 @@ def feather_loft(name, rings, m_right, m_left):
         verts += [tuple(c + thick), tuple(c + right), tuple(c - thick), tuple(c + left)]
     for i in range(len(rings) - 1):
         a, b_ = i * 4, i * 4 + 4
-        for k in range(4):
-            k1 = (k + 1) % 4
-            faces.append((a + k, a + k1, b_ + k1, b_ + k))
-            fm.append(0 if k in (0, 1) else 1)
+        # Las diagonales van todas del borde al raquis: si adelante y atrás no coinciden, en la curva las dos caras se cruzan.
+        for tri in ((a, a + 1, b_), (a + 1, b_ + 1, b_), (a + 1, a + 2, b_ + 2), (a + 1, b_ + 2, b_ + 1),
+                    (a + 2, a + 3, b_ + 2), (a + 3, b_ + 3, b_ + 2), (a + 3, a, b_), (a + 3, b_, b_ + 3)):
+            faces.append(tri); fm.append(0 if len(fm) % 8 < 4 else 1)
     last_ = (len(rings) - 1) * 4
     faces.append((last_, last_ + 1, last_ + 2, last_ + 3)); fm.append(0)
     return mesh_from(name, verts, faces, [m_right, m_left], fm)

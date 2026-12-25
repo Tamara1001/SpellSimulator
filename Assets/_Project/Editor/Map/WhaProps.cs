@@ -249,7 +249,7 @@ namespace SpellSimulator.EditorTools.Map
             // Plato con labio, donde se apoya la esfera.
             float r = u * CrystalLanternShape.DishRadius;
             bool hangs = chain > 0.02f;   // apoyado, el pie tapa el fondo del plato
-            b.Frustum(m, u * (hangs ? 0.1f : 0.07f), r, y0, y0 + u * CrystalLanternShape.DishTop, sides, gold, false, hangs);
+            b.Frustum(m, u * (hangs ? 0.1f : 0.06f), r, y0, y0 + u * CrystalLanternShape.DishTop, sides, gold, false, hangs);
             b.Frustum(m, r, r * 0.95f, y0 + u * CrystalLanternShape.DishTop, y0 + u * (CrystalLanternShape.DishTop + 0.015f), sides, dark, false);
 
             // Banda arriba de la esfera, tapa cónica, collar y aro. Sin las tapas que quedan adentro de otra pieza.
