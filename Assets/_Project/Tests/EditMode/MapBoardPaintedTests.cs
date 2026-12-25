@@ -88,6 +88,30 @@ namespace SpellSimulator.Tests
         }
 
         [Test]
+        public void Columna_EntraEnLaHojaClaraConMargen()
+        {
+            const float margin = 0.008f;
+            Assert.LessOrEqual(MapProjection.ColumnX + MapProjection.ColumnWidth * 0.5f, MapProjection.SheetHalfWidth - margin);
+            Assert.GreaterOrEqual(MapProjection.LegendBottom, -MapProjection.SheetHalfHeight + margin);
+            // 16 zonas, el título «Portales» y 5 portales: el sello con su borde no pisa al vecino.
+            float rowH = MapProjection.LegendRowHeight(MapProjection.LegendRows(16, 5));
+            Assert.Less(MapProjection.LegendChipRadius * (1f + 0.0035f / MapProjection.MarkerRadius) * 2f, rowH);
+            Assert.Greater(rowH, 0.03f);
+        }
+
+        [Test]
+        public void Arroyo_SeCortaEnElRecuadro()
+        {
+            var center = new Vector2(-0.2f, 0f);
+            Vector2[] strip = { new Vector2(-1f, -0.4f), new Vector2(-0.5f, -0.1f), new Vector2(-0.52f, -0.07f), new Vector2(-1.02f, -0.37f) };
+            Vector2[] cut = MapBoardPaint.ClipToSquare(strip, center, 0.48f);
+            Assert.GreaterOrEqual(cut.Length, 4);
+            foreach (Vector2 p in cut) Assert.LessOrEqual(Mathf.Max(Mathf.Abs(p.x - center.x), Mathf.Abs(p.y - center.y)), 0.48f + 1e-5f);
+            CollectionAssert.Contains(cut, strip[1]);
+            Assert.AreEqual(0, MapBoardPaint.ClipToSquare(new[] { new Vector2(2f, 2f), new Vector2(3f, 2f), new Vector2(3f, 3f) }, center, 0.48f).Length);
+        }
+
+        [Test]
         public void Capa_MiraAlLectorYRespetaElLugarReservado()
         {
             var s = new MapOverlayShapes(3);

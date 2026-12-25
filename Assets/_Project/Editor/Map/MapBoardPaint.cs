@@ -33,11 +33,14 @@ namespace SpellSimulator.EditorTools.Map
         private const float RibbonY = 0.452f, RibbonHeight = 0.058f, RibbonDepth = 0.003f;
 
         private const float TitleFontSize = 0.34f, NumberFontSize = 0.22f, HereFontSize = 0.17f;
-        private const float LegendFontSize = 0.25f, LegendChipFontSize = 0.17f, LegendHeaderFontSize = 0.24f;
+        private const float LegendFontSize = 0.259f, LegendChipFontSize = 0.174f, LegendHeaderFontSize = 0.248f;
 
         // Capas de la pintura (z del frente de cada capa, desde la cara del pergamino hacia la habitación).
         private const float EdgeFront = 0.0016f, FrameLineFront = 0.003f, WashValley = 0.003f, WashHill = 0.004f, WashWater = 0.005f;
         private const float InkFlat = 0.007f, InkFront = 0.008f, AccentFront = 0.009f, HereFront = 0.010f;
+
+        /// <summary>Separación (m) de la línea de adentro del recuadro al área del mapa.</summary>
+        private const float FrameLineInner = 0.006f;
 
         /// <summary>Ancho de las líneas de tinta (m) y del trazo de los glifos en el mapa y en la leyenda.</summary>
         private const float InkLine = 0.0022f, GlyphLineMap = 0.0026f, GlyphLineLegend = 0.0022f;
@@ -305,7 +308,7 @@ namespace SpellSimulator.EditorTools.Map
         /// <summary>Borde del pergamino oscurecido: una banda quemada al filo y otra envejecida hacia adentro.</summary>
         private static void AgedEdge(FlatPainter b, float hw, float hh, float fz)
         {
-            const float burnt = 0.011f, aged = 0.022f;
+            const float burnt = MapProjection.BurntEdge, aged = MapProjection.AgedEdge;
             Band(b, hw, hh, burnt, fz - EdgeFront, Burnt);
             Band(b, hw - burnt, hh - burnt, aged, fz - EdgeFront, ParchmentAged);
         }
@@ -325,9 +328,9 @@ namespace SpellSimulator.EditorTools.Map
             Vector2 c = MapProjection.TableCenter;
             float half = MapProjection.TableSide * 0.5f;
             float z = fz - FrameLineFront;
-            foreach (float off in new[] { 0.006f, 0.012f })
+            foreach (float off in new[] { FrameLineInner, 0.012f })
             {
-                float w = off == 0.006f ? InkLine * 0.7f : InkLine * 1.4f, s = half + off;
+                float w = off == FrameLineInner ? InkLine * 0.7f : InkLine * 1.4f, s = half + off;
                 Line(b, c + new Vector2(-s, s), c + new Vector2(s, s), w, z, Ink);
                 Line(b, c + new Vector2(-s, -s), c + new Vector2(s, -s), w, z, Ink);
                 Line(b, c + new Vector2(-s, -s + w * 0.5f), c + new Vector2(-s, s - w * 0.5f), w, z, Ink);
@@ -551,10 +554,40 @@ namespace SpellSimulator.EditorTools.Map
             }
         }
 
-        /// <summary>Tira entre dos puntos del mundo, recortada al área del mapa.</summary>
-        private static void Strip(FlatPainter b, Vector2 worldFrom, Vector2 worldTo, float width, float z, Color color) =>
-            b.Line(MapProjection.ClampToTable(MapProjection.WorldToTable(worldFrom.x, worldFrom.y), 0.004f),
-                MapProjection.ClampToTable(MapProjection.WorldToTable(worldTo.x, worldTo.y), 0.004f), width, z, color);
+        /// <summary>
+        /// Arroyo: tira que entra desde afuera del mapa por <paramref name="worldFrom"/> y termina en <paramref name="worldTo"/>, cortada en
+        /// la línea de adentro del recuadro.
+        /// </summary>
+        private static void Strip(FlatPainter b, Vector2 worldFrom, Vector2 worldTo, float width, float z, Color color)
+        {
+            Vector2 from = MapProjection.ClampToTable(MapProjection.WorldToTable(worldFrom.x, worldFrom.y), 0.004f);
+            Vector2 to = MapProjection.ClampToTable(MapProjection.WorldToTable(worldTo.x, worldTo.y), 0.004f);
+            Vector2 along = (to - from).normalized, side = new Vector2(-along.y, along.x) * (width * 0.5f);
+            from -= along * (width * 2f);   // cruza la línea con las dos esquinas: el corte queda recto
+            to += along * (width * 0.5f);
+            Vector2[] cut = ClipToSquare(new[] { from - side, to - side, to + side, from + side }, MapProjection.TableCenter,
+                MapProjection.TableSide * 0.5f + FrameLineInner - InkLine * 0.35f);   // hasta el filo de la línea, sin taparla
+            if (cut.Length >= 3) b.Polygon(z, color, cut);
+        }
+
+        /// <summary>Polígono convexo recortado al cuadrado de centro <paramref name="center"/> y medio lado <paramref name="half"/> (Sutherland-Hodgman).</summary>
+        public static Vector2[] ClipToSquare(Vector2[] polygon, Vector2 center, float half)
+        {
+            var points = new List<Vector2>(polygon);
+            foreach (Vector2 n in new[] { Vector2.right, Vector2.left, Vector2.up, Vector2.down })
+            {
+                var kept = new List<Vector2>();
+                for (int i = 0; i < points.Count; i++)
+                {
+                    Vector2 p = points[i], q = points[(i + 1) % points.Count];
+                    float dp = Vector2.Dot(p - center, n) - half, dq = Vector2.Dot(q - center, n) - half;
+                    if (dp <= 0f) kept.Add(p);
+                    if (dp < 0f && dq > 0f || dp > 0f && dq < 0f) kept.Add(p + (q - p) * (dp / (dp - dq)));
+                }
+                points = kept;
+            }
+            return points.ToArray();
+        }
 
         /// <summary>Lugar de la rosa de los vientos: esquina de arriba a la izquierda del mapa, en la montaña.</summary>
         private static Vector2 CompassAt() =>

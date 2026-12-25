@@ -17,6 +17,13 @@ namespace SpellSimulator.World.Map
         /// <summary>Ancho del listón del marco (m): el pergamino va de −(alto/2 − listón) a +(alto/2 − listón).</summary>
         public const float FrameBar = 0.055f;
 
+        /// <summary>Borde quemado y borde envejecido (m) del pergamino: la hoja clara empieza por dentro de los dos.</summary>
+        public const float BurntEdge = 0.011f, AgedEdge = 0.022f;
+
+        /// <summary>Medio ancho y medio alto (m) de la hoja clara del pergamino: ningún texto sale de acá.</summary>
+        public const float SheetHalfWidth = BoardWidth * 0.5f - FrameBar - BurntEdge - AgedEdge;
+        public const float SheetHalfHeight = BoardHeight * 0.5f - FrameBar - BurntEdge - AgedEdge;
+
         /// <summary>Centro del valle que cae en el centro del área del mapa (m, XZ del mundo).</summary>
         public static readonly Vector2 WorldCenter = new Vector2(5f, 3f);
 
@@ -63,17 +70,17 @@ namespace SpellSimulator.World.Map
 
         // ---------------------------------------------------------------- columna y leyenda
 
-        /// <summary>Columna de texto a la derecha del mapa (centro X y ancho, marco del cuadro).</summary>
-        public const float ColumnX = 0.4975f, ColumnWidth = 0.36f;
+        /// <summary>Columna de texto a la derecha del mapa (centro X y ancho, marco del cuadro): entre el doble filete y el borde de la hoja clara.</summary>
+        public const float ColumnX = 0.486f, ColumnWidth = 0.332f;
 
         /// <summary>Borde de arriba de la primera fila de la leyenda y borde de abajo de la última (m, marco del cuadro).</summary>
-        public const float LegendTop = 0.235f, LegendBottom = -0.505f;
+        public const float LegendTop = 0.245f, LegendBottom = -0.47f;
 
         /// <summary>Alto máximo de una fila de la leyenda (m); con muchas filas se achica para que entren todas.</summary>
         public const float LegendMaxRowHeight = 0.0385f;
 
         /// <summary>Radio (m) de la chapa de color de cada fila (con su número; los portales llevan un rombo).</summary>
-        public const float LegendChipRadius = 0.0145f;
+        public const float LegendChipRadius = 0.014f;
 
         /// <summary>Alto (m) de la barra de resaltado sobre el pergamino y de la chapa de color sobre el pergamino.</summary>
         public const float LegendBarDepth = 0.002f, LegendChipDepth = 0.004f;
