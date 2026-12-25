@@ -4216,10 +4216,15 @@ namespace SpellSimulator.EditorTools
                 $"mapa-nexo20: tableros del mapa {boardsOk}/{SpellSimulator.World.Map.MapBoardSites.All.Length} (en su lugar, completos, con «Estás aquí»)");
             // mapa-nexo20: en reposo la columna no tiene textos de ayuda, y los textos son Lora.
             var infoTmp = towerMap != null ? towerMap.transform.Find("Info")?.GetComponent<TMPro.TextMeshPro>() : null;
-            var titleTmp = towerMap != null ? towerMap.transform.Find("Title")?.GetComponent<TMPro.TextMeshPro>() : null;
             bool calm = infoTmp != null && towerMap.Selected < 0 && string.IsNullOrEmpty(infoTmp.text);
-            bool lora = titleTmp != null && titleTmp.font != null && titleTmp.font == SpellSimulator.UI.UiFonts.Book;
-            Check(calm && lora, $"mapa-nexo20: sin ayuda en reposo ({calm}) y títulos en Lora ({lora})");
+            bool lora = infoTmp != null && infoTmp.font != null && infoTmp.font == SpellSimulator.UI.UiFonts.Book;
+            Check(calm && lora, $"mapa-nexo20: sin ayuda en reposo ({calm}) y texto en Lora ({lora})");
+            // mapa31: el dibujo va en una textura; cada tablero es una malla, la capa que se mueve y el texto de lo apuntado.
+            int mapParts = towerMap != null ? towerMap.GetComponentsInChildren<MeshRenderer>(true).Length : 0;
+            var mapLayer = towerMap != null ? towerMap.Overlay : null;
+            var mapPaint = towerMap != null ? towerMap.GetComponent<MeshRenderer>().sharedMaterial : null;
+            Check(mapParts == 3 && mapLayer != null && mapPaint != null && mapPaint.GetTexture("_UvTex") != null,
+                $"mapa31: tablero en una malla con textura ({mapParts} renderers, capa {mapLayer != null})");
             // Mapa: los símbolos de portal son informacion (nadie se teletransporta) y Tab abre la vista completa del cuadro.
             var mapCam = Camera.main;
             Vector3 beforeMap = mapCam != null ? mapCam.transform.position : Vector3.zero;
@@ -4234,6 +4239,9 @@ namespace SpellSimulator.EditorTools
             if (stageHl != null) stageHl.Refresh();
             int pulsing = 0;
             if (towerMap != null) for (int i = 0; i < towerMap.ZoneCount; i++) if (towerMap.IsSuggested(i)) pulsing++;
+            yield return null;
+            int layerTriangles = mapLayer != null ? mapLayer.TriangleCount : 0;
+            Check(layerTriangles >= pulsing * 12 && layerTriangles <= 200, $"mapa31: la capa dibuja lo que late ({layerTriangles} triángulos)");
             Check(stageHl != null && stageHl.Shown != null && pulsing > 0, $"mapa de la torre: late la etapa sugerida ({(stageHl != null ? stageHl.Shown?.ToString() : "sin MapStageHighlighter")}, {pulsing} marcadores)");
             // Paso 9 (D31): postes con flechas en el Nexo y en el Archivo.
             int posts = 0, words = 0;
