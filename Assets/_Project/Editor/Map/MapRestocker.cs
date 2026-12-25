@@ -506,7 +506,8 @@ namespace SpellSimulator.EditorTools.Map
         {
             const float w = 1.6f, h = 0.5f, depth = 0.03f, wallFront = 0.46f;
             var b = new LowPolyMesh();
-            b.Box(Matrix4x4.identity, new Vector3(w, h, depth), CanvasDesigns.SignBoard);
+            if (TowerBuilder.HasFurniture("SM_Cartel_Tienda")) WhaProps.BakePieces(b, WhaProps.Furniture + "SM_Cartel_Tienda", Matrix4x4.identity);
+            else b.Box(Matrix4x4.identity, new Vector3(w, h, depth), CanvasDesigns.SignBoard);
             Mesh mesh = MapBuilder.SaveMesh(b.Build("Shop_NoteBoard"));
             var board = MapBuilder.Place(name, shop, mesh, litMaterial, shop.TransformPoint(new Vector3(0f, 1.8f, wallFront - depth * 0.5f)), shop.rotation);
             board.isStatic = false;

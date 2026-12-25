@@ -17,6 +17,7 @@ namespace SpellSimulator.EditorTools.Map
         private const float ArrowLength = 1.1f, ArrowHeight = 0.21f, ArrowThickness = 0.045f, TipLength = 0.2f;
         /// <summary>Cuánto entra la flecha detrás del poste (las tablas salen del poste, no flotan al lado).</summary>
         private const float ArrowBack = 0.08f;
+        private const string ArrowKit = "SM_Flecha";
         private static readonly Color PostWood = new Color(0.33f, 0.21f, 0.13f);
         private static readonly Color CapWood = new Color(0.26f, 0.16f, 0.1f);
 
@@ -32,8 +33,14 @@ namespace SpellSimulator.EditorTools.Map
         {
             Vector3 ground = GroundAt(post.Position);
             var b = new LowPolyMesh();
-            b.Box(Matrix4x4.Translate(new Vector3(0f, PostHeight * 0.5f, 0f)), new Vector3(PostWidth, PostHeight, PostWidth), PostWood);
-            b.Frustum(Matrix4x4.Translate(new Vector3(0f, PostHeight, 0f)), PostWidth * 0.75f, 0.02f, 0f, 0.16f, 4, CapWood);
+            // modelos31: poste torneado y flechas biseladas del FBX (kit SM_Flecha), con las medidas de estas constantes.
+            bool kit = TowerBuilder.HasFurniture(ArrowKit);
+            if (kit) WhaProps.BakePieces(b, WhaProps.Furniture + ArrowKit, Matrix4x4.identity, null, part => part == "P_PosteFlechas");
+            else
+            {
+                b.Box(Matrix4x4.Translate(new Vector3(0f, PostHeight * 0.5f, 0f)), new Vector3(PostWidth, PostHeight, PostWidth), PostWood);
+                b.Frustum(Matrix4x4.Translate(new Vector3(0f, PostHeight, 0f)), PostWidth * 0.75f, 0.02f, 0f, 0.16f, 4, CapWood);
+            }
 
             var go = MapBuilder.Place("Signpost_" + post.Id, root, null, material, ground, Quaternion.identity);
             for (int i = 0; i < post.Arrows.Length; i++)
@@ -42,7 +49,9 @@ namespace SpellSimulator.EditorTools.Map
                 float yaw = Signposts.Yaw(post.Position, arrow.Target);
                 float y = TopArrowY - i * ArrowStep;
                 var frame = Matrix4x4.TRS(new Vector3(0f, y, 0f), Quaternion.Euler(0f, yaw, 0f), Vector3.one);
-                Arrow(b, frame, arrow.Color);
+                // La flecha es blanca con el canto gris en el FBX: toma el color del destino.
+                if (kit) WhaProps.BakePieces(b, WhaProps.Furniture + ArrowKit, frame, (part, own) => own * arrow.Color, part => part == "P_Flecha");
+                else Arrow(b, frame, arrow.Color);
                 Labels(go.transform, arrow, yaw, y);
             }
             go.GetComponent<MeshFilter>().sharedMesh = MapBuilder.SaveMesh(b.Build("Signpost_" + post.Id));

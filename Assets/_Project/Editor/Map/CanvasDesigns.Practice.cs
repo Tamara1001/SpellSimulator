@@ -239,8 +239,13 @@ namespace SpellSimulator.EditorTools.Map
             var b = new LowPolyMesh();
             var post = SignPost;
             // El poste va DETRAS del tablero (la cara con el texto mira a -Z): si no, tapa el texto del medio.
-            b.Box(Matrix4x4.Translate(new Vector3(0f, 0.85f, 0.07f)), new Vector3(0.1f, 1.7f, 0.09f), post);
-            b.Box(Matrix4x4.Translate(new Vector3(0f, 1.45f, 0f)), new Vector3(1.0f, 0.55f, 0.05f), SignBoard);
+            // modelos31: tablero de tablas con marco; la cara del texto sigue en z = -0,025.
+            if (TowerBuilder.HasFurniture("SM_Cartel")) WhaProps.BakePieces(b, WhaProps.Furniture + "SM_Cartel", Matrix4x4.identity);
+            else
+            {
+                b.Box(Matrix4x4.Translate(new Vector3(0f, 0.85f, 0.07f)), new Vector3(0.1f, 1.7f, 0.09f), post);
+                b.Box(Matrix4x4.Translate(new Vector3(0f, 1.45f, 0f)), new Vector3(1.0f, 0.55f, 0.05f), SignBoard);
+            }
             var mesh = MapBuilder.SaveMesh(b.Build($"Sign_{name}"));
             // El texto se lee desde -Z: el cartel mira "hacia afuera" del jugador (forward = -viewer).
             var go = MapBuilder.Place(name, root, mesh, material, new Vector3(at.x, MapBuilder.Ground(at.x, at.z).y, at.z), Quaternion.LookRotation(-viewer));
